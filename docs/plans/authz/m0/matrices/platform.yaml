@@ -28,9 +28,9 @@ entries:
     status: verified
     verified_by: agent:platform-matrix-verifier
     evidence:
-      - ref: backend/app/api/routes/v1/members.py:46
+      - ref: backend/app/api/routes/v1/members.py:48
         shows: include_mfa is true only for a session (key_scopes None) holding org:settings.
-      - ref: backend/app/services/member.py:144
+      - ref: backend/app/services/member.py:150
         shows: Without include_mfa the totp_enabled column is None.
   - id: M-PLT-002
     principal: P-MEMBER
@@ -47,9 +47,9 @@ entries:
     status: verified
     verified_by: agent:platform-matrix-verifier
     evidence:
-      - ref: backend/app/api/routes/v1/members.py:46
+      - ref: backend/app/api/routes/v1/members.py:48
         shows: include_mfa is true only for a session (key_scopes None) holding org:settings.
-      - ref: backend/app/services/member.py:144
+      - ref: backend/app/services/member.py:150
         shows: Without include_mfa the totp_enabled column is None.
   - id: M-PLT-003
     principal: P-APP-ADMIN-MEMBER
@@ -65,7 +65,7 @@ entries:
     status: verified
     verified_by: agent:platform-matrix-verifier
     evidence:
-      - ref: backend/app/api/routes/v1/members.py:46
+      - ref: backend/app/api/routes/v1/members.py:48
         shows: include_mfa is true only for a session (key_scopes None) holding org:settings.
       - ref: backend/app/core/permissions.py:762
         shows: An app admin holds every permission, org:settings included.
@@ -84,9 +84,9 @@ entries:
     status: verified
     verified_by: agent:platform-matrix-verifier
     evidence:
-      - ref: backend/app/api/routes/v1/members.py:46
+      - ref: backend/app/api/routes/v1/members.py:48
         shows: include_mfa is true only for a session (key_scopes None) holding org:settings.
-      - ref: backend/app/services/member.py:144
+      - ref: backend/app/services/member.py:150
         shows: Without include_mfa the totp_enabled column is None.
   - id: M-PLT-005
     principal: P-OPERATOR

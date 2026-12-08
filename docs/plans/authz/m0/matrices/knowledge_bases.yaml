@@ -23,9 +23,9 @@ entries:
     evidence:
       - ref: backend/app/services/knowledge_base.py:625
         shows: get answers not found for a base readable_kb refuses, as for an absent one.
-      - ref: backend/app/services/collection_access.py:80
+      - ref: backend/app/services/collection_access.py:81
         shows: readable_kb admits a personal base only to its owner, and through a key only one allowing collections:view; no role or grant is read.
-      - ref: backend/app/services/collection_access.py:101
+      - ref: backend/app/services/collection_access.py:127
         shows: '_owns compares owner_user_id with the caller and nothing else: not the base''s organization.'
   - id: M-KB-002
     principal: P-MEMBER
@@ -44,12 +44,12 @@ entries:
     evidence:
       - ref: backend/app/services/knowledge_base.py:659
         shows: get_for_write answers not found when the caller cannot read the base.
-      - ref: backend/app/services/collection_access.py:80
+      - ref: backend/app/services/collection_access.py:81
         shows: readable_kb admits a personal base only to its owner, and through a key only one allowing collections:view; no role or grant is read.
       - ref: backend/app/services/knowledge_base.py:661
         shows: get_for_write returns the base when writable_kb allows.
-      - ref: backend/app/services/collection_access.py:96
-        shows: writable_kb admits a personal base only to its owner, and through a key only one allowing collections:edit; no role, grant or app admin flag is read.
+      - ref: backend/app/services/collection_access.py:103
+        shows: writable_kb admits a personal base only to its owner while a member, and through a key only one allowing collections:edit; no role, grant or app admin flag is read.
   - id: M-KB-003
     principal: P-OWNER
     resource: personal KB owned by P-MEMBER in org A
@@ -67,9 +67,9 @@ entries:
     evidence:
       - ref: backend/app/services/knowledge_base.py:625
         shows: get answers not found for a base readable_kb refuses, as for an absent one.
-      - ref: backend/app/services/collection_access.py:80
+      - ref: backend/app/services/collection_access.py:81
         shows: readable_kb admits a personal base only to its owner, and through a key only one allowing collections:view; no role or grant is read.
-      - ref: backend/app/services/collection_access.py:101
+      - ref: backend/app/services/collection_access.py:127
         shows: '_owns compares owner_user_id with the caller and nothing else: not the base''s organization.'
   - id: M-KB-004
     principal: P-OWNER
@@ -90,7 +90,7 @@ entries:
     evidence:
       - ref: backend/app/services/knowledge_base.py:659
         shows: get_for_write answers not found when the caller cannot read the base.
-      - ref: backend/app/services/collection_access.py:80
+      - ref: backend/app/services/collection_access.py:81
         shows: readable_kb admits a personal base only to its owner, and through a key only one allowing collections:view; no role or grant is read.
       - ref: backend/app/core/permissions.py:277
         shows: Owner holds collections:edit at ALL.
@@ -131,7 +131,7 @@ entries:
     evidence:
       - ref: backend/app/services/knowledge_base.py:659
         shows: get_for_write answers not found when the caller cannot read the base.
-      - ref: backend/app/services/collection_access.py:80
+      - ref: backend/app/services/collection_access.py:81
         shows: readable_kb admits a personal base only to its owner, and through a key only one allowing collections:view; no role or grant is read.
       - ref: backend/app/core/permissions.py:762
         shows: An app admin context holds every permission at ALL.
@@ -154,10 +154,10 @@ entries:
     evidence:
       - ref: backend/app/services/knowledge_base.py:659
         shows: get_for_write answers not found when the caller cannot read the base.
-      - ref: backend/app/services/collection_access.py:80
+      - ref: backend/app/services/collection_access.py:81
         shows: readable_kb admits a personal base only to its owner, and through a key only one allowing collections:view; no role or grant is read.
-      - ref: backend/app/services/collection_access.py:96
-        shows: writable_kb admits a personal base only to its owner, and through a key only one allowing collections:edit; no role, grant or app admin flag is read.
+      - ref: backend/app/services/collection_access.py:103
+        shows: writable_kb admits a personal base only to its owner while a member, and through a key only one allowing collections:edit; no role, grant or app admin flag is read.
   - id: M-KB-008
     principal: P-KEY-READONLY
     resource: personal KB owned by P-MEMBER (the key's issuer) in org A
@@ -177,7 +177,7 @@ entries:
         shows: GET /kb/{id} has no require(...) and resolves the base through KnowledgeBaseService.get.
       - ref: backend/app/services/knowledge_base.py:625
         shows: get answers not found for a base readable_kb refuses, as for an absent one.
-      - ref: backend/app/services/collection_access.py:80
+      - ref: backend/app/services/collection_access.py:81
         shows: readable_kb admits a personal base only to its owner, and through a key only one allowing collections:view; no role or grant is read.
       - ref: backend/app/services/api_key.py:71
         shows: The read-only preset holds collections:view, not collections:edit.
@@ -200,10 +200,10 @@ entries:
         shows: PATCH /kb/{id} has no require(...) and calls KnowledgeBaseService.update.
       - ref: backend/app/services/knowledge_base.py:1064
         shows: update resolves the base through get_for_write before reading the body.
-      - ref: backend/app/services/collection_access.py:80
+      - ref: backend/app/services/collection_access.py:81
         shows: readable_kb admits a personal base only to its owner, and through a key only one allowing collections:view; no role or grant is read.
-      - ref: backend/app/services/collection_access.py:96
-        shows: writable_kb admits a personal base only to its owner, and through a key only one allowing collections:edit; no role, grant or app admin flag is read.
+      - ref: backend/app/services/collection_access.py:103
+        shows: writable_kb admits a personal base only to its owner while a member, and through a key only one allowing collections:edit; no role, grant or app admin flag is read.
       - ref: backend/app/services/api_key.py:71
         shows: The read-only preset holds collections:view, not collections:edit.
       - ref: backend/app/services/knowledge_base.py:667
@@ -227,8 +227,8 @@ entries:
         shows: PATCH /kb/{id} has no require(...) and calls KnowledgeBaseService.update.
       - ref: backend/app/services/knowledge_base.py:1064
         shows: update resolves the base through get_for_write before reading the body.
-      - ref: backend/app/services/collection_access.py:96
-        shows: writable_kb admits a personal base only to its owner, and through a key only one allowing collections:edit; no role, grant or app admin flag is read.
+      - ref: backend/app/services/collection_access.py:103
+        shows: writable_kb admits a personal base only to its owner while a member, and through a key only one allowing collections:edit; no role, grant or app admin flag is read.
       - ref: backend/app/services/api_key.py:168
         shows: The full-access preset holds every grantable permission the issuer has but personal consent and personal MCP use.
       - ref: backend/app/core/permissions.py:427
@@ -252,9 +252,9 @@ entries:
     evidence:
       - ref: backend/app/services/knowledge_base.py:625
         shows: get answers not found for a base readable_kb refuses, as for an absent one.
-      - ref: backend/app/services/collection_access.py:80
+      - ref: backend/app/services/collection_access.py:81
         shows: readable_kb admits a personal base only to its owner, and through a key only one allowing collections:view; no role or grant is read.
-      - ref: backend/app/services/collection_access.py:101
+      - ref: backend/app/services/collection_access.py:127
         shows: '_owns compares owner_user_id with the caller and nothing else: not the base''s organization.'
       - ref: docs/file-processing.md:1295
         shows: The docs state the owner may read a personal base they made in another organization.
@@ -297,7 +297,7 @@ entries:
     evidence:
       - ref: backend/app/services/knowledge_base.py:625
         shows: get answers not found for a base readable_kb refuses, as for an absent one.
-      - ref: backend/app/services/collection_access.py:81
+      - ref: backend/app/services/collection_access.py:82
         shows: readable_kb decides an org base with resolve_access for collections:view.
       - ref: backend/app/core/permissions.py:426
         shows: Member holds collections:view at SHARED.
@@ -320,7 +320,7 @@ entries:
     evidence:
       - ref: backend/app/services/knowledge_base.py:625
         shows: get answers not found for a base readable_kb refuses, as for an absent one.
-      - ref: backend/app/services/collection_access.py:81
+      - ref: backend/app/services/collection_access.py:82
         shows: readable_kb decides an org base with resolve_access for collections:view.
       - ref: backend/app/core/permissions.py:426
         shows: Member holds collections:view at SHARED.
@@ -362,11 +362,11 @@ entries:
     status: verified
     verified_by: agent:knowledge_bases-matrix-verifier
     evidence:
-      - ref: backend/app/services/collection_access.py:81
+      - ref: backend/app/services/collection_access.py:82
         shows: readable_kb decides an org base with resolve_access for collections:view.
       - ref: backend/app/services/access.py:143
         shows: Scope SHARED reaches the caller's own rows and org-visible rows only.
-      - ref: backend/app/services/collection_access.py:97
+      - ref: backend/app/services/collection_access.py:107
         shows: writable_kb decides an org base with resolve_access for collections:edit.
       - ref: backend/app/core/permissions.py:427
         shows: Member holds collections:edit at OWN.
@@ -391,7 +391,7 @@ entries:
     evidence:
       - ref: backend/app/services/knowledge_base.py:661
         shows: get_for_write returns the base when writable_kb allows.
-      - ref: backend/app/services/collection_access.py:97
+      - ref: backend/app/services/collection_access.py:107
         shows: writable_kb decides an org base with resolve_access for collections:edit.
       - ref: backend/app/core/permissions.py:427
         shows: Member holds collections:edit at OWN.
@@ -414,7 +414,7 @@ entries:
     evidence:
       - ref: backend/app/services/knowledge_base.py:661
         shows: get_for_write returns the base when writable_kb allows.
-      - ref: backend/app/services/collection_access.py:97
+      - ref: backend/app/services/collection_access.py:107
         shows: writable_kb decides an org base with resolve_access for collections:edit.
       - ref: backend/app/core/permissions.py:343
         shows: Builder holds collections:edit at SHARED.
@@ -435,11 +435,11 @@ entries:
     status: verified
     verified_by: agent:knowledge_bases-matrix-verifier
     evidence:
-      - ref: backend/app/services/collection_access.py:81
+      - ref: backend/app/services/collection_access.py:82
         shows: readable_kb decides an org base with resolve_access for collections:view.
       - ref: backend/app/core/permissions.py:342
         shows: Builder holds collections:view at ALL.
-      - ref: backend/app/services/collection_access.py:97
+      - ref: backend/app/services/collection_access.py:107
         shows: writable_kb decides an org base with resolve_access for collections:edit.
       - ref: backend/app/core/permissions.py:343
         shows: Builder holds collections:edit at SHARED.
@@ -462,11 +462,11 @@ entries:
     status: verified
     verified_by: agent:knowledge_bases-matrix-verifier
     evidence:
-      - ref: backend/app/services/collection_access.py:81
+      - ref: backend/app/services/collection_access.py:82
         shows: readable_kb decides an org base with resolve_access for collections:view.
       - ref: backend/app/core/permissions.py:395
         shows: Operator holds collections:view at ALL and no collections:edit.
-      - ref: backend/app/services/collection_access.py:97
+      - ref: backend/app/services/collection_access.py:107
         shows: writable_kb decides an org base with resolve_access for collections:edit.
       - ref: backend/app/services/access.py:209
         shows: With no role scope, a grant is consulted only when the permission has a minimum level and the credential allows the permission.
@@ -490,7 +490,7 @@ entries:
     evidence:
       - ref: backend/app/services/knowledge_base.py:661
         shows: get_for_write returns the base when writable_kb allows.
-      - ref: backend/app/services/collection_access.py:97
+      - ref: backend/app/services/collection_access.py:107
         shows: writable_kb decides an org base with resolve_access for collections:edit.
       - ref: backend/app/core/permissions.py:311
         shows: Admin holds collections:edit at ALL.
@@ -535,11 +535,11 @@ entries:
     status: verified
     verified_by: agent:knowledge_bases-matrix-verifier
     evidence:
-      - ref: backend/app/services/collection_access.py:81
+      - ref: backend/app/services/collection_access.py:82
         shows: readable_kb decides an org base with resolve_access for collections:view.
       - ref: backend/app/services/access.py:209
         shows: With no role scope, a grant is consulted only when the permission has a minimum level and the credential allows the permission.
-      - ref: backend/app/services/collection_access.py:97
+      - ref: backend/app/services/collection_access.py:107
         shows: writable_kb decides an org base with resolve_access for collections:edit.
       - ref: backend/app/services/access.py:226
         shows: The grant must be at least the permission's minimum level (collections:edit needs edit).
@@ -563,7 +563,7 @@ entries:
     evidence:
       - ref: backend/app/services/knowledge_base.py:661
         shows: get_for_write returns the base when writable_kb allows.
-      - ref: backend/app/services/collection_access.py:97
+      - ref: backend/app/services/collection_access.py:107
         shows: writable_kb decides an org base with resolve_access for collections:edit.
       - ref: backend/app/core/permissions.py:461
         shows: Viewer holds collections:view at SHARED and no collections:edit.
@@ -601,7 +601,7 @@ entries:
     evidence:
       - ref: backend/app/services/knowledge_base.py:661
         shows: get_for_write returns the base when writable_kb allows.
-      - ref: backend/app/services/collection_access.py:97
+      - ref: backend/app/services/collection_access.py:107
         shows: writable_kb decides an org base with resolve_access for collections:edit.
       - ref: backend/app/services/access.py:209
         shows: With no role scope, a grant is consulted only when the permission has a minimum level and the credential allows the permission.
@@ -626,9 +626,9 @@ entries:
     status: verified
     verified_by: agent:knowledge_bases-matrix-verifier
     evidence:
-      - ref: backend/app/services/collection_access.py:195
+      - ref: backend/app/services/collection_access.py:221
         shows: CollectionAccessService.writable takes the first base of that name writable_kb allows.
-      - ref: backend/app/services/collection_access.py:97
+      - ref: backend/app/services/collection_access.py:107
         shows: writable_kb decides an org base with resolve_access for collections:edit.
       - ref: backend/app/services/access.py:209
         shows: With no role scope, a grant is consulted only when the permission has a minimum level and the credential allows the permission.
@@ -657,7 +657,7 @@ entries:
         shows: DELETE /rag/collections/{name}/documents/{id} carries no role gate.
       - ref: backend/app/api/routes/v1/rag.py:393
         shows: The handler asks CollectionAccessService.writable, which reads the grant.
-      - ref: backend/app/services/collection_access.py:97
+      - ref: backend/app/services/collection_access.py:107
         shows: writable_kb decides an org base with resolve_access, so an edit grant reaches it.
   - id: M-KB-028
     principal: P-APP-ADMIN-MEMBER
@@ -676,7 +676,7 @@ entries:
     evidence:
       - ref: backend/app/services/knowledge_base.py:661
         shows: get_for_write returns the base when writable_kb allows.
-      - ref: backend/app/services/collection_access.py:97
+      - ref: backend/app/services/collection_access.py:107
         shows: writable_kb decides an org base with resolve_access for collections:edit.
       - ref: backend/app/api/deps.py:1554
         shows: get_auth_context carries the user's is_app_admin flag.
@@ -707,7 +707,7 @@ entries:
         shows: The read-only preset holds collections:view, not collections:edit.
       - ref: backend/app/core/permissions.py:766
         shows: A key's permissions are the issuer's role narrowed to the key's scopes.
-      - ref: backend/app/services/collection_access.py:97
+      - ref: backend/app/services/collection_access.py:107
         shows: writable_kb decides an org base with resolve_access for collections:edit.
       - ref: backend/app/services/access.py:209
         shows: With no role scope, a grant is consulted only when the permission has a minimum level and the credential allows the permission.
@@ -734,7 +734,7 @@ entries:
         shows: PATCH /kb/{id} has no require(...) and calls KnowledgeBaseService.update.
       - ref: backend/app/services/knowledge_base.py:1064
         shows: update resolves the base through get_for_write before reading the body.
-      - ref: backend/app/services/collection_access.py:81
+      - ref: backend/app/services/collection_access.py:82
         shows: readable_kb decides an org base with resolve_access for collections:view.
       - ref: backend/app/core/permissions.py:777
         shows: key_allows is false for a permission outside the key's scopes.
@@ -759,7 +759,7 @@ entries:
     evidence:
       - ref: backend/app/services/knowledge_base.py:625
         shows: get answers not found for a base readable_kb refuses, as for an absent one.
-      - ref: backend/app/services/collection_access.py:81
+      - ref: backend/app/services/collection_access.py:82
         shows: readable_kb decides an org base with resolve_access for collections:view.
       - ref: backend/app/services/access.py:187
         shows: resolve_access refuses a row of another organization before any scope or grant.
@@ -848,7 +848,7 @@ entries:
     evidence:
       - ref: backend/app/services/knowledge_base.py:625
         shows: get answers not found for a base readable_kb refuses, as for an absent one.
-      - ref: backend/app/services/collection_access.py:77
+      - ref: backend/app/services/collection_access.py:78
         shows: readable_kb admits every caller to an app-scoped base.
   - id: M-KB-037
     principal: P-OWNER
@@ -865,9 +865,9 @@ entries:
     status: verified
     verified_by: agent:knowledge_bases-matrix-verifier
     evidence:
-      - ref: backend/app/services/collection_access.py:77
+      - ref: backend/app/services/collection_access.py:78
         shows: readable_kb admits every caller to an app-scoped base.
-      - ref: backend/app/services/collection_access.py:94
+      - ref: backend/app/services/collection_access.py:100
         shows: writable_kb admits only an app admin to an app-scoped base.
       - ref: backend/app/services/knowledge_base.py:663
         shows: An app-scoped base the caller cannot write is refused with AuthorizationError (app admin required).
@@ -887,11 +887,11 @@ entries:
     status: verified
     verified_by: agent:knowledge_bases-matrix-verifier
     evidence:
-      - ref: backend/app/services/collection_access.py:195
+      - ref: backend/app/services/collection_access.py:221
         shows: CollectionAccessService.writable takes the first base of that name writable_kb allows.
-      - ref: backend/app/services/collection_access.py:94
+      - ref: backend/app/services/collection_access.py:100
         shows: writable_kb admits only an app admin to an app-scoped base.
-      - ref: backend/app/services/collection_access.py:197
+      - ref: backend/app/services/collection_access.py:223
         shows: No writable base of that name is answered with NotFoundError, whatever the reason.
   - id: M-KB-039
     principal: P-APP-ADMIN-MEMBER
@@ -910,7 +910,7 @@ entries:
     evidence:
       - ref: backend/app/services/knowledge_base.py:661
         shows: get_for_write returns the base when writable_kb allows.
-      - ref: backend/app/services/collection_access.py:94
+      - ref: backend/app/services/collection_access.py:100
         shows: writable_kb admits only an app admin to an app-scoped base.
       - ref: backend/app/api/deps.py:1554
         shows: get_auth_context carries the user's is_app_admin flag.

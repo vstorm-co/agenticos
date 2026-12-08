@@ -428,7 +428,7 @@ entries:
         shows: publisher_context starts from viewer and keeps it unless an active membership is found.
       - ref: backend/app/services/agent_registry.py:5324
         shows: get_runnable_spec (through _runnable) fetches the agent with agents:run.
-      - ref: backend/app/services/member.py:38
+      - ref: backend/app/services/member.py:41
         shows: end_membership deletes the leaver's group memberships in the organization.
       - ref: backend/app/repositories/resource_grant.py:45
         shows: A group grant reaches the subject only through a current group membership.
@@ -1047,11 +1047,11 @@ entries:
     status: verified
     verified_by: agent:channels_widgets-matrix-verifier
     evidence:
-      - ref: backend/app/services/voice/session.py:155
+      - ref: backend/app/services/voice/session.py:157
         shows: "A caller with an auth_token has the session re-read."
-      - ref: backend/app/services/voice/session.py:165
+      - ref: backend/app/services/voice/session.py:167
         shows: "is_app_admin is replaced by the user's current flag."
-      - ref: backend/app/services/voice/session.py:198
+      - ref: backend/app/services/voice/session.py:203
         shows: "Without the flag the Viewer holds no agents:run, so the heartbeat answers None and the call is cut."
   - id: M-CHN-044
     principal: P-APP-ADMIN-MEMBER
@@ -1162,7 +1162,7 @@ entries:
     evidence:
       - ref: backend/app/services/channels/mentions.py:809
         shows: "_membership_context reads the linked person's membership with member_repo.get_active."
-      - ref: backend/app/repositories/member.py:90
+      - ref: backend/app/repositories/member.py:94
         shows: "get_active joins the user and keeps only an active account."
       - ref: backend/app/services/channels/mentions.py:820
         shows: "With no member behind the sender and admit_unlinked false, the turn is refused (link first)."
@@ -1760,9 +1760,9 @@ entries:
     verified_by: agent:channels_widgets-matrix-verifier
     disagreements: []
     evidence:
-      - ref: backend/app/services/agent_runner.py:5017
+      - ref: backend/app/services/agent_runner.py:5025
         shows: "A run with no member behind it with neither cap is refused."
-      - ref: backend/app/services/agent_runner.py:5021
+      - ref: backend/app/services/agent_runner.py:5029
         shows: "The refusal is NoSpendingLimitError."
   - id: M-CHN-077
     principal: P-STRANGER-ON-PUBLIC-LINE
@@ -1781,7 +1781,7 @@ entries:
     verified_by: agent:channels_widgets-matrix-verifier
     disagreements: []
     evidence:
-      - ref: backend/app/services/agent_runner.py:5018
+      - ref: backend/app/services/agent_runner.py:5026
         shows: "The organization cap alone lifts the refusal."
   - id: M-CHN-078
     principal: P-CHANNEL-UNLINKED
@@ -1968,7 +1968,7 @@ entries:
         shows: "The owner of a chat outside a project can share it."
       - ref: backend/app/services/conversation_mentions.py:126
         shows: "Offering is only for those who cannot already open it."
-      - ref: backend/app/services/conversation.py:1251
+      - ref: backend/app/services/conversation.py:1256
         shows: "A person reads only if _may_read says so for them."
   - id: M-CHN-087
     principal: P-OPERATOR
@@ -2006,9 +2006,9 @@ entries:
     verified_by: agent:channels_widgets-matrix-verifier
     disagreements: []
     evidence:
-      - ref: backend/app/services/conversation.py:1257
+      - ref: backend/app/services/conversation.py:1262
         shows: "The caller needs projects:view on the project."
-      - ref: backend/app/services/conversation.py:1260
+      - ref: backend/app/services/conversation.py:1265
         shows: "Without it the project is reported as not found."
   - id: M-CHN-089
     principal: P-BUILDER
@@ -2027,7 +2027,7 @@ entries:
     verified_by: agent:channels_widgets-matrix-verifier
     disagreements: []
     evidence:
-      - ref: backend/app/services/conversation.py:1257
+      - ref: backend/app/services/conversation.py:1262
         shows: "The owner passes the project check."
   - id: M-CHN-090
     principal: P-MEMBER
@@ -2047,7 +2047,7 @@ entries:
     verified_by: agent:channels_widgets-matrix-verifier
     disagreements: []
     evidence:
-      - ref: backend/app/services/chat_participants.py:57
+      - ref: backend/app/services/chat_participants.py:61
         shows: "Each agent is fetched with agents:run on the person's own context."
   - id: M-CHN-091
     principal: P-MEMBER
@@ -2066,7 +2066,7 @@ entries:
     verified_by: agent:channels_widgets-matrix-verifier
     disagreements: []
     evidence:
-      - ref: backend/app/services/chat_participants.py:57
+      - ref: backend/app/services/chat_participants.py:61
         shows: "registry.get with agents:run refuses an agent the person cannot run."
       - ref: backend/app/services/agent_registry.py:1481
         shows: "The refusal is reported as not found."
@@ -2088,9 +2088,9 @@ entries:
     verified_by: agent:channels_widgets-matrix-verifier
     disagreements: []
     evidence:
-      - ref: backend/app/services/chat_participants.py:36
+      - ref: backend/app/services/chat_participants.py:40
         shows: "No membership row refuses the person."
-      - ref: backend/app/services/chat_participants.py:37
+      - ref: backend/app/services/chat_participants.py:41
         shows: "The refusal is an AuthorizationError."
   - id: M-CHN-093
     principal: P-MEMBER
@@ -2109,9 +2109,9 @@ entries:
     verified_by: agent:channels_widgets-matrix-verifier
     disagreements: []
     evidence:
-      - ref: backend/app/services/chat_participants.py:117
+      - ref: backend/app/services/chat_participants.py:121
         shows: "Each other agent is fetched with agents:run on the person's context."
-      - ref: backend/app/services/chat_participants.py:118
+      - ref: backend/app/services/chat_participants.py:122
         shows: "An agent the person cannot run is skipped rather than refused."
   - id: M-CHN-094
     principal: P-MEMBER
@@ -2130,7 +2130,7 @@ entries:
     verified_by: agent:channels_widgets-matrix-verifier
     disagreements: []
     evidence:
-      - ref: backend/app/services/chat_participants.py:87
+      - ref: backend/app/services/chat_participants.py:91
         shows: "More joining agents than the organization's cap is refused."
   - id: M-CHN-095
     principal: P-MEMBER
@@ -2149,7 +2149,7 @@ entries:
     verified_by: agent:channels_widgets-matrix-verifier
     disagreements: []
     evidence:
-      - ref: backend/app/services/chat_participants.py:87
+      - ref: backend/app/services/chat_participants.py:91
         shows: "Two agents within a cap of two are reserved."
   - id: M-CHN-096
     principal: P-VIEWER
@@ -2168,7 +2168,7 @@ entries:
     verified_by: agent:channels_widgets-matrix-verifier-2
     disagreements: []
     evidence:
-      - ref: backend/app/services/chat_participants.py:57
+      - ref: backend/app/services/chat_participants.py:61
         shows: "Each agent is fetched with agents:run, which the viewer role lacks."
   - id: M-CHN-097
     principal: P-VIEWER
@@ -2187,9 +2187,9 @@ entries:
     verified_by: agent:channels_widgets-matrix-verifier-2
     disagreements: []
     evidence:
-      - ref: backend/app/services/chat_participants.py:117
+      - ref: backend/app/services/chat_participants.py:121
         shows: "Each other agent is fetched with agents:run, which the viewer role lacks."
-      - ref: backend/app/services/chat_participants.py:118
+      - ref: backend/app/services/chat_participants.py:122
         shows: "The agent the viewer cannot run is skipped rather than refused."
   - id: M-CHN-098
     principal: P-DEACTIVATED

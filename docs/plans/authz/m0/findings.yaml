@@ -82,7 +82,7 @@ entries:
           without key_scopes is access.py:347-352. Every summary claim holds.
         resolved: true
     evidence:
-      - ref: "backend/app/services/agent_runner.py:5456"
+      - ref: "backend/app/services/agent_runner.py:5464"
         shows: "A key-started run is admitted with via_api_key, which leaves the audience person empty."
       - ref: "backend/app/agents/memory_scope.py:119"
         shows: "With no audience person and no room, no claim scope is readable."
@@ -277,20 +277,20 @@ entries:
         resolved: true
     evidence:
       - ref: backend/app/services/chatgpt_plan.py:318
-        shows: visible_to reads the membership with member_repo.get.
+        shows: visible_to read the membership with member_repo.get; it now reads get_active.
       - ref: backend/app/services/openai_codex.py:156
-        shows: The Codex credential check reads the membership with member_repo.get.
+        shows: The Codex credential check read the membership with member_repo.get; it now reads get_active.
       - ref: backend/app/services/personal_coding.py:67
-        shows: The personal coding check reads the membership with member_repo.get.
+        shows: The personal coding check read the membership with member_repo.get; it now reads get_active.
       - ref: backend/app/services/access.py:391
         shows: member_context reads get_active, which refuses a deactivated account.
-      - ref: backend/app/repositories/member.py:72
+      - ref: backend/app/repositories/member.py:73
         shows: >-
           The repository documents that get alone answers with the authority of a deactivated account.
       - ref: backend/app/services/organization_secret.py:1089
-        shows: The vault key export reads the membership with member_repo.get.
-      - ref: backend/app/services/chat_participants.py:33
-        shows: The participant service reads the membership with member_repo.get.
+        shows: The vault key export read the membership with member_repo.get; it now reads get_active.
+      - ref: backend/app/services/chat_participants.py:37
+        shows: The participant service read the membership with member_repo.get; it now reads get_active.
   - id: F-105
     summary: >-
       The subject_is_publisher_fallback docstring says the flag is set in exactly
@@ -354,7 +354,7 @@ entries:
         shows: "The session refresh before paid work carries no is_app_admin."
       - ref: "backend/app/services/chat_cost_visibility.py:126"
         shows: "The chat cost check on the same socket carries is_app_admin."
-      - ref: "backend/app/services/voice/session.py:217"
+      - ref: "backend/app/services/voice/session.py:222"
         shows: "The voice socket carries it on purpose, to match get_auth_context."
       - ref: "backend/app/core/permissions.py:790"
         shows: "The flag replaces the role with every permission."
@@ -364,11 +364,11 @@ entries:
         note: >-
           CS-031 is not only a web chat socket rebuild. ConversationService._member_ctx is reached
           with no reader from the conversation_search tool during any run (backend/app/services/conversation_search.py:92,
-          via ConversationService.visible_project_ids at backend/app/services/conversation.py:1233),
+          via ConversationService.visible_project_ids at backend/app/services/conversation.py:1238),
           which includes trigger-fired and other runs with no person acting; CS-031's own entry records
           origin other for this reason. The stopgap "carry the flag" at CS-031 would put the app admin
           bypass on that tool path, against the second maintainer rule. The summary should scope CS-031
-          to the socket caller (_project_allows with ctx None, backend/app/services/conversation.py:1269)
+          to the socket caller (_project_allows with ctx None, backend/app/services/conversation.py:1274)
           or say the tool path must not get the flag. The other facts check out: CS-025/026/028 drop
           the flag with the User row in hand (agent.py:201, agent_chat.py:983, agent_session.py:679),
           CS-031 has only user_id (conversation.py:1017), and voice (voice/session.py:222), workflow
@@ -459,7 +459,7 @@ entries:
           into work with no person acting, without saying that it is also called on
           live request paths, e.g. ApprovalService._may_remember for a person
           deciding an approval (backend/app/services/approvals.py:652) and artifact
-          readers (backend/app/services/artifact.py:1446). "Stop carrying the flag
+          readers (backend/app/services/artifact.py:1444). "Stop carrying the flag
           on these paths" at CS-003 itself would also drop it from those live
           callers, against the first maintainer rule; the summary should say the
           fix is per deferred caller (as it does for CS-021 "on its worker path"
@@ -815,8 +815,8 @@ entries:
         shows: "project_for_workspace decides with resolve_access and Perm.PROJECTS_USE."
       - ref: "backend/app/services/run_project_workspace.py:89"
         shows: "The key branch keeps the key-derived is_app_admin."
-      - ref: "backend/app/services/run_project_workspace.py:102"
-        shows: "It is replaced with member.is_app_admin."
+      - ref: "backend/app/services/run_project_workspace.py:107"
+        shows: "It was replaced with member.is_app_admin; it is now intersected with it."
       - ref: "backend/app/services/access.py:399"
         shows: "member_context takes is_app_admin from the user row."
       - ref: "backend/app/services/api_key.py:486"
@@ -853,9 +853,9 @@ entries:
         note: "Verified fixed. Old agent_runner.py:3469 (ec18eab3cf): refused when current.is_app_admin != ctx.is_app_admin, so a key run (flag false) of an app admin (user row true) was refused. New :3663 refuses only ctx.is_app_admin and not current.is_app_admin, and :3667 replaces the flag with the run's own. Tests: test_subagent_resolution.py::test_discovered_delegate_authorization_only_refuses_a_lost_app_admin_flag."
         resolved: true
     evidence:
-      - ref: "backend/app/services/agent_runner.py:3664"
+      - ref: "backend/app/services/agent_runner.py:3672"
         shows: "Only a loss of the app admin flag refuses; a differing role still refuses."
-      - ref: "backend/app/services/agent_runner.py:3668"
+      - ref: "backend/app/services/agent_runner.py:3676"
         shows: "The context handed to the delegate lookup takes is_app_admin from the run, not the user row."
       - ref: "backend/app/services/access.py:399"
         shows: "member_context still reads the user's flag, which the run's own value now replaces."
@@ -935,7 +935,7 @@ entries:
         shows: "served requires reads_every_workflow for a log-reading page."
       - ref: "backend/app/services/artifact_consent.py:261"
         shows: "served_many gives the latest version on reads_every_table alone."
-      - ref: "backend/app/services/artifact.py:2661"
+      - ref: "backend/app/services/artifact.py:2667"
         shows: "The console listing uses served_many for each page's current version."
   - id: F-240
     summary: >-
@@ -975,16 +975,16 @@ entries:
           data through open_for_run (:1406). Both added.
         resolved: true
     evidence:
-      - ref: "backend/app/services/artifact.py:2040"
-        shows: "owner_user_id == user_id returns True before any membership read."
-      - ref: "backend/app/services/artifact.py:2036"
+      - ref: "backend/app/services/artifact.py:2051"
+        shows: "owner_user_id == user_id returned True before any membership read; it now follows the read at line 2048."
+      - ref: "backend/app/services/artifact.py:2042"
         shows: "The docstring promises a departed or deactivated member's run keeps no reach."
-      - ref: "backend/app/services/artifact.py:1471"
+      - ref: "backend/app/services/artifact.py:1472"
         shows: "Followers are filtered by _may, so a departed owner still passes."
-      - ref: "backend/app/services/artifact.py:1443"
-        shows: "_served_to serves the page's owner the latest version with data=True before any membership read."
-      - ref: "backend/app/services/artifact.py:1941"
-        shows: "A comment calls the owner shortcut in _may deliberate: member or not."
+      - ref: "backend/app/services/artifact.py:1447"
+        shows: "_served_to served the page's owner the latest version with data=True before any membership read; the membership is now read first, at line 1444."
+      - ref: "backend/app/services/artifact.py:1947"
+        shows: "A comment called the owner shortcut in _may deliberate, member or not; it now says only a run for nobody passes, over a page nobody owns."
       - ref: "backend/tests/test_artifact_pages.py:370"
         shows: "The departed-member test uses a stranger, not the owner."
   - id: F-616
@@ -1006,15 +1006,15 @@ entries:
     status: verified
     verified_by: agent:findings-verifier-a
     evidence:
-      - ref: backend/app/services/conversation.py:1211
-        shows: _member_ctx reads the membership with member_repo.get.
+      - ref: backend/app/services/conversation.py:1216
+        shows: _member_ctx read the membership with member_repo.get; it now reads get_active.
       - ref: backend/app/services/conversation_search.py:92
         shows: >-
           Conversation search calls visible_project_ids with no reader, so _member_ctx builds the
           context.
       - ref: backend/app/agents/capabilities/conversation_search/_toolset.py:160
         shows: The agent tool calls search with the run audience's user_id during a run.
-      - ref: backend/app/services/conversation.py:1264
+      - ref: backend/app/services/conversation.py:1269
         shows: >-
           project_readers_among asks _project_permits with no context, so _member_ctx builds it.
     disagreements:
@@ -1041,10 +1041,10 @@ entries:
     status: verified
     verified_by: agent:findings-verifier-a
     evidence:
-      - ref: "backend/app/services/voice/session.py:154"
+      - ref: "backend/app/services/voice/session.py:156"
         shows: "is_app_admin is taken from caller.ctx and replaced only when the caller has an auth_token."
-      - ref: "backend/app/services/voice/session.py:152"
-        shows: "The comment says a revoked app administrator loses the flag at the next heartbeat."
+      - ref: "backend/app/services/voice/session.py:153"
+        shows: "The comment said a revoked app administrator loses the flag at the next heartbeat, which held only with a session; it now covers a call with none, read off the account."
       - ref: "backend/app/services/telephony/runtime.py:700"
         shows: "A telephone call's VoiceCaller has auth_token=None."
   - id: F-646
@@ -1090,7 +1090,7 @@ entries:
     evidence:
       - ref: "backend/app/services/api_key.py:540"
         shows: "job_context's session branch builds the context without is_app_admin."
-      - ref: "backend/app/services/agent_runner.py:4228"
+      - ref: "backend/app/services/agent_runner.py:4236"
         shows: "Resuming a run as its owner builds the context without is_app_admin."
       - ref: "backend/app/services/eval_suite.py:2077"
         shows: "A scheduled eval check builds the suite owner's context without is_app_admin."
@@ -1154,13 +1154,13 @@ entries:
     verified_by: agent:knowledge_bases-matrix-verifier
     disagreements: []
     evidence:
-      - ref: "backend/app/services/collection_access.py:96"
-        shows: "writable_kb admits a personal base to its owner (and a key with collections:edit) and reads nothing else."
-      - ref: "backend/app/services/collection_access.py:101"
+      - ref: "backend/app/services/collection_access.py:103"
+        shows: "writable_kb admitted a personal base to its owner (and a key with collections:edit) and read nothing else; it now also requires the owner to be an active member (line 105)."
+      - ref: "backend/app/services/collection_access.py:127"
         shows: "_owns compares owner_user_id with the caller only, not the base's organization with the caller's."
       - ref: "backend/app/services/knowledge_base.py:812"
         shows: "create stamps a personal base with the creator's active organization."
-      - ref: "backend/app/services/embedding_resolution.py:270"
+      - ref: "backend/app/services/embedding_resolution.py:276"
         shows: "A collection's embedding target, and so whose vault key it embeds on, is resolved in the base's own organization_id."
       - ref: "backend/app/services/member.py:29"
         shows: "end_membership revokes keys, grants, MCP accounts and personal coding workspaces, but does nothing to the member's personal knowledge bases."
@@ -1185,15 +1185,15 @@ entries:
     verified_by: agent:knowledge_bases-matrix-verifier
     disagreements: []
     evidence:
-      - ref: "backend/app/api/routes/v1/rag.py:385"
-        shows: "DELETE /rag/collections/{name}/documents/{id} is gated by require(collections:edit)."
-      - ref: "backend/app/api/routes/v1/rag.py:221"
-        shows: "DELETE /rag/collections/{name} is gated by require(collections:edit)."
-      - ref: "backend/app/api/routes/v1/rag.py:410"
-        shows: "POST /rag/collections/{name}/ingest is gated by require(collections:edit)."
+      - ref: "backend/app/api/routes/v1/rag.py:380"
+        shows: "DELETE /rag/collections/{name}/documents/{id} was gated by require(collections:edit); the gate is gone and the service decides."
+      - ref: "backend/app/api/routes/v1/rag.py:217"
+        shows: "DELETE /rag/collections/{name} was gated by require(collections:edit); the gate is gone and the service decides."
+      - ref: "backend/app/api/routes/v1/rag.py:404"
+        shows: "POST /rag/collections/{name}/ingest was gated by require(collections:edit); the gate is gone and the service decides."
       - ref: "backend/app/api/deps.py:1674"
         shows: "require raises AuthorizationError when the role holds the permission at no scope; it does not read grants."
-      - ref: "backend/app/services/collection_access.py:97"
+      - ref: "backend/app/services/collection_access.py:107"
         shows: "writable_kb decides an org base with resolve_access, which an edit grant satisfies."
       - ref: "backend/app/api/routes/v1/knowledge_bases.py:288"
         shows: "The /kb upload route has no require(...) and resolves through get_for_write, which honours the grant."
@@ -1247,13 +1247,13 @@ entries:
     verified_by: agent:impersonation-matrix-verifier
     disagreements: []
     evidence:
-      - ref: "backend/app/api/routes/v1/members.py:145"
+      - ref: "backend/app/api/routes/v1/members.py:147"
         shows: "The comment says leaving and handing over ownership are decisions about the person themselves."
-      - ref: "backend/app/api/routes/v1/members.py:152"
+      - ref: "backend/app/api/routes/v1/members.py:154"
         shows: "The leave route depends only on get_path_org_context, with no RecentSignIn and no impersonation check."
-      - ref: "backend/app/services/member.py:330"
+      - ref: "backend/app/services/member.py:336"
         shows: "leave ends the request user's membership, which under impersonation is the target's."
-      - ref: "backend/app/api/routes/v1/members.py:168"
+      - ref: "backend/app/api/routes/v1/members.py:177"
         shows: "transfer-ownership depends on RecentSignIn."
       - ref: "backend/app/services/session.py:343"
         shows: "require_recent_sign_in refuses any token carrying act."
@@ -1280,9 +1280,9 @@ entries:
     verified_by: agent:channels_widgets-matrix-verifier
     disagreements: []
     evidence:
-      - ref: "backend/app/services/member.py:38"
+      - ref: "backend/app/services/member.py:41"
         shows: "end_membership deletes the leaver's group memberships."
-      - ref: "backend/app/services/member.py:67"
+      - ref: "backend/app/services/member.py:73"
         shows: "The only grant change on leaving lowers edit_data on the leaver's pages; direct grants stay."
       - ref: "backend/app/repositories/resource_grant.py:44"
         shows: "A direct grant reaches its subject by subject_user_id with no membership join."
@@ -1396,16 +1396,16 @@ entries:
     verified_by: agent:routines-matrix-verifier
     disagreements: []
     evidence:
-      - ref: "backend/app/services/agent_trigger.py:3454"
+      - ref: "backend/app/services/agent_trigger.py:3467"
         shows: "The fire re-reads the source review as the creator before its run check."
       - ref: "backend/app/services/routine_sources.py:444"
         shows: "_review fetches the runnable spec as the creator, which checks agents:run and raises NotFoundError when it is lost."
-      - ref: "backend/app/services/agent_trigger.py:3455"
+      - ref: "backend/app/services/agent_trigger.py:3468"
         shows: "The fire catches that NotFoundError as a source-review refusal."
-      - ref: "backend/app/services/agent_trigger.py:3465"
+      - ref: "backend/app/services/agent_trigger.py:3478"
         shows: "It records a blocked attempt with reason source_review_required and returns without disabling the routine."
-      - ref: "backend/app/services/agent_trigger.py:3485"
-        shows: "The grants-aware run check, and the creator_cannot_run_agent disable after it, come later and are not reached."
+      - ref: "backend/app/services/agent_trigger.py:3454"
+        shows: "The grants-aware run check, and the creator_cannot_run_agent disable after it, came later and were not reached; they now run before the source review."
   - id: F-952
     summary: >-
       An app admin who is a member whose role cannot run an agent (for example a
@@ -1429,7 +1429,7 @@ entries:
         shows: "create checks agents:run on the agent with the request context."
       - ref: "backend/app/core/permissions.py:791"
         shows: "An app admin context holds every permission at ALL."
-      - ref: "backend/app/services/agent_trigger.py:4061"
+      - ref: "backend/app/services/agent_trigger.py:4063"
         shows: "_creator_context builds the fire's context from the membership role, without is_app_admin."
       - ref: "backend/app/core/permissions.py:458"
         shows: "The Viewer role holds no agents:run."
@@ -1582,11 +1582,11 @@ entries:
     verified_by: agent:findings-verifier-d
     disagreements: []
     evidence:
-      - ref: "backend/app/services/parked_runs.py:198"
+      - ref: "backend/app/services/parked_runs.py:200"
         shows: "The continuation job is queued only when a person decided."
-      - ref: "backend/app/services/agent_runner.py:9170"
+      - ref: "backend/app/services/agent_runner.py:9178"
         shows: "resume refuses an API key for a run a person started."
-      - ref: "backend/app/services/approvals.py:991"
+      - ref: "backend/app/services/approvals.py:1003"
         shows: "The stranded sweep skips a web run whose decision queued no continuation."
       - ref: "backend/tests/test_approval_expiry.py:875"
         shows: "A test pins that such a run is left to its caller."

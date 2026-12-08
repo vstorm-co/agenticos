@@ -795,7 +795,7 @@ entries:
     evidence:
       - ref: backend/app/api/deps.py:1606
         shows: The path-org context takes the role from P-MEMBER's membership.
-      - ref: backend/app/api/routes/v1/members.py:92
+      - ref: backend/app/api/routes/v1/members.py:94
         shows: The route requires roles:manage.
       - ref: backend/app/core/permissions.py:421
         shows: Member holds no roles:manage.
@@ -909,7 +909,7 @@ entries:
     status: verified
     verified_by: agent:impersonation-matrix-verifier-2
     evidence:
-      - ref: backend/app/api/routes/v1/members.py:92
+      - ref: backend/app/api/routes/v1/members.py:94
         shows: "The route requires roles:manage."
       - ref: backend/app/core/permissions.py:421
         shows: "Member holds no roles:manage."
@@ -1023,7 +1023,7 @@ entries:
     verified_by: agent:impersonation-matrix-verifier
     disagreements: []
     evidence:
-      - ref: backend/app/services/parked_runs.py:219
+      - ref: backend/app/services/parked_runs.py:221
         shows: "The job's impersonator_id is current_impersonator() at the decision."
       - ref: backend/app/services/web_chat_continuation.py:81
         shows: "The continuation re-establishes the named impersonator for its own session."
