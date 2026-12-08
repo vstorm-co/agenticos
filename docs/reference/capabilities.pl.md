@@ -1,5 +1,5 @@
 ---
-source_sha: "1ca44ed70f14"
+source_sha: "82a98ae638c4"
 ---
 
 # Katalog capability { #the-capability-catalog }
@@ -164,6 +164,7 @@ zatrzymania po przejściu przez granicę sandboxa.
 | `artifacts` | Aplikacje | użytkowe | `publish_artifact`, `read_artifact`, `list_artifacts`, `preview_artifact`, `export_artifact`, `share_artifact` | — | — | bez zmian |
 | `channel_tools` | Informacje o kanale czatu | kanały | `get_channel_info`, `list_channel_members`, `search_channels`, `read_channel_history`, `send_channel_file` | — | — | niedostępna |
 | `phone_calls` | [Połączenia telefoniczne](../voice.md#telephone-calls) | channels | `get_phone_contact_policy`, `call_me`, `list_phone_transfer_contacts`, `transfer_phone_call`, `end_phone_call` | `endpoint_id` | — | — |
+| `google_meet` | [Notatnik Google Meet](#google-meet) | channels | `meet_join`, `meet_status`, `meet_transcript`, `meet_leave` | — | — | — |
 | `ask_user` | Pytania do użytkownika | narzędzia | `ask_user_question` | — | — | na ekranie |
 | `drafts` | Wersje robocze | narzędzia | `write_draft` | — | — | niedostępna |
 | `follow_ups` | Następne kroki | narzędzia | `suggest_next_steps`, `propose_setup` | — | — | niedostępna |
@@ -243,6 +244,7 @@ wstrzymuje i zapisuje:
 | `google_calendar` | `google_calendar_create_event`, `google_calendar_update_event` |
 | `google_docs` | `google_docs_batch_update`, `google_docs_create` |
 | `google_drive` | `google_drive_copy_file`, `google_drive_upload_file` |
+| `google_meet` | `meet_join`, `meet_leave` |
 | `google_sheets` | `google_sheets_append_rows`, `google_sheets_batch_update`, `google_sheets_create`, `google_sheets_update_cells` |
 | `google_slides` | `google_slides_batch_update`, `google_slides_create` |
 | `image_generation` | `generate_image` |
@@ -2062,6 +2064,46 @@ zadaniem. Codex nie podaje modelu w swoich zdarzeniach, więc bez ustawionego `m
 jego zużycie jest księgowane bez ceny, a koszt runa oznaczony jako częściowy. Tak
 samo księgowane jest zadanie, które kończy się, zanim harness poda, ile wydał -
 nieudane, przerwane limitem czasu albo zatrzymane.
+
+## Notatnik Google Meet { #google-meet }
+
+Wysyła widocznego gościa na spotkanie Google Meet. Gość tylko słucha i zapisuje
+napisy na żywo jako transkrypcję. Nie ma kamery ani mikrofonu, nigdy nie mówi
+i nigdy nie pisze na czacie spotkania. Dołącza tylko przez link podany przez
+członka, a gospodarz zwykle musi go wpuścić.
+
+| Narzędzie | Działanie |
+|---|---|
+| `meet_join` | Wysyła gościa na spotkanie przez jego link. To samo wywołanie narzędzia zwraca to samo spotkanie, a gość członka, który już jest na tym spotkaniu, jest zwracany zamiast drugiego |
+| `meet_status` | Gdzie jest gość: `joining`, `waiting`, `in_call`, `ended` lub `failed`, i dlaczego wyszedł |
+| `meet_transcript` | Ustalone wiersze napisów jako `[HH:MM:SS] Mówca: tekst` w UTC |
+| `meet_leave` | Prosi gościa o wyjście. Wychodzi w ciągu kilku sekund, a transkrypcja zostaje |
+
+| Konfiguracja | Domyślnie | Wartości |
+|---|---|---|
+| `guest_name` | `AgenticOS notetaker` | 1-100 znaków. Widzą ją wszyscy uczestnicy |
+| `max_duration_minutes` | `120` | 5-1440. `MEETING_BOT_MAX_MINUTES` (240) to limit wdrożenia |
+| `lobby_timeout_seconds` | `300` | 30-3600 |
+| `caption_language` | nieustawione | Język tak, jak nazywają go ustawienia napisów w Meet, np. `Polish`. Puste zostawia angielski |
+
+Gość działa w [przeglądarce piaskownicy](../sandbox.md) na domyślnym połączeniu
+piaskownicy organizacji, które musi być hostem sandboxd. Organizacja ma naraz
+najwyżej `MEETINGS_MAX_ACTIVE_PER_ORG` gości na spotkaniach (domyślnie 3).
+Każdy gość zajmuje jedno miejsce w puli workerów agentów, dopóki jest na
+spotkaniu.
+
+Spotkanie i jego transkrypcja należą do członka, który wysłał gościa. Żaden inny
+członek ich nie czyta ani nie zatrzymuje. Transkrypcja to rozpoznawanie mowy
+samego Meet, więc imiona i słowa mogą być błędne, a niczego, co padło przed
+wpuszczeniem gościa, w niej nie ma.
+
+Ograniczenia:
+
+- Przeglądarka piaskownicy blokuje UDP, więc Meet musi przesyłać media przez TCP.
+- sandboxd kończy przeglądarkę po `SANDBOXD_INTERACTIVE_MAX_LIFETIME`, domyślnie
+  po godzinie. Dłuższy pobyt wymaga podniesienia tej wartości na hoście piaskownicy.
+- Gość czyta angielski interfejs Meet. Zmiana w Meet objawia się najpierw jako
+  `lobby_timeout` albo pusta transkrypcja.
 
 ## Obserwuj polecenie { #monitor }
 

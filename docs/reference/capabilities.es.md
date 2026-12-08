@@ -1,5 +1,5 @@
 ---
-source_sha: "1ca44ed70f14"
+source_sha: "82a98ae638c4"
 ---
 
 # El catálogo de capabilities { #the-capability-catalog }
@@ -167,6 +167,7 @@ contabilidad. El modo de código mantiene esas paradas al cruzar el límite del 
 | `artifacts` | Aplicaciones | utility | `publish_artifact`, `read_artifact`, `list_artifacts`, `preview_artifact`, `export_artifact`, `share_artifact` | — | — | tal cual |
 | `channel_tools` | Información del canal de chat | channels | `get_channel_info`, `list_channel_members`, `search_channels`, `read_channel_history`, `send_channel_file` | — | — | no disponible |
 | `phone_calls` | [Llamadas telefónicas](../voice.md#telephone-calls) | channels | `get_phone_contact_policy`, `call_me`, `list_phone_transfer_contacts`, `transfer_phone_call`, `end_phone_call` | `endpoint_id` | — | — |
+| `google_meet` | [Tomador de notas de Google Meet](#google-meet) | channels | `meet_join`, `meet_status`, `meet_transcript`, `meet_leave` | — | — | — |
 | `ask_user` | Preguntar al usuario | utility | `ask_user_question` | — | — | en pantalla |
 | `drafts` | Borradores | utility | `write_draft` | — | — | no disponible |
 | `follow_ups` | Follow-ups | utility | `suggest_next_steps`, `propose_setup` | — | — | no disponible |
@@ -249,6 +250,7 @@ y que un eval retiene y registra:
 | `google_calendar` | `google_calendar_create_event`, `google_calendar_update_event` |
 | `google_docs` | `google_docs_batch_update`, `google_docs_create` |
 | `google_drive` | `google_drive_copy_file`, `google_drive_upload_file` |
+| `google_meet` | `meet_join`, `meet_leave` |
 | `google_sheets` | `google_sheets_append_rows`, `google_sheets_batch_update`, `google_sheets_create`, `google_sheets_update_cells` |
 | `google_slides` | `google_slides_batch_update`, `google_slides_create` |
 | `image_generation` | `generate_image` |
@@ -2110,6 +2112,48 @@ comprueba antes de cada tarea. Codex no nombra ningún modelo en sus eventos, as
 sin `model` su uso se anota sin precio y el coste del run se marca como parcial.
 Igual se anota una tarea que termina antes de que su harness diga cuánto gastó:
 fallida, agotado su tiempo o detenida.
+
+## Tomador de notas de Google Meet { #google-meet }
+
+Envía un invitado visible a una llamada de Google Meet. El invitado solo escucha
+y guarda los subtítulos en directo de la llamada como transcripción. No tiene
+cámara ni micrófono, nunca habla y nunca escribe en el chat de la llamada. Solo
+se une con un enlace que dio el miembro, y normalmente el anfitrión tiene que
+admitirlo.
+
+| Herramienta | Hace |
+|---|---|
+| `meet_join` | Envía al invitado a la llamada por su enlace. La misma llamada a la herramienta devuelve la misma reunión, y el invitado del miembro que ya está en esa llamada se devuelve en lugar de enviar otro |
+| `meet_status` | Dónde está el invitado: `joining`, `waiting`, `in_call`, `ended` o `failed`, y por qué salió |
+| `meet_transcript` | Las líneas de subtítulos asentadas, como `[HH:MM:SS] Hablante: texto` en UTC |
+| `meet_leave` | Pide al invitado que salga. Sale en segundos y la transcripción se conserva |
+
+| Configuración | Predeterminado | Valores |
+|---|---|---|
+| `guest_name` | `AgenticOS notetaker` | 1-100 caracteres. Todos en la llamada lo ven |
+| `max_duration_minutes` | `120` | 5-1440. `MEETING_BOT_MAX_MINUTES` (240) es el límite del despliegue |
+| `lobby_timeout_seconds` | `300` | 30-3600 |
+| `caption_language` | sin definir | El idioma como lo nombran los ajustes de subtítulos de Meet, por ejemplo `Polish`. Sin definir mantiene el inglés |
+
+El invitado se ejecuta en el [navegador del sandbox](../sandbox.md) sobre la
+conexión de sandbox predeterminada de la organización, que debe ser un host de
+sandboxd. Una organización tiene como máximo `MEETINGS_MAX_ACTIVE_PER_ORG`
+invitados en llamadas a la vez (3 por defecto). Cada invitado ocupa un hueco del
+pool de workers de agentes mientras asiste.
+
+Una reunión y su transcripción pertenecen al miembro que envió al invitado.
+Ningún otro miembro las lee ni las detiene. La transcripción es el
+reconocimiento de voz del propio Meet, así que nombres y palabras pueden ser
+incorrectos, y nada de lo dicho antes de admitir al invitado está en ella.
+
+Límites:
+
+- El navegador del sandbox bloquea UDP, así que Meet debe usar TCP para el audio y el vídeo.
+- sandboxd cierra un navegador al llegar a `SANDBOXD_INTERACTIVE_MAX_LIFETIME`,
+  una hora por defecto. Una estancia más larga necesita subir ese valor en el host
+  del sandbox.
+- El invitado lee la interfaz en inglés de Meet. Un cambio en Meet se nota primero
+  como `lobby_timeout` o como una transcripción vacía.
 
 ## Watch a command { #monitor }
 

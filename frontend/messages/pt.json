@@ -2312,6 +2312,10 @@
       "phoneTransferring": "Transferindo a ligação",
       "phoneEnding": "Encerrando a ligação",
       "phoneContactPolicy": "Ler política de contatos telefônicos",
+      "meetJoining": "Enviando o anotador para a reunião",
+      "meetStatus": "Verificando o anotador",
+      "meetTranscript": "Lendo a transcrição da reunião",
+      "meetLeaving": "Tirando o anotador da reunião",
       "startMonitor": "Observar um comando",
       "startingMonitor": "Começando a observar um comando",
       "listMonitors": "As observações",
@@ -15087,6 +15091,14 @@
       "needs": "Um endpoint telefônico Twilio configurado; consentimento de contato separado, orçamento disponível e horário fora do período de silêncio.",
       "never": "Nunca autentica quem liga com base no identificador de chamada, não disca um número arbitrário, não rediscar um envio incerto nem amplia o limite da chamada original."
     },
+    "google_meet": {
+      "name": "Anotador do Google Meet",
+      "does": "Envia um convidado visível, que apenas ouve, para uma chamada do Google Meet e guarda as legendas ao vivo como transcrição.",
+      "example1": "Entre na minha reunião diária das 10:00 e resuma-a depois",
+      "example2": "Faça anotações em uma chamada com um cliente e liste as ações",
+      "needs": "O navegador da sandbox, configurado por um administrador. Normalmente o organizador precisa admitir o convidado.",
+      "never": "Nunca fala, não compartilha a tela nem escreve no chat da chamada, e só entra por um link que recebeu."
+    },
     "monitor": {
       "name": "Monitorar um comando",
       "does": "Inicia um comando de longa duração - um observador de testes, o acompanhamento de logs, uma consulta de CI - e informa ao agente sobre a nova saída à medida que ela aparece, para que ele não precise ficar consultando.",
@@ -15986,6 +15998,24 @@
       "endpoint_id": {
         "title": "Endpoint telefônico",
         "description": "O endpoint telefônico Twilio configurado em Canais. Somente o consentimento explícito do membro e os limites atuais autorizam uma chamada."
+      }
+    },
+    "google_meet": {
+      "guest_name": {
+        "title": "Nome do convidado",
+        "description": "O nome com que o bot pede para entrar. Todos na chamada o veem; indique que é um anotador."
+      },
+      "max_duration_minutes": {
+        "title": "Permanência máxima (minutos)",
+        "description": "O bot sai após este tempo mesmo que a chamada continue. Vale o limite da implantação quando for menor."
+      },
+      "lobby_timeout_seconds": {
+        "title": "Tempo limite na sala de espera (segundos)",
+        "description": "Quanto tempo o bot espera que o organizador o admita antes de desistir."
+      },
+      "caption_language": {
+        "title": "Idioma das legendas",
+        "description": "O idioma falado como as configurações de legendas do Meet o nomeiam, por exemplo Polish ou German. Vazio mantém o padrão do Meet, inglês."
       }
     },
     "mirage": {

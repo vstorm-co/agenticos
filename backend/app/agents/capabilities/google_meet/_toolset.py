@@ -1,0 +1,183 @@
+"""The notetaker's tools: send it, ask after it, read what it heard, call it back."""
+
+from dataclasses import dataclass
+from typing import Annotated
+from uuid import UUID, uuid5
+
+from pydantic import Field
+from pydantic_ai.tools import RunContext
+from pydantic_ai.toolsets import FunctionToolset
+
+from app.agents.deps import AgentDeps
+from app.core.exceptions import AppException
+from app.db.session import get_db_context
+from app.schemas.meeting import GoogleMeetConfig, MeetingRead
+from app.services.access import acting_member
+
+_NO_MEMBER = "Meeting bots act for an admitted member, and this run has none."
+
+
+@dataclass
+class GoogleMeetTools:
+    config: GoogleMeetConfig
+
+    def get_toolset(self) -> FunctionToolset[AgentDeps]:
+        tools = FunctionToolset[AgentDeps]()
+        tools.add_function(self.meet_join)
+        tools.add_function(self.meet_status)
+        tools.add_function(self.meet_transcript)
+        tools.add_function(self.meet_leave)
+        return tools
+
+    async def meet_join(
+        self,
+        ctx: RunContext[AgentDeps],
+        url: Annotated[str, Field(min_length=1, max_length=2048)],
+        duration_minutes: Annotated[int, Field(ge=5, le=1440)] | None = None,
+    ) -> str:
+        """Send a listen-only notetaker into a Google Meet call to keep its live captions.
+
+        The bot joins as a visible guest with no camera or microphone and never
+        speaks. The host usually has to let it in, so it starts as `joining` or
+        `waiting`; check meet_status before saying it is in the call. Sending it
+        again to the same call returns the meeting it is already in.
+
+        Args:
+            url: The meeting link the member gave, such as https://meet.google.com/abc-defg-hij.
+            duration_minutes: Leave after this long. Defaults to the agent's configured
+                longest stay, which is also the most it can be.
+
+        Returns:
+            The meeting as JSON - its id, status and what it captured so far - or why it was refused.
+        """
+        from app.services.meetings import MeetingService
+
+        deps = ctx.deps
+        if (
+            deps.organization_id is None
+            or deps.run_person is None
+            or deps.run_id is None
+            or not ctx.tool_call_id
+            or deps.impersonated
+        ):
+            return _NO_MEMBER
+        async with get_db_context() as db:
+            actor = await acting_member(db, deps.organization_id, str(deps.run_person))
+            if actor is None:
+                return "The member is no longer active."
+            try:
+                meeting = await MeetingService(db).join(
+                    actor,
+                    url=url,
+                    config=self.config,
+                    request_key=uuid5(deps.run_id, ctx.tool_call_id),
+                    agent_id=deps.agent_id,
+                    conversation_id=deps.conversation_id,
+                    run_id=deps.run_id,
+                    duration_minutes=duration_minutes,
+                )
+                await db.commit()
+            except AppException as exc:
+                return f"Meeting bot not sent: {exc.message}"
+        return MeetingRead.model_validate(meeting).model_dump_json()
+
+    async def meet_status(self, ctx: RunContext[AgentDeps], meeting_id: UUID | None = None) -> str:
+        """Read where the notetaker is and how much it has captured.
+
+        `status` is joining, waiting (asked to join; the host has not let it in),
+        in_call, ended or failed; `leave_reason` and `error` say why it left.
+
+        Args:
+            meeting_id: The meeting meet_join returned. Defaults to the newest one from this conversation.
+
+        Returns:
+            The meeting as JSON, or why it could not be read.
+        """
+        from app.services.meetings import MeetingService
+
+        deps = ctx.deps
+        if deps.organization_id is None or deps.run_person is None or deps.impersonated:
+            return _NO_MEMBER
+        async with get_db_context() as db:
+            actor = await acting_member(db, deps.organization_id, str(deps.run_person))
+            if actor is None:
+                return "The member is no longer active."
+            try:
+                meeting = await MeetingService(db).get(
+                    actor, meeting_id, conversation_id=deps.conversation_id
+                )
+            except AppException as exc:
+                return f"Meeting unavailable: {exc.message}"
+            return MeetingRead.model_validate(meeting).model_dump_json()
+
+    async def meet_transcript(
+        self,
+        ctx: RunContext[AgentDeps],
+        meeting_id: UUID | None = None,
+        last: Annotated[int, Field(ge=1, le=2000)] = 300,
+    ) -> str:
+        """Read the meeting's transcript: Meet's live captions, one settled line per row.
+
+        Captions are Meet's own speech recognition, so names and words can be
+        wrong, and nothing said before the bot was let in is there.
+
+        Args:
+            meeting_id: The meeting meet_join returned. Defaults to the newest one from this conversation.
+            last: Only the most recent this many lines.
+
+        Returns:
+            Lines as `[HH:MM:SS] Speaker: text` in UTC, under a header with the meeting's status.
+        """
+        from app.services.meetings import MeetingService
+
+        deps = ctx.deps
+        if deps.organization_id is None or deps.run_person is None or deps.impersonated:
+            return _NO_MEMBER
+        async with get_db_context() as db:
+            actor = await acting_member(db, deps.organization_id, str(deps.run_person))
+            if actor is None:
+                return "The member is no longer active."
+            service = MeetingService(db)
+            try:
+                meeting = await service.get(actor, meeting_id, conversation_id=deps.conversation_id)
+            except AppException as exc:
+                return f"Meeting unavailable: {exc.message}"
+            lines = await service.transcript(meeting, last=last)
+            header = (
+                f"Meeting {meeting.id} ({meeting.status}); "
+                f"{len(lines)} of {meeting.transcript_lines} line(s)"
+            )
+            if not lines:
+                return f"{header}. Nothing captured yet."
+            body = "\n".join(
+                f"[{line.spoken_at:%H:%M:%S}] {line.speaker}: {line.text}" for line in lines
+            )
+            return f"{header}:\n{body}"
+
+    async def meet_leave(self, ctx: RunContext[AgentDeps], meeting_id: UUID | None = None) -> str:
+        """Call the notetaker out of the meeting. It leaves within seconds and keeps its transcript.
+
+        Args:
+            meeting_id: The meeting meet_join returned. Defaults to the newest one from this conversation.
+
+        Returns:
+            The meeting as JSON with `stop_requested_at` set, or why it could not be reached.
+        """
+        from app.services.meetings import MeetingService
+
+        deps = ctx.deps
+        if deps.organization_id is None or deps.run_person is None or deps.impersonated:
+            return _NO_MEMBER
+        async with get_db_context() as db:
+            actor = await acting_member(db, deps.organization_id, str(deps.run_person))
+            if actor is None:
+                return "The member is no longer active."
+            service = MeetingService(db)
+            try:
+                meeting = await service.leave(
+                    await service.get(actor, meeting_id, conversation_id=deps.conversation_id)
+                )
+                await db.commit()
+            except AppException as exc:
+                return f"Meeting unavailable: {exc.message}"
+            return MeetingRead.model_validate(meeting).model_dump_json()

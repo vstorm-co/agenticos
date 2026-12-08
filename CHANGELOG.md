@@ -19,6 +19,14 @@ Two things are versioned separately from this file and worth knowing about:
 
 ## [Unreleased]
 
+### Upgrading
+
+- Migration `0422_meetings` adds the `meetings` and `meeting_transcript_lines` tables. sandboxd ends a browser after `SANDBOXD_INTERACTIVE_MAX_LIFETIME`, one hour by default; raise it on the sandbox host if meeting guests should stay longer.
+
+### Added
+
+- **Google Meet notetaker** is a new capability. An agent can send a visible, listen-only guest into a Google Meet call by its link, check whether the host let it in, read the call's live captions as a transcript, and call it back. The guest has no camera or microphone, never speaks and never writes in the chat. It runs in the sandbox browser, so it needs `BROWSER_SANDBOX_ENABLED` and a sandboxd default sandbox connection. `MEETINGS_MAX_ACTIVE_PER_ORG` (3) limits the guests one organization has in calls at once, and `MEETING_BOT_MAX_MINUTES` (240) limits how long one stays. The join flow and caption reading are adapted from the Hermes Agent `google-meet` plugin (MIT) (#2093).
+
 ## [1.114.0] - 2026-12-08
 
 ### Upgrading

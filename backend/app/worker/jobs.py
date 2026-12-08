@@ -291,6 +291,11 @@ class DialPhone(Payload):
     call_id: UUID
 
 
+class RunMeetingBot(Payload):
+    organization_id: UUID
+    meeting_id: UUID
+
+
 class DispatchSourceEvent(Payload):
     organization_id: UUID
     dispatch_id: UUID
@@ -798,9 +803,19 @@ RETURN_CONVERSATION_TASK = Task(
     priority=Priority.INTERACTIVE,
 )
 
-# One attempt: a run a worker died under has already spent, and a second would
-# run the agent again - its model calls and its tools' side effects with it. The
-# caller reads `failed` and decides; that is what idempotency keys are for.
+# One attempt: a bot that died mid-call is a gap the member is told about, not a
+# second guest asking the host to be let in again.
+RUN_MEETING_BOT = Task(
+    kind="run-meeting-bot",
+    payload_type=RunMeetingBot,
+    pool=Pool.AGENT,
+    max_attempts=1,
+    # The longest stay a deployment may allow, the longest waiting room, and the
+    # time to open and end a sandbox browser around them.
+    timeout=timedelta(minutes=1440, seconds=3600 + 900),
+    priority=Priority.INTERACTIVE,
+)
+
 # Two attempts where `RUN_AGENT` allows one, because a second attempt cannot run
 # the agent twice: the continuation claims the parked run and goes ahead only
 # while it still waits on this decision. A worker that died before the run moved
@@ -825,7 +840,9 @@ NOTIFY_WEB_CHAT_COMPLETION = Task(
     priority=Priority.INTERACTIVE,
 )
 
-
+# One attempt: a run a worker died under has already spent, and a second would
+# run the agent again - its model calls and its tools' side effects with it. The
+# caller reads `failed` and decides; that is what idempotency keys are for.
 RUN_AGENT = Task(
     kind="run-agent",
     payload_type=RunAgent,
@@ -1115,6 +1132,7 @@ SWEEP_NOTIFICATIONS = _sweep("sweep-notifications")
 SWEEP_BACKGROUND_JOBS = _sweep("sweep-background-jobs")
 CONSOLIDATE_MEMORY = _sweep("consolidate-memory", timeout=timedelta(minutes=10))
 REAP_VOICE_CALLS = _sweep("reap-voice-calls")
+REAP_MEETINGS = _sweep("reap-meetings")
 CHECK_EVAL_SUITES = _sweep("check-eval-suites")
 REAP_ABANDONED_EVALS = _sweep("reap-abandoned-evals")
 GROUP_KNOWLEDGE_GAPS = _sweep("group-knowledge-gaps")
@@ -1356,6 +1374,7 @@ TASKS: dict[str, TaskKind] = {
         DISPATCH_SOURCE_EVENT,
         WAKE_TASK,
         DIAL_PHONE,
+        RUN_MEETING_BOT,
         END_PHONE,
         DELIVER_ROUTINE_ANSWER,
         CONTINUE_WEB_CHAT,
@@ -1410,6 +1429,7 @@ TASKS: dict[str, TaskKind] = {
         SWEEP_BACKGROUND_JOBS,
         CONSOLIDATE_MEMORY,
         REAP_VOICE_CALLS,
+        REAP_MEETINGS,
         CHECK_EVAL_SUITES,
         REAP_ABANDONED_EVALS,
         GROUP_KNOWLEDGE_GAPS,

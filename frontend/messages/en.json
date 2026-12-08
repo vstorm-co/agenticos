@@ -2314,6 +2314,10 @@
       "phoneTransferring": "Transferring the call",
       "phoneEnding": "Ending the call",
       "phoneContactPolicy": "Read phone contact policy",
+      "meetJoining": "Sending the notetaker into the meeting",
+      "meetStatus": "Checking on the notetaker",
+      "meetTranscript": "Reading the meeting transcript",
+      "meetLeaving": "Calling the notetaker out of the meeting",
       "startMonitor": "Watch a command",
       "startingMonitor": "Starting to watch a command",
       "listMonitors": "The watches",
@@ -15203,6 +15207,14 @@
       "needs": "A configured Twilio telephone endpoint; separate contact consent, available budget and time outside quiet hours.",
       "never": "Never authenticates an inbound caller from caller ID, dials an arbitrary number, redials an uncertain submission or extends the original call cap."
     },
+    "google_meet": {
+      "name": "Google Meet notetaker",
+      "does": "Sends a visible, listen-only guest into a Google Meet call and keeps the call's live captions as a transcript.",
+      "example1": "Join my 10:00 standup and summarize it afterwards",
+      "example2": "Take notes in a customer call and list the action items",
+      "needs": "The sandbox browser, set up by an administrator. The host usually has to let the guest in.",
+      "never": "Never speaks, shares its screen or writes in the call's chat, and joins only a link it was given."
+    },
     "monitor": {
       "name": "Watch a command",
       "does": "Starts a long-running command - a test watcher, a log tail, a CI poll - and tells the agent about its new output as it appears, so it does not have to poll.",
@@ -16108,6 +16120,24 @@
       "endpoint_id": {
         "title": "Telephone endpoint",
         "description": "The configured Twilio telephone endpoint from Channels. Only explicit member consent and current limits authorize a call."
+      }
+    },
+    "google_meet": {
+      "guest_name": {
+        "title": "Guest name",
+        "description": "The name the bot asks to join with. Everyone in the call sees it; say it is a notetaker."
+      },
+      "max_duration_minutes": {
+        "title": "Longest stay (minutes)",
+        "description": "The bot leaves after this long even if the call goes on. The deployment's own limit applies when it is lower."
+      },
+      "lobby_timeout_seconds": {
+        "title": "Waiting-room timeout (seconds)",
+        "description": "How long the bot waits for the host to let it in before it gives up."
+      },
+      "caption_language": {
+        "title": "Caption language",
+        "description": "The spoken language as Meet's caption settings name it, such as Polish or German. Empty keeps Meet's default, English."
       }
     },
     "mirage": {

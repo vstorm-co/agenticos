@@ -157,6 +157,7 @@ across the sandbox boundary.
 | `artifacts` | Apps | utility | `publish_artifact`, `read_artifact`, `list_artifacts`, `preview_artifact`, `export_artifact`, `share_artifact` | — | — | as-is |
 | `channel_tools` | Chat channel lookup | channels | `get_channel_info`, `list_channel_members`, `search_channels`, `read_channel_history`, `send_channel_file` | — | — | not available |
 | `phone_calls` | [Telephone calls](../voice.md#telephone-calls) | channels | `get_phone_contact_policy`, `call_me`, `list_phone_transfer_contacts`, `transfer_phone_call`, `end_phone_call` | `endpoint_id` | — | — |
+| `google_meet` | [Google Meet notetaker](#google-meet) | channels | `meet_join`, `meet_status`, `meet_transcript`, `meet_leave` | — | — | — |
 | `ask_user` | Ask the user | utility | `ask_user_question` | — | — | on screen |
 | `drafts` | Drafts | utility | `write_draft` | — | — | not available |
 | `follow_ups` | Follow-ups | utility | `suggest_next_steps`, `propose_setup` | — | — | not available |
@@ -231,6 +232,7 @@ and records:
 | `google_calendar` | `google_calendar_create_event`, `google_calendar_update_event` |
 | `google_docs` | `google_docs_batch_update`, `google_docs_create` |
 | `google_drive` | `google_drive_copy_file`, `google_drive_upload_file` |
+| `google_meet` | `meet_join`, `meet_leave` |
 | `google_sheets` | `google_sheets_append_rows`, `google_sheets_batch_update`, `google_sheets_create`, `google_sheets_update_cells` |
 | `google_slides` | `google_slides_batch_update`, `google_slides_create` |
 | `image_generation` | `generate_image` |
@@ -1992,6 +1994,45 @@ each task. Codex names no model in its events, so with no `model` set its usage 
 booked unpriced and the run's cost is marked partial. A task that ends before its
 harness reports what it spent - failed, timed out or stopped - is booked the same
 way.
+
+## Google Meet notetaker { #google-meet }
+
+Sends a visible guest into a Google Meet call. The guest only listens, and it
+keeps the call's live captions as a transcript. It has no camera and no
+microphone, never speaks and never writes in the call's chat. It joins only a
+link the member gave, and the host usually has to let it in.
+
+| Tool | Does |
+|---|---|
+| `meet_join` | Sends the guest into the call by its link. The same tool call returns the same meeting, and the member's guest already in that call is returned instead of a second one |
+| `meet_status` | Where the guest is: `joining`, `waiting`, `in_call`, `ended` or `failed`, and why it left |
+| `meet_transcript` | The settled caption lines, as `[HH:MM:SS] Speaker: text` in UTC |
+| `meet_leave` | Asks the guest to leave. It goes within seconds and the transcript stays |
+
+| Config | Default | Values |
+|---|---|---|
+| `guest_name` | `AgenticOS notetaker` | 1-100 characters. Everyone in the call sees it |
+| `max_duration_minutes` | `120` | 5-1440. `MEETING_BOT_MAX_MINUTES` (240) is the deployment's limit |
+| `lobby_timeout_seconds` | `300` | 30-3600 |
+| `caption_language` | unset | The language as Meet's caption settings name it, such as `Polish`. Unset keeps English |
+
+The guest runs in the [sandbox browser](../sandbox.md) on the organization's
+default sandbox connection, which must be a sandboxd host. An organization has
+at most `MEETINGS_MAX_ACTIVE_PER_ORG` guests in calls at once (3 by default).
+Each guest holds one slot of the agent worker pool while it attends.
+
+A meeting and its transcript belong to the member who sent the guest. No other
+member reads or stops them. The transcript is Meet's own speech recognition, so
+names and words can be wrong, and nothing said before the guest was let in is
+there.
+
+Limits:
+
+- The sandbox browser blocks UDP, so Meet must use TCP for media.
+- sandboxd ends a browser at `SANDBOXD_INTERACTIVE_MAX_LIFETIME`, one hour by
+  default. A longer stay needs that raised on the sandbox host.
+- The guest reads Meet's English interface. A change to Meet shows first as
+  `lobby_timeout` or as an empty transcript.
 
 ## Watch a command { #monitor }
 

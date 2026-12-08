@@ -2310,6 +2310,10 @@
       "phoneTransferring": "Anruf wird weitergeleitet",
       "phoneEnding": "Anruf wird beendet",
       "phoneContactPolicy": "Telefonkontaktregeln lesen",
+      "meetJoining": "Notizbot wird in das Meeting geschickt",
+      "meetStatus": "Status des Notizbots wird geprüft",
+      "meetTranscript": "Meeting-Transkript wird gelesen",
+      "meetLeaving": "Notizbot wird aus dem Meeting geholt",
       "startMonitor": "Einen Befehl beobachten",
       "startingMonitor": "Beobachtung eines Befehls beginnt",
       "listMonitors": "Die Beobachtungen",
@@ -14797,6 +14801,14 @@
       "needs": "Ein konfigurierter Twilio-Telefonendpunkt, separate Kontaktzustimmung, Budget und Zeit außerhalb der Ruhezeit.",
       "never": "Authentifiziert niemanden über die Rufnummer, wählt keine beliebige Nummer, wiederholt keine unbestätigte Übermittlung und verlängert keine Zeitgrenze."
     },
+    "google_meet": {
+      "name": "Google Meet-Notizbot",
+      "does": "Schickt einen sichtbaren, nur zuhörenden Gast in einen Google Meet-Anruf und speichert die Live-Untertitel als Transkript.",
+      "example1": "Nimm an meinem Standup um 10:00 teil und fasse es danach zusammen",
+      "example2": "Protokolliere ein Kundengespräch und liste die Aufgaben auf",
+      "needs": "Den Sandbox-Browser, eingerichtet von einem Administrator. Meist muss der Host den Gast einlassen.",
+      "never": "Spricht nie, teilt nie den Bildschirm, schreibt nie in den Chat des Anrufs und tritt nur über einen erhaltenen Link bei."
+    },
     "monitor": {
       "name": "Einen Befehl beobachten",
       "does": "Startet einen lange laufenden Befehl - einen Test-Watcher, einen Log-Tail, eine CI-Abfrage - und meldet dem Agenten seine neue Ausgabe, sobald sie erscheint, damit er nicht abfragen muss.",
@@ -15702,6 +15714,24 @@
       "endpoint_id": {
         "title": "Telefonendpunkt",
         "description": "Der konfigurierte Twilio-Telefonendpunkt aus Kanälen. Nur ausdrückliche Mitgliedszustimmung und aktuelle Grenzen erlauben einen Anruf."
+      }
+    },
+    "google_meet": {
+      "guest_name": {
+        "title": "Gastname",
+        "description": "Der Name, mit dem der Bot um Teilnahme bittet. Alle im Anruf sehen ihn; kennzeichnen Sie ihn als Notizbot."
+      },
+      "max_duration_minutes": {
+        "title": "Längste Teilnahme (Minuten)",
+        "description": "Nach dieser Zeit verlässt der Bot den Anruf, auch wenn er weiterläuft. Ein niedrigeres Limit der Installation gilt vorrangig."
+      },
+      "lobby_timeout_seconds": {
+        "title": "Wartezeit im Warteraum (Sekunden)",
+        "description": "Wie lange der Bot darauf wartet, dass der Host ihn einlässt, bevor er aufgibt."
+      },
+      "caption_language": {
+        "title": "Untertitelsprache",
+        "description": "Die gesprochene Sprache, wie Meets Untertiteleinstellungen sie nennen, etwa Polish oder German. Leer behält Meets Standard, Englisch."
       }
     },
     "mirage": {

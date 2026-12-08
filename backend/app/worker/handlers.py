@@ -71,6 +71,7 @@ def production() -> Handlers:
         key_coverage_tasks,
         knowledge_gap_tasks,
         mcp_tasks,
+        meeting_tasks,
         memory_tasks,
         notification_tasks,
         portability_tasks,
@@ -199,6 +200,8 @@ def production() -> Handlers:
             Handler(jobs.DIAL_PHONE, voice_tasks.dial_phone),
             Handler(jobs.END_PHONE, voice_tasks.end_phone),
             Handler(jobs.REAP_VOICE_CALLS, _each_tick(voice_tasks.reap_voice_calls)),
+            Handler(jobs.RUN_MEETING_BOT, meeting_tasks.run_meeting_bot),
+            Handler(jobs.REAP_MEETINGS, _each_tick(meeting_tasks.reap_meetings)),
             Handler(jobs.CHECK_EVAL_SUITES, _each_tick(eval_suite_tasks.check_eval_suites)),
             Handler(jobs.REAP_ABANDONED_EVALS, _each_tick(run_tasks.reap_abandoned_evals)),
             Handler(

@@ -1,5 +1,5 @@
 ---
-source_sha: "53ffcf631f77"
+source_sha: "0345138b06b3"
 ---
 
 # Glossar { #glossary }
@@ -155,6 +155,7 @@ Jede ist unter [Capabilities](capabilities.md) beschrieben.
 | Infos zum Chat-Kanal | `channel_tools` |
 | Verbundene Chat-Apps | `channel_actions` |
 | Telefonanrufe | `phone_calls` |
+| Google Meet-Notizbot | `google_meet` |
 | Diagramme | `charts` |
 | Datum und Uhrzeit | `clock` |
 | Berechnungen | `code_execution` |

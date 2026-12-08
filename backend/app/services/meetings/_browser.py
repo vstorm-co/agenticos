@@ -1,0 +1,176 @@
+"""The bot's browser: a private Chromium in the organization's sandboxd, one per meeting.
+
+The session is named after the meeting (`meeting-<id>`), so the sweep can destroy
+what a dead job left without having stored a credential for it. Nothing from the
+page leaves this module but the values the bot's own scripts return.
+"""
+
+import logging
+from collections.abc import AsyncGenerator
+from contextlib import asynccontextmanager
+from dataclasses import dataclass, field
+from uuid import UUID
+
+import anyio
+from pydantic_ai.workspaces import Workspace, WorkspaceRef
+from pydantic_ai_backends.browser import BrowserError, CDPTransport, SandboxdBrowser
+from pydantic_ai_backends.workspaces import SandboxdWorkspace
+
+from app.services.meetings.google_meet import MeetPage, PageGone
+
+logger = logging.getLogger(__name__)
+
+WIDTH, HEIGHT = 1280, 800
+IDLE_SECONDS = 300
+"""The bot evaluates on the page every second, which renews idle; five quiet minutes
+mean the job is gone."""
+
+_CTRL = 2
+_MEET_ORIGIN = "https://meet.google.com"
+
+
+def session_name(meeting_id: UUID) -> str:
+    return f"meeting-{meeting_id.hex}"
+
+
+@dataclass(frozen=True)
+class SandboxTarget:
+    service_url: str
+    token: str = field(repr=False)
+
+
+@dataclass
+class CdpMeetPage:
+    """A tab driven over its own DevTools session; every failure of the browser is :class:`PageGone`."""
+
+    transport: CDPTransport
+    session_id: str
+
+    async def _call(self, method: str, params: dict[str, object]) -> dict[str, object]:
+        try:
+            return await self.transport.call(method, params, session_id=self.session_id)
+        except (BrowserError, TimeoutError) as error:
+            raise PageGone(type(error).__name__) from error
+
+    async def navigate(self, url: str) -> None:
+        result = await self._call("Page.navigate", {"url": url})
+        if result.get("errorText"):
+            raise PageGone("navigation failed")
+
+    async def evaluate(self, expression: str) -> object:
+        result = await self._call(
+            "Runtime.evaluate", {"expression": expression, "returnByValue": True}
+        )
+        if result.get("exceptionDetails") is not None:
+            # One of our own probes threw on a page it did not expect; the probe
+            # reads as "not found" and the loop goes on.
+            logger.warning("meeting_probe_failed")
+            return None
+        value = result.get("result")
+        return value.get("value") if isinstance(value, dict) else None
+
+    async def click(self, x: float, y: float) -> None:
+        for kind in ("mouseMoved", "mousePressed", "mouseReleased"):
+            await self._call(
+                "Input.dispatchMouseEvent",
+                {"type": kind, "x": x, "y": y, "button": "left", "clickCount": 1},
+            )
+
+    async def hover(self, x: float, y: float) -> None:
+        await self._call("Input.dispatchMouseEvent", {"type": "mouseMoved", "x": x, "y": y})
+
+    async def replace_text(self, x: float, y: float, text: str) -> None:
+        await self.click(x, y)
+        select_all: dict[str, object] = {
+            "key": "a",
+            "code": "KeyA",
+            "modifiers": _CTRL,
+            "windowsVirtualKeyCode": 65,
+            "nativeVirtualKeyCode": 65,
+        }
+        await self._call(
+            "Input.dispatchKeyEvent",
+            {**select_all, "type": "rawKeyDown", "commands": ["selectAll"]},
+        )
+        await self._call("Input.dispatchKeyEvent", {**select_all, "type": "keyUp"})
+        await self._call("Input.insertText", {"text": text})
+
+
+async def _deny_devices(transport: CDPTransport, context_id: str) -> None:
+    """Tell Meet up front there is no camera or microphone to have.
+
+    The sandbox's Chromium has neither, and a denied permission makes Meet offer
+    to continue without them instead of waiting on a prompt nobody answers. A
+    browser that refuses the command still works: the bot dismisses the dialog.
+    """
+    for name in ("camera", "microphone"):
+        try:
+            await transport.call(
+                "Browser.setPermission",
+                {
+                    "permission": {"name": name},
+                    "setting": "denied",
+                    "origin": _MEET_ORIGIN,
+                    "browserContextId": context_id,
+                },
+            )
+        except BrowserError:
+            logger.warning("meeting_permission_refused", extra={"permission": name})
+
+
+@asynccontextmanager
+async def meet_page(
+    target: SandboxTarget, *, organization_id: UUID, meeting_id: UUID, lifetime_seconds: int
+) -> AsyncGenerator[MeetPage]:
+    """Open the meeting's own browser, yield a blank tab in it, and end it all on exit."""
+    name = session_name(meeting_id)
+    provider = workspace(target, organization_id=organization_id, meeting_id=meeting_id)
+    async with provider:
+        backend = provider.backend()
+        try:
+            await Workspace(backend).working_dir()
+            access = backend.session_access()
+            browser = SandboxdBrowser(target.service_url, access.session_id, access.token)
+            await browser.start(
+                idle_seconds=IDLE_SECONDS,
+                lifetime_seconds=min(lifetime_seconds, 86400),
+                width=WIDTH,
+                height=HEIGHT,
+            )
+            async with await browser.connect() as connection:
+                session = connection.browser
+                await _deny_devices(connection.transport, session.context_id)
+                tab = await session.new_tab()
+                attached = await connection.transport.call(
+                    "Target.attachToTarget", {"targetId": tab.id, "flatten": True}
+                )
+                session_id = attached.get("sessionId")
+                if not isinstance(session_id, str):
+                    raise BrowserError("The browser did not attach to the meeting tab")
+                yield CdpMeetPage(connection.transport, session_id)
+        finally:
+            with anyio.CancelScope(shield=True):
+                try:
+                    await destroy(provider, name)
+                except Exception:
+                    # The meeting is over either way. A session left behind ends on
+                    # its idle limit, and the outcome the job records is the meeting's.
+                    logger.exception("meeting_sandbox_destroy_failed")
+
+
+def workspace(
+    target: SandboxTarget, *, organization_id: UUID, meeting_id: UUID
+) -> SandboxdWorkspace:
+    return SandboxdWorkspace(
+        service_url=target.service_url,
+        token=target.token,
+        runtime="browser",
+        tenant=str(organization_id),
+        session_name=session_name(meeting_id),
+        opening_timeout=120,
+    )
+
+
+async def destroy(provider: SandboxdWorkspace, name: str) -> None:
+    """Close the meeting's sandbox session and delete its files; already gone is fine."""
+    await provider.destroy(WorkspaceRef(provider=provider.provider, id=name))

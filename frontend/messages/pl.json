@@ -1241,6 +1241,10 @@
       "phoneTransferring": "Przekierowywanie połączenia",
       "phoneEnding": "Kończenie połączenia",
       "phoneContactPolicy": "Odczytaj zasady kontaktu telefonicznego",
+      "meetJoining": "Wysyłanie notatnika na spotkanie",
+      "meetStatus": "Sprawdzanie notatnika",
+      "meetTranscript": "Czytanie transkrypcji spotkania",
+      "meetLeaving": "Wycofywanie notatnika ze spotkania",
       "startMonitor": "Obserwuj polecenie",
       "startingMonitor": "Zaczynam obserwować polecenie",
       "listMonitors": "Obserwacje",
@@ -12294,6 +12298,24 @@
         "description": "Skonfigurowany punkt telefonii Twilio z Kanałów. Połączenie wymaga jawnej zgody członka i mieści się w bieżących limitach."
       }
     },
+    "google_meet": {
+      "guest_name": {
+        "title": "Nazwa gościa",
+        "description": "Nazwa, pod którą bot prosi o dołączenie. Widzą ją wszyscy uczestnicy; zaznacz, że to notatnik."
+      },
+      "max_duration_minutes": {
+        "title": "Najdłuższy pobyt (minuty)",
+        "description": "Po tym czasie bot wychodzi, nawet jeśli spotkanie trwa. Obowiązuje niższy limit wdrożenia, jeśli taki jest."
+      },
+      "lobby_timeout_seconds": {
+        "title": "Limit oczekiwania w poczekalni (sekundy)",
+        "description": "Jak długo bot czeka, aż gospodarz go wpuści, zanim zrezygnuje."
+      },
+      "caption_language": {
+        "title": "Język napisów",
+        "description": "Język mówiony tak, jak nazywają go ustawienia napisów w Meet, np. Polish lub German. Puste pole zostawia domyślny angielski."
+      }
+    },
     "mirage": {
       "mounts": {
         "title": "Foldery",
@@ -15987,6 +16009,14 @@
       "example2": "Przekaż publiczną rozmowę wsparcia koledze, który wyraził zgodę",
       "needs": "Skonfigurowany numer Twilio, osobna zgoda kontaktu, dostępny budżet i czas poza godzinami ciszy.",
       "never": "Nie uwierzytelnia dzwoniącego numerem, nie wybiera dowolnych numerów, nie ponawia niepewnego połączenia ani nie przedłuża pierwotnego limitu czasu."
+    },
+    "google_meet": {
+      "name": "Notatnik Google Meet",
+      "does": "Wysyła widocznego, tylko słuchającego gościa na spotkanie Google Meet i zapisuje napisy na żywo jako transkrypcję.",
+      "example1": "Dołącz do mojego standupu o 10:00 i podsumuj go potem",
+      "example2": "Notuj rozmowę z klientem i wypisz zadania do zrobienia",
+      "needs": "Przeglądarka w piaskownicy skonfigurowana przez administratora. Gospodarz zwykle musi wpuścić gościa.",
+      "never": "Nigdy nie mówi, nie udostępnia ekranu ani nie pisze na czacie spotkania i dołącza tylko przez podany link."
     },
     "monitor": {
       "name": "Obserwuj polecenie",

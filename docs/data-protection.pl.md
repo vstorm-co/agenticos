@@ -1,5 +1,5 @@
 ---
-source_sha: "eb5e185be4f1"
+source_sha: "9d223b2c4a1f"
 ---
 
 # Ochrona danych { #data-protection }
@@ -104,6 +104,7 @@ Postęp onboardingu zapisuje wyłącznie identyfikator dozwolonego kroku i czas 
 | `conversations`, `messages`, `tool_calls` | Każdy czat na każdej powierzchni | Tekst, który ludzie napisali, odpowiedzi i rozumowanie modelu, argumenty i wyniki narzędzi, kroczące podsumowanie długich wątków | Podstawowa funkcja produktu; historia, do której człowiek wraca |
 | `coding_task_changes` | Zadanie agenta kodującego przy `edit` w rozmowie | Zmienione pliki, patch do wyświetlania i bezstratna kopia base64 ograniczonego patcha (do 256 KiB przed kodowaniem), skróty plików, odwołanie do pierwotnego workspace, izolacja snapshotu, rezerwacja zadania cofnięcia, czas próby, ścieżki błędów i czas sukcesu | Diff zadania i bezpieczne cofnięcie; odczyt z dostępem rozmowy, cofnięcie z bieżącym dostępem do edycji |
 | `voice_calls` | Każde połączenie [rozmowy głosowej](voice.md) | Id użytkownika rozmówcy (brak dla odwiedzającego), agent, run, konwersacja i embed, do których należała, provider i model, id rozmowy u providera, id klucza z vaultu, którym była prowadzona, worker, który ją trzyma, jej heartbeat, czasy startu, końca i rozłączenia, jej koszt, sekundy i liczba trafień guardraili. **Bez dźwięku i bez transkrypcji** - słowa rozmowy to zwykłe wiersze w `messages`, każdy oznaczony `turn_id` i, gdy rozmówca wszedł agentowi w słowo, `interrupted` | Rozłączanie rozmowy, której proces umarł, i liczenie miesięcznych minut rozmów organizacji |
+| `meetings`, `meeting_transcript_lines` | Każda wizyta [notatnika Google Meet](reference/capabilities.md#google-meet) | Członek, który go wysłał, agent, uruchomienie, rozmowa i połączenie piaskownicy, do których należała, link do spotkania, nazwa gościa, status, czasy i powód wyjścia; oraz każdy ustalony wiersz napisów z **imieniem mówcy tak, jak pokazał je Meet**, słowami i czasem. Zapisywany jest każdy, kto mówi na spotkaniu, członek czy nie | Udostępnienie członkowi transkrypcji. Wiersze są usuwane razem z członkiem lub organizacją; usunięcie rozmowy je zachowuje, czyszcząc powiązanie |
 | `chat_files` | Załączniki do wiadomości | Nazwa pliku, typ, rozmiar, wyciągnięty tekst (`parsed_content`) i ścieżka bajtów na dysku | Odpowiadanie o pliku |
 | `generated_media` | Jeden wiersz na każdy obraz, klip mowy lub wideo wygenerowane przez agenta | Organizacja, konwersacja, w której powstał, jeśli run ją miał, nazwa pliku, ścieżka w magazynie i rozmiar - **nie jego treść**, która jest plikiem pod `MEDIA_DIR` | Liczenie wygenerowanych mediów każdej organizacji względem jej limitu oraz usuwanie ich razem z konwersacją albo po okresie retencji |
 | `context_files` | Stała wiedza, którą builder napisał dla agentów | Cokolwiek autor tam umieścił — i trafia to do promptu dosłownie. Zobacz [Pliki kontekstu](context.md) | Instrukcje i fakty, które agent zawsze ma znać |

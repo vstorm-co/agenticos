@@ -1344,6 +1344,12 @@ class Settings(BaseSettings):
     # like any spec-supplied address. Empty refuses browser automation outright.
     BROWSER_CDP_ALLOWED_HOSTS: list[str] = []
     BROWSER_SANDBOX_ENABLED: bool = False
+    # Meeting bots (#2093) run in the browser sandbox above and each holds a slot
+    # of the agent worker pool for as long as it stays in the call, so the number
+    # one organization may have in calls at once is bounded here, and so is how
+    # long any one stays whatever its agent's configuration says.
+    MEETINGS_MAX_ACTIVE_PER_ORG: int = Field(default=3, ge=1, le=100)
+    MEETING_BOT_MAX_MINUTES: int = Field(default=240, ge=5, le=1440)
     CONVERSATION_ENVIRONMENT_MAX_IDLE_SECONDS: int = Field(default=900, ge=60, le=86400)
     CONVERSATION_ENVIRONMENTS_PER_USER: int = Field(default=4, ge=1, le=100)
 

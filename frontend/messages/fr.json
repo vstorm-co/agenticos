@@ -2264,6 +2264,10 @@
       "phoneTransferring": "Transfert de l’appel",
       "phoneEnding": "Fin de l’appel",
       "phoneContactPolicy": "Lire la politique des contacts téléphoniques",
+      "meetJoining": "Envoi du preneur de notes dans la réunion",
+      "meetStatus": "Vérification du preneur de notes",
+      "meetTranscript": "Lecture de la transcription de la réunion",
+      "meetLeaving": "Rappel du preneur de notes hors de la réunion",
       "startMonitor": "Surveiller une commande",
       "startingMonitor": "Démarrage d’une veille sur une commande",
       "listMonitors": "Les veilles",
@@ -14468,6 +14472,14 @@
       "needs": "Un point de terminaison téléphonique Twilio configuré ; un consentement distinct du contact, un budget disponible et un horaire en dehors des heures de silence.",
       "never": "N’authentifie jamais un appelant entrant à partir de l’identifiant de l’appelant, ne compose jamais un numéro arbitraire, ne recompose jamais après un envoi incertain et ne prolonge jamais le plafond de l’appel initial."
     },
+    "google_meet": {
+      "name": "Preneur de notes Google Meet",
+      "does": "Envoie un invité visible, qui ne fait qu'écouter, dans un appel Google Meet et conserve les sous-titres en direct comme transcription.",
+      "example1": "Rejoins mon point de 10 h et résume-le ensuite",
+      "example2": "Prends des notes pendant un appel client et liste les actions",
+      "needs": "Le navigateur du bac à sable, configuré par un administrateur. L'organisateur doit généralement admettre l'invité.",
+      "never": "Ne parle jamais, ne partage pas son écran, n'écrit pas dans le chat de l'appel et ne rejoint qu'un lien qu'on lui a donné."
+    },
     "monitor": {
       "name": "Surveiller une commande",
       "does": "Lance une commande de longue durée - un watcher de tests, un tail de logs, un sondage de CI - et signale à l’agent sa nouvelle sortie au fur et à mesure, sans qu’il ait à interroger.",
@@ -15194,6 +15206,24 @@
       "endpoint_id": {
         "title": "Point de terminaison téléphonique",
         "description": "Le point de terminaison téléphonique Twilio configuré dans Canaux. Seuls le consentement explicite du membre et les limites en vigueur autorisent un appel."
+      }
+    },
+    "google_meet": {
+      "guest_name": {
+        "title": "Nom de l'invité",
+        "description": "Le nom sous lequel le bot demande à rejoindre. Tous les participants le voient ; indiquez qu'il s'agit d'un preneur de notes."
+      },
+      "max_duration_minutes": {
+        "title": "Durée maximale (minutes)",
+        "description": "Le bot part après cette durée même si l'appel continue. La limite du déploiement s'applique si elle est plus basse."
+      },
+      "lobby_timeout_seconds": {
+        "title": "Délai en salle d'attente (secondes)",
+        "description": "Combien de temps le bot attend que l'organisateur l'admette avant d'abandonner."
+      },
+      "caption_language": {
+        "title": "Langue des sous-titres",
+        "description": "La langue parlée telle que la nomment les paramètres de sous-titres de Meet, par exemple Polish ou German. Vide garde l'anglais par défaut."
       }
     },
     "mirage": {

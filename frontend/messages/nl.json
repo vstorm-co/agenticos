@@ -2312,6 +2312,10 @@
       "phoneTransferring": "Het gesprek doorverbinden",
       "phoneEnding": "Het gesprek beëindigen",
       "phoneContactPolicy": "Beleid voor telefooncontacten gelezen",
+      "meetJoining": "De notulist naar de vergadering sturen",
+      "meetStatus": "De notulist controleren",
+      "meetTranscript": "Het transcript van de vergadering lezen",
+      "meetLeaving": "De notulist uit de vergadering halen",
       "startMonitor": "Een commando volgen",
       "startingMonitor": "Begint een commando te volgen",
       "listMonitors": "De bewakingen",
@@ -15087,6 +15091,14 @@
       "needs": "Een ingesteld Twilio-telefoonendpoint; aparte toestemming van het contact, beschikbaar budget en een tijdstip buiten de stille uren.",
       "never": "Authenticeert nooit een inkomende beller op basis van nummerweergave, belt nooit een willekeurig nummer, belt nooit opnieuw na een onzekere verzending en verlengt nooit de limiet van het oorspronkelijke gesprek."
     },
+    "google_meet": {
+      "name": "Google Meet-notulist",
+      "does": "Stuurt een zichtbare gast die alleen luistert naar een Google Meet-gesprek en bewaart de live ondertiteling als transcript.",
+      "example1": "Neem deel aan mijn standup van 10:00 en vat hem daarna samen",
+      "example2": "Notuleer een klantgesprek en zet de actiepunten op een rij",
+      "needs": "De sandboxbrowser, ingericht door een beheerder. Meestal moet de host de gast toelaten.",
+      "never": "Spreekt nooit, deelt nooit zijn scherm, schrijft nooit in de chat van het gesprek en neemt alleen deel via een gegeven link."
+    },
     "monitor": {
       "name": "Een commando volgen",
       "does": "Start een langlopend commando - een testwatcher, het volgen van een log, een CI-poll - en vertelt de agent over nieuwe uitvoer zodra die verschijnt, zodat hij niet hoeft te pollen.",
@@ -15986,6 +15998,24 @@
       "endpoint_id": {
         "title": "Telefoonendpoint",
         "description": "Het ingestelde Twilio-telefoonendpoint uit Kanalen. Alleen uitdrukkelijke toestemming van het lid en de huidige limieten machtigen een gesprek."
+      }
+    },
+    "google_meet": {
+      "guest_name": {
+        "title": "Gastnaam",
+        "description": "De naam waarmee de bot vraagt om deel te nemen. Iedereen in het gesprek ziet hem; zeg dat het een notulist is."
+      },
+      "max_duration_minutes": {
+        "title": "Langste verblijf (minuten)",
+        "description": "De bot vertrekt na deze tijd, ook als het gesprek doorgaat. De eigen limiet van de installatie geldt als die lager is."
+      },
+      "lobby_timeout_seconds": {
+        "title": "Wachtkamerlimiet (seconden)",
+        "description": "Hoe lang de bot wacht tot de host hem toelaat voordat hij opgeeft."
+      },
+      "caption_language": {
+        "title": "Ondertitelingstaal",
+        "description": "De gesproken taal zoals de ondertitelinstellingen van Meet die noemen, zoals Polish of German. Leeg houdt de standaard van Meet, Engels."
       }
     },
     "mirage": {

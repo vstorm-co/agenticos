@@ -1,0 +1,614 @@
+"""Meeting bots against real rows: who may send one, read it and stop it, and how it ends (#2093).
+
+Every report the bot makes is a `WHERE status IN (active)` on its own row, and the
+sweep closes a row only when its heartbeat is still old when it gets there; a
+mocked session cannot show either. The browser is a fake: what is under test is
+what lands in the database.
+"""
+
+import uuid
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+from dataclasses import dataclass, field
+from datetime import UTC, datetime, timedelta
+from types import SimpleNamespace
+
+import pytest
+from sqlalchemy import select, update
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
+
+from app.core.config import settings
+from app.core.exceptions import (
+    AuthorizationError,
+    BadRequestError,
+    ConflictError,
+    NotFoundError,
+)
+from app.core.permissions import AuthContext
+from app.db.models.background_job import BackgroundJob
+from app.db.models.meeting import Meeting, MeetingLeaveReason, MeetingStatus
+from app.db.models.organization import OrganizationMember
+from app.db.models.sandbox_connection import SandboxConnection
+from app.db.models.user import User
+from app.repositories import meeting_repo
+from app.schemas.meeting import GoogleMeetConfig
+from app.services.meetings import MeetingService, reap, run_meeting, runner
+from app.services.meetings.google_meet import BotOutcome, CaptionLine
+from app.services.sandbox_connection import ResolvedConnection, SandboxConnectionService
+from app.worker.jobs import RunMeetingBot
+from tests.integration.workflow_run_support import seed_member
+
+pytestmark = [pytest.mark.anyio, pytest.mark.security]
+
+LINK = "https://meet.google.com/abc-defg-hij"
+
+
+def sessions(db: AsyncSession):
+    factory = async_sessionmaker(db.bind, expire_on_commit=False)
+
+    @asynccontextmanager
+    async def open_session() -> AsyncIterator[AsyncSession]:
+        async with factory() as session:
+            yield session
+            await session.commit()
+
+    return open_session
+
+
+@dataclass
+class World:
+    ctx: AuthContext
+    connection: SandboxConnection
+    resolved: list[uuid.UUID | None] = field(default_factory=list)
+
+
+@pytest.fixture
+async def world(db: AsyncSession, monkeypatch) -> World:
+    monkeypatch.setattr(settings, "BROWSER_SANDBOX_ENABLED", True)
+    monkeypatch.setattr(settings, "MEETINGS_MAX_ACTIVE_PER_ORG", 2)
+    monkeypatch.setattr(settings, "MEETING_BOT_MAX_MINUTES", 240)
+    user, org = await seed_member(db, role="member")
+    connection = SandboxConnection(
+        id=uuid.uuid4(),
+        organization_id=org.id,
+        name="sandboxd",
+        kind="docker",
+        base_url="http://sandboxd:8080",
+    )
+    db.add(connection)
+    await db.flush()
+    state = World(AuthContext(user_id=user.id, organization_id=org.id, role="member"), connection)
+
+    async def resolve(self, ctx, connection_id, *, ensure_default=True):
+        state.resolved.append(connection_id)
+        row = await db.get(SandboxConnection, connection_id or state.connection.id)
+        if row is None or row.organization_id != ctx.organization_id:
+            raise BadRequestError(message="No sandbox connection")
+        return ResolvedConnection(row=row, token="sandbox-token")
+
+    monkeypatch.setattr(SandboxConnectionService, "resolve", resolve)
+    return state
+
+
+async def join(
+    db: AsyncSession, ctx: AuthContext, *, url: str = LINK, key: uuid.UUID | None = None, **kwargs
+) -> Meeting:
+    return await MeetingService(db).join(
+        ctx,
+        url=url,
+        config=kwargs.pop("config", GoogleMeetConfig(max_duration_minutes=60)),
+        request_key=key or uuid.uuid4(),
+        agent_id=None,
+        conversation_id=None,
+        run_id=None,
+        **kwargs,
+    )
+
+
+async def second_member(db: AsyncSession, ctx: AuthContext) -> AuthContext:
+    other, _ = await seed_member(db)
+    db.add(
+        OrganizationMember(
+            id=uuid.uuid4(), organization_id=ctx.organization_id, user_id=other.id, role="member"
+        )
+    )
+    await db.flush()
+    return AuthContext(user_id=other.id, organization_id=ctx.organization_id, role="member")
+
+
+class TestSending:
+    async def test_a_join_records_the_meeting_and_queues_its_bot_in_one_transaction(
+        self, db, world
+    ):
+        meeting = await join(db, world.ctx, url=f"  {LINK}  ", duration_minutes=500)
+
+        assert meeting.status == MeetingStatus.JOINING.value
+        assert meeting.url == LINK
+        assert meeting.max_seconds == 60 * 60
+        assert meeting.sandbox_connection_id == world.connection.id
+        assert world.resolved == [None]
+        [job] = (
+            await db.scalars(select(BackgroundJob).where(BackgroundJob.kind == "run-meeting-bot"))
+        ).all()
+        assert job.dedupe_key == f"meeting:{meeting.id}"
+        assert job.payload == {
+            "organization_id": str(world.ctx.organization_id),
+            "meeting_id": str(meeting.id),
+        }
+
+    async def test_the_deployment_limit_caps_a_longer_configured_stay(self, db, world, monkeypatch):
+        monkeypatch.setattr(settings, "MEETING_BOT_MAX_MINUTES", 15)
+
+        meeting = await join(db, world.ctx)
+
+        assert meeting.max_seconds == 15 * 60
+
+    async def test_the_same_tool_call_returns_its_meeting_and_another_members_key_conflicts(
+        self, db, world
+    ):
+        key = uuid.uuid4()
+        first = await join(db, world.ctx, key=key)
+
+        assert (await join(db, world.ctx, key=key)).id == first.id
+        with pytest.raises(ConflictError):
+            await join(db, await second_member(db, world.ctx), key=key)
+
+    async def test_the_member_already_in_a_call_is_not_sent_twice(self, db, world):
+        first = await join(db, world.ctx)
+
+        assert (await join(db, world.ctx, url=f"{LINK}")).id == first.id
+
+    async def test_the_organizations_limit_of_bots_in_calls_is_enforced(self, db, world):
+        await join(db, world.ctx, url=LINK)
+        await join(db, world.ctx, url="https://meet.google.com/bbb-cccc-ddd")
+
+        with pytest.raises(ConflictError) as refused:
+            await join(db, world.ctx, url="https://meet.google.com/eee-ffff-ggg")
+
+        assert refused.value.details == {"limit": 2}
+
+    @pytest.mark.parametrize(
+        "url", ["https://meet.google.com/new", "https://example.com/abc-defg-hij"]
+    )
+    async def test_a_link_that_is_not_a_meeting_is_refused(self, db, world, url):
+        with pytest.raises(BadRequestError):
+            await join(db, world.ctx, url=url)
+
+    async def test_without_the_sandbox_browser_nothing_is_sent(self, db, world, monkeypatch):
+        monkeypatch.setattr(settings, "BROWSER_SANDBOX_ENABLED", False)
+
+        with pytest.raises(BadRequestError, match="sandbox browser"):
+            await join(db, world.ctx)
+
+    async def test_without_a_sandboxd_default_connection_nothing_is_sent(
+        self, db, world, monkeypatch
+    ):
+        world.connection.kind = "daytona"
+        await db.flush()
+
+        with pytest.raises(BadRequestError, match="sandboxd host"):
+            await join(db, world.ctx)
+
+        async def missing(self, ctx, connection_id, *, ensure_default=True):
+            raise BadRequestError(message="No default connection")
+
+        monkeypatch.setattr(SandboxConnectionService, "resolve", missing)
+        with pytest.raises(BadRequestError, match="ask an administrator"):
+            await join(db, world.ctx)
+
+    async def test_a_run_acting_for_nobody_cannot_send_or_read_a_bot(self, db, world):
+        nobody = AuthContext(user_id=None, organization_id=world.ctx.organization_id, role="")
+
+        with pytest.raises(AuthorizationError):
+            await join(db, nobody)
+        with pytest.raises(AuthorizationError):
+            await MeetingService(db).get(nobody, None, conversation_id=None)
+
+
+class TestReading:
+    async def test_a_meeting_is_its_members_alone_and_never_another_organizations(self, db, world):
+        meeting = await join(db, world.ctx)
+        colleague = await second_member(db, world.ctx)
+        outsider_user, outsider_org = await seed_member(db)
+        outsider = AuthContext(
+            user_id=outsider_user.id, organization_id=outsider_org.id, role="owner"
+        )
+        service = MeetingService(db)
+
+        assert (await service.get(world.ctx, meeting.id, conversation_id=None)).id == meeting.id
+        for stranger in (colleague, outsider):
+            with pytest.raises(NotFoundError):
+                await service.get(stranger, meeting.id, conversation_id=None)
+            with pytest.raises(NotFoundError):
+                await service.get(stranger, None, conversation_id=None)
+
+    async def test_without_an_id_the_newest_of_this_conversation_is_read(self, db, world):
+        conversation = None
+        older = await join(db, world.ctx)
+        await db.execute(
+            update(Meeting)
+            .where(Meeting.id == older.id)
+            .values(created_at=datetime.now(UTC) - timedelta(minutes=5))
+        )
+        newer = await join(db, world.ctx, url="https://meet.google.com/bbb-cccc-ddd")
+        service = MeetingService(db)
+
+        assert (await service.get(world.ctx, None, conversation_id=conversation)).id == newer.id
+        with pytest.raises(NotFoundError):
+            await service.get(world.ctx, None, conversation_id=uuid.uuid4())
+
+    async def test_lines_are_numbered_in_order_and_the_last_few_read_in_spoken_order(
+        self, db, world
+    ):
+        meeting = await join(db, world.ctx)
+        at = datetime.now(UTC)
+        await meeting_repo.append_lines(db, meeting, lines=[])
+        await meeting_repo.append_lines(db, meeting, lines=[("Ann", "One", at), ("Bob", "Two", at)])
+        await meeting_repo.append_lines(db, meeting, lines=[("Ann", "Three", at)])
+        service = MeetingService(db)
+
+        everything = await service.transcript(meeting, last=None)
+        tail = await service.transcript(meeting, last=2)
+
+        assert [(line.seq, line.text) for line in everything] == [
+            (0, "One"),
+            (1, "Two"),
+            (2, "Three"),
+        ]
+        assert [line.text for line in tail] == ["Two", "Three"]
+        assert meeting.transcript_lines == 3 and meeting.last_caption_at == at
+
+    async def test_leaving_stamps_the_first_request_only_and_a_closed_meeting_is_left_alone(
+        self, db, world
+    ):
+        meeting = await join(db, world.ctx)
+        service = MeetingService(db)
+
+        first = (await service.leave(meeting)).stop_requested_at
+        again = (await service.leave(meeting)).stop_requested_at
+
+        assert first is not None and again == first
+        meeting.status = MeetingStatus.ENDED.value
+        meeting.stop_requested_at = None
+        await db.flush()
+        assert (await service.leave(meeting)).stop_requested_at is None
+
+
+@dataclass
+class ScriptedBot:
+    """Stands in for the browser bot: reports what a real visit reports, then leaves."""
+
+    outcome: BotOutcome
+    lines: list[CaptionLine] = field(default_factory=list)
+    stop_seen: list[bool] = field(default_factory=list)
+    before_beat: object = None
+
+    def __call__(self, page, settings, sink) -> ScriptedBot:
+        self.page, self.settings, self.sink = page, settings, sink
+        return self
+
+    async def run(self) -> BotOutcome:
+        await self.sink.waiting()
+        await self.sink.admitted()
+        await self.sink.captions(on=True, language_applied=False)
+        if callable(self.before_beat):
+            await self.before_beat()
+        self.stop_seen.append(await self.sink.beat(self.lines))
+        return self.outcome
+
+
+def opener(opened: list[dict[str, object]], *, fails: bool = False):
+    @asynccontextmanager
+    async def open_page(target, **kwargs):
+        opened.append({"target": target, **kwargs})
+        if fails:
+            raise RuntimeError("sandboxd at 10.0.0.5 refused")
+        yield SimpleNamespace()
+
+    return open_page
+
+
+async def committed(db: AsyncSession, world: World, **kwargs) -> Meeting:
+    meeting = await join(db, world.ctx, **kwargs)
+    await db.commit()
+    return meeting
+
+
+async def reread(db: AsyncSession, meeting: Meeting) -> Meeting:
+    await db.refresh(meeting)
+    return meeting
+
+
+class TestAttending:
+    async def test_a_visit_reports_each_step_and_keeps_its_transcript(self, db, world, monkeypatch):
+        meeting = await committed(db, world)
+        at = datetime.now(UTC)
+        bot = ScriptedBot(
+            BotOutcome(MeetingLeaveReason.CALL_ENDED), lines=[CaptionLine("Ann", "Hello", at)]
+        )
+        monkeypatch.setattr(runner, "GoogleMeetBot", bot)
+        opened: list[dict[str, object]] = []
+
+        await run_meeting(
+            RunMeetingBot(organization_id=world.ctx.organization_id, meeting_id=meeting.id),
+            sessions=sessions(db),
+            open_page=opener(opened),
+        )
+
+        meeting = await reread(db, meeting)
+        assert meeting.status == MeetingStatus.ENDED.value
+        assert meeting.leave_reason == "call_ended" and meeting.error is None
+        assert meeting.joined_at is not None and meeting.captions_on
+        assert meeting.transcript_lines == 1 and meeting.ended_at is not None
+        assert bot.stop_seen == [False]
+        assert bot.settings.max_seconds == 3600 and bot.settings.guest_name == "AgenticOS notetaker"
+        [visit] = opened
+        assert visit["target"].token == "sandbox-token"
+        assert visit["lifetime_seconds"] == 3600 + 300 + runner.SANDBOX_MARGIN_SECONDS
+        assert world.resolved[-1] == world.connection.id
+
+    async def test_a_leave_request_is_read_on_the_next_heartbeat(self, db, world, monkeypatch):
+        meeting = await committed(db, world)
+
+        async def asked_to_leave() -> None:
+            async with sessions(db)() as other:
+                await MeetingService(other).leave(
+                    await meeting_repo.get(
+                        other, meeting.id, organization_id=world.ctx.organization_id
+                    )
+                )
+
+        bot = ScriptedBot(BotOutcome(MeetingLeaveReason.REQUESTED), before_beat=asked_to_leave)
+        monkeypatch.setattr(runner, "GoogleMeetBot", bot)
+
+        await run_meeting(
+            RunMeetingBot(organization_id=world.ctx.organization_id, meeting_id=meeting.id),
+            sessions=sessions(db),
+            open_page=opener([]),
+        )
+
+        assert bot.stop_seen == [True]
+        assert (await reread(db, meeting)).leave_reason == "requested"
+
+    async def test_a_row_closed_under_the_bot_makes_it_leave_and_keeps_the_first_ending(
+        self, db, world, monkeypatch
+    ):
+        meeting = await committed(db, world)
+
+        async def reaped() -> None:
+            async with sessions(db)() as other:
+                await other.execute(
+                    update(Meeting)
+                    .where(Meeting.id == meeting.id)
+                    .values(status=MeetingStatus.FAILED.value, leave_reason="reaped")
+                )
+
+        bot = ScriptedBot(BotOutcome(MeetingLeaveReason.DURATION), before_beat=reaped)
+        monkeypatch.setattr(runner, "GoogleMeetBot", bot)
+
+        await run_meeting(
+            RunMeetingBot(organization_id=world.ctx.organization_id, meeting_id=meeting.id),
+            sessions=sessions(db),
+            open_page=opener([]),
+        )
+
+        assert bot.stop_seen == [True]
+        assert (await reread(db, meeting)).leave_reason == "reaped"
+
+    async def test_a_sandbox_failure_is_recorded_without_its_cause(self, db, world, caplog):
+        meeting = await committed(db, world)
+
+        await run_meeting(
+            RunMeetingBot(organization_id=world.ctx.organization_id, meeting_id=meeting.id),
+            sessions=sessions(db),
+            open_page=opener([], fails=True),
+        )
+
+        meeting = await reread(db, meeting)
+        assert meeting.status == MeetingStatus.FAILED.value
+        assert meeting.error == "The meeting bot stopped unexpectedly."
+        assert "10.0.0.5" not in meeting.error
+        assert "meeting_bot_failed" in caplog.text
+
+    @pytest.mark.parametrize(
+        ("change", "reason", "status"),
+        [
+            ("stop", "requested", "ended"),
+            ("member_gone", "member_inactive", "failed"),
+            ("connection_gone", "error", "failed"),
+            ("connection_refused", "error", "failed"),
+            ("connection_not_sandboxd", "error", "failed"),
+        ],
+    )
+    async def test_a_bot_that_must_not_start_closes_its_row_without_opening_a_browser(
+        self, db, world, monkeypatch, change, reason, status
+    ):
+        meeting = await committed(db, world)
+        if change == "stop":
+            meeting.stop_requested_at = datetime.now(UTC)
+        elif change == "member_gone":
+            await db.execute(
+                update(User).where(User.id == world.ctx.user_id).values(is_active=False)
+            )
+        elif change == "connection_gone":
+            meeting.sandbox_connection_id = None
+        elif change == "connection_refused":
+
+            async def refused(self, ctx, connection_id, *, ensure_default=True):
+                raise BadRequestError(message="The sandbox connection is switched off")
+
+            monkeypatch.setattr(SandboxConnectionService, "resolve", refused)
+        else:
+            world.connection.kind = "e2b"
+        await db.commit()
+        opened: list[dict[str, object]] = []
+
+        await run_meeting(
+            RunMeetingBot(organization_id=world.ctx.organization_id, meeting_id=meeting.id),
+            sessions=sessions(db),
+            open_page=opener(opened),
+        )
+
+        meeting = await reread(db, meeting)
+        assert (meeting.leave_reason, meeting.status) == (reason, status)
+        assert opened == []
+
+    async def test_a_job_for_a_closed_or_foreign_meeting_does_nothing(self, db, world):
+        meeting = await committed(db, world)
+        meeting.status = MeetingStatus.ENDED.value
+        await db.commit()
+        opened: list[dict[str, object]] = []
+
+        for organization_id in (world.ctx.organization_id, uuid.uuid4()):
+            await run_meeting(
+                RunMeetingBot(organization_id=organization_id, meeting_id=meeting.id),
+                sessions=sessions(db),
+                open_page=opener(opened),
+            )
+
+        assert opened == []
+        assert (await reread(db, meeting)).leave_reason is None
+
+    async def test_reports_after_the_row_closed_change_nothing(self, db, world):
+        meeting = await committed(db, world)
+        meeting.status = MeetingStatus.FAILED.value
+        await db.commit()
+        reports = runner._Reports(world.ctx.organization_id, meeting.id, sessions(db))
+
+        await reports.admitted()
+
+        assert (await reread(db, meeting)).joined_at is None
+
+
+@dataclass
+class FakeProvider:
+    destroyed: list[str] = field(default_factory=list)
+
+    async def __aenter__(self) -> FakeProvider:
+        return self
+
+    async def __aexit__(self, *exc: object) -> None:
+        return None
+
+
+class TestSweep:
+    @pytest.fixture
+    def sandbox(self, monkeypatch, world, db):
+        provider = FakeProvider()
+
+        async def destroy(target, name):
+            provider.destroyed.append(name)
+
+        async def resolve_for_teardown(self, ctx, connection_id):
+            assert ctx.user_id is None and ctx.organization_id == world.ctx.organization_id
+            row = await db.get(SandboxConnection, connection_id)
+            return ResolvedConnection(row=row, token="sandbox-token")
+
+        monkeypatch.setattr(runner._browser, "workspace", lambda target, **_: provider)
+        monkeypatch.setattr(runner._browser, "destroy", destroy)
+        monkeypatch.setattr(SandboxConnectionService, "resolve_for_teardown", resolve_for_teardown)
+        return provider
+
+    async def _stale(self, db: AsyncSession, meeting: Meeting, minutes: int = 10) -> datetime:
+        at = datetime.now(UTC) - timedelta(minutes=minutes)
+        await db.execute(update(Meeting).where(Meeting.id == meeting.id).values(heartbeat_at=at))
+        await db.commit()
+        return at
+
+    async def test_a_silent_bot_is_closed_at_its_last_heartbeat_and_its_session_destroyed(
+        self, db, world, sandbox
+    ):
+        silent = await committed(db, world)
+        beating = await committed(db, world, url="https://meet.google.com/bbb-cccc-ddd")
+        last = await self._stale(db, silent)
+
+        assert await reap(sessions=sessions(db)) == 1
+
+        silent, beating = await reread(db, silent), await reread(db, beating)
+        assert (silent.status, silent.leave_reason) == ("failed", "reaped")
+        assert silent.ended_at == last and silent.error == runner.REAPED_ERROR
+        assert beating.status == "joining"
+        assert sandbox.destroyed == [f"meeting-{silent.id.hex}"]
+
+    async def test_a_session_that_cannot_be_torn_down_still_leaves_the_row_closed(
+        self, db, world, sandbox, monkeypatch, caplog
+    ):
+        meeting = await committed(db, world)
+        await self._stale(db, meeting)
+
+        async def broken(target, name):
+            raise RuntimeError("sandboxd down")
+
+        monkeypatch.setattr(runner._browser, "destroy", broken)
+
+        assert await reap(sessions=sessions(db)) == 1
+        assert (await reread(db, meeting)).leave_reason == "reaped"
+        assert "meeting_sandbox_teardown_failed" in caplog.text
+
+    async def test_a_connection_no_longer_sandboxd_or_gone_is_not_torn_down(
+        self, db, world, sandbox
+    ):
+        moved = await committed(db, world)
+        orphaned = await committed(db, world, url="https://meet.google.com/bbb-cccc-ddd")
+        orphaned.sandbox_connection_id = None
+        await db.commit()
+        await self._stale(db, moved)
+        await self._stale(db, orphaned)
+        world.connection.kind = "e2b"
+        await db.commit()
+
+        assert await reap(sessions=sessions(db)) == 2
+        assert sandbox.destroyed == []
+
+    async def test_one_row_that_fails_does_not_stop_the_rest(
+        self, db, world, sandbox, monkeypatch, caplog
+    ):
+        first = await committed(db, world)
+        second = await committed(db, world, url="https://meet.google.com/bbb-cccc-ddd")
+        await self._stale(db, first, minutes=20)
+        await self._stale(db, second)
+        real = runner._reap_one
+
+        async def flaky(organization_id, meeting_id, **kwargs):
+            if meeting_id == first.id:
+                raise RuntimeError("deadlock")
+            return await real(organization_id, meeting_id, **kwargs)
+
+        monkeypatch.setattr(runner, "_reap_one", flaky)
+
+        assert await reap(sessions=sessions(db)) == 1
+        assert (await reread(db, second)).leave_reason == "reaped"
+        assert "meeting_reap_failed" in caplog.text
+
+    async def test_a_row_that_beat_or_closed_since_it_was_listed_is_left(self, db, world, sandbox):
+        meeting = await committed(db, world)
+        before = datetime.now(UTC) - runner.STALE_AFTER
+        organization_id = world.ctx.organization_id
+
+        assert (
+            await runner._reap_one(
+                organization_id, meeting.id, before=before, sessions=sessions(db)
+            )
+            == 0
+        )
+        meeting.heartbeat_at = None
+        await db.commit()
+        assert (
+            await runner._reap_one(
+                organization_id, meeting.id, before=before, sessions=sessions(db)
+            )
+            == 0
+        )
+        meeting.status = MeetingStatus.ENDED.value
+        await db.commit()
+        assert (
+            await runner._reap_one(
+                organization_id, meeting.id, before=before, sessions=sessions(db)
+            )
+            == 0
+        )
+        assert (
+            await runner._reap_one(uuid.uuid4(), meeting.id, before=before, sessions=sessions(db))
+            == 0
+        )
+        assert sandbox.destroyed == []

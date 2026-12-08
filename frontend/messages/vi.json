@@ -2285,6 +2285,10 @@
       "phoneTransferring": "Đang chuyển cuộc gọi",
       "phoneEnding": "Đang kết thúc cuộc gọi",
       "phoneContactPolicy": "Đọc chính sách liên hệ điện thoại",
+      "meetJoining": "Đang gửi bot ghi chú vào cuộc họp",
+      "meetStatus": "Đang kiểm tra bot ghi chú",
+      "meetTranscript": "Đang đọc bản ghi cuộc họp",
+      "meetLeaving": "Đang gọi bot ghi chú rời cuộc họp",
       "startMonitor": "Theo dõi một lệnh",
       "startingMonitor": "Đang bắt đầu theo dõi một lệnh",
       "listMonitors": "Các tác vụ theo dõi",
@@ -15164,6 +15168,14 @@
       "needs": "Một endpoint điện thoại Twilio đã cấu hình; sự đồng ý liên hệ riêng, budget khả dụng và thời gian ngoài giờ yên tĩnh.",
       "never": "Không bao giờ xác thực người gọi đến từ caller ID, quay một số tuỳ ý, gọi lại một yêu cầu chưa chắc chắn hoặc kéo dài giới hạn của cuộc gọi gốc."
     },
+    "google_meet": {
+      "name": "Bot ghi chú Google Meet",
+      "does": "Gửi một khách hiển thị, chỉ nghe, vào cuộc gọi Google Meet và lưu phụ đề trực tiếp thành bản ghi.",
+      "example1": "Tham gia buổi họp nhanh lúc 10:00 của tôi và tóm tắt sau đó",
+      "example2": "Ghi chú cuộc gọi với khách hàng và liệt kê các việc cần làm",
+      "needs": "Trình duyệt sandbox do quản trị viên thiết lập. Người chủ trì thường phải cho khách vào.",
+      "never": "Không bao giờ nói, chia sẻ màn hình hay viết vào khung chat của cuộc gọi, và chỉ tham gia qua liên kết được đưa."
+    },
     "monitor": {
       "name": "Theo dõi một lệnh",
       "does": "Khởi chạy một lệnh chạy lâu - trình theo dõi test, theo dõi log, thăm dò CI - và báo cho agent kết quả mới ngay khi xuất hiện, nên nó không phải thăm dò.",
@@ -16063,6 +16075,24 @@
       "endpoint_id": {
         "title": "Endpoint điện thoại",
         "description": "Endpoint điện thoại Twilio đã cấu hình từ Kênh. Chỉ sự đồng ý rõ ràng của thành viên và các giới hạn hiện tại mới cho phép một cuộc gọi."
+      }
+    },
+    "google_meet": {
+      "guest_name": {
+        "title": "Tên khách",
+        "description": "Tên mà bot dùng để xin tham gia. Mọi người trong cuộc gọi đều thấy; hãy ghi rõ đó là bot ghi chú."
+      },
+      "max_duration_minutes": {
+        "title": "Thời gian ở lâu nhất (phút)",
+        "description": "Bot rời đi sau thời gian này dù cuộc gọi vẫn tiếp tục. Giới hạn của hệ thống được áp dụng nếu thấp hơn."
+      },
+      "lobby_timeout_seconds": {
+        "title": "Thời gian chờ ở phòng chờ (giây)",
+        "description": "Bot chờ người chủ trì cho vào trong bao lâu trước khi bỏ cuộc."
+      },
+      "caption_language": {
+        "title": "Ngôn ngữ phụ đề",
+        "description": "Ngôn ngữ nói theo tên trong cài đặt phụ đề của Meet, ví dụ Polish hoặc German. Để trống sẽ giữ mặc định của Meet là tiếng Anh."
       }
     },
     "mirage": {

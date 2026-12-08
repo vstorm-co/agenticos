@@ -648,6 +648,8 @@ class TestReadOnlyDeclarations:
             ("phone_calls", "get_phone_contact_policy"),
             ("phone_calls", "list_phone_transfer_contacts"),
             ("phone_calls", "transfer_phone_call"),
+            ("google_meet", "meet_join"),
+            ("google_meet", "meet_leave"),
             ("artifacts", "publish_artifact"),
             ("artifacts", "export_artifact"),
             ("channel_actions", "send_chat_message"),

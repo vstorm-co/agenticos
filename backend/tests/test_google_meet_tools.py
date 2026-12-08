@@ -1,0 +1,229 @@
+"""The notetaker's tools act only for the admitted member, and say why when they refuse (#2093)."""
+
+import json
+from contextlib import asynccontextmanager
+from datetime import UTC, datetime
+from types import SimpleNamespace
+from unittest.mock import AsyncMock
+from uuid import uuid4, uuid5
+
+import pytest
+from pydantic_ai import RunContext
+from pydantic_ai.models.test import TestModel
+from pydantic_ai.usage import RunUsage
+
+from app.agents.capabilities._registry import CapabilityBinding, CapabilityBuildContext, get
+from app.agents.capabilities.google_meet import GoogleMeet, _toolset
+from app.agents.capabilities.google_meet._toolset import GoogleMeetTools
+from app.agents.deps import AgentDeps
+from app.core.exceptions import BadRequestError, NotFoundError
+from app.core.permissions import AuthContext
+from app.schemas.meeting import GoogleMeetConfig
+from app.services import meetings
+
+pytestmark = [pytest.mark.anyio, pytest.mark.security]
+
+NOW = datetime(2026, 12, 8, 10, 0, tzinfo=UTC)
+
+
+def context(*, admitted: bool = True, tool_call_id: str | None = "call-1") -> RunContext[AgentDeps]:
+    deps = AgentDeps(
+        organization_id=uuid4() if admitted else None,
+        run_person=uuid4() if admitted else None,
+        agent_id=uuid4(),
+        run_id=uuid4() if admitted else None,
+        conversation_id=uuid4(),
+    )
+    return RunContext(deps=deps, model=TestModel(), usage=RunUsage(), tool_call_id=tool_call_id)
+
+
+def meeting(**changes: object) -> SimpleNamespace:
+    row = {
+        "id": uuid4(),
+        "platform": "google_meet",
+        "url": "https://meet.google.com/abc-defg-hij",
+        "status": "in_call",
+        "guest_name": "Notes",
+        "captions_on": True,
+        "caption_language": None,
+        "caption_language_applied": False,
+        "transcript_lines": 0,
+        "leave_reason": None,
+        "error": None,
+        "created_at": NOW,
+        "joined_at": NOW,
+        "last_caption_at": None,
+        "stop_requested_at": None,
+        "ended_at": None,
+        "user_id": uuid4(),
+        "sandbox_connection_id": uuid4(),
+    }
+    row.update(changes)
+    return SimpleNamespace(**row)
+
+
+@pytest.fixture
+def admission(monkeypatch):
+    db = AsyncMock()
+    actor = AuthContext(user_id=uuid4(), organization_id=uuid4(), role="member")
+
+    @asynccontextmanager
+    async def session():
+        yield db
+
+    monkeypatch.setattr(_toolset, "get_db_context", session)
+    member = AsyncMock(return_value=actor)
+    monkeypatch.setattr(_toolset, "acting_member", member)
+    service = SimpleNamespace(
+        join=AsyncMock(), get=AsyncMock(), leave=AsyncMock(), transcript=AsyncMock(return_value=[])
+    )
+    monkeypatch.setattr(meetings, "MeetingService", lambda _db: service)
+    return SimpleNamespace(db=db, member=member, actor=actor, service=service)
+
+
+TOOLS = ["meet_join", "meet_status", "meet_transcript", "meet_leave"]
+
+
+def tools() -> GoogleMeetTools:
+    return GoogleMeetTools(GoogleMeetConfig())
+
+
+def call(name: str, ctx: RunContext[AgentDeps]):
+    method = getattr(tools(), name)
+    if name == "meet_join":
+        return method(ctx, "https://meet.google.com/abc-defg-hij")
+    return method(ctx)
+
+
+@pytest.mark.parametrize("name", TOOLS)
+async def test_a_run_with_no_member_or_an_impersonator_is_refused_before_any_read(name, admission):
+    impersonated = context()
+    impersonated.deps.impersonated = True
+
+    for ctx in (context(admitted=False), impersonated):
+        assert "admitted member" in await call(name, ctx)
+
+    admission.member.assert_not_awaited()
+
+
+async def test_a_join_without_a_tool_call_id_is_refused(admission):
+    assert "admitted member" in await call("meet_join", context(tool_call_id=None))
+
+
+@pytest.mark.parametrize("name", TOOLS)
+async def test_a_member_no_longer_active_cannot_use_the_bot(name, admission):
+    admission.member.return_value = None
+
+    assert await call(name, context()) == "The member is no longer active."
+    admission.db.commit.assert_not_awaited()
+
+
+async def test_a_join_is_keyed_to_its_tool_call_and_committed_before_answering(admission):
+    ctx = context()
+    sent = meeting(status="joining", joined_at=None)
+    admission.service.join.return_value = sent
+
+    answer = json.loads(
+        await tools().meet_join(ctx, "https://meet.google.com/abc-defg-hij", duration_minutes=30)
+    )
+
+    assert answer["id"] == str(sent.id) and answer["status"] == "joining"
+    assert "user_id" not in answer and "sandbox_connection_id" not in answer
+    kwargs = admission.service.join.await_args.kwargs
+    assert kwargs["request_key"] == uuid5(ctx.deps.run_id, "call-1")
+    assert kwargs["duration_minutes"] == 30
+    assert admission.service.join.await_args.args == (admission.actor,)
+    admission.db.commit.assert_awaited_once()
+
+
+async def test_a_refused_join_says_why_and_commits_nothing(admission):
+    admission.service.join.side_effect = BadRequestError(
+        message="That is not a Google Meet meeting link"
+    )
+
+    answer = await call("meet_join", context())
+
+    assert answer == "Meeting bot not sent: That is not a Google Meet meeting link"
+    admission.db.commit.assert_not_awaited()
+
+
+@pytest.mark.parametrize("name", ["meet_status", "meet_transcript", "meet_leave"])
+async def test_another_members_meeting_reads_as_missing(name, admission):
+    admission.service.get.side_effect = NotFoundError(message="No such meeting")
+
+    assert await call(name, context()) == "Meeting unavailable: No such meeting"
+    admission.db.commit.assert_not_awaited()
+
+
+async def test_status_reads_the_newest_meeting_of_the_conversation(admission):
+    ctx = context()
+    admission.service.get.return_value = meeting(status="waiting")
+
+    answer = json.loads(await call("meet_status", ctx))
+
+    assert answer["status"] == "waiting"
+    assert admission.service.get.await_args.args == (admission.actor, None)
+    assert admission.service.get.await_args.kwargs == {"conversation_id": ctx.deps.conversation_id}
+
+
+async def test_the_transcript_reads_as_timed_speaker_lines_under_a_header(admission):
+    row = meeting(transcript_lines=3)
+    admission.service.get.return_value = row
+    admission.service.transcript.return_value = [
+        SimpleNamespace(spoken_at=NOW, speaker="Ann", text="Hello"),
+        SimpleNamespace(spoken_at=NOW.replace(second=5), speaker="Bob", text="Hi"),
+    ]
+
+    answer = await tools().meet_transcript(context(), last=2)
+
+    assert answer == (
+        f"Meeting {row.id} (in_call); 2 of 3 line(s):\n[10:00:00] Ann: Hello\n[10:00:05] Bob: Hi"
+    )
+    assert admission.service.transcript.await_args.kwargs == {"last": 2}
+
+
+async def test_an_empty_transcript_says_nothing_was_captured(admission):
+    row = meeting()
+    admission.service.get.return_value = row
+
+    assert await call("meet_transcript", context()) == (
+        f"Meeting {row.id} (in_call); 0 of 0 line(s). Nothing captured yet."
+    )
+
+
+async def test_leaving_asks_the_bot_out_and_commits(admission):
+    row = meeting()
+    admission.service.get.return_value = row
+    admission.service.leave.return_value = meeting(id=row.id, stop_requested_at=NOW)
+
+    answer = json.loads(await call("meet_leave", context()))
+
+    assert answer["stop_requested_at"] is not None
+    admission.service.leave.assert_awaited_once_with(row)
+    admission.db.commit.assert_awaited_once()
+
+
+class TestCapability:
+    def test_the_toolset_offers_the_four_tools(self):
+        toolset = GoogleMeet(GoogleMeetConfig()).get_toolset()
+
+        assert set(toolset.tools) == set(TOOLS)
+
+    def test_the_instructions_name_the_guest_and_say_it_is_only_sent(self):
+        instructions = GoogleMeet(GoogleMeetConfig(guest_name="Ann's notes")).get_instructions()
+
+        assert '"Ann\'s notes"' in instructions
+        assert "not that it joined" in instructions
+
+    @pytest.mark.parametrize(
+        "config", [None, GoogleMeetConfig(guest_name="Ann's notes", max_duration_minutes=30)]
+    )
+    def test_the_agents_config_builds_and_a_missing_one_takes_the_defaults(self, config):
+        built = get("google_meet").builder(
+            CapabilityBuildContext(
+                binding=CapabilityBinding(capability_id="google_meet", config={}), config=config
+            )
+        )
+
+        assert isinstance(built, GoogleMeet)
+        assert built.config == (config or GoogleMeetConfig())
