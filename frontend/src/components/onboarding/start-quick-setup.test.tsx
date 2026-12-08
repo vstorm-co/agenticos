@@ -533,6 +533,9 @@ it("asks who the owner is, what they work on and when, before the sidebar", asyn
     ...useAuthStore.getState().user!,
     ...changes,
   }));
+  // The question's turn and its answer sit side by side; sharing a key made
+  // React warn and could keep the role's text in the work's composer.
+  const errors = vi.spyOn(console, "error");
   const user = userEvent.setup();
   render(<StartQuickSetup data={data} />, { wrapper });
   await question("Tell me a little about yourself. What's your role?");
@@ -558,6 +561,8 @@ it("asks who the owner is, what they work on and when, before the sidebar", asyn
   });
   expect(await question("Last question: what will you mostly do here?")).toBeVisible();
   expect(within(thread()).getByText("Founder")).toBeVisible();
+  expect(errors.mock.calls.flat().join(" ")).not.toMatch(/same key/);
+  errors.mockRestore();
 });
 
 it("asks an account without a name for one, and greets a first question it did not open", async () => {

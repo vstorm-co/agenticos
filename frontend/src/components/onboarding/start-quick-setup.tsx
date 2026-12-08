@@ -244,7 +244,9 @@ export function StartQuickSetup({
       {step === "name" && <NameStep onSent={conversation.sent} onDone={() => go(after("name"))} />}
       {(step === "job" || step === "work") && (
         <ProfileTextStep
-          key={step}
+          // Its own key - the question's turn beside it is keyed by the step -
+          // so the composer starts empty on the second question.
+          key={`${step}-answer`}
           field={step}
           onSent={conversation.sent}
           onDone={() => go(after(step))}

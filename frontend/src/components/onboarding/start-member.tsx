@@ -161,7 +161,9 @@ export function StartMember({ data, notice }: { data: Onboarding; notice?: React
       )}
       {(step === "job" || step === "work") && (
         <ProfileTextStep
-          key={step}
+          // Its own key - the question's turn beside it is keyed by the step -
+          // so the composer starts empty on the second question.
+          key={`${step}-answer`}
           field={step}
           onSent={conversation.sent}
           onDone={() => go(step)}
