@@ -292,6 +292,24 @@ describe("what this dialog will and will not change", () => {
     });
   });
 
+  it("renames an imported Docling snapshot that has no parser connection yet", async () => {
+    show({
+      ...KB,
+      ingestion_config: {
+        ...DEFAULT_INGESTION_CONFIG,
+        pdf_parser: "docling",
+        docling_connection_id: null,
+      },
+    } as KnowledgeBase);
+    const name = await screen.findByLabelText(/^Name/);
+
+    await userEvent.clear(name);
+    await userEvent.type(name, "Handbook 2027");
+    await userEvent.click(screen.getByRole("button", { name: "Save" }));
+
+    await waitFor(() => expect(save).toHaveBeenCalledWith({ name: "Handbook 2027" }));
+  });
+
   it("saves nothing while nothing has moved", async () => {
     show();
     await screen.findByLabelText("Embedding provider");

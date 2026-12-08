@@ -93,7 +93,10 @@ export function EditKBDialog({
         ...(draftInvalid ? { docling_ocr_languages: t("doclingLanguageInvalid") } : {}),
       }
     : {};
-  const doclingUnconnected = ingestion.pdf_parser === "docling" && !ingestion.docling_connection_id;
+  // Only a change to parsing needs a parser: an imported snapshot may hold a
+  // Docling configuration with no connection, and a rename must not wait on one.
+  const doclingUnconnected =
+    ingestionChanged && ingestion.pdf_parser === "docling" && !ingestion.docling_connection_id;
 
   const changes: KnowledgeBaseUpdateInput = {
     ...(name.trim() !== opening.name.trim() ? { name: name.trim() } : {}),

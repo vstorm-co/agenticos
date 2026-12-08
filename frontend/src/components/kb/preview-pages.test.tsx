@@ -253,6 +253,30 @@ it("leaves a crop far from the screen without its page", () => {
   expect(readKBDocumentPage).not.toHaveBeenCalled();
 });
 
+it("leaves a kept picture far from the screen undownloaded", () => {
+  global.IntersectionObserver = class {
+    observe = vi.fn();
+    disconnect = vi.fn();
+  } as unknown as typeof IntersectionObserver;
+
+  render(
+    <PreviewChunk
+      kbId="kb"
+      docId="doc"
+      chunk={
+        '<image_description id="5f0c2a8e-1b7d-4c3e-9a51-2d6f8e0b4c17">A pump.</image_description>'
+      }
+      pageNum={1}
+      pictures={[]}
+      model={null}
+    />,
+    { wrapper },
+  );
+
+  expect(screen.getByText("A pump.")).toBeVisible();
+  expect(readKBDocumentPicture).not.toHaveBeenCalled();
+});
+
 describe("UnreadPictures", () => {
   it("counts the pictures no chunk holds a word about, one line per reason", () => {
     render(<UnreadPictures kbId="kb" docId="doc" pictures={[CHART, LOGO, { ...LOGO }, BROKEN]} />, {

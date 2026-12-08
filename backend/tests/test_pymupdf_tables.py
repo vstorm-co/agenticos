@@ -370,6 +370,27 @@ async def test_prose_grouped_into_a_block_with_cell_text_is_kept_around_the_tabl
     )
 
 
+async def test_a_caption_grouped_with_cell_text_leaves_the_cells_to_the_table(
+    tmp_path: Path,
+) -> None:
+    """Here the block's centre is above the table, so it is read as the table's caption."""
+
+    def build(page: pymupdf.Page) -> None:
+        _grid(page, 50, 100, COLUMNS, [["", ""], ["", ""]], row_height=12.0)
+        page.insert_text(
+            (55, 50.5),
+            "Caption one\nCaption two\nCaption three\nCaption four\nName\nAlpha",
+            fontsize=10,
+        )
+
+    content = (await _parse(_save(tmp_path, build))).pages[0].content
+
+    assert content == (
+        "Caption one\n\nCaption two\n\nCaption three\n\nCaption four\n\n"
+        "| Name |  |\n| --- | --- |\n| Alpha |  |"
+    )
+
+
 def test_every_cell_of_a_large_table_is_found_by_its_centre() -> None:
     rows, columns = 400, 6
     cells: list[list[tuple[float, float, float, float] | None]] = [

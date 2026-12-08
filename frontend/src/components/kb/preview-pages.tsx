@@ -270,16 +270,21 @@ function StoredPicture({
   className?: string;
 }) {
   const t = useTranslations("kb");
+  // Every chunk mounts at once; only a picture near the screen is downloaded.
+  const ref = useRef<HTMLSpanElement>(null);
+  const near = useNear(ref);
   const { data, isError } = useQuery({
     queryKey: qk.kb.documentPicture(kbId, docId, pictureId),
     queryFn: () => readKBDocumentPicture(kbId, docId, pictureId),
     staleTime: Infinity,
     retry: false,
+    enabled: near,
   });
   const url = useBlobUrl(data ?? null);
   if (url === null) {
     return (
       <span
+        ref={ref}
         className={cn(
           "bg-muted text-muted-foreground flex aspect-video items-center justify-center rounded-md",
           className,

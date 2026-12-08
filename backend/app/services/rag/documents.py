@@ -895,7 +895,7 @@ class PyMuPDFParser(BaseDocumentParser):
         the place of the first of them. Lines of such a block that lie outside the
         table's cells are kept: those above the table go before it, the rest after.
         A block that overlaps the table's box with its centre above the table's is
-        a caption and goes before it. A table covering no block goes after the text.
+        a caption and goes before it, its lines in the cells again left to the table. A table covering no block goes after the text.
 
         A picture's token goes where its block sits, skipping the caption rule; one
         whose centre is inside a table goes right after that table, and one with no
@@ -930,18 +930,20 @@ class PyMuPDFParser(BaseDocumentParser):
                 continue
             box = _box(b[:4])
             inside = next((i for i, other in enumerate(boxes) if _holds_centre(other, box)), None)
-            if inside is not None:
-                if inside not in flow:
-                    flow.append(inside)
-                for top, line in _outside_cells(page, tables[inside][0], box):
-                    side = captions if top < boxes[inside][1] else trailing
-                    side.setdefault(inside, []).append((top, escape_block_markup(line)))
-                continue
-            above = next((i for i, other in enumerate(boxes) if _sits_above(other, box)), None)
-            if above is None:
+            holder = (
+                inside
+                if inside is not None
+                else next((i for i, other in enumerate(boxes) if _sits_above(other, box)), None)
+            )
+            if holder is None:
                 flow.append(escape_block_markup(text))
-            else:
-                captions.setdefault(above, []).append((box[1], escape_block_markup(text)))
+                continue
+            if inside is not None and inside not in flow:
+                flow.append(inside)
+            # Either way the block can hold cell text too, which the table keeps.
+            for top, line in _outside_cells(page, tables[holder][0], box):
+                side = captions if top < boxes[holder][1] else trailing
+                side.setdefault(holder, []).append((top, escape_block_markup(line)))
         flow += [index for index in range(len(tables)) if index not in flow]
         parts: list[str] = []
         for item in flow:
