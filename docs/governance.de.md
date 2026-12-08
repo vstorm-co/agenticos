@@ -1,5 +1,5 @@
 ---
-source_sha: "3f47048e0aea"
+source_sha: "59c551f16a3a"
 ---
 
 # Governance { #governance }
@@ -3053,8 +3053,8 @@ Heute entstehen diese Vorschläge:
   die Schwelle für Modelle ist. Nichts darf es nennen: kein Entwurf und keine
   Version eines Agents, alte Versionen archivierter Agents eingeschlossen, kein
   Workflow, keine Routine, Wissensdatenbank, kein Dataset, keine Eval-Suite und
-  kein Eval-Run, kein Improve-Run, kein Systemagent und keine Einstellung der
-  Organisation. Kein Run darf seit seiner Erstellung sein Label tragen, und es
+  kein Eval-Run, kein Improve-Run, kein Systemagent, keine Einstellung der
+  Organisation und keine Fallback-Liste eines anderen Modells. Kein Run darf seit seiner Erstellung sein Label tragen, und es
   darf nie umbenannt worden sein, denn alte Runs tragen das alte Label. Es gibt
   keinen Betrag: Ein Modell, das nichts genutzt hat, hat nichts gekostet.
 - **Modell prüfen** bei einem veröffentlichten Agent, der vor mindestens 30
@@ -3065,6 +3065,9 @@ Heute entstehen diese Vorschläge:
   veröffentlichter Agent läuft, und was ein Run auf jedem bei den Token-Zahlen
   des Agents gekostet hat. Er entsteht nur, wenn dieses Modell günstiger ist.
   Der Betrag ist der Unterschied über 30 Tage. Das Modell wird nie gewechselt.
+  Ein Run speichert seine Tokens als eine Summe, deshalb bleibt ein Agent außen
+  vor, dessen Version noch ein anderes Modell nennt, für einen Reviewer, einen
+  Spezialisten oder eine Capability.
 
 Die übrigen Schwellen sind für die Vorschläge hinterlegt, die sie lesen. Wie
 ein Vorschlag auf der Seite Routinen erscheint, beschreibt

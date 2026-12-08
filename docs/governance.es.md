@@ -1,5 +1,5 @@
 ---
-source_sha: "3f47048e0aea"
+source_sha: "59c551f16a3a"
 ---
 
 # Governance { #governance }
@@ -2885,7 +2885,8 @@ Hoy se generan estas sugerencias:
   que el umbral de modelos. Nada puede nombrarlo: ningún borrador ni versión de
   un agent, incluidas las versiones antiguas de agents archivados, ningún
   workflow, rutina, base de conocimiento, dataset, suite o run de evaluación,
-  run de Improve, agent del sistema ni ajuste de la organización. Ningún run
+  run de Improve, agent del sistema, ajuste de la organización ni los modelos
+  de respaldo de otro modelo. Ningún run
   puede llevar su etiqueta desde que se creó, y nunca debe haberse renombrado,
   porque los runs antiguos llevan la etiqueta antigua. No hay importe: un modelo
   que nada usó no costó nada.
@@ -2896,7 +2897,9 @@ Hoy se generan estas sugerencias:
   nombra el modelo más barato de ese tipo en el que funciona otro agent
   publicado, y lo que costó un run en cada uno con los recuentos de tokens del
   agent. Solo se hace cuando ese modelo es más barato. El importe es la
-  diferencia en 30 días. Nunca cambia el modelo.
+  diferencia en 30 días. Nunca cambia el modelo. Un run registra sus tokens
+  como un solo total, así que se deja fuera un agent cuya versión nombra
+  también otro modelo, para un revisor, un especialista o una capability.
 
 Los demás umbrales se guardan para las sugerencias que los leen. Cómo aparece
 una sugerencia en la página Rutinas se describe en

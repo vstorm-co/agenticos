@@ -1,5 +1,5 @@
 ---
-source_sha: "3f47048e0aea"
+source_sha: "59c551f16a3a"
 ---
 
 # Governance { #governance }
@@ -2860,8 +2860,8 @@ Dziś pojawiają się te podpowiedzi:
 - **Usuń** profil modelu, którego nic nie użyło, gdy jest starszy niż próg dla
   modeli. Nic nie może go wskazywać: żaden szkic ani wersja agenta, łącznie ze
   starymi wersjami zarchiwizowanych agentów, żaden workflow, rutyna, baza
-  wiedzy, dataset, suita lub run ewaluacji, run Improve, agent systemowy ani
-  ustawienie organizacji. Żaden run nie może nosić jego etykiety od chwili
+  wiedzy, dataset, suita lub run ewaluacji, run Improve, agent systemowy,
+  ustawienie organizacji ani lista modeli zapasowych innego modelu. Żaden run nie może nosić jego etykiety od chwili
   utworzenia, a sam profil nie może mieć zmienionej nazwy, bo stare runy noszą
   starą etykietę. Kwoty nie ma: model, którego nic nie użyło, nic nie kosztował.
 - **Sprawdź model** opublikowanego agenta, opublikowanego po raz pierwszy co
@@ -2871,7 +2871,9 @@ Dziś pojawiają się te podpowiedzi:
   Podpowiedź wskazuje najtańszy taki model, na którym działa inny opublikowany
   agent, oraz koszt jednego runu na każdym z nich przy liczbie tokenów tego
   agenta. Powstaje tylko wtedy, gdy ten model jest tańszy. Kwota to różnica w
-  30 dniach. Podpowiedź nigdy nie przełącza modelu.
+  30 dniach. Podpowiedź nigdy nie przełącza modelu. Run zapisuje swoje tokeny
+  jako jedną sumę, więc agent, którego wersja wskazuje też inny model, dla
+  recenzenta, specjalisty lub capability, jest pomijany.
 
 Pozostałe progi czekają na podpowiedzi, które z nich korzystają. Jak podpowiedź
 wygląda na stronie Rutyny, opisuje

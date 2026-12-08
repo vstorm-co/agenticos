@@ -2711,8 +2711,8 @@ These suggestions are raised today:
 - **Delete** a model profile nothing has used, once it is older than the model
   threshold. Nothing may name it: no agent draft or version, old versions of
   archived agents included, no workflow, routine, knowledge base, dataset, eval
-  suite or run, Improve run, system agent or organization setting. No run may carry its
-  label since it was created, and it must never have been renamed, because old
+  suite or run, Improve run, system agent, organization setting or another
+  model's fallbacks. No run may carry its label since it was created, and it must never have been renamed, because old
   runs carry the old label. There is no amount: a model nothing used cost
   nothing.
 - **Look at the model** of a published agent first published at least 30 days
@@ -2722,6 +2722,8 @@ These suggestions are raised today:
   cheapest such model another published agent runs on, and what one run cost
   on each at the agent's own token counts. It is made only when that model is
   cheaper. The amount is the 30-day difference. It never switches the model.
+  A run records its tokens as one total, so an agent whose version also names
+  another model, for a reviewer, a specialist or a capability, is left out.
 
 The other thresholds are kept for the suggestions that read them. See
 [Housekeeping for routines](triggers.md#housekeeping) for how a suggestion
