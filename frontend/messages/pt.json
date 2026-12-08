@@ -15697,7 +15697,7 @@
       },
       "allow_any_agent": {
         "title": "Usar outros agentes acessíveis",
-        "description": "Oferece as versões publicadas atuais de outros agentes que esta pessoa pode executar nesta organização, sob identificadores com prefixo de agente. Fixações explícitas mantêm as versões selecionadas. O catálogo é resolvido no início de cada execução; a execução de uma rotina oferece os agentes que o autor pode executar, verificados novamente a cada delegação. Catálogos grandes aumentam o tempo de configuração e o contexto."
+        "description": "Oferece as versões publicadas atuais de outros agentes que esta pessoa pode executar nesta organização, sob identificadores com prefixo de agente. Fixações explícitas mantêm as versões selecionadas. O catálogo é definido para as execuções interativas dos membros. As rotinas usam os agentes aprovados na revisão de acesso. Catálogos grandes aumentam o tempo de configuração e o contexto."
       }
     },
     "system_reminders": {

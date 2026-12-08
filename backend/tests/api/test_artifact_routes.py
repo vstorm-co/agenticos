@@ -1796,7 +1796,7 @@ class TestTheVisualFrame:
     async def test_diagram_frame_has_no_network_images_even_when_tiles_are_configured(
         self, client: OpenClient, monkeypatch: pytest.MonkeyPatch
     ) -> None:
-        monkeypatch.setattr(type(settings), "map_tiles", lambda self: object())
+        monkeypatch.setattr(settings, "VISUAL_MAP_TILES", "openstreetmap")
         app.dependency_overrides.pop(deps.get_auth_context)
         async with client() as http:
             response = await http.get(

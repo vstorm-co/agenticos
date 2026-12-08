@@ -8,11 +8,14 @@ import { AUTH_STATE, OWNER_EMAIL, OWNER_PASSWORD } from "./helpers";
  * The way out, at the foot of the sidebar.
  *
  * It used to be an unnamed button in the top bar, found by taking the last one
- * there. There is no top bar above `md` any more, and the trigger now says who
- * it belongs to — which is a better handle than a position.
+ * there. The expanded sidebar shows the email, and the rail keeps it in the
+ * avatar button's tooltip.
  */
 function accountMenu(page: Page) {
-  return page.getByRole("complementary").getByRole("button", { name: new RegExp(OWNER_EMAIL) });
+  const sidebar = page.getByRole("complementary");
+  return sidebar
+    .getByRole("button", { name: new RegExp(OWNER_EMAIL) })
+    .or(sidebar.getByRole("button").and(sidebar.getByTitle(OWNER_EMAIL, { exact: true })));
 }
 
 /**

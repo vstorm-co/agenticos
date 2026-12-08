@@ -15413,7 +15413,7 @@
       },
       "allow_any_agent": {
         "title": "Andere zugängliche Agenten verwenden",
-        "description": "Bietet die aktuellen veröffentlichten Versionen anderer Agenten an, die diese Person in dieser Organisation ausführen darf, unter Slug-Namen mit dem Präfix agent-. Explizite Pins behalten ihre gewählten Versionen. Der Katalog wird zu Beginn jedes Laufs aufgelöst; der Lauf einer Routine bietet die Agenten an, die ihr Autor ausführen darf, bei jeder Delegation erneut geprüft. Große Kataloge erhöhen Vorbereitungszeit und Kontext."
+        "description": "Bietet die aktuellen veröffentlichten Versionen anderer Agenten an, die diese Person in dieser Organisation ausführen darf, unter Slug-Namen mit dem Präfix agent-. Explizite Pins behalten ihre gewählten Versionen. Der Katalog wird für interaktive Läufe von Mitgliedern aufgelöst. Routinen verwenden die Agenten, die bei der Zugriffsprüfung freigegeben wurden. Große Kataloge erhöhen Vorbereitungszeit und Kontext."
       }
     },
     "system_reminders": {

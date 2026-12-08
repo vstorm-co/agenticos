@@ -15774,7 +15774,7 @@
       },
       "allow_any_agent": {
         "title": "Dùng các agent khác có thể truy cập",
-        "description": "Đưa ra các phiên bản đã xuất bản hiện tại của những agent khác mà người này được chạy trong tổ chức, dưới các handle slug có tiền tố agent. Các ghim tường minh giữ phiên bản đã chọn. Danh mục được xác định khi bắt đầu mỗi run; run của một quy trình đưa ra các agent mà người tạo được chạy, kiểm tra lại ở mỗi lần giao việc. Danh mục lớn làm tăng thời gian thiết lập và ngữ cảnh."
+        "description": "Đưa ra các phiên bản đã xuất bản hiện tại của những agent khác mà người này được chạy trong tổ chức, dưới các handle slug có tiền tố agent. Các ghim tường minh giữ phiên bản đã chọn. Danh mục được xác định cho các lượt chạy tương tác của thành viên. Các quy trình sử dụng những tác tử đã được phê duyệt khi xem xét quyền truy cập. Danh mục lớn làm tăng thời gian thiết lập và ngữ cảnh."
       }
     },
     "system_reminders": {

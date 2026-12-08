@@ -14905,7 +14905,7 @@
       },
       "allow_any_agent": {
         "title": "Utiliser d’autres agents accessibles",
-        "description": "Proposer les versions publiées actuelles des autres agents que cette personne peut exécuter dans cette organisation, sous des identifiants slug préfixés par agent. Les épinglages explicites conservent leurs versions sélectionnées. Le catalogue est résolu au début de chaque run ; le run d'une routine propose les agents que son auteur peut exécuter, revérifiés à chaque délégation. Les grands catalogues augmentent le temps de préparation et le contexte."
+        "description": "Proposer les versions publiées actuelles des autres agents que cette personne peut exécuter dans cette organisation, sous des identifiants slug préfixés par agent. Les épinglages explicites conservent leurs versions sélectionnées. Le catalogue est établi pour les exécutions interactives des membres. Les routines utilisent les agents validés lors de la vérification des accès. Les grands catalogues augmentent le temps de préparation et le contexte."
       }
     },
     "system_reminders": {
