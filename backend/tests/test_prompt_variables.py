@@ -173,6 +173,15 @@ class TestPublishing:
 
         assert fields == ["variables.0.name", "variables.2.name", "time_zone"]
 
+    def test_a_stored_platform_name_of_its_own_still_publishes(self) -> None:
+        """`platform_name` arrived after agents could define it; their specs stay valid."""
+        spec = _spec(
+            "Compare {{platform_name}} prices",
+            variables=[PromptVariableSpec(name="platform_name", value="Salesforce")],
+        )
+
+        assert _variable_problems(spec).messages == []
+
     def test_a_clean_spec_has_no_problems(self) -> None:
         spec = _spec("{{current_date}} {{policy}}", variables=[PromptVariableSpec(name="policy")])
 
@@ -526,3 +535,31 @@ async def test_the_platform_name_is_the_one_the_operator_gave():
     ):
         assert await _real_platform_name(MagicMock()) == "Acme AI"
         assert await _real_platform_name(MagicMock()) == "AgenticOS"
+
+
+def test_an_agents_own_platform_name_keeps_its_value():
+    """A published spec that defined `platform_name` renders as it did before it was a system one."""
+    facts = RunFacts(
+        now=FACTS.now,
+        user_name=None,
+        user_email=None,
+        organization_name=None,
+        surface="web",
+        platform_name="Acme AI",
+    )
+    spec = _spec(
+        "Compare {{platform_name}} prices in {{channel}}",
+        variables=[PromptVariableSpec(name="platform_name", value="Salesforce")],
+    )
+
+    assert render(spec, facts).instructions == "Compare Salesforce prices in the Acme AI console"
+
+
+def test_an_agents_own_variable_cannot_replace_a_reserved_system_one():
+    """Only a yielding name gives way: `user_name` is the platform's however it is stored."""
+    facts = RunFacts(
+        now=FACTS.now, user_name="Ada", user_email=None, organization_name=None, surface="web"
+    )
+    spec = _spec("{{user_name}}", variables=[PromptVariableSpec(name="user_name", value="x")])
+
+    assert render(spec, facts).instructions == "Ada"

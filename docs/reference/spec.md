@@ -17,7 +17,9 @@ which clock `{{current_time}}` reads. Publishing refuses a name that is neither.
 
 `{{platform_name}}` is the name set under Admin → Settings → Identity, or `AgenticOS`
 when none is set, and `{{channel}}` names the web console with it ("the AgenticOS
-console"). See [what the deployment's name reaches](../deployment.md#identity).
+console"). See [what the deployment's name reaches](../deployment.md#identity). An agent that
+defines its own `platform_name` variable keeps its value: the name became a system
+variable after agents could define it.
 
 `{{language}}` is the run subject’s saved account language, written as a language name (English, Polish, German, Turkish, French, Dutch, Brazilian Portuguese or Ukrainian). It defaults to English when the run has no person or supported preference; unattended runs do not borrow the publisher’s language.
 
