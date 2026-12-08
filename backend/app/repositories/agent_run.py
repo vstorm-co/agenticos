@@ -30,7 +30,7 @@ from sqlalchemy import update as sql_update
 from sqlalchemy.dialects.postgresql import UUID as PG_UUID
 from sqlalchemy.dialects.postgresql import array
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy.orm import aliased
+from sqlalchemy.orm import aliased, defer
 from sqlalchemy.orm.attributes import flag_modified
 
 from app.db.models.agent import Agent, AgentKind, AgentVersion
@@ -838,7 +838,17 @@ async def list_runs(
     are written at finish, so without the `CASE` an ascending sort would crown a
     run still going as the cheapest and lightest in the organization.
     """
-    query = select(AgentRun).where(AgentRun.organization_id == organization_id)
+    # A parked run's `paused_state` is its whole message history, up to megabytes,
+    # and `test_spec` a full spec. No listing shows either, and the desktop and
+    # phone apps poll this for the reader's running runs.
+    query = (
+        select(AgentRun)
+        .where(AgentRun.organization_id == organization_id)
+        .options(
+            defer(AgentRun.paused_state, raiseload=True),
+            defer(AgentRun.test_spec, raiseload=True),
+        )
+    )
     count_query = select(func.count(AgentRun.id)).where(AgentRun.organization_id == organization_id)
     if agent_id is not None:
         query = query.where(AgentRun.agent_id == agent_id)
