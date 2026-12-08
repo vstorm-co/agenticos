@@ -17,6 +17,7 @@ from app.core.office_convert import (
 )
 from app.services.office_archive import safe_unzip
 from app.services.rag._blocks import PageDialect, escape_block_markup, strip_control_characters
+from app.services.rag._liteparse_pictures import markdown_with_tokens, text_with_tokens
 from app.services.rag._pictures import (
     count_pictures,
     description_line,
@@ -861,7 +862,9 @@ class LiteParseParser(BaseDocumentParser):
         dpi: float = 150.0,
         max_pages: int = 1000,
         num_workers: int | None = None,
+        pictures: bool = False,
     ) -> None:
+        self.pictures = pictures
         self.enable_ocr = enable_ocr
         self.auto_ocr = auto_ocr
         self.ocr_language = ocr_language
@@ -878,6 +881,11 @@ class LiteParseParser(BaseDocumentParser):
             # worker's logs and belongs to no request in particular.
             "quiet": True,
         }
+        if pictures:
+            # Bytes for the pictures, and the layout blocks that say where each one sits
+            # in a page written as plain text.
+            self._options["extract_images"] = True
+            self._options["extract_blocks"] = True
 
     @classmethod
     def libreoffice_available(cls) -> bool:
@@ -1027,18 +1035,63 @@ class LiteParseParser(BaseDocumentParser):
         # `page.markdown` is populated only in markdown mode; `page.text` always
         # holds the spatial-layout rendering, so it is the fallback rather than
         # a competing choice.
+        found: dict[int, list[Any]] = {}
+        if self.pictures:
+            for extracted in result.images:
+                if extracted.bytes:
+                    found.setdefault(extracted.page, []).append(extracted)
         pages: list[DocumentPage] = []
         for page in result.pages:
-            content = page.markdown if self.output_format == "markdown" and page.markdown else ""
-            dialect: PageDialect = "markdown" if content else "text"
-            content = content or page.text
+            on_page = found.get(page.page_num, [])
+            images = [_liteparse_image(extracted) for extracted in on_page]
+            tokens = {
+                extracted.id: picture_token(image.image_id)
+                for extracted, image in zip(on_page, images, strict=True)
+            }
+            if self.output_format == "markdown" and page.markdown:
+                # Every picture reference leaves the page, with or without a describer:
+                # a reference is a file name that means nothing to a reader.
+                content, unmatched = markdown_with_tokens(page.markdown, on_page, tokens)
+                dialect: PageDialect = "markdown"
+            else:
+                unmatched = 0
+                content = text_with_tokens(page, on_page, tokens) if self.pictures else page.text
+                dialect = "text"
             if has_indexable_text(content):
-                pages.append(DocumentPage(page_num=page.page_num, content=content, dialect=dialect))
+                pages.append(
+                    DocumentPage(
+                        page_num=page.page_num,
+                        content=content,
+                        dialect=dialect,
+                        images=images,
+                        page_size=(page.width, page.height) if images else None,
+                        # Without a describer nothing was extracted to match.
+                        missing_pictures=unmatched if self.pictures else 0,
+                    )
+                )
 
         return Document(
             pages=pages,
             metadata=self.get_document_metadata(source),
         )
+
+
+def _liteparse_image(extracted: Any) -> DocumentImage:
+    """A picture LiteParse extracted, as a document's own.
+
+    The bytes are the ones LiteParse resampled, not the file's original stream. The
+    box is the placement in the viewport, in the rotated page's coordinates from its
+    top left, the same space as the page size reported with it.
+    """
+    box = extracted.bbox
+    return DocumentImage(
+        page_num=extracted.page,
+        image_bytes=extracted.bytes,
+        mime_type="image/jpeg"
+        if extracted.format in ("jpg", "jpeg")
+        else f"image/{extracted.format}",
+        bbox=(box.x, box.y, box.x + box.width, box.y + box.height),
+    )
 
 
 _OOXML_FORMATS = frozenset({".docx", ".pptx", ".xlsx"})
@@ -1074,6 +1127,7 @@ class PdfParserFactory:
                 output_format=pdf.liteparse_output_format,
                 dpi=pdf.liteparse_dpi,
                 max_pages=pdf.liteparse_max_pages,
+                pictures=image_describer is not None,
             )
         if parser_name == "docling":
             # Imported here: `docling` builds on this module's parser base class.
@@ -1096,6 +1150,7 @@ class PdfParserFactory:
                     table_mode=pdf.docling_table_mode,
                     max_pages=pdf.liteparse_max_pages,
                     timeout_seconds=pdf.liteparse_timeout_seconds,
+                    pictures=image_describer is not None,
                 ),
                 task_store=task_store,
             )
@@ -1220,6 +1275,9 @@ class DocumentProcessor:
         answers: dict[bytes, str | None] = {}
         digests: dict[bytes, str] = {}
         failed = total = 0
+        if describer is not None:
+            # Pictures the parser saw named but could not extract are lost to the reader.
+            failed = total = sum(page.missing_pictures for page in document.pages)
         limit = self.settings.chunk_size - 3
         for page in document.pages:
             lines: dict[str, str] = {}

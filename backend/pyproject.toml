@@ -1002,6 +1002,8 @@ include = [
     "app/services/rag/_structured.py",
     # Where a picture's description sits in a page and the line that carries it.
     "app/services/rag/_pictures.py",
+    # Where LiteParse's and Docling's pictures sit in a page, as tokens.
+    "app/services/rag/_liteparse_pictures.py",
     # The retrieval filter contract (FA-039): the narrowing-only business
     # filters, the server-trusted tenant/authorization scope, and their
     # composition. Trust-boundary validation, gated where the rest of the RAG
@@ -2078,6 +2080,8 @@ include = [
     "app/services/rag/_structured.py",
     # Where a picture's description sits in a page and the line that carries it.
     "app/services/rag/_pictures.py",
+    # Where LiteParse's and Docling's pictures sit in a page, as tokens.
+    "app/services/rag/_liteparse_pictures.py",
     # The retrieval filter contract (FA-039): the narrowing-only business
     # filters, the server-trusted tenant/authorization scope, and their
     # composition. Trust-boundary validation, gated where the rest of the RAG

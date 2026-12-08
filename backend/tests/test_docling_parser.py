@@ -1,5 +1,6 @@
 """The Docling parser: resuming a stored task, and how a refusal ends a document."""
 
+import base64
 import logging
 from pathlib import Path
 from typing import Any
@@ -22,6 +23,7 @@ from app.services.rag.docling import (
     ParserTask,
 )
 from app.services.rag.documents import PdfParserFactory
+from app.services.rag.image_describer import BaseImageDescriber
 from app.services.rag.ingestion import IngestionService
 from app.services.rag.models import IngestionStatus
 
@@ -522,3 +524,97 @@ async def test_a_heading_with_no_text_adds_no_stray_marker(tmp_path: Path) -> No
     document = await DocxDocumentParser().parse(path)
 
     assert document.pages[0].content == "Body"
+
+
+class _Describer(BaseImageDescriber):
+    async def describe(self, image_bytes: bytes, mime_type: str) -> str:
+        return "described"
+
+
+def _docling_settings() -> RAGSettings:
+    return RAGSettings(
+        pdf_parser=PdfParser(
+            method="docling",
+            docling_connection_id=_CONNECTION,
+            docling_base_url=_BASE,
+            docling_api_key="sekret",
+        )
+    )
+
+
+@pytest.mark.parametrize(("describer", "expected"), [(_Describer(), True), (None, False)])
+def test_the_factory_asks_for_pictures_only_with_a_describer(
+    describer: BaseImageDescriber | None, expected: bool
+) -> None:
+    built = PdfParserFactory.create("docling", _docling_settings(), image_describer=describer)
+
+    assert isinstance(built, DoclingParser) and built.options.pictures is expected
+
+
+def test_asking_for_pictures_changes_the_fingerprint() -> None:
+    plain = PdfParserFactory.create("docling", _docling_settings())
+    pictures = PdfParserFactory.create("docling", _docling_settings(), image_describer=_Describer())
+    assert isinstance(plain, DoclingParser) and isinstance(pictures, DoclingParser)
+
+    assert plain._fingerprint("h") != pictures._fingerprint("h")
+
+
+async def test_a_task_started_without_pictures_is_not_collected_with_them(tmp_path: Path) -> None:
+    path = _pdf(tmp_path)
+    store = _Store()
+    await _parser(_Server(), store).parse(path)
+    store.stored = store.saves[0]
+    built = PdfParserFactory.create(
+        "docling", _docling_settings(), image_describer=_Describer(), task_store=store
+    )
+    assert isinstance(built, DoclingParser)
+    server = _Server()
+
+    await DoclingParser(built.target, built.options, store, client=server.client()).parse(path)
+
+    assert server.posts == 1
+
+
+async def test_pictures_reach_the_page_with_their_size_and_token(tmp_path: Path) -> None:
+    payload = b"\x89PNG-body"
+    uri = f"data:image/png;base64,{base64.b64encode(payload).decode()}"
+    body = {
+        "status": "success",
+        "document": {
+            "md_content": f"Intro\n\n![Image]({uri})\n\nOutro",
+            "json_content": {
+                "texts": [{"prov": [{"page_no": 1}]}],
+                "pictures": [
+                    {
+                        "prov": [
+                            {
+                                "page_no": 1,
+                                "bbox": {
+                                    "l": 1.0,
+                                    "t": 90.0,
+                                    "r": 51.0,
+                                    "b": 40.0,
+                                    "coord_origin": "BOTTOMLEFT",
+                                },
+                            }
+                        ],
+                        "image": {"mimetype": "image/png", "uri": uri},
+                    }
+                ],
+                "pages": {"1": {"size": {"width": 100.0, "height": 200.0}}},
+            },
+        },
+    }
+    built = PdfParserFactory.create("docling", _docling_settings(), image_describer=_Describer())
+    assert isinstance(built, DoclingParser)
+    server = _Server(result=(200, body))
+
+    document = await DoclingParser(built.target, built.options, None, client=server.client()).parse(
+        _pdf(tmp_path)
+    )
+
+    (page,) = document.pages
+    (image,) = page.images
+    assert image.image_bytes == payload and image.bbox == (1.0, 110.0, 51.0, 160.0)
+    assert page.page_size == (100.0, 200.0)
+    assert page.content == f"Intro\n\n<!-- agenticos:picture {image.image_id} -->\n\nOutro"

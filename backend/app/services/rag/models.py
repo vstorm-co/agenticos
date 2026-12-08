@@ -34,8 +34,9 @@ class DocumentImage(BaseModel):
     bbox: tuple[float, float, float, float] | None = Field(
         default=None,
         description=(
-            "Where the picture is drawn, in points from the top left of the unrotated page; "
-            "None when the parser does not report placements."
+            "Where the picture is drawn, in points from the top left of the page the parser "
+            "measured (PyMuPDF: unrotated; LiteParse: as displayed, rotation applied), the same "
+            "space as the page's `page_size`; None when the parser does not report placements."
         ),
     )
 
@@ -50,7 +51,13 @@ class DocumentPage(BaseModel):
     images: list[DocumentImage] = Field(default_factory=list)
     page_size: tuple[float, float] | None = Field(
         default=None,
-        description="Width and height in points of the unrotated page; None when not reported.",
+        description="Width and height in points of the page as the parser measured it; None when not reported.",
+    )
+    missing_pictures: int = Field(
+        default=0,
+        ge=0,
+        exclude=True,
+        description="Pictures the page names that the parser could not extract; counted as failed.",
     )
     picture_spans: list[Span] = Field(
         default_factory=list,

@@ -281,6 +281,25 @@ async def test_an_error_that_is_not_the_models_is_not_a_picture_failure(
         await _describe(error)
 
 
+async def test_a_picture_the_parser_named_but_could_not_extract_counts_as_failed() -> None:
+    document = _document(b"a")
+    document.pages[0].missing_pictures = 2
+
+    await DocumentProcessor(RAGSettings(), _Scripted("A chart."))._place_pictures(document)
+
+    assert document.picture_outcome is not None
+    assert (document.picture_outcome.failed, document.picture_outcome.total) == (2, 3)
+
+
+async def test_without_a_describer_nothing_is_counted() -> None:
+    document = _document()
+    document.pages[0].missing_pictures = 2
+
+    await DocumentProcessor(RAGSettings(), None)._place_pictures(document)
+
+    assert document.picture_outcome is None
+
+
 async def test_a_fallback_group_reports_the_status_of_the_failure_that_decided_it() -> None:
     group = FallbackExceptionGroup(
         "all failed", [ModelHTTPError(400, "a", SECRET), ModelHTTPError(503, "b", SECRET)]
