@@ -210,6 +210,11 @@ test.describe("Ingestion settings", () => {
       mimeType: "text/plain",
       buffer: Buffer.from("A short document, so the assertion is about the record, not the text."),
     });
+    // A file added on the page is stored and shown in the upload preview first.
+    await page
+      .getByRole("dialog")
+      .getByRole("button", { name: "Index 1 file", exact: true })
+      .click();
 
     const row = page.getByRole("row").filter({ hasText: "e2e-provenance.txt" });
     await expect(row).toBeVisible();

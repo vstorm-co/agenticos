@@ -108,6 +108,8 @@ test("phone knowledge forms preserve a refused save, then index and search a fil
       buffer: Buffer.from(policy),
     });
   expect((await upload).ok()).toBe(true);
+  // A file added on the page is stored and shown in the upload preview first.
+  await page.getByRole("dialog").getByRole("button", { name: "Index 1 file", exact: true }).click();
   await expect(page.getByRole("row").filter({ hasText: "refund-policy.txt" })).toContainText(
     "Done",
     { timeout: 45_000 },
