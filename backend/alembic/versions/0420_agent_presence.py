@@ -14,8 +14,8 @@ opened. Two things it needs were not stored anywhere:
 
 The downgrade drops both, which loses only pins and transient step labels.
 
-Revision ID: 0418_agent_presence
-Revises: 0417_member_setup
+Revision ID: 0420_agent_presence
+Revises: 0419_routine_payload_fields
 Create Date: 2026-12-07
 """
 
@@ -24,8 +24,8 @@ from sqlalchemy.dialects import postgresql
 
 from alembic import op
 
-revision: str = "0418_agent_presence"
-down_revision: str = "0417_member_setup"
+revision: str = "0420_agent_presence"
+down_revision: str = "0419_routine_payload_fields"
 branch_labels: None = None
 depends_on: None = None
 

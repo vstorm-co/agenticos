@@ -356,8 +356,7 @@ the last decision, or it is ended.
 A run asked in the console's web chat is continued by the server too, when a
 person decides its last pending approval, and its progress reaches the chat as
 a live turn. A proxy timeout on the approval request does not interrupt the
-worker once the decision commits. During the worker's continuation, Stop in
-the chat detaches the live view. The worker continues the run.
+worker once the decision commits. The chat starter can stop the continued run while following it. Other readers can close their live view.
 A call an MCP app asked for is still left to the app.
 
 `continues_in_chat` says so: it is on `ApprovalRead`, on `AgentRunRead` (the single

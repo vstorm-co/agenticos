@@ -4673,7 +4673,7 @@ def test_routine_payload_fields_keep_legacy_prompts_and_guard_downgrade() -> Non
     from app.db.models.agent import Agent
     from app.db.models.agent_trigger import AgentTrigger
 
-    previous = "0417_member_setup"
+    previous = "0418_retention_fk_indexes"
     head = "0419_routine_payload_fields"
     upgraded = _alembic("upgrade", "head")
     assert upgraded.returncode == 0, upgraded.stderr

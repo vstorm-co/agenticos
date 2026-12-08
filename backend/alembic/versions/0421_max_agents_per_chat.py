@@ -7,8 +7,8 @@ default of 6. Reserve participants in the conversation row before they answer
 so concurrent prompts cannot both claim its final slot. Existing assistant
 messages are counted when a console conversation next admits an agent.
 
-Revision ID: 0419_max_agents_per_chat
-Revises: 0418_agent_presence
+Revision ID: 0421_max_agents_per_chat
+Revises: 0420_agent_presence
 Create Date: 2026-12-07
 """
 
@@ -17,8 +17,8 @@ from sqlalchemy.dialects import postgresql
 
 from alembic import op
 
-revision: str = "0419_max_agents_per_chat"
-down_revision: str = "0418_agent_presence"
+revision: str = "0421_max_agents_per_chat"
+down_revision: str = "0420_agent_presence"
 branch_labels: None = None
 depends_on: None = None
 
