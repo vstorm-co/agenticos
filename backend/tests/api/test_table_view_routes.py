@@ -20,7 +20,7 @@ from app.core.config import settings
 from app.core.exceptions import AlreadyExistsError, NotFoundError
 from app.core.permissions import AuthContext, OrgRoleName
 from app.main import app
-from app.schemas.table_view import TableViewList, TableViewRead
+from app.schemas.table_view import CalendarRead, TableViewList, TableViewRead
 
 pytestmark = pytest.mark.anyio
 
@@ -54,6 +54,9 @@ def service() -> MagicMock:
         get_view=AsyncMock(return_value=_view()),
         update_view=AsyncMock(return_value=_view()),
         delete_view=AsyncMock(return_value=None),
+        read_calendar=AsyncMock(
+            return_value=CalendarRead(view_id=_VIEW, records=[], capped=False, undated=2, layers=[])
+        ),
     )
 
 
@@ -190,3 +193,25 @@ async def test_reading_views_does_not_spend_the_allowance(client, limiter):
 
     assert {a.status_code for a in answers} == {200}
     assert limiter.counts == {}
+
+
+async def test_a_calendar_reads_its_range_from_the_from_and_to_parameters(client, service):
+    async with client() as http:
+        answer = await http.get(
+            _url(f"/{_VIEW}/calendar"),
+            params={"from": "2026-12-01T00:00:00+01:00", "to": "2027-01-01T00:00:00+01:00"},
+        )
+
+    assert answer.status_code == 200
+    assert answer.json()["undated"] == 2
+    kwargs = service.read_calendar.await_args.kwargs
+    assert kwargs["start"].isoformat() == "2026-12-01T00:00:00+01:00"
+    assert kwargs["end"].isoformat() == "2027-01-01T00:00:00+01:00"
+
+
+async def test_a_calendar_without_its_range_is_a_422(client, service):
+    async with client() as http:
+        answer = await http.get(_url(f"/{_VIEW}/calendar"))
+
+    assert answer.status_code == 422
+    service.read_calendar.assert_not_awaited()

@@ -73,6 +73,7 @@ def test_a_calendar_depends_on_every_column_it_places_records_by():
     }
 
     assert _referenced_column_ids(config) == set(ids)
+    assert _referenced_column_ids({"calendar": {"date_field": str(ids[0])}}) == {ids[0]}
 
 
 def test_a_calendar_refuses_the_same_column_for_start_and_end_and_a_repeated_layer():
