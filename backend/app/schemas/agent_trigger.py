@@ -43,15 +43,13 @@ def _unique_event_payload_fields(fields: list[str]) -> list[str]:
     return fields
 
 
+EventPayloadFieldPath = Annotated[
+    str,
+    StringConstraints(max_length=256, pattern=r"^/(?:[^~\x00]|~[01])*$", strip_whitespace=False),
+]
+
 EventPayloadFields = Annotated[
-    list[
-        Annotated[
-            str,
-            StringConstraints(
-                max_length=256, pattern=r"^/(?:[^~\x00]|~[01])*$", strip_whitespace=False
-            ),
-        ]
-    ],
+    list[EventPayloadFieldPath],
     Field(max_length=20),
     AfterValidator(_unique_event_payload_fields),
 ]
@@ -1018,7 +1016,7 @@ class TriggerRead(BaseSchema, TimestampSchema):
     event_source: EventSourceName | None = None
     event_config: dict[str, Any] = Field(default_factory=dict)
     prompt: str
-    event_payload_fields: list[str] = Field(default_factory=list)
+    event_payload_fields: list[EventPayloadFieldPath] = Field(default_factory=list)
     source_id: UUID | None = None
     # Null on an event trigger, which has no scheduled next fire.
     next_fire_at: datetime | None = None

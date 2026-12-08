@@ -279,7 +279,7 @@ async def test_shared_github_push_admits_one_routine_job_with_event_context_acro
     assert await db.scalar(select(func.count()).select_from(AgentRun)) == 0
 
 
-async def test_selected_webhook_fields_reach_the_routine_model(
+async def test_reselected_webhook_fields_reach_the_routine_model_after_a_source_change(
     db: AsyncSession, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     prompts: list[str] = []
@@ -301,28 +301,47 @@ async def test_selected_webhook_fields_reach_the_routine_model(
         db, tenant, spec=AgentSpec(name="Reviewer", model_profile_id=model.id)
     )
     sources = EventSourceService(db)
+    source_config = EventSourceCreate(
+        name="Original changes",
+        auth=SourceAuth(method="api_key", header_name="x-api-key", signature_prefix=""),
+        credentials=SourceCredentials(secret=SecretStr("test-key")),
+    )
+    original = await sources.create(tenant.ctx, source_config)
     source = await sources.create(
-        tenant.ctx,
-        EventSourceCreate(
-            name="Changes",
-            auth=SourceAuth(method="api_key", header_name="x-api-key", signature_prefix=""),
-            credentials=SourceCredentials(secret=SecretStr("test-key")),
-        ),
+        tenant.ctx, source_config.model_copy(update={"name": "Replacement changes"})
     )
     service = AgentTriggerService(db)
+    fields = ["/change/title "]
     routine = await service.create(
         tenant.ctx,
         agent.id,
         TriggerCreate(
             trigger_type="event",
-            source_id=source.id,
+            source_id=original.id,
             prompt="Review the change",
-            event_payload_fields=["/change/title"],
+            event_payload_fields=fields,
         ),
     )
+    await service.update(
+        tenant.ctx,
+        agent.id,
+        routine.id,
+        TriggerUpdate(source_id=source.id, event_payload_fields=fields),
+    )
+    await db.refresh(routine)
+    assert routine.source_id == source.id and routine.event_payload_fields == fields
+    assert not routine.is_active
+    reviews = RoutineAccessService(db)
+    review = await reviews.review(tenant.ctx, routine)
+    assert not review.current
+    await reviews.replace(
+        tenant.ctx, routine, RoutineAccessUpdate(review_token=review.review_token)
+    )
+    await service.update(tenant.ctx, agent.id, routine.id, TriggerUpdate(is_active=True))
+
     _, receipt, accepted = await sources.receive(
         source.id,
-        body=b'{"change":{"title":"Rotate public certificate","internal_note":"Omit this sibling"}}',
+        body=b'{"change":{"title ":"Rotate public certificate","title":"Omit this sibling"}}',
         headers={"x-api-key": "test-key"},
     )
     assert accepted
@@ -340,7 +359,7 @@ async def test_selected_webhook_fields_reach_the_routine_model(
     assert run is not None and run.status == RunStatus.COMPLETED.value
     input_text = "\n".join(prompts)
     assert "Review the change" in input_text
-    assert '"/change/title": "Rotate public certificate"' in input_text
+    assert '"/change/title ": "Rotate public certificate"' in input_text
     assert "Omit this sibling" not in input_text
 
 
@@ -377,14 +396,27 @@ async def test_changing_selected_fields_requires_use_of_the_bound_source(db: Asy
             editor, seed.agent_id, routine.id, TriggerUpdate(event_payload_fields=["/status"])
         )
     assert routine.event_payload_fields == []
+    fields = ["/status "]
     await service.update(
-        owner, seed.agent_id, routine.id, TriggerUpdate(event_payload_fields=["/status"])
+        owner, seed.agent_id, routine.id, TriggerUpdate(event_payload_fields=fields)
     )
-    assert TriggerRead.model_validate(routine).event_payload_fields == ["/status"]
+    await db.refresh(routine)
+    assert (
+        TriggerRead.model_validate(routine).model_dump(mode="json")["event_payload_fields"]
+        == fields
+    )
     unchanged = await service.update(
-        editor, seed.agent_id, routine.id, TriggerUpdate(event_payload_fields=["/status"])
+        editor, seed.agent_id, routine.id, TriggerUpdate(event_payload_fields=fields)
     )
-    assert unchanged.event_payload_fields == ["/status"]
+    assert unchanged.event_payload_fields == fields
+    with pytest.raises(NotFoundError, match="Event source not found"):
+        await service.update(
+            editor,
+            seed.agent_id,
+            routine.id,
+            TriggerUpdate(source_id=replacement.id, event_payload_fields=fields),
+        )
+    assert routine.source_id == private.id and routine.event_payload_fields == fields
     await service.update(owner, seed.agent_id, routine.id, TriggerUpdate(source_id=replacement.id))
     assert routine.source_id == replacement.id
     assert routine.event_payload_fields == []

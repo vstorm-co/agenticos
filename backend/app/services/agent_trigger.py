@@ -1524,7 +1524,11 @@ class AgentTriggerService:
         """
         trigger = await self._owned(ctx, agent_id, trigger_id, for_update=True)
         changes = writable(data, over=AgentTrigger)
-        if changes.get("event_payload_fields") == trigger.event_payload_fields:
+        # Selecting the same paths on a replacement source is a new selection.
+        if (
+            changes.get("source_id", trigger.source_id) == trigger.source_id
+            and changes.get("event_payload_fields") == trigger.event_payload_fields
+        ):
             changes.pop("event_payload_fields", None)
         if changes.get("event_payload_fields") and trigger.trigger_type != TriggerType.EVENT.value:
             raise refused_field(
