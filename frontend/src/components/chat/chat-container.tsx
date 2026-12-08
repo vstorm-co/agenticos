@@ -14,6 +14,7 @@ import {
   useAgents,
   useChat,
   useConversationWorkspace,
+  useModelProviders,
   useWorkflowChat,
   useWorkflows,
 } from "@/hooks";
@@ -43,7 +44,7 @@ import {
 import { ComposerStatus } from "./composer-status";
 import { OutcomeCards } from "./outcome-cards";
 import { ProjectChip } from "./project-chip";
-import { useContextWindow } from "./context-window";
+import { contextWindowDenominator } from "./context-window";
 import { UsageMeter, UsageReadings, UsageRing, useUsageReadings } from "./usage-meter";
 import { ComposerModel } from "./chat-layout";
 import { OpenConversationActions, useOpenConversationDialogs } from "./open-conversation-actions";
@@ -219,8 +220,8 @@ export function ChatContainer({
   } = useConversationStore();
   const rereadMessages = useChatStore((state) => state.rereadMessages);
   const chatApi = useChatStore.useApi();
-  // The model the picker holds. The gauge divides by the tighter of that
-  // model's window and the selected agent's listed ceiling.
+  // The model the picker holds (or the member-setup default). The gauge divides
+  // by the tighter of that model's window and the selected agent's listed ceiling.
   const { modelProfileId } = useSavedChatControls();
   const { can } = usePermissions();
   const { agents, isLoading: agentsLoading } = useAgents({ includeArchived: true });
@@ -234,10 +235,13 @@ export function ChatContainer({
     modelProfileId,
     profiles,
   );
-  const contextWindow =
+  const contextWindow = contextWindowDenominator(
+    selectedAgent?.context_window_tokens ?? null,
+    effectiveProfileId !== null,
     effectiveProfileId === null
-      ? (selectedAgent?.context_window_tokens ?? null)
-      : (profiles.find((profile) => profile.id === effectiveProfileId)?.context_length ?? null);
+      ? null
+      : (profiles.find((profile) => profile.id === effectiveProfileId)?.context_length ?? null),
+  );
   const agentCapabilities = selectedAgent?.published_capabilities ?? null;
   // Deliberately unfiltered, which is what calling this with no arguments
   // means. The sidebar's copy of this list is narrowed by whatever is in its
