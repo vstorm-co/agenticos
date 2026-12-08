@@ -61,6 +61,15 @@ class DocumentPicture(BaseModel):
     url: str | None = None
 
 
+def parse_document_picture(result: str) -> DocumentPicture | None:
+    """Parse a `view_picture` result back into a model, or `None` for any other text."""
+    try:
+        payload = DocumentPicture.model_validate_json(result)
+    except ValidationError:
+        return None
+    return payload
+
+
 # A retry rather than a returned message: an error in the shape of a result reads
 # as "nothing found", and the model then answers from memory - confidently, and
 # without saying it had to.

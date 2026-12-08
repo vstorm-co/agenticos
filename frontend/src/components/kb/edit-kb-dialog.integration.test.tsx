@@ -657,6 +657,58 @@ describe("the rest of the knowledge base", () => {
     });
   });
 
+  it("saves a rename while the stored endpoint no longer serves the model", async () => {
+    // The model left the provider's live catalog after the collection was made;
+    // nothing about the embeddings moves, so a rename must not wait on it.
+    mayManage = true;
+    endpointModels = {
+      provider: "openrouter",
+      models: [{ model: "mistralai/mistral-embed-2312", dim: 1024 }],
+      source: "live",
+    };
+    show({
+      ...KB,
+      embedding_provider: "openrouter",
+      embedding_secret_id: "openrouter-key",
+      embedding_base_url: "https://eu.openrouter.ai/api/v1",
+    });
+    await waitFor(() =>
+      expect(
+        vi
+          .mocked(apiClient.get)
+          .mock.calls.some(([path]) => String(path).startsWith("/rag/embedding-models/openrouter")),
+      ).toBe(true),
+    );
+    const name = await screen.findByLabelText(/^Name/);
+    await userEvent.clear(name);
+    await userEvent.type(name, "Handbook 2027");
+    await userEvent.click(screen.getByRole("button", { name: "Save" }));
+
+    await waitFor(() => expect(save).toHaveBeenCalledWith({ name: "Handbook 2027" }));
+  });
+
+  it("sends only what was edited when the row changes while the dialog is open", async () => {
+    const { rerender } = render(<EditKBDialog onOpenChange={vi.fn()} kb={KB} onSave={save} />, {
+      wrapper,
+    });
+    await userEvent.click(await screen.findByRole("button", { name: /More options/ }));
+    const description = screen.getByLabelText(/Description/);
+    await userEvent.clear(description);
+    await userEvent.type(description, "Policies");
+
+    // Somebody else renamed it; a refetch brings the new row in.
+    rerender(
+      <EditKBDialog
+        onOpenChange={vi.fn()}
+        kb={{ ...KB, name: "Renamed elsewhere" }}
+        onSave={save}
+      />,
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Save" }));
+
+    await waitFor(() => expect(save).toHaveBeenCalledWith({ description: "Policies" }));
+  });
+
   it("holds Save while the name is blank", async () => {
     show();
     await userEvent.clear(await screen.findByLabelText(/^Name/));

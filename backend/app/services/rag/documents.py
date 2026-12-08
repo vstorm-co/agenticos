@@ -1,5 +1,6 @@
 import asyncio
 import bisect
+import copy
 import hashlib
 import logging
 import re
@@ -19,8 +20,11 @@ from app.services.office_archive import safe_unzip
 from app.services.rag._blocks import PageDialect, escape_block_markup, strip_control_characters
 from app.services.rag._liteparse_pictures import markdown_with_tokens, text_with_tokens
 from app.services.rag._pictures import (
+    DESCRIPTION_LIMIT,
     PICTURE_LABELS,
+    TAG_OVERHEAD,
     PictureStore,
+    bounded_paragraphs,
     description_tag,
     picture_token,
     place_pictures,
@@ -428,10 +432,11 @@ DESCRIBE_BACKOFF_SECONDS = (2.0, 8.0)
 
 
 async def _describe(describer: BaseImageDescriber, image: DocumentImage) -> str | None:
-    """The model's description of one picture, or `None` when every attempt failed.
+    """The model's description of one picture, or `None` when it could not be had.
 
-    An empty answer is an answer: the model saw nothing worth saying, and asking
-    again would pay for the same silence.
+    Only a temporary failure (a timeout, a rate limit, a server error) is tried
+    again; a picture the provider rejected would be rejected again. An empty
+    answer is an answer: the model saw nothing worth saying.
 
     Raises:
         ImageModelUnusable: The model cannot be used at all; retrying cannot help.
@@ -442,8 +447,9 @@ async def _describe(describer: BaseImageDescriber, image: DocumentImage) -> str 
             await asyncio.sleep(DESCRIBE_BACKOFF_SECONDS[attempt - 1])
         try:
             return await describer.describe(image.image_bytes, image.mime_type)
-        except ImageDescriptionFailed:
-            continue
+        except ImageDescriptionFailed as exc:
+            if (exc.details or {}).get("kind") != "temporary":
+                return None
     return None
 
 
@@ -451,6 +457,17 @@ def _with_pictures(chunk: Chunk, lines: Mapping[str, str], issued: set[str]) -> 
     """A chunk's text with its tokens replaced by their lines, and how many lines it holds."""
     text, spans = place_pictures(chunk.text, lines, issued)
     return text, len(spans)
+
+
+def _bounded(
+    text: str, image_count: int, lines: Mapping[str, str], bound: int
+) -> list[tuple[str, int]]:
+    """A placed chunk, or its pieces when its descriptions took it past `bound`, with their counts."""
+    pieces = bounded_paragraphs(text, bound)
+    if len(pieces) == 1:
+        return [(text, image_count)]
+    placed = {line for line in lines.values() if line}
+    return [(piece, sum(piece.count(line) for line in placed)) for piece in pieces]
 
 
 def _unrotated_size(page: PDFPage) -> tuple[float, float]:
@@ -618,8 +635,12 @@ class PyMuPDFParser(BaseDocumentParser):
         output_format: str = "markdown",
         remove_headers_footers: bool = True,
         pictures: bool = True,
+        min_picture_area_percent: float = 0.0,
     ):
         self.output_format = output_format
+        # A drawn figure smaller than this is never rendered, so its labels stay in
+        # the text instead of leaving with a picture the processor then drops.
+        self.min_picture_area_percent = min_picture_area_percent
         self.enable_ocr = enable_ocr
         self.remove_headers_footers = remove_headers_footers
         self._image_describer = image_describer
@@ -950,8 +971,12 @@ class PyMuPDFParser(BaseDocumentParser):
                 return []
             tables = self._detect_tables(page)
         covered = [_box(table.bbox) for table, _ in tables] + rasters
+        width, height = _unrotated_size(page)
+        smallest = width * height * self.min_picture_area_percent / 100
         figures: list[tuple[int, DocumentImage]] = []
         for box in _drawn_figures(page, blocks, covered):
+            if _box_area(box) < smallest:
+                continue
             try:
                 pixmap = page.get_pixmap(clip=pymupdf.Rect(box), dpi=_FIGURE_DPI)
                 data = pixmap.tobytes("png")
@@ -1472,6 +1497,7 @@ class PdfParserFactory:
                 output_format=pdf.pymupdf_output_format,
                 remove_headers_footers=pdf.pymupdf_remove_headers_footers,
                 pictures=settings.enable_image_description if settings else True,
+                min_picture_area_percent=settings.min_image_area_percent if settings else 0.0,
             )
         raise ValueError(f"Unknown parser {parser_name!r}")
 
@@ -1603,6 +1629,27 @@ class DocumentProcessor:
             page.content, page.picture_spans = place_pictures(page.content, tokens, issued)
         return issued, too_small
 
+    @property
+    def _description_limit(self) -> int:
+        """How much of one description reaches a chunk: never more than a chunk holds."""
+        return min(DESCRIPTION_LIMIT, self.settings.chunk_size)
+
+    def for_document(
+        self, *, description_cache: DescriptionCache, picture_store: PictureStore
+    ) -> DocumentProcessor:
+        """This processor, keeping one document's descriptions and pictures.
+
+        A sync builds one processor for a run of files; each file opens its own
+        document row, and what its pictures are kept under is that row. A
+        processor that describes no pictures needs neither and is returned as is.
+        """
+        if self.image_describer is None:
+            return self
+        bound = copy.copy(self)
+        bound.description_cache = description_cache
+        bound.picture_store = picture_store
+        return bound
+
     async def _describe_pictures(
         self, document: Document, order: list[str], records: dict[str, PictureRecord]
     ) -> dict[str, str]:
@@ -1677,7 +1724,9 @@ class DocumentProcessor:
                                 sha, image.image_bytes, image.mime_type, page.page_num
                             )
                         image.description = answer
-                        lines[image.image_id] = description_tag(answer, picture_id=stored.get(sha))
+                        lines[image.image_id] = description_tag(
+                            answer, picture_id=stored.get(sha), limit=self._description_limit
+                        )
                         records[image.image_id] = _picture_record(
                             page, image, PictureFate.DESCRIBED
                         )
@@ -1755,10 +1804,18 @@ class DocumentProcessor:
         ]
         lines = await self._describe_pictures(document, order, records)
 
+        # A chunk is its text and the descriptions of the pictures it held; one
+        # that several long descriptions take past what an embedding model reads
+        # is cut between them.
+        bound = self.settings.chunk_size + self._description_limit + TAG_OVERHEAD
         chunked_pages: list[DocumentPageChunk] = []
         for page, chunks in zip(pages, split, strict=True):
             page.content, page.picture_spans = place_pictures(page.content, lines, issued)
-            placed = [_with_pictures(chunk, lines, issued) for chunk in chunks]
+            placed = [
+                piece
+                for chunk in chunks
+                for piece in _bounded(*_with_pictures(chunk, lines, issued), lines, bound)
+            ]
             for chunk_num, (text, image_count) in enumerate(
                 (text, count) for text, count in placed if text.strip()
             ):
@@ -1776,6 +1833,11 @@ class DocumentProcessor:
                     )
                 )
 
+        if not chunked_pages and any(page.scan_deferred for page in pages):
+            # A preview of a scan: its pages wait for the model only indexing asks,
+            # and what the preview shows of them is their pending records.
+            document.chunked_pages = []
+            return document
         if not chunked_pages:
             # A document that yields nothing is indistinguishable, once stored,
             # from one that ingested fine and simply never matches a search. The

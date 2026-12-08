@@ -6,6 +6,7 @@ way to follow its scroll. PyMuPDF is already the default parser's dependency,
 imported where it is used, as `documents` does.
 """
 
+import math
 from pathlib import Path
 from typing import TYPE_CHECKING
 
@@ -15,6 +16,11 @@ if TYPE_CHECKING:
 MAX_LISTED_PAGES = 2000
 MIN_WIDTH = 200
 MAX_WIDTH = 2000
+# A page's drawing is bounded by its pixels, not only its width: a narrow, very
+# tall page drawn at the widest width would allocate gigabytes in the API
+# process. JPEG also cannot hold a side longer than 65,535 pixels.
+MAX_PIXELS = 12_000_000
+MAX_SIDE = 16_384
 _JPEG_QUALITY = 80
 
 
@@ -28,14 +34,26 @@ def page_sizes(source: Path | bytes) -> list[tuple[float, float]]:
 
 
 def render_page(source: Path | bytes, page_num: int, width: int) -> bytes | None:
-    """Page `page_num` (from 1) as a JPEG `width` pixels wide, or None past the last page."""
+    """Page `page_num` (from 1) as a JPEG, or None past the last page or for an empty one.
+
+    The JPEG is `width` pixels wide (within `MIN_WIDTH` and `MAX_WIDTH`) unless that
+    would take more than `MAX_PIXELS` or a side longer than `MAX_SIDE`; then the
+    page is drawn smaller, keeping its shape.
+    """
     import pymupdf
 
     with _document(source) as doc:
         if not 1 <= page_num <= len(doc):
             return None
         page = doc[page_num - 1]
-        zoom = max(MIN_WIDTH, min(width, MAX_WIDTH)) / page.rect.width
+        page_width, page_height = page.rect.width, page.rect.height
+        if page_width <= 0 or page_height <= 0:
+            return None
+        zoom = min(
+            max(MIN_WIDTH, min(width, MAX_WIDTH)) / page_width,
+            math.sqrt(MAX_PIXELS / (page_width * page_height)),
+            MAX_SIDE / max(page_width, page_height),
+        )
         pixmap = page.get_pixmap(matrix=pymupdf.Matrix(zoom, zoom), alpha=False)
         return pixmap.tobytes("jpeg", jpg_quality=_JPEG_QUALITY)
 

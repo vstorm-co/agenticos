@@ -205,7 +205,7 @@ def _document(*pictures: bytes) -> Document:
 
 
 async def test_a_failed_picture_is_counted_and_the_next_is_described() -> None:
-    failed = ImageDescriptionFailed()
+    failed = ImageDescriptionFailed(details={"kind": "temporary"})
     describer = _Scripted(failed, failed, failed, "Second.", failed, failed, failed)
     document = _document(b"a", b"b", b"c")
 

@@ -150,6 +150,7 @@ async def test_a_parse_another_request_started_first_is_refused(
     assert queued == []
 
 
+@pytest.mark.security
 async def test_a_parse_is_checked_against_the_budget(session, queued, monkeypatch) -> None:
     monkeypatch.setattr(
         rag_document_repo, "get_by_id", AsyncMock(return_value=_stored(organization_id=uuid4()))
@@ -173,7 +174,8 @@ async def test_a_parse_copies_the_file_queues_the_job_and_drops_the_old_snapshot
     monkeypatch.setattr(settings, "MEDIA_DIR", str(tmp_path))
     monkeypatch.setattr(settings, "FILE_STORAGE_BACKEND", "local")
     monkeypatch.setattr(rag_document_repo, "get_by_id", AsyncMock(return_value=document))
-    monkeypatch.setattr(rag_document_repo, "start_parse", AsyncMock(return_value=started))
+    start = AsyncMock(return_value=started)
+    monkeypatch.setattr(rag_document_repo, "start_parse", start)
     storage = SimpleNamespace(load=AsyncMock(return_value=b"%PDF bytes"))
     monkeypatch.setattr("app.services.rag_document.get_file_storage", lambda: storage)
     deferred: list[str] = []
@@ -192,6 +194,8 @@ async def test_a_parse_copies_the_file_queues_the_job_and_drops_the_old_snapshot
     assert task is jobs.PARSE_DOCUMENT
     assert isinstance(payload, jobs.ParseDocument)
     assert payload.rag_document_id == document.id
+    # The job carries the dispatch the row was marked with, and only it settles the parse.
+    assert start.await_args.kwargs == {"dispatch": payload.dispatch}
     copy = Path(payload.filepath)
     assert copy.read_bytes() == b"%PDF bytes"
     assert copy.parent == tmp_path / "_rag_tmp"
@@ -232,6 +236,7 @@ async def test_a_preview_settles_on_the_row_through_the_repository(session, monk
     settle = AsyncMock(return_value=True)
     monkeypatch.setattr(rag_document_repo, "settle_parse", settle)
     doc_id = uuid4()
+    dispatch = uuid4()
     service = RAGDocumentService(session)
 
     picture = PictureRecord(
@@ -242,11 +247,12 @@ async def test_a_preview_settles_on_the_row_through_the_repository(session, monk
         description="A wiring diagram.",
     )
     assert await service.complete_parse(
-        str(doc_id), parsed_content_path="p.jsonl", pictures=[picture]
+        str(doc_id), dispatch=dispatch, parsed_content_path="p.jsonl", pictures=[picture]
     )
-    assert await service.fail_parse(str(doc_id), error_message="unreadable")
+    assert await service.fail_parse(str(doc_id), dispatch=dispatch, error_message="unreadable")
 
     assert settle.await_args_list[0].kwargs == {
+        "dispatch": dispatch,
         "state": ParseState.PARSED,
         "parsed_content_path": "p.jsonl",
         "pictures": [
@@ -261,6 +267,7 @@ async def test_a_preview_settles_on_the_row_through_the_repository(session, monk
         ],
     }
     assert settle.await_args_list[1].kwargs == {
+        "dispatch": dispatch,
         "state": ParseState.FAILED,
         "error_message": "unreadable",
     }
@@ -317,6 +324,7 @@ class _Worker:
     def job(self) -> jobs.ParseDocument:
         return jobs.ParseDocument(
             rag_document_id=uuid4(),
+            dispatch=uuid4(),
             collection_name="handbooks",
             filepath=str(self.copy),
             source_path="policy.pdf",
@@ -352,7 +360,10 @@ async def test_the_worker_writes_the_snapshot_and_records_it(monkeypatch, tmp_pa
         (1, 1, "Second chunk."),
     ]
     worker.documents.complete_parse.assert_awaited_once_with(
-        str(job.rag_document_id), parsed_content_path=path, pictures=worker.parsed.pictures
+        str(job.rag_document_id),
+        dispatch=job.dispatch,
+        parsed_content_path=path,
+        pictures=worker.parsed.pictures,
     )
     # A preview is the parser alone: the model is resolved, never asked.
     assert worker.build.await_args.kwargs["defer_model"] is True
@@ -420,6 +431,8 @@ async def test_a_lost_preview_is_failed_and_its_copy_removed(monkeypatch, tmp_pa
     assert worker.documents.fail_parse.await_args.kwargs["error_message"].startswith(
         "The parse stopped"
     )
+    # Settled as this job's parse: a parse a retry started since is not this one.
+    assert worker.documents.fail_parse.await_args.kwargs["dispatch"] == job.dispatch
     assert not worker.copy.exists()
 
 
@@ -472,3 +485,55 @@ def test_a_polled_document_reports_its_preview_parse(session) -> None:
     item = RAGDocumentService(session).tracked(document)
 
     assert (item.parse_state, item.has_parsed_content) == ("parsed", True)
+
+
+async def test_a_parse_settles_only_for_the_dispatch_that_started_it() -> None:
+    """A job a retry has replaced cannot fail or complete the parse that replaced it."""
+    from sqlalchemy.dialects import postgresql
+
+    result = MagicMock()
+    result.scalar_one_or_none.return_value = None
+    db = MagicMock(execute=AsyncMock(return_value=result))
+    dispatch = uuid4()
+
+    settled = await rag_document_repo.settle_parse(
+        db, uuid4(), dispatch=dispatch, state=ParseState.FAILED, error_message="stopped"
+    )
+
+    assert settled is False
+    statement = db.execute.await_args.args[0].compile(dialect=postgresql.dialect())
+    assert "rag_documents.parse_dispatch = " in str(statement)
+    assert dispatch in statement.params.values()
+
+
+async def test_a_parse_is_started_under_its_dispatch() -> None:
+    from sqlalchemy.dialects import postgresql
+
+    result = MagicMock()
+    result.scalar_one_or_none.return_value = None
+    db = MagicMock(execute=AsyncMock(return_value=result))
+    dispatch = uuid4()
+
+    assert await rag_document_repo.start_parse(db, uuid4(), dispatch=dispatch) is None
+
+    statement = db.execute.await_args.args[0].compile(dialect=postgresql.dialect())
+    assert "parse_dispatch=" in str(statement).replace(" ", "")
+    assert dispatch in statement.params.values()
+
+
+async def test_a_preview_its_reader_would_refuse_is_failed_before_it_is_written(
+    monkeypatch, tmp_path: Path
+) -> None:
+    from app.services.rag import parsed_snapshot
+
+    worker = _Worker(monkeypatch, tmp_path, _stored())
+    monkeypatch.setattr(parsed_snapshot, "MAX_SNAPSHOT_CHUNKS", 1)
+
+    with pytest.raises(BadRequestError):
+        await rag_tasks.parse_document(worker.job())
+
+    assert worker.saved == {}
+    worker.documents.complete_parse.assert_not_awaited()
+    message = worker.documents.fail_parse.await_args.kwargs["error_message"]
+    assert message.startswith("This file parses into 2 chunks; a preview shows at most 1.")
+    assert not worker.copy.exists()

@@ -22,6 +22,7 @@ import pytest
 
 from app.core import background
 from app.db.vector_tables import VectorScope
+from app.repositories import rag_document_picture as document_picture_repo
 from app.repositories import rag_document_repo
 from app.services.rag.ingestion import IngestionService
 from app.services.rag.models import (
@@ -351,6 +352,7 @@ class TestRetiringWhatAReplacementDeleted:
 
         monkeypatch.setattr(rag_document_repo, "update_status", AsyncMock())
         monkeypatch.setattr(rag_document_repo, "get_superseded", AsyncMock(return_value=[stale]))
+        monkeypatch.setattr(document_picture_repo, "storage_paths", AsyncMock(return_value=[]))
         monkeypatch.setattr(
             rag_document_repo,
             "delete",
@@ -385,6 +387,7 @@ class TestRetiringWhatAReplacementDeleted:
 
         monkeypatch.setattr(rag_document_repo, "update_status", AsyncMock())
         monkeypatch.setattr(rag_document_repo, "get_superseded", AsyncMock(return_value=[stale]))
+        monkeypatch.setattr(document_picture_repo, "storage_paths", AsyncMock(return_value=[]))
         monkeypatch.setattr(
             rag_document_repo,
             "delete",

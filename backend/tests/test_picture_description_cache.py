@@ -29,6 +29,8 @@ from tests.rag_processing import process
 pytestmark = pytest.mark.anyio
 
 SECRET = "sk-secret-provider-text"
+_BUSY = ImageDescriptionFailed(details={"kind": "temporary"})
+
 KEY = DescriptionKey(model="openai:gpt-4o", settings_hash="a" * 64)
 
 
@@ -158,9 +160,9 @@ class TestWhatTheProcessorAsksTheCache:
     async def test_a_picture_is_tried_three_times_before_it_is_left_out(self) -> None:
         cache = _Cache()
         describer = _Describer(
-            ImageDescriptionFailed(),
-            ImageDescriptionFailed(),
-            ImageDescriptionFailed(),
+            _BUSY,
+            _BUSY,
+            _BUSY,
             "Second.",
         )
 
@@ -171,6 +173,15 @@ class TestWhatTheProcessorAsksTheCache:
         assert [found for _, found, _ in cache.saves if found] == [{_sha(b"b"): "Second."}]
         assert document.picture_outcome is not None
         assert (document.picture_outcome.failed, document.picture_outcome.total) == (1, 2)
+
+    async def test_a_rejected_picture_is_not_asked_about_again(self) -> None:
+        cache = _Cache()
+        describer = _Describer(ImageDescriptionFailed(details={"kind": "rejected"}), "Second.")
+
+        document = await _place(_document(b"a", b"b"), describer, cache)
+
+        assert describer.calls == 2
+        assert document.pages[0].content == f"Text of the page.\n\n{_tag('Second.')}"
 
     async def test_an_empty_answer_is_neither_retried_nor_kept(self) -> None:
         cache = _Cache()
@@ -184,9 +195,7 @@ class TestWhatTheProcessorAsksTheCache:
     async def test_a_retry_that_succeeds_is_kept(self) -> None:
         cache = _Cache()
 
-        document = await _place(
-            _document(b"a"), _Describer(ImageDescriptionFailed(), "Late."), cache
-        )
+        document = await _place(_document(b"a"), _Describer(_BUSY, "Late."), cache)
 
         assert _tag("Late.") in document.pages[0].content
         assert cache.saves[0][1] == {_sha(b"a"): "Late."}

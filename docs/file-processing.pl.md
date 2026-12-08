@@ -1,5 +1,5 @@
 ---
-source_sha: "88bd36a77528"
+source_sha: "fbff02e9745f"
 ---
 
 # Przetwarzanie plików { #file-processing }
@@ -2183,14 +2183,16 @@ Ceny
 
 Strona jest **dzielona na chunki, zanim obrazy zostaną opisane**. Każdy obraz
 najpierw zajmuje swoje miejsce jako znacznik, którego żadna strategia nie tnie;
-opis dołącza potem do chunka, który ten znacznik zawiera, i nie jest już dzielony.
-Chunk z obrazami jest więc dłuższy od rozmiaru chunka o ich opisy, a chunki
-pokazane w podglądzie to te same chunki, które trafiają do indeksu. Chunk, który
+opis dołącza potem do chunka, który ten znacznik zawiera. Chunk z obrazami jest
+więc dłuższy od rozmiaru chunka o ich opisy, a chunki pokazane w podglądzie to te
+same chunki, które trafiają do indeksu. Dopiero gdy kilka długich opisów wydłuży
+chunk ponad dwukrotność rozmiaru chunka, jest on cięty ponownie, między opisami,
+żeby przeczytał go także model embeddingów o krótkim wejściu. Chunk, który
 zawierał tylko obraz bez opisu, jest pomijany.
 
 Znacznik to jedna linia: odpowiedź modelu jest sklejana w jedną linię, `&`, `<` i
 `>` są zamieniane na encje, niewidoczne znaki formatujące są usuwane, a po 1500
-znakach opis jest ucinany z `…`. Obraz narysowany dwa razy jest opisany w obu
+znakach, albo po rozmiarze chunka, gdy chunki są mniejsze, opis jest ucinany z `…`. Obraz narysowany dwa razy jest opisany w obu
 miejscach za jedno wywołanie modelu. `image_count` chunka to liczba opisów w tym
 chunku. Dokumenty zaindeksowane przed tą zmianą zachowują linie `[Image: …]`, dopóki
 nie zostaną zaindeksowane ponownie.
@@ -2220,7 +2222,8 @@ nazwę tego ustawienia; zobacz [Konfigurację](configuration.md).
 
 | Co poszło nie tak | Co się dzieje |
 |-------------------|---------------|
-| Model odrzucił ten obraz albo provider był chwilowo niedostępny (po własnych ponowieniach) | Obraz jest wysyłany ponownie, maksymalnie trzy próby w odstępie kilku sekund. Jeśli wszystkie trzy zawiodą, zostaje bez opisu; pozostałe są nadal opisywane |
+| Provider był chwilowo niedostępny: timeout, limit zapytań, błąd serwera (po własnych ponowieniach) | Obraz jest wysyłany ponownie, maksymalnie trzy próby w odstępie kilku sekund. Jeśli wszystkie trzy zawiodą, zostaje bez opisu; pozostałe są nadal opisywane |
+| Model odrzucił ten obraz | Obraz zostaje bez opisu i nie jest wysyłany ponownie; pozostałe są nadal opisywane |
 | Model odpowiedział pustym tekstem | Ten obraz zostaje bez opisu i nie liczy się jako nieopisany |
 | Modelu w ogóle nie da się użyć: odrzucony klucz, model, który nie istnieje albo nie przyjmuje obrazów, wyczerpany limit | Dokument kończy się błędem z tym powodem i **nie** jest ponawiany. Synchronizacja zatrzymuje się na pierwszym takim dokumencie, a jej log podaje przyczynę. Model, którego nie znaleziono albo który nie przyjmuje obrazów, jest tak nazwany, więc wybierz taki, który czyta obrazy |
 | Odmowa budżetu albo błąd samej platformy | Dokument kończy się błędem, jak przy każdym innym błędzie |
@@ -2258,9 +2261,8 @@ Podgląd dokumentu pokazuje zapisany obraz obok jego opisu.
 
 Opisy i obrazy należą do swojego dokumentu i są usuwane razem z nim, jego bazą
 wiedzy lub organizacją. Synchronizacja przy każdym uruchomieniu tworzy nowy
-dokument, więc synchronizowane dokumenty opisują swoje obrazy od nowa.
-Synchronizacja folderu lokalnego zapisuje znaczniki bez id, bo jej dokumenty nie
-przechowują obrazów.
+dokument, więc synchronizowane dokumenty opisują swoje obrazy od nowa. Kopia, którą
+`view_picture` pokazał w rozmowie, należy do tej rozmowy i zostaje z nią.
 
 ## Z kanału { #from-a-channel }
 

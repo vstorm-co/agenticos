@@ -59,7 +59,9 @@ const SCOPE_LABEL = {
  * Parsing settings apply to documents added from now on.
  *
  * One `PATCH` carries every changed part, so a save is all of it or none of it.
- * Mounted only while open, so it always starts from the row the page holds.
+ * Mounted only while open, so it starts from the row the page holds; edits are
+ * measured against that opening row, so a refetch that brings in somebody
+ * else's change meanwhile does not make an untouched field look edited.
  */
 export function EditKBDialog({
   kb,
@@ -73,6 +75,7 @@ export function EditKBDialog({
   const t = useTranslations("kb");
   const tScope = useTranslations("pages.kb");
   const tErrors = useTranslations("errors");
+  const [opening] = useState(kb);
   const [name, setName] = useState(kb.name);
   const [description, setDescription] = useState(kb.description ?? "");
   const [ingestion, setIngestion] = useState<IngestionConfig>(kb.ingestion_config);
@@ -81,9 +84,9 @@ export function EditKBDialog({
   const [saving, setSaving] = useState(false);
   const [confirming, setConfirming] = useState(false);
   const [errors, setErrors] = useState<Readonly<Record<string, string>>>({});
-  const move = useEmbeddingMove(kb);
+  const move = useEmbeddingMove(opening);
 
-  const ingestionChanged = !sameIngestion(ingestion, kb.ingestion_config);
+  const ingestionChanged = !sameIngestion(ingestion, opening.ingestion_config);
   const problems = ingestionChanged
     ? {
         ...ingestionProblems(ingestion, t),
@@ -93,8 +96,8 @@ export function EditKBDialog({
   const doclingUnconnected = ingestion.pdf_parser === "docling" && !ingestion.docling_connection_id;
 
   const changes: KnowledgeBaseUpdateInput = {
-    ...(name.trim() !== kb.name.trim() ? { name: name.trim() } : {}),
-    ...(description.trim() !== (kb.description ?? "").trim()
+    ...(name.trim() !== opening.name.trim() ? { name: name.trim() } : {}),
+    ...(description.trim() !== (opening.description ?? "").trim()
       ? { description: description.trim() }
       : {}),
     ...(ingestionChanged ? { ingestion_config: ingestion } : {}),
@@ -105,9 +108,9 @@ export function EditKBDialog({
     name.trim() !== "" &&
     !doclingUnconnected &&
     Object.keys(problems).length === 0 &&
-    !move.checking &&
-    !move.endpointLacksModel &&
-    !move.incomplete;
+    // Only a move is checked against the endpoint: a rename must not wait on a
+    // model the provider has since dropped from its catalog.
+    (!move.moved || (!move.checking && !move.endpointLacksModel && !move.incomplete));
   const tested = !move.moved || move.gate.token !== null;
   const savable = dirty && settingsReady && tested;
   const saveBlockedBy = !dirty

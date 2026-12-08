@@ -94,6 +94,10 @@ class RAGDocument(TimestampMixin, Base):
     )
     error_message: Mapped[str | None] = mapped_column(Text, nullable=True)
     parse_state: Mapped[str | None] = mapped_column(String(16), nullable=True)
+    # Which `parse-document` job the current preview parse is: written when a parse
+    # starts and required to settle it, so a job a retry has replaced cannot end
+    # the parse that replaced it.
+    parse_dispatch: Mapped[uuid.UUID | None] = mapped_column(PG_UUID(as_uuid=True), nullable=True)
     vector_document_id: Mapped[str | None] = mapped_column(String(255), nullable=True)
     chunk_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     # A collection's configuration changes; a document does not get re-parsed

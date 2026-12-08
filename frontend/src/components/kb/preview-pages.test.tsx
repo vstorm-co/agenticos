@@ -136,6 +136,29 @@ describe("PreviewChunk", () => {
     expect(screen.getByText("An old chart.").closest("figure")).not.toBeNull();
   });
 
+  it("undoes a legacy line's markdown escapes and finds the picture it was cut from", async () => {
+    const described: KBParsedPicture = {
+      ...WAITING,
+      fate: "described",
+      description: "Pin [A] | B wired to C:\\ and the rest of a long description",
+    };
+    render(
+      <PreviewChunk
+        kbId="kb"
+        docId="doc"
+        chunk={"[Image: Pin \\[A\\] \\| B wired to C:\\\\ and…]"}
+        pageNum={1}
+        pictures={[described]}
+        model={null}
+      />,
+      { wrapper },
+    );
+
+    const figure = screen.getByText("Pin [A] | B wired to C:\\ and").closest("figure")!;
+    await waitFor(() => expect(figure.querySelector("img")).not.toBeNull());
+    expect(readKBDocumentPage).toHaveBeenCalled();
+  });
+
   it("does not say which model when the preview does not know", () => {
     render(
       <PreviewChunk

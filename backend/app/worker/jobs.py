@@ -269,9 +269,14 @@ class IngestDocument(Payload):
 
 
 class ParseDocument(Payload):
-    """Parse a stored original for a preview: its snapshot, never its vectors."""
+    """Parse a stored original for a preview: its snapshot, never its vectors.
+
+    `dispatch` is the row's `parse_dispatch` when this job was queued; only this
+    job may settle that parse.
+    """
 
     rag_document_id: UUID
+    dispatch: UUID
     collection_name: str
     filepath: str
     source_path: str

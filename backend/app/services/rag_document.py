@@ -6,7 +6,7 @@ from collections.abc import Collection, Mapping
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
-from uuid import UUID
+from uuid import UUID, uuid4
 
 import anyio
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -126,10 +126,17 @@ def _tracked_item(doc: RAGDocument) -> RAGTrackedDocumentItem:
 
 
 def _picture_in_scope(doc: RAGDocument, scope: VectorScope | None, organization_id: UUID) -> bool:
-    """Whether a search under `scope` reads this document's chunks: the rule the vector filter applies."""
-    if scope is None or scope.knowledge_base_id is None:
-        tenant = organization_id if scope is None else scope.tenant
-        return doc.organization_id == tenant
+    """Whether a search under `scope` reads this document's chunks: the rule the vector filter applies.
+
+    A collection with no scope is one the search resolved to no base, so it reads nothing here.
+    """
+    if scope is None:
+        return False
+    if scope.knowledge_base_id is None:
+        return doc.organization_id == scope.tenant and (
+            not scope.operator_unfiled_only
+            or (doc.knowledge_base_id is None and doc.writer_kind == VectorWriterKind.OPERATOR)
+        )
     if doc.knowledge_base_id is not None:
         return doc.knowledge_base_id in (
             scope.knowledge_base_id,
@@ -306,13 +313,30 @@ class RAGDocumentService:
             NotFoundError: If `knowledge_base_id` names no knowledge base.
         """
         if source_path:
+            scope = await self._filing_scope(knowledge_base_id)
+            pictures = await rag_document_repo.failed_attempt_pictures(
+                self.db,
+                collection_name=collection_name,
+                source_path=source_path,
+                organization_id=organization_id,
+                scope=scope,
+            )
             await rag_document_repo.discard_failed(
                 self.db,
                 collection_name=collection_name,
                 source_path=source_path,
                 organization_id=organization_id,
-                scope=await self._filing_scope(knowledge_base_id),
+                scope=scope,
             )
+            if pictures:
+                from app.core.background import spawn_after_commit
+                from app.services.file_storage import delete_files_best_effort
+
+                spawn_after_commit(
+                    self.db,
+                    delete_files_best_effort(pictures),
+                    name="delete-discarded-pictures",
+                )
         return await rag_document_repo.create(
             self.db,
             collection_name=collection_name,
@@ -695,7 +719,8 @@ class RAGDocumentService:
             IntegrityError: The document was deleted while it was parsed.
         """
         storage_path = f"rag/pictures/{doc_id}/{digest}"
-        await get_file_storage().save_at(storage_path, data)
+        # The row first: a document deleted mid-parse refuses it before any file
+        # is written, so no picture is left in storage with nothing pointing at it.
         picture_id = await document_picture_repo.keep(
             self.db,
             rag_document_id=UUID(doc_id),
@@ -704,6 +729,7 @@ class RAGDocumentService:
             page_num=page_num,
             storage_path=storage_path,
         )
+        await get_file_storage().save_at(storage_path, data)
         return str(picture_id)
 
     async def retain_pictures(self, doc_id: str, digests: Collection[str]) -> list[str]:
@@ -1067,7 +1093,8 @@ class RAGDocumentService:
             await assert_organization_within_budget(self.db, doc.organization_id)
         await self._take_current_settings(doc, override=override)
         previous = doc.parsed_content_path
-        started = await rag_document_repo.start_parse(self.db, doc.id)
+        dispatch = uuid4()
+        started = await rag_document_repo.start_parse(self.db, doc.id, dispatch=dispatch)
         if started is None:
             raise BadRequestError(
                 message="This document is already being parsed", details={"doc_id": doc_id}
@@ -1090,6 +1117,7 @@ class RAGDocumentService:
             PARSE_DOCUMENT,
             ParseDocument(
                 rag_document_id=started.id,
+                dispatch=dispatch,
                 collection_name=started.collection_name,
                 filepath=str(scratch),
                 source_path=started.filename,
@@ -1099,21 +1127,31 @@ class RAGDocumentService:
         return started
 
     async def complete_parse(
-        self, doc_id: str, *, parsed_content_path: str, pictures: list[PictureRecord]
+        self,
+        doc_id: str,
+        *,
+        dispatch: UUID,
+        parsed_content_path: str,
+        pictures: list[PictureRecord],
     ) -> bool:
         """Record a preview's snapshot and pictures; False when the row stopped waiting for it."""
         return await rag_document_repo.settle_parse(
             self.db,
             UUID(doc_id),
+            dispatch=dispatch,
             state=ParseState.PARSED,
             parsed_content_path=parsed_content_path,
             pictures=[picture.model_dump(mode="json") for picture in pictures],
         )
 
-    async def fail_parse(self, doc_id: str, *, error_message: str) -> bool:
+    async def fail_parse(self, doc_id: str, *, dispatch: UUID, error_message: str) -> bool:
         """Put a preview's failure on the row; False when the row stopped waiting for it."""
         return await rag_document_repo.settle_parse(
-            self.db, UUID(doc_id), state=ParseState.FAILED, error_message=error_message
+            self.db,
+            UUID(doc_id),
+            dispatch=dispatch,
+            state=ParseState.FAILED,
+            error_message=error_message,
         )
 
     async def vector_scope(self, doc: RAGDocument) -> VectorScope:

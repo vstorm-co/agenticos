@@ -145,8 +145,38 @@ describe("the upload preview", () => {
     await userEvent.click(index);
 
     expect(apiClient.post).toHaveBeenCalledWith("/rag/documents/doc-1/retry");
-    expect(onIndexed).toHaveBeenCalled();
-    expect(onClose).toHaveBeenCalled();
+    expect(onIndexed).toHaveBeenCalledWith([STORED]);
+    expect(onClose).not.toHaveBeenCalled();
+  });
+
+  it("hands back only the files it indexed, never a batch added meanwhile", async () => {
+    current = row("parsed");
+    let answer: () => void = () => undefined;
+    vi.mocked(apiClient.post).mockImplementation(
+      () => new Promise((resolve) => (answer = () => resolve({}))),
+    );
+    const later: StagedFile = { key: "1", filename: "later.pdf", upload: "uploading" };
+    const handlers = {
+      onRemove: vi.fn(),
+      onClose: vi.fn(),
+      onIndexed: vi.fn(),
+      onOpenSettings: vi.fn(),
+    };
+    const { rerender } = render(
+      <ParsePreviewDialog kbId="kb-1" kbName="Manuals" items={[STORED]} {...handlers} />,
+      { wrapper },
+    );
+    const index = await screen.findByRole("button", { name: "Index 1 file" });
+    await waitFor(() => expect(index).toBeEnabled());
+
+    await userEvent.click(index);
+    rerender(
+      <ParsePreviewDialog kbId="kb-1" kbName="Manuals" items={[STORED, later]} {...handlers} />,
+    );
+    await act(async () => answer());
+
+    await waitFor(() => expect(handlers.onIndexed).toHaveBeenCalledWith([STORED]));
+    expect(handlers.onClose).not.toHaveBeenCalled();
   });
 
   it("holds the index while a file is still parsing", async () => {

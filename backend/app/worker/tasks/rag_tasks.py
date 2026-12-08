@@ -383,18 +383,14 @@ async def parse_document(job: ParseDocument) -> dict[str, Any]:
         return await _run_preview(job)
     except Exception as exc:
         logger.exception("Preview parse failed for %s", job.source_path)
-        await _fail_preview(
-            str(job.rag_document_id),
-            failure_summary(exc, stage=IngestionStage.PARSE),
-            settling=False,
-        )
+        await _fail_preview(job, failure_summary(exc, stage=IngestionStage.PARSE), settling=False)
         raise
     finally:
         _discard_scratch(job.filepath)
 
 
 async def _run_preview(job: ParseDocument) -> dict[str, Any]:
-    from app.services.rag.parsed_snapshot import ParsedSnapshotChunk
+    from app.services.rag.parsed_snapshot import ParsedSnapshotChunk, check_preview_snapshot
     from app.services.rag_document import RAGDocumentService
 
     rag_document_id = str(job.rag_document_id)
@@ -430,6 +426,7 @@ async def _run_preview(job: ParseDocument) -> dict[str, Any]:
         ).model_dump_json()
         for chunk in document.chunked_pages or []
     ]
+    check_preview_snapshot(lines)
     storage = get_file_storage()
     snapshot = await storage.save(
         f"rag/{job.collection_name}/_parsed",
@@ -438,7 +435,10 @@ async def _run_preview(job: ParseDocument) -> dict[str, Any]:
     )
     async with get_worker_db_context() as db:
         recorded = await RAGDocumentService(db).complete_parse(
-            rag_document_id, parsed_content_path=snapshot, pictures=document.pictures
+            rag_document_id,
+            dispatch=job.dispatch,
+            parsed_content_path=snapshot,
+            pictures=document.pictures,
         )
     if not recorded:
         # Deleted, indexed or parsed again while this ran: the row points at
@@ -449,8 +449,8 @@ async def _run_preview(job: ParseDocument) -> dict[str, Any]:
     return {"status": "parsed", "filename": job.source_path, "chunks": len(lines)}
 
 
-async def _fail_preview(rag_document_id: str, error_message: str, *, settling: bool) -> None:
-    """Put a preview's failure on its row, if the row is still waiting for it.
+async def _fail_preview(job: ParseDocument, error_message: str, *, settling: bool) -> None:
+    """Put a preview's failure on its row, if the row is still waiting for this job.
 
     `settling` is the queue's settler calling: a failure to write is raised so
     the job's end stays owed, as `_fail_document` does for an ingest.
@@ -459,11 +459,13 @@ async def _fail_preview(rag_document_id: str, error_message: str, *, settling: b
 
     try:
         async with get_worker_db_context() as db:
-            await RAGDocumentService(db).fail_parse(rag_document_id, error_message=error_message)
+            await RAGDocumentService(db).fail_parse(
+                str(job.rag_document_id), dispatch=job.dispatch, error_message=error_message
+            )
     except SQLAlchemyError:
         if settling:
             raise
-        logger.exception("Could not record the failed preview of %s", rag_document_id)
+        logger.exception("Could not record the failed preview of %s", job.rag_document_id)
 
 
 def _discard_scratch(filepath: str) -> None:
@@ -1037,6 +1039,11 @@ async def _run_sync(
                     embedding_model=embedding_model,
                 )
 
+                # Each file's pictures are kept under its own row.
+                ingester.processor = processor.for_document(
+                    description_cache=_DocumentDescriptionCache(row_id),
+                    picture_store=_DocumentPictures(row_id),
+                )
                 with metered_by(ledger):
                     result = await ingester.ingest_file(
                         filepath=filepath,
@@ -2166,6 +2173,11 @@ async def _sync_source(source_id: str, sync_log_id: str | None) -> dict[str, Any
                             sync_source_id=UUID(source_id),
                         )
 
+                        # Each file's pictures are kept under its own row.
+                        ingester.processor = processor.for_document(
+                            description_cache=_DocumentDescriptionCache(row_id),
+                            picture_store=_DocumentPictures(row_id),
+                        )
                         with metered_by(ledger):
                             result = await ingester.ingest_file(
                                 filepath=local_path,
@@ -2575,9 +2587,7 @@ async def settle_lost_parse(job: ParseDocument, reason: str) -> None:
     try:
         logger.warning("Preview parse stopped before completion: %s", reason)
         await _fail_preview(
-            str(job.rag_document_id),
-            "The parse stopped before completion. Parse the document again.",
-            settling=True,
+            job, "The parse stopped before completion. Parse the document again.", settling=True
         )
     finally:
         _discard_scratch(job.filepath)

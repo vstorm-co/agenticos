@@ -48,6 +48,7 @@ export interface StagedFile {
  * the dialog is open joins the first instead of replacing it.
  */
 export function useStagedUploads(upload: (file: File) => Promise<string | undefined>) {
+  const tErrors = useTranslations("errors");
   const [items, setItems] = useState<StagedFile[]>([]);
   const nextKey = useRef(0);
 
@@ -69,14 +70,11 @@ export function useStagedUploads(upload: (file: File) => Promise<string | undefi
           const documentId = await upload(file);
           settle(key, documentId ? { upload: "stored", documentId } : { upload: "failed" });
         } catch (error) {
-          settle(key, {
-            upload: "failed",
-            error: error instanceof Error ? error.message : undefined,
-          });
+          settle(key, { upload: "failed", error: getErrorMessage(error, tErrors) });
         }
       }
     },
-    [upload],
+    [upload, tErrors],
   );
 
   const remove = useCallback(
@@ -115,8 +113,11 @@ interface ParsePreviewDialogProps {
   /** Take one file out of the batch, deleting its stored original if there is one. */
   onRemove: (item: StagedFile) => void;
   onClose: () => void;
-  /** After the batch was queued for indexing, so the page can show it indexing. */
-  onIndexed: () => void;
+  /**
+   * The files queued for indexing, for the page to take out of the preview and show
+   * indexing. Named rather than "the batch": files added while these were sent stay.
+   */
+  onIndexed: (indexed: StagedFile[]) => void;
   /** Open the knowledge base's settings; absent for somebody who may not edit them. */
   onOpenSettings?: () => void;
 }
@@ -189,12 +190,12 @@ export function ParsePreviewDialog({
 
   const index = async () => {
     setBusy(true);
-    let queued = 0;
+    const queued: StagedFile[] = [];
     try {
-      for (const { documentId } of indexable) {
+      for (const item of indexable) {
         try {
-          await indexKBDocument(documentId);
-          queued += 1;
+          await indexKBDocument(item.documentId);
+          queued.push(item);
         } catch (error) {
           toast.error(getErrorMessage(error, tErrors));
         }
@@ -202,10 +203,9 @@ export function ParsePreviewDialog({
     } finally {
       setBusy(false);
     }
-    if (queued > 0) {
-      toast.success(t("previewIndexQueued", { count: queued }));
-      onIndexed();
-      onClose();
+    if (queued.length > 0) {
+      toast.success(t("previewIndexQueued", { count: queued.length }));
+      onIndexed(queued);
     }
   };
 

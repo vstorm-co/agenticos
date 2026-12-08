@@ -1,15 +1,17 @@
 """Chunk first, describe after: what indexing does with the pictures of a document."""
 
 import hashlib
-from collections.abc import Collection
+from collections.abc import Collection, Mapping
 
 import pytest
 
+from app.services.rag._pictures import TAG_OVERHEAD
 from app.services.rag.config import RAGSettings
 from app.services.rag.documents import DocumentProcessor
 from app.services.rag.image_describer import (
     BaseImageDescriber,
     DeferredDescriber,
+    DescriptionKey,
     ImageDescriptionFailed,
     ImageModelUnusable,
 )
@@ -45,6 +47,16 @@ class _Store:
 
     async def retain(self, digests: Collection[str]) -> None:
         self.retained.append(set(digests))
+
+
+class _NoCache:
+    async def load(self, key: DescriptionKey, digests: Collection[str]) -> dict[str, str]:
+        return {}
+
+    async def save(
+        self, key: DescriptionKey, found: Mapping[str, str], current: Collection[str]
+    ) -> None:
+        return None
 
 
 def _id(n: int) -> str:
@@ -179,3 +191,34 @@ async def test_a_document_gone_mid_parse_keeps_its_tags_without_an_id() -> None:
     )
 
     assert "<image_description>One.</image_description>" in processed.pages[0].content
+
+
+def test_a_processor_bound_to_a_document_keeps_its_pictures_there() -> None:
+    shared = DocumentProcessor(_settings(), _Says("One."))
+    store, cache = _Store(), _NoCache()
+
+    bound = shared.for_document(description_cache=cache, picture_store=store)
+
+    assert (bound.picture_store, bound.description_cache) == (store, cache)
+    assert (shared.picture_store, shared.description_cache) == (None, None)
+
+
+def test_a_processor_that_describes_nothing_is_not_bound() -> None:
+    shared = DocumentProcessor(_settings())
+
+    assert shared.for_document(description_cache=_NoCache(), picture_store=_Store()) is shared
+
+
+async def test_long_descriptions_split_their_chunk_between_them() -> None:
+    """Each description is cut to the chunk size, and a chunk they overfill is cut between them."""
+    settings = RAGSettings(chunk_size=300, chunk_overlap=0)
+    document = _document(b"a", b"b", b"c", before=1, after=0)
+
+    processed = await process(DocumentProcessor(settings, _Says("x" * 1000)), document)
+
+    bound = 300 + 300 + TAG_OVERHEAD
+    assert all(len(chunk.chunk_content) <= bound for chunk in processed.chunked_pages)
+    assert sum(chunk.image_count or 0 for chunk in processed.chunked_pages) == 3
+    assert [c.chunk_num for c in processed.chunked_pages] == list(
+        range(len(processed.chunked_pages))
+    )

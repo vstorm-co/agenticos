@@ -1918,7 +1918,7 @@ class TestHowACollectionReadsItsDocuments:
         """
         tenant = await _tenant(db, name="Modelless")
 
-        with pytest.raises(NotFoundError):
+        with pytest.raises(BadRequestError, match="no model chosen"):
             await _collection_with(
                 db,
                 tenant,
@@ -2771,7 +2771,9 @@ class TestRenamingAToolOnAPublishedAgent:
         _, published, _ = await registry.get_runnable_spec(tenant.ctx, agent.id)
 
         assert published.capabilities[0].tool_approval == {}
-        assert approval_required_tools(published) == frozenset({"search_refund_policy"})
+        assert approval_required_tools(published) == frozenset(
+            {"search_refund_policy", "view_picture"}
+        )
 
 
 class TestManagingTheOrganizationsMcpServers:

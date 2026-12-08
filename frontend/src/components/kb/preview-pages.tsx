@@ -242,6 +242,11 @@ const LEGACY_LINE = /^\[Image: ([\s\S]*)\]$/;
 /** Where a preview left a picture for the index: `[Image #3]`, numbered in `pictures`. */
 const PENDING_LINE = /^\[Image #(\d+)\]$/;
 
+/** A legacy description as the model said it: markdown escapes undone, without the cut's ellipsis. */
+function legacyText(body: string): string {
+  return body.replace(/\\([\\[\]|])/g, "$1").replace(/…$/, "");
+}
+
 /** A description as the model said it: unescaped, without the cut's ellipsis. */
 function taggedText(body: string): string {
   return body.replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&").replace(/…$/, "");
@@ -369,7 +374,7 @@ export function PreviewChunk({
       continue;
     }
     flush();
-    const said = tagged === null ? legacy![1]! : taggedText(tagged[2]!);
+    const said = tagged === null ? legacyText(legacy![1]!) : taggedText(tagged[2]!);
     const storedId = tagged?.[1];
     const picture = storedId === undefined ? pictureOfLine(said, onPage) : undefined;
     segments.push(

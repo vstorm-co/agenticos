@@ -1,5 +1,5 @@
 ---
-source_sha: "88bd36a77528"
+source_sha: "fbff02e9745f"
 ---
 
 # Procesamiento de archivos { #file-processing }
@@ -2231,14 +2231,18 @@ Precios
 
 La página se **divide en chunks antes de describir las imágenes**. Cada imagen
 guarda primero su sitio como una marca que ninguna estrategia corta; después la
-descripción se une al chunk que contiene la marca y no se vuelve a dividir. Por
-eso un chunk con imágenes es más largo que el tamaño de chunk en lo que miden sus
-descripciones, y los chunks que muestra la vista previa son los que se indexan. Un
-chunk que solo contenía una imagen sin descripción se descarta.
+descripción se une al chunk que contiene la marca. Por eso un chunk con imágenes
+es más largo que el tamaño de chunk en lo que miden sus descripciones, y los
+chunks que muestra la vista previa son los que se indexan. Solo cuando varias
+descripciones largas llevan un chunk por encima del doble del tamaño de chunk se
+vuelve a cortar, entre descripciones, para que también lo lea un modelo de
+embeddings de entrada corta. Un chunk que solo contenía una imagen sin
+descripción se descarta.
 
 La etiqueta es una sola línea: la respuesta del modelo se junta en una línea, `&`,
 `<` y `>` se escapan, los caracteres de formato invisibles se eliminan, y se corta
-con `…` tras 1500 caracteres. Una imagen dibujada dos veces se describe en ambos
+con `…` tras 1500 caracteres, o tras el tamaño de chunk cuando los chunks son
+menores. Una imagen dibujada dos veces se describe en ambos
 lugares con una sola llamada al modelo. El `image_count` de un chunk es el número
 de descripciones que contiene. Los documentos indexados antes de este cambio
 conservan sus líneas `[Image: …]` hasta que se vuelven a indexar.
@@ -2269,7 +2273,8 @@ documento de 40 páginas con 30 imágenes. El worker rechaza un resultado mayor 
 
 | Qué falló | Qué ocurre |
 |-----------|------------|
-| El modelo rechazó esta imagen, o el provider no estuvo disponible un momento (tras sus propios reintentos) | La imagen se envía de nuevo, hasta tres intentos con unos segundos entre ellos. Si los tres fallan, queda sin descripción; las demás se siguen describiendo |
+| El provider no estuvo disponible un momento: un timeout, un límite de peticiones, un error del servidor (tras sus propios reintentos) | La imagen se envía de nuevo, hasta tres intentos con unos segundos entre ellos. Si los tres fallan, queda sin descripción; las demás se siguen describiendo |
+| El modelo rechazó esta imagen | Queda sin descripción y no se vuelve a enviar; las demás se siguen describiendo |
 | El modelo no respondió nada | Esa imagen queda sin descripción y no cuenta como fallida |
 | El modelo no se puede usar en absoluto: una clave rechazada, un modelo que no existe o no acepta imágenes, una cuota agotada | El documento falla con ese motivo y **no** se reintenta. Una sincronización se detiene en el primer documento así y su registro nombra la causa. Un modelo que no se encuentra o no acepta imágenes se nombra así; elija uno que lea imágenes |
 | Un rechazo por presupuesto o un error de la propia plataforma | El documento falla, como con cualquier otro error |
@@ -2309,8 +2314,8 @@ imagen guardada junto a su descripción.
 Las descripciones y las imágenes pertenecen a su documento y se borran con él, su
 base de conocimiento o su organización. Una sincronización abre un documento nuevo
 en cada ejecución, así que los documentos sincronizados vuelven a describir sus
-imágenes. La sincronización de una carpeta local escribe las etiquetas sin id,
-porque sus documentos no guardan imágenes.
+imágenes. Una copia que `view_picture` mostró en una conversación es de esa
+conversación y se queda con ella.
 
 ## Desde un canal { #from-a-channel }
 

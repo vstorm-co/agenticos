@@ -99,7 +99,11 @@ async def test_the_delete_reads_the_vector_id_from_the_deleted_row(parsed_path: 
     db = MagicMock(execute=AsyncMock(return_value=result), flush=AsyncMock())
     doc_id = uuid.uuid4()
 
-    deleted = await rag_document_repo.delete_with_vectors(db, doc_id)
+    with patch(
+        "app.repositories.rag_document.document_picture_repo.storage_paths_where",
+        AsyncMock(return_value=[]),
+    ):
+        deleted = await rag_document_repo.delete_with_vectors(db, doc_id)
 
     assert deleted.vector_document_ids == ["vec-1"]
     assert deleted.storage_paths == ["rag/a.md", *([parsed_path] if parsed_path else [])]

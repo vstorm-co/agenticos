@@ -308,8 +308,8 @@ async def create(
     return doc
 
 
-async def start_parse(db: AsyncSession, doc_id: UUID) -> RAGDocument | None:
-    """Mark a stored original as parsing, unless it is not stored or already parsing.
+async def start_parse(db: AsyncSession, doc_id: UUID, *, dispatch: UUID) -> RAGDocument | None:
+    """Mark a stored original as parsing by `dispatch`, unless it is not stored or already parsing.
 
     Conditional in the statement, so two clicks cannot both queue a parse. The
     previous snapshot is unlinked from the row here; the caller removes its file.
@@ -326,6 +326,7 @@ async def start_parse(db: AsyncSession, doc_id: UUID) -> RAGDocument | None:
         )
         .values(
             parse_state=ParseState.PARSING,
+            parse_dispatch=dispatch,
             error_message=None,
             parsed_content_path=None,
             parse_pictures=None,
@@ -340,15 +341,16 @@ async def settle_parse(
     db: AsyncSession,
     doc_id: UUID,
     *,
+    dispatch: UUID,
     state: ParseState,
     parsed_content_path: str | None = None,
     pictures: list[dict[str, object]] | None = None,
     error_message: str | None = None,
 ) -> bool:
-    """End a preview parse, if the row is still a stored original waiting on one.
+    """End a preview parse, if the row is still a stored original waiting on this one.
 
-    False when it is not - deleted, indexed or parsed again meanwhile - and the
-    caller then owns the snapshot it wrote.
+    False when it is not - deleted, indexed, or parsed again by another job
+    meanwhile - and the caller then owns the snapshot it wrote.
     """
     result = await db.execute(
         sql_update(RAGDocument)
@@ -356,6 +358,7 @@ async def settle_parse(
             RAGDocument.id == doc_id,
             RAGDocument.status == DocumentStatus.STORED,
             RAGDocument.parse_state == ParseState.PARSING,
+            RAGDocument.parse_dispatch == dispatch,
         )
         .values(
             parse_state=state,
@@ -546,20 +549,55 @@ async def discard_failed(
     the column exists: `a/readme.md` and `b/readme.md` in one bucket share a
     basename, and matching by name would delete the other file's row.
     """
-    result = cast(
-        CursorResult[Any],
-        await db.execute(
-            sql_delete(RAGDocument).where(
-                RAGDocument.collection_name == collection_name,
-                in_collection_scope(scope) if scope is not None else _unfiled_of(organization_id),
-                RAGDocument.source_path == source_path,
-                RAGDocument.status == DocumentStatus.ERROR,
-                RAGDocument.vector_document_id.is_(None),
-            )
-        ),
+    where = _failed_attempts(
+        collection_name=collection_name,
+        source_path=source_path,
+        organization_id=organization_id,
+        scope=scope,
     )
+    result = cast(CursorResult[Any], await db.execute(sql_delete(RAGDocument).where(where)))
     await db.flush()
     return int(result.rowcount or 0)
+
+
+async def failed_attempt_pictures(
+    db: AsyncSession,
+    *,
+    collection_name: str,
+    source_path: str,
+    organization_id: UUID | None,
+    scope: CollectionScope | None,
+) -> list[str]:
+    """The stored pictures of the attempts `discard_failed` would drop, read before it does.
+
+    A failed attempt can have described and kept its pictures before its embedding failed.
+    """
+    return await document_picture_repo.storage_paths_where(
+        db,
+        _failed_attempts(
+            collection_name=collection_name,
+            source_path=source_path,
+            organization_id=organization_id,
+            scope=scope,
+        ),
+    )
+
+
+def _failed_attempts(
+    *,
+    collection_name: str,
+    source_path: str,
+    organization_id: UUID | None,
+    scope: CollectionScope | None,
+) -> ColumnElement[bool]:
+    """The rows `discard_failed` retires; its docstring says why each condition is there."""
+    return and_(
+        RAGDocument.collection_name == collection_name,
+        in_collection_scope(scope) if scope is not None else _unfiled_of(organization_id),
+        RAGDocument.source_path == source_path,
+        RAGDocument.status == DocumentStatus.ERROR,
+        RAGDocument.vector_document_id.is_(None),
+    )
 
 
 async def get_settled_for_sync_source(
@@ -997,10 +1035,18 @@ async def is_present(db: AsyncSession, doc_id: UUID) -> bool:
 
 
 async def processing_among(db: AsyncSession, doc_ids: Sequence[UUID]) -> set[UUID]:
-    """Which of these documents are still `processing` - a job may yet parse them."""
+    """Which of these documents a job may yet parse: `processing`, or a preview parse queued.
+
+    A previewed upload stays `stored` while its `parse-document` job waits, so
+    its scratch copy is protected by `parse_state` rather than by the status.
+    """
     result = await db.execute(
         select(RAGDocument.id).where(
-            RAGDocument.id.in_(doc_ids), RAGDocument.status == DocumentStatus.PROCESSING
+            RAGDocument.id.in_(doc_ids),
+            or_(
+                RAGDocument.status == DocumentStatus.PROCESSING,
+                RAGDocument.parse_state == ParseState.PARSING,
+            ),
         )
     )
     return set(result.scalars().all())

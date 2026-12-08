@@ -62,6 +62,35 @@ def test_a_page_past_either_end_is_none(tmp_path: Path, page_num: int) -> None:
     assert page_render.render_page(_pdf(tmp_path / "manual.pdf"), page_num, 800) is None
 
 
+def _single_page_pdf(path: Path, width: float, height: float) -> Path:
+    doc = pymupdf.open()
+    doc.new_page(width=width, height=height)
+    doc.save(str(path))
+    doc.close()
+    return path
+
+
+@pytest.mark.parametrize(("width", "height"), [(10, 14_400), (14_400, 10), (3000, 14_400)])
+def test_a_page_of_an_extreme_size_is_drawn_within_the_pixel_and_side_bounds(
+    tmp_path: Path, width: float, height: float
+) -> None:
+    image = page_render.render_page(
+        _single_page_pdf(tmp_path / "strip.pdf", width, height), 1, 2000
+    )
+
+    assert image is not None
+    drawn = pymupdf.Pixmap(image)
+    assert drawn.width * drawn.height <= page_render.MAX_PIXELS * 1.01
+    assert max(drawn.width, drawn.height) <= page_render.MAX_SIDE + 1
+
+
+def test_a_page_with_no_area_is_not_drawn(tmp_path: Path, monkeypatch) -> None:
+    path = _single_page_pdf(tmp_path / "flat.pdf", 595, 842)
+    monkeypatch.setattr(pymupdf.Page, "rect", property(lambda _page: pymupdf.Rect(0, 0, 595, 0)))
+
+    assert page_render.render_page(path, 1, 800) is None
+
+
 class _Storage:
     def __init__(self, *, path: Path | None, data: bytes = b"", exists: bool = True) -> None:
         self.path = path

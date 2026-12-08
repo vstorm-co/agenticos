@@ -508,7 +508,8 @@ export default function KBDetailPage({ params }: KBDetailPageProps) {
           }}
           onClose={staged.clear}
           onOpenSettings={mayEdit ? () => setEditOpen(true) : undefined}
-          onIndexed={() => {
+          onIndexed={(indexed) => {
+            for (const { key } of indexed) staged.remove(key);
             void refresh();
             void refreshIngestion();
           }}

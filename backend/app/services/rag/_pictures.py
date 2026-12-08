@@ -12,6 +12,7 @@ token never leaves the processor: it is internal.
 import html
 import re
 import unicodedata
+import uuid
 from bisect import bisect_right
 from collections.abc import Collection, Mapping
 from itertools import accumulate
@@ -51,7 +52,9 @@ def without_tokens(text: str) -> str:
     return _TOKEN.sub("", text)
 
 
-def description_tag(description: str, *, picture_id: str | None) -> str:
+def description_tag(
+    description: str, *, picture_id: str | None, limit: int = DESCRIPTION_LIMIT
+) -> str:
     """The tag that carries a picture's description in indexed text, or `""` when it says nothing.
 
     `<image_description id="...">...</image_description>` on one line, the id
@@ -59,8 +62,8 @@ def description_tag(description: str, *, picture_id: str | None) -> str:
     line, stripped of control and invisible format characters (a direction
     override, a zero-width space), and `&`, `<` and `>` are escaped, so a
     description can neither close its tag nor write a token. A description longer
-    than :data:`DESCRIPTION_LIMIT` is cut and ends in an ellipsis; an escape is
-    never cut in two.
+    than `limit` characters, :data:`DESCRIPTION_LIMIT` unless the chunks are
+    smaller, is cut and ends in an ellipsis; an escape is never cut in two.
     """
     flat = _WHITESPACE.sub(" ", description)
     flat = "".join(
@@ -72,8 +75,8 @@ def description_tag(description: str, *, picture_id: str | None) -> str:
     if not flat:
         return ""
     units = [html.escape(char, quote=False) for char in flat]
-    if sum(map(len, units)) > DESCRIPTION_LIMIT:
-        room = DESCRIPTION_LIMIT - len(_ELLIPSIS)
+    if sum(map(len, units)) > limit:
+        room = max(limit - len(_ELLIPSIS), 0)
         kept = "".join(units[: bisect_right(list(accumulate(map(len, units))), room)])
         body = kept.rstrip() + _ELLIPSIS
     else:
@@ -124,3 +127,30 @@ def place_pictures(
             out = out[: -len(_PARAGRAPH)]
     out += text[position:]
     return out, spans
+
+
+TAG_OVERHEAD = len(description_tag("x", picture_id=str(uuid.UUID(int=0)))) - 1
+"""What a tag adds around its description, at its longest: the markup and an id."""
+
+
+def bounded_paragraphs(text: str, bound: int) -> list[str]:
+    """`text` in pieces of at most `bound` characters, cut only between paragraphs.
+
+    A chunk the descriptions of its pictures made longer than an embedding model
+    may take is split where a description line begins or ends, never inside one;
+    a single paragraph longer than `bound` stays whole. Text within the bound is
+    returned as it is.
+    """
+    if len(text) <= bound:
+        return [text]
+    pieces: list[str] = []
+    current = ""
+    for paragraph in text.split(_PARAGRAPH):
+        joined = f"{current}{_PARAGRAPH}{paragraph}" if current else paragraph
+        if current and len(joined) > bound:
+            pieces.append(current)
+            current = paragraph
+        else:
+            current = joined
+    pieces.append(current)
+    return pieces

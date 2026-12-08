@@ -163,8 +163,8 @@ def _aged_copies(directory: Path, cutoff: float) -> dict[Path, UUID]:
 async def sweep_stale(db: AsyncSession, *, now: datetime) -> ScratchSweep:
     """Remove the copies no job will parse again.
 
-    One whose document is gone or no longer `processing`, and older than
-    `_STALE_AFTER`. A copy of a `processing` document is kept: its job may be
+    One whose document is gone or no longer `processing` or being parsed for a
+    preview, and older than `_STALE_AFTER`. Such a copy is kept: its job may be
     queued or retrying. A name that is not a document's is left alone.
 
     The directory is read and unlinked on the file pool, not the worker's loop:

@@ -156,6 +156,7 @@ class TestWhatAnAgentMayOpen:
 
         await _for_agent(_doc(knowledge_base_id=other), scopes={"handbook": scope})
 
+    @pytest.mark.security
     async def test_an_unfiled_document_of_the_tenant_opens_where_the_base_takes_them(self) -> None:
         await _for_agent(_doc(knowledge_base_id=None))
 
@@ -169,8 +170,12 @@ class TestWhatAnAgentMayOpen:
             scopes={"handbook": scope},
         )
 
-    async def test_a_name_with_no_bound_base_is_read_by_the_organization(self) -> None:
-        await _for_agent(_doc(knowledge_base_id=None), scopes={})
+    @pytest.mark.security
+    async def test_a_scope_with_no_base_reads_its_tenant(self) -> None:
+        await _for_agent(
+            _doc(knowledge_base_id=None),
+            scopes={"handbook": VectorScope(tenant=ORG, knowledge_base_id=None)},
+        )
 
     @pytest.mark.security
     @pytest.mark.parametrize(
@@ -195,6 +200,16 @@ class TestWhatAnAgentMayOpen:
                 ("handbook",),
             ),
             (_doc(knowledge_base_id=None, organization_id=OTHER_ORG), {}, ("handbook",)),
+            (_doc(knowledge_base_id=None), {}, ("handbook",)),
+            (
+                _doc(),
+                {
+                    "handbook": VectorScope(
+                        tenant=ORG, knowledge_base_id=None, operator_unfiled_only=True
+                    )
+                },
+                ("handbook",),
+            ),
         ],
         ids=[
             "document-gone",
@@ -204,6 +219,8 @@ class TestWhatAnAgentMayOpen:
             "base-takes-no-unfiled",
             "member-written-unfiled-on-public-read",
             "another-organization-no-base",
+            "name-with-no-scope",
+            "filed-document-on-operator-only-read",
         ],
     )
     async def test_anything_outside_the_agents_search_is_not_found(

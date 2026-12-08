@@ -2059,14 +2059,16 @@ Prices
 
 The page is **chunked before the pictures are described**. Each picture first
 holds its place as a marker no strategy cuts; the description then joins the chunk
-that holds the marker and is never split again. A chunk with pictures is
-therefore longer than the chunk size by their descriptions, and the chunks a
-preview shows are the chunks that are indexed. A chunk that held nothing but a
-picture with no description is dropped.
+that holds the marker. A chunk with pictures is therefore longer than the chunk
+size by their descriptions, and the chunks a preview shows are the chunks that are
+indexed. Only when several long descriptions take a chunk past twice the chunk
+size is it cut again, between descriptions, so an embedding model with a short
+input still reads it. A chunk that held nothing but a picture with no
+description is dropped.
 
 The tag is one line: the model's answer is collapsed, `&`, `<` and `>` are
 escaped, invisible format characters are dropped, and it is cut with `…` after
-1,500 characters. A picture drawn twice is described in both places for one model
+1,500 characters, or after the chunk size when chunks are smaller. A picture drawn twice is described in both places for one model
 call. A chunk's `image_count` is the number of descriptions in that chunk.
 Documents indexed before this change keep their `[Image: …]` lines until they are
 indexed again.
@@ -2095,7 +2097,8 @@ names the setting; see [Configuration](configuration.md).
 
 | What went wrong | What happens |
 |-----------------|--------------|
-| The model rejected this picture, or the provider was briefly unavailable (after its own retries) | The picture is sent again, up to three attempts, a few seconds apart. If all three fail it gets no description; the others are still described |
+| The provider was briefly unavailable: a timeout, a rate limit, a server error (after its own retries) | The picture is sent again, up to three attempts, a few seconds apart. If all three fail it gets no description; the others are still described |
+| The model rejected this picture | It gets no description and is not sent again; the others are still described |
 | The model answered with nothing | That picture gets no description and is not counted as failed |
 | The model cannot be used at all: a rejected key, a model that does not exist or does not accept images, a used-up quota | The document fails with that reason and is **not** retried. A sync stops at the first such document and its log names the cause. A model that is not found or does not accept images is named as such, so choose one that reads images |
 | A budget refusal or an error of the platform's own | The document fails, as any other failure |
@@ -2132,8 +2135,8 @@ reach. The document viewer shows the stored picture beside its description.
 
 Descriptions and pictures belong to their document and are deleted with it, its
 knowledge base or its organization. A sync opens a new document on every run, so
-synced documents describe their pictures again. A local folder sync writes the
-tags without an id, because its documents store no pictures.
+synced documents describe their pictures again. A copy `view_picture` showed in
+a conversation is that conversation's own and stays with it.
 
 ## From a channel
 

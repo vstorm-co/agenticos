@@ -4,6 +4,8 @@ import pytest
 
 from app.services.rag._pictures import (
     DESCRIPTION_LIMIT,
+    TAG_OVERHEAD,
+    bounded_paragraphs,
     description_tag,
     picture_token,
     place_pictures,
@@ -179,3 +181,25 @@ def test_the_smallest_chunk_size_still_holds_a_token() -> None:
 
 def test_without_tokens_measures_a_page_in_words() -> None:
     assert without_tokens(f"Words.\n\n{picture_token(A)}") == "Words.\n\n"
+
+
+def test_a_description_is_cut_to_a_smaller_limit_when_asked() -> None:
+    tag = description_tag("word " * 100, picture_id=None, limit=40)
+
+    assert tag == f"<image_description>{('word ' * 8).rstrip()}…</image_description>"
+
+
+def test_the_overhead_is_what_a_tag_with_an_id_adds() -> None:
+    tag = description_tag("abc", picture_id=A)
+
+    assert len(tag) - len("abc") == TAG_OVERHEAD
+
+
+def test_text_within_the_bound_stays_one_piece() -> None:
+    assert bounded_paragraphs("one\n\ntwo", 9) == ["one\n\ntwo"]
+
+
+def test_a_longer_text_is_cut_between_paragraphs_only() -> None:
+    text = "\n\n".join(["aaaa", "bbbb", "cccc", "dddddddddddd"])
+
+    assert bounded_paragraphs(text, 10) == ["aaaa\n\nbbbb", "cccc", "dddddddddddd"]

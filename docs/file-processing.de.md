@@ -1,5 +1,5 @@
 ---
-source_sha: "88bd36a77528"
+source_sha: "fbff02e9745f"
 ---
 
 # Dateiverarbeitung { #file-processing }
@@ -2333,15 +2333,17 @@ Preise
 
 Die Seite wird **in Chunks geteilt, bevor die Bilder beschrieben werden**. Jedes
 Bild hält seinen Platz zuerst als Markierung, die keine Strategie zerschneidet;
-die Beschreibung kommt danach in den Chunk, der die Markierung enthält, und wird
-nicht noch einmal geteilt. Ein Chunk mit Bildern ist deshalb um deren
-Beschreibungen länger als die Chunk-Größe, und die Chunks der Vorschau sind die
-Chunks, die indiziert werden. Ein Chunk, der nur ein Bild ohne Beschreibung
-enthielt, entfällt.
+die Beschreibung kommt danach in den Chunk, der die Markierung enthält. Ein Chunk
+mit Bildern ist deshalb um deren Beschreibungen länger als die Chunk-Größe, und
+die Chunks der Vorschau sind die Chunks, die indiziert werden. Erst wenn mehrere
+lange Beschreibungen einen Chunk über das Doppelte der Chunk-Größe bringen, wird
+er erneut geteilt, zwischen den Beschreibungen, damit ihn auch ein
+Embedding-Modell mit kurzer Eingabe liest. Ein Chunk, der nur ein Bild ohne
+Beschreibung enthielt, entfällt.
 
 Das Tag ist eine Zeile: Die Antwort des Modells wird zusammengezogen, `&`, `<` und
-`>` werden maskiert, unsichtbare Formatzeichen entfernt, und nach 1.500 Zeichen
-wird sie mit `…` gekürzt. Ein zweimal gezeichnetes Bild wird an beiden Stellen
+`>` werden maskiert, unsichtbare Formatzeichen entfernt, und nach 1.500 Zeichen,
+oder nach der Chunk-Größe, wenn Chunks kleiner sind, wird sie mit `…` gekürzt. Ein zweimal gezeichnetes Bild wird an beiden Stellen
 beschrieben, für einen Modellaufruf. `image_count` eines Chunks ist die Zahl der
 Beschreibungen darin. Vor dieser Änderung indizierte Dokumente behalten ihre
 `[Image: …]`-Zeilen, bis sie neu indiziert werden.
@@ -2373,7 +2375,8 @@ Dokument mit 30 Bildern. Der Worker lehnt ein Ergebnis über `DOCLING_MAX_RESULT
 
 | Was schiefging | Was passiert |
 |----------------|--------------|
-| Das Modell hat dieses Bild abgelehnt, oder der Provider war kurz nicht erreichbar (nach seinen eigenen Wiederholungen) | Das Bild wird erneut gesendet, bis zu drei Versuche im Abstand weniger Sekunden. Scheitern alle drei, bleibt es ohne Beschreibung; die anderen werden weiter beschrieben |
+| Der Provider war kurz nicht erreichbar: Timeout, Rate-Limit, Serverfehler (nach seinen eigenen Wiederholungen) | Das Bild wird erneut gesendet, bis zu drei Versuche im Abstand weniger Sekunden. Scheitern alle drei, bleibt es ohne Beschreibung; die anderen werden weiter beschrieben |
+| Das Modell hat dieses Bild abgelehnt | Es bleibt ohne Beschreibung und wird nicht erneut gesendet; die anderen werden weiter beschrieben |
 | Das Modell hat nichts geantwortet | Dieses Bild bleibt ohne Beschreibung und zählt nicht als fehlgeschlagen |
 | Das Modell ist gar nicht nutzbar: abgelehnter Schlüssel, ein Modell, das es nicht gibt oder das keine Bilder annimmt, ein aufgebrauchtes Kontingent | Das Dokument schlägt mit diesem Grund fehl und wird **nicht** wiederholt. Eine Synchronisierung hält beim ersten solchen Dokument an, und ihr Log nennt die Ursache. Ein Modell, das nicht gefunden wurde oder keine Bilder annimmt, wird so benannt; wählen Sie eines, das Bilder liest |
 | Eine Budget-Ablehnung oder ein Fehler der Plattform selbst | Das Dokument schlägt fehl wie bei jedem anderen Fehler |
@@ -2414,8 +2417,8 @@ seiner Beschreibung.
 Beschreibungen und Bilder gehören zu ihrem Dokument und werden mit ihm, seiner
 Wissensbasis oder seiner Organisation gelöscht. Eine Synchronisierung legt bei
 jedem Lauf ein neues Dokument an, sodass synchronisierte Dokumente ihre Bilder neu
-beschreiben. Eine Synchronisierung eines lokalen Ordners schreibt die Tags ohne ID,
-weil ihre Dokumente keine Bilder speichern.
+beschreiben. Eine Kopie, die `view_picture` in einem Gespräch gezeigt hat, gehört
+diesem Gespräch und bleibt bei ihm.
 
 ## Aus einem Kanal { #from-a-channel }
 

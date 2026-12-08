@@ -15,7 +15,8 @@ from types import SimpleNamespace
 import pymupdf
 import pytest
 
-from app.services.rag.documents import PyMuPDFParser
+from app.services.rag.config import RAGSettings
+from app.services.rag.documents import DocumentProcessor, PyMuPDFParser
 from app.services.rag.image_describer import BaseImageDescriber, DeferredDescriber
 
 pytestmark = pytest.mark.anyio
@@ -131,3 +132,23 @@ async def test_a_page_with_text_is_not_marked_as_a_scan(tmp_path: Path) -> None:
     document = await parser.parse(path)
 
     assert document.pages[0].scan_deferred is False
+
+
+async def test_a_preview_of_a_scan_alone_ends_with_its_pages_pending(tmp_path: Path) -> None:
+    """No text before the model reads it is not a failure for a preview: indexing reads it."""
+    processor = DocumentProcessor(
+        RAGSettings(enable_ocr=True, enable_image_description=False),
+        image_describer=DeferredDescriber(),
+    )
+
+    document = await processor.process_file(_scanned_pdf(tmp_path / "scan.pdf"))
+
+    assert document.chunked_pages == []
+    assert [record.scan for record in document.pictures] == [True]
+
+
+async def test_a_scan_nobody_reads_is_still_refused(tmp_path: Path) -> None:
+    processor = DocumentProcessor(RAGSettings(enable_ocr=False, enable_image_description=False))
+
+    with pytest.raises(ValueError, match="produced no indexable text"):
+        await processor.process_file(_scanned_pdf(tmp_path / "scan.pdf"))
