@@ -8547,6 +8547,8 @@
       "prefMcpServerRecoveredTrigger": "Ein Server, der nicht mehr antwortete, ist zurück, und die daran gebundenen Agents haben seine Tools wieder.",
       "prefHousekeepingPausePlanned": "Geplante Pausen durch das Aufräumen",
       "prefHousekeepingPausePlannedTrigger": "Eine Routine oder Wissensdatenbank, für die Sie verantwortlich sind, wird in einer Woche pausiert, weil niemand sie nutzt.",
+      "prefHousekeepingDigest": "Wöchentliche Aufräum-Übersicht",
+      "prefHousekeepingDigestTrigger": "Jeden Montagmorgen: was Sie aufräumen könnten, weil es niemand nutzt, und was das sparen würde.",
       "prefArtifactShareRequested": "Anfragen zu Seiten",
       "prefArtifactShareRequestedTrigger": "Jemand bittet darum, eine Ihrer Seiten zu öffnen oder zu teilen, oder ändert die Daten, die sie zeigt.",
       "agentContext": {
@@ -12449,6 +12451,8 @@
       "mcpServerDown": "Der MCP-Server {server} antwortet nicht mehr. Daran gebundene Agents laufen ohne seine Tools, bis er wieder da ist.",
       "mcpServerRecovered": "Der MCP-Server {server} antwortet wieder.",
       "housekeepingPausePlanned": "{kind, select, routine {Das Aufräumen pausiert die Routine „{name}“ am {day}: Niemand hat ihre Ergebnisse seit {days, plural, one {# Tag} other {# Tagen}} gelesen.} other {Das Aufräumen pausiert die geplanten Synchronisierungen von „{name}“ am {day}: Niemand hat sie seit {days, plural, one {# Tag} other {# Tagen}} durchsucht.}}",
+      "housekeepingDigest": "Aufräumen: {count, plural, one {# Element} other {# Elemente}} zu prüfen in {org}{priced, select, yes {, etwa {saving} pro Monat} other {}}.",
+      "housekeepingDigestOrg": "Aufräumen: {count, plural, one {# Element} other {# Elemente}} in der ganzen Organisation {org} anzusehen{priced, select, yes {, etwa {saving} pro Monat} other {}}.",
       "verdict": {
         "passed": "bestanden",
         "failed": "nicht bestanden",

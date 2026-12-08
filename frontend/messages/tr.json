@@ -563,6 +563,8 @@
       "mcpServerDown": "{server} MCP sunucusu yanıt vermeyi bıraktı. Ona bağlı agent'lar, geri gelene kadar araçları olmadan çalışır.",
       "mcpServerRecovered": "{server} MCP sunucusu yeniden yanıt veriyor.",
       "housekeepingPausePlanned": "{kind, select, routine {Temizlik “{name}” rutinini {day} tarihinde duraklatacak: {days, plural, one {# gündür} other {# gündür}} kimse çıktısını okumadı.} other {Temizlik “{name}” için zamanlanmış eşitlemeleri {day} tarihinde duraklatacak: {days, plural, one {# gündür} other {# gündür}} kimse arama yapmadı.}}",
+      "housekeepingDigest": "Temizlik: {org} içinde gözden geçirilecek {count, plural, one {# öğe} other {# öğe}}{priced, select, yes {, ayda yaklaşık {saving}} other {}}.",
+      "housekeepingDigestOrg": "Temizlik: {org} genelinde bakılacak {count, plural, one {# öğe} other {# öğe}}{priced, select, yes {, ayda yaklaşık {saving}} other {}}.",
       "verdict": {
         "passed": "geçti",
         "failed": "kaldı",
@@ -4110,6 +4112,8 @@
       "prefMcpServerRecoveredTrigger": "Yanıt vermeyi bırakan sunucu yeniden çalışıyor; ona bağlı agentlar araçlarını tekrar kullanabilir.",
       "prefHousekeepingPausePlanned": "Temizliğin planladığı duraklatmalar",
       "prefHousekeepingPausePlannedTrigger": "Sorumlu olduğunuz bir rutin veya bilgi tabanı, kimse kullanmadığı için bir hafta içinde duraklatılacak.",
+      "prefHousekeepingDigest": "Haftalık temizlik özeti",
+      "prefHousekeepingDigestTrigger": "Her pazartesi sabahı: kimse kullanmadığı için temizleyebileceğiniz şeyler ve bunun ne kadar tasarruf sağlayacağı.",
       "prefArtifactShareRequested": "Sayfa istekleri",
       "prefArtifactShareRequestedTrigger": "Birisi sahibi olduğunuz sayfayı açmayı veya paylaşmayı ister ya da sayfanın gösterdiği verileri değiştirir.",
       "agentContext": {

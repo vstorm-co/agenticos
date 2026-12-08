@@ -9095,6 +9095,8 @@
       "prefMcpServerRecoveredTrigger": "Сервер, який не відповідав, знову працює, і прив’язані агенти знову мають доступ до його інструментів.",
       "prefHousekeepingPausePlanned": "Заплановані призупинення прибиранням",
       "prefHousekeepingPausePlannedTrigger": "Регулярне завдання або базу знань, за які ви відповідаєте, буде призупинено через тиждень, бо ніхто ними не користується.",
+      "prefHousekeepingDigest": "Щотижневий підсумок прибирання",
+      "prefHousekeepingDigestTrigger": "Щопонеділка вранці: що можна прибрати, бо цим ніхто не користується, і скільки це заощадить.",
       "prefArtifactShareRequested": "Запити на сторінку",
       "prefArtifactShareRequestedTrigger": "Хтось просить вас відкрити або поділитися сторінками, якими ви володієте, або змінити дані, які буде показано на цій сторінці.",
       "agentContext": {
@@ -12579,6 +12581,8 @@
       "mcpServerDown": "MCP-сервер {server} перестав відповідати. Прив’язані до нього агенти працюватимуть без його інструментів, доки зв’язок не відновиться.",
       "mcpServerRecovered": "The MCP server {server} відповідає знову.",
       "housekeepingPausePlanned": "{kind, select, routine {Прибирання призупинить регулярне завдання «{name}» {day}: ніхто не читав його результатів {days, plural, one {# день} few {# дні} many {# днів} other {# дня}}.} other {Прибирання призупинить заплановані синхронізації «{name}» {day}: ніхто не шукав у ній {days, plural, one {# день} few {# дні} many {# днів} other {# дня}}.}}",
+      "housekeepingDigest": "Прибирання: {count, plural, one {# елемент} few {# елементи} many {# елементів} other {# елемента}} для перегляду в {org}{priced, select, yes {, приблизно {saving} на місяць} other {}}.",
+      "housekeepingDigestOrg": "Прибирання: {count, plural, one {# елемент} few {# елементи} many {# елементів} other {# елемента}} для перегляду в усій організації {org}{priced, select, yes {, приблизно {saving} на місяць} other {}}.",
       "verdict": {
         "passed": "пропущено",
         "failed": "невдало",

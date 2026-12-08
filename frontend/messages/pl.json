@@ -4148,6 +4148,8 @@
       "prefMcpServerRecoveredTrigger": "Serwer, który przestał odpowiadać, wrócił, a agenci, którzy z niego korzystają, znów mają jego narzędzia.",
       "prefHousekeepingPausePlanned": "Zaplanowane wstrzymania porządków",
       "prefHousekeepingPausePlannedTrigger": "Rutyna lub baza wiedzy, za którą odpowiadasz, zostanie wstrzymana za tydzień, bo nikt z niej nie korzysta.",
+      "prefHousekeepingDigest": "Cotygodniowe podsumowanie porządków",
+      "prefHousekeepingDigestTrigger": "W każdy poniedziałek rano: co możesz uporządkować, bo nikt z tego nie korzysta, i ile to pozwoli zaoszczędzić.",
       "agentContext": {
         "title": "Co twoi agenci o tobie wiedzą",
         "description": "Każdy agent czyta to na początku rozmowy, więc nie musisz tego powtarzać w czacie.",
@@ -13618,6 +13620,8 @@
       "mcpServerDown": "Serwer MCP {server} przestał odpowiadać. Agenci z nim powiązani działają bez jego narzędzi, dopóki nie wróci.",
       "mcpServerRecovered": "Serwer MCP {server} znów odpowiada.",
       "housekeepingPausePlanned": "{kind, select, routine {Porządki wstrzymają rutynę „{name}” {day}: nikt nie czytał jej wyników od {days, plural, one {# dnia} few {# dni} many {# dni} other {# dnia}}.} other {Porządki wstrzymają zaplanowane synchronizacje „{name}” {day}: nikt jej nie przeszukiwał od {days, plural, one {# dnia} few {# dni} many {# dni} other {# dnia}}.}}",
+      "housekeepingDigest": "Porządki: {count, plural, one {# rzecz} few {# rzeczy} many {# rzeczy} other {# rzeczy}} do przejrzenia w {org}{priced, select, yes {, około {saving} miesięcznie} other {}}.",
+      "housekeepingDigestOrg": "Porządki: {count, plural, one {# rzecz} few {# rzeczy} many {# rzeczy} other {# rzeczy}} do sprawdzenia w całej organizacji {org}{priced, select, yes {, około {saving} miesięcznie} other {}}.",
       "verdict": {
         "passed": "zaliczony",
         "failed": "niezaliczony",

@@ -8897,6 +8897,8 @@
       "prefMcpServerRecoveredTrigger": "Un serveur qui avait cessé de répondre est revenu, et les agents qui y sont liés retrouvent ses outils.",
       "prefHousekeepingPausePlanned": "Mises en pause prévues par le rangement",
       "prefHousekeepingPausePlannedTrigger": "Une routine ou une base de connaissances dont vous êtes responsable sera mise en pause dans une semaine, car personne ne l'utilise.",
+      "prefHousekeepingDigest": "Récapitulatif hebdomadaire du rangement",
+      "prefHousekeepingDigestTrigger": "Chaque lundi matin : ce que vous pourriez ranger parce que personne ne l’utilise, et ce que cela ferait économiser.",
       "prefArtifactShareRequested": "Demandes de page",
       "prefArtifactShareRequestedTrigger": "Quelqu’un demande à ouvrir ou partager une page que vous possédez, ou modifie les données qu’elle affiche.",
       "agentContext": {
@@ -12142,6 +12144,8 @@
       "mcpServerDown": "Le serveur MCP {server} ne répond plus. Les agents qui y sont liés s’exécutent sans ses outils jusqu’à son retour.",
       "mcpServerRecovered": "Le serveur MCP {server} répond de nouveau.",
       "housekeepingPausePlanned": "{kind, select, routine {Le rangement mettra en pause la routine « {name} » le {day} : personne n'a lu ses résultats depuis {days, plural, one {# jour} other {# jours}}.} other {Le rangement mettra en pause les synchronisations planifiées de « {name} » le {day} : personne ne l'a interrogée depuis {days, plural, one {# jour} other {# jours}}.}}",
+      "housekeepingDigest": "Rangement : {count, plural, one {# élément} other {# éléments}} à examiner dans {org}{priced, select, yes {, environ {saving} par mois} other {}}.",
+      "housekeepingDigestOrg": "Rangement : {count, plural, one {# élément} other {# éléments}} à regarder dans toute l’organisation {org}{priced, select, yes {, environ {saving} par mois} other {}}.",
       "verdict": {
         "passed": "réussi",
         "failed": "échoué",

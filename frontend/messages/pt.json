@@ -9237,6 +9237,8 @@
       "prefMcpServerRecoveredTrigger": "Um servidor que parou de responder voltou, e os agentes vinculados a ele têm novamente suas ferramentas.",
       "prefHousekeepingPausePlanned": "Pausas planeadas pela arrumação",
       "prefHousekeepingPausePlannedTrigger": "Uma rotina ou base de conhecimento pela qual responde será pausada dentro de uma semana porque ninguém a usa.",
+      "prefHousekeepingDigest": "Resumo semanal de arrumação",
+      "prefHousekeepingDigestTrigger": "Todas as segundas-feiras de manhã: o que pode arrumar porque ninguém o usa, e quanto isso pouparia.",
       "prefArtifactShareRequested": "Solicitações de páginas",
       "prefArtifactShareRequestedTrigger": "Alguém pede para abrir ou compartilhar uma página que você possui, ou altera os dados que ela exibe.",
       "agentContext": {
@@ -12721,6 +12723,8 @@
       "mcpServerDown": "O servidor MCP {server} parou de responder. Os agentes vinculados a ele são executados sem as ferramentas dele até que volte.",
       "mcpServerRecovered": "O servidor MCP {server} voltou a responder.",
       "housekeepingPausePlanned": "{kind, select, routine {A arrumação vai pausar a rotina “{name}” em {day}: ninguém lê os resultados há {days, plural, one {# dia} other {# dias}}.} other {A arrumação vai pausar as sincronizações agendadas de “{name}” em {day}: ninguém a pesquisa há {days, plural, one {# dia} other {# dias}}.}}",
+      "housekeepingDigest": "Arrumação: {count, plural, one {# item} other {# itens}} para rever em {org}{priced, select, yes {, cerca de {saving} por mês} other {}}.",
+      "housekeepingDigestOrg": "Arrumação: {count, plural, one {# item} other {# itens}} para ver em toda a organização {org}{priced, select, yes {, cerca de {saving} por mês} other {}}.",
       "verdict": {
         "passed": "aprovado",
         "failed": "reprovado",

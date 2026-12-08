@@ -9353,6 +9353,8 @@
       "prefMcpServerRecoveredTrigger": "A server that stopped answering is back, and agents bound to it have its tools again.",
       "prefHousekeepingPausePlanned": "Planned housekeeping pauses",
       "prefHousekeepingPausePlannedTrigger": "A routine or a knowledge base you answer for will be paused in a week because nobody uses it.",
+      "prefHousekeepingDigest": "Weekly housekeeping digest",
+      "prefHousekeepingDigestTrigger": "Every Monday morning: what you could clean up because nobody uses it, and what that would save.",
       "prefArtifactShareRequested": "Page requests",
       "prefArtifactShareRequestedTrigger": "Someone asks to open or share a page you own, or changes the data it shows.",
       "agentContext": {
@@ -12837,6 +12839,8 @@
       "mcpServerDown": "The MCP server {server} stopped answering. Agents bound to it run without its tools until it is back.",
       "mcpServerRecovered": "The MCP server {server} is answering again.",
       "housekeepingPausePlanned": "{kind, select, routine {Housekeeping will pause the routine “{name}” on {day}: nobody has read its output for {days, plural, one {# day} other {# days}}.} other {Housekeeping will pause the scheduled syncs of “{name}” on {day}: nobody has searched it for {days, plural, one {# day} other {# days}}.}}",
+      "housekeepingDigest": "Housekeeping: {count, plural, one {# thing} other {# things}} to review in {org}{priced, select, yes {, about {saving} a month} other {}}.",
+      "housekeepingDigestOrg": "Housekeeping: {count, plural, one {# thing} other {# things}} to look at across {org}{priced, select, yes {, about {saving} a month} other {}}.",
       "verdict": {
         "passed": "passed",
         "failed": "failed",

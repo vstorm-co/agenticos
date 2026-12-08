@@ -269,6 +269,19 @@ export function wordedSummary(
         days: Number(v("days")),
         day: v("due_on"),
       });
+    case "housekeeping_digest":
+    case "housekeeping_digest_org":
+      return t(
+        params.wording === "housekeeping_digest"
+          ? "kind.housekeepingDigest"
+          : "kind.housekeepingDigestOrg",
+        {
+          count: Number(v("count")),
+          org: v("org_name"),
+          priced: named(v("saving")),
+          saving: v("saving") ? amount(v("saving")) : "",
+        },
+      );
     case "eval_suite_reevaluated": {
       const verdict = (value: string) =>
         VERDICTS.includes(value) ? t(`kind.verdict.${value}`) : value;
