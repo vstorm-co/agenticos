@@ -100,6 +100,27 @@ export async function findKBDocument(kbId: string, filename: string): Promise<KB
  * The counterpart of the download URL above - original bytes there, what the
  * parser made of them here. 404 when no parsed content is available.
  */
+/** One knowledge base document, as the listing shows it. */
+export async function getKBDocument(kbId: string, docId: string): Promise<KBDocument> {
+  return apiClient.get<KBDocument>(`/kb/${kbId}/documents/${docId}`);
+}
+
+/**
+ * Parse a stored original for a preview, without indexing it.
+ *
+ * The file is read with the settings it was uploaded with; the result is the
+ * parsed-text snapshot `getParsedKBDocument` serves, and nothing reaches the
+ * vector store until `indexKBDocument`. Refused (400) while a parse is running.
+ */
+export async function parseKBDocument(docId: string): Promise<void> {
+  await apiClient.post(`/rag/documents/${docId}/parse`);
+}
+
+/** Index a stored original with the settings it was uploaded with. */
+export async function indexKBDocument(docId: string): Promise<void> {
+  await apiClient.post(`/rag/documents/${docId}/retry`);
+}
+
 export async function getParsedKBDocument(kbId: string, docId: string): Promise<KBParsedContent> {
   return apiClient.get<KBParsedContent>(`/kb/${kbId}/documents/${docId}/parsed`);
 }

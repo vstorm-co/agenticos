@@ -425,3 +425,23 @@ async def test_an_index_after_a_preview_reuses_its_picture_descriptions(
         )
 
     assert worker.build.await_args.kwargs["remember_descriptions"] is True
+
+
+def test_a_polled_document_reports_its_preview_parse(session) -> None:
+    document = _stored(
+        parse_state=ParseState.PARSED,
+        parsed_content_path="rag/handbooks/_parsed/policy.jsonl",
+        filesize=10,
+        error_message=None,
+        vector_document_id=None,
+        chunk_count=0,
+        created_at=None,
+        completed_at=None,
+        organizational_unit=None,
+        ingestion_warnings=None,
+        embedding_model=None,
+    )
+
+    item = RAGDocumentService(session).tracked(document)
+
+    assert (item.parse_state, item.has_parsed_content) == ("parsed", True)

@@ -528,6 +528,26 @@ opened. Keeping the pool for the API is what bounds this: `NullPool` opens a
 connection per checkout and caps nothing, where the pool queues at
 `DB_POOL_SIZE + DB_MAX_OVERFLOW`.
 
+### Parse before indexing { #parse-before-indexing }
+
+Files added on a knowledge base's page are stored first and open in an upload
+preview. **Parse** runs the collection's parser and splitter without embedding
+anything, and the preview shows each file beside what it became, chunk by
+numbered chunk. **Index** sends the batch on; closing the preview keeps the
+files stored, to index later from the document list.
+
+Over the API, `POST /kb/{kb_id}/documents?index=false` stores the file as
+`stored` and queues nothing. `POST /rag/documents/{doc_id}/parse` answers 202
+and queues a `parse-document` job, which writes the parsed-text snapshot that
+`GET /kb/{kb_id}/documents/{doc_id}/parsed` serves. The document's
+`parse_state` reads `parsing`, `parsed` or `failed`;
+`GET /kb/{kb_id}/documents/{doc_id}` returns that one row to poll.
+`POST /rag/documents/{doc_id}/retry` indexes it.
+
+Indexing parses the file again. LlamaParse and Docling are billed for both
+parses; picture descriptions from the preview are reused, whatever the
+collection's **Remember picture descriptions** setting says.
+
 ### Supported formats
 
 `.txt` and `.md` are read by the built-in text reader whatever the collection's

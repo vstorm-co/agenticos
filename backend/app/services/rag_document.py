@@ -175,6 +175,10 @@ class RAGDocumentService:
         counts = await rag_document_repo.ingestion_counts_for_kb(self.db, kb_id)
         return _ingestion_status(counts)
 
+    def tracked(self, doc: RAGDocument) -> RAGTrackedDocumentItem:
+        """One document as the listings show it, for a caller that polls a single row."""
+        return _tracked_item(doc)
+
     async def get_document(self, doc_id: str) -> RAGDocument:
         """Get a RAG document by ID.
 

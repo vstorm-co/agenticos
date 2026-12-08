@@ -1,5 +1,5 @@
 ---
-source_sha: "1b6b46e9cb1a"
+source_sha: "38eecac47604"
 ---
 
 # Dateiverarbeitung { #file-processing }
@@ -590,6 +590,28 @@ teilen, gibt dem zweiten eine Verbindung, die der erste geöffnet hat. Den Pool
 für die API zu behalten begrenzt das: `NullPool` öffnet eine Verbindung je
 Entnahme und deckelt nichts, während der Pool bei
 `DB_POOL_SIZE + DB_MAX_OVERFLOW` in eine Warteschlange geht.
+
+### Vor dem Indexieren parsen { #parse-before-indexing }
+
+Auf der Seite einer Wissensdatenbank hinzugefügte Dateien werden zuerst
+gespeichert und öffnen sich in einer Upload-Vorschau. **Parsen** führt den
+Parser und die Aufteilung der Sammlung aus, ohne etwas einzubetten, und die
+Vorschau zeigt jede Datei neben dem, was aus ihr wurde, Chunk für nummerierten
+Chunk. **Indexieren** schickt den Stapel weiter; wer die Vorschau schließt,
+behält die Dateien gespeichert und kann sie später aus der Dokumentliste
+indexieren.
+
+Über die API speichert `POST /kb/{kb_id}/documents?index=false` die Datei als
+`stored` und reiht nichts ein. `POST /rag/documents/{doc_id}/parse` antwortet
+mit 202 und reiht einen `parse-document`-Job ein, der den Schnappschuss des
+geparsten Texts schreibt, den `GET /kb/{kb_id}/documents/{doc_id}/parsed`
+ausliefert. `parse_state` des Dokuments lautet `parsing`, `parsed` oder
+`failed`; `GET /kb/{kb_id}/documents/{doc_id}` liefert genau diese Zeile zum
+Abfragen. `POST /rag/documents/{doc_id}/retry` indexiert es.
+
+Das Indexieren parst die Datei erneut. LlamaParse und Docling berechnen beide
+Durchläufe; Bildbeschreibungen aus der Vorschau werden wiederverwendet,
+unabhängig von der Einstellung **Bildbeschreibungen merken** der Sammlung.
 
 ### Unterstützte Formate { #supported-formats }
 

@@ -44,6 +44,7 @@ from app.schemas.rag import (
     RAGParsedContent,
     RAGSyncLogList,
     RAGSyncResponse,
+    RAGTrackedDocumentItem,
     RAGTrackedDocumentList,
 )
 from app.schemas.sync_source import (
@@ -306,6 +307,26 @@ async def upload_kb_document(
         knowledge_base_id=kb.id,
         index=index,
     )
+
+
+@router.get("/{kb_id}/documents/{doc_id}", response_model=RAGTrackedDocumentItem)
+async def get_kb_document(
+    kb_id: UUID,
+    doc_id: UUID,
+    service: KnowledgeBaseSvc,
+    rag_doc_svc: RAGDocumentSvc,
+    access: CollectionAccessSvc,
+    ctx: Auth,
+) -> Any:
+    """One KB document, as the listing shows it.
+
+    What the console polls while a stored upload is parsed for its preview:
+    the document may sit on any page of the listing, and only its own row
+    says whether the parse is still running, finished or failed.
+    """
+    kb = await service.get(kb_id, ctx=ctx)
+    doc = await access.kb_document(kb, str(doc_id))
+    return rag_doc_svc.tracked(doc)
 
 
 @router.get("/{kb_id}/documents/{doc_id}/download", response_model=None)

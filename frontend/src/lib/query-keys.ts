@@ -853,6 +853,10 @@ export const qk = {
     // stored parse does not change, so the second tab must not fetch it again.
     documentParsed: (id: string, documentId: string) =>
       ["kb", id, "documents", documentId, "parsed"] as const,
+    // One document's row, polled by the upload preview while its parse runs:
+    // the listing pages, and the file just added may not be on the loaded one.
+    documentRow: (id: string, documentId: string) =>
+      ["kb", id, "documents", documentId, "row"] as const,
     // A document found by the name a citation gave it, under the base's
     // documents so an upload or a delete there refreshes what it resolves to.
     documentNamed: (id: string, filename: string) =>

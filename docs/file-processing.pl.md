@@ -1,5 +1,5 @@
 ---
-source_sha: "1b6b46e9cb1a"
+source_sha: "38eecac47604"
 ---
 
 # Przetwarzanie plików { #file-processing }
@@ -552,6 +552,26 @@ workerze podaje drugiej połączenie otwarte przez pierwszą. Zachowanie puli dl
 API jest tym, co to ogranicza: `NullPool` otwiera połączenie na każde pobranie
 i niczego nie limituje, podczas gdy pula kolejkuje przy
 `DB_POOL_SIZE + DB_MAX_OVERFLOW`.
+
+### Parsowanie przed indeksowaniem { #parse-before-indexing }
+
+Pliki dodane na stronie bazy wiedzy są najpierw zapisywane i otwierają się w
+podglądzie przesyłania. **Parsuj** uruchamia parser i podział kolekcji bez
+tworzenia embeddingów, a podgląd pokazuje każdy plik obok tego, czym się stał,
+chunk po ponumerowanym chunku. **Indeksuj** wysyła paczkę dalej; zamknięcie
+podglądu zostawia pliki zapisane, do zaindeksowania później z listy dokumentów.
+
+Przez API `POST /kb/{kb_id}/documents?index=false` zapisuje plik ze statusem
+`stored` i niczego nie kolejkuje. `POST /rag/documents/{doc_id}/parse`
+odpowiada 202 i kolejkuje zadanie `parse-document`, które zapisuje migawkę
+sparsowanego tekstu serwowaną przez `GET /kb/{kb_id}/documents/{doc_id}/parsed`.
+Pole `parse_state` dokumentu ma wartość `parsing`, `parsed` albo `failed`;
+`GET /kb/{kb_id}/documents/{doc_id}` zwraca ten jeden wiersz do odpytywania.
+`POST /rag/documents/{doc_id}/retry` go indeksuje.
+
+Indeksowanie parsuje plik ponownie. LlamaParse i Docling naliczają opłatę za
+oba parsowania; opisy obrazów z podglądu są używane ponownie, niezależnie od
+ustawienia **Zapamiętuj opisy obrazów** w kolekcji.
 
 ### Obsługiwane formaty { #supported-formats }
 

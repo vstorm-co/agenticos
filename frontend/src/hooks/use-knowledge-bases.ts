@@ -138,6 +138,20 @@ export function useKnowledgeBases() {
 /** Documents fetched per page. Backend `/kb/{id}/documents` caps `limit` at 100. */
 const DOCS_PAGE_SIZE = 20;
 
+/** The tracked document an upload answered with (`RAGIngestResponse.id`), if it said. */
+function uploadedDocumentId(body: string): string | undefined {
+  try {
+    const parsed: unknown = JSON.parse(body);
+    if (typeof parsed === "object" && parsed !== null && "id" in parsed) {
+      const { id } = parsed;
+      if (typeof id === "string") return id;
+    }
+  } catch {
+    /* an empty or non-JSON success body names no document */
+  }
+  return undefined;
+}
+
 /**
  * Which of the detail page's side queries failed on the last refresh.
  *
@@ -462,9 +476,20 @@ export function useKBDetail(id: string | null) {
     [id, activeOrgId, stillSameTenant, queryClient, t],
   );
 
+  /**
+   * Upload one file, resolving with the tracked document's id.
+   *
+   * `index: false` keeps it as a stored original for the upload preview to
+   * parse and index; that dialog shows each file's state, so no toast is raised.
+   */
   const uploadDocument = useCallback(
-    async (file: File, override?: IngestionOverride, organizationalUnit?: string) => {
-      if (!id) return;
+    async (
+      file: File,
+      override?: IngestionOverride,
+      organizationalUnit?: string,
+      { index = true }: { index?: boolean } = {},
+    ): Promise<string | undefined> => {
+      if (!id) return undefined;
       const startedIn = activeOrgId;
       const uploadId = `${uploadIdRef.current++}`;
       setUploadProgress((prev) => [...prev, { uploadId, filename: file.name, percent: 0 }]);
@@ -495,9 +520,12 @@ export function useKBDetail(id: string | null) {
         // Use XHR (not fetch) so we can read real byte-level upload progress via
         // upload.onprogress. The BFF route forwards the multipart body raw to
         // FastAPI's UploadFile handler, same as the old fetch path.
-        await new Promise<void>((resolve, reject) => {
+        const documentId = await new Promise<string | undefined>((resolve, reject) => {
           const xhr = new XMLHttpRequest();
-          xhr.open("POST", `/api/kb/${id}/documents`);
+          xhr.open(
+            "POST",
+            index ? `/api/kb/${id}/documents` : `/api/kb/${id}/documents?index=false`,
+          );
           xhr.withCredentials = true;
           // XHR is here for byte-level progress, which `fetch` cannot report -
           // but going around `apiClient` means going around the header it
@@ -518,7 +546,7 @@ export function useKBDetail(id: string | null) {
           xhr.upload.onload = () => setPercent(100);
           xhr.onload = () => {
             if (xhr.status >= 200 && xhr.status < 300) {
-              resolve();
+              resolve(uploadedDocumentId(xhr.responseText));
             } else {
               // The backend answers `{"error": {...}}` and this looked for
               // `detail`, so every refusal an upload can produce - an
@@ -539,8 +567,9 @@ export function useKBDetail(id: string | null) {
           xhr.onerror = () => reject(new ApiError(0, t("uploadFailed")));
           xhr.send(formData);
         });
-        toast.success(t("uploaded", { name: file.name }));
+        if (index) toast.success(t("uploaded", { name: file.name }));
         await refresh();
+        return documentId;
       } catch (e) {
         const msg = getErrorMessage(e, tErrors, t("uploadFailed"));
         toast.error(msg);

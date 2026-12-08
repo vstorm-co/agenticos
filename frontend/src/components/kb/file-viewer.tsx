@@ -315,7 +315,7 @@ function Fact({
  * `.trim()` here could reproduce, and it must not be shown as a document that parsed
  * fine.
  */
-function NothingReadable({ parsed }: { parsed: KBParsedContent }) {
+export function NothingReadable({ parsed }: { parsed: KBParsedContent }) {
   const t = useTranslations("kb");
 
   return (
@@ -344,14 +344,41 @@ function NothingReadable({ parsed }: { parsed: KBParsedContent }) {
  * Chunks render separately with hairline dividers rather than joined, because that is
  * what was actually indexed: adjacent chunks repeat their configured overlap, and a
  * silent join would present the duplication as a parse bug.
+ *
+ * `numbered` frames each chunk with its number and length - the upload preview's
+ * question is where the splitter cut, which a hairline answers less plainly.
  */
-function ParsedPages({ parsed }: { parsed: KBParsedContent }) {
+export function ParsedPages({
+  parsed,
+  numbered = false,
+}: {
+  parsed: KBParsedContent;
+  numbered?: boolean;
+}) {
   const t = useTranslations("kb");
   const multiPage = parsed.pages.length > 1 || (parsed.pages[0]?.page_num ?? 1) !== 1;
+  // Where each page's chunks start counting, so the numbers run across the document.
+  const firstChunk = parsed.pages.reduce<number[]>(
+    (starts, page, index) => [
+      ...starts,
+      index === 0 ? 1 : starts[index - 1]! + parsed.pages[index - 1]!.chunks.length,
+    ],
+    [],
+  );
 
   return (
     <div>
-      <ParseFacts parsed={parsed} />
+      <ParseFacts
+        parsed={parsed}
+        characters={
+          numbered
+            ? parsed.pages.reduce(
+                (total, page) => total + page.chunks.reduce((sum, chunk) => sum + chunk.length, 0),
+                0,
+              )
+            : undefined
+        }
+      />
       {/* Under the facts rather than joined to them: it is the one thing here that
           is a caveat rather than a number, and it explains something visible a few
           lines down - the same words repeated across a chunk boundary. */}
@@ -359,7 +386,7 @@ function ParsedPages({ parsed }: { parsed: KBParsedContent }) {
         <p className="text-muted-foreground/80 pt-2 text-xs">{t("overlapRepeats")}</p>
       )}
       <div className="space-y-6 py-4">
-        {parsed.pages.map((page) => (
+        {parsed.pages.map((page, pageIndex) => (
           <section key={page.page_num}>
             {multiPage && (
               <p className="text-muted-foreground mb-2 text-xs font-medium tracking-wide uppercase">
@@ -371,15 +398,33 @@ function ParsedPages({ parsed }: { parsed: KBParsedContent }) {
                 {t("pageParsedNothingReadable")}
               </p>
             )}
-            <div className="divide-border divide-y">
-              {page.chunks.map((chunk, index) => (
-                <div key={index} className="py-4 first:pt-0 last:pb-0">
-                  <div className="prose prose-sm dark:prose-invert max-w-none">
-                    <MarkdownContent content={chunk} />
+            {numbered ? (
+              <ol className="space-y-3">
+                {page.chunks.map((chunk, index) => (
+                  <li key={index} className="border-border rounded-lg border">
+                    <p className="text-muted-foreground border-border bg-muted/40 flex items-center justify-between gap-2 border-b px-3 py-1.5 font-mono text-xs">
+                      <span>
+                        {t("chunkNumber", { number: (firstChunk[pageIndex] ?? 1) + index })}
+                      </span>
+                      <span>{t("characterCount", { count: chunk.length })}</span>
+                    </p>
+                    <div className="prose prose-sm dark:prose-invert max-w-none px-3 py-2">
+                      <MarkdownContent content={chunk} />
+                    </div>
+                  </li>
+                ))}
+              </ol>
+            ) : (
+              <div className="divide-border divide-y">
+                {page.chunks.map((chunk, index) => (
+                  <div key={index} className="py-4 first:pt-0 last:pb-0">
+                    <div className="prose prose-sm dark:prose-invert max-w-none">
+                      <MarkdownContent content={chunk} />
+                    </div>
                   </div>
-                </div>
-              ))}
-            </div>
+                ))}
+              </div>
+            )}
           </section>
         ))}
       </div>

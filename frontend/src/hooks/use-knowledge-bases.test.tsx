@@ -811,7 +811,7 @@ describe("uploading a document", () => {
     serveDetail();
     const { result } = renderHook(() => useKBDetail("kb-1"), { wrapper });
 
-    let upload: Promise<void>;
+    let upload: Promise<string | undefined>;
     await act(async () => {
       upload = result.current.uploadDocument(new File(["x"], "a.pdf"));
       await sent();
@@ -839,7 +839,7 @@ describe("uploading a document", () => {
     serveDetail();
     const { result } = renderHook(() => useKBDetail("kb-1"), { wrapper });
 
-    let upload: Promise<void>;
+    let upload: Promise<string | undefined>;
     await act(async () => {
       upload = result.current.uploadDocument(new File(["x"], "a.pdf"));
       await sent();
@@ -874,6 +874,28 @@ describe("uploading a document", () => {
       await upload;
     });
     expect((xhr(1).send.mock.calls[0]![0] as FormData).get("ingestion")).toBe('{"ocr":true}');
+  });
+
+  it("stores a file without indexing it, and answers with its document", async () => {
+    // The upload preview parses and indexes the file afterwards; it needs the id
+    // to do either, and shows each file's state itself, so no toast is raised.
+    serveDetail();
+    const { result } = renderHook(() => useKBDetail("kb-1"), { wrapper });
+
+    let documentId: string | undefined;
+    await act(async () => {
+      const upload = result.current.uploadDocument(new File(["x"], "a.pdf"), {}, "", {
+        index: false,
+      });
+      const request = await sent(0);
+      request.responseText = JSON.stringify({ id: "doc-7", status: "stored" });
+      request.onload!();
+      documentId = await upload;
+    });
+
+    expect(xhr(0).open).toHaveBeenCalledWith("POST", "/api/kb/kb-1/documents?index=false");
+    expect(documentId).toBe("doc-7");
+    expect(toast.success).not.toHaveBeenCalled();
   });
 
   it("sends the organizational unit only when one was named", async () => {

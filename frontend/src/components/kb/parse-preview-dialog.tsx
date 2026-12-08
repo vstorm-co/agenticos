@@ -1,0 +1,463 @@
+"use client";
+
+import { useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useCallback, useRef, useState, type ReactNode } from "react";
+import { CheckCircle2, CircleDashed, FileText, Loader2, TriangleAlert, X } from "lucide-react";
+import { useTranslations } from "next-intl";
+import { toast } from "sonner";
+
+import { FileContent } from "@/components/files/file-content";
+import { NothingReadable, ParsedPages } from "@/components/kb/file-viewer";
+import {
+  Button,
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui";
+import { getErrorMessage } from "@/lib/api-error";
+import { DIALOG_WINDOW } from "@/lib/dialog-sizes";
+import { resolveFileKind } from "@/lib/file-kinds";
+import { qk } from "@/lib/query-keys";
+import {
+  getKBDocument,
+  getParsedKBDocument,
+  indexKBDocument,
+  kbDocumentAccess,
+  parseKBDocument,
+} from "@/lib/rag-api";
+import { cn } from "@/lib/utils";
+import type { KBDocument } from "@/types";
+
+/** One file added to the preview: in flight, stored, or refused by the upload. */
+export interface StagedFile {
+  key: string;
+  filename: string;
+  upload: "uploading" | "stored" | "failed";
+  /** The tracked document, once the upload answered with one. */
+  documentId?: string;
+  error?: string;
+}
+
+/**
+ * The files the upload preview holds, uploaded one after another as stored originals.
+ *
+ * Kept by the page rather than the dialog because the page is where files arrive -
+ * its button, its file input and a drag onto it - and a second batch dropped while
+ * the dialog is open joins the first instead of replacing it.
+ */
+export function useStagedUploads(upload: (file: File) => Promise<string | undefined>) {
+  const [items, setItems] = useState<StagedFile[]>([]);
+  const nextKey = useRef(0);
+
+  const settle = (key: string, change: Partial<StagedFile>) =>
+    setItems((prev) => prev.map((item) => (item.key === key ? { ...item, ...change } : item)));
+
+  const add = useCallback(
+    async (files: File[]) => {
+      const staged = files.map((file) => ({
+        file,
+        item: { key: `${nextKey.current++}`, filename: file.name, upload: "uploading" as const },
+      }));
+      setItems((prev) => [...prev, ...staged.map(({ item }) => item)]);
+      for (const {
+        file,
+        item: { key },
+      } of staged) {
+        try {
+          const documentId = await upload(file);
+          settle(key, documentId ? { upload: "stored", documentId } : { upload: "failed" });
+        } catch (error) {
+          settle(key, {
+            upload: "failed",
+            error: error instanceof Error ? error.message : undefined,
+          });
+        }
+      }
+    },
+    [upload],
+  );
+
+  const remove = useCallback(
+    (key: string) => setItems((prev) => prev.filter((item) => item.key !== key)),
+    [],
+  );
+  const clear = useCallback(() => setItems([]), []);
+
+  return { items, add, remove, clear };
+}
+
+/** A staged file the server has stored, so it has a document to parse and index. */
+type StoredFile = StagedFile & { documentId: string };
+
+function isStored(item: StagedFile): item is StoredFile {
+  return item.documentId !== undefined;
+}
+
+type FileState = "uploading" | "uploadFailed" | "stored" | "parsing" | "parsed" | "parseFailed";
+
+function fileState(item: StagedFile, row: KBDocument | undefined): FileState {
+  if (item.upload === "uploading") return "uploading";
+  if (item.upload === "failed") return "uploadFailed";
+  if (row?.parse_state === "parsing") return "parsing";
+  if (row?.parse_state === "parsed") return "parsed";
+  if (row?.parse_state === "failed") return "parseFailed";
+  return "stored";
+}
+
+const POLL_MS = 1500;
+
+interface ParsePreviewDialogProps {
+  kbId: string;
+  kbName: string;
+  items: StagedFile[];
+  /** Take one file out of the batch, deleting its stored original if there is one. */
+  onRemove: (item: StagedFile) => void;
+  onClose: () => void;
+  /** After the batch was queued for indexing, so the page can show it indexing. */
+  onIndexed: () => void;
+}
+
+/**
+ * Upload, parse, look, then index.
+ *
+ * Files land here as stored originals: kept, but not in the index. "Parse" runs the
+ * collection's parser and splitter without embedding anything, and each file can
+ * then be read beside what it became - the chunks numbered, because where the
+ * splitter cut is half of what decides a retrieval. "Index" sends the batch on;
+ * closing keeps the files stored, to index later from the list.
+ */
+export function ParsePreviewDialog({
+  kbId,
+  kbName,
+  items,
+  onRemove,
+  onClose,
+  onIndexed,
+}: ParsePreviewDialogProps) {
+  const t = useTranslations("kb");
+  const tErrors = useTranslations("errors");
+  const queryClient = useQueryClient();
+  const [selectedKey, setSelectedKey] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  const rows = useQueries({
+    queries: items.filter(isStored).map(({ documentId }) => ({
+      queryKey: qk.kb.documentRow(kbId, documentId),
+      queryFn: () => getKBDocument(kbId, documentId),
+      refetchInterval: (query: { state: { data?: KBDocument } }) =>
+        query.state.data?.parse_state === "parsing" ? POLL_MS : false,
+    })),
+  });
+  const rowById = new Map<string, KBDocument>();
+  for (const { data } of rows) if (data) rowById.set(data.id, data);
+  const rowOf = (item: StagedFile) =>
+    item.documentId === undefined ? undefined : rowById.get(item.documentId);
+
+  const states = items.map((item) => ({ item, state: fileState(item, rowOf(item)) }));
+  const selected = items.find((item) => item.key === selectedKey) ?? items[0];
+  const storedIn = (...wanted: FileState[]) =>
+    states.flatMap(({ item, state }) => (isStored(item) && wanted.includes(state) ? [item] : []));
+  const parsable = storedIn("stored", "parseFailed");
+  // A file still parsing counts: the button waits for it rather than leaving it out.
+  const indexable = storedIn("stored", "parsed", "parseFailed", "parsing");
+  const settling = states.some(({ state }) => state === "uploading" || state === "parsing");
+
+  const parse = async (targets: StoredFile[]) => {
+    setBusy(true);
+    try {
+      for (const { documentId } of targets) {
+        try {
+          await parseKBDocument(documentId);
+          // A stored parse is cached forever; this one replaces it.
+          queryClient.removeQueries({ queryKey: qk.kb.documentParsed(kbId, documentId) });
+          await queryClient.invalidateQueries({
+            queryKey: qk.kb.documentRow(kbId, documentId),
+          });
+        } catch (error) {
+          toast.error(getErrorMessage(error, tErrors));
+        }
+      }
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const index = async () => {
+    setBusy(true);
+    let queued = 0;
+    try {
+      for (const { documentId } of indexable) {
+        try {
+          await indexKBDocument(documentId);
+          queued += 1;
+        } catch (error) {
+          toast.error(getErrorMessage(error, tErrors));
+        }
+      }
+    } finally {
+      setBusy(false);
+    }
+    if (queued > 0) {
+      toast.success(t("previewIndexQueued", { count: queued }));
+      onIndexed();
+      onClose();
+    }
+  };
+
+  return (
+    <Dialog open onOpenChange={(next) => !next && onClose()}>
+      <DialogContent className={DIALOG_WINDOW}>
+        <DialogHeader className="shrink-0 pr-10">
+          <DialogTitle className="truncate">{t("previewTitle", { name: kbName })}</DialogTitle>
+          <DialogDescription>{t("previewDescription")}</DialogDescription>
+        </DialogHeader>
+
+        <div className="grid min-h-0 flex-1 grid-rows-[auto_minmax(0,1fr)] gap-3 md:grid-cols-[16rem_minmax(0,1fr)] md:grid-rows-1">
+          <ul
+            className="border-border max-h-40 scrollbar-thin space-y-1 overflow-y-auto rounded-lg border p-1 md:max-h-none"
+            aria-label={t("previewFiles")}
+          >
+            {states.map(({ item, state }) => (
+              <li key={item.key} className="group flex items-center gap-1">
+                <button
+                  type="button"
+                  aria-current={item.key === selected?.key ? "true" : undefined}
+                  onClick={() => setSelectedKey(item.key)}
+                  className={cn(
+                    "hover:bg-muted flex min-w-0 flex-1 items-center gap-2 rounded-md px-2 py-1.5 text-left",
+                    item.key === selected?.key && "bg-muted",
+                  )}
+                >
+                  <StateIcon state={state} />
+                  <span className="min-w-0 flex-1">
+                    <span className="text-foreground block truncate text-sm">{item.filename}</span>
+                    <StateLabel state={state} row={rowOf(item)} />
+                  </span>
+                </button>
+                {state !== "uploading" && state !== "parsing" && (
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="h-7 w-7 shrink-0"
+                    aria-label={t("previewRemove", { name: item.filename })}
+                    disabled={busy}
+                    onClick={() => onRemove(item)}
+                  >
+                    <X className="h-3.5 w-3.5" />
+                  </Button>
+                )}
+              </li>
+            ))}
+          </ul>
+
+          {selected !== undefined && (
+            <SelectedFile
+              key={selected.key}
+              kbId={kbId}
+              item={selected}
+              row={rowOf(selected)}
+              state={fileState(selected, rowOf(selected))}
+              busy={busy}
+              onParse={() => {
+                if (isStored(selected)) void parse([selected]);
+              }}
+            />
+          )}
+        </div>
+
+        <DialogFooter className="shrink-0 items-center gap-2 sm:justify-between">
+          <p className="text-muted-foreground text-xs">{t("previewCloseHint")}</p>
+          <div className="flex flex-wrap justify-end gap-2">
+            <Button variant="ghost" onClick={onClose}>
+              {t("previewClose")}
+            </Button>
+            <Button
+              variant="outline"
+              disabled={busy || parsable.length === 0}
+              onClick={() => void parse(parsable)}
+            >
+              {t("previewParseAll")}
+            </Button>
+            <Button
+              disabled={busy || settling || indexable.length === 0}
+              onClick={() => void index()}
+            >
+              {busy && <Loader2 className="h-4 w-4 animate-spin" />}
+              {t("previewIndex", { count: indexable.length })}
+            </Button>
+          </div>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+function StateLabel({ state, row }: { state: FileState; row: KBDocument | undefined }) {
+  const t = useTranslations("kb");
+  const label = {
+    uploading: t("previewUploading"),
+    uploadFailed: t("previewUploadFailed"),
+    stored: t("previewNotParsed"),
+    parsing: t("previewParsing"),
+    parseFailed: t("previewParseFailed"),
+    parsed: row?.parser ? `${t("parsed")} · ${row.parser}` : t("parsed"),
+  }[state];
+  return <span className="text-muted-foreground block text-xs">{label}</span>;
+}
+
+function StateIcon({ state }: { state: FileState }) {
+  if (state === "uploading" || state === "parsing")
+    return <Loader2 className="text-muted-foreground h-4 w-4 shrink-0 animate-spin" />;
+  if (state === "uploadFailed" || state === "parseFailed")
+    return <TriangleAlert className="text-destructive h-4 w-4 shrink-0" />;
+  if (state === "parsed") return <CheckCircle2 className="text-success h-4 w-4 shrink-0" />;
+  return <CircleDashed className="text-muted-foreground h-4 w-4 shrink-0" />;
+}
+
+/** The selected file: the original on one side, what the parser made of it on the other. */
+function SelectedFile({
+  kbId,
+  item,
+  row,
+  state,
+  busy,
+  onParse,
+}: {
+  kbId: string;
+  item: StagedFile;
+  row: KBDocument | undefined;
+  state: FileState;
+  busy: boolean;
+  onParse: () => void;
+}) {
+  const t = useTranslations("kb");
+
+  if (state === "uploading")
+    return (
+      <Placeholder
+        icon={<Loader2 className="h-5 w-5 animate-spin" />}
+        title={t("previewUploading")}
+      />
+    );
+  if (state === "uploadFailed" || item.documentId === undefined)
+    return (
+      <Placeholder
+        icon={<TriangleAlert className="text-destructive h-5 w-5" />}
+        title={t("previewUploadFailed")}
+        detail={item.error}
+      />
+    );
+
+  return (
+    <div className="grid min-h-0 gap-3 lg:grid-cols-2">
+      <Pane title={t("previewOriginal")}>
+        <FileContent
+          access={kbDocumentAccess(kbId, { id: item.documentId, filename: item.filename })}
+          kind={resolveFileKind(item.filename, row?.filetype)}
+          name={item.filename}
+          bare
+        />
+      </Pane>
+      <Pane
+        title={t("previewParsedTitle")}
+        action={
+          state === "stored" || state === "parsed" || state === "parseFailed" ? (
+            <Button
+              size="sm"
+              variant={state === "stored" ? "default" : "outline"}
+              disabled={busy}
+              onClick={onParse}
+            >
+              {state === "stored" ? t("previewParse") : t("previewParseAgain")}
+            </Button>
+          ) : undefined
+        }
+      >
+        {state === "stored" && (
+          <Placeholder
+            icon={<FileText className="h-5 w-5" />}
+            title={t("previewNotParsed")}
+            detail={t("previewNotParsedHint")}
+          />
+        )}
+        {state === "parsing" && (
+          <Placeholder
+            icon={<Loader2 className="h-5 w-5 animate-spin" />}
+            title={t("previewParsing")}
+            detail={t("previewParsingHint")}
+          />
+        )}
+        {state === "parseFailed" && (
+          <Placeholder
+            icon={<TriangleAlert className="text-destructive h-5 w-5" />}
+            title={t("previewParseFailed")}
+            detail={row?.error_message ?? undefined}
+          />
+        )}
+        {state === "parsed" && <ParsedPreview kbId={kbId} documentId={item.documentId} />}
+      </Pane>
+    </div>
+  );
+}
+
+function ParsedPreview({ kbId, documentId }: { kbId: string; documentId: string }) {
+  const t = useTranslations("kb");
+  const tErrors = useTranslations("errors");
+  const { data: parsed, error } = useQuery({
+    queryKey: qk.kb.documentParsed(kbId, documentId),
+    queryFn: () => getParsedKBDocument(kbId, documentId),
+    staleTime: Infinity,
+    retry: false,
+  });
+
+  if (error !== null)
+    return (
+      <Placeholder
+        icon={<TriangleAlert className="text-destructive h-5 w-5" />}
+        title={t("failedLoadParsedContent")}
+        detail={getErrorMessage(error, tErrors)}
+      />
+    );
+  if (parsed === undefined)
+    return (
+      <Placeholder
+        icon={<Loader2 className="h-5 w-5 animate-spin" />}
+        title={t("previewParsing")}
+      />
+    );
+  if (!parsed.has_text) return <NothingReadable parsed={parsed} />;
+  return <ParsedPages parsed={parsed} numbered />;
+}
+
+function Pane({
+  title,
+  action,
+  children,
+}: {
+  title: string;
+  action?: ReactNode;
+  children: ReactNode;
+}) {
+  return (
+    <section className="border-border flex min-h-0 flex-col overflow-hidden rounded-lg border">
+      <header className="border-border flex min-h-11 shrink-0 items-center justify-between gap-2 border-b px-3 py-1.5">
+        <h3 className="text-foreground text-sm font-medium">{title}</h3>
+        {action}
+      </header>
+      <div className="min-h-0 flex-1 scrollbar-thin overflow-y-auto px-3">{children}</div>
+    </section>
+  );
+}
+
+function Placeholder({ icon, title, detail }: { icon: ReactNode; title: string; detail?: string }) {
+  return (
+    <div className="text-muted-foreground flex h-full flex-col items-center justify-center gap-2 px-6 py-10 text-center">
+      {icon}
+      <p className="text-foreground text-sm font-medium">{title}</p>
+      {detail && <p className="max-w-md text-xs">{detail}</p>}
+    </div>
+  );
+}

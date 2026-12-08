@@ -27,6 +27,7 @@ Two things are versioned separately from this file and worth knowing about:
 - **Remember picture descriptions** is a new setting for a knowledge base, in Knowledge → Ingestion settings and as `image_description.cache_descriptions` in the collection's configuration and in an upload's override. Off by default. When on, retrying or reindexing the same document reuses what the model said about its pictures instead of paying for them again; a sync opens a new document row on every run, so it does not benefit.
 - PyMuPDF describes figures drawn out of lines and shapes, such as wiring diagrams and flow charts, while image description is on. Before, such a figure was lost and its labels came out as loose words; now it is rendered as a picture, its labels go with it, and lines PyMuPDF read as a table inside it no longer come out as one.
 - **Remove headers and footers** is a new PyMuPDF setting for a knowledge base, in Knowledge → Ingestion settings and as `pymupdf_remove_headers_footers` in the collection's configuration and in an upload's override. On by default. Numbers are now ignored when headers and footers are matched, so a footer carrying the page number is dropped too; turn the setting off to keep every line.
+- Files added on a knowledge base's page open in an upload preview instead of indexing straight away. **Parse** shows each file beside its parsed text, split into numbered chunks, without indexing anything; **Index** then indexes the batch. Over the API, `POST /kb/{kb_id}/documents?index=false` stores a file without indexing it, `POST /rag/documents/{doc_id}/parse` parses it for a preview, `GET /kb/{kb_id}/documents/{doc_id}` returns one document, and documents carry `parse_state`. Indexing parses the file again, so LlamaParse and Docling bill both parses.
 - A document shows how many of its pictures could not be described. `GET` on a knowledge base's documents carries `ingestion_warnings.image_description` with `failed` and `total`; it is empty when every picture was described, and a retry clears it.
 
 ### Fixed
@@ -46,6 +47,7 @@ Two things are versioned separately from this file and worth knowing about:
 - Knowledge bases on the markdown chunking strategy get different chunk text on their next ingest wherever a line had tabs, leading or trailing spaces, no-break spaces or private-use characters, because lines are no longer stripped or filtered.
 - Docling results are now read up to `DOCLING_MAX_RESULT_MB` (default 256, at least 1); a larger result refuses the document and names the setting. With image description on, pictures come inside the result, so a long, picture-heavy document needs a larger value and a worker with the memory for it (the result is parsed in memory, about twice its size).
 - The migration `0418_rag_picture_warn_cache` adds the `rag_documents.ingestion_warnings` column and the `rag_image_descriptions` table. It runs with the usual upgrade and changes no existing row.
+- The migration `0419_rag_document_parse_state` adds the nullable `rag_documents.parse_state` column. It runs with the usual upgrade and changes no existing row.
 
 ## [1.111.0] - 2026-12-06
 

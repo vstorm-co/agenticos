@@ -1,5 +1,5 @@
 ---
-source_sha: "1b6b46e9cb1a"
+source_sha: "38eecac47604"
 ---
 
 # Procesamiento de archivos { #file-processing }
@@ -567,6 +567,27 @@ de un worker le entrega al segundo una conexión que abrió el primero. Conserva
 el pool para la API es lo que acota esto: `NullPool` abre una conexión por
 checkout y no limita nada, mientras que el pool hace cola en
 `DB_POOL_SIZE + DB_MAX_OVERFLOW`.
+
+### Analizar antes de indexar { #parse-before-indexing }
+
+Los archivos añadidos en la página de una base de conocimiento se guardan
+primero y se abren en una vista previa de la subida. **Analizar** ejecuta el
+analizador y la división de la colección sin generar embeddings, y la vista
+previa muestra cada archivo junto a lo que resultó de él, fragmento a fragmento
+numerado. **Indexar** envía el lote; cerrar la vista previa deja los archivos
+guardados, para indexarlos más tarde desde la lista de documentos.
+
+Por la API, `POST /kb/{kb_id}/documents?index=false` guarda el archivo como
+`stored` y no encola nada. `POST /rag/documents/{doc_id}/parse` responde 202 y
+encola un trabajo `parse-document`, que escribe la instantánea del texto
+analizado que sirve `GET /kb/{kb_id}/documents/{doc_id}/parsed`. El
+`parse_state` del documento vale `parsing`, `parsed` o `failed`;
+`GET /kb/{kb_id}/documents/{doc_id}` devuelve esa única fila para consultarla.
+`POST /rag/documents/{doc_id}/retry` lo indexa.
+
+Indexar vuelve a analizar el archivo. LlamaParse y Docling cobran ambos
+análisis; las descripciones de imágenes de la vista previa se reutilizan, diga
+lo que diga el ajuste **Recordar las descripciones de imágenes** de la colección.
 
 ### Formatos admitidos { #supported-formats }
 

@@ -322,6 +322,11 @@ export interface KBDocument {
   has_file: boolean;
   /** A stored parsed snapshot or completed indexed content is available. */
   has_parsed_content: boolean;
+  /**
+   * A stored original's preview parse: `parsing`, `parsed` or `failed`; `null`
+   * when nobody has asked for one. Indexing is a separate step (`status`).
+   */
+  parse_state?: "parsing" | "parsed" | "failed" | null;
   created_at: string;
   completed_at: string | null;
   /**

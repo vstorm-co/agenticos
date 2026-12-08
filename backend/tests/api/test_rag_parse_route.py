@@ -11,6 +11,7 @@ from app.api import deps
 from app.core.config import settings
 from app.core.permissions import AuthContext, OrgRoleName
 from app.main import app
+from app.schemas.rag import RAGTrackedDocumentItem
 from app.services.ingestion_config import IngestionOverride
 
 pytestmark = pytest.mark.anyio
@@ -54,3 +55,37 @@ async def test_a_parse_carries_the_departures_it_is_given(
     service.request_parse.assert_awaited_once_with(
         str(_DOC), override=IngestionOverride(pdf_parser="liteparse")
     )
+
+
+async def test_one_kb_document_reads_as_the_listing_shows_it(client: AsyncClient) -> None:
+    kb = SimpleNamespace(id=uuid.uuid4())
+    doc = SimpleNamespace(id=_DOC)
+    item = RAGTrackedDocumentItem(
+        id=str(_DOC),
+        collection_name="handbook",
+        filename="manual.pdf",
+        filesize=10,
+        filetype="application/pdf",
+        status="stored",
+        parse_state="parsed",
+    )
+    access = MagicMock(kb_document=AsyncMock(return_value=doc))
+    documents = MagicMock(tracked=MagicMock(return_value=item))
+    app.dependency_overrides[deps.get_auth_context] = lambda: AuthContext(
+        user_id=uuid.uuid4(),
+        organization_id=uuid.uuid4(),
+        role=OrgRoleName.OWNER.value,
+        is_app_admin=False,
+    )
+    app.dependency_overrides[deps.get_knowledge_base_service] = lambda: MagicMock(
+        get=AsyncMock(return_value=kb)
+    )
+    app.dependency_overrides[deps.get_collection_access_service] = lambda: access
+    app.dependency_overrides[deps.get_rag_document_service] = lambda: documents
+
+    response = await client.get(f"{settings.API_V1_STR}/kb/{kb.id}/documents/{_DOC}")
+
+    assert response.status_code == 200
+    assert response.json()["parse_state"] == "parsed"
+    access.kb_document.assert_awaited_once_with(kb, str(_DOC))
+    documents.tracked.assert_called_once_with(doc)

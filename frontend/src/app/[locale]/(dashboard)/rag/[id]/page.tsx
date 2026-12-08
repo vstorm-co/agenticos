@@ -3,7 +3,7 @@
 import { ListChecks, RefreshCw, SearchX } from "lucide-react";
 import { DocumentIcon as Files } from "@/components/icons/product-icons";
 
-import { use, useEffect, useRef, useState } from "react";
+import { use, useCallback, useEffect, useRef, useState } from "react";
 import { useConsoleRouter as useRouter } from "@/hooks/use-console-router";
 
 import { ROUTES } from "@/lib/constants";
@@ -34,6 +34,7 @@ import { EditKBDetailsDialog } from "@/components/kb/edit-kb-details-dialog";
 import { IngestionDialog } from "@/components/kb/ingestion-dialog";
 import { IngestionPanel } from "@/components/kb/ingestion-panel";
 import { UploadOverrideDialog } from "@/components/kb/upload-override-dialog";
+import { ParsePreviewDialog, useStagedUploads } from "@/components/kb/parse-preview-dialog";
 import { KnowledgeGapsPanel } from "@/components/knowledge-gaps/knowledge-gaps-panel";
 import { gapStatus } from "@/lib/knowledge-gap-status";
 import { useKBDetail, usePermissions, usePollWhileIngesting, useUrlState } from "@/hooks";
@@ -185,6 +186,18 @@ export default function KBDetailPage({ params }: KBDetailPageProps) {
 
   const fileInputRef = useRef<HTMLInputElement>(null);
 
+  /**
+   * Files added here are stored first and shown in the upload preview, where they
+   * are parsed, compared with what they became, and only then indexed. Each one
+   * carries the departures and the organizational unit pending when it arrived.
+   */
+  const staged = useStagedUploads(
+    useCallback(
+      (file: File) => uploadDocument(file, uploadOverride, uploadUnit, { index: false }),
+      [uploadDocument, uploadOverride, uploadUnit],
+    ),
+  );
+
   useEffect(() => {
     refresh();
   }, [refresh]);
@@ -193,15 +206,9 @@ export default function KBDetailPage({ params }: KBDetailPageProps) {
   // which a large batch does long before the rest of it (#2486).
   usePollWhileIngesting(documents, refreshIngestion, ingestionPending);
 
-  const handleFiles = async (files: FileList | null) => {
+  const handleFiles = (files: FileList | null) => {
     if (!mayEdit || !files || files.length === 0) return;
-    for (const file of Array.from(files)) {
-      try {
-        await uploadDocument(file, uploadOverride, uploadUnit);
-      } catch {
-        /* toast handled in hook */
-      }
-    }
+    void staged.add(Array.from(files));
   };
 
   if (isLoading && !kb) return <KBDetailSkeleton tab={tab} showGaps={maySeeGaps} />;
@@ -527,6 +534,23 @@ export default function KBDetailPage({ params }: KBDetailPageProps) {
         kb={kb}
         onSave={updateEmbeddings}
       />
+
+      {staged.items.length > 0 && (
+        <ParsePreviewDialog
+          kbId={kb.id}
+          kbName={kb.name}
+          items={staged.items}
+          onRemove={(item) => {
+            staged.remove(item.key);
+            if (item.documentId !== undefined) void deleteDocument(item.documentId);
+          }}
+          onClose={staged.clear}
+          onIndexed={() => {
+            void refresh();
+            void refreshIngestion();
+          }}
+        />
+      )}
 
       <UploadOverrideDialog
         open={overrideOpen}
