@@ -1,5 +1,5 @@
 ---
-source_sha: "38eecac47604"
+source_sha: "5d1d99d2f8b4"
 ---
 
 # Dateiverarbeitung { #file-processing }
@@ -1724,8 +1724,11 @@ Uploads, oder eines, das ein Sync eingelesen hat — wird mit einer 400 abgelehn
 statt nach `processing` versetzt zu werden
 ([#441](https://github.com/vstorm-co/agenticos/issues/441)).
 
-Die eigenen Einstellungen einer Collection liegen unter **Settings** im Kopf
-ihrer Seite (auch **Edit** auf dem Tab **How documents are read**). **Upload
+Die eigenen Einstellungen einer Collection liegen unter **Edit** im Kopf ihrer
+Seite: der Name, Embedding-Anbieter, Schlüssel und Adresse (das Modell bleibt wie
+beim Anlegen, ein Wechsel wird zuerst getestet) und wie Dokumente geparst werden.
+Wer sie durchsuchen darf, wird angezeigt, ist aber fest; **Share** gibt Personen
+und Gruppen Zugriff. **Upload
 with different settings…** im Menü der Schaltfläche **Upload** setzt Änderungen
 nur für die nächsten Uploads und lässt die Collection unverändert. Ein
 Deployment-Administrator sieht beim Anlegen außerdem **Every organization

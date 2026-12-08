@@ -261,6 +261,16 @@ export interface EmbeddingProviderInput {
   unverified?: boolean;
 }
 
+/**
+ * A change to a knowledge base, as `PATCH /kb/{id}` takes it: any of its parts,
+ * saved together. An embedding change needs `probe_token` or `unverified`.
+ */
+export interface KnowledgeBaseUpdateInput extends EmbeddingProviderInput {
+  name?: string;
+  description?: string;
+  ingestion_config?: IngestionConfig;
+}
+
 /** One provider a collection can embed through, from `GET /rag/embedding-models`. */
 export interface EmbeddingProvider {
   provider: string;

@@ -50,9 +50,12 @@ test("phone knowledge forms preserve a refused save, then index and search a fil
   });
   const kb = await nowMatching(page.request, "/api/kb", (row) => row.name === name, name);
   const kbId = String(kb.id);
-  await page.goto(`/rag/${kbId}?tab=ingestion`);
+  await page.goto(`/rag/${kbId}`);
+  // On a phone the header's secondary actions, Edit among them, fold under ⋯.
+  await page.getByRole("button", { name: "More page actions", exact: true }).click();
   await page.getByRole("button", { name: "Edit", exact: true }).click();
   const ingestion = page.getByRole("dialog");
+  await ingestion.getByRole("button", { name: "Chunking, OCR and images" }).click();
   await ingestion.getByLabel("Chunk size", { exact: true }).fill("1200");
   let release!: () => void;
   let started!: () => void;
@@ -85,13 +88,13 @@ test("phone knowledge forms preserve a refused save, then index and search a fil
     method: "PATCH",
   });
   await page.reload();
-  await expect(page.getByRole("main")).toContainText("1,200 characters");
+  await page.getByRole("button", { name: "More page actions", exact: true }).click();
   await page.getByRole("button", { name: "Edit", exact: true }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Chunking, OCR and images" }).click();
   await expect(page.getByRole("dialog").getByLabel("Chunk size", { exact: true })).toHaveValue(
     "1200",
   );
   await page.getByRole("dialog").getByRole("button", { name: "Cancel", exact: true }).click();
-  await page.goto(`/rag/${kbId}`);
   const policy =
     "The refund policy allows returns within 30 days. Contact support to request a refund.";
   const upload = page.waitForResponse(

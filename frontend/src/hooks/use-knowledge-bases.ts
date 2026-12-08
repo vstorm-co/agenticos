@@ -25,8 +25,6 @@ import { useTenantGuard, useTenantId } from "@/hooks/use-organizations";
 import { usePermissions } from "./use-permissions";
 import type {
   CreateKnowledgeBaseInput,
-  EmbeddingProviderInput,
-  IngestionConfig,
   IngestionOverride,
   KBDocument,
   KBDocumentList,
@@ -34,6 +32,7 @@ import type {
   KnowledgeBase,
   KnowledgeBaseDetail,
   KnowledgeBaseList,
+  KnowledgeBaseUpdateInput,
 } from "@/types";
 import { Perm } from "@/types/permissions";
 import { useCreatedToast } from "./use-created-toast";
@@ -405,71 +404,26 @@ export function useKBDetail(id: string | null) {
   );
 
   /**
-   * Rename or redescribe this collection.
+   * Change this collection: any of its name, description, parsing settings and
+   * embedding provider, in one request.
    *
    * Written into the detail query, which the header and breadcrumb read, and the
    * list invalidated, which the knowledge base list reads. The refusal is
-   * rethrown, like `updateIngestion`: the dialog owns the name field, and a name
-   * that is too long belongs beside it.
+   * rethrown: the edit dialog owns every field, and a refused value belongs
+   * beside the control that set it.
    */
-  const updateDetails = useCallback(
-    async (
-      details: Partial<Pick<KnowledgeBase, "name" | "description">>,
-    ): Promise<KnowledgeBase> => {
-      // i18n-exempt: a narrowing guard on a hook only mounted with an id, not copy.
-      if (!id) throw new Error("No knowledge base is open");
-      const startedIn = activeOrgId;
-      const updated = await apiClient.patch<KnowledgeBaseDetail>(`/kb/${id}`, details);
-      if (stillSameTenant(startedIn)) {
-        queryClient.setQueryData(qk.kb.detail(id), updated);
-        void queryClient.invalidateQueries({ queryKey: qk.kb.list() });
-        toast.success(t("updated"));
-      }
-      return updated;
-    },
-    [id, activeOrgId, stillSameTenant, queryClient, t],
-  );
-
-  const updateIngestion = useCallback(
-    async (config: IngestionConfig): Promise<KnowledgeBase> => {
-      // i18n-exempt: a narrowing guard on a hook only mounted with an id, not copy.
-      if (!id) throw new Error("No knowledge base is open");
-      const startedIn = activeOrgId;
-      const updated = await apiClient.patch<KnowledgeBaseDetail>(`/kb/${id}`, {
-        ingestion_config: config,
-      });
-      // The caller is handed the row either way - it asked for the save and the
-      // save happened - but it is not written into a page showing somebody else.
-      if (stillSameTenant(startedIn)) {
-        queryClient.setQueryData(qk.kb.detail(id), updated);
-        toast.success(t("ingestionSaved"));
-      }
-      return updated;
-    },
-    [id, activeOrgId, stillSameTenant, queryClient, t],
-  );
-
-  /**
-   * Move this collection's embeddings to another provider, or another key.
-   *
-   * The model is not here and cannot be: the vector column was created at its
-   * width and every stored vector is in its space. The provider is, because the
-   * same model served from elsewhere is the same model - which is what makes
-   * rotating a credential something other than re-ingesting the collection.
-   *
-   * The refusal is rethrown, like `updateIngestion`: the dialog owns both
-   * fields, and a provider that cannot serve this model belongs under the
-   * select that named it.
-   */
-  const updateEmbeddings = useCallback(
-    async (input: EmbeddingProviderInput): Promise<KnowledgeBase> => {
+  const updateKnowledgeBase = useCallback(
+    async (input: KnowledgeBaseUpdateInput): Promise<KnowledgeBase> => {
       // i18n-exempt: a narrowing guard on a hook only mounted with an id, not copy.
       if (!id) throw new Error("No knowledge base is open");
       const startedIn = activeOrgId;
       const updated = await apiClient.patch<KnowledgeBaseDetail>(`/kb/${id}`, input);
+      // The caller is handed the row either way - it asked for the save and the
+      // save happened - but it is not written into a page showing somebody else.
       if (stillSameTenant(startedIn)) {
         queryClient.setQueryData(qk.kb.detail(id), updated);
-        toast.success(t("embeddingsSaved"));
+        void queryClient.invalidateQueries({ queryKey: qk.kb.list() });
+        toast.success(t("updated"));
       }
       return updated;
     },
@@ -804,10 +758,8 @@ export function useKBDetail(id: string | null) {
     refresh,
     refreshIngestion,
     loadMoreDocuments,
-    updateDetails,
-    updateIngestion,
+    updateKnowledgeBase,
     updateGapHelpers,
-    updateEmbeddings,
     uploadDocument,
     deleteDocument,
     retryDocument,

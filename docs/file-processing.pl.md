@@ -1,5 +1,5 @@
 ---
-source_sha: "38eecac47604"
+source_sha: "5d1d99d2f8b4"
 ---
 
 # Przetwarzanie plików { #file-processing }
@@ -1615,8 +1615,10 @@ przez synchronizację — jest odrzucany z 400, zamiast być przestawiony na
 `processing`
 ([#441](https://github.com/vstorm-co/agenticos/issues/441)).
 
-Własne ustawienia kolekcji są pod **Settings** w nagłówku jej strony (także
-**Edit** na karcie **How documents are read**). **Upload with different
+Własne ustawienia kolekcji są pod **Edit** w nagłówku jej strony: nazwa,
+provider embeddingów, klucz i adres (model zostaje taki jak przy tworzeniu, a
+zmiana jest najpierw testowana) oraz sposób parsowania dokumentów. Kto może ją
+przeszukiwać, jest pokazane, ale niezmienne; **Share** daje dostęp osobom i grupom. **Upload with different
 settings…** w menu przycisku **Upload** ustawia zmiany tylko dla kolejnych
 uploadów i zostawia kolekcję bez zmian. Administrator wdrożenia, tworząc
 kolekcję, widzi też **Every organization (deployment-wide)**: kolekcję app-scoped,

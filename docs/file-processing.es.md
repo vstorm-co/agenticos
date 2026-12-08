@@ -1,5 +1,5 @@
 ---
-source_sha: "38eecac47604"
+source_sha: "5d1d99d2f8b4"
 ---
 
 # Procesamiento de archivos { #file-processing }
@@ -1649,8 +1649,11 @@ las subidas guardaran el suyo, o uno que ingirió una sincronización — se rec
 con un 400 en vez de pasar a `processing`
 ([#441](https://github.com/vstorm-co/agenticos/issues/441)).
 
-Los ajustes propios de una colección están en **Settings**, en la cabecera de su
-página (también **Edit** en la pestaña **How documents are read**). **Upload
+Los ajustes propios de una colección están en **Edit**, en la cabecera de su
+página: el nombre, el proveedor de embeddings, la clave y la dirección (el modelo
+sigue siendo el de la creación y un cambio se prueba antes) y cómo se analizan los
+documentos. Quién puede buscar en ella se muestra, pero es fijo; **Share** da
+acceso a personas y grupos. **Upload
 with different settings…**, en el menú del botón **Upload**, fija cambios solo
 para las próximas subidas y deja la colección como está. Un administrador del
 deployment que crea una colección ve también **Every organization

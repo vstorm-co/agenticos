@@ -1520,8 +1520,10 @@ uploads keeping theirs, or one a sync ingested — is refused with a 400 rather
 than moved to `processing`
 ([#441](https://github.com/vstorm-co/agenticos/issues/441)).
 
-A collection's own settings are under **Settings** in its page header (also
-**Edit** on the **How documents are read** tab). **Upload with different
+A collection's own settings are under **Edit** in its page header: the name,
+the embedding provider, key and address (the model stays as created, and a move
+is tested first), and how documents are parsed. Who can search it is shown but
+fixed; **Share** gives people and groups access. **Upload with different
 settings…**, on the **Upload** button's menu, sets changes for the next uploads
 only and leaves the collection as it is. A deployment admin creating a collection
 also sees **Every organization (deployment-wide)**: an app-scoped collection,
