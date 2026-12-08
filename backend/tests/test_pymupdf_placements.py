@@ -533,3 +533,40 @@ async def test_a_rotated_page_records_its_rotation(tmp_path: Path) -> None:
     document = await PyMuPDFParser().parse(path)
 
     assert document.pages[0].rotation == 270
+
+
+def _drawn_times(path: Path, times: int) -> Path:
+    """A page drawing one embedded picture `times` times, beside a line of text."""
+    with pymupdf.open() as doc:
+        page = doc.new_page()
+        page.insert_text((72, 300), "Repeated " * 12)
+        page.insert_image(pymupdf.Rect(10, 20, 110, 70), stream=_png(4))
+        name = page.get_images(full=True)[0][7]
+        drawn = f"q 100 0 0 50 10 722 cm /{name} Do Q\n" * times
+        contents = page.get_contents()
+        doc.update_stream(contents[-1], doc.xref_stream(contents[-1]) + drawn.encode())
+        doc.save(path, deflate=True)
+    return path
+
+
+@pytest.mark.security
+async def test_a_page_drawing_a_picture_too_many_times_keeps_its_text_only(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    """A few kilobytes can repeat one picture millions of times; none of them is listed."""
+    from app.services.rag import documents
+
+    monkeypatch.setattr(documents, "_MAX_PLACEMENTS", 5)
+
+    with caplog.at_level(logging.WARNING, logger="app.services.rag.documents"):
+        many = await PyMuPDFParser(image_describer=RecordingDescriber()).parse(
+            _drawn_times(tmp_path / "many.pdf", 5)
+        )
+    few = await PyMuPDFParser(image_describer=RecordingDescriber()).parse(
+        _drawn_times(tmp_path / "few.pdf", 4)
+    )
+
+    assert many.pages[0].images == []
+    assert "Repeated" in many.pages[0].content
+    assert "draws more than 5 pictures" in caplog.text
+    assert len(few.pages[0].images) == 5

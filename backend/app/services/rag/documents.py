@@ -538,6 +538,48 @@ _FIGURE_PADDING = 4.0
 _FIGURE_DPI = 150
 
 
+_MAX_PLACEMENTS = 1_000
+"""Pictures one page may draw before its pictures are skipped.
+
+A page can draw one embedded picture millions of times from a few kilobytes,
+and listing those placements costs memory for each; a real page draws far fewer.
+"""
+
+
+def _draws_too_many_pictures(page: PDFPage) -> bool:
+    """Whether `page` draws more than `_MAX_PLACEMENTS` pictures, stopping at the first past it.
+
+    Counted by running the page through a device that only counts picture draws,
+    so nothing is kept per placement, and aborted as soon as the count is over.
+    """
+    import pymupdf
+
+    mupdf = pymupdf.mupdf
+    cookie = mupdf.FzCookie()
+
+    class _Counter(mupdf.FzDevice2):
+        def __init__(self) -> None:
+            super().__init__()
+            self.use_virtual_fill_image()
+            self.use_virtual_fill_image_mask()
+            self.count = 0
+
+        def _drawn(self) -> None:
+            self.count += 1
+            if self.count > _MAX_PLACEMENTS:
+                cookie.m_internal.abort = 1
+
+        def fill_image(self, *_: object) -> None:
+            self._drawn()
+
+        def fill_image_mask(self, *_: object) -> None:
+            self._drawn()
+
+    counter = _Counter()
+    mupdf.fz_run_page(page.this, counter, mupdf.FzMatrix(), cookie)
+    return counter.count > _MAX_PLACEMENTS
+
+
 def _figure_zoom(box: tuple[float, float, float, float]) -> float:
     """The scale a drawn figure is rendered at: `_FIGURE_DPI`, unless that is too many pixels.
 
@@ -956,6 +998,13 @@ class PyMuPDFParser(BaseDocumentParser):
         """
         page_number = page.number
         assert page_number is not None  # Pages are attached to the open PDF throughout extraction.
+        if _draws_too_many_pictures(page):
+            logger.warning(
+                "Page %d draws more than %d pictures; its pictures are skipped",
+                page_number + 1,
+                _MAX_PLACEMENTS,
+            )
+            return []
         placements = page.get_image_info(xrefs=True, hashes=True)
         inline_blocks: dict[int, dict[str, Any]] | None = None
         images: list[tuple[int, DocumentImage]] = []
