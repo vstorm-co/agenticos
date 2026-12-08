@@ -10,7 +10,7 @@ meta:
 # `purpose: metric` searches are counted for the report and need no entries.
 searches:
   - id: S-01
-    description: "Every place that builds an AuthContext directly"
+    description: "Every place that builds an AuthContext directly. Not matched: dataclasses.replace(AuthContext.anonymous(...)) in access.py agent_context (it starts from the documented base); AuthContext.anonymous( callers are not S-01 hits"
     pattern: 'AuthContext\('
     paths: ["backend/app/**/*.py"]
     purpose: completeness

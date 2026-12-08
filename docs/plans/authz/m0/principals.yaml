@@ -131,7 +131,7 @@ entries:
     setup: "channel_identity_id set; linked to P-APP-ADMIN-MEMBER (viewer, is_app_admin)"
     fixture: "test_authz_matrix_channels_widgets._linked(w, bot, 'P-APP-ADMIN-MEMBER') through ChannelLinkService; the context is built by ChannelAgentRouter"
   - id: P-CHANNEL-UNLINKED
-    description: "A chat-channel account linked to nobody"
+    description: "A chat-channel account linked to nobody. In a private chat on a WhatsApp bot that answers strangers (answer_unlinked_direct on, no require_link, mode not jwt_linked) it runs as the agent itself (P-STRANGER-ON-PUBLIC-LINE, access.agent_context); in a room it runs under the binding creator (P-PUBLISHER)"
     setup: "channel_identity_id set; no linked user"
     fixture: "tests/integration/test_authz_matrix_channels_widgets.py _unlinked: channel_identity_repo.get_or_create with no user; the context is built by ChannelAgentRouter"
   - id: P-SYSTEM

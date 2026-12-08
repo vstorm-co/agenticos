@@ -1528,8 +1528,8 @@ entries:
     test: backend/tests/integration/test_authz_matrix_agents.py::test_agents_matrix[M-AGT-072]
     note: "A run answering somebody with no account of their own acts as the agent: the agent reaches itself through the use grant built into agent_context. M-AGT-073 to M-AGT-075 are what the same context does not reach."
     filled_by: agent:runs-filler
-    status: draft
-    verified_by: null
+    status: verified
+    verified_by: agent:agents-matrix-verifier
     disagreements: []
     evidence:
       - ref: backend/app/services/access.py:523
@@ -1548,8 +1548,8 @@ entries:
     test: backend/tests/integration/test_authz_matrix_agents.py::test_agents_matrix[M-AGT-073]
     note: "The use grant does not reach edit, and no role is consulted. A refused get is reported as not found."
     filled_by: agent:runs-filler
-    status: draft
-    verified_by: null
+    status: verified
+    verified_by: agent:agents-matrix-verifier
     disagreements: []
     evidence:
       - ref: backend/app/services/access.py:180
@@ -1568,8 +1568,8 @@ entries:
     test: backend/tests/integration/test_authz_matrix_agents.py::test_agents_matrix[M-AGT-074]
     note: "Org visibility, which lets every member run it, gives an agent principal nothing: only its own id is granted."
     filled_by: agent:runs-filler
-    status: draft
-    verified_by: null
+    status: verified
+    verified_by: agent:agents-matrix-verifier
     disagreements: []
     evidence:
       - ref: backend/app/services/access.py:179
@@ -1588,8 +1588,8 @@ entries:
     test: backend/tests/integration/test_authz_matrix_agents.py::test_agents_matrix[M-AGT-075]
     note: "A grant on one kind of row never reaches another kind sharing the id: the resource type key is compared as well."
     filled_by: agent:runs-filler
-    status: draft
-    verified_by: null
+    status: verified
+    verified_by: agent:agents-matrix-verifier
     disagreements: []
     evidence:
       - ref: backend/app/services/access.py:178
@@ -1607,8 +1607,8 @@ entries:
     test: backend/tests/integration/test_authz_matrix_agents.py::test_agents_matrix[M-AGT-076]
     note: "The in-person catalog; M-AGT-077 is the publisher standing in for a visitor, M-AGT-078 a fired routine's author."
     filled_by: agent:runs-filler
-    status: draft
-    verified_by: null
+    status: verified
+    verified_by: agent:agents-matrix-verifier
     disagreements: []
     evidence:
       - ref: backend/app/core/permissions.py:681
@@ -1628,8 +1628,8 @@ entries:
     test: backend/tests/integration/test_authz_matrix_agents.py::test_agents_matrix[M-AGT-077]
     note: "The catalog is empty for the publisher_context of P-BUILDER, who is offered the delegate in person. Setup asserts the control."
     filled_by: agent:runs-filler
-    status: draft
-    verified_by: null
+    status: verified
+    verified_by: agent:agents-matrix-verifier
     disagreements: []
     evidence:
       - ref: backend/app/core/permissions.py:681
@@ -1649,8 +1649,8 @@ entries:
     test: backend/tests/integration/test_authz_matrix_agents.py::test_agents_matrix[M-AGT-078]
     note: "A fired routine counts as its author for catalog delegation (routine_id set), while the same fallback flag without a routine does not (M-AGT-077). The context is P-BUILDER's session context with subject_is_publisher_fallback and routine_id set, as the trigger worker sets them."
     filled_by: agent:runs-filler
-    status: draft
-    verified_by: null
+    status: verified
+    verified_by: agent:agents-matrix-verifier
     disagreements: []
     evidence:
       - ref: backend/app/core/permissions.py:682

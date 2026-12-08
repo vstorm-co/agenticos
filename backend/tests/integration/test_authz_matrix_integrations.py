@@ -304,11 +304,11 @@ async def _(w: World) -> Outcome:
 
 @case("M-INT-012")
 async def _(w: World) -> Outcome:
-    run = await _workflow_run(w, version_publisher=None, principal="P-MEMBER", published=False)
+    run = await _workflow_run(w, version_publisher=None, principal="P-BUILDER", published=False)
 
     async def rebuilt() -> AuthContext:
-        ctx = await _binding_author(w, "P-MEMBER", agent_run=None, workflow_run=run)
-        assert ctx.user_id == w.users["P-MEMBER"].id and ctx.role == OrgRoleName.MEMBER.value
+        ctx = await _binding_author(w, "P-BUILDER", agent_run=None, workflow_run=run)
+        assert ctx.user_id == w.users["P-BUILDER"].id and ctx.role == OrgRoleName.BUILDER.value
         return ctx
 
     return await outcome(rebuilt)
@@ -316,9 +316,9 @@ async def _(w: World) -> Outcome:
 
 @case("M-INT-013")
 async def _(w: World) -> Outcome:
-    run = await _workflow_run(w, version_publisher=None, principal="P-MEMBER", published=False)
-    await w.remove("P-MEMBER")
-    return await outcome(lambda: _binding_author(w, "P-MEMBER", agent_run=None, workflow_run=run))
+    run = await _workflow_run(w, version_publisher=None, principal="P-BUILDER", published=False)
+    await w.remove("P-BUILDER")
+    return await outcome(lambda: _binding_author(w, "P-BUILDER", agent_run=None, workflow_run=run))
 
 
 async def _routine_run(
@@ -913,6 +913,96 @@ async def _(w: World) -> Outcome:
     assert not pending.values
     assert any(r.url.path.endswith("token/revoke") for r in account.requests)
     return await outcome(lambda: _left_in_place(False))
+
+
+async def _managed_account_start(w: World, ctx: AuthContext) -> Outcome:
+    from app.services.integrations import bridge
+
+    started = AsyncMock(
+        return_value=bridge.BridgeStart(
+            authorization_url="https://accounts.google.com/o/oauth2/v2/auth?state=bridged",
+            client_id="shared-app",
+        )
+    )
+    with (
+        patch.object(bridge, "start", new=started),
+        patch("app.services.mcp_connection.settings.OAUTH_BRIDGE_URL", "https://bridge.example"),
+    ):
+        return await outcome(
+            lambda: McpConnectionService(w.db).account_start(
+                ctx,
+                for_organization=False,
+                browser_nonce=BROWSER,
+                credentials_source="agenticos",
+                provider="google",
+                products=["gmail"],
+            )
+        )
+
+
+@case("M-INT-053")
+async def _(w: World) -> Outcome:
+    return await _managed_account_start(w, await w.ctx("P-MEMBER"))
+
+
+@case("M-INT-054")
+async def _(w: World) -> Outcome:
+    ctx = await w.setup_ctx("P-MEMBER")
+    await w.remove("P-MEMBER")
+    w.acted_as.add("P-MEMBER")
+    return await _managed_account_start(w, ctx)
+
+
+@case("M-INT-055")
+async def _(w: World) -> Outcome:
+    row = await _org_account(w, scopes=["https://www.googleapis.com/auth/drive.readonly"])
+    w.acted_as.add("P-OWNER")
+    with patch.object(
+        McpConnectionService, "integration_access_token", new=AsyncMock(return_value=None)
+    ):
+        return await outcome(
+            lambda: IntegrationService(w.db).source_token(
+                organization_id=w.org_a.id, connection_id=row.id, provider="google"
+            )
+        )
+
+
+@case("M-INT-056")
+async def _(w: World) -> Outcome:
+    account = DropboxAccount()
+    service = DropboxAuthorizationService(
+        w.db,
+        cast(RedisClient, _PendingStates()),
+        oauth_factory=lambda: DropboxOAuth(httpx.MockTransport(account.handler)),
+    )
+    ctx = await _impersonated(w)
+    return await outcome(lambda: service.start_reconnect(ctx, uuid.uuid4(), BROWSER))
+
+
+@case("M-INT-057")
+async def _(w: World) -> Outcome:
+    service, _, _, _handle, hold_id = await _held(w)
+    ctx = await w.ctx("P-MEMBER")
+    return await _saved(w, service, ctx, handle="w" * 43, hold_id=hold_id)
+
+
+@case("M-INT-058")
+async def _(w: World) -> Outcome:
+    service, account, pending, _handle, hold_id = await _held(w)
+    ctx = await w.ctx("P-MEMBER")
+    await service.discard_hold(ctx, handle="w" * 43, hold_id=hold_id)
+    kept = bool(pending.values) and not any(
+        r.url.path.endswith("token/revoke") for r in account.requests
+    )
+    return await outcome(lambda: _left_in_place(kept))
+
+
+@case("M-INT-059")
+async def _(w: World) -> Outcome:
+    row = await _org_account(w, catalog_key="microsoft")
+    return await _selected(
+        w, "P-OWNER", AccountSelection(account="organization", connection_id=row.id)
+    )
 
 
 @pytest.mark.parametrize("case_id", list(MATRIX))

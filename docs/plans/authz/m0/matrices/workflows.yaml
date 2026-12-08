@@ -1352,10 +1352,10 @@ entries:
       - plan §3.3 workflow approvals and App task runs, rules inside the service
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_workflows.py::test_workflows_matrix[M-WF-061]
-    note: "The workflow of the run is private and ungranted, so the run scope reaches no row of it; the control question on the org-visible workflow is listed."
+    note: "The workflow of the run is private and ungranted, so the view and run scopes reach no row of it; the control question on the org-visible workflow is listed. The view check (can_view) and the run join (workflow_run.py:1125) each alone are enough here, so deleting only one leaves the case passing."
     filled_by: agent:workflows-filler
-    status: draft
-    verified_by: null
+    status: verified
+    verified_by: agent:pltv-matrix-verifier
     disagreements: []
     evidence:
       - ref: backend/app/services/workflow_execution/facade.py:1082
@@ -1373,10 +1373,10 @@ entries:
       - plan §3.3 workflow approvals and App task runs, rules inside the service
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_workflows.py::test_workflows_matrix[M-WF-062]
-    note: "Any API key gets an empty inbox, even one that holds the view, run and edit scopes (the route turns a key away before the service, so the service rule is reached only by handing it the context); the same question is listed for the key's person in a session."
+    note: "Any API key gets an empty inbox, even one that holds the view, run and edit scopes. The key acts in person, so the api_key_id and key_scopes conditions each alone are enough: deleting either one leaves the case passing. The route turns a key away before the service (\"API keys are not accepted on this endpoint\"), so the service rule is reached only by handing it the key context; the same question is listed for the key's person in a session."
     filled_by: agent:workflows-filler
-    status: draft
-    verified_by: null
+    status: verified
+    verified_by: agent:pltv-matrix-verifier
     disagreements: []
     evidence:
       - ref: backend/app/services/workflow_execution/facade.py:1077
@@ -1394,8 +1394,8 @@ entries:
     test: backend/tests/integration/test_authz_matrix_workflows.py::test_workflows_matrix[M-WF-063]
     note: "A test run's question needs workflows:edit on the workflow, which P-MEMBER lacks at its scope; the real run's question is listed."
     filled_by: agent:workflows-filler
-    status: draft
-    verified_by: null
+    status: verified
+    verified_by: agent:pltv-matrix-verifier
     disagreements: []
     evidence:
       - ref: backend/app/repositories/workflow_run.py:1145

@@ -1609,8 +1609,8 @@ entries:
     test: backend/tests/integration/test_authz_matrix_platform.py::test_platform_matrix[M-PLT-091]
     note: "Partner of M-PLT-085: the same unconfirmed account is refused as itself and admitted while an administrator acts as the person."
     filled_by: agent:platform-filler
-    status: draft
-    verified_by: null
+    status: verified
+    verified_by: agent:pltv-matrix-verifier
     disagreements: []
     evidence:
       - ref: backend/app/api/deps.py:740
@@ -1630,8 +1630,8 @@ entries:
     test: backend/tests/integration/test_authz_matrix_platform.py::test_platform_matrix[M-PLT-092]
     note: "The refusal is a 403 with the code EMAIL_CONFIRMATION_REQUIRED, read as a refusal by the setup."
     filled_by: agent:platform-filler
-    status: draft
-    verified_by: null
+    status: verified
+    verified_by: agent:pltv-matrix-verifier
     disagreements: []
     evidence:
       - ref: backend/app/services/api_key.py:467
@@ -1650,8 +1650,8 @@ entries:
     test: backend/tests/integration/test_authz_matrix_platform.py::test_platform_matrix[M-PLT-093]
     note: "Partner of M-PLT-092: the run key was minted while the person had a live session, and is not held back."
     filled_by: agent:platform-filler
-    status: draft
-    verified_by: null
+    status: verified
+    verified_by: agent:pltv-matrix-verifier
     disagreements: []
     evidence:
       - ref: backend/app/services/api_key.py:467
@@ -1671,8 +1671,8 @@ entries:
     test: backend/tests/integration/test_authz_matrix_platform.py::test_platform_matrix[M-PLT-094]
     note: "The refusal is a 403 with the code EMAIL_CONFIRMATION_REQUIRED. A password sign-in (UserService.authenticate) is the same rule but needs a real password hash, which the world's accounts do not have."
     filled_by: agent:platform-filler
-    status: draft
-    verified_by: null
+    status: verified
+    verified_by: agent:pltv-matrix-verifier
     disagreements: []
     evidence:
       - ref: backend/app/api/routes/v1/auth.py:205
@@ -1691,8 +1691,8 @@ entries:
     test: backend/tests/integration/test_authz_matrix_platform.py::test_platform_matrix[M-PLT-095]
     note: "Partner of M-PLT-094."
     filled_by: agent:platform-filler
-    status: draft
-    verified_by: null
+    status: verified
+    verified_by: agent:pltv-matrix-verifier
     disagreements: []
     evidence:
       - ref: backend/app/api/routes/v1/auth.py:205
@@ -1709,8 +1709,8 @@ entries:
     test: backend/tests/integration/test_authz_matrix_platform.py::test_platform_matrix[M-PLT-096]
     note: "The setup asserts the organization is in the list and answers filtered-out when it is not."
     filled_by: agent:platform-filler
-    status: draft
-    verified_by: null
+    status: verified
+    verified_by: agent:pltv-matrix-verifier
     disagreements: []
     evidence:
       - ref: backend/app/services/pre_confirmation.py:376
@@ -1729,8 +1729,8 @@ entries:
     test: backend/tests/integration/test_authz_matrix_platform.py::test_platform_matrix[M-PLT-097]
     note: "Partner of M-PLT-096: the call succeeds and leaves the organization out."
     filled_by: agent:platform-filler
-    status: draft
-    verified_by: null
+    status: verified
+    verified_by: agent:pltv-matrix-verifier
     disagreements: []
     evidence:
       - ref: backend/app/services/pre_confirmation.py:376
@@ -1749,8 +1749,8 @@ entries:
     test: backend/tests/integration/test_authz_matrix_platform.py::test_platform_matrix[M-PLT-098]
     note: "The same reach rule as M-PLT-097 applied to a direct act: the item was never listed, so the service refuses it."
     filled_by: agent:platform-filler
-    status: draft
-    verified_by: null
+    status: verified
+    verified_by: agent:pltv-matrix-verifier
     disagreements: []
     evidence:
       - ref: backend/app/services/pre_confirmation.py:110
@@ -1767,8 +1767,8 @@ entries:
     test: backend/tests/integration/test_authz_matrix_platform.py::test_platform_matrix[M-PLT-099]
     note: "Partner of M-PLT-098: the item is reachable, so the refusal is about the action and not the reach."
     filled_by: agent:platform-filler
-    status: draft
-    verified_by: null
+    status: verified
+    verified_by: agent:pltv-matrix-verifier
     disagreements: []
     evidence:
       - ref: backend/app/services/pre_confirmation.py:115
@@ -1787,8 +1787,8 @@ entries:
     test: backend/tests/integration/test_authz_matrix_platform.py::test_platform_matrix[M-PLT-100]
     note: "The answer is true: earlier access ended. The setup asserts the review cutoff was set."
     filled_by: agent:platform-filler
-    status: draft
-    verified_by: null
+    status: verified
+    verified_by: agent:pltv-matrix-verifier
     disagreements: []
     evidence:
       - ref: backend/app/services/user.py:615
@@ -1807,8 +1807,8 @@ entries:
     test: backend/tests/integration/test_authz_matrix_platform.py::test_platform_matrix[M-PLT-101]
     note: "Partner of M-PLT-100: the call succeeds and returns false; the setup asserts no review cutoff was set."
     filled_by: agent:platform-filler
-    status: draft
-    verified_by: null
+    status: verified
+    verified_by: agent:pltv-matrix-verifier
     disagreements: []
     evidence:
       - ref: backend/app/services/user.py:615
@@ -1828,8 +1828,8 @@ entries:
     test: backend/tests/integration/test_authz_matrix_platform.py::test_platform_matrix[M-PLT-102]
     note: "The refusal path in M-PLT-103 is a 403 with the code MFA_REQUIRED, read as a refusal by the setup."
     filled_by: agent:platform-filler
-    status: draft
-    verified_by: null
+    status: verified
+    verified_by: agent:pltv-matrix-verifier
     disagreements: []
     evidence:
       - ref: backend/app/api/deps.py:751
@@ -1848,8 +1848,8 @@ entries:
     test: backend/tests/integration/test_authz_matrix_platform.py::test_platform_matrix[M-PLT-103]
     note: "Partner of M-PLT-102. The setup asserts the refusal names the deployment scope."
     filled_by: agent:platform-filler
-    status: draft
-    verified_by: null
+    status: verified
+    verified_by: agent:pltv-matrix-verifier
     disagreements: []
     evidence:
       - ref: backend/app/api/deps.py:746
@@ -1868,8 +1868,8 @@ entries:
     test: backend/tests/integration/test_authz_matrix_platform.py::test_platform_matrix[M-PLT-104]
     note: "Partner of M-PLT-105: the same session, the same organization header, one route that resolves the organization context and one that does not."
     filled_by: agent:platform-filler
-    status: draft
-    verified_by: null
+    status: verified
+    verified_by: agent:pltv-matrix-verifier
     disagreements: []
     evidence:
       - ref: backend/app/api/deps.py:1761
@@ -1888,8 +1888,8 @@ entries:
     test: backend/tests/integration/test_authz_matrix_platform.py::test_platform_matrix[M-PLT-105]
     note: "The refusal is a 403 with the code MFA_REQUIRED (organization scope), read as a refusal by the setup."
     filled_by: agent:platform-filler
-    status: draft
-    verified_by: null
+    status: verified
+    verified_by: agent:pltv-matrix-verifier
     disagreements: []
     evidence:
       - ref: backend/app/api/deps.py:1738
@@ -1908,8 +1908,8 @@ entries:
     test: backend/tests/integration/test_authz_matrix_platform.py::test_platform_matrix[M-PLT-106]
     note: "The setup asserts the refusal names the approvals:decide rule and not the org:settings route gate."
     filled_by: agent:platform-filler
-    status: draft
-    verified_by: null
+    status: verified
+    verified_by: agent:pltv-matrix-verifier
     disagreements: []
     evidence:
       - ref: backend/app/services/organization.py:583
@@ -1928,8 +1928,8 @@ entries:
     test: backend/tests/integration/test_authz_matrix_platform.py::test_platform_matrix[M-PLT-107]
     note: "Partner of M-PLT-106."
     filled_by: agent:platform-filler
-    status: draft
-    verified_by: null
+    status: verified
+    verified_by: agent:pltv-matrix-verifier
     disagreements: []
     evidence:
       - ref: backend/app/services/organization.py:614
@@ -1946,8 +1946,8 @@ entries:
     test: backend/tests/integration/test_authz_matrix_platform.py::test_platform_matrix[M-PLT-108]
     note: "Partner of M-PLT-109."
     filled_by: agent:platform-filler
-    status: draft
-    verified_by: null
+    status: verified
+    verified_by: agent:pltv-matrix-verifier
     disagreements: []
     evidence:
       - ref: backend/app/services/agent_presence.py:300
@@ -1963,8 +1963,8 @@ entries:
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_platform.py::test_platform_matrix[M-PLT-109]
     filled_by: agent:platform-filler
-    status: draft
-    verified_by: null
+    status: verified
+    verified_by: agent:pltv-matrix-verifier
     disagreements: []
     evidence:
       - ref: backend/app/services/agent_presence.py:300
@@ -1981,8 +1981,8 @@ entries:
     test: backend/tests/integration/test_authz_matrix_platform.py::test_platform_matrix[M-PLT-110]
     note: "The pin route is internal (a key is refused at the route with 'API keys are not accepted on this endpoint'), so the key's context from ApiKeyService.authenticate is handed to the service, as the other service-level key cases in this module do."
     filled_by: agent:platform-filler
-    status: draft
-    verified_by: null
+    status: verified
+    verified_by: agent:pltv-matrix-verifier
     disagreements: []
     evidence:
       - ref: backend/app/services/agent_presence.py:293
@@ -1997,10 +1997,10 @@ entries:
       - R-349
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_platform.py::test_platform_matrix[M-PLT-111]
-    note: "Partner of M-PLT-110."
+    note: "Partner of M-PLT-110. The pin route is internal and refuses a key before the service runs, so the service is handed the key's context directly; the key check there is defence in depth."
     filled_by: agent:platform-filler
-    status: draft
-    verified_by: null
+    status: verified
+    verified_by: agent:pltv-matrix-verifier
     disagreements: []
     evidence:
       - ref: backend/app/services/agent_presence.py:293
@@ -2017,8 +2017,8 @@ entries:
     test: backend/tests/integration/test_authz_matrix_platform.py::test_platform_matrix[M-PLT-112]
     note: "The call succeeds and leaves the agent out."
     filled_by: agent:platform-filler
-    status: draft
-    verified_by: null
+    status: verified
+    verified_by: agent:pltv-matrix-verifier
     disagreements: []
     evidence:
       - ref: backend/app/services/agent_presence.py:234
@@ -2037,8 +2037,8 @@ entries:
     test: backend/tests/integration/test_authz_matrix_platform.py::test_platform_matrix[M-PLT-113]
     note: "Partner of M-PLT-112."
     filled_by: agent:platform-filler
-    status: draft
-    verified_by: null
+    status: verified
+    verified_by: agent:pltv-matrix-verifier
     disagreements: []
     evidence:
       - ref: backend/app/services/agent_presence.py:234
@@ -2054,8 +2054,8 @@ entries:
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_platform.py::test_platform_matrix[M-PLT-114]
     filled_by: agent:platform-filler
-    status: draft
-    verified_by: null
+    status: verified
+    verified_by: agent:pltv-matrix-verifier
     disagreements: []
     evidence:
       - ref: backend/app/api/routes/v1/audit.py:40
@@ -2072,8 +2072,8 @@ entries:
     test: backend/tests/integration/test_authz_matrix_platform.py::test_platform_matrix[M-PLT-115]
     note: "Partner of M-PLT-114."
     filled_by: agent:platform-filler
-    status: draft
-    verified_by: null
+    status: verified
+    verified_by: agent:pltv-matrix-verifier
     disagreements: []
     evidence:
       - ref: backend/app/api/routes/v1/audit.py:40
@@ -2088,10 +2088,10 @@ entries:
       - R-350
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_platform.py::test_platform_matrix[M-PLT-116]
-    note: "The setup asserts the entry is in the answer and answers filtered-out when it is not."
+    note: "The setup asserts the entry is in the answer and answers filtered-out when it is not. The since-joined condition (audit_log.py:391) is not pinned by this case, because the entry is written after the join; tests/integration/test_account_trail.py::TestWhoReadsTheTrail pins it."
     filled_by: agent:platform-filler
-    status: draft
-    verified_by: null
+    status: verified
+    verified_by: agent:pltv-matrix-verifier
     disagreements: []
     evidence:
       - ref: backend/app/repositories/audit_log.py:389
@@ -2110,8 +2110,8 @@ entries:
     test: backend/tests/integration/test_authz_matrix_platform.py::test_platform_matrix[M-PLT-117]
     note: "Partner of M-PLT-116: the call answers 200 with an empty history."
     filled_by: agent:platform-filler
-    status: draft
-    verified_by: null
+    status: verified
+    verified_by: agent:pltv-matrix-verifier
     disagreements: []
     evidence:
       - ref: backend/app/repositories/audit_log.py:389
@@ -2130,8 +2130,8 @@ entries:
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_platform.py::test_platform_matrix[M-PLT-118]
     filled_by: agent:platform-filler
-    status: draft
-    verified_by: null
+    status: verified
+    verified_by: agent:pltv-matrix-verifier
     disagreements: []
     evidence:
       - ref: backend/app/api/routes/v1/admin_users.py:141
@@ -2150,8 +2150,8 @@ entries:
     test: backend/tests/integration/test_authz_matrix_platform.py::test_platform_matrix[M-PLT-119]
     note: "Partner of M-PLT-118."
     filled_by: agent:platform-filler
-    status: draft
-    verified_by: null
+    status: verified
+    verified_by: agent:pltv-matrix-verifier
     disagreements: []
     evidence:
       - ref: backend/app/api/deps.py:2238

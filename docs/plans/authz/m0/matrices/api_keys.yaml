@@ -1173,8 +1173,8 @@ entries:
     test: backend/tests/integration/test_authz_matrix_api_keys.py::test_api_keys_matrix[M-KEY-060]
     note: "Partner of M-KEY-061 and M-KEY-062."
     filled_by: agent:platform-filler
-    status: draft
-    verified_by: null
+    status: verified
+    verified_by: agent:pltv-matrix-verifier
     disagreements: []
     evidence:
       - ref: backend/app/api/deps.py:1763
@@ -1192,8 +1192,8 @@ entries:
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_api_keys.py::test_api_keys_matrix[M-KEY-061]
     filled_by: agent:platform-filler
-    status: draft
-    verified_by: null
+    status: verified
+    verified_by: agent:pltv-matrix-verifier
     disagreements: []
     evidence:
       - ref: backend/app/api/deps.py:1763
@@ -1210,8 +1210,8 @@ entries:
     test: backend/tests/integration/test_authz_matrix_api_keys.py::test_api_keys_matrix[M-KEY-062]
     note: "The setup asserts the Viewer's context does not allow agents:run, so the pass is the session exemption and not the role."
     filled_by: agent:platform-filler
-    status: draft
-    verified_by: null
+    status: verified
+    verified_by: agent:pltv-matrix-verifier
     disagreements: []
     evidence:
       - ref: backend/app/api/deps.py:1762
@@ -1227,8 +1227,8 @@ entries:
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_api_keys.py::test_api_keys_matrix[M-KEY-063]
     filled_by: agent:platform-filler
-    status: draft
-    verified_by: null
+    status: verified
+    verified_by: agent:pltv-matrix-verifier
     disagreements: []
     evidence:
       - ref: backend/app/api/deps.py:1741
@@ -1247,8 +1247,8 @@ entries:
     test: backend/tests/integration/test_authz_matrix_api_keys.py::test_api_keys_matrix[M-KEY-064]
     note: "Partner of M-KEY-063."
     filled_by: agent:platform-filler
-    status: draft
-    verified_by: null
+    status: verified
+    verified_by: agent:pltv-matrix-verifier
     disagreements: []
     evidence:
       - ref: backend/app/api/deps.py:1741

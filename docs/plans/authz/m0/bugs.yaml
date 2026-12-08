@@ -26,9 +26,13 @@ entries:
         field: regression_test
         note: "backend/tests/test_resource_access.py::TestWhatAnAnonymousSurfaceRunsAs::test_a_publisher_who_left_drops_the_turn_to_viewer. The class docstring at backend/tests/test_resource_access.py:588 says the rule was written twice before #640 and that this class owns the merged rule; its tests pin the departed-publisher viewer fallback the issue asks to keep."
         resolved: true
+      - by: agent:catchup-fixer
+        field: evidence
+        note: "Re-pinned: the docstring phrase is at access.py:471-472 (two copies of an authorization decision); publisher_context is no longer the only constructor of a stand-in context, agent_context builds the agent's own, so the evidence says so. The bug and its fix are unchanged."
+        resolved: true
     evidence:
-      - ref: "backend/app/services/access.py:472"
-        shows: "publisher_context's docstring records that the two copies were merged into one constructor (#640)."
+      - ref: "backend/app/services/access.py:471"
+        shows: "publisher_context's docstring records that the two copies of an authorization decision were merged into one constructor (#640); agent_context (access.py:504) is a second, separate constructor, for a run that is the agent."
   - id: B-002
     ref: "#788"
     date: "2026-09-06"
@@ -50,9 +54,13 @@ entries:
         field: regression_test
         note: "backend/tests/test_agent_runner.py::TestResume::test_the_audience_is_the_runs_own_not_the_approvers. Its docstring at backend/tests/test_agent_runner.py:5475 names exactly this defect: a resume re-derived the memory identity off the approver and wrote the member's notes under the approver's account (#788)."
         resolved: true
+      - by: agent:catchup-fixer
+        field: evidence
+        note: "Re-pinned: the flag docstring (permissions.py:558-568) now covers an agent run and names its three setters, agent_context among them; the evidence says so. The bug and its fix are unchanged."
+        resolved: true
     evidence:
       - ref: "backend/app/core/permissions.py:566"
-        shows: "AuthContext.subject_is_publisher_fallback exists so a person store refuses a stranger's note instead of writing it to the owner (#788)."
+        shows: "AuthContext.subject_is_publisher_fallback (a stand-in for an unidentified asker, or absent for an agent run) exists so a person store refuses a stranger's note instead of writing it to the owner (#788). The flag is set in three places named at permissions.py:568, the third being agent_context (access.py:531), so a stranger's note on an agent-principal run is refused too."
       - ref: "backend/app/services/agent_runner.py:1173"
         shows: "audience_user_id is stored because a resume that re-derived it from the approver wrote one person's notes under another (#788)."
   - id: B-003
@@ -1651,3 +1659,27 @@ entries:
     evidence:
       - ref: "backend/app/services/routine_sources.py:462"
         shows: "The review keeps ids as identity and names a source only through the reader's view access."
+  - id: B-090
+    ref: "#3797"
+    date: "2026-12-06"
+    title: "Delegation: the re-check before a catalog delegate runs refused a deployment admin chatting in the console"
+    summary: >-
+      The chat socket builds a person's context from the membership row alone, without the
+      deployment-admin flag, while the check made before each delegation read the flag back
+      from the user and took the difference for a change of authority. A deployment
+      administrator who is also the Owner (the account bootstrap creates) was refused every
+      delegate discovered from the catalog. The fix refuses only a flag the run held and has
+      since lost, and gives the delegate the run's own flag, never more. F-210 records the
+      same false refusal for a key run of an app admin without the deployment-admin scope.
+    root_cause: wrong_principal
+    preventable_by: M2
+    regression_test: "backend/tests/test_subagent_resolution.py::test_discovered_delegate_authorization_only_refuses_a_lost_app_admin_flag"
+    filled_by: agent:catchup-fixer
+    status: verified
+    verified_by: agent:catchup-bugs-verifier
+    disagreements: []
+    evidence:
+      - ref: "backend/app/services/agent_runner.py:3664"
+        shows: "Only a role change or a lost app admin flag refuses; the flag the run never held changes nothing."
+      - ref: "backend/app/services/agent_runner.py:3668"
+        shows: "The delegate's context keeps the run's own is_app_admin instead of the user row's."

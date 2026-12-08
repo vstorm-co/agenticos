@@ -143,7 +143,9 @@ entries:
       gives one the literal "owner" role. Today every one of them reads only
       organization_id, but nothing pins that, and a subject-less context with the
       owner role would pass any role-only check a future change adds. Affects
-      reviewers relying on the documented grep.
+      reviewers relying on the documented grep. agent_context (access.py:528) also builds
+      a subject-less context, with dataclasses.replace(AuthContext.anonymous(...)); it
+      follows the documented base.
     source_ids: [CS-014, CS-016, CS-017, CS-018, CS-020, CS-067, CS-068]
     severity: consistency
     issue: 3873
@@ -160,13 +162,17 @@ entries:
           reads only ctx.organization_id) and sandbox_connection.py:898 (teardown
           resolves the connection by ctx.organization_id only).
         resolved: true
+      - by: agent:catchup-fixer
+        field: evidence
+        note: "Re-pinned: the docstring line is permissions.py:662 (was :659) and now says agent_context starts from AuthContext.anonymous, which S-01 (AuthContext\\() does not match; summary notes agent_context follows the base. Checked at access.py:528-529."
+        resolved: true
     evidence:
       - ref: "backend/app/services/sandbox_workspace.py:2060"
         shows: "cleanup_project_copy reads only ctx.organization_id."
       - ref: "backend/app/services/sandbox_connection.py:898"
         shows: "Teardown resolves the connection by ctx.organization_id only."
-      - ref: "backend/app/core/permissions.py:659"
-        shows: "The anonymous docstring says it is the base of every subject-less context, so \"where can one come from\" is a grep rather than an audit."
+      - ref: "backend/app/core/permissions.py:662"
+        shows: "The anonymous docstring says it is the base of every subject-less context (agent_context is built on it, so the S-01 search does not list it), so \"where can one come from\" is a grep rather than an audit."
       - ref: "backend/app/worker/tasks/project_tasks.py:41"
         shows: "The project copy cleanup builds a subject-less context with role \"owner\"."
   - id: F-102
@@ -231,20 +237,24 @@ entries:
         shows: "The worker catches the refusal and only logs it."
   - id: F-103
     summary: >-
-      Several mid-run rechecks read the run person's role with member_repo.get
-      instead of get_active, so a member deactivated during a run keeps acting:
-      the native runtime vault key export, the Codex and ChatGPT plan credential
-      visibility checks, and the personal coding project recheck. member_context
-      exists for this case and the member repository documents that get alone
-      answers for a deactivated account. (The voice heartbeat of a telephone
-      call was dropped from this finding: it rechecks the membership through
-      live_contact; its stale app admin flag is F-631.) M-RUN-083, 086 and 089
-      pin three sites; the personal coding recheck (CS-024,
-      PersonalCodingSessionFactory._active_in) has no matrix case, because its only
-      public entry needs a sandbox backend (maintainer decision 2026-12-08: a
-      documented gap, not a private-method case). The fix must cover all four
-      sites and add its own regression test for CS-024.
-    source_ids: [CS-010, CS-019, CS-023, CS-024]
+      Several mid-run rechecks read the run person's role with member_repo.get instead of get_active,
+      so a member deactivated during a run keeps acting: the native runtime vault key export, the
+      Codex and ChatGPT plan credential visibility checks, and the personal coding project recheck.
+      member_context exists for this case and the member repository documents that get alone answers
+      for a deactivated account. (The voice heartbeat of a telephone call was dropped from this finding:
+      it rechecks the membership through live_contact; its stale app admin flag is F-631.) M-RUN-083,
+      086 and 089 pin three sites; the personal coding recheck (CS-024, PersonalCodingSessionFactory._active_in)
+      has no matrix case, because its only public entry needs a sandbox backend (maintainer decision
+      2026-12-08: a documented gap, not a private-method case). The fix must cover all four sites
+      and add its own regression test for CS-024. CS-071 (ChatParticipantService._context, chat_participants.py:33-38)
+      is a fifth site: its others call runs during a run (agent_session.py:2226), so a member deactivated
+      mid-run keeps passing turns; the fix must cover it as well.
+    source_ids:
+      - CS-010
+      - CS-019
+      - CS-023
+      - CS-024
+      - CS-071
     severity: security
     issue: 3863
     fix_policy: separate_pr
@@ -255,23 +265,32 @@ entries:
       - by: agent:findings-verifier-a
         field: evidence
         note: >-
-          All claims hold, but only the vault export is cited. Add
-          chatgpt_plan.py:318, openai_codex.py:156, personal_coding.py:67 and
-          access.py:343 (member_context reads get_active).
+          All claims hold, but only the vault export is cited. Add chatgpt_plan.py:318, openai_codex.py:156,
+          personal_coding.py:67 and access.py:343 (member_context reads get_active).
+        resolved: true
+      - by: agent:catchup-applier
+        field: source_ids
+        note: >-
+          Added CS-071 to source_ids: ChatParticipantService._context reads member_repo.get, and others
+          runs during a run (agent_session.py:2226), so a member deactivated mid-run keeps passing.
+          No matrix case pins it.
         resolved: true
     evidence:
-      - ref: "backend/app/services/chatgpt_plan.py:318"
-        shows: "visible_to reads the membership with member_repo.get."
-      - ref: "backend/app/services/openai_codex.py:156"
-        shows: "The Codex credential check reads the membership with member_repo.get."
-      - ref: "backend/app/services/personal_coding.py:67"
-        shows: "The personal coding check reads the membership with member_repo.get."
-      - ref: "backend/app/services/access.py:391"
-        shows: "member_context reads get_active, which refuses a deactivated account."
-      - ref: "backend/app/repositories/member.py:72"
-        shows: "The repository documents that get alone answers with the authority of a deactivated account."
-      - ref: "backend/app/services/organization_secret.py:1089"
-        shows: "The vault key export reads the membership with member_repo.get."
+      - ref: backend/app/services/chatgpt_plan.py:318
+        shows: visible_to reads the membership with member_repo.get.
+      - ref: backend/app/services/openai_codex.py:156
+        shows: The Codex credential check reads the membership with member_repo.get.
+      - ref: backend/app/services/personal_coding.py:67
+        shows: The personal coding check reads the membership with member_repo.get.
+      - ref: backend/app/services/access.py:391
+        shows: member_context reads get_active, which refuses a deactivated account.
+      - ref: backend/app/repositories/member.py:72
+        shows: >-
+          The repository documents that get alone answers with the authority of a deactivated account.
+      - ref: backend/app/services/organization_secret.py:1089
+        shows: The vault key export reads the membership with member_repo.get.
+      - ref: backend/app/services/chat_participants.py:33
+        shows: The participant service reads the membership with member_repo.get.
   - id: F-105
     summary: >-
       The subject_is_publisher_fallback docstring says the flag is set in exactly
@@ -306,22 +325,20 @@ entries:
         shows: "The test pins four setter files, api_key.py and eval_suite.py included."
   - id: F-106
     summary: >-
-      Five live rebuilds leave out is_app_admin, which the signed-in caller
-      holds: four on the web chat socket (the run context, the session refresh
-      before paid work, the new chat's project check and project chat access)
-      and the /me chat-link listing. get_auth_context and every other socket
-      (voice, workflow run, change feed, live browse, and the chat cost check on
-      the same socket) carry it, so an app admin who is a Viewer is refused
-      there what those surfaces allow. The User row is in hand at four of the
-      five; nothing says why the flag is left out. Maintainer decision
-      (2026-12-04): a live surface carries what the authenticated principal
-      holds. Stopgap: carry the flag. For ConversationService._member_ctx only
-      on the socket caller (_project_allows, conversation.py:1064): the
-      conversation_search tool reaches it during runs with no person acting and
-      must not get the flag. Structural fix: M2, where these sites re-resolve
-      the principal from their credential through the M1 principal service
-      instead of building AuthContext.
-    source_ids: [CS-025, CS-026, CS-028, CS-031, CS-044]
+      Six live rebuilds leave out is_app_admin, which the signed-in caller holds: five on the web
+      chat socket (the run context, the session refresh before paid work, the new chat's project check
+      and project chat access, and the participant service that admits agents into a chat and lists
+      them during a run, CS-071: ChatParticipantService._context, member_repo.get, called from agent_session.py:1256
+      and :2226) and the /me chat-link listing. get_auth_context and every other socket (voice, workflow
+      run, change feed, live browse, and the chat cost check on the same socket) carry it, so an app
+      admin who is a Viewer is refused there what those surfaces allow. The User row is in hand at
+      four of the six (CS-031 and CS-071 hold only the user id); nothing says why the flag is left
+      out. Maintainer decision (2026-12-04): a live surface carries what the authenticated principal
+      holds. Stopgap: carry the flag. For ConversationService._member_ctx only on the socket caller
+      (_project_allows, conversation.py:1064): the conversation_search tool reaches it during runs
+      with no person acting and must not get the flag. Structural fix: M2, where these sites re-resolve
+      the principal from their credential through the M1 principal service instead of building AuthContext.
+    source_ids: [CS-025, CS-026, CS-028, CS-031, CS-044, CS-071]
     severity: consistency
     issue: 3876
     fix_policy: separate_pr
@@ -345,27 +362,36 @@ entries:
       - by: agent:authz-verifier
         field: summary
         note: >-
-          CS-031 is not only a web chat socket rebuild. ConversationService._member_ctx
-          is reached with no reader from the conversation_search tool during any run
-          (backend/app/services/conversation_search.py:92, via
-          ConversationService.visible_project_ids at
-          backend/app/services/conversation.py:1233), which includes trigger-fired
-          and other runs with no person acting; CS-031's own entry records origin
-          other for this reason. The stopgap "carry the flag" at CS-031 would put
-          the app admin bypass on that tool path, against the second maintainer
-          rule. The summary should scope CS-031 to the socket caller
-          (_project_allows with ctx None, backend/app/services/conversation.py:1269)
-          or say the tool path must not get the flag. The other facts check out:
-          CS-025/026/028 drop the flag with the User row in hand (agent.py:201,
-          agent_chat.py:983, agent_session.py:679), CS-031 has only user_id
-          (conversation.py:1017), and voice (voice/session.py:222), workflow run
-          socket (workflow_run_socket.py:249), change feed (change_feed.py:647),
-          live browse (live_browse.py:399) and the chat cost check
-          (chat_cost_visibility.py:130, called from agent_session.py:1894) carry it.
-          No other socket rebuild dropping the flag was found. Aside, outside this
-          finding's socket scope: CS-044 (backend/app/services/channel_link.py:517)
-          is a live HTTP /me request that drops the flag, which F-646 records as
-          correct; under the first maintainer rule it looks like a live surface.
+          CS-031 is not only a web chat socket rebuild. ConversationService._member_ctx is reached
+          with no reader from the conversation_search tool during any run (backend/app/services/conversation_search.py:92,
+          via ConversationService.visible_project_ids at backend/app/services/conversation.py:1233),
+          which includes trigger-fired and other runs with no person acting; CS-031's own entry records
+          origin other for this reason. The stopgap "carry the flag" at CS-031 would put the app admin
+          bypass on that tool path, against the second maintainer rule. The summary should scope CS-031
+          to the socket caller (_project_allows with ctx None, backend/app/services/conversation.py:1269)
+          or say the tool path must not get the flag. The other facts check out: CS-025/026/028 drop
+          the flag with the User row in hand (agent.py:201, agent_chat.py:983, agent_session.py:679),
+          CS-031 has only user_id (conversation.py:1017), and voice (voice/session.py:222), workflow
+          run socket (workflow_run_socket.py:249), change feed (change_feed.py:647), live browse (live_browse.py:399)
+          and the chat cost check (chat_cost_visibility.py:130, called from agent_session.py:1894)
+          carry it. No other socket rebuild dropping the flag was found. Aside, outside this finding's
+          socket scope: CS-044 (backend/app/services/channel_link.py:517) is a live HTTP /me request
+          that drops the flag, which F-646 records as correct; under the first maintainer rule it
+          looks like a live surface.
+        resolved: true
+      - by: agent:catchup-fixer
+        field: source_ids
+        note: >-
+          Added CS-071 (ChatParticipantService._context, chat_participants.py:33-38): it rebuilds
+          the console chat caller's context from member_repo.get and drops is_app_admin, the F-106
+          shape; CS-071 already points at F-106.
+        resolved: true
+      - by: agent:catchup-applier
+        field: summary
+        note: >-
+          Updated the counts for CS-071 (already in source_ids): ChatParticipantService._context (chat_participants.py:33-38)
+          rebuilds the caller from member_repo.get without is_app_admin, called from the socket at
+          agent_session.py:1256 (admit) and :2226 (others). Six rebuilds, five on the web chat socket.
         resolved: true
   - id: F-107
     summary: >-
@@ -963,14 +989,15 @@ entries:
         shows: "The departed-member test uses a stranger, not the owner."
   - id: F-616
     summary: >-
-      ConversationService._member_ctx rebuilds a person's context with
-      member_repo.get, which does not check User.is_active. The
-      conversation_search capability reaches it during a run (through
-      visible_project_ids with no reader), so a member deactivated mid-run still
-      has other people's organization-project chats searched and quoted to the
-      run (their own chats stay readable to them regardless). The same gap as
-      F-103, on a site that finding does not list; member_context exists for
-      this case.
+      ConversationService._member_ctx rebuilds a person's context with member_repo.get, which does
+      not check User.is_active. The conversation_search capability reaches it during a run (through
+      visible_project_ids with no reader), so a member deactivated mid-run still has other people's
+      organization-project chats searched and quoted to the run (their own chats stay readable to
+      them regardless). The same gap as F-103, on a site that finding does not list; member_context
+      exists for this case. The same member_repo.get read is reached on the socket through ConversationService.project_readers_among
+      (conversation.py:1264, _project_permits with ctx None, then _member_ctx at :1297) and _project_allows
+      (:1285): a deactivated member's old role still counts as a reader of a project's chats for a
+      mention. A chat outside a project is decided by owner and share rows and builds no member context.
     source_ids: [CS-031]
     severity: security
     issue: 3866
@@ -979,12 +1006,25 @@ entries:
     status: verified
     verified_by: agent:findings-verifier-a
     evidence:
-      - ref: "backend/app/services/conversation.py:1211"
-        shows: "_member_ctx reads the membership with member_repo.get."
-      - ref: "backend/app/services/conversation_search.py:92"
-        shows: "Conversation search calls visible_project_ids with no reader, so _member_ctx builds the context."
-      - ref: "backend/app/agents/capabilities/conversation_search/_toolset.py:160"
-        shows: "The agent tool calls search with the run audience's user_id during a run."
+      - ref: backend/app/services/conversation.py:1211
+        shows: _member_ctx reads the membership with member_repo.get.
+      - ref: backend/app/services/conversation_search.py:92
+        shows: >-
+          Conversation search calls visible_project_ids with no reader, so _member_ctx builds the
+          context.
+      - ref: backend/app/agents/capabilities/conversation_search/_toolset.py:160
+        shows: The agent tool calls search with the run audience's user_id during a run.
+      - ref: backend/app/services/conversation.py:1264
+        shows: >-
+          project_readers_among asks _project_permits with no context, so _member_ctx builds it.
+    disagreements:
+      - by: agent:catchup-applier
+        field: summary
+        note: >-
+          Added the project_readers_among path (conversation.py:1264 and :1285 into _project_permits
+          at :1297) to the summary: same _member_ctx read, no is_active check. Checked in code; a
+          non-project chat does not build a member context.
+        resolved: true
   - id: F-631
     summary: >-
       The voice heartbeat of an outbound telephone call keeps the app-admin flag

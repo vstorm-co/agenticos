@@ -5517,8 +5517,8 @@ entries:
     rule_id: R-354
     note: null
     filled_by: agent:workflows-filler
-    status: draft
-    verified_by: null
+    status: verified
+    verified_by: agent:platform-matrix-verifier
     evidence:
       - ref: backend/app/services/workflow_execution/facade.py:1082
         shows: "The scope read feeds the question filter for view, run and edit."
@@ -5529,7 +5529,8 @@ entries:
     rule_id: R-267
     note: null
     filled_by: agent:runs-filler
-    status: draft
+    status: verified
+    verified_by: agent:runs-matrix-verifier
     evidence:
       - ref: backend/app/services/web_chat_continuation.py:112
         shows: "The decider must hold approvals:decide unless they are past their own platform call."
@@ -5540,7 +5541,8 @@ entries:
     rule_id: null
     note: "Passes the impersonator on to the queued continue-web-chat job so the continuation can name it again (R-268 drops it for the person's own platform call); attribution, not a check."
     filled_by: agent:runs-filler
-    status: draft
+    status: verified
+    verified_by: agent:runs-matrix-verifier
     evidence:
       - ref: backend/app/services/parked_runs.py:219
         shows: "The value is a field of ContinueWebChat."

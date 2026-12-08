@@ -1370,6 +1370,16 @@ async def _(w: World) -> Outcome:
     return got
 
 
+@case("M-CHN-098")
+async def _(w: World) -> Outcome:
+    bot, _agent = await _public_line(w, bound_visibility=ORG)
+    identity = await _linked(w, bot, "P-DEACTIVATED")
+    got, ctx = await _public_turn(w, "P-DEACTIVATED", bot, identity)
+    # The membership row outlives the deactivation; only get_active tells the two apart.
+    assert ctx.acts_as_agent and ctx.user_id is None
+    return got
+
+
 def _whatsapp_message(bot: ChannelBot) -> IncomingMessage:
     return IncomingMessage(
         platform="whatsapp",
@@ -1698,6 +1708,11 @@ async def _(w: World) -> Outcome:
     return await _admit(w, "P-MEMBER", agent)
 
 
+@case("M-CHN-096")
+async def _(w: World) -> Outcome:
+    return await _admit(w, "P-VIEWER", await w.agent("P-BUILDER", ORG))
+
+
 async def _answered_by(w: World, chat: Conversation, agents: list[Agent]) -> None:
     for ordinal, agent in enumerate(agents, start=1):
         w.db.add(
@@ -1729,6 +1744,24 @@ async def _(w: World) -> Outcome:
     )
     # An agent the person may no longer run is left out, not refused; the other is kept.
     assert [participant.agent_id for participant in others] == [kept.id]
+    return await outcome(_left_out)
+
+
+@case("M-CHN-097")
+async def _(w: World) -> Outcome:
+    seen = await w.agent("P-BUILDER", ORG)
+    answering = await w.agent("P-BUILDER", ORG)
+    chat = await _chat(w, "P-VIEWER")
+    await _answered_by(w, chat, [seen, answering])
+    w.acted_as.add("P-VIEWER")
+    others = await ChatParticipantService(w.db).others(
+        user_id=w.users["P-VIEWER"].id,
+        organization_id=w.org_a.id,
+        conversation_id=chat.id,
+        answering=answering.id,
+    )
+    # The viewer sees the other agent but holds no agents:run: it is left out, not refused.
+    assert others == []
     return await outcome(_left_out)
 
 

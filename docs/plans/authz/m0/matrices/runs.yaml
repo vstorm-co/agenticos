@@ -1772,8 +1772,8 @@ entries:
     test: backend/tests/integration/test_authz_matrix_runs.py::test_runs_matrix[M-RUN-096]
     note: "The allowed partner of M-RUN-097. The run resumes as the decider (P-OPERATOR), not as the run's person."
     filled_by: agent:runs-filler
-    status: draft
-    verified_by: null
+    status: verified
+    verified_by: agent:runs-matrix-verifier
     disagreements: []
     evidence:
       - ref: backend/app/services/web_chat_continuation.py:110
@@ -1792,8 +1792,8 @@ entries:
     test: backend/tests/integration/test_authz_matrix_runs.py::test_runs_matrix[M-RUN-097]
     note: "A refusal is silent (on_refusal returns_false): the run stays parked and nothing is resumed, which the setup reads as filtered_out. The web twin of M-CHN-053."
     filled_by: agent:runs-filler
-    status: draft
-    verified_by: null
+    status: verified
+    verified_by: agent:runs-matrix-verifier
     disagreements: []
     evidence:
       - ref: backend/app/services/web_chat_continuation.py:110
@@ -1812,8 +1812,8 @@ entries:
     test: backend/tests/integration/test_authz_matrix_runs.py::test_runs_matrix[M-RUN-098]
     note: "A Member holds no approvals:decide; the run's person past their own platform call continues it. The web twin of M-CHN-055."
     filled_by: agent:runs-filler
-    status: draft
-    verified_by: null
+    status: verified
+    verified_by: agent:runs-matrix-verifier
     disagreements: []
     evidence:
       - ref: backend/app/services/web_chat_continuation.py:113
@@ -1833,8 +1833,8 @@ entries:
     test: backend/tests/integration/test_authz_matrix_runs.py::test_runs_matrix[M-RUN-099]
     note: "Allowed, and the setup asserts the run was resumed as P-MEMBER, not as P-OPERATOR who decided last; M-RUN-096 is the control where nobody's own call was approved and the run resumes as the decider."
     filled_by: agent:runs-filler
-    status: draft
-    verified_by: null
+    status: verified
+    verified_by: agent:runs-matrix-verifier
     disagreements: []
     evidence:
       - ref: backend/app/services/web_chat_continuation.py:105
@@ -1853,8 +1853,8 @@ entries:
     test: backend/tests/integration/test_authz_matrix_runs.py::test_runs_matrix[M-RUN-100]
     note: "A signed-in person's decision queues one continue-web-chat job in the same transaction, naming the decider and no impersonator. M-RUN-101 is the key's decision."
     filled_by: agent:runs-filler
-    status: draft
-    verified_by: null
+    status: verified
+    verified_by: agent:runs-matrix-verifier
     disagreements: []
     evidence:
       - ref: backend/app/services/parked_runs.py:197
@@ -1873,8 +1873,8 @@ entries:
     test: backend/tests/integration/test_authz_matrix_runs.py::test_runs_matrix[M-RUN-101]
     note: "The decision is recorded, but a key's decision continues nothing: no job is queued and the browser is told it does not continue. Partner of M-RUN-100."
     filled_by: agent:runs-filler
-    status: draft
-    verified_by: null
+    status: verified
+    verified_by: agent:runs-matrix-verifier
     disagreements: []
     evidence:
       - ref: backend/app/services/channels/handback.py:94
@@ -1893,8 +1893,8 @@ entries:
     test: backend/tests/integration/test_authz_matrix_runs.py::test_runs_matrix[M-RUN-102]
     note: "Redis is replaced by a dictionary holding the turn's alive marker. The owner's stop is recorded."
     filled_by: agent:runs-filler
-    status: draft
-    verified_by: null
+    status: verified
+    verified_by: agent:runs-matrix-verifier
     disagreements: []
     evidence:
       - ref: backend/app/services/live_turn.py:229
@@ -1913,8 +1913,8 @@ entries:
     test: backend/tests/integration/test_authz_matrix_runs.py::test_runs_matrix[M-RUN-103]
     note: "Another member of the same organization, even one with runs:view, is not the owner; the answer is false and no stop marker is written. Partner of M-RUN-102."
     filled_by: agent:runs-filler
-    status: draft
-    verified_by: null
+    status: verified
+    verified_by: agent:runs-matrix-verifier
     disagreements: []
     evidence:
       - ref: backend/app/services/live_turn.py:229
@@ -1929,10 +1929,10 @@ entries:
       - R-275
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_runs.py::test_runs_matrix[M-RUN-104]
-    note: "The marker carries the organization as well as the user."
+    note: "The marker carries the organization as well as the user. A user belongs to one organization here, so this case cannot tell the organization half of the marker from the user half; only the code (live_turn.py:137) pins it."
     filled_by: agent:runs-filler
-    status: draft
-    verified_by: null
+    status: verified
+    verified_by: agent:runs-matrix-verifier
     disagreements: []
     evidence:
       - ref: backend/app/services/live_turn.py:137

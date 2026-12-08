@@ -6,7 +6,7 @@ meta:
   prefix: INT
   not_pinned:
     - id: R-294
-      reason: The watch read re-checks the account in its own get_db_context() session and then reads the provider (changes_since, IMAP, Odoo). A pinned case needs a committed database and a provider call; no public service method returns the check as an allow or refuse answer apart from the read.
+      reason: The watch read re-checks the account in its own get_db_context() session and then reads the provider (changes_since, IMAP, Odoo), and no public service method answers the check apart from the read. tests/test_native_runtime.py pins the identity re-check against mocked repositories (the rule's existing_tests); a matrix case needs a committed database and a patched session factory, which the matrix world does not offer.
 # Read README.md before adding a case.
 entries:
   - id: M-INT-001
@@ -21,8 +21,8 @@ entries:
     test: backend/tests/integration/test_authz_matrix_integrations.py::test_integrations_matrix[M-INT-001]
     note: Control for M-INT-002 and M-INT-005.
     filled_by: agent:integrations-filler
-    status: draft
-    verified_by: null
+    status: verified
+    verified_by: agent:integrations-matrix-verifier
     disagreements: []
     evidence:
       - ref: backend/app/services/integrations/authority.py:17
@@ -41,8 +41,8 @@ entries:
     test: backend/tests/integration/test_authz_matrix_integrations.py::test_integrations_matrix[M-INT-002]
     note: The builder has the permission but the row is neither theirs nor org-visible, so the scope does not reach it.
     filled_by: agent:integrations-filler
-    status: draft
-    verified_by: null
+    status: verified
+    verified_by: agent:integrations-matrix-verifier
     disagreements: []
     evidence:
       - ref: backend/app/services/integrations/authority.py:18
@@ -61,8 +61,8 @@ entries:
     test: backend/tests/integration/test_authz_matrix_integrations.py::test_integrations_matrix[M-INT-003]
     note: 'Partner of M-INT-002: only the row''s visibility changed.'
     filled_by: agent:integrations-filler
-    status: draft
-    verified_by: null
+    status: verified
+    verified_by: agent:integrations-matrix-verifier
     disagreements: []
     evidence:
       - ref: backend/app/services/integrations/authority.py:17
@@ -81,14 +81,16 @@ entries:
     test: backend/tests/integration/test_authz_matrix_integrations.py::test_integrations_matrix[M-INT-004]
     note: 'Partner of M-INT-002: the grant is what lets the builder through.'
     filled_by: agent:integrations-filler
-    status: draft
-    verified_by: null
+    status: verified
+    verified_by: agent:integrations-matrix-verifier
     disagreements: []
     evidence:
       - ref: backend/app/services/integrations/authority.py:17
         shows: authorize asks resolve_access for mcp:manage on the row.
-      - ref: backend/app/services/access.py:223
-        shows: A USE grant satisfies the minimum level for mcp:manage after the scope check fails.
+      - ref: backend/app/services/access.py:131
+        shows: mcp:manage needs a USE grant at least.
+      - ref: backend/app/services/access.py:238
+        shows: The grant on the row is read once the role scope fails to reach it.
   - id: M-INT-005
     principal: P-MEMBER
     resource: org-owned Google account, org-visible
@@ -101,8 +103,8 @@ entries:
     test: backend/tests/integration/test_authz_matrix_integrations.py::test_integrations_matrix[M-INT-005]
     note: 'Partner of M-INT-003: an org-visible row does not help a role without mcp:manage.'
     filled_by: agent:integrations-filler
-    status: draft
-    verified_by: null
+    status: verified
+    verified_by: agent:integrations-matrix-verifier
     disagreements: []
     evidence:
       - ref: backend/app/services/integrations/authority.py:18
@@ -121,8 +123,8 @@ entries:
     test: backend/tests/integration/test_authz_matrix_integrations.py::test_integrations_matrix[M-INT-006]
     note: The rebuilt context is the publisher's (user id and builder role), not the run user's.
     filled_by: agent:integrations-filler
-    status: draft
-    verified_by: null
+    status: verified
+    verified_by: agent:integrations-matrix-verifier
     disagreements: []
     evidence:
       - ref: backend/app/services/integrations/authority.py:38
@@ -141,8 +143,8 @@ entries:
     test: backend/tests/integration/test_authz_matrix_integrations.py::test_integrations_matrix[M-INT-007]
     note: Partner of M-INT-006.
     filled_by: agent:integrations-filler
-    status: draft
-    verified_by: null
+    status: verified
+    verified_by: agent:integrations-matrix-verifier
     disagreements: []
     evidence:
       - ref: backend/app/services/integrations/authority.py:59
@@ -160,8 +162,8 @@ entries:
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_integrations.py::test_integrations_matrix[M-INT-008]
     filled_by: agent:integrations-filler
-    status: draft
-    verified_by: null
+    status: verified
+    verified_by: agent:integrations-matrix-verifier
     disagreements: []
     evidence:
       - ref: backend/app/services/integrations/authority.py:40
@@ -180,8 +182,8 @@ entries:
     test: backend/tests/integration/test_authz_matrix_integrations.py::test_integrations_matrix[M-INT-009]
     note: 'Partner of M-INT-008: the membership row remains, only the account is inactive.'
     filled_by: agent:integrations-filler
-    status: draft
-    verified_by: null
+    status: verified
+    verified_by: agent:integrations-matrix-verifier
     disagreements: []
     evidence:
       - ref: backend/app/services/integrations/authority.py:59
@@ -199,8 +201,8 @@ entries:
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_integrations.py::test_integrations_matrix[M-INT-010]
     filled_by: agent:integrations-filler
-    status: draft
-    verified_by: null
+    status: verified
+    verified_by: agent:integrations-matrix-verifier
     disagreements: []
     evidence:
       - ref: backend/app/services/integrations/authority.py:51
@@ -219,15 +221,15 @@ entries:
     test: backend/tests/integration/test_authz_matrix_integrations.py::test_integrations_matrix[M-INT-011]
     note: Partner of M-INT-010.
     filled_by: agent:integrations-filler
-    status: draft
-    verified_by: null
+    status: verified
+    verified_by: agent:integrations-matrix-verifier
     disagreements: []
     evidence:
       - ref: backend/app/services/integrations/authority.py:59
         shows: No context for the author refuses.
   - id: M-INT-012
-    principal: P-MEMBER
-    resource: workflow run without a version, execution principal P-MEMBER
+    principal: P-BUILDER
+    resource: workflow run without a version, execution principal P-BUILDER
     action: rebuild the binding author's context
     entry_point: authority.run_author
     expected: allowed
@@ -236,8 +238,8 @@ entries:
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_integrations.py::test_integrations_matrix[M-INT-012]
     filled_by: agent:integrations-filler
-    status: draft
-    verified_by: null
+    status: verified
+    verified_by: agent:integrations-matrix-verifier-2
     disagreements: []
     evidence:
       - ref: backend/app/services/integrations/authority.py:53
@@ -245,8 +247,8 @@ entries:
       - ref: backend/app/services/integrations/authority.py:55
         shows: The context is rebuilt through decider_context.
   - id: M-INT-013
-    principal: P-MEMBER
-    resource: workflow run without a version, execution principal P-MEMBER removed since
+    principal: P-BUILDER
+    resource: workflow run without a version, execution principal P-BUILDER removed since
     action: rebuild the binding author's context
     entry_point: authority.run_author
     expected: authorization_error
@@ -256,8 +258,8 @@ entries:
     test: backend/tests/integration/test_authz_matrix_integrations.py::test_integrations_matrix[M-INT-013]
     note: Partner of M-INT-012.
     filled_by: agent:integrations-filler
-    status: draft
-    verified_by: null
+    status: verified
+    verified_by: agent:integrations-matrix-verifier-2
     disagreements: []
     evidence:
       - ref: backend/app/services/integrations/authority.py:59
@@ -273,8 +275,8 @@ entries:
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_integrations.py::test_integrations_matrix[M-INT-014]
     filled_by: agent:integrations-filler
-    status: draft
-    verified_by: null
+    status: verified
+    verified_by: agent:integrations-matrix-verifier
     disagreements: []
     evidence:
       - ref: backend/app/services/integrations/authority.py:86
@@ -293,8 +295,8 @@ entries:
     test: backend/tests/integration/test_authz_matrix_integrations.py::test_integrations_matrix[M-INT-015]
     note: Partner of M-INT-014.
     filled_by: agent:integrations-filler
-    status: draft
-    verified_by: null
+    status: verified
+    verified_by: agent:integrations-matrix-verifier
     disagreements: []
     evidence:
       - ref: backend/app/services/integrations/authority.py:87
@@ -313,8 +315,8 @@ entries:
     test: backend/tests/integration/test_authz_matrix_integrations.py::test_integrations_matrix[M-INT-016]
     note: Partner of M-INT-014.
     filled_by: agent:integrations-filler
-    status: draft
-    verified_by: null
+    status: verified
+    verified_by: agent:integrations-matrix-verifier
     disagreements: []
     evidence:
       - ref: backend/app/services/integrations/authority.py:87
@@ -333,8 +335,8 @@ entries:
     test: backend/tests/integration/test_authz_matrix_integrations.py::test_integrations_matrix[M-INT-017]
     note: 'Control: the review binds routines only.'
     filled_by: agent:integrations-filler
-    status: draft
-    verified_by: null
+    status: verified
+    verified_by: agent:integrations-matrix-verifier
     disagreements: []
     evidence:
       - ref: backend/app/services/integrations/authority.py:81
@@ -350,8 +352,8 @@ entries:
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_integrations.py::test_integrations_matrix[M-INT-018]
     filled_by: agent:integrations-filler
-    status: draft
-    verified_by: null
+    status: verified
+    verified_by: agent:integrations-matrix-verifier
     disagreements: []
     evidence:
       - ref: backend/app/services/integrations/service.py:174
@@ -368,8 +370,8 @@ entries:
     test: backend/tests/integration/test_authz_matrix_integrations.py::test_integrations_matrix[M-INT-019]
     note: Partner of M-INT-018.
     filled_by: agent:integrations-filler
-    status: draft
-    verified_by: null
+    status: verified
+    verified_by: agent:integrations-matrix-verifier
     disagreements: []
     evidence:
       - ref: backend/app/services/integrations/service.py:174
@@ -386,8 +388,8 @@ entries:
     test: backend/tests/integration/test_authz_matrix_integrations.py::test_integrations_matrix[M-INT-020]
     note: 'Pins that the selection is not the authority check: a Member selects the row here and is refused later by authorize.'
     filled_by: agent:integrations-filler
-    status: draft
-    verified_by: null
+    status: verified
+    verified_by: agent:integrations-matrix-verifier
     disagreements: []
     evidence:
       - ref: backend/app/services/integrations/service.py:165
@@ -405,8 +407,8 @@ entries:
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_integrations.py::test_integrations_matrix[M-INT-021]
     filled_by: agent:integrations-filler
-    status: draft
-    verified_by: null
+    status: verified
+    verified_by: agent:integrations-matrix-verifier
     disagreements: []
     evidence:
       - ref: backend/app/services/integrations/service.py:165
@@ -423,8 +425,8 @@ entries:
     test: backend/tests/integration/test_authz_matrix_integrations.py::test_integrations_matrix[M-INT-022]
     note: Partner of M-INT-020 for the enabled flag.
     filled_by: agent:integrations-filler
-    status: draft
-    verified_by: null
+    status: verified
+    verified_by: agent:integrations-matrix-verifier
     disagreements: []
     evidence:
       - ref: backend/app/services/integrations/service.py:189
@@ -441,8 +443,8 @@ entries:
     test: backend/tests/integration/test_authz_matrix_integrations.py::test_integrations_matrix[M-INT-023]
     note: The vault read of the stored token is replaced by a stub; the scope check is before it.
     filled_by: agent:integrations-filler
-    status: draft
-    verified_by: null
+    status: verified
+    verified_by: agent:integrations-matrix-verifier
     disagreements: []
     evidence:
       - ref: backend/app/services/integrations/service.py:357
@@ -459,8 +461,8 @@ entries:
     test: backend/tests/integration/test_authz_matrix_integrations.py::test_integrations_matrix[M-INT-024]
     note: Partner of M-INT-023.
     filled_by: agent:integrations-filler
-    status: draft
-    verified_by: null
+    status: verified
+    verified_by: agent:integrations-matrix-verifier
     disagreements: []
     evidence:
       - ref: backend/app/services/integrations/service.py:357
@@ -476,8 +478,8 @@ entries:
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_integrations.py::test_integrations_matrix[M-INT-025]
     filled_by: agent:integrations-filler
-    status: draft
-    verified_by: null
+    status: verified
+    verified_by: agent:integrations-matrix-verifier
     disagreements: []
     evidence:
       - ref: backend/app/services/watch_sources.py:39
@@ -496,8 +498,8 @@ entries:
     test: backend/tests/integration/test_authz_matrix_integrations.py::test_integrations_matrix[M-INT-026]
     note: Partner of M-INT-025.
     filled_by: agent:integrations-filler
-    status: draft
-    verified_by: null
+    status: verified
+    verified_by: agent:integrations-matrix-verifier
     disagreements: []
     evidence:
       - ref: backend/app/services/watch_sources.py:39
@@ -514,8 +516,8 @@ entries:
     test: backend/tests/integration/test_authz_matrix_integrations.py::test_integrations_matrix[M-INT-027]
     note: Partner of M-INT-025.
     filled_by: agent:integrations-filler
-    status: draft
-    verified_by: null
+    status: verified
+    verified_by: agent:integrations-matrix-verifier
     disagreements: []
     evidence:
       - ref: backend/app/services/watch_sources.py:47
@@ -532,8 +534,8 @@ entries:
     test: backend/tests/integration/test_authz_matrix_integrations.py::test_integrations_matrix[M-INT-028]
     note: Partner of M-INT-025.
     filled_by: agent:integrations-filler
-    status: draft
-    verified_by: null
+    status: verified
+    verified_by: agent:integrations-matrix-verifier
     disagreements: []
     evidence:
       - ref: backend/app/services/watch_sources.py:47
@@ -550,8 +552,8 @@ entries:
     test: backend/tests/integration/test_authz_matrix_integrations.py::test_integrations_matrix[M-INT-029]
     note: Partner of M-INT-025.
     filled_by: agent:integrations-filler
-    status: draft
-    verified_by: null
+    status: verified
+    verified_by: agent:integrations-matrix-verifier
     disagreements: []
     evidence:
       - ref: backend/app/services/watch_sources.py:54
@@ -568,8 +570,8 @@ entries:
     test: backend/tests/integration/test_authz_matrix_integrations.py::test_integrations_matrix[M-INT-030]
     note: Control for the refusals; the provider check is replaced.
     filled_by: agent:integrations-filler
-    status: draft
-    verified_by: null
+    status: verified
+    verified_by: agent:integrations-matrix-verifier
     disagreements: []
     evidence:
       - ref: backend/app/services/mcp_connection.py:2597
@@ -586,8 +588,8 @@ entries:
     test: backend/tests/integration/test_authz_matrix_integrations.py::test_integrations_matrix[M-INT-031]
     note: The context was built while P-MEMBER was a member; the membership is read again.
     filled_by: agent:integrations-filler
-    status: draft
-    verified_by: null
+    status: verified
+    verified_by: agent:integrations-matrix-verifier
     disagreements: []
     evidence:
       - ref: backend/app/services/mcp_connection.py:2597
@@ -604,8 +606,8 @@ entries:
     test: backend/tests/integration/test_authz_matrix_integrations.py::test_integrations_matrix[M-INT-032]
     note: Partner of the first case.
     filled_by: agent:integrations-filler
-    status: draft
-    verified_by: null
+    status: verified
+    verified_by: agent:integrations-matrix-verifier
     disagreements: []
     evidence:
       - ref: backend/app/services/mcp_connection.py:2592
@@ -622,8 +624,8 @@ entries:
     test: backend/tests/integration/test_authz_matrix_integrations.py::test_integrations_matrix[M-INT-033]
     note: Control for the refusals; the provider check is replaced.
     filled_by: agent:integrations-filler
-    status: draft
-    verified_by: null
+    status: verified
+    verified_by: agent:integrations-matrix-verifier
     disagreements: []
     evidence:
       - ref: backend/app/services/mcp_connection.py:2716
@@ -640,8 +642,8 @@ entries:
     test: backend/tests/integration/test_authz_matrix_integrations.py::test_integrations_matrix[M-INT-034]
     note: The context was built while P-MEMBER was a member; the membership is read again.
     filled_by: agent:integrations-filler
-    status: draft
-    verified_by: null
+    status: verified
+    verified_by: agent:integrations-matrix-verifier
     disagreements: []
     evidence:
       - ref: backend/app/services/mcp_connection.py:2716
@@ -658,8 +660,8 @@ entries:
     test: backend/tests/integration/test_authz_matrix_integrations.py::test_integrations_matrix[M-INT-035]
     note: Partner of the first case.
     filled_by: agent:integrations-filler
-    status: draft
-    verified_by: null
+    status: verified
+    verified_by: agent:integrations-matrix-verifier
     disagreements: []
     evidence:
       - ref: backend/app/services/mcp_connection.py:2711
@@ -676,8 +678,8 @@ entries:
     test: backend/tests/integration/test_authz_matrix_integrations.py::test_integrations_matrix[M-INT-036]
     note: Control for the refusals; the provider check is replaced.
     filled_by: agent:integrations-filler
-    status: draft
-    verified_by: null
+    status: verified
+    verified_by: agent:integrations-matrix-verifier
     disagreements: []
     evidence:
       - ref: backend/app/services/mcp_connection.py:2837
@@ -694,8 +696,8 @@ entries:
     test: backend/tests/integration/test_authz_matrix_integrations.py::test_integrations_matrix[M-INT-037]
     note: The context was built while P-MEMBER was a member; the membership is read again.
     filled_by: agent:integrations-filler
-    status: draft
-    verified_by: null
+    status: verified
+    verified_by: agent:integrations-matrix-verifier
     disagreements: []
     evidence:
       - ref: backend/app/services/mcp_connection.py:2837
@@ -712,8 +714,8 @@ entries:
     test: backend/tests/integration/test_authz_matrix_integrations.py::test_integrations_matrix[M-INT-038]
     note: Partner of the first case.
     filled_by: agent:integrations-filler
-    status: draft
-    verified_by: null
+    status: verified
+    verified_by: agent:integrations-matrix-verifier
     disagreements: []
     evidence:
       - ref: backend/app/services/mcp_connection.py:2831
@@ -730,8 +732,8 @@ entries:
     test: backend/tests/integration/test_authz_matrix_integrations.py::test_integrations_matrix[M-INT-039]
     note: Without the refusal the call would continue to the missing OAuth app secret, which reads as not found.
     filled_by: agent:integrations-filler
-    status: draft
-    verified_by: null
+    status: verified
+    verified_by: agent:integrations-matrix-verifier
     disagreements: []
     evidence:
       - ref: backend/app/services/mcp_connection.py:2183
@@ -748,8 +750,8 @@ entries:
     test: backend/tests/integration/test_authz_matrix_integrations.py::test_integrations_matrix[M-INT-040]
     note: Without the refusal the call would continue to the credential lookup, which reads as not found.
     filled_by: agent:integrations-filler
-    status: draft
-    verified_by: null
+    status: verified
+    verified_by: agent:integrations-matrix-verifier
     disagreements: []
     evidence:
       - ref: backend/app/services/mcp_connection.py:2412
@@ -765,8 +767,8 @@ entries:
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_integrations.py::test_integrations_matrix[M-INT-041]
     filled_by: agent:integrations-filler
-    status: draft
-    verified_by: null
+    status: verified
+    verified_by: agent:integrations-matrix-verifier
     disagreements: []
     evidence:
       - ref: backend/app/services/mcp_connection.py:2145
@@ -785,8 +787,8 @@ entries:
     test: backend/tests/integration/test_authz_matrix_integrations.py::test_integrations_matrix[M-INT-042]
     note: Partner of M-INT-041.
     filled_by: agent:integrations-filler
-    status: draft
-    verified_by: null
+    status: verified
+    verified_by: agent:integrations-matrix-verifier
     disagreements: []
     evidence:
       - ref: backend/app/services/mcp_connection.py:2148
@@ -804,8 +806,8 @@ entries:
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_integrations.py::test_integrations_matrix[M-INT-043]
     filled_by: agent:integrations-filler
-    status: draft
-    verified_by: null
+    status: verified
+    verified_by: agent:integrations-matrix-verifier
     disagreements: []
     evidence:
       - ref: backend/app/services/dropbox_authorization.py:235
@@ -822,8 +824,8 @@ entries:
     test: backend/tests/integration/test_authz_matrix_integrations.py::test_integrations_matrix[M-INT-044]
     note: Partner of M-INT-043.
     filled_by: agent:integrations-filler
-    status: draft
-    verified_by: null
+    status: verified
+    verified_by: agent:integrations-matrix-verifier
     disagreements: []
     evidence:
       - ref: backend/app/services/dropbox_authorization.py:235
@@ -840,8 +842,8 @@ entries:
     test: backend/tests/integration/test_authz_matrix_integrations.py::test_integrations_matrix[M-INT-045]
     note: The undo that would revoke the grant on rollback is closed unrun.
     filled_by: agent:integrations-filler
-    status: draft
-    verified_by: null
+    status: verified
+    verified_by: agent:integrations-matrix-verifier
     disagreements: []
     evidence:
       - ref: backend/app/services/dropbox_authorization.py:435
@@ -860,8 +862,8 @@ entries:
     test: backend/tests/integration/test_authz_matrix_integrations.py::test_integrations_matrix[M-INT-046]
     note: Partner of M-INT-045. refused_by is the expired code.
     filled_by: agent:integrations-filler
-    status: draft
-    verified_by: null
+    status: verified
+    verified_by: agent:integrations-matrix-verifier
     disagreements: []
     evidence:
       - ref: backend/app/services/dropbox_authorization.py:435
@@ -878,8 +880,8 @@ entries:
     test: backend/tests/integration/test_authz_matrix_integrations.py::test_integrations_matrix[M-INT-047]
     note: Partner of M-INT-045.
     filled_by: agent:integrations-filler
-    status: draft
-    verified_by: null
+    status: verified
+    verified_by: agent:integrations-matrix-verifier
     disagreements: []
     evidence:
       - ref: backend/app/services/dropbox_authorization.py:486
@@ -896,8 +898,8 @@ entries:
     test: backend/tests/integration/test_authz_matrix_integrations.py::test_integrations_matrix[M-INT-048]
     note: Partner of M-INT-045.
     filled_by: agent:integrations-filler
-    status: draft
-    verified_by: null
+    status: verified
+    verified_by: agent:integrations-matrix-verifier
     disagreements: []
     evidence:
       - ref: backend/app/services/dropbox_authorization.py:426
@@ -913,8 +915,8 @@ entries:
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_integrations.py::test_integrations_matrix[M-INT-049]
     filled_by: agent:integrations-filler
-    status: draft
-    verified_by: null
+    status: verified
+    verified_by: agent:integrations-matrix-verifier
     disagreements: []
     evidence:
       - ref: backend/app/services/dropbox_authorization.py:480
@@ -931,8 +933,8 @@ entries:
     test: backend/tests/integration/test_authz_matrix_integrations.py::test_integrations_matrix[M-INT-050]
     note: Partner of M-INT-049.
     filled_by: agent:integrations-filler
-    status: draft
-    verified_by: null
+    status: verified
+    verified_by: agent:integrations-matrix-verifier
     disagreements: []
     evidence:
       - ref: backend/app/services/dropbox_authorization.py:480
@@ -949,8 +951,8 @@ entries:
     test: backend/tests/integration/test_authz_matrix_integrations.py::test_integrations_matrix[M-INT-051]
     note: The setup asserts the hold is still stored and no revoke reached Dropbox; M-INT-052 is the control.
     filled_by: agent:integrations-filler
-    status: draft
-    verified_by: null
+    status: verified
+    verified_by: agent:integrations-matrix-verifier
     disagreements: []
     evidence:
       - ref: backend/app/services/dropbox_authorization.py:469
@@ -967,9 +969,135 @@ entries:
     test: backend/tests/integration/test_authz_matrix_integrations.py::test_integrations_matrix[M-INT-052]
     note: The setup asserts the hold is gone and Dropbox received the revoke.
     filled_by: agent:integrations-filler
-    status: draft
-    verified_by: null
+    status: verified
+    verified_by: agent:integrations-matrix-verifier
     disagreements: []
     evidence:
       - ref: backend/app/services/dropbox_authorization.py:469
         shows: The right hold id drops the hold and revokes the grant.
+  - id: M-INT-053
+    principal: P-MEMBER
+    resource: P-MEMBER, active member, own personal account
+    action: start Google account consent through the shared bridge
+    entry_point: McpConnectionService.account_start
+    expected: allowed
+    source:
+      - R-297
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_integrations.py::test_integrations_matrix[M-INT-053]
+    note: Control for M-INT-054; the bridge call is replaced.
+    filled_by: agent:integrations-matrix-verifier
+    status: verified
+    verified_by: agent:integrations-matrix-verifier-2
+    disagreements: []
+    evidence:
+      - ref: backend/app/services/mcp_connection.py:2316
+        shows: The current membership is re-read before the consent is staged.
+  - id: M-INT-054
+    principal: P-MEMBER
+    resource: P-MEMBER's context built before they were removed from the organization
+    action: start Google account consent through the shared bridge
+    entry_point: McpConnectionService.account_start
+    expected: authorization_error
+    source:
+      - R-297
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_integrations.py::test_integrations_matrix[M-INT-054]
+    note: The context was built while P-MEMBER was a member; the membership is read again before the consent is staged.
+    filled_by: agent:integrations-matrix-verifier
+    status: verified
+    verified_by: agent:integrations-matrix-verifier-2
+    disagreements: []
+    evidence:
+      - ref: backend/app/services/mcp_connection.py:2316
+        shows: No active membership refuses even with a stale context.
+  - id: M-INT-055
+    principal: P-OWNER
+    resource: org Google account with a Drive read scope whose stored token cannot be read
+    action: mint a knowledge source token
+    entry_point: IntegrationService.source_token
+    expected: authorization_error
+    source:
+      - R-293
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_integrations.py::test_integrations_matrix[M-INT-055]
+    note: 'Partner of M-INT-023: the scope check passes and the vault read of the token is replaced by an unreadable answer.'
+    filled_by: agent:integrations-matrix-verifier
+    status: verified
+    verified_by: agent:integrations-matrix-verifier-2
+    disagreements: []
+    evidence:
+      - ref: backend/app/services/integrations/service.py:373
+        shows: An unreadable stored token refuses and asks to reconnect.
+  - id: M-INT-056
+    principal: P-IMPERSONATED
+    resource: P-MEMBER impersonated by an app admin
+    action: start reauthorizing an existing Dropbox credential
+    entry_point: DropboxAuthorizationService.start_reconnect
+    expected: authorization_error
+    source:
+      - R-298
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_integrations.py::test_integrations_matrix[M-INT-056]
+    note: Without the refusal the call would continue to the credential lookup, which reads as not found.
+    filled_by: agent:integrations-matrix-verifier
+    status: verified
+    verified_by: agent:integrations-matrix-verifier-2
+    disagreements: []
+    evidence:
+      - ref: backend/app/services/dropbox_authorization.py:269
+        shows: start_reconnect refuses an impersonated request first.
+  - id: M-INT-057
+    principal: P-MEMBER
+    resource: grant on hold for P-MEMBER, wrong handle and the right hold id
+    action: save the held grant as a credential
+    entry_point: DropboxAuthorizationService.create_from_hold
+    expected: invalid_input
+    source:
+      - R-298
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_integrations.py::test_integrations_matrix[M-INT-057]
+    note: Partner of M-INT-045. refused_by is the expired code.
+    filled_by: agent:integrations-matrix-verifier
+    status: verified
+    verified_by: agent:integrations-matrix-verifier-2
+    disagreements: []
+    evidence:
+      - ref: backend/app/services/dropbox_authorization.py:480
+        shows: A wrong handle finds no hold, so the save reads as expired.
+  - id: M-INT-058
+    principal: P-MEMBER
+    resource: grant on hold for P-MEMBER, wrong handle and the right hold id
+    action: discard the held grant
+    entry_point: DropboxAuthorizationService.discard_hold
+    expected: filtered_out
+    source:
+      - R-298
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_integrations.py::test_integrations_matrix[M-INT-058]
+    note: The setup asserts the hold is still stored and no revoke reached Dropbox; M-INT-052 is the control.
+    filled_by: agent:integrations-matrix-verifier
+    status: verified
+    verified_by: agent:integrations-matrix-verifier-2
+    disagreements: []
+    evidence:
+      - ref: backend/app/services/dropbox_authorization.py:480
+        shows: A wrong handle finds no hold; the discard is silent.
+  - id: M-INT-059
+    principal: P-OWNER
+    resource: org A's Microsoft account, selected for a Gmail product
+    action: select an organization account by id
+    entry_point: IntegrationService.accounts
+    expected: authorization_error
+    source:
+      - R-292
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_integrations.py::test_integrations_matrix[M-INT-059]
+    note: Partner of M-INT-020 for the provider.
+    filled_by: agent:integrations-matrix-verifier
+    status: verified
+    verified_by: agent:integrations-matrix-verifier-2
+    disagreements: []
+    evidence:
+      - ref: backend/app/services/integrations/service.py:189
+        shows: An account of another provider refuses.

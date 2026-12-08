@@ -430,6 +430,11 @@ entries:
     equivalent_constructor: null
     verdict: suspicious
     rationale: "A worker cleanup of unactivated project copies; the docstring says it uses teardown authority scoped to the payload tenant even if the requester left, and the teardown path reads only organization_id. But it is a subject-less context built outside AuthContext.anonymous and it carries the owner role string, which nothing explains."
+    disagreements:
+      - by: agent:catchup-fixer
+        field: evidence
+        note: "Re-pinned: the AuthContext.anonymous docstring (backend/app/core/permissions.py:662) now calls it \"the base of every subject-less context\" (agent_context builds on it with dataclasses.replace), not \"the single constructor\"; evidence and rationale reworded and the line moved from :643 to :662. The maintainer decision (2026-12-04) stands. Older disagreement notes below keep the earlier wording."
+        resolved: true
     evidence:
       - ref: backend/app/worker/tasks/project_tasks.py:31
         shows: "The docstring says cleanup uses teardown authority scoped to the payload tenant, even if the requesting member was removed."
@@ -437,8 +442,8 @@ entries:
         shows: "cleanup_project_copy reads only ctx.organization_id to build the workspace row."
       - ref: backend/app/services/sandbox_connection.py:815
         shows: "resolve_for_teardown resolves the connection by the context's organization."
-      - ref: backend/app/core/permissions.py:643
-        shows: "AuthContext.anonymous is documented as the single constructor for a subject-less context."
+      - ref: backend/app/core/permissions.py:662
+        shows: "AuthContext.anonymous is documented as the base of every subject-less context."
     finding_ids: [F-101]
     existing_tests: []
     filled_by: agent:construction_sites-filler
@@ -488,10 +493,10 @@ entries:
     used_for: [tenant_only]
     equivalent_constructor: null
     verdict: suspicious
-    rationale: "Teardown of personal coding workspaces inside a deletion the caller already authorized; the docstring says it is an internal lifecycle operation that grants no read access, and _purge_remote uses the context only to resolve the row's connection in its organization. Maintainer decision (2026-12-04): a subject-less context must be built with AuthContext.anonymous, the single constructor for it (permissions.py:643), not by hand with role \"\" (F-101)."
+    rationale: "Teardown of personal coding workspaces inside a deletion the caller already authorized; the docstring says it is an internal lifecycle operation that grants no read access, and _purge_remote uses the context only to resolve the row's connection in its organization. Maintainer decision (2026-12-04): a subject-less context must be built with AuthContext.anonymous, the base of every subject-less context (permissions.py:662), not by hand with role \"\" (F-101)."
     evidence:
-      - ref: "backend/app/core/permissions.py:643"
-        shows: "AuthContext.anonymous is documented as the single constructor for a subject-less context."
+      - ref: "backend/app/core/permissions.py:662"
+        shows: "AuthContext.anonymous is documented as the base of every subject-less context."
       - ref: backend/app/services/sandbox_workspace.py:2097
         shows: "The docstring says callers have already authorized the change and this grants no read access to session files."
       - ref: backend/app/services/sandbox_workspace.py:2157
@@ -506,7 +511,11 @@ entries:
     disagreements:
       - by: agent:construction_sites-verifier
         field: verdict
-        note: "suspicious, with finding_ids [F-101]. findings.yaml F-101 already names CS-016 as a source, but this entry has no finding_ids. The docstring at backend/app/services/sandbox_workspace.py:2097 explains why the teardown needs no person, not why it builds AuthContext(user_id=None, role=\"\") directly instead of AuthContext.anonymous, which backend/app/core/permissions.py:643 documents as the single constructor for a subject-less context."
+        note: "suspicious, with finding_ids [F-101]. findings.yaml F-101 already names CS-016 as a source, but this entry has no finding_ids. The docstring at backend/app/services/sandbox_workspace.py:2097 explains why the teardown needs no person, not why it builds AuthContext(user_id=None, role=\"\") directly instead of AuthContext.anonymous, which backend/app/core/permissions.py:662 documents as the single constructor for a subject-less context."
+        resolved: true
+      - by: agent:catchup-fixer
+        field: evidence
+        note: "Re-pinned: the AuthContext.anonymous docstring (backend/app/core/permissions.py:662) now calls it \"the base of every subject-less context\" (agent_context builds on it with dataclasses.replace), not \"the single constructor\"; evidence and rationale reworded and the line moved from :643 to :662. The maintainer decision (2026-12-04) stands. Older disagreement notes below keep the earlier wording."
         resolved: true
   - id: CS-017
     location:
@@ -524,10 +533,10 @@ entries:
     used_for: [tenant_only]
     equivalent_constructor: null
     verdict: suspicious
-    rationale: "A worker sweep retries destroy tombstones as the tombstone's organization with no person behind it; the docstring says resolving the connection reads that organization's vault and nothing else. Maintainer decision (2026-12-04): a subject-less context must be built with AuthContext.anonymous, the single constructor for it (permissions.py:643), not by hand with role \"\" (F-101)."
+    rationale: "A worker sweep retries destroy tombstones as the tombstone's organization with no person behind it; the docstring says resolving the connection reads that organization's vault and nothing else. Maintainer decision (2026-12-04): a subject-less context must be built with AuthContext.anonymous, the base of every subject-less context (permissions.py:662), not by hand with role \"\" (F-101)."
     evidence:
-      - ref: "backend/app/core/permissions.py:643"
-        shows: "AuthContext.anonymous is documented as the single constructor for a subject-less context."
+      - ref: "backend/app/core/permissions.py:662"
+        shows: "AuthContext.anonymous is documented as the base of every subject-less context."
       - ref: backend/app/services/sandbox_workspace.py:3327
         shows: "The docstring says each tombstone is retried as its organization, with no person behind it."
       - ref: backend/app/services/sandbox_workspace.py:3345
@@ -542,7 +551,11 @@ entries:
     disagreements:
       - by: agent:construction_sites-verifier
         field: verdict
-        note: "suspicious, with finding_ids [F-101]. findings.yaml F-101 already names CS-017 as a source, but this entry has no finding_ids. The docstring at backend/app/services/sandbox_workspace.py:3327 explains why the sweep acts with no person, not why it builds AuthContext(user_id=None, role=\"\") directly instead of AuthContext.anonymous, which backend/app/core/permissions.py:643 documents as the single constructor for a subject-less context."
+        note: "suspicious, with finding_ids [F-101]. findings.yaml F-101 already names CS-017 as a source, but this entry has no finding_ids. The docstring at backend/app/services/sandbox_workspace.py:3327 explains why the sweep acts with no person, not why it builds AuthContext(user_id=None, role=\"\") directly instead of AuthContext.anonymous, which backend/app/core/permissions.py:662 documents as the single constructor for a subject-less context."
+        resolved: true
+      - by: agent:catchup-fixer
+        field: evidence
+        note: "Re-pinned: the AuthContext.anonymous docstring (backend/app/core/permissions.py:662) now calls it \"the base of every subject-less context\" (agent_context builds on it with dataclasses.replace), not \"the single constructor\"; evidence and rationale reworded and the line moved from :643 to :662. The maintainer decision (2026-12-04) stands. Older disagreement notes below keep the earlier wording."
         resolved: true
   - id: CS-018
     location:
@@ -2280,10 +2293,10 @@ entries:
     used_for: [tenant_only]
     equivalent_constructor: null
     verdict: suspicious
-    rationale: "The retention sweep drops the sandboxes of expiring conversations with a subject-less context of the organization; purge_for_conversation reads only its organization_id and hands it to teardown. The module docstring describes the sweep as the organization's policy, applied with no person. Maintainer decision (2026-12-04): a subject-less context must be built with AuthContext.anonymous, the single constructor for it (permissions.py:643), not by hand with role \"\" (F-101)."
+    rationale: "The retention sweep drops the sandboxes of expiring conversations with a subject-less context of the organization; purge_for_conversation reads only its organization_id and hands it to teardown. The module docstring describes the sweep as the organization's policy, applied with no person. Maintainer decision (2026-12-04): a subject-less context must be built with AuthContext.anonymous, the base of every subject-less context (permissions.py:662), not by hand with role \"\" (F-101)."
     evidence:
-      - ref: "backend/app/core/permissions.py:643"
-        shows: "AuthContext.anonymous is documented as the single constructor for a subject-less context."
+      - ref: "backend/app/core/permissions.py:662"
+        shows: "AuthContext.anonymous is documented as the base of every subject-less context (agent_context builds on it)."
       - ref: backend/app/services/retention.py:1
         shows: "The module docstring describes the sweep that applies the organization's retention policy."
       - ref: backend/app/services/sandbox_workspace.py:2067
@@ -2316,10 +2329,10 @@ entries:
     used_for: [tenant_only]
     equivalent_constructor: null
     verdict: suspicious
-    rationale: "The retention sweep discards expiring personal coding workspaces with a subject-less context of the organization; discard_personal_coding only compares the row's organization with it and hands it to teardown. The module docstring describes the sweep. Maintainer decision (2026-12-04): a subject-less context must be built with AuthContext.anonymous, the single constructor for it (permissions.py:643), not by hand with role \"\" (F-101)."
+    rationale: "The retention sweep discards expiring personal coding workspaces with a subject-less context of the organization; discard_personal_coding only compares the row's organization with it and hands it to teardown. The module docstring describes the sweep. Maintainer decision (2026-12-04): a subject-less context must be built with AuthContext.anonymous, the base of every subject-less context (permissions.py:662), not by hand with role \"\" (F-101)."
     evidence:
-      - ref: "backend/app/core/permissions.py:643"
-        shows: "AuthContext.anonymous is documented as the single constructor for a subject-less context."
+      - ref: "backend/app/core/permissions.py:662"
+        shows: "AuthContext.anonymous is documented as the base of every subject-less context (agent_context builds on it)."
       - ref: backend/app/services/retention.py:1
         shows: "The module docstring describes the sweep that applies the organization's retention policy."
       - ref: backend/app/services/sandbox_workspace.py:2119
@@ -2438,6 +2451,6 @@ entries:
     existing_tests:
       - backend/tests/test_chat_participants.py::TestChatParticipantService::test_a_former_member_brings_nobody_in
     filled_by: agent:channels-filler
-    status: draft
-    verified_by: null
+    status: verified
+    verified_by: agent:channels_widgets-matrix-verifier
     disagreements: []

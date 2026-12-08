@@ -1469,12 +1469,18 @@ entries:
       decider (rebuilt fresh by decider_context) still holds approvals:decide, or is the
       run's own person past their own platform call, and the chat still admits the run.
       Otherwise a refusal reason is returned and the continuation posts the refused notice
-      instead of resuming.
+      instead of resuming. The web chat twin is R-267 (web_chat_continuation.py:112), which
+      posts no refusal notice.
     finding_ids: []
     existing_tests: []
     filled_by: agent:channels_voice-filler
     status: verified
     verified_by: agent:channels_voice-verifier
+    disagreements:
+      - by: agent:catchup-fixer
+        field: description
+        note: "Added the pointer to R-267, the web chat twin (web_chat_continuation.py:112 checks the same decider condition); evidence unchanged."
+        resolved: true
     evidence:
       - ref: "backend/app/services/channels/continuation.py:179"
         shows: "Without approvals:decide and not past their own platform call, the reason decider_cannot_decide is returned."
@@ -3289,7 +3295,7 @@ entries:
     forbid_condition: The person's current role differs from the one the run started with (a promotion refuses too), or the run held the app-admin flag and the person no longer does; a gain of the flag alone does not refuse.
     on_refusal: tool_error
     target_milestone: M5
-    description: Each call to a delegate discovered from the interactive catalog re-reads the run's person as an active member, refuses if their role changed since the run began or the app-admin flag the run held was lost, and then needs agents:run on the delegate (resolve_access through get, with the run's own key, key scopes and app-admin flag restored on the rebuilt context) and the delegate still published.
+    description: "Each call to a delegate discovered from the interactive catalog re-reads the run's person as an active member (first requiring the context to run for a member: a person or a fired routine's author, not a publisher stand-in - R-272), refuses if their role changed since the run began or the app-admin flag the run held was lost, and then needs agents:run on the delegate (resolve_access through get, with the run's own key, key scopes and app-admin flag restored on the rebuilt context) and the delegate still published."
     finding_ids:
       - F-210
     existing_tests:
@@ -3300,7 +3306,7 @@ entries:
     verified_by: agent:repin-verifier
     evidence:
       - ref: backend/app/services/agent_runner.py:3653
-        shows: A context with no user or a publisher fallback is refused.
+        shows: A context with no user, or one that does not run for a member (runs_for_member - a person at the keyboard or a fired routine's author, not a publisher standing in for a visitor), is refused; the gate itself is R-272 (condition at :3652, the raise at :3653).
       - ref: backend/app/services/agent_runner.py:3658
         shows: A departed member is refused (member_context is None).
       - ref: backend/app/services/agent_runner.py:3664
@@ -3319,6 +3325,10 @@ entries:
       - by: agent:repin-verifier
         field: existing_tests
         note: 'Added the two tests that now exist (test_subagent_resolution.py::test_discovered_delegate_authorization_*, from #3797): the first covers removed, archived, anonymous, role-changed and app-admin-changed refusals and the key ceiling, the second the loss-only app-admin rule.'
+        resolved: true
+      - by: agent:catchup-fixer
+        field: description
+        note: "Re-pinned after #3797 (7ca7d2a7a5): the first gate is runs_for_member, not 'no publisher fallback', so a fired routine's author passes it; description and the first evidence line say so and point at R-272. Other refs unchanged. Checked at agent_runner.py:3652-3653 and permissions.py:672."
         resolved: true
   - id: R-084
     name: _key_may_continue (answer a run's question)
@@ -7688,12 +7698,17 @@ entries:
     forbid_condition: 'The request names approvers and the caller is neither one of them (directly or through a group) nor acting in a personal session as a named one: refused whatever role or app-admin flag.'
     on_refusal: authorization_error
     target_milestone: M5
-    description: A holder of approvals:decide operates the workflow approval queue and may decide a request that names no approver, or one that names them or a group they belong to. Anyone else can read and decide only a request that names them personally, and only in a personal session (R-245). A request that names approvers refuses a queue operator who is not among them.
+    description: A holder of approvals:decide operates the workflow approval queue and may decide a request that names no approver, or one that names them or a group they belong to. Anyone else can read and decide only a request that names them personally, and only in a personal session (R-245). A request that names approvers refuses a queue operator who is not among them. A step that names no approver is given default approvers when it asks (R-355), so a request names nobody only when its owner fallback is unavailable (no workflow owner, or the owner is no longer an active member).
     finding_ids: []
     existing_tests: []
     filled_by: agent:repin-inventory
     status: verified
     verified_by: agent:repin-verifier
+    disagreements:
+      - by: agent:catchup-fixer
+        field: description
+        note: "Added R-355: default approvers are named when the step asks, so a request with no approver exists only when no owner fallback is available (_handler.py:296-310). The other sentences are unchanged."
+        resolved: true
     evidence:
       - ref: backend/app/services/workflow_execution/approvals.py:139
         shows: 'queue: without approvals:decide the caller must be a personal session, else the credential cannot read approvals.'
@@ -7703,6 +7718,8 @@ entries:
         shows: 'decide: without approvals:decide the request is hidden (not found) unless it names the caller.'
       - ref: backend/app/services/workflow_execution/approvals.py:222
         shows: 'decide: an operator who is not a named approver is refused.'
+      - ref: backend/app/workflows/nodes/human_approval/_handler.py:296
+        shows: A step that names nobody is given the starter or the owner before the queue rule applies.
   - id: R-245
     name: _is_personal_session (workflow approvals)
     location:
@@ -7752,17 +7769,32 @@ entries:
     monotonic: true
     on_refusal: authorization_error
     target_milestone: M5
-    description: When the deployment requires confirmed addresses, an account without a confirmed address is refused wherever it authenticates; an app admin is exempt so the setting cannot lock out the people who manage it.
+    description: 'When the deployment requires confirmed addresses, an account without a confirmed address is refused wherever it authenticates: an access token (deps.py:741) unless the token carries the act claim of an impersonation (deps.py:740; the chat socket has the same condition, ws_auth.py:114-115), a refresh (routes/v1/auth.py:205), a password sign-in (user.py:683, which also mails an address proof), and an ordinary API key through its issuer (api_key.py:467-468; internal run keys are skipped). An app admin is exempt so the setting cannot lock out the people who manage it.'
     finding_ids: []
     existing_tests: []
     filled_by: agent:repin-inventory
     status: verified
     verified_by: agent:repin-verifier
+    disagreements:
+      - by: agent:catchup-fixer
+        field: description
+        note: "Description now names the callers and the impersonation exemption (all checked at the cited lines); the exemption itself is R-340, the refresh and password halves R-341, the key half R-342. Matrix cases M-PLT-085..087 and M-PLT-091..095 pin the rule (the cases name it in their notes and sources)."
+        resolved: true
     evidence:
       - ref: backend/app/services/email_confirmation.py:30
         shows: A confirmed address or an app admin is never held back.
       - ref: backend/app/services/email_confirmation.py:31
         shows: Otherwise the deployment setting decides.
+      - ref: backend/app/api/deps.py:740
+        shows: An access token with the act claim of an impersonation skips the check; any other token runs it.
+      - ref: backend/app/services/ws_auth.py:114
+        shows: The chat socket applies the same act-claim condition.
+      - ref: backend/app/api/routes/v1/auth.py:205
+        shows: A refresh runs the check.
+      - ref: backend/app/services/user.py:683
+        shows: A password sign-in is held back by is_held_back and mails an address proof.
+      - ref: backend/app/services/api_key.py:467
+        shows: An ordinary API key (not an internal run key) runs the check against its issuer.
   - id: R-247
     name: UserService.delete_own (app admin cannot self-delete)
     location:
@@ -8120,8 +8152,8 @@ entries:
     finding_ids: []
     existing_tests: []
     filled_by: agent:workflows-filler
-    status: draft
-    verified_by: null
+    status: verified
+    verified_by: agent:platform-matrix-verifier
     evidence:
       - ref: backend/app/services/workflow_execution/facade.py:1077
         shows: "A user-less, key or key-scoped context returns an empty list."
@@ -8153,8 +8185,8 @@ entries:
     finding_ids: []
     existing_tests: []
     filled_by: agent:workflows-filler
-    status: draft
-    verified_by: null
+    status: verified
+    verified_by: agent:platform-matrix-verifier
     evidence:
       - ref: backend/app/services/workflow_execution/facade.py:1082
         shows: "Each of view, run and edit is the caller's scope for it plus the workflow ids shared with them."
@@ -8183,20 +8215,21 @@ entries:
     on_refusal: returns_false
     target_milestone: M5
     description: >-
-      A human approval step that names no approver and no group is given one when it asks:
-      the person who ran the workflow (its execution principal), or for an unattended run
-      (public origin or schedule) or an impersonated one the workflow's owner if that owner
-      is still an active member. If neither exists the request names nobody and every holder
-      of approvals:decide may decide it (R-244). The named approver is decided on under
-      R-244 and R-245 like any configured one.
+      A human approval step that names no approver and no group is given one when it asks: the person
+      who ran the workflow (its execution principal), or for an unattended run (public origin or schedule)
+      or an impersonated one the workflow's owner if that owner is still an active member. If neither
+      exists the request names nobody and every holder of approvals:decide may decide it (R-244).
+      The named approver is decided on under R-244 and R-245 like any configured one. Two branches
+      have no test: the impersonated-starter fallback (_handler.py:298, `or current.impersonated`)
+      and the owner-still-active check (_handler.py:307-309).
     finding_ids: []
     existing_tests:
       - backend/tests/integration/test_workflow_human_approval.py::TestWhoDecides::test_a_step_naming_nobody_tells_the_runner_in_its_own_organization
       - backend/tests/integration/test_workflow_human_approval.py::TestWhoDecides::test_an_unattended_run_assigns_the_workflow_owner
       - backend/tests/integration/test_workflow_human_approval.py::TestWhoDecides::test_an_unattended_run_with_no_owner_uses_the_organization_queue
     filled_by: agent:workflows-filler
-    status: draft
-    verified_by: null
+    status: verified
+    verified_by: agent:platform-matrix-verifier
     evidence:
       - ref: backend/app/workflows/nodes/human_approval/_handler.py:298
         shows: "The starter is named unless the run is unattended or impersonated."
@@ -8229,8 +8262,8 @@ entries:
     finding_ids: []
     existing_tests: []
     filled_by: agent:apptasks-filler
-    status: draft
-    verified_by: null
+    status: verified
+    verified_by: agent:app_tasks-matrix-verifier
     evidence:
       - ref: backend/app/services/app_task.py:169
         shows: A personal task passes only when the caller is its creator.
@@ -8261,8 +8294,8 @@ entries:
     finding_ids: []
     existing_tests: []
     filled_by: agent:apptasks-filler
-    status: draft
-    verified_by: null
+    status: verified
+    verified_by: agent:app_tasks-matrix-verifier
     evidence:
       - ref: backend/app/services/app_task.py:174
         shows: With act, ProjectService.get is asked for projects:use instead of projects:view.
@@ -8291,8 +8324,8 @@ entries:
     finding_ids: []
     existing_tests: []
     filled_by: agent:apptasks-filler
-    status: draft
-    verified_by: null
+    status: verified
+    verified_by: agent:app_tasks-matrix-verifier
     evidence:
       - ref: backend/app/services/app_task.py:186
         shows: as_themselves must hold.
@@ -8326,8 +8359,8 @@ entries:
     finding_ids: []
     existing_tests: []
     filled_by: agent:apptasks-filler
-    status: draft
-    verified_by: null
+    status: verified
+    verified_by: agent:app_tasks-matrix-verifier
     evidence:
       - ref: backend/app/services/app_task.py:201
         shows: A personal task is continued by its creator acting as themselves.
@@ -8361,8 +8394,8 @@ entries:
     finding_ids: []
     existing_tests: []
     filled_by: agent:apptasks-filler
-    status: draft
-    verified_by: null
+    status: verified
+    verified_by: agent:app_tasks-matrix-verifier
     evidence:
       - ref: backend/app/services/app_task.py:208
         shows: The creator comparison.
@@ -8393,8 +8426,8 @@ entries:
     finding_ids: []
     existing_tests: []
     filled_by: agent:apptasks-filler
-    status: draft
-    verified_by: null
+    status: verified
+    verified_by: agent:app_tasks-matrix-verifier
     evidence:
       - ref: backend/app/services/app_task.py:255
         shows: The Project is fetched with projects:use.
@@ -8425,8 +8458,8 @@ entries:
     finding_ids: []
     existing_tests: []
     filled_by: agent:apptasks-filler
-    status: draft
-    verified_by: null
+    status: verified
+    verified_by: agent:app_tasks-matrix-verifier
     evidence:
       - ref: backend/app/repositories/app_task.py:88
         shows: Personal tasks match on the creator.
@@ -8459,8 +8492,8 @@ entries:
     finding_ids: []
     existing_tests: []
     filled_by: agent:apptasks-filler
-    status: draft
-    verified_by: null
+    status: verified
+    verified_by: agent:app_tasks-matrix-verifier
     evidence:
       - ref: backend/app/services/app_task.py:906
         shows: member_context returns None for a person who is not an active member.
@@ -8490,8 +8523,8 @@ entries:
     existing_tests:
       - backend/tests/integration/test_app_tasks.py::TestTheAcceptancePath::test_collaborators_submitting_the_same_inputs_each_get_their_own_run
     filled_by: agent:apptasks-filler
-    status: draft
-    verified_by: null
+    status: verified
+    verified_by: agent:app_tasks-matrix-verifier
     evidence:
       - ref: backend/app/services/app_task.py:776
         shows: The in-flight match needs the caller's own run.
@@ -8521,8 +8554,8 @@ entries:
     finding_ids: []
     existing_tests: []
     filled_by: agent:integrations-filler
-    status: draft
-    verified_by: null
+    status: verified
+    verified_by: agent:integrations-matrix-verifier
     disagreements: []
     evidence:
       - ref: backend/app/services/integrations/authority.py:17
@@ -8549,12 +8582,21 @@ entries:
     forbid_condition: 'The binding author (the agent version''s publisher, the workflow version''s publisher, or the run''s user or execution principal) is not an active user with a membership now, and is not an app admin: refused whatever role the run''s own person holds.'
     on_refusal: authorization_error
     target_milestone: M5
-    description: 'The authority for using a shared integration account is not the run person''s but the binding author''s, rebuilt now with decider_context: for an agent run the version''s publisher (or the run user when no version), for a workflow run the version''s publisher (or the execution principal). A missing run, a missing version, no author, or an author who is deactivated or no longer a member (and no app admin) refuses. decider_context accepts a non-member app admin with no role.'
+    description: >-
+      The authority for using a shared integration account is not the run person's but the binding
+      author's, rebuilt now with decider_context: for an agent run the version's publisher (or the
+      run user when no version), for a workflow run the version's publisher (or the execution principal).
+      A missing run, a missing version, no author, or an author who is deactivated or no longer a
+      member (and no app admin) refuses. decider_context accepts a non-member app admin with no role.
+      Note: a non-member app admin is accepted as binding author by design (decider_context, access.py:411-413:
+      "an app admin who is no member is still accepted, with no role - they hold every permission
+      anyway"; get_auth_context does the same), so this is not a defect. Not pinned by any case: the
+      missing agent run or workflow run refusals and a missing version row (author None).
     finding_ids: []
     existing_tests: []
     filled_by: agent:integrations-filler
-    status: draft
-    verified_by: null
+    status: verified
+    verified_by: agent:integrations-matrix-verifier
     disagreements: []
     evidence:
       - ref: backend/app/services/integrations/authority.py:38
@@ -8591,8 +8633,8 @@ entries:
     finding_ids: []
     existing_tests: []
     filled_by: agent:integrations-filler
-    status: draft
-    verified_by: null
+    status: verified
+    verified_by: agent:integrations-matrix-verifier
     disagreements: []
     evidence:
       - ref: backend/app/services/integrations/authority.py:81
@@ -8620,12 +8662,18 @@ entries:
     forbid_condition: 'A personal selection with no person, or whose person is not an active member of the organization now: refused whatever role the run had when it started. An organization selection of another organization''s account, or a disabled account or one of another provider, is refused or not found.'
     on_refusal: authorization_error
     target_milestone: M5
-    description: 'Resolving accounts for an integration call: an organization account must belong to the run''s organization; a personal selection needs a person who is an active member now (re-read) and returns only that person''s accounts sourced from this organization; every row must match the product''s provider and be enabled. The selection does not check mcp:manage; authority.authorize does.'
+    description: >-
+      Resolving accounts for an integration call: an organization account must belong to the run's
+      organization; a personal selection needs a person who is an active member now (re-read) and
+      returns only that person's accounts sourced from this organization; every row must match the
+      product's provider and be enabled. The selection does not check mcp:manage; authority.authorize
+      does. Note: the row.scope != "org" term (service.py:165) is redundant with the organization-id
+      compare (a user-scoped row has no organization_id); removing it fails no case.
     finding_ids: []
     existing_tests: []
     filled_by: agent:integrations-filler
-    status: draft
-    verified_by: null
+    status: verified
+    verified_by: agent:integrations-matrix-verifier
     disagreements: []
     evidence:
       - ref: backend/app/services/integrations/service.py:165
@@ -8658,14 +8706,16 @@ entries:
     finding_ids: []
     existing_tests: []
     filled_by: agent:integrations-filler
-    status: draft
-    verified_by: null
+    status: verified
+    verified_by: agent:integrations-matrix-verifier
     disagreements: []
     evidence:
       - ref: backend/app/services/integrations/service.py:351
         shows: The account is resolved as an organization account with no person.
       - ref: backend/app/services/integrations/service.py:357
         shows: The read scope is checked.
+      - ref: backend/app/services/integrations/service.py:373
+        shows: An unreadable stored token refuses and asks to reconnect.
   - id: R-294
     name: watch.read_changes (watch account authorization)
     location:
@@ -8685,12 +8735,21 @@ entries:
     forbid_condition: 'The watch''s account is not enabled, not the watch person''s own personal account of this organization, or its authorization generation or endpoint differs from the approved sources: refused whatever the watch creator''s role.'
     on_refusal: authorization_error
     target_milestone: M5
-    description: Each watch check re-reads its account and watch in a fresh session and refuses unless the watch and account both belong to the approved person and organization, the account is the person's enabled personal account with the approved generation, catalog key and endpoint hash.
+    description: >-
+      Each watch check re-reads its account and watch in a fresh session and refuses unless the watch
+      and account both belong to the approved person and organization, the account is the person's
+      enabled personal account with the approved generation, catalog key and endpoint hash. Not pinned
+      by those tests: the anchor condition watch.user_id != person_id (watch.py:52); they vary only
+      account.user_id.
     finding_ids: []
-    existing_tests: []
+    existing_tests:
+      - >-
+        backend/tests/test_native_runtime.py::test_watch_rechecks_the_approved_identity_before_reading
+      - >-
+        backend/tests/test_native_runtime.py::test_watch_without_its_authority_or_source_cannot_read
     filled_by: agent:integrations-filler
-    status: draft
-    verified_by: null
+    status: verified
+    verified_by: agent:integrations-matrix-verifier
     disagreements: []
     evidence:
       - ref: backend/app/services/integrations/watch.py:41
@@ -8721,8 +8780,8 @@ entries:
     finding_ids: []
     existing_tests: []
     filled_by: agent:integrations-filler
-    status: draft
-    verified_by: null
+    status: verified
+    verified_by: agent:integrations-matrix-verifier
     disagreements: []
     evidence:
       - ref: backend/app/services/watch_sources.py:39
@@ -8757,8 +8816,8 @@ entries:
     finding_ids: []
     existing_tests: []
     filled_by: agent:integrations-filler
-    status: draft
-    verified_by: null
+    status: verified
+    verified_by: agent:integrations-matrix-verifier
     disagreements: []
     evidence:
       - ref: backend/app/services/mcp_connection.py:2145
@@ -8781,15 +8840,24 @@ entries:
       - other_relation
       - resource_state
     monotonic: false
-    forbid_condition: 'The request is impersonated, or the caller is no longer an active member of the organization: refused whatever role or app admin flag the context carries.'
+    forbid_condition: >-
+      The request is impersonated, or (except for connect_application_account) the caller is no longer
+      an active member of the organization: refused whatever role or app admin flag the context carries.
     on_refusal: authorization_error
     target_milestone: M5
-    description: Starting an account consent, binding an application credential, and connecting an IMAP, Odoo or Slack-token account each refuse an impersonated request, so an administrator's grant is not stored as the member's, and re-read the caller's active membership (the context may predate a removal) before contacting the provider. The consent callback itself is R-008.
+    description: >-
+      Starting an account consent, binding an application credential, and connecting an IMAP, Odoo
+      or Slack-token account each refuse an impersonated request, so an administrator's grant is not
+      stored as the member's. All of them except connect_application_account (mcp_connection.py:2412,
+      which refuses impersonation but does not re-read membership) also re-read the caller's active
+      membership (the context may predate a removal) before contacting the provider: account_start,
+      connect_imap_account, connect_odoo_account and connect_slack_token. The consent callback itself
+      is R-008.
     finding_ids: []
     existing_tests: []
     filled_by: agent:integrations-filler
-    status: draft
-    verified_by: null
+    status: verified
+    verified_by: agent:integrations-matrix-verifier
     disagreements: []
     evidence:
       - ref: backend/app/services/mcp_connection.py:2183
@@ -8797,7 +8865,8 @@ entries:
       - ref: backend/app/services/mcp_connection.py:2316
         shows: account_start re-reads the membership.
       - ref: backend/app/services/mcp_connection.py:2412
-        shows: connect_application_account refuses an impersonated request.
+        shows: >-
+          connect_application_account refuses an impersonated request (it does not re-read the membership).
       - ref: backend/app/services/mcp_connection.py:2592
         shows: connect_imap_account refuses it.
       - ref: backend/app/services/mcp_connection.py:2597
@@ -8833,8 +8902,8 @@ entries:
     finding_ids: []
     existing_tests: []
     filled_by: agent:integrations-filler
-    status: draft
-    verified_by: null
+    status: verified
+    verified_by: agent:integrations-matrix-verifier
     disagreements: []
     evidence:
       - ref: backend/app/services/dropbox_authorization.py:235
@@ -8871,8 +8940,8 @@ entries:
     finding_ids: []
     existing_tests: []
     filled_by: agent:platform-filler
-    status: draft
-    verified_by: null
+    status: verified
+    verified_by: agent:platform-matrix-verifier
     evidence:
       - ref: backend/app/api/deps.py:740
         shows: The check runs only for a token without the act claim.
@@ -8903,8 +8972,8 @@ entries:
     finding_ids: []
     existing_tests: []
     filled_by: agent:platform-filler
-    status: draft
-    verified_by: null
+    status: verified
+    verified_by: agent:platform-matrix-verifier
     evidence:
       - ref: backend/app/api/routes/v1/auth.py:205
         shows: The refresh route calls require_confirmed_address after the session and the account are read.
@@ -8932,8 +9001,8 @@ entries:
     finding_ids: []
     existing_tests: []
     filled_by: agent:platform-filler
-    status: draft
-    verified_by: null
+    status: verified
+    verified_by: agent:platform-matrix-verifier
     evidence:
       - ref: backend/app/services/api_key.py:467
         shows: Internal keys skip the check.
@@ -8961,8 +9030,8 @@ entries:
     finding_ids: []
     existing_tests: []
     filled_by: agent:platform-filler
-    status: draft
-    verified_by: null
+    status: verified
+    verified_by: agent:platform-matrix-verifier
     evidence:
       - ref: backend/app/services/user.py:615
         shows: Earlier access ends only when the proof does not keep access and a password exists.
@@ -8994,8 +9063,8 @@ entries:
     finding_ids: []
     existing_tests: []
     filled_by: agent:platform-filler
-    status: draft
-    verified_by: null
+    status: verified
+    verified_by: agent:platform-matrix-verifier
     evidence:
       - ref: backend/app/services/pre_confirmation.py:144
         shows: The context is a fresh member_context read per organization.
@@ -9029,8 +9098,8 @@ entries:
     finding_ids: []
     existing_tests: []
     filled_by: agent:platform-filler
-    status: draft
-    verified_by: null
+    status: verified
+    verified_by: agent:platform-matrix-verifier
     evidence:
       - ref: backend/app/api/deps.py:1761
         shows: The dependency takes only the request and the current user, not the organization context.
@@ -9064,8 +9133,8 @@ entries:
     finding_ids: []
     existing_tests: []
     filled_by: agent:platform-filler
-    status: draft
-    verified_by: null
+    status: verified
+    verified_by: agent:platform-matrix-verifier
     evidence:
       - ref: backend/app/api/deps.py:1738
         shows: The dependency takes the resolved Auth context.
@@ -9095,8 +9164,8 @@ entries:
     finding_ids: []
     existing_tests: []
     filled_by: agent:platform-filler
-    status: draft
-    verified_by: null
+    status: verified
+    verified_by: agent:platform-matrix-verifier
     evidence:
       - ref: backend/app/api/deps.py:746
         shows: The policy applies to a session whose method is not a second factor.
@@ -9127,8 +9196,8 @@ entries:
     finding_ids: []
     existing_tests: []
     filled_by: agent:platform-filler
-    status: draft
-    verified_by: null
+    status: verified
+    verified_by: agent:platform-matrix-verifier
     evidence:
       - ref: backend/app/services/organization.py:583
         shows: holds needs the role and, for a key, the key's scopes.
@@ -9160,8 +9229,8 @@ entries:
     finding_ids: []
     existing_tests: []
     filled_by: agent:platform-filler
-    status: draft
-    verified_by: null
+    status: verified
+    verified_by: agent:platform-matrix-verifier
     evidence:
       - ref: backend/app/services/agent_presence.py:293
         shows: A key not issued for agents:view is refused.
@@ -9191,10 +9260,14 @@ entries:
     target_milestone: M5
     description: The list of what happened to members' accounts (sign-ins, password and credential changes) needs org:delete, which only the Owner role holds; the per-member view needs audit:read. Both show only entries of accounts that are members of the caller's organization and only since the account joined it, with no IP address and no entry details; an account outside the organization has an empty history.
     finding_ids: []
-    existing_tests: []
+    existing_tests:
+      - >-
+        backend/tests/integration/test_account_trail.py::TestWhoReadsTheTrail::test_an_owner_sees_nothing_from_before_the_member_joined
+      - >-
+        backend/tests/integration/test_account_trail.py::TestWhoReadsTheTrail::test_admin_can_only_read_redacted_history_of_one_current_member
     filled_by: agent:platform-filler
-    status: draft
-    verified_by: null
+    status: verified
+    verified_by: agent:platform-matrix-verifier
     evidence:
       - ref: backend/app/api/routes/v1/audit.py:40
         shows: The list needs org:delete.
@@ -9231,8 +9304,8 @@ entries:
     finding_ids: []
     existing_tests: []
     filled_by: agent:runs-filler
-    status: draft
-    verified_by: null
+    status: verified
+    verified_by: agent:runs-matrix-verifier
     disagreements: []
     evidence:
       - ref: backend/app/services/web_chat_continuation.py:110
@@ -9270,8 +9343,8 @@ entries:
     finding_ids: []
     existing_tests: []
     filled_by: agent:runs-filler
-    status: draft
-    verified_by: null
+    status: verified
+    verified_by: agent:runs-matrix-verifier
     disagreements: []
     evidence:
       - ref: backend/app/services/web_chat_continuation.py:108
@@ -9308,8 +9381,8 @@ entries:
     finding_ids: []
     existing_tests: []
     filled_by: agent:runs-filler
-    status: draft
-    verified_by: null
+    status: verified
+    verified_by: agent:runs-matrix-verifier
     disagreements: []
     evidence:
       - ref: backend/app/services/parked_runs.py:197
@@ -9349,8 +9422,8 @@ entries:
     existing_tests:
       - backend/tests/test_resource_access.py::TestAnAgentPrincipal
     filled_by: agent:runs-filler
-    status: draft
-    verified_by: null
+    status: verified
+    verified_by: agent:runs-matrix-verifier
     disagreements: []
     evidence:
       - ref: backend/app/services/access.py:172
@@ -9392,13 +9465,13 @@ entries:
     finding_ids: []
     existing_tests: []
     filled_by: agent:runs-filler
-    status: draft
-    verified_by: null
+    status: verified
+    verified_by: agent:runs-matrix-verifier
     disagreements: []
     evidence:
       - ref: backend/app/core/permissions.py:681
         shows: "A subject and either no publisher fallback or a routine id."
-      - ref: backend/app/core/permissions.py:672
+      - ref: backend/app/core/permissions.py:675
         shows: "The docstring names the routine author as a member whose authority is checked again at every tool."
       - ref: backend/app/services/agent_registry.py:1680
         shows: "accessible_delegates is the main consumer."
@@ -9426,8 +9499,8 @@ entries:
     existing_tests:
       - backend/tests/test_subagent_resolution.py::test_discovered_delegate_authorization_reloads_membership_and_retains_key_ceiling
     filled_by: agent:runs-filler
-    status: draft
-    verified_by: null
+    status: verified
+    verified_by: agent:runs-matrix-verifier
     disagreements: []
     evidence:
       - ref: backend/app/services/agent_runner.py:3652
@@ -9460,8 +9533,8 @@ entries:
     existing_tests:
       - backend/tests/test_subagent_resolution.py::test_accessible_catalog_is_limited_to_interactive_member_runs
     filled_by: agent:runs-filler
-    status: draft
-    verified_by: null
+    status: verified
+    verified_by: agent:runs-matrix-verifier
     disagreements: []
     evidence:
       - ref: backend/app/services/agent_runner.py:6891
@@ -9497,8 +9570,8 @@ entries:
     existing_tests:
       - backend/tests/integration/test_shipped_agents.py::test_other_agent_catalog_obeys_use_grants_tenant_and_lifecycle
     filled_by: agent:runs-filler
-    status: draft
-    verified_by: null
+    status: verified
+    verified_by: agent:runs-matrix-verifier
     disagreements: []
     evidence:
       - ref: backend/app/services/agent_registry.py:1680
@@ -9531,8 +9604,8 @@ entries:
     finding_ids: []
     existing_tests: []
     filled_by: agent:runs-filler
-    status: draft
-    verified_by: null
+    status: verified
+    verified_by: agent:runs-matrix-verifier
     disagreements: []
     evidence:
       - ref: backend/app/services/live_turn.py:137
@@ -9567,10 +9640,13 @@ entries:
       learn it.
     finding_ids: []
     existing_tests:
-      - backend/tests/test_live_turn.py::TestFollowingFromAnotherSocket::test_only_the_current_owner_can_stop_the_exact_turn
+      - >-
+        backend/tests/test_live_turn.py::TestFollowingFromAnotherSocket::test_only_the_current_owner_can_stop_the_exact_turn
+      - >-
+        backend/tests/test_live_turn.py::TestFollowingFromAnotherSocket::test_a_person_who_comes_back_gets_the_turn_so_far_and_its_end
     filled_by: agent:runs-filler
-    status: draft
-    verified_by: null
+    status: verified
+    verified_by: agent:runs-matrix-verifier
     disagreements: []
     evidence:
       - ref: backend/app/services/agent_session.py:818
@@ -9604,10 +9680,14 @@ entries:
       Stays where it is: no person or permission is involved, only the run's state and the job
       queue; it decides whether a person's earlier decision is still being carried out.
     finding_ids: []
-    existing_tests: []
+    existing_tests:
+      - >-
+        backend/tests/test_approval_expiry.py::TestStrandedRuns::test_a_web_run_no_continuation_was_queued_for_is_left_to_its_caller
+      - >-
+        backend/tests/test_approval_expiry.py::TestStrandedRuns::test_a_web_chat_run_whose_continuation_is_still_queued_is_left_to_it
     filled_by: agent:runs-filler
-    status: draft
-    verified_by: null
+    status: verified
+    verified_by: agent:runs-matrix-verifier
     disagreements: []
     evidence:
       - ref: backend/app/services/approvals.py:991
@@ -9639,10 +9719,16 @@ entries:
       present). Any other decision is recorded as that call alone and continues nothing. It
       chooses the path (R-269), not who may decide, so it stays where it is.
     finding_ids: []
-    existing_tests: []
+    existing_tests:
+      - >-
+        backend/tests/test_parked_runs.py::TestDecidingInTheWebChat::test_a_call_an_mcp_app_asked_for_is_left_to_the_app
+      - >-
+        backend/tests/test_parked_runs.py::TestDecidingInTheWebChat::test_a_web_run_in_no_conversation_is_left_to_its_caller
+      - >-
+        backend/tests/test_parked_runs.py::TestDecidingInTheWebChat::test_a_call_decided_while_its_run_is_still_running_continues_nothing
     filled_by: agent:runs-filler
-    status: draft
-    verified_by: null
+    status: verified
+    verified_by: agent:runs-matrix-verifier
     disagreements: []
     evidence:
       - ref: backend/app/services/parked_runs.py:242
@@ -9672,14 +9758,15 @@ entries:
     on_refusal: not_found
     target_milestone: M4
     description: 'A person brings an agent into a console chat only if they may run it: each named agent is fetched with agents:run on a context rebuilt from the person''s current membership (a removed member gets an AuthorizationError before any agent is read), an agent they may not run is not found, and a system agent is refused (SystemAgentRestrictedError). The context drops is_app_admin (CS-071).'
-    finding_ids: []
+    finding_ids:
+      - F-106
     existing_tests:
       - backend/tests/test_chat_participants.py::TestChatParticipantService::test_an_agent_the_person_may_not_run_is_refused
       - backend/tests/test_chat_participants.py::TestChatParticipantService::test_a_former_member_brings_nobody_in
       - backend/tests/test_chat_participants.py::TestChatParticipantService::test_a_system_agent_is_never_brought_in
     filled_by: agent:channels-filler
-    status: draft
-    verified_by: null
+    status: verified
+    verified_by: agent:channels_widgets-matrix-verifier
     disagreements: []
     evidence:
       - ref: backend/app/services/chat_participants.py:36
@@ -9709,12 +9796,13 @@ entries:
     on_refusal: filtered_out
     target_milestone: M4
     description: The agents an answering agent may pass the turn to are the others that answered in the chat and that the person may still run with agents:run on their current membership context; one they can no longer run is left out, not refused. A former member gets an AuthorizationError from the rebuild.
-    finding_ids: []
+    finding_ids:
+      - F-106
     existing_tests:
       - backend/tests/test_chat_participants.py::TestChatParticipantService::test_the_others_are_those_taking_part_that_the_person_may_still_run
     filled_by: agent:channels-filler
-    status: draft
-    verified_by: null
+    status: verified
+    verified_by: agent:channels_widgets-matrix-verifier
     disagreements: []
     evidence:
       - ref: backend/app/services/chat_participants.py:110
@@ -9746,8 +9834,8 @@ entries:
     existing_tests:
       - backend/tests/test_chat_participants.py::TestChatParticipantService::test_a_reserved_seat_counts_before_an_answer_exists
     filled_by: agent:channels-filler
-    status: draft
-    verified_by: null
+    status: verified
+    verified_by: agent:channels_widgets-matrix-verifier
     disagreements: []
     evidence:
       - ref: backend/app/services/chat_participants.py:86
@@ -9781,8 +9869,8 @@ entries:
     existing_tests:
       - backend/tests/test_whatsapp_inbound.py::TestACustomerWhoNeverLinked::test_a_mention_is_answered_as_the_agent_on_a_public_line
     filled_by: agent:channels-filler
-    status: draft
-    verified_by: null
+    status: verified
+    verified_by: agent:channels_widgets-matrix-verifier
     disagreements: []
     evidence:
       - ref: backend/app/services/channels/mentions.py:870
@@ -9817,8 +9905,8 @@ entries:
       - backend/tests/test_whatsapp_inbound.py::TestACustomerWhoNeverLinked::test_a_departed_member_is_answered_as_the_agent
       - backend/tests/test_whatsapp_inbound.py::TestACustomerWhoNeverLinked::test_a_linked_member_on_a_public_line_is_not_answered_as_the_agent
     filled_by: agent:channels-filler
-    status: draft
-    verified_by: null
+    status: verified
+    verified_by: agent:channels_widgets-matrix-verifier
     disagreements: []
     evidence:
       - ref: backend/app/services/channels/router.py:1921
@@ -9853,11 +9941,11 @@ entries:
       - backend/tests/integration/test_agent_principal_run.py::TestARunAsTheAgent::test_it_is_refused_before_the_model_with_no_spending_limit
       - backend/tests/integration/test_agent_principal_run.py::TestARunAsTheAgent::test_a_continuation_with_no_limit_left_is_refused
     filled_by: agent:channels-filler
-    status: draft
-    verified_by: null
+    status: verified
+    verified_by: agent:channels_widgets-matrix-verifier
     disagreements: []
     evidence:
-      - ref: backend/app/services/agent_runner.py:5013
+      - ref: backend/app/services/agent_runner.py:5009
         shows: runs_as_agent comes from the context or, on a resume, the parked terms.
       - ref: backend/app/services/agent_runner.py:5017
         shows: Only a run with no member is held to the ceiling.
@@ -9883,12 +9971,21 @@ entries:
     forbid_condition: 'A vouch from a chat platform links an account only if it is active, signs in through this deployment''s OIDC issuer and has no second factor, the deployment requires no acr or MFA, and (for a username) exactly one account presented the name: whatever the role of that account.'
     on_refusal: returns_false
     target_milestone: M5
-    description: A chat platform's vouch (an email or a Matrix username its directory names) links the chat account to a member without the member's own click only for an active OIDC account of this issuer with no totp_secret, and only where vouching_allowed (no OIDC_REQUIRED_ACR_VALUES and no deployment MFA). A username that two accounts presented, or its holder stopped using, names nobody; an issuer change leaves the old holder unlinked. Anything else is left to the manual link, which the person confirms from a session that passed MFA. The call returns false; nothing is raised.
+    description: >-
+      A chat platform's vouch (an email or a Matrix username its directory names) links the chat account
+      to a member without the member's own click only for an active OIDC account of this issuer with
+      no totp_secret, and only where vouching_allowed (no OIDC_REQUIRED_ACR_VALUES and no deployment
+      MFA). A username that two accounts presented, or its holder stopped using, names nobody; an
+      issuer change leaves the old holder unlinked. Anything else is left to the manual link, which
+      the person confirms from a session that passed MFA. The call returns false; nothing is raised.
+      Unpinned by any case or test: the active and OIDC-provider terms of _vouchable (channel_link.py:425),
+      the deployment-MFA half of vouching_allowed, the issuer comparison and the locked re-read (channel_link.py:392,
+      :397).
     finding_ids: []
     existing_tests: []
     filled_by: agent:channels-filler
-    status: draft
-    verified_by: null
+    status: verified
+    verified_by: agent:channels_widgets-matrix-verifier
     disagreements: []
     evidence:
       - ref: backend/app/services/channel_link.py:388
@@ -9917,12 +10014,18 @@ entries:
     forbid_condition: A Matrix account linked only by a username vouch is refused commands and turns in an organization that requires MFA until the person links by hand, whatever role they hold.
     on_refusal: returns_false
     target_milestone: M5
-    description: 'In an organization with require_mfa a Matrix chat account whose link rests on a username vouch (vouched_username set) must link manually: the router sends the link invitation instead of running a command or starting a turn, and does not continue a run for it, and the prompt press is treated as not linked. A vouch only follows the account across organizations that do not require MFA.'
+    description: >-
+      In an organization with require_mfa a Matrix chat account whose link rests on a username vouch
+      (vouched_username set) must link manually: the router sends the link invitation instead of running
+      a command or starting a turn, and does not continue a run for it, and the prompt press is treated
+      as not linked. A vouch only follows the account across organizations that do not require MFA.
+      Unpinned by any case or test: the platform == "matrix" and vouched-username terms (identity_scope.py:52),
+      the continuation refusal (router.py:472) and the press (prompts.py:161).
     finding_ids: []
     existing_tests: []
     filled_by: agent:channels-filler
-    status: draft
-    verified_by: null
+    status: verified
+    verified_by: agent:channels_widgets-matrix-verifier
     disagreements: []
     evidence:
       - ref: backend/app/services/channels/identity_scope.py:52
@@ -9951,12 +10054,19 @@ entries:
     forbid_condition: A session an administrator opened as a member never sees the code of a link request that member confirmed, even though the page answers; the target's own session does.
     on_refusal: filtered_out
     target_milestone: M5
-    description: The link page (GET) and the confirm (POST) answer the request's platform, username and expiry to the signed-in caller, but the confirmation code of a two-way (WhatsApp) request goes only to the person who confirmed it and only when there is no impersonation; under impersonation confirm_code is null. The code is what binds a chat to the account, and an impersonator must not read it. confirm itself is refused under impersonation (refuse_binding_while_impersonating).
+    description: >-
+      The link page (GET) and the confirm (POST) answer the request's platform, username and expiry
+      to the signed-in caller, but the confirmation code of a two-way (WhatsApp) request goes only
+      to the person who confirmed it and only when there is no impersonation; under impersonation
+      confirm_code is null. The code is what binds a chat to the account, and an impersonator must
+      not read it. confirm itself is refused under impersonation (refuse_binding_while_impersonating).
+      Unpinned by any case or test: the request.confirmed_user_id == user_id compare (channel_bot.py:704)
+      and the POST at me_channel_link.py:50.
     finding_ids: []
     existing_tests: []
     filled_by: agent:channels-filler
-    status: draft
-    verified_by: null
+    status: verified
+    verified_by: agent:channels_widgets-matrix-verifier
     disagreements: []
     evidence:
       - ref: backend/app/api/routes/v1/me_channel_link.py:35
@@ -9985,15 +10095,24 @@ entries:
     forbid_condition: Only the conversation's owner, in a chat outside a project, is offered the share (can_share), whatever role or share permission the caller holds; a caller who cannot see the project or the chat is refused (not found).
     on_refusal: filtered_out
     target_milestone: M4
-    description: 'Asked who a mention can reach, each named member is evaluated as themselves (readers_among over _may_read, project_readers_among over projects:view on the project, each person on their own membership context). can_open is that answer; can_share is true only for the chat''s owner outside a project and only for people who cannot already open it, so a reader with an edit share cannot offer it on. A project''s chats are the project''s: the caller needs projects:view on the project or gets NotFoundError. The member context for the people asked is rebuilt with member_repo.get, so a deactivated member''s old role still answers (the same read as CS-031).'
+    description: >-
+      Asked who a mention can reach, each named member is evaluated as themselves (readers_among over
+      _may_read for an existing chat, project_readers_among over projects:view on the project for
+      a project's chats). can_open is that answer; can_share is true only for the chat's owner outside
+      a project and only for people who cannot already open it, so a reader with an edit share cannot
+      offer it on. A project's chats are the project's: the caller needs projects:view on the project
+      or gets NotFoundError. For a project's chats each person's member context is rebuilt with member_repo.get
+      (project_readers_among -> _project_permits -> _member_ctx, conversation.py:1264 and :1289),
+      so a deactivated member's old role still answers there (the same read as CS-031, F-616); a chat
+      outside a project is decided by owner, share and participation rows with no membership read.
     finding_ids: []
     existing_tests:
       - backend/tests/integration/test_conversation_mentions.py::test_access_says_who_can_open_the_chat_and_that_its_owner_can_share
       - backend/tests/integration/test_conversation_mentions.py::test_a_reader_who_is_not_the_owner_cannot_offer_a_share
       - backend/tests/integration/test_conversation_mentions.py::test_project_mention_access_requires_the_callers_own_project_access
     filled_by: agent:channels-filler
-    status: draft
-    verified_by: null
+    status: verified
+    verified_by: agent:channels_widgets-matrix-verifier
     disagreements: []
     evidence:
       - ref: backend/app/services/conversation.py:1251

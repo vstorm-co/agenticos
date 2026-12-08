@@ -1022,8 +1022,8 @@ entries:
     test: backend/tests/integration/test_authz_matrix_impersonation.py::test_impersonation_matrix[M-IMP-048]
     note: "The decision queues the continue-web-chat job with the impersonator named in its payload, since a job carries no ambient impersonator. The target is P-OPERATOR (approvals:decide), not the default P-MEMBER. M-RUN-100 is the same decision without an impersonation: the payload's impersonator_id is null."
     filled_by: agent:runs-filler
-    status: draft
-    verified_by: null
+    status: verified
+    verified_by: agent:impersonation-matrix-verifier
     disagreements: []
     evidence:
       - ref: backend/app/services/parked_runs.py:219
@@ -1043,8 +1043,8 @@ entries:
     test: backend/tests/integration/test_authz_matrix_impersonation.py::test_impersonation_matrix[M-IMP-049]
     note: "Nobody's own call was approved, so the impersonator is carried into the resumed run (asserted in the setup). Control for M-IMP-050."
     filled_by: agent:runs-filler
-    status: draft
-    verified_by: null
+    status: verified
+    verified_by: agent:impersonation-matrix-verifier
     disagreements: []
     evidence:
       - ref: backend/app/services/web_chat_continuation.py:81
@@ -1063,8 +1063,8 @@ entries:
     test: backend/tests/integration/test_authz_matrix_impersonation.py::test_impersonation_matrix[M-IMP-050]
     note: "The run is continued as P-MEMBER with the impersonator dropped (asserted in the setup): a person past their own platform call must answer as themselves, which answers_for refuses while an impersonator is set. Left in place, the impersonator would refuse the continuation, so the run would stay parked."
     filled_by: agent:runs-filler
-    status: draft
-    verified_by: null
+    status: verified
+    verified_by: agent:impersonation-matrix-verifier
     disagreements: []
     evidence:
       - ref: backend/app/services/web_chat_continuation.py:108
