@@ -14,6 +14,7 @@ import pytest
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.audit import record_audit
 from app.db.models.agent import AgentStatus
 from app.db.models.housekeeping import HousekeepingFinding
 from app.db.models.resource_grant import Visibility
@@ -114,6 +115,22 @@ async def _finding(db: AsyncSession, workflow: Workflow, rule: str) -> Housekeep
     )
 
 
+async def _settings_changed(
+    tenant: Tenant, workflow: Workflow, *fields: str, days_ago: int
+) -> None:
+    entry = await record_audit(
+        tenant.db,
+        actor_user_id=tenant.owner.user_id,
+        organization_id=tenant.org.id,
+        action="workflow.settings_updated",
+        target_type="workflow",
+        target_id=str(workflow.id),
+        details={"fields": sorted(fields)},
+    )
+    entry.created_at = _days_ago(days_ago)
+    await tenant.db.flush()
+
+
 def _flagged(found: set[tuple[str, uuid.UUID, str]], rule: str) -> set[uuid.UUID]:
     return {resource_id for _, resource_id, key in found if key == rule}
 
@@ -177,6 +194,23 @@ class TestUnused:
         flagged = _flagged(await _open(db, tenant.org), "workflow_unused")
         assert long.id in flagged
         assert not flagged & {short.id, succeeded_dropped.id}
+
+    async def test_idle_time_starts_no_earlier_than_the_last_retention_change(
+        self, db: AsyncSession, tenant: Tenant
+    ) -> None:
+        lengthened, long_ago, renamed = [await _published(tenant) for _ in range(3)]
+        await _settings_changed(tenant, lengthened, "keep_succeeded_runs", days_ago=10)
+        await _settings_changed(tenant, long_ago, "run_retention_days", days_ago=70)
+        await _settings_changed(tenant, renamed, "timezone", days_ago=10)
+
+        await HousekeepingService(db).compute(tenant.org.id, now=NOW)
+
+        assert _flagged(await _open(db, tenant.org), "workflow_unused") == {
+            long_ago.id,
+            renamed.id,
+        }
+        flagged = await _finding(db, long_ago, "workflow_unused")
+        assert flagged is not None and flagged.params["days"] == 70
 
     async def test_drafts_and_archived_workflows_are_never_suggested_for_archiving(
         self, db: AsyncSession, tenant: Tenant
@@ -259,6 +293,18 @@ class TestDraft:
             pruned.id,
             dropped.id,
         }
+
+    async def test_a_draft_whose_retention_changed_lately_is_kept(
+        self, db: AsyncSession, tenant: Tenant
+    ) -> None:
+        lately = await _created(tenant, days=200)
+        long_ago = await _created(tenant, days=200)
+        await _settings_changed(tenant, lately, "run_retention_days", days_ago=10)
+        await _settings_changed(tenant, long_ago, "run_retention_days", days_ago=70)
+
+        await HousekeepingService(db).compute(tenant.org.id, now=NOW)
+
+        assert _flagged(await _open(db, tenant.org), "workflow_no_history") == {long_ago.id}
 
     async def test_an_archived_draft_waits_for_the_delete_threshold(
         self, db: AsyncSession, tenant: Tenant

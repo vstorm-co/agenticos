@@ -9,6 +9,9 @@ from uuid import UUID
 from pydantic import JsonValue
 from sqlalchemy import (
     ColumnElement,
+    ScalarSelect,
+    String,
+    Text,
     and_,
     cast,
     delete,
@@ -20,7 +23,7 @@ from sqlalchemy import (
     tuple_,
     union_all,
 )
-from sqlalchemy.dialects.postgresql import JSONPATH, insert
+from sqlalchemy.dialects.postgresql import JSONPATH, array, insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.models.agent import Agent, AgentKind, AgentStatus, AgentVersion
@@ -28,6 +31,7 @@ from app.db.models.agent_exposure import AgentExposure
 from app.db.models.agent_run import AgentRun, RunStatus, RunSurface
 from app.db.models.agent_trigger import AgentTrigger, ScheduleKind, TriggerType
 from app.db.models.api_key import ApiKey
+from app.db.models.audit_log import AppAdminAuditLog
 from app.db.models.channel_bot import ChannelBot
 from app.db.models.channel_session import ChannelSession
 from app.db.models.eval_run import EvalRun, EvalRunCase
@@ -543,6 +547,7 @@ class LiveWorkflow:
     first_published: datetime
     retention_days: int | None
     keeps_succeeded_runs: bool
+    retention_changed: datetime | None
 
     def keeps_runs_for(self, days: int) -> bool:
         """Whether no run that ended in the last `days` days can have been removed.
@@ -553,6 +558,27 @@ class LiveWorkflow:
         return self.keeps_succeeded_runs and (
             self.retention_days is None or self.retention_days >= days
         )
+
+
+def _retention_changed() -> ScalarSelect[datetime]:
+    """When the workflow's run retention last changed, by its settings' audit entries.
+
+    Retention set short and then lengthened leaves no trace of the free runs it
+    removed meanwhile, so no history before this moment proves anything.
+    """
+    return (
+        select(func.max(AppAdminAuditLog.created_at))
+        .where(
+            AppAdminAuditLog.organization_id == Workflow.organization_id,
+            AppAdminAuditLog.action == "workflow.settings_updated",
+            AppAdminAuditLog.target_type == "workflow",
+            AppAdminAuditLog.target_id == cast(Workflow.id, String),
+            AppAdminAuditLog.details["fields"].has_any(
+                array(["run_retention_days", "keep_succeeded_runs"], type_=Text)
+            ),
+        )
+        .scalar_subquery()
+    )
 
 
 async def live_workflows(db: AsyncSession, *, organization_id: UUID) -> dict[UUID, LiveWorkflow]:
@@ -568,6 +594,7 @@ async def live_workflows(db: AsyncSession, *, organization_id: UUID) -> dict[UUI
             first_published,
             Workflow.settings["run_retention_days"].as_integer(),
             Workflow.settings["keep_succeeded_runs"].as_boolean(),
+            _retention_changed(),
         ).where(
             Workflow.organization_id == organization_id,
             Workflow.status == WorkflowStatus.PUBLISHED.value,
@@ -579,8 +606,9 @@ async def live_workflows(db: AsyncSession, *, organization_id: UUID) -> dict[UUI
             first_published=published,
             retention_days=days,
             keeps_succeeded_runs=keeps is not False,
+            retention_changed=changed,
         )
-        for workflow_id, published, days, keeps in rows.all()
+        for workflow_id, published, days, keeps, changed in rows.all()
     }
 
 
@@ -620,15 +648,17 @@ async def unpublished_workflow_drafts(
     """Workflows never published and never run, test runs included, created at or before
     `cutoff`.
 
-    One whose settings let retention remove runs is left out: a removed free test
-    run leaves no trace, so whether it ever ran is not known.
+    One whose settings let retention remove runs, or did after `cutoff`, is left
+    out: a removed free test run leaves no trace, so whether it ever ran is not known.
     """
+    retention_changed = _retention_changed()
     rows = await db.execute(
         select(Workflow.id, Workflow.created_at).where(
             Workflow.organization_id == organization_id,
             Workflow.status == WorkflowStatus.DRAFT.value,
             Workflow.current_version_id.is_(None),
             Workflow.created_at <= cutoff,
+            or_(retention_changed.is_(None), retention_changed <= cutoff),
             Workflow.settings["run_retention_days"].as_integer().is_(None),
             func.coalesce(Workflow.settings["keep_succeeded_runs"].as_boolean(), true()),
             ~exists().where(WorkflowVersion.workflow_id == Workflow.id),

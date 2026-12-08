@@ -10,10 +10,11 @@ class WorkflowUnused:
     """A published workflow with no run for the workflow threshold → suggest archiving it.
 
     The threshold counts from the last run, and never from before the workflow was
-    first published. An editor's test run is not a use; a run that failed is, since
-    whatever started it still fires. A workflow whose retention may have removed a
-    free run inside the threshold is left out, as its last run is not known.
-    It carries no amount: with no run, nothing was spent.
+    first published or its run retention last changed. An editor's test run is not
+    a use; a run that failed is, since whatever started it still fires. A workflow
+    whose retention may have removed a free run inside the threshold is left out,
+    as its last run is not known. It carries no amount: with no run, nothing was
+    spent.
     """
 
     key = "workflow_unused"
@@ -37,11 +38,14 @@ class WorkflowUnused:
         cutoff = rule_input.now - timedelta(days=threshold.days)
         found: list[Candidate] = []
         for workflow_id, workflow in sorted(published.items()):
-            last_run = last_runs.get(workflow_id)
-            since = (
-                workflow.first_published
-                if last_run is None
-                else max(last_run, workflow.first_published)
+            since = max(
+                moment
+                for moment in (
+                    workflow.first_published,
+                    last_runs.get(workflow_id),
+                    workflow.retention_changed,
+                )
+                if moment is not None
             )
             if since > cutoff:
                 continue
