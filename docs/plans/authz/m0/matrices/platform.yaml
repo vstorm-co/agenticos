@@ -1,7 +1,7 @@
 meta:
   kind: matrix
   schema_version: 1
-  commit: ec18eab3cf
+  commit: 10fb1a8ceb
   scope: "Organization administration and other platform rules: members, groups, organization settings, model profiles, onboarding, notifications, usage stats, memory and sandbox"
   prefix: PLT
   not_pinned:
@@ -821,7 +821,7 @@ entries:
         shows: Without custom_pricing in the request the check does not apply.
   - id: M-PLT-047
     principal: P-MEMBER
-    resource: starter agent on org A model
+    resource: starter agent on org A model; AgenticOS already installed as a draft by an administrator
     action: prepare starter
     entry_point: OnboardingService.prepare
     expected: authorization_error
@@ -833,8 +833,8 @@ entries:
     status: verified
     verified_by: agent:platform-matrix-verifier
     evidence:
-      - ref: backend/app/services/onboarding.py:388
-        shows: Needs agents:edit and agents:publish; a member lacks publish.
+      - ref: backend/app/services/onboarding.py:442
+        shows: Needs agents:edit and agents:publish; a member lacks publish. The test installs AgenticOS first and asserts the refusal carries this gate's message, because later checks refuse a member too.
   - id: M-PLT-048
     principal: P-BUILDER
     resource: starter agent on org A model; AgenticOS already installed as a draft by an administrator
@@ -847,8 +847,8 @@ entries:
     test: backend/tests/integration/test_authz_matrix_platform.py::test_platform_matrix[M-PLT-048]
     note: "changed_by: agent:main-merge-fixer. Still allowed, but the setup changed: prepare no longer creates a second starter agent, it publishes the organization's AgenticOS through ShippedAgentService.starter (00529a7033, #3842). Where AgenticOS is not installed yet, starter installs it, and that creates a platform skill which only a caller with agents:edit at scope ALL may create, so a Builder (agents:edit at SHARED) got authorization_error from an uninstalled org. The test installs AgenticOS as the owner first, as every organization has it before the first task. Not pinned as a case: a Builder preparing the starter before it is installed is refused (platform_skill_write_allowed); the finding for it, if any, is the maintainer's call."
     filled_by: agent:platform-matrix-filler-2
-    status: draft
-    verified_by: null
+    status: verified
+    verified_by: agent:main-merge-verifier
     evidence:
       - ref: backend/app/services/onboarding.py:442
         shows: A builder holds both agents:edit and agents:publish at some scope, so the gate passes.
@@ -1392,3 +1392,207 @@ entries:
         shows: A key on a route that is neither public nor an assistant route is refused before the service runs.
       - ref: backend/app/api/deps.py:641
         shows: The same refusal repeats after the key authenticates, for a key whose surface is not an assistant one.
+  - id: M-PLT-080
+    principal: P-MEMBER
+    resource: new Dropbox credential P-MEMBER started, role lowered to viewer before the callback
+    action: finish the authorization
+    entry_point: DropboxAuthorizationService.complete
+    expected: authorization_error
+    source:
+      - R-240
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_platform.py::test_platform_matrix[M-PLT-080]
+    note: 'Pins the recheck at callback time: the member started the flow while holding secrets:edit and lost it before completing. The refusal carries details code permission. The Dropbox token exchange is injected, as in tests/test_dropbox_authorization.py: an httpx.MockTransport over tests/dropbox_fake.DropboxAccount, and an in-memory Redis for the pending state. The permission check comes before the exchange, so the refused cases never reach it.'
+    filled_by: agent:platform-newrules-filler
+    status: verified
+    verified_by: agent:platform-matrix-verifier
+    disagreements: []
+    evidence:
+      - ref: backend/app/services/dropbox_authorization.py:322
+        shows: The callback refuses when the caller no longer holds secrets:edit.
+  - id: M-PLT-081
+    principal: P-MEMBER
+    resource: new Dropbox credential P-MEMBER started, role unchanged
+    action: finish the authorization
+    entry_point: DropboxAuthorizationService.complete
+    expected: allowed
+    source:
+      - R-240
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_platform.py::test_platform_matrix[M-PLT-081]
+    note: 'Partner of M-PLT-080 and M-PLT-082: the same person with secrets:edit still held gets the grant on hold. The Dropbox token exchange is injected, as in tests/test_dropbox_authorization.py: an httpx.MockTransport over tests/dropbox_fake.DropboxAccount, and an in-memory Redis for the pending state. The permission check comes before the exchange, so the refused cases never reach it. The undo that would revoke the grant if the transaction rolled back is closed unrun.'
+    filled_by: agent:platform-newrules-filler
+    status: verified
+    verified_by: agent:platform-matrix-verifier
+    disagreements: []
+    evidence:
+      - ref: backend/app/services/dropbox_authorization.py:322
+        shows: With secrets:edit held the callback goes on to exchange the code and hold the grant.
+      - ref: backend/app/services/dropbox_authorization.py:308
+        shows: ' The state belongs to the caller: same user, organization and browser.'
+  - id: M-PLT-082
+    principal: P-IMPERSONATED
+    resource: new Dropbox credential P-MEMBER started, completed by an app admin impersonating P-MEMBER
+    action: finish the authorization
+    entry_point: DropboxAuthorizationService.complete
+    expected: authorization_error
+    source:
+      - R-240
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_platform.py::test_platform_matrix[M-PLT-082]
+    note: 'P-MEMBER holds secrets:edit, so the impersonation alone is the refusal (M-PLT-081 is the control); the message names Authorizing Dropbox, not the permission code. The context is built as test_authz_matrix_impersonation._impersonated_ctx does. The Dropbox token exchange is injected, as in tests/test_dropbox_authorization.py: an httpx.MockTransport over tests/dropbox_fake.DropboxAccount, and an in-memory Redis for the pending state. The permission check comes before the exchange, so the refused cases never reach it.'
+    filled_by: agent:platform-newrules-filler
+    status: verified
+    verified_by: agent:platform-matrix-verifier
+    disagreements: []
+    evidence:
+      - ref: backend/app/services/dropbox_authorization.py:315
+        shows: A callback under an impersonation is refused after the state matched.
+  - id: M-PLT-083
+    principal: P-ADMIN
+    resource: new Dropbox credential P-MEMBER started (the state belongs to P-MEMBER)
+    action: finish the authorization
+    entry_point: DropboxAuthorizationService.complete
+    expected: invalid_input
+    source:
+      - R-240
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_platform.py::test_platform_matrix[M-PLT-083]
+    note: 'P-ADMIN holds secrets:edit, so without the state binding the callback would succeed. The refusal is the generic expired one, which does not tell the caller whether the state exists (refused_by expired). The Dropbox token exchange is injected, as in tests/test_dropbox_authorization.py: an httpx.MockTransport over tests/dropbox_fake.DropboxAccount, and an in-memory Redis for the pending state. The permission check comes before the exchange, so the refused cases never reach it.'
+    filled_by: agent:platform-newrules-filler
+    status: verified
+    verified_by: agent:platform-matrix-verifier
+    disagreements: []
+    evidence:
+      - ref: backend/app/services/dropbox_authorization.py:308
+        shows: A state started by another user is refused as expired.
+  - id: M-PLT-084
+    principal: P-MEMBER
+    resource: new Dropbox credential P-MEMBER started, presented with another browser's nonce
+    action: finish the authorization
+    entry_point: DropboxAuthorizationService.complete
+    expected: invalid_input
+    source:
+      - R-240
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_platform.py::test_platform_matrix[M-PLT-084]
+    note: 'The same person but a browser that did not start the flow: refused as expired (refused_by expired), and the state is consumed. The Dropbox token exchange is injected, as in tests/test_dropbox_authorization.py: an httpx.MockTransport over tests/dropbox_fake.DropboxAccount, and an in-memory Redis for the pending state. The permission check comes before the exchange, so the refused cases never reach it.'
+    filled_by: agent:platform-newrules-filler
+    status: verified
+    verified_by: agent:platform-matrix-verifier
+    disagreements: []
+    evidence:
+      - ref: backend/app/services/dropbox_authorization.py:308
+        shows: The browser nonce must match the digest stored at the start.
+  - id: M-PLT-085
+    principal: P-MEMBER
+    resource: own account, unconfirmed address; the deployment requires confirmed addresses (deployment_settings.email_confirmation_required)
+    action: sign in with an access token
+    entry_point: GET /api/v1/notifications
+    expected: authorization_error
+    source:
+      - R-246
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_platform.py::test_platform_matrix[M-PLT-085]
+    note: 'Pinned through get_current_user, which calls UserService.require_confirmed_address (deps.py:741), so is_held_back answers; replacing the confirmation_required answer in is_held_back with False, or making require_confirmed_address a no-op, each turns the case into allowed. The refusal is a 403 with its own code, EMAIL_CONFIRMATION_REQUIRED, read as a refusal when its reason is email_unconfirmed. The account has no email_verified_at, as every world account.'
+    filled_by: agent:platform-newrules-filler
+    status: verified
+    verified_by: agent:platform-matrix-verifier
+    disagreements: []
+    evidence:
+      - ref: backend/app/services/email_confirmation.py:30
+        shows: An unconfirmed account that is not an app admin is held back when the deployment requires confirmation.
+      - ref: backend/app/api/deps.py:741
+        shows: An access-token request that is not an impersonation calls the confirmation check.
+  - id: M-PLT-086
+    principal: P-APP-ADMIN-MEMBER
+    resource: own account, unconfirmed address; the deployment requires confirmed addresses (deployment_settings.email_confirmation_required)
+    action: sign in with an access token
+    entry_point: GET /api/v1/notifications
+    expected: allowed
+    source:
+      - R-246
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_platform.py::test_platform_matrix[M-PLT-086]
+    note: 'Partner of M-PLT-085: the same state for an app admin, who is exempt so the setting cannot lock out the people who manage it. A viewer in org A, so no role grants anything here. The refusal is a 403 with its own code, EMAIL_CONFIRMATION_REQUIRED, read as a refusal when its reason is email_unconfirmed. The account has no email_verified_at, as every world account.'
+    filled_by: agent:platform-newrules-filler
+    status: verified
+    verified_by: agent:platform-matrix-verifier
+    disagreements: []
+    evidence:
+      - ref: backend/app/services/email_confirmation.py:30
+        shows: An app admin is never held back.
+  - id: M-PLT-087
+    principal: P-MEMBER
+    resource: own account, address confirmed; the deployment requires confirmed addresses (deployment_settings.email_confirmation_required)
+    action: sign in with an access token
+    entry_point: GET /api/v1/notifications
+    expected: allowed
+    source:
+      - R-246
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_platform.py::test_platform_matrix[M-PLT-087]
+    note: 'Partner of M-PLT-085: the same person with email_verified_at set passes.'
+    filled_by: agent:platform-newrules-filler
+    status: verified
+    verified_by: agent:platform-matrix-verifier
+    disagreements: []
+    evidence:
+      - ref: backend/app/services/email_confirmation.py:30
+        shows: A confirmed address is never held back.
+  - id: M-PLT-088
+    principal: P-APP-ADMIN-MEMBER
+    resource: own account
+    action: erase own account
+    entry_point: UserService.delete_own
+    expected: authorization_error
+    source:
+      - R-247
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_platform.py::test_platform_matrix[M-PLT-088]
+    note: 'Refused whatever the role: the account is a viewer, so only the app admin flag decides. verify_sign_in is a no-op: the route''s recent-sign-in step-up is not part of the rule. The deletion runs in the world''s transaction, which is rolled back afterwards.'
+    filled_by: agent:platform-newrules-filler
+    status: verified
+    verified_by: agent:platform-matrix-verifier
+    disagreements: []
+    evidence:
+      - ref: backend/app/services/user.py:1126
+        shows: An app admin cannot erase its own account.
+  - id: M-PLT-089
+    principal: P-MEMBER
+    resource: own account
+    action: erase own account
+    entry_point: UserService.delete_own
+    expected: allowed
+    source:
+      - R-247
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_platform.py::test_platform_matrix[M-PLT-089]
+    note: 'Partner of M-PLT-088 and M-PLT-090: a non-admin erases its own account. verify_sign_in is a no-op: the route''s recent-sign-in step-up is not part of the rule. The deletion runs in the world''s transaction, which is rolled back afterwards.'
+    filled_by: agent:platform-newrules-filler
+    status: verified
+    verified_by: agent:platform-matrix-verifier
+    disagreements: []
+    evidence:
+      - ref: backend/app/services/user.py:1126
+        shows: A non-admin passes the check and the deletion goes on.
+  - id: M-PLT-090
+    principal: P-MEMBER
+    resource: own account, promoted to app admin in the row after the loaded User was read
+    action: erase own account
+    entry_point: UserService.delete_own
+    expected: authorization_error
+    source:
+      - R-247
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_platform.py::test_platform_matrix[M-PLT-090]
+    note: 'Pins that the flag is read from the locked row: the loaded User still says is_app_admin false (asserted) while the row says true, and the deletion is refused. verify_sign_in is a no-op: the route''s recent-sign-in step-up is not part of the rule. The deletion runs in the world''s transaction, which is rolled back afterwards.'
+    filled_by: agent:platform-newrules-filler
+    status: verified
+    verified_by: agent:platform-matrix-verifier
+    disagreements: []
+    evidence:
+      - ref: backend/app/services/user.py:1125
+        shows: The flag is refreshed from the locked row before the check.
+      - ref: backend/app/services/user.py:1126
+        shows: The refreshed flag refuses the deletion.

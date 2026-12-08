@@ -1,7 +1,7 @@
 meta:
   kind: rule_hits
   schema_version: 1
-  commit: ec18eab3cf
+  commit: 10fb1a8ceb
   scope: "One line that matches S-10 to S-15, with its disposition"
 # Read README.md before adding an entry.
 entries:
@@ -55,7 +55,7 @@ entries:
         shows: "An impersonated caller is refused personal model connections."
   - search: S-12
     file: backend/app/commands/bootstrap.py
-    line: 122
+    line: 123
     disposition: not_a_check
     rule_id: null
     note: >-
@@ -64,11 +64,11 @@ entries:
     status: verified
     verified_by: agent:commands-verifier
     evidence:
-      - ref: "backend/app/commands/bootstrap.py:119"
+      - ref: "backend/app/commands/bootstrap.py:120"
         shows: "The comment says the bootstrap owner is made app admin on purpose and the step is idempotent."
   - search: S-12
     file: backend/app/commands/bootstrap.py
-    line: 123
+    line: 124
     disposition: not_a_check
     rule_id: null
     note: >-
@@ -77,7 +77,7 @@ entries:
     status: verified
     verified_by: agent:commands-verifier
     evidence:
-      - ref: "backend/app/commands/bootstrap.py:123"
+      - ref: "backend/app/commands/bootstrap.py:124"
         shows: "The line assigns the flag; no decision is read from it."
   - search: S-12
     file: backend/app/commands/create_app_admin.py
@@ -156,7 +156,7 @@ entries:
     status: verified
     verified_by: agent:sandbox-verifier
     evidence:
-      - ref: "backend/app/api/routes/v1/secrets.py:216"
+      - ref: "backend/app/api/routes/v1/secrets.py:350"
         shows: "The route that calls create is gated on require(Perm.SECRETS_EDIT)."
   - search: S-10
     file: backend/app/services/live_browse.py
@@ -252,7 +252,7 @@ entries:
         shows: "The ConflictError is raised regardless of the value; it is only a detail."
   - search: S-10
     file: backend/app/services/mcp_connection.py
-    line: 2329
+    line: 3322
     disposition: rule
     rule_id: R-008
     note: null
@@ -260,8 +260,8 @@ entries:
     status: verified
     verified_by: agent:sandbox-verifier
     evidence:
-      - ref: "backend/app/services/mcp_connection.py:2330"
-        shows: "An initiator who lost mcp:manage cannot complete an organization account consent."
+      - ref: backend/app/services/mcp_connection.py:3334
+        shows: An initiator who lost mcp:manage cannot complete an organization account consent.
   - search: S-10
     file: backend/app/services/mcp_listing.py
     line: 172
@@ -326,7 +326,7 @@ entries:
         shows: "Impersonation refuses the private browser profile."
   - search: S-10
     file: backend/app/services/workflow_execution/facade.py
-    line: 1249
+    line: 1366
     disposition: rule
     rule_id: R-015
     note: null
@@ -334,7 +334,7 @@ entries:
     status: verified
     verified_by: agent:workflows-verifier
     evidence:
-      - ref: "backend/app/api/routes/v1/workflow_runs.py:259"
+      - ref: "backend/app/api/routes/v1/workflow_runs.py:324"
         shows: "The nodes route has no require(...), so the check is not a duplicate."
   - search: S-10
     file: backend/app/services/workflow_exposure.py
@@ -382,7 +382,7 @@ entries:
     status: verified
     verified_by: agent:workflows-verifier
     evidence:
-      - ref: "backend/app/services/portability/facade.py:710"
+      - ref: "backend/app/services/portability/facade.py:711"
         shows: "A caller other than POST /workflows reaches create without the route's require(...), so the check is the gate there."
   - search: S-10
     file: backend/app/services/workflow_registry.py
@@ -398,7 +398,7 @@ entries:
         shows: "The route requires workflows:create, so workflows:edit here is not a duplicate."
   - search: S-10
     file: backend/app/workflows/nodes/_channels.py
-    line: 90
+    line: 91
     disposition: rule
     rule_id: R-017
     note: null
@@ -406,7 +406,7 @@ entries:
     status: verified
     verified_by: agent:workflows-verifier
     evidence:
-      - ref: "backend/app/workflows/nodes/_channels.py:168"
+      - ref: "backend/app/workflows/nodes/_channels.py:169"
         shows: "Without channels:manage the step fails at run time as well as at publish."
   - search: S-10
     file: backend/app/workflows/nodes/table_create/_handler.py
@@ -525,7 +525,7 @@ entries:
         shows: "The flag comes from the recipient's user row read here."
   - search: S-14
     file: backend/app/services/workflow_execution/facade.py
-    line: 705
+    line: 764
     disposition: not_a_check
     rule_id: null
     note: >-
@@ -536,13 +536,13 @@ entries:
     status: verified
     verified_by: agent:workflows-verifier
     evidence:
-      - ref: "backend/app/services/workflow_execution/facade.py:704"
+      - ref: "backend/app/services/workflow_execution/facade.py:763"
         shows: "The value is written into the impersonated column of the run being created."
       - ref: "backend/app/services/workflow_execution/dispatcher.py:1236"
         shows: "Each dispatch passes run.impersonated on to the step's execution context."
   - search: S-10
     file: backend/app/services/agent_trigger.py
-    line: 417
+    line: 422
     disposition: rule
     rule_id: R-021
     note: null
@@ -550,11 +550,11 @@ entries:
     status: verified
     verified_by: agent:routines-verifier
     evidence:
-      - ref: "backend/app/services/agent_trigger.py:418"
+      - ref: "backend/app/services/agent_trigger.py:423"
         shows: "A changed SharePoint site without mcp:manage raises AuthorizationError; the trigger routes have no require(...)."
   - search: S-10
     file: backend/app/services/agent_trigger.py
-    line: 428
+    line: 433
     disposition: rule
     rule_id: R-021
     note: null
@@ -562,11 +562,11 @@ entries:
     status: verified
     verified_by: agent:routines-verifier
     evidence:
-      - ref: "backend/app/services/agent_trigger.py:430"
+      - ref: "backend/app/services/agent_trigger.py:435"
         shows: "A changed Outlook mailbox without mcp:manage raises AuthorizationError."
   - search: S-15
     file: backend/app/services/agent_trigger.py
-    line: 349
+    line: 355
     disposition: rule
     rule_id: R-022
     note: null
@@ -574,11 +574,11 @@ entries:
     status: verified
     verified_by: agent:routines-verifier
     evidence:
-      - ref: "backend/app/services/agent_trigger.py:1001"
+      - ref: "backend/app/services/agent_trigger.py:1034"
         shows: "A false result refuses letting a trigger act as its creator."
   - search: S-14
     file: backend/app/services/agent_trigger.py
-    line: 350
+    line: 356
     disposition: rule
     rule_id: R-022
     note: null
@@ -586,56 +586,42 @@ entries:
     status: verified
     verified_by: agent:routines-verifier
     evidence:
-      - ref: "backend/app/services/agent_trigger.py:350"
+      - ref: "backend/app/services/agent_trigger.py:356"
         shows: "An impersonated caller is never treated as the creator in person."
   - search: S-14
-    file: backend/app/services/routine_actions.py
-    line: 274
+    file: backend/app/services/routine_access.py
+    line: 383
     disposition: rule
     rule_id: R-023
     note: null
-    filled_by: agent:routines-filler
+    filled_by: agent:repin-inventory
     status: verified
-    verified_by: agent:routines-verifier
+    verified_by: agent:repin-verifier
     evidence:
-      - ref: "backend/app/services/routine_actions.py:276"
-        shows: "An impersonated caller is refused review of the routine's action consent."
+      - ref: backend/app/services/routine_access.py:383
+        shows: An impersonated caller is refused review of the routine's access.
+    disagreements:
+      - by: agent:repin-inventory
+        field: file
+        note: 'Retargeted by the re-pin: routine_actions.py was removed by the routine access rework (90fe5e921a, #3488); the same impersonation refusal is in RoutineAccessService._human.'
+        resolved: true
   - search: S-10
-    file: backend/app/services/routine_actions.py
-    line: 343
+    file: backend/app/services/routine_access.py
+    line: 352
     disposition: rule
     rule_id: R-024
     note: null
-    filled_by: agent:routines-filler
+    filled_by: agent:repin-inventory
     status: verified
-    verified_by: agent:routines-verifier
+    verified_by: agent:repin-verifier
     evidence:
-      - ref: "backend/app/services/routine_actions.py:351"
-        shows: "The review reports can_waive false with reason 'permission' - the UI side of the refusal at line 371."
-  - search: S-10
-    file: backend/app/services/routine_actions.py
-    line: 371
-    disposition: rule
-    rule_id: R-024
-    note: null
-    filled_by: agent:routines-filler
-    status: verified
-    verified_by: agent:routines-verifier
-    evidence:
-      - ref: "backend/app/services/routine_actions.py:375"
-        shows: "Standing consent without approvals:decide raises AuthorizationError; PUT .../actions has no require(...)."
-  - search: S-10
-    file: backend/app/services/routine_authority.py
-    line: 793
-    disposition: rule
-    rule_id: R-025
-    note: null
-    filled_by: agent:routines-filler
-    status: verified
-    verified_by: agent:routines-verifier
-    evidence:
-      - ref: "backend/app/services/routine_authority.py:794"
-        shows: "Without approvals:decide on the person's current role the stored consent waives nothing."
+      - ref: backend/app/services/routine_access.py:355
+        shows: The review reports can_allow false with the reason "organization" or, here, "permission" - the UI side of the refusal in replace (routine_access.py:634).
+    disagreements:
+      - by: agent:repin-inventory
+        field: file
+        note: 'Retargeted by the re-pin: the can_waive computation of RoutineActionService (routine_actions.py:343) is now allow_blocked.'
+        resolved: true
   - search: S-10
     file: backend/app/services/routine_delivery.py
     line: 254
@@ -746,7 +732,7 @@ entries:
         shows: "A view that is neither shared nor the caller's answers not found."
   - search: S-14
     file: backend/app/services/virtual_tables/records.py
-    line: 280
+    line: 285
     disposition: not_a_check
     rule_id: null
     note: >-
@@ -757,7 +743,7 @@ entries:
     status: verified
     verified_by: agent:routines-verifier
     evidence:
-      - ref: "backend/app/services/virtual_tables/records.py:281"
+      - ref: "backend/app/services/virtual_tables/records.py:286"
         shows: "The only effect is setting causation['impersonated'] = True."
   - search: S-12
     file: backend/app/services/virtual_tables/triggers.py
@@ -778,7 +764,7 @@ entries:
         shows: "The table and workflow access is decided by resolve_access with this context."
   - search: S-12
     file: backend/app/services/follow_ups.py
-    line: 171
+    line: 173
     disposition: not_a_check
     rule_id: null
     note: >-
@@ -789,13 +775,13 @@ entries:
     status: verified
     verified_by: agent:routines-verifier
     evidence:
-      - ref: "backend/app/services/follow_ups.py:164"
+      - ref: "backend/app/services/follow_ups.py:166"
         shows: "The flag comes from the user row read here."
-      - ref: "backend/app/services/follow_ups.py:184"
+      - ref: "backend/app/services/follow_ups.py:186"
         shows: "ConversationService.get_conversation decides whether the context may continue."
   - search: S-14
     file: backend/app/services/routine_sources.py
-    line: 448
+    line: 429
     disposition: rule
     rule_id: R-031
     note: null
@@ -803,11 +789,11 @@ entries:
     status: verified
     verified_by: agent:routines-verifier
     evidence:
-      - ref: "backend/app/services/routine_sources.py:450"
+      - ref: "backend/app/services/routine_sources.py:431"
         shows: "An impersonated caller is refused review of the routine's sources."
   - search: S-15
     file: backend/app/services/routine_sources.py
-    line: 447
+    line: 428
     disposition: rule
     rule_id: R-031
     note: null
@@ -815,11 +801,11 @@ entries:
     status: verified
     verified_by: agent:routines-verifier
     evidence:
-      - ref: "backend/app/services/routine_sources.py:450"
+      - ref: "backend/app/services/routine_sources.py:431"
         shows: "A caller not acting in person is refused review of the routine's sources."
   - search: S-14
     file: backend/app/services/watches.py
-    line: 157
+    line: 207
     disposition: rule
     rule_id: R-030
     note: null
@@ -827,11 +813,11 @@ entries:
     status: verified
     verified_by: agent:routines-verifier
     evidence:
-      - ref: "backend/app/services/watches.py:158"
+      - ref: "backend/app/services/watches.py:208"
         shows: "An impersonated caller is refused creating or changing a watch."
   - search: S-15
     file: backend/app/services/watches.py
-    line: 157
+    line: 207
     disposition: rule
     rule_id: R-030
     note: null
@@ -839,11 +825,11 @@ entries:
     status: verified
     verified_by: agent:routines-verifier
     evidence:
-      - ref: "backend/app/services/watches.py:158"
+      - ref: "backend/app/services/watches.py:208"
         shows: "A caller not acting in person is refused creating or changing a watch."
   - search: S-10
     file: backend/app/services/channel_bot.py
-    line: 1090
+    line: 1552
     disposition: rule
     rule_id: R-032
     note: null
@@ -851,11 +837,11 @@ entries:
     status: verified
     verified_by: agent:channels_voice-verifier
     evidence:
-      - ref: "backend/app/api/routes/v1/channels.py:168"
+      - ref: "backend/app/api/routes/v1/channels.py:261"
         shows: "The route requires channels:manage, not members:manage, so this is not a duplicate."
   - search: S-10
     file: backend/app/services/channel_bot.py
-    line: 1093
+    line: 1555
     disposition: rule
     rule_id: R-032
     note: null
@@ -863,7 +849,7 @@ entries:
     status: verified
     verified_by: agent:channels_voice-verifier
     evidence:
-      - ref: "backend/app/services/channel_bot.py:1093"
+      - ref: "backend/app/services/channel_bot.py:1555"
         shows: "roles:manage is required for a mapping that admits with a role."
   - search: S-10
     file: backend/app/services/channels/continuation.py
@@ -903,7 +889,7 @@ entries:
         shows: "A worker job is refused when the execution account lost channels:manage."
   - search: S-10
     file: backend/app/services/channels/prompts.py
-    line: 746
+    line: 857
     disposition: rule
     rule_id: R-036
     note: null
@@ -911,7 +897,7 @@ entries:
     status: verified
     verified_by: agent:channels_voice-verifier
     evidence:
-      - ref: "backend/app/services/channels/prompts.py:732"
+      - ref: "backend/app/services/channels/prompts.py:843"
         shows: "The result decides whether a channel press may decide the approval."
   - search: S-12
     file: backend/app/services/notification_center.py
@@ -1047,7 +1033,7 @@ entries:
         shows: "The inbox routes have no require(runs:view)."
   - search: S-12
     file: backend/app/services/notification_center.py
-    line: 1532
+    line: 1534
     disposition: rule
     rule_id: R-042
     note: null
@@ -1055,11 +1041,11 @@ entries:
     status: verified
     verified_by: agent:channels_voice-verifier
     evidence:
-      - ref: "backend/app/services/notification_center.py:1532"
+      - ref: "backend/app/services/notification_center.py:1534"
         shows: "An app admin bypasses the collection check."
   - search: S-12
     file: backend/app/services/notification_center.py
-    line: 1568
+    line: 1570
     disposition: rule
     rule_id: R-042
     note: null
@@ -1067,11 +1053,11 @@ entries:
     status: verified
     verified_by: agent:channels_voice-verifier
     evidence:
-      - ref: "backend/app/services/notification_center.py:1568"
+      - ref: "backend/app/services/notification_center.py:1570"
         shows: "A deleted collection falls back to app admin or owner/admin role names."
   - search: S-12
     file: backend/app/services/notification_center.py
-    line: 1610
+    line: 1612
     disposition: rule
     rule_id: R-043
     note: null
@@ -1079,11 +1065,11 @@ entries:
     status: verified
     verified_by: agent:channels_voice-verifier
     evidence:
-      - ref: "backend/app/services/notification_center.py:1610"
+      - ref: "backend/app/services/notification_center.py:1612"
         shows: "An app admin bypasses the workflow check."
   - search: S-12
     file: backend/app/services/notification_delivery.py
-    line: 231
+    line: 232
     disposition: not_a_check
     rule_id: null
     note: >-
@@ -1094,7 +1080,7 @@ entries:
     verified_by: agent:channels_voice-verifier
   - search: S-12
     file: backend/app/services/notification_delivery.py
-    line: 236
+    line: 237
     disposition: not_a_check
     rule_id: null
     note: >-
@@ -1106,7 +1092,7 @@ entries:
     verified_by: agent:channels_voice-verifier
   - search: S-12
     file: backend/app/services/notification_delivery.py
-    line: 393
+    line: 394
     disposition: not_a_check
     rule_id: null
     note: >-
@@ -1116,7 +1102,7 @@ entries:
     verified_by: agent:channels_voice-verifier
   - search: S-12
     file: backend/app/services/notification_delivery.py
-    line: 400
+    line: 401
     disposition: not_a_check
     rule_id: null
     note: >-
@@ -1126,7 +1112,7 @@ entries:
     verified_by: agent:channels_voice-verifier
   - search: S-12
     file: backend/app/services/notification_delivery.py
-    line: 405
+    line: 406
     disposition: rule
     rule_id: R-044
     note: null
@@ -1134,11 +1120,11 @@ entries:
     status: verified
     verified_by: agent:channels_voice-verifier
     evidence:
-      - ref: "backend/app/services/notification_delivery.py:405"
+      - ref: "backend/app/services/notification_delivery.py:406"
         shows: "A deployment-wide row reaches only a current app admin."
   - search: S-12
     file: backend/app/services/notification_delivery.py
-    line: 417
+    line: 418
     disposition: not_a_check
     rule_id: null
     note: >-
@@ -1148,7 +1134,7 @@ entries:
     verified_by: agent:channels_voice-verifier
   - search: S-12
     file: backend/app/services/notification_delivery.py
-    line: 419
+    line: 420
     disposition: rule
     rule_id: R-044
     note: null
@@ -1156,11 +1142,11 @@ entries:
     status: verified
     verified_by: agent:channels_voice-verifier
     evidence:
-      - ref: "backend/app/services/notification_delivery.py:419"
+      - ref: "backend/app/services/notification_delivery.py:420"
         shows: "A non-member is reachable only as an app admin."
   - search: S-12
     file: backend/app/services/notification_delivery.py
-    line: 447
+    line: 448
     disposition: rule
     rule_id: R-045
     note: null
@@ -1168,11 +1154,11 @@ entries:
     status: verified
     verified_by: agent:channels_voice-verifier
     evidence:
-      - ref: "backend/app/services/notification_delivery.py:447"
+      - ref: "backend/app/services/notification_delivery.py:448"
         shows: "The flag decides whether the approvals link is rendered."
   - search: S-13
     file: backend/app/services/notifications.py
-    line: 1102
+    line: 1467
     disposition: not_a_check
     rule_id: null
     note: >-
@@ -1183,7 +1169,7 @@ entries:
     verified_by: agent:channels_voice-verifier
   - search: S-13
     file: backend/app/services/notifications.py
-    line: 1968
+    line: 2373
     disposition: rule
     rule_id: R-046
     note: null
@@ -1191,7 +1177,7 @@ entries:
     status: verified
     verified_by: agent:channels_voice-verifier
     evidence:
-      - ref: "backend/app/services/notifications.py:1986"
+      - ref: "backend/app/services/notifications.py:2391"
         shows: "The resource name enters the context only when named is true."
   - search: S-14
     file: backend/app/services/notification_routes.py
@@ -1373,7 +1359,7 @@ entries:
     verified_by: agent:data_layer-verifier
   - search: S-12
     file: backend/app/db/models/user.py
-    line: 106
+    line: 127
     disposition: not_a_check
     rule_id: null
     note: "The User.is_app_admin column definition; the checks that read it are elsewhere."
@@ -1490,7 +1476,7 @@ entries:
         shows: "Without is_app_admin a single own row outside the active organization is not found."
   - search: S-12
     file: backend/app/repositories/organization.py
-    line: 480
+    line: 497
     disposition: not_a_check
     rule_id: null
     note: "Docstring of admin_list_with_counts saying it is reached only behind the is_app_admin route gate; the gate is in the route layer."
@@ -1499,7 +1485,7 @@ entries:
     verified_by: agent:data_layer-verifier
   - search: S-12
     file: backend/app/repositories/organization.py
-    line: 588
+    line: 605
     disposition: not_a_check
     rule_id: null
     note: "Docstring of admin_get_with_counts saying it is reached only behind the is_app_admin route gate."
@@ -1535,7 +1521,7 @@ entries:
     verified_by: agent:data_layer-verifier
   - search: S-12
     file: backend/app/repositories/user.py
-    line: 231
+    line: 233
     disposition: not_a_check
     rule_id: null
     note: "Docstring of user_repo.create describing the flag."
@@ -1544,7 +1530,7 @@ entries:
     verified_by: agent:data_layer-verifier
   - search: S-12
     file: backend/app/repositories/user.py
-    line: 239
+    line: 241
     disposition: not_a_check
     rule_id: null
     note: "Passes the is_app_admin value into the new User row."
@@ -1553,7 +1539,7 @@ entries:
     verified_by: agent:data_layer-verifier
   - search: S-12
     file: backend/app/repositories/user.py
-    line: 291
+    line: 295
     disposition: not_a_check
     rule_id: null
     note: "Docstring of list_non_admins."
@@ -1562,7 +1548,7 @@ entries:
     verified_by: agent:data_layer-verifier
   - search: S-12
     file: backend/app/repositories/user.py
-    line: 302
+    line: 306
     disposition: not_a_check
     rule_id: null
     note: "Selects non-admin accounts for the delete-non-admins maintenance command; UserService.delete_non_admins rechecks the flag under the row lock. It decides which rows a cleanup touches, not who may act."
@@ -1580,7 +1566,7 @@ entries:
     verified_by: agent:data_layer-verifier
   - search: S-12
     file: backend/app/schemas/organization.py
-    line: 316
+    line: 334
     disposition: not_a_check
     rule_id: null
     note: "Response schema field reporting a member's app-admin flag."
@@ -1616,7 +1602,7 @@ entries:
     verified_by: agent:data_layer-verifier
   - search: S-13
     file: backend/app/repositories/agent.py
-    line: 288
+    line: 299
     disposition: rule
     rule_id: R-056
     note: null
@@ -1624,11 +1610,11 @@ entries:
     status: verified
     verified_by: agent:data_layer-verifier
     evidence:
-      - ref: "backend/app/repositories/agent.py:288"
+      - ref: "backend/app/repositories/agent.py:299"
         shows: "An archived agent is listed only as the caller's own or configuration-granted."
   - search: S-13
     file: backend/app/repositories/agent.py
-    line: 306
+    line: 317
     disposition: rule
     rule_id: R-054
     note: null
@@ -1636,11 +1622,11 @@ entries:
     status: verified
     verified_by: agent:data_layer-verifier
     evidence:
-      - ref: "backend/app/repositories/agent.py:306"
+      - ref: "backend/app/repositories/agent.py:317"
         shows: "Without see_all, own, org-visible or granted agents only."
   - search: S-13
     file: backend/app/repositories/agent_trigger.py
-    line: 278
+    line: 291
     disposition: rule
     rule_id: R-054
     note: null
@@ -1648,11 +1634,11 @@ entries:
     status: verified
     verified_by: agent:data_layer-verifier
     evidence:
-      - ref: "backend/app/repositories/agent_trigger.py:278"
+      - ref: "backend/app/repositories/agent_trigger.py:291"
         shows: "The trigger listing applies the agent visibility predicate."
   - search: S-13
     file: backend/app/repositories/artifact.py
-    line: 137
+    line: 138
     disposition: rule
     rule_id: R-057
     note: null
@@ -1660,11 +1646,11 @@ entries:
     status: verified
     verified_by: agent:data_layer-verifier
     evidence:
-      - ref: "backend/app/repositories/artifact.py:137"
+      - ref: "backend/app/repositories/artifact.py:138"
         shows: "The owner arm of the archived-page edit reach."
   - search: S-13
     file: backend/app/repositories/artifact.py
-    line: 185
+    line: 186
     disposition: rule
     rule_id: R-054
     note: null
@@ -1672,11 +1658,11 @@ entries:
     status: verified
     verified_by: agent:data_layer-verifier
     evidence:
-      - ref: "backend/app/repositories/artifact.py:185"
+      - ref: "backend/app/repositories/artifact.py:186"
         shows: "Without see_all, own, org-visible or granted pages only."
   - search: S-13
     file: backend/app/repositories/artifact.py
-    line: 299
+    line: 300
     disposition: rule
     rule_id: R-058
     note: null
@@ -1684,7 +1670,7 @@ entries:
     status: verified
     verified_by: agent:data_layer-verifier
     evidence:
-      - ref: "backend/app/repositories/artifact.py:299"
+      - ref: "backend/app/repositories/artifact.py:300"
         shows: "The own arm of a run reader's page listing."
   - search: S-13
     file: backend/app/repositories/context.py
@@ -1700,7 +1686,7 @@ entries:
         shows: "Without see_all, own, org-visible or granted files only."
   - search: S-13
     file: backend/app/repositories/conversation.py
-    line: 440
+    line: 451
     disposition: rule
     rule_id: R-059
     note: null
@@ -1708,11 +1694,11 @@ entries:
     status: verified
     verified_by: agent:data_layer-verifier
     evidence:
-      - ref: "backend/app/repositories/conversation.py:440"
+      - ref: "backend/app/repositories/conversation.py:451"
         shows: "At OWN scope the routine's agent must be owned or granted."
   - search: S-13
     file: backend/app/repositories/conversation.py
-    line: 445
+    line: 456
     disposition: rule
     rule_id: R-059
     note: null
@@ -1720,7 +1706,7 @@ entries:
     status: verified
     verified_by: agent:data_layer-verifier
     evidence:
-      - ref: "backend/app/repositories/conversation.py:445"
+      - ref: "backend/app/repositories/conversation.py:456"
         shows: "At SHARED/TEAM scope the routine's agent may be owned or visible."
   - search: S-13
     file: backend/app/repositories/event_source.py
@@ -1750,8 +1736,8 @@ entries:
           My value: rule (a new self-revocation rule; no R- entry exists yet), and
           the note is wrong about the purpose. The only caller is
           CredentialRevocationService.list_for
-          (backend/app/services/credential_revocation.py:139), reached from GET
-          /users/me/credentials (backend/app/api/routes/v1/users.py:134) with the
+          (backend/app/services/credential_revocation.py:140), reached from GET
+          /users/me/credentials (backend/app/api/routes/v1/users.py:158) with the
           signed-in person's own id - not account teardown. The ownership compare
           decides which organization event sources a person is shown as "acting as
           me" and may then stop through revoke_all, with no role, permission or
@@ -1774,13 +1760,13 @@ entries:
           My value: rule (ownership_compare, self-revocation reach; no R- entry
           exists yet), and the note is wrong about the purpose. The only caller is
           CredentialRevocationService.revoke_all
-          (backend/app/services/credential_revocation.py:247), reached only from POST
-          /users/me/credentials/revoke (backend/app/api/routes/v1/users.py:150), a
+          (backend/app/services/credential_revocation.py:248), reached only from POST
+          /users/me/credentials/revoke (backend/app/api/routes/v1/users.py:228), a
           self-service action, not member or account teardown (end_membership in
           backend/app/services/member.py:29 does not call it). Owning a source is
           the whole authority to stop it in every organization: no role, permission
           or membership is read, and the revoke_all docstring
-          (backend/app/services/credential_revocation.py:187) states the ownership
+          (backend/app/services/credential_revocation.py:188) states the ownership
           line deliberately ("a source somebody else owns is ... left as it is").
         resolved: true
   - search: S-13
@@ -1806,7 +1792,7 @@ entries:
     verified_by: agent:data_layer-verifier
   - search: S-13
     file: backend/app/repositories/organization_secret.py
-    line: 128
+    line: 167
     disposition: rule
     rule_id: R-054
     note: null
@@ -1814,11 +1800,11 @@ entries:
     status: verified
     verified_by: agent:data_layer-verifier
     evidence:
-      - ref: "backend/app/repositories/organization_secret.py:128"
+      - ref: "backend/app/repositories/organization_secret.py:167"
         shows: "Without see_all, own, org-visible or granted secrets only."
   - search: S-13
     file: backend/app/repositories/organization_secret.py
-    line: 211
+    line: 250
     disposition: not_a_check
     rule_id: null
     note: "Promotes a deleted owner's private secrets to org visibility before SET NULL; a teardown write scope, not a permission."
@@ -1827,7 +1813,7 @@ entries:
     verified_by: agent:data_layer-verifier
   - search: S-13
     file: backend/app/repositories/personal_data.py
-    line: 1824
+    line: 1912
     disposition: not_a_check
     rule_id: null
     note: "Selects the subject's own routine deliveries for a personal data export; who may export is decided by the caller of PersonalDataService."
@@ -1836,7 +1822,7 @@ entries:
     verified_by: agent:data_layer-verifier
   - search: S-13
     file: backend/app/repositories/personal_data.py
-    line: 1836
+    line: 1924
     disposition: not_a_check
     rule_id: null
     note: "Sizes the subject's own routine deliveries for the export size limit; not a permission."
@@ -1947,7 +1933,7 @@ entries:
         shows: "The route gate is agents:view, not connections:manage."
   - search: S-10
     file: backend/app/core/permissions.py
-    line: 676
+    line: 696
     disposition: core
     rule_id: null
     note: >-
@@ -1957,7 +1943,7 @@ entries:
     verified_by: agent:request-verifier
   - search: S-10
     file: backend/app/core/permissions.py
-    line: 695
+    line: 724
     disposition: core
     rule_id: null
     note: >-
@@ -1967,7 +1953,7 @@ entries:
     verified_by: agent:request-verifier
   - search: S-10
     file: backend/app/services/api_key.py
-    line: 342
+    line: 345
     disposition: rule
     rule_id: R-070
     note: null
@@ -1979,7 +1965,7 @@ entries:
         shows: "GET /api-keys has no require(...)."
   - search: S-10
     file: backend/app/services/api_key.py
-    line: 359
+    line: 362
     disposition: rule
     rule_id: R-071
     note: null
@@ -2063,7 +2049,7 @@ entries:
         shows: "The export route has no require(...)."
   - search: S-10
     file: backend/app/services/organization_secret.py
-    line: 189
+    line: 232
     disposition: rule
     rule_id: R-067
     note: null
@@ -2071,11 +2057,11 @@ entries:
     status: verified
     verified_by: agent:request-verifier
     evidence:
-      - ref: "backend/app/services/organization_secret.py:205"
+      - ref: "backend/app/services/organization_secret.py:248"
         shows: "can_rotate is false for a custom-priced key without budgets:manage."
   - search: S-10
     file: backend/app/services/organization_secret.py
-    line: 378
+    line: 450
     disposition: rule
     rule_id: R-067
     note: null
@@ -2083,11 +2069,11 @@ entries:
     status: verified
     verified_by: agent:request-verifier
     evidence:
-      - ref: "backend/app/services/organization_secret.py:385"
+      - ref: "backend/app/services/organization_secret.py:457"
         shows: "A custom-priced key's rotation without budgets:manage raises AuthorizationError."
   - search: S-11
     file: backend/app/api/routes/v1/rag.py
-    line: 327
+    line: 329
     disposition: not_a_check
     rule_id: null
     note: >-
@@ -2097,7 +2083,7 @@ entries:
     verified_by: agent:request-verifier
   - search: S-11
     file: backend/app/api/routes/v1/rag.py
-    line: 374
+    line: 376
     disposition: not_a_check
     rule_id: null
     note: >-
@@ -2107,7 +2093,7 @@ entries:
     verified_by: agent:request-verifier
   - search: S-11
     file: backend/app/core/permissions.py
-    line: 765
+    line: 794
     disposition: core
     rule_id: null
     note: >-
@@ -2117,7 +2103,7 @@ entries:
     verified_by: agent:request-verifier
   - search: S-11
     file: backend/app/core/permissions.py
-    line: 776
+    line: 805
     disposition: core
     rule_id: null
     note: >-
@@ -2127,7 +2113,7 @@ entries:
     verified_by: agent:request-verifier
   - search: S-11
     file: backend/app/services/access.py
-    line: 157
+    line: 159
     disposition: rule
     rule_id: R-060
     note: null
@@ -2135,11 +2121,11 @@ entries:
     status: verified
     verified_by: agent:request-verifier
     evidence:
-      - ref: "backend/app/services/access.py:194"
+      - ref: "backend/app/services/access.py:221"
         shows: "A type-specific branch inside resolve_access calls this."
   - search: S-11
     file: backend/app/services/access.py
-    line: 205
+    line: 232
     disposition: core
     rule_id: null
     note: >-
@@ -2149,7 +2135,7 @@ entries:
     verified_by: agent:request-verifier
   - search: S-11
     file: backend/app/services/access.py
-    line: 265
+    line: 313
     disposition: core
     rule_id: null
     note: >-
@@ -2159,7 +2145,7 @@ entries:
     verified_by: agent:request-verifier
   - search: S-11
     file: backend/app/services/access.py
-    line: 313
+    line: 361
     disposition: core
     rule_id: null
     note: >-
@@ -2169,7 +2155,7 @@ entries:
     verified_by: agent:request-verifier
   - search: S-12
     file: backend/app/api/deps.py
-    line: 1536
+    line: 1592
     disposition: rule
     rule_id: R-061
     note: null
@@ -2177,11 +2163,11 @@ entries:
     status: verified
     verified_by: agent:request-verifier
     evidence:
-      - ref: "backend/app/api/deps.py:1537"
+      - ref: "backend/app/api/deps.py:1593"
         shows: "The refusal is NotFoundError."
   - search: S-12
     file: backend/app/api/deps.py
-    line: 1545
+    line: 1601
     disposition: not_a_check
     rule_id: null
     note: >-
@@ -2191,7 +2177,7 @@ entries:
     verified_by: agent:request-verifier
   - search: S-12
     file: backend/app/api/deps.py
-    line: 1588
+    line: 1644
     disposition: rule
     rule_id: R-061
     note: null
@@ -2199,11 +2185,11 @@ entries:
     status: verified
     verified_by: agent:request-verifier
     evidence:
-      - ref: "backend/app/api/deps.py:1589"
+      - ref: "backend/app/api/deps.py:1645"
         shows: "The refusal is NotFoundError."
   - search: S-12
     file: backend/app/api/deps.py
-    line: 1598
+    line: 1654
     disposition: not_a_check
     rule_id: null
     note: >-
@@ -2213,7 +2199,7 @@ entries:
     verified_by: agent:request-verifier
   - search: S-12
     file: backend/app/api/deps.py
-    line: 2146
+    line: 2224
     disposition: not_a_check
     rule_id: null
     note: >-
@@ -2223,7 +2209,7 @@ entries:
     verified_by: agent:request-verifier
   - search: S-12
     file: backend/app/api/deps.py
-    line: 2150
+    line: 2228
     disposition: not_a_check
     rule_id: null
     note: >-
@@ -2233,7 +2219,7 @@ entries:
     verified_by: agent:request-verifier
   - search: S-12
     file: backend/app/api/deps.py
-    line: 2151
+    line: 2229
     disposition: rule
     rule_id: R-073
     note: null
@@ -2241,11 +2227,11 @@ entries:
     status: verified
     verified_by: agent:request-verifier
     evidence:
-      - ref: "backend/app/api/deps.py:2152"
+      - ref: "backend/app/api/deps.py:2230"
         shows: "The refusal is AuthorizationError."
   - search: S-12
     file: backend/app/api/deps.py
-    line: 2163
+    line: 2241
     disposition: rule
     rule_id: R-074
     note: null
@@ -2253,11 +2239,11 @@ entries:
     status: verified
     verified_by: agent:request-verifier
     evidence:
-      - ref: "backend/app/api/deps.py:2164"
+      - ref: "backend/app/api/deps.py:2242"
         shows: "The refusal is AuthorizationError."
   - search: S-12
     file: backend/app/api/deps.py
-    line: 2165
+    line: 2243
     disposition: rule
     rule_id: R-074
     note: null
@@ -2265,7 +2251,7 @@ entries:
     status: verified
     verified_by: agent:request-verifier
     evidence:
-      - ref: "backend/app/api/deps.py:2166"
+      - ref: "backend/app/api/deps.py:2244"
         shows: "The refusal is AuthorizationError."
   - search: S-12
     file: backend/app/api/routes/v1/admin_stats.py
@@ -2279,7 +2265,7 @@ entries:
     verified_by: agent:request-verifier
   - search: S-12
     file: backend/app/api/routes/v1/conversations.py
-    line: 306
+    line: 342
     disposition: not_a_check
     rule_id: null
     note: >-
@@ -2349,7 +2335,7 @@ entries:
     verified_by: agent:request-verifier
   - search: S-12
     file: backend/app/api/routes/v1/users.py
-    line: 69
+    line: 93
     disposition: not_a_check
     rule_id: null
     note: >-
@@ -2369,7 +2355,7 @@ entries:
     verified_by: agent:request-verifier
   - search: S-12
     file: backend/app/core/permissions.py
-    line: 747
+    line: 776
     disposition: core
     rule_id: null
     note: >-
@@ -2379,7 +2365,7 @@ entries:
     verified_by: agent:request-verifier
   - search: S-12
     file: backend/app/services/access.py
-    line: 351
+    line: 399
     disposition: core
     rule_id: null
     note: >-
@@ -2389,7 +2375,7 @@ entries:
     verified_by: agent:request-verifier
   - search: S-12
     file: backend/app/services/access.py
-    line: 371
+    line: 419
     disposition: core
     rule_id: null
     note: >-
@@ -2399,7 +2385,7 @@ entries:
     verified_by: agent:request-verifier
   - search: S-12
     file: backend/app/services/access.py
-    line: 377
+    line: 425
     disposition: core
     rule_id: null
     note: >-
@@ -2409,7 +2395,7 @@ entries:
     verified_by: agent:request-verifier
   - search: S-12
     file: backend/app/services/api_key.py
-    line: 481
+    line: 486
     disposition: rule
     rule_id: R-072
     note: null
@@ -2417,11 +2403,11 @@ entries:
     status: verified
     verified_by: agent:request-verifier
     evidence:
-      - ref: "backend/app/services/api_key.py:464"
+      - ref: "backend/app/services/api_key.py:469"
         shows: "The flag needs a deployment:admin OAuth grant."
   - search: S-12
     file: backend/app/services/api_runs.py
-    line: 294
+    line: 295
     disposition: not_a_check
     rule_id: null
     note: >-
@@ -2431,7 +2417,7 @@ entries:
     verified_by: agent:request-verifier
   - search: S-12
     file: backend/app/services/user.py
-    line: 212
+    line: 242
     disposition: not_a_check
     rule_id: null
     note: >-
@@ -2441,7 +2427,7 @@ entries:
     verified_by: agent:request-verifier
   - search: S-12
     file: backend/app/services/user.py
-    line: 227
+    line: 257
     disposition: not_a_check
     rule_id: null
     note: >-
@@ -2451,7 +2437,7 @@ entries:
     verified_by: agent:request-verifier
   - search: S-12
     file: backend/app/services/user.py
-    line: 310
+    line: 340
     disposition: not_a_check
     rule_id: null
     note: >-
@@ -2461,7 +2447,7 @@ entries:
     verified_by: agent:request-verifier
   - search: S-12
     file: backend/app/services/user.py
-    line: 364
+    line: 408
     disposition: not_a_check
     rule_id: null
     note: >-
@@ -2471,7 +2457,7 @@ entries:
     verified_by: agent:request-verifier
   - search: S-12
     file: backend/app/services/user.py
-    line: 441
+    line: 509
     disposition: not_a_check
     rule_id: null
     note: >-
@@ -2481,7 +2467,7 @@ entries:
     verified_by: agent:request-verifier
   - search: S-12
     file: backend/app/services/user.py
-    line: 550
+    line: 766
     disposition: rule
     rule_id: R-077
     note: null
@@ -2489,11 +2475,11 @@ entries:
     status: verified
     verified_by: agent:request-verifier
     evidence:
-      - ref: "backend/app/services/user.py:551"
+      - ref: "backend/app/services/user.py:767"
         shows: "The refusal is AuthorizationError."
   - search: S-12
     file: backend/app/services/user.py
-    line: 1265
+    line: 1505
     disposition: not_a_check
     rule_id: null
     note: >-
@@ -2503,7 +2489,7 @@ entries:
     verified_by: agent:request-verifier
   - search: S-12
     file: backend/app/services/user.py
-    line: 1292
+    line: 1556
     disposition: not_a_check
     rule_id: null
     note: >-
@@ -2513,7 +2499,7 @@ entries:
     verified_by: agent:request-verifier
   - search: S-13
     file: backend/app/services/access.py
-    line: 137
+    line: 139
     disposition: core
     rule_id: null
     note: >-
@@ -2533,7 +2519,7 @@ entries:
     verified_by: agent:request-verifier
   - search: S-14
     file: backend/app/core/permissions.py
-    line: 660
+    line: 680
     disposition: core
     rule_id: null
     note: >-
@@ -2543,7 +2529,7 @@ entries:
     verified_by: agent:request-verifier
   - search: S-14
     file: backend/app/services/api_key.py
-    line: 184
+    line: 186
     disposition: rule
     rule_id: R-068
     note: null
@@ -2551,11 +2537,11 @@ entries:
     status: verified
     verified_by: agent:request-verifier
     evidence:
-      - ref: "backend/app/services/api_key.py:185"
+      - ref: "backend/app/services/api_key.py:187"
         shows: "The refusal is AuthorizationError."
   - search: S-14
     file: backend/app/services/api_key.py
-    line: 333
+    line: 336
     disposition: rule
     rule_id: R-069
     note: null
@@ -2563,11 +2549,11 @@ entries:
     status: verified
     verified_by: agent:request-verifier
     evidence:
-      - ref: "backend/app/services/api_key.py:335"
+      - ref: "backend/app/services/api_key.py:338"
         shows: "The hint is set only when every condition holds."
   - search: S-14
     file: backend/app/services/organization.py
-    line: 542
+    line: 625
     disposition: rule
     rule_id: R-075
     note: null
@@ -2575,11 +2561,11 @@ entries:
     status: verified
     verified_by: agent:request-verifier
     evidence:
-      - ref: "backend/app/services/organization.py:544"
+      - ref: "backend/app/services/organization.py:627"
         shows: "The refusal is AuthorizationError."
   - search: S-14
     file: backend/app/services/organization.py
-    line: 553
+    line: 636
     disposition: rule
     rule_id: R-076
     note: null
@@ -2587,11 +2573,11 @@ entries:
     status: verified
     verified_by: agent:request-verifier
     evidence:
-      - ref: "backend/app/services/organization.py:552"
+      - ref: "backend/app/services/organization.py:635"
         shows: "require_policy_editor refuses when the condition is false."
   - search: S-15
     file: backend/app/core/permissions.py
-    line: 652
+    line: 672
     disposition: core
     rule_id: null
     note: >-
@@ -2610,7 +2596,7 @@ entries:
     verified_by: agent:agents-verifier
   - search: S-10
     file: backend/app/services/agent_registry.py
-    line: 513
+    line: 521
     disposition: rule
     rule_id: R-079
     note: null
@@ -2619,7 +2605,7 @@ entries:
     verified_by: agent:agents-verifier
   - search: S-10
     file: backend/app/services/agent_registry.py
-    line: 1359
+    line: 1490
     disposition: rule
     rule_id: R-079
     note: null
@@ -2628,7 +2614,7 @@ entries:
     verified_by: agent:agents-verifier
   - search: S-10
     file: backend/app/services/agent_registry.py
-    line: 2263
+    line: 2387
     disposition: rule
     rule_id: R-080
     note: null
@@ -2637,7 +2623,7 @@ entries:
     verified_by: agent:agents-verifier
   - search: S-11
     file: backend/app/services/agent_registry.py
-    line: 1600
+    line: 1731
     disposition: rule
     rule_id: R-056
     note: null
@@ -2645,11 +2631,11 @@ entries:
     status: verified
     verified_by: agent:agents-verifier
     evidence:
-      - ref: "backend/app/services/agent_registry.py:1600"
+      - ref: "backend/app/services/agent_registry.py:1731"
         shows: "archive_owner, the scope read, is what the repository's archived-listing clause (R-056) consumes, for the labels listing."
   - search: S-11
     file: backend/app/services/agent_registry.py
-    line: 1663
+    line: 1794
     disposition: rule
     rule_id: R-056
     note: null
@@ -2657,11 +2643,11 @@ entries:
     status: verified
     verified_by: agent:agents-verifier
     evidence:
-      - ref: "backend/app/services/agent_registry.py:1663"
+      - ref: "backend/app/services/agent_registry.py:1794"
         shows: "The same archive_owner scope read feeds R-056 for the agent listing."
   - search: S-11
     file: backend/app/services/agent_registry.py
-    line: 4940
+    line: 5340
     disposition: rule
     rule_id: R-081
     note: null
@@ -2670,7 +2656,7 @@ entries:
     verified_by: agent:agents-verifier
   - search: S-14
     file: backend/app/services/agent_registry.py
-    line: 4235
+    line: 4626
     disposition: rule
     rule_id: R-082
     note: null
@@ -2679,7 +2665,7 @@ entries:
     verified_by: agent:agents-verifier
   - search: S-15
     file: backend/app/services/agent_registry.py
-    line: 4235
+    line: 4626
     disposition: rule
     rule_id: R-082
     note: null
@@ -2688,7 +2674,7 @@ entries:
     verified_by: agent:agents-verifier
   - search: S-12
     file: backend/app/services/agent_runner.py
-    line: 3469
+    line: 3663
     disposition: rule
     rule_id: R-083
     note: null
@@ -2697,7 +2683,7 @@ entries:
     verified_by: agent:agents-verifier
   - search: S-10
     file: backend/app/services/agent_runner.py
-    line: 3842
+    line: 4042
     disposition: rule
     rule_id: R-084
     note: null
@@ -2706,7 +2692,7 @@ entries:
     verified_by: agent:agents-verifier
   - search: S-10
     file: backend/app/services/agent_runner.py
-    line: 4459
+    line: 4698
     disposition: rule
     rule_id: R-085
     note: null
@@ -2715,7 +2701,7 @@ entries:
     verified_by: agent:agents-verifier
   - search: S-10
     file: backend/app/services/agent_runner.py
-    line: 8587
+    line: 8921
     disposition: rule
     rule_id: R-086
     note: null
@@ -2724,7 +2710,7 @@ entries:
     verified_by: agent:agents-verifier
   - search: S-10
     file: backend/app/services/agent_runner.py
-    line: 9104
+    line: 9451
     disposition: rule
     rule_id: R-087
     note: null
@@ -2733,7 +2719,7 @@ entries:
     verified_by: agent:agents-verifier
   - search: S-10
     file: backend/app/services/agent_runner.py
-    line: 9126
+    line: 9473
     disposition: rule
     rule_id: R-087
     note: null
@@ -2742,7 +2728,7 @@ entries:
     verified_by: agent:agents-verifier
   - search: S-10
     file: backend/app/services/agent_runner.py
-    line: 10076
+    line: 10493
     disposition: duplicates_require
     rule_id: null
     note: >-
@@ -2754,11 +2740,11 @@ entries:
     evidence:
       - ref: "backend/app/api/routes/v1/runs.py:64"
         shows: "GET /runs is gated on runs:view and calls run_chat_askers at line 205."
-      - ref: "backend/app/api/routes/v1/runs.py:289"
+      - ref: "backend/app/api/routes/v1/runs.py:303"
         shows: "GET /runs/{run_id} is gated on runs:view and calls run_chat_askers at line 312."
   - search: S-10
     file: backend/app/services/agent_runner.py
-    line: 10288
+    line: 10705
     disposition: rule
     rule_id: R-088
     note: null
@@ -2767,7 +2753,7 @@ entries:
     verified_by: agent:agents-verifier
   - search: S-10
     file: backend/app/services/agent_runner.py
-    line: 10350
+    line: 10767
     disposition: rule
     rule_id: R-088
     note: null
@@ -2776,7 +2762,7 @@ entries:
     verified_by: agent:agents-verifier
   - search: S-10
     file: backend/app/services/agent_runner.py
-    line: 10400
+    line: 10817
     disposition: rule
     rule_id: R-088
     note: null
@@ -2785,7 +2771,7 @@ entries:
     verified_by: agent:agents-verifier
   - search: S-11
     file: backend/app/services/agent_runner.py
-    line: 10414
+    line: 10831
     disposition: rule
     rule_id: R-089
     note: null
@@ -2794,7 +2780,7 @@ entries:
     verified_by: agent:agents-verifier
   - search: S-11
     file: backend/app/services/agent_runner.py
-    line: 10470
+    line: 10887
     disposition: rule
     rule_id: R-089
     note: null
@@ -2803,7 +2789,7 @@ entries:
     verified_by: agent:agents-verifier
   - search: S-14
     file: backend/app/services/agent_runner.py
-    line: 4980
+    line: 5239
     disposition: rule
     rule_id: R-090
     note: null
@@ -2812,7 +2798,7 @@ entries:
     verified_by: agent:agents-verifier
   - search: S-14
     file: backend/app/services/agent_runner.py
-    line: 5051
+    line: 5311
     disposition: rule
     rule_id: R-091
     note: null
@@ -2821,7 +2807,7 @@ entries:
     verified_by: agent:agents-verifier
   - search: S-14
     file: backend/app/services/agent_runner.py
-    line: 5804
+    line: 6091
     disposition: not_a_check
     rule_id: null
     note: >-
@@ -2832,11 +2818,11 @@ entries:
     status: verified
     verified_by: agent:agents-verifier
     evidence:
-      - ref: "backend/app/services/agent_runner.py:5798"
+      - ref: "backend/app/services/agent_runner.py:6085"
         shows: "The comment says the flag is carried on the deps because the request state is gone later."
   - search: S-14
     file: backend/app/services/agent_runner.py
-    line: 6007
+    line: 6303
     disposition: rule
     rule_id: R-092
     note: null
@@ -2903,7 +2889,7 @@ entries:
     status: verified
     verified_by: agent:knowledge-verifier
     evidence:
-      - ref: "backend/app/api/routes/v1/rag.py:627"
+      - ref: "backend/app/api/routes/v1/rag.py:629"
         shows: "The route requires collections:view; connections:manage widens the list."
   - search: S-12
     file: backend/app/services/collection_access.py
@@ -2927,7 +2913,7 @@ entries:
     status: verified
     verified_by: agent:knowledge-verifier
     evidence:
-      - ref: "backend/app/api/routes/v1/rag.py:705"
+      - ref: "backend/app/api/routes/v1/rag.py:707"
         shows: "The PATCH route has no require(...); this has() decides the unassigned case."
   - search: S-10
     file: backend/app/services/collection_access.py
@@ -3101,11 +3087,11 @@ entries:
     status: verified
     verified_by: agent:knowledge-verifier
     evidence:
-      - ref: "backend/app/api/routes/v1/knowledge_bases.py:87"
+      - ref: "backend/app/api/routes/v1/knowledge_bases.py:89"
         shows: "The create route requires collections:edit; connections:manage is added here."
   - search: S-10
     file: backend/app/services/knowledge_base.py
-    line: 1156
+    line: 1167
     disposition: rule
     rule_id: R-210
     note: null
@@ -3113,11 +3099,11 @@ entries:
     status: verified
     verified_by: agent:knowledge-verifier
     evidence:
-      - ref: "backend/app/services/knowledge_base.py:1156"
+      - ref: "backend/app/services/knowledge_base.py:1167"
         shows: "Changing the embedding URL on an update needs connections:manage."
   - search: S-10
     file: backend/app/services/knowledge_base.py
-    line: 1370
+    line: 1381
     disposition: rule
     rule_id: R-209
     note: null
@@ -3125,11 +3111,11 @@ entries:
     status: verified
     verified_by: agent:knowledge-verifier
     evidence:
-      - ref: "backend/app/services/knowledge_base.py:1370"
+      - ref: "backend/app/services/knowledge_base.py:1381"
         shows: "A keyed embedding endpoint needs connections:view."
   - search: S-10
     file: backend/app/services/knowledge_base.py
-    line: 1475
+    line: 1486
     disposition: rule
     rule_id: R-209
     note: null
@@ -3137,11 +3123,11 @@ entries:
     status: verified
     verified_by: agent:knowledge-verifier
     evidence:
-      - ref: "backend/app/services/knowledge_base.py:1475"
+      - ref: "backend/app/services/knowledge_base.py:1486"
         shows: "A keyed Docling connection needs connections:view."
   - search: S-12
     file: backend/app/services/knowledge_base.py
-    line: 1505
+    line: 1516
     disposition: rule
     rule_id: R-211
     note: null
@@ -3149,7 +3135,7 @@ entries:
     status: verified
     verified_by: agent:knowledge-verifier
     evidence:
-      - ref: "backend/app/services/knowledge_base.py:1505"
+      - ref: "backend/app/services/knowledge_base.py:1516"
         shows: "Only an app admin creates an app-scoped base."
   - search: S-10
     file: backend/app/services/context_proposal.py
@@ -3285,7 +3271,7 @@ entries:
         shows: "agents:edit at ALL lets a caller change someone else's registration."
   - search: S-11
     file: backend/app/services/improvement_pipeline.py
-    line: 429
+    line: 428
     disposition: rule
     rule_id: R-409
     note: null
@@ -3293,7 +3279,7 @@ entries:
     status: verified
     verified_by: agent:other-verifier
     evidence:
-      - ref: "backend/app/services/improvement_pipeline.py:429"
+      - ref: "backend/app/services/improvement_pipeline.py:428"
         shows: "Below runs:view ALL the knowledge sources come back empty."
   - search: S-11
     file: backend/app/services/scoring.py
@@ -3348,7 +3334,7 @@ entries:
         shows: "The line is a keyword argument of an AuthContext(...) construction."
   - search: S-12
     file: backend/app/services/console_experience.py
-    line: 78
+    line: 123
     disposition: rule
     rule_id: R-413
     note: null
@@ -3356,11 +3342,11 @@ entries:
     status: verified
     verified_by: agent:other-verifier
     evidence:
-      - ref: "backend/app/services/console_experience.py:78"
+      - ref: "backend/app/services/console_experience.py:123"
         shows: "Without a membership the deployment setup promotion is offered only to an app admin."
   - search: S-12
     file: backend/app/services/console_experience.py
-    line: 92
+    line: 137
     disposition: not_a_check
     rule_id: null
     note: >-
@@ -3371,11 +3357,11 @@ entries:
     status: verified
     verified_by: agent:other-verifier
     evidence:
-      - ref: "backend/app/services/console_experience.py:88"
+      - ref: "backend/app/services/console_experience.py:133"
         shows: "The line is a keyword argument of an AuthContext(...) construction."
   - search: S-12
     file: backend/app/services/onboarding.py
-    line: 141
+    line: 160
     disposition: rule
     rule_id: R-413
     note: null
@@ -3383,11 +3369,11 @@ entries:
     status: verified
     verified_by: agent:other-verifier
     evidence:
-      - ref: "backend/app/services/onboarding.py:141"
+      - ref: "backend/app/services/onboarding.py:160"
         shows: "Reading deployment setup refuses a non-app-admin."
   - search: S-12
     file: backend/app/services/onboarding.py
-    line: 178
+    line: 197
     disposition: rule
     rule_id: R-413
     note: null
@@ -3395,11 +3381,11 @@ entries:
     status: verified
     verified_by: agent:other-verifier
     evidence:
-      - ref: "backend/app/services/onboarding.py:178"
+      - ref: "backend/app/services/onboarding.py:197"
         shows: "Writing deployment setup refuses a non-app-admin before the lock."
   - search: S-12
     file: backend/app/services/onboarding.py
-    line: 188
+    line: 207
     disposition: rule
     rule_id: R-413
     note: null
@@ -3407,11 +3393,11 @@ entries:
     status: verified
     verified_by: agent:other-verifier
     evidence:
-      - ref: "backend/app/services/onboarding.py:188"
+      - ref: "backend/app/services/onboarding.py:207"
         shows: "The flag is rechecked on the actor read after the lock."
   - search: S-12
     file: backend/app/services/onboarding.py
-    line: 201
+    line: 220
     disposition: rule
     rule_id: R-413
     note: null
@@ -3419,11 +3405,11 @@ entries:
     status: verified
     verified_by: agent:other-verifier
     evidence:
-      - ref: "backend/app/services/onboarding.py:201"
+      - ref: "backend/app/services/onboarding.py:220"
         shows: "The scope context replaces the request's flag with the freshly read person's."
   - search: S-12
     file: backend/app/services/onboarding.py
-    line: 225
+    line: 244
     disposition: rule
     rule_id: R-413
     note: null
@@ -3431,11 +3417,11 @@ entries:
     status: verified
     verified_by: agent:other-verifier
     evidence:
-      - ref: "backend/app/services/onboarding.py:225"
+      - ref: "backend/app/services/onboarding.py:244"
         shows: "The deployment scope is applicable only to a session with the app admin flag."
   - search: S-12
     file: backend/app/services/onboarding.py
-    line: 281
+    line: 300
     disposition: rule
     rule_id: R-413
     note: null
@@ -3443,11 +3429,11 @@ entries:
     status: verified
     verified_by: agent:other-verifier
     evidence:
-      - ref: "backend/app/services/onboarding.py:282"
+      - ref: "backend/app/services/onboarding.py:301"
         shows: "A non-app-admin is refused deployment setup inside an organization."
   - search: S-12
     file: backend/app/services/onboarding.py
-    line: 317
+    line: 336
     disposition: rule
     rule_id: R-413
     note: null
@@ -3455,11 +3441,11 @@ entries:
     status: verified
     verified_by: agent:other-verifier
     evidence:
-      - ref: "backend/app/services/onboarding.py:321"
+      - ref: "backend/app/services/onboarding.py:340"
         shows: "Authority that changed under the lock is refused."
   - search: S-12
     file: backend/app/services/onboarding.py
-    line: 370
+    line: 420
     disposition: not_a_check
     rule_id: null
     note: >-
@@ -3470,7 +3456,7 @@ entries:
     status: verified
     verified_by: agent:other-verifier
     evidence:
-      - ref: "backend/app/services/onboarding.py:366"
+      - ref: "backend/app/services/onboarding.py:416"
         shows: "The line is a keyword argument of an AuthContext(...) construction."
   - search: S-14
     file: backend/app/services/approvals.py
@@ -3498,7 +3484,7 @@ entries:
         shows: "An impersonated session may not remember a consent."
   - search: S-14
     file: backend/app/services/console_experience.py
-    line: 52
+    line: 97
     disposition: rule
     rule_id: R-412
     note: null
@@ -3506,7 +3492,7 @@ entries:
     status: verified
     verified_by: agent:other-verifier
     evidence:
-      - ref: "backend/app/services/console_experience.py:52"
+      - ref: "backend/app/services/console_experience.py:97"
         shows: "An impersonated session is refused the sidebar promotions."
   - search: S-10
     file: backend/app/services/agent_test_set.py
@@ -3528,7 +3514,7 @@ entries:
     verified_by: agent:agents-verifier
   - search: S-10
     file: backend/app/services/assistant.py
-    line: 88
+    line: 91
     disposition: duplicates_require
     rule_id: null
     note: >-
@@ -3542,7 +3528,7 @@ entries:
         shows: "The configuration route is gated on org:settings."
   - search: S-10
     file: backend/app/services/assistant.py
-    line: 106
+    line: 134
     disposition: not_a_check
     rule_id: null
     note: >-
@@ -3553,7 +3539,7 @@ entries:
     verified_by: agent:agents-verifier
   - search: S-10
     file: backend/app/services/assistant.py
-    line: 107
+    line: 135
     disposition: not_a_check
     rule_id: null
     note: >-
@@ -3564,7 +3550,7 @@ entries:
     verified_by: agent:agents-verifier
   - search: S-10
     file: backend/app/services/assistant.py
-    line: 181
+    line: 212
     disposition: rule
     rule_id: R-094
     note: null
@@ -3573,7 +3559,7 @@ entries:
     verified_by: agent:agents-verifier
   - search: S-10
     file: backend/app/services/assistant.py
-    line: 186
+    line: 217
     disposition: rule
     rule_id: R-094
     note: null
@@ -3582,7 +3568,7 @@ entries:
     verified_by: agent:agents-verifier
   - search: S-10
     file: backend/app/services/assistant.py
-    line: 200
+    line: 231
     disposition: rule
     rule_id: R-094
     note: null
@@ -3591,7 +3577,7 @@ entries:
     verified_by: agent:agents-verifier
   - search: S-10
     file: backend/app/services/assistant.py
-    line: 216
+    line: 247
     disposition: not_a_check
     rule_id: null
     note: >-
@@ -3602,7 +3588,7 @@ entries:
     verified_by: agent:agents-verifier
   - search: S-10
     file: backend/app/services/assistant.py
-    line: 233
+    line: 264
     disposition: rule
     rule_id: R-095
     note: null
@@ -3728,7 +3714,7 @@ entries:
     verified_by: agent:agents-verifier
   - search: S-10
     file: backend/app/services/conversation.py
-    line: 772
+    line: 879
     disposition: rule
     rule_id: R-103
     note: null
@@ -3737,7 +3723,7 @@ entries:
     verified_by: agent:agents-verifier
   - search: S-10
     file: backend/app/services/conversation.py
-    line: 1094
+    line: 1233
     disposition: rule
     rule_id: R-104
     note: null
@@ -3746,7 +3732,7 @@ entries:
     verified_by: agent:agents-verifier
   - search: S-10
     file: backend/app/services/conversation.py
-    line: 1424
+    line: 1564
     disposition: rule
     rule_id: R-105
     note: null
@@ -3755,7 +3741,7 @@ entries:
     verified_by: agent:agents-verifier
   - search: S-11
     file: backend/app/services/conversation.py
-    line: 1430
+    line: 1570
     disposition: rule
     rule_id: R-105
     note: null
@@ -3773,7 +3759,7 @@ entries:
     verified_by: agent:agents-verifier
   - search: S-10
     file: backend/app/services/eval_run.py
-    line: 2286
+    line: 2292
     disposition: rule
     rule_id: R-107
     note: null
@@ -3782,7 +3768,7 @@ entries:
     verified_by: agent:agents-verifier
   - search: S-10
     file: backend/app/services/eval_run.py
-    line: 2367
+    line: 2373
     disposition: duplicates_require
     rule_id: null
     note: >-
@@ -3848,7 +3834,7 @@ entries:
     verified_by: agent:agents-verifier
   - search: S-12
     file: backend/app/services/run_project_workspace.py
-    line: 88
+    line: 89
     disposition: rule
     rule_id: R-112
     note: null
@@ -3857,7 +3843,7 @@ entries:
     verified_by: agent:agents-verifier
   - search: S-12
     file: backend/app/services/run_project_workspace.py
-    line: 101
+    line: 102
     disposition: rule
     rule_id: R-112
     note: null
@@ -3866,7 +3852,7 @@ entries:
     verified_by: agent:agents-verifier
   - search: S-11
     file: backend/app/services/run_export.py
-    line: 160
+    line: 162
     disposition: rule
     rule_id: R-113
     note: null
@@ -3875,7 +3861,7 @@ entries:
     verified_by: agent:agents-verifier
   - search: S-11
     file: backend/app/agents/capabilities/knowledge/_search.py
-    line: 141
+    line: 146
     disposition: not_a_check
     rule_id: null
     note: >-
@@ -3885,7 +3871,7 @@ entries:
     status: verified
     verified_by: agent:agents-verifier
     evidence:
-      - ref: "backend/app/agents/capabilities/knowledge/_search.py:141"
+      - ref: "backend/app/agents/capabilities/knowledge/_search.py:146"
         shows: "The argument is bound[name], a VectorScope, not a Perm."
   - search: S-10
     file: backend/app/services/console_catalogs.py
@@ -3898,7 +3884,7 @@ entries:
     verified_by: agent:other-verifier
   - search: S-10
     file: backend/app/services/console_experience.py
-    line: 204
+    line: 260
     disposition: rule
     rule_id: R-310
     note: null
@@ -3988,7 +3974,7 @@ entries:
     verified_by: agent:other-verifier
   - search: S-10
     file: backend/app/services/improvement_pipeline.py
-    line: 355
+    line: 354
     disposition: rule
     rule_id: R-319
     note: null
@@ -3997,7 +3983,7 @@ entries:
     verified_by: agent:other-verifier
   - search: S-10
     file: backend/app/services/improvement_pipeline.py
-    line: 952
+    line: 940
     disposition: rule
     rule_id: R-319
     note: null
@@ -4006,7 +3992,7 @@ entries:
     verified_by: agent:other-verifier
   - search: S-10
     file: backend/app/services/improvement_pipeline.py
-    line: 1151
+    line: 1139
     disposition: rule
     rule_id: R-319
     note: null
@@ -4015,7 +4001,7 @@ entries:
     verified_by: agent:other-verifier
   - search: S-10
     file: backend/app/services/improvement_pipeline.py
-    line: 1167
+    line: 1155
     disposition: duplicates_require
     rule_id: null
     note: >-
@@ -4025,7 +4011,7 @@ entries:
     verified_by: agent:other-verifier
   - search: S-10
     file: backend/app/services/improvement_pipeline.py
-    line: 1273
+    line: 1261
     disposition: rule
     rule_id: R-320
     note: null
@@ -4034,9 +4020,18 @@ entries:
     verified_by: agent:other-verifier
   - search: S-10
     file: backend/app/services/improvement_pipeline.py
-    line: 1351
+    line: 1339
     disposition: rule
     rule_id: R-321
+    note: null
+    filled_by: agent:other-filler
+    status: verified
+    verified_by: agent:other-verifier
+  - search: S-10
+    file: backend/app/services/improvement_pipeline.py
+    line: 1535
+    disposition: rule
+    rule_id: R-320
     note: null
     filled_by: agent:other-filler
     status: verified
@@ -4052,16 +4047,7 @@ entries:
     verified_by: agent:other-verifier
   - search: S-10
     file: backend/app/services/improvement_pipeline.py
-    line: 1559
-    disposition: rule
-    rule_id: R-320
-    note: null
-    filled_by: agent:other-filler
-    status: verified
-    verified_by: agent:other-verifier
-  - search: S-10
-    file: backend/app/services/improvement_pipeline.py
-    line: 1803
+    line: 1791
     disposition: rule
     rule_id: R-322
     note: null
@@ -4070,7 +4056,7 @@ entries:
     verified_by: agent:other-verifier
   - search: S-10
     file: backend/app/services/improvement_pipeline.py
-    line: 2342
+    line: 2330
     disposition: rule
     rule_id: R-320
     note: null
@@ -4079,7 +4065,7 @@ entries:
     verified_by: agent:other-verifier
   - search: S-12
     file: backend/app/services/embedding_probe.py
-    line: 164
+    line: 171
     disposition: rule
     rule_id: R-213
     note: >-
@@ -4089,11 +4075,11 @@ entries:
     status: verified
     verified_by: agent:knowledge-verifier
     evidence:
-      - ref: "backend/app/services/embedding_probe.py:164"
+      - ref: "backend/app/services/embedding_probe.py:171"
         shows: "An app-scoped Test needs app admin before anything is called."
   - search: S-10
     file: backend/app/services/embedding_probe.py
-    line: 184
+    line: 191
     disposition: rule
     rule_id: R-213
     note: null
@@ -4101,11 +4087,11 @@ entries:
     status: verified
     verified_by: agent:knowledge-verifier
     evidence:
-      - ref: "backend/app/services/embedding_probe_call.py:86"
+      - ref: "backend/app/services/embedding_probe_call.py:84"
         shows: "The check runs on a freshly rebuilt context, not the route's, so it is not a duplicate of require."
   - search: S-12
     file: backend/app/services/embedding_probe.py
-    line: 185
+    line: 192
     disposition: rule
     rule_id: R-213
     note: null
@@ -4113,11 +4099,11 @@ entries:
     status: verified
     verified_by: agent:knowledge-verifier
     evidence:
-      - ref: "backend/app/services/embedding_probe.py:185"
+      - ref: "backend/app/services/embedding_probe.py:192"
         shows: "An app-scoped Test still needs app admin at call time."
   - search: S-10
     file: backend/app/services/embedding_probe.py
-    line: 334
+    line: 342
     disposition: rule
     rule_id: R-213
     note: null
@@ -4129,7 +4115,7 @@ entries:
         shows: "The route requires connections:manage at request time; this re-checks it on the refreshed context."
   - search: S-12
     file: backend/app/services/embedding_probe_call.py
-    line: 56
+    line: 54
     disposition: rule
     rule_id: R-214
     note: null
@@ -4137,11 +4123,11 @@ entries:
     status: verified
     verified_by: agent:knowledge-verifier
     evidence:
-      - ref: "backend/app/services/embedding_probe_call.py:56"
+      - ref: "backend/app/services/embedding_probe_call.py:54"
         shows: "App admin is kept only when both contexts have it."
   - search: S-12
     file: backend/app/services/embedding_probe_call.py
-    line: 60
+    line: 58
     disposition: rule
     rule_id: R-214
     note: null
@@ -4149,11 +4135,11 @@ entries:
     status: verified
     verified_by: agent:knowledge-verifier
     evidence:
-      - ref: "backend/app/services/embedding_probe_call.py:60"
+      - ref: "backend/app/services/embedding_probe_call.py:58"
         shows: "The admitted app admin flag picks which membership re-read applies."
   - search: S-12
     file: backend/app/services/embedding_probe_call.py
-    line: 67
+    line: 65
     disposition: rule
     rule_id: R-214
     note: null
@@ -4161,11 +4147,11 @@ entries:
     status: verified
     verified_by: agent:knowledge-verifier
     evidence:
-      - ref: "backend/app/services/embedding_probe_call.py:67"
+      - ref: "backend/app/services/embedding_probe_call.py:65"
         shows: "The refreshed context keeps app admin only if it is still held."
   - search: S-10
     file: backend/app/services/project.py
-    line: 291
+    line: 303
     disposition: rule
     rule_id: R-217
     note: null
@@ -4173,7 +4159,7 @@ entries:
     status: verified
     verified_by: agent:knowledge-verifier
     evidence:
-      - ref: "backend/app/api/routes/v1/projects.py:75"
+      - ref: "backend/app/api/routes/v1/projects.py:78"
         shows: "The create route requires projects:edit; connections:view is added here."
   - search: S-14
     file: backend/app/services/project_tracking.py
@@ -4197,7 +4183,7 @@ entries:
     status: verified
     verified_by: agent:knowledge-verifier
     evidence:
-      - ref: "backend/app/api/routes/v1/projects.py:279"
+      - ref: "backend/app/api/routes/v1/projects.py:311"
         shows: "The tracking route has no require(...)."
   - search: S-10
     file: backend/app/services/project_workspace_transfer.py
@@ -4258,7 +4244,7 @@ entries:
     verified_by: agent:other-verifier
   - search: S-10
     file: backend/app/services/model_profile.py
-    line: 385
+    line: 383
     disposition: rule
     rule_id: R-325
     note: null
@@ -4276,7 +4262,7 @@ entries:
     verified_by: agent:other-verifier
   - search: S-10
     file: backend/app/services/oauth_server.py
-    line: 408
+    line: 410
     disposition: rule
     rule_id: R-326
     note: null
@@ -4285,7 +4271,7 @@ entries:
     verified_by: agent:other-verifier
   - search: S-10
     file: backend/app/services/oauth_server.py
-    line: 439
+    line: 441
     disposition: rule
     rule_id: R-327
     note: null
@@ -4294,7 +4280,7 @@ entries:
     verified_by: agent:other-verifier
   - search: S-10
     file: backend/app/services/onboarding.py
-    line: 125
+    line: 134
     disposition: rule
     rule_id: R-328
     note: null
@@ -4303,7 +4289,7 @@ entries:
     verified_by: agent:other-verifier
   - search: S-10
     file: backend/app/services/onboarding.py
-    line: 126
+    line: 135
     disposition: rule
     rule_id: R-329
     note: null
@@ -4312,7 +4298,7 @@ entries:
     verified_by: agent:other-verifier
   - search: S-10
     file: backend/app/services/onboarding.py
-    line: 226
+    line: 245
     disposition: rule
     rule_id: R-330
     note: null
@@ -4321,7 +4307,7 @@ entries:
     verified_by: agent:other-verifier
   - search: S-10
     file: backend/app/services/onboarding.py
-    line: 293
+    line: 312
     disposition: rule
     rule_id: R-330
     note: null
@@ -4330,7 +4316,7 @@ entries:
     verified_by: agent:other-verifier
   - search: S-10
     file: backend/app/services/onboarding.py
-    line: 319
+    line: 338
     disposition: rule
     rule_id: R-330
     note: null
@@ -4339,7 +4325,7 @@ entries:
     verified_by: agent:other-verifier
   - search: S-10
     file: backend/app/services/onboarding.py
-    line: 354
+    line: 404
     disposition: rule
     rule_id: R-331
     note: null
@@ -4348,7 +4334,7 @@ entries:
     verified_by: agent:other-verifier
   - search: S-10
     file: backend/app/services/onboarding.py
-    line: 388
+    line: 442
     disposition: rule
     rule_id: R-328
     note: null
@@ -4453,7 +4439,7 @@ entries:
         shows: "The line is the return statement."
   - search: S-12
     file: backend/app/services/oauth_server.py
-    line: 180
+    line: 181
     disposition: rule
     rule_id: R-416
     note: null
@@ -4461,11 +4447,11 @@ entries:
     status: verified
     verified_by: agent:other-verifier
     evidence:
-      - ref: "backend/app/services/oauth_server.py:180"
+      - ref: "backend/app/services/oauth_server.py:181"
         shows: "The consent page offers deployment admin only to an app admin."
   - search: S-12
     file: backend/app/services/oauth_server.py
-    line: 197
+    line: 198
     disposition: rule
     rule_id: R-416
     note: null
@@ -4473,7 +4459,7 @@ entries:
     status: verified
     verified_by: agent:other-verifier
     evidence:
-      - ref: "backend/app/services/oauth_server.py:197"
+      - ref: "backend/app/services/oauth_server.py:198"
         shows: "Granting deployment:admin to a client needs the app admin flag."
   - search: S-12
     file: backend/app/services/portability/transfers.py
@@ -4492,7 +4478,7 @@ entries:
         shows: "The line is a keyword argument of an AuthContext(...) construction."
   - search: S-12
     file: backend/app/services/service_connection.py
-    line: 486
+    line: 513
     disposition: rule
     rule_id: R-417
     note: null
@@ -4500,11 +4486,11 @@ entries:
     status: verified
     verified_by: agent:other-verifier
     evidence:
-      - ref: "backend/app/services/service_connection.py:486"
+      - ref: "backend/app/services/service_connection.py:513"
         shows: "A deployment-wide row is changed only by an app admin."
   - search: S-12
     file: backend/app/services/service_connection.py
-    line: 497
+    line: 524
     disposition: rule
     rule_id: R-417
     note: null
@@ -4512,7 +4498,7 @@ entries:
     status: verified
     verified_by: agent:other-verifier
     evidence:
-      - ref: "backend/app/services/service_connection.py:497"
+      - ref: "backend/app/services/service_connection.py:524"
         shows: "A deployment-wide row is registered only by an app admin."
   - search: S-12
     file: backend/app/services/signup_policy.py
@@ -4530,7 +4516,7 @@ entries:
         shows: "The match is inside the module docstring."
   - search: S-13
     file: backend/app/services/member.py
-    line: 356
+    line: 360
     disposition: not_a_check
     rule_id: null
     note: >-
@@ -4541,7 +4527,7 @@ entries:
     status: verified
     verified_by: agent:other-verifier
     evidence:
-      - ref: "backend/app/services/member.py:353"
+      - ref: "backend/app/services/member.py:357"
         shows: "The authorization is the role_has(ORG_DELETE) check above; this line only rejects a self-transfer."
   - search: S-14
     file: backend/app/services/impersonation.py
@@ -4560,7 +4546,7 @@ entries:
         shows: "The docstring says the row and claim keep naming the human who started the chain."
   - search: S-14
     file: backend/app/services/oauth_server.py
-    line: 161
+    line: 162
     disposition: rule
     rule_id: R-415
     note: null
@@ -4568,7 +4554,7 @@ entries:
     status: verified
     verified_by: agent:other-verifier
     evidence:
-      - ref: "backend/app/services/oauth_server.py:161"
+      - ref: "backend/app/services/oauth_server.py:162"
         shows: "An impersonated request cannot read or answer an OAuth consent."
   - search: S-14
     file: backend/app/services/parked_runs.py
@@ -4622,7 +4608,7 @@ entries:
         shows: "The catch-up merge calls _require_runs_view on routes gated only by ASSISTANT."
   - search: S-10
     file: backend/app/services/skill_check.py
-    line: 404
+    line: 424
     disposition: rule
     rule_id: R-218
     note: null
@@ -4634,7 +4620,7 @@ entries:
         shows: "The check routes carry the ASSISTANT dependency, not require(runs:view)."
   - search: S-10
     file: backend/app/services/skill_check.py
-    line: 1566
+    line: 1630
     disposition: duplicates_require
     rule_id: null
     note: >-
@@ -4648,7 +4634,7 @@ entries:
         shows: "The awaiting route requires runs:view."
   - search: S-10
     file: backend/app/services/skill_check.py
-    line: 1610
+    line: 1674
     disposition: rule
     rule_id: R-218
     note: null
@@ -4660,7 +4646,7 @@ entries:
         shows: "GET /skills/{id}/checks carries only ASSISTANT; runs:view is decided here."
   - search: S-10
     file: backend/app/services/skill_check.py
-    line: 1823
+    line: 1896
     disposition: rule
     rule_id: R-218
     note: null
@@ -4668,11 +4654,11 @@ entries:
     status: verified
     verified_by: agent:knowledge-verifier
     evidence:
-      - ref: "backend/app/services/skill_check.py:1823"
+      - ref: "backend/app/services/skill_check.py:1896"
         shows: "Without runs:view the verdict's run-derived detail is withheld."
   - search: S-10
     file: backend/app/services/skill_check.py
-    line: 2624
+    line: 2697
     disposition: rule
     rule_id: R-224
     note: null
@@ -4684,7 +4670,7 @@ entries:
         shows: "The test-set route has no require(...)."
   - search: S-10
     file: backend/app/services/skill_improvement.py
-    line: 1663
+    line: 1827
     disposition: rule
     rule_id: R-220
     note: null
@@ -4692,11 +4678,11 @@ entries:
     status: verified
     verified_by: agent:knowledge-verifier
     evidence:
-      - ref: "backend/app/services/skill_improvement.py:1663"
+      - ref: "backend/app/services/skill_improvement.py:1827"
         shows: "runs:view on the rebuilt context decides whether the session goes on."
   - search: S-10
     file: backend/app/services/skill_improvement.py
-    line: 2718
+    line: 3069
     disposition: rule
     rule_id: R-221
     note: null
@@ -4704,11 +4690,11 @@ entries:
     status: verified
     verified_by: agent:knowledge-verifier
     evidence:
-      - ref: "backend/app/services/skill_improvement.py:2718"
+      - ref: "backend/app/services/skill_improvement.py:3069"
         shows: "Timeline actors are named only with members:view."
   - search: S-11
     file: backend/app/services/skill_improvement.py
-    line: 2761
+    line: 3112
     disposition: rule
     rule_id: R-222
     note: null
@@ -4716,11 +4702,11 @@ entries:
     status: verified
     verified_by: agent:knowledge-verifier
     evidence:
-      - ref: "backend/app/services/skill_improvement.py:2761"
+      - ref: "backend/app/services/skill_improvement.py:3112"
         shows: "Eval answers stay only at datasets:view scope ALL."
   - search: S-10
     file: backend/app/services/skill_improvement.py
-    line: 3061
+    line: 3413
     disposition: rule
     rule_id: R-223
     note: null
@@ -4728,11 +4714,11 @@ entries:
     status: verified
     verified_by: agent:knowledge-verifier
     evidence:
-      - ref: "backend/app/services/skill_improvement.py:3061"
+      - ref: "backend/app/services/skill_improvement.py:3413"
         shows: "The creator or org:settings may discard."
   - search: S-10
     file: backend/app/services/skill_improvement.py
-    line: 3065
+    line: 3417
     disposition: rule
     rule_id: R-218
     note: null
@@ -4740,7 +4726,7 @@ entries:
     status: verified
     verified_by: agent:knowledge-verifier
     evidence:
-      - ref: "backend/app/api/routes/v1/skill_improvements.py:40"
+      - ref: "backend/app/api/routes/v1/skill_improvements.py:45"
         shows: "The session routes carry ASSISTANT; only /awaiting requires runs:view."
   - search: S-10
     file: backend/app/services/skill_package.py
@@ -4909,7 +4895,7 @@ entries:
     verified_by: agent:other-verifier
   - search: S-10
     file: backend/app/services/sync_source.py
-    line: 301
+    line: 316
     disposition: rule
     rule_id: R-339
     note: null
@@ -4918,7 +4904,7 @@ entries:
     verified_by: agent:other-verifier
   - search: S-10
     file: backend/app/services/sync_source.py
-    line: 554
+    line: 678
     disposition: rule
     rule_id: R-339
     note: null
@@ -4927,7 +4913,7 @@ entries:
     verified_by: agent:other-verifier
   - search: S-13
     file: backend/app/services/artifact.py
-    line: 1209
+    line: 1211
     disposition: not_a_check
     rule_id: null
     note: >-
@@ -4939,11 +4925,11 @@ entries:
     status: verified
     verified_by: agent:knowledge-verifier
     evidence:
-      - ref: "backend/app/services/artifact.py:1213"
+      - ref: "backend/app/services/artifact.py:1215"
         shows: "A non-caller owner is rebuilt with member_context, which refuses a departed owner."
   - search: S-13
     file: backend/app/services/artifact.py
-    line: 1779
+    line: 1781
     disposition: rule
     rule_id: R-229
     note: null
@@ -4951,11 +4937,11 @@ entries:
     status: verified
     verified_by: agent:knowledge-verifier
     evidence:
-      - ref: "backend/app/services/artifact.py:1779"
+      - ref: "backend/app/services/artifact.py:1781"
         shows: "may_edit in a run's listing uses the owner shortcut or an edit reach."
   - search: S-13
     file: backend/app/services/artifact.py
-    line: 2035
+    line: 2037
     disposition: rule
     rule_id: R-229
     note: null
@@ -4963,11 +4949,11 @@ entries:
     status: verified
     verified_by: agent:knowledge-verifier
     evidence:
-      - ref: "backend/app/services/artifact.py:2035"
+      - ref: "backend/app/services/artifact.py:2037"
         shows: "The owner passes before membership is read."
   - search: S-11
     file: backend/app/services/artifact.py
-    line: 2555
+    line: 2557
     disposition: rule
     rule_id: R-228
     note: null
@@ -4975,11 +4961,11 @@ entries:
     status: verified
     verified_by: agent:knowledge-verifier
     evidence:
-      - ref: "backend/app/services/artifact.py:2555"
+      - ref: "backend/app/services/artifact.py:2557"
         shows: "The read model reports who may turn auto-consent off."
   - search: S-11
     file: backend/app/services/artifact.py
-    line: 2645
+    line: 2647
     disposition: rule
     rule_id: R-057
     note: >-
@@ -4989,11 +4975,11 @@ entries:
     status: verified
     verified_by: agent:knowledge-verifier
     evidence:
-      - ref: "backend/app/repositories/artifact.py:233"
+      - ref: "backend/app/repositories/artifact.py:234"
         shows: "list_visible turns edit_scope into the archived reach."
   - search: S-11
     file: backend/app/services/artifact.py
-    line: 3483
+    line: 3490
     disposition: rule
     rule_id: R-228
     note: null
@@ -5001,7 +4987,7 @@ entries:
     status: verified
     verified_by: agent:knowledge-verifier
     evidence:
-      - ref: "backend/app/services/artifact.py:3483"
+      - ref: "backend/app/services/artifact.py:3490"
         shows: "Turning off needs owner or artifacts:edit ALL."
   - search: S-11
     file: backend/app/services/artifact_consent.py
@@ -5167,3 +5153,360 @@ entries:
     evidence:
       - ref: "backend/app/services/rag/retrieval.py:103"
         shows: "The argument is the store's resolve_scope result, not a caller context."
+  - search: S-10
+    file: backend/app/services/access.py
+    line: 262
+    disposition: rule
+    rule_id: R-235
+    note: null
+    filled_by: agent:repin-inventory
+    status: verified
+    verified_by: agent:repin-verifier
+    evidence:
+      - ref: backend/app/services/access.py:262
+        shows: runs:view reads every App task run.
+  - search: S-10
+    file: backend/app/services/agent_exposure.py
+    line: 400
+    disposition: rule
+    rule_id: R-250
+    note: null
+    filled_by: agent:repin-inventory
+    status: verified
+    verified_by: agent:repin-verifier
+    evidence:
+      - ref: backend/app/services/agent_exposure.py:400
+        shows: A caller without channels:manage gets a binding request instead of the binding.
+  - search: S-10
+    file: backend/app/services/agent_exposure.py
+    line: 531
+    disposition: rule
+    rule_id: R-250
+    note: null
+    filled_by: agent:repin-inventory
+    status: verified
+    verified_by: agent:repin-verifier
+    evidence:
+      - ref: backend/app/services/agent_exposure.py:531
+        shows: An update to a served binding is deferred the same way.
+  - search: S-10
+    file: backend/app/services/agent_exposure.py
+    line: 592
+    disposition: rule
+    rule_id: R-250
+    note: null
+    filled_by: agent:repin-inventory
+    status: verified
+    verified_by: agent:repin-verifier
+    evidence:
+      - ref: backend/app/services/agent_exposure.py:592
+        shows: A mixed change from a caller without channels:manage is refused.
+  - search: S-10
+    file: backend/app/services/agent_registry.py
+    line: 4375
+    disposition: rule
+    rule_id: R-239
+    note: null
+    filled_by: agent:repin-inventory
+    status: verified
+    verified_by: agent:repin-verifier
+    evidence:
+      - ref: backend/app/services/agent_registry.py:4375
+        shows: The organization's assistant is dropped from the republishable callers without org:settings.
+  - search: S-10
+    file: backend/app/services/agent_runner.py
+    line: 4552
+    disposition: rule
+    rule_id: R-237
+    note: null
+    filled_by: agent:repin-inventory
+    status: verified
+    verified_by: agent:repin-verifier
+    evidence:
+      - ref: backend/app/services/agent_runner.py:4552
+        shows: A web run without connections:manage drops the request's model profile.
+  - search: S-10
+    file: backend/app/services/agent_session.py
+    line: 136
+    disposition: not_a_check
+    rule_id: null
+    note: Chooses the wording of the refusal for a frame with no agent (publish one, or ask an administrator); it decides no permission.
+    filled_by: agent:repin-inventory
+    status: verified
+    verified_by: agent:repin-verifier
+  - search: S-10
+    file: backend/app/services/channel_binding_requests.py
+    line: 256
+    disposition: rule
+    rule_id: R-248
+    note: null
+    filled_by: agent:repin-inventory
+    status: verified
+    verified_by: agent:repin-verifier
+    evidence:
+      - ref: backend/app/services/channel_binding_requests.py:256
+        shows: Deciding a binding request needs channels:manage.
+  - search: S-10
+    file: backend/app/services/channel_binding_requests.py
+    line: 316
+    disposition: rule
+    rule_id: R-249
+    note: null
+    filled_by: agent:repin-inventory
+    status: verified
+    verified_by: agent:repin-verifier
+    evidence:
+      - ref: backend/app/services/channel_binding_requests.py:316
+        shows: channels:manage lifts the requester filter on the listing.
+  - search: S-10
+    file: backend/app/services/dropbox_authorization.py
+    line: 322
+    disposition: rule
+    rule_id: R-240
+    note: null
+    filled_by: agent:repin-inventory
+    status: verified
+    verified_by: agent:repin-verifier
+    evidence:
+      - ref: backend/app/services/dropbox_authorization.py:322
+        shows: secrets:edit is re-checked when the callback would store a new credential.
+  - search: S-10
+    file: backend/app/services/notification_center.py
+    line: 1524
+    disposition: rule
+    rule_id: R-242
+    note: null
+    filled_by: agent:repin-inventory
+    status: verified
+    verified_by: agent:repin-verifier
+    evidence:
+      - ref: backend/app/services/notification_center.py:1524
+        shows: The channels:manage content gate of a notice.
+  - search: S-10
+    file: backend/app/services/onboarding.py
+    line: 82
+    disposition: rule
+    rule_id: R-237
+    note: null
+    filled_by: agent:repin-inventory
+    status: verified
+    verified_by: agent:repin-verifier
+    evidence:
+      - ref: backend/app/services/onboarding.py:82
+        shows: The member starter is offered only to a caller without connections:manage.
+  - search: S-10
+    file: backend/app/services/onboarding.py
+    line: 355
+    disposition: rule
+    rule_id: R-237
+    note: null
+    filled_by: agent:repin-inventory
+    status: verified
+    verified_by: agent:repin-verifier
+    evidence:
+      - ref: backend/app/services/onboarding.py:355
+        shows: The central default model goes only to a caller without connections:manage.
+  - search: S-10
+    file: backend/app/services/routine_sources.py
+    line: 1435
+    disposition: rule
+    rule_id: R-236
+    note: null
+    filled_by: agent:repin-inventory
+    status: verified
+    verified_by: agent:repin-verifier
+    evidence:
+      - ref: backend/app/services/routine_sources.py:1435
+        shows: A routine may trust its agent only while its creator holds approvals:decide.
+  - search: S-10
+    file: backend/app/services/service_connection.py
+    line: 560
+    disposition: rule
+    rule_id: R-241
+    note: null
+    filled_by: agent:repin-inventory
+    status: verified
+    verified_by: agent:repin-verifier
+    evidence:
+      - ref: backend/app/services/service_connection.py:560
+        shows: Changing a priced connection needs budgets:manage.
+  - search: S-10
+    file: backend/app/services/shipped_agents.py
+    line: 119
+    disposition: rule
+    rule_id: R-238
+    note: null
+    filled_by: agent:repin-inventory
+    status: verified
+    verified_by: agent:repin-verifier
+    evidence:
+      - ref: backend/app/services/shipped_agents.py:119
+        shows: 'Advisory: the setup card offers the connection choices to connections:manage plus agents:edit.'
+  - search: S-10
+    file: backend/app/services/shipped_agents.py
+    line: 122
+    disposition: rule
+    rule_id: R-238
+    note: null
+    filled_by: agent:repin-inventory
+    status: verified
+    verified_by: agent:repin-verifier
+    evidence:
+      - ref: backend/app/services/shipped_agents.py:122
+        shows: 'Advisory: any shipped agent but the starter also needs org:settings to be offered the choices.'
+  - search: S-10
+    file: backend/app/services/skill_search_access.py
+    line: 65
+    disposition: rule
+    rule_id: R-243
+    note: null
+    filled_by: agent:repin-inventory
+    status: verified
+    verified_by: agent:repin-verifier
+    evidence:
+      - ref: backend/app/services/skill_search_access.py:65
+        shows: Reading a search's text needs runs:view among its gates.
+  - search: S-10
+    file: backend/app/services/workflow_execution/approvals.py
+    line: 139
+    disposition: rule
+    rule_id: R-244
+    note: null
+    filled_by: agent:repin-inventory
+    status: verified
+    verified_by: agent:repin-verifier
+    evidence:
+      - ref: backend/app/services/workflow_execution/approvals.py:139
+        shows: The queue is read by an approvals:decide holder, or a personal session of a named approver.
+  - search: S-10
+    file: backend/app/services/workflow_execution/approvals.py
+    line: 171
+    disposition: rule
+    rule_id: R-244
+    note: null
+    filled_by: agent:repin-inventory
+    status: verified
+    verified_by: agent:repin-verifier
+    evidence:
+      - ref: backend/app/services/workflow_execution/approvals.py:171
+        shows: 'Eligibility to decide: an approvals:decide holder, or a named approver in a personal session.'
+  - search: S-10
+    file: backend/app/services/workflow_execution/approvals.py
+    line: 215
+    disposition: rule
+    rule_id: R-244
+    note: null
+    filled_by: agent:repin-inventory
+    status: verified
+    verified_by: agent:repin-verifier
+    evidence:
+      - ref: backend/app/services/workflow_execution/approvals.py:215
+        shows: decide hides the request from a caller without approvals:decide unless it names them.
+  - search: S-10
+    file: backend/app/services/workflow_execution/facade.py
+    line: 1171
+    disposition: rule
+    rule_id: R-235
+    note: null
+    filled_by: agent:repin-inventory
+    status: verified
+    verified_by: agent:repin-verifier
+    evidence:
+      - ref: backend/app/services/workflow_execution/facade.py:1171
+        shows: The run listing lets runs:view read every App task run.
+  - search: S-12
+    file: backend/app/services/agent_runner.py
+    line: 3667
+    disposition: rule
+    rule_id: R-083
+    note: null
+    filled_by: agent:repin-inventory
+    status: verified
+    verified_by: agent:repin-verifier
+    evidence:
+      - ref: backend/app/services/agent_runner.py:3667
+        shows: The rebuilt delegate context keeps the run's own app-admin flag.
+  - search: S-12
+    file: backend/app/services/email_confirmation.py
+    line: 30
+    disposition: rule
+    rule_id: R-246
+    note: null
+    filled_by: agent:repin-inventory
+    status: verified
+    verified_by: agent:repin-verifier
+    evidence:
+      - ref: backend/app/services/email_confirmation.py:30
+        shows: An app admin is never held back for an unconfirmed address.
+  - search: S-12
+    file: backend/app/services/user.py
+    line: 1125
+    disposition: rule
+    rule_id: R-247
+    note: null
+    filled_by: agent:repin-inventory
+    status: verified
+    verified_by: agent:repin-verifier
+    evidence:
+      - ref: backend/app/services/user.py:1125
+        shows: The app-admin flag is refreshed from the locked row before the self-delete check.
+  - search: S-12
+    file: backend/app/services/user.py
+    line: 1126
+    disposition: rule
+    rule_id: R-247
+    note: null
+    filled_by: agent:repin-inventory
+    status: verified
+    verified_by: agent:repin-verifier
+    evidence:
+      - ref: backend/app/services/user.py:1126
+        shows: An app admin may not delete their own account.
+  - search: S-14
+    file: backend/app/services/routine_access.py
+    line: 340
+    disposition: rule
+    rule_id: R-024
+    note: null
+    filled_by: agent:repin-inventory
+    status: verified
+    verified_by: agent:repin-verifier
+    evidence:
+      - ref: backend/app/services/routine_access.py:340
+        shows: in_console refuses an impersonated caller before allow_blocked reads any permission.
+  - search: S-14
+    file: backend/app/services/workflow_execution/approvals.py
+    line: 63
+    disposition: rule
+    rule_id: R-245
+    note: null
+    filled_by: agent:repin-inventory
+    status: verified
+    verified_by: agent:repin-verifier
+    evidence:
+      - ref: backend/app/services/workflow_execution/approvals.py:63
+        shows: A personal session excludes an impersonation.
+  - search: S-15
+    file: backend/app/services/routine_access.py
+    line: 382
+    disposition: rule
+    rule_id: R-023
+    note: null
+    filled_by: agent:repin-inventory
+    status: verified
+    verified_by: agent:repin-verifier
+    evidence:
+      - ref: backend/app/services/routine_access.py:382
+        shows: The routine's access may be reviewed only by the creator acting in person.
+  - search: S-15
+    file: backend/app/services/workflow_execution/approvals.py
+    line: 59
+    disposition: rule
+    rule_id: R-245
+    note: null
+    filled_by: agent:repin-inventory
+    status: verified
+    verified_by: agent:repin-verifier
+    evidence:
+      - ref: backend/app/services/workflow_execution/approvals.py:59
+        shows: A named approver without approvals:decide must act in person.

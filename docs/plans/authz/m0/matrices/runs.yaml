@@ -1,7 +1,7 @@
 meta:
   kind: matrix
   schema_version: 1
-  commit: ec18eab3cf
+  commit: 10fb1a8ceb
   scope: 'Runs and conversations: reading a run, its transcript and manifest, parked calls (read, stop, resume), routine logs, exports; a member deactivated mid-run'
   prefix: RUN
   not_pinned:

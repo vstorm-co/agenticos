@@ -22,18 +22,23 @@ No case reaches a model or the network.
 """
 
 import uuid
-from collections.abc import Awaitable, Callable
+from collections.abc import Awaitable, Callable, Coroutine
 from datetime import UTC, datetime
 from decimal import Decimal
-from typing import Literal
+from typing import Literal, cast
+from unittest.mock import patch
+from urllib.parse import parse_qs, urlsplit
 from uuid import UUID
 
 import httpx
 import pytest
-from sqlalchemy import select
+from pydantic import SecretStr
+from sqlalchemy import select, update
 
+from app.clients.redis import RedisClient
+from app.core.exceptions import AuthorizationError
 from app.core.permissions import AuthContext, OrgRoleName, Perm
-from app.core.security import create_access_token
+from app.core.security import create_access_token, verify_token
 from app.db.models.agent_workspace import AgentWorkspace
 from app.db.models.channel_bot import ChannelBot
 from app.db.models.conversation import Conversation
@@ -43,8 +48,9 @@ from app.db.models.knowledge_base import KBScope, KnowledgeBase
 from app.db.models.notification import Notification, NotificationEventType
 from app.db.models.resource_grant import GrantLevel, Visibility
 from app.db.models.skill import Skill
+from app.db.models.user import User
 from app.db.models.workflow import Workflow, WorkflowStatus
-from app.repositories import discord_role_mapping_repo, group_repo
+from app.repositories import deployment_settings_repo, discord_role_mapping_repo, group_repo
 from app.schemas.api_key import ApiKeyCreate
 from app.schemas.change_event import ChangeAction, ChangeEvent, ChangeResource
 from app.schemas.model_profile import ModelProfileUpdate
@@ -54,6 +60,9 @@ from app.schemas.token_pricing import TokenPricing
 from app.services import change_feed
 from app.services.access import AGENT
 from app.services.api_key import ApiKeyService
+from app.services.dropbox_authorization import DropboxAuthorizationService
+from app.services.dropbox_oauth import DropboxOAuth
+from app.services.impersonation import ImpersonationService
 from app.services.knowledge_gaps import KnowledgeGapService
 from app.services.memory.facade import MemoryService
 from app.services.ml.facade import MLService
@@ -68,8 +77,16 @@ from app.services.session import SessionService
 from app.services.shipped_agents import ShippedAgentService
 from app.services.skill_versions import SkillVersionService
 from app.services.stats import StatsService
+from app.services.user import UserService
+from tests.dropbox_fake import APP_KEY, APP_SECRET, DropboxAccount
 from tests.integration import authz_matrix
-from tests.integration.authz_world import FILTERED_OUT, Outcome, World, outcome
+from tests.integration.authz_world import (
+    FILTERED_OUT,
+    Outcome,
+    World,
+    outcome,
+    session_context,
+)
 
 pytestmark = [pytest.mark.anyio, pytest.mark.security]
 
@@ -643,8 +660,20 @@ async def _(w: World) -> Outcome:
 async def _prepare(w: World, principal: str) -> Outcome:
     assert w.model_profile_a is not None
     profile_id = w.model_profile_a.id
+    # Every organization has AgenticOS as a draft before anyone prepares it; installing it
+    # creates a platform skill, which only an administrator who edits shipped assistants may.
+    await ShippedAgentService(w.db).starter(await w.setup_ctx("P-OWNER"))
     ctx = await w.ctx(principal)
-    return await outcome(lambda: OnboardingService(w.db).prepare(ctx, profile_id))
+
+    async def prepare() -> object:
+        try:
+            return await OnboardingService(w.db).prepare(ctx, profile_id)
+        except AuthorizationError as refusal:
+            # With AgenticOS installed, later checks refuse a Member too; only the gate says this.
+            assert "cannot prepare an agent" in refusal.message, refusal.message
+            raise
+
+    return await outcome(prepare)
 
 
 @case("M-PLT-047")
@@ -654,9 +683,6 @@ async def _(w: World) -> Outcome:
 
 @case("M-PLT-048")
 async def _(w: World) -> Outcome:
-    # Every organization has AgenticOS as a draft before anyone prepares it; installing it
-    # creates a platform skill, which only an administrator who edits shipped assistants may.
-    await ShippedAgentService(w.db).starter(await w.setup_ctx("P-OWNER"))
     return await _prepare(w, "P-BUILDER")
 
 
@@ -984,6 +1010,219 @@ async def _(w: World) -> Outcome:
     body = {"completed": True}
     return await _refused_as_key(
         w.present(NARROW, raw, "PATCH", "/me/onboarding/scopes/organization", json=body, org=None)
+    )
+
+
+class _PendingStates:
+    """The calls the Dropbox flow makes of Redis, kept in memory."""
+
+    def __init__(self) -> None:
+        self.values: dict[str, str] = {}
+
+    async def set(self, key: str, value: str, ttl: int | None = None, nx: bool = False) -> bool:
+        self.values[key] = value
+        return True
+
+    async def getdel(self, key: str) -> str | None:
+        return self.values.pop(key, None)
+
+    async def get(self, key: str) -> str | None:
+        return self.values.get(key)
+
+    async def delete_if_equals(self, key: str, value: str) -> bool:
+        if self.values.get(key) != value:
+            return False
+        del self.values[key]
+        return True
+
+
+_BROWSER = "n" * 43
+
+
+async def _started_dropbox_authorization(
+    w: World,
+) -> tuple[DropboxAuthorizationService, DropboxAccount, str, str]:
+    """A new Dropbox credential P-MEMBER has started: the service, the fake account, state and code.
+
+    The token exchange goes to `DropboxAccount`'s mock transport, the way
+    `tests/test_dropbox_authorization.py` injects it, and the pending state waits in memory.
+    `complete` checks the permission before it exchanges the code, so the refused cases never reach
+    the transport.
+    """
+    account = DropboxAccount()
+    service = DropboxAuthorizationService(
+        w.db,
+        cast(RedisClient, _PendingStates()),
+        oauth_factory=lambda: DropboxOAuth(httpx.MockTransport(account.handler)),
+    )
+    url = await service.start_create(
+        await w.setup_ctx("P-MEMBER"),
+        browser_nonce=_BROWSER,
+        app_key=APP_KEY,
+        app_secret=SecretStr(APP_SECRET),
+        name=f"Dropbox {uuid.uuid4().hex[:6]}",
+        description=None,
+        visibility=PRIVATE,
+    )
+    query = parse_qs(urlsplit(url).query)
+    account.issue_code("the-code", query["code_challenge"][0])
+    return service, account, query["state"][0], "the-code"
+
+
+async def _complete_dropbox(
+    w: World, principal: str, ctx: AuthContext, *, browser_nonce: str = _BROWSER
+) -> Outcome:
+    """Finish P-MEMBER's started authorization as `ctx`, with the undo it queues set aside.
+
+    The hold queues an undo that would revoke the grant at Dropbox if the world's transaction
+    rolled back; it is closed unrun so nothing reaches the network.
+    """
+    service, _, state, code = await _started_dropbox_authorization(w)
+    w.acted_as.add(principal)
+    undone: list[Coroutine[object, object, None]] = []
+
+    def set_aside(_session: object, coro: Coroutine[object, object, None], *, name: str) -> None:
+        undone.append(coro)
+
+    try:
+        with patch("app.services.dropbox_authorization.spawn_after_rollback", new=set_aside):
+            return await outcome(
+                lambda: service.complete(ctx, state=state, code=code, browser_nonce=browser_nonce),
+                refused_by="expired",
+            )
+    finally:
+        for coro in undone:
+            coro.close()
+
+
+@case("M-PLT-080")
+async def _(w: World) -> Outcome:
+    started = await _started_dropbox_authorization(w)
+    await w.set_role("P-MEMBER", OrgRoleName.VIEWER)
+    ctx = await w.ctx("P-MEMBER")
+    service, _, state, code = started
+
+    async def finish() -> object:
+        try:
+            return await service.complete(ctx, state=state, code=code, browser_nonce=_BROWSER)
+        except AuthorizationError as exc:
+            assert exc.details == {"code": "permission"}, exc
+            raise
+
+    return await outcome(finish)
+
+
+@case("M-PLT-081")
+async def _(w: World) -> Outcome:
+    return await _complete_dropbox(w, "P-MEMBER", await w.setup_ctx("P-MEMBER"))
+
+
+@case("M-PLT-082")
+async def _(w: World) -> Outcome:
+    service, _, state, code = await _started_dropbox_authorization(w)
+    token = await w.impersonate(target="P-MEMBER")
+    payload = verify_token(token)
+    assert payload is not None
+    member = w.users["P-MEMBER"]
+    await ImpersonationService(w.db).verify(payload=payload, token=token, subject=str(member.id))
+    ctx = await session_context(w.db, member, w.org_a)
+    w.acted_as.add(IMPERSONATED)
+
+    async def finish() -> object:
+        try:
+            return await service.complete(ctx, state=state, code=code, browser_nonce=_BROWSER)
+        except AuthorizationError as exc:
+            assert "Authorizing Dropbox" in exc.message, exc
+            raise
+
+    return await outcome(finish)
+
+
+@case("M-PLT-083")
+async def _(w: World) -> Outcome:
+    return await _complete_dropbox(w, "P-ADMIN", await w.ctx("P-ADMIN"))
+
+
+@case("M-PLT-084")
+async def _(w: World) -> Outcome:
+    return await _complete_dropbox(
+        w, "P-MEMBER", await w.setup_ctx("P-MEMBER"), browser_nonce="o" * 43
+    )
+
+
+async def _require_confirmed_addresses(w: World) -> None:
+    await deployment_settings_repo.upsert(w.db, update_data={"email_confirmation_required": True})
+
+
+async def _held_back_or_not(w: World, principal: str) -> Outcome:
+    """The account's own console session, on the deployment that requires a confirmed address.
+
+    The refusal is a 403 with its own code, EMAIL_CONFIRMATION_REQUIRED, which the harness has no
+    outcome for; it is read as a refusal here, and only with the unconfirmed-address reason.
+    """
+    reply = await w.call(principal, "GET", "/notifications")
+    if reply.status_code == 403 and reply.json()["error"]["code"] == "EMAIL_CONFIRMATION_REQUIRED":
+        assert reply.json()["error"]["details"]["reason"] == "email_unconfirmed", reply.text
+        return "authorization_error"
+
+    async def answered() -> httpx.Response:
+        return reply
+
+    return await outcome(answered)
+
+
+@case("M-PLT-085")
+async def _(w: World) -> Outcome:
+    await _require_confirmed_addresses(w)
+    return await _held_back_or_not(w, "P-MEMBER")
+
+
+@case("M-PLT-086")
+async def _(w: World) -> Outcome:
+    await _require_confirmed_addresses(w)
+    return await _held_back_or_not(w, "P-APP-ADMIN-MEMBER")
+
+
+@case("M-PLT-087")
+async def _(w: World) -> Outcome:
+    await _require_confirmed_addresses(w)
+    w.users["P-MEMBER"].email_verified_at = datetime.now(UTC)
+    await w.db.flush()
+    return await _held_back_or_not(w, "P-MEMBER")
+
+
+async def _confirmed_sign_in() -> None:
+    """The step-up `delete_own` waits for, which the route supplies from the session."""
+
+
+@case("M-PLT-088")
+async def _(w: World) -> Outcome:
+    person = w.as_user("P-APP-ADMIN-MEMBER")
+    return await outcome(
+        lambda: UserService(w.db).delete_own(person.id, verify_sign_in=_confirmed_sign_in)
+    )
+
+
+@case("M-PLT-089")
+async def _(w: World) -> Outcome:
+    person = w.as_user("P-MEMBER")
+    return await outcome(
+        lambda: UserService(w.db).delete_own(person.id, verify_sign_in=_confirmed_sign_in)
+    )
+
+
+@case("M-PLT-090")
+async def _(w: World) -> Outcome:
+    person = w.as_user("P-MEMBER")
+    await w.db.execute(
+        update(User)
+        .where(User.id == person.id)
+        .values(is_app_admin=True)
+        .execution_options(synchronize_session=False)
+    )
+    assert person.is_app_admin is False
+    return await outcome(
+        lambda: UserService(w.db).delete_own(person.id, verify_sign_in=_confirmed_sign_in)
     )
 
 

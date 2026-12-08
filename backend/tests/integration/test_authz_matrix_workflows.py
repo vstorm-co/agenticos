@@ -31,14 +31,20 @@ import pytest
 from sqlalchemy import select
 
 from app.core.exceptions import NotFoundError
-from app.core.permissions import AuthContext, OrgRoleName
+from app.core.permissions import AuthContext, OrgRoleName, Perm
 from app.db.models.organization import OrganizationMember
+from app.db.models.project import Project
 from app.db.models.resource_grant import GrantLevel, Visibility
 from app.db.models.user import User
 from app.db.models.workflow import Workflow, WorkflowStatus, WorkflowVersion
 from app.db.models.workflow_run import NodeRun, WorkflowRun, WorkflowRunMode
+from app.repositories import workflow_approval as approval_repo
+from app.schemas.api_key import ApiKeyCreate
 from app.schemas.workflow import WorkflowPublish, WorkflowUpdate
+from app.schemas.workflow_approval import WorkflowApprovalStatus
+from app.services.api_key import ApiKeyService
 from app.services.workflow_execution import WorkflowExecutionService, dispatcher
+from app.services.workflow_execution.approvals import WorkflowApprovalService
 from app.services.workflow_execution.exceptions import WorkflowRunNotFoundError
 from app.services.workflow_registry import WorkflowRegistryService
 from app.workflows.graph.model import Edge, NodeInstance, NodePosition, WorkflowGraph
@@ -580,6 +586,246 @@ async def _(w: World) -> Outcome:
     assert started.status_code == 201, started.text
     run_id = started.json()["id"]
     return await _http(w, "P-KEY-FULL", "POST", f"/workflow-runs/{run_id}/cancel")
+
+
+async def _approval(
+    w: World, workflow: Workflow, *, approvers: tuple[str, ...] = (), groups: tuple[UUID, ...] = ()
+) -> UUID:
+    """A pending request of a real run of `workflow`, naming `approvers` and `groups`."""
+    run_id = await _run_started_by(w, "P-OWNER", workflow)
+    row = await approval_repo.create(
+        w.db,
+        organization_id=w.org_a.id,
+        workflow_id=workflow.id,
+        workflow_run_id=run_id,
+        node_run_id=await _entry_node_run(w, run_id),
+        title="Send it?",
+        details=None,
+        approver_user_ids=[w.user(principal).id for principal in approvers],
+        approver_group_ids=list(groups),
+        expires_at=None,
+    )
+    return row.id
+
+
+async def _decide(w: World, principal: str, approval_id: UUID) -> Outcome:
+    ctx = await w.ctx(principal)
+    return await outcome(
+        lambda: WorkflowApprovalService(w.db).decide(ctx, approval_id, approved=True)
+    )
+
+
+async def _decide_http(
+    w: World, principal: str, approval_id: UUID, *, token: str | None = None
+) -> Outcome:
+    body = {"approved": True}
+    path = f"/workflow-approvals/{approval_id}"
+    if token is None:
+        return await outcome(lambda: w.call(principal, "POST", path, json=body))
+    return await outcome(lambda: w.present(principal, token, "POST", path, json=body))
+
+
+async def _consent_key_context(w: World) -> AuthContext:
+    """The context of a key P-MEMBER issued with personal:consent, as the key authenticates.
+
+    The approvals routes turn every key away before the service runs, so a key reaches
+    the service's own rule only through its context, handed to the service directly.
+    """
+    keys = ApiKeyService(w.db)
+    created = await keys.create(
+        await w.setup_ctx("P-MEMBER"), ApiKeyCreate(name="consent", scopes=[Perm.PERSONAL_CONSENT])
+    )
+    w.acted_as.add("P-KEY-CONSENT")
+    return (await keys.authenticate(created.key)).context
+
+
+async def _queued(w: World, principal: str, approval_id: UUID, control: UUID) -> Outcome:
+    """Whether the queue shows `approval_id` to `principal`, against a control it must show."""
+    ctx = await w.ctx(principal)
+
+    async def queue() -> object:
+        page = await WorkflowApprovalService(w.db).queue(
+            ctx, statuses=[WorkflowApprovalStatus.PENDING], limit=100
+        )
+        shown = {item.id for item in page.items}
+        assert control in shown, "the queue left out its control request"
+        return page if approval_id in shown else FILTERED_OUT
+
+    return await outcome(queue)
+
+
+async def _task_run(
+    w: World, workflow: Workflow, started_by: str, *, project: Project | None = None
+) -> UUID:
+    """A run `started_by` started, now work done for an App task (of `project`, if given)."""
+    run_id = await _run_started_by(w, started_by, workflow)
+    run = await w.db.get(WorkflowRun, run_id)
+    assert run is not None
+    run.for_app_task = True
+    run.project_id = None if project is None else project.id
+    await w.db.flush()
+    return run_id
+
+
+async def _project(w: World, owner: str, visibility: Visibility) -> Project:
+    row = Project(
+        id=uuid.uuid4(),
+        organization_id=w.org_a.id,
+        owner_user_id=w.user(owner).id,
+        visibility=visibility.value,
+        name=f"Project {uuid.uuid4().hex[:6]}",
+    )
+    w.db.add(row)
+    await w.db.flush()
+    return row
+
+
+async def _read_run(w: World, principal: str, run_id: UUID) -> Outcome:
+    ctx = await w.ctx(principal)
+    return await _ask(lambda: WorkflowExecutionService(w.db).get(ctx, run_id))
+
+
+async def _run_listed(w: World, principal: str, run_id: UUID, control: UUID) -> Outcome:
+    """Whether the run listing shows `run_id` to `principal`, against a control it must show."""
+    ctx = await w.ctx(principal)
+
+    async def listing() -> object:
+        page = await WorkflowExecutionService(w.db).list(ctx, limit=100)
+        listed = {item.id for item in page.items}
+        assert control in listed, "the listing left out its control run"
+        return page if run_id in listed else FILTERED_OUT
+
+    return await outcome(listing)
+
+
+@case("M-WF-043")
+async def _(w: World) -> Outcome:
+    workflow = await _workflow(w, "P-OWNER", ORG)
+    return await _decide(w, "P-MEMBER", await _approval(w, workflow, approvers=("P-MEMBER",)))
+
+
+@case("M-WF-044")
+async def _(w: World) -> Outcome:
+    workflow = await _workflow(w, "P-OWNER", ORG)
+    return await _decide(w, "P-MEMBER", await _approval(w, workflow, approvers=("P-OWNER",)))
+
+
+@case("M-WF-045")
+async def _(w: World) -> Outcome:
+    workflow = await _workflow(w, "P-OWNER", ORG)
+    return await _decide(w, "P-OPERATOR", await _approval(w, workflow, approvers=("P-OWNER",)))
+
+
+@case("M-WF-046")
+async def _(w: World) -> Outcome:
+    workflow = await _workflow(w, "P-OWNER", ORG)
+    return await _decide(w, "P-OPERATOR", await _approval(w, workflow))
+
+
+@case("M-WF-047")
+async def _(w: World) -> Outcome:
+    workflow = await _workflow(w, "P-OWNER", ORG)
+    group = await w.group_grant(WORKFLOW, workflow.id, ["P-OPERATOR"], GrantLevel.USE)
+    return await _decide(w, "P-OPERATOR", await _approval(w, workflow, groups=(group.id,)))
+
+
+@case("M-WF-048")
+async def _(w: World) -> Outcome:
+    workflow = await _workflow(w, "P-OWNER", ORG)
+    hidden = await _approval(w, workflow, approvers=("P-OWNER",))
+    named = await _approval(w, workflow, approvers=("P-MEMBER",))
+    return await _queued(w, "P-MEMBER", hidden, named)
+
+
+@case("M-WF-049")
+async def _(w: World) -> Outcome:
+    workflow = await _workflow(w, "P-OWNER", ORG)
+    approval_id = await _approval(w, workflow, approvers=("P-MEMBER",))
+    ctx = await _consent_key_context(w)
+    return await outcome(
+        lambda: WorkflowApprovalService(w.db).decide(ctx, approval_id, approved=True)
+    )
+
+
+@case("M-WF-050")
+async def _(w: World) -> Outcome:
+    workflow = await _workflow(w, "P-OWNER", ORG)
+    approval_id = await _approval(w, workflow, approvers=("P-MEMBER",))
+    return await _decide_http(w, "P-IMPERSONATED", approval_id, token=await w.impersonate())
+
+
+@case("M-WF-051")
+async def _(w: World) -> Outcome:
+    workflow = await _workflow(w, "P-OWNER", ORG)
+    approval_id = await _approval(w, workflow, approvers=("P-MEMBER",))
+    return await _decide_http(w, "P-MEMBER", approval_id)
+
+
+@case("M-WF-052")
+async def _(w: World) -> Outcome:
+    workflow = await _workflow(w, "P-OWNER", ORG)
+    return await _read_run(w, "P-MEMBER", await _task_run(w, workflow, "P-OWNER"))
+
+
+@case("M-WF-053")
+async def _(w: World) -> Outcome:
+    workflow = await _workflow(w, "P-OWNER", ORG)
+    return await _read_run(w, "P-MEMBER", await _task_run(w, workflow, "P-MEMBER"))
+
+
+@case("M-WF-054")
+async def _(w: World) -> Outcome:
+    workflow = await _workflow(w, "P-OWNER", ORG)
+    return await _read_run(w, "P-OPERATOR", await _task_run(w, workflow, "P-OWNER"))
+
+
+@case("M-WF-055")
+async def _(w: World) -> Outcome:
+    workflow = await _workflow(w, "P-OWNER", ORG)
+    project = await _project(w, "P-OWNER", PRIVATE)
+    return await _read_run(w, "P-MEMBER", await _task_run(w, workflow, "P-OWNER", project=project))
+
+
+@case("M-WF-056")
+async def _(w: World) -> Outcome:
+    workflow = await _workflow(w, "P-OWNER", ORG)
+    project = await _project(w, "P-OWNER", ORG)
+    return await _read_run(w, "P-MEMBER", await _task_run(w, workflow, "P-OWNER", project=project))
+
+
+@case("M-WF-057")
+async def _(w: World) -> Outcome:
+    workflow = await _workflow(w, "P-OWNER", ORG)
+    hidden = await _task_run(w, workflow, "P-OWNER")
+    own = await _task_run(w, workflow, "P-MEMBER")
+    return await _run_listed(w, "P-MEMBER", hidden, own)
+
+
+@case("M-WF-058")
+async def _(w: World) -> Outcome:
+    workflow = await _workflow(w, "P-OWNER", ORG)
+    shown = await _task_run(w, workflow, "P-OWNER")
+    own = await _task_run(w, workflow, "P-OPERATOR")
+    return await _run_listed(w, "P-OPERATOR", shown, own)
+
+
+@case("M-WF-059")
+async def _(w: World) -> Outcome:
+    workflow = await _workflow(w, "P-OWNER", ORG)
+    project = await _project(w, "P-OWNER", PRIVATE)
+    hidden = await _task_run(w, workflow, "P-OWNER", project=project)
+    own = await _task_run(w, workflow, "P-MEMBER")
+    return await _run_listed(w, "P-MEMBER", hidden, own)
+
+
+@case("M-WF-060")
+async def _(w: World) -> Outcome:
+    ctx = await _consent_key_context(w)
+    return await outcome(
+        lambda: WorkflowApprovalService(w.db).queue(
+            ctx, statuses=[WorkflowApprovalStatus.PENDING], limit=100
+        )
+    )
 
 
 @pytest.mark.parametrize("case_id", list(MATRIX))

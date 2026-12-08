@@ -2,7 +2,7 @@
 meta:
   kind: matrix
   schema_version: 1
-  commit: ec18eab3cf
+  commit: 10fb1a8ceb
   scope: 'Evals and improvement: datasets, eval suites and runs, scoring, authoring requests, improvement and skill-improvement runs, knowledge gaps, promotion gates'
   prefix: EVL
   not_pinned:
@@ -1073,3 +1073,93 @@ entries:
     evidence:
       - ref: backend/app/services/skill_improvement.py:2761
         shows: With datasets:view at scope ALL the eval answer stays among the shown runs.
+  - id: M-EVL-063
+    principal: P-OPERATOR
+    resource: a skill check whose candidate text a skill search wrote from an org-visible agent and dataset, next to a check with ordinary text
+    action: read the check
+    entry_point: SkillCheckService.read
+    expected: filtered_out
+    source:
+      - R-243
+      - plan §3.3 skill search text, a rule inside the service
+      - plan §6 M0 characterization tests (evals)
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_evals.py::test_evals_matrix[M-EVL-063]
+    note: "The check is readable and the text is blanked (text_hidden); the ordinary check is the control and shows its text."
+    filled_by: agent:new-rules-filler
+    status: verified
+    verified_by: agent:evals-matrix-verifier
+    disagreements: []
+    evidence:
+      - ref: backend/app/services/skill_search_access.py:66
+        shows: "skills:edit through resolve_access is required to read the search's text; Operator holds runs:view and skills:view only."
+      - ref: backend/app/services/skill_check.py:1742
+        shows: "The read marks the text hidden and blanks the content when may_read_text refuses."
+  - id: M-EVL-064
+    principal: P-BUILDER
+    resource: a skill check whose candidate text a skill search wrote from an org-visible agent and dataset, next to a check with ordinary text
+    action: read the check
+    entry_point: SkillCheckService.read
+    expected: allowed
+    source:
+      - R-243
+      - plan §3.3 skill search text, a rule inside the service
+      - plan §6 M0 characterization tests (evals)
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_evals.py::test_evals_matrix[M-EVL-064]
+    note: "The allowed partner of M-EVL-063, M-EVL-065 and M-EVL-066: every gate holds and the text is shown. The runs:view clause of may_read_text is not pinned here: SkillCheckService.read already refuses a caller without runs:view before the text is considered."
+    filled_by: agent:new-rules-filler
+    status: verified
+    verified_by: agent:evals-matrix-verifier
+    disagreements: []
+    evidence:
+      - ref: backend/app/services/skill_search_access.py:65
+        shows: "Builder holds runs:view."
+      - ref: backend/app/services/skill_search_access.py:66
+        shows: "Builder may edit an org-visible skill."
+      - ref: backend/app/services/skill_search_access.py:67
+        shows: "Builder may run the search's agent and its dataset."
+  - id: M-EVL-065
+    principal: P-KEY-NARROW
+    resource: a skill check whose candidate text a skill search wrote, read through a key that holds every gate except agents:run
+    action: read the check
+    entry_point: SkillCheckService.read
+    expected: filtered_out
+    source:
+      - R-243
+      - plan §3.3 skill search text, a rule inside the service
+      - plan §6 M0 characterization tests (evals)
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_evals.py::test_evals_matrix[M-EVL-065]
+    note: "The key passes runs:view and skills:edit, so only the agent gate hides the text."
+    filled_by: agent:new-rules-filler
+    status: verified
+    verified_by: agent:evals-matrix-verifier
+    disagreements: []
+    evidence:
+      - ref: backend/app/services/skill_search_access.py:67
+        shows: "The search's agent must be one the caller may run."
+      - ref: backend/app/services/skill_search_access.py:47
+        shows: "runs_search_source refuses a caller who may not run the agent."
+  - id: M-EVL-066
+    principal: P-KEY-NARROW
+    resource: a skill check whose candidate text a skill search wrote, read through a key that holds every gate except datasets:run
+    action: read the check
+    entry_point: SkillCheckService.read
+    expected: filtered_out
+    source:
+      - R-243
+      - plan §3.3 skill search text, a rule inside the service
+      - plan §6 M0 characterization tests (evals)
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_evals.py::test_evals_matrix[M-EVL-066]
+    note: "The key passes runs:view, skills:edit and agents:run, so only the dataset gate hides the text."
+    filled_by: agent:new-rules-filler
+    status: verified
+    verified_by: agent:evals-matrix-verifier
+    disagreements: []
+    evidence:
+      - ref: backend/app/services/skill_search_access.py:67
+        shows: "The search's dataset must be one the caller may run."
+      - ref: backend/app/services/skill_search_access.py:54
+        shows: "runs_search_source refuses a caller who may not run the dataset."

@@ -26,6 +26,7 @@ from collections.abc import AsyncGenerator, Awaitable, Callable
 from contextlib import asynccontextmanager
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
+from decimal import Decimal
 from typing import Literal
 from unittest.mock import AsyncMock, MagicMock, patch
 from uuid import UUID
@@ -45,14 +46,17 @@ from app.db.models.agent import Agent
 from app.db.models.agent_embed import AgentEmbed
 from app.db.models.agent_exposure import AgentExposure
 from app.db.models.agent_run import AgentRun, ApprovalStatus, RunStatus, ToolApproval
+from app.db.models.channel_binding_request import BindingRequestKind
 from app.db.models.channel_bot import ChannelBot
 from app.db.models.channel_identity import ChannelIdentity
 from app.db.models.channel_observation import ChannelObservation
 from app.db.models.channel_prompt import APPROVAL, ChannelPrompt
 from app.db.models.discord_role_mapping import DiscordRoleMapping
+from app.db.models.notification import Notification, NotificationEventType
 from app.db.models.resource_grant import GrantLevel, Visibility
 from app.repositories import (
     agent_embed_repo,
+    agent_environment_repo,
     agent_exposure_repo,
     channel_identity_repo,
     channel_prompt_repo,
@@ -61,7 +65,8 @@ from app.repositories import (
     group_repo,
 )
 from app.schemas.agent_embed import EmbedCreate, EmbedRead, EmbedUpdate
-from app.schemas.agent_exposure import ExposureCreate
+from app.schemas.agent_exposure import ExposureCreate, ExposureUpdate
+from app.schemas.channel_binding_request import BindingDeferred
 from app.schemas.channel_observer import ChannelObservationConfig
 from app.services.access import publisher_context
 from app.services.agent_embed import AgentEmbedService
@@ -69,18 +74,20 @@ from app.services.agent_exposure import AgentExposureService
 from app.services.agent_registry import AgentRegistryService
 from app.services.agent_runner import AgentRunnerService
 from app.services.approvals import ApprovalService
+from app.services.channel_binding_requests import ChannelBindingRequestService, file_request
 from app.services.channel_link import ChannelLinkService
 from app.services.channels import continuation, observation
 from app.services.channels.base import IncomingMessage, IncomingPress, press_value
 from app.services.channels.mentions import ChannelAgentRouter
 from app.services.channels.prompts import NOT_YOURS, ChannelPrompts
 from app.services.discord_role_mapping import DiscordRoleMappingService
+from app.services.notification_center import NotificationCenterService
 from app.services.session import SessionService
 from app.services.voice.session import still_allowed
 from app.services.voice.starter import VoiceCaller
 from app.worker.jobs import AnalyzeChannel
 from tests.integration import authz_matrix
-from tests.integration.authz_world import Outcome, World, outcome
+from tests.integration.authz_world import FILTERED_OUT, Outcome, World, outcome
 
 pytestmark = [pytest.mark.anyio, pytest.mark.security]
 
@@ -295,9 +302,11 @@ async def _still_allowed(w: World, caller: VoiceCaller, agent: Agent) -> Outcome
 
 async def _exposure(w: World, binder: str, agent: Agent) -> AgentExposure:
     """`binder` binds `agent` to a new Slack bot; the binding's row."""
-    return await AgentExposureService(w.db).create(
+    bound = await AgentExposureService(w.db).create(
         await w.setup_ctx(binder), agent.id, ExposureCreate(channel_bot_id=(await _bot(w)).id)
     )
+    assert isinstance(bound, AgentExposure)
+    return bound
 
 
 def _participation(w: World) -> ChannelObservationConfig:
@@ -667,6 +676,7 @@ async def _(w: World) -> Outcome:
     exposure = await AgentExposureService(w.db).create(
         await w.setup_ctx("P-OWNER"), theirs.id, ExposureCreate(channel_bot_id=bot.id)
     )
+    assert isinstance(exposure, AgentExposure)
     mine = await w.agent("P-BUILDER", PRIVATE)
     ctx = await w.ctx("P-BUILDER")
     return await outcome(lambda: AgentExposureService(w.db).delete(ctx, mine.id, exposure.id))
@@ -892,8 +902,8 @@ async def _(w: World) -> Outcome:
     ctx = await w.ctx("P-APP-ADMIN-MEMBER")
     config = _participation(w)
     await observation.validate_configuration(w.db, ctx, exposure, config)
-    # What `AgentExposureService.update` stores once that passes (F-331 keeps its own
-    # audit write from completing, so the stored state is written as it writes it).
+    # What `AgentExposureService.update` stores once that passes; M-CHN-068 runs the update
+    # itself, this case is about the analysis that follows.
     await agent_exposure_repo.update(
         w.db,
         exposure=exposure,
@@ -1015,6 +1025,271 @@ async def _(w: World) -> Outcome:
     parked = await _parked_in_chat(w, "P-MEMBER", "platform")
     await _decide(w, parked, "P-MEMBER")
     return await _continue_in_chat(w, "P-MEMBER", parked, decider="P-MEMBER")
+
+
+async def _public_bot(w: World) -> ChannelBot:
+    """A bot that answers unlinked direct messages, in an organization with a spending cap.
+
+    The cap is what `refuse_without_ceiling` asks for, so the binding checks reached
+    after it are the ones a case is about.
+    """
+    w.org_a.monthly_budget_usd = Decimal("100")
+    bot = ChannelBot(
+        organization_id=w.org_a.id,
+        platform="whatsapp",
+        name="Hotline",
+        token_encrypted="sealed",
+        access_policy={"answer_unlinked_direct": True},
+    )
+    w.db.add(bot)
+    await w.db.flush()
+    return bot
+
+
+async def _bind_public(w: World, principal: str, agent: Agent, bot: ChannelBot) -> Outcome:
+    """`principal` binds `agent` to `bot`; a request filed instead of a binding is `filtered_out`."""
+    ctx = await w.ctx(principal)
+
+    async def bind() -> object:
+        answer = await AgentExposureService(w.db).create(
+            ctx, agent.id, ExposureCreate(channel_bot_id=bot.id)
+        )
+        bound = await agent_exposure_repo.bound_to_bot(w.db, channel_bot_id=bot.id)
+        if isinstance(answer, BindingDeferred):
+            assert bound is None, "a request was filed and the binding was made as well"
+            return FILTERED_OUT
+        assert bound is not None and bound.id == answer.id
+        return answer
+
+    return await outcome(bind)
+
+
+async def _paused_public_binding(w: World, agent: Agent, bot: ChannelBot) -> AgentExposure:
+    """A binding of `agent` on `bot` that P-ADMIN made and paused, which pausing applies at once."""
+    admin = await w.setup_ctx("P-ADMIN")
+    service = AgentExposureService(w.db)
+    exposure = await service.create(admin, agent.id, ExposureCreate(channel_bot_id=bot.id))
+    assert isinstance(exposure, AgentExposure)
+    paused = await service.update(admin, agent.id, exposure.id, ExposureUpdate(is_active=False))
+    assert isinstance(paused, AgentExposure) and not paused.is_active
+    return paused
+
+
+async def _resume(w: World, principal: str, agent: Agent, exposure: AgentExposure) -> Outcome:
+    """`principal` resumes a paused binding; a request filed instead leaves it paused."""
+    ctx = await w.ctx(principal)
+
+    async def resume() -> object:
+        answer = await AgentExposureService(w.db).update(
+            ctx, agent.id, exposure.id, ExposureUpdate(is_active=True)
+        )
+        await w.db.refresh(exposure)
+        if isinstance(answer, BindingDeferred):
+            assert not exposure.is_active, "a request was filed and the binding resumed as well"
+            return FILTERED_OUT
+        assert exposure.is_active
+        return answer
+
+    return await outcome(resume)
+
+
+async def _pending_request(w: World, requester: str, agent: Agent, bot: ChannelBot) -> UUID:
+    """A pending request to bind `agent` to `bot`, filed by `requester` as `file_request` files it."""
+    request = await file_request(
+        w.db,
+        await w.setup_ctx(requester),
+        bot_id=bot.id,
+        agent_id=agent.id,
+        kind=BindingRequestKind.BIND,
+    )
+    return request.id
+
+
+async def _requests_of(
+    w: World, principal: str, agent: Agent, target: UUID, control: UUID
+) -> Outcome:
+    """Whether the agent's pending requests, as `principal` reads them, include `target`."""
+    ctx = await w.ctx(principal)
+
+    async def listing() -> object:
+        reads = await ChannelBindingRequestService(w.db).list_for_agent(ctx, agent.id)
+        listed = {read.id for read in reads}
+        assert control in listed, "the listing left out its control request"
+        return reads if target in listed else FILTERED_OUT
+
+    return await outcome(listing)
+
+
+async def _notice(w: World, recipient: str, event: NotificationEventType) -> Notification:
+    row = Notification(
+        id=uuid.uuid4(),
+        organization_id=w.org_a.id,
+        recipient_user_id=w.users[recipient].id,
+        event_type=event.value,
+        occurrence_id=f"occ-{uuid.uuid4().hex[:8]}",
+        summary="Something happened",
+        in_app_visible=True,
+    )
+    w.db.add(row)
+    await w.db.flush()
+    return row
+
+
+async def _inbox_shows(
+    w: World, principal: str, target: Notification, control: Notification
+) -> Outcome:
+    """Whether `principal`'s inbox lists `target`, against a control row it must list."""
+    ctx = await w.ctx(principal)
+
+    async def listing() -> object:
+        rows, _, _ = await NotificationCenterService(w.db).list_inbox(ctx, after=None, limit=50)
+        listed = {row.id for row in rows}
+        assert control.id in listed, "the inbox left out its control notice"
+        return rows if target.id in listed else FILTERED_OUT
+
+    return await outcome(listing)
+
+
+@case("M-CHN-056")
+async def _(w: World) -> Outcome:
+    agent = await w.agent("P-BUILDER", PRIVATE)
+    return await _bind_public(w, "P-BUILDER", agent, await _public_bot(w))
+
+
+@case("M-CHN-057")
+async def _(w: World) -> Outcome:
+    agent = await w.agent("P-BUILDER", PRIVATE)
+    return await _bind_public(w, "P-ADMIN", agent, await _public_bot(w))
+
+
+@case("M-CHN-058")
+async def _(w: World) -> Outcome:
+    agent = await w.agent("P-BUILDER", PRIVATE)
+    exposure = await _paused_public_binding(w, agent, await _public_bot(w))
+    return await _resume(w, "P-BUILDER", agent, exposure)
+
+
+@case("M-CHN-059")
+async def _(w: World) -> Outcome:
+    agent = await w.agent("P-BUILDER", PRIVATE)
+    exposure = await _paused_public_binding(w, agent, await _public_bot(w))
+    return await _resume(w, "P-ADMIN", agent, exposure)
+
+
+@case("M-CHN-060")
+async def _(w: World) -> Outcome:
+    agent = await w.agent("P-BUILDER", PRIVATE)
+    request_id = await _pending_request(w, "P-BUILDER", agent, await _public_bot(w))
+    ctx = await w.ctx("P-BUILDER")
+    return await outcome(lambda: ChannelBindingRequestService(w.db).decline(ctx, request_id))
+
+
+@case("M-CHN-061")
+async def _(w: World) -> Outcome:
+    agent = await w.agent("P-BUILDER", PRIVATE)
+    request_id = await _pending_request(w, "P-BUILDER", agent, await _public_bot(w))
+    ctx = await w.ctx("P-ADMIN")
+    return await outcome(lambda: ChannelBindingRequestService(w.db).approve(ctx, request_id))
+
+
+@case("M-CHN-062")
+async def _(w: World) -> Outcome:
+    agent = await w.agent("P-BUILDER", PRIVATE)
+    bot = await _public_bot(w)
+    own = await _pending_request(w, "P-BUILDER", agent, bot)
+    theirs = await _pending_request(w, "P-OWNER", agent, bot)
+    return await _requests_of(w, "P-BUILDER", agent, theirs, own)
+
+
+@case("M-CHN-063")
+async def _(w: World) -> Outcome:
+    agent = await w.agent("P-BUILDER", PRIVATE)
+    bot = await _public_bot(w)
+    own = await _pending_request(w, "P-BUILDER", agent, bot)
+    theirs = await _pending_request(w, "P-OWNER", agent, bot)
+    return await _requests_of(w, "P-ADMIN", agent, theirs, own)
+
+
+@case("M-CHN-064")
+async def _(w: World) -> Outcome:
+    asked = await _notice(w, "P-MEMBER", NotificationEventType.CHANNEL_BINDING_REQUESTED)
+    control = await _notice(w, "P-MEMBER", NotificationEventType.BUDGET_EXCEEDED)
+    return await _inbox_shows(w, "P-MEMBER", asked, control)
+
+
+@case("M-CHN-065")
+async def _(w: World) -> Outcome:
+    asked = await _notice(w, "P-ADMIN", NotificationEventType.CHANNEL_BINDING_REQUESTED)
+    control = await _notice(w, "P-ADMIN", NotificationEventType.BUDGET_EXCEEDED)
+    return await _inbox_shows(w, "P-ADMIN", asked, control)
+
+
+async def _move_and_resume(w: World, principal: str) -> Outcome:
+    """`principal` moves a paused public binding to another environment and resumes it in one change."""
+    agent = await w.agent("P-BUILDER", PRIVATE)
+    assert agent.current_version_id is not None
+    exposure = await _paused_public_binding(w, agent, await _public_bot(w))
+    environment = await agent_environment_repo.create(
+        w.db,
+        organization_id=w.org_a.id,
+        agent_id=agent.id,
+        name="staging",
+        version_id=agent.current_version_id,
+    )
+    ctx = await w.ctx(principal)
+    return await outcome(
+        lambda: AgentExposureService(w.db).update(
+            ctx,
+            agent.id,
+            exposure.id,
+            ExposureUpdate(is_active=True, environment_id=environment.id),
+        ),
+        refused_by="as two requests",
+    )
+
+
+@case("M-CHN-066")
+async def _(w: World) -> Outcome:
+    return await _move_and_resume(w, "P-BUILDER")
+
+
+@case("M-CHN-067")
+async def _(w: World) -> Outcome:
+    return await _move_and_resume(w, "P-ADMIN")
+
+
+@case("M-CHN-068")
+async def _(w: World) -> Outcome:
+    agent = await w.agent("P-OWNER", ORG)
+    exposure = await _exposure(w, "P-OWNER", agent)
+    ctx = await w.ctx("P-APP-ADMIN-MEMBER")
+    result = await outcome(
+        lambda: AgentExposureService(w.db).update(
+            ctx, agent.id, exposure.id, ExposureUpdate(observation=_participation(w))
+        )
+    )
+    if result == "allowed":
+        await w.db.refresh(exposure)
+        assert exposure.observation_user_id == ctx.user_id
+        assert exposure.observation is not None
+        assert exposure.observation["enabled"] is True
+    return result
+
+
+@case("M-CHN-069")
+async def _(w: World) -> Outcome:
+    agent = await w.agent("P-BUILDER", PRIVATE)
+    exposure = await _exposure(w, "P-BUILDER", agent)
+    ctx = await w.ctx("P-BUILDER")
+    result = await _refused_with(
+        lambda: AgentExposureService(w.db).update(
+            ctx, agent.id, exposure.id, ExposureUpdate(observation=_participation(w))
+        ),
+        "requires Manage channels",
+    )
+    await w.db.refresh(exposure)
+    assert exposure.observation_user_id is None
+    return result
 
 
 @pytest.mark.parametrize("case_id", list(MATRIX))

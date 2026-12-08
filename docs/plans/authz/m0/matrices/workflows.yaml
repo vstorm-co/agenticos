@@ -1,7 +1,7 @@
 meta:
   kind: matrix
   schema_version: 1
-  commit: ec18eab3cf
+  commit: 10fb1a8ceb
   scope: "Workflows: edit, run and cancel; the starter is checked again at every node (PrincipalRevokedError)"
   prefix: WF
 # Read README.md before adding a case.
@@ -961,3 +961,383 @@ entries:
         shows: _may_cancel allows anyone who may edit the workflow.
       - ref: backend/app/core/permissions.py:436
         shows: Member holds workflows:edit at OWN.
+  - id: M-WF-043
+    principal: P-MEMBER
+    resource: pending request of a workflow step that names P-MEMBER as the only approver
+    action: decide the request
+    entry_point: WorkflowApprovalService.decide
+    expected: allowed
+    source:
+      - R-244
+      - R-245
+      - plan §3.3 workflow approvals and App task runs, rules inside the service
+      - plan §6 M0 characterization tests (workflows)
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_workflows.py::test_workflows_matrix[M-WF-043]
+    filled_by: agent:new-rules-filler
+    status: verified
+    verified_by: agent:workflows-matrix-verifier
+    disagreements: []
+    evidence:
+      - ref: backend/app/services/workflow_execution/approvals.py:216
+        shows: "Without approvals:decide only a personal session passes; the Member's own session is one."
+      - ref: backend/app/services/workflow_execution/approvals.py:182
+        shows: "_eligible: a named approver in a personal session may decide."
+  - id: M-WF-044
+    principal: P-MEMBER
+    resource: pending request that names only P-OWNER
+    action: decide the request
+    entry_point: WorkflowApprovalService.decide
+    expected: not_found
+    source:
+      - R-244
+      - plan §3.3 workflow approvals and App task runs, rules inside the service
+      - plan §6 M0 characterization tests (workflows)
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_workflows.py::test_workflows_matrix[M-WF-044]
+    note: "The partner of M-WF-043: the same Member and the same session, a request that names someone else."
+    filled_by: agent:new-rules-filler
+    status: verified
+    verified_by: agent:workflows-matrix-verifier
+    disagreements: []
+    evidence:
+      - ref: backend/app/services/workflow_execution/approvals.py:222
+        shows: "A caller without approvals:decide who is not named is told the request does not exist."
+  - id: M-WF-045
+    principal: P-OPERATOR
+    resource: pending request that names only P-OWNER
+    action: decide the request
+    entry_point: WorkflowApprovalService.decide
+    expected: authorization_error
+    source:
+      - R-244
+      - plan §3.3 workflow approvals and App task runs, rules inside the service
+      - plan §6 M0 characterization tests (workflows)
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_workflows.py::test_workflows_matrix[M-WF-045]
+    note: "approvals:decide is not enough when the request names approvers."
+    filled_by: agent:new-rules-filler
+    status: verified
+    verified_by: agent:workflows-matrix-verifier
+    disagreements: []
+    evidence:
+      - ref: backend/app/services/workflow_execution/approvals.py:229
+        shows: "A queue operator who is not a named approver (or in a named group) is refused."
+      - ref: backend/app/services/workflow_execution/approvals.py:182
+        shows: "_eligible: with approvers named, the caller must be among them whatever the role."
+  - id: M-WF-046
+    principal: P-OPERATOR
+    resource: pending request that names nobody
+    action: decide the request
+    entry_point: WorkflowApprovalService.decide
+    expected: allowed
+    source:
+      - R-244
+      - plan §3.3 workflow approvals and App task runs, rules inside the service
+      - plan §6 M0 characterization tests (workflows)
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_workflows.py::test_workflows_matrix[M-WF-046]
+    note: "The partner of M-WF-045."
+    filled_by: agent:new-rules-filler
+    status: verified
+    verified_by: agent:workflows-matrix-verifier
+    disagreements: []
+    evidence:
+      - ref: backend/app/services/workflow_execution/approvals.py:182
+        shows: "_eligible: a request naming no approver or group is open to every holder of approvals:decide."
+  - id: M-WF-047
+    principal: P-OPERATOR
+    resource: pending request that names a group P-OPERATOR belongs to
+    action: decide the request
+    entry_point: WorkflowApprovalService.decide
+    expected: allowed
+    source:
+      - R-244
+      - plan §3.3 workflow approvals and App task runs, rules inside the service
+      - plan §6 M0 characterization tests (workflows)
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_workflows.py::test_workflows_matrix[M-WF-047]
+    filled_by: agent:new-rules-filler
+    status: verified
+    verified_by: agent:workflows-matrix-verifier
+    disagreements: []
+    evidence:
+      - ref: backend/app/services/workflow_execution/approvals.py:182
+        shows: "_eligible: a member of a named group who holds approvals:decide is an approver."
+  - id: M-WF-048
+    principal: P-MEMBER
+    resource: pending request that names only P-OWNER, next to one that names P-MEMBER
+    action: list the workflow approval queue
+    entry_point: WorkflowApprovalService.queue
+    expected: filtered_out
+    source:
+      - R-244
+      - plan §3.3 workflow approvals and App task runs, rules inside the service
+      - plan §6 M0 characterization tests (workflows)
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_workflows.py::test_workflows_matrix[M-WF-048]
+    note: "The queue shows the request that names P-MEMBER (the control) and leaves out the other."
+    filled_by: agent:new-rules-filler
+    status: verified
+    verified_by: agent:workflows-matrix-verifier
+    disagreements: []
+    evidence:
+      - ref: backend/app/services/workflow_execution/approvals.py:156
+        shows: "Without approvals:decide the queue is narrowed to the requests that name the caller."
+      - ref: backend/app/services/workflow_execution/approvals.py:140
+        shows: "The queue is open to a personal session without approvals:decide."
+  - id: M-WF-049
+    principal: P-KEY-CONSENT
+    resource: pending request that names P-MEMBER, the key's issuer
+    action: decide the request, with the context of a key that holds personal:consent
+    entry_point: WorkflowApprovalService.decide
+    expected: authorization_error
+    source:
+      - R-245
+      - plan §3.3 workflow approvals and App task runs, rules inside the service
+      - plan §6 M0 characterization tests (workflows)
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_workflows.py::test_workflows_matrix[M-WF-049]
+    note: "The key acts in person (acts_in_person holds), so the api_key_id and key_scopes conditions refuse it; each alone is enough, so deleting either one leaves the case passing (deleting both turns the answer into allowed). The decide gate at approvals.py:216 is not pinned: _eligible refuses the same credential, so deleting the gate alone changes nothing. The routes refuse every key before the service runs (deps.py:664, the approvals routes are neither public nor platform-tools routes), so the context is handed to the service directly. M-WF-051 is the same request in the issuer's own session."
+    filled_by: agent:new-rules-filler
+    status: verified
+    verified_by: agent:workflows-matrix-verifier
+    disagreements: []
+    evidence:
+      - ref: backend/app/services/workflow_execution/approvals.py:60
+        shows: "Any API key is refused as a personal session, even one that acts in person through personal:consent."
+      - ref: backend/app/services/workflow_execution/approvals.py:61
+        shows: "A context carrying key scopes is refused as well, which covers a key by itself."
+      - ref: backend/app/services/workflow_execution/approvals.py:217
+        shows: "The decide gate refuses this credential too, but _eligible (line 182) repeats the refusal, so no case pins the gate alone."
+  - id: M-WF-050
+    principal: P-IMPERSONATED
+    resource: pending request that names P-MEMBER, the impersonated person
+    action: decide the request in an impersonation session
+    entry_point: POST /api/v1/workflow-approvals/{approval_id}
+    expected: authorization_error
+    source:
+      - R-245
+      - plan §3.3 workflow approvals and App task runs, rules inside the service
+      - plan §6 M0 characterization tests (workflows)
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_workflows.py::test_workflows_matrix[M-WF-050]
+    note: "An administrator cannot answer for the person they impersonate; M-WF-051 is the same request in P-MEMBER's own session. The decide gate at approvals.py:216 is not pinned: _eligible refuses the same session, so deleting the gate alone changes nothing."
+    filled_by: agent:new-rules-filler
+    status: verified
+    verified_by: agent:workflows-matrix-verifier
+    disagreements: []
+    evidence:
+      - ref: backend/app/services/workflow_execution/approvals.py:63
+        shows: "An impersonated session is refused as a personal session."
+      - ref: backend/app/services/workflow_execution/approvals.py:217
+        shows: "The decide gate refuses this credential too, but _eligible (line 182) repeats the refusal, so no case pins the gate alone."
+  - id: M-WF-051
+    principal: P-MEMBER
+    resource: pending request that names P-MEMBER
+    action: decide the request over HTTP in their own session
+    entry_point: POST /api/v1/workflow-approvals/{approval_id}
+    expected: allowed
+    source:
+      - R-245
+      - plan §3.3 workflow approvals and App task runs, rules inside the service
+      - plan §6 M0 characterization tests (workflows)
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_workflows.py::test_workflows_matrix[M-WF-051]
+    note: "The allowed partner of M-WF-049 and M-WF-050."
+    filled_by: agent:new-rules-filler
+    status: verified
+    verified_by: agent:workflows-matrix-verifier
+    disagreements: []
+    evidence:
+      - ref: backend/app/services/workflow_execution/approvals.py:59
+        shows: "A signed-in session with no key scopes, no source conversation and no impersonation is a personal session."
+  - id: M-WF-052
+    principal: P-MEMBER
+    resource: App task run of an org-visible workflow, executed by P-OWNER, with no project
+    action: read the run
+    entry_point: WorkflowExecutionService.get
+    expected: not_found
+    source:
+      - R-235
+      - plan §3.3 workflow approvals and App task runs, rules inside the service
+      - plan §6 M0 characterization tests (workflows)
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_workflows.py::test_workflows_matrix[M-WF-052]
+    note: "The run's workflow is readable to P-MEMBER (M-WF-001): the task rule alone refuses."
+    filled_by: agent:new-rules-filler
+    status: verified
+    verified_by: agent:workflows-matrix-verifier
+    disagreements: []
+    evidence:
+      - ref: backend/app/services/access.py:264
+        shows: "With no project only the run's execution principal reads it, once runs:view does not apply."
+      - ref: backend/app/services/workflow_execution/facade.py:1627
+        shows: "A run the task rules refuse answers WorkflowRunNotFoundError."
+  - id: M-WF-053
+    principal: P-MEMBER
+    resource: App task run of an org-visible workflow, executed by P-MEMBER, with no project
+    action: read the run
+    entry_point: WorkflowExecutionService.get
+    expected: allowed
+    source:
+      - R-235
+      - plan §3.3 workflow approvals and App task runs, rules inside the service
+      - plan §6 M0 characterization tests (workflows)
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_workflows.py::test_workflows_matrix[M-WF-053]
+    note: "The allowed partner of M-WF-052."
+    filled_by: agent:new-rules-filler
+    status: verified
+    verified_by: agent:workflows-matrix-verifier
+    disagreements: []
+    evidence:
+      - ref: backend/app/services/access.py:265
+        shows: "The execution principal reads their own App task run."
+  - id: M-WF-054
+    principal: P-OPERATOR
+    resource: App task run of an org-visible workflow, executed by P-OWNER, with no project
+    action: read the run
+    entry_point: WorkflowExecutionService.get
+    expected: allowed
+    source:
+      - R-235
+      - plan §3.3 workflow approvals and App task runs, rules inside the service
+      - plan §6 M0 characterization tests (workflows)
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_workflows.py::test_workflows_matrix[M-WF-054]
+    note: "P-OPERATOR holds runs:view at ALL and Member does not; M-WF-052 is the same run for P-MEMBER."
+    filled_by: agent:new-rules-filler
+    status: verified
+    verified_by: agent:workflows-matrix-verifier
+    disagreements: []
+    evidence:
+      - ref: backend/app/services/access.py:262
+        shows: "runs:view reads every App task run."
+  - id: M-WF-055
+    principal: P-MEMBER
+    resource: App task run in a private project owned by P-OWNER, executed by P-OWNER
+    action: read the run
+    entry_point: WorkflowExecutionService.get
+    expected: not_found
+    source:
+      - R-235
+      - plan §3.3 workflow approvals and App task runs, rules inside the service
+      - plan §6 M0 characterization tests (workflows)
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_workflows.py::test_workflows_matrix[M-WF-055]
+    filled_by: agent:new-rules-filler
+    status: verified
+    verified_by: agent:workflows-matrix-verifier
+    disagreements: []
+    evidence:
+      - ref: backend/app/services/access.py:266
+        shows: "A run with a project is read by whoever can view the project."
+      - ref: backend/app/services/access.py:267
+        shows: "The project view decision refuses P-MEMBER a private project they have no grant on."
+  - id: M-WF-056
+    principal: P-MEMBER
+    resource: App task run in an org-visible project owned by P-OWNER, executed by P-OWNER
+    action: read the run
+    entry_point: WorkflowExecutionService.get
+    expected: allowed
+    source:
+      - R-235
+      - plan §3.3 workflow approvals and App task runs, rules inside the service
+      - plan §6 M0 characterization tests (workflows)
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_workflows.py::test_workflows_matrix[M-WF-056]
+    note: "The allowed partner of M-WF-055."
+    filled_by: agent:new-rules-filler
+    status: verified
+    verified_by: agent:workflows-matrix-verifier
+    disagreements: []
+    evidence:
+      - ref: backend/app/services/access.py:267
+        shows: "The project view decision admits P-MEMBER an org-visible project."
+  - id: M-WF-057
+    principal: P-MEMBER
+    resource: App task run executed by P-OWNER, next to one executed by P-MEMBER
+    action: list workflow runs
+    entry_point: WorkflowExecutionService.list
+    expected: filtered_out
+    source:
+      - R-235
+      - plan §3.3 workflow approvals and App task runs, rules inside the service
+      - plan §6 M0 characterization tests (workflows)
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_workflows.py::test_workflows_matrix[M-WF-057]
+    note: "The listing shows P-MEMBER's own task run (the control) and leaves out the other's."
+    filled_by: agent:new-rules-filler
+    status: verified
+    verified_by: agent:workflows-matrix-verifier
+    disagreements: []
+    evidence:
+      - ref: backend/app/services/workflow_execution/facade.py:1177
+        shows: "The listing's reader without runs:view carries only the caller's own user id and visible projects."
+      - ref: backend/app/services/workflow_execution/facade.py:1160
+        shows: "list passes the reader to the repository as a filter."
+  - id: M-WF-058
+    principal: P-OPERATOR
+    resource: App task run executed by P-OWNER, next to one executed by P-OPERATOR
+    action: list workflow runs
+    entry_point: WorkflowExecutionService.list
+    expected: allowed
+    source:
+      - R-235
+      - plan §3.3 workflow approvals and App task runs, rules inside the service
+      - plan §6 M0 characterization tests (workflows)
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_workflows.py::test_workflows_matrix[M-WF-058]
+    note: "The allowed partner of M-WF-057."
+    filled_by: agent:new-rules-filler
+    status: verified
+    verified_by: agent:workflows-matrix-verifier
+    disagreements: []
+    evidence:
+      - ref: backend/app/services/workflow_execution/facade.py:1172
+        shows: "A holder of runs:view reads every App task run in the listing."
+  - id: M-WF-059
+    principal: P-MEMBER
+    resource: App task run in a private project owned by P-OWNER, next to one executed by P-MEMBER
+    action: list workflow runs
+    entry_point: WorkflowExecutionService.list
+    expected: filtered_out
+    source:
+      - R-235
+      - plan §3.3 workflow approvals and App task runs, rules inside the service
+      - plan §6 M0 characterization tests (workflows)
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_workflows.py::test_workflows_matrix[M-WF-059]
+    filled_by: agent:new-rules-filler
+    status: verified
+    verified_by: agent:workflows-matrix-verifier
+    disagreements: []
+    evidence:
+      - ref: backend/app/services/workflow_execution/facade.py:1177
+        shows: "The reader names only the projects the caller may view."
+      - ref: backend/app/services/workflow_execution/facade.py:1160
+        shows: "list passes the reader to the repository as a filter."
+  - id: M-WF-060
+    principal: P-KEY-CONSENT
+    resource: the workflow approval queue, with a pending request that names P-MEMBER
+    action: list the queue, with the context of a key that holds personal:consent
+    entry_point: WorkflowApprovalService.queue
+    expected: authorization_error
+    source:
+      - R-244
+      - R-245
+      - plan §3.3 workflow approvals and App task runs, rules inside the service
+      - plan §6 M0 characterization tests (workflows)
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_workflows.py::test_workflows_matrix[M-WF-060]
+    note: "The listing counterpart of M-WF-049, with the same two overlapping conditions."
+    filled_by: agent:new-rules-filler
+    status: verified
+    verified_by: agent:workflows-matrix-verifier
+    disagreements: []
+    evidence:
+      - ref: backend/app/services/workflow_execution/approvals.py:140
+        shows: "Without approvals:decide the queue is open only to a personal session, and a key never is one."
+      - ref: backend/app/services/workflow_execution/approvals.py:60
+        shows: "Any API key is refused as a personal session."

@@ -1,7 +1,7 @@
 meta:
   kind: matrix
   schema_version: 1
-  commit: ec18eab3cf
+  commit: 10fb1a8ceb
   scope: 'Published pages: who may edit, confirm data, change the owner and read which version; public links; a departed page owner'
   prefix: ART
 # Read README.md before adding a case.

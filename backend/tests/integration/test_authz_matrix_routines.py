@@ -1074,11 +1074,6 @@ async def _(w: World) -> Outcome:
     return await _review_as_key(w, "P-KEY-CONSENT")
 
 
-@case("M-RTN-062")
-async def _(w: World) -> Outcome:
-    return await _review_as_key(w, "P-KEY-CONSENT")
-
-
 @case("M-RTN-063")
 async def _(w: World) -> Outcome:
     return await _review_as_key(w, "P-KEY-FULL")

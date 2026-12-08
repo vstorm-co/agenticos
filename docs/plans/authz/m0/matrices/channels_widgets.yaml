@@ -1,14 +1,12 @@
 meta:
   kind: matrix
   schema_version: 1
-  commit: ec18eab3cf
+  commit: 10fb1a8ceb
   scope: 'Widgets, public links and channels: publisher authority, a departed publisher becomes viewer, memory routing (#788)'
   prefix: CHN
   not_pinned:
     - id: F-105
       reason: "A docstring and a grep-pin test disagree about which constructors set subject_is_publisher_fallback (two named, four real). It has no allow or refuse answer: no principal, resource or action changes outcome, so there is nothing a case could assert about behaviour. The four setters are each exercised by their own area's cases."
-    - id: F-331
-      reason: "A serialization failure, not an authorization answer: AgentExposureService.update fails for every caller, admin included, when observation is set, so no principal changes the outcome. M-CHN-044 to M-CHN-047 pin the authorization around it by calling validate_configuration and writing the stored state through agent_exposure_repo.update."
 # Read README.md before adding a case.
 entries:
   - id: M-CHN-001
@@ -1084,7 +1082,7 @@ entries:
     finding_ids:
       - F-206
     test: backend/tests/integration/test_authz_matrix_channels_widgets.py::test_channels_widgets_matrix[M-CHN-044]
-    note: "Called directly because AgentExposureService.update cannot complete today: its audit details carry UUIDs (F-331). M-CHN-045 shows what happens to the stored account later; M-CHN-046 and M-CHN-047 are the controls."
+    note: "Called directly, as the first step of the update; M-CHN-068 runs AgentExposureService.update itself. M-CHN-045 shows what happens to the stored account later; M-CHN-046 and M-CHN-047 are the controls."
     filled_by: agent:channels_widgets-matrix-filler-2
     status: verified
     verified_by: agent:channels_widgets-matrix-verifier
@@ -1111,7 +1109,7 @@ entries:
     finding_ids:
       - F-206
     test: backend/tests/integration/test_authz_matrix_channels_widgets.py::test_channels_widgets_matrix[M-CHN-045]
-    note: "The refusal comes before any model call, so nothing is reached. Same app admin as M-CHN-044. The stored state is written with the repository, as update would write it (see F-331); the refusal message is asserted."
+    note: "The refusal comes before any model call, so nothing is reached. Same app admin as M-CHN-044. The stored state is written with the repository, as AgentExposureService.update writes it (M-CHN-068 runs that update itself); the refusal message is asserted."
     filled_by: agent:channels_widgets-matrix-filler-2
     status: verified
     verified_by: agent:channels_widgets-matrix-verifier
@@ -1328,3 +1326,299 @@ entries:
         shows: "A Member holds no approvals:decide; past_own_platform_call lets the run's person continue."
       - ref: backend/app/services/approvals.py:179
         shows: "past_own_platform_call: the run's person, and the park holds their platform call that always asks."
+  - id: M-CHN-056
+    principal: P-BUILDER
+    resource: P-BUILDER's own agent and a bot that answers unlinked direct messages, in an organization with a monthly cap
+    action: bind the agent to the bot
+    entry_point: AgentExposureService.create
+    expected: filtered_out
+    source:
+      - R-250
+      - plan §3.3 channel binding requests, a rule inside the service
+      - plan §6 M0 characterization tests (channels and widgets)
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_channels_widgets.py::test_channels_widgets_matrix[M-CHN-056]
+    note: "The call succeeds and answers a BindingDeferred; the setup asserts nothing was bound. M-CHN-057 is the partner that binds."
+    filled_by: agent:new-rules-filler
+    status: verified
+    verified_by: agent:channels_widgets-matrix-verifier
+    disagreements: []
+    evidence:
+      - ref: backend/app/services/agent_exposure.py:400
+        shows: "Without channels:manage the bind is deferred to a request."
+      - ref: backend/app/services/agent_exposure.py:387
+        shows: "The bot answers unlinked direct messages, so the public-line branch applies."
+  - id: M-CHN-057
+    principal: P-ADMIN
+    resource: P-BUILDER's agent and a bot that answers unlinked direct messages, in an organization with a monthly cap
+    action: bind the agent to the bot
+    entry_point: AgentExposureService.create
+    expected: allowed
+    source:
+      - R-250
+      - plan §3.3 channel binding requests, a rule inside the service
+      - plan §6 M0 characterization tests (channels and widgets)
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_channels_widgets.py::test_channels_widgets_matrix[M-CHN-057]
+    note: "The binding is made and is the bot's binding (asserted)."
+    filled_by: agent:new-rules-filler
+    status: verified
+    verified_by: agent:channels_widgets-matrix-verifier
+    disagreements: []
+    evidence:
+      - ref: backend/app/services/agent_exposure.py:400
+        shows: "A caller with channels:manage skips the deferral and the binding is made."
+      - ref: backend/app/services/agent_exposure.py:411
+        shows: "The exposure row is created."
+  - id: M-CHN-058
+    principal: P-BUILDER
+    resource: a paused binding of P-BUILDER's agent on a bot that answers unlinked direct messages
+    action: resume the binding
+    entry_point: AgentExposureService.update
+    expected: filtered_out
+    source:
+      - R-250
+      - plan §3.3 channel binding requests, a rule inside the service
+      - plan §6 M0 characterization tests (channels and widgets)
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_channels_widgets.py::test_channels_widgets_matrix[M-CHN-058]
+    note: "The binding stays paused and a request is filed (BindingDeferred); M-CHN-059 resumes it."
+    filled_by: agent:new-rules-filler
+    status: verified
+    verified_by: agent:channels_widgets-matrix-verifier
+    disagreements: []
+    evidence:
+      - ref: backend/app/services/agent_exposure.py:531
+        shows: "update defers a resuming change to a request without channels:manage."
+      - ref: backend/app/services/agent_exposure.py:578
+        shows: "_refuse_unbounded_line judges a resume on a bot that answers unlinked direct messages and leaves it to a manager."
+  - id: M-CHN-059
+    principal: P-ADMIN
+    resource: a paused binding of P-BUILDER's agent on a bot that answers unlinked direct messages
+    action: resume the binding
+    entry_point: AgentExposureService.update
+    expected: allowed
+    source:
+      - R-250
+      - plan §3.3 channel binding requests, a rule inside the service
+      - plan §6 M0 characterization tests (channels and widgets)
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_channels_widgets.py::test_channels_widgets_matrix[M-CHN-059]
+    note: "The binding is active afterwards (asserted)."
+    filled_by: agent:new-rules-filler
+    status: verified
+    verified_by: agent:channels_widgets-matrix-verifier
+    disagreements: []
+    evidence:
+      - ref: backend/app/services/agent_exposure.py:531
+        shows: "A caller with channels:manage skips the deferral and the binding is updated."
+  - id: M-CHN-060
+    principal: P-BUILDER
+    resource: pending request of P-BUILDER to bind their agent to a bot that answers unlinked direct messages
+    action: decline the request
+    entry_point: ChannelBindingRequestService.decline
+    expected: authorization_error
+    source:
+      - R-248
+      - plan §3.3 channel binding requests, a rule inside the service
+      - plan §6 M0 characterization tests (channels and widgets)
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_channels_widgets.py::test_channels_widgets_matrix[M-CHN-060]
+    note: "The requester cannot decide their own request; M-CHN-061 is a manager deciding the same request."
+    filled_by: agent:new-rules-filler
+    status: verified
+    verified_by: agent:channels_widgets-matrix-verifier
+    disagreements: []
+    evidence:
+      - ref: backend/app/services/channel_binding_requests.py:256
+        shows: "Deciding a request needs channels:manage."
+      - ref: backend/app/services/channel_binding_requests.py:359
+        shows: "_pending starts with _require_manager, so even the requester is refused."
+  - id: M-CHN-061
+    principal: P-ADMIN
+    resource: pending request of P-BUILDER to bind their agent to a bot that answers unlinked direct messages
+    action: approve the request
+    entry_point: ChannelBindingRequestService.approve
+    expected: allowed
+    source:
+      - R-248
+      - plan §3.3 channel binding requests, a rule inside the service
+      - plan §6 M0 characterization tests (channels and widgets)
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_channels_widgets.py::test_channels_widgets_matrix[M-CHN-061]
+    note: "The allowed partner of M-CHN-060."
+    filled_by: agent:new-rules-filler
+    status: verified
+    verified_by: agent:channels_widgets-matrix-verifier
+    disagreements: []
+    evidence:
+      - ref: backend/app/services/channel_binding_requests.py:256
+        shows: "channels:manage passes the gate and the request is applied."
+  - id: M-CHN-062
+    principal: P-BUILDER
+    resource: P-BUILDER's agent with a pending request of their own and one of P-OWNER
+    action: list the agent's pending binding requests
+    entry_point: ChannelBindingRequestService.list_for_agent
+    expected: filtered_out
+    source:
+      - R-249
+      - plan §3.3 channel binding requests, a rule inside the service
+      - plan §6 M0 characterization tests (channels and widgets)
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_channels_widgets.py::test_channels_widgets_matrix[M-CHN-062]
+    note: "P-OWNER's request is left out; the caller's own is the control and is listed."
+    filled_by: agent:new-rules-filler
+    status: verified
+    verified_by: agent:channels_widgets-matrix-verifier
+    disagreements: []
+    evidence:
+      - ref: backend/app/services/channel_binding_requests.py:316
+        shows: "Without channels:manage the listing is narrowed to the caller's own requests."
+  - id: M-CHN-063
+    principal: P-ADMIN
+    resource: P-BUILDER's agent with a pending request of their own and one of P-OWNER
+    action: list the agent's pending binding requests
+    entry_point: ChannelBindingRequestService.list_for_agent
+    expected: allowed
+    source:
+      - R-249
+      - plan §3.3 channel binding requests, a rule inside the service
+      - plan §6 M0 characterization tests (channels and widgets)
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_channels_widgets.py::test_channels_widgets_matrix[M-CHN-063]
+    note: "The partner of M-CHN-062, asking about the same rows."
+    filled_by: agent:new-rules-filler
+    status: verified
+    verified_by: agent:channels_widgets-matrix-verifier
+    disagreements: []
+    evidence:
+      - ref: backend/app/services/channel_binding_requests.py:316
+        shows: "channels:manage lifts the requester filter, so every pending request on the agent is listed."
+  - id: M-CHN-064
+    principal: P-MEMBER
+    resource: inbox notice that somebody asked to bind an agent to a public bot, next to a budget notice
+    action: list the inbox
+    entry_point: NotificationCenterService.list_inbox
+    expected: filtered_out
+    source:
+      - R-242
+      - plan §3.3 channel binding requests, a rule inside the service
+      - plan §6 M0 characterization tests (channels and widgets)
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_channels_widgets.py::test_channels_widgets_matrix[M-CHN-064]
+    note: "The budget notice is the control and is listed."
+    filled_by: agent:new-rules-filler
+    status: verified
+    verified_by: agent:channels_widgets-matrix-verifier
+    disagreements: []
+    evidence:
+      - ref: backend/app/services/notification_center.py:1524
+        shows: "A channel binding request notice is visible only to a holder of channels:manage."
+  - id: M-CHN-065
+    principal: P-ADMIN
+    resource: inbox notice that somebody asked to bind an agent to a public bot, next to a budget notice
+    action: list the inbox
+    entry_point: NotificationCenterService.list_inbox
+    expected: allowed
+    source:
+      - R-242
+      - plan §3.3 channel binding requests, a rule inside the service
+      - plan §6 M0 characterization tests (channels and widgets)
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_channels_widgets.py::test_channels_widgets_matrix[M-CHN-065]
+    note: "The allowed partner of M-CHN-064."
+    filled_by: agent:new-rules-filler
+    status: verified
+    verified_by: agent:channels_widgets-matrix-verifier
+    disagreements: []
+    evidence:
+      - ref: backend/app/services/notification_center.py:1524
+        shows: "channels:manage shows the notice."
+  - id: M-CHN-066
+    principal: P-BUILDER
+    resource: a paused binding of P-BUILDER's agent on a bot that answers unlinked direct messages, and another environment of the agent
+    action: move the binding to the environment and resume it in one change
+    entry_point: AgentExposureService.update
+    expected: invalid_input
+    source:
+      - R-250
+      - plan §3.3 channel binding requests, a rule inside the service
+      - plan §6 M0 characterization tests (channels and widgets)
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_channels_widgets.py::test_channels_widgets_matrix[M-CHN-066]
+    note: "Refused by the message 'as two requests'; M-CHN-067 makes the same change as a channels manager."
+    filled_by: agent:new-rules-filler
+    status: verified
+    verified_by: agent:channels_widgets-matrix-verifier
+    disagreements: []
+    evidence:
+      - ref: backend/app/services/agent_exposure.py:592
+        shows: "Without channels:manage a change that both moves the environment and resumes is refused as two requests."
+      - ref: backend/app/services/agent_exposure.py:594
+        shows: "The refusal is a BadRequestError naming the environment_id field."
+  - id: M-CHN-067
+    principal: P-ADMIN
+    resource: a paused binding of P-BUILDER's agent on a bot that answers unlinked direct messages, and another environment of the agent
+    action: move the binding to the environment and resume it in one change
+    entry_point: AgentExposureService.update
+    expected: allowed
+    source:
+      - R-250
+      - plan §3.3 channel binding requests, a rule inside the service
+      - plan §6 M0 characterization tests (channels and widgets)
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_channels_widgets.py::test_channels_widgets_matrix[M-CHN-067]
+    note: "The allowed partner of M-CHN-066."
+    filled_by: agent:new-rules-filler
+    status: verified
+    verified_by: agent:channels_widgets-matrix-verifier
+    disagreements: []
+    evidence:
+      - ref: backend/app/services/agent_exposure.py:592
+        shows: "channels:manage skips the combined-change refusal and the update is applied."
+  - id: M-CHN-068
+    principal: P-APP-ADMIN-MEMBER
+    resource: "a channel binding of P-OWNER's org-visible agent to a Slack bot"
+    action: "switch automatic channel participation on through AgentExposureService.update"
+    entry_point: AgentExposureService.update
+    expected: allowed
+    source:
+      - plan §M0 characterization tests (widgets/channels)
+      - R-034
+      - R-035
+      - F-331
+    pinned_as: suspicious
+    finding_ids:
+      - F-206
+    test: backend/tests/integration/test_authz_matrix_channels_widgets.py::test_channels_widgets_matrix[M-CHN-068]
+    note: "The whole update, not its first step as in M-CHN-044. The case asserts the stored execution account is the app admin; M-CHN-069 is the refusal partner."
+    filled_by: agent:f331-filler
+    status: verified
+    verified_by: agent:channels_widgets-matrix-verifier
+    disagreements: []
+    evidence:
+      - ref: backend/app/services/agent_exposure.py:512
+        shows: "update calls validate_configuration on the request context, where the app-admin flag grants channels:manage."
+      - ref: backend/app/services/agent_exposure.py:514
+        shows: "The stored execution account is the caller (observation_user_id)."
+      - ref: backend/app/services/agent_exposure.py:551
+        shows: "The audit details pass the changes through jsonable_encoder, so the update completes with UUIDs in them (F-331); without it this case errors."
+  - id: M-CHN-069
+    principal: P-BUILDER
+    resource: "a channel binding of P-BUILDER's own agent to a Slack bot"
+    action: "switch automatic channel participation on through AgentExposureService.update"
+    entry_point: AgentExposureService.update
+    expected: authorization_error
+    source:
+      - plan §M0 characterization tests (widgets/channels)
+      - R-034
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_channels_widgets.py::test_channels_widgets_matrix[M-CHN-069]
+    note: "The refusal partner of M-CHN-068. The refusal message is asserted and the case checks that no execution account was stored."
+    filled_by: agent:f331-filler
+    status: verified
+    verified_by: agent:channels_widgets-matrix-verifier
+    disagreements: []
+    evidence:
+      - ref: backend/app/services/agent_exposure.py:512
+        shows: "update refuses through validate_configuration before anything is stored."

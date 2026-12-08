@@ -1,7 +1,7 @@
 meta:
   kind: matrix
   schema_version: 1
-  commit: ec18eab3cf
+  commit: 10fb1a8ceb
   scope: "Impersonation: what an app admin acting as a member may and may not do"
   prefix: IMP
 # Read README.md before adding a case.
@@ -638,8 +638,8 @@ entries:
     test: backend/tests/integration/test_authz_matrix_impersonation.py::test_impersonation_matrix[M-IMP-030]
     note: "changed_by: agent:main-merge-fixer. The /action-consents and /sources routes were removed when the two reviews became one access review (#3488, 90fe5e921a), so the old paths now answer a plain not_found. Rewritten against GET /access: RoutineAccessService._human still refuses while current_impersonator() is set. The test asserts the refusal carries the access review's own message. M-IMP-031 is the write."
     filled_by: agent:impersonation-matrix-filler
-    status: draft
-    verified_by: null
+    status: verified
+    verified_by: agent:main-merge-verifier
     evidence:
       - *id001
       - *id002
@@ -660,8 +660,8 @@ entries:
     test: backend/tests/integration/test_authz_matrix_impersonation.py::test_impersonation_matrix[M-IMP-031]
     note: "changed_by: agent:main-merge-fixer. Was a read of GET /sources, which no longer exists (#3488, 90fe5e921a); a read of the one access review is M-IMP-030, so this case now asks the write that approves the sources. Same principal and routine, same owner-only rule (RoutineAccessService._human, refused while impersonating). The test sends a well-formed token because the owner check runs before it is read, and asserts the refusal carries the review's own message."
     filled_by: agent:impersonation-matrix-filler
-    status: draft
-    verified_by: null
+    status: verified
+    verified_by: agent:main-merge-verifier
     evidence:
       - *id001
       - *id002

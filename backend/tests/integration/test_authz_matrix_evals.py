@@ -25,7 +25,7 @@ import pytest
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.permissions import OrgRoleName, Perm
+from app.core.permissions import AuthContext, OrgRoleName, Perm
 from app.db.models.agent import Agent, AgentVersion
 from app.db.models.agent_run import RunStatus, RunSurface
 from app.db.models.case_generation import CaseOrigin, CaseProposal
@@ -39,6 +39,7 @@ from app.db.models.knowledge_base import KnowledgeBase
 from app.db.models.notification import Notification, NotificationEventType
 from app.db.models.resource_grant import GrantLevel, Visibility
 from app.db.models.skill import Skill
+from app.db.models.skill_check import CheckMode, CheckSource, CheckStatus, SearchSource, SkillCheck
 from app.db.models.skill_proposal import ProposalStatus, SkillProposal
 from app.repositories import (
     agent_environment_repo,
@@ -49,8 +50,10 @@ from app.repositories import (
     conversation_repo,
     improvement_repo,
     oauth_repo,
+    skill_check_repo,
     skill_improvement_repo,
 )
+from app.schemas.api_key import ApiKeyCreate
 from app.schemas.dataset import DatasetCaseCreate, DatasetCreate
 from app.schemas.eval_run import EvalRunRequest
 from app.schemas.eval_suite import EvalSuiteCreate, EvalSuiteThreshold
@@ -1319,6 +1322,95 @@ async def _(w: World) -> Outcome:
 @case("M-EVL-062")
 async def _(w: World) -> Outcome:
     return await _skill_evidence(w, [*_SKILL_EVIDENCE_READER, Perm.DATASETS_VIEW])
+
+
+# R-243 may_read_text: a skill search's text is read with every gate of starting the search
+
+_SEARCH_READER = [
+    Perm.RUNS_VIEW,
+    Perm.SKILLS_VIEW,
+    Perm.SKILLS_EDIT,
+    Perm.AGENTS_VIEW,
+    Perm.AGENTS_RUN,
+    Perm.DATASETS_VIEW,
+    Perm.DATASETS_RUN,
+]
+
+
+async def _skill_check(
+    w: World, skill: Skill, content: str, source: SearchSource | None
+) -> SkillCheck:
+    assert skill.latest_version_id is not None
+    return await skill_check_repo.create(
+        w.db,
+        organization_id=w.org_a.id,
+        check=SkillCheck(
+            skill_id=skill.id,
+            base_version_id=skill.latest_version_id,
+            candidate_description="How refunds work.",
+            candidate_content=content,
+            candidate_hash="c" * 64,
+            description_changed=False,
+            mode=CheckMode.QUICK.value,
+            source=CheckSource.SESSION.value,
+            search_source=source,
+            status=CheckStatus.RUNNING.value,
+            expected_usd=Decimal(0),
+            at_most_usd=Decimal(0),
+        ),
+    )
+
+
+async def _search_text(w: World, ctx: AuthContext) -> Outcome:
+    """Whether `ctx` reads the text a skill search wrote into a check, against a text it may always read."""
+    skill = await _skill(w)
+    agent = await w.agent("P-OWNER", ORG)
+    dataset = await _dataset(w)
+    source = SearchSource(agent_id=str(agent.id), dataset_id=str(dataset.id))
+    searched = await _skill_check(w, skill, "written from the dataset", source)
+    plain = await _skill_check(w, skill, "written by a person", None)
+
+    async def read() -> object:
+        service = SkillCheckService(w.db)
+        control = await service.read(ctx, skill.id, plain.id)
+        assert control.candidate.content == "written by a person" and not control.text_hidden
+        shown = await service.read(ctx, skill.id, searched.id)
+        assert shown.text_hidden == (shown.candidate.content == "")
+        return shown if not shown.text_hidden else FILTERED_OUT
+
+    return await outcome(read)
+
+
+async def _narrow_search_reader(w: World, *scopes: Perm) -> AuthContext:
+    """The context of a key P-ADMIN issues for `scopes`, as the key authenticates."""
+    keys = ApiKeyService(w.db)
+    created = await keys.create(
+        await w.setup_ctx("P-ADMIN"), ApiKeyCreate(name="search-reader", scopes=list(scopes))
+    )
+    w.acted_as.add("P-KEY-NARROW")
+    return (await keys.authenticate(created.key)).context
+
+
+@case("M-EVL-063")
+async def _(w: World) -> Outcome:
+    return await _search_text(w, await w.ctx("P-OPERATOR"))
+
+
+@case("M-EVL-064")
+async def _(w: World) -> Outcome:
+    return await _search_text(w, await w.ctx("P-BUILDER"))
+
+
+@case("M-EVL-065")
+async def _(w: World) -> Outcome:
+    scopes = [perm for perm in _SEARCH_READER if perm is not Perm.AGENTS_RUN]
+    return await _search_text(w, await _narrow_search_reader(w, *scopes))
+
+
+@case("M-EVL-066")
+async def _(w: World) -> Outcome:
+    scopes = [perm for perm in _SEARCH_READER if perm is not Perm.DATASETS_RUN]
+    return await _search_text(w, await _narrow_search_reader(w, *scopes))
 
 
 @pytest.mark.parametrize("case_id", list(MATRIX))

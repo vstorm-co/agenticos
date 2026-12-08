@@ -1,7 +1,7 @@
 meta:
   kind: searches
   schema_version: 1
-  commit: ec18eab3cf
+  commit: 10fb1a8ceb
   scope: "The searches that define a complete inventory, and the map from a path to its area"
 
 # `pattern` is a Python regular expression, matched against one line at a time.
@@ -15,14 +15,14 @@ searches:
     paths: ["backend/app/**/*.py"]
     purpose: completeness
     inventory: construction_sites
-    count_at_commit: 68
+    count_at_commit: 70
   - id: S-10
     description: "Direct permission checks on a context"
     pattern: '\.has\(Perm\.'
     paths: ["backend/app/**/*.py"]
     purpose: completeness
     inventory: rule_hits
-    count_at_commit: 188
+    count_at_commit: 208
   - id: S-11
     description: "Direct scope reads"
     pattern: 'scope_for\('
@@ -36,7 +36,7 @@ searches:
     paths: ["backend/app/**/*.py"]
     purpose: completeness
     inventory: rule_hits
-    count_at_commit: 146
+    count_at_commit: 150
   - id: S-13
     description: "Manual ownership comparisons"
     pattern: 'owner_user_id =='
@@ -50,35 +50,35 @@ searches:
     paths: ["backend/app/**/*.py"]
     purpose: completeness
     inventory: rule_hits
-    count_at_commit: 38
+    count_at_commit: 40
   - id: S-15
     description: "In-person checks"
     pattern: 'acts_in_person'
     paths: ["backend/app/**/*.py"]
     purpose: completeness
     inventory: rule_hits
-    count_at_commit: 5
+    count_at_commit: 7
   - id: S-20
     description: "Single-row decisions through the core"
     pattern: 'resolve_access\('
     paths: ["backend/app/**/*.py"]
     purpose: metric
     inventory: null
-    count_at_commit: 190
+    count_at_commit: 201
   - id: S-21
     description: "Batch decisions through the core"
     pattern: 'accessible_ids\('
     paths: ["backend/app/**/*.py"]
     purpose: metric
     inventory: null
-    count_at_commit: 94
+    count_at_commit: 100
   - id: S-22
     description: "List filtering through the core"
     pattern: 'visible_resource_ids\('
     paths: ["backend/app/**/*.py"]
     purpose: metric
     inventory: null
-    count_at_commit: 33
+    count_at_commit: 34
 
 # Read by people and agents for bugs.yaml; the validator does not run them.
 history:

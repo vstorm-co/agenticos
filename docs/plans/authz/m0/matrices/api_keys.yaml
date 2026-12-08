@@ -1,7 +1,7 @@
 meta:
   kind: matrix
   schema_version: 1
-  commit: ec18eab3cf
+  commit: 10fb1a8ceb
   scope: "API keys: key scopes intersected with the current role, issuing keys, internal run keys"
   prefix: KEY
 # Read README.md before adding a case.
@@ -822,8 +822,8 @@ entries:
     test: backend/tests/integration/test_authz_matrix_api_keys.py::test_api_keys_matrix[M-KEY-041]
     note: "changed_by: agent:main-merge-fixer. Was authorization_error ('Delegation authority changed'). 7ca7d2a7a5 (#3797) made the check refuse only a loss of authority and then replace the member context's is_app_admin with the run's own, so the key run (no app admin flag) is no longer refused for a flag difference. It now reaches the agent lookup with the run's own authority, which does not include app admin, and a private agent of another member answers not_found. F-210 appears fixed by that commit: nothing changed since the run started and the run is no longer refused for it; what it may reach is what the key holds. Pinned current, finding_ids dropped; F-210 stays in source so the finding remains covered."
     filled_by: agent:api_keys-matrix-filler-2
-    status: draft
-    verified_by: null
+    status: verified
+    verified_by: agent:main-merge-verifier
     evidence:
       - ref: backend/app/services/agent_runner.py:3663
         shows: Only a loss refuses; the run's is_app_admin false does not differ in a way that loses authority.

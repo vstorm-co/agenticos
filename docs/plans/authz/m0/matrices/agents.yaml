@@ -1,7 +1,7 @@
 meta:
   kind: matrix
   schema_version: 1
-  commit: ec18eab3cf
+  commit: 10fb1a8ceb
   scope: "Agents: view, configuration, edit, publish and run; use_only, read, use and edit grants; agents:run against read grants"
   prefix: AGT
 # Read README.md before adding a case.
@@ -1474,3 +1474,45 @@ entries:
     evidence:
       - ref: backend/app/services/agent_runner.py:4980
         shows: With no impersonation, an API run by a person who is not a publisher stand-in passes this check.
+  - id: M-AGT-070
+    principal: P-BUILDER
+    resource: an org-visible agent pinned as a delegate by the organization's assistant and by an ordinary agent, both published
+    action: list the callers the publish dialog may republish
+    entry_point: AgentRegistryService.callers
+    expected: filtered_out
+    source:
+      - R-239
+      - plan §3.3 publish dialog callers, a rule inside the service
+      - plan §6 M0 characterization tests (agents)
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_agents.py::test_agents_matrix[M-AGT-070]
+    note: "The assistant is listed with can_publish false; the ordinary caller of the same delegate (the control) is offered. M-AGT-071 is the same dialog for P-ADMIN."
+    filled_by: agent:new-rules-filler
+    status: verified
+    verified_by: agent:agents-matrix-verifier
+    disagreements: []
+    evidence:
+      - ref: backend/app/services/agent_registry.py:4375
+        shows: "The assistant is discarded from the publishable callers without org:settings."
+      - ref: backend/app/services/agent_registry.py:4372
+        shows: "The ordinary caller is kept: agents:publish holds for the Builder on an org-visible row."
+  - id: M-AGT-071
+    principal: P-ADMIN
+    resource: an org-visible agent pinned as a delegate by the organization's assistant and by an ordinary agent, both published
+    action: list the callers the publish dialog may republish
+    entry_point: AgentRegistryService.callers
+    expected: allowed
+    source:
+      - R-239
+      - plan §3.3 publish dialog callers, a rule inside the service
+      - plan §6 M0 characterization tests (agents)
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_agents.py::test_agents_matrix[M-AGT-071]
+    note: "The allowed partner of M-AGT-070."
+    filled_by: agent:new-rules-filler
+    status: verified
+    verified_by: agent:agents-matrix-verifier
+    disagreements: []
+    evidence:
+      - ref: backend/app/services/agent_registry.py:4375
+        shows: "org:settings keeps the assistant among the publishable callers."

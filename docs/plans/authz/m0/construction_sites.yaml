@@ -1,7 +1,7 @@
 meta:
   kind: construction_sites
   schema_version: 1
-  commit: ec18eab3cf
+  commit: 10fb1a8ceb
   scope: "One line that matches S-01 (an AuthContext construction or a mention)"
   completeness_search: S-01
 # Read README.md before adding an entry.
@@ -9,7 +9,7 @@ entries:
   - id: CS-001
     location:
       file: backend/app/api/deps.py
-      line: 1541
+      line: 1597
       symbol: get_auth_context
       anchor: "ctx = AuthContext("
     area: request
@@ -24,11 +24,11 @@ entries:
     verdict: matches_constructor
     rationale: "This is the canonical per-request constructor: the role comes from the membership read in this request (reused from get_active_organization or read with member_repo.get), and a non-member who is not app admin is refused."
     evidence:
-      - ref: backend/app/api/deps.py:1533
+      - ref: backend/app/api/deps.py:1589
         shows: "The role is read from the membership that get_active_organization stored for this request, or from member_repo.get in this call."
-      - ref: backend/app/api/deps.py:1536
+      - ref: backend/app/api/deps.py:1592
         shows: "A caller with no membership who is not app admin is refused with NotFoundError."
-      - ref: backend/app/api/deps.py:701
+      - ref: backend/app/api/deps.py:737
         shows: "get_current_user refuses a deactivated account before this dependency runs, so member_repo.get without the is_active join is enough here."
     existing_tests: []
     filled_by: agent:construction_sites-filler
@@ -37,7 +37,7 @@ entries:
   - id: CS-002
     location:
       file: backend/app/api/deps.py
-      line: 1594
+      line: 1650
       symbol: get_path_org_context
       anchor: "ctx = AuthContext("
     area: request
@@ -52,11 +52,11 @@ entries:
     verdict: matches_constructor
     rationale: "Same fields and same membership rule as get_auth_context, only for the organization named in the path; it also enforces the organization's MFA session rule."
     evidence:
-      - ref: backend/app/api/deps.py:1587
+      - ref: backend/app/api/deps.py:1643
         shows: "The membership is read with member_repo.get for the path's org_id in this call."
-      - ref: backend/app/api/deps.py:1588
+      - ref: backend/app/api/deps.py:1644
         shows: "A non-member who is not app admin is refused with NotFoundError, as in get_auth_context."
-      - ref: backend/app/api/deps.py:1593
+      - ref: backend/app/api/deps.py:1649
         shows: "The path variant additionally checks the organization's MFA session requirement."
     existing_tests: []
     filled_by: agent:construction_sites-filler
@@ -65,7 +65,7 @@ entries:
   - id: CS-003
     location:
       file: backend/app/services/access.py
-      line: 347
+      line: 395
       symbol: member_context
       anchor: "return AuthContext("
     area: request
@@ -80,9 +80,9 @@ entries:
     verdict: suspicious
     rationale: "The named constructor itself. Origin is other because it is called from many paths (agent tools, routines, workers) to rebuild a member's current authority. Maintainer decision (2026-12-04): work that runs with no person acting at that moment uses the member role, never the app admin bypass; this site carries is_app_admin on such a path (F-107)."
     evidence:
-      - ref: backend/app/services/access.py:343
+      - ref: backend/app/services/access.py:391
         shows: "The role is read with member_repo.get_active at the time of the call, which also refuses a deactivated account."
-      - ref: backend/app/services/access.py:345
+      - ref: backend/app/services/access.py:393
         shows: "No active membership or no user means no context."
     finding_ids: [F-107]
     existing_tests: []
@@ -97,7 +97,7 @@ entries:
   - id: CS-004
     location:
       file: backend/app/services/access.py
-      line: 373
+      line: 421
       symbol: decider_context
       anchor: "return AuthContext("
     area: request
@@ -114,11 +114,11 @@ entries:
     evidence:
       - ref: "backend/app/services/channels/continuation.py:136"
         shows: "The channel continuation resumes the parked run as decider_context."
-      - ref: "backend/app/services/access.py:368"
+      - ref: "backend/app/services/access.py:416"
         shows: "A missing or inactive user gets no context."
-      - ref: "backend/app/services/access.py:370"
+      - ref: "backend/app/services/access.py:418"
         shows: "The membership is read with member_repo.get at the time of the call."
-      - ref: "backend/app/services/access.py:371"
+      - ref: "backend/app/services/access.py:419"
         shows: "A non-member who is not app admin gets no context."
     finding_ids: [F-107]
     existing_tests: []
@@ -128,7 +128,7 @@ entries:
     disagreements:
       - by: agent:construction_sites-verifier
         field: evidence
-        note: "The values are right, but every ref is one line early. Use backend/app/services/access.py:368 (`if user is None or not user.is_active:`), :370 (`membership = await member_repo.get(...)`) and :371 (`if membership is None and not user.is_app_admin:`); :367 is only the user read and :369 is `return None`, which shows no membership read."
+        note: "The values are right, but every ref is one line early. Use backend/app/services/access.py:416 (`if user is None or not user.is_active:`), :370 (`membership = await member_repo.get(...)`) and :371 (`if membership is None and not user.is_app_admin:`); :367 is only the user read and :369 is `return None`, which shows no membership read."
         resolved: true
       - by: agent:coordinator
         field: verdict
@@ -137,7 +137,7 @@ entries:
   - id: CS-005
     location:
       file: backend/app/services/access.py
-      line: 445
+      line: 493
       symbol: publisher_context
       anchor: "return AuthContext("
     area: request
@@ -152,11 +152,11 @@ entries:
     verdict: matches_constructor
     rationale: "The named constructor itself. A publisher who left or was deactivated lends only viewer, and the fallback flag keeps per-user memory from attributing the visitor's notes to the publisher."
     evidence:
-      - ref: backend/app/services/access.py:438
+      - ref: backend/app/services/access.py:486
         shows: "The role defaults to viewer when there is no publisher or no active membership."
-      - ref: backend/app/services/access.py:440
+      - ref: backend/app/services/access.py:488
         shows: "The publisher's role is read with member_repo.get_active at the time of the turn."
-      - ref: backend/app/services/access.py:452
+      - ref: backend/app/services/access.py:500
         shows: "subject_is_publisher_fallback is set, so person stores refuse to route the visitor's data to the publisher."
     existing_tests:
       - backend/tests/integration/test_publisher_standing.py::TestWhichRoleAnAnonymousTurnBorrows::test_a_deactivated_publisher_lends_nothing
@@ -168,7 +168,7 @@ entries:
   - id: CS-006
     location:
       file: backend/app/services/api_key.py
-      line: 477
+      line: 482
       symbol: ApiKeyService._caller
       anchor: "context=AuthContext("
     area: request
@@ -183,15 +183,15 @@ entries:
     verdict: intentional_difference
     rationale: "The key-authenticated request context: the issuer's current role from get_active, narrowed by the key's scopes, with app admin only when an OAuth grant explicitly carries the deployment admin scope. get_auth_context returns this context unchanged for key callers."
     evidence:
-      - ref: backend/app/services/api_key.py:457
+      - ref: backend/app/services/api_key.py:460
         shows: "The issuer's membership is read with member_repo.get_active on every authentication."
-      - ref: backend/app/services/api_key.py:462
+      - ref: backend/app/services/api_key.py:465
         shows: "A missing membership, issuer, inactive issuer or organization refuses the key."
-      - ref: backend/app/services/api_key.py:464
+      - ref: backend/app/services/api_key.py:469
         shows: "is_app_admin is carried only for a non-internal OAuth grant that holds the deployment admin scope."
-      - ref: backend/app/core/permissions.py:601
+      - ref: backend/app/core/permissions.py:603
         shows: "The AuthContext docstring documents that a key's effective permissions are the issuer's current role intersected with its scopes."
-      - ref: backend/app/api/deps.py:1525
+      - ref: backend/app/api/deps.py:1581
         shows: "get_auth_context documents that a key-authenticated request already has its context and returns it as it is."
     existing_tests:
       - backend/tests/integration/test_mcp_oauth.py::test_an_app_admins_org_permission_grant_does_not_implicitly_gain_global_authority
@@ -201,7 +201,7 @@ entries:
   - id: CS-007
     location:
       file: backend/app/services/api_key.py
-      line: 535
+      line: 540
       symbol: job_context
       anchor: "return AuthContext("
     area: request
@@ -216,13 +216,13 @@ entries:
     verdict: suspicious
     rationale: "Rebuilds a queued job's starter with get_active, like member_context, and sets the fallback flag on purpose (documented). But it never sets is_app_admin so a member app admin whose role lacks a permission the request granted through the flag is refused when the job starts (F-102); an app admin who is not a member never reaches the request, which get_active_organization refuses (deps.py:888). No comment explains the narrowing. Maintainer decision (2026-12-04): rebuilds do not carry is_app_admin, which is correct; the fix is a comment here saying so (F-646)."
     evidence:
-      - ref: "backend/app/api/deps.py:888"
+      - ref: "backend/app/api/deps.py:932"
         shows: "The request refuses a caller with no membership, app admin or not."
-      - ref: backend/app/services/api_key.py:531
+      - ref: backend/app/services/api_key.py:536
         shows: "The starter's membership is read with member_repo.get_active when the job starts."
-      - ref: backend/app/services/api_key.py:533
+      - ref: backend/app/services/api_key.py:538
         shows: "No active membership returns None, so an app admin who is not a member gets no context, unlike get_auth_context."
-      - ref: backend/app/services/api_key.py:509
+      - ref: backend/app/services/api_key.py:514
         shows: "The docstring explains the fallback flag: a job is not the starter talking, so it touches none of their personal memory."
       - ref: backend/tests/integration/test_publisher_standing.py:146
         shows: "The grep-pin test lists api_key.py as a legitimate setter of the fallback flag for queued requester contexts."
@@ -234,7 +234,7 @@ entries:
   - id: CS-008
     location:
       file: backend/app/services/api_runs.py
-      line: 290
+      line: 291
       symbol: ApiRunService._context
       anchor: "return AuthContext("
     area: request
@@ -249,11 +249,11 @@ entries:
     verdict: suspicious
     rationale: "A queued API run rebuilds its session-started asker exactly as member_context does: get_active, user lookup, role and is_app_admin; a key-started run goes through context_for_key instead. Maintainer decision (2026-12-04): work that runs with no person acting at that moment uses the member role, never the app admin bypass; this site carries is_app_admin on such a path (F-107)."
     evidence:
-      - ref: backend/app/services/api_runs.py:282
+      - ref: backend/app/services/api_runs.py:283
         shows: "The asker's membership is read with member_repo.get_active when the run starts."
-      - ref: backend/app/services/api_runs.py:286
+      - ref: backend/app/services/api_runs.py:287
         shows: "A missing membership or inactive user refuses the run."
-      - ref: backend/app/services/access.py:347
+      - ref: backend/app/services/access.py:395
         shows: "member_context builds the same four fields from the same reads."
     finding_ids: [F-107]
     existing_tests: []
@@ -268,7 +268,7 @@ entries:
   - id: CS-009
     location:
       file: backend/app/services/organization.py
-      line: 283
+      line: 297
       symbol: OrganizationService._seed_bundled_skills
       anchor: "ctx = AuthContext("
     area: request
@@ -287,11 +287,11 @@ entries:
         shows: "SkillService.create gates on platform_skill_write_allowed with this context."
       - ref: "backend/app/services/skills.py:925"
         shows: "The audit entry's actor is ctx.subject_id."
-      - ref: backend/app/services/organization.py:254
+      - ref: backend/app/services/organization.py:264
         shows: "The caller's owner membership is created in the same transaction just before seeding."
-      - ref: backend/app/services/organization.py:277
+      - ref: backend/app/services/organization.py:291
         shows: "The docstring says the skills are seeded as the owner with organization visibility, the same shape seed-skills writes."
-      - ref: backend/app/services/organization.py:290
+      - ref: backend/app/services/organization.py:304
         shows: "The context is used only to install library skills owned by the new owner."
     existing_tests: []
     filled_by: agent:construction_sites-filler
@@ -300,12 +300,12 @@ entries:
     disagreements:
       - by: agent:construction_sites-verifier
         field: used_for
-        note: "[decision, attribution, audit]. install_from_library -> _copy_library_skill -> SkillService.create, where backend/app/services/skills.py:907 gates on platform_skill_write_allowed(ctx, name), which passes only because the literal owner role has Scope.ALL for agents.edit (backend/app/services/access.py:157); backend/app/services/skills.py:925 writes the audit entry's actor from ctx.subject_id."
+        note: "[decision, attribution, audit]. install_from_library -> _copy_library_skill -> SkillService.create, where backend/app/services/skills.py:907 gates on platform_skill_write_allowed(ctx, name), which passes only because the literal owner role has Scope.ALL for agents.edit (backend/app/services/access.py:159); backend/app/services/skills.py:925 writes the audit entry's actor from ctx.subject_id."
         resolved: true
   - id: CS-010
     location:
       file: backend/app/services/organization_secret.py
-      line: 934
+      line: 1094
       symbol: OrganizationSecretService.native_runtime_key
       anchor: "ctx = AuthContext(user_id=user_id, organization_id=organization_id, role=membership.role)"
     area: request
@@ -320,13 +320,13 @@ entries:
     verdict: suspicious
     rationale: "Opens a vault API key for a run's person during an agent tool call. The role is read with member_repo.get, not get_active, so a member deactivated mid-run still passes this credential export boundary; member_context, built for exactly this case, would refuse."
     evidence:
-      - ref: backend/app/services/organization_secret.py:929
+      - ref: backend/app/services/organization_secret.py:1089
         shows: "The membership is read with member_repo.get, which does not join the user's is_active flag."
       - ref: backend/app/agents/capabilities/external_acp/_keys.py:44
         shows: "The caller is the external ACP capability inside an agent run, passing the run's person."
       - ref: backend/app/repositories/member.py:72
         shows: "The repository documents that get alone answers with the authority of a deactivated account."
-      - ref: backend/app/services/access.py:343
+      - ref: backend/app/services/access.py:391
         shows: "member_context reads get_active for a run acting for a member."
     finding_ids: [F-103]
     existing_tests: []
@@ -336,7 +336,7 @@ entries:
   - id: CS-011
     location:
       file: backend/app/commands/bootstrap.py
-      line: 128
+      line: 129
       symbol: _bootstrap
       anchor: "ctx = AuthContext(user_id=user.id, organization_id=org.id, role=OrgRoleName.OWNER)"
     area: commands
@@ -351,11 +351,11 @@ entries:
     verdict: intentional_difference
     rationale: "The operator's bootstrap command acts as the owner it just created or confirmed; _resolve_organization only returns an organization this account created and owns, so the literal owner role matches the stored membership. is_app_admin is not carried although the command just set it."
     evidence:
-      - ref: backend/app/commands/bootstrap.py:127
+      - ref: backend/app/commands/bootstrap.py:128
         shows: "The organization comes from _resolve_organization for this owner."
-      - ref: backend/app/commands/bootstrap.py:218
+      - ref: backend/app/commands/bootstrap.py:219
         shows: "The comment says bootstrap acts as an owner and refuses a default organization the account joined only as a member."
-      - ref: backend/app/commands/bootstrap.py:231
+      - ref: backend/app/commands/bootstrap.py:232
         shows: "Otherwise only an organization the account created and still owns is reused, or a new one is created."
     existing_tests: []
     filled_by: agent:construction_sites-filler
@@ -466,7 +466,7 @@ entries:
         shows: "The docstring says the setup is done as the organization's owner, whose vault the token goes into."
       - ref: backend/app/services/sandbox_connection.py:481
         shows: "The subject is member_repo.first_owner_id, chosen by code."
-      - ref: backend/app/services/project.py:301
+      - ref: backend/app/services/project.py:313
         shows: "A member's project request is one caller, so the owner context is built on behalf of any caller."
     existing_tests: []
     filled_by: agent:construction_sites-filler
@@ -602,7 +602,7 @@ entries:
         shows: "The context decides SECRETS_VIEW on the vault row through resolve_access."
       - ref: backend/app/agents/capabilities/coding_agent/_toolset.py:490
         shows: "A caller is the coding agent tool during a run, passing the run's person."
-      - ref: backend/app/services/access.py:343
+      - ref: backend/app/services/access.py:391
         shows: "member_context reads get_active, which refuses a deactivated account."
     finding_ids: [F-103]
     existing_tests: []
@@ -667,7 +667,7 @@ entries:
         shows: "A missing membership, user or inactive user raises AuthenticationError."
       - ref: backend/app/worker/tasks/conversation_environment_tasks.py:63
         shows: "A worker caller passes the environment row's user_id."
-      - ref: backend/app/services/access.py:347
+      - ref: backend/app/services/access.py:395
         shows: "member_context builds the same four fields from the same reads."
     finding_ids: [F-107]
     existing_tests: []
@@ -701,15 +701,15 @@ entries:
     verdict: matches_constructor
     rationale: "A live browse socket rebuilds the session caller's context on every check, like get_auth_context (member_repo.get after an active-user check, is_app_admin carried). It refuses an app admin who is not a member, but so does every request (get_active_organization, deps.py:888) and every other socket handshake (deps.py:2321), so such a person can start no run whose browse they would watch."
     evidence:
-      - ref: "backend/app/api/deps.py:888"
+      - ref: "backend/app/api/deps.py:932"
         shows: "The request refuses a caller with no membership, app admin or not."
       - ref: backend/app/services/live_browse.py:390
         shows: "The membership is read with member_repo.get on each evaluation."
       - ref: backend/app/services/live_browse.py:393
         shows: "No membership returns None even for an app admin, unlike get_auth_context."
-      - ref: backend/app/services/ws_auth.py:111
+      - ref: backend/app/services/ws_auth.py:112
         shows: "authenticate_socket_token refuses a deactivated account first."
-      - ref: backend/app/api/deps.py:1536
+      - ref: backend/app/api/deps.py:1592
         shows: "get_auth_context accepts an app admin without a membership."
     existing_tests: []
     filled_by: agent:construction_sites-filler
@@ -802,9 +802,9 @@ entries:
         shows: "The membership is read with member_repo.get for the socket's user."
       - ref: backend/app/services/agent.py:196
         shows: "No membership is refused, even for an app admin."
-      - ref: backend/app/services/agent_session.py:1040
+      - ref: backend/app/services/agent_session.py:1150
         shows: "The caller is the web chat socket session."
-      - ref: backend/app/services/agent_session.py:528
+      - ref: backend/app/services/agent_session.py:577
         shows: "The socket re-runs authenticate_socket_token on each inbound frame, which refuses a deactivated account."
     finding_ids: [F-106]
     existing_tests: []
@@ -814,7 +814,7 @@ entries:
   - id: CS-026
     location:
       file: backend/app/services/agent_chat.py
-      line: 983
+      line: 994
       symbol: ChatAgentRunner._context
       anchor: "return AuthContext("
     area: agents
@@ -829,11 +829,11 @@ entries:
     verdict: suspicious
     rationale: "The web chat run context is rebuilt from member_repo.get for the socket's user; the docstring explains requiring a membership, but not why is_app_admin is dropped where get_auth_context carries it, nor why an app admin who is not a member is refused. Its refusal of an app admin who is not a member changes nothing: the socket handshake already requires a membership (deps.py:2321). Maintainer decision (2026-12-04): a live socket carries what the authenticated principal holds, is_app_admin included, as get_auth_context does; this rebuild leaves it out where every other socket keeps it (F-106)."
     evidence:
-      - ref: backend/app/services/agent_chat.py:971
+      - ref: backend/app/services/agent_chat.py:982
         shows: "The docstring says the context is read from the membership row so the subject is the person who typed."
-      - ref: backend/app/services/agent_chat.py:976
+      - ref: backend/app/services/agent_chat.py:987
         shows: "The membership is read with member_repo.get on every call."
-      - ref: backend/app/services/agent_session.py:528
+      - ref: backend/app/services/agent_session.py:577
         shows: "The socket re-runs authenticate_socket_token on each inbound frame, which refuses a deactivated account."
     finding_ids: [F-106]
     existing_tests: []
@@ -843,7 +843,7 @@ entries:
   - id: CS-027
     location:
       file: backend/app/services/agent_runner.py
-      line: 4021
+      line: 4221
       symbol: AgentRunnerService._run_owner_context
       anchor: "return AuthContext("
     area: agents
@@ -858,13 +858,13 @@ entries:
     verdict: suspicious
     rationale: "When someone other than the run's person resumes a run, the platform credential is rebuilt on the run owner's current active membership, narrowed by the run's stored key scopes and keeping the publisher-fallback flag; the docstring explains each difference from member_context. is_app_admin is not carried. Maintainer decision (2026-12-04): not carrying is_app_admin here is correct, but no comment says why; the fix is a comment at this site, not the flag (F-646)."
     evidence:
-      - ref: "backend/app/services/access.py:351"
+      - ref: "backend/app/services/access.py:399"
         shows: "member_context carries is_app_admin, so this site differs from it."
-      - ref: backend/app/services/agent_runner.py:3977
+      - ref: backend/app/services/agent_runner.py:4177
         shows: "The docstring says a run resumed by somebody else is rebuilt on its owner's current membership, and on nobody's when it is gone."
-      - ref: backend/app/services/agent_runner.py:3983
+      - ref: backend/app/services/agent_runner.py:4183
         shows: "The docstring says the key's scopes ride on the run and narrow the rebuilt context."
-      - ref: backend/app/services/agent_runner.py:4016
+      - ref: backend/app/services/agent_runner.py:4216
         shows: "The owner's membership is read with member_repo.get_active at resume time."
     finding_ids: [F-646]
     existing_tests: []
@@ -874,12 +874,12 @@ entries:
     disagreements:
       - by: agent:construction_sites-verifier
         field: verdict
-        note: "suspicious (consistency): the docstring explains the owner rebuild, key_scopes and the publisher-fallback flag, but not why is_app_admin is dropped. backend/app/services/access.py:351 shows member_context carries is_app_admin, and backend/app/core/permissions.py:747 shows the flag grants every permission, so an app-admin owner's run resumed by someone else loses authority it started with. Same class as F-102; consider adding CS-027 to its source_ids."
+        note: "suspicious (consistency): the docstring explains the owner rebuild, key_scopes and the publisher-fallback flag, but not why is_app_admin is dropped. backend/app/services/access.py:399 shows member_context carries is_app_admin, and backend/app/core/permissions.py:776 shows the flag grants every permission, so an app-admin owner's run resumed by someone else loses authority it started with. Same class as F-102; consider adding CS-027 to its source_ids."
         resolved: true
   - id: CS-028
     location:
       file: backend/app/services/agent_session.py
-      line: 679
+      line: 728
       symbol: AgentSession._chat_context
       anchor: "return AuthContext("
     area: agents
@@ -894,13 +894,13 @@ entries:
     verdict: suspicious
     rationale: "The web chat socket refreshes the caller's membership before paid work or an answer; the socket session is re-checked each frame. Like the other socket rebuilds it drops is_app_admin and refuses an app admin who is not a member, unlike get_auth_context, with no explanation. Its refusal of an app admin who is not a member changes nothing: the socket handshake already requires a membership (deps.py:2321). Maintainer decision (2026-12-04): a live socket carries what the authenticated principal holds, is_app_admin included, as get_auth_context does; this rebuild leaves it out where every other socket keeps it (F-106)."
     evidence:
-      - ref: "backend/app/services/agent_runner.py:4003"
+      - ref: "backend/app/services/agent_runner.py:4203"
         shows: "The resumed run uses this context as its own when the answerer is the run's person."
-      - ref: backend/app/services/agent_session.py:674
+      - ref: backend/app/services/agent_session.py:723
         shows: "The membership is read with member_repo.get at the time of the call."
-      - ref: backend/app/services/agent_session.py:677
+      - ref: backend/app/services/agent_session.py:726
         shows: "No membership is refused."
-      - ref: backend/app/services/agent_session.py:528
+      - ref: backend/app/services/agent_session.py:577
         shows: "The socket re-runs authenticate_socket_token on each inbound frame, which refuses a deactivated account."
     finding_ids: [F-106]
     existing_tests: []
@@ -910,12 +910,12 @@ entries:
     disagreements:
       - by: agent:construction_sites-verifier
         field: used_for
-        note: "[decision, attribution]: backend/app/services/agent_session.py:750 passes this context to runner.answer, which resumes the run, and backend/app/services/agent_runner.py:4003 returns this same context as the run's own when the answerer is the run's person, so the resumed run acts and is attributed under it (as CS-026's run context is)."
+        note: "[decision, attribution]: backend/app/services/agent_session.py:799 passes this context to runner.answer, which resumes the run, and backend/app/services/agent_runner.py:4203 returns this same context as the run's own when the answerer is the run's person, so the resumed run acts and is attributed under it (as CS-026's run context is)."
         resolved: true
   - id: CS-029
     location:
       file: backend/app/services/assistant.py
-      line: 511
+      line: 548
       symbol: AssistantService._installer
       anchor: "return AuthContext("
     area: agents
@@ -930,7 +930,7 @@ entries:
     verdict: intentional_difference
     rationale: "The Architect assistant is installed and published as the organization's earliest-joined owner, whichever member's request triggers it; the docstring says so. first_owner_id does not check the owner's account is active."
     evidence:
-      - ref: backend/app/services/assistant.py:507
+      - ref: backend/app/services/assistant.py:542
         shows: "The docstring says the assistant is installed and published as the organization's owner."
       - ref: backend/app/services/assistant.py:508
         shows: "The subject is member_repo.first_owner_id, chosen by code."
@@ -976,7 +976,7 @@ entries:
   - id: CS-031
     location:
       file: backend/app/services/conversation.py
-      line: 1017
+      line: 1124
       symbol: ConversationService._member_ctx
       anchor: "return AuthContext(user_id=user_id, organization_id=organization_id, role=membership.role)"
     area: agents
@@ -995,9 +995,9 @@ entries:
         shows: "The conversation_search tool reaches visible_project_ids with no reader during a run."
       - ref: "backend/app/repositories/member.py:72"
         shows: "get alone answers for a deactivated account."
-      - ref: backend/app/services/conversation.py:1012
+      - ref: backend/app/services/conversation.py:1119
         shows: "The membership is read with member_repo.get at the time of the call."
-      - ref: backend/app/services/conversation.py:1057
+      - ref: backend/app/services/conversation.py:1186
         shows: "The docstring says a caller with no ctx, the chat socket, is given their membership's context."
       - ref: backend/app/services/conversation.py:1064
         shows: "The context decides whether the person may read or continue a project chat."
@@ -1013,7 +1013,7 @@ entries:
         resolved: true
       - by: agent:construction_sites-verifier
         field: membership_rechecked
-        note: "no: backend/app/services/conversation.py:1012 reads member_repo.get, which does not join User.is_active (backend/app/repositories/member.py:72), and on the conversation_search tool path (backend/app/services/conversation_search.py:92) nothing re-authenticates the person, so a member deactivated mid-run still has their project chats searched. No cited evidence shows a deactivated account refused. Proposed finding F-616."
+        note: "no: backend/app/services/conversation.py:1119 reads member_repo.get, which does not join User.is_active (backend/app/repositories/member.py:72), and on the conversation_search tool path (backend/app/services/conversation_search.py:92) nothing re-authenticates the person, so a member deactivated mid-run still has their project chats searched. No cited evidence shows a deactivated account refused. Proposed finding F-616."
         resolved: true
   - id: CS-032
     location:
@@ -1033,7 +1033,7 @@ entries:
     verdict: suspicious
     rationale: "A scheduled or triggered eval check runs as the suite owner's current active membership, flagged as a stand-in so it writes no personal memory; the grep-pin test documents eval_suite.py as a legitimate setter of the flag. is_app_admin is not carried. Maintainer decision (2026-12-04): not carrying is_app_admin here is correct, but no comment says why; the fix is a comment at this site, not the flag (F-646)."
     evidence:
-      - ref: "backend/app/services/access.py:351"
+      - ref: "backend/app/services/access.py:399"
         shows: "member_context carries is_app_admin, so this site differs from it."
       - ref: backend/app/services/eval_suite.py:2071
         shows: "The owner's membership is read with member_repo.get_active at the time of the check."
@@ -1050,12 +1050,12 @@ entries:
     disagreements:
       - by: agent:construction_sites-verifier
         field: verdict
-        note: "suspicious (consistency): the cited test and docstring explain subject_is_publisher_fallback, but nothing explains dropping is_app_admin, which backend/app/services/access.py:351 (member_context) carries and backend/app/core/permissions.py:747 turns into every permission. Same class as F-102; consider adding CS-032 to its source_ids."
+        note: "suspicious (consistency): the cited test and docstring explain subject_is_publisher_fallback, but nothing explains dropping is_app_admin, which backend/app/services/access.py:399 (member_context) carries and backend/app/core/permissions.py:776 turns into every permission. Same class as F-102; consider adding CS-032 to its source_ids."
         resolved: true
   - id: CS-033
     location:
       file: backend/app/services/shipped_agents.py
-      line: 115
+      line: 129
       symbol: ShippedAgentService.canonical_starter_spec
       anchor: "canonical_context = AuthContext("
     area: agents
@@ -1070,9 +1070,9 @@ entries:
     verdict: intentional_difference
     rationale: "Reads the deployment-owned starter defaults as the organization's earliest-joined owner instead of the caller, so the caller's draft edits are not borrowed; the docstring says so."
     evidence:
-      - ref: backend/app/services/shipped_agents.py:111
+      - ref: backend/app/services/shipped_agents.py:125
         shows: "The docstring says this reads deployment-owned defaults without borrowing draft edits."
-      - ref: backend/app/services/shipped_agents.py:112
+      - ref: backend/app/services/shipped_agents.py:126
         shows: "The subject is member_repo.first_owner_id, chosen by code."
     existing_tests: []
     filled_by: agent:construction_sites-filler
@@ -1081,7 +1081,7 @@ entries:
   - id: CS-034
     location:
       file: backend/app/services/shipped_agents.py
-      line: 127
+      line: 141
       symbol: ShippedAgentService.ensure_skills
       anchor: "AuthContext(user_id=owner, organization_id=organization_id, role=OrgRoleName.OWNER)"
     area: agents
@@ -1096,9 +1096,9 @@ entries:
     verdict: intentional_difference
     rationale: "Seeds deployment-owned skills as the organization's earliest-joined owner; the docstring says it does so without borrowing the current member's rights."
     evidence:
-      - ref: backend/app/services/shipped_agents.py:121
+      - ref: backend/app/services/shipped_agents.py:135
         shows: "The docstring says the seed does not borrow the current member's rights."
-      - ref: backend/app/services/shipped_agents.py:123
+      - ref: backend/app/services/shipped_agents.py:137
         shows: "The subject is member_repo.first_owner_id, chosen by code."
     existing_tests: []
     filled_by: agent:construction_sites-filler
@@ -1171,7 +1171,7 @@ entries:
   - id: CS-037
     location:
       file: backend/app/services/agent_trigger.py
-      line: 3869
+      line: 3964
       symbol: AgentTriggerService._creator_context
       anchor: "return AuthContext("
     area: routines
@@ -1186,11 +1186,11 @@ entries:
     verdict: matches_constructor
     rationale: "The named constructor for a fire: the creator's current active membership on every fire, marked with the routine and, unless the trigger runs as its creator, as a stand-in that reaches no personal store."
     evidence:
-      - ref: backend/app/services/agent_trigger.py:3853
+      - ref: backend/app/services/agent_trigger.py:3948
         shows: "The docstring explains get_active over get: a deactivated creator must not keep firing."
-      - ref: backend/app/services/agent_trigger.py:3862
+      - ref: backend/app/services/agent_trigger.py:3957
         shows: "The creator's membership is read with member_repo.get_active on every fire."
-      - ref: backend/app/services/agent_trigger.py:3878
+      - ref: backend/app/services/agent_trigger.py:3973
         shows: "The fallback flag is set unless the creator let the trigger act as them, which decides personal-store routing."
     existing_tests:
       - backend/tests/integration/test_publisher_standing.py::test_only_publisher_context_sets_the_fallback_flag
@@ -1200,7 +1200,7 @@ entries:
   - id: CS-038
     location:
       file: backend/app/services/agent_trigger.py
-      line: 4160
+      line: 4255
       symbol: AgentTriggerService._deliver
       anchor: "ctx = AuthContext("
     area: routines
@@ -1215,17 +1215,17 @@ entries:
     verdict: intentional_difference
     rationale: "Delivering a fire's answer re-checks the creator's current active membership and their run access to the agent, and builds the creator's context without is_app_admin, as _creator_context builds the fire's own context (agent_trigger.py:3869), so delivery acts with the same authority as the fire it delivers. agents.get reads it, and get_conversation reads it for project access (agent_trigger.py:4197)."
     evidence:
-      - ref: "backend/app/services/agent_trigger.py:3869"
+      - ref: "backend/app/services/agent_trigger.py:3964"
         shows: "The fire's own context, from _creator_context, carries no is_app_admin either."
-      - ref: "backend/app/services/agent_trigger.py:4197"
+      - ref: "backend/app/services/agent_trigger.py:4292"
         shows: "Delivery also passes the context to get_conversation."
-      - ref: backend/app/services/agent_trigger.py:4119
+      - ref: backend/app/services/agent_trigger.py:4214
         shows: "The docstring says delivery uses the creator's current access."
-      - ref: backend/app/services/agent_trigger.py:4153
+      - ref: backend/app/services/agent_trigger.py:4248
         shows: "The creator's membership is read with member_repo.get_active at delivery time."
-      - ref: backend/app/services/agent_trigger.py:4165
+      - ref: backend/app/services/agent_trigger.py:4260
         shows: "The context decides AGENTS_RUN on the agent before the answer is posted."
-      - ref: backend/app/services/agent_trigger.py:3869
+      - ref: backend/app/services/agent_trigger.py:3964
         shows: "_creator_context builds the same creator's context for the fire with routine_id and the stand-in flags."
     finding_ids: []
     existing_tests: []
@@ -1235,20 +1235,20 @@ entries:
     disagreements:
       - by: agent:construction_sites-verifier
         field: equivalent_constructor
-        note: "_creator_context; backend/app/services/agent_trigger.py:3869 builds the fire's own context for the same creator with the same get_active read (3862) and also without is_app_admin, so delivery under the creator's fire authority compares with it, not with member_context."
+        note: "_creator_context; backend/app/services/agent_trigger.py:3964 builds the fire's own context for the same creator with the same get_active read (3862) and also without is_app_admin, so delivery under the creator's fire authority compares with it, not with member_context."
         resolved: true
       - by: agent:construction_sites-verifier
         field: verdict
-        note: "intentional_difference (not suspicious, and not a source of F-102); backend/app/services/agent_trigger.py:3869 shows the fire itself runs without is_app_admin, so delivery dropping it is consistent with the fire it delivers; the missing routine_id and stand-in flags change no decision here, because agents.get (4165) and ConversationService.get_conversation (4190) never read routine_id, fired_as_creator or subject_is_publisher_fallback (no such read in services/access.py or services/conversation.py)."
+        note: "intentional_difference (not suspicious, and not a source of F-102); backend/app/services/agent_trigger.py:3964 shows the fire itself runs without is_app_admin, so delivery dropping it is consistent with the fire it delivers; the missing routine_id and stand-in flags change no decision here, because agents.get (4165) and ConversationService.get_conversation (4190) never read routine_id, fired_as_creator or subject_is_publisher_fallback (no such read in services/access.py or services/conversation.py)."
         resolved: true
       - by: agent:construction_sites-verifier
         field: rationale
-        note: "Inaccurate: 'Today only agents.get reads it' - backend/app/services/agent_trigger.py:4197 passes ctx=ctx to ConversationService.get_conversation, whose _may_write (conversation.py:1163) uses it for project access when the target conversation is in a project."
+        note: "Inaccurate: 'Today only agents.get reads it' - backend/app/services/agent_trigger.py:4292 passes ctx=ctx to ConversationService.get_conversation, whose _may_write (conversation.py:1163) uses it for project access when the target conversation is in a project."
         resolved: true
   - id: CS-039
     location:
       file: backend/app/services/follow_ups.py
-      line: 167
+      line: 169
       symbol: FollowUpService.write
       anchor: "ctx = AuthContext("
     area: routines
@@ -1263,15 +1263,15 @@ entries:
     verdict: suspicious
     rationale: "After a completed run, follow-up suggestions are written with the run person's current context (get_active, user, is_app_admin, as member_context), narrowed by the run's stored publisher-fallback flag and key scopes, the same narrowing agent_runner documents for a resumed run. Origin is other: a post-run step, not a request or a fire. Maintainer decision (2026-12-04): work that runs with no person acting at that moment uses the member role, never the app admin bypass; this site carries is_app_admin on such a path (F-107)."
     evidence:
-      - ref: "backend/app/services/agent_runner.py:5204"
+      - ref: "backend/app/services/agent_runner.py:5491"
         shows: "The follow-ups run is created with user_id=ctx.user_id."
-      - ref: backend/app/services/follow_ups.py:161
+      - ref: backend/app/services/follow_ups.py:163
         shows: "The run person's membership is read with member_repo.get_active at the time of the call."
-      - ref: backend/app/services/follow_ups.py:165
+      - ref: backend/app/services/follow_ups.py:167
         shows: "A missing membership, user or inactive user writes nothing."
-      - ref: backend/app/services/follow_ups.py:172
+      - ref: backend/app/services/follow_ups.py:174
         shows: "The run's stored publisher-fallback flag and key scopes narrow the rebuilt context."
-      - ref: backend/app/services/agent_runner.py:3983
+      - ref: backend/app/services/agent_runner.py:4183
         shows: "agent_runner documents that a run's stored key scopes narrow a context rebuilt for it."
     finding_ids: [F-107]
     existing_tests: []
@@ -1281,7 +1281,7 @@ entries:
     disagreements:
       - by: agent:construction_sites-verifier
         field: used_for
-        note: "[decision, attribution]; backend/app/services/follow_ups.py:199 passes ctx to runner.prepare, which creates the auxiliary follow-ups run with user_id=ctx.user_id (backend/app/services/agent_runner.py:5204), so the context also names whom the run is attributed to."
+        note: "[decision, attribution]; backend/app/services/follow_ups.py:201 passes ctx to runner.prepare, which creates the auxiliary follow-ups run with user_id=ctx.user_id (backend/app/services/agent_runner.py:5491), so the context also names whom the run is attributed to."
         resolved: true
       - by: agent:coordinator
         field: verdict
@@ -1290,35 +1290,50 @@ entries:
   - id: CS-040
     location:
       file: backend/app/services/routine_authority.py
-      line: 418
+      line: 389
       symbol: RoutineAuthority.check_in
-      anchor: "AuthContext("
+      anchor: actor = AuthContext(
     area: routines
     kind: construction
     origin: trigger_fire
     subject: creator
-    fields_set: [user_id, organization_id, role]
+    fields_set:
+      - user_id
+      - organization_id
+      - role
     role_source: stored_value
-    membership_rechecked: "yes"
-    used_for: [decision]
+    membership_rechecked: 'yes'
+    used_for:
+      - decision
     equivalent_constructor: member_context
     verdict: intentional_difference
-    rationale: "The per-tool routine check uses the role frozen at admission (self.role), but _actor_in has just re-read the active membership in the same call and refused when the role changed, so the stored role equals the current one. The module docstring explains the frozen role: a changed role needs a fresh run."
+    rationale: 'The per-tool routine check uses the role frozen at admission (self.role), but _actor_in has just re-read the active membership in the same call and refused when the role changed, so the stored role equals the current one. The module docstring explains the frozen role: a changed role needs a fresh run. The context also feeds trust_blocked, which reads approvals:decide for a routine that trusts its agent.'
     evidence:
-      - ref: backend/app/services/routine_authority.py:414
-        shows: "_actor_in runs in the same call before this context is built."
-      - ref: backend/app/services/routine_authority.py:554
-        shows: "_actor_in refuses when there is no active membership or its role differs from self.role."
+      - ref: backend/app/services/routine_authority.py:386
+        shows: _actor_in runs in the same call before this context is built.
+      - ref: backend/app/services/routine_authority.py:543
+        shows: _actor_in refuses when there is no active membership or its role differs from self.role.
       - ref: backend/app/services/routine_authority.py:4
-        shows: "The module docstring says role changes take effect before the next tool and a changed role requires a fresh run."
+        shows: The module docstring says role changes take effect before the next tool and a changed role requires a fresh run.
+      - ref: backend/app/services/routine_authority.py:393
+        shows: trust_blocked is asked with this context for a trusting routine.
     existing_tests: []
     filled_by: agent:construction_sites-filler
     status: verified
-    verified_by: agent:construction_sites-verifier
+    verified_by: agent:repin-verifier
+    disagreements:
+      - by: agent:repin-inventory
+        field: location
+        note: 'Moved by the re-pin from routine_authority.py:418 to :389 (the code above it changed); the context is now also passed to trust_blocked (routine access rework, 90fe5e921a, #3488). The role analysis is unchanged.'
+        resolved: true
+      - by: agent:repin-verifier
+        field: evidence
+        note: 'The ref for "_actor_in runs in the same call before this context is built" pointed at routine_authority.py:387 (if trigger is not None); the call is at :386. Re-pointed.'
+        resolved: true
   - id: CS-041
     location:
       file: backend/app/services/routine_authority.py
-      line: 556
+      line: 545
       symbol: RoutineAuthority._actor_in
       anchor: "current = AuthContext("
     area: routines
@@ -1333,11 +1348,11 @@ entries:
     verdict: intentional_difference
     rationale: "Before each routine tool, the actor's active membership is re-read and must still hold the admitted role; the fresh context then decides project source and root agent run access. The module docstring explains the per-tool recheck; is_app_admin is not carried."
     evidence:
-      - ref: backend/app/services/routine_authority.py:551
+      - ref: backend/app/services/routine_authority.py:540
         shows: "The membership is read with member_repo.get_active at the time of the tool call."
-      - ref: backend/app/services/routine_authority.py:554
+      - ref: backend/app/services/routine_authority.py:543
         shows: "A missing membership or a changed role refuses the tool."
-      - ref: backend/app/services/routine_authority.py:570
+      - ref: backend/app/services/routine_authority.py:559
         shows: "The context decides AGENTS_RUN on the root agent through resolve_access."
       - ref: backend/app/services/routine_authority.py:4
         shows: "The module docstring says role changes and revoked run grants take effect before the next tool."
@@ -1347,32 +1362,41 @@ entries:
     verified_by: agent:construction_sites-verifier
   - id: CS-042
     location:
-      file: backend/app/services/routine_authority.py
-      line: 791
-      symbol: RoutineAuthority._consent_in
-      anchor: "if not AuthContext("
+      file: backend/app/services/routine_access.py
+      line: 365
+      symbol: allow_holds
+      anchor: ctx = AuthContext(user_id=user_id, organization_id=organization_id, role=member.role)
     area: routines
     kind: construction
     origin: trigger_fire
     subject: creator
-    fields_set: [user_id, organization_id, role]
+    fields_set:
+      - user_id
+      - organization_id
+      - role
     role_source: fresh_member_lookup
-    membership_rechecked: "yes"
-    used_for: [decision]
+    membership_rechecked: 'yes'
+    used_for:
+      - decision
     equivalent_constructor: member_context
     verdict: intentional_difference
-    rationale: "A routine's stored action consent applies only while its creator, read fresh with get_active, still holds APPROVALS_DECIDE; the context is built only for that has() check. The module docstring explains lost consent taking effect before the next tool."
+    rationale: A routine's allow setting applies at call time only while its creator, read fresh with get_active, still holds approvals:decide and the organization allows standing consent; the context is built only for that allow_blocked check. The module docstring of routine_authority explains lost consent taking effect before the next tool.
     evidence:
-      - ref: backend/app/services/routine_authority.py:786
-        shows: "The creator's membership is read with member_repo.get_active at the time of the tool call."
-      - ref: backend/app/services/routine_authority.py:793
-        shows: "The context is used only to check APPROVALS_DECIDE."
+      - ref: backend/app/services/routine_access.py:362
+        shows: The creator's membership is read with member_repo.get_active at the time of the call.
+      - ref: backend/app/services/routine_access.py:366
+        shows: The context is used only for allow_blocked (console, approvals:decide, organization setting).
       - ref: backend/app/services/routine_authority.py:4
-        shows: "The module docstring says lost consent takes effect before the next tool."
+        shows: The module docstring says lost consent takes effect before the next tool.
     existing_tests: []
     filled_by: agent:construction_sites-filler
     status: verified
-    verified_by: agent:construction_sites-verifier
+    verified_by: agent:repin-verifier
+    disagreements:
+      - by: agent:repin-inventory
+        field: location
+        note: 'Retargeted by the re-pin: RoutineAuthority._consent_in (routine_authority.py:791) was removed by the routine access rework (90fe5e921a, #3488); the same construction (creator re-read with get_active, role-only context for an approvals:decide check) now lives in allow_holds. The role analysis is unchanged.'
+        resolved: true
   - id: CS-043
     location:
       file: backend/app/services/virtual_tables/triggers.py
@@ -1397,7 +1421,7 @@ entries:
         shows: "A missing or inactive user stops the fire."
       - ref: backend/app/services/virtual_tables/triggers.py:737
         shows: "The context decides TABLES_VIEW and WORKFLOWS_RUN through resolve_access."
-      - ref: backend/app/services/access.py:347
+      - ref: backend/app/services/access.py:395
         shows: "member_context builds the same four fields from the same reads."
     finding_ids: [F-107]
     existing_tests: []
@@ -1416,7 +1440,7 @@ entries:
   - id: CS-044
     location:
       file: backend/app/services/channel_link.py
-      line: 306
+      line: 517
       symbol: ChannelLinkService._as_member
       anchor: "return AuthContext(user_id=user_id, organization_id=organization_id, role=membership.role)"
     area: channels_voice
@@ -1431,13 +1455,13 @@ entries:
     verdict: suspicious
     rationale: "A /me request about the caller's chat links builds the caller's context in each organization they belong to rather than the header's one; the docstring explains it. The caller is signed in, so a deactivated account never reaches it; is_app_admin is not carried and a non-member gets None by design. Maintainer decision (2026-12-04): a live request carries what the authenticated principal holds, is_app_admin included, as get_auth_context does; this /me request leaves it out (F-106)."
     evidence:
-      - ref: "backend/app/services/access.py:351"
+      - ref: "backend/app/services/access.py:399"
         shows: "member_context carries is_app_admin, so this site differs from it."
-      - ref: backend/app/services/channel_link.py:296
+      - ref: backend/app/services/channel_link.py:507
         shows: "The docstring says the context is built per organization because the endpoint is under /me."
-      - ref: backend/app/services/channel_link.py:301
+      - ref: backend/app/services/channel_link.py:512
         shows: "The membership is read with member_repo.get at the time of the call."
-      - ref: backend/app/services/channel_link.py:313
+      - ref: backend/app/services/channel_link.py:524
         shows: "The context decides AGENTS_VIEW on the agents a bot exposes."
     finding_ids: [F-106]
     existing_tests: []
@@ -1447,7 +1471,7 @@ entries:
     disagreements:
       - by: agent:construction_sites-verifier
         field: verdict
-        note: "suspicious (extend F-102); backend/app/services/channel_link.py:306 drops is_app_admin, which get_auth_context carries (backend/app/api/deps.py:1541), and the docstring at :296 explains only the per-organization rebuild, not the dropped flag; an app admin's profile page lists fewer agents than the same admin sees elsewhere, the F-102 inconsistency."
+        note: "suspicious (extend F-102); backend/app/services/channel_link.py:517 drops is_app_admin, which get_auth_context carries (backend/app/api/deps.py:1597), and the docstring at :296 explains only the per-organization rebuild, not the dropped flag; an app admin's profile page lists fewer agents than the same admin sees elsewhere, the F-102 inconsistency."
         resolved: true
       - by: agent:coordinator
         field: verdict
@@ -1456,7 +1480,7 @@ entries:
   - id: CS-045
     location:
       file: backend/app/services/channels/mentions.py
-      line: 813
+      line: 843
       symbol: ChannelAgentRouter._membership_context
       anchor: "return AuthContext("
     area: channels_voice
@@ -1471,13 +1495,13 @@ entries:
     verdict: suspicious
     rationale: "A linked chat sender who is still an active member runs as themselves, with the chat identity recorded beside them; the docstring explains get_active and why a former or deactivated member falls back to the binding. is_app_admin is not carried. Maintainer decision (2026-12-04): not carrying is_app_admin here is correct, but no comment says why; the fix is a comment at this site, not the flag (F-646)."
     evidence:
-      - ref: "backend/app/services/access.py:351"
+      - ref: "backend/app/services/access.py:399"
         shows: "member_context carries is_app_admin, so this site differs from it."
-      - ref: backend/app/services/channels/mentions.py:790
+      - ref: backend/app/services/channels/mentions.py:820
         shows: "The docstring says a linked sender who is still a member runs as themselves."
-      - ref: backend/app/services/channels/mentions.py:802
+      - ref: backend/app/services/channels/mentions.py:832
         shows: "The docstring explains the joined get_active read refuses a deactivated account."
-      - ref: backend/app/services/channels/mentions.py:809
+      - ref: backend/app/services/channels/mentions.py:839
         shows: "The sender's membership is read with member_repo.get_active at the time of the turn."
     finding_ids: [F-646]
     existing_tests: []
@@ -1487,12 +1511,12 @@ entries:
     disagreements:
       - by: agent:construction_sites-verifier
         field: verdict
-        note: "suspicious (extend F-102); backend/app/services/channels/mentions.py:813 drops is_app_admin, which member_context sets (backend/app/services/access.py:351), and the docstring (mentions.py:782-806) explains get_active and the fallback only; nothing says why a linked app admin runs a channel turn without the flag, so the dropped flag has no cited reason."
+        note: "suspicious (extend F-102); backend/app/services/channels/mentions.py:843 drops is_app_admin, which member_context sets (backend/app/services/access.py:399), and the docstring (mentions.py:782-806) explains get_active and the fallback only; nothing says why a linked app admin runs a channel turn without the flag, so the dropped flag has no cited reason."
         resolved: true
   - id: CS-046
     location:
       file: backend/app/services/channels/prompts.py
-      line: 155
+      line: 167
       symbol: linked_member
       anchor: "return AuthContext("
     area: channels_voice
@@ -1507,15 +1531,15 @@ entries:
     verdict: suspicious
     rationale: "A chat user answering a channel prompt acts as a member with their own current role only when linked and still active; the docstring says so, and it mirrors the mention router's linked-sender context. is_app_admin is not carried. Maintainer decision (2026-12-04): not carrying is_app_admin here is correct, but no comment says why; the fix is a comment at this site, not the flag (F-646)."
     evidence:
-      - ref: "backend/app/services/access.py:351"
+      - ref: "backend/app/services/access.py:399"
         shows: "member_context carries is_app_admin, so this site differs from it."
       - ref: "backend/app/services/approvals.py:602"
         shows: "The decision records decided_by_user_id=ctx.subject_id."
-      - ref: backend/app/services/channels/prompts.py:144
+      - ref: backend/app/services/channels/prompts.py:152
         shows: "The docstring says a linked chat user acts as a member with their own role."
-      - ref: backend/app/services/channels/prompts.py:150
+      - ref: backend/app/services/channels/prompts.py:162
         shows: "The membership is read with member_repo.get_active at the time of the answer."
-      - ref: backend/app/services/channels/mentions.py:790
+      - ref: backend/app/services/channels/mentions.py:820
         shows: "The mention router documents the same linked-sender rule."
     finding_ids: [F-646]
     existing_tests: []
@@ -1525,16 +1549,16 @@ entries:
     disagreements:
       - by: agent:construction_sites-verifier
         field: used_for
-        note: "[decision, attribution, audit]; the context returned to backend/app/services/channels/prompts.py:465 is passed to _decide, where ApprovalService.decide(ctx, ...) (prompts.py:735) records decided_by_user_id=ctx.subject_id and the decision's actor (backend/app/services/approvals.py:602, :606), and runner.resume(ctx, ...) (prompts.py:742) continues the run with it."
+        note: "[decision, attribution, audit]; the context returned to backend/app/services/channels/prompts.py:530 is passed to _decide, where ApprovalService.decide(ctx, ...) (prompts.py:735) records decided_by_user_id=ctx.subject_id and the decision's actor (backend/app/services/approvals.py:602, :606), and runner.resume(ctx, ...) (prompts.py:742) continues the run with it."
         resolved: true
       - by: agent:construction_sites-verifier
         field: verdict
-        note: "suspicious (extend F-102); backend/app/services/channels/prompts.py:155 drops is_app_admin, which member_context sets (backend/app/services/access.py:351); the docstring at :144 does not explain it, so an app admin deciding an approval from a chat button gets a narrower context than in the console."
+        note: "suspicious (extend F-102); backend/app/services/channels/prompts.py:167 drops is_app_admin, which member_context sets (backend/app/services/access.py:399); the docstring at :144 does not explain it, so an app admin deciding an approval from a chat button gets a narrower context than in the console."
         resolved: true
   - id: CS-047
     location:
       file: backend/app/services/channels/prompts.py
-      line: 343
+      line: 386
       symbol: ChannelPrompts._offer
       anchor: "reader = AuthContext("
     area: channels_voice
@@ -1549,15 +1573,15 @@ entries:
     verdict: intentional_difference
     rationale: "To post a parked run's questions into a chat, the run's person (or the nil UUID when there is none) is given a literal viewer role; the comment explains whose questions they are. parked_calls reads that user_id to decide which tool arguments are hidden and whether the platform-call description is kept (agent_runner.py:8608, :8612), so the context decides what the chat message shows."
     evidence:
-      - ref: "backend/app/services/agent_runner.py:8608"
+      - ref: "backend/app/services/agent_runner.py:8942"
         shows: "hidden_fields hides nothing when the reader is the run's own person."
-      - ref: backend/app/services/channels/prompts.py:344
+      - ref: backend/app/services/channels/prompts.py:387
         shows: "The comment says the questions are read back for the person the run asked."
-      - ref: backend/app/services/channels/prompts.py:347
+      - ref: backend/app/services/channels/prompts.py:390
         shows: "user_id is the run's person or the NOBODY sentinel, a nil UUID."
       - ref: backend/app/services/channels/prompts.py:353
         shows: "The context is passed to parked_calls without for_decision."
-      - ref: backend/app/services/agent_runner.py:8585
+      - ref: backend/app/services/agent_runner.py:8919
         shows: "parked_calls refuses only when for_decision is set; otherwise it reads approvals by the context's organization."
     existing_tests: []
     filled_by: agent:construction_sites-filler
@@ -1566,12 +1590,12 @@ entries:
     disagreements:
       - by: agent:construction_sites-verifier
         field: used_for
-        note: "[decision] (not tenant_only); in parked_calls the reader's user_id decides what the chat message shows: backend/app/services/agent_runner.py:8608 hidden_fields returns nothing hidden when _own_run(ctx, run.user_id) holds (backend/app/services/approvals.py:452, :104), and agent_runner.py:8612 described_for keeps the platform-call description only for the run's own person; the unhidden tool_args are then posted to the chat (backend/app/services/channels/prompts.py:353 onwards). The rationale's 'the context decides nothing' does not hold."
+        note: "[decision] (not tenant_only); in parked_calls the reader's user_id decides what the chat message shows: backend/app/services/agent_runner.py:8942 hidden_fields returns nothing hidden when _own_run(ctx, run.user_id) holds (backend/app/services/approvals.py:452, :104), and agent_runner.py:8612 described_for keeps the platform-call description only for the run's own person; the unhidden tool_args are then posted to the chat (backend/app/services/channels/prompts.py:353 onwards). The rationale's 'the context decides nothing' does not hold."
         resolved: true
   - id: CS-048
     location:
       file: backend/app/services/notification_delivery.py
-      line: 232
+      line: 233
       symbol: NotificationDeliveryService.send_and_settle
       anchor: "ctx = AuthContext("
     area: channels_voice
@@ -1586,13 +1610,13 @@ entries:
     verdict: intentional_difference
     rationale: "Before a notification is pushed or mailed, the recipient's current standing is rebuilt (active user, member_repo.get role, app admin accepted) to re-run the content gate; the comment explains the recheck and the nil-UUID organization placeholder for deployment-wide rows. Subject is the recipient."
     evidence:
-      - ref: backend/app/services/notification_delivery.py:190
+      - ref: backend/app/services/notification_delivery.py:191
         shows: "A missing or inactive recipient is skipped."
-      - ref: backend/app/services/notification_delivery.py:406
+      - ref: backend/app/services/notification_delivery.py:407
         shows: "_current_role reads the membership with member_repo.get immediately before sending."
-      - ref: backend/app/services/notification_delivery.py:223
+      - ref: backend/app/services/notification_delivery.py:224
         shows: "The comment explains the recheck and the placeholder organization for deployment-wide notifications."
-      - ref: backend/app/services/notification_delivery.py:238
+      - ref: backend/app/services/notification_delivery.py:239
         shows: "The context decides whether the notification is still visible through gate_for."
     existing_tests: []
     filled_by: agent:construction_sites-filler
@@ -1662,7 +1686,7 @@ entries:
         shows: "The comment says this is the same context get_auth_context builds, app-admin flag included."
       - ref: backend/app/services/voice/session.py:213
         shows: "The membership is read with member_repo.get at the time of the call."
-      - ref: backend/app/api/deps.py:2321
+      - ref: backend/app/api/deps.py:2399
         shows: "The socket organization dependency refuses a caller with no membership at the handshake."
     existing_tests: []
     filled_by: agent:construction_sites-filler
@@ -1797,7 +1821,7 @@ entries:
         shows: "The session token is re-checked, which refuses a suspended account."
       - ref: backend/app/services/workflow_run_socket.py:240
         shows: "The membership is read with member_repo.get_active at the time of the check."
-      - ref: backend/app/services/access.py:347
+      - ref: backend/app/services/access.py:395
         shows: "member_context builds the same four fields from the same reads."
     existing_tests: []
     filled_by: agent:construction_sites-filler
@@ -1854,7 +1878,7 @@ entries:
     verdict: suspicious
     rationale: "The scheduled nightly look reads one person's week and records proposals for them, so it runs as that person with their current active role; the docstring states that purpose. Unlike job_context it carries no stand-in flag, because reading and proposing for the person's own store is the job; is_app_admin is not carried. Origin and subject are other: scheduled proactive work about one person. Maintainer decision (2026-12-04): not carrying is_app_admin here is correct, but no comment says why; the fix is a comment at this site, not the flag (F-646)."
     evidence:
-      - ref: "backend/app/services/access.py:351"
+      - ref: "backend/app/services/access.py:399"
         shows: "member_context carries is_app_admin, so this site differs from it."
       - ref: backend/app/services/proactive/_nightly.py:329
         shows: "The docstring says the look reads one person's week and records what to propose."
@@ -1872,7 +1896,7 @@ entries:
     disagreements:
       - by: agent:construction_sites-verifier
         field: verdict
-        note: "suspicious (consistency, see proposed F-646). The only difference from member_context (backend/app/services/access.py:347) is the dropped is_app_admin, and no cited line says why: backend/app/services/proactive/_nightly.py:329 explains whom the look runs as, not the omission, and nothing else in _nightly.py mentions app admins. It narrows authority, so it cannot widen access."
+        note: "suspicious (consistency, see proposed F-646). The only difference from member_context (backend/app/services/access.py:395) is the dropped is_app_admin, and no cited line says why: backend/app/services/proactive/_nightly.py:329 explains whom the look runs as, not the omission, and nothing else in _nightly.py mentions app admins. It narrows authority, so it cannot widen access."
         resolved: true
   - id: CS-057
     location:
@@ -1968,7 +1992,7 @@ entries:
     verdict: suspicious
     rationale: "A worker installs a role pack the person accepted, creating its routines as that person through AgentTriggerService.create; the docstring says they are made as the person, the way the routine dialog makes them. The role is read with get_active when the job runs; is_app_admin is not carried. Maintainer decision (2026-12-04): not carrying is_app_admin here is correct, but no comment says why; the fix is a comment at this site, not the flag (F-646)."
     evidence:
-      - ref: "backend/app/services/access.py:351"
+      - ref: "backend/app/services/access.py:399"
         shows: "member_context carries is_app_admin, so this site differs from it."
       - ref: backend/app/services/proactive/_role_pack.py:23
         shows: "The docstring says the routines are made as the person, through AgentTriggerService.create."
@@ -1984,7 +2008,7 @@ entries:
     disagreements:
       - by: agent:construction_sites-verifier
         field: verdict
-        note: "suspicious (consistency, see proposed F-646). backend/app/services/proactive/_role_pack.py:23 says the routines are made 'the way the routine dialog makes them', but the dialog's request context (get_auth_context, backend/app/api/deps.py:1541) carries is_app_admin and this one drops it, with no line saying why. Narrowing only."
+        note: "suspicious (consistency, see proposed F-646). backend/app/services/proactive/_role_pack.py:23 says the routines are made 'the way the routine dialog makes them', but the dialog's request context (get_auth_context, backend/app/api/deps.py:1597) carries is_app_admin and this one drops it, with no line saying why. Narrowing only."
         resolved: true
   - id: CS-060
     location:
@@ -2008,7 +2032,7 @@ entries:
         shows: "The watch owner's membership is read with member_repo.get_active at fire time."
       - ref: backend/app/services/proactive/_watch.py:174
         shows: "The watched connection must belong to the watch's own person."
-      - ref: backend/app/core/permissions.py:580
+      - ref: backend/app/core/permissions.py:582
         shows: "The fired_as_creator docstring says a schedule acting as its creator may use their memory and own MCP connections."
     existing_tests: []
     filled_by: agent:construction_sites-filler
@@ -2036,9 +2060,9 @@ entries:
         shows: "Session-queued classifications go through _classify_session, not acting_as."
       - ref: "backend/app/services/knowledge_gaps.py:1722"
         shows: "The request path refuses an API key or impersonation before queueing."
-      - ref: "backend/app/services/improvement_pipeline.py:558"
+      - ref: "backend/app/services/improvement_pipeline.py:557"
         shows: "An improvement session enqueues ClassifyGaps with only the user id."
-      - ref: "backend/app/services/improvement_pipeline.py:1726"
+      - ref: "backend/app/services/improvement_pipeline.py:1714"
         shows: "The improvement session's job_context carries the session's API key."
       - ref: "backend/app/services/knowledge_gaps.py:1706"
         shows: "The classifier runs as the caller, metered and listed in Activity."
@@ -2048,7 +2072,7 @@ entries:
         shows: "The classify job builds its context with acting_as."
       - ref: backend/app/worker/tasks/knowledge_gap_tasks.py:169
         shows: "The sibling draft job in the same module builds its context with job_context and the job's api_key_id."
-      - ref: backend/app/worker/jobs.py:371
+      - ref: backend/app/worker/jobs.py:425
         shows: "The ClassifyGaps payload carries user_id but no api_key_id."
     finding_ids: [F-102]
     existing_tests: []
@@ -2058,7 +2082,7 @@ entries:
     disagreements:
       - by: agent:construction_sites-verifier
         field: rationale
-        note: "Verdict suspicious agreed, but the path is wrong. The request path refuses an API key or impersonation before queueing (backend/app/services/knowledge_gaps.py:1722; the docstring at :1710 says why). The key case comes from an improvement session: improvement_pipeline.py:558 enqueues ClassifyGaps with only ctx.user_id, where ctx came from job_context with the session's actor_api_key_id (backend/app/services/improvement_pipeline.py:1726), so the classification drops the key's scopes. F-104's evidence should cite that path."
+        note: "Verdict suspicious agreed, but the path is wrong. The request path refuses an API key or impersonation before queueing (backend/app/services/knowledge_gaps.py:1722; the docstring at :1710 says why). The key case comes from an improvement session: improvement_pipeline.py:558 enqueues ClassifyGaps with only ctx.user_id, where ctx came from job_context with the session's actor_api_key_id (backend/app/services/improvement_pipeline.py:1714), so the classification drops the key's scopes. F-104's evidence should cite that path."
         resolved: true
       - by: agent:construction_sites-verifier
         field: used_for
@@ -2120,13 +2144,13 @@ entries:
     verdict: matches_constructor
     rationale: "The change feed socket re-derives its holder's access from the session token (which refuses a deactivated account) and member_repo.get, with the same four fields get_auth_context builds; a key holder gets its key context. Socket handshakes already require a membership, so refusing a non-member here matches."
     evidence:
-      - ref: "backend/app/api/deps.py:2321"
+      - ref: "backend/app/api/deps.py:2399"
         shows: "The socket handshake closes with 4003 for a caller with no membership."
       - ref: backend/app/services/change_feed.py:635
         shows: "The session token is re-checked, which refuses a disabled account."
       - ref: backend/app/services/change_feed.py:640
         shows: "The membership is read with member_repo.get at the time of the check."
-      - ref: backend/app/services/ws_auth.py:111
+      - ref: backend/app/services/ws_auth.py:112
         shows: "authenticate_socket_token refuses an inactive user."
     existing_tests: []
     filled_by: agent:construction_sites-filler
@@ -2135,7 +2159,7 @@ entries:
     disagreements:
       - by: agent:construction_sites-verifier
         field: verdict
-        note: "matches_constructor agreed, but the claim it rests on, that the handshake already requires a membership (so refusing an app admin who is not a member matches), has no evidence. backend/app/api/deps.py:2321 shows get_active_organization_ws closing the socket with 4003 for a non-member; add it."
+        note: "matches_constructor agreed, but the claim it rests on, that the handshake already requires a membership (so refusing an app admin who is not a member matches), has no evidence. backend/app/api/deps.py:2399 shows get_active_organization_ws closing the socket with 4003 for a non-member; add it."
         resolved: true
       - by: agent:coordinator
         field: verdict
@@ -2144,7 +2168,7 @@ entries:
   - id: CS-064
     location:
       file: backend/app/services/console_experience.py
-      line: 88
+      line: 133
       symbol: ConsoleExperienceService.sidebar_promotions
       anchor: "ctx = AuthContext("
     area: other
@@ -2159,15 +2183,15 @@ entries:
     verdict: intentional_difference
     rationale: "The sidebar promotions request builds the signed-in caller's context in the named organization from get_active, with is_app_admin. Unlike get_auth_context, which accepts an app admin who is not a member (deps.py:1536), it refuses one when an organization is named (console_experience.py:63), because the promotions read the member row's onboarding fields; with no organization named an app admin takes the separate deployment branch."
     evidence:
-      - ref: "backend/app/services/console_experience.py:63"
+      - ref: "backend/app/services/console_experience.py:108"
         shows: "A named organization with no membership row is refused with NotFoundError."
-      - ref: "backend/app/api/deps.py:1536"
+      - ref: "backend/app/api/deps.py:1592"
         shows: "get_auth_context accepts an app admin who is not a member."
-      - ref: backend/app/services/console_experience.py:52
+      - ref: backend/app/services/console_experience.py:97
         shows: "An inactive or impersonated actor is refused."
-      - ref: backend/app/services/console_experience.py:59
+      - ref: backend/app/services/console_experience.py:104
         shows: "The membership is read with member_repo.get_active at the time of the request."
-      - ref: backend/app/services/console_experience.py:77
+      - ref: backend/app/services/console_experience.py:122
         shows: "Without a membership the context is not built; an app admin gets the deployment-level branch."
     existing_tests: []
     filled_by: agent:construction_sites-filler
@@ -2176,12 +2200,12 @@ entries:
     disagreements:
       - by: agent:construction_sites-verifier
         field: verdict
-        note: "intentional_difference. An app admin who is not a member and names the organization is refused with NotFoundError (backend/app/services/console_experience.py:63), where get_auth_context accepts them (backend/app/api/deps.py:1536). The deployment branch at :77 is reached only when no organization is named, so that ref does not show what it says. The reason is that the promotion reads the member row's own onboarding fields (:71, :98)."
+        note: "intentional_difference. An app admin who is not a member and names the organization is refused with NotFoundError (backend/app/services/console_experience.py:108), where get_auth_context accepts them (backend/app/api/deps.py:1592). The deployment branch at :77 is reached only when no organization is named, so that ref does not show what it says. The reason is that the promotion reads the member row's own onboarding fields (:71, :98)."
         resolved: true
   - id: CS-065
     location:
       file: backend/app/services/onboarding.py
-      line: 366
+      line: 416
       symbol: OnboardingService.preview_member
       anchor: "member_ctx = AuthContext("
     area: other
@@ -2196,11 +2220,11 @@ entries:
     verdict: matches_constructor
     rationale: "A member manager previews a teammate's readiness: the teammate's context is built like member_context (get_active, user, role, is_app_admin) only to list which agents they can reach. Subject is other: the previewed teammate, not the caller."
     evidence:
-      - ref: backend/app/services/onboarding.py:354
+      - ref: backend/app/services/onboarding.py:404
         shows: "The caller must hold MEMBERS_MANAGE."
-      - ref: backend/app/services/onboarding.py:358
+      - ref: backend/app/services/onboarding.py:408
         shows: "The teammate's membership is read with member_repo.get_active at the time of the request."
-      - ref: backend/app/services/onboarding.py:373
+      - ref: backend/app/services/onboarding.py:423
         shows: "The teammate's context only computes the agents they can reach."
     existing_tests: []
     filled_by: agent:construction_sites-filler
@@ -2310,3 +2334,72 @@ entries:
         field: verdict
         note: "suspicious, finding_ids [F-101]. F-101 already lists CS-068 in source_ids. backend/app/core/permissions.py:643 names AuthContext.anonymous as the single subject-less constructor, and retention.py:1 does not say why the sweep bypasses it (role \"\" here, \"anonymous\" there, permissions.py:521)."
         resolved: true
+  - id: CS-069
+    location:
+      file: backend/app/services/mcp_approval_upgrade.py
+      line: 356
+      symbol: McpApprovalUpgradeService._acting
+      anchor: return AuthContext(
+    area: sandbox
+    kind: construction
+    origin: system
+    subject: owner_literal
+    fields_set:
+      - user_id
+      - organization_id
+      - role
+    role_source: literal
+    membership_rechecked: 'no'
+    used_for:
+      - decision
+      - attribution
+      - audit
+    equivalent_constructor: null
+    verdict: intentional_difference
+    rationale: The operator command that upgrades stored MCP approvals acts as the organization's first owner (first_owner_id, role literal OWNER, not rechecked) so it can reach every agent; the module docstring says so, and the audit entry carries counts only. is_app_admin is not carried.
+    evidence:
+      - ref: backend/app/services/mcp_approval_upgrade.py:15
+        shows: The module docstring says it acts as the organization's first owner, who reaches every agent.
+      - ref: backend/app/services/mcp_approval_upgrade.py:200
+        shows: The owner comes from member_repo.first_owner_id once per organization.
+      - ref: backend/app/services/mcp_approval_upgrade.py:218
+        shows: The context decides AGENTS_EDIT or AGENTS_PUBLISH for the agent being moved.
+    existing_tests: []
+    filled_by: agent:repin-inventory
+    status: verified
+    verified_by: agent:repin-verifier
+  - id: CS-070
+    location:
+      file: backend/app/services/mcp_approval_upgrade.py
+      line: 366
+      symbol: McpApprovalUpgradeService._acting
+      anchor: ctx = AuthContext(
+    area: sandbox
+    kind: construction
+    origin: system
+    subject: other
+    fields_set:
+      - user_id
+      - organization_id
+      - role
+    role_source: fresh_member_lookup
+    membership_rechecked: 'yes'
+    used_for:
+      - decision
+      - attribution
+    equivalent_constructor: member_context
+    verdict: intentional_difference
+    rationale: Where the organization has no owner the same command acts as the agent's own owner, whose active membership is read with get_active just before and whose access to the agent is then confirmed with resolve_access; the module docstring explains the fallback. is_app_admin is not carried.
+    evidence:
+      - ref: backend/app/services/mcp_approval_upgrade.py:361
+        shows: The agent owner's membership is read with member_repo.get_active.
+      - ref: backend/app/services/mcp_approval_upgrade.py:364
+        shows: No active membership leaves no context.
+      - ref: backend/app/services/mcp_approval_upgrade.py:371
+        shows: The context is returned only if resolve_access allows the needed permission on the agent.
+      - ref: backend/app/services/mcp_approval_upgrade.py:16
+        shows: The module docstring names the fallback to the agent's own owner.
+    existing_tests: []
+    filled_by: agent:repin-inventory
+    status: verified
+    verified_by: agent:repin-verifier

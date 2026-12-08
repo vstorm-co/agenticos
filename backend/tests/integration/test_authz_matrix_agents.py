@@ -24,7 +24,7 @@ from app.core.audit import current_impersonator, set_impersonator
 from app.core.exceptions import AuthorizationError
 from app.core.permissions import AuthContext, Perm
 from app.core.security import verify_token
-from app.db.models.agent import AgentKind
+from app.db.models.agent import Agent, AgentKind, AgentVersion
 from app.db.models.agent_run import AgentRun, RunStatus, RunSurface
 from app.db.models.agent_trigger import AgentTrigger
 from app.db.models.authoring import (
@@ -838,6 +838,53 @@ async def _(w: World) -> Outcome:
 @case("M-AGT-069")
 async def _(w: World) -> Outcome:
     return await _resume_with_personal_key(w, await w.ctx("P-MEMBER"))
+
+
+async def _pinning_caller(w: World, delegate: Agent) -> Agent:
+    """An org-visible published agent whose live version pins `delegate`, as a caller the publish dialog lists."""
+    caller = await w.agent("P-OWNER", ORG)
+    assert delegate.current_version_id is not None and caller.current_version_id is not None
+    version = await w.db.get(AgentVersion, caller.current_version_id)
+    assert version is not None
+    version.spec = {
+        **version.spec,
+        "subagents": [
+            {"agent_id": str(delegate.id), "agent_version_id": str(delegate.current_version_id)}
+        ],
+    }
+    await w.db.flush()
+    return caller
+
+
+async def _republishable(w: World, principal: str) -> Outcome:
+    """Whether the publish dialog lets `principal` republish the assistant, a caller of the delegate.
+
+    An ordinary caller of the same delegate is the control: the dialog must offer it, so a
+    dialog that offered nothing cannot pass as having dropped the assistant.
+    """
+    delegate = await w.agent("P-OWNER", ORG)
+    ordinary = await _pinning_caller(w, delegate)
+    assistant = await _pinning_caller(w, delegate)
+    await w.make_assistant(assistant)
+    ctx = await w.ctx(principal)
+
+    async def callers() -> object:
+        listed = await AgentRegistryService(w.db).callers(ctx, delegate.id)
+        offered = {item.agent_id: item.can_publish for item in listed.items}
+        assert offered[ordinary.id], "the dialog did not offer its control caller"
+        return listed if offered[assistant.id] else FILTERED_OUT
+
+    return await outcome(callers)
+
+
+@case("M-AGT-070")
+async def _(w: World) -> Outcome:
+    return await _republishable(w, "P-BUILDER")
+
+
+@case("M-AGT-071")
+async def _(w: World) -> Outcome:
+    return await _republishable(w, "P-ADMIN")
 
 
 @pytest.mark.parametrize("case_id", list(MATRIX))

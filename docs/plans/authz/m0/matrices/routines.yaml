@@ -1,7 +1,7 @@
 meta:
   kind: matrix
   schema_version: 1
-  commit: ec18eab3cf
+  commit: 10fb1a8ceb
   scope: "Routines and triggers: fire as the creator, event-fired memory is read-only, a demoted or departed creator"
   prefix: RTN
 # Read README.md before adding a case.
@@ -360,13 +360,14 @@ entries:
     entry_point: "AgentTriggerService.set_access"
     expected: authorization_error
     source:
-      - "R-022"
+      - "R-023"
+      - "R-031"
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_routines.py::test_routines_matrix[M-RTN-018]
-    note: "changed_by: agent:main-merge-fixer. Rewritten against the new entry point: the per-routine action_mode field was removed from TriggerUpdate by the 1.112.0 routine access rework (#3488, 90fe5e921a), so an update carrying it is now a no-op that is allowed. The same rule, only the routine's creator in person may change its tool approval policy, now lives in the access review: RoutineAccessService._human refuses an org admin (the test asserts the refusal carries its message, and sends a well-formed token because the owner check runs before the token is read). R-022 itself no longer exists at its anchor; step B re-pins the inventory."
+    note: "changed_by: agent:main-merge-fixer. Rewritten against the new entry point: the per-routine action_mode field was removed from TriggerUpdate by the 1.112.0 routine access rework (#3488, 90fe5e921a), so an update carrying it is now a no-op that is allowed. The same rule, only the routine's creator in person may change its tool approval policy, now lives in the access review: RoutineAccessService._human refuses an org admin (the test asserts the refusal carries its message, and sends a well-formed token because the owner check runs before the token is read). R-023 is the rule now."
     filled_by: agent:routines-matrix-filler
-    status: draft
-    verified_by: null
+    status: verified
+    verified_by: agent:main-merge-verifier
     evidence:
       - ref: backend/app/services/agent_trigger.py:1836
         shows: "set_access hands the owned routine to RoutineAccessService.replace."
@@ -1297,8 +1298,8 @@ entries:
     test: backend/tests/integration/test_authz_matrix_routines.py::test_routines_matrix[M-RTN-057]
     note: "changed_by: agent:main-merge-fixer. Same rule, new entry point: the separate action consent review (RoutineActionService.replace) was merged into one access review in 1.112.0 (#3488, 90fe5e921a); standing consent is now an allow setting on the tool, checked by allow_blocked with ctx.has(approvals:decide). Accepted, and the review shows can_allow true (the test asserts both). M-RTN-058 shows the setting then does nothing; M-RTN-059 is the same request from a plain Builder. New principal P-APP-ADMIN-BUILDER (not in principals.yaml). R-024 no longer exists at its anchor; step B re-pins it."
     filled_by: agent:routines-matrix-filler-2
-    status: draft
-    verified_by: null
+    status: verified
+    verified_by: agent:main-merge-verifier
     evidence:
       - ref: backend/app/services/routine_access.py:352
         shows: "allow_blocked reads ctx.has(APPROVALS_DECIDE) on the request context."
@@ -1323,8 +1324,8 @@ entries:
     test: backend/tests/integration/test_authz_matrix_routines.py::test_routines_matrix[M-RTN-058]
     note: "changed_by: agent:main-merge-fixer. Same behaviour, new mechanism (#3488, 90fe5e921a): the stored consent is now the allow setting in the routine's access review, and action_policy honours it through allow_holds, which rebuilds the creator's context from member.role with no is_app_admin. filtered_out here: the setting is left out of the decision, the call still asks for approval (decision.required true, consented_by None). The test asserts the run captured the allow setting. The control is M-RTN-060. F-204 still holds, with the same two halves."
     filled_by: agent:routines-matrix-filler-2
-    status: draft
-    verified_by: null
+    status: verified
+    verified_by: agent:main-merge-verifier
     evidence:
       - ref: backend/app/services/routine_access.py:365
         shows: "allow_holds rebuilds the person from member.role with no is_app_admin."
@@ -1346,8 +1347,8 @@ entries:
     test: backend/tests/integration/test_authz_matrix_routines.py::test_routines_matrix[M-RTN-059]
     note: "changed_by: agent:main-merge-fixer. Same rule, new entry point (#3488, 90fe5e921a): control for M-RTN-057, the same request without the app admin flag is refused with the permission reason; the test asserts the refusal is this rule's message."
     filled_by: agent:routines-matrix-filler-2
-    status: draft
-    verified_by: null
+    status: verified
+    verified_by: agent:main-merge-verifier
     evidence:
       - ref: backend/app/services/routine_access.py:352
         shows: "allow_blocked refuses a caller without approvals:decide."
@@ -1367,8 +1368,8 @@ entries:
     test: backend/tests/integration/test_authz_matrix_routines.py::test_routines_matrix[M-RTN-060]
     note: "changed_by: agent:main-merge-fixer. Same rule, new mechanism (#3488, 90fe5e921a): control for M-RTN-058, with a role that holds approvals:decide the same allow setting waives the approval (consented_by the creator)."
     filled_by: agent:routines-matrix-filler-2
-    status: draft
-    verified_by: null
+    status: verified
+    verified_by: agent:main-merge-verifier
     evidence:
       - ref: backend/app/services/routine_access.py:366
         shows: "The Operator role holds approvals:decide, so allow_holds is true."
@@ -1383,14 +1384,15 @@ entries:
     entry_point: "AgentTriggerService.access"
     expected: allowed
     source:
+      - "R-023"
       - "R-031"
       - "F-205"
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_routines.py::test_routines_matrix[M-RTN-061]
-    note: "changed_by: agent:main-merge-fixer. The source review and the action consent review were merged into one access review in 1.112.0 (#3488, 90fe5e921a); the old entry point AgentTriggerService.source_options is gone. F-205 (the two reviews admitted different credentials) appears fixed by that merge: one owner check, RoutineAccessService._human, admits a key issued for personal:consent. Pinned current, finding_ids dropped; F-205 stays in source so the finding remains covered. Asked at the service: the review route is console-only, so a key reaches it only through the service. M-RTN-062 is the other half of the old pair, M-RTN-063 the refusal partner."
+    note: "changed_by: agent:main-merge-fixer. The source review and the action consent review were merged into one access review in 1.112.0 (#3488, 90fe5e921a); the old entry point AgentTriggerService.source_options is gone. F-205 (the two reviews admitted different credentials) appears fixed by that merge: one owner check, RoutineAccessService._human, admits a key issued for personal:consent. Pinned current, finding_ids dropped; F-205 stays in source so the finding remains covered. Asked at the service: the review route is console-only, so a key reaches it only through the service. M-RTN-063 is the refusal partner. The tool-settings half of the old pair (the former M-RTN-062) asked this same service call and was dropped as redundant."
     filled_by: agent:routines-matrix-filler-2
-    status: draft
-    verified_by: null
+    status: verified
+    verified_by: agent:main-merge-verifier
     evidence:
       - ref: backend/app/services/routine_access.py:382
         shows: "The access review needs only acts_in_person."
@@ -1398,26 +1400,6 @@ entries:
         shows: "acts_in_person admits a key issued for personal:consent."
       - ref: backend/app/services/agent_trigger.py:1830
         shows: "access hands the owned routine to RoutineAccessService.review."
-  - id: M-RTN-062
-    principal: P-KEY-CONSENT
-    resource: "schedule routine P-MEMBER created; the key is P-MEMBER's own, issued with personal:consent, agents:view and agents:run"
-    action: "read the routine's action consent (tool settings) in the access review with the key's context (ApiKeyService.authenticate)"
-    entry_point: "AgentTriggerService.access"
-    expected: allowed
-    source:
-      - "R-023"
-      - "F-205"
-    pinned_as: current
-    test: backend/tests/integration/test_authz_matrix_routines.py::test_routines_matrix[M-RTN-062]
-    note: "changed_by: agent:main-merge-fixer. Was authorization_error from RoutineActionService._human, which refused every API key. That review no longer exists: its tool settings are part of the single access review (#3488, 90fe5e921a), whose owner check admits a personal:consent key, so the old refusal is replaced by the same answer M-RTN-061 gives. F-205 appears fixed by that merge. Pinned current, finding_ids dropped; F-205 stays in source so the finding remains covered. Both cases ask the same service call; the one review carries both halves."
-    filled_by: agent:routines-matrix-filler-2
-    status: draft
-    verified_by: null
-    evidence:
-      - ref: backend/app/services/routine_access.py:376
-        shows: "The only owner check of the access review is _human, which has no api_key_id refusal."
-      - ref: backend/app/services/routine_access.py:382
-        shows: "acts_in_person is the credential test, as for the sources."
   - id: M-RTN-063
     principal: P-KEY-FULL
     resource: "schedule routine P-MEMBER created; the key is P-MEMBER's own, full_access preset (no personal:consent)"
@@ -1425,13 +1407,14 @@ entries:
     entry_point: "AgentTriggerService.access"
     expected: authorization_error
     source:
+      - "R-023"
       - "R-031"
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_routines.py::test_routines_matrix[M-RTN-063]
-    note: "changed_by: agent:main-merge-fixer. Refusal partner for M-RTN-061 and 062: the same review, the same owner's key, but without personal:consent, so acts_in_person is false. Entry point moved from source_options to access when the reviews merged (#3488, 90fe5e921a). The test asserts the refusal is the access review's own message."
+    note: "changed_by: agent:main-merge-fixer. Refusal partner for M-RTN-061: the same review, the same owner's key, but without personal:consent, so acts_in_person is false. Entry point moved from source_options to access when the reviews merged (#3488, 90fe5e921a). The test asserts the refusal is the access review's own message."
     filled_by: agent:routines-matrix-verifier
-    status: draft
-    verified_by: null
+    status: verified
+    verified_by: agent:main-merge-verifier
     evidence:
       - ref: backend/app/services/routine_access.py:382
         shows: "The access review needs acts_in_person."
