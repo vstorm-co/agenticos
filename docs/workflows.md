@@ -891,7 +891,9 @@ step shows in **Inbox** for its approver and in the **Approvals** tab of Activit
 Select **Review proposal** to open the document and decide from the review dialog.
 Markdown opens as formatted text. When the step allows editing, select **Edit**
 to change the Markdown, or edit a plain-text proposal directly. Use
-**Restore original** or **Show changes** before approving your version. The step then hands on `final`, `original` and `edited`, so
+**Restore original** or **Show changes** before approving your version.
+
+The step then hands on `final`, `original` and `edited`, so
 a later step sends what the person approved. A decider the step does not name sees
 the proposal read-only, and a request decided with a changed version
 shows an **Edited** badge under **Decided**.

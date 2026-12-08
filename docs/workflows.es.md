@@ -1,5 +1,5 @@
 ---
-source_sha: "344b8467c0d9"
+source_sha: "fd8e6a4b2e0c"
 ---
 
 # Workflows { #workflows }
@@ -947,8 +947,9 @@ de Activity. Selecciona **Review proposal** para abrir el documento y decidir
 desde el cuadro de revisión. Markdown se abre como texto con formato. Si el paso
 permite editar, selecciona **Edit** para modificar el Markdown o cambia directamente
 una propuesta de texto sin formato. Usa **Restore original** o **Show changes**
-antes de aprobar tu versión. El paso
-pasa entonces `final`, `original` y `edited`, de modo que un paso posterior envía
+antes de aprobar tu versión.
+
+El paso pasa entonces `final`, `original` y `edited`, de modo que un paso posterior envía
 lo que la persona aprobó. Quien puede decidir pero no está nombrado en el paso ve la propuesta de solo
 lectura, y una solicitud decidida con una versión cambiada lleva la insignia
 **Edited** en **Decided**.

@@ -1,5 +1,5 @@
 ---
-source_sha: "344b8467c0d9"
+source_sha: "fd8e6a4b2e0c"
 ---
 
 # Workflows { #workflows }
@@ -919,7 +919,9 @@ w Activity. Wybierz **Sprawdź propozycję**, aby otworzyć dokument i podjąć 
 w oknie przeglądu. Markdown otwiera się jako sformatowany tekst. Jeśli krok
 zezwala na edycję, wybierz **Edytuj**, aby zmienić Markdown, lub edytuj propozycję
 w zwykłym tekście bezpośrednio. Przed zatwierdzeniem swojej wersji możesz użyć
-**Przywróć oryginał (Restore original)** lub **Pokaż zmiany (Show changes)**. Krok przekazuje wtedy
+**Przywróć oryginał (Restore original)** lub **Pokaż zmiany (Show changes)**.
+
+Krok przekazuje wtedy
 dalej `final`, `original` i `edited`, więc kolejny krok wysyła to, co osoba
 zatwierdziła. Decydujący, którego krok nie wskazuje, widzi propozycję tylko do odczytu, a
 prośba rozstrzygnięta ze zmienioną wersją ma pod **Zdecydowane (Decided)** znacznik
