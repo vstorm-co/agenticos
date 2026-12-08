@@ -53,6 +53,14 @@ class DocumentPage(BaseModel):
         default=None,
         description="Width and height in points of the page as the parser measured it; None when not reported.",
     )
+    rotation: int = Field(
+        default=0,
+        exclude=True,
+        description=(
+            "The quarter turns, in degrees clockwise, the page is displayed with when "
+            "`page_size` and its pictures' boxes are measured before them."
+        ),
+    )
     missing_pictures: int = Field(
         default=0,
         ge=0,

@@ -2,6 +2,7 @@ import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
+import { MediaSurfaceContext } from "@/lib/generated-media";
 import { useOrgStore } from "@/stores/org-store";
 import { MarkdownContent, pictureAddress } from "./markdown-content.impl";
 
@@ -487,6 +488,17 @@ describe("document pictures", () => {
       "src",
       `/api/rag/pictures/${id}?organization_id=org-1`,
     );
+  });
+
+  it("shows a hosted visitor the caption, since they cannot read the knowledge base", () => {
+    const { container } = render(
+      <MediaSurfaceContext.Provider value={{ kind: "hosted", publicKey: "pk" }}>
+        <MarkdownContent content={`![The pump](picture:${id})`} />
+      </MediaSurfaceContext.Provider>,
+    );
+
+    expect(container.querySelector("img")).toBeNull();
+    expect(screen.getByText("The pump")).toBeInTheDocument();
   });
 
   it("leaves other addresses and a missing organization alone", () => {

@@ -495,3 +495,41 @@ async def test_a_brochure_page_keeps_its_times_with_their_heading(tmp_path: Path
     assert any("Getting there" in text and "07:15" in text for text in texts)
     assert all("![](img_" not in text and "agenticos:picture" not in text for text in texts)
     assert sum(chunk.image_count or 0 for chunk in document.chunked_pages) == 1
+
+
+@pytest.mark.parametrize("rotation", [0, 90, 180, 270])
+def test_a_pictures_frame_is_kept_as_the_page_is_displayed(rotation: int) -> None:
+    """The preview draws a rotated page turned, so its pictures' frames have to turn with it."""
+    from app.services.rag import documents
+    from app.services.rag.models import DocumentImage, DocumentPage, PictureFate
+
+    with pymupdf.open() as doc:
+        page = doc.new_page(width=595, height=842)
+        page.set_rotation(rotation)
+        expected = pymupdf.Rect(10, 20, 110, 70) * page.rotation_matrix
+        displayed = (page.rect.width, page.rect.height)
+
+    record = documents._picture_record(
+        DocumentPage(page_num=1, content="", page_size=(595.0, 842.0), rotation=rotation),
+        DocumentImage(image_bytes=b"x", bbox=(10.0, 20.0, 110.0, 70.0)),
+        PictureFate.PENDING,
+    )
+
+    assert record.page_size == pytest.approx(displayed)
+    assert record.bbox == pytest.approx((expected.x0, expected.y0, expected.x1, expected.y1))
+    scan = documents._scan_record(
+        DocumentPage(page_num=1, content="", page_size=(595.0, 842.0), rotation=rotation)
+    )
+    assert scan.bbox == pytest.approx((0.0, 0.0, *displayed))
+
+
+async def test_a_rotated_page_records_its_rotation(tmp_path: Path) -> None:
+    path = tmp_path / "rotated.pdf"
+    with pymupdf.open() as doc:
+        doc.new_page().insert_text((72, 300), "Rotated " * 12)
+        doc[0].set_rotation(270)
+        doc.save(path)
+
+    document = await PyMuPDFParser().parse(path)
+
+    assert document.pages[0].rotation == 270

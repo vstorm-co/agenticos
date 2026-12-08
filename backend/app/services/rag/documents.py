@@ -416,12 +416,52 @@ def _box_area(box: tuple[float, float, float, float]) -> float:
     return max(box[2] - box[0], 0.0) * max(box[3] - box[1], 0.0)
 
 
+def _displayed(
+    box: tuple[float, float, float, float], size: tuple[float, float], rotation: int
+) -> tuple[tuple[float, float, float, float], tuple[float, float]]:
+    """A box and its page measured before a /Rotate, as the page is displayed after it.
+
+    A preview draws the page as it is displayed, so a picture's frame has to be
+    in that space too. Turns are clockwise, about a top-left origin.
+    """
+    width, height = size
+    x0, y0, x1, y1 = box
+    match rotation % 360:
+        case 90:
+            return (height - y1, x0, height - y0, x1), (height, width)
+        case 180:
+            return (width - x1, height - y1, width - x0, height - y0), (width, height)
+        case 270:
+            return (y0, width - x1, y1, width - x0), (height, width)
+        case _:
+            return box, size
+
+
+def _scan_record(page: DocumentPage) -> PictureRecord:
+    """A scan the index will read: the whole page, as it is displayed."""
+    size = (
+        None
+        if page.page_size is None
+        else _displayed((0.0, 0.0, *page.page_size), page.page_size, page.rotation)[1]
+    )
+    return PictureRecord(
+        page_num=page.page_num,
+        fate=PictureFate.PENDING,
+        bbox=None if size is None else (0.0, 0.0, *size),
+        page_size=size,
+        scan=True,
+    )
+
+
 def _picture_record(page: DocumentPage, image: DocumentImage, fate: PictureFate) -> PictureRecord:
+    box, size = image.bbox, page.page_size
+    if box is not None and size is not None:
+        box, size = _displayed(box, size, page.rotation)
     return PictureRecord(
         page_num=page.page_num,
         fate=fate,
-        bbox=image.bbox,
-        page_size=page.page_size,
+        bbox=box,
+        page_size=size,
         description=image.description[:4000] if fate is PictureFate.DESCRIBED else "",
     )
 
@@ -1084,6 +1124,7 @@ class PyMuPDFParser(BaseDocumentParser):
                         content=text,
                         images=images,
                         page_size=_unrotated_size(page),
+                        rotation=page.rotation,
                         scan_deferred=scan_deferred,
                         # Markdown mode writes markdown, and so does the describer
                         # model behind the OCR fallback; plain text mode writes none.
@@ -1758,17 +1799,7 @@ class DocumentProcessor:
         document.picture_outcome = PictureOutcome(failed=failed, total=total) if total else None
         document.pictures = [
             *(records[image_id] for image_id in order if image_id in records),
-            *(
-                PictureRecord(
-                    page_num=page.page_num,
-                    fate=PictureFate.PENDING,
-                    bbox=None if page.page_size is None else (0, 0, *page.page_size),
-                    page_size=page.page_size,
-                    scan=True,
-                )
-                for page in document.pages
-                if page.scan_deferred
-            ),
+            *(_scan_record(page) for page in document.pages if page.scan_deferred),
         ]
         return lines
 

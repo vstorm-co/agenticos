@@ -18,6 +18,7 @@ import { rehypePromptVariables } from "@/lib/prompt-variables";
 import { rehypeStreamWords } from "@/lib/stream-words";
 import { cn } from "@/lib/utils";
 import { useOrgStore } from "@/stores/org-store";
+import { useMediaSurface } from "@/lib/generated-media";
 
 import { useAnswerInfo } from "./answer-context";
 import { CollapsibleBlock } from "./collapsible-block";
@@ -204,6 +205,7 @@ export const MarkdownContent = memo(function MarkdownContent({
 }: MarkdownContentProps) {
   const t = useTranslations("chat");
   const organizationId = useOrgStore((state) => state.activeOrgId);
+  const surface = useMediaSurface();
   const answer = useAnswerInfo();
   // Read through a ref for the same reason as `cite`: a new value must not hand
   // ReactMarkdown new components and remount the answer. It is read when a
@@ -290,7 +292,18 @@ export const MarkdownContent = memo(function MarkdownContent({
         // fetch on review and hand over the reviewer's address, agent and the
         // fact that this run was read. Drawn as a link instead: the reader
         // decides, and nothing loads until they do.
-        const address = pictureAddress(typeof src === "string" ? src : "", organizationId);
+        const written = typeof src === "string" ? src : "";
+        if (PICTURE.test(written) && surface.kind === "hosted") {
+          // A hosted visitor has no session to read a knowledge base with; the
+          // caption stands in rather than an image that cannot load.
+          return (
+            <span className="text-muted-foreground inline-flex items-center gap-1 text-xs">
+              <ImageOff className="h-3 w-3 shrink-0" aria-hidden />
+              {alt || t("imageNotLoaded")}
+            </span>
+          );
+        }
+        const address = pictureAddress(written, organizationId);
         if (inertLinks) {
           return <InertReference label={alt || t("imageNotLoaded")} address={address} />;
         }
@@ -521,7 +534,7 @@ export const MarkdownContent = memo(function MarkdownContent({
         return <hr className="border-foreground/10 my-4" {...props} />;
       },
     }),
-    [t, bareCode, inertImages, inertLinks, documentMedia, citable, organizationId],
+    [t, bareCode, inertImages, inertLinks, documentMedia, citable, organizationId, surface],
   );
 
   return (
