@@ -23804,7 +23804,7 @@
       "no_real_run": "Nobody has run it for {days, plural, one {# day} other {# days}}. Builder tests and evals do not count.",
       "not_loaded": "No run has loaded it for {days, plural, one {# day} other {# days}}, and no agent that binds it ran in that time. Builder tests and evals do not count.",
       "fork_unused": "No run was served this fork for {days, plural, one {# day} other {# days}}, and no agent reads it.",
-      "not_called": "No agent has called its tools for {days, plural, one {# day} other {# days}}, and no agent that binds it ran in that time. {checks, plural, =0 {It is switched off.} other {Archiving stops its health check, # times a day; it raised {alerts, plural, =0 {no outage alert} one {# outage alert} other {# outage alerts}} in 30 days.}}"
+      "not_called": "No agent has called its tools for {days, plural, one {# day} other {# days}}, and no agent that binds it ran in that time. {checks, plural, =0 {It is switched off.} other {Archiving stops its health check, which runs up to # times a day; it raised {alerts, plural, =0 {no outage alert} one {# outage alert} other {# outage alerts}} in 30 days.}}"
     },
     "saving": "Saves about {amount} a month",
     "spends": "Costs about {amount} a month",
@@ -23891,7 +23891,7 @@
       "neverCalled": "No agent has called its tools since {since}",
       "lastCalled": "Last called {when}",
       "lastCalledBy": "Last called {when} by {name}",
-      "checks": "{count, plural, =0 {Not checked while switched off} one {Checked # time a day} other {Checked # times a day}}",
+      "checks": "{count, plural, =0 {Not checked while switched off} one {Checked up to # time a day} other {Checked up to # times a day}}",
       "outageAlerts": "{count, plural, =0 {no outage alert in 30 days} one {# outage alert in 30 days} other {# outage alerts in 30 days}}",
       "heldBy": "Also used by {routines, plural, =0 {no routine} one {# routine} other {# routines}}, {watches, plural, =0 {no watch} one {# watch} other {# watches}} and {workflows, plural, =0 {no published workflow} one {# published workflow} other {# published workflows}}"
     },

@@ -20806,7 +20806,7 @@
       "no_real_run": "{days, plural, other {# gündür}} kimse çalıştırmadı. Builder testleri ve evals sayılmaz.",
       "not_loaded": "{days, plural, other {# gündür}} hiçbir run onu yüklemedi ve onu bağlayan hiçbir agent bu sürede çalışmadı. Builder testleri ve evals sayılmaz.",
       "fork_unused": "{days, plural, other {# gündür}} hiçbir run bu fork'u almadı ve hiçbir agent onu okumuyor.",
-      "not_called": "{days, plural, other {# gündür}} hiçbir agent araçlarını çağırmadı ve onu bağlayan hiçbir agent bu sürede çalışmadı. {checks, plural, =0 {Kapalı.} other {Arşivlemek günde # kez yapılan sağlık kontrolünü durdurur; 30 günde {alerts, plural, =0 {hiç kesinti uyarısı vermedi} other {# kesinti uyarısı verdi}}.}}"
+      "not_called": "{days, plural, other {# gündür}} hiçbir agent araçlarını çağırmadı ve onu bağlayan hiçbir agent bu sürede çalışmadı. {checks, plural, =0 {Kapalı.} other {Arşivlemek günde en fazla # kez yapılan sağlık kontrolünü durdurur; 30 günde {alerts, plural, =0 {hiç kesinti uyarısı vermedi} other {# kesinti uyarısı verdi}}.}}"
     },
     "saving": "Ayda yaklaşık {amount} tasarruf sağlar",
     "spends": "Ayda yaklaşık {amount} tutuyor",
@@ -20893,7 +20893,7 @@
       "neverCalled": "{since} tarihinden beri hiçbir agent araçlarını çağırmadı",
       "lastCalled": "Son çağrı {when}",
       "lastCalledBy": "Son çağrı {when}, {name}",
-      "checks": "{count, plural, =0 {Kapalıyken kontrol edilmez} other {Günde # kez kontrol edilir}}",
+      "checks": "{count, plural, =0 {Kapalıyken kontrol edilmez} other {Günde en fazla # kez kontrol edilir}}",
       "outageAlerts": "{count, plural, =0 {30 günde kesinti uyarısı yok} other {30 günde # kesinti uyarısı}}",
       "heldBy": "Ayrıca kullananlar: {routines, plural, =0 {rutin yok} other {# rutin}}, {watches, plural, =0 {izleme yok} other {# izleme}} ve {workflows, plural, =0 {yayımlanmış workflow yok} other {# yayımlanmış workflow}}"
     },

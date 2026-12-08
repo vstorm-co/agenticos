@@ -90,5 +90,10 @@ class McpUnused:
 
 
 def checks_per_day(*, enabled: bool) -> int:
-    """How many times a day the scheduled sweep dials a server; none while it is off."""
+    """The most times a day the scheduled sweep can dial a server; none while it is off.
+
+    A ceiling, not a count: each sweep takes a bounded batch of the deployment's
+    servers, least recently checked first, so past one batch a server is reached
+    on fewer sweeps than this.
+    """
     return timedelta(days=1) // HEALTH_CHECK_EVERY if enabled else 0

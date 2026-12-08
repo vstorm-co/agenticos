@@ -104,14 +104,15 @@ describe("the MCP servers to review", () => {
     expect(onOpen).toHaveBeenCalledWith("notion");
   });
 
-  it("opens nothing for a server with no catalog entry or one archived long", async () => {
-    render(<McpReview search="" onOpen={vi.fn()} />, { wrapper });
+  it("opens a custom server by its connection, and nothing for one archived long", async () => {
+    const onOpen = vi.fn();
+    render(<McpReview search="" onOpen={onOpen} />, { wrapper });
 
-    await row("Internal tools");
-    expect(screen.queryByRole("button", { name: "Internal tools" })).toBeNull();
+    await userEvent.click(await screen.findByRole("button", { name: "Internal tools" }));
+    expect(onOpen).toHaveBeenCalledWith("c2");
     expect(screen.queryByRole("button", { name: "Old tracker" })).toBeNull();
-    expect(serverKeyOf(UNLISTED)).toBeNull();
-    expect(serverKeyOf(OLD)).toBe("linear");
+    expect(serverKeyOf(UNLISTED)).toBe("c2");
+    expect(serverKeyOf(OLD)).toBeNull();
   });
 
   it("explains what archiving stops", async () => {
@@ -119,7 +120,9 @@ describe("the MCP servers to review", () => {
     await userEvent.click(within(await row("Team wiki")).getByRole("button", { name: "Review" }));
 
     expect(
-      screen.getByText(/stops its health check, 96 times a day; it raised 2 outage alerts/),
+      screen.getByText(
+        /stops its health check, which runs up to 96 times a day; it raised 2 outage alerts/,
+      ),
     ).toBeVisible();
   });
 

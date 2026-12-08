@@ -1,5 +1,5 @@
 ---
-source_sha: "c6b8c9246b37"
+source_sha: "cdfc6bec1c0d"
 ---
 
 # Governance { #governance }
@@ -2746,8 +2746,8 @@ Hoy se generan estas sugerencias:
   activa, una vigilancia activa o el paso **MCP call** de un workflow
   publicado: esos usos no llaman herramientas. Mientras un agent que vincula el
   servidor está sugerido, el servidor espera detrás de él. No hay importe; la
-  sugerencia dice con qué frecuencia la comprobación de estado llega al
-  servidor y cuántas alertas de caída generó en 30 días, lo que archivarlo
+  sugerencia dice con qué frecuencia, como máximo, la comprobación de
+  estado llega al servidor y cuántas alertas de caída generó en 30 días, lo que archivarlo
   detiene. Las conexiones propias de los miembros y las cuentas de buzón que
   leen las rutinas y vigilancias no se sugieren.
 - **Sincronizar con menos frecuencia** cuando una fuente hizo al menos 10

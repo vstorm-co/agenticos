@@ -1,5 +1,5 @@
 ---
-source_sha: "c6b8c9246b37"
+source_sha: "cdfc6bec1c0d"
 ---
 
 # Governance { #governance }
@@ -2726,7 +2726,7 @@ Dziś pojawiają się te podpowiedzi:
   którego używa aktywna rutyna, aktywna obserwacja albo krok **MCP call**
   opublikowanego workflowu: te użycia nie wywołują narzędzi. Dopóki agent
   wiążący serwer sam czeka na przejrzenie, serwer czeka za nim. Kwoty nie ma;
-  podpowiedź mówi, jak często serwer jest sprawdzany i ile alertów o awarii
+  podpowiedź mówi, jak często, najwyżej, serwer jest sprawdzany i ile alertów o awarii
   zgłosił w 30 dni, co archiwizacja zatrzymuje. Własne połączenia członków i
   konta skrzynek, które czytają rutyny i obserwacje, nie są podpowiadane.
 - **Synchronizuj rzadziej**, gdy źródło wykonało w 30 dni co najmniej 10

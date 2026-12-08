@@ -22888,7 +22888,7 @@
       "no_real_run": "Personne ne l’a exécuté depuis {days, plural, one {# jour} other {# jours}}. Les tests du Builder et les evals ne comptent pas.",
       "not_loaded": "Aucun run ne l’a chargé depuis {days, plural, one {# jour} other {# jours}}, et aucun agent qui le lie n’a tourné pendant ce temps. Les tests du Builder et les evals ne comptent pas.",
       "fork_unused": "Aucun run n’a reçu ce fork depuis {days, plural, one {# jour} other {# jours}}, et aucun agent ne le lit.",
-      "not_called": "Aucun agent n’a appelé ses outils depuis {days, plural, one {# jour} other {# jours}}, et aucun agent qui le lie n’a tourné pendant ce temps. {checks, plural, =0 {Il est désactivé.} other {L’archiver arrête sa vérification, # fois par jour ; il a déclenché {alerts, plural, =0 {aucune alerte de panne} one {# alerte de panne} other {# alertes de panne}} en 30 jours.}}"
+      "not_called": "Aucun agent n’a appelé ses outils depuis {days, plural, one {# jour} other {# jours}}, et aucun agent qui le lie n’a tourné pendant ce temps. {checks, plural, =0 {Il est désactivé.} other {L’archiver arrête sa vérification, jusqu’à # fois par jour ; il a déclenché {alerts, plural, =0 {aucune alerte de panne} one {# alerte de panne} other {# alertes de panne}} en 30 jours.}}"
     },
     "saving": "Économise environ {amount} par mois",
     "spends": "Coûte environ {amount} par mois",
@@ -22975,7 +22975,7 @@
       "neverCalled": "Aucun agent n’a appelé ses outils depuis le {since}",
       "lastCalled": "Dernier appel {when}",
       "lastCalledBy": "Dernier appel {when} par {name}",
-      "checks": "{count, plural, =0 {Non vérifié tant qu’il est désactivé} one {Vérifié # fois par jour} other {Vérifié # fois par jour}}",
+      "checks": "{count, plural, =0 {Non vérifié tant qu’il est désactivé} one {Vérifié jusqu’à # fois par jour} other {Vérifié jusqu’à # fois par jour}}",
       "outageAlerts": "{count, plural, =0 {aucune alerte de panne en 30 jours} one {# alerte de panne en 30 jours} other {# alertes de panne en 30 jours}}",
       "heldBy": "Aussi utilisé par {routines, plural, =0 {aucune routine} one {# routine} other {# routines}}, {watches, plural, =0 {aucune surveillance} one {# surveillance} other {# surveillances}} et {workflows, plural, =0 {aucun workflow publié} one {# workflow publié} other {# workflows publiés}}"
     },

@@ -23578,7 +23578,7 @@
       "no_real_run": "Nikt go nie uruchomił od {days, plural, one {# dnia} other {# dni}}. Testy w Builderze i ewaluacje się nie liczą.",
       "not_loaded": "Żaden run go nie załadował od {days, plural, one {# dnia} other {# dni}}, a żaden agent, który go wiąże, nie działał w tym czasie. Testy w Builderze i ewaluacje się nie liczą.",
       "fork_unused": "Żaden run nie dostał tego forka od {days, plural, one {# dnia} other {# dni}} i żaden agent go nie czyta.",
-      "not_called": "Żaden agent nie wywołał jego narzędzi od {days, plural, one {# dnia} other {# dni}}, a żaden agent, który go wiąże, nie działał w tym czasie. {checks, plural, =0 {Jest wyłączony.} other {Archiwizacja zatrzyma sprawdzanie stanu, # razy dziennie; w 30 dni zgłosił {alerts, plural, =0 {zero alertów o awarii} one {# alert o awarii} few {# alerty o awarii} many {# alertów o awarii} other {# alertu o awarii}}.}}"
+      "not_called": "Żaden agent nie wywołał jego narzędzi od {days, plural, one {# dnia} other {# dni}}, a żaden agent, który go wiąże, nie działał w tym czasie. {checks, plural, =0 {Jest wyłączony.} other {Archiwizacja zatrzyma sprawdzanie stanu, do # razy dziennie; w 30 dni zgłosił {alerts, plural, =0 {zero alertów o awarii} one {# alert o awarii} few {# alerty o awarii} many {# alertów o awarii} other {# alertu o awarii}}.}}"
     },
     "saving": "Oszczędza około {amount} miesięcznie",
     "spends": "Kosztuje około {amount} miesięcznie",
@@ -23665,7 +23665,7 @@
       "neverCalled": "Żaden agent nie wywołał jego narzędzi od {since}",
       "lastCalled": "Ostatnio wywołany {when}",
       "lastCalledBy": "Ostatnio wywołany {when} przez: {name}",
-      "checks": "{count, plural, =0 {Nie jest sprawdzany, dopóki jest wyłączony} one {Sprawdzany # raz dziennie} other {Sprawdzany # razy dziennie}}",
+      "checks": "{count, plural, =0 {Nie jest sprawdzany, dopóki jest wyłączony} one {Sprawdzany do # razu dziennie} other {Sprawdzany do # razy dziennie}}",
       "outageAlerts": "{count, plural, =0 {zero alertów o awarii w 30 dni} one {# alert o awarii w 30 dni} few {# alerty o awarii w 30 dni} many {# alertów o awarii w 30 dni} other {# alertu o awarii w 30 dni}}",
       "heldBy": "Używają go też: {routines, plural, =0 {żadna rutyna} one {# rutyna} few {# rutyny} many {# rutyn} other {# rutyny}}, {watches, plural, =0 {żadna obserwacja} one {# obserwacja} few {# obserwacje} many {# obserwacji} other {# obserwacji}} i {workflows, plural, =0 {żaden opublikowany workflow} one {# opublikowany workflow} few {# opublikowane workflowy} many {# opublikowanych workflowów} other {# opublikowanego workflowu}}"
     },

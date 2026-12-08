@@ -2591,8 +2591,8 @@ These suggestions are raised today:
   neither is one an active routine, an active watch or a published workflow's
   **MCP call** step uses: those uses make no tool call. While an agent that binds
   the server is itself suggested, the server waits behind it. There is no
-  amount; the suggestion says how often the health check reaches the server
-  and how many outage alerts it raised in 30 days, which archiving stops. A
+  amount; the suggestion says how often, at most, the health check reaches the
+  server and how many outage alerts it raised in 30 days, which archiving stops. A
   member's own connections and the mailbox accounts routines and watches read
   are not suggested.
 - **Sync less often** when a source ran at least 10 scheduled syncs in 30 days

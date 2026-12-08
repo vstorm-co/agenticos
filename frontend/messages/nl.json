@@ -23688,7 +23688,7 @@
       "no_real_run": "Niemand heeft hem in {days, plural, one {# dag} other {# dagen}} gedraaid. Tests in de Builder en evals tellen niet mee.",
       "not_loaded": "Geen run heeft hem in {days, plural, one {# dag} other {# dagen}} geladen, en geen agent die hem bindt, draaide in die tijd. Tests in de Builder en evals tellen niet mee.",
       "fork_unused": "Geen run kreeg deze fork in {days, plural, one {# dag} other {# dagen}}, en geen agent leest hem.",
-      "not_called": "Geen agent heeft zijn tools aangeroepen in {days, plural, one {# dag} other {# dagen}}, en geen agent die hem bindt draaide in die tijd. {checks, plural, =0 {Hij staat uit.} other {Archiveren stopt zijn controle, # keer per dag; hij gaf {alerts, plural, =0 {geen storingsmelding} one {# storingsmelding} other {# storingsmeldingen}} in 30 dagen.}}"
+      "not_called": "Geen agent heeft zijn tools aangeroepen in {days, plural, one {# dag} other {# dagen}}, en geen agent die hem bindt draaide in die tijd. {checks, plural, =0 {Hij staat uit.} other {Archiveren stopt zijn controle, tot # keer per dag; hij gaf {alerts, plural, =0 {geen storingsmelding} one {# storingsmelding} other {# storingsmeldingen}} in 30 dagen.}}"
     },
     "saving": "Bespaart ongeveer {amount} per maand",
     "spends": "Kost ongeveer {amount} per maand",
@@ -23775,7 +23775,7 @@
       "neverCalled": "Geen agent heeft zijn tools aangeroepen sinds {since}",
       "lastCalled": "Laatst aangeroepen {when}",
       "lastCalledBy": "Laatst aangeroepen {when} door {name}",
-      "checks": "{count, plural, =0 {Niet gecontroleerd zolang hij uit staat} one {# keer per dag gecontroleerd} other {# keer per dag gecontroleerd}}",
+      "checks": "{count, plural, =0 {Niet gecontroleerd zolang hij uit staat} one {Tot # keer per dag gecontroleerd} other {Tot # keer per dag gecontroleerd}}",
       "outageAlerts": "{count, plural, =0 {geen storingsmelding in 30 dagen} one {# storingsmelding in 30 dagen} other {# storingsmeldingen in 30 dagen}}",
       "heldBy": "Ook gebruikt door {routines, plural, =0 {geen routine} one {# routine} other {# routines}}, {watches, plural, =0 {geen bewaking} one {# bewaking} other {# bewakingen}} en {workflows, plural, =0 {geen gepubliceerde workflow} one {# gepubliceerde workflow} other {# gepubliceerde workflows}}"
     },

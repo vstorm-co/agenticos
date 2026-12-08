@@ -1,5 +1,5 @@
 ---
-source_sha: "c6b8c9246b37"
+source_sha: "cdfc6bec1c0d"
 ---
 
 # Governance { #governance }
@@ -2904,7 +2904,7 @@ Heute entstehen diese Vorschläge:
   **MCP call** eines veröffentlichten Workflows nutzt: Diese Nutzungen rufen
   keine Tools auf. Solange ein Agent, der den Server bindet, selbst
   vorgeschlagen ist, wartet der Server hinter ihm. Einen Betrag gibt es nicht;
-  der Vorschlag sagt, wie oft die Prüfung den Server erreicht und wie viele
+  der Vorschlag sagt, wie oft die Prüfung den Server höchstens erreicht und wie viele
   Ausfallalarme er in 30 Tagen auslöste, was das Archivieren beendet. Eigene
   Verbindungen von Mitgliedern und die Postfachkonten, die Routinen und
   Beobachtungen lesen, werden nicht vorgeschlagen.

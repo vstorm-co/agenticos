@@ -23198,7 +23198,7 @@
       "no_real_run": "Seit {days, plural, one {# Tag} other {# Tagen}} hat ihn niemand ausgeführt. Tests im Builder und Evals zählen nicht.",
       "not_loaded": "Seit {days, plural, one {# Tag} other {# Tagen}} hat ihn kein Run geladen, und kein Agent, der ihn bindet, lief in dieser Zeit. Tests im Builder und Evals zählen nicht.",
       "fork_unused": "Seit {days, plural, one {# Tag} other {# Tagen}} hat kein Run diesen Fork erhalten, und kein Agent liest ihn.",
-      "not_called": "Seit {days, plural, one {# Tag} other {# Tagen}} hat kein Agent seine Tools aufgerufen, und kein Agent, der ihn bindet, lief in dieser Zeit. {checks, plural, =0 {Er ist ausgeschaltet.} other {Archivieren beendet seine Prüfung, # Mal am Tag; in 30 Tagen gab es {alerts, plural, =0 {keinen Ausfallalarm} one {# Ausfallalarm} other {# Ausfallalarme}}.}}"
+      "not_called": "Seit {days, plural, one {# Tag} other {# Tagen}} hat kein Agent seine Tools aufgerufen, und kein Agent, der ihn bindet, lief in dieser Zeit. {checks, plural, =0 {Er ist ausgeschaltet.} other {Archivieren beendet seine Prüfung, bis zu # Mal am Tag; in 30 Tagen gab es {alerts, plural, =0 {keinen Ausfallalarm} one {# Ausfallalarm} other {# Ausfallalarme}}.}}"
     },
     "saving": "Spart etwa {amount} im Monat",
     "spends": "Kostet etwa {amount} im Monat",
@@ -23285,7 +23285,7 @@
       "neverCalled": "Seit {since} hat kein Agent seine Tools aufgerufen",
       "lastCalled": "Zuletzt aufgerufen {when}",
       "lastCalledBy": "Zuletzt aufgerufen {when} von {name}",
-      "checks": "{count, plural, =0 {Nicht geprüft, solange er ausgeschaltet ist} other {# Mal am Tag geprüft}}",
+      "checks": "{count, plural, =0 {Nicht geprüft, solange er ausgeschaltet ist} other {Bis zu # Mal am Tag geprüft}}",
       "outageAlerts": "{count, plural, =0 {kein Ausfallalarm in 30 Tagen} one {# Ausfallalarm in 30 Tagen} other {# Ausfallalarme in 30 Tagen}}",
       "heldBy": "Auch genutzt von {routines, plural, =0 {keiner Routine} one {# Routine} other {# Routinen}}, {watches, plural, =0 {keiner Beobachtung} one {# Beobachtung} other {# Beobachtungen}} und {workflows, plural, =0 {keinem veröffentlichten Workflow} one {# veröffentlichten Workflow} other {# veröffentlichten Workflows}}"
     },

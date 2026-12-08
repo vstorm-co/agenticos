@@ -389,7 +389,9 @@ describe("the usage card", () => {
     });
     expect(await screen.findByText(/^Last called .* by Ana Nowak$/)).toBeVisible();
     expect(screen.getByText("Used by Support")).toBeVisible();
-    expect(screen.getByText("Checked 96 times a day · 2 outage alerts in 30 days")).toBeVisible();
+    expect(
+      screen.getByText("Checked up to 96 times a day · 2 outage alerts in 30 days"),
+    ).toBeVisible();
     expect(
       screen.getByText("Also used by 1 routine, no watch and 2 published workflows"),
     ).toBeVisible();

@@ -23804,7 +23804,7 @@
       "no_real_run": "Không ai chạy nó trong {days, plural, other {# ngày}}. Kiểm thử trong Builder và evals không được tính.",
       "not_loaded": "Không run nào tải nó trong {days, plural, other {# ngày}}, và không agent nào gắn nó chạy trong thời gian đó. Kiểm thử trong Builder và evals không được tính.",
       "fork_unused": "Không run nào nhận fork này trong {days, plural, other {# ngày}}, và không agent nào đọc nó.",
-      "not_called": "Không agent nào gọi công cụ của nó trong {days, plural, other {# ngày}}, và không agent nào gắn nó chạy trong thời gian đó. {checks, plural, =0 {Nó đang tắt.} other {Lưu trữ sẽ dừng việc kiểm tra, # lần mỗi ngày; nó đã phát {alerts, plural, =0 {không cảnh báo sự cố nào} other {# cảnh báo sự cố}} trong 30 ngày.}}"
+      "not_called": "Không agent nào gọi công cụ của nó trong {days, plural, other {# ngày}}, và không agent nào gắn nó chạy trong thời gian đó. {checks, plural, =0 {Nó đang tắt.} other {Lưu trữ sẽ dừng việc kiểm tra, tối đa # lần mỗi ngày; nó đã phát {alerts, plural, =0 {không cảnh báo sự cố nào} other {# cảnh báo sự cố}} trong 30 ngày.}}"
     },
     "saving": "Tiết kiệm khoảng {amount} mỗi tháng",
     "spends": "Tốn khoảng {amount} mỗi tháng",
@@ -23891,7 +23891,7 @@
       "neverCalled": "Không agent nào gọi công cụ của nó kể từ {since}",
       "lastCalled": "Gọi lần cuối {when}",
       "lastCalledBy": "Gọi lần cuối {when} bởi {name}",
-      "checks": "{count, plural, =0 {Không kiểm tra khi đang tắt} other {Kiểm tra # lần mỗi ngày}}",
+      "checks": "{count, plural, =0 {Không kiểm tra khi đang tắt} other {Kiểm tra tối đa # lần mỗi ngày}}",
       "outageAlerts": "{count, plural, =0 {không có cảnh báo sự cố trong 30 ngày} other {# cảnh báo sự cố trong 30 ngày}}",
       "heldBy": "Cũng được dùng bởi {routines, plural, =0 {không tác vụ định kỳ nào} other {# tác vụ định kỳ}}, {watches, plural, =0 {không theo dõi nào} other {# theo dõi}} và {workflows, plural, =0 {không workflow đã xuất bản nào} other {# workflow đã xuất bản}}"
     },

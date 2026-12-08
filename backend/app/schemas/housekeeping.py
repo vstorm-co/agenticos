@@ -271,7 +271,7 @@ class McpServerUsage(BaseModel):
     """What an organization MCP server's Usage card adds: what archiving it stops, and
     what holds it without calling a tool."""
 
-    checks_per_day: int
+    checks_per_day: int = Field(description="The most health checks a day archiving stops.")
     outage_alerts_30d: int
     routines: int
     watches: int
