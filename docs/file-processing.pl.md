@@ -1,5 +1,5 @@
 ---
-source_sha: "fbff02e9745f"
+source_sha: "f8cc6d7b2ea0"
 ---
 
 # Przetwarzanie plików { #file-processing }
@@ -2249,7 +2249,8 @@ wybranej wartości.
 Obrazy są opisywane **jeden po drugim**, a każdy opis jest zapisywany w chwili, gdy
 model go poda. Dokument, który zakończy się błędem później, albo zostanie ponowiony
 lub zaindeksowany ponownie, opisuje tylko brakujące obrazy. Odpowiedź jest zapisana
-pod bajtami obrazu, modelem oraz promptem i ustawieniami modelu, więc zmiana
+pod bajtami obrazu, modelem, endpointem, który go serwuje, oraz promptem
+i ustawieniami modelu, więc zmiana
 któregokolwiek z nich opisuje obrazy od nowa. Nieudane i puste odpowiedzi nigdy nie
 są przechowywane.
 

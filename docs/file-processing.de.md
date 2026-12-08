@@ -1,5 +1,5 @@
 ---
-source_sha: "fbff02e9745f"
+source_sha: "f8cc6d7b2ea0"
 ---
 
 # Dateiverarbeitung { #file-processing }
@@ -2403,8 +2403,8 @@ gewählten Wert.
 Bilder werden **nacheinander** beschrieben, und jede Beschreibung wird in dem
 Moment gespeichert, in dem das Modell sie liefert. Ein Dokument, das später
 fehlschlägt, erneut versucht oder neu indiziert wird, beschreibt nur die Bilder,
-die noch fehlen. Eine Antwort wird unter den Bytes des Bildes, dem Modell sowie
-Prompt und Modelleinstellungen abgelegt; ändert sich eines davon, werden die
+die noch fehlen. Eine Antwort wird unter den Bytes des Bildes, dem Modell, dem
+Endpunkt, der es bereitstellt, sowie Prompt und Modelleinstellungen abgelegt; ändert sich eines davon, werden die
 Bilder neu beschrieben. Fehlgeschlagene und leere Antworten werden nie behalten.
 
 Jedes beschriebene Bild wird außerdem im Dateispeicher des Deployments abgelegt,

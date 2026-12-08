@@ -2,7 +2,10 @@
 """RAG document service."""
 
 import logging
-from collections.abc import Collection, Mapping
+import os
+import tempfile
+from collections.abc import AsyncGenerator, Collection, Mapping
+from contextlib import asynccontextmanager
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
@@ -1044,8 +1047,16 @@ class RAGDocumentService:
             # `fail_ingestion` one layer up.
             expected_attempt=doc.ingestion_attempt,
             ingestion_config=doc.ingestion_config,
+            # The check above read the row before the awaits since; a preview
+            # admitted meanwhile is refused here, in the same statement.
+            unless_parsing=True,
         )
         if updated is None:
+            if await rag_document_repo.is_parsing(self.db, doc.id):
+                raise BadRequestError(
+                    message="This document is still being parsed; index it once the parse ends",
+                    details={"doc_id": doc_id},
+                )
             raise NotFoundError(message="Document not found", details={"doc_id": doc_id})
         await self._queue_parse(
             updated.id,
@@ -1483,10 +1494,10 @@ class RAGDocumentService:
 
     async def original_pages(self, doc_id: str) -> RAGDocumentPages:
         """The pages of a document's PDF original; none for any other file."""
-        source = await self._pdf_original(doc_id)
-        if source is None:
-            return RAGDocumentPages(pages=[])
-        sizes = await run_blocking(page_render.page_sizes, source)
+        async with self._pdf_original(doc_id) as source:
+            if source is None:
+                return RAGDocumentPages(pages=[])
+            sizes = await run_blocking(page_render.page_sizes, source)
         return RAGDocumentPages(
             pages=[
                 RAGDocumentPage(page_num=number, width=width, height=height)
@@ -1500,12 +1511,12 @@ class RAGDocumentService:
         Raises:
             NotFoundError: If the original is not a stored PDF, or has no such page.
         """
-        source = await self._pdf_original(doc_id)
-        image = (
-            None
-            if source is None
-            else await run_blocking(page_render.render_page, source, page_num, width)
-        )
+        async with self._pdf_original(doc_id) as source:
+            image = (
+                None
+                if source is None
+                else await run_blocking(page_render.render_page, source, page_num, width)
+            )
         if image is None:
             raise NotFoundError(
                 message="No such page in this document's original",
@@ -1513,15 +1524,39 @@ class RAGDocumentService:
             )
         return image
 
-    async def _pdf_original(self, doc_id: str) -> Path | bytes | None:
-        """The stored PDF original, as a local path or its bytes; None for any other file."""
+    @asynccontextmanager
+    async def _pdf_original(self, doc_id: str) -> AsyncGenerator[Path | None]:
+        """The stored PDF original as a file on this host; None for any other file.
+
+        An object store's original is streamed to a temporary file and removed
+        once the caller is done, rather than read whole: a page request holding
+        an upload of up to the size limit in memory, while its render waits on
+        the shared pool, adds up across concurrent requests.
+        """
         doc = await self.get_document(doc_id)
-        if doc.filetype != "pdf" or not doc.storage_path:
-            return None
         storage = get_file_storage()
-        if not await storage.exists(doc.storage_path):
-            return None
-        return storage.get_full_path(doc.storage_path) or await storage.load(doc.storage_path)
+        if (
+            doc.filetype != "pdf"
+            or not doc.storage_path
+            or not await storage.exists(doc.storage_path)
+        ):
+            yield None
+            return
+        local = storage.get_full_path(doc.storage_path)
+        if local is not None:
+            yield local
+            return
+        handle, name = tempfile.mkstemp(prefix="agenticos-original-", suffix=".pdf")
+        os.close(handle)
+        copy = anyio.Path(name)
+        try:
+            async with await anyio.open_file(name, "wb") as out:
+                async for chunk in await storage.open_stream(doc.storage_path):
+                    await out.write(chunk)
+            yield Path(name)
+        finally:
+            with anyio.CancelScope(shield=True):
+                await copy.unlink(missing_ok=True)
 
     async def get_download_info(self, doc_id: str) -> tuple[str, str, str]:
         """Get file download information for a document.

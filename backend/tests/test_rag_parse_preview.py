@@ -232,6 +232,37 @@ async def test_an_original_still_parsing_is_not_indexed(session, queued, monkeyp
     assert queued == []
 
 
+@pytest.mark.parametrize(("parsing", "refusal"), [(True, BadRequestError), (False, NotFoundError)])
+async def test_a_preview_admitted_while_indexing_was_admitted_refuses_the_index(
+    session, queued, monkeypatch, parsing, refusal
+) -> None:
+    """The parsing check reads the row before awaits; the claim re-checks it atomically.
+
+    Otherwise the row went `processing` while still `parsing`, neither preview
+    settlement - both need a stored original - cleared it, and every later
+    retry was refused as still parsing.
+    """
+    monkeypatch.setattr(
+        rag_document_repo,
+        "get_by_id",
+        AsyncMock(return_value=_stored(status=DocumentStatus.ERROR)),
+    )
+    monkeypatch.setattr(RAGDocumentService, "_take_current_settings", AsyncMock())
+    monkeypatch.setattr(
+        "app.services.rag_document.get_file_storage",
+        lambda: SimpleNamespace(load=AsyncMock(return_value=b"%PDF-")),
+    )
+    claim = AsyncMock(return_value=None)
+    monkeypatch.setattr(rag_document_repo, "update_status", claim)
+    monkeypatch.setattr(rag_document_repo, "is_parsing", AsyncMock(return_value=parsing))
+
+    with pytest.raises(refusal):
+        await RAGDocumentService(session).retry_ingestion(str(uuid4()))
+
+    assert claim.await_args.kwargs["unless_parsing"] is True
+    assert queued == []
+
+
 async def test_a_preview_settles_on_the_row_through_the_repository(session, monkeypatch) -> None:
     settle = AsyncMock(return_value=True)
     monkeypatch.setattr(rag_document_repo, "settle_parse", settle)

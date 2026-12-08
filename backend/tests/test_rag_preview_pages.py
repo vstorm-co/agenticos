@@ -1,7 +1,7 @@
 """What the upload preview reads beside a parse: the original's pages and its pictures."""
 
 import uuid
-from collections.abc import AsyncIterator
+from collections.abc import AsyncGenerator, AsyncIterator
 from pathlib import Path
 from types import SimpleNamespace
 from typing import cast
@@ -104,7 +104,14 @@ class _Storage:
         return self.path
 
     async def load(self, storage_path: str) -> bytes:
-        return self.data
+        raise AssertionError("an original is streamed, never read whole")
+
+    async def open_stream(self, storage_path: str) -> AsyncGenerator[bytes]:
+        async def chunks() -> AsyncGenerator[bytes]:
+            for start in range(0, len(self.data), 1024):
+                yield self.data[start : start + 1024]
+
+        return chunks()
 
 
 def _service(monkeypatch: pytest.MonkeyPatch, doc: RAGDocument, storage: _Storage):
@@ -139,13 +146,46 @@ async def test_a_local_original_is_read_in_place(tmp_path: Path, monkeypatch) ->
     )
 
 
-async def test_an_original_in_an_object_store_is_read_as_bytes(tmp_path: Path, monkeypatch) -> None:
+async def test_an_original_in_an_object_store_is_streamed_to_a_file_it_then_removes(
+    tmp_path: Path, monkeypatch
+) -> None:
+    """Never held whole: concurrent page requests each holding an upload add up."""
     data = _pdf(tmp_path / "manual.pdf").read_bytes()
     service = _service(monkeypatch, _doc(), _Storage(path=None, data=data))
+    copies: list[Path] = []
+    render = page_render.render_page
+
+    def render_from_disk(source: Path | bytes, page_num: int, width: int) -> bytes | None:
+        assert isinstance(source, Path) and source.read_bytes() == data
+        copies.append(source)
+        return render(source, page_num, width)
+
+    monkeypatch.setattr(page_render, "render_page", render_from_disk)
 
     image = await service.render_original_page(str(uuid.uuid4()), 2, 400)
 
     assert image.startswith(_JPEG)
+    assert len(copies) == 1 and not copies[0].exists()
+
+
+async def test_the_streamed_copy_is_removed_when_the_render_fails(
+    tmp_path: Path, monkeypatch
+) -> None:
+    data = _pdf(tmp_path / "manual.pdf").read_bytes()
+    service = _service(monkeypatch, _doc(), _Storage(path=None, data=data))
+    copies: list[Path] = []
+
+    def broken(source: Path | bytes) -> list[tuple[float, float]]:
+        assert isinstance(source, Path)
+        copies.append(source)
+        raise RuntimeError("unreadable")
+
+    monkeypatch.setattr(page_render, "page_sizes", broken)
+
+    with pytest.raises(RuntimeError):
+        await service.original_pages(str(uuid.uuid4()))
+
+    assert len(copies) == 1 and not copies[0].exists()
 
 
 @pytest.mark.parametrize(

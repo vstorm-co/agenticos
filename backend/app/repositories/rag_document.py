@@ -386,6 +386,7 @@ async def update_status(
     ingestion_config: dict[str, object] | None = None,
     ingestion_warnings: dict[str, object] | None = None,
     clear_ingestion_warnings: bool = False,
+    unless_parsing: bool = False,
 ) -> RAGDocument | None:
     """Update the processing status of a RAG document.
 
@@ -406,6 +407,11 @@ async def update_status(
     .settle_delivery` gives the delivery sweep. Returns `None`, the same as
     a document that no longer exists, when the row has already moved past
     `expected_attempt`.
+
+    `unless_parsing`, with `expected_attempt`, also refuses a row a preview
+    parse holds: the parse's admission does not bump the attempt, and both of
+    its settlements need a stored original, so a row taken for indexing while
+    parsing would keep saying so after both jobs ended.
 
     `ingestion_warnings` is written like the other fields, only when given; a
     caller that means "none" says so with `clear_ingestion_warnings`, because
@@ -429,9 +435,16 @@ async def update_status(
             values["ingestion_warnings"] = None
         elif ingestion_warnings is not None:
             values["ingestion_warnings"] = ingestion_warnings
+        claim = [RAGDocument.id == doc_id, RAGDocument.ingestion_attempt == expected_attempt]
+        if unless_parsing:
+            claim.append(
+                or_(
+                    RAGDocument.parse_state.is_(None), RAGDocument.parse_state != ParseState.PARSING
+                )
+            )
         result = await db.execute(
             sql_update(RAGDocument)
-            .where(RAGDocument.id == doc_id, RAGDocument.ingestion_attempt == expected_attempt)
+            .where(*claim)
             .values(**values)
             .execution_options(synchronize_session="fetch")
         )
@@ -1034,6 +1047,12 @@ async def is_present(db: AsyncSession, doc_id: UUID) -> bool:
     return await db.scalar(select(RAGDocument.id).where(RAGDocument.id == doc_id)) is not None
 
 
+async def is_parsing(db: AsyncSession, doc_id: UUID) -> bool:
+    """Whether a preview parse holds the row now, read past the session's identity map."""
+    state = await db.scalar(select(RAGDocument.parse_state).where(RAGDocument.id == doc_id))
+    return state == ParseState.PARSING
+
+
 async def processing_among(db: AsyncSession, doc_ids: Sequence[UUID]) -> set[UUID]:
     """Which of these documents a job may yet parse: `processing`, or a preview parse queued.
 
@@ -1218,7 +1237,11 @@ async def mark_unindexed(db: AsyncSession, collection_name: str) -> None:
 
 
 async def _delete_returning(db: AsyncSession, where: ColumnElement[bool]) -> DeletedDocuments:
-    # Read first: the picture rows go with their documents, and their paths with them.
+    # Read first: the picture rows go with their documents, and their paths with
+    # them. The documents are locked before the read, so an ingestion keeping a
+    # picture either committed it already and is read here, or waits on its
+    # parent's key and fails once the parent is gone, before its bytes are saved.
+    await db.execute(select(RAGDocument.id).where(where).with_for_update())
     pictures = await document_picture_repo.storage_paths_where(db, where)
     result = await db.execute(
         sql_delete(RAGDocument)

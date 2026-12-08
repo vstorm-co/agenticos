@@ -184,9 +184,20 @@ class PydanticAIImageDescriber(BaseImageDescriber):
 
     @property
     def cache_key(self) -> DescriptionKey:
-        """The model and a hash of what it is asked, so a changed prompt or setting reads nothing old."""
+        """The model and a hash of what it is asked and where, so a change reads nothing old.
+
+        The endpoint is in the hash because two endpoints can serve different
+        models under one name: a profile moved to another one must not be
+        handed the first one's answers.
+        """
         asked = json.dumps(
-            {"prompt": self.prompt, "settings": self.model_settings}, sort_keys=True, default=str
+            {
+                "prompt": self.prompt,
+                "settings": self.model_settings,
+                "endpoint": self.model.base_url,
+            },
+            sort_keys=True,
+            default=str,
         )
         return DescriptionKey(
             model=f"{self.model.system}:{self.model.model_name}",

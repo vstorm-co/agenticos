@@ -2124,8 +2124,8 @@ skipped at the chosen value.
 Pictures are described **one after another**, and each description is saved the
 moment the model gives it. A document that fails later, or is retried or
 reindexed, describes only the pictures still missing. An answer is filed under
-the picture's bytes, the model and the prompt and model settings, so changing any
-of them describes the pictures afresh. Failed and empty answers are never kept.
+the picture's bytes, the model, the endpoint serving it and the prompt and model
+settings, so changing any of them describes the pictures afresh. Failed and empty answers are never kept.
 
 Each described picture is also stored, in the deployment's file storage, under
 the id its tag carries. The knowledge capability's `view_picture` tool opens a

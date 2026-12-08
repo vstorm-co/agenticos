@@ -281,6 +281,21 @@ class TestTheKeyADescriberFilesItsAnswersUnder:
     ) -> None:
         assert self._key(**other) != self._key()
 
+    def test_one_model_name_at_another_endpoint_gives_another_key(self) -> None:
+        """Two endpoints can serve different models under one name."""
+        from pydantic_ai.models.openai import OpenAIChatModel
+        from pydantic_ai.providers.openai import OpenAIProvider
+
+        def at(base_url: str) -> DescriptionKey:
+            provider = OpenAIProvider(base_url=base_url, api_key="unused")
+            return self._key(model=OpenAIChatModel("vision", provider=provider))
+
+        first, moved = at("https://one.example/v1"), at("https://two.example/v1")
+
+        assert first.model == moved.model
+        assert first.settings_hash != moved.settings_hash
+        assert at("https://one.example/v1") == first
+
     def test_the_key_does_not_carry_the_prompt(self) -> None:
         key = self._key(prompt=SECRET)
 

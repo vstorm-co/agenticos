@@ -1,5 +1,5 @@
 ---
-source_sha: "fbff02e9745f"
+source_sha: "f8cc6d7b2ea0"
 ---
 
 # Procesamiento de archivos { #file-processing }
@@ -2300,7 +2300,8 @@ marcadas como descritas u omitidas con el valor elegido.
 Las imágenes se describen **una tras otra**, y cada descripción se guarda en el
 momento en que el modelo la da. Un documento que falla después, o que se reintenta
 o se reindexa, describe solo las imágenes que faltan. Una respuesta se guarda bajo
-los bytes de la imagen, el modelo y el prompt y los ajustes del modelo, así que
+los bytes de la imagen, el modelo, el endpoint que lo sirve y el prompt y los
+ajustes del modelo, así que
 cambiar cualquiera de ellos vuelve a describir las imágenes. Las respuestas
 fallidas o vacías nunca se guardan.
 
