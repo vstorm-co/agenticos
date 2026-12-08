@@ -1,3 +1,31 @@
+# M0 authorization findings: issue drafts by when to fix them (not filed)
+
+35 findings, all `issue: pending` in `docs/plans/authz/m0/findings.yaml`. Each draft
+starts with a **When to fix** line; each folder's README says what the group means.
+Bug fixes always land in their own PR (plan §6). A fix flips the matrix cases that
+pin the finding as `suspicious` to the new answer in the same PR.
+
+| Folder | Count | When |
+|---|---|---|
+| [`fix-now/`](fix-now/README.md) | 12 | Live bugs. File and fix now, independent of the milestones |
+| [`m2/`](m2/README.md) | 13 | Fixed by M2 (construction sites, the 2026-12-04 decision) |
+| [`m4/`](m4/README.md) | 4 | Fixed by M4 (named policies for shareable resources) |
+| [`m5/`](m5/README.md) | 2 | Fixed by M5 (membership, parked calls) |
+| [`latent/`](latent/README.md) | 4 | Not reachable today; fix whenever convenient |
+| [`withdrawn/`](withdrawn/README.md) | 1 | F-104, false. Do not file |
+
+`merged/` holds the earlier group drafts (G1-G7), which combine findings across
+these folders, e.g. G1 joins F-107 (M2) with F-631 (fix now). Use them for the
+analysis; file by folder. After filing, put each issue number in place of
+`pending` in `findings.yaml`, then run `authz_inventory_check.py --final`.
+
+---
+
+## Earlier drafting notes (2026-12-04)
+
+The text below predates verification, the folder split and findings F-331 and
+F-9xx; the folders above supersede it.
+
 > **Correction (2026-12-07), after the findings were verified:** F-104 is withdrawn (false). F-201 is latent, not reachable (`deps.py:631`). F-102 and F-206 are about a member app admin, not a non-member. F-239 is reachable through key narrowing, not custom roles. F-240 is security. Prefer the merged drafts in `merged/`.
 
 # M0 authorization inventory: draft issues (not filed)
