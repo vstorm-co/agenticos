@@ -1,5 +1,5 @@
 ---
-source_sha: "0e9300577b6b"
+source_sha: "cdfc6bec1c0d"
 ---
 
 # Governance { #governance }
@@ -2679,12 +2679,14 @@ Dos tipos de patrón tienen parámetros fijos y solo se activan o desactivan:
 
 Hoy se generan estas sugerencias:
 
-- **Borrar** una rutina, vigilancia, workflow, agent, base de conocimiento o
-  skill archivados cuando llevan archivados más que el último umbral. Un agent
-  solo se sugiere si nunca se usó; un agent con historial sigue archivado. La
-  base de conocimiento por defecto no se puede borrar y nunca se sugiere, ni
-  tampoco un skill que un agent activo aún vincula, ya que borrarlo cambiaría
-  ese agent.
+- **Borrar** una rutina, vigilancia, workflow, agent, base de conocimiento,
+  skill o servidor MCP de la organización archivados cuando llevan archivados
+  más que el último umbral. Un agent solo se sugiere si nunca se usó; un agent
+  con historial sigue archivado. La base de conocimiento por defecto no se
+  puede borrar y nunca se sugiere, ni tampoco un skill que un agent activo aún
+  vincula, ya que borrarlo cambiaría ese agent. Lo mismo vale para un servidor
+  MCP que un agent activo vincula o con el que prueba, o que usa una rutina
+  activa, una vigilancia activa o un workflow publicado.
 - **Borrar** un borrador de agent que nunca se publicó ni se usó, cuando es más
   antiguo que el umbral de los agents. Solo quien creó el borrador recibe
   **Borrar**; cualquier otra persona que pueda editarlo recibe **Archivar**.
@@ -2736,6 +2738,18 @@ Hoy se generan estas sugerencias:
   ni en su borrador. Sigue el interruptor del umbral de skills y mantiene sus
   propios 30 días fijos. Un fork espera mientras su skill está sugerido, y nunca
   se sugiere para borrar.
+- **Archivar** un servidor MCP de la organización cuyas herramientas ningún
+  agent ha llamado durante el umbral de conexiones MCP. Solo cuenta una llamada
+  a una herramienta en un run que cuenta para un agent. Nunca se sugiere un
+  servidor vinculado a un agent que se ejecutó dentro del umbral, incluido un
+  agent cuyo entorno lo usa como sistema de prueba, ni uno que usa una rutina
+  activa, una vigilancia activa o el paso **MCP call** de un workflow
+  publicado: esos usos no llaman herramientas. Mientras un agent que vincula el
+  servidor está sugerido, el servidor espera detrás de él. No hay importe; la
+  sugerencia dice con qué frecuencia, como máximo, la comprobación de
+  estado llega al servidor y cuántas alertas de caída generó en 30 días, lo que archivarlo
+  detiene. Las conexiones propias de los miembros y las cuentas de buzón que
+  leen las rutinas y vigilancias no se sugieren.
 - **Sincronizar con menos frecuencia** cuando una fuente hizo al menos 10
   sincronizaciones programadas en 30 días y al menos el 90 % terminó sin error y
   sin ingerir, actualizar, eliminar ni fallar ningún archivo. La propuesta es el
@@ -2750,7 +2764,10 @@ una sugerencia en la página Rutinas se describe en
 **To review** muestra las bases con una sugerencia, y la página de cada base
 muestra su uso y la acción sugerida. En la página **Skills**, **To review**
 muestra los skills y forks con una sugerencia, y la página de un skill dice
-cuándo lo cargó un run por última vez.
+cuándo lo cargó un run por última vez. En la página **MCP servers**, **To
+review** muestra los servidores de la organización con una sugerencia, y el
+diálogo de conexiones de un servidor dice cuándo lo llamó un agent por última
+vez.
 
 Los resultados de una rutina cuentan como leídos cuando alguien abre una
 conversación que los contiene. Cada pasada nocturna registra el día de la
@@ -2780,6 +2797,9 @@ edición para una base de la organización, y el propietario para una personal.
 Para un skill o uno de sus forks es quien puede editar el skill: `skills:edit`
 o un permiso de edición.
 
+Para un servidor MCP de la organización es quien tiene `mcp:manage` y puede
+gestionar ese servidor, como permite la página MCP servers.
+
 Los importes estimados solo los ven los miembros con `runs:view` o
 `budgets:manage`; los demás ven la sugerencia sin ellos.
 Una API key solo llega a la sugerencia de una vigilancia si se emitió para
@@ -2806,8 +2826,8 @@ tipos que cambiaron. Las rutas están bajo `/api/v1/housekeeping`.
 
 La tarjeta **Housekeeping**, en la banda Needs attention del dashboard y
 disponible para todo miembro, cuenta por tipo las sugerencias sobre agents,
-workflows, rutinas, vigilancias, bases de conocimiento, skills y forks que
-puede ver, con el
+workflows, rutinas, vigilancias, bases de conocimiento, skills, forks y
+servidores MCP que puede ver, con el
 importe mensual que ahorrarían cuando se le muestran importes. Lista las tres
 que conviene atender primero: una por recurso, el mayor ahorro primero y la más
 antigua donde los importes están ocultos o empatan.

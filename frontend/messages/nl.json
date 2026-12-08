@@ -4045,7 +4045,8 @@
           "watch": "Bewakingen {count}",
           "knowledge_base": "Kennisbanken {count}",
           "skill": "Skills {count}",
-          "skill_fork": "Skill-forks {count}"
+          "skill_fork": "Skill-forks {count}",
+          "mcp_connection": "MCP-servers {count}"
         },
         "open": "Openen",
         "unnamed": "Naamloze routine"
@@ -5294,7 +5295,10 @@
       "deleteTitle": "{name} verwijderen?",
       "deleteDescription": "De verbinding en haar inloggegevens worden definitief verwijderd. Agents die haar koppelen, verliezen deze server.",
       "impactFailed": "Kon niet lezen wat archiveren zou stoppen. Sluit dit en probeer het opnieuw."
-    }
+    },
+    "reviewFilter": "Te bekijken",
+    "nothingToReview": "Niets te bekijken",
+    "nothingToReviewDescription": "Opruimen stelt servers van de organisatie voor waarvan geen agent de tools al een tijd heeft aangeroepen. Er wacht nu niets."
   },
   "members": {
     "emailPlaceholder": "collega@example.com",
@@ -6909,6 +6913,10 @@
       "skills-review-banner": {
         "title": "Het bekijken waard",
         "body": "Opruimen telt de skills die lang geen run heeft geladen, forks die niemand leest en skills die al lang gearchiveerd zijn. Bekijken toont ze; er verandert niets tot jij iets doet."
+      },
+      "mcp-review-banner": {
+        "title": "Het bekijken waard",
+        "body": "Opruimen telt de MCP-servers van de organisatie waarvan geen agent de tools al een tijd heeft aangeroepen, en servers die lang geleden zijn gearchiveerd. Bekijken toont ze; er verandert niets tot je iets doet."
       }
     },
     "chooseLanguage": "Taal",
@@ -23664,7 +23672,8 @@
       "syncs_change_nothing": "Synchronisaties veranderen niets",
       "no_real_run": "Geen echte run in {days, plural, one {# dag} other {# dagen}}",
       "not_loaded": "Niet geladen in {days, plural, one {# dag} other {# dagen}}",
-      "fork_unused": "Fork ongebruikt in {days, plural, one {# dag} other {# dagen}}"
+      "fork_unused": "Fork ongebruikt in {days, plural, one {# dag} other {# dagen}}",
+      "not_called": "Niet aangeroepen in {days, plural, one {# dag} other {# dagen}}"
     },
     "details": {
       "output_unread": "Niemand heeft de resultaten in {days, plural, one {# dag} other {# dagen}} geopend.",
@@ -23678,7 +23687,8 @@
       "syncs_change_nothing": "{unchanged} van {syncs, plural, one {# synchronisatie} other {# synchronisaties}} in 30 dagen veranderden niets. {proposed, select, hourly {Elk uur} sixHours {Elke zes uur} daily {Dagelijks} weekly {Wekelijks} other {Minder vaak}} synchroniseren scheelt ongeveer {avoided, plural, one {# synchronisatie} other {# synchronisaties}}.",
       "no_real_run": "Niemand heeft hem in {days, plural, one {# dag} other {# dagen}} gedraaid. Tests in de Builder en evals tellen niet mee.",
       "not_loaded": "Geen run heeft hem in {days, plural, one {# dag} other {# dagen}} geladen, en geen agent die hem bindt, draaide in die tijd. Tests in de Builder en evals tellen niet mee.",
-      "fork_unused": "Geen run kreeg deze fork in {days, plural, one {# dag} other {# dagen}}, en geen agent leest hem."
+      "fork_unused": "Geen run kreeg deze fork in {days, plural, one {# dag} other {# dagen}}, en geen agent leest hem.",
+      "not_called": "Geen agent heeft zijn tools aangeroepen in {days, plural, one {# dag} other {# dagen}}, en geen agent die hem bindt draaide in die tijd. {checks, plural, =0 {Hij staat uit.} other {Archiveren stopt zijn controle, tot # keer per dag; hij gaf {alerts, plural, =0 {geen storingsmelding} one {# storingsmelding} other {# storingsmeldingen}} in 30 dagen.}}"
     },
     "saving": "Bespaart ongeveer {amount} per maand",
     "spends": "Kost ongeveer {amount} per maand",
@@ -23725,7 +23735,8 @@
       "routineDescription": "De routine en haar planning worden verwijderd. Eerdere uitvoeringen en hun resultaten blijven in de geschiedenis. Typ de naam om te bevestigen.",
       "watchDescription": "De bewaking stopt voorgoed en wordt verwijderd. Wat ze al vond, blijft bij de bevindingen. Typ de naam om te bevestigen.",
       "confirm": "Verwijderen",
-      "skillDescription": "De skill wordt verwijderd met zijn versies en forks. Geen agent gebruikt hem. Zijn testvragen, als hij die heeft, blijven in Datasets als een gewone dataset. Typ de naam om te bevestigen."
+      "skillDescription": "De skill wordt verwijderd met zijn versies en forks. Geen agent gebruikt hem. Zijn testvragen, als hij die heeft, blijven in Datasets als een gewone dataset. Typ de naam om te bevestigen.",
+      "serverDescription": "De verbinding wordt verwijderd met haar inloggegevens en toolselectie. Geen agent bindt haar, en geen routine, bewaking of gepubliceerde workflow gebruikt haar. De auditregels en de rungeschiedenis blijven. Typ de naam om te bevestigen."
     },
     "kb": {
       "scheduleTitle": "Wijzigen hoe vaak {source} synchroniseert?",
@@ -23760,7 +23771,13 @@
       "lastRunBy": "Laatste run {when} door {name}",
       "neverLoaded": "Geen run heeft hem geladen sinds {since}",
       "lastLoaded": "Laatst geladen {when}",
-      "lastLoadedBy": "Laatst geladen {when} door {name}"
+      "lastLoadedBy": "Laatst geladen {when} door {name}",
+      "neverCalled": "Geen agent heeft zijn tools aangeroepen sinds {since}",
+      "lastCalled": "Laatst aangeroepen {when}",
+      "lastCalledBy": "Laatst aangeroepen {when} door {name}",
+      "checks": "{count, plural, =0 {Niet gecontroleerd zolang hij uit staat} one {Tot # keer per dag gecontroleerd} other {Tot # keer per dag gecontroleerd}}",
+      "outageAlerts": "{count, plural, =0 {geen storingsmelding in 30 dagen} one {# storingsmelding in 30 dagen} other {# storingsmeldingen in 30 dagen}}",
+      "heldBy": "Ook gebruikt door {routines, plural, =0 {geen routine} one {# routine} other {# routines}}, {watches, plural, =0 {geen bewaking} one {# bewaking} other {# bewakingen}} en {workflows, plural, =0 {geen gepubliceerde workflow} one {# gepubliceerde workflow} other {# gepubliceerde workflows}}"
     },
     "banner": {
       "toReview": "{count, plural, one {# routine} other {# routines}} te bekijken sinds {since}",
@@ -23771,7 +23788,8 @@
       "hint": "Suggesties komen uit een nachtelijke blik op wat gebruikt en gelezen wordt. Er verandert niets tot jij iets doet; Behouden of Herinner me later verbergt er een.",
       "hintDismiss": "Begrepen",
       "agentsToReview": "{count, plural, one {# agent} other {# agents}} te bekijken sinds {since}",
-      "skillsToReview": "{count, plural, one {# skill of fork} other {# skills en forks}} te bekijken sinds {since}"
+      "skillsToReview": "{count, plural, one {# skill of fork} other {# skills en forks}} te bekijken sinds {since}",
+      "serversToReview": "{count, plural, one {# MCP-server} other {# MCP-servers}} te bekijken sinds {since}"
     }
   },
   "accountActivity": {

@@ -20,6 +20,7 @@ const REASONS = [
   "no_real_run",
   "not_loaded",
   "fork_unused",
+  "not_called",
 ] as const;
 
 type Reason = (typeof REASONS)[number];
@@ -83,6 +84,8 @@ export function FindingDetail({ finding }: { finding: HousekeepingFinding }) {
             unchanged: count(params.unchanged),
             avoided: count(params.syncs_avoided),
             proposed: scheduleName(params.proposed_schedule_minutes),
+            checks: count(params.checks_per_day),
+            alerts: count(params.outage_alerts),
           })}
         </span>
       )}

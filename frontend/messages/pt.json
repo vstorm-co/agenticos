@@ -4045,7 +4045,8 @@
           "watch": "Monitoramentos {count}",
           "knowledge_base": "Bases de conhecimento {count}",
           "skill": "Skills {count}",
-          "skill_fork": "Forks de skills {count}"
+          "skill_fork": "Forks de skills {count}",
+          "mcp_connection": "Servidores MCP {count}"
         },
         "open": "Abrir",
         "unnamed": "Rotina sem nome"
@@ -5294,7 +5295,10 @@
       "deleteTitle": "Excluir {name}?",
       "deleteDescription": "A conexão e a sua credencial são removidas para sempre. Os agentes que a vinculam perdem este servidor.",
       "impactFailed": "Não foi possível ler o que o arquivamento interromperia. Feche isto e tente novamente."
-    }
+    },
+    "reviewFilter": "Para revisar",
+    "nothingToReview": "Nada para revisar",
+    "nothingToReviewDescription": "A arrumação sugere os servidores cujas ferramentas nenhum agente chamou há algum tempo. Nada aguarda revisão agora."
   },
   "members": {
     "emailPlaceholder": "colega@example.com",
@@ -6909,6 +6913,10 @@
       "skills-review-banner": {
         "title": "Vale uma olhada",
         "body": "A arrumação conta os skills que nenhuma execução carrega há tempo, forks que ninguém lê e skills arquivados há muito tempo. Revisar mostra quais são; nada muda até você agir."
+      },
+      "mcp-review-banner": {
+        "title": "Vale uma olhada",
+        "body": "A arrumação conta os servidores MCP cujas ferramentas nenhum agente chamou há algum tempo, e servidores arquivados há muito. Revisar os mostra; nada muda até você agir."
       }
     },
     "chooseLanguage": "Idioma",
@@ -23664,7 +23672,8 @@
       "syncs_change_nothing": "As sincronizações não mudam nada",
       "no_real_run": "Sem execução real há {days, plural, one {# dia} other {# dias}}",
       "not_loaded": "Não carregado há {days, plural, one {# dia} other {# dias}}",
-      "fork_unused": "Fork sem uso há {days, plural, one {# dia} other {# dias}}"
+      "fork_unused": "Fork sem uso há {days, plural, one {# dia} other {# dias}}",
+      "not_called": "Não chamado há {days, plural, one {# dia} other {# dias}}"
     },
     "details": {
       "output_unread": "Ninguém abriu os resultados há {days, plural, one {# dia} other {# dias}}.",
@@ -23678,7 +23687,8 @@
       "syncs_change_nothing": "{unchanged} de {syncs, plural, one {# sincronização} other {# sincronizações}} em 30 dias não mudaram nada. Sincronizar {proposed, select, hourly {a cada hora} sixHours {a cada seis horas} daily {diariamente} weekly {semanalmente} other {com menos frequência}} evita cerca de {avoided, plural, one {# sincronização} other {# sincronizações}}.",
       "no_real_run": "Ninguém o executa há {days, plural, one {# dia} other {# dias}}. Testes no Builder e evals não contam.",
       "not_loaded": "Nenhuma execução o carregou há {days, plural, one {# dia} other {# dias}}, e nenhum agente que o vincula rodou nesse período. Testes no Builder e evals não contam.",
-      "fork_unused": "Nenhuma execução recebeu este fork há {days, plural, one {# dia} other {# dias}}, e nenhum agente o lê."
+      "fork_unused": "Nenhuma execução recebeu este fork há {days, plural, one {# dia} other {# dias}}, e nenhum agente o lê.",
+      "not_called": "Nenhum agente chamou as ferramentas dele há {days, plural, one {# dia} other {# dias}}, e nenhum agente que o vincula foi executado nesse período. {checks, plural, =0 {Ele está desativado.} other {Arquivar interrompe a verificação, até # vezes por dia; ele gerou {alerts, plural, =0 {nenhum alerta de queda} one {# alerta de queda} other {# alertas de queda}} em 30 dias.}}"
     },
     "saving": "Economiza cerca de {amount} por mês",
     "spends": "Custa cerca de {amount} por mês",
@@ -23725,7 +23735,8 @@
       "routineDescription": "A rotina e o agendamento são excluídos. As execuções anteriores e seus resultados ficam no histórico. Digite o nome para confirmar.",
       "watchDescription": "O monitoramento para de vez e é excluído. O que ele já encontrou fica nas descobertas. Digite o nome para confirmar.",
       "confirm": "Excluir",
-      "skillDescription": "O skill é excluído com suas versões e forks. Nenhum agente o usa. Suas perguntas de teste, se houver, ficam em Datasets como um dataset comum. Digite o nome para confirmar."
+      "skillDescription": "O skill é excluído com suas versões e forks. Nenhum agente o usa. Suas perguntas de teste, se houver, ficam em Datasets como um dataset comum. Digite o nome para confirmar.",
+      "serverDescription": "A conexão é excluída com a credencial e a seleção de ferramentas. Nenhum agente a vincula, e nenhuma rotina, monitoramento ou workflow publicado a usa. As entradas de auditoria e o histórico de execuções permanecem. Digite o nome para confirmar."
     },
     "kb": {
       "scheduleTitle": "Mudar a frequência de sincronização de {source}?",
@@ -23760,7 +23771,13 @@
       "lastRunBy": "Última execução {when} por {name}",
       "neverLoaded": "Nenhuma execução o carregou desde {since}",
       "lastLoaded": "Carregado pela última vez {when}",
-      "lastLoadedBy": "Carregado pela última vez {when} por {name}"
+      "lastLoadedBy": "Carregado pela última vez {when} por {name}",
+      "neverCalled": "Nenhum agente chamou as ferramentas dele desde {since}",
+      "lastCalled": "Última chamada {when}",
+      "lastCalledBy": "Última chamada {when} por {name}",
+      "checks": "{count, plural, =0 {Não verificado enquanto está desativado} one {Verificado até # vez por dia} other {Verificado até # vezes por dia}}",
+      "outageAlerts": "{count, plural, =0 {nenhum alerta de queda em 30 dias} one {# alerta de queda em 30 dias} other {# alertas de queda em 30 dias}}",
+      "heldBy": "Também usado por {routines, plural, =0 {nenhuma rotina} one {# rotina} other {# rotinas}}, {watches, plural, =0 {nenhum monitoramento} one {# monitoramento} other {# monitoramentos}} e {workflows, plural, =0 {nenhum workflow publicado} one {# workflow publicado} other {# workflows publicados}}"
     },
     "banner": {
       "toReview": "{count, plural, one {# rotina} other {# rotinas}} para revisar desde {since}",
@@ -23771,7 +23788,8 @@
       "hint": "As sugestões vêm de uma análise noturna do que é usado e lido. Nada muda até você agir; Manter ou Lembrar mais tarde oculta uma.",
       "hintDismiss": "Entendi",
       "agentsToReview": "{count, plural, one {# agente} other {# agentes}} para revisar desde {since}",
-      "skillsToReview": "{count, plural, one {# skill ou fork} other {# skills e forks}} para revisar desde {since}"
+      "skillsToReview": "{count, plural, one {# skill ou fork} other {# skills e forks}} para revisar desde {since}",
+      "serversToReview": "{count, plural, one {# servidor MCP} other {# servidores MCP}} para revisar desde {since}"
     }
   },
   "accountActivity": {

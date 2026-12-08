@@ -20,10 +20,12 @@ from app.db.models.housekeeping import (
     HousekeepingKeep,
     HousekeepingSnooze,
 )
+from app.db.models.mcp_connection import McpConnection
 from app.db.models.workflow import Workflow
 from app.repositories import housekeeping_repo, organization_repo
 from app.repositories import workflow as workflow_repo
 from app.repositories import workflow_run as workflow_run_repo
+from app.repositories.housekeeping import McpHolders
 from app.schemas.housekeeping import (
     HousekeepingDependant,
     HousekeepingFindingList,
@@ -35,16 +37,18 @@ from app.schemas.housekeeping import (
     HousekeepingSummary,
     HousekeepingSummaryItem,
     KeepDuration,
+    McpServerUsage,
     ResourceUsageRead,
     SnoozeDuration,
     resolve_settings,
 )
 from app.services.access import WORKFLOW, accessible_ids
 from app.services.agent_archive import AgentArchiveService
+from app.services.housekeeping.mcp_rules import OUTAGE_WINDOW, checks_per_day
 from app.services.housekeeping.registry import RULES, RULES_BY_KEY
 from app.services.housekeeping.rules import ArchivedLong, Candidate, RuleInput
 from app.services.housekeeping.visibility import actionable_ids, may_see_money
-from app.services.resource_usage import agents_binding
+from app.services.resource_usage import agents_binding, agents_binding_mcp
 from app.services.usage import UsageService
 
 logger = logging.getLogger(__name__)
@@ -497,6 +501,7 @@ class HousekeepingService:
                     since=(now - READ_WINDOW).date(),
                 )
             ).get(resource_id, 0)
+        mcp = await self._mcp_usage(ctx, resource_id) if resource_type == "mcp_connection" else None
         dependants, hidden = await self._dependants(ctx, resource_type, resource_id)
         return ResourceUsageRead(
             resource_type=resource_type,
@@ -510,8 +515,36 @@ class HousekeepingService:
             fires_30d=fires,
             read_days_60d=read_days,
             syncs_30d=syncs,
+            mcp=mcp,
             dependants=dependants,
             hidden_dependants=hidden,
+        )
+
+    async def _mcp_usage(self, ctx: AuthContext, connection_id: UUID) -> McpServerUsage:
+        rows = await housekeeping_repo.resources(
+            self.db,
+            organization_id=ctx.organization_id,
+            resource_type="mcp_connection",
+            ids=[connection_id],
+        )
+        server = next(row for row in rows if isinstance(row, McpConnection))
+        held = (
+            await housekeeping_repo.mcp_holders(
+                self.db, organization_id=ctx.organization_id, connection_ids=[connection_id]
+            )
+        ).get(connection_id, McpHolders())
+        alerts = await housekeeping_repo.outage_alerts_since(
+            self.db,
+            organization_id=ctx.organization_id,
+            connection_ids=[connection_id],
+            since=datetime.now(UTC) - OUTAGE_WINDOW,
+        )
+        return McpServerUsage(
+            checks_per_day=checks_per_day(enabled=server.is_enabled and server.archived_at is None),
+            outage_alerts_30d=alerts.get(connection_id, 0),
+            routines=held.routines,
+            watches=held.watches,
+            workflows=held.workflows,
         )
 
     async def _workflow_baseline(self, ctx: AuthContext, workflow_id: UUID) -> datetime | None:
@@ -541,8 +574,15 @@ class HousekeepingService:
 
         An agent's are its routines, whatever else its archive stops and the workflows with a
         step on it; other members' watches and workflows the caller may not view are only
-        counted. A knowledge base's and a skill's are the live agents binding it.
+        counted. A knowledge base's, a skill's and an MCP connection's are the live
+        agents binding it.
         """
+        if resource_type == "mcp_connection":
+            using, hidden = await agents_binding_mcp(self.db, ctx, connection_id=resource_id)
+            return [
+                HousekeepingDependant(resource_type="agent", resource_id=agent.id, name=agent.name)
+                for agent in using
+            ], hidden
         if resource_type in ("knowledge_base", "skill"):
             agents, hidden = await agents_binding(
                 self.db,

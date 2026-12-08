@@ -14,12 +14,14 @@ from app.core.permissions import AuthContext, Perm
 from app.db.models.agent import Agent
 from app.db.models.agent_trigger import AgentTrigger
 from app.db.models.knowledge_base import KnowledgeBase
+from app.db.models.mcp_connection import McpConnection
+from app.db.models.resource_grant import Visibility
 from app.db.models.skill import Skill
 from app.db.models.skill_version import SkillFork
 from app.db.models.watch import Watch
 from app.db.models.workflow import Workflow
 from app.repositories import housekeeping_repo
-from app.services.access import AGENT, SKILL, WORKFLOW, accessible_ids
+from app.services.access import AGENT, MCP_CONNECTION, SKILL, WORKFLOW, accessible_ids
 from app.services.collection_access import writable_kb
 
 
@@ -53,6 +55,10 @@ async def actionable_ids(
         return await accessible_ids(db, ctx, skills, Perm.SKILLS_EDIT, resource_type=SKILL)
     if resource_type == "skill_fork":
         return await _editable_forks(db, ctx, [row for row in rows if isinstance(row, SkillFork)])
+    if resource_type == "mcp_connection":
+        return await _manageable_servers(
+            db, ctx, [row for row in rows if isinstance(row, McpConnection)]
+        )
     return await _manageable_routines(db, ctx, [r for r in rows if isinstance(r, AgentTrigger)])
 
 
@@ -77,6 +83,23 @@ async def _editable_forks(db: AsyncSession, ctx: AuthContext, forks: list[SkillF
         resource_type=SKILL,
     )
     return {fork.id for fork in forks if fork.skill_id in editable}
+
+
+async def _manageable_servers(
+    db: AsyncSession, ctx: AuthContext, servers: list[McpConnection]
+) -> set[UUID]:
+    """The servers page's own rule: `mcp:manage`, and a server narrowed to groups only
+    for whoever its grants reach."""
+    if not ctx.has(Perm.MCP_MANAGE):
+        return set()
+    organization = [server for server in servers if server.scope == "org"]
+    narrowed = [server for server in organization if server.visibility != Visibility.ORG.value]
+    reached = await accessible_ids(db, ctx, narrowed, Perm.MCP_MANAGE, resource_type=MCP_CONNECTION)
+    return {
+        server.id
+        for server in organization
+        if server.visibility == Visibility.ORG.value or server.id in reached
+    }
 
 
 async def _manageable_routines(

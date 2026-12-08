@@ -21,6 +21,7 @@ const USE_COPY: Partial<
   knowledge_base: { never: "neverSearched", last: "lastSearched", lastBy: "lastSearchedBy" },
   agent: { never: "neverRun", last: "lastRun", lastBy: "lastRunBy" },
   skill: { never: "neverLoaded", last: "lastLoaded", lastBy: "lastLoadedBy" },
+  mcp_connection: { never: "neverCalled", last: "lastCalled", lastBy: "lastCalledBy" },
 };
 
 interface UsageCardProps {
@@ -30,9 +31,10 @@ interface UsageCardProps {
 
 /**
  * When a routine's output was last read, a knowledge base last searched, an
- * agent last run or a skill last loaded, and by whom; what it ran or synced and cost in 30 days; and
- * the keep that holds back its suggestions. Nothing renders until the usage has
- * loaded, and nothing on a failed read: what it sits in stands without it.
+ * agent last run, a skill last loaded or an MCP server last called, and by whom;
+ * what it ran or synced and cost in 30 days; and the keep that holds back its
+ * suggestions. Nothing renders until the usage has loaded, and nothing on a
+ * failed read: what it sits in stands without it.
  */
 export function UsageCard({ resourceType, resourceId }: UsageCardProps) {
   const t = useTranslations("housekeeping.usage");
@@ -50,7 +52,7 @@ export function UsageCard({ resourceType, resourceId }: UsageCardProps) {
   const keep = usage.keep;
 
   const searched = resourceType === "knowledge_base";
-  const loaded = resourceType === "skill";
+  const bound = resourceType === "skill" || resourceType === "mcp_connection";
   const copy = USE_COPY[resourceType] ?? READ_COPY;
   const reader =
     readerId === null
@@ -91,7 +93,7 @@ export function UsageCard({ resourceType, resourceId }: UsageCardProps) {
           {t("searchDays", { count: usage.read_days_60d ?? 0 })}
         </p>
       )}
-      {(searched || loaded) && (
+      {(searched || bound) && (
         <p className="text-muted-foreground">
           {usage.dependants.length + usage.hidden_dependants === 0
             ? t("noAgents")
@@ -101,6 +103,23 @@ export function UsageCard({ resourceType, resourceId }: UsageCardProps) {
                 named: usage.dependants.length,
               })}
         </p>
+      )}
+      {usage.mcp && (
+        <>
+          <p className="text-muted-foreground">
+            {t("checks", { count: usage.mcp.checks_per_day })} ·{" "}
+            {t("outageAlerts", { count: usage.mcp.outage_alerts_30d })}
+          </p>
+          {usage.mcp.routines + usage.mcp.watches + usage.mcp.workflows > 0 && (
+            <p className="text-muted-foreground">
+              {t("heldBy", {
+                routines: usage.mcp.routines,
+                watches: usage.mcp.watches,
+                workflows: usage.mcp.workflows,
+              })}
+            </p>
+          )}
+        </>
       )}
       {usage.fires_30d !== null && (
         <p className="text-muted-foreground">

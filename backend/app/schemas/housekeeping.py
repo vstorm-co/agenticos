@@ -20,11 +20,20 @@ DELETE_AFTER_DAYS_MIN = 90
 DELETE_AFTER_DAYS_MAX = 1095
 
 HousekeepingResourceType = Literal[
-    "agent", "workflow", "routine", "watch", "knowledge_base", "skill", "skill_fork"
+    "agent",
+    "workflow",
+    "routine",
+    "watch",
+    "knowledge_base",
+    "skill",
+    "skill_fork",
+    "mcp_connection",
 ]
 """The resources the engine can show a finding about and record a Keep on."""
 
-UsageResourceType = Literal["agent", "workflow", "routine", "watch", "knowledge_base", "skill"]
+UsageResourceType = Literal[
+    "agent", "workflow", "routine", "watch", "knowledge_base", "skill", "mcp_connection"
+]
 """The resources with a Usage card; a fork's use is shown on its skill's page."""
 
 KeepReason = Literal["seasonal", "used_outside_platform", "other"]
@@ -258,6 +267,17 @@ class HousekeepingDependant(BaseModel):
     name: str
 
 
+class McpServerUsage(BaseModel):
+    """What an organization MCP server's Usage card adds: what archiving it stops, and
+    what holds it without calling a tool."""
+
+    checks_per_day: int = Field(description="The most health checks a day archiving stops.")
+    outage_alerts_30d: int
+    routines: int
+    watches: int
+    workflows: int
+
+
 class ResourceUsageRead(BaseModel):
     """What the Usage card of one resource shows."""
 
@@ -277,6 +297,8 @@ class ResourceUsageRead(BaseModel):
     """Days its output was read, or a knowledge base searched, in the last 60; null for others."""
     syncs_30d: int | None = None
     """Syncs a knowledge base started in the last 30 days; null for other resources."""
+    mcp: McpServerUsage | None = None
+    """Set for an MCP connection only."""
     dependants: list[HousekeepingDependant]
     hidden_dependants: int = 0
     """Dependants the caller may not see, counted but not named."""

@@ -5,6 +5,7 @@ thresholds and says which deserve a suggestion and why. It does not decide who
 sees the suggestion, nor whether somebody kept the resource: the service does.
 """
 
+from collections.abc import Iterable
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 from decimal import Decimal
@@ -16,7 +17,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.repositories import housekeeping_repo
 from app.schemas.housekeeping import HousekeepingSettingsRead
-from app.services.resource_usage import live_agents_binding_each
+from app.services.resource_usage import live_agents_binding_each, live_agents_binding_mcp_each
+from app.services.usage import UsageService
 
 
 @dataclass(frozen=True)
@@ -50,6 +52,20 @@ class Rule(Protocol):
     async def candidates(self, rule_input: RuleInput) -> list[Candidate]: ...
 
 
+async def agents_run_since(
+    rule_input: RuleInput, agent_ids: Iterable[UUID], cutoff: datetime
+) -> set[UUID]:
+    """Which of these agents had a counted run after `cutoff`."""
+    uses = await UsageService(rule_input.db).last_uses(
+        rule_input.organization_id, "agent", sorted(set(agent_ids))
+    )
+    return {
+        agent_id
+        for agent_id, use in uses.items()
+        if use.last_used_at is not None and use.last_used_at > cutoff
+    }
+
+
 def _age(now: datetime, since: datetime) -> dict[str, JsonValue]:
     return {"since": since.isoformat(), "days": (now - since).days}
 
@@ -59,13 +75,22 @@ class ArchivedLong:
 
     An agent qualifies only if it never had a recorded use: one with history is
     kept archived, never offered for deletion. A default knowledge base cannot be
-    deleted, so it is never offered, nor is a skill a live agent still binds, as
-    deleting it would change that agent.
+    deleted, so it is never offered, nor is a skill or MCP connection a live agent
+    still binds, as deleting it would change that agent, nor a connection a routine,
+    watch or published workflow still holds.
     """
 
     key = "archived_long"
     money_params: tuple[str, ...] = ()
-    resource_types = ("routine", "watch", "workflow", "agent", "knowledge_base", "skill")
+    resource_types = (
+        "routine",
+        "watch",
+        "workflow",
+        "agent",
+        "knowledge_base",
+        "skill",
+        "mcp_connection",
+    )
 
     async def candidates(self, rule_input: RuleInput) -> list[Candidate]:
         threshold = rule_input.settings.delete_after_archived
@@ -88,6 +113,8 @@ class ArchivedLong:
                     resource_ids=[resource_id for resource_id, _, _ in rows],
                 )
                 rows = [row for row in rows if row[0] not in bound]
+            elif resource_type == "mcp_connection":
+                rows = await _unheld_connections(rule_input, rows)
             found.extend(
                 Candidate(
                     resource_type=resource_type,
@@ -99,6 +126,19 @@ class ArchivedLong:
                 for resource_id, archived_at, owner in rows
             )
         return found
+
+
+async def _unheld_connections(
+    rule_input: RuleInput, rows: list[tuple[UUID, datetime, UUID | None]]
+) -> list[tuple[UUID, datetime, UUID | None]]:
+    ids = [connection_id for connection_id, _, _ in rows]
+    bound = await live_agents_binding_mcp_each(
+        rule_input.db, organization_id=rule_input.organization_id, connection_ids=ids
+    )
+    held = await housekeeping_repo.mcp_holders(
+        rule_input.db, organization_id=rule_input.organization_id, connection_ids=ids
+    )
+    return [row for row in rows if row[0] not in bound and row[0] not in held]
 
 
 class UnpublishedAgentDraft:

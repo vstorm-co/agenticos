@@ -157,11 +157,12 @@ describe("the housekeeping card", () => {
       item({ resource_type: "workflow", count: 1, estimated_monthly_usd: null }),
       item({ resource_type: "skill", count: 1, estimated_monthly_usd: null }),
       item({ resource_type: "skill_fork", count: 1, estimated_monthly_usd: null }),
+      item({ resource_type: "mcp_connection", count: 2, estimated_monthly_usd: null }),
     ]);
     const { container } = show();
 
     expect(container.querySelector("[data-widget-empty]")).toBeNull();
-    expect(screen.getByText(/11 things to review/)).toBeVisible();
+    expect(screen.getByText(/13 things to review/)).toBeVisible();
     expect(screen.getByText(/about \$46\.00 a month/)).toBeVisible();
     expect(screen.getByRole("link", { name: "Routines 3" })).toHaveAttribute(
       "href",
@@ -182,6 +183,10 @@ describe("the housekeeping card", () => {
     for (const name of ["Skills 1", "Skill forks 1"]) {
       expect(screen.getByRole("link", { name })).toHaveAttribute("href", "/skills?view=review");
     }
+    expect(screen.getByRole("link", { name: "MCP servers 2" })).toHaveAttribute(
+      "href",
+      "/mcp-servers?show=review",
+    );
     expect(screen.getByText("Workflows 1")).not.toHaveAttribute("href");
     expect(state.types).toEqual([
       "agent",
@@ -191,6 +196,7 @@ describe("the housekeeping card", () => {
       "knowledge_base",
       "skill",
       "skill_fork",
+      "mcp_connection",
     ]);
   });
 
@@ -267,6 +273,15 @@ describe("the housekeeping card", () => {
       finding({ resource_type: "skill_fork", resource_id: "f9", params: { skill_id: "s9" } }),
       "/skills?skill=s9",
     ],
+    [
+      finding({
+        resource_type: "mcp_connection",
+        resource_id: "c9",
+        params: { server_key: "notion/server" },
+      }),
+      "/mcp-servers?server=notion%2Fserver",
+    ],
+    [finding({ resource_type: "mcp_connection", resource_id: "c8" }), "/mcp-servers?show=review"],
     [
       finding({ resource_type: "agent", resource_id: "a9", reason_key: "archived_long" }),
       "/agents/a9",

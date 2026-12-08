@@ -1,5 +1,5 @@
 ---
-source_sha: "3e3bb7a61f3d"
+source_sha: "0283b86d15cf"
 ---
 
 # MCP — las herramientas que aquí nadie tiene que escribir { #mcp-the-tools-nobody-here-has-to-write }
@@ -1005,6 +1005,15 @@ rutinas y los watches activos a los que llega, y los workflows publicados cuyo p
 falló. `GET /mcp-connections?include_archived=true` lista las cuentas archivadas
 junto al resto; el estado **Archivadas** del filtro de la página de servidores MCP
 las lista para restaurarlas o borrarlas.
+
+La limpieza sugiere archivar un servidor de la organización que ningún agent
+ha llamado en un tiempo, y borrar uno archivado hace mucho; consulte
+[Limpieza](governance.md#housekeeping). Para los miembros con `mcp:manage`,
+el estado **To review** del filtro lista esos servidores. La página guarda el
+filtro de estado en su dirección, como `?show=review` o `?show=archived`. En el
+diálogo de conexiones del servidor, una cuenta de la organización dice cuándo
+la llamó un agent por última vez, con qué frecuencia la alcanza la comprobación
+de estado y cuántas alertas de caída generó en 30 días.
 
 ## El catálogo { #the-catalog }
 

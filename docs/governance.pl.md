@@ -1,5 +1,5 @@
 ---
-source_sha: "0e9300577b6b"
+source_sha: "cdfc6bec1c0d"
 ---
 
 # Governance { #governance }
@@ -2659,12 +2659,14 @@ Dwa typy wzorców mają stałe parametry i można je tylko włączyć albo wył�
 
 Dziś pojawiają się te podpowiedzi:
 
-- **Usuń** zarchiwizowaną rutynę, obserwację, workflow, agenta, bazę wiedzy albo
-  skill, gdy leży w archiwum dłużej niż ostatni próg. Agent jest podpowiadany
-  tylko wtedy, gdy nigdy nie był użyty; agent z historią zostaje w archiwum.
-  Domyślnej bazy wiedzy nie da się usunąć, więc nigdy nie jest podpowiadana, tak
-  samo jak skill, który wciąż wiąże żywy agent, bo jego usunięcie zmieniłoby tego
-  agenta.
+- **Usuń** zarchiwizowaną rutynę, obserwację, workflow, agenta, bazę wiedzy,
+  skill albo serwer MCP organizacji, gdy leży w archiwum dłużej niż ostatni
+  próg. Agent jest podpowiadany tylko wtedy, gdy nigdy nie był użyty; agent z
+  historią zostaje w archiwum. Domyślnej bazy wiedzy nie da się usunąć, więc
+  nigdy nie jest podpowiadana, tak samo jak skill, który wciąż wiąże żywy agent,
+  bo jego usunięcie zmieniłoby tego agenta. To samo dotyczy serwera MCP, który
+  wiąże żywy agent albo na którym testuje, albo którego używa aktywna rutyna,
+  aktywna obserwacja lub opublikowany workflow.
 - **Usuń** szkic agenta, który nigdy nie został opublikowany ani użyty, gdy
   jest starszy niż próg dla agentów. **Usuń** dostaje tylko twórca szkicu;
   każdy inny, kto może go edytować, dostaje **Zarchiwizuj**.
@@ -2716,6 +2718,17 @@ Dziś pojawiają się te podpowiedzi:
   serwowanej wersji, ani w wersji roboczej. Podlega przełącznikowi progu dla
   skilli i ma własne, stałe 30 dni. Fork czeka, dopóki jego skill jest
   podpowiadany, i nigdy nie jest podpowiadany do usunięcia.
+- **Zarchiwizuj** serwer MCP organizacji, którego narzędzi żaden agent nie
+  wywołał przez próg dla połączeń MCP. Liczy się tylko wywołanie narzędzia w
+  runie, który liczy się dla agenta. Serwer związany z agentem, który działał w
+  obrębie progu, także z agentem, którego środowisko używa go jako systemu
+  testowego, nigdy nie jest podpowiadany. Nie jest też podpowiadany serwer,
+  którego używa aktywna rutyna, aktywna obserwacja albo krok **MCP call**
+  opublikowanego workflowu: te użycia nie wywołują narzędzi. Dopóki agent
+  wiążący serwer sam czeka na przejrzenie, serwer czeka za nim. Kwoty nie ma;
+  podpowiedź mówi, jak często, najwyżej, serwer jest sprawdzany i ile alertów o awarii
+  zgłosił w 30 dni, co archiwizacja zatrzymuje. Własne połączenia członków i
+  konta skrzynek, które czytają rutyny i obserwacje, nie są podpowiadane.
 - **Synchronizuj rzadziej**, gdy źródło wykonało w 30 dni co najmniej 10
   zaplanowanych synchronizacji, a co najmniej 90 % z nich skończyło się bez błędu
   i bez pobrania, aktualizacji, usunięcia ani nieudanego pliku. Propozycja to
@@ -2730,7 +2743,9 @@ wygląda na stronie Rutyny, opisuje
 **Do przejrzenia** pokazuje bazy z podpowiedzią, a strona każdej bazy pokazuje
 jej użycie i podpowiadane działanie. Na stronie **Skille** filtr **Do
 przejrzenia** pokazuje skille i forki z podpowiedzią, a strona skilla mówi,
-kiedy run ostatnio go wczytał.
+kiedy run ostatnio go wczytał. Na stronie **Serwery MCP** filtr **Do
+przejrzenia** pokazuje serwery organizacji z podpowiedzią, a okno połączeń
+serwera mówi, kiedy agent ostatnio go wywołał.
 
 Wyniki rutyny liczą się jako przeczytane, gdy ktoś otworzy rozmowę, która je
 zawiera. Każdy nocny przebieg zapisuje dzień ostatniego odczytu, najwyżej jeden
@@ -2757,7 +2772,8 @@ albo każdy z `agents:edit` dla jej agenta. Dla bazy wiedzy jest to ten, kto mo�
 do niej zapisywać: `collections:edit` albo uprawnienie do edycji dla bazy
 organizacji, a właściciel dla bazy osobistej. Dla skilla albo jednego z jego
 forków jest to ten, kto może edytować skill: `skills:edit` albo uprawnienie do
-edycji.
+edycji. Dla serwera MCP organizacji jest to ten, kto ma `mcp:manage` i może
+zarządzać tym serwerem, tak jak pozwala na to strona Serwery MCP.
 
 Szacowane kwoty widzą tylko członkowie z `runs:view` albo `budgets:manage`;
 pozostali widzą podpowiedź bez nich.
@@ -2785,7 +2801,7 @@ rodzajów. Trasy są pod `/api/v1/housekeeping`.
 
 Karta **Porządki**, w pasie Needs attention dashboardu i dostępna dla każdego
 członka, liczy według rodzaju podpowiedzi dotyczące agentów, workflowów,
-routine'ów, obserwacji, baz wiedzy, skilli i forków, które możesz zobaczyć, z miesięczną kwotą,
+routine'ów, obserwacji, baz wiedzy, skilli, forków i serwerów MCP, które możesz zobaczyć, z miesięczną kwotą,
 jaką by oszczędziły, gdy kwoty są dla Ciebie widoczne. Wymienia trzy, którymi
 warto zająć się najpierw: jedną na zasób, największą oszczędność najpierw, a
 najstarszą, gdy kwoty są ukryte lub równe.

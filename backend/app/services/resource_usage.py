@@ -259,14 +259,7 @@ async def agents_binding_mcp(
     of its own. A version stored before `mcp_servers` names it in `mcp_server_ids`.
     An agent whose environment uses the connection as a test system counts too.
     """
-    wanted = str(connection_id)
-
-    def binds(spec: dict[str, Any]) -> bool:
-        refs = spec.get("mcp_servers") or []
-        return wanted in (spec.get("mcp_server_ids") or []) or any(
-            isinstance(ref, dict) and ref.get("connection_id") == wanted for ref in refs
-        )
-
+    wanted = {str(connection_id)}
     testing = await agent_environment_repo.agents_testing_with(
         db, connection_id=connection_id, organization_id=ctx.organization_id
     )
@@ -274,12 +267,56 @@ async def agents_binding_mcp(
         db,
         organization_id=ctx.organization_id,
         resource_id=connection_id,
-        binds=binds,
+        binds=lambda spec: bool(_binds_mcp(spec, wanted)),
         also=testing,
     )
     visible = await accessible_ids(db, ctx, using, Perm.AGENTS_CONFIGURATION, resource_type=AGENT)
     named = [_usage(agent) for agent in using if agent.id in visible]
     return named, len(using) - len(named)
+
+
+async def live_agents_binding_mcp_each(
+    db: AsyncSession, *, organization_id: UUID, connection_ids: Collection[UUID]
+) -> dict[UUID, set[UUID]]:
+    """The live agents that bind each of these MCP connections, as `agents_binding_mcp`
+    counts them, read once for the whole set. A connection nobody binds has no entry."""
+    wanted = {str(connection_id) for connection_id in connection_ids}
+    bound: dict[UUID, set[str]] = {}
+    for environment, version in await agent_environment_repo.served_mentioning(
+        db, sorted(wanted), organization_id=organization_id
+    ):
+        bound.setdefault(environment.agent_id, set()).update(_binds_mcp(version.spec, wanted))
+    for agent in await agent_repo.drafts_mentioning(
+        db, sorted(wanted), organization_id=organization_id
+    ):
+        bound.setdefault(agent.id, set()).update(_binds_mcp(agent.draft_spec, wanted))
+    for connection_id, agent_ids in (
+        await agent_environment_repo.agents_testing_with_any(
+            db, connection_ids=connection_ids, organization_id=organization_id
+        )
+    ).items():
+        for agent_id in agent_ids:
+            bound.setdefault(agent_id, set()).add(str(connection_id))
+    agents = await agent_repo.get_many(db, sorted(bound), organization_id=organization_id)
+    binding: dict[UUID, set[UUID]] = {}
+    for agent in agents.values():
+        if agent.status != AgentStatus.ARCHIVED.value:
+            for connection_id in bound[agent.id]:
+                binding.setdefault(UUID(connection_id), set()).add(agent.id)
+    return binding
+
+
+def _binds_mcp(spec: dict[str, Any], wanted: set[str]) -> set[str]:
+    """Which of `wanted` a spec binds at its top level; an inline specialist binds no
+    connection of its own. A version stored before `mcp_servers` names it in
+    `mcp_server_ids`."""
+    named = {str(ref) for ref in spec.get("mcp_server_ids") or []}
+    named |= {
+        str(ref.get("connection_id"))
+        for ref in spec.get("mcp_servers") or []
+        if isinstance(ref, dict)
+    }
+    return named & wanted
 
 
 async def _live_agents(

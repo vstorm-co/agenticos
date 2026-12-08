@@ -5344,7 +5344,10 @@
       "deleteTitle": "{name} silinsin mi?",
       "deleteDescription": "Bağlantı ve kimlik bilgisi kalıcı olarak kaldırılır. Onu bağlayan agent'lar bu sunucuyu kaybeder.",
       "impactFailed": "Arşivlemenin neyi durduracağı okunamadı. Bunu kapatıp yeniden deneyin."
-    }
+    },
+    "reviewFilter": "İncelenecek",
+    "nothingToReview": "İncelenecek bir şey yok",
+    "nothingToReviewDescription": "Temizlik, araçlarını bir süredir hiçbir agent'ın çağırmadığı kuruluş sunucularını önerir. Şu anda bekleyen yok."
   },
   "sandboxes": {
     "activityLogUnreadable": "Etkinlik günlüğü okunamadı",
@@ -8600,7 +8603,8 @@
           "watch": "İzlemeler {count}",
           "knowledge_base": "Bilgi tabanları {count}",
           "skill": "Skill'ler {count}",
-          "skill_fork": "Skill fork'ları {count}"
+          "skill_fork": "Skill fork'ları {count}",
+          "mcp_connection": "MCP sunucuları {count}"
         },
         "open": "Aç",
         "unnamed": "Adsız rutin"
@@ -9722,6 +9726,10 @@
       "skills-review-banner": {
         "title": "Göz atmaya değer",
         "body": "Temizlik, uzun süredir hiçbir run'ın yüklemediği skill'leri, kimsenin okumadığı fork'ları ve uzun süredir arşivde duran skill'leri sayar. İncele bunları gösterir; siz bir şey yapana kadar hiçbir şey değişmez."
+      },
+      "mcp-review-banner": {
+        "title": "Göz atmaya değer",
+        "body": "Temizlik, araçlarını bir süredir hiçbir agent'ın çağırmadığı kuruluş MCP sunucularıını ve uzun süredir arşivde olanları sayar. İncele onları gösterir; siz karar verene kadar hiçbir şey değişmez."
       }
     }
   },
@@ -20782,7 +20790,8 @@
       "syncs_change_nothing": "Eşitlemeler hiçbir şey değiştirmiyor",
       "no_real_run": "{days, plural, other {# gündür}} gerçek run yok",
       "not_loaded": "{days, plural, other {# gündür}} yüklenmedi",
-      "fork_unused": "Fork {days, plural, other {# gündür}} kullanılmıyor"
+      "fork_unused": "Fork {days, plural, other {# gündür}} kullanılmıyor",
+      "not_called": "{days, plural, other {# gündür}} çağrılmadı"
     },
     "details": {
       "output_unread": "{days, plural, other {# gündür}} kimse sonuçlarını açmadı.",
@@ -20796,7 +20805,8 @@
       "syncs_change_nothing": "30 gündeki {syncs, plural, other {# eşitlemenin}} {unchanged} tanesi hiçbir şey değiştirmedi. {proposed, select, hourly {Saatte bir} sixHours {Altı saatte bir} daily {Günde bir} weekly {Haftada bir} other {Daha seyrek}} eşitlemek yaklaşık {avoided, plural, other {# eşitlemeyi}} önler.",
       "no_real_run": "{days, plural, other {# gündür}} kimse çalıştırmadı. Builder testleri ve evals sayılmaz.",
       "not_loaded": "{days, plural, other {# gündür}} hiçbir run onu yüklemedi ve onu bağlayan hiçbir agent bu sürede çalışmadı. Builder testleri ve evals sayılmaz.",
-      "fork_unused": "{days, plural, other {# gündür}} hiçbir run bu fork'u almadı ve hiçbir agent onu okumuyor."
+      "fork_unused": "{days, plural, other {# gündür}} hiçbir run bu fork'u almadı ve hiçbir agent onu okumuyor.",
+      "not_called": "{days, plural, other {# gündür}} hiçbir agent araçlarını çağırmadı ve onu bağlayan hiçbir agent bu sürede çalışmadı. {checks, plural, =0 {Kapalı.} other {Arşivlemek günde en fazla # kez yapılan sağlık kontrolünü durdurur; 30 günde {alerts, plural, =0 {hiç kesinti uyarısı vermedi} other {# kesinti uyarısı verdi}}.}}"
     },
     "saving": "Ayda yaklaşık {amount} tasarruf sağlar",
     "spends": "Ayda yaklaşık {amount} tutuyor",
@@ -20843,7 +20853,8 @@
       "routineDescription": "Rutin ve zamanlaması silinir. Geçmiş çalıştırmalar ve sonuçları geçmişte kalır. Onaylamak için adını yazın.",
       "watchDescription": "İzleme kalıcı olarak durur ve silinir. Şimdiye kadar bulduğu bulgularda kalır. Onaylamak için adını yazın.",
       "confirm": "Sil",
-      "skillDescription": "Skill, sürümleri ve fork'larıyla birlikte silinir. Hiçbir agent onu kullanmıyor. Test soruları varsa Datasets içinde sıradan bir dataset olarak kalır. Onaylamak için adını yazın."
+      "skillDescription": "Skill, sürümleri ve fork'larıyla birlikte silinir. Hiçbir agent onu kullanmıyor. Test soruları varsa Datasets içinde sıradan bir dataset olarak kalır. Onaylamak için adını yazın.",
+      "serverDescription": "Bağlantı, kimlik bilgisi ve araç seçimiyle birlikte silinir. Hiçbir agent onu bağlamıyor ve hiçbir rutin, izleme veya yayımlanmış workflow kullanmıyor. Denetim kayıtları ve run geçmişi kalır. Onaylamak için adını yazın."
     },
     "kb": {
       "scheduleTitle": "{source} kaynağının eşitleme sıklığı değiştirilsin mi?",
@@ -20878,7 +20889,13 @@
       "lastRunBy": "Son run {when}, {name} tarafından",
       "neverLoaded": "{since} tarihinden beri hiçbir run onu yüklemedi",
       "lastLoaded": "Son yükleme {when}",
-      "lastLoadedBy": "Son yükleme {when}, {name} tarafından"
+      "lastLoadedBy": "Son yükleme {when}, {name} tarafından",
+      "neverCalled": "{since} tarihinden beri hiçbir agent araçlarını çağırmadı",
+      "lastCalled": "Son çağrı {when}",
+      "lastCalledBy": "Son çağrı {when}, {name}",
+      "checks": "{count, plural, =0 {Kapalıyken kontrol edilmez} other {Günde en fazla # kez kontrol edilir}}",
+      "outageAlerts": "{count, plural, =0 {30 günde kesinti uyarısı yok} other {30 günde # kesinti uyarısı}}",
+      "heldBy": "Ayrıca kullananlar: {routines, plural, =0 {rutin yok} other {# rutin}}, {watches, plural, =0 {izleme yok} other {# izleme}} ve {workflows, plural, =0 {yayımlanmış workflow yok} other {# yayımlanmış workflow}}"
     },
     "banner": {
       "toReview": "{since} tarihinden beri incelenecek {count, plural, other {# rutin}}",
@@ -20889,7 +20906,8 @@
       "hint": "Öneriler, neyin kullanıldığına ve okunduğuna gece yapılan bir bakıştan gelir. Siz bir şey yapana kadar hiçbir şey değişmez; Sakla veya Daha sonra hatırlat birini gizler.",
       "hintDismiss": "Anladım",
       "agentsToReview": "{since} tarihinden beri incelenecek {count, plural, other {# agent}}",
-      "skillsToReview": "{since} tarihinden beri incelenecek {count, plural, other {# skill ve fork}}"
+      "skillsToReview": "{since} tarihinden beri incelenecek {count, plural, other {# skill ve fork}}",
+      "serversToReview": "{since} tarihinden beri incelenecek {count, plural, other {# MCP sunucusu}}"
     }
   },
   "accountActivity": {

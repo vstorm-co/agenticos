@@ -215,6 +215,7 @@ describe("MCP catalog stops", () => {
     expect(byId.get("mcp-add")?.optional).toBe(true);
     expect(byId.get("mcp-connect")?.optional).toBe(true);
     expect(byId.get("mcp-catalog")?.optional).toBeUndefined();
+    expect(byId.get("mcp-review-banner")?.optional).toBe(true);
   });
 
   it("leaves the list routes and other pages as their own route", () => {
@@ -624,6 +625,7 @@ describe("stepsForPage", () => {
     expect(stepsForPage(ROUTES.MCP_SERVERS, () => true).map((step) => step.id)).toEqual([
       "mcp-catalog",
       "mcp-filter",
+      "mcp-review-banner",
       "mcp-archived",
       "mcp-add",
       "mcp-connect",

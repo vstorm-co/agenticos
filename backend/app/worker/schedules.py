@@ -33,6 +33,7 @@ from app.db.models.background_schedule import BackgroundSchedule
 from app.repositories import background_job as job_repo
 from app.repositories import background_schedule as schedule_repo
 from app.services.background_jobs import enqueue
+from app.services.mcp_connection import HEALTH_CHECK_EVERY
 from app.worker import jobs
 from app.worker.jobs import Task, Tick
 
@@ -115,7 +116,7 @@ SCHEDULES: tuple[Schedule, ...] = (
     Schedule("watch-sweep", jobs.WATCH_SWEEP, _MINUTE),
     # Renew OAuth tokens near expiry and dial every organization server: often
     # enough that a dead grant is noticed within a coffee break.
-    Schedule("sweep-mcp-connections", jobs.SWEEP_MCP_CONNECTIONS, timedelta(minutes=15)),
+    Schedule("sweep-mcp-connections", jobs.SWEEP_MCP_CONNECTIONS, HEALTH_CHECK_EVERY),
     # A gap is read by a person deciding what to write, so a quarter-hour's delay
     # costs nothing. A knowledge base with no new misses embeds nothing.
     Schedule("group-knowledge-gaps", jobs.GROUP_KNOWLEDGE_GAPS, timedelta(minutes=15)),

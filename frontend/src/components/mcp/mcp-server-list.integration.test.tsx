@@ -2,16 +2,18 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { McpServerList } from "./mcp-server-list";
 import McpServersPage from "@/app/[locale]/(dashboard)/mcp-servers/page";
 import { Perm, type Permission } from "@/types/permissions";
 import { qk } from "@/lib/query-keys";
 import { apiClient } from "@/lib/api-client";
+import { useOrgStore } from "@/stores";
 import type { McpCatalog, McpCatalogEntry } from "@/types/mcp";
 import type { McpConnectionRecord } from "@/lib/mcp-connections-api";
 import type { OrgMcpConnectionRecord } from "@/lib/org-mcp-connections-api";
+import type { HousekeepingFinding, HousekeepingSummary } from "@/lib/housekeeping-api";
 
 vi.mock("@/lib/api-client", async () => {
   const actual = await vi.importActual<typeof import("@/lib/api-client")>("@/lib/api-client");
@@ -125,6 +127,9 @@ function registryEntry(overrides: Partial<McpCatalogEntry> = {}): McpCatalogEntr
 let permissions: Permission[] = [Perm.mcpManage, Perm.connectionsManage];
 /** A member's archived accounts, which only the Archived view reads. */
 let archivedOwn: McpConnectionRecord[] = [];
+/** What housekeeping suggests reviewing, which only managers' banner and view read. */
+let reviewSummary: HousekeepingSummary = { items: [], as_of: null, money_visible: true };
+let reviewFindings: HousekeepingFinding[] = [];
 
 function serve(org: OrgMcpConnectionRecord[], own: McpConnectionRecord[]) {
   vi.mocked(apiClient.get).mockImplementation(async (path: string) => {
@@ -228,6 +233,10 @@ function serve(org: OrgMcpConnectionRecord[], own: McpConnectionRecord[]) {
       const items = [...own, ...archivedOwn];
       return { items, total: items.length };
     }
+    if (path === "/housekeeping/summary") return reviewSummary;
+    if (path === "/housekeeping/findings") {
+      return { items: reviewFindings, total: reviewFindings.length, as_of: null };
+    }
     throw new Error(`unexpected GET ${path}`);
   });
 }
@@ -263,6 +272,8 @@ beforeEach(() => {
   catalogEntries = CATALOG.items;
   registryResults = [];
   archivedOwn = [];
+  reviewSummary = { items: [], as_of: null, money_visible: true };
+  reviewFindings = [];
 });
 
 describe("McpServerList", () => {
@@ -1920,4 +1931,113 @@ it("does not advertise metadata retained only for an existing connection as an o
   );
   await screen.findByRole("group", { name: "Linear" });
   expect(screen.queryByRole("group", { name: "GitHub" })).toBeNull();
+});
+
+describe("the servers to review", () => {
+  const unused: HousekeepingFinding = {
+    id: "f-o1",
+    resource_type: "mcp_connection",
+    resource_id: "o1",
+    resource_name: "Team wiki",
+    rule: "mcp_unused",
+    reason_key: "not_called",
+    params: { days: 61, checks_per_day: 96, outage_alerts: 0, server_key: "github" },
+    estimated_monthly_usd: null,
+    personal: false,
+    evidence_as_of: "2026-12-01T00:00:00Z",
+    first_seen_at: "2026-11-01T00:00:00Z",
+    snoozed_until: null,
+  };
+
+  beforeEach(() => {
+    reviewSummary = {
+      items: [
+        {
+          resource_type: "mcp_connection",
+          count: 1,
+          oldest_since: "2026-11-01T00:00:00Z",
+          newest_since: "2026-11-01T00:00:00Z",
+          estimated_monthly_usd: null,
+        },
+      ],
+      as_of: "2026-12-01T00:00:00Z",
+      money_visible: true,
+    };
+    reviewFindings = [unused];
+    vi.clearAllMocks();
+    useOrgStore.setState({ activeOrgId: "org-1" });
+  });
+
+  afterEach(() => {
+    useOrgStore.setState({ activeOrgId: null });
+  });
+
+  it("opens the review from the banner and keeps it in the address", async () => {
+    await mount({ org: [connection()] });
+
+    await screen.findByText(/1 MCP server to review since/);
+    await userEvent.click(screen.getByRole("button", { name: "Review" }));
+
+    expect(await screen.findByText("Not called in 61 days")).toBeVisible();
+    expect(screen.queryByRole("group", { name: "GitHub" })).toBeNull();
+    expect(window.location.search).toBe("?show=review");
+  });
+
+  it("opens a server from its review row", async () => {
+    await mount({ org: [connection()] });
+    await userEvent.click(screen.getByLabelText("Connection state"));
+    await userEvent.click(screen.getByRole("option", { name: "To review" }));
+
+    await userEvent.click(await screen.findByRole("button", { name: "Team wiki" }));
+
+    expect(new URL(window.location.href).searchParams.get("server")).toBe("github");
+  });
+
+  it("clears and hides the category and sign-in filters while reviewing", async () => {
+    await mount({ org: [connection()] });
+    await filterBy("Sign-in", "OAuth");
+
+    await filterBy("Connection state", "To review");
+
+    expect(await screen.findByText("Not called in 61 days")).toBeVisible();
+    expect(screen.queryByLabelText("Category")).toBeNull();
+    expect(screen.queryByLabelText("Sign-in")).toBeNull();
+    await filterBy("Connection state", "Any state");
+    expect(screen.getByLabelText("Sign-in")).toHaveTextContent("Any sign-in");
+  });
+
+  it("arrives on the view the address names, and drops the parameter for All", async () => {
+    window.history.replaceState({}, "", "/mcp-servers?show=review");
+    serve([connection()], []);
+    render(<McpServerList canManageOrganization />, { wrapper });
+
+    expect(await screen.findByText("Not called in 61 days")).toBeVisible();
+    await userEvent.click(screen.getByLabelText("Connection state"));
+    await userEvent.click(screen.getByRole("option", { name: "Any state" }));
+
+    expect(await screen.findByText("GitHub")).toBeVisible();
+    expect(window.location.search).toBe("");
+  });
+
+  it("arrives on the archived view from the address too", async () => {
+    archivedOwn = [
+      connection({ id: "gone", name: "old-github", archived_at: "2026-12-01T10:00:00Z" }),
+    ];
+    window.history.replaceState({}, "", "/mcp-servers?show=archived");
+    serve([], []);
+    render(<McpServerList canManageOrganization />, { wrapper });
+
+    expect(await screen.findByText("old-github")).toBeVisible();
+  });
+
+  it("offers nothing to review to somebody who cannot manage the organization's servers", async () => {
+    permissions = [Perm.connectionsManage];
+    window.history.replaceState({}, "", "/mcp-servers?show=review");
+    await mount({ canManageOrganization: false });
+
+    expect(screen.queryByText(/to review since/)).toBeNull();
+    await userEvent.click(screen.getByLabelText("Connection state"));
+    expect(screen.queryByRole("option", { name: "To review" })).toBeNull();
+    expect(apiClient.get).not.toHaveBeenCalledWith("/housekeeping/summary");
+  });
 });

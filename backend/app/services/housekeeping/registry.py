@@ -8,6 +8,7 @@ from app.services.housekeeping.knowledge_rules import (
     KnowledgeSyncCadence,
     KnowledgeUnsearched,
 )
+from app.services.housekeeping.mcp_rules import McpUnused
 from app.services.housekeeping.routine_rules import (
     RoutineCadence,
     RoutinePaused,
@@ -30,5 +31,6 @@ RULES: Sequence[Rule] = (
     KnowledgeNoopSync(),
     SkillUnused(),
     ForkUnused(),
+    McpUnused(),
 )
 RULES_BY_KEY: dict[str, Rule] = {rule.key: rule for rule in RULES}
