@@ -1,9 +1,11 @@
 # ruff: noqa: I001 - Imports structured for Jinja2 template conditionals
 """RAG document service."""
 
+import asyncio
 import logging
 import os
 import tempfile
+import weakref
 from collections.abc import AsyncGenerator, Collection, Mapping
 from contextlib import asynccontextmanager
 from datetime import UTC, datetime
@@ -78,6 +80,24 @@ from app.worker.jobs import (
 )
 
 logger = logging.getLogger(__name__)
+
+_ORIGINAL_COPIES = 4
+"""Object-store originals copied to this host's temporary storage at once.
+
+An upload is at most `MAX_UPLOAD_SIZE_MB`, so four copies bound the disk a burst
+of page requests can take; a fifth waits for one to be removed.
+"""
+_copy_gates: weakref.WeakKeyDictionary[asyncio.AbstractEventLoop, asyncio.Semaphore] = (
+    weakref.WeakKeyDictionary()
+)
+
+
+def _copy_gate() -> asyncio.Semaphore:
+    loop = asyncio.get_running_loop()
+    gate = _copy_gates.get(loop)
+    if gate is None:
+        gate = _copy_gates[loop] = asyncio.Semaphore(_ORIGINAL_COPIES)
+    return gate
 
 
 def _ingestion_status(counts: IngestionCounts) -> RAGIngestionStatus:
@@ -1569,7 +1589,9 @@ class RAGDocumentService:
         An object store's original is streamed to a temporary file and removed
         once the caller is done, rather than read whole: a page request holding
         an upload of up to the size limit in memory, while its render waits on
-        the shared pool, adds up across concurrent requests.
+        the shared pool, adds up across concurrent requests. At most
+        `_ORIGINAL_COPIES` such files exist at once, so a burst cannot fill the
+        host's temporary storage either.
         """
         doc = await self.get_document(doc_id)
         storage = get_file_storage()
@@ -1584,17 +1606,18 @@ class RAGDocumentService:
         if local is not None:
             yield local
             return
-        handle, name = tempfile.mkstemp(prefix="agenticos-original-", suffix=".pdf")
-        os.close(handle)
-        copy = anyio.Path(name)
-        try:
-            async with await anyio.open_file(name, "wb") as out:
-                async for chunk in await storage.open_stream(doc.storage_path):
-                    await out.write(chunk)
-            yield Path(name)
-        finally:
-            with anyio.CancelScope(shield=True):
-                await copy.unlink(missing_ok=True)
+        async with _copy_gate():
+            handle, name = tempfile.mkstemp(prefix="agenticos-original-", suffix=".pdf")
+            os.close(handle)
+            copy = anyio.Path(name)
+            try:
+                async with await anyio.open_file(name, "wb") as out:
+                    async for chunk in await storage.open_stream(doc.storage_path):
+                        await out.write(chunk)
+                yield Path(name)
+            finally:
+                with anyio.CancelScope(shield=True):
+                    await copy.unlink(missing_ok=True)
 
     async def get_download_info(self, doc_id: str) -> tuple[str, str, str]:
         """Get file download information for a document.

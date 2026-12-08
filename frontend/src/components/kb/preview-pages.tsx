@@ -189,7 +189,10 @@ function PictureCrop({
   className?: string;
 }) {
   const style = placement(picture);
-  const url = usePageImage(kbId, docId, picture.page_num, style !== null);
+  // A parse mounts every chunk at once; only a crop near the screen draws its page.
+  const ref = useRef<HTMLSpanElement>(null);
+  const near = useNear(ref);
+  const url = usePageImage(kbId, docId, picture.page_num, style !== null && near);
   const [x0, y0, x1, y1] = picture.bbox ?? [0, 0, 1, 1];
   const [width, height] = picture.page_size ?? [1, 1];
   const boxWidth = x1 - x0;
@@ -198,6 +201,7 @@ function PictureCrop({
   if (style === null || boxWidth <= 0 || boxHeight <= 0)
     return (
       <span
+        ref={ref}
         className={cn(
           "bg-muted text-muted-foreground flex aspect-square items-center justify-center rounded-md",
           className,
@@ -209,6 +213,7 @@ function PictureCrop({
 
   return (
     <span
+      ref={ref}
       className={cn(
         "border-border relative block overflow-hidden rounded-md border bg-white",
         className,

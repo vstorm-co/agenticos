@@ -53,6 +53,19 @@ const BROKEN: KBParsedPicture = {
 
 const RealObserver = global.IntersectionObserver;
 
+/** Every observed element is near the screen as soon as it is observed. */
+function nearAtOnce() {
+  global.IntersectionObserver = class {
+    constructor(private readonly callback: IntersectionObserverCallback) {}
+    observe = (target: Element) =>
+      this.callback(
+        [{ isIntersecting: true, target } as IntersectionObserverEntry],
+        this as unknown as IntersectionObserver,
+      );
+    disconnect = vi.fn();
+  } as unknown as typeof IntersectionObserver;
+}
+
 beforeEach(() => {
   vi.mocked(readKBDocumentPage).mockResolvedValue(new Blob(["jpeg"], { type: "image/jpeg" }));
   Object.assign(URL, { createObjectURL: () => "blob:page", revokeObjectURL: vi.fn() });
@@ -64,6 +77,8 @@ afterEach(() => {
 });
 
 describe("PreviewChunk", () => {
+  beforeEach(nearAtOnce);
+
   it("draws a description apart: its picture, its model and its words", async () => {
     const { container } = render(
       <PreviewChunk
@@ -216,6 +231,28 @@ describe("PreviewChunk", () => {
   });
 });
 
+it("leaves a crop far from the screen without its page", () => {
+  global.IntersectionObserver = class {
+    observe = vi.fn();
+    disconnect = vi.fn();
+  } as unknown as typeof IntersectionObserver;
+
+  render(
+    <PreviewChunk
+      kbId="kb"
+      docId="doc"
+      chunk={"<image_description>A bar chart</image_description>"}
+      pageNum={1}
+      pictures={[CHART]}
+      model="openai:gpt-4o"
+    />,
+    { wrapper },
+  );
+
+  expect(screen.getByText("A bar chart")).toBeVisible();
+  expect(readKBDocumentPage).not.toHaveBeenCalled();
+});
+
 describe("UnreadPictures", () => {
   it("counts the pictures no chunk holds a word about, one line per reason", () => {
     render(<UnreadPictures kbId="kb" docId="doc" pictures={[CHART, LOGO, { ...LOGO }, BROKEN]} />, {
@@ -239,15 +276,7 @@ describe("UnreadPictures", () => {
 
 describe("OriginalPages", () => {
   it("draws a page once it is near, and frames the pictures the parser found", async () => {
-    global.IntersectionObserver = class {
-      constructor(private readonly callback: IntersectionObserverCallback) {}
-      observe = (target: Element) =>
-        this.callback(
-          [{ isIntersecting: true, target } as IntersectionObserverEntry],
-          this as unknown as IntersectionObserver,
-        );
-      disconnect = vi.fn();
-    } as unknown as typeof IntersectionObserver;
+    nearAtOnce();
 
     const { container } = render(
       <OriginalPages

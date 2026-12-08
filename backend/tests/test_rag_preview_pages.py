@@ -7,6 +7,7 @@ from types import SimpleNamespace
 from typing import cast
 from unittest.mock import AsyncMock, MagicMock
 
+import anyio
 import pymupdf
 import pytest
 from httpx import AsyncClient
@@ -426,3 +427,37 @@ class TestAReadablePicture:
         with pytest.raises(NotFoundError):
             await self._service().readable_picture(self._ctx(), uuid.uuid4())
         found.storage.load.assert_not_awaited()
+
+
+async def test_object_store_copies_on_this_host_are_bounded(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A burst of page requests waits for a copy to go rather than filling the disk."""
+    monkeypatch.setattr(rag_document_module, "_ORIGINAL_COPIES", 2)
+    monkeypatch.setattr(
+        rag_document_module, "_copy_gates", rag_document_module.weakref.WeakKeyDictionary()
+    )
+    service = _service(
+        monkeypatch, _doc(), _Storage(path=None, data=_pdf(tmp_path / "m.pdf").read_bytes())
+    )
+    held = anyio.Event()
+    inside = 0
+    most = 0
+
+    async def hold() -> None:
+        nonlocal inside, most
+        async with service._pdf_original(str(uuid.uuid4())) as source:
+            assert source is not None and source.exists()
+            inside += 1
+            most = max(most, inside)
+            await held.wait()
+            inside -= 1
+
+    async with anyio.create_task_group() as tasks:
+        for _ in range(4):
+            tasks.start_soon(hold)
+        await anyio.wait_all_tasks_blocked()
+        assert inside == 2
+        held.set()
+
+    assert most == 2
