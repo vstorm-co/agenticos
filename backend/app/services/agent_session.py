@@ -45,7 +45,7 @@ from app.agents.runtime_questions import (
 from app.agents.steering import SteeringInbox
 from app.agents.subagent_events import SubagentEvent
 from app.agents.visual_reports import VisualReports
-from app.core.config import settings
+from app.core.config import PRODUCT_NAME, settings
 from app.core.exceptions import (
     AlreadyExistsError,
     AppException,
@@ -99,6 +99,7 @@ from app.services.chat_cost_visibility import ChatCostVisibilityService, cost_be
 from app.services.chat_timeline import TurnTimeline
 from app.services.conversation import ConversationService
 from app.services.conversation_mentions import ConversationMentionService
+from app.services.deployment_settings import DeploymentSettingsService
 from app.services.notifications import NotificationService
 from app.services.onboarding import OnboardingService
 from app.services.parked_runs import run_result
@@ -284,6 +285,19 @@ def _cleared_answers(answers: list[Any]) -> list[Any]:
         else answer
         for answer in answers
     ]
+
+
+async def _runtime_label(runtime_name: str) -> str:
+    """Who is asking, as the person reads it: the platform under the deployment's own name.
+
+    A coding runtime names itself (Claude Code, Codex); the platform's own tools ask
+    as the product, which an operator may have renamed. Read in a session of its own,
+    since a live socket holds none between turns.
+    """
+    if runtime_name != PRODUCT_NAME:
+        return runtime_name
+    async with get_db_context() as db:
+        return await DeploymentSettingsService(db).app_name_or(PRODUCT_NAME)
 
 
 class AgentSession:
@@ -1760,7 +1774,7 @@ class AgentSession:
         """Answer a native process live; parking would strand its pending RPC."""
         async with self._ask_lock:
             self._pending_questions = [question.question for question in request.questions]
-            self._pending_asked_by = request.runtime_name
+            self._pending_asked_by = await _runtime_label(request.runtime_name)
             runtime_id = uuid4().hex
             self._runtime_question_id = runtime_id
             self._runtime_request = request

@@ -683,6 +683,23 @@ class TestTheNameTheBackendUsesItself:
 
         assert await DeploymentSettingsService(mock_db_session).effective_app_name() == "Acme AI"
 
+    async def test_a_place_with_its_own_built_in_keeps_it_until_a_name_is_set(
+        self, mock_db_session, repo
+    ):
+        """The starter agent and the MCP server say "AgenticOS", not the lowercase default."""
+        repo.get.return_value = a_row(app_name=None)
+
+        assert (
+            await DeploymentSettingsService(mock_db_session).app_name_or("AgenticOS") == "AgenticOS"
+        )
+
+    async def test_a_place_with_its_own_built_in_takes_the_set_name(self, mock_db_session, repo):
+        repo.get.return_value = a_row(app_name="Acme AI")
+
+        assert (
+            await DeploymentSettingsService(mock_db_session).app_name_or("AgenticOS") == "Acme AI"
+        )
+
 
 class TestTheTwoBuiltInsAgree:
     def test_the_frontends_app_name_is_this_backends_project_name(self):

@@ -611,7 +611,7 @@ def _variable_problems(spec: AgentSpec) -> _SpecProblems:
         refuse("instructions", f"The instructions use {{{{{name}}}}}, which is not a variable")
     seen: set[str] = set()
     for index, variable in enumerate(spec.variables):
-        if variable.name in prompt_variables.SYSTEM_NAMES:
+        if variable.name in prompt_variables.RESERVED_NAMES:
             refuse(
                 f"variables.{index}.name",
                 f"'{variable.name}' is a system variable and cannot be redefined",
@@ -1994,14 +1994,31 @@ class AgentRegistryService:
             if version_id not in profile_ids
         }
 
+    async def _installed_name(self, template: agent_templates.AgentTemplate) -> str:
+        """The name a template installs under: the deployment's own for the starter.
+
+        The starter is the organization's general assistant, so it carries the name
+        an operator gave this deployment rather than the product's. Every other
+        template keeps the name it ships with.
+        """
+        if template.key != agent_templates.STARTER_TEMPLATE:
+            return template.name
+        return await DeploymentSettingsService(self.db).app_name_or(template.name)
+
     async def templates(self, ctx: AuthContext) -> AgentTemplateCatalog:
         """The shipped agent templates, with what this organization already has.
 
         `installed` is a slug match, because the slug is what an install would
         collide on - two agents cannot share one, since a slug is how an agent is
-        mentioned in a channel.
+        mentioned in a channel. The starter is listed under the name it installs
+        with, and keeps the template's own slug whatever that name is.
         """
         taken = await agent_repo.list_slugs(self.db, organization_id=ctx.organization_id)
+        names = {
+            template.key: await self._installed_name(template)
+            for industry in agent_templates.catalog()
+            for template in industry.templates
+        }
         return AgentTemplateCatalog(
             industries=[
                 TemplateIndustryRead(
@@ -2009,7 +2026,7 @@ class AgentRegistryService:
                     templates=[
                         AgentTemplateRead(
                             key=template.key,
-                            name=template.name,
+                            name=names[template.key],
                             slug=slugify(template.name),
                             avatar_url=(
                                 "data:image/png;base64,"
@@ -2166,7 +2183,7 @@ class AgentRegistryService:
         rows = await self.template_skills(ctx, template)
 
         spec = AgentSpec(
-            name=template.name,
+            name=await self._installed_name(template),
             description=template.description,
             instructions=template.instructions,
             capabilities=agent_templates.for_this_deployment(
@@ -2184,7 +2201,7 @@ class AgentRegistryService:
             ),
             starters=list(template.starters),
         )
-        agent = await self.create(ctx, spec, visibility=visibility)
+        agent = await self.create(ctx, spec, visibility=visibility, slug=slugify(template.name))
         if key in ("general/agenticos", "general/platform-assistant"):
             from app.services.agent_defaults import baseline
 
@@ -2230,6 +2247,7 @@ class AgentRegistryService:
         choose_model: bool = True,
         pipeline_kind: AgentKind | None = None,
         preserve_monetary_terms: bool = False,
+        slug: str | None = None,
     ) -> Agent:
         """Create an agent in draft.
 
@@ -2246,6 +2264,10 @@ class AgentRegistryService:
         `choose_model=False` leaves it empty for a caller that picks the model
         itself: the organization assistant, which reads a model in its draft as
         one somebody chose for it.
+
+        `slug` is the handle when it should not follow the name: a template
+        installed under the deployment's own name keeps the handle it ships
+        with, which is what fixed lookups of the starter find it by.
 
         Raises:
             AlreadyExistsError: If the derived slug is taken. Slugs are how agents are
@@ -2271,7 +2293,7 @@ class AgentRegistryService:
         if choose_model and spec.model_profile_id is None:
             spec = spec.model_copy(update={"model_profile_id": await self._only_model(ctx)})
 
-        slug = slugify(spec.name)
+        slug = slug or slugify(spec.name)
         if await agent_repo.get_by_slug(self.db, slug, organization_id=ctx.organization_id):
             raise AlreadyExistsError(
                 message=(

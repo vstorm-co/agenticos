@@ -28,10 +28,13 @@ from starlette.requests import HTTPConnection
 from starlette.responses import JSONResponse
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
+from app.core.config import PRODUCT_NAME
 from app.core.platform_tool_policy import confirms_with_its_person
+from app.db.session import get_db_context
 from app.services import rate_limit
 from app.services.agent_templates import APP_ENVIRONMENT_GUIDANCE
 from app.services.api_key import is_api_key
+from app.services.deployment_settings import DeploymentSettingsService
 from app.services.platform_mcp._api import PlatformApi
 from app.services.platform_mcp._oauth import PlatformOAuthProvider
 from app.services.platform_mcp._tools import PlatformTool, platform_tools
@@ -147,10 +150,15 @@ class _BoundToolErrors(Middleware):
             raise
 
 
-def build_platform_mcp(app: ASGIApp) -> tuple[FastMCP, StarletteWithLifespan]:
-    """The MCP server, and the ASGI app serving it, calling `app`'s public API."""
+def build_platform_mcp(
+    app: ASGIApp, *, name: str = PRODUCT_NAME
+) -> tuple[FastMCP, StarletteWithLifespan]:
+    """The MCP server, and the ASGI app serving it, calling `app`'s public API.
+
+    `name` is what a connected client (Claude, Cursor) lists the server as.
+    """
     server = FastMCP(
-        name="AgenticOS",
+        name=name,
         mask_error_details=True,
         instructions=INSTRUCTIONS,
         auth=PlatformOAuthProvider(),
@@ -191,8 +199,12 @@ async def serve_platform_mcp(app: ASGIApp, state: object) -> AsyncGenerator[None
 
     Built per lifespan rather than once: FastMCP's session manager runs once per
     app, and a process can run the lifespan more than once (a reload, a test).
+    The server is named for the deployment as it stands at startup, so a rename
+    reaches connected clients once the process restarts.
     """
-    _server, starlette = build_platform_mcp(app)
+    async with get_db_context() as db:
+        name = await DeploymentSettingsService(db).app_name_or(PRODUCT_NAME)
+    _server, starlette = build_platform_mcp(app, name=name)
     async with starlette.router.lifespan_context(starlette):
         setattr(state, "platform_mcp", starlette)  # noqa: B010 - Starlette's State is dynamic
         try:

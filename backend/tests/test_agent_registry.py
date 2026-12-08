@@ -15,6 +15,7 @@ the run history keeps saying what was actually live at the time.
 """
 
 import uuid
+from collections.abc import Iterator
 from unittest.mock import ANY, AsyncMock, MagicMock, patch
 from uuid import uuid4
 
@@ -1589,6 +1590,23 @@ class TestCreate:
         assert written["draft_spec"] == spec.model_dump(mode="json")
         assert written["owner_user_id"] == ctx.user_id
         assert audit.call_args.kwargs["action"] == "agent.created"
+
+    @pytest.mark.anyio
+    async def test_a_handle_given_by_the_caller_is_kept_whatever_the_name(self):
+        """A starter installed under a deployment's own name keeps the handle it ships with."""
+        ctx = _ctx()
+
+        with (
+            patch(f"{REGISTRY_PATH}.agent_repo.get_by_slug", new=AsyncMock(return_value=None)),
+            patch(
+                f"{REGISTRY_PATH}.agent_repo.create", new=AsyncMock(return_value=_agent(ctx))
+            ) as create,
+            patch(f"{REGISTRY_PATH}.record_audit", new=AsyncMock()),
+        ):
+            await AgentRegistryService(_db()).create(ctx, _spec("Acme AI"), slug="agenticos")
+
+        written = create.call_args.kwargs
+        assert (written["slug"], written["name"]) == ("agenticos", "Acme AI")
 
     @pytest.mark.anyio
     async def test_a_name_that_derives_a_taken_handle_is_refused(self):
@@ -5397,6 +5415,15 @@ class TestAgentTemplates:
     and anything that published it would answer its first question from nowhere.
     """
 
+    @pytest.fixture(autouse=True)
+    def branding(self) -> Iterator[AsyncMock]:
+        """The deployment's identity row: none, so the product's own names, unless a test sets one."""
+        with patch(
+            "app.services.deployment_settings.deployment_settings_repo.get",
+            new=AsyncMock(return_value=None),
+        ) as get:
+            yield get
+
     @pytest.mark.anyio
     async def test_the_catalog_marks_what_is_already_installed(self):
         """A slug match, because a slug is what an install would collide on."""
@@ -5626,6 +5653,80 @@ class TestAgentTemplates:
             "file_data": b"\x89PNG mark",
             "content_type": "image/png",
         }
+
+    @pytest.mark.anyio
+    async def test_the_starter_installs_under_the_deployments_own_name(self, branding):
+        """A renamed deployment's general assistant is not introduced as the product."""
+        branding.return_value = MagicMock(app_name="Acme AI")
+        template = MagicMock()
+        template.key, template.name = "general/agenticos", "AgenticOS"
+        template.description, template.instructions = "d", "You work..."
+        template.capabilities, template.skills = (), ()
+        template.mcp, template.attach, template.budget_usd = (), (), None
+        template.starters, template.avatar = (), None
+        created = MagicMock(draft_spec=_spec().model_dump(mode="json"))
+        created.id, created.slug, created.name = uuid4(), "agenticos", "Acme AI"
+
+        with (
+            patch(f"{REGISTRY_PATH}.agent_templates.get", return_value=template),
+            patch.object(
+                AgentRegistryService, "create", new=AsyncMock(return_value=created)
+            ) as create,
+        ):
+            await AgentRegistryService(_db()).install_template(_ctx(), "general/agenticos")
+
+        assert create.await_args.args[1].name == "Acme AI"
+        # The handle stays the template's own: proactive work, the nightly sweep and
+        # bootstrap find the starter by `@agenticos`, whatever the deployment is called.
+        assert create.await_args.kwargs["slug"] == "agenticos"
+
+    @pytest.mark.anyio
+    async def test_another_template_keeps_its_own_name_on_a_renamed_deployment(self, branding):
+        branding.return_value = MagicMock(app_name="Acme AI")
+        template = MagicMock()
+        template.key, template.name = "general/coder", "Coder"
+        template.description, template.instructions = "d", "You code..."
+        template.capabilities, template.skills = (), ()
+        template.mcp, template.attach, template.budget_usd = (), (), None
+        template.starters, template.avatar = (), None
+        created = MagicMock(draft_spec=_spec().model_dump(mode="json"))
+        created.id, created.slug, created.name = uuid4(), "coder", "Coder"
+
+        with (
+            patch(f"{REGISTRY_PATH}.agent_templates.get", return_value=template),
+            patch.object(
+                AgentRegistryService, "create", new=AsyncMock(return_value=created)
+            ) as create,
+        ):
+            await AgentRegistryService(_db()).install_template(_ctx(), "general/coder")
+
+        assert create.await_args.args[1].name == "Coder"
+        branding.assert_not_awaited()
+
+    @pytest.mark.anyio
+    async def test_the_catalog_lists_the_starter_as_installed_under_the_deployments_name(
+        self, branding
+    ):
+        """Listed under the deployment's name, with the template's own slug it installs under."""
+        branding.return_value = MagicMock(app_name="Acme AI")
+        industry = MagicMock()
+        industry.id = "general"
+        starter = MagicMock()
+        starter.key, starter.name, starter.description = "general/agenticos", "AgenticOS", "d"
+        starter.capabilities, starter.skills, starter.mcp, starter.attach = (), (), (), ()
+        starter.budget_usd, starter.avatar = None, None
+        industry.templates = [starter]
+
+        with (
+            patch(
+                f"{REGISTRY_PATH}.agent_repo.list_slugs", new=AsyncMock(return_value={"agenticos"})
+            ),
+            patch(f"{REGISTRY_PATH}.agent_templates.catalog", return_value=[industry]),
+        ):
+            catalog = await AgentRegistryService(_db()).templates(_ctx())
+
+        listed = catalog.industries[0].templates[0]
+        assert (listed.name, listed.slug, listed.installed) == ("Acme AI", "agenticos", True)
 
     @pytest.mark.anyio
     async def test_a_template_with_no_skills_installs_nothing(self):

@@ -316,7 +316,7 @@ from app.agents.voice import VoiceOptions, handed_off, without_voice_unavailable
 from app.agents.watch_sources import WatchReadReceipt, WatchSourceTools
 from app.core.audit import current_impersonator, record_audit
 from app.core.background import spawn_after_commit
-from app.core.config import settings
+from app.core.config import PRODUCT_NAME, settings
 from app.core.exceptions import (
     AppException,
     AuthorizationError,
@@ -454,6 +454,7 @@ from app.services.conversation import (
     check_history_snapshot,
     model_context_check,
 )
+from app.services.deployment_settings import DeploymentSettingsService
 from app.services.device_hub import LocalTarget
 from app.services.mcp_catalog import get_entry as mcp_catalog_entry
 from app.services.mcp_connection import (
@@ -4072,6 +4073,11 @@ def _routine_mcp_refs(spec: AgentSpec) -> list[McpServerRef]:
     return refs
 
 
+async def platform_name(db: AsyncSession) -> str:
+    """What the deployment calls itself, for `{{platform_name}}` and the console's name."""
+    return await DeploymentSettingsService(db).app_name_or(PRODUCT_NAME)
+
+
 class AgentRunnerService:
     """Prepare, execute and account for agent runs."""
 
@@ -4143,6 +4149,7 @@ class AgentRunnerService:
             organization_name=organization_name,
             surface=surface.value,
             groups=tuple(groups),
+            platform_name=await platform_name(self.db),
         )
 
         # The account's own zone when the surface did not send one - a schedule, a
