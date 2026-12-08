@@ -34,6 +34,14 @@ Two things are versioned separately from this file and worth knowing about:
 - A knowledge base's Create and Edit dialogs show what a model reads in its own **Read by a model** section, outside the folded parsing details: describing pictures, PyMuPDF's OCR and the model, picked and tuned the way the agent builder picks an agent's.
 - A document shows how many of its pictures could not be described. `GET` on a knowledge base's documents carries `ingestion_warnings.image_description` with `failed` and `total`; it is empty when every picture was described, and a retry clears it.
 
+### Changed
+
+- The setup conversation asks who you are: your name when the account has none, your role, what you work on, and when you work (time zone and working week). These fill **Settings → Profile → What your agents know about you**, and the role and work can be skipped. A member is asked only what their profile is missing. The last turn has one **Go to the chat** button that opens a new chat with AgenticOS (or another published agent that can answer while AgenticOS cannot yet), or with the starting agent an administrator chose for members. The three example tasks and the example screen they opened in the chat were removed, as was the separate language and appearance screen at the start. The language is the conversation's first question, for an owner, an organization administrator and a member alike, so every later question is asked in it.
+
+- The setup conversation keeps its composer at the bottom at one size, as the chat does, instead of swapping it for each question's options. One-tap answers, the language list, the working week and the other forms now appear under the question in the conversation, and the composer says to choose an answer above. Moving to the next question glides the view for about 0.7 s instead of jumping, and the progress bar fills over the same time on the same curve, from the moment an answer is sent; with reduced motion both move at once. A reply taller than the screen, such as the subscriptions, is shown down to its end, where its buttons are.
+
+- The deployment owner's setup conversation first asks who the deployment is for: **A company** or **Just me**. Just me skips the company name, sign-up, two-step sign-in, newcomers and team invitations, keeps the owner in their own space and closes registration, so nobody else can create an account. The summary can turn it into a company later.
+
 ### Fixed
 
 - PyMuPDF tables come out as tables in place. Before, a table's cells came out as loose lines, and a table built from them was appended at the end of the page only where pandas was installed. Text that would read as markup in a PDF page (a line starting `# 3`, `1.`, `- ` or `|`) is now escaped so it stays text.
@@ -43,6 +51,12 @@ Two things are versioned separately from this file and worth knowing about:
 - A picture whose description fails no longer disappears silently: that picture is skipped and the rest are still described. A description model that cannot be used (a rejected key, a missing model or a used-up quota) now fails the document with a clear reason, without retries, instead of indexing it without its pictures. A model that is not found or does not accept images is named as such, with a hint to choose one that reads images.
 - PyMuPDF reads scanned pages with OCR on and picture description off. Before, its OCR used the image model only while pictures were described, so such a collection indexed a scan with no text.
 - The markdown chunking strategy keeps every line as written: no-break spaces, private-use characters (the code some PDFs use for a micro sign), tabs and indentation. It used to filter every line to printable characters and strip it.
+
+- Opening the setup conversation no longer flashes another screen while it loads: the loading state now has the conversation's layout, from the sign-in check onward.
+
+- The setup's last button opens the chat on a deployment served over plain HTTP on a LAN address. The browser has no `crypto.randomUUID` there, so the button failed without leaving the setup.
+
+- Somebody whom sign-up placed in the company is no longer asked, at the top of their setup conversation, to prove their mailbox to see invitations. The setup's last turn mentions invitation-only sign-up only when it switched sign-up to that, and names only the Finish setup items the person will find.
 
 ### Upgrading
 

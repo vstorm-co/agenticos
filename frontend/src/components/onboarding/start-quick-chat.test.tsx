@@ -1,14 +1,16 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import {
   AfterWriting,
   AgentTurn,
+  Answers,
+  Composer,
   ConversationFrame,
-  Dock,
   useConversation,
   useFollowingScroll,
 } from "./start-quick-chat";
+import { TypedAnswer } from "./start-quick-steps";
 import { StartTypedMessage } from "./start-typed-message";
 
 vi.mock("@/hooks/use-reduced-motion", () => ({ useReducedMotion: () => false }));
@@ -28,9 +30,9 @@ function Setup() {
       <AgentTurn continues>
         <p>The catalog</p>
       </AgentTurn>
-      <Dock>
+      <Answers>
         <button type="button">Northwind</button>
-      </Dock>
+      </Answers>
     </ConversationFrame>
   );
 }
@@ -54,6 +56,71 @@ describe("ConversationFrame", () => {
     expect(screen.getAllByText(QUESTION)).toHaveLength(2);
     expect(screen.getByText("Shown in the sidebar.")).toBeInTheDocument();
     expect(screen.getByText("The catalog")).toBeInTheDocument();
+  });
+
+  it("puts the options in the thread under the question and keeps the composer waiting", async () => {
+    // The options used to replace the composer in the dock, and the dock
+    // changed shape on every question.
+    render(<Setup />);
+    expect(screen.getByText("AgenticOS is typing…")).toBeInTheDocument();
+
+    const option = await screen.findByRole("button", { name: "Northwind" }, { timeout: 4000 });
+    expect(within(screen.getByRole("log")).getByRole("button", { name: "Northwind" })).toBe(option);
+    expect(screen.getByText("Choose an answer above")).toBeInTheDocument();
+  });
+
+  it("puts a question answered in words into the dock, in place of the waiting composer", async () => {
+    function Typed() {
+      const conversation = useConversation(false);
+      return (
+        <ConversationFrame title="Setup" progress={null} conversation={conversation} history={null}>
+          <AgentTurn>
+            <StartTypedMessage message={QUESTION} />
+          </AgentTurn>
+          <Composer>
+            <input aria-label="Your answer" />
+          </Composer>
+        </ConversationFrame>
+      );
+    }
+    render(<Typed />);
+    const input = await screen.findByRole("textbox", { name: "Your answer" }, { timeout: 4000 });
+    expect(within(screen.getByRole("log")).queryByRole("textbox")).not.toBeInTheDocument();
+    expect(input).toBeVisible();
+  });
+
+  it("gives the keyboard to the composer as it appears under a typed question", async () => {
+    // The composer mounts once the question is written, after the step: the
+    // step's own focus had already run and found nothing to focus.
+    function Asked() {
+      const conversation = useConversation(false);
+      return (
+        <ConversationFrame title="Setup" progress={null} conversation={conversation} history={null}>
+          <AgentTurn>
+            <StartTypedMessage message={QUESTION} />
+          </AgentTurn>
+          <TypedAnswer
+            copy={{
+              label: "Company name",
+              placeholder: "Northwind",
+              send: "Send",
+              enter: "Enter sends",
+              count: (count) => `${count}`,
+              refused: (reason) => reason,
+            }}
+            autoComplete="organization"
+            max={128}
+            check={(text) => ({ ok: true, value: text })}
+            save={async () => {}}
+            onSent={() => {}}
+            onDone={() => {}}
+          />
+        </ConversationFrame>
+      );
+    }
+    render(<Asked />);
+    const input = await screen.findByRole("textbox", { name: "Company name" }, { timeout: 4000 });
+    expect(input).toHaveFocus();
   });
 
   describe("on a reloaded page", () => {
@@ -82,9 +149,9 @@ describe("ConversationFrame", () => {
             <chat.AgentTurn>
               <Typed message={QUESTION} />
             </chat.AgentTurn>
-            <chat.Dock>
+            <chat.Answers>
               <button type="button">Northwind</button>
-            </chat.Dock>
+            </chat.Answers>
           </chat.ConversationFrame>
         );
       }
@@ -108,8 +175,16 @@ describe("ConversationFrame", () => {
 });
 
 describe("the anchored scroll", () => {
-  function Thread({ reply }: { reply: number }) {
-    const { scroller, thread } = useFollowingScroll(1, false);
+  function Thread({
+    reply,
+    turn = 1,
+    smooth = false,
+  }: {
+    reply: number;
+    turn?: number;
+    smooth?: boolean;
+  }) {
+    const { scroller, thread } = useFollowingScroll(turn, smooth);
     return (
       <div ref={scroller} data-testid="scroller">
         <div ref={thread} data-testid="thread" data-reply={reply}>
@@ -120,8 +195,11 @@ describe("the anchored scroll", () => {
       </div>
     );
   }
-  /** A 600px view whose thread holds the answer at 900px and `reply` under it. */
-  function lay() {
+  /**
+   * A 600px view whose thread holds the answer at 900px and `reply` under it,
+   * scrolled by `scrolled()`, which moves everything inside the view up.
+   */
+  function lay(scrolled: () => number = () => 0) {
     const scrollTo = vi.fn();
     Element.prototype.scrollTo = scrollTo;
     vi.spyOn(HTMLElement.prototype, "clientHeight", "get").mockImplementation(function (
@@ -138,9 +216,12 @@ describe("the anchored scroll", () => {
       this: HTMLElement,
     ) {
       const room = Number.parseFloat(this.style.getPropertyValue("--follow-room")) || 0;
-      const top = "anchor" in this.dataset ? 900 : 0;
+      if (this.dataset.testid === "scroller") return { top: 0, bottom: 600 } as DOMRect;
+      const top = ("anchor" in this.dataset ? 900 : 0) - scrolled();
       const bottom =
-        this.dataset.testid === "thread" ? 900 + Number(this.dataset.reply) + room : top;
+        this.dataset.testid === "thread"
+          ? 900 + Number(this.dataset.reply) + room - scrolled()
+          : top;
       return { top, bottom } as DOMRect;
     });
     return scrollTo;
@@ -155,10 +236,83 @@ describe("the anchored scroll", () => {
     expect(scrollTo).toHaveBeenCalledWith({ top: 884, behavior: "auto" });
   });
 
-  it("adds no room under a reply taller than the view, and opens it at its start", () => {
+  it("adds no room under a reply taller than the view, and shows it down to its end", () => {
+    // The subscriptions opened at their start, with the way on below the fold.
     const scrollTo = lay();
     render(<Thread reply={1200} />);
     expect(screen.getByTestId("thread").style.getPropertyValue("--follow-room")).toBe("");
-    expect(scrollTo).toHaveBeenCalledWith({ top: 884, behavior: "auto" });
+    // 900 + 1200 of thread, its end at the foot of the 600px view.
+    expect(scrollTo).toHaveBeenCalledWith({ top: 1500, behavior: "auto" });
+  });
+
+  describe("after an answer", () => {
+    let position = 0;
+    let frames: Map<number, FrameRequestCallback>;
+    /** Runs the frames waiting at `now` ms into the glide. */
+    function frameAt(now: number) {
+      const waiting = [...frames.values()];
+      frames.clear();
+      act(() => waiting.forEach((frame) => frame(now)));
+    }
+    function glide() {
+      lay(() => position);
+      position = 0;
+      frames = new Map();
+      let next = 0;
+      vi.spyOn(Element.prototype, "scrollTop", "get").mockImplementation(() => position);
+      vi.spyOn(Element.prototype, "scrollTop", "set").mockImplementation((top: number) => {
+        position = top;
+      });
+      vi.spyOn(performance, "now").mockReturnValue(0);
+      vi.stubGlobal("requestAnimationFrame", (frame: FrameRequestCallback) => {
+        frames.set(++next, frame);
+        return next;
+      });
+      vi.stubGlobal("cancelAnimationFrame", (id: number) => frames.delete(id));
+      const view = render(<Thread reply={100} smooth />);
+      // The first turn lands at once; the view is then moved back to the top
+      // to watch the next one travel.
+      position = 0;
+      view.rerender(<Thread reply={100} turn={2} smooth />);
+      return view;
+    }
+    afterEach(() => vi.unstubAllGlobals());
+
+    it("glides to it over 700 ms, slowly at both ends, instead of jumping", () => {
+      // The browser's smooth scroll was over in a blink and read as a jump.
+      glide();
+      expect(position).toBe(0);
+      frameAt(100);
+      expect(position).toBeGreaterThan(0);
+      expect(position).toBeLessThan(884 * (100 / 700));
+      frameAt(350);
+      expect(position).toBe(442);
+      frameAt(700);
+      expect(position).toBe(884);
+      expect(frames.size).toBe(0);
+    });
+
+    it("carries on through the next turn instead of starting its curve again", () => {
+      // An answer is sent, then saved a moment later: two turns. Restarting
+      // the glide at the second slowed it down and sped it up again halfway.
+      const view = glide();
+      frameAt(350);
+      expect(position).toBe(442);
+      view.rerender(<Thread reply={100} turn={3} smooth />);
+      frameAt(500);
+      // Still on the first curve: 884 * ease(500 / 700).
+      expect(position).toBeCloseTo(801.5, 0);
+      frameAt(700);
+      expect(position).toBe(884);
+    });
+
+    it("stops gliding the moment the reader scrolls", () => {
+      glide();
+      frameAt(200);
+      const held = position;
+      fireEvent.wheel(screen.getByTestId("scroller"));
+      expect(frames.size).toBe(0);
+      expect(position).toBe(held);
+    });
   });
 });

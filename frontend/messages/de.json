@@ -20187,13 +20187,8 @@
     "organizations": "Ihre Organisationen",
     "agent": "Wer antwortet",
     "tryExample": "Aufgabe ausprobieren",
-    "exampleHint": "Dies sind fiktive Materialien. Sie können sie vor dem Start bearbeiten.",
-    "demoHint": "Dies ist eine aufgezeichnete Demonstration. Mit einer KI-Verbindung können Sie eigenes Material verarbeiten.",
     "material": "Material und Frage",
-    "recordedExample": "Aufgezeichnetes Beispielergebnis",
-    "demoNotRun": "Dieses Beispiel wurde vorab erstellt. Es wurde keine KI aufgerufen, Ihre Änderungen wurden nicht verarbeitet und kein erfolgreicher Lauf gespeichert.",
     "run": "Aufgabe starten",
-    "runNotice": "Der Start sendet dieses Material an das für den gewählten Agenten konfigurierte Modell und kann Kosten verursachen. Es gelten die Ausgabenlimits von Agent und Organisation.",
     "back": "Zurück zu den ersten Schritten",
     "connectTitle": "KI verbinden und erste Aufgabe vorbereiten",
     "connectHint": "Wählen Sie ein gemeinsames Chatmodell oder fügen Sie einen Anbieter hinzu. Ein Verbraucherabonnement umfasst nicht automatisch die API. Der Anbieter bestimmt den Preis.",
@@ -20394,9 +20389,7 @@
     },
     "preferences": {
       "languageTitle": "In welcher Sprache möchtest du arbeiten?",
-      "languageHint": "Wähle die Sprache für deinen Arbeitsbereich. Du kannst sie jederzeit ändern.",
       "appearanceTitle": "Gestalte die App nach deinem Geschmack.",
-      "appearanceHint": "Wähle einen Stil und einen Farbmodus. Deine Auswahl gilt sofort.",
       "position": "{current} von {total}",
       "continue": "Weiter",
       "finish": "Weiter zur Einrichtung"
