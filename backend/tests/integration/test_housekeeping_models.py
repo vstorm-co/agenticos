@@ -303,6 +303,23 @@ class TestExpensiveModel:
         }
         assert flagged.estimated_monthly_usd == Decimal("0.201000")
 
+    async def test_an_agent_whose_version_names_another_model_is_not_judged(
+        self, db: AsyncSession, tenant: Tenant
+    ) -> None:
+        costly, cheap = await self._organization(tenant)
+        reviewed = await _serving(tenant, costly)
+        version = await db.get(AgentVersion, reviewed.current_version_id)
+        assert version is not None
+        version.spec = {
+            "model_profile_id": str(costly.id),
+            "reviewers": [{"model_profile_id": str(cheap.id)}],
+        }
+        await _runs(tenant, reviewed, costly, 12)
+
+        await HousekeepingService(db).compute(tenant.org.id, now=NOW)
+
+        assert await _finding(db, reviewed.id, COSTLY) is None
+
     async def test_twenty_counted_runs_is_rare_and_twenty_one_is_not(
         self, db: AsyncSession, tenant: Tenant
     ) -> None:

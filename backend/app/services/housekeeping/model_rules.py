@@ -87,9 +87,11 @@ class AgentExpensiveModel:
     Over the last 30 days the agent had at most 20 counted runs on the model its served
     version names, that model's output price is in the top quarter of the
     organization's priced chat models, and a model another published agent already
-    runs on would have answered the same tokens for less. Only the agent's own model
-    is judged, not a reviewer's or a specialist's. The finding names both models and
-    what a run costs on each; it never changes the agent.
+    runs on would have answered the same tokens for less. A run records its tokens
+    as one total, so an agent whose version also names another model - a reviewer's,
+    a specialist's or a capability's - is left out: its runs' tokens are not all its
+    own model's. The finding names both models and what a run costs on each; it
+    never changes the agent.
     """
 
     key = "agent_expensive_model"
@@ -112,6 +114,7 @@ class AgentExpensiveModel:
             if model.profile_id is not None
             and model.profile_id in costliest
             and model.first_published <= settled
+            and not model.names_other_models
         }
         tokens = await housekeeping_repo.labelled_run_tokens(
             rule_input.db,

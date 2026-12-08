@@ -1623,10 +1623,17 @@ async def model_profiles(db: AsyncSession, *, organization_id: UUID) -> list[Mod
 
 @dataclass(frozen=True)
 class ServedModel:
-    """The model a live agent's served version runs on, and when the agent was first published."""
+    """The model a live agent's served version runs on, and when the agent was first published.
+
+    Attributes:
+        names_other_models: Whether the version also names another of the
+            organization's model profiles anywhere, as a reviewer's, a specialist's
+            or a capability's model.
+    """
 
     profile_id: UUID | None
     first_published: datetime
+    names_other_models: bool
 
 
 async def served_models(db: AsyncSession, *, organization_id: UUID) -> dict[UUID, ServedModel]:
@@ -1634,15 +1641,27 @@ async def served_models(db: AsyncSession, *, organization_id: UUID) -> dict[UUID
     first_published = await live_agents(db, organization_id=organization_id)
     if not first_published:
         return {}
+    own = AgentVersion.spec["model_profile_id"].astext
+    other = exists().where(
+        ModelProfile.organization_id == organization_id,
+        cast(ModelProfile.id, String).is_distinct_from(own),
+        func.jsonb_path_exists(
+            AgentVersion.spec,
+            cast(literal("$.** ? (@ == $id)"), JSONPATH),
+            func.jsonb_build_object("id", cast(ModelProfile.id, String)),
+        ),
+    )
     rows = await db.execute(
-        select(Agent.id, AgentVersion.spec["model_profile_id"].astext)
+        select(Agent.id, own, other)
         .join(AgentVersion, AgentVersion.id == Agent.current_version_id)
         .where(Agent.organization_id == organization_id, Agent.id.in_(list(first_published)))
     )
     served: dict[UUID, ServedModel] = {}
-    for agent_id, named in rows.all():
+    for agent_id, named, names_other in rows.all():
         served[agent_id] = ServedModel(
-            profile_id=_uuid_or_none(named), first_published=first_published[agent_id]
+            profile_id=_uuid_or_none(named),
+            first_published=first_published[agent_id],
+            names_other_models=bool(names_other),
         )
     return served
 
