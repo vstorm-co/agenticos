@@ -8,6 +8,7 @@ grants rather than the knowledge base's.
 
 import re
 from collections.abc import Mapping, Sequence
+from dataclasses import dataclass, field
 from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -35,7 +36,7 @@ PICTURE_REFERENCE = re.compile(
 def _shown_from(text: str, urls: Mapping[str, str]) -> str:
     """`text` with each picture reference pointing at the table's copy."""
     return PICTURE_REFERENCE.sub(
-        lambda found: f"![{found['alt']}]({urls[found['id'].lower()]})", text
+        lambda found: f"![{found['alt']}]({urls[str(UUID(found['id']))]})", text
     )
 
 
@@ -44,70 +45,101 @@ def media_url(*, organization_id: UUID, table_id: UUID, media_id: UUID) -> str:
     return f"/api/tables/{table_id}/media/{media_id}?organization_id={organization_id}"
 
 
+MAX_PICTURE_LOADS = 20
+"""Knowledge base pictures one request may read to copy into a table.
+
+A batch can name the same picture in every cell of every record; each is read
+once per request, and only this many distinct ones at all, so one write cannot
+turn a few kilobytes of references into gigabytes of reads.
+"""
+
+
+@dataclass
+class PictureCopies:
+    """What one request has copied into tables already: a picture's copy by table."""
+
+    media: dict[tuple[UUID, UUID], UUID] = field(default_factory=dict)
+    loads: int = 0
+
+
 async def place_pictures(
     db: AsyncSession,
     ctx: AuthContext,
     table: VirtualTable,
     columns: Sequence[ColumnDef],
     values: Mapping[str, CellValue],
+    copies: PictureCopies,
 ) -> dict[str, CellValue]:
     """`values` with each document picture a Markdown cell shows copied into the table.
 
     The caller holds the organization's storage lock and enforces the storage
     quota after the write, as for a pasted image. A picture already copied into
     this table, by its bytes, is shown from that copy rather than copied again,
-    so writing the same answer twice changes nothing.
+    so writing the same answer twice changes nothing. `copies` carries what this
+    request copied already, so a batch reads each picture once; a copy rolled
+    back with a refused record is read and made again.
 
     Raises:
-        InvalidRecordError: A picture is not within the writer's reach, or is not
-            an image a table holds.
+        InvalidRecordError: A picture is not within the writer's reach, is not an
+            image a table holds, or the request names more than
+            `MAX_PICTURE_LOADS` pictures to copy.
     """
     placed = dict(values)
-    documents = RAGDocumentService(db)
+    urls: dict[str, str] = {}
     for column in columns:
         key = str(column.id)
         text = values.get(key)
         if column.type != "rich_text" or not isinstance(text, str):
             continue
-        references = list(PICTURE_REFERENCE.finditer(text))
-        if not references:
-            continue
-        urls: dict[str, str] = {}
-        for reference in references:
-            picture_id = reference["id"].lower()
-            if picture_id in urls:
+        for reference in PICTURE_REFERENCE.finditer(text):
+            picture_id = UUID(reference["id"])
+            if str(picture_id) in urls:
                 continue
-            try:
-                data, mime = await documents.readable_picture(ctx, UUID(picture_id))
-            except NotFoundError:
-                raise InvalidRecordError(
-                    [
-                        (
-                            f"values.{key}",
-                            f"No picture {picture_id} is in a knowledge base you can read",
-                        )
-                    ],
-                    names={f"values.{key}": column.label},
-                ) from None
-            if mime not in IMAGE_TYPES or len(data) > MAX_IMAGE_BYTES:
-                raise InvalidRecordError(
-                    [(f"values.{key}", f"Picture {picture_id} is not an image a table can hold")],
-                    names={f"values.{key}": column.label},
-                )
-            media = await virtual_table_repo.find_media(
-                db, organization_id=ctx.organization_id, table_id=table.id, data=data
-            ) or await virtual_table_repo.create_media(
-                db,
-                organization_id=ctx.organization_id,
-                table_id=table.id,
-                mime_type=mime,
-                data=data,
+            media_id = await _copy(db, ctx, table, picture_id, copies, cell=key, label=column.label)
+            urls[str(picture_id)] = media_url(
+                organization_id=ctx.organization_id, table_id=table.id, media_id=media_id
             )
-            urls[picture_id] = media_url(
-                organization_id=ctx.organization_id, table_id=table.id, media_id=media.id
-            )
-        placed[key] = _shown_from(text, urls)
+        if urls:
+            placed[key] = _shown_from(text, urls)
     return placed
+
+
+async def _copy(
+    db: AsyncSession,
+    ctx: AuthContext,
+    table: VirtualTable,
+    picture_id: UUID,
+    copies: PictureCopies,
+    *,
+    cell: str,
+    label: str,
+) -> UUID:
+    """The table's copy of a picture: this request's own, one with its bytes, or a new one."""
+    known = copies.media.get((table.id, picture_id))
+    if known is not None and await virtual_table_repo.media_exists(
+        db, organization_id=ctx.organization_id, table_id=table.id, media_id=known
+    ):
+        return known
+
+    def refused(message: str) -> InvalidRecordError:
+        return InvalidRecordError([(f"values.{cell}", message)], names={f"values.{cell}": label})
+
+    if copies.loads >= MAX_PICTURE_LOADS:
+        raise refused(f"At most {MAX_PICTURE_LOADS} pictures can be copied in one write")
+    copies.loads += 1
+    try:
+        data, mime = await RAGDocumentService(db).readable_picture(ctx, picture_id)
+    except NotFoundError:
+        raise refused(f"No picture {picture_id} is in a knowledge base you can read") from None
+    if mime not in IMAGE_TYPES or len(data) > MAX_IMAGE_BYTES:
+        raise refused(f"Picture {picture_id} is not an image a table can hold")
+    media = await virtual_table_repo.find_media(
+        db, organization_id=ctx.organization_id, table_id=table.id, data=data
+    ) or await virtual_table_repo.create_media(
+        db, organization_id=ctx.organization_id, table_id=table.id, mime_type=mime, data=data
+    )
+    copies.media[(table.id, picture_id)] = media.id
+    return media.id
 
 
 class MediaOperations(Operations):

@@ -1,5 +1,5 @@
 ---
-source_sha: "cf0ab8bdf0a3"
+source_sha: "0b3627376c78"
 ---
 
 # Virtual Tables { #virtual-tables }
@@ -31,7 +31,7 @@ Die Schnelleingabe steht direkt hinter den geladenen Zeilen in deren Scrollberei
 
 Geben Sie in einem Markdown-Dokument `/` am Zeilenanfang ein, um einen Block zu suchen: Aufgabe, Überschrift, Liste, Zitat, Code, Trennlinie, Tabelle, Bild, Video oder Link. Pfeiltasten und Eingabe wählen einen Block; Escape schließt das Menü. Kopierte Bilder lassen sich direkt einfügen. PNG-, JPEG-, GIF- und WebP-Bilder bis 5 MiB werden mit der Tabelle gespeichert, zählen zu ihrem Speicherlimit und unterliegen ihren aktuellen Zugriffsrechten. Sie bleiben nach der Archivierung verfügbar, auch über Verweise im Datensatzverlauf.
 
-Ein Bild aus einer Wissensdatenbank, das ein Agent oder ein Workflow als `![Bildunterschrift](picture:<id>)` schreibt, wird beim Speichern mit dem Zugriff des Schreibenden auf die Wissensdatenbank in die Tabelle kopiert und den Lesern der Tabelle dann wie ein eingefügtes Bild gezeigt; ein Bild, das der Schreibende nicht lesen kann, lehnt den Datensatz als `INVALID_RECORD` ab. Der Workflow-Schritt `convert.markdown_to_email` macht aus einer solchen Zelle einen E-Mail-Text mit inline angehängten Bildern, für einen Versand über Outlook.
+Ein Bild aus einer Wissensdatenbank, das ein Agent oder ein Workflow als `![Bildunterschrift](picture:<id>)` schreibt, wird beim Speichern mit dem Zugriff des Schreibenden auf die Wissensdatenbank in die Tabelle kopiert und den Lesern der Tabelle dann wie ein eingefügtes Bild gezeigt; ein Bild, das der Schreibende nicht lesen kann, lehnt den Datensatz als `INVALID_RECORD` ab. Ein Schreibvorgang kopiert höchstens 20 Bilder und liest jedes einmal, wie viele Datensätze und Zellen es auch nennen. Der Workflow-Schritt `convert.markdown_to_email` macht aus einer solchen Zelle einen E-Mail-Text mit inline angehängten Bildern, für einen Versand über Outlook.
 
 Die Spaltentypen `user` und `agent` verweisen auf ein Organisationsmitglied oder einen zugänglichen KI-Agenten; `multi_user` und `multi_agent` auf bis zu 100 verschiedene Identitäten. Wählen Sie nach Namen aus Vorschlägen mit Avataren. Gespeichert werden stabile UUIDs; Mitgliedschaft und Agentenzugriff werden beim Schreiben und bei Standardwerten geprüft. Einzelne Referenzen unterstützen `eq`, `ne`, `in` und `is_null`, mehrere Referenzen `contains` und `is_null`. Identitätsspalten sind nicht sortierbar.
 

@@ -129,11 +129,15 @@ class TestPlacingDocumentPictures:
         created = AsyncMock(return_value=copy)
         monkeypatch.setattr(media.virtual_table_repo, "find_media", found)
         monkeypatch.setattr(media.virtual_table_repo, "create_media", created)
+        exists = AsyncMock(return_value=True)
+        monkeypatch.setattr(media.virtual_table_repo, "media_exists", exists)
         db = MagicMock(spec=AsyncSession)
+        copies = media.PictureCopies()
 
         async def place(values):
-            return await media.place_pictures(db, context, table, [body, title], values)
+            return await media.place_pictures(db, context, table, [body, title], values, copies)
 
+        self.exists = exists
         return place, body, title, table, copy, readable, found, created
 
     async def test_a_picture_is_copied_once_and_shown_from_the_table(self, context, placing):
@@ -183,3 +187,35 @@ class TestPlacingDocumentPictures:
         with pytest.raises(media.InvalidRecordError, match="not an image a table can hold"):
             await place({str(body.id): f"![](picture:{self.PICTURE})"})
         created.assert_not_awaited()
+
+    async def test_a_batch_reads_each_picture_once_across_records_and_columns(self, placing):
+        place, body, title, *_, readable, _, created = placing
+        title.type = "rich_text"
+        cell = f"![](picture:{self.PICTURE})"
+
+        for _ in range(3):
+            await place({str(body.id): cell, str(title.id): cell})
+
+        readable.assert_awaited_once()
+        created.assert_awaited_once()
+
+    async def test_a_copy_rolled_back_with_a_refused_record_is_made_again(self, placing):
+        place, body, *_, readable, _, created = placing
+        cell = f"![](picture:{self.PICTURE})"
+        await place({str(body.id): cell})
+        self.exists.return_value = False
+
+        await place({str(body.id): cell})
+
+        assert readable.await_count == 2
+        assert created.await_count == 2
+
+    @pytest.mark.security
+    async def test_a_write_copies_only_so_many_pictures(self, placing, monkeypatch):
+        place, body, *_, readable, _, _ = placing
+        monkeypatch.setattr(media, "MAX_PICTURE_LOADS", 2)
+        cell = " ".join(f"![](picture:{uuid4()})" for _ in range(3))
+
+        with pytest.raises(media.InvalidRecordError, match="At most 2 pictures"):
+            await place({str(body.id): cell})
+        assert readable.await_count == 2
