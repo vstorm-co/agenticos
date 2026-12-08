@@ -23,6 +23,7 @@ export const HOUSEKEEPING_RULES = [
   "skill",
   "mcp_connection",
   "channel_bot",
+  "model_profile",
   "api_access_unused",
   "api_access_never_used",
   "key_auto_revoke_policy",
@@ -38,12 +39,14 @@ export const HOUSEKEEPING_SWITCHES = [
   "kb_sync_cadence",
   "kb_noop_sync",
   "eval_schedule_unchanged",
+  "agent_expensive_model",
 ] as const;
 
 export type HousekeepingSwitchKey = (typeof HOUSEKEEPING_SWITCHES)[number];
 
 /** The pattern types the settings card lists under each threshold type. */
 export const SWITCHES_AFTER: Partial<Record<HousekeepingRuleKey, HousekeepingSwitchKey[]>> = {
+  agent: ["agent_expensive_model"],
   routine_paused: ["routine_cadence", "routine_unchanged"],
   knowledge_base: ["kb_sync_cadence", "kb_noop_sync"],
   channel_bot: ["eval_schedule_unchanged"],
@@ -98,7 +101,8 @@ export type HousekeepingResourceType =
   | "channel_bot"
   | "api_key"
   | "secret"
-  | "eval_suite";
+  | "eval_suite"
+  | "model_profile";
 export type KeepReason = "seasonal" | "used_outside_platform" | "other";
 export type KeepDuration = "3m" | "6m" | "never";
 export type SnoozeDuration = "1w" | "1m";

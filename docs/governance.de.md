@@ -1,5 +1,5 @@
 ---
-source_sha: "eb8ad8931da0"
+source_sha: "59c551f16a3a"
 ---
 
 # Governance { #governance }
@@ -2901,6 +2901,7 @@ abschalten.
 | Skill, den kein Agent lädt | 60 Tage | 7–730 |
 | MCP-Verbindung ohne Aufrufe | 60 Tage | 7–730 |
 | Kanal-Bot ohne Nachrichten | 60 Tage | 7–730 |
+| Modell, das nichts genutzt hat | 30 Tage | 7–730 |
 | Ungenutzter API-Schlüssel | 90 Tage | 7–730 |
 | API-Schlüssel, seit der Erstellung nie genutzt | 30 Tage | 7–730 |
 | API-Schlüssel widerrufen, die so lange ungenutzt sind (standardmäßig aus) | 90 Tage | 30–365 |
@@ -2915,6 +2916,7 @@ Die Mustertypen haben feste Parameter und lassen sich nur ein- oder ausschalten:
 | Wissensdatenbank, die nach Zeitplan öfter synchronisiert als durchsucht wird | Ein |
 | Wissensdatenbank, deren geplante Syncs nichts ändern | Ein |
 | Geplante Eval-Suite, deren Runs nichts Geändertes prüfen | Ein |
+| Selten genutzter Agent auf einem der teuersten Modelle | Ein |
 
 Heute entstehen diese Vorschläge:
 
@@ -3047,6 +3049,25 @@ Heute entstehen diese Vorschläge:
   nur, wenn die Suite schon vorher lief. Solange der Agent der Suite selbst zur
   Prüfung vorgeschlagen ist, wartet die Suite hinter ihm. Siehe
   [Wann eine Suite läuft](evals.md#when-a-suite-runs).
+- **Löschen** eines Modellprofils, das nichts genutzt hat, sobald es älter als
+  die Schwelle für Modelle ist. Nichts darf es nennen: kein Entwurf und keine
+  Version eines Agents, alte Versionen archivierter Agents eingeschlossen, kein
+  Workflow, keine Routine, Wissensdatenbank, kein Dataset, keine Eval-Suite und
+  kein Eval-Run, kein Improve-Run, kein Systemagent, keine Einstellung der
+  Organisation und keine Fallback-Liste eines anderen Modells. Kein Run darf seit seiner Erstellung sein Label tragen, und es
+  darf nie umbenannt worden sein, denn alte Runs tragen das alte Label. Es gibt
+  keinen Betrag: Ein Modell, das nichts genutzt hat, hat nichts gekostet.
+- **Modell prüfen** bei einem veröffentlichten Agent, der vor mindestens 30
+  Tagen zuerst veröffentlicht wurde und in den letzten 30 Tagen 1 bis 20 echte
+  Runs auf seinem eigenen Modell hatte, wenn der Ausgabepreis dieses Modells im
+  teuersten Viertel der bepreisten Chat-Modelle der Organisation mit Schlüssel
+  liegt. Der Vorschlag nennt das günstigste solche Modell, auf dem ein anderer
+  veröffentlichter Agent läuft, und was ein Run auf jedem bei den Token-Zahlen
+  des Agents gekostet hat. Er entsteht nur, wenn dieses Modell günstiger ist.
+  Der Betrag ist der Unterschied über 30 Tage. Das Modell wird nie gewechselt.
+  Ein Run speichert seine Tokens als eine Summe, deshalb bleibt ein Agent außen
+  vor, dessen Version noch ein anderes Modell nennt, für einen Reviewer, einen
+  Spezialisten oder eine Capability.
 
 Die übrigen Schwellen sind für die Vorschläge hinterlegt, die sie lesen. Wie
 ein Vorschlag auf der Seite Routinen erscheint, beschreibt
@@ -3062,6 +3083,13 @@ Vorschlag, und der Verbindungsdialog eines Servers sagt, wann ein Agent ihn
 zuletzt aufgerufen hat. Auf der Seite **Kanäle** grenzt **Zu prüfen** die
 Bot-Liste auf die Bots mit einem Vorschlag ein, und die Einstellungen eines Bots
 sagen, wann er zuletzt eine Nachricht bekam und in wie vielen Chats in 30 Tagen.
+
+Auf der Seite **Agents** zeigt **Zu prüfen** auch die Modelle, die nichts genutzt
+hat, in einer eigenen Karte, mit **Löschen…** hinter dem Namen des Modells.
+Derselbe Vorschlag markiert das Modell im Model-Panel eines Agents. Ein Agent auf
+einem teuren Modell ist dort ebenfalls markiert, mit **Modelleinstellungen
+öffnen** statt **Archivieren**; sein Model-Panel zeigt beide Modelle und was ein
+Run auf jedem kostet.
 
 Auf der Seite **Workflows** zeigt **Zu prüfen** die Workflows mit einem
 Vorschlag, und das Löschen eines davon über sein Menü **Prüfen** fragt nach
@@ -3163,7 +3191,8 @@ Skill oder einen seiner Forks ist es, wer den Skill bearbeiten darf:
 Für einen MCP-Server der
 Organisation ist es, wer `mcp:manage` hat und diesen Server verwalten darf, wie
 es die Seite MCP-Server erlaubt. Für einen Kanal-Bot ist es, wer
-`channels:manage` hat. Für eine Eval-Suite ist es, wer die Suite ändern darf:
+`channels:manage` hat. Für ein Modellprofil ist es, wer `connections:manage`
+hat. Für eine Eval-Suite ist es, wer die Suite ändern darf:
 eine selbst angemeldete Person, kein API-Schlüssel und kein Administrator, der
 in ihrem Namen handelt, mit `runs:view` sowie `agents:edit` und `agents:run`
 für ihren Agent. Wer auf den Vorschlag reagiert, speichert die Suite und wird
@@ -3197,7 +3226,7 @@ der geänderten Arten auf. Die Routen liegen unter `/api/v1/housekeeping`.
 
 Die Karte **Aufräumen**, im Band Needs attention des Dashboards und für jedes
 Mitglied verfügbar, zählt die Vorschläge zu Agents, Workflows, Routinen,
-Beobachtungen, Wissensdatenbanken, Skills, Forks, MCP-Servern, Kanal-Bots und Eval-Suites, die Sie sehen dürfen, nach Art, mit dem
+Beobachtungen, Wissensdatenbanken, Skills, Forks, MCP-Servern, Kanal-Bots, Eval-Suites und Modellen, die Sie sehen dürfen, nach Art, mit dem
 monatlichen Betrag, den sie sparen würden, wenn Ihnen Beträge angezeigt werden.
 Sie nennt die drei, die sich zuerst lohnen: einen je Ressource, die größte
 Ersparnis zuerst und den ältesten, wo Beträge verborgen oder gleich sind.
@@ -3205,7 +3234,8 @@ Ersparnis zuerst und den ältesten, wo Beträge verborgen oder gleich sind.
 Jede Zeile bietet
 **Behalten…** und **Später erinnern**, **Archivieren** bei einem Agent, den
 niemand nutzt - mit derselben Bestätigung wie auf der Seite Agents - und
-**Öffnen** bei den übrigen. Gibt es nichts zu prüfen, nimmt die Karte keinen
+**Öffnen** bei den übrigen. **Öffnen** bei einem Agent auf einem teuren Modell
+führt zu seinem Model-Panel. Gibt es nichts zu prüfen, nimmt die Karte keinen
 Platz auf der Seite ein; **Customize** und der Katalog zeigen sie weiterhin.
 
 Der erste Vorschlag, der Sie erreicht, kommt mit einer einzeiligen Erklärung.

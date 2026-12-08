@@ -28,6 +28,8 @@ const REASONS = [
   "unreferenced",
   "schedule_unchanged",
   "no_run",
+  "model_never_used",
+  "expensive_model",
 ] as const;
 
 type Reason = (typeof REASONS)[number];
@@ -40,6 +42,10 @@ function knownReason(finding: HousekeepingFinding): Reason | null {
 
 function count(value: unknown): number {
   return typeof value === "number" ? value : 0;
+}
+
+function text(value: unknown): string {
+  return typeof value === "string" ? value : "";
 }
 
 /** The schedules the sync form offers, as the copy names them. */
@@ -81,6 +87,9 @@ export function FindingDetail({ finding }: { finding: HousekeepingFinding }) {
   const locale = useLocale();
   const reason = knownReason(finding);
   const { params } = finding;
+  // "none" selects the copy without an amount, for a reader who may not see spending.
+  const amount = (value: unknown) =>
+    typeof value === "string" ? money.format(value, locale) : "none";
   return (
     <span className="flex max-w-72 flex-col gap-0.5 text-xs font-normal">
       {reason !== null && (
@@ -98,6 +107,10 @@ export function FindingDetail({ finding }: { finding: HousekeepingFinding }) {
             checks: count(params.checks_per_day),
             alerts: count(params.outage_alerts),
             changed: count(params.changed),
+            profile: text(params.profile),
+            cheaper: text(params.cheaper_profile),
+            perRun: amount(params.per_run_usd),
+            cheaperPerRun: amount(params.cheaper_per_run_usd),
           })}
         </span>
       )}

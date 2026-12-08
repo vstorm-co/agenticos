@@ -4048,7 +4048,8 @@
           "channel_bot": "Bot kênh {count}",
           "api_key": "Khóa API {count}",
           "secret": "Khóa trong vault {count}",
-          "eval_suite": "Bộ kiểm thử {count}"
+          "eval_suite": "Bộ kiểm thử {count}",
+          "model_profile": "Mô hình {count}"
         },
         "open": "Mở",
         "unnamed": "Tác vụ định kỳ chưa đặt tên"
@@ -8208,7 +8209,9 @@
       "filterToReview": "Cần xem lại",
       "nothingToReview": "Không có gì cần xem lại",
       "nothingToReviewDescription": "Dọn dẹp hiện không đề xuất lưu trữ hay xoá agent nào.",
-      "deleteDraftDescription": "Thao tác này xoá bản nháp chưa từng được xuất bản và mọi chia sẻ trỏ tới nó. Các run kiểm thử của nó vẫn được giữ để lưu hồ sơ."
+      "deleteDraftDescription": "Thao tác này xoá bản nháp chưa từng được xuất bản và mọi chia sẻ trỏ tới nó. Các run kiểm thử của nó vẫn được giữ để lưu hồ sơ.",
+      "unusedModels": "Mô hình không có gì dùng",
+      "noAgentToReview": "Không có agent nào cần xem lại"
     },
     "auth": {
       "backSign": "Quay lại đăng nhập",
@@ -11185,7 +11188,9 @@
         "kb_sync_cadence": "Kho tri thức đồng bộ nhiều hơn được tìm kiếm",
         "kb_noop_sync": "Kho tri thức có các lần đồng bộ theo lịch không thay đổi gì",
         "key_auto_revoke_policy": "Thu hồi khóa API không dùng lâu như vậy; chủ sở hữu được cảnh báo trước một tuần",
-        "eval_schedule_unchanged": "Bộ kiểm thử theo lịch có các run không kiểm tra gì đã thay đổi"
+        "eval_schedule_unchanged": "Bộ kiểm thử theo lịch có các run không kiểm tra gì đã thay đổi",
+        "model_profile": "Mô hình chưa từng dùng kể từ khi được thêm",
+        "agent_expensive_model": "Agent ít dùng trên một trong những mô hình đắt nhất"
       }
     },
     "routineTrust": "Routine có thể tin cậy agent của mình",
@@ -30754,7 +30759,9 @@
       "never_used": "Chưa từng dùng trong {days, plural, other {# ngày}}",
       "unreferenced": "Không có gì dùng nó",
       "schedule_unchanged": "{runs, plural, other {# run}}, {changed} sau một thay đổi",
-      "no_run": "Không có run nào trong {days, plural, other {# ngày}}"
+      "no_run": "Không có run nào trong {days, plural, other {# ngày}}",
+      "model_never_used": "Chưa từng dùng",
+      "expensive_model": "Mô hình đắt, {runs, plural, other {# run}} trong 30 ngày"
     },
     "details": {
       "output_unread": "Không ai mở kết quả trong {days, plural, other {# ngày}}.",
@@ -30776,7 +30783,9 @@
       "never_used": "Được tạo {days, plural, other {# ngày}} trước và chưa từng dùng.",
       "unreferenced": "Không agent, kết nối, workflow hay run nào tham chiếu khóa này, và nó được lưu {days, plural, other {# ngày}} trước.",
       "schedule_unchanged": "{unchanged} trong {runs, plural, other {# run theo lịch}} trong {days} ngày không đi sau thay đổi nào của agent hay những gì nó đọc. Chỉ chạy khi có thay đổi sẽ kiểm tra mỗi thay đổi một lần.",
-      "no_run": "Không có gì khởi chạy nó trong {days, plural, other {# ngày}}. Các run thử từ trình soạn thảo không được tính. Lưu trữ sẽ tạm dừng các trình kích hoạt của nó."
+      "no_run": "Không có gì khởi chạy nó trong {days, plural, other {# ngày}}. Các run thử từ trình soạn thảo không được tính. Lưu trữ sẽ tạm dừng các trình kích hoạt của nó.",
+      "model_never_used": "Không có gì dùng mô hình này trong {days, plural, other {# ngày}} kể từ khi được thêm: không agent, quy trình, cơ sở tri thức hay run nào nhắc đến nó.",
+      "expensive_model": "{runs, plural, other {# run}} trong {days} ngày trên {profile}{perRun, select, none {} other { (khoảng {perRun} mỗi run)}}. {cheaper}, mô hình mà một agent khác đang chạy, {cheaperPerRun, select, none {rẻ hơn} other {tốn khoảng {cheaperPerRun} mỗi run}} với cùng số token. Không có gì thay đổi cho đến khi bạn đổi mô hình."
     },
     "saving": "Tiết kiệm khoảng {amount} mỗi tháng",
     "spends": "Tốn khoảng {amount} mỗi tháng",
@@ -30798,7 +30807,8 @@
       "openToReview": "Mở để xem lại",
       "archiveFork": "Lưu trữ fork",
       "deactivate": "Vô hiệu hoá",
-      "runOnChangeOnly": "Chỉ chạy khi có thay đổi"
+      "runOnChangeOnly": "Chỉ chạy khi có thay đổi",
+      "openModelSettings": "Mở cài đặt mô hình"
     },
     "keep": {
       "title": "Giữ lại",
@@ -30828,7 +30838,8 @@
       "skillDescription": "Skill bị xóa cùng các phiên bản và fork của nó. Không agent nào dùng nó. Câu hỏi kiểm thử của nó, nếu có, vẫn nằm trong Datasets như một dataset thường. Nhập tên để xác nhận.",
       "serverDescription": "Kết nối bị xóa cùng thông tin xác thực và lựa chọn công cụ. Không agent nào gắn nó, và không tác vụ định kỳ, theo dõi hay workflow đã xuất bản nào dùng nó. Mục kiểm toán và lịch sử run vẫn còn. Nhập tên để xác nhận.",
       "botDescription": "Bot bị xoá cùng các cuộc chat và liên kết với agent. Các cuộc hội thoại được giữ lại theo thời hạn lưu trữ, và nhật ký kiểm tra giữ các mục của nó. Nhập tên bot để xác nhận.",
-      "workflowDescription": "Quy trình bị xoá cùng các phiên bản, run, tệp đã lưu và quyền chia sẻ. Các mục nhật ký kiểm tra được giữ lại. Nhập tên để xác nhận."
+      "workflowDescription": "Quy trình bị xoá cùng các phiên bản, run, tệp đã lưu và quyền chia sẻ. Các mục nhật ký kiểm tra được giữ lại. Nhập tên để xác nhận.",
+      "modelDescription": "Mô hình bị xoá khỏi tổ chức này. Không có gì dùng nó, nên không agent nào thay đổi. Nhập tên để xác nhận."
     },
     "kb": {
       "scheduleTitle": "Đổi tần suất đồng bộ của {source}?",
@@ -30898,7 +30909,8 @@
       "keysToReview": "{count, plural, other {# khóa API}} cần xem lại từ {since}",
       "secretsToReview": "{count, plural, other {# khóa}} cần xem lại từ {since}",
       "suitesToReview": "{count, plural, other {# bộ kiểm thử}} cần xem lại từ {since}",
-      "workflowsToReview": "{count, plural, other {# quy trình}} cần xem lại từ {since}"
+      "workflowsToReview": "{count, plural, other {# quy trình}} cần xem lại từ {since}",
+      "agentsAndModelsToReview": "{count, plural, other {# agent và mô hình}} cần xem lại từ {since}"
     }
   },
   "accountActivity": {

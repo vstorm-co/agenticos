@@ -789,8 +789,9 @@ class HousekeepingService:
         Only the delete suggestion is about an archived resource, so it stops
         applying once the resource is restored; any other stops applying once its
         resource is archived, for a key once it is revoked, for a vault secret
-        once something refers to it, and for a draft never published once it is
-        published. The next pass closes them.
+        once something refers to it, for a draft never published once it is
+        published, and for a model profile once anything names it or runs on
+        it. The next pass closes them.
         """
         by_type: dict[str, list[UUID]] = defaultdict(list)
         for finding in findings:
@@ -810,6 +811,11 @@ class HousekeepingService:
                     ended.add((resource_type, row.id))
                 elif housekeeping_repo.published(row):
                     published.add((resource_type, row.id))
+        unused_profiles = await housekeeping_repo.still_untraced_profiles(
+            self.db,
+            organization_id=ctx.organization_id,
+            profile_ids=by_type.get("model_profile", []),
+        )
         return [
             finding
             for finding in findings
@@ -819,6 +825,7 @@ class HousekeepingService:
                 finding.reason_key == "never_published"
                 and (finding.resource_type, finding.resource_id) in published
             )
+            and (finding.resource_type != "model_profile" or finding.resource_id in unused_profiles)
         ]
 
     async def _visible_finding(self, ctx: AuthContext, finding_id: UUID) -> HousekeepingFinding:

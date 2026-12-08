@@ -4087,7 +4087,8 @@
           "channel_bot": "Channel bots {count}",
           "api_key": "API keys {count}",
           "secret": "Vault keys {count}",
-          "eval_suite": "Eval suites {count}"
+          "eval_suite": "Eval suites {count}",
+          "model_profile": "Models {count}"
         },
         "open": "Open",
         "unnamed": "Unnamed routine"
@@ -8247,7 +8248,9 @@
       "filterToReview": "To review",
       "nothingToReview": "Nothing to review",
       "nothingToReviewDescription": "Housekeeping suggests no agent to archive or delete right now.",
-      "deleteDraftDescription": "This removes the draft, which was never published, and every share pointing at it. Its test runs are kept for the record."
+      "deleteDraftDescription": "This removes the draft, which was never published, and every share pointing at it. Its test runs are kept for the record.",
+      "unusedModels": "Models nothing uses",
+      "noAgentToReview": "No agent to review"
     },
     "auth": {
       "backSign": "Back to sign in",
@@ -11224,7 +11227,9 @@
         "kb_sync_cadence": "Knowledge base synced more often than it is searched",
         "kb_noop_sync": "Knowledge base whose scheduled syncs change nothing",
         "key_auto_revoke_policy": "Revoke an API key unused this long; its owner is warned a week before",
-        "eval_schedule_unchanged": "Scheduled eval suite whose runs check nothing that changed"
+        "eval_schedule_unchanged": "Scheduled eval suite whose runs check nothing that changed",
+        "model_profile": "Model never used since it was added",
+        "agent_expensive_model": "Rarely used agent on one of the costliest models"
       }
     },
     "routineTrust": "Routines may trust their agent",
@@ -30754,7 +30759,9 @@
       "never_used": "Never used in {days, plural, one {# day} other {# days}}",
       "unreferenced": "Nothing uses it",
       "schedule_unchanged": "{runs, plural, one {Ran # time} other {Ran # times}}, {changed} after a change",
-      "no_run": "No run in {days, plural, one {# day} other {# days}}"
+      "no_run": "No run in {days, plural, one {# day} other {# days}}",
+      "model_never_used": "Never used",
+      "expensive_model": "Costly model, {runs, plural, one {# run} other {# runs}} in 30 days"
     },
     "details": {
       "output_unread": "Nobody has opened its results for {days, plural, one {# day} other {# days}}.",
@@ -30776,7 +30783,9 @@
       "never_used": "Created {days, plural, one {# day} other {# days}} ago and never used.",
       "unreferenced": "No agent, connection, workflow or run refers to this key, and it was stored {days, plural, one {# day} other {# days}} ago.",
       "schedule_unchanged": "{unchanged} of {runs, plural, one {# scheduled run} other {# scheduled runs}} in {days} days followed no change to the agent or what it reads. Run on change only checks each change once.",
-      "no_run": "Nothing has started it for {days, plural, one {# day} other {# days}}. Test runs from the editor do not count. Archiving it pauses its triggers."
+      "no_run": "Nothing has started it for {days, plural, one {# day} other {# days}}. Test runs from the editor do not count. Archiving it pauses its triggers.",
+      "model_never_used": "Nothing has used this model in the {days, plural, one {# day} other {# days}} since it was added: no agent, workflow, knowledge base or run names it.",
+      "expensive_model": "{runs, plural, one {# run} other {# runs}} in {days} days on {profile}{perRun, select, none {} other { (about {perRun} per run)}}. {cheaper}, which another agent runs on, {cheaperPerRun, select, none {costs less} other {costs about {cheaperPerRun} per run}} at the same token counts. Nothing changes until you switch the model."
     },
     "saving": "Saves about {amount} a month",
     "spends": "Costs about {amount} a month",
@@ -30798,7 +30807,8 @@
       "openToReview": "Open to review",
       "archiveFork": "Archive fork",
       "deactivate": "Deactivate",
-      "runOnChangeOnly": "Run on change only"
+      "runOnChangeOnly": "Run on change only",
+      "openModelSettings": "Open the model settings"
     },
     "keep": {
       "title": "Keep it",
@@ -30828,7 +30838,8 @@
       "skillDescription": "The skill is deleted with its versions and forks. No agent uses it. Its test questions, if it has them, stay in Datasets as an ordinary dataset. Type its name to confirm.",
       "serverDescription": "The connection is deleted with its credential and tool selection. No agent binds it, and no routine, watch or published workflow uses it. Its audit entries and the run history stay. Type its name to confirm.",
       "botDescription": "The bot is deleted with its chats and its agent binding. Its conversations stay for as long as retention keeps them, and the audit log keeps its entries. Type its name to confirm.",
-      "workflowDescription": "The workflow is deleted with its versions, runs, stored files and shares. Its audit entries stay. Type its name to confirm."
+      "workflowDescription": "The workflow is deleted with its versions, runs, stored files and shares. Its audit entries stay. Type its name to confirm.",
+      "modelDescription": "The model is deleted from this organization. Nothing has used it, so no agent changes. Type its name to confirm."
     },
     "kb": {
       "scheduleTitle": "Change how often {source} syncs?",
@@ -30898,7 +30909,8 @@
       "keysToReview": "{count, plural, one {# API key} other {# API keys}} to review since {since}",
       "secretsToReview": "{count, plural, one {# key} other {# keys}} to review since {since}",
       "suitesToReview": "{count, plural, one {# eval suite} other {# eval suites}} to review since {since}",
-      "workflowsToReview": "{count, plural, one {# workflow} other {# workflows}} to review since {since}"
+      "workflowsToReview": "{count, plural, one {# workflow} other {# workflows}} to review since {since}",
+      "agentsAndModelsToReview": "{count, plural, one {# agent or model} other {# agents and models}} to review since {since}"
     }
   },
   "accountActivity": {

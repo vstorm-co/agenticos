@@ -1,5 +1,5 @@
 ---
-source_sha: "f3dba1d7839c"
+source_sha: "bace2fa7de36"
 ---
 
 # Elegir un modelo { #choosing-a-model }
@@ -126,6 +126,11 @@ Así que antes de cambiar el modelo, comprueba tres cosas:
 budget detiene un run antes de la petición al modelo, así que un modelo mal
 elegido aparece como un agent que dejó de responder y no como una factura a fin
 de mes.
+
+Housekeeping señala un agent que se ejecutó de 1 a 20 veces en 30 días en uno de
+los modelos más caros de la organización. Nombra un modelo más barato en el que
+ya funciona otro agent, y lo que habría costado un run en él. Cambiar es
+decisión tuya; consulta [Housekeeping](governance.md#housekeeping).
 
 ## Cambiar de idea más adelante { #changing-your-mind-later }
 

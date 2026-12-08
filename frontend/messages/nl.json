@@ -4087,7 +4087,8 @@
           "channel_bot": "Kanaalbots {count}",
           "api_key": "API-sleutels {count}",
           "secret": "Vault-sleutels {count}",
-          "eval_suite": "Eval-suites {count}"
+          "eval_suite": "Eval-suites {count}",
+          "model_profile": "Modellen {count}"
         },
         "open": "Openen",
         "unnamed": "Naamloze routine"
@@ -8131,7 +8132,9 @@
       "filterToReview": "Te bekijken",
       "nothingToReview": "Niets te bekijken",
       "nothingToReviewDescription": "Opruimen stelt nu geen agent voor om te archiveren of te verwijderen.",
-      "deleteDraftDescription": "Dit verwijdert het concept, dat nooit is gepubliceerd, en elke deling die ernaar verwijst. De testruns blijven bewaard voor het verslag."
+      "deleteDraftDescription": "Dit verwijdert het concept, dat nooit is gepubliceerd, en elke deling die ernaar verwijst. De testruns blijven bewaard voor het verslag.",
+      "unusedModels": "Modellen die niets gebruikt",
+      "noAgentToReview": "Geen agent te beoordelen"
     },
     "auth": {
       "backSign": "Terug naar inloggen",
@@ -11108,7 +11111,9 @@
         "kb_sync_cadence": "Kennisbank die vaker synchroniseert dan hij doorzocht wordt",
         "kb_noop_sync": "Kennisbank waarvan de geplande synchronisaties niets veranderen",
         "key_auto_revoke_policy": "Trek een API-sleutel in die zo lang ongebruikt is; de eigenaar krijgt een week eerder een waarschuwing",
-        "eval_schedule_unchanged": "Geplande eval-suite waarvan de runs niets gewijzigds controleren"
+        "eval_schedule_unchanged": "Geplande eval-suite waarvan de runs niets gewijzigds controleren",
+        "model_profile": "Model nooit gebruikt sinds het werd toegevoegd",
+        "agent_expensive_model": "Weinig gebruikte agent op een van de duurste modellen"
       }
     },
     "routineTrust": "Routines mogen hun agent vertrouwen",
@@ -30638,7 +30643,9 @@
       "never_used": "In {days, plural, one {# dag} other {# dagen}} nooit gebruikt",
       "unreferenced": "Niets gebruikt hem",
       "schedule_unchanged": "{runs, plural, one {# run} other {# runs}}, {changed} na een wijziging",
-      "no_run": "Geen run in {days, plural, one {# dag} other {# dagen}}"
+      "no_run": "Geen run in {days, plural, one {# dag} other {# dagen}}",
+      "model_never_used": "Nooit gebruikt",
+      "expensive_model": "Duur model, {runs, plural, one {# run} other {# runs}} in 30 dagen"
     },
     "details": {
       "output_unread": "Niemand heeft de resultaten in {days, plural, one {# dag} other {# dagen}} geopend.",
@@ -30660,7 +30667,9 @@
       "never_used": "{days, plural, one {# dag} other {# dagen}} geleden gemaakt en nooit gebruikt.",
       "unreferenced": "Geen agent, verbinding, workflow of run verwijst naar deze sleutel, en hij is {days, plural, one {# dag} other {# dagen}} geleden opgeslagen.",
       "schedule_unchanged": "{unchanged} van {runs, plural, one {# geplande run} other {# geplande runs}} in {days} dagen volgden op geen wijziging aan de agent of wat die leest. Alleen bij wijziging controleert elke wijziging één keer.",
-      "no_run": "Niets heeft hem gestart in {days, plural, one {# dag} other {# dagen}}. Testruns uit de editor tellen niet. Archiveren pauzeert zijn triggers."
+      "no_run": "Niets heeft hem gestart in {days, plural, one {# dag} other {# dagen}}. Testruns uit de editor tellen niet. Archiveren pauzeert zijn triggers.",
+      "model_never_used": "Niets heeft dit model gebruikt in de {days, plural, one {# dag} other {# dagen}} sinds het werd toegevoegd: geen agent, workflow, kennisbank of run noemt het.",
+      "expensive_model": "{runs, plural, one {# run} other {# runs}} in {days} dagen op {profile}{perRun, select, none {} other { (ongeveer {perRun} per run)}}. {cheaper}, waarop een andere agent draait, {cheaperPerRun, select, none {kost minder} other {kost ongeveer {cheaperPerRun} per run}} bij dezelfde aantallen tokens. Er verandert niets tot je van model wisselt."
     },
     "saving": "Bespaart ongeveer {amount} per maand",
     "spends": "Kost ongeveer {amount} per maand",
@@ -30682,7 +30691,8 @@
       "openToReview": "Openen om te bekijken",
       "archiveFork": "Fork archiveren",
       "deactivate": "Deactiveren",
-      "runOnChangeOnly": "Alleen bij wijziging uitvoeren"
+      "runOnChangeOnly": "Alleen bij wijziging uitvoeren",
+      "openModelSettings": "Modelinstellingen openen"
     },
     "keep": {
       "title": "Behouden",
@@ -30712,7 +30722,8 @@
       "skillDescription": "De skill wordt verwijderd met zijn versies en forks. Geen agent gebruikt hem. Zijn testvragen, als hij die heeft, blijven in Datasets als een gewone dataset. Typ de naam om te bevestigen.",
       "serverDescription": "De verbinding wordt verwijderd met haar inloggegevens en toolselectie. Geen agent bindt haar, en geen routine, bewaking of gepubliceerde workflow gebruikt haar. De auditregels en de rungeschiedenis blijven. Typ de naam om te bevestigen.",
       "botDescription": "De bot wordt verwijderd met zijn chats en zijn agent-koppeling. Zijn gesprekken blijven zolang de bewaartermijn ze houdt, en het auditlog houdt zijn regels. Typ zijn naam om te bevestigen.",
-      "workflowDescription": "De workflow wordt verwijderd met zijn versies, runs, opgeslagen bestanden en deelinstellingen. Zijn auditregels blijven. Typ zijn naam om te bevestigen."
+      "workflowDescription": "De workflow wordt verwijderd met zijn versies, runs, opgeslagen bestanden en deelinstellingen. Zijn auditregels blijven. Typ zijn naam om te bevestigen.",
+      "modelDescription": "Het model wordt uit deze organisatie verwijderd. Niets heeft het gebruikt, dus geen agent verandert. Typ de naam om te bevestigen."
     },
     "kb": {
       "scheduleTitle": "Wijzigen hoe vaak {source} synchroniseert?",
@@ -30782,7 +30793,8 @@
       "keysToReview": "{count, plural, one {# API-sleutel} other {# API-sleutels}} te bekijken sinds {since}",
       "secretsToReview": "{count, plural, one {# sleutel} other {# sleutels}} te bekijken sinds {since}",
       "suitesToReview": "{count, plural, one {# eval-suite} other {# eval-suites}} te bekijken sinds {since}",
-      "workflowsToReview": "{count, plural, one {# workflow} other {# workflows}} te bekijken sinds {since}"
+      "workflowsToReview": "{count, plural, one {# workflow} other {# workflows}} te bekijken sinds {since}",
+      "agentsAndModelsToReview": "{count, plural, one {# agent of model} other {# agents en modellen}} te beoordelen sinds {since}"
     }
   },
   "accountActivity": {

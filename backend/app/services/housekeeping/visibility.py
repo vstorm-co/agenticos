@@ -67,6 +67,8 @@ async def actionable_ids(
         return await _editable_forks(db, ctx, [row for row in rows if isinstance(row, SkillFork)])
     if resource_type == "channel_bot":
         return {row.id for row in rows} if ctx.has(Perm.CHANNELS_MANAGE) else set()
+    if resource_type == "model_profile":
+        return {row.id for row in rows} if ctx.has(Perm.CONNECTIONS_MANAGE) else set()
     if resource_type == "eval_suite":
         return await _editable_suites(db, ctx, [row for row in rows if isinstance(row, EvalSuite)])
     if resource_type == "mcp_connection":

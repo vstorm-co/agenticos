@@ -4087,7 +4087,8 @@
           "channel_bot": "Bots de canal {count}",
           "api_key": "Chaves de API {count}",
           "secret": "Chaves do cofre {count}",
-          "eval_suite": "Suítes de avaliação {count}"
+          "eval_suite": "Suítes de avaliação {count}",
+          "model_profile": "Modelos {count}"
         },
         "open": "Abrir",
         "unnamed": "Rotina sem nome"
@@ -8131,7 +8132,9 @@
       "filterToReview": "Para revisar",
       "nothingToReview": "Nada para revisar",
       "nothingToReviewDescription": "A arrumação não sugere arquivar nem excluir nenhum agente agora.",
-      "deleteDraftDescription": "Isso remove o rascunho, que nunca foi publicado, e todos os compartilhamentos que apontam para ele. As execuções de teste são mantidas no registro."
+      "deleteDraftDescription": "Isso remove o rascunho, que nunca foi publicado, e todos os compartilhamentos que apontam para ele. As execuções de teste são mantidas no registro.",
+      "unusedModels": "Modelos que nada usa",
+      "noAgentToReview": "Nenhum agent para revisar"
     },
     "auth": {
       "backSign": "Voltar para entrar",
@@ -11108,7 +11111,9 @@
         "kb_sync_cadence": "Base de conhecimento sincronizada mais do que pesquisada",
         "kb_noop_sync": "Base de conhecimento cujas sincronizações agendadas não mudam nada",
         "key_auto_revoke_policy": "Revogar uma chave de API sem uso durante este tempo; o dono é avisado uma semana antes",
-        "eval_schedule_unchanged": "Suíte de avaliação agendada cujas execuções não verificam nada que mudou"
+        "eval_schedule_unchanged": "Suíte de avaliação agendada cujas execuções não verificam nada que mudou",
+        "model_profile": "Modelo nunca usado desde que foi adicionado",
+        "agent_expensive_model": "Agent pouco usado em um dos modelos mais caros"
       }
     },
     "routineTrust": "Rotinas podem confiar no agente delas",
@@ -30638,7 +30643,9 @@
       "never_used": "Nunca usada em {days, plural, one {# dia} other {# dias}}",
       "unreferenced": "Nada a usa",
       "schedule_unchanged": "{runs, plural, one {# execução} other {# execuções}}, {changed} após uma mudança",
-      "no_run": "Sem execução há {days, plural, one {# dia} other {# dias}}"
+      "no_run": "Sem execução há {days, plural, one {# dia} other {# dias}}",
+      "model_never_used": "Nunca usado",
+      "expensive_model": "Modelo caro, {runs, plural, one {# run} other {# runs}} em 30 dias"
     },
     "details": {
       "output_unread": "Ninguém abriu os resultados há {days, plural, one {# dia} other {# dias}}.",
@@ -30660,7 +30667,9 @@
       "never_used": "Criada há {days, plural, one {# dia} other {# dias}} e nunca usada.",
       "unreferenced": "Nenhum agente, ligação, workflow ou run faz referência a esta chave, guardada há {days, plural, one {# dia} other {# dias}}.",
       "schedule_unchanged": "{unchanged} de {runs, plural, one {# execução agendada} other {# execuções agendadas}} em {days} dias não seguiram nenhuma mudança no agente nem no que ele lê. Executar só após mudanças verifica cada mudança uma vez.",
-      "no_run": "Nada o iniciou há {days, plural, one {# dia} other {# dias}}. As execuções de teste no editor não contam. Arquivá-lo pausa seus gatilhos."
+      "no_run": "Nada o iniciou há {days, plural, one {# dia} other {# dias}}. As execuções de teste no editor não contam. Arquivá-lo pausa seus gatilhos.",
+      "model_never_used": "Nada usou este modelo nos {days, plural, one {# dia} other {# dias}} desde que foi adicionado: nenhum agent, workflow, base de conhecimento ou run o menciona.",
+      "expensive_model": "{runs, plural, one {# run} other {# runs}} em {days} dias em {profile}{perRun, select, none {} other { (cerca de {perRun} por run)}}. {cheaper}, em que outro agent executa, {cheaperPerRun, select, none {custa menos} other {custa cerca de {cheaperPerRun} por run}} com os mesmos números de tokens. Nada muda até você trocar o modelo."
     },
     "saving": "Economiza cerca de {amount} por mês",
     "spends": "Custa cerca de {amount} por mês",
@@ -30682,7 +30691,8 @@
       "openToReview": "Abrir para revisar",
       "archiveFork": "Arquivar fork",
       "deactivate": "Desativar",
-      "runOnChangeOnly": "Executar só após mudanças"
+      "runOnChangeOnly": "Executar só após mudanças",
+      "openModelSettings": "Abrir as configurações do modelo"
     },
     "keep": {
       "title": "Manter",
@@ -30712,7 +30722,8 @@
       "skillDescription": "O skill é excluído com suas versões e forks. Nenhum agente o usa. Suas perguntas de teste, se houver, ficam em Datasets como um dataset comum. Digite o nome para confirmar.",
       "serverDescription": "A conexão é excluída com a credencial e a seleção de ferramentas. Nenhum agente a vincula, e nenhuma rotina, monitoramento ou workflow publicado a usa. As entradas de auditoria e o histórico de execuções permanecem. Digite o nome para confirmar.",
       "botDescription": "O bot é excluído com as suas conversas e a ligação ao agent. As conversas ficam enquanto a retenção as mantiver, e o registo de auditoria guarda as suas entradas. Digite o nome para confirmar.",
-      "workflowDescription": "O workflow é excluído com suas versões, execuções, arquivos armazenados e compartilhamentos. As entradas de auditoria ficam. Digite o nome para confirmar."
+      "workflowDescription": "O workflow é excluído com suas versões, execuções, arquivos armazenados e compartilhamentos. As entradas de auditoria ficam. Digite o nome para confirmar.",
+      "modelDescription": "O modelo é excluído desta organização. Nada o usou, então nenhum agent muda. Digite o nome para confirmar."
     },
     "kb": {
       "scheduleTitle": "Mudar a frequência de sincronização de {source}?",
@@ -30782,7 +30793,8 @@
       "keysToReview": "{count, plural, one {# chave de API} other {# chaves de API}} para revisar desde {since}",
       "secretsToReview": "{count, plural, one {# chave} other {# chaves}} para revisar desde {since}",
       "suitesToReview": "{count, plural, one {# suíte de avaliação} other {# suítes de avaliação}} para revisar desde {since}",
-      "workflowsToReview": "{count, plural, one {# workflow} other {# workflows}} para revisar desde {since}"
+      "workflowsToReview": "{count, plural, one {# workflow} other {# workflows}} para revisar desde {since}",
+      "agentsAndModelsToReview": "{count, plural, one {# agent ou modelo} other {# agents e modelos}} para revisar desde {since}"
     }
   },
   "accountActivity": {

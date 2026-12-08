@@ -8,6 +8,7 @@ import AgentBuilderPage from "./page";
 import type { AgentSpec, AgentDraftUpdate } from "@/types/agents";
 import type { ProfilesStatus } from "@/hooks/use-model-providers";
 import { ApiError } from "@/lib/api-error";
+import type { HousekeepingFinding } from "@/lib/housekeeping-api";
 import { Perm } from "@/types/permissions";
 import type { Permission } from "@/types/permissions";
 
@@ -50,6 +51,29 @@ const state = {
   profilesStatus: "loaded" as ProfilesStatus,
   permissionsLoaded: true,
 };
+
+const nav = vi.hoisted(() => ({ params: "" }));
+vi.mock("next/navigation", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("next/navigation")>()),
+  useRouter: () => ({ push: vi.fn(), replace: vi.fn(), prefetch: vi.fn(), back: vi.fn() }),
+  usePathname: () => "/agents/a-1",
+  useSearchParams: () => new URLSearchParams(nav.params),
+}));
+
+const housekeeping = vi.hoisted(() => ({ findings: [] as HousekeepingFinding[] }));
+vi.mock("@/hooks/use-housekeeping-findings", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/hooks/use-housekeeping-findings")>()),
+  useHousekeepingFindings: () => ({
+    findings: housekeeping.findings,
+    findingFor: (resourceType: string, resourceId: string) =>
+      housekeeping.findings.find(
+        (finding) => finding.resource_type === resourceType && finding.resource_id === resourceId,
+      ),
+    isLoading: false,
+    error: null,
+    refetch: vi.fn(),
+  }),
+}));
 
 vi.mock("@/components/agents/agent-access-page", () => ({
   AgentAccessPage: ({ children }: { children: import("react").ReactNode }) => children,
@@ -200,6 +224,8 @@ async function mount() {
 }
 
 beforeEach(() => {
+  nav.params = "";
+  housekeeping.findings = [];
   state.canEdit = true;
   state.agentError = null;
   refetchAgent.mockReset();
@@ -443,4 +469,80 @@ it("does not ask a personal-key agent builder to connect an organization model k
   await userEvent.click(screen.getByRole("radio", { name: /Each user connects their own key/ }));
   expect(screen.queryByText(/no model yet/)).toBeNull();
   expect(screen.getByRole("radio", { name: /openai default/ })).toBeEnabled();
+});
+
+describe("a rarely used agent on a costly model", () => {
+  function costly(params: Record<string, unknown> = {}): HousekeepingFinding {
+    return {
+      id: "f-a-1",
+      resource_type: "agent",
+      resource_id: "a-1",
+      resource_name: "Support",
+      rule: "agent_expensive_model",
+      reason_key: "expensive_model",
+      params: { runs: 12, days: 30, profile: "Opus", cheaper_profile: "Haiku", ...params },
+      estimated_monthly_usd: null,
+      personal: false,
+      evidence_as_of: "2026-12-01T00:00:00Z",
+      first_seen_at: "2026-11-01T00:00:00Z",
+      snoozed_until: null,
+    };
+  }
+
+  it("names both models and what a run costs on each, in the Model card", async () => {
+    housekeeping.findings = [costly({ per_run_usd: "0.4", cheaper_per_run_usd: "0.05" })];
+    await mount();
+
+    const notice = await screen.findByRole("note");
+    expect(notice).toHaveTextContent(
+      /12 runs in 30 days on Opus \(about \$0\.40 per run\)\. Haiku, which another agent runs on, costs about \$0\.05 per run/,
+    );
+    expect(notice).toHaveTextContent("Nothing changes until you switch the model.");
+    expect(notice.closest("[data-tour='agent-model']")).not.toBeNull();
+  });
+
+  it("leaves the amounts out for a reader who may not see spending", async () => {
+    housekeeping.findings = [costly()];
+    await mount();
+
+    expect(await screen.findByRole("note")).toHaveTextContent(
+      "12 runs in 30 days on Opus. Haiku, which another agent runs on, costs less at the same token counts.",
+    );
+  });
+
+  it("is not shown to somebody who cannot change the agent", async () => {
+    housekeeping.findings = [costly()];
+    state.canEdit = false;
+    await mount();
+
+    await screen.findByRole("radio", { name: "openai default" });
+    expect(screen.queryByRole("note")).toBeNull();
+  });
+
+  it("says nothing for an agent's other suggestions", async () => {
+    housekeeping.findings = [{ ...costly(), rule: "agent_unused", reason_key: "no_real_run" }];
+    await mount();
+
+    await screen.findByRole("radio", { name: "openai default" });
+    expect(screen.queryByRole("note")).toBeNull();
+  });
+
+  it("is shown when another suggestion about the agent comes first", async () => {
+    housekeeping.findings = [
+      { ...costly(), id: "f-a-0", rule: "agent_unused", reason_key: "no_real_run" },
+      costly(),
+    ];
+    await mount();
+
+    expect(await screen.findByRole("note")).toHaveTextContent("12 runs in 30 days on Opus.");
+  });
+
+  it("scrolls to the Model card when its link asks for it", async () => {
+    nav.params = "focus=model";
+    const scrolled = vi.spyOn(Element.prototype, "scrollIntoView");
+    await mount();
+
+    expect(scrolled.mock.contexts.at(-1)).toHaveAttribute("data-tour", "agent-model");
+    scrolled.mockRestore();
+  });
 });

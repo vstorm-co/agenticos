@@ -3828,7 +3828,9 @@
       "filterToReview": "İncelenecek",
       "nothingToReview": "İncelenecek bir şey yok",
       "nothingToReviewDescription": "Temizlik şu anda arşivlenecek ya da silinecek bir agent önermiyor.",
-      "deleteDraftDescription": "Bu işlem hiç yayımlanmamış taslağı ve ona yönlendiren bütün paylaşımları kaldırır. Test runları kayıt olarak saklanır."
+      "deleteDraftDescription": "Bu işlem hiç yayımlanmamış taslağı ve ona yönlendiren bütün paylaşımları kaldırır. Test runları kayıt olarak saklanır.",
+      "unusedModels": "Hiçbir şeyin kullanmadığı modeller",
+      "noAgentToReview": "İncelenecek agent yok"
     },
     "tables": {
       "title": "Tablolar",
@@ -9505,7 +9507,8 @@
           "channel_bot": "Kanal botları {count}",
           "api_key": "API anahtarları {count}",
           "secret": "Vault anahtarları {count}",
-          "eval_suite": "Test paketleri {count}"
+          "eval_suite": "Test paketleri {count}",
+          "model_profile": "Modeller {count}"
         },
         "open": "Aç",
         "unnamed": "Adsız rutin"
@@ -13530,7 +13533,9 @@
         "kb_sync_cadence": "Arandığından sık eşitlenen bilgi tabanı",
         "kb_noop_sync": "Zamanlanmış eşitlemeleri hiçbir şey değiştirmeyen bilgi tabanı",
         "key_auto_revoke_policy": "Bu kadar süredir kullanılmayan API anahtarını iptal et; sahibi bir hafta önce uyarılır",
-        "eval_schedule_unchanged": "Run'ları değişen hiçbir şeyi kontrol etmeyen zamanlanmış test paketi"
+        "eval_schedule_unchanged": "Run'ları değişen hiçbir şeyi kontrol etmeyen zamanlanmış test paketi",
+        "model_profile": "Eklendiğinden beri hiç kullanılmamış model",
+        "agent_expensive_model": "En pahalı modellerden birinde nadiren kullanılan agent"
       }
     },
     "routineTrust": "Rutinler agent'larına güvenebilir",
@@ -27593,7 +27598,9 @@
       "never_used": "{days, plural, other {# gündür}} hiç kullanılmadı",
       "unreferenced": "Hiçbir şey kullanmıyor",
       "schedule_unchanged": "{runs, plural, other {# run}}, {changed} tanesi bir değişiklikten sonra",
-      "no_run": "{days, plural, other {# gündür}} run yok"
+      "no_run": "{days, plural, other {# gündür}} run yok",
+      "model_never_used": "Hiç kullanılmadı",
+      "expensive_model": "Pahalı model, 30 günde {runs, plural, one {# run} other {# run}}"
     },
     "details": {
       "output_unread": "{days, plural, other {# gündür}} kimse sonuçlarını açmadı.",
@@ -27615,7 +27622,9 @@
       "never_used": "{days, plural, other {# gün}} önce oluşturuldu ve hiç kullanılmadı.",
       "unreferenced": "Hiçbir agent, bağlantı, workflow veya run bu anahtara başvurmuyor; anahtar {days, plural, other {# gün}} önce kaydedildi.",
       "schedule_unchanged": "{days} günde {runs, plural, other {# zamanlanmış run}} içinden {unchanged} tanesi agent'ta ya da okuduklarında hiçbir değişiklikten sonra gelmedi. Yalnızca değişiklikte çalıştırmak her değişikliği bir kez kontrol eder.",
-      "no_run": "{days, plural, other {# gündür}} onu hiçbir şey başlatmadı. Düzenleyicideki test run'ları sayılmaz. Arşivlemek tetikleyicilerini duraklatır."
+      "no_run": "{days, plural, other {# gündür}} onu hiçbir şey başlatmadı. Düzenleyicideki test run'ları sayılmaz. Arşivlemek tetikleyicilerini duraklatır.",
+      "model_never_used": "Bu model eklendiğinden bu yana geçen {days, plural, one {# günde} other {# günde}} hiçbir şey onu kullanmadı: hiçbir agent, workflow, bilgi tabanı veya run onu adlandırmıyor.",
+      "expensive_model": "{profile} üzerinde {days} günde {runs, plural, one {# run} other {# run}}{perRun, select, none {} other { (run başına yaklaşık {perRun})}}. Başka bir agent'ın çalıştığı {cheaper}, aynı token sayılarıyla {cheaperPerRun, select, none {daha ucuz} other {run başına yaklaşık {cheaperPerRun}}}. Modeli değiştirene kadar hiçbir şey değişmez."
     },
     "saving": "Ayda yaklaşık {amount} tasarruf sağlar",
     "spends": "Ayda yaklaşık {amount} tutuyor",
@@ -27637,7 +27646,8 @@
       "openToReview": "İncelemek için aç",
       "archiveFork": "Fork'u arşivle",
       "deactivate": "Devre dışı bırak",
-      "runOnChangeOnly": "Yalnızca değişiklikte çalıştır"
+      "runOnChangeOnly": "Yalnızca değişiklikte çalıştır",
+      "openModelSettings": "Model ayarlarını aç"
     },
     "keep": {
       "title": "Sakla",
@@ -27667,7 +27677,8 @@
       "skillDescription": "Skill, sürümleri ve fork'larıyla birlikte silinir. Hiçbir agent onu kullanmıyor. Test soruları varsa Datasets içinde sıradan bir dataset olarak kalır. Onaylamak için adını yazın.",
       "serverDescription": "Bağlantı, kimlik bilgisi ve araç seçimiyle birlikte silinir. Hiçbir agent onu bağlamıyor ve hiçbir rutin, izleme veya yayımlanmış workflow kullanmıyor. Denetim kayıtları ve run geçmişi kalır. Onaylamak için adını yazın.",
       "botDescription": "Bot, sohbetleri ve agent bağlantısıyla birlikte silinir. Konuşmaları saklama süresi boyunca kalır ve denetim günlüğü kayıtlarını tutar. Onaylamak için adını yazın.",
-      "workflowDescription": "Workflow; sürümleri, run'ları, saklanan dosyaları ve paylaşımlarıyla birlikte silinir. Denetim kayıtları kalır. Onaylamak için adını yazın."
+      "workflowDescription": "Workflow; sürümleri, run'ları, saklanan dosyaları ve paylaşımlarıyla birlikte silinir. Denetim kayıtları kalır. Onaylamak için adını yazın.",
+      "modelDescription": "Model bu organizasyondan silinir. Hiçbir şey onu kullanmadı, bu yüzden hiçbir agent değişmez. Onaylamak için adını yazın."
     },
     "kb": {
       "scheduleTitle": "{source} kaynağının eşitleme sıklığı değiştirilsin mi?",
@@ -27737,7 +27748,8 @@
       "keysToReview": "{since} tarihinden beri incelenecek {count, plural, other {# API anahtarı}}",
       "secretsToReview": "{since} tarihinden beri incelenecek {count, plural, other {# anahtar}}",
       "suitesToReview": "{since} tarihinden beri incelenecek {count, plural, other {# test paketi}}",
-      "workflowsToReview": "{since} tarihinden beri incelenecek {count, plural, other {# workflow}}"
+      "workflowsToReview": "{since} tarihinden beri incelenecek {count, plural, other {# workflow}}",
+      "agentsAndModelsToReview": "{since} tarihinden beri incelenecek {count, plural, one {# agent veya model} other {# agent ve model}}"
     }
   },
   "accountActivity": {

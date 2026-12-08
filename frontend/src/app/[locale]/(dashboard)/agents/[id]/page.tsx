@@ -4,6 +4,7 @@ import { AgentAccessPage } from "@/components/agents/agent-access-page";
 import { ArchiveImpactLine } from "@/components/agents/archive-impact";
 import { ArchiveStopsCard } from "@/components/agents/archive-stops-card";
 import { UsageCard } from "@/components/housekeeping";
+import { ExpensiveModelNotice, useUnusedModels } from "@/components/agents/model-review";
 
 import { MonetaryInput } from "@/components/money/monetary-input";
 import { useMonetaryInputs } from "@/hooks/use-monetary-inputs";
@@ -361,6 +362,7 @@ function AgentBuilderPage({ params }: PageProps) {
   const { versions } = useAgentVersions(id, { limit: 1 });
   const { base: draftBase } = useDraftBase(id);
   const { can, isLoaded: permissionsLoaded } = usePermissions();
+  const unusedModels = useUnusedModels(can(Perm.connectionsManage)).findings;
   // The organization's servers, never the author's own: a personal connection
   // is refused at publish, so offering one would be offering a choice that
   // cannot be published. `useMcpCatalog` only supplies the names and logos -
@@ -436,7 +438,8 @@ function AgentBuilderPage({ params }: PageProps) {
   // From another tab the card mounts a render after the tab changes, so the
   // scroll waits for the card to attach rather than for the tab.
   const modelCard = useRef<HTMLDivElement | null>(null);
-  const revealModel = useRef(false);
+  // A link from a housekeeping suggestion asks for the card with `?focus=model`.
+  const revealModel = useRef(searchParams.get("focus") === "model");
   const attachModelCard = useCallback((node: HTMLDivElement | null) => {
     modelCard.current = node;
     if (node && revealModel.current) {
@@ -2023,6 +2026,7 @@ function AgentBuilderPage({ params }: PageProps) {
                 className="scroll-mt-4"
               >
                 <div className="space-y-4">
+                  {canEdit && <ExpensiveModelNotice agentId={id} />}
                   <div className="space-y-2" data-tour="agent-model-picker">
                     <ModelProfilePicker
                       // A model profile is `connections:manage`, which somebody who
@@ -2035,6 +2039,7 @@ function AgentBuilderPage({ params }: PageProps) {
                       // The Builder is where an organization's models are managed,
                       // so it is the one panel that also takes one away.
                       allowRemove={can(Perm.connectionsManage)}
+                      findings={unusedModels}
                       requireOrganizationKey={spec.model_credential_mode !== "personal"}
                       profiles={profiles}
                       profilesStatus={profilesStatus}
