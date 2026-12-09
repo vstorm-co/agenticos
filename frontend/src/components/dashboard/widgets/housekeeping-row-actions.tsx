@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 
@@ -17,6 +18,7 @@ import { useWatches } from "@/hooks/use-watches";
 import { useWorkflowActions } from "@/hooks/use-workflow-actions";
 import { getErrorMessage } from "@/lib/api-error";
 import type { HousekeepingFinding } from "@/lib/housekeeping-api";
+import { qk } from "@/lib/query-keys";
 
 interface RowActionsProps {
   finding: HousekeepingFinding;
@@ -32,7 +34,6 @@ const AGENT_OPEN_ONLY = new Set(["archived_long", "expensive_model", "never_publ
 
 /** The suggestions each dialog-archived type answers with Archive; the rest are opened. */
 const ARCHIVED_IN_DIALOG = new Set([
-  "knowledge_base:not_searched",
   "skill:not_loaded",
   "mcp_connection:not_called",
   "mcp_connection:personal_not_called",
@@ -72,6 +73,11 @@ export function HousekeepingRowActions({ finding, open }: RowActionsProps) {
         <FindingActions finding={finding} actions={[open]} />
       );
     case "knowledge_base":
+      return reason === "not_searched" && !finding.params.is_default ? (
+        <DialogArchiveActions finding={finding} open={open} />
+      ) : (
+        <FindingActions finding={finding} actions={[open]} />
+      );
     case "skill":
     case "mcp_connection":
       return ARCHIVED_IN_DIALOG.has(`${finding.resource_type}:${reason}`) ? (
@@ -106,9 +112,19 @@ function useArchiveLabel() {
   return useTranslations("housekeeping.actions")("archive");
 }
 
+/**
+ * Re-reads the card's suggestions and counts. The workflow, routine, watch, knowledge
+ * base and agent hooks refresh only their own lists, so the card asks for itself.
+ */
+function useRefreshSuggestions() {
+  const queryClient = useQueryClient();
+  return () => void queryClient.invalidateQueries({ queryKey: qk.housekeeping.everywhere() });
+}
+
 /** An agent's own name links to it on the row, so its menu offers Archive alone. */
 function AgentActions({ finding }: { finding: HousekeepingFinding }) {
   const archiveLabel = useArchiveLabel();
+  const refresh = useRefreshSuggestions();
   const [archiving, setArchiving] = useState(false);
   return (
     <>
@@ -119,7 +135,10 @@ function AgentActions({ finding }: { finding: HousekeepingFinding }) {
       {archiving && (
         <ArchiveAgentDialog
           agent={{ id: finding.resource_id, name: finding.resource_name }}
-          onClose={() => setArchiving(false)}
+          onClose={() => {
+            setArchiving(false);
+            refresh();
+          }}
         />
       )}
     </>
@@ -129,6 +148,7 @@ function AgentActions({ finding }: { finding: HousekeepingFinding }) {
 function WorkflowActions({ finding, open }: RowActionsProps) {
   const archiveLabel = useArchiveLabel();
   const { archive } = useWorkflowActions();
+  const refresh = useRefreshSuggestions();
   return (
     <FindingActions
       finding={finding}
@@ -136,7 +156,7 @@ function WorkflowActions({ finding, open }: RowActionsProps) {
         {
           key: "archive",
           label: archiveLabel,
-          onSelect: () => archive.mutate(finding.resource_id),
+          onSelect: () => archive.mutate(finding.resource_id, { onSuccess: refresh }),
         },
         open,
       ]}
@@ -147,17 +167,26 @@ function WorkflowActions({ finding, open }: RowActionsProps) {
 function RoutineActions({ finding, agentId, open }: RowActionsProps & { agentId: string }) {
   const t = useTranslations("housekeeping.actions");
   const { setActive, archive } = useTriggers(agentId);
+  const refresh = useRefreshSuggestions();
   const actions: FindingAction[] = [
     ...(finding.reason_key === "output_unread"
       ? [
           {
             key: "pause",
             label: t("pause"),
-            onSelect: () => setActive.mutate({ triggerId: finding.resource_id, isActive: false }),
+            onSelect: () =>
+              setActive.mutate(
+                { triggerId: finding.resource_id, isActive: false },
+                { onSuccess: refresh },
+              ),
           },
         ]
       : []),
-    { key: "archive", label: t("archive"), onSelect: () => archive.mutate(finding.resource_id) },
+    {
+      key: "archive",
+      label: t("archive"),
+      onSelect: () => archive.mutate(finding.resource_id, { onSuccess: refresh }),
+    },
     open,
   ];
   return <FindingActions finding={finding} actions={actions} />;
@@ -168,9 +197,11 @@ function WatchActions({ finding, open }: RowActionsProps) {
   const tw = useTranslations("watches");
   const tErrors = useTranslations("errors");
   const watches = useWatches({ enabled: false });
+  const refresh = useRefreshSuggestions();
   const act = async (work: () => Promise<unknown>, message: string) => {
     try {
       await work();
+      refresh();
       toast.success(message);
     } catch (error) {
       toast.error(getErrorMessage(error, tErrors));
@@ -202,9 +233,14 @@ function WatchActions({ finding, open }: RowActionsProps) {
 
 function DialogArchiveActions({ finding, open }: RowActionsProps) {
   const archiveLabel = useArchiveLabel();
+  const refresh = useRefreshSuggestions();
   const [archiving, setArchiving] = useState(false);
   const target = { id: finding.resource_id, name: finding.resource_name };
-  const onOpenChange = (next: boolean) => setArchiving(next);
+  /** Mounted only while open, so the dialog's only change is closing. */
+  const onOpenChange = () => {
+    setArchiving(false);
+    refresh();
+  };
   return (
     <>
       <FindingActions

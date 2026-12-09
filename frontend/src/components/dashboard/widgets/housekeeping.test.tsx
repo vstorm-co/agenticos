@@ -129,7 +129,7 @@ function summarize(items: HousekeepingSummaryItem[], moneyVisible = true) {
 
 function show() {
   return render(
-    <QueryClientProvider client={new QueryClient()}>
+    <QueryClientProvider client={queryClient}>
       <NextIntlClientProvider locale="en" messages={messages}>
         <HousekeepingWidget
           title="Housekeeping"
@@ -145,7 +145,15 @@ function rows() {
   return within(screen.getAllByRole("list")[1]!).getAllByRole("listitem");
 }
 
+let queryClient: QueryClient;
+const refreshedSuggestions = () =>
+  expect(vi.mocked(queryClient.invalidateQueries)).toHaveBeenCalledWith({
+    queryKey: ["housekeeping"],
+  });
+
 beforeEach(() => {
+  queryClient = new QueryClient();
+  vi.spyOn(queryClient, "invalidateQueries");
   vi.mocked(apiClient.post).mockClear();
   vi.mocked(apiClient.patch).mockClear();
   state.findings = [];
@@ -417,6 +425,7 @@ describe("the housekeeping card", () => {
     );
 
     expect(screen.queryByRole("dialog")).toBeNull();
+    refreshedSuggestions();
   });
 
   it.each([
@@ -482,6 +491,7 @@ describe("the housekeeping card", () => {
       await waitFor(() =>
         expect(vi.mocked(apiClient[method]).mock.calls.map(([url]) => url)).toContain(path),
       );
+      await waitFor(refreshedSuggestions);
     },
   );
 
@@ -526,6 +536,7 @@ describe("the housekeeping card", () => {
     if (scope) expect(confirmation).toHaveTextContent(scope);
     await userEvent.click(within(confirmation).getByRole("button", { name: "close" }));
     expect(screen.queryByRole("dialog")).toBeNull();
+    refreshedSuggestions();
   });
 
   it.each([
@@ -533,6 +544,11 @@ describe("the housekeeping card", () => {
     finding({ resource_type: "secret", resource_id: "v1", reason_key: "unreferenced" }),
     finding({ resource_type: "model_profile", resource_id: "m1", reason_key: "unused" }),
     finding({ resource_type: "knowledge_base", reason_key: "archived_long" }),
+    finding({
+      resource_type: "knowledge_base",
+      reason_key: "not_searched",
+      params: { is_default: true },
+    }),
     finding({ resource_type: "channel_bot", reason_key: "deactivated_long" }),
     finding({ resource_id: "r1", parent_id: "a1", reason_key: "same_answer" }),
     finding({ resource_id: "r1", reason_key: "output_unread" }),
@@ -562,6 +578,7 @@ describe("the housekeeping card", () => {
     expect(screen.queryByRole("menuitem", { name: "Pause" })).toBeNull();
     await userEvent.click(screen.getByRole("menuitem", { name: "Archive" }));
     await waitFor(() => expect(toast.success).toHaveBeenCalledWith("Watch archived"));
+    refreshedSuggestions();
   });
 
   it("says why a watch could not be paused", async () => {
