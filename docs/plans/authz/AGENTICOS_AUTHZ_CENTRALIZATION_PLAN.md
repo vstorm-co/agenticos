@@ -251,9 +251,9 @@ narrow to an API key's current scopes, and build the context with its markers
 
 Two rules keep the shared helpers from erasing intentional differences:
 - **Differences are required arguments, never defaults.** Which membership read
-  (`active_only=`) and whether `is_app_admin` is carried (`app_admin=`) are passed
-  explicitly by every origin, so each method states what it does and a change to one
-  origin is a one-line diff in that method.
+  (`active_only=`) is passed explicitly by every origin, and so is whether
+  `is_app_admin` is carried (see "The app admin bypass" below), so each method states
+  what it does and a change to one origin is a one-line diff in that method.
 - **No class hierarchy and no strategy object per origin.** One class with flat
   methods; nothing varies at runtime.
 
@@ -264,13 +264,84 @@ in one place, not in its ≈12 call sites. Its rule is not scheduled to diverge 
 `for_member` by itself: an agent tool runs inside whatever run called it, a live chat
 turn or an unattended trigger fire, API run or telephone call.
 
-That is why the `is_app_admin` decision for M2 (F-107: deferred work drops the
-bypass, live surfaces keep it) cannot be made per method. It cuts across origins:
-`for_member` serves live callers (`approvals.py`, `mcp_app.py`) as well as deferred
-ones, and `for_agent_tool` serves both kinds of run. In M2 the `app_admin=` value
-comes from whoever knows whether a person is acting (the request, or the run's own
-context, e.g. `runs_for_member`, `fired_as_creator`), not from which method was
-called.
+#### The app admin bypass
+
+Today the bypass is one flag. When `is_app_admin` is set, `AuthContext.permissions`
+(`core/permissions.py`) grants every permission at `Scope.ALL`, so whoever builds the
+context decides whether the bypass applies. `member_context` always carries it, while
+it serves both live requests (`approvals.py`, `mcp_app.py`) and deferred work.
+
+Whether the bypass applies depends on two **facts** and one **rule**:
+
+| | What it is | Who knows it |
+|---|---|---|
+| Fact 1 | The account is an app admin (`users.is_app_admin`, read now) | the principal service, which reads the user row |
+| Fact 2 | **Presence**: is the person acting right now through a deployment credential (a session, or a key carrying the deployment-admin scope)? Or is this work nobody is at the keyboard for? | **only the caller**: the request, the socket, the job, the run |
+| Rule | The bypass applies only if both hold: app admin **and** present (maintainer decision, 2026-12-04) | should live in **one** place |
+
+Today the rule is scattered: each construction site applies its own version of it,
+which is how F-106, F-107 and F-646 arose.
+
+**The fact comes in from outside, and the rule lives inside the principal service.**
+
+1. **A typed presence fact, never an `app_admin` boolean at the call site.** A caller
+   states what is true ("I am an unattended job"), not the outcome it wants ("give me
+   the bypass"); a boolean would let every caller decide the rule again.
+   ```python
+   class Presence(StrEnum):
+       IN_PERSON = "in_person"    # a request, a socket checking each message, a key with the admin scope
+       UNATTENDED = "unattended"  # jobs, fires, workflow steps, resumed runs, phone calls, channel turns
+   ```
+2. **One private rule in `PrincipalService`.** The API-key rule (the bypass only with
+   the deployment-admin OAuth scope) is the same rule: a key is in person only when it
+   carries that scope.
+   ```python
+   def _bypass(self, user: User, presence: Presence) -> bool:
+       return user.is_app_admin and presence is Presence.IN_PERSON
+   ```
+3. **Most origins fix presence themselves, so their callers pass nothing.** A
+   parameter exists only where the caller really is the only one who knows.
+
+   | Method | Presence | Today (M0) |
+   |---|---|---|
+   | `from_request` | in person (always) | carries the flag |
+   | API-key principal (`ApiKeyService._caller` until it moves) | in person only with the deployment-admin scope | carries the flag only with that scope |
+   | `for_job` | unattended (always) | no flag |
+   | `for_trigger_fire` | unattended (always) | no flag |
+   | `for_workflow_dispatch` | unattended (always) | carries the flag (F-107) |
+   | `for_continuation` | unattended (a resumed run) | carries the flag (F-107); also serves a live decision |
+   | `for_public_surface` | unattended (always) | no flag |
+   | `for_agent_identity` | unattended (no person at all) | no flag |
+   | `for_member` | **required argument**: it serves both kinds of caller | carries the flag (F-107 on deferred callers) |
+   | `for_agent_tool` | **taken from the run** (point 4) | carries the flag (F-107 on unattended runs) |
+
+4. **A run records its presence when it is admitted.** An agent tool cannot tell
+   whether its run is a live chat turn or a trigger fire. The run's context hints at
+   it (`fired_as_creator`, `routine_id`, `subject_is_publisher_fallback`), but nothing
+   covers an API run or a resumed run cleanly. So the run records presence explicitly
+   at admission, as a field on the context carried into `AgentDeps`, and
+   `for_agent_tool` reads it. If agent tools are ruled always unattended (§9, question
+   7), this field is not needed and `for_agent_tool` fixes presence like the others.
+
+**Inside the principal service for now, the decision engine later.** While the bypass
+takes effect in `AuthContext.permissions` from a flag set at construction, whoever
+builds the context decides it, and the principal service is the one place that builds
+contexts; anywhere else the rule would be decided twice. Once M3–M5 exist, the bypass
+can become a named policy (`app_admin_bypass`, §9 question 6): the principal then only
+records facts (`is_app_admin`, presence, the credential), the engine decides where the
+bypass applies (for example never for personal data), and `Decision.reason` shows when
+it was used. Keeping the fact and the rule apart from M2 onwards is what makes that
+move cheap.
+
+How this lands per milestone:
+
+| Milestone | Bypass work |
+|---|---|
+| M1 | No behaviour change: each method carries the flag exactly as today. All construction goes through one private helper, `_context(..., app_admin=...)`, so M2 changes one place. No `Presence` yet: it would be an unused parameter. |
+| M2 | Add `Presence` and `_bypass`; fix presence in each origin as in the table above; give `for_member` the required argument; record presence on the run for `for_agent_tool` (unless §9 question 7 rules agent tools unattended). Fixes F-102, F-106, F-107 and F-646. |
+| M3 | `Decision.reason` names the bypass when it was the reason a check passed. |
+| M5 | Optionally move the bypass into a named policy (`app_admin_bypass`); the principal keeps only the facts. |
+| M6 | `presence` and the credential become explicit `AuthContext` fields if they are not already. |
 
 Boundaries: `from_request` takes the already-resolved user and membership, so request
 state, attribution and MFA stay in `api/deps.py` and the service stays HTTP-free. The
@@ -405,6 +476,9 @@ that prevents regression.
   `get_path_org_context`, and `agent_context`. Moved word for word, current
   differences included (F-102, F-106, F-107 and F-646 stay as they are; they are
   fixed in M2).
+- App admin bypass: no behaviour change. Every method carries `is_app_admin` exactly
+  as its old constructor did, through one private helper `_context(..., app_admin=...)`
+  so M2 changes one place. No `Presence` yet (see [A], "The app admin bypass").
 - Delete the old functions and switch their callers (≈90 calls) to the service. No
   aliases: two names for one rule is how #640 happened. A delegating facade with no
   callers would be the speculative abstraction §7 rules out.
@@ -453,6 +527,11 @@ that prevents regression.
   - M0 records the sites that break either rule: F-106 (a live socket without the
     flag), F-107 (deferred work with it), F-646 (deferred work without it and no
     comment) and F-102 (accepted, then refused).
+- Implement the rule above once, in the principal service (see [A], "The app admin
+  bypass"): add `Presence` and `_bypass`, fix presence in each origin, make it a
+  required argument of `for_member`, and record it on the run at admission for
+  `for_agent_tool` (unless §9 question 7 rules agent tools unattended). Each change
+  flips the matching `suspicious` matrix cases in the same PR.
 - **Done when:** only `services/authz/principals.py` (plus explicitly justified exceptions) constructs
   `AuthContext`, and M0 is green.
 
@@ -462,6 +541,7 @@ that prevents regression.
 - Add an enforcement helper (e.g. `ensure_access`) that maps `Decision` to
   `AuthorizationError` / `NotFoundError`.
 - Optionally log denials with `reason`.
+- `Decision.reason` names the app admin bypass when it was why a check passed.
 - **Done when:** an equivalence test shows `resolve_access` and `authorize().allowed`
   agree across the whole M0 matrix.
 
@@ -485,10 +565,12 @@ that prevents regression.
   `assignable_roles` (→ `member:change_role`).
 - Make authentication context (credential type, impersonator) an explicit decision
   input instead of a side read of `current_impersonator()`.
+- Optionally move the app admin bypass into a named policy (`app_admin_bypass`, §9
+  question 6); the principal keeps only the facts (`is_app_admin`, presence).
 - **Done when:** matrices for these flows pass (e.g. the table in §4.2).
 
 ### M6 (optional): reshape `AuthContext`
-- Explicit fields `subject`, `actor`, `credential`, `constraints`, `impersonator`. Keep
+- Explicit fields `subject`, `actor`, `credential`, `presence`, `constraints`, `impersonator`. Keep
   the old flags as compatibility properties.
 - Migrate readers gradually, or not at all.
 - Do this only if M2/M5 show that the flat flags cause real problems. It touches
@@ -548,4 +630,10 @@ go.
    stay a flag that `held()` turns into every permission, or become a named, audited
    policy in the decision engine? As a policy, the engine would decide where it applies
    (personal data, organizations the admin is not a member of) and `Decision.reason`
-   would show when it was used.
+   would show when it was used. The M2 split of fact (presence) and rule (`_bypass`)
+   is designed so this move only relocates the rule.
+7. Is an agent tool in a live web-chat turn in person? The M2 rule treats a socket
+   that checks each message as live, and a chat turn arrives over one. But the tool
+   runs whatever the model chose, and the person approved nothing specific. If the
+   answer is "unattended", the bypass never applies inside agent runs:
+   `for_agent_tool` fixes its presence and the run needs no presence field.
