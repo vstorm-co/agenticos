@@ -13,7 +13,7 @@ from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 
 import pytest
-from sqlalchemy import select, update
+from sqlalchemy import delete, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.permissions import AuthContext
@@ -23,6 +23,7 @@ from app.db.models.notification import Notification
 from app.db.models.notification_delivery import NotificationDelivery
 from app.db.models.organization import OrganizationMember
 from app.db.models.user import User
+from app.db.models.watch import Watch
 from app.repositories import notification_repo
 from app.schemas.housekeeping import HousekeepingDigest
 from app.services.email.templates import render_email
@@ -355,6 +356,21 @@ class TestTheOrganizationsPart:
         _, _, text = render_email("housekeeping_digest", context)
         assert "Keeps ending in the next 7 days: 1" in text
         assert "to review across the organization" not in text
+
+    async def test_a_deleted_resource_is_not_counted(
+        self, db: AsyncSession, tenant: Tenant
+    ) -> None:
+        viewer = await tenant.person("viewer")
+        watch = await tenant.watch(viewer, is_active=True)
+        await _finding(
+            tenant, "watch", watch.id, rule="watch_unread", reason="output_unread", owner=viewer
+        )
+        await _finding(
+            tenant, "secret", uuid.uuid4(), rule="secret_unreferenced", reason="unreferenced"
+        )
+        await db.execute(delete(Watch).where(Watch.id == watch.id))
+
+        assert await _send(tenant) == 0
 
     async def test_an_organization_with_nothing_to_review_tells_its_admins_nothing(
         self, db: AsyncSession, tenant: Tenant

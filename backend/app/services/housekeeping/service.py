@@ -864,7 +864,7 @@ class HousekeepingService:
         resource is archived, for a key once it is revoked, for a vault secret
         once something refers to it, for a draft never published once it is
         published, and for a model profile once anything names it or runs on
-        it. The next pass closes them.
+        it. None applies once its resource is gone. The next pass closes them.
         """
         by_type: dict[str, list[UUID]] = defaultdict(list)
         for finding in findings:
@@ -872,14 +872,16 @@ class HousekeepingService:
         ended: set[tuple[str, UUID]] = {
             ("secret", secret_id)
             for secret_id in await secret_references_repo.referenced(
-                self.db, organization_id=organization_id, ids=by_type.pop("secret", [])
+                self.db, organization_id=organization_id, ids=by_type.get("secret", [])
             )
         }
+        existing: set[tuple[str, UUID]] = set()
         published: set[tuple[str, UUID]] = set()
         for resource_type, ids in by_type.items():
             for row in await housekeeping_repo.resources(
                 self.db, organization_id=organization_id, resource_type=resource_type, ids=ids
             ):
+                existing.add((resource_type, row.id))
                 if housekeeping_repo.put_away(row):
                     ended.add((resource_type, row.id))
                 elif housekeeping_repo.published(row):
@@ -892,7 +894,8 @@ class HousekeepingService:
         return [
             finding
             for finding in findings
-            if ((finding.resource_type, finding.resource_id) in ended)
+            if (finding.resource_type, finding.resource_id) in existing
+            and ((finding.resource_type, finding.resource_id) in ended)
             == (finding.rule == ArchivedLong.key)
             and not (
                 finding.reason_key == "never_published"
