@@ -11,7 +11,7 @@ from datetime import datetime
 from typing import Any, NamedTuple
 from uuid import UUID
 
-from sqlalchemy import ColumnElement, and_, exists, false, func, or_, select
+from sqlalchemy import ColumnElement, and_, delete, exists, false, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.models.agent import Agent
@@ -19,6 +19,7 @@ from app.db.models.group import Group
 from app.db.models.project import Project
 from app.db.models.project_resource import ProjectResource
 from app.db.models.resource_grant import Visibility
+from app.db.models.table_pin import TablePin
 from app.db.models.table_view import TableView
 from app.db.models.task_board import TaskBoard
 from app.db.models.user import User
@@ -210,3 +211,29 @@ async def owner_names(db: AsyncSession, *, user_ids: Sequence[UUID]) -> dict[UUI
         select(User.id, func.coalesce(User.full_name, User.email)).where(User.id.in_(user_ids))
     )
     return dict(rows.all())
+
+
+async def pinned_table_ids(db: AsyncSession, *, organization_id: UUID, user_id: UUID) -> list[UUID]:
+    """The tables this person pinned in this organization, in their order."""
+    rows = await db.execute(
+        select(TablePin.table_id)
+        .join(VirtualTable, VirtualTable.id == TablePin.table_id)
+        .where(TablePin.user_id == user_id, VirtualTable.organization_id == organization_id)
+        .order_by(TablePin.position, TablePin.table_id)
+    )
+    return list(rows.scalars().all())
+
+
+async def replace_pins(
+    db: AsyncSession, *, organization_id: UUID, user_id: UUID, table_ids: Sequence[UUID]
+) -> None:
+    """Make `table_ids`, in this order, the person's pins in this organization."""
+    in_org = select(VirtualTable.id).where(VirtualTable.organization_id == organization_id)
+    await db.execute(
+        delete(TablePin).where(TablePin.user_id == user_id, TablePin.table_id.in_(in_org))
+    )
+    db.add_all(
+        TablePin(user_id=user_id, table_id=table_id, position=position)
+        for position, table_id in enumerate(table_ids)
+    )
+    await db.flush()

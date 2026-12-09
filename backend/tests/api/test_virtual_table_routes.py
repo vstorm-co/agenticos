@@ -30,6 +30,7 @@ from app.schemas.virtual_table import (
     RecordQuery,
     RecordRead,
     TableList,
+    TablePins,
     TableRead,
     TableScope,
     TableScopeCounts,
@@ -100,6 +101,8 @@ def service() -> MagicMock:
             ),
         ),
         describe_table=AsyncMock(return_value=_table()),
+        pinned_tables=AsyncMock(return_value=TablePins(items=[])),
+        pin_tables=AsyncMock(return_value=TablePins(items=[])),
         update_table=AsyncMock(return_value=_table()),
         archive_table=AsyncMock(return_value=_table()),
         unarchive_table=AsyncMock(return_value=_table()),
@@ -178,6 +181,21 @@ async def test_the_listing_can_be_asked_to_sort_by_most_recently_changed(client,
         await http.get(_url(), params={"sort": "updated_at"})
 
     assert service.list_tables.await_args.kwargs["sort"] == "updated_at"
+
+
+async def test_pins_are_read_and_replaced_at_their_own_path_not_as_a_table_id(client, service):
+    async with client() as http:
+        read = await http.get(_url("/pins"))
+        replaced = await http.put(_url("/pins"), json={"table_ids": [str(_TABLE)]})
+        twice = await http.put(_url("/pins"), json={"table_ids": [str(_TABLE)] * 2})
+        many = await http.put(
+            _url("/pins"), json={"table_ids": [str(uuid.uuid4()) for _ in range(13)]}
+        )
+
+    assert (read.status_code, read.json()) == (200, {"items": []})
+    assert replaced.status_code == 200
+    assert service.pin_tables.await_args.args[1].table_ids == [_TABLE]
+    assert (twice.status_code, many.status_code) == (422, 422)
 
 
 async def test_the_listing_narrows_to_one_tab_of_the_tables_home(client, service):
@@ -594,6 +612,8 @@ def test_the_openapi_document_lists_403_on_the_gated_routes_and_only_on_them():
     assert with_403 == {
         (prefix, "get"),
         (prefix, "post"),
+        (f"{prefix}/pins", "get"),
+        (f"{prefix}/pins", "put"),
         (f"{prefix}/{{table_id}}", "patch"),
         (f"{prefix}/{{table_id}}/archive", "post"),
         (f"{prefix}/{{table_id}}/unarchive", "post"),

@@ -426,6 +426,28 @@ class TableScopeCounts(_Schema):
     shared: int
 
 
+MAX_TABLE_PINS = 12
+
+
+class TablePinsUpdate(_Request):
+    table_ids: list[UUID] = Field(
+        max_length=MAX_TABLE_PINS,
+        description="The tables to pin, in order; replaces the caller's pins",
+    )
+
+    @model_validator(mode="after")
+    def _each_once(self) -> Self:
+        if len(set(self.table_ids)) != len(self.table_ids):
+            raise ValueError("A table can be pinned once")
+        return self
+
+
+class TablePins(_Schema):
+    """The caller's pinned tables they may still open, in their order."""
+
+    items: list[TableListItem]
+
+
 class TableList(_Schema):
     items: list[TableListItem]
     total: int

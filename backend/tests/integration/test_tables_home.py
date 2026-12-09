@@ -10,17 +10,19 @@ import uuid
 from datetime import UTC, datetime
 
 import pytest
-from sqlalchemy import event, update
+from sqlalchemy import delete, event, select, update
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession
 
-from app.db.models.organization import OrganizationMember
+from app.core.exceptions import NotFoundError
+from app.db.models.organization import Organization, OrganizationMember
 from app.db.models.project import Project
 from app.db.models.project_resource import ProjectResource
-from app.db.models.resource_grant import GrantLevel, Visibility
+from app.db.models.resource_grant import GrantLevel, ResourceGrant, Visibility
 from app.db.models.task_board import TaskBoard
+from app.db.models.user import User
 from app.db.models.virtual_table import VirtualTableRecord
 from app.repositories import resource_grant_repo
-from app.schemas.virtual_table import TableCreate, TableScope
+from app.schemas.virtual_table import TableCreate, TablePinsUpdate, TableScope
 from app.services.access import TABLE
 from app.services.virtual_tables import VirtualTableService
 from tests.integration.virtual_table_support import ctx_for, insert_rows, make_org, make_user
@@ -35,6 +37,13 @@ async def _member(db: AsyncSession, org, role: str = "member"):
     db.add(OrganizationMember(id=uuid.uuid4(), organization_id=org.id, user_id=user.id, role=role))
     await db.flush()
     return user
+
+
+async def _owner(db: AsyncSession, org):
+    owner_id = await db.scalar(
+        select(Organization.created_by_user_id).where(Organization.id == org.id)
+    )
+    return await db.get(User, owner_id)
 
 
 async def _home(db: AsyncSession):
@@ -192,3 +201,33 @@ async def test_a_page_costs_the_same_queries_however_many_tables_it_lists(
     for index in range(6):
         await service.create_table(ctx, TableCreate(name=f"More {index}"))
     assert await count() == few
+
+
+async def test_pins_are_the_person_s_own_and_keep_their_order(db) -> None:
+    service, ctx, org, tables = await _home(db)
+    order = [tables["shared"].id, tables["mine"].id, tables["everyone"].id]
+
+    pinned = await service.pin_tables(ctx, TablePinsUpdate(table_ids=order))
+
+    assert [item.id for item in pinned.items] == order
+    assert [item.id for item in (await service.pinned_tables(ctx)).items] == order
+    colleague = await _member(db, org)
+    assert (await service.pinned_tables(ctx_for(colleague, org, "member"))).items == []
+    emptied = await service.pin_tables(ctx, TablePinsUpdate(table_ids=[]))
+    assert emptied.items == []
+
+
+@pytest.mark.security
+async def test_a_pin_to_a_table_one_lost_disappears_and_one_never_seen_is_refused(db) -> None:
+    service, ctx, org, tables = await _home(db)
+    await service.pin_tables(ctx, TablePinsUpdate(table_ids=[tables["shared"].id]))
+    await db.execute(delete(ResourceGrant).where(ResourceGrant.resource_id == tables["shared"].id))
+
+    assert (await service.pinned_tables(ctx)).items == []
+    hidden = next(
+        item.id
+        for item in (await service.list_tables(ctx_for(await _owner(db, org), org))).items
+        if item.name == "Hidden"
+    )
+    with pytest.raises(NotFoundError):
+        await service.pin_tables(ctx, TablePinsUpdate(table_ids=[hidden]))

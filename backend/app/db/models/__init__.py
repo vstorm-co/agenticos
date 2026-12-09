@@ -134,6 +134,7 @@ from app.db.models.virtual_table import (
     VirtualTableRecordHistory,
     VirtualTableSchemaVersion,
 )
+from app.db.models.table_pin import TablePin
 from app.db.models.table_view import TableView
 from app.db.models.skill import Skill, SkillResource
 from app.db.models.skill_usage import RunSkillUse
@@ -429,6 +430,7 @@ __all__ = [
     "VirtualTableRecord",
     "VirtualTableRecordHistory",
     "VirtualTableSchemaVersion",
+    "TablePin",
     "TableView",
     "RunSkillUse",
     "Skill",

@@ -36,6 +36,8 @@ from app.schemas.virtual_table import (
     TableCreate,
     TableList,
     TableListItem,
+    TablePins,
+    TablePinsUpdate,
     TableRead,
     TableScope,
     TableScopeCounts,
@@ -221,6 +223,15 @@ class TableOperations(Operations):
         items, total = await virtual_table_repo.list_tables_visible(
             self.db, where=where, sort=sort, skip=skip, limit=limit
         )
+        summaries = await self._list_items(ctx, items)
+        return TableList(
+            items=summaries,
+            total=total,
+            scopes=TableScopeCounts(**{scope.value: count for scope, count in counts.items()}),
+        )
+
+    async def _list_items(self, ctx: AuthContext, items: list[VirtualTable]) -> list[TableListItem]:
+        """A page of tables as the catalog lists them, each fact read for the whole page."""
         # One grant query for the whole page rather than one per row: `_can_edit`
         # is right for a single table, but a page of fifty would cost fifty
         # queries for a caller whose role alone does not already reach
@@ -232,7 +243,7 @@ class TableOperations(Operations):
         )
         columns = await virtual_table_repo.current_columns(self.db, tables=items)
         facts = await home_facts(self.db, ctx, items)
-        summaries = [
+        return [
             TableListItem.model_validate(
                 {
                     **TableSummary.model_validate(item).model_dump(),
@@ -249,11 +260,52 @@ class TableOperations(Operations):
             )
             for item in items
         ]
-        return TableList(
-            items=summaries,
-            total=total,
-            scopes=TableScopeCounts(**{scope.value: count for scope, count in counts.items()}),
+
+    async def pinned_tables(self, ctx: AuthContext) -> TablePins:
+        """The caller's pinned tables they may still open, in their order.
+
+        A pin on a table they lost access to, or that was archived, is left out
+        rather than refused: it grants nothing, and pinning again replaces it.
+        """
+        pinned = await table_home_repo.pinned_table_ids(
+            self.db, organization_id=ctx.organization_id, user_id=ctx.subject_id
         )
+        if not pinned:
+            return TablePins(items=[])
+        shared = await visible_resource_ids(
+            self.db, ctx, resource_type=TABLE, perm=Perm.TABLES_VIEW
+        )
+        managed, excluded = await table_audience(self.db, ctx)
+        where = virtual_table_repo.visible_tables_where(
+            organization_id=ctx.organization_id,
+            user_id=ctx.subject_id,
+            see_all=shared is None,
+            shared_ids=shared or [],
+            managed_ids=managed,
+            excluded_ids=excluded,
+        )
+        items, _total = await virtual_table_repo.list_tables_visible(
+            self.db, where=[*where, VirtualTable.id.in_(pinned)], limit=len(pinned)
+        )
+        order = {table_id: position for position, table_id in enumerate(pinned)}
+        items.sort(key=lambda item: order[item.id])
+        return TablePins(items=await self._list_items(ctx, items))
+
+    async def pin_tables(self, ctx: AuthContext, data: TablePinsUpdate) -> TablePins:
+        """Replace the caller's pins with these tables, in this order.
+
+        Each must be a table the caller may open now: a pin to one they cannot
+        see is refused as not found, the answer any other read of it gets.
+        """
+        for table_id in data.table_ids:
+            await self._load_table(ctx, table_id, Perm.TABLES_VIEW)
+        await table_home_repo.replace_pins(
+            self.db,
+            organization_id=ctx.organization_id,
+            user_id=ctx.subject_id,
+            table_ids=data.table_ids,
+        )
+        return await self.pinned_tables(ctx)
 
     async def describe_table(self, ctx: AuthContext, table_id: UUID) -> TableRead:
         """One table with the columns of its current schema."""
