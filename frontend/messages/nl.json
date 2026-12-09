@@ -2440,7 +2440,10 @@
       "previewingVisual": "Een visual bekijken",
       "previewVisual": "Een visual bekijken",
       "presentingFile": "Bestand tonen…",
-      "presentedFile": "Bestand getoond"
+      "presentedFile": "Bestand getoond",
+      "approveArchiveSkillFork": "Fork {fork} van skill {skill} archiveren",
+      "approveDeactivateChannelBot": "Kanaalbot {bot} uitschakelen",
+      "approveArchiveWatch": "Je bewaking {watch} archiveren"
     },
     "turnWasStopped": "gestopt",
     "unfavourite": "Uit favorieten verwijderen",

@@ -11612,7 +11612,10 @@
       "transferringProjectFile": "Proje dosyası aktarılıyor…",
       "transferredProjectFile": "Proje dosyası aktarıldı",
       "presentingFile": "Dosya gösteriliyor…",
-      "presentedFile": "Dosya gösterildi"
+      "presentedFile": "Dosya gösterildi",
+      "approveArchiveSkillFork": "{skill} skill'inin {fork} forkunu arşivle",
+      "approveDeactivateChannelBot": "{bot} kanal botunu kapat",
+      "approveArchiveWatch": "{watch} watch'unuzu arşivle"
     },
     "turnWasStopped": "durduruldu",
     "unfavourite": "Favorilerden çıkar",

@@ -2436,7 +2436,10 @@
       "transferringProjectFile": "Projektdatei wird übertragen…",
       "transferredProjectFile": "Projektdatei übertragen",
       "presentingFile": "Datei wird angezeigt…",
-      "presentedFile": "Datei angezeigt"
+      "presentedFile": "Datei angezeigt",
+      "approveArchiveSkillFork": "Fork {fork} des Skills {skill} archivieren",
+      "approveDeactivateChannelBot": "Kanal-Bot {bot} ausschalten",
+      "approveArchiveWatch": "Ihre Beobachtung {watch} archivieren"
     },
     "turnWasStopped": "gestoppt",
     "unfavourite": "Aus den Favoriten entfernen",

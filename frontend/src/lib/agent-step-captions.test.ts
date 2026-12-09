@@ -172,6 +172,15 @@ describe("approvalSummary for the platform's own tools", () => {
     expect(
       approvalSummary(null, { name: "Old docs", duration: "never" }, t, "agenticos_keep_resource"),
     ).toBe("Keep Old docs until someone stops it");
+    expect(
+      approvalSummary(null, { fork: "eu", skill: "Refunds" }, t, "agenticos_archive_skill_fork"),
+    ).toBe("Archive fork eu of skill Refunds");
+    expect(approvalSummary(null, { bot: "Help desk" }, t, "agenticos_deactivate_channel_bot")).toBe(
+      "Switch off channel bot Help desk",
+    );
+    expect(approvalSummary(null, { watch: "Invoices" }, t, "agenticos_archive_watch")).toBe(
+      "Archive your watch Invoices",
+    );
   });
 
   it("warns which agents will skip an archived knowledge base, skill or MCP server", () => {

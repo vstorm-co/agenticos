@@ -2440,7 +2440,10 @@
       "transferringProjectFile": "Transferring project file…",
       "transferredProjectFile": "Project file transferred",
       "presentingFile": "Showing file…",
-      "presentedFile": "File shown"
+      "presentedFile": "File shown",
+      "approveArchiveSkillFork": "Archive fork {fork} of skill {skill}",
+      "approveDeactivateChannelBot": "Switch off channel bot {bot}",
+      "approveArchiveWatch": "Archive your watch {watch}"
     },
     "turnWasStopped": "stopped",
     "unfavourite": "Remove from favourites",

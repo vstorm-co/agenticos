@@ -1321,7 +1321,10 @@
       "transferringProjectFile": "Przesyłanie pliku projektu…",
       "transferredProjectFile": "Plik projektu przesłany",
       "presentingFile": "Pokazywanie pliku…",
-      "presentedFile": "Pokazano plik"
+      "presentedFile": "Pokazano plik",
+      "approveArchiveSkillFork": "Zarchiwizować fork {fork} skilla {skill}",
+      "approveDeactivateChannelBot": "Wyłączyć bota kanału {bot}",
+      "approveArchiveWatch": "Zarchiwizować twoją obserwację {watch}"
     },
     "turnWasStopped": "zatrzymano",
     "unfavourite": "Usuń z ulubionych",

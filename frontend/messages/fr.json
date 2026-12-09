@@ -2388,7 +2388,10 @@
       "previewingVisual": "Prévisualisation d’un visuel",
       "previewVisual": "Prévisualiser un visuel",
       "presentingFile": "Affichage du fichier…",
-      "presentedFile": "Fichier affiché"
+      "presentedFile": "Fichier affiché",
+      "approveArchiveSkillFork": "Archiver le fork {fork} du skill {skill}",
+      "approveDeactivateChannelBot": "Désactiver le bot de canal {bot}",
+      "approveArchiveWatch": "Archiver votre veille {watch}"
     },
     "turnWasStopped": "arrêté",
     "unfavourite": "Retirer des favoris",

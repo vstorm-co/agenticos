@@ -2413,7 +2413,10 @@
       "transferringProjectFile": "Đang chuyển tệp dự án…",
       "transferredProjectFile": "Đã chuyển tệp dự án",
       "presentingFile": "Đang hiển thị tệp…",
-      "presentedFile": "Đã hiển thị tệp"
+      "presentedFile": "Đã hiển thị tệp",
+      "approveArchiveSkillFork": "Lưu trữ fork {fork} của skill {skill}",
+      "approveDeactivateChannelBot": "Tắt bot kênh {bot}",
+      "approveArchiveWatch": "Lưu trữ mục theo dõi {watch} của bạn"
     },
     "turnWasStopped": "đã dừng",
     "unfavourite": "Bỏ khỏi mục yêu thích",

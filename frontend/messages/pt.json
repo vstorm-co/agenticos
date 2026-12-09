@@ -2440,7 +2440,10 @@
       "previewingVisual": "Visualizando um visual",
       "previewVisual": "Visualizar um visual",
       "presentingFile": "A mostrar ficheiro…",
-      "presentedFile": "Ficheiro mostrado"
+      "presentedFile": "Ficheiro mostrado",
+      "approveArchiveSkillFork": "Arquivar o fork {fork} do skill {skill}",
+      "approveDeactivateChannelBot": "Desativar o bot de canal {bot}",
+      "approveArchiveWatch": "Arquivar o seu monitoramento {watch}"
     },
     "turnWasStopped": "interrompido",
     "unfavourite": "Remover dos favoritos",

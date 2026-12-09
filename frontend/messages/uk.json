@@ -2413,7 +2413,10 @@
       "previewingVisual": "Перегляд візуалізації",
       "previewVisual": "Переглянути візуалізацію",
       "presentingFile": "Показ файлу…",
-      "presentedFile": "Файл показано"
+      "presentedFile": "Файл показано",
+      "approveArchiveSkillFork": "Архівувати відгалуження {fork} навички {skill}",
+      "approveDeactivateChannelBot": "Вимкнути бота каналу {bot}",
+      "approveArchiveWatch": "Архівувати ваше спостереження {watch}"
     },
     "turnWasStopped": "зупинено",
     "unfavourite": "Вилучити з улюблених",
