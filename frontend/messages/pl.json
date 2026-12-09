@@ -8980,6 +8980,10 @@
       "workflows-review-banner": {
         "title": "Warto zajrzeć",
         "body": "Porządki liczą opublikowane workflowy, których nic od dawna nie uruchomiło, i szkice, których nikt nie opublikował. Przegląd je pokazuje; nic się nie zmienia, dopóki nie zdecydujesz."
+      },
+      "skill-archived-forks": {
+        "title": "Zarchiwizowane forki",
+        "body": "Fork, którego nikt nie używa, można zarchiwizować. Otwórz tę listę, by zobaczyć zarchiwizowane i przywrócić jeden z nich: znów przyjmuje nowe wersje, a agenty można na niego z powrotem przenieść."
       }
     },
     "chooseLanguage": "Język",

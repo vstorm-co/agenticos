@@ -6953,6 +6953,10 @@
       "workflows-review-banner": {
         "title": "Einen Blick wert",
         "body": "Die Aufräumhilfe zählt veröffentlichte Workflows, die seit einer Weile nichts gestartet hat, und Entwürfe, die niemand veröffentlicht hat. Prüfen zeigt sie; nichts ändert sich, bis du handelst."
+      },
+      "skill-archived-forks": {
+        "title": "Archivierte Forks",
+        "body": "Einen Fork, den niemand nutzt, können Sie archivieren. Öffnen Sie diese Liste, um die archivierten zu sehen und einen wiederherzustellen: Er nimmt wieder neue Versionen an, und Agents lassen sich wieder auf ihn verschieben."
       }
     },
     "chooseLanguage": "Sprache",

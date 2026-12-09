@@ -6801,6 +6801,10 @@
       "workflows-review-banner": {
         "title": "À regarder",
         "body": "Le ménage compte les workflows publiés que rien n'a démarrés depuis un moment et les brouillons que personne n'a publiés. Examiner les affiche ; rien ne change tant que vous n'agissez pas."
+      },
+      "skill-archived-forks": {
+        "title": "Forks archivés",
+        "body": "Un fork que personne n'utilise peut être archivé. Ouvrez cette liste pour voir les forks archivés et en restaurer un : il accepte à nouveau de nouvelles versions et les agents peuvent y être replacés."
       }
     },
     "chooseLanguage": "Langue",

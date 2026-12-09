@@ -7023,6 +7023,10 @@
       "workflows-review-banner": {
         "title": "Vale a pena ver",
         "body": "A limpeza conta os workflows publicados que nada iniciou há algum tempo e os rascunhos que ninguém publicou. Revisar mostra-os; nada muda até você agir."
+      },
+      "skill-archived-forks": {
+        "title": "Forks arquivados",
+        "body": "Um fork que ninguém usa pode ser arquivado. Abra esta lista para ver os arquivados e restaurar um: ele volta a receber novas versões e os agents podem ser movidos de volta para ele."
       }
     },
     "chooseLanguage": "Idioma",

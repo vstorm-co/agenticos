@@ -22,7 +22,7 @@ export function ArchivedForks({ skillId, canRestore }: { skillId: string; canRes
   const restore = useSkillForkUnarchive();
   return (
     <NativeDisclosure onToggle={(event) => setOpen(event.currentTarget.open)}>
-      <summary>{t("title")}</summary>
+      <summary data-tour="skill-archived-forks">{t("title")}</summary>
       <div className="mt-2 space-y-2 text-sm">
         {error ? (
           <p className="text-destructive">{getErrorMessage(error, tErrors)}</p>

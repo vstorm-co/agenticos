@@ -10690,6 +10690,10 @@
       "workflows-review-banner": {
         "title": "Göz atmaya değer",
         "body": "Temizlik, bir süredir hiçbir şeyin başlatmadığı yayımlanmış workflow'ları ve kimsenin yayımlamadığı taslakları sayar. İncele onları gösterir; siz bir şey yapana kadar hiçbir şey değişmez."
+      },
+      "skill-archived-forks": {
+        "title": "Arşivlenen forklar",
+        "body": "Kimsenin kullanmadığı bir fork arşivlenebilir. Arşivlenenleri görmek ve birini geri yüklemek için bu listeyi açın: yeniden yeni sürümler alır ve agent'lar tekrar ona taşınabilir."
       }
     }
   },

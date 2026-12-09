@@ -7100,6 +7100,10 @@
       "workflows-review-banner": {
         "title": "Đáng xem",
         "body": "Dọn dẹp đếm các quy trình đã xuất bản lâu rồi không có gì khởi chạy và các bản nháp không ai xuất bản. Xem lại sẽ hiện chúng; không có gì thay đổi cho đến khi bạn hành động."
+      },
+      "skill-archived-forks": {
+        "title": "Các fork đã lưu trữ",
+        "body": "Một fork không ai dùng có thể được lưu trữ. Mở danh sách này để xem các fork đã lưu trữ và khôi phục một fork: nó lại nhận phiên bản mới và các agent có thể được chuyển trở lại."
       }
     },
     "chooseLanguage": "Ngôn ngữ",

@@ -7139,6 +7139,10 @@
       "workflows-review-banner": {
         "title": "Worth a look",
         "body": "Housekeeping counts the published workflows nothing has started for a while and the drafts nobody published. Review shows them; nothing changes until you act."
+      },
+      "skill-archived-forks": {
+        "title": "Forks you archived",
+        "body": "A fork nobody uses can be archived. Open this list to see the archived ones and Restore one: it takes new versions again and agents can be moved back onto it."
       }
     },
     "chooseLanguage": "Language",

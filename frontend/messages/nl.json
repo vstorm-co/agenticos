@@ -7023,6 +7023,10 @@
       "workflows-review-banner": {
         "title": "Het bekijken waard",
         "body": "Opruimen telt gepubliceerde workflows die al een tijd niets heeft gestart en concepten die niemand heeft gepubliceerd. Bekijken toont ze; er verandert niets tot je iets doet."
+      },
+      "skill-archived-forks": {
+        "title": "Gearchiveerde forks",
+        "body": "Een fork die niemand gebruikt, kun je archiveren. Open deze lijst om de gearchiveerde te zien en er een te herstellen: die neemt weer nieuwe versies aan en agents kunnen er weer naartoe worden verplaatst."
       }
     },
     "chooseLanguage": "Taal",
