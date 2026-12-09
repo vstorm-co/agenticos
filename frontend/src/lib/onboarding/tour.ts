@@ -1361,9 +1361,8 @@ export const TOUR_STEPS: readonly TourStep[] = [
   {
     id: "kb-ingestion",
     page: KB_DETAIL,
-    target: "kb-ingestion",
-    activate: "kb-tab-ingestion",
-    permission: Perm.collectionsView,
+    target: "kb-edit",
+    permission: Perm.collectionsEdit,
   },
   {
     id: "kb-sync",

@@ -146,6 +146,10 @@ test("an agent goes from a stored key to a run with a cost", async ({ page, brow
   await page.locator('[id$="-add-model-id"]:visible').click();
   await page.getByPlaceholder("Search models…").fill(PROVIDER_MODEL);
   await page.getByRole("option", { name: new RegExp(`^(Use )?${PROVIDER_MODEL}\\b`) }).click();
+  // The model list is a modal popover: until it has closed, the rest of the
+  // dialog is hidden from the accessibility tree, and a role query below would
+  // read the connection settings as absent.
+  await expect(page.getByPlaceholder("Search models…")).toBeHidden();
 
   // Bound to the key stored in step 1 rather than to whichever one the
   // organization had already: the point of this journey is that *that* key is

@@ -36,8 +36,9 @@ listing, which is why the stream was not worth rebuilding.
 """
 
 from typing import Any
+from uuid import UUID
 
-from fastapi import APIRouter, Depends, File, Form, Query, UploadFile, status
+from fastapi import APIRouter, Depends, File, Form, Query, Response, UploadFile, status
 
 from app.api.deps import (
     Auth,
@@ -53,7 +54,7 @@ from app.api.deps import (
     require,
 )
 from app.api.public_api import INTERNAL, PUBLIC
-from app.api.routes.v1._stored_bytes import stored_file_response
+from app.api.routes.v1._stored_bytes import picture_response, stored_file_response
 from app.core.exceptions import BadRequestError, NotFoundError
 from app.core.field_errors import refused_field
 from app.core.permissions import Perm
@@ -168,6 +169,21 @@ async def get_supported_formats_endpoint(
     collection set to LlamaParse advertised only what PyMuPDF reads.
     """
     return {"parser": parser.value, "formats": sorted(get_supported_formats(parser.value))}
+
+
+@router.get("/pictures/{picture_id}", response_model=None)
+async def get_document_picture(
+    picture_id: UUID, rag_doc_svc: RAGDocumentSvc, ctx: Auth
+) -> Response:
+    """A picture from a knowledge base document, by the id its description tag names.
+
+    The id is the one the indexed text names it by, `<image_description id="...">`,
+    and the one an answer shows it with, `![caption](picture:<id>)`. The caller
+    must be able to read the knowledge base the document is in; a picture out of
+    reach is not found.
+    """
+    storage_path, mime_type = await rag_doc_svc.readable_picture_file(ctx, picture_id)
+    return await picture_response(storage_path, mime_type)
 
 
 @router.get(
@@ -551,6 +567,31 @@ async def retry_ingestion(
     override = None if body is None else (body.ingestion_override or IngestionOverride())
     doc = await rag_doc_svc.retry_ingestion(str(tracked.id), override=override)
     return RAGRetryResponse(id=str(doc.id), status="processing", message="Retry queued")
+
+
+@router.post(
+    "/documents/{doc_id}/parse",
+    response_model=RAGRetryResponse,
+    status_code=status.HTTP_202_ACCEPTED,
+)
+async def parse_document(
+    doc_id: str,
+    rag_doc_svc: RAGDocumentSvc,
+    access: CollectionAccessSvc,
+    ctx: Auth,
+    body: RAGRetryRequest | None = None,
+) -> Any:
+    """Parse a stored original for a preview, with document edit access; nothing is indexed.
+
+    It parses as an index would, with the collection's settings as they are now
+    and a body's `ingestion_override` as on retry. The document's `parse_state`
+    goes `parsing`, then `parsed` - its parsed content is then readable - or
+    `failed`, with the reason in `error_message`.
+    """
+    tracked = await access.writable_document(ctx, doc_id)
+    override = None if body is None else (body.ingestion_override or IngestionOverride())
+    doc = await rag_doc_svc.request_parse(str(tracked.id), override=override)
+    return RAGRetryResponse(id=str(doc.id), status="parsing", message="Parse queued")
 
 
 @router.get(

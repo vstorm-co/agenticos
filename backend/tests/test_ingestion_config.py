@@ -11,8 +11,9 @@ import uuid
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
+from pydantic import ValidationError
 
-from app.core.exceptions import BadRequestError, NotFoundError
+from app.core.exceptions import BadRequestError
 from app.core.permissions import AuthContext, OrgRoleName
 from app.core.secret_kinds import ApiKeySecret, SecretKind, seal_secret
 from app.core.vault import VaultScope
@@ -28,6 +29,7 @@ from app.services.ingestion_config import (
     LiteParseOutputFormat,
     LlamaParseTier,
     PdfParserName,
+    PyMuPDFOutputFormat,
     chosen_embedding,
     deployment_defaults,
     parse_override,
@@ -35,7 +37,8 @@ from app.services.ingestion_config import (
 )
 from app.services.knowledge_base import KnowledgeBaseService
 from app.services.rag.docling import DoclingTarget
-from app.services.rag.image_describer import PydanticAIImageDescriber
+from app.services.rag.documents import PyMuPDFParser
+from app.services.rag.image_describer import DeferredDescriber, PydanticAIImageDescriber
 
 pytestmark = pytest.mark.anyio
 
@@ -184,6 +187,13 @@ class TestWhatAnOverrideChanges:
         assert merged.chunking_strategy is ChunkingStrategy.RECURSIVE
         assert base.pdf_parser is PdfParserName.PYMUPDF
 
+    def test_the_structured_strategy_is_a_strategy_and_reaches_the_pipeline(self) -> None:
+        config = IngestionConfig(chunking_strategy=ChunkingStrategy.STRUCTURED)
+
+        assert IngestionConfig.model_validate(config.model_dump(mode="json")) == config
+        assert ChunkingStrategy("structured") is ChunkingStrategy.STRUCTURED
+        assert rag_settings_for(config).chunking_strategy == "structured"
+
     def test_the_image_group_merges_field_by_field(self) -> None:
         """Overriding the prompt must not silently drop the chosen profile."""
         profile_id = uuid.uuid4()
@@ -294,6 +304,112 @@ class TestWhatTheDeploymentSeedsANewCollectionWith:
         assert seeded.liteparse_output_format is LiteParseOutputFormat.MARKDOWN
         assert seeded.auto_ocr is True
         assert seeded.max_pages == 1000
+
+    def test_pymupdf_defaults_to_markdown_so_its_tables_come_out_as_tables(self) -> None:
+        assert deployment_defaults().pymupdf_output_format is PyMuPDFOutputFormat.MARKDOWN
+        assert IngestionConfig().pymupdf_output_format is PyMuPDFOutputFormat.MARKDOWN
+
+    def test_a_stored_configuration_with_no_such_key_reads_markdown(self) -> None:
+        """Collections saved before the setting existed hold JSONB without it."""
+        stored = IngestionConfig().model_dump(mode="json", exclude={"pymupdf_output_format"})
+
+        assert IngestionConfig.model_validate(stored).pymupdf_output_format == "markdown"
+
+    def test_the_format_survives_a_dump_and_a_load(self) -> None:
+        config = IngestionConfig(pymupdf_output_format=PyMuPDFOutputFormat.TEXT)
+
+        restored = IngestionConfig.model_validate(config.model_dump(mode="json"))
+
+        assert restored.pymupdf_output_format is PyMuPDFOutputFormat.TEXT
+
+    def test_an_override_can_choose_plain_text_and_inherits_otherwise(self) -> None:
+        base = IngestionConfig()
+
+        assert (
+            IngestionOverride(pymupdf_output_format=PyMuPDFOutputFormat.TEXT)
+            .applied_to(base)
+            .pymupdf_output_format
+            == "text"
+        )
+        assert IngestionOverride(chunk_size=300).applied_to(base).pymupdf_output_format == (
+            "markdown"
+        )
+        assert not IngestionOverride(pymupdf_output_format=PyMuPDFOutputFormat.TEXT).is_empty
+
+    def test_an_override_off_the_form_names_the_format(self) -> None:
+        override = parse_override('{"pymupdf_output_format": "text"}')
+
+        assert override is not None
+        assert override.pymupdf_output_format is PyMuPDFOutputFormat.TEXT
+
+    def test_the_format_reaches_the_parser_settings(self) -> None:
+        settings = rag_settings_for(IngestionConfig(pymupdf_output_format="text"))
+
+        assert settings.pdf_parser.pymupdf_output_format == "text"
+        assert rag_settings_for(IngestionConfig()).pdf_parser.pymupdf_output_format == "markdown"
+
+    def test_pymupdf_removes_headers_and_footers_unless_switched_off(self) -> None:
+        stored = IngestionConfig().model_dump(
+            mode="json", exclude={"pymupdf_remove_headers_footers"}
+        )
+
+        assert IngestionConfig.model_validate(stored).pymupdf_remove_headers_footers is True
+        assert rag_settings_for(IngestionConfig()).pdf_parser.pymupdf_remove_headers_footers
+        off = IngestionConfig(pymupdf_remove_headers_footers=False)
+        assert not rag_settings_for(off).pdf_parser.pymupdf_remove_headers_footers
+
+    def test_an_override_can_keep_headers_and_footers_and_inherits_otherwise(self) -> None:
+        override = parse_override('{"pymupdf_remove_headers_footers": false}')
+
+        assert override is not None
+        assert not override.is_empty
+        assert override.applied_to(IngestionConfig()).pymupdf_remove_headers_footers is False
+        assert (
+            IngestionOverride(chunk_size=300)
+            .applied_to(IngestionConfig())
+            .pymupdf_remove_headers_footers
+        )
+
+    def test_the_minimum_picture_size_defaults_to_half_a_percent(self) -> None:
+        assert IngestionConfig().image_description.min_image_area_percent == 0.5
+        assert rag_settings_for(IngestionConfig()).min_image_area_percent == 0.5
+
+    @pytest.mark.parametrize("value", [-0.1, 100.1])
+    def test_the_minimum_picture_size_is_a_percentage(self, value: float) -> None:
+        with pytest.raises(ValidationError):
+            ImageDescription(min_image_area_percent=value)
+
+    @pytest.mark.parametrize("value", [0, 100])
+    def test_the_bounds_are_allowed(self, value: float) -> None:
+        assert ImageDescription(min_image_area_percent=value).min_image_area_percent == value
+
+    def test_an_upload_can_change_the_minimum_and_otherwise_inherits_it(self) -> None:
+        base = IngestionConfig(image_description=ImageDescription(min_image_area_percent=3))
+
+        changed = IngestionOverride(
+            image_description=ImageDescriptionOverride(min_image_area_percent=0)
+        ).applied_to(base)
+
+        assert changed.image_description.min_image_area_percent == 0
+        assert (
+            IngestionOverride(image_description=ImageDescriptionOverride(prompt="x"))
+            .applied_to(base)
+            .image_description.min_image_area_percent
+            == 3
+        )
+        assert rag_settings_for(changed).min_image_area_percent == 0
+
+    def test_the_retired_keeping_switch_is_refused(self) -> None:
+        """Descriptions are always kept now; a form still sending the switch is told so."""
+        with pytest.raises(ValidationError):
+            ImageDescriptionOverride.model_validate({"cache_descriptions": True})
+
+    def test_an_override_off_the_form_names_the_minimum(self) -> None:
+        override = parse_override('{"image_description": {"min_image_area_percent": 2.5}}')
+
+        assert override is not None
+        assert override.image_description is not None
+        assert override.image_description.min_image_area_percent == 2.5
 
     def test_image_description_starts_off_whatever_the_environment_said(self) -> None:
         """It now costs a model profile the organization pays for; that is a choice."""
@@ -416,10 +532,99 @@ class TestResolvingTheModelThatReadsImages:
         follows, and for the same reason: a model nobody chose is one somebody
         else's change can swap underneath the collection.
         """
-        with pytest.raises(NotFoundError):
+        with pytest.raises(BadRequestError, match="no model chosen"):
             await IngestionConfigService(_db()).resolved_image_model(
                 ORG, IngestionConfig(describe_images=True)
             )
+
+
+class TestAModelThatReadsScans:
+    """PyMuPDF reads a scanned page through the image model; the others OCR alone."""
+
+    @pytest.mark.parametrize(
+        ("config", "reads"),
+        [
+            (IngestionConfig(), False),
+            (IngestionConfig(ocr=True), True),
+            (IngestionConfig(describe_images=True), True),
+            (IngestionConfig(ocr=True, pdf_parser=PdfParserName.LITEPARSE), False),
+        ],
+        ids=["neither", "pymupdf-ocr", "pictures", "liteparse-ocr"],
+    )
+    def test_which_configurations_need_the_model(self, config: IngestionConfig, reads: bool):
+        assert config.reads_with_model is reads
+
+    async def test_ocr_alone_builds_the_model_but_extracts_no_pictures(self) -> None:
+        profile, credential = _profile_and_credential()
+        config = IngestionConfig(
+            ocr=True, image_description=ImageDescription(model_profile_id=profile.id)
+        )
+        patches = _resolving_to(profile, credential)
+        with patches[0], patches[1]:
+            service = IngestionConfigService(_db())
+            processor = await service.build_processor(ORG, config)
+            resolved = await service.resolved_image_model(ORG, config)
+
+        assert resolved == "openai:gpt-4.1"
+        assert isinstance(processor.image_describer, PydanticAIImageDescriber)
+        parser = processor.pdf_parser
+        assert isinstance(parser, PyMuPDFParser)
+        assert parser._image_describer is processor.image_describer
+        assert parser._pictures is False
+
+    async def test_describing_pictures_extracts_them(self) -> None:
+        profile, credential = _profile_and_credential()
+        config = IngestionConfig(
+            describe_images=True, image_description=ImageDescription(model_profile_id=profile.id)
+        )
+        patches = _resolving_to(profile, credential)
+        with patches[0], patches[1]:
+            processor = await IngestionConfigService(_db()).build_processor(ORG, config)
+
+        parser = processor.pdf_parser
+        assert isinstance(parser, PyMuPDFParser)
+        assert parser._pictures is True
+
+    async def test_a_preview_resolves_the_model_and_asks_it_nothing(self) -> None:
+        profile, credential = _profile_and_credential()
+        config = IngestionConfig(
+            describe_images=True, image_description=ImageDescription(model_profile_id=profile.id)
+        )
+        patches = _resolving_to(profile, credential)
+        with patches[0], patches[1]:
+            processor = await IngestionConfigService(_db()).build_processor(
+                ORG, config, defer_model=True
+            )
+
+        assert isinstance(processor.image_describer, DeferredDescriber)
+        parser = processor.pdf_parser
+        assert isinstance(parser, PyMuPDFParser)
+        assert parser._pictures is True
+
+    @pytest.mark.parametrize(
+        ("config", "says"),
+        [
+            (IngestionConfig(ocr=True), "turn OCR off"),
+            (IngestionConfig(describe_images=True), "describes pictures"),
+        ],
+        ids=["pymupdf-ocr", "pictures"],
+    )
+    async def test_no_model_chosen_is_refused_as_the_collections_setting(
+        self, config: IngestionConfig, says: str
+    ) -> None:
+        """There is no organization default, and "this agent has no model" names
+        the wrong thing: the refusal says which setting asked for a model."""
+        service = IngestionConfigService(_db())
+
+        with pytest.raises(BadRequestError) as resolved:
+            await service.resolved_image_model(ORG, config)
+        with pytest.raises(BadRequestError) as built:
+            await service.build_describer(ORG, config)
+
+        assert says in resolved.value.message
+        assert "Read by a model" in resolved.value.message
+        assert resolved.value.details["fields"][0]["field"] == "model_profile_id"
+        assert built.value.message == resolved.value.message
 
 
 class TestTheEmbeddingModelACollectionWasBuiltWith:
@@ -754,6 +959,37 @@ class TestBuildingWhatActuallyRuns:
         assert describer.prompt == "read the axis labels"
         assert describer.model_settings == {"temperature": 0.3}
 
+    async def test_the_cache_and_the_store_reach_a_processor_that_asks_the_model(
+        self,
+    ) -> None:
+        profile, credential = _profile_and_credential()
+        cache, store = MagicMock(), MagicMock()
+        config = IngestionConfig(
+            describe_images=True, image_description=ImageDescription(model_profile_id=profile.id)
+        )
+        patches = _resolving_to(profile, credential)
+
+        with patches[0], patches[1]:
+            indexing = await IngestionConfigService(_db()).build_processor(
+                ORG, config, description_cache=cache, picture_store=store
+            )
+            previewing = await IngestionConfigService(_db()).build_processor(
+                ORG, config, description_cache=cache, picture_store=store, defer_model=True
+            )
+
+        assert indexing.description_cache is cache
+        assert indexing.picture_store is store
+        assert previewing.description_cache is None
+        assert previewing.picture_store is None
+
+    async def test_nothing_is_kept_for_a_collection_that_describes_nothing(self) -> None:
+        processor = await IngestionConfigService(_db()).build_processor(
+            ORG, IngestionConfig(), description_cache=MagicMock(), picture_store=MagicMock()
+        )
+
+        assert processor.description_cache is None
+        assert processor.picture_store is None
+
     async def test_an_ingestion_with_no_organization_is_refused_not_downgraded(self) -> None:
         """A document indexed with its diagrams silently missing looks exactly
         like a document that never had any."""
@@ -794,7 +1030,15 @@ def _docling_config(connection: uuid.UUID | None = None) -> IngestionConfig:
 class _RecordingProcessor:
     """Stands in for `DocumentProcessor` where a test reads only the settings it was given."""
 
-    def __init__(self, *, settings, image_describer, parser_task_store=None) -> None:
+    def __init__(
+        self,
+        *,
+        settings,
+        image_describer,
+        parser_task_store=None,
+        description_cache=None,
+        picture_store=None,
+    ) -> None:
         self.settings = settings
 
 
@@ -1172,3 +1416,8 @@ async def test_only_new_keyed_docling_binding_requires_connection_permission(
             assert result == config
         if retained:
             visible.assert_not_awaited()
+
+
+def test_an_upload_cannot_send_a_null_minimum_picture_size() -> None:
+    with pytest.raises(ValidationError):
+        ImageDescriptionOverride.model_validate({"min_image_area_percent": None})

@@ -8,15 +8,15 @@ view's config without either block stays valid, since both are optional.
 Downgrade refuses while a calendar or timeline view exists, rather than deleting
 views a person saved: remove them first.
 
-Revision ID: 0425_calendar_timeline_views
-Revises: 0421_max_agents_per_chat
+Revision ID: 0427_calendar_timeline_views
+Revises: 0426_rag_document_parse_dispatch
 Create Date: 2026-12-08
 """
 
 from alembic import op
 
-revision: str = "0425_calendar_timeline_views"
-down_revision: str = "0421_max_agents_per_chat"
+revision: str = "0427_calendar_timeline_views"
+down_revision: str = "0426_rag_document_parse_dispatch"
 branch_labels: None = None
 depends_on: None = None
 

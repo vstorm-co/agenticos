@@ -1,7 +1,7 @@
 ---
 title: Retrieval-Evaluierung
 description: Ein Fragenkatalog mit bekannten Antworten über die AgenticOS-Doku und ein Harness, der das Retrieval darauf misst, nach Kategorie, top_k und Abfrageerweiterung.
-source_sha: "cc72beabc60f"
+source_sha: "5d995318b619"
 ---
 
 # Retrieval-Evaluierung { #retrieval-evaluation }
@@ -146,7 +146,7 @@ Die Optionen:
 | `--mode` | `off` | Wiederholbar. `off`, `multi_query` oder `hyde`, das `query_analysis_mode` der Capability |
 | `--chunk-size` | `2500` | Zeichen je Chunk, wie die Ingestion-Einstellungen einer Collection sie setzen |
 | `--chunk-overlap` | `200` | Zeichen, die ein Chunk vom vorigen wiederholt. Muss kleiner als `--chunk-size` sein |
-| `--chunking-strategy` | `recursive` | `recursive`, `markdown` oder `fixed` |
+| `--chunking-strategy` | `recursive` | `recursive`, `markdown`, `fixed` oder `structured` |
 | `--max-variants` | `3` | Umformulierungen, die `multi_query` hinzufügen darf, 1–5 |
 | `--locale` | `en`, `pl` | Wiederholbar. Die indexierten Sprachen; muss die jeder `cross_language`-Frage enthalten |
 | `--embedding-model` | `text-embedding-3-small` | Jedes Modell aus dem Embedding-Katalog, oder ein anderes mit `--embedding-dim` |

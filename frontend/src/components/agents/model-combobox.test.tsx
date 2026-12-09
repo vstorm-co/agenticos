@@ -168,3 +168,14 @@ it("blocks repeat catalog refresh while a read is pending", async () => {
   await userEvent.click(button);
   expect(refresh).not.toHaveBeenCalled();
 });
+
+it("holds its own scroll lock, so a dialog around it does not swallow the wheel", async () => {
+  // Portalled outside a dialog's content, the list met the dialog's scroll
+  // lock, which cancels wheel events outside it: the list could be dragged but
+  // not scrolled. A modal popover locks scroll with the list inside.
+  mount();
+
+  await userEvent.click(screen.getByRole("combobox"));
+
+  expect(document.body).toHaveAttribute("data-scroll-locked");
+});

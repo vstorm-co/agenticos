@@ -266,6 +266,7 @@ class TestTheSweep:
         assert sql.startswith("SELECT rag_documents.id")
         assert "rag_documents.id IN" in sql
         assert "rag_documents.status =" in sql
+        assert "rag_documents.parse_state =" in sql
 
     async def test_the_worker_sweeps_hourly_on_a_session_of_its_own(
         self, monkeypatch: pytest.MonkeyPatch
@@ -722,6 +723,7 @@ class TestWorkerLocalS3Copies:
             organizational_unit=None,
             knowledge_base_id=None,
             storage_path="rag/handbooks/stored.md",
+            parse_state=None,
         )
         documents = MagicMock(
             get_document=AsyncMock(return_value=record),

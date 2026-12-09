@@ -11,7 +11,7 @@ export function KBDetailSkeleton({
   tab = "documents",
   showGaps = false,
 }: {
-  tab?: "documents" | "ingestion" | "sync" | "gaps";
+  tab?: "documents" | "sync" | "gaps";
   showGaps?: boolean;
 }) {
   const t = useTranslations("pages.kb");
@@ -38,12 +38,7 @@ export function KBDetailSkeleton({
         aria-hidden="true"
         className="border-border mb-2 flex min-w-0 gap-4 overflow-hidden border-b"
       >
-        {[
-          t("documents"),
-          t("howDocumentsAreRead"),
-          t("syncSources"),
-          ...(showGaps ? [gaps("tab")] : []),
-        ].map((label) => (
+        {[t("documents"), t("syncSources"), ...(showGaps ? [gaps("tab")] : [])].map((label) => (
           <span
             key={label}
             className="text-muted-foreground shrink-0 px-3 py-2 text-sm font-medium"
