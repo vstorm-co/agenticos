@@ -141,6 +141,14 @@ describe("the reported messages", () => {
     expect(state.refetch).toHaveBeenCalled();
   });
 
+  it("reads the status the filter names", async () => {
+    render(<ContentReportsSection />);
+    expect(state.reports).toHaveBeenLastCalledWith("open", true);
+    await userEvent.click(screen.getByRole("combobox", { name: "Status" }));
+    await userEvent.click(await screen.findByRole("option", { name: "Dismissed" }));
+    expect(state.reports).toHaveBeenLastCalledWith("dismissed", true);
+  });
+
   it("loads the next page of reports on request", async () => {
     const fetchNextPage = vi.fn();
     listed([REPORT], { total: 120, fetchNextPage });

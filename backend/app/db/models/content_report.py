@@ -134,9 +134,6 @@ class ContentReport(Base, TimestampMixin):
         Index("ix_content_reports_org_status", "organization_id", "status", "created_at"),
     )
 
-    def __repr__(self) -> str:
-        return f"<ContentReport(id={self.id}, reason={self.reason}, status={self.status})>"
-
 
 class MemberBlock(Base):
     """One member has blocked another in an organization."""
@@ -173,6 +170,3 @@ class MemberBlock(Base):
         ),
         CheckConstraint("blocker_user_id <> blocked_user_id", name="ck_member_block_self"),
     )
-
-    def __repr__(self) -> str:
-        return f"<MemberBlock(blocker={self.blocker_user_id}, blocked={self.blocked_user_id})>"
