@@ -31,12 +31,15 @@ Two things are versioned separately from this file and worth knowing about:
 
 - The AgenticOS agent shows a plan before a request that needs several platform writes, with `propose_plan`: each object, new, changed, reused or removed, with the exact call it will make and the weekly cost. One approval from the chat's own person then stands in for each covered step's exact call in that run, once; deletions, publishes, removals and changes to roles, visibility, credentials or spend still ask, as does any changed argument. The chat shows the plan as a card, then as a receipt ticked off as the calls complete, and the queue marks such calls approved with the plan.
 
+- **Tables** opens on a home with five tabs, each counted: Mine, Organization, Agents, Projects and Shared with me. **Start with** makes a note, calendar, roadmap, CRM or meeting-notes table with its columns and views in one step, or opens your own task board. **Pinned** keeps up to twelve tables on top with a live preview of their default view, and **Recent** lists tables by their latest change, a record write included, with what each belongs to, its views, its size and who changed it last. New API: `scope` and `sort=last_change` on `GET /tables`, `GET /tables/templates`, `template` on `POST /tables`, and `GET`/`PUT /tables/pins`.
+
 - An agent's own run can no longer decide an approval through any route: its credential is refused with the link to the queue, so a person decides. A person's own key or MCP sign-in decides as in the console.
 
 ### Upgrading
 
 - A migration widens the allowed view kinds to `calendar` and `timeline`. Downgrading it is refused while calendar or timeline views exist.
 - A migration links each tool approval decided with a plan to that plan's approval and allows `plan` as how a call was decided. Downgrading it is refused while such rows exist.
+- A migration adds `table_pins`, each person's pinned tables, and another indexes each table's records by when they last changed, which the Tables home orders by. The index build holds writes to table records until the upgrade commits.
 
 ## [1.115.0] - 2026-12-08
 

@@ -1,6 +1,6 @@
 # Virtual Tables
 
-Choose a table’s icon beside its name in the detail view. Its catalog card and dashboard row use the same mark. **Use default icon** resets it; the choice does not change columns, records or schema versions. The control follows the table’s management access, including task-board restrictions.
+Choose a table’s icon beside its name in the detail view. Its row and pinned card on the [Tables home](#tables-home) and its dashboard row use the same mark. **Use default icon** resets it; the choice does not change columns, records or schema versions. The control follows the table’s management access, including task-board restrictions.
 
 A **virtual table** is a typed table of records that an organization keeps for its
 agents, [workflows](workflows.md) and integrations: orders to reconcile, files to
@@ -61,6 +61,31 @@ the response. `null` keeps the full record; `[]` returns metadata only. Computed
 columns are evaluated before projection, so their dependencies need not be selected.
 The same records immediately appear in the console; table-trigger dispatch is
 asynchronous and never delays the CRUD response.
+
+## The Tables home { #tables-home }
+
+**Tables** opens on five tabs, each with its count: **Mine** (tables you own and your
+own task board), **Organization** (tables everyone in it can open), **Agents** (agent
+task boards and tables an agent has written to), **Projects** (project task boards
+and tables linked to a project) and **Shared with me**. A table can count in more
+than one tab. The tab is kept in the address, so a link opens it.
+
+**Start with** makes a table in one step and opens it. **Note**, **Calendar**,
+**Roadmap**, **CRM** and **Meeting notes** each bring their columns and shared views,
+the first one the default; a name already taken gets the next number. A roadmap's
+**At risk** status is yellow, which a timeline marks. **Task board** opens your own
+board instead of making another, and **Blank table** opens the column dialog.
+
+**Pinned** keeps up to twelve tables at the top, each with a small live preview in
+the shape of its default view: a board's first lanes, this week of a calendar, or
+the latest records. Pins are yours alone and grant nothing: a table you lose access
+to drops out of them. **Recent** lists the tab's tables, newest change first, a
+record write included, with what each belongs to, its views, its size and who
+changed it last, an agent named as such. Search narrows every tab.
+
+The routes behind it: `GET /tables?scope=` with `sort=last_change` and the `scopes`
+counts, `GET /tables/templates`, `POST /tables` with `template`, and
+`GET`/`PUT /tables/pins`.
 
 ## How a table is built { #how-a-table-is-built }
 
@@ -275,10 +300,9 @@ as a link. Saved views and triggers block only a column archive.
 
 An archived table's page says when it was archived. For a member who may edit the
 table, the notice carries **Restore**, which brings it back under its name; anyone
-else reads its records and is told who can restore it. The catalog lists live tables
-until **Archived included** is chosen above it. An archived table's card has a dashed
-ring round its icon, where an active table's is green; a table you can only read
-shows a small pencil mark with **Read only** as its tooltip.
+else reads its records and is told who can restore it. **Recent** on the Tables home lists
+live tables until **Archived included** is chosen above it, and marks an archived one
+**Archived**.
 
 | Action | Route | Refused with |
 |---|---|---|

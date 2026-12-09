@@ -1,10 +1,10 @@
 ---
-source_sha: "1242f7d774ed"
+source_sha: "bfd4166aed3a"
 ---
 
 # Virtual Tables { #virtual-tables }
 
-Das Tabellensymbol wählen Sie neben dem Namen in der Detailansicht. Katalogkarte und Dashboard-Zeile verwenden dasselbe Zeichen. **Standardsymbol verwenden** setzt es zurück; Spalten, Datensätze und Schemaversionen bleiben unverändert. Die Steuerung folgt dem Verwaltungsrecht der Tabelle, einschließlich der Einschränkungen von Aufgabenboards.
+Das Tabellensymbol wählen Sie neben dem Namen in der Detailansicht. Ihre Zeile und angeheftete Karte auf der [Tabellen-Startseite](#tables-home) sowie die Dashboard-Zeile verwenden dasselbe Zeichen. **Standardsymbol verwenden** setzt es zurück; Spalten, Datensätze und Schemaversionen bleiben unverändert. Die Steuerung folgt dem Verwaltungsrecht der Tabelle, einschließlich der Einschränkungen von Aufgabenboards.
 
 Eine **Virtual Table** ist eine typisierte Tabelle mit Datensätzen, die eine
 Organisation für ihre Agents, [Workflows](workflows.md) und Integrationen führt: abzugleichende
@@ -67,6 +67,34 @@ erreichen die Antwort. `null` behält den ganzen Datensatz; `[]` liefert nur Met
 Berechnete Spalten werden vor der Projektion ausgewertet; ihre Abhängigkeiten müssen
 nicht ausgewählt sein. Dieselben Datensätze erscheinen sofort in der Konsole; die
 asynchrone Ausführung des Tabellen-Triggers verzögert die CRUD-Antwort nicht.
+
+## Die Tabellen-Startseite { #tables-home }
+
+**Tabellen** öffnet sich mit fünf Tabs, jeder mit seiner Anzahl: **Meine** (Tabellen,
+die Ihnen gehören, und Ihr eigenes Aufgabenboard), **Organisation** (Tabellen, die
+jeder darin öffnen kann), **Agents** (Aufgabenboards von Agents und Tabellen, in die
+ein Agent geschrieben hat), **Projekte** (Aufgabenboards von Projekten und mit einem
+Projekt verknüpfte Tabellen) und **Mit mir geteilt**. Eine Tabelle kann in mehreren
+Tabs zählen. Der Tab steht in der Adresse, sodass ein Link ihn öffnet.
+
+**Beginnen mit** legt eine Tabelle in einem Schritt an und öffnet sie. **Notiz**,
+**Kalender**, **Roadmap**, **CRM** und **Besprechungsnotizen** bringen ihre Spalten
+und geteilten Ansichten mit, die erste als Standard; ein bereits vergebener Name
+bekommt die nächste Nummer. Der Status **At risk** einer Roadmap ist gelb, was eine
+Zeitachse markiert. **Aufgabenboard** öffnet Ihr eigenes Board, statt ein weiteres
+anzulegen, und **Leere Tabelle** öffnet den Spaltendialog.
+
+**Angeheftet** hält bis zu zwölf Tabellen oben, jede mit einer kleinen Live-Vorschau
+in der Form ihrer Standardansicht: die ersten Spalten eines Boards, diese Woche eines
+Kalenders oder die neuesten Einträge. Anheftungen gehören nur Ihnen und gewähren
+nichts: Eine Tabelle, auf die Sie den Zugriff verlieren, fällt heraus. **Zuletzt**
+listet die Tabellen des Tabs, die neueste Änderung zuerst, ein geschriebener Eintrag
+eingeschlossen, mit Zugehörigkeit, Ansichten, Größe und wer zuletzt geändert hat,
+ein Agent als solcher benannt. Die Suche schränkt jeden Tab ein.
+
+Die Routen dahinter: `GET /tables?scope=` mit `sort=last_change` und den Zählern
+`scopes`, `GET /tables/templates`, `POST /tables` mit `template` sowie
+`GET`/`PUT /tables/pins`.
 
 ## Wie eine Tabelle aufgebaut ist { #how-a-table-is-built }
 
@@ -307,11 +335,9 @@ und Trigger blockieren nur das Archivieren einer Spalte.
 Die Seite einer archivierten Tabelle sagt, wann sie archiviert wurde. Für ein
 Mitglied, das die Tabelle bearbeiten darf, trägt der Hinweis **Restore**, das sie
 unter ihrem Namen zurückholt; alle anderen lesen ihre Datensätze und erfahren, wer
-sie wiederherstellen kann. Der Katalog listet aktive Tabellen, bis darüber
-**Archived included** gewählt wird. Die Karte einer archivierten Tabelle hat einen
-gestrichelten Ring um ihr Symbol, die einer aktiven Tabelle einen grünen; eine
-Tabelle, die Sie nur lesen dürfen, zeigt ein kleines Stiftzeichen mit dem Tooltip
-**Read only**.
+sie wiederherstellen kann. **Zuletzt** auf der Tabellen-Startseite
+listet aktive Tabellen, bis darüber **Archived included** gewählt wird, und markiert
+eine archivierte als **Archived**.
 
 | Aktion | Route | Abgelehnt mit |
 |---|---|---|

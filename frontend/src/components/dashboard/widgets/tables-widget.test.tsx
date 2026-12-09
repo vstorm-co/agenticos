@@ -70,7 +70,7 @@ describe("the tables widget", () => {
     // truncated page after the fact cannot recover what was never fetched.
     renderWidget([table()]);
 
-    expect(useTablesMock).toHaveBeenCalledWith({ sort: "updated_at", limit: 6 });
+    expect(useTablesMock).toHaveBeenCalledWith({ sort: "last_change", limit: 6 });
   });
 
   it("renders exactly the rows the query answers with, in the order given", () => {

@@ -1,10 +1,10 @@
 ---
-source_sha: "1242f7d774ed"
+source_sha: "bfd4166aed3a"
 ---
 
 # Virtual Tables { #virtual-tables }
 
-Elige el icono de una tabla junto a su nombre en la vista de detalle. La tarjeta del catálogo y la fila del dashboard usan el mismo símbolo. **Usar icono predeterminado** lo restablece; no cambian columnas, registros ni versiones del esquema. El control respeta el acceso de administración, incluidas las restricciones de los tableros de tareas.
+Elige el icono de una tabla junto a su nombre en la vista de detalle. Su fila y su tarjeta fijada en la [página de inicio de Tablas](#tables-home) y la fila del dashboard usan el mismo símbolo. **Usar icono predeterminado** lo restablece; no cambian columnas, registros ni versiones del esquema. El control respeta el acceso de administración, incluidas las restricciones de los tableros de tareas.
 
 Una **virtual table** es una tabla tipada de registros que una organización mantiene
 para sus agents, [workflows](workflows.md) e integraciones: pedidos por conciliar, archivos por
@@ -67,6 +67,35 @@ llegan a la respuesta. `null` conserva el registro completo; `[]` devuelve solo
 metadatos. Las columnas calculadas se evalúan antes de la proyección, sin tener que
 seleccionar sus dependencias. Los mismos registros aparecen inmediatamente en la
 consola; el trigger de la tabla se ejecuta de forma asíncrona sin retrasar el CRUD.
+
+## La página de inicio de Tablas { #tables-home }
+
+**Tablas** se abre en cinco pestañas, cada una con su recuento: **Mías** (las tablas
+que posees y tu propio tablero de tareas), **Organización** (las que puede abrir
+cualquiera en ella), **Agentes** (tableros de tareas de agentes y tablas en las que
+ha escrito un agente), **Proyectos** (tableros de tareas de proyectos y tablas
+vinculadas a un proyecto) y **Compartidas conmigo**. Una tabla puede contar en más de
+una pestaña. La pestaña se guarda en la dirección, así que un enlace la abre.
+
+**Empezar con** crea una tabla en un paso y la abre. **Nota**, **Calendario**,
+**Hoja de ruta**, **CRM** y **Notas de reunión** traen sus columnas y vistas
+compartidas, la primera como predeterminada; un nombre ya usado recibe el siguiente
+número. El estado **At risk** de una hoja de ruta es amarillo, y la línea de tiempo
+lo marca. **Tablero de tareas** abre tu propio tablero en lugar de crear otro, y
+**Tabla en blanco** abre el diálogo de columnas.
+
+**Fijadas** mantiene hasta doce tablas arriba, cada una con una pequeña vista previa
+en vivo con la forma de su vista predeterminada: los primeros carriles de un tablero,
+esta semana de un calendario o los registros más recientes. Los fijados son solo
+tuyos y no conceden nada: una tabla a la que pierdes acceso desaparece de ellos.
+**Recientes** lista las tablas de la pestaña, el cambio más reciente primero,
+incluida la escritura de un registro, con a qué pertenece cada una, sus vistas, su
+tamaño y quién la cambió por última vez, con un agente nombrado como tal. La búsqueda
+filtra cada pestaña.
+
+Las rutas detrás: `GET /tables?scope=` con `sort=last_change` y los recuentos
+`scopes`, `GET /tables/templates`, `POST /tables` con `template` y
+`GET`/`PUT /tables/pins`.
 
 ## Cómo se construye una tabla { #how-a-table-is-built }
 
@@ -286,11 +315,9 @@ enlace. Las vistas guardadas y los triggers solo bloquean el archivado de una co
 
 La página de una tabla archivada indica cuándo se archivó. Para un miembro que puede
 editar la tabla, el aviso incluye **Restore**, que la devuelve con su nombre; cualquier
-otro lee sus registros y se le dice quién puede restaurarla. El catálogo muestra las
-tablas activas hasta que se elige **Archived included** encima de él. La tarjeta de una
-tabla archivada tiene un anillo discontinuo alrededor de su icono, y la de una tabla
-activa, uno verde; una tabla que solo puedes leer muestra una pequeña marca de lápiz
-con **Read only** como texto de ayuda.
+otro lee sus registros y se le dice quién puede restaurarla. **Recientes** en la página de
+inicio de Tablas muestra las tablas activas hasta que se elige **Archived included**
+encima, y marca una archivada como **Archived**.
 
 | Acción | Ruta | Se rechaza con |
 |---|---|---|

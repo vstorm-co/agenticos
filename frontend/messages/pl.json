@@ -4466,9 +4466,7 @@
         "countCapped": "{count, number}+"
       },
       "noDescription": "Brak opisu.",
-      "readOnly": "Tylko odczyt",
       "archivedBadge": "Zarchiwizowana",
-      "statusActive": "Aktywna",
       "editedWhen": "edytowano {when}",
       "triggers": {
         "button": "Wyzwalacze",
@@ -4520,7 +4518,6 @@
         "created": "Dodano rekord.",
         "optionalFields": "{count, plural, one {# dodatkowe pole} few {# dodatkowe pola} many {# dodatkowych pól} other {# dodatkowego pola}}"
       },
-      "cardSize": "{records, plural, one {# rekord} few {# rekordy} many {# rekordów} other {# rekordu}} · {columns, plural, one {# kolumna} few {# kolumny} many {# kolumn} other {# kolumny}}",
       "archive": {
         "action": "Zarchiwizuj tabelę",
         "title": "Zarchiwizować {name}?",
@@ -4529,6 +4526,80 @@
         "noticeRestorable": "Jej rekordy można odczytać, ale nie zmienić. Przywróć tabelę, aby znów je zmieniać.",
         "noticeReadOnly": "Jej rekordy można odczytać, ale nie zmienić. Przywrócić ją może ktoś z uprawnieniem do edycji tej tabeli.",
         "restore": "Przywróć"
+      },
+      "home": {
+        "tabsLabel": "Czyje tabele",
+        "scope": {
+          "mine": "Moje",
+          "organization": "Organizacja",
+          "agents": "Agenci",
+          "projects": "Projekty",
+          "shared": "Udostępnione mi"
+        },
+        "startWith": "Zacznij od",
+        "pinned": "Przypięte",
+        "recent": "Ostatnie",
+        "templates": {
+          "note": {
+            "name": "Notatka",
+            "hint": "Strona z tagami"
+          },
+          "task_board": {
+            "name": "Tablica zadań",
+            "hint": "Do zrobienia, w toku, gotowe"
+          },
+          "calendar": {
+            "name": "Kalendarz",
+            "hint": "Wszystko z datą"
+          },
+          "roadmap": {
+            "name": "Roadmapa",
+            "hint": "Paski na osi czasu"
+          },
+          "crm": {
+            "name": "CRM",
+            "hint": "Firmy i transakcje"
+          },
+          "meeting_notes": {
+            "name": "Notatki ze spotkań",
+            "hint": "Notatki według daty i uczestników"
+          },
+          "blank": {
+            "name": "Pusta tabela",
+            "hint": "Zacznij od kolumn"
+          }
+        },
+        "column": {
+          "name": "Nazwa",
+          "belongsTo": "Należy do",
+          "views": "Widoki",
+          "size": "Rozmiar",
+          "lastChange": "Ostatnia zmiana",
+          "pin": "Przypnij"
+        },
+        "belongs": {
+          "me": "Ja",
+          "organization": "Organizacja",
+          "someone": "Ktoś",
+          "group": "Grupa: {name}",
+          "agent": "Agent: {name}",
+          "project": "Projekt: {name}"
+        },
+        "records": "{count, plural, one {# rekord} few {# rekordy} many {# rekordów} other {# rekordu}}",
+        "pin": "Przypnij",
+        "unpin": "Odepnij",
+        "pinNamed": "Przypnij {name}",
+        "unpinNamed": "Odepnij {name}",
+        "untitled": "Bez tytułu",
+        "noRecords": "Brak rekordów",
+        "thisWeek": "Ten tydzień",
+        "empty": {
+          "mine": "Nie masz jeszcze własnych tabel",
+          "organization": "Brak tabel organizacji",
+          "agents": "Brak tabel agentów",
+          "projects": "Brak tabel projektów",
+          "shared": "Nikt jeszcze nic ci nie udostępnił"
+        }
       }
     },
     "workflows": {
@@ -8367,9 +8438,17 @@
         "title": "Zmiana właściciela",
         "body": "Dane strony są odczytywane z uprawnieniami jej właściciela. Zmień właściciela przekazuje stronę innemu członkowi od razu, a jej dane pozostają ukryte, dopóki nowy właściciel ich nie potwierdzi."
       },
+      "tables-scopes": {
+        "title": "Czyje tabele",
+        "body": "Twoje własne tabele, tabele organizacji, tabele wypełniane przez agentów, tabele Twoich projektów i te udostępnione Tobie, każda zakładka ze swoją liczbą."
+      },
+      "tables-start-with": {
+        "title": "Zacznij od szablonu",
+        "body": "Notatka, kalendarz, roadmapa, CRM albo notatki ze spotkań powstają w jednym kroku, od razu z kolumnami i widokami. Tablica zadań otwiera Twoją własną tablicę."
+      },
       "tables-catalog": {
         "title": "Twoje tabele",
-        "body": "Każda tabela, którą możesz otworzyć: Twoje własne i te udostępnione Tobie. Każda przechowuje typowane rekordy, które czytają i zapisują ludzie, agenci i integracje."
+        "body": "Ostatnie: wszystko, co możesz otworzyć w tej zakładce, od najnowszej zmiany, z tym, do czego należy, jakie ma widoki, ile ma rekordów i kto zmienił je ostatni. Przypnij tabelę, żeby trzymać ją na górze z podglądem na żywo."
       },
       "tables-new": {
         "title": "Uporządkowane rekordy",

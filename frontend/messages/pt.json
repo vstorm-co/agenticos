@@ -6375,9 +6375,17 @@
         "title": "Alterar proprietário",
         "body": "Os dados de uma página são lidos com o acesso do proprietário. Alterar proprietário transfere a página para outro membro imediatamente, e os dados permanecem ocultos até que o novo proprietário os confirme."
       },
+      "tables-scopes": {
+        "title": "De quem são as tabelas",
+        "body": "Suas próprias tabelas, as da organização, as que agentes preenchem, as dos seus projetos e as compartilhadas com você, cada aba com sua contagem."
+      },
+      "tables-start-with": {
+        "title": "Começar com um modelo",
+        "body": "Uma nota, um calendário, um roadmap, um CRM ou notas de reunião são criados em uma etapa, com colunas e visualizações. Quadro de tarefas abre o seu próprio quadro."
+      },
       "tables-catalog": {
         "title": "Suas tabelas",
-        "body": "Todas as tabelas que você pode abrir: as suas e as compartilhadas com você. Cada uma guarda registros tipados que pessoas, agentes e integrações leem e gravam."
+        "body": "Recentes: tudo o que você pode abrir nesta aba, da alteração mais recente para a mais antiga, com a que pertence, suas visualizações, seu tamanho e quem alterou por último. Fixe uma tabela para mantê-la no topo com uma prévia ao vivo."
       },
       "tables-new": {
         "title": "Registros estruturados",
@@ -9727,9 +9735,7 @@
         "countCapped": "{count, number}+"
       },
       "noDescription": "Nenhuma descrição ainda.",
-      "readOnly": "Somente leitura",
       "archivedBadge": "Arquivada",
-      "statusActive": "Ativa",
       "editedWhen": "editada {when}",
       "triggers": {
         "button": "Gatilhos",
@@ -9781,7 +9787,6 @@
         "created": "Registro adicionado.",
         "optionalFields": "{count, plural, =1 {1 campo a mais} other {# campos a mais}}"
       },
-      "cardSize": "{records, plural, one {# registro} other {# registros}} · {columns, plural, one {# coluna} other {# colunas}}",
       "archive": {
         "action": "Arquivar tabela",
         "title": "Arquivar {name}?",
@@ -9790,6 +9795,80 @@
         "noticeRestorable": "Os registros podem ser lidos, mas não alterados. Restaure a tabela para alterá-los novamente.",
         "noticeReadOnly": "Os registros podem ser lidos, mas não alterados. Alguém com permissão para editar a tabela pode restaurá-la.",
         "restore": "Restaurar"
+      },
+      "home": {
+        "tabsLabel": "De quem são as tabelas",
+        "scope": {
+          "mine": "Minhas",
+          "organization": "Organização",
+          "agents": "Agentes",
+          "projects": "Projetos",
+          "shared": "Compartilhadas comigo"
+        },
+        "startWith": "Começar com",
+        "pinned": "Fixadas",
+        "recent": "Recentes",
+        "templates": {
+          "note": {
+            "name": "Nota",
+            "hint": "Uma página com tags"
+          },
+          "task_board": {
+            "name": "Quadro de tarefas",
+            "hint": "A fazer, em andamento, feito"
+          },
+          "calendar": {
+            "name": "Calendário",
+            "hint": "Tudo o que tem uma data"
+          },
+          "roadmap": {
+            "name": "Roadmap",
+            "hint": "Barras em uma linha do tempo"
+          },
+          "crm": {
+            "name": "CRM",
+            "hint": "Empresas e negócios"
+          },
+          "meeting_notes": {
+            "name": "Notas de reunião",
+            "hint": "Notas por data e participantes"
+          },
+          "blank": {
+            "name": "Tabela em branco",
+            "hint": "Começar pelas colunas"
+          }
+        },
+        "column": {
+          "name": "Nome",
+          "belongsTo": "Pertence a",
+          "views": "Vistas",
+          "size": "Tamanho",
+          "lastChange": "Última alteração",
+          "pin": "Fixar"
+        },
+        "belongs": {
+          "me": "Eu",
+          "organization": "Organização",
+          "someone": "Alguém",
+          "group": "Grupo: {name}",
+          "agent": "Agente: {name}",
+          "project": "Projeto: {name}"
+        },
+        "records": "{count, plural, one {# registro} other {# registros}}",
+        "pin": "Fixar",
+        "unpin": "Desafixar",
+        "pinNamed": "Fixar {name}",
+        "unpinNamed": "Desafixar {name}",
+        "untitled": "Sem título",
+        "noRecords": "Ainda sem registros",
+        "thisWeek": "Esta semana",
+        "empty": {
+          "mine": "Você ainda não tem tabelas suas",
+          "organization": "Ainda não há tabelas da organização",
+          "agents": "Ainda não há tabelas de agentes",
+          "projects": "Ainda não há tabelas de projetos",
+          "shared": "Nada foi compartilhado com você ainda"
+        }
       }
     },
     "adminApns": {

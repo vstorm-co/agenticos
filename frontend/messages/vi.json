@@ -6440,9 +6440,17 @@
         "title": "Đổi chủ sở hữu",
         "body": "Dữ liệu của trang được đọc bằng quyền truy cập của chủ sở hữu. Đổi chủ sở hữu chuyển trang cho thành viên khác ngay lập tức, và dữ liệu của nó vẫn bị ẩn cho đến khi chủ sở hữu mới xác nhận."
       },
+      "tables-scopes": {
+        "title": "Bảng của ai",
+        "body": "Bảng của riêng bạn, của tổ chức, do agent điền, của các dự án của bạn và được chia sẻ với bạn, mỗi thẻ kèm số lượng."
+      },
+      "tables-start-with": {
+        "title": "Bắt đầu từ mẫu",
+        "body": "Ghi chú, lịch, lộ trình, CRM hoặc ghi chú cuộc họp được tạo trong một bước, kèm cột và chế độ xem. Bảng công việc mở bảng của riêng bạn."
+      },
       "tables-catalog": {
         "title": "Các bảng của bạn",
-        "body": "Mọi bảng bạn có thể mở: của bạn và những bảng được chia sẻ cho bạn. Mỗi bảng chứa các bản ghi có kiểu mà con người, agent và các tích hợp đọc và ghi."
+        "body": "Gần đây: mọi thứ bạn có thể mở trong thẻ này, thay đổi mới nhất trước, kèm nơi nó thuộc về, các chế độ xem, kích thước và ai thay đổi gần nhất. Ghim một bảng để giữ nó ở trên cùng với bản xem trước trực tiếp."
       },
       "tables-new": {
         "title": "Bản ghi có cấu trúc",
@@ -9804,9 +9812,7 @@
         "countCapped": "{count, number}+"
       },
       "noDescription": "Chưa có mô tả.",
-      "readOnly": "Chỉ đọc",
       "archivedBadge": "Đã lưu trữ",
-      "statusActive": "Đang dùng",
       "editedWhen": "đã sửa {when}",
       "triggers": {
         "button": "Trình kích hoạt",
@@ -9858,7 +9864,6 @@
         "created": "Đã thêm bản ghi.",
         "optionalFields": "{count, plural, =1 {thêm 1 trường} other {thêm # trường}}"
       },
-      "cardSize": "{records, plural, other {# bản ghi}} · {columns, plural, other {# cột}}",
       "archive": {
         "action": "Lưu trữ bảng",
         "title": "Lưu trữ {name}?",
@@ -9867,6 +9872,80 @@
         "noticeRestorable": "Các bản ghi có thể đọc nhưng không thể thay đổi. Hãy khôi phục bảng để thay đổi lại.",
         "noticeReadOnly": "Các bản ghi có thể đọc nhưng không thể thay đổi. Người có quyền sửa bảng có thể khôi phục nó.",
         "restore": "Khôi phục"
+      },
+      "home": {
+        "tabsLabel": "Bảng của ai",
+        "scope": {
+          "mine": "Của tôi",
+          "organization": "Tổ chức",
+          "agents": "Agent",
+          "projects": "Dự án",
+          "shared": "Được chia sẻ với tôi"
+        },
+        "startWith": "Bắt đầu với",
+        "pinned": "Đã ghim",
+        "recent": "Gần đây",
+        "templates": {
+          "note": {
+            "name": "Ghi chú",
+            "hint": "Một trang có thẻ"
+          },
+          "task_board": {
+            "name": "Bảng công việc",
+            "hint": "Cần làm, đang làm, xong"
+          },
+          "calendar": {
+            "name": "Lịch",
+            "hint": "Mọi thứ có ngày"
+          },
+          "roadmap": {
+            "name": "Lộ trình",
+            "hint": "Thanh trên dòng thời gian"
+          },
+          "crm": {
+            "name": "CRM",
+            "hint": "Công ty và giao dịch"
+          },
+          "meeting_notes": {
+            "name": "Ghi chú cuộc họp",
+            "hint": "Ghi chú theo ngày và người tham dự"
+          },
+          "blank": {
+            "name": "Bảng trống",
+            "hint": "Bắt đầu từ các cột"
+          }
+        },
+        "column": {
+          "name": "Tên",
+          "belongsTo": "Thuộc về",
+          "views": "Chế độ xem",
+          "size": "Kích thước",
+          "lastChange": "Thay đổi gần nhất",
+          "pin": "Ghim"
+        },
+        "belongs": {
+          "me": "Tôi",
+          "organization": "Tổ chức",
+          "someone": "Ai đó",
+          "group": "Nhóm: {name}",
+          "agent": "Agent: {name}",
+          "project": "Dự án: {name}"
+        },
+        "records": "{count, plural, other {# bản ghi}}",
+        "pin": "Ghim",
+        "unpin": "Bỏ ghim",
+        "pinNamed": "Ghim {name}",
+        "unpinNamed": "Bỏ ghim {name}",
+        "untitled": "Không có tiêu đề",
+        "noRecords": "Chưa có bản ghi",
+        "thisWeek": "Tuần này",
+        "empty": {
+          "mine": "Bạn chưa có bảng nào của riêng mình",
+          "organization": "Chưa có bảng nào của tổ chức",
+          "agents": "Chưa có bảng nào của agent",
+          "projects": "Chưa có bảng nào của dự án",
+          "shared": "Chưa có gì được chia sẻ với bạn"
+        }
       }
     },
     "adminApns": {

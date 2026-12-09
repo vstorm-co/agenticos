@@ -6311,9 +6311,17 @@
         "title": "Besitzer wechseln",
         "body": "Die Daten einer Seite werden mit dem Zugriff ihres Eigentümers gelesen. Eigentümer ändern gibt die Seite sofort an ein anderes Mitglied, und ihre Daten bleiben verborgen, bis der neue Eigentümer sie bestätigt."
       },
+      "tables-scopes": {
+        "title": "Wessen Tabellen",
+        "body": "Ihre eigenen Tabellen, die der Organisation, die Agents füllen, die Ihrer Projekte und die mit Ihnen geteilten, jeder Tab mit seiner Anzahl."
+      },
+      "tables-start-with": {
+        "title": "Mit einer Vorlage beginnen",
+        "body": "Eine Notiz, ein Kalender, eine Roadmap, ein CRM oder Besprechungsnotizen entstehen in einem Schritt, mit Spalten und Ansichten. Aufgabenboard öffnet Ihr eigenes Board."
+      },
       "tables-catalog": {
         "title": "Ihre Tabellen",
-        "body": "Jede Tabelle, die Sie öffnen können: Ihre eigenen und die mit Ihnen geteilten. Jede enthält typisierte Datensätze, die Menschen, Agents und Integrationen lesen und schreiben."
+        "body": "Zuletzt: alles, was Sie in diesem Tab öffnen können, die neueste Änderung zuerst, mit Zugehörigkeit, Ansichten, Größe und wer zuletzt geändert hat. Heften Sie eine Tabelle an, um sie mit einer Live-Vorschau oben zu halten."
       },
       "tables-new": {
         "title": "Strukturierte Datensätze",
@@ -9034,9 +9042,7 @@
         "countCapped": "{count, number}+"
       },
       "noDescription": "Noch keine Beschreibung.",
-      "readOnly": "Nur lesen",
       "archivedBadge": "Archiviert",
-      "statusActive": "Aktiv",
       "editedWhen": "bearbeitet {when}",
       "triggers": {
         "button": "Trigger",
@@ -9088,7 +9094,6 @@
         "created": "Datensatz hinzugefügt.",
         "optionalFields": "{count, plural, =1 {1 weiteres Feld} other {# weitere Felder}}"
       },
-      "cardSize": "{records, plural, one {# Datensatz} other {# Datensätze}} · {columns, plural, one {# Spalte} other {# Spalten}}",
       "archive": {
         "action": "Tabelle archivieren",
         "title": "{name} archivieren?",
@@ -9097,6 +9102,80 @@
         "noticeRestorable": "Ihre Datensätze lassen sich lesen, aber nicht ändern. Stellen Sie die Tabelle wieder her, um sie wieder ändern zu können.",
         "noticeReadOnly": "Ihre Datensätze lassen sich lesen, aber nicht ändern. Wer die Tabelle bearbeiten darf, kann sie wiederherstellen.",
         "restore": "Wiederherstellen"
+      },
+      "home": {
+        "tabsLabel": "Wessen Tabellen",
+        "scope": {
+          "mine": "Meine",
+          "organization": "Organisation",
+          "agents": "Agents",
+          "projects": "Projekte",
+          "shared": "Mit mir geteilt"
+        },
+        "startWith": "Beginnen mit",
+        "pinned": "Angeheftet",
+        "recent": "Zuletzt",
+        "templates": {
+          "note": {
+            "name": "Notiz",
+            "hint": "Eine Seite mit Tags"
+          },
+          "task_board": {
+            "name": "Aufgabenboard",
+            "hint": "Offen, in Arbeit, erledigt"
+          },
+          "calendar": {
+            "name": "Kalender",
+            "hint": "Alles mit einem Datum"
+          },
+          "roadmap": {
+            "name": "Roadmap",
+            "hint": "Balken auf einer Zeitachse"
+          },
+          "crm": {
+            "name": "CRM",
+            "hint": "Firmen und Deals"
+          },
+          "meeting_notes": {
+            "name": "Besprechungsnotizen",
+            "hint": "Notizen nach Datum und Teilnehmern"
+          },
+          "blank": {
+            "name": "Leere Tabelle",
+            "hint": "Mit Spalten beginnen"
+          }
+        },
+        "column": {
+          "name": "Name",
+          "belongsTo": "Gehört zu",
+          "views": "Ansichten",
+          "size": "Größe",
+          "lastChange": "Letzte Änderung",
+          "pin": "Anheften"
+        },
+        "belongs": {
+          "me": "Ich",
+          "organization": "Organisation",
+          "someone": "Jemand",
+          "group": "Gruppe: {name}",
+          "agent": "Agent: {name}",
+          "project": "Projekt: {name}"
+        },
+        "records": "{count, plural, one {# Eintrag} other {# Einträge}}",
+        "pin": "Anheften",
+        "unpin": "Lösen",
+        "pinNamed": "{name} anheften",
+        "unpinNamed": "{name} lösen",
+        "untitled": "Ohne Titel",
+        "noRecords": "Noch keine Einträge",
+        "thisWeek": "Diese Woche",
+        "empty": {
+          "mine": "Sie haben noch keine eigenen Tabellen",
+          "organization": "Noch keine Tabellen der Organisation",
+          "agents": "Noch keine Tabellen von Agents",
+          "projects": "Noch keine Projekttabellen",
+          "shared": "Noch nichts mit Ihnen geteilt"
+        }
       }
     },
     "workflows": {

@@ -6503,9 +6503,17 @@
         "title": "Change owner",
         "body": "A page's data is read with its owner's access. Change owner gives the page to another member right away, and its data stays hidden until the new owner confirms it."
       },
+      "tables-scopes": {
+        "title": "Whose tables",
+        "body": "Your own tables, the organization's, those agents fill, those of your projects, and the ones shared with you, each tab with its count."
+      },
+      "tables-start-with": {
+        "title": "Start from a template",
+        "body": "A note, a calendar, a roadmap, a CRM or meeting notes comes with its columns and views, made in one step. Task board opens your own board."
+      },
       "tables-catalog": {
         "title": "Your tables",
-        "body": "Every table you can open: your own and the ones shared with you. Each holds typed records that people, agents and integrations read and write."
+        "body": "Recent: everything you can open in this tab, newest change first, with what it belongs to, its views, its size and who changed it last. Pin a table to keep it on top with a live preview."
       },
       "tables-new": {
         "title": "Structured records",
@@ -9843,9 +9851,7 @@
         "countCapped": "{count, number}+"
       },
       "noDescription": "No description yet.",
-      "readOnly": "Read only",
       "archivedBadge": "Archived",
-      "statusActive": "Active",
       "editedWhen": "edited {when}",
       "triggers": {
         "button": "Triggers",
@@ -9897,7 +9903,6 @@
         "created": "Record added.",
         "optionalFields": "{count, plural, =1 {1 more field} other {# more fields}}"
       },
-      "cardSize": "{records, plural, one {# record} other {# records}} · {columns, plural, one {# column} other {# columns}}",
       "archive": {
         "action": "Archive table",
         "title": "Archive {name}?",
@@ -9906,6 +9911,80 @@
         "noticeRestorable": "Its records can be read but not changed. Restore the table to change them again.",
         "noticeReadOnly": "Its records can be read but not changed. Someone who may edit the table can restore it.",
         "restore": "Restore"
+      },
+      "home": {
+        "tabsLabel": "Whose tables",
+        "scope": {
+          "mine": "Mine",
+          "organization": "Organization",
+          "agents": "Agents",
+          "projects": "Projects",
+          "shared": "Shared with me"
+        },
+        "startWith": "Start with",
+        "pinned": "Pinned",
+        "recent": "Recent",
+        "templates": {
+          "note": {
+            "name": "Note",
+            "hint": "A page with tags"
+          },
+          "task_board": {
+            "name": "Task board",
+            "hint": "To do, doing, done"
+          },
+          "calendar": {
+            "name": "Calendar",
+            "hint": "Anything with a date"
+          },
+          "roadmap": {
+            "name": "Roadmap",
+            "hint": "Bars on a timeline"
+          },
+          "crm": {
+            "name": "CRM",
+            "hint": "Companies and deals"
+          },
+          "meeting_notes": {
+            "name": "Meeting notes",
+            "hint": "Notes by date and attendees"
+          },
+          "blank": {
+            "name": "Blank table",
+            "hint": "Start from columns"
+          }
+        },
+        "column": {
+          "name": "Name",
+          "belongsTo": "Belongs to",
+          "views": "Views",
+          "size": "Size",
+          "lastChange": "Last change",
+          "pin": "Pin"
+        },
+        "belongs": {
+          "me": "Me",
+          "organization": "Organization",
+          "someone": "Someone",
+          "group": "Group: {name}",
+          "agent": "Agent: {name}",
+          "project": "Project: {name}"
+        },
+        "records": "{count, plural, one {# record} other {# records}}",
+        "pin": "Pin",
+        "unpin": "Unpin",
+        "pinNamed": "Pin {name}",
+        "unpinNamed": "Unpin {name}",
+        "untitled": "Untitled",
+        "noRecords": "No records yet",
+        "thisWeek": "This week",
+        "empty": {
+          "mine": "You have no tables of your own yet",
+          "organization": "No organization tables yet",
+          "agents": "No agent tables yet",
+          "projects": "No project tables yet",
+          "shared": "Nothing is shared with you yet"
+        }
       }
     },
     "adminApns": {

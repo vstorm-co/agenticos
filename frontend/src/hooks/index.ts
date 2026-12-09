@@ -101,7 +101,14 @@ export {
 } from "./use-model-providers";
 export { useDeploymentSettings } from "./use-deployment-settings";
 export { useBrandingNotice } from "./use-branding-notice";
-export { useTables, useTable, useAllTables, useTableRecord } from "./use-tables";
+export {
+  useTables,
+  useTable,
+  useAllTables,
+  useTablePins,
+  useTableRecord,
+  useTableTemplates,
+} from "./use-tables";
 export { useTableRecords } from "./use-table-records";
 export { useTableRecordCount, useTableRecordPages } from "./use-table-record-pages";
 export { useTableViews, useTableDefaultView } from "./use-table-views";

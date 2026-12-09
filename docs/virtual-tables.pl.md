@@ -1,10 +1,10 @@
 ---
-source_sha: "1242f7d774ed"
+source_sha: "bfd4166aed3a"
 ---
 
 # Virtual Tables { #virtual-tables }
 
-Ikonę tabeli wybierasz obok jej nazwy w szczegółach. Karta katalogu i wiersz dashboardu używają tego samego symbolu. **Użyj domyślnej ikony** resetuje wybór; kolumny, rekordy i wersje schematu pozostają bez zmian. Kontrolka respektuje prawo zarządzania tabelą, także ograniczenia tablic zadań.
+Ikonę tabeli wybierasz obok jej nazwy w szczegółach. Jej wiersz i przypięta karta na [stronie głównej Tabel](#tables-home) oraz wiersz dashboardu używają tego samego symbolu. **Użyj domyślnej ikony** resetuje wybór; kolumny, rekordy i wersje schematu pozostają bez zmian. Kontrolka respektuje prawo zarządzania tabelą, także ograniczenia tablic zadań.
 
 **Virtual table** to typowana tabela rekordów, którą organizacja trzyma dla swoich
 agentów, [workflow](workflows.md) i integracji: zamówienia do uzgodnienia, pliki do przetworzenia,
@@ -65,6 +65,32 @@ wybrane komórki i etykiety powiązań. `null` zachowuje cały rekord; `[]` zwra
 metadane. Kolumny obliczane są wyliczane przed projekcją, więc ich zależności nie
 muszą być wybrane. Te same rekordy od razu widać w konsoli; asynchroniczne uruchomienie
 wyzwalacza tabeli nie opóźnia odpowiedzi CRUD.
+
+## Strona główna Tabel { #tables-home }
+
+**Tabele** otwierają się na pięciu zakładkach, każda z licznikiem: **Moje** (tabele,
+których jesteś właścicielem, i Twoja tablica zadań), **Organizacja** (tabele, które
+może otworzyć każdy w organizacji), **Agenci** (tablice zadań agentów i tabele, do
+których pisał agent), **Projekty** (tablice zadań projektów i tabele połączone z
+projektem) oraz **Udostępnione mi**. Tabela może się liczyć w kilku zakładkach.
+Zakładka jest zapisana w adresie, więc link ją otwiera.
+
+**Zacznij od** tworzy tabelę w jednym kroku i ją otwiera. **Notatka**, **Kalendarz**,
+**Roadmapa**, **CRM** i **Notatki ze spotkań** przynoszą swoje kolumny i wspólne
+widoki, z pierwszym jako domyślnym; zajęta nazwa dostaje kolejny numer. Status
+**At risk** roadmapy jest żółty, a oś czasu go oznacza. **Tablica zadań** otwiera
+Twoją własną tablicę zamiast tworzyć kolejną, a **Pusta tabela** otwiera okno kolumn.
+
+**Przypięte** trzymają do dwunastu tabel na górze, każdą z małym podglądem na żywo w
+kształcie jej domyślnego widoku: pierwsze kolumny tablicy, ten tydzień kalendarza
+albo najnowsze rekordy. Przypięcia są tylko Twoje i niczego nie przyznają: tabela, do
+której tracisz dostęp, z nich znika. **Ostatnie** listują tabele zakładki od
+najnowszej zmiany, łącznie z zapisem rekordu, z tym, do czego należą, ich widokami,
+rozmiarem i tym, kto zmienił je ostatni, z agentem nazwanym jako agent. Wyszukiwanie
+zawęża każdą zakładkę.
+
+Trasy za nią: `GET /tables?scope=` z `sort=last_change` i licznikami `scopes`,
+`GET /tables/templates`, `POST /tables` z `template` oraz `GET`/`PUT /tables/pins`.
 
 ## Jak zbudowana jest tabela { #how-a-table-is-built }
 
@@ -286,10 +312,9 @@ pokazuje go jako link. Zapisane widoki i wyzwalacze blokują tylko archiwizację
 
 Strona zarchiwizowanej tabeli mówi, kiedy ją zarchiwizowano. Dla członka, który może
 edytować tabelę, komunikat zawiera **Restore**, które przywraca ją pod jej nazwą;
-każdy inny czyta jej rekordy i dowiaduje się, kto może ją przywrócić. Katalog pokazuje
-aktywne tabele, dopóki nad nim nie wybierze się **Archived included**. Karta
-zarchiwizowanej tabeli ma przerywaną obwódkę wokół ikony, a aktywnej - zieloną;
-tabela, którą możesz tylko czytać, ma mały znak ołówka z podpowiedzią **Read only**.
+każdy inny czyta jej rekordy i dowiaduje się, kto może ją przywrócić. **Ostatnie** na
+stronie głównej Tabel pokazują aktywne tabele, dopóki nad nimi nie wybierze się
+**Archived included**, a zarchiwizowaną oznaczają jako **Archived**.
 
 | Akcja | Trasa | Kod odmowy |
 |---|---|---|

@@ -6375,9 +6375,17 @@
         "title": "Eigenaar wijzigen",
         "body": "De gegevens van een pagina worden gelezen met de toegang van de eigenaar. Eigenaar wijzigen geeft de pagina meteen aan een ander lid, en de gegevens blijven verborgen tot de nieuwe eigenaar ze bevestigt."
       },
+      "tables-scopes": {
+        "title": "Wiens tabellen",
+        "body": "Je eigen tabellen, die van de organisatie, die agents vullen, die van je projecten en die met je gedeeld zijn, elk tabblad met zijn aantal."
+      },
+      "tables-start-with": {
+        "title": "Begin met een sjabloon",
+        "body": "Een notitie, kalender, roadmap, CRM of vergadernotities maak je in één stap, met kolommen en weergaven. Takenbord opent je eigen bord."
+      },
       "tables-catalog": {
         "title": "Je tabellen",
-        "body": "Elke tabel die je kunt openen: je eigen en de tabellen die met je zijn gedeeld. Elke tabel bevat getypeerde records die mensen, agents en integraties lezen en schrijven."
+        "body": "Recent: alles wat je in dit tabblad kunt openen, nieuwste wijziging eerst, met waar het bij hoort, de weergaven, de grootte en wie het laatst iets wijzigde. Zet een tabel vast om hem bovenaan te houden met een live voorbeeld."
       },
       "tables-new": {
         "title": "Gestructureerde records",
@@ -9727,9 +9735,7 @@
         "countCapped": "{count, number}+"
       },
       "noDescription": "Nog geen beschrijving.",
-      "readOnly": "Alleen lezen",
       "archivedBadge": "Gearchiveerd",
-      "statusActive": "Actief",
       "editedWhen": "bewerkt {when}",
       "triggers": {
         "button": "Triggers",
@@ -9781,7 +9787,6 @@
         "created": "Record toegevoegd.",
         "optionalFields": "{count, plural, =1 {Nog 1 veld} other {Nog # velden}}"
       },
-      "cardSize": "{records, plural, one {# record} other {# records}} · {columns, plural, one {# kolom} other {# kolommen}}",
       "archive": {
         "action": "Tabel archiveren",
         "title": "{name} archiveren?",
@@ -9790,6 +9795,80 @@
         "noticeRestorable": "De records kunnen worden gelezen maar niet gewijzigd. Herstel de tabel om ze weer te wijzigen.",
         "noticeReadOnly": "De records kunnen worden gelezen maar niet gewijzigd. Iemand die de tabel mag bewerken, kan hem herstellen.",
         "restore": "Herstellen"
+      },
+      "home": {
+        "tabsLabel": "Wiens tabellen",
+        "scope": {
+          "mine": "Van mij",
+          "organization": "Organisatie",
+          "agents": "Agents",
+          "projects": "Projecten",
+          "shared": "Met mij gedeeld"
+        },
+        "startWith": "Begin met",
+        "pinned": "Vastgezet",
+        "recent": "Recent",
+        "templates": {
+          "note": {
+            "name": "Notitie",
+            "hint": "Een pagina met tags"
+          },
+          "task_board": {
+            "name": "Takenbord",
+            "hint": "Te doen, bezig, klaar"
+          },
+          "calendar": {
+            "name": "Kalender",
+            "hint": "Alles met een datum"
+          },
+          "roadmap": {
+            "name": "Roadmap",
+            "hint": "Balken op een tijdlijn"
+          },
+          "crm": {
+            "name": "CRM",
+            "hint": "Bedrijven en deals"
+          },
+          "meeting_notes": {
+            "name": "Vergadernotities",
+            "hint": "Notities per datum en deelnemers"
+          },
+          "blank": {
+            "name": "Lege tabel",
+            "hint": "Begin met kolommen"
+          }
+        },
+        "column": {
+          "name": "Naam",
+          "belongsTo": "Hoort bij",
+          "views": "Weergaven",
+          "size": "Grootte",
+          "lastChange": "Laatste wijziging",
+          "pin": "Vastzetten"
+        },
+        "belongs": {
+          "me": "Ik",
+          "organization": "Organisatie",
+          "someone": "Iemand",
+          "group": "Groep: {name}",
+          "agent": "Agent: {name}",
+          "project": "Project: {name}"
+        },
+        "records": "{count, plural, one {# record} other {# records}}",
+        "pin": "Vastzetten",
+        "unpin": "Losmaken",
+        "pinNamed": "{name} vastzetten",
+        "unpinNamed": "{name} losmaken",
+        "untitled": "Zonder titel",
+        "noRecords": "Nog geen records",
+        "thisWeek": "Deze week",
+        "empty": {
+          "mine": "Je hebt nog geen eigen tabellen",
+          "organization": "Nog geen tabellen van de organisatie",
+          "agents": "Nog geen tabellen van agents",
+          "projects": "Nog geen projecttabellen",
+          "shared": "Er is nog niets met je gedeeld"
+        }
       }
     },
     "adminApns": {

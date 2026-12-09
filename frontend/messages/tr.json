@@ -3975,9 +3975,7 @@
         "timelineName": "{column} sütununa göre zaman çizelgesi"
       },
       "noDescription": "Henüz açıklama yok.",
-      "readOnly": "Salt okunur",
       "archivedBadge": "Arşivlendi",
-      "statusActive": "Etkin",
       "editedWhen": "düzenlendi {when}",
       "triggers": {
         "button": "Tetikleyiciler",
@@ -4029,7 +4027,6 @@
         "created": "Kayıt eklendi.",
         "optionalFields": "{count, plural, =1 {1 ek alan} other {# ek alan}}"
       },
-      "cardSize": "{records, plural, one {# kayıt} other {# kayıt}} · {columns, plural, one {# sütun} other {# sütun}}",
       "archive": {
         "action": "Tabloyu arşivle",
         "title": "{name} arşivlensin mi?",
@@ -4038,6 +4035,80 @@
         "noticeRestorable": "Kayıtlar okunabilir ancak değiştirilemez. Yeniden değiştirmek için tabloyu geri yükleyin.",
         "noticeReadOnly": "Kayıtlar okunabilir ancak değiştirilemez. Tabloyu düzenleme izni olan biri geri yükleyebilir.",
         "restore": "Geri yükle"
+      },
+      "home": {
+        "tabsLabel": "Kimin tabloları",
+        "scope": {
+          "mine": "Benim",
+          "organization": "Kuruluş",
+          "agents": "Agent'lar",
+          "projects": "Projeler",
+          "shared": "Benimle paylaşılanlar"
+        },
+        "startWith": "Şununla başla",
+        "pinned": "Sabitlenenler",
+        "recent": "Son değişenler",
+        "templates": {
+          "note": {
+            "name": "Not",
+            "hint": "Etiketli bir sayfa"
+          },
+          "task_board": {
+            "name": "Görev panosu",
+            "hint": "Yapılacak, sürüyor, bitti"
+          },
+          "calendar": {
+            "name": "Takvim",
+            "hint": "Tarihi olan her şey"
+          },
+          "roadmap": {
+            "name": "Yol haritası",
+            "hint": "Zaman çizelgesinde çubuklar"
+          },
+          "crm": {
+            "name": "CRM",
+            "hint": "Şirketler ve anlaşmalar"
+          },
+          "meeting_notes": {
+            "name": "Toplantı notları",
+            "hint": "Tarihe ve katılımcılara göre notlar"
+          },
+          "blank": {
+            "name": "Boş tablo",
+            "hint": "Sütunlardan başla"
+          }
+        },
+        "column": {
+          "name": "Ad",
+          "belongsTo": "Ait olduğu",
+          "views": "Görünümler",
+          "size": "Boyut",
+          "lastChange": "Son değişiklik",
+          "pin": "Sabitle"
+        },
+        "belongs": {
+          "me": "Ben",
+          "organization": "Kuruluş",
+          "someone": "Biri",
+          "group": "Grup: {name}",
+          "agent": "Agent: {name}",
+          "project": "Proje: {name}"
+        },
+        "records": "{count, plural, one {# kayıt} other {# kayıt}}",
+        "pin": "Sabitle",
+        "unpin": "Sabitlemeyi kaldır",
+        "pinNamed": "{name} tablosunu sabitle",
+        "unpinNamed": "{name} tablosunun sabitlemesini kaldır",
+        "untitled": "Başlıksız",
+        "noRecords": "Henüz kayıt yok",
+        "thisWeek": "Bu hafta",
+        "empty": {
+          "mine": "Henüz kendi tablonuz yok",
+          "organization": "Henüz kuruluş tablosu yok",
+          "agents": "Henüz agent tablosu yok",
+          "projects": "Henüz proje tablosu yok",
+          "shared": "Henüz sizinle hiçbir şey paylaşılmadı"
+        }
       }
     },
     "settings": {
@@ -10277,9 +10348,17 @@
         "title": "Sahibi değiştirin",
         "body": "Sayfanın verileri, sahibinin erişimiyle okunur. Sahibi değiştir seçeneği sayfayı hemen başka bir üyeye devreder; yeni sahibi onaylayana kadar veriler gizli kalır."
       },
+      "tables-scopes": {
+        "title": "Kimin tabloları",
+        "body": "Kendi tablolarınız, kuruluşun tabloları, agent'ların doldurdukları, projelerinizinkiler ve sizinle paylaşılanlar; her sekme kendi sayısıyla."
+      },
+      "tables-start-with": {
+        "title": "Bir şablonla başlayın",
+        "body": "Not, takvim, yol haritası, CRM veya toplantı notları sütunları ve görünümleriyle tek adımda oluşturulur. Görev panosu kendi panonuzu açar."
+      },
       "tables-catalog": {
         "title": "Tablolarınız",
-        "body": "Açabildiğiniz tüm tablolar: kendi tablolarınız ve sizinle paylaşılanlar. Her tabloda insanların, agent’ların ve entegrasyonların okuyup yazabildiği, türü belirlenmiş kayıtlar bulunur."
+        "body": "Son değişenler: bu sekmede açabildiğiniz her şey, en yeni değişiklik önce; neye ait olduğu, görünümleri, boyutu ve son kimin değiştirdiğiyle. Bir tabloyu canlı önizlemeyle üstte tutmak için sabitleyin."
       },
       "tables-new": {
         "title": "Yapılandırılmış kayıtlar",

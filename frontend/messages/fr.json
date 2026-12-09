@@ -6183,9 +6183,17 @@
         "title": "Changer de propriétaire",
         "body": "Les données d’une page sont lues avec l’accès de son propriétaire. Changer de propriétaire donne immédiatement la page à un autre membre, et ses données restent masquées jusqu’à ce que le nouveau propriétaire les confirme."
       },
+      "tables-scopes": {
+        "title": "Tables de qui",
+        "body": "Vos propres tables, celles de l’organisation, celles que remplissent les agents, celles de vos projets et celles partagées avec vous, chaque onglet avec son nombre."
+      },
+      "tables-start-with": {
+        "title": "Partir d’un modèle",
+        "body": "Une note, un calendrier, une feuille de route, un CRM ou des notes de réunion se créent en une étape, avec leurs colonnes et leurs vues. Tableau de tâches ouvre votre propre tableau."
+      },
       "tables-catalog": {
         "title": "Vos tables",
-        "body": "Toutes les tables que vous pouvez ouvrir : les vôtres et celles partagées avec vous. Chacune contient des enregistrements typés que les personnes, les agents et les intégrations lisent et écrivent."
+        "body": "Récentes : tout ce que vous pouvez ouvrir dans cet onglet, la modification la plus récente d’abord, avec son appartenance, ses vues, sa taille et l’auteur du dernier changement. Épinglez une table pour la garder en haut avec un aperçu en direct."
       },
       "tables-new": {
         "title": "Enregistrements structurés",
@@ -9276,9 +9284,7 @@
         "countCapped": "{count, number}+"
       },
       "noDescription": "Aucune description pour l’instant.",
-      "readOnly": "Lecture seule",
       "archivedBadge": "Archivée",
-      "statusActive": "Active",
       "editedWhen": "modifiée {when}",
       "triggers": {
         "button": "Déclencheurs",
@@ -9330,7 +9336,6 @@
         "created": "Enregistrement ajouté.",
         "optionalFields": "{count, plural, =1 {1 champ de plus} other {# champs de plus}}"
       },
-      "cardSize": "{records, plural, one {# enregistrement} other {# enregistrements}} · {columns, plural, one {# colonne} other {# colonnes}}",
       "archive": {
         "action": "Archiver la table",
         "title": "Archiver {name} ?",
@@ -9339,6 +9344,80 @@
         "noticeRestorable": "Ses enregistrements peuvent être lus mais pas modifiés. Restaurez la table pour pouvoir les modifier à nouveau.",
         "noticeReadOnly": "Ses enregistrements peuvent être lus mais pas modifiés. Une personne autorisée à modifier la table peut la restaurer.",
         "restore": "Restaurer"
+      },
+      "home": {
+        "tabsLabel": "Tables de qui",
+        "scope": {
+          "mine": "Les miennes",
+          "organization": "Organisation",
+          "agents": "Agents",
+          "projects": "Projets",
+          "shared": "Partagées avec moi"
+        },
+        "startWith": "Commencer par",
+        "pinned": "Épinglées",
+        "recent": "Récentes",
+        "templates": {
+          "note": {
+            "name": "Note",
+            "hint": "Une page avec des tags"
+          },
+          "task_board": {
+            "name": "Tableau de tâches",
+            "hint": "À faire, en cours, terminé"
+          },
+          "calendar": {
+            "name": "Calendrier",
+            "hint": "Tout ce qui a une date"
+          },
+          "roadmap": {
+            "name": "Feuille de route",
+            "hint": "Des barres sur une frise"
+          },
+          "crm": {
+            "name": "CRM",
+            "hint": "Entreprises et affaires"
+          },
+          "meeting_notes": {
+            "name": "Notes de réunion",
+            "hint": "Notes par date et participants"
+          },
+          "blank": {
+            "name": "Table vide",
+            "hint": "Partir des colonnes"
+          }
+        },
+        "column": {
+          "name": "Nom",
+          "belongsTo": "Appartient à",
+          "views": "Vues",
+          "size": "Taille",
+          "lastChange": "Dernière modification",
+          "pin": "Épingler"
+        },
+        "belongs": {
+          "me": "Moi",
+          "organization": "Organisation",
+          "someone": "Quelqu’un",
+          "group": "Groupe : {name}",
+          "agent": "Agent : {name}",
+          "project": "Projet : {name}"
+        },
+        "records": "{count, plural, one {# enregistrement} other {# enregistrements}}",
+        "pin": "Épingler",
+        "unpin": "Désépingler",
+        "pinNamed": "Épingler {name}",
+        "unpinNamed": "Désépingler {name}",
+        "untitled": "Sans titre",
+        "noRecords": "Aucun enregistrement",
+        "thisWeek": "Cette semaine",
+        "empty": {
+          "mine": "Vous n’avez pas encore de tables à vous",
+          "organization": "Aucune table de l’organisation",
+          "agents": "Aucune table d’agent",
+          "projects": "Aucune table de projet",
+          "shared": "Rien n’est encore partagé avec vous"
+        }
       }
     },
     "adminApns": {

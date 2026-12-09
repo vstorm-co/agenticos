@@ -9,10 +9,7 @@ import { useAuthStore } from "@/stores/auth-store";
 import {
   Archive,
   Building2,
-  CalendarDays,
-  ChartGantt,
   Download,
-  List,
   Lock,
   MoreHorizontal,
   Pencil,
@@ -20,12 +17,10 @@ import {
   Save,
   Settings2,
   Share2,
-  SquareKanban,
   Upload,
   Users,
   Zap,
 } from "lucide-react";
-import { TableIcon as Table2 } from "@/components/icons/product-icons";
 
 import { cn } from "@/lib/utils";
 import { ResourceIcon, ResourceIconPicker } from "@/components/ui/resource-icon";
@@ -59,6 +54,7 @@ import { SchemaEditorDialog } from "@/components/tables/schema-editor-dialog";
 import { ArchiveTableDialog, ArchivedTableNotice } from "@/components/tables/table-archive";
 import { TableGridView } from "@/components/tables/table-grid-view";
 import { TableKanbanView } from "@/components/tables/table-kanban-view";
+import { VIEW_KIND_ICON } from "@/components/tables/view-kind-icon";
 import { TableListView } from "@/components/tables/table-list-view";
 import { CalendarSettings } from "@/components/tables/calendar/calendar-settings";
 import { TableCalendarView } from "@/components/tables/calendar/table-calendar-view";
@@ -132,13 +128,10 @@ import type {
 
 const VISIBILITY_ICON = { private: Lock, team: Users, org: Building2 } as const;
 const ALL_RECORDS_VIEW_ID = "all";
-const VIEW_TABS = [
-  { kind: "table", icon: Table2 },
-  { kind: "kanban", icon: SquareKanban },
-  { kind: "list", icon: List },
-  { kind: "calendar", icon: CalendarDays },
-  { kind: "timeline", icon: ChartGantt },
-] as const;
+const VIEW_TABS = (["table", "kanban", "list", "calendar", "timeline"] as const).map((kind) => ({
+  kind,
+  icon: VIEW_KIND_ICON[kind],
+}));
 
 function parseTab(value: string | null): ViewKind {
   return value === "kanban" || value === "list" || value === "calendar" || value === "timeline"

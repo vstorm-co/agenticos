@@ -26,15 +26,23 @@ import type {
   TableCreate,
   TableList,
   TableListItem,
+  TablePins,
   TableRead,
+  TableScope,
+  TableTemplate,
   TableUpdate,
 } from "@/types/tables";
 
 export interface TableListQuery {
   search?: string;
   includeArchived?: boolean;
-  /** `updated_at` orders most-recently-changed first; the server default is `name`. */
-  sort?: "name" | "updated_at";
+  /**
+   * `updated_at` orders by a table's own latest change, `last_change` also by its
+   * records' latest write, newest first; the server default is `name`.
+   */
+  sort?: "name" | "updated_at" | "last_change";
+  /** One tab of the Tables home; none lists everything the caller may open. */
+  scope?: TableScope | null;
   skip?: number;
   limit?: number;
 }
@@ -44,6 +52,7 @@ export function listTables(query: TableListQuery = {}): Promise<TableList> {
   if (query.search) params.q = query.search;
   if (query.includeArchived) params.include_archived = "true";
   if (query.sort) params.sort = query.sort;
+  if (query.scope) params.scope = query.scope;
   params.skip = String(query.skip ?? 0);
   params.limit = String(query.limit ?? 50);
   return apiClient.get<TableList>("/tables", { params });
@@ -63,6 +72,19 @@ export async function listAllTables(): Promise<TableListItem[]> {
 
 export function createTable(data: TableCreate): Promise<TableRead> {
   return apiClient.post<TableRead>("/tables", data);
+}
+
+export function listTableTemplates(): Promise<{ items: TableTemplate[] }> {
+  return apiClient.get<{ items: TableTemplate[] }>("/tables/templates");
+}
+
+export function listTablePins(): Promise<TablePins> {
+  return apiClient.get<TablePins>("/tables/pins");
+}
+
+/** Replace the caller's pins with these tables, in this order. */
+export function replaceTablePins(tableIds: string[]): Promise<TablePins> {
+  return apiClient.put<TablePins>("/tables/pins", { table_ids: tableIds });
 }
 
 export function getTable(tableId: string): Promise<TableRead> {

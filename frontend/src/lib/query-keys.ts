@@ -1207,9 +1207,13 @@ export const qk = {
       search: string;
       includeArchived: boolean;
       sort: string;
+      scope: string | null;
       skip: number;
       limit: number;
     }) => ["tables", "list", query] as const,
+    // Under `lists()`, so whatever refreshes the catalog refreshes the pins too.
+    pins: () => ["tables", "list", "pins"] as const,
+    templates: () => ["tables", "templates"] as const,
     // Every `list(...)` page at once: what creating, renaming or archiving a
     // table invalidates, without refetching every cached table's records.
     lists: () => ["tables", "list"] as const,

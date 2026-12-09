@@ -3,7 +3,14 @@ import { renderHook, waitFor } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { useTable, useTableRecord, useTables, useAllTables } from "./use-tables";
+import {
+  useAllTables,
+  useTable,
+  useTablePins,
+  useTableRecord,
+  useTableTemplates,
+  useTables,
+} from "./use-tables";
 import { apiClient, ApiError } from "@/lib/api-client";
 import { qk } from "@/lib/query-keys";
 
@@ -237,6 +244,7 @@ describe("what a table write refreshes", () => {
     search: "",
     includeArchived: false,
     sort: "name",
+    scope: null,
     skip: 0,
     limit: 50,
   });
@@ -321,5 +329,48 @@ describe("useAllTables", () => {
   it("does not fetch a picker that is not needed", () => {
     renderHook(() => useAllTables(false), { wrapper });
     expect(apiClient.get).not.toHaveBeenCalled();
+  });
+});
+
+describe("useTablePins", () => {
+  const pinned = (ids: string[]) => ({ items: ids.map((id) => ({ id, name: id })) });
+
+  it("pins after the others, unpins one in place, and reports a refusal", async () => {
+    vi.mocked(apiClient.get).mockResolvedValue(pinned(["a", "b"]));
+    const { result } = renderHook(() => useTablePins(), { wrapper });
+    await waitFor(() => expect(result.current.pinned).toHaveLength(2));
+    expect(result.current.isPinned("a")).toBe(true);
+    expect(result.current.isFull).toBe(false);
+
+    vi.mocked(apiClient.put).mockResolvedValue(pinned(["a", "b", "c"]));
+    result.current.pin("c");
+    await waitFor(() => expect(result.current.isPinned("c")).toBe(true));
+    expect(apiClient.put).toHaveBeenLastCalledWith("/tables/pins", { table_ids: ["a", "b", "c"] });
+
+    vi.mocked(apiClient.put).mockResolvedValue(pinned(["a", "c"]));
+    result.current.unpin("b");
+    await waitFor(() => expect(result.current.isPinned("b")).toBe(false));
+    expect(apiClient.put).toHaveBeenLastCalledWith("/tables/pins", { table_ids: ["a", "c"] });
+
+    vi.mocked(apiClient.put).mockRejectedValue(new ApiError(404, "Table not found"));
+    result.current.pin("gone");
+    await waitFor(() => expect(toastError).toHaveBeenCalled());
+  });
+
+  it("is full at the server's limit", async () => {
+    vi.mocked(apiClient.get).mockResolvedValue(
+      pinned(Array.from({ length: 12 }, (_, index) => `t${index}`)),
+    );
+    const { result } = renderHook(() => useTablePins(), { wrapper });
+    await waitFor(() => expect(result.current.isFull).toBe(true));
+  });
+});
+
+describe("useTableTemplates", () => {
+  it("reads the templates once", async () => {
+    vi.mocked(apiClient.get).mockResolvedValue({ items: [{ id: "note" }] });
+    const { result } = renderHook(() => useTableTemplates(), { wrapper });
+    await waitFor(() => expect(result.current.templates).toEqual([{ id: "note" }]));
+    expect(apiClient.get).toHaveBeenCalledWith("/tables/templates");
   });
 });

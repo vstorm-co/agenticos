@@ -246,16 +246,65 @@ export interface TableRead extends TableSummary {
   can_manage: boolean;
 }
 
+/** The tabs of the Tables home. Mirrors `TableScope`. */
+export type TableScope = "mine" | "organization" | "agents" | "projects" | "shared";
+export const TABLE_SCOPES: readonly TableScope[] = [
+  "mine",
+  "organization",
+  "agents",
+  "projects",
+  "shared",
+];
+
+/** What a table belongs to, as the Tables home names it. Mirrors `TableBelonging`. */
+export interface TableBelonging {
+  kind: "me" | "person" | "organization" | "group" | "agent" | "project";
+  id: string | null;
+  name: string | null;
+}
+
+/** The latest write to one of a table's records. Mirrors `TableLastChange`. */
+export interface TableLastChange {
+  at: string;
+  source: RecordSource | null;
+}
+
 /** A table as the catalog lists it: how much it holds. Mirrors `TableListItem`. */
 export interface TableListItem extends TableSummary {
   record_count: number;
   /** Live columns of its current schema. */
   column_count: number;
+  belongs_to: TableBelonging;
+  /** The kinds of the views the caller can open on it: shared ones and their own. */
+  view_kinds: ViewKind[];
+  last_change: TableLastChange | null;
 }
+
+export type TableScopeCounts = Record<TableScope, number>;
 
 export interface TableList {
   items: TableListItem[];
   total: number;
+  /** Counts per tab, over the same search and archive filter as `items`. */
+  scopes: TableScopeCounts;
+}
+
+/** How many tables a person may pin. Mirrors `MAX_TABLE_PINS`. */
+export const MAX_TABLE_PINS = 12;
+
+/** The caller's pinned tables they may still open, in their order. */
+export interface TablePins {
+  items: TableListItem[];
+}
+
+export type TableTemplateId = "note" | "calendar" | "roadmap" | "crm" | "meeting_notes";
+
+/** What a table template makes. Mirrors `TableTemplateRead`. */
+export interface TableTemplate {
+  id: TableTemplateId;
+  columns: { label: string; type: ColumnTypeName }[];
+  /** Its views' kinds, the default first. */
+  view_kinds: ViewKind[];
 }
 
 export interface TableCreate {
@@ -266,6 +315,8 @@ export interface TableCreate {
   group_ids?: string[];
   user_ids?: string[];
   columns?: ColumnInput[];
+  /** Start from a template: it supplies the columns and the shared views. */
+  template?: TableTemplateId;
 }
 
 export interface TableUpdate {

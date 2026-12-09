@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback } from "react";
+import { useCallback, useMemo } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
@@ -13,11 +13,15 @@ import {
   getTable,
   listTables,
   listAllTables,
+  listTablePins,
+  listTableTemplates,
+  replaceTablePins,
   unarchiveTable,
   updateSchema,
   updateTable,
   type TableListQuery,
 } from "@/lib/tables-api";
+import { MAX_TABLE_PINS } from "@/types/tables";
 import type { SchemaUpdate, TableCreate, TableUpdate } from "@/types/tables";
 
 /**
@@ -33,6 +37,7 @@ export function useTables(query: TableListQuery = {}) {
     search: query.search ?? "",
     includeArchived: query.includeArchived ?? false,
     sort: query.sort ?? "name",
+    scope: query.scope ?? null,
     skip: query.skip ?? 0,
     limit: query.limit ?? 50,
   };
@@ -61,11 +66,52 @@ export function useTables(query: TableListQuery = {}) {
   return {
     tables: data?.items ?? [],
     total: data?.total ?? 0,
+    scopes: data?.scopes ?? null,
     isLoading,
     isFetching,
     error,
     refetch,
     create,
+  };
+}
+
+/** What each table template makes. They change only with a release. */
+export function useTableTemplates() {
+  const { data, error } = useQuery({
+    queryKey: qk.tables.templates(),
+    queryFn: listTableTemplates,
+    staleTime: Infinity,
+  });
+  return { templates: data?.items ?? [], error };
+}
+
+/**
+ * The caller's pinned tables, in their order, and the one write that replaces them.
+ * Pinning appends; unpinning drops one; the rest keep their places.
+ */
+export function useTablePins() {
+  const tErrors = useTranslations("errors");
+  const queryClient = useQueryClient();
+  const { data, isLoading, error } = useQuery({
+    queryKey: qk.tables.pins(),
+    queryFn: listTablePins,
+  });
+  const pinned = useMemo(() => data?.items ?? [], [data]);
+  const replace = useMutation({
+    mutationFn: replaceTablePins,
+    onSuccess: (next) => queryClient.setQueryData(qk.tables.pins(), next),
+    onError: (failure) => toast.error(getErrorMessage(failure, tErrors)),
+  });
+  const ids = pinned.map((table) => table.id);
+  return {
+    pinned,
+    isLoading,
+    error,
+    isPinned: (tableId: string) => ids.includes(tableId),
+    pin: (tableId: string) => replace.mutate([...ids.filter((id) => id !== tableId), tableId]),
+    unpin: (tableId: string) => replace.mutate(ids.filter((id) => id !== tableId)),
+    isFull: ids.length >= MAX_TABLE_PINS,
+    isSaving: replace.isPending,
   };
 }
 
