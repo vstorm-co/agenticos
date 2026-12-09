@@ -277,22 +277,29 @@ _FIND_JS = r"""
     return style.visibility !== 'hidden' && style.display !== 'none' && style.opacity !== '0';
   };
   let found = null;
+  let count = 0;
   if (spec.text) {
     const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
     for (let node = walker.nextNode(); node; node = walker.nextNode()) {
       const parent = node.parentElement;
       if (parent && parent.closest(spec.exclude)) continue;
       if (re.test(node.nodeValue || '') && parent && shown(parent)) {
-        found = node.parentElement;
-        break;
+        found = found || parent;
+        count += 1;
+        if (!spec.count) break;
       }
     }
   } else {
     for (const el of document.querySelectorAll(spec.css)) {
       const name = (el.getAttribute('aria-label') || el.innerText || el.textContent || '').trim();
-      if (shown(el) && re.test(name)) { found = el; break; }
+      if (shown(el) && re.test(name)) {
+        found = found || el;
+        count += 1;
+        if (!spec.count) break;
+      }
     }
   }
+  if (spec.count) return count;
   if (!found) return null;
   // Instant: a smooth scroll still moving would put the click on whatever slid under it.
   if (spec.scroll) found.scrollIntoView({block: 'center', inline: 'center', behavior: 'instant'});
@@ -313,13 +320,14 @@ class _Target:
     pattern: str = ".*"
     text: bool = False
 
-    def script(self, *, scroll: bool) -> str:
+    def script(self, *, scroll: bool = False, count: bool = False) -> str:
         spec = {
             "css": self.css,
             "pattern": self.pattern,
             "text": self.text,
             "exclude": _SAID,
             "scroll": scroll,
+            "count": count,
         }
         return _FIND_JS % json.dumps(spec)
 
@@ -609,6 +617,7 @@ class GoogleMeetBot:
     buffer: CaptionBuffer = field(default_factory=CaptionBuffer)
     _unsent: list[CaptionLine] = field(default_factory=list)
     _named: bool = False
+    _language_applied: bool = False
     """Meet asked for a guest name, so the bot is a guest even with a sign-in."""
 
     async def run(self) -> BotOutcome:
@@ -644,6 +653,10 @@ class GoogleMeetBot:
 
     async def _shown(self, target: _Target) -> bool:
         return await self._find(target) is not None
+
+    async def _count(self, target: _Target) -> int:
+        count = await self.page.evaluate(target.script(count=True))
+        return count if isinstance(count, int) and not isinstance(count, bool) else 0
 
     async def _press(self, target: _Target) -> bool:
         point = await self._find(target, scroll=True)
@@ -730,7 +743,7 @@ class GoogleMeetBot:
         in_call = captions_on = False
         language = settings.caption_language or ""
         language_attempts = 0
-        others_seen = False
+        others_seen = captions_lost = False
         alone_since: float | None = None
         heard: float | None = None
         last_probe = last_captions = last_beat = 0.0
@@ -743,9 +756,10 @@ class GoogleMeetBot:
                 left = await self._out_of_call()
                 if left is not None:
                     return BotOutcome(left)
-                if not await self._alone():
+                company = await self._company()
+                if company:
                     others_seen, alone_since = True, None
-                elif others_seen:
+                elif company is False and others_seen:
                     alone_since = alone_since or now
                     if now - alone_since >= ALONE_GRACE_SECONDS:
                         return BotOutcome(MeetingLeaveReason.ALONE)
@@ -773,8 +787,16 @@ class GoogleMeetBot:
                         language, language_attempts
                     )
                 elif not await self._captioning():
-                    # Turned off in the call; nothing is transcribed until they are back.
+                    # Turned off in the call, or gone from the page: nothing is transcribed
+                    # until they are back, and the quiet meanwhile is not the call's.
+                    heard = None
+                    if not captions_lost:
+                        captions_lost = True
+                        await self.sink.captions(on=False, language_applied=self._language_applied)
                     await self._turn_captions_on()
+                elif captions_lost:
+                    captions_lost = False
+                    await self.sink.captions(on=True, language_applied=self._language_applied)
             if await self._read_captions(now) or (captions_on and heard is None):
                 heard = now
             if heard is not None and now - heard >= SILENCE_SECONDS:
@@ -803,8 +825,11 @@ class GoogleMeetBot:
         box = await self._find(_CHAT_BOX, scroll=True)
         if box is None:
             return False
+        # The same words may already be in the chat - this bot sent into the call
+        # before, or another one with the same name - so only one more counts.
+        earlier = await self._count(posted)
         await self.page.replace_text(*box, notice)
-        sent = await self._press(_SEND) and await self._wait_for(posted, _NOTICE_SECONDS)
+        sent = await self._press(_SEND) and await self._wait_for_more(posted, earlier)
         await self._press(_CHAT_OPEN)
         return sent
 
@@ -825,6 +850,7 @@ class GoogleMeetBot:
         applied = await self._pick_language(language)
         if applied or attempts >= _LANGUAGE_ATTEMPTS:
             await self.page.evaluate(_OBSERVER_JS)
+            self._language_applied = applied
             await self.sink.captions(on=True, language_applied=applied)
             return True, "", attempts
         return True, language, attempts
@@ -881,12 +907,30 @@ class GoogleMeetBot:
                 return False
             await self.sleep(0.25)
 
-    async def _alone(self) -> bool:
-        """Meet says the bot is the only one here, or its People button counts one person."""
+    async def _wait_for_more(self, target: _Target, than: int) -> bool:
+        until = self.clock() + _NOTICE_SECONDS
+        while True:
+            if await self._count(target) > than:
+                return True
+            if self.clock() >= until:
+                return False
+            await self.sleep(0.25)
+
+    async def _company(self) -> bool | None:
+        """Whether anyone else is in the call; `None` when Meet does not say.
+
+        False when Meet says the bot is the only one here or its People button counts
+        one, true when it counts more. A count Meet has not drawn yet is no evidence
+        that anybody came, so it never starts the countdown to leaving alone.
+        """
         if await self._shown(_ALONE):
-            return True
+            return False
         count = await self.page.evaluate(_PEOPLE_JS)
-        return count == 1 and not isinstance(count, bool)
+        if isinstance(count, bool) or not isinstance(count, int):
+            return None
+        if count == 1:
+            return False
+        return True if count > 1 else None
 
     async def _out_of_call(self) -> MeetingLeaveReason | None:
         if await self.page.evaluate(_IN_CALL_JS) is True:

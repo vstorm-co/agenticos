@@ -77,6 +77,8 @@ class FakePage:
     denied: bool = False
     people: object = None
     """What Meet's People button counts; `None` while it shows no count."""
+    counts: dict[str, object] = field(default_factory=dict)
+    """How many of a target a count finds; one when it is shown and not listed here."""
     queue: object = field(default_factory=list)
     gone_on: set[str] = field(default_factory=set)
     bad_point: set[str] = field(default_factory=set)
@@ -112,6 +114,8 @@ class FakePage:
             return None
         spec = json.loads(expression[expression.rindex("})(") + 3 : expression.rindex(")")])
         pattern = key(spec["css"], spec["pattern"])
+        if spec["count"]:
+            return self.counts.get(pattern, int(pattern in self.shown))
         if pattern in self.bad_point:
             return {"x": "left", "y": 1}
         if pattern not in self.shown:
@@ -422,6 +426,22 @@ class TestCaptionBuffer:
 
         assert texts(buffer.flush()) == ["n1 n2 n3"]
 
+    def test_a_released_line_repeated_later_in_a_new_one_keeps_the_new_ones_words(self):
+        buffer = CaptionBuffer()
+        buffer.add("r1", "Ann", "I think we should ask legal.", 1.0)
+        buffer.due(10.0)
+
+        buffer.add(
+            "r1",
+            "Ann",
+            "I guess we should ask legal after lunch. I think we should ask legal tomorrow",
+            11.0,
+        )
+
+        assert texts(buffer.flush()) == [
+            "I guess we should ask legal after lunch. I think we should ask legal tomorrow"
+        ]
+
     def test_a_new_sentence_sharing_a_short_lines_words_keeps_that_line(self):
         buffer = CaptionBuffer()
         buffer.add("region", "", "I think so", 1.0)
@@ -707,11 +727,9 @@ class TestJoining:
 class TestLeaving:
     async def test_a_guest_left_alone_after_others_were_there_leaves_after_the_grace(self):
         clock = Clock()
-        page = FakePage(shown={p(gm._JOIN_NOW), p(gm._ALONE)}, admitted=True)
-        clock.at(10, hide(page, gm._ALONE))
-        clock.at(20, reveal(page, gm._ALONE))
-        clock.at(60, hide(page, gm._ALONE))
-        clock.at(70, reveal(page, gm._ALONE))
+        page = FakePage(shown={p(gm._JOIN_NOW)}, admitted=True)
+        for at, people in ((10, 2), (20, 1), (60, 3), (70, 1)):
+            clock.at(at, lambda people=people: setattr(page, "people", people))
 
         outcome = await bot(page, FakeSink(), clock, max_seconds=1000).run()
 
@@ -721,6 +739,26 @@ class TestLeaving:
             <= clock.now
             < START + 70 + gm.ALONE_GRACE_SECONDS + 5
         )
+
+    async def test_meet_saying_the_guest_is_the_only_one_here_counts_as_alone(self):
+        clock = Clock()
+        page = FakePage(shown={p(gm._JOIN_NOW)}, admitted=True, people=2)
+        clock.at(30, reveal(page, gm._ALONE))
+
+        outcome = await bot(page, FakeSink(), clock, max_seconds=1000).run()
+
+        assert outcome.reason is MeetingLeaveReason.ALONE
+        assert clock.now < START + 30 + gm.ALONE_GRACE_SECONDS + 5
+
+    async def test_a_count_meet_draws_late_is_not_taken_for_others_having_been_there(self):
+        """The People button shows no count at first, then one: nobody else ever came."""
+        clock = Clock()
+        page = FakePage(shown={p(gm._JOIN_NOW)}, admitted=True)
+        clock.at(30, lambda: setattr(page, "people", 1))
+
+        outcome = await bot(page, FakeSink(), clock, max_seconds=600).run()
+
+        assert outcome.reason is MeetingLeaveReason.DURATION
 
     async def test_a_call_nobody_speaks_in_once_captions_are_on_is_left_as_silent(self):
         """Other notetakers keep Meet's count above one, and never speak."""
@@ -744,6 +782,17 @@ class TestLeaving:
 
         assert outcome.reason is MeetingLeaveReason.SILENT
         assert START + 600 + gm.SILENCE_SECONDS <= clock.now < START + 600 + gm.SILENCE_SECONDS + 5
+
+    async def test_captions_gone_from_the_page_are_not_counted_as_silence(self):
+        clock = Clock()
+        page = FakePage(shown={p(gm._JOIN_NOW), p(CAPTIONING)}, admitted=True, people=2)
+        clock.at(15, hide(page, CAPTIONING))
+        sink = FakeSink()
+
+        outcome = await bot(page, sink, clock, max_seconds=int(gm.SILENCE_SECONDS) + 120).run()
+
+        assert outcome.reason is MeetingLeaveReason.DURATION
+        assert sink.captions_reported == [(True, False), (False, False)]
 
     async def test_silence_is_not_counted_while_captions_are_off(self):
         clock = Clock()
@@ -864,7 +913,7 @@ class TestLeaving:
 
         assert page.clicks.count(p(gm._TURN_CAPTIONS_ON)) == 1
         assert p(CAPTIONING) in page.shown
-        assert sink.captions_reported == [(True, False)]
+        assert sink.captions_reported == [(True, False), (False, False), (True, False)]
 
     async def test_captions_are_turned_on_inside_meets_captions_panel(self):
         clock = Clock()
@@ -1118,6 +1167,37 @@ class TestChatNotice:
         assert sink.notices == [False]
         assert page.typed == [NOTICE]
         assert page.clicks[-1] == p(gm._CHAT_OPEN)
+
+    async def test_a_notice_already_in_the_chat_does_not_count_as_this_one(self):
+        """Sent into the same call again: its earlier notice is still in the chat."""
+        page = chat_page(shows_posted=False)
+        reveal(page, POSTED)()
+        sink = FakeSink()
+
+        await bot(page, sink, Clock(), max_seconds=30).run()
+
+        assert sink.notices == [False]
+        assert page.typed == [NOTICE]
+
+    async def test_a_second_copy_of_the_notice_counts_as_sent(self):
+        page = chat_page()
+        page.counts[p(POSTED)] = 1
+        page.on_click[p(gm._SEND)] = lambda: page.counts.update({p(POSTED): 2})
+        sink = FakeSink()
+
+        await bot(page, sink, Clock(), max_seconds=30).run()
+
+        assert sink.notices == [True]
+
+    async def test_a_count_the_page_does_not_answer_with_a_number_is_none(self):
+        page = chat_page()
+        page.counts[p(POSTED)] = True
+        page.on_click[p(gm._SEND)] = lambda: None
+        sink = FakeSink()
+
+        await bot(page, sink, Clock(), max_seconds=30).run()
+
+        assert sink.notices == [False]
 
     async def test_a_call_with_no_chat_button_reports_the_notice_unsent(self):
         page = FakePage(shown={p(gm._JOIN_NOW), p(CAPTIONING)}, admitted=True)
