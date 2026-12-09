@@ -67,7 +67,7 @@ Core pieces:
 | `accessible_ids` | `services/access.py:229` | batch decision, used for per-row UI flags such as `can_edit` (≈94 calls) |
 | `visible_resource_ids` | `services/access.py:293` | list filtering; returns `None` = "role reaches everything, don't filter" (≈33 calls) |
 | `require(*perms)` | `api/deps.py:1631` | route gate for collection routes (≈210 uses) |
-| Principal constructors | `get_auth_context`, `member_context`, `acting_member`, `decider_context`, `publisher_context` (`services/access.py`), `_principal_context` (`services/workflow_execution/dispatcher.py:335`), `AgentTriggerService._creator_context` | build `AuthContext` for each origin |
+| Principal constructors | `get_auth_context` (`api/deps.py`), `member_context`, `acting_member`, `decider_context`, `publisher_context`, `agent_context` (`services/access.py`), `job_context` (`services/api_key.py`), `_principal_context` (`services/workflow_execution/dispatcher.py`), `AgentTriggerService._creator_context`, `AuthContext.anonymous` (`core/permissions.py`) | build `AuthContext` for each origin |
 
 Repo rule (`AGENTS.md`): collection routes use `require(...)`; per-resource routes
 delegate to a service that uses `resolve_access`. A role gate must not reject access
@@ -96,18 +96,20 @@ the call** (`member_repo.get_active`), or `None` if they are no longer an active
 
 ### 3.3 Gaps
 
-1. **The principal is built in many places.** About 68 direct `AuthContext(...)`
-   constructions in about 55 files, beyond the named constructors. Examples:
+1. **The principal is built in many places.** 71 direct `AuthContext(...)`
+   constructions (M0 inventory, `construction_sites.yaml`), beyond the named
+   constructors. Examples:
    - `services/voice/session.py`, `services/channels/prompts.py`, `services/channels/mentions.py`;
    - `services/agent_trigger.py`, `services/routine_authority.py`, `services/proactive/*`;
    - `services/workflow_exposure.py`, `services/virtual_tables/triggers.py`, `services/api_runs.py`;
    - `commands/bootstrap.py`, `commands/seed_skills.py`.
 
    Each site decides on its own who the principal is and whether to re-check the
-   current state. These have not been reviewed one by one yet.
+   current state. M0 reviewed them one by one.
 2. **The principal is a flat set of ~15 flags.** `user_id`, `channel_identity_id`,
    `subject_is_publisher_fallback`, `fired_as_creator`, `api_key_id`, `key_scopes`,
-   `key_internal`, `source_run_id`, `source_conversation_id`, `routine_*`, … Meaning
+   `key_internal`, `source_run_id`, `source_conversation_id`, `routine_*`,
+   `principal_agent_id`, `agent_grants`, … Meaning
    comes from combinations, e.g. `acts_in_person`. Impersonation lives outside the
    context, in `current_impersonator()` (≈39 calls).
 3. **The decision is a `bool`.** Each call site separately decides between 403 and 404
@@ -238,7 +240,8 @@ function. Existing differences between origins are often intentional. For exampl
 | `for_workflow_dispatch` | the principal part of `_principal_context` | `execution_principal_user_id` | starter | re-checked every node, else `PrincipalRevokedError` |
 | `for_public_surface` | `publisher_context` | publisher + chat identity | publisher | missing, departed or deactivated publisher → `viewer` |
 | `for_continuation` | `decider_context` | decider of an approval | decider | as their own request would be |
-| `system` | – (added in M2 with its first caller) | – | explicit system principal | bootstrap, seed commands |
+| `for_agent_identity` | `agent_context` | agent + chat identity + explicit grants | the agent itself, no member, no role | reaches only its `agent_grants` plus `use` on its own agent; reads nothing (a stranger on a line that answers as the agent) |
+| `system` | – (added in M2 with its first caller) | – | explicit system principal, built on `AuthContext.anonymous` | bootstrap, seed commands |
 
 The origins share building blocks, which become private methods of the class:
 load the user and check it is active, read the membership (`get_active` or `get`),
@@ -259,8 +262,18 @@ state, attribution and MFA stay in `api/deps.py` and the service stays HTTP-free
 workflow dispatcher keeps its `workflows:run` / `workflows:edit` re-check; only "who is
 acting" moves, "what may they do" is M3 onwards.
 
+Out of [A] for now: the API-key principal. `ApiKeyService._caller` builds it as part
+of the key's lifecycle (status, expiry, `KeyCaller`), with its own `is_app_admin`
+rule (only with the deployment-admin OAuth scope). `PrincipalService` calls
+`ApiKeyService.context_for_key` to narrow to a key (imports go `authz → api_key`,
+never back); whether key construction itself moves is decided in M2.
+
+`AuthContext.anonymous` stays a classmethod on `AuthContext` in `core/`: it holds no
+authority and reads nothing, and core cannot import services.
+
 Invariant for all methods: **evaluate against current state** (active account, active
-membership, current role). The output stays today's `AuthContext`, so the ~279 files
+membership, current role); `for_agent_identity` is the one exception: it carries
+no person's authority, so it reads nothing. The output stays today's `AuthContext`, so the ~279 files
 that *read* it do not change.
 
 ### [B] Decision engine
@@ -373,16 +386,28 @@ that prevents regression.
   (`services/access.py`), `job_context` (`services/api_key.py`),
   `AgentTriggerService._creator_context`, the principal part of the dispatcher's
   `_principal_context`, and the construction core of `get_auth_context` /
-  `get_path_org_context`. Moved word for word, current differences included
-  (F-102, F-106, F-107 and F-646 stay as they are; they are fixed in M2).
+  `get_path_org_context`, and `agent_context`. Moved word for word, current
+  differences included (F-102, F-106, F-107 and F-646 stay as they are; they are
+  fixed in M2).
 - Delete the old functions and switch their callers (≈90 calls) to the service. No
   aliases: two names for one rule is how #640 happened. A delegating facade with no
   callers would be the speculative abstraction §7 rules out.
-- The 68 raw `AuthContext(` sites are not touched; they are M2.
+- Not moved in M1, all M2: the 71 raw `AuthContext(` sites, the per-service private
+  wrappers that build or forward a principal (`ConversationService._member_ctx`,
+  `KnowledgeGapService.acting_as`, `conversation_environment_policy.current_actor`,
+  `channels/prompts.linked_member` and similar), and the API-key principal.
+- Before the move, confirm each moved constructor is pinned by the M0 matrices by
+  mutation, as M0 did for its cases: break it, run the matrices, expect a failure.
+  `acting_member` is named by no matrix and is covered at most indirectly (agent
+  tools, `app_tasks.yaml` `P-REMOVED-MIDRUN`); add cases where the mutation survives.
+- Only `PrincipalService` is exported from `app.services.authz`.
+- Split into stacked PRs if the diff is too large to review (≈90 callers, ≈50 test
+  files, some patching by module path): the `access.py` origins first, then
+  `job_context`, then the trigger fire, workflow dispatch and request core.
 - Add a unit test per origin covering its refusal paths (not a member, deactivated,
   departed publisher, revoked key, missing user), the module in the coverage and `ty`
   include lists, and a guard test that the moved constructors are defined only in
-  `services/authz/`.
+  `services/authz/` (the `AuthContext(` allowlist stays M2's).
 - Update the constructor names in `docs/permissions.md` (and its translations), the
   `permissions-rbac` skill and `equivalent_constructor` in the M0
   `construction_sites.yaml`.
@@ -482,7 +507,7 @@ that prevents regression.
   engine.
 
 **Cost and risk:**
-- large surface (~68 construction sites, ~190 `resolve_access` calls, ~500 manual raises);
+- large surface (71 construction sites, ~190 `resolve_access` calls, ~500 manual raises);
 - regressions in security-critical code;
 - SQL filtering becomes harder once forbid rules exist;
 - some rules (approvals, page consent) will move but not become simpler.
