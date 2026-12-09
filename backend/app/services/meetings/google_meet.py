@@ -274,7 +274,8 @@ _FIND_JS = r"""
     }
   }
   if (!found) return null;
-  if (spec.scroll) found.scrollIntoView({block: 'center', inline: 'center'});
+  // Instant: a smooth scroll still moving would put the click on whatever slid under it.
+  if (spec.scroll) found.scrollIntoView({block: 'center', inline: 'center', behavior: 'instant'});
   const box = found.getBoundingClientRect();
   return {x: box.left + box.width / 2, y: box.top + box.height / 2};
 })(%s)
@@ -347,6 +348,29 @@ _ALONE = _text("You[\u2019']re the only one here")
 _CAPTION_REGION = _Target(css='[role="region"]', pattern="aption")
 _CAPTION_SETTINGS = _button("Open caption settings")
 _LANGUAGE_BOX = _Target(css='[role="combobox"]', pattern="Meeting language")
+
+
+def _language_option(language: str) -> _Target:
+    """The caption language option for `language`, with or without the region Meet names it by.
+
+    Meet lists "Polish (Poland)" and "German", and tags some "BETA", so "Polish"
+    finds "Polish (Poland)". Its bare "English" or "French" comes before the
+    regional ones, so those find the bare option.
+    """
+    return _Target(css='[role="option"]', pattern=_language_name(language))
+
+
+def _language_chosen(language: str) -> _Target:
+    """The language box once it shows `language` as the one Meet captions in."""
+    return _Target(
+        css='[role="combobox"][aria-label="Meeting language"] [aria-label]',
+        pattern=_language_name(language),
+    )
+
+
+def _language_name(language: str) -> str:
+    return f"^\\s*{re.escape(language.strip())}(?:\\s*\\([^)]*\\))?(?:\\s+BETA)?\\s*$"
+
 
 ALONE_GRACE_SECONDS = 120.0
 """Everyone else gone this long ends the meeting for the bot; a brief drop-out does not."""
@@ -744,22 +768,25 @@ class GoogleMeetBot:
             await self._press(_TURN_CAPTIONS_ON)
 
     async def _pick_language(self, language: str) -> bool:
-        option = _Target(css='[role="option"]', pattern=f"^\\s*{re.escape(language)}\\s*$")
-        if await self._shown(option):
-            return await self._press(option)
-        if not await self._shown(_LANGUAGE_BOX):
-            region = await self._find(_CAPTION_REGION)
-            if region is not None:
-                await self.page.hover(*region)
-            if not await self._press(_CAPTION_SETTINGS):
+        """Choose `language` in Meet's caption language box; true once the box shows it."""
+        chosen = _language_chosen(language)
+        if await self._shown(chosen):
+            return True
+        option = _language_option(language)
+        if not await self._shown(option):
+            if not await self._shown(_LANGUAGE_BOX):
+                region = await self._find(_CAPTION_REGION)
+                if region is not None:
+                    await self.page.hover(*region)
+                if not await self._press(_CAPTION_SETTINGS):
+                    return False
+                if not await self._wait_for(_LANGUAGE_BOX):
+                    return False
+            if not await self._press(_LANGUAGE_BOX):
                 return False
-            if not await self._wait_for(_LANGUAGE_BOX):
+            if not await self._wait_for(option):
                 return False
-        if not await self._press(_LANGUAGE_BOX):
-            return False
-        if not await self._wait_for(option):
-            return False
-        return await self._press(option)
+        return await self._press(option) and await self._wait_for(chosen)
 
     async def _wait_for(self, target: _Target, seconds: float = 2.0) -> bool:
         until = self.clock() + seconds

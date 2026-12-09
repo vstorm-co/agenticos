@@ -1,11 +1,12 @@
 """The Google Meet guest against a scripted page: how it joins, attends and leaves (#2093).
 
-The page is a fake that answers the bot's own probes by the pattern each one looks
-for, and the clock only moves when the bot sleeps, so a two-minute wait in the
+The page is a fake that answers the bot's own probes by the selector and pattern
+each one looks for, and the clock only moves when the bot sleeps, so a two-minute wait in the
 call runs in milliseconds and every exit is reached on purpose.
 """
 
 import json
+import re
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
@@ -29,7 +30,7 @@ pytestmark = pytest.mark.anyio
 START = 1_000.0
 CAPTIONING = gm._CAPTIONS_SHOWING[0]
 """Meet's captions button reading pressed: captions are on."""
-JOINS = {p.pattern for p in (gm._JOIN_NOW, gm._ASK_TO_JOIN, *gm._JOIN_HERE_TOO)}
+JOINS = {f"{t.css} :: {t.pattern}" for t in (gm._JOIN_NOW, gm._ASK_TO_JOIN, *gm._JOIN_HERE_TOO)}
 """Join buttons, which leave the page once a press reaches them."""
 
 _SCRIPTS = {
@@ -62,7 +63,7 @@ class Clock:
 
 @dataclass
 class FakePage:
-    """Shows the targets in `shown`, keyed by the regex each of the bot's probes carries."""
+    """Shows the targets in `shown`, keyed by the selector and regex each of the bot's probes carries."""
 
     shown: set[str] = field(default_factory=set)
     flicker: dict[str, int] = field(default_factory=dict)
@@ -105,7 +106,7 @@ class FakePage:
                 return queued
             return None
         spec = json.loads(expression[expression.rindex("})(") + 3 : expression.rindex(")")])
-        pattern = spec["pattern"]
+        pattern = key(spec["css"], spec["pattern"])
         if pattern in self.bad_point:
             return {"x": "left", "y": 1}
         if pattern not in self.shown:
@@ -159,8 +160,12 @@ class FakeSink:
         return self.stop_after is not None and self.beats >= self.stop_after
 
 
+def key(css: str, pattern: str) -> str:
+    return f"{css} :: {pattern}"
+
+
 def p(target: gm._Target) -> str:
-    return target.pattern
+    return key(target.css, target.pattern)
 
 
 def bot(
@@ -816,7 +821,32 @@ class TestCaptionLanguage:
 
     @staticmethod
     def _option(language: str) -> str:
-        return f"^\\s*{language}\\s*$"
+        return p(gm._language_option(language))
+
+    @pytest.mark.parametrize(
+        ("language", "option"),
+        [
+            ("Polish", "Polish (Poland)"),
+            ("polish", "Polish (Poland)"),
+            ("Polish (Poland)", "Polish (Poland)"),
+            ("Ukrainian", "Ukrainian (Ukraine) BETA"),
+            ("German", "German"),
+            (" Hindi ", "Hindi BETA"),
+        ],
+    )
+    def test_a_language_finds_the_option_meet_names_with_its_region(self, language, option):
+        assert re.search(gm._language_option(language).pattern, option, re.IGNORECASE)
+
+    @pytest.mark.parametrize(
+        ("language", "option"),
+        [
+            ("English", "Englishman"),
+            ("Arabic", "Chinese, Arabic (Egypt)"),
+            ("Polish (Poland)", "Polish"),
+        ],
+    )
+    def test_a_language_does_not_find_another(self, language, option):
+        assert not re.search(gm._language_option(language).pattern, option, re.IGNORECASE)
 
     async def test_the_language_is_chosen_through_caption_settings_before_reading(self):
         page = self._page()
@@ -825,6 +855,7 @@ class TestCaptionLanguage:
         page.on_click[p(gm._CAPTION_SETTINGS)] = reveal(page, gm._LANGUAGE_BOX)
         page.shown.add(p(gm._CAPTION_SETTINGS))
         page.on_click[p(gm._LANGUAGE_BOX)] = lambda: page.shown.add(option)
+        page.on_click[option] = reveal(page, gm._language_chosen("Polish"))
         sink = FakeSink()
 
         await bot(page, sink, Clock(), max_seconds=30, language="Polish").run()
@@ -837,12 +868,35 @@ class TestCaptionLanguage:
     async def test_an_option_already_open_is_chosen_directly(self):
         page = self._page()
         page.shown.add(self._option("German"))
+        page.on_click[self._option("German")] = reveal(page, gm._language_chosen("German"))
 
         sink = FakeSink()
         await bot(page, sink, Clock(), max_seconds=30, language="German").run()
 
         assert page.clicks[-1] == self._option("German")
         assert sink.captions_reported == [(True, True)]
+
+    async def test_a_language_meet_already_captions_in_is_not_chosen_again(self):
+        page = self._page()
+        page.shown.add(p(gm._language_chosen("Polish")))
+        sink = FakeSink()
+
+        await bot(page, sink, Clock(), max_seconds=30, language="Polish").run()
+
+        assert self._option("Polish") not in page.clicks
+        assert p(gm._LANGUAGE_BOX) not in page.clicks
+        assert sink.captions_reported == [(True, True)]
+
+    async def test_an_option_pressed_that_meet_does_not_show_as_chosen_is_not_applied(self):
+        """A click that landed on the next option down picked another language."""
+        page = self._page()
+        page.shown.add(self._option("Polish"))
+        sink = FakeSink()
+
+        await bot(page, sink, Clock(), max_seconds=60, language="Polish").run()
+
+        assert page.clicks.count(self._option("Polish")) == gm._LANGUAGE_ATTEMPTS
+        assert sink.captions_reported == [(True, False)]
 
     async def test_a_language_meet_will_not_take_is_given_up_and_captions_read_anyway(self):
         page = self._page()
