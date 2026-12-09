@@ -5422,7 +5422,7 @@ class AgentRegistryService:
         return agent, AgentSpec.model_validate(version.spec), version.id
 
     async def with_assistant_guidance(self, agent: Agent, spec: AgentSpec) -> AgentSpec:
-        """Add current Projects guidance only to the registered Architect's runtime copy.
+        """Add the current guidance files only to the registered Architect's runtime copy.
 
         Existing installations keep their customized stored specs. Other agents
         and external MCP clients keep their own workflow, even with platform tools.
@@ -5456,6 +5456,17 @@ class AgentRegistryService:
             )
             if workflow_guidance not in spec.instructions:
                 additions.append(workflow_guidance)
+        if (
+            platform.allowed_tools is None
+            or "list_housekeeping_suggestions" in platform.allowed_tools
+        ):
+            housekeeping_guidance = (
+                (agent_templates.TEMPLATES_ROOT / "general/platform-assistant/HOUSEKEEPING.md")
+                .read_text()
+                .strip()
+            )
+            if housekeeping_guidance not in spec.instructions:
+                additions.append(housekeeping_guidance)
         instructions = spec.instructions
         if platform.allowed_tools is None or workflow_tools.issubset(platform.allowed_tools):
             instructions = re.sub(
