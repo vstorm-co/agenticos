@@ -36,8 +36,8 @@ from app.repositories import meeting_repo
 from app.schemas.meeting import GoogleMeetConfig
 from app.services import browser_sign_in
 from app.services.meetings import MeetingService, reap, run_meeting, runner
+from app.services.meetings._bot import BotOutcome, CaptionLine
 from app.services.meetings._browser import OpenedPage
-from app.services.meetings.google_meet import BotOutcome, CaptionLine
 from app.services.sandbox_connection import ResolvedConnection, SandboxConnectionService
 from app.worker.jobs import RunMeetingBot
 from tests.integration.workflow_run_support import seed_member
@@ -45,6 +45,7 @@ from tests.integration.workflow_run_support import seed_member
 pytestmark = [pytest.mark.anyio, pytest.mark.security]
 
 LINK = "https://meet.google.com/abc-defg-hij"
+TEAMS_LINK = "https://teams.live.com/meet/9876543210?p=passcode"
 
 
 def sessions(db: AsyncSession):
@@ -215,11 +216,20 @@ class TestSending:
             "https://meet.google.com/new",
             "https://example.com/abc-defg-hij",
             "https://meet.google.com/abc-defg-hij/../landing",
+            "https://teams.microsoft.com/v2/",
         ],
     )
     async def test_a_link_that_is_not_a_meeting_is_refused(self, db, world, url):
-        with pytest.raises(BadRequestError):
+        with pytest.raises(BadRequestError, match="Google Meet or Microsoft Teams"):
             await join(db, world.ctx, url=url)
+
+    async def test_a_teams_link_is_sent_as_a_guest_even_when_asked_signed_in(self, db, world):
+        """Only a Google sign-in can be lent to the bot; it is never offered to Teams."""
+        meeting = await join(db, world.ctx, url=f" {TEAMS_LINK}#x", signed_in=True)
+
+        assert meeting.platform == "teams"
+        assert meeting.url == TEAMS_LINK
+        assert meeting.signed_in is False
 
     async def test_without_the_sandbox_browser_nothing_is_sent(self, db, world, monkeypatch):
         monkeypatch.setattr(settings, "BROWSER_SANDBOX_ENABLED", False)
@@ -585,8 +595,33 @@ class TestAttending:
         )
 
         assert opened[0]["cookies"] == []
+        assert opened[0]["origin"] == "https://meet.google.com"
         assert not bot.settings.signed_in
         assert (await reread(db, meeting)).joined_as_account is False
+
+    @pytest.mark.security
+    async def test_a_teams_meeting_is_attended_by_the_teams_bot_without_any_sign_in(
+        self, db, world, monkeypatch
+    ):
+        meeting = await committed(db, world, url=TEAMS_LINK, signed_in=True)
+        bot = ScriptedBot(BotOutcome(MeetingLeaveReason.CALL_ENDED))
+        monkeypatch.setattr(runner, "TeamsBot", bot)
+
+        async def must_not_load(organization_id: uuid.UUID, user_id: uuid.UUID) -> list:
+            raise AssertionError("a Teams bot read the member's sign-ins")
+
+        opened: list[dict[str, object]] = []
+        await run_meeting(
+            RunMeetingBot(organization_id=world.ctx.organization_id, meeting_id=meeting.id),
+            sessions=sessions(db),
+            open_page=opener(opened),
+            sign_in=must_not_load,
+        )
+
+        assert opened[0]["origin"] == "https://teams.live.com"
+        assert opened[0]["cookies"] == []
+        assert bot.settings.url == TEAMS_LINK and not bot.settings.signed_in
+        assert (await reread(db, meeting)).leave_reason == "call_ended"
 
     @pytest.mark.security
     async def test_a_meeting_not_sent_signed_in_never_reads_the_members_sign_ins(

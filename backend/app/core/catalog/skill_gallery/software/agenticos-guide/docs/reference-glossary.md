@@ -151,7 +151,7 @@ in [Capabilities](https://vstorm-co.github.io/agenticos/reference/capabilities/)
 | Chat channel lookup | `channel_tools` |
 | Connected chat apps | `channel_actions` |
 | Telephone calls | `phone_calls` |
-| Google Meet notetaker | `google_meet` |
+| Meeting notetaker | `google_meet` |
 | Charts | `charts` |
 | Date and time | `clock` |
 | Calculations | `code_execution` |

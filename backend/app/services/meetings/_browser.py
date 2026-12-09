@@ -21,7 +21,7 @@ from pydantic_ai_backends.remote import wire
 from pydantic_ai_backends.workspaces import SandboxdWorkspace
 
 from app.agents.browser_sign_ins import cookie_params
-from app.services.meetings.google_meet import MeetPage, PageGone
+from app.services.meetings._bot import MeetPage, PageGone
 
 logger = logging.getLogger(__name__)
 
@@ -39,7 +39,6 @@ MAX_LIFETIME_SECONDS = 86400
 """The longest a sandboxd browser may be asked to live."""
 
 _CTRL = 2
-_MEET_ORIGIN = "https://meet.google.com"
 
 
 def session_name(meeting_id: UUID) -> str:
@@ -137,12 +136,13 @@ class CdpMeetPage:
         await self._call("Input.insertText", {"text": text})
 
 
-async def _deny_devices(transport: CDPTransport, context_id: str) -> None:
-    """Tell Meet up front there is no camera or microphone to have.
+async def _deny_devices(transport: CDPTransport, context_id: str, origin: str) -> None:
+    """Tell the meeting's site up front there is no camera or microphone to have.
 
-    The sandbox's Chromium has neither, and a denied permission makes Meet offer
-    to continue without them instead of waiting on a prompt nobody answers. A
-    browser that refuses the command still works: the bot dismisses the dialog.
+    The sandbox's Chromium has neither, and a denied permission makes Meet and
+    Teams offer to continue without them instead of waiting on a prompt nobody
+    answers. A browser that refuses the command still works: the bot dismisses
+    the dialog.
     """
     for name in ("camera", "microphone"):
         try:
@@ -151,7 +151,7 @@ async def _deny_devices(transport: CDPTransport, context_id: str) -> None:
                 {
                     "permission": {"name": name},
                     "setting": "denied",
-                    "origin": _MEET_ORIGIN,
+                    "origin": origin,
                     "browserContextId": context_id,
                 },
             )
@@ -166,14 +166,16 @@ async def meet_page(
     organization_id: UUID,
     meeting_id: UUID,
     lifetime_seconds: int,
+    origin: str,
     cookies: list[dict[str, JsonValue]] | None = None,
 ) -> AsyncGenerator[OpenedPage]:
     """Open the meeting's own browser, yield a blank tab in it, and end it all on exit.
 
     sandboxd caps a browser's lifetime at its own limit, which it publishes in its
     policy, so what it will grant is yielded with the tab for the bot to leave
-    before then. `cookies` - a member's saved Google sign-in - are set in the
-    browser before the tab opens, so Meet sees a signed-in account and not a guest.
+    before then. `origin` is the meeting's site, which is told the browser has no
+    camera or microphone. `cookies` - a member's saved Google sign-in - are set in
+    the browser before the tab opens, so Meet sees a signed-in account and not a guest.
     """
     name = session_name(meeting_id)
     granted = min(lifetime_seconds, MAX_LIFETIME_SECONDS, await max_lifetime(target))
@@ -192,7 +194,7 @@ async def meet_page(
             )
             async with await browser.connect() as connection:
                 session = connection.browser
-                await _deny_devices(connection.transport, session.context_id)
+                await _deny_devices(connection.transport, session.context_id, origin)
                 if cookies:
                     await connection.transport.call(
                         "Storage.setCookies",

@@ -12,8 +12,8 @@ from pydantic_ai_backends.browser import BrowserError
 from pydantic_ai_backends.workspaces import SandboxdWorkspace
 
 from app.services.meetings import _browser
+from app.services.meetings._bot import PageGone
 from app.services.meetings._browser import CdpMeetPage, SandboxTarget, meet_page, session_name
-from app.services.meetings.google_meet import PageGone
 
 pytestmark = pytest.mark.anyio
 
@@ -228,6 +228,8 @@ def sandbox(monkeypatch):
 
 
 TARGET = SandboxTarget("http://sandboxd:8080", "org-token")
+MEET = "https://meet.google.com"
+TEAMS = "https://teams.microsoft.com"
 
 
 class TestSession:
@@ -235,7 +237,7 @@ class TestSession:
         self, sandbox
     ):
         async with meet_page(
-            TARGET, organization_id=ORG, meeting_id=MEETING, lifetime_seconds=200_000
+            TARGET, organization_id=ORG, meeting_id=MEETING, lifetime_seconds=200_000, origin=TEAMS
         ) as opened:
             tab = opened.page
             assert isinstance(tab, CdpMeetPage)
@@ -248,11 +250,11 @@ class TestSession:
         assert sandbox.policies == [TARGET]
         assert sandbox.started["idle_seconds"] == _browser.IDLE_SECONDS
         denied = [
-            params["permission"]
+            (params["permission"], params["origin"])
             for method, params, _ in sandbox.transport.calls
             if method == "Browser.setPermission"
         ]
-        assert denied == [{"name": "camera"}, {"name": "microphone"}]
+        assert denied == [({"name": "camera"}, TEAMS), ({"name": "microphone"}, TEAMS)]
         assert sandbox.transport.calls[-1][:2] == (
             "Target.attachToTarget",
             {"targetId": "target-1", "flatten": True},
@@ -264,7 +266,7 @@ class TestSession:
         sandbox.transport.replies["Browser.setPermission"] = BrowserError("unsupported")
 
         async with meet_page(
-            TARGET, organization_id=ORG, meeting_id=MEETING, lifetime_seconds=60
+            TARGET, organization_id=ORG, meeting_id=MEETING, lifetime_seconds=60, origin=MEET
         ) as opened:
             assert isinstance(opened.page, CdpMeetPage)
             assert opened.page.session_id == "tab-session"
@@ -280,6 +282,7 @@ class TestSession:
             organization_id=ORG,
             meeting_id=MEETING,
             lifetime_seconds=60,
+            origin=MEET,
             cookies=[cookie],
         ):
             pass
@@ -293,7 +296,9 @@ class TestSession:
         }
 
     async def test_a_guest_bots_browser_starts_with_no_cookies(self, sandbox):
-        async with meet_page(TARGET, organization_id=ORG, meeting_id=MEETING, lifetime_seconds=60):
+        async with meet_page(
+            TARGET, organization_id=ORG, meeting_id=MEETING, lifetime_seconds=60, origin=MEET
+        ):
             pass
 
         assert "Storage.setCookies" not in [m for m, _, _ in sandbox.transport.calls]
@@ -303,7 +308,7 @@ class TestSession:
 
         with pytest.raises(BrowserError):
             async with meet_page(
-                TARGET, organization_id=ORG, meeting_id=MEETING, lifetime_seconds=60
+                TARGET, organization_id=ORG, meeting_id=MEETING, lifetime_seconds=60, origin=MEET
             ):
                 pass
 
@@ -312,7 +317,9 @@ class TestSession:
     async def test_a_session_that_cannot_be_destroyed_is_logged_not_raised(self, sandbox, caplog):
         sandbox.provider.destroy_error = RuntimeError("sandboxd down")
 
-        async with meet_page(TARGET, organization_id=ORG, meeting_id=MEETING, lifetime_seconds=60):
+        async with meet_page(
+            TARGET, organization_id=ORG, meeting_id=MEETING, lifetime_seconds=60, origin=MEET
+        ):
             pass
 
         assert "meeting_sandbox_destroy_failed" in caplog.text

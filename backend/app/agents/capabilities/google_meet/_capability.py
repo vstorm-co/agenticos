@@ -1,4 +1,4 @@
-"""The Google Meet notetaker, configured once per agent."""
+"""The meeting notetaker for Google Meet and Microsoft Teams, configured once per agent."""
 
 from dataclasses import dataclass
 
@@ -17,9 +17,10 @@ class GoogleMeet(AbstractCapability[AgentDeps]):
 
     def get_instructions(self) -> str:
         return (
-            "meet_join sends a visible notetaker into a Google Meet call to keep its live captions. "
-            "Sent from a private chat by a member who kept a Google sign-in in the agent's web "
-            "browser, it tries to join as their Google account - say it joined as that account "
+            "meet_join sends a visible notetaker into a Google Meet or Microsoft Teams call to keep "
+            "its live captions. In Teams it always joins as a guest named "
+            f"{self.config.guest_name!r}. Into Google Meet, sent from a private chat by a member "
+            "who kept a Google sign-in in the agent's web browser, it tries to join as their Google account - say it joined as that account "
             "only once meet_status shows joined_as_account true; otherwise it is a guest named "
             f"{self.config.guest_name!r}, and Google refuses most automated guests. "
             "It never speaks or shares its screen; once let in, it writes one notice in the "
@@ -27,7 +28,7 @@ class GoogleMeet(AbstractCapability[AgentDeps]):
             "shows it - when it does not, tell the member to inform the participants. "
             "The host usually has to let it in, "
             "so report that it was sent, not that it joined, until meet_status says in_call. "
-            "Join only a meeting the member gave you the link to. The transcript is Meet's captions, "
+            "Join only a meeting the member gave you the link to. The transcript is the call's captions, "
             "so names and words can be wrong; say so when it matters. Read it with meet_transcript "
             "and call the bot back with meet_leave. Delete a meeting with meet_delete only when the "
             "member asks; it cannot be undone."

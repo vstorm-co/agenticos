@@ -14803,8 +14803,8 @@
       "never": "Authentifiziert niemanden über die Rufnummer, wählt keine beliebige Nummer, wiederholt keine unbestätigte Übermittlung und verlängert keine Zeitgrenze."
     },
     "google_meet": {
-      "name": "Google Meet-Notizbot",
-      "does": "Schickt einen sichtbaren, nur zuhörenden Gast in einen Google Meet-Anruf und speichert die Live-Untertitel als Transkript.",
+      "name": "Meeting-Notizbot",
+      "does": "Schickt einen sichtbaren, nur zuhörenden Gast in einen Google Meet- oder Microsoft Teams-Anruf und speichert die Live-Untertitel als Transkript.",
       "example1": "Nimm an meinem Standup um 10:00 teil und fasse es danach zusammen",
       "example2": "Protokolliere ein Kundengespräch und liste die Aufgaben auf",
       "needs": "Den Sandbox-Browser, eingerichtet von einem Administrator. Meist muss der Host den Gast einlassen.",
@@ -15732,7 +15732,7 @@
       },
       "caption_language": {
         "title": "Untertitelsprache",
-        "description": "Die gesprochene Sprache, wie Meets Untertiteleinstellungen sie nennen, etwa Polish oder German. Leer behält Meets Standard, Englisch."
+        "description": "Nur Google Meet: die gesprochene Sprache, wie Meets Untertiteleinstellungen sie nennen, etwa Polish oder German. Leer behält Meets Standard, Englisch. Teams-Untertitel behalten die für das Meeting eingestellte gesprochene Sprache."
       }
     },
     "mirage": {

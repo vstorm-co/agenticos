@@ -1,0 +1,168 @@
+"""A scripted meeting page, clock and sink for the meeting bots' tests (#2093).
+
+The page answers the bot's own probes by the selector and pattern each one looks
+for, and the clock only moves when the bot sleeps, so a two-minute wait in the
+call runs in milliseconds and every exit is reached on purpose.
+"""
+
+import json
+from collections.abc import Callable
+from dataclasses import dataclass, field
+
+from app.services.meetings._bot import DRAIN_JS, CaptionLine, PageGone, Target
+
+START = 1_000.0
+
+
+@dataclass
+class Clock:
+    now: float = START
+    events: list[tuple[float, Callable[[], None]]] = field(default_factory=list)
+
+    def __call__(self) -> float:
+        return self.now
+
+    def at(self, offset: float, action: Callable[[], None]) -> None:
+        self.events.append((START + offset, action))
+        self.events.sort(key=lambda event: event[0])
+
+    async def sleep(self, seconds: float) -> None:
+        self.now += seconds
+        while self.events and self.events[0][0] <= self.now:
+            self.events.pop(0)[1]()
+
+
+@dataclass
+class FakePage:
+    """Shows the targets in `shown`, keyed by the selector and regex each of the bot's probes carries.
+
+    `scripts` names the platform's own scripts, which it answers from the fields
+    below; `joins` are its join buttons, which leave the page once a press reaches them.
+    """
+
+    scripts: dict[str, str] = field(default_factory=dict)
+    joins: set[str] = field(default_factory=set)
+
+    shown: set[str] = field(default_factory=set)
+    flicker: dict[str, int] = field(default_factory=dict)
+    """A target found this many more times, then gone: the button that moved under the click."""
+    on_click: dict[str, Callable[[], None]] = field(default_factory=dict)
+    missed: dict[str, int] = field(default_factory=dict)
+    """A join button whose next this-many presses miss it, so it stays on the page."""
+    admitted: bool = False
+    toolbar: bool = False
+    denied: bool = False
+    people: object = None
+    """What the call's People button counts; `None` while it shows no count."""
+    counts: dict[str, object] = field(default_factory=dict)
+    """How many of a target a count finds; one when it is shown and not listed here."""
+    queue: object = field(default_factory=list)
+    gone_on: set[str] = field(default_factory=set)
+    bad_point: set[str] = field(default_factory=set)
+    navigated: list[str] = field(default_factory=list)
+    clicks: list[str] = field(default_factory=list)
+    typed: list[str] = field(default_factory=list)
+    hovers: int = 0
+    ran: list[str] = field(default_factory=list)
+    _aimed: str = ""
+
+    async def navigate(self, url: str) -> None:
+        if "navigate" in self.gone_on:
+            raise PageGone("gone")
+        self.navigated.append(url)
+
+    async def evaluate(self, expression: str) -> object:
+        script = self.scripts.get(expression) or ({DRAIN_JS: "drain"}).get(expression)
+        if script is not None:
+            self.ran.append(script)
+            if script in self.gone_on:
+                raise PageGone("gone")
+            if script == "admitted":
+                return self.admitted
+            if script == "denied":
+                return self.denied
+            if script == "in_call":
+                return self.toolbar
+            if script == "people":
+                return self.people
+            if script == "drain":
+                queued, self.queue = self.queue, []
+                return queued
+            return None
+        spec = json.loads(expression[expression.rindex("})(") + 3 : expression.rindex(")")])
+        pattern = key(spec["css"], spec["pattern"])
+        if spec["count"]:
+            return self.counts.get(pattern, int(pattern in self.shown))
+        if pattern in self.bad_point:
+            return {"x": "left", "y": 1}
+        if pattern not in self.shown:
+            return None
+        if pattern in self.flicker:
+            self.flicker[pattern] -= 1
+            if self.flicker[pattern] <= 0:
+                self.shown.discard(pattern)
+        if spec["scroll"]:
+            self._aimed = pattern
+        return {"x": 10, "y": 20}
+
+    async def click(self, x: float, y: float) -> None:
+        assert (x, y) == (10.0, 20.0)
+        self.clicks.append(self._aimed)
+        if self.missed.get(self._aimed, 0) > 0:
+            self.missed[self._aimed] -= 1
+        elif self._aimed in self.joins:
+            self.shown.discard(self._aimed)
+        action = self.on_click.get(self._aimed)
+        if action is not None:
+            action()
+
+    async def hover(self, x: float, y: float) -> None:
+        self.hovers += 1
+
+    async def replace_text(self, x: float, y: float, text: str) -> None:
+        self.typed.append(text)
+
+
+@dataclass
+class FakeSink:
+    stop_after: int | None = None
+    events: list[str] = field(default_factory=list)
+    lines: list[CaptionLine] = field(default_factory=list)
+    captions_reported: list[tuple[bool, bool]] = field(default_factory=list)
+    notices: list[bool] = field(default_factory=list)
+    as_account: list[bool] = field(default_factory=list)
+    beats: int = 0
+
+    async def waiting(self) -> None:
+        self.events.append("waiting")
+
+    async def admitted(self, *, as_account: bool) -> None:
+        self.events.append("admitted")
+        self.as_account.append(as_account)
+
+    async def captions(self, *, on: bool, language_applied: bool) -> None:
+        self.captions_reported.append((on, language_applied))
+
+    async def noticed(self, *, sent: bool) -> None:
+        self.notices.append(sent)
+
+    async def beat(self, lines: list[CaptionLine]) -> bool:
+        self.beats += 1
+        self.lines.extend(lines)
+        return self.stop_after is not None and self.beats >= self.stop_after
+
+
+def key(css: str, pattern: str) -> str:
+    return f"{css} :: {pattern}"
+
+
+def p(target: Target) -> str:
+    return key(target.css, target.pattern)
+
+
+def reveal(page: FakePage, *targets: Target) -> Callable[[], None]:
+    return lambda: page.shown.update(p(target) for target in targets)
+
+
+def hide(page: FakePage, *targets: Target) -> Callable[[], None]:
+    return lambda: page.shown.difference_update(p(target) for target in targets)

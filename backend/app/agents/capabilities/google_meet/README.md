@@ -1,7 +1,7 @@
-# Google Meet notetaker
+# Meeting notetaker
 
 The first slice of meetings (#2093). It has five tools. `meet_join` sends a visible,
-listen-only guest into a Google Meet call. `meet_status` reports where the guest is.
+listen-only guest into a Google Meet or Microsoft Teams call. `meet_status` reports where the guest is.
 `meet_transcript` reads what the call's live captions showed. `meet_leave` calls the
 guest back. `meet_delete` deletes a meeting the guest has left, with its transcript; one
 statement refuses a row whose bot is still joining, waiting or in the call, so a bot
@@ -13,7 +13,7 @@ the chat is the transcription notice it writes when it is let in. Hermes'
 
 | File | Holds |
 |---|---|
-| `_toolset.py` | `GoogleMeetTools`: the four tools, their prompts, and the member checks every one makes |
+| `_toolset.py` | `GoogleMeetTools`: the five tools, their prompts, and the member checks every one makes |
 | `_capability.py` | The `GoogleMeet` dataclass and its instructions |
 | `__init__.py` | The registry entry. `GoogleMeetConfig` is in `app/schemas/meeting.py` |
 
@@ -21,7 +21,14 @@ The domain is `app/services/meetings/`:
 
 - `service.py`: what a tool may do. It records the meeting and queues its job.
 - `runner.py`: the `run-meeting-bot` job and the `reap-meetings` sweep.
-- `google_meet.py`: the bot. It handles the join flow, the waiting room, captions and the reasons to leave.
+- `_bot.py`: `MeetingBot`, the loop every platform shares: admission, the chat notice, captions,
+  the reasons to leave, and `CaptionBuffer`. A platform sets its selectors and scripts as class
+  attributes and implements the join, mute and captions steps.
+- `google_meet.py`: `GoogleMeetBot`, the Meet join flow, captions panel and caption language.
+- `teams.py`: `TeamsBot`, the Teams join on the web as a guest, and `teams_url`.
+
+The id `google_meet` and the `meet_*` tool names predate Teams and are kept, so
+published specs keep loading.
 - `_browser.py`: the sandbox browser and the DevTools tab that the bot drives.
 
 ## How it attends
@@ -102,6 +109,11 @@ fenced as data.
 - Google refuses most automated guests, so the bot is reliable only signed in to
   the member's account. A guest that Google turns away ends `denied`, and its
   error says how to send it signed in.
+- Teams: the bot is a guest and never signs in. An organizer's tenant that turns
+  off anonymous join refuses it (`denied`). It presses only a leave button, never
+  *End meeting*. The caption language is the meeting's, set for everyone by whoever
+  turned captions on, so `caption_language` is not applied. Teams' web UI has not
+  been tested against a live call yet.
 - Each bot holds one slot of the agent worker pool while it is in the call, so
   keep `MEETINGS_MAX_ACTIVE` well below the agent pool's size.
 
@@ -109,4 +121,6 @@ fenced as data.
 
 The join flow, probes, caption observer and leave conditions are ported from the
 Hermes Agent `google-meet` plugin (MIT licence, Nous Research), from Playwright to
-DevTools input over the sandbox browser. See `docs/licenses.md`.
+DevTools input over the sandbox browser. The Teams caption, toolbar and leave
+selectors are ported from Live-Captions-Saver (MIT licence, Denis Molodtsov),
+whose notice is in `teams.py`'s docstring. See `docs/licenses.md`.

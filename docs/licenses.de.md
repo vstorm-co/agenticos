@@ -1,5 +1,5 @@
 ---
-source_sha: "9ed95d76699e"
+source_sha: "a836f8d87de0"
 ---
 
 # Lizenzen und Drittanbieter-Hinweise { #licences-and-third-party-notices }
@@ -131,7 +131,8 @@ Notices-Datei ist die aktuelle Zahl.
 | AGPL-3.0-only (`pymupdf`) | 1 | Netzwerk-Copyleft: Das Image wird unter AGPL-3.0-Bedingungen weitergegeben, und ein verändertes Deployment schuldet seinen Nutzern den veränderten Quellcode (Abschnitt 13) | Bewusst behalten, Bedingungen benannt: [der Abschnitt unten](#the-agpl-component) und das `COPYING` des Wheels im Image |
 | OFL-1.1 (Inter, Bricolage Grotesque, Geist Mono) | 3 Familien | Lizenztext und Copyright-Hinweise bei den Fonts; kein Verkauf der Fonts für sich allein; keine Wiederverwendung der reservierten Namen für veränderte Fonts | `frontend/src/app/fonts/OFL.txt` trägt alle drei Hinweise; die Fonts werden unverändert ausgeliefert |
 | MIT, ISC, BSD-2-Clause, 0BSD (der [Bibliothekssatz](artifacts.md#the-library-set)) | 7 Bibliotheken und aus Open Intelligent UI übernommener Code | Die Hinweise mit den Kopien behalten | Chart.js, d3, Lucide, three.js, Mermaid, idiomorph und Leaflet sind Byte für Byte nach `backend/app/core/catalog/artifact_lib/` kopiert, dessen README jeden Lizenztext enthält; `agenticos-map-1.js` übernimmt das Timing der Pin-Animation aus Open Intelligent UI (MIT) und behält dessen Hinweis im Kopf, und der Skill `visual-design` leiht sich dessen Anleitung. `NOTICE` und `licenses/components.toml` nennen sie alle |
-| MIT (Hermes-Agent-Plugin `google-meet`) | Aus einem Plugin übernommener Code | Den Hinweis bei der Kopie behalten | Beitrittsablauf, Prüfungen, Untertitel-Beobachter und Verlassensbedingungen des Google Meet-Notizbots sind in `backend/app/services/meetings/google_meet.py` übernommen, dessen Modul-Docstring den MIT-Hinweis trägt. `licenses/components.toml` nennt ihn |
+| MIT (Hermes-Agent-Plugin `google-meet`) | Aus einem Plugin übernommener Code | Den Hinweis bei der Kopie behalten | Google Meet-Beitrittsablauf, Prüfungen, Untertitel-Beobachter und Verlassensbedingungen des Meeting-Notizbots sind in `backend/app/services/meetings/google_meet.py` übernommen, dessen Modul-Docstring den MIT-Hinweis trägt. `licenses/components.toml` nennt ihn |
+| MIT (Live-Captions-Saver) | Aus einer Browsererweiterung übernommener Code | Den Hinweis bei der Kopie behalten | Die Teams-Selektoren des Meeting-Notizbots für Untertitel, Symbolleiste und Verlassen sind in `backend/app/services/meetings/teams.py` übernommen, dessen Modul-Docstring den MIT-Hinweis trägt. `licenses/components.toml` nennt ihn |
 | CC0-1.0, MIT (Marken-Glyphen) | 4 Quellen | MIT-Hinweise für @lobehub/icons und theSVG; die Marken bleiben Marken ihrer Inhaber | `NOTICE` nennt die Quellen und die markenrechtliche Position |
 
 **Von einem Paket, das keine Lizenzdatei veröffentlicht**, lässt sich keine

@@ -7,35 +7,27 @@ call runs in milliseconds and every exit is reached on purpose.
 
 import json
 import re
-from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 
 import pytest
 
 from app.db.models.meeting import MeetingLeaveReason
+from app.services.meetings import _bot as core
 from app.services.meetings import google_meet as gm
-from app.services.meetings.google_meet import (
-    BotSettings,
-    CaptionBuffer,
-    CaptionLine,
-    GoogleMeetBot,
-    PageGone,
-    force_english_ui,
-    meet_url,
-)
+from app.services.meetings._bot import BotSettings, CaptionBuffer, CaptionLine
+from app.services.meetings.google_meet import GoogleMeetBot, force_english_ui, meet_url
+from tests import meeting_fakes
+from tests.meeting_fakes import START, Clock, FakeSink, hide, p, reveal
 
 pytestmark = pytest.mark.anyio
 
-START = 1_000.0
 CAPTIONING = gm._CAPTIONS_SHOWING[0]
 """Meet's captions button reading pressed: captions are on."""
-JOINS = {f"{t.css} :: {t.pattern}" for t in (gm._JOIN_NOW, gm._ASK_TO_JOIN, *gm._JOIN_HERE_TOO)}
-"""Join buttons, which leave the page once a press reaches them."""
 
 _SCRIPTS = {
     gm._OBSERVER_JS: "observer",
-    gm._DRAIN_JS: "drain",
+    core.DRAIN_JS: "drain",
     gm._ADMITTED_JS: "admitted",
     gm._DENIED_JS: "denied",
     gm._IN_CALL_JS: "in_call",
@@ -45,142 +37,13 @@ _SCRIPTS = {
 
 
 @dataclass
-class Clock:
-    now: float = START
-    events: list[tuple[float, Callable[[], None]]] = field(default_factory=list)
+class FakePage(meeting_fakes.FakePage):
+    """Meet's page: its scripts, and its join buttons, which leave the page once pressed."""
 
-    def __call__(self) -> float:
-        return self.now
-
-    def at(self, offset: float, action: Callable[[], None]) -> None:
-        self.events.append((START + offset, action))
-        self.events.sort(key=lambda event: event[0])
-
-    async def sleep(self, seconds: float) -> None:
-        self.now += seconds
-        while self.events and self.events[0][0] <= self.now:
-            self.events.pop(0)[1]()
-
-
-@dataclass
-class FakePage:
-    """Shows the targets in `shown`, keyed by the selector and regex each of the bot's probes carries."""
-
-    shown: set[str] = field(default_factory=set)
-    flicker: dict[str, int] = field(default_factory=dict)
-    """A target found this many more times, then gone: the button that moved under the click."""
-    on_click: dict[str, Callable[[], None]] = field(default_factory=dict)
-    missed: dict[str, int] = field(default_factory=dict)
-    """A join button whose next this-many presses miss it, so it stays on the page."""
-    admitted: bool = False
-    toolbar: bool = False
-    denied: bool = False
-    people: object = None
-    """What Meet's People button counts; `None` while it shows no count."""
-    counts: dict[str, object] = field(default_factory=dict)
-    """How many of a target a count finds; one when it is shown and not listed here."""
-    queue: object = field(default_factory=list)
-    gone_on: set[str] = field(default_factory=set)
-    bad_point: set[str] = field(default_factory=set)
-    navigated: list[str] = field(default_factory=list)
-    clicks: list[str] = field(default_factory=list)
-    typed: list[str] = field(default_factory=list)
-    hovers: int = 0
-    ran: list[str] = field(default_factory=list)
-    _aimed: str = ""
-
-    async def navigate(self, url: str) -> None:
-        if "navigate" in self.gone_on:
-            raise PageGone("gone")
-        self.navigated.append(url)
-
-    async def evaluate(self, expression: str) -> object:
-        script = _SCRIPTS.get(expression)
-        if script is not None:
-            self.ran.append(script)
-            if script in self.gone_on:
-                raise PageGone("gone")
-            if script == "admitted":
-                return self.admitted
-            if script == "denied":
-                return self.denied
-            if script == "in_call":
-                return self.toolbar
-            if script == "people":
-                return self.people
-            if script == "drain":
-                queued, self.queue = self.queue, []
-                return queued
-            return None
-        spec = json.loads(expression[expression.rindex("})(") + 3 : expression.rindex(")")])
-        pattern = key(spec["css"], spec["pattern"])
-        if spec["count"]:
-            return self.counts.get(pattern, int(pattern in self.shown))
-        if pattern in self.bad_point:
-            return {"x": "left", "y": 1}
-        if pattern not in self.shown:
-            return None
-        if pattern in self.flicker:
-            self.flicker[pattern] -= 1
-            if self.flicker[pattern] <= 0:
-                self.shown.discard(pattern)
-        if spec["scroll"]:
-            self._aimed = pattern
-        return {"x": 10, "y": 20}
-
-    async def click(self, x: float, y: float) -> None:
-        assert (x, y) == (10.0, 20.0)
-        self.clicks.append(self._aimed)
-        if self.missed.get(self._aimed, 0) > 0:
-            self.missed[self._aimed] -= 1
-        elif self._aimed in JOINS:
-            self.shown.discard(self._aimed)
-        action = self.on_click.get(self._aimed)
-        if action is not None:
-            action()
-
-    async def hover(self, x: float, y: float) -> None:
-        self.hovers += 1
-
-    async def replace_text(self, x: float, y: float, text: str) -> None:
-        self.typed.append(text)
-
-
-@dataclass
-class FakeSink:
-    stop_after: int | None = None
-    events: list[str] = field(default_factory=list)
-    lines: list[CaptionLine] = field(default_factory=list)
-    captions_reported: list[tuple[bool, bool]] = field(default_factory=list)
-    notices: list[bool] = field(default_factory=list)
-    as_account: list[bool] = field(default_factory=list)
-    beats: int = 0
-
-    async def waiting(self) -> None:
-        self.events.append("waiting")
-
-    async def admitted(self, *, as_account: bool) -> None:
-        self.events.append("admitted")
-        self.as_account.append(as_account)
-
-    async def captions(self, *, on: bool, language_applied: bool) -> None:
-        self.captions_reported.append((on, language_applied))
-
-    async def noticed(self, *, sent: bool) -> None:
-        self.notices.append(sent)
-
-    async def beat(self, lines: list[CaptionLine]) -> bool:
-        self.beats += 1
-        self.lines.extend(lines)
-        return self.stop_after is not None and self.beats >= self.stop_after
-
-
-def key(css: str, pattern: str) -> str:
-    return f"{css} :: {pattern}"
-
-
-def p(target: gm._Target) -> str:
-    return key(target.css, target.pattern)
+    scripts: dict[str, str] = field(default_factory=lambda: dict(_SCRIPTS))
+    joins: set[str] = field(
+        default_factory=lambda: {p(t) for t in (gm._JOIN_NOW, gm._ASK_TO_JOIN, *gm._JOIN_HERE_TOO)}
+    )
 
 
 def bot(
@@ -202,14 +65,6 @@ def bot(
         signed_in=signed_in,
     )
     return GoogleMeetBot(page, settings, sink, clock=clock, sleep=clock.sleep)
-
-
-def reveal(page: FakePage, *targets: gm._Target) -> Callable[[], None]:
-    return lambda: page.shown.update(p(target) for target in targets)
-
-
-def hide(page: FakePage, *targets: gm._Target) -> Callable[[], None]:
-    return lambda: page.shown.difference_update(p(target) for target in targets)
 
 
 class TestLinks:
@@ -518,7 +373,7 @@ class TestCaptionBuffer:
     ],
 )
 def test_text_that_does_not_hold_what_a_row_said_counts_as_new(before: str, after: str):
-    assert gm._cut(before.split(), after.split()) == 0
+    assert core.cut(before.split(), after.split()) == 0
 
 
 class TestJoining:
@@ -539,14 +394,14 @@ class TestJoining:
 
         outcome = await bot(page, sink, clock, max_seconds=10).run()
 
-        assert outcome == gm.BotOutcome(MeetingLeaveReason.DURATION)
+        assert outcome == core.BotOutcome(MeetingLeaveReason.DURATION)
         assert page.navigated == ["https://meet.google.com/abc-defg-hij?authuser=1&hl=en"]
         assert page.clicks == [p(gm._MICROPHONE_ON), p(gm._JOIN_NOW)]
         assert sink.events == ["admitted"]
         assert sink.captions_reported == [(True, False)]
         assert sink.lines == [
             CaptionLine(
-                "Ann", "Hello there", datetime.fromtimestamp(START + gm._PRESSED_SECONDS, UTC)
+                "Ann", "Hello there", datetime.fromtimestamp(START + core.PRESSED_SECONDS, UTC)
             )
         ]
         assert page.ran.count("observer") == 1
@@ -647,7 +502,7 @@ class TestJoining:
         assert outcome.reason is MeetingLeaveReason.DENIED
         assert page.typed == ["Notes"]
         assert p(gm._SWITCH_HERE) not in page.clicks
-        assert clock.now >= START + gm._JOIN_SECONDS
+        assert clock.now >= START + core.JOIN_SECONDS
 
     async def test_buttons_that_vanish_under_the_click_are_retried_until_the_deadline(self):
         clock = Clock()
@@ -735,9 +590,9 @@ class TestLeaving:
 
         assert outcome.reason is MeetingLeaveReason.ALONE
         assert (
-            START + 70 + gm.ALONE_GRACE_SECONDS
+            START + 70 + core.ALONE_GRACE_SECONDS
             <= clock.now
-            < START + 70 + gm.ALONE_GRACE_SECONDS + 5
+            < START + 70 + core.ALONE_GRACE_SECONDS + 5
         )
 
     async def test_meet_saying_the_guest_is_the_only_one_here_counts_as_alone(self):
@@ -748,7 +603,7 @@ class TestLeaving:
         outcome = await bot(page, FakeSink(), clock, max_seconds=1000).run()
 
         assert outcome.reason is MeetingLeaveReason.ALONE
-        assert clock.now < START + 30 + gm.ALONE_GRACE_SECONDS + 5
+        assert clock.now < START + 30 + core.ALONE_GRACE_SECONDS + 5
 
     async def test_a_count_meet_draws_late_is_not_taken_for_others_having_been_there(self):
         """The People button shows no count at first, then one: nobody else ever came."""
@@ -768,7 +623,7 @@ class TestLeaving:
         outcome = await bot(page, FakeSink(), clock, max_seconds=3600).run()
 
         assert outcome.reason is MeetingLeaveReason.SILENT
-        assert START + gm.SILENCE_SECONDS <= clock.now < START + gm.SILENCE_SECONDS + 10
+        assert START + core.SILENCE_SECONDS <= clock.now < START + core.SILENCE_SECONDS + 10
 
     async def test_a_caption_starts_the_silence_over(self):
         clock = Clock()
@@ -781,7 +636,9 @@ class TestLeaving:
         outcome = await bot(page, FakeSink(), clock, max_seconds=3600).run()
 
         assert outcome.reason is MeetingLeaveReason.SILENT
-        assert START + 600 + gm.SILENCE_SECONDS <= clock.now < START + 600 + gm.SILENCE_SECONDS + 5
+        assert (
+            START + 600 + core.SILENCE_SECONDS <= clock.now < START + 600 + core.SILENCE_SECONDS + 5
+        )
 
     async def test_captions_gone_from_the_page_are_not_counted_as_silence(self):
         clock = Clock()
@@ -789,7 +646,7 @@ class TestLeaving:
         clock.at(15, hide(page, CAPTIONING))
         sink = FakeSink()
 
-        outcome = await bot(page, sink, clock, max_seconds=int(gm.SILENCE_SECONDS) + 120).run()
+        outcome = await bot(page, sink, clock, max_seconds=int(core.SILENCE_SECONDS) + 120).run()
 
         assert outcome.reason is MeetingLeaveReason.DURATION
         assert sink.captions_reported == [(True, False), (False, False)]
@@ -798,7 +655,9 @@ class TestLeaving:
         clock = Clock()
         page = FakePage(shown={p(gm._JOIN_NOW)}, admitted=True)
 
-        outcome = await bot(page, FakeSink(), clock, max_seconds=int(gm.SILENCE_SECONDS) + 60).run()
+        outcome = await bot(
+            page, FakeSink(), clock, max_seconds=int(core.SILENCE_SECONDS) + 60
+        ).run()
 
         assert outcome.reason is MeetingLeaveReason.DURATION
 
@@ -812,9 +671,9 @@ class TestLeaving:
 
         assert outcome.reason is MeetingLeaveReason.ALONE
         assert (
-            START + 30 + gm.ALONE_GRACE_SECONDS
+            START + 30 + core.ALONE_GRACE_SECONDS
             <= clock.now
-            < START + 30 + gm.ALONE_GRACE_SECONDS + 5
+            < START + 30 + core.ALONE_GRACE_SECONDS + 5
         )
 
     @pytest.mark.parametrize("people", [None, True, 2])
@@ -1102,7 +961,7 @@ class TestCaptionLanguage:
         assert sink.captions_reported == [(True, False)]
 
 
-NOTICE = gm.notice_text("Notes")
+NOTICE = core.notice_text("Notes", "Meet")
 POSTED = gm._text(f"^\\s*{re.escape(NOTICE)}\\s*$")
 
 

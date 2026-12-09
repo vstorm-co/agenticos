@@ -15209,8 +15209,8 @@
       "never": "Never authenticates an inbound caller from caller ID, dials an arbitrary number, redials an uncertain submission or extends the original call cap."
     },
     "google_meet": {
-      "name": "Google Meet notetaker",
-      "does": "Sends a visible, listen-only guest into a Google Meet call and keeps the call's live captions as a transcript.",
+      "name": "Meeting notetaker",
+      "does": "Sends a visible, listen-only guest into a Google Meet or Microsoft Teams call and keeps the call's live captions as a transcript.",
       "example1": "Join my 10:00 standup and summarize it afterwards",
       "example2": "Take notes in a customer call and list the action items",
       "needs": "The sandbox browser, set up by an administrator. The host usually has to let the guest in.",
@@ -16138,7 +16138,7 @@
       },
       "caption_language": {
         "title": "Caption language",
-        "description": "The spoken language as Meet's caption settings name it, such as Polish or German. Empty keeps Meet's default, English."
+        "description": "Google Meet only: the spoken language as Meet's caption settings name it, such as Polish or German. Empty keeps Meet's default, English. Teams captions keep the meeting's own spoken language."
       }
     },
     "mirage": {

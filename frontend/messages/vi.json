@@ -15170,8 +15170,8 @@
       "never": "Không bao giờ xác thực người gọi đến từ caller ID, quay một số tuỳ ý, gọi lại một yêu cầu chưa chắc chắn hoặc kéo dài giới hạn của cuộc gọi gốc."
     },
     "google_meet": {
-      "name": "Bot ghi chú Google Meet",
-      "does": "Gửi một khách hiển thị, chỉ nghe, vào cuộc gọi Google Meet và lưu phụ đề trực tiếp thành bản ghi.",
+      "name": "Bot ghi chú cuộc họp",
+      "does": "Gửi một khách hiển thị, chỉ nghe, vào cuộc gọi Google Meet hoặc Microsoft Teams và lưu phụ đề trực tiếp thành bản ghi.",
       "example1": "Tham gia buổi họp nhanh lúc 10:00 của tôi và tóm tắt sau đó",
       "example2": "Ghi chú cuộc gọi với khách hàng và liệt kê các việc cần làm",
       "needs": "Trình duyệt sandbox do quản trị viên thiết lập. Người chủ trì thường phải cho khách vào.",
@@ -16093,7 +16093,7 @@
       },
       "caption_language": {
         "title": "Ngôn ngữ phụ đề",
-        "description": "Ngôn ngữ nói theo tên trong cài đặt phụ đề của Meet, ví dụ Polish hoặc German. Để trống sẽ giữ mặc định của Meet là tiếng Anh."
+        "description": "Chỉ Google Meet: ngôn ngữ nói theo tên trong cài đặt phụ đề của Meet, ví dụ Polish hoặc German. Để trống sẽ giữ mặc định của Meet là tiếng Anh. Phụ đề Teams giữ ngôn ngữ nói đã đặt cho cuộc họp."
       }
     },
     "mirage": {

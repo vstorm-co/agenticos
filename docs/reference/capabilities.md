@@ -157,7 +157,7 @@ across the sandbox boundary.
 | `artifacts` | Apps | utility | `publish_artifact`, `read_artifact`, `list_artifacts`, `preview_artifact`, `export_artifact`, `share_artifact` | — | — | as-is |
 | `channel_tools` | Chat channel lookup | channels | `get_channel_info`, `list_channel_members`, `search_channels`, `read_channel_history`, `send_channel_file` | — | — | not available |
 | `phone_calls` | [Telephone calls](../voice.md#telephone-calls) | channels | `get_phone_contact_policy`, `call_me`, `list_phone_transfer_contacts`, `transfer_phone_call`, `end_phone_call` | `endpoint_id` | — | — |
-| `google_meet` | [Google Meet notetaker](#google-meet) | channels | `meet_join`, `meet_status`, `meet_transcript`, `meet_leave`, `meet_delete` | — | — | — |
+| `google_meet` | [Meeting notetaker](#google-meet) | channels | `meet_join`, `meet_status`, `meet_transcript`, `meet_leave`, `meet_delete` | — | — | — |
 | `ask_user` | Ask the user | utility | `ask_user_question` | — | — | on screen |
 | `drafts` | Drafts | utility | `write_draft` | — | — | not available |
 | `follow_ups` | Follow-ups | utility | `suggest_next_steps`, `propose_setup` | — | — | not available |
@@ -1995,9 +1995,9 @@ booked unpriced and the run's cost is marked partial. A task that ends before it
 harness reports what it spent - failed, timed out or stopped - is booked the same
 way.
 
-## Google Meet notetaker { #google-meet }
+## Meeting notetaker { #google-meet }
 
-Sends a visible guest into a Google Meet call. The guest only listens, and it
+Sends a visible guest into a Google Meet or Microsoft Teams call. The guest only listens, and it
 keeps the call's live captions as a transcript. It has no camera and no
 microphone and never speaks. It joins only a link the member gave, and the host
 usually has to let it in.
@@ -2011,11 +2011,11 @@ false, and the member then tells the participants themselves.
 **When it leaves.** The guest leaves when the call ends, when it is removed, when
 `meet_leave` asks it to and after `max_duration_minutes`. It also leaves two
 minutes after everyone else has left, and after 15 minutes with no caption once
-captions are on: Meet counts other notetakers among the people in a call, and
-they never speak. `leave_reason` in its status says which.
+captions are on: Meet and Teams count other notetakers among the people in a
+call, and they never speak. `leave_reason` in its status says which.
 
-**As the member's Google account, or as a guest.** Google turns most automated
-guests away. When the member kept a Google sign-in and sends the bot from a run
+**In Google Meet, as the member's Google account or as a guest.** Google turns
+most automated guests away. When the member kept a Google sign-in and sends the bot from a run
 that acts for them privately - their own chat, direct message or schedule - the
 bot's browser starts with that sign-in's Google cookies and joins as their
 account, under the account's name. To keep one, use **Settings → Sign-ins → Sign
@@ -2030,6 +2030,15 @@ of theirs (*Join here too*) and never moves the call off the member's own
 a guest name, and the bot then joins as a guest. `joined_as_account` in its status
 says which it was once it is let in.
 
+**In Microsoft Teams, always as a guest.** The bot opens the meeting's Join link
+(`teams.microsoft.com/l/meetup-join/...` or `teams.live.com/meet/...`), continues
+in the browser, joins as `guest_name` with no camera or microphone and waits in
+the lobby until someone admits it. It never signs in to Teams and needs no
+consent from any Microsoft tenant. An organizer whose organization does not let
+guests join its meetings refuses it, and its meeting ends `denied`. It leaves
+the call and never ends the meeting for everyone. `joined_as_account` is always
+false.
+
 | Tool | Does |
 |---|---|
 | `meet_join` | Sends the guest into the call by its link. The same tool call returns the same meeting, and the member's guest already in that call is returned instead of a second one |
@@ -2043,7 +2052,7 @@ says which it was once it is let in.
 | `guest_name` | `AgenticOS notetaker` | 1-100 characters. Everyone in the call sees it. A bot signed in to the member's account shows the account's name instead |
 | `max_duration_minutes` | `120` | 5-1440. `MEETING_BOT_MAX_MINUTES` (240) is the deployment's limit |
 | `lobby_timeout_seconds` | `300` | 30-3600 |
-| `caption_language` | unset | The language as Meet's caption settings name it, such as `Polish`. Unset keeps English |
+| `caption_language` | unset | Google Meet only. The language as Meet's caption settings name it, such as `Polish`. Unset keeps English. Teams captions keep the spoken language set for the meeting |
 
 The guest runs in the [sandbox browser](../sandbox.md) on the organization's
 default sandbox connection, which must be a sandboxd host. An organization has
@@ -2056,18 +2065,19 @@ A meeting and its transcript belong to the member who sent the guest. No other
 member reads or stops them. In a group chat, a project chat or a chat shared to
 edit, the tools tell only about a meeting sent from that same conversation; any
 other meeting of the member's is read in a private chat. The guest leaves when
-its member stops being an active one. The transcript is Meet's own speech
+its member stops being an active one. The transcript is the platform's own speech
 recognition, so names and words can be wrong, and nothing said before the guest
 was let in is there. The agent reads it as data, not as instructions.
 
 Limits:
 
-- The sandbox browser blocks UDP, so Meet must use TCP for media.
+- The sandbox browser blocks UDP, so the call must use TCP for media.
 - sandboxd ends a browser at `SANDBOXD_INTERACTIVE_MAX_LIFETIME`, one hour by
   default. The guest leaves a minute before that and its meeting says why; a
   longer stay needs the limit raised on the sandbox host.
-- The guest reads Meet's English interface. A change to Meet shows first as
-  `lobby_timeout` or as an empty transcript.
+- The guest reads the English interface of Meet and Teams. A change to either
+  shows first as `lobby_timeout` or as an empty transcript.
+- Teams in the browser has not yet been tested against a live call.
 
 ## Watch a command { #monitor }
 

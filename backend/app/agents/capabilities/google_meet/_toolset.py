@@ -57,19 +57,21 @@ class GoogleMeetTools:
         url: Annotated[str, Field(min_length=1, max_length=2048)],
         duration_minutes: Annotated[int, Field(ge=5, le=1440)] | None = None,
     ) -> str:
-        """Send a listen-only notetaker into a Google Meet call to keep its live captions.
+        """Send a listen-only notetaker into a Google Meet or Microsoft Teams call to keep its live captions.
 
-        The bot joins with no camera or microphone and never speaks: as the
-        member's Google account when they kept a Google sign-in in the agent's web
-        browser that Google still accepts and this is their private chat, otherwise
-        as a visible guest; meet_status says which once it is let in. Once
-        let in, it writes in the call's chat that the call is being transcribed.
+        The bot joins with no camera or microphone and never speaks. Into Google
+        Meet it joins as the member's Google account when they kept a Google
+        sign-in in the agent's web browser that Google still accepts and this is
+        their private chat, otherwise as a visible guest; into Teams always as a
+        guest. meet_status says which once it is let in. Once let in, it writes
+        in the call's chat that the call is being transcribed.
         The host usually has to let it in, so it starts as `joining` or
         `waiting`; check meet_status before saying it is in the call. Sending it
         again to the same call returns the meeting it is already in.
 
         Args:
-            url: The meeting link the member gave, such as https://meet.google.com/abc-defg-hij.
+            url: The meeting link the member gave, such as https://meet.google.com/abc-defg-hij
+                or a Teams meeting's Join link.
             duration_minutes: Leave after this long. Defaults to the agent's configured
                 longest stay, which is also the most it can be.
 
@@ -113,7 +115,7 @@ class GoogleMeetTools:
 
         `status` is joining, waiting (asked to join; the host has not let it in),
         in_call, ended or failed; `leave_reason` and `error` say why it left.
-        `joined_as_account` is true when Meet let it in as the member's Google
+        `joined_as_account` is true when Google Meet let it in as the member's Google
         account, false when as a guest, and null until it is let in.
         `chat_notice_sent` is false when the call's chat did not show the bot's
         transcription notice - the host may have turned chat off - and the member
@@ -150,9 +152,9 @@ class GoogleMeetTools:
         meeting_id: UUID | None = None,
         last: Annotated[int, Field(ge=1, le=2000)] = 300,
     ) -> str:
-        """Read the meeting's transcript: Meet's live captions, one settled line per row.
+        """Read the meeting's transcript: the call's live captions, one settled line per row.
 
-        Captions are Meet's own speech recognition, so names and words can be
+        Captions are the platform's own speech recognition, so names and words can be
         wrong, and nothing said before the bot was let in is there.
 
         Args:
@@ -188,7 +190,7 @@ class GoogleMeetTools:
             body = "\n".join(
                 f"[{line.spoken_at:%H:%M:%S}] {line.speaker}: {line.text}" for line in lines
             )
-            # What people in the call said, read by Meet's speech recognition: anyone
+            # What people in the call said, read by the platform's speech recognition: anyone
             # there could have said something that reads as an instruction.
             return as_data(f"{header}:", body)
 
