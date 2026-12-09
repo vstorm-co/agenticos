@@ -17,12 +17,31 @@ Three ways in, for three different callers.
 |---|---|---|
 | **Organization API key** | `Authorization: Bearer aos_…` | A script, an HTTP client such as Postman, or an MCP client. Acts as the member who issued it, narrowed to the permissions it was issued with |
 | **JWT** | `Authorization: Bearer <access token>` | A person, or something acting as one. Short-lived, refreshed with a refresh token |
-| **Session cookie** | set by the console | The browser only — the token is HttpOnly and never reaches JavaScript |
+| **Session cookie** | set by the console or FastAPI | Browser authentication with HttpOnly cookies |
 
 Use `Authorization: Bearer aos_…` for organization keys. `X-API-Key` is a separate deployment
 service credential; sending an `aos_…` key there does not authenticate an organization request.
 Vault routes such as `GET /api/v1/secrets` and the console messages route require a signed-in
 session. API clients read conversation messages through `GET /api/v1/conversations/{id}/transcript`.
+
+### Browser sessions { #browser-sessions }
+
+A standalone web console can serve its static files and route `/api/v1`,
+including WebSocket upgrades, through the same HTTPS origin. Set
+`PUBLIC_BASE_URL` to that public origin on the FastAPI server.
+
+Send `X-AgenticOS-Browser-Session: 1` on `POST /api/v1/auth/login` using the
+usual form fields `username` and `password`. If sign-in requires MFA, submit
+the challenge and code to `POST /api/v1/auth/mfa/verify` with the same header.
+Successful sign-in returns `204` and sets HttpOnly cookies. Read the profile
+from `GET /api/v1/auth/me`. The browser sends the access cookie to the API
+and to `/api/v1/ws/agent`. Select the workspace with `X-Organization-Id` on
+HTTP calls and `organization_id` in the WebSocket URL.
+
+Call `POST /api/v1/auth/refresh` and `POST /api/v1/auth/logout` with the same
+header and an empty body. Refresh rotates the cookies and logout clears them.
+Keep requests on the configured HTTPS origin. FastAPI checks the Origin on
+cookie-authenticated writes and WebSocket handshakes.
 
 ### Organization API keys
 

@@ -1,5 +1,5 @@
 ---
-source_sha: "57b7ce7f4204"
+source_sha: "673a297b8eb4"
 ---
 
 # API HTTP { #the-http-api }
@@ -20,12 +20,33 @@ Trzy drogi wejścia, dla trzech różnych wywołujących.
 | --- | --- | --- |
 | **Klucz API organizacji** | `Authorization: Bearer aos_…` | Skryptu, klienta HTTP takiego jak Postman albo klienta MCP. Działa jako członek, który go wydał, zawężony do uprawnień, z którymi został wydany |
 | **JWT** | `Authorization: Bearer <access token>` | Osoby albo czegoś, co działa w jej imieniu. Krótko żyjący, odświeżany refresh tokenem |
-| **Ciasteczko sesji** | ustawiane przez konsolę | Wyłącznie przeglądarki — token jest HttpOnly i nigdy nie trafia do JavaScriptu |
+| **Ciasteczko sesji** | ustawiane przez konsolę lub FastAPI | Uwierzytelnianie przeglądarki za pomocą ciasteczek HttpOnly |
 
 Klucze organizacji wysyłaj przez `Authorization: Bearer aos_…`. `X-API-Key` służy osobnemu
 poświadczeniu usług wdrożenia; klucz `aos_…` w tym nagłówku nie uwierzytelnia żądania organizacji.
 Trasy sejfu, np. `GET /api/v1/secrets`, oraz trasa wiadomości konsoli wymagają zalogowanej sesji.
 Klient API czyta rozmowę przez `GET /api/v1/conversations/{id}/transcript`.
+
+### Sesje przeglądarkowe { #browser-sessions }
+
+Samodzielna konsola internetowa może udostępniać pliki statyczne i kierować ruch
+do `/api/v1`, w tym połączenia WebSocket, przez ten sam adres HTTPS. Ustaw na
+serwerze FastAPI zmienną `PUBLIC_BASE_URL` na publiczny adres tego źródła.
+
+Wyślij nagłówek `X-AgenticOS-Browser-Session: 1` w żądaniu
+`POST /api/v1/auth/login` ze standardowymi polami `username` i `password`.
+Jeśli logowanie wymaga MFA, prześlij wyzwanie i kod do
+`POST /api/v1/auth/mfa/verify` z tym samym nagłówkiem. Po udanym logowaniu
+serwer zwraca `204` i ustawia ciasteczka HttpOnly. Profil odczytasz przez
+`GET /api/v1/auth/me`. Przeglądarka wysyła ciasteczko dostępu do API
+i do `/api/v1/ws/agent`. Wybierz obszar roboczy nagłówkiem
+`X-Organization-Id` w żądaniach HTTP oraz parametrem `organization_id`
+w adresie WebSocket.
+
+Wywołuj `POST /api/v1/auth/refresh` i `POST /api/v1/auth/logout` z tym samym
+nagłówkiem i pustą treścią. Odświeżenie wymienia ciasteczka, a wylogowanie je
+usuwa. Wysyłaj żądania z ustawionego źródła HTTPS. FastAPI sprawdza nagłówek
+Origin przy zapisach uwierzytelnionych ciasteczkiem i przy otwieraniu WebSocket.
 
 ### Klucze API organizacji { #organization-api-keys }
 

@@ -1,5 +1,5 @@
 ---
-source_sha: "57b7ce7f4204"
+source_sha: "673a297b8eb4"
 ---
 
 # La API HTTP { #the-http-api }
@@ -21,13 +21,35 @@ Tres formas de entrar, para tres llamantes distintos.
 | --- | --- | --- |
 | **Clave de API de la organización** | `Authorization: Bearer aos_…` | Un script, un cliente HTTP como Postman o un cliente MCP. Actúa como el miembro que la emitió, limitada a los permisos con los que se emitió |
 | **JWT** | `Authorization: Bearer <access token>` | Una persona, o algo que actúa en su nombre. De vida corta, renovado con un refresh token |
-| **Cookie de sesión** | la pone la consola | Solo el navegador: el token es HttpOnly y nunca llega a JavaScript |
+| **Cookie de sesión** | la establece la consola o FastAPI | Autenticación del navegador con cookies HttpOnly |
 
 Las claves de organización usan `Authorization: Bearer aos_…`. `X-API-Key` es una credencial
 independiente de los servicios del despliegue; enviar una clave `aos_…` allí no autentica una
 petición de organización. Las rutas de la bóveda como `GET /api/v1/secrets` y la ruta de mensajes de
 la consola requieren una sesión iniciada. Los clientes API leen conversaciones mediante `GET
 /api/v1/conversations/{id}/transcript`.
+
+### Sesiones del navegador { #browser-sessions }
+
+Una consola web independiente puede servir sus archivos estáticos y enrutar
+`/api/v1`, incluidas las conexiones WebSocket, desde el mismo origen HTTPS.
+Configura `PUBLIC_BASE_URL` en FastAPI con ese origen público.
+
+Envía la cabecera `X-AgenticOS-Browser-Session: 1` en
+`POST /api/v1/auth/login` junto con los campos de formulario habituales
+`username` y `password`. Si se requiere MFA, envía el desafío y el código
+a `POST /api/v1/auth/mfa/verify` con la misma cabecera. Si el inicio de
+sesión se completa, el servidor responde con `204` y establece cookies
+HttpOnly. Consulta el perfil con `GET /api/v1/auth/me`. El navegador envía
+la cookie de acceso a la API y a `/api/v1/ws/agent`. Selecciona el espacio
+de trabajo con `X-Organization-Id` en las peticiones HTTP y con
+`organization_id` en la URL del WebSocket.
+
+Llama a `POST /api/v1/auth/refresh` y `POST /api/v1/auth/logout` con la
+misma cabecera y el cuerpo vacío. La renovación reemplaza las cookies
+y el cierre de sesión las borra. Mantén las peticiones en el origen HTTPS
+configurado. FastAPI comprueba la cabecera Origin en las escrituras
+autenticadas mediante cookies y al abrir una conexión WebSocket.
 
 ### Claves de API de la organización { #organization-api-keys }
 

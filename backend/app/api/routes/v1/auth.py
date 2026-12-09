@@ -6,6 +6,14 @@ from typing import Annotated, Any
 from fastapi import APIRouter, Depends, Header, Request, Response, status
 from fastapi.security import OAuth2PasswordRequestForm
 
+from app.api.browser_session import (
+    COOKIE_RESPONSE,
+    REFRESH_COOKIE,
+    BrowserSessionMode,
+    browser_session_response,
+    clear_browser_session,
+    session_refresh_token,
+)
 from app.api.deps import (
     AccessPayload,
     CurrentSessionId,
@@ -59,7 +67,7 @@ logger = logging.getLogger(__name__)
 router = APIRouter()
 
 
-@router.post("/login", response_model=Token | MfaRequired)
+@router.post("/login", response_model=Token | MfaRequired, responses=COOKIE_RESPONSE)
 async def login(
     request: Request,
     response: Response,
@@ -67,8 +75,13 @@ async def login(
     user_service: UserSvc,
     branding: DeploymentSettingsSvc,
     mfa: MfaSvc,
+    browser: BrowserSessionMode,
 ) -> Any:
-    """Verify a local password, then issue tokens or a short-lived MFA challenge."""
+    """Verify a password and issue tokens, browser session cookies, or an MFA challenge.
+
+    Send `X-AgenticOS-Browser-Session: 1` from the configured HTTPS public origin
+    to receive only HttpOnly cookies on completed sign-in.
+    """
     await enforce_auth_limit(request, surface="auth_login", identifier=form_data.username)
     await branding.require_password_sign_in()
     user = await mfa.lock_sign_in(
@@ -77,12 +90,13 @@ async def login(
     if pending := await mfa.start_sign_in(user, method="password"):
         response.headers["Cache-Control"] = "no-store"
         return pending
-    return await mfa.tokens(
+    tokens = await mfa.tokens(
         user,
         ip_address=request.client.host if request.client else None,
         user_agent=request.headers.get("User-Agent"),
         method="password",
     )
+    return browser_session_response(tokens) if browser else tokens
 
 
 @router.post(
@@ -170,20 +184,22 @@ async def register(
     return await user_service.register(user_in)
 
 
-@router.post("/refresh", response_model=Token)
+@router.post("/refresh", response_model=Token, responses=COOKIE_RESPONSE)
 async def refresh_token(
     request: Request,
-    body: RefreshTokenRequest,
     user_service: UserSvc,
     session_service: SessionSvc,
+    browser: BrowserSessionMode,
+    body: RefreshTokenRequest | None = None,
 ) -> Any:
-    """Exchange a refresh token for a new access token."""
+    """Rotate the supplied refresh token or the same-origin browser session cookies."""
     await enforce_auth_limit(request, surface="auth_refresh")
 
-    session = await session_service.validate_refresh_token(body.refresh_token)
+    refresh = session_refresh_token(request, body, browser=browser)
+    session = await session_service.validate_refresh_token(refresh)
     within_grace = False
     if not session:
-        session = await session_service.claim_refresh_grace(body.refresh_token)
+        session = await session_service.claim_refresh_grace(refresh)
         within_grace = session is not None
     if not session:
         # Before the refusal, and only on the path where one is already certain:
@@ -194,7 +210,7 @@ async def refresh_token(
         # (#1519). The answer to the caller does not change; what changes is that
         # the chain ends and the trail records it.
         await session_service.detect_refresh_reuse(
-            body.refresh_token,
+            refresh,
             ip_address=request.client.host if request.client else None,
         )
         raise AuthenticationError(message="Invalid or expired refresh token")
@@ -209,7 +225,7 @@ async def refresh_token(
     # whose session row a concurrent revocation had not yet closed - cannot rotate
     # past it (#1517). A token minted before the claim existed carries no `cv` and
     # reads as 0, which matches an account that has never changed its password.
-    payload = verify_token(body.refresh_token)
+    payload = verify_token(refresh)
     if payload is None or payload.get("cv", 0) != user.credential_version:
         raise AuthenticationError(message="Invalid or expired refresh token")
 
@@ -219,7 +235,7 @@ async def refresh_token(
         # holds, not a new rotation, so every request in the burst gets the same
         # token and the cookie jar converges on it.
         new_refresh_token = session_service.reissue_within_grace(
-            session, body.refresh_token, credential_version=user.credential_version
+            session, refresh, credential_version=user.credential_version
         )
     else:
         # Rotate the refresh token in place, keeping the row's id: the new access
@@ -230,7 +246,7 @@ async def refresh_token(
         # can rebuild it byte for byte.
         expires_at = refresh_expiry(session.created_at)
         new_refresh_token = successor_refresh_token(
-            body.refresh_token,
+            refresh,
             subject=str(user.id),
             credential_version=user.credential_version,
             expires_at=expires_at,
@@ -243,21 +259,30 @@ async def refresh_token(
             user_agent=request.headers.get("User-Agent"),
         )
     access_token = create_access_token(subject=str(user.id), sid=str(session.id))
-    return Token(access_token=access_token, refresh_token=new_refresh_token)
+    tokens = Token(access_token=access_token, refresh_token=new_refresh_token)
+    return browser_session_response(tokens) if browser else tokens
 
 
 @router.post("/logout", status_code=status.HTTP_204_NO_CONTENT, response_model=None)
 async def logout(
     request: Request,
-    body: RefreshTokenRequest,
+    response: Response,
     session_service: SessionSvc,
-) -> None:
+    browser: BrowserSessionMode,
+    body: RefreshTokenRequest | None = None,
+) -> Any:
     """Logout and invalidate the current session.
 
-    Invalidates the refresh token, preventing further token refresh.
+    Revokes the refresh token and clears the cookies when called in browser mode.
     """
     await enforce_auth_limit(request, surface="auth_logout")
-    await session_service.logout_by_refresh_token(body.refresh_token)
+    if browser and not request.cookies.get(REFRESH_COOKIE):
+        clear_browser_session(response)
+        return
+    refresh = session_refresh_token(request, body, browser=browser)
+    await session_service.logout_by_refresh_token(refresh)
+    if browser:
+        clear_browser_session(response)
 
 
 @router.post("/password/change", response_model=Token)

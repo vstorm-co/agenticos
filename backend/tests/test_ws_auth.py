@@ -19,6 +19,8 @@ from fastapi import FastAPI, WebSocket
 from starlette.types import Message, Scope
 
 from app.api import deps
+from app.api.browser_session import ACCESS_COOKIE
+from app.core.config import settings
 from app.core.exceptions import AuthenticationError, NotFoundError
 from app.core.security import create_access_token
 from app.services.ws_auth import authenticate_socket_token
@@ -306,3 +308,42 @@ class TestAuthenticateSocketToken:
             resolved = await authenticate_socket_token(MagicMock(), token, allow_expired=True)
 
         assert resolved is user
+
+
+@pytest.mark.parametrize(
+    "origin, accepted",
+    [
+        ("https://console.example.test", True),
+        ("https://other.example.test", False),
+        (None, False),
+    ],
+)
+async def test_browser_session_socket_checks_the_public_origin(
+    origin: str | None,
+    accepted: bool,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(settings, "PUBLIC_BASE_URL", "https://console.example.test:443")
+    authenticate = AsyncMock(return_value=_user())
+
+    @asynccontextmanager
+    async def db_context() -> AsyncIterator[MagicMock]:
+        yield MagicMock(refresh=AsyncMock())
+
+    monkeypatch.setattr(deps, "get_db_context", db_context)
+    monkeypatch.setattr(deps, "authenticate_socket_key", AsyncMock(return_value=None))
+    monkeypatch.setattr(deps, "authenticate_socket_token", authenticate)
+    headers = {"cookie": f"{ACCESS_COOKIE}=browser-access"}
+    if origin is not None:
+        headers["origin"] = origin
+
+    sent = await _handshake(headers)
+
+    if accepted:
+        assert sent[0]["type"] == "websocket.accept"
+        assert authenticate.await_args.args[1] == "browser-access"
+    else:
+        assert sent == [
+            {"type": "websocket.close", "code": 4003, "reason": "Invalid browser session origin"}
+        ]
+        authenticate.assert_not_awaited()

@@ -13,7 +13,9 @@ from httpx import AsyncClient
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api import deps
+from app.api.browser_session import ACCESS_COOKIE, MODE_HEADER, REFRESH_COOKIE
 from app.core import security
+from app.core.config import settings
 from app.core.vault import VaultScope, unseal
 from app.db.models.user import User, UserMfaAttempts
 from app.main import app
@@ -402,3 +404,36 @@ async def test_an_installation_policy_leaves_the_setup_screen_its_own_settings(
         with pytest.raises(MfaPolicyError):
             await authenticate()
     assert request.state.mfa_required is True
+
+
+async def test_browser_password_sign_in_sets_cookies_only_after_mfa(client, member, monkeypatch):
+    origin = "https://console.example.test"
+    monkeypatch.setattr(settings, "PUBLIC_BASE_URL", origin)
+    headers = {MODE_HEADER: "1", "Origin": origin}
+    enrollment = await _enroll(client)
+    recovery = await _enable(client, enrollment)
+    first_factor = await client.post(
+        f"{_AUTH}/login",
+        headers=headers,
+        data={"username": "member@example.com", "password": _PASSWORD},
+    )
+    assert first_factor.status_code == 200
+    assert first_factor.json()["mfa_required"] is True
+    assert "set-cookie" not in first_factor.headers
+    body = {
+        "challenge": first_factor.json()["challenge"],
+        "code": recovery[0],
+    }
+
+    cross_site = await client.post(
+        f"{_AUTH}/mfa/verify",
+        headers={**headers, "Origin": "https://other.example.test"},
+        json=body,
+    )
+    assert cross_site.status_code == 403
+    assert "set-cookie" not in cross_site.headers
+
+    second_factor = await client.post(f"{_AUTH}/mfa/verify", headers=headers, json=body)
+    assert second_factor.status_code == 204, second_factor.text
+    assert second_factor.content == b""
+    assert set(second_factor.cookies.keys()) == {ACCESS_COOKIE, REFRESH_COOKIE}

@@ -644,10 +644,34 @@ def get_oauth_server_service(db: DBSession) -> OAuthServerService:
 
 OAuthServerSvc = Annotated[OAuthServerService, Depends(get_oauth_server_service)]
 
-oauth2_scheme = OAuth2PasswordBearer(tokenUrl=f"{settings.API_V1_STR}/auth/login")
+from app.api.browser_session import (
+    ACCESS_COOKIE,
+    SAFE_METHODS,
+    require_browser_origin,
+    trusted_browser_origin,
+)
+
 oauth2_scheme_optional = OAuth2PasswordBearer(
     tokenUrl=f"{settings.API_V1_STR}/auth/login", auto_error=False
 )
+
+
+async def get_request_access_token(
+    request: Request,
+    token: Annotated[str | None, Depends(oauth2_scheme_optional)],
+) -> str | None:
+    """Resolve a bearer credential or a first-party browser session."""
+    if "authorization" in request.headers:
+        return token
+    if access := request.cookies.get(ACCESS_COOKIE):
+        if request.method not in SAFE_METHODS or "origin" in request.headers:
+            require_browser_origin(request)
+        request.state.cookie_authenticated = True
+        return access
+    return None
+
+
+RequestAccessToken = Annotated[str | None, Depends(get_request_access_token)]
 
 
 async def _authenticate_api_key(request: Request, token: str, api_keys: ApiKeyService) -> User:
@@ -693,7 +717,7 @@ def _key_caller(request: Request) -> KeyCaller | None:
 
 async def get_current_user(
     request: Request,
-    token: Annotated[str, Depends(oauth2_scheme)],
+    token: RequestAccessToken,
     user_service: UserSvc,
     impersonation: ImpersonationSvc,
     session: SessionSvc,
@@ -716,6 +740,8 @@ async def get_current_user(
             ended, or the user is not found.
         AuthorizationError: An organization key on a route outside the public API.
     """
+    if token is None:
+        raise oauth2_scheme_optional.make_not_authenticated_error()
     if is_api_key(token):
         return await _authenticate_api_key(request, token, api_keys)
 
@@ -789,7 +815,7 @@ OptionalCurrentUser = Annotated[User | None, Depends(get_optional_current_user)]
 
 
 async def get_current_session_id(
-    token: Annotated[str | None, Depends(oauth2_scheme_optional)],
+    token: RequestAccessToken,
 ) -> UUID | None:
     """The session row the caller's access token names, or None.
 
@@ -819,7 +845,7 @@ CurrentSessionId = Annotated[UUID | None, Depends(get_current_session_id)]
 
 
 async def get_access_payload(
-    token: Annotated[str | None, Depends(oauth2_scheme_optional)],
+    token: RequestAccessToken,
 ) -> dict[str, Any] | None:
     """The claims of the caller's access token, or None for an API key or no token.
 
@@ -2303,7 +2329,8 @@ async def get_current_user_ws(
     1. `Sec-WebSocket-Protocol` header, in the form `access_token.<JWT>`.
        The chosen application subprotocol (e.g. `chat`) is echoed back on
        `accept()` via `websocket.state.accept_subprotocol`.
-    2. Same-origin `agenticos_access_token` cookie (fallback for same-origin clients).
+    2. First-party browser access cookie, after validating its Origin.
+    3. The bundled console's legacy `agenticos_access_token` cookie.
 
     Tokens in query strings are NOT accepted - they leak into logs and
     Referer headers.
@@ -2318,7 +2345,12 @@ async def get_current_user_ws(
     subprotocol_token, app_subprotocol = _extract_ws_auth(websocket)
     websocket.state.accept_subprotocol = app_subprotocol
 
-    auth_token = subprotocol_token or access_token
+    browser_access = websocket.cookies.get(ACCESS_COOKIE)
+    if subprotocol_token is None and browser_access and not trusted_browser_origin(websocket):
+        raise WebSocketException(code=4003, reason="Invalid browser session origin")
+    auth_token = (
+        subprotocol_token if subprotocol_token is not None else browser_access or access_token
+    )
 
     if not auth_token:
         raise WebSocketException(code=4001, reason="Missing authentication token")

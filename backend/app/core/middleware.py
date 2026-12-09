@@ -110,6 +110,8 @@ class SecurityHeadersMiddleware(BaseHTTPMiddleware):
         for name, value in _STATIC_SECURITY_HEADERS.items():
             response.headers.setdefault(name, value)
         response.headers["Permissions-Policy"] = PERMISSIONS_POLICY
+        if getattr(request.state, "cookie_authenticated", False):
+            response.headers["Cache-Control"] = "no-store"
 
         return response
 

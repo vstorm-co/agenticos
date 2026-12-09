@@ -19,6 +19,10 @@ Two things are versioned separately from this file and worth knowing about:
 
 ## [Unreleased]
 
+### Added
+
+- Standalone web consoles can use FastAPI-managed HttpOnly browser sessions for password sign-in, MFA, the HTTP API and chat WebSockets on the same HTTPS origin.
+
 ## [1.115.0] - 2026-12-08
 
 ### Added

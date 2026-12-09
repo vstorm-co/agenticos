@@ -4,6 +4,7 @@ from typing import Any
 
 from fastapi import APIRouter, Request, Response
 
+from app.api.browser_session import COOKIE_RESPONSE, BrowserSessionMode, browser_session_response
 from app.api.deps import (
     CurrentSessionId,
     CurrentUser,
@@ -101,13 +102,14 @@ async def disable(
     )
 
 
-@router.post("/verify", response_model=MagicLinkToken)
+@router.post("/verify", response_model=MagicLinkToken, responses=COOKIE_RESPONSE)
 async def verify(
     request: Request,
     response: Response,
     body: MfaVerify,
     mfa: MfaSvc,
     branding: DeploymentSettingsSvc,
+    browser: BrowserSessionMode,
 ) -> Any:
     """Complete the second factor and spend the pending sign-in exactly once."""
     await enforce_auth_limit(request, surface="auth_mfa_verify")
@@ -125,6 +127,8 @@ async def verify(
         mfa_method="totp",
         method=proof.sign_in_method,
     )
+    if browser:
+        return browser_session_response(tokens)
     response.headers["Cache-Control"] = "no-store"
     return MagicLinkToken(
         **tokens.model_dump(), return_to=proof.return_to, password_cleared=proof.password_cleared

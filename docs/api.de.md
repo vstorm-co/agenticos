@@ -1,5 +1,5 @@
 ---
-source_sha: "57b7ce7f4204"
+source_sha: "673a297b8eb4"
 ---
 
 # Die HTTP-API { #the-http-api }
@@ -21,13 +21,36 @@ Drei Wege hinein, für drei verschiedene Aufrufer.
 | --- | --- | --- |
 | **API-Schlüssel der Organisation** | `Authorization: Bearer aos_…` | Ein Skript, einen HTTP-Client wie Postman oder einen MCP-Client. Handelt als das Mitglied, das ihn ausgestellt hat, beschränkt auf die Berechtigungen, mit denen er ausgestellt wurde |
 | **JWT** | `Authorization: Bearer <access token>` | Eine Person oder etwas, das für sie handelt. Kurzlebig, erneuert mit einem Refresh-Token |
-| **Sitzungs-Cookie** | von der Konsole gesetzt | Nur den Browser — das Token ist HttpOnly und erreicht nie JavaScript |
+| **Sitzungs-Cookie** | von der Konsole oder FastAPI gesetzt | Browser-Authentifizierung mit HttpOnly-Cookies |
 
 Organisationsschlüssel verwenden `Authorization: Bearer aos_…`. `X-API-Key` ist ein separates
 Dienstzugangsmittel der Bereitstellung; ein `aos_…`-Schlüssel dort authentifiziert keine
 Organisationsanfrage. Tresorrouten wie `GET /api/v1/secrets` und die Nachrichtenroute der Konsole
 benötigen eine angemeldete Sitzung. API-Clients lesen Unterhaltungen über `GET
 /api/v1/conversations/{id}/transcript`.
+
+### Browsersitzungen { #browser-sessions }
+
+Eine eigenständige Webkonsole kann statische Dateien ausliefern und
+`/api/v1` einschließlich der WebSocket-Verbindungen über denselben
+HTTPS-Ursprung weiterleiten. Setzen Sie `PUBLIC_BASE_URL` auf dem
+FastAPI-Server auf diesen öffentlichen Ursprung.
+
+Senden Sie bei `POST /api/v1/auth/login` den Header
+`X-AgenticOS-Browser-Session: 1` und die üblichen Formularfelder
+`username` und `password`. Wenn MFA erforderlich ist, senden Sie die
+Challenge und den Code mit demselben Header an
+`POST /api/v1/auth/mfa/verify`. Bei erfolgreicher Anmeldung setzt der
+Server HttpOnly-Cookies und antwortet mit `204`. Rufen Sie das Profil
+mit `GET /api/v1/auth/me` ab. Der Browser sendet das Zugriffscookie an
+die API und an `/api/v1/ws/agent`. Wählen Sie den Arbeitsbereich über
+`X-Organization-Id` in HTTP-Anfragen und `organization_id` in der WebSocket-URL.
+
+Rufen Sie `POST /api/v1/auth/refresh` und `POST /api/v1/auth/logout` mit
+demselben Header und leerem Request-Body auf. Die Aktualisierung ersetzt
+die Cookies, die Abmeldung löscht sie. Verwenden Sie den konfigurierten
+HTTPS-Ursprung. FastAPI prüft den Origin-Header bei cookie-authentifizierten
+Schreibzugriffen und beim WebSocket-Verbindungsaufbau.
 
 ### API-Schlüssel der Organisation { #organization-api-keys }
 
