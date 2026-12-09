@@ -20,6 +20,14 @@ from app.core.office_convert import (
 from app.services.office_archive import safe_unzip
 from app.services.rag import _figures, _picture_regions
 from app.services.rag._blocks import PageDialect, escape_block_markup, strip_control_characters
+from app.services.rag._liteparse_figures import (
+    Region,
+    crop,
+    markdown_with_regions,
+    page_regions,
+    render_zoom,
+    text_layout,
+)
 from app.services.rag._liteparse_pictures import markdown_with_tokens, text_with_tokens
 from app.services.rag._liteparse_tables import markdown_with_cell_breaks
 from app.services.rag._pictures import (
@@ -1604,8 +1612,14 @@ class LiteParseParser(BaseDocumentParser):
         num_workers: int | None = None,
         pictures: bool = False,
         remove_headers_footers: bool = True,
+        min_picture_area_percent: float = 0.0,
+        max_picture_area_percent: float = 100.0,
     ) -> None:
         self.pictures = pictures
+        # A drawn figure smaller than this is never rendered, so its labels stay in
+        # the text; a picture group past the maximum is left picture by picture.
+        self.min_picture_area_percent = min_picture_area_percent
+        self.max_picture_area_percent = max_picture_area_percent
         self.remove_headers_footers = remove_headers_footers
         self.enable_ocr = enable_ocr
         self.auto_ocr = auto_ocr
@@ -1629,9 +1643,10 @@ class LiteParseParser(BaseDocumentParser):
         }
         if pictures:
             # Bytes for the pictures, and the layout blocks that say where each one sits
-            # in a page written as plain text.
+            # in a page written as plain text; the vector paths for drawn figures.
             self._options["extract_images"] = True
             self._options["extract_blocks"] = True
+            self._options["extract_vector_graphics"] = True
         if output_format == "markdown":
             # The layout blocks say where each table cell sits, so its lines get `<br>`.
             self._options["extract_blocks"] = True
@@ -1789,30 +1804,57 @@ class LiteParseParser(BaseDocumentParser):
             for extracted in result.images:
                 if extracted.bytes:
                     found.setdefault(extracted.page, []).append(extracted)
+        regions = (
+            await self._rendered_regions(parse_target, result.pages, found, deadline)
+            if self.pictures
+            else {}
+        )
         read = [liteparse_page(page) for page in result.pages]
         dropped = running_items(read) if self.remove_headers_footers else [set() for _ in read]
         pages: list[DocumentPage] = []
         for page, text, drop in zip(result.pages, read, dropped, strict=True):
             on_page = found.get(page.page_num, [])
-            images = [_liteparse_image(extracted) for extracted in on_page]
+            drawn = regions.get(page.page_num, [])
+            grouped = {member: image for region, image in drawn for member in region.members}
+            kept = [extracted for k, extracted in enumerate(on_page) if k not in grouped]
+            images = [_liteparse_image(extracted) for extracted in kept]
             tokens = {
                 extracted.id: picture_token(image.image_id)
-                for extracted, image in zip(on_page, images, strict=True)
+                for extracted, image in zip(kept, images, strict=True)
             }
+            skipped = [
+                SkippedPicture(
+                    bbox=_liteparse_image(on_page[member]).bbox,
+                    reason="grouped",
+                    refers_to=image.image_id,
+                )
+                for member, image in grouped.items()
+            ]
+            placed = [(region.box, picture_token(image.image_id)) for region, image in drawn]
+            labels = frozenset(i for region, _ in drawn for i in region.labels)
             if self.output_format == "markdown" and page.markdown:
                 # Every picture reference leaves the page, with or without a describer:
-                # a reference is a file name that means nothing to a reader.
+                # a reference is a file name that means nothing to a reader. A grouped
+                # picture's reference has no token, so only its alt text stays.
+                shown = markdown_with_regions(page, placed, labels) if drawn else page
                 content, unmatched = markdown_with_tokens(
-                    markdown_with_cell_breaks(markdown_without(page, drop), page), on_page, tokens
+                    markdown_with_cell_breaks(markdown_without(shown, drop), shown),
+                    on_page,
+                    tokens,
                 )
                 dialect: PageDialect = "markdown"
             else:
                 unmatched = 0
-                content = text_with_tokens(page, on_page, tokens) if self.pictures else page.text
+                if self.pictures:
+                    after, gone = text_layout(page, placed, labels) if drawn else ({}, set())
+                    content = text_with_tokens(page, on_page, tokens, placed=after, gone=gone)
+                else:
+                    content = page.text
                 content = text_without(
                     content, text, drop, skip=lambda line: not without_tokens(line).strip()
                 )
                 dialect = "text"
+            images += [image for _, image in drawn]
             if has_indexable_text(content):
                 pages.append(
                     DocumentPage(
@@ -1820,7 +1862,8 @@ class LiteParseParser(BaseDocumentParser):
                         content=content,
                         dialect=dialect,
                         images=images,
-                        page_size=(page.width, page.height) if images else None,
+                        skipped_pictures=skipped,
+                        page_size=(page.width, page.height) if images or skipped else None,
                         # Without a describer nothing was extracted to match.
                         missing_pictures=unmatched if self.pictures else 0,
                     )
@@ -1830,6 +1873,82 @@ class LiteParseParser(BaseDocumentParser):
             pages=pages,
             metadata=self.get_document_metadata(source),
         )
+
+    async def _rendered_regions(
+        self,
+        parse_target: Path,
+        pages: Sequence[Any],
+        found: Mapping[int, list[Any]],
+        deadline: float,
+    ) -> dict[int, list[tuple[Region, DocumentImage]]]:
+        """Each page's drawn figures and picture groups, rendered: the region and its picture.
+
+        A page with a region is screenshot once, at the finest scale its regions ask
+        for within the preview's bound, and each region is cut from it
+        (`_liteparse_figures`); pages wanting the same scale share one call. A
+        screenshot or a cut that fails is logged by page number only and its regions
+        are left out: their labels stay in the text, their pictures are their own.
+        """
+        wanted: dict[int, list[Region]] = {}
+        for page in pages:
+            regions = page_regions(
+                page,
+                found.get(page.page_num, []),
+                min_area_percent=self.min_picture_area_percent,
+                max_area_percent=self.max_picture_area_percent,
+            )
+            if regions:
+                wanted[page.page_num] = regions
+        by_page = {page.page_num: page for page in pages}
+        by_dpi: dict[float, list[int]] = {}
+        for number, regions in wanted.items():
+            dpi = round(render_zoom(by_page[number], regions) * 72, 1)
+            by_dpi.setdefault(dpi, []).append(number)
+        loop = asyncio.get_running_loop()
+        rendered: dict[int, list[tuple[Region, DocumentImage]]] = {}
+        for dpi, numbers in by_dpi.items():
+            try:
+                shots = await asyncio.wait_for(
+                    asyncio.to_thread(
+                        self._screens(dpi).screenshot, str(parse_target), page_numbers=numbers
+                    ),
+                    timeout=max(deadline - loop.time(), 0.0),
+                )
+            except Exception as exc:
+                logger.warning(
+                    "LiteParse: screenshotting %d page(s) for drawn figures failed (%s); "
+                    "they are read without them",
+                    len(numbers),
+                    type(exc).__name__,
+                )
+                continue
+            for shot in shots:
+                for region in wanted.get(shot.page_num, []):
+                    try:
+                        data = crop(shot.image_bytes, by_page[shot.page_num], region.box)
+                    except Exception as exc:
+                        logger.warning(
+                            "LiteParse: cutting a drawn figure from page %d failed (%s); "
+                            "it is skipped",
+                            shot.page_num,
+                            type(exc).__name__,
+                        )
+                        continue
+                    image = DocumentImage(
+                        page_num=shot.page_num,
+                        image_bytes=data,
+                        mime_type="image/png",
+                        bbox=region.box,
+                    )
+                    rendered.setdefault(shot.page_num, []).append((region, image))
+        return rendered
+
+    @staticmethod
+    def _screens(dpi: float) -> Any:
+        """A LiteParse instance that screenshots pages at `dpi`."""
+        from liteparse import LiteParse
+
+        return LiteParse(ocr_enabled=False, dpi=dpi, quiet=True)
 
 
 def _liteparse_image(extracted: Any) -> DocumentImage:
@@ -1885,6 +2004,8 @@ class PdfParserFactory:
                 dpi=pdf.liteparse_dpi,
                 max_pages=pdf.liteparse_max_pages,
                 pictures=image_describer is not None,
+                min_picture_area_percent=settings.min_image_area_percent if settings else 0.0,
+                max_picture_area_percent=settings.max_image_area_percent if settings else 100.0,
             )
         if parser_name == "docling":
             # Imported here: `docling` builds on this module's parser base class.
