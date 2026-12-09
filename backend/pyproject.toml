@@ -1,6 +1,6 @@
 [project]
 name = "agenticos"
-version = "1.114.0"
+version = "1.115.0"
 description = "OS for your agents."
 requires-python = ">=3.15"
 license = { text = "Apache-2.0" }
@@ -137,6 +137,9 @@ dependencies = [
     # Renders a Markdown artifact into the page it is served as. Already here
     # through `rich`; declared because `app/services/artifact.py` imports it.
     "markdown-it-py>=4.3.0",
+    # The footnote syntax for the Markdown block reader in
+    # `app/services/rag/_blocks.py`. Pure Python and depends only on markdown-it-py.
+    "mdit-py-plugins>=0.7.0,<0.8",
     "tqdm>=4.70.1",
     "tavily-python>=0.8.5",
     # Saved workflow checkpoints require the exact Monty version that wrote them.
@@ -1024,6 +1027,18 @@ include = [
     # this module decided to store - so it is held to the bar the code it
     # replaced never was.
     "app/services/rag/_splitters.py",
+    # The block reader the structured chunking strategy walks: where each
+    # heading, table, list and code block starts and ends in a page.
+    "app/services/rag/_blocks.py",
+    # The structured chunking strategy: packs whole blocks into chunks and cuts an
+    # oversized one along its rows, items or lines.
+    "app/services/rag/_structured.py",
+    # Where a picture's description sits in a page and the line that carries it.
+    "app/services/rag/_pictures.py",
+    # Where LiteParse's and Docling's pictures sit in a page, as tokens.
+    "app/services/rag/_liteparse_pictures.py",
+    # A PDF original's pages, measured and drawn for the upload preview.
+    "app/services/rag/page_render.py",
     # The retrieval filter contract (FA-039): the narrowing-only business
     # filters, the server-trusted tenant/authorization scope, and their
     # composition. Trust-boundary validation, gated where the rest of the RAG
@@ -1637,6 +1652,9 @@ include = [
     # background jobs, and the suggestions it leaves them (#2301).
     "app/services/proactive/**",
     "app/repositories/personal_context.py",
+    "app/repositories/rag_image_description.py",
+    "app/repositories/rag_document_picture.py",
+    "app/db/models/rag_document_picture.py",
     "app/db/models/personal_context.py",
     "app/schemas/personal_context.py",
     "app/services/suggestions.py",
@@ -2134,6 +2152,18 @@ include = [
     # this module decided to store - so it is held to the bar the code it
     # replaced never was.
     "app/services/rag/_splitters.py",
+    # The block reader the structured chunking strategy walks: where each
+    # heading, table, list and code block starts and ends in a page.
+    "app/services/rag/_blocks.py",
+    # The structured chunking strategy: packs whole blocks into chunks and cuts an
+    # oversized one along its rows, items or lines.
+    "app/services/rag/_structured.py",
+    # Where a picture's description sits in a page and the line that carries it.
+    "app/services/rag/_pictures.py",
+    # Where LiteParse's and Docling's pictures sit in a page, as tokens.
+    "app/services/rag/_liteparse_pictures.py",
+    # A PDF original's pages, measured and drawn for the upload preview.
+    "app/services/rag/page_render.py",
     # The retrieval filter contract (FA-039): the narrowing-only business
     # filters, the server-trusted tenant/authorization scope, and their
     # composition. Trust-boundary validation, gated where the rest of the RAG
@@ -2747,6 +2777,9 @@ include = [
     # background jobs, and the suggestions it leaves them (#2301).
     "app/services/proactive/**",
     "app/repositories/personal_context.py",
+    "app/repositories/rag_image_description.py",
+    "app/repositories/rag_document_picture.py",
+    "app/db/models/rag_document_picture.py",
     "app/db/models/personal_context.py",
     "app/schemas/personal_context.py",
     "app/services/suggestions.py",

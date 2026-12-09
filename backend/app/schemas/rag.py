@@ -10,6 +10,7 @@ from app.services.ingestion_config import IngestionOverride
 from app.services.rag.citation import cited_page
 from app.services.rag.config import DEFAULT_COLLECTION_NAME
 from app.services.rag.filters import RetrievalFilters
+from app.services.rag.models import IngestionWarnings
 
 
 class RAGSearchRequest(BaseSchema):
@@ -168,6 +169,9 @@ class RAGTrackedDocumentItem(BaseSchema):
     chunk_count: int = 0
     has_file: bool = False
     has_parsed_content: bool = False
+    # A stored original's preview parse: `parsing`, `parsed` or `failed`, and
+    # null when nobody asked for one. Its failure is in `error_message`.
+    parse_state: str | None = None
     created_at: str | None = None
     completed_at: str | None = None
     # What actually read this document, rather than what the collection is
@@ -176,6 +180,9 @@ class RAGTrackedDocumentItem(BaseSchema):
     # start calling ordinary uploads departures.
     parser: str | None = None
     image_description_model: str | None = None
+    # What did not go right in a document that still indexed, for example how many
+    # pictures the description model could not describe; `None` when nothing.
+    ingestion_warnings: IngestionWarnings | None = None
     embedding_model: str | None = None
     was_overridden: bool = False
     # Which part of the organization the document was ingested as belonging to,
@@ -208,6 +215,25 @@ class RAGParsedPage(BaseSchema):
     has_text: bool
 
 
+class RAGParsedPicture(BaseSchema):
+    """A picture a preview parse found, and what became of it.
+
+    `bbox` is where it is drawn, in points from the top left of a page of
+    `page_size`; both are null when the parser does not report placements.
+    `description` is what the model said, for a `described` picture only. A
+    preview sends nothing to the model, so what it finds is `pending`: read when
+    the document is indexed. `scan` marks a whole page with no text layer, which
+    PyMuPDF's OCR hands to the same model.
+    """
+
+    page_num: int
+    fate: Literal["described", "failed", "too_small", "pending"]
+    bbox: tuple[float, float, float, float] | None = None
+    page_size: tuple[float, float] | None = None
+    description: str = ""
+    scan: bool = False
+
+
 class RAGParsedContent(BaseSchema):
     """How a document parsed: the stored chunks, reconstructed in page order."""
 
@@ -217,6 +243,26 @@ class RAGParsedContent(BaseSchema):
     chunk_count: int
     has_text: bool
     pages: list[RAGParsedPage]
+    describes_pictures: bool = False
+    """Whether the configuration it was parsed with sends pictures to a model."""
+    image_model: str | None = None
+    """The `provider:model` that read its pictures or scans, if one did."""
+    pictures: list[RAGParsedPicture] = Field(default_factory=list)
+    """The pictures a preview parse found; empty for an indexed document."""
+
+
+class RAGDocumentPage(BaseSchema):
+    """One page of a document's original, as the preview draws it."""
+
+    page_num: int
+    width: float
+    height: float
+
+
+class RAGDocumentPages(BaseSchema):
+    """The pages of a PDF original, in points; empty for any other file."""
+
+    pages: list[RAGDocumentPage]
 
 
 class RAGIngestResponse(BaseSchema):

@@ -159,6 +159,7 @@ const BY_ID: Record<string, NodeIcon> = {
   "html.parse": CodeXml,
   "convert.csv_to_json": ArrowLeftRight,
   "convert.json_to_csv": ArrowLeftRight,
+  "convert.markdown_to_email": Mail,
   "convert.text_to_file": File,
   "convert.pdf_to_png": FileImage,
   "image.transform": ImageIcon,

@@ -1,6 +1,6 @@
 """Bounded parsed-text snapshots; content only, never vectors or provider calls."""
 
-from collections.abc import AsyncIterator, Iterator
+from collections.abc import AsyncIterator, Iterator, Sequence
 from contextlib import aclosing
 from pathlib import Path
 
@@ -20,6 +20,30 @@ class ParsedSnapshotChunk(BaseModel):
     page_num: int = Field(ge=0)
     chunk_num: int = Field(ge=0)
     content: str
+
+
+def check_preview_snapshot(lines: Sequence[str]) -> None:
+    """Refuse a preview snapshot its own reader would refuse, before it is written.
+
+    A preview parse that reports success must be readable by
+    `stored_snapshot_chunks`, whose bounds this repeats.
+
+    Raises:
+        BadRequestError: If there are too many chunks, or a chunk or the whole is too large.
+    """
+    if len(lines) > MAX_SNAPSHOT_CHUNKS:
+        raise BadRequestError(
+            message=(
+                f"This file parses into {len(lines):,} chunks; a preview shows at most "
+                f"{MAX_SNAPSHOT_CHUNKS:,}. Raise the chunk size, or index the file without a preview."
+            ),
+            details={"chunks": len(lines), "limit": MAX_SNAPSHOT_CHUNKS},
+        )
+    sizes = [len(line.encode()) + 1 for line in lines]
+    if any(size > MAX_SNAPSHOT_LINE_BYTES for size in sizes):
+        raise BadRequestError(message="A parsed-text chunk exceeds the 1 MiB limit")
+    if sum(sizes) > MAX_SNAPSHOT_BYTES:
+        raise BadRequestError(message="A parsed-text snapshot exceeds 256 MiB")
 
 
 def parse_snapshot_line(line: bytes) -> ParsedSnapshotChunk:

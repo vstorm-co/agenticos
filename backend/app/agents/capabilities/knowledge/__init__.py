@@ -44,6 +44,10 @@ __all__ = [
                 "Search the organization's documents for passages relevant to a question."
             ),
         ),
+        CapabilityToolInfo(
+            id="view_picture",
+            description="Open a picture from a document, to look at it and show it to the user.",
+        ),
     ),
     config_schema=KnowledgeConfig,
     tunable=True,

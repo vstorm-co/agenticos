@@ -25,7 +25,7 @@ const create = () => screen.getByRole("button", { name: "Create" });
 
 /** Unfold the settings the parser cards leave folded: chunking, OCR and images. */
 async function openIngestion() {
-  await userEvent.click(screen.getByRole("button", { name: "Chunking, OCR and images" }));
+  await userEvent.click(screen.getByRole("button", { name: "Chunking and parsing details" }));
 }
 
 /** The body of the one `POST /kb` the dialog made. */
@@ -121,7 +121,7 @@ describe("CreateKBDialog", () => {
 
     await userEvent.click(screen.getByRole("radio", { name: /Docling/ }));
 
-    expect(screen.getByRole("button", { name: "Chunking, OCR and images" })).toHaveAttribute(
+    expect(screen.getByRole("button", { name: "Chunking and parsing details" })).toHaveAttribute(
       "aria-expanded",
       "true",
     );
@@ -182,7 +182,7 @@ describe("CreateKBDialog", () => {
 
     await userEvent.click(screen.getByRole("radio", { name: /LlamaParse/ }));
 
-    expect(screen.getByRole("button", { name: "Chunking, OCR and images" })).toHaveAttribute(
+    expect(screen.getByRole("button", { name: "Chunking and parsing details" })).toHaveAttribute(
       "aria-expanded",
       "true",
     );
@@ -192,7 +192,7 @@ describe("CreateKBDialog", () => {
     "lets the details be folded away again under %s",
     async (parser) => {
       await userEvent.click(screen.getByRole("radio", { name: parser }));
-      const fold = screen.getByRole("button", { name: "Chunking, OCR and images" });
+      const fold = screen.getByRole("button", { name: "Chunking and parsing details" });
       expect(fold).toHaveAttribute("aria-expanded", "true");
 
       await userEvent.click(fold);

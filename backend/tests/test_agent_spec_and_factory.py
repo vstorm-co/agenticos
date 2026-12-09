@@ -22,6 +22,7 @@ from pydantic_ai.messages import ModelMessage, ModelResponse, TextPart, ToolCall
 from pydantic_ai.models import ModelRequestContext, ModelRequestParameters
 from pydantic_ai.models.function import AgentInfo, FunctionModel
 from pydantic_ai.models.test import TestModel
+from pydantic_ai.profiles import ModelProfile
 from pydantic_ai.tools import DeferredToolRequests
 from pydantic_ai.toolsets import FunctionToolset
 from pydantic_ai.usage import RequestUsage, RunUsage
@@ -1558,8 +1559,72 @@ class TestAStructuredAnswer:
             organization_id=uuid.uuid4(),
         )
         answer = built.agent.output_type[0]
-        assert isinstance(answer, ToolOutput)
-        assert answer.strict is strict
+        if strict is None:
+            # Unmarked, so Pydantic AI picks the mode - and the provider's strictness.
+            assert not isinstance(answer, ToolOutput)
+        else:
+            assert isinstance(answer, ToolOutput)
+            assert answer.strict is strict
+
+    @pytest.mark.anyio
+    async def test_a_model_that_cannot_force_the_answer_tool_while_thinking_answers_natively(
+        self,
+    ):
+        """Pinned to a tool, a thinking model got it unforced, answered in prose and failed.
+
+        Anthropic, Bedrock and OpenAI reasoning models cannot force a tool call while
+        they think: Pydantic AI then offers the `answer` tool unforced, the model ends
+        its turn in text, each turn spends an output retry, and the run fails with
+        `UnexpectedModelBehavior` - Bedrock refuses the request outright. Left
+        unmarked, the schema goes out as the provider's native JSON schema output.
+        """
+        seen: list[ModelRequestParameters] = []
+
+        def respond(messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
+            seen.append(info.model_request_parameters)
+            return ModelResponse(parts=[TextPart('{"score": 87, "tier": "hot"}')])
+
+        thinking = ModelProfile(
+            supports_thinking=True,
+            thinking_always_enabled=True,
+            supports_json_schema_output=True,
+            forced_tool_choice_disables_thinking=True,
+        )
+        built = build_agent(
+            AgentSpec(name="Scorer", output_schema=_SCORE),
+            _model_spec(),
+            organization_id=uuid.uuid4(),
+        )
+        with built.agent.override(model=FunctionModel(respond, profile=thinking)):
+            result = await built.agent.run("Score this lead", deps=built.deps)
+
+        assert result.output == {"score": 87, "tier": "hot"}
+        assert [params.output_mode for params in seen] == ["native"]
+        assert seen[0].output_object is not None
+        assert seen[0].output_object.json_schema["required"] == ["score"]
+
+    @pytest.mark.anyio
+    async def test_a_model_that_can_force_the_answer_tool_still_calls_it(self):
+        seen: list[ModelRequestParameters] = []
+
+        def respond(messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
+            seen.append(info.model_request_parameters)
+            return ModelResponse(
+                parts=[ToolCallPart(tool_name=info.output_tools[0].name, args={"score": 3})]
+            )
+
+        built = build_agent(
+            AgentSpec(name="Scorer", output_schema=_SCORE),
+            _model_spec(),
+            organization_id=uuid.uuid4(),
+        )
+        with built.agent.override(model=FunctionModel(respond)):
+            result = await built.agent.run("Score this lead", deps=built.deps)
+
+        assert result.output == {"score": 3}
+        assert [(params.output_mode, params.allow_text_output) for params in seen] == [
+            ("tool", False)
+        ]
 
     def test_a_non_strict_draft7_tuple_is_still_validated_locally(self):
         schema = {

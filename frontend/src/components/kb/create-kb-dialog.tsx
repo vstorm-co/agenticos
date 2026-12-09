@@ -36,7 +36,11 @@ import {
   useEmbeddingProviders,
   useEndpointEmbeddingModels,
 } from "@/components/kb/embedding-picker";
-import { IngestionSettings, ParserCards } from "@/components/kb/ingestion-settings";
+import {
+  IngestionSettings,
+  ModelReadingSettings,
+  ParserCards,
+} from "@/components/kb/ingestion-settings";
 import { ProviderRow } from "@/components/vault/provider-row";
 import { ProbeResult } from "@/components/kb/probe-result";
 import { ProbeTestButton, WhyDisabled } from "@/components/kb/probe-test-button";
@@ -461,8 +465,9 @@ export function CreateKBDialog({ open, onOpenChange, onCreated }: CreateKBDialog
 
               {/*
               The parser is the one parsing decision most people make, so it is
-              three choices on the page; chunking, OCR and image descriptions
-              wait folded. The fold opens itself when it holds something
+              three choices on the page, and so is whatever sends documents to a
+              model, since every picture or scan read that way is billed; chunking
+              and the rest wait folded. The fold opens itself when it holds something
               required - LlamaParse's key - or something refused.
             */}
               <section className="space-y-3">
@@ -475,6 +480,13 @@ export function CreateKBDialog({ open, onOpenChange, onCreated }: CreateKBDialog
                   disabled={isSubmitting}
                   error={errors.pdf_parser}
                   deploymentOnly={deploymentWide}
+                />
+                <ModelReadingSettings
+                  idPrefix="kb-new"
+                  value={ingestion}
+                  onChange={setIngestion}
+                  errors={{ ...localProblems, ...errors }}
+                  disabled={isSubmitting}
                 />
                 <MoreOptions
                   label={t("parsingDetails")}
@@ -491,6 +503,7 @@ export function CreateKBDialog({ open, onOpenChange, onCreated }: CreateKBDialog
                     errors={{ ...localProblems, ...errors }}
                     disabled={isSubmitting}
                     withoutParser
+                    withoutModelReading
                     deploymentOnly={deploymentWide}
                     onDraftInvalid={setDraftInvalid}
                   />

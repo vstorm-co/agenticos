@@ -1,5 +1,5 @@
 ---
-source_sha: "2072e15f3de9"
+source_sha: "84e8932f92bd"
 ---
 
 # Nodos de workflow { #workflow-nodes }
@@ -850,8 +850,18 @@ Un agent con un formato de respuesta propio pasa su objeto como `structured`.
 `structured_output_schema` pide otra forma en su lugar: el agent se ejecuta con
 ese esquema, y una respuesta que lo incumple vuelve al modelo para corregirla. El
 objeto se comprueba una vez más antes de que se ejecute nada después. Un agent que
-nunca produce uno que encaje hace fallar el paso con `AGENT_RUN_FAILED`, y una
-respuesta sin objeto donde se pidió uno, con `STRUCTURED_OUTPUT_MISMATCH`.
+nunca produce uno que encaje hace fallar el paso con `AGENT_RUN_FAILED`, y el
+mensaje de error nombra la regla que incumplió la última respuesta, o dice que el
+modelo siguió respondiendo de otra forma. Nunca cita la respuesta. Una respuesta
+sin objeto donde se pidió uno hace fallar el paso con `STRUCTURED_OUTPUT_MISMATCH`.
+
+Un modelo al que no se le puede forzar una llamada a una herramienta mientras
+piensa, como Claude, que piensa por defecto desde la familia 5, recibe el esquema
+por la salida nativa de JSON schema de su proveedor en lugar de por una
+herramienta `answer`. Un esquema que una gramática estricta no puede expresar, por
+ejemplo con un valor JSON libre o límites numéricos, se envía siempre como
+herramienta no estricta. Ese modelo puede responderlo con texto y recibir otro
+intento.
 
 | Cómo terminó el run del agent | Resultado del paso |
 |---|---|
@@ -860,7 +870,7 @@ respuesta sin objeto donde se pidió uno, con `STRUCTURED_OUTPUT_MISMATCH`.
 | Esperando respuesta | Espera a la persona y reanuda la misma conversación |
 | Presupuesto superado | `AGENT_BUDGET_EXCEEDED` |
 | Bloqueado por un guardrail | `AGENT_GUARDRAIL_BLOCKED` |
-| En otro caso | `AGENT_RUN_FAILED` |
+| En otro caso | `AGENT_RUN_FAILED`, con el motivo que guardó el run |
 
 Los `attachments` vinculados son imágenes de los archivos del run - una descarga,
 una página de PDF renderizada, una foto transformada - que se muestran al agent como
@@ -1388,8 +1398,22 @@ concede nada. Los archivos de un run se listan y se descargan desde su página.
 | `convert.csv_to_json` | Un archivo CSV como archivo JSON de filas | write |
 | `convert.json_to_csv` | Una lista JSON de objetos planos como archivo CSV | write |
 | `convert.text_to_file` | Texto como archivo TXT | write |
+| `convert.markdown_to_email` | Markdown como cuerpo de un correo, con las imágenes de tablas y documentos adjuntas en línea | read |
 | `convert.pdf_to_png` | Páginas elegidas de un PDF como imágenes PNG | write |
 | `image.transform` | Recorta, redimensiona, gira o convierte una imagen | write |
+
+`convert.markdown_to_email` convierte una celda de texto enriquecido o la respuesta
+de un agente en el cuerpo de un correo. Cada imagen que el texto muestra desde una
+tabla, o desde un documento de una base de conocimiento como `picture:<id>`, se lee
+como el principal de la ejecución y se adjunta en línea, nombrada en el HTML con
+`cid:`; una imagen pública `https://` se deja como está.
+
+`body` y `attachments`
+tienen la forma en que Microsoft Graph acepta un mensaje, así que se vinculan
+directamente al `message` del paso de Outlook *Send mail* o *Create draft*. Una
+imagen que la ejecución no puede leer da `EMAIL_IMAGE_NOT_FOUND`, y unas imágenes
+que suman más de 3 MiB dan `EMAIL_IMAGES_TOO_LARGE`, por debajo de los 4 MB que
+Graph acepta en una petición.
 
 Una descarga sigue las mismas reglas de SSRF y credenciales que `http.request`, hasta
 cinco redirecciones. Su cuerpo se cuenta a medida que llega y se rechaza por encima de

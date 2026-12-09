@@ -92,8 +92,7 @@ export function useFileBytes(access: FileAccess): UseFileBytesResult {
     retry: false,
   });
 
-  const resource = useMemo(() => blobUrlResource(blob), [blob]);
-  const url = useSyncExternalStore(resource.subscribe, resource.snapshot, () => null);
+  const url = useBlobUrl(blob);
 
   return {
     url,
@@ -154,6 +153,17 @@ export function useFileActions(access: FileAccess): UseFileActionsResult {
  */
 function readFailure(error: unknown, t: Translate, fallback: string): string | null {
   return error ? getErrorMessage(error, t, fallback) : null;
+}
+
+/**
+ * A browser URL for `blob`, or null while there is none.
+ *
+ * Allocated by the committed subscription and revoked when it ends, so a
+ * discarded render leaks nothing.
+ */
+export function useBlobUrl(blob: Blob | null): string | null {
+  const resource = useMemo(() => blobUrlResource(blob), [blob]);
+  return useSyncExternalStore(resource.subscribe, resource.snapshot, () => null);
 }
 
 /** A commit-owned browser handle, exposed through React's external-store lifecycle. */

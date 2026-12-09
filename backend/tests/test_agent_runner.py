@@ -24,7 +24,12 @@ from unittest.mock import AsyncMock, MagicMock, patch
 import pytest
 from pydantic import SecretStr
 from pydantic_ai import Agent
-from pydantic_ai.exceptions import ModelHTTPError, UsageLimitExceeded, UserError
+from pydantic_ai.exceptions import (
+    ModelHTTPError,
+    UnexpectedModelBehavior,
+    UsageLimitExceeded,
+    UserError,
+)
 from pydantic_ai.messages import (
     ModelMessage,
     ModelMessagesTypeAdapter,
@@ -71,6 +76,7 @@ from app.agents.code_checkpoint import CodeContinuations
 from app.agents.computer_on_use import RequestComputerOnUse
 from app.agents.connect_on_use import ConnectionRequest, ConnectOnUse
 from app.agents.deps import AgentDeps
+from app.agents.failures import OUTPUT_RETRIES, OutputSchemaRetry
 from app.agents.isolation import InterceptedCall, RecordedCall, RunIsolation, ToolRecording
 from app.agents.loop_guard import ToolLoopStopped
 from app.agents.memory_scope import may_inject_memory, memory_owner_key
@@ -3726,6 +3732,35 @@ class TestWhatAFailedRunIsAllowedToSay:
 
         assert "max_steps" in summary
         assert "retry it" not in summary
+
+    def test_spent_output_retries_name_the_broken_rule_and_never_the_answer(self):
+        from app.agents.factory import _fits_schema
+
+        with pytest.raises(OutputSchemaRetry) as refused:
+            _fits_schema({"type": "object", "properties": {"tier": {"enum": ["hot"]}}})(
+                {"tier": "PRIVATE_VALUE"}
+            )
+        exhausted = UnexpectedModelBehavior(f"Exceeded maximum output retries ({OUTPUT_RETRIES})")
+        exhausted.__cause__ = refused.value
+
+        summary = run_failure_summary(exhausted)
+
+        assert "properties/tier/enum" in summary
+        assert "PRIVATE_VALUE" not in summary
+
+    def test_spent_output_retries_with_no_schema_refusal_say_the_form_was_wrong(self):
+        """A model that kept answering in prose where an object was asked for."""
+        summary = run_failure_summary(
+            UnexpectedModelBehavior(f"Exceeded maximum output retries ({OUTPUT_RETRIES})")
+        )
+
+        assert summary.startswith("The model did not give its answer in the form asked for")
+
+    def test_another_unexpected_behaviour_is_still_only_named(self):
+        summary = run_failure_summary(UnexpectedModelBehavior("Received empty model response"))
+
+        assert "(UnexpectedModelBehavior)" in summary
+        assert "empty model response" not in summary
 
     def test_a_provider_out_of_credit_is_not_told_to_retry(self):
         """A 402 is refused again until somebody adds credit; the body, which
