@@ -274,7 +274,12 @@ it("names what an inline specialist binds and unbinds it from that specialist al
     skill_ids: ["sk-old"],
     skill_bindings: [{ skill_id: "sk-old", state: "main" }],
   };
-  const writer = { name: "writer", collection_ids: ["kb-live"], skill_ids: [] };
+  const writer = {
+    name: "writer",
+    collection_ids: ["kb-live"],
+    skill_ids: [],
+    skill_bindings: [{ skill_id: "sk-live", state: "main" }],
+  };
   const delegation = {
     id: "subagents",
     config: { mode: "sync", inline: [researcher, writer] },
