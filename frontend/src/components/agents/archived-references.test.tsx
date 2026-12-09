@@ -265,3 +265,74 @@ it("tells a reader without mcp:manage about an archived connection, with no Rest
   await userEvent.click(screen.getByRole("button", { name: "Unbind" }));
   expect(onUnbind).toHaveBeenCalledWith({ mcp_servers: [] });
 });
+
+it("names what an inline specialist binds and unbinds it from that specialist alone", async () => {
+  const onUnbind = vi.fn();
+  const researcher = {
+    name: "researcher",
+    collection_ids: ["kb-old"],
+    skill_ids: ["sk-old"],
+    skill_bindings: [{ skill_id: "sk-old", state: "main" }],
+  };
+  const writer = { name: "writer", collection_ids: ["kb-live"], skill_ids: [] };
+  const delegation = {
+    id: "subagents",
+    config: { mode: "sync", inline: [researcher, writer] },
+    approval: "never",
+  };
+  const specialistSpec = {
+    collection_ids: [],
+    skill_ids: [],
+    skill_bindings: [],
+    mcp_servers: [],
+    capabilities: [delegation],
+  } as unknown as AgentSpec;
+  const skills = [{ id: "sk-old", name: "Old tone", archived_at: "2026-11-30T00:00:00Z" }];
+  render(
+    <>
+      <ArchivedReferences
+        spec={specialistSpec}
+        collections={[live, old]}
+        skills={skills}
+        onUnbind={onUnbind}
+        canUnbind
+      />
+      <ArchivedBindingsNote spec={specialistSpec} collections={[live, old]} skills={skills} />
+    </>,
+  );
+
+  expect(
+    screen.getByText("The archived skill Old tone stays bound, and the agent will not load it."),
+  ).toBeVisible();
+  const [unbindBase, unbindSkill] = screen.getAllByRole("button", { name: "Unbind" }) as [
+    HTMLElement,
+    HTMLElement,
+  ];
+  await userEvent.click(unbindBase);
+  expect(onUnbind).toHaveBeenLastCalledWith({
+    collection_ids: [],
+    capabilities: [
+      {
+        ...delegation,
+        config: {
+          mode: "sync",
+          inline: [{ ...researcher, collection_ids: [] }, writer],
+        },
+      },
+    ],
+  });
+  await userEvent.click(unbindSkill);
+  expect(onUnbind).toHaveBeenLastCalledWith({
+    skill_ids: [],
+    skill_bindings: [],
+    capabilities: [
+      {
+        ...delegation,
+        config: {
+          mode: "sync",
+          inline: [{ ...researcher, skill_ids: [], skill_bindings: [] }, writer],
+        },
+      },
+    ],
+  });
+});
