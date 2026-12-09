@@ -1915,7 +1915,11 @@
       "receipt": "Kế hoạch đã duyệt",
       "step": "{operation} – {kind}: {name}",
       "reused": "Dùng lại – {kind}: {name}",
-      "actedAsYou": "Các thay đổi này được thực hiện thay bạn, theo một kế hoạch bạn đã duyệt"
+      "actedAsYou": "Các thay đổi này được thực hiện thay bạn, theo một kế hoạch bạn đã duyệt",
+      "undo": "Hoàn tác",
+      "archiveTable": "Lưu trữ bảng này",
+      "undoFailed": "Không thể lưu trữ",
+      "stopped": "{name} đã dừng: {reason}"
     },
     "queuedSendsAfterCurrent": "Đang chờ câu trả lời",
     "rating": {

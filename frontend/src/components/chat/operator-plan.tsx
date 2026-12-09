@@ -3,7 +3,15 @@
 import { useLocale, useTranslations } from "next-intl";
 
 import { useMoney } from "@/components/providers/currency-provider";
-import { planProgress, turnPlan, type OperatorPlan } from "@/lib/operator-plan";
+import { Button } from "@/components/ui";
+import { useTable } from "@/hooks/use-tables";
+import {
+  planProgress,
+  turnPlan,
+  type OperatorPlan,
+  type PlanStepProgress,
+} from "@/lib/operator-plan";
+import { toolLookupName } from "@/lib/tool-identity";
 import { cn } from "@/lib/utils";
 import type { ToolCall } from "@/types";
 
@@ -71,6 +79,92 @@ export function OperatorPlanProposal({ plan }: { plan: OperatorPlan }) {
   );
 }
 
+interface CreatedTable {
+  id: string;
+  name: string;
+  schemaVersion: number;
+  updatedAt: string | null;
+}
+
+function answer(call: ToolCall): Record<string, unknown> | null {
+  let value = call.result;
+  if (typeof value === "string") {
+    try {
+      value = JSON.parse(value) as unknown;
+    } catch (error) {
+      if (error instanceof SyntaxError) return null;
+      throw error;
+    }
+  }
+  return typeof value === "object" && value !== null && !Array.isArray(value)
+    ? (value as Record<string, unknown>)
+    : null;
+}
+
+/** The table a completed step created, as its answer described it then. */
+function createdTable({ status, call }: PlanStepProgress): CreatedTable | null {
+  if (status !== "completed" || call === null) return null;
+  if (toolLookupName(call) !== "agenticos_create_virtual_table") return null;
+  const data = answer(call);
+  if (
+    typeof data?.id !== "string" ||
+    typeof data.name !== "string" ||
+    typeof data.schema_version !== "number"
+  ) {
+    return null;
+  }
+  return {
+    id: data.id,
+    name: data.name,
+    schemaVersion: data.schema_version,
+    updatedAt: typeof data.updated_at === "string" ? data.updated_at : null,
+  };
+}
+
+/** Why a step stopped, in the words of its call's refusal or error. */
+function stopReason({ status, call }: PlanStepProgress): string | null {
+  if (status !== "blocked" || call === null) return null;
+  const refusal = platformCallError(call);
+  if (refusal !== null) return refusal;
+  return typeof call.result === "string" ? (call.result.trim().split("\n", 1)[0] ?? null) : null;
+}
+
+/**
+ * Archiving a table the plan created, offered while nobody has changed it since.
+ *
+ * "Unchanged" is the table as the create call answered it: the same schema
+ * version and the same last change. Archiving is the console's own reversible
+ * removal, through the table's route as the person, so a table somebody has
+ * since filled is restored from the archive rather than lost.
+ */
+function TableUndo({ created }: { created: CreatedTable }) {
+  const t = useTranslations("chat.operatorPlan");
+  const { table, archive } = useTable(created.id);
+  if (
+    table === undefined ||
+    table.archived_at !== null ||
+    !table.can_manage ||
+    table.schema_version !== created.schemaVersion ||
+    table.updated_at !== created.updatedAt
+  ) {
+    return null;
+  }
+  return (
+    <li className="flex flex-wrap items-center gap-x-2 text-xs">
+      <span className="text-muted-foreground min-w-0 truncate">{created.name}</span>
+      <Button
+        size="sm"
+        variant="ghost"
+        disabled={archive.isPending}
+        onClick={() => archive.mutate()}
+      >
+        {t("archiveTable")}
+      </Button>
+      {archive.isError && <span className="text-destructive">{t("undoFailed")}</span>}
+    </li>
+  );
+}
+
 /**
  * The plan a turn had approved, ticked off by the calls that carried it out.
  *
@@ -88,6 +182,14 @@ export function TurnOperatorPlan({ calls, live }: { calls: ToolCall[]; live: boo
     proposed.after,
     (call) => platformCallError(call) !== null,
   );
+  const created = progress.flatMap((item) => {
+    const table = createdTable(item);
+    return table === null ? [] : [table];
+  });
+  const stopped = progress.flatMap((item) => {
+    const reason = stopReason(item);
+    return reason === null ? [] : [{ name: item.step.name, reason }];
+  });
   const ranUnderPlan = progress.some(
     ({ step, status }) => step.covered === true && status === "completed",
   );
@@ -112,6 +214,18 @@ export function TurnOperatorPlan({ calls, live }: { calls: ToolCall[]; live: boo
           status,
         }))}
       />
+      {stopped.map(({ name, reason }) => (
+        <p key={name} role="status" className="text-warning-ink text-xs">
+          {t("stopped", { name, reason })}
+        </p>
+      ))}
+      {!live && created.length > 0 && (
+        <ul aria-label={t("undo")} className="space-y-1">
+          {created.map((table) => (
+            <TableUndo key={table.id} created={table} />
+          ))}
+        </ul>
+      )}
       {ranUnderPlan && <p className="text-muted-foreground text-xs">{t("actedAsYou")}</p>}
       <WeeklyCost usd={proposed.plan.weeklyCostUsd} />
     </section>

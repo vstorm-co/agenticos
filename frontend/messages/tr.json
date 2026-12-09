@@ -11048,7 +11048,11 @@
       "receipt": "Onaylanan plan",
       "step": "{operation} – {kind}: {name}",
       "reused": "Yeniden kullanıldı – {kind}: {name}",
-      "actedAsYou": "Bu değişiklikler onayladığınız tek plana dayanarak sizin adınıza yapıldı"
+      "actedAsYou": "Bu değişiklikler onayladığınız tek plana dayanarak sizin adınıza yapıldı",
+      "undo": "Geri al",
+      "archiveTable": "Bu tabloyu arşivle",
+      "undoFailed": "Arşivlenemedi",
+      "stopped": "{name} durdu: {reason}"
     },
     "queuedSendsAfterCurrent": "Yanıt bekleniyor",
     "rating": {

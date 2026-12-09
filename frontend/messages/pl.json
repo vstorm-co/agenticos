@@ -870,7 +870,11 @@
       "receipt": "Zatwierdzony plan",
       "step": "{operation} – {kind}: {name}",
       "reused": "Użyto istniejącego – {kind}: {name}",
-      "actedAsYou": "Te zmiany wykonano w Twoim imieniu, na podstawie jednego zatwierdzonego planu"
+      "actedAsYou": "Te zmiany wykonano w Twoim imieniu, na podstawie jednego zatwierdzonego planu",
+      "undo": "Cofnij",
+      "archiveTable": "Zarchiwizuj tę tabelę",
+      "undoFailed": "Nie udało się jej zarchiwizować",
+      "stopped": "{name} – zatrzymano: {reason}"
     },
     "queuedSendsAfterCurrent": "Czeka na odpowiedź",
     "rating": {

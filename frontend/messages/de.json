@@ -1938,7 +1938,11 @@
       "receipt": "Freigegebener Plan",
       "step": "{operation} – {kind}: {name}",
       "reused": "Wiederverwendet – {kind}: {name}",
-      "actedAsYou": "Diese Änderungen liefen in Ihrem Namen, mit dem einen freigegebenen Plan"
+      "actedAsYou": "Diese Änderungen liefen in Ihrem Namen, mit dem einen freigegebenen Plan",
+      "undo": "Rückgängig",
+      "archiveTable": "Diese Tabelle archivieren",
+      "undoFailed": "Sie konnte nicht archiviert werden",
+      "stopped": "{name} angehalten: {reason}"
     },
     "queuedSendsAfterCurrent": "Wartet auf die Antwort",
     "rating": {

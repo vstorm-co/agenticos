@@ -1942,7 +1942,11 @@
       "receipt": "Approved plan",
       "step": "{operation} {kind}: {name}",
       "reused": "Reused {kind}: {name}",
-      "actedAsYou": "These changes ran as you, under the one plan you approved"
+      "actedAsYou": "These changes ran as you, under the one plan you approved",
+      "undo": "Undo",
+      "archiveTable": "Archive this table",
+      "undoFailed": "It could not be archived",
+      "stopped": "{name} stopped: {reason}"
     },
     "queuedSendsAfterCurrent": "Waiting for the answer",
     "rating": {

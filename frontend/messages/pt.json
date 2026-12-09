@@ -1942,7 +1942,11 @@
       "receipt": "Plano aprovado",
       "step": "{operation} – {kind}: {name}",
       "reused": "Reutilizado – {kind}: {name}",
-      "actedAsYou": "Estas alterações foram feitas em seu nome, com o plano que aprovou"
+      "actedAsYou": "Estas alterações foram feitas em seu nome, com o plano que aprovou",
+      "undo": "Desfazer",
+      "archiveTable": "Arquivar esta tabela",
+      "undoFailed": "Não foi possível arquivá-la",
+      "stopped": "{name} parou: {reason}"
     },
     "queuedSendsAfterCurrent": "Aguardando a resposta",
     "rating": {

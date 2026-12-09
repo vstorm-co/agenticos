@@ -1895,7 +1895,11 @@
       "receipt": "Plan approuvé",
       "step": "{operation} – {kind} : {name}",
       "reused": "Réutilisé – {kind} : {name}",
-      "actedAsYou": "Ces changements ont été faits en votre nom, avec le plan que vous avez approuvé"
+      "actedAsYou": "Ces changements ont été faits en votre nom, avec le plan que vous avez approuvé",
+      "undo": "Annuler",
+      "archiveTable": "Archiver ce tableau",
+      "undoFailed": "Impossible de l'archiver",
+      "stopped": "{name} arrêté : {reason}"
     },
     "queuedSendsAfterCurrent": "En attente de la réponse",
     "rating": {

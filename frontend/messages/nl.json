@@ -1942,7 +1942,11 @@
       "receipt": "Goedgekeurd plan",
       "step": "{operation} – {kind}: {name}",
       "reused": "Hergebruikt – {kind}: {name}",
-      "actedAsYou": "Deze wijzigingen liepen namens u, onder het ene plan dat u goedkeurde"
+      "actedAsYou": "Deze wijzigingen liepen namens u, onder het ene plan dat u goedkeurde",
+      "undo": "Ongedaan maken",
+      "archiveTable": "Deze tabel archiveren",
+      "undoFailed": "Archiveren is niet gelukt",
+      "stopped": "{name} gestopt: {reason}"
     },
     "queuedSendsAfterCurrent": "Wacht op het antwoord",
     "rating": {
