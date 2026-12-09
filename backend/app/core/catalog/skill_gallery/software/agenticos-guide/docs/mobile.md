@@ -208,6 +208,14 @@ while the app is locked.
   and swipe it back to close it. The menu follows the finger; let go past half
   way, or flick, and it finishes the move. The workflow canvas and anything
   scrolled sideways keep their own drag.
+- **Consent before the first message.** The phone app asks once per account
+  before anything is sent to a model. The prompt names the AI providers and
+  models configured in your organization. The composer opens after you agree,
+  and the agreement is stored with the account, so a reinstall or a second
+  phone does not ask again. See
+  [data protection](https://vstorm-co.github.io/agenticos/data-protection/#what-leaves-the-deployment).
+- **Report and block.** The flag under a message
+  [reports it](https://vstorm-co.github.io/agenticos/governance/#reported-messages) and can block a teammate.
 - **Round buttons and sheets.** The top bar's buttons are round and float over
   the page, and its edge shows only once the page runs under it. A sheet has its
   close button on the left and its title centred. Tap the line above an answer,
