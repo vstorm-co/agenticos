@@ -10,11 +10,12 @@ import {
   FindingActions,
   FindingBadge,
   HousekeepingBanner,
+  PlannedPauseNotice,
   UsageCard,
 } from "@/components/housekeeping";
 import { useHousekeepingFindings, useRowFindings } from "@/hooks/use-housekeeping-findings";
 import { apiClient } from "@/lib/api-client";
-import type { HousekeepingFinding, ResourceUsage } from "@/lib/housekeeping-api";
+import type { HousekeepingFinding, PlannedPause, ResourceUsage } from "@/lib/housekeeping-api";
 
 vi.mock("@/lib/api-client", async () => {
   const actual = await vi.importActual<typeof import("@/lib/api-client")>("@/lib/api-client");
@@ -950,5 +951,35 @@ describe("reading suggestions for a list", () => {
 
     expect(result.current.findings).toEqual([]);
     expect(apiClient.get).not.toHaveBeenCalled();
+  });
+});
+
+describe("the planned pause notice", () => {
+  const pause: PlannedPause = {
+    id: "p1",
+    resource_type: "knowledge_base",
+    resource_id: "kb1",
+    warned_at: "2026-12-01T00:00:00Z",
+    due_at: "2026-12-08T12:00:00Z",
+    done_at: null,
+    source_ids: [],
+  };
+
+  it("keeps the resource from the notice, which calls the pause off", async () => {
+    vi.mocked(apiClient.post).mockResolvedValueOnce({});
+    render(<PlannedPauseNotice pause={pause} />, { wrapper });
+
+    expect(screen.getByText("Housekeeping will pause this on Dec 8, 2026.")).toBeVisible();
+    expect(screen.queryByRole("button", { name: "Pause now" })).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: "Keep it…" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Keep" }));
+
+    await waitFor(() =>
+      expect(apiClient.post).toHaveBeenCalledWith(
+        "/housekeeping/keeps",
+        expect.objectContaining({ resource_type: "knowledge_base", resource_id: "kb1" }),
+      ),
+    );
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   });
 });
