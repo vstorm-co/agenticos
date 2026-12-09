@@ -2882,8 +2882,8 @@ searches. It is off by default. Switch it on with **Pause unread routines and
 unsearched syncs automatically** under the thresholds, gated on `org:settings`.
 
 The first pass that raises such a suggestion warns whoever answers for the
-resource - the routine's creator or the base's owner while they are still a
-member, otherwise the organization's owners and admins - and plans the pause a
+resource - the routine's creator or the base's owner while they may still act on
+it, otherwise the organization's owners and admins who may - and plans the pause a
 week later. The resource's row says on which day. **Keep it** calls the pause
 off; so do a read or a search, pausing, archiving or deleting it by hand, and
 switching the policy or the suggestion's type off. A routine that waits behind
@@ -2895,7 +2895,8 @@ Nothing is archived or deleted, and no other setting changes. The row then says
 **Paused by housekeeping** and on which day, and the audit log records
 `housekeeping.policy_paused` with the rule, the days unused, the threshold and
 the sources paused. Resuming it by hand starts the count again: no new warning
-comes until a full threshold has passed. Watches are never paused.
+comes until a full threshold has passed. Watches and personal knowledge bases
+are never paused: only their owner may change them.
 
 ### On the dashboard { #housekeeping-dashboard }
 

@@ -1,5 +1,5 @@
 ---
-source_sha: "ae82507b23e5"
+source_sha: "c69e6d80ea76"
 ---
 
 # Governance { #governance }
@@ -3255,8 +3255,8 @@ Synchronisierungen automatisch pausieren** unter den Schwellen, was
 
 Der erste Durchlauf, der einen solchen Vorschlag erhebt, warnt, wer für die
 Ressource einsteht - die erstellende Person der Routine oder die Eigentümerin
-der Datenbank, solange sie Mitglied ist, sonst die Owner und Admins der
-Organisation - und plant die Pause eine Woche später. Die Zeile der Ressource
+der Datenbank, solange sie noch darüber verfügen darf, sonst die Owner und Admins
+der Organisation, die es dürfen - und plant die Pause eine Woche später. Die Zeile der Ressource
 nennt den Tag. **Behalten** sagt die Pause ab; ebenso ein Lesen oder eine Suche,
 von Hand pausieren, archivieren oder löschen und das Ausschalten der Richtlinie
 oder der Art des Vorschlags. Eine Routine, die hinter dem Vorschlag ihres Agents
@@ -3269,7 +3269,8 @@ mit Zeitplan. Nichts wird archiviert oder gelöscht, und keine andere Einstellun
 und das Audit-Log zeichnet `housekeeping.policy_paused` mit der Regel, den Tagen
 ohne Nutzung, der Schwelle und den pausierten Quellen auf. Von Hand fortsetzen
 beginnt die Zählung neu: Eine neue Warnung kommt erst nach einer vollen Schwelle.
-Beobachtungen werden nie pausiert.
+Beobachtungen und persönliche Wissensdatenbanken werden nie pausiert: Nur wem
+sie gehören, darf sie ändern.
 
 ### Auf dem Dashboard { #housekeeping-dashboard }
 

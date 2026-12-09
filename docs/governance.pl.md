@@ -1,5 +1,5 @@
 ---
-source_sha: "ae82507b23e5"
+source_sha: "c69e6d80ea76"
 ---
 
 # Governance { #governance }
@@ -3043,8 +3043,8 @@ nikt nie przeszukuje. Domyślnie jest to wyłączone. Włącza się to przełąc
 pod progami, wymagającym `org:settings`.
 
 Pierwszy przebieg, który zgłosi taką podpowiedź, ostrzega tego, kto odpowiada za
-zasób - twórcę rutyny albo właściciela bazy, dopóki jest członkiem, a w
-przeciwnym razie ownerów i adminów organizacji - i planuje wstrzymanie tydzień
+zasób - twórcę rutyny albo właściciela bazy, dopóki może nim zarządzać, a w
+przeciwnym razie ownerów i adminów organizacji, którzy mogą - i planuje wstrzymanie tydzień
 później. Wiersz zasobu podaje, którego dnia. **Zostaw** odwołuje wstrzymanie;
 odwołują je też odczyt albo przeszukanie, ręczne wstrzymanie, archiwizacja lub
 usunięcie oraz wyłączenie polityki albo rodzaju podpowiedzi. Rutyna, która
@@ -3058,7 +3058,8 @@ ustawienie się nie zmienia. Wiersz podaje potem **Wstrzymane przez porządki** 
 dzień, a dziennik audytu zapisuje `housekeeping.policy_paused` z regułą, liczbą
 dni bez użycia, progiem i wstrzymanymi źródłami. Ręczne wznowienie zaczyna
 liczenie od nowa: nowe ostrzeżenie przychodzi dopiero po pełnym progu.
-Obserwacje nigdy nie są wstrzymywane.
+Obserwacje i osobiste bazy wiedzy nigdy nie są wstrzymywane: zmieniać je może
+tylko ich właściciel.
 
 ### Na dashboardzie { #housekeeping-dashboard }
 

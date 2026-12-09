@@ -1,5 +1,5 @@
 ---
-source_sha: "ae82507b23e5"
+source_sha: "c69e6d80ea76"
 ---
 
 # Governance { #governance }
@@ -3075,8 +3075,8 @@ de conocimiento que nadie consulta. Está desactivado por defecto. Se activa con
 bajo los umbrales, con `org:settings`.
 
 La primera pasada que plantea una sugerencia así avisa a quien responde del
-recurso - quien creó la rutina o quien es dueño de la base mientras siga siendo
-miembro, y si no, los owners y admins de la organización - y programa la pausa
+recurso - quien creó la rutina o quien es dueño de la base mientras aún pueda
+gestionarlo, y si no, los owners y admins de la organización que puedan - y programa la pausa
 para una semana después. La fila del recurso dice qué día. **Conservar** cancela
 la pausa; también la cancelan una lectura o una consulta, pausar, archivar o
 borrar a mano, y desactivar la política o el tipo de sugerencia. Una rutina que
@@ -3089,7 +3089,8 @@ ni se borra nada, y ningún otro ajuste cambia. La fila dice entonces **Pausada
 por la limpieza** y qué día, y el registro de auditoría anota
 `housekeeping.policy_paused` con la regla, los días sin uso, el umbral y las
 fuentes pausadas. Reanudarlo a mano reinicia la cuenta: no llega un aviso nuevo
-hasta que pasa un umbral completo. Las vigilancias nunca se pausan.
+hasta que pasa un umbral completo. Las vigilancias y las bases de conocimiento
+personales nunca se pausan: solo quien las posee puede cambiarlas.
 
 ### En el dashboard { #housekeeping-dashboard }
 

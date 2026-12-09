@@ -2587,13 +2587,14 @@ class TestHousekeepingPausePlanned:
     @pytest.mark.anyio
     async def test_with_nobody_to_answer_for_it_nothing_is_written(self, written):
         with (
-            patch(f"{MODULE}.member_repo.list_member_ids_by_role", new=_roles()),
-            patch(f"{MODULE}.member_repo.list_member_ids_for", new=_members()),
+            patch(f"{MODULE}.member_repo.list_member_ids_by_role", new=_roles(uuid.uuid4())),
+            patch.object(NotificationService, "_may_act", new=AsyncMock(return_value=set())),
         ):
             await NotificationService(MagicMock()).housekeeping_pause_planned(
                 organization_id=uuid.uuid4(),
                 action_id=uuid.uuid4(),
                 resource_kind="knowledge_base",
+                resource_id=uuid.uuid4(),
                 resource_name="Handbook",
                 answerable_user_id=None,
                 days=61,

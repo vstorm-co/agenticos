@@ -32,6 +32,7 @@ from app.schemas.housekeeping import (
     resolve_settings,
 )
 from app.services.housekeeping import HousekeepingService
+from app.services.notification_center import NotificationCenterService
 from tests.integration.test_housekeeping import NOW, Tenant, _days_ago
 from tests.integration.test_housekeeping_knowledge import _base, _searched_at, _source
 from tests.integration.test_housekeeping_routines import _read
@@ -278,6 +279,44 @@ class TestRoutine:
         assert await _warnings(db, member.user_id) == []
         assert len(await _warnings(db, tenant.owner.user_id)) == 1
         assert len(await _warnings(db, admin.user_id)) == 1
+
+    async def test_a_creator_who_may_no_longer_run_the_agent_is_not_warned(
+        self, db: AsyncSession, tenant: Tenant
+    ) -> None:
+        member = await tenant.person("member")
+        agent = await tenant.agent(published=True)
+        routine = await tenant.routine(
+            agent, creator=member, is_active=True, created_at=_days_ago(200)
+        )
+        agent.visibility = "private"
+        await db.flush()
+        await _switch(tenant)
+
+        await _pass(tenant)
+
+        assert len(await _actions(db, routine.id)) == 1
+        assert await _warnings(db, member.user_id) == []
+        assert len(await _warnings(db, tenant.owner.user_id)) == 1
+
+    async def test_the_warning_is_hidden_once_its_reader_may_no_longer_act_on_it(
+        self, db: AsyncSession, tenant: Tenant
+    ) -> None:
+        member = await tenant.person("member")
+        agent = await tenant.agent(published=True)
+        await tenant.routine(agent, creator=member, is_active=True, created_at=_days_ago(200))
+        await _switch(tenant)
+        await _pass(tenant)
+        [warning] = await _warnings(db, member.user_id)
+        center = NotificationCenterService(db)
+        assert (await center.gate_for(member, warning)).visible is True
+
+        agent.visibility = "private"
+        await db.flush()
+
+        assert (await center.gate_for(member, warning)).visible is False
+        assert (await center.gate_for(tenant.owner, warning)).visible is True
+        warning.render_context = {**(warning.render_context or {}), "resource_id": "unknown"}
+        assert (await center.gate_for(tenant.owner, warning)).visible is False
 
     async def test_an_unnamed_routine_is_named_after_its_agent(
         self, db: AsyncSession, tenant: Tenant
