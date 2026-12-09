@@ -1,5 +1,5 @@
 ---
-source_sha: "1cf0684edfaf"
+source_sha: "e773fdfefbbf"
 ---
 
 # Aplikacja desktopowa { #the-desktop-app }
@@ -64,7 +64,7 @@ CI wydania buduje natywne paczki dla Maca (Apple silicon i Intel), Windowsa i Li
 
 Po aktualizacji z podpisem ad-hoc macOS może ponownie poprosić o dostęp do mikrofonu, nagrywania ekranu, dostępności lub Pęku kluczy. Jeśli urządzenie utraci sparowanie, połącz je ponownie. Podpis aktualizacji weryfikuje paczkę, ale nie zapewnia stałej tożsamości podpisu Apple.
 
-macOS zachowuje zgody na nagrywanie ekranu i mikrofon po aktualizacjach, bo są związane z tożsamością podpisu. Pierwsza aktualizacja z wydania samopodpisanego (1.116.0 i wcześniejsze) do notaryzowanego zmienia tę tożsamość, więc macOS poprosi o te uprawnienia jeszcze raz. Kolejne aktualizacje je zachowują.
+macOS zachowuje zgody na nagrywanie ekranu i mikrofon po aktualizacjach, bo są związane z tożsamością podpisu. Pierwsza aktualizacja z wydania samopodpisanego (1.117.0 i wcześniejsze) do notaryzowanego zmienia tę tożsamość, więc macOS poprosi o te uprawnienia jeszcze raz. Kolejne aktualizacje je zachowują.
 
 ## Natywny pakiet Arch Linux { #native-arch-linux-package }
 

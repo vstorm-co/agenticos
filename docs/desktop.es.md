@@ -1,5 +1,5 @@
 ---
-source_sha: "1cf0684edfaf"
+source_sha: "e773fdfefbbf"
 ---
 
 # La app de escritorio { #the-desktop-app }
@@ -64,7 +64,7 @@ La CI de versiones crea paquetes nativos para Mac (Apple silicon e Intel), Windo
 
 Tras una actualización con firma ad-hoc, macOS puede volver a solicitar acceso al micrófono, grabación de pantalla, accesibilidad o llavero. Si se pierde el emparejamiento del dispositivo, vuelve a conectarlo. Las firmas de actualización verifican el paquete, pero no proporcionan una identidad de firma estable de Apple.
 
-macOS conserva los permisos de grabación de pantalla y micrófono entre actualizaciones porque están ligados a la identidad de firma. La primera actualización de una versión autofirmada (1.116.0 y anteriores) a una notarizada cambia esa identidad, así que macOS vuelve a pedir estos permisos una vez. Las actualizaciones posteriores los conservan.
+macOS conserva los permisos de grabación de pantalla y micrófono entre actualizaciones porque están ligados a la identidad de firma. La primera actualización de una versión autofirmada (1.117.0 y anteriores) a una notarizada cambia esa identidad, así que macOS vuelve a pedir estos permisos una vez. Las actualizaciones posteriores los conservan.
 
 ## Paquete nativo de Arch Linux { #native-arch-linux-package }
 

@@ -1,5 +1,5 @@
 ---
-source_sha: "c6c5192f727b"
+source_sha: "91e0fa67de40"
 ---
 
 # Por qué macOS muestra un aviso { #why-macos-shows-a-warning }
@@ -8,7 +8,7 @@ Las versiones de AgenticOS para Mac están firmadas con el certificado Developer
 
 ## Si el aviso sigue apareciendo { #if-the-warning-still-appears }
 
-Las versiones hasta la 1.116.0 usaban un certificado autofirmado y no estaban notarizadas. Si instalas una de ellas, mueve la app a Aplicaciones, intenta abrirla una vez y luego usa **Ajustes del Sistema → Privacidad y seguridad → Abrir igualmente**, si tu organización lo permite. Sigue las [instrucciones de Apple](https://support.apple.com/es-es/102445). No desactives Gatekeeper de forma global.
+Las versiones hasta la 1.117.0 usaban un certificado autofirmado y no estaban notarizadas. Si instalas una de ellas, mueve la app a Aplicaciones, intenta abrirla una vez y luego usa **Ajustes del Sistema → Privacidad y seguridad → Abrir igualmente**, si tu organización lo permite. Sigue las [instrucciones de Apple](https://support.apple.com/es-es/102445). No desactives Gatekeeper de forma global.
 
 Una versión actual que sigue mostrando el aviso no se descargó del proyecto o se modificó después de firmarla. Bórrala y descárgala de nuevo desde la página de versiones.
 

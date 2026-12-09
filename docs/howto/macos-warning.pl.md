@@ -1,5 +1,5 @@
 ---
-source_sha: "c6c5192f727b"
+source_sha: "91e0fa67de40"
 ---
 
 # Dlaczego macOS pokazuje ostrzeżenie { #why-macos-shows-a-warning }
@@ -8,7 +8,7 @@ Wydania AgenticOS na Maca są podpisane certyfikatem Developer ID Application fi
 
 ## Jeśli ostrzeżenie nadal się pojawia { #if-the-warning-still-appears }
 
-Wydania do 1.116.0 używały samopodpisanego certyfikatu i nie były notaryzowane. Jeśli instalujesz jedno z nich, przenieś aplikację do Applications, spróbuj otworzyć ją raz, a potem użyj **Ustawienia systemowe → Prywatność i ochrona → Otwórz mimo to**, jeżeli zezwala na to organizacja. Zobacz [instrukcję Apple](https://support.apple.com/pl-pl/102445). Nie wyłączaj globalnie Gatekeepera.
+Wydania do 1.117.0 używały samopodpisanego certyfikatu i nie były notaryzowane. Jeśli instalujesz jedno z nich, przenieś aplikację do Applications, spróbuj otworzyć ją raz, a potem użyj **Ustawienia systemowe → Prywatność i ochrona → Otwórz mimo to**, jeżeli zezwala na to organizacja. Zobacz [instrukcję Apple](https://support.apple.com/pl-pl/102445). Nie wyłączaj globalnie Gatekeepera.
 
 Bieżące wydanie, które nadal pokazuje ostrzeżenie, nie zostało pobrane z projektu albo zmieniono je po podpisaniu. Usuń je i pobierz ponownie ze strony wydań.
 
