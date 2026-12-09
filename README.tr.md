@@ -1,4 +1,4 @@
-<!-- source_sha: a0bea9888ff9 -->
+<!-- source_sha: 36f2e267d08a -->
 
 <div align="center">
 
@@ -28,6 +28,15 @@
   <a href="https://vstorm-co.github.io/vstormos-landing/">Web sitesi</a> &middot;
   <a href="https://vstorm-co.github.io/agenticos/presentation/">Tanıtım sunumu</a> &middot;
   <a href="https://vstorm-co.github.io/agenticos/">Dokümantasyon</a>
+</p>
+
+<p>
+  <b>Masaüstü uygulamasını indirin</b><br>
+  <a href="https://github.com/vstorm-co/agenticos/releases/latest/download/AgenticOS_aarch64.dmg"><img src="https://img.shields.io/badge/macOS-Apple%20silicon-111111?style=for-the-badge&logo=apple&logoColor=white" alt="macOS için indir, Apple silicon"></a>
+  <a href="https://github.com/vstorm-co/agenticos/releases/latest/download/AgenticOS_x64.dmg"><img src="https://img.shields.io/badge/macOS-Intel-111111?style=for-the-badge&logo=apple&logoColor=white" alt="macOS için indir, Intel"></a>
+  <a href="https://github.com/vstorm-co/agenticos/releases/latest/download/AgenticOS_x64-setup.exe"><img src="https://img.shields.io/badge/Windows-x64-0078D4?style=for-the-badge" alt="Windows için indir"></a>
+  <a href="#masaüstü-uygulamasını-yükleyin"><img src="https://img.shields.io/badge/Linux-DEB%20%C2%B7%20RPM%20%C2%B7%20AppImage-333333?style=for-the-badge&logo=linux&logoColor=white" alt="Linux paketleri"></a><br>
+  <sub>Kurun, açın ve ekibinizin çalışma alanı adresini girin. <a href="#masaüstü-uygulamasını-yükleyin">Hangi dosya gerekli?</a></sub>
 </p>
 
 <p>
@@ -324,19 +333,19 @@ docker compose --env-file backend/.env -f docker-compose-prod.yml \
 
 ### Masaüstü uygulamasını yükleyin
 
-[v1.38.2 sürümünden](https://github.com/vstorm-co/agenticos/releases/tag/v1.38.2) bir yükleyici indirin:
+[En son sürümden](https://github.com/vstorm-co/agenticos/releases/latest) bir yükleyici indirin. Aşağıdaki bağlantılar her zaman en yeni sürüme gider:
 
-| Sistem | v1.38.2 İndir | Ne yapmalı |
+| Sistem | İndir | Ne yapmalı |
 |---|---|---|
-| <img src="docs/assets/readme/platforms/apple.svg" width="18" height="18" alt="" /> **macOS** | [Apple silicon · DMG](https://github.com/vstorm-co/agenticos/releases/download/v1.38.2/AgenticOS_1.38.2_aarch64.dmg) · [Intel · DMG](https://github.com/vstorm-co/agenticos/releases/download/v1.38.2/AgenticOS_1.38.2_x64.dmg) | DMG'yi açın ve AgenticOS'u Uygulamalar'a sürükleyin. |
-| <img src="docs/assets/readme/platforms/windows.svg" width="18" height="18" alt="" /> **Windows x64** | [EXE](https://github.com/vstorm-co/agenticos/releases/download/v1.38.2/AgenticOS_1.38.2_x64-setup.exe) · [MSI](https://github.com/vstorm-co/agenticos/releases/download/v1.38.2/AgenticOS_1.38.2_x64_en-US.msi) | EXE'yi açın ve yükleyiciyi izleyin. MSI, yönetilen BT dağıtımı içindir. |
-| <img src="docs/assets/readme/platforms/linux.svg" width="18" height="18" alt="" /> **Linux x64** | [DEB](https://github.com/vstorm-co/agenticos/releases/download/v1.38.2/AgenticOS_1.38.2_amd64.deb) · [RPM](https://github.com/vstorm-co/agenticos/releases/download/v1.38.2/AgenticOS-1.38.2-1.x86_64.rpm) · [AppImage](https://github.com/vstorm-co/agenticos/releases/download/v1.38.2/AgenticOS_1.38.2_amd64.AppImage) | DEB/RPM'yi yazılım yükleyicinizde açın. AppImage için dosya özelliklerinden çalıştırmaya izin verin. |
+| <img src="docs/assets/readme/platforms/apple.svg" width="18" height="18" alt="" /> **macOS** | [Apple silicon · DMG](https://github.com/vstorm-co/agenticos/releases/latest/download/AgenticOS_aarch64.dmg) · [Intel · DMG](https://github.com/vstorm-co/agenticos/releases/latest/download/AgenticOS_x64.dmg) | DMG'yi açın ve AgenticOS'u Uygulamalar'a sürükleyin. |
+| <img src="docs/assets/readme/platforms/windows.svg" width="18" height="18" alt="" /> **Windows x64** | [EXE](https://github.com/vstorm-co/agenticos/releases/latest/download/AgenticOS_x64-setup.exe) · [MSI](https://github.com/vstorm-co/agenticos/releases/latest/download/AgenticOS_x64_en-US.msi) | EXE'yi açın ve yükleyiciyi izleyin. MSI, yönetilen BT dağıtımı içindir. |
+| <img src="docs/assets/readme/platforms/linux.svg" width="18" height="18" alt="" /> **Linux x64** | [DEB](https://github.com/vstorm-co/agenticos/releases/latest/download/AgenticOS_amd64.deb) · [RPM](https://github.com/vstorm-co/agenticos/releases/latest/download/AgenticOS.x86_64.rpm) · [AppImage](https://github.com/vstorm-co/agenticos/releases/latest/download/AgenticOS_amd64.AppImage) | DEB/RPM'yi yazılım yükleyicinizde açın. AppImage için dosya özelliklerinden çalıştırmaya izin verin. |
 
 Mac'te **Apple menüsü → Bu Mac Hakkında**'yı seçin: "Çip" Apple silicon'u; "İşlemci: Intel" bir Intel Mac'i belirtir.
 
 **macOS'ta Homebrew'ı mı tercih edersiniz?**
 
-Projenin [Homebrew tap'i](https://github.com/vstorm-co/homebrew-agenticos) doğru Mac yükleyicisini seçer. Cask'ı AgenticOS için indirme karantina bayrağını temizler; Apple noter onayı (notarization) sağlamaz:
+Projenin [Homebrew tap'i](https://github.com/vstorm-co/homebrew-agenticos) doğru Mac yükleyicisini seçer:
 
 ```bash
 brew install --cask vstorm-co/agenticos/agenticos
@@ -344,7 +353,7 @@ brew install --cask vstorm-co/agenticos/agenticos
 
 **Kurulumdan sonra:** AgenticOS'u açın, ekibinizin size verdiği HTTPS çalışma alanı adresini girin ve oturum açın. Mevcut bir sunucuya bağlanmak yerel Docker gerektirmez. Bunun yerine yerel bir çalışma alanı oluşturmak için sihirbazda yerel örnek seçeneğini seçin; bu Docker gerektirir.
 
-macOS'ta derlemeler Apple onaylı değildir; tarayıcıdan indirilen bir DMG için **Sistem Ayarları → Gizlilik ve Güvenlik → Yine de Aç** gerekebilir. [Kurulum kılavuzuna](https://vstorm-co.github.io/agenticos/desktop/#installing-the-app) bakın.
+macOS derlemeleri Vstorm'un Developer ID sertifikasıyla imzalanır ve Apple tarafından onaylanır (notarization); tarayıcıdan indirilen bir DMG, Gatekeeper uyarısı olmadan açılır. [Kurulum kılavuzuna](https://vstorm-co.github.io/agenticos/desktop/#installing-the-app) bakın.
 
 Konsolun ötesinde, masaüstü uygulaması Quick Ask'ı, izninizle yerel dosya ve bilgisayar erişimini ve yerel Claude Code / Codex'i ekler. **Settings → Desktop app** altında kurulu kodlama agentlarını kontrol edin ve terminalleri üzerinden oturum açın. **Chat controls** içinde birini seçin, bir çalışma klasörüne tam erişim verin ve yerel iletişim kutusunda görevi onaylayın. **My skills and instructions**, her sohbet için ayrı, isteğe bağlı bir seçimdir.
 

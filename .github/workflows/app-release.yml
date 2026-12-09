@@ -269,6 +269,39 @@ jobs:
           python3 scripts/desktop_updater_manifest.py "$RUNNER_TEMP/release.json" "$RUNNER_TEMP/signatures" > "$RUNNER_TEMP/latest.json"
           gh release upload "$TAG" "$RUNNER_TEMP/latest.json" --clobber
 
+  downloads:
+    needs: [resolve, desktop]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions: {contents: write}
+    steps:
+      - name: Publish version-free installer names
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ needs.resolve.outputs.tag }}
+        run: |
+          set -euo pipefail
+          # The README and the website link releases/latest/download/<name>, which
+          # follows every new release only while the name carries no version.
+          version="${TAG#v}"
+          pairs=(
+            "AgenticOS_${version}_aarch64.dmg" AgenticOS_aarch64.dmg
+            "AgenticOS_${version}_x64.dmg" AgenticOS_x64.dmg
+            "AgenticOS_${version}_x64-setup.exe" AgenticOS_x64-setup.exe
+            "AgenticOS_${version}_x64_en-US.msi" AgenticOS_x64_en-US.msi
+            "AgenticOS_${version}_amd64.deb" AgenticOS_amd64.deb
+            "AgenticOS-${version}-1.x86_64.rpm" AgenticOS.x86_64.rpm
+            "AgenticOS_${version}_amd64.AppImage" AgenticOS_amd64.AppImage
+          )
+          dir="$RUNNER_TEMP/downloads"
+          mkdir "$dir"
+          for ((i = 0; i < ${#pairs[@]}; i += 2)); do
+            gh release download "$TAG" --pattern "${pairs[i]}" --dir "$dir"
+            mv "$dir/${pairs[i]}" "$dir/${pairs[i + 1]}"
+          done
+          gh release upload "$TAG" "$dir"/* --clobber
+
   android:
     needs: resolve
     if: "!inputs.ios_only && vars.AGENTICOS_MOBILE_RELEASES_ENABLED == 'true'"
@@ -517,7 +550,8 @@ jobs:
           TAG: ${{ needs.resolve.outputs.tag }}
         run: |
           set -euo pipefail
-          gh release download "$TAG" --pattern '*.dmg' --dir "$RUNNER_TEMP/dmgs"
+          # Only the versioned images: the downloads job adds version-free copies.
+          gh release download "$TAG" --pattern "AgenticOS_${TAG#v}_*.dmg" --dir "$RUNNER_TEMP/dmgs"
           for dmg in "$RUNNER_TEMP"/dmgs/*.dmg; do
             bash scripts/verify_macos_dmg.sh "$dmg" scripts/macos_signing_identity.txt
           done
