@@ -564,6 +564,12 @@ async def archive_fork(skill_id: UUID, fork_id: UUID, service: SkillVersionSvc, 
     return await service.archive_fork(ctx, skill_id, fork_id)
 
 
+@router.post("/{skill_id}/forks/{fork_id}/unarchive", response_model=SkillForkRead)
+async def unarchive_fork(skill_id: UUID, fork_id: UUID, service: SkillVersionSvc, ctx: Auth) -> Any:
+    """Restore an archived fork, under the same name."""
+    return await service.unarchive_fork(ctx, skill_id, fork_id)
+
+
 @router.post("/{skill_id}/forks/{fork_id}/return-to-main", response_model=ReturnedToMain)
 async def return_fork_to_main(
     skill_id: UUID, fork_id: UUID, data: ReturnToMain, service: SkillCatchUpSvc, ctx: Auth

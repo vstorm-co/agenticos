@@ -1,5 +1,5 @@
 ---
-source_sha: "35c95661f927"
+source_sha: "2e8b9a4ae096"
 ---
 
 # Skills { #skills }
@@ -519,6 +519,11 @@ versión propia, un fork sirve la versión de main de la que partió.
   biblioteca; nada se archiva automáticamente. Una versión anterior de un agent que
   aún lee un fork archivado no se promueve a ningún entorno: mueve el agent a otra
   versión y promueve la versión que se publica.
+- **Restaurar** recupera un fork archivado con su propio nombre, desde **Forks
+  archivados** en la pestaña Agents del skill
+  (`POST /skills/{id}/forks/{fork_id}/unarchive`, con acceso de edición al skill).
+  Vuelve a aceptar versiones nuevas y se pueden mover agents a él. El fork de un
+  skill archivado se restaura después del skill.
 
 ### Qué versión lee un agent { #which-version-an-agent-reads }
 
@@ -715,7 +720,7 @@ decisión que le corresponde a esa persona.
 | `POST /api/v1/skills/{id}/versions` | Guarda una edición en main o en un fork, frente a `base_version_id` |
 | `POST /api/v1/skills/{id}/versions/{version_id}/restore` | Restaura una versión en su propia línea |
 | `GET`, `POST /api/v1/skills/{id}/forks` | Lista los forks o crea uno desde una versión de main |
-| `PATCH /api/v1/skills/{id}/forks/{fork_id}`, `POST …/archive` | Cambia el nombre de un fork o lo archiva |
+| `PATCH /api/v1/skills/{id}/forks/{fork_id}`, `POST …/archive`, `POST …/unarchive` | Cambia el nombre de un fork, lo archiva o lo restaura |
 | `GET /api/v1/skills/{id}/agents` | Los agents del skill, la versión que lee cada uno y cuántos están ocultos |
 | `PUT /api/v1/skills/{id}/agents/{agent_id}/binding` | Mueve un agent a main, a una versión de main o a un fork |
 | `GET /api/v1/skills/behind-main` | Los agents fijados y los forks que main ha dejado atrás, en toda la organización |
