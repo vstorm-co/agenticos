@@ -60,6 +60,7 @@ import { CalendarSettings } from "@/components/tables/calendar/calendar-settings
 import { TableCalendarView } from "@/components/tables/calendar/table-calendar-view";
 import { TableTimelineView } from "@/components/tables/timeline/table-timeline-view";
 import { TimelineSettings, timelineStarts } from "@/components/tables/timeline/timeline-settings";
+import { KanbanSettings } from "@/components/tables/kanban-settings";
 import { TableTriggersPanel } from "@/components/tables/triggers/table-triggers-panel";
 import { ViewSelect } from "@/components/tables/view-select";
 import {
@@ -113,6 +114,7 @@ import { READ_ONLY_TYPES, MAX_TABLE_LABEL, emptyViewConfig } from "@/types/table
 import type {
   CalendarConfig,
   CalendarMode,
+  KanbanConfig,
   TimelineConfig,
   TimelineScale,
   CellValue,
@@ -314,6 +316,7 @@ export function TableDetail({ id, embedded = false }: { id: string; embedded?: b
       : null) ??
     activeView?.config.group_by ??
     (groupable.length === 1 ? groupable[0]!.id : null);
+  const groupColumn = groupable.find((column) => column.id === groupBy) ?? null;
 
   // `sort` is the grid's own working sort, seeded from the active view's
   // stored one each time the view changes - re-seeded from render, not a
@@ -523,6 +526,11 @@ export function TableDetail({ id, embedded = false }: { id: string; embedded?: b
     } catch (error: unknown) {
       toast.error(getErrorMessage(error, tErrors));
     }
+  };
+  const saveKanban = (view: TableViewRead, next: KanbanConfig) => {
+    updateView
+      .mutateAsync({ viewId: view.id, data: { config: { ...view.config, kanban: next } } })
+      .catch((error: unknown) => toast.error(getErrorMessage(error, tErrors)));
   };
   const saveTimeline = (view: TableViewRead, next: TimelineConfig) => {
     updateView
@@ -939,25 +947,39 @@ export function TableDetail({ id, embedded = false }: { id: string; embedded?: b
             <RecordSortPopover columns={allColumns} sort={sort} onChange={setSort} />
             <ViewSettingsPopover
               controls={
-                tab === "kanban" && groupBy !== null && groupable.length > 1 ? (
-                  <div className="text-muted-foreground flex flex-wrap items-center gap-2 text-xs">
-                    {t("kanbanGroupBy")}
-                    <Select
-                      value={groupBy ?? ""}
-                      disabled={groupingPending}
-                      onValueChange={(value) => void chooseGrouping(value)}
-                    >
-                      <SelectTrigger className="h-9 w-36" aria-label={t("kanbanGroupBy")}>
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {groupable.map((column) => (
-                          <SelectItem key={column.id} value={column.id}>
-                            {column.label}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
+                tab === "kanban" &&
+                groupBy !== null &&
+                (groupable.length > 1 || (activeView?.can_manage && groupColumn)) ? (
+                  <div className="flex flex-col gap-3">
+                    {groupable.length > 1 && (
+                      <div className="text-muted-foreground flex flex-wrap items-center gap-2 text-xs">
+                        {t("kanbanGroupBy")}
+                        <Select
+                          value={groupBy ?? ""}
+                          disabled={groupingPending}
+                          onValueChange={(value) => void chooseGrouping(value)}
+                        >
+                          <SelectTrigger className="h-9 w-36" aria-label={t("kanbanGroupBy")}>
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {groupable.map((column) => (
+                              <SelectItem key={column.id} value={column.id}>
+                                {column.label}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      </div>
+                    )}
+                    {activeView?.can_manage && groupColumn && (
+                      <KanbanSettings
+                        columns={table.columns}
+                        groupColumn={groupColumn}
+                        config={activeView.config.kanban ?? {}}
+                        onChange={(next) => saveKanban(activeView, next)}
+                      />
+                    )}
                   </div>
                 ) : calendarConfig && activeView?.can_manage ? (
                   <CalendarSettings
@@ -1128,6 +1150,7 @@ export function TableDetail({ id, embedded = false }: { id: string; embedded?: b
                     columns={table.columns}
                     shownColumns={columns}
                     groupByColumnId={groupBy}
+                    kanban={activeView?.config.kanban ?? null}
                     baseFilters={applied}
                     search={search}
                     sort={sort}

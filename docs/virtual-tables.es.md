@@ -1,5 +1,5 @@
 ---
-source_sha: "b800b482469d"
+source_sha: "17926ea84286"
 ---
 
 # Virtual Tables { #virtual-tables }
@@ -779,10 +779,18 @@ En el teléfono, el menú **Views** de una vista guardada permite guardar otra v
 listan, crean, leen, actualizan y borran. La lista se pagina con `skip` y `limit`
 (como máximo 100): primero las vistas propias del llamante, luego las compartidas,
 cada grupo por nombre; `total` las cuenta todas. `config` es `{filters, search, sort,
-visible_columns, group_by, display, calendar, timeline}` - una `RecordQuery` más los campos que solo
+visible_columns, group_by, display, calendar, timeline, kanban}` - una `RecordQuery` más los campos que solo
 necesita la presentación de la consola: `visible_columns` (`null` significa cada
 columna viva) y `group_by` (una columna `single_select` viva, para los carriles de
 un tablero kanban).
+
+`kanban` es opcional en una vista kanban: `swimlane_by` (una columna
+`single_select`, `user` o `agent` viva distinta de `group_by`) divide el tablero en
+filas, `column_limits` asigna al id de opción de una columna el máximo de tarjetas
+que debería tener, de 1 a 999, y `card_sum_field` (una columna `number`, `integer` o
+`rating` viva) se suma por columna y fila. Una columna que no encaja se rechaza al
+guardar la vista; una archivada o con otro tipo desde entonces, o un límite de una
+columna que ya no existe, se descarta al leer la vista.
 
 `calendar` es obligatorio en una vista de calendario: `date_field` (una columna `date` o `datetime` viva), `end_field` opcional del mismo
 tipo, `title_field` y `color_by` (una columna `single_select`), `mode` (`month`,
@@ -876,6 +884,15 @@ impide por ello un cambio de tabla: una página no es una dependencia que bloque
 `share_view` ya no existe; no hay una vista privada que compartir para una página.
 
 ## Triggers { #triggers }
+
+**View settings** de un tablero guardado fija sus **Rows**, su **Sum** y el
+máximo de tarjetas de cada columna. Con filas, cada columna de cada fila acepta una
+tarjeta soltada, y moverla entre filas escribe ambas columnas en una sola
+actualización contra la revisión del registro, con el mismo aviso de conflicto que
+moverla entre columnas. Un tablero con filas lee hasta 500 registros a la vez, así
+que sus recuentos y sumas cubren todo el tablero; una columna por encima de su
+límite se marca, y nada impide el movimiento. Una tarjeta muestra un agente asignado
+que trabaja para ti o te espera, con su paso.
 
 Las columnas Kanban cargan 25 tarjetas por página. **Load more** conserva las tarjetas existentes; un error de página permite reintentar. Los cambios de agrupación pueden guardarse en la vista activa. Al leer una vista privada después de que otro miembro cambie los tipos de columna, se eliminan filtros, ordenación y agrupación incompatibles de la respuesta sin reescribir la vista guardada de su propietario. Una consulta de página que pierda un filtro requiere renovar el consentimiento.
 

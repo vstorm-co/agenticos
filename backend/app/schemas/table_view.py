@@ -170,6 +170,29 @@ class TimelineConfig(_Request):
         return self
 
 
+MAX_COLUMN_LIMIT = 999
+
+
+class KanbanConfig(_Request):
+    """What a kanban view adds to its lanes. Never changes the data model."""
+
+    swimlane_by: UUID | None = Field(
+        default=None,
+        description="A live `single_select`, `user` or `agent` column other than `group_by`: "
+        "the board splits into one row of lanes per value.",
+    )
+    column_limits: dict[UUID, Annotated[int, Field(ge=1, le=MAX_COLUMN_LIMIT)]] = Field(
+        default_factory=dict,
+        max_length=100,
+        description="How many records each lane holds before it is marked as over its limit, "
+        "by the id of its `group_by` option.",
+    )
+    card_sum_field: UUID | None = Field(
+        default=None,
+        description="A live `number`, `integer` or `rating` column summed per lane and row.",
+    )
+
+
 class TableViewConfig(_Request):
     """What a saved view remembers: the same shape a `RecordQuery` filters with,
     plus the two fields only the console's own rendering needs."""
@@ -191,6 +214,10 @@ class TableViewConfig(_Request):
     timeline: TimelineConfig | None = Field(
         default=None,
         description="What a timeline view draws its bars by. Required to save a timeline view.",
+    )
+    kanban: KanbanConfig | None = Field(
+        default=None,
+        description="A kanban view's rows, lane limits and sums; null shows lanes only.",
     )
 
 

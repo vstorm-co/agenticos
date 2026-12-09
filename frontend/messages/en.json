@@ -14431,7 +14431,18 @@
       "needsGroupingColumn": "This view needs a single-select grouping column to show a board.",
       "noValue": "No value",
       "archivedLane": "Archived",
-      "loadMore": "Load more"
+      "loadMore": "Load more",
+      "countOfLimit": "{count}/{limit}",
+      "overLimit": "{count} cards, over the limit of {limit}",
+      "withinLimit": "{count} cards of a limit of {limit}",
+      "sum": "{sum} {column}",
+      "moveToCell": "{lane} · {row}",
+      "rowsTruncated": "The board shows the first {count} records. Narrow it with a filter to see the rest.",
+      "settings": {
+        "rows": "Rows",
+        "sum": "Sum",
+        "limits": "Cards per lane at most"
+      }
     },
     "calendar": {
       "today": "Today",

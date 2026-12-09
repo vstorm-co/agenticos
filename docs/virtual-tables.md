@@ -736,9 +736,17 @@ On phones, a saved view’s **Views** menu holds creating another view, renaming
 list, create, read, update and delete them. The list is paged with `skip` and
 `limit` (at most 100), the caller's own views first, then the shared ones, each by
 name; `total` counts them all. `config` is `{filters, search, sort,
-visible_columns, group_by, display, calendar, timeline}` - a `RecordQuery` plus the presentation fields the
+visible_columns, group_by, display, calendar, timeline, kanban}` - a `RecordQuery` plus the presentation fields the
 console's own rendering needs: `visible_columns` (`null` means every live column)
 and `group_by` (a live `single_select` column, for a kanban board's lanes).
+
+`kanban` is optional on a kanban view: `swimlane_by` (a live `single_select`,
+`user` or `agent` column other than `group_by`) splits the board into rows,
+`column_limits` maps a lane's option id to the most cards it should hold, from 1 to
+999, and `card_sum_field` (a live `number`, `integer` or `rating` column) is summed
+per lane and row. A column that does not fit is refused when the view is saved;
+one archived or retyped since, or a limit on a lane that no longer exists, is
+dropped when the view is read.
 
 `calendar` is required for a calendar view: `date_field` (a live `date` or `datetime`
 column), optional `end_field` of the same type, `title_field` and `color_by` (a
@@ -826,6 +834,14 @@ dependency that blocks an archive. `share_view` no longer exists; there is no pr
 to share for a page.
 
 ## Triggers { #triggers }
+
+**View settings** on a saved board sets its **Rows**, its **Sum** and the most
+cards each lane should hold. With rows, every lane of every row takes a dropped
+card, and a move between rows writes both columns in one update against the
+record's revision, with the same conflict notice as a move between lanes. A board
+with rows reads up to 500 records at once, so its counts and sums cover the whole
+board; a lane past its limit is marked, and nothing stops the move. A card names
+an agent it is assigned to that is working for you, or waits on you, with its step.
 
 Kanban lanes load 25 cards at a time. **Load more** retains existing cards; a failed page offers **Retry**. Changing the grouping can be saved into the active view. Reading a private view after another member retypes its columns removes incompatible filters, sorting and grouping from the returned configuration without rewriting its owner's stored view. A page query that would lose a filter requires renewed consent.
 

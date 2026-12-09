@@ -14392,7 +14392,18 @@
       "needsGroupingColumn": "Chế độ xem này cần một cột nhóm kiểu chọn một để hiển thị bảng kanban.",
       "noValue": "Không có giá trị",
       "archivedLane": "Đã lưu trữ",
-      "loadMore": "Tải thêm"
+      "loadMore": "Tải thêm",
+      "countOfLimit": "{count}/{limit}",
+      "overLimit": "{count} thẻ, vượt giới hạn {limit}",
+      "withinLimit": "{count} thẻ trên giới hạn {limit}",
+      "sum": "{sum} {column}",
+      "moveToCell": "{lane} · {row}",
+      "rowsTruncated": "Bảng hiển thị {count} bản ghi đầu tiên. Thu hẹp bằng bộ lọc để xem phần còn lại.",
+      "settings": {
+        "rows": "Hàng",
+        "sum": "Tổng",
+        "limits": "Số thẻ tối đa mỗi cột"
+      }
     },
     "calendar": {
       "today": "Hôm nay",

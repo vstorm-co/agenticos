@@ -1,5 +1,5 @@
 ---
-source_sha: "b800b482469d"
+source_sha: "17926ea84286"
 ---
 
 # Virtual Tables { #virtual-tables }
@@ -765,9 +765,17 @@ Na telefonie menu **Views** zapisanego widoku zawiera zapis nowego widoku, zmian
 listują, tworzą, czytają, aktualizują i usuwają je. Lista jest stronicowana przez
 `skip` i `limit` (najwyżej 100): najpierw własne widoki wywołującego, potem
 współdzielone, w każdej grupie według nazwy; `total` liczy wszystkie. `config` to `{filters, search, sort,
-visible_columns, group_by, display, calendar, timeline}` - `RecordQuery` oraz pola potrzebne tylko
+visible_columns, group_by, display, calendar, timeline, kanban}` - `RecordQuery` oraz pola potrzebne tylko
 renderowaniu konsoli: `visible_columns` (`null` oznacza każdą żywą kolumnę) i
 `group_by` (żywa kolumna `single_select`, dla kolumn tablicy kanban).
+
+`kanban` jest opcjonalne w widoku Kanban: `swimlane_by` (żywa kolumna
+`single_select`, `user` lub `agent` inna niż `group_by`) dzieli tablicę na wiersze,
+`column_limits` przypisuje identyfikatorowi opcji kolumny tablicy największą liczbę
+kart, od 1 do 999, a `card_sum_field` (żywa kolumna `number`, `integer` lub `rating`)
+jest sumowana w każdej kolumnie i wierszu. Kolumna, która nie pasuje, jest odrzucana
+przy zapisie widoku; kolumna zarchiwizowana lub o zmienionym typie albo limit
+kolumny tablicy, której już nie ma, znika przy odczycie widoku.
 
 `calendar` jest wymagane w widoku kalendarza: `date_field` (żywa kolumna `date` lub `datetime`),
 opcjonalne `end_field` tego samego typu, `title_field` i `color_by` (kolumna
@@ -862,6 +870,15 @@ zależnością, która blokuje archiwizację. `share_view` już nie istnieje; dl
 nie ma prywatnego widoku do udostępnienia.
 
 ## Wyzwalacze { #triggers }
+
+**Ustawienia widoku** zapisanej tablicy ustalają jej **Wiersze**, **Sumę** i
+największą liczbę kart w każdej kolumnie. Z wierszami każda kolumna każdego wiersza
+przyjmuje upuszczoną kartę, a przeniesienie między wierszami zapisuje obie kolumny
+w jednej aktualizacji z rewizją rekordu, z tym samym komunikatem o konflikcie co
+przeniesienie między kolumnami. Tablica z wierszami wczytuje naraz do 500 rekordów,
+więc liczniki i sumy obejmują całą tablicę; kolumna ponad limitem jest oznaczona,
+ale nic nie blokuje przeniesienia. Karta pokazuje przypisanego agenta, który
+pracuje dla Ciebie albo na Ciebie czeka, wraz z jego krokiem.
 
 Kolumny Kanbana wczytują po 25 kart. **Wczytaj więcej** zachowuje dotychczasowe karty; po błędzie strony dostępne jest ponowienie. Zmianę grupowania można zapisać w aktywnym widoku. Odczyt prywatnego widoku po zmianie typów kolumn przez innego członka usuwa niezgodne filtry, sortowanie i grupowanie ze zwracanej konfiguracji, bez nadpisywania zapisanego widoku właściciela. Zapytanie strony tracące filtr wymaga ponownej zgody.
 

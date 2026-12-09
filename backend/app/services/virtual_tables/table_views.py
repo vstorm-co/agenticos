@@ -41,6 +41,7 @@ from app.repositories import table_view_repo, virtual_table_repo
 from app.schemas.table_view import (
     CalendarConfig,
     CalendarViewLayer,
+    KanbanConfig,
     TableViewConfig,
     TableViewCreate,
     TableViewList,
@@ -75,6 +76,11 @@ def _referenced_column_ids(config: dict[str, object]) -> set[UUID]:
         for key in ("date_field", "end_field", "title_field", "color_by"):
             if calendar.get(key):
                 ids.add(UUID(str(calendar[key])))
+    kanban = config.get("kanban")
+    if isinstance(kanban, dict):
+        for key in ("swimlane_by", "card_sum_field"):
+            if kanban.get(key):
+                ids.add(UUID(str(kanban[key])))
     timeline = config.get("timeline")
     if isinstance(timeline, dict):
         for key in _TIMELINE_FIELDS:
@@ -173,6 +179,8 @@ def _live_config(view: TableView, columns: list[ColumnDef]) -> TableViewConfig:
     except InvalidQueryError:
         sort = RecordSort()
     grouping = live.get(config.group_by) if config.group_by is not None else None
+    if grouping is not None and grouping.type != "single_select":
+        grouping = None
     calendar = _live_calendar(config.calendar, live)
     timeline = _live_timeline(config.timeline, live, table_id=view.table_id)
     return TableViewConfig(
@@ -189,10 +197,75 @@ def _live_config(view: TableView, columns: list[ColumnDef]) -> TableViewConfig:
         search=config.search,
         sort=sort,
         visible_columns=visible,
-        group_by=grouping.id if grouping is not None and grouping.type == "single_select" else None,
+        group_by=grouping.id if grouping is not None else None,
         calendar=calendar,
         timeline=timeline,
+        kanban=_live_kanban(config.kanban, live, grouping),
     )
+
+
+_SWIMLANE_TYPES = frozenset({"single_select", "user", "agent"})
+_SUMMED_TYPES = frozenset({"number", "integer", "rating"})
+
+
+def _kanban_problem(field: str, column: ColumnDef | None, grouping: ColumnDef | None) -> str | None:
+    """Why `column` cannot be a kanban view's `field`, or None when it fits."""
+    if column is None:
+        return "Choose a live column"
+    if field == "swimlane_by" and (
+        column.type not in _SWIMLANE_TYPES or (grouping is not None and column.id == grouping.id)
+    ):
+        return "Choose a live single select, person or agent column other than the lanes' column"
+    if field == "card_sum_field" and column.type not in _SUMMED_TYPES:
+        return "Choose a live number, whole number or rating column"
+    return None
+
+
+def _live_kanban(
+    kanban: KanbanConfig | None, live: dict[UUID, ColumnDef], grouping: ColumnDef | None
+) -> KanbanConfig | None:
+    """`kanban` with what no longer fits dropped: a column archived or retyped, a lane gone."""
+    if kanban is None:
+        return None
+    update: dict[str, object] = {}
+    for field in ("swimlane_by", "card_sum_field"):
+        chosen = getattr(kanban, field)
+        if chosen is not None and _kanban_problem(field, live.get(chosen), grouping):
+            update[field] = None
+    lanes = {option.id for option in grouping.options if not option.archived} if grouping else set()
+    update["column_limits"] = {
+        lane: limit for lane, limit in kanban.column_limits.items() if lane in lanes
+    }
+    return kanban.model_copy(update=update)
+
+
+def check_kanban(config: TableViewConfig, columns: list[ColumnDef]) -> None:
+    """Refuse a kanban block whose columns or lanes do not fit the table, naming the field.
+
+    Raises:
+        InvalidQueryError: A row or sum column that does not fit, or a limit on no lane.
+    """
+    kanban = config.kanban
+    if kanban is None:
+        return
+    live = {column.id: column for column in columns if not column.archived}
+    grouping = live.get(config.group_by) if config.group_by is not None else None
+    for field in ("swimlane_by", "card_sum_field"):
+        chosen = getattr(kanban, field)
+        if chosen is None:
+            continue
+        problem = _kanban_problem(field, live.get(chosen), grouping)
+        if problem is not None:
+            raise InvalidQueryError(f"config.kanban.{field}", problem)
+    lanes = (
+        {option.id for option in grouping.options if not option.archived}
+        if grouping is not None and grouping.type == "single_select"
+        else set()
+    )
+    if any(lane not in lanes for lane in kanban.column_limits):
+        raise InvalidQueryError(
+            "config.kanban.column_limits", "A limit names a lane the board does not have"
+        )
 
 
 _DATE_TYPES = frozenset({"date", "datetime"})
@@ -440,6 +513,8 @@ class TableViewOperations(Operations):
             check_calendar(data.config, await self._columns(table), view_id=None)
         elif data.kind == "timeline":
             check_timeline(data.config, await self._columns(table), table_id=table_id)
+        elif data.kind == "kanban":
+            check_kanban(data.config, await self._columns(table))
         if await table_view_repo.get_by_name(
             self.db,
             organization_id=ctx.organization_id,
@@ -553,6 +628,8 @@ class TableViewOperations(Operations):
                 check_calendar(data.config, await self._columns(table), view_id=view.id)
             elif view.kind == "timeline":
                 check_timeline(data.config, await self._columns(table), table_id=view.table_id)
+            elif view.kind == "kanban":
+                check_kanban(data.config, await self._columns(table))
             changes["config"] = data.config.model_dump(mode="json")
         if changes:
             try:

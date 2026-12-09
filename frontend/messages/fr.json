@@ -13719,7 +13719,18 @@
       "needsGroupingColumn": "Cette vue a besoin d’une colonne de regroupement à sélection unique pour afficher un tableau.",
       "noValue": "Aucune valeur",
       "archivedLane": "Archivé",
-      "loadMore": "Charger plus"
+      "loadMore": "Charger plus",
+      "countOfLimit": "{count}/{limit}",
+      "overLimit": "{count} cartes, au-delà de la limite de {limit}",
+      "withinLimit": "{count} cartes pour une limite de {limit}",
+      "sum": "{sum} {column}",
+      "moveToCell": "{lane} · {row}",
+      "rowsTruncated": "Le tableau affiche les {count} premiers enregistrements. Filtrez-le pour voir les autres.",
+      "settings": {
+        "rows": "Lignes",
+        "sum": "Somme",
+        "limits": "Cartes par colonne au maximum"
+      }
     },
     "calendar": {
       "today": "Aujourd'hui",

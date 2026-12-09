@@ -2027,7 +2027,18 @@
       "needsGroupingColumn": "Pano görünümü için tek seçimli gruplama sütunu gerekir.",
       "noValue": "Değer yok",
       "archivedLane": "Arşivlendi",
-      "loadMore": "Daha fazla yükle"
+      "loadMore": "Daha fazla yükle",
+      "countOfLimit": "{count}/{limit}",
+      "overLimit": "{count} kart, {limit} sınırının üzerinde",
+      "withinLimit": "{count} kart, sınır {limit}",
+      "sum": "{sum} {column}",
+      "moveToCell": "{lane} · {row}",
+      "rowsTruncated": "Pano ilk {count} kaydı gösteriyor. Geri kalanını görmek için bir filtreyle daraltın.",
+      "settings": {
+        "rows": "Satırlar",
+        "sum": "Toplam",
+        "limits": "Sütun başına en fazla kart"
+      }
     },
     "calendar": {
       "today": "Bugün",

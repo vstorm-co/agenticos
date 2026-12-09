@@ -1,5 +1,5 @@
 ---
-source_sha: "b800b482469d"
+source_sha: "17926ea84286"
 ---
 
 # Virtual Tables { #virtual-tables }
@@ -824,10 +824,18 @@ Auf dem Telefon enthält das Menü **Views** einer gespeicherten Ansicht das Spe
 listen, erstellen, lesen, aktualisieren und löschen sie. Die Liste ist mit `skip`
 und `limit` (höchstens 100) seitenweise: zuerst die eigenen Ansichten des Aufrufers,
 dann die geteilten, jeweils nach Name; `total` zählt alle. `config` ist `{filters,
-search, sort, visible_columns, group_by, display, calendar, timeline}` - eine `RecordQuery` plus Darstellungsfelder, die
+search, sort, visible_columns, group_by, display, calendar, timeline, kanban}` - eine `RecordQuery` plus Darstellungsfelder, die
 nur die Darstellung der Konsole braucht: `visible_columns` (`null` bedeutet jede
 lebende Spalte) und `group_by` (eine lebende `single_select`-Spalte, für die
 Spalten eines Kanban-Boards).
+
+`kanban` ist in einer Kanban-Ansicht optional: `swimlane_by` (eine lebende
+`single_select`-, `user`- oder `agent`-Spalte außer `group_by`) teilt das Board in
+Zeilen, `column_limits` ordnet der Options-ID einer Spalte die Höchstzahl ihrer
+Karten zu, von 1 bis 999, und `card_sum_field` (eine lebende `number`-, `integer`-
+oder `rating`-Spalte) wird pro Spalte und Zeile summiert. Eine unpassende Spalte
+wird beim Speichern abgelehnt; eine seither archivierte oder umgetypte Spalte oder
+ein Limit für eine nicht mehr vorhandene Spalte entfällt beim Lesen der Ansicht.
 
 `calendar` ist Pflicht für eine Kalenderansicht: `date_field` (eine lebende `date`- oder `datetime`-Spalte), optional `end_field`
 desselben Typs, `title_field` und `color_by` (eine `single_select`-Spalte), `mode`
@@ -931,6 +939,16 @@ ein Archivieren blockiert. `share_view` gibt es nicht mehr; es gibt keine privat
 Ansicht, die für eine Seite zu teilen wäre.
 
 ## Trigger { #triggers }
+
+**Ansichtseinstellungen** eines gespeicherten Boards legen seine **Zeilen**,
+seine **Summe** und die Höchstzahl der Karten pro Spalte fest. Mit Zeilen nimmt
+jede Spalte jeder Zeile eine abgelegte Karte an, und ein Wechsel der Zeile schreibt
+beide Spalten in einer Aktualisierung gegen die Revision des Datensatzes, mit
+demselben Konflikthinweis wie ein Wechsel der Spalte. Ein Board mit Zeilen liest
+bis zu 500 Datensätze auf einmal, sodass Zähler und Summen das ganze Board abdecken;
+eine Spalte über ihrem Limit wird markiert, ohne das Verschieben zu verhindern. Eine
+Karte zeigt einen zugewiesenen Agenten, der für Sie arbeitet oder auf Sie wartet,
+mit seinem Schritt.
 
 Kanban-Spalten laden jeweils 25 Karten. **Weitere laden** behält vorhandene Karten; nach einem Seitenfehler ist ein erneuter Versuch möglich. Eine geänderte Gruppierung kann in der aktiven Ansicht gespeichert werden. Werden Spaltentypen durch ein anderes Mitglied geändert, entfernt das Lesen einer privaten Ansicht inkompatible Filter, Sortierung und Gruppierung aus der Antwort, ohne die gespeicherte Ansicht ihres Eigentümers zu überschreiben. Eine Seitenabfrage, die einen Filter verliert, erfordert erneute Zustimmung.
 

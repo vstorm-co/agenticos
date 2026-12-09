@@ -46,6 +46,7 @@ Two things are versioned separately from this file and worth knowing about:
 
 - `repeat_task` makes a task repeat over MCP: it creates a routine of the chosen agent that, on a cron or an interval, creates a fresh `planned` copy of the task with its title, description, board and assignees, optionally due some days later. The task's text reaches the routine as data it is told not to follow, and each day's copy has its own external id, so a retried occurrence does not make a second one.
 - Tables have an **Automatic number** column type (`autonumber`): each new record takes the table's next number, shown after an optional prefix such as `AOS-431`, never written by anyone and never given twice. Adding the column numbers the records already there, oldest first. See [automatic numbers](docs/virtual-tables.md#automatic-numbers).
+- Any kanban board can be split into rows by a second column (a choice, a person or an agent), mark a lane holding more cards than its limit, and total a number column per lane and row, all set in **View settings** and saved in the view's `kanban` block. A move between rows writes both columns in one update against the record's revision. A card shows what an agent assigned to it is doing for you, or that it waits on you.
 
 ### Upgrading
 

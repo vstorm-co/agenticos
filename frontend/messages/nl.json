@@ -14315,7 +14315,18 @@
       "needsGroupingColumn": "Deze weergave heeft een groeperingskolom met enkele keuze nodig om een bord te tonen.",
       "noValue": "Geen waarde",
       "archivedLane": "Gearchiveerd",
-      "loadMore": "Meer laden"
+      "loadMore": "Meer laden",
+      "countOfLimit": "{count}/{limit}",
+      "overLimit": "{count} kaarten, boven de limiet van {limit}",
+      "withinLimit": "{count} kaarten bij een limiet van {limit}",
+      "sum": "{sum} {column}",
+      "moveToCell": "{lane} · {row}",
+      "rowsTruncated": "Het bord toont de eerste {count} records. Verfijn het met een filter om de rest te zien.",
+      "settings": {
+        "rows": "Rijen",
+        "sum": "Som",
+        "limits": "Hoogstens kaarten per kolom"
+      }
     },
     "calendar": {
       "today": "Vandaag",

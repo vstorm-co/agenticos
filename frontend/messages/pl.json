@@ -15216,7 +15216,18 @@
       "needsGroupingColumn": "Ten widok potrzebuje kolumny grupującej typu wybór pojedynczy, aby pokazać tablicę.",
       "noValue": "Brak wartości",
       "archivedLane": "Zarchiwizowane",
-      "loadMore": "Wczytaj więcej"
+      "loadMore": "Wczytaj więcej",
+      "countOfLimit": "{count}/{limit}",
+      "overLimit": "{count} kart, ponad limit {limit}",
+      "withinLimit": "{count} kart przy limicie {limit}",
+      "sum": "{sum} {column}",
+      "moveToCell": "{lane} · {row}",
+      "rowsTruncated": "Tablica pokazuje pierwsze {count} rekordów. Zawęź ją filtrem, żeby zobaczyć resztę.",
+      "settings": {
+        "rows": "Wiersze",
+        "sum": "Suma",
+        "limits": "Najwyżej kart w kolumnie"
+      }
     },
     "calendar": {
       "today": "Dziś",

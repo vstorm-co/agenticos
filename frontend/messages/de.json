@@ -14037,7 +14037,18 @@
       "needsGroupingColumn": "Diese Ansicht benötigt eine Einzelauswahl-Gruppierungsspalte, um ein Board anzuzeigen.",
       "noValue": "Kein Wert",
       "archivedLane": "Archiviert",
-      "loadMore": "Weitere laden"
+      "loadMore": "Weitere laden",
+      "countOfLimit": "{count}/{limit}",
+      "overLimit": "{count} Karten, über dem Limit von {limit}",
+      "withinLimit": "{count} Karten bei einem Limit von {limit}",
+      "sum": "{sum} {column}",
+      "moveToCell": "{lane} · {row}",
+      "rowsTruncated": "Das Board zeigt die ersten {count} Datensätze. Grenzen Sie es mit einem Filter ein, um den Rest zu sehen.",
+      "settings": {
+        "rows": "Zeilen",
+        "sum": "Summe",
+        "limits": "Höchstens Karten pro Spalte"
+      }
     },
     "calendar": {
       "today": "Heute",

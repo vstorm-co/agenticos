@@ -14315,7 +14315,18 @@
       "needsGroupingColumn": "Esta visualização precisa de uma coluna de agrupamento de seleção única para mostrar um quadro.",
       "noValue": "Sem valor",
       "archivedLane": "Arquivado",
-      "loadMore": "Carregar mais"
+      "loadMore": "Carregar mais",
+      "countOfLimit": "{count}/{limit}",
+      "overLimit": "{count} cartões, acima do limite de {limit}",
+      "withinLimit": "{count} cartões de um limite de {limit}",
+      "sum": "{sum} {column}",
+      "moveToCell": "{lane} · {row}",
+      "rowsTruncated": "O quadro mostra os primeiros {count} registros. Use um filtro para ver o restante.",
+      "settings": {
+        "rows": "Linhas",
+        "sum": "Soma",
+        "limits": "Máximo de cartões por coluna"
+      }
     },
     "calendar": {
       "today": "Hoje",

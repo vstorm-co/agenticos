@@ -173,6 +173,11 @@ vi.mock("@/components/tables/calendar/table-calendar-view", () => ({
     </div>
   ),
 }));
+vi.mock("@/components/tables/kanban-settings", () => ({
+  KanbanSettings: ({ config }: { config: object }) => (
+    <div data-testid="kanban-settings" data-config={JSON.stringify(config)} />
+  ),
+}));
 vi.mock("@/components/tables/calendar/calendar-settings", () => ({
   CalendarSettings: ({
     layerNames,
@@ -1239,6 +1244,8 @@ describe("the table detail page", () => {
     expect(await screen.findByTestId("kanban-view")).toHaveAttribute("data-group-by", "c2");
     await userEvent.click(screen.getByRole("button", { name: "View settings" }));
     expect(screen.getByRole("button", { name: "Default view" })).toBeDisabled();
+    // A board's rows, limits and sum are set beside its grouping.
+    expect(screen.getByTestId("kanban-settings")).toHaveAttribute("data-config", "{}");
   });
 
   it("uses the default Kanban for an explicit format URL, including after reload", async () => {

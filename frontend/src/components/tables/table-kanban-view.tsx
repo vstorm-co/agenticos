@@ -5,33 +5,44 @@ import { useTableDisplay } from "./table-display-context";
 
 import { useState, type HTMLAttributes } from "react";
 import { createPortal } from "react-dom";
-import { LayoutGroup, MotionConfig, motion, useReducedMotion } from "motion/react";
+import { LayoutGroup, MotionConfig, useReducedMotion } from "motion/react";
 import { useLocale, useTranslations } from "next-intl";
-import { AlertTriangle, MoreHorizontal } from "lucide-react";
 import { toast } from "sonner";
-import {
-  Badge,
-  Button,
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-  Skeleton,
-} from "@/components/ui";
+import { Button, Skeleton } from "@/components/ui";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { qk } from "@/lib/query-keys";
 import { queryRecords } from "@/lib/tables-api";
 import { isRecordGone, isRevisionConflict, useRecordMutation } from "@/hooks/use-record-mutation";
 import { getErrorMessage } from "@/lib/api-error";
 import { recordCellText } from "@/lib/format-cell-value";
+import type { AgentPresence } from "@/lib/agent-presence-api";
 import { useTableViewStore } from "@/stores";
 import type { RecordConflict } from "@/stores/table-view-store";
-import { OptionChip, selectChips } from "./option-chip";
+import {
+  KANBAN_CARD,
+  KanbanCard,
+  KanbanFields,
+  LaneCount,
+  LaneSum,
+  useAgentsAtWork,
+  type MoveTarget,
+} from "./kanban-card";
+import { OptionChip } from "./option-chip";
+import { KanbanSwimlanes, parseCellKey, rowOf } from "./table-kanban-swimlanes";
 import { useKanbanDrag } from "./use-kanban-drag";
-import type { ColumnDef, OptionDef, RecordFilter, RecordRead, RecordSort } from "@/types/tables";
+import type {
+  CellValue,
+  ColumnDef,
+  KanbanConfig,
+  OptionDef,
+  RecordFilter,
+  RecordRead,
+  RecordSort,
+} from "@/types/tables";
 
 const LANE_PAGE_SIZE = 25;
-type PendingMove = { record: RecordRead; target: string | null };
+const NONE = "__none__";
+type PendingMove = { record: RecordRead; values: Record<string, CellValue> };
 
 interface Lane {
   /** `null` for the "no value" lane; a live option's id for a normal lane. */
@@ -50,156 +61,6 @@ function laneFilter(groupBy: string, lane: Lane, archivedOptionIds: string[]): R
   return lane.optionId === null
     ? { column_id: groupBy, op: "is_null", value: true }
     : { column_id: groupBy, op: "eq", value: lane.optionId };
-}
-
-/** The most fields a card shows under its title: enough to tell cards apart. */
-const CARD_FIELDS = 4;
-
-const KANBAN_CARD =
-  "group border-border/60 bg-card hover:border-foreground/20 has-[[data-kanban-actions][data-state=open]]:border-foreground/20 relative isolate cursor-pointer space-y-4 rounded-xl border p-4 text-sm shadow-sm transition-[border-color,box-shadow] hover:shadow-md";
-
-function KanbanFields({
-  record,
-  properties,
-  boolLabel,
-}: {
-  record: RecordRead;
-  properties: ColumnDef[];
-  boolLabel: (value: boolean) => string;
-}) {
-  const locale = useLocale();
-  const display = useTableDisplay();
-  const shown = properties
-    .map((column) => ({ column, value: record.values[column.id] ?? null }))
-    .filter(
-      ({ value }) => value !== null && value !== "" && !(Array.isArray(value) && !value.length),
-    )
-    .slice(0, CARD_FIELDS);
-  return shown.length === 0 ? null : (
-    <dl className="space-y-1 text-xs">
-      {shown.map(({ column, value }) => (
-        <div key={column.id} className="flex min-w-0 items-start gap-2">
-          <dt className="text-muted-foreground w-24 shrink-0 leading-5 break-words">
-            {column.label}
-          </dt>
-          <dd
-            className={cn(
-              "min-w-0 flex-1",
-              display.wrap_text ? "break-words whitespace-pre-wrap" : "truncate",
-            )}
-          >
-            {selectChips(column, value) ??
-              recordCellText(column, record, boolLabel, locale, display)}
-          </dd>
-        </div>
-      ))}
-    </dl>
-  );
-}
-
-function KanbanCard({
-  record,
-  titleColumn,
-  properties,
-  boolLabel,
-  dragProps,
-  onOpen,
-  conflict,
-  onReload,
-  onDiscard,
-  moveTargets,
-  onMoveTo,
-  canEdit,
-}: {
-  record: RecordRead;
-  // Always defined: `TableKanbanView` never renders a lane (and so never a
-  // card) until `columns` has yielded a `groupByColumn`, which guarantees
-  // `columns[0]` exists too.
-  titleColumn: ColumnDef;
-  /** The columns a card shows under its title, each with its value - empty ones left out. */
-  properties: ColumnDef[];
-  boolLabel: (value: boolean) => string;
-  dragProps: HTMLAttributes<HTMLDivElement>;
-  onOpen: () => void;
-  conflict: boolean;
-  onReload: () => void;
-  onDiscard: () => void;
-  moveTargets: { id: string | null; label: string }[];
-  onMoveTo: (optionId: string | null) => void;
-  /** No "Move to" menu for a caller who cannot write - absent, not disabled. */
-  canEdit: boolean;
-}) {
-  const t = useTranslations("tables.kanban");
-  const locale = useLocale();
-  const display = useTableDisplay();
-  const title = recordCellText(titleColumn, record, boolLabel, locale, display);
-
-  return (
-    <motion.div
-      layout="position"
-      layoutId={record.id}
-      transition={{ duration: 0.18 }}
-      className="min-w-0"
-    >
-      <div
-        {...dragProps}
-        className={KANBAN_CARD}
-        style={{ ...dragProps.style, touchAction: canEdit ? "pan-y" : undefined }}
-      >
-        <div className="flex items-start justify-between gap-2">
-          <button
-            type="button"
-            onClick={onOpen}
-            className="focus-visible:after:outline-ring min-w-0 flex-1 text-left leading-5 font-medium break-words outline-none after:absolute after:inset-0 after:rounded-xl focus-visible:after:outline-2 focus-visible:after:-outline-offset-2"
-          >
-            {title || record.id}
-          </button>
-          {canEdit && (
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button
-                  data-kanban-actions
-                  variant="ghost"
-                  size="icon"
-                  className="touch:opacity-100 relative z-10 size-7 shrink-0 opacity-0 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100 data-[state=open]:opacity-100"
-                  aria-label={t("moveTo")}
-                >
-                  <MoreHorizontal className="size-4" aria-hidden />
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="min-w-48">
-                {moveTargets.map((target) => (
-                  <DropdownMenuItem
-                    key={target.id ?? "__none__"}
-                    onSelect={() => onMoveTo(target.id)}
-                  >
-                    {target.label}
-                  </DropdownMenuItem>
-                ))}
-              </DropdownMenuContent>
-            </DropdownMenu>
-          )}
-        </div>
-        <KanbanFields record={record} properties={properties} boolLabel={boolLabel} />
-        {conflict && (
-          <div className="bg-destructive/10 text-destructive relative z-10 space-y-1.5 rounded-md p-2 text-xs">
-            <div className="flex items-center gap-1.5">
-              <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
-              <span>{t("conflict")}</span>
-            </div>
-            <div className="flex gap-2">
-              <button type="button" className="underline" onClick={onReload}>
-                {t("reloadAndReapply")}
-              </button>
-              <button type="button" className="underline" onClick={onDiscard}>
-                {t("discard")}
-              </button>
-            </div>
-          </div>
-        )}
-      </div>
-    </motion.div>
-  );
 }
 
 function KanbanLane({
@@ -223,6 +84,10 @@ function KanbanLane({
   onReload,
   onDiscard,
   canEdit,
+  limit,
+  sumColumn,
+  agentColumns,
+  presence,
 }: {
   groupColumn: ColumnDef;
   tableId: string;
@@ -239,11 +104,16 @@ function KanbanLane({
   laneDropProps: HTMLAttributes<HTMLDivElement>;
   pendingMoves: ReadonlyMap<string, PendingMove>;
   onOpenRecord: (record: RecordRead) => void;
-  moveTargets: { id: string | null; label: string }[];
-  onMoveTo: (record: RecordRead, targetOptionId: string | null) => void;
+  moveTargets: MoveTarget[];
+  onMoveTo: (record: RecordRead, key: string) => void;
   onReload: (recordId: string) => void;
   onDiscard: (recordId: string) => void;
   canEdit: boolean;
+  /** How many records the lane holds before it is marked, when the view sets one. */
+  limit?: number;
+  sumColumn: ColumnDef | null;
+  agentColumns: ColumnDef[];
+  presence: ReadonlyMap<string, AgentPresence>;
 }) {
   const filter = laneFilter(groupBy, lane, archivedOptionIds);
   const skipLane = lane.archived === true && filter === null;
@@ -264,8 +134,9 @@ function KanbanLane({
   const records = (data?.pages ?? [])
     .flatMap((page) => page.items)
     .filter((record) => !deleting[record.id] && !pendingMoves.has(record.id));
-  for (const { record, target } of pendingMoves.values()) {
-    if (!lane.archived && target === lane.optionId && !deleting[record.id]) records.push(record);
+  for (const { record, values } of pendingMoves.values()) {
+    if (!lane.archived && values[groupBy] === lane.optionId && !deleting[record.id])
+      records.push({ ...record, values: { ...record.values, ...values } });
   }
   const truncated = data?.pages.at(-1)?.has_more && !hasNextPage;
   const tc = useTranslations("common");
@@ -290,7 +161,10 @@ function KanbanLane({
         ) : (
           <span className="text-muted-foreground text-xs font-medium">{lane.label}</span>
         )}
-        <Badge variant="secondary">{records.length}</Badge>
+        <span className="flex items-center gap-2">
+          {sumColumn && <LaneSum records={records} column={sumColumn} />}
+          <LaneCount count={records.length} limit={lane.archived ? undefined : limit} />
+        </span>
       </div>
       <div className="min-h-24 flex-1 space-y-2.5">
         {isLoading && records.length === 0 && <Skeleton className="h-16 w-full" />}
@@ -312,10 +186,12 @@ function KanbanLane({
             onReload={() => onReload(record.id)}
             onDiscard={() => onDiscard(record.id)}
             moveTargets={moveTargets.filter(
-              (target) => target.id !== lane.optionId || lane.archived,
+              (target) => target.key !== (lane.optionId ?? NONE) || lane.archived,
             )}
             onMoveTo={(target) => onMoveTo(record, target)}
             canEdit={canEdit}
+            agentColumns={agentColumns}
+            presence={presence}
           />
         ))}
       </div>
@@ -359,12 +235,18 @@ function KanbanLane({
  * refused client-side, mirroring the server's own "archived column write
  * refused" rule) but visible, so an archived-option record never simply
  * vanishes from the board.
+ *
+ * A view's `kanban` block adds to any board: rows by a second column, with
+ * every lane of every row a drop target, a limit per lane marked once it is
+ * passed, and a number column summed per lane and row. A move writes every
+ * column it changes in one update against the record's revision.
  */
 export function TableKanbanView({
   tableId,
   columns,
   shownColumns,
   groupByColumnId,
+  kanban = null,
   baseFilters,
   search = null,
   sort,
@@ -379,6 +261,8 @@ export function TableKanbanView({
    */
   shownColumns?: ColumnDef[];
   groupByColumnId: string;
+  /** The view's rows, lane limits and sum; lanes only when absent. */
+  kanban?: KanbanConfig | null;
   baseFilters: RecordFilter[];
   /** The search box's text, narrowing every lane alike. */
   search?: string | null;
@@ -394,6 +278,25 @@ export function TableKanbanView({
   const tErrors = useTranslations("errors");
   const boolLabel = (value: boolean) => (value ? tCells("true") : tCells("false"));
   const groupByColumn = columns.find((column) => column.id === groupByColumnId);
+  const live = columns.filter((column) => !column.archived);
+  const swimColumn =
+    live.find(
+      (column) =>
+        column.id === kanban?.swimlane_by &&
+        column.id !== groupByColumnId &&
+        (column.type === "single_select" || column.type === "user" || column.type === "agent"),
+    ) ?? null;
+  const sumColumn =
+    live.find(
+      (column) =>
+        column.id === kanban?.card_sum_field &&
+        (column.type === "number" || column.type === "integer" || column.type === "rating"),
+    ) ?? null;
+  const limits = kanban?.column_limits ?? {};
+  const agentColumns = live.filter(
+    (column) => column.type === "agent" || column.type === "multi_agent",
+  );
+  const presence = useAgentsAtWork(agentColumns.length > 0);
   const { commit, fetchRecord, invalidate } = useRecordMutation(tableId);
   const setConflict = useTableViewStore((state) => state.setConflict);
   const clearConflict = useTableViewStore((state) => state.clearConflict);
@@ -402,17 +305,30 @@ export function TableKanbanView({
   const [pendingMoves, setPendingMoves] = useState<ReadonlyMap<string, PendingMove>>(new Map());
   const reducedMotion = useReducedMotion();
   const { cardProps, laneProps, draggingItem, position, preview } = useKanbanDrag<RecordRead>(
-    (record, targetOptionId) => moveRecord(record, targetOptionId),
+    (record, key) => moveTo(record, key ?? NONE),
   );
 
   const laneOf = (record: RecordRead) => record.values[groupByColumnId] ?? null;
 
-  function moveRecord(record: RecordRead, targetOptionId: string | null) {
-    // A card dropped back on its own lane is not a move. Writing it anyway
-    // could only fail - against a revision someone else has since advanced -
-    // with a conflict banner for a move the user never made.
-    if (laneOf(record) === targetOptionId) return;
-    const pending = { record, target: targetOptionId };
+  /** What a move to `key` - a lane, or on a board with rows a cell - changes on `record`. */
+  function changesFor(record: RecordRead, key: string): Record<string, CellValue> {
+    const target = swimColumn ? parseCellKey(key) : { lane: key === NONE ? null : key, row: null };
+    const values: Record<string, CellValue> = {};
+    if (laneOf(record) !== target.lane) values[groupByColumnId] = target.lane;
+    if (swimColumn && rowOf(record, swimColumn) !== target.row) values[swimColumn.id] = target.row;
+    return values;
+  }
+
+  function moveTo(record: RecordRead, key: string) {
+    moveRecord(record, changesFor(record, key));
+  }
+
+  function moveRecord(record: RecordRead, values: Record<string, CellValue>) {
+    // A card dropped back where it was is not a move. Writing it anyway could
+    // only fail - against a revision someone else has since advanced - with a
+    // conflict banner for a move the user never made.
+    if (Object.keys(values).length === 0) return;
+    const pending = { record, values };
     setPendingMoves((current) => new Map(current).set(record.id, pending));
     const clearPending = () =>
       setPendingMoves((current) => {
@@ -421,7 +337,7 @@ export function TableKanbanView({
         next.delete(record.id);
         return next;
       });
-    commit(record, { [groupByColumnId]: targetOptionId }).then(
+    commit(record, values).then(
       () => {
         clearPending();
         clearConflict(record.id, groupByColumnId);
@@ -430,34 +346,25 @@ export function TableKanbanView({
         clearPending();
         // Anything but a conflict was already toasted by `useRecordMutation`.
         if (isRevisionConflict(error)) {
-          setConflict({
-            recordId: record.id,
-            pendingValues: { [groupByColumnId]: targetOptionId },
-            fieldId: groupByColumnId,
-          });
+          setConflict({ recordId: record.id, pendingValues: values, fieldId: groupByColumnId });
         }
       },
     );
   }
 
   /**
-   * Refetches the record and retries the same lane move against its fresh
-   * revision. Only ever wired to a card's "reload and reapply" button, which
-   * renders only while the conflict on that record is about this grouping
-   * column - so `pending.pendingValues[groupByColumnId]` is always present,
-   * set by nothing but `moveRecord`'s own conflict handler above.
+   * Refetches the record and retries the same move against its fresh revision.
+   * Only ever wired to a card's "reload and reapply" button, which renders only
+   * while the board holds a conflict on that record - set by nothing but
+   * `moveRecord`'s own conflict handler, under the lanes' column.
    *
-   * The conflict is cleared only once the retry move has actually landed, so
-   * a failed refetch or retry keeps the pending move. A failed refetch says
-   * why; a record that is gone drops the move, since there is nothing left to
-   * move. A record someone else already moved to the pending lane needs no
-   * retry at all.
+   * The conflict is cleared only once the retry has actually landed, so a
+   * failed refetch or retry keeps the pending move. A failed refetch says why;
+   * a record that is gone drops the move, since there is nothing left to move.
+   * A record someone else already moved where this one was going needs no retry.
    */
   async function reloadAndReapply(recordId: string) {
-    // Only ever invoked while `isGroupingConflict(recordId)` is true, which is
-    // exactly `conflicts[recordId]?.[groupByColumnId] !== undefined`.
     const pending = conflicts[recordId]?.[groupByColumnId] as RecordConflict;
-    const target = pending.pendingValues[groupByColumnId] as string | null;
     let fresh: RecordRead;
     try {
       fresh = await fetchRecord(recordId);
@@ -466,16 +373,21 @@ export function TableKanbanView({
       if (isRecordGone(error)) discardConflict(recordId);
       return;
     }
-    if (laneOf(fresh) === target) discardConflict(recordId);
-    else moveRecord(fresh, target);
+    const remaining = Object.fromEntries(
+      Object.entries(pending.pendingValues).filter(
+        ([columnId, value]) => (fresh.values[columnId] ?? null) !== value,
+      ),
+    ) as Record<string, CellValue>;
+    if (Object.keys(remaining).length === 0) discardConflict(recordId);
+    else moveRecord(fresh, remaining);
   }
 
   /**
    * Drops the pending move and lets the record land wherever its current
    * server value actually places it. No optimistic move was ever applied
-   * client-side, so the record already sits in the lane its last-known state
-   * put it in; refetching every lane's records is what brings that back in
-   * line with the row the conflict itself proved had changed server-side.
+   * client-side, so the record already sits where its last-known state put
+   * it; refetching every lane's records is what brings that back in line with
+   * the row the conflict itself proved had changed server-side.
    */
   function discardConflict(recordId: string) {
     clearConflict(recordId, groupByColumnId);
@@ -488,8 +400,9 @@ export function TableKanbanView({
   // `groupByColumn` was found in `columns`, so `columns` has at least one
   // element and this index is never out of range.
   const titleColumn = columns[0] as ColumnDef;
-  const properties = (shownColumns ?? columns.filter((column) => !column.archived)).filter(
-    (column) => column.id !== titleColumn.id && column.id !== groupByColumnId,
+  const properties = (shownColumns ?? live).filter(
+    (column) =>
+      column.id !== titleColumn.id && column.id !== groupByColumnId && column.id !== swimColumn?.id,
   );
 
   const liveOptions: OptionDef[] = groupByColumn.options.filter((option) => !option.archived);
@@ -502,44 +415,76 @@ export function TableKanbanView({
     { optionId: null, label: t("noValue") },
     { optionId: null, label: t("archivedLane"), archived: true },
   ];
-  const moveTargets = [
-    ...liveOptions.map((option) => ({ id: option.id as string | null, label: option.label })),
-    { id: null, label: t("noValue") },
+  const moveTargets: MoveTarget[] = [
+    ...liveOptions.map((option) => ({ key: option.id, label: option.label })),
+    { key: NONE, label: t("noValue") },
   ];
 
   return (
     <MotionConfig reducedMotion="user">
       <LayoutGroup>
-        <div
-          data-kanban-board
-          className="flex min-h-0 flex-1 items-stretch gap-4 overflow-auto p-4"
-        >
-          {lanes.map((lane) => (
-            <KanbanLane
-              key={lane.archived ? "__archived__" : (lane.optionId ?? "__none__")}
-              groupColumn={groupByColumn}
-              tableId={tableId}
-              lane={lane}
-              baseFilters={baseFilters}
-              search={search}
-              groupBy={groupByColumnId}
-              sort={sort}
-              archivedOptionIds={archivedOptionIds}
-              titleColumn={titleColumn}
-              properties={properties}
-              boolLabel={boolLabel}
-              cardProps={cardProps}
-              laneDropProps={laneProps(lane.optionId, canEdit && lane.archived !== true)}
-              pendingMoves={pendingMoves}
-              onOpenRecord={onOpenRecord}
-              moveTargets={moveTargets}
-              onMoveTo={moveRecord}
-              onReload={(recordId) => void reloadAndReapply(recordId)}
-              onDiscard={discardConflict}
-              canEdit={canEdit}
-            />
-          ))}
-        </div>
+        {swimColumn ? (
+          <KanbanSwimlanes
+            tableId={tableId}
+            groupColumn={groupByColumn}
+            swimColumn={swimColumn}
+            lanes={lanes.filter((lane) => !lane.archived)}
+            baseFilters={baseFilters}
+            search={search}
+            sort={sort}
+            titleColumn={titleColumn}
+            properties={properties}
+            boolLabel={boolLabel}
+            limits={limits}
+            sumColumn={sumColumn}
+            cardProps={cardProps}
+            cellProps={(key) => laneProps(key, canEdit)}
+            pending={new Map([...pendingMoves].map(([id, move]) => [id, move.values]))}
+            onOpenRecord={onOpenRecord}
+            onMoveTo={moveTo}
+            onReload={(recordId) => void reloadAndReapply(recordId)}
+            onDiscard={discardConflict}
+            canEdit={canEdit}
+            agentColumns={agentColumns}
+            presence={presence}
+            noValueLabel={t("noValue")}
+          />
+        ) : (
+          <div
+            data-kanban-board
+            className="flex min-h-0 flex-1 items-stretch gap-4 overflow-auto p-4"
+          >
+            {lanes.map((lane) => (
+              <KanbanLane
+                key={lane.archived ? "__archived__" : (lane.optionId ?? NONE)}
+                groupColumn={groupByColumn}
+                tableId={tableId}
+                lane={lane}
+                baseFilters={baseFilters}
+                search={search}
+                groupBy={groupByColumnId}
+                sort={sort}
+                archivedOptionIds={archivedOptionIds}
+                titleColumn={titleColumn}
+                properties={properties}
+                boolLabel={boolLabel}
+                cardProps={cardProps}
+                laneDropProps={laneProps(lane.optionId, canEdit && lane.archived !== true)}
+                pendingMoves={pendingMoves}
+                onOpenRecord={onOpenRecord}
+                moveTargets={moveTargets}
+                onMoveTo={moveTo}
+                onReload={(recordId) => void reloadAndReapply(recordId)}
+                onDiscard={discardConflict}
+                canEdit={canEdit}
+                limit={lane.optionId === null ? undefined : limits[lane.optionId]}
+                sumColumn={sumColumn}
+                agentColumns={agentColumns}
+                presence={presence}
+              />
+            ))}
+          </div>
+        )}
         {draggingItem !== null &&
           position !== null &&
           preview !== null &&

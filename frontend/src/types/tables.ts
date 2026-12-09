@@ -500,6 +500,20 @@ export interface TableViewConfig {
   calendar?: CalendarConfig | null;
   /** What a timeline view draws its bars by; absent on every other kind. */
   timeline?: TimelineConfig | null;
+  /** A kanban view's rows, lane limits and sums; absent or null shows lanes only. */
+  kanban?: KanbanConfig | null;
+}
+
+/** The highest lane limit a board keeps; `MAX_COLUMN_LIMIT` in the service. */
+export const MAX_COLUMN_LIMIT = 999;
+
+export interface KanbanConfig {
+  /** A live `single_select`, `user` or `agent` column: one row of lanes per value. */
+  swimlane_by?: string | null;
+  /** How many records a lane holds before it is marked, by its option id. */
+  column_limits?: Record<string, number>;
+  /** A live `number`, `integer` or `rating` column summed per lane and row. */
+  card_sum_field?: string | null;
 }
 
 export type TimelineScale = "week" | "month" | "quarter";

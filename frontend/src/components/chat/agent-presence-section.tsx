@@ -105,6 +105,11 @@ function doing(
   }
 }
 
+/** What one run is doing, in a few words: the step it is in, or that it waits on the reader. */
+export function presenceLine(run: PresenceRun, t: Translate, tTools: Translate): string {
+  return doing(run, t, tTools, () => "", true);
+}
+
 /** Where one run happens, named for a person: in its project, where it has one. */
 function where(run: PresenceRun, t: Translate, nameOf: (id: string) => string | null): string {
   let place: string;

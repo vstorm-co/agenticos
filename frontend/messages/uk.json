@@ -14173,7 +14173,18 @@
       "needsGroupingColumn": "Для показу дошки потрібен стовпчик групування для одного вибору.",
       "noValue": "Без значення",
       "archivedLane": "Архівні",
-      "loadMore": "Завантажити ще"
+      "loadMore": "Завантажити ще",
+      "countOfLimit": "{count}/{limit}",
+      "overLimit": "{count} карток, понад ліміт {limit}",
+      "withinLimit": "{count} карток із ліміту {limit}",
+      "sum": "{sum} {column}",
+      "moveToCell": "{lane} · {row}",
+      "rowsTruncated": "Дошка показує перші {count} записів. Звузьте її фільтром, щоб побачити решту.",
+      "settings": {
+        "rows": "Рядки",
+        "sum": "Сума",
+        "limits": "Найбільше карток у колонці"
+      }
     },
     "calendar": {
       "today": "Сьогодні",
