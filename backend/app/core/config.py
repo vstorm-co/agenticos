@@ -334,6 +334,11 @@ class Settings(BaseSettings):
     # at the transcription client's own 25 MB, which is the smallest engine
     # ceiling behind this surface and so the first one a larger file would meet.
     ML_MAX_UPLOAD_SIZE_MB: int = 25
+    # The most of one Docling result a worker reads when pictures are described:
+    # they come base64-encoded in the body, twice, and the whole body is parsed in
+    # memory (several times its size). A 40-page document with 30 pictures is about
+    # 90 MB. Past this the document is refused with this setting named.
+    DOCLING_MAX_RESULT_MB: int = Field(default=256, ge=1)
     # How many documents this worker parses at once for the ML services. The
     # rate limit counts starts and cannot see what is still running, so without
     # this a minute's allowance of OCR calls is that many recognitions in flight,

@@ -65,6 +65,7 @@ export type ToolRenderer =
   | "generated-speech"
   | "generated-video"
   | "desktop-screenshot"
+  | "document-picture"
   | "web-search"
   | "rag"
   | "run-python"
@@ -1171,6 +1172,13 @@ export const TOOL_CATALOG: Record<string, ToolEntry> = {
     render: "rag",
     captionKey: "searchingDocuments",
     displayNameKey: "knowledgeBaseSearch",
+  },
+  // A picture from a document, opened to look at and to show: the picture is the answer.
+  view_picture: {
+    kind: "image",
+    render: "document-picture",
+    captionKey: "openingPicture",
+    displayNameKey: "documentPicture",
   },
 
   // workflows - starting one is a write: it sets a process going.

@@ -2,7 +2,7 @@
 
 import { Children, isValidElement, memo, useLayoutEffect, useMemo, useRef } from "react";
 import type { Components, Options } from "react-markdown";
-import ReactMarkdown from "react-markdown";
+import ReactMarkdown, { defaultUrlTransform } from "react-markdown";
 import remarkGfm from "remark-gfm";
 import remarkMath from "remark-math";
 import rehypeHighlight from "rehype-highlight";
@@ -17,6 +17,8 @@ import { brandForUrl, consolePageIcon, isAppLink, offsiteUrl } from "@/lib/link-
 import { rehypePromptVariables } from "@/lib/prompt-variables";
 import { rehypeStreamWords } from "@/lib/stream-words";
 import { cn } from "@/lib/utils";
+import { useOrgStore } from "@/stores/org-store";
+import { useMediaSurface } from "@/lib/generated-media";
 
 import { useAnswerInfo } from "./answer-context";
 import { CollapsibleBlock } from "./collapsible-block";
@@ -29,6 +31,21 @@ import type { MarkdownContentProps } from "./markdown-content";
 
 // Math only between double dollars: an answer about money writes "$48,000 ...
 // $5,760" on one line, and single-dollar math read that as a formula.
+const PICTURE = /^picture:([0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12})$/i;
+
+/** A document picture an answer shows as `![caption](picture:<id>)` survives sanitizing. */
+function urlTransform(url: string): string {
+  return PICTURE.test(url) ? url : defaultUrlTransform(url);
+}
+
+/** Where a document picture is read; an image element cannot send the organization header. */
+export function pictureAddress(src: string, organizationId: string | null): string {
+  const found = PICTURE.exec(src);
+  if (!found) return src;
+  const base = `/api/rag/pictures/${found[1]}`;
+  return organizationId ? `${base}?organization_id=${encodeURIComponent(organizationId)}` : base;
+}
+
 const REMARK_PLUGINS: Options["remarkPlugins"] = [
   remarkGfm,
   [remarkMath, { singleDollarTextMath: false }],
@@ -187,6 +204,8 @@ export const MarkdownContent = memo(function MarkdownContent({
   highlightVariables,
 }: MarkdownContentProps) {
   const t = useTranslations("chat");
+  const organizationId = useOrgStore((state) => state.activeOrgId);
+  const surface = useMediaSurface();
   const answer = useAnswerInfo();
   // Read through a ref for the same reason as `cite`: a new value must not hand
   // ReactMarkdown new components and remount the answer. It is read when a
@@ -273,9 +292,18 @@ export const MarkdownContent = memo(function MarkdownContent({
         // fetch on review and hand over the reviewer's address, agent and the
         // fact that this run was read. Drawn as a link instead: the reader
         // decides, and nothing loads until they do.
-        const address = typeof src === "string" ? src : "";
-        if (inertLinks) {
-          return <InertReference label={alt || t("imageNotLoaded")} address={address} />;
+        const written = typeof src === "string" ? src : "";
+        // A hosted visitor has no session to read a knowledge base with, so a
+        // document picture is its caption alone rather than an image that cannot load.
+        const unreadable = PICTURE.test(written) && surface.kind === "hosted";
+        const address = pictureAddress(written, organizationId);
+        if (inertLinks || unreadable) {
+          return (
+            <InertReference
+              label={alt || t("imageNotLoaded")}
+              address={unreadable ? undefined : address}
+            />
+          );
         }
         if (!inertImages) {
           // eslint-disable-next-line @next/next/no-img-element
@@ -504,7 +532,7 @@ export const MarkdownContent = memo(function MarkdownContent({
         return <hr className="border-foreground/10 my-4" {...props} />;
       },
     }),
-    [t, bareCode, inertImages, inertLinks, documentMedia, citable],
+    [t, bareCode, inertImages, inertLinks, documentMedia, citable, organizationId, surface],
   );
 
   return (
@@ -515,6 +543,7 @@ export const MarkdownContent = memo(function MarkdownContent({
           streaming ? STREAM_PLUGINS : highlightVariables ? PROMPT_PLUGINS : REHYPE_PLUGINS
         }
         components={components}
+        urlTransform={urlTransform}
       >
         {processed}
       </ReactMarkdown>

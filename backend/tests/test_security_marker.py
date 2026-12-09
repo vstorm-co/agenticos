@@ -72,6 +72,8 @@ EXEMPT: dict[str, str] = {
     "tests/test_notification_params.py::test_worded_budget_rows_do_not_expose_legacy_budget_params": "budget notification backward compatibility, not spend enforcement",
     "tests/test_notification_params.py::test_an_approval_request_hands_over_only_the_agent_name": "approval notification allowlist, not an authorization refusal",
     "tests/test_notification_params.py::test_a_workflow_approval_hands_over_its_title_and_a_step_s_own_notice_nothing": "workflow approval notification allowlist, not an authorization refusal",
+    "tests/test_notification_params.py::test_an_approval_parked_in_a_workflow_also_names_the_workflow": "approval notification wording params, not an authorization refusal",
+    "tests/test_workflow_agent_node.py::test_an_approval_or_an_answer_tells_nobody_about_a_question": "which parked state sends a question notice, not an authorization refusal",
     "tests/test_authoring_fields.py::TestSet::test_a_tool_approval_set_back_to_none_is_removed": "undoing a tightened tool approval restores the spec, no refusal",
     "tests/test_workflow_execution_approval_wake.py::TestWakeAfterApprovalDecision::test_an_answered_or_ended_question_wakes_its_owning_step": "'approval' names the wake module; an accepted question continuation, not an authorization refusal",
     "tests/test_workflow_run_status.py::test_a_question_is_visible_beside_running_approval_and_retry_siblings": "'approval' names a waiting status; severity reporting, not an authorization refusal",

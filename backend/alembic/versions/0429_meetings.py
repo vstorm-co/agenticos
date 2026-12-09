@@ -1,0 +1,137 @@
+"""Meetings: a listen-only bot's attendance at a call and its caption transcript (#2093).
+
+`meetings` holds one capture per row: the call's URL, the member who asked, the
+agent run that asked, where the bot is and why it left. `meeting_transcript_lines`
+holds what the call's live captions showed, in order. Both are new, so nothing is
+backfilled; downgrade drops both with every transcript in them.
+"""
+
+from collections.abc import Sequence
+
+import sqlalchemy as sa
+from sqlalchemy.dialects import postgresql
+
+from alembic import op
+
+revision: str = "0429_meetings"
+down_revision: str | None = "0428_workflow_input_notices"
+branch_labels: str | Sequence[str] | None = None
+depends_on: str | Sequence[str] | None = None
+
+_UUID = postgresql.UUID(as_uuid=True)
+
+
+def upgrade() -> None:
+    op.create_table(
+        "meetings",
+        sa.Column("id", _UUID, nullable=False),
+        sa.Column("organization_id", _UUID, nullable=False),
+        sa.Column("user_id", _UUID, nullable=False),
+        sa.Column("agent_id", _UUID, nullable=True),
+        sa.Column("conversation_id", _UUID, nullable=True),
+        sa.Column("run_id", _UUID, nullable=True),
+        sa.Column("request_key", _UUID, nullable=False),
+        sa.Column("sandbox_connection_id", _UUID, nullable=True),
+        sa.Column("platform", sa.String(length=16), nullable=False),
+        sa.Column("url", sa.String(length=2048), nullable=False),
+        sa.Column("guest_name", sa.String(length=100), nullable=False),
+        sa.Column("signed_in", sa.Boolean(), nullable=False),
+        sa.Column("caption_language", sa.String(length=64), nullable=True),
+        sa.Column("caption_language_applied", sa.Boolean(), nullable=False),
+        sa.Column("max_seconds", sa.Integer(), nullable=False),
+        sa.Column("lobby_timeout_seconds", sa.Integer(), nullable=False),
+        sa.Column("status", sa.String(length=16), nullable=False),
+        sa.Column("captions_on", sa.Boolean(), nullable=False),
+        sa.Column("chat_notice_sent", sa.Boolean(), nullable=True),
+        sa.Column("joined_as_account", sa.Boolean(), nullable=True),
+        sa.Column("transcript_lines", sa.Integer(), nullable=False),
+        sa.Column("leave_reason", sa.String(length=32), nullable=True),
+        sa.Column("error", sa.String(length=500), nullable=True),
+        sa.Column("joined_at", sa.DateTime(timezone=True), nullable=True),
+        sa.Column("last_caption_at", sa.DateTime(timezone=True), nullable=True),
+        sa.Column("heartbeat_at", sa.DateTime(timezone=True), nullable=True),
+        sa.Column("stop_requested_at", sa.DateTime(timezone=True), nullable=True),
+        sa.Column("ended_at", sa.DateTime(timezone=True), nullable=True),
+        sa.Column(
+            "created_at", sa.DateTime(timezone=True), server_default=sa.func.now(), nullable=False
+        ),
+        sa.Column("updated_at", sa.DateTime(timezone=True), nullable=True),
+        sa.CheckConstraint(
+            "platform IN ('google_meet', 'teams')", name=op.f("meetings_ck_meetings_platform_check")
+        ),
+        sa.CheckConstraint(
+            "status IN ('joining', 'waiting', 'in_call', 'ended', 'failed')",
+            name=op.f("meetings_ck_meetings_status_check"),
+        ),
+        sa.CheckConstraint(
+            "leave_reason IS NULL OR leave_reason IN ('requested', 'duration', 'lobby_timeout', "
+            "'denied', 'removed', 'call_ended', 'alone', 'silent', 'page_closed', 'member_inactive', "
+            "'error', 'reaped')",
+            name=op.f("meetings_ck_meetings_leave_reason_check"),
+        ),
+        sa.CheckConstraint("max_seconds > 0", name=op.f("meetings_ck_meetings_max_seconds_check")),
+        sa.CheckConstraint(
+            "transcript_lines >= 0", name=op.f("meetings_ck_meetings_transcript_lines_check")
+        ),
+        sa.ForeignKeyConstraint(
+            ["organization_id"],
+            ["organizations.id"],
+            name=op.f("meetings_organization_id_fkey"),
+            ondelete="CASCADE",
+        ),
+        sa.ForeignKeyConstraint(
+            ["user_id"], ["users.id"], name=op.f("meetings_user_id_fkey"), ondelete="CASCADE"
+        ),
+        sa.ForeignKeyConstraint(
+            ["agent_id"], ["agents.id"], name=op.f("meetings_agent_id_fkey"), ondelete="SET NULL"
+        ),
+        sa.ForeignKeyConstraint(
+            ["conversation_id"],
+            ["conversations.id"],
+            name=op.f("meetings_conversation_id_fkey"),
+            ondelete="SET NULL",
+        ),
+        sa.ForeignKeyConstraint(
+            ["run_id"], ["agent_runs.id"], name=op.f("meetings_run_id_fkey"), ondelete="SET NULL"
+        ),
+        sa.ForeignKeyConstraint(
+            ["sandbox_connection_id"],
+            ["sandbox_connections.id"],
+            name=op.f("meetings_sandbox_connection_id_fkey"),
+            ondelete="SET NULL",
+        ),
+        sa.PrimaryKeyConstraint("id", name=op.f("meetings_pkey")),
+        sa.UniqueConstraint("request_key", name=op.f("meetings_request_key_key")),
+    )
+    for column in ("user_id", "agent_id", "conversation_id", "run_id", "sandbox_connection_id"):
+        op.create_index(op.f(f"meetings_{column}_idx"), "meetings", [column])
+    op.create_index("ix_meetings_org_created", "meetings", ["organization_id", "created_at"])
+    op.create_index(
+        "ix_meetings_active",
+        "meetings",
+        ["heartbeat_at"],
+        postgresql_where=sa.text("status IN ('joining', 'waiting', 'in_call')"),
+    )
+
+    op.create_table(
+        "meeting_transcript_lines",
+        sa.Column("id", _UUID, nullable=False),
+        sa.Column("meeting_id", _UUID, nullable=False),
+        sa.Column("seq", sa.Integer(), nullable=False),
+        sa.Column("speaker", sa.String(length=200), nullable=False),
+        sa.Column("text", sa.Text(), nullable=False),
+        sa.Column("spoken_at", sa.DateTime(timezone=True), nullable=False),
+        sa.ForeignKeyConstraint(
+            ["meeting_id"],
+            ["meetings.id"],
+            name=op.f("meeting_transcript_lines_meeting_id_fkey"),
+            ondelete="CASCADE",
+        ),
+        sa.PrimaryKeyConstraint("id", name=op.f("meeting_transcript_lines_pkey")),
+        sa.UniqueConstraint("meeting_id", "seq", name="uq_meeting_transcript_lines_seq"),
+    )
+
+
+def downgrade() -> None:
+    op.drop_table("meeting_transcript_lines")
+    op.drop_table("meetings")

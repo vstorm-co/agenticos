@@ -1146,6 +1146,12 @@ export const TOUR_STEPS: readonly TourStep[] = [
   { id: "workflow-run-history", page: WORKFLOW_RUNS_DETAIL, target: "workflow-run-history" },
   { id: "workflow-run-id", page: WORKFLOW_RUN_DETAIL, target: "workflow-run-id" },
   {
+    id: "workflow-run-approvals",
+    page: WORKFLOW_RUN_DETAIL,
+    target: "workflow-run-approvals",
+    optional: true,
+  },
+  {
     id: "workflow-run-questions",
     page: WORKFLOW_RUN_DETAIL,
     target: "workflow-run-questions",
@@ -1361,9 +1367,8 @@ export const TOUR_STEPS: readonly TourStep[] = [
   {
     id: "kb-ingestion",
     page: KB_DETAIL,
-    target: "kb-ingestion",
-    activate: "kb-tab-ingestion",
-    permission: Perm.collectionsView,
+    target: "kb-edit",
+    permission: Perm.collectionsEdit,
   },
   {
     id: "kb-sync",
@@ -1529,6 +1534,14 @@ export const TOUR_STEPS: readonly TourStep[] = [
     activate: "org-tab-assistant",
     permission: Perm.budgetsManage,
     optional: true,
+  },
+  // Reported messages: the tab and its list exist only for `members:manage`.
+  {
+    id: "org-reports",
+    page: ORG_MEMBERS,
+    target: "org-reports",
+    activate: "org-tab-reports",
+    permission: Perm.membersManage,
   },
   { id: "org-members", page: ORG_MEMBERS, target: "org-members", activate: "org-tab-members" },
   { id: "org-roles", page: ORG_ROLES, target: "org-roles" },

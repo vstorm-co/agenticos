@@ -42,6 +42,7 @@ import {
 } from "@/components/workflows/canvas";
 import { ApprovalVerdict } from "@/components/workflows/node-editor/approval-verdict";
 import { NodeEditorDialog } from "@/components/workflows/node-editor";
+import { WorkflowRunApprovals } from "@/components/workflows/runs/run-approvals";
 import { WorkflowRunQuestions } from "@/components/workflows/runs/run-questions";
 import { RunAnswer } from "@/components/workflows/runs/run-answer";
 import { outcomeLabels } from "@/components/workflows/logs/outcome-labels";
@@ -429,7 +430,10 @@ export default function WorkflowRunPage({ params }: PageProps) {
       )}
 
       {live && nodes.some((node) => node.status === "waiting") && (
-        <WorkflowRunQuestions runId={run.id} linkable />
+        <>
+          <WorkflowRunApprovals runId={run.id} nodes={nodes} />
+          <WorkflowRunQuestions runId={run.id} linkable />
+        </>
       )}
 
       <div className={WORKFLOW_RUN_PANELS}>
@@ -495,6 +499,15 @@ export default function WorkflowRunPage({ params }: PageProps) {
                       <span className="text-muted-foreground mt-1 block text-xs tabular-nums">
                         {formatRunDuration(node.started_at, node.ended_at, locale)}
                       </span>
+                      {node.status === "waiting" &&
+                        (node.waiting_reason === "approval" ||
+                          node.waiting_reason === "question") && (
+                          <span className="text-warning mt-1 block text-xs">
+                            {node.waiting_reason === "approval"
+                              ? t("runStepWaitingApproval")
+                              : t("runStepWaitingQuestion")}
+                          </span>
+                        )}
                     </span>
                     <NodeRunStatusLabel
                       status={

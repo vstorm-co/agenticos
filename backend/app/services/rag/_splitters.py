@@ -31,8 +31,12 @@ embedding model here.
 
 import logging
 import re
+from bisect import bisect_left
 from collections.abc import Sequence
+from dataclasses import dataclass
 from typing import Protocol
+
+from app.services.rag._blocks import PageDialect, Span
 
 logger = logging.getLogger(__name__)
 
@@ -43,10 +47,35 @@ _HEADER_MARKERS: tuple[tuple[str, int], ...] = (("###", 3), ("##", 2), ("#", 1))
 """Longest first, so `###` is never read as a `#` with two stray characters."""
 
 
-class TextSplitter(Protocol):
-    """What the ingestion pipeline asks of a splitter: text in, chunks out."""
+@dataclass(frozen=True, slots=True)
+class Chunk:
+    """One piece of a page, and where in the page it came from.
 
-    def split_text(self, text: str) -> list[str]: ...
+    Attributes:
+        text: What is embedded and stored.
+        segments: The page slices `text` is made of. They are joined as the page
+            has them when adjacent and with a newline otherwise, so
+            `text == page[start:end]` for one segment. Empty when the splitter
+            does not track positions (`markdown`). The `structured` strategy
+            writes a closing code fence that is not in the page into `text` only
+            when it splits an unclosed fence.
+    """
+
+    text: str
+    segments: tuple[Span, ...]
+
+
+class TextSplitter(Protocol):
+    """What the ingestion pipeline asks of a splitter."""
+
+    def split_page(
+        self, text: str, dialect: PageDialect, atomic: Sequence[Span] = ()
+    ) -> list[Chunk]:
+        """Cut one page, written in `dialect`, into chunks.
+
+        `atomic` lists page spans that a splitter able to honour it never cuts:
+        the lines that carry a picture's description.
+        """
 
 
 def _split_keeping_separator(text: str, separator: str) -> list[str]:
@@ -103,74 +132,136 @@ class RecursiveCharacterSplitter:
 
     def split_text(self, text: str) -> list[str]:
         """Chunk `text`, largest separator first."""
-        return self._split(text, self.separators)
+        return [text[start:end] for start, end in self.split_spans(text)]
 
-    def _split(self, text: str, separators: tuple[str, ...]) -> list[str]:
+    def split_page(
+        self, text: str, dialect: PageDialect, atomic: Sequence[Span] = ()
+    ) -> list[Chunk]:
+        """Chunk a page with its positions. Neither the dialect nor `atomic` is read: no syntax here."""
+        return [Chunk(text[start:end], ((start, end),)) for start, end in self.split_spans(text)]
+
+    def split_spans(self, text: str, atomic: Sequence[Span] = ()) -> list[Span]:
+        """Chunk `text` as `(start, end)` offsets into it, largest separator first.
+
+        Args:
+            text: The text to chunk.
+            atomic: Spans that must not be cut, such as links. A boundary that
+                falls inside one glues the pieces on either side of it; a span
+                longer than `chunk_size` is emitted whole, with the warning.
+        """
+        return self._split(text, 0, len(text), self.separators, _disjoint(atomic))
+
+    def _split(
+        self, text: str, lo: int, hi: int, separators: tuple[str, ...], atomic: list[Span]
+    ) -> list[Span]:
         separator = separators[-1]
         remaining: tuple[str, ...] = ()
         for index, candidate in enumerate(separators):
             if not candidate:
                 separator = candidate
                 break
-            if candidate in text:
+            if text.find(candidate, lo, hi) != -1:
                 separator = candidate
                 remaining = separators[index + 1 :]
                 break
 
-        chunks: list[str] = []
-        pending: list[str] = []
-        for piece in _split_keeping_separator(text, separator):
-            if len(piece) < self.chunk_size:
+        chunks: list[Span] = []
+        pending: list[Span] = []
+        for piece in _glue(_piece_spans(text, lo, hi, separator), atomic):
+            if piece[1] - piece[0] < self.chunk_size:
                 pending.append(piece)
                 continue
             if pending:
-                chunks.extend(self._merge(pending))
+                chunks.extend(self._merge(text, pending))
                 pending = []
             if remaining:
-                chunks.extend(self._split(piece, remaining))
+                chunks.extend(self._split(text, piece[0], piece[1], remaining, atomic))
             else:
                 # A piece of exactly `chunk_size` reaches here because the port's
                 # comparison above is `<`, and widening that would move every chunk
                 # boundary in every collection. It is within the limit, so it is
                 # emitted without the warning.
-                if len(piece) > self.chunk_size:
+                if piece[1] - piece[0] > self.chunk_size:
                     logger.warning(
                         "Emitting a chunk of %d characters, longer than the configured %d: "
                         "no separator left to split it on",
-                        len(piece),
+                        piece[1] - piece[0],
                         self.chunk_size,
                     )
                 chunks.append(piece)
         if pending:
-            chunks.extend(self._merge(pending))
+            chunks.extend(self._merge(text, pending))
         return chunks
 
-    def _merge(self, pieces: list[str]) -> list[str]:
+    def _merge(self, text: str, pieces: list[Span]) -> list[Span]:
         """Accumulate pieces up to `chunk_size`, carrying the tail into the next chunk.
 
-        The pieces already carry their separators, so they are joined with nothing.
+        The pieces already carry their separators and are contiguous, so a chunk
+        is the text from its first piece's start to its last piece's end.
         """
-        chunks: list[str] = []
-        current: list[str] = []
+        chunks: list[Span] = []
+        current: list[Span] = []
         total = 0
         for piece in pieces:
-            length = len(piece)
+            length = piece[1] - piece[0]
             if current and total + length > self.chunk_size:
-                joined = "".join(current).strip()
-                if joined:
-                    chunks.append(joined)
+                _append_stripped(text, chunks, current[0][0], current[-1][1])
                 while total > self.chunk_overlap or (
                     total > 0 and total + length > self.chunk_size
                 ):
-                    total -= len(current[0])
+                    total -= current[0][1] - current[0][0]
                     current = current[1:]
             current.append(piece)
             total += length
 
-        joined = "".join(current).strip()
-        if joined:
-            chunks.append(joined)
+        _append_stripped(text, chunks, current[0][0], current[-1][1])
         return chunks
+
+
+def _append_stripped(text: str, chunks: list[Span], start: int, end: int) -> None:
+    """Append `(start, end)` narrowed to its non-whitespace text; nothing if it has none."""
+    segment = text[start:end]
+    stripped = segment.strip()
+    if stripped:
+        lead = len(segment) - len(segment.lstrip())
+        chunks.append((start + lead, start + lead + len(stripped)))
+
+
+def _piece_spans(text: str, lo: int, hi: int, separator: str) -> list[Span]:
+    """The spans `_split_keeping_separator` cuts `text[lo:hi]` into, in page offsets."""
+    spans: list[Span] = []
+    position = lo
+    for piece in _split_keeping_separator(text[lo:hi], separator):
+        spans.append((position, position + len(piece)))
+        position += len(piece)
+    return spans
+
+
+def _disjoint(spans: Sequence[Span]) -> list[Span]:
+    """The spans sorted, with any that overlap merged into one."""
+    merged: list[Span] = []
+    for start, end in sorted(spans):
+        if merged and start < merged[-1][1]:
+            merged[-1] = (merged[-1][0], max(merged[-1][1], end))
+        else:
+            merged.append((start, end))
+    return merged
+
+
+def _glue(pieces: list[Span], atomic: list[Span]) -> list[Span]:
+    """Join neighbouring pieces whose shared boundary falls inside an atomic span."""
+    if not atomic:
+        return pieces
+    starts = [start for start, _ in atomic]
+    glued: list[Span] = []
+    for piece in pieces:
+        if glued:
+            index = bisect_left(starts, piece[0]) - 1
+            if index >= 0 and atomic[index][1] > piece[0]:
+                glued[-1] = (glued[-1][0], piece[1])
+                continue
+        glued.append(piece)
+    return glued
 
 
 def _header_level(line: str) -> int | None:
@@ -202,26 +293,28 @@ def _split_on_headers(text: str) -> list[str]:
     depth = 0
     fence = ""
 
-    for raw_line in text.split("\n"):
-        line = "".join(filter(str.isprintable, raw_line.strip()))
+    for line in text.split("\n"):
+        # Detection reads a stripped copy; what is kept is the line as it came, so
+        # a fenced line keeps its indentation and no character is filtered out.
+        probe = line.strip()
 
         if fence:
-            if line.startswith(fence):
+            if probe.startswith(fence):
                 fence = ""
             block.append(line)
             continue
-        if line.startswith("```") and line.count("```") == 1:
+        if probe.startswith("```") and probe.count("```") == 1:
             fence = "```"
             block.append(line)
             continue
-        if line.startswith("~~~"):
+        if probe.startswith("~~~"):
             fence = "~~~"
             block.append(line)
             continue
 
-        level = _header_level(line)
+        level = _header_level(probe)
         if level is None:
-            if line:
+            if probe:
                 block.append(line)
             elif block:
                 blocks.append("\n".join(block))
@@ -236,7 +329,9 @@ def _split_on_headers(text: str) -> list[str]:
         stack.append(level)
 
         continues = (
-            bool(blocks) and len(stack) > depth and blocks[-1].rsplit("\n", 1)[-1].startswith("#")
+            bool(blocks)
+            and len(stack) > depth
+            and blocks[-1].rsplit("\n", 1)[-1].strip().startswith("#")
         )
         depth = len(stack)
         if not continues and blocks:
@@ -269,3 +364,14 @@ class MarkdownHeaderSplitter:
         for section in _split_on_headers(text):
             chunks.extend(self._body.split_text(section))
         return chunks
+
+    def split_page(
+        self, text: str, dialect: PageDialect, atomic: Sequence[Span] = ()
+    ) -> list[Chunk]:
+        """Chunk a page without positions: a section's chunks are not slices of the page.
+
+        Sections are rejoined with two spaces and a newline, so the chunk text is
+        not found in the page and `segments` stays empty. Neither the dialect nor
+        `atomic` is read.
+        """
+        return [Chunk(chunk, ()) for chunk in self.split_text(text)]

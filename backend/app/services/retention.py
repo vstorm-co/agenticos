@@ -56,6 +56,7 @@ from app.repositories import (
     member_repo,
     retention_repo,
 )
+from app.repositories import rag_document_picture as document_picture_repo
 from app.schemas.retention import RetentionRead, RetentionUpdate
 from app.services.sandbox_workspace import SandboxWorkspaceService
 
@@ -511,8 +512,9 @@ class RetentionService:
             # with no row left for a later sweep to retry (#992's shape again).
             if not await self.remove_vectors(collection, vector_document_id, scope):
                 raise RuntimeError("the vector store did not confirm the removal")
+        pictures = await document_picture_repo.storage_paths(self.db, [row[0] for row in expiring])
         await self._queue_unlink(
-            [path for row in expiring for path in (row[3], row[5]) if path],
+            [path for row in expiring for path in (row[3], row[5]) if path] + pictures,
             organization_id=organization_id,
         )
         return await retention_repo.delete_documents(

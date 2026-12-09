@@ -167,6 +167,31 @@ class ChannelMessage(Payload):
     metadata: dict[str, JsonValue] = Field(default_factory=dict)
 
 
+class ChannelPress(Payload):
+    """A press on an approval or a question, to continue its run in the chat's queue.
+
+    The press as the platform reported it, acknowledged before it was queued. Its
+    acknowledgement and form handles are left out: Discord's is the interaction's
+    own bearer token, and settling a prompt needs neither. `server_url` is the
+    bot's Matrix server, so erasing a person finds their queued presses.
+    """
+
+    organization_id: UUID
+    bot_id: UUID
+    authorization_generation: UUID
+    prompt_id: UUID
+    platform: str = Field(max_length=32)
+    platform_user_id: str = Field(max_length=255)
+    server_url: str = ""
+    platform_chat_id: str = Field(max_length=512)
+    value: str = Field(max_length=256)
+    platform_username: str | None = None
+    message_id: str | None = None
+    prompt_text: str | None = Field(default=None, max_length=8 * 1024, repr=False)
+    delivery_id: str | None = None
+    locale: str = "en"
+
+
 class EmailDelivery(Payload):
     organization_id: UUID
     bot_id: UUID
@@ -266,6 +291,20 @@ class IngestDocument(Payload):
     """Which dispatch of the document this is (#1598) - not the job's attempt."""
     replace_own_only: bool = False
     """A retry's replace: only what no *other* row tracks, never another upload's copy."""
+
+
+class ParseDocument(Payload):
+    """Parse a stored original for a preview: its snapshot, never its vectors.
+
+    `dispatch` is the row's `parse_dispatch` when this job was queued; only this
+    job may settle that parse.
+    """
+
+    rag_document_id: UUID
+    dispatch: UUID
+    collection_name: str
+    filepath: str
+    source_path: str
 
 
 class SyncCollection(Payload):
@@ -691,6 +730,17 @@ INGEST_DOCUMENT = Task(
     payload_type=IngestDocument,
     pool=Pool.INGEST,
     max_attempts=2,
+    timeout=timedelta(hours=1),
+    priority=Priority.INTERACTIVE,
+    cancellable=False,
+)
+# One attempt: a preview is asked for by somebody watching it, and a failed one
+# is parsed again from the console rather than behind their back.
+PARSE_DOCUMENT = Task(
+    kind="parse-document",
+    payload_type=ParseDocument,
+    pool=Pool.INGEST,
+    max_attempts=1,
     timeout=timedelta(hours=1),
     priority=Priority.INTERACTIVE,
     cancellable=False,
@@ -1277,6 +1327,18 @@ PROCESS_CHANNEL_MESSAGE = Task(
     retry_refusal="Send a new message after checking the run; an interrupted action may already have executed",
 )
 
+# The same queue as the chat's messages: a press that continues a run must not
+# run beside a turn of the same conversation (#3934).
+PROCESS_CHANNEL_PRESS = Task(
+    kind="process-channel-press",
+    payload_type=ChannelPress,
+    pool=Pool.AGENT,
+    max_attempts=1,
+    timeout=timedelta(hours=1),
+    priority=Priority.INTERACTIVE,
+    retry_refusal="Press the button again after checking the run; an approved action may already have executed",
+)
+
 PROCESS_CHANNEL_DELIVERY = Task(
     kind="process-channel-delivery",
     payload_type=ChannelDelivery,
@@ -1350,6 +1412,7 @@ TASKS: dict[str, TaskKind] = {
         SEND_SECURITY_NOTICE,
         PROCESS_CHANNEL_CONTROL,
         PROCESS_CHANNEL_MESSAGE,
+        PROCESS_CHANNEL_PRESS,
         PROCESS_CHANNEL_DELIVERY,
         PROCESS_EMAIL_DELIVERY,
         PROCESS_WHATSAPP_DELIVERY,
@@ -1368,6 +1431,7 @@ TASKS: dict[str, TaskKind] = {
         EXPIRE_APP_TASK_SCRATCH,
         REVERT_CODING_TASK,
         INGEST_DOCUMENT,
+        PARSE_DOCUMENT,
         SYNC_COLLECTION,
         SYNC_SOURCE,
         FIRE_TRIGGER,

@@ -296,9 +296,7 @@ describe("the three sections are tabs (#939)", () => {
     await renderPage();
 
     await waitFor(() => expect(screen.getByText("onboarding.md")).toBeInTheDocument());
-    // The parser panel and the sync sources are behind their own tabs, so
-    // adjusting a parser no longer means scrolling past every document.
-    expect(document.querySelector('[data-tour="kb-ingestion"]')).toBeNull();
+    // The sync sources are behind their own tab.
     expect(screen.queryByText("pages.kb.noSourcesConnected")).not.toBeInTheDocument();
   });
 
@@ -314,18 +312,16 @@ describe("the three sections are tabs (#939)", () => {
     expect(strip).toBeInTheDocument();
   });
 
-  it("shows one section at a time, and the parser panel is not one of the others", async () => {
+  it("shows one section at a time", async () => {
     mockApi({ documents: [DOC] });
 
     await renderPage();
-    await openTab("pages.kb.howDocumentsAreRead");
+    await waitFor(() => expect(screen.getByText("onboarding.md")).toBeInTheDocument());
+    await openTab("pages.kb.syncSources");
 
-    await waitFor(() =>
-      expect(document.querySelector('[data-tour="kb-ingestion"]')).not.toBeNull(),
-    );
     // The documents table is gone rather than pushed down the page, which is the
     // whole point of the tabs.
-    expect(screen.queryByText("onboarding.md")).not.toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByText("onboarding.md")).not.toBeInTheDocument());
   });
 
   // The URL round-trip itself is `useUrlState`'s, and

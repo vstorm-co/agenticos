@@ -99,6 +99,7 @@ LIVE_IN_ISOLATION: frozenset[str] = frozenset(
         "capability:google_meet.meet_status",
         "capability:google_meet.meet_transcript",
         "capability:knowledge.search_documents",
+        "capability:knowledge.view_picture",
         "capability:memory_files.list_memory",
         "capability:memory_files.read_memory",
         "capability:memory_files.recall",

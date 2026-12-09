@@ -52,6 +52,8 @@ from pydantic import (
     Field,
     StringConstraints,
     ValidationError,
+    ValidationInfo,
+    field_validator,
     model_validator,
 )
 from pydantic_ai.settings import ModelSettings, ThinkingEffort
@@ -73,6 +75,7 @@ from app.repositories import organization_secret_repo, service_connection_repo
 from app.services.access import SECRET, resolve_access
 from app.services.model_profile import ModelProfileService
 from app.services.rag import embedding_providers
+from app.services.rag._pictures import PictureStore
 from app.services.rag.config import (
     EMBEDDING_DIMENSIONS,
     PdfParser,
@@ -83,6 +86,8 @@ from app.services.rag.documents import DocumentProcessor
 from app.services.rag.image_describer import (
     IMAGE_DESCRIPTION_PROMPT,
     BaseImageDescriber,
+    DeferredDescriber,
+    DescriptionCache,
     PydanticAIImageDescriber,
 )
 from app.services.service_connection import DOCLING_PROVIDER
@@ -98,6 +103,7 @@ __all__ = [
     "LiteParseOutputFormat",
     "LlamaParseTier",
     "PdfParserName",
+    "PyMuPDFOutputFormat",
     "deployment_defaults",
     "parse_override",
 ]
@@ -136,6 +142,18 @@ class LlamaParseTier(StrEnum):
     AGENTIC_PLUS = "agentic_plus"
 
 
+class PyMuPDFOutputFormat(StrEnum):
+    """What PyMuPDF renders a page as.
+
+    `markdown` reads tables as tables, in place, and escapes plain text where it
+    would otherwise read as markup. `text` is the earlier output: the page's text
+    blocks joined, nothing detected, nothing escaped.
+    """
+
+    MARKDOWN = "markdown"
+    TEXT = "text"
+
+
 class LiteParseOutputFormat(StrEnum):
     """What LiteParse renders a page as.
 
@@ -154,6 +172,7 @@ class ChunkingStrategy(StrEnum):
     RECURSIVE = "recursive"
     MARKDOWN = "markdown"
     FIXED = "fixed"
+    STRUCTURED = "structured"
 
 
 class ImageDescription(BaseModel):
@@ -190,6 +209,17 @@ class ImageDescription(BaseModel):
             "How hard the model reasons before describing an image. Unset means "
             "no reasoning is requested; a level a provider does not have maps to "
             "its closest one."
+        ),
+    )
+
+    min_image_area_percent: float = Field(
+        default=0.5,
+        ge=0.0,
+        le=100.0,
+        description=(
+            "Pictures drawn smaller than this share of their page are not described: "
+            "icons, bullets and rules cost a model call each and add nothing to search. "
+            "0 describes every picture."
         ),
     )
 
@@ -269,6 +299,22 @@ class IngestionConfig(BaseModel):
             "'eng' not 'en', and '+'-joined for several ('eng+pol')."
         ),
     )
+    pymupdf_output_format: PyMuPDFOutputFormat = Field(
+        default=PyMuPDFOutputFormat.MARKDOWN,
+        description=(
+            "What PyMuPDF returns. Markdown puts tables back as tables where they "
+            "sit on the page and escapes text that would read as markup; text keeps "
+            "the page's text blocks as they are, with no table detection."
+        ),
+    )
+    pymupdf_remove_headers_footers: bool = Field(
+        default=True,
+        description=(
+            "Let PyMuPDF drop running headers and footers: text at the top or bottom "
+            "of at least 70% of the pages, its numbers ignored so a footer carrying "
+            "the page number counts. Turn this off to keep every line of a page."
+        ),
+    )
     liteparse_output_format: LiteParseOutputFormat = Field(
         default=LiteParseOutputFormat.MARKDOWN,
         description=(
@@ -346,6 +392,16 @@ class IngestionConfig(BaseModel):
     )
     image_description: ImageDescription = Field(default_factory=ImageDescription)
 
+    @property
+    def reads_with_model(self) -> bool:
+        """Whether a model reads part of each document: its pictures, or its scans.
+
+        PyMuPDF reads a scanned page by sending it to the image model, so its OCR
+        needs that model as much as describing pictures does. The other parsers
+        OCR on their own.
+        """
+        return self.describe_images or (self.ocr and self.pdf_parser is PdfParserName.PYMUPDF)
+
     @model_validator(mode="after")
     def overlap_fits_inside_a_chunk(self) -> IngestionConfig:
         """An overlap as large as the chunk advances by almost nothing.
@@ -381,6 +437,14 @@ class ImageDescriptionOverride(BaseModel):
     prompt: str | None = Field(default=None, min_length=1, max_length=4000)
     temperature: float | None = Field(default=None, ge=0.0, le=2.0)
     thinking: ThinkingEffort | None = None
+    min_image_area_percent: float | None = Field(default=None, ge=0.0, le=100.0)
+
+    @field_validator("min_image_area_percent")
+    @classmethod
+    def _not_null(cls, value: float | None, info: ValidationInfo) -> float:
+        if value is None:
+            raise ValueError(f"{info.field_name} cannot be null; omit it to inherit")
+        return value
 
     def applied_to(self, base: ImageDescription) -> ImageDescription:
         return base.model_copy(update=self.model_dump(exclude_unset=True))
@@ -404,6 +468,8 @@ class IngestionOverride(BaseModel):
     llamaparse_tier: LlamaParseTier | None = None
     auto_ocr: bool | None = None
     ocr_language: str | None = Field(default=None, pattern=r"^[a-z]{3}(\+[a-z]{3})*$")
+    pymupdf_output_format: PyMuPDFOutputFormat | None = None
+    pymupdf_remove_headers_footers: bool | None = None
     liteparse_output_format: LiteParseOutputFormat | None = None
     liteparse_dpi: float | None = Field(default=None, ge=72.0, le=600.0)
     max_pages: int | None = Field(default=None, ge=1, le=10000)
@@ -574,6 +640,8 @@ def rag_settings_for(
             liteparse_ocr_language=config.ocr_language,
             liteparse_timeout_seconds=config.parse_timeout_seconds,
             liteparse_auto_ocr=config.auto_ocr,
+            pymupdf_output_format=config.pymupdf_output_format.value,
+            pymupdf_remove_headers_footers=config.pymupdf_remove_headers_footers,
             liteparse_output_format=config.liteparse_output_format.value,
             liteparse_dpi=config.liteparse_dpi,
             liteparse_max_pages=config.max_pages,
@@ -585,7 +653,35 @@ def rag_settings_for(
             docling_table_mode=config.docling_table_mode.value,
         ),
         enable_image_description=config.describe_images,
+        min_image_area_percent=config.image_description.min_image_area_percent,
     )
+
+
+def _chosen_reading_model(config: IngestionConfig) -> UUID:
+    """The model profile that reads this collection's pictures or scans.
+
+    There is no organization default to fall back on, and the model profile
+    service's own refusal speaks of an agent. A collection that switched OCR on
+    under PyMuPDF may not know that this asks for a model at all.
+
+    Raises:
+        BadRequestError: If no model profile is chosen.
+    """
+    chosen = config.image_description.model_profile_id
+    if chosen is not None:
+        return chosen
+    if config.describe_images:
+        message = (
+            "This knowledge base describes pictures and has no model chosen to describe "
+            "them. Choose one under Read by a model in its settings."
+        )
+    else:
+        message = (
+            "This knowledge base reads scanned pages with PyMuPDF, which sends them to a "
+            "model, and has no model chosen. Choose one under Read by a model in its "
+            "settings, or turn OCR off."
+        )
+    raise refused_field("model_profile_id", message)
 
 
 class IngestionConfigService:
@@ -602,7 +698,7 @@ class IngestionConfigService:
     async def resolved_image_model(
         self, organization_id: UUID, config: IngestionConfig
     ) -> str | None:
-        """The `provider:model` image description will use, or `None` if off.
+        """The `provider:model` that reads pictures or scans, or `None` if none does.
 
         Called when a configuration is *set* rather than when it is used, which
         is this platform's habit: a model profile that does not resolve is a
@@ -612,14 +708,14 @@ class IngestionConfigService:
         the transcript of what read a document should not change with it.
 
         Raises:
-            NotFoundError: If the named profile is not this organization's, or
-                image description is on and the organization has no default.
-            BadRequestError: If the profile is not a chat model or has no usable credential.
+            NotFoundError: If the named profile is not this organization's.
+            BadRequestError: If a model reads the documents and none is chosen,
+                or the profile is not a chat model or has no usable credential.
         """
-        if not config.describe_images:
+        if not config.reads_with_model:
             return None
         spec = await ModelProfileService(self.db).resolve_for_organization(
-            organization_id, profile_id=config.image_description.model_profile_id
+            organization_id, profile_id=_chosen_reading_model(config)
         )
         return f"{spec.provider}:{spec.model}"
 
@@ -665,25 +761,25 @@ class IngestionConfigService:
         the organization that owns the document is enough to unseal it.
 
         Raises:
-            BadRequestError: If the configuration asks for image description and
-                the ingestion has no organization to resolve a profile in - a
+            BadRequestError: If the configuration asks a model to read pictures or
+                scans and the ingestion has no organization to resolve a profile in - a
                 document ingested by a connector sync that predates organization
                 stamping, say. Refusing is the point: the alternative is a
                 document indexed with its diagrams silently missing, which looks
                 exactly like a document whose diagrams were never there.
         """
-        if not config.describe_images:
+        if not config.reads_with_model:
             return None
         if organization_id is None:
             raise BadRequestError(
                 message=(
-                    "This collection describes the images in its documents, and this "
+                    "This collection has a model read the images in its documents, and this "
                     "ingestion has no organization to resolve a model profile in."
                 ),
                 details={"model_profile_id": str(config.image_description.model_profile_id)},
             )
         spec = await ModelProfileService(self.db).resolve_for_organization(
-            organization_id, profile_id=config.image_description.model_profile_id
+            organization_id, profile_id=_chosen_reading_model(config)
         )
         return PydanticAIImageDescriber(
             model=spec.build(),
@@ -697,23 +793,41 @@ class IngestionConfigService:
         config: IngestionConfig,
         *,
         task_store: ParserTaskStore | None = None,
+        description_cache: DescriptionCache | None = None,
+        picture_store: PictureStore | None = None,
+        defer_model: bool = False,
     ) -> DocumentProcessor:
         """The parser/chunker pair a document is about to be run through.
+
+        `defer_model` is a preview's parse, which is the parser alone: the model is
+        resolved, so a profile that has gone is still refused, but asked nothing.
+        What it would read is marked for the preview, and read when indexed.
+
+        `description_cache` keeps each picture's description as it arrives and
+        `picture_store` the described pictures; both are used only when the
+        collection describes pictures and the model is asked.
 
         Every credential and address is resolved here, before the document is
         ingested, so a connection that has gone, been turned off or lost its key
         fails before any parsing starts. The queue retries such a failure once,
         as it does a LlamaParse key that is gone.
         """
+        rag_settings = rag_settings_for(
+            config,
+            llamaparse_api_key=await self._llamaparse_key(organization_id, config),
+            ocr_server_url=await self._ocr_server_url(organization_id, config),
+            docling=await self._docling_target(organization_id, config),
+        )
+        describer = await self.build_describer(organization_id, config)
+        asked = describer is not None and not defer_model
+        if describer is not None and defer_model:
+            describer = DeferredDescriber()
         return DocumentProcessor(
-            settings=rag_settings_for(
-                config,
-                llamaparse_api_key=await self._llamaparse_key(organization_id, config),
-                ocr_server_url=await self._ocr_server_url(organization_id, config),
-                docling=await self._docling_target(organization_id, config),
-            ),
-            image_describer=await self.build_describer(organization_id, config),
+            settings=rag_settings,
+            image_describer=describer,
             parser_task_store=task_store,
+            description_cache=description_cache if asked else None,
+            picture_store=picture_store if asked else None,
         )
 
     async def check_llamaparse_secret(

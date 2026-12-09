@@ -4,11 +4,12 @@ Structures used to interface with the RAG feature."""
 
 import uuid
 from enum import StrEnum
-from typing import Any, NewType
+from typing import Any, Literal, NewType
 
 from pydantic import BaseModel, Field, computed_field, model_validator
 
 from app.db.vector_tables import VectorWriterKind
+from app.services.rag._blocks import PageDialect, Span
 
 # The parser-created `Document.id` stamped on every chunk as `parent_doc_id`,
 # distinct from the relational `RAGDocument.id` UUID (which records it separately
@@ -28,6 +29,16 @@ class DocumentImage(BaseModel):
     image_bytes: bytes = b""
     description: str = ""
     mime_type: str = "image/png"
+    kind: Literal["picture"] = "picture"
+    sha256: str = ""
+    bbox: tuple[float, float, float, float] | None = Field(
+        default=None,
+        description=(
+            "Where the picture is drawn, in points from the top left of the page the parser "
+            "measured (PyMuPDF: unrotated; LiteParse: as displayed, rotation applied), the same "
+            "space as the page's `page_size`; None when the parser does not report placements."
+        ),
+    )
 
 
 class DocumentPage(BaseModel):
@@ -38,6 +49,41 @@ class DocumentPage(BaseModel):
     content: str
     parent_doc_id: str | None = None
     images: list[DocumentImage] = Field(default_factory=list)
+    page_size: tuple[float, float] | None = Field(
+        default=None,
+        description="Width and height in points of the page as the parser measured it; None when not reported.",
+    )
+    rotation: int = Field(
+        default=0,
+        exclude=True,
+        description=(
+            "The quarter turns, in degrees clockwise, the page is displayed with when "
+            "`page_size` and its pictures' boxes are measured before them."
+        ),
+    )
+    missing_pictures: int = Field(
+        default=0,
+        ge=0,
+        exclude=True,
+        description="Pictures the page names that the parser could not extract; counted as failed.",
+    )
+    scan_deferred: bool = Field(
+        default=False,
+        exclude=True,
+        description="A scan the model reads when indexed, left unread by a preview parse.",
+    )
+    picture_spans: list[Span] = Field(
+        default_factory=list,
+        exclude=True,
+        description="Where the picture tokens, later their lines, sit in `content`, as offsets.",
+    )
+    dialect: PageDialect = Field(
+        default="markdown",
+        description=(
+            "The syntax the parser wrote `content` in: `markdown` when it emits markdown, "
+            "`text` when the page is plain text with no structure marks."
+        ),
+    )
 
 
 class DocumentPageChunk(DocumentPage):
@@ -88,6 +134,59 @@ class DocumentMetadata(BaseModel):
     additional_info: dict[str, Any] | None = None
 
 
+class PictureOutcome(BaseModel):
+    """How many pictures of a document were given to the describer, and how many of those failed."""
+
+    failed: int = 0
+    total: int = 0
+
+
+class PictureFate(StrEnum):
+    """What became of one picture a parser found."""
+
+    DESCRIBED = "described"
+    FAILED = "failed"
+    TOO_SMALL = "too_small"
+    PENDING = "pending"
+    """Found by a preview parse, which sends nothing to the model: read when indexed."""
+
+
+class PictureRecord(BaseModel):
+    """One picture a parse found: where it is drawn and what the model said about it.
+
+    Kept for the upload preview, which shows each picture beside the page it came
+    from. `bbox` and `page_size` share the parser's coordinate space and are None
+    when the parser does not report placements.
+    """
+
+    page_num: int
+    fate: PictureFate
+    bbox: tuple[float, float, float, float] | None = None
+    page_size: tuple[float, float] | None = None
+    description: str = Field(default="", max_length=4000)
+    scan: bool = Field(
+        default=False,
+        description="The whole page, a scan with no text layer, rather than a picture on it.",
+    )
+
+
+class PictureFailures(BaseModel):
+    """Pictures of a document the description model could not describe."""
+
+    failed: int
+    total: int
+
+
+class IngestionWarnings(BaseModel):
+    """What went wrong without failing the document, kept on its tracking row.
+
+    Only controlled counts, never provider text: the row is read by everyone who
+    can see the knowledge base.
+    """
+
+    image_description: PictureFailures | None = None
+
+
 class Document(BaseModel):
     """A Document object that describes an ingested file."""
 
@@ -95,6 +194,16 @@ class Document(BaseModel):
     pages: list[DocumentPage]
     chunked_pages: list[DocumentPageChunk] | None = None
     metadata: DocumentMetadata
+    picture_outcome: PictureOutcome | None = Field(
+        default=None,
+        exclude=True,
+        description="Pictures whose description failed, of all described; None when none were attempted.",
+    )
+    pictures: list[PictureRecord] = Field(
+        default_factory=list,
+        exclude=True,
+        description="Every picture the parser found, described or not, in page order.",
+    )
 
     @computed_field  # type: ignore[prop-decorator]
     @property
@@ -200,6 +309,12 @@ class IngestionResult(BaseModel):
     collection or its knowledge base was removed while the file was parsed, so
     nothing was written. Trying again cannot succeed, so the worker ends the job
     instead of handing it to a retry (#2561).
+
+    `model_unusable` names the cause of one such refusal: the model that describes
+    pictures cannot be used at all, so a sync that meets it stops instead of
+    meeting it again on every later file.
+
+    `warnings` is what went wrong in a document that still indexed.
     """
 
     status: IngestionStatus = IngestionStatus.NEW
@@ -209,6 +324,8 @@ class IngestionResult(BaseModel):
     chunk_count: int = 0
     replaced_document_id: str | None = None
     refused: bool = False
+    model_unusable: bool = False
+    warnings: IngestionWarnings | None = None
 
 
 class CollectionInfo(BaseModel):

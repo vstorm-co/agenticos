@@ -120,7 +120,7 @@ across the sandbox boundary.
 
 | id | Name | Category | Tools | Scope | Key | Voice |
 |---|---|---|---|---|---|---|
-| `knowledge` | Knowledge search | knowledge | `search_documents` | `knowledge:read` | — | as-is |
+| `knowledge` | Knowledge search | knowledge | `search_documents`, `view_picture` | `knowledge:read` | — | as-is |
 | `skills` | Skills | knowledge | `read_skill_resource` | `knowledge:read` | — | adapted |
 | `context` | Context | knowledge | `list_context`, `read_context` | — | — | as-is |
 | `projects` | Projects | knowledge | `search_projects`, `select_project_context`, `list_project_files`, `read_project_file`, `write_project_file`, `present_project_file` | `projects:read`, `projects:write` | — | as-is |
@@ -347,6 +347,24 @@ ingested earlier needs no re-ingestion.
 | `query_analysis_mode` | `off` | `off`, `multi_query`, `hyde` |
 | `query_analysis_max_variants` | 3 | 1–5 |
 | `parent_context` | `off` | `off`, `window`, `parent` |
+
+`view_picture` — *Open a picture from a document, to look at it and show it to the
+user.*
+
+A described picture reaches the index as
+`<image_description id="…">…</image_description>` inside the chunk where it stood.
+When the tag carries an `id`, the model can pass it to `view_picture`: the picture
+comes back to the model as an image and shows in the chat under its document name
+and page. The same scope as the search applies - a picture from a collection the
+agent is not bound to is reported as not found. A picture that is not PNG, JPEG,
+GIF or WebP is refused, and the run's file quota applies, reserved before the
+picture is read. One run opens at most 8 pictures, and none larger than 10 MiB.
+
+To put a picture into text it writes - an answer, a table cell, an email - the
+model writes `![caption](picture:<id>)` with the same id, without opening it. The
+console draws it for a reader who can read the knowledge base. Written into a
+table's rich text column, the picture is copied into the table, so the table's
+readers see it under the table's grants.
 
 `default_top_k` applies only when the model does not ask for a number itself.
 

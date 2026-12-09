@@ -528,7 +528,7 @@ class TestEffectiveTools:
 
     def test_a_rename_keeps_the_id_and_the_declared_description(self):
         """Half an override is an override: the other half falls back to code."""
-        (tool,) = get("knowledge").effective_tools(
+        tool, _picture = get("knowledge").effective_tools(
             {"search_documents": ToolOverride(name="search_refund_policy")}
         )
 
@@ -548,7 +548,7 @@ class TestEffectiveTools:
         assert shared.always_requires_approval
 
     def test_a_reworded_description_keeps_the_declared_name(self):
-        (tool,) = get("knowledge").effective_tools(
+        tool, _picture = get("knowledge").effective_tools(
             {"search_documents": ToolOverride(description="Look up the refund policy.")}
         )
 
@@ -1103,7 +1103,7 @@ class TestBuilding:
         capability = built[0]
         assert isinstance(capability, Knowledge)
         assert capability.default_top_k == 9
-        assert list(capability.get_toolset().tools) == ["search_documents"]
+        assert list(capability.get_toolset().tools) == ["search_documents", "view_picture"]
 
     def test_sandbox_limits_reach_the_capability_and_default_when_absent(self):
         """Both halves of the config contract: a stated limit is carried, and a
@@ -1181,7 +1181,7 @@ class TestToolsets:
         assert list(WebResearch().get_toolset().tools) == ["web_search"]
 
     def test_knowledge_default_tool_name(self):
-        assert list(Knowledge().get_toolset().tools) == ["search_documents"]
+        assert list(Knowledge().get_toolset().tools) == ["search_documents", "view_picture"]
 
     def test_toolsets_are_built_once_per_instance(self):
         capability = Clock()
