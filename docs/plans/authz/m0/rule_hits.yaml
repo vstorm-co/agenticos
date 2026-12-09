@@ -4941,7 +4941,7 @@ entries:
         shows: "may_edit in a run's listing uses the owner rule, for an active editor, or an edit reach."
   - search: S-13
     file: backend/app/services/artifact.py
-    line: 2051
+    line: 2047
     disposition: rule
     rule_id: R-229
     note: null
@@ -4949,11 +4949,11 @@ entries:
     status: verified
     verified_by: agent:knowledge-verifier
     evidence:
-      - ref: "backend/app/services/artifact.py:2051"
+      - ref: "backend/app/services/artifact.py:2047"
         shows: "The owner passes only after the active membership is read."
   - search: S-11
     file: backend/app/services/artifact.py
-    line: 2566
+    line: 2562
     disposition: rule
     rule_id: R-228
     note: null
@@ -4961,11 +4961,11 @@ entries:
     status: verified
     verified_by: agent:knowledge-verifier
     evidence:
-      - ref: "backend/app/services/artifact.py:2566"
+      - ref: "backend/app/services/artifact.py:2562"
         shows: "The read model reports who may turn auto-consent off."
   - search: S-11
     file: backend/app/services/artifact.py
-    line: 2656
+    line: 2652
     disposition: rule
     rule_id: R-057
     note: >-
@@ -4979,7 +4979,7 @@ entries:
         shows: "list_visible turns edit_scope into the archived reach."
   - search: S-11
     file: backend/app/services/artifact.py
-    line: 3499
+    line: 3495
     disposition: rule
     rule_id: R-228
     note: null
@@ -4987,7 +4987,7 @@ entries:
     status: verified
     verified_by: agent:knowledge-verifier
     evidence:
-      - ref: "backend/app/services/artifact.py:3499"
+      - ref: "backend/app/services/artifact.py:3495"
         shows: "Turning off needs owner or artifacts:edit ALL."
   - search: S-11
     file: backend/app/services/artifact_consent.py

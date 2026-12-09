@@ -2326,7 +2326,7 @@ entries:
         shows: "Scope ALL reaches every row."
       - ref: "backend/app/repositories/artifact.py:234"
         shows: "list_visible passes _editable as the listing's archived_reach."
-      - ref: "backend/app/services/artifact.py:2656"
+      - ref: "backend/app/services/artifact.py:2652"
         shows: "edit_scope is the caller's artifacts:edit scope."
   - id: R-058
     name: "artifact_repo.list_for_agent (a run's reader)"
@@ -7118,7 +7118,7 @@ entries:
     name: artifact auto-consent toggle
     location:
       file: backend/app/services/artifact.py
-      line: 3499
+      line: 3495
       symbol: ArtifactService.set_auto_consent
       anchor: "if not data.enabled and not (owner or ctx.scope_for(Perm.ARTIFACTS_EDIT) is Scope.ALL):"
     area: knowledge
@@ -7140,17 +7140,17 @@ entries:
     status: verified
     verified_by: agent:knowledge-verifier
     evidence:
-      - ref: "backend/app/services/artifact.py:3494"
+      - ref: "backend/app/services/artifact.py:3490"
         shows: "Turning on needs owner and as_themselves."
-      - ref: "backend/app/services/artifact.py:3499"
+      - ref: "backend/app/services/artifact.py:3495"
         shows: "Turning off needs owner or artifacts:edit at scope ALL."
-      - ref: "backend/app/services/artifact.py:2566"
+      - ref: "backend/app/services/artifact.py:2562"
         shows: "The consent read reports may_disable_auto_consent with the same test."
   - id: R-229
     name: artifact _may (a run's reach)
     location:
       file: backend/app/services/artifact.py
-      line: 2051
+      line: 2047
       symbol: _may
       anchor: "if artifact.owner_user_id == user_id:"
     area: knowledge
@@ -7176,11 +7176,11 @@ entries:
     status: verified
     verified_by: agent:knowledge-verifier
     evidence:
-      - ref: "backend/app/services/artifact.py:2048"
+      - ref: "backend/app/services/artifact.py:2044"
         shows: "Every person, owner included, is re-read with member_context first."
-      - ref: "backend/app/services/artifact.py:2050"
+      - ref: "backend/app/services/artifact.py:2046"
         shows: "No active membership: no reach, the owner's own pages included."
-      - ref: "backend/app/services/artifact.py:2051"
+      - ref: "backend/app/services/artifact.py:2047"
         shows: "The owner passes only after the membership read."
       - ref: "backend/app/services/artifact.py:1787"
         shows: "The run's listing sets may_edit by the same owner rule, for an active editor, or an edit reach."

@@ -935,7 +935,7 @@ entries:
         shows: "served requires reads_every_workflow for a log-reading page."
       - ref: "backend/app/services/artifact_consent.py:261"
         shows: "served_many gives the latest version on reads_every_table alone."
-      - ref: "backend/app/services/artifact.py:2667"
+      - ref: "backend/app/services/artifact.py:2663"
         shows: "The console listing uses served_many for each page's current version."
   - id: F-240
     summary: >-
@@ -975,16 +975,16 @@ entries:
           data through open_for_run (:1406). Both added.
         resolved: true
     evidence:
-      - ref: "backend/app/services/artifact.py:2051"
+      - ref: "backend/app/services/artifact.py:2047"
         shows: "owner_user_id == user_id returned True before any membership read; it now follows the read at line 2048."
-      - ref: "backend/app/services/artifact.py:2042"
+      - ref: "backend/app/services/artifact.py:2038"
         shows: "The docstring promises a departed or deactivated member's run keeps no reach."
       - ref: "backend/app/services/artifact.py:1472"
         shows: "Followers are filtered by _may, so a departed owner still passes."
       - ref: "backend/app/services/artifact.py:1447"
         shows: "_served_to served the page's owner the latest version with data=True before any membership read; the membership is now read first, at line 1444."
-      - ref: "backend/app/services/artifact.py:1947"
-        shows: "A comment called the owner shortcut in _may deliberate, member or not; it now says only a run for nobody passes, over a page nobody owns."
+      - ref: "backend/app/services/artifact.py:1931"
+        shows: "A comment beside request_share_with's membership read called the owner shortcut in _may deliberate, member or not; the membership is now read first, before any page is shown."
       - ref: "backend/tests/test_artifact_pages.py:370"
         shows: "The departed-member test uses a stranger, not the owner."
   - id: F-616
