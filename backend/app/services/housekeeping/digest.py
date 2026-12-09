@@ -111,6 +111,9 @@ REASON_TEXT: dict[str, Callable[[Mapping[str, JsonValue]], str]] = {
     "expensive_model": lambda p: (
         f"Costly model, {_counted(_number(p, 'runs'), 'run', 'runs')} in 30 days"
     ),
+    "model_never_used": lambda _: "Never used",
+    "unused": lambda p: f"Unused for {_days(p)}",
+    "unreferenced": lambda _: "Nothing uses it",
 }
 """English reasons for the email, keyed like `housekeeping.reasons` in the console's en.json."""
 

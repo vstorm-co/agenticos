@@ -46,6 +46,9 @@ def test_every_reason_the_console_words_has_english_for_the_email() -> None:
         ("expensive_model", {"runs": 1}, "Costly model, 1 run in 30 days"),
         ("no_run", {"days": True}, "No run in 0 days"),
         ("archived_long", {}, "Archived 0 days"),
+        ("model_never_used", {}, "Never used"),
+        ("unused", {"days": 90}, "Unused for 90 days"),
+        ("unreferenced", {}, "Nothing uses it"),
         ("something_new", {"days": 3}, "To review"),
     ],
 )
