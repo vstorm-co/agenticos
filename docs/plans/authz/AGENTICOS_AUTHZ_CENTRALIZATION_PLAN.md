@@ -306,7 +306,7 @@ which is how F-106, F-107 and F-646 arose.
    | Method | Presence | Today (M0) |
    |---|---|---|
    | `from_request` | in person (always) | carries the flag |
-   | `for_api_key` | in person from `authenticate`; unattended from `context_for_key` (`started_earlier=True`, work the key queued earlier) | carries the flag with `deployment:admin` on both paths; the deferred path is not recorded in M0 (CS-006 is classified `request` only) |
+   | `for_api_key` | in person from `authenticate`; unattended from `context_for_key` (`started_earlier=True`, work the key queued earlier) | carries the flag with `deployment:admin` on both paths; the deferred path is F-108 (#3973), pinned by M-WF-064 |
    | `for_job` | unattended (always) | no flag |
    | `for_trigger_fire` | unattended (always) | no flag |
    | `for_workflow_dispatch` | unattended (always) | carries the flag (F-107) |
@@ -518,8 +518,13 @@ that prevents regression.
   `channels/prompts.linked_member` and similar).
 - Before the move, confirm each moved constructor is pinned by the M0 matrices by
   mutation, as M0 did for its cases: break it, run the matrices, expect a failure.
-  `acting_member` is named by no matrix and is covered at most indirectly (agent
-  tools, `app_tasks.yaml` `P-REMOVED-MIDRUN`); add cases where the mutation survives.
+  A sweep on 2026-12-09 (18 mutations over the constructors above) found three
+  that no case caught, now pinned in M0: `acting_member` (M-RUN-106 to 109),
+  `job_context`'s key branch (M-EVL-067) and `_caller`'s `deployment:admin` branch
+  (M-WF-064, F-108). Two surviving mutations are not gaps: `_principal_context`'s
+  `get_active` repeats the `user.is_active` check just before it, and
+  `agent_context`'s `grants` has no caller that passes any. Re-run the sweep on the
+  M1 branch before and after the move.
 - Only `PrincipalService` is exported from `app.services.authz`.
 - Split into stacked PRs if the diff is too large to review (≈90 callers, ≈50 test
   files, some patching by module path): the `access.py` origins first, then
