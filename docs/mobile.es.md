@@ -1,5 +1,5 @@
 ---
-source_sha: "665543487a42"
+source_sha: "496e2fd41ae1"
 ---
 
 # La app del móvil { #the-phone-app }
@@ -222,6 +222,15 @@ mensaje nuevo. Con la app bloqueada no se adjunta nada.
   navegación y de vuelta para cerrarla. El menú sigue al dedo; suéltalo pasada
   la mitad, o deslízalo rápido, y termina el movimiento. El lienzo de workflows
   y todo lo que está desplazado hacia un lado conservan su propio arrastre.
+- **Consentimiento antes del primer mensaje.** La app del móvil pregunta una
+  vez por cuenta, antes de enviar nada a un modelo. La pregunta nombra los
+  proveedores de IA y los modelos configurados en tu organización. El campo de
+  mensaje se abre después de aceptar, y la aceptación queda guardada en la
+  cuenta, así que una reinstalación o un segundo móvil no vuelven a preguntar.
+  Consulta la [protección de datos](data-protection.md#what-leaves-the-deployment).
+- **Denunciar y bloquear.** La bandera bajo un mensaje
+  [lo denuncia](governance.md#reported-messages) y puede bloquear a un
+  compañero.
 - **Botones redondos y hojas.** Los botones de la barra superior son redondos y
   flotan sobre la página, y su borde aparece solo cuando la página pasa por
   debajo. Una hoja tiene el botón de cerrar a la izquierda y el título centrado.

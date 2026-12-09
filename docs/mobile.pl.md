@@ -1,5 +1,5 @@
 ---
-source_sha: "665543487a42"
+source_sha: "496e2fd41ae1"
 ---
 
 # Aplikacja na telefon { #the-phone-app }
@@ -216,6 +216,15 @@ nie jest dołączane, gdy aplikacja jest zablokowana.
   nawigację, i z powrotem, żeby ją zamknąć. Menu idzie za palcem; puść je za
   połową drogi albo szybko machnij, a dokończy ruch. Kanwa workflow i wszystko,
   co jest przewinięte w bok, zachowują własne przeciąganie.
+- **Zgoda przed pierwszą wiadomością.** Aplikacja na telefon pyta raz na
+  konto, zanim cokolwiek trafi do modelu. Pytanie wymienia dostawców AI i modele
+  skonfigurowane w organizacji. Pole wiadomości otwiera się po wyrażeniu zgody,
+  a zgoda jest zapisana przy koncie, więc ponowna instalacja albo drugi telefon
+  nie pytają znowu. Zobacz
+  [ochronę danych](data-protection.md#what-leaves-the-deployment).
+- **Zgłaszanie i blokowanie.** Flaga pod wiadomością
+  [zgłasza ją](governance.md#reported-messages) i może zablokować członka
+  zespołu.
 - **Okrągłe przyciski i arkusze.** Przyciski górnego paska są okrągłe i unoszą się
   nad stroną, a krawędź paska pojawia się dopiero, gdy strona pod niego wjedzie.
   Arkusz ma przycisk zamknięcia po lewej i tytuł na środku. Stuknij linię nad
