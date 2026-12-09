@@ -1,5 +1,6 @@
 "use client";
 
+import { UsageCard } from "@/components/housekeeping";
 import { RoutineOptions } from "@/components/triggers/routine-options";
 
 import { FailurePolicyField } from "@/components/triggers/failure-policy-field";
@@ -341,6 +342,7 @@ export function WatchDialog({
           />
         }
       >
+        {watch && <UsageCard resourceType="watch" resourceId={watch.id} />}
         <div hidden={!watch && step !== "configure"} className="space-y-4">
           <WatchAgentFields
             agentId={draft.agentId}
