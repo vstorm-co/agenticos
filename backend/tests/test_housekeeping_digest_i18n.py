@@ -4,9 +4,13 @@ import json
 import re
 from pathlib import Path
 from typing import Any
+from unittest.mock import MagicMock
 
 import pytest
 
+from app.db.models.notification import NotificationEventType
+from app.services.email.service import EmailKey
+from app.services.email.templates import render_email
 from app.services.housekeeping import digest_i18n
 from app.services.housekeeping.digest_i18n import (
     LOCALES,
@@ -19,7 +23,9 @@ from app.services.housekeeping.digest_i18n import (
     plural_category,
     reason,
     type_line,
+    with_email_phrases,
 )
+from app.services.notification_delivery import NotificationDeliveryService
 
 MESSAGES = Path(__file__).resolve().parents[2] / "frontend" / "messages"
 
@@ -124,3 +130,74 @@ def test_a_locale_missing_a_phrase_reads_it_in_english(monkeypatch: pytest.Monke
     assert phrase("pl", "by_type") == "By type"
     assert reason("pl", "never_published", {}) == "Never published"
     assert type_line("pl", "agent", 1) == "Agents 1"
+
+
+# A digest as it was stored before its sentences were: counts and formatted amounts only.
+_STORED_WITHOUT_SENTENCES: dict[str, Any] = {
+    "wording": "housekeeping_digest",
+    "org_name": "Acme",
+    "count": 2,
+    "saving": "12.50",
+    "personal_phrase": "2 things",
+    "org_phrase": "3 things",
+    "reported_saving": "$12.50",
+    "amounts": True,
+    "items": [
+        {
+            "resource_type": "agent",
+            "resource_id": "a1",
+            "name": "Helpdesk",
+            "reason": "Not called in 31 days",
+            "item_saving": "$10.00",
+        },
+        {
+            "resource_type": "routine",
+            "resource_id": "r1",
+            "name": "Daily digest",
+            "reason": "Nobody reads the output",
+            "item_saving": "",
+        },
+    ],
+    "types": [{"label": "Agents 1", "count": 1, "url": "https://console.example/agents"}],
+    "organization": True,
+    "org_count": 3,
+    "org_saving": "",
+    "org_types": [{"label": "Agents 3", "count": 3, "org_url": "https://console.example/agents"}],
+    "keeps_expiring": 1,
+    "dashboard_url": "https://console.example/dashboard",
+    "app_name": "AgenticOS",
+}
+
+
+def _mailed(context: dict[str, Any]) -> dict[str, Any]:
+    notification = MagicMock(
+        event_type=NotificationEventType.HOUSEKEEPING_DIGEST.value, render_context=context
+    )
+    key, mailed = NotificationDeliveryService(MagicMock())._render(
+        notification, recipient=MagicMock(is_app_admin=False), role="owner"
+    )
+    assert key is EmailKey.HOUSEKEEPING_DIGEST
+    return mailed
+
+
+def test_a_digest_stored_before_its_sentences_is_mailed_in_english() -> None:
+    subject, html, text = render_email("housekeeping_digest", _mailed(_STORED_WITHOUT_SENTENCES))
+
+    assert "[[" not in subject + html + text
+    assert "You have 2 things to review in Acme, worth about $12.50 a month." in text
+    assert "3 things to review across the organization." in text
+    assert "Helpdesk: Not called in 31 days (about $10.00 a month)" in text
+    assert "Daily digest: Nobody reads the output\n" in text
+    assert 'lang="en"' in html
+
+
+def test_an_organization_digest_stored_before_its_sentences_counts_nothing_personal() -> None:
+    stored = {**_STORED_WITHOUT_SENTENCES, "wording": "housekeeping_digest_org", "count": 3}
+
+    assert with_email_phrases(stored)["t_intro"] == phrase("en", "intro", org="Acme", count=0)
+
+
+def test_a_digest_stored_with_its_sentences_is_mailed_as_written() -> None:
+    stored = {**_STORED_WITHOUT_SENTENCES, "lang": "pl", "t_subject": "Porządki w Acme"}
+
+    assert _mailed(stored) == stored

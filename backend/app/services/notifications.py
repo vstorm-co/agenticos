@@ -2161,7 +2161,7 @@ class NotificationService:
         written; this week's occurrence already written for the reader writes nothing.
         """
         # Imported here: the housekeeping package imports this module.
-        from app.services.housekeeping.digest_i18n import phrase
+        from app.services.housekeeping.digest_i18n import email_phrases, item_saving_line
 
         locale = digest.locale
         organization = digest.organization or HousekeepingDigestOrganization(
@@ -2183,14 +2183,6 @@ class NotificationService:
 
         def things_to(number: int) -> str:
             return f"{number} {'thing' if number == 1 else 'things'}" if number else ""
-
-        def said(key: str, **values: int | str) -> str:
-            return phrase(locale, key, org=digest.organization_name, **values)
-
-        def counted(key: str, number: int, usd: Decimal | None) -> str:
-            if usd is None:
-                return said(key, count=number)
-            return said(f"{key}_saving", count=number, amount=amount(usd))
 
         summary = (
             f"Housekeeping: {things_to(count)} to review in {digest.organization_name}"
@@ -2221,11 +2213,9 @@ class NotificationService:
                         "name": item.name,
                         "reason": item.reason,
                         "item_saving": amount(item.estimated_monthly_usd),
-                        "item_saving_line": said(
-                            "item_saving", amount=amount(item.estimated_monthly_usd)
-                        )
-                        if item.estimated_monthly_usd is not None
-                        else "",
+                        "item_saving_line": item_saving_line(
+                            locale, amount(item.estimated_monthly_usd)
+                        ),
                     }
                     for item in digest.items
                 ],
@@ -2242,19 +2232,16 @@ class NotificationService:
                 "keeps_expiring": organization.keeps_expiring,
                 "dashboard_url": absolute_context_url(dashboard),
                 "app_name": settings.PROJECT_NAME,
-                "t_subject": said("subject"),
-                "t_heading": said("heading"),
-                "t_intro": counted("intro", digest.count, digest.estimated_monthly_usd),
-                "t_first": said("first"),
-                "t_by_type": said("by_type"),
-                "t_across": said("across"),
-                "t_org_line": counted(
-                    "org_count", organization.count, organization.estimated_monthly_usd
+                **email_phrases(
+                    locale,
+                    org=digest.organization_name,
+                    count=digest.count,
+                    saving=amount(digest.estimated_monthly_usd),
+                    org_count=organization.count,
+                    org_saving=amount(organization.estimated_monthly_usd),
+                    keeps_expiring=organization.keeps_expiring,
+                    app=settings.PROJECT_NAME,
                 ),
-                "t_keeps": said("keeps", count=organization.keeps_expiring),
-                "t_open": said("open"),
-                "t_paste": said("paste"),
-                "t_footer": said("footer", app=settings.PROJECT_NAME),
             },
             organization_id=organization_id,
             channels={NotificationChannel.IN_APP, NotificationChannel.EMAIL},

@@ -147,6 +147,93 @@ def phrase(locale: str, key: str, **values: int | str) -> str:
     return format_message(phrases.get(locale) or phrases["en"], locale, values)
 
 
+def item_saving_line(locale: str, amount: str) -> str:
+    """What one item would save, or nothing when its amount is hidden or unknown."""
+    return phrase(locale, "item_saving", amount=amount) if amount else ""
+
+
+def email_phrases(
+    locale: str,
+    *,
+    org: str,
+    count: int,
+    saving: str,
+    org_count: int,
+    org_saving: str,
+    keeps_expiring: int,
+    app: str,
+) -> dict[str, str]:
+    """The email's sentences, under the `t_*` names its template reads.
+
+    `saving` and `org_saving` are amounts already formatted in the reporting
+    currency, empty when the reader may not see spending or there is none.
+    """
+
+    def said(key: str, **values: int | str) -> str:
+        return phrase(locale, key, org=org, **values)
+
+    def counted(key: str, number: int, amount: str) -> str:
+        if not amount:
+            return said(key, count=number)
+        return said(f"{key}_saving", count=number, amount=amount)
+
+    return {
+        "t_subject": said("subject"),
+        "t_heading": said("heading"),
+        "t_intro": counted("intro", count, saving),
+        "t_first": said("first"),
+        "t_by_type": said("by_type"),
+        "t_across": said("across"),
+        "t_org_line": counted("org_count", org_count, org_saving),
+        "t_keeps": said("keeps", count=keeps_expiring),
+        "t_open": said("open"),
+        "t_paste": said("paste"),
+        "t_footer": said("footer", app=app),
+    }
+
+
+def with_email_phrases(context: Mapping[str, JsonValue]) -> dict[str, JsonValue]:
+    """A stored digest's email context, with its sentences.
+
+    A digest written before the sentences were stored with it has none, and its
+    template would print the placeholders, so it gets them in English, rebuilt
+    from the counts and formatted amounts it does hold.
+    """
+    if "t_subject" in context:
+        return dict(context)
+    personal = context.get("wording") != "housekeeping_digest_org"
+    items = context.get("items")
+    org = context.get("org_name")
+    app = context.get("app_name")
+    return {
+        **context,
+        "lang": DEFAULT_LOCALE,
+        "items": [
+            {
+                **item,
+                "item_saving_line": item_saving_line(DEFAULT_LOCALE, _text(item, "item_saving")),
+            }
+            for item in (items if isinstance(items, list) else [])
+            if isinstance(item, dict)
+        ],
+        **email_phrases(
+            DEFAULT_LOCALE,
+            org=org if isinstance(org, str) else "",
+            count=_number(context, "count") if personal else 0,
+            saving=_text(context, "reported_saving") if personal else "",
+            org_count=_number(context, "org_count"),
+            org_saving=_text(context, "org_saving"),
+            keeps_expiring=_number(context, "keeps_expiring"),
+            app=app if isinstance(app, str) else "",
+        ),
+    }
+
+
+def _text(values: Mapping[str, JsonValue], key: str) -> str:
+    value = values.get(key)
+    return value if isinstance(value, str) else ""
+
+
 REASONS: dict[str, dict[ConsoleLocale, str]] = {
     "output_unread": {
         "en": "Nobody reads the output",
