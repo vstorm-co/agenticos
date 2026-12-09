@@ -40,6 +40,7 @@ from app.db.models.agent import Agent, AgentVersion
 from app.db.models.agent_run import AgentRun, RunStatus, RunSurface, ToolApproval
 from app.db.models.case_generation import CaseOrigin
 from app.db.models.conversation import Conversation, Message
+from app.db.models.conversation_task import ConversationTask
 from app.db.models.dataset import Dataset, DatasetCase
 from app.db.models.organization import OrganizationMember
 from app.db.models.organization_secret import OrganizationSecret
@@ -47,9 +48,11 @@ from app.db.models.project import Project
 from app.db.models.resource_grant import Visibility
 from app.db.models.run_manifest import RunManifest
 from app.db.models.user import User
+from app.repositories import agent_run as run_repo
 from app.repositories import conversation_repo, skill_usage_repo
 from app.repositories.agent_run import RunFilters
 from app.schemas.agent_trigger import TriggerCreate
+from app.schemas.conversation_task import StartConversationTask
 from app.schemas.dataset import DatasetCaseContent, DatasetCaseFromMessage, DatasetCreate
 from app.schemas.skill_usage import SkillUseRecord
 from app.services import live_turn
@@ -63,6 +66,7 @@ from app.services.chat_cost_visibility import ChatCostVisibilityService
 from app.services.chatgpt_plan import VaultChatGPTCredentials
 from app.services.console_experience import ConsoleExperienceService
 from app.services.conversation import ConversationService
+from app.services.conversation_tasks import ConversationTaskService
 from app.services.dataset import DatasetService
 from app.services.openai_codex import VaultCodexCredentials
 from app.services.organization_secret import OrganizationSecretService
@@ -1464,6 +1468,99 @@ async def _(w: World) -> Outcome:
             raise
 
     return await outcome(resumed)
+
+
+# CS-003 through acting_member: ConversationTaskService.authority, which the worker
+# calls before it runs a queued background topic, rebuilds the person who started it.
+
+
+async def _member_of_a(w: World, principal: str, role: OrgRoleName) -> None:
+    """A mid-run principal: a fresh org A account holding `role` until the case changes it."""
+    user = User(
+        id=uuid.uuid4(),
+        email=f"{uuid.uuid4().hex}@example.com",
+        hashed_password="x",
+        is_active=True,
+    )
+    w.db.add(user)
+    await w.db.flush()
+    w.db.add(OrganizationMember(organization_id=w.org_a.id, user_id=user.id, role=role.value))
+    await w.db.flush()
+    w.users[principal] = user
+
+
+async def _queued_topic(w: World, starter: str) -> ConversationTask:
+    """A background topic `starter` queued from their own web chat run.
+
+    The agent is P-OWNER's, org-visible and published with the `background_tasks`
+    capability, so every starter here may run it and start the topic.
+    """
+    agent = await w.agent("P-OWNER", ORG)
+    version = await w.db.get(AgentVersion, agent.current_version_id)
+    assert version is not None
+    version.spec = {**version.spec, "capabilities": [{"id": "background_tasks"}]}
+    await w.db.flush()
+    person = w.users[starter]
+    chat = await conversation_repo.create_conversation(
+        w.db, organization_id=w.org_a.id, user_id=person.id, title="Release planning"
+    )
+    source = await run_repo.create_run(
+        w.db,
+        organization_id=w.org_a.id,
+        agent_id=agent.id,
+        agent_version_id=version.id,
+        user_id=person.id,
+        conversation_id=chat.id,
+        surface="web",
+        model_label="test-model",
+        provider="test",
+        started_at=datetime.now(UTC),
+    )
+    started = await ConversationTaskService(w.db).start(
+        await w.setup_ctx(starter),
+        source_run_id=source.id,
+        tool_call_id="delegate-1",
+        request=StartConversationTask(
+            title="Export bug", prompt="Investigate the export bug in a fresh topic."
+        ),
+    )
+    row = await w.db.get(ConversationTask, started.id)
+    assert row is not None
+    return row
+
+
+async def _task_authority(w: World, principal: str, task: ConversationTask) -> Outcome:
+    """Whether the worker may run `task` as the person who started it, as they are now."""
+    w.acted_as.add(principal)
+    return await outcome(lambda: ConversationTaskService(w.db).authority(task))
+
+
+@case("M-RUN-106")
+async def _(w: World) -> Outcome:
+    task = await _queued_topic(w, "P-MEMBER")
+    return await _task_authority(w, "P-MEMBER", task)
+
+
+@case("M-RUN-107")
+async def _(w: World) -> Outcome:
+    await _member_of_a(w, "P-REMOVED-MIDRUN", OrgRoleName.MEMBER)
+    task = await _queued_topic(w, "P-REMOVED-MIDRUN")
+    await w.remove("P-REMOVED-MIDRUN")
+    return await _task_authority(w, "P-REMOVED-MIDRUN", task)
+
+
+@case("M-RUN-108")
+async def _(w: World) -> Outcome:
+    await _member_of_a(w, "P-DEMOTED-MIDRUN", OrgRoleName.MEMBER)
+    task = await _queued_topic(w, "P-DEMOTED-MIDRUN")
+    await w.set_role("P-DEMOTED-MIDRUN", OrgRoleName.VIEWER)
+    return await _task_authority(w, "P-DEMOTED-MIDRUN", task)
+
+
+@case("M-RUN-109")
+async def _(w: World) -> Outcome:
+    task = await _queued_topic(w, "P-APP-ADMIN-MEMBER")
+    return await _task_authority(w, "P-APP-ADMIN-MEMBER", task)
 
 
 @pytest.mark.parametrize("case_id", list(MATRIX))

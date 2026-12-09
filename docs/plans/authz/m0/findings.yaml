@@ -472,6 +472,50 @@ entries:
           follow_ups.py:60 spawn_after_commit, telephony/runtime.py:700 token-less
           caller); the evidence refs show what they say.
         resolved: true
+  - id: F-108
+    summary: >-
+      Work queued through an app admin's OAuth token whose grant carries
+      deployment:admin keeps the app admin bypass at every later step.
+      context_for_key rebuilds such work's context through _caller, the code a
+      live key request uses, and started_earlier only relaxes expiry, so the
+      rebuilt context carries is_app_admin with nobody acting (every permission
+      the token's grant names, at ALL), against the
+      maintainer decision (2026-12-04): every workflow step of a run the token
+      started (the dispatcher replaces the starter's context with the key's), a
+      queued API run, job_context's key branch, the queued project workspace and
+      portable transfers, the embedding probe and the run project workspace.
+      personal_mcp_context also rebuilds through _caller mid-run and keeps the
+      flag the same way.
+      F-107 lists the session-started deferred paths; this is the key-started
+      counterpart, missed because CS-006 was classified as a live request site
+      only. Structural fix: M2, where _caller passes presence to the principal
+      service and started_earlier counts as unattended.
+    source_ids: [CS-006, M-WF-064]
+    severity: consistency
+    issue: pending
+    fix_policy: separate_pr
+    filled_by: agent:m0-gaps-filler
+    status: draft
+    disagreements:
+      - by: agent:m0-gaps-verifier
+        field: evidence
+        note: "The new personal_mcp_context sentence in summary has no evidence ref. The claim is right: api_key.py:449 rebuilds through _caller (no started_earlier) and api_key.py:486 sets the flag; add a ref to api_key.py:449. Everything else in the entry I agree with, and the existing refs show what they say."
+        resolved: true
+    evidence:
+      - ref: "backend/app/services/api_key.py:436"
+        shows: "context_for_key rebuilds the context through _caller with started_earlier=True."
+      - ref: "backend/app/services/api_key.py:486"
+        shows: "_caller carries is_app_admin whenever the grant holds deployment:admin, on every path."
+      - ref: "backend/app/services/workflow_execution/dispatcher.py:379"
+        shows: "Every workflow step of a key-started run takes the key's rebuilt context."
+      - ref: "backend/app/services/api_runs.py:282"
+        shows: "A queued API run started with a key takes the key's rebuilt context."
+      - ref: "backend/app/services/api_key.py:532"
+        shows: "job_context's key branch returns the key's rebuilt context, flag included."
+      - ref: "backend/app/services/api_key.py:449"
+        shows: "personal_mcp_context rebuilds the context mid-run through _caller, without started_earlier, so it carries the flag too."
+      - ref: "backend/app/core/permissions.py:791"
+        shows: "The flag replaces the role with every permission."
   - id: F-501
     summary: >-
       The coding agent capability still hands the bound API key (Anthropic or

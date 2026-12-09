@@ -1,4 +1,4 @@
-# Fixed by M2: migrate construction sites (14)
+# Fixed by M2: migrate construction sites (15)
 
 Each is a place that builds a caller's context its own way, mostly the 2026-12-04
 pattern "the request accepts the app admin bypass, the queued work refuses
@@ -15,6 +15,7 @@ unless one becomes urgent.
 | F-105 (#3875) | any | Docstring names two publisher-fallback setters; there are four |
 | F-106 (#3876) | channels/voice (web chat socket) | A live socket drops is_app_admin |
 | F-107 (#3877) | all deferred-work sites | Deferred work carries the bypass (also fixes F-631, F-210) |
+| F-108 (pending) | all deferred-work sites (API keys) | Work a deployment-admin token queued carries the bypass |
 | F-204 (#3878) | routines/triggers (or #3433) | Standing consent accepted through the bypass, dropped at fire |
 | F-206 (#3879) | channels/voice | Auto participation enabled through the bypass, analysis refused |
 | F-210 (#3880) | routines/triggers | Keyed run compares key vs user-row is_app_admin |

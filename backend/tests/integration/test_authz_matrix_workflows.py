@@ -22,7 +22,7 @@ propagated) is `principal_revoked`.
 
 import uuid
 from collections.abc import Awaitable, Callable
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from itertools import pairwise
 from typing import Literal
 from uuid import UUID
@@ -32,7 +32,7 @@ import pytest
 from sqlalchemy import select
 
 from app.core.exceptions import NotFoundError
-from app.core.permissions import AuthContext, OrgRoleName, Perm
+from app.core.permissions import DEPLOYMENT_ADMIN_SCOPE, AuthContext, OrgRoleName, Perm
 from app.db.models.agent_run import AgentRun, RunStatus, RunSurface
 from app.db.models.organization import OrganizationMember
 from app.db.models.project import Project
@@ -46,6 +46,7 @@ from app.db.models.workflow_run import (
     WorkflowRun,
     WorkflowRunMode,
 )
+from app.repositories import oauth_repo
 from app.repositories import workflow_approval as approval_repo
 from app.schemas.api_key import ApiKeyCreate
 from app.schemas.workflow import WorkflowPublish, WorkflowUpdate
@@ -508,6 +509,40 @@ async def _(w: World) -> Outcome:
 async def _(w: World) -> Outcome:
     workflow = await _workflow(w, "P-OWNER", PRIVATE)
     ctx = await w.ctx("P-APP-ADMIN-MEMBER")
+    run = await WorkflowExecutionService(w.db).start(ctx, workflow.id)
+    return await _dispatched(w, run.id, await _entry_node_run(w, run.id))
+
+
+async def _deployment_admin_token(w: World, *scopes: Perm) -> str:
+    """An OAuth access token for P-APP-ADMIN-MEMBER whose grant carries deployment:admin."""
+    granted = [DEPLOYMENT_ADMIN_SCOPE, *(scope.value for scope in scopes)]
+    admin = w.users["P-APP-ADMIN-MEMBER"]
+    client = await oauth_repo.create_client(
+        w.db, client_id=f"client-{uuid.uuid4().hex[:6]}", info={"client_name": "Claude"}
+    )
+    grant = await oauth_repo.create_grant(
+        w.db,
+        client_id=client.client_id,
+        user_id=admin.id,
+        organization_id=w.org_a.id,
+        scopes=granted,
+    )
+    return await ApiKeyService(w.db).issue_for_grant(
+        grant_id=grant.id,
+        organization_id=w.org_a.id,
+        user_id=admin.id,
+        client_name="Claude",
+        scopes=granted,
+        expires_at=datetime.now(UTC) + timedelta(hours=1),
+    )
+
+
+@case("M-WF-064")
+async def _(w: World) -> Outcome:
+    workflow = await _workflow(w, "P-OWNER", PRIVATE)
+    raw = await _deployment_admin_token(w, Perm.WORKFLOWS_VIEW, Perm.WORKFLOWS_RUN)
+    ctx = await w.authenticate_key(raw, as_principal="P-KEY-DEPLOYMENT-ADMIN")
+    assert ctx.is_app_admin and ctx.api_key_id is not None
     run = await WorkflowExecutionService(w.db).start(ctx, workflow.id)
     return await _dispatched(w, run.id, await _entry_node_run(w, run.id))
 

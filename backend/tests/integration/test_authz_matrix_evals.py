@@ -445,6 +445,46 @@ async def _(w: World) -> Outcome:
     return await _queued_eval(w, demote=False)
 
 
+async def _queued_eval_by_key(w: World) -> Outcome:
+    """The worker's run of an eval P-BUILDER started through their own full-access key.
+
+    The run records the key, so the worker rebuilds its context through job_context's
+    key branch (context_for_key), not the starter's membership.
+    """
+    agent = await w.agent("P-OWNER", ORG)
+    dataset = await _dataset(w)
+    builder = await w.setup_ctx("P-BUILDER")
+    keys = ApiKeyService(w.db)
+    presets = {preset.id: preset.scopes for preset in keys.scope_catalog(builder).presets}
+    created = await keys.create(
+        builder, ApiKeyCreate(name="P-KEY-BUILDER-FULL", scopes=presets["full_access"])
+    )
+    ctx = await w.authenticate_key(created.key, as_principal="P-KEY-BUILDER-FULL")
+    run = await EvalRunService(w.db).start(ctx, agent.id, EvalRunRequest(dataset_id=dataset.id))
+    admitted = await w.db.get(EvalRun, run.id)
+    assert admitted is not None and admitted.created_by_api_key_id == created.id
+    model = Model(w.db)
+
+    async def execute(runner: AgentRunnerService, *args: Any, **kwargs: Any) -> Any:
+        return await model.execute(runner, *args, **kwargs)
+
+    with (
+        patch.object(AgentRunnerService, "execute", new=execute),
+        patch("app.services.eval_run_worker.settings.EVAL_RUN_CONCURRENCY", 1),
+    ):
+        await EvalRunWorker(run.id, w.org_a.id, sessions=_sessions(w), sleep=AsyncMock()).run()
+    stored = await w.db.get(EvalRun, run.id)
+    assert stored is not None
+    await w.db.refresh(stored)
+    assert stored.status == "completed", (stored.status, stored.error)
+    return "allowed"
+
+
+@case("M-EVL-067")
+async def _(w: World) -> Outcome:
+    return await _queued_eval_by_key(w)
+
+
 # R-110 EvalSuiteService._editable, reached through POST /agents/{id}/eval-suites
 
 
