@@ -1898,6 +1898,7 @@ READS = {
     "get_skill_check",
 }
 WRITES = {
+    "archive_skill",
     "start_skill_update_check",
     "start_skill_catch_up",
     "return_skill_fork_to_main",

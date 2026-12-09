@@ -1,5 +1,5 @@
 ---
-source_sha: "8fb7843122ef"
+source_sha: "0cc6e46b0d63"
 ---
 
 # MCP — die Tools, die hier niemand schreiben muss { #mcp-the-tools-nobody-here-has-to-write }
@@ -1618,7 +1618,7 @@ Verbindungsprüfungen aktualisieren erkannte Tools und den Status. Deshalb warte
 | `create_agent_draft`, `update_agent_draft`, `test_agent_draft` | `agents:edit` |
 | `list_sandbox_connections`, `list_sandbox_runtimes`, `get_sandbox_policy` | `connections:view` |
 | `list_org_connections` | `mcp:manage` |
-| `list_mcp_connection_tools`, `get_mcp_connection_tool` | `mcp:manage` (Organisation); eigene persönliche Verbindungen (Schlüssel: `agents:run`) |
+| `list_mcp_connection_tools`, `get_mcp_connection_tool` | `mcp:manage` (Organisation); eigene persönliche Verbindungen (Schlüssel: `agents:run` und `personal:consent` oder Ihr eigener privater Chat) |
 | `publish_agent` | `agents:publish` auf diesem Agent |
 | `discard_agent_draft` | `agents:edit`, für Ihren eigenen, nie veröffentlichten Entwurf |
 | `run_agent` | `agents:run` |
@@ -1656,6 +1656,14 @@ Verbindungsprüfungen aktualisieren erkannte Tools und den Status. Deshalb warte
 | `estimate_knowledge_draft`, `draft_knowledge_topic` | `runs:view` und Bearbeitungszugriff auf die Wissensdatenbank des Themas |
 | `list_watches`, `delete_watch` | eigene Beobachtungen des Aufrufers |
 | `create_watch`, `update_watch` | die Person selbst - angemeldet, über einen von ihr ausgestellten Schlüssel oder ein MCP-Token oder in ihrem privaten Chat; `agents:run` bei der Agentenwahl |
+| `list_housekeeping_suggestions` | — (listet nur, womit der Aufrufer etwas tun darf; Beträge brauchen `runs:view` oder `budgets:manage`) |
+| `archive_agent` | `agents:edit` auf diesem Agent |
+| `archive_routine` | wer die Routine angelegt hat, oder `agents:edit` auf ihrem Agent |
+| `archive_knowledge_base`, `update_knowledge_source` | Schreibzugriff auf diese Wissensdatenbank |
+| `archive_skill` | `skills:edit` auf diesem Skill |
+| `archive_workflow` | `workflows:edit` auf diesem Workflow |
+| `archive_mcp_connection` | `mcp:manage` (Organisation); eigene persönliche Verbindungen (Schlüssel: `agents:run` und `personal:consent` oder Ihr eigener privater Chat) |
+| `keep_resource` | der Zugriff, der den Vorschlag zur Ressource zeigt |
 
 Das Plattform-Tool `read_conversation` lässt durch Guardrails abgelehnte Züge
 und zitierte Antwortauszüge aus. `list_conversations` lässt Unterhaltungen mit
@@ -1670,6 +1678,17 @@ wie eine Konsolenroute. Es sind die eigenen Aktionen des
 Prüfungen, und der Architekt nutzt die ändernden nur auf Bitte. Auch ein
 MCP-Client kann Sitzungen starten, übernehmen, veröffentlichen und beenden; dort
 tritt die eigene Freigabeabfrage des Clients an die Stelle der Karte des Architekten.
+
+Die Aufräum-Tools arbeiten mit den Vorschlägen des
+[Aufräumens](governance.md#housekeeping). `list_housekeeping_suggestions` liest
+sie; die Archiv-Tools, `update_knowledge_source` und `keep_resource` fragen bei
+jedem Aufruf nach Freigabe, auch mit stehender Zustimmung, ebenso
+`update_routine`, `update_watch` und `update_eval_suite`, die eine Routine, eine
+Beobachtung oder eine Eval-Suite pausieren. Kein Aufräum-Tool löscht: ein
+Vorschlag zum Löschen wird in der Konsole umgesetzt. Wie die Verbessern-Tools
+antworten die Routen für Vorschläge, Behalten und das Archivieren von
+MCP-Servern dem Architekten in der App und einem per OAuth angemeldeten
+MCP-Client, nicht einem API-Schlüssel der Organisation.
 
 Die Suche mit `list_projects` liefert nur Projekt-IDs und Namen.
 `get_project` liest die Anweisungen und Konfiguration eines ausgewählten Projekts.

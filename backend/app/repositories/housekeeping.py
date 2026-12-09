@@ -656,6 +656,15 @@ def resource_name(row: HousekeepingResource) -> str:
     return row.name or ""
 
 
+def resource_parent(row: HousekeepingResource) -> UUID | None:
+    """The resource a routine, an eval suite or a skill fork is addressed under."""
+    if isinstance(row, AgentTrigger | EvalSuite):
+        return row.agent_id
+    if isinstance(row, SkillFork):
+        return row.skill_id
+    return None
+
+
 async def spend_since(
     db: AsyncSession,
     *,

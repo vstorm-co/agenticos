@@ -1,10 +1,15 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { NextIntlClientProvider } from "next-intl";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+
+import { apiClient } from "@/lib/api-client";
 
 import messages from "../../../messages/en.json";
 import { ApprovalDetails, ToolMark } from "./approval-request";
+
+vi.mock("@/lib/api-client", () => ({ apiClient: { get: vi.fn() } }));
 
 function inIntl(node: React.ReactNode) {
   return render(
@@ -187,5 +192,44 @@ describe("ApprovalDetails - where a call goes", () => {
 
     expect(screen.getByText("The agent says")).toBeVisible();
     expect(screen.queryByText("Reason")).toBeNull();
+  });
+});
+
+describe("ApprovalDetails - an agent archive's card", () => {
+  const AGENT = "00000000-0000-4000-8000-0000000000a1";
+
+  function card(props: { platformCall?: boolean; folded?: boolean; toolName?: string }) {
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    return render(
+      <QueryClientProvider client={client}>
+        <NextIntlClientProvider locale="en" messages={messages}>
+          <ApprovalDetails
+            toolName={props.toolName ?? "agenticos_archive_agent"}
+            args={{ agent_id: AGENT }}
+            platformCall={props.platformCall ?? true}
+            folded={props.folded}
+          />
+        </NextIntlClientProvider>
+      </QueryClientProvider>,
+    );
+  }
+
+  it("says what else the archive stops, read live from the agent", async () => {
+    vi.mocked(apiClient.get).mockResolvedValue({ counts: { routine: 2, eval_suite: 1 } });
+
+    card({});
+
+    expect(await screen.findByText("Also stops 2 routines and 1 eval suite.")).toBeVisible();
+    expect(apiClient.get).toHaveBeenCalledWith(`/agents/${AGENT}/archive-impact`);
+  });
+
+  it("reads nothing for a decided record, a call the server did not mark, or another tool", () => {
+    vi.mocked(apiClient.get).mockClear();
+
+    card({ folded: true }).unmount();
+    card({ platformCall: false }).unmount();
+    card({ toolName: "agenticos_archive_skill" }).unmount();
+
+    expect(apiClient.get).not.toHaveBeenCalled();
   });
 });

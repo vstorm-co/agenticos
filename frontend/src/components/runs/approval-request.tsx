@@ -6,6 +6,7 @@ import { createElement, useId, useState, type ReactNode } from "react";
 import { ChevronRight } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 
+import { ArchiveImpactLine } from "@/components/agents/archive-impact";
 import { MarkdownContent } from "@/components/chat/markdown-content";
 import { TableCallReadout } from "@/components/chat/tool-results/table-call";
 import { BrandIcon, isBrandName } from "@/components/icons/brand-icon";
@@ -220,6 +221,10 @@ export function ApprovalDetails({
       )}
       {/* A table write in the table's own labels, above the ids it will run with. */}
       <TableCallReadout toolName={toolName} args={args} fallback={fallback} />
+      {!folded &&
+        platformCall === true &&
+        toolName === "agenticos_archive_agent" &&
+        typeof args.agent_id === "string" && <ArchiveImpactLine agentId={args.agent_id} />}
       <button
         type="button"
         onClick={() => setOpen((shown) => !shown)}

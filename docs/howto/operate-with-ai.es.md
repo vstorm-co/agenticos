@@ -1,5 +1,5 @@
 ---
-source_sha: "f20102760a53"
+source_sha: "456b4697a6e4"
 ---
 
 # Gestionar AgenticOS con un cliente de IA { #operate-agenticos-with-an-ai-client }
@@ -61,6 +61,15 @@ producción antes de publicar si sigue la última versión y necesita staging.
 Se mantienen las conexiones de prueba, las puertas y los límites de excepciones.
 El rollback apunta el entorno a una versión existente y conserva la historia.
 Consulte [Entornos](../environments.md).
+
+## Limpiar { #clean-up }
+
+Pregunta qué se puede limpiar: `list_housekeeping_suggestions` lista los agents,
+rutinas, bases de conocimiento y otros recursos sin uso sobre los que puedes
+actuar, con el motivo de cada uno y las herramientas que actúan sobre él.
+Archivar, pausar, un horario menos frecuente y Conservar necesitan tu
+confirmación en el cliente cada vez. Nada se borra con estas herramientas;
+borrar sigue en la consola. Consulta [Limpieza](../governance.md#housekeeping).
 
 ## Verificar un despliegue o fork { #verify-a-deployment-or-fork }
 

@@ -88,10 +88,10 @@ def _decides_for_their_watches(ctx: AuthContext) -> bool:
 
 
 def _own_connections(ctx: AuthContext, connections: list[McpConnection]) -> set[UUID]:
-    """The caller's own connections, to the caller alone, signed in themselves: the
-    personal pages refuse nobody else, so a key or an administrator acting as them is
-    not shown what only the person decides."""
-    if ctx.api_key_id is not None or not ctx.acts_in_person or current_impersonator() is not None:
+    """The caller's own connections, to the caller deciding in person: signed in, in
+    their own private chat or through a key issued for `personal:consent`. Any other
+    key, and an administrator acting as them, is not shown what only the person decides."""
+    if not ctx.acts_in_person or current_impersonator() is not None:
         return set()
     return {
         connection.id

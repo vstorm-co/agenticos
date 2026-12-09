@@ -1,5 +1,6 @@
 """The MCP archive routes reach the service with the caller and answer in the connection's shape."""
 
+from dataclasses import replace
 from datetime import UTC, datetime
 from types import SimpleNamespace
 from unittest.mock import AsyncMock
@@ -9,7 +10,7 @@ import pytest
 from httpx import AsyncClient
 
 from app.api import deps
-from app.core.permissions import AuthContext
+from app.core.permissions import AuthContext, Perm
 from app.db.models.mcp_connection import McpConnection
 from app.db.models.user import User
 from app.main import app
@@ -157,3 +158,54 @@ async def test_a_member_archives_impacts_and_restores_their_own_connection(
     assert listed.status_code == 200
     service.archive.assert_awaited_once_with(user_id=user.id, connection_id=row.id)
     service.list_for_user.assert_awaited_once_with(user_id=user.id, include_archived=True)
+
+
+@pytest.mark.parametrize(
+    "scopes",
+    [frozenset({Perm.AGENTS_RUN}), frozenset({Perm.AGENTS_RUN, Perm.AGENTS_VIEW})],
+    ids=["runs-only", "runs-and-view"],
+)
+async def test_a_key_without_personal_consent_cannot_archive_a_members_connection(
+    client: AsyncClient,
+    ctx: AuthContext,
+    user: User,
+    service: SimpleNamespace,
+    scopes: frozenset[Perm],
+) -> None:
+    key = replace(ctx, api_key_id=uuid4(), key_scopes=scopes)
+    app.dependency_overrides[deps.get_auth_context] = lambda: key
+
+    response = await client.post(f"/api/v1/me/mcp-connections/{uuid4()}/archive")
+
+    assert response.status_code == 403
+    service.archive.assert_not_awaited()
+
+
+@pytest.mark.parametrize(
+    "fields",
+    [
+        {"key_scopes": frozenset({Perm.AGENTS_RUN, Perm.PERSONAL_CONSENT})},
+        {
+            "key_scopes": frozenset({Perm.AGENTS_RUN}),
+            "key_internal": True,
+            "source_conversation_id": uuid4(),
+        },
+    ],
+    ids=["own-key-for-consent", "own-private-chat"],
+)
+async def test_the_person_through_a_consenting_key_or_their_private_chat_archives_it(
+    client: AsyncClient,
+    ctx: AuthContext,
+    user: User,
+    service: SimpleNamespace,
+    fields: dict[str, object],
+) -> None:
+    key = replace(ctx, api_key_id=uuid4(), **fields)
+    app.dependency_overrides[deps.get_auth_context] = lambda: key
+    row = _row(archived_at=datetime.now(UTC))
+    service.archive.return_value = row
+
+    response = await client.post(f"/api/v1/me/mcp-connections/{row.id}/archive")
+
+    assert response.status_code == 200
+    service.archive.assert_awaited_once_with(user_id=user.id, connection_id=row.id)

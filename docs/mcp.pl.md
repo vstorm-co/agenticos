@@ -1,5 +1,5 @@
 ---
-source_sha: "8fb7843122ef"
+source_sha: "0cc6e46b0d63"
 ---
 
 # MCP — narzędzia, których nikt tutaj nie musi pisać { #mcp-the-tools-nobody-here-has-to-write }
@@ -1545,7 +1545,7 @@ Sprawdzenie połączenia aktualizuje wykryte narzędzia i status. Dlatego `test_
 | `create_agent_draft`, `update_agent_draft`, `test_agent_draft` | `agents:edit` |
 | `list_sandbox_connections`, `list_sandbox_runtimes`, `get_sandbox_policy` | `connections:view` |
 | `list_org_connections` | `mcp:manage` |
-| `list_mcp_connection_tools`, `get_mcp_connection_tool` | `mcp:manage` (organizacja); własne połączenia osobiste (klucz: `agents:run`) |
+| `list_mcp_connection_tools`, `get_mcp_connection_tool` | `mcp:manage` (organizacja); własne połączenia osobiste (klucz: `agents:run` i `personal:consent` albo własny prywatny czat) |
 | `publish_agent` | `agents:publish` na tym agencie |
 | `discard_agent_draft` | `agents:edit`, dla twojego draftu, który nigdy nie był opublikowany |
 | `run_agent` | `agents:run` |
@@ -1583,6 +1583,14 @@ Sprawdzenie połączenia aktualizuje wykryte narzędzia i status. Dlatego `test_
 | `estimate_knowledge_draft`, `draft_knowledge_topic` | `runs:view` i dostęp do edycji bazy wiedzy tematu |
 | `list_watches`, `delete_watch` | własne obserwacje wywołującego |
 | `create_watch`, `update_watch` | sama osoba - zalogowana, przez wydany przez nią klucz lub token MCP albo w jej prywatnym czacie; `agents:run` przy wyborze agenta |
+| `list_housekeeping_suggestions` | — (wymienia tylko to, z czym wywołujący może coś zrobić; kwoty wymagają `runs:view` albo `budgets:manage`) |
+| `archive_agent` | `agents:edit` na tym agencie |
+| `archive_routine` | twórca rutyny albo `agents:edit` na jej agencie |
+| `archive_knowledge_base`, `update_knowledge_source` | prawo zapisu do tej bazy wiedzy |
+| `archive_skill` | `skills:edit` na tym skillu |
+| `archive_workflow` | `workflows:edit` na tym workflow |
+| `archive_mcp_connection` | `mcp:manage` (organizacja); własne połączenia osobiste (klucz: `agents:run` i `personal:consent` albo własny prywatny czat) |
+| `keep_resource` | dostęp, który pokazuje podpowiedź dla zasobu |
 
 Narzędzie platformy `read_conversation` pomija tury odrzucone przez guardrail
 i cytaty odpowiedzi. `list_conversations` pomija rozmowy zawierające odrzucone
@@ -1596,6 +1604,17 @@ kluczowi API organizacji odmawiają tak jak trasa konsoli. To akcje samego
 sprawdzenia, a Architekt używa tych, które coś zmieniają, tylko na prośbę. Klient MCP
 też może uruchamiać, przyjmować, publikować i kończyć sesje; tam zamiast karty
 Architekta decyduje własne okno zgody klienta.
+
+Narzędzia porządków działają na podpowiedziach
+[Porządków](governance.md#housekeeping). `list_housekeeping_suggestions` je
+czyta; narzędzia archiwizacji, `update_knowledge_source` i `keep_resource`
+pytają o zgodę przy każdym wywołaniu, także przy stałej zgodzie, podobnie jak
+`update_routine`, `update_watch` i `update_eval_suite`, które wstrzymują rutynę,
+obserwację albo zestaw ewaluacji. Żadne narzędzie porządków nie usuwa:
+podpowiedź usunięcia wykonuje się w konsoli. Tak jak narzędzia Popraw, trasy
+podpowiedzi, Zostaw i archiwizacji serwerów MCP odpowiadają Architektowi w
+aplikacji i klientowi MCP zalogowanemu przez OAuth, a nie kluczowi API
+organizacji.
 
 Wyszukiwanie przez `list_projects` zwraca tylko ID i nazwy projektów.
 Instrukcje i konfigurację wybranego projektu odczytuje `get_project`.

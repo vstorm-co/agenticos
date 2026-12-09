@@ -1,5 +1,5 @@
 ---
-source_sha: "5086cd4d27aa"
+source_sha: "a1f4e2ea9627"
 ---
 
 # Governance { #governance }
@@ -3092,6 +3092,26 @@ por la limpieza** y qué día, y el registro de auditoría anota
 fuentes pausadas. Reanudarlo a mano reinicia la cuenta: no llega un aviso nuevo
 hasta que pasa un umbral completo. Las vigilancias y las bases de conocimiento
 personales nunca se pausan: solo quien las posee puede cambiarlas.
+
+### Limpiar con el Architect { #housekeeping-architect }
+
+Pregunta al Architect qué se puede limpiar y lista las sugerencias sobre las que
+puedes actuar: sus motivos, las cifras detrás de ellas, un importe cuando se te
+muestran importes y un enlace a la lista que las tiene. Listar no cambia nada.
+
+A petición tuya archiva un agent, una rutina, una base de conocimiento, una
+skill, un workflow o un servidor MCP, pausa una rutina, una vigilancia, una
+suite de evaluación o una fuente de sincronización, hace que algo se ejecute
+con menos frecuencia o registra un Conservar. Cada una de estas acciones pide
+tu aprobación en su propia tarjeta, incluso donde permitiste al Architect hacer
+cambios sin preguntar. La tarjeta de un agent nombra lo que su archivado
+también detiene; la de una base de conocimiento, una skill o un servidor MCP
+nombra los agents que lo omitirán.
+
+El Architect nunca borra. A una sugerencia de borrar, o a una petición de
+borrar mientras se limpia, responde con el filtro Archivadas de la lista del
+recurso. Los clientes de IA conectados reciben las mismas herramientas
+([MCP](mcp.md#agenticos-as-an-mcp-server)).
 
 ### En el dashboard { #housekeeping-dashboard }
 

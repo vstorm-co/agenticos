@@ -1,5 +1,5 @@
 ---
-source_sha: "5086cd4d27aa"
+source_sha: "a1f4e2ea9627"
 ---
 
 # Governance { #governance }
@@ -3061,6 +3061,25 @@ dni bez użycia, progiem i wstrzymanymi źródłami. Ręczne wznowienie zaczyna
 liczenie od nowa: nowe ostrzeżenie przychodzi dopiero po pełnym progu.
 Obserwacje i osobiste bazy wiedzy nigdy nie są wstrzymywane: zmieniać je może
 tylko ich właściciel.
+
+### Porządki z Architektem { #housekeeping-architect }
+
+Zapytaj Architekta, co można posprzątać, a wymieni podpowiedzi, z którymi
+możesz coś zrobić: ich powody, liczby za nimi, kwotę, gdy kwoty są ci
+pokazywane, i link do listy, na której są. Samo wymienienie niczego nie
+zmienia.
+
+Na twoją prośbę archiwizuje agenta, rutynę, bazę wiedzy, skill,
+workflow albo serwer MCP, wstrzymuje rutynę, obserwację, zestaw ewaluacji albo
+źródło synchronizacji, uruchamia coś rzadziej albo zapisuje Zostaw. Każda z
+tych akcji prosi o zgodę na osobnej karcie, nawet gdy pozwolono Architektowi
+wprowadzać zmiany bez pytania. Karta agenta wymienia, co jego archiwizacja
+jeszcze zatrzyma; karta bazy wiedzy, skilla albo serwera MCP wymienia agentów,
+którzy będą go pomijać.
+
+Architekt nigdy nie usuwa. Na podpowiedź usunięcia albo prośbę o usunięcie
+podczas porządków odpowiada filtrem Zarchiwizowane na liście zasobu. Podłączeni
+klienci AI dostają te same narzędzia ([MCP](mcp.md#agenticos-as-an-mcp-server)).
 
 ### Na dashboardzie { #housekeeping-dashboard }
 

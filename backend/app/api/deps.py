@@ -1755,6 +1755,21 @@ def key_needs(perm: Perm) -> Callable[..., Awaitable[None]]:
     return dependency
 
 
+async def require_in_person(ctx: Auth) -> None:
+    """Admit only the person deciding for themselves, as `AuthContext.acts_in_person` reads it.
+
+    For a write to what is theirs alone: a key or MCP client issued for `agents:run`
+    may read their connections, but changing them needs `personal:consent` or their
+    own private chat.
+    """
+    if not ctx.acts_in_person:
+        raise AuthorizationError(
+            message="Only the person may do this: signed in, in their own private chat, "
+            "or through a key issued for personal:consent.",
+            details={"permission": Perm.PERSONAL_CONSENT.value},
+        )
+
+
 def personal_key_needs(perm: Perm) -> Callable[..., Awaitable[None]]:
     """Admit a key to one of the person's own settings only when issued for `perm`.
 

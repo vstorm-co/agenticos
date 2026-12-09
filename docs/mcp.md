@@ -1526,6 +1526,14 @@ Connection checks update discovered tools and status. `test_my_connection` there
 | `estimate_knowledge_draft`, `draft_knowledge_topic` | `runs:view` and edit access to the topic's knowledge base |
 | `list_watches`, `delete_watch` | the caller’s own watches |
 | `create_watch`, `update_watch` | the person themselves - signed in, through a key or MCP token they issued, or in their private chat; `agents:run` when selecting an agent |
+| `list_housekeeping_suggestions` | — (lists only what the caller may act on; amounts need `runs:view` or `budgets:manage`) |
+| `archive_agent` | `agents:edit` on that agent |
+| `archive_routine` | the routine's creator, or `agents:edit` on its agent |
+| `archive_knowledge_base`, `update_knowledge_source` | write access to that knowledge base |
+| `archive_skill` | `skills:edit` on that skill |
+| `archive_workflow` | `workflows:edit` on that workflow |
+| `archive_mcp_connection` | `mcp:manage` (organization); own personal connections (key: `agents:run` and `personal:consent`, or your own private chat) |
+| `keep_resource` | the access that shows the resource's suggestion |
 
 The platform’s `read_conversation` tool omits guardrail-refused turns and quoted
 reply excerpts. `list_conversations` omits conversations containing refused turns,
@@ -1539,6 +1547,16 @@ refuse an organization API key as a console route does. They are the
 apply, and the Architect uses the ones that change something only when asked.
 An MCP client can start, accept, publish and end sessions too; there, the
 client's own approval prompt stands where the Architect's card does.
+
+The housekeeping tools work on [Housekeeping](governance.md#housekeeping)
+suggestions. `list_housekeeping_suggestions` reads them; the archive tools,
+`update_knowledge_source` and `keep_resource` ask for approval on every call,
+under standing consent too, and so do `update_routine`, `update_watch` and
+`update_eval_suite`, which pause a routine, a watch or an eval suite. No
+housekeeping tool deletes: a suggestion to delete is done in the console. Like
+the Improve tools, the suggestion, Keep and MCP server archive routes answer
+the in-app Architect and an MCP client signed in with OAuth, not an
+organization API key.
 
 Project discovery with `list_projects` returns only project ids and names.
 Read a selected project's instructions and configuration with `get_project`.

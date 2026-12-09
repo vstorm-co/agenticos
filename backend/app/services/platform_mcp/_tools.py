@@ -65,6 +65,7 @@ from app.services.platform_mcp._disclosure import (
     page,
     protect,
 )
+from app.services.platform_mcp._housekeeping import housekeeping_operations
 from app.services.platform_mcp._lifecycle import lifecycle_operations
 from app.services.workflow_execution import context as workflow_context
 from app.workflows.triggers import BY_HAND
@@ -4911,13 +4912,13 @@ def platform_tools(api: PlatformApi) -> tuple[PlatformTool, ...]:
         (set_my_profile, True, PlatformToolGroup.ACCOUNT),
     )
     extra_groups = {
-        PlatformToolGroup.AGENTS: "plan_solution install_solution prepare_solution get_solution_installation get_platform_context get_setup_link get_authoring_schema list_agent_versions get_agent_version list_agent_environments create_agent_environment update_agent_environment get_promotion_gate estimate_promotion_gate run_promotion_gate get_agent_environment",
-        PlatformToolGroup.CONNECTIONS: "list_secret_references list_model_providers create_model_profile update_model_profile list_embedding_endpoints create_embedding_endpoint get_model_profile get_model_provider get_embedding_endpoint",
-        PlatformToolGroup.KNOWLEDGE: "get_knowledge_base list_knowledge_documents get_knowledge_ingestion list_knowledge_connectors list_knowledge_sources create_knowledge_source sync_knowledge_source list_knowledge_sync_logs get_knowledge_source get_knowledge_connector read_context_file_content",
+        PlatformToolGroup.AGENTS: "archive_agent plan_solution install_solution prepare_solution get_solution_installation get_platform_context get_setup_link get_authoring_schema list_agent_versions get_agent_version list_agent_environments create_agent_environment update_agent_environment get_promotion_gate estimate_promotion_gate run_promotion_gate get_agent_environment",
+        PlatformToolGroup.CONNECTIONS: "archive_mcp_connection list_secret_references list_model_providers create_model_profile update_model_profile list_embedding_endpoints create_embedding_endpoint get_model_profile get_model_provider get_embedding_endpoint",
+        PlatformToolGroup.KNOWLEDGE: "archive_knowledge_base update_knowledge_source get_knowledge_base list_knowledge_documents get_knowledge_ingestion list_knowledge_connectors list_knowledge_sources create_knowledge_source sync_knowledge_source list_knowledge_sync_logs get_knowledge_source get_knowledge_connector read_context_file_content",
         PlatformToolGroup.RUNS: "create_dataset get_dataset add_dataset_case list_dataset_cases estimate_eval_run start_eval_run list_eval_suites estimate_eval_suite create_eval_suite update_eval_suite get_dataset_case read_dataset_case_field get_eval_suite",
-        PlatformToolGroup.SKILLS: "read_skill_content get_skill_resource list_skill_agents list_skill_forks list_skill_resources",
-        PlatformToolGroup.AUTOMATIONS: "get_routine get_watch",
-        PlatformToolGroup.WORKFLOWS: "list_workflow_definition_nodes get_workflow_definition_node get_workflow_execution_step",
+        PlatformToolGroup.SKILLS: "archive_skill read_skill_content get_skill_resource list_skill_agents list_skill_forks list_skill_resources",
+        PlatformToolGroup.AUTOMATIONS: "get_routine get_watch archive_routine list_housekeeping_suggestions keep_resource",
+        PlatformToolGroup.WORKFLOWS: "archive_workflow list_workflow_definition_nodes get_workflow_definition_node get_workflow_execution_step",
         PlatformToolGroup.ACCOUNT: "read_platform_details",
         PlatformToolGroup.ADMINISTRATION: "list_administration_actions get_administration_schema read_administration change_deployment change_organization",
     }
@@ -4926,6 +4927,7 @@ def platform_tools(api: PlatformApi) -> tuple[PlatformTool, ...]:
     raw: tuple[Operation, ...] = (
         tuple((function.__name__, function, writes) for function, writes, _ in operations)
         + lifecycle_operations(api)
+        + housekeeping_operations(api)
         + detail_operations(api)
         + administration_operations(api)
     )
