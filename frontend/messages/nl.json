@@ -6961,6 +6961,10 @@
         "title": "Opruimen",
         "body": "Na hoeveel dagen zonder gebruik de console voorstelt iets te archiveren, en hoelang het gearchiveerd blijft voordat ze verwijderen voorstelt. Schakel een soort uit die je niet voorgesteld wilt zien."
       },
+      "org-key-auto-revoke": {
+        "title": "Ongebruikte API-sleutels",
+        "body": "Trekt API-sleutels in die zoveel dagen door niemand zijn gebruikt. Het staat uit totdat u het inschakelt, wie de sleutel uitgaf krijgt een week vooraf een waarschuwing, en een ingetrokken sleutel kan niet worden hersteld."
+      },
       "routines-review-banner": {
         "title": "Even kijken",
         "body": "Opruimen telt de routines waarvan niemand de resultaten leest, die lang gepauzeerd staan of vaker draaien dan nodig. Bekijken toont ze; er verandert niets tot jij iets doet."

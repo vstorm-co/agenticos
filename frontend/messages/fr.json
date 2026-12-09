@@ -6759,6 +6759,10 @@
         "title": "Rangement",
         "body": "Après combien de jours sans utilisation la console suggère d'archiver, et combien de temps un élément reste archivé avant qu'elle suggère de le supprimer. Désactivez un type que vous ne voulez pas voir suggéré."
       },
+      "org-key-auto-revoke": {
+        "title": "Clés API inutilisées",
+        "body": "Révoque les clés API que personne n'a utilisées depuis ce nombre de jours. C'est désactivé tant que vous ne l'activez pas, l'émetteur de la clé est prévenu une semaine avant, et une clé révoquée ne peut pas être restaurée."
+      },
       "routines-review-banner": {
         "title": "À regarder",
         "body": "Le rangement compte les routines dont personne ne lit les résultats, qui restent en pause ou qui s’exécutent plus souvent que nécessaire. Examiner les affiche ; rien ne change tant que vous n’agissez pas."

@@ -10630,6 +10630,10 @@
         "title": "Temizlik",
         "body": "Konsolun arşivlemeyi önermesi için kaç gün kullanılmaması gerektiği ve silmeyi önermeden önce bir şeyin ne kadar arşivde kalacağı. Önerilmesini istemediğiniz türü kapatın."
       },
+      "org-key-auto-revoke": {
+        "title": "Kullanılmayan API anahtarları",
+        "body": "Bu kadar gün kimsenin kullanmadığı API anahtarlarını iptal eder. Siz açana kadar kapalıdır, anahtarı oluşturan kişi bir hafta önceden uyarılır ve iptal edilen bir anahtar geri getirilemez."
+      },
       "routines-review-banner": {
         "title": "Göz atmaya değer",
         "body": "Temizlik, sonuçlarını kimsenin okumadığı, uzun süre duraklatılmış ya da gerekenden sık çalışan rutinleri sayar. İncele bunları gösterir; siz bir şey yapana kadar hiçbir şey değişmez."

@@ -7077,6 +7077,10 @@
         "title": "Housekeeping",
         "body": "How many days without use before the console suggests archiving something, and how long it stays archived before it suggests deleting it. Switch off a type you don't want suggested."
       },
+      "org-key-auto-revoke": {
+        "title": "Unused API keys",
+        "body": "Revokes API keys nobody has used for this many days. It is off until switched on, the key's issuer is warned a week before, and a revoked key cannot be restored."
+      },
       "routines-review-banner": {
         "title": "Worth a look",
         "body": "Housekeeping counts the routines nobody reads, that sit paused, or that run more often than anyone needs. Review shows them; nothing changes until you act."

@@ -6961,6 +6961,10 @@
         "title": "Arrumação",
         "body": "Depois de quantos dias sem uso o console sugere arquivar algo, e por quanto tempo fica arquivado antes de sugerir a exclusão. Desative um tipo que você não quer ver sugerido."
       },
+      "org-key-auto-revoke": {
+        "title": "Chaves de API não usadas",
+        "body": "Revoga chaves de API que ninguém usou por esse número de dias. Fica desligado até você ativá-lo, quem emitiu a chave é avisado uma semana antes, e uma chave revogada não pode ser restaurada."
+      },
       "routines-review-banner": {
         "title": "Vale uma olhada",
         "body": "A arrumação conta as rotinas cujos resultados ninguém lê, que ficam pausadas ou que rodam mais do que alguém precisa. Revisar mostra quais são; nada muda até você agir."

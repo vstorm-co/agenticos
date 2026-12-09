@@ -1575,6 +1575,14 @@ export const TOUR_STEPS: readonly TourStep[] = [
     permission: Perm.orgSettings,
     optional: true,
   },
+  {
+    id: "org-key-auto-revoke",
+    page: ORG_MEMBERS,
+    target: "org-key-auto-revoke",
+    activate: "org-tab-security",
+    permission: Perm.orgSettings,
+    optional: true,
+  },
   // Activate each settings tab before locating its card. Gated like
   // the card, which is hidden from anybody who may not change settings.
   {

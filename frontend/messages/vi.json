@@ -7050,6 +7050,10 @@
         "title": "Dọn dẹp",
         "body": "Sau bao nhiêu ngày không dùng thì bảng điều khiển gợi ý lưu trữ, và một mục nằm trong lưu trữ bao lâu trước khi được gợi ý xóa. Tắt loại mà bạn không muốn được gợi ý."
       },
+      "org-key-auto-revoke": {
+        "title": "Khóa API không dùng",
+        "body": "Thu hồi các khóa API không ai dùng trong ngần ấy ngày. Tính năng này tắt cho đến khi bạn bật, người tạo khóa được cảnh báo trước một tuần, và khóa đã thu hồi không thể khôi phục."
+      },
       "routines-review-banner": {
         "title": "Đáng xem qua",
         "body": "Dọn dẹp đếm các tác vụ định kỳ không ai đọc kết quả, tạm dừng lâu hoặc chạy nhiều hơn mức cần. Xem lại sẽ hiện chúng; không có gì thay đổi cho đến khi bạn quyết định."

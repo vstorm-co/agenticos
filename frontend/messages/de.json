@@ -6891,6 +6891,10 @@
         "title": "Aufräumen",
         "body": "Nach wie vielen Tagen ohne Nutzung die Konsole das Archivieren vorschlägt und wie lange etwas archiviert bleibt, bevor sie das Löschen vorschlägt. Schalte eine Art ab, die nicht vorgeschlagen werden soll."
       },
+      "org-key-auto-revoke": {
+        "title": "Ungenutzte API-Schlüssel",
+        "body": "Widerruft API-Schlüssel, die so viele Tage niemand genutzt hat. Es ist aus, bis Sie es einschalten, wer den Schlüssel ausgestellt hat, wird eine Woche vorher gewarnt, und ein widerrufener Schlüssel lässt sich nicht wiederherstellen."
+      },
       "routines-review-banner": {
         "title": "Einen Blick wert",
         "body": "Aufräumen zählt die Routinen, deren Ergebnisse niemand liest, die lange pausieren oder öfter laufen, als jemand braucht. Prüfen zeigt sie; nichts ändert sich, bis du handelst."
