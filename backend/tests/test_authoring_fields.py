@@ -618,6 +618,7 @@ class TestNothingThatReachesOutIsAdded:
             "computer_use",
             "excel",
             "external_acp",
+            "github_git",
             "gmail",
             "google_calendar",
             "google_docs",

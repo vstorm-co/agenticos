@@ -172,6 +172,7 @@ in [Capabilities](capabilities.md).
 | Work while tools run | `background_tools` |
 | Background topics | `background_tasks` |
 | Watch a command | `monitor` |
+| Git for GitHub | `github_git` |
 | Sandbox | `sandbox` |
 | Skills | `skills` |
 | Subagents | `subagents` |

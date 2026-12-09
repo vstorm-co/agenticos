@@ -1,5 +1,5 @@
 ---
-source_sha: "b2d143bd163c"
+source_sha: "c2538c81a6b4"
 ---
 
 # Der Capability-Katalog { #the-capability-catalog }
@@ -150,6 +150,7 @@ Der Code-Modus erhält diese Stopps über die Sandbox-Grenze hinweg.
 | `video_generation` | Videoerzeugung | analysis | `generate_video` | — | erforderlich | übergeben |
 | `coding_agent` | Coding Agent | analysis | `run_coding_agent` | `sandbox:execute` | erforderlich | übergeben |
 | `monitor` | Einen Befehl beobachten | analysis | `start_monitor`, `list_monitors`, `stop_monitor` | `sandbox:execute` | — | übergeben |
+| `github_git` | Git für GitHub | analysis | `git_clone`, `git_fetch`, `git_push` | `sandbox:execute` | die eigene GitHub-Verbindung der Person | unverändert |
 | `subagents` | Subagents | reasoning | `task`, `check_task`, `wait_tasks`, `list_active_tasks`, `answer_subagent`, `send_message_to_subagent`, `soft_cancel_task`, `hard_cancel_task`, `create_agent`, `delegate` | `agents:delegate` | — | übergeben |
 | `background_tasks` | Hintergrundthemen | reasoning | `start_background_task`, `list_background_tasks`, `stop_background_task` | — | — | übergeben |
 | `planning` | Planung | reasoning | `write_plan`, `read_plan`, `add_task`, `update_task_status`, `update_task_statuses`, `remove_task`, `add_subtask`, `set_dependency`, `get_available_tasks` | — | — | unverändert |
@@ -254,6 +255,7 @@ ein Eval anhält und aufzeichnet:
 | `memory_files` | `write_memory`, `edit_memory`, `delete_memory`, `remember`, `correct_memory`, `share_memory` |
 | `microsoft_files` | `microsoft_files_upload_file` |
 | `mirage` | `mirage_ls`, `mirage_read_file`, `mirage_glob`, `mirage_grep`, `mirage_write_file`, `mirage_edit_file`, `mirage_execute` |
+| `github_git` | `git_clone`, `git_fetch`, `git_push` |
 | `monitor` | `start_monitor`, `list_monitors`, `stop_monitor` |
 | `odoo_accounting` | `odoo_accounting_create_invoice_lines`, `odoo_accounting_create_invoices`, `odoo_accounting_post_invoices`, `odoo_accounting_update_invoice_lines`, `odoo_accounting_update_invoices` |
 | `odoo_contacts` | `odoo_contacts_create_contacts`, `odoo_contacts_update_contacts` |
@@ -2223,6 +2225,29 @@ Lässt einen Agenten einen lange laufenden Befehl starten - einen Test-Watcher, 
 | `stop_monitor` | Beendet eine Beobachtung und die Prozesse, die sie gestartet hat |
 
 **Eine Beobachtung lebt so lange wie der Lauf.** Jede Beobachtung wird am Ende der Runde beendet, sodass ein Befehl nie die Runde überlebt, die ihn verlangt hat. Nötig ist eine dauerhafte Sandbox-Shell. Die Desktop-Shell beendet ihre Prozesse nach jedem Befehl; das Tool lehnt Beobachtungen dort vor dem Prozessstart ab. Was ein beobachteter Befehl ausgibt, sind Daten, keine Anweisungen, und der Agent wird darauf hingewiesen. Füge **Human approval** hinzu, um vor dem Start eines Befehls zu fragen.
+
+## Git für GitHub { #github-git }
+
+`git_clone`, `git_fetch`, `git_push` — *GitHub-Repositories mit git klonen, holen und pushen, als die Person, die mit dem Agenten spricht.*
+
+Führt git in der [Sandbox](../sandbox.md) des Agenten gegen github.com aus, mit der GitHub-Verbindung, die die Person für sich selbst auf der Seite MCP-Server angelegt hat. Ein ganzer Branch wird in einem Aufruf übertragen, und nichts vom Code läuft durch das Modell. Ein Push über die GitHub-MCP-Werkzeuge lässt das Modell dagegen jede Datei als Werkzeugargumente wiederholen. Die Arbeit im Klon geschieht mit gewöhnlichen Shell-Befehlen: bearbeiten, `git add`, `git commit`, `git checkout -b`. Pull Requests werden weiterhin mit den GitHub-Werkzeugen geöffnet.
+
+| Werkzeug | Was es tut |
+|---|---|
+| `git_clone` | Klont `owner/name` nach `directory` und checkt optional `branch` aus |
+| `git_fetch` | Holt jeden Branch des `origin` eines Klons nach `origin/<name>` |
+| `git_push` | Pusht einen lokalen `branch` auf den gleichnamigen Branch von `origin`, optional mit `force`, und gibt die Adresse zurück, von der aus sich ein Pull Request öffnen lässt |
+
+| Konfiguration | Standard | Werte |
+|---|---|---|
+| `push_approval` | `every_push` | `every_push`: Wenn `git_push` menschliche Freigabe braucht, fragt jeder Push. `protected_branches`: Nur ein Push auf einen geschützten Branch und jeder Force-Push fragen |
+| `protected_branches` | `main`, `master` | Die exakten Branch-Namen, die unter `protected_branches` weiterhin fragen. Der Standard-Branch des Repositorys wird nicht erkannt; trage ihn ein, wenn er nicht `main` oder `master` heißt |
+
+**Wessen Konto.** Das der Person, für die der Lauf spricht, dieselbe Person, die eine persönliche MCP-Bindung verwendet; ein Delegat erhält es ebenfalls, doch git läuft nur in der Sandbox seines Elternlaufs, weil der eigene Arbeitsbereich eines Delegaten keine Shell hat. Eine Routine, ob geplant oder ausgelöst, erhält keines, auch wenn sie als ihr Ersteller läuft. Auch ein API-Schlüssel ohne `mcp:personal:use` und ein Kanal-Absender ohne verknüpftes Konto haben niemanden, für den sie sprechen könnten, und die Werkzeuge sagen das, statt zu laufen. Ein API-Schlüssel mit `mcp:personal:use` spricht für seinen Inhaber: Der Schlüssel bleibt bei einem Lauf, der auf eine Freigabe wartet, und wird vor jeder Verwendung des Tokens erneut geprüft. Wer ihn widerruft, stoppt git so wie persönliches MCP. Ohne funktionierende GitHub-Verbindung sagen sie, wo man eine anlegt.
+
+**Wie das Token geschützt wird.** Es wird entsiegelt, wenn ein Aufruf es braucht, und erreicht git nur über die Umgebung dieses Aufrufs, als `Authorization`-Header, der auf `https://github.com/` beschränkt ist. Es erscheint nie in einer Befehlszeile, in einer Datei oder in dem, was das Modell liest, und aus der Ausgabe von git wird es entfernt. Jeder Aufruf führt das `/usr/bin/git` des Systems aus, findet Programme nur in Systemverzeichnissen und entfernt die git-eigenen Variablen der Sandbox. Er schaltet die git-Konfiguration der Person und des Systems, Hooks, Credential-Helper, Rückfragen, die Rekursion in Submodule, die automatische Wartung und jedes Transportprotokoll außer HTTPS ab. `git_fetch` und `git_push` holen und pushen direkt an die GitHub-Adresse, und der Name eines Remotes darf nur Buchstaben, Ziffern, `.`, `_` und `-` enthalten, sodass kein nach dieser Adresse benanntes Remote den Aufruf umleiten kann. Sie lehnen ein Repository ab, dessen `origin` nicht auf github.com liegt. Sie lehnen auch eines ab, dessen git-Konfiguration etwas anderes setzt als das, was git und die gewöhnliche Arbeit schreiben (Remotes, Branches, Name und E-Mail der Person und einige Formatierungsoptionen), weil andere Einstellungen ein Programm ausführen oder das Token anderswohin senden können. Ein Repository, das über `objects/info/alternates` Objekte aus einem anderen Repository leiht, wird ebenfalls abgelehnt. Die Werkzeuge lehnen einen Arbeitsbereich ab, den Läufe anderer Personen mitbenutzen.
+
+**Was bleibt.** Während ein git-Aufruf läuft, ist das Token in der Sandbox. Alles, was der Agent zuvor in derselben Sandbox ausgeführt hat, kann es dann lesen: Ein weiterlaufender Prozess kann die Umgebung des Aufrufs lesen, und eine Sandbox, die als root läuft, wie es ein fertiges Image tun kann, kann git selbst ersetzen. Text in einem geklonten Repository kann den Agenten dazu bringen. Die geplante stärkere Lösung ist ein Proxy außerhalb der Sandbox, der das Token zu Anfragen an github.com hinzufügt, sodass es die Sandbox nie erreicht. Bis dahin gib der Verbindung ein fein granuliertes Token, das auf die Repositories beschränkt ist, an denen der Agent arbeitet, niemals ein klassisches Token mit Zugriff auf alle.
 
 ## Visuals { #visuals }
 

@@ -2398,6 +2398,12 @@
       "passedTheTurn": "Passou a vez",
       "presentingFile": "A mostrar ficheiro…",
       "presentedFile": "Ficheiro mostrado",
+      "cloneRepository": "Clonar um repositório",
+      "cloningRepository": "A clonar um repositório",
+      "fetchRepository": "Obter do GitHub",
+      "fetchingRepository": "A obter do GitHub",
+      "pushBranch": "Enviar um ramo",
+      "pushingBranch": "A enviar um ramo",
       "openingPicture": "Abrindo uma imagem",
       "documentPicture": "Imagem do documento",
       "documentPictureFrom": "{document}, página {page}"
@@ -15385,6 +15391,14 @@
       "never": "Só lê a conta da própria pessoa. Ações de escrita exigem aprovação.",
       "does": "Ler e gravar documentos do Word no OneDrive ou no SharePoint.",
       "name": "Word"
+    },
+    "github_git": {
+      "name": "Git para GitHub",
+      "does": "Clona, obtém e envia repositórios do GitHub com git no sandbox do agente, como a pessoa que fala com ele, para que um ramo inteiro passe numa só chamada e o código nunca passe pelo modelo.",
+      "example1": "Clona o nosso repositório privado, corrige o teste que falha e envia um ramo",
+      "example2": "Envia a aplicação que acabaste de criar para um ramo novo e abre um pull request",
+      "needs": "A capability Sandbox num sandbox de servidor, e a ligação GitHub da própria pessoa na página de servidores MCP, com um token que possa escrever nos repositórios.",
+      "never": "Nunca usa uma conta GitHub que não seja a da própria pessoa, nunca mostra o token ao modelo e não funciona num sandbox partilhado com outras pessoas."
     }
   },
   "capabilityCategories": {
@@ -16659,6 +16673,16 @@
       "disabled_tools": {
         "description": "IDs estáveis das ferramentas que esta capability não deve oferecer.",
         "title": "Ferramentas desativadas"
+      }
+    },
+    "github_git": {
+      "push_approval": {
+        "title": "Que envios perguntam primeiro",
+        "description": "Com aprovação humana ativa para git_push: todos os envios perguntam, ou apenas um envio para um ramo protegido e todos os envios forçados perguntam, enquanto os outros ramos avançam."
+      },
+      "protected_branches": {
+        "title": "Ramos protegidos",
+        "description": "Nomes exatos de ramos cujos envios perguntam sempre quando só os ramos protegidos perguntam. O ramo predefinido do repositório não é detetado, por isso indique-o se não for main nem master."
       }
     }
   },

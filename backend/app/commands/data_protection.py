@@ -149,6 +149,9 @@ OUTBOUND_CAPABILITIES: dict[str, str] = {
         "member's approved computer."
     ),
     "computer_use": "the agent's sandbox connection, or the computerd host on COMPUTER_DAEMON_ALLOWED_HOSTS",
+    # Fetch and push run inside the sandbox with the person's own GitHub token,
+    # and carry the workspace's commits and files to the repository named.
+    "github_git": "github.com over HTTPS from the agent's sandbox, with the person's GitHub token and the pushed commits",
     "image_generation": "the image provider named in the binding",
     "knowledge": "the collection's embedding endpoint",
     "sandbox": "the sandbox runtime this deployment configures",

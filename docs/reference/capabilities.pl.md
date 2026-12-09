@@ -1,5 +1,5 @@
 ---
-source_sha: "b2d143bd163c"
+source_sha: "c2538c81a6b4"
 ---
 
 # Katalog capability { #the-capability-catalog }
@@ -147,6 +147,7 @@ zatrzymania po przejściu przez granicę sandboxa.
 | `video_generation` | Generowanie wideo | analiza | `generate_video` | — | wymagany | przekazana |
 | `coding_agent` | Coding agent | analiza | `run_coding_agent` | `sandbox:execute` | wymagany | przekazana |
 | `monitor` | Obserwuj polecenie | analiza | `start_monitor`, `list_monitors`, `stop_monitor` | `sandbox:execute` | — | przekazana |
+| `github_git` | Git dla GitHuba | analiza | `git_clone`, `git_fetch`, `git_push` | `sandbox:execute` | własne połączenie GitHub osoby | bez zmian |
 | `subagents` | Subagenci | rozumowanie | `task`, `check_task`, `wait_tasks`, `list_active_tasks`, `answer_subagent`, `send_message_to_subagent`, `soft_cancel_task`, `hard_cancel_task`, `create_agent`, `delegate` | `agents:delegate` | — | przekazana |
 | `background_tasks` | Tematy w tle | reasoning | `start_background_task`, `list_background_tasks`, `stop_background_task` | — | — | przekazywane |
 | `planning` | Planowanie | rozumowanie | `write_plan`, `read_plan`, `add_task`, `update_task_status`, `update_task_statuses`, `remove_task`, `add_subtask`, `set_dependency`, `get_available_tasks` | — | — | bez zmian |
@@ -249,6 +250,7 @@ wstrzymuje i zapisuje:
 | `memory_files` | `write_memory`, `edit_memory`, `delete_memory`, `remember`, `correct_memory`, `share_memory` |
 | `microsoft_files` | `microsoft_files_upload_file` |
 | `mirage` | `mirage_ls`, `mirage_read_file`, `mirage_glob`, `mirage_grep`, `mirage_write_file`, `mirage_edit_file`, `mirage_execute` |
+| `github_git` | `git_clone`, `git_fetch`, `git_push` |
 | `monitor` | `start_monitor`, `list_monitors`, `stop_monitor` |
 | `odoo_accounting` | `odoo_accounting_create_invoice_lines`, `odoo_accounting_create_invoices`, `odoo_accounting_post_invoices`, `odoo_accounting_update_invoice_lines`, `odoo_accounting_update_invoices` |
 | `odoo_contacts` | `odoo_contacts_create_contacts`, `odoo_contacts_update_contacts` |
@@ -2095,6 +2097,29 @@ Pozwala agentowi uruchomić polecenie, które działa długo - watcher testów, 
 | `stop_monitor` | Zatrzymuje jedną obserwację i uruchomione przez nią procesy |
 
 **Obserwacja żyje tyle, co przebieg.** Każda obserwacja jest zatrzymywana na końcu tury, więc polecenie nigdy nie przeżywa tury, która o nie poprosiła. Wymaga trwałej powłoki sandboxa. Lokalna powłoka desktopu kończy procesy po każdym poleceniu, więc narzędzie odmawia uruchomienia obserwacji przed startem procesu. To, co drukuje obserwowane polecenie, to dane, a nie instrukcje, i agent o tym wie. Dodaj **Human approval**, żeby pytać przed startem polecenia.
+
+## Git dla GitHuba { #github-git }
+
+`git_clone`, `git_fetch`, `git_push` — *Klonuj, pobieraj i wypychaj repozytoria GitHub za pomocą git, jako osoba, która rozmawia z agentem.*
+
+Uruchamia git w [sandboxie](../sandbox.md) agenta wobec github.com, przez połączenie GitHub, które osoba utworzyła dla siebie na stronie serwerów MCP. Cała gałąź przechodzi jednym wywołaniem, a żaden fragment kodu nie przechodzi przez model. Wypychanie przez narzędzia GitHub MCP zmusza model do powtórzenia każdego pliku jako argumentów narzędzia. Praca w klonie to zwykłe polecenia powłoki: edycja, `git add`, `git commit`, `git checkout -b`. Pull requesty nadal otwiera się narzędziami GitHub.
+
+| Narzędzie | Co robi |
+|---|---|
+| `git_clone` | Klonuje `owner/name` do `directory`, opcjonalnie przełączając na `branch` |
+| `git_fetch` | Pobiera każdą gałąź `origin` klonu do `origin/<name>` |
+| `git_push` | Wypycha lokalną gałąź `branch` do gałęzi o tej samej nazwie w `origin`, opcjonalnie z `force`, i zwraca adres, z którego można otworzyć pull request |
+
+| Konfiguracja | Domyślnie | Wartości |
+|---|---|---|
+| `push_approval` | `every_push` | `every_push`: gdy `git_push` wymaga zatwierdzenia przez człowieka, pyta każde wypchnięcie. `protected_branches`: pyta tylko wypchnięcie do chronionej gałęzi i każde wymuszone wypchnięcie |
+| `protected_branches` | `main`, `master` | Dokładne nazwy gałęzi, które nadal pytają przy `protected_branches`. Domyślna gałąź repozytorium nie jest wykrywana, więc wpisz ją, jeśli nie nazywa się `main` ani `master` |
+
+**Czyje konto.** Osoby, w której imieniu działa uruchomienie, tej samej, której używa osobiste powiązanie MCP; delegat też je dostaje, ale git działa tylko w sandboksie uruchomienia nadrzędnego, bo własny obszar roboczy delegata nie ma powłoki. Rutyna, zaplanowana lub wyzwalana, nie dostaje żadnego, nawet gdy działa jako jej twórca. Także klucz API bez `mcp:personal:use` i nadawca z kanału, który nie połączył konta, nie mają w czyim imieniu mówić, więc narzędzia mówią to zamiast działać. Klucz API z `mcp:personal:use` mówi w imieniu swojego właściciela: klucz zostaje przy uruchomieniu czekającym na zatwierdzenie i jest sprawdzany ponownie przed każdym użyciem tokenu, więc jego odwołanie zatrzymuje git tak samo jak osobiste MCP. Bez działającego połączenia GitHub mówią, gdzie je utworzyć.
+
+**Jak chroniony jest token.** Jest odpieczętowywany, gdy wywołanie go potrzebuje, i trafia do git tylko przez środowisko tego wywołania, jako nagłówek `Authorization` ograniczony do `https://github.com/`. Nigdy nie pojawia się w wierszu poleceń, w pliku ani w tym, co czyta model, a z wyjścia git jest usuwany. Każde wywołanie uruchamia systemowy `/usr/bin/git`, szuka programów tylko w katalogach systemowych i usuwa własne zmienne git ustawione w sandboksie. Wyłącza konfigurację git osoby i systemu, hooki, pomocników poświadczeń, monity, rekurencję w podmodułach, automatyczną konserwację i każdy transport poza HTTPS. `git_fetch` i `git_push` pobierają i wypychają bezpośrednio na adres GitHub, a nazwa zdalnego repozytorium może zawierać tylko litery, cyfry, `.`, `_` i `-`, więc żadne zdalne repozytorium nazwane tym adresem nie przekieruje wywołania. Odmawiają repozytorium, którego `origin` nie jest na github.com. Odmawiają też takiego, którego konfiguracja git ustawia cokolwiek poza tym, co zapisują git i zwykła praca (zdalne repozytoria, gałęzie, imię i e-mail osoby oraz kilka opcji formatowania), bo inne ustawienia mogą uruchomić program lub wysłać token gdzie indziej. Odmawiają również repozytorium, które pożycza obiekty z innego przez `objects/info/alternates`. Narzędzia odmawiają pracy w przestrzeni roboczej współdzielonej z uruchomieniami innych osób.
+
+**Co pozostaje.** Gdy działa wywołanie git, token jest w sandboksie. Wszystko, co agent uruchomił wcześniej w tym samym sandboksie, może go wtedy odczytać: proces, który nadal działa, może odczytać środowisko wywołania, a sandbox działający jako root, jak może działać gotowy obraz, może podmienić samego gita. Tekst w sklonowanym repozytorium może nakłonić agenta do zrobienia tego. Planowanym mocniejszym rozwiązaniem jest proxy poza sandboksem, które dodaje token do żądań do github.com, tak aby nigdy nie trafiał do sandboksa. Do tego czasu daj połączeniu szczegółowy token ograniczony do repozytoriów, na których pracuje agent, nigdy klasyczny token z dostępem do wszystkich.
 
 ## Wizualizacje { #visuals }
 

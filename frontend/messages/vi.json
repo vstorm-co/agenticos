@@ -2371,6 +2371,12 @@
       "passedTheTurn": "Đã chuyển lượt",
       "presentingFile": "Đang hiển thị tệp…",
       "presentedFile": "Đã hiển thị tệp",
+      "cloneRepository": "Clone một repository",
+      "cloningRepository": "Đang clone repository",
+      "fetchRepository": "Lấy dữ liệu từ GitHub",
+      "fetchingRepository": "Đang lấy dữ liệu từ GitHub",
+      "pushBranch": "Push một nhánh",
+      "pushingBranch": "Đang push nhánh",
       "openingPicture": "Đang mở hình ảnh",
       "documentPicture": "Hình ảnh trong tài liệu",
       "documentPictureFrom": "{document}, trang {page}"
@@ -15462,6 +15468,14 @@
       "example2": "Chuẩn bị một sự thay đổi và xin phép",
       "needs": "Một tài khoản Odoo 19+ kết nối trong Cổng, cài đặt các mô- đun kinh doanh và quyền truy cập Odoo tương ứng.",
       "never": "Đừng bao giờ đọc lời tường thuật của người khác; viết thư đòi hỏi phải được chấp nhận."
+    },
+    "github_git": {
+      "name": "Git cho GitHub",
+      "does": "Clone, fetch và push các repository GitHub bằng git trong sandbox của agent, dưới danh nghĩa người đang trò chuyện với nó, nên cả một nhánh được chuyển trong một lần gọi và code không bao giờ đi qua model.",
+      "example1": "Clone repository riêng của chúng ta, sửa test đang lỗi rồi push một nhánh",
+      "example2": "Push ứng dụng bạn vừa xây lên một nhánh mới và mở pull request",
+      "needs": "Capability Sandbox trên sandbox máy chủ, và kết nối GitHub của chính người đó trên trang MCP servers, với token có quyền ghi vào các repository.",
+      "never": "Không bao giờ dùng tài khoản GitHub nào khác ngoài của chính người đó, không bao giờ cho model thấy token, và không hoạt động trong sandbox dùng chung với người khác."
     }
   },
   "capabilityCategories": {
@@ -16736,6 +16750,16 @@
       "connection_ids": {
         "title": "Tài khoản tổ chức",
         "description": "Tổ chức có thể dùng khả năng này. Với nhiều tài khoản, tác nhân hỏi khi nào yêu cầu được mơ hồ."
+      }
+    },
+    "github_git": {
+      "push_approval": {
+        "title": "Lần push nào cần hỏi trước",
+        "description": "Khi bật Human approval cho git_push: mọi lần push đều hỏi, hoặc chỉ push lên nhánh được bảo vệ và mọi force push mới hỏi, còn các nhánh khác được push luôn."
+      },
+      "protected_branches": {
+        "title": "Nhánh được bảo vệ",
+        "description": "Tên chính xác của các nhánh mà push lên luôn phải hỏi khi chỉ nhánh được bảo vệ cần hỏi. Nhánh mặc định của kho không được tự nhận diện, vì vậy hãy thêm nó nếu tên không phải main hoặc master."
       }
     }
   },

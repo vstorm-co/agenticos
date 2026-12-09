@@ -2398,6 +2398,12 @@
       "passedTheTurn": "Passed the turn",
       "presentingFile": "Showing file…",
       "presentedFile": "File shown",
+      "cloneRepository": "Clone a repository",
+      "cloningRepository": "Cloning a repository",
+      "fetchRepository": "Fetch from GitHub",
+      "fetchingRepository": "Fetching from GitHub",
+      "pushBranch": "Push a branch",
+      "pushingBranch": "Pushing a branch",
       "openingPicture": "Opening a picture",
       "documentPicture": "Document picture",
       "documentPictureFrom": "{document}, page {page}"
@@ -15501,6 +15507,14 @@
       "example2": "Prepare a change and request approval",
       "needs": "An Odoo 19+ account connected in Vault, installed business modules and matching Odoo access rights.",
       "never": "Never reads another person’s account; writes require approval."
+    },
+    "github_git": {
+      "name": "Git for GitHub",
+      "does": "Clones, fetches and pushes GitHub repositories with git in the agent's sandbox, as the person talking to it, so a whole branch moves in one call and the code never passes through the model.",
+      "example1": "Clone our private repository, fix the failing test and push a branch",
+      "example2": "Push the app you just built to a new branch and open a pull request",
+      "needs": "The Sandbox capability on a server sandbox, and the person's own GitHub connection on the MCP servers page, with a token that may write the repositories.",
+      "never": "Never uses a GitHub account other than the person's own, never shows the token to the model, and does not work in a sandbox other people share."
     }
   },
   "capabilityCategories": {
@@ -16775,6 +16789,16 @@
       "connection_ids": {
         "title": "Organization accounts",
         "description": "The organization accounts this capability may use. With several accounts, the agent asks which one to use when the request is ambiguous."
+      }
+    },
+    "github_git": {
+      "push_approval": {
+        "title": "Which pushes ask first",
+        "description": "With Human approval on for git_push: every push asks, or only a push to a protected branch, and every force push, asks while other branches go ahead."
+      },
+      "protected_branches": {
+        "title": "Protected branches",
+        "description": "Exact branch names whose pushes always ask when only protected branches ask. The repository's default branch is not detected, so list it if it is not main or master."
       }
     }
   },

@@ -891,6 +891,7 @@ def load_builtins() -> None:
         excel,
         external_acp,
         follow_ups,
+        github_git,
         gmail,
         google_calendar,
         google_docs,

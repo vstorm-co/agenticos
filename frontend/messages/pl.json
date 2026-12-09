@@ -1325,6 +1325,12 @@
       "passedTheTurn": "Przekazał turę",
       "presentingFile": "Pokazywanie pliku…",
       "presentedFile": "Pokazano plik",
+      "cloneRepository": "Sklonuj repozytorium",
+      "cloningRepository": "Klonowanie repozytorium",
+      "fetchRepository": "Pobierz z GitHuba",
+      "fetchingRepository": "Pobieranie z GitHuba",
+      "pushBranch": "Wypchnij gałąź",
+      "pushingBranch": "Wypychanie gałęzi",
       "openingPicture": "Otwieranie obrazu",
       "documentPicture": "Obraz z dokumentu",
       "documentPictureFrom": "{document}, strona {page}"
@@ -12960,6 +12966,16 @@
         "title": "Konta organizacji",
         "description": "Konta organizacji dostępne dla tej capability. Przy wielu kontach agent dopyta, którego użyć, jeśli nie wynika to z prośby."
       }
+    },
+    "github_git": {
+      "push_approval": {
+        "title": "Które wypchnięcia pytają najpierw",
+        "description": "Gdy git_push wymaga zatwierdzenia przez człowieka: pyta każde wypchnięcie albo tylko wypchnięcie do chronionej gałęzi i każde wymuszone wypchnięcie, a pozostałe gałęzie idą bez pytania."
+      },
+      "protected_branches": {
+        "title": "Chronione gałęzie",
+        "description": "Dokładne nazwy gałęzi, których wypchnięcia zawsze pytają, gdy pytają tylko chronione gałęzie. Domyślna gałąź repozytorium nie jest wykrywana, więc wpisz ją, jeśli nie nazywa się main ani master."
+      }
     }
   },
   "apiReference": {
@@ -16286,6 +16302,14 @@
       "example2": "Przygotuj zmianę i poproś o zatwierdzenie",
       "needs": "Konto Odoo 19+ połączone w Vault, zainstalowane moduły biznesowe i odpowiednie uprawnienia w Odoo.",
       "never": "Nie odczytuje kont innych osób; zapis wymaga zatwierdzenia."
+    },
+    "github_git": {
+      "name": "Git dla GitHuba",
+      "does": "Klonuje, pobiera i wypycha repozytoria GitHub za pomocą git w sandboxie agenta, jako osoba, która z nim rozmawia, więc cała gałąź przechodzi jednym wywołaniem, a kod nigdy nie przechodzi przez model.",
+      "example1": "Sklonuj nasze prywatne repozytorium, napraw nieprzechodzący test i wypchnij gałąź",
+      "example2": "Wypchnij aplikację, którą właśnie zbudowałeś, na nową gałąź i otwórz pull request",
+      "needs": "Umiejętność Sandbox na serwerowym sandboxie oraz własne połączenie GitHub tej osoby na stronie serwerów MCP, z tokenem, który może zapisywać w repozytoriach.",
+      "never": "Nigdy nie używa konta GitHub innego niż własne konto tej osoby, nigdy nie pokazuje tokenu modelowi i nie działa w sandboxie współdzielonym z innymi."
     }
   },
   "capabilityCategories": {
