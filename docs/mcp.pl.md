@@ -1,5 +1,5 @@
 ---
-source_sha: "a5885504fc4d"
+source_sha: "f01cedd32e43"
 ---
 
 # MCP — narzędzia, których nikt tutaj nie musi pisać { #mcp-the-tools-nobody-here-has-to-write }
@@ -1523,6 +1523,7 @@ Sprawdzenie połączenia aktualizuje wykryte narzędzia i status. Dlatego `test_
 | `set_default_virtual_table_view`, `archive_virtual_table`, `restore_virtual_table`, `import_virtual_table_records` | `tables:edit` na tabeli |
 | `list_record_comments`, `comment_on_record` | `tables:view` na tabeli; wzmianki w komentarzu powiadamiają tylko osoby, które mogą ją otworzyć |
 | `delete_task` | prawo edycji tablicy zadania |
+| `repeat_task` | dostęp do zadania i `agents:run` na agencie, którego rutyna tworzy każdą kopię; zawsze pyta |
 | `list_project_files`, `read_project_file`, `list_project_resources` | dostęp do projektu |
 | `update_project`, `write_project_file`, `link_project_resources`, `unlink_project_resource` | prawo edycji projektu |
 | `get_sharing`, `share_resource`, `unshare_resource`, `set_resource_visibility` | prawo udostępniania zasobu; nigdy sekretu, połączenia MCP ani źródła zdarzeń |

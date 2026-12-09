@@ -39,6 +39,8 @@ Two things are versioned separately from this file and worth knowing about:
 
 - Deleting an account now also stops naming the person as the writer of table records, their changes and comments, which name a former member instead, and drops them from the people a comment mentioned.
 
+- `repeat_task` makes a task repeat over MCP: it creates a routine of the chosen agent that, on a cron or an interval, creates a fresh `planned` copy of the task with its title, description, board and assignees, optionally due some days later. The task's text reaches the routine as data it is told not to follow, and each day's copy has its own external id, so a retried occurrence does not make a second one.
+
 ### Upgrading
 
 - A migration widens the allowed view kinds to `calendar` and `timeline`. Downgrading it is refused while calendar or timeline views exist.

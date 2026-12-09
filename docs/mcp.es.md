@@ -1,5 +1,5 @@
 ---
-source_sha: "a5885504fc4d"
+source_sha: "f01cedd32e43"
 ---
 
 # MCP — las herramientas que aquí nadie tiene que escribir { #mcp-the-tools-nobody-here-has-to-write }
@@ -1571,6 +1571,7 @@ Las comprobaciones de conexión actualizan las herramientas descubiertas y el es
 | `set_default_virtual_table_view`, `archive_virtual_table`, `restore_virtual_table`, `import_virtual_table_records` | `tables:edit` sobre la tabla |
 | `list_record_comments`, `comment_on_record` | `tables:view` sobre la tabla; las menciones de un comentario solo notifican a quien puede abrirla |
 | `delete_task` | acceso de edición al tablero de la tarea |
+| `repeat_task` | acceso a la tarea y `agents:run` sobre el agente cuya rutina crea cada copia; siempre pregunta |
 | `list_project_files`, `read_project_file`, `list_project_resources` | acceso al proyecto |
 | `update_project`, `write_project_file`, `link_project_resources`, `unlink_project_resource` | acceso de edición al proyecto |
 | `get_sharing`, `share_resource`, `unshare_resource`, `set_resource_visibility` | el derecho a compartir el recurso; nunca un secreto, una conexión MCP ni una fuente de eventos |

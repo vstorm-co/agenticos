@@ -56,6 +56,7 @@ ALWAYS_ASKS: frozenset[str] = frozenset(
         "remove_group_member",
         "remove_knowledge_document",
         "remove_knowledge_source",
+        "repeat_task",
         "retry_skill_improvement_step",
         "return_skill_fork_to_main",
         "run_agent",

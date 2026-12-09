@@ -1469,6 +1469,7 @@ Connection checks update discovered tools and status. `test_my_connection` there
 | `set_default_virtual_table_view`, `archive_virtual_table`, `restore_virtual_table`, `import_virtual_table_records` | `tables:edit` on the table |
 | `list_record_comments`, `comment_on_record` | `tables:view` on the table; a comment's mentions notify only people who can open it |
 | `delete_task` | edit access to the task's board |
+| `repeat_task` | access to the task and `agents:run` on the agent whose routine makes each copy; always asks |
 | `list_project_files`, `read_project_file`, `list_project_resources` | access to the project |
 | `update_project`, `write_project_file`, `link_project_resources`, `unlink_project_resource` | edit access to the project |
 | `get_sharing`, `share_resource`, `unshare_resource`, `set_resource_visibility` | the right to share that resource; never a secret, an MCP connection or an event source |
