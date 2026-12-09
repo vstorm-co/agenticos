@@ -33,11 +33,13 @@ export function ContentReportsSection() {
   const t = useTranslations("moderation");
   const [status, setStatus] = useState<ReportStatus>("open");
   const reports = useContentReports(status, true);
-  const items = reports.data?.items ?? [];
+  const items = reports.data?.pages.flatMap((page) => page.items) ?? [];
+  const total = reports.data?.pages[0]?.total ?? 0;
   return (
     <ListCard
+      headerTour="org-reports"
       title={t("reportsTitle")}
-      counted={reports.data ? t("reportCount", { count: reports.data.total }) : null}
+      counted={reports.data ? t("reportCount", { count: total }) : null}
       controls={
         <div className="flex items-center gap-2">
           <ContextHelp>{t("reportsDescription")}</ContextHelp>
@@ -71,11 +73,26 @@ export function ContentReportsSection() {
       ) : items.length === 0 ? (
         <ListCardEmpty icon={Flag} title={t(`empty.${status}`)} description={t("emptyHint")} />
       ) : (
-        <ul className="divide-border divide-y">
-          {items.map((report) => (
-            <ReportRow key={report.id} report={report} />
-          ))}
-        </ul>
+        <>
+          <ul className="divide-border divide-y">
+            {items.map((report) => (
+              <ReportRow key={report.id} report={report} />
+            ))}
+          </ul>
+          {reports.hasNextPage && (
+            <div className="border-t p-3 sm:px-5">
+              <Button
+                variant="outline"
+                size="sm"
+                className="touch:min-h-11"
+                disabled={reports.isFetchingNextPage}
+                onClick={() => void reports.fetchNextPage()}
+              >
+                {t("loadMore")}
+              </Button>
+            </div>
+          )}
+        </>
       )}
     </ListCard>
   );

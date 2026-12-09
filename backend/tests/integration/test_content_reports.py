@@ -8,6 +8,7 @@ person agrees that their messages go to the organization's AI providers.
 
 import uuid
 from dataclasses import dataclass
+from datetime import UTC, datetime
 from types import SimpleNamespace
 from typing import cast
 from unittest.mock import AsyncMock, patch
@@ -26,6 +27,8 @@ from app.core.exceptions import (
     RateLimitError,
 )
 from app.core.permissions import AuthContext, OrgRoleName
+from app.db.models.agent_run import AgentRun, RunSurface
+from app.db.models.agent_trigger import AgentTrigger
 from app.db.models.audit_log import AppAdminAuditLog
 from app.db.models.channel_identity import ChannelIdentity
 from app.db.models.content_report import ContentReport, MemberBlock, ReportStatus
@@ -235,6 +238,42 @@ class TestReporting:
             await world.report(answer, block_author=True)
         assert await world.told() == []
 
+    async def test_a_routines_answer_is_reported_by_whoever_may_read_its_log(
+        self, db: AsyncSession
+    ) -> None:
+        world = await _world(db)
+        await _keyed_model_profile(db, world.tenant)
+        agent = await _published_agent(db, world.tenant, spec=AgentSpec(name="Monitor"))
+        log = Conversation(
+            id=uuid.uuid4(),
+            user_id=world.tenant.user.id,
+            organization_id=world.org_id,
+            origin="routine",
+        )
+        db.add(log)
+        await db.flush()
+        db.add(
+            AgentTrigger(
+                organization_id=world.org_id,
+                agent_id=agent.id,
+                created_by_user_id=world.tenant.user.id,
+                prompt="Check",
+                interval_seconds=300,
+                next_fire_at=datetime.now(UTC),
+                conversation_id=log.id,
+            )
+        )
+        answer = Message(conversation_id=log.id, role="assistant", content="Hi", agent_id=agent.id)
+        db.add(answer)
+        await db.flush()
+
+        filed = await world.service.report_message(
+            world.admin, log.id, answer.id, ContentReportCreate(reason="spam")
+        )
+
+        report = await db.get(ContentReport, filed.id)
+        assert report is not None and report.message_id == answer.id
+
     async def test_ones_own_message_cannot_be_reported(self, db: AsyncSession) -> None:
         world = await _world(db)
         mine = await world.turn("user", "Mine", author_user_id=world.reader.user_id)
@@ -397,6 +436,52 @@ class TestDeciding:
         assert second.status == "content_removed" and second.message_id is None
         [audit] = await world.audits("content.removed")
         assert audit.details is not None and audit.details["message_id"] == str(message.id)
+
+    async def test_removing_drops_the_model_history_that_still_holds_the_message(
+        self, db: AsyncSession
+    ) -> None:
+        world = await _world(db)
+        answer = await world.turn("assistant", "Rude")
+        world.conversation.summary_messages = {"messages": []}
+        world.conversation.summary_ordinal = answer.ordinal
+        await db.flush()
+        revision = world.conversation.guardrail_revision
+        report = await world.report(answer)
+
+        await world.service.remove_content(world.admin, report.id)
+
+        await db.refresh(
+            world.conversation, ["summary_messages", "summary_ordinal", "guardrail_revision"]
+        )
+        assert world.conversation.summary_messages is None
+        assert world.conversation.summary_ordinal is None
+        assert world.conversation.guardrail_revision == revision + 1
+
+    async def test_an_answer_written_in_segments_is_reported_and_removed_whole(
+        self, db: AsyncSession
+    ) -> None:
+        world = await _world(db)
+        await _keyed_model_profile(db, world.tenant)
+        agent = await _published_agent(db, world.tenant, spec=AgentSpec(name="Support"))
+        run = AgentRun(
+            organization_id=world.org_id,
+            agent_id=agent.id,
+            agent_version_id=agent.current_version_id,
+            status="completed",
+            surface=RunSurface.WEB.value,
+            started_at=datetime.now(UTC),
+        )
+        db.add(run)
+        await db.flush()
+        first = await world.turn("assistant", "Rude", run_id=run.id, agent_id=agent.id)
+        last = await world.turn("assistant", "Done.", run_id=run.id, agent_id=agent.id)
+        report = await world.report(last)
+        assert report.excerpt == "Rude Done."
+
+        await world.service.remove_content(world.admin, report.id)
+
+        assert await db.get(Message, first.id) is None
+        assert await db.get(Message, last.id) is None
 
     async def test_removing_a_message_already_gone_settles_the_report(
         self, db: AsyncSession

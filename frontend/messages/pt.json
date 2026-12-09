@@ -3180,7 +3180,11 @@
       "noProviders": "Esta organização ainda não configurou um fornecedor de IA.",
       "notSold": "Processam-nos apenas para lhe responder. A sua organização controla estes dados; pode eliminar os chats e a conta nas Definições.",
       "agree": "Concordar e continuar",
-      "failed": "Não foi possível guardar a sua resposta."
+      "failed": "Não foi possível guardar a sua resposta.",
+      "checking": "A verificar o seu consentimento para o processamento por IA…",
+      "loadFailed": "Não foi possível verificar se concordou com o processamento por IA.",
+      "retry": "Tentar novamente",
+      "required": "Aceite o processamento por IA abaixo antes de enviar."
     }
   },
   "approvalFeedback": {
@@ -7008,6 +7012,10 @@
       "personal-integration-accounts": {
         "body": "Adicione, reconecte ou desconecte suas contas aqui. Você pode conectar várias contas do mesmo serviço.",
         "title": "Suas contas conectadas"
+      },
+      "org-reports": {
+        "title": "Mensagens denunciadas",
+        "body": "Mensagens que os membros denunciaram nos chats. Rejeite uma denúncia ou remova a mensagem para todos."
       }
     },
     "chooseLanguage": "Idioma",
@@ -30724,6 +30732,7 @@
     "reportCount": "{count, plural, one {# denúncia} other {# denúncias}}",
     "emptyHint": "Quando um membro denuncia uma mensagem, ela aparece aqui.",
     "retry": "Tentar novamente",
-    "noteQuoted": "“{note}”"
+    "noteQuoted": "“{note}”",
+    "loadMore": "Carregar mais"
   }
 }

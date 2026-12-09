@@ -1,8 +1,8 @@
-import { render, screen } from "@testing-library/react";
+import { render, renderHook, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { AiConsentGate } from "./ai-consent-gate";
+import { AiConsentGate, useAiConsentGuard } from "./ai-consent-gate";
 
 const state = vi.hoisted(() => ({
   shell: null as { platform: string } | null,
@@ -71,15 +71,47 @@ describe("consent to AI processing", () => {
     expect(toast.error).toHaveBeenCalledWith("offline");
   });
 
-  it("opens the composer once the reader has agreed, or while the answer loads", () => {
+  it("opens the composer once the reader has agreed", () => {
     state.processing.mockReturnValue({
       data: { consented_at: "2026-12-09T10:00:00Z", providers: PROVIDERS },
     });
-    const { unmount } = gate();
-    expect(screen.getByRole("textbox", { name: "Message" })).toBeInTheDocument();
-    unmount();
-    state.processing.mockReturnValue({ data: undefined });
     gate();
     expect(screen.getByRole("textbox", { name: "Message" })).toBeInTheDocument();
+  });
+
+  it("keeps the composer closed while the answer loads, and offers a retry if it failed", async () => {
+    state.processing.mockReturnValue({ data: undefined, isPending: true });
+    const { unmount } = gate();
+    expect(screen.queryByRole("textbox", { name: "Message" })).toBeNull();
+    expect(screen.getByText("Checking your AI processing consent…")).toBeInTheDocument();
+    unmount();
+    const refetch = vi.fn();
+    state.processing.mockReturnValue({ data: undefined, isPending: false, refetch });
+    gate();
+    expect(screen.queryByRole("textbox", { name: "Message" })).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: "Try again" }));
+    expect(refetch).toHaveBeenCalled();
+  });
+});
+
+describe("every other way a chat sends", () => {
+  it("sends nothing from the phone app before the reader agreed", () => {
+    const send = vi.fn();
+    const { result } = renderHook(() => useAiConsentGuard(send));
+    result.current("Next step");
+    expect(send).not.toHaveBeenCalled();
+    expect(toast.error).toHaveBeenCalledWith("Agree to AI processing below before sending.");
+  });
+
+  it("sends once the reader agreed, and always outside the phone app", () => {
+    const send = vi.fn();
+    state.processing.mockReturnValue({
+      data: { consented_at: "2026-12-09T10:00:00Z", providers: PROVIDERS },
+    });
+    renderHook(() => useAiConsentGuard(send)).result.current("Next step");
+    state.processing.mockReturnValue({ data: undefined, isPending: true });
+    state.shell = null;
+    renderHook(() => useAiConsentGuard(send)).result.current("Starter");
+    expect(send.mock.calls).toEqual([["Next step"], ["Starter"]]);
   });
 });

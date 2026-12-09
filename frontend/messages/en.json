@@ -3180,7 +3180,11 @@
       "noProviders": "This organization has not configured an AI provider yet.",
       "notSold": "They process it only to answer you. Your organization controls this data; you can delete your chats and your account in Settings.",
       "agree": "Agree and continue",
-      "failed": "Could not save your answer."
+      "failed": "Could not save your answer.",
+      "checking": "Checking your AI processing consent…",
+      "loadFailed": "Could not check whether you agreed to AI processing.",
+      "retry": "Try again",
+      "required": "Agree to AI processing below before sending."
     }
   },
   "approvalFeedback": {
@@ -7124,6 +7128,10 @@
       "channels-mattermost-setup": {
         "title": "Choose how to connect Mattermost",
         "body": "Use an existing bot token or install the Mattermost plugin to create and connect the bot from your own server."
+      },
+      "org-reports": {
+        "title": "Reported messages",
+        "body": "Messages members reported in chats. Dismiss a report or remove the message for everyone."
       }
     },
     "chooseLanguage": "Language",
@@ -30840,6 +30848,7 @@
     "reportCount": "{count, plural, one {# report} other {# reports}}",
     "emptyHint": "When a member reports a message, it appears here.",
     "retry": "Try again",
-    "noteQuoted": "“{note}”"
+    "noteQuoted": "“{note}”",
+    "loadMore": "Load more"
   }
 }

@@ -30,8 +30,10 @@ describe("the moderation API", () => {
   });
 
   it("lists reports in one status and decides one", async () => {
-    await listContentReports("dismissed");
-    expect(apiClient.get).toHaveBeenCalledWith("/content-reports?status=dismissed&limit=100");
+    await listContentReports("dismissed", 50);
+    expect(apiClient.get).toHaveBeenCalledWith(
+      "/content-reports?status=dismissed&skip=50&limit=50",
+    );
     await dismissContentReport("r/1");
     expect(apiClient.post).toHaveBeenCalledWith("/content-reports/r%2F1/dismiss");
     await removeReportedContent("r-2");

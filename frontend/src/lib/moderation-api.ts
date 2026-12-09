@@ -22,8 +22,12 @@ export function reportMessage(
   );
 }
 
-export function listContentReports(status: ReportStatus): Promise<ContentReportList> {
-  return apiClient.get<ContentReportList>(`/content-reports?status=${status}&limit=100`);
+export const REPORT_PAGE_SIZE = 50;
+
+export function listContentReports(status: ReportStatus, skip = 0): Promise<ContentReportList> {
+  return apiClient.get<ContentReportList>(
+    `/content-reports?status=${status}&skip=${skip}&limit=${REPORT_PAGE_SIZE}`,
+  );
 }
 
 export function dismissContentReport(reportId: string): Promise<ContentReport> {

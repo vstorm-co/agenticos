@@ -3160,7 +3160,11 @@
       "noProviders": "Diese Organisation hat noch keinen KI-Provider eingerichtet.",
       "notSold": "Sie verarbeiten die Daten nur, um dir zu antworten. Deine Organisation verwaltet diese Daten; Chats und Konto löschst du in den Einstellungen.",
       "agree": "Zustimmen und fortfahren",
-      "failed": "Deine Antwort konnte nicht gespeichert werden."
+      "failed": "Deine Antwort konnte nicht gespeichert werden.",
+      "checking": "Ihre Zustimmung zur KI-Verarbeitung wird geprüft…",
+      "loadFailed": "Es konnte nicht geprüft werden, ob Sie der KI-Verarbeitung zugestimmt haben.",
+      "retry": "Erneut versuchen",
+      "required": "Stimmen Sie vor dem Senden unten der KI-Verarbeitung zu."
     }
   },
   "approvalFeedback": {
@@ -6932,6 +6936,10 @@
       "channels-mattermost-setup": {
         "title": "Mattermost-Verbindung auswählen",
         "body": "Verwenden Sie ein vorhandenes Bot-Token oder installieren Sie das Mattermost-Plugin, um den Bot auf Ihrem eigenen Server zu erstellen und zu verbinden."
+      },
+      "org-reports": {
+        "title": "Gemeldete Nachrichten",
+        "body": "Nachrichten, die Mitglieder in Chats gemeldet haben. Weisen Sie eine Meldung ab oder entfernen Sie die Nachricht für alle."
       }
     },
     "chooseLanguage": "Sprache",
@@ -30154,6 +30162,7 @@
     "reportCount": "{count, plural, one {# Meldung} other {# Meldungen}}",
     "emptyHint": "Meldet ein Mitglied eine Nachricht, erscheint sie hier.",
     "retry": "Erneut versuchen",
-    "noteQuoted": "„{note}“"
+    "noteQuoted": "„{note}“",
+    "loadMore": "Mehr laden"
   }
 }

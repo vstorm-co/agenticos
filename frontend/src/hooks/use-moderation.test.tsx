@@ -59,7 +59,9 @@ describe("the moderation hooks", () => {
     renderHook(() => useContentReports("open", false), { wrapper });
     expect(api.listContentReports).not.toHaveBeenCalled();
     const { result } = renderHook(() => useContentReports("open", true), { wrapper });
-    await waitFor(() => expect(result.current.data).toEqual({ items: [], total: 0 }));
+    await waitFor(() => expect(result.current.data?.pages).toEqual([{ items: [], total: 0 }]));
+    expect(api.listContentReports).toHaveBeenCalledWith("open", 0);
+    expect(result.current.hasNextPage).toBe(false);
 
     const invalidate = vi.spyOn(client, "invalidateQueries");
     vi.mocked(api.dismissContentReport).mockResolvedValue({} as never);

@@ -10455,6 +10455,10 @@
       "channels-mattermost-setup": {
         "title": "Mattermost bağlantı yöntemini seçin",
         "body": "Mevcut bot belirtecini kullanın veya botu kendi sunucunuzda oluşturup bağlamak için Mattermost eklentisini kurun."
+      },
+      "org-reports": {
+        "title": "Bildirilen mesajlar",
+        "body": "Üyelerin sohbetlerde bildirdiği mesajlar. Bir bildirimi reddedin veya mesajı herkes için kaldırın."
       }
     }
   },
@@ -12142,7 +12146,11 @@
       "noProviders": "Bu kuruluş henüz bir yapay zekâ provider'ı yapılandırmadı.",
       "notSold": "Bunları yalnızca size yanıt vermek için işlerler. Bu verileri kuruluşunuz yönetir; sohbetlerinizi ve hesabınızı Ayarlar'dan silebilirsiniz.",
       "agree": "Kabul et ve devam et",
-      "failed": "Yanıtınız kaydedilemedi."
+      "failed": "Yanıtınız kaydedilemedi.",
+      "checking": "Yapay zekâ işleme onayınız kontrol ediliyor…",
+      "loadFailed": "Yapay zekâ işlemeyi onaylayıp onaylamadığınız kontrol edilemedi.",
+      "retry": "Tekrar dene",
+      "required": "Göndermeden önce aşağıda yapay zekâ işlemeyi onaylayın."
     }
   },
   "admin": {
@@ -27610,6 +27618,7 @@
     "reportCount": "{count, plural, other {# bildirim}}",
     "emptyHint": "Bir üye bir mesajı bildirdiğinde burada görünür.",
     "retry": "Tekrar dene",
-    "noteQuoted": "“{note}”"
+    "noteQuoted": "“{note}”",
+    "loadMore": "Daha fazla yükle"
   }
 }

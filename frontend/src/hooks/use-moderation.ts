@@ -1,6 +1,6 @@
 "use client";
 
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo } from "react";
 
 import { useTenantId } from "@/hooks/use-organizations";
@@ -33,11 +33,17 @@ export function useReportMessage(conversationId: string, messageId: string) {
 }
 
 /** The organization's reports in one status, for the people who manage members. */
+/** Reports in one status, newest first, a page at a time. */
 export function useContentReports(status: ReportStatus, enabled: boolean) {
   const org = useTenantId();
-  return useQuery({
+  return useInfiniteQuery({
     queryKey: qk.moderation.reports(org, status),
-    queryFn: () => listContentReports(status),
+    queryFn: ({ pageParam }) => listContentReports(status, pageParam),
+    initialPageParam: 0,
+    getNextPageParam: (last, pages) => {
+      const loaded = pages.reduce((count, page) => count + page.items.length, 0);
+      return loaded < last.total ? loaded : undefined;
+    },
     enabled: enabled && org !== null,
   });
 }

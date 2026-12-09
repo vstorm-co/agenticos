@@ -3180,7 +3180,11 @@
       "noProviders": "Deze organisatie heeft nog geen AI-provider ingesteld.",
       "notSold": "Ze verwerken het alleen om je te antwoorden. Je organisatie beheert deze gegevens; je chats en account verwijder je in Instellingen.",
       "agree": "Akkoord en doorgaan",
-      "failed": "Je antwoord kon niet worden opgeslagen."
+      "failed": "Je antwoord kon niet worden opgeslagen.",
+      "checking": "Je toestemming voor AI-verwerking wordt gecontroleerd…",
+      "loadFailed": "Kon niet controleren of je hebt ingestemd met AI-verwerking.",
+      "retry": "Opnieuw proberen",
+      "required": "Stem hieronder in met AI-verwerking voordat je verstuurt."
     }
   },
   "approvalFeedback": {
@@ -7008,6 +7012,10 @@
       "personal-integration-accounts": {
         "body": "Hier kun je accounts toevoegen, opnieuw koppelen of ontkoppelen. Per dienst kun je meerdere accounts koppelen.",
         "title": "Je gekoppelde accounts"
+      },
+      "org-reports": {
+        "title": "Gemelde berichten",
+        "body": "Berichten die leden in chats hebben gemeld. Wijs een melding af of verwijder het bericht voor iedereen."
       }
     },
     "chooseLanguage": "Taal",
@@ -30724,6 +30732,7 @@
     "reportCount": "{count, plural, one {# melding} other {# meldingen}}",
     "emptyHint": "Als een lid een bericht meldt, verschijnt het hier.",
     "retry": "Opnieuw proberen",
-    "noteQuoted": "‘{note}’"
+    "noteQuoted": "‘{note}’",
+    "loadMore": "Meer laden"
   }
 }

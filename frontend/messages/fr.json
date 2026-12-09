@@ -3108,7 +3108,11 @@
       "noProviders": "Cette organisation n'a pas encore configuré de fournisseur d'IA.",
       "notSold": "Ils les traitent uniquement pour vous répondre. Votre organisation contrôle ces données ; vous pouvez supprimer vos chats et votre compte dans les Paramètres.",
       "agree": "Accepter et continuer",
-      "failed": "Impossible d'enregistrer votre réponse."
+      "failed": "Impossible d'enregistrer votre réponse.",
+      "checking": "Vérification de votre consentement au traitement par l'IA…",
+      "loadFailed": "Impossible de vérifier si vous avez accepté le traitement par l'IA.",
+      "retry": "Réessayer",
+      "required": "Acceptez le traitement par l'IA ci-dessous avant d'envoyer."
     }
   },
   "common": {
@@ -6780,6 +6784,10 @@
       "skill-improvement-mode": {
         "title": "Étape par étape ou recherche",
         "body": "Étape par étape propose des modifications une fois par tentative. La recherche de variantes écrit de nombreuses versions du texte du skill, les note sur les questions d'entraînement d'un agent et amène la meilleure dans Modifications."
+      },
+      "org-reports": {
+        "title": "Messages signalés",
+        "body": "Messages signalés par les membres dans les chats. Rejetez un signalement ou supprimez le message pour tous."
       }
     },
     "chooseLanguage": "Langue",
@@ -28877,6 +28885,7 @@
     "reportCount": "{count, plural, one {# signalement} other {# signalements}}",
     "emptyHint": "Quand un membre signale un message, il apparaît ici.",
     "retry": "Réessayer",
-    "noteQuoted": "« {note} »"
+    "noteQuoted": "« {note} »",
+    "loadMore": "Charger plus"
   }
 }

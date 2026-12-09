@@ -47,11 +47,14 @@ const REPORT: ContentReport = {
   created_at: new Date().toISOString(),
 };
 
-function listed(items: ContentReport[]) {
+function listed(items: ContentReport[], more?: { total: number; fetchNextPage: () => void }) {
   state.reports.mockReturnValue({
-    data: { items, total: items.length },
+    data: { pages: [{ items, total: more?.total ?? items.length }] },
     isError: false,
     refetch: state.refetch,
+    hasNextPage: more !== undefined,
+    isFetchingNextPage: false,
+    fetchNextPage: more?.fetchNextPage,
   });
 }
 
@@ -136,6 +139,15 @@ describe("the reported messages", () => {
     expect(screen.getByText("Could not load this list.")).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Try again" }));
     expect(state.refetch).toHaveBeenCalled();
+  });
+
+  it("loads the next page of reports on request", async () => {
+    const fetchNextPage = vi.fn();
+    listed([REPORT], { total: 120, fetchNextPage });
+    render(<ContentReportsSection />);
+    expect(screen.getByText("120 reports")).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Load more" }));
+    expect(fetchNextPage).toHaveBeenCalled();
   });
 
   it("draws a skeleton while the list loads", () => {

@@ -131,7 +131,8 @@ export function OrganizationSettingsLayout({ id, children }: { id: string; child
       icon: Network,
       tour: "org-tab-directory",
     });
-  if (canManage) tabs.push({ href: routes.reports, labelKey: "reports", icon: Flag });
+  if (canManage)
+    tabs.push({ href: routes.reports, labelKey: "reports", icon: Flag, tour: "org-tab-reports" });
   if (canGovern)
     tabs.push({
       href: routes.governance,

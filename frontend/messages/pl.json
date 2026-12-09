@@ -2108,7 +2108,11 @@
       "noProviders": "Ta organizacja nie skonfigurowała jeszcze dostawcy AI.",
       "notSold": "Przetwarzają je tylko po to, żeby ci odpowiedzieć. Tymi danymi zarządza twoja organizacja; czaty i konto usuniesz w Ustawieniach.",
       "agree": "Zgadzam się i przechodzę dalej",
-      "failed": "Nie udało się zapisać odpowiedzi."
+      "failed": "Nie udało się zapisać odpowiedzi.",
+      "checking": "Sprawdzanie zgody na przetwarzanie przez AI…",
+      "loadFailed": "Nie udało się sprawdzić, czy zgodzono się na przetwarzanie przez AI.",
+      "retry": "Spróbuj ponownie",
+      "required": "Przed wysłaniem zaakceptuj poniżej przetwarzanie przez AI."
     }
   },
   "errors": {
@@ -8974,6 +8978,10 @@
       "channels-mattermost-setup": {
         "title": "Wybierz sposób połączenia z Mattermostem",
         "body": "Podaj token istniejącego bota lub zainstaluj plugin Mattermost, aby utworzyć i podłączyć bota z własnego serwera."
+      },
+      "org-reports": {
+        "title": "Zgłoszone wiadomości",
+        "body": "Wiadomości zgłoszone przez członków w czatach. Odrzuć zgłoszenie albo usuń wiadomość u wszystkich."
       }
     },
     "chooseLanguage": "Język",
@@ -30607,6 +30615,7 @@
     "reportCount": "{count, plural, one {# zgłoszenie} few {# zgłoszenia} many {# zgłoszeń} other {# zgłoszenia}}",
     "emptyHint": "Gdy ktoś zgłosi wiadomość, pojawi się tutaj.",
     "retry": "Spróbuj ponownie",
-    "noteQuoted": "„{note}”"
+    "noteQuoted": "„{note}”",
+    "loadMore": "Wczytaj więcej"
   }
 }

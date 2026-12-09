@@ -3153,7 +3153,11 @@
       "noProviders": "Tổ chức này chưa cấu hình provider AI nào.",
       "notSold": "Họ chỉ xử lý dữ liệu để trả lời bạn. Tổ chức của bạn quản lý dữ liệu này; bạn có thể xóa các cuộc trò chuyện và tài khoản trong Cài đặt.",
       "agree": "Đồng ý và tiếp tục",
-      "failed": "Không lưu được câu trả lời của bạn."
+      "failed": "Không lưu được câu trả lời của bạn.",
+      "checking": "Đang kiểm tra sự đồng ý xử lý bằng AI của bạn…",
+      "loadFailed": "Không thể kiểm tra bạn đã đồng ý xử lý bằng AI hay chưa.",
+      "retry": "Thử lại",
+      "required": "Hãy đồng ý xử lý bằng AI bên dưới trước khi gửi."
     }
   },
   "common": {
@@ -7085,6 +7089,10 @@
       "channels-mattermost-setup": {
         "title": "Chọn cách kết nối vật chất gần nhất",
         "body": "Dùng một hiệu bài robot đã có hoặc cài đặt bổ sung Vật Chất Hầu hết để tạo và kết nối robot từ máy chủ của bạn."
+      },
+      "org-reports": {
+        "title": "Tin nhắn bị báo cáo",
+        "body": "Tin nhắn mà thành viên đã báo cáo trong các cuộc trò chuyện. Bỏ qua báo cáo hoặc xóa tin nhắn cho mọi người."
       }
     },
     "chooseLanguage": "Ngôn ngữ",
@@ -30840,6 +30848,7 @@
     "reportCount": "{count, plural, other {# báo cáo}}",
     "emptyHint": "Khi thành viên báo cáo một tin nhắn, nó sẽ xuất hiện ở đây.",
     "retry": "Thử lại",
-    "noteQuoted": "“{note}”"
+    "noteQuoted": "“{note}”",
+    "loadMore": "Tải thêm"
   }
 }

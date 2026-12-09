@@ -111,6 +111,7 @@ class ContentReportService:
             organization_id=ctx.organization_id,
             user_id=user_id,
             include_favourite=False,
+            ctx=ctx,
         )
         message = await conversation_repo.get_message_by_id(self.db, message_id)
         if message is None or message.conversation_id != conversation_id:
@@ -128,6 +129,9 @@ class ContentReportService:
         data: ContentReportCreate,
     ) -> ContentReportFiled:
         """File a report of a message the caller can read, and block its author if asked.
+
+        An agent's answer is reported whole: the excerpt is drawn from every
+        segment its run wrote, which the console shows as one answer.
 
         Raises:
             NotFoundError: The conversation is not the caller's to read, or the message
@@ -165,7 +169,11 @@ class ContentReportService:
             reported_user_id=writer,
             agent_id=message.agent_id if message.role == "assistant" else None,
             message_role=message.role,
-            excerpt=_excerpt(message.content),
+            excerpt=_excerpt(
+                " ".join(
+                    row.content for row in await conversation_repo.answer_segments(self.db, message)
+                )
+            ),
             reason=data.reason,
             note=data.note.strip() or None if data.note else None,
             blocked_author=data.block_author,
@@ -296,6 +304,8 @@ class ContentReportService:
     async def remove_content(self, ctx: AuthContext, report_id: UUID) -> ContentReportRead:
         """Delete the reported message for everyone, and close every open report of it.
 
+        An agent's answer goes whole, every segment of its run, as it was reported.
+
         Raises:
             ConflictError: The run that is writing the message has not ended yet.
         """
@@ -305,14 +315,15 @@ class ContentReportService:
             message = await conversation_repo.get_message_by_id(self.db, message_id)
             if message is not None:
                 await self._refuse_live_run(ctx, message)
-                await content_report_repo.settle_open_for_message(
-                    self.db,
-                    organization_id=ctx.organization_id,
-                    message_id=message_id,
-                    status=ReportStatus.CONTENT_REMOVED,
-                    resolved_by_user_id=user_id,
-                )
-                await conversation_repo.delete_message(self.db, message_id)
+                for segment in await conversation_repo.answer_segments(self.db, message):
+                    await content_report_repo.settle_open_for_message(
+                        self.db,
+                        organization_id=ctx.organization_id,
+                        message_id=segment.id,
+                        status=ReportStatus.CONTENT_REMOVED,
+                        resolved_by_user_id=user_id,
+                    )
+                    await conversation_repo.remove_message_from_history(self.db, segment)
         await self.db.refresh(report)
         if report.status == ReportStatus.OPEN:
             # The message was already gone: removing it is what happened to it.
