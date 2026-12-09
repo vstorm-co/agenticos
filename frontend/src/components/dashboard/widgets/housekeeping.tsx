@@ -68,7 +68,7 @@ function resourceHref(finding: HousekeepingFinding): string {
     case "routine":
       return `${ROUTES.ROUTINES}?routine=${finding.resource_id}`;
     case "watch":
-      return `${ROUTES.ROUTINES}?show=review`;
+      return `${ROUTES.ROUTINES}?watch=${finding.resource_id}`;
     case "knowledge_base":
       return ROUTES.RAG_DETAIL(finding.resource_id);
     case "skill":

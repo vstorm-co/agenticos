@@ -293,7 +293,7 @@ describe("the housekeeping card", () => {
 
   it.each([
     [finding({ resource_type: "routine", resource_id: "r9" }), "/routines?routine=r9"],
-    [finding({ resource_type: "watch", resource_id: "w9" }), "/routines?show=review"],
+    [finding({ resource_type: "watch", resource_id: "w9" }), "/routines?watch=w9"],
     [finding({ resource_type: "workflow", resource_id: "wf9" }), "/workflows/wf9"],
     [finding({ resource_type: "knowledge_base", resource_id: "kb9" }), "/rag/kb9"],
     [finding({ resource_type: "skill", resource_id: "s9" }), "/skills?skill=s9"],

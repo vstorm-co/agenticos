@@ -258,6 +258,19 @@ it("shows only the linked routine and can clear its URL filter", async () => {
   expect(screen.getByText("Client mail")).toBeVisible();
 });
 
+it("shows only the linked watch and can clear its URL filter", async () => {
+  window.history.replaceState(null, "", "/routines?watch=monitor");
+  const { rerender } = render(<RoutinesList />);
+  expect(screen.getByText("Client mail")).toBeVisible();
+  expect(screen.queryByText("Weekly report")).toBeNull();
+  expect(screen.getByText("1 routine")).toBeVisible();
+
+  await userEvent.click(screen.getByRole("button", { name: "Clear filters" }));
+  expect(window.location.search).toBe("");
+  rerender(<RoutinesList />);
+  expect(screen.getByText("Weekly report")).toBeVisible();
+});
+
 it("looks up the chosen agent without requesting the organization-wide list", () => {
   window.history.replaceState(null, "", "/routines?agent=support");
   state.error = new Error("Cannot list organization triggers");

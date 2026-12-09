@@ -60,11 +60,13 @@ interface RoutinesListProps {
 export function RoutinesList(props: RoutinesListProps) {
   const params = useSearchParams();
   const routineId = params.get("routine") || null;
+  const watchId = params.get("watch") || null;
   const agentId = params.get("agent") || null;
   return (
     <RoutineResults
-      key={`${routineId ?? ""}:${agentId ?? ""}`}
+      key={`${routineId ?? ""}:${watchId ?? ""}:${agentId ?? ""}`}
       routineId={routineId}
+      watchId={watchId}
       agentId={agentId}
       {...props}
     />
@@ -74,8 +76,13 @@ export function RoutinesList(props: RoutinesListProps) {
 function RoutineResults({
   emptyAction,
   routineId,
+  watchId,
   agentId,
-}: RoutinesListProps & { routineId: string | null; agentId: string | null }) {
+}: RoutinesListProps & {
+  routineId: string | null;
+  watchId: string | null;
+  agentId: string | null;
+}) {
   const t = useTranslations("triggers");
   const tw = useTranslations("watches");
   const tErrors = useTranslations("errors");
@@ -89,14 +96,14 @@ function RoutineResults({
   const { connections } = useMcpConnections();
   const [editing, setEditing] = useState<Watch | null>(null);
   const [deletingWatch, setDeletingWatch] = useState<Watch | null>(null);
-  const filtered = routineId !== null || agentId !== null;
+  const filtered = routineId !== null || watchId !== null || agentId !== null;
   const [shownParam, setShownParam] = useUrlState("show");
   const shown: Shown = SHOWN.find((value) => value === shownParam) ?? "all";
   const setShown = (next: Shown) => setShownParam(next === "all" ? null : next);
   const openFinding = useRowFindings(ROUTINE_TYPES);
   const plannedPauseOf = usePlannedPauses("routine");
   const suggestions = useHousekeepingFindings(ROUTINE_TYPES);
-  const reviewing = shown === "review" && routineId === null;
+  const reviewing = shown === "review" && routineId === null && watchId === null;
   const inView = (resourceType: "routine" | "watch", row: ReviewableRow) =>
     shown === "review"
       ? openFinding(resourceType, row) !== undefined
@@ -104,12 +111,14 @@ function RoutineResults({
   const allTasks =
     agentId === null ? orgTasks.triggers : [...agentTasks.triggers, ...agentTasks.archived];
   const taskRows = allTasks.filter((row) =>
-    routineId === null ? inView("routine", row) : row.id === routineId,
+    watchId !== null ? false : routineId === null ? inView("routine", row) : row.id === routineId,
   );
   const watchRows =
     routineId === null
       ? monitoring.watches.filter(
-          (row) => inView("watch", row) && (agentId === null || row.agent_id === agentId),
+          (row) =>
+            (watchId === null ? inView("watch", row) : row.id === watchId) &&
+            (agentId === null || row.agent_id === agentId),
         )
       : [];
   const items: Routine[] = [
@@ -190,7 +199,7 @@ function RoutineResults({
   };
   return (
     <>
-      {routineId === null && (
+      {routineId === null && watchId === null && (
         <HousekeepingBanner
           list="routines"
           resourceTypes={ROUTINE_TYPES}
@@ -235,6 +244,7 @@ function RoutineResults({
               size="sm"
               onClick={() => {
                 if (routineId !== null) setUrlParam("routine", null);
+                if (watchId !== null) setUrlParam("watch", null);
                 if (agentId !== null) setUrlParam("agent", null);
               }}
             >
