@@ -11202,6 +11202,9 @@
       "days": "ngày",
       "daysRange": "Nhập số ngày nguyên từ {min} đến {max}.",
       "saved": "Đã lưu các ngưỡng dọn dẹp",
+      "keysTitle": "Khóa API không dùng",
+      "keysDescription": "Thu hồi các khóa API lâu rồi không ai dùng. Người cấp khóa được báo trước một tuần, và khóa đã thu hồi không thể khôi phục.",
+      "keysSaved": "Đã lưu việc thu hồi khóa không dùng",
       "rules": {
         "agent": "Agent không có run nào",
         "workflow": "Quy trình không được chạy",

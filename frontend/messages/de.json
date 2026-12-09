@@ -11041,6 +11041,9 @@
       "days": "Tage",
       "daysRange": "Gib eine ganze Zahl von Tagen zwischen {min} und {max} ein.",
       "saved": "Schwellen für das Aufräumen gespeichert",
+      "keysTitle": "Ungenutzte API-Schlüssel",
+      "keysDescription": "Widerruft API-Schlüssel, die eine Weile niemand genutzt hat. Wer sie ausgestellt hat, wird eine Woche vorher gewarnt, und ein widerrufener Schlüssel lässt sich nicht wiederherstellen.",
+      "keysSaved": "Widerruf ungenutzter Schlüssel gespeichert",
       "rules": {
         "agent": "Agent ohne Runs",
         "workflow": "Workflow ohne Ausführungen",

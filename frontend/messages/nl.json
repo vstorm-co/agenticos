@@ -11125,6 +11125,9 @@
       "days": "dagen",
       "daysRange": "Voer een geheel aantal dagen in van {min} tot {max}.",
       "saved": "Opruimdrempels opgeslagen",
+      "keysTitle": "Ongebruikte API-sleutels",
+      "keysDescription": "Trekt API-sleutels in die al een tijd niemand gebruikt. Wie ze heeft uitgegeven krijgt een week vooraf een waarschuwing, en een ingetrokken sleutel kan niet worden hersteld.",
+      "keysSaved": "Intrekken van ongebruikte sleutels opgeslagen",
       "rules": {
         "agent": "Agent zonder runs",
         "workflow": "Workflow zonder uitvoeringen",

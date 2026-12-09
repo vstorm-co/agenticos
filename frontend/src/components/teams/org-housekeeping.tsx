@@ -32,6 +32,14 @@ type Draft = Record<HousekeepingRuleKey, { enabled: boolean; days: string }> &
 
 const FIELDS = HOUSEKEEPING_RULES.map((key) => `${key}.days`);
 
+/** The suggestion thresholds on the Governance tab, or the key revocation on Security. */
+type Scope = "suggestions" | "keys";
+
+const RULES_OF: Record<Scope, readonly HousekeepingRuleKey[]> = {
+  suggestions: HOUSEKEEPING_RULES.filter((key) => key !== "key_auto_revoke_policy"),
+  keys: ["key_auto_revoke_policy"],
+};
+
 function draftOf(settings: HousekeepingSettings): Draft {
   return Object.fromEntries([
     ...HOUSEKEEPING_RULES.map((key) => [
@@ -68,10 +76,19 @@ function changesOf(settings: HousekeepingSettings, draft: Draft): HousekeepingSe
  */
 export function OrgHousekeeping({ org }: { org: Organization }) {
   const tenant = useTenantId();
-  return tenant === org.id ? <HousekeepingCard org={org} /> : null;
+  return tenant === org.id ? <HousekeepingCard org={org} scope="suggestions" /> : null;
 }
 
-function HousekeepingCard({ org }: { org: Organization }) {
+/**
+ * Revoking API keys nobody has used for a while: the same housekeeping settings,
+ * kept on the Security tab with the other controls over credentials.
+ */
+export function OrgKeyAutoRevoke({ org }: { org: Organization }) {
+  const tenant = useTenantId();
+  return tenant === org.id ? <HousekeepingCard org={org} scope="keys" /> : null;
+}
+
+function HousekeepingCard({ org, scope }: { org: Organization; scope: Scope }) {
   const t = useTranslations("teams.housekeeping");
   const tc = useTranslations("common");
   const { can } = usePermissions();
@@ -87,11 +104,16 @@ function HousekeepingCard({ org }: { org: Organization }) {
         cta={{ label: tc("retry"), onClick: () => void refetch() }}
       />
     );
-  else body = <HousekeepingForm org={org} settings={settings} editable={editable} />;
+  else body = <HousekeepingForm org={org} scope={scope} settings={settings} editable={editable} />;
 
+  const keys = scope === "keys";
   return (
-    <div data-tour="org-housekeeping">
-      <ServiceCard action={null} title={t("title")} description={t("description")}>
+    <div data-tour={keys ? "org-key-auto-revoke" : "org-housekeeping"}>
+      <ServiceCard
+        action={null}
+        title={t(keys ? "keysTitle" : "title")}
+        description={t(keys ? "keysDescription" : "description")}
+      >
         {!editable && <p className="text-muted-foreground mb-3 text-xs">{t("readOnly")}</p>}
         {body}
       </ServiceCard>
@@ -101,10 +123,12 @@ function HousekeepingCard({ org }: { org: Organization }) {
 
 function HousekeepingForm({
   org,
+  scope,
   settings,
   editable,
 }: {
   org: Organization;
+  scope: Scope;
   settings: HousekeepingSettings;
   editable: boolean;
 }) {
@@ -142,7 +166,7 @@ function HousekeepingForm({
     try {
       await save(update);
       setErrors({});
-      toast.success(t("saved"));
+      toast.success(t(scope === "keys" ? "keysSaved" : "saved"));
       return true;
     } catch (failure) {
       const problem = submitFailure(failure, { fields: FIELDS }, tErrors);
@@ -152,7 +176,7 @@ function HousekeepingForm({
     }
   };
 
-  useUnsavedChanges(`org-housekeeping:${org.id}`, {
+  useUnsavedChanges(`org-housekeeping:${scope}:${org.id}`, {
     dirty,
     save: handleSave,
     discard: () => {
@@ -176,7 +200,7 @@ function HousekeepingForm({
   return (
     <div className="space-y-3">
       <ul className="divide-border divide-y">
-        {HOUSEKEEPING_RULES.map((key) => (
+        {RULES_OF[scope].map((key) => (
           <Fragment key={key}>
             <RuleRow
               rule={key}
@@ -197,17 +221,19 @@ function HousekeepingForm({
           </Fragment>
         ))}
       </ul>
-      <div className="border-border border-t pt-2">
-        <ul>
-          <SwitchRow
-            rule="auto_pause"
-            enabled={draft.auto_pause.enabled}
-            disabled={!editable || isSaving}
-            onChange={(enabled) => change("auto_pause", { enabled })}
-          />
-        </ul>
-        <p className="text-muted-foreground text-xs">{t("autoPauseHint")}</p>
-      </div>
+      {scope === "suggestions" && (
+        <div className="border-border border-t pt-2">
+          <ul>
+            <SwitchRow
+              rule="auto_pause"
+              enabled={draft.auto_pause.enabled}
+              disabled={!editable || isSaving}
+              onChange={(enabled) => change("auto_pause", { enabled })}
+            />
+          </ul>
+          <p className="text-muted-foreground text-xs">{t("autoPauseHint")}</p>
+        </div>
+      )}
       {dirty && (
         <Button onClick={() => void handleSave()} disabled={isSaving}>
           {isSaving ? <Loader2 className="h-4 w-4 animate-spin" /> : tc("save")}

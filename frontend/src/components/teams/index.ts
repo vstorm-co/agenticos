@@ -9,6 +9,6 @@ export { OrgApprovalWaiver } from "./org-approval-waiver";
 export { OrgRoutineTrust } from "./org-routine-trust";
 export { OrgPublicAttribution } from "./org-public-attribution";
 export { OrgPublicLiveData } from "./org-public-live-data";
-export { OrgHousekeeping } from "./org-housekeeping";
+export { OrgHousekeeping, OrgKeyAutoRevoke } from "./org-housekeeping";
 export { OrgVoiceSettings } from "./org-voice-settings";
 export { OrgAssistant } from "./org-assistant";

@@ -13550,6 +13550,9 @@
       "days": "gün",
       "daysRange": "{min} ile {max} arasında tam bir gün sayısı girin.",
       "saved": "Temizlik eşikleri kaydedildi",
+      "keysTitle": "Kullanılmayan API anahtarları",
+      "keysDescription": "Bir süredir kimsenin kullanmadığı API anahtarlarını iptal eder. Anahtarı verenler bir hafta önceden uyarılır ve iptal edilen bir anahtar geri getirilemez.",
+      "keysSaved": "Kullanılmayan anahtar iptali kaydedildi",
       "rules": {
         "agent": "Run'ı olmayan agent",
         "workflow": "Çalıştırılmamış iş akışı",

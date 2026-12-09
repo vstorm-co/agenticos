@@ -11241,6 +11241,9 @@
       "days": "days",
       "daysRange": "Enter a whole number of days from {min} to {max}.",
       "saved": "Housekeeping thresholds saved",
+      "keysTitle": "Unused API keys",
+      "keysDescription": "Revokes API keys nobody has used for a while. Their issuers are warned a week before, and a revoked key cannot be restored.",
+      "keysSaved": "Unused key revocation saved",
       "rules": {
         "agent": "Agent with no runs",
         "workflow": "Workflow with no runs",

@@ -1,5 +1,5 @@
 ---
-source_sha: "e83e31f802c2"
+source_sha: "ad1f49986277"
 ---
 
 # Governance { #governance }
@@ -3175,8 +3175,9 @@ der Vorschlag zu einem privaten Schlüssel geht nur an dessen Eigentümer.
 **Löschen** fragt nach dem Namen des Schlüssels.
 
 Eine Organisation kann ungenutzte Schlüssel auch widerrufen lassen. Die Regel
-ist standardmäßig aus; schalte sie in derselben Einstellungskarte ein und wähle
-30 bis 365 Tage. Eine Woche bevor ein Schlüssel dieses Alter erreicht, erhält
+ist standardmäßig aus; schalte sie unter **Organisationseinstellungen →
+Sicherheit → Ungenutzte API-Schlüssel** ein, mit `org:settings`, und wähle 30
+bis 365 Tage. Eine Woche bevor ein Schlüssel dieses Alter erreicht, erhält
 die ausstellende Person die Benachrichtigung **Ungenutzte API-Schlüssel**, und
 der Schlüssel wird erst widerrufen, wenn diese Warnung eine Woche alt ist, auch
 wenn er beim Einschalten der Regel schon über der Grenze lag.

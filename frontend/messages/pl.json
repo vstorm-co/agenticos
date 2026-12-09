@@ -7120,6 +7120,9 @@
       "days": "dni",
       "daysRange": "Wpisz pełną liczbę dni od {min} do {max}.",
       "saved": "Zapisano progi porządków",
+      "keysTitle": "Nieużywane klucze API",
+      "keysDescription": "Unieważnia klucze API, których nikt od dawna nie używa. Ich wystawcy dostają ostrzeżenie tydzień wcześniej, a unieważnionego klucza nie da się przywrócić.",
+      "keysSaved": "Zapisano unieważnianie nieużywanych kluczy",
       "rules": {
         "agent": "Agent bez runów",
         "workflow": "Workflow bez uruchomień",

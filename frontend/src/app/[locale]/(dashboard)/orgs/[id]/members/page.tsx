@@ -14,6 +14,7 @@ import {
   OrgRoutineTrust,
   OrgAssistant,
   OrgHousekeeping,
+  OrgKeyAutoRevoke,
   OrgPublicAttribution,
   OrgPublicLiveData,
   OrgProactivity,
@@ -427,7 +428,12 @@ export default function OrgMembersPage({ params }: PageProps) {
           {org && <OrgHousekeeping org={org} />}
         </SettingsDrafts>
       </section>
-      {tab === "security" && org && canSettings && <OrgMfaPolicy org={org} />}
+      {tab === "security" && org && canSettings && (
+        <>
+          <OrgMfaPolicy org={org} />
+          <OrgKeyAutoRevoke org={org} />
+        </>
+      )}
       {tab === "account-activity" && <MemberAccountActivitySection key={id} organizationId={id} />}
       <section
         hidden={tab !== "assistant"}

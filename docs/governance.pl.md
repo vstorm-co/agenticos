@@ -1,5 +1,5 @@
 ---
-source_sha: "e83e31f802c2"
+source_sha: "ad1f49986277"
 ---
 
 # Governance { #governance }
@@ -2971,8 +2971,9 @@ kluczu prywatnym trafia tylko do jego właściciela. **Usuń** prosi o wpisanie
 nazwy klucza.
 
 Organizacja może też zlecić unieważnianie nieużywanych kluczy. Zasada jest
-domyślnie wyłączona; włącza się ją w tej samej karcie ustawień i wybiera od 30
-do 365 dni. Tydzień przed tym, jak klucz osiągnie ten wiek, osoba, która go
+domyślnie wyłączona; włącza się ją w **Ustawienia organizacji → Zabezpieczenia →
+Nieużywane klucze API**, z uprawnieniem `org:settings`, i wybiera od 30 do 365
+dni. Tydzień przed tym, jak klucz osiągnie ten wiek, osoba, która go
 wydała, dostaje powiadomienie **Nieużywane klucze API**, a klucz jest
 unieważniany dopiero, gdy to ostrzeżenie ma tydzień, także wtedy, gdy w chwili
 włączenia zasady był już po terminie.

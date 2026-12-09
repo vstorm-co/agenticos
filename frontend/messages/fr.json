@@ -10663,6 +10663,9 @@
       "days": "jours",
       "daysRange": "Saisissez un nombre entier de jours entre {min} et {max}.",
       "saved": "Seuils de rangement enregistrés",
+      "keysTitle": "Clés d'API inutilisées",
+      "keysDescription": "Révoque les clés d'API que personne n'utilise depuis un moment. Leurs émetteurs sont prévenus une semaine avant, et une clé révoquée ne peut pas être restaurée.",
+      "keysSaved": "Révocation des clés inutilisées enregistrée",
       "rules": {
         "agent": "Agent sans runs",
         "workflow": "Workflow sans exécutions",

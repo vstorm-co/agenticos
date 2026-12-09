@@ -11125,6 +11125,9 @@
       "days": "dias",
       "daysRange": "Informe um número inteiro de dias entre {min} e {max}.",
       "saved": "Limites de arrumação salvos",
+      "keysTitle": "Chaves de API não usadas",
+      "keysDescription": "Revoga chaves de API que ninguém usa há algum tempo. Quem as emitiu é avisado uma semana antes, e uma chave revogada não pode ser restaurada.",
+      "keysSaved": "Revogação de chaves não usadas salva",
       "rules": {
         "agent": "Agent sem runs",
         "workflow": "Workflow sem execuções",

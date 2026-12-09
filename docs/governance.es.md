@@ -1,5 +1,5 @@
 ---
-source_sha: "e83e31f802c2"
+source_sha: "ad1f49986277"
 ---
 
 # Governance { #governance }
@@ -3001,8 +3001,8 @@ puede editarlas, y la sugerencia sobre una clave privada va solo a su
 propietario. **Eliminar** pide el nombre de la clave.
 
 Una organización también puede hacer que se revoquen las claves sin uso. La
-política está desactivada por defecto; actívala en la misma tarjeta de
-configuración y elige de 30 a 365 días. Una semana antes de que una clave
+política está desactivada por defecto; actívala en **Organization settings →
+Security → Unused API keys**, con `org:settings`, y elige de 30 a 365 días. Una semana antes de que una clave
 alcance esa edad, quien la emitió recibe la notificación **Claves de API sin
 uso**, y la clave solo se revoca cuando ese aviso tiene una semana, aunque ya
 hubiera superado el límite al activar la política.

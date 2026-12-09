@@ -2815,7 +2815,8 @@ whoever may edit them, and a private key's suggestion goes to its owner alone.
 **Delete** asks for the key's name.
 
 An organization can also have unused keys revoked for it. The policy is off by
-default; switch it on in the same settings card and pick 30 to 365 days. A
+default; switch it on under **Organization settings → Security → Unused API
+keys**, gated on `org:settings`, and pick 30 to 365 days. A
 week before a key reaches that age its issuer gets an **Unused API keys**
 notification, and the key is revoked only once that warning is a week old,
 even when it was already past the limit when the policy was switched on.
