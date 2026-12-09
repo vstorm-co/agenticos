@@ -2318,6 +2318,7 @@
       "meetStatus": "Checking on the notetaker",
       "meetTranscript": "Reading the meeting transcript",
       "meetLeaving": "Calling the notetaker out of the meeting",
+      "meetDeleting": "Deleting the meeting and its transcript",
       "startMonitor": "Watch a command",
       "startingMonitor": "Starting to watch a command",
       "listMonitors": "The watches",
@@ -15213,7 +15214,7 @@
       "example1": "Join my 10:00 standup and summarize it afterwards",
       "example2": "Take notes in a customer call and list the action items",
       "needs": "The sandbox browser, set up by an administrator. The host usually has to let the guest in.",
-      "never": "Never speaks, shares its screen or writes in the call's chat, and joins only a link it was given."
+      "never": "Never speaks or shares its screen, and joins only a link it was given. Its one chat message tells the call it is being transcribed."
     },
     "monitor": {
       "name": "Watch a command",

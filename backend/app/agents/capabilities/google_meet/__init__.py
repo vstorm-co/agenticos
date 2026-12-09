@@ -34,6 +34,11 @@ __all__ = ["GoogleMeet"]
             id="meet_leave",
             description="Call the notetaker out of the meeting.",
         ),
+        CapabilityToolInfo(
+            id="meet_delete",
+            description="Delete a meeting the notetaker has left, with its whole transcript.",
+            side_effecting=True,
+        ),
     ),
 )
 def _build(ctx: CapabilityBuildContext) -> GoogleMeet:

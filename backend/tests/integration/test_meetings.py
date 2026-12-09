@@ -320,6 +320,35 @@ class TestReading:
         await db.flush()
         assert (await service.leave(meeting)).stop_requested_at is None
 
+    @pytest.mark.parametrize("status", ["joining", "waiting", "in_call"])
+    async def test_a_meeting_is_deleted_with_its_transcript_only_once_its_bot_has_left(
+        self, db, world, status
+    ):
+        meeting = await join(db, world.ctx)
+        other = await join(db, world.ctx, url="https://meet.google.com/bbb-cccc-ddd")
+        at = datetime.now(UTC)
+        await meeting_repo.append_lines(db, meeting, lines=[("Ann", "One", at)])
+        await meeting_repo.append_lines(db, other, lines=[("Bob", "Kept", at)])
+        meeting.status = status
+        await db.flush()
+        service = MeetingService(db)
+
+        with pytest.raises(ConflictError):
+            await service.delete(meeting)
+        assert len(await service.transcript(meeting, last=None)) == 1
+
+        meeting.status = MeetingStatus.ENDED.value
+        await db.flush()
+        await service.delete(meeting)
+        db.expunge(meeting)
+
+        assert (
+            await meeting_repo.get(db, meeting.id, organization_id=world.ctx.organization_id)
+            is None
+        )
+        assert await service.transcript(meeting, last=None) == []
+        assert [line.text for line in await service.transcript(other, last=None)] == ["Kept"]
+
 
 @dataclass
 class ScriptedBot:

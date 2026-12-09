@@ -1,5 +1,5 @@
 ---
-source_sha: "27daeb4650c3"
+source_sha: "bd32797b966a"
 ---
 
 # Katalog capability { #the-capability-catalog }
@@ -164,7 +164,7 @@ zatrzymania po przejściu przez granicę sandboxa.
 | `artifacts` | Aplikacje | użytkowe | `publish_artifact`, `read_artifact`, `list_artifacts`, `preview_artifact`, `export_artifact`, `share_artifact` | — | — | bez zmian |
 | `channel_tools` | Informacje o kanale czatu | kanały | `get_channel_info`, `list_channel_members`, `search_channels`, `read_channel_history`, `send_channel_file` | — | — | niedostępna |
 | `phone_calls` | [Połączenia telefoniczne](../voice.md#telephone-calls) | channels | `get_phone_contact_policy`, `call_me`, `list_phone_transfer_contacts`, `transfer_phone_call`, `end_phone_call` | `endpoint_id` | — | — |
-| `google_meet` | [Notatnik Google Meet](#google-meet) | channels | `meet_join`, `meet_status`, `meet_transcript`, `meet_leave` | — | — | — |
+| `google_meet` | [Notatnik Google Meet](#google-meet) | channels | `meet_join`, `meet_status`, `meet_transcript`, `meet_leave`, `meet_delete` | — | — | — |
 | `ask_user` | Pytania do użytkownika | narzędzia | `ask_user_question` | — | — | na ekranie |
 | `drafts` | Wersje robocze | narzędzia | `write_draft` | — | — | niedostępna |
 | `follow_ups` | Następne kroki | narzędzia | `suggest_next_steps`, `propose_setup` | — | — | niedostępna |
@@ -244,7 +244,7 @@ wstrzymuje i zapisuje:
 | `google_calendar` | `google_calendar_create_event`, `google_calendar_update_event` |
 | `google_docs` | `google_docs_batch_update`, `google_docs_create` |
 | `google_drive` | `google_drive_copy_file`, `google_drive_upload_file` |
-| `google_meet` | `meet_join`, `meet_leave` |
+| `google_meet` | `meet_join`, `meet_leave`, `meet_delete` |
 | `google_sheets` | `google_sheets_append_rows`, `google_sheets_batch_update`, `google_sheets_create`, `google_sheets_update_cells` |
 | `google_slides` | `google_slides_batch_update`, `google_slides_create` |
 | `image_generation` | `generate_image` |
@@ -2099,6 +2099,7 @@ członek jest na spotkaniu na tym koncie, bot dołącza jako jego kolejne urząd
 | `meet_status` | Gdzie jest gość: `joining`, `waiting`, `in_call`, `ended` lub `failed`, dlaczego wyszedł i czy czat pokazuje jego komunikat |
 | `meet_transcript` | Ustalone wiersze napisów jako `[HH:MM:SS] Mówca: tekst` w UTC |
 | `meet_leave` | Prosi gościa o wyjście. Wychodzi w ciągu kilku sekund, a transkrypcja zostaje |
+| `meet_delete` | Trwale usuwa spotkanie, z którego gość wyszedł, razem z całą transkrypcją. Gość, który dopiero dołącza, czeka lub jest na spotkaniu, jest odrzucany, dopóki nie wyjdzie |
 
 | Konfiguracja | Domyślnie | Wartości |
 |---|---|---|

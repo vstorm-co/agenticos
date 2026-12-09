@@ -2316,6 +2316,7 @@
       "meetStatus": "Verificando o anotador",
       "meetTranscript": "Lendo a transcrição da reunião",
       "meetLeaving": "Tirando o anotador da reunião",
+      "meetDeleting": "Excluindo a reunião e sua transcrição",
       "startMonitor": "Observar um comando",
       "startingMonitor": "Começando a observar um comando",
       "listMonitors": "As observações",
@@ -15097,7 +15098,7 @@
       "example1": "Entre na minha reunião diária das 10:00 e resuma-a depois",
       "example2": "Faça anotações em uma chamada com um cliente e liste as ações",
       "needs": "O navegador da sandbox, configurado por um administrador. Normalmente o organizador precisa admitir o convidado.",
-      "never": "Nunca fala, não compartilha a tela nem escreve no chat da chamada, e só entra por um link que recebeu."
+      "never": "Nunca fala nem compartilha a tela, e só entra por um link que recebeu. Sua única mensagem no chat avisa que a chamada está sendo transcrita."
     },
     "monitor": {
       "name": "Monitorar um comando",

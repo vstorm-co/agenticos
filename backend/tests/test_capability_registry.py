@@ -650,6 +650,7 @@ class TestReadOnlyDeclarations:
             ("phone_calls", "transfer_phone_call"),
             ("google_meet", "meet_join"),
             ("google_meet", "meet_leave"),
+            ("google_meet", "meet_delete"),
             ("artifacts", "publish_artifact"),
             ("artifacts", "export_artifact"),
             ("channel_actions", "send_chat_message"),

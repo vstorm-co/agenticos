@@ -9,6 +9,7 @@ from collections.abc import Sequence
 from datetime import datetime
 from uuid import UUID
 
+from sqlalchemy import delete as sql_delete
 from sqlalchemy import func, select
 from sqlalchemy import update as sql_update
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -214,6 +215,20 @@ async def list_lines(
         return list(result.scalars().all())
     result = await db.execute(query.order_by(MeetingTranscriptLine.seq.desc()).limit(last))
     return list(reversed(result.scalars().all()))
+
+
+async def delete_closed(db: AsyncSession, meeting_id: UUID) -> Meeting | None:
+    """Delete a meeting whose bot has left, and its transcript with it; `None` while the bot is not gone.
+
+    One statement, so a bot still writing into its row is never deleted under it.
+    """
+    result = await db.execute(
+        sql_delete(Meeting)
+        .where(Meeting.id == meeting_id, Meeting.status.not_in(_ACTIVE))
+        .returning(Meeting)
+    )
+    await db.flush()
+    return result.scalar_one_or_none()
 
 
 async def list_stale(db: AsyncSession, *, before: datetime, limit: int = 100) -> list[Meeting]:

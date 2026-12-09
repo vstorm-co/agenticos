@@ -21,11 +21,15 @@ class GoogleMeet(AbstractCapability[AgentDeps]):
             "Sent from a private chat by a member who kept a Google sign-in in the agent's web "
             "browser, it joins as their Google account; otherwise it is a guest named "
             f"{self.config.guest_name!r}, and Google refuses most automated guests. "
-            "It never speaks, shares or chats, and the host usually has to let it in, "
+            "It never speaks or shares its screen; once let in, it writes one notice in the "
+            "call's chat that the call is transcribed, and meet_status says whether the chat "
+            "shows it - when it does not, tell the member to inform the participants. "
+            "The host usually has to let it in, "
             "so report that it was sent, not that it joined, until meet_status says in_call. "
             "Join only a meeting the member gave you the link to. The transcript is Meet's captions, "
             "so names and words can be wrong; say so when it matters. Read it with meet_transcript "
-            "and call the bot back with meet_leave."
+            "and call the bot back with meet_leave. Delete a meeting with meet_delete only when the "
+            "member asks; it cannot be undone."
         )
 
     def get_toolset(self) -> FunctionToolset[AgentDeps]:

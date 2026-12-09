@@ -1,4 +1,4 @@
-"""The notetaker's tools: send it, ask after it, read what it heard, call it back."""
+"""The notetaker's tools: send it, ask after it, read what it heard, call it back, delete it."""
 
 from dataclasses import dataclass
 from typing import Annotated
@@ -48,6 +48,7 @@ class GoogleMeetTools:
         tools.add_function(self.meet_status)
         tools.add_function(self.meet_transcript)
         tools.add_function(self.meet_leave)
+        tools.add_function(self.meet_delete)
         return tools
 
     async def meet_join(
@@ -216,3 +217,37 @@ class GoogleMeetTools:
             except AppException as exc:
                 return f"Meeting unavailable: {exc.message}"
             return MeetingRead.model_validate(meeting).model_dump_json()
+
+    async def meet_delete(self, ctx: RunContext[AgentDeps], meeting_id: UUID) -> str:
+        """Delete a meeting the notetaker has left, with its whole transcript. It cannot be undone.
+
+        Only when the member asks for it. A bot still joining, waiting or in the
+        call is refused: call it back with meet_leave and wait until meet_status
+        says ended or failed. What the agent already wrote from the transcript -
+        a summary in this chat, a task - stays.
+
+        Args:
+            meeting_id: The meeting to delete, as meet_join or meet_status returned it.
+
+        Returns:
+            That the meeting was deleted, or why it was not.
+        """
+        from app.services.meetings import MeetingService
+
+        deps = ctx.deps
+        if deps.organization_id is None or deps.run_person is None or deps.impersonated:
+            return _NO_MEMBER
+        async with get_db_context() as db:
+            actor = await acting_member(db, deps.organization_id, str(deps.run_person))
+            if actor is None:
+                return "The member is no longer active."
+            service = MeetingService(db)
+            try:
+                meeting = await service.get(actor, meeting_id, conversation_id=deps.conversation_id)
+                if not _readable_here(deps, meeting):
+                    return _NOT_HERE
+                await service.delete(meeting)
+                await db.commit()
+            except AppException as exc:
+                return f"Meeting not deleted: {exc.message}"
+            return f"Meeting {meeting_id} and its transcript were deleted."

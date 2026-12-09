@@ -1,5 +1,5 @@
 ---
-source_sha: "27daeb4650c3"
+source_sha: "bd32797b966a"
 ---
 
 # El catálogo de capabilities { #the-capability-catalog }
@@ -167,7 +167,7 @@ contabilidad. El modo de código mantiene esas paradas al cruzar el límite del 
 | `artifacts` | Aplicaciones | utility | `publish_artifact`, `read_artifact`, `list_artifacts`, `preview_artifact`, `export_artifact`, `share_artifact` | — | — | tal cual |
 | `channel_tools` | Información del canal de chat | channels | `get_channel_info`, `list_channel_members`, `search_channels`, `read_channel_history`, `send_channel_file` | — | — | no disponible |
 | `phone_calls` | [Llamadas telefónicas](../voice.md#telephone-calls) | channels | `get_phone_contact_policy`, `call_me`, `list_phone_transfer_contacts`, `transfer_phone_call`, `end_phone_call` | `endpoint_id` | — | — |
-| `google_meet` | [Tomador de notas de Google Meet](#google-meet) | channels | `meet_join`, `meet_status`, `meet_transcript`, `meet_leave` | — | — | — |
+| `google_meet` | [Tomador de notas de Google Meet](#google-meet) | channels | `meet_join`, `meet_status`, `meet_transcript`, `meet_leave`, `meet_delete` | — | — | — |
 | `ask_user` | Preguntar al usuario | utility | `ask_user_question` | — | — | en pantalla |
 | `drafts` | Borradores | utility | `write_draft` | — | — | no disponible |
 | `follow_ups` | Follow-ups | utility | `suggest_next_steps`, `propose_setup` | — | — | no disponible |
@@ -250,7 +250,7 @@ y que un eval retiene y registra:
 | `google_calendar` | `google_calendar_create_event`, `google_calendar_update_event` |
 | `google_docs` | `google_docs_batch_update`, `google_docs_create` |
 | `google_drive` | `google_drive_copy_file`, `google_drive_upload_file` |
-| `google_meet` | `meet_join`, `meet_leave` |
+| `google_meet` | `meet_join`, `meet_leave`, `meet_delete` |
 | `google_sheets` | `google_sheets_append_rows`, `google_sheets_batch_update`, `google_sheets_create`, `google_sheets_update_cells` |
 | `google_slides` | `google_slides_batch_update`, `google_slides_create` |
 | `image_generation` | `generate_image` |
@@ -2147,6 +2147,7 @@ dispositivo del miembro (*Switch here*).
 | `meet_status` | Dónde está el invitado: `joining`, `waiting`, `in_call`, `ended` o `failed`, por qué salió y si el chat muestra su aviso |
 | `meet_transcript` | Las líneas de subtítulos asentadas, como `[HH:MM:SS] Hablante: texto` en UTC |
 | `meet_leave` | Pide al invitado que salga. Sale en segundos y la transcripción se conserva |
+| `meet_delete` | Borra para siempre una reunión de la que el invitado ya salió, con toda su transcripción. Si el invitado aún se está uniendo, espera o está en la llamada, se rechaza hasta que salga |
 
 | Configuración | Predeterminado | Valores |
 |---|---|---|

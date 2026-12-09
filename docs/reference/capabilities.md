@@ -157,7 +157,7 @@ across the sandbox boundary.
 | `artifacts` | Apps | utility | `publish_artifact`, `read_artifact`, `list_artifacts`, `preview_artifact`, `export_artifact`, `share_artifact` | — | — | as-is |
 | `channel_tools` | Chat channel lookup | channels | `get_channel_info`, `list_channel_members`, `search_channels`, `read_channel_history`, `send_channel_file` | — | — | not available |
 | `phone_calls` | [Telephone calls](../voice.md#telephone-calls) | channels | `get_phone_contact_policy`, `call_me`, `list_phone_transfer_contacts`, `transfer_phone_call`, `end_phone_call` | `endpoint_id` | — | — |
-| `google_meet` | [Google Meet notetaker](#google-meet) | channels | `meet_join`, `meet_status`, `meet_transcript`, `meet_leave` | — | — | — |
+| `google_meet` | [Google Meet notetaker](#google-meet) | channels | `meet_join`, `meet_status`, `meet_transcript`, `meet_leave`, `meet_delete` | — | — | — |
 | `ask_user` | Ask the user | utility | `ask_user_question` | — | — | on screen |
 | `drafts` | Drafts | utility | `write_draft` | — | — | not available |
 | `follow_ups` | Follow-ups | utility | `suggest_next_steps`, `propose_setup` | — | — | not available |
@@ -232,7 +232,7 @@ and records:
 | `google_calendar` | `google_calendar_create_event`, `google_calendar_update_event` |
 | `google_docs` | `google_docs_batch_update`, `google_docs_create` |
 | `google_drive` | `google_drive_copy_file`, `google_drive_upload_file` |
-| `google_meet` | `meet_join`, `meet_leave` |
+| `google_meet` | `meet_join`, `meet_leave`, `meet_delete` |
 | `google_sheets` | `google_sheets_append_rows`, `google_sheets_batch_update`, `google_sheets_create`, `google_sheets_update_cells` |
 | `google_slides` | `google_slides_batch_update`, `google_slides_create` |
 | `image_generation` | `generate_image` |
@@ -2028,6 +2028,7 @@ of theirs (*Join here too*) and never moves the call off the member's own
 | `meet_status` | Where the guest is: `joining`, `waiting`, `in_call`, `ended` or `failed`, why it left, and whether the chat shows its notice |
 | `meet_transcript` | The settled caption lines, as `[HH:MM:SS] Speaker: text` in UTC |
 | `meet_leave` | Asks the guest to leave. It goes within seconds and the transcript stays |
+| `meet_delete` | Deletes a meeting the guest has left, with its whole transcript, for good. A guest still joining, waiting or in the call is refused until it has left |
 
 | Config | Default | Values |
 |---|---|---|

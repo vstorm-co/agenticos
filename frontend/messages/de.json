@@ -2314,6 +2314,7 @@
       "meetStatus": "Status des Notizbots wird geprüft",
       "meetTranscript": "Meeting-Transkript wird gelesen",
       "meetLeaving": "Notizbot wird aus dem Meeting geholt",
+      "meetDeleting": "Meeting und Transkript werden gelöscht",
       "startMonitor": "Einen Befehl beobachten",
       "startingMonitor": "Beobachtung eines Befehls beginnt",
       "listMonitors": "Die Beobachtungen",
@@ -14807,7 +14808,7 @@
       "example1": "Nimm an meinem Standup um 10:00 teil und fasse es danach zusammen",
       "example2": "Protokolliere ein Kundengespräch und liste die Aufgaben auf",
       "needs": "Den Sandbox-Browser, eingerichtet von einem Administrator. Meist muss der Host den Gast einlassen.",
-      "never": "Spricht nie, teilt nie den Bildschirm, schreibt nie in den Chat des Anrufs und tritt nur über einen erhaltenen Link bei."
+      "never": "Spricht nie, teilt nie den Bildschirm und tritt nur über einen erhaltenen Link bei. Seine einzige Chatnachricht sagt dem Anruf, dass er transkribiert wird."
     },
     "monitor": {
       "name": "Einen Befehl beobachten",

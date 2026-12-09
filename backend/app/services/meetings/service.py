@@ -1,4 +1,4 @@
-"""What a member's agent may do with meetings: send a bot, read on it, call it back."""
+"""What a member's agent may do with meetings: send a bot, read on it, call it back, delete it."""
 
 from datetime import UTC, datetime
 from uuid import UUID
@@ -175,6 +175,19 @@ class MeetingService:
             await meeting_repo.request_stop(self.db, meeting.id, at=datetime.now(UTC))
             await self.db.refresh(meeting)
         return meeting
+
+    async def delete(self, meeting: Meeting) -> None:
+        """Delete a meeting and its whole transcript for good.
+
+        Raises:
+            ConflictError: The bot is still joining, waiting or in the call. It has
+                to be called back, and to have left, first.
+        """
+        if await meeting_repo.delete_closed(self.db, meeting.id) is None:
+            raise ConflictError(
+                message="The bot has not left the call yet; call it back, then delete the meeting once it has left",
+                details={"meeting_id": meeting.id, "status": meeting.status},
+            )
 
     async def transcript(
         self, meeting: Meeting, *, last: int | None

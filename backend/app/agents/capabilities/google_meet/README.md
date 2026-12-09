@@ -1,9 +1,11 @@
 # Google Meet notetaker
 
-The first slice of meetings (#2093). It has four tools. `meet_join` sends a visible,
+The first slice of meetings (#2093). It has five tools. `meet_join` sends a visible,
 listen-only guest into a Google Meet call. `meet_status` reports where the guest is.
 `meet_transcript` reads what the call's live captions showed. `meet_leave` calls the
-guest back. The bot never speaks and never shares its screen. Its one message in
+guest back. `meet_delete` deletes a meeting the guest has left, with its transcript; one
+statement refuses a row whose bot is still joining, waiting or in the call, so a bot
+never writes into a deleted meeting. The bot never speaks and never shares its screen. Its one message in
 the chat is the transcription notice it writes when it is let in. Hermes'
 `meet_say` and realtime voice are not ported.
 

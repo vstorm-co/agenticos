@@ -1185,6 +1185,7 @@ export const TOOL_CATALOG: Record<string, ToolEntry> = {
   meet_status: { kind: "read", render: "generic", captionKey: "meetStatus" },
   meet_transcript: { kind: "read", render: "generic", captionKey: "meetTranscript" },
   meet_leave: { kind: "write", render: "generic", captionKey: "meetLeaving" },
+  meet_delete: { kind: "write", render: "generic", captionKey: "meetDeleting" },
   run_workflow: { kind: "write", render: "generic", captionKey: "workflowRunning" },
   get_workflow_run: { kind: "read", render: "generic", captionKey: "workflowRunReading" },
 

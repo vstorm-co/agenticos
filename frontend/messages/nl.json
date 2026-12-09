@@ -2316,6 +2316,7 @@
       "meetStatus": "De notulist controleren",
       "meetTranscript": "Het transcript van de vergadering lezen",
       "meetLeaving": "De notulist uit de vergadering halen",
+      "meetDeleting": "De vergadering en het transcript verwijderen",
       "startMonitor": "Een commando volgen",
       "startingMonitor": "Begint een commando te volgen",
       "listMonitors": "De bewakingen",
@@ -15097,7 +15098,7 @@
       "example1": "Neem deel aan mijn standup van 10:00 en vat hem daarna samen",
       "example2": "Notuleer een klantgesprek en zet de actiepunten op een rij",
       "needs": "De sandboxbrowser, ingericht door een beheerder. Meestal moet de host de gast toelaten.",
-      "never": "Spreekt nooit, deelt nooit zijn scherm, schrijft nooit in de chat van het gesprek en neemt alleen deel via een gegeven link."
+      "never": "Spreekt nooit, deelt nooit zijn scherm en neemt alleen deel via een gegeven link. Zijn enige chatbericht meldt dat het gesprek wordt getranscribeerd."
     },
     "monitor": {
       "name": "Een commando volgen",

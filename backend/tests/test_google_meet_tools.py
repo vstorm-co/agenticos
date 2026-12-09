@@ -18,7 +18,7 @@ from app.agents.capabilities.google_meet import GoogleMeet, _toolset
 from app.agents.capabilities.google_meet._toolset import GoogleMeetTools
 from app.agents.deps import AgentDeps
 from app.agents.untrusted_text import as_data
-from app.core.exceptions import BadRequestError, NotFoundError
+from app.core.exceptions import BadRequestError, ConflictError, NotFoundError
 from app.core.permissions import AuthContext
 from app.schemas.meeting import GoogleMeetConfig
 from app.services import meetings
@@ -79,13 +79,18 @@ def admission(monkeypatch):
     member = AsyncMock(return_value=actor)
     monkeypatch.setattr(_toolset, "acting_member", member)
     service = SimpleNamespace(
-        join=AsyncMock(), get=AsyncMock(), leave=AsyncMock(), transcript=AsyncMock(return_value=[])
+        join=AsyncMock(),
+        get=AsyncMock(),
+        leave=AsyncMock(),
+        delete=AsyncMock(),
+        transcript=AsyncMock(return_value=[]),
     )
     monkeypatch.setattr(meetings, "MeetingService", lambda _db: service)
     return SimpleNamespace(db=db, member=member, actor=actor, service=service)
 
 
-TOOLS = ["meet_join", "meet_status", "meet_transcript", "meet_leave"]
+TOOLS = ["meet_join", "meet_status", "meet_transcript", "meet_leave", "meet_delete"]
+MEETING_ID = uuid4()
 
 
 def tools() -> GoogleMeetTools:
@@ -96,6 +101,8 @@ def call(name: str, ctx: RunContext[AgentDeps]):
     method = getattr(tools(), name)
     if name == "meet_join":
         return method(ctx, "https://meet.google.com/abc-defg-hij")
+    if name == "meet_delete":
+        return method(ctx, MEETING_ID)
     return method(ctx)
 
 
@@ -171,11 +178,14 @@ async def test_a_refused_join_says_why_and_commits_nothing(admission):
     admission.db.commit.assert_not_awaited()
 
 
-@pytest.mark.parametrize("name", ["meet_status", "meet_transcript", "meet_leave"])
+@pytest.mark.parametrize("name", ["meet_status", "meet_transcript", "meet_leave", "meet_delete"])
 async def test_another_members_meeting_reads_as_missing(name, admission):
     admission.service.get.side_effect = NotFoundError(message="No such meeting")
 
-    assert await call(name, context()) == "Meeting unavailable: No such meeting"
+    answer = await call(name, context())
+
+    assert answer.endswith(": No such meeting")
+    admission.service.delete.assert_not_awaited()
     admission.db.commit.assert_not_awaited()
 
 
@@ -222,7 +232,7 @@ SHARED = [
 ]
 
 
-@pytest.mark.parametrize("name", ["meet_status", "meet_transcript", "meet_leave"])
+@pytest.mark.parametrize("name", ["meet_status", "meet_transcript", "meet_leave", "meet_delete"])
 @pytest.mark.parametrize("audience", SHARED)
 async def test_a_conversation_others_read_is_not_told_about_a_meeting_sent_elsewhere(
     name, audience, admission
@@ -234,6 +244,7 @@ async def test_a_conversation_others_read_is_not_told_about_a_meeting_sent_elsew
     assert "sent from another conversation" in await call(name, ctx)
     admission.service.transcript.assert_not_awaited()
     admission.service.leave.assert_not_awaited()
+    admission.service.delete.assert_not_awaited()
     admission.db.commit.assert_not_awaited()
 
 
@@ -261,8 +272,32 @@ async def test_leaving_asks_the_bot_out_and_commits(admission):
     admission.db.commit.assert_awaited_once()
 
 
+async def test_deleting_names_the_meeting_and_commits(admission):
+    row = meeting(id=MEETING_ID, status="ended")
+    admission.service.get.return_value = row
+
+    answer = await call("meet_delete", context())
+
+    assert answer == f"Meeting {MEETING_ID} and its transcript were deleted."
+    assert admission.service.get.await_args.args == (admission.actor, MEETING_ID)
+    admission.service.delete.assert_awaited_once_with(row)
+    admission.db.commit.assert_awaited_once()
+
+
+async def test_a_meeting_whose_bot_is_still_in_the_call_is_not_deleted(admission):
+    admission.service.get.return_value = meeting(id=MEETING_ID)
+    admission.service.delete.side_effect = ConflictError(
+        message="The bot has not left the call yet"
+    )
+
+    answer = await call("meet_delete", context())
+
+    assert answer == "Meeting not deleted: The bot has not left the call yet"
+    admission.db.commit.assert_not_awaited()
+
+
 class TestCapability:
-    def test_the_toolset_offers_the_four_tools(self):
+    def test_the_toolset_offers_the_five_tools(self):
         toolset = GoogleMeet(GoogleMeetConfig()).get_toolset()
 
         assert set(toolset.tools) == set(TOOLS)
@@ -273,6 +308,8 @@ class TestCapability:
         assert '"Ann\'s notes"' in instructions
         assert "not that it joined" in instructions
         assert "kept a Google sign-in" in instructions
+        assert "inform the participants" in instructions
+        assert "only when the member asks" in instructions
 
     @pytest.mark.parametrize(
         "config", [None, GoogleMeetConfig(guest_name="Ann's notes", max_duration_minutes=30)]

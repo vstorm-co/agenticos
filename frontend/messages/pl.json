@@ -1245,6 +1245,7 @@
       "meetStatus": "Sprawdzanie notatnika",
       "meetTranscript": "Czytanie transkrypcji spotkania",
       "meetLeaving": "Wycofywanie notatnika ze spotkania",
+      "meetDeleting": "Usuwanie spotkania i jego transkrypcji",
       "startMonitor": "Obserwuj polecenie",
       "startingMonitor": "Zaczynam obserwować polecenie",
       "listMonitors": "Obserwacje",
@@ -16016,7 +16017,7 @@
       "example1": "Dołącz do mojego standupu o 10:00 i podsumuj go potem",
       "example2": "Notuj rozmowę z klientem i wypisz zadania do zrobienia",
       "needs": "Przeglądarka w piaskownicy skonfigurowana przez administratora. Gospodarz zwykle musi wpuścić gościa.",
-      "never": "Nigdy nie mówi, nie udostępnia ekranu ani nie pisze na czacie spotkania i dołącza tylko przez podany link."
+      "never": "Nigdy nie mówi ani nie udostępnia ekranu i dołącza tylko przez podany link. Jego jedyna wiadomość na czacie informuje, że rozmowa jest transkrybowana."
     },
     "monitor": {
       "name": "Obserwuj polecenie",

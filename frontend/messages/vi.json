@@ -2289,6 +2289,7 @@
       "meetStatus": "Đang kiểm tra bot ghi chú",
       "meetTranscript": "Đang đọc bản ghi cuộc họp",
       "meetLeaving": "Đang gọi bot ghi chú rời cuộc họp",
+      "meetDeleting": "Đang xóa cuộc họp và bản chép lời",
       "startMonitor": "Theo dõi một lệnh",
       "startingMonitor": "Đang bắt đầu theo dõi một lệnh",
       "listMonitors": "Các tác vụ theo dõi",
@@ -15174,7 +15175,7 @@
       "example1": "Tham gia buổi họp nhanh lúc 10:00 của tôi và tóm tắt sau đó",
       "example2": "Ghi chú cuộc gọi với khách hàng và liệt kê các việc cần làm",
       "needs": "Trình duyệt sandbox do quản trị viên thiết lập. Người chủ trì thường phải cho khách vào.",
-      "never": "Không bao giờ nói, chia sẻ màn hình hay viết vào khung chat của cuộc gọi, và chỉ tham gia qua liên kết được đưa."
+      "never": "Không bao giờ nói hay chia sẻ màn hình, và chỉ tham gia qua liên kết được đưa. Tin nhắn duy nhất trong khung chat báo rằng cuộc gọi đang được chép lời."
     },
     "monitor": {
       "name": "Theo dõi một lệnh",

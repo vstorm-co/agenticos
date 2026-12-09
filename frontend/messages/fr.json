@@ -2268,6 +2268,7 @@
       "meetStatus": "Vérification du preneur de notes",
       "meetTranscript": "Lecture de la transcription de la réunion",
       "meetLeaving": "Rappel du preneur de notes hors de la réunion",
+      "meetDeleting": "Suppression de la réunion et de sa transcription",
       "startMonitor": "Surveiller une commande",
       "startingMonitor": "Démarrage d’une veille sur une commande",
       "listMonitors": "Les veilles",
@@ -14478,7 +14479,7 @@
       "example1": "Rejoins mon point de 10 h et résume-le ensuite",
       "example2": "Prends des notes pendant un appel client et liste les actions",
       "needs": "Le navigateur du bac à sable, configuré par un administrateur. L'organisateur doit généralement admettre l'invité.",
-      "never": "Ne parle jamais, ne partage pas son écran, n'écrit pas dans le chat de l'appel et ne rejoint qu'un lien qu'on lui a donné."
+      "never": "Ne parle jamais, ne partage pas son écran et ne rejoint qu'un lien qu'on lui a donné. Son seul message dans le chat annonce que l'appel est transcrit."
     },
     "monitor": {
       "name": "Surveiller une commande",

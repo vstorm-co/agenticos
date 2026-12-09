@@ -1,5 +1,5 @@
 ---
-source_sha: "27daeb4650c3"
+source_sha: "bd32797b966a"
 ---
 
 # Der Capability-Katalog { #the-capability-catalog }
@@ -167,7 +167,7 @@ Der Code-Modus erhält diese Stopps über die Sandbox-Grenze hinweg.
 | `artifacts` | Apps | utility | `publish_artifact`, `read_artifact`, `list_artifacts`, `preview_artifact`, `export_artifact`, `share_artifact` | — | — | unverändert |
 | `channel_tools` | Infos zum Chat-Kanal | channels | `get_channel_info`, `list_channel_members`, `search_channels`, `read_channel_history`, `send_channel_file` | — | — | nicht verfügbar |
 | `phone_calls` | [Telefonanrufe](../voice.md#telephone-calls) | channels | `get_phone_contact_policy`, `call_me`, `list_phone_transfer_contacts`, `transfer_phone_call`, `end_phone_call` | `endpoint_id` | — | — |
-| `google_meet` | [Google Meet-Notizbot](#google-meet) | channels | `meet_join`, `meet_status`, `meet_transcript`, `meet_leave` | — | — | — |
+| `google_meet` | [Google Meet-Notizbot](#google-meet) | channels | `meet_join`, `meet_status`, `meet_transcript`, `meet_leave`, `meet_delete` | — | — | — |
 | `ask_user` | Rückfragen | utility | `ask_user_question` | — | — | auf dem Bildschirm |
 | `drafts` | Entwürfe | utility | `write_draft` | — | — | nicht verfügbar |
 | `follow_ups` | Nächste Schritte | utility | `suggest_next_steps`, `propose_setup` | — | — | nicht verfügbar |
@@ -249,7 +249,7 @@ ein Eval anhält und aufzeichnet:
 | `google_calendar` | `google_calendar_create_event`, `google_calendar_update_event` |
 | `google_docs` | `google_docs_batch_update`, `google_docs_create` |
 | `google_drive` | `google_drive_copy_file`, `google_drive_upload_file` |
-| `google_meet` | `meet_join`, `meet_leave` |
+| `google_meet` | `meet_join`, `meet_leave`, `meet_delete` |
 | `google_sheets` | `google_sheets_append_rows`, `google_sheets_batch_update`, `google_sheets_create`, `google_sheets_update_cells` |
 | `google_slides` | `google_slides_batch_update`, `google_slides_create` |
 | `image_generation` | `generate_image` |
@@ -2227,6 +2227,7 @@ nie vom Gerät des Mitglieds (*Switch here*).
 | `meet_status` | Wo der Gast ist: `joining`, `waiting`, `in_call`, `ended` oder `failed`, warum er gegangen ist und ob der Chat seinen Hinweis zeigt |
 | `meet_transcript` | Die festen Untertitelzeilen als `[HH:MM:SS] Sprecher: Text` in UTC |
 | `meet_leave` | Bittet den Gast zu gehen. Er geht innerhalb von Sekunden, das Transkript bleibt |
+| `meet_delete` | Löscht ein Meeting, das der Gast verlassen hat, mit dem ganzen Transkript endgültig. Ein Gast, der noch beitritt, wartet oder im Anruf ist, wird abgelehnt, bis er gegangen ist |
 
 | Konfiguration | Standard | Werte |
 |---|---|---|
