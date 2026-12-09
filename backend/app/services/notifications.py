@@ -2951,6 +2951,45 @@ class NotificationService:
             organization_id=organization_id,
         )
 
+    async def content_reported(
+        self,
+        *,
+        organization_id: UUID,
+        report_id: UUID,
+        reason: str,
+        agent_answer: bool,
+        blocked_author: bool,
+        reporter_name: str,
+        recipients: Sequence[UUID],
+    ) -> None:
+        """Somebody reported a message, and perhaps blocked who wrote it.
+
+        Told to those who decide reports (see
+        :data:`app.services.content_reports.MEMBERS_MANAGE_ROLES`). Names the reporter
+        and the reason, never the message, which the deciders read in the console.
+        """
+        path = self._link(f"/orgs/{organization_id}/members?tab=reports", organization_id)
+        what = "an agent's answer" if agent_answer else "a member's message"
+        summary = f"{reporter_name} reported {what} as {reason}."
+        if blocked_author:
+            summary = f"{reporter_name} reported {what} as {reason} and blocked its author."
+        render_context = {
+            "report_id": str(report_id),
+            "reason": reason,
+            "app_name": settings.PROJECT_NAME,
+            "page_url": absolute_context_url(path),
+        }
+        for user_id in recipients:
+            await self._center.write(
+                recipients=[user_id],
+                event_type=NotificationEventType.CONTENT_REPORTED,
+                occurrence_id=str(report_id),
+                summary=summary,
+                context_url=path,
+                render_context=render_context,
+                organization_id=organization_id,
+            )
+
     async def workflow_log_alert(
         self,
         rule: WorkflowLogAlertRule,
