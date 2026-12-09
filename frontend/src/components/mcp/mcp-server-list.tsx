@@ -111,7 +111,6 @@ const SERVER_PARAM = "server";
 
 /** Which servers the list shows, in the URL like the other pages' To review filters. */
 const SHOW_PARAM = "show";
-const SERVER_TYPES = ["mcp_connection"] as const;
 const NO_TYPES = [] as const;
 type ListState = McpServerStateFilter | "archived" | "review";
 const SERVER_REVIEW_TYPES = ["mcp_connection"] as const;
@@ -254,7 +253,7 @@ export function McpServerList({
   const reviewView = state === "review";
   // A server housekeeping suggests reviewing says why on its card, as on every other tab.
   const suggestions = useHousekeepingFindings(
-    allowMcpServers && !onboarding ? SERVER_TYPES : NO_TYPES,
+    allowMcpServers && !onboarding ? SERVER_REVIEW_TYPES : NO_TYPES,
   );
   const findingBadge = (key: string) => {
     const finding = suggestions.findings.find((each) => serverKeyOf(each) === key);

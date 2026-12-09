@@ -49,9 +49,10 @@ class ApiKeyUnused:
 class SecretUnreferenced:
     """A secret older than the threshold that nothing refers to → suggest deleting it.
 
-    A younger one may still be waiting for what it was made for. No use of a secret is recorded, so this is about references only: a secret
-    something binds, or that a run was once paid with, is never offered. A private
-    secret's finding goes to its owner.
+    A younger one may still be waiting for what it was made for. No use of a secret
+    is recorded, so this is about references only: a secret something binds, or that
+    a run was once paid with, is never offered. A private secret's finding goes to
+    its owner.
     """
 
     key = "secret_unreferenced"
