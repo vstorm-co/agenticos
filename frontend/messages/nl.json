@@ -3148,6 +3148,43 @@
       "diagram": "Diagram",
       "showSource": "Bron tonen",
       "openSource": "Openen in bronnen"
+    },
+    "moderation": {
+      "report": "Melden",
+      "titleMember": "Dit bericht melden",
+      "titleAgent": "Dit antwoord melden",
+      "description": "Mensen die in deze organisatie leden beheren, bekijken de melding. De gemelde persoon hoort niet wie de melding deed.",
+      "reasonLabel": "Wat is er mis mee?",
+      "reasons": {
+        "offensive": "Beledigend",
+        "harassment": "Intimidatie",
+        "harmful": "Schadelijk of gevaarlijk",
+        "spam": "Spam",
+        "other": "Iets anders"
+      },
+      "noteLabel": "Details",
+      "blockAuthor": "{name} blokkeren",
+      "submit": "Melding versturen",
+      "reported": "Gemeld. Bedankt.",
+      "reportedAndBlocked": "Gemeld, en {name} is geblokkeerd.",
+      "reportFailed": "De melding kon niet worden verstuurd.",
+      "hiddenBlocked": "Een bericht van een lid dat je hebt geblokkeerd.",
+      "showAnyway": "Tonen",
+      "reasonPlaceholder": "Kies een reden",
+      "noteHint": "Optioneel. Alleen wie meldingen beoordeelt, ziet dit.",
+      "blockHint": "Hun berichten worden in deze organisatie voor jou verborgen. Zij krijgen dat niet te horen."
+    },
+    "aiConsent": {
+      "title": "Je berichten worden door AI verwerkt",
+      "body": "Wat je in chats schrijft en de bestanden die je bijvoegt, gaan naar deze AI-providers zodat de agents kunnen antwoorden:",
+      "noProviders": "Deze organisatie heeft nog geen AI-provider ingesteld.",
+      "notSold": "Ze verwerken het alleen om je te antwoorden. Je organisatie beheert deze gegevens; je chats en account verwijder je in Instellingen.",
+      "agree": "Akkoord en doorgaan",
+      "failed": "Je antwoord kon niet worden opgeslagen.",
+      "checking": "Je toestemming voor AI-verwerking wordt gecontroleerd…",
+      "loadFailed": "Kon niet controleren of je hebt ingestemd met AI-verwerking.",
+      "retry": "Opnieuw proberen",
+      "required": "Stem hieronder in met AI-verwerking voordat je verstuurt."
     }
   },
   "approvalFeedback": {
@@ -5486,7 +5523,8 @@
     "developerAccess": "API en MCP",
     "subscriptions": "Abonnementen",
     "eventSources": "Gebeurtenisbronnen",
-    "more": "Meer"
+    "more": "Meer",
+    "reports": "Meldingen"
   },
   "navigation": {
     "dashboard": "Dashboard",
@@ -6823,6 +6861,10 @@
         "title": "Deze run identificeren",
         "body": "Kopieer de volledige run-ID om deze run in de logs terug te vinden of met je team te delen."
       },
+      "workflow-run-approvals": {
+        "title": "Beslis waar de run op wacht",
+        "body": "De goedkeuringen waar de stappen van deze run en zijn agents op wachten en waarover jij mag beslissen. Een beslissing hier laat de run verdergaan."
+      },
       "workflow-run-questions": {
         "title": "Antwoord de agent",
         "body": "Een agent in deze workflow kan om verduidelijking vragen. Antwoord hier om zijn opgeslagen gesprek voort te zetten en de workflow verder te laten gaan."
@@ -6974,6 +7016,10 @@
       "personal-integration-accounts": {
         "body": "Hier kun je accounts toevoegen, opnieuw koppelen of ontkoppelen. Per dienst kun je meerdere accounts koppelen.",
         "title": "Je gekoppelde accounts"
+      },
+      "org-reports": {
+        "title": "Gemelde berichten",
+        "body": "Berichten die leden in chats hebben gemeld. Wijs een melding af of verwijder het bericht voor iedereen."
       }
     },
     "chooseLanguage": "Taal",
@@ -7445,6 +7491,8 @@
       "stepFailRun": "De run laten mislukken",
       "stepResolved": "Stap afgehandeld",
       "runStepFinishedLate": "Klaar nadat de run stopte.",
+      "runStepWaitingApproval": "Wacht op een beslissing",
+      "runStepWaitingQuestion": "Wacht op een antwoord",
       "runRetryOf": "Nieuwe poging van <run>{id}</run>",
       "runCopyId": "Volledige ID van run {id} kopiëren",
       "runStartedBy": "Gestart door {trigger}",
@@ -7619,6 +7667,8 @@
       "replySharedMailbox": "Gedeelde Outlook-mailbox (optioneel)",
       "startRunListHint": "Eén item per regel. Lege regels worden genegeerd.",
       "runQuestionsTitle": "Je agent heeft een antwoord nodig om verder te gaan",
+      "runApprovalsTitle": "Wacht op je beslissing",
+      "runApprovalsFailed": "De goedkeuringen konden niet worden geladen.",
       "runQuestionsFailed": "De vragen konden niet worden geladen.",
       "runQuestionsRetry": "Opnieuw proberen",
       "startRunSchema": "Verwacht invoerschema",
@@ -9118,6 +9168,8 @@
       "prefAnnouncementTrigger": "Een installatiebeheerder stuurt een bericht naar een geselecteerde doelgroep in de hele installatie.",
       "prefWorkflowNotification": "Workflowmeldingen",
       "prefWorkflowNotificationTrigger": "Een workflow die je kunt zien, stuurt je een bericht vanuit een van zijn stappen.",
+      "prefWorkflowInputRequested": "Goedkeuringen en vragen in workflows",
+      "prefWorkflowInputRequestedTrigger": "Een workflow wacht op je beslissing of een agentstap stelt je een vraag.",
       "prefWorkflowLogAlert": "Waarschuwingen uit workflowlogs",
       "prefWorkflowLogAlertTrigger": "Een workflow die je kunt zien, overschrijdt een waarschuwingsdrempel in zijn log.",
       "prefArtifactOwnerChanged": "Nieuwe eigenaar van een pagina",
@@ -9267,7 +9319,9 @@
       "prefChannelBindingRequested": "Koppelverzoeken",
       "prefChannelBindingDecided": "Besluiten over koppelverzoeken",
       "prefChannelBindingDecidedTrigger": "Een beheerder heeft je verzoek over een openbare lijn goedgekeurd of afgewezen.",
-      "prefChannelBindingRequestedTrigger": "Iemand vraagt om een agent aan een openbare WhatsApp-lijn te koppelen, de omgeving te wijzigen of een pauze op te heffen. De melding gaat naar kanaalbeheerders."
+      "prefChannelBindingRequestedTrigger": "Iemand vraagt om een agent aan een openbare WhatsApp-lijn te koppelen, de omgeving te wijzigen of een pauze op te heffen. De melding gaat naar kanaalbeheerders.",
+      "prefContentReported": "Gemelde berichten",
+      "prefContentReportedTrigger": "Een lid meldt een bericht als aanstootgevend. Verstuurd naar mensen die leden beheren."
     },
     "skills": {
       "allCategories": "Alle categorieën",
@@ -11318,8 +11372,8 @@
     },
     "runAsMe": "Uitvoeren namens mij",
     "runAsCreator": "Draait namens de persoon die hem maakte",
-    "runAsMeScheduleHint": "Elke run gebruikt je geheugen en je eigen koppelingen - je mailbox, je agenda - zoals je eigen chat dat doet. Hij kan notities voor je opslaan; hij doorzoekt nooit je eerdere gesprekken.",
-    "runAsMeEventHint": "Elke run gebruikt je geheugen en je eigen koppelingen, zoals je eigen chat dat doet. Hij leest je notities maar slaat er nooit op, omdat wat een gebeurtenis meebrengt van buiten komt; hij doorzoekt nooit je eerdere gesprekken.",
+    "runAsMeScheduleHint": "Elke run gebruikt je geheugen en je eigen koppelingen - je mailbox, je agenda - zoals je eigen chat dat doet. Hij kan notities voor je opslaan; hij doorzoekt nooit je eerdere gesprekken. Uitgeschakeld draait hij als de agent: alleen met de eigen toegang van de agent, niets van jou.",
+    "runAsMeEventHint": "Elke run gebruikt je geheugen en je eigen koppelingen, zoals je eigen chat dat doet. Hij leest je notities maar slaat er nooit op, omdat wat een gebeurtenis meebrengt van buiten komt; hij doorzoekt nooit je eerdere gesprekken. Uitgeschakeld draait hij als de agent: alleen met de eigen toegang van de agent, niets van jou.",
     "runAsCreatorOthersHint": "Elke run gebruikt hun geheugen en hun eigen koppelingen. Alleen zij kunnen dit inschakelen, en als je het bericht, de omgeving, het filter of het Teams-kanaal wijzigt, wordt het uitgeschakeld.",
     "limitsCreatorOnly": "Zolang deze routine namens de persoon die hem maakte draait, kan alleen die persoon hem hervatten, de einddatum wijzigen of de limieten verhogen. Wis eerst \"Draait namens de persoon die hem maakte\" om dat te doen.",
     "actsAsCreator": "Namens de maker",
@@ -11462,8 +11516,10 @@
     "environmentFollows": "volgt publicaties",
     "environmentBehind": "{count, plural, =1 {1 versie achter} other {# versies achter}}",
     "teamsPost": "Het antwoord ook in Teams posten",
-    "teamsPostHint": "Het antwoord van elke uitvoering gaat als nieuw bericht naar dit kanaal of deze groepschat.",
+    "teamsPostHint": "Het antwoord van elke uitvoering wordt door de bot van de agent als nieuw bericht geplaatst, in een kanaal waarin hij zit of een groepschat waarin jullie allebei zitten.",
+    "teamsPostRunsAsYou": "De bot plaatst elk antwoord als nieuw bericht. De routine draait als jij, dus een antwoord kan je geheugen en de resultaten van je eigen verbindingen bevatten; zet Uitvoeren namens mij uit om alleen te plaatsen wat de agent kan bereiken.",
     "teamsPostNowhere": "Niet posten",
+    "teamsPostCurrent": "Het eerder gekozen gesprek",
     "teamsPostUnnamedChannel": "Een Teams-kanaal",
     "teamsPostUnnamedGroup": "Een Teams-groepschat",
     "environmentCaptionDefault": "Elke uitvoering draait de versie die de standaardomgeving op dat moment aanwijst.",
@@ -12546,9 +12602,11 @@
     },
     "kind": {
       "approvalRequested": "{agent} wacht op je goedkeuring",
+      "approvalRequestedInWorkflow": "{agent} wacht op je goedkeuring in {workflow}",
       "budgetExceeded": "{agent} is gestopt: {scope, select, agent {zijn maandbudget} group {het maandbudget van een afdeling} department {het maandbudget van de afdeling {department}} organization {het maandbudget van de organisatie} other {een uitgavenlimiet}} is op ({spent} uitgegeven van {limit})",
       "budgetWarning": "{group} heeft {share}% van zijn maandbudget van {limit} gebruikt.",
       "workflowApproval": "Goedkeuring nodig: {title}",
+      "workflowQuestion": "{agent} stelt je een vraag in {workflow}",
       "runCompleted": "{agent} heeft een run afgerond.",
       "routineFinished": "{routine} is afgerond.",
       "routineFinishedExcerpt": "{routine}: {excerpt}",
@@ -30644,5 +30702,51 @@
       "watchFailing": "Watch {name} is bij de laatste controle mislukt",
       "runsFailed": "{count, plural, one {# routinerun eindigde} other {# routineruns eindigden}} deze week met een probleem"
     }
+  },
+  "moderation": {
+    "reportsTitle": "Gemelde berichten",
+    "reportsDescription": "Berichten die leden als aanstootgevend hebben gemeld. Verwijder een bericht om het voor iedereen te wissen, of wijs de melding af.",
+    "statusLabel": "Status",
+    "status": {
+      "open": "Open",
+      "dismissed": "Afgewezen",
+      "content_removed": "Verwijderd"
+    },
+    "failedLoad": "Deze lijst kon niet worden geladen.",
+    "empty": {
+      "open": "Geen open meldingen.",
+      "dismissed": "Geen afgewezen meldingen.",
+      "content_removed": "Geen verwijderde berichten."
+    },
+    "anAgent": "Een agent",
+    "formerMember": "Een voormalig lid",
+    "authorBlocked": "Auteur geblokkeerd",
+    "reportedBy": "Gemeld door {name} · {ago}",
+    "dismiss": "Afwijzen",
+    "removeMessage": "Bericht verwijderen",
+    "removeTitle": "Dit bericht verwijderen?",
+    "removeDescription": "Het wordt voor iedereen uit de chat verwijderd en alle open meldingen erover worden gesloten. Dit kan niet ongedaan worden gemaakt.",
+    "dismissed": "Melding afgewezen.",
+    "removed": "Bericht verwijderd.",
+    "decideFailed": "De beslissing kon niet worden opgeslagen.",
+    "blockedTitle": "Geblokkeerde leden",
+    "blockedDescription": "Je ziet geen berichten van mensen die je in deze organisatie hebt geblokkeerd. Zij krijgen dat niet te horen.",
+    "noBlocked": "Je hebt niemand geblokkeerd.",
+    "blockedOn": "{email} · geblokkeerd {ago}",
+    "unblock": "Deblokkeren",
+    "unblocked": "{name} is gedeblokkeerd.",
+    "unblockFailed": "Dit lid kon niet worden gedeblokkeerd.",
+    "reasons": {
+      "offensive": "Beledigend",
+      "harassment": "Intimidatie",
+      "harmful": "Schadelijk of gevaarlijk",
+      "spam": "Spam",
+      "other": "Iets anders"
+    },
+    "reportCount": "{count, plural, one {# melding} other {# meldingen}}",
+    "emptyHint": "Als een lid een bericht meldt, verschijnt het hier.",
+    "retry": "Opnieuw proberen",
+    "noteQuoted": "‘{note}’",
+    "loadMore": "Meer laden"
   }
 }

@@ -3128,6 +3128,43 @@
       "screenOpen": "Sein Browser oder Bildschirm ist offen",
       "watchScreen": "Bildschirm von {name} ansehen",
       "watch": "Bildschirm ansehen"
+    },
+    "moderation": {
+      "report": "Melden",
+      "titleMember": "Diese Nachricht melden",
+      "titleAgent": "Diese Antwort melden",
+      "description": "Personen, die in dieser Organisation Mitglieder verwalten, prüfen die Meldung. Die gemeldete Person erfährt nicht, wer sie gemeldet hat.",
+      "reasonLabel": "Was stimmt damit nicht?",
+      "reasons": {
+        "offensive": "Beleidigend",
+        "harassment": "Belästigung",
+        "harmful": "Schädlich oder gefährlich",
+        "spam": "Spam",
+        "other": "Etwas anderes"
+      },
+      "noteLabel": "Details",
+      "blockAuthor": "{name} blockieren",
+      "submit": "Meldung senden",
+      "reported": "Gemeldet. Danke.",
+      "reportedAndBlocked": "Gemeldet, und {name} ist blockiert.",
+      "reportFailed": "Die Meldung konnte nicht gesendet werden.",
+      "hiddenBlocked": "Eine Nachricht von einem Mitglied, das du blockiert hast.",
+      "showAnyway": "Anzeigen",
+      "reasonPlaceholder": "Grund wählen",
+      "noteHint": "Optional. Nur wer Meldungen prüft, sieht das.",
+      "blockHint": "Nachrichten dieser Person werden in dieser Organisation für dich ausgeblendet. Sie wird nicht benachrichtigt."
+    },
+    "aiConsent": {
+      "title": "Deine Nachrichten werden von KI verarbeitet",
+      "body": "Was du in Chats schreibst, und angehängte Dateien werden an diese KI-Anbieter gesendet, damit die Agents antworten können:",
+      "noProviders": "Diese Organisation hat noch keinen KI-Provider eingerichtet.",
+      "notSold": "Sie verarbeiten die Daten nur, um dir zu antworten. Deine Organisation verwaltet diese Daten; Chats und Konto löschst du in den Einstellungen.",
+      "agree": "Zustimmen und fortfahren",
+      "failed": "Deine Antwort konnte nicht gespeichert werden.",
+      "checking": "Ihre Zustimmung zur KI-Verarbeitung wird geprüft…",
+      "loadFailed": "Es konnte nicht geprüft werden, ob Sie der KI-Verarbeitung zugestimmt haben.",
+      "retry": "Erneut versuchen",
+      "required": "Stimmen Sie vor dem Senden unten der KI-Verarbeitung zu."
     }
   },
   "approvalFeedback": {
@@ -5410,7 +5447,8 @@
     "developerAccess": "API & MCP",
     "subscriptions": "Abonnements",
     "eventSources": "Ereignisquellen",
-    "more": "Mehr"
+    "more": "Mehr",
+    "reports": "Meldungen"
   },
   "navigation": {
     "dashboard": "Dashboard",
@@ -6767,6 +6805,10 @@
         "title": "Diesen Run identifizieren",
         "body": "Kopiere die vollständige Run-ID, um den Run in Logs zu finden oder im Team zu teilen."
       },
+      "workflow-run-approvals": {
+        "title": "Entscheiden, worauf der Run wartet",
+        "body": "Die Freigaben, auf die die Schritte dieses Runs und seine Agents warten und über die Sie entscheiden dürfen. Eine Entscheidung hier lässt den Run weiterlaufen."
+      },
       "workflow-run-questions": {
         "title": "Dem Agent antworten",
         "body": "Ein Agent in diesem Workflow kann Rückfragen stellen. Antworte hier, um die gespeicherte Unterhaltung und den Workflow fortzusetzen."
@@ -6898,6 +6940,10 @@
       "channels-mattermost-setup": {
         "title": "Mattermost-Verbindung auswählen",
         "body": "Verwenden Sie ein vorhandenes Bot-Token oder installieren Sie das Mattermost-Plugin, um den Bot auf Ihrem eigenen Server zu erstellen und zu verbinden."
+      },
+      "org-reports": {
+        "title": "Gemeldete Nachrichten",
+        "body": "Nachrichten, die Mitglieder in Chats gemeldet haben. Weisen Sie eine Meldung ab oder entfernen Sie die Nachricht für alle."
       }
     },
     "chooseLanguage": "Sprache",
@@ -8425,6 +8471,8 @@
       "prefAnnouncementTrigger": "Ein Deployment-Admin sendet eine Nachricht an ausgewählte Empfänger im gesamten Deployment.",
       "prefWorkflowNotification": "Workflow-Benachrichtigungen",
       "prefWorkflowNotificationTrigger": "Ein Workflow, den Sie sehen können, sendet Ihnen aus einem seiner Schritte eine Nachricht.",
+      "prefWorkflowInputRequested": "Freigaben und Fragen in Workflows",
+      "prefWorkflowInputRequestedTrigger": "Ein Workflow wartet auf Ihre Entscheidung oder ein Agentenschritt stellt Ihnen eine Frage.",
       "prefWorkflowLogAlert": "Warnungen aus dem Workflow-Protokoll",
       "prefWorkflowLogAlertTrigger": "Das Protokoll eines Workflows, den Sie sehen können, überschreitet einen Warnschwellenwert.",
       "prefArtifactOwnerChanged": "Eigentümerwechsel einer Seite",
@@ -8574,7 +8622,9 @@
       "prefChannelBindingRequested": "Bindungsanfragen",
       "prefChannelBindingRequestedTrigger": "Jemand möchte einen Agent an eine öffentliche WhatsApp-Leitung binden, dessen Umgebung ändern oder die Pause aufheben. Geht an alle, die Kanäle verwalten.",
       "prefChannelBindingDecided": "Entscheidungen zu Bindungen",
-      "prefChannelBindingDecidedTrigger": "Ein Administrator hat Ihre Anfrage zu einer öffentlichen Leitung genehmigt oder abgelehnt."
+      "prefChannelBindingDecidedTrigger": "Ein Administrator hat Ihre Anfrage zu einer öffentlichen Leitung genehmigt oder abgelehnt.",
+      "prefContentReported": "Gemeldete Nachrichten",
+      "prefContentReportedTrigger": "Ein Mitglied meldet eine Nachricht als anstößig. Geht an Personen, die Mitglieder verwalten."
     },
     "skills": {
       "allCategories": "Alle Kategorien",
@@ -9497,6 +9547,8 @@
       "stepFailRun": "Lauf fehlschlagen lassen",
       "stepResolved": "Schritt geklärt",
       "runStepFinishedLate": "Nach dem Ende des Laufs abgeschlossen.",
+      "runStepWaitingApproval": "Wartet auf eine Entscheidung",
+      "runStepWaitingQuestion": "Wartet auf eine Antwort",
       "runRetryOf": "Wiederholung von <run>{id}</run>",
       "runCopyId": "Vollständige ID für Run {id} kopieren",
       "runStartedBy": "Gestartet von {trigger}",
@@ -9671,6 +9723,8 @@
       "replySharedMailbox": "Freigegebenes Outlook-Postfach (optional)",
       "startRunListHint": "Ein Eintrag pro Zeile. Leere Zeilen werden ignoriert.",
       "runQuestionsTitle": "Dein Agent braucht eine Antwort, um fortzufahren",
+      "runApprovalsTitle": "Wartet auf Ihre Entscheidung",
+      "runApprovalsFailed": "Die Freigaben konnten nicht geladen werden.",
       "runQuestionsFailed": "Die Fragen konnten nicht geladen werden.",
       "runQuestionsRetry": "Erneut versuchen",
       "startRunSchema": "Erwartetes Eingabeschema",
@@ -11227,8 +11281,8 @@
     },
     "runAsMe": "Als ich ausführen",
     "runAsCreator": "Läuft als die Person, die ihn angelegt hat",
-    "runAsMeScheduleHint": "Jeder Lauf nutzt Ihr Gedächtnis und Ihre eigenen Verbindungen - Ihr Postfach, Ihren Kalender - wie Ihr eigener Chat. Er kann Notizen für Sie speichern; Ihre früheren Unterhaltungen durchsucht er nie.",
-    "runAsMeEventHint": "Jeder Lauf nutzt Ihr Gedächtnis und Ihre eigenen Verbindungen wie Ihr eigener Chat. Er liest Ihre Notizen, speichert aber keine, weil der Inhalt eines Ereignisses von außen kommt; Ihre früheren Unterhaltungen durchsucht er nie.",
+    "runAsMeScheduleHint": "Jeder Lauf nutzt Ihr Gedächtnis und Ihre eigenen Verbindungen - Ihr Postfach, Ihren Kalender - wie Ihr eigener Chat. Er kann Notizen für Sie speichern; Ihre früheren Unterhaltungen durchsucht er nie. Ausgeschaltet läuft sie als der Agent: nur mit dessen eigenem Zugriff, ohne etwas von Ihnen.",
+    "runAsMeEventHint": "Jeder Lauf nutzt Ihr Gedächtnis und Ihre eigenen Verbindungen wie Ihr eigener Chat. Er liest Ihre Notizen, speichert aber keine, weil der Inhalt eines Ereignisses von außen kommt; Ihre früheren Unterhaltungen durchsucht er nie. Ausgeschaltet läuft sie als der Agent: nur mit dessen eigenem Zugriff, ohne etwas von Ihnen.",
     "runAsCreatorOthersHint": "Jeder Lauf nutzt das Gedächtnis und die eigenen Verbindungen dieser Person. Nur sie kann das einschalten, und eine Änderung der Nachricht, der Umgebung, des Filters oder des Teams-Kanals schaltet es aus.",
     "limitsCreatorOnly": "Solange diese Routine als die Person läuft, die sie angelegt hat, kann nur diese Person sie fortsetzen, ihr Enddatum ändern oder ihre Limits anheben. Deaktiviere zuerst „Läuft als die Person, die ihn angelegt hat“, um das zu tun.",
     "actsAsCreator": "Als Ersteller",
@@ -11464,8 +11518,10 @@
       "allow": "Startet pünktlich neben dem laufenden Lauf. Beide Läufe werden bezahlt."
     },
     "teamsPost": "Antwort auch in Teams posten",
-    "teamsPostHint": "Die Antwort jeder Ausführung geht als neue Nachricht in diesen Kanal oder Gruppenchat.",
+    "teamsPostHint": "Die Antwort jeder Ausführung postet der Bot des Agents als neue Nachricht: in einem Kanal, in dem er ist, oder in einem Gruppenchat, in dem Sie beide sind.",
+    "teamsPostRunsAsYou": "Der Bot postet jede Antwort als neue Nachricht. Die Routine läuft als Sie, also kann eine Antwort Ihr Gedächtnis und Ergebnisse Ihrer eigenen Verbindungen enthalten; schalten Sie Als ich ausführen aus, um nur zu posten, was der Agent erreicht.",
     "teamsPostNowhere": "Nicht posten",
+    "teamsPostCurrent": "Die zuvor gewählte Unterhaltung",
     "teamsPostUnnamedChannel": "Ein Teams-Kanal",
     "teamsPostUnnamedGroup": "Ein Teams-Gruppenchat",
     "howOften": "Wie oft",
@@ -12268,9 +12324,11 @@
     },
     "kind": {
       "approvalRequested": "{agent} wartet auf Ihre Freigabe",
+      "approvalRequestedInWorkflow": "{agent} wartet in {workflow} auf Ihre Freigabe",
       "budgetExceeded": "{agent} wurde gestoppt: {scope, select, agent {sein Monatsbudget} group {das Monatsbudget einer Abteilung} department {das Monatsbudget der Abteilung {department}} organization {das Monatsbudget der Organisation} other {ein Ausgabenlimit}} ist aufgebraucht ({spent} von {limit} ausgegeben)",
       "budgetWarning": "{group} hat {share} % des Monatsbudgets von {limit} verbraucht.",
       "workflowApproval": "Freigabe nötig: {title}",
+      "workflowQuestion": "{agent} stellt Ihnen eine Frage in {workflow}",
       "runCompleted": "{agent} hat einen Run beendet.",
       "routineFinished": "{routine} ist fertig.",
       "routineFinishedExcerpt": "{routine}: {excerpt}",
@@ -30074,5 +30132,51 @@
       "watchFailing": "Beobachtung {name} ist bei der letzten Prüfung fehlgeschlagen",
       "runsFailed": "{count, plural, one {# Routinelauf endete} other {# Routineläufe endeten}} diese Woche mit einem Problem"
     }
+  },
+  "moderation": {
+    "reportsTitle": "Gemeldete Nachrichten",
+    "reportsDescription": "Nachrichten, die Mitglieder als anstößig gemeldet haben. Entferne eine Nachricht, um sie für alle zu löschen, oder weise die Meldung ab.",
+    "statusLabel": "Status",
+    "status": {
+      "open": "Offen",
+      "dismissed": "Abgewiesen",
+      "content_removed": "Entfernt"
+    },
+    "failedLoad": "Diese Liste konnte nicht geladen werden.",
+    "empty": {
+      "open": "Keine offenen Meldungen.",
+      "dismissed": "Keine abgewiesenen Meldungen.",
+      "content_removed": "Keine entfernten Nachrichten."
+    },
+    "anAgent": "Ein Agent",
+    "formerMember": "Ein ehemaliges Mitglied",
+    "authorBlocked": "Verfasser blockiert",
+    "reportedBy": "Gemeldet von {name} · {ago}",
+    "dismiss": "Abweisen",
+    "removeMessage": "Nachricht entfernen",
+    "removeTitle": "Diese Nachricht entfernen?",
+    "removeDescription": "Sie wird für alle aus dem Chat gelöscht, und alle offenen Meldungen dazu werden geschlossen. Das lässt sich nicht rückgängig machen.",
+    "dismissed": "Meldung abgewiesen.",
+    "removed": "Nachricht entfernt.",
+    "decideFailed": "Die Entscheidung konnte nicht gespeichert werden.",
+    "blockedTitle": "Blockierte Mitglieder",
+    "blockedDescription": "Nachrichten von Personen, die du in dieser Organisation blockiert hast, siehst du nicht. Sie werden nicht benachrichtigt.",
+    "noBlocked": "Du hast niemanden blockiert.",
+    "blockedOn": "{email} · blockiert {ago}",
+    "unblock": "Blockierung aufheben",
+    "unblocked": "{name} ist nicht mehr blockiert.",
+    "unblockFailed": "Die Blockierung konnte nicht aufgehoben werden.",
+    "reasons": {
+      "offensive": "Beleidigend",
+      "harassment": "Belästigung",
+      "harmful": "Schädlich oder gefährlich",
+      "spam": "Spam",
+      "other": "Etwas anderes"
+    },
+    "reportCount": "{count, plural, one {# Meldung} other {# Meldungen}}",
+    "emptyHint": "Meldet ein Mitglied eine Nachricht, erscheint sie hier.",
+    "retry": "Erneut versuchen",
+    "noteQuoted": "„{note}“",
+    "loadMore": "Mehr laden"
   }
 }

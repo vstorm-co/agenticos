@@ -1,5 +1,5 @@
 ---
-source_sha: "120940696ac5"
+source_sha: "14c89d2cf650"
 ---
 
 # Datenschutz { #data-protection }
@@ -110,6 +110,7 @@ Der Onboarding-Fortschritt speichert in `organization_members` nur eine zulässi
 | `browser_sign_ins` | Gespeicherte Anmeldungen einer Person bei Websites, für den Webbrowser | Die Website, die Organisation, wann sie zuletzt genutzt wurde, und die Sitzung selbst (Cookies und der `localStorage` der Website), über den Vault im eigenen Bereich der Person versiegelt | Ein späterer Durchlauf in ihrem Namen beginnt bereits angemeldet. Der Export personenbezogener Daten nennt die Websites, nie die Sitzung |
 | `coding_accounts` | Persönliche Claude-Code/Codex-Verbindungen | Organisation, Eigentümer, Kontobezeichnung, Zustimmungsrevision und im Benutzerbereich versiegelter API-Schlüssel oder ChatGPT-Tokenpaar | Metadatenexport nur für Eigentümer; eigener Container pro Aufgabe; Trennen entfernt die Plattformfreigabe, nicht die Anbieterfreigabe |
 | `conversations`, `messages`, `tool_calls` | Jeder Chat auf jeder Oberfläche | Der Text, den Menschen geschrieben haben, die Antworten und das Reasoning des Models, Tool-Argumente und -Ergebnisse, eine fortlaufende Zusammenfassung langer Threads | Die Kernfunktion des Produkts; die Historie, zu der ein Mensch zurückkehrt |
+| `content_reports`, `member_blocks` | [Gemeldete Nachrichten](governance.md#reported-messages) und die Blockierungen, die Mitglieder setzen | Die meldende Person, der gemeldete Verfasser oder Agent, der Grund, die Notiz der meldenden Person, die ersten 500 Zeichen der Nachricht (auch nach dem Entfernen behalten), wer wann entschieden hat; bei einer Blockierung, wer wen blockiert hat. Das Löschen eines der beiden Konten löscht die Blockierung. Das Löschen der meldenden Person löscht ihre Meldungen | Moderation dessen, was Mitglieder und Agents schreiben |
 | `coding_task_changes` | Eine Aufgabe des Coding-Agenten bei `edit` in einer Unterhaltung | Geänderte Dateien, Anzeige-Patch und verlustfreie Base64-Kopie des begrenzten Patches (bis 256 KiB vor der Kodierung), Datei-Fingerprints, ursprüngliche Workspace-Referenz, Snapshot-Isolation, Reservierung des Rücknahme-Jobs, Versuchsbeginn, Konfliktpfade und Erfolgszeitpunkt | Aufgaben-Diff und sichere Rücknahme; Lesen mit Unterhaltungszugriff, Rücknahme mit aktuellem Bearbeitungszugriff |
 | `voice_calls` | Jede Verbindung eines [Sprachanrufs](voice.md) | Die Benutzer-ID des Anrufers (keine bei einem Besucher), der Agent, der Run, die Conversation und das Embed, zu denen er gehörte, Provider und Modell, die Anruf-ID des Providers, die ID des Vault-Schlüssels, mit dem er gehalten wurde, der Worker, der ihn hält, sein Heartbeat, die Zeiten von Beginn, Ende und Auflegen, seine Kosten, Sekunden und die Zahl der Guardrail-Treffer. **Kein Audio und kein Transkript** - die Worte des Anrufs sind gewöhnliche Zeilen in `messages`, jede mit einer `turn_id` markiert und, wenn der Anrufer dazwischengesprochen hat, mit `interrupted` | Einen Anruf auflegen, dessen Prozess gestorben ist, und die monatlichen Anrufminuten der Organisation zählen |
 | `chat_files` | Anhänge an einer Nachricht | Dateiname, Typ, Größe, der extrahierte Text (`parsed_content`) und der Pfad der Bytes auf der Platte | Antworten über eine Datei |
@@ -237,6 +238,13 @@ Nichts geht hinaus, solange nicht eine Zeile oder eine Einstellung ein Ziel
 benennt, mit einer Ausnahme: Die [Deployment-Diagnose](#deployment-diagnostics) ist
 standardmäßig aktiv. Dies ist die vollständige Liste der Ziele, mit der Konfiguration, die
 über jedes entscheidet.
+
+Die Telefon-App bittet außerdem jede Person um Zustimmung, bevor ihre Nachrichten
+an das Chat-Modell gehen. Die Frage nennt die Provider und Modelle, die die
+Organisation eingerichtet hat, und der Zeitpunkt der Zustimmung wird am Konto
+gespeichert (`users.ai_processing_consented_at`). Die Web-Konsole und die
+Desktop-App fragen nicht: Sie sind durch die eigenen Bedingungen des Deployments
+mit seinen Mitgliedern abgedeckt.
 
 | Ziel | Was gesendet wird | Entschieden durch | Standort und Bedingungen |
 | --- | --- | --- | --- |

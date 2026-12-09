@@ -632,7 +632,13 @@ async def purge_identities_of(db: AsyncSession, user_id: UUID) -> int:
         sa_delete(BackgroundJob).where(
             or_(
                 and_(
-                    BackgroundJob.kind.in_(("process-channel-message", "process-channel-control")),
+                    BackgroundJob.kind.in_(
+                        (
+                            "process-channel-message",
+                            "process-channel-control",
+                            "process-channel-press",
+                        )
+                    ),
                     authored,
                 ),
                 and_(BackgroundJob.kind == "deliver-channel-reply", own_run),

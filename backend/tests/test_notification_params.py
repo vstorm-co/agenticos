@@ -69,6 +69,18 @@ def test_an_approval_request_hands_over_only_the_agent_name():
     }
 
 
+def test_an_approval_parked_in_a_workflow_also_names_the_workflow():
+    context = {
+        "agent_name": "Memory probe",
+        "workflow_name": "Inbound leads",
+        "asked_by": "Asked in the workflow Inbound leads.",
+    }
+    assert _params(NotificationEventType.APPROVAL_REQUESTED, context) == {
+        "agent_name": "Memory probe",
+        "workflow_name": "Inbound leads",
+    }
+
+
 def test_a_department_warning_hands_over_its_share_as_text():
     context = {"group_name": "Sales", "share": 82, "limit": "100.00", "spent": "82.00"}
     assert _params(NotificationEventType.BUDGET_WARNING, context) == {
