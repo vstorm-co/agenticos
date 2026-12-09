@@ -19,6 +19,8 @@ Two things are versioned separately from this file and worth knowing about:
 
 ## [Unreleased]
 
+## [1.117.0] - 2026-12-09
+
 ### Added
 
 - A routine can have its agent's Teams bot post each answer into a Teams group chat, not only a team channel. Under **Also post the answer to Teams** the creator sees the group chats the agent's bot is in that Teams lists their linked account in. A group chat is private to its people, so only the routine's creator can choose one. The post stops when somebody else changes anything but the routine's pause, and Teams is asked again before every post, so a creator who left the chat stops it too. `GET /channels/teams-conversations` takes `agent_id` and lists the caller's own group chats with the channels.
@@ -24374,7 +24376,8 @@ installed hook did nothing.
   codebase has diverged from the generator past the point where a 3-way merge
   helps.
 
-[Unreleased]: https://github.com/vstorm-co/agenticos/compare/v1.116.0...HEAD
+[Unreleased]: https://github.com/vstorm-co/agenticos/compare/v1.117.0...HEAD
+[1.117.0]: https://github.com/vstorm-co/agenticos/compare/v1.116.0...v1.117.0
 [1.116.0]: https://github.com/vstorm-co/agenticos/compare/v1.115.0...v1.116.0
 [1.115.0]: https://github.com/vstorm-co/agenticos/compare/v1.114.0...v1.115.0
 [1.114.0]: https://github.com/vstorm-co/agenticos/compare/v1.113.0...v1.114.0
