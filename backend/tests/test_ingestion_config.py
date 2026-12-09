@@ -358,6 +358,19 @@ class TestWhatTheDeploymentSeedsANewCollectionWith:
         off = IngestionConfig(pymupdf_remove_headers_footers=False)
         assert not rag_settings_for(off).pdf_parser.pymupdf_remove_headers_footers
 
+    def test_liteparse_removes_headers_and_footers_unless_switched_off(self) -> None:
+        stored = IngestionConfig().model_dump(
+            mode="json", exclude={"liteparse_remove_headers_footers"}
+        )
+
+        assert IngestionConfig.model_validate(stored).liteparse_remove_headers_footers is True
+        assert rag_settings_for(IngestionConfig()).pdf_parser.liteparse_remove_headers_footers
+        off = IngestionConfig(liteparse_remove_headers_footers=False)
+        assert not rag_settings_for(off).pdf_parser.liteparse_remove_headers_footers
+        override = parse_override('{"liteparse_remove_headers_footers": false}')
+        assert override is not None
+        assert override.applied_to(IngestionConfig()).liteparse_remove_headers_footers is False
+
     def test_an_override_can_keep_headers_and_footers_and_inherits_otherwise(self) -> None:
         override = parse_override('{"pymupdf_remove_headers_footers": false}')
 

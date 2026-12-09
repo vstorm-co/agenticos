@@ -16,7 +16,7 @@ import pymupdf
 import pytest
 
 from app.services.rag.config import PdfParser, RAGSettings
-from app.services.rag.documents import PdfParserFactory, PyMuPDFParser, _CellIndex
+from app.services.rag.documents import _NO_FURNITURE, PdfParserFactory, PyMuPDFParser, _CellIndex
 from app.services.rag.image_describer import BaseImageDescriber
 from app.services.rag.models import Document
 
@@ -295,7 +295,7 @@ async def test_two_tables_each_go_where_they_sat(tmp_path: Path) -> None:
     assert content.index("Between") < content.index("| C | D |")
 
 
-async def test_a_repeated_footer_is_still_dropped(tmp_path: Path) -> None:
+async def test_a_repeated_footer_is_still_dropped_after_its_first_page(tmp_path: Path) -> None:
     path = tmp_path / "three.pdf"
     with pymupdf.open() as doc:
         for index in range(3):
@@ -306,7 +306,11 @@ async def test_a_repeated_footer_is_still_dropped(tmp_path: Path) -> None:
 
     document = await _parse(path)
 
-    assert [page.content for page in document.pages] == ["Body 0", "Body 1", "Body 2"]
+    assert [page.content for page in document.pages] == [
+        "Body 0\n\nConfidential footer",
+        "Body 1",
+        "Body 2",
+    ]
 
 
 class FixedDescriber(BaseImageDescriber):
@@ -818,6 +822,6 @@ def test_every_character_of_the_page_is_in_the_output_once(name: str) -> None:
         page = doc.new_page()
         EVERY_CHARACTER_ONCE[name](page)
 
-        markdown = PyMuPDFParser()._extract_markdown(page, set())
+        markdown = PyMuPDFParser()._extract_markdown(page, _NO_FURNITURE)
 
         assert _output_characters(markdown) == _page_characters(page)

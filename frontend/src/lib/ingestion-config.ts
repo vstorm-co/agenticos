@@ -70,6 +70,7 @@ export const DEFAULT_INGESTION_CONFIG: IngestionConfig = {
   auto_ocr: true,
   ocr_language: "eng",
   liteparse_output_format: "markdown",
+  liteparse_remove_headers_footers: true,
   pymupdf_output_format: "markdown",
   pymupdf_remove_headers_footers: true,
   liteparse_dpi: 150,

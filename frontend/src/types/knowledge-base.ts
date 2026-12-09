@@ -103,6 +103,7 @@ export interface IngestionConfig {
   /** Tesseract code - three letters, `+`-joined for several ("eng+pol"). */
   ocr_language: string;
   liteparse_output_format: LiteParseOutputFormat;
+  liteparse_remove_headers_footers: boolean;
   pymupdf_output_format: PyMuPDFOutputFormat;
   /** Whether PyMuPDF drops running headers and footers, page numbers ignored when matching. */
   pymupdf_remove_headers_footers: boolean;

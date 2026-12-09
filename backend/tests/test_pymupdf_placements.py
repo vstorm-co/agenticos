@@ -97,17 +97,20 @@ async def test_an_inline_image_is_extracted_from_its_text_block(tmp_path: Path) 
 
 
 async def test_an_inline_image_is_only_looked_up_when_the_page_has_one(museum_pdf: Path) -> None:
+    """A `dict` read that keeps images decodes every picture; text lines alone do not."""
     original = pymupdf.Page.get_text
-    kinds: list[str] = []
+    image_reads: list[str] = []
 
     def spy(self: pymupdf.Page, option: str = "text", *args: object, **kwargs: object) -> object:
-        kinds.append(option)
+        flags = kwargs.get("flags")
+        if option == "dict" and (not isinstance(flags, int) or flags & pymupdf.TEXT_PRESERVE_IMAGES):
+            image_reads.append(option)
         return original(self, option, *args, **kwargs)  # type: ignore[arg-type]
 
     with patch.object(pymupdf.Page, "get_text", spy):
         await PyMuPDFParser(image_describer=RecordingDescriber()).parse(museum_pdf)
 
-    assert "dict" not in kinds
+    assert image_reads == []
 
 
 async def test_a_picture_placed_on_three_pages_is_extracted_once(tmp_path: Path) -> None:

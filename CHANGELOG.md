@@ -19,7 +19,14 @@ Two things are versioned separately from this file and worth knowing about:
 
 ## [Unreleased]
 
+### Added
+
+- **Remove headers and footers** for LiteParse, in a knowledge base's **Edit** dialog and as `liteparse_remove_headers_footers` in the collection's configuration and in an upload's override, on by default. It removes running headers and footers by the same rule as PyMuPDF; off, every line stays.
+
 ### Fixed
+
+- LiteParse no longer loses body text near the top of a page. Its own header and footer removal also dropped lines such as "Hall B, doors open 08:30" under each day's heading, and the first lines of a page; it is no longer used.
+- Running headers and footers are found line by line for PyMuPDF and LiteParse, so a header that sits in one text block with the page's first heading is found too. A line counts when its text repeats, or differs only in the page number, on at least 70% of the pages or of the odd or even pages. The first page each one is on keeps it, so a name that only a running header carries, such as a hotel's in its handbook, stays in the document once. Before, a number anywhere in the line was ignored, so a top line such as "Day 1 - 13 May" could count as a header.
 
 - PyMuPDF reads a table exported from Word with its real columns. A shaded cell that Word paints twice, once inset by the cell margin, made a six-column table come out with eighteen. A text block that runs across two tables, or from one table into the next, no longer indexes the second table's values twice, once in the table and once as loose lines.
 - LiteParse keeps the line breaks inside a table cell as `<br>`, so a cell holding a multi-line SQL statement or a wrapped address no longer reads as one run of words. A cell is changed only where its lines hold exactly the text LiteParse read for it; the text itself never changes.
@@ -27,6 +34,7 @@ Two things are versioned separately from this file and worth knowing about:
 ### Upgrading
 
 - Re-ingest a PyMuPDF collection with tables exported from Word, and a LiteParse collection with tables whose cells hold several lines, to get the fixed tables.
+- Re-ingest PyMuPDF and LiteParse collections to apply the new header and footer rule. A running header or footer now stays on the first page it appears on; switch **Remove headers and footers** off to keep every line.
 
 ## [1.116.0] - 2026-12-09
 

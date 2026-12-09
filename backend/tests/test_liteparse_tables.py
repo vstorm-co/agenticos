@@ -126,7 +126,7 @@ def test_a_cell_is_broken_where_its_items_change_line() -> None:
         _TWO_LINES,
     )
 
-    assert markdown_with_cell_breaks(page) == "Intro\n\n| Park Road,<br>North End |"
+    assert markdown_with_cell_breaks(page.markdown, page) == "Intro\n\n| Park Road,<br>North End |"
 
 
 def test_a_header_row_is_broken_like_any_other() -> None:
@@ -137,7 +137,10 @@ def test_a_header_row_is_broken_like_any_other() -> None:
         header=[_cell("Park Road, North End", (0, 0, 200, 40))],
     )
 
-    assert markdown_with_cell_breaks(page) == "| Park Road,<br>North End |\n|---|\n| x |"
+    assert (
+        markdown_with_cell_breaks(page.markdown, page)
+        == "| Park Road,<br>North End |\n|---|\n| x |"
+    )
 
 
 def test_items_on_one_line_are_joined_by_their_own_text_not_a_break() -> None:
@@ -146,7 +149,7 @@ def test_items_on_one_line_are_joined_by_their_own_text_not_a_break() -> None:
         "| Park Road, North End |", [[_cell("Park Road, North End", (0, 0, 200, 40))]], items
     )
 
-    assert markdown_with_cell_breaks(page) == "| Park Road,<br>North End |"
+    assert markdown_with_cell_breaks(page.markdown, page) == "| Park Road,<br>North End |"
 
 
 @pytest.mark.parametrize(
@@ -179,7 +182,7 @@ def test_a_cell_whose_lines_are_not_its_text_is_left_alone(
     markdown = f"| {cell.text} |"
     page = _page(markdown, [[cell]], items)
 
-    assert markdown_with_cell_breaks(page) == markdown
+    assert markdown_with_cell_breaks(page.markdown, page) == markdown
 
 
 def test_a_row_written_differently_is_left_as_liteparse_wrote_it() -> None:
@@ -187,7 +190,7 @@ def test_a_row_written_differently_is_left_as_liteparse_wrote_it() -> None:
         "|Park Road, North End|", [[_cell("Park Road, North End", (0, 0, 200, 40))]], _TWO_LINES
     )
 
-    assert markdown_with_cell_breaks(page) == "|Park Road, North End|"
+    assert markdown_with_cell_breaks(page.markdown, page) == "|Park Road, North End|"
 
 
 def test_identical_rows_in_two_tables_are_each_broken_in_place() -> None:
@@ -201,7 +204,7 @@ def test_identical_rows_in_two_tables_are_each_broken_in_place() -> None:
         blocks=[first, second],
     )
 
-    assert markdown_with_cell_breaks(page) == (
+    assert markdown_with_cell_breaks(page.markdown, page) == (
         "| Park Road,<br>North End |\n\ntext\n\n| Park Road, North<br>End |"
     )
 
@@ -210,4 +213,4 @@ def test_a_page_without_layout_blocks_is_unchanged() -> None:
     page = _page("| Park Road, North End |", [], _TWO_LINES)
     page.blocks = None
 
-    assert markdown_with_cell_breaks(page) == "| Park Road, North End |"
+    assert markdown_with_cell_breaks(page.markdown, page) == "| Park Road, North End |"

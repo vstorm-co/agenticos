@@ -1,5 +1,5 @@
 ---
-source_sha: "70d626b29e23"
+source_sha: "de8cfb8a402a"
 ---
 
 # Procesamiento de archivos { #file-processing }
@@ -666,7 +666,7 @@ de entorno. Se guarda en `knowledge_bases.ingestion_config`.
 | Ajuste | Por defecto | Notas |
 |---------|---------|-------|
 | `pymupdf_output_format` | `markdown` | `markdown` escribe cada tabla como tabla markdown en el lugar donde está en la página, con su primera fila como encabezado y las líneas dentro de una celda unidas con `<br>`; una línea de texto plano que se leería como markdown (`# 3`, `1. Step`, `- note`, un `\|` inicial) se escapa con una barra invertida. `text` conserva la salida anterior: solo bloques de texto, sin tablas. |
-| `pymupdf_remove_headers_footers` | `true` | Elimina los encabezados y pies de página repetidos: texto en el 15 % superior o inferior de al menos el 70 % de las páginas, ignorando los números al comparar las páginas, de modo que también cuenta un pie que lleva el número de página. Solo se elimina ese texto cuando no hay otro texto entre él y el borde de la página: una línea de sección repetida bajo un encabezado que cambia en cada página se conserva. Se aplica a documentos de tres páginas o más. `false` conserva todas las líneas. |
+| `pymupdf_remove_headers_footers` | `true` | Elimina los encabezados y pies de página repetidos según la regla de abajo. `false` conserva todas las líneas. |
 
 Una colección creada antes de este ajuste lee `markdown` en su próxima ingesta.
 Elige `text` para conservar la salida anterior. PyMuPDF solo encuentra tablas con
@@ -678,11 +678,30 @@ tabla escribe cada carácter de sus celdas una sola vez: un bloque de texto que
 cruza dos tablas conserva solo sus líneas fuera de sus celdas, colocadas antes de
 la primera tabla que quede por debajo de ellas o, si no, después de la última.
 
+PyMuPDF y LiteParse encuentran los encabezados y pies de página repetidos de la
+misma manera, línea a línea, en documentos de tres páginas o más. Una línea es
+candidata cuando empieza en el 15 % superior o inferior de su página. Varias
+líneas son la misma línea repetida cuando su texto es igual o solo difiere en el
+número de su propia página: la etiqueta de página que declara el PDF o, si no, la
+posición de la página más un desplazamiento fijo. Así, `Spring Forum 2026 – page 3`
+se repite, pero `Day 1 – 13 May` sobre `Day 2 – 14 May` no, porque cambian dos
+números. Una línea se repite cuando está en al menos el 70 % de las páginas con
+texto, o de las impares o las pares, para los encabezados alternos de un libro. En
+cada página, las líneas repetidas se quitan desde el borde hacia dentro y la
+primera línea propia de la página detiene el proceso, así que una línea de sección
+repetida bajo un encabezado que cambia en cada página se conserva. La primera página
+en la que está una línea repetida la conserva, de modo que un nombre que solo lleva
+un encabezado queda una vez en el documento; una línea que solo es el número de
+página desaparece de todas las páginas. Una página girada se deja como está. Una
+línea de LiteParse solo se quita donde coincide palabra por palabra con el
+principio o el final de su página; si no, se queda.
+
 ### Opciones de LiteParse { #liteparse-options }
 
 | Ajuste | Por defecto | Notas |
 |---------|---------|-------|
 | `liteparse_output_format` | `markdown` | Reconstruye encabezados, tablas y listas — aquello por lo que corta la estrategia de fragmentación `markdown`. Una celda de tabla escrita en varias líneas las conserva, unidas con `<br>`, cuando sus líneas contienen exactamente el texto de la celda; una celda sin bordes cuyo recuadro no alcanza una línea partida conserva la única línea de LiteParse. `text` conserva la rejilla espacial. |
+| `liteparse_remove_headers_footers` | `true` | Elimina los encabezados y pies de página repetidos según la misma regla. Nunca se usa la eliminación propia de LiteParse: también quita líneas del cuerpo cerca de la parte superior de la página. `false` conserva todas las líneas. |
 | `auto_ocr` | `true` | Ejecuta la comprobación barata de capa de texto de LiteParse por documento y aplica OCR solo a lo que lo necesita. El OCR domina el coste de un parseo. |
 | `ocr_language` | `eng` | Códigos de Tesseract — tres letras, unidos con `+` para varios (`eng+pol`). Un idioma sin su paquete instalado no lee nada; añade `tesseract-ocr-<lang>` al Dockerfile. |
 | `liteparse_dpi` | `150` | Más alto lee escaneos tenues, más lento. |

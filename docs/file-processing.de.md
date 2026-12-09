@@ -1,5 +1,5 @@
 ---
-source_sha: "70d626b29e23"
+source_sha: "de8cfb8a402a"
 ---
 
 # Dateiverarbeitung { #file-processing }
@@ -693,7 +693,7 @@ Umgebungsvariable. Gespeichert auf `knowledge_bases.ingestion_config`.
 | Einstellung | Vorgabe | Anmerkungen |
 |---------|---------|-------|
 | `pymupdf_output_format` | `markdown` | `markdown` schreibt jede Tabelle dort als Markdown-Tabelle, wo sie auf der Seite steht, mit der ersten Zeile als Kopfzeile und den Zeilen innerhalb einer Zelle durch `<br>` verbunden; eine Zeile einfachen Texts, die wie Markdown gelesen würde (`# 3`, `1. Step`, `- note`, ein führendes `\|`), wird mit einem Backslash maskiert. `text` behält die frühere Ausgabe: nur Textblöcke, keine Tabellen. |
-| `pymupdf_remove_headers_footers` | `true` | Entfernt wiederkehrende Kopf- und Fußzeilen: Text in den oberen oder unteren 15 % von mindestens 70 % der Seiten, wobei Zahlen beim Vergleich der Seiten ignoriert werden, sodass auch eine Fußzeile mit der Seitenzahl zählt. Entfernt wird nur solcher Text, zwischen dem und dem Seitenrand kein anderer Text steht: Eine Abschnittszeile, die unter einer von Seite zu Seite wechselnden Überschrift wiederkehrt, bleibt. Gilt für Dokumente ab drei Seiten. `false` behält jede Zeile. |
+| `pymupdf_remove_headers_footers` | `true` | Entfernt wiederkehrende Kopf- und Fußzeilen nach der Regel unten. `false` behält jede Zeile. |
 
 Eine Collection, die vor dieser Einstellung angelegt wurde, liest beim nächsten
 Einlesen `markdown`. Wählen Sie `text`, um die bisherige Ausgabe zu behalten.
@@ -705,11 +705,31 @@ keine Spalten hinzu. Eine Tabelle schreibt jedes Zeichen ihrer Zellen einmal: Ei
 Textblock, der über zwei Tabellen läuft, behält nur seine Zeilen außerhalb ihrer
 Zellen, vor der ersten Tabelle unter ihnen, sonst nach der letzten.
 
+PyMuPDF und LiteParse finden wiederkehrende Kopf- und Fußzeilen auf dieselbe
+Weise, Zeile für Zeile, in Dokumenten ab drei Seiten. Eine Zeile ist ein Kandidat,
+wenn sie in den oberen oder unteren 15 % ihrer Seite beginnt. Zeilen sind dieselbe
+wiederkehrende Zeile, wenn ihr Text gleich ist oder sich nur in der Nummer der
+eigenen Seite unterscheidet: dem Seitenlabel, das das PDF angibt, sonst der
+Position der Seite plus einem festen Versatz. So wiederholt sich
+`Spring Forum 2026 – page 3`, `Day 1 – 13 May` über `Day 2 – 14 May` aber nicht,
+weil sich zwei Zahlen ändern. Eine Zeile wiederholt sich, wenn sie auf mindestens
+70 % der Seiten mit Text steht oder der ungeraden oder geraden Seiten, für die
+wechselnden Kopfzeilen eines Buchs. Auf jeder Seite werden wiederkehrende Zeilen vom
+Rand nach innen abgenommen, und die erste Zeile, die zur Seite selbst gehört, beendet
+das; eine Abschnittszeile, die unter einer von Seite zu Seite wechselnden Überschrift
+wiederkehrt, bleibt also. Die erste Seite, auf der eine wiederkehrende Zeile steht,
+behält sie, sodass ein Name, den nur eine Kopfzeile trägt, einmal im Dokument
+bleibt; eine Zeile, die nur aus der Seitenzahl besteht, verschwindet von allen
+Seiten. Eine gedrehte Seite bleibt, wie sie ist. Eine LiteParse-Zeile wird nur
+entfernt, wo sie Wort für Wort zum Anfang oder Ende ihrer Seite passt; sonst bleibt
+sie.
+
 ### LiteParse-Optionen { #liteparse-options }
 
 | Einstellung | Vorgabe | Anmerkungen |
 |---------|---------|-------|
 | `liteparse_output_format` | `markdown` | Rekonstruiert Überschriften, Tabellen und Listen — genau das, woran die Chunking-Strategie `markdown` trennt. Eine Tabellenzelle, die auf mehreren Zeilen steht, behält diese, mit `<br>` verbunden, wenn ihre Zeilen genau den Text der Zelle enthalten; eine Zelle ohne Rahmen, deren Box eine umbrochene Zeile verfehlt, behält die eine Zeile von LiteParse. `text` behält das räumliche Raster. |
+| `liteparse_remove_headers_footers` | `true` | Entfernt wiederkehrende Kopf- und Fußzeilen nach derselben Regel. Die eigene Entfernung von LiteParse wird nie genutzt: Sie entfernt auch Textzeilen nahe dem oberen Seitenrand. `false` behält jede Zeile. |
 | `auto_ocr` | `true` | Führt LiteParse' günstige Prüfung der Textebene je Dokument aus und setzt OCR nur dort ein, wo es nötig ist. OCR dominiert die Kosten eines Parsevorgangs. |
 | `ocr_language` | `eng` | Tesseract-Codes — drei Buchstaben, mit `+` verbunden für mehrere (`eng+pol`). Eine Sprache ohne installiertes Paket liest nichts; fügen Sie `tesseract-ocr-<lang>` in das Dockerfile ein. |
 | `liteparse_dpi` | `150` | Höher liest blasse Scans, ist aber langsamer. |

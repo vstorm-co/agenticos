@@ -1,5 +1,5 @@
 ---
-source_sha: "70d626b29e23"
+source_sha: "de8cfb8a402a"
 ---
 
 # Przetwarzanie plików { #file-processing }
@@ -649,7 +649,7 @@ Per kolekcja, na `/rag`, z możliwością nadpisania per upload — nie przez zm
 | Ustawienie | Domyślnie | Opis |
 |---------|---------|-------|
 | `pymupdf_output_format` | `markdown` | `markdown` zapisuje każdą tabelę jako tabelę markdown w miejscu, w którym leży na stronie: jej pierwszy wiersz jest nagłówkiem, a linie wewnątrz komórki są łączone przez `<br>`; linia zwykłego tekstu, która wyglądałaby jak markdown (`# 3`, `1. Step`, `- note`, początkowy `\|`), jest poprzedzana ukośnikiem wstecznym. `text` zachowuje wcześniejsze wyjście: tylko bloki tekstu, bez tabel. |
-| `pymupdf_remove_headers_footers` | `true` | Usuwa powtarzające się nagłówki i stopki: tekst w górnych lub dolnych 15% co najmniej 70% stron, przy czym przy porównywaniu stron liczby są pomijane, więc liczy się też stopka z numerem strony. Usuwany jest tylko taki tekst, między którym a krawędzią strony nie ma innego tekstu: linia sekcji powtarzana pod nagłówkiem, który zmienia się co stronę, zostaje. Dotyczy dokumentów od trzech stron. `false` zostawia każdą linię. |
+| `pymupdf_remove_headers_footers` | `true` | Usuwa powtarzające się nagłówki i stopki według reguły poniżej. `false` zostawia każdą linię. |
 
 Kolekcja utworzona przed pojawieniem się tego ustawienia przy następnym wciąganiu
 czyta `markdown`. Wybierz `text`, aby zachować poprzednie wyjście. PyMuPDF znajduje
@@ -661,11 +661,29 @@ Tabela zapisuje każdy znak ze swoich komórek raz: blok tekstu, który biegnie 
 dwie tabele, zachowuje tylko swoje wiersze spoza ich komórek, umieszczone przed
 pierwszą tabelą poniżej nich, a w przeciwnym razie po ostatniej.
 
+Powtarzające się nagłówki i stopki PyMuPDF i LiteParse znajdują tak samo, linia
+po linii, w dokumentach od trzech stron. Linia jest kandydatem, gdy zaczyna się
+w górnych lub dolnych 15% swojej strony. Linie są tą samą powtarzającą się linią,
+gdy ich tekst jest równy albo różni się tylko numerem tej strony: etykietą strony,
+którą deklaruje PDF, a w przeciwnym razie pozycją strony plus jedno stałe
+przesunięcie. Dlatego `Spring Forum 2026 – page 3` się powtarza, a `Day 1 – 13 May`
+nad `Day 2 – 14 May` nie, bo zmieniają się dwie liczby. Linia się powtarza, gdy
+jest na co najmniej 70% stron z tekstem albo stron nieparzystych lub parzystych,
+dla naprzemiennych nagłówków książki. Na każdej stronie powtarzające się linie są
+zdejmowane od krawędzi do środka, a pierwsza linia należąca do samej strony to
+zatrzymuje, więc linia sekcji powtarzana pod nagłówkiem zmieniającym się co stronę
+zostaje. Pierwsza strona, na której jest powtarzająca się linia, ją zachowuje, więc
+nazwa, którą niesie tylko nagłówek, zostaje w dokumencie raz; linia będąca samym
+numerem strony znika ze wszystkich stron. Obrócona strona zostaje bez zmian. Linia
+LiteParse jest usuwana tylko tam, gdzie słowo w słowo pasuje do początku lub końca
+strony; w przeciwnym razie zostaje.
+
 ### Opcje LiteParse { #liteparse-options }
 
 | Ustawienie | Domyślnie | Uwagi |
 |---------|---------|-------|
 | `liteparse_output_format` | `markdown` | Odtwarza nagłówki, tabele i listy — czyli to, po czym dzieli strategia chunkowania `markdown`. Komórka tabeli zapisana w kilku wierszach zachowuje je, połączone `<br>`, gdy jej wiersze zawierają dokładnie tekst komórki; komórka bez obramowania, której ramka pomija zawinięty wiersz, zachowuje jeden wiersz z LiteParse. `text` zachowuje siatkę przestrzenną. |
+| `liteparse_remove_headers_footers` | `true` | Usuwa powtarzające się nagłówki i stopki według tej samej reguły. Własne usuwanie LiteParse nigdy nie jest używane: usuwa ono też linie treści blisko góry strony. `false` zostawia każdą linię. |
 | `auto_ocr` | `true` | Uruchamia tanie sprawdzenie warstwy tekstowej LiteParse dla każdego dokumentu i OCR-uje tylko to, co tego potrzebuje. OCR dominuje w koszcie parsowania. |
 | `ocr_language` | `eng` | Kody Tesseracta — trzy litery, łączone przez `+` dla kilku (`eng+pol`). Język bez zainstalowanej paczki nie przeczyta nic; dodaj `tesseract-ocr-<lang>` do Dockerfile'a. |
 | `liteparse_dpi` | `150` | Wyżej czyta blade skany, ale wolniej. |

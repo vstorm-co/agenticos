@@ -413,6 +413,17 @@ describe("PyMuPDF header and footer removal", () => {
   });
 });
 
+describe("LiteParse header and footer removal", () => {
+  it("is on by default, as in the API, and switched off is a change an override carries", () => {
+    const off = config({ liteparse_remove_headers_footers: false });
+
+    expect(DEFAULT_INGESTION_CONFIG.liteparse_remove_headers_footers).toBe(true);
+    expect(ingestionOverride(DEFAULT_INGESTION_CONFIG, off)).toEqual({
+      liteparse_remove_headers_footers: false,
+    });
+  });
+});
+
 describe("PyMuPDF output format and minimum picture size", () => {
   it("starts with the API's defaults", () => {
     expect(DEFAULT_INGESTION_CONFIG.pymupdf_output_format).toBe("markdown");

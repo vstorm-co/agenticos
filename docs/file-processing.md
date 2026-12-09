@@ -622,7 +622,7 @@ variable. Stored on `knowledge_bases.ingestion_config`.
 | Setting | Default | Notes |
 |---------|---------|-------|
 | `pymupdf_output_format` | `markdown` | `markdown` writes each table as a markdown table where it sits on the page, its first row as the header and the lines inside a cell joined with `<br>`; a line of plain text that would read as markdown (`# 3`, `1. Step`, `- note`, a leading `\|`) is escaped with a backslash. `text` keeps the earlier output: text blocks only, no tables. |
-| `pymupdf_remove_headers_footers` | `true` | Drops running headers and footers: text at the top or bottom 15% of at least 70% of the pages, its numbers ignored when the pages are compared, so a footer carrying the page number counts. Only such text with no other text between it and the page's edge is dropped: a section line repeated under a heading that changes per page stays. Applies to documents of three pages or more. `false` keeps every line. |
+| `pymupdf_remove_headers_footers` | `true` | Drops running headers and footers by the rule below. `false` keeps every line. |
 
 A collection created before this setting existed reads `markdown` on its next
 ingest. Choose `text` to keep the previous output. PyMuPDF finds ruled tables
@@ -633,11 +633,28 @@ A table writes every character in its cells once: a text block that runs across
 two tables keeps only its lines outside their cells, placed before the first
 table below them, else after the last.
 
+Running headers and footers are found the same way for PyMuPDF and LiteParse,
+line by line in documents of three pages or more. A line is a candidate when it
+starts in the top or bottom 15% of its page. Lines are the same running line when
+their text is equal, or differs only in the page's own number: the page label the
+PDF declares, else the page's position plus one fixed offset. So
+`Spring Forum 2026 – page 3` runs, while `Day 1 – 13 May` above `Day 2 – 14 May`
+does not, because two numbers change. A line runs when it is on at least 70% of
+the pages with text, or of the odd or the even ones, for a book's alternating
+headers. On each page, running lines are taken from the edge inward and the first
+line that is the page's own stops it, so a section line repeated under a heading
+that changes per page stays. The first page a running line is on keeps it, so a
+name that only a running header carries stays in the document once; a line that is
+nothing but the page number goes from every page. A rotated page is left as it is.
+A LiteParse line is taken out only where it matches the start or end of its page
+word for word; otherwise it stays.
+
 ### LiteParse options
 
 | Setting | Default | Notes |
 |---------|---------|-------|
 | `liteparse_output_format` | `markdown` | Reconstructs headings, tables and lists — what the `markdown` chunking strategy splits on. A table cell written on several lines keeps them, joined with `<br>`, when its lines hold exactly the cell's text; a borderless cell whose box misses a wrapped line keeps LiteParse's single line. `text` keeps the spatial grid. |
+| `liteparse_remove_headers_footers` | `true` | Drops running headers and footers by the same rule. LiteParse's own removal is never used: it also drops body lines near the top of a page. `false` keeps every line. |
 | `auto_ocr` | `true` | Runs LiteParse's cheap text-layer check per document and OCRs only what needs it. OCR dominates the cost of a parse. |
 | `ocr_language` | `eng` | Tesseract codes — three letters, `+`-joined for several (`eng+pol`). A language with no pack installed reads nothing; add `tesseract-ocr-<lang>` to the Dockerfile. |
 | `liteparse_dpi` | `150` | Higher reads faint scans, slower. |

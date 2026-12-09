@@ -9,7 +9,7 @@ import tempfile
 from abc import ABC, abstractmethod
 from collections.abc import Mapping, Sequence
 from pathlib import Path
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, NamedTuple
 
 from app.core.office_convert import (
     OfficeConversionError,
@@ -32,6 +32,14 @@ from app.services.rag._pictures import (
     place_pictures,
     without_tokens,
 )
+from app.services.rag._running_text import (
+    PageText,
+    liteparse_page,
+    markdown_without,
+    running_items,
+    text_without,
+)
+from app.services.rag._running_text import TextItem as RunningItem
 from app.services.rag._splitters import (
     Chunk,
     MarkdownHeaderSplitter,
@@ -649,7 +657,6 @@ def _figure_zoom(box: tuple[float, float, float, float]) -> float:
 
 # Running headers and footers start in the top or bottom share of a page this size.
 _MARGIN_SHARE = 0.15
-_DIGITS = re.compile(r"\d+")
 
 
 def _in_margin(top: float, height: float) -> bool:
@@ -658,32 +665,42 @@ def _in_margin(top: float, height: float) -> bool:
     return share < _MARGIN_SHARE or share > 1 - _MARGIN_SHARE
 
 
-def _running_key(text: str) -> str:
-    """A margin block's text with its numbers blanked, so "Page 3" and "Page 4" are one."""
-    return _DIGITS.sub("#", text.strip())
+class _Furniture(NamedTuple):
+    """A page's text lines and which of them are its running headers and footers."""
+
+    lines: list[tuple[_Box, str]]
+    dropped: set[int]
 
 
-def _page_furniture(blocks: Sequence[Any], height: float, repeated: set[str]) -> set[int]:
-    """Indexes of the running headers and footers among a page's `blocks`.
+_NO_FURNITURE = _Furniture([], set())
 
-    A margin block whose text repeats (`repeated`, by `_running_key`) is furniture
-    only while no other text sits between it and the page's edge: a section line
-    repeated under a heading that changes per page ("Day 2", then "Hall B") is
-    content, while a footer below the last paragraph is not.
+
+def _without_lines(blocks: list[Any], furniture: _Furniture) -> list[Any]:
+    """`blocks` without the page's running header and footer lines.
+
+    A text block holds the lines whose centre lies in its box. One that holds a
+    dropped line keeps its other lines, its text and box rebuilt from them; one
+    left with none goes. Every other block is returned as it was read.
     """
-    texts = [(i, b) for i, b in enumerate(blocks) if b[6] == 0 and b[4].strip()]
-    running = {i for i, b in texts if _in_margin(b[1], height) and _running_key(b[4]) in repeated}
-    body = [b for i, b in texts if i not in running]
-    furniture: set[int] = set()
-    for i in running:
-        top, bottom = blocks[i][1], blocks[i][3]
-        if top < height / 2:
-            beyond = any(other[3] <= top for other in body)
-        else:
-            beyond = any(other[1] >= bottom for other in body)
-        if not beyond:
-            furniture.add(i)
-    return furniture
+    if not furniture.dropped:
+        return blocks
+    kept: list[Any] = []
+    for block in blocks:
+        own = (
+            [i for i, (box, _) in enumerate(furniture.lines) if _holds_centre(_box(block[:4]), box)]
+            if block[6] == 0
+            else []
+        )
+        if not furniture.dropped.intersection(own):
+            kept.append(block)
+            continue
+        rest = [furniture.lines[i] for i in own if i not in furniture.dropped]
+        if rest:
+            x0, y0 = min(box[0] for box, _ in rest), min(box[1] for box, _ in rest)
+            x1, y1 = max(box[2] for box, _ in rest), max(box[3] for box, _ in rest)
+            text = "".join(f"{line}\n" for _, line in rest)
+            kept.append((x0, y0, x1, y1, text, block[5], block[6]))
+    return kept
 
 
 def _reading_slot(blocks: Sequence[Any], box: _Box, height: float) -> int | None:
@@ -797,31 +814,42 @@ class PyMuPDFParser(BaseDocumentParser):
         # for it only when the collection describes them.
         self._pictures = pictures and image_describer is not None
 
-    def _detect_repeated_content(self, doc: Any) -> set[str]:
-        """Running headers and footers: margin text on at least 70% of the pages.
+    def _furniture(self, doc: PDFDocument) -> list[_Furniture]:
+        """For each page, its text lines and the running header and footer lines among them.
 
-        Returned as `_running_key`s, so a footer carrying the page number counts as
-        one text on every page; `_page_furniture` decides which of them a page drops.
-        Off (`remove_headers_footers`), nothing is running.
+        The rule is `running_items`', over every page's text lines. Off
+        (`remove_headers_footers`), nothing is dropped.
         """
-        if not self.remove_headers_footers or len(doc) < 3:
-            return set()
-        counts: dict[str, int] = {}
+        if not self.remove_headers_footers:
+            return [_NO_FURNITURE for _ in doc]
+        import pymupdf
+
+        pages: list[PageText] = []
+        lines: list[list[tuple[_Box, str]]] = []
         for page in doc:
-            seen: set[str] = set()
-            for b in page.get_text("blocks"):
-                text = b[4].strip()
-                if b[6] == 0 and text and len(text) < 200 and _in_margin(b[1], page.rect.height):
-                    seen.add(_running_key(text))
-            for key in seen:
-                counts[key] = counts.get(key, 0) + 1
-        threshold = len(doc) * 0.7
-        return {key for key, count in counts.items() if count >= threshold}
+            found = [
+                (_box(line["bbox"]), "".join(span["text"] for span in line["spans"]))
+                for block in page.get_text("dict", flags=pymupdf.TEXTFLAGS_BLOCKS)["blocks"]
+                if block["type"] == 0
+                for line in block["lines"]
+            ]
+            lines.append(found)
+            label = page.get_label()
+            pages.append(
+                PageText(
+                    height=page.rect.height,
+                    items=[RunningItem(text, box[0], box[1], box[3]) for box, text in found],
+                    label=label or None,
+                    upright=page.rotation == 0,
+                )
+            )
+        dropped = running_items(pages)
+        return [_Furniture(found, drop) for found, drop in zip(lines, dropped, strict=True)]
 
     def _extract_text(
         self,
         page: PDFPage,
-        repeated: set[str],
+        furniture: _Furniture,
         pictures: Mapping[int, str] | None = None,
         figures: Mapping[int, _Box] | None = None,
         tables: list[tuple[PDFTable, str]] | None = None,
@@ -835,14 +863,15 @@ class PyMuPDFParser(BaseDocumentParser):
         has already detected them.
         """
         if self.output_format == "text":
-            return self._extract_plain(page, repeated, pictures, figures)
-        return self._extract_markdown(page, repeated, pictures, figures, tables)
+            return self._extract_plain(page, furniture, pictures, figures)
+        return self._extract_markdown(page, furniture, pictures, figures, tables)
 
     @staticmethod
     def _page_blocks(
         page: PDFPage,
         pictures: Mapping[int, str] | None,
         figures: Mapping[int, _Box] | None = None,
+        furniture: _Furniture = _NO_FURNITURE,
     ) -> list[Any]:
         """The page's blocks; with pictures to place, image blocks come in reading order.
 
@@ -854,17 +883,18 @@ class PyMuPDFParser(BaseDocumentParser):
         top to bottom; one whose column holds no text keeps its place. A drawn
         figure has no block of its own, so one is made for it, typed as an image,
         and goes last when its column holds no text; the text blocks whose centre
-        it holds are its labels and are dropped.
+        it holds are its labels and are dropped. The `furniture` lines, the page's
+        running headers and footers, leave their blocks first.
         """
         if not pictures:
-            return list(page.get_text("blocks"))
+            return _without_lines(list(page.get_text("blocks")), furniture)
         import pymupdf
 
         flags = pymupdf.TEXTFLAGS_BLOCKS | pymupdf.TEXT_PRESERVE_IMAGES
         held = list((figures or {}).values())
         kept = [
             b
-            for b in page.get_text("blocks", flags=flags)
+            for b in _without_lines(list(page.get_text("blocks", flags=flags)), furniture)
             if b[6] != 0 or not any(_holds_centre(box, _box(b[:4])) for box in held)
         ]
         drawn = [(*box, "", number, 1) for number, box in (figures or {}).items()]
@@ -880,16 +910,15 @@ class PyMuPDFParser(BaseDocumentParser):
     def _extract_plain(
         self,
         page: PDFPage,
-        repeated: set[str],
+        furniture: _Furniture,
         pictures: Mapping[int, str] | None = None,
         figures: Mapping[int, _Box] | None = None,
     ) -> str:
         """Text blocks joined, headers and footers filtered; no tables, no escaping."""
         texts: list[str] = []
         placed: set[int] = set()
-        blocks = self._page_blocks(page, pictures, figures)
-        furniture = _page_furniture(blocks, page.rect.height, repeated)
-        for index, b in enumerate(blocks):
+        blocks = self._page_blocks(page, pictures, figures, furniture)
+        for b in blocks:
             if b[6] != 0:
                 token = (pictures or {}).get(int(b[5]))
                 if token is not None:
@@ -897,7 +926,7 @@ class PyMuPDFParser(BaseDocumentParser):
                     placed.add(int(b[5]))
                 continue
             text = b[4].strip()
-            if text and index not in furniture:
+            if text:
                 texts.append(text)
         texts += [token for number, token in (pictures or {}).items() if number not in placed]
         return str("\n\n".join(texts))
@@ -947,7 +976,7 @@ class PyMuPDFParser(BaseDocumentParser):
     def _extract_markdown(
         self,
         page: PDFPage,
-        repeated: set[str],
+        furniture: _Furniture,
         pictures: Mapping[int, str] | None = None,
         figures: Mapping[int, _Box] | None = None,
         tables: list[tuple[PDFTable, str]] | None = None,
@@ -983,9 +1012,8 @@ class PyMuPDFParser(BaseDocumentParser):
         trailing: dict[int, list[tuple[float, str]]] = {}
         after: dict[int, list[str]] = {}
         placed: set[int] = set()
-        blocks = self._page_blocks(page, pictures, figures)
-        furniture = _page_furniture(blocks, page.rect.height, repeated)
-        for index, b in enumerate(blocks):
+        blocks = self._page_blocks(page, pictures, figures, furniture)
+        for b in blocks:
             if b[6] != 0:
                 token = (pictures or {}).get(int(b[5]))
                 if token is None:
@@ -1000,7 +1028,7 @@ class PyMuPDFParser(BaseDocumentParser):
                     after.setdefault(holder, []).append(token)
                 continue
             text = b[4].strip()
-            if not text or index in furniture:
+            if not text:
                 continue
             box = _box(b[:4])
             near = [
@@ -1212,7 +1240,7 @@ class PyMuPDFParser(BaseDocumentParser):
             meta = doc.metadata or {}
             toc = doc.get_toc()
 
-            repeated = self._detect_repeated_content(doc)
+            furniture = self._furniture(doc)
 
             image_cache: dict[int | bytes, tuple[bytes, str] | None] = {}
             pages: list[DocumentPage] = []
@@ -1244,7 +1272,10 @@ class PyMuPDFParser(BaseDocumentParser):
                 numbered = [*numbered, *drawn]
                 images = [image for _, image in numbered]
                 tokens = {number: picture_token(image.image_id) for number, image in numbered}
-                text = self._extract_text(page, repeated, tokens, figures, tables)
+                assert (
+                    page.number is not None
+                )  # Pages are attached to the open PDF throughout extraction.
+                text = self._extract_text(page, furniture[page.number], tokens, figures, tables)
 
                 bare = without_tokens(text).strip()
                 scan_deferred = False
@@ -1397,8 +1428,10 @@ class LiteParseParser(BaseDocumentParser):
         max_pages: int = 1000,
         num_workers: int | None = None,
         pictures: bool = False,
+        remove_headers_footers: bool = True,
     ) -> None:
         self.pictures = pictures
+        self.remove_headers_footers = remove_headers_footers
         self.enable_ocr = enable_ocr
         self.auto_ocr = auto_ocr
         self.ocr_language = ocr_language
@@ -1414,6 +1447,10 @@ class LiteParseParser(BaseDocumentParser):
             # Progress output goes to stdout, where it interleaves with the
             # worker's logs and belongs to no request in particular.
             "quiet": True,
+            # LiteParse's own removal also drops body lines near the page's edge
+            # ("Hall B, doors open 08:30" under each day's heading, #3751); the
+            # shared rule in `_running_text` removes headers and footers instead.
+            "keep_headers_footers": True,
         }
         if pictures:
             # Bytes for the pictures, and the layout blocks that say where each one sits
@@ -1577,8 +1614,10 @@ class LiteParseParser(BaseDocumentParser):
             for extracted in result.images:
                 if extracted.bytes:
                     found.setdefault(extracted.page, []).append(extracted)
+        read = [liteparse_page(page) for page in result.pages]
+        dropped = running_items(read) if self.remove_headers_footers else [set() for _ in read]
         pages: list[DocumentPage] = []
-        for page in result.pages:
+        for page, text, drop in zip(result.pages, read, dropped, strict=True):
             on_page = found.get(page.page_num, [])
             images = [_liteparse_image(extracted) for extracted in on_page]
             tokens = {
@@ -1589,12 +1628,15 @@ class LiteParseParser(BaseDocumentParser):
                 # Every picture reference leaves the page, with or without a describer:
                 # a reference is a file name that means nothing to a reader.
                 content, unmatched = markdown_with_tokens(
-                    markdown_with_cell_breaks(page), on_page, tokens
+                    markdown_with_cell_breaks(markdown_without(page, drop), page), on_page, tokens
                 )
                 dialect: PageDialect = "markdown"
             else:
                 unmatched = 0
                 content = text_with_tokens(page, on_page, tokens) if self.pictures else page.text
+                content = text_without(
+                    content, text, drop, skip=lambda line: not without_tokens(line).strip()
+                )
                 dialect = "text"
             if has_indexable_text(content):
                 pages.append(
@@ -1664,6 +1706,7 @@ class PdfParserFactory:
                 ocr_language=pdf.liteparse_ocr_language,
                 timeout_seconds=pdf.liteparse_timeout_seconds,
                 output_format=pdf.liteparse_output_format,
+                remove_headers_footers=pdf.liteparse_remove_headers_footers,
                 dpi=pdf.liteparse_dpi,
                 max_pages=pdf.liteparse_max_pages,
                 pictures=image_describer is not None,

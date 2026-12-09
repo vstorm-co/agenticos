@@ -18,8 +18,8 @@ if TYPE_CHECKING:
 _BREAK = "<br>"
 
 
-def markdown_with_cell_breaks(page: ParsedPage) -> str:
-    """`page.markdown` with `<br>` between the lines of each table cell.
+def markdown_with_cell_breaks(markdown: str, page: ParsedPage) -> str:
+    """`markdown`, LiteParse's for `page`, with `<br>` between the lines of each table cell.
 
     A row is rewritten only where the markdown holds it exactly as LiteParse
     writes a row, so a row this module cannot find keeps LiteParse's text. Rows
@@ -27,7 +27,7 @@ def markdown_with_cell_breaks(page: ParsedPage) -> str:
     identical rows in different tables are each rewritten in their own place.
     Without layout blocks (`extract_blocks` off) the markdown is returned as is.
     """
-    lines = page.markdown.split("\n")
+    lines = markdown.split("\n")
     cursor = 0
     for block in page.blocks or []:
         if block.kind != "table":

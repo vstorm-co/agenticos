@@ -589,11 +589,22 @@ export function IngestionSettings({
         {value.pdf_parser === "pymupdf" && (
           <Toggle
             htmlFor={id("pymupdf-headers-footers")}
-            label={t("pymupdfRemoveHeadersFooters")}
-            description={t("pymupdfRemoveHeadersFootersHint")}
+            label={t("removeHeadersFooters")}
+            description={t("removeHeadersFootersHint")}
             checked={value.pymupdf_remove_headers_footers}
             disabled={disabled}
             onChange={(next) => set("pymupdf_remove_headers_footers", next)}
+          />
+        )}
+
+        {value.pdf_parser === "liteparse" && (
+          <Toggle
+            htmlFor={id("liteparse-headers-footers")}
+            label={t("removeHeadersFooters")}
+            description={t("removeHeadersFootersHint")}
+            checked={value.liteparse_remove_headers_footers}
+            disabled={disabled}
+            onChange={(next) => set("liteparse_remove_headers_footers", next)}
           />
         )}
 

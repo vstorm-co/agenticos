@@ -151,6 +151,23 @@ describe("IngestionSettings", () => {
     }
   });
 
+  it.each([
+    ["pymupdf", "pymupdf_remove_headers_footers"],
+    ["liteparse", "liteparse_remove_headers_footers"],
+  ] as const)("switches header and footer removal for %s on its own field", (pdf_parser, field) => {
+    const onChange = show({ pdf_parser });
+    fireEvent.click(screen.getByLabelText("Remove headers and footers"));
+    expect(onChange.mock.lastCall?.[0][field]).toBe(false);
+  });
+
+  it.each(["docling", "llamaparse"] as const)(
+    "offers no header and footer removal to %s",
+    (pdf_parser) => {
+      show({ pdf_parser });
+      expect(screen.queryByLabelText("Remove headers and footers")).toBeNull();
+    },
+  );
+
   it("hides the minimum picture size while images are not described", () => {
     show({ pdf_parser: "pymupdf", describe_images: false });
     expect(screen.queryByLabelText("Minimum picture size")).toBeNull();
