@@ -30644,5 +30644,12 @@
       "watchFailing": "Watch {name} is bij de laatste controle mislukt",
       "runsFailed": "{count, plural, one {# routinerun eindigde} other {# routineruns eindigden}} deze week met een probleem"
     }
+  },
+  "presence": {
+    "available": "Beschikbaar",
+    "focus": "Focus tot {until}",
+    "away": "Afwezig tot {until}",
+    "offline": "Offline",
+    "withText": "{status} · {text}"
   }
 }

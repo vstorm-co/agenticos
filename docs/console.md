@@ -1174,6 +1174,12 @@ Before a message goes out, the console checks who can open the chat. If someone 
 
 Only the chat's owner can share it. A project's chat is shared through its project, so people outside the project can only be named. If a share fails after the message is sent, a warning lists the people who were not notified.
 
+### Who can be reached { #presence }
+
+A person's face carries a dot that says whether they can be reached now. Green means **Available**: they have the console open. A dark dot means **Focus**, and a hollow grey ring means **Away**; both are set by the person with an end time and stay until it passes, even while they are offline. No dot means **Offline**: nobody has seen their console for five minutes. A screen reader reads the state, the time it ends and the person's line of text.
+
+The dot appears on the faces at the top of a shared chat, in the `@` menu, on a project's chats and on a table record written by a person. In the `@` menu the available people come first. An arrival or a status change shows at once; going offline shows within a minute. Agents keep the dot described in [Your agents in the sidebar](#agents-sidebar).
+
 ### Status and the chat board { #chat-board }
 
 A chat can carry a status: **To do**, **In progress** or **Done**. Set it from **Status** in the chat's menu in the list, or from the actions of the conversation you have open. The status belongs to the chat, not to you: everybody who can open it sees the same one. Its owner and the people it was shared with to edit can change it; somebody it was shared with to view sees the status and cannot change it. Choose **No status** to clear it.

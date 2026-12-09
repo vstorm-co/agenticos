@@ -10,6 +10,13 @@ import type { LogQuery, RunHistoryQuery } from "@/lib/workflows/types";
 import type { SharingResourceType } from "@/types/sharing";
 
 export const qk = {
+  presence: {
+    /** One person's presence in one organization, whoever reads it: what their arrival marks stale. */
+    of: (organizationId: string, userId: string | null) =>
+      ["presence", organizationId, userId] as const,
+    person: (organizationId: string | null, userId: string, subjectId: string | null) =>
+      ["presence", organizationId, userId, subjectId] as const,
+  },
   currencies: {
     all: () => ["currencies"] as const,
     current: (org: string | null) => ["currencies", org, "current"] as const,

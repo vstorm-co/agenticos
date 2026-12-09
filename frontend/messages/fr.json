@@ -28797,5 +28797,12 @@
       "watchFailing": "La veille {name} a échoué à sa dernière vérification",
       "runsFailed": "{count, plural, one {# exécution de routine s'est terminée} other {# exécutions de routine se sont terminées}} sur un problème cette semaine"
     }
+  },
+  "presence": {
+    "available": "Disponible",
+    "focus": "Concentration jusqu’à {until}",
+    "away": "Absent jusqu’à {until}",
+    "offline": "Hors ligne",
+    "withText": "{status} · {text}"
   }
 }

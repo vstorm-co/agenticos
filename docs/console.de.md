@@ -1,5 +1,5 @@
 ---
-source_sha: "bb27ce4f16a9"
+source_sha: "4a45d351d170"
 ---
 
 **Refresh models** im Anbieterkatalog lädt die Liste erneut und behält Suche und Auswahl bei. Bei gespeicherten Organisationsmodellen werden stattdessen die gespeicherten Profile neu geladen. Aktualisieren speichert kein Modell und startet keinen Agenten. Endpoint, Vault-Schlüssel, API-Typ und Region erscheinen entsprechend den Fähigkeiten des Anbieters; persönliche Abonnements verwenden die Einstellungen ihres verbundenen Kontos.
@@ -1274,6 +1274,12 @@ Bevor eine Nachricht hinausgeht, prüft die Konsole, wer den Chat öffnen kann. 
 - **Keep editing** behält die Nachricht im Eingabefeld.
 
 Nur der Eigentümer kann einen Chat teilen. Ein Projekt-Chat wird über sein Projekt geteilt, daher können Personen außerhalb des Projekts nur genannt werden. Schlägt das Teilen nach dem Senden fehl, nennt eine Warnung die Personen, die nicht benachrichtigt wurden.
+
+### Wer erreichbar ist { #presence }
+
+Das Gesicht einer Person trägt einen Punkt, der zeigt, ob sie gerade erreichbar ist. Grün heißt **Verfügbar**: Die Konsole ist geöffnet. Ein dunkler Punkt heißt **Fokus**, ein hohler grauer Ring **Abwesend**; beide setzt die Person selbst mit einer Endzeit, und sie bleiben bis dahin bestehen, auch wenn die Person offline ist. Kein Punkt heißt **Offline**: Seit fünf Minuten war ihre Konsole nicht zu sehen. Ein Screenreader liest den Zustand, seine Endzeit und die Textzeile der Person vor.
+
+Der Punkt erscheint an den Gesichtern oben in einem geteilten Chat, im `@`-Menü, an den Chats eines Projekts und an einem Tabellendatensatz, den eine Person geschrieben hat. Im `@`-Menü stehen verfügbare Personen zuerst. Eine Ankunft oder eine Statusänderung zeigt sich sofort, das Offline-Gehen innerhalb einer Minute. Agents behalten den Punkt, der unter [Ihre Agents in der Seitenleiste](#agents-sidebar) beschrieben ist.
 
 ### Status und das Chat-Board { #chat-board }
 

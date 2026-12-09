@@ -30644,5 +30644,12 @@
       "watchFailing": "O monitoramento {name} falhou na última verificação",
       "runsFailed": "{count, plural, one {# execução de rotina terminou} other {# execuções de rotina terminaram}} com um problema nesta semana"
     }
+  },
+  "presence": {
+    "available": "Disponível",
+    "focus": "Foco até {until}",
+    "away": "Ausente até {until}",
+    "offline": "Offline",
+    "withText": "{status} · {text}"
   }
 }

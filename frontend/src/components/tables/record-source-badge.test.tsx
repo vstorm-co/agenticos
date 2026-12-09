@@ -13,7 +13,20 @@ vi.mock("@/components/agents/agent-avatar", () => ({
     <span data-testid="agent-avatar" data-id={agentId} data-slug={slug} />
   ),
 }));
+vi.mock("@/components/presence/presence", () => ({
+  Presence: ({ userId, children }: { userId: string; children: React.ReactNode }) => (
+    <span data-testid="presence" data-user={userId}>
+      {children}
+    </span>
+  ),
+}));
 describe("record sources", () => {
+  it("shows whether the person who wrote it is around", () => {
+    render(<RecordSourceBadge source={{ kind: "user", id: "u1", name: "Jordan" }} />);
+    expect(screen.getByTestId("presence")).toHaveAttribute("data-user", "u1");
+    expect(screen.getByTestId("presence")).toContainElement(screen.getByTestId("person-avatar"));
+  });
+
   it("uses a person's authenticated avatar and name", () => {
     render(<RecordSourceBadge source={{ kind: "user", id: "u1", name: "Jordan" }} />);
     expect(screen.getByText("Jordan")).toBeVisible();

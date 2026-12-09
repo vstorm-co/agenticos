@@ -29,6 +29,8 @@ Two things are versioned separately from this file and worth knowing about:
 
 - `PUT /api/v1/me/status` sets your Focus (for up to 24 hours) or Away (for up to 30 days) in the active organization, with an end time and an optional line of text, and `DELETE /api/v1/me/status` clears it. `GET /api/v1/presence` shows the status to your colleagues until it ends, whether or not you have the console open (#3902).
 
+
+- People in the console carry a presence dot: green while they have the console open, dark in Focus, a hollow ring while Away, none offline. It shows on the faces at the top of a shared chat, in the `@` menu, where available people come first, on a project's chats and on table records written by a person. Faces on one screen share a single request, and a screen reader reads the state with the time it ends.
 ## [1.115.0] - 2026-12-08
 
 ### Added

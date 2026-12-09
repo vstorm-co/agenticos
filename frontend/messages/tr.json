@@ -27530,5 +27530,12 @@
       "watchFailing": "{name} izlemesi son kontrolünde başarısız oldu",
       "runsFailed": "Bu hafta {count, plural, other {# rutin çalıştırması}} bir sorunla bitti"
     }
+  },
+  "presence": {
+    "available": "Müsait",
+    "focus": "{until} saatine kadar odakta",
+    "away": "{until} tarihine kadar uzakta",
+    "offline": "Çevrimdışı",
+    "withText": "{status} · {text}"
   }
 }

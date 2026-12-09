@@ -56,6 +56,15 @@ vi.mock("./project-folder-explorer", () => ({
 const push = vi.fn();
 vi.mock("@/lib/locale-navigation", () => ({ useRouter: () => ({ push }) }));
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
+// Ola is available, Anna in focus, nobody else is known yet.
+vi.mock("@/hooks/use-presence", () => ({
+  usePresence: (userId: string) =>
+    userId === "r-2"
+      ? { user_id: userId, state: "available" }
+      : userId === "r-0"
+        ? { user_id: userId, state: "focus", until: "2026-12-09T14:00:00Z", text: null }
+        : null,
+}));
 
 const agents = vi.fn(() => [
   {
@@ -506,7 +515,7 @@ describe("ProjectChats", () => {
     expect(screen.getByText("+2")).toBeInTheDocument();
   });
 
-  it("puts who is in a chat now first, with a live dot", () => {
+  it("puts who is in a chat now first, each face with their presence", () => {
     const ola = { ...KACPER, user_id: "r-2", name: "Ola" };
     chats.mockReturnValue({
       chats: [
@@ -532,8 +541,12 @@ describe("ProjectChats", () => {
     wrap(<ProjectChats project={aProject()} />);
     const people = screen.getByRole("img", { name: /Here now: Ola, Zofia/ });
     expect(people).toHaveAccessibleName("Here now: Ola, Zofia\nSeen by Anna, Ola");
-    // Three faces - Ola and Zofia, then Anna - and two of them live.
-    expect(people.querySelectorAll(".bg-success")).toHaveLength(2);
+    // Three faces - Ola and Zofia, then Anna - each wearing what they are doing.
+    expect(
+      [...people.querySelectorAll("[data-presence]")].map((face) =>
+        face.getAttribute("data-presence"),
+      ),
+    ).toEqual(["available", "unknown", "focus"]);
     expect(screen.queryByText(/^\+/)).not.toBeInTheDocument();
   });
 

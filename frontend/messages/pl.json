@@ -30527,5 +30527,12 @@
       "watchFailing": "Obserwacja {name} nie powiodła się przy ostatnim sprawdzeniu",
       "runsFailed": "{count, plural, one {# uruchomienie rutyny zakończyło się} few {# uruchomienia rutyn zakończyły się} many {# uruchomień rutyn zakończyło się} other {# uruchomienia rutyn zakończyło się}} problemem w tym tygodniu"
     }
+  },
+  "presence": {
+    "available": "Dostępność: można pisać",
+    "focus": "Skupienie do {until}",
+    "away": "Nieobecność do {until}",
+    "offline": "Offline",
+    "withText": "{status} · {text}"
   }
 }

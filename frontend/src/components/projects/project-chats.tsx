@@ -8,6 +8,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { ConversationAgents } from "@/components/agents/conversation-agents";
 import { RunningFor } from "@/components/chat/conversation-sidebar";
 import { PersonFace } from "@/components/chat/person-face";
+import { Presence } from "@/components/presence/presence";
 import { ErrorState, LoadingState } from "@/components/states";
 import { Button, DataTable, ListCard, ListCardEmpty, type Column } from "@/components/ui";
 import { useProjectChats } from "@/hooks/use-projects";
@@ -120,7 +121,9 @@ function useChatColumns(): Column<ProjectChat>[] {
         cell: (chat) =>
           chat.owner ? (
             <span className="flex items-center gap-2">
-              <PersonFace person={chat.owner} className="h-5 w-5 shrink-0 text-[8px]" />
+              <Presence kind="person" userId={chat.owner.user_id} surface="card">
+                <PersonFace person={chat.owner} className="h-5 w-5 text-[8px]" />
+              </Presence>
               <span className="truncate">{chat.owner.name}</span>
             </span>
           ) : null,
@@ -176,9 +179,9 @@ function useChatColumns(): Column<ProjectChat>[] {
 const FACES = 3;
 
 /**
- * Who is in the chat now and who has had it open: the people here first, each
- * with a live dot, then the latest readers as overlapping faces, the rest as a
- * count, and every name in the tooltip - the way a shared document says who has
+ * Who is in the chat now and who has had it open: the people here first, then
+ * the latest readers, as overlapping faces each with their presence, the rest as
+ * a count, and every name in the tooltip - the way a shared document says who has
  * it open and who has looked at it.
  */
 function SeenBy({ readers, here }: { readers: ProjectChat["seen_by"]; here: ProjectChat["here"] }) {
@@ -203,10 +206,9 @@ function SeenBy({ readers, here }: { readers: ProjectChat["seen_by"]; here: Proj
           className={cn("relative", index > 0 && "-ml-1.5")}
           style={{ zIndex: shown.length - index }}
         >
-          <PersonFace person={person} className="ring-card h-5 w-5 text-[8px] ring-2" />
-          {present.has(person.user_id) && (
-            <span className="bg-success ring-card absolute -right-px -bottom-px h-2 w-2 rounded-full ring-2" />
-          )}
+          <Presence kind="person" userId={person.user_id} surface="card">
+            <PersonFace person={person} className="ring-card h-5 w-5 text-[8px] ring-2" />
+          </Presence>
         </span>
       ))}
       {more > 0 && (

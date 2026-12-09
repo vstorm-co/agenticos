@@ -4,6 +4,7 @@ import { Bot, Cog, KeyRound } from "lucide-react";
 import { WorkflowIcon as Workflow } from "@/components/icons/product-icons";
 import { EntityAvatar } from "@/components/ui";
 import { AgentAvatar } from "@/components/agents/agent-avatar";
+import { Presence } from "@/components/presence/presence";
 import { useAuthStore } from "@/stores/auth-store";
 import type { RecordSource } from "@/types/tables";
 
@@ -27,13 +28,15 @@ export function RecordSourceBadge({
   return (
     <span className="inline-flex max-w-full min-w-0 items-center gap-2 align-middle" title={name}>
       {kind === "user" && id ? (
-        <EntityAvatar
-          size="xs"
-          seed={id}
-          name={name}
-          imageSrc={`/api/users/avatar/${id}`}
-          ariaHidden
-        />
+        <Presence kind="person" userId={id}>
+          <EntityAvatar
+            size="xs"
+            seed={id}
+            name={name}
+            imageSrc={`/api/users/avatar/${id}`}
+            ariaHidden
+          />
+        </Presence>
       ) : kind === "agent" && source?.id && source.slug ? (
         <AgentAvatar
           agentId={source.id}

@@ -30074,5 +30074,12 @@
       "watchFailing": "Beobachtung {name} ist bei der letzten Prüfung fehlgeschlagen",
       "runsFailed": "{count, plural, one {# Routinelauf endete} other {# Routineläufe endeten}} diese Woche mit einem Problem"
     }
+  },
+  "presence": {
+    "available": "Verfügbar",
+    "focus": "Fokus bis {until}",
+    "away": "Abwesend bis {until}",
+    "offline": "Offline",
+    "withText": "{status} · {text}"
   }
 }

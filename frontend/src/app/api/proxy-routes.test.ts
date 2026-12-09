@@ -113,6 +113,7 @@ import * as triggers from "./triggers/[[...path]]/route";
 import * as users from "./users/[userId]/route";
 import * as workflowApprovals from "./workflow-approvals/[[...path]]/route";
 import * as workflowLogs from "./workflow-logs/[[...path]]/route";
+import * as presence from "./presence/route";
 import * as workflowRuns from "./workflow-runs/[[...path]]/route";
 import * as workflows from "./workflows/[[...path]]/route";
 import * as userLocale from "./users/me/locale/route";
@@ -314,6 +315,17 @@ describe("the proxied route mounts", () => {
     expect(Object.keys(workflowLogs)).toEqual(["GET"]);
     const response = await workflowLogs.GET(
       new NextRequest("http://localhost:3000/api/workflow-logs"),
+    );
+
+    expect(response.status).toBe(401);
+  });
+
+  it("mounts presence as a read-only forwarder that refuses an unauthenticated request", async () => {
+    const { NextRequest } = await import("next/server");
+
+    expect(Object.keys(presence)).toEqual(["GET"]);
+    const response = await presence.GET(
+      new NextRequest("http://localhost:3000/api/presence?user_ids=u1"),
     );
 
     expect(response.status).toBe(401);

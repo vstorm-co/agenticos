@@ -30760,5 +30760,12 @@
       "watchFailing": "Watch {name} failed on its last check",
       "runsFailed": "{count, plural, one {# routine run} other {# routine runs}} ended on a problem this week"
     }
+  },
+  "presence": {
+    "available": "Available",
+    "focus": "Focus until {until}",
+    "away": "Away until {until}",
+    "offline": "Offline",
+    "withText": "{status} · {text}"
   }
 }

@@ -30760,5 +30760,12 @@
       "watchFailing": "Mục theo dõi {name} thất bại ở lần kiểm tra gần nhất",
       "runsFailed": "{count, plural, other {# lượt chạy quy trình}} kết thúc với sự cố trong tuần này"
     }
+  },
+  "presence": {
+    "available": "Sẵn sàng",
+    "focus": "Tập trung đến {until}",
+    "away": "Vắng mặt đến {until}",
+    "offline": "Ngoại tuyến",
+    "withText": "{status} · {text}"
   }
 }
