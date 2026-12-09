@@ -1,5 +1,5 @@
 ---
-source_sha: "1a6ac60f3c94"
+source_sha: "0cc6e46b0d63"
 ---
 
 # MCP — las herramientas que aquí nadie tiene que escribir { #mcp-the-tools-nobody-here-has-to-write }
@@ -1595,7 +1595,7 @@ Las comprobaciones de conexión actualizan las herramientas descubiertas y el es
 | `create_agent_draft`, `update_agent_draft`, `test_agent_draft` | `agents:edit` |
 | `list_sandbox_connections`, `list_sandbox_runtimes`, `get_sandbox_policy` | `connections:view` |
 | `list_org_connections` | `mcp:manage` |
-| `list_mcp_connection_tools`, `get_mcp_connection_tool` | `mcp:manage` (organización); conexiones personales propias (clave: `agents:run`) |
+| `list_mcp_connection_tools`, `get_mcp_connection_tool` | `mcp:manage` (organización); conexiones personales propias (clave: `agents:run` y `personal:consent`, o tu propio chat privado) |
 | `publish_agent` | `agents:publish` sobre ese agent |
 | `discard_agent_draft` | `agents:edit`, sobre un borrador tuyo que nunca se publicó |
 | `run_agent` | `agents:run` |
@@ -1639,7 +1639,7 @@ Las comprobaciones de conexión actualizan las herramientas descubiertas y el es
 | `archive_knowledge_base`, `update_knowledge_source` | acceso de escritura a esa base de conocimiento |
 | `archive_skill` | `skills:edit` sobre esa skill |
 | `archive_workflow` | `workflows:edit` sobre ese workflow |
-| `archive_mcp_connection` | `mcp:manage` (organización); conexiones personales propias (clave: `agents:run`) |
+| `archive_mcp_connection` | `mcp:manage` (organización); conexiones personales propias (clave: `agents:run` y `personal:consent`, o tu propio chat privado) |
 | `keep_resource` | el acceso que muestra la sugerencia del recurso |
 
 La herramienta de la plataforma `read_conversation` omite los turnos rechazados

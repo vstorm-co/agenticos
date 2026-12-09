@@ -1532,7 +1532,7 @@ Connection checks update discovered tools and status. `test_my_connection` there
 | `archive_knowledge_base`, `update_knowledge_source` | write access to that knowledge base |
 | `archive_skill` | `skills:edit` on that skill |
 | `archive_workflow` | `workflows:edit` on that workflow |
-| `archive_mcp_connection` | `mcp:manage` (organization); own personal connections (key: `agents:run`) |
+| `archive_mcp_connection` | `mcp:manage` (organization); own personal connections (key: `agents:run` and `personal:consent`, or your own private chat) |
 | `keep_resource` | the access that shows the resource's suggestion |
 
 The platform’s `read_conversation` tool omits guardrail-refused turns and quoted

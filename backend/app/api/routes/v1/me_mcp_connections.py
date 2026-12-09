@@ -11,7 +11,14 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 
 from app.agents.mcp_oauth import OAuthError
-from app.api.deps import Auth, CurrentUser, McpConnectionSvc, OptionalCurrentUser, key_needs
+from app.api.deps import (
+    Auth,
+    CurrentUser,
+    McpConnectionSvc,
+    OptionalCurrentUser,
+    key_needs,
+    require_in_person,
+)
 from app.api.public_api import ASSISTANT, PUBLIC
 from app.core.exceptions import NotFoundError
 from app.core.permissions import Perm
@@ -185,7 +192,7 @@ async def mcp_connection_archive_impact(
 @router.post(
     "/{connection_id}/archive",
     response_model=McpConnectionRead,
-    dependencies=[ASSISTANT, Depends(key_needs(Perm.AGENTS_RUN))],
+    dependencies=[ASSISTANT, Depends(key_needs(Perm.AGENTS_RUN)), Depends(require_in_person)],
 )
 async def archive_mcp_connection(
     connection_id: UUID, service: McpConnectionSvc, user: CurrentUser

@@ -1,5 +1,5 @@
 ---
-source_sha: "1a6ac60f3c94"
+source_sha: "0cc6e46b0d63"
 ---
 
 # MCP — narzędzia, których nikt tutaj nie musi pisać { #mcp-the-tools-nobody-here-has-to-write }
@@ -1545,7 +1545,7 @@ Sprawdzenie połączenia aktualizuje wykryte narzędzia i status. Dlatego `test_
 | `create_agent_draft`, `update_agent_draft`, `test_agent_draft` | `agents:edit` |
 | `list_sandbox_connections`, `list_sandbox_runtimes`, `get_sandbox_policy` | `connections:view` |
 | `list_org_connections` | `mcp:manage` |
-| `list_mcp_connection_tools`, `get_mcp_connection_tool` | `mcp:manage` (organizacja); własne połączenia osobiste (klucz: `agents:run`) |
+| `list_mcp_connection_tools`, `get_mcp_connection_tool` | `mcp:manage` (organizacja); własne połączenia osobiste (klucz: `agents:run` i `personal:consent` albo własny prywatny czat) |
 | `publish_agent` | `agents:publish` na tym agencie |
 | `discard_agent_draft` | `agents:edit`, dla twojego draftu, który nigdy nie był opublikowany |
 | `run_agent` | `agents:run` |
@@ -1589,7 +1589,7 @@ Sprawdzenie połączenia aktualizuje wykryte narzędzia i status. Dlatego `test_
 | `archive_knowledge_base`, `update_knowledge_source` | prawo zapisu do tej bazy wiedzy |
 | `archive_skill` | `skills:edit` na tym skillu |
 | `archive_workflow` | `workflows:edit` na tym workflow |
-| `archive_mcp_connection` | `mcp:manage` (organizacja); własne połączenia osobiste (klucz: `agents:run`) |
+| `archive_mcp_connection` | `mcp:manage` (organizacja); własne połączenia osobiste (klucz: `agents:run` i `personal:consent` albo własny prywatny czat) |
 | `keep_resource` | dostęp, który pokazuje podpowiedź dla zasobu |
 
 Narzędzie platformy `read_conversation` pomija tury odrzucone przez guardrail

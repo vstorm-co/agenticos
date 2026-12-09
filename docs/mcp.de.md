@@ -1,5 +1,5 @@
 ---
-source_sha: "1a6ac60f3c94"
+source_sha: "0cc6e46b0d63"
 ---
 
 # MCP — die Tools, die hier niemand schreiben muss { #mcp-the-tools-nobody-here-has-to-write }
@@ -1618,7 +1618,7 @@ Verbindungsprüfungen aktualisieren erkannte Tools und den Status. Deshalb warte
 | `create_agent_draft`, `update_agent_draft`, `test_agent_draft` | `agents:edit` |
 | `list_sandbox_connections`, `list_sandbox_runtimes`, `get_sandbox_policy` | `connections:view` |
 | `list_org_connections` | `mcp:manage` |
-| `list_mcp_connection_tools`, `get_mcp_connection_tool` | `mcp:manage` (Organisation); eigene persönliche Verbindungen (Schlüssel: `agents:run`) |
+| `list_mcp_connection_tools`, `get_mcp_connection_tool` | `mcp:manage` (Organisation); eigene persönliche Verbindungen (Schlüssel: `agents:run` und `personal:consent` oder Ihr eigener privater Chat) |
 | `publish_agent` | `agents:publish` auf diesem Agent |
 | `discard_agent_draft` | `agents:edit`, für Ihren eigenen, nie veröffentlichten Entwurf |
 | `run_agent` | `agents:run` |
@@ -1662,7 +1662,7 @@ Verbindungsprüfungen aktualisieren erkannte Tools und den Status. Deshalb warte
 | `archive_knowledge_base`, `update_knowledge_source` | Schreibzugriff auf diese Wissensdatenbank |
 | `archive_skill` | `skills:edit` auf diesem Skill |
 | `archive_workflow` | `workflows:edit` auf diesem Workflow |
-| `archive_mcp_connection` | `mcp:manage` (Organisation); eigene persönliche Verbindungen (Schlüssel: `agents:run`) |
+| `archive_mcp_connection` | `mcp:manage` (Organisation); eigene persönliche Verbindungen (Schlüssel: `agents:run` und `personal:consent` oder Ihr eigener privater Chat) |
 | `keep_resource` | der Zugriff, der den Vorschlag zur Ressource zeigt |
 
 Das Plattform-Tool `read_conversation` lässt durch Guardrails abgelehnte Züge
