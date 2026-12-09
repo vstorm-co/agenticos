@@ -11002,9 +11002,17 @@
       "hiddenAgents": "{count, plural, =1 {and 1 agent you cannot see} other {and # agents you cannot see}}",
       "cancels": "Archiving cancels {sessions, plural, =0 {no improvement session} =1 {1 improvement session} other {# improvement sessions}} and {checks, plural, =0 {no check} =1 {1 check} other {# checks}} that are running.",
       "impactFailed": "Could not read what archiving would stop. Close this and try again.",
-      "forkArchived": "Fork archived"
+      "forkArchived": "Fork archived",
+      "forkRestored": "Fork restored"
     },
-    "savingReachesEveryAgent": "Saving reaches every agent bound to this skill on its next run. There is no draft and no publish step."
+    "savingReachesEveryAgent": "Saving reaches every agent bound to this skill on its next run. There is no draft and no publish step.",
+    "archivedForks": {
+      "title": "Archived forks",
+      "loading": "Loading archived forks…",
+      "none": "This skill has no archived forks.",
+      "archivedOn": "Archived {date}",
+      "restore": "Restore"
+    }
   },
   "states": {
     "loading": "Loading"

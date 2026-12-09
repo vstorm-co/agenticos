@@ -4,7 +4,13 @@ import type { ReactNode } from "react";
 import { beforeEach, expect, it, vi } from "vitest";
 
 import { apiClient } from "@/lib/api-client";
-import { useSkillArchive, useSkillArchiveImpact, useSkillForkArchive } from "./use-skill-archive";
+import {
+  useArchivedSkillForks,
+  useSkillArchive,
+  useSkillArchiveImpact,
+  useSkillForkArchive,
+  useSkillForkUnarchive,
+} from "./use-skill-archive";
 
 vi.mock("@/lib/api-client", () => ({ apiClient: { get: vi.fn(), post: vi.fn() } }));
 const toast = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }));
@@ -75,4 +81,35 @@ it("archives a fork, and says when it is refused", async () => {
   expect(apiClient.post).toHaveBeenCalledWith("/skills/s1/forks/f1/archive");
   expect(toast.success).toHaveBeenCalledWith("Fork archived");
   expect(toast.error).toHaveBeenCalledWith("Fork not found");
+});
+
+it("reads a skill's archived forks only once asked", async () => {
+  vi.mocked(apiClient.get).mockResolvedValue({ items: [{ id: "f1" }], total: 1 });
+  const { result, rerender } = renderHook(({ open }) => useArchivedSkillForks("s1", open), {
+    wrapper,
+    initialProps: { open: false },
+  });
+  expect(result.current.forks).toEqual([]);
+  expect(apiClient.get).not.toHaveBeenCalled();
+
+  rerender({ open: true });
+
+  await waitFor(() => expect(result.current.forks).toEqual([{ id: "f1" }]));
+  expect(apiClient.get).toHaveBeenCalledWith("/skills/s1/forks?archived=true");
+});
+
+it("restores a fork, and says when it is refused", async () => {
+  vi.mocked(apiClient.post)
+    .mockResolvedValueOnce({ id: "f1" })
+    .mockRejectedValueOnce(new Error("This skill is archived. Restore it first"));
+  const { result } = renderHook(() => useSkillForkUnarchive(), { wrapper });
+
+  await act(() => result.current.mutateAsync({ skillId: "s1", forkId: "f1" }));
+  await act(() =>
+    result.current.mutateAsync({ skillId: "s1", forkId: "f1" }).catch(() => undefined),
+  );
+
+  expect(apiClient.post).toHaveBeenCalledWith("/skills/s1/forks/f1/unarchive");
+  expect(toast.success).toHaveBeenCalledWith("Fork restored");
+  expect(toast.error).toHaveBeenCalledWith("This skill is archived. Restore it first");
 });

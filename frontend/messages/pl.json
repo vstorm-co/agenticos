@@ -9795,9 +9795,17 @@
       "hiddenAgents": "{count, plural, =1 {oraz 1 agent, którego nie widzisz} few {oraz # agenty, których nie widzisz} many {oraz # agentów, których nie widzisz} other {oraz # agenta, których nie widzisz}}",
       "cancels": "Archiwizacja anuluje {sessions, plural, =0 {zero sesji ulepszania} =1 {1 sesję ulepszania} few {# sesje ulepszania} many {# sesji ulepszania} other {# sesji ulepszania}} i {checks, plural, =0 {zero sprawdzeń} =1 {1 sprawdzenie} few {# sprawdzenia} many {# sprawdzeń} other {# sprawdzenia}}, które trwają.",
       "impactFailed": "Nie udało się odczytać, co zatrzyma archiwizacja. Zamknij to okno i spróbuj ponownie.",
-      "forkArchived": "Fork zarchiwizowany"
+      "forkArchived": "Fork zarchiwizowany",
+      "forkRestored": "Fork przywrócony"
     },
-    "savingReachesEveryAgent": "Zapis dosięga każdego związanego z tym skillem agenta przy jego następnym runie. Nie ma wersji roboczej ani kroku publikacji."
+    "savingReachesEveryAgent": "Zapis dosięga każdego związanego z tym skillem agenta przy jego następnym runie. Nie ma wersji roboczej ani kroku publikacji.",
+    "archivedForks": {
+      "title": "Zarchiwizowane forki",
+      "loading": "Wczytywanie zarchiwizowanych forków…",
+      "none": "Ten skill nie ma zarchiwizowanych forków.",
+      "archivedOn": "Zarchiwizowano {date}",
+      "restore": "Przywróć"
+    }
   },
   "settingsSaveBar": {
     "unsaved": "Niezapisane zmiany",

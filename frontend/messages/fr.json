@@ -10426,7 +10426,15 @@
       "hiddenAgents": "{count, plural, =1 {et 1 agent que vous ne voyez pas} other {et # agents que vous ne voyez pas}}",
       "cancels": "L’archivage annule {sessions, plural, =0 {aucune session d’amélioration} =1 {1 session d’amélioration} other {# sessions d’amélioration}} et {checks, plural, =0 {aucune vérification} =1 {1 vérification} other {# vérifications}} en cours.",
       "impactFailed": "Impossible de lire ce que l’archivage arrêterait. Fermez cette fenêtre et réessayez.",
-      "forkArchived": "Fork archivé"
+      "forkArchived": "Fork archivé",
+      "forkRestored": "Fork restauré"
+    },
+    "archivedForks": {
+      "title": "Forks archivés",
+      "loading": "Chargement des forks archivés…",
+      "none": "Ce skill n’a aucun fork archivé.",
+      "archivedOn": "Archivé le {date}",
+      "restore": "Restaurer"
     }
   },
   "states": {

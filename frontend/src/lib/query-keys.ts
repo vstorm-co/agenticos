@@ -623,6 +623,7 @@ export const qk = {
     version: (skillId: string, versionId: string) =>
       ["skills", skillId, "version", versionId] as const,
     forks: (skillId: string) => ["skills", skillId, "forks"] as const,
+    archivedForks: (skillId: string) => ["skills", skillId, "forks", "archived"] as const,
     agents: (skillId: string) => ["skills", skillId, "agents"] as const,
     improvements: (skillId: string, forkId: string | null) =>
       ["skills", skillId, "improvements", forkId ?? "main"] as const,

@@ -1002,7 +1002,15 @@
       "hiddenAgents": "{count, plural, =1 {ve göremediğiniz 1 agent} other {ve göremediğiniz # agent}}",
       "cancels": "Arşivlemek, sürmekte olan {sessions, plural, =0 {hiçbir iyileştirme oturumunu} =1 {1 iyileştirme oturumunu} other {# iyileştirme oturumunu}} ve {checks, plural, =0 {hiçbir denetimi} =1 {1 denetimi} other {# denetimi}} iptal eder.",
       "impactFailed": "Arşivlemenin neyi durduracağı okunamadı. Bunu kapatıp yeniden deneyin.",
-      "forkArchived": "Fork arşivlendi"
+      "forkArchived": "Fork arşivlendi",
+      "forkRestored": "Fork geri yüklendi"
+    },
+    "archivedForks": {
+      "title": "Arşivlenmiş forklar",
+      "loading": "Arşivlenmiş forklar yükleniyor…",
+      "none": "Bu skill'in arşivlenmiş forku yok.",
+      "archivedOn": "Arşivlenme: {date}",
+      "restore": "Geri yükle"
     }
   },
   "workflows": {
