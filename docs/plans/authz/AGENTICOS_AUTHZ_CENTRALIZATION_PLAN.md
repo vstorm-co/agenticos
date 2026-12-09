@@ -164,7 +164,7 @@ History shows that scattered rules caused real bugs (cited in repo docs/docstrin
 | Place | What it decides | Examples |
 |---|---|---|
 | 1. **The constructors**, before a context exists | who gets a context at all, and with which flags | `get_auth_context`: a non-member who is not an app admin gets 404, a non-member app admin is admitted with `role=""`; `member_context` / `acting_member`: `None` if no longer an active member; `decider_context`: `get`, not `get_active`; `publisher_context`: a departed publisher falls back to `viewer`; `_caller`: a revoked key is refused, `is_app_admin` only with `deployment:admin`; each constructor decides whether to carry `is_app_admin` (F-106, F-107, F-646) |
-| 2. **`AuthContext` itself** (`core/permissions.py`) | what the context may do, computed from its fields | `permissions` (role → `ROLE_PERMS`; `is_app_admin` → every `Perm` at `Scope.ALL`; narrowed to `key_scopes`); `has`, `scope_for`; `key_allows`; `acts_in_person`; `may_delegate_personal_mcp`; `subject_id` refusing without a person |
+| 2. **`AuthContext` itself** (`core/permissions.py`) | what the context may do, computed from its fields | `permissions` (role → `ROLE_PERMS`; `is_app_admin` → every `Perm` at `Scope.ALL`; narrowed to `key_scopes`); `has`, `scope_for`; `key_allows`; `acts_in_person`; `may_delegate_personal_mcp`; `subject_id` refusing without a person (a guard, not a rule: it stays, see §5 [B]) |
 | 3. **The services** | access to one resource or one action | `resolve_access`, `accessible_ids`, `visible_resource_ids`, `may_approve`, `writable_kb`, ≈187 direct `ctx.has(...)` |
 
 The end state (§1) moves all three into the decision engine:
@@ -586,6 +586,20 @@ The decisions in `AuthContext` itself (§3.4, place 2) move into the engine too:
 During migration each of them becomes a thin method that calls the engine, so its
 readers keep working; M6 removes them once nothing reads them.
 
+`subject_id` stays on `AuthContext` (decided 2026-12-09). It returns `user_id` and
+raises `AuthorizationError` when `user_id` is `None`, so its return type is `UUID`,
+not `UUID | None`. It answers "is there a person at all?", not "is this person
+allowed?": it fails only when code that needs a person (≈556 reads: the owner of a
+new row, the actor of an audit entry, the decider of an approval, "mine" listings)
+is reached by a context with none, which is a programming error, never a role or
+grant outcome. That makes it a fact accessor with a guard, which belongs on the
+facts-only principal. The legitimate subject-less contexts never reach those paths:
+an agent acting as itself (`for_agent_identity`, built on `AuthContext.anonymous`),
+and work with no person behind it (sandbox and browser teardown, retention, project
+workspace cleanup, WhatsApp erasure, `rag` commands; the `system` principal from M2).
+Routing it through the engine would make every attribution and audit write ask the
+engine for the person's id.
+
 ---
 
 ## 6. Milestones
@@ -767,6 +781,8 @@ that prevents regression.
   the old flags as compatibility properties, so the ~279 readers can migrate
   gradually; a new type would make every reader change at once.
 - Remove the thin decision methods M5 left on `AuthContext` once nothing reads them.
+  `subject_id` is not one of them: it stays (see §5 [B], "What the engine takes over
+  from `AuthContext`").
 - It affects attribution, audit, budgets and data routing, not only authorization:
   the facts they read stay, only their names may change.
 - Matrix harness: only the spots that build variant contexts with
