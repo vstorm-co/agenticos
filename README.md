@@ -29,11 +29,12 @@
 </p>
 
 <p>
-  <b>Download the desktop app</b><br>
+  <b>Download the app</b><br>
   <a href="https://github.com/vstorm-co/agenticos/releases/latest/download/AgenticOS_aarch64.dmg"><img src="https://img.shields.io/badge/macOS-Apple%20silicon-111111?style=for-the-badge&logo=apple&logoColor=white" alt="Download for macOS, Apple silicon"></a>
   <a href="https://github.com/vstorm-co/agenticos/releases/latest/download/AgenticOS_x64.dmg"><img src="https://img.shields.io/badge/macOS-Intel-111111?style=for-the-badge&logo=apple&logoColor=white" alt="Download for macOS, Intel"></a>
   <a href="https://github.com/vstorm-co/agenticos/releases/latest/download/AgenticOS_x64-setup.exe"><img src="https://img.shields.io/badge/Windows-x64-0078D4?style=for-the-badge" alt="Download for Windows"></a>
-  <a href="#install-the-desktop-app"><img src="https://img.shields.io/badge/Linux-DEB%20%C2%B7%20RPM%20%C2%B7%20AppImage-333333?style=for-the-badge&logo=linux&logoColor=white" alt="Linux packages"></a><br>
+  <a href="#install-the-desktop-app"><img src="https://img.shields.io/badge/Linux-DEB%20%C2%B7%20RPM%20%C2%B7%20AppImage-333333?style=for-the-badge&logo=linux&logoColor=white" alt="Linux packages"></a>
+  <a href="https://apps.apple.com/app/agenticos-by-vstorm/id6841941462"><img src="https://img.shields.io/badge/App%20Store-iPhone-0D96F6?style=for-the-badge&logo=appstore&logoColor=white" alt="Download on the App Store"></a><br>
   <sub>Install it, open it and enter your team’s workspace address. <a href="#install-the-desktop-app">Which file do I need?</a></sub>
 </p>
 
@@ -359,7 +360,9 @@ Beyond the console, desktop adds Quick Ask, local files and computer access with
 
 **Available now without a build:** open your deployment's HTTPS address in a mobile browser and sign in. Use the install prompt on a supported browser; on iPhone, choose **Share → Add to Home Screen**. The console adapts to a phone, including chat, files and approvals.
 
-**Native iOS and Android:** the source is included in `mobile/`, with biometric locking, sharing, widgets and native notification integrations. These are currently **development builds**, with no public App Store, Google Play, TestFlight or supported release download. To try the native app, install Rust plus Xcode on macOS (iOS), or the Android SDK/NDK and JDK (Android), then:
+**iPhone:** get [AgenticOS on the App Store](https://apps.apple.com/app/agenticos-by-vstorm/id6841941462), then pair it from **Settings → Mobile app** or enter your deployment's address. It connects only to a server you or your organization runs.
+
+**Android, or building it yourself:** the source is included in `mobile/`, with biometric locking, sharing, widgets and native notification integrations. Android is a **development build**, with no Google Play listing or supported release download. To build the native app, install Rust plus Xcode on macOS (iOS), or the Android SDK/NDK and JDK (Android), then:
 
 ```bash
 cd mobile
@@ -572,7 +575,7 @@ Call a published agent with `POST /api/v1/agents/{id}/run` as an authenticated m
 
 [Architecture](https://vstorm-co.github.io/agenticos/architecture/) · [API](https://vstorm-co.github.io/agenticos/api/) · [Add a capability](https://vstorm-co.github.io/agenticos/howto/add-capability/) · [Capability reference](https://vstorm-co.github.io/agenticos/reference/capabilities/) · [Contributing](https://vstorm-co.github.io/agenticos/help/)
 
-The [operating-system analogy](https://vstorm-co.github.io/agenticos/about/) explains the architecture. The optional [desktop app](https://vstorm-co.github.io/agenticos/desktop/) adds Quick Ask, approved local files and computer access, and local Claude Code or Codex. The [mobile guide](https://vstorm-co.github.io/agenticos/mobile/) covers the home-screen console and native development builds.
+The [operating-system analogy](https://vstorm-co.github.io/agenticos/about/) explains the architecture. The optional [desktop app](https://vstorm-co.github.io/agenticos/desktop/) adds Quick Ask, approved local files and computer access, and local Claude Code or Codex. The [mobile guide](https://vstorm-co.github.io/agenticos/mobile/) covers the home-screen console, the iPhone app and Android development builds.
 
 ## ❓ Frequently asked questions
 

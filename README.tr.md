@@ -1,4 +1,4 @@
-<!-- source_sha: 36f2e267d08a -->
+<!-- source_sha: 78bfee42a88f -->
 
 <div align="center">
 
@@ -31,11 +31,12 @@
 </p>
 
 <p>
-  <b>Masaüstü uygulamasını indirin</b><br>
+  <b>Uygulamayı indirin</b><br>
   <a href="https://github.com/vstorm-co/agenticos/releases/latest/download/AgenticOS_aarch64.dmg"><img src="https://img.shields.io/badge/macOS-Apple%20silicon-111111?style=for-the-badge&logo=apple&logoColor=white" alt="macOS için indir, Apple silicon"></a>
   <a href="https://github.com/vstorm-co/agenticos/releases/latest/download/AgenticOS_x64.dmg"><img src="https://img.shields.io/badge/macOS-Intel-111111?style=for-the-badge&logo=apple&logoColor=white" alt="macOS için indir, Intel"></a>
   <a href="https://github.com/vstorm-co/agenticos/releases/latest/download/AgenticOS_x64-setup.exe"><img src="https://img.shields.io/badge/Windows-x64-0078D4?style=for-the-badge" alt="Windows için indir"></a>
-  <a href="#masaüstü-uygulamasını-yükleyin"><img src="https://img.shields.io/badge/Linux-DEB%20%C2%B7%20RPM%20%C2%B7%20AppImage-333333?style=for-the-badge&logo=linux&logoColor=white" alt="Linux paketleri"></a><br>
+  <a href="#masaüstü-uygulamasını-yükleyin"><img src="https://img.shields.io/badge/Linux-DEB%20%C2%B7%20RPM%20%C2%B7%20AppImage-333333?style=for-the-badge&logo=linux&logoColor=white" alt="Linux paketleri"></a>
+  <a href="https://apps.apple.com/app/agenticos-by-vstorm/id6841941462"><img src="https://img.shields.io/badge/App%20Store-iPhone-0D96F6?style=for-the-badge&logo=appstore&logoColor=white" alt="App Store'dan indirin"></a><br>
   <sub>Kurun, açın ve ekibinizin çalışma alanı adresini girin. <a href="#masaüstü-uygulamasını-yükleyin">Hangi dosya gerekli?</a></sub>
 </p>
 
@@ -363,7 +364,9 @@ Konsolun ötesinde, masaüstü uygulaması Quick Ask'ı, izninizle yerel dosya v
 
 **Derleme yapmadan hemen kullanılabilir:** dağıtımınızın HTTPS adresini bir mobil tarayıcıda açın ve oturum açın. Desteklenen bir tarayıcıda yükleme istemini kullanın; iPhone'da **Paylaş → Ana Ekrana Ekle**'yi seçin. Konsol; sohbet, dosyalar ve onaylar dahil olmak üzere bir telefona uyum sağlar.
 
-**Yerel iOS ve Android:** kaynak kodu biyometrik kilitleme, paylaşım, widget'lar ve yerel bildirim entegrasyonlarıyla `mobile/` içinde yer alır. Bunlar şu anda herkese açık App Store, Google Play, TestFlight veya desteklenen sürüm indirmesi olmayan **geliştirme derlemeleridir**. Yerel uygulamayı denemek için macOS'ta (iOS) Rust ve Xcode'u ya da Android SDK/NDK ve JDK'yı (Android) kurun, ardından:
+**iPhone:** [AgenticOS'u App Store'dan](https://apps.apple.com/app/agenticos-by-vstorm/id6841941462) indirin, ardından **Settings → Mobile app** üzerinden eşleştirin veya dağıtımınızın adresini girin. Uygulama yalnızca sizin ya da kuruluşunuzun çalıştırdığı bir sunucuya bağlanır.
+
+**Android veya kendiniz derlemek:** kaynak kodu biyometrik kilitleme, paylaşım, widget'lar ve yerel bildirim entegrasyonlarıyla `mobile/` içinde yer alır. Android, Google Play kaydı veya desteklenen sürüm indirmesi olmayan bir **geliştirme derlemesidir**. Yerel uygulamayı derlemek için macOS'ta (iOS) Rust ve Xcode'u ya da Android SDK/NDK ve JDK'yı (Android) kurun, ardından:
 
 ```bash
 cd mobile
@@ -576,7 +579,7 @@ Yayınlanmış bir agentı kimliği doğrulanmış bir üye olarak `POST /api/v1
 
 [Mimari](https://vstorm-co.github.io/agenticos/architecture/) · [API](https://vstorm-co.github.io/agenticos/api/) · [Bir yetenek ekleyin](https://vstorm-co.github.io/agenticos/howto/add-capability/) · [Yetenek referansı](https://vstorm-co.github.io/agenticos/reference/capabilities/) · [Katkıda Bulunma](https://vstorm-co.github.io/agenticos/help/)
 
-[İşletim sistemi benzetmesi](https://vstorm-co.github.io/agenticos/about/) mimariyi açıklar. İsteğe bağlı [masaüstü uygulaması](https://vstorm-co.github.io/agenticos/desktop/) Quick Ask, onaylı yerel dosyalar ve bilgisayar erişimi ile yerel Claude Code veya Codex ekler. [Mobil kılavuz](https://vstorm-co.github.io/agenticos/mobile/) ana ekran konsolunu ve yerel geliştirme derlemelerini kapsar.
+[İşletim sistemi benzetmesi](https://vstorm-co.github.io/agenticos/about/) mimariyi açıklar. İsteğe bağlı [masaüstü uygulaması](https://vstorm-co.github.io/agenticos/desktop/) Quick Ask, onaylı yerel dosyalar ve bilgisayar erişimi ile yerel Claude Code veya Codex ekler. [Mobil kılavuz](https://vstorm-co.github.io/agenticos/mobile/) ana ekran konsolunu, iPhone uygulamasını ve Android geliştirme derlemelerini kapsar.
 
 ## ❓ Sıkça sorulan sorular
 
