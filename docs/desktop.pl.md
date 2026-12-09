@@ -1,5 +1,5 @@
 ---
-source_sha: "e773fdfefbbf"
+source_sha: "858eb18f25bc"
 ---
 
 # Aplikacja desktopowa { #the-desktop-app }
@@ -704,6 +704,20 @@ Podpisane wydania Androida wymagają zmiennej repozytorium
 podpisywania opisaną poniżej. Aby przesłać sam build iOS, uruchom ręcznie **App release**
 dla opublikowanego stabilnego tagu z włączoną opcją `ios_only`. Zwykłe buildy CI
 działają niezależnie od obu flag.
+
+Przy `AGENTICOS_APP_STORE_SUBMISSION_ENABLED=true` wydanie wysyła też build iOS do
+review w App Store. Job `app-store` czeka, aż Apple przetworzy build, tworzy wersję
+w App Store albo używa tej, która jest jeszcze w przygotowaniu, podpina build, wpisuje
+informacje o wydaniu we wszystkich językach opisu i wysyła wersję do review.
+Zatwierdzona wersja trafia do sklepu bez dodatkowego kliknięcia.
+
+Wysyłane jest tylko
+wydanie, które zmieniło `mobile/` albo `desktop/core/` od wersji dostępnej w App Store.
+Gdy jakaś wersja jest w review albo została odrzucona, wydanie zostaje w TestFlight.
+Aby mimo to ją wysłać, na przykład po odpowiedzi dla App Review, uruchom ręcznie
+**App release** z włączoną opcją `app_store`; `whats_new` zastępuje domyślny tekst
+"Bug fixes and improvements." Klucz App Store Connect musi mieć rolę App Manager
+albo Admin.
 
 Przed wydaniem skonfiguruj środowisko GitHub `apps-release`:
 

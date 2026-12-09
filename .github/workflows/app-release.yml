@@ -12,6 +12,14 @@ on:
         description: Upload only the iOS build to TestFlight
         type: boolean
         default: false
+      app_store:
+        description: Submit the iOS build to App Store review even without an app change or after a rejection
+        type: boolean
+        default: false
+      whats_new:
+        description: App Store release notes (default "Bug fixes and improvements.")
+        type: string
+        default: ""
 permissions:
   contents: read
 concurrency:
@@ -534,6 +542,32 @@ jobs:
           security delete-keychain "$RUNNER_TEMP/apps.keychain-db" || true
           rm -f "$RUNNER_TEMP/ios.p12" "$RUNNER_TEMP/ios-export-options.plist"
           rm -rf "$HOME/.appstoreconnect/private_keys" "$HOME/Library/Developer/Xcode/UserData/Provisioning Profiles"
+  # Turns the TestFlight build into an App Store version and submits it for review
+  # when the app changed since the store's version; waits for Apple's processing.
+  app-store:
+    needs: [resolve, ios]
+    if: vars.AGENTICOS_APP_STORE_SUBMISSION_ENABLED == 'true'
+    environment: apps-release
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: {ref: "${{ needs.resolve.outputs.commit }}", fetch-depth: 0, persist-credentials: false}
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+      - name: Submit to App Store review
+        env:
+          TAG: ${{ needs.resolve.outputs.tag }}
+          COMMIT: ${{ needs.resolve.outputs.commit }}
+          BUILD_NUMBER: ${{ github.run_number }}
+          FORCE: ${{ inputs.app_store && '--force' || '' }}
+          WHATS_NEW: ${{ inputs.whats_new }}
+          APP_STORE_CONNECT_KEY_P8: ${{ secrets.APP_STORE_CONNECT_KEY_P8 }}
+          APP_STORE_CONNECT_KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
+          APP_STORE_CONNECT_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+        run: |
+          set -euo pipefail
+          uv run --script scripts/app_store_submit.py --tag "$TAG" --commit "$COMMIT" \
+            --build-number "$BUILD_NUMBER" --whats-new="$WHATS_NEW" $FORCE | tee -a "$GITHUB_STEP_SUMMARY"
 
   homebrew:
     timeout-minutes: 10

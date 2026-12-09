@@ -1,5 +1,5 @@
 ---
-source_sha: "e773fdfefbbf"
+source_sha: "858eb18f25bc"
 ---
 
 # La app de escritorio { #the-desktop-app }
@@ -734,6 +734,19 @@ Las versiones firmadas de Android requieren la variable de repositorio
 configuración de firma que se indica abajo. Para subir solo la compilación de iOS,
 ejecuta **App release** de forma manual para una etiqueta estable publicada con
 `ios_only` activado. Las compilaciones habituales de CI se ejecutan con independencia de ambas opciones.
+
+Con `AGENTICOS_APP_STORE_SUBMISSION_ENABLED=true`, la versión también envía la
+compilación de iOS a la revisión de la App Store. El job `app-store` espera a que Apple
+procese la compilación, crea la versión de la App Store o reutiliza la que aún está en
+preparación, adjunta la compilación, escribe las notas de la versión en cada idioma de
+la ficha y la envía a revisión. Una versión aprobada se publica sin otro clic.
+
+Solo se envía una versión que haya cambiado `mobile/` o `desktop/core/` desde la versión
+disponible en la App Store. Mientras una versión está en revisión, o tras un rechazo,
+la versión se queda en TestFlight. Para enviarla de todos modos, por ejemplo después de
+responder a App Review, ejecuta **App release** de forma manual con `app_store`
+activado; `whats_new` sustituye las notas predeterminadas, "Bug fixes and
+improvements." La clave de App Store Connect necesita el rol App Manager o Admin.
 
 Configura el entorno GitHub `apps-release` antes de publicar:
 
