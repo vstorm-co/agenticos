@@ -1,5 +1,5 @@
 ---
-source_sha: "1b8652086d51"
+source_sha: "21fe8cde2e62"
 ---
 
 # MCP — narzędzia, których nikt tutaj nie musi pisać { #mcp-the-tools-nobody-here-has-to-write }
@@ -943,7 +943,10 @@ Dopóki jest zarchiwizowane:
 - agenty, które je wpinają, zachowują powiązanie i pomijają jego narzędzia, tak
   jak przy koncie wyłączonym. Ich speci się nie zmieniają, a publikacja z tym
   powiązaniem jest dozwolona. Strona agenta i okno publikacji mówią, że konto
-  jest zarchiwizowane, z **Przywróć** i **Odepnij**;
+  jest zarchiwizowane, każdemu, kto może czytać konfigurację agenta, z
+  **Przywróć** dla posiadacza `mcp:manage` i **Odepnij** dla tego, kto może
+  edytować agenta. `GET /agents/{id}/archived-connections` wymienia
+  zarchiwizowane konta, które wpina ten agent, i żadnych innych;
 - gdy ktoś ma kilka kont jednego serwera, powiązanie z *własnym kontem każdej
   osoby* pomija zarchiwizowane i bierze następne;
 - jest tylko do odczytu. Edycja, sprawdzenie, ponowne logowanie i podłączenie

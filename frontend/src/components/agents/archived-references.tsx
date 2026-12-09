@@ -51,14 +51,17 @@ export function ArchivedReferences({
   collections,
   skills = [],
   connections = [],
+  canRestoreConnections = false,
   onUnbind,
   canUnbind,
 }: {
   spec: AgentSpec;
   collections: Base[];
   skills?: SkillRow[];
-  /** Archived organization connections; only a reader with `mcp:manage` has any. */
+  /** Archived organization connections: every one, or only this agent's without `mcp:manage`. */
   connections?: Base[];
+  /** Restoring a connection takes `mcp:manage`. */
+  canRestoreConnections?: boolean;
   onUnbind: (changes: Partial<AgentSpec>) => void;
   canUnbind: boolean;
 }) {
@@ -103,6 +106,7 @@ export function ArchivedReferences({
         <ArchivedConnection
           key={connection.id}
           connection={connection}
+          canRestore={canRestoreConnections}
           onUnbind={
             canUnbind
               ? () =>
@@ -147,14 +151,21 @@ function ArchivedSkill({ skill, onUnbind }: { skill: SkillRow; onUnbind?: () => 
   );
 }
 
-/** Listing an archived organization connection takes `mcp:manage`, which is what restores it. */
-function ArchivedConnection({ connection, onUnbind }: { connection: Base; onUnbind?: () => void }) {
+function ArchivedConnection({
+  connection,
+  canRestore,
+  onUnbind,
+}: {
+  connection: Base;
+  canRestore: boolean;
+  onUnbind?: () => void;
+}) {
   const t = useTranslations("agents.archivedBinding");
   const { restore } = useMcpConnectionArchive("organization");
   return (
     <ArchivedRow
       notice={t("connectionNotice", { name: connection.name })}
-      onRestore={() => restore.mutate(connection.id)}
+      onRestore={canRestore ? () => restore.mutate(connection.id) : undefined}
       restoring={restore.isPending}
       onUnbind={onUnbind}
     />

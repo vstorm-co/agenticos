@@ -207,6 +207,7 @@ export const qk = {
     every: () => ["agents", "every"] as const,
     archiveImpact: (agentId: string) => ["agents", "archive-impact", agentId] as const,
     archiveStops: (agentId: string) => ["agents", "archive-stops", agentId] as const,
+    archivedConnections: (agentId: string) => ["agents", "archived-connections", agentId] as const,
     // What `@` offers in the composer for one agent - under `agents`, so a
     // republish that changes its servers or knowledge refreshes the menu.
     mentionables: (agentId: string, draft: boolean) =>

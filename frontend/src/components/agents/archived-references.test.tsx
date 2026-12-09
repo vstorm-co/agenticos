@@ -192,6 +192,7 @@ it("restores an archived organization connection or unbinds only that connection
         spec={connectionSpec}
         collections={[]}
         connections={connections}
+        canRestoreConnections
         onUnbind={onUnbind}
         canUnbind
       />
@@ -230,6 +231,7 @@ it("keeps the restore of an archived connection for an editor who cannot unbind"
       spec={connectionSpec}
       collections={[]}
       connections={[{ id: "c-old", name: "Old ledger", archived_at: "2026-11-30T00:00:00Z" }]}
+      canRestoreConnections
       onUnbind={vi.fn()}
       canUnbind={false}
     />,
@@ -237,4 +239,29 @@ it("keeps the restore of an archived connection for an editor who cannot unbind"
 
   expect(screen.getByRole("button", { name: "Restore" })).toBeVisible();
   expect(screen.queryByRole("button", { name: "Unbind" })).toBeNull();
+});
+
+it("tells a reader without mcp:manage about an archived connection, with no Restore", async () => {
+  const onUnbind = vi.fn();
+  const connectionSpec = {
+    collection_ids: [],
+    skill_ids: [],
+    mcp_servers: [{ account: "organization", connection_id: "c-old" }],
+  } as unknown as AgentSpec;
+  render(
+    <ArchivedReferences
+      spec={connectionSpec}
+      collections={[]}
+      connections={[{ id: "c-old", name: "Old ledger", archived_at: "2026-11-30T00:00:00Z" }]}
+      onUnbind={onUnbind}
+      canUnbind
+    />,
+  );
+
+  expect(
+    screen.getByText("MCP connection »Old ledger« is archived — the agent doesn't use its tools"),
+  ).toBeVisible();
+  expect(screen.queryByRole("button", { name: "Restore" })).toBeNull();
+  await userEvent.click(screen.getByRole("button", { name: "Unbind" }));
+  expect(onUnbind).toHaveBeenCalledWith({ mcp_servers: [] });
 });

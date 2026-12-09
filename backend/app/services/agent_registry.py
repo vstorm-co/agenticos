@@ -140,6 +140,7 @@ from app.schemas.agent import (
     AgentTemplateCatalog,
     AgentTemplateRead,
     AgentVersionRead,
+    ArchivedConnectionRef,
     CallerUpdated,
     CapabilityEnabled,
     DelegationTree,
@@ -1547,6 +1548,27 @@ class AgentRegistryService:
         return await resolve_access(
             self.db, ctx, agent, Perm.AGENTS_CONFIGURATION, resource_type=AGENT
         )
+
+    async def archived_connections(
+        self, ctx: AuthContext, agent_id: UUID
+    ) -> list[ArchivedConnectionRef]:
+        """The archived organization MCP connections the agent's draft binds, in binding order.
+
+        Open to whoever may read the agent's configuration, so a member who may not
+        list the organization's archived connections still learns which of this
+        agent's are skipped - and nothing about connections it does not bind.
+        """
+        agent = await self.get(ctx, agent_id)
+        spec = AgentSpec.model_validate(agent.draft_spec)
+        ids = [ref.connection_id for ref in spec.mcp_servers if isinstance(ref, OrgMcpServerRef)]
+        rows = await mcp_connection_repo.get_org_scoped_by_ids(
+            self.db, connection_ids=ids, organization_id=ctx.organization_id
+        )
+        return [
+            ArchivedConnectionRef(id=row.id, name=row.name, archived_at=row.archived_at)
+            for connection_id in ids
+            if (row := rows.get(connection_id)) is not None and row.archived_at is not None
+        ]
 
     async def card(self, ctx: AuthContext, agent_id: UUID) -> AgentCard:
         """A discoverable agent's public card; archived agents need configuration access."""

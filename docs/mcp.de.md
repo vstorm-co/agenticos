@@ -1,5 +1,5 @@
 ---
-source_sha: "1b8652086d51"
+source_sha: "21fe8cde2e62"
 ---
 
 # MCP — die Tools, die hier niemand schreiben muss { #mcp-the-tools-nobody-here-has-to-write }
@@ -990,8 +990,11 @@ Konto bleiben. Solange es archiviert ist:
 - Agents, die es binden, behalten die Bindung und lassen seine Tools weg, wie bei
   einem ausgeschalteten Konto. Ihre Specs ändern sich nicht, und Veröffentlichen
   mit der Bindung ist erlaubt. Die Seite des Agents und der
-  Veröffentlichungsdialog sagen, dass das Konto archiviert ist, mit
-  **Wiederherstellen** und **Lösen**;
+  Veröffentlichungsdialog sagen jedem, der die Konfiguration des Agents lesen
+  darf, dass das Konto archiviert ist, mit **Wiederherstellen** für Inhaber von
+  `mcp:manage` und **Lösen** für alle, die den Agent bearbeiten dürfen.
+  `GET /agents/{id}/archived-connections` nennt die archivierten Konten, die
+  dieser Agent bindet, und keine anderen;
 - hat eine Person mehrere Konten eines Servers, überspringt eine Bindung an *das
   eigene Konto jeder Person* das archivierte und nimmt das nächste;
 - es ist schreibgeschützt. Bearbeiten, Prüfen, erneutes Anmelden und das

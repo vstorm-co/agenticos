@@ -897,7 +897,10 @@ archived:
 - agents that bind it keep the binding and leave its tools out, as they do for an
   account that is switched off. Their specs are not changed, and publishing with
   the binding is allowed. The agent page and the publish dialog say the account is
-  archived, with **Restore** and **Unbind**;
+  archived to anyone who may read the agent's configuration, with **Restore** for
+  whoever holds `mcp:manage` and **Unbind** for whoever may edit the agent.
+  `GET /agents/{id}/archived-connections` names the archived accounts that agent
+  binds, and no others;
 - where a person has several accounts of one server, a binding to *each person's
   own* skips the archived one and uses the next;
 - it is read-only. Editing it, checking it, signing in to it again and connecting

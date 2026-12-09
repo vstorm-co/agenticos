@@ -1,5 +1,5 @@
 ---
-source_sha: "1b8652086d51"
+source_sha: "21fe8cde2e62"
 ---
 
 # MCP — las herramientas que aquí nadie tiene que escribir { #mcp-the-tools-nobody-here-has-to-write }
@@ -978,7 +978,10 @@ la cuenta se conservan. Mientras está archivada:
 - los agents que la vinculan conservan el vínculo y dejan fuera sus herramientas,
   como con una cuenta apagada. Sus specs no cambian, y publicar con el vínculo
   está permitido. La página del agent y el diálogo de publicación dicen que la
-  cuenta está archivada, con **Restaurar** y **Desvincular**;
+  cuenta está archivada a quien pueda leer la configuración del agent, con
+  **Restaurar** para quien tenga `mcp:manage` y **Desvincular** para quien pueda
+  editar el agent. `GET /agents/{id}/archived-connections` nombra las cuentas
+  archivadas que vincula ese agent, y ninguna otra;
 - cuando una persona tiene varias cuentas de un servidor, un vínculo a *la cuenta
   propia de cada persona* se salta la archivada y usa la siguiente;
 - es de solo lectura. Editarla, comprobarla, volver a iniciar sesión y conectar

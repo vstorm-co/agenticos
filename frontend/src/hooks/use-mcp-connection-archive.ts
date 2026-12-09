@@ -8,6 +8,7 @@ import { getErrorMessage } from "@/lib/api-error";
 import {
   archiveMcpConnection,
   deleteArchivedMcpConnection,
+  listAgentArchivedConnections,
   listArchivedMcpConnections,
   mcpConnectionArchiveImpact,
   restoreMcpConnection,
@@ -23,6 +24,19 @@ export function useArchivedMcpConnections(scope: McpArchiveScope, enabled = true
     enabled,
   });
   return { connections: data ?? [], isLoading: enabled && isLoading, error, refetch };
+}
+
+/**
+ * The archived organization connections one agent binds, for a reader who may not
+ * list the organization's archived connections.
+ */
+export function useAgentArchivedConnections(agentId: string, enabled: boolean) {
+  const { data } = useQuery({
+    queryKey: qk.agents.archivedConnections(agentId),
+    queryFn: () => listAgentArchivedConnections(agentId),
+    enabled,
+  });
+  return data ?? [];
 }
 
 /**
