@@ -14,9 +14,11 @@ from pydantic_ai.usage import RunUsage
 
 from app.agents.audience import RunAudience
 from app.agents.capabilities._registry import CapabilityBinding, CapabilityBuildContext, get
+from app.agents.capabilities.approval._policy import tool_needs_approval
 from app.agents.capabilities.google_meet import GoogleMeet, _toolset
 from app.agents.capabilities.google_meet._toolset import GoogleMeetTools
 from app.agents.deps import AgentDeps
+from app.agents.spec import CapabilityBindingSpec
 from app.agents.untrusted_text import as_data
 from app.core.exceptions import BadRequestError, ConflictError, NotFoundError
 from app.core.permissions import AuthContext
@@ -325,3 +327,14 @@ class TestCapability:
 
         assert isinstance(built, GoogleMeet)
         assert built.config == (config or GoogleMeetConfig())
+
+
+@pytest.mark.security
+def test_deleting_a_meeting_asks_a_person_even_when_the_agent_waives_approval():
+    binding = CapabilityBindingSpec(
+        id="google_meet", approval="never", tool_approval={"meet_delete": "never"}
+    )
+    tools = {tool.id: tool for tool in get("google_meet").tools}
+
+    assert tool_needs_approval(tool=tools["meet_delete"], binding=binding)
+    assert not tool_needs_approval(tool=tools["meet_leave"], binding=binding)

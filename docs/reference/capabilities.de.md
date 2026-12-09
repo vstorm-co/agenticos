@@ -1,5 +1,5 @@
 ---
-source_sha: "20a1e2bd4633"
+source_sha: "55ec5d742b3d"
 ---
 
 # Der Capability-Katalog { #the-capability-catalog }
@@ -2237,7 +2237,7 @@ sobald er eingelassen wurde.
 | `meet_status` | Wo der Gast ist: `joining`, `waiting`, `in_call`, `ended` oder `failed`, warum er gegangen ist, ob er als Konto des Mitglieds beigetreten ist und ob der Chat seinen Hinweis zeigt |
 | `meet_transcript` | Die festen Untertitelzeilen als `[HH:MM:SS] Sprecher: Text` in UTC |
 | `meet_leave` | Bittet den Gast zu gehen. Er geht innerhalb von Sekunden, das Transkript bleibt |
-| `meet_delete` | Löscht ein Meeting, das der Gast verlassen hat, mit dem ganzen Transkript endgültig. Ein Gast, der noch beitritt, wartet oder im Anruf ist, wird abgelehnt, bis er gegangen ist |
+| `meet_delete` | Löscht ein Meeting, das der Gast verlassen hat, mit dem ganzen Transkript endgültig. Ein Gast, der noch beitritt, wartet oder im Anruf ist, wird abgelehnt, bis er gegangen ist. Jeden Aufruf genehmigt ein Mensch, unabhängig von den Genehmigungseinstellungen des Agenten. Transkriptzeilen, die ein früheres `meet_transcript` in einen Chat gebracht hat, bleiben in diesem Chat |
 
 | Konfiguration | Standard | Werte |
 |---|---|---|

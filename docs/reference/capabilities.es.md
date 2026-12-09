@@ -1,5 +1,5 @@
 ---
-source_sha: "20a1e2bd4633"
+source_sha: "55ec5d742b3d"
 ---
 
 # El catálogo de capabilities { #the-capability-catalog }
@@ -2155,7 +2155,7 @@ sesión guardado, Meet pide un nombre de invitado y el bot se une como invitado.
 | `meet_status` | Dónde está el invitado: `joining`, `waiting`, `in_call`, `ended` o `failed`, por qué salió, si se unió como la cuenta del miembro y si el chat muestra su aviso |
 | `meet_transcript` | Las líneas de subtítulos asentadas, como `[HH:MM:SS] Hablante: texto` en UTC |
 | `meet_leave` | Pide al invitado que salga. Sale en segundos y la transcripción se conserva |
-| `meet_delete` | Borra para siempre una reunión de la que el invitado ya salió, con toda su transcripción. Si el invitado aún se está uniendo, espera o está en la llamada, se rechaza hasta que salga |
+| `meet_delete` | Borra para siempre una reunión de la que el invitado ya salió, con toda su transcripción. Si el invitado aún se está uniendo, espera o está en la llamada, se rechaza hasta que salga. Una persona aprueba cada llamada, sean cuales sean los ajustes de aprobación del agente. Las líneas de transcripción que un `meet_transcript` anterior trajo a un chat se quedan en ese chat |
 
 | Configuración | Predeterminado | Valores |
 |---|---|---|

@@ -224,10 +224,11 @@ class GoogleMeetTools:
     async def meet_delete(self, ctx: RunContext[AgentDeps], meeting_id: UUID) -> str:
         """Delete a meeting the notetaker has left, with its whole transcript. It cannot be undone.
 
-        Only when the member asks for it. A bot still joining, waiting or in the
-        call is refused: call it back with meet_leave and wait until meet_status
-        says ended or failed. What the agent already wrote from the transcript -
-        a summary in this chat, a task - stays.
+        Only when the member asks for it; a person approves every call. A bot
+        still joining, waiting or in the call is refused: call it back with
+        meet_leave and wait until meet_status says ended or failed. What the
+        agent already wrote or read from the transcript - a summary, a task, an
+        earlier meet_transcript result in a chat - stays.
 
         Args:
             meeting_id: The meeting to delete, as meet_join or meet_status returned it.

@@ -2036,7 +2036,7 @@ says which it was once it is let in.
 | `meet_status` | Where the guest is: `joining`, `waiting`, `in_call`, `ended` or `failed`, why it left, whether it joined as the member's account and whether the chat shows its notice |
 | `meet_transcript` | The settled caption lines, as `[HH:MM:SS] Speaker: text` in UTC |
 | `meet_leave` | Asks the guest to leave. It goes within seconds and the transcript stays |
-| `meet_delete` | Deletes a meeting the guest has left, with its whole transcript, for good. A guest still joining, waiting or in the call is refused until it has left |
+| `meet_delete` | Deletes a meeting the guest has left, with its whole transcript, for good. A person approves every call, whatever the agent's approval settings. A guest still joining, waiting or in the call is refused until it has left. Transcript lines an earlier `meet_transcript` brought into a chat stay in that chat |
 
 | Config | Default | Values |
 |---|---|---|

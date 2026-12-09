@@ -38,6 +38,8 @@ __all__ = ["GoogleMeet"]
             id="meet_delete",
             description="Delete a meeting the notetaker has left, with its whole transcript.",
             side_effecting=True,
+            # It cannot be undone, and a caption read just before could ask for it.
+            always_requires_approval=True,
         ),
     ),
 )

@@ -1,5 +1,5 @@
 ---
-source_sha: "20a1e2bd4633"
+source_sha: "55ec5d742b3d"
 ---
 
 # Katalog capability { #the-capability-catalog }
@@ -2107,7 +2107,7 @@ dołączył, gdy zostanie wpuszczony.
 | `meet_status` | Gdzie jest gość: `joining`, `waiting`, `in_call`, `ended` lub `failed`, dlaczego wyszedł, czy dołączył jako konto członka i czy czat pokazuje jego komunikat |
 | `meet_transcript` | Ustalone wiersze napisów jako `[HH:MM:SS] Mówca: tekst` w UTC |
 | `meet_leave` | Prosi gościa o wyjście. Wychodzi w ciągu kilku sekund, a transkrypcja zostaje |
-| `meet_delete` | Trwale usuwa spotkanie, z którego gość wyszedł, razem z całą transkrypcją. Gość, który dopiero dołącza, czeka lub jest na spotkaniu, jest odrzucany, dopóki nie wyjdzie |
+| `meet_delete` | Trwale usuwa spotkanie, z którego gość wyszedł, razem z całą transkrypcją. Gość, który dopiero dołącza, czeka lub jest na spotkaniu, jest odrzucany, dopóki nie wyjdzie. Każde wywołanie zatwierdza człowiek, bez względu na ustawienia zatwierdzania agenta. Wiersze transkrypcji, które wcześniejsze `meet_transcript` wniosło do czatu, zostają w tym czacie |
 
 | Konfiguracja | Domyślnie | Wartości |
 |---|---|---|
