@@ -285,7 +285,7 @@ async def logout(
         clear_browser_session(response)
 
 
-@router.post("/password/change", response_model=Token)
+@router.post("/password/change", response_model=Token, responses=COOKIE_RESPONSE)
 async def change_password(
     request: Request,
     body: PasswordChangeRequest,
@@ -328,7 +328,10 @@ async def change_password(
         signed_in=True,
     )
     access_token = create_access_token(subject=str(updated.id), sid=str(session.id))
-    return Token(access_token=access_token, refresh_token=refresh_token)
+    tokens = Token(access_token=access_token, refresh_token=refresh_token)
+    if getattr(request.state, "cookie_authenticated", False):
+        return browser_session_response(tokens)
+    return tokens
 
 
 @router.post("/step-up", status_code=status.HTTP_204_NO_CONTENT, response_model=None)

@@ -1,5 +1,5 @@
 ---
-source_sha: "673a297b8eb4"
+source_sha: "ae87f992dbea"
 ---
 
 # Die HTTP-API { #the-http-api }
@@ -51,6 +51,11 @@ demselben Header und leerem Request-Body auf. Die Aktualisierung ersetzt
 die Cookies, die Abmeldung löscht sie. Verwenden Sie den konfigurierten
 HTTPS-Ursprung. FastAPI prüft den Origin-Header bei cookie-authentifizierten
 Schreibzugriffen und beim WebSocket-Verbindungsaufbau.
+
+Bei einer per Cookie authentifizierten Änderung des Passworts oder der
+TOTP-Einstellungen ersetzt FastAPI beide Cookies. Eine Passwortänderung oder
+das Deaktivieren von TOTP liefert `204`. Die Bestätigung der TOTP-Einrichtung
+liefert `200` mit den einmaligen Wiederherstellungscodes im Feld `recovery_codes`.
 
 ### API-Schlüssel der Organisation { #organization-api-keys }
 

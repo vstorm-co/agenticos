@@ -1,5 +1,5 @@
 ---
-source_sha: "673a297b8eb4"
+source_sha: "ae87f992dbea"
 ---
 
 # La API HTTP { #the-http-api }
@@ -50,6 +50,11 @@ misma cabecera y el cuerpo vacío. La renovación reemplaza las cookies
 y el cierre de sesión las borra. Mantén las peticiones en el origen HTTPS
 configurado. FastAPI comprueba la cabecera Origin en las escrituras
 autenticadas mediante cookies y al abrir una conexión WebSocket.
+
+Si la sesión se autentica mediante cookies, cambiar la contraseña o la
+configuración de TOTP también reemplaza ambas cookies. Cambiar la contraseña o
+desactivar TOTP devuelve `204`. Confirmar la configuración de TOTP devuelve
+`200` con los códigos de recuperación de un solo uso en el campo `recovery_codes`.
 
 ### Claves de API de la organización { #organization-api-keys }
 

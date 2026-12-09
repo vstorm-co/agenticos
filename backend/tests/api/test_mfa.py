@@ -437,3 +437,40 @@ async def test_browser_password_sign_in_sets_cookies_only_after_mfa(client, memb
     assert second_factor.status_code == 204, second_factor.text
     assert second_factor.content == b""
     assert set(second_factor.cookies.keys()) == {ACCESS_COOKIE, REFRESH_COOKIE}
+
+
+async def test_cookie_session_replaced_when_totp_is_enabled_and_disabled(
+    client: AsyncClient, member: SimpleNamespace, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    origin = "https://console.example.test"
+    monkeypatch.setattr(settings, "PUBLIC_BASE_URL", origin)
+    # Resolve the real session id from the credential on both mutations.
+    del app.dependency_overrides[deps.get_current_session_id]
+    access = security.create_access_token(subject=str(member.user.id), sid=str(member.session.id))
+    headers = {"Origin": origin, "Cookie": f"{ACCESS_COOKIE}={access}"}
+    enrollment = await client.post(
+        f"{_AUTH}/mfa/totp/enroll", headers=headers, json={"password": _PASSWORD}
+    )
+    assert enrollment.status_code == 200, enrollment.text
+    data = enrollment.json()
+    enabled = await client.post(
+        f"{_AUTH}/mfa/totp/confirm",
+        headers=headers,
+        json={"enrollment": data["enrollment"], "code": pyotp.TOTP(data["manual_key"]).now()},
+    )
+    assert enabled.status_code == 200, enabled.text
+    assert set(enabled.json()) == {"recovery_codes"}
+    assert len(set(enabled.json()["recovery_codes"])) == 10
+    assert set(enabled.cookies) == {ACCESS_COOKIE, REFRESH_COOKIE}
+    new_access = enabled.cookies[ACCESS_COOKIE]
+    assert new_access != access
+    member.session.id = member.created.return_value.id
+    disabled = await client.post(
+        f"{_AUTH}/mfa/totp/disable",
+        headers={"Origin": origin, "Cookie": f"{ACCESS_COOKIE}={new_access}"},
+        json={"password": _PASSWORD, "code": enabled.json()["recovery_codes"][0]},
+    )
+    assert disabled.status_code == 204, disabled.text
+    assert disabled.content == b""
+    assert set(disabled.cookies) == {ACCESS_COOKIE, REFRESH_COOKIE}
+    assert disabled.cookies[REFRESH_COOKIE] != enabled.cookies[REFRESH_COOKIE]

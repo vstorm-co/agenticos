@@ -1,5 +1,5 @@
 ---
-source_sha: "673a297b8eb4"
+source_sha: "ae87f992dbea"
 ---
 
 # API HTTP { #the-http-api }
@@ -47,6 +47,11 @@ Wywołuj `POST /api/v1/auth/refresh` i `POST /api/v1/auth/logout` z tym samym
 nagłówkiem i pustą treścią. Odświeżenie wymienia ciasteczka, a wylogowanie je
 usuwa. Wysyłaj żądania z ustawionego źródła HTTPS. FastAPI sprawdza nagłówek
 Origin przy zapisach uwierzytelnionych ciasteczkiem i przy otwieraniu WebSocket.
+
+Zmiana hasła lub ustawień TOTP w sesji uwierzytelnionej ciasteczkiem również
+zastępuje oba ciasteczka. Zmiana hasła lub wyłączenie TOTP zwraca kod `204`.
+Potwierdzenie konfiguracji TOTP zwraca kod `200` i jednorazowe kody odzyskiwania
+w polu `recovery_codes` w treści odpowiedzi.
 
 ### Klucze API organizacji { #organization-api-keys }
 

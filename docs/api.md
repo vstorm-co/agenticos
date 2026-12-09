@@ -43,6 +43,10 @@ header and an empty body. Refresh rotates the cookies and logout clears them.
 Keep requests on the configured HTTPS origin. FastAPI checks the Origin on
 cookie-authenticated writes and WebSocket handshakes.
 
+A cookie-authenticated password change or TOTP change also replaces both cookies.
+Changing the password or disabling TOTP returns `204`. Confirming TOTP enrollment
+returns `200` with the one-time `recovery_codes` in the response body.
+
 ### Organization API keys
 
 A key is issued by a member, in one organization, from **Settings → API**

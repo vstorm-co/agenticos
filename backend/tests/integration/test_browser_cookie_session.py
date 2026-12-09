@@ -1,7 +1,8 @@
 """Exercise the browser session contract with the real API and session repository."""
 
 from collections.abc import AsyncIterator
-from unittest.mock import MagicMock
+from types import SimpleNamespace
+from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 from httpx import ASGITransport, AsyncClient
@@ -78,3 +79,41 @@ async def test_browser_session_signs_in_rotates_and_revokes(
         f"{auth}/me", headers={"Cookie": f"{ACCESS_COOKIE}={previous_access}"}
     )
     assert revoked.status_code == 401
+
+
+async def test_cookie_session_survives_password_change_and_identifies_oauth_caller(
+    browser_api: AsyncClient, db: AsyncSession, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    email = "password-change@example.com"
+    password = "test-local-password"
+    user = await user_repo.create(db, email=email, hashed_password=get_password_hash(password))
+    auth = f"{settings.API_V1_STR}/auth"
+    login = await browser_api.post(
+        f"{auth}/login", data={"username": email, "password": password}, headers=_BROWSER
+    )
+    assert login.status_code == 204
+    changed = await browser_api.post(
+        f"{auth}/password/change",
+        headers={"Origin": _ORIGIN},
+        json={"current_password": password, "new_password": "updated-local-password"},
+    )
+    assert changed.status_code == 204, changed.text
+    assert changed.content == b""
+    for name in (ACCESS_COOKIE, REFRESH_COOKIE):
+        assert changed.cookies[name] != login.cookies[name]
+    assert (await browser_api.get(f"{auth}/me")).json()["email"] == email
+    assert (await browser_api.post(f"{auth}/refresh", headers=_BROWSER)).status_code == 204
+
+    service = MagicMock()
+    service.oauth_callback = AsyncMock(return_value=SimpleNamespace(purpose="account", label=email))
+    monkeypatch.setitem(app.dependency_overrides, deps.get_mcp_connection_service, lambda: service)
+    nonce = "n" * 43
+    callback = await browser_api.post(
+        f"{settings.API_V1_STR}/me/mcp-connections/oauth/callback",
+        headers={"Origin": _ORIGIN},
+        json={"state": "state", "code": "code", "browser_nonce": nonce},
+    )
+    assert callback.json()["ok"], callback.text
+    service.oauth_callback.assert_awaited_once_with(
+        state="state", code="code", browser_nonce=nonce, acting_user_id=user.id
+    )

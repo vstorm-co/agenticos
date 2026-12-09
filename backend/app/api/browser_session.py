@@ -1,10 +1,10 @@
 """FastAPI's opt-in, same-origin session transport for browser clients."""
 
 from typing import Annotated
-from urllib.parse import urlsplit
 
 from fastapi import Depends, Request, Response
 from fastapi.exceptions import RequestValidationError
+from pydantic import HttpUrl, ValidationError
 from starlette.requests import HTTPConnection
 
 from app.core.config import settings
@@ -22,13 +22,14 @@ COOKIE_RESPONSE: dict[int | str, dict[str, str]] = {
 
 def trusted_browser_origin(connection: HTTPConnection) -> bool:
     """Compare the browser's Origin with the configured HTTPS public origin."""
-    public = urlsplit(settings.PUBLIC_BASE_URL)
-    origin = f"https://{public.netloc.removesuffix(':443')}"
-    return (
-        public.scheme == "https"
-        and bool(public.hostname)
-        and connection.headers.get("origin") == origin
-    )
+    try:
+        public = HttpUrl(settings.PUBLIC_BASE_URL)
+    except ValidationError:
+        return False
+    if public.scheme != "https" or public.username is not None or public.password is not None:
+        return False
+    port = "" if public.port == 443 else f":{public.port}"
+    return connection.headers.get("origin") == f"https://{public.host}{port}"
 
 
 def require_browser_origin(request: Request) -> None:
@@ -50,7 +51,14 @@ BrowserSessionMode = Annotated[bool, Depends(browser_session_mode)]
 
 def browser_session_response(tokens: Token) -> Response:
     """Set cookies using the existing token pair without returning it to JavaScript."""
-    response = Response(status_code=204, headers={"Cache-Control": "no-store"})
+    response = Response(status_code=204)
+    set_browser_session(response, tokens)
+    return response
+
+
+def set_browser_session(response: Response, tokens: Token) -> None:
+    """Attach the token pair to the response as HttpOnly cookies."""
+    response.headers["Cache-Control"] = "no-store"
     response.set_cookie(
         ACCESS_COOKIE,
         tokens.access_token,
@@ -69,7 +77,6 @@ def browser_session_response(tokens: Token) -> Response:
         httponly=True,
         samesite="lax",
     )
-    return response
 
 
 def clear_browser_session(response: Response) -> None:

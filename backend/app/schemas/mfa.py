@@ -53,9 +53,13 @@ class MfaVerify(BaseSchema):
     code: Code
 
 
-class TotpEnabled(Token):
+class TotpRecoveryCodes(BaseSchema):
     recovery_codes: list[SecretStr]
 
     @field_serializer("recovery_codes", when_used="json")
     def reveal_codes(self, value: list[SecretStr]) -> list[str]:
         return [code.get_secret_value() for code in value]
+
+
+class TotpEnabled(Token, TotpRecoveryCodes):
+    """A bearer session and the recovery codes issued during enrollment."""

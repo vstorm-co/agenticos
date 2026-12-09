@@ -4,7 +4,12 @@ from typing import Any
 
 from fastapi import APIRouter, Request, Response
 
-from app.api.browser_session import COOKIE_RESPONSE, BrowserSessionMode, browser_session_response
+from app.api.browser_session import (
+    COOKIE_RESPONSE,
+    BrowserSessionMode,
+    browser_session_response,
+    set_browser_session,
+)
 from app.api.deps import (
     CurrentSessionId,
     CurrentUser,
@@ -20,6 +25,7 @@ from app.schemas.mfa import (
     TotpDisable,
     TotpEnabled,
     TotpEnrollment,
+    TotpRecoveryCodes,
 )
 from app.schemas.token import MagicLinkToken, Token
 
@@ -54,7 +60,7 @@ async def enroll(
     )
 
 
-@router.post("/totp/confirm", response_model=TotpEnabled)
+@router.post("/totp/confirm", response_model=TotpEnabled | TotpRecoveryCodes)
 async def confirm(
     request: Request,
     response: Response,
@@ -77,11 +83,14 @@ async def confirm(
         mfa_method="totp",
         method="password",
     )
+    if getattr(request.state, "cookie_authenticated", False):
+        set_browser_session(response, tokens)
+        return TotpRecoveryCodes(recovery_codes=codes)
     response.headers["Cache-Control"] = "no-store"
     return TotpEnabled(**tokens.model_dump(), recovery_codes=codes)
 
 
-@router.post("/totp/disable", response_model=Token)
+@router.post("/totp/disable", response_model=Token, responses=COOKIE_RESPONSE)
 async def disable(
     request: Request,
     body: TotpDisable,
@@ -94,12 +103,15 @@ async def disable(
     user = await mfa.disable(
         current_user, session_id, body.password.get_secret_value(), body.code.get_secret_value()
     )
-    return await mfa.tokens(
+    tokens = await mfa.tokens(
         user,
         ip_address=request.client.host if request.client else None,
         user_agent=request.headers.get("User-Agent"),
         method="password",
     )
+    if getattr(request.state, "cookie_authenticated", False):
+        return browser_session_response(tokens)
+    return tokens
 
 
 @router.post("/verify", response_model=MagicLinkToken, responses=COOKIE_RESPONSE)

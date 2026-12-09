@@ -799,7 +799,7 @@ CurrentUser = Annotated[User, Depends(get_current_user)]
 
 async def get_optional_current_user(
     request: Request,
-    token: Annotated[str | None, Depends(oauth2_scheme_optional)],
+    token: RequestAccessToken,
     user_service: UserSvc,
     impersonation: ImpersonationSvc,
     session: SessionSvc,
