@@ -641,6 +641,7 @@ describe("organization settings tabs", () => {
       "Roles",
       "Groups",
       "Directory",
+      "Reports",
       "Budget and approvals",
       "Security",
       "Data retention",

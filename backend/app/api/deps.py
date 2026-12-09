@@ -1053,6 +1053,16 @@ ChannelBindingRequestSvc = Annotated[
     ChannelBindingRequestService, Depends(get_channel_binding_request_service)
 ]
 
+from app.services.content_reports import ContentReportService
+
+
+def get_content_report_service(db: DBSession) -> ContentReportService:
+    """Create ContentReportService instance with database session."""
+    return ContentReportService(db)
+
+
+ContentReportSvc = Annotated[ContentReportService, Depends(get_content_report_service)]
+
 from app.services.agent_trigger import AgentTriggerService
 
 
