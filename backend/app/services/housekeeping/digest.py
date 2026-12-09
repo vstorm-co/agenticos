@@ -304,8 +304,17 @@ class Digest:
         )
 
     async def _organization(self) -> HousekeepingDigestOrganization | None:
-        """What the whole organization has to review, or `None` when there is nothing."""
-        resources = _one_per_resource(await self._service.organization_wide(self.organization_id))
+        """What the whole organization has to review, or `None` when there is nothing.
+
+        A member's personal resources are theirs alone to review, so they are left out.
+        """
+        resources = _one_per_resource(
+            [
+                finding
+                for finding in await self._service.organization_wide(self.organization_id)
+                if finding.owner_user_id is None
+            ]
+        )
         horizon = self.now + KEEPS_AHEAD
         expiring = sum(
             1

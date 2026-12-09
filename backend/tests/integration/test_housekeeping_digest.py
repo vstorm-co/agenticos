@@ -31,6 +31,7 @@ from app.services.housekeeping import Digest, HousekeepingService, organizations
 from app.services.notification_center import NotificationCenterService
 from app.services.notifications import NotificationService
 from tests.integration.test_housekeeping import NOW, Tenant, _days_ago
+from tests.integration.test_housekeeping_access import _secret
 
 pytestmark = pytest.mark.anyio
 
@@ -257,7 +258,7 @@ class TestWhatAMemberIsTold:
         assert "4.5" not in html
         assert "4.5" not in text
 
-    async def test_a_viewer_is_told_of_their_own_watch_and_an_admin_only_counts_it(
+    async def test_a_viewer_is_told_of_their_own_watch_and_an_admin_is_not(
         self, db: AsyncSession, tenant: Tenant
     ) -> None:
         viewer = await tenant.person("viewer")
@@ -275,13 +276,7 @@ class TestWhatAMemberIsTold:
             ("Reviews", "Nobody reads the output")
         ]
         assert mine["organization"] is False
-        admin = await _context(db, tenant.owner)
-        assert admin["wording"] == "housekeeping_digest_org"
-        assert admin["items"] == []
-        assert admin["org_count"] == 1
-        org_types = admin["org_types"]
-        assert isinstance(org_types, list)
-        assert [(kind["label"], kind["count"]) for kind in org_types] == [("Watches", 1)]
+        assert await _digests(db, tenant.owner) == []
 
     async def test_a_snoozed_suggestion_is_left_out(self, db: AsyncSession, tenant: Tenant) -> None:
         member = await tenant.person("member")
@@ -320,6 +315,30 @@ class TestTheOrganizationsPart:
             assert context["org_count"] == 2
             assert context["org_saving"] == "$5.00"
         assert (await _context(db, member))["organization"] is False
+
+    async def test_a_members_personal_resources_are_not_counted(
+        self, db: AsyncSession, tenant: Tenant
+    ) -> None:
+        member = await tenant.person("member")
+        await _unused(tenant, saving="2.00")
+        secret = await _secret(tenant, owner=member, visibility="private")
+        await _finding(
+            tenant,
+            "secret",
+            secret.id,
+            rule="secret_unreferenced",
+            reason="unreferenced",
+            owner=member,
+        )
+
+        await _send(tenant)
+
+        assert (await _context(db, member))["count"] == 1
+        context = await _context(db, tenant.owner)
+        assert context["org_count"] == 1
+        org_types = context["org_types"]
+        assert isinstance(org_types, list)
+        assert [(kind["label"], kind["count"]) for kind in org_types] == [("Agents", 1)]
 
     async def test_keeps_ending_within_a_week_are_counted_and_later_ones_are_not(
         self, db: AsyncSession, tenant: Tenant
