@@ -2,11 +2,13 @@
 
 from typing import Any
 from uuid import UUID, uuid4
+from zoneinfo import ZoneInfo
 
 import pytest
 
 from app.schemas.virtual_table import CellValue, ColumnDef, ColumnTypeName, OptionDef
 from app.services.virtual_tables.conversions import (
+    classify,
     convert,
     convertible,
     number_key,
@@ -181,3 +183,33 @@ def test_an_automatic_number_reads_as_its_key_and_nothing_becomes_one():
     assert convert(431, numbered, column("integer")) == 431
     assert number_key(numbered, 5) == "AOS-5"
     assert not any(convertible(old, "autonumber") for old in ("integer", "text", "number"))
+
+
+@pytest.mark.parametrize(
+    ("value", "zone", "day"),
+    [
+        ("2026-12-09T23:30:00+00:00", "UTC", "2026-12-09"),
+        # Half past eleven at night UTC is already the next day in Warsaw.
+        ("2026-12-09T23:30:00+00:00", "Europe/Warsaw", "2026-12-10"),
+        ("2026-12-10T03:00:00+00:00", "America/New_York", "2026-12-09"),
+    ],
+)
+def test_a_date_and_time_becomes_its_day_where_the_change_is_made(value, zone, day):
+    assert convertible("datetime", "date")
+    assert convert(value, column("datetime"), column("date"), zone=ZoneInfo(zone)) == day
+    assert becomes(value, "datetime", "date") == value[:10]
+
+
+def test_each_value_is_kept_rewritten_or_found_not_to_convert():
+    text, number = column("text"), column("integer")
+    required = column("integer", nullable=False)
+
+    assert classify("42", text, number).fate == "rewritten"
+    assert classify("42", text, number).value == 42
+    assert classify("forty-two", text, number).fate == "unconvertible"
+    assert classify("forty-two", text, number).value is None
+    assert classify(3, number, column("rating")).fate == "unchanged"
+    # A whole number reads as the same number once its column takes fractions.
+    assert classify(1, column("integer"), column("number")).fate == "unchanged"
+    assert classify("  ", text, required).fate == "unconvertible"
+    assert classify("  ", text, number).fate == "rewritten"

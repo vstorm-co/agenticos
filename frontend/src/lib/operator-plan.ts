@@ -48,9 +48,9 @@ function parsed(value: unknown): unknown {
   if (typeof value !== "string") return value;
   try {
     return JSON.parse(value) as unknown;
-  } catch (error) {
-    if (error instanceof SyntaxError) return null;
-    throw error;
+  } catch {
+    // Parsing a string throws only a SyntaxError: text that is not JSON holds no plan.
+    return null;
   }
 }
 

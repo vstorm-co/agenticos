@@ -1240,6 +1240,9 @@ export const qk = {
     // Every `records(tableId, …)` query at once: what a record write invalidates,
     // without also refetching the table itself, its views and its schema versions.
     recordsAll: (tableId: string) => ["tables", tableId, "records"] as const,
+    // What a type change would rewrite: under `recordsAll`, since it counts their values.
+    schemaPreview: (tableId: string, change: unknown) =>
+      ["tables", tableId, "records", "schema-preview", change] as const,
     // The grid's records loaded page after page, and how many match: both under
     // `recordsAll`, so a record write refreshes them with every other listing.
     recordsInfinite: (tableId: string, query: unknown) =>

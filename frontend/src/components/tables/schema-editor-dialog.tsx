@@ -32,7 +32,11 @@ import { DIALOG_BODY, DIALOG_COLUMN, DIALOG_FORM } from "@/lib/dialog-sizes";
 import { fieldProblems, getErrorMessage, schemaDependents } from "@/lib/api-error";
 import { SchemaDependents } from "./schema-dependents";
 import { COLUMN_CONVERSIONS, COLUMN_TYPES, READ_ONLY_TYPES, REFERENCE_TYPES } from "@/types/tables";
-import type { ColumnInput, ColumnTypeName, TableRead } from "@/types/tables";
+import type { ColumnInput, ColumnTypeName, SchemaUpdate, TableRead } from "@/types/tables";
+import { useSchemaPreview } from "@/hooks/use-schema-preview";
+import { readerTimeZone } from "@/lib/calendar-dates";
+import { retypedColumns } from "./column-inputs";
+import { TypeChangeSummary, blockedBy } from "./type-change-summary";
 import { Label } from "@/components/ui/label";
 
 /** An option row, `archived` narrowed to required - see `Row` below. */
@@ -105,11 +109,12 @@ function blankRow(): Row {
 }
 
 /**
- * Add, rename, retype (new columns only), archive/restore and reorder-free
+ * Add, rename, retype, archive/restore and reorder-free
  * edit of a table's columns, submitted as one `SchemaUpdate`.
  *
  * Mirrors what the service actually enforces rather than re-deriving it: a
- * column with an `id` keeps it and cannot change `type`; a column removed from
+ * column with an `id` keeps it and changes `type` only to one its values read
+ * as, with a preview of what the change does to them; a column removed from
  * the submission is archived, never deleted, and the same is true of an option
  * left off a `single_select`/`multi_select` column's list. Both directions
  * hold - `archived: false` on a row already archived on the server is a
@@ -128,7 +133,10 @@ export function SchemaEditorDialog({
   open: boolean;
   onOpenChange: (open: boolean) => void;
   table: TableRead;
-  onSave: (columns: ColumnInput[]) => void;
+  onSave: (
+    columns: ColumnInput[],
+    retyping: Pick<SchemaUpdate, "clear_unconvertible" | "time_zone">,
+  ) => void;
   isSaving: boolean;
   error: unknown;
 }) {
@@ -143,10 +151,39 @@ export function SchemaEditorDialog({
   // before the effect ran.
   const [seededAt, setSeededAt] = useState<string | null>(null);
   const openKey = open ? `${table.id}:${table.schema_version}` : null;
+  const [cleared, setCleared] = useState<ReadonlySet<string>>(new Set());
   if (openKey !== null && openKey !== seededAt) {
     setSeededAt(openKey);
     setRows(toRows(table));
+    setCleared(new Set());
   }
+
+  // Previewed against the saved columns with only the type changes, so a label
+  // being typed neither re-reads every value nor makes the preview invalid.
+  const retypes = new Map(
+    rows.flatMap((row) =>
+      row.id !== undefined &&
+      !row.archived &&
+      row.savedType !== undefined &&
+      row.type !== row.savedType
+        ? [[row.id, row.type] as const]
+        : [],
+    ),
+  );
+  // The query key is compared by value, so rebuilding this each render refetches
+  // only when a type, the table or its version changes.
+  const change: SchemaUpdate | null =
+    retypes.size === 0
+      ? null
+      : {
+          expected_version: table.schema_version,
+          columns: retypedColumns(table.columns, retypes),
+          time_zone: readerTimeZone(),
+        };
+  const preview = useSchemaPreview(table.id, change);
+  const previews = change === null ? [] : (preview.data?.columns ?? []);
+  // A preview that failed does not hold the save back: the save's own refusal says why.
+  const retypeWaiting = change !== null && (preview.isLoading || blockedBy(previews, cleared));
 
   const problems = fieldProblems(error);
   const formulaProblem = useFormulaProblem()(error);
@@ -231,6 +268,15 @@ export function SchemaEditorDialog({
     );
   }
 
+  function setClearedFor(columnId: string, clear: boolean) {
+    setCleared((current) => {
+      const next = new Set(current);
+      if (clear) next.add(columnId);
+      else next.delete(columnId);
+      return next;
+    });
+  }
+
   function submit() {
     onSave(
       rows.map(({ key: _key, savedType, ...column }) => {
@@ -247,6 +293,10 @@ export function SchemaEditorDialog({
           prefix: column.type === "autonumber" && column.prefix ? column.prefix : null,
         };
       }),
+      {
+        clear_unconvertible: [...cleared].filter((columnId) => retypes.has(columnId)),
+        time_zone: readerTimeZone(),
+      },
     );
   }
 
@@ -347,6 +397,16 @@ export function SchemaEditorDialog({
                     )}
                   </p>
                 )}
+                {previews
+                  .filter((item) => item.column_id === row.id)
+                  .map((item) => (
+                    <TypeChangeSummary
+                      key={item.column_id}
+                      preview={item}
+                      cleared={cleared.has(item.column_id)}
+                      onClearedChange={(clear) => setClearedFor(item.column_id, clear)}
+                    />
+                  ))}
                 {problemFor(index, "type") && (
                   <p className="text-destructive text-xs">{problemFor(index, "type")}</p>
                 )}
@@ -525,6 +585,7 @@ export function SchemaEditorDialog({
             onClick={submit}
             disabled={
               isSaving ||
+              retypeWaiting ||
               rows.some((row) => row.type === "autonumber" && !prefixReady(row.prefix ?? ""))
             }
           >

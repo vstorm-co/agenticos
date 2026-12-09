@@ -34,6 +34,7 @@ from pydantic import (
 from app.core.resource_icons import ResourceIconName
 from app.db.models.record_comment import MAX_COMMENT_LENGTH
 from app.schemas.agent import RunRequestRead
+from app.schemas.agent_trigger import valid_time_zone
 
 ColumnTypeName = Literal[
     "text",
@@ -375,6 +376,55 @@ class SchemaUpdate(_Request):
 
     expected_version: int = Field(ge=1)
     columns: list[ColumnInput] = Field(max_length=MAX_COLUMNS)
+    clear_unconvertible: list[UUID] = Field(
+        default_factory=list,
+        max_length=MAX_COLUMNS,
+        description="Columns whose type changes even though some values do not read as the "
+        "new type: those cells are emptied, each record keeping its old value in history. "
+        "Without it such a change is refused, naming how many and one example.",
+    )
+    time_zone: Annotated[str, StringConstraints(max_length=64), AfterValidator(valid_time_zone)] = (
+        Field(
+            default="UTC",
+            description="The IANA time zone a date and time is read in when its column "
+            "becomes a date: the day it falls on there.",
+        )
+    )
+
+
+class ConversionExample(_Schema):
+    before: str = Field(description="The value as it reads now.")
+    after: str | None = Field(
+        description="What it becomes, empty when the cell is emptied; `null` when it cannot "
+        "convert."
+    )
+
+
+class TypeChangePreview(_Schema):
+    """What changing one column's type would do to the values it holds."""
+
+    column_id: UUID
+    label: str
+    from_type: ColumnTypeName
+    to_type: ColumnTypeName
+    unchanged: int = Field(description="Values that read the same in the new type.")
+    rewritten: int = Field(description="Values rewritten into the new type.")
+    unconvertible: int = Field(
+        description="Values that do not read as the new type: refused, or emptied once "
+        "the column is in `clear_unconvertible`."
+    )
+    can_clear: bool = Field(
+        description="Whether those values may be emptied: not when the column is required."
+    )
+    examples: list[ConversionExample] = Field(
+        description="Up to three rewritten values, then up to three that do not convert."
+    )
+
+
+class SchemaPreview(_Schema):
+    """What a schema change would rewrite, read without writing anything."""
+
+    columns: list[TypeChangePreview] = Field(description="One entry per column changing type.")
 
 
 class TableSummary(_Schema):

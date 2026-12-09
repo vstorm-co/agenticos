@@ -1,7 +1,15 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { Archive, ArrowDown, ArrowUp, ChevronDown, EyeOff, Pencil } from "lucide-react";
+import {
+  Archive,
+  ArrowDown,
+  ArrowLeftRight,
+  ArrowUp,
+  ChevronDown,
+  EyeOff,
+  Pencil,
+} from "lucide-react";
 
 import {
   DropdownMenu,
@@ -10,13 +18,20 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui";
-import { UNSORTABLE_TYPES, type ColumnDef, type RecordSort } from "@/types/tables";
+import {
+  COLUMN_CONVERSIONS,
+  UNSORTABLE_TYPES,
+  type ColumnDef,
+  type RecordSort,
+} from "@/types/tables";
 import { ColumnTypeIcon } from "./column-type-icon";
 
 export interface ColumnActions {
   onSort: (sort: RecordSort) => void;
   /** Absent for a caller who may work on the table but not change its columns. */
   onRename?: (column: ColumnDef) => void;
+  /** Absent with `onRename`; offered only for a column whose values read as another type. */
+  onChangeType?: (column: ColumnDef) => void;
   onHide: (column: ColumnDef) => void;
   onArchive?: (column: ColumnDef) => void;
 }
@@ -26,10 +41,10 @@ export interface ColumnActions {
  * the grid is sorted by it, and a menu of what can be done with it.
  *
  * Sorting and hiding change only what this screen shows, until the view is
- * saved. Renaming and archiving change the table for everyone, each as one new
- * schema version - the same one the Columns dialog would write. A column's type
- * is not offered: the service never changes it, since the values stored under
- * it would no longer mean what they did.
+ * saved. Renaming, changing the type and archiving change the table for
+ * everyone, each as one new schema version - the same one the Columns dialog
+ * would write. A type is offered only where the column's values can read as
+ * another, and the change shows what it does to them before it is made.
  */
 export function ColumnHeaderMenu({
   column,
@@ -76,6 +91,11 @@ export function ColumnHeaderMenu({
         {actions.onRename && (
           <DropdownMenuItem onSelect={() => actions.onRename?.(column)}>
             <Pencil className="size-4" /> {t("rename")}
+          </DropdownMenuItem>
+        )}
+        {actions.onChangeType && COLUMN_CONVERSIONS[column.type].length > 0 && (
+          <DropdownMenuItem onSelect={() => actions.onChangeType?.(column)}>
+            <ArrowLeftRight className="size-4" /> {t("changeType")}
           </DropdownMenuItem>
         )}
         <DropdownMenuItem onSelect={() => actions.onHide(column)}>

@@ -14404,7 +14404,7 @@
       "restoreOption": "Restore {option}",
       "archivedHeading": "Archived columns - their values are kept",
       "restore": "Restore",
-      "retype": "Saving turns every value from {from} into {to}. If one does not read as {to}, nothing is saved and the dialog says which.",
+      "retype": "Saving turns every value from {from} into {to}.",
       "retypeToChoice": "Saving turns every value from {from} into {to}: each different value becomes one of its choices.",
       "optionsCount": "{count, plural, one {# option} other {# options}}"
     },
@@ -14680,7 +14680,8 @@
       "readsPlaceholder": "Choose a column of the linked table",
       "prefix": "Prefix",
       "prefixHint": "Optional. Shown before each number, such as {example}.",
-      "prefixInvalid": "Letters and digits only, starting with a letter, at most 10."
+      "prefixInvalid": "Letters and digits only, starting with a letter, at most 10.",
+      "changeType": "Change type"
     },
     "import": {
       "title": "Import records from CSV",
@@ -14966,6 +14967,22 @@
         "failed": "The agent could not write a suggestion.",
         "empty": "The agent answered with nothing to insert."
       }
+    },
+    "typeChange": {
+      "title": "Change the type of {column}",
+      "description": "Every record's value is rewritten as the new type. You see what changes before anything is saved.",
+      "newType": "New type",
+      "pick": "Pick a type",
+      "reading": "Reading the values…",
+      "cancel": "Cancel",
+      "confirm": "Change type",
+      "counts": "{rewritten, plural, =0 {No value is rewritten} one {# value is rewritten} other {# values are rewritten}}, {unchanged, plural, =0 {none stays as it is} one {# stays as it is} other {# stay as they are}}.",
+      "unconvertible": "{count, plural, one {# value does not read as {to}.} other {# values do not read as {to}.}}",
+      "examples": "Examples",
+      "blank": "(empty)",
+      "noReading": "does not convert",
+      "clear": "{count, plural, one {Empty this cell. Its old value stays in the record's history.} other {Empty these # cells. Their old values stay in each record's history.}}",
+      "required": "A required column cannot be emptied. Make it optional first, or fix these values."
     }
   },
   "groups": {

@@ -13692,7 +13692,7 @@
       "restoreOption": "Restaurer {option}",
       "archivedHeading": "Colonnes archivées - leurs valeurs sont conservées",
       "restore": "Restaurer",
-      "retype": "L’enregistrement convertit chaque valeur de {from} en {to}. Si l’une n’est pas lisible comme {to}, rien n’est enregistré et la boîte de dialogue indique laquelle.",
+      "retype": "L'enregistrement convertit chaque valeur de {from} en {to}.",
       "retypeToChoice": "L’enregistrement convertit chaque valeur de {from} en {to} : chaque valeur différente devient l’un de ses choix.",
       "optionsCount": "{count, plural, one {# option} other {# options}}"
     },
@@ -13968,7 +13968,8 @@
       "readsPlaceholder": "Choisir une colonne de la table liée",
       "prefix": "Préfixe",
       "prefixHint": "Facultatif. Affiché avant chaque numéro, par exemple {example}.",
-      "prefixInvalid": "Lettres et chiffres uniquement, en commençant par une lettre, 10 au maximum."
+      "prefixInvalid": "Lettres et chiffres uniquement, en commençant par une lettre, 10 au maximum.",
+      "changeType": "Changer le type"
     },
     "import": {
       "title": "Importer des enregistrements depuis un CSV",
@@ -14254,6 +14255,22 @@
         "failed": "L'agent n'a pas pu rédiger de suggestion.",
         "empty": "L'agent n'a rien renvoyé à insérer."
       }
+    },
+    "typeChange": {
+      "title": "Changer le type de {column}",
+      "description": "La valeur de chaque enregistrement est réécrite dans le nouveau type. Vous voyez ce qui change avant tout enregistrement.",
+      "newType": "Nouveau type",
+      "pick": "Choisir un type",
+      "reading": "Lecture des valeurs…",
+      "cancel": "Annuler",
+      "confirm": "Changer le type",
+      "counts": "{rewritten, plural, =0 {Aucune valeur n'est réécrite} one {# valeur est réécrite} other {# valeurs sont réécrites}}, {unchanged, plural, =0 {aucune ne reste inchangée} one {# reste inchangée} other {# restent inchangées}}.",
+      "unconvertible": "{count, plural, one {# valeur ne se lit pas comme {to}.} other {# valeurs ne se lisent pas comme {to}.}}",
+      "examples": "Exemples",
+      "blank": "(vide)",
+      "noReading": "non convertible",
+      "clear": "{count, plural, one {Vider cette cellule. Son ancienne valeur reste dans l'historique de l'enregistrement.} other {Vider ces # cellules. Leurs anciennes valeurs restent dans l'historique de chaque enregistrement.}}",
+      "required": "Une colonne obligatoire ne peut pas être vidée. Rendez-la d'abord facultative, ou corrigez ces valeurs."
     }
   },
   "groups": {

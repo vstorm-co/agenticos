@@ -109,7 +109,7 @@ export const COLUMN_CONVERSIONS: Record<ColumnTypeName, readonly ColumnTypeName[
   rating: ["text", "long_text", "number", "integer"],
   boolean: ["text", "long_text"],
   date: ["text", "long_text", "datetime"],
-  datetime: ["text", "long_text"],
+  datetime: ["text", "long_text", "date"],
   single_select: ["text", "long_text", "multi_select"],
   multi_select: ["text", "long_text", "single_select"],
   user: ["multi_user"],
@@ -350,6 +350,34 @@ export interface TableUpdate {
 export interface SchemaUpdate {
   expected_version: number;
   columns: ColumnInput[];
+  /** Columns changing type whose values that do not convert are emptied, kept in history. */
+  clear_unconvertible?: string[];
+  /** The IANA zone a date and time is read in when its column becomes a date. */
+  time_zone?: string;
+}
+
+export interface ConversionExample {
+  before: string;
+  /** Empty when the cell is emptied; `null` when the value cannot convert. */
+  after: string | null;
+}
+
+/** What changing one column's type would do to the values it holds. */
+export interface TypeChangePreview {
+  column_id: string;
+  label: string;
+  from_type: ColumnTypeName;
+  to_type: ColumnTypeName;
+  unchanged: number;
+  rewritten: number;
+  unconvertible: number;
+  /** False for a required column, which cannot be emptied. */
+  can_clear: boolean;
+  examples: ConversionExample[];
+}
+
+export interface SchemaPreview {
+  columns: TypeChangePreview[];
 }
 
 export interface RecordFilter {

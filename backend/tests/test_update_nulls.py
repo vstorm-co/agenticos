@@ -59,6 +59,7 @@ from app.db.models.organization import Organization, OrganizationMember
 from app.db.models.organization_assistant import OrganizationAssistant
 from app.db.models.organization_secret import OrganizationSecret
 from app.db.models.project import Project
+from app.db.models.record_comment import RecordComment
 from app.db.models.sandbox_connection import SandboxConnection
 from app.db.models.service_connection import ServiceConnection
 from app.db.models.session import Session
@@ -134,7 +135,13 @@ from app.schemas.table_view import TableViewUpdate
 from app.schemas.task import TaskUpdate
 from app.schemas.user import AdminAddressConfirmationUpdate, UserUpdate
 from app.schemas.user_slash_command import UserSlashCommandUpdate
-from app.schemas.virtual_table import RecordUpdate, SchemaUpdate, TableUpdate
+from app.schemas.virtual_table import (
+    RecordCommentUpdate,
+    RecordUpdate,
+    SchemaUpdate,
+    TablePinsUpdate,
+    TableUpdate,
+)
 from app.schemas.virtual_table_trigger import TableTriggerUpdate
 from app.schemas.watch import WatchUpdate
 from app.schemas.workflow import WorkflowActiveUpdate, WorkflowDraftUpdate, WorkflowUpdate
@@ -217,6 +224,8 @@ UPDATE_TARGETS: dict[type[BaseModel], type[DeclarativeBase] | None] = {
     ProjectUpdate: Project,
     # Selects or clears a flag across the project's workflow membership rows.
     ProjectEntrypointUpdate: None,
+    # Both fields are required: an edit replaces the body and resolves the mentions.
+    RecordCommentUpdate: RecordComment,
     RecordUpdate: None,
     # Both patch keys within Session.push_preferences JSONB, not columns by name.
     PushFocusUpdate: None,
@@ -235,6 +244,8 @@ UPDATE_TARGETS: dict[type[BaseModel], type[DeclarativeBase] | None] = {
     SkillUpdate: Skill,
     SyncSourceUpdate: SyncSource,
     TableUpdate: VirtualTable,
+    # Replaces the caller's pin rows, one per table, in order.
+    TablePinsUpdate: None,
     TableTriggerUpdate: VirtualTableTrigger,
     TableViewUpdate: TableView,
     TriggerUpdate: AgentTrigger,
@@ -364,6 +375,7 @@ class TestEveryUpdateSchemaIsAccountedFor:
             "OrganizationDashboardUpdate",
             "RoleConsoleUpdate",
             "RoutineAccessUpdate",
+            "TablePinsUpdate",
         }
 
 

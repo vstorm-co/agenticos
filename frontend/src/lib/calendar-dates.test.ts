@@ -9,6 +9,7 @@ import {
   fromDayKey,
   localIso,
   rangeOf,
+  readerTimeZone,
   shiftCell,
   startOfWeek,
   stepAnchor,
@@ -100,5 +101,18 @@ describe("calendar dates", () => {
     ]);
     expect(coveredDays("2026-12-03", null, "date", days)).toEqual(["2026-12-03"]);
     expect(coveredDays("2026-12-03", "2026-12-01", "date", days)).toEqual(["2026-12-03"]);
+  });
+});
+
+describe("readerTimeZone", () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  it("is the browser's own zone, and UTC where the browser names none", () => {
+    const resolved = Intl.DateTimeFormat().resolvedOptions();
+    const options = vi.spyOn(Intl.DateTimeFormat.prototype, "resolvedOptions");
+    options.mockReturnValue({ ...resolved, timeZone: "Europe/Warsaw" });
+    expect(readerTimeZone()).toBe("Europe/Warsaw");
+    options.mockReturnValue({ ...resolved, timeZone: "" });
+    expect(readerTimeZone()).toBe("UTC");
   });
 });

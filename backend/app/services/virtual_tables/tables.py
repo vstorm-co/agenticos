@@ -1,9 +1,10 @@
 """Tables and their schemas: create, list, describe, rename, archive, restore, change columns."""
 
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass
-from datetime import UTC, datetime
+from dataclasses import dataclass, field
+from datetime import UTC, datetime, tzinfo
 from uuid import UUID, uuid4
+from zoneinfo import ZoneInfo
 
 from pydantic import TypeAdapter
 from pydantic import ValidationError as PydanticValidationError
@@ -28,10 +29,12 @@ from app.schemas.virtual_table import (
     CellValue,
     ColumnDef,
     ColumnTypeName,
+    ConversionExample,
     OperationKey,
     OptionDef,
     PageHit,
     PageSearch,
+    SchemaPreview,
     SchemaUpdate,
     SchemaVersionList,
     SchemaVersionRead,
@@ -46,12 +49,13 @@ from app.schemas.virtual_table import (
     TableSort,
     TableSummary,
     TableUpdate,
+    TypeChangePreview,
 )
 from app.services.access import TABLE, accessible_ids, visible_resource_ids
 from app.services.sharing import SharingService
 from app.services.task_access import table_audience
 from app.services.virtual_tables._base import Operations
-from app.services.virtual_tables.conversions import convert, option_labels
+from app.services.virtual_tables.conversions import as_text, classify, option_labels
 from app.services.virtual_tables.deadline import ReadDeadline
 from app.services.virtual_tables.dependencies import find_dependents
 from app.services.virtual_tables.exceptions import (
@@ -568,7 +572,15 @@ class TableOperations(Operations):
             await lock_storage(self.db, ctx)
             async with self.db.begin_nested():
                 if change.retyped:
-                    columns = await self._retype(ctx, table, previous, columns, change.retyped)
+                    columns = await self._retype(
+                        ctx,
+                        table,
+                        previous,
+                        columns,
+                        change.retyped,
+                        clear=frozenset(data.clear_unconvertible),
+                        zone=ZoneInfo(data.time_zone),
+                    )
                 for column_id in numbered:
                     await self._number_records(ctx, table, column_id)
                 await enforce_storage(self.db, ctx, table)
@@ -595,28 +607,23 @@ class TableOperations(Operations):
         )
         return self._read(table, columns, can_edit=True)
 
-    async def _retype(
+    async def _plan_retypes(
         self,
-        ctx: AuthContext,
         table: VirtualTable,
         previous: list[ColumnDef],
         columns: list[ColumnDef],
         retyped: frozenset[UUID],
-    ) -> list[ColumnDef]:
-        """Rewrite every record's value of each column whose type changed, or refuse.
+        zone: tzinfo,
+    ) -> list[_Retype]:
+        """What each type change does to every value its column holds, before anything is written.
 
-        All of a change's values are converted before any is written, so a change
-        some value does not survive writes nothing. Text that becomes a choice
-        gains an option for each distinct value it holds. A value the conversion
-        leaves as it was is not written, so its record keeps its revision.
+        Text that becomes a choice gains an option for each distinct value it holds.
 
         Raises:
-            InvalidSchemaError: A value does not read as its column's new type, or
-                text holds more distinct values than a choice column can have.
+            InvalidSchemaError: Text holds more distinct values than a choice column can have.
         """
         before = {column.id: column for column in previous}
-        result = list(columns)
-        rewrites: list[tuple[UUID, list[tuple[UUID, CellValue]], dict[UUID, CellValue]]] = []
+        plans: list[_Retype] = []
         for index, column in enumerate(columns):
             if column.id not in retyped:
                 continue
@@ -626,42 +633,79 @@ class TableOperations(Operations):
             )
             if column.type == "single_select" and old.type in ("text", "long_text"):
                 column = _with_choices(index, column, [value for _record, value in held])
-                result[index] = column
-            converted: list[tuple[UUID, CellValue]] = []
-            earlier: dict[UUID, CellValue] = {}
-            refused: list[CellValue] = []
+            plan = _Retype(index=index, old=old, column=column)
             for record_id, value in held:
-                try:
-                    new = convert(value, old, column)
-                except CellProblem:
-                    refused.append(value)
-                    continue
-                if new is None and not column.nullable:
-                    refused.append(value)
-                    continue
-                # `1 == True`, so a number becoming a checkbox must still be written.
-                if type(new) is type(value) and new == value:
-                    continue
-                converted.append((record_id, new))
-                earlier[record_id] = value
-            if refused:
+                outcome = classify(value, old, column, zone=zone)
+                if outcome.fate == "unchanged":
+                    plan.unchanged += 1
+                elif outcome.fate == "rewritten":
+                    plan.changed.append((record_id, value, outcome.value))
+                else:
+                    plan.refused.append((record_id, value))
+            plans.append(plan)
+        return plans
+
+    async def _retype(
+        self,
+        ctx: AuthContext,
+        table: VirtualTable,
+        previous: list[ColumnDef],
+        columns: list[ColumnDef],
+        retyped: frozenset[UUID],
+        *,
+        clear: frozenset[UUID],
+        zone: tzinfo,
+    ) -> list[ColumnDef]:
+        """Rewrite every record's value of each column whose type changed, or refuse.
+
+        All of a change's values are converted before any is written, so a change
+        some value does not survive writes nothing - unless its column is in `clear`,
+        when those cells are emptied, their old values kept in history. A value the
+        conversion leaves as it was is not written, so its record keeps its revision.
+
+        Raises:
+            InvalidSchemaError: A value does not read as its column's new type and the
+                column is not to be cleared, or is required; or text holds more distinct
+                values than a choice column can have.
+        """
+        plans = await self._plan_retypes(table, previous, columns, retyped, zone)
+        result = list(columns)
+        for plan in plans:
+            result[plan.index] = plan.column
+            if not plan.refused:
+                continue
+            if plan.column.id not in clear:
                 raise InvalidSchemaError(
-                    f"columns.{index}.type",
-                    f"{len(refused)} records hold a value that does not read as {column.type}, "
-                    f"such as {str(refused[0])[:40]!r}. Change them first, or add a new column.",
+                    f"columns.{plan.index}.type",
+                    f"{len(plan.refused)} records hold a value that does not read as "
+                    f"{plan.column.type}, such as {str(plan.refused[0][1])[:40]!r}. Change them "
+                    "first, confirm emptying them, or add a new column.",
                 )
-            rewrites.append((column.id, converted, earlier))
+            if not plan.column.nullable:
+                raise InvalidSchemaError(
+                    f"columns.{plan.index}.type",
+                    f"{len(plan.refused)} records hold a value that does not read as "
+                    f"{plan.column.type}, and a required column cannot be emptied. Make it "
+                    "optional first.",
+                )
         source = (await source_for(self.db, ctx)).stored()
-        for column_id, converted, earlier in rewrites:
+        for plan in plans:
+            written = [
+                *plan.changed,
+                *(
+                    (record_id, value, None)
+                    for record_id, value in (plan.refused if plan.column.id in clear else [])
+                ),
+            ]
             revisions = await virtual_table_repo.rewrite_column(
                 self.db,
                 table_id=table.id,
-                column_id=column_id,
-                values=converted,
+                column_id=plan.column.id,
+                values=[(record_id, new) for record_id, _old, new in written],
                 updated_by=ctx.subject_id,
                 source=source,
             )
-            key = str(column_id)
+            key = str(plan.column.id)
             await virtual_table_repo.add_history_rows(
                 self.db,
                 organization_id=table.organization_id,
@@ -673,13 +717,44 @@ class TableOperations(Operations):
                     (
                         record_id,
                         revisions[record_id],
-                        {key: earlier[record_id]},
-                        {} if value is None else {key: value},
+                        {key: old},
+                        {} if new is None else {key: new},
                     )
-                    for record_id, value in converted
+                    for record_id, old, new in written
                 ],
             )
         return result
+
+    async def preview_schema(
+        self, ctx: AuthContext, table_id: UUID, data: SchemaUpdate
+    ) -> SchemaPreview:
+        """What `update_schema` with `data` would do to the values of each column changing type.
+
+        Read without writing anything, under the same checks the change itself runs
+        first, so a change refused for its columns or its dependents is refused here.
+
+        Raises:
+            SchemaVersionConflictError: `expected_version` is not the current one.
+            InvalidSchemaError: The columns are inconsistent.
+            SchemaDependencyError: Something depends on a column this archives or retypes.
+            AuthorizationError: A task board this caller may work on but not reshape.
+        """
+        table = await self._load_table(ctx, table_id, Perm.TABLES_EDIT)
+        self._ensure_live(table)
+        await self._ensure_manages_board(ctx, table)
+        if data.expected_version != table.schema_version:
+            raise SchemaVersionConflictError(
+                expected_version=data.expected_version, current_version=table.schema_version
+            )
+        previous = await self._columns(table)
+        columns = build_columns(data.columns, previous)
+        await self._check_references(ctx, columns, previous)
+        change = diff(previous, columns)
+        await self._refuse_dependents(ctx, table, column_ids=change.archived | change.retyped)
+        plans = await self._plan_retypes(
+            table, previous, columns, change.retyped, ZoneInfo(data.time_zone)
+        )
+        return SchemaPreview(columns=[_preview(plan) for plan in plans])
 
     async def _number_records(self, ctx: AuthContext, table: VirtualTable, column_id: UUID) -> None:
         """Give each record without a number in this column the next one, oldest first.
@@ -854,6 +929,56 @@ def _check_reading(index: int, column: ColumnDef, target_columns: list[ColumnDef
         raise InvalidSchemaError(where, f"A {column.aggregate} reads a column of numbers")
     if column.aggregate in ("min", "max") and target.type not in _ORDERED:
         raise InvalidSchemaError(where, f"A {column.aggregate} reads a column of numbers or dates")
+
+
+_EXAMPLES = 3
+_EXAMPLE_LENGTH = 80
+
+
+@dataclass
+class _Retype:
+    """One column's type change, worked out value by value before anything is written."""
+
+    index: int
+    old: ColumnDef
+    column: ColumnDef
+    unchanged: int = 0
+    #: Each rewritten record, with the value it held and the one it takes.
+    changed: list[tuple[UUID, CellValue, CellValue]] = field(default_factory=list)
+    #: Each record whose value does not read as the new type, with that value.
+    refused: list[tuple[UUID, CellValue]] = field(default_factory=list)
+
+
+def _shown(value: CellValue, column: ColumnDef) -> str:
+    if value is None:
+        return ""
+    try:
+        text = as_text(value, column)
+    except CellProblem:
+        text = str(value)
+    return text[:_EXAMPLE_LENGTH]
+
+
+def _preview(plan: _Retype) -> TypeChangePreview:
+    rewritten = [
+        ConversionExample(before=_shown(old, plan.old), after=_shown(new, plan.column))
+        for _record, old, new in plan.changed[:_EXAMPLES]
+    ]
+    unconvertible = [
+        ConversionExample(before=_shown(value, plan.old), after=None)
+        for _record, value in plan.refused[:_EXAMPLES]
+    ]
+    return TypeChangePreview(
+        column_id=plan.column.id,
+        label=plan.column.label,
+        from_type=plan.old.type,
+        to_type=plan.column.type,
+        unchanged=plan.unchanged,
+        rewritten=len(plan.changed),
+        unconvertible=len(plan.refused),
+        can_clear=plan.column.nullable,
+        examples=[*rewritten, *unconvertible],
+    )
 
 
 def _with_choices(index: int, column: ColumnDef, values: list[CellValue]) -> ColumnDef:

@@ -14288,7 +14288,7 @@
       "restoreOption": "Restaurar {option}",
       "archivedHeading": "Colunas arquivadas - seus valores são mantidos",
       "restore": "Restaurar",
-      "retype": "Ao salvar, cada valor de {from} será convertido em {to}. Se algum valor não puder ser lido como {to}, nada é salvo e o diálogo indica qual é.",
+      "retype": "Ao salvar, cada valor de {from} é convertido em {to}.",
       "retypeToChoice": "Ao salvar, cada valor de {from} será convertido em {to}: cada valor diferente se torna uma das opções.",
       "optionsCount": "{count, plural, one {# opção} other {# opções}}"
     },
@@ -14564,7 +14564,8 @@
       "readsPlaceholder": "Escolha uma coluna da tabela vinculada",
       "prefix": "Prefixo",
       "prefixHint": "Opcional. Aparece antes de cada número, como {example}.",
-      "prefixInvalid": "Apenas letras e números, começando com uma letra, no máximo 10."
+      "prefixInvalid": "Apenas letras e números, começando com uma letra, no máximo 10.",
+      "changeType": "Alterar tipo"
     },
     "import": {
       "title": "Importar registros de CSV",
@@ -14850,6 +14851,22 @@
         "failed": "O agente não conseguiu escrever uma sugestão.",
         "empty": "O agente não retornou nada para inserir."
       }
+    },
+    "typeChange": {
+      "title": "Alterar o tipo de {column}",
+      "description": "O valor de cada registro é reescrito no novo tipo. Você vê o que muda antes de salvar qualquer coisa.",
+      "newType": "Novo tipo",
+      "pick": "Escolha um tipo",
+      "reading": "Lendo os valores…",
+      "cancel": "Cancelar",
+      "confirm": "Alterar tipo",
+      "counts": "{rewritten, plural, =0 {Nenhum valor é reescrito} one {# valor é reescrito} other {# valores são reescritos}}, {unchanged, plural, =0 {nenhum fica como está} one {# fica como está} other {# ficam como estão}}.",
+      "unconvertible": "{count, plural, one {# valor não pode ser lido como {to}.} other {# valores não podem ser lidos como {to}.}}",
+      "examples": "Exemplos",
+      "blank": "(vazio)",
+      "noReading": "não converte",
+      "clear": "{count, plural, one {Esvaziar esta célula. O valor antigo fica no histórico do registro.} other {Esvaziar estas # células. Os valores antigos ficam no histórico de cada registro.}}",
+      "required": "Uma coluna obrigatória não pode ser esvaziada. Torne-a opcional primeiro ou corrija esses valores."
     }
   },
   "groups": {

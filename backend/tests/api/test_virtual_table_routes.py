@@ -37,6 +37,7 @@ from app.schemas.virtual_table import (
     RecordRead,
     RecordRevisionList,
     RecordSource,
+    SchemaPreview,
     TableList,
     TablePins,
     TableRead,
@@ -115,6 +116,7 @@ def service() -> MagicMock:
         archive_table=AsyncMock(return_value=_table()),
         unarchive_table=AsyncMock(return_value=_table()),
         update_schema=AsyncMock(return_value=_table()),
+        preview_schema=AsyncMock(return_value=SchemaPreview(columns=[])),
         list_schema_versions=AsyncMock(return_value={"items": []}),
         list_records=AsyncMock(return_value=RecordList(items=[], skip=0, limit=50, has_more=False)),
         count_records=AsyncMock(return_value=RecordCount(count=3, capped=False)),
@@ -230,6 +232,7 @@ async def test_a_table_starts_from_a_template_and_the_templates_are_listed(clien
         "roadmap",
         "crm",
         "meeting_notes",
+        "sprint",
     }
     assert started.status_code == 201
     assert templates.create.await_args.args[1] == "roadmap"
@@ -371,6 +374,19 @@ async def test_the_per_table_routes_answer_with_the_table(client):
 
     assert [r.status_code for r in responses] == [200, 200, 200, 200, 200]
     assert versions.json() == {"items": []}
+
+
+async def test_a_schema_preview_reads_the_same_body_and_its_time_zone(client, service):
+    body = {"expected_version": 1, "columns": [], "time_zone": "Europe/Warsaw"}
+    async with client() as http:
+        preview = await http.post(_url(f"/{_TABLE}/schema/preview"), json=body)
+        unknown = await http.post(
+            _url(f"/{_TABLE}/schema/preview"), json={**body, "time_zone": "Mars/Base"}
+        )
+
+    assert preview.status_code == 200 and preview.json() == {"columns": []}
+    assert service.preview_schema.await_args.args[2].time_zone == "Europe/Warsaw"
+    assert unknown.status_code == 422
 
 
 async def test_creating_a_record_is_a_201_and_passes_the_operation_key_through(client, service):
@@ -772,6 +788,7 @@ def test_the_openapi_document_lists_403_on_the_gated_routes_and_only_on_them():
         (f"{prefix}/{{table_id}}/archive", "post"),
         (f"{prefix}/{{table_id}}/unarchive", "post"),
         (f"{prefix}/{{table_id}}/schema", "put"),
+        (f"{prefix}/{{table_id}}/schema/preview", "post"),
         (f"{prefix}/{{table_id}}/triggers/{{trigger_id}}", "patch"),
         (f"{prefix}/{{table_id}}/views/{{view_id}}", "patch"),
         (f"{prefix}/{{table_id}}/views/{{view_id}}", "delete"),

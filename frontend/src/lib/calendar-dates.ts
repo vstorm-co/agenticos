@@ -14,6 +14,11 @@ export type DateKind = "date" | "datetime";
 
 const pad = (value: number) => String(value).padStart(2, "0");
 
+/** The viewer's IANA time zone, as the server reads a local day in. */
+export function readerTimeZone(): string {
+  return Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
+}
+
 /** The viewer's local day of `date`. */
 export function dayKey(date: Date): string {
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;

@@ -14365,7 +14365,7 @@
       "restoreOption": "Khôi phục {option}",
       "archivedHeading": "Các cột đã lưu trữ - giá trị của chúng được giữ lại",
       "restore": "Khôi phục",
-      "retype": "Việc lưu sẽ chuyển mọi giá trị từ {from} sang {to}. Nếu một giá trị không đọc được là {to}, sẽ không có gì được lưu và hộp thoại sẽ cho biết giá trị nào.",
+      "retype": "Khi lưu, mọi giá trị sẽ chuyển từ {from} sang {to}.",
       "retypeToChoice": "Việc lưu sẽ chuyển mọi giá trị từ {from} sang {to}: mỗi giá trị khác nhau trở thành một lựa chọn.",
       "optionsCount": "{count, plural, other {# tuỳ chọn}}"
     },
@@ -14641,7 +14641,8 @@
       "readsPlaceholder": "Chọn một cột của bảng được liên kết",
       "prefix": "Tiền tố",
       "prefixHint": "Không bắt buộc. Hiển thị trước mỗi số, ví dụ {example}.",
-      "prefixInvalid": "Chỉ chữ và số, bắt đầu bằng chữ, tối đa 10 ký tự."
+      "prefixInvalid": "Chỉ chữ và số, bắt đầu bằng chữ, tối đa 10 ký tự.",
+      "changeType": "Đổi kiểu"
     },
     "import": {
       "title": "Nhập bản ghi từ CSV",
@@ -14927,6 +14928,22 @@
         "failed": "Agent không thể viết đề xuất.",
         "empty": "Agent không trả về nội dung nào để chèn."
       }
+    },
+    "typeChange": {
+      "title": "Đổi kiểu của {column}",
+      "description": "Giá trị của mỗi bản ghi được ghi lại theo kiểu mới. Bạn sẽ thấy những gì thay đổi trước khi lưu.",
+      "newType": "Kiểu mới",
+      "pick": "Chọn một kiểu",
+      "reading": "Đang đọc các giá trị…",
+      "cancel": "Hủy",
+      "confirm": "Đổi kiểu",
+      "counts": "{rewritten, plural, =0 {Không giá trị nào được ghi lại} other {# giá trị được ghi lại}}, {unchanged, plural, =0 {không giá trị nào giữ nguyên} other {# giá trị giữ nguyên}}.",
+      "unconvertible": "{count, plural, other {# giá trị không đọc được dưới dạng {to}.}}",
+      "examples": "Ví dụ",
+      "blank": "(trống)",
+      "noReading": "không chuyển được",
+      "clear": "{count, plural, other {Xóa trống # ô này. Giá trị cũ vẫn nằm trong lịch sử của bản ghi.}}",
+      "required": "Không thể xóa trống một cột bắt buộc. Hãy đặt cột là không bắt buộc trước, hoặc sửa các giá trị này."
     }
   },
   "groups": {

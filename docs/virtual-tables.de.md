@@ -1,5 +1,5 @@
 ---
-source_sha: "c2c5c03d95e7"
+source_sha: "a482fb4af2db"
 ---
 
 # Virtual Tables { #virtual-tables }
@@ -270,15 +270,24 @@ Der Service gleicht sie mit den aktuellen Spalten ab:
   zu Text; Text wird zu einer Zahl, einem Ja/Nein, einem Datum oder einer
   Einfachauswahl, wenn er eines sagt - eine Auswahl erhält je unterschiedlichem Wert
   eine Option; eine ganze Zahl wird zur Zahl und zurück, wenn sie ganz ist; ein Datum
-  wird zu Datum und Uhrzeit; eine Auswahl wird zu mehreren und zurück, wenn es eine
-  ist. Jede andere Änderung wird abgelehnt, ebenso eine, die ein Wert nicht übersteht -
-  mit Anzahl und Beispiel, und nichts wird geschrieben. Was die Spalte verwendet, lehnt
-  sie wie eine Archivierung ab. Ein Datensatz, dessen Wert sich im neuen Typ anders
-  liest, erhält eine neue Revision, sodass eine Bearbeitung gegen den alten Wert ein
-  Konflikt ist, und sein Verlauf hält die Änderung unter der Person fest, die sie
-  vorgenommen hat; ein Wert, den die Änderung nicht berührt, lässt die Revision seines
-  Datensatzes unverändert. Eine Typänderung löst keinen [Trigger](#triggers) aus: Eine
-  Schemaänderung startet nicht für jeden Datensatz einen Workflow.
+  wird zu Datum und Uhrzeit, und Datum und Uhrzeit werden zu dem Tag, auf den sie in
+  `time_zone` fallen, einer IANA-Zeitzone mit `UTC` als Vorgabe; eine Auswahl wird zu
+  mehreren und zurück, wenn es eine ist. Jede andere Änderung wird abgelehnt.
+- Eine Änderung, die ein Wert nicht übersteht, wird mit Anzahl und Beispiel abgelehnt,
+  und nichts wird geschrieben - es sei denn, die `id` der Spalte steht in
+  `clear_unconvertible`. Dann werden diese Zellen geleert, und der Verlauf jedes
+  Datensatzes behält den Wert, den er hatte. Eine Pflichtspalte wird nie geleert:
+  Machen Sie sie zuerst optional. `POST /tables/{id}/schema/preview` nimmt denselben
+  Inhalt entgegen und schreibt nichts. Für jede Spalte, deren Typ sich ändert, nennt es,
+  wie viele Werte bleiben, neu geschrieben werden und sich nicht umwandeln lassen, mit
+  bis zu drei Beispielen je Art und `can_clear`.
+- Was die Spalte verwendet, lehnt eine Typänderung ab wie eine Archivierung. Ein
+  Datensatz, dessen Wert sich im neuen Typ anders liest, erhält eine neue Revision,
+  sodass eine Bearbeitung gegen den alten Wert ein Konflikt ist, und sein Verlauf hält
+  die Änderung unter der Person fest, die sie vorgenommen hat; ein Wert, den die
+  Änderung nicht berührt, lässt die Revision seines Datensatzes unverändert. Eine
+  Typänderung löst keinen [Trigger](#triggers) aus: Eine Schemaänderung startet nicht
+  für jeden Datensatz einen Workflow.
 - Text wird zu einer `email`-, `url`-, `phone`- oder `rating`-Spalte, wenn jeder Wert
   sich so liest, und eine Zahl wird zu einer Bewertung, wenn sie eine ganze Zahl von 1
   bis 5 ist. Jede davon wird wieder zu Text, eine Bewertung auch zu einer Zahl.
@@ -507,8 +516,15 @@ wieder zeigt; **Save view** speichert beides. **Rename** und **Archive column** 
 Tabelle für alle, jeweils als dieselbe neue Schemaversion, die der Dialog Columns
 schreiben würde, und eine Archivierung von etwas, das noch verwendet wird,
 wird abgelehnt, mit den Workflows, Ansichten und Triggern im Dialog. Das **+** nach der letzten Spalte fügt eine hinzu,
-anfangs optional. Der Typ einer Spalte ändert sich in **Columns**, in die Typen, in
-die sich ihre Werte umwandeln lassen.
+anfangs optional.
+
+**Change type** bietet nur die Typen an, in die sich die Werte der
+Spalte umwandeln lassen, und zeigt die Folgen, bevor etwas gespeichert wird: wie viele
+Werte neu geschrieben werden und unverändert bleiben, einige Beispiele und wie viele
+sich nicht umwandeln lassen. Diese werden erst geleert, wenn das Kästchen darunter
+angehakt ist, und eine Pflichtspalte, die solche Werte enthält, behält ihren Typ, bis
+sie optional ist. **Columns** zeigt dieselbe Vorschau unter jeder Spalte, deren Typ
+sich ändert.
 
 In **Columns** macht **Required** eine Spalte zur Pflicht, und eine archivierte Spalte
 wandert unter **Archived columns**, wo **Restore** sie samt ihren Werten

@@ -15189,7 +15189,7 @@
       "restoreOption": "Przywróć {option}",
       "archivedHeading": "Zarchiwizowane kolumny - ich wartości zostają",
       "restore": "Przywróć",
-      "retype": "Zapis zamieni każdą wartość z {from} na {to}. Jeśli któraś nie da się odczytać jako {to}, nic nie zostanie zapisane, a okno powie, która.",
+      "retype": "Zapis zamienia każdą wartość z typu {from} na {to}.",
       "retypeToChoice": "Zapis zamieni każdą wartość z {from} na {to}: każda inna wartość stanie się jedną z opcji.",
       "optionsCount": "{count, plural, one {# opcja} few {# opcje} other {# opcji}}"
     },
@@ -15465,7 +15465,8 @@
       "readsPlaceholder": "Wybierz kolumnę powiązanej tabeli",
       "prefix": "Prefiks",
       "prefixHint": "Opcjonalny. Wyświetlany przed każdym numerem, np. {example}.",
-      "prefixInvalid": "Tylko litery i cyfry, zaczynając od litery, najwyżej 10."
+      "prefixInvalid": "Tylko litery i cyfry, zaczynając od litery, najwyżej 10.",
+      "changeType": "Zmień typ"
     },
     "import": {
       "title": "Import rekordów z CSV",
@@ -15751,6 +15752,22 @@
         "failed": "Agent nie zdołał napisać propozycji.",
         "empty": "Agent nie zwrócił nic do wstawienia."
       }
+    },
+    "typeChange": {
+      "title": "Zmień typ kolumny {column}",
+      "description": "Wartość każdego rekordu zostanie zapisana w nowym typie. Zanim cokolwiek zapiszesz, zobaczysz, co się zmieni.",
+      "newType": "Nowy typ",
+      "pick": "Wybierz typ",
+      "reading": "Odczytywanie wartości…",
+      "cancel": "Anuluj",
+      "confirm": "Zmień typ",
+      "counts": "{rewritten, plural, =0 {Żadna wartość nie zostanie przepisana} one {# wartość zostanie przepisana} few {# wartości zostaną przepisane} many {# wartości zostanie przepisanych} other {# wartości zostanie przepisanych}}, {unchanged, plural, =0 {żadna nie zostaje bez zmian} one {# zostaje bez zmian} few {# zostają bez zmian} many {# zostaje bez zmian} other {# zostaje bez zmian}}.",
+      "unconvertible": "{count, plural, one {# wartości nie da się odczytać jako {to}.} few {# wartości nie da się odczytać jako {to}.} many {# wartości nie da się odczytać jako {to}.} other {# wartości nie da się odczytać jako {to}.}}",
+      "examples": "Przykłady",
+      "blank": "(puste)",
+      "noReading": "nie da się przekształcić",
+      "clear": "{count, plural, one {Wyczyść tę komórkę. Jej poprzednia wartość zostanie w historii rekordu.} few {Wyczyść te # komórki. Ich poprzednie wartości zostaną w historii rekordów.} many {Wyczyść tych # komórek. Ich poprzednie wartości zostaną w historii rekordów.} other {Wyczyść te # komórki. Ich poprzednie wartości zostaną w historii rekordów.}}",
+      "required": "Wymaganej kolumny nie można wyczyścić. Najpierw ustaw ją jako opcjonalną albo popraw te wartości."
     }
   },
   "groups": {

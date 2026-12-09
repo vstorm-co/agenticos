@@ -2,6 +2,15 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
   archiveTable,
+  askForRecordDraft,
+  createRecordComment,
+  deleteRecordComment,
+  getRecordLinkedFrom,
+  getRunRequest,
+  listRecordComments,
+  listRecordRevisions,
+  restoreRecordRevision,
+  updateRecordComment,
   getTableAssignees,
   countRecords,
   uploadTableImage,
@@ -17,7 +26,12 @@ import {
   listSchemaVersions,
   listTables,
   listAllTables,
+  listTablePins,
+  listTableTemplates,
+  previewSchema,
   queryRecords,
+  replaceTablePins,
+  searchTablePages,
   unarchiveTable,
   updateRecord,
   updateSchema,
@@ -110,6 +124,76 @@ it("updateSchema puts the full column list", async () => {
     expected_version: 1,
     columns: [],
   });
+});
+
+it("searchTablePages asks for pages by title, ten unless told otherwise", async () => {
+  vi.mocked(apiClient.get).mockResolvedValue({ items: [] });
+  await searchTablePages("plan");
+  await searchTablePages("plan", 3);
+  expect(apiClient.get).toHaveBeenCalledWith("/tables/pages", {
+    params: { search: "plan", limit: "10" },
+  });
+  expect(apiClient.get).toHaveBeenLastCalledWith("/tables/pages", {
+    params: { search: "plan", limit: "3" },
+  });
+});
+
+it("lists the templates and the caller's pins, and replaces the pins in order", async () => {
+  vi.mocked(apiClient.get).mockResolvedValue({ items: [] });
+  vi.mocked(apiClient.put).mockResolvedValue({ items: [] });
+  await listTableTemplates();
+  await listTablePins();
+  await replaceTablePins(["t2", "t1"]);
+  expect(apiClient.get).toHaveBeenCalledWith("/tables/templates");
+  expect(apiClient.get).toHaveBeenCalledWith("/tables/pins");
+  expect(apiClient.put).toHaveBeenCalledWith("/tables/pins", { table_ids: ["t2", "t1"] });
+});
+
+it("reads and restores a record's history", async () => {
+  vi.mocked(apiClient.get).mockResolvedValue({ items: [] });
+  vi.mocked(apiClient.post).mockResolvedValue({ id: "r1" });
+  await listRecordRevisions("t1", "r1");
+  await restoreRecordRevision("t1", "r1", 3, 5);
+  expect(apiClient.get).toHaveBeenCalledWith("/tables/t1/records/r1/revisions?limit=50");
+  expect(apiClient.post).toHaveBeenCalledWith("/tables/t1/records/r1/revisions/3/restore", {
+    expected_revision: 5,
+  });
+});
+
+it("lists, writes, edits and deletes a record's comments", async () => {
+  vi.mocked(apiClient.get).mockResolvedValue({ items: [] });
+  vi.mocked(apiClient.post).mockResolvedValue({});
+  vi.mocked(apiClient.patch).mockResolvedValue({});
+  vi.mocked(apiClient.delete).mockResolvedValue(undefined);
+  const body = { body: "Looks right", mentions: [] };
+  await listRecordComments("t1", "r1");
+  await createRecordComment("t1", "r1", body);
+  await updateRecordComment("t1", "r1", "c1", body);
+  await deleteRecordComment("t1", "r1", "c1");
+  expect(apiClient.get).toHaveBeenCalledWith("/tables/t1/records/r1/comments?limit=200");
+  expect(apiClient.post).toHaveBeenCalledWith("/tables/t1/records/r1/comments", body);
+  expect(apiClient.patch).toHaveBeenCalledWith("/tables/t1/records/r1/comments/c1", body);
+  expect(apiClient.delete).toHaveBeenCalledWith("/tables/t1/records/r1/comments/c1");
+});
+
+it("queues a draft, polls its run, and reads what links to a record", async () => {
+  vi.mocked(apiClient.post).mockResolvedValue({ id: "q1" });
+  vi.mocked(apiClient.get).mockResolvedValue({ id: "q1" });
+  const draft = { agent_id: "a1", column_id: "c1", instruction: "Summarize" };
+  await askForRecordDraft("t1", "r1", draft as Parameters<typeof askForRecordDraft>[2]);
+  await getRunRequest("q1");
+  await getRecordLinkedFrom("t1", "r1");
+  expect(apiClient.post).toHaveBeenCalledWith("/tables/t1/records/r1/drafts", draft);
+  expect(apiClient.get).toHaveBeenCalledWith("/run-requests/q1");
+  expect(apiClient.get).toHaveBeenCalledWith("/tables/t1/records/r1/linked-from");
+});
+
+it("previewSchema posts the change it would make, and can be cancelled", async () => {
+  vi.mocked(apiClient.post).mockResolvedValue({ columns: [] });
+  const signal = new AbortController().signal;
+  const change = { expected_version: 2, columns: [], time_zone: "Europe/Warsaw" };
+  await expect(previewSchema("t1", change, signal)).resolves.toEqual({ columns: [] });
+  expect(apiClient.post).toHaveBeenCalledWith("/tables/t1/schema/preview", change, { signal });
 });
 
 it("queryRecords posts the typed query", async () => {

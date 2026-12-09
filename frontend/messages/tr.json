@@ -1994,7 +1994,7 @@
       "restoreOption": "{option} seçeneğini geri yükle",
       "archivedHeading": "Arşivlenen sütunlar - değerleri saklanır",
       "restore": "Geri yükle",
-      "retype": "Kaydedildiğinde {from} türündeki her değer {to} türüne dönüştürülür. Değerlerden biri {to} olarak okunamazsa hiçbir şey kaydedilmez ve hangi değerin sorun çıkardığı belirtilir.",
+      "retype": "Kaydetmek her değeri {from} türünden {to} türüne dönüştürür.",
       "retypeToChoice": "Kaydedildiğinde {from} türündeki her değer {to} türüne dönüştürülür: birbirinden farklı her değer seçeneklerden biri olur.",
       "optionsCount": "{count, plural, one {# seçenek} other {# seçenek}}"
     },
@@ -2270,7 +2270,8 @@
       "readsPlaceholder": "Bağlantılı tablodan bir sütun seçin",
       "prefix": "Önek",
       "prefixHint": "İsteğe bağlı. Her numaranın önünde gösterilir, örneğin {example}.",
-      "prefixInvalid": "Yalnızca harf ve rakam, harfle başlayarak, en fazla 10."
+      "prefixInvalid": "Yalnızca harf ve rakam, harfle başlayarak, en fazla 10.",
+      "changeType": "Türü değiştir"
     },
     "import": {
       "title": "CSV dosyasından kayıt içe aktar",
@@ -2554,6 +2555,22 @@
         "failed": "Ajan bir öneri yazamadı.",
         "empty": "Ajan eklenecek bir şey döndürmedi."
       }
+    },
+    "typeChange": {
+      "title": "{column} sütununun türünü değiştir",
+      "description": "Her kaydın değeri yeni türde yeniden yazılır. Bir şey kaydedilmeden önce neyin değişeceğini görürsünüz.",
+      "newType": "Yeni tür",
+      "pick": "Bir tür seçin",
+      "reading": "Değerler okunuyor…",
+      "cancel": "İptal",
+      "confirm": "Türü değiştir",
+      "counts": "{rewritten, plural, =0 {Hiçbir değer yeniden yazılmıyor} one {# değer yeniden yazılıyor} other {# değer yeniden yazılıyor}}, {unchanged, plural, =0 {hiçbiri olduğu gibi kalmıyor} one {# değer olduğu gibi kalıyor} other {# değer olduğu gibi kalıyor}}.",
+      "unconvertible": "{count, plural, one {# değer {to} olarak okunamıyor.} other {# değer {to} olarak okunamıyor.}}",
+      "examples": "Örnekler",
+      "blank": "(boş)",
+      "noReading": "dönüştürülemiyor",
+      "clear": "{count, plural, one {Bu hücreyi boşalt. Eski değeri kaydın geçmişinde kalır.} other {Bu # hücreyi boşalt. Eski değerleri her kaydın geçmişinde kalır.}}",
+      "required": "Zorunlu bir sütun boşaltılamaz. Önce isteğe bağlı yapın ya da bu değerleri düzeltin."
     }
   },
   "artifacts": {

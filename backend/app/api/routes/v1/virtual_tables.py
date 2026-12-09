@@ -89,6 +89,7 @@ from app.schemas.virtual_table import (
     RecordSource,
     RecordUpdate,
     RecordUpsert,
+    SchemaPreview,
     SchemaUpdate,
     SchemaVersionList,
     SortDirection,
@@ -351,8 +352,25 @@ async def unarchive_table(table_id: UUID, service: VirtualTableSvc, ctx: Auth) -
 async def change_schema(
     table_id: UUID, data: SchemaUpdate, service: VirtualTableSvc, ctx: Auth
 ) -> Any:
-    """Append the next schema version from the full list of columns the table should have."""
+    """Append the next schema version from the full list of columns the table should have.
+
+    A column whose type changes rewrites the values it holds. One holding values that
+    do not read as the new type is refused unless it is in `clear_unconvertible`, which
+    empties those cells, each record keeping its old value in history.
+    """
     return await service.update_schema(ctx, table_id, data)
+
+
+@router.post("/{table_id}/schema/preview", response_model=SchemaPreview, responses=_BOARD_REFUSALS)
+async def preview_schema(
+    table_id: UUID, data: SchemaUpdate, service: VirtualTableSvc, ctx: Auth
+) -> Any:
+    """What `PUT /schema` with the same body would do to each column changing type.
+
+    Counts the values that stay, are rewritten and do not convert, with a few
+    examples, and writes nothing. Needs the same edit right as the change itself.
+    """
+    return await service.preview_schema(ctx, table_id, data)
 
 
 @router.get("/{table_id}/schema-versions", response_model=SchemaVersionList, responses=_REFUSALS)

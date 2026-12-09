@@ -14010,7 +14010,7 @@
       "restoreOption": "{option} wiederherstellen",
       "archivedHeading": "Archivierte Spalten - ihre Werte bleiben erhalten",
       "restore": "Wiederherstellen",
-      "retype": "Beim Speichern wird jeder Wert von {from} zu {to}. Lässt sich einer nicht als {to} lesen, wird nichts gespeichert, und der Dialog sagt, welcher.",
+      "retype": "Beim Speichern wird jeder Wert von {from} in {to} umgewandelt.",
       "retypeToChoice": "Beim Speichern wird jeder Wert von {from} zu {to}: Jeder unterschiedliche Wert wird zu einer seiner Optionen.",
       "optionsCount": "{count, plural, one {# Option} other {# Optionen}}"
     },
@@ -14286,7 +14286,8 @@
       "readsPlaceholder": "Spalte der verknüpften Tabelle wählen",
       "prefix": "Präfix",
       "prefixHint": "Optional. Wird vor jeder Nummer angezeigt, z. B. {example}.",
-      "prefixInvalid": "Nur Buchstaben und Ziffern, beginnend mit einem Buchstaben, höchstens 10."
+      "prefixInvalid": "Nur Buchstaben und Ziffern, beginnend mit einem Buchstaben, höchstens 10.",
+      "changeType": "Typ ändern"
     },
     "import": {
       "title": "Datensätze aus CSV importieren",
@@ -14572,6 +14573,22 @@
         "failed": "Der Agent konnte keinen Vorschlag schreiben.",
         "empty": "Der Agent hat nichts zum Einfügen geliefert."
       }
+    },
+    "typeChange": {
+      "title": "Typ von {column} ändern",
+      "description": "Der Wert jedes Datensatzes wird im neuen Typ neu geschrieben. Sie sehen die Änderungen, bevor etwas gespeichert wird.",
+      "newType": "Neuer Typ",
+      "pick": "Typ auswählen",
+      "reading": "Werte werden gelesen…",
+      "cancel": "Abbrechen",
+      "confirm": "Typ ändern",
+      "counts": "{rewritten, plural, =0 {Kein Wert wird umgeschrieben} one {# Wert wird umgeschrieben} other {# Werte werden umgeschrieben}}, {unchanged, plural, =0 {keiner bleibt unverändert} one {# bleibt unverändert} other {# bleiben unverändert}}.",
+      "unconvertible": "{count, plural, one {# Wert lässt sich nicht als {to} lesen.} other {# Werte lassen sich nicht als {to} lesen.}}",
+      "examples": "Beispiele",
+      "blank": "(leer)",
+      "noReading": "nicht umwandelbar",
+      "clear": "{count, plural, one {Diese Zelle leeren. Der alte Wert bleibt im Verlauf des Datensatzes.} other {Diese # Zellen leeren. Die alten Werte bleiben im Verlauf der Datensätze.}}",
+      "required": "Eine Pflichtspalte kann nicht geleert werden. Machen Sie sie zuerst optional oder korrigieren Sie diese Werte."
     }
   },
   "groups": {

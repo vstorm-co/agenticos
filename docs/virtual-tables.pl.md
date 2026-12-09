@@ -1,5 +1,5 @@
 ---
-source_sha: "c2c5c03d95e7"
+source_sha: "a482fb4af2db"
 ---
 
 # Virtual Tables { #virtual-tables }
@@ -255,10 +255,19 @@ ją z bieżącymi kolumnami:
   wartości**, a zmiana przepisuje wartość w każdym rekordzie. Każda wartość staje się
   tekstem; tekst staje się liczbą, tak/nie, datą albo pojedynczym wyborem, gdy to
   mówi - wybór dostaje opcję na każdą inną wartość; liczba całkowita staje się liczbą
-  i z powrotem, gdy jest całkowita; data staje się datą z czasem; jeden wybór staje się
-  kilkoma i z powrotem, gdy jest jeden. Każda inna zmiana jest odrzucana, podobnie jak
-  taka, której któraś wartość nie przetrwa - z liczbą i przykładem, a nic nie zostaje
-  zapisane. Coś, co używa kolumny, odrzuca zmianę tak jak archiwizację. Rekord, którego
+  i z powrotem, gdy jest całkowita; data staje się datą z czasem, a data z czasem
+  staje się dniem, na który przypada w strefie `time_zone` (strefa IANA, domyślnie
+  `UTC`); jeden wybór staje się kilkoma i z powrotem, gdy jest jeden. Każda inna
+  zmiana jest odrzucana.
+- Zmiana, której któraś wartość nie przetrwa, jest odrzucana z liczbą i przykładem, a
+  nic nie zostaje zapisane - chyba że `id` kolumny jest w `clear_unconvertible`. Wtedy
+  te komórki zostają wyczyszczone, a historia każdego rekordu zachowuje wartość, którą
+  miał. Wymagana kolumna nigdy nie jest czyszczona: najpierw trzeba ją ustawić jako
+  opcjonalną. `POST /tables/{id}/schema/preview` przyjmuje tę samą treść i niczego nie
+  zapisuje. Dla każdej kolumny zmieniającej typ podaje, ile wartości zostaje bez zmian,
+  ile zostanie przepisanych, a ile nie da się przekształcić, z najwyżej trzema
+  przykładami każdego rodzaju i polem `can_clear`.
+- Coś, co używa kolumny, odrzuca zmianę typu tak jak archiwizację. Rekord, którego
   wartość w nowym typie brzmi inaczej, dostaje nową rewizję, więc edycja według starej
   wartości jest konfliktem, a jego historia zapisuje zmianę pod osobą, która ją zrobiła;
   wartość, której zmiana nie rusza, zostawia rewizję rekordu bez zmian. Zmiana typu nie
@@ -474,8 +483,15 @@ zapisuje jedno i drugie. **Rename** i **Archive column** zmieniają tabelę dla 
 każda jako ta sama nowa wersja schematu, którą zapisałby dialog Columns, a archiwizacja
 czegoś, co jest jeszcze używane, zostaje odrzucona, a workflow, widoki i wyzwalacze
 pojawiają się w dialogu. **+** za ostatnią
-kolumną dodaje nową, na początek opcjonalną. Typ kolumny zmienia się w **Columns**, na
-typy, na które dają się przekonwertować jej wartości.
+kolumną dodaje nową, na początek opcjonalną.
+
+**Change type** proponuje tylko typy, na
+które dają się przekształcić wartości kolumny, i zanim cokolwiek zostanie zapisane,
+pokazuje skutki zmiany: ile wartości zostanie przepisanych, a ile zostaje bez zmian,
+kilka przykładów i ile nie da się przekształcić. Te ostatnie zostają wyczyszczone
+dopiero po zaznaczeniu pola pod nimi, a wymagana kolumna, która je zawiera, zachowuje
+typ, dopóki nie stanie się opcjonalna. **Columns** pokazuje ten sam podgląd pod każdą
+kolumną, której typ się zmienia.
 
 W **Columns** przełącznik **Required** sprawia, że kolumna wymaga wartości, a
 zarchiwizowana kolumna trafia do **Archived columns**, skąd **Restore** przywraca ją

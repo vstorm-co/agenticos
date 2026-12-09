@@ -16,7 +16,13 @@ const seats: ColumnDef = {
 };
 
 function actions() {
-  return { onSort: vi.fn(), onRename: vi.fn(), onHide: vi.fn(), onArchive: vi.fn() };
+  return {
+    onSort: vi.fn(),
+    onRename: vi.fn(),
+    onChangeType: vi.fn(),
+    onHide: vi.fn(),
+    onArchive: vi.fn(),
+  };
 }
 
 describe("ColumnHeaderMenu", () => {
@@ -45,6 +51,7 @@ describe("ColumnHeaderMenu", () => {
     ["Sort ascending", "onSort", { by: "c1", direction: "asc" }],
     ["Sort descending", "onSort", { by: "c1", direction: "desc" }],
     ["Rename", "onRename", seats],
+    ["Change type", "onChangeType", seats],
     ["Hide in this view", "onHide", seats],
     ["Archive column", "onArchive", seats],
   ] as const)("%s", async (item, handler, argument) => {
@@ -95,4 +102,18 @@ describe("ColumnHeaderMenu", () => {
 
     expect(screen.queryByRole("menuitem", { name: "Sort ascending" })).not.toBeInTheDocument();
   });
+});
+
+it("offers no type change for a column whose values read as nothing else", async () => {
+  const user = userEvent.setup();
+  render(
+    <ColumnHeaderMenu
+      column={{ ...seats, type: "link", link_table_id: "t2" }}
+      sort={{ by: "created_at", direction: "asc" }}
+      actions={actions()}
+    />,
+  );
+  await user.click(screen.getByRole("button", { name: "Seats column actions" }));
+  expect(screen.getByRole("menuitem", { name: "Rename" })).toBeInTheDocument();
+  expect(screen.queryByRole("menuitem", { name: "Change type" })).not.toBeInTheDocument();
 });

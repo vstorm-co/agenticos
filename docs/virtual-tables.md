@@ -248,14 +248,22 @@ current columns:
   rewrites every record's value. Any value becomes text; text becomes a number, a
   yes/no, a date or a single select when it says one - a select gains an option per
   distinct value; a whole number becomes a number and back when it is whole; a date
-  becomes a date and time; one choice becomes several and back when there is one.
-  Any other change is refused, and so is one some value does not survive, naming
-  how many and one example - nothing is written. Something that uses the column
-  refuses it as an archive does. A record whose value reads differently in the new
-  type moves to a new revision, so an edit against its old value is a conflict, and its
-  history records the change under the person who made it; a value the change leaves
-  as it was keeps its record's revision. A type change fires no
-  [trigger](#triggers): one schema edit does not start a workflow per record.
+  becomes a date and time, and a date and time becomes the day it falls on in
+  `time_zone`, an IANA zone that defaults to `UTC`; one choice becomes several and
+  back when there is one. Any other change is refused.
+- A change some value does not survive is refused, naming how many and one example,
+  and nothing is written - unless the column's id is in `clear_unconvertible`. Those
+  cells are then emptied, and each record's history keeps the value it held. A
+  required column is never emptied: make it optional first.
+  `POST /tables/{id}/schema/preview` takes the same body and writes nothing. For each
+  column changing type it answers how many values stay, are rewritten and do not
+  convert, with up to three examples of each and `can_clear`.
+- Something that uses the column refuses a type change as it refuses an archive. A
+  record whose value reads differently in the new type moves to a new revision, so an
+  edit against its old value is a conflict, and its history records the change under
+  the person who made it; a value the change leaves as it was keeps its record's
+  revision. A type change fires no [trigger](#triggers): one schema edit does not
+  start a workflow per record.
 - Text becomes an `email`, `url`, `phone` or `rating` column when every value reads
   as one, and a number becomes a rating when it is a whole number from 1 to 5. Each
   of them becomes text again, and a rating a number.
@@ -457,7 +465,14 @@ screen until the hidden-columns button shows it again; **Save view** keeps both.
 **Rename** and **Archive column** change the table for everyone, each as the same new
 schema version the Columns dialog would write, and an archive something still uses is
 refused, with the workflows, views and triggers listed in the dialog. The **+** after the last column adds one, optional to begin
-with. A column's type changes in **Columns**, to the types its values convert to.
+with.
+
+**Change type** offers only the types the column's values convert to, and shows
+what the change does before anything is saved: how many values are rewritten and stay
+as they are, a few examples, and how many do not convert. Those are emptied only once
+the box under them is ticked, and a required column holding them keeps its type until
+it is made optional. **Columns** shows the same preview under each column whose type
+changes.
 
 In **Columns**, **Required** makes a column need a
 value, and an archived column moves under **Archived columns**, where **Restore** brings

@@ -1,5 +1,5 @@
 ---
-source_sha: "c2c5c03d95e7"
+source_sha: "a482fb4af2db"
 ---
 
 # Virtual Tables { #virtual-tables }
@@ -263,14 +263,22 @@ las columnas actuales:
   cambio reescribe el valor de cada registro. Cualquier valor pasa a texto; el texto
   pasa a número, sí/no, fecha o selección única cuando lo dice - una selección recibe
   una opción por cada valor distinto; un entero pasa a número y vuelve cuando es
-  entero; una fecha pasa a fecha y hora; una elección pasa a varias y vuelve cuando es
-  una. Cualquier otro cambio se rechaza, igual que uno que algún valor no supera - con
-  cuántos y un ejemplo, y no se escribe nada. Lo que usa la columna lo rechaza como a un
-  archivado. Un registro cuyo valor se lee de otra forma en el nuevo tipo pasa a una
-  nueva revisión, así que una edición contra su valor antiguo es un conflicto, y su
-  historial registra el cambio a nombre de quien lo hizo; un valor que el cambio deja
-  igual mantiene la revisión de su registro. Un cambio de tipo no dispara ningún
-  [trigger](#triggers): una edición del esquema no inicia un workflow por registro.
+  entero; una fecha pasa a fecha y hora, y una fecha y hora pasa al día en que cae en
+  `time_zone`, una zona IANA que por defecto es `UTC`; una elección pasa a varias y
+  vuelve cuando es una. Cualquier otro cambio se rechaza.
+- Un cambio que algún valor no supera se rechaza con cuántos y un ejemplo, y no se
+  escribe nada - salvo que el `id` de la columna esté en `clear_unconvertible`. Entonces
+  esas celdas se vacían, y el historial de cada registro conserva el valor que tenía.
+  Una columna obligatoria nunca se vacía: primero hay que hacerla opcional.
+  `POST /tables/{id}/schema/preview` recibe el mismo cuerpo y no escribe nada. Para cada
+  columna que cambia de tipo responde cuántos valores se quedan, se reescriben y no se
+  convierten, con hasta tres ejemplos de cada uno y `can_clear`.
+- Lo que usa la columna rechaza un cambio de tipo como rechaza un archivado. Un
+  registro cuyo valor se lee de otra forma en el nuevo tipo pasa a una nueva revisión,
+  así que una edición contra su valor antiguo es un conflicto, y su historial registra
+  el cambio a nombre de quien lo hizo; un valor que el cambio deja igual mantiene la
+  revisión de su registro. Un cambio de tipo no dispara ningún [trigger](#triggers):
+  una edición del esquema no inicia un workflow por registro.
 - El texto pasa a una columna `email`, `url`, `phone` o `rating` cuando cada valor se
   lee como tal, y un número pasa a valoración cuando es un entero de 1 a 5. Cada una
   vuelve a texto, y una valoración también a número.
@@ -483,7 +491,12 @@ todos, cada una como la misma nueva versión del esquema que escribiría el diá
 Columns, y un archivado de algo que aún se usa se rechaza, con los workflows, vistas y
 disparadores enumerados en el diálogo. El **+** tras la última columna añade una, opcional al principio.
 
-El tipo de una columna cambia en **Columns**, a los tipos a los que se convierten sus valores.
+**Change type** ofrece solo los tipos a los que se convierten los valores de la
+columna, y muestra lo que hace el cambio antes de guardar nada: cuántos valores se
+reescriben y se quedan igual, algunos ejemplos y cuántos no se convierten. Esos se
+vacían solo cuando se marca la casilla que hay debajo, y una columna obligatoria que
+los contiene mantiene su tipo hasta que se hace opcional. **Columns** muestra la misma
+vista previa bajo cada columna cuyo tipo cambia.
 
 En **Columns**, **Required** hace que una columna necesite un valor, y una columna
 archivada pasa a **Archived columns**, donde **Restore** la devuelve con sus valores.

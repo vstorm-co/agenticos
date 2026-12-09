@@ -2,6 +2,7 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
+import { readerTimeZone } from "@/lib/calendar-dates";
 import { qk } from "@/lib/query-keys";
 import { completeSprint, readSprint } from "@/lib/table-views-api";
 import type { SprintComplete } from "@/types/tables";
@@ -10,10 +11,6 @@ import type { SprintComplete } from "@/types/tables";
 export function localToday(now = new Date()): string {
   const pad = (value: number) => String(value).padStart(2, "0");
   return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
-}
-
-function readerTimeZone(): string {
-  return Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
 }
 
 /** Where a sprint board's running sprint stands today, for the reader. */

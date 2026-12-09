@@ -14288,7 +14288,7 @@
       "restoreOption": "{option} herstellen",
       "archivedHeading": "Gearchiveerde kolommen - hun waarden blijven bewaard",
       "restore": "Herstellen",
-      "retype": "Opslaan zet elke waarde om van {from} naar {to}. Als er een niet als {to} kan worden gelezen, wordt er niets opgeslagen en toont het venster welke.",
+      "retype": "Bij opslaan wordt elke waarde van {from} omgezet naar {to}.",
       "retypeToChoice": "Opslaan zet elke waarde om van {from} naar {to}: elke verschillende waarde wordt een van de keuzes.",
       "optionsCount": "{count, plural, one {# optie} other {# opties}}"
     },
@@ -14564,7 +14564,8 @@
       "readsPlaceholder": "Een kolom van de gekoppelde tabel kiezen",
       "prefix": "Voorvoegsel",
       "prefixHint": "Optioneel. Staat voor elk nummer, zoals {example}.",
-      "prefixInvalid": "Alleen letters en cijfers, beginnend met een letter, hoogstens 10."
+      "prefixInvalid": "Alleen letters en cijfers, beginnend met een letter, hoogstens 10.",
+      "changeType": "Type wijzigen"
     },
     "import": {
       "title": "Records importeren uit CSV",
@@ -14850,6 +14851,22 @@
         "failed": "De agent kon geen suggestie schrijven.",
         "empty": "De agent gaf niets terug om in te voegen."
       }
+    },
+    "typeChange": {
+      "title": "Type van {column} wijzigen",
+      "description": "De waarde van elk record wordt herschreven in het nieuwe type. Je ziet wat er verandert voordat er iets wordt opgeslagen.",
+      "newType": "Nieuw type",
+      "pick": "Kies een type",
+      "reading": "Waarden lezen…",
+      "cancel": "Annuleren",
+      "confirm": "Type wijzigen",
+      "counts": "{rewritten, plural, =0 {Geen waarde wordt herschreven} one {# waarde wordt herschreven} other {# waarden worden herschreven}}, {unchanged, plural, =0 {geen blijft ongewijzigd} one {# blijft ongewijzigd} other {# blijven ongewijzigd}}.",
+      "unconvertible": "{count, plural, one {# waarde is niet te lezen als {to}.} other {# waarden zijn niet te lezen als {to}.}}",
+      "examples": "Voorbeelden",
+      "blank": "(leeg)",
+      "noReading": "niet om te zetten",
+      "clear": "{count, plural, one {Deze cel leegmaken. De oude waarde blijft in de geschiedenis van het record.} other {Deze # cellen leegmaken. De oude waarden blijven in de geschiedenis van elk record.}}",
+      "required": "Een verplichte kolom kan niet worden leeggemaakt. Maak die eerst optioneel, of verbeter deze waarden."
     }
   },
   "groups": {

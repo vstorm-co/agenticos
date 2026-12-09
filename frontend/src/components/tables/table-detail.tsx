@@ -51,6 +51,7 @@ import { RecordSortPopover } from "@/components/tables/record-sort-popover";
 import { RecordFiltersPopover } from "@/components/tables/record-filters-popover";
 import { SchemaDependents } from "@/components/tables/schema-dependents";
 import { SchemaEditorDialog } from "@/components/tables/schema-editor-dialog";
+import { ChangeTypeDialog } from "@/components/tables/change-type-dialog";
 import { ArchiveTableDialog, ArchivedTableNotice } from "@/components/tables/table-archive";
 import { TableGridView } from "@/components/tables/table-grid-view";
 import { TableKanbanView } from "@/components/tables/table-kanban-view";
@@ -256,6 +257,7 @@ export function TableDetail({ id, embedded = false }: { id: string; embedded?: b
   const [importing, setImporting] = useState(false);
   const [exporting, setExporting] = useState(false);
   const [renaming, setRenaming] = useState<ColumnDef | null>(null);
+  const [retyping, setRetyping] = useState<ColumnDef | null>(null);
   const [archiving, setArchiving] = useState<ColumnDef | null>(null);
   const [openRecord, setOpenRecord] = useState<RecordRead | null>(null);
   const [layerNames, setLayerNames] = useState<ReadonlyMap<string, string>>(new Map());
@@ -653,6 +655,11 @@ export function TableDetail({ id, embedded = false }: { id: string; embedded?: b
     onHide: (column) => setShown(column.id, false),
     ...(canManage && {
       onRename: setRenaming,
+      onChangeType: (column: ColumnDef) => {
+        // A refusal from the last change belongs to that column, not this one.
+        changeSchema.reset();
+        setRetyping(column);
+      },
       onArchive: (column: ColumnDef) => {
         // A refusal from the last archive belongs to that column, not this one.
         changeSchema.reset();
@@ -1393,6 +1400,16 @@ export function TableDetail({ id, embedded = false }: { id: string; embedded?: b
               )
             }
           />
+          <ChangeTypeDialog
+            table={table}
+            column={retyping}
+            onOpenChange={(open) => !open && setRetyping(null)}
+            isSaving={changeSchema.isPending}
+            error={changeSchema.error}
+            onChange={(change) =>
+              changeSchema.mutate(change, { onSuccess: () => setRetyping(null) })
+            }
+          />
           <AddColumnDialog
             open={addingColumn}
             columns={table.columns}
@@ -1470,9 +1487,9 @@ export function TableDetail({ id, embedded = false }: { id: string; embedded?: b
           open={schemaOpen}
           onOpenChange={setSchemaOpen}
           table={table}
-          onSave={(cols) =>
+          onSave={(cols, retyping) =>
             changeSchema.mutate(
-              { expected_version: table.schema_version, columns: cols },
+              { expected_version: table.schema_version, columns: cols, ...retyping },
               { onSuccess: () => setSchemaOpen(false) },
             )
           }

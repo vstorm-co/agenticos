@@ -31,6 +31,7 @@ import type {
   RecordRevisionList,
   RecordSource,
   RecordUpdate,
+  SchemaPreview,
   SchemaUpdate,
   TableCreate,
   TableList,
@@ -132,6 +133,15 @@ export function unarchiveTable(tableId: string): Promise<TableRead> {
 
 export function updateSchema(tableId: string, data: SchemaUpdate): Promise<TableRead> {
   return apiClient.put<TableRead>(`/tables/${tableId}/schema`, data);
+}
+
+/** What `updateSchema(data)` would do to each column changing type; writes nothing. */
+export function previewSchema(
+  tableId: string,
+  data: SchemaUpdate,
+  signal?: AbortSignal,
+): Promise<SchemaPreview> {
+  return apiClient.post<SchemaPreview>(`/tables/${tableId}/schema/preview`, data, { signal });
 }
 
 export function queryRecords(tableId: string, query: RecordQuery): Promise<RecordList> {
