@@ -1699,10 +1699,25 @@ sends reaches a personal chat through Teams' consent card; in a group chat or a
 channel the answer names it instead, because Teams does not take a file from a
 bot there. A chart is drawn into the message.
 
-**A trigger can post its answer into Teams.** Each conversation the bot is in is
-remembered, and a trigger can name one of the organization's team channels or
-group chats: every fire's answer is then posted there as a new message, under the
-trigger's name. A personal chat is never offered — it is somebody's own.
+**A routine can post its answer into Teams.** Each conversation the bot is in is
+remembered. Under **Also post the answer to Teams**, a routine names a team channel
+its agent's own bot is in, or a group chat that bot is in and Teams lists you in.
+Every fire's answer is then posted there by the bot as a new message, under the
+routine's name, with nobody mentioning it. A personal chat is never offered — it
+is somebody's own.
+
+A group chat is private to the people in it, so these rules apply:
+
+- Only the routine's creator can choose a group chat, and only one that Teams
+  lists their linked account in.
+- If somebody else changes anything but whether the routine is paused, such as
+  its message, name or schedule, the post stops.
+- Teams is asked again before every post. If the creator has left the chat or
+  unlinked their account, or Teams does not answer, nothing is posted.
+
+The run log keeps every answer either way. To keep your own memory and connections
+out of a shared chat, turn off **Run as me**: the routine then runs as the agent,
+with only the agent's own access.
 
 ## Google Chat { #google-chat }
 
