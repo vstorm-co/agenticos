@@ -16,6 +16,7 @@ import pytest
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.agents.spec import AgentSpec
 from app.core.config import settings
 from app.core.exceptions import (
     AuthorizationError,
@@ -35,7 +36,13 @@ from app.db.models.notification import Notification
 from app.db.models.user import User
 from app.schemas.content_report import ContentReportCreate
 from app.services.content_reports import ContentReportService
-from tests.integration.test_platform_flows import Tenant, _join, _tenant
+from tests.integration.test_platform_flows import (
+    Tenant,
+    _join,
+    _keyed_model_profile,
+    _published_agent,
+    _tenant,
+)
 
 pytestmark = pytest.mark.anyio
 
@@ -328,17 +335,16 @@ class TestDeciding:
         items, total = await world.service.list_reports(world.admin, ReportStatus.OPEN, 0, 10)
 
         assert total == 2
-        member, agent = items
+        by_role = {item.message_role: item for item in items}
+        member, agent = by_role["user"], by_role["assistant"]
         assert member.reported_user_name == "Wanda Writer"
         assert agent.reported_user_name is None and agent.message_role == "assistant"
         assert member.reporter_user_id == world.reader.user_id and member.reporter_name
 
     async def test_an_agents_answer_is_listed_with_its_agents_name(self, db: AsyncSession) -> None:
-        from tests.integration.test_platform_flows import _keyed_model_profile, _published_agent
-
         world = await _world(db)
         await _keyed_model_profile(db, world.tenant)
-        agent = await _published_agent(db, world.tenant)
+        agent = await _published_agent(db, world.tenant, spec=AgentSpec(name="Support"))
         await world.report(await world.turn("assistant", "Hi", agent_id=agent.id))
 
         [item], _ = await world.service.list_reports(world.admin, ReportStatus.OPEN, 0, 10)
@@ -368,7 +374,7 @@ class TestDeciding:
         world = await _world(db)
         message = await world.turn("user", "Rude", author_user_id=world.writer.user_id)
         first = await world.report(message)
-        second = await world.report(message, who=world.tenant.ctx)
+        second = await world.report(message, reason="harassment")
 
         read = await world.service.remove_content(world.admin, first.id)
 

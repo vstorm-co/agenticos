@@ -173,6 +173,6 @@ async def list_blocks(
             MemberBlock.organization_id == organization_id,
             MemberBlock.blocker_user_id == blocker_user_id,
         )
-        .order_by(MemberBlock.created_at.desc())
+        .order_by(MemberBlock.created_at.desc(), MemberBlock.id)
     )
     return list(result.scalars().all())
