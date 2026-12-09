@@ -1,5 +1,5 @@
 ---
-source_sha: "3d189d643fad"
+source_sha: "70d626b29e23"
 ---
 
 # Procesamiento de archivos { #file-processing }
@@ -671,13 +671,18 @@ de entorno. Se guarda en `knowledge_bases.ingestion_config`.
 Una colección creada antes de este ajuste lee `markdown` en su próxima ingesta.
 Elige `text` para conservar la salida anterior. PyMuPDF solo encuentra tablas con
 líneas de borde; una tabla sin bordes sigue siendo texto, y su buscador de tablas
-puede fundir una fila de encabezado o una fila partida en una sola celda.
+puede fundir una fila de encabezado o una fila partida en una sola celda. Una
+celda rellenada dos veces con el mismo color, como Word exporta una celda
+sombreada, se busca como una sola celda, así que su relleno no añade columnas. Una
+tabla escribe cada carácter de sus celdas una sola vez: un bloque de texto que
+cruza dos tablas conserva solo sus líneas fuera de sus celdas, colocadas antes de
+la primera tabla que quede por debajo de ellas o, si no, después de la última.
 
 ### Opciones de LiteParse { #liteparse-options }
 
 | Ajuste | Por defecto | Notas |
 |---------|---------|-------|
-| `liteparse_output_format` | `markdown` | Reconstruye encabezados, tablas y listas — aquello por lo que corta la estrategia de fragmentación `markdown`. `text` conserva la rejilla espacial. |
+| `liteparse_output_format` | `markdown` | Reconstruye encabezados, tablas y listas — aquello por lo que corta la estrategia de fragmentación `markdown`. Una celda de tabla escrita en varias líneas las conserva, unidas con `<br>`, cuando sus líneas contienen exactamente el texto de la celda; una celda sin bordes cuyo recuadro no alcanza una línea partida conserva la única línea de LiteParse. `text` conserva la rejilla espacial. |
 | `auto_ocr` | `true` | Ejecuta la comprobación barata de capa de texto de LiteParse por documento y aplica OCR solo a lo que lo necesita. El OCR domina el coste de un parseo. |
 | `ocr_language` | `eng` | Códigos de Tesseract — tres letras, unidos con `+` para varios (`eng+pol`). Un idioma sin su paquete instalado no lee nada; añade `tesseract-ocr-<lang>` al Dockerfile. |
 | `liteparse_dpi` | `150` | Más alto lee escaneos tenues, más lento. |

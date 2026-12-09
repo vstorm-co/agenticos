@@ -1,5 +1,5 @@
 ---
-source_sha: "3d189d643fad"
+source_sha: "70d626b29e23"
 ---
 
 # Przetwarzanie plików { #file-processing }
@@ -655,12 +655,17 @@ Kolekcja utworzona przed pojawieniem się tego ustawienia przy następnym wciąg
 czyta `markdown`. Wybierz `text`, aby zachować poprzednie wyjście. PyMuPDF znajduje
 tylko tabele z liniami; tabela bez obramowań zostaje tekstem, a jego wyszukiwarka
 tabel potrafi scalić wiersz nagłówka albo zawinięty wiersz w jedną komórkę.
+Komórka wypełniona tym samym kolorem dwa razy, tak jak Word eksportuje cieniowaną
+komórkę, jest szukana jako jedna komórka, więc jej wypełnienie nie dodaje kolumn.
+Tabela zapisuje każdy znak ze swoich komórek raz: blok tekstu, który biegnie przez
+dwie tabele, zachowuje tylko swoje wiersze spoza ich komórek, umieszczone przed
+pierwszą tabelą poniżej nich, a w przeciwnym razie po ostatniej.
 
 ### Opcje LiteParse { #liteparse-options }
 
 | Ustawienie | Domyślnie | Uwagi |
 |---------|---------|-------|
-| `liteparse_output_format` | `markdown` | Odtwarza nagłówki, tabele i listy — czyli to, po czym dzieli strategia chunkowania `markdown`. `text` zachowuje siatkę przestrzenną. |
+| `liteparse_output_format` | `markdown` | Odtwarza nagłówki, tabele i listy — czyli to, po czym dzieli strategia chunkowania `markdown`. Komórka tabeli zapisana w kilku wierszach zachowuje je, połączone `<br>`, gdy jej wiersze zawierają dokładnie tekst komórki; komórka bez obramowania, której ramka pomija zawinięty wiersz, zachowuje jeden wiersz z LiteParse. `text` zachowuje siatkę przestrzenną. |
 | `auto_ocr` | `true` | Uruchamia tanie sprawdzenie warstwy tekstowej LiteParse dla każdego dokumentu i OCR-uje tylko to, co tego potrzebuje. OCR dominuje w koszcie parsowania. |
 | `ocr_language` | `eng` | Kody Tesseracta — trzy litery, łączone przez `+` dla kilku (`eng+pol`). Język bez zainstalowanej paczki nie przeczyta nic; dodaj `tesseract-ocr-<lang>` do Dockerfile'a. |
 | `liteparse_dpi` | `150` | Wyżej czyta blade skany, ale wolniej. |

@@ -627,13 +627,17 @@ variable. Stored on `knowledge_bases.ingestion_config`.
 A collection created before this setting existed reads `markdown` on its next
 ingest. Choose `text` to keep the previous output. PyMuPDF finds ruled tables
 only; a table without borders stays text, and its table finder can merge a header
-row or a wrapped row into one cell.
+row or a wrapped row into one cell. A cell filled with the same colour twice, as
+Word exports a shaded cell, is searched as one cell, so its fill adds no columns.
+A table writes every character in its cells once: a text block that runs across
+two tables keeps only its lines outside their cells, placed before the first
+table below them, else after the last.
 
 ### LiteParse options
 
 | Setting | Default | Notes |
 |---------|---------|-------|
-| `liteparse_output_format` | `markdown` | Reconstructs headings, tables and lists — what the `markdown` chunking strategy splits on. `text` keeps the spatial grid. |
+| `liteparse_output_format` | `markdown` | Reconstructs headings, tables and lists — what the `markdown` chunking strategy splits on. A table cell written on several lines keeps them, joined with `<br>`, when its lines hold exactly the cell's text; a borderless cell whose box misses a wrapped line keeps LiteParse's single line. `text` keeps the spatial grid. |
 | `auto_ocr` | `true` | Runs LiteParse's cheap text-layer check per document and OCRs only what needs it. OCR dominates the cost of a parse. |
 | `ocr_language` | `eng` | Tesseract codes — three letters, `+`-joined for several (`eng+pol`). A language with no pack installed reads nothing; add `tesseract-ocr-<lang>` to the Dockerfile. |
 | `liteparse_dpi` | `150` | Higher reads faint scans, slower. |

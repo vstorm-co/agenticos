@@ -1,5 +1,5 @@
 ---
-source_sha: "3d189d643fad"
+source_sha: "70d626b29e23"
 ---
 
 # Dateiverarbeitung { #file-processing }
@@ -699,13 +699,17 @@ Eine Collection, die vor dieser Einstellung angelegt wurde, liest beim nächsten
 Einlesen `markdown`. Wählen Sie `text`, um die bisherige Ausgabe zu behalten.
 PyMuPDF findet nur Tabellen mit Linien; eine Tabelle ohne Rahmen bleibt Text, und
 sein Tabellenfinder kann eine Kopfzeile oder eine umbrochene Zeile zu einer Zelle
-verschmelzen.
+verschmelzen. Eine Zelle, die zweimal mit derselben Farbe gefüllt ist, wie Word eine
+schattierte Zelle exportiert, wird als eine Zelle gesucht, ihre Füllung fügt also
+keine Spalten hinzu. Eine Tabelle schreibt jedes Zeichen ihrer Zellen einmal: Ein
+Textblock, der über zwei Tabellen läuft, behält nur seine Zeilen außerhalb ihrer
+Zellen, vor der ersten Tabelle unter ihnen, sonst nach der letzten.
 
 ### LiteParse-Optionen { #liteparse-options }
 
 | Einstellung | Vorgabe | Anmerkungen |
 |---------|---------|-------|
-| `liteparse_output_format` | `markdown` | Rekonstruiert Überschriften, Tabellen und Listen — genau das, woran die Chunking-Strategie `markdown` trennt. `text` behält das räumliche Raster. |
+| `liteparse_output_format` | `markdown` | Rekonstruiert Überschriften, Tabellen und Listen — genau das, woran die Chunking-Strategie `markdown` trennt. Eine Tabellenzelle, die auf mehreren Zeilen steht, behält diese, mit `<br>` verbunden, wenn ihre Zeilen genau den Text der Zelle enthalten; eine Zelle ohne Rahmen, deren Box eine umbrochene Zeile verfehlt, behält die eine Zeile von LiteParse. `text` behält das räumliche Raster. |
 | `auto_ocr` | `true` | Führt LiteParse' günstige Prüfung der Textebene je Dokument aus und setzt OCR nur dort ein, wo es nötig ist. OCR dominiert die Kosten eines Parsevorgangs. |
 | `ocr_language` | `eng` | Tesseract-Codes — drei Buchstaben, mit `+` verbunden für mehrere (`eng+pol`). Eine Sprache ohne installiertes Paket liest nichts; fügen Sie `tesseract-ocr-<lang>` in das Dockerfile ein. |
 | `liteparse_dpi` | `150` | Höher liest blasse Scans, ist aber langsamer. |
