@@ -191,14 +191,19 @@ async def get_teams_app_package(bot_id: UUID, service: OrgChannelBotSvc) -> Any:
     response_model=TeamsConversationList,
     dependencies=[Depends(require(Perm.AGENTS_VIEW))],
 )
-async def list_teams_conversations(service: OrgChannelBotSvc) -> Any:
-    """Where a trigger can post its answer: the Teams channels and group chats the
-    organization's bots are in (#1985)."""
+async def list_teams_conversations(
+    service: OrgChannelBotSvc,
+    ctx: Auth,
+    agent_id: UUID | None = Query(None, description="Only this agent's own bot's conversations"),
+) -> Any:
+    """Where a routine can post its answer (#1985, #3854).
+
+    The Teams channels the organization's bots are in, and the group chats where
+    the caller talks to the bot through a linked account.
+    """
+    rows = await service.teams_conversations(user_id=ctx.user_id, agent_id=agent_id)
     return TeamsConversationList(
-        items=[
-            TeamsConversationRead.model_validate(row, from_attributes=True)
-            for row in await service.teams_conversations()
-        ]
+        items=[TeamsConversationRead.model_validate(row, from_attributes=True) for row in rows]
     )
 
 
