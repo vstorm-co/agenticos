@@ -60,6 +60,8 @@ class MeetingLeaveReason(enum.StrEnum):
     REMOVED = "removed"
     CALL_ENDED = "call_ended"
     ALONE = "alone"
+    SILENT = "silent"
+    """Nobody spoke for a long while: the people left, and Meet still counts other notetakers."""
     PAGE_CLOSED = "page_closed"
     MEMBER_INACTIVE = "member_inactive"
     ERROR = "error"
@@ -83,7 +85,7 @@ class Meeting(Base, TimestampMixin):
         ),
         CheckConstraint(
             "leave_reason IS NULL OR leave_reason IN ('requested', 'duration', 'lobby_timeout', "
-            "'denied', 'removed', 'call_ended', 'alone', 'page_closed', 'member_inactive', "
+            "'denied', 'removed', 'call_ended', 'alone', 'silent', 'page_closed', 'member_inactive', "
             "'error', 'reaped')",
             name="ck_meetings_leave_reason",
         ),

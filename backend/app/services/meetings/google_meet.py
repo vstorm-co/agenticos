@@ -242,6 +242,20 @@ _DENIED_JS = r"""
 })()
 """
 
+_PEOPLE_JS = r"""
+(() => {
+  for (const el of document.querySelectorAll('button, [role="button"]')) {
+    const ids = (el.getAttribute('aria-labelledby') || '').split(/\s+/).filter(Boolean);
+    const name = el.getAttribute('aria-label') || ids.map((id) => (document.getElementById(id) || {}).textContent || '').join(' ');
+    if (!/^\s*People\b/i.test(name)) continue;
+    const count = (el.innerText || '').match(/\d+/);
+    if (count) return Number(count[0]);
+  }
+  return null;
+})()
+"""
+"""How many people Meet counts in the call, from its People button; `null` when it shows no count."""
+
 _LEAVE_JS = (
     "(() => { const b = document.querySelector('button[aria-label*=\"eave call\" i]');"
     " if (b) b.click(); })()"
@@ -374,6 +388,12 @@ def _language_name(language: str) -> str:
 
 ALONE_GRACE_SECONDS = 120.0
 """Everyone else gone this long ends the meeting for the bot; a brief drop-out does not."""
+
+SILENCE_SECONDS = 900.0
+"""No caption for this long, once captions are on, ends the meeting for the bot.
+
+Meet's People count includes other notetakers, which never speak: a call left
+to them never counts one, but it goes quiet."""
 
 _TICK_SECONDS = 1.0
 _PROBE_SECONDS = 3.0
@@ -676,6 +696,7 @@ class GoogleMeetBot:
         language_attempts = 0
         others_seen = False
         alone_since: float | None = None
+        heard: float | None = None
         last_probe = last_captions = last_beat = 0.0
         while True:
             now = self.clock()
@@ -686,7 +707,7 @@ class GoogleMeetBot:
                 left = await self._out_of_call()
                 if left is not None:
                     return BotOutcome(left)
-                if not await self._shown(_ALONE):
+                if not await self._alone():
                     others_seen, alone_since = True, None
                 elif others_seen:
                     alone_since = alone_since or now
@@ -717,7 +738,10 @@ class GoogleMeetBot:
                 elif not await self._captioning():
                     # Turned off in the call; nothing is transcribed until they are back.
                     await self._turn_captions_on()
-            await self._read_captions(now)
+            if await self._read_captions(now) or (captions_on and heard is None):
+                heard = now
+            if heard is not None and now - heard >= SILENCE_SECONDS:
+                return BotOutcome(MeetingLeaveReason.SILENT)
             if now - last_beat >= _BEAT_SECONDS:
                 last_beat = now
                 if await self.sink.beat(self._take_unsent()):
@@ -797,6 +821,13 @@ class GoogleMeetBot:
                 return False
             await self.sleep(0.25)
 
+    async def _alone(self) -> bool:
+        """Meet says the bot is the only one here, or its People button counts one person."""
+        if await self._shown(_ALONE):
+            return True
+        count = await self.page.evaluate(_PEOPLE_JS)
+        return count == 1 and not isinstance(count, bool)
+
     async def _out_of_call(self) -> MeetingLeaveReason | None:
         if await self.page.evaluate(_IN_CALL_JS) is True:
             return None
@@ -806,14 +837,18 @@ class GoogleMeetBot:
             return MeetingLeaveReason.CALL_ENDED
         return None
 
-    async def _read_captions(self, now: float) -> None:
+    async def _read_captions(self, now: float) -> bool:
+        """Take what the observer reported into the buffer; true when it reported any caption."""
+        heard = False
         queued = await self.page.evaluate(_DRAIN_JS)
         for entry in queued if isinstance(queued, list) else ():
             if isinstance(entry, dict):
                 row, speaker, text = entry.get("row"), entry.get("speaker"), entry.get("text")
                 if isinstance(row, str) and isinstance(speaker, str) and isinstance(text, str):
+                    heard = True
                     self._unsent.extend(self.buffer.add(row, speaker, text, now))
         self._unsent.extend(self.buffer.due(now))
+        return heard
 
     def _take_unsent(self) -> list[CaptionLine]:
         lines, self._unsent = self._unsent, []

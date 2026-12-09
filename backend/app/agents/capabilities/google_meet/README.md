@@ -61,7 +61,11 @@ The domain is `app/services/meetings/`:
    - the waiting-room timeout ends
    - the host denies or removes the guest
    - the call ends
-   - the guest is the only one left for two minutes
+   - the guest is the only one left for two minutes: Meet no longer says "You're
+     the only one here", so the bot also reads the count on Meet's *People* button
+   - nobody has spoken for fifteen minutes once captions are on (`silent`). Meet
+     counts other notetakers as people, and they never speak, so a call left to
+     them ends this way
    - the page is lost
 
    It presses *Leave call*, and the sandbox session is destroyed.

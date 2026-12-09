@@ -39,6 +39,7 @@ _SCRIPTS = {
     gm._ADMITTED_JS: "admitted",
     gm._DENIED_JS: "denied",
     gm._IN_CALL_JS: "in_call",
+    gm._PEOPLE_JS: "people",
     gm._LEAVE_JS: "leave",
 }
 
@@ -74,6 +75,8 @@ class FakePage:
     admitted: bool = False
     toolbar: bool = False
     denied: bool = False
+    people: object = None
+    """What Meet's People button counts; `None` while it shows no count."""
     queue: object = field(default_factory=list)
     gone_on: set[str] = field(default_factory=set)
     bad_point: set[str] = field(default_factory=set)
@@ -101,6 +104,8 @@ class FakePage:
                 return self.denied
             if script == "in_call":
                 return self.toolbar
+            if script == "people":
+                return self.people
             if script == "drain":
                 queued, self.queue = self.queue, []
                 return queued
@@ -656,6 +661,61 @@ class TestLeaving:
             <= clock.now
             < START + 70 + gm.ALONE_GRACE_SECONDS + 5
         )
+
+    async def test_a_call_nobody_speaks_in_once_captions_are_on_is_left_as_silent(self):
+        """Other notetakers keep Meet's count above one, and never speak."""
+        clock = Clock()
+        page = FakePage(shown={p(gm._JOIN_NOW), p(CAPTIONING)}, admitted=True, people=3)
+
+        outcome = await bot(page, FakeSink(), clock, max_seconds=3600).run()
+
+        assert outcome.reason is MeetingLeaveReason.SILENT
+        assert START + gm.SILENCE_SECONDS <= clock.now < START + gm.SILENCE_SECONDS + 10
+
+    async def test_a_caption_starts_the_silence_over(self):
+        clock = Clock()
+        page = FakePage(shown={p(gm._JOIN_NOW), p(CAPTIONING)}, admitted=True)
+        clock.at(
+            600,
+            lambda: setattr(page, "queue", [{"row": "r1", "speaker": "Ann", "text": "Still here"}]),
+        )
+
+        outcome = await bot(page, FakeSink(), clock, max_seconds=3600).run()
+
+        assert outcome.reason is MeetingLeaveReason.SILENT
+        assert START + 600 + gm.SILENCE_SECONDS <= clock.now < START + 600 + gm.SILENCE_SECONDS + 5
+
+    async def test_silence_is_not_counted_while_captions_are_off(self):
+        clock = Clock()
+        page = FakePage(shown={p(gm._JOIN_NOW)}, admitted=True)
+
+        outcome = await bot(page, FakeSink(), clock, max_seconds=int(gm.SILENCE_SECONDS) + 60).run()
+
+        assert outcome.reason is MeetingLeaveReason.DURATION
+
+    async def test_a_guest_counted_alone_by_meets_people_button_leaves_after_the_grace(self):
+        """Meet no longer says "You're the only one here"; its People button reads 1."""
+        clock = Clock()
+        page = FakePage(shown={p(gm._JOIN_NOW)}, admitted=True, people=2)
+        clock.at(30, lambda: setattr(page, "people", 1))
+
+        outcome = await bot(page, FakeSink(), clock, max_seconds=1000).run()
+
+        assert outcome.reason is MeetingLeaveReason.ALONE
+        assert (
+            START + 30 + gm.ALONE_GRACE_SECONDS
+            <= clock.now
+            < START + 30 + gm.ALONE_GRACE_SECONDS + 5
+        )
+
+    @pytest.mark.parametrize("people", [None, True, 2])
+    async def test_a_people_button_without_a_count_of_one_keeps_the_guest_in(self, people):
+        clock = Clock()
+        page = FakePage(shown={p(gm._JOIN_NOW)}, admitted=True, people=people)
+
+        outcome = await bot(page, FakeSink(), clock, max_seconds=400).run()
+
+        assert outcome.reason is MeetingLeaveReason.DURATION
 
     async def test_a_stop_request_read_on_a_heartbeat_leaves(self):
         page = FakePage(shown={p(gm._JOIN_NOW)}, admitted=True)

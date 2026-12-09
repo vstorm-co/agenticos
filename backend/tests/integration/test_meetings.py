@@ -394,6 +394,24 @@ class TestAttending:
         assert visit["lifetime_seconds"] == 3600 + 300 + runner.SANDBOX_MARGIN_SECONDS
         assert world.resolved[-1] == world.connection.id
 
+    async def test_a_call_that_went_silent_ends_the_meeting_rather_than_failing_it(
+        self, db, world, monkeypatch
+    ):
+        meeting = await committed(db, world)
+        monkeypatch.setattr(
+            runner, "GoogleMeetBot", ScriptedBot(BotOutcome(MeetingLeaveReason.SILENT))
+        )
+
+        await run_meeting(
+            RunMeetingBot(organization_id=world.ctx.organization_id, meeting_id=meeting.id),
+            sessions=sessions(db),
+            open_page=opener([]),
+        )
+
+        meeting = await reread(db, meeting)
+        assert meeting.status == MeetingStatus.ENDED.value
+        assert meeting.leave_reason == "silent" and meeting.error is None
+
     async def test_a_leave_request_is_read_on_the_next_heartbeat(self, db, world, monkeypatch):
         meeting = await committed(db, world)
         # The member is re-checked on this beat too, and is still an active one.
