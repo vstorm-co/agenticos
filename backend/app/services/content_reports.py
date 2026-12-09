@@ -311,19 +311,22 @@ class ContentReportService:
         """
         report, user_id = await self._open(ctx, report_id)
         message_id = report.message_id
-        if message_id is not None:
-            message = await conversation_repo.get_message_by_id(self.db, message_id)
-            if message is not None:
-                await self._refuse_live_run(ctx, message)
-                for segment in await conversation_repo.answer_segments(self.db, message):
-                    await content_report_repo.settle_open_for_message(
-                        self.db,
-                        organization_id=ctx.organization_id,
-                        message_id=segment.id,
-                        status=ReportStatus.CONTENT_REMOVED,
-                        resolved_by_user_id=user_id,
-                    )
-                    await conversation_repo.remove_message_from_history(self.db, segment)
+        message = (
+            None
+            if message_id is None
+            else await conversation_repo.get_message_by_id(self.db, message_id)
+        )
+        if message is not None:
+            await self._refuse_live_run(ctx, message)
+            for segment in await conversation_repo.answer_segments(self.db, message):
+                await content_report_repo.settle_open_for_message(
+                    self.db,
+                    organization_id=ctx.organization_id,
+                    message_id=segment.id,
+                    status=ReportStatus.CONTENT_REMOVED,
+                    resolved_by_user_id=user_id,
+                )
+                await conversation_repo.remove_message_from_history(self.db, segment)
         await self.db.refresh(report)
         if report.status == ReportStatus.OPEN:
             # The message was already gone: removing it is what happened to it.
