@@ -1042,6 +1042,8 @@ include = [
     "app/services/rag/_pictures.py",
     # Where LiteParse's and Docling's pictures sit in a page, as tokens.
     "app/services/rag/_liteparse_pictures.py",
+    # The line breaks in the table cells of a page LiteParse wrote as markdown.
+    "app/services/rag/_liteparse_tables.py",
     # A PDF original's pages, measured and drawn for the upload preview.
     "app/services/rag/page_render.py",
     # The retrieval filter contract (FA-039): the narrowing-only business
@@ -2169,6 +2171,8 @@ include = [
     "app/services/rag/_pictures.py",
     # Where LiteParse's and Docling's pictures sit in a page, as tokens.
     "app/services/rag/_liteparse_pictures.py",
+    # The line breaks in the table cells of a page LiteParse wrote as markdown.
+    "app/services/rag/_liteparse_tables.py",
     # A PDF original's pages, measured and drawn for the upload preview.
     "app/services/rag/page_render.py",
     # The retrieval filter contract (FA-039): the narrowing-only business

@@ -20,6 +20,7 @@ from app.core.office_convert import (
 from app.services.office_archive import safe_unzip
 from app.services.rag._blocks import PageDialect, escape_block_markup, strip_control_characters
 from app.services.rag._liteparse_pictures import markdown_with_tokens, text_with_tokens
+from app.services.rag._liteparse_tables import markdown_with_cell_breaks
 from app.services.rag._pictures import (
     DESCRIPTION_LIMIT,
     PICTURE_LABELS,
@@ -1419,6 +1420,9 @@ class LiteParseParser(BaseDocumentParser):
             # in a page written as plain text.
             self._options["extract_images"] = True
             self._options["extract_blocks"] = True
+        if output_format == "markdown":
+            # The layout blocks say where each table cell sits, so its lines get `<br>`.
+            self._options["extract_blocks"] = True
 
     @classmethod
     def libreoffice_available(cls) -> bool:
@@ -1584,7 +1588,9 @@ class LiteParseParser(BaseDocumentParser):
             if self.output_format == "markdown" and page.markdown:
                 # Every picture reference leaves the page, with or without a describer:
                 # a reference is a file name that means nothing to a reader.
-                content, unmatched = markdown_with_tokens(page.markdown, on_page, tokens)
+                content, unmatched = markdown_with_tokens(
+                    markdown_with_cell_breaks(page), on_page, tokens
+                )
                 dialect: PageDialect = "markdown"
             else:
                 unmatched = 0

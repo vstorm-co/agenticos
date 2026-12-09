@@ -22,10 +22,11 @@ Two things are versioned separately from this file and worth knowing about:
 ### Fixed
 
 - PyMuPDF reads a table exported from Word with its real columns. A shaded cell that Word paints twice, once inset by the cell margin, made a six-column table come out with eighteen. A text block that runs across two tables, or from one table into the next, no longer indexes the second table's values twice, once in the table and once as loose lines.
+- LiteParse keeps the line breaks inside a table cell as `<br>`, so a cell holding a multi-line SQL statement or a wrapped address no longer reads as one run of words. A cell is changed only where its lines hold exactly the text LiteParse read for it; the text itself never changes.
 
 ### Upgrading
 
-- Re-ingest a PyMuPDF collection with tables exported from Word to get the fixed tables.
+- Re-ingest a PyMuPDF collection with tables exported from Word, and a LiteParse collection with tables whose cells hold several lines, to get the fixed tables.
 
 ## [1.116.0] - 2026-12-09
 
