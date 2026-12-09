@@ -752,7 +752,7 @@ async def test_scheduled_task_work_links_its_task_and_stays_as_hidden_as_the_tas
     assert theirs.layers[0].items == []
 
 
-async def test_a_one_off_routine_may_be_moved_by_who_manages_it(db):
+async def test_a_one_off_routine_is_run_rather_than_moved_from_the_calendar(db):
     _tables, views, ctx, owner, org, table = await _setup(db)
     agent = await _agent(db, org.id, owner.id)
     await _routine(db, agent, owner.id, one_shot=True)
@@ -767,7 +767,8 @@ async def test_a_one_off_routine_may_be_moved_by_who_manages_it(db):
     read = await views.read_calendar(ctx, table.id, view.id, start=_MONTH, end=_NEXT)
 
     [item] = read.layers[0].items
-    assert item.run is not None and item.run.can_move is True and item.run.task_id is None
+    assert item.run is not None and item.run.can_run is True
+    assert item.run.can_move is False and item.run.task_id is None
 
 
 async def test_scheduled_before_hides_routines_of_another_organization(db):

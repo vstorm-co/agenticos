@@ -208,7 +208,9 @@ class CalendarAgentRun(_Schema):
     task_table_id: UUID | None = None
     can_run: bool = Field(description="Whether the viewer may start it now.")
     can_move: bool = Field(
-        description="Whether the viewer may move this fire: a task's work or a one-off run."
+        description="Whether the viewer may move this run: a task's scheduled work, by changing "
+        "the task's start, which needs edit access to its board. A routine's fires follow its "
+        "schedule and are changed on the routine."
     )
 
 

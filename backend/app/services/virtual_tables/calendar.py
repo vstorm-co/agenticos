@@ -438,7 +438,7 @@ class CalendarOperations(TableViewOperations):
                 task_id=link.record_id if link is not None else None,
                 task_table_id=task[0] if task is not None else None,
                 can_run=manages,
-                can_move=task[1] if task is not None else manages and trigger.one_shot,
+                can_move=task is not None and task[1],
             )
             for fire in _fires(trigger, window):
                 if len(items) >= MAX_LAYER_ITEMS:
