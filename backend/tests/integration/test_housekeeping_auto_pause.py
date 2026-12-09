@@ -20,7 +20,7 @@ from app.db.models.agent import Agent
 from app.db.models.agent_trigger import AgentTrigger
 from app.db.models.api_key import ApiKey
 from app.db.models.audit_log import AppAdminAuditLog
-from app.db.models.housekeeping import HousekeepingPlannedAction
+from app.db.models.housekeeping import HousekeepingFinding, HousekeepingPlannedAction
 from app.db.models.knowledge_base import KnowledgeBase
 from app.db.models.notification import Notification
 from app.db.models.organization import OrganizationMember
@@ -58,8 +58,11 @@ async def _unread(tenant: Tenant, agent: Agent | None = None) -> AgentTrigger:
     return await tenant.routine(owner, is_active=True, created_at=_days_ago(200))
 
 
-async def _pass(tenant: Tenant, days: float = 0) -> None:
-    await HousekeepingService(tenant.db).compute(tenant.org.id, now=NOW + timedelta(days=days))
+async def _pass(tenant: Tenant, days: float = 0, *, late: float = 0) -> None:
+    at = NOW + timedelta(days=days)
+    await HousekeepingService(tenant.db).compute(
+        tenant.org.id, now=at, clock=at + timedelta(days=late)
+    )
 
 
 async def _actions(db: AsyncSession, resource_id: uuid.UUID) -> list[HousekeepingPlannedAction]:
@@ -153,6 +156,24 @@ class TestRoutine:
             "threshold": 30,
             "sources": [],
         }
+
+    async def test_a_pass_that_runs_late_still_gives_a_full_week(
+        self, db: AsyncSession, tenant: Tenant
+    ) -> None:
+        routine = await _unread(tenant)
+        await _switch(tenant)
+
+        await _pass(tenant, late=3)
+        await _pass(tenant, 7)
+
+        [action] = await _actions(db, routine.id)
+        assert action.warned_at == NOW + timedelta(days=3)
+        assert action.due_at == NOW + timedelta(days=10)
+        assert (await _fresh(db, routine)).is_active is True
+
+        await _pass(tenant, 10)
+
+        assert (await _fresh(db, routine)).is_active is False
 
     async def test_a_pause_in_effect_stays_open_and_resuming_restarts_the_clock(
         self, db: AsyncSession, tenant: Tenant
@@ -428,6 +449,24 @@ class TestCalledOffAtOnce:
 
 
 class TestKnowledgeBase:
+    async def test_a_personal_base_is_never_paused(self, db: AsyncSession, tenant: Tenant) -> None:
+        base = await _base(tenant, scope="personal")
+        source = await _source(tenant, base)
+        await _switch(tenant)
+
+        await _pass(tenant)
+        await _pass(tenant, 7)
+
+        suggested = await db.scalar(
+            select(HousekeepingFinding).where(
+                HousekeepingFinding.resource_id == base.id, HousekeepingFinding.closed_at.is_(None)
+            )
+        )
+        assert suggested is not None
+        assert await _actions(db, base.id) == []
+        assert await _warnings(db, tenant.owner.user_id) == []
+        assert (await _fresh(db, source)).is_active is True
+
     async def test_every_scheduled_source_is_paused_and_the_base_left_alone(
         self, db: AsyncSession, tenant: Tenant
     ) -> None:
@@ -573,7 +612,7 @@ class TestScope:
 
         await _pass(tenant)
         await _pass(tenant, 7)
-        await HousekeepingService(db).compute(other.org.id, now=NOW + WEEK)
+        await HousekeepingService(db).compute(other.org.id, now=NOW + WEEK, clock=NOW + WEEK)
 
         assert await _actions(db, foreign.id) == []
         assert (await _fresh(db, foreign)).is_active is True

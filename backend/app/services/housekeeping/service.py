@@ -180,12 +180,16 @@ class HousekeepingService:
             )
         return resolved
 
-    async def compute(self, organization_id: UUID, *, now: datetime | None = None) -> ComputeResult:
+    async def compute(
+        self, organization_id: UUID, *, now: datetime | None = None, clock: datetime | None = None
+    ) -> ComputeResult:
         """Bring the organization's open findings in line with its rules, idempotently.
 
         A candidate already open is refreshed, a new one opened, and an open
         finding no rule raises any more - its resource changed, was deleted or
-        was kept - is closed.
+        was kept - is closed. `now` is the moment the evidence is judged at;
+        `clock`, the time it really is (by default), dates the automatic pause's
+        warning and deadline, so a pass that runs late never shortens the notice.
         """
         at = now or datetime.now(UTC)
         organization = await organization_repo.get_by_id(self.db, organization_id)
@@ -261,7 +265,13 @@ class HousekeepingService:
                 now=at,
             )
             opened += 1
-        await AutoPause(self.db, organization_id, settings=rule_input.settings, now=at).apply()
+        await AutoPause(
+            self.db,
+            organization_id,
+            settings=rule_input.settings,
+            as_of=at,
+            now=clock or datetime.now(UTC),
+        ).apply()
         return ComputeResult(opened=opened, refreshed=refreshed, closed=closed)
 
     async def findings(

@@ -2,10 +2,11 @@
 
 It acts on two suggestions the nightly pass has stored: an agent's routine whose
 output nobody read, and a knowledge base nobody searched that still syncs on a
-schedule. Watches are not paused, nor a routine whose suggestion waits behind its
-agent's, which stores none. The first pass that sees such a suggestion warns whoever
-answers for the resource and plans the pause a week later; the pass on or after that
-day pauses it only if the suggestion still stands, and otherwise records why not.
+schedule. Watches and personal bases are not paused: only their owner may change
+them. Nor is a routine whose suggestion waits behind its agent's, which stores none.
+The first pass that sees such a suggestion warns whoever answers for the resource
+and plans the pause a week later; the pass on or after that day pauses it only if
+the suggestion still stands, and otherwise records why not.
 A Keep, or a settings change that no longer allows the pause, closes it at once.
 
 A pause writes `is_active = false` on the routine or on each of the base's active
@@ -25,7 +26,7 @@ from app.core.audit import record_audit
 from app.db.models.agent import Agent
 from app.db.models.agent_trigger import AgentTrigger
 from app.db.models.housekeeping import HousekeepingFinding, HousekeepingPlannedAction
-from app.db.models.knowledge_base import KnowledgeBase
+from app.db.models.knowledge_base import KBScope, KnowledgeBase
 from app.db.models.sync_source import SyncSource
 from app.repositories import housekeeping_repo, sync_source_repo
 from app.schemas.housekeeping import HousekeepingRule, HousekeepingSettingsRead
@@ -66,7 +67,10 @@ class AutoPause:
     """One organization's planned pauses, brought in line with its suggestions.
 
     Example:
-        >>> await AutoPause(db, organization_id, settings=settings, now=now).apply()
+        >>> await AutoPause(db, organization_id, settings=settings, as_of=as_of, now=now).apply()
+
+    Usage is judged at `as_of`, the pass's evidence time; warnings, deadlines and
+    closes are dated by `now`, the real time, so a late pass keeps the full week.
     """
 
     def __init__(
@@ -75,11 +79,13 @@ class AutoPause:
         organization_id: UUID,
         *,
         settings: HousekeepingSettingsRead,
+        as_of: datetime,
         now: datetime,
     ) -> None:
         self.db = db
         self.organization_id = organization_id
         self.settings = settings
+        self.as_of = as_of
         self.now = now
         self.rows: dict[Key, Resource] = {}
         self.sources: dict[UUID | None, list[SyncSource]] = {}
@@ -198,7 +204,7 @@ class AutoPause:
                 self.organization_id, action.resource_type, [action.resource_id]
             )
         )[action.resource_id]
-        if use.unused_since > self.now - timedelta(days=threshold.days):
+        if use.unused_since > self.as_of - timedelta(days=threshold.days):
             return "used"
         return "waiting"
 
@@ -263,6 +269,7 @@ class AutoPause:
             if key not in planned and key not in resumed
         ]
         await self._load([(finding.resource_type, finding.resource_id) for finding in new])
+        new = [finding for finding in new if self._organization_owns(finding)]
         notifications = NotificationService(self.db)
         for finding in new:
             row = self.rows[(finding.resource_type, finding.resource_id)]
@@ -301,6 +308,11 @@ class AutoPause:
                     due_at=action.due_at,
                 )
         return len(new)
+
+    def _organization_owns(self, finding: HousekeepingFinding) -> bool:
+        """Whether the resource is the organization's to pause, not one person's own."""
+        row = self.rows[(finding.resource_type, finding.resource_id)]
+        return not (isinstance(row, KnowledgeBase) and row.scope == KBScope.PERSONAL.value)
 
     async def _agent_name(self, agent_id: UUID) -> str:
         rows = await housekeeping_repo.resources(
