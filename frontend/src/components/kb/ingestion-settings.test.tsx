@@ -145,7 +145,7 @@ describe("IngestionSettings", () => {
     showModelSettings({ pdf_parser, describe_images: true });
     if (shown) {
       expect(screen.getByLabelText("Minimum picture size")).toBeInTheDocument();
-      expect(screen.getByRole("img", { name: /A4/ })).toBeInTheDocument();
+      expect(screen.getAllByRole("img", { name: /A4/ })).toHaveLength(2);
     } else {
       expect(screen.queryByLabelText("Minimum picture size")).toBeNull();
     }
@@ -167,6 +167,12 @@ describe("IngestionSettings", () => {
       expect(screen.queryByLabelText("Remove headers and footers")).toBeNull();
     },
   );
+
+  it("sends a typed maximum picture size through onChange", () => {
+    const onChange = showModelSettings({ pdf_parser: "pymupdf", describe_images: true });
+    fireEvent.change(screen.getByLabelText("Maximum picture size"), { target: { value: "100" } });
+    expect(onChange.mock.lastCall?.[0].image_description.max_image_area_percent).toBe(100);
+  });
 
   it("hides the minimum picture size while images are not described", () => {
     show({ pdf_parser: "pymupdf", describe_images: false });

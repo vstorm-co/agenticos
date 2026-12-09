@@ -16,7 +16,7 @@ import pymupdf
 import pytest
 
 from app.services.rag.config import PdfParser, RAGSettings
-from app.services.rag.documents import _NO_FURNITURE, PdfParserFactory, PyMuPDFParser, _CellIndex
+from app.services.rag.documents import _NO_LINES, PdfParserFactory, PyMuPDFParser, _CellIndex
 from app.services.rag.image_describer import BaseImageDescriber
 from app.services.rag.models import Document
 
@@ -822,6 +822,6 @@ def test_every_character_of_the_page_is_in_the_output_once(name: str) -> None:
         page = doc.new_page()
         EVERY_CHARACTER_ONCE[name](page)
 
-        markdown = PyMuPDFParser()._extract_markdown(page, _NO_FURNITURE)
+        markdown = PyMuPDFParser()._extract_markdown(page, _NO_LINES)
 
         assert _output_characters(markdown) == _page_characters(page)

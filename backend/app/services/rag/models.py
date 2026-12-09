@@ -41,6 +41,30 @@ class DocumentImage(BaseModel):
     )
 
 
+SkipReason = Literal["grouped", "duplicate", "clipped", "hidden", "folded", "unreadable"]
+"""Why a picture a page draws is not described on its own.
+
+`grouped`: rendered with the pictures it overlaps, as one; `duplicate`: the same
+picture placed again at the same place; `clipped`: nothing of it is visible;
+`hidden`: a later opaque picture covers it; `folded`: shown inside another
+picture's render; `unreadable`: its stored bytes could not be read.
+"""
+
+
+class SkippedPicture(BaseModel):
+    """A picture a page draws that is not described on its own, and why."""
+
+    bbox: tuple[float, float, float, float] | None = Field(
+        default=None,
+        description="Where it shows, in the space of `DocumentImage.bbox`; None when nothing shows.",
+    )
+    reason: SkipReason
+    refers_to: str | None = Field(
+        default=None,
+        description="The `image_id` of the picture that describes it (the group, the one over it).",
+    )
+
+
 class DocumentPage(BaseModel):
     """Content of document's page."""
 
@@ -71,6 +95,11 @@ class DocumentPage(BaseModel):
         default=False,
         exclude=True,
         description="A scan the model reads when indexed, left unread by a preview parse.",
+    )
+    skipped_pictures: list[SkippedPicture] = Field(
+        default_factory=list,
+        exclude=True,
+        description="Pictures the page draws that are not described on their own, for the preview.",
     )
     picture_spans: list[Span] = Field(
         default_factory=list,
@@ -147,8 +176,12 @@ class PictureFate(StrEnum):
     DESCRIBED = "described"
     FAILED = "failed"
     TOO_SMALL = "too_small"
+    TOO_LARGE = "too_large"
+    """Drawn over more of its page than the collection describes: a background or a scan."""
     PENDING = "pending"
     """Found by a preview parse, which sends nothing to the model: read when indexed."""
+    SKIPPED = "skipped"
+    """Not described on its own: `PictureRecord.reason` says why."""
 
 
 class PictureRecord(BaseModel):
@@ -167,6 +200,14 @@ class PictureRecord(BaseModel):
     scan: bool = Field(
         default=False,
         description="The whole page, a scan with no text layer, rather than a picture on it.",
+    )
+    reason: SkipReason | None = Field(default=None, description="Why a `skipped` picture is.")
+    refers_to: int | None = Field(
+        default=None,
+        description=(
+            "For a `skipped` picture, the picture that describes it, by its place (from 1) "
+            "in the document's list of pictures."
+        ),
     )
 
 

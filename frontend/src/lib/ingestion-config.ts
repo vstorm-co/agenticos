@@ -86,6 +86,7 @@ export const DEFAULT_INGESTION_CONFIG: IngestionConfig = {
     temperature: null,
     thinking: null,
     min_image_area_percent: 0.5,
+    max_image_area_percent: 90,
   },
 };
 
@@ -234,6 +235,7 @@ export const INGESTION_LIMITS = {
   doclingLanguages: { max: 8 },
   temperature: { min: 0, max: 2 },
   minImageAreaPercent: { min: 0, max: 100 },
+  maxImageAreaPercent: { min: 0, max: 100 },
 } as const;
 
 /**
@@ -279,6 +281,7 @@ export const INGESTION_FORM_FIELDS: readonly string[] = [
   "liteparse_dpi",
   "pymupdf_output_format",
   "min_image_area_percent",
+  "max_image_area_percent",
   "max_pages",
   "chunk_size",
   "chunk_overlap",
@@ -357,6 +360,19 @@ export function ingestionProblems(
       max: INGESTION_LIMITS.minImageAreaPercent.max,
     });
   }
+  const maxArea = config.image_description.max_image_area_percent;
+  if (
+    !Number.isFinite(maxArea) ||
+    maxArea < INGESTION_LIMITS.maxImageAreaPercent.min ||
+    maxArea > INGESTION_LIMITS.maxImageAreaPercent.max
+  ) {
+    problems.max_image_area_percent = t("problemPercentBetween", {
+      min: INGESTION_LIMITS.maxImageAreaPercent.min,
+      max: INGESTION_LIMITS.maxImageAreaPercent.max,
+    });
+  } else if (Number.isFinite(minArea) && maxArea <= minArea) {
+    problems.max_image_area_percent = t("problemMaxAboveMin");
+  }
   const text = config.image_description.prompt;
   if (text.length === 0 || text.length > prompt.maxLength) {
     problems.prompt = t("problemPromptLength", { max: prompt.maxLength });
@@ -373,7 +389,8 @@ type HideableField =
   | "docling_ocr_languages"
   | "docling_ocr_preset"
   | "prompt"
-  | "min_image_area_percent";
+  | "min_image_area_percent"
+  | "max_image_area_percent";
 
 /**
  * The fields `IngestionSettings` does not render for this config.
@@ -399,7 +416,7 @@ function hiddenFields(config: IngestionConfig): HideableField[] {
     hidden.push("prompt");
   }
   if (!config.describe_images || config.pdf_parser === "llamaparse") {
-    hidden.push("min_image_area_percent");
+    hidden.push("min_image_area_percent", "max_image_area_percent");
   }
   return hidden;
 }
@@ -450,7 +467,11 @@ export function settleHiddenFields(config: IngestionConfig, t: Translate): Inges
   }
   const settled: IngestionConfig = { ...config };
   for (const field of stale) {
-    if (field === "prompt" || field === "min_image_area_percent") {
+    if (
+      field === "prompt" ||
+      field === "min_image_area_percent" ||
+      field === "max_image_area_percent"
+    ) {
       settled.image_description = {
         ...settled.image_description,
         [field]: DEFAULT_INGESTION_CONFIG.image_description[field],
@@ -497,7 +518,8 @@ function sameImageDescription(a: ImageDescriptionConfig, b: ImageDescriptionConf
     a.prompt === b.prompt &&
     a.temperature === b.temperature &&
     a.thinking === b.thinking &&
-    a.min_image_area_percent === b.min_image_area_percent
+    a.min_image_area_percent === b.min_image_area_percent &&
+    a.max_image_area_percent === b.max_image_area_percent
   );
 }
 
@@ -543,6 +565,9 @@ function imageDescriptionOverride(
   if (edited.thinking !== base.thinking) override.thinking = edited.thinking;
   if (edited.min_image_area_percent !== base.min_image_area_percent) {
     override.min_image_area_percent = edited.min_image_area_percent;
+  }
+  if (edited.max_image_area_percent !== base.max_image_area_percent) {
+    override.max_image_area_percent = edited.max_image_area_percent;
   }
   return Object.keys(override).length === 0 ? null : override;
 }

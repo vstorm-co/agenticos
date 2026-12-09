@@ -1046,6 +1046,10 @@ include = [
     "app/services/rag/_liteparse_tables.py",
     # Running headers and footers: the shared rule, and LiteParse's side of it.
     "app/services/rag/_running_text.py",
+    # Drawn figures: which vector drawings on a page are figures, and their labels.
+    "app/services/rag/_figures.py",
+    # Which raster pictures a PyMuPDF page shows, as stored or rendered.
+    "app/services/rag/_picture_regions.py",
     # A PDF original's pages, measured and drawn for the upload preview.
     "app/services/rag/page_render.py",
     # The retrieval filter contract (FA-039): the narrowing-only business
@@ -2177,6 +2181,10 @@ include = [
     "app/services/rag/_liteparse_tables.py",
     # Running headers and footers: the shared rule, and LiteParse's side of it.
     "app/services/rag/_running_text.py",
+    # Drawn figures: which vector drawings on a page are figures, and their labels.
+    "app/services/rag/_figures.py",
+    # Which raster pictures a PyMuPDF page shows, as stored or rendered.
+    "app/services/rag/_picture_regions.py",
     # A PDF original's pages, measured and drawn for the upload preview.
     "app/services/rag/page_render.py",
     # The retrieval filter contract (FA-039): the narrowing-only business

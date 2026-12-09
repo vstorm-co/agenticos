@@ -294,6 +294,8 @@ async def test_a_preview_settles_on_the_row_through_the_repository(session, monk
                 "page_size": [595.0, 842.0],
                 "description": "A wiring diagram.",
                 "scan": False,
+                "reason": None,
+                "refers_to": None,
             }
         ],
     }

@@ -953,49 +953,20 @@ export function ModelReadingSettings({
                 </Select>
               </OptionalSetting>
 
-              {measured && (
-                <OptionalSetting
-                  htmlFor={id("min-image-size")}
-                  label={t("minimumPictureSize")}
-                  description={t("minimumPictureSizeHint")}
-                  error={errors.min_image_area_percent}
-                  disabled={disabled}
-                >
-                  <div className="space-y-3">
-                    <div className="flex items-center gap-2">
-                      <Input
-                        id={id("min-image-size")}
-                        type="number"
-                        className="w-28"
-                        step="any"
-                        min={INGESTION_LIMITS.minImageAreaPercent.min}
-                        max={INGESTION_LIMITS.minImageAreaPercent.max}
-                        value={
-                          Number.isNaN(value.image_description.min_image_area_percent)
-                            ? ""
-                            : value.image_description.min_image_area_percent
-                        }
-                        disabled={disabled}
-                        aria-invalid={errors.min_image_area_percent !== undefined}
-                        aria-describedby={
-                          errors.min_image_area_percent === undefined
-                            ? undefined
-                            : `${id("min-image-size")}-error`
-                        }
-                        onChange={(event) =>
-                          setImage("min_image_area_percent", toNumber(event.target.value))
-                        }
-                      />
-                      <span className="text-muted-foreground text-sm">
-                        {t("minimumPictureSizeUnit")}
-                      </span>
-                    </div>
-                    {errors.min_image_area_percent === undefined && (
-                      <ImageSizePreview percent={value.image_description.min_image_area_percent} />
+              {measured &&
+                (["min_image_area_percent", "max_image_area_percent"] as const).map((field) => (
+                  <PictureSizeField
+                    key={field}
+                    field={field}
+                    id={id(
+                      field === "min_image_area_percent" ? "min-image-size" : "max-image-size",
                     )}
-                  </div>
-                </OptionalSetting>
-              )}
+                    value={value.image_description[field]}
+                    error={errors[field]}
+                    disabled={disabled}
+                    onChange={(next) => setImage(field, next)}
+                  />
+                ))}
             </div>
           </MoreOptions>
         </div>
@@ -1106,5 +1077,64 @@ function Toggle({
         aria-label={label}
       />
     </div>
+  );
+}
+
+const PICTURE_SIZE_COPY = {
+  min_image_area_percent: { label: "minimumPictureSize", hint: "minimumPictureSizeHint" },
+  max_image_area_percent: { label: "maximumPictureSize", hint: "maximumPictureSizeHint" },
+} as const;
+
+/** One bound on the share of its page a picture covers, with the A4 preview of that size. */
+function PictureSizeField({
+  field,
+  id,
+  value,
+  error,
+  disabled,
+  onChange,
+}: {
+  field: keyof typeof PICTURE_SIZE_COPY;
+  id: string;
+  value: number;
+  error: string | undefined;
+  disabled: boolean | undefined;
+  onChange: (next: number) => void;
+}) {
+  const t = useTranslations("kb");
+  const copy = PICTURE_SIZE_COPY[field];
+  return (
+    <OptionalSetting
+      htmlFor={id}
+      label={t(copy.label)}
+      description={t(copy.hint)}
+      error={error}
+      disabled={disabled}
+    >
+      <div className="space-y-3">
+        <div className="flex items-center gap-2">
+          <Input
+            id={id}
+            type="number"
+            className="w-28"
+            step="any"
+            min={INGESTION_LIMITS.minImageAreaPercent.min}
+            max={INGESTION_LIMITS.minImageAreaPercent.max}
+            value={Number.isNaN(value) ? "" : value}
+            disabled={disabled}
+            aria-invalid={error !== undefined}
+            aria-describedby={error === undefined ? undefined : `${id}-error`}
+            onChange={(event) => onChange(toNumber(event.target.value))}
+          />
+          <span className="text-muted-foreground text-sm">{t("minimumPictureSizeUnit")}</span>
+        </div>
+        {error === undefined && (
+          <ImageSizePreview
+            percent={value}
+            bound={field === "min_image_area_percent" ? "min" : "max"}
+          />
+        )}
+      </div>
+    </OptionalSetting>
   );
 }

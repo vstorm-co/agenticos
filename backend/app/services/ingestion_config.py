@@ -222,6 +222,16 @@ class ImageDescription(BaseModel):
             "0 describes every picture."
         ),
     )
+    max_image_area_percent: float = Field(
+        default=90.0,
+        ge=0.0,
+        le=100.0,
+        description=(
+            "Pictures drawn over more than this share of their page are not described: "
+            "a full-page background or a scanned page behind its own text costs a model "
+            "call and repeats what the page already says. 100 describes every picture."
+        ),
+    )
 
     def model_settings(self) -> ModelSettings:
         """The provider parameters this configuration asks for, and no others.
@@ -448,8 +458,9 @@ class ImageDescriptionOverride(BaseModel):
     temperature: float | None = Field(default=None, ge=0.0, le=2.0)
     thinking: ThinkingEffort | None = None
     min_image_area_percent: float | None = Field(default=None, ge=0.0, le=100.0)
+    max_image_area_percent: float | None = Field(default=None, ge=0.0, le=100.0)
 
-    @field_validator("min_image_area_percent")
+    @field_validator("min_image_area_percent", "max_image_area_percent")
     @classmethod
     def _not_null(cls, value: float | None, info: ValidationInfo) -> float:
         if value is None:
@@ -666,6 +677,7 @@ def rag_settings_for(
         ),
         enable_image_description=config.describe_images,
         min_image_area_percent=config.image_description.min_image_area_percent,
+        max_image_area_percent=config.image_description.max_image_area_percent,
     )
 
 

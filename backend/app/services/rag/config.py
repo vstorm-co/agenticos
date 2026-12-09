@@ -321,5 +321,6 @@ class RAGSettings(BaseModel):
     pdf_parser: PdfParser = Field(default_factory=PdfParser)
     enable_image_description: bool = True
     min_image_area_percent: float = Field(default=0.5, ge=0.0, le=100.0)
+    max_image_area_percent: float = Field(default=90.0, ge=0.0, le=100.0)
     image_description_model: str = ""
     gdrive_ingestion: bool = True

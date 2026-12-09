@@ -464,6 +464,38 @@ describe("PyMuPDF output format and minimum picture size", () => {
     ).toBe(false);
   });
 
+  it("starts the maximum at 90 and refuses one not above the minimum", () => {
+    expect(DEFAULT_INGESTION_CONFIG.image_description.max_image_area_percent).toBe(90);
+    const sizes = (min_image_area_percent: number, max_image_area_percent: number) =>
+      ingestionProblems(
+        config({
+          describe_images: true,
+          image_description: {
+            ...DEFAULT_INGESTION_CONFIG.image_description,
+            min_image_area_percent,
+            max_image_area_percent,
+          },
+        }),
+        t,
+      );
+    expect(sizes(5, 5)).toHaveProperty("max_image_area_percent");
+    expect(sizes(0.5, 101)).toHaveProperty("max_image_area_percent");
+    expect(sizes(0.5, 100)).not.toHaveProperty("max_image_area_percent");
+  });
+
+  it("carries a changed maximum in an override and compares it", () => {
+    const edited = config({
+      image_description: {
+        ...DEFAULT_INGESTION_CONFIG.image_description,
+        max_image_area_percent: 100,
+      },
+    });
+    expect(ingestionOverride(DEFAULT_INGESTION_CONFIG, edited)).toEqual({
+      image_description: { max_image_area_percent: 100 },
+    });
+    expect(sameIngestion(DEFAULT_INGESTION_CONFIG, edited)).toBe(false);
+  });
+
   it.each([-1, 100.5, Number.NaN])("refuses a minimum of %s", (min_image_area_percent) => {
     const problems = ingestionProblems(
       config({
@@ -478,19 +510,23 @@ describe("PyMuPDF output format and minimum picture size", () => {
     expect(problems).toHaveProperty("min_image_area_percent");
   });
 
-  it.each([0, 0.5, 100])("accepts a minimum of %s", (min_image_area_percent) => {
-    expect(
-      ingestionProblems(
-        config({
-          image_description: {
-            ...DEFAULT_INGESTION_CONFIG.image_description,
-            min_image_area_percent,
-          },
-        }),
-        t,
-      ),
-    ).toEqual({});
-  });
+  it.each([0, 0.5, 99])(
+    "accepts a minimum of %s below a maximum of 100",
+    (min_image_area_percent) => {
+      expect(
+        ingestionProblems(
+          config({
+            image_description: {
+              ...DEFAULT_INGESTION_CONFIG.image_description,
+              min_image_area_percent,
+              max_image_area_percent: 100,
+            },
+          }),
+          t,
+        ),
+      ).toEqual({});
+    },
+  );
 
   it("settles a refused minimum when it is no longer shown", () => {
     const refused = {
