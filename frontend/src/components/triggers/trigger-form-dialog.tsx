@@ -1101,7 +1101,13 @@ export function TriggerFormDialog({
                 )}
 
                 {resultMode === "report" && (
-                  <TeamsPostField value={teamsPost} onChange={setTeamsPost} />
+                  <TeamsPostField
+                    value={teamsPost}
+                    onChange={setTeamsPost}
+                    agentId={effectiveAgentId}
+                    isCreator={isCreator}
+                    runsAsCreator={runsAsCreator}
+                  />
                 )}
                 <FailurePolicyField
                   value={maxFailures}
@@ -1345,7 +1351,13 @@ export function TriggerFormDialog({
               )}
 
               {resultMode === "report" && (
-                <TeamsPostField value={teamsPost} onChange={setTeamsPost} />
+                <TeamsPostField
+                  value={teamsPost}
+                  onChange={setTeamsPost}
+                  agentId={effectiveAgentId}
+                  isCreator={isCreator}
+                  runsAsCreator={runsAsCreator}
+                />
               )}
 
               <FailurePolicyField value={maxFailures} onChange={setMaxFailures} />

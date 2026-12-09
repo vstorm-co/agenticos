@@ -319,7 +319,9 @@ export const qk = {
     // has open too - its "inherit" hint reads the bot's agent.
     detail: (botId: string) => ["channel-bots", botId] as const,
     /** The Teams channels and group chats a trigger can post into (#1985). */
-    teamsConversations: () => ["channel-bots", "teams-conversations"] as const,
+    // Per agent: a routine posts only through its own agent's bot (#3854).
+    teamsConversations: (agentId: string | null = null) =>
+      ["channel-bots", "teams-conversations", agentId] as const,
     // Outside the list's prefix on purpose: the servers are read from Discord on
     // every fetch, and renaming a bot is no reason to ask Discord again (#2569).
     discordRoleMappings: (botId: string) => ["discord-role-mappings", botId] as const,

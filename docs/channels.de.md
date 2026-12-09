@@ -1,5 +1,5 @@
 ---
-source_sha: "52c1394aaf4f"
+source_sha: "2313dbe4b35a"
 ---
 
 # Einen Agent dorthin bringen, wo die Menschen schon sind { #putting-an-agent-where-people-already-are }
@@ -1861,11 +1861,25 @@ Zustimmungskarte von Teams; in einem Gruppenchat oder Channel nennt die Antwort 
 stattdessen, weil Teams dort keine Datei von einem Bot annimmt. Ein Diagramm wird in
 die Nachricht gezeichnet.
 
-**Ein Trigger kann seine Antwort in Teams posten.** Jede Unterhaltung, in der der Bot
-ist, wird gemerkt, und ein Trigger kann einen der Team-Channels oder Gruppenchats der
-Organisation nennen: Die Antwort jeder Ausführung wird dann dort als neue Nachricht
-gepostet, unter dem Namen des Triggers. Ein persönlicher Chat wird nie angeboten — er
-gehört jemandem.
+**Eine Routine kann ihre Antwort in Teams posten.** Jede Unterhaltung, in der der
+Bot ist, wird gemerkt. Unter **Also post the answer to Teams** nennt eine Routine
+einen Team-Channel, in dem der eigene Bot ihres Agents ist, oder einen Gruppenchat,
+in dem Sie diesen Bot erwähnt haben. Die Antwort jeder Ausführung postet der Bot
+dann dort als neue Nachricht, unter dem Namen der Routine, ohne dass jemand ihn
+erwähnt. Ein persönlicher Chat wird nie angeboten — er gehört jemandem.
+
+Ein Gruppenchat ist privat für die Menschen darin, daher gelten diese Regeln:
+
+- Nur die Person, die die Routine erstellt hat, kann einen Gruppenchat wählen, und
+  nur einen, in dem sie über ihr verknüpftes Konto mit dem Bot spricht.
+- Ändert jemand anderes, was die Routine tut, etwa ihre Nachricht, endet das Posten.
+- Spricht das verknüpfte Konto der Person dort nicht mehr mit dem Bot, etwa nachdem
+  sie es getrennt hat, endet das Posten ebenfalls.
+
+Das Run-Protokoll behält jede Antwort in jedem Fall. Um Ihr Gedächtnis und Ihre
+Verbindungen aus einem gemeinsamen Chat herauszuhalten, schalten Sie **Als ich
+ausführen** (Run as me) aus: Die Routine läuft dann als der Agent, nur mit dessen
+eigenem Zugriff.
 
 ## Google Chat { #google-chat }
 

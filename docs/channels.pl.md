@@ -1,5 +1,5 @@
 ---
-source_sha: "52c1394aaf4f"
+source_sha: "2313dbe4b35a"
 ---
 
 # Postawić agenta tam, gdzie ludzie już są { #putting-an-agent-where-people-already-are }
@@ -1736,11 +1736,25 @@ wysłany przez agenta trafia do czatu osobistego przez kartę zgody Teams; w cza
 grupowym albo na kanale odpowiedź go wymienia, bo Teams nie przyjmuje tam plików od
 bota. Wykres jest rysowany w wiadomości.
 
-**Trigger może publikować swoją odpowiedź w Teams.** Każda rozmowa, w której jest
-bot, jest zapamiętywana, a trigger może wskazać jeden z kanałów zespołu albo czatów
-grupowych organizacji: odpowiedź z każdego uruchomienia jest wtedy publikowana tam
-jako nowa wiadomość, pod nazwą triggera. Czat osobisty nigdy nie jest proponowany —
-należy do kogoś.
+**Rutyna może publikować swoją odpowiedź w Teams.** Każda rozmowa, w której jest
+bot, jest zapamiętywana. W polu **Also post the answer to Teams** rutyna wskazuje
+kanał zespołu, w którym jest bot jej agenta, albo czat grupowy, w którym ten bot
+został przez Ciebie wspomniany. Odpowiedź z każdego uruchomienia bot publikuje tam
+jako nową wiadomość, pod nazwą rutyny, bez wspominania go przez nikogo. Czat
+osobisty nigdy nie jest proponowany — należy do kogoś.
+
+Czat grupowy jest prywatny dla jego uczestników, więc obowiązują te zasady:
+
+- Czat grupowy może wybrać tylko twórca rutyny i tylko taki, w którym rozmawia
+  z botem przez swoje połączone konto.
+- Jeśli ktoś inny zmieni to, co robi rutyna, na przykład jej wiadomość, publikowanie
+  się zatrzymuje.
+- Jeśli połączone konto twórcy przestanie rozmawiać tam z botem, na przykład po
+  odłączeniu konta, publikowanie też się zatrzymuje.
+
+Dziennik runów i tak zachowuje każdą odpowiedź. Aby Twoja pamięć i połączenia nie
+trafiały do wspólnego czatu, wyłącz **Uruchamiaj jako ja** (Run as me): rutyna działa
+wtedy jako agent, tylko z dostępem samego agenta.
 
 ## Google Chat { #google-chat }
 

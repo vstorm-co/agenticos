@@ -1,5 +1,5 @@
 ---
-source_sha: "52c1394aaf4f"
+source_sha: "2313dbe4b35a"
 ---
 
 # Poner un agent donde la gente ya está { #putting-an-agent-where-people-already-are }
@@ -1774,11 +1774,25 @@ envía el agent llega a un chat personal a través de la tarjeta de consentimien
 Teams; en un chat de grupo o un canal la respuesta lo nombra en su lugar, porque
 Teams no acepta ahí archivos de un bot. Un gráfico se dibuja en el mensaje.
 
-**Un trigger puede publicar su respuesta en Teams.** Se recuerda cada conversación en
-la que está el bot, y un trigger puede nombrar uno de los canales de equipo o chats de
-grupo de la organización: la respuesta de cada ejecución se publica entonces ahí como
-un mensaje nuevo, con el nombre del trigger. Nunca se ofrece un chat personal — es de
-alguien.
+**Una rutina puede publicar su respuesta en Teams.** Se recuerda cada conversación
+en la que está el bot. En **Also post the answer to Teams**, una rutina nombra un
+canal de equipo en el que está el bot de su propio agente, o un chat de grupo en el
+que has mencionado a ese bot. El bot publica ahí la respuesta de cada ejecución como
+un mensaje nuevo, con el nombre de la rutina, sin que nadie lo mencione. Nunca se
+ofrece un chat personal — es de alguien.
+
+Un chat de grupo es privado para quienes están en él, así que se aplican estas reglas:
+
+- Solo quien creó la rutina puede elegir un chat de grupo, y solo uno en el que habla
+  con el bot a través de su cuenta vinculada.
+- Si otra persona cambia lo que hace la rutina, como su mensaje, la publicación se
+  detiene.
+- Si la cuenta vinculada de quien la creó deja de hablar con el bot ahí, por ejemplo
+  al desvincularla, la publicación también se detiene.
+
+El registro de ejecuciones conserva cada respuesta en cualquier caso. Para que tu
+memoria y tus conexiones no lleguen a un chat compartido, desactiva **Run as me**: la
+rutina se ejecuta entonces como el agente, solo con el acceso del propio agente.
 
 ## Google Chat { #google-chat }
 

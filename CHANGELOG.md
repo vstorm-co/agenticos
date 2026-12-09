@@ -19,6 +19,15 @@ Two things are versioned separately from this file and worth knowing about:
 
 ## [Unreleased]
 
+### Added
+
+- A routine can have its agent's Teams bot post each answer into a Teams group chat, not only a team channel. Under **Also post the answer to Teams** the creator sees the group chats where they have mentioned the agent's bot through their linked account. A group chat is private to its people, so only the routine's creator can choose one. The post stops when somebody else changes what the routine does, or when the creator no longer talks to the bot in that chat. `GET /channels/teams-conversations` takes `agent_id` and lists the caller's own group chats with the channels.
+
+### Changed
+
+- A routine posts into Teams only through its own agent's bot. The picker lists that bot's conversations, and choosing another agent's bot's channel is refused as not found. Routines that already post elsewhere keep posting until their Teams target is changed.
+- The **Run as me** hint says that turning it off runs the routine as the agent, with only the agent's own access. While a routine runs as you and posts into Teams, the Teams field warns that an answer can carry your memory and your own connections into the chat.
+
 ## [1.115.0] - 2026-12-08
 
 ### Added

@@ -1142,14 +1142,18 @@ class ChannelBotService:
             name=ref.name,
         )
 
-    async def teams_conversations(self) -> list[TeamsConversation]:
-        """Where a trigger may post: the team channels this organization's Teams bots
-        are in. A group chat is private to its participants and a personal chat is
-        somebody's own, so neither is offered."""
-        return await teams_conversation_repo.list_shared(
-            self.db,
-            organization_id=self._org_id,
-            types=teams_conversation_repo.POSTABLE_TYPES,
+    async def teams_conversations(
+        self, *, user_id: UUID | None, agent_id: UUID | None
+    ) -> list[TeamsConversation]:
+        """Where a routine this person sets up may post (#3854).
+
+        The team channels this organization's Teams bots are in, and the group
+        chats where the person talks to the bot. With `agent_id`, only the
+        conversations of that agent's own bot. A personal chat is somebody's own,
+        so it is never offered.
+        """
+        return await teams_conversation_repo.list_postable(
+            self.db, organization_id=self._org_id, user_id=user_id, agent_id=agent_id
         )
 
     async def slack_manifest(self, bot_id: UUID) -> dict[str, Any]:

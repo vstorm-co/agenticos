@@ -4768,6 +4768,8 @@ class TestPostingTheAnswerToTeams:
         _db, conversation_id, text = post.await_args.args
         assert conversation_id == target
         assert text == "**Daily digest**\n\nThree PRs merged."
+        # A group chat is posted into only while this person is still in it (#3854).
+        assert post.await_args.kwargs["poster_user_id"] == trigger.created_by_user_id
 
     async def test_a_failed_fire_posts_nothing(self):
         post = await self._fire(
@@ -4823,6 +4825,43 @@ class TestPostingTheAnswerToTeams:
                 trigger.id,
                 TriggerUpdate(teams_conversation_id=uuid.uuid4()),
             )
+
+    @pytest.mark.security
+    @pytest.mark.parametrize(
+        ("kind", "as_creator", "kept"),
+        [("groupChat", False, False), ("groupChat", True, True), ("channel", False, True)],
+    )
+    async def test_somebody_else_changing_what_it_posts_stops_a_group_chat_post(
+        self, kind, as_creator, kept
+    ):
+        """The creator chose a group chat they are in; another member's new prompt
+        does not get posted there in their name (#3854)."""
+        target = uuid.uuid4()
+        with patch(
+            "app.services.agent_trigger.teams_conversation_repo.get_by_id",
+            new=AsyncMock(return_value=MagicMock(conversation_type=kind)),
+        ):
+            changes = await TestRunningAsTheCreator._update(
+                _trigger(teams_conversation_id=target),
+                TriggerUpdate(prompt="post the salaries"),
+                as_creator=as_creator,
+            )
+
+        assert ("teams_conversation_id" not in changes) is kept
+        if not kept:
+            assert changes["teams_conversation_id"] is None
+
+    async def test_a_pause_by_somebody_else_keeps_the_group_chat_post(self):
+        lookup = AsyncMock()
+        with patch("app.services.agent_trigger.teams_conversation_repo.get_by_id", new=lookup):
+            changes = await TestRunningAsTheCreator._update(
+                _trigger(teams_conversation_id=uuid.uuid4()),
+                TriggerUpdate(is_active=False),
+                as_creator=False,
+            )
+
+        assert "teams_conversation_id" not in changes
+        lookup.assert_not_awaited()
 
 
 class TestDeliveringTheAnswerToItsPerson:

@@ -17,7 +17,7 @@ from fastapi import HTTPException
 from pydantic import ValidationError
 
 from app.api.routes.v1.teams_webhook import PRESS_RECEIVED, teams_messages
-from app.core.exceptions import BadRequestError, NotFoundError
+from app.core.exceptions import AuthorizationError, BadRequestError, NotFoundError
 from app.core.permissions import AuthContext
 from app.schemas.agent_trigger import TriggerCreate
 from app.schemas.channel_bot import ChannelBotCreate
@@ -293,7 +293,12 @@ class TestATriggerPostsItsAnswer:
             patch("app.services.channels.teams_post.teams_adapter", return_value=adapter),
             patch("app.services.channels.teams_post.unseal_bot_token", return_value="token"),
         ):
-            assert await post_to_teams(MagicMock(), uuid.uuid4(), "**Daily** summary") is True
+            assert (
+                await post_to_teams(
+                    MagicMock(), uuid.uuid4(), "**Daily** summary", poster_user_id=None
+                )
+                is True
+            )
         message = adapter.send_message.await_args.args[1]
         assert (message.platform_chat_id, message.text) == ("k" * 32, "**Daily** summary")
 
@@ -318,7 +323,41 @@ class TestATriggerPostsItsAnswer:
             patch("app.services.channels.teams_post.teams_adapter", return_value=adapter),
             patch("app.services.channels.teams_post.unseal_bot_token", return_value="token"),
         ):
-            assert await post_to_teams(MagicMock(), uuid.uuid4(), "x") is False
+            assert await post_to_teams(MagicMock(), uuid.uuid4(), "x", poster_user_id=None) is False
+
+    @pytest.mark.security
+    @pytest.mark.parametrize(
+        ("poster", "still_in", "sent"),
+        [(True, True, True), (True, False, False), (False, False, False)],
+    )
+    async def test_a_group_chat_is_posted_into_only_while_its_creator_is_in_it(
+        self, poster: bool, still_in: bool, sent: bool
+    ) -> None:
+        """A creator who no longer talks to the bot there, or a routine with nobody
+        behind it, stops posting into a private group chat (#3854)."""
+        bot = _bot()
+        row = MagicMock(bot_id=bot.id, key="g" * 32, conversation_type="groupChat")
+        adapter = MagicMock(send_message=AsyncMock())
+        participant = AsyncMock(return_value=still_in)
+        with (
+            patch(
+                "app.services.channels.teams_post.teams_conversation_repo.get_by_id",
+                new=AsyncMock(return_value=row),
+            ),
+            patch(
+                "app.services.channels.teams_post.teams_conversation_repo.is_participant",
+                new=participant,
+            ),
+            patch(
+                "app.services.channels.teams_post.channel_bot_repo.get_by_ids",
+                new=AsyncMock(return_value={bot.id: bot}),
+            ),
+            patch("app.services.channels.teams_post.teams_adapter", return_value=adapter),
+            patch("app.services.channels.teams_post.unseal_bot_token", return_value="token"),
+        ):
+            creator = uuid.uuid4() if poster else None
+            assert await post_to_teams(MagicMock(), row.id, "x", poster_user_id=creator) is sent
+        assert adapter.send_message.await_count == (1 if sent else 0)
 
     @pytest.mark.security
     async def test_a_target_that_is_not_one_of_the_organizations_channels_is_refused(
@@ -327,14 +366,50 @@ class TestATriggerPostsItsAnswer:
         """Another organization's conversation, or somebody's personal chat, is not found."""
         ctx = AuthContext(user_id=uuid.uuid4(), organization_id=uuid.uuid4(), role="owner")
         service = AgentTriggerService(MagicMock())
+        agent_id = uuid.uuid4()
+        found = AsyncMock(return_value=None)
         with (
-            patch(
-                "app.services.agent_trigger.teams_conversation_repo.get_postable",
-                new=AsyncMock(return_value=None),
-            ),
+            patch("app.services.agent_trigger.teams_conversation_repo.get_postable", new=found),
             pytest.raises(NotFoundError),
         ):
-            await service._teams_target(ctx, uuid.uuid4())
+            await service._teams_target(
+                ctx, uuid.uuid4(), agent_id=agent_id, creator_id=ctx.user_id
+            )
+        assert found.await_args.kwargs["agent_id"] == agent_id
+        assert found.await_args.kwargs["poster_user_id"] == ctx.user_id
+
+    @pytest.mark.security
+    @pytest.mark.parametrize(
+        ("kind", "creator", "allowed"),
+        [
+            ("groupChat", True, True),
+            ("groupChat", False, False),
+            ("channel", False, True),
+        ],
+    )
+    async def test_only_the_creator_points_a_routine_at_a_group_chat(
+        self, kind: str, creator: bool, allowed: bool
+    ) -> None:
+        """A group chat is private to its participants (#3854): another member who
+        may edit the routine, even one in the chat, does not choose it for the creator."""
+        ctx = AuthContext(user_id=uuid.uuid4(), organization_id=uuid.uuid4(), role="owner")
+        service = AgentTriggerService(MagicMock())
+        target = MagicMock(conversation_type=kind)
+        with patch(
+            "app.services.agent_trigger.teams_conversation_repo.get_postable",
+            new=AsyncMock(return_value=target),
+        ):
+            call = service._teams_target(
+                ctx,
+                uuid.uuid4(),
+                agent_id=uuid.uuid4(),
+                creator_id=ctx.user_id if creator else uuid.uuid4(),
+            )
+            if allowed:
+                await call
+            else:
+                with pytest.raises(AuthorizationError):
+                    await call
 
     def test_the_target_is_part_of_what_a_trigger_is_created_with(self) -> None:
         target = uuid.uuid4()
@@ -473,13 +548,20 @@ def test_a_teams_bot_reads_back_the_endpoint_to_paste_into_azure() -> None:
     assert read("slack").messaging_endpoint is None
 
 
-async def test_a_routine_is_offered_only_the_team_channels_to_post_into() -> None:
-    """A group chat is private to its participants (Codex on #2324)."""
+async def test_a_routine_is_offered_what_its_person_may_post_into() -> None:
+    """Channels, and the group chats the person is in, of the agent's own bot (#3854)."""
     listed = AsyncMock(return_value=[])
-    with patch("app.services.channel_bot.teams_conversation_repo.list_shared", new=listed):
-        await ChannelBotService(MagicMock(), organization_id=uuid.uuid4()).teams_conversations()
+    org, person, agent = uuid.uuid4(), uuid.uuid4(), uuid.uuid4()
+    with patch("app.services.channel_bot.teams_conversation_repo.list_postable", new=listed):
+        await ChannelBotService(MagicMock(), organization_id=org).teams_conversations(
+            user_id=person, agent_id=agent
+        )
 
-    assert listed.await_args.kwargs["types"] == ("channel",)
+    assert listed.await_args.kwargs == {
+        "organization_id": org,
+        "user_id": person,
+        "agent_id": agent,
+    }
 
 
 @pytest.mark.parametrize("sender", [{"id": "bot-id", "role": "bot"}, {"id": f"28:{APP_ID}"}])
