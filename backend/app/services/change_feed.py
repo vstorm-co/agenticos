@@ -638,8 +638,10 @@ async def visible(db: AsyncSession, ctx: AuthContext, event: ChangeEvent) -> boo
     if event.resource == "notification":
         return event.actor_user_id == ctx.user_id
     if event.resource == "presence":
-        # Who is online is the member directory's, read as `GET /presence` is.
-        return ctx.has(Perm.MEMBERS_VIEW)
+        # Shown so colleagues see each other, read as `GET /presence` is: by a
+        # console session with the member directory. A key - with members:view
+        # or without - would let a script log when each person opens the console.
+        return ctx.api_key_id is None and ctx.has(Perm.MEMBERS_VIEW)
     if event.resource == "run":
         # The approvals inbox lists parked runs to whoever decides them.
         return ctx.has(Perm.RUNS_VIEW) or ctx.has(Perm.APPROVALS_DECIDE)
@@ -695,16 +697,8 @@ async def _console_user(auth_token: str, organization_id: UUID) -> UUID | None:
     closes the socket for.
     """
     async with get_db_context() as db:
-        try:
-            if await authenticate_socket_key(db, auth_token) is not None:
-                return None
-            user = await authenticate_socket_token(
-                db, auth_token, allow_expired=True, organization_id=organization_id
-            )
-        except AuthenticationError:
-            return None
-        membership = await member_repo.get(db, organization_id=organization_id, user_id=user.id)
-    return user.id if membership is not None else None
+        ctx = await _subscriber(db, auth_token, organization_id)
+    return ctx.user_id if ctx is not None and ctx.api_key_id is None else None
 
 
 @contextlib.asynccontextmanager

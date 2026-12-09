@@ -774,6 +774,10 @@ class TestStream:
         real = change_feed._subscriber
 
         async def slow_subscriber(*args: Any) -> AuthContext | None:
+            # The check as the socket opens - whose console it is - passes straight
+            # through; the read #2241 is about is the one made for an event.
+            if not bus.listening.is_set():
+                return await real(*args)
             reading.set()
             await release.wait()
             ctx = await real(*args)

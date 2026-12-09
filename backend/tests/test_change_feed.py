@@ -792,7 +792,16 @@ class TestPresence:
         ]
 
     @pytest.mark.security
-    async def test_presence_is_heard_only_with_the_member_directory(self) -> None:
+    @pytest.mark.parametrize(
+        "scopes",
+        [frozenset({Perm.AGENTS_VIEW}), frozenset({Perm.MEMBERS_VIEW})],
+        ids=["without-the-directory", "with-the-directory"],
+    )
+    async def test_presence_is_heard_only_by_a_console_with_the_member_directory(
+        self, scopes: frozenset[Perm]
+    ) -> None:
+        """A key's socket - even one issued for the directory - would let a script
+        keep a log of when each person opens the console."""
         org, person = uuid.uuid4(), uuid.uuid4()
         event = change_feed.presence_event(org, person)
         member = AuthContext(user_id=uuid.uuid4(), organization_id=org, role=OrgRoleName.MEMBER)
@@ -801,7 +810,7 @@ class TestPresence:
             organization_id=org,
             role=OrgRoleName.OWNER,
             api_key_id=uuid.uuid4(),
-            key_scopes=frozenset({Perm.AGENTS_VIEW}),
+            key_scopes=scopes,
         )
         elsewhere = AuthContext(
             user_id=uuid.uuid4(), organization_id=uuid.uuid4(), role=OrgRoleName.OWNER

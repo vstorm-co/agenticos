@@ -1,20 +1,22 @@
 """The route contract for GET /presence (#3902).
 
 The service is stubbed: under test is that the route asks for the caller's own
-organization, is gated on the member directory, and bounds what can be asked.
+organization, is out of reach of organization keys, and bounds what can be asked.
 Who counts as a member is `tests/test_presence_service.py`.
 """
 
 from collections.abc import AsyncIterator
-from dataclasses import replace
 from unittest.mock import AsyncMock, MagicMock
 from uuid import uuid4
 
 import pytest
+from fastapi.routing import APIRoute
 from httpx import ASGITransport, AsyncClient
 
 from app.api import deps
-from app.core.permissions import AuthContext, Perm
+from app.api.public_api import is_assistant_route, is_public_route
+from app.api.routes.v1.presence import router
+from app.core.permissions import AuthContext
 from app.main import app
 from app.schemas.presence import MAX_PEOPLE, PersonPresence
 
@@ -63,17 +65,13 @@ async def test_presence_is_read_for_the_callers_organization(
 
 
 @pytest.mark.security
-async def test_a_key_without_the_member_directory_is_refused(
-    client: AsyncClient, service: MagicMock
-) -> None:
-    app.dependency_overrides[deps.get_auth_context] = lambda: replace(
-        CTX, api_key_id=uuid4(), key_scopes=frozenset({Perm.AGENTS_VIEW})
-    )
+def test_no_organization_key_reaches_the_route() -> None:
+    """Keys are refused before they are looked up on a route outside the public API,
+    so no integration can poll who is online."""
+    [route] = [route for route in router.routes if isinstance(route, APIRoute)]
 
-    response = await client.get("/api/v1/presence", params={"user_ids": str(uuid4())})
-
-    assert response.status_code == 403
-    service.read.assert_not_awaited()
+    assert not is_public_route(route)
+    assert not is_assistant_route(route)
 
 
 @pytest.mark.parametrize("count", [0, MAX_PEOPLE + 1])

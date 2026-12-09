@@ -5,8 +5,10 @@ from uuid import UUID
 
 from app.schemas.base import BaseSchema
 
-MAX_PEOPLE = 200
-"""How many people one `GET /presence` may ask about: a page of faces, not a directory dump."""
+MAX_PEOPLE = 100
+"""How many people one `GET /presence` may ask about: a page of faces, not a directory
+dump. The ids travel in the query string, and 100 of them (about 4.6 KB) stay inside
+the 8 KB request line the shipped nginx accepts; 200 would be answered with a 414."""
 
 PersonState = Literal["available", "offline"]
 """`available` while a console of theirs is open in this organization, `offline` five
