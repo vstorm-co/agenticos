@@ -3148,6 +3148,37 @@
       "diagram": "Diagram",
       "showSource": "Bron tonen",
       "openSource": "Openen in bronnen"
+    },
+    "moderation": {
+      "report": "Melden",
+      "titleMember": "Dit bericht melden",
+      "titleAgent": "Dit antwoord melden",
+      "description": "Mensen die in deze organisatie leden beheren, bekijken de melding. De gemelde persoon hoort niet wie de melding deed.",
+      "reasonLabel": "Wat is er mis mee?",
+      "reasons": {
+        "offensive": "Beledigend",
+        "harassment": "Intimidatie",
+        "harmful": "Schadelijk of gevaarlijk",
+        "spam": "Spam",
+        "other": "Iets anders"
+      },
+      "notePlaceholder": "Details toevoegen (optioneel)",
+      "noteLabel": "Details",
+      "blockAuthor": "{name} ook blokkeren: hun berichten worden voor jou verborgen",
+      "submit": "Melding versturen",
+      "reported": "Gemeld. Bedankt.",
+      "reportedAndBlocked": "Gemeld, en {name} is geblokkeerd.",
+      "reportFailed": "De melding kon niet worden verstuurd.",
+      "hiddenBlocked": "Een bericht van een lid dat je hebt geblokkeerd.",
+      "showAnyway": "Tonen"
+    },
+    "aiConsent": {
+      "title": "Je berichten worden door AI verwerkt",
+      "body": "Wat je in chats schrijft en de bestanden die je bijvoegt, gaan naar deze AI-providers zodat de agents kunnen antwoorden:",
+      "noProviders": "Deze organisatie heeft nog geen AI-provider ingesteld.",
+      "notSold": "Ze verwerken het alleen om je te antwoorden. Je organisatie beheert deze gegevens; je chats en account verwijder je in Instellingen.",
+      "agree": "Akkoord en doorgaan",
+      "failed": "Je antwoord kon niet worden opgeslagen."
     }
   },
   "approvalFeedback": {
@@ -5486,7 +5517,8 @@
     "developerAccess": "API en MCP",
     "subscriptions": "Abonnementen",
     "eventSources": "Gebeurtenisbronnen",
-    "more": "Meer"
+    "more": "Meer",
+    "reports": "Meldingen"
   },
   "navigation": {
     "dashboard": "Dashboard",
@@ -9267,7 +9299,9 @@
       "prefChannelBindingRequested": "Koppelverzoeken",
       "prefChannelBindingDecided": "Besluiten over koppelverzoeken",
       "prefChannelBindingDecidedTrigger": "Een beheerder heeft je verzoek over een openbare lijn goedgekeurd of afgewezen.",
-      "prefChannelBindingRequestedTrigger": "Iemand vraagt om een agent aan een openbare WhatsApp-lijn te koppelen, de omgeving te wijzigen of een pauze op te heffen. De melding gaat naar kanaalbeheerders."
+      "prefChannelBindingRequestedTrigger": "Iemand vraagt om een agent aan een openbare WhatsApp-lijn te koppelen, de omgeving te wijzigen of een pauze op te heffen. De melding gaat naar kanaalbeheerders.",
+      "prefContentReported": "Gemelde berichten",
+      "prefContentReportedTrigger": "Een lid meldt een bericht als aanstootgevend. Verstuurd naar mensen die leden beheren."
     },
     "skills": {
       "allCategories": "Alle categorieën",
@@ -30643,6 +30677,47 @@
       "watchStopped": "Watch {name} is gestopt",
       "watchFailing": "Watch {name} is bij de laatste controle mislukt",
       "runsFailed": "{count, plural, one {# routinerun eindigde} other {# routineruns eindigden}} deze week met een probleem"
+    }
+  },
+  "moderation": {
+    "reportsTitle": "Gemelde berichten",
+    "reportsDescription": "Berichten die leden als aanstootgevend hebben gemeld. Verwijder een bericht om het voor iedereen te wissen, of wijs de melding af.",
+    "statusLabel": "Status",
+    "status": {
+      "open": "Open",
+      "dismissed": "Afgewezen",
+      "content_removed": "Verwijderd"
+    },
+    "failedLoad": "Deze lijst kon niet worden geladen.",
+    "empty": {
+      "open": "Geen open meldingen.",
+      "dismissed": "Geen afgewezen meldingen.",
+      "content_removed": "Geen verwijderde berichten."
+    },
+    "anAgent": "Een agent",
+    "formerMember": "Een voormalig lid",
+    "authorBlocked": "Auteur geblokkeerd",
+    "reportedBy": "Gemeld door {name} · {date}",
+    "dismiss": "Afwijzen",
+    "removeMessage": "Bericht verwijderen",
+    "removeTitle": "Dit bericht verwijderen?",
+    "removeDescription": "Het wordt voor iedereen uit de chat verwijderd en alle open meldingen erover worden gesloten. Dit kan niet ongedaan worden gemaakt.",
+    "dismissed": "Melding afgewezen.",
+    "removed": "Bericht verwijderd.",
+    "decideFailed": "De beslissing kon niet worden opgeslagen.",
+    "blockedTitle": "Geblokkeerde leden",
+    "blockedDescription": "Je ziet geen berichten van mensen die je in deze organisatie hebt geblokkeerd. Zij krijgen dat niet te horen.",
+    "noBlocked": "Je hebt niemand geblokkeerd.",
+    "blockedOn": "{email} · geblokkeerd op {date}",
+    "unblock": "Deblokkeren",
+    "unblocked": "{name} is gedeblokkeerd.",
+    "unblockFailed": "Dit lid kon niet worden gedeblokkeerd.",
+    "reasons": {
+      "offensive": "Beledigend",
+      "harassment": "Intimidatie",
+      "harmful": "Schadelijk of gevaarlijk",
+      "spam": "Spam",
+      "other": "Iets anders"
     }
   }
 }

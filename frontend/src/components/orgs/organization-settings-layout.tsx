@@ -8,6 +8,7 @@ import {
   Archive,
   Building2,
   CreditCard,
+  Flag,
   History,
   LockKeyhole,
   Network,
@@ -49,7 +50,8 @@ import { useUnsavedChangesStore } from "@/stores/unsaved-changes-store";
 import type { Organization } from "@/types";
 import { Perm } from "@/types/permissions";
 
-type MemberTab = "members" | "governance" | "security" | "account-activity" | "assistant";
+type MemberTab =
+  "members" | "reports" | "governance" | "security" | "account-activity" | "assistant";
 
 const OrganizationSettingsContext = createContext<{
   org: Organization | undefined;
@@ -93,6 +95,7 @@ export function OrganizationSettingsLayout({ id, children }: { id: string; child
   const [tabParam, setTabParam] = useUrlState("tab");
 
   const routes = {
+    reports: `${memberHref}?tab=reports`,
     governance: `${memberHref}?tab=governance`,
     security: `${memberHref}?tab=security`,
     "account-activity": `${memberHref}?tab=account-activity`,
@@ -100,6 +103,7 @@ export function OrganizationSettingsLayout({ id, children }: { id: string; child
   };
   const requestedTab = tabParam === "voice" || tabParam === "proactivity" ? "assistant" : tabParam;
   const tab: MemberTab =
+    (requestedTab === "reports" && canManage) ||
     (requestedTab === "governance" && canGovern) ||
     (requestedTab === "security" && canSettings) ||
     (requestedTab === "account-activity" && canSeeAllAccountActivity) ||
@@ -127,6 +131,7 @@ export function OrganizationSettingsLayout({ id, children }: { id: string; child
       icon: Network,
       tour: "org-tab-directory",
     });
+  if (canManage) tabs.push({ href: routes.reports, labelKey: "reports", icon: Flag });
   if (canGovern)
     tabs.push({
       href: routes.governance,

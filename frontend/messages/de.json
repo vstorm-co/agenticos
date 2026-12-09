@@ -3128,6 +3128,37 @@
       "screenOpen": "Sein Browser oder Bildschirm ist offen",
       "watchScreen": "Bildschirm von {name} ansehen",
       "watch": "Bildschirm ansehen"
+    },
+    "moderation": {
+      "report": "Melden",
+      "titleMember": "Diese Nachricht melden",
+      "titleAgent": "Diese Antwort melden",
+      "description": "Personen, die in dieser Organisation Mitglieder verwalten, prüfen die Meldung. Die gemeldete Person erfährt nicht, wer sie gemeldet hat.",
+      "reasonLabel": "Was stimmt damit nicht?",
+      "reasons": {
+        "offensive": "Beleidigend",
+        "harassment": "Belästigung",
+        "harmful": "Schädlich oder gefährlich",
+        "spam": "Spam",
+        "other": "Etwas anderes"
+      },
+      "notePlaceholder": "Details hinzufügen (optional)",
+      "noteLabel": "Details",
+      "blockAuthor": "{name} auch blockieren: Nachrichten dieser Person werden für dich ausgeblendet",
+      "submit": "Meldung senden",
+      "reported": "Gemeldet. Danke.",
+      "reportedAndBlocked": "Gemeldet, und {name} ist blockiert.",
+      "reportFailed": "Die Meldung konnte nicht gesendet werden.",
+      "hiddenBlocked": "Eine Nachricht von einem Mitglied, das du blockiert hast.",
+      "showAnyway": "Anzeigen"
+    },
+    "aiConsent": {
+      "title": "Deine Nachrichten werden von KI verarbeitet",
+      "body": "Was du in Chats schreibst, und angehängte Dateien werden an diese KI-Anbieter gesendet, damit die Agents antworten können:",
+      "noProviders": "Diese Organisation hat noch keinen KI-Provider eingerichtet.",
+      "notSold": "Sie verarbeiten die Daten nur, um dir zu antworten. Deine Organisation verwaltet diese Daten; Chats und Konto löschst du in den Einstellungen.",
+      "agree": "Zustimmen und fortfahren",
+      "failed": "Deine Antwort konnte nicht gespeichert werden."
     }
   },
   "approvalFeedback": {
@@ -5410,7 +5441,8 @@
     "developerAccess": "API & MCP",
     "subscriptions": "Abonnements",
     "eventSources": "Ereignisquellen",
-    "more": "Mehr"
+    "more": "Mehr",
+    "reports": "Meldungen"
   },
   "navigation": {
     "dashboard": "Dashboard",
@@ -8574,7 +8606,9 @@
       "prefChannelBindingRequested": "Bindungsanfragen",
       "prefChannelBindingRequestedTrigger": "Jemand möchte einen Agent an eine öffentliche WhatsApp-Leitung binden, dessen Umgebung ändern oder die Pause aufheben. Geht an alle, die Kanäle verwalten.",
       "prefChannelBindingDecided": "Entscheidungen zu Bindungen",
-      "prefChannelBindingDecidedTrigger": "Ein Administrator hat Ihre Anfrage zu einer öffentlichen Leitung genehmigt oder abgelehnt."
+      "prefChannelBindingDecidedTrigger": "Ein Administrator hat Ihre Anfrage zu einer öffentlichen Leitung genehmigt oder abgelehnt.",
+      "prefContentReported": "Gemeldete Nachrichten",
+      "prefContentReportedTrigger": "Ein Mitglied meldet eine Nachricht als anstößig. Geht an Personen, die Mitglieder verwalten."
     },
     "skills": {
       "allCategories": "Alle Kategorien",
@@ -30073,6 +30107,47 @@
       "watchStopped": "Beobachtung {name} ist angehalten",
       "watchFailing": "Beobachtung {name} ist bei der letzten Prüfung fehlgeschlagen",
       "runsFailed": "{count, plural, one {# Routinelauf endete} other {# Routineläufe endeten}} diese Woche mit einem Problem"
+    }
+  },
+  "moderation": {
+    "reportsTitle": "Gemeldete Nachrichten",
+    "reportsDescription": "Nachrichten, die Mitglieder als anstößig gemeldet haben. Entferne eine Nachricht, um sie für alle zu löschen, oder weise die Meldung ab.",
+    "statusLabel": "Status",
+    "status": {
+      "open": "Offen",
+      "dismissed": "Abgewiesen",
+      "content_removed": "Entfernt"
+    },
+    "failedLoad": "Diese Liste konnte nicht geladen werden.",
+    "empty": {
+      "open": "Keine offenen Meldungen.",
+      "dismissed": "Keine abgewiesenen Meldungen.",
+      "content_removed": "Keine entfernten Nachrichten."
+    },
+    "anAgent": "Ein Agent",
+    "formerMember": "Ein ehemaliges Mitglied",
+    "authorBlocked": "Verfasser blockiert",
+    "reportedBy": "Gemeldet von {name} · {date}",
+    "dismiss": "Abweisen",
+    "removeMessage": "Nachricht entfernen",
+    "removeTitle": "Diese Nachricht entfernen?",
+    "removeDescription": "Sie wird für alle aus dem Chat gelöscht, und alle offenen Meldungen dazu werden geschlossen. Das lässt sich nicht rückgängig machen.",
+    "dismissed": "Meldung abgewiesen.",
+    "removed": "Nachricht entfernt.",
+    "decideFailed": "Die Entscheidung konnte nicht gespeichert werden.",
+    "blockedTitle": "Blockierte Mitglieder",
+    "blockedDescription": "Nachrichten von Personen, die du in dieser Organisation blockiert hast, siehst du nicht. Sie werden nicht benachrichtigt.",
+    "noBlocked": "Du hast niemanden blockiert.",
+    "blockedOn": "{email} · blockiert am {date}",
+    "unblock": "Blockierung aufheben",
+    "unblocked": "{name} ist nicht mehr blockiert.",
+    "unblockFailed": "Die Blockierung konnte nicht aufgehoben werden.",
+    "reasons": {
+      "offensive": "Beleidigend",
+      "harassment": "Belästigung",
+      "harmful": "Schädlich oder gefährlich",
+      "spam": "Spam",
+      "other": "Etwas anderes"
     }
   }
 }

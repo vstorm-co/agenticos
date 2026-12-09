@@ -388,7 +388,8 @@
     "whatsNewDone": "Anladım",
     "developerAccess": "API ve MCP",
     "eventSources": "Olay kaynakları",
-    "more": "Daha fazla"
+    "more": "Daha fazla",
+    "reports": "Bildirimler"
   },
   "layout": {
     "breadcrumb": "Gezinme yolu",
@@ -4121,7 +4122,9 @@
       "notificationEventCount": "{count, plural, =1 {1 olay} other {# olay}}",
       "mobileAccountHint": "AgenticOS’u aynı hesapla telefonunuzda kullanın.",
       "openMobileApp": "Mobil uygulamayı kur",
-      "help": "Yalnızca size ait ayarlar: profiliniz ve oturum açma, abonelikler, bellek, bildirimler, API anahtarları ve konsolun ile uygulamaların sizin için nasıl davrandığı. Kuruluştaki başka kimse bunları görmez."
+      "help": "Yalnızca size ait ayarlar: profiliniz ve oturum açma, abonelikler, bellek, bildirimler, API anahtarları ve konsolun ile uygulamaların sizin için nasıl davrandığı. Kuruluştaki başka kimse bunları görmez.",
+      "prefContentReported": "Bildirilen mesajlar",
+      "prefContentReportedTrigger": "Bir üye bir mesajı uygunsuz olarak bildirir. Üyeleri yöneten kişilere gönderilir."
     },
     "rag": {
       "active": "Etkin",
@@ -12107,6 +12110,37 @@
       "screenOpen": "Tarayıcısı veya ekranı açık",
       "watchScreen": "{name} ekranını izle",
       "watch": "Ekranı izle"
+    },
+    "moderation": {
+      "report": "Bildir",
+      "titleMember": "Bu mesajı bildir",
+      "titleAgent": "Bu yanıtı bildir",
+      "description": "Bu kuruluşta üyeleri yöneten kişiler bildirimi inceleyecek. Bildirilen kişi kimin bildirdiğini öğrenmez.",
+      "reasonLabel": "Sorun ne?",
+      "reasons": {
+        "offensive": "Saldırgan",
+        "harassment": "Taciz",
+        "harmful": "Zararlı veya tehlikeli",
+        "spam": "Spam",
+        "other": "Başka bir şey"
+      },
+      "notePlaceholder": "Ayrıntı ekleyin (isteğe bağlı)",
+      "noteLabel": "Ayrıntılar",
+      "blockAuthor": "{name} kişisini de engelle: mesajları sizden gizlenir",
+      "submit": "Bildirimi gönder",
+      "reported": "Bildirildi. Teşekkürler.",
+      "reportedAndBlocked": "Bildirildi ve {name} engellendi.",
+      "reportFailed": "Bildirim gönderilemedi.",
+      "hiddenBlocked": "Engellediğiniz bir üyeden gelen mesaj.",
+      "showAnyway": "Göster"
+    },
+    "aiConsent": {
+      "title": "Mesajlarınız yapay zekâ tarafından işlenir",
+      "body": "Sohbetlerde yazdıklarınız ve eklediğiniz dosyalar, agent'ların yanıt verebilmesi için şu yapay zekâ sağlayıcılarına gönderilir:",
+      "noProviders": "Bu kuruluş henüz bir yapay zekâ provider'ı yapılandırmadı.",
+      "notSold": "Bunları yalnızca size yanıt vermek için işlerler. Bu verileri kuruluşunuz yönetir; sohbetlerinizi ve hesabınızı Ayarlar'dan silebilirsiniz.",
+      "agree": "Kabul et ve devam et",
+      "failed": "Yanıtınız kaydedilemedi."
     }
   },
   "admin": {
@@ -27529,6 +27563,47 @@
       "watchStopped": "{name} izlemesi durdu",
       "watchFailing": "{name} izlemesi son kontrolünde başarısız oldu",
       "runsFailed": "Bu hafta {count, plural, other {# rutin çalıştırması}} bir sorunla bitti"
+    }
+  },
+  "moderation": {
+    "reportsTitle": "Bildirilen mesajlar",
+    "reportsDescription": "Üyelerin uygunsuz olarak bildirdiği mesajlar. Herkes için silmek üzere mesajı kaldırın ya da bildirimi reddedin.",
+    "statusLabel": "Durum",
+    "status": {
+      "open": "Açık",
+      "dismissed": "Reddedildi",
+      "content_removed": "Kaldırıldı"
+    },
+    "failedLoad": "Bu liste yüklenemedi.",
+    "empty": {
+      "open": "Açık bildirim yok.",
+      "dismissed": "Reddedilen bildirim yok.",
+      "content_removed": "Kaldırılan mesaj yok."
+    },
+    "anAgent": "Bir agent",
+    "formerMember": "Eski bir üye",
+    "authorBlocked": "Yazar engellendi",
+    "reportedBy": "{name} bildirdi · {date}",
+    "dismiss": "Reddet",
+    "removeMessage": "Mesajı kaldır",
+    "removeTitle": "Bu mesaj kaldırılsın mı?",
+    "removeDescription": "Sohbetten herkes için silinir ve onunla ilgili tüm açık bildirimler kapatılır. Bu işlem geri alınamaz.",
+    "dismissed": "Bildirim reddedildi.",
+    "removed": "Mesaj kaldırıldı.",
+    "decideFailed": "Karar kaydedilemedi.",
+    "blockedTitle": "Engellenen üyeler",
+    "blockedDescription": "Bu kuruluşta engellediğiniz kişilerin mesajlarını görmezsiniz. Onlara haber verilmez.",
+    "noBlocked": "Kimseyi engellemediniz.",
+    "blockedOn": "{email} · {date} tarihinde engellendi",
+    "unblock": "Engeli kaldır",
+    "unblocked": "{name} kişisinin engeli kaldırıldı.",
+    "unblockFailed": "Bu üyenin engeli kaldırılamadı.",
+    "reasons": {
+      "offensive": "Saldırgan",
+      "harassment": "Taciz",
+      "harmful": "Zararlı veya tehlikeli",
+      "spam": "Spam",
+      "other": "Başka bir şey"
     }
   }
 }

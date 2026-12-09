@@ -175,7 +175,8 @@
     "developerAccess": "API i MCP",
     "subscriptions": "Subskrypcje",
     "eventSources": "Źródła zdarzeń",
-    "more": "Więcej"
+    "more": "Więcej",
+    "reports": "Zgłoszenia"
   },
   "auth": {
     "mfa": {
@@ -2075,6 +2076,37 @@
       "diagram": "Diagram",
       "showSource": "Pokaż źródło",
       "openSource": "Otwórz w źródłach"
+    },
+    "moderation": {
+      "report": "Zgłoś",
+      "titleMember": "Zgłoś tę wiadomość",
+      "titleAgent": "Zgłoś tę odpowiedź",
+      "description": "Sprawdzą to osoby zarządzające członkami tej organizacji. Zgłaszana osoba nie dowie się, kto ją zgłosił.",
+      "reasonLabel": "Co jest nie tak?",
+      "reasons": {
+        "offensive": "Obraźliwe",
+        "harassment": "Nękanie",
+        "harmful": "Szkodliwe lub niebezpieczne",
+        "spam": "Spam",
+        "other": "Coś innego"
+      },
+      "notePlaceholder": "Dodaj szczegóły (opcjonalnie)",
+      "noteLabel": "Szczegóły",
+      "blockAuthor": "Zablokuj też {name}: wiadomości tej osoby będą przed tobą ukryte",
+      "submit": "Wyślij zgłoszenie",
+      "reported": "Zgłoszono. Dziękujemy.",
+      "reportedAndBlocked": "Zgłoszono i zablokowano: {name}.",
+      "reportFailed": "Nie udało się wysłać zgłoszenia.",
+      "hiddenBlocked": "Wiadomość od zablokowanej przez ciebie osoby.",
+      "showAnyway": "Pokaż"
+    },
+    "aiConsent": {
+      "title": "Twoje wiadomości przetwarza AI",
+      "body": "To, co piszesz w czatach, i załączane pliki trafiają do tych dostawców AI, żeby agenty mogły odpowiedzieć:",
+      "noProviders": "Ta organizacja nie skonfigurowała jeszcze dostawcy AI.",
+      "notSold": "Przetwarzają je tylko po to, żeby ci odpowiedzieć. Tymi danymi zarządza twoja organizacja; czaty i konto usuniesz w Ustawieniach.",
+      "agree": "Zgadzam się i przechodzę dalej",
+      "failed": "Nie udało się zapisać odpowiedzi."
     }
   },
   "errors": {
@@ -4332,7 +4364,9 @@
       "prefChannelBindingRequested": "Prośby o powiązanie",
       "prefChannelBindingRequestedTrigger": "Ktoś prosi o powiązanie agenta z publiczną linią WhatsApp, zmianę jego środowiska albo zdjęcie wstrzymania. Trafia do osób zarządzających kanałami.",
       "prefChannelBindingDecided": "Decyzje o powiązaniach",
-      "prefChannelBindingDecidedTrigger": "Administrator zatwierdził lub odrzucił Twoją prośbę dotyczącą linii publicznej."
+      "prefChannelBindingDecidedTrigger": "Administrator zatwierdził lub odrzucił Twoją prośbę dotyczącą linii publicznej.",
+      "prefContentReported": "Zgłoszone wiadomości",
+      "prefContentReportedTrigger": "Członek zgłasza wiadomość jako niestosowną. Wysyłane do osób zarządzających członkami."
     },
     "tables": {
       "title": "Tabele",
@@ -30526,6 +30560,47 @@
       "watchStopped": "Obserwacja {name} jest zatrzymana",
       "watchFailing": "Obserwacja {name} nie powiodła się przy ostatnim sprawdzeniu",
       "runsFailed": "{count, plural, one {# uruchomienie rutyny zakończyło się} few {# uruchomienia rutyn zakończyły się} many {# uruchomień rutyn zakończyło się} other {# uruchomienia rutyn zakończyło się}} problemem w tym tygodniu"
+    }
+  },
+  "moderation": {
+    "reportsTitle": "Zgłoszone wiadomości",
+    "reportsDescription": "Wiadomości zgłoszone przez członków jako niestosowne. Usuń wiadomość, żeby zniknęła u wszystkich, albo odrzuć zgłoszenie.",
+    "statusLabel": "Status",
+    "status": {
+      "open": "Otwarte",
+      "dismissed": "Odrzucone",
+      "content_removed": "Usunięte"
+    },
+    "failedLoad": "Nie udało się wczytać listy.",
+    "empty": {
+      "open": "Brak otwartych zgłoszeń.",
+      "dismissed": "Brak odrzuconych zgłoszeń.",
+      "content_removed": "Brak usuniętych wiadomości."
+    },
+    "anAgent": "Agent",
+    "formerMember": "Były członek",
+    "authorBlocked": "Autor zablokowany",
+    "reportedBy": "Zgłoszenie od {name} · {date}",
+    "dismiss": "Odrzuć",
+    "removeMessage": "Usuń wiadomość",
+    "removeTitle": "Usunąć tę wiadomość?",
+    "removeDescription": "Zniknie z czatu u wszystkich, a wszystkie otwarte zgłoszenia jej dotyczące zostaną zamknięte. Tego nie można cofnąć.",
+    "dismissed": "Zgłoszenie odrzucone.",
+    "removed": "Wiadomość usunięta.",
+    "decideFailed": "Nie udało się zapisać decyzji.",
+    "blockedTitle": "Zablokowane osoby",
+    "blockedDescription": "Nie widzisz wiadomości od osób zablokowanych przez ciebie w tej organizacji. Nie są o tym informowane.",
+    "noBlocked": "Nikogo nie blokujesz.",
+    "blockedOn": "{email} · zablokowano {date}",
+    "unblock": "Odblokuj",
+    "unblocked": "Odblokowano: {name}.",
+    "unblockFailed": "Nie udało się odblokować tej osoby.",
+    "reasons": {
+      "offensive": "Obraźliwe",
+      "harassment": "Nękanie",
+      "harmful": "Szkodliwe lub niebezpieczne",
+      "spam": "Spam",
+      "other": "Coś innego"
     }
   }
 }

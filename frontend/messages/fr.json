@@ -3076,6 +3076,37 @@
       "screenOpen": "Son navigateur ou son écran est ouvert",
       "watchScreen": "Voir l’écran de {name}",
       "watch": "Voir l’écran"
+    },
+    "moderation": {
+      "report": "Signaler",
+      "titleMember": "Signaler ce message",
+      "titleAgent": "Signaler cette réponse",
+      "description": "Les personnes qui gèrent les membres de cette organisation l'examineront. La personne signalée ne saura pas qui l'a signalée.",
+      "reasonLabel": "Quel est le problème ?",
+      "reasons": {
+        "offensive": "Offensant",
+        "harassment": "Harcèlement",
+        "harmful": "Nuisible ou dangereux",
+        "spam": "Spam",
+        "other": "Autre chose"
+      },
+      "notePlaceholder": "Ajouter des détails (facultatif)",
+      "noteLabel": "Détails",
+      "blockAuthor": "Bloquer aussi {name} : ses messages vous seront masqués",
+      "submit": "Envoyer le signalement",
+      "reported": "Signalé. Merci.",
+      "reportedAndBlocked": "Signalé, et {name} est bloqué.",
+      "reportFailed": "Impossible d'envoyer le signalement.",
+      "hiddenBlocked": "Un message d'un membre que vous avez bloqué.",
+      "showAnyway": "Afficher"
+    },
+    "aiConsent": {
+      "title": "Vos messages sont traités par l'IA",
+      "body": "Ce que vous écrivez dans les chats et les fichiers que vous joignez sont envoyés à ces fournisseurs d'IA pour que les agents puissent répondre :",
+      "noProviders": "Cette organisation n'a pas encore configuré de fournisseur d'IA.",
+      "notSold": "Ils les traitent uniquement pour vous répondre. Votre organisation contrôle ces données ; vous pouvez supprimer vos chats et votre compte dans les Paramètres.",
+      "agree": "Accepter et continuer",
+      "failed": "Impossible d'enregistrer votre réponse."
     }
   },
   "common": {
@@ -5294,7 +5325,8 @@
     "backgroundWork": "Travail d’arrière-plan",
     "developerAccess": "API et MCP",
     "eventSources": "Sources d’événements",
-    "more": "Plus"
+    "more": "Plus",
+    "reports": "Signalements"
   },
   "navigation": {
     "dashboard": "Tableau de bord",
@@ -8917,7 +8949,9 @@
       "notificationEventCount": "{count, plural, =1 {1 événement} other {# événements}}",
       "mobileAccountHint": "Utilisez AgenticOS sur votre téléphone avec le même compte.",
       "openMobileApp": "Configurer l’application mobile",
-      "help": "Les réglages qui n'appartiennent qu'à vous : votre profil et votre connexion, vos abonnements, la mémoire, les notifications, les clés API et le comportement de la console et des applications pour vous. Personne d'autre dans l'organisation ne les voit."
+      "help": "Les réglages qui n'appartiennent qu'à vous : votre profil et votre connexion, vos abonnements, la mémoire, les notifications, les clés API et le comportement de la console et des applications pour vous. Personne d'autre dans l'organisation ne les voit.",
+      "prefContentReported": "Messages signalés",
+      "prefContentReportedTrigger": "Un membre signale un message comme choquant. Envoyé aux personnes qui gèrent les membres."
     },
     "skills": {
       "allCategories": "Toutes les catégories",
@@ -28796,6 +28830,47 @@
       "watchStopped": "La veille {name} est arrêtée",
       "watchFailing": "La veille {name} a échoué à sa dernière vérification",
       "runsFailed": "{count, plural, one {# exécution de routine s'est terminée} other {# exécutions de routine se sont terminées}} sur un problème cette semaine"
+    }
+  },
+  "moderation": {
+    "reportsTitle": "Messages signalés",
+    "reportsDescription": "Messages que des membres ont signalés comme choquants. Supprimez un message pour l'effacer pour tous, ou rejetez le signalement.",
+    "statusLabel": "Statut",
+    "status": {
+      "open": "Ouverts",
+      "dismissed": "Rejetés",
+      "content_removed": "Supprimés"
+    },
+    "failedLoad": "Impossible de charger cette liste.",
+    "empty": {
+      "open": "Aucun signalement ouvert.",
+      "dismissed": "Aucun signalement rejeté.",
+      "content_removed": "Aucun message supprimé."
+    },
+    "anAgent": "Un agent",
+    "formerMember": "Un ancien membre",
+    "authorBlocked": "Auteur bloqué",
+    "reportedBy": "Signalé par {name} · {date}",
+    "dismiss": "Rejeter",
+    "removeMessage": "Supprimer le message",
+    "removeTitle": "Supprimer ce message ?",
+    "removeDescription": "Il est supprimé du chat pour tout le monde, et tous les signalements ouverts le concernant sont clos. Action irréversible.",
+    "dismissed": "Signalement rejeté.",
+    "removed": "Message supprimé.",
+    "decideFailed": "Impossible d'enregistrer la décision.",
+    "blockedTitle": "Membres bloqués",
+    "blockedDescription": "Vous ne voyez pas les messages des personnes que vous avez bloquées dans cette organisation. Elles n'en sont pas informées.",
+    "noBlocked": "Vous n'avez bloqué personne.",
+    "blockedOn": "{email} · bloqué le {date}",
+    "unblock": "Débloquer",
+    "unblocked": "{name} est débloqué.",
+    "unblockFailed": "Impossible de débloquer ce membre.",
+    "reasons": {
+      "offensive": "Offensant",
+      "harassment": "Harcèlement",
+      "harmful": "Nuisible ou dangereux",
+      "spam": "Spam",
+      "other": "Autre chose"
     }
   }
 }
