@@ -51,6 +51,8 @@ TYPE_LABELS: dict[str, str] = {
     "skill_fork": "Skill forks",
     "mcp_connection": "MCP servers",
     "channel_bot": "Channel bots",
+    "api_key": "API keys",
+    "secret": "Vault keys",
     "eval_suite": "Eval suites",
     "model_profile": "Models",
 }
@@ -65,6 +67,8 @@ TYPE_PATHS: dict[str, str] = {
     "skill_fork": "/skills?view=review",
     "mcp_connection": "/mcp-servers?show=review",
     "channel_bot": "/channels?show=review",
+    "api_key": "/settings/api-keys?show=review",
+    "secret": "/vault?show=review",
     "eval_suite": "/evals?show=review",
     "model_profile": "/agents?show=review",
 }

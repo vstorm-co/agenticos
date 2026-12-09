@@ -10,8 +10,15 @@ import pytest
 from pydantic import JsonValue
 
 from app.db.models.housekeeping import HousekeepingFinding
+from app.repositories import housekeeping_repo
 from app.services.housekeeping import digest
-from app.services.housekeeping.digest import REASON_TEXT, due_week, reason_text
+from app.services.housekeeping.digest import (
+    REASON_TEXT,
+    TYPE_LABELS,
+    TYPE_PATHS,
+    due_week,
+    reason_text,
+)
 
 MONDAY = datetime(2026, 12, 7, 8, 0, tzinfo=UTC)
 
@@ -34,6 +41,11 @@ def test_every_reason_the_console_words_has_english_for_the_email() -> None:
     )
 
     assert set(REASON_TEXT) == set(catalog["housekeeping"]["reasons"])
+
+
+def test_every_resource_type_has_a_label_and_a_review_link() -> None:
+    assert set(TYPE_LABELS) == set(housekeeping_repo.RESOURCE_MODELS)
+    assert set(TYPE_PATHS) == set(housekeeping_repo.RESOURCE_MODELS)
 
 
 @pytest.mark.parametrize(
@@ -84,6 +96,20 @@ def test_a_member_is_due_from_eight_on_their_own_monday(
 
 
 def test_a_type_without_a_tab_is_counted_under_its_own_name_and_links_the_dashboard() -> None:
-    [counted] = digest._types([_finding("never_used", {}, resource_type="api_key")])
+    [counted] = digest._types([_finding("other", {}, resource_type="new_kind")])
 
-    assert (counted.label, counted.count, counted.path) == ("Api key", 1, "/dashboard")
+    assert (counted.label, counted.count, counted.path) == ("New kind", 1, "/dashboard")
+
+
+def test_unused_keys_link_their_own_review_lists() -> None:
+    counted = digest._types(
+        [
+            _finding("never_used", {}, resource_type="api_key"),
+            _finding("unreferenced", {}, resource_type="secret"),
+        ]
+    )
+
+    assert [(kind.label, kind.path) for kind in counted] == [
+        ("API keys", "/settings/api-keys?show=review"),
+        ("Vault keys", "/vault?show=review"),
+    ]
