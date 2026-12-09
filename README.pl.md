@@ -1,4 +1,4 @@
-<!-- source_sha: 36f2e267d08a -->
+<!-- source_sha: 78bfee42a88f -->
 
 <div align="center">
 
@@ -31,11 +31,12 @@
 </p>
 
 <p>
-  <b>Pobierz aplikację desktopową</b><br>
+  <b>Pobierz aplikację</b><br>
   <a href="https://github.com/vstorm-co/agenticos/releases/latest/download/AgenticOS_aarch64.dmg"><img src="https://img.shields.io/badge/macOS-Apple%20silicon-111111?style=for-the-badge&logo=apple&logoColor=white" alt="Pobierz na macOS, Apple silicon"></a>
   <a href="https://github.com/vstorm-co/agenticos/releases/latest/download/AgenticOS_x64.dmg"><img src="https://img.shields.io/badge/macOS-Intel-111111?style=for-the-badge&logo=apple&logoColor=white" alt="Pobierz na macOS, Intel"></a>
   <a href="https://github.com/vstorm-co/agenticos/releases/latest/download/AgenticOS_x64-setup.exe"><img src="https://img.shields.io/badge/Windows-x64-0078D4?style=for-the-badge" alt="Pobierz na Windows"></a>
-  <a href="#instalacja-aplikacji-desktopowej"><img src="https://img.shields.io/badge/Linux-DEB%20%C2%B7%20RPM%20%C2%B7%20AppImage-333333?style=for-the-badge&logo=linux&logoColor=white" alt="Paczki dla Linuksa"></a><br>
+  <a href="#instalacja-aplikacji-desktopowej"><img src="https://img.shields.io/badge/Linux-DEB%20%C2%B7%20RPM%20%C2%B7%20AppImage-333333?style=for-the-badge&logo=linux&logoColor=white" alt="Paczki dla Linuksa"></a>
+  <a href="https://apps.apple.com/app/agenticos-by-vstorm/id6841941462"><img src="https://img.shields.io/badge/App%20Store-iPhone-0D96F6?style=for-the-badge&logo=appstore&logoColor=white" alt="Pobierz z App Store"></a><br>
   <sub>Zainstaluj ją, otwórz i wpisz adres workspace swojego zespołu. <a href="#instalacja-aplikacji-desktopowej">Który plik wybrać?</a></sub>
 </p>
 
@@ -361,7 +362,9 @@ Desktop dodaje Quick Ask, lokalne pliki i sterowanie komputerem za Twoją zgodą
 
 **Dostępne teraz bez kompilacji:** otwórz adres HTTPS wdrożenia w mobilnej przeglądarce i zaloguj się. Użyj jej opcji instalacji; na iPhonie wybierz **Udostępnij → Do ekranu początkowego**. Konsola dostosowuje czat, pliki i zatwierdzenia do telefonu.
 
-**Natywne iOS i Android:** kod w `mobile/` obejmuje blokadę biometryczną, udostępnianie, widżety i natywne powiadomienia. To obecnie **buildy deweloperskie** — bez publicznego App Store, Google Play, TestFlight ani wspieranego pliku do pobrania. Zainstaluj Rust i Xcode na macOS (iOS) albo Android SDK/NDK i JDK (Android), następnie:
+**iPhone:** pobierz [AgenticOS z App Store](https://apps.apple.com/app/agenticos-by-vstorm/id6841941462), a potem sparuj go w **Settings → Mobile app** albo wpisz adres swojego wdrożenia. Aplikacja łączy się tylko z serwerem prowadzonym przez Ciebie lub Twoją organizację.
+
+**Android lub własny build:** kod w `mobile/` obejmuje blokadę biometryczną, udostępnianie, widżety i natywne powiadomienia. Android to **build deweloperski** — bez Google Play ani wspieranego pliku do pobrania. Zainstaluj Rust i Xcode na macOS (iOS) albo Android SDK/NDK i JDK (Android), następnie:
 
 ```bash
 cd mobile
@@ -574,7 +577,7 @@ Wywołaj opublikowanego agenta przez `POST /api/v1/agents/{id}/run` jako uwierzy
 
 [Architektura](https://vstorm-co.github.io/agenticos/pl/architecture/) · [API](https://vstorm-co.github.io/agenticos/pl/api/) · [Dodaj capability](https://vstorm-co.github.io/agenticos/pl/howto/add-capability/) · [Referencja capabilities](https://vstorm-co.github.io/agenticos/pl/reference/capabilities/) · [Współtworzenie](https://vstorm-co.github.io/agenticos/pl/help/)
 
-[Analogia systemu operacyjnego](https://vstorm-co.github.io/agenticos/pl/about/) wyjaśnia architekturę. Opcjonalna [aplikacja desktopowa](https://vstorm-co.github.io/agenticos/pl/desktop/) dodaje osobne okno, zwierzaka i skrót do zrzutów ekranu na macOS. [Mobile](https://vstorm-co.github.io/agenticos/pl/mobile/): konsola na ekranie głównym i natywne buildy deweloperskie.
+[Analogia systemu operacyjnego](https://vstorm-co.github.io/agenticos/pl/about/) wyjaśnia architekturę. Opcjonalna [aplikacja desktopowa](https://vstorm-co.github.io/agenticos/pl/desktop/) dodaje osobne okno, zwierzaka i skrót do zrzutów ekranu na macOS. [Mobile](https://vstorm-co.github.io/agenticos/pl/mobile/): konsola na ekranie głównym, aplikacja na iPhone i buildy deweloperskie na Androida.
 
 ## ❓ Najczęściej zadawane pytania
 

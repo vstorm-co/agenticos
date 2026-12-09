@@ -19,6 +19,10 @@ Two things are versioned separately from this file and worth knowing about:
 
 ## [Unreleased]
 
+### Changed
+
+- The iPhone app is on the App Store as [AgenticOS by Vstorm](https://apps.apple.com/app/agenticos-by-vstorm/id6841941462). The README's download buttons and the mobile guide link to it; Android remains a development build.
+
 ## [1.118.0] - 2026-12-09
 
 ### Added

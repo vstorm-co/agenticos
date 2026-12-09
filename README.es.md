@@ -1,4 +1,4 @@
-<!-- source_sha: 36f2e267d08a -->
+<!-- source_sha: 78bfee42a88f -->
 
 <div align="center">
 
@@ -31,11 +31,12 @@
 </p>
 
 <p>
-  <b>Descarga la app de escritorio</b><br>
+  <b>Descarga la app</b><br>
   <a href="https://github.com/vstorm-co/agenticos/releases/latest/download/AgenticOS_aarch64.dmg"><img src="https://img.shields.io/badge/macOS-Apple%20silicon-111111?style=for-the-badge&logo=apple&logoColor=white" alt="Descargar para macOS, Apple silicon"></a>
   <a href="https://github.com/vstorm-co/agenticos/releases/latest/download/AgenticOS_x64.dmg"><img src="https://img.shields.io/badge/macOS-Intel-111111?style=for-the-badge&logo=apple&logoColor=white" alt="Descargar para macOS, Intel"></a>
   <a href="https://github.com/vstorm-co/agenticos/releases/latest/download/AgenticOS_x64-setup.exe"><img src="https://img.shields.io/badge/Windows-x64-0078D4?style=for-the-badge" alt="Descargar para Windows"></a>
-  <a href="#instalar-la-aplicación-de-escritorio"><img src="https://img.shields.io/badge/Linux-DEB%20%C2%B7%20RPM%20%C2%B7%20AppImage-333333?style=for-the-badge&logo=linux&logoColor=white" alt="Paquetes para Linux"></a><br>
+  <a href="#instalar-la-aplicación-de-escritorio"><img src="https://img.shields.io/badge/Linux-DEB%20%C2%B7%20RPM%20%C2%B7%20AppImage-333333?style=for-the-badge&logo=linux&logoColor=white" alt="Paquetes para Linux"></a>
+  <a href="https://apps.apple.com/app/agenticos-by-vstorm/id6841941462"><img src="https://img.shields.io/badge/App%20Store-iPhone-0D96F6?style=for-the-badge&logo=appstore&logoColor=white" alt="Descargar en el App Store"></a><br>
   <sub>Instálala, ábrela e introduce la dirección del workspace de tu equipo. <a href="#instalar-la-aplicación-de-escritorio">¿Qué archivo necesito?</a></sub>
 </p>
 
@@ -361,7 +362,9 @@ Escritorio añade Quick Ask, archivos locales y acceso al ordenador con tu conse
 
 **Disponible ahora sin compilar:** abre la dirección HTTPS en el navegador móvil e inicia sesión. Usa la opción de instalación; en iPhone, **Compartir → Añadir a la pantalla de inicio**. Chat, archivos y aprobaciones se adaptan al teléfono.
 
-**iOS y Android nativos:** el código de `mobile/` incluye bloqueo biométrico, compartir, widgets e integración con notificaciones nativas. Son **builds de desarrollo**, sin distribución pública en App Store, Google Play o TestFlight ni descarga de una versión soportada. Instala Rust y Xcode en macOS (iOS), o Android SDK/NDK y JDK (Android), y después:
+**iPhone:** descarga [AgenticOS en el App Store](https://apps.apple.com/app/agenticos-by-vstorm/id6841941462) y vincúlalo desde **Settings → Mobile app** o introduce la dirección de tu despliegue. Solo se conecta a un servidor operado por ti o tu organización.
+
+**Android, o compilarlo tú mismo:** el código de `mobile/` incluye bloqueo biométrico, compartir, widgets e integración con notificaciones nativas. Android es un **build de desarrollo**, sin ficha en Google Play ni descarga de una versión soportada. Instala Rust y Xcode en macOS (iOS), o Android SDK/NDK y JDK (Android), y después:
 
 ```bash
 cd mobile
@@ -574,7 +577,7 @@ Llama a un agente publicado con `POST /api/v1/agents/{id}/run` como miembro aute
 
 [Arquitectura](https://vstorm-co.github.io/agenticos/es/architecture/) · [API](https://vstorm-co.github.io/agenticos/es/api/) · [Añadir una capability](https://vstorm-co.github.io/agenticos/es/howto/add-capability/) · [Referencia de capabilities](https://vstorm-co.github.io/agenticos/es/reference/capabilities/) · [Contribuir](https://vstorm-co.github.io/agenticos/es/help/)
 
-La [analogía del sistema operativo](https://vstorm-co.github.io/agenticos/es/about/) explica la arquitectura. La [aplicación de escritorio](https://vstorm-co.github.io/agenticos/es/desktop/) opcional añade una ventana propia, una mascota y un atajo de captura de pantalla en macOS. [Mobile](https://vstorm-co.github.io/agenticos/es/mobile/): consola en la pantalla de inicio y builds nativos de desarrollo.
+La [analogía del sistema operativo](https://vstorm-co.github.io/agenticos/es/about/) explica la arquitectura. La [aplicación de escritorio](https://vstorm-co.github.io/agenticos/es/desktop/) opcional añade una ventana propia, una mascota y un atajo de captura de pantalla en macOS. [Mobile](https://vstorm-co.github.io/agenticos/es/mobile/): consola en la pantalla de inicio, la app de iPhone y builds de desarrollo para Android.
 
 ## ❓ Preguntas frecuentes
 

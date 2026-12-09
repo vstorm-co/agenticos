@@ -1,5 +1,5 @@
 ---
-source_sha: "496e2fd41ae1"
+source_sha: "0c73d8ecf331"
 ---
 
 # Aplikacja na telefon { #the-phone-app }
@@ -22,14 +22,12 @@ dla iOS, Kotlin dla Androida - w `mobile/src-tauri/`.
 
 ## Dostępność i samodzielna instalacja { #availability-and-self-installation }
 
-!!! info "Buildy mobilne służą do rozwoju, nie do publicznej dystrybucji"
+!!! info "iPhone w App Store, Android do rozwoju"
 
-    Budujemy aplikację mobilną w CI, ale obecnie nie publikujemy jej w TestFlight,
-    App Store ani Google Play i nie udostępniamy wspieranego wydania mobilnego do
-    pobrania. Aby korzystać z natywnej aplikacji już teraz, zbuduj i zainstaluj ją
-    samodzielnie, a następnie połącz z wdrożeniem AgenticOS prowadzonym przez Ciebie
-    lub Twoją organizację. Nie zapewniamy hostowanego serwera AgenticOS ani kont
-    Apple do podpisywania aplikacji.
+    Aplikacja na iPhone jest w [App Store](https://apps.apple.com/app/agenticos-by-vstorm/id6841941462). Łączy się z wdrożeniem
+    AgenticOS prowadzonym przez Ciebie lub Twoją organizację; nie zapewniamy
+    hostowanego serwera AgenticOS. Androida nie ma w Google Play ani we wspieranym
+    wydaniu do pobrania: zbuduj i zainstaluj go samodzielnie, jak opisano niżej.
 
 Workflow **Apps** buduje debugowy APK Androida i niepodpisaną aplikację symulatora
 iOS. Są to kontrole deweloperskie, nie wydania sklepowe. Buildu symulatora iOS nie

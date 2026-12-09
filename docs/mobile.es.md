@@ -1,5 +1,5 @@
 ---
-source_sha: "496e2fd41ae1"
+source_sha: "0c73d8ecf331"
 ---
 
 # La app del móvil { #the-phone-app }
@@ -23,13 +23,12 @@ Swift para iOS, Kotlin para Android - en `mobile/src-tauri/`.
 
 ## Disponibilidad e instalación propia { #availability-and-self-installation }
 
-!!! info "Los builds móviles son para desarrollo, no para distribución pública"
+!!! info "iPhone en el App Store, Android para desarrollo"
 
-    Compilamos la aplicación móvil en CI, pero actualmente no la publicamos mediante
-    TestFlight, App Store ni Google Play, ni ofrecemos una versión móvil con soporte
-    para descargar. Para usar la aplicación nativa ahora, debes compilarla e instalarla
-    por tu cuenta y conectarla a un despliegue AgenticOS operado por ti o tu organización.
-    No proporcionamos un servidor AgenticOS alojado ni cuentas Apple para firmar la app.
+    La app de iPhone está en el [App Store](https://apps.apple.com/app/agenticos-by-vstorm/id6841941462). Se conecta a un despliegue
+    AgenticOS operado por ti o tu organización; no proporcionamos un servidor
+    AgenticOS alojado. Android no está en Google Play ni tiene una descarga con
+    soporte: compílalo e instálalo tú mismo, como se describe abajo.
 
 El workflow **Apps** compila una APK de depuración Android y una aplicación sin firma
 para el simulador iOS. Son verificaciones de desarrollo, no versiones de tienda.
