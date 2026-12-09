@@ -1,5 +1,5 @@
 ---
-source_sha: "1cf0684edfaf"
+source_sha: "e773fdfefbbf"
 ---
 
 # Die Desktop-App { #the-desktop-app }
@@ -64,7 +64,7 @@ Die Release-CI baut native Pakete für Mac (Apple silicon und Intel), Windows un
 
 Nach einem Ad-hoc-Update kann macOS erneut Zugriff auf Mikrofon, Bildschirmaufnahme, Bedienungshilfen oder Schlüsselbund verlangen. Geht die Gerätekopplung verloren, verbinde das Gerät erneut. Update-Signaturen prüfen das Paket, bieten aber keine stabile Apple-Signierungsidentität.
 
-macOS behält die Berechtigungen für Bildschirmaufnahme und Mikrofon über Updates hinweg, weil sie an die Signaturidentität gebunden sind. Das erste Update von einem selbstsignierten Release (1.116.0 und älter) auf ein notarisiertes ändert diese Identität, deshalb fragt macOS einmal erneut. Spätere Updates behalten die Berechtigungen.
+macOS behält die Berechtigungen für Bildschirmaufnahme und Mikrofon über Updates hinweg, weil sie an die Signaturidentität gebunden sind. Das erste Update von einem selbstsignierten Release (1.117.0 und älter) auf ein notarisiertes ändert diese Identität, deshalb fragt macOS einmal erneut. Spätere Updates behalten die Berechtigungen.
 
 ## Natives Arch-Linux-Paket { #native-arch-linux-package }
 

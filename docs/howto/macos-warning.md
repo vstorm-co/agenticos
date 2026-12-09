@@ -4,7 +4,7 @@ AgenticOS releases for Mac are signed with the Developer ID Application certific
 
 ## If the warning still appears
 
-Releases up to 1.116.0 used a self-signed certificate and were not notarized. If you are installing one of those, move the app to Applications, try opening it once, then use **System Settings → Privacy & Security → Open Anyway** if your organization permits this. Follow [Apple's instructions](https://support.apple.com/en-us/102445). Do not disable Gatekeeper globally.
+Releases up to 1.117.0 used a self-signed certificate and were not notarized. If you are installing one of those, move the app to Applications, try opening it once, then use **System Settings → Privacy & Security → Open Anyway** if your organization permits this. Follow [Apple's instructions](https://support.apple.com/en-us/102445). Do not disable Gatekeeper globally.
 
 A current release that still shows the warning was not downloaded from the project, or was changed after signing. Delete it and download it again from the releases page.
 

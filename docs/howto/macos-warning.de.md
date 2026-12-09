@@ -1,5 +1,5 @@
 ---
-source_sha: "c6c5192f727b"
+source_sha: "91e0fa67de40"
 ---
 
 # Warum macOS eine Warnung zeigt { #why-macos-shows-a-warning }
@@ -8,7 +8,7 @@ AgenticOS-Releases für den Mac sind mit dem Developer-ID-Application-Zertifikat
 
 ## Wenn die Warnung trotzdem erscheint { #if-the-warning-still-appears }
 
-Releases bis 1.116.0 nutzten ein selbstsigniertes Zertifikat und waren nicht notarisiert. Installieren Sie eines davon, verschieben Sie die App nach „Programme“, öffnen Sie sie einmal und wählen Sie dann **Systemeinstellungen → Datenschutz & Sicherheit → Dennoch öffnen**, sofern Ihre Organisation das erlaubt. Folgen Sie [Apples Anleitung](https://support.apple.com/de-de/102445). Deaktivieren Sie Gatekeeper nicht global.
+Releases bis 1.117.0 nutzten ein selbstsigniertes Zertifikat und waren nicht notarisiert. Installieren Sie eines davon, verschieben Sie die App nach „Programme“, öffnen Sie sie einmal und wählen Sie dann **Systemeinstellungen → Datenschutz & Sicherheit → Dennoch öffnen**, sofern Ihre Organisation das erlaubt. Folgen Sie [Apples Anleitung](https://support.apple.com/de-de/102445). Deaktivieren Sie Gatekeeper nicht global.
 
 Zeigt ein aktuelles Release die Warnung weiterhin, stammt es nicht aus dem Projekt oder wurde nach dem Signieren verändert. Löschen Sie es und laden Sie es erneut von der Release-Seite herunter.
 

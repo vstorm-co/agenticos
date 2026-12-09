@@ -59,7 +59,7 @@ Release CI builds native packages for Mac (Apple silicon and Intel), Windows and
 
 After an ad-hoc update, macOS may request microphone, Screen Recording, Accessibility or Keychain access again. If device pairing is lost, reconnect the device. Updater signatures verify the package but do not provide a stable Apple signing identity.
 
-macOS keeps the Screen Recording and Microphone grants across updates because they are bound to the signing identity. The first update from a self-signed release (1.116.0 and earlier) to a notarized one changes that identity, so macOS asks for these permissions once more. Later updates keep them.
+macOS keeps the Screen Recording and Microphone grants across updates because they are bound to the signing identity. The first update from a self-signed release (1.117.0 and earlier) to a notarized one changes that identity, so macOS asks for these permissions once more. Later updates keep them.
 
 ## Native Arch Linux package
 
