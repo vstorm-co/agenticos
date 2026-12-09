@@ -1246,6 +1246,31 @@ class TestReadGateChannelsManage:
         assert len(shown) == 1
 
 
+class TestReadGateMembersManage:
+    @pytest.mark.security
+    async def test_a_report_is_shown_to_those_who_hold_members_manage_only(self, db):
+        owner = await _user(db)
+        org = await _org(db, owner)
+        admin = await _member(db, org, role="admin")
+        member = await _member(db, org, role="member")
+        service = NotificationCenterService(db)
+        await service.write(
+            recipients=[admin.id, member.id],
+            event_type=NotificationEventType.CONTENT_REPORTED,
+            occurrence_id="report-1",
+            summary="Bea reported an agent's answer as offensive.",
+            organization_id=org.id,
+        )
+
+        shown, _, _ = await service.list_inbox(_ctx(admin, org, role="admin"), after=None, limit=10)
+        hidden, _, _ = await service.list_inbox(
+            _ctx(member, org, role="member"), after=None, limit=10
+        )
+
+        assert len(shown) == 1
+        assert hidden == []
+
+
 class TestReadGateCollectionsView:
     async def _kb(self, db, org: Organization, owner: User) -> KnowledgeBase:
         kb = KnowledgeBase(

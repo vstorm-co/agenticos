@@ -41,6 +41,7 @@ class ContentGate(enum.Enum):
     WORKFLOWS_VIEW = "workflows_view"
     SHARED_CONVERSATION = "shared_conversation"
     CHANNELS_MANAGE = "channels_manage"
+    MEMBERS_MANAGE = "members_manage"
     IMPROVEMENT_CRITERIA = "improvement_criteria"
 
 
@@ -80,6 +81,9 @@ CONTENT_GATE: dict[NotificationEventType, ContentGate] = {
     # Names an agent and a bot, never a customer: only someone who may still decide the
     # request is shown the row. Its answer goes to the one who asked and needs no recheck.
     NotificationEventType.CHANNEL_BINDING_REQUESTED: ContentGate.CHANNELS_MANAGE,
+    # Names who reported what kind of message, never the message: only someone who may
+    # still decide reports is shown the row.
+    NotificationEventType.CONTENT_REPORTED: ContentGate.MEMBERS_MANAGE,
 }
 
 # `security_event`, `configuration_changed` and `background_task_paused` bypass
