@@ -20,7 +20,7 @@ from app.core.config import settings
 from app.core.exceptions import AlreadyExistsError, NotFoundError
 from app.core.permissions import AuthContext, OrgRoleName
 from app.main import app
-from app.schemas.table_view import CalendarRead, TableViewList, TableViewRead
+from app.schemas.table_view import CalendarRead, TableViewList, TableViewRead, TimelineRead
 
 pytestmark = pytest.mark.anyio
 
@@ -56,6 +56,11 @@ def service() -> MagicMock:
         delete_view=AsyncMock(return_value=None),
         read_calendar=AsyncMock(
             return_value=CalendarRead(view_id=_VIEW, records=[], capped=False, undated=2, layers=[])
+        ),
+        read_timeline=AsyncMock(
+            return_value=TimelineRead(
+                view_id=_VIEW, items=[], capped=False, unscheduled=[], unscheduled_total=3
+            )
         ),
     )
 
@@ -215,3 +220,17 @@ async def test_a_calendar_without_its_range_is_a_422(client, service):
 
     assert answer.status_code == 422
     service.read_calendar.assert_not_awaited()
+
+
+async def test_a_timeline_reads_its_range_from_the_from_and_to_parameters(client, service):
+    async with client() as http:
+        answer = await http.get(
+            _url(f"/{_VIEW}/timeline"),
+            params={"from": "2026-10-01T00:00:00+02:00", "to": "2027-04-01T00:00:00+02:00"},
+        )
+
+    assert answer.status_code == 200
+    assert answer.json()["unscheduled_total"] == 3
+    kwargs = service.read_timeline.await_args.kwargs
+    assert kwargs["start"].isoformat() == "2026-10-01T00:00:00+02:00"
+    assert kwargs["end"].isoformat() == "2027-04-01T00:00:00+02:00"

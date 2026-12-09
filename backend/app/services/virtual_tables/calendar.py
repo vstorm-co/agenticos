@@ -25,7 +25,7 @@ from app.db.models.agent_trigger import AgentTrigger
 from app.db.models.task_board import TaskBoard, TaskLink
 from app.repositories import agent_run_repo, agent_trigger_repo, virtual_table_repo
 from app.repositories import task as task_repo
-from app.repositories.virtual_table import FilterClause, SortClause
+from app.repositories.virtual_table import FilterClause, SearchClause, SortClause
 from app.schemas.table_view import (
     CalendarAgentRun,
     CalendarConfig,
@@ -81,13 +81,16 @@ def _instant(value: datetime) -> str:
     return value.astimezone(UTC).isoformat(timespec="microseconds")
 
 
-def _check_range(start: datetime, end: datetime) -> _Range:
+def _check_range(
+    start: datetime, end: datetime, *, longest: timedelta = MAX_CALENDAR_SPAN, too_long: str = ""
+) -> _Range:
+    """`[start, end)` as a range, refused when naive, reversed or longer than `longest`."""
     if start.tzinfo is None or end.tzinfo is None:
         raise InvalidQueryError("start", "Send the range with a time zone offset")
     if end <= start:
         raise InvalidQueryError("end", "The end must come after the start")
-    if end - start > MAX_CALENDAR_SPAN:
-        raise InvalidQueryError("end", "A calendar reads at most 62 days at a time")
+    if end - start > longest:
+        raise InvalidQueryError("end", too_long or "A calendar reads at most 62 days at a time")
     return _Range(start=start, end=end)
 
 
@@ -218,36 +221,15 @@ class CalendarOperations(TableViewOperations):
                     FilterClause(column_id=calendar.end_field, kind=kind, op="gte", value=low),
                 ]
             )
-        search = _search(columns, config.search)
-        sort = SortClause(direction="asc", column_id=start_column.id, kind=kind)
-        found: dict[UUID, RecordRead] = {}
-        capped = False
-        for filters in queries:
-            skip = 0
-            while True:
-                rows = await virtual_table_repo.list_records(
-                    self.db,
-                    table_id=table_id,
-                    organization_id=ctx.organization_id,
-                    filters=filters,
-                    search=search,
-                    sort=sort,
-                    skip=skip,
-                    limit=_PAGE + 1,
-                )
-                page = [RecordRead.model_validate(row) for row in rows[:_PAGE]]
-                room = cap - len(found)
-                for record in page[:room]:
-                    found.setdefault(record.id, record)
-                if len(page) > room or (len(rows) > _PAGE and len(found) >= cap):
-                    capped = True
-                    break
-                if len(rows) <= _PAGE:
-                    break
-                skip += _PAGE
-            if capped:
-                break
-        read = await read_through(self.db, ctx, columns, list(found.values()))
+        found, capped = await self._collect(
+            ctx,
+            table_id,
+            queries,
+            search=_search(columns, config.search),
+            sort=SortClause(direction="asc", column_id=start_column.id, kind=kind),
+            cap=cap,
+        )
+        read = await read_through(self.db, ctx, columns, found)
         start_key = str(calendar.date_field)
         end_key = str(calendar.end_field) if calendar.end_field is not None else None
         return [
@@ -266,6 +248,46 @@ class CalendarOperations(TableViewOperations):
             for record in read
             if record.values.get(start_key) is not None
         ], capped
+
+    async def _collect(
+        self,
+        ctx: AuthContext,
+        table_id: UUID,
+        queries: Sequence[list[FilterClause]],
+        *,
+        search: SearchClause | None,
+        sort: SortClause,
+        cap: int,
+    ) -> tuple[list[RecordRead], bool]:
+        """The records matching any of `queries`, each once, at most `cap`, and whether more did.
+
+        Each query is a conjunction, so a disjunction - a span that starts in the range
+        or one that started before it and has not ended - is several queries merged.
+        """
+        found: dict[UUID, RecordRead] = {}
+        for filters in queries:
+            skip = 0
+            while True:
+                rows = await virtual_table_repo.list_records(
+                    self.db,
+                    table_id=table_id,
+                    organization_id=ctx.organization_id,
+                    filters=filters,
+                    search=search,
+                    sort=sort,
+                    skip=skip,
+                    limit=_PAGE + 1,
+                )
+                page = [RecordRead.model_validate(row) for row in rows[:_PAGE]]
+                room = cap - len(found)
+                for record in page[:room]:
+                    found.setdefault(record.id, record)
+                if len(page) > room or (len(rows) > _PAGE and len(found) >= cap):
+                    return list(found.values()), True
+                if len(rows) <= _PAGE:
+                    break
+                skip += _PAGE
+        return list(found.values()), False
 
     async def _layer(
         self, ctx: AuthContext, layer: CalendarLayer, window: _Range, *, own_view: UUID

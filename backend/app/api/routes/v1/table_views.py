@@ -30,6 +30,7 @@ from app.schemas.table_view import (
     TableViewList,
     TableViewRead,
     TableViewUpdate,
+    TimelineRead,
     ViewKind,
 )
 from app.schemas.virtual_table import ErrorEnvelope
@@ -168,3 +169,32 @@ async def read_calendar(
     `available: false` and no items.
     """
     return await service.read_calendar(ctx, table_id, view_id, start=start, end=end)
+
+
+@router.get(
+    "/{table_id}/views/{view_id}/timeline",
+    response_model=TimelineRead,
+    responses=_REFUSALS,
+    dependencies=[PUBLIC],
+)
+async def read_timeline(
+    table_id: UUID,
+    view_id: UUID,
+    service: TableViewSvc,
+    ctx: Auth,
+    start: datetime = Query(
+        alias="from", description="Where the visible range starts, with a time zone offset"
+    ),
+    end: datetime = Query(
+        alias="to", description="Where it ends, exclusive; at most 400 days after `from`"
+    ),
+) -> Any:
+    """A timeline view's bars and markers in one visible range, and its records with no end.
+
+    A bar comes back when its span from start to end touches the range, a marker
+    (a record with an end and no start) when its end falls in it, up to 500 together
+    (`capped` says there were more). Records with no end are listed apart in
+    `unscheduled`, up to 100, with `unscheduled_total` counting them all. Each record
+    is read through its links with the caller's own access.
+    """
+    return await service.read_timeline(ctx, table_id, view_id, start=start, end=end)

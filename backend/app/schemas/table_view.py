@@ -13,10 +13,16 @@ from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
 
-from app.schemas.virtual_table import MAX_FILTERS, RecordFilter, RecordSort, SearchTerm
+from app.schemas.virtual_table import (
+    MAX_FILTERS,
+    RecordFilter,
+    RecordRead,
+    RecordSort,
+    SearchTerm,
+)
 from app.workflows.graph.model import jsonb_value_fits
 
-ViewKind = Literal["table", "kanban", "list", "calendar"]
+ViewKind = Literal["table", "kanban", "list", "calendar", "timeline"]
 ViewVisibility = Literal["private", "shared"]
 
 ViewName = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=64)]
@@ -117,6 +123,53 @@ class CalendarConfig(_Request):
         return self
 
 
+TimelineScale = Literal["week", "month", "quarter"]
+
+
+class TimelineConfig(_Request):
+    """Which columns a timeline view draws its bars by. Never changes the data model."""
+
+    start_field: UUID = Field(description="A live `date` or `datetime` column: where a bar starts.")
+    end_field: UUID = Field(
+        description="A live column of the start's type: where a bar ends. A record with only "
+        "an end is a marker."
+    )
+    title_field: UUID | None = Field(
+        default=None, description="The column a record is titled by; null uses its first text."
+    )
+    group_by: UUID | None = Field(
+        default=None, description="A live `single_select` or `link` column the rows group by."
+    )
+    status_field: UUID | None = Field(
+        default=None,
+        description="A live `single_select` column shown beside each row; an option coloured "
+        "yellow marks its records at risk.",
+    )
+    owner_field: UUID | None = Field(
+        default=None, description="A live person or agent column shown beside each row."
+    )
+    progress_field: UUID | None = Field(
+        default=None,
+        description="A live `number`, `integer` or `rollup` column holding 0 to 100: how much "
+        "of the bar is done.",
+    )
+    dependency_field: UUID | None = Field(
+        default=None,
+        description="A live `link` column to this same table naming what blocks a record.",
+    )
+    line_field: UUID | None = Field(
+        default=None,
+        description="A live `boolean` column: a marker with it set draws a line across the view.",
+    )
+    scale: TimelineScale = "month"
+
+    @model_validator(mode="after")
+    def _distinct(self) -> Self:
+        if self.end_field == self.start_field:
+            raise ValueError("The end column must differ from the start column")
+        return self
+
+
 class TableViewConfig(_Request):
     """What a saved view remembers: the same shape a `RecordQuery` filters with,
     plus the two fields only the console's own rendering needs."""
@@ -134,6 +187,10 @@ class TableViewConfig(_Request):
     calendar: CalendarConfig | None = Field(
         default=None,
         description="Where a calendar view places its records. Required to save a calendar view.",
+    )
+    timeline: TimelineConfig | None = Field(
+        default=None,
+        description="What a timeline view draws its bars by. Required to save a timeline view.",
     )
 
 
@@ -248,3 +305,27 @@ class CalendarRead(_Schema):
     capped: bool = Field(description="More records fall in the range than one read returns.")
     undated: int = Field(description="Records the view matches that have no start date.")
     layers: list[CalendarLayerRead]
+
+
+class TimelineItem(_Schema):
+    """One record on a timeline: a bar, a marker, or a row with no bar."""
+
+    record: RecordRead = Field(
+        description="The record as the table reads it, computed values included."
+    )
+    title: str
+    shape: Literal["bar", "marker", "unscheduled"] = Field(
+        description="`bar` has a start and an end, `marker` only an end, `unscheduled` no end."
+    )
+
+
+class TimelineRead(_Schema):
+    """A timeline view's records over one visible range, and those it cannot draw."""
+
+    view_id: UUID
+    items: list[TimelineItem] = Field(description="Bars and markers that touch the range.")
+    capped: bool = Field(description="More records touch the range than one read returns.")
+    unscheduled: list[TimelineItem] = Field(
+        description="Records the view matches that have no end, listed without a bar."
+    )
+    unscheduled_total: int = Field(description="How many records have no end, up to the count cap.")

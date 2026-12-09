@@ -46,6 +46,7 @@ from app.schemas.table_view import (
     TableViewList,
     TableViewRead,
     TableViewUpdate,
+    TimelineConfig,
     ViewKind,
     ViewVisibility,
 )
@@ -74,6 +75,11 @@ def _referenced_column_ids(config: dict[str, object]) -> set[UUID]:
         for key in ("date_field", "end_field", "title_field", "color_by"):
             if calendar.get(key):
                 ids.add(UUID(str(calendar[key])))
+    timeline = config.get("timeline")
+    if isinstance(timeline, dict):
+        for key in _TIMELINE_FIELDS:
+            if timeline.get(key):
+                ids.add(UUID(str(timeline[key])))
     filters = config.get("filters")
     for item in filters if isinstance(filters, list) else []:
         column_id = item.get("column_id") if isinstance(item, dict) else None
@@ -168,6 +174,7 @@ def _live_config(view: TableView, columns: list[ColumnDef]) -> TableViewConfig:
         sort = RecordSort()
     grouping = live.get(config.group_by) if config.group_by is not None else None
     calendar = _live_calendar(config.calendar, live)
+    timeline = _live_timeline(config.timeline, live, table_id=view.table_id)
     return TableViewConfig(
         display=config.display.model_copy(
             update={
@@ -184,10 +191,92 @@ def _live_config(view: TableView, columns: list[ColumnDef]) -> TableViewConfig:
         visible_columns=visible,
         group_by=grouping.id if grouping is not None and grouping.type == "single_select" else None,
         calendar=calendar,
+        timeline=timeline,
     )
 
 
 _DATE_TYPES = frozenset({"date", "datetime"})
+_TIMELINE_FIELDS = (
+    "start_field",
+    "end_field",
+    "title_field",
+    "group_by",
+    "status_field",
+    "owner_field",
+    "progress_field",
+    "dependency_field",
+    "line_field",
+)
+_OWNER_TYPES = frozenset({"user", "multi_user", "agent", "multi_agent"})
+_PROGRESS_TYPES = frozenset({"number", "integer", "rollup"})
+
+
+def _timeline_problem(
+    field: str, column: ColumnDef | None, *, start: ColumnDef, table_id: UUID
+) -> str | None:
+    """Why `column` cannot be a timeline's `field`, or None when it fits."""
+    if column is None:
+        return "Choose a live column"
+    if field == "end_field" and column.type != start.type:
+        return f"Choose a live {start.type} column, as the start is"
+    if field == "group_by" and column.type not in ("single_select", "link"):
+        return "Choose a live single select or link column"
+    if field == "status_field" and column.type != "single_select":
+        return "Choose a live single select column"
+    if field == "owner_field" and column.type not in _OWNER_TYPES:
+        return "Choose a live person or agent column"
+    if field == "progress_field" and column.type not in _PROGRESS_TYPES:
+        return "Choose a live number, whole number or rollup column"
+    if field == "dependency_field" and (column.type != "link" or column.link_table_id != table_id):
+        return "Choose a link column to this same table"
+    if field == "line_field" and column.type != "boolean":
+        return "Choose a live yes/no column"
+    return None
+
+
+def _live_timeline(
+    timeline: TimelineConfig | None, live: dict[UUID, ColumnDef], *, table_id: UUID
+) -> TimelineConfig | None:
+    """`timeline` with what no longer fits dropped; None without its start and end columns."""
+    if timeline is None:
+        return None
+    start = live.get(timeline.start_field)
+    if start is None or start.type not in _DATE_TYPES:
+        return None
+    if _timeline_problem("end_field", live.get(timeline.end_field), start=start, table_id=table_id):
+        return None
+    update: dict[str, UUID | None] = {}
+    for field in _TIMELINE_FIELDS[2:]:
+        chosen = getattr(timeline, field)
+        if chosen is not None and _timeline_problem(
+            field, live.get(chosen), start=start, table_id=table_id
+        ):
+            update[field] = None
+    return timeline.model_copy(update=update)
+
+
+def check_timeline(config: TableViewConfig, columns: list[ColumnDef], *, table_id: UUID) -> None:
+    """Refuse a timeline view whose columns do not fit the table, naming the field that does not.
+
+    Raises:
+        InvalidQueryError: No timeline block, or one of its columns does not fit.
+    """
+    live = {column.id: column for column in columns if not column.archived}
+    timeline = config.timeline
+    if timeline is None:
+        raise InvalidQueryError("config.timeline", "Choose the start and end columns")
+    start = live.get(timeline.start_field)
+    if start is None or start.type not in _DATE_TYPES:
+        raise InvalidQueryError(
+            "config.timeline.start_field", "Choose a live date or date and time column"
+        )
+    for field in _TIMELINE_FIELDS[1:]:
+        chosen = getattr(timeline, field)
+        if chosen is None:
+            continue
+        problem = _timeline_problem(field, live.get(chosen), start=start, table_id=table_id)
+        if problem is not None:
+            raise InvalidQueryError(f"config.timeline.{field}", problem)
 
 
 def _live_calendar(
@@ -349,6 +438,8 @@ class TableViewOperations(Operations):
         table = await self._load_table(ctx, table_id, Perm.TABLES_EDIT, lock=True)
         if data.kind == "calendar":
             check_calendar(data.config, await self._columns(table), view_id=None)
+        elif data.kind == "timeline":
+            check_timeline(data.config, await self._columns(table), table_id=table_id)
         if await table_view_repo.get_by_name(
             self.db,
             organization_id=ctx.organization_id,
@@ -460,6 +551,8 @@ class TableViewOperations(Operations):
         if data.config is not None:
             if view.kind == "calendar":
                 check_calendar(data.config, await self._columns(table), view_id=view.id)
+            elif view.kind == "timeline":
+                check_timeline(data.config, await self._columns(table), table_id=view.table_id)
             changes["config"] = data.config.model_dump(mode="json")
         if changes:
             try:
