@@ -476,6 +476,9 @@ def _cut(before: list[str], after: list[str]) -> int:
     for overlap in range(min(len(before), len(after)), _OVERLAP_WORDS - 1, -1):
         if before[-overlap:] == after[:overlap]:
             return overlap
+        # Scrolled, and its last released word corrected as Meet heard more.
+        if overlap > _OVERLAP_WORDS and before[-overlap:-1] == after[: overlap - 1]:
+            return overlap
     return 0
 
 

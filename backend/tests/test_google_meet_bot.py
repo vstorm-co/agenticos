@@ -412,6 +412,16 @@ class TestCaptionBuffer:
         ]
         assert texts(buffer.flush()) == ["Any questions"]
 
+    def test_a_scrolled_row_whose_last_released_word_was_corrected_repeats_nothing(self):
+        buffer = CaptionBuffer()
+        said = [f"a{n}" for n in range(1, 21)]
+        buffer.add("r1", "Ann", " ".join(said), 1.0)
+        buffer.due(10.0)
+
+        buffer.add("r1", "Ann", " ".join([*said[12:19], "x20", "n1", "n2", "n3"]), 11.0)
+
+        assert texts(buffer.flush()) == ["n1 n2 n3"]
+
     def test_a_new_sentence_sharing_a_short_lines_words_keeps_that_line(self):
         buffer = CaptionBuffer()
         buffer.add("region", "", "I think so", 1.0)
