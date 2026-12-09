@@ -170,8 +170,10 @@ class ChannelMessage(Payload):
 class ChannelPress(Payload):
     """A press on an approval or a question, to continue its run in the chat's queue.
 
-    The press as the platform reported it, without its credentials; acknowledged
-    before it was queued.
+    The press as the platform reported it, acknowledged before it was queued. Its
+    acknowledgement and form handles are left out: Discord's is the interaction's
+    own bearer token, and settling a prompt needs neither. `server_url` is the
+    bot's Matrix server, so erasing a person finds their queued presses.
     """
 
     organization_id: UUID
@@ -180,13 +182,12 @@ class ChannelPress(Payload):
     prompt_id: UUID
     platform: str = Field(max_length=32)
     platform_user_id: str = Field(max_length=255)
+    server_url: str = ""
     platform_chat_id: str = Field(max_length=512)
     value: str = Field(max_length=256)
     platform_username: str | None = None
     message_id: str | None = None
     prompt_text: str | None = Field(default=None, max_length=8 * 1024, repr=False)
-    ack_id: str | None = None
-    trigger_id: str | None = None
     delivery_id: str | None = None
     locale: str = "en"
 

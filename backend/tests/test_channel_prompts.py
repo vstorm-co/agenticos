@@ -6,6 +6,7 @@ the run only once nothing is left pending, and a question only once every one of
 its call's questions is answered; and whatever was decided is said in the chat.
 """
 
+import dataclasses
 import uuid
 from contextlib import ExitStack
 from datetime import UTC, datetime
@@ -29,6 +30,7 @@ from app.services.channels.base import (
     press_value,
     read_press,
 )
+from app.services.channels.identity_scope import identity_scope
 from app.services.channels.ingress import conversation_queue
 from app.services.channels.prompts import (
     LINK_FIRST,
@@ -2006,6 +2008,60 @@ class TestAPressWaitsInTheChatsQueue:
         )
         assert job.organization_id == ORG
 
+    @pytest.mark.security
+    async def test_the_job_holds_no_credential_and_one_waits_per_person_and_prompt(self):
+        """Discord's acknowledgement handle is the interaction's bearer token, and
+        repeated presses must not pile up in the chat's queue (Codex on #3968)."""
+        bot = _bot()
+        prompt = _prompt()
+        press = dataclasses.replace(
+            _press(prompt, 0, bot), ack_id="interaction-token", trigger_id="form-handle"
+        )
+        service = ChannelPrompts(_session())
+        with (
+            _Patched(bot=bot, prompt=prompt, role="admin"),
+            patch(f"{_MODULE}.enqueue", new=AsyncMock()) as queued,
+        ):
+            await service.press(press)
+
+        job = queued.await_args.args[2]
+        assert "interaction-token" not in job.model_dump_json()
+        assert "form-handle" not in job.model_dump_json()
+        assert queued.await_args.kwargs["dedupe_key"] == f"channel-press:{prompt.id}:U1"
+        assert queued.await_args.kwargs["dedupe_active"] is True
+
+    @pytest.mark.security
+    async def test_a_matrix_press_carries_its_server_so_erasure_finds_it(self):
+        bot = _bot()
+        bot.platform = "matrix"
+        bot.api_base_url = "https://matrix.example.org/"
+        prompt = _prompt()
+        service = ChannelPrompts(_session())
+        with (
+            _Patched(bot=bot, prompt=prompt, role="admin"),
+            patch(f"{_MODULE}.enqueue", new=AsyncMock()) as queued,
+        ):
+            await service.press(_press(prompt, 0, bot))
+
+        assert queued.await_args.args[2].server_url == identity_scope(bot)["server_url"]
+
+    async def test_a_press_inside_the_chats_own_delivery_continues_at_once(self):
+        """A numbered answer typed as a message is already in the chat's queue; queued
+        again it would land behind messages sent after it (Codex on #3968)."""
+        bot = _bot()
+        prompt = _prompt()
+        service = ChannelPrompts(_session())
+        with (
+            _Patched(bot=bot, prompt=prompt, role="admin") as env,
+            patch(f"{_MODULE}.enqueue", new=AsyncMock()) as queued,
+            patch.object(service, "_settle", new=AsyncMock(return_value=None)) as settle,
+        ):
+            await service.press(_press(prompt, 0, bot), in_chat_queue=True)
+
+        queued.assert_not_awaited()
+        settle.assert_awaited_once()
+        env.adapter.settle_prompt.assert_awaited_once()
+
     async def test_a_multi_select_pick_is_taken_at_once_and_queues_nothing(self):
         bot = _bot()
         prompt = _prompt(QUESTION, multi_select=True)
@@ -2089,6 +2145,24 @@ class TestAPressWaitsInTheChatsQueue:
 
         settle.assert_not_awaited()
         assert env.said() == [LINK_FIRST]
+
+    async def test_a_mattermost_press_tells_the_workers_adapter_its_server(self):
+        """Settling patches the post on the bot's own server (Codex on #3968)."""
+        bot = _bot()
+        bot.api_base_url = "https://chat.example.com"
+        prompt = _prompt()
+        service = ChannelPrompts(_session())
+        with (
+            _Patched(bot=bot, prompt=prompt, role="admin") as env,
+            patch.object(service, "_settle", new=AsyncMock(return_value=None)),
+        ):
+            await service.continue_press(self._job(bot, prompt, platform="mattermost"))
+            await service.continue_press(self._job(bot, prompt))
+
+        env.adapter.prepare_connection.assert_called_once_with(
+            str(bot.id), api_base_url="https://chat.example.com", app_token=None
+        )
+        assert env.adapter.settle_prompt.await_count == 2
 
     async def test_a_value_that_names_nothing_continues_nothing(self):
         bot = _bot()

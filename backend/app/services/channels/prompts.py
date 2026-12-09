@@ -524,12 +524,15 @@ class ChannelPrompts:
             run_id=str(prompt.run_id),  # a platform with a send window can hold the run
         )
 
-    async def press(self, press: IncomingPress) -> None:
+    async def press(self, press: IncomingPress, *, in_chat_queue: bool = False) -> None:
         """Acknowledge a press, and queue the decision or answer it makes.
 
         Deciding or answering continues the run, so it waits in the chat's own
         queue behind a turn already running there, and a message sent while the
         run continues waits behind it instead of meeting its workspace (#3934).
+        A press that arrived inside a delivery already running in that queue
+        (`in_chat_queue`), such as a numbered answer typed as a message, continues
+        at once: queuing it again would put it behind messages sent after it.
         A pick on a multi-select question continues nothing and is taken at once.
         """
         parsed = read_press(press.value)
@@ -576,6 +579,9 @@ class ChannelPrompts:
                     self._message(bot, prompt, _picked_so_far(picked), skippable=True),
                 )
             return
+        if in_chat_queue:
+            await self._take_press(bot, prompt, press, choice, ctx=ctx, token=token)
+            return
         await enqueue(
             self.db,
             PROCESS_CHANNEL_PRESS,
@@ -586,18 +592,21 @@ class ChannelPrompts:
                 prompt_id=prompt.id,
                 platform=press.platform,
                 platform_user_id=press.platform_user_id,
+                server_url=identity_scope(bot).get("server_url", ""),
                 platform_chat_id=press.platform_chat_id,
                 value=press.value,
                 platform_username=press.platform_username,
                 message_id=press.message_id,
                 prompt_text=press.prompt_text,
-                ack_id=press.ack_id,
-                trigger_id=press.trigger_id,
                 delivery_id=press.delivery_id,
                 locale=press.locale,
             ),
             organization_id=bot.organization_id,
             concurrency_key=conversation_queue(bot.id, prompt.platform_chat_id),
+            # One waiting press per person and prompt: pressing again while it
+            # waits adds nothing, so repeated presses cannot pile up in the chat.
+            dedupe_key=f"channel-press:{prompt.id}:{press.platform_user_id}",
+            dedupe_active=True,
         )
 
     async def continue_press(self, job: ChannelPress) -> None:
@@ -630,23 +639,38 @@ class ChannelPrompts:
             platform_username=job.platform_username,
             message_id=job.message_id,
             prompt_text=job.prompt_text,
-            ack_id=job.ack_id,
-            trigger_id=job.trigger_id,
             delivery_id=job.delivery_id,
             locale=job.locale,
         )
         adapter = get_adapter(press.platform)
+        if press.platform == "mattermost":
+            # A worker's adapter has not seen this bot: settling patches the post
+            # on the bot's own server, which only a prepared adapter knows.
+            adapter.prepare_connection(str(bot.id), api_base_url=bot.api_base_url, app_token=None)
         token = unseal_bot_token(bot)
-        say = _sayer(adapter, token, bot, prompt.platform_chat_id)
         ctx = await linked_member(self.db, bot, press.platform, press.platform_user_id)
         if ctx is None:
-            await say(LINK_FIRST)
+            await _sayer(adapter, token, bot, prompt.platform_chat_id)(LINK_FIRST)
             return
+        await self._take_press(bot, prompt, press, choice, ctx=ctx, token=token)
+
+    async def _take_press(
+        self,
+        bot: ChannelBot,
+        prompt: ChannelPrompt,
+        press: IncomingPress,
+        choice: int | None,
+        *,
+        ctx: AuthContext,
+        token: str,
+    ) -> None:
+        """Settle the prompt by the press, take its buttons off, and continue the run."""
+        adapter = get_adapter(press.platform)
         try:
             segment = await self._settle(ctx, prompt, choice)
         except AppException as exc:
             await self._close_if_decided_elsewhere(ctx, prompt)
-            await say(exc.message)
+            await _sayer(adapter, token, bot, prompt.platform_chat_id)(exc.message)
             return
         await adapter.settle_prompt(token, press, self._chosen(prompt))
         if segment is not None:

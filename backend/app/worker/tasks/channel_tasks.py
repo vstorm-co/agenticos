@@ -217,7 +217,9 @@ async def _route_inbound(incoming: IncomingMessage, db: AsyncSession) -> None:
         if said is not None:
             await ChannelMessageRouter().route(said, db)
     else:
-        await ChannelPrompts(db).press(press)
+        # A numbered answer arrived as a message, in the delivery the chat's
+        # queue is running now: continue it here, ahead of what was sent after.
+        await ChannelPrompts(db).press(press, in_chat_queue=True)
 
 
 async def process_channel_message(job: ChannelMessage) -> None:
