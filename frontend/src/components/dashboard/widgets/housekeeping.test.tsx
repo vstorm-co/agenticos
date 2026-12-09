@@ -332,6 +332,10 @@ describe("the housekeeping card", () => {
       finding({ resource_type: "agent", resource_id: "a9", reason_key: "archived_long" }),
       "/agents/a9",
     ],
+    [
+      finding({ resource_type: "agent", resource_id: "a7", reason_key: "never_published" }),
+      "/agents/a7",
+    ],
   ])("opens %#'s own place from its link and from Open", async (subject, href) => {
     summarize([item()]);
     state.findings = [subject];
@@ -357,7 +361,7 @@ describe("the housekeeping card", () => {
         resource_type: "agent",
         resource_id: "a1",
         resource_name: "Helpdesk",
-        reason_key: "never_published",
+        reason_key: "not_called",
       }),
     ];
     show();

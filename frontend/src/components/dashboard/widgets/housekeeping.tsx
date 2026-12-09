@@ -31,8 +31,11 @@ const TYPES: readonly HousekeepingResourceType[] = [
   "model_profile",
 ];
 
-/** Agent suggestions the card opens rather than archives: already archived, or about its model. */
-const UNARCHIVED_BY_WIDGET = new Set(["archived_long", "expensive_model"]);
+/**
+ * Agent suggestions the card opens rather than archives: already archived, about its
+ * model, or a draft never published, which its owner deletes on the agents tab.
+ */
+const UNARCHIVED_BY_WIDGET = new Set(["archived_long", "expensive_model", "never_published"]);
 
 /** How many suggestions the card lists; the rest wait on their tabs. */
 const SHOWN = 3;
