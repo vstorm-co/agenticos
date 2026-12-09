@@ -646,6 +646,19 @@ class TestAskingToShareFromARun:
             ["team"],
         )
 
+    @pytest.mark.security
+    async def test_a_departed_owner_s_run_finds_no_page_to_share(
+        self, db: AsyncSession, storage: LocalFileStorage
+    ) -> None:
+        """Their own page included: the membership is read before ownership (F-240)."""
+        world = await _world(db)
+        await _consented(world)
+        await MemberService(db).leave(world.org.id, world.olga.user_id)  # type: ignore[arg-type]
+
+        with pytest.raises(NotFoundError):
+            await _share(world, world.olga, visibility=Visibility.ORG)
+        assert await _pending(world, ShareRequestKind.AUDIENCE) == []
+
     async def test_what_the_page_is_shared_with_already_is_left_out_and_no_request_is_filed(
         self, db: AsyncSession, storage: LocalFileStorage
     ) -> None:

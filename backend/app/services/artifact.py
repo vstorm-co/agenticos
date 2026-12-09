@@ -1928,8 +1928,10 @@ async def request_share_with(
         environment_id=environment_id,
         name=name,
     )
+    ctx = await member_context(db, organization_id=organization_id, user_id=run_person)
     if (
         artifact is None
+        or ctx is None
         or artifact.archived_at is not None
         or (room and not room_may_see(artifact))
         or not await _may(db, artifact, run_person, Perm.ARTIFACTS_VIEW)
@@ -1941,12 +1943,6 @@ async def request_share_with(
     if not await _may(db, artifact, run_person, Perm.ARTIFACTS_EDIT):
         raise AuthorizationError(
             message=f"This run's person may open {name!r} but not change who it is shared with.",
-            details={"name": name},
-        )
-    ctx = await member_context(db, organization_id=organization_id, user_id=run_person)
-    if ctx is None:  # `_may` passes a run for nobody over a page nobody owns
-        raise AuthorizationError(
-            message=f"This run's person is no longer a member, so cannot share {name!r}.",
             details={"name": name},
         )
     changes: list[ShareChange] = []

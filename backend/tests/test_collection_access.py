@@ -37,6 +37,7 @@ from app.repositories.sync_log import SyncLogScope
 from app.services.collection_access import (
     _CLAIM_WAIT_MS,
     CollectionAccessService,
+    personal_owner_is_member,
     readable_kb,
     writable_kb,
 )
@@ -178,6 +179,11 @@ def service(rows: Rows, monkeypatch: pytest.MonkeyPatch) -> CollectionAccessServ
         return False
 
     monkeypatch.setattr(collection_teardown_repo, "is_reserved", not_reserved)
+    # A personal base's owner is still a member unless a test says otherwise (F-941).
+    monkeypatch.setattr(
+        "app.services.collection_access.member_repo.get_active",
+        AsyncMock(return_value=MagicMock()),
+    )
     # No content without a base under the name, unless a test says otherwise (#2747).
     monkeypatch.setattr(rag_document_repo, "holds_unfiled_outside", AsyncMock(return_value=False))
     monkeypatch.setattr(
@@ -373,6 +379,17 @@ class TestWhoMayWriteToACollection:
 
         active.return_value = MagicMock()
         assert await writable_kb(None, elsewhere, kb)
+
+    async def test_a_personal_base_whose_owner_was_deleted_has_no_member_behind_it(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """Deleting the user sets owner_user_id to NULL; nobody's membership spends the key."""
+        active = AsyncMock(return_value=MagicMock())
+        monkeypatch.setattr("app.services.collection_access.member_repo.get_active", active)
+        kb = _kb("notes", scope=KBScope.PERSONAL, owner_user_id=None, organization_id=HOME_ORG)
+
+        assert not await personal_owner_is_member(None, kb)
+        active.assert_not_awaited()
 
     async def test_a_personal_base_outside_any_organization_needs_no_membership(self) -> None:
         kb = _kb("notes", scope=KBScope.PERSONAL, owner_user_id=CALLER, organization_id=None)
