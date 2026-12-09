@@ -2076,6 +2076,24 @@ class TestAPressWaitsInTheChatsQueue:
         assert env.picked == [["Formal"]]
         queued.assert_not_awaited()
 
+    async def test_a_multi_select_pick_that_is_refused_says_why_and_queues_nothing(self):
+        bot = _bot()
+        prompt = _prompt(QUESTION, multi_select=True)
+        service = ChannelPrompts(_session())
+        with (
+            _Patched(bot=bot, prompt=prompt, role="admin") as env,
+            patch.object(
+                service, "_toggle", new=AsyncMock(side_effect=BadRequestError(message="Too late"))
+            ),
+            patch.object(service, "_close_if_decided_elsewhere", new=AsyncMock()) as closed,
+            patch(f"{_MODULE}.enqueue", new=AsyncMock()) as queued,
+        ):
+            await service.press(_press(prompt, 0, bot))
+
+        assert env.said() == ["Too late"]
+        closed.assert_awaited_once()
+        queued.assert_not_awaited()
+
     @staticmethod
     def _job(bot: MagicMock, prompt: MagicMock, **changes: Any) -> ChannelPress:
         press = _press(prompt, 0, bot)
