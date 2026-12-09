@@ -1,5 +1,5 @@
 ---
-source_sha: "f20102760a53"
+source_sha: "e853e9c7837f"
 ---
 
 # AgenticOS mit einem KI-Client bedienen { #operate-agenticos-with-an-ai-client }
@@ -20,6 +20,13 @@ claude mcp add --transport http agenticos https://<api-host>/mcp
 Schließen Sie OAuth im Browser ab und wählen Sie Organisation und Scopes.
 Einstellungen → MCP-Clients zeigt die Befehle für jeden Client. Das Plugin
 enthält keine feste Serveradresse. [MCP](../mcp.md) beschreibt Zugriff und Freigaben.
+
+Über das Bauen hinaus bedienen die Tools den Rest der Konsole: Tabellenansichten,
+Importe und Archivierung, Aufgaben, Projektdateien und Verknüpfungen, Teilen mit
+Personen und Gruppen, Apps, Agentenbudgets, Gruppen und Rollen, die
+Freigabe-Warteschlange, den Anmeldelink eines Dienstes und die Agenda der Person.
+Die [Tool-Tabelle](../mcp.md#agenticos-as-an-mcp-server) nennt für jedes die
+nötige Berechtigung.
 
 Die Basis wurde mit 1.82.2 getestet. Neue Werkzeuge für Abhängigkeiten, Qualität
 und Pakete verwenden MCP-Vertrag 1, den `get_platform_context` meldet. Ein älterer

@@ -1,5 +1,5 @@
 ---
-source_sha: "cc4157af75ad"
+source_sha: "1437a5a3d75a"
 ---
 
 # Governance { #governance }
@@ -2059,6 +2059,19 @@ im Anruf:
 
 `approval_mode` folgt dem Spec des Agents, wie im Text-Chat, und jede
 Entscheidung erreicht den Audit-Trail wie jede andere.
+
+### Freigaben über MCP { #approvals-over-mcp }
+
+Der MCP-Server der Plattform listet mit `list_pending_approvals`, was wartet, und
+entscheidet einen Eintrag mit `decide_approval`. Eine Verbindung mit dem eigenen
+Schlüssel oder der Anmeldung einer Person entscheidet genau so, wie diese Person es
+in der Konsole könnte: Sie braucht `approvals:decide`, außer für den eigenen
+Plattformaufruf, und die Entscheidung samt Audit-Eintrag ist dieselbe.
+
+Der eigene Lauf eines Agenten entscheidet nie. Sein Zugang wird unabhängig von
+seinen Berechtigungen abgewiesen, mit dem Link zur Warteschlange, also listet ein
+Agent, was wartet, und übergibt es einer Person. Der Client fragt seine Person vor
+jedem `decide_approval`.
 
 ### Eine Entscheidung, die niemand trifft { #a-decision-nobody-makes }
 

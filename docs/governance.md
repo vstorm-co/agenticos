@@ -1829,6 +1829,18 @@ queue, so its approvals are decided in the call, by the person on it:
 `approval_mode` follows the agent's spec, as in text chat, and every decision
 reaches the audit trail like any other.
 
+### Approvals over MCP { #approvals-over-mcp }
+
+The platform's MCP server lists what waits with `list_pending_approvals` and
+decides one with `decide_approval`. A connection made with a person's own key or
+sign-in decides exactly as that person could in the console: it needs
+`approvals:decide`, except for their own platform call, and the decision and its
+audit entry are the same.
+
+An agent's own run never decides. Its credential is refused whatever permissions
+it carries, with the link to the queue, so an agent lists what waits and hands it
+to a person. The client asks its person before every `decide_approval`.
+
 ### A decision nobody makes
 
 An approval waits on a person, and some of them wait for ever: the reviewer left,

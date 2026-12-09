@@ -25,6 +25,10 @@ Two things are versioned separately from this file and worth knowing about:
 
 - Tables have a **Timeline** view. It draws each record as a bar from a start to an end column over weeks, months or quarters, with a line for today. Rows group by a single-select or a link column and collapse; a row shows its owner and status, a bar its progress. A bar whose status option is coloured yellow is amber, as at risk. A record with only an end is a marker, and a yes/no column can make a marker draw a release line. Dragging a bar or one of its edges, or the arrow keys, change its dates through the normal record update, with the same conflict notice as the calendar. A **Blocked by** link column to the same table draws arrows from each blocker's end and marks a record that starts too early; nothing moves on its own. Records with no end are listed under the rows. `GET /tables/{id}/views/{view_id}/timeline` reads a range of up to 400 days.
 
+- The platform's MCP server operates most of the console, for an AI client and for the AgenticOS agent: list and decide approvals; create, change and delete table views and choose a table's default; archive, restore and import into tables; delete tasks; change projects, their files and links; share agents, projects, apps, tables, workflows, skills, knowledge bases, context files and datasets with people and groups; list, archive and restore apps, agents and workflows; set an agent's budget in its draft; remove knowledge documents and sources; manage groups and roles; hand over a catalog service's sign-in link; list chat apps and linked chat accounts; and read a person's agenda. `docs/mcp.md` lists each tool with the permission it needs.
+
+- An agent's own run can no longer decide an approval through any route: its credential is refused with the link to the queue, so a person decides. A person's own key or MCP sign-in decides as in the console.
+
 ### Upgrading
 
 - A migration widens the allowed view kinds to `calendar` and `timeline`. Downgrading it is refused while calendar or timeline views exist.

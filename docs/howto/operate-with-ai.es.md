@@ -1,5 +1,5 @@
 ---
-source_sha: "f20102760a53"
+source_sha: "e853e9c7837f"
 ---
 
 # Gestionar AgenticOS con un cliente de IA { #operate-agenticos-with-an-ai-client }
@@ -20,6 +20,13 @@ claude mcp add --transport http agenticos https://<api-host>/mcp
 Complete OAuth en el navegador y seleccione la organización y los scopes.
 Configuración → Clientes MCP muestra los comandos de cada cliente. El plugin
 no incluye una dirección fija. [MCP](../mcp.md) explica los permisos y aprobaciones.
+
+Además de construir, las herramientas manejan el resto de la consola: vistas de
+tablas, importaciones y archivado, tareas, archivos y enlaces de proyectos,
+compartir con personas y grupos, apps, presupuestos de agents, grupos y roles, la
+cola de aprobaciones, el enlace de inicio de sesión de un servicio y la agenda de la
+persona. La [tabla de herramientas](../mcp.md#agenticos-as-an-mcp-server) indica el
+permiso que necesita cada una.
 
 La base se probó con 1.82.2. Las nuevas herramientas de dependencias, calidad y
 paquetes usan el contrato MCP 1, anunciado por `get_platform_context`. Un servidor

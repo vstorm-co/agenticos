@@ -1462,6 +1462,26 @@ Connection checks update discovered tools and status. `test_my_connection` there
 | `create_project` | `projects:edit` |
 | `list_members` | `members:view` |
 | `invite_member` | `members:manage` and `roles:manage` |
+| `list_pending_approvals` | — (the caller's own platform calls); the organization's queue with `approvals:decide` |
+| `decide_approval` | `approvals:decide`, on a connection signed in as a person; never in an agent's own run |
+| `create_virtual_table_view`, `update_virtual_table_view`, `delete_virtual_table_view` | `tables:edit` on the table; another member's view, also `tables:edit` for every table |
+| `set_default_virtual_table_view`, `archive_virtual_table`, `restore_virtual_table`, `import_virtual_table_records` | `tables:edit` on the table |
+| `delete_task` | edit access to the task's board |
+| `list_project_files`, `read_project_file`, `list_project_resources` | access to the project |
+| `update_project`, `write_project_file`, `link_project_resources`, `unlink_project_resource` | edit access to the project |
+| `get_sharing`, `share_resource`, `unshare_resource`, `set_resource_visibility` | the right to share that resource; never a secret, an MCP connection or an event source |
+| `list_apps`, `get_app`, `list_app_versions` | access to the app |
+| `archive_app`, `restore_app` | edit access to the app |
+| `archive_agent`, `restore_agent`, `set_agent_budget` | `agents:edit` on the agent |
+| `archive_workflow`, `restore_workflow` | `workflows:edit` on the workflow |
+| `remove_knowledge_document`, `remove_knowledge_source` | edit access to the knowledge base |
+| `list_groups` | `members:view` |
+| `create_group` | `members:manage` |
+| `add_group_member`, `remove_group_member` | `members:manage`, or leading that group |
+| `change_member_role` | `roles:manage`; never to owner |
+| `start_mcp_connection` | `agents:view`; the sign-in happens in the person's own console session |
+| `list_chat_apps` | `channels:manage` |
+| `list_my_chat_accounts`, `get_my_agenda` | — (the caller's own) |
 | `list_my_connections`, `test_my_connection`, `set_my_language`, `set_my_profile` | — (the caller's own; a key needs `agents:run` for `test_my_connection`) |
 | `list_improvements`, `get_improvement` | `runs:view`, and read access to the agent |
 | `estimate_improvement`, `start_improvement`, `use_attempt`, `accept_improvement`, `estimate_next_improvement_step`, `run_next_improvement_step`, `estimate_improve_again`, `improve_again`, `end_improvement` | edit access to the agent and `runs:view`; starting also `datasets:run`, publishing `agents:publish` |
@@ -1499,9 +1519,11 @@ language for the caller (`en`, `pl` or `de`) on every device they sign in on, an
 told from then on. `create_skill` saves a procedure that worked as a
 [skill](skills.md), for "make a skill of this".
 
-Deliberately absent: touching a credential, and deleting anything but an agent
-draft its caller created and never published - the undo for a draft made by
-mistake - or a routine.
+Deliberately absent: touching a credential, and deleting an agent, a table or a
+project. What can be deleted is an agent draft its caller created and never
+published - the undo for a draft made by mistake - a routine, a saved view, a
+task, and a knowledge base's document or source; agents, workflows, tables and
+apps are archived and restored instead.
 Connected applications are listed under **Settings → MCP clients**, where
 disconnecting one ends its access and every token it holds. Calls that change
 something wait for approval, as [below](#which-calls-wait-for-a-person) explains.

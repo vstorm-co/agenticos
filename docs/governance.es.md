@@ -1,5 +1,5 @@
 ---
-source_sha: "cc4157af75ad"
+source_sha: "1437a5a3d75a"
 ---
 
 # Governance { #governance }
@@ -1957,6 +1957,19 @@ está en ella:
 
 `approval_mode` sigue el spec del agent, como en el chat de texto, y cada
 decisión llega al registro de auditoría como cualquier otra.
+
+### Aprobaciones por MCP { #approvals-over-mcp }
+
+El servidor MCP de la plataforma lista lo que espera con `list_pending_approvals` y
+decide una con `decide_approval`. Una conexión hecha con la clave o el inicio de
+sesión propios de una persona decide exactamente como esa persona podría en la
+consola: necesita `approvals:decide`, salvo para su propia llamada a la plataforma,
+y la decisión y su entrada de auditoría son las mismas.
+
+La ejecución propia de un agent nunca decide. Su credencial se rechaza tenga los
+permisos que tenga, con el enlace a la cola, así que un agent lista lo que espera y
+se lo pasa a una persona. El cliente pregunta a su persona antes de cada
+`decide_approval`.
 
 ### Una decisión que nadie toma { #a-decision-nobody-makes }
 

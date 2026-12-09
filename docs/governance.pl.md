@@ -1,5 +1,5 @@
 ---
-source_sha: "cc4157af75ad"
+source_sha: "1437a5a3d75a"
 ---
 
 # Governance { #governance }
@@ -1939,6 +1939,18 @@ która w niej jest:
 
 `approval_mode` wynika ze speca agenta, tak jak w czacie tekstowym, a każda
 decyzja trafia do śladu audytowego jak każda inna.
+
+### Zatwierdzenia przez MCP { #approvals-over-mcp }
+
+Serwer MCP platformy wypisuje to, co czeka, przez `list_pending_approvals`, a
+rozstrzyga jedno przez `decide_approval`. Połączenie zawarte własnym kluczem lub
+logowaniem osoby decyduje dokładnie tak, jak ta osoba mogłaby w konsoli: potrzebuje
+`approvals:decide`, poza własnym wywołaniem platformy, a decyzja i jej wpis w
+dzienniku audytu są takie same.
+
+Własny przebieg agenta nigdy nie decyduje. Jego poświadczenie jest odrzucane
+niezależnie od uprawnień, z linkiem do kolejki, więc agent wypisuje to, co czeka, i
+przekazuje to osobie. Klient pyta swoją osobę przed każdym `decide_approval`.
 
 ### Decyzja, której nikt nie podejmuje { #a-decision-nobody-makes }
 

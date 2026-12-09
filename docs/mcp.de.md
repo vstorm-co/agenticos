@@ -1,5 +1,5 @@
 ---
-source_sha: "059827947853"
+source_sha: "dc950f22b62f"
 ---
 
 # MCP — die Tools, die hier niemand schreiben muss { #mcp-the-tools-nobody-here-has-to-write }
@@ -1585,6 +1585,26 @@ Verbindungsprüfungen aktualisieren erkannte Tools und den Status. Deshalb warte
 | `create_project` | `projects:edit` |
 | `list_members` | `members:view` |
 | `invite_member` | `members:manage` und `roles:manage` |
+| `list_pending_approvals` | — (die eigenen Plattformaufrufe); die Warteschlange der Organisation mit `approvals:decide` |
+| `decide_approval` | `approvals:decide`, über eine Verbindung, die als Person angemeldet ist; nie im eigenen Lauf eines Agenten |
+| `create_virtual_table_view`, `update_virtual_table_view`, `delete_virtual_table_view` | `tables:edit` auf der Tabelle; für die Ansicht eines anderen Mitglieds zusätzlich `tables:edit` für alle Tabellen |
+| `set_default_virtual_table_view`, `archive_virtual_table`, `restore_virtual_table`, `import_virtual_table_records` | `tables:edit` auf der Tabelle |
+| `delete_task` | Bearbeitungsrecht am Board der Aufgabe |
+| `list_project_files`, `read_project_file`, `list_project_resources` | Zugriff auf das Projekt |
+| `update_project`, `write_project_file`, `link_project_resources`, `unlink_project_resource` | Bearbeitungsrecht am Projekt |
+| `get_sharing`, `share_resource`, `unshare_resource`, `set_resource_visibility` | das Recht, die Ressource zu teilen; nie ein Secret, eine MCP-Verbindung oder eine Ereignisquelle |
+| `list_apps`, `get_app`, `list_app_versions` | Zugriff auf die App |
+| `archive_app`, `restore_app` | Bearbeitungsrecht an der App |
+| `archive_agent`, `restore_agent`, `set_agent_budget` | `agents:edit` auf dem Agenten |
+| `archive_workflow`, `restore_workflow` | `workflows:edit` auf dem Workflow |
+| `remove_knowledge_document`, `remove_knowledge_source` | Bearbeitungsrecht an der Wissensdatenbank |
+| `list_groups` | `members:view` |
+| `create_group` | `members:manage` |
+| `add_group_member`, `remove_group_member` | `members:manage` oder die Leitung dieser Gruppe |
+| `change_member_role` | `roles:manage`; nie zum Owner |
+| `start_mcp_connection` | `agents:view`; die Anmeldung geschieht in der eigenen Konsolensitzung der Person |
+| `list_chat_apps` | `channels:manage` |
+| `list_my_chat_accounts`, `get_my_agenda` | — (die eigenen Daten des Aufrufers) |
 | `list_my_connections`, `test_my_connection`, `set_my_language`, `set_my_profile` | — (die eigenen des Aufrufers; ein Schlüssel braucht `agents:run` für `test_my_connection`) |
 | `list_improvements`, `get_improvement` | `runs:view` und Lesezugriff auf den Agenten |
 | `estimate_improvement`, `start_improvement`, `use_attempt`, `accept_improvement`, `estimate_next_improvement_step`, `run_next_improvement_step`, `estimate_improve_again`, `improve_again`, `end_improvement` | Bearbeitungszugriff auf den Agenten und `runs:view`; Starten zusätzlich `datasets:run`, Veröffentlichen `agents:publish` |
@@ -1625,9 +1645,12 @@ arbeitet, was von da an jeder Agent erfährt. `create_skill` speichert ein
 Vorgehen, das funktioniert hat, als [Skill](skills.md) - für „mach daraus einen
 Skill“.
 
-Bewusst fehlt: Zugangsdaten anfassen und etwas löschen außer einem Agent-Entwurf,
-den der Aufrufer selbst angelegt und nie veröffentlicht hat - das Rückgängigmachen
-eines versehentlichen Entwurfs - oder einer Routine.
+Bewusst fehlt: Zugangsdaten anfassen und einen Agenten, eine Tabelle oder ein
+Projekt löschen. Löschen lassen sich ein Agent-Entwurf, den der Aufrufer selbst
+angelegt und nie veröffentlicht hat - das Rückgängigmachen eines versehentlichen
+Entwurfs -, eine Routine, eine gespeicherte Ansicht, eine Aufgabe sowie ein
+Dokument oder eine Quelle einer Wissensdatenbank; Agenten, Workflows, Tabellen und
+Apps werden stattdessen archiviert und wiederhergestellt.
 Verbundene Anwendungen stehen unter **Einstellungen → MCP-Clients**, wo das
 Trennen ihren Zugriff samt jedem Token beendet. Aufrufe, die etwas ändern,
 warten auf eine Freigabe, wie [oben](#which-calls-wait-for-a-person) beschrieben.

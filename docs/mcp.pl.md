@@ -1,5 +1,5 @@
 ---
-source_sha: "059827947853"
+source_sha: "dc950f22b62f"
 ---
 
 # MCP — narzędzia, których nikt tutaj nie musi pisać { #mcp-the-tools-nobody-here-has-to-write }
@@ -1516,6 +1516,26 @@ Sprawdzenie połączenia aktualizuje wykryte narzędzia i status. Dlatego `test_
 | `create_project` | `projects:edit` |
 | `list_members` | `members:view` |
 | `invite_member` | `members:manage` i `roles:manage` |
+| `list_pending_approvals` | — (własne wywołania platformy); kolejka organizacji z `approvals:decide` |
+| `decide_approval` | `approvals:decide`, w połączeniu zalogowanym jako osoba; nigdy we własnym przebiegu agenta |
+| `create_virtual_table_view`, `update_virtual_table_view`, `delete_virtual_table_view` | `tables:edit` na tabeli; widok innego członka także `tables:edit` dla wszystkich tabel |
+| `set_default_virtual_table_view`, `archive_virtual_table`, `restore_virtual_table`, `import_virtual_table_records` | `tables:edit` na tabeli |
+| `delete_task` | prawo edycji tablicy zadania |
+| `list_project_files`, `read_project_file`, `list_project_resources` | dostęp do projektu |
+| `update_project`, `write_project_file`, `link_project_resources`, `unlink_project_resource` | prawo edycji projektu |
+| `get_sharing`, `share_resource`, `unshare_resource`, `set_resource_visibility` | prawo udostępniania zasobu; nigdy sekretu, połączenia MCP ani źródła zdarzeń |
+| `list_apps`, `get_app`, `list_app_versions` | dostęp do aplikacji |
+| `archive_app`, `restore_app` | prawo edycji aplikacji |
+| `archive_agent`, `restore_agent`, `set_agent_budget` | `agents:edit` na agencie |
+| `archive_workflow`, `restore_workflow` | `workflows:edit` na workflow |
+| `remove_knowledge_document`, `remove_knowledge_source` | prawo edycji bazy wiedzy |
+| `list_groups` | `members:view` |
+| `create_group` | `members:manage` |
+| `add_group_member`, `remove_group_member` | `members:manage` albo prowadzenie tej grupy |
+| `change_member_role` | `roles:manage`; nigdy na właściciela |
+| `start_mcp_connection` | `agents:view`; logowanie odbywa się we własnej sesji konsoli tej osoby |
+| `list_chat_apps` | `channels:manage` |
+| `list_my_chat_accounts`, `get_my_agenda` | — (własne dane wywołującego) |
 | `list_my_connections`, `test_my_connection`, `set_my_language`, `set_my_profile` | — (własne wywołującego; klucz wymaga `agents:run` dla `test_my_connection`) |
 | `list_improvements`, `get_improvement` | `runs:view` i dostęp do odczytu agenta |
 | `estimate_improvement`, `start_improvement`, `use_attempt`, `accept_improvement`, `estimate_next_improvement_step`, `run_next_improvement_step`, `estimate_improve_again`, `improve_again`, `end_improvement` | dostęp do edycji agenta i `runs:view`; uruchomienie także `datasets:run`, publikacja `agents:publish` |
@@ -1554,9 +1574,11 @@ zapisuje jego rolę i to, czym się zajmuje, co od tej pory słyszy każdy agent
 `create_skill` zapisuje procedurę, która zadziałała, jako [skill](skills.md) - na
 „zrób z tego skill”.
 
-Celowo nie ma tu dotykania poświadczeń ani usuwania czegokolwiek poza draftem
-agenta, który wywołujący sam utworzył i nigdy nie opublikował - to cofnięcie
-draftu utworzonego przez pomyłkę - albo rutyną. Podłączone aplikacje są
+Celowo nie ma tu dotykania poświadczeń ani usuwania agenta, tabeli czy projektu.
+Usunąć można draft agenta, który wywołujący sam utworzył i nigdy nie opublikował -
+to cofnięcie draftu utworzonego przez pomyłkę - rutynę, zapisany widok, zadanie oraz
+dokument lub źródło bazy wiedzy; agenty, workflow, tabele i aplikacje się
+archiwizuje i przywraca. Podłączone aplikacje są
 widoczne w **Ustawienia → Klienci MCP**, gdzie odłączenie kończy ich dostęp razem
 z każdym tokenem. Wywołania, które coś
 zmieniają, czekają na zatwierdzenie, jak wyjaśnia [sekcja wyżej](#which-calls-wait-for-a-person).
