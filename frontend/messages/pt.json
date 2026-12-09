@@ -3702,6 +3702,7 @@
           "web": "Chat web",
           "workflow": "Workflow",
           "proactive": "Proativo",
+          "table": "Tabela",
           "whatsapp": "WhatsApp"
         },
         "title": "De onde vêm as execuções",
@@ -9027,6 +9028,7 @@
       "stepApprovalNotYours": "Somente as pessoas nomeadas nesta etapa podem decidir.",
       "stepApprovalEdited": "Editado",
       "surfaceProactive": "Proativo",
+      "surfaceTable": "Tabela",
       "standaloneRequest": "Requisição ao modelo",
       "standaloneResponse": "Resposta do modelo",
       "surfaceEval": "Avaliação",
@@ -9348,7 +9350,9 @@
       "prefChannelBindingDecidedTrigger": "Um administrador aprovou ou recusou sua solicitação sobre uma linha pública.",
       "prefChannelBindingRequestedTrigger": "Alguém solicita vincular um agente a uma linha pública do WhatsApp, alterar seu ambiente ou retomar sua operação. A notificação é enviada a quem gerencia os canais.",
       "prefContentReported": "Mensagens denunciadas",
-      "prefContentReportedTrigger": "Um membro denuncia uma mensagem como imprópria. Enviado a quem gere os membros."
+      "prefContentReportedTrigger": "Um membro denuncia uma mensagem como imprópria. Enviado a quem gere os membros.",
+      "prefTableCellsReview": "Células para revisar",
+      "prefTableCellsReviewTrigger": "Um agente preenchendo uma coluna de tabela não teve certeza de algumas células. Enviado no máximo uma vez por dia por coluna, ao membro em nome de quem o preenchimento roda."
     },
     "skills": {
       "allCategories": "Todas as categorias",
@@ -12821,6 +12825,7 @@
       "conversationShared": "{by} compartilhou {titled, select, yes {“{title}”} other {uma conversa}} com você.",
       "mentioned": "{by} mencionou-o em {titled, select, yes {“{title}”} other {uma conversa}}.",
       "commentMentioned": "{by} mencionou você em um comentário sobre “{record}”.",
+      "tableCellsReview": "Células de “{column}” em “{table}” aguardam sua revisão: {count}.",
       "mcpServerDown": "O servidor MCP {server} parou de responder. Os agentes vinculados a ele são executados sem as ferramentas dele até que volte.",
       "mcpServerRecovered": "O servidor MCP {server} voltou a responder.",
       "verdict": {
@@ -14565,7 +14570,10 @@
       "prefix": "Prefixo",
       "prefixHint": "Opcional. Aparece antes de cada número, como {example}.",
       "prefixInvalid": "Apenas letras e números, começando com uma letra, no máximo 10.",
-      "changeType": "Alterar tipo"
+      "changeType": "Alterar tipo",
+      "fill": "Preencher com um agente",
+      "fillSettings": "Configurações de preenchimento",
+      "filledByAgent": "Preenchida por um agente"
     },
     "import": {
       "title": "Importar registros de CSV",
@@ -14867,6 +14875,52 @@
       "noReading": "não converte",
       "clear": "{count, plural, one {Esvaziar esta célula. O valor antigo fica no histórico do registro.} other {Esvaziar estas # células. Os valores antigos ficam no histórico de cada registro.}}",
       "required": "Uma coluna obrigatória não pode ser esvaziada. Torne-a opcional primeiro ou corrija esses valores."
+    },
+    "agentFill": {
+      "dialog": {
+        "title": "Preencher “{column}” com um agente",
+        "description": "Um agente escreve cada célula a partir das outras colunas do registro. Ele roda como quem salvar estas configurações, dentro do orçamento dessa pessoa.",
+        "agent": "Agente",
+        "agentPick": "Escolha um agente",
+        "agentHint": "Um agente publicado que você pode executar. Ele responde uma célula por vez.",
+        "instruction": "Instrução",
+        "instructionPlaceholder": "Encontre a cidade da sede da empresa.",
+        "reads": "Colunas que ele lê",
+        "readsHint": "Só essas colunas são passadas ao agente, como dados. No máximo 20.",
+        "when": "Quando ele roda",
+        "whenAdded": "Quando um registro é adicionado",
+        "whenInputsChange": "Quando uma coluna que ele lê muda",
+        "reviewWhenUnsure": "Marcar células para revisão quando o agente não tiver certeza",
+        "remove": "Parar de preencher",
+        "save": "Salvar",
+        "runTitle": "Preencher agora",
+        "refill": "Preencher todas as células de novo, inclusive as editadas por pessoas",
+        "estimating": "Estimando…",
+        "estimate": "{cells, plural, one {# célula} other {# células}} a preencher, cerca de {cost}.",
+        "costUnknown": "custo desconhecido até as primeiras células serem preenchidas",
+        "more": "Mais {more} aguardam um próximo preenchimento.",
+        "start": "Iniciar"
+      },
+      "cell": {
+        "filled": "Preenchida por um agente",
+        "needs_review": "Para revisar",
+        "failed": "O agente não conseguiu preencher esta célula",
+        "noSources": "Nenhuma fonte informada.",
+        "openRun": "Abrir a execução"
+      },
+      "strip": {
+        "running": "Preenchendo “{column}”: {written} de {total}",
+        "stopped": {
+          "budget": "Preenchimento de “{column}” parado: o orçamento acabou",
+          "limit": "Preenchimento de “{column}” parado: o limite diário de células foi atingido",
+          "access": "Preenchimento de “{column}” parado: o membro em nome de quem roda perdeu o acesso",
+          "changed": "Preenchimento de “{column}” parado: as configurações mudaram"
+        },
+        "done": "“{column}” preenchida",
+        "review": "Para revisar: {count}",
+        "failed": "Com falha: {count}",
+        "stop": "Parar"
+      }
     }
   },
   "groups": {

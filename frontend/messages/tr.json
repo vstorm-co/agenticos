@@ -562,6 +562,7 @@
       "conversationShared": "{by} sizinle {titled, select, yes {“{title}”} other {bir sohbet}} paylaştı.",
       "mentioned": "{by} sizi {titled, select, yes {“{title}”} other {bir sohbet}} içinde andı.",
       "commentMentioned": "{by} sizi “{record}” hakkındaki bir yorumda andı.",
+      "tableCellsReview": "“{table}” içindeki “{column}” hücreleri incelemenizi bekliyor: {count}.",
       "mcpServerDown": "{server} MCP sunucusu yanıt vermeyi bıraktı. Ona bağlı agent'lar, geri gelene kadar araçları olmadan çalışır.",
       "mcpServerRecovered": "{server} MCP sunucusu yeniden yanıt veriyor.",
       "verdict": {
@@ -2271,7 +2272,10 @@
       "prefix": "Önek",
       "prefixHint": "İsteğe bağlı. Her numaranın önünde gösterilir, örneğin {example}.",
       "prefixInvalid": "Yalnızca harf ve rakam, harfle başlayarak, en fazla 10.",
-      "changeType": "Türü değiştir"
+      "changeType": "Türü değiştir",
+      "fill": "Bir ajanla doldur",
+      "fillSettings": "Doldurma ayarları",
+      "filledByAgent": "Bir ajan tarafından dolduruluyor"
     },
     "import": {
       "title": "CSV dosyasından kayıt içe aktar",
@@ -2571,6 +2575,52 @@
       "noReading": "dönüştürülemiyor",
       "clear": "{count, plural, one {Bu hücreyi boşalt. Eski değeri kaydın geçmişinde kalır.} other {Bu # hücreyi boşalt. Eski değerleri her kaydın geçmişinde kalır.}}",
       "required": "Zorunlu bir sütun boşaltılamaz. Önce isteğe bağlı yapın ya da bu değerleri düzeltin."
+    },
+    "agentFill": {
+      "dialog": {
+        "title": "“{column}” sütununu bir ajanla doldur",
+        "description": "Bir ajan her hücreyi kaydın diğer sütunlarından yazar. Bu ayarları kaydeden kişi olarak, onun bütçesi içinde çalışır.",
+        "agent": "Ajan",
+        "agentPick": "Bir ajan seçin",
+        "agentHint": "Çalıştırabileceğiniz yayımlanmış bir ajan. Her seferinde bir hücreyi yanıtlar.",
+        "instruction": "Talimat",
+        "instructionPlaceholder": "Şirketin merkezinin bulunduğu şehri bulun.",
+        "reads": "Okuduğu sütunlar",
+        "readsHint": "Ajana yalnızca bu sütunlar, veri olarak verilir. En fazla 20.",
+        "when": "Ne zaman çalışır",
+        "whenAdded": "Bir kayıt eklendiğinde",
+        "whenInputsChange": "Okuduğu bir sütun değiştiğinde",
+        "reviewWhenUnsure": "Ajan emin olmadığında hücreleri incelemeye işaretle",
+        "remove": "Doldurmayı durdur",
+        "save": "Kaydet",
+        "runTitle": "Şimdi doldur",
+        "refill": "Kişilerin düzenledikleri dahil tüm hücreleri yeniden doldur",
+        "estimating": "Tahmin ediliyor…",
+        "estimate": "Doldurulacak {cells, plural, other {# hücre}}, yaklaşık {cost}.",
+        "costUnknown": "ilk hücreler doldurulana kadar maliyet bilinmiyor",
+        "more": "{more} hücre daha sonraki bir doldurmayı bekliyor.",
+        "start": "Başlat"
+      },
+      "cell": {
+        "filled": "Bir ajan tarafından dolduruldu",
+        "needs_review": "İncelenmeli",
+        "failed": "Ajan bu hücreyi dolduramadı",
+        "noSources": "Kaynak verilmedi.",
+        "openRun": "Çalıştırmayı aç"
+      },
+      "strip": {
+        "running": "“{column}” dolduruluyor: {total} içinden {written}",
+        "stopped": {
+          "budget": "“{column}” doldurma durdu: bütçe bitti",
+          "limit": "“{column}” doldurma durdu: günlük hücre sınırına ulaşıldı",
+          "access": "“{column}” doldurma durdu: adına çalıştığı üyenin erişimi kalmadı",
+          "changed": "“{column}” doldurma durdu: ayarları değişti"
+        },
+        "done": "“{column}” dolduruldu",
+        "review": "İncelenecek: {count}",
+        "failed": "Başarısız: {count}",
+        "stop": "Durdur"
+      }
     }
   },
   "artifacts": {
@@ -4496,7 +4546,9 @@
       "openMobileApp": "Mobil uygulamayı kur",
       "help": "Yalnızca size ait ayarlar: profiliniz ve oturum açma, abonelikler, bellek, bildirimler, API anahtarları ve konsolun ile uygulamaların sizin için nasıl davrandığı. Kuruluştaki başka kimse bunları görmez.",
       "prefContentReported": "Bildirilen mesajlar",
-      "prefContentReportedTrigger": "Bir üye bir mesajı uygunsuz olarak bildirir. Üyeleri yöneten kişilere gönderilir."
+      "prefContentReportedTrigger": "Bir üye bir mesajı uygunsuz olarak bildirir. Üyeleri yöneten kişilere gönderilir.",
+      "prefTableCellsReview": "İncelenecek hücreler",
+      "prefTableCellsReviewTrigger": "Bir tablo sütununu dolduran ajan bazı hücrelerden emin değildi. Sütun başına günde en fazla bir kez, doldurmanın adına çalıştığı üyeye gönderilir."
     },
     "rag": {
       "active": "Etkin",
@@ -5616,6 +5668,7 @@
       "stepApprovalNotYours": "Yalnızca bu adımda adı belirtilen kişiler karar verebilir.",
       "stepApprovalEdited": "Düzenlendi",
       "surfaceProactive": "Proaktif",
+      "surfaceTable": "Tablo",
       "standaloneRequest": "Model isteği",
       "standaloneResponse": "Model yanıtı",
       "unverifiedSender": "Doğrulanmamış",
@@ -9433,7 +9486,8 @@
           "web": "Web sohbeti",
           "workflow": "Workflow",
           "follow_ups": "Takip mesajları",
-          "proactive": "Proaktif"
+          "proactive": "Proaktif",
+          "table": "Tablo"
         },
         "title": "Runların başlangıç noktaları",
         "description": "Runların nereden geldiği: web sohbeti, API ve kanallar.",

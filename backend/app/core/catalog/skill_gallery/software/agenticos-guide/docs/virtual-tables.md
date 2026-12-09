@@ -550,6 +550,46 @@ poll. It needs edit access to the table and the right to run the agent. Acceptin
 answer is an ordinary record update that carries the run's id as `drafted_by_run_id`;
 only the person who asked can name their own run.
 
+### Columns an agent fills { #agent-columns }
+
+**Fill with an agent**, in a column's header menu, sets one of the published agents you
+may run to write that column's cells. You give it an instruction and the columns it reads,
+up to 20; the agent gets those values as data, never as instructions, and answers one cell
+at a time with a value of the column's type, how sure it is, and the web pages it used.
+An agent fills text, long text, numbers, whole numbers, ratings, a single choice, dates and
+links. A single choice needs its options first: the agent picks one of them.
+
+A fill runs as the member who last saved its settings, against their budget and with their
+access, like any run they start. If that member leaves, loses access to the table or may
+no longer run the agent, the fill stops. Saving changed settings makes you the member it
+runs as. Each answer is a run with the surface `table`, so it shows in **Runs** and in cost
+reports like any other.
+
+The dialog estimates a fill before it starts: how many cells, and what they would cost from
+what this column has cost so far, or from the agent's recent runs when it has never run.
+**Start** fills the empty cells; **Fill every cell again** also writes over cells people
+edited. The fill can also run by itself when a record is added, when a column it reads
+changes, or both. A strip above the table shows its progress, what it has cost, and
+**Stop**.
+
+Each filled cell carries a mark: filled, **Needs review** when the agent was unsure and the
+column asks for review, or failed. Opening it shows the agent's note, its sources and a
+link to the run. A person's edit always wins: it clears the mark, and only a refill writes
+over it. When cells need review, the member the fill runs as gets one **Cells to review**
+notification a day for the column.
+
+A fill writes at most 500 cells, and a table's fills started in the last 24 hours at most
+2,000 together; the rest wait for a later fill. When the budget runs out the fill stops, and its cells stay
+queued for the next one. An agent that needs a person to approve a tool call cannot fill a
+cell: its cells fail. The agent's other tools - web search among them - are the ones its
+own spec gives it.
+
+Through the API, `POST /api/v1/tables/{table_id}/columns/{column_id}/fill` with
+`dry_run: true` answers the estimate; without it, it also starts the fill. `POST
+.../fill/stop` stops it and `GET .../fill` reads the latest one. A column's `fill` in the
+schema holds its settings, and `cell_meta` on a record says which of its cells an agent
+filled.
+
 ### Import and export { #import-and-export }
 
 Map each table column, including **External id**, only once during CSV import. Duplicate targets are marked and block import until you choose another target or skip one of the file columns.

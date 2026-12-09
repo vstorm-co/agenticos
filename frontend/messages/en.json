@@ -3702,6 +3702,7 @@
           "web": "Web chat",
           "workflow": "Workflow",
           "proactive": "Proactive",
+          "table": "Table",
           "whatsapp": "WhatsApp"
         },
         "title": "Where runs come from",
@@ -9143,6 +9144,7 @@
       "stepApprovalNotYours": "Only the people this step names can decide it.",
       "stepApprovalEdited": "Edited",
       "surfaceProactive": "Proactive",
+      "surfaceTable": "Table",
       "standaloneRequest": "Model request",
       "standaloneResponse": "Model response",
       "surfaceEval": "Eval",
@@ -9464,7 +9466,9 @@
       "prefChannelBindingDecided": "Binding decisions",
       "prefChannelBindingDecidedTrigger": "An administrator approved or declined your request about a public line.",
       "prefContentReported": "Reported messages",
-      "prefContentReportedTrigger": "A member reports a message as objectionable. Sent to people who manage members."
+      "prefContentReportedTrigger": "A member reports a message as objectionable. Sent to people who manage members.",
+      "prefTableCellsReview": "Cells to review",
+      "prefTableCellsReviewTrigger": "An agent filling a table column was unsure of some cells. Sent at most once a day per column, to the member the fill runs as."
     },
     "skills": {
       "allCategories": "All categories",
@@ -12937,6 +12941,7 @@
       "conversationShared": "{by} shared {titled, select, yes {“{title}”} other {a conversation}} with you.",
       "mentioned": "{by} mentioned you in {titled, select, yes {“{title}”} other {a conversation}}.",
       "commentMentioned": "{by} mentioned you in a comment on “{record}”.",
+      "tableCellsReview": "Cells of “{column}” in “{table}” need your review: {count}.",
       "mcpServerDown": "The MCP server {server} stopped answering. Agents bound to it run without its tools until it is back.",
       "mcpServerRecovered": "The MCP server {server} is answering again.",
       "verdict": {
@@ -14681,7 +14686,10 @@
       "prefix": "Prefix",
       "prefixHint": "Optional. Shown before each number, such as {example}.",
       "prefixInvalid": "Letters and digits only, starting with a letter, at most 10.",
-      "changeType": "Change type"
+      "changeType": "Change type",
+      "fill": "Fill with an agent",
+      "fillSettings": "Agent fill settings",
+      "filledByAgent": "Filled by an agent"
     },
     "import": {
       "title": "Import records from CSV",
@@ -14983,6 +14991,52 @@
       "noReading": "does not convert",
       "clear": "{count, plural, one {Empty this cell. Its old value stays in the record's history.} other {Empty these # cells. Their old values stay in each record's history.}}",
       "required": "A required column cannot be emptied. Make it optional first, or fix these values."
+    },
+    "agentFill": {
+      "dialog": {
+        "title": "Fill “{column}” with an agent",
+        "description": "An agent writes each cell from the record's other columns. It runs as whoever saves these settings, within their budget.",
+        "agent": "Agent",
+        "agentPick": "Choose an agent",
+        "agentHint": "A published agent you may run. It answers one cell at a time.",
+        "instruction": "Instruction",
+        "instructionPlaceholder": "Find the city of the company's headquarters.",
+        "reads": "Columns it reads",
+        "readsHint": "Only these columns are given to the agent, as data. Up to 20.",
+        "when": "When it runs",
+        "whenAdded": "When a record is added",
+        "whenInputsChange": "When a column it reads changes",
+        "reviewWhenUnsure": "Mark cells for review when the agent is unsure",
+        "remove": "Stop filling",
+        "save": "Save",
+        "runTitle": "Fill now",
+        "refill": "Fill every cell again, including cells people edited",
+        "estimating": "Estimating…",
+        "estimate": "{cells, plural, one {# cell} other {# cells}} to fill, about {cost}.",
+        "costUnknown": "cost unknown until the first cells are filled",
+        "more": "{more} more wait for a later fill.",
+        "start": "Start"
+      },
+      "cell": {
+        "filled": "Filled by an agent",
+        "needs_review": "Needs review",
+        "failed": "The agent could not fill this cell",
+        "noSources": "No sources given.",
+        "openRun": "Open the run"
+      },
+      "strip": {
+        "running": "Filling “{column}”: {written} of {total}",
+        "stopped": {
+          "budget": "Filling “{column}” stopped: the budget ran out",
+          "limit": "Filling “{column}” stopped: the daily cell limit was reached",
+          "access": "Filling “{column}” stopped: the member it runs as lost access",
+          "changed": "Filling “{column}” stopped: its settings changed"
+        },
+        "done": "Filled “{column}”",
+        "review": "{count} to review",
+        "failed": "{count} failed",
+        "stop": "Stop"
+      }
     }
   },
   "groups": {

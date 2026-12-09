@@ -52,6 +52,8 @@ import { RecordFiltersPopover } from "@/components/tables/record-filters-popover
 import { SchemaDependents } from "@/components/tables/schema-dependents";
 import { SchemaEditorDialog } from "@/components/tables/schema-editor-dialog";
 import { ChangeTypeDialog } from "@/components/tables/change-type-dialog";
+import { ColumnFillDialog } from "@/components/tables/column-fill-dialog";
+import { ColumnFillStrip } from "@/components/tables/column-fill-strip";
 import { ArchiveTableDialog, ArchivedTableNotice } from "@/components/tables/table-archive";
 import { TableGridView } from "@/components/tables/table-grid-view";
 import { TableKanbanView } from "@/components/tables/table-kanban-view";
@@ -258,6 +260,7 @@ export function TableDetail({ id, embedded = false }: { id: string; embedded?: b
   const [exporting, setExporting] = useState(false);
   const [renaming, setRenaming] = useState<ColumnDef | null>(null);
   const [retyping, setRetyping] = useState<ColumnDef | null>(null);
+  const [filling, setFilling] = useState<ColumnDef | null>(null);
   const [archiving, setArchiving] = useState<ColumnDef | null>(null);
   const [openRecord, setOpenRecord] = useState<RecordRead | null>(null);
   const [layerNames, setLayerNames] = useState<ReadonlyMap<string, string>>(new Map());
@@ -659,6 +662,11 @@ export function TableDetail({ id, embedded = false }: { id: string; embedded?: b
         // A refusal from the last change belongs to that column, not this one.
         changeSchema.reset();
         setRetyping(column);
+      },
+      onFill: (column: ColumnDef) => {
+        // A refusal from the last change belongs to that column, not this one.
+        changeSchema.reset();
+        setFilling(column);
       },
       onArchive: (column: ColumnDef) => {
         // A refusal from the last archive belongs to that column, not this one.
@@ -1105,6 +1113,11 @@ export function TableDetail({ id, embedded = false }: { id: string; embedded?: b
         </div>
 
         <div data-table-view-content className="bg-card flex min-h-0 flex-1 flex-col gap-3">
+          {liveColumns
+            .filter((column) => column.fill)
+            .map((column) => (
+              <ColumnFillStrip key={column.id} tableId={id} column={column} canEdit={canEdit} />
+            ))}
           {viewsError && (
             <Alert className="flex flex-wrap items-center justify-between gap-3">
               <AlertDescription>{getErrorMessage(viewsError, tErrors)}</AlertDescription>
@@ -1408,6 +1421,35 @@ export function TableDetail({ id, embedded = false }: { id: string; embedded?: b
             error={changeSchema.error}
             onChange={(change) =>
               changeSchema.mutate(change, { onSuccess: () => setRetyping(null) })
+            }
+          />
+          <ColumnFillDialog
+            table={table}
+            column={filling}
+            onOpenChange={(open) => !open && setFilling(null)}
+            isSaving={changeSchema.isPending}
+            error={changeSchema.error}
+            onSave={(column, fill) =>
+              changeSchema.mutate(
+                {
+                  expected_version: table.schema_version,
+                  columns: currentColumns(table.columns).map((input) => {
+                    if (input.id !== column.id) return input;
+                    const { fill: _previous, ...rest } = input;
+                    return fill === null ? rest : { ...rest, fill };
+                  }),
+                },
+                {
+                  // Saved, the dialog stays open on the column as it now is: the
+                  // estimate and Start are what come next.
+                  onSuccess: (saved) =>
+                    setFilling(
+                      fill === null
+                        ? null
+                        : (saved.columns.find((candidate) => candidate.id === column.id) ?? null),
+                    ),
+                },
+              )
             }
           />
           <AddColumnDialog

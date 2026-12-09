@@ -4073,6 +4073,7 @@
       "stepApprovalNotYours": "Decydować mogą tylko osoby wskazane w tym kroku.",
       "stepApprovalEdited": "Zmieniono",
       "surfaceProactive": "Proaktywność",
+      "surfaceTable": "Tabela",
       "standaloneRequest": "Żądanie do modelu",
       "standaloneResponse": "Odpowiedź modelu",
       "evalCase": "Przypadek ewaluacji: {dataset} · {input}",
@@ -4393,7 +4394,9 @@
       "prefChannelBindingDecided": "Decyzje o powiązaniach",
       "prefChannelBindingDecidedTrigger": "Administrator zatwierdził lub odrzucił Twoją prośbę dotyczącą linii publicznej.",
       "prefContentReported": "Zgłoszone wiadomości",
-      "prefContentReportedTrigger": "Członek zgłasza wiadomość jako niestosowną. Wysyłane do osób zarządzających członkami."
+      "prefContentReportedTrigger": "Członek zgłasza wiadomość jako niestosowną. Wysyłane do osób zarządzających członkami.",
+      "prefTableCellsReview": "Komórki do sprawdzenia",
+      "prefTableCellsReviewTrigger": "Agent wypełniający kolumnę tabeli nie był pewny niektórych komórek. Wysyłane najwyżej raz dziennie na kolumnę, do osoby, jako która działa wypełnianie."
     },
     "tables": {
       "title": "Tabele",
@@ -6275,6 +6278,7 @@
           "workflow": "Workflow",
           "follow_ups": "Następne kroki",
           "proactive": "Proaktywność",
+          "table": "Tabela",
           "whatsapp": "WhatsApp"
         },
         "empty": {
@@ -13722,6 +13726,7 @@
       "conversationShared": "{by} udostępnia Ci {titled, select, yes {„{title}”} other {rozmowę}}.",
       "mentioned": "{by} wspomina Cię w {titled, select, yes {„{title}”} other {rozmowie}}.",
       "commentMentioned": "{by} wspomina Cię w komentarzu do „{record}”.",
+      "tableCellsReview": "Komórki kolumny „{column}” w „{table}” czekają na Twoje sprawdzenie: {count}.",
       "mcpServerDown": "Serwer MCP {server} przestał odpowiadać. Agenci z nim powiązani działają bez jego narzędzi, dopóki nie wróci.",
       "mcpServerRecovered": "Serwer MCP {server} znów odpowiada.",
       "verdict": {
@@ -15466,7 +15471,10 @@
       "prefix": "Prefiks",
       "prefixHint": "Opcjonalny. Wyświetlany przed każdym numerem, np. {example}.",
       "prefixInvalid": "Tylko litery i cyfry, zaczynając od litery, najwyżej 10.",
-      "changeType": "Zmień typ"
+      "changeType": "Zmień typ",
+      "fill": "Wypełniaj agentem",
+      "fillSettings": "Ustawienia wypełniania",
+      "filledByAgent": "Wypełniana przez agenta"
     },
     "import": {
       "title": "Import rekordów z CSV",
@@ -15768,6 +15776,52 @@
       "noReading": "nie da się przekształcić",
       "clear": "{count, plural, one {Wyczyść tę komórkę. Jej poprzednia wartość zostanie w historii rekordu.} few {Wyczyść te # komórki. Ich poprzednie wartości zostaną w historii rekordów.} many {Wyczyść tych # komórek. Ich poprzednie wartości zostaną w historii rekordów.} other {Wyczyść te # komórki. Ich poprzednie wartości zostaną w historii rekordów.}}",
       "required": "Wymaganej kolumny nie można wyczyścić. Najpierw ustaw ją jako opcjonalną albo popraw te wartości."
+    },
+    "agentFill": {
+      "dialog": {
+        "title": "Wypełniaj „{column}” agentem",
+        "description": "Agent wpisuje każdą komórkę na podstawie pozostałych kolumn rekordu. Działa jako osoba, która zapisze te ustawienia, w ramach jej budżetu.",
+        "agent": "Agent",
+        "agentPick": "Wybierz agenta",
+        "agentHint": "Opublikowany agent, którego możesz uruchomić. Odpowiada po jednej komórce.",
+        "instruction": "Instrukcja",
+        "instructionPlaceholder": "Znajdź miasto, w którym firma ma siedzibę.",
+        "reads": "Kolumny, które czyta",
+        "readsHint": "Agent dostaje tylko te kolumny, jako dane. Najwyżej 20.",
+        "when": "Kiedy działa",
+        "whenAdded": "Gdy dodano rekord",
+        "whenInputsChange": "Gdy zmieni się kolumna, którą czyta",
+        "reviewWhenUnsure": "Oznaczaj komórki do sprawdzenia, gdy agent nie jest pewny",
+        "remove": "Przestań wypełniać",
+        "save": "Zapisz",
+        "runTitle": "Wypełnij teraz",
+        "refill": "Wypełnij wszystkie komórki od nowa, także te poprawione przez ludzi",
+        "estimating": "Szacuję…",
+        "estimate": "Do wypełnienia: {cells, plural, one {# komórka} few {# komórki} many {# komórek} other {# komórki}}, około {cost}.",
+        "costUnknown": "koszt nieznany do wypełnienia pierwszych komórek",
+        "more": "Kolejne {more} poczekają na następne wypełnianie.",
+        "start": "Rozpocznij"
+      },
+      "cell": {
+        "filled": "Wypełnione przez agenta",
+        "needs_review": "Do sprawdzenia",
+        "failed": "Agent nie wypełnił tej komórki",
+        "noSources": "Brak źródeł.",
+        "openRun": "Otwórz przebieg"
+      },
+      "strip": {
+        "running": "Wypełnianie „{column}”: {written} z {total}",
+        "stopped": {
+          "budget": "Wypełnianie „{column}” zatrzymane: skończył się budżet",
+          "limit": "Wypełnianie „{column}” zatrzymane: osiągnięto dzienny limit komórek",
+          "access": "Wypełnianie „{column}” zatrzymane: osoba, jako która działa, straciła dostęp",
+          "changed": "Wypełnianie „{column}” zatrzymane: zmieniono jego ustawienia"
+        },
+        "done": "Wypełniono „{column}”",
+        "review": "Do sprawdzenia: {count}",
+        "failed": "Nieudane: {count}",
+        "stop": "Zatrzymaj"
+      }
     }
   },
   "groups": {

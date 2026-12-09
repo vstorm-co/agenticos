@@ -1240,6 +1240,11 @@ export const qk = {
     // Every `records(tableId, …)` query at once: what a record write invalidates,
     // without also refetching the table itself, its views and its schema versions.
     recordsAll: (tableId: string) => ["tables", tableId, "records"] as const,
+    // An agent column's latest fill: its own key, polled while it runs.
+    fill: (tableId: string, columnId: string) => ["tables", tableId, "fills", columnId] as const,
+    // What filling it would cost now: under `recordsAll`, since it counts the empty cells.
+    fillEstimate: (tableId: string, columnId: string, refill: boolean) =>
+      ["tables", tableId, "records", "fill-estimate", columnId, refill] as const,
     // What a type change would rewrite: under `recordsAll`, since it counts their values.
     schemaPreview: (tableId: string, change: unknown) =>
       ["tables", tableId, "records", "schema-preview", change] as const,

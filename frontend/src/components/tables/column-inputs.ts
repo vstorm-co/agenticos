@@ -1,4 +1,16 @@
-import type { ColumnDef, ColumnInput, ColumnTypeName } from "@/types/tables";
+import { FILLABLE_COLUMN_TYPES } from "@/types/tables";
+import type {
+  ColumnDef,
+  ColumnFill,
+  ColumnFillInput,
+  ColumnInput,
+  ColumnTypeName,
+} from "@/types/tables";
+
+/** A column's fill as a schema change sends it back: who it runs as is the server's to set. */
+export function fillInput({ configured_by: _runsAs, ...fill }: ColumnFill): ColumnFillInput {
+  return fill;
+}
 
 /** The whole column list a schema change submits, every column as the table has it now. */
 export function currentColumns(columns: ColumnDef[]): ColumnInput[] {
@@ -25,6 +37,8 @@ export function currentColumns(columns: ColumnDef[]): ColumnInput[] {
     formula: column.formula ?? null,
     // Only how a number is shown, but a change that left it out would drop it.
     ...(column.prefix ? { prefix: column.prefix } : {}),
+    // A change that left the agent out would stop the column being filled.
+    ...(column.fill ? { fill: fillInput(column.fill) } : {}),
   }));
 }
 
@@ -36,8 +50,9 @@ const OPTION_TYPES: ReadonlySet<ColumnTypeName> = new Set(["single_select", "mul
  * its options from the values it holds, on the server.
  */
 export function retypeInput(input: ColumnInput, type: ColumnTypeName): ColumnInput {
+  const { fill, ...rest } = input;
   return {
-    ...input,
+    ...rest,
     type,
     default: null,
     document_templates: [],
@@ -45,6 +60,8 @@ export function retypeInput(input: ColumnInput, type: ColumnTypeName): ColumnInp
     options: OPTION_TYPES.has(type) ? input.options : [],
     formula: null,
     prefix: null,
+    // An agent fills only a plain value: a column becoming anything else is filled by nobody.
+    ...(fill && FILLABLE_COLUMN_TYPES.has(type) ? { fill } : {}),
   };
 }
 

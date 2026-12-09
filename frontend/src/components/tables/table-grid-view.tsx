@@ -12,6 +12,7 @@ import { Check, PanelRightOpen, Plus, Trash2, FileText } from "lucide-react";
 import { AggregateFooterCell } from "./aggregate-footer-cell";
 import { type ColumnActions, ColumnHeaderMenu } from "./column-header-menu";
 import { ColumnTypeIcon, isNumeric } from "./column-type-icon";
+import { CellFillBadge } from "./cell-fill-badge";
 import { InlineCell } from "./inline-cell";
 import { NewRecordRow } from "./new-record-row";
 import { selectChips } from "./option-chip";
@@ -332,7 +333,7 @@ export function TableGridView({
     }
   };
 
-  const renderCell = (column: ColumnDef, record: RecordRead) => {
+  const renderValueCell = (column: ColumnDef, record: RecordRead) => {
     // A worked-out column is read, never edited: what it shows comes from its link.
     if (!canEdit || column.system || READ_ONLY_TYPES.has(column.type))
       return display(column, record);
@@ -375,6 +376,19 @@ export function TableGridView({
       >
         {display(column, record)}
       </button>
+    );
+  };
+
+  /** A cell, with the mark of the agent that filled it beside it, if one did. */
+  const renderCell = (column: ColumnDef, record: RecordRead) => {
+    const cell = renderValueCell(column, record);
+    const meta = record.cell_meta?.[column.id];
+    if (meta === undefined) return cell;
+    return (
+      <div className="flex items-center gap-1">
+        <div className="min-w-0 flex-1">{cell}</div>
+        <CellFillBadge meta={meta} className="shrink-0" />
+      </div>
     );
   };
 

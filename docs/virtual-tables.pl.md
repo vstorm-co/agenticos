@@ -1,5 +1,5 @@
 ---
-source_sha: "a482fb4af2db"
+source_sha: "78ff7df27b0e"
 ---
 
 # Virtual Tables { #virtual-tables }
@@ -569,6 +569,49 @@ Przez API `POST /api/v1/tables/{table_id}/records/{record_id}/drafts` z `agent_i
 Wymaga prawa edycji tabeli i prawa do uruchomienia agenta. Przyjęcie odpowiedzi to
 zwykła aktualizacja rekordu z identyfikatorem uruchomienia w `drafted_by_run_id`; tylko
 osoba, która prosiła, może wskazać swoje uruchomienie.
+
+### Kolumny wypełniane przez agenta { #agent-columns }
+
+**Fill with an agent** w menu nagłówka kolumny ustawia jednego z opublikowanych agentów,
+których możesz uruchamiać, do wpisywania komórek tej kolumny. Podajesz instrukcję i kolumny,
+które czyta, najwyżej 20; agent dostaje ich wartości jako dane, nigdy jako polecenia, i
+odpowiada po jednej komórce: wartością typu kolumny, tym, na ile jest pewny, i stronami,
+z których skorzystał. Agent wypełnia tekst, długi tekst, liczby, liczby całkowite, oceny,
+pojedynczy wybór, daty i linki. Pojedynczy wybór potrzebuje najpierw opcji: agent wybiera
+jedną z nich.
+
+Wypełnianie działa jako członek, który ostatni zapisał jego ustawienia, w ramach jego
+budżetu i z jego dostępem, jak każdy uruchomiony przez niego przebieg. Jeśli ten członek
+odejdzie, straci dostęp do tabeli albo prawo do uruchamiania agenta, wypełnianie się
+zatrzymuje. Zapisanie zmienionych ustawień sprawia, że działa ono jako ty. Każda odpowiedź
+to przebieg ze źródłem `table`, więc widać go w **Runs** i w raportach kosztów jak każdy
+inny.
+
+Okno szacuje wypełnianie przed startem: ile komórek i ile by kosztowały, na podstawie
+dotychczasowego kosztu tej kolumny albo ostatnich przebiegów agenta, gdy kolumna nie była
+jeszcze wypełniana. **Start** wypełnia puste komórki; **Fill every cell again** nadpisuje
+też komórki poprawione przez ludzi. Wypełnianie może też ruszać samo, gdy dodano rekord,
+gdy zmieni się czytana kolumna, albo w obu przypadkach. Pasek nad tabelą pokazuje postęp,
+koszt i **Stop**.
+
+Każda wypełniona komórka ma znacznik: wypełniona, **Needs review**, gdy agent nie był
+pewny, a kolumna prosi o sprawdzenie, albo nieudana. Po otwarciu widać notatkę agenta,
+jego źródła i link do przebiegu. Edycja człowieka zawsze wygrywa: usuwa znacznik, a
+nadpisuje ją tylko ponowne wypełnienie. Gdy komórki czekają na sprawdzenie, członek, jako
+który działa wypełnianie, dostaje jedno powiadomienie **Cells to review** dziennie na
+kolumnę.
+
+Jedno wypełnianie zapisuje najwyżej 500 komórek, a wypełniania tabeli rozpoczęte w ciągu
+ostatnich 24 godzin razem najwyżej 2000; reszta czeka na kolejne wypełnianie. Gdy kończy się budżet,
+wypełnianie się zatrzymuje, a jego komórki zostają w kolejce na następne. Agent, który
+potrzebuje zgody człowieka na wywołanie narzędzia, nie wypełni komórki: jego komórki są
+nieudane. Pozostałe narzędzia agenta, w tym wyszukiwanie w sieci, to te, które daje mu
+jego własna specyfikacja.
+
+Przez API `POST /api/v1/tables/{table_id}/columns/{column_id}/fill` z `dry_run: true`
+zwraca szacunek; bez tego także uruchamia wypełnianie. `POST .../fill/stop` je zatrzymuje,
+a `GET .../fill` odczytuje ostatnie. Pole `fill` kolumny w schemacie trzyma jej
+ustawienia, a `cell_meta` rekordu mówi, które jego komórki wypełnił agent.
 
 ### Import i eksport { #import-and-export }
 

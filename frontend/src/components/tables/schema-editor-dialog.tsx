@@ -31,11 +31,17 @@ import { useFormulaProblem } from "./formula-problem";
 import { DIALOG_BODY, DIALOG_COLUMN, DIALOG_FORM } from "@/lib/dialog-sizes";
 import { fieldProblems, getErrorMessage, schemaDependents } from "@/lib/api-error";
 import { SchemaDependents } from "./schema-dependents";
-import { COLUMN_CONVERSIONS, COLUMN_TYPES, READ_ONLY_TYPES, REFERENCE_TYPES } from "@/types/tables";
+import {
+  COLUMN_CONVERSIONS,
+  COLUMN_TYPES,
+  FILLABLE_COLUMN_TYPES,
+  READ_ONLY_TYPES,
+  REFERENCE_TYPES,
+} from "@/types/tables";
 import type { ColumnInput, ColumnTypeName, SchemaUpdate, TableRead } from "@/types/tables";
 import { useSchemaPreview } from "@/hooks/use-schema-preview";
 import { readerTimeZone } from "@/lib/calendar-dates";
-import { retypedColumns } from "./column-inputs";
+import { fillInput, retypedColumns } from "./column-inputs";
 import { TypeChangeSummary, blockedBy } from "./type-change-summary";
 import { Label } from "@/components/ui/label";
 
@@ -84,6 +90,7 @@ function toRows(table: TableRead): Row[] {
     aggregate: column.aggregate ?? null,
     formula: column.formula ?? null,
     prefix: column.prefix ?? null,
+    fill: column.fill ? fillInput(column.fill) : null,
   }));
 }
 
@@ -279,7 +286,7 @@ export function SchemaEditorDialog({
 
   function submit() {
     onSave(
-      rows.map(({ key: _key, savedType, ...column }) => {
+      rows.map(({ key: _key, savedType, fill, ...column }) => {
         const retyped = savedType !== undefined && column.type !== savedType;
         return {
           ...column,
@@ -291,6 +298,8 @@ export function SchemaEditorDialog({
           options: OPTION_TYPES.has(column.type) ? column.options : [],
           formula: column.type === "formula" ? (column.formula ?? "") : null,
           prefix: column.type === "autonumber" && column.prefix ? column.prefix : null,
+          // Left out, the column is filled by nobody: so for one now of a type no agent fills.
+          ...(fill && FILLABLE_COLUMN_TYPES.has(column.type) ? { fill } : {}),
         };
       }),
       {

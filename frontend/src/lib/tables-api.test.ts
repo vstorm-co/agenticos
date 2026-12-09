@@ -22,6 +22,7 @@ import {
   deleteRecord,
   exportRecords,
   getRecord,
+  getFillStatus,
   getTable,
   listSchemaVersions,
   listTables,
@@ -32,6 +33,8 @@ import {
   queryRecords,
   replaceTablePins,
   searchTablePages,
+  startFill,
+  stopFill,
   unarchiveTable,
   updateRecord,
   updateSchema,
@@ -194,6 +197,18 @@ it("previewSchema posts the change it would make, and can be cancelled", async (
   const change = { expected_version: 2, columns: [], time_zone: "Europe/Warsaw" };
   await expect(previewSchema("t1", change, signal)).resolves.toEqual({ columns: [] });
   expect(apiClient.post).toHaveBeenCalledWith("/tables/t1/schema/preview", change, { signal });
+});
+
+it("starts, stops and reads a column's agent fill", async () => {
+  await startFill("t1", "c1", { dry_run: true, refill: false });
+  expect(apiClient.post).toHaveBeenCalledWith("/tables/t1/columns/c1/fill", {
+    dry_run: true,
+    refill: false,
+  });
+  await stopFill("t1", "c1");
+  expect(apiClient.post).toHaveBeenCalledWith("/tables/t1/columns/c1/fill/stop", {});
+  await getFillStatus("t1", "c1");
+  expect(apiClient.get).toHaveBeenCalledWith("/tables/t1/columns/c1/fill");
 });
 
 it("queryRecords posts the typed query", async () => {

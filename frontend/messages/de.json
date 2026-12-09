@@ -3682,6 +3682,7 @@
           "web": "Web-Chat",
           "workflow": "Workflow",
           "proactive": "Proaktiv",
+          "table": "Tabelle",
           "whatsapp": "WhatsApp"
         },
         "title": "Woher die Runs kommen",
@@ -8334,6 +8335,7 @@
       "stepApprovalNotYours": "Nur die in diesem Schritt genannten Personen können darüber entscheiden.",
       "stepApprovalEdited": "Bearbeitet",
       "surfaceProactive": "Proaktiv",
+      "surfaceTable": "Tabelle",
       "standaloneRequest": "Modellanfrage",
       "standaloneResponse": "Modellantwort",
       "surfaceEval": "Eval",
@@ -8655,7 +8657,9 @@
       "prefChannelBindingDecided": "Entscheidungen zu Bindungen",
       "prefChannelBindingDecidedTrigger": "Ein Administrator hat Ihre Anfrage zu einer öffentlichen Leitung genehmigt oder abgelehnt.",
       "prefContentReported": "Gemeldete Nachrichten",
-      "prefContentReportedTrigger": "Ein Mitglied meldet eine Nachricht als anstößig. Geht an Personen, die Mitglieder verwalten."
+      "prefContentReportedTrigger": "Ein Mitglied meldet eine Nachricht als anstößig. Geht an Personen, die Mitglieder verwalten.",
+      "prefTableCellsReview": "Zu prüfende Zellen",
+      "prefTableCellsReviewTrigger": "Ein Agent, der eine Tabellenspalte füllt, war sich bei einigen Zellen unsicher. Höchstens einmal täglich pro Spalte an das Mitglied gesendet, als das das Füllen läuft."
     },
     "skills": {
       "allCategories": "Alle Kategorien",
@@ -12543,6 +12547,7 @@
       "conversationShared": "{by} hat {titled, select, yes {„{title}“} other {eine Unterhaltung}} mit Ihnen geteilt.",
       "mentioned": "{by} hat Sie in {titled, select, yes {„{title}“} other {einer Unterhaltung}} erwähnt.",
       "commentMentioned": "{by} hat Sie in einem Kommentar zu „{record}“ erwähnt.",
+      "tableCellsReview": "Zellen von „{column}“ in „{table}“ warten auf Ihre Prüfung: {count}.",
       "mcpServerDown": "Der MCP-Server {server} antwortet nicht mehr. Daran gebundene Agents laufen ohne seine Tools, bis er wieder da ist.",
       "mcpServerRecovered": "Der MCP-Server {server} antwortet wieder.",
       "verdict": {
@@ -14287,7 +14292,10 @@
       "prefix": "Präfix",
       "prefixHint": "Optional. Wird vor jeder Nummer angezeigt, z. B. {example}.",
       "prefixInvalid": "Nur Buchstaben und Ziffern, beginnend mit einem Buchstaben, höchstens 10.",
-      "changeType": "Typ ändern"
+      "changeType": "Typ ändern",
+      "fill": "Mit einem Agenten füllen",
+      "fillSettings": "Einstellungen zum Füllen",
+      "filledByAgent": "Von einem Agenten gefüllt"
     },
     "import": {
       "title": "Datensätze aus CSV importieren",
@@ -14589,6 +14597,52 @@
       "noReading": "nicht umwandelbar",
       "clear": "{count, plural, one {Diese Zelle leeren. Der alte Wert bleibt im Verlauf des Datensatzes.} other {Diese # Zellen leeren. Die alten Werte bleiben im Verlauf der Datensätze.}}",
       "required": "Eine Pflichtspalte kann nicht geleert werden. Machen Sie sie zuerst optional oder korrigieren Sie diese Werte."
+    },
+    "agentFill": {
+      "dialog": {
+        "title": "„{column}“ mit einem Agenten füllen",
+        "description": "Ein Agent schreibt jede Zelle anhand der anderen Spalten des Datensatzes. Er läuft als die Person, die diese Einstellungen speichert, innerhalb ihres Budgets.",
+        "agent": "Agent",
+        "agentPick": "Agenten wählen",
+        "agentHint": "Ein veröffentlichter Agent, den Sie ausführen dürfen. Er beantwortet eine Zelle nach der anderen.",
+        "instruction": "Anweisung",
+        "instructionPlaceholder": "Finden Sie die Stadt, in der das Unternehmen seinen Sitz hat.",
+        "reads": "Spalten, die er liest",
+        "readsHint": "Nur diese Spalten erhält der Agent, als Daten. Höchstens 20.",
+        "when": "Wann er läuft",
+        "whenAdded": "Wenn ein Datensatz hinzugefügt wird",
+        "whenInputsChange": "Wenn sich eine gelesene Spalte ändert",
+        "reviewWhenUnsure": "Zellen zur Prüfung markieren, wenn der Agent unsicher ist",
+        "remove": "Nicht mehr füllen",
+        "save": "Speichern",
+        "runTitle": "Jetzt füllen",
+        "refill": "Alle Zellen neu füllen, auch von Personen bearbeitete",
+        "estimating": "Wird geschätzt…",
+        "estimate": "{cells, plural, one {# Zelle} other {# Zellen}} zu füllen, etwa {cost}.",
+        "costUnknown": "Kosten unbekannt, bis die ersten Zellen gefüllt sind",
+        "more": "{more} weitere warten auf ein späteres Füllen.",
+        "start": "Starten"
+      },
+      "cell": {
+        "filled": "Von einem Agenten gefüllt",
+        "needs_review": "Zu prüfen",
+        "failed": "Der Agent konnte diese Zelle nicht füllen",
+        "noSources": "Keine Quellen angegeben.",
+        "openRun": "Lauf öffnen"
+      },
+      "strip": {
+        "running": "„{column}“ wird gefüllt: {written} von {total}",
+        "stopped": {
+          "budget": "Füllen von „{column}“ gestoppt: Das Budget ist aufgebraucht",
+          "limit": "Füllen von „{column}“ gestoppt: Das tägliche Zellenlimit ist erreicht",
+          "access": "Füllen von „{column}“ gestoppt: Das Mitglied, als das es läuft, hat keinen Zugriff mehr",
+          "changed": "Füllen von „{column}“ gestoppt: Die Einstellungen wurden geändert"
+        },
+        "done": "„{column}“ gefüllt",
+        "review": "Zu prüfen: {count}",
+        "failed": "Fehlgeschlagen: {count}",
+        "stop": "Stoppen"
+      }
     }
   },
   "groups": {

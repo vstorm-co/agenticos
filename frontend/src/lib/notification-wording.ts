@@ -245,6 +245,12 @@ export function wordedSummary(
       });
     case "comment_mentioned":
       return t("kind.commentMentioned", { by: v("mentioned_by"), record: v("record_title") });
+    case "table_cells_review":
+      return t("kind.tableCellsReview", {
+        column: v("column_label"),
+        table: v("table_name"),
+        count: v("count"),
+      });
     case "mcp_server_down":
       return t("kind.mcpServerDown", { server: v("server_name") });
     case "mcp_server_recovered":

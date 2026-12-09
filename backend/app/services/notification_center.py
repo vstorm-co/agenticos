@@ -1314,7 +1314,7 @@ class NotificationCenterService:
             ):
                 with contextlib.suppress(ValueError):
                     conversation_ids.add(uuid.UUID(str(context.get("resource_id"))))
-            if (
+            if gate is ContentGate.TABLES_VIEW or (
                 gate is ContentGate.SHARED_CONVERSATION
                 and context.get("resource_kind") == "table_record"
             ):
@@ -1549,6 +1549,12 @@ class NotificationCenterService:
             return _Gate(visible=ctx.has(Perm.CHANNELS_MANAGE))
         if gate is ContentGate.MEMBERS_MANAGE:
             return _Gate(visible=ctx.has(Perm.MEMBERS_MANAGE))
+        if gate is ContentGate.TABLES_VIEW:
+            try:
+                table_id = uuid.UUID(str(context.get("table_id")))
+            except ValueError:
+                return _Gate(visible=False)
+            return _Gate(visible=cache.table_visible_by_id.get(table_id, False))
         raise AssertionError(f"unhandled content gate: {gate}")  # pragma: no cover
 
     def _collections_visible(

@@ -350,6 +350,13 @@ class ContinueWebChat(Payload):
     """The decision that queued this, so a run that moved on since is left alone."""
 
 
+class FillColumn(Payload):
+    """Fill the next cells of one column's fill (#3900); the fill row holds its queue."""
+
+    organization_id: UUID
+    fill_id: UUID
+
+
 class CommentReply(Payload):
     """Where a run asked from a record comment posts its answer (#3900)."""
 
@@ -861,6 +868,18 @@ NOTIFY_WEB_CHAT_COMPLETION = Task(
 )
 
 
+# A batch of an agent column's cells, one agent run each. Each cell is written and
+# taken off the fill's queue in one transaction, so a worker that died mid-batch loses
+# no cell and writes none twice; the cell it was on runs again, which may pay for that
+# one model call twice. A batch ends after `CELLS_PER_JOB` cells and queues the next.
+FILL_COLUMN = Task(
+    kind="fill-column",
+    payload_type=FillColumn,
+    pool=Pool.AGENT,
+    max_attempts=3,
+    timeout=timedelta(minutes=30),
+    priority=Priority.SCHEDULED,
+)
 RUN_AGENT = Task(
     kind="run-agent",
     payload_type=RunAgent,
@@ -1363,6 +1382,7 @@ ROUTINE_CHAT_ANSWER = Task(
 TASKS: dict[str, TaskKind] = {
     task.kind: task
     for task in (
+        FILL_COLUMN,
         SEND_ADDRESS_PROOF,
         SEND_SECURITY_NOTICE,
         PROCESS_CHANNEL_CONTROL,

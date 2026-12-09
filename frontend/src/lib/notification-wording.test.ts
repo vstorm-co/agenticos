@@ -143,6 +143,9 @@ describe("wordedSummary", () => {
     expect(say({ wording: "comment_mentioned", mentioned_by: "Ann", record_title: "Acme" })).toBe(
       "Ann mentioned you in a comment on “Acme”.",
     );
+    expect(
+      say({ wording: "table_cells_review", column_label: "City", table_name: "Leads", count: "3" }),
+    ).toBe("Cells of “City” in “Leads” need your review: 3.");
   });
 
   it("words ingestion and syncs", () => {

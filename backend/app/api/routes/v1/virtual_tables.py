@@ -65,6 +65,10 @@ from app.schemas.agent import RunRequestRead
 from app.schemas.virtual_table import (
     MAX_PAGE_SEARCH,
     ErrorEnvelope,
+    FillOutcome,
+    FillRead,
+    FillStart,
+    FillStatus,
     OperationKey,
     PageSearch,
     RecordBatchCreate,
@@ -371,6 +375,39 @@ async def preview_schema(
     examples, and writes nothing. Needs the same edit right as the change itself.
     """
     return await service.preview_schema(ctx, table_id, data)
+
+
+@router.post(
+    "/{table_id}/columns/{column_id}/fill", response_model=FillOutcome, responses=_WRITE_REFUSALS
+)
+async def start_fill(
+    table_id: UUID, column_id: UUID, data: FillStart, service: VirtualTableSvc, ctx: Auth
+) -> Any:
+    """Estimate filling an agent column's cells and, unless `dry_run`, start it.
+
+    The cells are the empty ones, or with `refill` every one - a person's edits
+    included - oldest record first, at most 500. A fill already running takes them
+    on its queue. The fill runs as the member who set the column's fill up, with their
+    access to the table and the agent's own tools and budget. The estimate comes
+    from the column's earlier fills, or the agent's recent runs, and says which.
+    """
+    return await service.start_fill(ctx, table_id, column_id, data)
+
+
+@router.post(
+    "/{table_id}/columns/{column_id}/fill/stop",
+    response_model=FillRead,
+    responses=_WRITE_REFUSALS,
+)
+async def stop_fill(table_id: UUID, column_id: UUID, service: VirtualTableSvc, ctx: Auth) -> Any:
+    """Stop the column's running fill. The cells it already wrote stay; the rest stay empty."""
+    return await service.stop_fill(ctx, table_id, column_id)
+
+
+@router.get("/{table_id}/columns/{column_id}/fill", response_model=FillStatus, responses=_REFUSALS)
+async def fill_status(table_id: UUID, column_id: UUID, service: VirtualTableSvc, ctx: Auth) -> Any:
+    """The column's latest fill: how many cells are done, for review or failed, and its cost."""
+    return await service.fill_status(ctx, table_id, column_id)
 
 
 @router.get("/{table_id}/schema-versions", response_model=SchemaVersionList, responses=_REFUSALS)

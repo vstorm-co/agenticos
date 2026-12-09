@@ -58,7 +58,7 @@ _ANSWER = (
 )
 
 
-def _property(column: ColumnDef, record: RecordRead) -> str | None:
+def property_line(column: ColumnDef, record: RecordRead) -> str | None:
     """One property as `Label: value`, or `None` for an empty one or a document."""
     if column.type == "rich_text" or column.archived:
         return None
@@ -75,7 +75,7 @@ def _property(column: ColumnDef, record: RecordRead) -> str | None:
 def _page(record: RecordRead, columns: Sequence[ColumnDef]) -> str:
     """The record as the agent reads it: title, properties, then its document."""
     title = record_title(record.values, columns, "Untitled")
-    properties = [line for column in columns if (line := _property(column, record))]
+    properties = [line for column in columns if (line := property_line(column, record))]
     documents = [
         value
         for column in columns

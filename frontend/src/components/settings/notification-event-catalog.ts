@@ -189,4 +189,9 @@ export const PREFERENCE_EVENTS: readonly PreferenceEvent[] = [
     words: "prefContentReported",
     channels: ["in_app", "email", "push"],
   },
+  {
+    eventType: "table_cells_review",
+    words: "prefTableCellsReview",
+    channels: ["in_app", "email", "push"],
+  },
 ];

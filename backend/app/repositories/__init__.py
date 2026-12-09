@@ -76,6 +76,7 @@ from app.repositories import improvement as improvement_repo
 from app.repositories import knowledge_gap as knowledge_gap_repo
 from app.repositories import promotion_gate as promotion_gate_repo
 from app.repositories import virtual_table as virtual_table_repo
+from app.repositories import table_column_fill as table_column_fill_repo
 from app.repositories import table_view as table_view_repo
 from app.repositories import memory as memory_repo
 from app.repositories import outcome as outcome_repo
@@ -198,6 +199,7 @@ __all__ = [
     "skill_check_repo",
     "skill_merge_repo",
     "virtual_table_repo",
+    "table_column_fill_repo",
     "table_view_repo",
     "memory_repo",
     "outcome_repo",

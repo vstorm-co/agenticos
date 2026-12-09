@@ -3702,6 +3702,7 @@
           "web": "Webchat",
           "workflow": "Workflow",
           "proactive": "Proactief",
+          "table": "Tabel",
           "whatsapp": "WhatsApp"
         },
         "title": "Waar runs vandaan komen",
@@ -9027,6 +9028,7 @@
       "stepApprovalNotYours": "Alleen de personen die deze stap noemt, kunnen erover beslissen.",
       "stepApprovalEdited": "Bewerkt",
       "surfaceProactive": "Proactief",
+      "surfaceTable": "Tabel",
       "standaloneRequest": "Modelverzoek",
       "standaloneResponse": "Modelantwoord",
       "surfaceEval": "Eval",
@@ -9348,7 +9350,9 @@
       "prefChannelBindingDecidedTrigger": "Een beheerder heeft je verzoek over een openbare lijn goedgekeurd of afgewezen.",
       "prefChannelBindingRequestedTrigger": "Iemand vraagt om een agent aan een openbare WhatsApp-lijn te koppelen, de omgeving te wijzigen of een pauze op te heffen. De melding gaat naar kanaalbeheerders.",
       "prefContentReported": "Gemelde berichten",
-      "prefContentReportedTrigger": "Een lid meldt een bericht als aanstootgevend. Verstuurd naar mensen die leden beheren."
+      "prefContentReportedTrigger": "Een lid meldt een bericht als aanstootgevend. Verstuurd naar mensen die leden beheren.",
+      "prefTableCellsReview": "Te controleren cellen",
+      "prefTableCellsReviewTrigger": "Een agent die een tabelkolom vult, twijfelde over sommige cellen. Hooguit één keer per dag per kolom verzonden, aan het lid waarvoor het vullen draait."
     },
     "skills": {
       "allCategories": "Alle categorieën",
@@ -12821,6 +12825,7 @@
       "conversationShared": "{by} heeft {titled, select, yes {“{title}”} other {een gesprek}} met je gedeeld.",
       "mentioned": "{by} noemde je in {titled, select, yes {‘{title}’} other {een gesprek}}.",
       "commentMentioned": "{by} noemde je in een opmerking bij ‘{record}’.",
+      "tableCellsReview": "Cellen van “{column}” in “{table}” wachten op je controle: {count}.",
       "mcpServerDown": "De MCP-server {server} antwoordt niet meer. Agents die eraan zijn gekoppeld, draaien zonder zijn tools tot hij terug is.",
       "mcpServerRecovered": "De MCP-server {server} antwoordt weer.",
       "verdict": {
@@ -14565,7 +14570,10 @@
       "prefix": "Voorvoegsel",
       "prefixHint": "Optioneel. Staat voor elk nummer, zoals {example}.",
       "prefixInvalid": "Alleen letters en cijfers, beginnend met een letter, hoogstens 10.",
-      "changeType": "Type wijzigen"
+      "changeType": "Type wijzigen",
+      "fill": "Vullen met een agent",
+      "fillSettings": "Instellingen voor vullen",
+      "filledByAgent": "Gevuld door een agent"
     },
     "import": {
       "title": "Records importeren uit CSV",
@@ -14867,6 +14875,52 @@
       "noReading": "niet om te zetten",
       "clear": "{count, plural, one {Deze cel leegmaken. De oude waarde blijft in de geschiedenis van het record.} other {Deze # cellen leegmaken. De oude waarden blijven in de geschiedenis van elk record.}}",
       "required": "Een verplichte kolom kan niet worden leeggemaakt. Maak die eerst optioneel, of verbeter deze waarden."
+    },
+    "agentFill": {
+      "dialog": {
+        "title": "“{column}” vullen met een agent",
+        "description": "Een agent schrijft elke cel op basis van de andere kolommen van het record. Hij draait als degene die deze instellingen opslaat, binnen diens budget.",
+        "agent": "Agent",
+        "agentPick": "Kies een agent",
+        "agentHint": "Een gepubliceerde agent die je mag uitvoeren. Hij beantwoordt één cel tegelijk.",
+        "instruction": "Instructie",
+        "instructionPlaceholder": "Zoek de stad van het hoofdkantoor van het bedrijf.",
+        "reads": "Kolommen die hij leest",
+        "readsHint": "Alleen deze kolommen krijgt de agent, als gegevens. Maximaal 20.",
+        "when": "Wanneer hij draait",
+        "whenAdded": "Als een record wordt toegevoegd",
+        "whenInputsChange": "Als een kolom die hij leest verandert",
+        "reviewWhenUnsure": "Cellen markeren ter controle als de agent twijfelt",
+        "remove": "Stoppen met vullen",
+        "save": "Opslaan",
+        "runTitle": "Nu vullen",
+        "refill": "Alle cellen opnieuw vullen, ook door mensen bewerkte",
+        "estimating": "Schatten…",
+        "estimate": "{cells, plural, one {# cel} other {# cellen}} te vullen, ongeveer {cost}.",
+        "costUnknown": "kosten onbekend tot de eerste cellen gevuld zijn",
+        "more": "Nog {more} wachten op een latere vulling.",
+        "start": "Starten"
+      },
+      "cell": {
+        "filled": "Gevuld door een agent",
+        "needs_review": "Te controleren",
+        "failed": "De agent kon deze cel niet vullen",
+        "noSources": "Geen bronnen opgegeven.",
+        "openRun": "Run openen"
+      },
+      "strip": {
+        "running": "“{column}” wordt gevuld: {written} van {total}",
+        "stopped": {
+          "budget": "Vullen van “{column}” gestopt: het budget is op",
+          "limit": "Vullen van “{column}” gestopt: de dagelijkse cellenlimiet is bereikt",
+          "access": "Vullen van “{column}” gestopt: het lid waarvoor het draait heeft geen toegang meer",
+          "changed": "Vullen van “{column}” gestopt: de instellingen zijn gewijzigd"
+        },
+        "done": "“{column}” gevuld",
+        "review": "Te controleren: {count}",
+        "failed": "Mislukt: {count}",
+        "stop": "Stoppen"
+      }
     }
   },
   "groups": {

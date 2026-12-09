@@ -2,6 +2,7 @@
 
 from app.services.virtual_tables.comments import CommentOperations
 from app.services.virtual_tables.drafts import DraftOperations
+from app.services.virtual_tables.fills import FillOperations
 from app.services.virtual_tables.linked import LinkedFromOperations
 from app.services.virtual_tables.media import MediaOperations
 from app.services.virtual_tables.records import RecordOperations
@@ -14,6 +15,7 @@ class VirtualTableService(
     TableOperations,
     RevisionOperations,
     DraftOperations,
+    FillOperations,
     RecordOperations,
     CommentOperations,
     LinkedFromOperations,

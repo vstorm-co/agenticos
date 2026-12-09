@@ -1,5 +1,5 @@
 ---
-source_sha: "a482fb4af2db"
+source_sha: "78ff7df27b0e"
 ---
 
 # Virtual Tables { #virtual-tables }
@@ -576,6 +576,50 @@ Por la API, `POST /api/v1/tables/{table_id}/records/{record_id}/drafts` con un
 que hay que consultar. Necesita acceso de edición a la tabla y derecho a ejecutar el
 agente. Aceptar la respuesta es una actualización normal del registro que lleva el id de
 la ejecución en `drafted_by_run_id`; solo quien lo pidió puede nombrar su propia ejecución.
+
+### Columnas que rellena un agente { #agent-columns }
+
+**Fill with an agent**, en el menú de la cabecera de una columna, encarga a uno de los
+agentes publicados que puedes ejecutar que escriba las celdas de esa columna. Le das una
+instrucción y las columnas que lee, hasta 20; el agente recibe esos valores como datos,
+nunca como instrucciones, y responde una celda cada vez con un valor del tipo de la
+columna, lo seguro que está y las páginas web que usó. Un agente rellena texto, texto
+largo, números, enteros, valoraciones, una opción única, fechas y enlaces. Una opción única
+necesita antes sus opciones: el agente elige una de ellas.
+
+Un relleno se ejecuta como el miembro que guardó por última vez sus ajustes, con su
+presupuesto y su acceso, como cualquier ejecución que inicie. Si ese miembro se va, pierde
+el acceso a la tabla o ya no puede ejecutar el agente, el relleno se detiene. Guardar
+ajustes cambiados te convierte en el miembro como el que se ejecuta. Cada respuesta es una
+ejecución con la superficie `table`, así que aparece en **Runs** y en los informes
+de coste como cualquier otra.
+
+El diálogo estima un relleno antes de empezar: cuántas celdas y cuánto costarían, según lo
+que ha costado esta columna hasta ahora o, si nunca se ha rellenado, según las ejecuciones
+recientes del agente. **Start** rellena las celdas vacías; **Fill every cell again**
+también sobrescribe las que editaron personas. El relleno también puede ejecutarse
+solo cuando se añade un registro, cuando cambia una columna que lee, o en ambos casos. Una
+franja sobre la tabla muestra su progreso, lo que ha costado y **Stop**.
+
+Cada celda rellenada lleva una marca: rellenada, **Needs review** cuando el agente no
+estaba seguro y la columna pide revisión, o fallida. Al abrirla se ven la nota del agente,
+sus fuentes y un enlace a la ejecución. La edición de una persona siempre gana: borra la
+marca, y solo un nuevo relleno la sobrescribe. Cuando hay celdas por revisar, el miembro
+como el que se ejecuta el relleno recibe una notificación **Cells to review** al día por
+columna.
+
+Un relleno escribe como mucho 500 celdas, y los rellenos de una tabla iniciados en las
+últimas 24 horas, 2.000 entre todos; el resto espera a un relleno posterior. Cuando se agota el presupuesto, el relleno
+se detiene y sus celdas siguen en cola para el siguiente. Un agente que necesita que una
+persona apruebe una llamada a una herramienta no puede rellenar una celda: sus celdas
+fallan. Las demás herramientas del agente, la búsqueda web entre ellas, son las que le da
+su propia especificación.
+
+Por la API, `POST /api/v1/tables/{table_id}/columns/{column_id}/fill` con
+`dry_run: true` devuelve la estimación; sin él, además inicia el relleno.
+`POST .../fill/stop` lo detiene y `GET .../fill` lee el último. El campo `fill` de una
+columna en el esquema guarda sus ajustes, y `cell_meta` en un registro indica qué celdas
+rellenó un agente.
 
 ### Importar y exportar { #import-and-export }
 

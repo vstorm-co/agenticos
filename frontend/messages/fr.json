@@ -3617,7 +3617,8 @@
           "telegram": "Telegram",
           "web": "Chat web",
           "workflow": "Workflow",
-          "proactive": "Proactif"
+          "proactive": "Proactif",
+          "table": "Table"
         },
         "title": "D’où viennent les runs",
         "description": "D’où viennent les runs : chat web, API, canaux.",
@@ -8687,6 +8688,7 @@
       "stepApprovalNotYours": "Seules les personnes que cette étape désigne peuvent en décider.",
       "stepApprovalEdited": "Modifié",
       "surfaceProactive": "Proactif",
+      "surfaceTable": "Table",
       "standaloneRequest": "Requête au modèle",
       "standaloneResponse": "Réponse du modèle",
       "surfaceEval": "Éval",
@@ -8998,7 +9000,9 @@
       "openMobileApp": "Configurer l’application mobile",
       "help": "Les réglages qui n'appartiennent qu'à vous : votre profil et votre connexion, vos abonnements, la mémoire, les notifications, les clés API et le comportement de la console et des applications pour vous. Personne d'autre dans l'organisation ne les voit.",
       "prefContentReported": "Messages signalés",
-      "prefContentReportedTrigger": "Un membre signale un message comme choquant. Envoyé aux personnes qui gèrent les membres."
+      "prefContentReportedTrigger": "Un membre signale un message comme choquant. Envoyé aux personnes qui gèrent les membres.",
+      "prefTableCellsReview": "Cellules à vérifier",
+      "prefTableCellsReviewTrigger": "Un agent qui remplit une colonne de table n’était pas sûr de certaines cellules. Envoyé au plus une fois par jour et par colonne, au membre au nom duquel le remplissage s’exécute."
     },
     "skills": {
       "allCategories": "Toutes les catégories",
@@ -12236,6 +12240,7 @@
       "conversationShared": "{by} a partagé {titled, select, yes {« {title} »} other {une conversation}} avec vous.",
       "mentioned": "{by} vous a mentionné dans {titled, select, yes {« {title} »} other {une conversation}}.",
       "commentMentioned": "{by} vous a mentionné dans un commentaire sur « {record} ».",
+      "tableCellsReview": "Des cellules de « {column} » dans « {table} » attendent votre vérification : {count}.",
       "mcpServerDown": "Le serveur MCP {server} ne répond plus. Les agents qui y sont liés s’exécutent sans ses outils jusqu’à son retour.",
       "mcpServerRecovered": "Le serveur MCP {server} répond de nouveau.",
       "verdict": {
@@ -13969,7 +13974,10 @@
       "prefix": "Préfixe",
       "prefixHint": "Facultatif. Affiché avant chaque numéro, par exemple {example}.",
       "prefixInvalid": "Lettres et chiffres uniquement, en commençant par une lettre, 10 au maximum.",
-      "changeType": "Changer le type"
+      "changeType": "Changer le type",
+      "fill": "Remplir avec un agent",
+      "fillSettings": "Réglages du remplissage",
+      "filledByAgent": "Remplie par un agent"
     },
     "import": {
       "title": "Importer des enregistrements depuis un CSV",
@@ -14271,6 +14279,52 @@
       "noReading": "non convertible",
       "clear": "{count, plural, one {Vider cette cellule. Son ancienne valeur reste dans l'historique de l'enregistrement.} other {Vider ces # cellules. Leurs anciennes valeurs restent dans l'historique de chaque enregistrement.}}",
       "required": "Une colonne obligatoire ne peut pas être vidée. Rendez-la d'abord facultative, ou corrigez ces valeurs."
+    },
+    "agentFill": {
+      "dialog": {
+        "title": "Remplir « {column} » avec un agent",
+        "description": "Un agent écrit chaque cellule à partir des autres colonnes de l’enregistrement. Il s’exécute au nom de la personne qui enregistre ces réglages, dans la limite de son budget.",
+        "agent": "Agent",
+        "agentPick": "Choisir un agent",
+        "agentHint": "Un agent publié que vous pouvez exécuter. Il répond une cellule à la fois.",
+        "instruction": "Instruction",
+        "instructionPlaceholder": "Trouvez la ville du siège de l’entreprise.",
+        "reads": "Colonnes lues",
+        "readsHint": "Seules ces colonnes sont transmises à l’agent, comme données. 20 au maximum.",
+        "when": "Quand il s’exécute",
+        "whenAdded": "Quand un enregistrement est ajouté",
+        "whenInputsChange": "Quand une colonne lue change",
+        "reviewWhenUnsure": "Marquer les cellules à vérifier quand l’agent n’est pas sûr",
+        "remove": "Arrêter de remplir",
+        "save": "Enregistrer",
+        "runTitle": "Remplir maintenant",
+        "refill": "Tout remplir à nouveau, y compris les cellules modifiées par des personnes",
+        "estimating": "Estimation…",
+        "estimate": "{cells, plural, one {# cellule} other {# cellules}} à remplir, environ {cost}.",
+        "costUnknown": "coût inconnu avant les premières cellules",
+        "more": "{more} autres attendront un prochain remplissage.",
+        "start": "Démarrer"
+      },
+      "cell": {
+        "filled": "Remplie par un agent",
+        "needs_review": "À vérifier",
+        "failed": "L’agent n’a pas pu remplir cette cellule",
+        "noSources": "Aucune source.",
+        "openRun": "Ouvrir l’exécution"
+      },
+      "strip": {
+        "running": "Remplissage de « {column} » : {written} sur {total}",
+        "stopped": {
+          "budget": "Remplissage de « {column} » arrêté : budget épuisé",
+          "limit": "Remplissage de « {column} » arrêté : limite quotidienne de cellules atteinte",
+          "access": "Remplissage de « {column} » arrêté : le membre au nom duquel il s’exécute a perdu l’accès",
+          "changed": "Remplissage de « {column} » arrêté : ses réglages ont changé"
+        },
+        "done": "« {column} » remplie",
+        "review": "À vérifier : {count}",
+        "failed": "Échecs : {count}",
+        "stop": "Arrêter"
+      }
     }
   },
   "groups": {

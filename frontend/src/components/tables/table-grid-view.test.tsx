@@ -237,6 +237,35 @@ describe("TableGridView", () => {
     expect(screen.getByText("—")).toBeInTheDocument();
   });
 
+  it("marks a cell an agent filled beside its value, and no other", async () => {
+    const onOpenRecord = vi.fn();
+    renderEditable({
+      onOpenRecord,
+      records: [
+        {
+          ...(records[0] as RecordRead),
+          cell_meta: {
+            c1: {
+              state: "needs_review",
+              agent_id: "a1",
+              run_id: "run1",
+              fill_id: "f1",
+              sources: [],
+              note: "Two people of that name.",
+              filled_at: "2026-12-09T10:00:00Z",
+            },
+          },
+        },
+      ],
+    });
+    // The value stays its own button to edit; the mark beside it opens on why.
+    expect(screen.getByRole("button", { name: "Edit Name" })).toHaveTextContent("Ada");
+    await userEvent.click(screen.getByRole("button", { name: "Needs review" }));
+    expect(screen.getByText("Two people of that name.")).toBeInTheDocument();
+    expect(screen.getAllByRole("button", { name: "Needs review" })).toHaveLength(1);
+    expect(onOpenRecord).not.toHaveBeenCalled();
+  });
+
   it("opens the record when a row is clicked", async () => {
     const onOpenRecord = vi.fn();
     const user = userEvent.setup();

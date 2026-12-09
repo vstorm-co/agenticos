@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
 import { AddColumnDialog, RenameColumnDialog, currentColumns } from "./column-dialogs";
+import { retypedColumns } from "./column-inputs";
 
 const hooks = vi.hoisted(() => ({
   tables: [] as { id: string; name: string }[],
@@ -50,6 +51,30 @@ describe("currentColumns", () => {
       },
       expect.objectContaining({ id: "c2", archived: true }),
     ]);
+  });
+});
+
+describe("a column's agent fill", () => {
+  const fill = {
+    agent_id: "a1",
+    instruction: "Pick the tier.",
+    reads: ["c2"],
+    when_added: true,
+    when_inputs_change: false,
+    review_when_unsure: true,
+  };
+  const filled: ColumnDef = { ...tier, fill: { ...fill, configured_by: "u1" } };
+
+  it("goes back with every change, without who it runs as", () => {
+    expect(currentColumns([filled])[0]?.fill).toEqual(fill);
+    expect(currentColumns([tier])[0]).not.toHaveProperty("fill");
+  });
+
+  it("stays on a column retyped to another type an agent fills, and goes with any other", () => {
+    expect(retypedColumns([filled], new Map([["c1", "text"]]))[0]?.fill).toEqual(fill);
+    expect(retypedColumns([filled], new Map([["c1", "multi_select"]]))[0]).not.toHaveProperty(
+      "fill",
+    );
   });
 });
 

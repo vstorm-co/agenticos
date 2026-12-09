@@ -10,6 +10,10 @@ import { apiClient } from "./api-client";
 import { ApiError } from "./api-error";
 import { saveBlob } from "./file-access";
 import type {
+  FillOutcome,
+  FillRead,
+  FillStart,
+  FillStatus,
   RecordBatchFailure,
   RecordBatchResult,
   RecordCount,
@@ -142,6 +146,24 @@ export function previewSchema(
   signal?: AbortSignal,
 ): Promise<SchemaPreview> {
   return apiClient.post<SchemaPreview>(`/tables/${tableId}/schema/preview`, data, { signal });
+}
+
+/** Estimate filling an agent column and, unless `dry_run`, start it. */
+export function startFill(
+  tableId: string,
+  columnId: string,
+  data: FillStart,
+): Promise<FillOutcome> {
+  return apiClient.post<FillOutcome>(`/tables/${tableId}/columns/${columnId}/fill`, data);
+}
+
+export function stopFill(tableId: string, columnId: string): Promise<FillRead> {
+  return apiClient.post<FillRead>(`/tables/${tableId}/columns/${columnId}/fill/stop`, {});
+}
+
+/** The column's latest fill, running or finished. */
+export function getFillStatus(tableId: string, columnId: string): Promise<FillStatus> {
+  return apiClient.get<FillStatus>(`/tables/${tableId}/columns/${columnId}/fill`);
 }
 
 export function queryRecords(tableId: string, query: RecordQuery): Promise<RecordList> {

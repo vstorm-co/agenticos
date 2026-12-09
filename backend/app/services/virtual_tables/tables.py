@@ -140,7 +140,7 @@ class TableOperations(Operations):
             )
 
         async def action() -> TableRead:
-            columns = build_columns(data.columns, [], initial=True)
+            columns = await self._stamp_fills(ctx, build_columns(data.columns, [], initial=True))
             await self._check_references(ctx, columns, [])
             await self._claim_name(ctx, data.name)
             await enforce_table_count(self.db, ctx)
@@ -553,7 +553,7 @@ class TableOperations(Operations):
                 expected_version=data.expected_version, current_version=table.schema_version
             )
         previous = await self._columns(table)
-        columns = build_columns(data.columns, previous)
+        columns = await self._stamp_fills(ctx, build_columns(data.columns, previous))
         from app.services.tasks import TaskLifecycle
 
         await TaskLifecycle(self.db).protect_schema(ctx, table_id, columns)
@@ -793,6 +793,43 @@ class TableOperations(Operations):
                 for record_id, number in numbers
             ],
         )
+
+    async def _stamp_fills(self, ctx: AuthContext, columns: list[ColumnDef]) -> list[ColumnDef]:
+        """Name the caller as the member each new or changed fill runs as.
+
+        A fill runs with the access of whoever set it, so setting one is refused to a
+        caller who may not run its agent: otherwise a member could hand an agent they
+        cannot use to a table and have it run in their name.
+
+        Raises:
+            InvalidSchemaError: The caller is no member, or may not run the agent.
+        """
+        from app.services.agent_registry import AgentRegistryService
+
+        stamped: list[ColumnDef] = []
+        for index, column in enumerate(columns):
+            fill = column.fill
+            if fill is None or fill.configured_by is not None or column.archived:
+                stamped.append(column)
+                continue
+            if ctx.user_id is None:
+                raise InvalidSchemaError(
+                    f"columns.{index}.fill",
+                    "Only a member can set an agent to fill a column, because it runs as them",
+                )
+            try:
+                await AgentRegistryService(self.db).get_runnable_spec(ctx, fill.agent_id)
+            except NotFoundError, AuthorizationError, BadRequestError:
+                raise InvalidSchemaError(
+                    f"columns.{index}.fill.agent_id",
+                    "Choose a published agent you may run",
+                ) from None
+            stamped.append(
+                column.model_copy(
+                    update={"fill": fill.model_copy(update={"configured_by": ctx.user_id})}
+                )
+            )
+        return stamped
 
     async def _check_references(
         self, ctx: AuthContext, columns: list[ColumnDef], previous: list[ColumnDef]

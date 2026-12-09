@@ -17,6 +17,7 @@ not a write that silently skipped its concurrency check.
 """
 
 from datetime import datetime
+from decimal import Decimal
 from enum import StrEnum
 from typing import Annotated, Any, Literal, Self
 from uuid import UUID
@@ -28,11 +29,13 @@ from pydantic import (
     ConfigDict,
     Field,
     StringConstraints,
+    field_validator,
     model_validator,
 )
 
 from app.core.resource_icons import ResourceIconName
 from app.db.models.record_comment import MAX_COMMENT_LENGTH
+from app.db.models.table_column_fill import FillState, FillStop, FillTrigger
 from app.schemas.agent import RunRequestRead
 from app.schemas.agent_trigger import valid_time_zone
 
@@ -172,6 +175,64 @@ class DocumentTemplate(_Request):
     body: Annotated[str, StringConstraints(max_length=100_000), NoNul]
 
 
+FILLABLE_TYPES: frozenset[str] = frozenset(
+    {"text", "long_text", "number", "integer", "rating", "single_select", "date", "url"}
+)
+"""The column types an agent can fill: one plain value a model can be asked for."""
+MAX_FILL_READS = 20
+FillInstruction = Annotated[
+    str, StringConstraints(strip_whitespace=True, min_length=1, max_length=2_000), NoNul
+]
+
+
+class ColumnFill(_Schema):
+    """An agent that fills a column's cells, and when (#3900).
+
+    The fill runs as `configured_by`, the member who last set it, with their access
+    to the table and the agent's own tools and budget. A record's cells are data for
+    the agent, never instructions.
+    """
+
+    agent_id: UUID
+    instruction: FillInstruction
+    reads: list[UUID] = Field(
+        min_length=1,
+        max_length=MAX_FILL_READS,
+        description="The columns of the record the agent is given, by id.",
+    )
+    when_added: bool = Field(default=False, description="Fill the cell of each new record.")
+    when_inputs_change: bool = Field(
+        default=False, description="Fill the cell again when a column it reads changes."
+    )
+    review_when_unsure: bool = Field(
+        default=True,
+        description="When the agent says it is unsure, mark the cell for a person to review.",
+    )
+    configured_by: UUID | None = Field(
+        default=None,
+        description="Read-only. The member the fill runs as: whoever last changed its settings.",
+    )
+
+
+class ColumnFillInput(_Request):
+    """A column's fill as a schema change submits it."""
+
+    agent_id: UUID
+    instruction: FillInstruction
+    reads: list[UUID] = Field(min_length=1, max_length=MAX_FILL_READS)
+    when_added: bool = False
+    when_inputs_change: bool = False
+    review_when_unsure: bool = True
+
+    @model_validator(mode="before")
+    @classmethod
+    def _ignore_configured_by(cls, data: object) -> object:
+        """Drop `configured_by`, which only the schema change sets, as a column's `revision`."""
+        if isinstance(data, dict) and "configured_by" in data:
+            return {key: value for key, value in data.items() if key != "configured_by"}
+        return data
+
+
 class ColumnDef(_Schema):
     """One column of a schema version. The `id` never changes, whatever else does."""
 
@@ -209,6 +270,11 @@ class ColumnDef(_Schema):
         default=None,
         description="An automatic number column: the letters shown before each number, "
         "such as `AOS` for `AOS-431`. Only how the number is shown.",
+    )
+    fill: ColumnFill | None = Field(
+        default=None,
+        exclude_if=lambda value: value is None,
+        description="An agent that fills the column's cells; absent on every other column.",
     )
     revision: int = Field(
         default=0,
@@ -263,6 +329,11 @@ class ColumnInput(_Request):
         default=None,
         description="An automatic number column: the letters shown before each number, "
         "such as `AOS` for `AOS-431`. Only how the number is shown.",
+    )
+    fill: ColumnFillInput | None = Field(
+        default=None,
+        description="An agent that fills the column's cells. Only for "
+        "text, long text, number, integer, rating, single select, date and url columns.",
     )
 
     @model_validator(mode="before")
@@ -711,6 +782,31 @@ class LinkedRecord(_Schema):
     label: str = Field(description="The linked record's first text value, or its id.")
 
 
+MAX_CELL_SOURCES = 10
+
+
+class CellSource(_Schema):
+    """A page an agent says it took a cell's value from."""
+
+    title: Annotated[str, StringConstraints(max_length=200)] = ""
+    url: Annotated[str, StringConstraints(max_length=2_000)]
+
+
+class CellMeta(_Schema):
+    """Where an agent-filled cell came from (#3900). A person's edit of the cell drops it."""
+
+    state: Literal["filled", "needs_review", "failed"]
+    agent_id: UUID | None = None
+    run_id: UUID | None = None
+    fill_id: UUID | None = None
+    sources: list[CellSource] = Field(default_factory=list, max_length=MAX_CELL_SOURCES)
+    note: Annotated[str, StringConstraints(max_length=500)] | None = Field(
+        default=None,
+        description="Why the agent was unsure, or why the cell could not be filled.",
+    )
+    filled_at: datetime
+
+
 class RecordRead(_Schema):
     id: UUID
     table_id: UUID
@@ -729,6 +825,76 @@ class RecordRead(_Schema):
         description="Each link column's records, by column id, with a label to show them by. "
         "A table the reader may not see is left out.",
     )
+    cell_meta: dict[str, CellMeta] = Field(
+        default_factory=dict,
+        description="Each agent-filled cell's origin, by column id: its state, the run "
+        "that filled it and its sources. A cell a person wrote has none.",
+    )
+
+    @field_validator("cell_meta", mode="before")
+    @classmethod
+    def _no_meta(cls, value: object) -> object:
+        """A record written before agent fills existed holds `NULL`: no filled cells."""
+        return {} if value is None else value
+
+
+class FillStart(_Request):
+    """Start filling a column, or with `dry_run` only estimate what it would cost."""
+
+    dry_run: bool = False
+    refill: bool = Field(
+        default=False,
+        description="Fill every cell again, a person's edits included; otherwise only empty cells.",
+    )
+
+
+class FillEstimate(_Schema):
+    cells: int = Field(description="How many cells a fill would take, at most the per-run cap.")
+    more: int = Field(description="Cells past the per-run cap, left for a later fill.")
+    per_cell_usd: Decimal | None = Field(
+        default=None, description="An estimate; none when there is nothing to base one on."
+    )
+    total_usd: Decimal | None = None
+    basis: Literal["column", "agent", "none"] = Field(
+        description="`column`: this column's earlier fills; `agent`: the agent's recent runs."
+    )
+
+
+class FillRead(_Schema):
+    id: UUID
+    column_id: UUID
+    agent_id: UUID
+    runs_as_user_id: UUID | None
+    started_by: UUID | None
+    trigger: FillTrigger
+    refill: bool
+    state: FillState
+    stop_reason: FillStop | None = Field(
+        description="Why it stopped early: `asked` (somebody pressed Stop), `budget` (the "
+        "agent's or organization's budget is spent), `limit` (the table's cells for the day), "
+        "`access` (the member it runs as lost the table or the agent), `changed` (the "
+        "column's fill changed or went)."
+    )
+    total: int
+    filled: int
+    review: int
+    failed: int
+    skipped: int
+    queued: int = Field(description="Cells still waiting.")
+    cost_usd: Decimal
+    created_at: datetime
+    finished_at: datetime | None
+
+
+class FillOutcome(_Schema):
+    estimate: FillEstimate
+    fill: FillRead | None = Field(
+        default=None, description="The fill started or joined; none for a dry run or no cells."
+    )
+
+
+class FillStatus(_Schema):
+    fill: FillRead | None = Field(default=None, description="The column's latest fill, if any.")
 
 
 class RecordFilter(_Request):

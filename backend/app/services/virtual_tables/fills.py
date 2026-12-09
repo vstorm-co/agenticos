@@ -1,0 +1,752 @@
+"""An agent filling a column's cells, one record at a time (#3900).
+
+A column's `fill` names an agent, an instruction and the columns it reads. A fill is
+started by hand (`POST .../fill`), or by a record write when the column fills new
+records or refills when what it reads changes (`react_to_write`). Either way the
+records go on the column's one running fill (`TableColumnFill.pending`), and a
+background job works through them (`fill_batch`).
+
+**It runs as the member who configured it**, with their access to the table and the
+agent's own tools and budget: the job rebuilds that member's context before every
+cell, so a member who left, lost the table or may no longer run the agent stops the
+fill at the next cell. The agent's budget is checked before every model call by the
+run itself; a run refused for its budget stops the fill and leaves the rest queued.
+
+**A record is data, never instructions.** The cells the fill reads reach the model
+fenced under a line saying so, the only instruction is the column's own, and the
+answer is one value of the column's type written to this record's cell: whatever a
+row says, it can change its own cell at most.
+
+**A person's edit wins.** A fill takes a cell that is empty or that an agent filled;
+a cell a person wrote is taken only by a refill somebody asks for. A person who
+changes a cell while the agent works on it keeps their value.
+"""
+
+import enum
+import logging
+from collections.abc import Collection, Sequence
+from dataclasses import dataclass
+from datetime import UTC, datetime, timedelta
+from decimal import Decimal
+from typing import Literal
+from urllib.parse import urlparse
+from uuid import UUID
+
+from pydantic import BaseModel, JsonValue
+from pydantic import ValidationError as PydanticValidationError
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.agents.failures import run_failure_summary
+from app.agents.untrusted_text import as_data
+from app.core.exceptions import (
+    AppException,
+    AuthorizationError,
+    BadRequestError,
+    NotFoundError,
+)
+from app.core.permissions import AuthContext, Perm
+from app.db.models.agent_run import RunStatus, RunSurface
+from app.db.models.table_column_fill import FillState, FillStop, FillTrigger, TableColumnFill
+from app.db.models.virtual_table import VirtualTable, VirtualTableRecord
+from app.db.session import get_worker_db_context
+from app.repositories import table_column_fill_repo as fill_repo
+from app.repositories import virtual_table_repo
+from app.schemas.virtual_table import (
+    MAX_CELL_SOURCES,
+    CellMeta,
+    CellSource,
+    ColumnDef,
+    ColumnFill,
+    FillEstimate,
+    FillOutcome,
+    FillRead,
+    FillStart,
+    FillStatus,
+    RecordRead,
+)
+from app.services.access import member_context
+from app.services.background_jobs import enqueue
+from app.services.virtual_tables._base import Operations
+from app.services.virtual_tables.drafts import property_line
+from app.services.virtual_tables.record_sources import filling, filling_now, from_agent
+from app.services.virtual_tables.records import RecordOperations
+from app.services.virtual_tables.types import MAX_RATING
+from app.worker.jobs import FILL_COLUMN, FillColumn
+
+logger = logging.getLogger(__name__)
+
+CELLS_PER_FILL = 500
+"""The most cells one fill takes; the rest wait for the next one."""
+CELLS_PER_DAY = 2_000
+"""The most cells a table's fills work on in 24 hours, whatever started them."""
+CELLS_PER_JOB = 20
+"""Cells one job fills before it queues the next, so no job runs for long."""
+_DAY = timedelta(hours=24)
+_NOTE = 500
+_DOCUMENT_CHARS = 20_000
+
+type Scalar = str | int | float | None
+
+_INSTRUCTIONS = (
+    "Work out the value of one cell of a table for the record below, doing what the "
+    "instruction says. Give the value in `value`, or null when you cannot tell. Set "
+    "`unsure` when you are not confident in the value, and say why in `note`. List in "
+    "`sources` the pages you took it from, if any."
+)
+
+_SHAPES: dict[str, tuple[dict[str, JsonValue], str]] = {
+    "text": ({"type": "string"}, "a short text"),
+    "long_text": ({"type": "string"}, "a text"),
+    "url": ({"type": "string", "format": "uri"}, "an absolute http or https address"),
+    "number": ({"type": "number"}, "a number"),
+    "integer": ({"type": "integer"}, "a whole number"),
+    "rating": (
+        {"type": "integer", "minimum": 1, "maximum": MAX_RATING},
+        f"a rating from 1 to {MAX_RATING}",
+    ),
+    "date": ({"type": "string", "format": "date"}, "a date as YYYY-MM-DD"),
+}
+
+
+def _options(column: ColumnDef) -> list[str]:
+    return [option.label for option in column.options if not option.archived]
+
+
+def answer_schema(column: ColumnDef) -> dict[str, JsonValue]:
+    """The answer a fill asks the agent for: the cell's value, typed, and how it knows."""
+    if column.type == "single_select":
+        value: dict[str, JsonValue] = {"type": "string", "enum": list(_options(column))}
+    else:
+        value = dict(_SHAPES[column.type][0])
+    return {
+        "type": "object",
+        "properties": {
+            "value": {"anyOf": [value, {"type": "null"}]},
+            "unsure": {"type": "boolean"},
+            "note": {"type": "string"},
+            "sources": {
+                "type": "array",
+                "maxItems": MAX_CELL_SOURCES,
+                "items": {
+                    "type": "object",
+                    "properties": {"title": {"type": "string"}, "url": {"type": "string"}},
+                    "required": ["url"],
+                },
+            },
+        },
+        "required": ["value", "unsure", "sources"],
+    }
+
+
+def _kind(column: ColumnDef) -> str:
+    if column.type == "single_select":
+        return "one of: " + ", ".join(_options(column))
+    return _SHAPES[column.type][1]
+
+
+def fill_prompt(
+    instruction: str, column: ColumnDef, record: RecordRead, reads: Sequence[ColumnDef]
+) -> str:
+    """What the agent reads for one cell: the column's instruction, then the record as data."""
+    lines = [line for read in reads if (line := property_line(read, record))]
+    for read in reads:
+        document = record.values.get(str(read.id))
+        if read.type == "rich_text" and isinstance(document, str) and document.strip():
+            lines.append(f"{read.label}:\n{document[:_DOCUMENT_CHARS]}")
+    return "\n\n".join(
+        [
+            _INSTRUCTIONS,
+            f"The cell: {column.label}, {_kind(column)}.",
+            f"The instruction:\n{instruction}",
+            as_data("The record", "\n".join(lines) or "(Every column it reads is empty.)"),
+        ]
+    )
+
+
+class _Source(BaseModel):
+    title: str = ""
+    url: str
+
+
+class _Answer(BaseModel):
+    value: str | int | float | None = None
+    unsure: bool = False
+    note: str | None = None
+    sources: list[_Source] = []
+
+
+def _sources(answer: _Answer) -> list[CellSource]:
+    """The answer's sources a person can open: http and https addresses only, so a
+    row's content cannot have the console show a `javascript:` link."""
+    kept: list[CellSource] = []
+    for source in answer.sources:
+        url = source.url.strip()
+        if urlparse(url).scheme not in {"http", "https"} or len(url) > 2_000:
+            continue
+        kept.append(CellSource(title=source.title.strip()[:200], url=url))
+        if len(kept) == MAX_CELL_SOURCES:
+            break
+    return kept
+
+
+def _empty(value: object) -> bool:
+    return value is None or value == ""
+
+
+def takes(record: VirtualTableRecord, key: str, *, refill: bool) -> bool:
+    """Whether a fill writes this record's cell: a refill always; otherwise an empty
+    cell or one an agent filled, never one a person wrote."""
+    return refill or _empty(record.values.get(key)) or key in (record.cell_meta or {})
+
+
+def _cell_value(column: ColumnDef, value: Scalar) -> Scalar:
+    """The agent's value as the column stores it: a select's label becomes its option.
+
+    Raises:
+        ValueError: A label that is none of the column's options.
+    """
+    if column.type != "single_select" or value is None:
+        return value
+    wanted = str(value).strip().casefold()
+    for option in column.options:
+        if not option.archived and option.label.casefold() == wanted:
+            return str(option.id)
+    raise ValueError(f"'{value}' is none of the column's options")
+
+
+def _read(fill: TableColumnFill) -> FillRead:
+    return FillRead(
+        id=fill.id,
+        column_id=fill.column_id,
+        agent_id=fill.agent_id,
+        runs_as_user_id=fill.runs_as_user_id,
+        started_by=fill.started_by,
+        trigger=FillTrigger(fill.trigger),
+        refill=fill.refill,
+        state=FillState(fill.state),
+        stop_reason=None if fill.stop_reason is None else FillStop(fill.stop_reason),
+        total=fill.total,
+        filled=fill.filled,
+        review=fill.review,
+        failed=fill.failed,
+        skipped=fill.skipped,
+        queued=len(fill.pending),
+        cost_usd=fill.cost_usd,
+        created_at=fill.created_at,
+        finished_at=fill.finished_at,
+    )
+
+
+def _end(fill: TableColumnFill, reason: FillStop | None) -> None:
+    fill.state = (FillState.DONE if reason is None else FillState.STOPPED).value
+    fill.stop_reason = None if reason is None else reason.value
+    fill.finished_at = datetime.now(UTC)
+
+
+async def _queue(
+    db: AsyncSession,
+    *,
+    organization_id: UUID,
+    table_id: UUID,
+    column: ColumnDef,
+    settings: ColumnFill,
+    record_ids: Sequence[UUID],
+    trigger: FillTrigger,
+    started_by: UUID | None,
+    refill: bool = False,
+) -> TableColumnFill:
+    """Put records on the column's running fill, starting one if none runs, and queue its job.
+
+    A running fill set up under other settings - another agent, another member - is
+    stopped first, so a fill never runs as anybody but whoever set the column now.
+    """
+    runs_as = settings.configured_by
+    if runs_as is None:
+        raise BadRequestError(message="Nobody has set this column's fill up yet")
+
+    async def running() -> TableColumnFill:
+        return await fill_repo.running(
+            db,
+            organization_id=organization_id,
+            table_id=table_id,
+            column_id=column.id,
+            agent_id=settings.agent_id,
+            runs_as_user_id=runs_as,
+            started_by=started_by,
+            trigger=trigger.value,
+        )
+
+    fill = await running()
+    if fill.agent_id != settings.agent_id or fill.runs_as_user_id != runs_as:
+        _end(fill, FillStop.CHANGED)
+        await db.flush()
+        fill = await running()
+    fill.refill = fill.refill or refill
+    fill_repo.queue(fill, record_ids, cap=CELLS_PER_FILL)
+    await db.flush()
+    key = f"fill-column:{fill.id}"
+    await enqueue(
+        db,
+        FILL_COLUMN,
+        FillColumn(organization_id=organization_id, fill_id=fill.id),
+        organization_id=organization_id,
+        dedupe_key=key,
+        concurrency_key=key,
+    )
+    return fill
+
+
+async def react_to_write(
+    db: AsyncSession,
+    ctx: AuthContext,
+    table: VirtualTable,
+    columns: Sequence[ColumnDef],
+    record: VirtualTableRecord,
+    *,
+    changed: Collection[str] | None,
+) -> None:
+    """Queue the record for each fill a write calls for, in the write's own transaction.
+
+    `changed` is `None` for a new record, which a column filling new records takes
+    when its cell is empty; otherwise the columns the update changed, which a column
+    refilling on change takes when one it reads is among them and its own cell is
+    not. A fill's own write starts nothing (`filling`).
+    """
+    if filling_now() is not None:
+        return
+    for column in columns:
+        settings = column.fill
+        if column.archived or settings is None or settings.configured_by is None:
+            continue
+        key = str(column.id)
+        if changed is None:
+            wanted = settings.when_added and _empty(record.values.get(key))
+            trigger = FillTrigger.ADDED
+        else:
+            wanted = (
+                settings.when_inputs_change
+                and key not in changed
+                and any(str(read) in changed for read in settings.reads)
+                and takes(record, key, refill=False)
+            )
+            trigger = FillTrigger.CHANGED
+        if wanted:
+            await _queue(
+                db,
+                organization_id=table.organization_id,
+                table_id=table.id,
+                column=column,
+                settings=settings,
+                record_ids=[record.id],
+                trigger=trigger,
+                started_by=ctx.user_id,
+            )
+
+
+class FillOperations(Operations):
+    """Estimate, start, stop and follow a column's fill."""
+
+    async def _filled_column(
+        self, ctx: AuthContext, table_id: UUID, column_id: UUID, perm: Perm
+    ) -> tuple[VirtualTable, ColumnDef, ColumnFill]:
+        table = await self._load_table(ctx, table_id, perm)
+        column = next((item for item in await self._columns(table) if item.id == column_id), None)
+        if column is None or column.archived or column.fill is None:
+            raise NotFoundError(
+                message="No agent fills this column", details={"column_id": column_id}
+            )
+        return table, column, column.fill
+
+    async def _estimate(
+        self, ctx: AuthContext, table: VirtualTable, column: ColumnDef, *, refill: bool
+    ) -> tuple[FillEstimate, list[UUID]]:
+        settings = column.fill
+        if settings is None:
+            raise NotFoundError(message="No agent fills this column")
+        ids, total = await fill_repo.records_to_fill(
+            self.db,
+            organization_id=ctx.organization_id,
+            table_id=table.id,
+            key=str(column.id),
+            refill=refill,
+            limit=CELLS_PER_FILL,
+        )
+        spent, cells = await fill_repo.column_cost(
+            self.db, organization_id=ctx.organization_id, table_id=table.id, column_id=column.id
+        )
+        basis: Literal["column", "agent", "none"] = "none"
+        per_cell: Decimal | None = None
+        if cells:
+            basis, per_cell = "column", spent / cells
+        else:
+            average = await fill_repo.agent_average_cost(
+                self.db, organization_id=ctx.organization_id, agent_id=settings.agent_id
+            )
+            if average is not None:
+                basis, per_cell = "agent", average
+        per_cell = None if per_cell is None else per_cell.quantize(Decimal("0.000001"))
+        estimate = FillEstimate(
+            cells=len(ids),
+            more=max(total - len(ids), 0),
+            per_cell_usd=per_cell,
+            total_usd=None if per_cell is None else per_cell * len(ids),
+            basis=basis,
+        )
+        return estimate, ids
+
+    async def start_fill(
+        self, ctx: AuthContext, table_id: UUID, column_id: UUID, data: FillStart
+    ) -> FillOutcome:
+        """Estimate a fill of the column, and unless `dry_run`, queue its cells.
+
+        The cells are the empty ones, or with `refill` every one, oldest record first
+        and at most `CELLS_PER_FILL`. A fill already running takes them on its queue.
+        It runs as the member who set the column's fill up, whoever starts it.
+
+        Raises:
+            NotFoundError: No such table for this caller, or no agent fills the column.
+            TableArchivedError: The table is archived.
+        """
+        table, column, settings = await self._filled_column(
+            ctx, table_id, column_id, Perm.TABLES_EDIT
+        )
+        self._ensure_live(table)
+        estimate, ids = await self._estimate(ctx, table, column, refill=data.refill)
+        if data.dry_run or not ids:
+            return FillOutcome(estimate=estimate)
+        fill = await _queue(
+            self.db,
+            organization_id=ctx.organization_id,
+            table_id=table.id,
+            column=column,
+            settings=settings,
+            record_ids=ids,
+            trigger=FillTrigger.MANUAL,
+            started_by=ctx.user_id,
+            refill=data.refill,
+        )
+        return FillOutcome(estimate=estimate, fill=_read(fill))
+
+    async def stop_fill(self, ctx: AuthContext, table_id: UUID, column_id: UUID) -> FillRead:
+        """Stop the column's running fill; the cells it already wrote stay.
+
+        Raises:
+            NotFoundError: No such table for this caller, or no fill of the column runs.
+        """
+        table = await self._load_table(ctx, table_id, Perm.TABLES_EDIT)
+        latest = await fill_repo.latest(
+            self.db, organization_id=ctx.organization_id, table_id=table.id, column_id=column_id
+        )
+        fill = (
+            None
+            if latest is None
+            else await fill_repo.get(
+                self.db, latest.id, organization_id=ctx.organization_id, for_update=True
+            )
+        )
+        if fill is None or fill.state != FillState.RUNNING.value:
+            raise NotFoundError(
+                message="No fill of this column is running", details={"column_id": column_id}
+            )
+        _end(fill, FillStop.ASKED)
+        await self.db.flush()
+        return _read(fill)
+
+    async def fill_status(self, ctx: AuthContext, table_id: UUID, column_id: UUID) -> FillStatus:
+        """The column's latest fill, running or finished, for anyone who may read the table."""
+        table = await self._load_table(ctx, table_id, Perm.TABLES_VIEW)
+        fill = await fill_repo.latest(
+            self.db, organization_id=ctx.organization_id, table_id=table.id, column_id=column_id
+        )
+        return FillStatus(fill=None if fill is None else _read(fill))
+
+
+class _Turn(enum.Enum):
+    SKIPPED = "skipped"
+    ENDED = "ended"
+
+
+@dataclass(frozen=True)
+class _Cell:
+    """One cell the worker is about to fill, and what it read to ask for it."""
+
+    ctx: AuthContext
+    fill_id: UUID
+    table_id: UUID
+    agent_id: UUID
+    column: ColumnDef
+    record_id: UUID
+    before: JsonValue
+    prompt: str
+    review_when_unsure: bool
+
+
+@dataclass(frozen=True)
+class _Answered:
+    run_id: UUID | None = None
+    status: RunStatus | None = None
+    cost: Decimal = Decimal(0)
+    answer: dict[str, JsonValue] | None = None
+    failure: str | None = None
+
+
+class ColumnFiller(RecordOperations):
+    """The worker's half: take the next cell of a fill, then write what the agent said."""
+
+    async def next_cell(self, payload: FillColumn) -> _Cell | _Turn:
+        """The fill's next cell to ask the agent for, after checking it may still run.
+
+        Ends the fill - done, or stopped with its reason - when it may not, and skips
+        a record that is gone or whose cell a person has since written.
+        """
+        fill = await fill_repo.get(
+            self.db, payload.fill_id, organization_id=payload.organization_id, for_update=True
+        )
+        if fill is None or fill.state != FillState.RUNNING.value:
+            return _Turn.ENDED
+        ctx = (
+            None
+            if fill.runs_as_user_id is None
+            else await member_context(
+                self.db, organization_id=fill.organization_id, user_id=fill.runs_as_user_id
+            )
+        )
+        if ctx is None:
+            return self._stop(fill, FillStop.ACCESS)
+        try:
+            table = await self._load_table(ctx, fill.table_id, Perm.TABLES_EDIT)
+        except NotFoundError:
+            return self._stop(fill, FillStop.ACCESS)
+        if table.archived_at is not None:
+            return self._stop(fill, FillStop.CHANGED)
+        columns = await self._columns(table)
+        by_id = {column.id: column for column in columns}
+        column = by_id.get(fill.column_id)
+        settings = None if column is None or column.archived else column.fill
+        if (
+            column is None
+            or settings is None
+            or settings.agent_id != fill.agent_id
+            or settings.configured_by != fill.runs_as_user_id
+        ):
+            return self._stop(fill, FillStop.CHANGED)
+        from app.services.agent_registry import AgentRegistryService
+
+        try:
+            await AgentRegistryService(self.db).get_runnable_spec(ctx, fill.agent_id)
+        except NotFoundError, AuthorizationError, BadRequestError:
+            return self._stop(fill, FillStop.ACCESS)
+        pending = fill_repo.pending_ids(fill)
+        if not pending:
+            return await self._finish(fill, table, column)
+        used = await fill_repo.cells_since(
+            self.db,
+            organization_id=fill.organization_id,
+            table_id=table.id,
+            since=datetime.now(UTC) - _DAY,
+        )
+        if used >= CELLS_PER_DAY:
+            return self._stop(fill, FillStop.LIMIT)
+        record = await virtual_table_repo.get_record(
+            self.db, pending[0], table_id=table.id, organization_id=fill.organization_id
+        )
+        key = str(column.id)
+        if record is None or not takes(record, key, refill=fill.refill):
+            fill.pending = [str(item) for item in pending[1:]]
+            fill.skipped += 1
+            return _Turn.SKIPPED
+        shown = await self._read_through(ctx, table, RecordRead.model_validate(record))
+        reads = [by_id[read] for read in settings.reads if read in by_id]
+        return _Cell(
+            ctx=ctx,
+            fill_id=fill.id,
+            table_id=table.id,
+            agent_id=fill.agent_id,
+            column=column,
+            record_id=record.id,
+            before=record.values.get(key),
+            prompt=fill_prompt(settings.instruction, column, shown, reads),
+            review_when_unsure=settings.review_when_unsure,
+        )
+
+    async def settle(self, cell: _Cell, answered: _Answered) -> None:
+        """Write what the agent answered into the cell, and take it off the queue.
+
+        A fill stopped meanwhile writes nothing and keeps the cell queued; a run its
+        budget refused stops the fill the same way. A cell a person changed while
+        the agent worked is left as they wrote it.
+        """
+        fill = await fill_repo.get(
+            self.db, cell.fill_id, organization_id=cell.ctx.organization_id, for_update=True
+        )
+        if fill is None:
+            return
+        fill.cost_usd += answered.cost
+        if fill.state != FillState.RUNNING.value:
+            return
+        if answered.status is RunStatus.BUDGET_EXCEEDED:
+            _end(fill, FillStop.BUDGET)
+            return
+        pending = fill_repo.pending_ids(fill)
+        if not pending or pending[0] != cell.record_id:
+            return
+        fill.pending = [str(item) for item in pending[1:]]
+        state = await self._write_cell(cell, answered)
+        if state is None:
+            fill.skipped += 1
+        elif state == "filled":
+            fill.filled += 1
+        elif state == "needs_review":
+            fill.review += 1
+        else:
+            fill.failed += 1
+
+    async def _write_cell(
+        self, cell: _Cell, answered: _Answered
+    ) -> Literal["filled", "needs_review", "failed"] | None:
+        """The cell's new state, written with its value; `None` when a person got there first."""
+        record = await virtual_table_repo.get_record(
+            self.db,
+            cell.record_id,
+            table_id=cell.table_id,
+            organization_id=cell.ctx.organization_id,
+            for_update=True,
+        )
+        key = str(cell.column.id)
+        if record is None or record.values.get(key) != cell.before:
+            return None
+        note: str | None = answered.failure
+        value: Scalar = None
+        sources: list[CellSource] = []
+        state: Literal["filled", "needs_review", "failed"] = "failed"
+        if note is None and answered.status is not RunStatus.COMPLETED:
+            note = "The agent did not finish"
+        if note is None:
+            try:
+                answer = _Answer.model_validate(answered.answer or {})
+                value = _cell_value(cell.column, answer.value)
+            except PydanticValidationError:
+                note = "The agent's answer was not a value of this column"
+            except ValueError as problem:
+                note = str(problem)
+            else:
+                sources = _sources(answer)
+                note = answer.note.strip() if answer.note and answer.note.strip() else None
+                unsure = answer.unsure or value is None
+                state = "needs_review" if unsure and cell.review_when_unsure else "filled"
+                if value is None and state == "filled":
+                    state, note = "failed", note or "The agent found no value"
+        if state != "failed" and value is not None:
+            try:
+                async with self.db.begin_nested():
+                    with from_agent(cell.agent_id), filling(cell.fill_id):
+                        await self.update_record_cells(
+                            cell.ctx, cell.table_id, cell.record_id, {key: value}
+                        )
+            except AppException as refused:
+                state, note = "failed", refused.message
+        record = await virtual_table_repo.get_record(
+            self.db,
+            cell.record_id,
+            table_id=cell.table_id,
+            organization_id=cell.ctx.organization_id,
+            for_update=True,
+        )
+        if record is not None:
+            meta = CellMeta(
+                state=state,
+                agent_id=cell.agent_id,
+                run_id=answered.run_id,
+                fill_id=cell.fill_id,
+                sources=sources,
+                note=None if note is None else note[:_NOTE],
+                filled_at=datetime.now(UTC),
+            )
+            record.cell_meta = {**(record.cell_meta or {}), key: meta.model_dump(mode="json")}
+            await self.db.flush()
+        return state
+
+    @staticmethod
+    def _stop(fill: TableColumnFill, reason: FillStop) -> _Turn:
+        _end(fill, reason)
+        return _Turn.ENDED
+
+    async def _finish(self, fill: TableColumnFill, table: VirtualTable, column: ColumnDef) -> _Turn:
+        """End a fill whose queue is empty, and tell the member it ran as what to review."""
+        _end(fill, None)
+        if fill.review and fill.runs_as_user_id is not None:
+            from app.services.notifications import NotificationService
+
+            await NotificationService(self.db).table_cells_review(
+                recipient=fill.runs_as_user_id,
+                organization_id=fill.organization_id,
+                table_id=table.id,
+                table_name=table.name,
+                column_id=column.id,
+                column_label=column.label,
+                count=fill.review,
+            )
+        return _Turn.ENDED
+
+    async def continue_later(self, payload: FillColumn) -> None:
+        """Queue the next batch of a fill still running with cells left."""
+        fill = await fill_repo.get(
+            self.db, payload.fill_id, organization_id=payload.organization_id
+        )
+        if fill is None or fill.state != FillState.RUNNING.value:
+            return
+        key = f"fill-column:{fill.id}"
+        await enqueue(
+            self.db,
+            FILL_COLUMN,
+            payload,
+            organization_id=payload.organization_id,
+            dedupe_key=key,
+            concurrency_key=key,
+        )
+
+
+async def _ask(cell: _Cell) -> _Answered:
+    """Run the agent for one cell, in a session of its own: a run commits as it goes."""
+    from app.services.agent_runner import AgentRunnerService
+
+    structured: list[dict[str, JsonValue]] = []
+    try:
+        async with get_worker_db_context() as db:
+            _text, run = await AgentRunnerService(db).execute(
+                cell.ctx,
+                cell.agent_id,
+                cell.prompt,
+                surface=RunSurface.TABLE,
+                output_schema=answer_schema(cell.column),
+                structured=structured,
+            )
+    except AppException as refused:
+        return _Answered(failure=refused.message)
+    except Exception as exc:
+        logger.exception("table_fill_run_failed", extra={"fill_id": str(cell.fill_id)})
+        return _Answered(failure=run_failure_summary(exc))
+    return _Answered(
+        run_id=run.id,
+        status=RunStatus(run.status),
+        cost=run.cost_usd,
+        answer=structured[-1] if structured else None,
+    )
+
+
+async def fill_batch(payload: FillColumn) -> None:
+    """Fill up to `CELLS_PER_JOB` cells of a fill, each in its own transactions, then queue
+    the next batch if cells are left. Each cell is taken under the fill's lock, asked for
+    without it - so *Stop* never waits on a model - and written under it again."""
+    for _ in range(CELLS_PER_JOB):
+        async with get_worker_db_context() as db:
+            turn = await ColumnFiller(db).next_cell(payload)
+        if turn is _Turn.ENDED:
+            return
+        if turn is _Turn.SKIPPED:
+            continue
+        answered = await _ask(turn)
+        async with get_worker_db_context() as db:
+            await ColumnFiller(db).settle(turn, answered)
+    async with get_worker_db_context() as db:
+        await ColumnFiller(db).continue_later(payload)

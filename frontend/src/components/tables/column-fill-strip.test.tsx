@@ -1,0 +1,155 @@
+import { render as renderInto, screen } from "@testing-library/react";
+import { NextIntlClientProvider } from "next-intl";
+import type { ReactNode } from "react";
+import userEvent from "@testing-library/user-event";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+import type { ColumnDef, FillRead } from "@/types/tables";
+
+import { ColumnFillStrip } from "./column-fill-strip";
+
+const NOW = new Date("2026-12-09T12:00:00Z");
+
+const state = vi.hoisted(() => ({
+  fill: null as FillRead | null | undefined,
+  stops: 0,
+  stopError: null as unknown,
+}));
+
+vi.mock("@/hooks/use-column-fill", () => ({
+  useColumnFill: () => ({ data: state.fill === undefined ? undefined : { fill: state.fill } }),
+  useFillControls: () => ({
+    stop: {
+      mutate: () => {
+        state.stops += 1;
+      },
+      isPending: false,
+      error: state.stopError,
+    },
+  }),
+}));
+
+const column: ColumnDef = {
+  id: "c1",
+  label: "City",
+  type: "text",
+  nullable: true,
+  default: null,
+  options: [],
+  archived: false,
+};
+
+function fill(overrides: Partial<FillRead> = {}): FillRead {
+  return {
+    id: "f1",
+    column_id: "c1",
+    agent_id: "a1",
+    runs_as_user_id: "u1",
+    started_by: "u1",
+    trigger: "manual",
+    refill: false,
+    state: "running",
+    stop_reason: null,
+    total: 10,
+    filled: 3,
+    review: 1,
+    failed: 1,
+    skipped: 1,
+    queued: 4,
+    cost_usd: "0.12",
+    created_at: "2026-12-09T10:00:00Z",
+    finished_at: null,
+    ...overrides,
+  };
+}
+
+/** The strip reads the time from the provider: a fixed one makes "a day ago" exact. */
+function render(ui: ReactNode) {
+  return renderInto(
+    <NextIntlClientProvider locale="en" messages={{}} now={NOW}>
+      {ui}
+    </NextIntlClientProvider>,
+  );
+}
+
+beforeEach(() => {
+  state.fill = null;
+  state.stops = 0;
+  state.stopError = null;
+});
+
+describe("ColumnFillStrip", () => {
+  it("shows a running fill's progress and stops it", async () => {
+    state.fill = fill();
+    render(<ColumnFillStrip tableId="t1" column={column} canEdit />);
+    const strip = screen.getByRole("status");
+    expect(strip).toHaveTextContent("Filling “City”: 6 of 10");
+    expect(strip).toHaveTextContent("1 to review");
+    expect(strip).toHaveTextContent("1 failed");
+    expect(strip).toHaveTextContent("$0.12");
+    await userEvent.click(screen.getByRole("button", { name: "Stop" }));
+    expect(state.stops).toBe(1);
+  });
+
+  it("offers no Stop to someone who may not edit the table", () => {
+    state.fill = fill({ review: 0, failed: 0 });
+    render(<ColumnFillStrip tableId="t1" column={column} canEdit={false} />);
+    expect(screen.getByRole("status")).not.toHaveTextContent("review");
+    expect(screen.queryByRole("button", { name: "Stop" })).not.toBeInTheDocument();
+  });
+
+  it("shows a refused stop", () => {
+    state.fill = fill();
+    state.stopError = new Error("No access");
+    render(<ColumnFillStrip tableId="t1" column={column} canEdit />);
+    expect(screen.getByText("No access")).toBeInTheDocument();
+  });
+
+  it.each([
+    ["budget", "the budget ran out"],
+    ["limit", "the daily cell limit was reached"],
+    ["access", "the member it runs as lost access"],
+    ["changed", "its settings changed"],
+  ] as const)("says a fill stopped by itself for %s, for a day", (reason, words) => {
+    state.fill = fill({
+      state: "stopped",
+      stop_reason: reason,
+      review: 0,
+      finished_at: "2026-12-09T09:00:00Z",
+    });
+    render(<ColumnFillStrip tableId="t1" column={column} canEdit />);
+    expect(screen.getByRole("status")).toHaveTextContent(`Filling “City” stopped: ${words}`);
+  });
+
+  it("says a finished fill left cells to review", () => {
+    state.fill = fill({ state: "done", finished_at: "2026-12-09T09:00:00Z" });
+    render(<ColumnFillStrip tableId="t1" column={column} canEdit />);
+    expect(screen.getByRole("status")).toHaveTextContent("Filled “City”");
+  });
+
+  it.each([
+    ["no fill yet", undefined],
+    ["a column never filled", null],
+    [
+      "a fill stopped on request",
+      fill({
+        state: "stopped",
+        stop_reason: "asked",
+        review: 0,
+        finished_at: "2026-12-09T09:00:00Z",
+      }),
+    ],
+    [
+      "a fill done with nothing to review",
+      fill({ state: "done", review: 0, finished_at: "2026-12-09T09:00:00Z" }),
+    ],
+    [
+      "a fill that stopped over a day ago",
+      fill({ state: "stopped", stop_reason: "budget", finished_at: "2026-12-08T09:00:00Z" }),
+    ],
+  ])("shows nothing for %s", (_name, value) => {
+    state.fill = value;
+    render(<ColumnFillStrip tableId="t1" column={column} canEdit />);
+    expect(screen.queryByRole("status")).not.toBeInTheDocument();
+  });
+});

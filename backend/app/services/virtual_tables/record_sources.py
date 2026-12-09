@@ -17,6 +17,7 @@ from app.services.workflow_execution import context as workflow_context
 
 _agent: ContextVar[tuple[UUID | None] | None] = ContextVar("table_record_agent", default=None)
 _drafted: ContextVar[RecordSource | None] = ContextVar("table_record_drafted_by", default=None)
+_filling: ContextVar[UUID | None] = ContextVar("table_record_filling", default=None)
 
 SYSTEM_SOURCE = RecordSource(kind="system", name="System")
 """A write the platform made on nobody's behalf."""
@@ -29,6 +30,26 @@ def from_agent(agent_id: UUID | None) -> Generator[None]:
         yield
     finally:
         _agent.reset(token)
+
+
+@contextmanager
+def filling(fill_id: UUID) -> Generator[None]:
+    """Writes in this block are an agent column's fill (#3900).
+
+    Such a write leaves the cell's provenance for the fill to set, where a person's
+    write drops it, and starts no fill of its own: a filled cell that another fill
+    reads would otherwise start that fill, and two that read each other would never stop.
+    """
+    token = _filling.set(fill_id)
+    try:
+        yield
+    finally:
+        _filling.reset(token)
+
+
+def filling_now() -> UUID | None:
+    """The fill whose write this is, if one is."""
+    return _filling.get()
 
 
 @contextmanager

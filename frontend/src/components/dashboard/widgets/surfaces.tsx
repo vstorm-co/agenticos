@@ -32,6 +32,7 @@ const KNOWN_SURFACES = new Set([
   "workflow",
   "follow_ups",
   "proactive",
+  "table",
 ]);
 
 /**

@@ -27,6 +27,7 @@ from app.db.models.notification_delivery import NotificationDelivery
 from app.db.models.notification_preference import NotificationChannelPreference
 from app.db.models.organization import Organization, OrganizationMember
 from app.db.models.user import User
+from app.db.models.virtual_table import VirtualTable
 from app.repositories import notification as notification_repo
 from app.services import notification_center
 from app.services.notification_center import (
@@ -1268,6 +1269,36 @@ class TestReadGateMembersManage:
         )
 
         assert len(shown) == 1
+        assert hidden == []
+
+
+class TestReadGateTablesView:
+    async def test_cells_to_review_are_shown_only_while_the_table_opens(self, db):
+        owner = await _user(db)
+        org = await _org(db, owner)
+        member = await _member(db, org, role="member")
+        table = VirtualTable(
+            organization_id=org.id, owner_user_id=owner.id, name="Leads", visibility="private"
+        )
+        db.add(table)
+        await db.flush()
+        service = NotificationCenterService(db)
+        for occurrence, table_id in (("cells-1", str(table.id)), ("cells-2", "not-a-table")):
+            await service.write(
+                recipients=[owner.id, member.id],
+                event_type=NotificationEventType.TABLE_CELLS_REVIEW,
+                occurrence_id=occurrence,
+                summary="2 cells of 'Size' in 'Leads' need your review.",
+                render_context={"table_id": table_id},
+                organization_id=org.id,
+            )
+
+        shown, _, _ = await service.list_inbox(_ctx(owner, org), after=None, limit=10)
+        hidden, _, _ = await service.list_inbox(
+            _ctx(member, org, role="member"), after=None, limit=10
+        )
+
+        assert [item.occurrence_id for item in shown] == ["cells-1"]
         assert hidden == []
 
 

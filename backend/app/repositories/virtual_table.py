@@ -1045,6 +1045,7 @@ class RecordCells(NamedTuple):
     created_by: UUID | None
     updated_by: UUID | None
     values: dict[str, Any]
+    cell_meta: dict[str, Any] | None
 
 
 def _projected(keys: Sequence[str]) -> ColumnElement[dict[str, Any]]:
@@ -1151,6 +1152,7 @@ async def get_record_cells_by_ids(
             record.created_by,
             record.updated_by,
             _projected(keys),
+            record.cell_meta,
         ).where(_among(record_ids, table_id, organization_id))
     )
     return [RecordCells(*row) for row in result.all()]

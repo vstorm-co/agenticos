@@ -389,6 +389,51 @@ async def test_a_schema_preview_reads_the_same_body_and_its_time_zone(client, se
     assert unknown.status_code == 422
 
 
+async def test_a_column_fill_is_estimated_started_stopped_and_followed(client, service):
+    from datetime import UTC, datetime
+    from decimal import Decimal
+
+    from app.schemas.virtual_table import FillEstimate, FillOutcome, FillRead, FillStatus
+
+    column = uuid.uuid4()
+    read = FillRead(
+        id=uuid.uuid4(),
+        column_id=column,
+        agent_id=uuid.uuid4(),
+        runs_as_user_id=None,
+        started_by=None,
+        trigger="manual",
+        refill=False,
+        state="stopped",
+        stop_reason="asked",
+        total=3,
+        filled=1,
+        review=0,
+        failed=0,
+        skipped=0,
+        queued=2,
+        cost_usd=Decimal("0.04"),
+        created_at=datetime.now(UTC),
+        finished_at=datetime.now(UTC),
+    )
+    estimate = FillEstimate(cells=3, more=0, basis="none")
+    service.start_fill = AsyncMock(return_value=FillOutcome(estimate=estimate))
+    service.stop_fill = AsyncMock(return_value=read)
+    service.fill_status = AsyncMock(return_value=FillStatus(fill=read))
+    base = _url(f"/{_TABLE}/columns/{column}/fill")
+    async with client() as http:
+        started = await http.post(base, json={"dry_run": True, "refill": True})
+        stopped = await http.post(f"{base}/stop")
+        status = await http.get(base)
+        unknown = await http.post(base, json={"cells": 3})
+
+    assert started.status_code == 200 and started.json()["estimate"]["cells"] == 3
+    assert service.start_fill.await_args.args[3].refill is True
+    assert stopped.json()["stop_reason"] == "asked" and stopped.json()["queued"] == 2
+    assert status.json()["fill"]["id"] == str(read.id)
+    assert unknown.status_code == 422
+
+
 async def test_creating_a_record_is_a_201_and_passes_the_operation_key_through(client, service):
     async with client() as http:
         response = await http.post(

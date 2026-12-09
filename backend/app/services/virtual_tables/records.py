@@ -97,7 +97,12 @@ from app.services.virtual_tables.exceptions import (
 from app.services.virtual_tables.media import PictureCopies, place_pictures
 from app.services.virtual_tables.principals import principal_problems
 from app.services.virtual_tables.receipts import DeleteOutcome, WriteOutcome, run_once
-from app.services.virtual_tables.record_sources import agent_source, drafted_by, source_for
+from app.services.virtual_tables.record_sources import (
+    agent_source,
+    drafted_by,
+    filling_now,
+    source_for,
+)
 from app.services.virtual_tables.types import (
     COLUMN_TYPES,
     OPTION_TYPES,
@@ -258,6 +263,13 @@ def _not_a_column(labels: dict[str, list[ColumnDef]], key: str) -> str:
     return "That is not a column of this table - values are keyed by column id"
 
 
+def _changed_keys(before: dict[str, CellValue], after: dict[str, CellValue]) -> frozenset[str]:
+    """The columns whose cell an update changed, a cell missing on one side being empty there."""
+    return frozenset(
+        key for key in before.keys() | after.keys() if before.get(key) != after.get(key)
+    )
+
+
 def _changed_cells(
     before: dict[str, CellValue], after: dict[str, CellValue]
 ) -> dict[str, dict[str, CellValue]]:
@@ -267,7 +279,7 @@ def _changed_cells(
     record, however large, and the cost of repeating it would be the size of the record
     times the number of requests. A column missing from one side was empty there.
     """
-    changed = [key for key in before.keys() | after.keys() if before.get(key) != after.get(key)]
+    changed = _changed_keys(before, after)
     return {
         "before": {key: before[key] for key in changed if key in before},
         "after": {key: after[key] for key in changed if key in after},
@@ -1621,8 +1633,10 @@ class RecordOperations(Operations):
             },
         )
         from app.services.tasks import TaskLifecycle
+        from app.services.virtual_tables.fills import react_to_write
 
         await TaskLifecycle(self.db).changed(ctx, record)
+        await react_to_write(self.db, ctx, table, columns, record, changed=None)
         return record
 
     async def _lock_record(
@@ -1691,6 +1705,13 @@ class RecordOperations(Operations):
         await self._check_links(ctx, columns, values)
         await quotas.enforce_record_size(ctx, table, merged)
         source = (await source_for(self.db, ctx)).stored()
+        changed = _changed_keys(before, merged)
+        if filling_now() is None and record.cell_meta:
+            # Whoever wrote a cell now owns it: an agent's sources no longer describe it,
+            # and a fill that only takes empty or agent-filled cells leaves it alone.
+            record.cell_meta = {
+                key: meta for key, meta in record.cell_meta.items() if key not in changed
+            } or None
         await virtual_table_repo.update_record(
             self.db,
             record=record,
@@ -1712,5 +1733,7 @@ class RecordOperations(Operations):
         )
         await self._tell_triggers(ctx, table, record, UPDATED_EVENT, before=before, after=merged)
         from app.services.tasks import TaskLifecycle
+        from app.services.virtual_tables.fills import react_to_write
 
         await TaskLifecycle(self.db).changed(ctx, record)
+        await react_to_write(self.db, ctx, table, columns, record, changed=changed)

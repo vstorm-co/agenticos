@@ -37,6 +37,8 @@ export function ColumnDefaultField({
           nullable: true,
           default: null,
           archived: false,
+          // A default is a person's value; the editor for one has no agent to show.
+          fill: null,
           options: (column.options ?? []).map((option) => ({
             ...option,
             id: option.id ?? option.label,

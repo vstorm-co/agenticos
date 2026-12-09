@@ -1,5 +1,5 @@
 ---
-source_sha: "a482fb4af2db"
+source_sha: "78ff7df27b0e"
 ---
 
 # Virtual Tables { #virtual-tables }
@@ -608,6 +608,53 @@ abzufragenden Laufanfrage. Dafür sind Bearbeitungsrechte an der Tabelle und das
 den Agenten auszuführen, nötig. Die Antwort zu übernehmen ist eine gewöhnliche
 Aktualisierung des Datensatzes mit der Lauf-ID in `drafted_by_run_id`; nur wer gefragt
 hat, kann den eigenen Lauf angeben.
+
+### Spalten, die ein Agent füllt { #agent-columns }
+
+**Fill with an agent** im Menü einer Spaltenüberschrift beauftragt einen der
+veröffentlichten Agenten, die Sie ausführen dürfen, die Zellen dieser Spalte zu schreiben.
+Sie geben eine Anweisung und die Spalten, die er liest, höchstens 20; der Agent erhält
+deren Werte als Daten, nie als Anweisungen, und beantwortet eine Zelle nach der anderen mit
+einem Wert vom Typ der Spalte, wie sicher er ist, und den Webseiten, die er genutzt hat.
+Ein Agent füllt Text, langen Text, Zahlen, ganze Zahlen, Bewertungen, eine Einfachauswahl,
+Datumsangaben und Links. Eine Einfachauswahl braucht zuerst ihre Optionen: Der Agent
+wählt eine davon.
+
+Ein Füllen läuft als das Mitglied, das seine Einstellungen zuletzt gespeichert hat, mit
+dessen Budget und Zugriff, wie jeder Lauf, den es startet. Verlässt dieses Mitglied die
+Organisation, verliert es den Zugriff auf die Tabelle oder darf es den Agenten nicht mehr
+ausführen, stoppt das Füllen. Wer geänderte Einstellungen speichert, wird zum Mitglied,
+als das es läuft. Jede Antwort ist ein Lauf mit der Oberfläche `table` und erscheint wie
+jeder andere unter **Runs** und in Kostenberichten.
+
+Der Dialog schätzt ein Füllen vor dem Start: wie viele Zellen und was sie kosten würden,
+nach den bisherigen Kosten dieser Spalte oder, falls sie nie gefüllt wurde, nach den
+letzten Läufen des Agenten. **Start** füllt die leeren Zellen; **Fill every cell again**
+überschreibt auch Zellen, die Personen bearbeitet haben. Das Füllen kann auch von selbst
+laufen, wenn ein Datensatz hinzukommt, wenn sich eine gelesene Spalte ändert, oder in
+beiden Fällen. Ein Streifen über der Tabelle zeigt den Fortschritt, die Kosten und
+**Stop**.
+
+Jede gefüllte Zelle trägt eine Markierung: gefüllt, **Needs review**, wenn der Agent
+unsicher war und die Spalte eine Prüfung verlangt, oder fehlgeschlagen. Geöffnet zeigt sie
+die Notiz des Agenten, seine Quellen und einen Link zum Lauf. Die Bearbeitung einer Person
+gewinnt immer: Sie entfernt die Markierung, und nur ein erneutes Füllen überschreibt sie.
+Warten Zellen auf Prüfung, erhält das Mitglied, als das das Füllen läuft, pro Spalte und
+Tag eine Benachrichtigung **Cells to review**.
+
+Ein Füllen schreibt höchstens 500 Zellen, die in den letzten 24 Stunden gestarteten
+Füllvorgänge einer Tabelle zusammen höchstens 2.000; der Rest wartet auf ein späteres
+Füllen. Ist das Budget aufgebraucht, stoppt
+das Füllen, und seine Zellen bleiben für das nächste in der Warteschlange. Ein Agent, der
+für einen Werkzeugaufruf die Freigabe einer Person braucht, kann keine Zelle füllen: Seine
+Zellen schlagen fehl. Die übrigen Werkzeuge des Agenten, darunter die Websuche, sind die,
+die seine eigene Spezifikation ihm gibt.
+
+Über die API liefert `POST /api/v1/tables/{table_id}/columns/{column_id}/fill` mit
+`dry_run: true` die Schätzung; ohne startet es auch das Füllen. `POST .../fill/stop`
+stoppt es, und `GET .../fill` liest das letzte. Das Feld `fill` einer Spalte im Schema
+enthält ihre Einstellungen, und `cell_meta` an einem Datensatz sagt, welche seiner Zellen
+ein Agent gefüllt hat.
 
 ### Import und Export { #import-and-export }
 

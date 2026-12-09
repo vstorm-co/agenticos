@@ -3663,6 +3663,7 @@
           "web": "Trò chuyện web",
           "workflow": "Quy trình",
           "proactive": "Chủ động",
+          "table": "Bảng",
           "whatsapp": "Áp dụng những gì"
         },
         "title": "Các run đến từ đâu",
@@ -9096,6 +9097,7 @@
       "stepApprovalNotYours": "Chỉ những người được bước này nêu tên mới có thể quyết định.",
       "stepApprovalEdited": "Đã chỉnh sửa",
       "surfaceProactive": "Chủ động",
+      "surfaceTable": "Bảng",
       "standaloneRequest": "Yêu cầu tới mô hình",
       "standaloneResponse": "Phản hồi của mô hình",
       "surfaceEval": "Đánh giá",
@@ -9425,7 +9427,9 @@
       "prefChannelBindingDecided": "Đóng kết quyết định",
       "prefChannelBindingDecidedTrigger": "Một nhà quản trị chấp nhận hoặc từ chối yêu cầu của bạn về một đường dây công cộng.",
       "prefContentReported": "Tin nhắn bị báo cáo",
-      "prefContentReportedTrigger": "Một thành viên báo cáo tin nhắn là không phù hợp. Gửi tới những người quản lý thành viên."
+      "prefContentReportedTrigger": "Một thành viên báo cáo tin nhắn là không phù hợp. Gửi tới những người quản lý thành viên.",
+      "prefTableCellsReview": "Ô cần xem lại",
+      "prefTableCellsReviewTrigger": "Một tác tử đang điền cột bảng không chắc về một số ô. Gửi tối đa một lần mỗi ngày cho mỗi cột, tới thành viên mà việc điền chạy thay."
     },
     "skills": {
       "allCategories": "Tất cả danh mục",
@@ -12898,6 +12902,7 @@
       "conversationShared": "{by} đã chia sẻ {titled, select, yes {“{title}”} other {một hội thoại}} với bạn.",
       "mentioned": "{by} đã nhắc đến bạn trong {titled, select, yes {“{title}”} other {một cuộc trò chuyện}}.",
       "commentMentioned": "{by} đã nhắc đến bạn trong một bình luận về “{record}”.",
+      "tableCellsReview": "Các ô của “{column}” trong “{table}” đang chờ bạn xem lại: {count}.",
       "mcpServerDown": "MCP server {server} đã ngừng phản hồi. Các agent gắn với nó sẽ chạy mà không có công cụ của nó cho đến khi nó hoạt động lại.",
       "mcpServerRecovered": "MCP server {server} đã phản hồi trở lại.",
       "verdict": {
@@ -14642,7 +14647,10 @@
       "prefix": "Tiền tố",
       "prefixHint": "Không bắt buộc. Hiển thị trước mỗi số, ví dụ {example}.",
       "prefixInvalid": "Chỉ chữ và số, bắt đầu bằng chữ, tối đa 10 ký tự.",
-      "changeType": "Đổi kiểu"
+      "changeType": "Đổi kiểu",
+      "fill": "Điền bằng tác tử",
+      "fillSettings": "Cài đặt điền",
+      "filledByAgent": "Được tác tử điền"
     },
     "import": {
       "title": "Nhập bản ghi từ CSV",
@@ -14944,6 +14952,52 @@
       "noReading": "không chuyển được",
       "clear": "{count, plural, other {Xóa trống # ô này. Giá trị cũ vẫn nằm trong lịch sử của bản ghi.}}",
       "required": "Không thể xóa trống một cột bắt buộc. Hãy đặt cột là không bắt buộc trước, hoặc sửa các giá trị này."
+    },
+    "agentFill": {
+      "dialog": {
+        "title": "Điền “{column}” bằng tác tử",
+        "description": "Tác tử viết từng ô dựa trên các cột khác của bản ghi. Tác tử chạy với tư cách người lưu các cài đặt này, trong ngân sách của người đó.",
+        "agent": "Tác tử",
+        "agentPick": "Chọn tác tử",
+        "agentHint": "Một tác tử đã xuất bản mà bạn được chạy. Tác tử trả lời từng ô một.",
+        "instruction": "Chỉ dẫn",
+        "instructionPlaceholder": "Tìm thành phố đặt trụ sở của công ty.",
+        "reads": "Các cột tác tử đọc",
+        "readsHint": "Tác tử chỉ nhận các cột này, dưới dạng dữ liệu. Tối đa 20.",
+        "when": "Khi nào chạy",
+        "whenAdded": "Khi thêm bản ghi",
+        "whenInputsChange": "Khi một cột tác tử đọc thay đổi",
+        "reviewWhenUnsure": "Đánh dấu ô cần xem lại khi tác tử không chắc",
+        "remove": "Ngừng điền",
+        "save": "Lưu",
+        "runTitle": "Điền ngay",
+        "refill": "Điền lại mọi ô, kể cả ô do người sửa",
+        "estimating": "Đang ước tính…",
+        "estimate": "Cần điền {cells, plural, other {# ô}}, khoảng {cost}.",
+        "costUnknown": "chưa rõ chi phí cho đến khi điền những ô đầu tiên",
+        "more": "Còn {more} ô chờ lần điền sau.",
+        "start": "Bắt đầu"
+      },
+      "cell": {
+        "filled": "Được tác tử điền",
+        "needs_review": "Cần xem lại",
+        "failed": "Tác tử không điền được ô này",
+        "noSources": "Không có nguồn.",
+        "openRun": "Mở lần chạy"
+      },
+      "strip": {
+        "running": "Đang điền “{column}”: {written}/{total}",
+        "stopped": {
+          "budget": "Đã dừng điền “{column}”: hết ngân sách",
+          "limit": "Đã dừng điền “{column}”: đạt giới hạn ô hằng ngày",
+          "access": "Đã dừng điền “{column}”: thành viên mà tác tử chạy thay đã mất quyền truy cập",
+          "changed": "Đã dừng điền “{column}”: cài đặt đã thay đổi"
+        },
+        "done": "Đã điền “{column}”",
+        "review": "Cần xem lại: {count}",
+        "failed": "Thất bại: {count}",
+        "stop": "Dừng"
+      }
     }
   },
   "groups": {

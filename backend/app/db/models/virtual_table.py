@@ -212,6 +212,10 @@ class VirtualTableRecord(Base, TimestampMixin):
     updated_source: Mapped[dict[str, str | int | bool | None] | None] = mapped_column(
         JSONB, nullable=True
     )
+    # Where each agent-filled cell came from, by column id: the fill, the run, its
+    # sources and whether it needs a person's look (#3900). Apart from `values`, so
+    # filters, sorts and formulas never see it; a person's edit of a cell drops its entry.
+    cell_meta: Mapped[dict[str, Any] | None] = mapped_column(JSONB, nullable=True)
 
     __table_args__ = (
         ForeignKeyConstraint(

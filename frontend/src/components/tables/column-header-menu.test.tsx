@@ -20,6 +20,7 @@ function actions() {
     onSort: vi.fn(),
     onRename: vi.fn(),
     onChangeType: vi.fn(),
+    onFill: vi.fn(),
     onHide: vi.fn(),
     onArchive: vi.fn(),
   };
@@ -52,6 +53,7 @@ describe("ColumnHeaderMenu", () => {
     ["Sort descending", "onSort", { by: "c1", direction: "desc" }],
     ["Rename", "onRename", seats],
     ["Change type", "onChangeType", seats],
+    ["Fill with an agent", "onFill", seats],
     ["Hide in this view", "onHide", seats],
     ["Archive column", "onArchive", seats],
   ] as const)("%s", async (item, handler, argument) => {
@@ -116,4 +118,43 @@ it("offers no type change for a column whose values read as nothing else", async
   await user.click(screen.getByRole("button", { name: "Seats column actions" }));
   expect(screen.getByRole("menuitem", { name: "Rename" })).toBeInTheDocument();
   expect(screen.queryByRole("menuitem", { name: "Change type" })).not.toBeInTheDocument();
+});
+
+it("marks a column an agent fills, and offers its settings rather than a new fill", async () => {
+  const user = userEvent.setup();
+  const filled: ColumnDef = {
+    ...seats,
+    fill: {
+      agent_id: "a1",
+      instruction: "Count the seats.",
+      reads: ["c2"],
+      when_added: false,
+      when_inputs_change: false,
+      review_when_unsure: true,
+      configured_by: "u1",
+    },
+  };
+  render(
+    <ColumnHeaderMenu
+      column={filled}
+      sort={{ by: "created_at", direction: "asc" }}
+      actions={actions()}
+    />,
+  );
+  expect(screen.getByRole("img", { name: "Filled by an agent" })).toBeInTheDocument();
+  await user.click(screen.getByRole("button", { name: "Seats column actions" }));
+  expect(screen.getByRole("menuitem", { name: "Agent fill settings" })).toBeInTheDocument();
+});
+
+it("offers no agent for a column of a type an agent cannot fill", async () => {
+  const user = userEvent.setup();
+  render(
+    <ColumnHeaderMenu
+      column={{ ...seats, type: "multi_select" }}
+      sort={{ by: "created_at", direction: "asc" }}
+      actions={actions()}
+    />,
+  );
+  await user.click(screen.getByRole("button", { name: "Seats column actions" }));
+  expect(screen.queryByRole("menuitem", { name: "Fill with an agent" })).not.toBeInTheDocument();
 });

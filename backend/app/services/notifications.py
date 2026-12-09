@@ -2046,6 +2046,43 @@ class NotificationService:
             use_savepoint=True,
         )
 
+    async def table_cells_review(
+        self,
+        *,
+        recipient: UUID,
+        organization_id: UUID,
+        table_id: UUID,
+        table_name: str,
+        column_id: UUID,
+        column_label: str,
+        count: int,
+    ) -> None:
+        """An agent filling a column left cells it was unsure of (#3900).
+
+        Told to the member the fill ran as, once per column a day: the occurrence is
+        the column and the day, so a column filled several times in a day is one item
+        to review, not one per fill or per cell. Read only while they can still open
+        the table.
+        """
+        day = datetime.now(UTC).date().isoformat()
+        await self._center.write(
+            recipients=[recipient],
+            event_type=NotificationEventType.TABLE_CELLS_REVIEW,
+            occurrence_id=f"cells-review:{column_id}:{day}",
+            summary=f"{count} cells of '{column_label}' in '{table_name}' need your review.",
+            context_url=self._link(f"/tables/{table_id}?review={column_id}", organization_id),
+            render_context={
+                "wording": "table_cells_review",
+                "table_name": table_name,
+                "column_label": column_label,
+                "count": str(count),
+                "resource_kind": "table",
+                "table_id": str(table_id),
+            },
+            organization_id=organization_id,
+            use_savepoint=True,
+        )
+
     async def mcp_server_down(
         self, connection: McpConnection, *, organization_id: UUID, since: datetime
     ) -> None:

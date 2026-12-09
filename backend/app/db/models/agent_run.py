@@ -142,6 +142,9 @@ class RunSurface(enum.StrEnum):
     FOLLOW_UPS = "follow_ups"
     """Optional next-step generation after a saved answer; never an active chat turn."""
     PROACTIVE = "proactive"
+    # An agent filling a table column's cells, one run a cell (#3900), as the member
+    # who set the column up.
+    TABLE = "table"
 
 
 # The chat platforms a person reaches an agent through. A run parked on one of

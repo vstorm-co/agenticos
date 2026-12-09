@@ -159,6 +159,34 @@ export const PRINCIPAL_COLUMN_TYPES: ReadonlySet<ColumnTypeName> = new Set([
   "multi_agent",
 ]);
 
+/** The column types an agent can fill: one plain value a model can be asked for. */
+export const FILLABLE_COLUMN_TYPES: ReadonlySet<ColumnTypeName> = new Set([
+  "text",
+  "long_text",
+  "number",
+  "integer",
+  "rating",
+  "single_select",
+  "date",
+  "url",
+]);
+
+/** An agent that fills a column's cells, and when (#3900). */
+export interface ColumnFillInput {
+  agent_id: string;
+  instruction: string;
+  /** The record's columns the agent is given, by id. */
+  reads: string[];
+  when_added?: boolean;
+  when_inputs_change?: boolean;
+  review_when_unsure?: boolean;
+}
+
+export interface ColumnFill extends Required<ColumnFillInput> {
+  /** Read-only: the member the fill runs as, whoever last changed its settings. */
+  configured_by: string | null;
+}
+
 export interface ColumnDef {
   document_templates?: DocumentTemplate[];
   default_template_id?: string | null;
@@ -188,6 +216,8 @@ export interface ColumnDef {
   formula?: string | null;
   /** An automatic number column: the letters shown before each number, `AOS` in `AOS-431`. */
   prefix?: string | null;
+  /** An agent that fills the column's cells; absent on every other column. */
+  fill?: ColumnFill | null;
 }
 
 /** A column as the client submits it on a schema change - no id for a new one. */
@@ -213,6 +243,7 @@ export interface ColumnInput {
   formula?: string | null;
   /** An automatic number column: the letters shown before each number, `AOS` in `AOS-431`. */
   prefix?: string | null;
+  fill?: ColumnFillInput | null;
 }
 
 export interface TableSummary {
@@ -466,6 +497,72 @@ export interface RecordRead {
    * the reader may not see is left out.
    */
   links?: Record<string, LinkedRecord[]>;
+  /** Each agent-filled cell's origin, by column id; a cell a person wrote has none. */
+  cell_meta?: Record<string, CellMeta>;
+}
+
+export interface CellSource {
+  title: string;
+  url: string;
+}
+
+/** Where an agent-filled cell came from. */
+export interface CellMeta {
+  state: "filled" | "needs_review" | "failed";
+  agent_id: string | null;
+  run_id: string | null;
+  fill_id: string | null;
+  sources: CellSource[];
+  /** Why the agent was unsure, or why the cell could not be filled. */
+  note: string | null;
+  filled_at: string;
+}
+
+export interface FillStart {
+  dry_run?: boolean;
+  /** Fill every cell again, a person's edits included. */
+  refill?: boolean;
+}
+
+export interface FillEstimate {
+  cells: number;
+  /** Cells past the per-run cap, left for a later fill. */
+  more: number;
+  per_cell_usd: string | null;
+  total_usd: string | null;
+  basis: "column" | "agent" | "none";
+}
+
+export type FillStopReason = "asked" | "budget" | "limit" | "access" | "changed";
+
+export interface FillRead {
+  id: string;
+  column_id: string;
+  agent_id: string;
+  runs_as_user_id: string | null;
+  started_by: string | null;
+  trigger: "manual" | "added" | "changed";
+  refill: boolean;
+  state: "running" | "done" | "stopped";
+  stop_reason: FillStopReason | null;
+  total: number;
+  filled: number;
+  review: number;
+  failed: number;
+  skipped: number;
+  queued: number;
+  cost_usd: string;
+  created_at: string;
+  finished_at: string | null;
+}
+
+export interface FillOutcome {
+  estimate: FillEstimate;
+  fill: FillRead | null;
+}
+
+export interface FillStatus {
+  fill: FillRead | null;
 }
 
 /** One record a link names: `LinkedRecord` in the service. */
