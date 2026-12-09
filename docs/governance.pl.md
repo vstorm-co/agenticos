@@ -1,5 +1,5 @@
 ---
-source_sha: "a1f4e2ea9627"
+source_sha: "f065671e637c"
 ---
 
 # Governance { #governance }
@@ -3069,8 +3069,8 @@ możesz coś zrobić: ich powody, liczby za nimi, kwotę, gdy kwoty są ci
 pokazywane, i link do listy, na której są. Samo wymienienie niczego nie
 zmienia.
 
-Na twoją prośbę archiwizuje agenta, rutynę, bazę wiedzy, skill,
-workflow albo serwer MCP, wstrzymuje rutynę, obserwację, zestaw ewaluacji albo
+Na twoją prośbę archiwizuje agenta, rutynę, obserwację, bazę wiedzy, skill,
+fork skilla, workflow albo serwer MCP, wyłącza bota kanału, wstrzymuje rutynę, obserwację, zestaw ewaluacji albo
 źródło synchronizacji, uruchamia coś rzadziej albo zapisuje Zostaw. Każda z
 tych akcji prosi o zgodę na osobnej karcie, nawet gdy pozwolono Architektowi
 wprowadzać zmiany bez pytania. Karta agenta wymienia, co jego archiwizacja

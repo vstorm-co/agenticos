@@ -32,6 +32,9 @@ WRITES = {
     "archive_skill",
     "archive_mcp_connection",
     "archive_workflow",
+    "archive_skill_fork",
+    "deactivate_channel_bot",
+    "archive_watch",
     "update_knowledge_source",
     "keep_resource",
 }
@@ -85,6 +88,17 @@ CALLS: list[tuple[str, dict[str, Any], tuple[str, str, dict[str, Any] | None]]] 
         ("POST", f"/mcp-connections/{ITEM}/archive", None),
     ),
     ("archive_workflow", {"workflow_id": str(ITEM)}, ("POST", f"/workflows/{ITEM}/archive", None)),
+    (
+        "archive_skill_fork",
+        {"skill_id": str(AGENT), "fork_id": str(ITEM)},
+        ("POST", f"/skills/{AGENT}/forks/{ITEM}/archive", None),
+    ),
+    (
+        "deactivate_channel_bot",
+        {"bot_id": str(ITEM)},
+        ("POST", f"/channels/bots/{ITEM}/deactivate", None),
+    ),
+    ("archive_watch", {"watch_id": str(ITEM)}, ("POST", f"/me/watches/{ITEM}/archive", None)),
     (
         "update_knowledge_source",
         {"kb_id": str(ITEM), "source_id": str(SOURCE), "active": False},
@@ -258,6 +272,56 @@ async def test_a_sync_suggestion_offers_the_source_update_first(api: MagicMock) 
         "archive_knowledge_base",
         "keep_resource",
     ]
+
+
+@pytest.mark.parametrize(
+    ("resource_type", "rule", "reason_key", "actions"),
+    [
+        ("skill_fork", "fork_unused", "fork_unused", ["archive_skill_fork", "keep_resource"]),
+        ("channel_bot", "bot_unused", "no_message", ["deactivate_channel_bot", "keep_resource"]),
+        (
+            "watch",
+            "routine_unread",
+            "output_unread",
+            ["update_watch", "archive_watch", "keep_resource"],
+        ),
+    ],
+)
+async def test_a_fork_a_bot_and_a_watch_are_offered_what_the_console_offers(
+    api: MagicMock, resource_type: str, rule: str, reason_key: str, actions: list[str]
+) -> None:
+    finding = _finding(resource_type=resource_type, rule=rule, reason_key=reason_key)
+    _listing(api, [finding], total=1)
+    tools = {name: function for name, function, _ in housekeeping_operations(api)}
+
+    [item] = _items(await tools["list_housekeeping_suggestions"]())
+
+    assert item["actions"] == actions
+
+
+@pytest.mark.parametrize(
+    ("is_default", "actions"),
+    [
+        (False, ["update_knowledge_source", "archive_knowledge_base", "keep_resource"]),
+        (True, ["update_knowledge_source", "keep_resource"]),
+    ],
+)
+async def test_an_unsearched_base_with_scheduled_sources_is_offered_a_pause(
+    api: MagicMock, is_default: bool, actions: list[str]
+) -> None:
+    finding = _finding(
+        resource_type="knowledge_base",
+        parent_id=None,
+        rule="knowledge_unsearched",
+        reason_key="not_searched",
+        params={"days": 60, "is_default": is_default, "source_ids": [str(SOURCE)]},
+    )
+    _listing(api, [finding], total=1)
+    tools = {name: function for name, function, _ in housekeeping_operations(api)}
+
+    [item] = _items(await tools["list_housekeeping_suggestions"]())
+
+    assert item["actions"] == actions
 
 
 async def test_the_default_knowledge_base_is_not_offered_an_archive(api: MagicMock) -> None:

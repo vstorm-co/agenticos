@@ -2906,8 +2906,9 @@ act on, with their reasons, the numbers behind them, an amount when amounts
 are shown to you, and a link to the list that has them. Listing changes
 nothing.
 
-On your request it archives an agent, routine, knowledge base, skill,
-workflow or MCP server, pauses a routine, watch, eval suite or sync source,
+On your request it archives an agent, routine, watch, knowledge base, skill,
+skill fork, workflow or MCP server, switches off a channel bot, pauses a
+routine, watch, eval suite or sync source,
 makes something run less often, or records a Keep. Each of these asks for your
 approval on its own card, even where you allowed the Architect to make changes
 without asking. The card for an agent names what its archive also stops; the

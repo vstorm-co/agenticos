@@ -172,6 +172,7 @@ class KnowledgeUnsearched:
                         if use.last_used_at is None
                         else use.last_used_at.isoformat(),
                         "scheduled_sources": len(base.sources),
+                        "source_ids": [str(source.source_id) for source in base.sources],
                         "is_default": base.is_default,
                     },
                     owner_user_id=base.owner_user_id,

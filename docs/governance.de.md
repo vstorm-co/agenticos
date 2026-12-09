@@ -1,5 +1,5 @@
 ---
-source_sha: "a1f4e2ea9627"
+source_sha: "f065671e637c"
 ---
 
 # Governance { #governance }
@@ -3281,8 +3281,9 @@ einen Betrag, wenn Ihnen Beträge gezeigt werden, und einen Link zur Liste, die
 sie zeigt. Das Auflisten ändert nichts.
 
 Auf Ihre Bitte archiviert er einen
-Agent, eine Routine, eine Wissensdatenbank, einen Skill, einen Workflow oder
-einen MCP-Server, pausiert eine Routine, eine Beobachtung, eine Eval-Suite oder
+Agent, eine Routine, eine Beobachtung, eine Wissensdatenbank, einen Skill, einen
+Fork eines Skills, einen Workflow oder einen MCP-Server, schaltet einen
+Kanal-Bot aus, pausiert eine Routine, eine Beobachtung, eine Eval-Suite oder
 eine Synchronisationsquelle, lässt etwas seltener laufen oder hält ein Behalten
 fest. Jede dieser Aktionen fragt auf einer eigenen Karte nach Ihrer Freigabe,
 auch wenn Sie dem Architect Änderungen ohne Rückfrage erlaubt haben. Die Karte

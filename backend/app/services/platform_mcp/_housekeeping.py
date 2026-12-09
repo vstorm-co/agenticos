@@ -69,12 +69,12 @@ ACTIONS: dict[str, tuple[str, ...]] = {
     "agent": ("archive_agent", "keep_resource"),
     "workflow": ("archive_workflow", "keep_resource"),
     "routine": ("update_routine", "archive_routine", "keep_resource"),
-    "watch": ("update_watch", "keep_resource"),
+    "watch": ("update_watch", "archive_watch", "keep_resource"),
     "knowledge_base": ("archive_knowledge_base", "keep_resource"),
     "skill": ("archive_skill", "keep_resource"),
-    "skill_fork": ("keep_resource",),
+    "skill_fork": ("archive_skill_fork", "keep_resource"),
     "mcp_connection": ("archive_mcp_connection", "keep_resource"),
-    "channel_bot": ("keep_resource",),
+    "channel_bot": ("deactivate_channel_bot", "keep_resource"),
     "api_key": ("keep_resource",),
     "secret": ("keep_resource",),
     "eval_suite": ("update_eval_suite", "keep_resource"),
@@ -97,7 +97,11 @@ def _suggestion(finding: dict[str, JsonValue]) -> dict[str, JsonValue]:
     if isinstance(params, dict) and params.get("is_default") is True:
         # The organization's default knowledge base cannot be archived.
         actions = [action for action in actions if action != "archive_knowledge_base"]
-    if not deletes and isinstance(params, dict) and "source_id" in params:
+    if (
+        not deletes
+        and isinstance(params, dict)
+        and (params.get("source_id") or params.get("source_ids"))
+    ):
         actions.insert(0, "update_knowledge_source")
     suggestion: dict[str, JsonValue] = {
         "id": finding["id"],
@@ -205,6 +209,30 @@ def housekeeping_operations(api: PlatformApi) -> tuple[Operation, ...]:
         prefix = "/me/mcp-connections" if personal else "/mcp-connections"
         return await call("POST", f"{prefix}/{connection_id}/archive")
 
+    async def archive_skill_fork(skill_id: UUID, fork_id: UUID) -> dict[str, JsonValue]:
+        """Archive a skill's fork, on its person's request: it keeps its versions and takes no new ones.
+
+        `skill_id` is the suggestion's `parent_id`. A fork an agent still reads is
+        refused, naming the agents to move first. Needs `skills:edit` on the skill.
+        """
+        return await call("POST", f"/skills/{skill_id}/forks/{fork_id}/archive")
+
+    async def deactivate_channel_bot(bot_id: UUID) -> dict[str, JsonValue]:
+        """Switch off a channel bot nobody messages, on its person's request.
+
+        It stops answering and keeps its settings and credential; it is switched
+        back on in the console. Needs `channels:manage`.
+        """
+        return await call("POST", f"/channels/bots/{bot_id}/deactivate")
+
+    async def archive_watch(watch_id: UUID) -> dict[str, JsonValue]:
+        """Archive one of the person's own watches, on their request: switched off, history kept.
+
+        Only its own person, deciding in person, may. To stop it for a while,
+        `update_watch` with `active` false instead.
+        """
+        return await call("POST", f"/me/watches/{watch_id}/archive")
+
     async def archive_workflow(workflow_id: UUID) -> dict[str, JsonValue]:
         """Archive a workflow, on its person's request; its triggers pause.
 
@@ -262,6 +290,9 @@ def housekeeping_operations(api: PlatformApi) -> tuple[Operation, ...]:
         (archive_skill, True),
         (archive_mcp_connection, True),
         (archive_workflow, True),
+        (archive_skill_fork, True),
+        (deactivate_channel_bot, True),
+        (archive_watch, True),
         (update_knowledge_source, True),
         (keep_resource, True),
     )

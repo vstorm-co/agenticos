@@ -1,5 +1,5 @@
 ---
-source_sha: "0cc6e46b0d63"
+source_sha: "1b8652086d51"
 ---
 
 # MCP — las herramientas que aquí nadie tiene que escribir { #mcp-the-tools-nobody-here-has-to-write }
@@ -1632,12 +1632,14 @@ Las comprobaciones de conexión actualizan las herramientas descubiertas y el es
 | `get_eval_run` | `runs:view` |
 | `estimate_knowledge_draft`, `draft_knowledge_topic` | `runs:view` y acceso de edición a la base de conocimiento del tema |
 | `list_watches`, `delete_watch` | vigilancias propias de quien llama |
-| `create_watch`, `update_watch` | la propia persona: con sesión iniciada, con una clave o token MCP que emitió, o en su chat privado; `agents:run` al elegir agente |
+| `create_watch`, `update_watch`, `archive_watch` | la propia persona: con sesión iniciada, con una clave o token MCP que emitió, o en su chat privado; `agents:run` al elegir agente |
 | `list_housekeeping_suggestions` | — (solo lista aquello sobre lo que quien llama puede actuar; los importes requieren `runs:view` o `budgets:manage`) |
 | `archive_agent` | `agents:edit` sobre ese agent |
 | `archive_routine` | quien creó la rutina, o `agents:edit` sobre su agent |
 | `archive_knowledge_base`, `update_knowledge_source` | acceso de escritura a esa base de conocimiento |
 | `archive_skill` | `skills:edit` sobre esa skill |
+| `archive_skill_fork` | `skills:edit` sobre la skill del fork |
+| `deactivate_channel_bot` | `channels:manage` |
 | `archive_workflow` | `workflows:edit` sobre ese workflow |
 | `archive_mcp_connection` | `mcp:manage` (organización); conexiones personales propias (clave: `agents:run` y `personal:consent`, o tu propio chat privado) |
 | `keep_resource` | el acceso que muestra la sugerencia del recurso |
@@ -1659,13 +1661,14 @@ solicitud de aprobación del cliente ocupa el lugar de la tarjeta del Architect.
 
 Las herramientas de limpieza trabajan sobre las sugerencias de
 [Limpieza](governance.md#housekeeping). `list_housekeeping_suggestions` las
-lee; las herramientas de archivado, `update_knowledge_source` y `keep_resource`
+lee; las herramientas de archivado, `deactivate_channel_bot`,
+`update_knowledge_source` y `keep_resource`
 piden aprobación en cada llamada, también con consentimiento permanente, igual
 que `update_routine`, `update_watch` y `update_eval_suite`, que pausan una
 rutina, una vigilancia o una suite de evaluación. Ninguna herramienta de
 limpieza borra: una sugerencia de borrar se hace en la consola. Como las
-herramientas de Improve, las rutas de sugerencias, Conservar y archivado de
-servidores MCP responden al Architect de la aplicación y a un cliente MCP
+herramientas de Improve, las rutas de sugerencias, Conservar, desactivación de
+bots de canal y archivado de servidores MCP responden al Architect de la aplicación y a un cliente MCP
 conectado con OAuth, no a una clave de API de la organización.
 
 La búsqueda con `list_projects` devuelve solo identificadores y nombres.

@@ -1,5 +1,5 @@
 ---
-source_sha: "a1f4e2ea9627"
+source_sha: "f065671e637c"
 ---
 
 # Governance { #governance }
@@ -3099,8 +3099,9 @@ Pregunta al Architect qué se puede limpiar y lista las sugerencias sobre las qu
 puedes actuar: sus motivos, las cifras detrás de ellas, un importe cuando se te
 muestran importes y un enlace a la lista que las tiene. Listar no cambia nada.
 
-A petición tuya archiva un agent, una rutina, una base de conocimiento, una
-skill, un workflow o un servidor MCP, pausa una rutina, una vigilancia, una
+A petición tuya archiva un agent, una rutina, una vigilancia, una base de
+conocimiento, una skill, un fork de una skill, un workflow o un servidor MCP,
+desactiva un bot de canal, pausa una rutina, una vigilancia, una
 suite de evaluación o una fuente de sincronización, hace que algo se ejecute
 con menos frecuencia o registra un Conservar. Cada una de estas acciones pide
 tu aprobación en su propia tarjeta, incluso donde permitiste al Architect hacer
