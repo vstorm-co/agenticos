@@ -260,6 +260,67 @@ async def test_a_sync_suggestion_offers_the_source_update_first(api: MagicMock) 
     ]
 
 
+@pytest.mark.parametrize(
+    ("resource_type", "rule", "reason_key"),
+    [
+        ("workflow", "workflow_no_history", "never_published"),
+        ("model_profile", "model_profile_no_history", "model_never_used"),
+        ("secret", "secret_unreferenced", "unreferenced"),
+    ],
+)
+async def test_the_newer_delete_suggestions_stay_in_the_console(
+    api: MagicMock, resource_type: str, rule: str, reason_key: str
+) -> None:
+    finding = _finding(
+        resource_type=resource_type, parent_id=None, rule=rule, reason_key=reason_key
+    )
+    _listing(api, [finding], total=1)
+    tools = {name: function for name, function, _ in housekeeping_operations(api)}
+
+    [item] = _items(await tools["list_housekeeping_suggestions"]())
+
+    assert (item["actions"], item["delete_in_console"]) == ([], True)
+    assert item["link"] is not None
+
+
+@pytest.mark.parametrize(
+    ("resource_type", "rule", "reason_key"),
+    [
+        ("agent", "agent_expensive_model", "expensive_model"),
+        ("api_key", "api_key_unused", "unused"),
+    ],
+)
+async def test_a_change_only_the_console_makes_offers_only_a_keep(
+    api: MagicMock, resource_type: str, rule: str, reason_key: str
+) -> None:
+    finding = _finding(
+        resource_type=resource_type, parent_id=None, rule=rule, reason_key=reason_key
+    )
+    _listing(api, [finding], total=1)
+    tools = {name: function for name, function, _ in housekeeping_operations(api)}
+
+    [item] = _items(await tools["list_housekeeping_suggestions"]())
+
+    assert item["actions"] == ["keep_resource"]
+    assert "delete_in_console" not in item
+
+
+async def test_a_scheduled_eval_suite_is_answered_through_its_agent(api: MagicMock) -> None:
+    finding = _finding(
+        resource_type="eval_suite",
+        rule="eval_schedule_unchanged",
+        reason_key="schedule_unchanged",
+        params={"runs": 20, "changed": 1, "unchanged": 19, "days": 30, "agent_id": str(AGENT)},
+    )
+    _listing(api, [finding], total=1)
+    tools = {name: function for name, function, _ in housekeeping_operations(api)}
+
+    [item] = _items(await tools["list_housekeeping_suggestions"]())
+
+    assert item["actions"] == ["update_eval_suite", "keep_resource"]
+    assert (item["parent_id"], item["link"]) == (str(AGENT), "/evals?show=review")
+
+
 async def test_a_type_or_reason_this_side_does_not_know_still_lists(api: MagicMock) -> None:
     _listing(
         api,
@@ -301,8 +362,10 @@ def _emitted_reason_keys() -> set[str]:
 def test_every_reason_the_engine_raises_has_a_sentence() -> None:
     emitted = _emitted_reason_keys()
 
-    assert {"output_unread", "archived_long", "deactivated_long"} <= emitted
+    assert {"output_unread", "archived_long", "deactivated_long", "model_never_used"} <= emitted
     assert emitted - REASONS.keys() == set()
+    # An API key's reason is picked into a variable before the call the AST reads.
+    assert {"never_used", "unused"} <= REASONS.keys()
 
 
 def test_every_action_names_a_tool_of_the_server() -> None:

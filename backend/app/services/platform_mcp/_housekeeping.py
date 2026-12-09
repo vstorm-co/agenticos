@@ -15,6 +15,7 @@ from fastmcp.exceptions import ToolError
 from pydantic import Field, JsonValue, TypeAdapter
 
 from app.schemas.housekeeping import HousekeepingResourceType, KeepDuration, KeepReason
+from app.services.housekeeping.digest import TYPE_PATHS
 from app.services.platform_mcp._api import PlatformApi
 
 type Operation = tuple[str, Callable[..., Awaitable[dict[str, JsonValue]]], bool]
@@ -39,11 +40,30 @@ REASONS: dict[str, str] = {
     "archived_long": "It has been archived a long time.",
     "deactivated_long": "It has been switched off a long time.",
     "never_published": "It was created and never published.",
+    "no_run": "It has not run for a long time.",
+    "personal_not_called": "No agent has called this person's own connection.",
+    "schedule_unchanged": "Its scheduled runs nearly all check an agent that has not changed.",
+    "model_never_used": "No agent has used this model profile since it was created.",
+    "expensive_model": "A cheaper model the organization serves would answer its runs.",
+    "never_used": "Nobody has used this key since it was issued.",
+    "unused": "Nobody has used this key for a long time.",
+    "unreferenced": "Nothing refers to this secret.",
 }
 """What each finding's `reason_key` means, for a reader with only the tool's answer."""
 
-DELETE_RULES = frozenset({"archived_long", "no_history"})
+DELETE_RULES = frozenset(
+    {
+        "archived_long",
+        "no_history",
+        "workflow_no_history",
+        "model_profile_no_history",
+        "secret_unreferenced",
+    }
+)
 """Rules that suggest deleting, which only the console does."""
+
+KEEP_ONLY_RULES = frozenset({"agent_expensive_model", "api_key_unused"})
+"""Rules whose answer is a change made in the console: another model, a revoked key."""
 
 ACTIONS: dict[str, tuple[str, ...]] = {
     "agent": ("archive_agent", "keep_resource"),
@@ -55,20 +75,12 @@ ACTIONS: dict[str, tuple[str, ...]] = {
     "skill_fork": ("keep_resource",),
     "mcp_connection": ("archive_mcp_connection", "keep_resource"),
     "channel_bot": ("keep_resource",),
+    "api_key": ("keep_resource",),
+    "secret": ("keep_resource",),
+    "eval_suite": ("update_eval_suite", "keep_resource"),
+    "model_profile": ("keep_resource",),
 }
 """The tools that act on a suggestion of each resource type."""
-
-LINKS: dict[str, str] = {
-    "agent": "/agents?show=review",
-    "routine": "/routines?show=review",
-    "watch": "/routines?show=review",
-    "knowledge_base": "/rag?show=review",
-    "skill": "/skills?view=review",
-    "skill_fork": "/skills?view=review",
-    "mcp_connection": "/mcp-servers?show=review",
-    "channel_bot": "/channels?show=review",
-}
-"""The console list that shows a type's suggestions under its To review filter."""
 
 
 def _suggestion(finding: dict[str, JsonValue]) -> dict[str, JsonValue]:
@@ -77,7 +89,11 @@ def _suggestion(finding: dict[str, JsonValue]) -> dict[str, JsonValue]:
     reason_key = str(finding["reason_key"])
     params = finding["params"]
     deletes = rule in DELETE_RULES
-    actions: list[JsonValue] = [] if deletes else list(ACTIONS.get(resource_type, ()))
+    actions: list[JsonValue] = []
+    if rule in KEEP_ONLY_RULES:
+        actions.append("keep_resource")
+    elif not deletes:
+        actions.extend(ACTIONS.get(resource_type, ()))
     if not deletes and isinstance(params, dict) and "source_id" in params:
         actions.insert(0, "update_knowledge_source")
     suggestion: dict[str, JsonValue] = {
@@ -94,7 +110,7 @@ def _suggestion(finding: dict[str, JsonValue]) -> dict[str, JsonValue]:
         "since": finding["first_seen_at"],
         "snoozed_until": finding.get("snoozed_until"),
         "actions": actions,
-        "link": LINKS.get(resource_type),
+        "link": TYPE_PATHS.get(resource_type),
     }
     if deletes:
         suggestion["delete_in_console"] = True
