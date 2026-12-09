@@ -2809,7 +2809,7 @@ async def create_message(
     )
 
     if message.guardrail_refused:
-        await _invalidate_refused_history(db, conversation_id, message.ordinal)
+        await _invalidate_history_from(db, conversation_id, message.ordinal)
     return message
 
 
@@ -2954,9 +2954,7 @@ async def link_message_to_run(
     )
 
 
-async def _invalidate_refused_history(
-    db: AsyncSession, conversation_id: UUID, ordinal: int
-) -> None:
+async def _invalidate_history_from(db: AsyncSession, conversation_id: UUID, ordinal: int) -> None:
     covered = Conversation.summary_ordinal >= ordinal
     await db.execute(
         sql_update(Conversation)
@@ -2980,7 +2978,7 @@ async def _mark_refused(db: AsyncSession, predicate: ColumnElement[bool]) -> Non
     for conversation_id, ordinal in rows.all():
         earliest[conversation_id] = min(earliest.get(conversation_id, ordinal), ordinal)
     for conversation_id, ordinal in earliest.items():
-        await _invalidate_refused_history(db, conversation_id, ordinal)
+        await _invalidate_history_from(db, conversation_id, ordinal)
 
 
 async def mark_run_messages_refused(db: AsyncSession, *, run_id: UUID) -> None:
@@ -3040,6 +3038,34 @@ async def delete_message(db: AsyncSession, message_id: UUID) -> bool:
         await db.flush()
         return True
     return False
+
+
+async def answer_segments(db: AsyncSession, message: Message) -> list[Message]:
+    """The rows one answer is drawn from: every segment its run wrote for the same agent.
+
+    A run that calls tools between texts writes several assistant rows, and the
+    console shows them as one answer. Anything other than a run's answer is itself.
+    """
+    if message.role != "assistant" or message.run_id is None:
+        return [message]
+    rows = await db.scalars(
+        select(Message)
+        .where(
+            Message.conversation_id == message.conversation_id,
+            Message.run_id == message.run_id,
+            Message.role == "assistant",
+            Message.agent_id.is_not_distinct_from(message.agent_id),
+        )
+        .order_by(Message.ordinal)
+    )
+    return list(rows)
+
+
+async def remove_message_from_history(db: AsyncSession, message: Message) -> None:
+    """Delete a message, and the checkpoint that would still replay it to the model."""
+    await _invalidate_history_from(db, message.conversation_id, message.ordinal)
+    await db.delete(message)
+    await db.flush()
 
 
 async def get_tool_call_by_id(db: AsyncSession, tool_call_id: UUID) -> ToolCall | None:

@@ -1529,6 +1529,14 @@ export const TOUR_STEPS: readonly TourStep[] = [
     permission: Perm.budgetsManage,
     optional: true,
   },
+  // Reported messages: the tab and its list exist only for `members:manage`.
+  {
+    id: "org-reports",
+    page: ORG_MEMBERS,
+    target: "org-reports",
+    activate: "org-tab-reports",
+    permission: Perm.membersManage,
+  },
   { id: "org-members", page: ORG_MEMBERS, target: "org-members", activate: "org-tab-members" },
   { id: "org-roles", page: ORG_ROLES, target: "org-roles" },
   {

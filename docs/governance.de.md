@@ -1,5 +1,5 @@
 ---
-source_sha: "cc4157af75ad"
+source_sha: "3c9a9842a90d"
 ---
 
 # Governance { #governance }
@@ -2601,6 +2601,38 @@ Berechtigung; jede dieser Änderungen, und eine strengere Schwelle, wird als
 eines Datasets wird als `dataset.scoring_changed` verzeichnet, mit den Namen
 der geänderten Teile statt ihrem Inhalt, das Anlegen seines Judges als
 `dataset.judge_created`.
+
+## Gemeldete Nachrichten { #reported-messages }
+
+Wer einen Chat lesen kann, kann darin eine Nachricht melden: die Antwort eines
+Agents oder eine Nachricht, die ein Teammitglied geschrieben hat. Die Flagge unter
+der Nachricht öffnet ein kurzes Formular mit einem Grund (beleidigend,
+Belästigung, schädlich oder gefährlich, Spam, etwas anderes) und einer optionalen
+Notiz. Die Nachricht eines Teammitglieds lässt sich mit angehaktem **Blockieren**
+melden. Eigene Nachrichten und Systemnachrichten lassen sich nicht melden.
+
+- **Wer entscheidet.** Alle, deren Rolle `members:manage` enthält, erhalten eine
+  Benachrichtigung `content_reported`. Sie nennt die meldende Person, den Grund
+  und ob der Verfasser blockiert wurde. Sie zitiert die Nachricht nie, und das
+  gemeldete Mitglied erfährt nichts davon. Meldungen stehen unter
+  **Mitglieder → Meldungen**, nach Status gefiltert.
+- **Abweisen oder entfernen.** **Abweisen** lässt die Nachricht stehen und
+  schließt die Meldung. **Nachricht entfernen** löscht sie für alle aus dem Chat
+  und schließt jede offene Meldung dazu. Eine Nachricht, deren Run noch läuft,
+  lässt sich erst entfernen, wenn der Run beendet ist. Die Meldung behält die
+  ersten 500 Zeichen der Nachricht, damit die Entscheidung auch nach dem
+  Entfernen nachvollziehbar bleibt.
+- **Blockieren.** Eine Blockierung gehört einer Person in einer Organisation.
+  Die Nachrichten des blockierten Mitglieds werden für die blockierende Person auf
+  eine Zeile eingeklappt. Sie kann jede davon weiterhin öffnen, und das blockierte
+  Mitglied erfährt nichts davon. Blockierungen stehen unter **Einstellungen →
+  Konto & Sicherheit → Blockierte Mitglieder**, jeweils mit **Blockierung
+  aufheben**.
+- **Audit.** `content.reported`, `content.report_dismissed` und `content.removed`
+  werden im Audit-Log festgehalten. Jede Meldung unterbricht die Moderation,
+  daher kann eine Person standardmäßig 10 pro Stunde einreichen. Das Limit ist
+  `RATE_LIMIT_ARTIFACT_SHARE_REQUESTS_PER_HOUR`, dasselbe wie für Anfragen, eine
+  Seite zu teilen.
 
 ## Audit { #audit }
 

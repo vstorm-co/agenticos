@@ -135,6 +135,11 @@ class User(Base, TimestampMixin):
     desktop_install_snoozed_until: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True), nullable=True
     )
+    # When this person agreed, in the phone app, that their messages go to the AI
+    # providers the organization's models run on. Asked once per account.
+    ai_processing_consented_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
     oauth_provider: Mapped[str | None] = mapped_column(String(32), nullable=True, index=True)
     oauth_id: Mapped[str | None] = mapped_column(String(255), nullable=True, index=True)
 
