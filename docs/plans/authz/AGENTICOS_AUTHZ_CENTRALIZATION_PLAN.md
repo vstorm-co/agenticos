@@ -253,9 +253,24 @@ Two rules keep the shared helpers from erasing intentional differences:
 - **Differences are required arguments, never defaults.** Which membership read
   (`active_only=`) and whether `is_app_admin` is carried (`app_admin=`) are passed
   explicitly by every origin, so each method states what it does and a change to one
-  origin (for example the F-107 fix in M2) is a one-line diff in that method.
+  origin is a one-line diff in that method.
 - **No class hierarchy and no strategy object per origin.** One class with flat
   methods; nothing varies at runtime.
+
+`for_agent_tool` keeps its own method although today it is `for_member` behind a
+parse of the run's text identifiers. It is a distinct origin (a tool acting for the
+run's person mid-run), and the parse and the "no person, no context" handling belong
+in one place, not in its ≈12 call sites. Its rule is not scheduled to diverge from
+`for_member` by itself: an agent tool runs inside whatever run called it, a live chat
+turn or an unattended trigger fire, API run or telephone call.
+
+That is why the `is_app_admin` decision for M2 (F-107: deferred work drops the
+bypass, live surfaces keep it) cannot be made per method. It cuts across origins:
+`for_member` serves live callers (`approvals.py`, `mcp_app.py`) as well as deferred
+ones, and `for_agent_tool` serves both kinds of run. In M2 the `app_admin=` value
+comes from whoever knows whether a person is acting (the request, or the run's own
+context, e.g. `runs_for_member`, `fired_as_creator`), not from which method was
+called.
 
 Boundaries: `from_request` takes the already-resolved user and membership, so request
 state, attribution and MFA stay in `api/deps.py` and the service stays HTTP-free. The
