@@ -32,6 +32,8 @@ Two things are versioned separately from this file and worth knowing about:
 
 ### Fixed
 
+- A button pressed in a chat to approve, reject or answer continues the run in the thread's own queue. Before, the run continued beside the thread's queue, so a message sent meanwhile started a second turn that met the busy workspace and was refused with "This conversation's workspace has an active writer or an unresolved revert."; it now waits for the continued run. The press is still acknowledged at once.
+- A run refused while it is being prepared, such as one that finds the conversation's workspace busy, is recorded as failed with the reason straight away. Before, a chat turn committed it as running, and every later message in the thread was refused until the stale-run sweep ended it a few minutes later.
 - A run or workflow step that answers in a structured output schema resumes after it pauses for an approval or a question. Building the agent wrote a title and description into the step's schema, so the resumed run no longer matched the configuration recorded when it paused and was refused with `HISTORY_DESTINATION_CHANGED`. A run that paused on an earlier version still carries the changed schema and has to be started again.
 
 ### Upgrading

@@ -1,5 +1,5 @@
 ---
-source_sha: "e69b6643c25c"
+source_sha: "e5d9efddd8d8"
 ---
 
 # Einen Agent dorthin bringen, wo die Menschen schon sind { #putting-an-agent-where-people-already-are }
@@ -2858,6 +2858,8 @@ Englisch.
     Discord-Slash- und Nachrichtenkontextbefehle nutzen ebenfalls die dauerhafte Aufnahme. Zugangsdaten für verzögerte Antworten sind im Organisations-Vault verschlüsselt, werden mit Anhang-Handles rotiert und nur während des Routings wiederhergestellt. Angeforderte Antwortdateien werden vor dem Abschluss-Snapshot unter Quote und Aufbewahrung der generierten Organisationsdateien gespeichert; die Wiederherstellung wiederholt keine Tools. Leere Abschlussantworten verwenden einen Statushinweis statt interner Fehler. Eine Stoppanforderung wird vor ihrer Bestätigung bestätigt und bevorzugt die laufende Hauptaufgabe des Absenders gegenüber einer neueren abgeschlossenen Nebenfrage. Der Thread-Import schließt `/btw`-Fragen aus.
 
 - **Der Absender kann während eines Laufs Kontext ergänzen.** Vor der nächsten Modellanfrage übernimmt der Worker bis zu acht wartende Textergänzungen derselben Person im selben Thread. Zugriff und Eingabe-Guardrails werden erneut geprüft. Andere Personen, Dateien, andere Befehle und zu spät eingegangene Ergänzungen bleiben für eine eigene Runde in der Warteschlange. Nur an den Bot gerichtete Nachrichten werden übernommen, auch über Worker-Grenzen hinweg. `/status` und `/stop` (auch `status` und `stop`) betreffen nur den letzten eigenen Hauptlauf in diesem Thread. Stop wirkt vor der nächsten Modellanfrage; eine laufende Aktion kann noch enden. `/btw` verwendet einen unabhängigen Job und läuft immer ohne Werkzeuge, auch wenn ein anderer Worker die Hauptrunde ausführt.
+
+- **Ein Button, der einen Lauf fortsetzt, wartet, bis er an der Reihe ist.** Ein Druck auf Approve, Reject oder eine Antwort wird sofort bestätigt; der Lauf setzt dann in derselben Warteschlange wie die Nachrichten des Threads fort: nach einem dort bereits laufenden Zug und vor Nachrichten, die während der Fortsetzung gesendet werden. Diese warten, statt abgelehnt zu werden, weil der Workspace der Unterhaltung belegt ist. Eine Auswahl bei einer Mehrfachauswahlfrage setzt nichts fort und wird sofort übernommen. Ein Lauf, der während der Vorbereitung abgelehnt wird, wird sofort als fehlgeschlagen erfasst und blockiert den nächsten Zug des Threads nicht.
 
 - **Fehlende persönliche Dienste nennen konkrete Voraussetzungen.** Benötigt der Agent einen nicht verfügbaren persönlichen MCP-Dienst, liefert `check_service_access` Grund, fehlende Schritte und gegebenenfalls einen Einstellungslink. Kanalidentität verknüpfen und Dienst verbinden sind getrennte Schritte. Es startet keine externe Operation, und weder das Konto des Veröffentlichers noch das der Organisation ersetzt das persönliche Konto des Absenders. Antworten aus persönlichen Quellen bleiben für die Teilnehmer des aktuellen Threads sichtbar.
 

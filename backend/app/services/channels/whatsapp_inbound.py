@@ -961,7 +961,9 @@ async def process_channel_events_in_order(
                             incoming.authorization_generation = admission[1]
                         await ChannelMessageRouter().route(incoming, db)
                 else:
-                    await ChannelPrompts(db).press(event)
+                    # The tap is part of this recipient's delivery, which runs
+                    # its turns in order: queuing it apart would reorder them.
+                    await ChannelPrompts(db).press(event, in_chat_queue=True)
         except BaseException:
             if claimed and isinstance(event, IncomingPress):
                 with anyio.CancelScope(shield=True):
