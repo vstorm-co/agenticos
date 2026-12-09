@@ -1,5 +1,5 @@
 ---
-source_sha: "cebf5c81fda3"
+source_sha: "7eff36397f4c"
 ---
 
 # Virtual Tables { #virtual-tables }
@@ -472,6 +472,36 @@ który wyróżnia. **Aktywność** wymienia każdą zmianę z tym, kto lub co j�
 zmienionymi komórkami, a **Przywróć** po potwierdzeniu przywraca wcześniejszą wersję.
 **Odwołania** wymieniają rekordy innych tabel linkujące tutaj i projekty zawierające
 tabelę.
+
+### Żywe bloki w dokumencie { #document-blocks }
+
+Wpisanie `/` na początku wiersza dokumentu podsuwa, obok nagłówków, list i reszty, trzy
+żywe bloki. **Widok połączonej tabeli** pokazuje wiersze innej tabeli jako tabelę,
+listę, tablicę albo kalendarz, opcjonalnie przez jeden z jej zapisanych widoków i tylko
+dla rekordów, których kolumna typu link wskazuje ten rekord. **Wykres z tabeli** liczy
+rekordy tamtej tabeli albo sumuje jedną z jej kolumn liczbowych według wartości innej
+kolumny. **Wspomnij rekord** wstawia do zdania link do strony rekordu.
+
+````text
+```table-view
+table: <table id>
+view: <saved view id>
+layout: board
+links-here: <link column id>
+limit: 10
+```
+````
+
+Dokument pozostaje Markdownem. Widok albo wykres to blok kodu w języku `table-view` lub
+`table-chart`, po jednym `key: value` w wierszu, więc agent albo API też mogą go
+napisać. Wykres przyjmuje `table`, `group`, opcjonalną kolumnę liczbową `value` (bez
+niej liczy rekordy), `type` (`bar`, `line` albo `pie`) i `title`.
+
+Każdy blok jest czytany z uprawnieniami czytającego i odświeżany, dopóki strona jest
+otwarta. Ktoś, kto nie może otworzyć tabeli, widzi, że jest tam tabela, ale nie jej
+nazwę ani wiersze. Blok, którego konsola nie zna, albo blok z nieznanym kluczem pokazuje
+się jako kod, którym go zapisano. Wykres czyta najwyżej 500 rekordów i rysuje dwanaście
+grup, sumując resztę w jedną.
 
 ### Import i eksport { #import-and-export }
 

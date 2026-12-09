@@ -14566,7 +14566,10 @@
         "table": "Tabel",
         "image": "Afbeelding",
         "video": "Video",
-        "link": "Link"
+        "link": "Link",
+        "linkedView": "Gekoppelde weergave van een tabel",
+        "chart": "Grafiek uit een tabel",
+        "mention": "Record noemen"
       },
       "write": "Schrijven",
       "preview": "Voorbeeld",
@@ -14674,6 +14677,54 @@
       "empty": "Geen resultaten",
       "clear": "Selectie wissen",
       "unavailable": "Niet beschikbaar"
+    },
+    "directives": {
+      "open": "Openen",
+      "unreadable": "Hier staat een tabel die je niet kunt openen.",
+      "noRows": "Geen records om te tonen",
+      "untitled": "Zonder titel",
+      "firstRows": "{count, plural, one {Het eerste record. Open de tabel voor de rest.} other {De eerste # records. Open de tabel voor de rest.}}",
+      "chartSum": "{value} per {group}",
+      "chartCount": "Records per {group}",
+      "empty": "Leeg",
+      "other": "Overig",
+      "records": "Records",
+      "columnGone": "Een kolom die deze grafiek leest, is verwijderd of gearchiveerd.",
+      "chartFirst": "Getekend uit de eerste {count} records.",
+      "picker": {
+        "title": {
+          "view": "Gekoppelde weergave van een tabel",
+          "chart": "Grafiek uit een tabel",
+          "mention": "Record noemen"
+        },
+        "table": "Tabel",
+        "chooseTable": "Kies een tabel",
+        "record": "Record",
+        "searchRecords": "Records zoeken",
+        "noRecords": "Geen records gevonden",
+        "view": "Opgeslagen weergave",
+        "allRecords": "Alle records",
+        "layout": "Tonen als",
+        "layouts": {
+          "table": "Tabel",
+          "list": "Lijst",
+          "board": "Bord",
+          "calendar": "Kalender"
+        },
+        "linksHere": "Alleen records waarvan {column} naar deze pagina linkt",
+        "chartType": "Grafiek",
+        "chartTypes": {
+          "bar": "Staven",
+          "line": "Lijn",
+          "pie": "Taart"
+        },
+        "groupBy": "Groeperen op",
+        "measure": "Maat",
+        "countRecords": "Records tellen",
+        "sumOf": "Som van {column}",
+        "chartTitle": "Titel (optioneel)",
+        "insert": "Invoegen"
+      }
     }
   },
   "groups": {

@@ -2394,7 +2394,10 @@
         "table": "Tablo",
         "image": "Görsel",
         "video": "Video",
-        "link": "Bağlantı"
+        "link": "Bağlantı",
+        "linkedView": "Bağlı tablo görünümü",
+        "chart": "Tablodan grafik",
+        "mention": "Bir kayıttan bahset"
       },
       "write": "Yaz",
       "preview": "Önizle",
@@ -2436,6 +2439,54 @@
       "image": "Görsel ekle",
       "video": "Video ekle",
       "updatedBy": "Güncelleyen"
+    },
+    "directives": {
+      "open": "Aç",
+      "unreadable": "Burada açamadığınız bir tablo var.",
+      "noRows": "Gösterilecek kayıt yok",
+      "untitled": "Adsız",
+      "firstRows": "{count, plural, one {İlk # kayıt. Geri kalanı için tabloyu açın.} other {İlk # kayıt. Geri kalanı için tabloyu açın.}}",
+      "chartSum": "{group} bazında {value}",
+      "chartCount": "{group} bazında kayıtlar",
+      "empty": "Boş",
+      "other": "Diğer",
+      "records": "Kayıtlar",
+      "columnGone": "Bu grafiğin okuduğu bir sütun kaldırılmış ya da arşivlenmiş.",
+      "chartFirst": "İlk {count} kayıttan çizildi.",
+      "picker": {
+        "title": {
+          "view": "Bağlı tablo görünümü",
+          "chart": "Tablodan grafik",
+          "mention": "Bir kayıttan bahset"
+        },
+        "table": "Tablo",
+        "chooseTable": "Bir tablo seçin",
+        "record": "Kayıt",
+        "searchRecords": "Kayıt ara",
+        "noRecords": "Eşleşen kayıt yok",
+        "view": "Kayıtlı görünüm",
+        "allRecords": "Tüm kayıtlar",
+        "layout": "Şu şekilde göster",
+        "layouts": {
+          "table": "Tablo",
+          "list": "Liste",
+          "board": "Pano",
+          "calendar": "Takvim"
+        },
+        "linksHere": "Yalnızca {column} sütunu bu sayfaya bağlanan kayıtlar",
+        "chartType": "Grafik",
+        "chartTypes": {
+          "bar": "Çubuk",
+          "line": "Çizgi",
+          "pie": "Pasta"
+        },
+        "groupBy": "Grupla",
+        "measure": "Ölçü",
+        "countRecords": "Kayıtları say",
+        "sumOf": "{column} toplamı",
+        "chartTitle": "Başlık (isteğe bağlı)",
+        "insert": "Ekle"
+      }
     }
   },
   "artifacts": {

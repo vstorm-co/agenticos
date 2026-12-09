@@ -1,5 +1,5 @@
 ---
-source_sha: "cebf5c81fda3"
+source_sha: "7eff36397f4c"
 ---
 
 # Virtual Tables { #virtual-tables }
@@ -504,6 +504,39 @@ die Seite scrollt und den sie markiert. **Aktivität** listet jede Änderung mit
 oder was sie vorgenommen hat, und den geänderten Zellen, und **Wiederherstellen** setzt
 nach Rückfrage eine frühere Revision zurück. **Verlinkt von** listet die Datensätze
 anderer Tabellen, die hierher verlinken, und die Projekte, die die Tabelle enthalten.
+
+### Lebende Blöcke in einem Dokument { #document-blocks }
+
+Ein `/` am Zeilenanfang eines Dokuments bietet neben Überschriften, Listen und dem Rest
+drei lebende Blöcke an. **Verknüpfte Tabellenansicht** zeigt die Zeilen einer anderen
+Tabelle als Tabelle, Liste, Board oder Kalender, wahlweise über eine ihrer gespeicherten
+Ansichten und nur für die Datensätze, deren Verknüpfungsspalte auf diesen Datensatz
+zeigt. **Diagramm aus einer Tabelle** zählt die Datensätze dieser Tabelle oder summiert
+eine ihrer Zahlenspalten je Wert einer anderen Spalte. **Datensatz erwähnen** setzt
+einen Link auf die Seite eines Datensatzes in den Satz.
+
+````text
+```table-view
+table: <table id>
+view: <saved view id>
+layout: board
+links-here: <link column id>
+limit: 10
+```
+````
+
+Das Dokument bleibt Markdown. Eine Ansicht oder ein Diagramm ist ein Codeblock in der
+Sprache `table-view` oder `table-chart`, ein `key: value` pro Zeile, sodass auch ein
+Agent oder die API einen schreiben kann. Ein Diagramm nimmt `table`, `group`, eine
+optionale Zahlenspalte `value` (ohne sie wird gezählt), `type` (`bar`, `line` oder
+`pie`) und `title`.
+
+Jeder Block wird mit dem Zugriff der lesenden Person gelesen und aktualisiert, solange
+die Seite offen ist. Wer die Tabelle nicht öffnen darf, sieht, dass dort eine Tabelle
+steht, aber weder ihren Namen noch ihre Zeilen. Ein Block, den die Konsole nicht kennt,
+oder einer mit einem unbekannten Schlüssel erscheint als der Code, als der er
+geschrieben wurde. Ein Diagramm liest höchstens 500 Datensätze und zeichnet zwölf
+Gruppen; den Rest fasst es zu einer zusammen.
 
 ### Import und Export { #import-and-export }
 

@@ -14288,7 +14288,10 @@
         "table": "Tabelle",
         "image": "Bild",
         "video": "Video",
-        "link": "Link"
+        "link": "Link",
+        "linkedView": "Verknüpfte Tabellenansicht",
+        "chart": "Diagramm aus einer Tabelle",
+        "mention": "Datensatz erwähnen"
       },
       "write": "Schreiben",
       "preview": "Vorschau",
@@ -14396,6 +14399,54 @@
       "empty": "Keine Ergebnisse",
       "clear": "Auswahl löschen",
       "unavailable": "Nicht verfügbar"
+    },
+    "directives": {
+      "open": "Öffnen",
+      "unreadable": "Hier steht eine Tabelle, die Sie nicht öffnen können.",
+      "noRows": "Keine Datensätze anzuzeigen",
+      "untitled": "Ohne Titel",
+      "firstRows": "{count, plural, one {Der erste Datensatz. Den Rest sehen Sie in der Tabelle.} other {Die ersten # Datensätze. Den Rest sehen Sie in der Tabelle.}}",
+      "chartSum": "{value} nach {group}",
+      "chartCount": "Datensätze nach {group}",
+      "empty": "Leer",
+      "other": "Sonstige",
+      "records": "Datensätze",
+      "columnGone": "Eine Spalte, die dieses Diagramm liest, ist entfernt oder archiviert.",
+      "chartFirst": "Aus den ersten {count} Datensätzen.",
+      "picker": {
+        "title": {
+          "view": "Verknüpfte Tabellenansicht",
+          "chart": "Diagramm aus einer Tabelle",
+          "mention": "Datensatz erwähnen"
+        },
+        "table": "Tabelle",
+        "chooseTable": "Tabelle wählen",
+        "record": "Datensatz",
+        "searchRecords": "Datensätze suchen",
+        "noRecords": "Keine passenden Datensätze",
+        "view": "Gespeicherte Ansicht",
+        "allRecords": "Alle Datensätze",
+        "layout": "Anzeigen als",
+        "layouts": {
+          "table": "Tabelle",
+          "list": "Liste",
+          "board": "Board",
+          "calendar": "Kalender"
+        },
+        "linksHere": "Nur Datensätze, deren {column} auf diese Seite verweist",
+        "chartType": "Diagramm",
+        "chartTypes": {
+          "bar": "Balken",
+          "line": "Linie",
+          "pie": "Kreis"
+        },
+        "groupBy": "Gruppieren nach",
+        "measure": "Maß",
+        "countRecords": "Datensätze zählen",
+        "sumOf": "Summe von {column}",
+        "chartTitle": "Titel (optional)",
+        "insert": "Einfügen"
+      }
     }
   },
   "groups": {

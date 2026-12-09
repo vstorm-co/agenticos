@@ -1,5 +1,5 @@
 ---
-source_sha: "cebf5c81fda3"
+source_sha: "7eff36397f4c"
 ---
 
 # Virtual Tables { #virtual-tables }
@@ -478,6 +478,38 @@ se desplaza y que marca. **Activity** lista cada cambio con quién o qué lo hiz
 celdas que cambió, y **Restore** devuelve una revisión anterior tras preguntar.
 **Linked from** lista los registros de otras tablas que enlazan aquí y los proyectos
 que contienen la tabla.
+
+### Bloques vivos en un documento { #document-blocks }
+
+Escribir `/` al principio de una línea de un documento ofrece, junto a títulos, listas y
+lo demás, tres bloques vivos. **Linked view of a table** muestra las filas de otra
+tabla como tabla, lista, tablero o calendario, opcionalmente a través de una de sus
+vistas guardadas y solo para los registros cuya columna de enlace apunta a este
+registro. **Chart from a table** cuenta los registros de esa tabla, o suma una de sus
+columnas numéricas, por cada valor de otra columna. **Mention a record** pone en la
+frase un enlace a la página de un registro.
+
+````text
+```table-view
+table: <table id>
+view: <saved view id>
+layout: board
+links-here: <link column id>
+limit: 10
+```
+````
+
+El documento sigue siendo Markdown. Una vista o un gráfico es un bloque de código en el
+lenguaje `table-view` o `table-chart`, un `key: value` por línea, así que un agente o
+la API también pueden escribirlo. Un gráfico admite `table`, `group`, una columna
+numérica opcional `value` (sin ella cuenta registros), `type` (`bar`, `line` o `pie`)
+y `title`.
+
+Cada bloque se lee con el acceso de quien lee y se actualiza mientras la página sigue
+abierta. Quien no puede abrir su tabla ve que ahí hay una tabla, pero no su nombre ni
+sus filas. Un bloque que la consola no conoce, o uno con una clave que no conoce, se
+muestra como el código con el que se escribió. Un gráfico lee como mucho 500 registros
+y dibuja doce grupos, sumando el resto en uno.
 
 ### Importar y exportar { #import-and-export }
 

@@ -1,0 +1,259 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { useState, type ReactNode } from "react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+import { MarkdownContent } from "@/components/chat/markdown-content";
+import { apiClient, ApiError } from "@/lib/api-client";
+import type { ColumnDef, RecordRead, TableRead } from "@/types/tables";
+import { MarkdownInput } from "../markdown-input";
+import { TableDirectiveFences } from "./directive-fences";
+import { chartRows } from "./table-chart";
+
+vi.mock("@/lib/api-client", async () => {
+  const actual = await vi.importActual<typeof import("@/lib/api-client")>("@/lib/api-client");
+  return { ...actual, apiClient: { get: vi.fn(), post: vi.fn() } };
+});
+// Recharts measures a DOM jsdom does not lay out; what the chart is handed is the contract.
+vi.mock("@/components/chat/chart-message", () => ({
+  ChartMessage: ({
+    spec,
+  }: {
+    spec: { title: string; data: { group: string; value: number }[] };
+  }) => (
+    <div data-testid="chart">
+      {spec.title}: {spec.data.map((row) => `${row.group}=${row.value}`).join(", ")}
+    </div>
+  ),
+}));
+
+const DEALS = "6f1c2a3b-4d5e-4f60-8a7b-9c0d1e2f3a4b";
+const NAME = "11111111-2222-4333-8444-555555555555";
+const STAGE = "22222222-3333-4444-8555-666666666666";
+const AMOUNT = "33333333-4444-4555-8666-777777777777";
+const COMPANY = "44444444-5555-4666-8777-888888888888";
+const HOST = "55555555-6666-4777-8888-999999999999";
+
+const column = (
+  id: string,
+  label: string,
+  type: ColumnDef["type"],
+  extra: Partial<ColumnDef> = {},
+) =>
+  ({
+    id,
+    label,
+    type,
+    nullable: true,
+    default: null,
+    options: [],
+    archived: false,
+    ...extra,
+  }) as ColumnDef;
+
+const stage = column(STAGE, "Stage", "single_select", {
+  options: [
+    { id: "won", label: "Won", archived: false },
+    { id: "lost", label: "Lost", archived: false },
+  ],
+});
+const deals = {
+  id: DEALS,
+  name: "Deals",
+  icon: null,
+  columns: [
+    column(NAME, "Name", "text"),
+    stage,
+    column(AMOUNT, "Amount", "number"),
+    column(COMPANY, "Company", "link", { link_table_id: HOST }),
+  ],
+  can_edit: false,
+  can_manage: false,
+} as unknown as TableRead;
+
+const deal = (id: string, name: string, stageId: string, amount: number): RecordRead => ({
+  id,
+  table_id: DEALS,
+  external_id: null,
+  schema_version: 1,
+  values: { [NAME]: name, [STAGE]: stageId, [AMOUNT]: amount },
+  revision: 1,
+  created_at: "2026-12-01T00:00:00Z",
+});
+const records = [
+  deal("d1", "Renewal", "won", 100),
+  deal("d2", "Upsell", "won", 50),
+  deal("d3", "Pilot", "lost", 20),
+];
+
+function wrapper({ children }: { children: ReactNode }) {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  return <QueryClientProvider client={client}>{children}</QueryClientProvider>;
+}
+
+function document(content: string) {
+  return render(
+    <TableDirectiveFences recordId="r1">
+      <MarkdownContent content={content} />
+    </TableDirectiveFences>,
+    { wrapper },
+  );
+}
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  vi.mocked(apiClient.get).mockImplementation(((url: string) => {
+    if (url === `/tables/${DEALS}`) return Promise.resolve(deals);
+    if (url === `/tables/${DEALS}/views`) return Promise.resolve({ items: [], total: 0 });
+    if (url === "/tables") return Promise.resolve({ items: [deals], total: 1 });
+    return Promise.reject(new Error(`unexpected GET ${url}`));
+  }) as never);
+  vi.mocked(apiClient.post).mockResolvedValue({
+    items: records,
+    skip: 0,
+    limit: 10,
+    has_more: false,
+  });
+});
+
+describe("chartRows", () => {
+  const label = (value: unknown) => (Array.isArray(value) ? String(value[0]) : String(value ?? ""));
+
+  it("counts records per group, the largest first", () => {
+    expect(chartRows(records, stage, null, label, "Other")).toEqual([
+      { group: "won", value: 2 },
+      { group: "lost", value: 1 },
+    ]);
+  });
+
+  it("sums a number column per group and counts a multi-select under each option", () => {
+    const tagged = { ...records[0]!, values: { [STAGE]: ["won", "lost"], [AMOUNT]: 7 } };
+    const amount = column(AMOUNT, "Amount", "number");
+    expect(chartRows([tagged], stage, amount, label, "Other")).toEqual([
+      { group: "won", value: 7 },
+      { group: "lost", value: 7 },
+    ]);
+  });
+
+  it("folds the tail past twelve groups into one", () => {
+    const many = Array.from({ length: 15 }, (_, index) =>
+      deal(`d${index}`, "x", `s${String(index).padStart(2, "0")}`, index),
+    );
+    const rows = chartRows(many, stage, null, label, "Other");
+    expect(rows).toHaveLength(12);
+    expect(rows.at(-1)).toEqual({ group: "Other", value: 4 });
+  });
+
+  it("orders dates by their own order", () => {
+    const due = column(STAGE, "Due", "date");
+    const dated = ["2026-03-01", "2026-01-01", "2026-03-01"].map((day, index) => ({
+      ...deal(`d${index}`, "x", "won", 1),
+      values: { [STAGE]: day },
+    }));
+    expect(chartRows(dated, due, null, label, "Other").map((row) => row.group)).toEqual([
+      "2026-01-01",
+      "2026-03-01",
+    ]);
+  });
+});
+
+describe("a record document's blocks", () => {
+  it("draws a linked view's rows, narrowed to the records linking to this page", async () => {
+    document(`Before\n\n\`\`\`table-view\ntable: ${DEALS}\nlinks-here: ${COMPANY}\n\`\`\`\n`);
+    expect(await screen.findByText("Renewal")).toBeTruthy();
+    expect(screen.getByText("Deals")).toBeTruthy();
+    expect(apiClient.post).toHaveBeenCalledWith(`/tables/${DEALS}/records/query`, {
+      filters: [{ column_id: COMPANY, op: "contains", value: "r1" }],
+      sort: { by: "created_at", direction: "asc" },
+      search: null,
+      limit: 10,
+    });
+  });
+
+  it("shows a placeholder, not the table, to a reader who may not open it", async () => {
+    vi.mocked(apiClient.get).mockRejectedValue(new ApiError(404, "Table not found", {}));
+    document(`\`\`\`table-view\ntable: ${DEALS}\n\`\`\`\n`);
+    expect(await screen.findByText(/a table you cannot open/i)).toBeTruthy();
+    expect(screen.queryByText("Deals")).toBeNull();
+  });
+
+  it("draws a chart of the table's records", async () => {
+    document(`\`\`\`table-chart\ntable: ${DEALS}\ngroup: ${STAGE}\nvalue: ${AMOUNT}\n\`\`\`\n`);
+    expect((await screen.findByTestId("chart")).textContent).toBe(
+      "Amount by Stage: Won=150, Lost=20",
+    );
+    expect(apiClient.post).toHaveBeenCalledWith(`/tables/${DEALS}/records/query`, {
+      columns: [STAGE, AMOUNT],
+      skip: 0,
+      limit: 100,
+    });
+  });
+
+  it("leaves an unknown or malformed block as the code it was written as", async () => {
+    document("```table-board\ntable: x\n```\n\n```table-view\nlayout: list\n```\n");
+    expect(await screen.findByText(/table: x/)).toBeTruthy();
+    expect(screen.getByText(/layout: list/)).toBeTruthy();
+    expect(apiClient.get).not.toHaveBeenCalled();
+  });
+});
+
+describe("the / menu's live blocks", () => {
+  function Editor() {
+    const [value, setValue] = useState("");
+    return (
+      <>
+        <MarkdownInput
+          id="doc"
+          aria-label="Document"
+          tableId={HOST}
+          value={value}
+          onValueChange={setValue}
+          onImageInserted={setValue}
+        />
+        <output data-testid="value">{value}</output>
+      </>
+    );
+  }
+
+  it("writes a linked view described in its picker", async () => {
+    render(<Editor />, { wrapper });
+    await userEvent.type(screen.getByRole("textbox", { name: "Document" }), "/linked");
+    await userEvent.click(screen.getByRole("button", { name: "Linked view of a table" }));
+    await userEvent.selectOptions(await screen.findByLabelText("Table"), DEALS);
+    await userEvent.selectOptions(screen.getByLabelText("Show as"), "board");
+    await userEvent.click(await screen.findByLabelText(/only records whose company links/i));
+    await userEvent.click(screen.getByRole("button", { name: "Insert" }));
+    await waitFor(() =>
+      expect(screen.getByTestId("value").textContent).toBe(
+        `\`\`\`table-view\ntable: ${DEALS}\nlayout: board\nlinks-here: ${COMPANY}\n\`\`\`\n`,
+      ),
+    );
+  });
+
+  it("mentions a record found by search, inline", async () => {
+    render(<Editor />, { wrapper });
+    await userEvent.type(screen.getByRole("textbox", { name: "Document" }), "/mention");
+    await userEvent.click(screen.getByRole("button", { name: "Mention a record" }));
+    await userEvent.selectOptions(await screen.findByLabelText("Table"), DEALS);
+    await userEvent.click(await screen.findByRole("button", { name: "Upsell" }));
+    await waitFor(() =>
+      expect(screen.getByTestId("value").textContent).toBe(`[Upsell](/tables/${DEALS}/records/d2)`),
+    );
+  });
+
+  it("writes a chart that sums a number column", async () => {
+    render(<Editor />, { wrapper });
+    await userEvent.type(screen.getByRole("textbox", { name: "Document" }), "/chart");
+    await userEvent.click(screen.getByRole("button", { name: "Chart from a table" }));
+    await userEvent.selectOptions(await screen.findByLabelText("Table"), DEALS);
+    await userEvent.selectOptions(await screen.findByLabelText("Group by"), STAGE);
+    await userEvent.selectOptions(screen.getByLabelText("Measure"), AMOUNT);
+    await userEvent.click(screen.getByRole("button", { name: "Insert" }));
+    await waitFor(() =>
+      expect(screen.getByTestId("value").textContent).toBe(
+        `\`\`\`table-chart\ntable: ${DEALS}\ntype: bar\ngroup: ${STAGE}\nvalue: ${AMOUNT}\n\`\`\`\n`,
+      ),
+    );
+  });
+});

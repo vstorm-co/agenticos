@@ -14643,7 +14643,10 @@
         "table": "Bảng",
         "image": "Hình ảnh",
         "video": "Video",
-        "link": "Liên kết"
+        "link": "Liên kết",
+        "linkedView": "Chế độ xem bảng liên kết",
+        "chart": "Biểu đồ từ bảng",
+        "mention": "Nhắc đến một bản ghi"
       },
       "write": "Ghi",
       "preview": "Xem trước",
@@ -14751,6 +14754,54 @@
       "empty": "Không có kết quả",
       "clear": "Xoá lựa chọn",
       "unavailable": "Không khả dụng"
+    },
+    "directives": {
+      "open": "Mở",
+      "unreadable": "Đây là một bảng bạn không thể mở.",
+      "noRows": "Không có bản ghi để hiển thị",
+      "untitled": "Chưa đặt tên",
+      "firstRows": "{count, plural, other {# bản ghi đầu tiên. Mở bảng để xem phần còn lại.}}",
+      "chartSum": "{value} theo {group}",
+      "chartCount": "Bản ghi theo {group}",
+      "empty": "Trống",
+      "other": "Khác",
+      "records": "Bản ghi",
+      "columnGone": "Một cột mà biểu đồ này đọc đã bị xóa hoặc lưu trữ.",
+      "chartFirst": "Vẽ từ {count} bản ghi đầu tiên.",
+      "picker": {
+        "title": {
+          "view": "Chế độ xem bảng liên kết",
+          "chart": "Biểu đồ từ bảng",
+          "mention": "Nhắc đến một bản ghi"
+        },
+        "table": "Bảng",
+        "chooseTable": "Chọn một bảng",
+        "record": "Bản ghi",
+        "searchRecords": "Tìm bản ghi",
+        "noRecords": "Không có bản ghi phù hợp",
+        "view": "Chế độ xem đã lưu",
+        "allRecords": "Tất cả bản ghi",
+        "layout": "Hiển thị dạng",
+        "layouts": {
+          "table": "Bảng",
+          "list": "Danh sách",
+          "board": "Bảng Kanban",
+          "calendar": "Lịch"
+        },
+        "linksHere": "Chỉ các bản ghi có {column} liên kết đến trang này",
+        "chartType": "Biểu đồ",
+        "chartTypes": {
+          "bar": "Cột",
+          "line": "Đường",
+          "pie": "Tròn"
+        },
+        "groupBy": "Nhóm theo",
+        "measure": "Số đo",
+        "countRecords": "Đếm bản ghi",
+        "sumOf": "Tổng {column}",
+        "chartTitle": "Tiêu đề (tùy chọn)",
+        "insert": "Chèn"
+      }
     }
   },
   "groups": {

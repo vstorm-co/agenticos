@@ -12,12 +12,16 @@ import {
   ImagePlus,
   Video,
   Link2,
+  Rows3,
+  ChartColumn,
+  AtSign,
 } from "lucide-react";
 import { TableIcon as Table2 } from "@/components/icons/product-icons";
 import { useTranslations } from "next-intl";
 import { Textarea } from "@/components/ui";
 import { discardTableImage } from "@/lib/tables-api";
 import { markdownCaret } from "./markdown-caret";
+import { DirectivePicker, type PickedBlock } from "./directives/directive-picker";
 import { useTableImageUpload } from "@/hooks/use-table-image-upload";
 
 const BLOCKS = [
@@ -32,7 +36,13 @@ const BLOCKS = [
   { key: "image", icon: ImagePlus, body: "![](https://)" },
   { key: "video", icon: Video, body: "[Video](https://example.com/video.mp4)" },
   { key: "link", icon: Link2, body: "[](https://)" },
+  // Live blocks: each opens a picker, which writes the block it describes.
+  { key: "linkedView", icon: Rows3, pick: "view" },
+  { key: "chart", icon: ChartColumn, pick: "chart" },
+  { key: "mention", icon: AtSign, pick: "mention" },
 ] as const;
+
+type Block = (typeof BLOCKS)[number];
 
 type Slash = { start: number; end: number; query: string };
 
@@ -57,6 +67,8 @@ export function MarkdownInput({
 }) {
   const t = useTranslations("tables.markdown");
   const [slash, setSlash] = useState<Slash | null>(null);
+  // A live block being described, and where its `/` was typed.
+  const [picking, setPicking] = useState<{ kind: PickedBlock; at: Slash } | null>(null);
   const [active, setActive] = useState(0);
   const [position, setPosition] = useState({ top: 56, left: 16 });
   const [uploading, setUploading] = useState(false);
@@ -97,8 +109,26 @@ export function MarkdownInput({
       input.current?.setSelectionRange(caret, caret);
     });
   };
+  const choose = (block: Block, at: Slash) => {
+    if ("pick" in block) {
+      setSlash(null);
+      setPicking({ kind: block.pick, at });
+    } else insertBlock(block.body, at);
+  };
   return (
     <div className="relative flex min-h-0 flex-1 flex-col">
+      {picking && (
+        <DirectivePicker
+          kind={picking.kind}
+          hostTableId={tableId}
+          onClose={() => setPicking(null)}
+          onInsert={(text) => {
+            // A block stands on its own lines; a mention sits in the sentence.
+            insertBlock(picking.kind === "mention" ? text : `${text}\n`, picking.at);
+            setPicking(null);
+          }}
+        />
+      )}
       <Textarea
         {...props}
         ref={input}
@@ -128,7 +158,7 @@ export function MarkdownInput({
             );
           } else if (event.key === "Enter" && !event.nativeEvent.isComposing && matches[active]) {
             event.preventDefault();
-            insertBlock(matches[active].body, slash);
+            choose(matches[active], slash);
           }
         }}
         onPaste={async (event) => {
@@ -195,9 +225,9 @@ export function MarkdownInput({
           className="bg-popover absolute z-20 max-h-72 w-64 overflow-y-auto rounded-xl border p-1.5 shadow-lg"
         >
           <p className="text-muted-foreground px-2 py-1.5 text-xs">{t("insertBlock")}</p>
-          {matches.map(({ key, body, icon: Icon }, index) => (
+          {matches.map((block, index) => (
             <div
-              key={key}
+              key={block.key}
               id={`${props.id}-block-${index}`}
               role="option"
               aria-selected={active === index}
@@ -207,10 +237,10 @@ export function MarkdownInput({
                 tabIndex={-1}
                 className={`flex w-full items-center gap-2.5 rounded-md px-3 py-2 text-left text-sm ${active === index ? "bg-accent" : "hover:bg-accent"}`}
                 onMouseDown={(event) => event.preventDefault()}
-                onClick={() => insertBlock(body, slash)}
+                onClick={() => choose(block, slash)}
               >
-                <Icon className="text-muted-foreground size-4 shrink-0" aria-hidden />
-                {t(`blocks.${key}`)}
+                <block.icon className="text-muted-foreground size-4 shrink-0" aria-hidden />
+                {t(`blocks.${block.key}`)}
               </button>
             </div>
           ))}

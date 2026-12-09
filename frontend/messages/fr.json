@@ -13970,7 +13970,10 @@
         "table": "Table",
         "image": "Image",
         "video": "Vidéo",
-        "link": "Lien"
+        "link": "Lien",
+        "linkedView": "Vue liée d’une table",
+        "chart": "Graphique d’une table",
+        "mention": "Mentionner un enregistrement"
       },
       "write": "Écrire",
       "preview": "Aperçu",
@@ -14078,6 +14081,54 @@
       "empty": "Aucun résultat",
       "clear": "Effacer la sélection",
       "unavailable": "Indisponible"
+    },
+    "directives": {
+      "open": "Ouvrir",
+      "unreadable": "Une table que vous ne pouvez pas ouvrir se trouve ici.",
+      "noRows": "Aucun enregistrement à afficher",
+      "untitled": "Sans titre",
+      "firstRows": "{count, plural, one {Le premier enregistrement. Ouvrez la table pour le reste.} other {Les # premiers enregistrements. Ouvrez la table pour le reste.}}",
+      "chartSum": "{value} par {group}",
+      "chartCount": "Enregistrements par {group}",
+      "empty": "Vide",
+      "other": "Autres",
+      "records": "Enregistrements",
+      "columnGone": "Une colonne lue par ce graphique a disparu ou est archivée.",
+      "chartFirst": "Tiré des {count} premiers enregistrements.",
+      "picker": {
+        "title": {
+          "view": "Vue liée d’une table",
+          "chart": "Graphique d’une table",
+          "mention": "Mentionner un enregistrement"
+        },
+        "table": "Table",
+        "chooseTable": "Choisir une table",
+        "record": "Enregistrement",
+        "searchRecords": "Rechercher des enregistrements",
+        "noRecords": "Aucun enregistrement ne correspond",
+        "view": "Vue enregistrée",
+        "allRecords": "Tous les enregistrements",
+        "layout": "Afficher comme",
+        "layouts": {
+          "table": "Table",
+          "list": "Liste",
+          "board": "Tableau",
+          "calendar": "Calendrier"
+        },
+        "linksHere": "Seulement les enregistrements dont {column} pointe vers cette page",
+        "chartType": "Graphique",
+        "chartTypes": {
+          "bar": "Barres",
+          "line": "Ligne",
+          "pie": "Secteurs"
+        },
+        "groupBy": "Regrouper par",
+        "measure": "Mesure",
+        "countRecords": "Compter les enregistrements",
+        "sumOf": "Somme de {column}",
+        "chartTitle": "Titre (facultatif)",
+        "insert": "Insérer"
+      }
     }
   },
   "groups": {

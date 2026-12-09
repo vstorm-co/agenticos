@@ -454,6 +454,36 @@ table. A notification links to its comment, which the page scrolls to and marks.
 **Restore** puts an earlier revision back after asking. **Linked from** lists the
 records of other tables that link here and the projects that hold the table.
 
+### Live blocks in a document { #document-blocks }
+
+Typing `/` at the start of a line in a document offers three live blocks beside headings,
+lists and the rest. **Linked view of a table** shows another table's rows as a table, a
+list, a board or a calendar, optionally through one of its saved views and only for the
+records whose link column points at this record. **Chart from a table** counts that
+table's records, or sums one of its number columns, per value of another column.
+**Mention a record** puts a link to a record's page into the sentence.
+
+````text
+```table-view
+table: <table id>
+view: <saved view id>
+layout: board
+links-here: <link column id>
+limit: 10
+```
+````
+
+The document stays Markdown. A view or a chart is a fenced block in the language
+`table-view` or `table-chart`, one `key: value` per line, so an agent or the API can
+write one as well. A chart takes `table`, `group`, an optional number column `value`
+(counted without one), `type` (`bar`, `line` or `pie`) and `title`.
+
+Each block is read with the reader's own access and refreshed while the page stays open.
+A reader who may not open its table sees that a table is there, not its name or rows. A
+block the console does not know, or one with a key it does not know, shows as the code
+it was written as. A chart reads at most 500 records and draws twelve groups, adding the
+rest up as one.
+
 ### Import and export { #import-and-export }
 
 Map each table column, including **External id**, only once during CSV import. Duplicate targets are marked and block import until you choose another target or skip one of the file columns.

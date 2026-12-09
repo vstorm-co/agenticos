@@ -14682,7 +14682,10 @@
         "table": "Table",
         "image": "Image",
         "video": "Video",
-        "link": "Link"
+        "link": "Link",
+        "linkedView": "Linked view of a table",
+        "chart": "Chart from a table",
+        "mention": "Mention a record"
       },
       "write": "Write",
       "preview": "Preview",
@@ -14790,6 +14793,54 @@
       "empty": "No matches",
       "clear": "Clear selection",
       "unavailable": "Unavailable"
+    },
+    "directives": {
+      "open": "Open",
+      "unreadable": "A table you cannot open is shown here.",
+      "noRows": "No records to show",
+      "untitled": "Untitled",
+      "firstRows": "{count, plural, one {The first # record. Open the table for the rest.} other {The first # records. Open the table for the rest.}}",
+      "chartSum": "{value} by {group}",
+      "chartCount": "Records by {group}",
+      "empty": "Empty",
+      "other": "Other",
+      "records": "Records",
+      "columnGone": "A column this chart reads is gone or archived.",
+      "chartFirst": "Drawn from the first {count} records.",
+      "picker": {
+        "title": {
+          "view": "Linked view of a table",
+          "chart": "Chart from a table",
+          "mention": "Mention a record"
+        },
+        "table": "Table",
+        "chooseTable": "Choose a table",
+        "record": "Record",
+        "searchRecords": "Search records",
+        "noRecords": "No records match",
+        "view": "Saved view",
+        "allRecords": "All records",
+        "layout": "Show as",
+        "layouts": {
+          "table": "Table",
+          "list": "List",
+          "board": "Board",
+          "calendar": "Calendar"
+        },
+        "linksHere": "Only records whose {column} links to this page",
+        "chartType": "Chart",
+        "chartTypes": {
+          "bar": "Bars",
+          "line": "Line",
+          "pie": "Pie"
+        },
+        "groupBy": "Group by",
+        "measure": "Measure",
+        "countRecords": "Count records",
+        "sumOf": "Sum of {column}",
+        "chartTitle": "Title (optional)",
+        "insert": "Insert"
+      }
     }
   },
   "groups": {

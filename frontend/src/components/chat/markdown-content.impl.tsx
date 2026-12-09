@@ -1,6 +1,14 @@
 "use client";
 
-import { Children, isValidElement, memo, useLayoutEffect, useMemo, useRef } from "react";
+import {
+  Children,
+  isValidElement,
+  memo,
+  useContext,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+} from "react";
 import type { Components, Options } from "react-markdown";
 import ReactMarkdown, { defaultUrlTransform } from "react-markdown";
 import remarkGfm from "remark-gfm";
@@ -24,6 +32,7 @@ import { useAnswerInfo } from "./answer-context";
 import { CollapsibleBlock } from "./collapsible-block";
 import { CitationMark, DiffFence, MarkdownStreaming, MermaidDiagram } from "./markdown-extras";
 import { LinkFavicon } from "./link-favicon";
+import { MarkdownFences } from "./markdown-fences";
 import { MarkdownQuote } from "./markdown-quote";
 import { MarkdownTable } from "./markdown-table";
 import { TurnFileLink } from "./turn-file-links";
@@ -229,6 +238,7 @@ export const MarkdownContent = memo(function MarkdownContent({
   // sat invisible and then appeared at once when the turn ended.
   // Each renderer drops `node`, the hast element react-markdown passes along:
   // spread onto a DOM element it became `node="[object Object]"` on every tag.
+  const fences = useContext(MarkdownFences);
   const components = useMemo<Components>(
     () => ({
       pre({ children, node: _node, ...props }) {
@@ -245,6 +255,8 @@ export const MarkdownContent = memo(function MarkdownContent({
         }>;
         const codeContent = textOf(codeElement?.props?.children);
         const lang = languageLabel(codeElement?.props?.className);
+        const fenced = lang ? fences[lang]?.(codeContent) : null;
+        if (fenced) return fenced;
         if (lang === "mermaid") {
           return <MermaidDiagram source={codeContent} />;
         }
@@ -532,7 +544,7 @@ export const MarkdownContent = memo(function MarkdownContent({
         return <hr className="border-foreground/10 my-4" {...props} />;
       },
     }),
-    [t, bareCode, inertImages, inertLinks, documentMedia, citable, organizationId, surface],
+    [t, bareCode, inertImages, inertLinks, documentMedia, citable, organizationId, surface, fences],
   );
 
   return (

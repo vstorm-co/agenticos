@@ -14566,7 +14566,10 @@
         "table": "Tabela",
         "image": "Imagem",
         "video": "Vídeo",
-        "link": "Link"
+        "link": "Link",
+        "linkedView": "Visualização vinculada de uma tabela",
+        "chart": "Gráfico de uma tabela",
+        "mention": "Mencionar um registro"
       },
       "write": "Escrever",
       "preview": "Pré-visualizar",
@@ -14674,6 +14677,54 @@
       "empty": "Nenhum resultado",
       "clear": "Limpar seleção",
       "unavailable": "Indisponível"
+    },
+    "directives": {
+      "open": "Abrir",
+      "unreadable": "Aqui há uma tabela que você não pode abrir.",
+      "noRows": "Nenhum registro para mostrar",
+      "untitled": "Sem título",
+      "firstRows": "{count, plural, one {O primeiro registro. Abra a tabela para ver o resto.} other {Os # primeiros registros. Abra a tabela para ver o resto.}}",
+      "chartSum": "{value} por {group}",
+      "chartCount": "Registros por {group}",
+      "empty": "Vazio",
+      "other": "Outros",
+      "records": "Registros",
+      "columnGone": "Uma coluna que este gráfico lê foi removida ou arquivada.",
+      "chartFirst": "Feito a partir dos primeiros {count} registros.",
+      "picker": {
+        "title": {
+          "view": "Visualização vinculada de uma tabela",
+          "chart": "Gráfico de uma tabela",
+          "mention": "Mencionar um registro"
+        },
+        "table": "Tabela",
+        "chooseTable": "Escolha uma tabela",
+        "record": "Registro",
+        "searchRecords": "Buscar registros",
+        "noRecords": "Nenhum registro encontrado",
+        "view": "Visualização salva",
+        "allRecords": "Todos os registros",
+        "layout": "Mostrar como",
+        "layouts": {
+          "table": "Tabela",
+          "list": "Lista",
+          "board": "Quadro",
+          "calendar": "Calendário"
+        },
+        "linksHere": "Só registros cuja {column} aponta para esta página",
+        "chartType": "Gráfico",
+        "chartTypes": {
+          "bar": "Barras",
+          "line": "Linha",
+          "pie": "Pizza"
+        },
+        "groupBy": "Agrupar por",
+        "measure": "Medida",
+        "countRecords": "Contar registros",
+        "sumOf": "Soma de {column}",
+        "chartTitle": "Título (opcional)",
+        "insert": "Inserir"
+      }
     }
   },
   "groups": {

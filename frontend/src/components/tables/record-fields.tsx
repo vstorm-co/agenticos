@@ -17,6 +17,7 @@ import { useTableViewStore } from "@/stores";
 import type { RecordConflict } from "@/stores/table-view-store";
 import type { CellValue, ColumnDef, RecordRead } from "@/types/tables";
 import { ColumnTypeIcon } from "./column-type-icon";
+import { TableDirectiveFences } from "./directives/directive-fences";
 import { DocumentProperties } from "./document-properties";
 import { RecordCellEditor } from "./record-cell-editor";
 import { RecordConflictNow } from "./record-conflict-now";
@@ -201,7 +202,7 @@ export function RecordFieldList({
     .toSorted((a, b) => Number(a.type === "rich_text") - Number(b.type === "rich_text"));
   const documentIndex = detailColumns.findIndex((column) => column.type === "rich_text");
   return (
-    <>
+    <TableDirectiveFences recordId={record.id}>
       {detailColumns.map((column, index) => {
         // Keyed per record *and* field: two fields of the same record can
         // each be mid-write, and one landing (or one refusing) must not
@@ -277,6 +278,6 @@ export function RecordFieldList({
         );
       })}
       {documentIndex < 0 && <DocumentProperties metadata={record} />}
-    </>
+    </TableDirectiveFences>
   );
 }

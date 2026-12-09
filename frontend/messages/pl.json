@@ -15467,7 +15467,10 @@
         "table": "Tabela",
         "image": "Zdjęcie",
         "video": "Wideo",
-        "link": "Link"
+        "link": "Link",
+        "linkedView": "Widok połączonej tabeli",
+        "chart": "Wykres z tabeli",
+        "mention": "Wspomnij rekord"
       },
       "write": "Pisz",
       "preview": "Podgląd",
@@ -15575,6 +15578,54 @@
       "empty": "Brak wyników",
       "clear": "Wyczyść wybór",
       "unavailable": "Niedostępne"
+    },
+    "directives": {
+      "open": "Otwórz",
+      "unreadable": "Tu jest tabela, której nie możesz otworzyć.",
+      "noRows": "Brak rekordów do pokazania",
+      "untitled": "Bez nazwy",
+      "firstRows": "{count, plural, one {Pierwszy # rekord. Resztę zobaczysz w tabeli.} few {Pierwsze # rekordy. Resztę zobaczysz w tabeli.} many {Pierwszych # rekordów. Resztę zobaczysz w tabeli.} other {Pierwsze # rekordy. Resztę zobaczysz w tabeli.}}",
+      "chartSum": "{value} według {group}",
+      "chartCount": "Rekordy według {group}",
+      "empty": "Puste",
+      "other": "Inne",
+      "records": "Rekordy",
+      "columnGone": "Kolumny, z której czyta ten wykres, już nie ma albo jest zarchiwizowana.",
+      "chartFirst": "Na podstawie pierwszych {count} rekordów.",
+      "picker": {
+        "title": {
+          "view": "Widok połączonej tabeli",
+          "chart": "Wykres z tabeli",
+          "mention": "Wspomnij rekord"
+        },
+        "table": "Tabela",
+        "chooseTable": "Wybierz tabelę",
+        "record": "Rekord",
+        "searchRecords": "Szukaj rekordów",
+        "noRecords": "Brak pasujących rekordów",
+        "view": "Zapisany widok",
+        "allRecords": "Wszystkie rekordy",
+        "layout": "Pokaż jako",
+        "layouts": {
+          "table": "Tabela",
+          "list": "Lista",
+          "board": "Tablica",
+          "calendar": "Kalendarz"
+        },
+        "linksHere": "Tylko rekordy, których {column} linkuje do tej strony",
+        "chartType": "Wykres",
+        "chartTypes": {
+          "bar": "Słupkowy",
+          "line": "Liniowy",
+          "pie": "Kołowy"
+        },
+        "groupBy": "Grupuj według",
+        "measure": "Miara",
+        "countRecords": "Liczba rekordów",
+        "sumOf": "Suma {column}",
+        "chartTitle": "Tytuł (opcjonalnie)",
+        "insert": "Wstaw"
+      }
     }
   },
   "groups": {
