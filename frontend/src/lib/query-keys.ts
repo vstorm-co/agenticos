@@ -567,6 +567,14 @@ export const qk = {
     summary: (scope: string, from: string, to: string) =>
       ["ratings", "summary", scope, from, to] as const,
   },
+  moderation: {
+    /** Keyed on the organization: reports and blocks belong to one. */
+    reports: (org: string | null, status: string) =>
+      ["moderation", org, "reports", status] as const,
+    allReports: (org: string | null) => ["moderation", org, "reports"] as const,
+    blocks: (org: string | null) => ["moderation", org, "blocks"] as const,
+    aiProcessing: (org: string | null) => ["moderation", org, "ai-processing"] as const,
+  },
   dashboard: {
     /** One card, one query: the three shared_with_me counts travel together. */
     sharedWithMe: () => ["dashboard", "shared-with-me"] as const,

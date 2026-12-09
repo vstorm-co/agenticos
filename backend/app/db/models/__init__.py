@@ -236,8 +236,11 @@ from app.db.models.virtual_table_trigger import (
 )
 from app.db.models.artifact_share_request import ArtifactShareRequest
 from app.db.models.channel_binding_request import ChannelBindingRequest
+from app.db.models.content_report import ContentReport, MemberBlock
 
 __all__ = [
+    "ContentReport",
+    "MemberBlock",
     "ConversationEnvironment",
     "ConversationEnvironmentDriver",
     "ProjectResource",

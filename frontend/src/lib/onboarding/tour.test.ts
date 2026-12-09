@@ -103,6 +103,7 @@ const ORG_STEPS = [
   "org-voice",
   "org-assistant",
   "org-system-agents",
+  "org-reports",
   "org-members",
   "org-roles",
 ];
@@ -556,6 +557,7 @@ describe("stepsForPage", () => {
       "proactivity",
       "voice",
       "assistant",
+      "reports",
       "members",
     ]) {
       expect(steps.find((step) => step.id === `org-${section}`)?.activate).toBe(
@@ -578,6 +580,7 @@ describe("stepsForPage", () => {
       "org-proactivity",
       "org-proactivity-model",
       "org-system-agents",
+      "org-reports",
       "org-members",
       "org-roles",
     ]);

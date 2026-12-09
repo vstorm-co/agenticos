@@ -3121,6 +3121,43 @@
       "diagram": "Sơ đồ",
       "showSource": "Hiện mã nguồn",
       "openSource": "Mở trong nguồn"
+    },
+    "moderation": {
+      "report": "Báo cáo",
+      "titleMember": "Báo cáo tin nhắn này",
+      "titleAgent": "Báo cáo câu trả lời này",
+      "description": "Những người quản lý thành viên trong tổ chức này sẽ xem xét. Người bị báo cáo không biết ai đã báo cáo họ.",
+      "reasonLabel": "Có vấn đề gì?",
+      "reasons": {
+        "offensive": "Xúc phạm",
+        "harassment": "Quấy rối",
+        "harmful": "Có hại hoặc nguy hiểm",
+        "spam": "Spam",
+        "other": "Lý do khác"
+      },
+      "noteLabel": "Chi tiết",
+      "blockAuthor": "Chặn {name}",
+      "submit": "Gửi báo cáo",
+      "reported": "Đã báo cáo. Cảm ơn bạn.",
+      "reportedAndBlocked": "Đã báo cáo và đã chặn {name}.",
+      "reportFailed": "Không gửi được báo cáo.",
+      "hiddenBlocked": "Tin nhắn từ một thành viên bạn đã chặn.",
+      "showAnyway": "Hiện",
+      "reasonPlaceholder": "Chọn lý do",
+      "noteHint": "Không bắt buộc. Chỉ người xem xét báo cáo mới thấy.",
+      "blockHint": "Tin nhắn của người này sẽ bị ẩn với bạn trong tổ chức này. Họ không được thông báo."
+    },
+    "aiConsent": {
+      "title": "Tin nhắn của bạn được AI xử lý",
+      "body": "Nội dung bạn viết trong các cuộc trò chuyện và tệp bạn đính kèm được gửi tới các nhà cung cấp AI sau để agent có thể trả lời:",
+      "noProviders": "Tổ chức này chưa cấu hình provider AI nào.",
+      "notSold": "Họ chỉ xử lý dữ liệu để trả lời bạn. Tổ chức của bạn quản lý dữ liệu này; bạn có thể xóa các cuộc trò chuyện và tài khoản trong Cài đặt.",
+      "agree": "Đồng ý và tiếp tục",
+      "failed": "Không lưu được câu trả lời của bạn.",
+      "checking": "Đang kiểm tra sự đồng ý xử lý bằng AI của bạn…",
+      "loadFailed": "Không thể kiểm tra bạn đã đồng ý xử lý bằng AI hay chưa.",
+      "retry": "Thử lại",
+      "required": "Hãy đồng ý xử lý bằng AI bên dưới trước khi gửi."
     }
   },
   "common": {
@@ -5563,7 +5600,8 @@
     "developerAccess": "API & MCP",
     "subscriptions": "Thuê bao",
     "eventSources": "Nguồn sự kiện",
-    "more": "Thêm"
+    "more": "Thêm",
+    "reports": "Báo cáo"
   },
   "navigation": {
     "dashboard": "Bảng điều khiển",
@@ -7055,6 +7093,10 @@
       "channels-mattermost-setup": {
         "title": "Chọn cách kết nối vật chất gần nhất",
         "body": "Dùng một hiệu bài robot đã có hoặc cài đặt bổ sung Vật Chất Hầu hết để tạo và kết nối robot từ máy chủ của bạn."
+      },
+      "org-reports": {
+        "title": "Tin nhắn bị báo cáo",
+        "body": "Tin nhắn mà thành viên đã báo cáo trong các cuộc trò chuyện. Bỏ qua báo cáo hoặc xóa tin nhắn cho mọi người."
       }
     },
     "chooseLanguage": "Ngôn ngữ",
@@ -9354,7 +9396,9 @@
       "prefChannelBindingRequested": "Đóng kết yêu cầu",
       "prefChannelBindingRequestedTrigger": "Ai đó yêu cầu trói một đặc vụ vào một đường kẻ công khai, thay đổi môi trường hoặc nâng sự tạm dừng của nó, gửi cho những người quản lý kênh truyền thông.",
       "prefChannelBindingDecided": "Đóng kết quyết định",
-      "prefChannelBindingDecidedTrigger": "Một nhà quản trị chấp nhận hoặc từ chối yêu cầu của bạn về một đường dây công cộng."
+      "prefChannelBindingDecidedTrigger": "Một nhà quản trị chấp nhận hoặc từ chối yêu cầu của bạn về một đường dây công cộng.",
+      "prefContentReported": "Tin nhắn bị báo cáo",
+      "prefContentReportedTrigger": "Một thành viên báo cáo tin nhắn là không phù hợp. Gửi tới những người quản lý thành viên."
     },
     "skills": {
       "allCategories": "Tất cả danh mục",
@@ -30772,5 +30816,51 @@
       "watchFailing": "Mục theo dõi {name} thất bại ở lần kiểm tra gần nhất",
       "runsFailed": "{count, plural, other {# lượt chạy quy trình}} kết thúc với sự cố trong tuần này"
     }
+  },
+  "moderation": {
+    "reportsTitle": "Tin nhắn bị báo cáo",
+    "reportsDescription": "Tin nhắn mà thành viên báo cáo là không phù hợp. Gỡ tin nhắn để xóa với mọi người, hoặc bỏ qua báo cáo.",
+    "statusLabel": "Trạng thái",
+    "status": {
+      "open": "Đang mở",
+      "dismissed": "Đã bỏ qua",
+      "content_removed": "Đã gỡ"
+    },
+    "failedLoad": "Không tải được danh sách này.",
+    "empty": {
+      "open": "Không có báo cáo đang mở.",
+      "dismissed": "Không có báo cáo đã bỏ qua.",
+      "content_removed": "Không có tin nhắn đã gỡ."
+    },
+    "anAgent": "Một agent",
+    "formerMember": "Một cựu thành viên",
+    "authorBlocked": "Đã chặn tác giả",
+    "reportedBy": "{name} đã báo cáo · {ago}",
+    "dismiss": "Bỏ qua",
+    "removeMessage": "Gỡ tin nhắn",
+    "removeTitle": "Gỡ tin nhắn này?",
+    "removeDescription": "Tin nhắn bị xóa khỏi cuộc trò chuyện với mọi người và mọi báo cáo đang mở về nó sẽ được đóng. Không thể hoàn tác.",
+    "dismissed": "Đã bỏ qua báo cáo.",
+    "removed": "Đã gỡ tin nhắn.",
+    "decideFailed": "Không lưu được quyết định.",
+    "blockedTitle": "Thành viên đã chặn",
+    "blockedDescription": "Bạn không thấy tin nhắn từ những người bạn đã chặn trong tổ chức này. Họ không được thông báo.",
+    "noBlocked": "Bạn chưa chặn ai.",
+    "blockedOn": "{email} · đã chặn {ago}",
+    "unblock": "Bỏ chặn",
+    "unblocked": "Đã bỏ chặn {name}.",
+    "unblockFailed": "Không bỏ chặn được thành viên này.",
+    "reasons": {
+      "offensive": "Xúc phạm",
+      "harassment": "Quấy rối",
+      "harmful": "Có hại hoặc nguy hiểm",
+      "spam": "Spam",
+      "other": "Lý do khác"
+    },
+    "reportCount": "{count, plural, other {# báo cáo}}",
+    "emptyHint": "Khi thành viên báo cáo một tin nhắn, nó sẽ xuất hiện ở đây.",
+    "retry": "Thử lại",
+    "noteQuoted": "“{note}”",
+    "loadMore": "Tải thêm"
   }
 }

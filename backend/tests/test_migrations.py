@@ -1181,6 +1181,7 @@ def test_workflow_migrations_preserve_main_notification_types(table: str) -> Non
             "workflow_log_alert",
             "channel_binding_requested",
             "channel_binding_decided",
+            "content_reported",
             "workflow_input_requested",
         ):
             assert f"'{event}'" in definition

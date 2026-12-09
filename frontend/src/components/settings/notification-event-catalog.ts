@@ -189,4 +189,9 @@ export const PREFERENCE_EVENTS: readonly PreferenceEvent[] = [
     words: "prefChannelBindingDecided",
     channels: ["in_app", "email", "push"],
   },
+  {
+    eventType: "content_reported",
+    words: "prefContentReported",
+    channels: ["in_app", "email", "push"],
+  },
 ];

@@ -3148,6 +3148,43 @@
       "diagram": "Diagrama",
       "showSource": "Mostrar código",
       "openSource": "Abrir nas fontes"
+    },
+    "moderation": {
+      "report": "Denunciar",
+      "titleMember": "Denunciar esta mensagem",
+      "titleAgent": "Denunciar esta resposta",
+      "description": "As pessoas que gerem os membros desta organização vão analisá-la. A pessoa denunciada não sabe quem a denunciou.",
+      "reasonLabel": "Qual é o problema?",
+      "reasons": {
+        "offensive": "Ofensivo",
+        "harassment": "Assédio",
+        "harmful": "Nocivo ou perigoso",
+        "spam": "Spam",
+        "other": "Outro motivo"
+      },
+      "noteLabel": "Detalhes",
+      "blockAuthor": "Bloquear {name}",
+      "submit": "Enviar denúncia",
+      "reported": "Denunciado. Obrigado.",
+      "reportedAndBlocked": "Denunciado, e {name} foi bloqueado.",
+      "reportFailed": "Não foi possível enviar a denúncia.",
+      "hiddenBlocked": "Uma mensagem de um membro que bloqueou.",
+      "showAnyway": "Mostrar",
+      "reasonPlaceholder": "Escolha um motivo",
+      "noteHint": "Opcional. Só quem analisa as denúncias o vê.",
+      "blockHint": "As mensagens desta pessoa ficam ocultas para si nesta organização. Ela não é avisada."
+    },
+    "aiConsent": {
+      "title": "As suas mensagens são processadas por IA",
+      "body": "O que escreve nos chats e os ficheiros que anexa são enviados para estes fornecedores de IA para que os agents possam responder:",
+      "noProviders": "Esta organização ainda não configurou um fornecedor de IA.",
+      "notSold": "Processam-nos apenas para lhe responder. A sua organização controla estes dados; pode eliminar os chats e a conta nas Definições.",
+      "agree": "Concordar e continuar",
+      "failed": "Não foi possível guardar a sua resposta.",
+      "checking": "A verificar o seu consentimento para o processamento por IA…",
+      "loadFailed": "Não foi possível verificar se concordou com o processamento por IA.",
+      "retry": "Tentar novamente",
+      "required": "Aceite o processamento por IA abaixo antes de enviar."
     }
   },
   "approvalFeedback": {
@@ -5486,7 +5523,8 @@
     "developerAccess": "API e MCP",
     "subscriptions": "Assinaturas",
     "eventSources": "Fontes de eventos",
-    "more": "Mais"
+    "more": "Mais",
+    "reports": "Denúncias"
   },
   "navigation": {
     "dashboard": "Painel",
@@ -6978,6 +7016,10 @@
       "personal-integration-accounts": {
         "body": "Adicione, reconecte ou desconecte suas contas aqui. Você pode conectar várias contas do mesmo serviço.",
         "title": "Suas contas conectadas"
+      },
+      "org-reports": {
+        "title": "Mensagens denunciadas",
+        "body": "Mensagens que os membros denunciaram nos chats. Rejeite uma denúncia ou remova a mensagem para todos."
       }
     },
     "chooseLanguage": "Idioma",
@@ -9277,7 +9319,9 @@
       "prefChannelBindingRequested": "Solicitações de vínculo",
       "prefChannelBindingDecided": "Decisões sobre solicitações de vínculo",
       "prefChannelBindingDecidedTrigger": "Um administrador aprovou ou recusou sua solicitação sobre uma linha pública.",
-      "prefChannelBindingRequestedTrigger": "Alguém solicita vincular um agente a uma linha pública do WhatsApp, alterar seu ambiente ou retomar sua operação. A notificação é enviada a quem gerencia os canais."
+      "prefChannelBindingRequestedTrigger": "Alguém solicita vincular um agente a uma linha pública do WhatsApp, alterar seu ambiente ou retomar sua operação. A notificação é enviada a quem gerencia os canais.",
+      "prefContentReported": "Mensagens denunciadas",
+      "prefContentReportedTrigger": "Um membro denuncia uma mensagem como imprópria. Enviado a quem gere os membros."
     },
     "skills": {
       "allCategories": "Todas as categorias",
@@ -30656,5 +30700,51 @@
       "watchFailing": "O monitoramento {name} falhou na última verificação",
       "runsFailed": "{count, plural, one {# execução de rotina terminou} other {# execuções de rotina terminaram}} com um problema nesta semana"
     }
+  },
+  "moderation": {
+    "reportsTitle": "Mensagens denunciadas",
+    "reportsDescription": "Mensagens que membros denunciaram como impróprias. Remova uma mensagem para a apagar para todos, ou rejeite a denúncia.",
+    "statusLabel": "Estado",
+    "status": {
+      "open": "Abertas",
+      "dismissed": "Rejeitadas",
+      "content_removed": "Removidas"
+    },
+    "failedLoad": "Não foi possível carregar esta lista.",
+    "empty": {
+      "open": "Sem denúncias abertas.",
+      "dismissed": "Sem denúncias rejeitadas.",
+      "content_removed": "Sem mensagens removidas."
+    },
+    "anAgent": "Um agent",
+    "formerMember": "Um antigo membro",
+    "authorBlocked": "Autor bloqueado",
+    "reportedBy": "Denunciado por {name} · {ago}",
+    "dismiss": "Rejeitar",
+    "removeMessage": "Remover mensagem",
+    "removeTitle": "Remover esta mensagem?",
+    "removeDescription": "É apagada do chat para todos e todas as denúncias abertas sobre ela são fechadas. Não é possível anular.",
+    "dismissed": "Denúncia rejeitada.",
+    "removed": "Mensagem removida.",
+    "decideFailed": "Não foi possível guardar a decisão.",
+    "blockedTitle": "Membros bloqueados",
+    "blockedDescription": "Não vê as mensagens das pessoas que bloqueou nesta organização. Elas não são avisadas.",
+    "noBlocked": "Não bloqueou ninguém.",
+    "blockedOn": "{email} · bloqueado {ago}",
+    "unblock": "Desbloquear",
+    "unblocked": "{name} foi desbloqueado.",
+    "unblockFailed": "Não foi possível desbloquear este membro.",
+    "reasons": {
+      "offensive": "Ofensivo",
+      "harassment": "Assédio",
+      "harmful": "Nocivo ou perigoso",
+      "spam": "Spam",
+      "other": "Outro motivo"
+    },
+    "reportCount": "{count, plural, one {# denúncia} other {# denúncias}}",
+    "emptyHint": "Quando um membro denuncia uma mensagem, ela aparece aqui.",
+    "retry": "Tentar novamente",
+    "noteQuoted": "“{note}”",
+    "loadMore": "Carregar mais"
   }
 }

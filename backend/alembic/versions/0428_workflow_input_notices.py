@@ -6,15 +6,15 @@ in-app, email, push or a chat apart from a workflow's other messages. Its event
 type joins the checks on `notifications` and `notification_preferences`. The
 downgrade deletes those rows first, since the narrower checks would refuse them.
 
-Revision ID: 0427_workflow_input_notices
-Revises: 0426_rag_document_parse_dispatch
+Revision ID: 0428_workflow_input_notices
+Revises: 0427_content_reports
 Create Date: 2026-12-09
 """
 
 from alembic import op
 
-revision: str = "0427_workflow_input_notices"
-down_revision: str = "0426_rag_document_parse_dispatch"
+revision: str = "0428_workflow_input_notices"
+down_revision: str = "0427_content_reports"
 branch_labels: None = None
 depends_on: None = None
 
@@ -29,7 +29,8 @@ _BEFORE = (
     "'artifact_owner_changed', 'artifact_share_requested', "
     "'capability_requested', 'suggestion', 'finding', 'improvement_finished', "
     "'eval_suite_reevaluated', 'eval_run_finished', 'case_generation_finished', "
-    "'workflow_log_alert', 'mentioned', 'channel_binding_requested', 'channel_binding_decided'"
+    "'workflow_log_alert', 'mentioned', 'channel_binding_requested', 'channel_binding_decided', "
+    "'content_reported'"
 )
 _AFTER = f"{_BEFORE}, 'workflow_input_requested'"
 _CHECKS = (
