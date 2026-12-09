@@ -9953,6 +9953,10 @@
           "agents": "Chưa có bảng nào của agent",
           "projects": "Chưa có bảng nào của dự án",
           "shared": "Chưa có gì được chia sẻ với bạn"
+        },
+        "pages": {
+          "title": "Trang",
+          "more": "Còn nhiều trang khớp hơn; hãy thu hẹp tìm kiếm."
         }
       },
       "record": {

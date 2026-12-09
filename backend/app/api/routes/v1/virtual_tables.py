@@ -63,8 +63,10 @@ from app.core.config import settings
 from app.core.permissions import Perm
 from app.schemas.agent import RunRequestRead
 from app.schemas.virtual_table import (
+    MAX_PAGE_SEARCH,
     ErrorEnvelope,
     OperationKey,
+    PageSearch,
     RecordBatchCreate,
     RecordBatchResult,
     RecordCommentCreate,
@@ -254,6 +256,27 @@ async def list_table_templates() -> Any:
 async def list_table_pins(service: VirtualTableSvc, ctx: Auth) -> Any:
     """The caller's pinned tables they may still open, in their order."""
     return await service.pinned_tables(ctx)
+
+
+@router.get(
+    "/pages",
+    response_model=PageSearch,
+    responses=_GATED_REFUSALS,
+    dependencies=[Depends(require(Perm.TABLES_VIEW))],
+)
+async def search_table_pages(
+    service: VirtualTableSvc,
+    ctx: Auth,
+    search: Annotated[str, Query(min_length=1, max_length=200)],
+    limit: Annotated[int, Query(ge=1, le=MAX_PAGE_SEARCH)] = 10,
+) -> Any:
+    """Records the caller may open whose title contains `search`, newest change first.
+
+    A record is a page when its table has a document column; it is titled by the
+    table's first text column. Only the caller's most recently changed tables are
+    searched.
+    """
+    return await service.search_pages(ctx, search, limit=limit)
 
 
 @router.put(

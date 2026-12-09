@@ -9992,6 +9992,10 @@
           "agents": "No agent tables yet",
           "projects": "No project tables yet",
           "shared": "Nothing is shared with you yet"
+        },
+        "pages": {
+          "title": "Pages",
+          "more": "More pages match; narrow the search."
         }
       },
       "record": {

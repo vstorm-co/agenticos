@@ -81,11 +81,16 @@ the shape of its default view: a board's first lanes, this week of a calendar, o
 the latest records. Pins are yours alone and grant nothing: a table you lose access
 to drops out of them. **Recent** lists the tab's tables, newest change first, a
 record write included, with what each belongs to, its views, its size and who
-changed it last, an agent named as such. Search narrows every tab.
+changed it last, an agent named as such. Search narrows every tab, and above the
+tables it finds lists **Pages**: records whose title matches, in tables of yours that
+have a document column, newest change first, each opening as its
+[page](#record-page).
 
 The routes behind it: `GET /tables?scope=` with `sort=last_change` and the `scopes`
 counts, `GET /tables/templates`, `POST /tables` with `template`, and
-`GET`/`PUT /tables/pins`.
+`GET`/`PUT /tables/pins`, and `GET /tables/pages?search=` for pages by title. A page's
+title is its table's first text column; the search reads the 200 tables you changed
+most recently.
 
 ## How a table is built { #how-a-table-is-built }
 

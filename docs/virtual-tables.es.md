@@ -1,5 +1,5 @@
 ---
-source_sha: "e00f6aef1fcb"
+source_sha: "95da14b944dd"
 ---
 
 # Virtual Tables { #virtual-tables }
@@ -91,11 +91,15 @@ tuyos y no conceden nada: una tabla a la que pierdes acceso desaparece de ellos.
 **Recientes** lista las tablas de la pestaña, el cambio más reciente primero,
 incluida la escritura de un registro, con a qué pertenece cada una, sus vistas, su
 tamaño y quién la cambió por última vez, con un agente nombrado como tal. La búsqueda
-filtra cada pestaña.
+filtra cada pestaña y, sobre las tablas que encuentra, muestra **Pages**: registros
+cuyo título coincide, de tus tablas con una columna de documento, el cambio más reciente
+primero, cada uno abierto como su [página](#record-page).
 
 Las rutas detrás: `GET /tables?scope=` con `sort=last_change` y los recuentos
 `scopes`, `GET /tables/templates`, `POST /tables` con `template` y
-`GET`/`PUT /tables/pins`.
+`GET`/`PUT /tables/pins`, y `GET /tables/pages?search=` para páginas por título. El
+título de una página es la primera columna de texto de su tabla; la búsqueda lee las 200
+tablas cambiadas más recientemente.
 
 ## Cómo se construye una tabla { #how-a-table-is-built }
 

@@ -8,7 +8,7 @@ import TablesPage from "./page";
 import { useAuthStore } from "@/stores/auth-store";
 import { useOrgStore } from "@/stores";
 import { ApiError, apiClient } from "@/lib/api-client";
-import type { TableList, TableListItem, TableTemplate } from "@/types/tables";
+import type { PageHit, TableList, TableListItem, TableTemplate } from "@/types/tables";
 
 /**
  * The Tables home: its tabs, templates, pins and recent list, its search, the create
@@ -85,7 +85,13 @@ function serve({
   list = listed([table()]),
   pins = [] as TableListItem[],
   boards = [] as unknown[],
-}: { list?: TableList | Error; pins?: TableListItem[]; boards?: unknown[] } = {}) {
+  pages = [] as PageHit[],
+}: {
+  list?: TableList | Error;
+  pins?: TableListItem[];
+  boards?: unknown[];
+  pages?: PageHit[];
+} = {}) {
   vi.mocked(apiClient.get).mockImplementation(async (path: string) => {
     if (path === "/tables") {
       if (list instanceof Error) throw list;
@@ -93,6 +99,7 @@ function serve({
     }
     if (path === "/tables/templates") return { items: TEMPLATES };
     if (path === "/tables/pins") return { items: pins };
+    if (path === "/tables/pages") return { items: pages, has_more: false };
     if (path === "/tasks/boards") return boards;
     if (path.endsWith("/views")) return { items: [] };
     if (path.startsWith("/tables/")) return { ...table(), columns: [] };
@@ -308,6 +315,27 @@ describe("the tables home", () => {
         expect.objectContaining({ params: expect.objectContaining({ q: "zzz" }) }),
       ),
     );
+  });
+
+  it("finds pages by title beside the tables a search matches", async () => {
+    serve({
+      list: listed([]),
+      pages: [
+        { table_id: "t9", table_name: "Meeting notes", record_id: "r9", title: "Acme kickoff" },
+      ],
+    });
+    render(<TablesPage />, { wrapper });
+    await screen.findByText("You have no tables of your own yet");
+    expect(screen.queryByRole("region", { name: "Pages" })).toBeNull();
+
+    await userEvent.type(screen.getByPlaceholderText("Search tables…"), "acme");
+
+    const page = await screen.findByRole("link", { name: "Acme kickoff" });
+    expect(page).toHaveAttribute("href", "/tables/t9/records/r9");
+    expect(screen.getByText("Meeting notes")).toBeInTheDocument();
+    expect(apiClient.get).toHaveBeenCalledWith("/tables/pages", {
+      params: { search: "acme", limit: "10" },
+    });
   });
 
   it("hides creating from a caller without tables:create", async () => {

@@ -1200,6 +1200,7 @@ export const qk = {
   tables: {
     assignees: (id: string) => ["tables", id, "assignees"] as const,
     all: () => ["tables"] as const,
+    pages: (search: string) => ["tables", "pages", search] as const,
     // The whole query object as the key, matching `skills.list`/`context.list`:
     // the server applies `search`/`includeArchived`/paging, so two filters are
     // two cache entries rather than one list narrowed on the client.

@@ -24,6 +24,7 @@ from app.core.permissions import AuthContext, OrgRoleName
 from app.main import app
 from app.schemas.agent import RunRequestRead
 from app.schemas.virtual_table import (
+    PageSearch,
     RecordBatchResult,
     RecordCommentList,
     RecordCommentRead,
@@ -335,6 +336,17 @@ async def test_a_draft_is_queued_and_answers_where_to_poll(client, service):
         agent,
         "Summarise",
     )
+
+
+async def test_pages_are_searched_by_title(client, service):
+    service.search_pages = AsyncMock(return_value=PageSearch(items=[], has_more=False))
+    async with client() as http:
+        found = await http.get(_url("/pages"), params={"search": "acme", "limit": 5})
+        empty = await http.get(_url("/pages"), params={"search": ""})
+    assert (found.status_code, found.json()) == (200, {"items": [], "has_more": False})
+    assert service.search_pages.await_args.args[1:] == ("acme",)
+    assert service.search_pages.await_args.kwargs == {"limit": 5}
+    assert empty.status_code == 422
 
 
 async def test_the_listing_narrows_to_one_tab_of_the_tables_home(client, service):
@@ -752,6 +764,7 @@ def test_the_openapi_document_lists_403_on_the_gated_routes_and_only_on_them():
     assert with_403 == {
         (prefix, "get"),
         (prefix, "post"),
+        (f"{prefix}/pages", "get"),
         (f"{prefix}/pins", "get"),
         (f"{prefix}/pins", "put"),
         (f"{prefix}/templates", "get"),

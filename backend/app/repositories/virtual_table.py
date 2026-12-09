@@ -16,7 +16,7 @@ of a duplicate) and :func:`claim_receipt` (a retried operation key claims the sa
 row). A caller that loses the race gets `None` and reads the winner.
 """
 
-from collections.abc import AsyncGenerator, Collection, Sequence
+from collections.abc import AsyncGenerator, Collection, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import date, datetime
 from decimal import Decimal
@@ -34,6 +34,7 @@ from sqlalchemy import (
     Text,
     and_,
     any_,
+    case,
     cast,
     delete,
     false,
@@ -495,6 +496,42 @@ async def record_counts(
         .group_by(VirtualTableRecord.table_id)
     )
     return dict(rows.all())
+
+
+async def search_titles(
+    db: AsyncSession,
+    *,
+    organization_id: UUID,
+    titles: Mapping[UUID, str],
+    search: str,
+    limit: int,
+) -> list[tuple[UUID, UUID, str]]:
+    """Records whose title contains `search`, newest change first: table, record, title.
+
+    `titles` names each searched table's title column; no other table is searched.
+    """
+    if not titles:
+        return []
+    title = case(
+        *(
+            (VirtualTableRecord.table_id == table_id, VirtualTableRecord.values[column].astext)
+            for table_id, column in titles.items()
+        )
+    )
+    rows = await db.execute(
+        select(VirtualTableRecord.table_id, VirtualTableRecord.id, title)
+        .where(
+            VirtualTableRecord.organization_id == organization_id,
+            VirtualTableRecord.table_id.in_(list(titles)),
+            title.icontains(search, autoescape=True),
+        )
+        .order_by(
+            func.coalesce(VirtualTableRecord.updated_at, VirtualTableRecord.created_at).desc(),
+            VirtualTableRecord.id.desc(),
+        )
+        .limit(limit)
+    )
+    return [(table_id, record_id, str(found)) for table_id, record_id, found in rows.all()]
 
 
 async def current_columns(

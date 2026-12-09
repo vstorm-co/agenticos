@@ -1,5 +1,5 @@
 ---
-source_sha: "e00f6aef1fcb"
+source_sha: "95da14b944dd"
 ---
 
 # Virtual Tables { #virtual-tables }
@@ -90,11 +90,15 @@ Kalenders oder die neuesten Einträge. Anheftungen gehören nur Ihnen und gewäh
 nichts: Eine Tabelle, auf die Sie den Zugriff verlieren, fällt heraus. **Zuletzt**
 listet die Tabellen des Tabs, die neueste Änderung zuerst, ein geschriebener Eintrag
 eingeschlossen, mit Zugehörigkeit, Ansichten, Größe und wer zuletzt geändert hat,
-ein Agent als solcher benannt. Die Suche schränkt jeden Tab ein.
+ein Agent als solcher benannt. Die Suche schränkt jeden Tab ein und listet über den gefundenen Tabellen **Seiten**:
+Datensätze, deren Titel passt, aus Ihren Tabellen mit einer Dokumentspalte, die neueste
+Änderung zuerst, jeder als [Seite](#record-page) zu öffnen.
 
 Die Routen dahinter: `GET /tables?scope=` mit `sort=last_change` und den Zählern
 `scopes`, `GET /tables/templates`, `POST /tables` mit `template` sowie
-`GET`/`PUT /tables/pins`.
+`GET`/`PUT /tables/pins` sowie `GET /tables/pages?search=` für Seiten nach Titel. Der
+Titel einer Seite ist die erste Textspalte ihrer Tabelle; die Suche liest die 200
+zuletzt geänderten Tabellen.
 
 ## Wie eine Tabelle aufgebaut ist { #how-a-table-is-built }
 

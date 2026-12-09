@@ -9425,6 +9425,10 @@
           "agents": "Aucune table d’agent",
           "projects": "Aucune table de projet",
           "shared": "Rien n’est encore partagé avec vous"
+        },
+        "pages": {
+          "title": "Pages",
+          "more": "D'autres pages correspondent ; affinez la recherche."
         }
       },
       "record": {

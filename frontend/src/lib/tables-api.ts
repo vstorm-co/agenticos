@@ -23,6 +23,7 @@ import type {
   RecordCommentList,
   RecordCommentUpdate,
   RecordCommentWrite,
+  PageSearch,
   RecordDraftRequest,
   RecordLinkedFrom,
   RunRequestRead,
@@ -53,6 +54,13 @@ export interface TableListQuery {
   scope?: TableScope | null;
   skip?: number;
   limit?: number;
+}
+
+/** Records of the caller's tables whose title contains `search`: pages, newest first. */
+export function searchTablePages(search: string, limit = 10): Promise<PageSearch> {
+  return apiClient.get<PageSearch>("/tables/pages", {
+    params: { search, limit: String(limit) },
+  });
 }
 
 export function listTables(query: TableListQuery = {}): Promise<TableList> {

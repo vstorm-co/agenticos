@@ -9876,6 +9876,10 @@
           "agents": "Ainda não há tabelas de agentes",
           "projects": "Ainda não há tabelas de projetos",
           "shared": "Nada foi compartilhado com você ainda"
+        },
+        "pages": {
+          "title": "Páginas",
+          "more": "Mais páginas correspondem; refine a busca."
         }
       },
       "record": {

@@ -1,4 +1,4 @@
-"""A record page's comments and what links to it, against the real database (#3900)."""
+"""A record page's comments, what links to it and the search over page titles (#3900)."""
 
 import uuid
 from datetime import UTC, datetime, timedelta
@@ -13,6 +13,7 @@ from app.db.models.record_comment import RecordComment
 from app.db.models.virtual_table import VirtualTable
 from app.repositories import personal_data as personal_data_repo
 from app.repositories import record_comment as comment_repo
+from app.repositories import virtual_table as virtual_table_repo
 from app.schemas.agent import AgentRunResult
 from app.schemas.virtual_table import RecordCommentCreate, RecordCreate, TableCreate
 from app.services.notification_center import NotificationCenterService
@@ -255,3 +256,30 @@ async def test_an_agent_asked_in_a_thread_reads_it_and_answers_in_it(db: AsyncSe
     answer = (await thread(10))[-1]
     assert (answer.body, answer.parent_id) == ("Ship it", root.id)
     assert answer.source["kind"] == "agent" and answer.source["id"] == str(agent_id)
+
+
+async def test_page_titles_are_searched_as_text_never_as_a_pattern(db: AsyncSession) -> None:
+    owner = await make_user(db)
+    org = await make_org(db, owner=owner)
+    ctx = ctx_for(owner, org)
+    service = VirtualTableService(db)
+    table = await orders_table(service, ctx)
+    customer = cid(table, "Customer")
+    for name in ("Acme Corp", "Beta", "100% sure"):
+        await service.create_record(ctx, table.id, RecordCreate(values={customer: name}))
+
+    async def titles(search: str) -> list[str]:
+        found = await virtual_table_repo.search_titles(
+            db, organization_id=org.id, titles={table.id: customer}, search=search, limit=10
+        )
+        return sorted(title for _table, _record, title in found)
+
+    assert await titles("acme") == ["Acme Corp"]
+    assert await titles("%") == ["100% sure"]
+    assert await titles("_") == []
+    assert (
+        await virtual_table_repo.search_titles(
+            db, organization_id=org.id, titles={}, search="acme", limit=10
+        )
+        == []
+    )

@@ -4599,6 +4599,10 @@
           "agents": "Brak tabel agentów",
           "projects": "Brak tabel projektów",
           "shared": "Nikt jeszcze nic ci nie udostępnił"
+        },
+        "pages": {
+          "title": "Strony",
+          "more": "Pasuje więcej stron; zawęź wyszukiwanie."
         }
       },
       "record": {

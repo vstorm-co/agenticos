@@ -16,6 +16,7 @@ import { useDurableTasks } from "@/hooks/use-durable-tasks";
 import { PinnedTableCard } from "@/components/tables/home/pinned-table-card";
 import { RecentTables } from "@/components/tables/home/recent-tables";
 import { StartWith } from "@/components/tables/home/start-with";
+import { PageHits } from "@/components/tables/home/page-hits";
 import { ErrorState } from "@/components/states";
 import { PageHeader } from "@/components/dashboard/page-header";
 import { type CsvStart, CreateTableDialog } from "@/components/tables/create-table-dialog";
@@ -199,6 +200,8 @@ export default function TablesPage() {
               </div>
             </section>
           )}
+
+          {search && <PageHits search={search} />}
 
           <ListCard
             fill

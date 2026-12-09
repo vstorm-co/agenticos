@@ -768,6 +768,19 @@ export interface RecordCommentWrite {
   asked?: RunRequestRead | null;
 }
 
+/** A record that reads as a page, found by its title. Mirrors `PageHit`. */
+export interface PageHit {
+  table_id: string;
+  table_name: string;
+  record_id: string;
+  title: string;
+}
+
+export interface PageSearch {
+  items: PageHit[];
+  has_more: boolean;
+}
+
 export interface LinkedFromRecord {
   table_id: string;
   table_name: string;

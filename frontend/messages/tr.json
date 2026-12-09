@@ -4178,6 +4178,10 @@
           "agents": "Henüz agent tablosu yok",
           "projects": "Henüz proje tablosu yok",
           "shared": "Henüz sizinle hiçbir şey paylaşılmadı"
+        },
+        "pages": {
+          "title": "Sayfalar",
+          "more": "Daha fazla sayfa eşleşiyor; aramayı daraltın."
         }
       },
       "record": {

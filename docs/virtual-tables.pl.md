@@ -1,5 +1,5 @@
 ---
-source_sha: "e00f6aef1fcb"
+source_sha: "95da14b944dd"
 ---
 
 # Virtual Tables { #virtual-tables }
@@ -87,10 +87,14 @@ albo najnowsze rekordy. Przypięcia są tylko Twoje i niczego nie przyznają: ta
 której tracisz dostęp, z nich znika. **Ostatnie** listują tabele zakładki od
 najnowszej zmiany, łącznie z zapisem rekordu, z tym, do czego należą, ich widokami,
 rozmiarem i tym, kto zmienił je ostatni, z agentem nazwanym jako agent. Wyszukiwanie
-zawęża każdą zakładkę.
+zawęża każdą zakładkę, a nad znalezionymi tabelami pokazuje **Strony**: rekordy,
+których tytuł pasuje, z Twoich tabel mających kolumnę dokumentu, od najnowszej zmiany,
+każdy otwierany jako [strona](#record-page).
 
 Trasy za nią: `GET /tables?scope=` z `sort=last_change` i licznikami `scopes`,
-`GET /tables/templates`, `POST /tables` z `template` oraz `GET`/`PUT /tables/pins`.
+`GET /tables/templates`, `POST /tables` z `template` oraz `GET`/`PUT /tables/pins`, a także `GET /tables/pages?search=` dla stron po tytule.
+Tytułem strony jest pierwsza kolumna tekstowa jej tabeli; wyszukiwanie czyta 200 tabel,
+które zmieniono ostatnio.
 
 ## Jak zbudowana jest tabela { #how-a-table-is-built }
 

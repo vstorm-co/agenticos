@@ -1,5 +1,6 @@
 """Tables and their schemas: create, list, describe, rename, archive, restore, change columns."""
 
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from uuid import UUID, uuid4
@@ -29,6 +30,8 @@ from app.schemas.virtual_table import (
     ColumnTypeName,
     OperationKey,
     OptionDef,
+    PageHit,
+    PageSearch,
     SchemaUpdate,
     SchemaVersionList,
     SchemaVersionRead,
@@ -92,6 +95,18 @@ def _checked_key(value: str | None) -> str | None:
 
 def _dump(columns: list[ColumnDef]) -> list[dict[str, object]]:
     return [column.model_dump(mode="json") for column in columns]
+
+
+PAGE_SEARCH_TABLES = 200
+"""How many of the caller's most recently changed tables a page search reads."""
+
+
+def _page_title(columns: Sequence[Mapping[str, object]]) -> str | None:
+    """The column a table's pages are titled by, or `None` for a table without pages."""
+    live = [column for column in columns if not column.get("archived")]
+    if not any(column.get("type") == "rich_text" for column in live):
+        return None
+    return next((str(column["id"]) for column in live if column.get("type") == "text"), None)
 
 
 class TableOperations(Operations):
@@ -228,6 +243,55 @@ class TableOperations(Operations):
             items=summaries,
             total=total,
             scopes=TableScopeCounts(**{scope.value: count for scope, count in counts.items()}),
+        )
+
+    async def search_pages(self, ctx: AuthContext, search: str, *, limit: int) -> PageSearch:
+        """Records of the caller's tables whose title contains `search`, newest change first.
+
+        Only a table with a live document column holds pages, and a record's title is
+        its first live text column, as the record page names it. The tables searched
+        are the caller's visible ones that changed most recently, up to
+        `PAGE_SEARCH_TABLES`.
+        """
+        shared = await visible_resource_ids(
+            self.db, ctx, resource_type=TABLE, perm=Perm.TABLES_VIEW
+        )
+        managed, excluded = await table_audience(self.db, ctx)
+        tables, _total = await virtual_table_repo.list_tables_visible(
+            self.db,
+            where=virtual_table_repo.visible_tables_where(
+                organization_id=ctx.organization_id,
+                user_id=ctx.subject_id,
+                see_all=shared is None,
+                shared_ids=shared or [],
+                managed_ids=managed,
+                excluded_ids=excluded,
+            ),
+            sort="last_change",
+            limit=PAGE_SEARCH_TABLES,
+        )
+        columns = await virtual_table_repo.current_columns(self.db, tables=tables)
+        titles = {
+            table.id: title
+            for table in tables
+            if (title := _page_title(columns.get(table.id, []))) is not None
+        }
+        found = await virtual_table_repo.search_titles(
+            self.db,
+            organization_id=ctx.organization_id,
+            titles=titles,
+            search=search,
+            limit=limit + 1,
+        )
+        names = {table.id: table.name for table in tables}
+        return PageSearch(
+            items=[
+                PageHit(
+                    table_id=table_id, table_name=names[table_id], record_id=record_id, title=title
+                )
+                for table_id, record_id, title in found[:limit]
+            ],
+            has_more=len(found) > limit,
         )
 
     async def _list_items(self, ctx: AuthContext, items: list[VirtualTable]) -> list[TableListItem]:

@@ -9876,6 +9876,10 @@
           "agents": "Nog geen tabellen van agents",
           "projects": "Nog geen projecttabellen",
           "shared": "Er is nog niets met je gedeeld"
+        },
+        "pages": {
+          "title": "Pagina's",
+          "more": "Er passen meer pagina's; verfijn je zoekopdracht."
         }
       },
       "record": {

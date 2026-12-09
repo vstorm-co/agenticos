@@ -154,3 +154,57 @@ async def test_a_template_saves_its_views_on_the_new_columns_and_defaults_to_the
     stage = next(column.id for column in columns if column.label == "Stage")
     assert service.views.create_view.await_args_list[0].args[2].config.group_by == stage
     assert service.tables.update_table.await_args.args[2].default_view_id == first.id
+
+
+class TestPageSearch:
+    """Search over page titles: records of the caller's tables that hold documents."""
+
+    MODULE = "app.services.virtual_tables.tables"
+
+    @staticmethod
+    def _columns(*kinds: tuple[str, str, bool]) -> list[dict[str, object]]:
+        return [
+            {"id": ident, "type": kind, "archived": archived, "label": ident}
+            for ident, kind, archived in kinds
+        ]
+
+    async def test_searches_only_tables_with_documents_titled_by_their_first_text(self) -> None:
+        from app.services.virtual_tables import VirtualTableService
+
+        notes = SimpleNamespace(id=uuid.uuid4(), name="Notes")
+        plain = SimpleNamespace(id=uuid.uuid4(), name="Plain")
+        untitled = SimpleNamespace(id=uuid.uuid4(), name="Untitled")
+        record = uuid.uuid4()
+        columns = {
+            notes.id: self._columns(
+                ("old", "text", True), ("name", "text", False), ("doc", "rich_text", False)
+            ),
+            plain.id: self._columns(("name", "text", False)),
+            untitled.id: self._columns(("doc", "rich_text", False)),
+        }
+        found = [(notes.id, record, "Acme kickoff"), (notes.id, uuid.uuid4(), "Acme 2")]
+        search = AsyncMock(return_value=found)
+        listed = AsyncMock(return_value=([notes, plain, untitled], 3))
+        ctx = AuthContext(user_id=uuid.uuid4(), organization_id=uuid.uuid4(), role="member")
+        with (
+            patch(f"{self.MODULE}.visible_resource_ids", AsyncMock(return_value=None)),
+            patch(f"{self.MODULE}.table_audience", AsyncMock(return_value=([], []))),
+            patch(f"{self.MODULE}.virtual_table_repo.list_tables_visible", listed),
+            patch(
+                f"{self.MODULE}.virtual_table_repo.current_columns",
+                AsyncMock(return_value=columns),
+            ),
+            patch(f"{self.MODULE}.virtual_table_repo.search_titles", search),
+        ):
+            pages = await VirtualTableService(MagicMock()).search_pages(ctx, "acme", limit=1)
+        assert search.await_args.kwargs == {
+            "organization_id": ctx.organization_id,
+            "titles": {notes.id: "name"},
+            "search": "acme",
+            "limit": 2,
+        }
+        assert listed.await_args.kwargs["sort"] == "last_change"
+        assert [(hit.table_name, hit.record_id, hit.title) for hit in pages.items] == [
+            ("Notes", record, "Acme kickoff")
+        ]
+        assert pages.has_more is True

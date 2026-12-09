@@ -498,6 +498,23 @@ class TablePins(_Schema):
     items: list[TableListItem]
 
 
+MAX_PAGE_SEARCH = 50
+
+
+class PageHit(_Schema):
+    """A record that reads as a page: its table has a document column."""
+
+    table_id: UUID
+    table_name: str
+    record_id: UUID
+    title: str
+
+
+class PageSearch(_Schema):
+    items: list[PageHit]
+    has_more: bool
+
+
 class TableList(_Schema):
     items: list[TableListItem]
     total: int
