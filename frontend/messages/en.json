@@ -9351,6 +9351,8 @@
       "prefMcpServerDownTrigger": "An organization MCP server stopped answering its check or a run. Sent once per outage to administrators and to the owners of agents bound to it.",
       "prefMcpServerRecovered": "MCP server answering again",
       "prefMcpServerRecoveredTrigger": "A server that stopped answering is back, and agents bound to it have its tools again.",
+      "prefHousekeepingPausePlanned": "Planned housekeeping pauses",
+      "prefHousekeepingPausePlannedTrigger": "A routine or a knowledge base you answer for will be paused in a week because nobody uses it.",
       "prefArtifactShareRequested": "Page requests",
       "prefArtifactShareRequestedTrigger": "Someone asks to open or share a page you own, or changes the data it shows.",
       "agentContext": {
@@ -11229,8 +11231,10 @@
         "key_auto_revoke_policy": "Revoke an API key unused this long; its owner is warned a week before",
         "eval_schedule_unchanged": "Scheduled eval suite whose runs check nothing that changed",
         "model_profile": "Model never used since it was added",
-        "agent_expensive_model": "Rarely used agent on one of the costliest models"
-      }
+        "agent_expensive_model": "Rarely used agent on one of the costliest models",
+        "auto_pause": "Pause unread routines and unsearched syncs automatically"
+      },
+      "autoPauseHint": "Off unless switched on. When nobody has read a routine's output, or searched a knowledge base, for its threshold, whoever answers for it is warned and it is paused a week later, unless somebody keeps it or uses it first. Housekeeping never archives or deletes anything, and the ordinary switch resumes it."
     },
     "routineTrust": "Routines may trust their agent",
     "routineTrustDescription": "Whether a routine may use its agent's future tools and sources without its creator reviewing them again.",
@@ -12832,6 +12836,7 @@
       "mentioned": "{by} mentioned you in {titled, select, yes {“{title}”} other {a conversation}}.",
       "mcpServerDown": "The MCP server {server} stopped answering. Agents bound to it run without its tools until it is back.",
       "mcpServerRecovered": "The MCP server {server} is answering again.",
+      "housekeepingPausePlanned": "{kind, select, routine {Housekeeping will pause the routine “{name}” on {day}: nobody has read its output for {days, plural, one {# day} other {# days}}.} other {Housekeeping will pause the scheduled syncs of “{name}” on {day}: nobody has searched it for {days, plural, one {# day} other {# days}}.}}",
       "verdict": {
         "passed": "passed",
         "failed": "failed",
@@ -30914,6 +30919,11 @@
       "suitesToReview": "{count, plural, one {# eval suite} other {# eval suites}} to review since {since}",
       "workflowsToReview": "{count, plural, one {# workflow} other {# workflows}} to review since {since}",
       "agentsAndModelsToReview": "{count, plural, one {# agent or model} other {# agents and models}} to review since {since}"
+    },
+    "autoPause": {
+      "planned": "Housekeeping will pause this on {date}.",
+      "pauseNow": "Pause now",
+      "pausedBy": "Paused by housekeeping on {date}"
     }
   },
   "accountActivity": {

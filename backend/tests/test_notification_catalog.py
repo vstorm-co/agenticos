@@ -59,6 +59,7 @@ class TestContentGate:
             NotificationEventType.ARTIFACT_SHARE_REQUESTED: ContentGate.ARTIFACTS_VIEW,
             NotificationEventType.WORKFLOW_LOG_ALERT: ContentGate.WORKFLOWS_VIEW,
             NotificationEventType.CHANNEL_BINDING_REQUESTED: ContentGate.CHANNELS_MANAGE,
+            NotificationEventType.HOUSEKEEPING_PAUSE_PLANNED: ContentGate.HOUSEKEEPING_RESOURCE,
         }
         for event_type, gate in expected.items():
             assert content_gate_for(event_type) is gate

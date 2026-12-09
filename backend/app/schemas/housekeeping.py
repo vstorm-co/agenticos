@@ -102,6 +102,8 @@ class HousekeepingSettingsRead(BaseModel):
     """A scheduled eval suite whose runs nearly all check nothing that changed."""
     agent_expensive_model: HousekeepingSwitch
     """A rarely used agent on one of the organization's most expensive models."""
+    auto_pause: HousekeepingSwitch
+    """Pause an unread routine or an unsearched base's syncs a week after warning; off by default."""
 
 
 DEFAULT_DAYS: dict[str, int] = {
@@ -167,6 +169,9 @@ def resolve_settings(stored: Mapping[str, JsonValue] | None) -> HousekeepingSett
         override = stored.get(key)
         enabled = override.get("enabled") if isinstance(override, dict) else None
         switches[key] = HousekeepingSwitch(enabled=enabled if isinstance(enabled, bool) else True)
+    auto_pause = stored.get("auto_pause")
+    enabled = auto_pause.get("enabled") if isinstance(auto_pause, dict) else None
+    switches["auto_pause"] = HousekeepingSwitch(enabled=enabled is True)
     return HousekeepingSettingsRead.model_validate({**resolved, **switches})
 
 
@@ -221,6 +226,7 @@ class HousekeepingSettingsUpdate(BaseModel):
     key_auto_revoke_policy: _AutoRevokeUpdate | None = None
     eval_schedule_unchanged: _SwitchUpdate | None = None
     agent_expensive_model: _SwitchUpdate | None = None
+    auto_pause: _SwitchUpdate | None = None
 
 
 class HousekeepingFindingRead(BaseModel):
@@ -302,6 +308,30 @@ class HousekeepingSnoozeRead(BaseModel):
 
     finding_id: UUID
     until: datetime
+
+
+PlannedActionResourceType = Literal["routine", "knowledge_base"]
+
+
+class HousekeepingPlannedActionRead(BaseModel):
+    """A pause the housekeeping policy announced.
+
+    Pending until `done_at`, and from then in effect until somebody switches the
+    resource back on, which the next nightly pass notices. `source_ids` are the
+    scheduled sources a knowledge base's pause switched off.
+    """
+
+    id: UUID
+    resource_type: str
+    resource_id: UUID
+    warned_at: datetime
+    due_at: datetime
+    done_at: datetime | None
+    source_ids: list[UUID]
+
+
+class HousekeepingPlannedActionList(BaseModel):
+    items: list[HousekeepingPlannedActionRead]
 
 
 class HousekeepingDependant(BaseModel):

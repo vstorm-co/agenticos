@@ -1,5 +1,5 @@
 ---
-source_sha: "95fe5646e1bb"
+source_sha: "ab127e3b404b"
 ---
 
 # Configurar un trigger de evento { #setting-up-an-event-trigger }
@@ -198,6 +198,10 @@ pasada nocturna genere una sugerencia nueva. El panel de ejecuciones de cada rut
 **Uso**: cuándo y quién leyó por última vez sus resultados, en cuántos de los últimos 60 días se
 leyeron, cuántas veces se ejecutó y cuánto costó en 30 días, y la conservación que retiene sus
 sugerencias.
+
+Cuando la organización ha activado [la pausa automática](governance.md#housekeeping-auto-pause), una
+rutina cuyos resultados nadie lee muestra el día en que la limpieza la pausará, con **Conservar** y
+**Pausar ahora**. Tras la pausa, su fila dice que la pausó la limpieza hasta que alguien la reanude.
 
 **Run now** funciona con una rutina en pausa: se ejecuta una vez y la rutina sigue en pausa, así que
 una rutina que solo ejecutas a mano queda a un clic. Sigue las reglas de reanudar: una rutina en

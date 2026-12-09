@@ -11,7 +11,7 @@ import { LoadingState } from "@/components/states";
 import { Button, Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui";
 import { useTriggers } from "@/hooks/use-triggers";
 import { useRoutinesReadiness } from "@/hooks/use-routine-readiness";
-import { useRowFindings } from "@/hooks/use-housekeeping-findings";
+import { usePlannedPauses, useRowFindings } from "@/hooks/use-housekeeping-findings";
 import { WatchesCard, useCanWatch } from "@/components/watches/watches-card";
 import { WatchDialog } from "@/components/watches/watch-dialog";
 
@@ -54,6 +54,7 @@ export function TriggersPanel({ agentId, canCreate, reachesPersonal = false }: T
   const { triggers, archived, isLoading } = useTriggers(agentId);
   const readiness = useRoutinesReadiness(triggers);
   const findingOf = useRowFindings(ROUTINE_TYPES);
+  const plannedPauseOf = usePlannedPauses("routine");
   const [showArchived, setShowArchived] = useState(false);
   const [creatingSchedule, setCreatingSchedule] = useState(false);
   const [creatingEvent, setCreatingEvent] = useState(false);
@@ -83,6 +84,7 @@ export function TriggersPanel({ agentId, canCreate, reachesPersonal = false }: T
               trigger={trigger}
               blockers={readiness(trigger)}
               finding={findingOf("routine", trigger)}
+              plannedPause={plannedPauseOf(trigger.id)}
             />
           ))}
 
@@ -97,6 +99,7 @@ export function TriggersPanel({ agentId, canCreate, reachesPersonal = false }: T
                 key={trigger.id}
                 trigger={trigger}
                 finding={findingOf("routine", trigger)}
+                plannedPause={plannedPauseOf(trigger.id)}
               />
             ))}
 

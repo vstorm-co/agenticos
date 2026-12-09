@@ -1272,6 +1272,51 @@ describe("TriggersPanel housekeeping", () => {
     );
   }
 
+  function servePause(done_at: string | null, row: Trigger) {
+    useOrgStore.setState({ activeOrgId: "org-1" });
+    serve([row]);
+    const normal = vi.mocked(apiClient.get).getMockImplementation()!;
+    vi.mocked(apiClient.get).mockImplementation(async (path, options) =>
+      path === "/housekeeping/planned-actions"
+        ? {
+            items: [
+              {
+                id: "p1",
+                resource_type: "routine",
+                resource_id: row.id,
+                warned_at: "2026-12-01T00:00:00Z",
+                due_at: "2026-12-08T12:00:00Z",
+                done_at,
+                source_ids: [],
+              },
+            ],
+          }
+        : normal(path, options),
+    );
+  }
+
+  it("says when housekeeping will pause a routine and pauses it now on request", async () => {
+    const user = userEvent.setup();
+    servePause(null, trigger());
+    vi.mocked(apiClient.patch).mockResolvedValue(trigger({ is_active: false }));
+    await mount();
+
+    expect(await screen.findByText("Housekeeping will pause this on Dec 8, 2026.")).toBeVisible();
+    await user.click(screen.getByRole("button", { name: "Pause now" }));
+    await waitFor(() =>
+      expect(apiClient.patch).toHaveBeenCalledWith(`/agents/${AGENT_ID}/triggers/t1`, {
+        is_active: false,
+      }),
+    );
+  });
+
+  it("says a routine still paused was paused by housekeeping", async () => {
+    servePause("2026-12-08T12:00:00Z", trigger({ is_active: false }));
+    await mount();
+
+    expect(await screen.findByText("Paused by housekeeping on Dec 8, 2026")).toBeVisible();
+  });
+
   it("marks a routine nobody reads and pauses it from the review menu", async () => {
     const user = userEvent.setup();
     serveFinding("output_unread", { days: 40 }, trigger());

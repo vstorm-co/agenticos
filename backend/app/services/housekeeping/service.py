@@ -41,6 +41,8 @@ from app.schemas.housekeeping import (
     HousekeepingFindingRead,
     HousekeepingKeepCreate,
     HousekeepingKeepRead,
+    HousekeepingPlannedActionList,
+    HousekeepingPlannedActionRead,
     HousekeepingSettingsRead,
     HousekeepingSettingsUpdate,
     HousekeepingSummary,
@@ -55,6 +57,12 @@ from app.schemas.housekeeping import (
 from app.services.access import AGENT, TABLE, WORKFLOW, accessible_ids
 from app.services.agent_archive import AgentArchiveService
 from app.services.housekeeping.mcp_rules import OUTAGE_WINDOW, checks_per_day
+from app.services.housekeeping.policy import (
+    AutoPause,
+    call_off_disallowed,
+    call_off_kept,
+    source_ids,
+)
 from app.services.housekeeping.registry import RULES, RULES_BY_KEY
 from app.services.housekeeping.rules import ArchivedLong, Candidate, RuleInput
 from app.services.housekeeping.visibility import actionable_ids, may_see_money
@@ -125,7 +133,12 @@ class HousekeepingService:
     async def update_settings(
         self, ctx: AuthContext, data: HousekeepingSettingsUpdate
     ) -> HousekeepingSettingsRead:
-        """Change the given types, leaving the others as they are. The route gates `org:settings`."""
+        """Change the given types, leaving the others as they are. The route gates `org:settings`.
+
+        The housekeeping lock is taken before the organization's row, in the order the
+        nightly pass takes them.
+        """
+        await hold_subject(self.db, LockScope.HOUSEKEEPING_PER_ORGANIZATION, ctx.organization_id)
         organization = await organization_repo.get_by_id_for_update(self.db, ctx.organization_id)
         if organization is None:
             raise NotFoundError(
@@ -150,6 +163,9 @@ class HousekeepingService:
             await organization_repo.set_housekeeping_settings(
                 self.db, organization, settings=stored
             )
+            await call_off_disallowed(
+                self.db, ctx.organization_id, settings=resolved, now=datetime.now(UTC)
+            )
             details: dict[str, JsonValue] = {"fields": list(changed)}
             if AUTO_REVOKE_KEY in changed:
                 details[AUTO_REVOKE_KEY] = resolved.key_auto_revoke_policy.model_dump()
@@ -164,12 +180,16 @@ class HousekeepingService:
             )
         return resolved
 
-    async def compute(self, organization_id: UUID, *, now: datetime | None = None) -> ComputeResult:
+    async def compute(
+        self, organization_id: UUID, *, now: datetime | None = None, clock: datetime | None = None
+    ) -> ComputeResult:
         """Bring the organization's open findings in line with its rules, idempotently.
 
         A candidate already open is refreshed, a new one opened, and an open
         finding no rule raises any more - its resource changed, was deleted or
-        was kept - is closed.
+        was kept - is closed. `now` is the moment the evidence is judged at;
+        `clock`, the time it really is (by default), dates the automatic pause's
+        warning and deadline, so a pass that runs late never shortens the notice.
         """
         at = now or datetime.now(UTC)
         organization = await organization_repo.get_by_id(self.db, organization_id)
@@ -245,6 +265,13 @@ class HousekeepingService:
                 now=at,
             )
             opened += 1
+        await AutoPause(
+            self.db,
+            organization_id,
+            settings=rule_input.settings,
+            as_of=at,
+            now=clock or datetime.now(UTC),
+        ).apply()
         return ComputeResult(opened=opened, refreshed=refreshed, closed=closed)
 
     async def findings(
@@ -281,6 +308,35 @@ class HousekeepingService:
             ],
             total=len(visible),
             as_of=await UsageService(self.db).as_of(),
+        )
+
+    async def planned_actions(
+        self, ctx: AuthContext, *, resource_type: str | None = None
+    ) -> HousekeepingPlannedActionList:
+        """The pauses the policy announced or made that the caller may act on, oldest first."""
+        actions = await housekeeping_repo.open_planned_actions(
+            self.db, organization_id=ctx.organization_id, resource_type=resource_type
+        )
+        allowed: set[tuple[str, UUID]] = set()
+        for kind in sorted({action.resource_type for action in actions}):
+            ids = [action.resource_id for action in actions if action.resource_type == kind]
+            allowed |= {
+                (kind, resource_id) for resource_id in await actionable_ids(self.db, ctx, kind, ids)
+            }
+        return HousekeepingPlannedActionList(
+            items=[
+                HousekeepingPlannedActionRead(
+                    id=action.id,
+                    resource_type=action.resource_type,
+                    resource_id=action.resource_id,
+                    warned_at=action.warned_at,
+                    due_at=action.due_at,
+                    done_at=action.done_at,
+                    source_ids=[UUID(str(source_id)) for source_id in source_ids(action)],
+                )
+                for action in actions
+                if (action.resource_type, action.resource_id) in allowed
+            ]
         )
 
     async def summary(self, ctx: AuthContext) -> HousekeepingSummary:
@@ -364,6 +420,13 @@ class HousekeepingService:
             await housekeeping_repo.update_finding(
                 self.db, finding=finding, update_data={"closed_at": now}
             )
+        await call_off_kept(
+            self.db,
+            ctx.organization_id,
+            resource_type=data.resource_type,
+            resource_id=data.resource_id,
+            now=now,
+        )
         await record_audit(
             self.db,
             actor_user_id=ctx.subject_id,

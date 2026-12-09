@@ -66,6 +66,11 @@ export const PREFERENCE_EVENTS: readonly PreferenceEvent[] = [
     channels: ["in_app", "email", "push"],
   },
   {
+    eventType: "housekeeping_pause_planned",
+    words: "prefHousekeepingPausePlanned",
+    channels: ["in_app", "email", "push"],
+  },
+  {
     eventType: "eval_run_finished",
     words: "prefEvalRunFinished",
     channels: ["in_app", "email"],

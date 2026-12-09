@@ -48,6 +48,7 @@ from app.db.models.housekeeping import (
     READ_DAYS_STARTED,
     HousekeepingFinding,
     HousekeepingKeep,
+    HousekeepingPlannedAction,
     HousekeepingReadDay,
     HousekeepingSnooze,
 )
@@ -999,6 +1000,94 @@ async def update_finding(
     await db.flush()
     await db.refresh(finding)
     return finding
+
+
+async def open_planned_actions(
+    db: AsyncSession,
+    *,
+    organization_id: UUID,
+    resource_type: str | None = None,
+) -> list[HousekeepingPlannedAction]:
+    """The organization's planned pauses still pending or still in effect, oldest first."""
+    statement = select(HousekeepingPlannedAction).where(
+        HousekeepingPlannedAction.organization_id == organization_id,
+        HousekeepingPlannedAction.closed_at.is_(None),
+    )
+    if resource_type is not None:
+        statement = statement.where(HousekeepingPlannedAction.resource_type == resource_type)
+    result = await db.execute(
+        statement.order_by(HousekeepingPlannedAction.warned_at, HousekeepingPlannedAction.id)
+    )
+    return list(result.scalars().all())
+
+
+async def add_planned_action(
+    db: AsyncSession,
+    *,
+    organization_id: UUID,
+    resource_type: str,
+    resource_id: UUID,
+    rule: str,
+    params: dict[str, JsonValue],
+    warned_at: datetime,
+    due_at: datetime,
+) -> HousekeepingPlannedAction:
+    action = HousekeepingPlannedAction(
+        organization_id=organization_id,
+        resource_type=resource_type,
+        resource_id=resource_id,
+        rule=rule,
+        params=params,
+        warned_at=warned_at,
+        due_at=due_at,
+    )
+    db.add(action)
+    await db.flush()
+    await db.refresh(action)
+    return action
+
+
+async def update_planned_action(
+    db: AsyncSession, *, action: HousekeepingPlannedAction, update_data: dict[str, object]
+) -> HousekeepingPlannedAction:
+    for field, value in update_data.items():
+        setattr(action, field, value)
+    await db.flush()
+    await db.refresh(action)
+    return action
+
+
+async def resumed_since(
+    db: AsyncSession, *, organization_id: UUID, since: datetime
+) -> list[HousekeepingPlannedAction]:
+    """Pauses somebody switched back on after `since`, the latest last."""
+    result = await db.execute(
+        select(HousekeepingPlannedAction)
+        .where(
+            HousekeepingPlannedAction.organization_id == organization_id,
+            HousekeepingPlannedAction.closed_reason == "resumed",
+            HousekeepingPlannedAction.closed_at > since,
+        )
+        .order_by(HousekeepingPlannedAction.closed_at)
+    )
+    return list(result.scalars().all())
+
+
+async def sources_of_bases(
+    db: AsyncSession, *, organization_id: UUID, knowledge_base_ids: Sequence[UUID]
+) -> list[SyncSource]:
+    """Every sync source of these knowledge bases, oldest first."""
+    if not knowledge_base_ids:
+        return []
+    result = await db.execute(
+        select(SyncSource)
+        .where(
+            SyncSource.organization_id == organization_id,
+            SyncSource.knowledge_base_id.in_(list(knowledge_base_ids)),
+        )
+        .order_by(SyncSource.created_at, SyncSource.id)
+    )
+    return list(result.scalars().all())
 
 
 def _active_keep(now: datetime) -> ColumnElement[bool]:

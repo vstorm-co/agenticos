@@ -8895,6 +8895,8 @@
       "prefMcpServerDownTrigger": "Un serveur MCP de l’organisation a cessé de répondre à sa vérification ou à un run. Envoyé une fois par panne aux administrateurs et aux propriétaires des agents qui y sont liés.",
       "prefMcpServerRecovered": "Serveur MCP de nouveau disponible",
       "prefMcpServerRecoveredTrigger": "Un serveur qui avait cessé de répondre est revenu, et les agents qui y sont liés retrouvent ses outils.",
+      "prefHousekeepingPausePlanned": "Mises en pause prévues par le rangement",
+      "prefHousekeepingPausePlannedTrigger": "Une routine ou une base de connaissances dont vous êtes responsable sera mise en pause dans une semaine, car personne ne l'utilise.",
       "prefArtifactShareRequested": "Demandes de page",
       "prefArtifactShareRequestedTrigger": "Quelqu’un demande à ouvrir ou partager une page que vous possédez, ou modifie les données qu’elle affiche.",
       "agentContext": {
@@ -10651,8 +10653,10 @@
         "key_auto_revoke_policy": "Révoquer une clé API inutilisée aussi longtemps ; son propriétaire est averti une semaine avant",
         "eval_schedule_unchanged": "Suite d'évaluation planifiée dont les runs ne vérifient rien de changé",
         "model_profile": "Modèle jamais utilisé depuis son ajout",
-        "agent_expensive_model": "Agent peu utilisé sur l'un des modèles les plus coûteux"
-      }
+        "agent_expensive_model": "Agent peu utilisé sur l'un des modèles les plus coûteux",
+        "auto_pause": "Mettre en pause automatiquement les routines non lues et les synchronisations non consultées"
+      },
+      "autoPauseHint": "Désactivé tant que personne ne l'active. Quand personne n'a lu les résultats d'une routine, ou interrogé une base de connaissances, pendant son seuil, la personne responsable est prévenue et la ressource est mise en pause une semaine plus tard, sauf si quelqu'un la conserve ou l'utilise avant. Le rangement n'archive ni ne supprime jamais rien, et l'interrupteur habituel la relance."
     },
     "routineTrust": "Les routines peuvent faire confiance à leur agent",
     "routineTrustDescription": "Indique si une routine peut utiliser les futurs outils et sources de son agent sans que son créateur les vérifie à nouveau.",
@@ -12137,6 +12141,7 @@
       "mentioned": "{by} vous a mentionné dans {titled, select, yes {« {title} »} other {une conversation}}.",
       "mcpServerDown": "Le serveur MCP {server} ne répond plus. Les agents qui y sont liés s’exécutent sans ses outils jusqu’à son retour.",
       "mcpServerRecovered": "Le serveur MCP {server} répond de nouveau.",
+      "housekeepingPausePlanned": "{kind, select, routine {Le rangement mettra en pause la routine « {name} » le {day} : personne n'a lu ses résultats depuis {days, plural, one {# jour} other {# jours}}.} other {Le rangement mettra en pause les synchronisations planifiées de « {name} » le {day} : personne ne l'a interrogée depuis {days, plural, one {# jour} other {# jours}}.}}",
       "verdict": {
         "passed": "réussi",
         "failed": "échoué",
@@ -29021,6 +29026,11 @@
       "suitesToReview": "{count, plural, one {# suite d'évaluation} other {# suites d'évaluation}} à examiner depuis le {since}",
       "workflowsToReview": "{count, plural, one {# workflow} other {# workflows}} à examiner depuis le {since}",
       "agentsAndModelsToReview": "{count, plural, one {# agent ou modèle} other {# agents et modèles}} à examiner depuis le {since}"
+    },
+    "autoPause": {
+      "planned": "Le rangement mettra ceci en pause le {date}.",
+      "pauseNow": "Mettre en pause maintenant",
+      "pausedBy": "Mis en pause par le rangement le {date}"
     }
   },
   "accountActivity": {

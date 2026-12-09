@@ -1,0 +1,369 @@
+"""Housekeeping's automatic pause, which an organization has to switch on.
+
+It acts on two suggestions the nightly pass has stored: an agent's routine whose
+output nobody read, and a knowledge base nobody searched that still syncs on a
+schedule. Watches and personal bases are not paused: only their owner may change
+them. Nor is a routine whose suggestion waits behind its agent's, which stores none.
+The first pass that sees such a suggestion warns whoever answers for the resource
+and plans the pause a week later; the pass on or after that day pauses it only if
+the suggestion still stands, and otherwise records why not.
+A Keep, or a settings change that no longer allows the pause, closes it at once.
+
+A pause writes `is_active = false` on the routine or on each of the base's active
+scheduled sources, and nothing else: nothing is archived or deleted, and no key is
+touched. Once somebody switches it back on, the next warning waits a full threshold.
+"""
+
+import logging
+from dataclasses import dataclass
+from datetime import datetime, timedelta
+from uuid import UUID
+
+from pydantic import JsonValue
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.core.audit import record_audit
+from app.db.models.agent import Agent
+from app.db.models.agent_trigger import AgentTrigger
+from app.db.models.housekeeping import HousekeepingFinding, HousekeepingPlannedAction
+from app.db.models.knowledge_base import KBScope, KnowledgeBase
+from app.db.models.sync_source import SyncSource
+from app.repositories import housekeeping_repo, sync_source_repo
+from app.schemas.housekeeping import HousekeepingRule, HousekeepingSettingsRead
+from app.services.notifications import NotificationService
+from app.services.usage import UsageService
+
+logger = logging.getLogger(__name__)
+
+WARNING_PERIOD = timedelta(days=7)
+"""How long before the pause its warning is sent."""
+
+RULE_TYPES: dict[str, str] = {
+    "routine_unread": "routine",
+    "knowledge_unsearched": "knowledge_base",
+}
+"""The suggestions the policy acts on, and the one resource type each may concern."""
+
+type Resource = AgentTrigger | KnowledgeBase
+type Key = tuple[str, UUID]
+
+
+@dataclass(frozen=True)
+class PolicyResult:
+    warned: int
+    paused: int
+    closed: int
+
+
+def _threshold(settings: HousekeepingSettingsRead, resource_type: str) -> HousekeepingRule:
+    return settings.routine_unread if resource_type == "routine" else settings.knowledge_base
+
+
+def _scheduled(source: SyncSource) -> bool:
+    return source.is_active and source.schedule_minutes is not None
+
+
+class AutoPause:
+    """One organization's planned pauses, brought in line with its suggestions.
+
+    Example:
+        >>> await AutoPause(db, organization_id, settings=settings, as_of=as_of, now=now).apply()
+
+    Usage is judged at `as_of`, the pass's evidence time; warnings, deadlines and
+    closes are dated by `now`, the real time, so a late pass keeps the full week.
+    """
+
+    def __init__(
+        self,
+        db: AsyncSession,
+        organization_id: UUID,
+        *,
+        settings: HousekeepingSettingsRead,
+        as_of: datetime,
+        now: datetime,
+    ) -> None:
+        self.db = db
+        self.organization_id = organization_id
+        self.settings = settings
+        self.as_of = as_of
+        self.now = now
+        self.rows: dict[Key, Resource] = {}
+        self.sources: dict[UUID | None, list[SyncSource]] = {}
+
+    async def apply(self) -> PolicyResult:
+        """Close what no longer applies, pause what is due, and warn about what is new.
+
+        Runs right after the pass that stores the findings, under the same lock.
+        """
+        organization_id, settings, now = self.organization_id, self.settings, self.now
+        actions = await housekeeping_repo.open_planned_actions(
+            self.db, organization_id=organization_id
+        )
+        findings = {
+            (finding.resource_type, finding.resource_id): finding
+            for finding in await housekeeping_repo.open_findings(
+                self.db, organization_id=organization_id
+            )
+            if RULE_TYPES.get(finding.rule) == finding.resource_type
+        }
+        await self._load([(action.resource_type, action.resource_id) for action in actions])
+        warned = paused = closed = 0
+        planned: set[Key] = set()
+        for action in actions:
+            key = (action.resource_type, action.resource_id)
+            finding = findings.get(key)
+            if action.done_at is not None:
+                reason = self._ended(action)
+            elif not settings.auto_pause.enabled:
+                reason = "policy_off"
+            elif finding is None:
+                reason = await self._why_not(action)
+            else:
+                reason = None
+            if reason is not None:
+                await housekeeping_repo.update_planned_action(
+                    self.db, action=action, update_data={"closed_at": now, "closed_reason": reason}
+                )
+                closed += 1
+                continue
+            planned.add(key)
+            if action.done_at is None and finding is not None and now >= action.due_at:
+                await self._pause(action, finding)
+                paused += 1
+        if settings.auto_pause.enabled:
+            warned = await self._warn(findings, planned)
+        if warned or paused or closed:
+            logger.info(
+                "housekeeping_policy_applied",
+                extra={
+                    "organization_id": str(organization_id),
+                    "warned": warned,
+                    "paused": paused,
+                    "closed": closed,
+                },
+            )
+        return PolicyResult(warned=warned, paused=paused, closed=closed)
+
+    async def _load(self, keys: list[Key]) -> None:
+        """The routines and bases these keys name, and every source of those bases."""
+        for resource_type in RULE_TYPES.values():
+            rows = await housekeeping_repo.resources(
+                self.db,
+                organization_id=self.organization_id,
+                resource_type=resource_type,
+                ids=[resource_id for kind, resource_id in keys if kind == resource_type],
+            )
+            self.rows.update(
+                {
+                    (resource_type, row.id): row
+                    for row in rows
+                    if isinstance(row, AgentTrigger | KnowledgeBase)
+                }
+            )
+        for source in await housekeeping_repo.sources_of_bases(
+            self.db,
+            organization_id=self.organization_id,
+            knowledge_base_ids=[
+                resource_id for kind, resource_id in keys if kind == "knowledge_base"
+            ],
+        ):
+            self.sources.setdefault(source.knowledge_base_id, []).append(source)
+
+    def _ended(self, action: HousekeepingPlannedAction) -> str | None:
+        """Why a pause already made is no longer in effect, or None while it is."""
+        row = self.rows.get((action.resource_type, action.resource_id))
+        if row is None or row.archived_at is not None:
+            return "gone"
+        if isinstance(row, AgentTrigger):
+            still = [row.paused_at] if not row.is_active else []
+        else:
+            paused = {str(source_id) for source_id in source_ids(action)}
+            still = [
+                source.paused_at
+                for source in self.sources.get(row.id, [])
+                if str(source.id) in paused and not source.is_active
+            ]
+        return None if action.done_at in still else "resumed"
+
+    async def _why_not(self, action: HousekeepingPlannedAction) -> str:
+        """Why a planned pause will not happen, now that its suggestion is gone."""
+        row = self.rows.get((action.resource_type, action.resource_id))
+        threshold = _threshold(self.settings, action.resource_type)
+        if row is None or row.archived_at is not None:
+            return "gone"
+        if isinstance(row, AgentTrigger):
+            running = row.is_active
+        else:
+            running = any(_scheduled(source) for source in self.sources.get(row.id, []))
+        if not running:
+            return "paused"
+        if not threshold.enabled:
+            return "policy_off"
+        use = (
+            await UsageService(self.db).last_uses(
+                self.organization_id, action.resource_type, [action.resource_id]
+            )
+        )[action.resource_id]
+        if use.unused_since > self.as_of - timedelta(days=threshold.days):
+            return "used"
+        return "waiting"
+
+    async def _pause(self, action: HousekeepingPlannedAction, finding: HousekeepingFinding) -> None:
+        from app.services.agent_trigger import AgentTriggerService
+
+        row = self.rows[(action.resource_type, action.resource_id)]
+        sources: list[SyncSource] = []
+        if isinstance(row, AgentTrigger):
+            await AgentTriggerService(self.db).pause_unread(row)
+            done_at = row.paused_at
+        else:
+            sources = [source for source in self.sources[row.id] if _scheduled(source)]
+            for source in sources:
+                await sync_source_repo.update(self.db, source.id, is_active=False)
+            for source in sources:
+                await self.db.refresh(source)
+            done_at = sources[0].paused_at
+        source_ids: list[JsonValue] = [str(source.id) for source in sources]
+        threshold = _threshold(self.settings, action.resource_type)
+        await housekeeping_repo.update_planned_action(
+            self.db,
+            action=action,
+            update_data={"done_at": done_at, "params": {**action.params, "sources": source_ids}},
+        )
+        await record_audit(
+            self.db,
+            actor_user_id=None,
+            organization_id=self.organization_id,
+            action="housekeeping.policy_paused",
+            target_type=action.resource_type,
+            target_id=str(action.resource_id),
+            details={
+                "rule": action.rule,
+                "resource_type": action.resource_type,
+                "resource_id": str(action.resource_id),
+                "days": finding.params.get("days"),
+                "threshold": threshold.days,
+                "sources": source_ids,
+            },
+        )
+
+    async def _warn(self, findings: dict[Key, HousekeepingFinding], planned: set[Key]) -> int:
+        """Plan a pause for each suggestion with none, unless it was resumed lately."""
+        longest = max(
+            _threshold(self.settings, resource_type).days for resource_type in RULE_TYPES.values()
+        )
+        resumed = {
+            (action.resource_type, action.resource_id)
+            for action in await housekeeping_repo.resumed_since(
+                self.db,
+                organization_id=self.organization_id,
+                since=self.now - timedelta(days=longest),
+            )
+            if action.closed_at is not None
+            and action.closed_at
+            > self.now - timedelta(days=_threshold(self.settings, action.resource_type).days)
+        }
+        new = [
+            finding
+            for key, finding in findings.items()
+            if key not in planned and key not in resumed
+        ]
+        await self._load([(finding.resource_type, finding.resource_id) for finding in new])
+        new = [finding for finding in new if self._organization_owns(finding)]
+        notifications = NotificationService(self.db)
+        for finding in new:
+            row = self.rows[(finding.resource_type, finding.resource_id)]
+            days = finding.params.get("days")
+            action = await housekeeping_repo.add_planned_action(
+                self.db,
+                organization_id=self.organization_id,
+                resource_type=finding.resource_type,
+                resource_id=finding.resource_id,
+                rule=finding.rule,
+                params={
+                    "days": days,
+                    "threshold": _threshold(self.settings, finding.resource_type).days,
+                },
+                warned_at=self.now,
+                due_at=self.now + WARNING_PERIOD,
+            )
+            if isinstance(row, AgentTrigger):
+                await notifications.housekeeping_pause_planned(
+                    organization_id=self.organization_id,
+                    action_id=action.id,
+                    resource_kind="routine",
+                    resource_id=row.id,
+                    resource_name=row.name or await self._agent_name(row.agent_id),
+                    answerable_user_id=row.created_by_user_id,
+                    days=days if isinstance(days, int) else 0,
+                    due_at=action.due_at,
+                )
+            else:
+                await notifications.housekeeping_pause_planned(
+                    organization_id=self.organization_id,
+                    action_id=action.id,
+                    resource_kind="knowledge_base",
+                    resource_id=row.id,
+                    resource_name=row.name,
+                    answerable_user_id=row.owner_user_id,
+                    days=days if isinstance(days, int) else 0,
+                    due_at=action.due_at,
+                )
+        return len(new)
+
+    def _organization_owns(self, finding: HousekeepingFinding) -> bool:
+        """Whether the resource is the organization's to pause, not one person's own."""
+        row = self.rows[(finding.resource_type, finding.resource_id)]
+        return not (isinstance(row, KnowledgeBase) and row.scope == KBScope.PERSONAL.value)
+
+    async def _agent_name(self, agent_id: UUID) -> str:
+        rows = await housekeeping_repo.resources(
+            self.db, organization_id=self.organization_id, resource_type="agent", ids=[agent_id]
+        )
+        return next(row.name for row in rows if isinstance(row, Agent))
+
+
+async def call_off_kept(
+    db: AsyncSession,
+    organization_id: UUID,
+    *,
+    resource_type: str,
+    resource_id: UUID,
+    now: datetime,
+) -> None:
+    """Close a pause not made yet for a resource somebody has just kept."""
+    actions = await housekeeping_repo.open_planned_actions(
+        db, organization_id=organization_id, resource_type=resource_type
+    )
+    for action in [
+        action for action in actions if action.resource_id == resource_id and action.done_at is None
+    ]:
+        await housekeeping_repo.update_planned_action(
+            db, action=action, update_data={"closed_at": now, "closed_reason": "kept"}
+        )
+
+
+async def call_off_disallowed(
+    db: AsyncSession,
+    organization_id: UUID,
+    *,
+    settings: HousekeepingSettingsRead,
+    now: datetime,
+) -> None:
+    """Close the pauses not made yet that the organization's settings no longer allow."""
+    actions = await housekeeping_repo.open_planned_actions(db, organization_id=organization_id)
+    for action in [
+        action
+        for action in actions
+        if action.done_at is None
+        and not (settings.auto_pause.enabled and _threshold(settings, action.resource_type).enabled)
+    ]:
+        await housekeeping_repo.update_planned_action(
+            db, action=action, update_data={"closed_at": now, "closed_reason": "policy_off"}
+        )
+
+
+def source_ids(action: HousekeepingPlannedAction) -> list[JsonValue]:
+    """The sources a knowledge base's pause switched off; none for a routine."""
+    sources = action.params.get("sources")
+    return sources if isinstance(sources, list) else []

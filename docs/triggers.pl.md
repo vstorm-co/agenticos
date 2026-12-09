@@ -1,5 +1,5 @@
 ---
-source_sha: "95fe5646e1bb"
+source_sha: "ab127e3b404b"
 ---
 
 # Konfigurowanie triggera zdarzeniowego { #setting-up-an-event-trigger }
@@ -192,6 +192,11 @@ otwiera filtr **Do przejrzenia**, który pokazuje tylko je. Zamknięcie banera u
 przeglądarce, dopóki nocny przebieg nie zgłosi nowej podpowiedzi. Panel uruchomień każdej rutyny ma
 kartę **Użycie**: kiedy i przez kogo ostatnio przeczytano jej wyniki, ile dni w ciągu 60 je czytano,
 ile razy działała i ile to kosztowało w 30 dni, oraz zachowanie, które wstrzymuje jej podpowiedzi.
+
+Gdy organizacja włączy [automatyczne wstrzymywanie](governance.md#housekeeping-auto-pause), rutyna,
+której wyników nikt nie czyta, pokazuje dzień, w którym porządki ją wstrzymają, z **Zachowaj** i
+**Wstrzymaj teraz**. Po wstrzymaniu jej wiersz podaje, że wstrzymały ją porządki, dopóki ktoś jej nie
+wznowi.
 
 **Run now** działa na wstrzymanej rutynie: uruchamia ją raz, a rutyna pozostaje wstrzymana, więc
 rutyna uruchamiana tylko ręcznie jest o jedno kliknięcie. Obowiązują zasady wznawiania: wstrzymaną

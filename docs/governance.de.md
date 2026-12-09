@@ -1,5 +1,5 @@
 ---
-source_sha: "b9539aac2a99"
+source_sha: "c69e6d80ea76"
 ---
 
 # Governance { #governance }
@@ -3243,6 +3243,34 @@ hat, für eine Woche oder einen Monat. Für alle anderen ändert sich nichts.
 
 Eine geänderte Schwelle zeichnet `housekeeping.settings_updated` mit den Namen
 der geänderten Arten auf. Die Routen liegen unter `/api/v1/housekeeping`.
+
+### Automatisch pausieren { #housekeeping-auto-pause }
+
+Eine Organisation kann das Aufräumen zwei Dinge selbst pausieren lassen: eine
+Routine, deren Ergebnisse niemand liest, und die geplanten Syncs einer
+Wissensdatenbank, die niemand durchsucht. Standardmäßig ist das aus.
+Eingeschaltet wird es mit **Ungelesene Routinen und nicht durchsuchte
+Synchronisierungen automatisch pausieren** unter den Schwellen, was
+`org:settings` verlangt.
+
+Der erste Durchlauf, der einen solchen Vorschlag erhebt, warnt, wer für die
+Ressource einsteht - die erstellende Person der Routine oder die Eigentümerin
+der Datenbank, solange sie noch darüber verfügen darf, sonst die Owner und Admins
+der Organisation, die es dürfen - und plant die Pause eine Woche später. Die Zeile der Ressource
+nennt den Tag. **Behalten** sagt die Pause ab; ebenso ein Lesen oder eine Suche,
+von Hand pausieren, archivieren oder löschen und das Ausschalten der Richtlinie
+oder der Art des Vorschlags. Eine Routine, die hinter dem Vorschlag ihres Agents
+wartet, wird nicht pausiert: Den Agent zu archivieren pausiert sie bereits.
+
+Am geplanten Tag pausiert der Durchlauf die Ressource nur, wenn der Vorschlag
+noch besteht. Pausiert wird eine Routine; bei einer Datenbank jede aktive Quelle
+mit Zeitplan. Nichts wird archiviert oder gelöscht, und keine andere Einstellung
+ändert sich. Die Zeile sagt dann **Vom Aufräumen pausiert** und an welchem Tag,
+und das Audit-Log zeichnet `housekeeping.policy_paused` mit der Regel, den Tagen
+ohne Nutzung, der Schwelle und den pausierten Quellen auf. Von Hand fortsetzen
+beginnt die Zählung neu: Eine neue Warnung kommt erst nach einer vollen Schwelle.
+Beobachtungen und persönliche Wissensdatenbanken werden nie pausiert: Nur wem
+sie gehören, darf sie ändern.
 
 ### Auf dem Dashboard { #housekeeping-dashboard }
 

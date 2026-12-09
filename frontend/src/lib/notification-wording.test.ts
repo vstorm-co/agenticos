@@ -216,6 +216,31 @@ describe("wordedSummary", () => {
     ).toBe("Ann made Bo the owner of Board.");
   });
 
+  it("words a planned housekeeping pause of a routine and of a base's syncs", () => {
+    expect(
+      say({
+        wording: "housekeeping_pause_planned",
+        resource_kind: "routine",
+        resource_name: "Digest",
+        days: "31",
+        due_on: "2026-12-15",
+      }),
+    ).toBe(
+      "Housekeeping will pause the routine “Digest” on 2026-12-15: nobody has read its output for 31 days.",
+    );
+    expect(
+      say({
+        wording: "housekeeping_pause_planned",
+        resource_kind: "knowledge_base",
+        resource_name: "Handbook",
+        days: "1",
+        due_on: "2026-12-15",
+      }),
+    ).toBe(
+      "Housekeeping will pause the scheduled syncs of “Handbook” on 2026-12-15: nobody has searched it for 1 day.",
+    );
+  });
+
   it("words MCP servers going down and coming back", () => {
     expect(say({ wording: "mcp_server_down", server_name: "Linear" })).toContain(
       "The MCP server Linear stopped answering.",
@@ -384,6 +409,13 @@ describe("every locale", () => {
     { wording: "sync_failed", collection_name: "", error: "x" },
     { wording: "conversation_shared", shared_by: "Ann", conversation_title: "Q3" },
     { wording: "mentioned", mentioned_by: "Ann", conversation_title: "Q3" },
+    {
+      wording: "housekeeping_pause_planned",
+      resource_kind: "routine",
+      resource_name: "Digest",
+      days: "31",
+      due_on: "2026-12-15",
+    },
     { wording: "shared_change_applied", kind: "context", name: "FAQ", agent_name: "Clerk" },
     { wording: "background_task_paused", kind: "k", organization_name: "Acme", reason: "r" },
     {

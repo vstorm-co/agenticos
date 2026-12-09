@@ -1,5 +1,5 @@
 ---
-source_sha: "b9539aac2a99"
+source_sha: "c69e6d80ea76"
 ---
 
 # Governance { #governance }
@@ -3033,6 +3033,33 @@ na tydzień albo miesiąc. Nikomu innemu widok się nie zmienia.
 
 Zmiana progu zapisuje `housekeeping.settings_updated` z nazwami zmienionych
 rodzajów. Trasy są pod `/api/v1/housekeeping`.
+
+### Wstrzymuj automatycznie { #housekeeping-auto-pause }
+
+Organizacja może pozwolić porządkom samym wstrzymywać dwie rzeczy: rutynę,
+której wyników nikt nie czyta, i zaplanowane synchronizacje bazy wiedzy, której
+nikt nie przeszukuje. Domyślnie jest to wyłączone. Włącza się to przełącznikiem
+**Automatycznie wstrzymuj nieczytane rutyny i nieprzeszukiwane synchronizacje**
+pod progami, wymagającym `org:settings`.
+
+Pierwszy przebieg, który zgłosi taką podpowiedź, ostrzega tego, kto odpowiada za
+zasób - twórcę rutyny albo właściciela bazy, dopóki może nim zarządzać, a w
+przeciwnym razie ownerów i adminów organizacji, którzy mogą - i planuje wstrzymanie tydzień
+później. Wiersz zasobu podaje, którego dnia. **Zostaw** odwołuje wstrzymanie;
+odwołują je też odczyt albo przeszukanie, ręczne wstrzymanie, archiwizacja lub
+usunięcie oraz wyłączenie polityki albo rodzaju podpowiedzi. Rutyna, która
+czeka za podpowiedzią swojego agenta, nie jest wstrzymywana: archiwizacja
+agenta już ją wstrzymuje.
+
+W zaplanowanym dniu przebieg wstrzymuje zasób tylko wtedy, gdy podpowiedź nadal
+obowiązuje. Wstrzymywana jest rutyna; w bazie - każde aktywne źródło z
+harmonogramem. Nic nie zostaje zarchiwizowane ani usunięte i żadne inne
+ustawienie się nie zmienia. Wiersz podaje potem **Wstrzymane przez porządki** i
+dzień, a dziennik audytu zapisuje `housekeeping.policy_paused` z regułą, liczbą
+dni bez użycia, progiem i wstrzymanymi źródłami. Ręczne wznowienie zaczyna
+liczenie od nowa: nowe ostrzeżenie przychodzi dopiero po pełnym progu.
+Obserwacje i osobiste bazy wiedzy nigdy nie są wstrzymywane: zmieniać je może
+tylko ich właściciel.
 
 ### Na dashboardzie { #housekeeping-dashboard }
 

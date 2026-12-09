@@ -44,3 +44,33 @@ def track_paused_at(table: FromClause, name: str) -> None:
             f"ON {name} FOR EACH ROW EXECUTE FUNCTION agenticos_track_paused_at()"
         ),
     )
+
+
+_SOURCE_FUNCTION = DDL(
+    """
+CREATE OR REPLACE FUNCTION agenticos_track_source_paused_at() RETURNS trigger
+LANGUAGE plpgsql AS $$
+BEGIN
+    IF NEW.is_active THEN
+        NEW.paused_at := NULL;
+    ELSIF TG_OP = 'INSERT' OR OLD.is_active THEN
+        NEW.paused_at := now();
+    END IF;
+    RETURN NEW;
+END
+$$
+"""
+)
+
+
+def track_source_paused_at(table: FromClause, name: str) -> None:
+    """The same for a sync source, which has no archive to come back from."""
+    event.listen(table, "before_create", _SOURCE_FUNCTION)
+    event.listen(
+        table,
+        "after_create",
+        DDL(
+            f"CREATE TRIGGER {name}_paused_at BEFORE INSERT OR UPDATE OF is_active "
+            f"ON {name} FOR EACH ROW EXECUTE FUNCTION agenticos_track_source_paused_at()"
+        ),
+    )

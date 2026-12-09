@@ -4146,6 +4146,8 @@
       "prefMcpServerDownTrigger": "Serwer MCP organizacji przestał odpowiadać na sprawdzenie lub w trakcie runu. Wysyłane raz na awarię administratorom i właścicielom agentów, którzy z niego korzystają.",
       "prefMcpServerRecovered": "Serwer MCP znów odpowiada",
       "prefMcpServerRecoveredTrigger": "Serwer, który przestał odpowiadać, wrócił, a agenci, którzy z niego korzystają, znów mają jego narzędzia.",
+      "prefHousekeepingPausePlanned": "Zaplanowane wstrzymania porządków",
+      "prefHousekeepingPausePlannedTrigger": "Rutyna lub baza wiedzy, za którą odpowiadasz, zostanie wstrzymana za tydzień, bo nikt z niej nie korzysta.",
       "agentContext": {
         "title": "Co twoi agenci o tobie wiedzą",
         "description": "Każdy agent czyta to na początku rozmowy, więc nie musisz tego powtarzać w czacie.",
@@ -7121,8 +7123,10 @@
         "key_auto_revoke_policy": "Unieważnij klucz API nieużywany tak długo; jego właściciel dostaje ostrzeżenie tydzień wcześniej",
         "eval_schedule_unchanged": "Zaplanowana suita, której runy nie sprawdzają niczego, co się zmieniło",
         "model_profile": "Model nieużyty od dodania",
-        "agent_expensive_model": "Rzadko używany agent na jednym z najdroższych modeli"
-      }
+        "agent_expensive_model": "Rzadko używany agent na jednym z najdroższych modeli",
+        "auto_pause": "Automatycznie wstrzymuj nieczytane rutyny i nieprzeszukiwane synchronizacje"
+      },
+      "autoPauseHint": "Wyłączone, dopóki ktoś tego nie włączy. Gdy nikt nie czytał wyników rutyny ani nie przeszukiwał bazy wiedzy przez jej próg, osoba odpowiedzialna dostaje ostrzeżenie, a tydzień później zasób zostaje wstrzymany, chyba że ktoś wcześniej go zachowa lub użyje. Porządki nigdy niczego nie archiwizują ani nie usuwają, a zwykły przełącznik wznawia działanie."
     },
     "routineTrust": "Rutyny mogą ufać swojemu agentowi",
     "routineTrustDescription": "Czy rutyna może używać przyszłych narzędzi i źródeł swojego agenta bez ponownego przeglądu przez jej twórcę.",
@@ -13613,6 +13617,7 @@
       "mentioned": "{by} wspomina Cię w {titled, select, yes {„{title}”} other {rozmowie}}.",
       "mcpServerDown": "Serwer MCP {server} przestał odpowiadać. Agenci z nim powiązani działają bez jego narzędzi, dopóki nie wróci.",
       "mcpServerRecovered": "Serwer MCP {server} znów odpowiada.",
+      "housekeepingPausePlanned": "{kind, select, routine {Porządki wstrzymają rutynę „{name}” {day}: nikt nie czytał jej wyników od {days, plural, one {# dnia} few {# dni} many {# dni} other {# dnia}}.} other {Porządki wstrzymają zaplanowane synchronizacje „{name}” {day}: nikt jej nie przeszukiwał od {days, plural, one {# dnia} few {# dni} many {# dni} other {# dnia}}.}}",
       "verdict": {
         "passed": "zaliczony",
         "failed": "niezaliczony",
@@ -30681,6 +30686,11 @@
       "suitesToReview": "{count, plural, one {# suita} few {# suity} many {# suit} other {# suity}} do przejrzenia od {since}",
       "workflowsToReview": "{count, plural, one {# workflow} few {# workflowy} many {# workflowów} other {# workflowu}} do przejrzenia od {since}",
       "agentsAndModelsToReview": "{count, plural, one {# agent lub model} few {# agenty i modele} many {# agentów i modeli} other {# agenta i modelu}} do przejrzenia od {since}"
+    },
+    "autoPause": {
+      "planned": "Porządki wstrzymają to {date}.",
+      "pauseNow": "Wstrzymaj teraz",
+      "pausedBy": "Wstrzymane przez porządki {date}"
     }
   },
   "accountActivity": {

@@ -1968,6 +1968,19 @@ class AgentTriggerService:
         """
         await self._disable(trigger, reason="agent_archived")
 
+    async def pause_unread(self, trigger: AgentTrigger) -> None:
+        """Pause a routine nobody reads, for the organization's housekeeping policy.
+
+        The same pause a person makes - nothing is archived and the provider hook
+        stays - with no actor and no audit entry here: housekeeping records its own.
+        """
+        trigger.is_active = False
+        await self.db.flush()
+        await self.db.refresh(trigger)
+        await device_wait_repo.cancel_for_trigger(
+            self.db, trigger_id=trigger.id, reason="routine_changed"
+        )
+
     async def _archive_row(self, ctx: AuthContext, trigger: AgentTrigger) -> None:
         # A hook the provider did not confirm removing stays recorded: restore then
         # keeps it rather than registering a second one beside it.

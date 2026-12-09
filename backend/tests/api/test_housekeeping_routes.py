@@ -22,6 +22,8 @@ from app.main import app
 from app.schemas.housekeeping import (
     HousekeepingFindingList,
     HousekeepingKeepRead,
+    HousekeepingPlannedActionList,
+    HousekeepingPlannedActionRead,
     HousekeepingSnoozeRead,
     HousekeepingSummary,
     ResourceUsageRead,
@@ -142,6 +144,36 @@ async def test_an_unknown_resource_type_is_refused_before_the_service() -> None:
 async def test_usage_is_not_offered_for_a_type_with_no_recorded_use() -> None:
     async with _client() as client:
         response = await client.get(f"{BASE}/resources/api_key/{uuid4()}/usage")
+
+    assert response.status_code == 422
+
+
+async def test_planned_pauses_are_listed_for_one_resource_type() -> None:
+    action = HousekeepingPlannedActionRead(
+        id=uuid4(),
+        resource_type="knowledge_base",
+        resource_id=uuid4(),
+        warned_at=NOW,
+        due_at=NOW,
+        done_at=None,
+        source_ids=[],
+    )
+    listed = AsyncMock(return_value=HousekeepingPlannedActionList(items=[action]))
+    with patch(f"{SERVICE}.planned_actions", new=listed):
+        async with _client(OrgRoleName.MEMBER) as client:
+            response = await client.get(
+                f"{BASE}/planned-actions", params={"resource_type": "knowledge_base"}
+            )
+
+    assert response.status_code == 200
+    assert response.json()["items"][0]["resource_id"] == str(action.resource_id)
+    assert listed.await_args is not None
+    assert listed.await_args.kwargs == {"resource_type": "knowledge_base"}
+
+
+async def test_planned_pauses_of_a_watch_are_refused_before_the_service() -> None:
+    async with _client() as client:
+        response = await client.get(f"{BASE}/planned-actions", params={"resource_type": "watch"})
 
     assert response.status_code == 422
 

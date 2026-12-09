@@ -9235,6 +9235,8 @@
       "prefMcpServerDownTrigger": "Een MCP-server van de organisatie antwoordt niet meer op zijn controle of op een run. Eén keer per storing verstuurd naar beheerders en naar de eigenaren van agents die eraan zijn gekoppeld.",
       "prefMcpServerRecovered": "MCP-server antwoordt weer",
       "prefMcpServerRecoveredTrigger": "Een server die niet meer antwoordde, is terug, en agents die eraan zijn gekoppeld, hebben zijn tools weer.",
+      "prefHousekeepingPausePlanned": "Geplande pauzes door opruimen",
+      "prefHousekeepingPausePlannedTrigger": "Een routine of kennisbank waarvoor je verantwoordelijk bent, wordt over een week gepauzeerd omdat niemand hem gebruikt.",
       "prefArtifactShareRequested": "Verzoeken over pagina's",
       "prefArtifactShareRequestedTrigger": "Iemand vraagt een pagina waarvan jij eigenaar bent te openen of te delen, of wijzigt de gegevens die ze toont.",
       "agentContext": {
@@ -11113,8 +11115,10 @@
         "key_auto_revoke_policy": "Trek een API-sleutel in die zo lang ongebruikt is; de eigenaar krijgt een week eerder een waarschuwing",
         "eval_schedule_unchanged": "Geplande eval-suite waarvan de runs niets gewijzigds controleren",
         "model_profile": "Model nooit gebruikt sinds het werd toegevoegd",
-        "agent_expensive_model": "Weinig gebruikte agent op een van de duurste modellen"
-      }
+        "agent_expensive_model": "Weinig gebruikte agent op een van de duurste modellen",
+        "auto_pause": "Ongelezen routines en niet-doorzochte synchronisaties automatisch pauzeren"
+      },
+      "autoPauseHint": "Uit tot iemand het aanzet. Als niemand de uitvoer van een routine heeft gelezen, of een kennisbank heeft doorzocht, gedurende de drempel, krijgt de verantwoordelijke een waarschuwing en wordt het een week later gepauzeerd, tenzij iemand het eerst behoudt of gebruikt. Opruimen archiveert of verwijdert nooit iets, en de gewone schakelaar hervat het."
     },
     "routineTrust": "Routines mogen hun agent vertrouwen",
     "routineTrustDescription": "Of een routine toekomstige tools en bronnen van haar agent mag gebruiken zonder dat haar maker ze opnieuw controleert.",
@@ -12716,6 +12720,7 @@
       "mentioned": "{by} noemde je in {titled, select, yes {‘{title}’} other {een gesprek}}.",
       "mcpServerDown": "De MCP-server {server} antwoordt niet meer. Agents die eraan zijn gekoppeld, draaien zonder zijn tools tot hij terug is.",
       "mcpServerRecovered": "De MCP-server {server} antwoordt weer.",
+      "housekeepingPausePlanned": "{kind, select, routine {Opruimen pauzeert de routine ‘{name}’ op {day}: niemand heeft de uitvoer gelezen in {days, plural, one {# dag} other {# dagen}}.} other {Opruimen pauzeert de geplande synchronisaties van ‘{name}’ op {day}: niemand heeft hem doorzocht in {days, plural, one {# dag} other {# dagen}}.}}",
       "verdict": {
         "passed": "geslaagd",
         "failed": "mislukt",
@@ -30798,6 +30803,11 @@
       "suitesToReview": "{count, plural, one {# eval-suite} other {# eval-suites}} te bekijken sinds {since}",
       "workflowsToReview": "{count, plural, one {# workflow} other {# workflows}} te bekijken sinds {since}",
       "agentsAndModelsToReview": "{count, plural, one {# agent of model} other {# agents en modellen}} te beoordelen sinds {since}"
+    },
+    "autoPause": {
+      "planned": "Opruimen pauzeert dit op {date}.",
+      "pauseNow": "Nu pauzeren",
+      "pausedBy": "Gepauzeerd door opruimen op {date}"
     }
   },
   "accountActivity": {

@@ -562,6 +562,7 @@
       "mentioned": "{by} sizi {titled, select, yes {“{title}”} other {bir sohbet}} içinde andı.",
       "mcpServerDown": "{server} MCP sunucusu yanıt vermeyi bıraktı. Ona bağlı agent'lar, geri gelene kadar araçları olmadan çalışır.",
       "mcpServerRecovered": "{server} MCP sunucusu yeniden yanıt veriyor.",
+      "housekeepingPausePlanned": "{kind, select, routine {Temizlik “{name}” rutinini {day} tarihinde duraklatacak: {days, plural, one {# gündür} other {# gündür}} kimse çıktısını okumadı.} other {Temizlik “{name}” için zamanlanmış eşitlemeleri {day} tarihinde duraklatacak: {days, plural, one {# gündür} other {# gündür}} kimse arama yapmadı.}}",
       "verdict": {
         "passed": "geçti",
         "failed": "kaldı",
@@ -4107,6 +4108,8 @@
       "prefMcpServerDownTrigger": "Kuruluşun MCP sunucusu denetimine veya bir runa yanıt vermeyi bıraktı. Kesinti başına bir kez yöneticilere ve sunucuya bağlı agentların sahiplerine bildirilir.",
       "prefMcpServerRecovered": "MCP sunucusu yeniden yanıt veriyor",
       "prefMcpServerRecoveredTrigger": "Yanıt vermeyi bırakan sunucu yeniden çalışıyor; ona bağlı agentlar araçlarını tekrar kullanabilir.",
+      "prefHousekeepingPausePlanned": "Temizliğin planladığı duraklatmalar",
+      "prefHousekeepingPausePlannedTrigger": "Sorumlu olduğunuz bir rutin veya bilgi tabanı, kimse kullanmadığı için bir hafta içinde duraklatılacak.",
       "prefArtifactShareRequested": "Sayfa istekleri",
       "prefArtifactShareRequestedTrigger": "Birisi sahibi olduğunuz sayfayı açmayı veya paylaşmayı ister ya da sayfanın gösterdiği verileri değiştirir.",
       "agentContext": {
@@ -13535,8 +13538,10 @@
         "key_auto_revoke_policy": "Bu kadar süredir kullanılmayan API anahtarını iptal et; sahibi bir hafta önce uyarılır",
         "eval_schedule_unchanged": "Run'ları değişen hiçbir şeyi kontrol etmeyen zamanlanmış test paketi",
         "model_profile": "Eklendiğinden beri hiç kullanılmamış model",
-        "agent_expensive_model": "En pahalı modellerden birinde nadiren kullanılan agent"
-      }
+        "agent_expensive_model": "En pahalı modellerden birinde nadiren kullanılan agent",
+        "auto_pause": "Okunmayan rutinleri ve aranmayan eşitlemeleri otomatik olarak duraklat"
+      },
+      "autoPauseHint": "Açılana kadar kapalıdır. Bir rutinin çıktısını eşiği boyunca kimse okumadığında veya bir bilgi tabanında kimse arama yapmadığında, sorumlu kişi uyarılır ve biri daha önce saklamaz ya da kullanmazsa bir hafta sonra duraklatılır. Temizlik hiçbir şeyi arşivlemez veya silmez; olağan anahtar onu yeniden başlatır."
     },
     "routineTrust": "Rutinler agent'larına güvenebilir",
     "routineTrustDescription": "Bir rutinin, oluşturan kişi yeniden incelemeden agent'ının gelecekteki araç ve kaynaklarını kullanıp kullanamayacağı.",
@@ -27753,6 +27758,11 @@
       "suitesToReview": "{since} tarihinden beri incelenecek {count, plural, other {# test paketi}}",
       "workflowsToReview": "{since} tarihinden beri incelenecek {count, plural, other {# workflow}}",
       "agentsAndModelsToReview": "{since} tarihinden beri incelenecek {count, plural, one {# agent veya model} other {# agent ve model}}"
+    },
+    "autoPause": {
+      "planned": "Temizlik bunu {date} tarihinde duraklatacak.",
+      "pauseNow": "Şimdi duraklat",
+      "pausedBy": "{date} tarihinde temizlik tarafından duraklatıldı"
     }
   },
   "accountActivity": {

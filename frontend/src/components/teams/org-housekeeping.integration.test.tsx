@@ -9,6 +9,7 @@ import { OrgHousekeeping } from "./org-housekeeping";
 import { apiClient } from "@/lib/api-client";
 import { ApiError } from "@/lib/api-error";
 import type { HousekeepingSettings } from "@/lib/housekeeping-api";
+import { qk } from "@/lib/query-keys";
 import { useUnsavedChangesStore } from "@/stores/unsaved-changes-store";
 import type { Organization } from "@/types";
 
@@ -55,6 +56,7 @@ function settings(overrides: Partial<HousekeepingSettings> = {}): HousekeepingSe
     kb_noop_sync: { enabled: true },
     eval_schedule_unchanged: { enabled: true },
     agent_expensive_model: { enabled: true },
+    auto_pause: { enabled: false },
     ...overrides,
   };
 }
@@ -81,7 +83,7 @@ describe("the housekeeping thresholds card", () => {
     expect(await screen.findByRole("spinbutton", { name: "Agent with no runs days" })).toHaveValue(
       60,
     );
-    expect(screen.getAllByRole("switch")).toHaveLength(19);
+    expect(screen.getAllByRole("switch")).toHaveLength(20);
     expect(
       within(row("Archived, before suggesting to delete it")).getByRole("spinbutton"),
     ).toHaveValue(180);
@@ -123,6 +125,42 @@ describe("the housekeeping thresholds card", () => {
         routine_cadence: { enabled: false },
       }),
     );
+  });
+
+  it("switches the automatic pause on, which is off until asked", async () => {
+    render(<OrgHousekeeping org={ORG} />, { wrapper });
+    await screen.findAllByRole("switch");
+    const autoPause = within(row("Pause unread routines and unsearched syncs automatically"));
+
+    expect(autoPause.getByRole("switch")).not.toBeChecked();
+    expect(screen.getByText(/never archives or deletes/)).toBeInTheDocument();
+    await userEvent.click(autoPause.getByRole("switch"));
+    await userEvent.click(screen.getByRole("button", { name: "Save" }));
+
+    await waitFor(() =>
+      expect(apiClient.patch).toHaveBeenCalledWith("/housekeeping/settings", {
+        auto_pause: { enabled: true },
+      }),
+    );
+  });
+
+  it("refreshes the planned pauses once a change is saved", async () => {
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const planned = qk.housekeeping.planned("org-1", "routine");
+    client.setQueryData(planned, []);
+    render(
+      <QueryClientProvider client={client}>
+        <OrgHousekeeping org={ORG} />
+      </QueryClientProvider>,
+    );
+    await screen.findAllByRole("switch");
+
+    await userEvent.click(
+      within(row("Pause unread routines and unsearched syncs automatically")).getByRole("switch"),
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Save" }));
+
+    await waitFor(() => expect(client.getQueryState(planned)?.isInvalidated).toBe(true));
   });
 
   it("lists the knowledge base sync patterns right under the knowledge base threshold", async () => {
@@ -323,7 +361,7 @@ describe("the housekeeping thresholds card", () => {
     ).toBeVisible();
     await userEvent.click(screen.getByRole("button", { name: "Retry" }));
 
-    expect(await screen.findAllByRole("switch")).toHaveLength(19);
+    expect(await screen.findAllByRole("switch")).toHaveLength(20);
   });
 
   it("is not drawn on another organization's page", () => {

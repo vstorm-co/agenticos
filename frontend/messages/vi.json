@@ -9312,6 +9312,8 @@
       "prefMcpServerDownTrigger": "Một máy chủ MCP của tổ chức ngừng phản hồi khi kiểm tra hoặc trong một run. Gửi một lần cho mỗi sự cố, đến các quản trị viên và chủ sở hữu của các agent được gắn với nó.",
       "prefMcpServerRecovered": "Máy chủ MCP đã phản hồi trở lại",
       "prefMcpServerRecoveredTrigger": "Một máy chủ đã ngừng phản hồi nay đã hoạt động lại, và các agent gắn với nó có lại các công cụ của nó.",
+      "prefHousekeepingPausePlanned": "Các lần tạm dừng do dọn dẹp lên lịch",
+      "prefHousekeepingPausePlannedTrigger": "Một tác vụ định kỳ hoặc cơ sở tri thức bạn chịu trách nhiệm sẽ bị tạm dừng sau một tuần vì không ai dùng nó.",
       "prefArtifactShareRequested": "Yêu cầu về trang",
       "prefArtifactShareRequestedTrigger": "Có người yêu cầu mở hoặc chia sẻ một trang bạn sở hữu, hoặc thay đổi dữ liệu mà nó hiển thị.",
       "agentContext": {
@@ -11190,8 +11192,10 @@
         "key_auto_revoke_policy": "Thu hồi khóa API không dùng lâu như vậy; chủ sở hữu được cảnh báo trước một tuần",
         "eval_schedule_unchanged": "Bộ kiểm thử theo lịch có các run không kiểm tra gì đã thay đổi",
         "model_profile": "Mô hình chưa từng dùng kể từ khi được thêm",
-        "agent_expensive_model": "Agent ít dùng trên một trong những mô hình đắt nhất"
-      }
+        "agent_expensive_model": "Agent ít dùng trên một trong những mô hình đắt nhất",
+        "auto_pause": "Tự động tạm dừng các tác vụ định kỳ không ai đọc và các lần đồng bộ không ai tìm kiếm"
+      },
+      "autoPauseHint": "Tắt cho đến khi được bật. Khi không ai đọc kết quả của một tác vụ định kỳ, hoặc tìm kiếm trong một cơ sở tri thức, trong suốt ngưỡng của nó, người chịu trách nhiệm sẽ được cảnh báo và nó bị tạm dừng một tuần sau đó, trừ khi có người giữ lại hoặc dùng nó trước. Dọn dẹp không bao giờ lưu trữ hay xóa bất cứ thứ gì, và công tắc thông thường sẽ tiếp tục nó."
     },
     "routineTrust": "Routine có thể tin cậy agent của mình",
     "routineTrustDescription": "Một routine có được dùng các công cụ và nguồn mà agent của nó có thêm sau này mà không cần người tạo xem xét lại hay không.",
@@ -12793,6 +12797,7 @@
       "mentioned": "{by} đã nhắc đến bạn trong {titled, select, yes {“{title}”} other {một cuộc trò chuyện}}.",
       "mcpServerDown": "MCP server {server} đã ngừng phản hồi. Các agent gắn với nó sẽ chạy mà không có công cụ của nó cho đến khi nó hoạt động lại.",
       "mcpServerRecovered": "MCP server {server} đã phản hồi trở lại.",
+      "housekeepingPausePlanned": "{kind, select, routine {Dọn dẹp sẽ tạm dừng tác vụ định kỳ “{name}” vào {day}: không ai đọc kết quả của nó trong {days, plural, other {# ngày}}.} other {Dọn dẹp sẽ tạm dừng các lần đồng bộ theo lịch của “{name}” vào {day}: không ai tìm kiếm trong nó trong {days, plural, other {# ngày}}.}}",
       "verdict": {
         "passed": "đạt",
         "failed": "thất bại",
@@ -30914,6 +30919,11 @@
       "suitesToReview": "{count, plural, other {# bộ kiểm thử}} cần xem lại từ {since}",
       "workflowsToReview": "{count, plural, other {# quy trình}} cần xem lại từ {since}",
       "agentsAndModelsToReview": "{count, plural, other {# agent và mô hình}} cần xem lại từ {since}"
+    },
+    "autoPause": {
+      "planned": "Dọn dẹp sẽ tạm dừng mục này vào {date}.",
+      "pauseNow": "Tạm dừng ngay",
+      "pausedBy": "Đã bị dọn dẹp tạm dừng vào {date}"
     }
   },
   "accountActivity": {

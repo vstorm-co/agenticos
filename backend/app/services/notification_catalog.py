@@ -42,6 +42,7 @@ class ContentGate(enum.Enum):
     SHARED_CONVERSATION = "shared_conversation"
     CHANNELS_MANAGE = "channels_manage"
     IMPROVEMENT_CRITERIA = "improvement_criteria"
+    HOUSEKEEPING_RESOURCE = "housekeeping_resource"
 
 
 # Decision 1's "Content gated on" column, read by event type. A row with no
@@ -80,6 +81,9 @@ CONTENT_GATE: dict[NotificationEventType, ContentGate] = {
     # Names an agent and a bot, never a customer: only someone who may still decide the
     # request is shown the row. Its answer goes to the one who asked and needs no recheck.
     NotificationEventType.CHANNEL_BINDING_REQUESTED: ContentGate.CHANNELS_MANAGE,
+    # Names a routine or a base and offers to keep it: only someone who may still act
+    # on that resource, by housekeeping's own rule, is shown the row.
+    NotificationEventType.HOUSEKEEPING_PAUSE_PLANNED: ContentGate.HOUSEKEEPING_RESOURCE,
 }
 
 # `security_event`, `configuration_changed` and `background_task_paused` bypass

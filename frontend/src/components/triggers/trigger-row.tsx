@@ -15,7 +15,13 @@ import {
 import { useTranslations } from "next-intl";
 
 import { AgentAvatar } from "@/components/agents/agent-avatar";
-import { FindingActions, FindingBadge, type FindingAction } from "@/components/housekeeping";
+import {
+  FindingActions,
+  FindingBadge,
+  PausedByHousekeeping,
+  PlannedPauseNotice,
+  type FindingAction,
+} from "@/components/housekeeping";
 import { BrandIcon, isBrandName } from "@/components/icons/brand-icon";
 import { EventSourceMark } from "@/components/triggers/event-source-mark";
 import { RoutineAutoPause } from "@/components/triggers/failure-policy-field";
@@ -32,7 +38,7 @@ import { useCanWatch } from "@/components/watches/watches-card";
 import { WatchDialog } from "@/components/watches/watch-dialog";
 import { useAuthStore } from "@/stores";
 import { useTriggers } from "@/hooks/use-triggers";
-import type { HousekeepingFinding } from "@/lib/housekeeping-api";
+import type { HousekeepingFinding, PlannedPause } from "@/lib/housekeeping-api";
 import { listedBlockers, stopsRunNow, type RoutineBlocker } from "@/lib/routine-readiness-api";
 import { cn } from "@/lib/utils";
 import type { Trigger } from "@/types/triggers";
@@ -72,6 +78,8 @@ interface TriggerRowProps {
   blockers?: RoutineBlocker[];
   /** The open housekeeping suggestion about this routine, if any. */
   finding?: HousekeepingFinding;
+  /** The pause housekeeping's policy announced or made for this routine, if any. */
+  plannedPause?: PlannedPause;
 }
 
 function proposedSeconds(finding: HousekeepingFinding | undefined): number | null {
@@ -96,6 +104,7 @@ export function TriggerRow({
   showAgent = false,
   blockers: read,
   finding,
+  plannedPause,
 }: TriggerRowProps) {
   const t = useTranslations("triggers");
   const th = useTranslations("housekeeping");
@@ -311,8 +320,19 @@ export function TriggerRow({
         {!archived && !trigger.is_active && !trigger.auto_stopped_at && !trigger.setup_required && (
           <Badge variant="secondary">{t("paused")}</Badge>
         )}
+        {!archived && !trigger.is_active && plannedPause?.done_at && (
+          <PausedByHousekeeping at={plannedPause.done_at} />
+        )}
         {finding && <FindingBadge finding={finding} />}
         {finding && <FindingActions finding={finding} actions={reviewActions} />}
+        {trigger.is_active && plannedPause?.done_at === null && (
+          <div className="basis-full">
+            <PlannedPauseNotice
+              pause={plannedPause}
+              onPauseNow={trigger.can_manage ? pause.onSelect : undefined}
+            />
+          </div>
+        )}
         {trigger.can_manage && archived && (
           <TooltipProvider>
             <div className="ml-auto flex shrink-0 flex-wrap items-center gap-0.5">

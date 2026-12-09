@@ -8,12 +8,14 @@ import {
   getResourceUsage,
   keepResource,
   listHousekeepingFindings,
+  listPlannedPauses,
   revokeKeep,
   snoozeFinding,
   stillApplies,
   type HousekeepingFinding,
   type HousekeepingKeepCreate,
   type HousekeepingResourceType,
+  type PlannedPause,
   type SnoozeDuration,
 } from "@/lib/housekeeping-api";
 import { qk } from "@/lib/query-keys";
@@ -83,6 +85,22 @@ export function useRowFindings(resourceTypes: readonly HousekeepingResourceType[
       ? finding
       : undefined;
   };
+}
+
+/**
+ * The pause the housekeeping policy announced or made for each resource of a type.
+ *
+ * One per resource: pending while `done_at` is null, then in effect. A resume is
+ * noticed the next night, so a row shows a pause made only while it is still paused.
+ */
+export function usePlannedPauses(resourceType: PlannedPause["resource_type"]) {
+  const orgId = useTenantId();
+  const { data } = useQuery({
+    queryKey: qk.housekeeping.planned(orgId, resourceType),
+    queryFn: () => listPlannedPauses(resourceType),
+    enabled: orgId !== null,
+  });
+  return (resourceId: string) => data?.find((pause) => pause.resource_id === resourceId);
 }
 
 export function useHousekeepingSummary() {

@@ -1,5 +1,5 @@
 ---
-source_sha: "de02c4b658a0"
+source_sha: "5597a28f4410"
 ---
 
 # Configura las fuentes de sincronización { #configure-sync-sources }
@@ -286,7 +286,12 @@ cuando una fuente se sincroniza más a menudo de lo que se consulta la base, o
 cuando casi ninguna de sus sincronizaciones programadas cambia un archivo.
 También sugiere pausar las sincronizaciones programadas de una base que nadie
 consulta. La sugerencia aparece en la página de la base de conocimiento, y nada
-cambia hasta que alguien la confirma allí.
+cambia hasta que alguien la confirma allí, salvo que la organización haya
+activado [la pausa automática](../governance.md#housekeeping-auto-pause).
+
+Con la pausa automática, la página de la base muestra el día en que se pausarán sus fuentes
+programadas, y cada fuente pausada así queda marcada hasta que alguien la vuelve
+a activar.
 
 ## Configurar Google Drive { #google-drive-setup }
 

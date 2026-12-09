@@ -103,6 +103,7 @@ from app.schemas.change_event import ChangeEvent
 from app.schemas.eval_suite import EvalSuiteSummary, ThresholdReason
 from app.schemas.improvement import NextStepBlocked
 from app.schemas.notification import CriterionSources, MovedCriterion
+from app.services.access import member_context
 from app.services.channels.base import platform_name
 from app.services.currency import CurrencyService
 from app.services.mcp_catalog import CATALOG
@@ -2059,6 +2060,87 @@ class NotificationService:
             actor_user_id=actor_user_id,
             use_savepoint=True,
         )
+
+    async def housekeeping_pause_planned(
+        self,
+        *,
+        organization_id: UUID,
+        action_id: UUID,
+        resource_kind: Literal["routine", "knowledge_base"],
+        resource_id: UUID,
+        resource_name: str,
+        answerable_user_id: UUID | None,
+        days: int,
+        due_at: datetime,
+    ) -> None:
+        """Housekeeping will pause an unread routine or an unsearched base's syncs on `due_at`.
+
+        Sent once per planned pause, to whoever answers for the resource while they
+        may still act on it, and otherwise to the organization's owners and admins who
+        may. Nobody else is told: the warning names the resource and offers to keep it.
+        """
+        candidates = [answerable_user_id] if answerable_user_id is not None else []
+        recipients = await self._may_act(organization_id, resource_kind, resource_id, candidates)
+        if not recipients:
+            recipients = await self._may_act(
+                organization_id,
+                resource_kind,
+                resource_id,
+                await member_repo.list_member_ids_by_role(
+                    self.db, organization_id=organization_id, roles=_ESCALATION_ROLES
+                ),
+            )
+        if not recipients:
+            return
+        due_on = due_at.date().isoformat()
+        if resource_kind == "routine":
+            summary = (
+                f"Housekeeping will pause the routine '{resource_name}' on {due_on}: "
+                f"nobody has read its output for {days} days."
+            )
+            path = "/routines?show=review"
+        else:
+            summary = (
+                f"Housekeeping will pause the scheduled syncs of '{resource_name}' on {due_on}: "
+                f"nobody has searched it for {days} days."
+            )
+            path = "/rag?show=review"
+        await self._center.write(
+            recipients=sorted(recipients),
+            event_type=NotificationEventType.HOUSEKEEPING_PAUSE_PLANNED,
+            occurrence_id=f"housekeeping_pause:{action_id}",
+            summary=summary,
+            context_url=self._link(path, organization_id),
+            render_context={
+                "wording": "housekeeping_pause_planned",
+                "resource_kind": resource_kind,
+                "resource_id": str(resource_id),
+                "resource_name": resource_name,
+                "days": days,
+                "due_on": due_on,
+            },
+            organization_id=organization_id,
+            use_savepoint=True,
+        )
+
+    async def _may_act(
+        self,
+        organization_id: UUID,
+        resource_type: str,
+        resource_id: UUID,
+        user_ids: Iterable[UUID],
+    ) -> set[UUID]:
+        """Those of `user_ids` who are active members and may act on the resource now."""
+        from app.services.housekeeping.visibility import actionable_ids
+
+        allowed: set[UUID] = set()
+        for user_id in user_ids:
+            ctx = await member_context(self.db, organization_id=organization_id, user_id=user_id)
+            if ctx is not None and resource_id in await actionable_ids(
+                self.db, ctx, resource_type, [resource_id]
+            ):
+                allowed.add(user_id)
+        return allowed
 
     async def mcp_server_down(
         self, connection: McpConnection, *, organization_id: UUID, since: datetime

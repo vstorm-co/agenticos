@@ -266,7 +266,10 @@ nothing. [Housekeeping](../governance.md#housekeeping) suggests a less frequent
 schedule when a source syncs more often than the base is searched, or when nearly
 all its scheduled syncs change no file. It also suggests pausing the scheduled
 syncs of a base nobody searches. The suggestion appears on the knowledge base's
-page, and nothing changes until somebody confirms it there.
+page, and nothing changes until somebody confirms it there, unless the
+organization has switched on [the automatic pause](../governance.md#housekeeping-auto-pause).
+Then the base's page shows the day its scheduled sources will be paused, and
+each source paused that way is marked until somebody switches it back on.
 
 ## Google Drive setup
 
