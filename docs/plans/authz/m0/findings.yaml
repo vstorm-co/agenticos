@@ -492,7 +492,7 @@ entries:
       service and started_earlier counts as unattended.
     source_ids: [CS-006, M-WF-064]
     severity: consistency
-    issue: pending
+    issue: 3973
     fix_policy: separate_pr
     filled_by: agent:m0-gaps-filler
     status: verified

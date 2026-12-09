@@ -1,6 +1,6 @@
 # M0 authorization findings: issues by when to fix them
 
-40 findings in `docs/plans/authz/m0/findings.yaml`. F-108 (added after the first filing) is not filed yet. 35 were filed 2026-12-08 as #3862-#3895 (F-501 is #2239); F-961, F-971, F-972 and F-981 were filed the same day as #3943, #3944, #3942 and #3941. Each draft
+40 findings in `docs/plans/authz/m0/findings.yaml`. F-108, added after the first filing, was filed 2026-12-09 as #3973. 35 were filed 2026-12-08 as #3862-#3895 (F-501 is #2239); F-961, F-971, F-972 and F-981 were filed the same day as #3943, #3944, #3942 and #3941. Each draft
 starts with a **When to fix** line; each folder's README says what the group means.
 Bug fixes always land in their own PR (plan §6). A fix flips the matrix cases that
 pin the finding as `suspicious` to the new answer in the same PR.
@@ -53,7 +53,7 @@ Board fields for every draft: Project VstormOS (#168 says the board is now named
 | F-105 | subject_is_publisher_fallback docstring names two setters; there are four | consistency | documentation, effort:s (Task) | none | Confirmed; docstring only |
 | F-106 | Web chat socket drops is_app_admin, refusing an app admin what other surfaces allow | consistency | bug, severity:low, effort:s | none | PENDING VERIFICATION; confirmed at cited lines; `_member_ctx` is also reached on run paths (F-616), so do not add the flag blindly there |
 | F-107 | Background work started by an app admin runs with every permission | consistency (drafted as security) | bug, severity:medium, effort:m, security | none | PENDING VERIFICATION; confirmed; `member_context` is also used by interactive tool calls - decide its contract; fix also resolves F-631 and the effect behind F-209/F-210 |
-| F-108 | Work queued by an app admin's deployment-admin token runs with the app admin bypass | consistency | bug, severity:low, effort:s, security | none | NOT FILED YET; key-started counterpart of F-107; pinned by M-WF-064 |
+| F-108 | Work queued by an app admin's deployment-admin token runs with the app admin bypass | consistency | bug, severity:low, effort:s, security | none | Filed #3973; key-started counterpart of F-107; pinned by M-WF-064 |
 | F-501 | Coding agent hands its bound API key to any runner, including anonymous visitors | security | bug, severity:high, effort:m, security | **DUPLICATE of #2239** | #2239 closed 2026-10-19 with comment "not planned" but state reason COMPLETED; ask maintainer to reopen or re-close as not planned with the risk documented - do not file new |
 | F-204 | Routines: app admin's standing action consent is accepted, then silently ignored | consistency | bug, severity:low, effort:s | related #3433 (open, W18, routine access redesign); #3293 | Confirmed; fold into #3433 |
 | F-205 | Routines: source review accepts a personal:consent key, action consent refuses it | consistency | bug, severity:low, effort:s, security | related #3433 (open, W18) | Confirmed; a decision for #3433 rather than a standalone fix |
