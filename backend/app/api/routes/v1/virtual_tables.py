@@ -41,7 +41,7 @@ is refused. Keys are scoped to the caller and the kind of write. A replayed dele
 204 as the first one did and is not marked.
 """
 
-from typing import Annotated, Any, Literal
+from typing import Annotated, Any
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Header, Path, Query, Response, UploadFile, status
@@ -87,6 +87,7 @@ from app.schemas.virtual_table import (
     TablePinsUpdate,
     TableRead,
     TableScope,
+    TableSort,
     TableTemplateList,
     TableUpdate,
 )
@@ -182,8 +183,10 @@ async def list_tables(
         None, max_length=100, pattern=_NO_NUL, description="Match on name or description"
     ),
     include_archived: bool = Query(False),
-    sort: Literal["name", "updated_at"] = Query(
-        "name", description="`updated_at` orders most-recently-changed first"
+    sort: TableSort = Query(
+        "name",
+        description="`updated_at` orders by the table's own latest change, newest first; "
+        "`last_change` also counts the latest write to one of its records",
     ),
     scope: TableScope | None = Query(
         None,

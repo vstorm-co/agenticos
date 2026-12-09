@@ -21,7 +21,7 @@ from dataclasses import dataclass
 from datetime import date, datetime
 from decimal import Decimal
 from enum import StrEnum
-from typing import Any, Literal, NamedTuple
+from typing import Any, NamedTuple
 from uuid import UUID, uuid4
 
 from sqlalchemy import (
@@ -67,7 +67,7 @@ from app.db.models.virtual_table import (
     VirtualTableSchemaVersion,
 )
 from app.repositories._search import contains_ci
-from app.schemas.virtual_table import CellValue, FilterOp, FilterValue, SortDirection
+from app.schemas.virtual_table import CellValue, FilterOp, FilterValue, SortDirection, TableSort
 
 
 async def storage_bytes(db: AsyncSession, *, organization_id: UUID) -> int:
@@ -247,12 +247,33 @@ async def list_tables_visible(
     db: AsyncSession,
     *,
     where: Sequence[ColumnElement[bool]],
-    sort: Literal["name", "updated_at"] = "name",
+    sort: TableSort = "name",
     skip: int = 0,
     limit: int = 50,
 ) -> tuple[list[VirtualTable], int]:
-    """The tables `where` admits, by name or by most recently changed, with the unpaged total."""
-    if sort == "updated_at":
+    """The tables `where` admits, by name or by most recently changed, with the unpaged total.
+
+    `last_change` also counts the latest write to one of a table's records, the
+    change the Tables home shows; `updated_at` counts only the table's own.
+    """
+    if sort == "last_change":
+        touched = func.coalesce(VirtualTable.updated_at, VirtualTable.created_at)
+        # One probe of `virtual_table_records_table_changed_idx` per table.
+        written = (
+            select(
+                func.max(
+                    func.coalesce(VirtualTableRecord.updated_at, VirtualTableRecord.created_at)
+                )
+            )
+            .where(VirtualTableRecord.table_id == VirtualTable.id)
+            .correlate(VirtualTable)
+            .scalar_subquery()
+        )
+        order_by = (
+            func.greatest(touched, func.coalesce(written, touched)).desc(),
+            VirtualTable.id.asc(),
+        )
+    elif sort == "updated_at":
         # `updated_at` is set only by `onupdate`, so a table never touched since
         # creation has it `NULL` - falling back to `created_at` is what keeps
         # such a table ranked by when it actually last changed, rather than

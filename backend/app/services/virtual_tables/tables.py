@@ -2,7 +2,6 @@
 
 from dataclasses import dataclass
 from datetime import UTC, datetime
-from typing import Literal
 from uuid import UUID, uuid4
 
 from pydantic import TypeAdapter
@@ -41,6 +40,7 @@ from app.schemas.virtual_table import (
     TableRead,
     TableScope,
     TableScopeCounts,
+    TableSort,
     TableSummary,
     TableUpdate,
 )
@@ -185,7 +185,7 @@ class TableOperations(Operations):
         *,
         include_archived: bool = False,
         search: str | None = None,
-        sort: Literal["name", "updated_at"] = "name",
+        sort: TableSort = "name",
         scope: TableScope | None = None,
         skip: int = 0,
         limit: int = 50,

@@ -400,6 +400,10 @@ class RecordSource(_Schema):
         }
 
 
+TableSort = Literal["name", "updated_at", "last_change"]
+"""`updated_at` is a table's own last change; `last_change` also counts its records'."""
+
+
 class TableScope(StrEnum):
     """The tabs of the Tables home. A table may fall in more than one."""
 

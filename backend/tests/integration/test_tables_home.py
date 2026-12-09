@@ -20,9 +20,9 @@ from app.db.models.project_resource import ProjectResource
 from app.db.models.resource_grant import GrantLevel, ResourceGrant, Visibility
 from app.db.models.task_board import TaskBoard
 from app.db.models.user import User
-from app.db.models.virtual_table import VirtualTableRecord
+from app.db.models.virtual_table import VirtualTable, VirtualTableRecord
 from app.repositories import resource_grant_repo
-from app.schemas.virtual_table import TableCreate, TablePinsUpdate, TableScope
+from app.schemas.virtual_table import TableCreate, TablePinsUpdate, TableScope, TableSort
 from app.services.access import TABLE
 from app.services.virtual_tables import TableViewService, VirtualTableService
 from app.services.virtual_tables.templates import TableTemplateService, list_templates
@@ -135,6 +135,23 @@ async def test_a_card_says_what_it_belongs_to_and_who_changed_it_last(db) -> Non
     assert items["Shared"].belongs_to.id is not None
     assert items["Shared"].last_change is None
     assert items["Shared"].view_kinds == []
+
+
+async def test_recent_orders_by_the_latest_change_a_record_write_included(db) -> None:
+    service, ctx, _org, tables = await _home(db)
+    for name, month in (("mine", 1), ("shared", 3), ("everyone", 6)):
+        await db.execute(
+            update(VirtualTable)
+            .where(VirtualTable.id == tables[name].id)
+            .values(created_at=datetime(2026, month, 1, tzinfo=UTC), updated_at=None)
+        )
+
+    async def order(sort: TableSort) -> list[str]:
+        return [item.name for item in (await service.list_tables(ctx, sort=sort)).items]
+
+    # Mine's table is the oldest, but an agent wrote to its records on 9 December.
+    assert await order("last_change") == ["Mine", "Everyone", "Shared"]
+    assert await order("updated_at") == ["Everyone", "Shared", "Mine"]
 
 
 @pytest.mark.security

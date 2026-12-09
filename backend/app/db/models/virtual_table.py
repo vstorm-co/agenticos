@@ -207,6 +207,12 @@ class VirtualTableRecord(Base, TimestampMixin):
         ),
         # The default order of a listing, so a page is an index range scan.
         Index("virtual_table_records_table_created_idx", "table_id", "created_at", "id"),
+        # A table's latest change, which the Tables home lists and orders tables by.
+        Index(
+            "virtual_table_records_table_changed_idx",
+            "table_id",
+            text("COALESCE(updated_at, created_at) DESC"),
+        ),
         CheckConstraint("revision >= 1", name="revision"),
         CheckConstraint("schema_version >= 1", name="schema_version"),
     )
