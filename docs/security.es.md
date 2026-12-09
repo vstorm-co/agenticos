@@ -1,5 +1,5 @@
 ---
-source_sha: "2ce7f61cdd97"
+source_sha: "1f7ca7d8fb54"
 ---
 
 # Seguridad { #security }
@@ -145,6 +145,7 @@ agent del que depende el equipo.
 | `browser_profiles` | Las referencias a padres pasan a `NULL`; queda un registro reintentable hasta borrar el perfil remoto cifrado | Sin clave de cifrado ni estado de autenticación del navegador | Las claves privadas siguen ligadas a la persona y al ámbito lógico originales; borrar al propietario no las transfiere al equipo |
 | `api_keys`, `oauth_grants` | Cascada, junto con los códigos y tokens por los que se canjeó un consentimiento | Las claves que emitieron y los clientes a los que dejaron actuar en su nombre: nombre, prefijo, permisos y fechas — nunca una clave, un hash ni un token | Una credencial que actúa en su nombre es suya para verla; las claves propias del asistente que la plataforma emite por ejecución no se listan |
 | `conversation_favourites`, `dashboard_layouts`, `dashboard_presets`, `user_slash_commands` | Cascada | Disposiciones y atajos | Ajustes personales, sin sentido para nadie más |
+| `user_statuses` | Cascada | Sí | Un estado que fijaron sobre sí mismos |
 | `agent_memory_files` (`owner_key = person:<id>`) | **Purgado explícitamente**, bajo un bloqueo que también toma una escritura concurrente | Sí | Una clave de texto sin clave foránea: nada cascadeaba, así que cada nota sobrevivía a la cuenta — y una ejecución que escribiera durante el borrado la habría recreado |
 | `agent_workspaces` (`scope = user`) | **Purgado explícitamente** | No | `owner_ref` es texto por la misma razón que `owner_key`, así que ninguna cascada lo sigue, y un workspace respaldado por estado guarda los propios ficheros |
 | `organization_members` | Cascada | A qué organizaciones pertenece, como qué y desde cuándo | Una fila que la nombra directamente y que un administrador ya ve |
