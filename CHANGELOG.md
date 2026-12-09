@@ -19,6 +19,10 @@ Two things are versioned separately from this file and worth knowing about:
 
 ## [Unreleased]
 
+### Fixed
+
+- With **Tool search** on and search running locally (`keywords`, `local_bm25`, or `auto` on a model without native tool search), the description of `search_tools` now tells the model to look for a tool by the action it performs, such as "search documents", and then to call that tool with the user's question. Before, a model told to search the knowledge base often sent its question to `search_tools` and got an unrelated tool or nothing back, so it searched again or answered without the knowledge base.
+
 ## [1.115.0] - 2026-12-08
 
 ### Added
