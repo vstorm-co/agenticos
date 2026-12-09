@@ -1,5 +1,5 @@
 ---
-source_sha: "ad1f49986277"
+source_sha: "9179bd327c4a"
 ---
 
 # Governance { #governance }
@@ -3312,11 +3312,21 @@ monatlichen Betrag, den sie sparen würden, wenn Ihnen Beträge angezeigt werden
 Sie nennt die drei, die sich zuerst lohnen: einen je Ressource, die größte
 Ersparnis zuerst und den ältesten, wo Beträge verborgen oder gleich sind.
 
-Jede Zeile bietet
-**Behalten…** und **Später erinnern**, **Archivieren** bei einem Agent, den
-niemand nutzt - mit derselben Bestätigung wie auf der Seite Agents - und
-**Öffnen** bei den übrigen. **Öffnen** bei einem Agent auf einem teuren Modell
-führt zu seinem Model-Panel. Gibt es nichts zu prüfen, nimmt die Karte keinen
+Jede Zeile bietet **Behalten…** und **Später erinnern** und, wo der Vorschlag
+eine rückgängig zu machende Aktion hat, diese Aktion, mit derselben Bestätigung
+wie auf der Seite der Ressource:
+
+- **Archivieren** für einen Agent, einen Workflow, eine Wissensdatenbank, einen
+  Skill, einen Fork oder einen MCP-Server, den niemand nutzt.
+- **Pausieren** oder **Archivieren** für eine Routine oder Beobachtung, deren
+  Ergebnisse niemand liest.
+- **Deaktivieren** für einen Kanal-Bot, dem niemand schreibt.
+- **Pausieren** für eine Eval-Suite, deren Ergebnisse sich nie ändern.
+
+**Öffnen** führt zur Ressource, wo über Löschen, das
+Widerrufen eines Schlüssels und Änderungen an Zeitplan oder Modell entschieden
+wird. **Öffnen** bei einem Agent auf einem teuren Modell führt zu seinem
+Model-Panel. Gibt es nichts zu prüfen, nimmt die Karte keinen
 Platz auf der Seite ein; **Customize** und der Katalog zeigen sie weiterhin.
 
 Der erste Vorschlag, der Sie erreicht, kommt mit einer einzeiligen Erklärung.

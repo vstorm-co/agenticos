@@ -2936,9 +2936,19 @@ save when amounts are shown to you. It lists the three worth acting on first:
 one per resource, the largest saving first and the oldest where amounts are
 hidden or equal.
 
-Each row offers **Keep it** and **Remind me later**, **Archive** on an agent
-nobody uses - the same confirmation as the Agents page - and **Open** on the
-rest. **Open** on an agent on a costly model goes to its Model panel. With nothing to review the card takes no space on the page; **Customize**
+Each row offers **Keep it** and **Remind me later**, and an action that can be
+undone where the suggestion has one, through the same confirmation as the
+resource's own page:
+
+- **Archive** an agent, workflow, knowledge base, skill, fork or MCP server
+  nobody uses.
+- **Pause** or **Archive** a routine or watch whose results nobody reads.
+- **Deactivate** a channel bot nobody messages.
+- **Pause** an eval suite whose results never change.
+
+**Open** goes to the resource, where deleting, revoking a key and changing a
+schedule or a model are decided. **Open** on an agent on a costly model goes to
+its Model panel. With nothing to review the card takes no space on the page; **Customize**
 and the catalog still show it.
 
 The first suggestion that reaches you comes with a one-line explanation. It

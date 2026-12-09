@@ -1,18 +1,17 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
 import { Broom } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 
-import { ArchiveAgentDialog } from "@/components/agents/archive-agent-dialog";
-import { FindingActions, FindingBadge, HousekeepingHint } from "@/components/housekeeping";
+import { FindingBadge, HousekeepingHint } from "@/components/housekeeping";
 import { useMoney } from "@/components/providers/currency-provider";
 import { useHousekeepingFindings, useHousekeepingSummary } from "@/hooks/use-housekeeping-findings";
 import { ROUTES } from "@/lib/constants";
 import type { HousekeepingFinding, HousekeepingResourceType } from "@/lib/housekeeping-api";
 import { WidgetFrame } from "../widget-frame";
 import { WidgetErrorBody, WidgetSkeleton } from "../widget-states";
+import { HousekeepingRowActions } from "./housekeeping-row-actions";
 import type { DashboardWidgetProps } from "./types";
 
 const TYPES: readonly HousekeepingResourceType[] = [
@@ -30,12 +29,6 @@ const TYPES: readonly HousekeepingResourceType[] = [
   "eval_suite",
   "model_profile",
 ];
-
-/**
- * Agent suggestions the card opens rather than archives: already archived, about its
- * model, or a draft never published, which its owner deletes on the agents tab.
- */
-const UNARCHIVED_BY_WIDGET = new Set(["archived_long", "expensive_model", "never_published"]);
 
 /** How many suggestions the card lists; the rest wait on their tabs. */
 const SHOWN = 3;
@@ -121,12 +114,10 @@ function topFindings(findings: HousekeepingFinding[], count: number): Housekeepi
  */
 export function HousekeepingWidget({ title, hint, options }: DashboardWidgetProps) {
   const t = useTranslations("dashboard.widgets.housekeeping");
-  const tHousekeeping = useTranslations("housekeeping");
   const locale = useLocale();
   const money = useMoney();
   const summary = useHousekeepingSummary();
   const suggestions = useHousekeepingFindings(TYPES);
-  const [archiving, setArchiving] = useState<HousekeepingFinding | null>(null);
 
   const items = summary.data?.items ?? [];
   const count = items.reduce((total, item) => total + item.count, 0);
@@ -139,17 +130,6 @@ export function HousekeepingWidget({ title, hint, options }: DashboardWidgetProp
       ? money.format(String(amounts.reduce((total, value) => total + value, 0)), locale)
       : null;
   const top = topFindings(suggestions.findings, SHOWN);
-
-  const actionsFor = (finding: HousekeepingFinding) =>
-    finding.resource_type === "agent" && !UNARCHIVED_BY_WIDGET.has(finding.reason_key)
-      ? [
-          {
-            key: "archive",
-            label: tHousekeeping("actions.archive"),
-            onSelect: () => setArchiving(finding),
-          },
-        ]
-      : [{ key: "open", label: t("open"), href: resourceHref(finding) }];
 
   return (
     <div className="h-full" data-widget-empty={empty || undefined}>
@@ -200,7 +180,10 @@ export function HousekeepingWidget({ title, hint, options }: DashboardWidgetProp
                       </Link>
                       <FindingBadge finding={finding} />
                     </span>
-                    <FindingActions finding={finding} actions={actionsFor(finding)} />
+                    <HousekeepingRowActions
+                      finding={finding}
+                      open={{ key: "open", label: t("open"), href: resourceHref(finding) }}
+                    />
                   </li>
                 ))}
               </ul>
@@ -208,12 +191,6 @@ export function HousekeepingWidget({ title, hint, options }: DashboardWidgetProp
           </div>
         )}
       </WidgetFrame>
-      {archiving && (
-        <ArchiveAgentDialog
-          agent={{ id: archiving.resource_id, name: archiving.resource_name }}
-          onClose={() => setArchiving(null)}
-        />
-      )}
     </div>
   );
 }

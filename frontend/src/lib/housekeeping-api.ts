@@ -116,6 +116,8 @@ export interface HousekeepingFinding {
   resource_id: string;
   /** The resource's name, or empty for a routine nobody named. */
   resource_name: string;
+  /** The agent a routine or an eval suite belongs to, or a fork's skill: their routes need it. */
+  parent_id?: string | null;
   rule: string;
   reason_key: string;
   /** What the reason's copy interpolates; money values only when the caller may see spending. */

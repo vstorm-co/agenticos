@@ -1,5 +1,5 @@
 ---
-source_sha: "ad1f49986277"
+source_sha: "9179bd327c4a"
 ---
 
 # Governance { #governance }
@@ -3097,10 +3097,20 @@ jaką by oszczędziły, gdy kwoty są dla Ciebie widoczne. Wymienia trzy, który
 warto zająć się najpierw: jedną na zasób, największą oszczędność najpierw, a
 najstarszą, gdy kwoty są ukryte lub równe.
 
-Każdy wiersz oferuje **Zachowaj…** i **Przypomnij
-później**, **Archiwizuj** przy agencie, którego nikt nie używa - z tym samym
-potwierdzeniem co na stronie Agenci - i **Otwórz** przy pozostałych. **Otwórz**
-przy agencie na drogim modelu prowadzi do jego panelu Model. Gdy nie ma
+Każdy wiersz oferuje **Zachowaj…** i **Przypomnij później**, a tam, gdzie
+podpowiedź ma działanie, które da się cofnąć, także to działanie, z tym samym
+potwierdzeniem co na stronie zasobu:
+
+- **Archiwizuj** agenta, workflow, bazę wiedzy, skill, fork albo serwer MCP,
+  których nikt nie używa.
+- **Wstrzymaj** albo **Archiwizuj** routine lub obserwację, których wyników nikt
+  nie czyta.
+- **Dezaktywuj** bota kanału, do którego nikt nie pisze.
+- **Wstrzymaj** suitę ewaluacji, której wyniki się nie zmieniają.
+
+**Otwórz** prowadzi do zasobu, gdzie decyduje się o usunięciu, unieważnieniu
+klucza oraz zmianie harmonogramu lub modelu. **Otwórz** przy agencie na drogim
+modelu prowadzi do jego panelu Model. Gdy nie ma
 nic do przejrzenia, karta nie zajmuje miejsca na stronie; **Customize** i
 katalog nadal ją pokazują.
 

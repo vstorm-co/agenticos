@@ -1,9 +1,13 @@
-import { render, screen, within } from "@testing-library/react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { NextIntlClientProvider } from "next-intl";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import messages from "../../../../messages/en.json";
+import { toast } from "sonner";
+
+import { apiClient } from "@/lib/api-client";
 import type {
   HousekeepingFinding,
   HousekeepingSummary,
@@ -40,6 +44,40 @@ vi.mock("@/hooks/use-console-experience", () => ({
     data: { presentation: { preferences: { housekeeping_hint_seen: true } } },
     save: { mutate: vi.fn() },
   }),
+}));
+vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
+vi.mock("@/lib/api-client", () => ({
+  apiClient: {
+    get: vi.fn(async () => ({ items: [], total: 0 })),
+    post: vi.fn(async () => ({ id: "x", name: "x", is_active: false })),
+    patch: vi.fn(async () => ({ id: "x", name: "x", is_active: false })),
+  },
+}));
+const dialog = vi.hoisted(() => (kind: string) => {
+  function ArchiveDialog({
+    onOpenChange,
+    ...props
+  }: { onOpenChange: (open: boolean) => void } & object) {
+    const target = Object.values(props).find(
+      (value): value is { name: string } => typeof value === "object" && value !== null,
+    );
+    return (
+      <div role="dialog" aria-label={`archive ${kind} ${target?.name ?? ""}`}>
+        <span>{"scope" in props ? String(props.scope) : ""}</span>
+        <button type="button" onClick={() => onOpenChange(false)}>
+          close
+        </button>
+      </div>
+    );
+  }
+  return ArchiveDialog;
+});
+vi.mock("@/components/kb/archive-kb-dialog", () => ({ ArchiveKBDialog: dialog("base") }));
+vi.mock("@/components/skills/archive-skill-dialog", () => ({
+  ArchiveSkillDialog: dialog("skill"),
+}));
+vi.mock("@/components/mcp/archive-mcp-connection-dialog", () => ({
+  ArchiveMcpConnectionDialog: dialog("server"),
 }));
 vi.mock("@/components/agents/archive-agent-dialog", () => ({
   ArchiveAgentDialog: ({ agent, onClose }: { agent: { name: string }; onClose: () => void }) => (
@@ -91,13 +129,15 @@ function summarize(items: HousekeepingSummaryItem[], moneyVisible = true) {
 
 function show() {
   return render(
-    <NextIntlClientProvider locale="en" messages={messages}>
-      <HousekeepingWidget
-        title="Housekeeping"
-        hint=""
-        period={{ preset: "30d", from: "", to: "" }}
-      />
-    </NextIntlClientProvider>,
+    <QueryClientProvider client={new QueryClient()}>
+      <NextIntlClientProvider locale="en" messages={messages}>
+        <HousekeepingWidget
+          title="Housekeeping"
+          hint=""
+          period={{ preset: "30d", from: "", to: "" }}
+        />
+      </NextIntlClientProvider>
+    </QueryClientProvider>,
   );
 }
 
@@ -106,6 +146,8 @@ function rows() {
 }
 
 beforeEach(() => {
+  vi.mocked(apiClient.post).mockClear();
+  vi.mocked(apiClient.patch).mockClear();
   state.findings = [];
   state.findingsError = null;
   state.refetchFindings.mockReset();
@@ -375,6 +417,162 @@ describe("the housekeeping card", () => {
     );
 
     expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it.each([
+    [
+      "Archive",
+      finding({ resource_type: "workflow", resource_id: "wf1", reason_key: "no_run" }),
+      "post",
+      "/workflows/wf1/archive",
+    ],
+    ["Pause", finding({ resource_id: "r1", parent_id: "a1" }), "patch", "/agents/a1/triggers/r1"],
+    [
+      "Archive",
+      finding({ resource_id: "r1", parent_id: "a1", reason_key: "paused_long" }),
+      "post",
+      "/agents/a1/triggers/r1/archive",
+    ],
+    ["Pause", finding({ resource_type: "watch", resource_id: "w1" }), "patch", "/me/watches/w1"],
+    [
+      "Archive",
+      finding({ resource_type: "watch", resource_id: "w1" }),
+      "post",
+      "/me/watches/w1/archive",
+    ],
+    [
+      "Archive fork",
+      finding({
+        resource_type: "skill_fork",
+        resource_id: "f1",
+        reason_key: "fork_unused",
+        params: { skill_id: "s1" },
+      }),
+      "post",
+      "/skills/s1/forks/f1/archive",
+    ],
+    [
+      "Deactivate",
+      finding({ resource_type: "channel_bot", resource_id: "b1", reason_key: "no_message" }),
+      "post",
+      "/channels/bots/b1/deactivate",
+    ],
+    [
+      "Pause",
+      finding({
+        resource_type: "eval_suite",
+        resource_id: "e1",
+        parent_id: "a1",
+        reason_key: "schedule_unchanged",
+      }),
+      "patch",
+      "/agents/a1/eval-suites/e1",
+    ],
+  ] as const)(
+    "acts on a suggestion it can undo from the card: %s (%#)",
+    async (action, subject, method, path) => {
+      summarize([item()]);
+      state.findings = [subject];
+      show();
+
+      await userEvent.click(screen.getByRole("button", { name: "Review" }));
+      expect(screen.getByRole("menuitem", { name: "Open" })).toBeVisible();
+      await userEvent.click(screen.getByRole("menuitem", { name: action }));
+
+      await waitFor(() =>
+        expect(vi.mocked(apiClient[method]).mock.calls.map(([url]) => url)).toContain(path),
+      );
+    },
+  );
+
+  it.each([
+    [
+      finding({
+        resource_type: "knowledge_base",
+        resource_name: "Docs",
+        reason_key: "not_searched",
+      }),
+      "archive base Docs",
+      "",
+    ],
+    [
+      finding({ resource_type: "skill", resource_name: "Tone", reason_key: "not_loaded" }),
+      "archive skill Tone",
+      "",
+    ],
+    [
+      finding({ resource_type: "mcp_connection", resource_name: "wiki", reason_key: "not_called" }),
+      "archive server wiki",
+      "organization",
+    ],
+    [
+      finding({
+        resource_type: "mcp_connection",
+        resource_name: "mine",
+        reason_key: "personal_not_called",
+        personal: true,
+      }),
+      "archive server mine",
+      "personal",
+    ],
+  ])("archives through the resource's own confirmation: %#", async (subject, name, scope) => {
+    summarize([item()]);
+    state.findings = [subject];
+    show();
+
+    await userEvent.click(screen.getByRole("button", { name: "Review" }));
+    await userEvent.click(screen.getByRole("menuitem", { name: "Archive" }));
+    const confirmation = screen.getByRole("dialog", { name });
+    if (scope) expect(confirmation).toHaveTextContent(scope);
+    await userEvent.click(within(confirmation).getByRole("button", { name: "close" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it.each([
+    finding({ resource_type: "api_key", resource_id: "k1", reason_key: "unused" }),
+    finding({ resource_type: "secret", resource_id: "v1", reason_key: "unreferenced" }),
+    finding({ resource_type: "model_profile", resource_id: "m1", reason_key: "unused" }),
+    finding({ resource_type: "knowledge_base", reason_key: "archived_long" }),
+    finding({ resource_type: "channel_bot", reason_key: "deactivated_long" }),
+    finding({ resource_id: "r1", parent_id: "a1", reason_key: "same_answer" }),
+    finding({ resource_id: "r1", reason_key: "output_unread" }),
+    finding({ resource_type: "eval_suite", reason_key: "schedule_unchanged" }),
+    finding({ resource_type: "workflow", reason_key: "never_published" }),
+    finding({ resource_type: "watch", reason_key: "fires_more_than_read" }),
+  ])("only opens what cannot be undone or needs a decision there: %#", async (subject) => {
+    summarize([item()]);
+    state.findings = [subject];
+    show();
+
+    await userEvent.click(screen.getByRole("button", { name: "Review" }));
+    expect(screen.getByRole("menuitem", { name: "Open" })).toBeVisible();
+    for (const name of ["Archive", "Pause", "Deactivate", "Delete…", "Revoke"]) {
+      expect(screen.queryByRole("menuitem", { name })).toBeNull();
+    }
+  });
+
+  it("archives a watch paused for long without offering to pause it again", async () => {
+    summarize([item()]);
+    state.findings = [
+      finding({ resource_type: "watch", resource_id: "w1", reason_key: "paused_long" }),
+    ];
+    show();
+
+    await userEvent.click(screen.getByRole("button", { name: "Review" }));
+    expect(screen.queryByRole("menuitem", { name: "Pause" })).toBeNull();
+    await userEvent.click(screen.getByRole("menuitem", { name: "Archive" }));
+    await waitFor(() => expect(toast.success).toHaveBeenCalledWith("Watch archived"));
+  });
+
+  it("says why a watch could not be paused", async () => {
+    vi.mocked(apiClient.patch).mockRejectedValueOnce(new Error("nope"));
+    summarize([item()]);
+    state.findings = [finding({ resource_type: "watch", resource_id: "w1" })];
+    show();
+
+    await userEvent.click(screen.getByRole("button", { name: "Review" }));
+    await userEvent.click(screen.getByRole("menuitem", { name: "Pause" }));
+    await waitFor(() => expect(toast.error).toHaveBeenCalled());
   });
 
   it("says when the suggestions could not be read, and retries them", async () => {

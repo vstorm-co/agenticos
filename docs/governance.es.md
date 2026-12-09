@@ -1,5 +1,5 @@
 ---
-source_sha: "ad1f49986277"
+source_sha: "9179bd327c4a"
 ---
 
 # Governance { #governance }
@@ -3129,10 +3129,19 @@ importe mensual que ahorrarían cuando se le muestran importes. Lista las tres
 que conviene atender primero: una por recurso, el mayor ahorro primero y la más
 antigua donde los importes están ocultos o empatan.
 
-Cada fila ofrece **Keep it** y **Remind me
-later**, **Archive** en un agent que nadie usa - con la misma confirmación que
-la página Agents - y **Open** en el resto. **Open** en un agent en un modelo
-caro lleva a su panel Model. Sin nada que revisar, la tarjeta no
+Cada fila ofrece **Keep it** y **Remind me later** y, donde la sugerencia tiene
+una acción que se puede deshacer, esa acción, con la misma confirmación que la
+página del recurso:
+
+- **Archive** para un agent, workflow, base de conocimiento, skill, fork o
+  servidor MCP que nadie usa.
+- **Pause** o **Archive** para una rutina o vigilancia cuyos resultados nadie lee.
+- **Deactivate** para un bot de canal al que nadie escribe.
+- **Pause** para una suite de evaluación cuyos resultados nunca cambian.
+
+**Open** lleva al recurso, donde se decide eliminar, revocar una clave
+y cambiar un horario o un modelo. **Open** en un agent en un modelo caro lleva a
+su panel Model. Sin nada que revisar, la tarjeta no
 ocupa espacio en la página; **Customize** y el catálogo la siguen mostrando.
 
 La primera sugerencia que le llega trae una explicación de una línea. Se
