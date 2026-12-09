@@ -12706,6 +12706,7 @@
       "resourceShared": "“{name}” is gedeeld met {group}.",
       "conversationShared": "{by} heeft {titled, select, yes {“{title}”} other {een gesprek}} met je gedeeld.",
       "mentioned": "{by} noemde je in {titled, select, yes {‘{title}’} other {een gesprek}}.",
+      "commentMentioned": "{by} noemde je in een opmerking bij ‘{record}’.",
       "mcpServerDown": "De MCP-server {server} antwoordt niet meer. Agents die eraan zijn gekoppeld, draaien zonder zijn tools tot hij terug is.",
       "mcpServerRecovered": "De MCP-server {server} antwoordt weer.",
       "verdict": {

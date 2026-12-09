@@ -560,6 +560,7 @@
       "resourceShared": "“{name}”, {group} ile paylaşıldı.",
       "conversationShared": "{by} sizinle {titled, select, yes {“{title}”} other {bir sohbet}} paylaştı.",
       "mentioned": "{by} sizi {titled, select, yes {“{title}”} other {bir sohbet}} içinde andı.",
+      "commentMentioned": "{by} sizi “{record}” hakkındaki bir yorumda andı.",
       "mcpServerDown": "{server} MCP sunucusu yanıt vermeyi bıraktı. Ona bağlı agent'lar, geri gelene kadar araçları olmadan çalışır.",
       "mcpServerRecovered": "{server} MCP sunucusu yeniden yanıt veriyor.",
       "verdict": {

@@ -99,6 +99,7 @@ DEFAULT_APPROVAL_FREE: frozenset[str] = frozenset(
         "add_dataset_case",
         "add_virtual_table_record",
         "answer_agent_questions",
+        "comment_on_record",
         "create_agent_draft",
         "create_context_file",
         "create_conversation",

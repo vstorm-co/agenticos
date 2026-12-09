@@ -13607,6 +13607,7 @@
       "resourceShared": "„{name}” udostępniono grupie {group}.",
       "conversationShared": "{by} udostępnia Ci {titled, select, yes {„{title}”} other {rozmowę}}.",
       "mentioned": "{by} wspomina Cię w {titled, select, yes {„{title}”} other {rozmowie}}.",
+      "commentMentioned": "{by} wspomina Cię w komentarzu do „{record}”.",
       "mcpServerDown": "Serwer MCP {server} przestał odpowiadać. Agenci z nim powiązani działają bez jego narzędzi, dopóki nie wróci.",
       "mcpServerRecovered": "Serwer MCP {server} znów odpowiada.",
       "verdict": {

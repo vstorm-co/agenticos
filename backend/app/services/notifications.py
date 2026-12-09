@@ -2005,6 +2005,47 @@ class NotificationService:
             use_savepoint=True,
         )
 
+    async def mentioned_in_comment(
+        self,
+        *,
+        recipient: UUID,
+        organization_id: UUID,
+        table_id: UUID,
+        record_id: UUID,
+        comment_id: UUID,
+        record_title: str,
+        author: str,
+        excerpt: str,
+        actor_user_id: UUID | None,
+    ) -> None:
+        """Somebody named the recipient with `@` in a comment on a record they can open (#3900).
+
+        One occurrence per comment and recipient, so an edit that names them again
+        tells them once. The link opens the record's page at the comment, and the row
+        is read only while the recipient can still open the table.
+        """
+        await self._center.write(
+            recipients=[recipient],
+            event_type=NotificationEventType.MENTIONED,
+            occurrence_id=f"comment:{comment_id}:{recipient}",
+            summary=f"{author} mentioned you in a comment on '{record_title}'.",
+            context_url=self._link(
+                f"/tables/{table_id}/records/{record_id}?comment={comment_id}", organization_id
+            ),
+            render_context={
+                "wording": "comment_mentioned",
+                "record_title": record_title,
+                **({"excerpt": excerpt} if excerpt else {}),
+                "resource_kind": "table_record",
+                "resource_id": str(record_id),
+                "table_id": str(table_id),
+                "mentioned_by": author,
+            },
+            organization_id=organization_id,
+            actor_user_id=actor_user_id,
+            use_savepoint=True,
+        )
+
     async def mcp_server_down(
         self, connection: McpConnection, *, organization_id: UUID, since: datetime
     ) -> None:

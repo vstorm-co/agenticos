@@ -1,5 +1,5 @@
 ---
-source_sha: "e853e9c7837f"
+source_sha: "ed3e45cb33d7"
 ---
 
 # Gestionar AgenticOS con un cliente de IA { #operate-agenticos-with-an-ai-client }
@@ -22,7 +22,7 @@ Configuración → Clientes MCP muestra los comandos de cada cliente. El plugin
 no incluye una dirección fija. [MCP](../mcp.md) explica los permisos y aprobaciones.
 
 Además de construir, las herramientas manejan el resto de la consola: vistas de
-tablas, importaciones y archivado, tareas, archivos y enlaces de proyectos,
+tablas, importaciones y archivado, comentarios de registros, tareas, archivos y enlaces de proyectos,
 compartir con personas y grupos, apps, presupuestos de agents, grupos y roles, la
 cola de aprobaciones, el enlace de inicio de sesión de un servicio y la agenda de la
 persona. La [tabla de herramientas](../mcp.md#agenticos-as-an-mcp-server) indica el

@@ -1,5 +1,5 @@
 ---
-source_sha: "bfd4166aed3a"
+source_sha: "d7ec910824a1"
 ---
 
 # Virtual Tables { #virtual-tables }
@@ -383,6 +383,38 @@ zurückgegeben. Eine veraltete `expected_revision` ist weiterhin ein Konflikt, w
 zuerst geprüft wird. Ein Upsert, der den Datensatz findet, folgt derselben Regel.
 
 Ein Delete ist ein hartes Löschen. Die Historie des Datensatzes bleibt, bis ihre Aufbewahrung sie entfernt.
+
+### Historie und Wiederherstellen einer Revision { #record-history }
+
+`GET .../records/{record_id}/revisions` listet die Änderungen eines Datensatzes, die
+neueste zuerst. Jede nennt ihre Revision, ob sie den Datensatz angelegt oder geändert
+hat, wann, und wer oder was sie vorgenommen hat: eine Person, ein Agent, ein Schlüssel
+oder ein Workflow. Eine Aktualisierung listet nur die geänderten Zellen, vorher und
+nachher. Ältere Zeilen, aus der Zeit bevor die Historie ihre Quelle speicherte, nennen
+nur das Mitglied, in dessen Namen der Schreibvorgang lief.
+
+`POST .../revisions/{revision}/restore` mit `expected_revision` setzt die Zellen auf
+den Stand dieser Revision zurück. Das ist eine gewöhnliche Aktualisierung im Namen des
+Aufrufers: Sie braucht Bearbeitungsrecht und schreibt eine neue Revision. Berechnete und
+archivierte Spalten behalten ihre aktuellen Werte. Hat die Aufbewahrung eine Änderung
+seit dieser Revision schon entfernt, wird das Wiederherstellen mit `BAD_REQUEST`
+abgelehnt.
+
+### Kommentare { #comments }
+
+Wer eine Tabelle sehen darf, kann Kommentare zu ihren Datensätzen unter
+`.../records/{record_id}/comments` lesen und schreiben. Ein Kommentar ist Markdown mit
+bis zu 10.000 Zeichen. Eine Antwort nennt den ersten Kommentar ihres Threads in
+`parent_id`; Threads sind eine Ebene tief. Nur die Person, die einen Kommentar
+geschrieben hat, darf ihn ändern. Ein Kommentar, den ein Agent oder ein Schlüssel
+geschrieben hat, behält seinen Wortlaut. Löschen dürfen ihn sein Mitglied und alle, die
+die Tabelle bearbeiten dürfen. Wer den ersten Kommentar eines Threads löscht, löscht
+seine Antworten, und wer den Datensatz löscht, löscht seine Kommentare.
+
+`mentions` nennt Mitglieder. Jedes, das die Tabelle öffnen kann, wird mit einem Link
+zum Kommentar benachrichtigt. Die übrigen listet die Antwort in `unreached`. Ein
+Kommentar gewährt nie Zugriff. Eine Benachrichtigung verschwindet aus dem Posteingang,
+sobald ihr Empfänger den Zugriff auf die Tabelle verliert.
 
 ## Datensätze in der Konsole bearbeiten { #editing-in-the-console }
 

@@ -163,6 +163,20 @@ class SortClause:
 # -- tables ------------------------------------------------------------------
 
 
+async def get_tables_by_ids(
+    db: AsyncSession, table_ids: Sequence[UUID], *, organization_id: UUID
+) -> list[VirtualTable]:
+    """The organization's tables among `table_ids`; another organization's are left out."""
+    if not table_ids:
+        return []
+    rows = await db.scalars(
+        select(VirtualTable).where(
+            VirtualTable.id.in_(table_ids), VirtualTable.organization_id == organization_id
+        )
+    )
+    return list(rows.all())
+
+
 async def get_table(
     db: AsyncSession,
     table_id: UUID,

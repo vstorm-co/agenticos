@@ -40,10 +40,11 @@ from app.repositories import member as member_repo
 from app.repositories import notification as notification_repo
 from app.repositories import notification_route as route_repo
 from app.repositories import project as project_repo
+from app.repositories import virtual_table as virtual_table_repo
 from app.repositories import workflow as workflow_repo
 from app.schemas.notification import CriterionSources
 from app.services import rate_limit
-from app.services.access import ARTIFACT, PROJECT, WORKFLOW, resolve_access
+from app.services.access import ARTIFACT, PROJECT, TABLE, WORKFLOW, resolve_access
 from app.services.collection_access import readable_kb
 from app.services.criterion_access import criterion_source_access, readable_criterion_skill_ids
 from app.services.notification_catalog import ContentGate, content_gate_for, is_mandatory
@@ -435,6 +436,7 @@ class _GateCache:
     workflow_visible_by_id: dict[uuid.UUID, bool]
     project_visible_by_id: dict[uuid.UUID, bool] = field(default_factory=dict)
     conversation_visible_by_id: dict[uuid.UUID, bool] = field(default_factory=dict)
+    table_visible_by_id: dict[uuid.UUID, bool] = field(default_factory=dict)
     criterion_visible_by_id: dict[uuid.UUID, bool] = field(default_factory=dict)
 
 
@@ -1292,6 +1294,7 @@ class NotificationCenterService:
         workflow_ids: set[uuid.UUID] = set()
         project_ids: set[uuid.UUID] = set()
         conversation_ids: set[uuid.UUID] = set()
+        table_ids: set[uuid.UUID] = set()
         criterion_sources: dict[uuid.UUID, CriterionSources] = {}
         for notification in notifications:
             context = notification.render_context or {}
@@ -1311,6 +1314,12 @@ class NotificationCenterService:
             ):
                 with contextlib.suppress(ValueError):
                     conversation_ids.add(uuid.UUID(str(context.get("resource_id"))))
+            if (
+                gate is ContentGate.SHARED_CONVERSATION
+                and context.get("resource_kind") == "table_record"
+            ):
+                with contextlib.suppress(ValueError):
+                    table_ids.add(uuid.UUID(str(context.get("table_id"))))
             if gate is ContentGate.WORKFLOWS_VIEW:
                 with contextlib.suppress(ValueError):
                     workflow_ids.add(
@@ -1369,6 +1378,14 @@ class NotificationCenterService:
                 self.db, sorted(project_ids), organization_id=ctx.organization_id
             )
         }
+        table_visible_by_id = {
+            table.id: await resolve_access(
+                self.db, ctx, table, Perm.TABLES_VIEW, resource_type=TABLE
+            )
+            for table in await virtual_table_repo.get_tables_by_ids(
+                self.db, sorted(table_ids), organization_id=ctx.organization_id
+            )
+        }
         datasets, _ = await criterion_source_access(
             self.db,
             ctx,
@@ -1394,6 +1411,7 @@ class NotificationCenterService:
             workflow_visible_by_id=workflow_visible_by_id,
             project_visible_by_id=project_visible_by_id,
             conversation_visible_by_id=await self._conversation_visibility(ctx, conversation_ids),
+            table_visible_by_id=table_visible_by_id,
             criterion_visible_by_id={
                 notification_id: source.dataset_id in datasets and set(source.skill_ids) <= skills
                 for notification_id, source in criterion_sources.items()
@@ -1479,7 +1497,14 @@ class NotificationCenterService:
         gate = content_gate_for(NotificationEventType(notification.event_type))
         if gate is ContentGate.SHARED_CONVERSATION:
             # Existing group-share notices retain their catalog policy. A direct
-            # conversation share names a private thread and must still reach it.
+            # conversation share names a private thread and must still reach it, and
+            # a comment's mention quotes a record of a table that must still open.
+            if context.get("resource_kind") == "table_record":
+                try:
+                    table_id = uuid.UUID(str(context.get("table_id")))
+                except ValueError:
+                    return _Gate(visible=False)
+                return _Gate(visible=cache.table_visible_by_id.get(table_id, False))
             if context.get("resource_kind") != "conversation":
                 return _Gate(visible=True)
             try:

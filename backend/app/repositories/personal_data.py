@@ -101,6 +101,7 @@ from app.db.models.personal_context import PersonalContextCache
 from app.db.models.personal_model_generation import PersonalModelGeneration
 from app.db.models.personal_model_key import PersonalModelKey
 from app.db.models.project_tracking import ProjectTracking
+from app.db.models.record_comment import RecordComment
 from app.db.models.routine_delivery import RoutineDelivery
 from app.db.models.routine_device_wait import RoutineDeviceWait
 from app.db.models.routine_health import RoutineHealthObservation
@@ -711,6 +712,64 @@ async def unlink_dataset_cases_of(db: AsyncSession, user_id: UUID) -> int:
     )
     await db.flush()
     return result.rowcount or 0  # ty: ignore[missing-attribute]
+
+
+FORMER_MEMBER_SOURCE: dict[str, str | bool | None] = {
+    "kind": "user",
+    "id": None,
+    "name": "Former member",
+    "slug": None,
+    "has_avatar": False,
+    "avatar_color": None,
+}
+"""What a table write or comment of a deleted account says wrote it."""
+
+_NOT_THIS_PERSON = "$[*] ? (@.id != $person)"
+
+
+async def forget_table_authorship_of(db: AsyncSession, user_id: UUID) -> int:
+    """Stop naming this person as who wrote a record, a change or a comment, in every organization.
+
+    Records, their history and comments keep the person's name in the source that
+    wrote them, which no foreign key clears. Each becomes a former member's, and a
+    comment stops listing them among the people it named. What they wrote stays:
+    it is the organization's record of its own work.
+
+    Returns:
+        How many rows stopped naming them.
+    """
+    person = {"kind": "user", "id": str(user_id)}
+    forgotten = 0
+    for statement in (
+        update(VirtualTableRecord)
+        .where(VirtualTableRecord.created_source.contains(person))
+        .values(created_source=FORMER_MEMBER_SOURCE),
+        update(VirtualTableRecord)
+        .where(VirtualTableRecord.updated_source.contains(person))
+        .values(updated_source=FORMER_MEMBER_SOURCE),
+        update(VirtualTableRecordHistory)
+        .where(VirtualTableRecordHistory.source.contains(person))
+        .values(source=FORMER_MEMBER_SOURCE),
+        update(RecordComment)
+        .where(RecordComment.source.contains(person))
+        .values(source=FORMER_MEMBER_SOURCE),
+    ):
+        result = await db.execute(statement.execution_options(synchronize_session=False))
+        forgotten += result.rowcount or 0  # ty: ignore[missing-attribute]
+    named = await db.execute(
+        update(RecordComment)
+        .where(RecordComment.mentions.contains([{"id": str(user_id)}]))
+        .values(
+            mentions=func.jsonb_path_query_array(
+                RecordComment.mentions,
+                cast(_NOT_THIS_PERSON, JSONPATH),
+                func.jsonb_build_object("person", str(user_id)),
+            )
+        )
+        .execution_options(synchronize_session=False)
+    )
+    await db.flush()
+    return forgotten + (named.rowcount or 0)  # ty: ignore[missing-attribute]
 
 
 async def delete_case_proposals_of(db: AsyncSession, user_id: UUID) -> int:

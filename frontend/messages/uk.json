@@ -12564,6 +12564,7 @@
       "resourceShared": "Групі {group} надано спільний доступ до «{name}».",
       "conversationShared": "{by} спільних {titled, select, yes {“{title}”} other {розмова}} с тобой.",
       "mentioned": "{by} згадує вас у {titled, select, yes {«{title}»} other {розмові}}.",
+      "commentMentioned": "{by} згадує вас у коментарі до «{record}».",
       "mcpServerDown": "MCP-сервер {server} перестав відповідати. Прив’язані до нього агенти працюватимуть без його інструментів, доки зв’язок не відновиться.",
       "mcpServerRecovered": "The MCP server {server} відповідає знову.",
       "verdict": {

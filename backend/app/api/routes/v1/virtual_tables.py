@@ -65,6 +65,10 @@ from app.schemas.virtual_table import (
     OperationKey,
     RecordBatchCreate,
     RecordBatchResult,
+    RecordCommentCreate,
+    RecordCommentList,
+    RecordCommentUpdate,
+    RecordCommentWrite,
     RecordCount,
     RecordCountQuery,
     RecordCreate,
@@ -577,6 +581,89 @@ async def restore_record_revision(
     """
     written = await service.restore_revision(ctx, table_id, record_id, revision, data)
     return answer(response, written)
+
+
+_COMMENT_REFUSALS: dict[int | str, dict[str, Any]] = {
+    **_WRITE_REFUSALS,
+    403: {
+        "model": ErrorEnvelope,
+        "description": "Only the comment's author, or someone who may edit the table, may",
+    },
+}
+
+
+@router.get(
+    "/{table_id}/records/{record_id}/comments",
+    response_model=RecordCommentList,
+    responses=_REFUSALS,
+)
+async def list_record_comments(
+    table_id: UUID,
+    record_id: UUID,
+    service: VirtualTableSvc,
+    ctx: Auth,
+    skip: int = Query(0, ge=0),
+    limit: int = Query(100, ge=1, le=200),
+) -> Any:
+    """A record's comments, oldest first; a reply names its thread's first comment."""
+    return await service.list_comments(ctx, table_id, record_id, skip=skip, limit=limit)
+
+
+@router.post(
+    "/{table_id}/records/{record_id}/comments",
+    response_model=RecordCommentWrite,
+    status_code=status.HTTP_201_CREATED,
+    responses=_WRITE_REFUSALS,
+    dependencies=[Depends(limit_table_write)],
+)
+async def create_record_comment(
+    table_id: UUID,
+    record_id: UUID,
+    data: RecordCommentCreate,
+    service: VirtualTableSvc,
+    ctx: Auth,
+) -> Any:
+    """Comment on a record, or answer a thread. Needs only view access to the table.
+
+    Each member in `mentions` who can open the table is told; the rest are named in
+    `unreached`, and the comment gives them no access.
+    """
+    return await service.create_comment(ctx, table_id, record_id, data)
+
+
+@router.patch(
+    "/{table_id}/records/{record_id}/comments/{comment_id}",
+    response_model=RecordCommentWrite,
+    responses=_COMMENT_REFUSALS,
+    dependencies=[Depends(limit_table_write)],
+)
+async def update_record_comment(
+    table_id: UUID,
+    record_id: UUID,
+    comment_id: UUID,
+    data: RecordCommentUpdate,
+    service: VirtualTableSvc,
+    ctx: Auth,
+) -> Any:
+    """Change the caller's own comment. One an agent or a key wrote stays as written."""
+    return await service.update_comment(ctx, table_id, record_id, comment_id, data)
+
+
+@router.delete(
+    "/{table_id}/records/{record_id}/comments/{comment_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+    response_model=None,
+    responses=_COMMENT_REFUSALS,
+    dependencies=[Depends(limit_table_write)],
+)
+async def delete_record_comment(
+    table_id: UUID, record_id: UUID, comment_id: UUID, service: VirtualTableSvc, ctx: Auth
+) -> None:
+    """Delete a comment, and a thread's replies with its first one.
+
+    Its author, or someone who may edit the table, may.
+    """
+    await service.delete_comment(ctx, table_id, record_id, comment_id)
 
 
 @router.delete(

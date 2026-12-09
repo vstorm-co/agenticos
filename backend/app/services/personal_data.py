@@ -734,6 +734,7 @@ class PersonalDataService:
         gap_reasons = await personal_data_repo.clear_gap_reasons_of(self.db, user_id)
         scored_answers = await personal_data_repo.purge_scored_answers_of(self.db, user_id)
         case_proposals = await personal_data_repo.delete_case_proposals_of(self.db, user_id)
+        table_authorship = await personal_data_repo.forget_table_authorship_of(self.db, user_id)
         # Last: which runs answered them through a chat account is read through the link.
         identities = await personal_data_repo.purge_identities_of(self.db, user_id)
         purged = PersonalDataPurge(
@@ -754,6 +755,7 @@ class PersonalDataService:
             knowledge_gap_reasons=gap_reasons,
             scored_answers=scored_answers,
             case_proposals=case_proposals,
+            table_authorship=table_authorship,
         )
         if any(purged.model_dump().values()):
             logger.info(

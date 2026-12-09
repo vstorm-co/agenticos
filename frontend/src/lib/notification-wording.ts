@@ -243,6 +243,8 @@ export function wordedSummary(
         titled: named(v("conversation_title")),
         title: v("conversation_title"),
       });
+    case "comment_mentioned":
+      return t("kind.commentMentioned", { by: v("mentioned_by"), record: v("record_title") });
     case "mcp_server_down":
       return t("kind.mcpServerDown", { server: v("server_name") });
     case "mcp_server_recovered":

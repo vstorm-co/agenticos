@@ -1,0 +1,152 @@
+"""Comments on a record against the real database: mentions, the inbox gate, cascades (#3900)."""
+
+import uuid
+
+import pytest
+from sqlalchemy import func, select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.db.models.notification import Notification, NotificationEventType
+from app.db.models.organization import OrganizationMember
+from app.db.models.record_comment import RecordComment
+from app.db.models.virtual_table import VirtualTable
+from app.repositories import personal_data as personal_data_repo
+from app.schemas.virtual_table import RecordCommentCreate, RecordCreate
+from app.services.notification_center import NotificationCenterService
+from app.services.virtual_tables import VirtualTableService
+from tests.integration.virtual_table_support import (
+    cid,
+    ctx_for,
+    make_org,
+    make_user,
+    orders_table,
+)
+
+pytestmark = pytest.mark.anyio
+
+
+async def test_a_mention_reaches_only_a_reader_and_leaves_the_inbox_with_the_access(
+    db: AsyncSession,
+) -> None:
+    owner = await make_user(db)
+    owner.full_name = "Ada Owner"
+    org = await make_org(db, owner=owner)
+    reader = await make_user(db)
+    reader.full_name = "Rita Reader"
+    db.add(
+        OrganizationMember(
+            id=uuid.uuid4(), organization_id=org.id, user_id=reader.id, role="member"
+        )
+    )
+    await db.flush()
+    ctx = ctx_for(owner, org)
+    service = VirtualTableService(db)
+    table = await orders_table(service, ctx)
+    record = await service.create_record(
+        ctx, table.id, RecordCreate(values={cid(table, "Customer"): "Acme"})
+    )
+    row = await db.get(VirtualTable, table.id)
+    assert row is not None
+    row.visibility = "private"
+    await db.flush()
+
+    unseen = await service.create_comment(
+        ctx,
+        table.id,
+        record.record.id,
+        RecordCommentCreate(body="@Rita Reader look", mentions=[reader.id]),
+    )
+    assert unseen.unreached == ["Rita Reader"]
+
+    row.visibility = "org"
+    await db.flush()
+    told = await service.create_comment(
+        ctx,
+        table.id,
+        record.record.id,
+        RecordCommentCreate(
+            body="@Rita Reader now you can", parent_id=unseen.comment.id, mentions=[reader.id]
+        ),
+    )
+    assert told.unreached == []
+    assert told.comment.parent_id == unseen.comment.id
+    assert told.comment.author.name == "Ada Owner"
+
+    reader_ctx = ctx_for(reader, org, role="member")
+    center = NotificationCenterService(db)
+    inbox, _gates, _next = await center.list_inbox(reader_ctx, after=None, limit=20)
+    [notice] = [item for item in inbox if item.event_type == NotificationEventType.MENTIONED]
+    assert notice.context_url is not None
+    assert f"/tables/{table.id}/records/{record.record.id}?comment=" in notice.context_url
+    assert notice.render_context is not None
+    assert notice.render_context["record_title"] == "Acme"
+
+    row.visibility = "private"
+    await db.flush()
+    inbox, _gates, _next = await center.list_inbox(reader_ctx, after=None, limit=20)
+    assert [item for item in inbox if item.event_type == NotificationEventType.MENTIONED] == []
+
+    listed = await service.list_comments(ctx, table.id, record.record.id)
+    assert [item.id for item in listed.items] == [unseen.comment.id, told.comment.id]
+
+    await service.delete_comment(ctx, table.id, record.record.id, unseen.comment.id)
+    left = await db.scalar(
+        select(func.count())
+        .select_from(RecordComment)
+        .where(RecordComment.record_id == record.record.id)
+    )
+    assert left == 0
+    stored = await db.scalar(
+        select(func.count())
+        .select_from(Notification)
+        .where(Notification.recipient_user_id == reader.id)
+    )
+    assert stored == 1
+
+
+async def test_a_deleted_account_stops_being_named_on_what_it_wrote(db: AsyncSession) -> None:
+    owner = await make_user(db)
+    owner.full_name = "Ada Owner"
+    org = await make_org(db, owner=owner)
+    other = await make_user(db)
+    other.full_name = "Bo Other"
+    db.add(
+        OrganizationMember(id=uuid.uuid4(), organization_id=org.id, user_id=other.id, role="owner")
+    )
+    await db.flush()
+    ctx = ctx_for(owner, org)
+    service = VirtualTableService(db)
+    table = await orders_table(service, ctx)
+    record = await service.create_record(
+        ctx, table.id, RecordCreate(values={cid(table, "Customer"): "Acme"})
+    )
+    await service.create_comment(
+        ctx, table.id, record.record.id, RecordCommentCreate(body="Mine", mentions=[other.id])
+    )
+    await service.create_comment(
+        ctx_for(other, org),
+        table.id,
+        record.record.id,
+        RecordCommentCreate(body="@Ada Owner yours", mentions=[owner.id]),
+    )
+
+    forgotten = await personal_data_repo.forget_table_authorship_of(db, owner.id)
+
+    assert forgotten == 5
+    # The update bypasses the session, as the erasure's own commit would.
+    db.expire_all()
+    reread = await service.get_record(ctx_for(other, org), table.id, record.record.id)
+    assert reread.created_source is not None
+    assert (reread.created_source.name, reread.created_source.id) == ("Former member", None)
+    [created] = (await service.list_revisions(ctx, table.id, record.record.id)).items
+    assert created.actor is not None and created.actor.name == "Former member"
+    first, second = (await service.list_comments(ctx, table.id, record.record.id)).items
+    assert (first.author.name, [item.name for item in first.mentions]) == (
+        "Former member",
+        ["Bo Other"],
+    )
+    assert (second.author.name, second.mentions, second.body) == (
+        "Bo Other",
+        [],
+        "@Ada Owner yours",
+    )

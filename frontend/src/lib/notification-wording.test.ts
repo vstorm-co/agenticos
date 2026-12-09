@@ -140,6 +140,9 @@ describe("wordedSummary", () => {
     expect(say({ wording: "mentioned", mentioned_by: "Ann", conversation_title: "Q3" })).toBe(
       "Ann mentioned you in “Q3”.",
     );
+    expect(say({ wording: "comment_mentioned", mentioned_by: "Ann", record_title: "Acme" })).toBe(
+      "Ann mentioned you in a comment on “Acme”.",
+    );
   });
 
   it("words ingestion and syncs", () => {

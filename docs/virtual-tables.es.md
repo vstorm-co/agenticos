@@ -1,5 +1,5 @@
 ---
-source_sha: "bfd4166aed3a"
+source_sha: "d7ec910824a1"
 ---
 
 # Virtual Tables { #virtual-tables }
@@ -363,6 +363,36 @@ no se escribe fila de historial ni receipt, y se devuelve el registro actual. Un
 upsert que encuentra el registro sigue la misma regla.
 
 Un borrado es un borrado definitivo. El historial del registro se conserva hasta que su retención lo elimina.
+
+### Historial y restauración de una revisión { #record-history }
+
+`GET .../records/{record_id}/revisions` lista los cambios de un registro, del más
+reciente al más antiguo. Cada uno indica su revisión, si creó o actualizó el registro,
+cuándo, y quién o qué lo hizo: una persona, un agente, una clave o un workflow. Una
+actualización lista solo las celdas que cambió, antes y después. Las filas más
+antiguas, de antes de que el historial guardara su origen, solo nombran al miembro en
+cuyo nombre se hizo la escritura.
+
+`POST .../revisions/{revision}/restore` con `expected_revision` devuelve las celdas a
+como estaban en esa revisión. Es una actualización corriente en nombre de quien llama,
+así que requiere permiso de edición y escribe una revisión nueva. Las columnas
+calculadas y archivadas conservan sus valores actuales. Si la retención ya eliminó algún
+cambio posterior a esa revisión, la restauración se rechaza con `BAD_REQUEST`.
+
+### Comentarios { #comments }
+
+Quien puede ver una tabla puede leer y escribir comentarios sobre sus registros en
+`.../records/{record_id}/comments`. Un comentario es Markdown de hasta 10.000
+caracteres. Una respuesta indica el primer comentario de su hilo en `parent_id`; los
+hilos tienen un solo nivel. Solo la persona que escribió un comentario puede cambiarlo.
+Un comentario escrito por un agente o una clave conserva su texto. Puede borrarlo su
+miembro o cualquiera que pueda editar la tabla. Borrar el primer comentario de un hilo
+borra sus respuestas, y borrar el registro borra sus comentarios.
+
+`mentions` nombra a miembros. Cada uno que puede abrir la tabla recibe una notificación
+con un enlace al comentario. La respuesta lista a los demás en `unreached`. Un
+comentario nunca concede acceso. Una notificación desaparece de la bandeja en cuanto su
+destinatario pierde el acceso a la tabla.
 
 ## Editar registros en la consola { #editing-in-the-console }
 

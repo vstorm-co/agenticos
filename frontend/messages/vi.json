@@ -12783,6 +12783,7 @@
       "resourceShared": "“{name}” đã được chia sẻ với {group}.",
       "conversationShared": "{by} đã chia sẻ {titled, select, yes {“{title}”} other {một hội thoại}} với bạn.",
       "mentioned": "{by} đã nhắc đến bạn trong {titled, select, yes {“{title}”} other {một cuộc trò chuyện}}.",
+      "commentMentioned": "{by} đã nhắc đến bạn trong một bình luận về “{record}”.",
       "mcpServerDown": "MCP server {server} đã ngừng phản hồi. Các agent gắn với nó sẽ chạy mà không có công cụ của nó cho đến khi nó hoạt động lại.",
       "mcpServerRecovered": "MCP server {server} đã phản hồi trở lại.",
       "verdict": {

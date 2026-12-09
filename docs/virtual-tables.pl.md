@@ -1,5 +1,5 @@
 ---
-source_sha: "bfd4166aed3a"
+source_sha: "d7ec910824a1"
 ---
 
 # Virtual Tables { #virtual-tables }
@@ -359,6 +359,35 @@ Nieaktualne `expected_revision` to nadal konflikt, bo jest sprawdzane najpierw. 
 który znajdzie rekord, podlega tej samej regule.
 
 Usunięcie jest twarde. Historia rekordu zostaje, dopóki nie usunie jej retencja.
+
+### Historia i przywracanie wersji { #record-history }
+
+`GET .../records/{record_id}/revisions` zwraca zmiany rekordu od najnowszej. Każda
+podaje swoją wersję, to, czy rekord utworzyła czy zmieniła, kiedy, oraz kto lub co ją
+wprowadziło: osoba, agent, klucz albo workflow. Aktualizacja pokazuje tylko komórki,
+które zmieniła, przed zmianą i po niej. Starsze wiersze, sprzed zapisywania źródła
+w historii, podają tylko członka, w którego imieniu działał zapis.
+
+`POST .../revisions/{revision}/restore` z `expected_revision` przywraca komórki do stanu
+z tej wersji. To zwykła aktualizacja w imieniu wywołującego, więc wymaga prawa edycji
+i zapisuje nową wersję. Kolumny wyliczane i zarchiwizowane zachowują obecne wartości.
+Gdy retencja usunęła już którąś zmianę od tej wersji, przywrócenie jest odrzucane
+z `BAD_REQUEST`.
+
+### Komentarze { #comments }
+
+Każdy, kto może oglądać tabelę, może czytać i pisać komentarze do jej rekordów pod
+`.../records/{record_id}/comments`. Komentarz to Markdown do 10 000 znaków. Odpowiedź
+wskazuje pierwszy komentarz wątku w `parent_id`; wątki mają jeden poziom. Komentarz
+może zmienić tylko osoba, która go napisała. Komentarz napisany przez agenta lub klucz
+zachowuje swoje brzmienie. Usunąć go może jego członek albo każdy, kto może edytować
+tabelę. Usunięcie pierwszego komentarza wątku usuwa odpowiedzi, a usunięcie rekordu
+usuwa jego komentarze.
+
+`mentions` wskazuje członków. Każdy z nich, kto może otworzyć tabelę, dostaje
+powiadomienie z linkiem do komentarza. Pozostałych odpowiedź wymienia w `unreached`.
+Komentarz nigdy nie daje dostępu. Powiadomienie znika ze skrzynki, gdy odbiorca traci
+dostęp do tabeli.
 
 ## Edycja rekordów w konsoli { #editing-in-the-console }
 

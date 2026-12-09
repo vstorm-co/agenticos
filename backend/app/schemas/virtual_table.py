@@ -32,6 +32,7 @@ from pydantic import (
 )
 
 from app.core.resource_icons import ResourceIconName
+from app.db.models.record_comment import MAX_COMMENT_LENGTH
 
 ColumnTypeName = Literal[
     "text",
@@ -708,6 +709,65 @@ class RecordRevisionList(_Schema):
 
 class RecordRestore(_Request):
     expected_revision: int = Field(ge=1, description="The revision the caller last read")
+
+
+MAX_COMMENT_MENTIONS = 20
+
+
+class RecordCommentCreate(_Request):
+    body: str = Field(min_length=1, max_length=MAX_COMMENT_LENGTH, description="Markdown")
+    parent_id: UUID | None = Field(
+        default=None,
+        description="Answer this comment's thread; a reply to a reply joins the same thread",
+    )
+    mentions: list[UUID] = Field(
+        default_factory=list,
+        max_length=MAX_COMMENT_MENTIONS,
+        description="Members the comment names with `@`. Each who can open the table is told",
+    )
+
+
+class RecordCommentUpdate(_Request):
+    body: str = Field(min_length=1, max_length=MAX_COMMENT_LENGTH, description="Markdown")
+    mentions: list[UUID] = Field(
+        default_factory=list,
+        max_length=MAX_COMMENT_MENTIONS,
+        description="Every member the edited comment names; one named for the first time is told",
+    )
+
+
+class CommentMention(_Schema):
+    id: UUID
+    name: str
+
+
+class RecordCommentRead(_Schema):
+    id: UUID
+    record_id: UUID
+    parent_id: UUID | None
+    body: str
+    author: RecordSource = Field(description="Who or what wrote it: a person, an agent, a key")
+    mentions: list[CommentMention]
+    created_at: datetime
+    edited_at: datetime | None = None
+    can_edit: bool = Field(description="Whether the caller wrote it and so may change it")
+    can_delete: bool = Field(description="Whether the caller wrote it or may edit the table")
+
+
+class RecordCommentList(_Schema):
+    """A record's comments, oldest first; a reply follows its thread's first comment."""
+
+    items: list[RecordCommentRead]
+    has_more: bool = Field(description="Whether newer comments follow this page")
+
+
+class RecordCommentWrite(_Schema):
+    comment: RecordCommentRead
+    unreached: list[str] = Field(
+        default_factory=list,
+        description="The names of people the comment named who cannot open the table, "
+        "so were not told",
+    )
 
 
 class RecordExists(_Schema):

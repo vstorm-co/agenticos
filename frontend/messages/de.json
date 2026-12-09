@@ -12428,6 +12428,7 @@
       "resourceShared": "„{name}“ wurde mit {group} geteilt.",
       "conversationShared": "{by} hat {titled, select, yes {„{title}“} other {eine Unterhaltung}} mit Ihnen geteilt.",
       "mentioned": "{by} hat Sie in {titled, select, yes {„{title}“} other {einer Unterhaltung}} erwähnt.",
+      "commentMentioned": "{by} hat Sie in einem Kommentar zu „{record}“ erwähnt.",
       "mcpServerDown": "Der MCP-Server {server} antwortet nicht mehr. Daran gebundene Agents laufen ohne seine Tools, bis er wieder da ist.",
       "mcpServerRecovered": "Der MCP-Server {server} antwortet wieder.",
       "verdict": {

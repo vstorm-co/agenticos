@@ -18,7 +18,7 @@ Settings → MCP clients lists client-specific connection commands. The plugin
 contains no fixed server address. See [MCP](../mcp.md) for access and approval rules.
 
 Beyond building, the tools operate the rest of the console: table views, imports
-and archiving, tasks, project files and links, sharing with people and groups,
+and archiving, record comments, tasks, project files and links, sharing with people and groups,
 apps, agent budgets, groups and roles, the approval queue, a service's sign-in
 link and the person's agenda. The [tool table](../mcp.md#agenticos-as-an-mcp-server)
 lists each with the permission it needs.

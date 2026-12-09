@@ -426,3 +426,8 @@ class PersonalDataPurge(BaseModel):
     case_proposals: int = Field(
         description="Proposed dataset cases drafted from their conversations, deleted undecided.",
     )
+    table_authorship: int = Field(
+        default=0,
+        description="Table records, record changes and comments that named them as the writer "
+        "or among the people a comment named, now a former member's.",
+    )

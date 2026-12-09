@@ -35,11 +35,16 @@ Two things are versioned separately from this file and worth knowing about:
 
 - An agent's own run can no longer decide an approval through any route: its credential is refused with the link to the queue, so a person decides. A person's own key or MCP sign-in decides as in the console.
 
+- A table record has an activity history and comments, over the API and MCP. `GET .../records/{id}/revisions` lists each change with who or what made it, a person, an agent, a key or a workflow, and `POST .../revisions/{n}/restore` puts an earlier revision back as a new one. Anyone who can view a table can comment on its records and answer a thread; `@`-mentioned members who can open the table are notified, and the notice leaves their inbox if they lose access. `list_record_comments` and `comment_on_record` do the same over MCP.
+
+- Deleting an account now also stops naming the person as the writer of table records, their changes and comments, which name a former member instead, and drops them from the people a comment mentioned.
+
 ### Upgrading
 
 - A migration widens the allowed view kinds to `calendar` and `timeline`. Downgrading it is refused while calendar or timeline views exist.
 - A migration links each tool approval decided with a plan to that plan's approval and allows `plan` as how a call was decided. Downgrading it is refused while such rows exist.
 - A migration adds `table_pins`, each person's pinned tables, and another indexes each table's records by when they last changed, which the Tables home orders by. The index build holds writes to table records until the upgrade commits.
+- A migration records the source of each new record change in `virtual_table_record_history.source`; older changes keep only their member. Another adds `record_comments`. Downgrading drops both, losing every comment.
 
 ## [1.115.0] - 2026-12-08
 

@@ -1,5 +1,5 @@
 ---
-source_sha: "e853e9c7837f"
+source_sha: "ed3e45cb33d7"
 ---
 
 # Zarządzaj AgenticOS przez klienta AI { #operate-agenticos-with-an-ai-client }
@@ -22,7 +22,7 @@ Klienci MCP pokazują polecenia dla poszczególnych klientów. Plugin nie ma sta
 adresu serwera. Zasady dostępu i zatwierdzania opisuje [MCP](../mcp.md).
 
 Poza budowaniem narzędzia obsługują resztę konsoli: widoki tabel, import i
-archiwizację, zadania, pliki i powiązania projektu, udostępnianie osobom i grupom,
+archiwizację, komentarze do rekordów, zadania, pliki i powiązania projektu, udostępnianie osobom i grupom,
 aplikacje, budżety agentów, grupy i role, kolejkę zatwierdzeń, link do logowania w
 usłudze i agendę osoby. [Tabela narzędzi](../mcp.md#agenticos-as-an-mcp-server)
 podaje dla każdego potrzebne uprawnienie.

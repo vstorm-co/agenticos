@@ -154,6 +154,46 @@ CALLS: list[tuple[str, dict[str, Any], tuple[Any, ...]]] = [
         ),
     ),
     (
+        "list_record_comments",
+        {"table_id": str(TABLE), "record_id": str(TASK)},
+        (
+            "GET",
+            f"/tables/{TABLE}/records/{TASK}/comments",
+            {"json": None, "params": {"limit": 20, "skip": 0}},
+        ),
+    ),
+    (
+        "comment_on_record",
+        {"table_id": str(TABLE), "record_id": str(TASK), "body": "Checked"},
+        (
+            "POST",
+            f"/tables/{TABLE}/records/{TASK}/comments",
+            {"json": {"body": "Checked", "mentions": []}, "params": None},
+        ),
+    ),
+    (
+        "comment_on_record",
+        {
+            "table_id": str(TABLE),
+            "record_id": str(TASK),
+            "body": "@Ann over to you",
+            "parent_id": str(VIEW),
+            "mentions": [str(PERSON)],
+        },
+        (
+            "POST",
+            f"/tables/{TABLE}/records/{TASK}/comments",
+            {
+                "json": {
+                    "body": "@Ann over to you",
+                    "mentions": [str(PERSON)],
+                    "parent_id": str(VIEW),
+                },
+                "params": None,
+            },
+        ),
+    ),
+    (
         "update_project",
         {
             "project_id": str(PROJECT),

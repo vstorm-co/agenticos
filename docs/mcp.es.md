@@ -1,5 +1,5 @@
 ---
-source_sha: "c9f019bf5eaf"
+source_sha: "a5885504fc4d"
 ---
 
 # MCP — las herramientas que aquí nadie tiene que escribir { #mcp-the-tools-nobody-here-has-to-write }
@@ -1569,6 +1569,7 @@ Las comprobaciones de conexión actualizan las herramientas descubiertas y el es
 | `decide_approval` | `approvals:decide`, en una conexión iniciada como una persona; nunca en la ejecución propia de un agent |
 | `create_virtual_table_view`, `update_virtual_table_view`, `delete_virtual_table_view` | `tables:edit` sobre la tabla; la vista de otro miembro, además `tables:edit` para todas las tablas |
 | `set_default_virtual_table_view`, `archive_virtual_table`, `restore_virtual_table`, `import_virtual_table_records` | `tables:edit` sobre la tabla |
+| `list_record_comments`, `comment_on_record` | `tables:view` sobre la tabla; las menciones de un comentario solo notifican a quien puede abrirla |
 | `delete_task` | acceso de edición al tablero de la tarea |
 | `list_project_files`, `read_project_file`, `list_project_resources` | acceso al proyecto |
 | `update_project`, `write_project_file`, `link_project_resources`, `unlink_project_resource` | acceso de edición al proyecto |

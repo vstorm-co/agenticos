@@ -1,5 +1,5 @@
 ---
-source_sha: "e853e9c7837f"
+source_sha: "ed3e45cb33d7"
 ---
 
 # AgenticOS mit einem KI-Client bedienen { #operate-agenticos-with-an-ai-client }
@@ -22,7 +22,7 @@ Einstellungen → MCP-Clients zeigt die Befehle für jeden Client. Das Plugin
 enthält keine feste Serveradresse. [MCP](../mcp.md) beschreibt Zugriff und Freigaben.
 
 Über das Bauen hinaus bedienen die Tools den Rest der Konsole: Tabellenansichten,
-Importe und Archivierung, Aufgaben, Projektdateien und Verknüpfungen, Teilen mit
+Importe und Archivierung, Kommentare zu Datensätzen, Aufgaben, Projektdateien und Verknüpfungen, Teilen mit
 Personen und Gruppen, Apps, Agentenbudgets, Gruppen und Rollen, die
 Freigabe-Warteschlange, den Anmeldelink eines Dienstes und die Agenda der Person.
 Die [Tool-Tabelle](../mcp.md#agenticos-as-an-mcp-server) nennt für jedes die

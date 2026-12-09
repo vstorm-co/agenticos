@@ -24,12 +24,16 @@ from app.core.permissions import AuthContext, OrgRoleName
 from app.main import app
 from app.schemas.virtual_table import (
     RecordBatchResult,
+    RecordCommentList,
+    RecordCommentRead,
+    RecordCommentWrite,
     RecordCount,
     RecordExists,
     RecordList,
     RecordQuery,
     RecordRead,
     RecordRevisionList,
+    RecordSource,
     TableList,
     TablePins,
     TableRead,
@@ -254,6 +258,42 @@ async def test_a_record_s_revisions_are_listed_and_one_is_restored(client, servi
     args = service.restore_revision.await_args.args
     assert (args[3], args[4].expected_revision) == (3, 7)
     assert (zero.status_code, too_many.status_code) == (422, 422)
+
+
+async def test_a_record_s_comments_are_listed_written_changed_and_deleted(client, service):
+    comment = RecordCommentRead(
+        id=uuid.uuid4(),
+        record_id=_RECORD,
+        parent_id=None,
+        body="Looks right",
+        author=RecordSource(kind="user", name="Ada"),
+        mentions=[],
+        created_at=datetime(2026, 12, 9, tzinfo=UTC),
+        can_edit=True,
+        can_delete=True,
+    )
+    service.list_comments = AsyncMock(return_value=RecordCommentList(items=[], has_more=False))
+    service.create_comment = AsyncMock(
+        return_value=RecordCommentWrite(comment=comment, unreached=["Bo"])
+    )
+    service.update_comment = AsyncMock(return_value=RecordCommentWrite(comment=comment))
+    service.delete_comment = AsyncMock(return_value=None)
+    base = f"/{_TABLE}/records/{_RECORD}/comments"
+    async with client() as http:
+        listed = await http.get(_url(f"{base}?limit=10"))
+        created = await http.post(_url(base), json={"body": "Looks right"})
+        empty = await http.post(_url(base), json={"body": ""})
+        changed = await http.patch(_url(f"{base}/{comment.id}"), json={"body": "Fixed"})
+        deleted = await http.delete(_url(f"{base}/{comment.id}"))
+
+    assert (listed.status_code, service.list_comments.await_args.kwargs) == (
+        200,
+        {"skip": 0, "limit": 10},
+    )
+    assert (created.status_code, created.json()["unreached"]) == (201, ["Bo"])
+    assert empty.status_code == 422
+    assert (changed.status_code, changed.json()["comment"]["body"]) == (200, "Looks right")
+    assert deleted.status_code == 204
 
 
 async def test_the_listing_narrows_to_one_tab_of_the_tables_home(client, service):
@@ -665,8 +705,8 @@ def test_the_openapi_document_lists_403_on_the_gated_routes_and_only_on_them():
 
     # The collection's role gate, and refusals about something the caller can already
     # see, so answered outright rather than as a 404: changes to a task board itself, a
-    # view's visibility, which only its owner changes, and resuming a table trigger
-    # without the right to run its workflow.
+    # view's visibility, which only its owner changes, resuming a table trigger
+    # without the right to run its workflow, and somebody else's comment.
     assert with_403 == {
         (prefix, "get"),
         (prefix, "post"),
@@ -680,6 +720,8 @@ def test_the_openapi_document_lists_403_on_the_gated_routes_and_only_on_them():
         (f"{prefix}/{{table_id}}/triggers/{{trigger_id}}", "patch"),
         (f"{prefix}/{{table_id}}/views/{{view_id}}", "patch"),
         (f"{prefix}/{{table_id}}/views/{{view_id}}", "delete"),
+        (f"{prefix}/{{table_id}}/records/{{record_id}}/comments/{{comment_id}}", "patch"),
+        (f"{prefix}/{{table_id}}/records/{{record_id}}/comments/{{comment_id}}", "delete"),
     }
     refusal = table_routes[(prefix, "post")]["responses"]["403"]
     assert refusal["content"]["application/json"]["schema"] == {

@@ -347,6 +347,34 @@ the record follows the same rule.
 
 A delete is a hard delete. The record's history stays until its retention removes it.
 
+### History and restoring a revision { #record-history }
+
+`GET .../records/{record_id}/revisions` lists a record's changes, newest first. Each
+names its revision, whether it created or updated the record, when, and who or what
+made it: a person, an agent, a key or a workflow. An update lists only the cells it
+changed, before and after. Older rows, from before history kept its source, name only
+the member the write ran as.
+
+`POST .../revisions/{revision}/restore` with `expected_revision` puts the cells back as
+they were at that revision. It is an ordinary update in the caller's name, so it needs
+edit access and writes a new revision. Computed and archived columns keep their current
+values. Once retention has removed a change since that revision, the restore is refused
+with `BAD_REQUEST`.
+
+### Comments { #comments }
+
+Anybody who can view a table can read and write comments on its records under
+`.../records/{record_id}/comments`. A comment is Markdown of up to 10,000 characters.
+A reply names its thread's first comment in `parent_id`; threads are one level deep.
+Only the person who wrote a comment may change it. A comment an agent or a key wrote
+keeps its wording. Its member, or anyone who may edit the table, may delete it.
+Deleting a thread's first comment deletes its replies, and deleting the record deletes
+its comments.
+
+`mentions` names members. Each one who can open the table is notified, with a link to
+the comment. The response lists the others in `unreached`. A comment never grants
+access. A notice disappears from the inbox once its reader loses access to the table.
+
 ## Editing records in the console { #editing-in-the-console }
 
 The catalog and the Table, Kanban and List views share a panel with search and saved-view controls. **Add record** uses two columns on larger screens and one on a phone; long text and linked records keep the full width. The record side panel uses the console's shared keyboard and focus handling. **Columns** folds existing select options behind their count. A failed record request offers **Retry**.

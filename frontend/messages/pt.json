@@ -12706,6 +12706,7 @@
       "resourceShared": "“{name}” foi compartilhado com {group}.",
       "conversationShared": "{by} compartilhou {titled, select, yes {“{title}”} other {uma conversa}} com você.",
       "mentioned": "{by} mencionou-o em {titled, select, yes {“{title}”} other {uma conversa}}.",
+      "commentMentioned": "{by} mencionou você em um comentário sobre “{record}”.",
       "mcpServerDown": "O servidor MCP {server} parou de responder. Os agentes vinculados a ele são executados sem as ferramentas dele até que volte.",
       "mcpServerRecovered": "O servidor MCP {server} voltou a responder.",
       "verdict": {

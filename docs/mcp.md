@@ -1467,6 +1467,7 @@ Connection checks update discovered tools and status. `test_my_connection` there
 | `decide_approval` | `approvals:decide`, on a connection signed in as a person; never in an agent's own run |
 | `create_virtual_table_view`, `update_virtual_table_view`, `delete_virtual_table_view` | `tables:edit` on the table; another member's view, also `tables:edit` for every table |
 | `set_default_virtual_table_view`, `archive_virtual_table`, `restore_virtual_table`, `import_virtual_table_records` | `tables:edit` on the table |
+| `list_record_comments`, `comment_on_record` | `tables:view` on the table; a comment's mentions notify only people who can open it |
 | `delete_task` | edit access to the task's board |
 | `list_project_files`, `read_project_file`, `list_project_resources` | access to the project |
 | `update_project`, `write_project_file`, `link_project_resources`, `unlink_project_resource` | edit access to the project |
