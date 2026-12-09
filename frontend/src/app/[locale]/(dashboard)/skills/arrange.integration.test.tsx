@@ -216,10 +216,24 @@ describe("the To review view", () => {
     await userEvent.click(screen.getByRole("combobox", { name: "Show" }));
     await userEvent.click(screen.getByRole("option", { name: "To review" }));
 
-    await waitFor(() => expect(window.location.search).toBe("?view=review"));
+    await waitFor(() => expect(window.location.search).toBe("?show=review"));
     expect(screen.getByRole("combobox", { name: "Show" })).toHaveTextContent("To review");
     expect(screen.queryByRole("button", { name: /All categories/ })).toBeNull();
     expect(screen.queryByRole("combobox", { name: "Filter by group" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Name" })).toBeNull();
+  });
+
+  it("still opens from a link that says ?view=, and leaves it for ?show=", async () => {
+    window.history.replaceState({}, "", "/skills?view=review");
+    get.mockImplementation(answer);
+    render(<SkillsPage />, { wrapper });
+    await userEvent.click(await screen.findByRole("button", { name: /^Filters/ }));
+
+    expect(await screen.findByRole("combobox", { name: "Show" })).toHaveTextContent("To review");
+
+    await userEvent.click(screen.getByRole("combobox", { name: "Show" }));
+    await userEvent.click(screen.getByRole("option", { name: "Archived" }));
+
+    await waitFor(() => expect(window.location.search).toBe("?show=archived"));
   });
 });

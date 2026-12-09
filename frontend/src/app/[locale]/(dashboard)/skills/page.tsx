@@ -105,7 +105,10 @@ export default function SkillsPage() {
   const [arrangeParam, setArrangeParam] = useUrlState("arrange");
   // Archived skills are a flat list of their own: the sections arrange the ones in use.
   // What housekeeping suggests reviewing is read from its suggestions instead.
-  const [viewParam, setViewParam] = useUrlState("view");
+  // `?show=` as on every other tab; links made before still say `?view=`.
+  const [showParam, setShowParam] = useUrlState("show");
+  const [legacyView, setLegacyView] = useUrlState("view");
+  const viewParam = showParam ?? legacyView;
   const showArchived = viewParam === "archived";
   const reviewing = viewParam === "review";
   const arrange = parseArrangement(arrangeParam);
@@ -116,7 +119,8 @@ export default function SkillsPage() {
       setGroupId(null);
       setSelectedCategories([]);
     }
-    setViewParam(next);
+    if (legacyView !== null) setLegacyView(null);
+    setShowParam(next);
     setPage(0);
   };
   const flat = useSkills({

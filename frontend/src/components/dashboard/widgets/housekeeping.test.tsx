@@ -185,7 +185,7 @@ describe("the housekeeping card", () => {
       "/agents?show=review",
     );
     for (const name of ["Skills 1", "Skill forks 1"]) {
-      expect(screen.getByRole("link", { name })).toHaveAttribute("href", "/skills?view=review");
+      expect(screen.getByRole("link", { name })).toHaveAttribute("href", "/skills?show=review");
     }
     expect(screen.getByRole("link", { name: "MCP servers 2" })).toHaveAttribute(
       "href",
