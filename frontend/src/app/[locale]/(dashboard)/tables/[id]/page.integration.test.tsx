@@ -188,6 +188,40 @@ vi.mock("@/components/tables/calendar/calendar-settings", () => ({
     </div>
   ),
 }));
+vi.mock("@/components/tables/timeline/table-timeline-view", () => ({
+  TableTimelineView: ({
+    viewId,
+    config,
+    onScaleChange,
+  }: {
+    viewId: string;
+    config: { scale: string };
+    onScaleChange: (scale: string) => void;
+  }) => (
+    <div data-testid="timeline-view" data-view-id={viewId} data-scale={config.scale}>
+      <button onClick={() => onScaleChange("quarter")}>to-quarter</button>
+    </div>
+  ),
+}));
+vi.mock("@/components/tables/timeline/timeline-settings", async () => {
+  const actual = await vi.importActual<
+    typeof import("@/components/tables/timeline/timeline-settings")
+  >("@/components/tables/timeline/timeline-settings");
+  return {
+    ...actual,
+    TimelineSettings: ({
+      onChange,
+      config,
+    }: {
+      config: object;
+      onChange: (next: object) => void;
+    }) => (
+      <div data-testid="timeline-settings">
+        <button onClick={() => onChange({ ...config, status_field: "c2" })}>status-by-c2</button>
+      </div>
+    ),
+  };
+});
 const COMPLETE: RecordFilter = { column_id: "c1", op: "contains", value: "ad" };
 const DRAFT = { column_id: "c1", op: "contains", value: null };
 vi.mock("@/components/tables/record-filters-popover", () => ({
@@ -2432,5 +2466,195 @@ describe("the calendar tab", () => {
       expect(screen.queryByRole("dialog", { name: "record-sheet" })).not.toBeInTheDocument(),
     );
     expect(window.location.search).not.toContain("record=");
+  });
+});
+
+describe("the timeline tab", () => {
+  const date = (id: string, label: string, type: "date" | "datetime" = "date") => ({
+    id,
+    label,
+    type,
+    nullable: true,
+    default: null,
+    options: [],
+    archived: false,
+  });
+  const dated = () =>
+    table({
+      columns: [
+        ...table().columns,
+        date("c4", "Due"),
+        date("c5", "Start"),
+        date("c6", "Opens", "datetime"),
+      ],
+    });
+  const TIMELINE = {
+    start_field: "c5",
+    end_field: "c4",
+    title_field: null,
+    group_by: null,
+    status_field: null,
+    owner_field: null,
+    progress_field: null,
+    dependency_field: null,
+    line_field: null,
+    scale: "month" as const,
+  };
+  const withTimeline = (overrides: { can_manage?: boolean; name?: string } = {}) =>
+    views({
+      items: [
+        ...views().items,
+        {
+          id: "v-tl",
+          table_id: "t1",
+          owner_user_id: "u1",
+          name: "Roadmap",
+          kind: "timeline",
+          visibility: "shared",
+          config: { ...emptyConfig, timeline: TIMELINE },
+          can_manage: true,
+          can_delete: true,
+          created_at: "2026-08-01T00:00:00Z",
+          updated_at: null,
+          ...overrides,
+        },
+      ],
+      total: 3,
+    });
+
+  it("asks an editor where bars start and end, then saves that as a timeline view", async () => {
+    serve({ tableFixture: dated() });
+    const fallback = vi.mocked(apiClient.post).getMockImplementation()!;
+    vi.mocked(apiClient.post).mockImplementation((path: string, body?: unknown) =>
+      path === "/tables/t1/views"
+        ? Promise.resolve({ ...withTimeline().items[2], id: "v-new" })
+        : fallback(path, body),
+    );
+    arriveAt("view=timeline");
+    const user = userEvent.setup();
+    renderPage();
+    expect(await screen.findByText("Draw the records as bars over time")).toBeInTheDocument();
+    expect(screen.getByRole("combobox", { name: "Ends" })).toBeDisabled();
+    await user.click(screen.getByRole("combobox", { name: "Starts" }));
+    expect(screen.getAllByRole("option").map((option) => option.textContent)).toEqual([
+      "Due",
+      "Start",
+    ]);
+    await user.click(screen.getByRole("option", { name: "Start" }));
+    await user.click(screen.getByRole("combobox", { name: "Ends" }));
+    expect(screen.getAllByRole("option").map((option) => option.textContent)).toEqual(["Due"]);
+    await user.click(screen.getByRole("option", { name: "Due" }));
+    await waitFor(() =>
+      expect(apiClient.post).toHaveBeenCalledWith("/tables/t1/views", {
+        name: "Timeline by Start",
+        kind: "timeline",
+        visibility: "private",
+        config: { ...emptyConfig, timeline: TIMELINE },
+      }),
+    );
+    await waitFor(() => expect(window.location.search).toContain("viewId=v-new"));
+  });
+
+  it("names a second timeline from the same start apart from the first, and says when it is refused", async () => {
+    serve({ tableFixture: dated(), viewsFixture: withTimeline({ name: "Timeline by Start" }) });
+    const fallback = vi.mocked(apiClient.post).getMockImplementation()!;
+    vi.mocked(apiClient.post).mockImplementation((path: string, body?: unknown) =>
+      path === "/tables/t1/views"
+        ? Promise.reject(new ApiError(422, "Not a date"))
+        : fallback(path, body),
+    );
+    arriveAt("view=timeline&viewId=all");
+    const user = userEvent.setup();
+    renderPage();
+    await user.click(await screen.findByRole("combobox", { name: "Starts" }));
+    await user.click(screen.getByRole("option", { name: "Start" }));
+    await user.click(screen.getByRole("combobox", { name: "Ends" }));
+    await user.click(screen.getByRole("option", { name: "Due" }));
+    await waitFor(() => expect(toast.error).toHaveBeenCalledWith("Not a date"));
+    expect(vi.mocked(apiClient.post).mock.calls.at(-1)?.[1]).toMatchObject({
+      name: "Timeline by Start 2",
+    });
+  });
+
+  it("tells a table without two date columns to add one, and a reader to ask an editor", async () => {
+    serve();
+    arriveAt("view=timeline");
+    renderPage();
+    expect(
+      await screen.findByText(/A timeline draws records from one date column to another/),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Add a column" })).toBeInTheDocument();
+  });
+
+  it("sends a reader to an editor rather than offering a choice", async () => {
+    serve({ tableFixture: { ...dated(), can_edit: false, can_manage: false } });
+    arriveAt("view=timeline");
+    renderPage();
+    expect(
+      await screen.findByText("Ask someone who can edit this table to add a timeline view."),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("combobox", { name: "Starts" })).not.toBeInTheDocument();
+  });
+
+  it("draws a timeline view, switching its scale without rewriting it", async () => {
+    serve({ tableFixture: dated(), viewsFixture: withTimeline() });
+    arriveAt("view=timeline&viewId=v-tl");
+    const user = userEvent.setup();
+    renderPage();
+    const timeline = await screen.findByTestId("timeline-view");
+    expect(timeline).toHaveAttribute("data-view-id", "v-tl");
+    expect(timeline).toHaveAttribute("data-scale", "month");
+    await user.click(screen.getByRole("button", { name: "to-quarter" }));
+    expect(screen.getByTestId("timeline-view")).toHaveAttribute("data-scale", "quarter");
+    expect(apiClient.patch).not.toHaveBeenCalled();
+  });
+
+  it("saves a timeline's settings at once and says when that is refused", async () => {
+    serve({ tableFixture: dated(), viewsFixture: withTimeline() });
+    arriveAt("view=timeline&viewId=v-tl");
+    vi.mocked(apiClient.patch)
+      .mockResolvedValueOnce({})
+      .mockRejectedValueOnce(new ApiError(422, "Not a single-select"));
+    const user = userEvent.setup();
+    renderPage();
+    await screen.findByTestId("timeline-view");
+    await user.click(screen.getByRole("button", { name: "View settings" }));
+    await user.click(await screen.findByRole("button", { name: "status-by-c2" }));
+    await waitFor(() =>
+      expect(apiClient.patch).toHaveBeenCalledWith("/tables/t1/views/v-tl", {
+        config: { ...emptyConfig, timeline: { ...TIMELINE, status_field: "c2" } },
+      }),
+    );
+    await user.click(screen.getByRole("button", { name: "status-by-c2" }));
+    await waitFor(() => expect(toast.error).toHaveBeenCalledWith("Not a single-select"));
+  });
+
+  it("offers no timeline settings to who cannot manage the view", async () => {
+    serve({ tableFixture: dated(), viewsFixture: withTimeline({ can_manage: false }) });
+    arriveAt("view=timeline&viewId=v-tl");
+    const user = userEvent.setup();
+    renderPage();
+    await screen.findByTestId("timeline-view");
+    await user.click(screen.getByRole("button", { name: "View settings" }));
+    expect(screen.queryByTestId("timeline-settings")).not.toBeInTheDocument();
+  });
+
+  it("creates a new timeline view with what the current one draws by", async () => {
+    serve({ tableFixture: dated(), viewsFixture: withTimeline() });
+    arriveAt("view=timeline&viewId=v-tl");
+    const user = userEvent.setup();
+    renderPage();
+    await screen.findByTestId("timeline-view");
+    await user.click(screen.getByRole("button", { name: "Save as a new view" }));
+    await user.type(screen.getByRole("textbox", { name: "View name" }), "Mine");
+    await user.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() =>
+      expect(apiClient.post).toHaveBeenCalledWith("/tables/t1/views", {
+        name: "Mine",
+        kind: "timeline",
+        visibility: "private",
+        config: { ...emptyConfig, timeline: TIMELINE },
+      }),
+    );
   });
 });

@@ -389,7 +389,7 @@ export interface RecordUpdate {
   values: Record<string, CellValue>;
 }
 
-export type ViewKind = "table" | "kanban" | "list" | "calendar";
+export type ViewKind = "table" | "kanban" | "list" | "calendar" | "timeline";
 export type ViewVisibility = "private" | "shared";
 
 export interface TableDisplay {
@@ -413,6 +413,45 @@ export interface TableViewConfig {
   group_by: string | null;
   /** Where a calendar view places its records; absent on every other kind. */
   calendar?: CalendarConfig | null;
+  /** What a timeline view draws its bars by; absent on every other kind. */
+  timeline?: TimelineConfig | null;
+}
+
+export type TimelineScale = "week" | "month" | "quarter";
+
+export interface TimelineConfig {
+  /** A live `date` or `datetime` column: where a bar starts. */
+  start_field: string;
+  /** A live column of the start's type: where a bar ends. Only an end makes a marker. */
+  end_field: string;
+  title_field: string | null;
+  /** A live `single_select` or `link` column the rows group by. */
+  group_by: string | null;
+  /** A live `single_select` column; an option coloured yellow marks its records at risk. */
+  status_field: string | null;
+  /** A live person or agent column shown beside each row. */
+  owner_field: string | null;
+  /** A live number, integer or rollup column holding 0 to 100. */
+  progress_field: string | null;
+  /** A live `link` column to this same table naming what blocks a record. */
+  dependency_field: string | null;
+  /** A live `boolean` column: a marker with it set draws a line across the view. */
+  line_field: string | null;
+  scale: TimelineScale;
+}
+
+export interface TimelineItem {
+  record: RecordRead;
+  title: string;
+  shape: "bar" | "marker" | "unscheduled";
+}
+
+export interface TimelineRead {
+  view_id: string;
+  items: TimelineItem[];
+  capped: boolean;
+  unscheduled: TimelineItem[];
+  unscheduled_total: number;
 }
 
 export type CalendarMode = "month" | "week" | "day";

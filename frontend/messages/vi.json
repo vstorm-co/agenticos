@@ -6377,8 +6377,8 @@
         "body": "Chạy một quy trình đã xuất bản cho mọi bản ghi được thêm vào bảng này, dù thêm bằng cách nào. Lọc những bản ghi nào kích hoạt nó và chọn run của nó bắt đầu với gì."
       },
       "table-view-tabs": {
-        "title": "Bốn cách xem",
-        "body": "Cùng các bản ghi dưới dạng bảng, bảng kanban nhóm theo một cột chọn một giá trị, danh sách, hoặc trên lịch theo một cột ngày. Lưu một chế độ xem để giữ bộ lọc, sắp xếp và nhóm của nó."
+        "title": "Năm cách xem",
+        "body": "Cùng các bản ghi dưới dạng bảng, bảng kanban nhóm theo một cột chọn một giá trị, danh sách, trên lịch theo một cột ngày, hoặc thành thanh trên dòng thời gian. Lưu một chế độ xem để giữ bộ lọc, sắp xếp và nhóm của nó."
       },
       "flow-table-create": {
         "title": "Tạo bảng",
@@ -9649,7 +9649,8 @@
           "table": "Bảng",
           "kanban": "Kanban",
           "list": "Danh sách",
-          "calendar": "Lịch"
+          "calendar": "Lịch",
+          "timeline": "Dòng thời gian"
         },
         "shareTitle": "Quyền truy cập {name}",
         "shareDescription": "Ai có thể xem và sửa bảng này.",
@@ -9683,6 +9684,12 @@
         "calendarDateBy": "Cột ngày",
         "calendarAskEditor": "Hãy nhờ người có thể chỉnh sửa bảng này thêm chế độ xem lịch.",
         "calendarNoDates": "Lịch đặt bản ghi theo một cột ngày, chẳng hạn Hạn chót. Bảng này chưa có cột nào như vậy.",
+        "timelineTitle": "Vẽ các bản ghi thành thanh theo thời gian",
+        "timelineHint": "Chọn cột nơi mỗi thanh bắt đầu và cột nơi thanh kết thúc. Dòng thời gian được lưu thành một chế độ xem bạn có thể chia sẻ.",
+        "timelineStart": "Bắt đầu",
+        "timelineEnd": "Kết thúc",
+        "timelineAskEditor": "Hãy nhờ người có thể chỉnh sửa bảng này thêm chế độ xem dòng thời gian.",
+        "timelineNoDates": "Dòng thời gian vẽ bản ghi từ một cột ngày đến một cột khác cùng loại, như Bắt đầu và Hạn. Bảng này chưa có đủ hai cột.",
         "kanbanAddColumn": "Thêm cột"
       },
       "views": {
@@ -9708,6 +9715,7 @@
         "nowPrivate": "Đã đặt chế độ xem thành riêng tư",
         "groupedName": "Kanban theo {column}",
         "calendarName": "Lịch theo {column}",
+        "timelineName": "Dòng thời gian theo {column}",
         "defaultName": "{kind} mặc định",
         "defaultSaved": "Đã lưu chế độ xem mặc định",
         "defaultHint": "Mở chế độ xem này theo mặc định cho mọi người có quyền truy cập bảng. Chế độ xem đã lưu sẽ được chia sẻ.",
@@ -14131,10 +14139,7 @@
       "addOn": "Thêm bản ghi vào {day}",
       "undated": "{count, plural, other {# bản ghi không có {column} và không được hiển thị.}}",
       "capped": "Đang hiển thị 500 bản ghi đầu tiên trong khoảng này. Thu hẹp chế độ xem để thấy phần còn lại.",
-      "conflict": "Người khác đã thay đổi {title} trước khi thao tác di chuyển của bạn được ghi.",
       "untitled": "Không có tiêu đề",
-      "reapply": "Di chuyển lại",
-      "discard": "Giữ thay đổi của họ",
       "retry": "Thử lại",
       "run": {
         "started": "Đã bắt đầu chạy.",
@@ -14165,6 +14170,44 @@
         "layerView": "Lịch của bảng",
         "noCalendars": "Không có chế độ xem lịch",
         "removeLayer": "Xóa"
+      }
+    },
+    "dated": {
+      "conflict": "Người khác đã thay đổi {title} trước khi thao tác di chuyển của bạn được ghi.",
+      "reapply": "Di chuyển lại",
+      "discard": "Giữ thay đổi của họ"
+    },
+    "timeline": {
+      "today": "Hôm nay",
+      "previous": "Trước",
+      "next": "Sau",
+      "scale": {
+        "week": "Tuần",
+        "month": "Tháng",
+        "quarter": "Quý"
+      },
+      "untitled": "Không có tiêu đề",
+      "capped": "Đang hiển thị 500 bản ghi đầu tiên trong khoảng này. Thu hẹp chế độ xem để xem phần còn lại.",
+      "empty": "Không có gì được lên lịch trong khoảng này.",
+      "noGroup": "Không có {column}",
+      "barLabel": "{title}, từ {start} đến {end}",
+      "markerLabel": "{title}, {end}",
+      "startsEarly": "Bắt đầu trước khi {title} kết thúc",
+      "unscheduled": "{count, plural, other {# bản ghi không có {column}}}",
+      "unscheduledHint": "Điền {column} để vẽ.",
+      "retry": "Thử lại",
+      "settings": {
+        "start": "Bắt đầu",
+        "end": "Kết thúc",
+        "title": "Tiêu đề",
+        "group": "Nhóm theo",
+        "status": "Trạng thái",
+        "owner": "Người phụ trách",
+        "progress": "Tiến độ",
+        "dependency": "Bị chặn bởi",
+        "line": "Đường phát hành",
+        "opensIn": "Mở ở",
+        "atRiskHint": "Một tùy chọn trạng thái màu vàng đánh dấu các bản ghi của nó là có rủi ro."
       }
     },
     "grid": {

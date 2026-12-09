@@ -1,15 +1,12 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { AlertTriangle } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { toast } from "sonner";
 
 import { AgentAvatar } from "@/components/agents/agent-avatar";
 import { ErrorState } from "@/components/states";
-import { Alert, AlertDescription, Button } from "@/components/ui";
 import { useConsoleRouter } from "@/hooks/use-console-router";
-import { isRevisionConflict, useRecordMutation } from "@/hooks/use-record-mutation";
 import { useTableCalendar } from "@/hooks/use-table-calendar";
 import { getErrorMessage } from "@/lib/api-error";
 import {
@@ -35,7 +32,7 @@ import type {
   RecordRead,
 } from "@/types/tables";
 
-import { RecordConflictNow } from "../record-conflict-now";
+import { DatedConflictAlert, useDatedWrite } from "../dated-write";
 import { useKanbanDrag } from "../use-kanban-drag";
 import { AgentRunCard } from "./agent-run-card";
 import type { CalendarEntryModel } from "./calendar-entry";
@@ -49,12 +46,6 @@ interface Placed extends CalendarEntryModel {
 
 /** A layer item's start written as a day rather than an instant. */
 const kindOf = (start: string): DateKind => (start.length === 10 ? "date" : "datetime");
-
-interface Conflict {
-  record: CalendarRecord;
-  values: Record<string, CellValue>;
-  now: RecordRead | null;
-}
 
 /**
  * A table's records on a month, week or day, by a date column; other tables,
@@ -89,10 +80,9 @@ export function TableCalendarView({
   const router = useConsoleRouter();
   const [anchor, setAnchor] = useState(() => new Date());
   const [hiddenLayers, setHiddenLayers] = useState<ReadonlySet<string>>(new Set());
-  const [conflict, setConflict] = useState<Conflict | null>(null);
   const days = useMemo(() => visibleDays(config.mode, anchor), [config.mode, anchor]);
   const calendar = useTableCalendar(tableId, viewId, days);
-  const { commit, fetchRecord } = useRecordMutation(tableId);
+  const { conflict, write, dismiss, fetchRecord } = useDatedWrite<CalendarRecord>(tableId);
   const startColumn = columns.find((column) => column.id === config.date_field);
   const kind: DateKind = startColumn?.type === "date" ? "date" : "datetime";
   const data = calendar.data;
@@ -120,24 +110,6 @@ export function TableCalendarView({
     if (config.end_field && record.end)
       values[config.end_field] = shiftCell(record.end, delta, kind);
     write(record, values);
-  };
-  const write = (record: CalendarRecord, values: Record<string, CellValue>) => {
-    commit(record, values).then(
-      () => setConflict((current) => (current?.record.id === record.id ? null : current)),
-      async (error: unknown) => {
-        if (!isRevisionConflict(error)) return;
-        setConflict({ record, values, now: null });
-        // Without the record as it is now there is nothing to move again from;
-        // the notice stays, offering only to keep the other change.
-        const now = await fetchRecord(record.id).catch((reason: unknown) => {
-          toast.error(getErrorMessage(reason, tErrors));
-          return null;
-        });
-        setConflict((current) =>
-          current?.record.id === record.id ? { ...current, now } : current,
-        );
-      },
-    );
   };
   const drag = useKanbanDrag<CalendarRecord>(move);
 
@@ -252,31 +224,13 @@ export function TableCalendarView({
         </p>
       ) : null}
       {conflict && (
-        <Alert className="m-3 flex flex-col gap-2" data-calendar-conflict>
-          <AlertDescription className="flex items-center gap-1.5">
-            <AlertTriangle className="size-4 shrink-0" aria-hidden />
-            {t("conflict", { title: conflict.record.title || t("untitled") })}
-          </AlertDescription>
-          {conflict.now && startColumn && (
-            <RecordConflictNow column={startColumn} record={conflict.now} />
-          )}
-          <div className="flex gap-2">
-            <Button
-              size="sm"
-              variant="outline"
-              disabled={!conflict.now}
-              onClick={() =>
-                conflict.now &&
-                write({ ...conflict.record, revision: conflict.now.revision }, conflict.values)
-              }
-            >
-              {t("reapply")}
-            </Button>
-            <Button size="sm" variant="ghost" onClick={() => setConflict(null)}>
-              {t("discard")}
-            </Button>
-          </div>
-        </Alert>
+        <DatedConflictAlert
+          conflict={conflict}
+          column={startColumn}
+          untitled={t("untitled")}
+          onWrite={write}
+          onDismiss={dismiss}
+        />
       )}
       <CalendarGrid
         mode={config.mode}

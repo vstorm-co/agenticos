@@ -1,5 +1,5 @@
 ---
-source_sha: "f979a8140302"
+source_sha: "ef4d2bd014e0"
 ---
 
 Selektor modeli utrzymuje nagłówek, karty dostawcy i wyszukiwarkę na miejscu, a listy modeli i dostawców przewijają się niezależnie. Zmiana karty dashboardu zachowuje krótkie przejście; wejście na dashboard ani przywrócenie historii przeglądarki nie animuje całego panelu. Karuzela avatarów pozostaje dostępna także obok wgranego zdjęcia, z wyjaśnieniem, że wybór koloru dotyczy avatara pokazywanego, gdy zdjęcie jest niedostępne.
@@ -1258,7 +1258,7 @@ Grupa zawierająca bieżącą stronę zawsze się otwiera, aby ta strona była w
 | **Knowledge**     | Kolekcje, dokumenty, źródła synchronizacji, ustawienia ingestii                                | [Przetwarzanie plików](file-processing.md)                               |
 | **Skills**        | Spisane procedury, które agent wczytuje na żądanie                                             | [Skille](skills.md)                                                      |
 | **Context**       | Stała wiedza przypięta do wielu agentów                                                        | [Pliki kontekstowe](context.md)                                          |
-| **Tables**        | Typowane rekordy i ich kolumny, oglądane jako tabela, tablica kanban, lista lub kalendarz      | [Virtual Tables](virtual-tables.md)                                      |
+| **Tables**        | Typowane rekordy i ich kolumny, oglądane jako tabela, tablica kanban, lista, kalendarz lub oś czasu | [Virtual Tables](virtual-tables.md)                                      |
 | **Workflows**     | Wieloetapowe automatyzacje, które uruchamiają Twoje agenty, budowane na kanwie                 | [Workflows](workflows.md)                                                |
 | **Datasets**      | Wersjonowane przypadki testowe, importowane, eksportowane albo dodawane z ocenionej odpowiedzi | [Datasety](datasets.md)                                                  |
 | **Routines**      | Harmonogramy i wyzwalacze zdarzeń                                                              | [Wyzwalacze](triggers.md)                                                |

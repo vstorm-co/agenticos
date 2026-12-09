@@ -6312,8 +6312,8 @@
         "body": "Voer een gepubliceerde workflow uit voor elk record dat aan deze tabel wordt toegevoegd, hoe het ook is toegevoegd. Filter welke records hem starten en kies waarmee de run begint."
       },
       "table-view-tabs": {
-        "title": "Vier manieren om te kijken",
-        "body": "Dezelfde records als tabel, als kanbanbord gegroepeerd op een kolom met enkele keuze, als lijst, of in een kalender op een datumkolom. Sla een weergave op om de filters, sortering en groepering te bewaren."
+        "title": "Vijf manieren om te kijken",
+        "body": "Dezelfde records als tabel, als kanbanbord gegroepeerd op een kolom met enkele keuze, als lijst, in een kalender op een datumkolom, of als balken op een tijdlijn. Sla een weergave op om de filters, sortering en groepering te bewaren."
       },
       "flow-table-create": {
         "title": "De tabel aanmaken",
@@ -9572,7 +9572,8 @@
           "table": "Tabel",
           "kanban": "Kanban",
           "list": "Lijst",
-          "calendar": "Kalender"
+          "calendar": "Kalender",
+          "timeline": "Tijdlijn"
         },
         "shareTitle": "Toegang tot {name}",
         "shareDescription": "Wie deze tabel kan zien en bewerken.",
@@ -9606,6 +9607,12 @@
         "calendarDateBy": "Datumkolom",
         "calendarAskEditor": "Vraag iemand die deze tabel kan bewerken om een kalenderweergave toe te voegen.",
         "calendarNoDates": "Een kalender plaatst records op een datumkolom, zoals Deadline. Deze tabel heeft er nog geen.",
+        "timelineTitle": "Teken de records als balken in de tijd",
+        "timelineHint": "Kies de kolom waar elke balk begint en de kolom waar die eindigt. De tijdlijn wordt opgeslagen als een weergave die je kunt delen.",
+        "timelineStart": "Begint",
+        "timelineEnd": "Eindigt",
+        "timelineAskEditor": "Vraag iemand die deze tabel kan bewerken om een tijdlijnweergave toe te voegen.",
+        "timelineNoDates": "Een tijdlijn tekent records van de ene datumkolom naar een andere van hetzelfde type, zoals Start en Deadline. Deze tabel heeft er nog geen twee.",
         "kanbanAddColumn": "Een kolom toevoegen"
       },
       "views": {
@@ -9631,6 +9638,7 @@
         "nowPrivate": "Weergave privé gemaakt",
         "groupedName": "Kanban op {column}",
         "calendarName": "Kalender op {column}",
+        "timelineName": "Tijdlijn op {column}",
         "defaultName": "Standaard: {kind}",
         "defaultSaved": "Standaardweergave opgeslagen",
         "defaultHint": "Open deze weergave standaard voor iedereen met toegang tot de tabel. De opgeslagen weergave wordt gedeeld.",
@@ -14054,10 +14062,7 @@
       "addOn": "Record toevoegen op {day}",
       "undated": "{count, plural, one {# record heeft geen {column} en wordt niet getoond.} other {# records hebben geen {column} en worden niet getoond.}}",
       "capped": "De eerste 500 records in deze periode worden getoond. Verfijn de weergave om de rest te zien.",
-      "conflict": "Iemand anders heeft {title} gewijzigd voordat je verplaatsing aankwam.",
       "untitled": "Zonder titel",
-      "reapply": "Opnieuw verplaatsen",
-      "discard": "Hun wijziging houden",
       "retry": "Opnieuw proberen",
       "run": {
         "started": "Run gestart.",
@@ -14088,6 +14093,44 @@
         "layerView": "Haar kalender",
         "noCalendars": "Geen kalenderweergaven",
         "removeLayer": "Verwijderen"
+      }
+    },
+    "dated": {
+      "conflict": "Iemand anders heeft {title} gewijzigd voordat je verplaatsing aankwam.",
+      "reapply": "Opnieuw verplaatsen",
+      "discard": "Hun wijziging houden"
+    },
+    "timeline": {
+      "today": "Vandaag",
+      "previous": "Vorige",
+      "next": "Volgende",
+      "scale": {
+        "week": "Weken",
+        "month": "Maanden",
+        "quarter": "Kwartalen"
+      },
+      "untitled": "Zonder titel",
+      "capped": "De eerste 500 records in deze periode worden getoond. Verfijn de weergave om de rest te zien.",
+      "empty": "In deze periode is niets gepland.",
+      "noGroup": "Geen {column}",
+      "barLabel": "{title}, {start} tot {end}",
+      "markerLabel": "{title}, {end}",
+      "startsEarly": "Begint voordat {title} eindigt",
+      "unscheduled": "{count, plural, one {# record heeft geen {column}} other {# records hebben geen {column}}}",
+      "unscheduledHint": "Vul {column} in om het te tekenen.",
+      "retry": "Opnieuw proberen",
+      "settings": {
+        "start": "Begint",
+        "end": "Eindigt",
+        "title": "Titel",
+        "group": "Groeperen op",
+        "status": "Status",
+        "owner": "Eigenaar",
+        "progress": "Voortgang",
+        "dependency": "Geblokkeerd door",
+        "line": "Releaselijn",
+        "opensIn": "Opent in",
+        "atRiskHint": "Een geel gekleurde statusoptie markeert de records ervan als risicovol."
       }
     },
     "grid": {

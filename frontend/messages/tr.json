@@ -2041,10 +2041,7 @@
       "addOn": "{day} tarihine kayıt ekle",
       "undated": "{count, plural, one {# kaydın {column} değeri yok ve gösterilmiyor.} other {# kaydın {column} değeri yok ve gösterilmiyor.}}",
       "capped": "Bu aralıktaki ilk 500 kayıt gösteriliyor. Gerisini görmek için görünümü daraltın.",
-      "conflict": "Taşımanız ulaşmadan önce başka biri {title} kaydını değiştirdi.",
       "untitled": "Başlıksız",
-      "reapply": "Yeniden taşı",
-      "discard": "Onların değişikliğini koru",
       "retry": "Yeniden dene",
       "run": {
         "started": "Çalıştırma başladı.",
@@ -2075,6 +2072,44 @@
         "layerView": "Takvimi",
         "noCalendars": "Takvim görünümü yok",
         "removeLayer": "Kaldır"
+      }
+    },
+    "dated": {
+      "conflict": "Taşımanız ulaşmadan önce başka biri {title} kaydını değiştirdi.",
+      "reapply": "Yeniden taşı",
+      "discard": "Onların değişikliğini koru"
+    },
+    "timeline": {
+      "today": "Bugün",
+      "previous": "Önceki",
+      "next": "Sonraki",
+      "scale": {
+        "week": "Haftalar",
+        "month": "Aylar",
+        "quarter": "Çeyrekler"
+      },
+      "untitled": "Başlıksız",
+      "capped": "Bu aralıktaki ilk 500 kayıt gösteriliyor. Geri kalanını görmek için görünümü daraltın.",
+      "empty": "Bu aralıkta planlanmış bir şey yok.",
+      "noGroup": "{column} yok",
+      "barLabel": "{title}, {start} - {end}",
+      "markerLabel": "{title}, {end}",
+      "startsEarly": "{title} bitmeden başlıyor",
+      "unscheduled": "{count, plural, one {# kaydın {column} değeri yok} other {# kaydın {column} değeri yok}}",
+      "unscheduledHint": "Çizmek için {column} değerini girin.",
+      "retry": "Tekrar dene",
+      "settings": {
+        "start": "Başlangıç",
+        "end": "Bitiş",
+        "title": "Başlık",
+        "group": "Grupla",
+        "status": "Durum",
+        "owner": "Sorumlu",
+        "progress": "İlerleme",
+        "dependency": "Engelleyen",
+        "line": "Sürüm çizgisi",
+        "opensIn": "Açılış ölçeği",
+        "atRiskHint": "Sarı renkli bir durum seçeneği, kayıtlarını risk altında olarak işaretler."
       }
     },
     "grid": {
@@ -3868,7 +3903,8 @@
           "table": "Tablo",
           "kanban": "Kanban",
           "list": "Liste",
-          "calendar": "Takvim"
+          "calendar": "Takvim",
+          "timeline": "Zaman çizelgesi"
         },
         "shareTitle": "{name} erişimi",
         "shareDescription": "Bu tabloyu kimlerin görebileceği ve düzenleyebileceği.",
@@ -3902,6 +3938,12 @@
         "calendarDateBy": "Tarih sütunu",
         "calendarAskEditor": "Bu tabloyu düzenleyebilen birinden bir takvim görünümü eklemesini isteyin.",
         "calendarNoDates": "Takvim, kayıtları Son tarih gibi bir tarih sütununa göre yerleştirir. Bu tabloda henüz yok.",
+        "timelineTitle": "Kayıtları zaman içinde çubuklar olarak çizin",
+        "timelineHint": "Her çubuğun başladığı sütunu ve bittiği sütunu seçin. Zaman çizelgesi paylaşabileceğiniz bir görünüm olarak kaydedilir.",
+        "timelineStart": "Başlangıç",
+        "timelineEnd": "Bitiş",
+        "timelineAskEditor": "Bu tabloyu düzenleyebilen birinden zaman çizelgesi görünümü eklemesini isteyin.",
+        "timelineNoDates": "Zaman çizelgesi kayıtları bir tarih sütunundan aynı türdeki başka bir sütuna kadar çizer, örneğin Başlangıç ve Son tarih. Bu tabloda henüz iki tane yok.",
         "kanbanAddColumn": "Sütun ekle"
       },
       "views": {
@@ -3932,7 +3974,8 @@
         "isDefault": "Varsayılan görünüm",
         "count": "{count, number}",
         "countCapped": "{count, number}+",
-        "calendarName": "{column} takvimi"
+        "calendarName": "{column} takvimi",
+        "timelineName": "{column} sütununa göre zaman çizelgesi"
       },
       "noDescription": "Henüz açıklama yok.",
       "readOnly": "Salt okunur",
@@ -10253,8 +10296,8 @@
         "body": "Nasıl eklendiğinden bağımsız olarak bu tabloya eklenen her kayıt için yayımlanmış workflow’u çalıştırın. Hangi kayıtların başlatacağını filtreleyin ve run’ın hangi girdilerle başlayacağını seçin."
       },
       "table-view-tabs": {
-        "title": "Dört farklı görünüm",
-        "body": "Aynı kayıtları tablo, tek seçim sütununa göre gruplandırılmış kanban panosu, liste veya bir tarih sütununa göre takvim olarak görüntüleyin. Filtrelerini, sıralamasını ve gruplamasını korumak için görünümü kaydedin."
+        "title": "Beş farklı görünüm",
+        "body": "Aynı kayıtları tablo, tek seçim sütununa göre gruplandırılmış kanban panosu, liste, bir tarih sütununa göre takvim veya zaman çizelgesinde çubuklar olarak görüntüleyin. Filtrelerini, sıralamasını ve gruplamasını korumak için görünümü kaydedin."
       },
       "flow-table-create": {
         "title": "Tabloyu oluşturun",

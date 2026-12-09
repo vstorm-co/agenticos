@@ -4311,7 +4311,8 @@
           "table": "Tabela",
           "kanban": "Kanban",
           "list": "Lista",
-          "calendar": "Kalendarz"
+          "calendar": "Kalendarz",
+          "timeline": "Oś czasu"
         },
         "shareTitle": "Dostęp do {name}",
         "shareDescription": "Kto widzi i edytuje tę tabelę.",
@@ -4345,6 +4346,12 @@
         "calendarDateBy": "Kolumna z datą",
         "calendarAskEditor": "Poproś kogoś, kto może edytować tę tabelę, o dodanie widoku kalendarza.",
         "calendarNoDates": "Kalendarz układa rekordy według kolumny z datą, np. Termin. Ta tabela jeszcze jej nie ma.",
+        "timelineTitle": "Narysuj rekordy jako paski w czasie",
+        "timelineHint": "Wybierz kolumnę, w której zaczyna się każdy pasek, i tę, w której się kończy. Oś czasu zapisuje się jako widok, który możesz udostępnić.",
+        "timelineStart": "Początek",
+        "timelineEnd": "Koniec",
+        "timelineAskEditor": "Poproś kogoś, kto może edytować tę tabelę, o dodanie widoku osi czasu.",
+        "timelineNoDates": "Oś czasu rysuje rekordy od jednej kolumny z datą do drugiej tego samego typu, np. Start i Termin. Ta tabela nie ma jeszcze dwóch takich kolumn.",
         "kanbanAddColumn": "Dodaj kolumnę"
       },
       "views": {
@@ -4370,6 +4377,7 @@
         "nowPrivate": "Widok jest teraz prywatny",
         "groupedName": "Kanban według {column}",
         "calendarName": "Kalendarz według {column}",
+        "timelineName": "Oś czasu według {column}",
         "defaultName": "Domyślny: {kind}",
         "defaultSaved": "Zapisano domyślny widok",
         "defaultHint": "Otwieraj ten widok domyślnie dla wszystkich z dostępem do tabeli. Zapisany widok będzie współdzielony.",
@@ -8296,8 +8304,8 @@
         "body": "Uruchamiaj opublikowany workflow dla każdego rekordu dodanego do tej tabeli, niezależnie od tego, jak go dodano. Wybierz filtrami, które rekordy go uruchamiają, i od czego startuje jego run."
       },
       "table-view-tabs": {
-        "title": "Cztery sposoby patrzenia",
-        "body": "Te same rekordy jako tabela, jako tablica kanban pogrupowana według kolumny typu Wybór pojedynczy, jako lista albo w kalendarzu według kolumny z datą. Zapisz widok, żeby zachować jego filtry, sortowanie i grupowanie."
+        "title": "Pięć sposobów patrzenia",
+        "body": "Te same rekordy jako tabela, jako tablica kanban pogrupowana według kolumny typu Wybór pojedynczy, jako lista, w kalendarzu według kolumny z datą albo jako paski na osi czasu. Zapisz widok, żeby zachować jego filtry, sortowanie i grupowanie."
       },
       "flow-table-create": {
         "title": "Utwórz tabelę",
@@ -14955,10 +14963,7 @@
       "addOn": "Dodaj rekord w dniu {day}",
       "undated": "{count, plural, one {# rekord nie ma pola {column} i nie jest pokazany.} few {# rekordy nie mają pola {column} i nie są pokazane.} many {# rekordów nie ma pola {column} i nie są pokazane.} other {# rekordu nie ma pola {column} i nie jest pokazane.}}",
       "capped": "Pokazujemy pierwsze 500 rekordów w tym zakresie. Zawęź widok, żeby zobaczyć resztę.",
-      "conflict": "Ktoś inny zmienił {title}, zanim twoje przeniesienie dotarło.",
       "untitled": "Bez tytułu",
-      "reapply": "Przenieś ponownie",
-      "discard": "Zostaw ich zmianę",
       "retry": "Spróbuj ponownie",
       "run": {
         "started": "Uruchomiono.",
@@ -14989,6 +14994,44 @@
         "layerView": "Jej kalendarz",
         "noCalendars": "Brak widoków kalendarza",
         "removeLayer": "Usuń"
+      }
+    },
+    "dated": {
+      "conflict": "Ktoś inny zmienił {title}, zanim twoje przeniesienie dotarło.",
+      "reapply": "Przenieś ponownie",
+      "discard": "Zostaw ich zmianę"
+    },
+    "timeline": {
+      "today": "Dziś",
+      "previous": "Wstecz",
+      "next": "Dalej",
+      "scale": {
+        "week": "Tygodnie",
+        "month": "Miesiące",
+        "quarter": "Kwartały"
+      },
+      "untitled": "Bez tytułu",
+      "capped": "Widać pierwsze 500 rekordów w tym zakresie. Zawęź widok, żeby zobaczyć resztę.",
+      "empty": "W tym zakresie nic nie jest zaplanowane.",
+      "noGroup": "Bez {column}",
+      "barLabel": "{title}, od {start} do {end}",
+      "markerLabel": "{title}, {end}",
+      "startsEarly": "Zaczyna się, zanim skończy się {title}",
+      "unscheduled": "{count, plural, one {# rekord nie ma {column}} few {# rekordy nie mają {column}} many {# rekordów nie ma {column}} other {# rekordu nie ma {column}}}",
+      "unscheduledHint": "Uzupełnij {column}, żeby go narysować.",
+      "retry": "Spróbuj ponownie",
+      "settings": {
+        "start": "Początek",
+        "end": "Koniec",
+        "title": "Tytuł",
+        "group": "Grupuj według",
+        "status": "Status",
+        "owner": "Właściciel",
+        "progress": "Postęp",
+        "dependency": "Blokowane przez",
+        "line": "Linia wydania",
+        "opensIn": "Otwiera się w skali",
+        "atRiskHint": "Opcja statusu w kolorze żółtym oznacza, że jej rekordy są zagrożone."
       }
     },
     "grid": {

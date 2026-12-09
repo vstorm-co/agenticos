@@ -6312,8 +6312,8 @@
         "body": "Execute um fluxo de trabalho publicado para cada registro adicionado a esta tabela, seja qual for a forma como foi adicionado. Filtre quais registros o iniciam e escolha com o que a execução começa."
       },
       "table-view-tabs": {
-        "title": "Quatro formas de visualizar",
-        "body": "Os mesmos registros como tabela, como quadro kanban agrupado por uma coluna de seleção única, como lista ou em um calendário por uma coluna de data. Salve uma visualização para manter seus filtros, ordenação e agrupamento."
+        "title": "Cinco formas de visualizar",
+        "body": "Os mesmos registros como tabela, como quadro kanban agrupado por uma coluna de seleção única, como lista, em um calendário por uma coluna de data ou como barras em uma linha do tempo. Salve uma visualização para manter seus filtros, ordenação e agrupamento."
       },
       "flow-table-create": {
         "title": "Crie a tabela",
@@ -9572,7 +9572,8 @@
           "table": "Tabela",
           "kanban": "Kanban",
           "list": "Lista",
-          "calendar": "Calendário"
+          "calendar": "Calendário",
+          "timeline": "Linha do tempo"
         },
         "shareTitle": "Acesso a {name}",
         "shareDescription": "Quem pode ver e editar esta tabela.",
@@ -9606,6 +9607,12 @@
         "calendarDateBy": "Coluna de data",
         "calendarAskEditor": "Peça a alguém que possa editar esta tabela para adicionar uma visualização de calendário.",
         "calendarNoDates": "Um calendário posiciona os registros por uma coluna de data, como Prazo. Esta tabela ainda não tem nenhuma.",
+        "timelineTitle": "Desenhe os registros como barras no tempo",
+        "timelineHint": "Escolha a coluna onde cada barra começa e a coluna onde termina. A linha do tempo é salva como uma visualização que você pode compartilhar.",
+        "timelineStart": "Início",
+        "timelineEnd": "Fim",
+        "timelineAskEditor": "Peça a alguém que pode editar esta tabela para adicionar uma visualização de linha do tempo.",
+        "timelineNoDates": "Uma linha do tempo desenha registros de uma coluna de data até outra do mesmo tipo, como Início e Prazo. Esta tabela ainda não tem duas.",
         "kanbanAddColumn": "Adicionar coluna"
       },
       "views": {
@@ -9631,6 +9638,7 @@
         "nowPrivate": "Visualização tornada privada",
         "groupedName": "Kanban por {column}",
         "calendarName": "Calendário por {column}",
+        "timelineName": "Linha do tempo por {column}",
         "defaultName": "{kind} padrão",
         "defaultSaved": "Visualização padrão salva",
         "defaultHint": "Abrir esta visualização por padrão para todos com acesso à tabela. A visualização salva será compartilhada.",
@@ -14054,10 +14062,7 @@
       "addOn": "Adicionar um registro em {day}",
       "undated": "{count, plural, one {# registro não tem {column} e não é exibido.} other {# registros não têm {column} e não são exibidos.}}",
       "capped": "Exibindo os primeiros 500 registros neste período. Restrinja a visualização para ver o resto.",
-      "conflict": "Outra pessoa alterou {title} antes de a sua mudança chegar.",
       "untitled": "Sem título",
-      "reapply": "Mover outra vez",
-      "discard": "Manter a alteração da outra pessoa",
       "retry": "Tentar novamente",
       "run": {
         "started": "Execução iniciada.",
@@ -14088,6 +14093,44 @@
         "layerView": "O calendário dela",
         "noCalendars": "Nenhuma visualização de calendário",
         "removeLayer": "Remover"
+      }
+    },
+    "dated": {
+      "conflict": "Outra pessoa alterou {title} antes de a sua mudança chegar.",
+      "reapply": "Mover outra vez",
+      "discard": "Manter a alteração da outra pessoa"
+    },
+    "timeline": {
+      "today": "Hoje",
+      "previous": "Anterior",
+      "next": "Próximo",
+      "scale": {
+        "week": "Semanas",
+        "month": "Meses",
+        "quarter": "Trimestres"
+      },
+      "untitled": "Sem título",
+      "capped": "Mostrando os primeiros 500 registros neste período. Refine a visualização para ver o restante.",
+      "empty": "Nada está agendado neste período.",
+      "noGroup": "Sem {column}",
+      "barLabel": "{title}, de {start} a {end}",
+      "markerLabel": "{title}, {end}",
+      "startsEarly": "Começa antes de {title} terminar",
+      "unscheduled": "{count, plural, one {# registro não tem {column}} other {# registros não têm {column}}}",
+      "unscheduledHint": "Preencha {column} para desenhá-lo.",
+      "retry": "Tentar novamente",
+      "settings": {
+        "start": "Início",
+        "end": "Fim",
+        "title": "Título",
+        "group": "Agrupar por",
+        "status": "Status",
+        "owner": "Responsável",
+        "progress": "Progresso",
+        "dependency": "Bloqueado por",
+        "line": "Linha de lançamento",
+        "opensIn": "Abre em",
+        "atRiskHint": "Uma opção de status na cor amarela marca seus registros como em risco."
       }
     },
     "grid": {

@@ -1,5 +1,5 @@
 ---
-source_sha: "f979a8140302"
+source_sha: "ef4d2bd014e0"
 ---
 
 **Refresh models** en el catálogo del proveedor vuelve a obtener la lista y conserva la búsqueda y la selección. Junto a los modelos guardados de la organización, vuelve a cargar los perfiles guardados. Actualizar no guarda un modelo ni inicia un agente. Endpoint, clave de Vault, tipo de API y región aparecen según las capacidades del proveedor; las suscripciones personales utilizan los ajustes de su cuenta conectada.
@@ -1309,7 +1309,7 @@ elección. Un grupo que contiene la página actual siempre se abre para mantener
 | **Knowledge**     | Colecciones, documentos, fuentes de sincronización, ajustes de ingesta                            | [Procesamiento de archivos](file-processing.md)                             |
 | **Skills**        | Procedimientos escritos que un agent carga cuando hacen falta                                     | [Skills](skills.md)                                                         |
 | **Context**       | Conocimiento permanente ligado a muchos agents                                                    | [Archivos de contexto](context.md)                                          |
-| **Tables**        | Registros tipados y sus columnas, vistos como tabla, tablero kanban, lista o calendario           | [Virtual Tables](virtual-tables.md)                                         |
+| **Tables**        | Registros tipados y sus columnas, vistos como tabla, tablero kanban, lista, calendario o cronología | [Virtual Tables](virtual-tables.md)                                         |
 | **Workflows**     | Automatizaciones de varios pasos que ejecutan tus agents, construidas en un lienzo                | [Workflows](workflows.md)                                                   |
 | **Datasets**      | Casos de prueba versionados, importados, exportados o añadidos desde una respuesta valorada       | [Datasets](datasets.md)                                                     |
 | **Routines**      | Horarios y disparadores por evento                                                                | [Disparadores](triggers.md)                                                 |

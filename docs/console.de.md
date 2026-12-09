@@ -1,5 +1,5 @@
 ---
-source_sha: "f979a8140302"
+source_sha: "ef4d2bd014e0"
 ---
 
 **Refresh models** im Anbieterkatalog lädt die Liste erneut und behält Suche und Auswahl bei. Bei gespeicherten Organisationsmodellen werden stattdessen die gespeicherten Profile neu geladen. Aktualisieren speichert kein Modell und startet keinen Agenten. Endpoint, Vault-Schlüssel, API-Typ und Region erscheinen entsprechend den Fähigkeiten des Anbieters; persönliche Abonnements verwenden die Einstellungen ihres verbundenen Kontos.
@@ -1339,7 +1339,7 @@ Wahl. Eine Gruppe mit der aktuellen Seite öffnet sich immer, damit diese sichtb
 | **Knowledge**     | Collections, Dokumente, Sync-Quellen, Ingestion-Einstellungen                               | [Dateiverarbeitung](file-processing.md)                                      |
 | **Skills**        | Geschriebene Abläufe, die ein Agent bei Bedarf lädt                                         | [Skills](skills.md)                                                          |
 | **Context**       | Dauerhaftes Wissen, das an viele Agents gebunden ist                                        | [Context-Dateien](context.md)                                                |
-| **Tables**        | Typisierte Datensätze und ihre Spalten, als Tabelle, Kanban-Board, Liste oder Kalender      | [Virtual Tables](virtual-tables.md)                                          |
+| **Tables**        | Typisierte Datensätze und ihre Spalten, als Tabelle, Kanban-Board, Liste, Kalender oder Zeitleiste | [Virtual Tables](virtual-tables.md)                                          |
 | **Workflows**     | Mehrstufige Automatisierungen, die Ihre Agents ausführen, auf einer Zeichenfläche gebaut    | [Workflows](workflows.md)                                                    |
 | **Datasets**      | Versionierte Testfälle, importiert, exportiert oder aus einer bewerteten Antwort übernommen | [Datasets](datasets.md)                                                      |
 | **Routines**      | Zeitpläne und Ereignis-Trigger                                                              | [Trigger](triggers.md)                                                       |

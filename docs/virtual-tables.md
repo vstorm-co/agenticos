@@ -530,8 +530,41 @@ each layer with `available`, `capped` and its items (at most 300 per layer). A v
 of another kind, a naive or reversed range, or a longer one is refused with
 `INVALID_QUERY` (422) naming the field.
 
+### Timeline views { #timeline-views }
+
+**Timeline** draws each record as a bar from a start column to an end column of the
+same type, over weeks, months or quarters. The first time, it asks for the two
+columns and saves a private view named after the start. A record with an end and no
+start is a diamond marker; with a yes/no **Release line** column set, a marker draws
+a dashed line across the view. A record with no end has no bar: it is listed under
+the rows with a hint to set its end. A line marks today, and **Today** brings it back
+into view.
+
+Rows can be grouped by a single-select or a link column; a group collapses and shows
+its count. Each row shows its title and, when chosen, its owner and status. A
+progress column (a number from 0 to 100 or a rollup) darkens that share of the bar
+and shows the percentage beside it. Colour means one thing only: a bar whose status
+option is coloured yellow is amber, as at risk; every other bar is neutral.
+
+Dragging a bar moves both dates by whole days, dragging an edge moves that one date,
+and a focused bar moves by one unit of the scale with the arrow keys (a day, a week or
+30 days), its end with Shift. Each drop is the ordinary record update with the
+revision the timeline read, so a change made by someone else meanwhile shows the
+same conflict notice as the calendar. An end never moves before its start. People who
+cannot edit the table see the timeline but cannot move anything.
+
+**Blocked by** is a link column to the same table. An arrow runs from each blocker's
+end to the record it blocks; a record that starts before a blocker ends is marked.
+Moving a bar never moves another one.
+
+`GET /tables/{id}/views/{view_id}/timeline?from=&to=` reads one timeline view over a
+range of at most 400 days: bars whose span touches the range and markers whose end
+falls in it, up to 500 together with `capped` set when more match, each with its
+record read through its links. Records with no end come back apart in `unscheduled`,
+up to 100, with `unscheduled_total` counting them all.
+
 A **view** is a kept filter, sort and grouping over one table's records - what the
-console's table/kanban/list/calendar screens save so a person does not rebuild the same
+console's table/kanban/list/calendar/timeline screens save so a person does not rebuild the same
 board every visit. It is a sub-resource of the table, not a shareable resource of
 its own: a view has no owner-and-grants of its own kind, and `shared` means only
 "visible to anyone who already holds `tables:view` on the parent table" - it never
@@ -552,7 +585,7 @@ On phones, a saved view’s **Views** menu holds creating another view, renaming
 list, create, read, update and delete them. The list is paged with `skip` and
 `limit` (at most 100), the caller's own views first, then the shared ones, each by
 name; `total` counts them all. `config` is `{filters, search, sort,
-visible_columns, group_by, display, calendar}` - a `RecordQuery` plus the presentation fields the
+visible_columns, group_by, display, calendar, timeline}` - a `RecordQuery` plus the presentation fields the
 console's own rendering needs: `visible_columns` (`null` means every live column)
 and `group_by` (a live `single_select` column, for a kanban board's lanes).
 
@@ -561,13 +594,20 @@ column), optional `end_field` of the same type, `title_field` and `color_by` (a
 `single_select` column), `mode` (`month`, `week` or `day`) and up to eight `layers`
 (`{"kind": "view", "view_id": ...}`, `{"kind": "my_tasks"}`, `{"kind": "agent_runs"}`).
 
+`timeline` is required for a timeline view: `start_field` (a live `date` or
+`datetime` column) and `end_field` of the same type; optional `title_field`,
+`group_by` (a `single_select` or `link` column), `status_field` (a `single_select`
+column), `owner_field` (a person or agent column), `progress_field` (a `number`,
+`integer` or `rollup` column), `dependency_field` (a `link` column to the same table),
+`line_field` (a `boolean` column); and `scale` (`week`, `month` or `quarter`).
+
 The `display` object keeps `column_order`, `hidden_system_columns`, `wrap_text`,
 `date_format` and `time_format`. Older views use the existing compact, locale-based
 presentation. An explicitly empty `visible_columns: []` hides all custom columns.
 
 | Field | Meaning |
 |---|---|
-| `kind` | `table`, `kanban`, `list` or `calendar` - a view is saved *for* one kind |
+| `kind` | `table`, `kanban`, `list`, `calendar` or `timeline` - a view is saved *for* one kind |
 | `visibility` | `private` (only its owner) or `shared` (anyone who can see the table) |
 | `can_manage` | Whether this caller may rename or reconfigure it; only its owner reshares it |
 | `can_delete` | Whether this caller may delete it |
@@ -601,6 +641,8 @@ view is read: a filter on it goes, a sort by it falls back to `created_at`, a
 grouping by it is cleared, and it leaves `visible_columns` - a view left showing none
 of its chosen columns shows every live one. A calendar whose start column is gone has
 no calendar until one is chosen again; a gone end, title or colour column is ignored.
+A timeline without its start or end column asks for them again; any other gone
+column is ignored.
 The stored config is not rewritten.
 
 ### Pages and views { #views-for-pages }

@@ -1,5 +1,5 @@
 ---
-source_sha: "a55801605120"
+source_sha: "728986f0186c"
 ---
 
 # Virtual Tables { #virtual-tables }
@@ -553,8 +553,43 @@ dotyka. Odpowiedź zawiera do 500 rekordów z `capped`, gdy pasuje więcej, licz
 warstwę). Widok innego rodzaju, zakres bez strefy, odwrócony albo dłuższy jest
 odrzucany z `INVALID_QUERY` (422) z nazwą pola.
 
+### Widoki osi czasu { #timeline-views }
+
+**Timeline** rysuje każdy rekord jako pasek od kolumny początku do kolumny końca tego
+samego typu, w tygodniach, miesiącach lub kwartałach. Za pierwszym razem pyta o obie
+kolumny i zapisuje prywatny widok nazwany od kolumny początku. Rekord z końcem i bez
+początku jest znacznikiem w kształcie rombu; gdy ustawiona jest kolumna tak/nie
+**Release line**, znacznik rysuje przerywaną linię przez cały widok. Rekord bez końca
+nie ma paska: jest wymieniony pod wierszami z podpowiedzią, by uzupełnić koniec.
+Linia oznacza dzień dzisiejszy, a **Today** przywraca ją do widoku.
+
+Wiersze można grupować według kolumny jednokrotnego wyboru albo kolumny linku; grupę
+da się zwinąć i pokazuje ona liczbę rekordów. Każdy wiersz pokazuje tytuł, a jeśli je
+wybrano, także właściciela i status. Kolumna postępu (liczba od 0 do 100 albo
+rollup) przyciemnia taką część paska i pokazuje obok procent. Kolor znaczy tylko
+jedno: pasek, którego opcja statusu ma kolor żółty, jest bursztynowy, jako zagrożony;
+każdy inny pasek jest neutralny.
+
+Przeciągnięcie paska przesuwa obie daty o całe dni, przeciągnięcie krawędzi przesuwa
+tę jedną datę, a pasek z fokusem przesuwa się strzałkami o jedną jednostkę skali
+(dzień, tydzień albo 30 dni), z Shift - jego koniec. Każde upuszczenie to zwykła
+aktualizacja rekordu z rewizją odczytaną przez oś czasu, więc zmiana wprowadzona w
+międzyczasie przez kogoś innego pokazuje to samo powiadomienie o konflikcie co
+kalendarz. Koniec nigdy nie trafia przed początek. Osoby, które nie mogą edytować
+tabeli, widzą oś czasu, ale nie mogą niczego przesuwać.
+
+**Blocked by** to kolumna linku do tej samej tabeli. Strzałka biegnie od końca każdego
+blokującego rekordu do rekordu, który blokuje; rekord, który zaczyna się przed końcem
+blokującego, jest oznaczony. Przesunięcie paska nigdy nie przesuwa innego.
+
+`GET /tables/{id}/views/{view_id}/timeline?from=&to=` czyta jeden widok osi czasu w
+zakresie najwyżej 400 dni: paski, których rozpiętość dotyka zakresu, i znaczniki,
+których koniec w nim leży, razem do 500 z `capped`, gdy pasuje więcej, każdy z
+rekordem odczytanym przez jego linki. Rekordy bez końca wracają osobno w
+`unscheduled`, do 100, a `unscheduled_total` podaje ich liczbę.
+
 **Widok** to zachowany filtr, sortowanie i grupowanie nad rekordami jednej tabeli -
-to, co zapisują ekrany konsoli table/kanban/list/calendar, żeby nikt nie budował tej samej
+to, co zapisują ekrany konsoli table/kanban/list/calendar/timeline, żeby nikt nie budował tej samej
 tablicy przy każdej wizycie. Jest podzasobem tabeli, a nie osobnym zasobem
 współdzielonym: widok nie ma własnego właściciela ani grantów swojego rodzaju, a
 `shared` oznacza wyłącznie "widoczny dla każdego, kto już ma `tables:view` na
@@ -576,7 +611,7 @@ Na telefonie menu **Views** zapisanego widoku zawiera zapis nowego widoku, zmian
 listują, tworzą, czytają, aktualizują i usuwają je. Lista jest stronicowana przez
 `skip` i `limit` (najwyżej 100): najpierw własne widoki wywołującego, potem
 współdzielone, w każdej grupie według nazwy; `total` liczy wszystkie. `config` to `{filters, search, sort,
-visible_columns, group_by, display, calendar}` - `RecordQuery` oraz pola potrzebne tylko
+visible_columns, group_by, display, calendar, timeline}` - `RecordQuery` oraz pola potrzebne tylko
 renderowaniu konsoli: `visible_columns` (`null` oznacza każdą żywą kolumnę) i
 `group_by` (żywa kolumna `single_select`, dla kolumn tablicy kanban).
 
@@ -585,11 +620,18 @@ opcjonalne `end_field` tego samego typu, `title_field` i `color_by` (kolumna
 `single_select`), `mode` (`month`, `week` lub `day`) oraz do ośmiu `layers`
 (`{"kind": "view", "view_id": ...}`, `{"kind": "my_tasks"}`, `{"kind": "agent_runs"}`).
 
+`timeline` jest wymagane w widoku osi czasu: `start_field` (żywa kolumna `date` lub
+`datetime`) i `end_field` tego samego typu; opcjonalnie `title_field`, `group_by`
+(kolumna `single_select` lub `link`), `status_field` (kolumna `single_select`),
+`owner_field` (kolumna osoby lub agenta), `progress_field` (kolumna `number`,
+`integer` lub `rollup`), `dependency_field` (kolumna `link` do tej samej tabeli),
+`line_field` (kolumna `boolean`); oraz `scale` (`week`, `month` lub `quarter`).
+
 Obiekt `display` przechowuje `column_order`, `hidden_system_columns`, `wrap_text`, `date_format` i `time_format`. Starsze widoki zachowują kompaktowy wygląd i formatowanie języka. Jawne `visible_columns: []` ukrywa wszystkie kolumny niestandardowe.
 
 | Pole | Znaczenie |
 |---|---|
-| `kind` | `table`, `kanban`, `list` lub `calendar` - widok jest zapisany *dla* jednego rodzaju |
+| `kind` | `table`, `kanban`, `list`, `calendar` lub `timeline` - widok jest zapisany *dla* jednego rodzaju |
 | `visibility` | `private` (tylko właściciel) lub `shared` (każdy, kto widzi tabelę) |
 | `can_manage` | Czy ten wywołujący może zmienić nazwę lub przekonfigurować widok; udostępnia go tylko właściciel |
 | `can_delete` | Czy ten wywołujący może usunąć widok |
@@ -628,7 +670,9 @@ jego odczycie: filtr na niej znika, sortowanie po niej wraca do `created_at`,
 grupowanie po niej jest czyszczone, a ona sama wypada z `visible_columns` - widok,
 który nie pokazuje już żadnej z wybranych kolumn, pokazuje wszystkie żywe. Kalendarz,
 którego kolumna początku zniknęła, nie ma kalendarza, dopóki nie wybierze się jej
-ponownie; brakująca kolumna końca, tytułu lub koloru jest pomijana. Zapisana
+ponownie; brakująca kolumna końca, tytułu lub koloru jest pomijana. Oś czasu bez
+kolumny początku lub końca prosi o nie ponownie; każda inna brakująca kolumna jest
+pomijana. Zapisana
 konfiguracja nie jest przepisywana.
 
 ### Strony i widoki { #views-for-pages }

@@ -1,5 +1,5 @@
 ---
-source_sha: "a55801605120"
+source_sha: "728986f0186c"
 ---
 
 # Virtual Tables { #virtual-tables }
@@ -595,8 +595,46 @@ die Zahl `undated` und jede Ebene mit `available`, `capped` und ihren Einträgen
 umgekehrter oder ein längerer wird mit `INVALID_QUERY` (422) und dem Feldnamen
 abgelehnt.
 
+### Zeitleistenansichten { #timeline-views }
+
+**Timeline** zeichnet jeden Datensatz als Balken von einer Startspalte zu einer
+Endspalte desselben Typs, über Wochen, Monate oder Quartale. Beim ersten Mal fragt sie
+nach den beiden Spalten und speichert eine private Ansicht, die nach dem Start benannt
+ist. Ein Datensatz mit Ende und ohne Start ist eine Raute; ist eine Ja/Nein-Spalte
+**Release line** gesetzt, zeichnet die Raute eine gestrichelte Linie quer durch die
+Ansicht. Ein Datensatz ohne Ende hat keinen Balken: Er steht unter den Zeilen mit
+dem Hinweis, sein Ende zu setzen. Eine Linie markiert heute, und **Today** holt sie
+zurück in den Blick.
+
+Zeilen lassen sich nach einer Einzelauswahl- oder Verknüpfungsspalte gruppieren; eine
+Gruppe klappt zu und zeigt ihre Anzahl. Jede Zeile zeigt ihren Titel und, falls
+gewählt, Verantwortliche und Status. Eine Fortschrittsspalte (eine Zahl von 0 bis 100
+oder ein Rollup) dunkelt diesen Anteil des Balkens ab und zeigt den Prozentwert
+daneben. Farbe bedeutet nur eines: Ein Balken, dessen Statusoption gelb gefärbt ist,
+ist bernsteinfarben, als gefährdet; jeder andere Balken ist neutral.
+
+Das Ziehen eines Balkens verschiebt beide Daten um ganze Tage, das Ziehen einer Kante
+verschiebt dieses eine Datum, und ein fokussierter Balken bewegt sich mit den
+Pfeiltasten um eine Einheit der Skala (einen Tag, eine Woche oder 30 Tage), mit Shift
+sein Ende. Jedes Ablegen ist die normale Datensatzänderung mit der Revision, die die
+Zeitleiste gelesen hat, sodass eine zwischenzeitliche Änderung durch jemand anderen
+dieselbe Konfliktmeldung wie im Kalender zeigt. Ein Ende rückt nie vor seinen Start.
+Wer die Tabelle nicht bearbeiten darf, sieht die Zeitleiste, kann aber nichts
+verschieben.
+
+**Blocked by** ist eine Verknüpfungsspalte zur selben Tabelle. Ein Pfeil läuft vom Ende
+jedes Blockierers zu dem Datensatz, den er blockiert; ein Datensatz, der beginnt,
+bevor ein Blockierer endet, wird markiert. Das Verschieben eines Balkens verschiebt
+nie einen anderen.
+
+`GET /tables/{id}/views/{view_id}/timeline?from=&to=` liest eine Zeitleistenansicht
+über höchstens 400 Tage: Balken, deren Spanne den Zeitraum berührt, und Rauten, deren
+Ende darin liegt, zusammen bis zu 500 mit `capped`, wenn mehr passen, jeweils mit
+dem über seine Verknüpfungen gelesenen Datensatz. Datensätze ohne Ende kommen getrennt
+in `unscheduled` zurück, bis zu 100, und `unscheduled_total` zählt sie alle.
+
 Eine **Ansicht** ist ein gespeicherter Filter, eine Sortierung und eine Gruppierung
-über die Datensätze einer Tabelle - was die Tabellen-/Kanban-/Listen-/Kalenderansichten der
+über die Datensätze einer Tabelle - was die Tabellen-/Kanban-/Listen-/Kalender-/Zeitleistenansichten der
 Konsole speichern, damit niemand bei jedem Besuch dasselbe Board neu aufbaut. Sie
 ist eine Unterressource der Tabelle, keine eigene teilbare Ressource: Eine Ansicht
 hat keinen eigenen Besitzer und keine eigenen Grants ihrer Art, und `shared`
@@ -620,7 +658,7 @@ Auf dem Telefon enthält das Menü **Views** einer gespeicherten Ansicht das Spe
 listen, erstellen, lesen, aktualisieren und löschen sie. Die Liste ist mit `skip`
 und `limit` (höchstens 100) seitenweise: zuerst die eigenen Ansichten des Aufrufers,
 dann die geteilten, jeweils nach Name; `total` zählt alle. `config` ist `{filters,
-search, sort, visible_columns, group_by, display, calendar}` - eine `RecordQuery` plus Darstellungsfelder, die
+search, sort, visible_columns, group_by, display, calendar, timeline}` - eine `RecordQuery` plus Darstellungsfelder, die
 nur die Darstellung der Konsole braucht: `visible_columns` (`null` bedeutet jede
 lebende Spalte) und `group_by` (eine lebende `single_select`-Spalte, für die
 Spalten eines Kanban-Boards).
@@ -630,11 +668,19 @@ desselben Typs, `title_field` und `color_by` (eine `single_select`-Spalte), `mod
 (`month`, `week` oder `day`) und bis zu acht `layers` (`{"kind": "view", "view_id": ...}`,
 `{"kind": "my_tasks"}`, `{"kind": "agent_runs"}`).
 
+`timeline` ist Pflicht für eine Zeitleistenansicht: `start_field` (eine lebende
+`date`- oder `datetime`-Spalte) und `end_field` desselben Typs; optional
+`title_field`, `group_by` (eine `single_select`- oder `link`-Spalte), `status_field`
+(eine `single_select`-Spalte), `owner_field` (eine Personen- oder Agentenspalte),
+`progress_field` (eine `number`-, `integer`- oder `rollup`-Spalte), `dependency_field`
+(eine `link`-Spalte zur selben Tabelle), `line_field` (eine `boolean`-Spalte); und
+`scale` (`week`, `month` oder `quarter`).
+
 Das Objekt `display` enthält `column_order`, `hidden_system_columns`, `wrap_text`, `date_format` und `time_format`. Ältere Ansichten behalten kompakte Zeilen und sprachabhängige Formate. Ein ausdrückliches `visible_columns: []` blendet alle benutzerdefinierten Spalten aus.
 
 | Feld | Bedeutung |
 |---|---|
-| `kind` | `table`, `kanban`, `list` oder `calendar` - eine Ansicht wird *für* eine Art gespeichert |
+| `kind` | `table`, `kanban`, `list`, `calendar` oder `timeline` - eine Ansicht wird *für* eine Art gespeichert |
 | `visibility` | `private` (nur ihr Besitzer) oder `shared` (jeder, der die Tabelle sehen kann) |
 | `can_manage` | Ob dieser Aufrufer sie umbenennen oder umkonfigurieren darf; teilen darf nur ihr Besitzer |
 | `can_delete` | Ob dieser Aufrufer sie löschen darf |
@@ -676,6 +722,8 @@ der Ansicht weggelassen: ein Filter darauf entfällt, eine Sortierung danach fä
 `visible_columns` - eine Ansicht, die keine ihrer gewählten Spalten mehr zeigt, zeigt
 alle lebenden. Ein Kalender, dessen Startspalte fehlt, hat keinen Kalender, bis
 wieder eine gewählt wird; eine fehlende End-, Titel- oder Farbspalte wird ignoriert.
+Eine Zeitleiste ohne ihre Start- oder Endspalte fragt erneut danach; jede andere
+fehlende Spalte wird ignoriert.
 Die gespeicherte Konfiguration wird nicht umgeschrieben.
 
 ### Seiten und Ansichten { #views-for-pages }

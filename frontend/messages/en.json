@@ -6440,8 +6440,8 @@
         "body": "Run a published workflow for every record added to this table, however it was added. Filter which records start it and choose what its run starts with."
       },
       "table-view-tabs": {
-        "title": "Four ways to look",
-        "body": "The same records as a table, as a kanban board grouped by a single-select column, as a list, or on a calendar by a date column. Save a view to keep its filters, sort and grouping."
+        "title": "Five ways to look",
+        "body": "The same records as a table, as a kanban board grouped by a single-select column, as a list, on a calendar by a date column, or as bars on a timeline. Save a view to keep its filters, sort and grouping."
       },
       "flow-table-create": {
         "title": "Create the table",
@@ -9688,7 +9688,8 @@
           "table": "Table",
           "kanban": "Kanban",
           "list": "List",
-          "calendar": "Calendar"
+          "calendar": "Calendar",
+          "timeline": "Timeline"
         },
         "shareTitle": "Access to {name}",
         "shareDescription": "Who can see and edit this table.",
@@ -9722,6 +9723,12 @@
         "calendarDateBy": "Date column",
         "calendarAskEditor": "Ask someone who can edit this table to add a calendar view.",
         "calendarNoDates": "A calendar places records by a date column, such as Due. This table has none yet.",
+        "timelineTitle": "Draw the records as bars over time",
+        "timelineHint": "Pick the column where each bar starts and the one where it ends. The timeline is saved as a view you can share.",
+        "timelineStart": "Starts",
+        "timelineEnd": "Ends",
+        "timelineAskEditor": "Ask someone who can edit this table to add a timeline view.",
+        "timelineNoDates": "A timeline draws records from one date column to another of the same type, such as Start and Due. This table doesn't have two yet.",
         "kanbanAddColumn": "Add a column"
       },
       "views": {
@@ -9747,6 +9754,7 @@
         "nowPrivate": "View made private",
         "groupedName": "Kanban by {column}",
         "calendarName": "Calendar by {column}",
+        "timelineName": "Timeline by {column}",
         "defaultName": "Default {kind}",
         "defaultSaved": "Default view saved",
         "defaultHint": "Open this view by default for everyone with access to the table. The saved view will be shared.",
@@ -14170,10 +14178,7 @@
       "addOn": "Add a record on {day}",
       "undated": "{count, plural, one {# record has no {column} and isn't shown.} other {# records have no {column} and aren't shown.}}",
       "capped": "Showing the first 500 records in this range. Narrow the view to see the rest.",
-      "conflict": "Someone else changed {title} before your move landed.",
       "untitled": "Untitled",
-      "reapply": "Move it again",
-      "discard": "Keep their change",
       "retry": "Retry",
       "run": {
         "started": "Run started.",
@@ -14204,6 +14209,44 @@
         "layerView": "Its calendar",
         "noCalendars": "No calendar views",
         "removeLayer": "Remove"
+      }
+    },
+    "dated": {
+      "conflict": "Someone else changed {title} before your move landed.",
+      "reapply": "Move it again",
+      "discard": "Keep their change"
+    },
+    "timeline": {
+      "today": "Today",
+      "previous": "Previous",
+      "next": "Next",
+      "scale": {
+        "week": "Weeks",
+        "month": "Months",
+        "quarter": "Quarters"
+      },
+      "untitled": "Untitled",
+      "capped": "Showing the first 500 records in this range. Narrow the view to see the rest.",
+      "empty": "Nothing is scheduled in this range.",
+      "noGroup": "No {column}",
+      "barLabel": "{title}, {start} to {end}",
+      "markerLabel": "{title}, {end}",
+      "startsEarly": "Starts before {title} ends",
+      "unscheduled": "{count, plural, one {# record has no {column}} other {# records have no {column}}}",
+      "unscheduledHint": "Set {column} to draw it.",
+      "retry": "Retry",
+      "settings": {
+        "start": "Starts",
+        "end": "Ends",
+        "title": "Title",
+        "group": "Group by",
+        "status": "Status",
+        "owner": "Owner",
+        "progress": "Progress",
+        "dependency": "Blocked by",
+        "line": "Release line",
+        "opensIn": "Opens in",
+        "atRiskHint": "A status option coloured yellow marks its records at risk."
       }
     },
     "grid": {

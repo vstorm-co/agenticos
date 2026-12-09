@@ -1,5 +1,5 @@
 ---
-source_sha: "a55801605120"
+source_sha: "728986f0186c"
 ---
 
 # Virtual Tables { #virtual-tables }
@@ -559,8 +559,43 @@ recuento `undated` y cada capa con `available`, `capped` y sus elementos (300 co
 máximo por capa). Una vista de otro tipo, un rango sin zona horaria, invertido o más
 largo se rechaza con `INVALID_QUERY` (422) indicando el campo.
 
+### Vistas de cronología { #timeline-views }
+
+**Timeline** dibuja cada registro como una barra desde una columna de inicio hasta
+una columna de fin del mismo tipo, por semanas, meses o trimestres. La primera vez
+pide las dos columnas y guarda una vista privada con el nombre del inicio. Un registro
+con fin y sin inicio es un rombo; si hay una columna sí/no **Release line** marcada,
+el rombo traza una línea discontinua a lo ancho de la vista. Un registro sin fin no
+tiene barra: aparece bajo las filas con una indicación para poner su fin. Una línea
+marca hoy, y **Today** la vuelve a mostrar.
+
+Las filas se pueden agrupar por una columna de selección única o de enlace; un grupo
+se pliega y muestra su recuento. Cada fila muestra su título y, si se eligen, su
+responsable y su estado. Una columna de progreso (un número de 0 a 100 o un rollup)
+oscurece esa parte de la barra y muestra el porcentaje al lado. El color significa
+una sola cosa: una barra cuya opción de estado está coloreada de amarillo es ámbar,
+como en riesgo; cualquier otra barra es neutra.
+
+Arrastrar una barra mueve las dos fechas por días enteros, arrastrar un borde mueve
+esa fecha, y una barra con el foco se mueve con las flechas una unidad de la escala
+(un día, una semana o 30 días), con Mayús su fin. Cada soltar es la actualización
+normal del registro con la revisión que leyó la cronología, así que un cambio hecho
+por otra persona entretanto muestra el mismo aviso de conflicto que el calendario. Un
+fin nunca pasa por delante de su inicio. Quien no puede editar la tabla ve la
+cronología, pero no puede mover nada.
+
+**Blocked by** es una columna de enlace a la misma tabla. Una flecha va del fin de
+cada bloqueador al registro que bloquea; un registro que empieza antes de que termine
+un bloqueador queda marcado. Mover una barra nunca mueve otra.
+
+`GET /tables/{id}/views/{view_id}/timeline?from=&to=` lee una vista de cronología en
+un rango de 400 días como máximo: las barras cuyo tramo toca el rango y los rombos
+cuyo fin cae en él, hasta 500 en total con `capped` cuando coinciden más, cada uno con
+su registro leído a través de sus enlaces. Los registros sin fin vuelven aparte en
+`unscheduled`, hasta 100, con `unscheduled_total` contándolos todos.
+
 Una **vista** es un filtro, orden y agrupación guardados sobre los registros de una
-tabla - lo que guardan las pantallas de tabla/kanban/lista/calendario de la consola para que
+tabla - lo que guardan las pantallas de tabla/kanban/lista/calendario/cronología de la consola para que
 nadie tenga que rehacer el mismo tablero en cada visita. Es un subrecurso de la
 tabla, no un recurso compartible propio: una vista no tiene propietario ni grants
 de su propio tipo, y `shared` significa solo "visible para cualquiera que ya tenga
@@ -583,7 +618,7 @@ En el teléfono, el menú **Views** de una vista guardada permite guardar otra v
 listan, crean, leen, actualizan y borran. La lista se pagina con `skip` y `limit`
 (como máximo 100): primero las vistas propias del llamante, luego las compartidas,
 cada grupo por nombre; `total` las cuenta todas. `config` es `{filters, search, sort,
-visible_columns, group_by, display, calendar}` - una `RecordQuery` más los campos que solo
+visible_columns, group_by, display, calendar, timeline}` - una `RecordQuery` más los campos que solo
 necesita la presentación de la consola: `visible_columns` (`null` significa cada
 columna viva) y `group_by` (una columna `single_select` viva, para los carriles de
 un tablero kanban).
@@ -593,11 +628,19 @@ tipo, `title_field` y `color_by` (una columna `single_select`), `mode` (`month`,
 `week` o `day`) y hasta ocho `layers` (`{"kind": "view", "view_id": ...}`,
 `{"kind": "my_tasks"}`, `{"kind": "agent_runs"}`).
 
+`timeline` es obligatorio en una vista de cronología: `start_field` (una columna
+`date` o `datetime` viva) y `end_field` del mismo tipo; opcionales `title_field`,
+`group_by` (una columna `single_select` o `link`), `status_field` (una columna
+`single_select`), `owner_field` (una columna de persona o agente), `progress_field`
+(una columna `number`, `integer` o `rollup`), `dependency_field` (una columna `link` a
+la misma tabla), `line_field` (una columna `boolean`); y `scale` (`week`, `month` o
+`quarter`).
+
 El objeto `display` conserva `column_order`, `hidden_system_columns`, `wrap_text`, `date_format` y `time_format`. Las vistas antiguas mantienen filas compactas y formatos del idioma. Un `visible_columns: []` explícito oculta todas las columnas personalizadas.
 
 | Campo | Significado |
 |---|---|
-| `kind` | `table`, `kanban`, `list` o `calendar` - una vista se guarda *para* un tipo |
+| `kind` | `table`, `kanban`, `list`, `calendar` o `timeline` - una vista se guarda *para* un tipo |
 | `visibility` | `private` (solo su propietario) o `shared` (cualquiera que vea la tabla) |
 | `can_manage` | Si este llamante puede renombrarla o reconfigurarla; solo su propietario la comparte |
 | `can_delete` | Si este llamante puede borrarla |
@@ -636,7 +679,8 @@ vista: un filtro sobre ella desaparece, un orden por ella vuelve a `created_at`,
 agrupación por ella se vacía, y sale de `visible_columns` - una vista que ya no
 muestra ninguna de sus columnas elegidas muestra todas las vivas. Un calendario cuya
 columna de inicio ya no existe no tiene calendario hasta que se elige otra; una
-columna de fin, título o color que falta se ignora. La configuración guardada no se
+columna de fin, título o color que falta se ignora. Una cronología sin su columna de
+inicio o de fin vuelve a pedirlas; cualquier otra columna que falta se ignora. La configuración guardada no se
 reescribe.
 
 ### Páginas y vistas { #views-for-pages }

@@ -10,6 +10,7 @@ import {
   Archive,
   Building2,
   CalendarDays,
+  ChartGantt,
   Download,
   List,
   Lock,
@@ -61,6 +62,8 @@ import { TableKanbanView } from "@/components/tables/table-kanban-view";
 import { TableListView } from "@/components/tables/table-list-view";
 import { CalendarSettings } from "@/components/tables/calendar/calendar-settings";
 import { TableCalendarView } from "@/components/tables/calendar/table-calendar-view";
+import { TableTimelineView } from "@/components/tables/timeline/table-timeline-view";
+import { TimelineSettings, timelineStarts } from "@/components/tables/timeline/timeline-settings";
 import { TableTriggersPanel } from "@/components/tables/triggers/table-triggers-panel";
 import { ViewSelect } from "@/components/tables/view-select";
 import {
@@ -114,6 +117,8 @@ import { COMPUTED_TYPES, MAX_TABLE_LABEL, emptyViewConfig } from "@/types/tables
 import type {
   CalendarConfig,
   CalendarMode,
+  TimelineConfig,
+  TimelineScale,
   CellValue,
   ColumnDef,
   ColumnInput,
@@ -132,10 +137,13 @@ const VIEW_TABS = [
   { kind: "kanban", icon: SquareKanban },
   { kind: "list", icon: List },
   { kind: "calendar", icon: CalendarDays },
+  { kind: "timeline", icon: ChartGantt },
 ] as const;
 
 function parseTab(value: string | null): ViewKind {
-  return value === "kanban" || value === "list" || value === "calendar" ? value : "table";
+  return value === "kanban" || value === "list" || value === "calendar" || value === "timeline"
+    ? value
+    : "table";
 }
 
 /** What a new calendar view starts from: the first live date column, by month. */
@@ -151,6 +159,32 @@ function defaultCalendar(columns: ColumnDef[], dateField?: string): CalendarConf
     color_by: null,
     mode: "month",
     layers: [],
+  };
+}
+
+/** What a new timeline view starts from: `start` and `end`, or the first pair of one type. */
+function defaultTimeline(
+  columns: ColumnDef[],
+  start?: string,
+  end?: string,
+): TimelineConfig | null {
+  const starts = timelineStarts(columns);
+  const first = starts.find((column) => (start ? column.id === start : true));
+  const last = starts.find((column) =>
+    end ? column.id === end : column.id !== first?.id && column.type === first?.type,
+  );
+  if (!first || !last) return null;
+  return {
+    start_field: first.id,
+    end_field: last.id,
+    title_field: null,
+    group_by: null,
+    status_field: null,
+    owner_field: null,
+    progress_field: null,
+    dependency_field: null,
+    line_field: null,
+    scale: "month",
   };
 }
 
@@ -230,6 +264,13 @@ export function TableDetail({ id, embedded = false }: { id: string; embedded?: b
   const [archiving, setArchiving] = useState<ColumnDef | null>(null);
   const [openRecord, setOpenRecord] = useState<RecordRead | null>(null);
   const [layerNames, setLayerNames] = useState<ReadonlyMap<string, string>>(new Map());
+  // A timeline's scale, switched here without rewriting its view.
+  const [scalePick, setScalePick] = useState<{
+    viewId: string | undefined;
+    scale: TimelineScale;
+  } | null>(null);
+  // The start column picked on an empty timeline tab, waiting for its end.
+  const [timelineStart, setTimelineStart] = useState<string | null>(null);
   // A calendar's month, week or day, switched here without rewriting its view.
   const [modePick, setModePick] = useState<{
     viewId: string | undefined;
@@ -381,7 +422,9 @@ export function TableDetail({ id, embedded = false }: { id: string; embedded?: b
   const calendarPart =
     tab === "calendar"
       ? { calendar: activeView?.config.calendar ?? defaultCalendar(liveColumns) }
-      : {};
+      : tab === "timeline"
+        ? { timeline: activeView?.config.timeline ?? defaultTimeline(liveColumns) }
+        : {};
   const groupingPending = createView.isPending || updateView.isPending;
   // Tabs and Select report only a change, so `next` is never the format on screen.
   const changeFormat = (next: ViewKind) => {
@@ -455,6 +498,43 @@ export function TableDetail({ id, embedded = false }: { id: string; embedded?: b
     } catch (error: unknown) {
       toast.error(getErrorMessage(error, tErrors));
     }
+  };
+  const timelineConfig = tab === "timeline" ? (activeView?.config.timeline ?? null) : null;
+  const timelineScale =
+    (scalePick?.viewId === activeView?.id ? scalePick?.scale : null) ??
+    timelineConfig?.scale ??
+    "month";
+  const startable = timelineStarts(liveColumns);
+  /** A timeline needs a saved view to read: start one from `start` to `end`. */
+  const chooseTimelineEnd = async (start: string, end: string) => {
+    // The Select offers only partners of `start`, which `startable` holds.
+    const column = startable.find((column) => column.id === start)!;
+    const base = tViews("timelineName", { column: column.label });
+    let name = base;
+    for (let suffix = 2; views.some((view) => view.name === name); suffix += 1)
+      name = `${base} ${suffix}`;
+    try {
+      const created = await createView.mutateAsync({
+        name,
+        kind: "timeline",
+        visibility: "private",
+        config: {
+          ...emptyViewConfig(),
+          ...working,
+          group_by: null,
+          timeline: defaultTimeline(liveColumns, start, end),
+        },
+      });
+      setTimelineStart(null);
+      setViewIdParam(created.id);
+    } catch (error: unknown) {
+      toast.error(getErrorMessage(error, tErrors));
+    }
+  };
+  const saveTimeline = (view: TableViewRead, next: TimelineConfig) => {
+    updateView
+      .mutateAsync({ viewId: view.id, data: { config: { ...view.config, timeline: next } } })
+      .catch((error: unknown) => toast.error(getErrorMessage(error, tErrors)));
   };
   const saveCalendar = (view: TableViewRead, next: CalendarConfig) => {
     updateView
@@ -894,6 +974,13 @@ export function TableDetail({ id, embedded = false }: { id: string; embedded?: b
                     layerNames={layerNames}
                     onChange={(next) => saveCalendar(activeView, next)}
                   />
+                ) : timelineConfig && activeView?.can_manage ? (
+                  <TimelineSettings
+                    tableId={id}
+                    columns={table.columns}
+                    config={timelineConfig}
+                    onChange={(next) => saveTimeline(activeView, next)}
+                  />
                 ) : null
               }
               actions={
@@ -1143,6 +1230,85 @@ export function TableDetail({ id, embedded = false }: { id: string; embedded?: b
                           {dated.length > 0 ? t("calendarAskEditor") : t("calendarNoDates")}
                         </p>
                         {canManage && dated.length === 0 && (
+                          <Button size="sm" onClick={() => setAddingColumn(true)}>
+                            <Plus className="h-4 w-4" /> {t("kanbanAddColumn")}
+                          </Button>
+                        )}
+                      </>
+                    )}
+                  </div>
+                ))}
+
+              {tab === "timeline" &&
+                (activeView && timelineConfig ? (
+                  <TableTimelineView
+                    key={activeView.id}
+                    tableId={id}
+                    viewId={activeView.id}
+                    columns={liveColumns}
+                    config={{ ...timelineConfig, scale: timelineScale }}
+                    canEdit={canEdit}
+                    onScaleChange={(scale) => setScalePick({ viewId: activeView.id, scale })}
+                    onOpenRecord={setOpenRecord}
+                  />
+                ) : (
+                  <div className="flex flex-col items-center gap-3 px-9 py-24 text-center sm:py-32">
+                    <p className="text-base font-semibold tracking-tight">{t("timelineTitle")}</p>
+                    {startable.length > 0 && canEdit ? (
+                      <>
+                        <p className="text-muted-foreground max-w-md text-sm">
+                          {t("timelineHint")}
+                        </p>
+                        <div className="flex flex-wrap justify-center gap-2">
+                          <Select
+                            value={timelineStart ?? ""}
+                            disabled={createView.isPending}
+                            onValueChange={setTimelineStart}
+                          >
+                            <SelectTrigger className="w-44" aria-label={t("timelineStart")}>
+                              <SelectValue placeholder={t("timelineStart")} />
+                            </SelectTrigger>
+                            <SelectContent>
+                              {startable.map((column) => (
+                                <SelectItem key={column.id} value={column.id}>
+                                  {column.label}
+                                </SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                          <Select
+                            value=""
+                            disabled={timelineStart === null || createView.isPending}
+                            onValueChange={(value) =>
+                              void chooseTimelineEnd(timelineStart as string, value)
+                            }
+                          >
+                            <SelectTrigger className="w-44" aria-label={t("timelineEnd")}>
+                              <SelectValue placeholder={t("timelineEnd")} />
+                            </SelectTrigger>
+                            <SelectContent>
+                              {startable
+                                .filter(
+                                  (column) =>
+                                    column.id !== timelineStart &&
+                                    column.type ===
+                                      startable.find((start) => start.id === timelineStart)?.type,
+                                )
+                                .map((column) => (
+                                  <SelectItem key={column.id} value={column.id}>
+                                    {column.label}
+                                  </SelectItem>
+                                ))}
+                            </SelectContent>
+                          </Select>
+                        </div>
+                      </>
+                    ) : (
+                      <>
+                        <p className="text-muted-foreground max-w-md text-sm">
+                          {startable.length > 0 ? t("timelineAskEditor") : t("timelineNoDates")}
+                        </p>
+                        {canManage && startable.length === 0 && (
                           <Button size="sm" onClick={() => setAddingColumn(true)}>
                             <Plus className="h-4 w-4" /> {t("kanbanAddColumn")}
                           </Button>

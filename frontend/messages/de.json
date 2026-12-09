@@ -6248,8 +6248,8 @@
         "body": "Einen veröffentlichten Workflow für jeden Datensatz ausführen, der dieser Tabelle hinzugefügt wird, egal auf welchem Weg. Filtern Sie, welche Datensätze ihn starten, und wählen Sie, womit sein Run beginnt."
       },
       "table-view-tabs": {
-        "title": "Vier Ansichten",
-        "body": "Dieselben Datensätze als Tabelle, als Kanban-Board, gruppiert nach einer Einzelauswahl-Spalte, als Liste oder in einem Kalender nach einer Datumsspalte. Speichern Sie eine Ansicht, um ihre Filter, Sortierung und Gruppierung zu behalten."
+        "title": "Fünf Ansichten",
+        "body": "Dieselben Datensätze als Tabelle, als Kanban-Board, gruppiert nach einer Einzelauswahl-Spalte, als Liste, in einem Kalender nach einer Datumsspalte oder als Balken auf einer Zeitleiste. Speichern Sie eine Ansicht, um ihre Filter, Sortierung und Gruppierung zu behalten."
       },
       "flow-table-create": {
         "title": "Die Tabelle erstellen",
@@ -8879,7 +8879,8 @@
           "table": "Tabelle",
           "kanban": "Kanban",
           "list": "Liste",
-          "calendar": "Kalender"
+          "calendar": "Kalender",
+          "timeline": "Zeitleiste"
         },
         "shareTitle": "Zugriff auf {name}",
         "shareDescription": "Wer diese Tabelle sehen und bearbeiten kann.",
@@ -8913,6 +8914,12 @@
         "calendarDateBy": "Datumsspalte",
         "calendarAskEditor": "Bitte jemanden, der diese Tabelle bearbeiten darf, eine Kalenderansicht hinzuzufügen.",
         "calendarNoDates": "Ein Kalender ordnet Datensätze nach einer Datumsspalte, etwa Fällig. Diese Tabelle hat noch keine.",
+        "timelineTitle": "Datensätze als Balken über die Zeit zeichnen",
+        "timelineHint": "Wähle die Spalte, an der jeder Balken beginnt, und die, an der er endet. Die Zeitleiste wird als Ansicht gespeichert, die du teilen kannst.",
+        "timelineStart": "Beginnt",
+        "timelineEnd": "Endet",
+        "timelineAskEditor": "Bitte jemanden, der diese Tabelle bearbeiten darf, eine Zeitleistenansicht hinzuzufügen.",
+        "timelineNoDates": "Eine Zeitleiste zeichnet Datensätze von einer Datumsspalte zu einer zweiten desselben Typs, etwa Start und Fällig. Diese Tabelle hat noch keine zwei.",
         "kanbanAddColumn": "Spalte hinzufügen"
       },
       "views": {
@@ -8938,6 +8945,7 @@
         "nowPrivate": "Ansicht ist jetzt privat",
         "groupedName": "Kanban nach {column}",
         "calendarName": "Kalender nach {column}",
+        "timelineName": "Zeitleiste nach {column}",
         "defaultName": "Standard: {kind}",
         "defaultSaved": "Standardansicht gespeichert",
         "defaultHint": "Diese Ansicht für alle mit Tabellenzugriff standardmäßig öffnen. Die gespeicherte Ansicht wird geteilt.",
@@ -13776,10 +13784,7 @@
       "addOn": "Datensatz am {day} hinzufügen",
       "undated": "{count, plural, one {# Datensatz hat kein {column} und wird nicht angezeigt.} other {# Datensätze haben kein {column} und werden nicht angezeigt.}}",
       "capped": "Es werden die ersten 500 Datensätze in diesem Zeitraum angezeigt. Grenze die Ansicht ein, um den Rest zu sehen.",
-      "conflict": "Jemand anderes hat {title} geändert, bevor deine Verschiebung ankam.",
       "untitled": "Ohne Titel",
-      "reapply": "Erneut verschieben",
-      "discard": "Deren Änderung behalten",
       "retry": "Erneut versuchen",
       "run": {
         "started": "Lauf gestartet.",
@@ -13810,6 +13815,44 @@
         "layerView": "Ihr Kalender",
         "noCalendars": "Keine Kalenderansichten",
         "removeLayer": "Entfernen"
+      }
+    },
+    "dated": {
+      "conflict": "Jemand anderes hat {title} geändert, bevor deine Verschiebung ankam.",
+      "reapply": "Erneut verschieben",
+      "discard": "Deren Änderung behalten"
+    },
+    "timeline": {
+      "today": "Heute",
+      "previous": "Zurück",
+      "next": "Weiter",
+      "scale": {
+        "week": "Wochen",
+        "month": "Monate",
+        "quarter": "Quartale"
+      },
+      "untitled": "Ohne Titel",
+      "capped": "Die ersten 500 Datensätze in diesem Zeitraum werden angezeigt. Grenze die Ansicht ein, um den Rest zu sehen.",
+      "empty": "In diesem Zeitraum ist nichts geplant.",
+      "noGroup": "Ohne {column}",
+      "barLabel": "{title}, {start} bis {end}",
+      "markerLabel": "{title}, {end}",
+      "startsEarly": "Beginnt, bevor {title} endet",
+      "unscheduled": "{count, plural, one {# Datensatz hat kein {column}} other {# Datensätze haben kein {column}}}",
+      "unscheduledHint": "Setze {column}, um ihn zu zeichnen.",
+      "retry": "Erneut versuchen",
+      "settings": {
+        "start": "Beginnt",
+        "end": "Endet",
+        "title": "Titel",
+        "group": "Gruppieren nach",
+        "status": "Status",
+        "owner": "Verantwortlich",
+        "progress": "Fortschritt",
+        "dependency": "Blockiert durch",
+        "line": "Release-Linie",
+        "opensIn": "Öffnet als",
+        "atRiskHint": "Eine gelb gefärbte Statusoption markiert ihre Datensätze als gefährdet."
       }
     },
     "grid": {

@@ -334,7 +334,7 @@ describe("TableCalendarView", () => {
     dragTo("Record a", "2026-12-08");
     const alert = await screen.findByText("Someone else changed Record a before your move landed.");
     expect(toast.error).not.toHaveBeenCalled();
-    const conflict = alert.closest("[data-calendar-conflict]") as HTMLElement;
+    const conflict = alert.closest("[data-dated-conflict]") as HTMLElement;
     const again = within(conflict).getByRole("button", { name: "Move it again" });
     await waitFor(() => expect(again).toBeEnabled());
     await userEvent.setup({ advanceTimers: vi.advanceTimersByTime }).click(again);
@@ -344,7 +344,7 @@ describe("TableCalendarView", () => {
         values: { due: "2026-12-08" },
       }),
     );
-    await waitFor(() => expect(document.querySelector("[data-calendar-conflict]")).toBeNull());
+    await waitFor(() => expect(document.querySelector("[data-dated-conflict]")).toBeNull());
   });
 
   it("drops a conflict the viewer chooses to keep", async () => {
@@ -366,7 +366,7 @@ describe("TableCalendarView", () => {
     await userEvent
       .setup({ advanceTimers: vi.advanceTimersByTime })
       .click(await screen.findByRole("button", { name: "Keep their change" }));
-    expect(document.querySelector("[data-calendar-conflict]")).toBeNull();
+    expect(document.querySelector("[data-dated-conflict]")).toBeNull();
   });
 
   it("opens a clicked record and starts a new one on an empty day", async () => {
@@ -561,6 +561,6 @@ describe("TableCalendarView", () => {
     await screen.findByRole("button", { name: "Record a" });
     dragTo("Record a", "2026-12-08");
     await waitFor(() => expect(toast.error).toHaveBeenCalled());
-    expect(document.querySelector("[data-calendar-conflict]")).toBeNull();
+    expect(document.querySelector("[data-dated-conflict]")).toBeNull();
   });
 });

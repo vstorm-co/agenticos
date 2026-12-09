@@ -7,6 +7,7 @@ import type {
   TableViewList,
   TableViewRead,
   TableViewUpdate,
+  TimelineRead,
   ViewKind,
 } from "@/types/tables";
 
@@ -48,6 +49,19 @@ export function readCalendar(
   signal?: AbortSignal,
 ): Promise<CalendarRead> {
   return apiClient.get<CalendarRead>(`/tables/${tableId}/views/${viewId}/calendar`, {
+    params: range,
+    signal,
+  });
+}
+
+/** A timeline view's bars and markers touching `[from, to)`, and its records with no end. */
+export function readTimeline(
+  tableId: string,
+  viewId: string,
+  range: { from: string; to: string },
+  signal?: AbortSignal,
+): Promise<TimelineRead> {
+  return apiClient.get<TimelineRead>(`/tables/${tableId}/views/${viewId}/timeline`, {
     params: range,
     signal,
   });

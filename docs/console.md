@@ -1235,7 +1235,7 @@ choice. A group containing the current page always opens to keep that page visib
 | **Skills**        | Written procedures an agent loads on demand                                         | [Skills](skills.md)                                                          |
 | **Context**       | Standing knowledge bound to many agents                                             | [Context files](context.md)                                                  |
 | **Datasets**      | Versioned test cases, imported, exported or added from a rated answer               | [Datasets](datasets.md)                                                      |
-| **Tables**        | Typed records and their columns, seen as a table, a kanban board, a list or a calendar | [Virtual Tables](virtual-tables.md)                                          |
+| **Tables**        | Typed records and their columns, seen as a table, a kanban board, a list, a calendar or a timeline | [Virtual Tables](virtual-tables.md)                                          |
 | **Workflows**     | Multi-step automations your agents run, built on a canvas                           | [Workflows](workflows.md)                                                    |
 | **Routines**      | Schedules and event triggers                                                        | [Triggers](triggers.md)                                                      |
 | **Runs**          | What ran, what it cost, what it touched, whether it failed                          | [Governance](governance.md#audit)                                            |

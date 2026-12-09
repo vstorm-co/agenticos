@@ -19,7 +19,7 @@ import type { CalendarConfig, CalendarLayer, ColumnDef } from "@/types/tables";
 
 const NONE = "__none__";
 
-function ColumnPick({
+export function ColumnPick({
   label,
   value,
   columns,
