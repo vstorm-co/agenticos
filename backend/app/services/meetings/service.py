@@ -170,11 +170,17 @@ class MeetingService:
         return meeting
 
     async def leave(self, meeting: Meeting) -> Meeting:
-        """Ask the bot to leave. It goes within seconds; a closed meeting is returned as it is."""
-        if meeting.status in ACTIVE_MEETING_STATUSES:
-            await meeting_repo.request_stop(self.db, meeting.id, at=datetime.now(UTC))
-            await self.db.refresh(meeting)
-        return meeting
+        """Ask the bot to leave. It goes within seconds; a closed meeting is returned as it is.
+
+        Raises:
+            NotFoundError: The meeting was deleted since it was read.
+        """
+        if meeting.status not in ACTIVE_MEETING_STATUSES:
+            return meeting
+        stopped = await meeting_repo.request_stop(self.db, meeting.id, at=datetime.now(UTC))
+        if stopped is None:
+            raise NotFoundError(message="No such meeting", details={"meeting_id": meeting.id})
+        return stopped
 
     async def delete(self, meeting: Meeting) -> None:
         """Delete a meeting and its whole transcript for good.

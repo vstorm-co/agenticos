@@ -9,8 +9,8 @@ from collections.abc import Sequence
 from datetime import datetime
 from uuid import UUID
 
+from sqlalchemy import and_, case, func, select
 from sqlalchemy import delete as sql_delete
-from sqlalchemy import func, select
 from sqlalchemy import update as sql_update
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -140,18 +140,22 @@ async def update(db: AsyncSession, *, db_meeting: Meeting, values: dict[str, obj
     return db_meeting
 
 
-async def request_stop(db: AsyncSession, meeting_id: UUID, *, at: datetime) -> None:
-    """Ask the job holding the call to leave; the first request's time is kept."""
-    await db.execute(
+async def request_stop(db: AsyncSession, meeting_id: UUID, *, at: datetime) -> Meeting | None:
+    """Ask the job holding the call to leave, and return the row as it now is.
+
+    The first request's time is kept, and a meeting that closed meanwhile is
+    returned unchanged; `None` when it was deleted meanwhile.
+    """
+    asking = and_(Meeting.status.in_(_ACTIVE), Meeting.stop_requested_at.is_(None))
+    result = await db.execute(
         sql_update(Meeting)
-        .where(
-            Meeting.id == meeting_id,
-            Meeting.status.in_(_ACTIVE),
-            Meeting.stop_requested_at.is_(None),
-        )
-        .values(stop_requested_at=at)
+        .where(Meeting.id == meeting_id)
+        .values(stop_requested_at=case((asking, at), else_=Meeting.stop_requested_at))
+        .returning(Meeting)
+        .execution_options(populate_existing=True)
     )
     await db.flush()
+    return result.scalar_one_or_none()
 
 
 async def heartbeat(db: AsyncSession, meeting_id: UUID, *, at: datetime) -> Meeting | None:

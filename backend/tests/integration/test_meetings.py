@@ -320,6 +320,18 @@ class TestReading:
         await db.flush()
         assert (await service.leave(meeting)).stop_requested_at is None
 
+    async def test_leaving_a_meeting_deleted_since_it_was_read_says_there_is_none(self, db, world):
+        meeting = await join(db, world.ctx)
+        # Another tool call deleting it once the bot had left, past this session's view.
+        await db.execute(
+            delete(Meeting)
+            .where(Meeting.id == meeting.id)
+            .execution_options(synchronize_session=False)
+        )
+
+        with pytest.raises(NotFoundError):
+            await MeetingService(db).leave(meeting)
+
     @pytest.mark.parametrize("status", ["joining", "waiting", "in_call"])
     async def test_a_meeting_is_deleted_with_its_transcript_only_once_its_bot_has_left(
         self, db, world, status
