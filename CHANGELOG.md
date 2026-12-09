@@ -19,6 +19,8 @@ Two things are versioned separately from this file and worth knowing about:
 
 ## [Unreleased]
 
+## [1.118.0] - 2026-12-09
+
 ### Added
 
 - Every desktop release also carries its installers under version-free names, such as `AgenticOS_aarch64.dmg` and `AgenticOS_x64-setup.exe`, so `https://github.com/vstorm-co/agenticos/releases/latest/download/<name>` always serves the newest version. The README opens with download buttons for macOS, Windows and Linux that use these links.
@@ -24388,7 +24390,8 @@ installed hook did nothing.
   codebase has diverged from the generator past the point where a 3-way merge
   helps.
 
-[Unreleased]: https://github.com/vstorm-co/agenticos/compare/v1.117.0...HEAD
+[Unreleased]: https://github.com/vstorm-co/agenticos/compare/v1.118.0...HEAD
+[1.118.0]: https://github.com/vstorm-co/agenticos/compare/v1.117.0...v1.118.0
 [1.117.0]: https://github.com/vstorm-co/agenticos/compare/v1.116.0...v1.117.0
 [1.116.0]: https://github.com/vstorm-co/agenticos/compare/v1.115.0...v1.116.0
 [1.115.0]: https://github.com/vstorm-co/agenticos/compare/v1.114.0...v1.115.0
