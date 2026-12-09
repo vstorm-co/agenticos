@@ -686,6 +686,26 @@ class TestLeaving:
         assert page.clicks[-2:] == [p(gm._CAPTIONS_PANEL), p(gm._TURN_CAPTIONS_ON)]
         assert sink.captions_reported == [(True, False)]
 
+    async def test_a_notice_left_open_is_closed_before_the_captions_panel_is_opened(self):
+        clock = Clock()
+        page = FakePage(
+            shown={p(gm._JOIN_NOW), p(gm._CAPTIONS_PANEL), p(gm._CLOSE_NOTICE)}, admitted=True
+        )
+        page.on_click[p(gm._CLOSE_NOTICE)] = hide(page, gm._CLOSE_NOTICE)
+        page.on_click[p(gm._CAPTIONS_PANEL)] = reveal(page, gm._TURN_CAPTIONS_ON)
+        page.on_click[p(gm._TURN_CAPTIONS_ON)] = lambda: (
+            page.shown.discard(p(gm._TURN_CAPTIONS_ON)),
+            page.shown.add(p(CAPTIONING)),
+        )
+
+        await bot(page, FakeSink(), clock, max_seconds=30).run()
+
+        assert page.clicks[-3:] == [
+            p(gm._CLOSE_NOTICE),
+            p(gm._CAPTIONS_PANEL),
+            p(gm._TURN_CAPTIONS_ON),
+        ]
+
     async def test_a_panel_whose_toggle_comes_late_is_not_closed_again(self):
         clock = Clock()
         page = FakePage(shown={p(gm._JOIN_NOW), p(gm._CAPTIONS_PANEL)}, admitted=True)

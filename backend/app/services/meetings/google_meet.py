@@ -179,14 +179,21 @@ _OBSERVER_JS = r"""
     if (window.__agenticosMeetQueue.length > 2000) window.__agenticosMeetQueue.shift();
     window.__agenticosMeetQueue.push({row: rowIds.get(row), speaker: (speaker || '').trim(), text: text.trim()});
   }
+  // A row is the speaker's picture and name, then what they said. Meet renames its
+  // classes, so a row it no longer names is still found by that shape.
+  function rowsOf(root) {
+    const named = root.querySelectorAll('div.nMcdL, div[jsname="dsyhDe"], div.CNusmb, div.TBMuR');
+    if (named.length) return [...named];
+    return [...root.children].filter((el) => el.children.length >= 2 && el.firstElementChild.querySelector('img'));
+  }
   function scan(root) {
     if (!root) return;
-    const rows = root.querySelectorAll('div[jsname="dsyhDe"], div.CNusmb, div.TBMuR');
+    const rows = rowsOf(root);
     if (rows.length) {
       rows.forEach((row) => {
-        const who = row.querySelector('div.KcIKyf, div.zs7s8d, span[jsname="YSxPC"]');
-        const said = row.querySelector('div.bh44bd, span[jsname="tgaKEf"], div.iTTPOb');
-        push(row, who ? who.innerText : '', said ? said.innerText : row.innerText);
+        const who = row.querySelector('span.NWpY1d, div.KcIKyf, div.zs7s8d, span[jsname="YSxPC"]') || row.firstElementChild;
+        const said = row.querySelector('div.ygicle, div.bh44bd, span[jsname="tgaKEf"], div.iTTPOb') || row.lastElementChild;
+        push(row, who.innerText, said.innerText);
       });
       return;
     }
@@ -704,8 +711,11 @@ class GoogleMeetBot:
         Meet keeps the toggle in its "Captions and translation" panel, where an
         older toolbar had it on the bar. A toggle that has not appeared yet is
         left to the next check, which finds the panel open and presses it then:
-        pressing the panel's button again would close it.
+        pressing the panel's button again would close it. A notice still open -
+        "Microphone not found" can come back after the bot muted - would take
+        the click, so it is closed first.
         """
+        await self._press(_CLOSE_NOTICE)
         if await self._press(_TURN_CAPTIONS_ON):
             return
         if await self._press(_CAPTIONS_PANEL) and await self._wait_for(_TURN_CAPTIONS_ON):
