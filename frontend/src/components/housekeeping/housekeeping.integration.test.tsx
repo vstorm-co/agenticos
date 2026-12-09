@@ -852,13 +852,27 @@ describe("the review banner", () => {
     expect(hint.save).not.toHaveBeenCalled();
   });
 
-  it("explains itself until the member says Got it, for good on the server", async () => {
+  it("explains itself for one visit, recorded as seen on the server when it shows", async () => {
     routes[SUMMARY] = summary();
-    banner();
+    const { rerender } = render(
+      <HousekeepingBanner list="routines" resourceTypes={["routine"]} onReview={vi.fn()} />,
+      { wrapper },
+    );
 
     expect(await screen.findByText(/nightly look/)).toBeVisible();
-    await userEvent.click(screen.getByRole("button", { name: "Got it" }));
     expect(hint.save).toHaveBeenCalledWith({ console: { housekeeping_hint_seen: true } });
+    hint.preferences = { housekeeping_hint_seen: true };
+    rerender(
+      <HousekeepingBanner
+        list="routines"
+        resourceTypes={["watch", "routine"]}
+        onReview={vi.fn()}
+      />,
+    );
+    expect(screen.getByText(/nightly look/)).toBeVisible();
+
+    await userEvent.click(screen.getByRole("button", { name: "Got it" }));
+    expect(screen.queryByText(/nightly look/)).toBeNull();
   });
 
   it("takes the hint away with the banner it came on", async () => {
