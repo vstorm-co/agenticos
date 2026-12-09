@@ -217,6 +217,9 @@ describe("ApprovalDetails - an agent archive's card", () => {
   it("says what else the archive stops, read live from the agent", async () => {
     vi.mocked(apiClient.get).mockResolvedValue({
       counts: { routine: 2, eval_suite: 1 },
+      items: [],
+      others_watches: 0,
+      hidden_tasks: 0,
       delegators: [],
       hidden_delegators: 0,
     });
@@ -230,6 +233,9 @@ describe("ApprovalDetails - an agent archive's card", () => {
   it("warns which agents delegate to the agent being archived", async () => {
     vi.mocked(apiClient.get).mockResolvedValue({
       counts: {},
+      items: [],
+      others_watches: 0,
+      hidden_tasks: 0,
       delegators: [{ id: "lead", name: "Lead" }],
       hidden_delegators: 0,
     });

@@ -143,7 +143,14 @@ beforeEach(() => {
       );
     }
     if (path.endsWith("/archive-impact"))
-      return Promise.resolve({ counts: {}, delegators: [], hidden_delegators: 0 });
+      return Promise.resolve({
+        counts: {},
+        items: [],
+        others_watches: 0,
+        hidden_tasks: 0,
+        delegators: [],
+        hidden_delegators: 0,
+      });
     return Promise.resolve({ items: [], total: 0 });
   });
 });

@@ -428,7 +428,14 @@ describe("archiving from the gallery", () => {
             tags: [],
           })
         : path === "/agents/Live-id/archive-impact"
-          ? Promise.resolve({ counts: {}, delegators: [], hidden_delegators: 0 })
+          ? Promise.resolve({
+              counts: {},
+              items: [],
+              others_watches: 0,
+              hidden_tasks: 0,
+              delegators: [],
+              hidden_delegators: 0,
+            })
           : listed(path, options),
     );
     vi.mocked(apiClient.post).mockReturnValueOnce(new Promise(() => {}));
