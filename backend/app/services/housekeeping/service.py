@@ -29,6 +29,7 @@ from app.repositories import (
     housekeeping_repo,
     organization_repo,
     secret_references_repo,
+    user_repo,
 )
 from app.repositories import workflow as workflow_repo
 from app.repositories import workflow_run as workflow_run_repo
@@ -634,6 +635,12 @@ class HousekeepingService:
                 runs_30d=activity.runs, last_trigger=activity.last_trigger
             )
         dependants, hidden = await self._dependants(ctx, resource_type, resource_id)
+        keep_read = None
+        if keep is not None:
+            keep_read = HousekeepingKeepRead.model_validate(keep)
+            if keep.decided_by_user_id is not None:
+                author = await user_repo.get_by_id(self.db, keep.decided_by_user_id)
+                keep_read.decided_by_name = None if author is None else author.full_name
         return ResourceUsageRead(
             resource_type=resource_type,
             resource_id=resource_id,
@@ -641,7 +648,7 @@ class HousekeepingService:
             last_used_by_user_id=last_used_by,
             unused_since=unused_since,
             as_of=await usage.as_of(),
-            keep=None if keep is None else HousekeepingKeepRead.model_validate(keep),
+            keep=keep_read,
             cost_30d_usd=cost,
             fires_30d=fires,
             read_days_60d=read_days,

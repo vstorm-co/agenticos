@@ -10,7 +10,7 @@ import { useMembers } from "@/hooks/use-members";
 import { useTenantId } from "@/hooks/use-organizations";
 import { useHousekeepingDecisions, useResourceUsage } from "@/hooks/use-housekeeping-findings";
 import { getErrorMessage } from "@/lib/api-error";
-import type { HousekeepingResourceType } from "@/lib/housekeeping-api";
+import type { HousekeepingKeep, HousekeepingResourceType } from "@/lib/housekeeping-api";
 import { timeAgo } from "@/lib/utils";
 import { useAuthStore } from "@/stores";
 
@@ -210,6 +210,36 @@ export function UsageCard({ resourceType, resourceId }: UsageCardProps) {
           </Button>
         </p>
       )}
+      {keep && <KeepDetail keep={keep} me={me} dateFormat={dateFormat} />}
     </section>
+  );
+}
+
+/** Why the resource is kept, by whom and since when, and the note left for the next person. */
+function KeepDetail({
+  keep,
+  me,
+  dateFormat,
+}: {
+  keep: HousekeepingKeep;
+  me: string | undefined;
+  dateFormat: Intl.DateTimeFormat;
+}) {
+  const t = useTranslations("housekeeping.usage");
+  const tReasons = useTranslations("housekeeping.keep.reasons");
+  const values = {
+    reason: tReasons(keep.reason),
+    date: dateFormat.format(new Date(keep.created_at)),
+  };
+  let line;
+  if (keep.decided_by_user_id !== null && keep.decided_by_user_id === me)
+    line = t("keptByYou", values);
+  else if (keep.decided_by_name) line = t("keptBy", { ...values, name: keep.decided_by_name });
+  else line = t("keptOn", values);
+  return (
+    <>
+      <p className="text-muted-foreground">{line}</p>
+      {keep.note && <p className="text-muted-foreground italic">{keep.note}</p>}
+    </>
   );
 }

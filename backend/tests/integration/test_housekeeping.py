@@ -570,9 +570,15 @@ class TestKeeps:
         )
         assert audit is not None
         assert "Needed every December" not in str(audit.details)
+        author = await db.get(User, tenant.owner.subject_id)
+        assert author is not None
+        author.full_name = "Ada Lovelace"
+        await db.flush()
         usage = await service.usage(tenant.owner, "agent", agent.id)
         assert usage.keep is not None
         assert usage.keep.note == "Needed every December"
+        assert usage.keep.decided_by_name == "Ada Lovelace"
+        assert author.email not in usage.model_dump_json()
 
     async def test_a_second_keep_is_refused_until_the_first_expires(
         self, db: AsyncSession, tenant: Tenant

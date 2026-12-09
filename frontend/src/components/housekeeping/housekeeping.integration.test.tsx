@@ -601,14 +601,52 @@ describe("the usage card", () => {
         expires_at: "2027-03-01T00:00:00Z",
         created_at: "2026-12-01T00:00:00Z",
         decided_by_user_id: "me",
+        decided_by_name: "Me",
       },
     });
     render(<UsageCard resourceType="routine" resourceId="r1" />, { wrapper });
 
     expect(await screen.findByText("Kept until Mar 1, 2027")).toBeVisible();
+    expect(
+      screen.getByText("It is needed at certain times. Kept by you on Dec 1, 2026."),
+    ).toBeVisible();
     await userEvent.click(screen.getByRole("button", { name: "Stop keeping" }));
     await waitFor(() => expect(apiClient.delete).toHaveBeenCalledWith("/housekeeping/keeps/k1"));
     expect(toast.success).toHaveBeenCalledWith("No longer kept");
+  });
+
+  it("says who kept it, why and when, with the note left for the next person", async () => {
+    const keep = {
+      id: "k1",
+      resource_type: "routine" as const,
+      resource_id: "r1",
+      reason: "used_outside_platform" as const,
+      note: "Finance pulls this by hand",
+      expires_at: null,
+      created_at: "2026-12-01T00:00:00Z",
+      decided_by_user_id: "u2",
+      decided_by_name: "Ada Lovelace",
+    };
+    routes[PATH] = usage({ keep });
+    const { unmount } = render(<UsageCard resourceType="routine" resourceId="r1" />, {
+      wrapper,
+    });
+
+    expect(
+      await screen.findByText(
+        "It is used outside the console. Kept by Ada Lovelace on Dec 1, 2026.",
+      ),
+    ).toBeVisible();
+    expect(screen.getByText("Finance pulls this by hand")).toBeVisible();
+    unmount();
+
+    routes[PATH] = usage({
+      keep: { ...keep, note: null, decided_by_user_id: null, decided_by_name: null },
+    });
+    render(<UsageCard resourceType="routine" resourceId="r1" />, { wrapper });
+    expect(
+      await screen.findByText("It is used outside the console. Kept on Dec 1, 2026."),
+    ).toBeVisible();
   });
 
   it("says so when withdrawing a keep is refused", async () => {
@@ -623,6 +661,7 @@ describe("the usage card", () => {
         expires_at: null,
         created_at: "2026-12-01T00:00:00Z",
         decided_by_user_id: "me",
+        decided_by_name: "Me",
       },
     });
     render(<UsageCard resourceType="routine" resourceId="r1" />, { wrapper });

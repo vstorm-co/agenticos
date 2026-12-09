@@ -156,6 +156,8 @@ export interface HousekeepingKeep {
   expires_at: string | null;
   created_at: string;
   decided_by_user_id: string | null;
+  /** Set on a resource's usage; null when its author was erased or elsewhere. */
+  decided_by_name: string | null;
 }
 
 export interface HousekeepingKeepCreate {
