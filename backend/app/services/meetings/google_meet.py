@@ -45,6 +45,7 @@ import unicodedata
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
+from difflib import SequenceMatcher
 from typing import Protocol
 from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
@@ -386,8 +387,10 @@ def _cut(before: list[str], after: list[str]) -> int:
 
     `after` grown from `before` keeps all of them. One corrected near its end - Meet
     rewrites its last words as it hears more - keeps most of its opening and counts
-    as all of `before`. One that lost its opening, as a long row scrolls, is placed
-    by the end of `before` it now starts with.
+    as all of `before`. One with words rewritten anywhere - "I walk away" heard
+    again as "I'll walk away" - still holds most of `before` in order up to its
+    end, and is cut where that end now is. One that lost its opening, as a long
+    row scrolls, is placed by the end of `before` it now starts with.
     """
     if not before:
         return 0
@@ -399,10 +402,29 @@ def _cut(before: list[str], after: list[str]) -> int:
     )
     if shared >= 2 and shared >= 0.6 * len(before):
         return min(len(before), len(after))
+    rewritten = _rewritten(before, after)
+    if rewritten:
+        return rewritten
     for overlap in range(min(len(before), len(after)), _OVERLAP_WORDS - 1, -1):
         if before[-overlap:] == after[:overlap]:
             return overlap
     return 0
+
+
+def _rewritten(before: list[str], after: list[str]) -> int:
+    """Where `before` ends in `after` once Meet rewrote some of its words; 0 when it does not."""
+    blocks = [
+        block
+        for block in SequenceMatcher(None, before, after, autojunk=False).get_matching_blocks()
+        if block.size
+    ]
+    if not blocks:
+        return 0
+    last = blocks[-1]
+    unmatched_tail = len(before) - (last.a + last.size)
+    if sum(block.size for block in blocks) < max(2, 0.6 * len(before)) or unmatched_tail > 1:
+        return 0
+    return min(len(after), last.b + last.size + unmatched_tail)
 
 
 @dataclass

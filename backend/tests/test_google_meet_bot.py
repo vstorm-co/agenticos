@@ -326,6 +326,63 @@ class TestCaptionBuffer:
 
         assert texts(buffer.flush()) == ["eleven twelve"]
 
+    def test_a_word_meet_rewrote_inside_released_text_does_not_repeat_it(self):
+        """Heard live: "I walk away." released, then the row said "I'll walk away. Okay, ..."."""
+        buffer = CaptionBuffer()
+        buffer.add("r1", "Ann", "I walk away.", 1.0)
+        buffer.due(10.0)
+
+        buffer.add("r1", "Ann", "I'll walk away. Okay, I'm talking right now.", 11.0)
+
+        assert texts(buffer.flush()) == ["Okay, I'm talking right now."]
+
+    def test_a_long_row_with_words_dropped_or_changed_in_its_middle_says_only_what_is_new(self):
+        buffer = CaptionBuffer()
+        buffer.add(
+            "r1",
+            "Ann",
+            "I'll walk away. Okay, I'm talking right now. Can you? Read anything of my talk. "
+            "I won't pop up. Are we talking about?",
+            1.0,
+        )
+        buffer.due(10.0)
+
+        buffer.add(
+            "r1",
+            "Ann",
+            "I'll walk away. Okay, I'm talking right now. Read anything of my talk I will pop up. "
+            "Are we talking about?",
+            11.0,
+        )
+        assert buffer.flush() == []
+
+        buffer.add(
+            "r1",
+            "Ann",
+            "I'll walk away. Okay, I'm talking right now. Read anything of my talk I will pop up. "
+            "Are we talking about? The budget.",
+            12.0,
+        )
+        assert texts(buffer.flush()) == ["The budget."]
+
+    def test_a_row_whose_last_released_word_was_rewritten_releases_only_what_followed(self):
+        buffer = CaptionBuffer()
+        buffer.add("r1", "Ann", "one two three four five six seven", 1.0)
+        buffer.due(10.0)
+
+        buffer.add("r1", "Ann", "one two 3 four five six heaven eight", 11.0)
+
+        assert texts(buffer.flush()) == ["eight"]
+
+    def test_a_long_row_scrolled_down_to_its_last_three_words_releases_only_what_followed(self):
+        buffer = CaptionBuffer()
+        buffer.add("r1", "Ann", "one two three four five six seven eight nine ten", 1.0)
+        buffer.due(10.0)
+
+        buffer.add("r1", "Ann", "eight nine ten eleven", 11.0)
+
+        assert texts(buffer.flush()) == ["eleven"]
+
     def test_a_row_replaced_by_something_unrelated_releases_what_it_held(self):
         buffer = CaptionBuffer()
         buffer.add("region", "", "We ship on Friday", 1.0)
@@ -379,6 +436,21 @@ class TestCaptionBuffer:
         buffer.add("r1", "Ann", "Done!", 11.5)
 
         assert buffer.flush() == []
+
+
+@pytest.mark.parametrize(
+    ("before", "after"),
+    [
+        pytest.param(
+            "we ship on friday", "friday we will ship everything", id="too-few-words-in-order"
+        ),
+        pytest.param(
+            "x a b c d e f g h i", "y a b c d e f z w v", id="lost-more-than-its-last-word"
+        ),
+    ],
+)
+def test_text_that_does_not_hold_what_a_row_said_counts_as_new(before: str, after: str):
+    assert gm._cut(before.split(), after.split()) == 0
 
 
 class TestJoining:
