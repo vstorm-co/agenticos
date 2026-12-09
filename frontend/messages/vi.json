@@ -1902,6 +1902,21 @@
       "statusCancelled": "Đã huỷ",
       "statusBlocked": "Bị chặn"
     },
+    "operatorPlan": {
+      "weeklyCost": "Khoảng {cost} mỗi tuần để chạy",
+      "operation": {
+        "new": "Mới",
+        "change": "Thay đổi",
+        "reuse": "Dùng lại",
+        "remove": "Xóa"
+      },
+      "covered": "Chạy mà không hỏi lại khi bạn duyệt kế hoạch",
+      "asksAgain": "Hỏi lại trước khi chạy",
+      "receipt": "Kế hoạch đã duyệt",
+      "step": "{operation} – {kind}: {name}",
+      "reused": "Dùng lại – {kind}: {name}",
+      "actedAsYou": "Các thay đổi này được thực hiện thay bạn, theo một kế hoạch bạn đã duyệt"
+    },
     "queuedSendsAfterCurrent": "Đang chờ câu trả lời",
     "rating": {
       "unknownError": "Lỗi không xác định"
@@ -2358,6 +2373,7 @@
       "readingAcpModels": "Đang đọc các lựa chọn mô hình ACP",
       "approveAcceptImprovement": "Chấp nhận lần thử {attempt} cho {agent} ({verdict, select, better {tốt hơn} criteria_better {tốt hơn theo tiêu chí} no_change {không thay đổi} criteria_worse {kém hơn theo tiêu chí} regression {kém hơn} inconclusive {chưa có kết luận} other {chưa đo lường}}) {publish, select, yes {và xuất bản} other {dưới dạng bản nháp}}",
       "approvePublishAgent": "Xuất bản {agent}",
+      "approveProposePlan": "{covered_count}/{steps} bước sau đó chạy mà không hỏi lại",
       "approveChangeSkillVersion": "{state, select, main {Chuyển {agent} sang dòng chính của {skill}} pinned {Ghim {agent} vào {skill} v{version}} other {Chuyển {agent} sang nhánh {fork} của {skill}}}",
       "approveAcceptSkillImprovement": "{outcome, select, apply {Áp dụng skill đã cải tiến {skill}} apply_and_pin {Áp dụng skill đã cải tiến {skill} và ghim các agent có thể bị giảm chất lượng} fork_for_helped {Tạo nhánh của {skill} cho các agent được cải thiện} fork_for_chosen {Tạo nhánh của {skill} cho {agents}} catch_up {Cập nhật nhánh của {skill} theo dòng chính} other {Đưa nhánh của {skill} trở về dòng chính}}",
       "approveStartEvalRun": "Kiểm thử {agent} trên dataset {dataset} v{version}",

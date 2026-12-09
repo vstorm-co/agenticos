@@ -4,6 +4,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { CheckCircle2, XCircle } from "lucide-react";
 
 import { AgentFace } from "@/components/dashboard/agent-face";
+import { OperatorPlanProposal } from "@/components/chat/operator-plan";
 import { ApprovalDelegate } from "@/components/runs/approval-delegate";
 import { AccountBadge, ApprovalDetails } from "@/components/runs/approval-request";
 import { useActionPhrase } from "@/hooks/use-approval-action";
@@ -13,6 +14,7 @@ import { Button, SwipeToDecide } from "@/components/ui";
 import { visibleHandle } from "@/lib/asked-in-chat";
 import { approvalSummary } from "@/lib/agent-step-captions";
 import { callSummary } from "@/lib/approval-view";
+import { OPERATOR_PLAN_TOOL, readOperatorPlan } from "@/lib/operator-plan";
 import { isTableTool } from "@/lib/table-tool-calls";
 import { cn, formatDateTime, timeAgo } from "@/lib/utils";
 import type { ToolApproval } from "@/types/runs";
@@ -97,6 +99,10 @@ export function PendingApproval({
   const ago = approval.created_at ? timeAgo(approval.created_at, tTime, locale) : null;
   const channelMessage = isChannelMessage(approval);
   const summary = useCallLine(approval, !channelMessage);
+  const plan =
+    approval.tool_id === OPERATOR_PLAN_TOOL
+      ? readOperatorPlan(approval.tool_args, approval.context?.covered ?? null)
+      : null;
   // Kept for a table write whose table this approver cannot read, so the card
   // still says what it targets; replaced by the named summary when it can.
   const tableLine =
@@ -152,19 +158,23 @@ export function PendingApproval({
               </p>
             )}
             <ApprovalDelegate name={approval.subagent_name} agentId={approval.subagent_agent_id} />
-            <ApprovalDetails
-              toolName={approval.tool_id}
-              args={approval.tool_args}
-              platformCall={approval.platform_call}
-              channelMessage={channelMessage}
-              fallback={
-                tableLine !== null && (
-                  <p className="text-foreground/80 truncate text-sm" title={tableLine}>
-                    {tableLine}
-                  </p>
-                )
-              }
-            />
+            {plan !== null ? (
+              <OperatorPlanProposal plan={plan} />
+            ) : (
+              <ApprovalDetails
+                toolName={approval.tool_id}
+                args={approval.tool_args}
+                platformCall={approval.platform_call}
+                channelMessage={channelMessage}
+                fallback={
+                  tableLine !== null && (
+                    <p className="text-foreground/80 truncate text-sm" title={tableLine}>
+                      {tableLine}
+                    </p>
+                  )
+                }
+              />
+            )}
           </div>
           <div
             data-approval-actions

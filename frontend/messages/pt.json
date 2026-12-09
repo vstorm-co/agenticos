@@ -1929,6 +1929,21 @@
       "statusCancelled": "Cancelado",
       "statusBlocked": "Bloqueado"
     },
+    "operatorPlan": {
+      "weeklyCost": "Cerca de {cost} por semana para executar",
+      "operation": {
+        "new": "Novo",
+        "change": "Alteração",
+        "reuse": "Reutilização",
+        "remove": "Remoção"
+      },
+      "covered": "Executa sem perguntar depois de aprovar o plano",
+      "asksAgain": "Pergunta de novo antes de executar",
+      "receipt": "Plano aprovado",
+      "step": "{operation} – {kind}: {name}",
+      "reused": "Reutilizado – {kind}: {name}",
+      "actedAsYou": "Estas alterações foram feitas em seu nome, com o plano que aprovou"
+    },
     "queuedSendsAfterCurrent": "Aguardando a resposta",
     "rating": {
       "unknownError": "Erro desconhecido"
@@ -2383,6 +2398,7 @@
       "readingAcpModels": "Lendo opções de modelo ACP",
       "approveAcceptImprovement": "Aceitar a tentativa {attempt} para {agent} ({verdict, select, better {melhor} criteria_better {melhor nos critérios} no_change {sem mudança} criteria_worse {pior nos critérios} regression {pior} inconclusive {inconclusiva} other {não medida}}) {publish, select, yes {e publicá-la} other {como rascunho}}",
       "approvePublishAgent": "Publicar {agent}",
+      "approveProposePlan": "{covered_count} de {steps} passos executam depois sem perguntar de novo",
       "approveChangeSkillVersion": "{state, select, main {Mover {agent} para a linha principal de {skill}} pinned {Fixar {agent} em {skill} v{version}} other {Mover {agent} para o fork {fork} de {skill}}}",
       "approveAcceptSkillImprovement": "{outcome, select, apply {Aplicar o skill melhorado {skill}} apply_and_pin {Aplicar o skill melhorado {skill} e fixar os agents que ele prejudicaria} fork_for_helped {Criar um fork de {skill} para os agents que ele ajudou} fork_for_chosen {Criar um fork de {skill} para: {agents}} catch_up {Atualizar o fork de {skill} com a main} other {Devolver o fork de {skill} à main}}",
       "approveStartEvalRun": "Testar {agent} no dataset {dataset} v{version}",

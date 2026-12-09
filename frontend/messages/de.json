@@ -1925,6 +1925,21 @@
       "statusCancelled": "Abgebrochen",
       "statusBlocked": "Blockiert"
     },
+    "operatorPlan": {
+      "weeklyCost": "Etwa {cost} pro Woche im Betrieb",
+      "operation": {
+        "new": "Neu",
+        "change": "Änderung",
+        "reuse": "Wiederverwendet",
+        "remove": "Entfernen"
+      },
+      "covered": "Läuft ohne Nachfrage, sobald Sie den Plan freigeben",
+      "asksAgain": "Fragt vor der Ausführung erneut",
+      "receipt": "Freigegebener Plan",
+      "step": "{operation} – {kind}: {name}",
+      "reused": "Wiederverwendet – {kind}: {name}",
+      "actedAsYou": "Diese Änderungen liefen in Ihrem Namen, mit dem einen freigegebenen Plan"
+    },
     "queuedSendsAfterCurrent": "Wartet auf die Antwort",
     "rating": {
       "unknownError": "Unbekannter Fehler"
@@ -2381,6 +2396,7 @@
       "readingAcpModels": "ACP-Modellauswahl wird gelesen",
       "approveAcceptImprovement": "Versuch {attempt} für {agent} übernehmen ({verdict, select, better {besser} criteria_better {besser nach Kriterien} no_change {keine Änderung} criteria_worse {schlechter nach Kriterien} regression {schlechter} inconclusive {nicht eindeutig} other {nicht gemessen}}) {publish, select, yes {und veröffentlichen} other {als Entwurf}}",
       "approvePublishAgent": "{agent} veröffentlichen",
+      "approveProposePlan": "{covered_count} von {steps} Schritten laufen danach ohne erneute Nachfrage",
       "approveChangeSkillVersion": "{state, select, main {{agent} auf die Hauptlinie von {skill} setzen} pinned {{agent} an {skill} v{version} heften} other {{agent} auf den Fork {fork} von {skill} setzen}}",
       "approveAcceptSkillImprovement": "{outcome, select, apply {Die verbesserte Skill {skill} anwenden} apply_and_pin {Die verbesserte Skill {skill} anwenden und die Agenten anheften, denen sie schaden würde} fork_for_helped {Einen Fork von {skill} für die Agenten anlegen, denen sie half} fork_for_chosen {Einen Fork von {skill} anlegen für: {agents}} catch_up {Den Fork von {skill} auf den Stand von main bringen} other {Den Fork von {skill} zu main zurückführen}}",
       "approveStartEvalRun": "{agent} mit dem Dataset {dataset} v{version} testen",

@@ -238,3 +238,23 @@ async def test_an_unjudged_attempt_has_no_verdict(monkeypatch: pytest.MonkeyPatc
         "agenticos_accept_improvement",
         {"agent_id": str(AGENT), "session_id": str(uuid.uuid4()), "attempt": 1, "publish": False},
     ) == {"agent": "Support", "attempt": "1", "verdict": "", "publish": "no"}
+
+
+async def test_a_plan_names_the_steps_its_approval_will_stand_in_for() -> None:
+    step = {"kind": "routine", "name": "Digest", "operation": "new"}
+    plan = {
+        "title": "Vendor review",
+        "steps": [
+            {**step, "tool": "create_routine", "arguments": {"prompt": "Digest"}},
+            {**step, "tool": "publish_agent", "arguments": {"agent_id": str(AGENT)}},
+            {**step, "tool": "create_watch", "arguments": None},
+            {**step, "tool": "create_virtual_table_view", "arguments": {"name": "Board"}},
+        ],
+    }
+    assert await _describe("agenticos_propose_plan", {"plan": plan}) == {
+        "title": "Vendor review",
+        "steps": "4",
+        "covered_count": "2",
+        "covered": "1 4",
+    }
+    assert await _describe("agenticos_propose_plan", {"plan": {"title": "x", "steps": []}}) is None

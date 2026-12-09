@@ -1902,6 +1902,21 @@
       "statusCancelled": "Скасовано",
       "statusBlocked": "Заблоковано"
     },
+    "operatorPlan": {
+      "weeklyCost": "Близько {cost} на тиждень роботи",
+      "operation": {
+        "new": "Нове",
+        "change": "Зміна",
+        "reuse": "Повторне використання",
+        "remove": "Видалення"
+      },
+      "covered": "Виконається без запиту, щойно ви затвердите план",
+      "asksAgain": "Запитає знову перед виконанням",
+      "receipt": "Затверджений план",
+      "step": "{operation} – {kind}: {name}",
+      "reused": "Використано наявне – {kind}: {name}",
+      "actedAsYou": "Ці зміни виконано від вашого імені за одним затвердженим планом"
+    },
     "queuedSendsAfterCurrent": "Очікування на відповідь",
     "rating": {
       "unknownError": "Невідома помилка"
@@ -2356,6 +2371,7 @@
       "readingAcpModels": "Читання вибору моделі ACP",
       "approveAcceptImprovement": "Прийняти спробу {attempt} для {agent} ({verdict, select, better {краще} criteria_better {краще за критеріями} no_change {без змін} criteria_worse {гірше за критеріями} regression {гірше} inconclusive {немає однозначного висновку} other {не оцінено}}) {publish, select, yes {й опублікувати її} other {як чернетку}}",
       "approvePublishAgent": "Опублікувати {agent}",
+      "approveProposePlan": "{covered_count} з {steps} кроків потім виконаються без повторного запиту",
       "approveChangeSkillVersion": "{state, select, main {Перевести {agent} на основну гілку {skill}} pinned {Закріпити {agent} за {skill} v{version}} other {Перевести {agent} на відгалуження {fork} навички {skill}}}",
       "approveAcceptSkillImprovement": "{outcome, select, apply {Застосувати покращену навичку {skill}} apply_and_pin {Застосувати покращену навичку {skill} і закріпити версії для агентів, яким вона зашкодить} fork_for_helped {Створити відгалуження {skill} для агентів, яким вона допомогла} fork_for_chosen {Створити відгалуження {skill} для {agents}} catch_up {Оновити відгалуження {skill} до стану основної гілки} other {Повернути відгалуження {skill} до основної гілки}}",
       "approveStartEvalRun": "Перевірити {agent} на наборі даних {dataset} v{version}",

@@ -122,6 +122,38 @@ describe("PendingApproval - a request a person reads", () => {
     expect(screen.getAllByText("channel-name")).toHaveLength(1);
   });
 
+  it("shows an operator's plan in the queue as its steps, and a call it covered as such", () => {
+    inIntl(
+      <PendingApproval
+        approval={approval({
+          tool_id: "agenticos_propose_plan",
+          platform_call: true,
+          tool_args: {
+            plan: {
+              title: "Vendor review",
+              steps: [
+                { kind: "routine", name: "Digest", operation: "new", tool: "create_routine" },
+              ],
+            },
+          },
+          context: { title: "Vendor review", steps: "1", covered_count: "0", covered: "" },
+        })}
+        deciding={false}
+        onDecide={vi.fn()}
+      />,
+    );
+    expect(screen.getByText("Vendor review")).toBeVisible();
+    expect(screen.getByText("Asks again when it runs")).toBeVisible();
+
+    inIntl(
+      <DecidedApproval
+        approval={approval({ status: "approved", decided_via: "plan", plan_approval_id: "ap-0" })}
+        onOpenRun={vi.fn()}
+      />,
+    );
+    expect(screen.getByText("approved with the plan")).toBeVisible();
+  });
+
   it("says who wants to do what, and opens the run it belongs to", async () => {
     const onOpenRun = vi.fn();
     inIntl(

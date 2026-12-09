@@ -1929,6 +1929,21 @@
       "statusCancelled": "Geannuleerd",
       "statusBlocked": "Geblokkeerd"
     },
+    "operatorPlan": {
+      "weeklyCost": "Ongeveer {cost} per week om te draaien",
+      "operation": {
+        "new": "Nieuw",
+        "change": "Wijziging",
+        "reuse": "Hergebruik",
+        "remove": "Verwijderen"
+      },
+      "covered": "Loopt zonder te vragen zodra u het plan goedkeurt",
+      "asksAgain": "Vraagt opnieuw voordat het loopt",
+      "receipt": "Goedgekeurd plan",
+      "step": "{operation} – {kind}: {name}",
+      "reused": "Hergebruikt – {kind}: {name}",
+      "actedAsYou": "Deze wijzigingen liepen namens u, onder het ene plan dat u goedkeurde"
+    },
     "queuedSendsAfterCurrent": "Wacht op het antwoord",
     "rating": {
       "unknownError": "Onbekende fout"
@@ -2383,6 +2398,7 @@
       "readingAcpModels": "ACP-modelkeuzes lezen",
       "approveAcceptImprovement": "Poging {attempt} voor {agent} accepteren ({verdict, select, better {beter} criteria_better {beter op criteria} no_change {geen verandering} criteria_worse {slechter op criteria} regression {slechter} inconclusive {onbeslist} other {niet gemeten}}) {publish, select, yes {en publiceren} other {als concept}}",
       "approvePublishAgent": "{agent} publiceren",
+      "approveProposePlan": "{covered_count} van {steps} stappen lopen daarna zonder opnieuw te vragen",
       "approveChangeSkillVersion": "{state, select, main {{agent} naar de hoofdlijn van {skill} zetten} pinned {{agent} vastzetten op {skill} v{version}} other {{agent} naar de fork {fork} van {skill} zetten}}",
       "approveAcceptSkillImprovement": "{outcome, select, apply {De verbeterde skill {skill} toepassen} apply_and_pin {De verbeterde skill {skill} toepassen en de agents vastzetten die hij zou schaden} fork_for_helped {Een fork van {skill} maken voor de agents die hij hielp} fork_for_chosen {Een fork van {skill} maken voor: {agents}} catch_up {De fork van {skill} bijwerken met main} other {De fork van {skill} terugzetten naar main}}",
       "approveStartEvalRun": "{agent} testen op de dataset {dataset} v{version}",

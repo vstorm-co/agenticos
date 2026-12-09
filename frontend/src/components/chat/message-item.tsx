@@ -63,6 +63,7 @@ import { publishedApps, PublishedArtifactResult } from "./tool-results/artifact"
 import { writtenRoutines, RoutineResult } from "./tool-results/routine";
 import { writtenWatches, WatchResult } from "./tool-results/watch";
 
+import { TurnOperatorPlan } from "./operator-plan";
 import { PlatformObjects } from "./tool-results/platform-objects";
 
 import { TurnFiles } from "./turn-files";
@@ -431,6 +432,9 @@ export const MessageItem = memo(function MessageItem({
           />
         )}
 
+        {!isUser && (
+          <TurnOperatorPlan calls={toolCallsOf(message)} live={Boolean(message.isStreaming)} />
+        )}
         {!isUser && <PlatformObjects calls={toolCallsOf(message)} />}
 
         {!isUser && routines.length > 0 && (
