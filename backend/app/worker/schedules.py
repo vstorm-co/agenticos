@@ -138,6 +138,8 @@ SCHEDULES: tuple[Schedule, ...] = (
     Schedule("send-diagnostics", jobs.SEND_DIAGNOSTICS, _HOUR),
     Schedule("proactive-sweep", jobs.PROACTIVE_SWEEP, _HOUR),
     Schedule("expire-approvals", jobs.EXPIRE_APPROVALS, _HOUR),
+    # Each member's weekly housekeeping digest, on Monday morning in their own time zone.
+    Schedule("send-housekeeping-digests", jobs.PLAN_HOUSEKEEPING_DIGESTS, _HOUR),
     Schedule("expire-invitations", jobs.EXPIRE_INVITATIONS, _HOUR),
     # Spent refresh tokens are kept only as long as a session may live.
     Schedule("sweep-refresh-history", jobs.SWEEP_REFRESH_HISTORY, _HOUR),

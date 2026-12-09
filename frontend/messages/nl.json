@@ -9237,6 +9237,8 @@
       "prefMcpServerRecoveredTrigger": "Een server die niet meer antwoordde, is terug, en agents die eraan zijn gekoppeld, hebben zijn tools weer.",
       "prefHousekeepingPausePlanned": "Geplande pauzes door opruimen",
       "prefHousekeepingPausePlannedTrigger": "Een routine of kennisbank waarvoor je verantwoordelijk bent, wordt over een week gepauzeerd omdat niemand hem gebruikt.",
+      "prefHousekeepingDigest": "Wekelijks opruimoverzicht",
+      "prefHousekeepingDigestTrigger": "Elke maandagochtend: wat je kunt opruimen omdat niemand het gebruikt, en wat dat zou besparen.",
       "prefArtifactShareRequested": "Verzoeken over pagina's",
       "prefArtifactShareRequestedTrigger": "Iemand vraagt een pagina waarvan jij eigenaar bent te openen of te delen, of wijzigt de gegevens die ze toont.",
       "agentContext": {
@@ -12721,6 +12723,8 @@
       "mcpServerDown": "De MCP-server {server} antwoordt niet meer. Agents die eraan zijn gekoppeld, draaien zonder zijn tools tot hij terug is.",
       "mcpServerRecovered": "De MCP-server {server} antwoordt weer.",
       "housekeepingPausePlanned": "{kind, select, routine {Opruimen pauzeert de routine ‘{name}’ op {day}: niemand heeft de uitvoer gelezen in {days, plural, one {# dag} other {# dagen}}.} other {Opruimen pauzeert de geplande synchronisaties van ‘{name}’ op {day}: niemand heeft hem doorzocht in {days, plural, one {# dag} other {# dagen}}.}}",
+      "housekeepingDigest": "Opruimen: {count, plural, one {# item} other {# items}} om te bekijken in {org}{priced, select, yes {, ongeveer {saving} per maand} other {}}.",
+      "housekeepingDigestOrg": "Opruimen: {count, plural, one {# item} other {# items}} om naar te kijken in heel {org}{priced, select, yes {, ongeveer {saving} per maand} other {}}.",
       "verdict": {
         "passed": "geslaagd",
         "failed": "mislukt",

@@ -1,5 +1,5 @@
 ---
-source_sha: "c69e6d80ea76"
+source_sha: "5086cd4d27aa"
 ---
 
 # Governance { #governance }
@@ -2317,7 +2317,8 @@ hat, die Ingestion eines Dokuments, die
 **scheitert**, die eigene Gesamtzahl eines Konnektor-Laufs, und die eigene
 Ankündigung eines App-Admins - `POST /admin/announcements`, noch keine
 Console-Seite - adressiert nach Organisation und, optional, nach Rolle, und
-beschränkt auf einen oder beide Kanäle.
+beschränkt auf einen oder beide Kanäle. Auch die wöchentliche
+[Aufräum-Übersicht](#housekeeping-digest) kommt dort an.
 
 Ein Dokument, das sauber indexiert wurde, schreibt nichts, und das ist Absicht.
 Früher schrieb es je eine Zeile, was im Normalfall - ein Ordner Dateien, auf
@@ -3291,6 +3292,29 @@ Platz auf der Seite ein; **Customize** und der Katalog zeigen sie weiterhin.
 Der erste Vorschlag, der Sie erreicht, kommt mit einer einzeiligen Erklärung.
 **Verstanden** blendet sie dauerhaft aus, für Sie in dieser Organisation, auf
 jedem Gerät.
+
+### Wöchentliche Übersicht { #housekeeping-digest }
+
+Jeden Montag ab 08:00 in der eigenen Zeitzone eines Mitglieds, oder in UTC, wenn
+es keine eingestellt hat, schickt ihm das Aufräumen eine Übersicht in den
+Posteingang und per E-Mail. Sie sagt, wie viele Ressourcen auf seine Prüfung
+warten und, wenn ihm Beträge angezeigt werden, was das im Monat sparen würde.
+Sie nennt die fünf, die sich zuerst lohnen, mit dem Grund für jede, und zählt
+den Rest nach Art. Jede Art verlinkt den Filter **Zu prüfen** ihres Tabs. Was
+es mit **Später erinnern** zurückgestellt hat, fehlt.
+
+Besitzer und Admins bekommen auch den Teil der Organisation: Vorschläge nach Art
+in der ganzen Organisation, die mögliche Gesamtersparnis und wie viele
+Behalten-Entscheidungen in den nächsten sieben Tagen enden. Persönliche
+Vorschläge, etwa die Beobachtung eines anderen Mitglieds, werden dort gezählt,
+aber nicht genannt. Ein Mitglied ohne etwas zu prüfen bekommt keine Übersicht.
+Ein Besitzer oder Admin bekommt eine, wenn der Teil der Organisation etwas
+enthält.
+
+Ein Mitglied bekommt pro Woche eine Übersicht aus jeder Organisation, der es
+angehört. Die E-Mail ist auf Englisch; die Zeile im Posteingang in der Sprache
+des Mitglieds. Jeden Kanal schalten Sie unter **Einstellungen →
+Benachrichtigungen → Wöchentliche Aufräum-Übersicht** ab.
 
 ## Was all das nicht abdeckt { #what-none-of-this-covers }
 

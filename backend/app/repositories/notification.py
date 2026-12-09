@@ -46,6 +46,26 @@ async def insert_notification_if_new(db: AsyncSession, notification: Notificatio
     return result.first() is not None
 
 
+async def recipients_with_occurrences(
+    db: AsyncSession,
+    *,
+    event_type: str,
+    recipient_ids: list[uuid.UUID],
+    occurrence_ids: list[str],
+) -> set[tuple[uuid.UUID, str]]:
+    """Which `(recipient, occurrence)` pairs of `event_type` already have a row."""
+    if not recipient_ids:
+        return set()
+    result = await db.execute(
+        select(Notification.recipient_user_id, Notification.occurrence_id).where(
+            Notification.recipient_user_id.in_(recipient_ids),
+            Notification.event_type == event_type,
+            Notification.occurrence_id.in_(occurrence_ids),
+        )
+    )
+    return {(row[0], row[1]) for row in result.all()}
+
+
 async def insert_delivery(
     db: AsyncSession, *, notification_id: uuid.UUID, channel: str, route_id: uuid.UUID | None = None
 ) -> NotificationDelivery:

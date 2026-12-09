@@ -101,6 +101,7 @@ from app.repositories import user as user_repo
 from app.repositories import watch as watch_repo
 from app.schemas.change_event import ChangeEvent
 from app.schemas.eval_suite import EvalSuiteSummary, ThresholdReason
+from app.schemas.housekeeping import HousekeepingDigest, HousekeepingDigestOrganization
 from app.schemas.improvement import NextStepBlocked
 from app.schemas.notification import CriterionSources, MovedCriterion
 from app.services.access import member_context
@@ -2141,6 +2142,94 @@ class NotificationService:
             ):
                 allowed.add(user_id)
         return allowed
+
+    async def housekeeping_digest(
+        self,
+        digest: HousekeepingDigest,
+        *,
+        organization_id: UUID,
+        recipient_id: UUID,
+        occurrence_id: str,
+    ) -> bool:
+        """One member's weekly housekeeping digest, in the inbox and by email.
+
+        Worded by what is the reader's own to review, and by the organization's part
+        when nothing is. Returns whether a row was written; this week's occurrence
+        already written for the reader writes nothing.
+        """
+        organization = digest.organization or HousekeepingDigestOrganization(
+            count=0, estimated_monthly_usd=None, types=[], keeps_expiring=0
+        )
+        personal = digest.count > 0 or digest.organization is None
+        if personal:
+            count, saving = digest.count, digest.estimated_monthly_usd
+        else:
+            count = organization.count + organization.keeps_expiring
+            saving = organization.estimated_monthly_usd
+        quote = await CurrencyService(self.db).reporting_quote(organization_id)
+
+        def url(path: str) -> str:
+            return absolute_context_url(self._link(path, organization_id))
+
+        def amount(usd: Decimal | None) -> str:
+            return CurrencyService.amount(quote, usd) if usd is not None else ""
+
+        def things_to(number: int) -> str:
+            return f"{number} {'thing' if number == 1 else 'things'}" if number else ""
+
+        summary = (
+            f"Housekeeping: {things_to(count)} to review in {digest.organization_name}"
+            if personal
+            else f"Housekeeping: {things_to(count)} to look at across {digest.organization_name}"
+        )
+        dashboard = self._link("/dashboard", organization_id)
+        written = await self._center.write(
+            recipients=[recipient_id],
+            event_type=NotificationEventType.HOUSEKEEPING_DIGEST,
+            occurrence_id=occurrence_id,
+            summary=summary,
+            context_url=dashboard,
+            render_context={
+                "reporting_quote": quote.model_dump(mode="json"),
+                "wording": "housekeeping_digest" if personal else "housekeeping_digest_org",
+                "org_name": digest.organization_name,
+                "count": count,
+                **({"saving": f"{saving:.2f}"} if saving is not None else {}),
+                "personal_phrase": things_to(digest.count),
+                "org_phrase": things_to(organization.count),
+                "reported_saving": amount(digest.estimated_monthly_usd),
+                "amounts": digest.estimated_monthly_usd is not None
+                or any(item.estimated_monthly_usd is not None for item in digest.items),
+                "items": [
+                    {
+                        "resource_type": item.resource_type,
+                        "resource_id": str(item.resource_id),
+                        "name": item.name,
+                        "reason": item.reason,
+                        "item_saving": amount(item.estimated_monthly_usd),
+                    }
+                    for item in digest.items
+                ],
+                "types": [
+                    {"label": kind.label, "count": kind.count, "url": url(kind.path)}
+                    for kind in digest.types
+                ],
+                "organization": digest.organization is not None,
+                "org_count": organization.count,
+                "org_saving": amount(organization.estimated_monthly_usd),
+                "org_types": [
+                    {"label": kind.label, "count": kind.count, "org_url": url(kind.path)}
+                    for kind in organization.types
+                ],
+                "keeps_expiring": organization.keeps_expiring,
+                "dashboard_url": absolute_context_url(dashboard),
+                "app_name": settings.PROJECT_NAME,
+            },
+            organization_id=organization_id,
+            channels={NotificationChannel.IN_APP, NotificationChannel.EMAIL},
+            use_savepoint=True,
+        )
+        return bool(written)
 
     async def mcp_server_down(
         self, connection: McpConnection, *, organization_id: UUID, since: datetime

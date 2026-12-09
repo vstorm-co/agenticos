@@ -5,6 +5,9 @@ import de from "../../messages/de.json";
 import en from "../../messages/en.json";
 import pl from "../../messages/pl.json";
 import tr from "../../messages/tr.json";
+import uk from "../../messages/uk.json";
+import pt from "../../messages/pt.json";
+import vi from "../../messages/vi.json";
 import fr from "../../messages/fr.json";
 import nl from "../../messages/nl.json";
 import type { Translate } from "@/lib/agent-step-captions";
@@ -241,6 +244,25 @@ describe("wordedSummary", () => {
     );
   });
 
+  it("words the weekly housekeeping digest, with an amount only when one was kept", () => {
+    expect(
+      say({ wording: "housekeeping_digest", org_name: "Acme", count: "4", saving: "12.5" }),
+    ).toBe("Housekeeping: 4 things to review in Acme, about $12.50 a month.");
+    expect(say({ wording: "housekeeping_digest", org_name: "Acme", count: "1" })).toBe(
+      "Housekeeping: 1 thing to review in Acme.",
+    );
+    expect(say({ wording: "housekeeping_digest_org", org_name: "Acme", count: "2" })).toBe(
+      "Housekeeping: 2 things to look at across Acme.",
+    );
+    expect(
+      wordedSummary(
+        { wording: "housekeeping_digest", org_name: "Acme", count: "3", saving: "10" },
+        polish,
+        (value) => `${value} zł`,
+      ),
+    ).toBe("Porządki: 3 rzeczy do przejrzenia w Acme, około 10 zł miesięcznie.");
+  });
+
   it("words MCP servers going down and coming back", () => {
     expect(say({ wording: "mcp_server_down", server_name: "Linear" })).toContain(
       "The MCP server Linear stopped answering.",
@@ -416,6 +438,8 @@ describe("every locale", () => {
       days: "31",
       due_on: "2026-12-15",
     },
+    { wording: "housekeeping_digest", org_name: "Acme", count: "2", saving: "3" },
+    { wording: "housekeeping_digest_org", org_name: "Acme", count: "1" },
     { wording: "shared_change_applied", kind: "context", name: "FAQ", agent_name: "Clerk" },
     { wording: "background_task_paused", kind: "k", organization_name: "Acme", reason: "r" },
     {
@@ -446,6 +470,9 @@ describe("every locale", () => {
     ["tr", tr],
     ["fr", fr],
     ["nl", nl],
+    ["uk", uk],
+    ["pt", pt],
+    ["vi", vi],
   ])("%s words each sentence without falling back to its key", (locale, messages) => {
     const t = translator(locale, { ...en, ...messages });
     for (const row of rows) {

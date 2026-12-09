@@ -2050,7 +2050,8 @@ proposals the [proactive work](#proactive-work) made for a person, a
 document's ingestion **failing**, a connector sync's own whole-attempt figure, and an app
 admin's own broadcast - `POST /admin/announcements`, not yet a console page -
 addressed by organization and, optionally, role, and restricted to one or both
-channels.
+channels. The weekly [housekeeping digest](#housekeeping-digest) arrives there
+too.
 
 A document that indexed cleanly writes nothing, and that is deliberate. It used
 to write a row each, which in the ordinary case - a folder of files added at
@@ -2914,6 +2915,26 @@ and the catalog still show it.
 
 The first suggestion that reaches you comes with a one-line explanation. **Got
 it** hides it for good, for you in this organization, on every device.
+
+### Weekly digest { #housekeeping-digest }
+
+Every Monday from 08:00 in each member's own time zone, or UTC when they have
+not set one, housekeeping sends them a digest in the inbox and by email. It
+says how many resources wait for their review and, when amounts are shown to
+them, what that would save each month. It names the five worth acting on
+first, with the reason for each, and counts the rest by type. Each type links
+to its tab's **To review** filter. What they chose **Remind me later** for is
+left out.
+
+Owners and admins also get the organization's part: suggestions by type across
+the whole organization, the total possible saving, and how many Keeps end in
+the next seven days. Personal suggestions, such as another member's watch, are
+counted there but not named. A member with nothing to review gets no digest.
+An owner or admin gets one when the organization's part has something in it.
+
+A member gets one digest a week from each organization they belong to. The
+email is in English; the inbox row is in the member's language. Switch either
+channel off at **Settings → Notifications → Weekly housekeeping digest**.
 
 ## What none of this covers
 

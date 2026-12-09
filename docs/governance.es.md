@@ -1,5 +1,5 @@
 ---
-source_sha: "c69e6d80ea76"
+source_sha: "5086cd4d27aa"
 ---
 
 # Governance { #governance }
@@ -2192,7 +2192,8 @@ para el propietario del agent, la ingesta de un documento que **falla**, la cifr
 ciclo completo de sincronización de un conector, y el propio
 anuncio de un app admin - `POST /admin/announcements`, todavía sin página en
 la consola - dirigido por organización y, opcionalmente, por rol, y
-restringido a uno o ambos canales.
+restringido a uno o ambos canales. También llega allí el [resumen semanal de
+housekeeping](#housekeeping-digest).
 
 Llegan también las propuestas que el [trabajo por iniciativa
 propia](#proactive-work) hizo para una persona.
@@ -3111,6 +3112,28 @@ ocupa espacio en la página; **Customize** y el catálogo la siguen mostrando.
 La primera sugerencia que le llega trae una explicación de una línea. **Got
 it** la oculta para siempre, para usted en esta organización, en cualquier
 dispositivo.
+
+### Resumen semanal { #housekeeping-digest }
+
+Cada lunes desde las 08:00 en la zona horaria de cada miembro, o en UTC si no ha
+fijado ninguna, housekeeping le envía un resumen en el buzón y por correo. Dice
+cuántos recursos esperan su revisión y, cuando se le muestran importes, cuánto
+ahorraría eso al mes. Nombra los cinco que conviene atender primero, con el
+motivo de cada uno, y cuenta el resto por tipo. Cada tipo enlaza con el filtro
+**To review** de su pestaña. Lo que pospuso con **Remind me later** queda
+fuera.
+
+Los propietarios y administradores reciben también la parte de la organización:
+sugerencias por tipo en toda la organización, el ahorro total posible y cuántos
+Keep terminan en los próximos siete días. Las sugerencias personales, como la
+vigilancia de otro miembro, se cuentan allí pero no se nombran. Un miembro sin
+nada que revisar no recibe resumen. Un propietario o administrador lo recibe
+cuando la parte de la organización tiene algo.
+
+Un miembro recibe un resumen por semana de cada organización a la que
+pertenece. El correo está en inglés; la fila del buzón, en el idioma del
+miembro. Desactive cualquiera de los dos canales en **Settings → Notifications
+→ Weekly housekeeping digest**.
 
 ## Lo que nada de esto cubre { #what-none-of-this-covers }
 

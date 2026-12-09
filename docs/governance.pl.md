@@ -1,5 +1,5 @@
 ---
-source_sha: "c69e6d80ea76"
+source_sha: "5086cd4d27aa"
 ---
 
 # Governance { #governance }
@@ -2177,7 +2177,8 @@ inicjatywy](#proactive-work) przygotowała dla osoby, **błąd** ingestii dokume
 konektora oraz własne ogłoszenie administratora aplikacji -
 `POST /admin/announcements`, jeszcze bez strony w konsoli - adresowane do
 organizacji i, opcjonalnie, do roli, oraz ograniczone do jednego albo obu
-kanałów.
+kanałów. Trafia tam też cotygodniowe [podsumowanie
+porządków](#housekeeping-digest).
 
 Dokument, który zaindeksował się czysto, nie zapisuje nic, i to jest celowe.
 Kiedyś zapisywał wiersz na dokument, co w zwykłym przypadku - folder plików
@@ -3080,6 +3081,28 @@ katalog nadal ją pokazują.
 Pierwsza podpowiedź, która do Ciebie trafi, ma jednozdaniowe wyjaśnienie.
 **Rozumiem** ukrywa je na dobre - dla Ciebie w tej organizacji, na każdym
 urządzeniu.
+
+### Cotygodniowe podsumowanie { #housekeeping-digest }
+
+W każdy poniedziałek od 08:00 w strefie czasowej członka, albo w UTC, gdy jej
+nie ustawił, porządki wysyłają mu podsumowanie w skrzynce i e-mailem. Mówi, ile
+zasobów czeka na jego przegląd i, gdy kwoty są dla niego widoczne, ile by to
+oszczędziło miesięcznie. Wymienia pięć, którymi warto zająć się najpierw, z
+powodem przy każdym, a resztę liczy według rodzaju. Każdy rodzaj prowadzi do
+filtra **Do przejrzenia** na swojej karcie. Pomija to, dla czego wybrał
+**Przypomnij później**.
+
+Właściciele i administratorzy dostają też część organizacji: podpowiedzi według
+rodzaju w całej organizacji, łączną możliwą oszczędność i liczbę decyzji
+Zachowaj, które kończą się w ciągu siedmiu dni. Osobiste podpowiedzi, jak
+obserwacja innego członka, są tam liczone, ale nie nazwane. Członek, który nie
+ma nic do przejrzenia, nie dostaje podsumowania. Właściciel lub administrator
+dostaje je, gdy część organizacji coś zawiera.
+
+Członek dostaje jedno podsumowanie tygodniowo z każdej organizacji, do której
+należy. E-mail jest po angielsku; wiersz w skrzynce jest w języku członka. Każdy
+kanał wyłączysz w **Ustawienia → Powiadomienia → Cotygodniowe podsumowanie
+porządków**.
 
 ## Czego nic z tego nie obejmuje { #what-none-of-this-covers }
 

@@ -9314,6 +9314,8 @@
       "prefMcpServerRecoveredTrigger": "Một máy chủ đã ngừng phản hồi nay đã hoạt động lại, và các agent gắn với nó có lại các công cụ của nó.",
       "prefHousekeepingPausePlanned": "Các lần tạm dừng do dọn dẹp lên lịch",
       "prefHousekeepingPausePlannedTrigger": "Một tác vụ định kỳ hoặc cơ sở tri thức bạn chịu trách nhiệm sẽ bị tạm dừng sau một tuần vì không ai dùng nó.",
+      "prefHousekeepingDigest": "Tóm tắt dọn dẹp hằng tuần",
+      "prefHousekeepingDigestTrigger": "Mỗi sáng thứ Hai: những gì bạn có thể dọn dẹp vì không ai dùng, và khoản tiết kiệm có được.",
       "prefArtifactShareRequested": "Yêu cầu về trang",
       "prefArtifactShareRequestedTrigger": "Có người yêu cầu mở hoặc chia sẻ một trang bạn sở hữu, hoặc thay đổi dữ liệu mà nó hiển thị.",
       "agentContext": {
@@ -12798,6 +12800,8 @@
       "mcpServerDown": "MCP server {server} đã ngừng phản hồi. Các agent gắn với nó sẽ chạy mà không có công cụ của nó cho đến khi nó hoạt động lại.",
       "mcpServerRecovered": "MCP server {server} đã phản hồi trở lại.",
       "housekeepingPausePlanned": "{kind, select, routine {Dọn dẹp sẽ tạm dừng tác vụ định kỳ “{name}” vào {day}: không ai đọc kết quả của nó trong {days, plural, other {# ngày}}.} other {Dọn dẹp sẽ tạm dừng các lần đồng bộ theo lịch của “{name}” vào {day}: không ai tìm kiếm trong nó trong {days, plural, other {# ngày}}.}}",
+      "housekeepingDigest": "Dọn dẹp: {count, plural, other {# mục}} cần xem lại trong {org}{priced, select, yes {, khoảng {saving} mỗi tháng} other {}}.",
+      "housekeepingDigestOrg": "Dọn dẹp: {count, plural, other {# mục}} cần xem trong toàn bộ tổ chức {org}{priced, select, yes {, khoảng {saving} mỗi tháng} other {}}.",
       "verdict": {
         "passed": "đạt",
         "failed": "thất bại",

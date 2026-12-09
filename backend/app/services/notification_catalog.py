@@ -43,6 +43,7 @@ class ContentGate(enum.Enum):
     CHANNELS_MANAGE = "channels_manage"
     IMPROVEMENT_CRITERIA = "improvement_criteria"
     HOUSEKEEPING_RESOURCE = "housekeeping_resource"
+    HOUSEKEEPING_DIGEST = "housekeeping_digest"
 
 
 # Decision 1's "Content gated on" column, read by event type. A row with no
@@ -84,6 +85,9 @@ CONTENT_GATE: dict[NotificationEventType, ContentGate] = {
     # Names a routine or a base and offers to keep it: only someone who may still act
     # on that resource, by housekeeping's own rule, is shown the row.
     NotificationEventType.HOUSEKEEPING_PAUSE_PLANNED: ContentGate.HOUSEKEEPING_RESOURCE,
+    # Names resources, and for owners and admins the organization's part and amounts:
+    # shown only while the reader still holds the standing it was written for.
+    NotificationEventType.HOUSEKEEPING_DIGEST: ContentGate.HOUSEKEEPING_DIGEST,
 }
 
 # `security_event`, `configuration_changed` and `background_task_paused` bypass
