@@ -74,6 +74,7 @@ from app.schemas.virtual_table import (
     RecordCreate,
     RecordExists,
     RecordExportQuery,
+    RecordLinkedFrom,
     RecordList,
     RecordQuery,
     RecordRead,
@@ -581,6 +582,21 @@ async def restore_record_revision(
     """
     written = await service.restore_revision(ctx, table_id, record_id, revision, data)
     return answer(response, written)
+
+
+@router.get(
+    "/{table_id}/records/{record_id}/linked-from",
+    response_model=RecordLinkedFrom,
+    responses=_REFUSALS,
+)
+async def record_linked_from(
+    table_id: UUID, record_id: UUID, service: VirtualTableSvc, ctx: Auth
+) -> Any:
+    """What points at a record: up to 50 records that link to it, and the projects holding its table.
+
+    Only records of tables the caller can view and projects they can open are listed.
+    """
+    return await service.linked_from(ctx, table_id, record_id)
 
 
 _COMMENT_REFUSALS: dict[int | str, dict[str, Any]] = {

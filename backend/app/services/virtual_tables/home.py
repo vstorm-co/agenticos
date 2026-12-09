@@ -6,7 +6,7 @@ open that project, so a table shared with someone does not tell them the name of
 a project that is not.
 """
 
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from typing import Literal, NamedTuple
 from uuid import UUID
 
@@ -45,6 +45,31 @@ def _source(stored: dict[str, object] | None) -> RecordSource | None:
         return None
 
 
+async def project_filter(
+    db: AsyncSession, ctx: AuthContext, *, needed: bool
+) -> Callable[[table_home_repo.Belonging], bool]:
+    """Whether the caller may see a project a table is linked to, by its name.
+
+    `needed` is whether any link is to be judged; without one no grant is read.
+    """
+    me = ctx.subject_id
+    granted = (
+        await visible_resource_ids(db, ctx, resource_type=PROJECT, perm=Perm.PROJECTS_VIEW)
+        if needed
+        else []
+    )
+
+    def may_see(project: table_home_repo.Belonging) -> bool:
+        return (
+            granted is None
+            or project.project_owner_id == me
+            or project.project_visibility == Visibility.ORG.value
+            or project.id in granted
+        )
+
+    return may_see
+
+
 async def home_facts(
     db: AsyncSession, ctx: AuthContext, tables: Sequence[VirtualTable]
 ) -> dict[UUID, HomeFacts]:
@@ -60,19 +85,7 @@ async def home_facts(
     changes = await table_home_repo.last_changes(
         db, organization_id=ctx.organization_id, table_ids=ids
     )
-    granted = (
-        await visible_resource_ids(db, ctx, resource_type=PROJECT, perm=Perm.PROJECTS_VIEW)
-        if any(projects.values())
-        else []
-    )
-
-    def may_see(project: table_home_repo.Belonging) -> bool:
-        return (
-            granted is None
-            or project.project_owner_id == me
-            or project.project_visibility == Visibility.ORG.value
-            or project.id in granted
-        )
+    may_see = await project_filter(db, ctx, needed=any(projects.values()))
 
     owners = await table_home_repo.owner_names(
         db,

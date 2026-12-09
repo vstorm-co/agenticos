@@ -163,6 +163,62 @@ class SortClause:
 # -- tables ------------------------------------------------------------------
 
 
+async def tables_linking_to(
+    db: AsyncSession, *, organization_id: UUID, table_id: UUID
+) -> list[tuple[VirtualTable, list[dict[str, Any]]]]:
+    """Each table whose current schema has a link column to `table_id`, with its columns."""
+    rows = await db.execute(
+        select(VirtualTable, VirtualTableSchemaVersion.columns)
+        .join(
+            VirtualTableSchemaVersion,
+            and_(
+                VirtualTableSchemaVersion.table_id == VirtualTable.id,
+                VirtualTableSchemaVersion.version == VirtualTable.schema_version,
+            ),
+        )
+        .where(
+            VirtualTable.organization_id == organization_id,
+            VirtualTableSchemaVersion.columns.contains(
+                [{"type": "link", "link_table_id": str(table_id)}]
+            ),
+        )
+        .order_by(VirtualTable.name, VirtualTable.id)
+    )
+    return [(table, columns) for table, columns in rows.tuples().all()]
+
+
+async def records_linking(
+    db: AsyncSession,
+    *,
+    organization_id: UUID,
+    table_id: UUID,
+    column_ids: Sequence[UUID],
+    record_id: UUID,
+    limit: int,
+) -> list[VirtualTableRecord]:
+    """Records of `table_id` whose cell in any of `column_ids` names `record_id`, newest first."""
+    named = [str(record_id)]
+    return list(
+        (
+            await db.scalars(
+                select(VirtualTableRecord)
+                .where(
+                    VirtualTableRecord.organization_id == organization_id,
+                    VirtualTableRecord.table_id == table_id,
+                    or_(
+                        *(
+                            VirtualTableRecord.values[str(column_id)].contains(named)
+                            for column_id in column_ids
+                        )
+                    ),
+                )
+                .order_by(VirtualTableRecord.created_at.desc(), VirtualTableRecord.id)
+                .limit(limit)
+            )
+        ).all()
+    )
+
+
 async def get_tables_by_ids(
     db: AsyncSession, table_ids: Sequence[UUID], *, organization_id: UUID
 ) -> list[VirtualTable]:

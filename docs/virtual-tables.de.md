@@ -1,5 +1,5 @@
 ---
-source_sha: "d7ec910824a1"
+source_sha: "40f90c3e1dd4"
 ---
 
 # Virtual Tables { #virtual-tables }
@@ -415,6 +415,14 @@ seine Antworten, und wer den Datensatz löscht, löscht seine Kommentare.
 zum Kommentar benachrichtigt. Die übrigen listet die Antwort in `unreached`. Ein
 Kommentar gewährt nie Zugriff. Eine Benachrichtigung verschwindet aus dem Posteingang,
 sobald ihr Empfänger den Zugriff auf die Tabelle verliert.
+
+### Was auf einen Datensatz verweist { #linked-from }
+
+`GET .../records/{record_id}/linked-from` listet bis zu 50 Datensätze anderer Tabellen,
+deren Link-Spalte diesen Datensatz nennt, jeweils mit Tabelle, Spalte und Titel, sowie
+die Projekte, die die Tabelle des Datensatzes enthalten. Gelistet werden nur Tabellen,
+die der Aufrufer sehen darf, und Projekte, die er öffnen darf. `has_more` sagt, dass die
+Liste an ihrer Grenze angehalten hat.
 
 ## Datensätze in der Konsole bearbeiten { #editing-in-the-console }
 

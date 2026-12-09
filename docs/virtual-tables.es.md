@@ -1,5 +1,5 @@
 ---
-source_sha: "d7ec910824a1"
+source_sha: "40f90c3e1dd4"
 ---
 
 # Virtual Tables { #virtual-tables }
@@ -393,6 +393,13 @@ borra sus respuestas, y borrar el registro borra sus comentarios.
 con un enlace al comentario. La respuesta lista a los demás en `unreached`. Un
 comentario nunca concede acceso. Una notificación desaparece de la bandeja en cuanto su
 destinatario pierde el acceso a la tabla.
+
+### Qué enlaza a un registro { #linked-from }
+
+`GET .../records/{record_id}/linked-from` lista hasta 50 registros de otras tablas cuya
+columna de enlace nombra este registro, cada uno con su tabla, columna y título, y los
+proyectos que contienen la tabla del registro. Solo lista tablas que quien llama puede
+ver y proyectos que puede abrir. `has_more` indica que la lista se detuvo en su límite.
 
 ## Editar registros en la consola { #editing-in-the-console }
 

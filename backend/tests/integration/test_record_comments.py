@@ -1,4 +1,4 @@
-"""Comments on a record against the real database: mentions, the inbox gate, cascades (#3900)."""
+"""A record page's comments and what links to it, against the real database (#3900)."""
 
 import uuid
 
@@ -11,11 +11,12 @@ from app.db.models.organization import OrganizationMember
 from app.db.models.record_comment import RecordComment
 from app.db.models.virtual_table import VirtualTable
 from app.repositories import personal_data as personal_data_repo
-from app.schemas.virtual_table import RecordCommentCreate, RecordCreate
+from app.schemas.virtual_table import RecordCommentCreate, RecordCreate, TableCreate
 from app.services.notification_center import NotificationCenterService
 from app.services.virtual_tables import VirtualTableService
 from tests.integration.virtual_table_support import (
     cid,
+    column,
     ctx_for,
     make_org,
     make_user,
@@ -150,3 +151,42 @@ async def test_a_deleted_account_stops_being_named_on_what_it_wrote(db: AsyncSes
         [],
         "@Ada Owner yours",
     )
+
+
+async def test_a_record_lists_the_records_that_link_to_it(db: AsyncSession) -> None:
+    owner = await make_user(db)
+    org = await make_org(db, owner=owner)
+    ctx = ctx_for(owner, org)
+    service = VirtualTableService(db)
+    customers = await orders_table(service, ctx, name="Customers")
+    acme = await service.create_record(
+        ctx, customers.id, RecordCreate(values={cid(customers, "Customer"): "Acme"})
+    )
+    other = await service.create_record(
+        ctx, customers.id, RecordCreate(values={cid(customers, "Customer"): "Globex"})
+    )
+    deals = await service.create_table(
+        ctx,
+        TableCreate(
+            name="Deals",
+            columns=[column("Name", "text"), column("Buyer", "link", link_table_id=customers.id)],
+        ),
+    )
+    buyer = cid(deals, "Buyer")
+    await service.create_record(
+        ctx,
+        deals.id,
+        RecordCreate(values={cid(deals, "Name"): "Q1 renewal", buyer: [str(acme.record.id)]}),
+    )
+    await service.create_record(
+        ctx,
+        deals.id,
+        RecordCreate(values={cid(deals, "Name"): "Other", buyer: [str(other.record.id)]}),
+    )
+
+    found = await service.linked_from(ctx, customers.id, acme.record.id)
+
+    assert [(item.table_name, item.column_label, item.title) for item in found.records] == [
+        ("Deals", "Buyer", "Q1 renewal")
+    ]
+    assert (found.projects, found.has_more) == ([], False)

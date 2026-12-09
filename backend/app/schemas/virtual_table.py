@@ -770,6 +770,32 @@ class RecordCommentWrite(_Schema):
     )
 
 
+class LinkedFromRecord(_Schema):
+    """A record of another table whose link column names this one."""
+
+    table_id: UUID
+    table_name: str
+    column_id: UUID
+    column_label: str
+    record_id: UUID
+    title: str = Field(description="Its first text cell, or its table's name when that is empty")
+
+
+class LinkedProject(_Schema):
+    id: UUID
+    name: str
+
+
+class RecordLinkedFrom(_Schema):
+    """What points at a record: other records that link to it, and projects holding its table."""
+
+    records: list[LinkedFromRecord]
+    projects: list[LinkedProject]
+    has_more: bool = Field(
+        description="Whether the list stopped at its limit of 50 with more tables or records to read"
+    )
+
+
 class RecordExists(_Schema):
     exists: bool
 

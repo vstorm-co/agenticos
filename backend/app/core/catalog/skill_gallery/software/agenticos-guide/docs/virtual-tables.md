@@ -375,6 +375,13 @@ its comments.
 the comment. The response lists the others in `unreached`. A comment never grants
 access. A notice disappears from the inbox once its reader loses access to the table.
 
+### What links to a record { #linked-from }
+
+`GET .../records/{record_id}/linked-from` lists up to 50 records of other tables whose
+link column names this record, each with its table, column and title, and the projects
+that hold the record's table. Only tables the caller can view and projects they can
+open are listed. `has_more` says the list stopped at its limit.
+
 ## Editing records in the console { #editing-in-the-console }
 
 The catalog and the Table, Kanban and List views share a panel with search and saved-view controls. **Add record** uses two columns on larger screens and one on a phone; long text and linked records keep the full width. The record side panel uses the console's shared keyboard and focus handling. **Columns** folds existing select options behind their count. A failed record request offers **Retry**.

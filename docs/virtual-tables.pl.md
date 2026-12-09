@@ -1,5 +1,5 @@
 ---
-source_sha: "d7ec910824a1"
+source_sha: "40f90c3e1dd4"
 ---
 
 # Virtual Tables { #virtual-tables }
@@ -388,6 +388,13 @@ usuwa jego komentarze.
 powiadomienie z linkiem do komentarza. Pozostałych odpowiedź wymienia w `unreached`.
 Komentarz nigdy nie daje dostępu. Powiadomienie znika ze skrzynki, gdy odbiorca traci
 dostęp do tabeli.
+
+### Co linkuje do rekordu { #linked-from }
+
+`GET .../records/{record_id}/linked-from` zwraca do 50 rekordów innych tabel, których
+kolumna typu link wskazuje ten rekord, każdy z tabelą, kolumną i tytułem, oraz projekty
+zawierające tabelę rekordu. Wymienia tylko tabele, które wywołujący może oglądać,
+i projekty, które może otworzyć. `has_more` mówi, że lista zatrzymała się na limicie.
 
 ## Edycja rekordów w konsoli { #editing-in-the-console }
 

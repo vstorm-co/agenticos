@@ -29,6 +29,7 @@ from app.schemas.virtual_table import (
     RecordCommentWrite,
     RecordCount,
     RecordExists,
+    RecordLinkedFrom,
     RecordList,
     RecordQuery,
     RecordRead,
@@ -294,6 +295,19 @@ async def test_a_record_s_comments_are_listed_written_changed_and_deleted(client
     assert empty.status_code == 422
     assert (changed.status_code, changed.json()["comment"]["body"]) == (200, "Looks right")
     assert deleted.status_code == 204
+
+
+async def test_what_links_to_a_record_is_read_from_the_service(client, service):
+    service.linked_from = AsyncMock(
+        return_value=RecordLinkedFrom(records=[], projects=[], has_more=False)
+    )
+    async with client() as http:
+        found = await http.get(_url(f"/{_TABLE}/records/{_RECORD}/linked-from"))
+    assert (found.status_code, found.json()) == (
+        200,
+        {"records": [], "projects": [], "has_more": False},
+    )
+    assert service.linked_from.await_args.args[1:] == (_TABLE, _RECORD)
 
 
 async def test_the_listing_narrows_to_one_tab_of_the_tables_home(client, service):
