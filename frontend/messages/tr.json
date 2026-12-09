@@ -8588,7 +8588,8 @@
       "eval_suite": "{count, plural, =1 {1 eval paketi} other {# eval paketi}}",
       "exposure": "{count, plural, =1 {1 kanal bağlantısı} other {# kanal bağlantısı}}",
       "embed": "{count, plural, =1 {1 embed} other {# embed}}",
-      "task": "{count, plural, =1 {1 planlanmış görev} other {# planlanmış görev}}"
+      "task": "{count, plural, =1 {1 planlanmış görev} other {# planlanmış görev}}",
+      "delegators": "{named, plural, =0 {{hidden, plural, other {Göremediğiniz # agent ona görev devrediyor}}} other {Ona görev devreden agent'lar: <names></names>{hidden, plural, =0 {} other { ve göremediğiniz # tane daha}}}}. Arşivde kaldığı sürece run'ları başarısız olur."
     },
     "archivedBinding": {
       "notice": "»{name}« bilgi tabanı arşivlendi — agent onu kullanmıyor",
@@ -27762,7 +27763,8 @@
       "workflowRuns": "30 günde {count, plural, =0 {hiç run yok} other {# run}}",
       "lastStartedBy": "son başlatan: {trigger}",
       "uses": "{named, plural, =0 {{hidden, plural, other {Göremediğiniz # agent veya tabloyu kullanıyor}}} other {{names}{hidden, plural, =0 {} other { ve göremediğiniz # tane daha}} kullanıyor}}",
-      "usesNothing": "Hiçbir agent veya tablo kullanmıyor"
+      "usesNothing": "Hiçbir agent veya tablo kullanmıyor",
+      "delegatedBy": "Ona görev devreden agent'lar: <names></names>"
     },
     "banner": {
       "toReview": "{since} tarihinden beri incelenecek {count, plural, other {# rutin}}",

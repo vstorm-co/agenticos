@@ -1274,7 +1274,8 @@
       "eval_suite": "{count, plural, =1 {1 suíte de avaliação} other {# suítes de avaliação}}",
       "exposure": "{count, plural, =1 {1 vínculo de canal} other {# vínculos de canal}}",
       "embed": "{count, plural, =1 {1 embed} other {# embeds}}",
-      "task": "{count, plural, =1 {1 tarefa planejada} other {# tarefas planejadas}}"
+      "task": "{count, plural, =1 {1 tarefa planejada} other {# tarefas planejadas}}",
+      "delegators": "{named, plural, =0 {{hidden, plural, one {# agent que você não vê delega a ele} other {# agents que você não vê delegam a ele}}} other {Agents que delegam a ele: <names></names>{hidden, plural, =0 {} other { e mais # que você não vê}}}}. As runs deles falham enquanto ele estiver arquivado."
     },
     "archivedBinding": {
       "notice": "A base de conhecimento »{name}« está arquivada — o agent não a usa",
@@ -30807,7 +30808,8 @@
       "workflowRuns": "{count, plural, =0 {Nenhuma execução} one {# execução} other {# execuções}} em 30 dias",
       "lastStartedBy": "último início por: {trigger}",
       "uses": "{named, plural, =0 {{hidden, plural, one {Usa # agente ou tabela que você não pode ver} other {Usa # agentes ou tabelas que você não pode ver}}} other {Usa {names}{hidden, plural, =0 {} one { e mais # que você não pode ver} other { e mais # que você não pode ver}}}}",
-      "usesNothing": "Não usa nenhum agente nem tabela"
+      "usesNothing": "Não usa nenhum agente nem tabela",
+      "delegatedBy": "Agents que delegam a ele: <names></names>"
     },
     "banner": {
       "toReview": "{count, plural, one {# rotina} other {# rotinas}} para revisar desde {since}",

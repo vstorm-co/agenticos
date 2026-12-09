@@ -365,6 +365,30 @@ describe("the usage card", () => {
     expect(await screen.findByText("Nobody has run it since Nov 30, 2026")).toBeVisible();
   });
 
+  it("links the agents that delegate to an agent, and nothing else it holds", async () => {
+    const agentPath = "/housekeeping/resources/agent/a1/usage";
+    routes[agentPath] = usage({
+      resource_type: "agent",
+      resource_id: "a1",
+      dependants: [
+        { resource_type: "routine", resource_id: "r1", name: "Weekly report" },
+        { resource_type: "agent", resource_id: "lead", name: "Lead" },
+      ],
+    });
+    const { unmount } = render(<UsageCard resourceType="agent" resourceId="a1" />, { wrapper });
+    expect(await screen.findByText(/^Agents that delegate to it:/)).toHaveTextContent(
+      "Agents that delegate to it: Lead",
+    );
+    expect(screen.getByRole("link", { name: "Lead" })).toHaveAttribute("href", "/agents/lead");
+    expect(screen.queryByText(/Weekly report/)).toBeNull();
+    unmount();
+
+    routes[agentPath] = usage({ resource_type: "agent", resource_id: "a1" });
+    render(<UsageCard resourceType="agent" resourceId="a1" />, { wrapper });
+    expect(await screen.findByText(/^Last run/)).toBeVisible();
+    expect(screen.queryByText(/delegate to it/)).toBeNull();
+  });
+
   it("says since when nobody has read it", async () => {
     routes[PATH] = usage({ last_used_at: null, last_used_by_user_id: null });
     const { unmount } = render(<UsageCard resourceType="routine" resourceId="r1" />, { wrapper });

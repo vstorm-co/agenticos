@@ -4,6 +4,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { toast } from "sonner";
 
 import { useMoney } from "@/components/providers/currency-provider";
+import { AgentLinkList } from "@/components/agents/agent-link-list";
 import { Button } from "@/components/ui";
 import { useMembers } from "@/hooks/use-members";
 import { useTenantId } from "@/hooks/use-organizations";
@@ -67,6 +68,9 @@ export function UsageCard({ resourceType, resourceId }: UsageCardProps) {
         ? t("you")
         : (members.find((member) => member.user_id === readerId)?.full_name ?? null);
   const dateFormat = new Intl.DateTimeFormat(locale, { dateStyle: "medium" });
+  const delegators = usage.dependants
+    .filter((dependant) => dependant.resource_type === "agent")
+    .map((dependant) => ({ id: dependant.resource_id, name: dependant.name }));
 
   async function stopKeeping(keepId: string) {
     try {
@@ -95,6 +99,11 @@ export function UsageCard({ resourceType, resourceId }: UsageCardProps) {
       </p>
       {usage.chats_30d != null && (
         <p className="text-muted-foreground">{t("chats", { count: usage.chats_30d })}</p>
+      )}
+      {resourceType === "agent" && delegators.length > 0 && (
+        <p className="text-muted-foreground">
+          {t.rich("delegatedBy", { names: () => <AgentLinkList agents={delegators} /> })}
+        </p>
       )}
       {usage.eval_suite && (
         <p className="text-muted-foreground">

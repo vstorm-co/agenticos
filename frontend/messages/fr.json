@@ -1280,7 +1280,8 @@
       "eval_suite": "{count, plural, =1 {1 suite d’évaluation} other {# suites d’évaluation}}",
       "exposure": "{count, plural, =1 {1 liaison de canal} other {# liaisons de canal}}",
       "embed": "{count, plural, =1 {1 embed} other {# embeds}}",
-      "task": "{count, plural, =1 {1 tâche planifiée} other {# tâches planifiées}}"
+      "task": "{count, plural, =1 {1 tâche planifiée} other {# tâches planifiées}}",
+      "delegators": "{named, plural, =0 {{hidden, plural, one {# agent que vous ne voyez pas lui délègue des tâches} other {# agents que vous ne voyez pas lui délèguent des tâches}}} other {Agents qui lui délèguent des tâches : <names></names>{hidden, plural, =0 {} other { et # autres que vous ne voyez pas}}}}. Leurs runs échouent tant qu'il est archivé."
     },
     "archivedBinding": {
       "notice": "La base de connaissances »{name}« est archivée — l’agent ne l’utilise pas",
@@ -29030,7 +29031,8 @@
       "workflowRuns": "{count, plural, =0 {Aucun run} one {# run} other {# runs}} en 30 jours",
       "lastStartedBy": "dernier démarrage : {trigger}",
       "uses": "{named, plural, =0 {{hidden, plural, one {Utilise # agent ou table que vous ne voyez pas} other {Utilise # agents ou tables que vous ne voyez pas}}} other {Utilise {names}{hidden, plural, =0 {} one { et # autre que vous ne voyez pas} other { et # autres que vous ne voyez pas}}}}",
-      "usesNothing": "N'utilise aucun agent ni aucune table"
+      "usesNothing": "N'utilise aucun agent ni aucune table",
+      "delegatedBy": "Agents qui lui délèguent des tâches : <names></names>"
     },
     "banner": {
       "toReview": "{count, plural, one {# routine} other {# routines}} à examiner depuis le {since}",

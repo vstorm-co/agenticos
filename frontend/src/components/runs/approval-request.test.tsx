@@ -215,12 +215,32 @@ describe("ApprovalDetails - an agent archive's card", () => {
   }
 
   it("says what else the archive stops, read live from the agent", async () => {
-    vi.mocked(apiClient.get).mockResolvedValue({ counts: { routine: 2, eval_suite: 1 } });
+    vi.mocked(apiClient.get).mockResolvedValue({
+      counts: { routine: 2, eval_suite: 1 },
+      delegators: [],
+      hidden_delegators: 0,
+    });
 
     card({});
 
     expect(await screen.findByText("Also stops 2 routines and 1 eval suite.")).toBeVisible();
     expect(apiClient.get).toHaveBeenCalledWith(`/agents/${AGENT}/archive-impact`);
+  });
+
+  it("warns which agents delegate to the agent being archived", async () => {
+    vi.mocked(apiClient.get).mockResolvedValue({
+      counts: {},
+      delegators: [{ id: "lead", name: "Lead" }],
+      hidden_delegators: 0,
+    });
+
+    card({});
+
+    expect(await screen.findByRole("link", { name: "Lead" })).toHaveAttribute(
+      "href",
+      "/agents/lead",
+    );
+    expect(screen.getByText(/Their runs fail while it is archived/)).toBeVisible();
   });
 
   it("reads nothing for a decided record, a call the server did not mark, or another tool", () => {

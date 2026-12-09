@@ -1247,7 +1247,8 @@
       "eval_suite": "{count, plural, =1 {1 bộ đánh giá} other {# bộ đánh giá}}",
       "exposure": "{count, plural, =1 {1 liên kết kênh} other {# liên kết kênh}}",
       "embed": "{count, plural, =1 {1 embed} other {# embed}}",
-      "task": "{count, plural, =1 {1 tác vụ đã lên kế hoạch} other {# tác vụ đã lên kế hoạch}}"
+      "task": "{count, plural, =1 {1 tác vụ đã lên kế hoạch} other {# tác vụ đã lên kế hoạch}}",
+      "delegators": "{named, plural, =0 {{hidden, plural, other {# agent mà bạn không thấy đang ủy quyền cho nó}}} other {Các agent ủy quyền cho nó: <names></names>{hidden, plural, =0 {} other { và # agent khác mà bạn không thấy}}}}. Các run của chúng sẽ thất bại khi nó còn được lưu trữ."
     },
     "archivedBinding": {
       "notice": "Kho tri thức »{name}« đã được lưu trữ — agent không dùng nó",
@@ -30923,7 +30924,8 @@
       "workflowRuns": "{count, plural, =0 {Không có run nào} other {# run}} trong 30 ngày",
       "lastStartedBy": "khởi chạy gần nhất bởi: {trigger}",
       "uses": "{named, plural, =0 {{hidden, plural, other {Dùng # agent hoặc bảng mà bạn không thấy}}} other {Dùng {names}{hidden, plural, =0 {} other { và # mục khác mà bạn không thấy}}}}",
-      "usesNothing": "Không dùng agent hay bảng nào"
+      "usesNothing": "Không dùng agent hay bảng nào",
+      "delegatedBy": "Các agent ủy quyền cho nó: <names></names>"
     },
     "banner": {
       "toReview": "{count, plural, other {# tác vụ định kỳ}} cần xem lại từ {since}",

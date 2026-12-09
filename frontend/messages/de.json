@@ -1273,7 +1273,8 @@
       "eval_suite": "{count, plural, =1 {1 Eval-Suite} other {# Eval-Suiten}}",
       "exposure": "{count, plural, =1 {1 Kanalbindung} other {# Kanalbindungen}}",
       "embed": "{count, plural, =1 {1 Embed} other {# Embeds}}",
-      "task": "{count, plural, =1 {1 geplante Aufgabe} other {# geplante Aufgaben}}"
+      "task": "{count, plural, =1 {1 geplante Aufgabe} other {# geplante Aufgaben}}",
+      "delegators": "{named, plural, =0 {{hidden, plural, one {# Agent, den Sie nicht sehen, delegiert an ihn} other {# Agents, die Sie nicht sehen, delegieren an ihn}}} other {Agents, die an ihn delegieren: <names></names>{hidden, plural, =0 {} other { und # weitere, die Sie nicht sehen}}}}. Ihre Runs schlagen fehl, solange er archiviert ist."
     },
     "archivedBinding": {
       "notice": "Wissensdatenbank »{name}« ist archiviert — der Agent nutzt sie nicht",
@@ -30309,7 +30310,8 @@
       "workflowRuns": "{count, plural, =0 {Kein Run} one {# Run} other {# Runs}} in 30 Tagen",
       "lastStartedBy": "zuletzt gestartet durch: {trigger}",
       "uses": "{named, plural, =0 {{hidden, plural, one {Nutzt # Agent oder Tabelle, die du nicht siehst} other {Nutzt # Agents oder Tabellen, die du nicht siehst}}} other {Nutzt {names}{hidden, plural, =0 {} one { und # weitere, die du nicht siehst} other { und # weitere, die du nicht siehst}}}}",
-      "usesNothing": "Nutzt keinen Agent und keine Tabelle"
+      "usesNothing": "Nutzt keinen Agent und keine Tabelle",
+      "delegatedBy": "Agents, die an ihn delegieren: <names></names>"
     },
     "banner": {
       "toReview": "{count, plural, one {# Routine} other {# Routinen}} zu prüfen seit {since}",

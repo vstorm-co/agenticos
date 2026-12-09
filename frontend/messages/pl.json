@@ -11831,7 +11831,8 @@
       "eval_suite": "{count, plural, =1 {1 zestaw ewaluacji} few {# zestawy ewaluacji} many {# zestawów ewaluacji} other {# zestawu ewaluacji}}",
       "exposure": "{count, plural, =1 {1 powiązanie z kanałem} few {# powiązania z kanałami} many {# powiązań z kanałami} other {# powiązania z kanałami}}",
       "embed": "{count, plural, =1 {1 embed} few {# embedy} many {# embedów} other {# embedu}}",
-      "task": "{count, plural, =1 {1 zaplanowane zadanie} few {# zaplanowane zadania} many {# zaplanowanych zadań} other {# zaplanowanego zadania}}"
+      "task": "{count, plural, =1 {1 zaplanowane zadanie} few {# zaplanowane zadania} many {# zaplanowanych zadań} other {# zaplanowanego zadania}}",
+      "delegators": "{named, plural, =0 {{hidden, plural, one {# agent, którego nie widzisz, deleguje do niego zadania} few {# agenty, których nie widzisz, delegują do niego zadania} many {# agentów, których nie widzisz, deleguje do niego zadania} other {# agenta, których nie widzisz, deleguje do niego zadania}}} other {Agenty, które delegują do niego zadania: <names></names>{hidden, plural, =0 {} other { i # innych, których nie widzisz}}}}. Ich runy kończą się błędem, dopóki jest zarchiwizowany."
     },
     "archivedBinding": {
       "notice": "Baza wiedzy »{name}« jest zarchiwizowana — agent z niej nie korzysta",
@@ -30690,7 +30691,8 @@
       "workflowRuns": "{count, plural, =0 {Żadnego runu} one {# run} few {# runy} many {# runów} other {# runu}} w 30 dni",
       "lastStartedBy": "ostatnio uruchomił: {trigger}",
       "uses": "{named, plural, =0 {{hidden, plural, one {Używa # agenta lub tabeli, których nie widzisz} other {Używa # agentów lub tabel, których nie widzisz}}} other {Używa: {names}{hidden, plural, =0 {} one { i # więcej, którego nie widzisz} other { i # więcej, których nie widzisz}}}}",
-      "usesNothing": "Nie używa żadnego agenta ani tabeli"
+      "usesNothing": "Nie używa żadnego agenta ani tabeli",
+      "delegatedBy": "Agenty, które delegują do niego zadania: <names></names>"
     },
     "banner": {
       "toReview": "{count, plural, one {# rutyna} few {# rutyny} many {# rutyn} other {# rutyny}} do przejrzenia od {since}",

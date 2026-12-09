@@ -1274,7 +1274,8 @@
       "eval_suite": "{count, plural, =1 {1 evaluatiesuite} other {# evaluatiesuites}}",
       "exposure": "{count, plural, =1 {1 kanaalkoppeling} other {# kanaalkoppelingen}}",
       "embed": "{count, plural, =1 {1 embed} other {# embeds}}",
-      "task": "{count, plural, =1 {1 geplande taak} other {# geplande taken}}"
+      "task": "{count, plural, =1 {1 geplande taak} other {# geplande taken}}",
+      "delegators": "{named, plural, =0 {{hidden, plural, one {# agent die je niet ziet delegeert aan deze agent} other {# agents die je niet ziet delegeren aan deze agent}}} other {Agents die aan deze agent delegeren: <names></names>{hidden, plural, =0 {} other { en # andere die je niet ziet}}}}. Hun runs mislukken zolang deze gearchiveerd is."
     },
     "archivedBinding": {
       "notice": "Kennisbank »{name}« is gearchiveerd — de agent gebruikt haar niet",
@@ -30807,7 +30808,8 @@
       "workflowRuns": "{count, plural, =0 {Geen run} one {# run} other {# runs}} in 30 dagen",
       "lastStartedBy": "laatst gestart door: {trigger}",
       "uses": "{named, plural, =0 {{hidden, plural, one {Gebruikt # agent of tabel die je niet ziet} other {Gebruikt # agents of tabellen die je niet ziet}}} other {Gebruikt {names}{hidden, plural, =0 {} one { en # meer die je niet ziet} other { en # meer die je niet ziet}}}}",
-      "usesNothing": "Gebruikt geen agent of tabel"
+      "usesNothing": "Gebruikt geen agent of tabel",
+      "delegatedBy": "Agents die aan deze agent delegeren: <names></names>"
     },
     "banner": {
       "toReview": "{count, plural, one {# routine} other {# routines}} te bekijken sinds {since}",
