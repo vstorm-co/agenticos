@@ -133,7 +133,12 @@ class HousekeepingService:
     async def update_settings(
         self, ctx: AuthContext, data: HousekeepingSettingsUpdate
     ) -> HousekeepingSettingsRead:
-        """Change the given types, leaving the others as they are. The route gates `org:settings`."""
+        """Change the given types, leaving the others as they are. The route gates `org:settings`.
+
+        The housekeeping lock is taken before the organization's row, in the order the
+        nightly pass takes them.
+        """
+        await hold_subject(self.db, LockScope.HOUSEKEEPING_PER_ORGANIZATION, ctx.organization_id)
         organization = await organization_repo.get_by_id_for_update(self.db, ctx.organization_id)
         if organization is None:
             raise NotFoundError(
@@ -155,9 +160,6 @@ class HousekeepingService:
             changed.append(key)
         resolved = resolve_settings(stored)
         if changed:
-            await hold_subject(
-                self.db, LockScope.HOUSEKEEPING_PER_ORGANIZATION, ctx.organization_id
-            )
             await organization_repo.set_housekeeping_settings(
                 self.db, organization, settings=stored
             )
