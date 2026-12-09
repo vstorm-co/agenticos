@@ -53,7 +53,7 @@ class NotificationChannelPreference(Base, TimestampMixin):
             "'capability_requested', 'suggestion', 'finding', 'improvement_finished', "
             "'eval_suite_reevaluated', 'eval_run_finished', 'case_generation_finished', "
             "'workflow_log_alert', 'mentioned', 'channel_binding_requested', 'channel_binding_decided', "
-            "'content_reported', 'table_cells_review')",
+            "'content_reported', 'workflow_input_requested', 'table_cells_review')",
             name="ck_notification_preferences_event_type",
         ),
         CheckConstraint(

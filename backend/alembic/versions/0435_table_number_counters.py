@@ -7,8 +7,8 @@ number is never given again. Rows go with their table.
 The downgrade drops the counters; a column of this type left in a schema would
 then start again from 1, so the downgrade is refused while one exists.
 
-Revision ID: 0434_table_number_counters
-Revises: 0433_record_comments
+Revision ID: 0435_table_number_counters
+Revises: 0434_record_comments
 Create Date: 2026-12-09
 """
 
@@ -17,8 +17,8 @@ from sqlalchemy.dialects import postgresql
 
 from alembic import op
 
-revision: str = "0434_table_number_counters"
-down_revision: str = "0433_record_comments"
+revision: str = "0435_table_number_counters"
+down_revision: str = "0434_record_comments"
 branch_labels: None = None
 depends_on: None = None
 
@@ -50,6 +50,6 @@ def downgrade() -> None:
     if in_use.first() is not None:
         raise RuntimeError(
             "A table schema has an automatic number column; archive or retype it before "
-            "downgrading below 0434_table_number_counters"
+            "downgrading below 0435_table_number_counters"
         )
     op.drop_table("virtual_table_counters")

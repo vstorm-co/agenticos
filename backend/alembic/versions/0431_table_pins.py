@@ -5,8 +5,8 @@
 
 The downgrade drops the table, which loses only pins.
 
-Revision ID: 0430_table_pins
-Revises: 0429_tool_approval_plan
+Revision ID: 0431_table_pins
+Revises: 0430_tool_approval_plan
 Create Date: 2026-12-09
 """
 
@@ -15,8 +15,8 @@ from sqlalchemy.dialects import postgresql
 
 from alembic import op
 
-revision: str = "0430_table_pins"
-down_revision: str = "0429_tool_approval_plan"
+revision: str = "0431_table_pins"
+down_revision: str = "0430_tool_approval_plan"
 branch_labels: None = None
 depends_on: None = None
 

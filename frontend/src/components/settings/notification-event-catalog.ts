@@ -155,6 +155,11 @@ export const PREFERENCE_EVENTS: readonly PreferenceEvent[] = [
     channels: ["in_app", "email", "push"],
   },
   {
+    eventType: "workflow_input_requested",
+    words: "prefWorkflowInputRequested",
+    channels: ["in_app", "email", "push"],
+  },
+  {
     eventType: "workflow_notification",
     words: "prefWorkflowNotification",
     channels: ["in_app", "email", "push"],

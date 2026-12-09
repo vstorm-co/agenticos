@@ -80,6 +80,10 @@ class NotificationEventType(enum.StrEnum):
     # Somebody reported a message, or blocked its author: told to those who hold
     # `members:manage`, who dismiss the report or remove the message.
     CONTENT_REPORTED = "content_reported"
+    # A workflow waits on a person: a `human.approval` or `mcp.call` step's approval,
+    # or a question its agent step asked. Apart from `WORKFLOW_NOTIFICATION`, so a
+    # person can be told of these in a chat without every step's message (#3938).
+    WORKFLOW_INPUT_REQUESTED = "workflow_input_requested"
     # An agent filling a table column left cells it was unsure of: one a column a day (#3900).
     TABLE_CELLS_REVIEW = "table_cells_review"
 
@@ -211,7 +215,7 @@ class Notification(Base, TimestampMixin):
             "'capability_requested', 'suggestion', 'finding', 'improvement_finished', "
             "'eval_suite_reevaluated', 'eval_run_finished', 'case_generation_finished', "
             "'workflow_log_alert', 'mentioned', 'channel_binding_requested', 'channel_binding_decided', "
-            "'content_reported', 'table_cells_review')",
+            "'content_reported', 'workflow_input_requested', 'table_cells_review')",
             name="ck_notifications_event_type",
         ),
         # The dedup guarantee (Decision 2): a retried trigger for the same fact,

@@ -2008,6 +2008,17 @@ owner for an unattended run. If neither is available, members with
 `approvals:decide` receive it. The notification and Inbox belong to the people
 who can decide.
 
+These notifications are **Workflow approvals and questions** in each person's
+notification preferences, apart from **Workflow notifications**. A person can
+take them by email, push or a linked chat and keep step messages in the console.
+An approval in a run started from a public link is notified in the console only,
+so that the link cannot send approvers email or chat messages.
+
+A tool call that an agent step's agent stops on is notified like any agent
+approval, to the agent's approval audience, and the notification names the
+workflow that waits on it. A question from an agent step goes to the person the
+run acts for.
+
 A step that is `editable` also shows the approver a proposal, such as a drafted
 reply, which they may change before approving it. The audit entry records whether
 the step was editable, whether the approver edited it (`edited`) and the length of

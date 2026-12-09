@@ -243,6 +243,8 @@ export function wordedSummary(
         titled: named(v("conversation_title")),
         title: v("conversation_title"),
       });
+    case "workflow_question":
+      return t("kind.workflowQuestion", { agent: v("agent_name"), workflow: v("workflow_name") });
     case "comment_mentioned":
       return t("kind.commentMentioned", { by: v("mentioned_by"), record: v("record_title") });
     case "table_cells_review":

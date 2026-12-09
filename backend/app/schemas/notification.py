@@ -114,12 +114,16 @@ _PARAMS: dict[str, tuple[str, ...]] = {
     NotificationEventType.BUDGET_WARNING.value: ("group_name", "share", "limit"),
     # A workflow step's own notices share the kind and carry no `approval_title`.
     NotificationEventType.WORKFLOW_NOTIFICATION.value: ("approval_title",),
+    # A step's approval; a question its agent asked is worded by `workflow_question`.
+    NotificationEventType.WORKFLOW_INPUT_REQUESTED.value: ("approval_title",),
 }
 
 
 # Named when the row has them, and the row is worded without them otherwise.
 _OPTIONAL_PARAMS: dict[str, tuple[str, ...]] = {
     NotificationEventType.BUDGET_EXCEEDED.value: ("subject",),
+    # A call an agent in a workflow's step parked on names the workflow (#3938).
+    NotificationEventType.APPROVAL_REQUESTED.value: ("workflow_name",),
 }
 
 
@@ -172,6 +176,7 @@ _WORDINGS: dict[str, tuple[tuple[str, ...], tuple[str, ...]]] = {
     "usage_report": (("org_name",), ()),
     "agent_usage_report": (("agent_name",), ()),
     "workflow_log_alert": (("rule_name", "count", "workflow_name", "window_minutes"), ()),
+    "workflow_question": (("agent_name", "workflow_name"), ()),
     "coalesced": (("coalesced",), ()),
 }
 
@@ -199,8 +204,9 @@ def _params_of(notification: Notification) -> dict[str, str] | None:
     if keys is None or any(not isinstance(context.get(key), str | int) for key in keys):
         return None
     # An approval asked through a chat by somebody unverified says so in English
-    # only; its wording is not one the console has.
-    if context.get("asked_by"):
+    # only; its wording is not one the console has. One parked in a workflow's
+    # step is worded with the workflow's name instead.
+    if context.get("asked_by") and not context.get("workflow_name"):
         return None
     optional = _OPTIONAL_PARAMS.get(notification.event_type, ())
     present = [key for key in optional if isinstance(context.get(key), str | int)]

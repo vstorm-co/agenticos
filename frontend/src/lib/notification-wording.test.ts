@@ -341,6 +341,12 @@ describe("wordedSummary", () => {
     );
   });
 
+  it("names the agent and the workflow a question waits in", () => {
+    const asked = { wording: "workflow_question", agent_name: "Scorer", workflow_name: "Leads" };
+    expect(say(asked)).toBe("Scorer asks you a question in Leads");
+    expect(say(asked, polish)).toBe("Scorer zadaje Ci pytanie w przepływie Leads");
+  });
+
   it("keeps the English summary for a wording it does not know", () => {
     expect(say({ wording: "something_new" })).toBeNull();
   });
@@ -356,6 +362,7 @@ describe("every locale", () => {
     { wording: "sync_failed", collection_name: "", error: "x" },
     { wording: "conversation_shared", shared_by: "Ann", conversation_title: "Q3" },
     { wording: "mentioned", mentioned_by: "Ann", conversation_title: "Q3" },
+    { wording: "workflow_question", agent_name: "Scorer", workflow_name: "Leads" },
     { wording: "shared_change_applied", kind: "context", name: "FAQ", agent_name: "Clerk" },
     { wording: "background_task_paused", kind: "k", organization_name: "Acme", reason: "r" },
     {

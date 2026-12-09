@@ -2958,6 +2958,7 @@ class ApprovalFilters:
             still on: the call decides those, and the console may not.
         answerable_by: Only the platform's own calls that always ask, on runs acting
             for this person.
+        run_ids: Only the calls these runs parked on - a workflow run's agent steps.
     """
 
     statuses: Sequence[str] | None = None
@@ -2966,6 +2967,7 @@ class ApprovalFilters:
     created_to: datetime | None = None
     outside_live_calls: bool = False
     answerable_by: UUID | None = None
+    run_ids: Sequence[UUID] | None = None
 
 
 async def list_approvals(
@@ -3021,6 +3023,8 @@ async def list_approvals(
     if narrowing.triggered_by_user_id is not None:
         clauses.append(requester_id == narrowing.triggered_by_user_id)
         clauses.append(~asked_by_stranger)
+    if narrowing.run_ids is not None:
+        clauses.append(ToolApproval.run_id.in_(list(narrowing.run_ids)))
     if narrowing.created_from is not None:
         clauses.append(ToolApproval.created_at >= narrowing.created_from)
     if narrowing.created_to is not None:

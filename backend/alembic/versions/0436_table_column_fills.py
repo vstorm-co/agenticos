@@ -11,8 +11,8 @@ A new notification type, `table_cells_review`, tells the member a fill runs as t
 it left cells to review; the notification CHECKs are widened with it, and the
 downgrade deletes its rows before narrowing them again.
 
-Revision ID: 0435_table_column_fills
-Revises: 0434_table_number_counters
+Revision ID: 0436_table_column_fills
+Revises: 0435_table_number_counters
 Create Date: 2026-12-09
 """
 
@@ -21,8 +21,8 @@ from sqlalchemy.dialects import postgresql
 
 from alembic import op
 
-revision: str = "0435_table_column_fills"
-down_revision: str = "0434_table_number_counters"
+revision: str = "0436_table_column_fills"
+down_revision: str = "0435_table_number_counters"
 branch_labels: None = None
 depends_on: None = None
 
@@ -38,7 +38,7 @@ _BEFORE = (
     "'capability_requested', 'suggestion', 'finding', 'improvement_finished', "
     "'eval_suite_reevaluated', 'eval_run_finished', 'case_generation_finished', "
     "'workflow_log_alert', 'mentioned', 'channel_binding_requested', 'channel_binding_decided', "
-    "'content_reported'"
+    "'content_reported', 'workflow_input_requested'"
 )
 _AFTER = f"{_BEFORE}, 'table_cells_review'"
 _CHECKS = (

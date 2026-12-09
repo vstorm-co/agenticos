@@ -285,7 +285,7 @@ class VirtualTableRecordHistory(Base):
         JSONB,
         nullable=True,
         comment="Who or what made the change, as `RecordSource.stored()`; empty on rows "
-        "written before 0432_record_history_source, which name only their member",
+        "written before 0433_record_history_source, which name only their member",
     )
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=text("now()"), nullable=False

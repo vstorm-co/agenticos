@@ -9,8 +9,8 @@ Not `CONCURRENTLY`, for the reason `0252_index_rag_parent_doc_id` gives: every
 pending revision runs in one transaction, so writes to the records wait for the
 build until the upgrade commits.
 
-Revision ID: 0431_record_last_change_index
-Revises: 0430_table_pins
+Revision ID: 0432_record_last_change_index
+Revises: 0431_table_pins
 Create Date: 2026-12-09
 """
 
@@ -20,8 +20,8 @@ import sqlalchemy as sa
 
 from alembic import op
 
-revision: str = "0431_record_last_change_index"
-down_revision: str | Sequence[str] | None = "0430_table_pins"
+revision: str = "0432_record_last_change_index"
+down_revision: str | Sequence[str] | None = "0431_table_pins"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 

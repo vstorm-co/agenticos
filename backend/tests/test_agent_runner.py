@@ -14033,3 +14033,74 @@ async def test_chat_model_selection_preserves_the_published_model_for_members(
     assert prepared.spec.model_profile_id == inherited
     assert spec.model_profile_id == (parent_profile if named_parent else None)
     assert prepared.run is not None
+
+
+class TestARunRefusedWhilePreparing:
+    """A new run's row is never left `running` by a refusal before it starts (#3934)."""
+
+    @staticmethod
+    async def _prepare(
+        refusal: Exception, *, created: bool = True, broken_session: bool = False
+    ) -> tuple[MagicMock, AsyncMock]:
+        from app.db.models.agent_run import AgentRun
+
+        db = _db()
+        db.is_active = not broken_session
+        service = AgentRunnerService(db)
+        agent = MagicMock(
+            id=uuid.uuid4(), current_version_id=uuid.uuid4(), system_key=None, kind="agent"
+        )
+        spec = AgentSpec(name="Ops")
+        run = AgentRun(status=RunStatus.RUNNING.value)
+
+        async def assemble(*args: object, **kwargs: Any) -> None:
+            if created:
+                kwargs["new_run"].row = run
+            raise refusal
+
+        with (
+            patch.object(
+                service.registry,
+                "get_runnable_spec",
+                new=AsyncMock(return_value=(agent, spec, agent.current_version_id)),
+            ),
+            patch.object(service, "_assemble", new=assemble),
+            patch.object(
+                service, "_with_environment_observability", new=AsyncMock(return_value=spec)
+            ),
+            patch("app.services.agent_runner.agent_run_repo.finish_run", AsyncMock()) as finish,
+            pytest.raises(type(refusal)),
+        ):
+            await service.prepare(_ctx(), agent.id, surface=RunSurface.MATTERMOST)
+        return run, finish
+
+    @pytest.mark.anyio
+    async def test_a_busy_workspace_ends_the_new_run_as_failed_with_its_reason(self):
+        from app.core.exceptions import AlreadyExistsError
+
+        busy = "This conversation's workspace has an active writer or an unresolved revert."
+        run, finish = await self._prepare(AlreadyExistsError(message=busy))
+
+        finish.assert_awaited_once()
+        assert finish.await_args.kwargs["run"] is run
+        assert finish.await_args.kwargs["status"] == RunStatus.FAILED.value
+        assert finish.await_args.kwargs["error"] == busy
+        assert finish.await_args.kwargs["ended_at"] is not None
+
+    @pytest.mark.anyio
+    async def test_an_unexpected_failure_is_recorded_without_its_text(self):
+        _run, finish = await self._prepare(RuntimeError("secret detail"))
+
+        assert finish.await_args.kwargs["error"] == "The run could not be prepared."
+
+    @pytest.mark.anyio
+    async def test_a_refusal_before_the_row_writes_nothing(self):
+        _run, finish = await self._prepare(BadRequestError(message="no"), created=False)
+
+        finish.assert_not_awaited()
+
+    @pytest.mark.anyio
+    async def test_a_broken_transaction_is_left_to_roll_the_row_back(self):
+        _run, finish = await self._prepare(RuntimeError("db gone"), broken_session=True)
+
+        finish.assert_not_awaited()
