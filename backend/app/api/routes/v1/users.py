@@ -11,6 +11,7 @@ from app.api.deps import (
     AuditSvc,
     Auth,
     ConsoleExperienceSvc,
+    ContentReportSvc,
     CredentialRevocationSvc,
     CurrentAppAdmin,
     CurrentSessionId,
@@ -39,6 +40,7 @@ from app.schemas.console_experience import (
     SidebarPromotionClient,
     SidebarPromotionsRead,
 )
+from app.schemas.content_report import AiProcessingRead, MemberBlockList
 from app.schemas.credential_revocation import ActingCredentialList, CredentialsRevoked
 from app.schemas.pre_confirmation import (
     PreConfirmationAction,
@@ -228,6 +230,34 @@ async def revoke_acting_credentials(
     return await credentials.revoke_all(
         current_user.id, reason="requested", actor_user_id=current_user.id
     )
+
+
+@router.get("/me/blocks", response_model=MemberBlockList)
+async def list_blocked_members(ctx: Auth, service: ContentReportSvc) -> Any:
+    """The members I blocked in the active organization: their messages are hidden from me."""
+    return MemberBlockList(items=await service.list_blocks(ctx))
+
+
+@router.delete("/me/blocks/{user_id}", status_code=status.HTTP_204_NO_CONTENT, response_model=None)
+async def unblock_member(user_id: UUID, ctx: Auth, service: ContentReportSvc) -> None:
+    """Show a member's messages to me again."""
+    await service.unblock(ctx, user_id)
+
+
+@router.get("/me/ai-processing", response_model=AiProcessingRead)
+async def read_ai_processing(ctx: Auth, service: ContentReportSvc) -> Any:
+    """Which AI providers my messages go to, and whether I agreed in the phone app."""
+    return await service.ai_processing(ctx)
+
+
+@router.post("/me/ai-processing/consent", response_model=AiProcessingRead)
+async def consent_to_ai_processing(ctx: Auth, service: ContentReportSvc) -> Any:
+    """Agree that my messages go to the AI providers the organization's models run on.
+
+    Asked once by the phone app before the first message; agreeing again keeps the
+    first date.
+    """
+    return await service.consent_to_ai_processing(ctx)
 
 
 @router.get(

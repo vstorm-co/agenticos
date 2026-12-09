@@ -3148,6 +3148,43 @@
       "diagram": "Diagram",
       "showSource": "Show source",
       "openSource": "Open in sources"
+    },
+    "moderation": {
+      "report": "Report",
+      "titleMember": "Report this message",
+      "titleAgent": "Report this answer",
+      "description": "People who manage members in this organization will review it. The person you report is not told who reported them.",
+      "reasonLabel": "What is wrong with it?",
+      "reasons": {
+        "offensive": "Offensive",
+        "harassment": "Harassment",
+        "harmful": "Harmful or dangerous",
+        "spam": "Spam",
+        "other": "Something else"
+      },
+      "noteLabel": "Details",
+      "blockAuthor": "Block {name}",
+      "submit": "Send report",
+      "reported": "Reported. Thank you.",
+      "reportedAndBlocked": "Reported, and {name} is blocked.",
+      "reportFailed": "Could not send the report.",
+      "hiddenBlocked": "A message from a member you blocked.",
+      "showAnyway": "Show",
+      "reasonPlaceholder": "Choose a reason",
+      "noteHint": "Optional. Only the people who review reports see it.",
+      "blockHint": "Their messages are hidden from you in this organization. They are not told."
+    },
+    "aiConsent": {
+      "title": "Your messages are processed by AI",
+      "body": "What you write in chats, and the files you attach, is sent to these AI providers so that the agents can answer:",
+      "noProviders": "This organization has not configured an AI provider yet.",
+      "notSold": "They process it only to answer you. Your organization controls this data; you can delete your chats and your account in Settings.",
+      "agree": "Agree and continue",
+      "failed": "Could not save your answer.",
+      "checking": "Checking your AI processing consent…",
+      "loadFailed": "Could not check whether you agreed to AI processing.",
+      "retry": "Try again",
+      "required": "Agree to AI processing below before sending."
     }
   },
   "approvalFeedback": {
@@ -5602,7 +5639,8 @@
     "developerAccess": "API & MCP",
     "subscriptions": "Subscriptions",
     "eventSources": "Event sources",
-    "more": "More"
+    "more": "More",
+    "reports": "Reports"
   },
   "navigation": {
     "dashboard": "Dashboard",
@@ -7090,6 +7128,10 @@
       "channels-mattermost-setup": {
         "title": "Choose how to connect Mattermost",
         "body": "Use an existing bot token or install the Mattermost plugin to create and connect the bot from your own server."
+      },
+      "org-reports": {
+        "title": "Reported messages",
+        "body": "Messages members reported in chats. Dismiss a report or remove the message for everyone."
       }
     },
     "chooseLanguage": "Language",
@@ -9383,7 +9425,9 @@
       "prefChannelBindingRequested": "Binding requests",
       "prefChannelBindingRequestedTrigger": "Someone asks to bind an agent to a public WhatsApp line, change its environment or lift its pause. Sent to people who manage channels.",
       "prefChannelBindingDecided": "Binding decisions",
-      "prefChannelBindingDecidedTrigger": "An administrator approved or declined your request about a public line."
+      "prefChannelBindingDecidedTrigger": "An administrator approved or declined your request about a public line.",
+      "prefContentReported": "Reported messages",
+      "prefContentReportedTrigger": "A member reports a message as objectionable. Sent to people who manage members."
     },
     "skills": {
       "allCategories": "All categories",
@@ -30762,5 +30806,51 @@
       "watchFailing": "Watch {name} failed on its last check",
       "runsFailed": "{count, plural, one {# routine run} other {# routine runs}} ended on a problem this week"
     }
+  },
+  "moderation": {
+    "reportsTitle": "Reported messages",
+    "reportsDescription": "Messages members reported as objectionable. Remove a message to delete it for everyone, or dismiss the report.",
+    "statusLabel": "Status",
+    "status": {
+      "open": "Open",
+      "dismissed": "Dismissed",
+      "content_removed": "Removed"
+    },
+    "failedLoad": "Could not load this list.",
+    "empty": {
+      "open": "No open reports.",
+      "dismissed": "No dismissed reports.",
+      "content_removed": "No removed messages."
+    },
+    "anAgent": "An agent",
+    "formerMember": "A former member",
+    "authorBlocked": "Author blocked",
+    "reportedBy": "Reported by {name} · {ago}",
+    "dismiss": "Dismiss",
+    "removeMessage": "Remove message",
+    "removeTitle": "Remove this message?",
+    "removeDescription": "It is deleted from the chat for everyone, and every open report about it is closed. This cannot be undone.",
+    "dismissed": "Report dismissed.",
+    "removed": "Message removed.",
+    "decideFailed": "Could not save the decision.",
+    "blockedTitle": "Blocked members",
+    "blockedDescription": "You do not see messages from the people you blocked in this organization. They are not told.",
+    "noBlocked": "You have not blocked anyone.",
+    "blockedOn": "{email} · blocked {ago}",
+    "unblock": "Unblock",
+    "unblocked": "{name} is unblocked.",
+    "unblockFailed": "Could not unblock this member.",
+    "reasons": {
+      "offensive": "Offensive",
+      "harassment": "Harassment",
+      "harmful": "Harmful or dangerous",
+      "spam": "Spam",
+      "other": "Something else"
+    },
+    "reportCount": "{count, plural, one {# report} other {# reports}}",
+    "emptyHint": "When a member reports a message, it appears here.",
+    "retry": "Try again",
+    "noteQuoted": "“{note}”",
+    "loadMore": "Load more"
   }
 }

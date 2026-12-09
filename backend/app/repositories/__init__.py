@@ -62,6 +62,7 @@ from app.repositories import oauth as oauth_repo
 from app.repositories import artifact as artifact_repo
 from app.repositories import artifact_share_request as artifact_share_request_repo
 from app.repositories import channel_binding_request as channel_binding_request_repo
+from app.repositories import content_report as content_report_repo
 from app.repositories import context as context_repo
 from app.repositories import context_proposal as context_proposal_repo
 from app.repositories import case_score as case_score_repo
@@ -180,6 +181,7 @@ __all__ = [
     "context_proposal_repo",
     "artifact_share_request_repo",
     "channel_binding_request_repo",
+    "content_report_repo",
     "context_repo",
     "case_score_repo",
     "dataset_repo",
