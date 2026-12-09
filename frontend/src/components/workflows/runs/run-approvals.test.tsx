@@ -121,6 +121,10 @@ describe("what a workflow run waits on, on its own page", () => {
       { id: "t1", approved: false, note: undefined },
       expect.objectContaining({ onSuccess: expect.any(Function) }),
     );
+    // The step wakes on its own; the run is read again so it stops reading as waiting.
+    const invalidate = vi.spyOn(QueryClient.prototype, "invalidateQueries");
+    state.decideCall.mock.calls[0]![1].onSuccess();
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ["workflows"] });
   });
 
   it("asks for no step approvals while only a question waits, and shows nothing", () => {
