@@ -370,6 +370,14 @@ def test_the_grid_finds_neighbours_across_cells_and_nothing_when_empty() -> None
     assert _Grid([], 0.0).near((0, 0, 10, 10)) == set()
 
 
+def test_a_flat_drawing_far_wider_than_the_page_makes_a_few_cells() -> None:
+    """A zero-height line a billion points long must not make a cell per point."""
+    grid = _Grid([(0, 100, 1e9, 100), (10, 90, 20, 110)], 0.0)
+
+    assert len(grid._cells) <= 4
+    assert sorted(grid.pairs()) == [(0, 1)]
+
+
 def test_a_table_with_straight_ruling_is_kept() -> None:
     table = Table((100, 100, 300, 200), ((100, 100, 200, 150), (200, 100, 300, 150)))
     ruling = [rect(100, 100, 300, 100.5), rect(200, 100, 200.5, 200)]

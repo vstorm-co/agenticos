@@ -389,6 +389,13 @@ class TestFootnotes:
         blocks, marks = footnote_page(note_target=(80.0, 100.0))
         assert markdown(*blocks, marks=marks)[0] == "Draws 20 mA[1]. Keep it short."
 
+    def test_a_link_to_the_note_number_ends_the_note_at_the_next_number(self) -> None:
+        blocks, marks = footnote_page(note_target=(56.8, 760.0))
+        assert markdown(*blocks, marks=marks) == [
+            "Draws 20 mA[^1]. Keep it short.\n\n[^1]: Measured at 25 °C.",
+            "9\nUnreferenced note.",
+        ]
+
     def test_a_note_in_a_heading_is_not_moved(self) -> None:
         blocks, marks = footnote_page()
         outline = [OutlineEntry(1, "Measured at 25 °C.", None)]

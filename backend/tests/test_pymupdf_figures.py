@@ -103,6 +103,18 @@ async def test_a_figure_under_the_minimum_size_leaves_its_labels_in_the_text(
     assert "Node 1" in document.pages[0].content
 
 
+async def test_a_figure_over_the_maximum_size_leaves_its_labels_in_the_text(
+    tmp_path: Path,
+) -> None:
+    """The processor drops a picture this large, so taking its labels would lose them."""
+    parser = PyMuPDFParser(image_describer=Describer(), max_picture_area_percent=1.0)
+
+    document = await parser.parse(_save(tmp_path, _figure_page))
+
+    assert document.pages[0].images == []
+    assert "Node 1" in document.pages[0].content
+
+
 async def test_without_a_describer_a_drawing_stays_unread(tmp_path: Path) -> None:
     document = await PyMuPDFParser().parse(_save(tmp_path, _figure_page))
 

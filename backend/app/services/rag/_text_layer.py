@@ -342,8 +342,10 @@ def _find_notes(page: _Page, links: Sequence[PageLink]) -> None:
             if link is None or not _LABEL.fullmatch(label):
                 continue
             note = None if link.target is None else _anchor(page, link.target)
-            if note is not None and (note == key or note in page.in_heading):
-                note = None
+            if note is not None:
+                note = _note_text(page, note)
+                if note == key or note in page.in_heading:
+                    note = None
             page.references.setdefault(key, []).append(
                 _Reference(key, start, end, label, note, link.source)
             )
@@ -379,6 +381,25 @@ def _find_notes(page: _Page, links: Sequence[PageLink]) -> None:
             for key, line in page.lines()
             if key not in page.in_heading and _holds(link.source, _centre(line.box), _REACH)
         )
+
+
+def _note_text(page: _Page, target: _Key) -> _Key:
+    """The note's text line when a link points at its number: the last line on its baseline.
+
+    An exporter may point the link at the number drawn before the note rather than at
+    its text; the note's indent, and so where it ends, is the text's.
+    """
+    b, i = target
+    block = page.blocks[b]
+    while (
+        i + 1 < len(block)
+        and (nxt := block[i + 1]) is not None
+        and (here := block[i]) is not None
+        and _same_baseline(nxt, here)
+        and nxt.box[0] > here.box[0]
+    ):
+        i += 1
+    return (b, i)
 
 
 def _number_start(page: _Page, target: _Key) -> _Key:

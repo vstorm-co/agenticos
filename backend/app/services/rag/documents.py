@@ -82,6 +82,7 @@ from app.services.rag.models import (
     PictureOutcome,
     PictureRecord,
     SkippedPicture,
+    SkipReason,
 )
 
 if TYPE_CHECKING:
@@ -90,7 +91,6 @@ if TYPE_CHECKING:
     from pymupdf.table import Table as PDFTable
 
     from app.services.rag.docling import ParserTaskStore
-    from app.services.rag.models import SkipReason
 
 
 logger = logging.getLogger(__name__)
@@ -1490,10 +1490,11 @@ class PyMuPDFParser(BaseDocumentParser):
 
         width, height = _unrotated_size(page)
         smallest = width * height * self.min_picture_area_percent / 100
+        largest = width * height * self.max_picture_area_percent / 100
         for k, figure in enumerate(figures):
             # Kept out before its labels leave the text: the processor would drop a
-            # picture this small, and its labels with it.
-            if k in joined or _box_area(figure.render) < smallest:
+            # picture this small or this large, and its labels with it.
+            if k in joined or not smallest <= _box_area(figure.render) <= largest:
                 continue
             image = self._render_region(
                 page, figure.render, _picture_regions.MIN_DPI / 72, "a drawn figure"
@@ -1534,7 +1535,7 @@ class PyMuPDFParser(BaseDocumentParser):
             result.skipped.append(
                 SkippedPicture(
                     bbox=None if decision.box is None else _clipped_box(page, decision.box),
-                    reason=cast("SkipReason", decision.reason),
+                    reason=cast(SkipReason, decision.reason),
                     refers_to=shown.get(target) if target is not None else None,
                 )
             )

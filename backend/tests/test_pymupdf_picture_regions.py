@@ -17,6 +17,7 @@ from app.services.rag import _picture_regions
 from app.services.rag._picture_regions import (
     Box,
     PictureDecision,
+    Placement,
     RawCache,
     bounded_zoom,
     decide,
@@ -1076,3 +1077,25 @@ def test_fold_into_a_cropped_render_that_is_folded_itself_points_at_the_describe
         "folded",
         overlay.placement.number,
     )
+
+
+def test_one_picture_drawn_twice_under_different_clips_is_not_a_duplicate() -> None:
+    """Each draw shows its own half of the picture, so neither may be skipped."""
+
+    def drawn(number: int, visible: tuple[float, float, float, float]) -> Placement:
+        return Placement(
+            number,
+            7,
+            b"same",
+            (100, 100, 400, 250),
+            visible,
+            (300, 0, 0, 150, 100, 100),
+            600,
+            300,
+            True,
+        )
+
+    left, right = drawn(0, (100, 100, 250, 250)), drawn(1, (250, 100, 400, 250))
+
+    assert not _picture_regions._same_placement(left, right)
+    assert _picture_regions._same_placement(left, drawn(1, (100, 100, 250, 250)))

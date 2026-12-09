@@ -470,9 +470,18 @@ def under_body_text(box: Box, lines: Sequence[Line], body: float | None) -> bool
 
 
 def _same_placement(a: Placement, b: Placement) -> bool:
-    """The same picture placed again at the same box."""
+    """The same picture placed again at the same box, showing the same part of it.
+
+    Two draws of one picture under different clips show different parts (a page
+    may show the halves of one image side by side), so each is its own.
+    """
     same_picture = a.xref == b.xref if a.xref > 0 and b.xref > 0 else a.digest == b.digest
-    return same_picture and _same_box(a.box, b.box)
+    same_view = (
+        a.visible == b.visible
+        if a.visible is None or b.visible is None
+        else _same_box(a.visible, b.visible)
+    )
+    return same_picture and _same_box(a.box, b.box) and same_view
 
 
 class _Page:

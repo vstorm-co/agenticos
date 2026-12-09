@@ -371,8 +371,8 @@ def page_regions(
     group (of one picture and a figure, or more) is a region unless body text lies
     inside its union or the union is past `max_area_percent` of the page; then its
     pictures stay pictures of their own. A figure in no group is a region when its
-    render is at least `min_area_percent` of the page, so its labels never leave
-    with a picture the processor would drop.
+    render is at least `min_area_percent` and at most `max_area_percent` of the page,
+    so its labels never leave with a picture the processor would drop.
     """
     graphics = page.vector_graphics
     if graphics is None or not _upright(page):
@@ -447,7 +447,11 @@ def page_regions(
             )
         )
     for k, figure in enumerate(figures):
-        if k not in joined and _area(figure.render) >= page_area * min_area_percent / 100:
+        if k not in joined and (
+            page_area * min_area_percent / 100
+            <= _area(figure.render)
+            <= page_area * max_area_percent / 100
+        ):
             regions.append(
                 Region(figure.render, MIN_DPI / 72, frozenset(texts[n] for n in figure.labels))
             )

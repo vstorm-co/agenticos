@@ -370,6 +370,13 @@ async def test_a_figure_below_the_minimum_keeps_its_labels(tmp_path: Path) -> No
     assert "Intake" in page.content
 
 
+async def test_a_figure_above_the_maximum_keeps_its_labels(tmp_path: Path) -> None:
+    [page] = (await parse(tmp_path, flowchart, max_picture_area_percent=1.0)).pages
+
+    assert page.images == []
+    assert "Intake" in page.content
+
+
 async def test_a_group_past_the_maximum_leaves_its_pictures_their_own(tmp_path: Path) -> None:
     """Each screenshot is a picture again, and the zoom lines between them, a drawing of
     their own, are rendered as a figure, as the PyMuPDF parser does."""

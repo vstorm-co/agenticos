@@ -175,15 +175,20 @@ class _Grid:
 
     A cell is as wide as the reach, or wider so the grid holds about one cell per box:
     a page-size frame then covers at most the whole grid, one pass over it, and a page
-    of thousands of small paths compares each path with its neighbours only.
+    of thousands of small paths compares each path with its neighbours only. The cell
+    is also never narrower than the longer side of the boxes' extent split into
+    √n parts, so a flat extent (one long line, a zero area) still has at most about
+    n cells rather than one per point of its length.
     """
 
     def __init__(self, boxes: Sequence[Box], reach: float) -> None:
         self._boxes = boxes
         self._reach = reach
         x0, y0, x1, y1 = _bbox(boxes) if boxes else (0.0, 0.0, 0.0, 0.0)
-        side = math.sqrt((x1 - x0) * (y1 - y0) / max(len(boxes), 1))
-        self._side = max(reach, _STROKE_FLOOR, side)
+        count = max(len(boxes), 1)
+        side = math.sqrt((x1 - x0) * (y1 - y0) / count)
+        flat = max(x1 - x0, y1 - y0) / math.ceil(math.sqrt(count))
+        self._side = max(reach, _STROKE_FLOOR, side, flat)
         self._span = (self._cell(x0), self._cell(y0), self._cell(x1), self._cell(y1))
         self._cells: defaultdict[tuple[int, int], list[int]] = defaultdict(list)
         for i, b in enumerate(boxes):
