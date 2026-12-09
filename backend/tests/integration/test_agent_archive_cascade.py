@@ -830,7 +830,8 @@ class TestPlannedTasks:
 async def _delegating(
     db: AsyncSession, org: Organization, owner: User, delegate: Agent, name: str, **fields: object
 ) -> Agent:
-    spec = {"name": name, "subagents": [{"agent_id": str(delegate.id)}]}
+    pin = {"agent_id": str(delegate.id), "agent_version_id": str(delegate.current_version_id)}
+    spec = {"name": name, "subagents": [pin]}
     caller = Agent(
         organization_id=org.id,
         name=name,
@@ -874,3 +875,14 @@ class TestDelegatingAgents:
 
         assert impact.delegators == [] and impact.hidden_delegators == 1
         assert "Private lead" not in impact.model_dump_json()
+
+    async def test_a_key_that_may_only_edit_counts_the_delegating_agents(self, db: AsyncSession):
+        org, owner, member, agent = await _world(db)
+        await _delegating(db, org, owner, agent, "Lead", status="published")
+        key = replace(
+            _ctx(org, member), api_key_id=uuid.uuid4(), key_scopes=frozenset({Perm.AGENTS_EDIT})
+        )
+
+        impact = await AgentArchiveService(db).impact(key, agent.id)
+
+        assert impact.delegators == [] and impact.hidden_delegators == 1

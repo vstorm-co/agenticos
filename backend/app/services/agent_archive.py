@@ -146,7 +146,7 @@ class AgentArchiveService:
         for item in items:
             counts[item.kind] += 1
         unseen = await self._unseen_tasks(ctx, items)
-        callers = await AgentRegistryService(self.db).callers(ctx, agent.id)
+        callers = await AgentRegistryService(self.db).callers_of(ctx, agent)
         return ArchiveImpact(
             counts=counts,
             items=[

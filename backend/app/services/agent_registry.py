@@ -4303,7 +4303,10 @@ class AgentRegistryService:
         What the publish dialog offers to move along with a publish. A caller the
         person may not inspect is counted in `hidden` and never named.
         """
-        agent = await self.get(ctx, agent_id)
+        return await self.callers_of(ctx, await self.get(ctx, agent_id))
+
+    async def callers_of(self, ctx: AuthContext, agent: Agent) -> AgentCallerList:
+        """`callers` for an agent the caller already holds, read under their own check."""
         pairs = await agent_repo.pinning_callers(
             self.db, agent_id=agent.id, organization_id=ctx.organization_id
         )

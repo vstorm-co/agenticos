@@ -261,7 +261,8 @@ class TestDependants:
         lead = await _published(tenant)
         version = await db.get(AgentVersion, lead.current_version_id)
         assert version is not None
-        version.spec = {"name": lead.name, "subagents": [{"agent_id": str(agent.id)}]}
+        pin = {"agent_id": str(agent.id), "agent_version_id": str(agent.current_version_id)}
+        version.spec = {"name": lead.name, "subagents": [pin]}
         await db.flush()
 
         usage = await HousekeepingService(db).usage(tenant.owner, "agent", agent.id)
