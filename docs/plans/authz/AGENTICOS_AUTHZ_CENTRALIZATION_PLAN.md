@@ -268,8 +268,9 @@ rule (only with the deployment-admin OAuth scope). `PrincipalService` calls
 `ApiKeyService.context_for_key` to narrow to a key (imports go `authz → api_key`,
 never back); whether key construction itself moves is decided in M2.
 
-`AuthContext.anonymous` stays a classmethod on `AuthContext` in `core/`: it holds no
-authority and reads nothing, and core cannot import services.
+`AuthContext.anonymous` stays a classmethod on `AuthContext` in `core/`: it is a pure
+constructor of the type (no database, no rule about whose authority applies), and
+`PrincipalService` and `agent_context` build on it.
 
 Invariant for all methods: **evaluate against current state** (active account, active
 membership, current role); `for_agent_identity` is the one exception: it carries
