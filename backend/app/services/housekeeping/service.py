@@ -769,10 +769,10 @@ class HousekeepingService:
 
         An agent's are its routines, whatever else its archive stops, the workflows with a
         step on it and the agents delegating to it; other members' watches and the workflows
-        and agents the caller may not view are only counted. A knowledge base's, a skill's and an MCP connection's are the live
-        agents binding it, and a channel bot's the live agent it answers as. A
-        workflow's are what it uses rather than what uses it: the agents and tables
-        its served version's steps name.
+        and agents the caller may not view are only counted. A knowledge base's, a skill's
+        and an MCP connection's are the live agents binding it, and a channel bot's the live
+        agent it answers as. A workflow's are what it uses rather than what uses it: the
+        agents and tables its served version's steps name.
         """
         if resource_type == "channel_bot":
             return await self._bot_agent(ctx, resource_id)
