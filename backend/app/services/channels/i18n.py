@@ -41,6 +41,14 @@ PHRASES: dict[str, dict[str, str]] = {
         "en": "This bot is not available.",
         "fr": "Ce bot n'est pas disponible.",
     },
+    "ask.channel_unreadable": {
+        "en": "Could not read this channel. Try again.",
+        "fr": "Impossible de lire ce salon. Réessayez.",
+    },
+    "ask.not_posted": {
+        "en": "Could not post your question. Try again.",
+        "fr": "Impossible de publier votre question. Réessayez.",
+    },
     "command.start": {
         "en": "Welcome! I'm {bot}. How can I help you today?\n\nUse /help to see available commands.",
         "fr": (
@@ -294,8 +302,9 @@ PHRASES: dict[str, dict[str, str]] = {
         ),
     },
     # What the message being written says while the agent works and there is
-    # nothing to read yet (`live_reply`). A tool's line is `status.tool.<tool id>`;
-    # a tool without one says `status.working`.
+    # nothing to read yet (`live_reply`). A tool's line is `status.tool.<tool id>`,
+    # named after what it does rather than the tool: "create_chart" is our
+    # vocabulary, not the person's. A tool without one says `status.working`.
     "status.thinking": {
         "en": "is thinking…",
         "fr": "réfléchit…",
@@ -303,14 +312,6 @@ PHRASES: dict[str, dict[str, str]] = {
     "status.on_it": {
         "en": "On it.",
         "fr": "Je m'en charge.",
-    },
-    "ask.channel_unreadable": {
-        "en": "Could not read this channel. Try again.",
-        "fr": "Impossible de lire ce salon. Réessayez.",
-    },
-    "ask.not_posted": {
-        "en": "Could not post your question. Try again.",
-        "fr": "Impossible de publier votre question. Réessayez.",
     },
     "status.working": {
         "en": "Working on it…",

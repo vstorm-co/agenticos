@@ -2179,7 +2179,9 @@ class TestTheAcknowledgementLanguage:
         self, adapter: DiscordAdapter, api: _Discord, spawned: list[Any]
     ):
         """The router never sees the client's language, so its statuses are English."""
-        await adapter._on_interaction(self._ask("fr"), BOT)
+        unlinked = AsyncMock(side_effect=lambda _bot, _platform, _user, reported: reported)
+        with patch.object(discord, "sender_language", unlinked):
+            await adapter._on_interaction(self._ask("fr"), BOT)
         assert spawned
         edits = [body["content"] for method, _, body in api.calls if method == "PATCH"]
         assert edits[-1] == "On it."

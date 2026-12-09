@@ -56,11 +56,6 @@ Fast enough to read as live, slow enough that a long answer costs a couple of
 dozen writes rather than a couple of thousand.
 """
 
-# What the bot says while a tool runs and there is no text yet lives in the
-# channel catalog as `status.tool.<tool id>`, in the language of whoever asked.
-# Named after the capability rather than the tool where a name would mean
-# nothing to the person waiting - "create_chart" is our vocabulary, not theirs.
-
 WORKING = "…"
 """What the message says before anything is known.
 
