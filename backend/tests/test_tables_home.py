@@ -10,6 +10,7 @@ import pytest
 from app.core.permissions import AuthContext
 from app.repositories.table_home import Belonging, LastChange
 from app.services.virtual_tables.home import home_facts
+from app.services.virtual_tables.templates import _TEMPLATES, list_templates
 
 pytestmark = pytest.mark.anyio
 
@@ -96,3 +97,60 @@ async def test_my_own_table_and_board_are_mine_and_an_agent_s_board_names_the_ag
     change = facts[mine.id].last_change
     assert change is not None and change.source is None
     assert asked == [SOMEONE]
+
+
+@pytest.mark.parametrize("template", sorted(_TEMPLATES))
+def test_a_template_s_views_name_only_its_own_columns(template) -> None:
+    chosen = _TEMPLATES[template]
+    labels = [column.label for column in chosen.columns]
+    assert len(labels) == len(set(labels))
+    ids = {label: uuid.uuid4() for label in labels}
+    views = chosen.views(ids)
+    assert tuple(view.kind for view in views) == chosen.view_kinds
+    named: set[object] = set()
+    for view in views:
+        named.add(view.config.group_by)
+        for config in (view.config.calendar, view.config.timeline):
+            if config is not None:
+                named.update(
+                    value for value in config.model_dump().values() if not isinstance(value, list)
+                )
+    assert {value for value in named if isinstance(value, uuid.UUID)} <= set(ids.values())
+
+
+def test_the_template_list_says_what_each_makes() -> None:
+    listed = {item.id: item for item in list_templates().items}
+    assert listed["roadmap"].view_kinds == ["timeline", "kanban"]
+    assert [column.type for column in listed["note"].columns] == [
+        "text",
+        "multi_select",
+        "rich_text",
+    ]
+
+
+async def test_a_template_saves_its_views_on_the_new_columns_and_defaults_to_the_first():
+    from app.schemas.virtual_table import TableCreate
+    from app.services.virtual_tables.templates import TableTemplateService
+
+    service = TableTemplateService(MagicMock())
+    columns = [
+        SimpleNamespace(label=column.label, id=uuid.uuid4()) for column in _TEMPLATES["crm"].columns
+    ]
+    table = SimpleNamespace(id=uuid.uuid4(), columns=columns)
+    first, second = SimpleNamespace(id=uuid.uuid4()), SimpleNamespace(id=uuid.uuid4())
+    service.tables = MagicMock(
+        create_table=AsyncMock(return_value=table),
+        update_table=AsyncMock(),
+        describe_table=AsyncMock(return_value="described"),
+    )
+    service.views = MagicMock(create_view=AsyncMock(side_effect=[first, second]))
+    ctx = AuthContext(user_id=ME, organization_id=uuid.uuid4(), role="owner")
+
+    made = await service.create(ctx, "crm", TableCreate(name="Deals", template="crm"))
+
+    assert made == "described"
+    sent = service.tables.create_table.await_args.args[1]
+    assert sent.template is None and sent.columns[0].label == "Company"
+    stage = next(column.id for column in columns if column.label == "Stage")
+    assert service.views.create_view.await_args_list[0].args[2].config.group_by == stage
+    assert service.tables.update_table.await_args.args[2].default_view_id == first.id

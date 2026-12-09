@@ -1331,6 +1331,16 @@ def get_table_view_service(db: DBSession) -> TableViewService:
 
 TableViewSvc = Annotated[TableViewService, Depends(get_table_view_service)]
 
+from app.services.virtual_tables.templates import TableTemplateService
+
+
+def get_table_template_service(db: DBSession) -> TableTemplateService:
+    """Create TableTemplateService instance with database session."""
+    return TableTemplateService(db)
+
+
+TableTemplateSvc = Annotated[TableTemplateService, Depends(get_table_template_service)]
+
 from app.services.virtual_tables.triggers import TableTriggerService
 
 

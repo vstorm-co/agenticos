@@ -198,6 +198,37 @@ async def test_pins_are_read_and_replaced_at_their_own_path_not_as_a_table_id(cl
     assert (twice.status_code, many.status_code) == (422, 422)
 
 
+async def test_a_table_starts_from_a_template_and_the_templates_are_listed(client, service):
+    templates = MagicMock(create=AsyncMock(return_value=_table()))
+    app.dependency_overrides[deps.get_table_template_service] = lambda: templates
+    try:
+        async with client() as http:
+            listed = await http.get(_url("/templates"))
+            started = await http.post(_url(), json={"name": "Plan", "template": "roadmap"})
+            mixed = await http.post(
+                _url(),
+                json={
+                    "name": "Plan",
+                    "template": "roadmap",
+                    "columns": [{"label": "Mine", "type": "text"}],
+                },
+            )
+    finally:
+        app.dependency_overrides.pop(deps.get_table_template_service, None)
+
+    assert {item["id"] for item in listed.json()["items"]} == {
+        "note",
+        "calendar",
+        "roadmap",
+        "crm",
+        "meeting_notes",
+    }
+    assert started.status_code == 201
+    assert templates.create.await_args.args[1] == "roadmap"
+    service.create_table.assert_not_awaited()
+    assert mixed.status_code == 422
+
+
 async def test_the_listing_narrows_to_one_tab_of_the_tables_home(client, service):
     async with client() as http:
         await http.get(_url(), params={"scope": "agents"})
@@ -614,6 +645,7 @@ def test_the_openapi_document_lists_403_on_the_gated_routes_and_only_on_them():
         (prefix, "post"),
         (f"{prefix}/pins", "get"),
         (f"{prefix}/pins", "put"),
+        (f"{prefix}/templates", "get"),
         (f"{prefix}/{{table_id}}", "patch"),
         (f"{prefix}/{{table_id}}/archive", "post"),
         (f"{prefix}/{{table_id}}/unarchive", "post"),

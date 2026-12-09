@@ -51,6 +51,7 @@ from app.api.deps import (
     Auth,
     DurableTaskSvc,
     StreamingVirtualTableSvc,
+    TableTemplateSvc,
     VirtualTableSvc,
     limit_table_write,
     require,
@@ -86,9 +87,11 @@ from app.schemas.virtual_table import (
     TablePinsUpdate,
     TableRead,
     TableScope,
+    TableTemplateList,
     TableUpdate,
 )
 from app.services.virtual_tables.media import MAX_IMAGE_BYTES, media_url
+from app.services.virtual_tables.templates import list_templates
 
 router = APIRouter(dependencies=[PUBLIC])
 
@@ -209,9 +212,24 @@ async def list_tables(
     responses={**_GATED_REFUSALS, **_STORING_REFUSALS},
     dependencies=[Depends(require(Perm.TABLES_CREATE)), Depends(limit_table_write)],
 )
-async def create_table(data: TableCreate, service: VirtualTableSvc, ctx: Auth) -> Any:
-    """Create a table with its first schema version."""
+async def create_table(
+    data: TableCreate, service: VirtualTableSvc, templates: TableTemplateSvc, ctx: Auth
+) -> Any:
+    """Create a table with its first schema version, or start one from a template."""
+    if data.template is not None:
+        return await templates.create(ctx, data.template, data)
     return await service.create_table(ctx, data)
+
+
+@router.get(
+    "/templates",
+    response_model=TableTemplateList,
+    responses=_GATED_REFUSALS,
+    dependencies=[Depends(require(Perm.TABLES_VIEW))],
+)
+async def list_table_templates() -> Any:
+    """What each table template makes: its columns and its views, the default first."""
+    return list_templates()
 
 
 @router.get(

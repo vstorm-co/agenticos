@@ -263,7 +263,32 @@ class ColumnInput(_Request):
         return data
 
 
+TableTemplateId = Literal["note", "calendar", "roadmap", "crm", "meeting_notes"]
+
+
+class TableTemplateColumn(_Schema):
+    label: str
+    type: ColumnTypeName
+
+
+class TableTemplateRead(_Schema):
+    """What a table template makes: its columns, and its views' kinds with the default first."""
+
+    id: TableTemplateId
+    columns: list[TableTemplateColumn]
+    view_kinds: list[str]
+
+
+class TableTemplateList(_Schema):
+    items: list[TableTemplateRead]
+
+
 class TableCreate(_Request):
+    template: TableTemplateId | None = Field(
+        default=None,
+        description="Start from a template (`GET /tables/templates`): it supplies the columns "
+        "and shared views, the first one the default, so `columns` must be empty",
+    )
     icon: ResourceIconName | None = None
     name: Label = Field(description="Unique among the organization's live tables")
     description: Description | None = None
@@ -286,6 +311,12 @@ class TableCreate(_Request):
         max_length=50,
         description="Share it with these members as well, or instead, each at `read`",
     )
+
+    @model_validator(mode="after")
+    def _a_template_brings_its_columns(self) -> Self:
+        if self.template is not None and self.columns:
+            raise ValueError("A table started from a template takes the template's columns")
+        return self
 
     @model_validator(mode="after")
     def _an_audience_narrows_it(self) -> Self:

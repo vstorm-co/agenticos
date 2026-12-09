@@ -24,7 +24,8 @@ from app.db.models.virtual_table import VirtualTableRecord
 from app.repositories import resource_grant_repo
 from app.schemas.virtual_table import TableCreate, TablePinsUpdate, TableScope
 from app.services.access import TABLE
-from app.services.virtual_tables import VirtualTableService
+from app.services.virtual_tables import TableViewService, VirtualTableService
+from app.services.virtual_tables.templates import TableTemplateService, list_templates
 from tests.integration.virtual_table_support import ctx_for, insert_rows, make_org, make_user
 
 pytestmark = pytest.mark.anyio
@@ -231,3 +232,22 @@ async def test_a_pin_to_a_table_one_lost_disappears_and_one_never_seen_is_refuse
     )
     with pytest.raises(NotFoundError):
         await service.pin_tables(ctx, TablePinsUpdate(table_ids=[hidden]))
+
+
+@pytest.mark.parametrize("template", ["note", "calendar", "roadmap", "crm", "meeting_notes"])
+async def test_each_template_makes_a_working_table_with_its_views(db, template) -> None:
+    owner = await make_user(db)
+    org = await make_org(db, owner=owner)
+    ctx = ctx_for(owner, org)
+    listed = {item.id: item for item in list_templates().items}[template]
+
+    table = await TableTemplateService(db).create(
+        ctx, template, TableCreate(name=f"From {template}", template=template)
+    )
+
+    assert [column.label for column in table.columns] == [column.label for column in listed.columns]
+    views = (await TableViewService(db).list_views(ctx, table.id)).items
+    assert sorted(view.kind for view in views) == sorted(listed.view_kinds)
+    assert all(view.visibility == "shared" for view in views)
+    default = next(view for view in views if view.id == table.default_view_id)
+    assert default.kind == listed.view_kinds[0]
