@@ -1,5 +1,5 @@
 ---
-source_sha: "f065671e637c"
+source_sha: "f978a3aaee01"
 ---
 
 # Governance { #governance }
@@ -2732,6 +2732,7 @@ tylko do odczytu. Każdy rodzaj ma własną liczbę dni i można go wyłączyć.
 | Model, którego nic nie użyło | 30 dni | 7–730 |
 | Nieużywany klucz API | 90 dni | 7–730 |
 | Klucz API nieużyty od utworzenia | 30 dni | 7–730 |
+| Klucz w vaulcie, do którego nic się nie odwołuje od zapisania | 30 dni | 7–730 |
 | Unieważnij klucz API nieużywany tak długo (domyślnie wyłączone) | 90 dni | 30–365 |
 | W archiwum, zanim pojawi się podpowiedź usunięcia | 180 dni | 90–1095 |
 
@@ -2953,7 +2954,7 @@ nigdy nie widzi ani nie zachowuje innego klucza. Klucz, którym działa praca
 w kolejce albo w toku, nie jest proponowany, dopóki ta praca się nie skończy.
 
 **Usuń** klucz w vaulcie, do którego nic się nie odwołuje, gdy zapisano go
-ponad 30 dni temu. Użycie klucza nie jest nigdzie zapisywane, więc liczą się
+dawniej niż jego próg (domyślnie 30 dni). Użycie klucza nie jest nigdzie zapisywane, więc liczą się
 tylko odwołania: klucz wskazany przez spec agenta, opublikowaną wersję,
 workflow, połączenie, profil modelu, bazę wiedzy albo ustawienia organizacji
 nie jest proponowany, podobnie jak klucz, którego kiedykolwiek użył run,

@@ -48,6 +48,7 @@ function settings(overrides: Partial<HousekeepingSettings> = {}): HousekeepingSe
     model_profile: rule(30),
     api_access_unused: rule(90),
     api_access_never_used: rule(30),
+    secret: rule(30),
     key_auto_revoke_policy: { enabled: false, days: 90 },
     delete_after_archived: rule(180),
     routine_cadence: { enabled: true },
@@ -83,7 +84,7 @@ describe("the housekeeping thresholds card", () => {
     expect(await screen.findByRole("spinbutton", { name: "Agent with no runs days" })).toHaveValue(
       60,
     );
-    expect(screen.getAllByRole("switch")).toHaveLength(20);
+    expect(screen.getAllByRole("switch")).toHaveLength(21);
     expect(
       within(row("Archived, before suggesting to delete it")).getByRole("spinbutton"),
     ).toHaveValue(180);
@@ -361,7 +362,7 @@ describe("the housekeeping thresholds card", () => {
     ).toBeVisible();
     await userEvent.click(screen.getByRole("button", { name: "Retry" }));
 
-    expect(await screen.findAllByRole("switch")).toHaveLength(20);
+    expect(await screen.findAllByRole("switch")).toHaveLength(21);
   });
 
   it("is not drawn on another organization's page", () => {

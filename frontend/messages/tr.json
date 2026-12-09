@@ -13558,6 +13558,7 @@
         "channel_bot": "Mesajı olmayan kanal botu",
         "api_access_unused": "Kullanılmayan API anahtarı",
         "api_access_never_used": "Oluşturulduğundan beri hiç kullanılmamış API anahtarı",
+        "secret": "Oluşturulduğundan beri hiçbir şeyin kullanmadığı vault anahtarı",
         "delete_after_archived": "Silme önerilmeden önce arşivde kalma süresi",
         "routine_cadence": "Okunduğundan daha sık çalışan rutin",
         "routine_unchanged": "Hep aynı yanıtı veren rutin",

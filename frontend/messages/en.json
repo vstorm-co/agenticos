@@ -11249,6 +11249,7 @@
         "channel_bot": "Channel bot with no messages",
         "api_access_unused": "API key not used",
         "api_access_never_used": "API key never used since it was created",
+        "secret": "Vault key nothing uses since it was created",
         "delete_after_archived": "Archived, before suggesting to delete it",
         "routine_cadence": "Routine that runs more often than it is read",
         "routine_unchanged": "Routine that keeps giving the same answer",

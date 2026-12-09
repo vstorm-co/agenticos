@@ -1,5 +1,5 @@
 ---
-source_sha: "f065671e637c"
+source_sha: "f978a3aaee01"
 ---
 
 # Governance { #governance }
@@ -2753,6 +2753,7 @@ desactivar.
 | Modelo que nada ha usado | 30 días | 7–730 |
 | Clave de API sin uso | 90 días | 7–730 |
 | Clave de API nunca usada desde su creación | 30 días | 7–730 |
+| Clave del vault a la que nada hace referencia desde que se guardó | 30 días | 7–730 |
 | Revocar una clave de API sin uso durante este tiempo (desactivado por defecto) | 90 días | 30–365 |
 | Archivado, antes de sugerir borrarlo | 180 días | 90–1095 |
 
@@ -2983,7 +2984,7 @@ de API nunca ve ni conserva otra clave. Una clave con la que actúa trabajo en
 cola o en curso no se sugiere hasta que ese trabajo termina.
 
 **Eliminar** una clave del vault a la que nada hace referencia, una vez
-guardada hace 30 días. No se registra cuándo se usa una clave, así que solo
+guardada hace más tiempo que su umbral (30 días por defecto). No se registra cuándo se usa una clave, así que solo
 cuentan las referencias: nunca se sugiere una clave que nombra un spec de
 agente, una versión publicada, un workflow, una conexión, un perfil de modelo,
 una base de conocimiento o la configuración de la organización, ni una que

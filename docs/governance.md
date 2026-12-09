@@ -2589,6 +2589,7 @@ them read-only. Each type has its own number of days and can be switched off.
 | Model nothing has used | 30 days | 7–730 |
 | API key not used | 90 days | 7–730 |
 | API key never used since it was created | 30 days | 7–730 |
+| Vault key nothing refers to since it was stored | 30 days | 7–730 |
 | Revoke an API key unused this long (off by default) | 90 days | 30–365 |
 | Archived, before suggesting to delete it | 180 days | 90–1095 |
 
@@ -2797,7 +2798,8 @@ the API keys page, only a signed-in session acts on it: an API key never sees
 or keeps another key. A key that queued or running work acts with is not
 suggested until that work ends.
 
-**Delete** a vault key that nothing refers to, once it was stored 30 days ago.
+**Delete** a vault key that nothing refers to, once it was stored longer ago
+than its threshold (30 days by default).
 Nothing records when a key is used, so this is about references only: a key an
 agent spec, a published version, a workflow, a connection, a model profile, a
 knowledge base or the organization's settings names is never suggested, and

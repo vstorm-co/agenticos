@@ -1,5 +1,5 @@
 ---
-source_sha: "f065671e637c"
+source_sha: "f978a3aaee01"
 ---
 
 # Governance { #governance }
@@ -2905,6 +2905,7 @@ abschalten.
 | Modell, das nichts genutzt hat | 30 Tage | 7–730 |
 | Ungenutzter API-Schlüssel | 90 Tage | 7–730 |
 | API-Schlüssel, seit der Erstellung nie genutzt | 30 Tage | 7–730 |
+| Vault-Schlüssel, auf den seit dem Speichern nichts verweist | 30 Tage | 7–730 |
 | API-Schlüssel widerrufen, die so lange ungenutzt sind (standardmäßig aus) | 90 Tage | 30–365 |
 | Archiviert, bevor das Löschen vorgeschlagen wird | 180 Tage | 90–1095 |
 
@@ -3154,8 +3155,9 @@ Sitzung darauf: Ein API-Schlüssel sieht oder behält nie einen anderen
 Schlüssel. Ein Schlüssel, mit dem wartende oder laufende Arbeit handelt, wird
 nicht vorgeschlagen, bis diese Arbeit endet.
 
-**Löschen** eines Vault-Schlüssels, auf den nichts verweist, sobald er vor 30
-Tagen gespeichert wurde. Die Verwendung eines Schlüssels wird nirgends
+**Löschen** eines Vault-Schlüssels, auf den nichts verweist, sobald er
+länger als seine Schwelle (standardmäßig 30 Tage) gespeichert ist. Die
+Verwendung eines Schlüssels wird nirgends
 aufgezeichnet, daher zählen nur Verweise: Ein Schlüssel, den eine Agent-Spec,
 eine veröffentlichte Version, ein Workflow, eine Verbindung, ein Modellprofil,
 eine Wissensdatenbank oder die Einstellungen der Organisation nennen, wird nie

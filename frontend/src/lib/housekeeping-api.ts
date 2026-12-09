@@ -26,6 +26,7 @@ export const HOUSEKEEPING_RULES = [
   "model_profile",
   "api_access_unused",
   "api_access_never_used",
+  "secret",
   "key_auto_revoke_policy",
   "delete_after_archived",
 ] as const;

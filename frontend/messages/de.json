@@ -11049,6 +11049,7 @@
         "channel_bot": "Kanal-Bot ohne Nachrichten",
         "api_access_unused": "Ungenutzter API-Schlüssel",
         "api_access_never_used": "API-Schlüssel, seit der Erstellung nie genutzt",
+        "secret": "Vault-Schlüssel, den seit der Erstellung nichts nutzt",
         "delete_after_archived": "Archiviert, bevor das Löschen vorgeschlagen wird",
         "routine_cadence": "Routine, die öfter läuft, als sie gelesen wird",
         "routine_unchanged": "Routine, die immer dieselbe Antwort gibt",

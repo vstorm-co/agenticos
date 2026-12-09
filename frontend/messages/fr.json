@@ -10671,6 +10671,7 @@
         "channel_bot": "Bot de canal sans messages",
         "api_access_unused": "Clé API inutilisée",
         "api_access_never_used": "Clé API jamais utilisée depuis sa création",
+        "secret": "Clé du vault qu'aucun élément n'utilise depuis sa création",
         "delete_after_archived": "Archivé, avant de suggérer la suppression",
         "routine_cadence": "Routine qui s’exécute plus souvent qu’on ne la lit",
         "routine_unchanged": "Routine qui donne toujours la même réponse",
