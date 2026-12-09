@@ -832,7 +832,16 @@ class TestLeaving:
         page = FakePage(
             shown={p(gm._JOIN_NOW), p(gm._CAPTIONS_PANEL), p(gm._CLOSE_NOTICE)}, admitted=True
         )
-        page.on_click[p(gm._CLOSE_NOTICE)] = hide(page, gm._CLOSE_NOTICE)
+        closed = 0
+
+        def close() -> None:
+            # "Microphone not found" comes back once after the chat step closed it.
+            nonlocal closed
+            closed += 1
+            if closed > 1:
+                page.shown.discard(p(gm._CLOSE_NOTICE))
+
+        page.on_click[p(gm._CLOSE_NOTICE)] = close
         page.on_click[p(gm._CAPTIONS_PANEL)] = reveal(page, gm._TURN_CAPTIONS_ON)
         page.on_click[p(gm._TURN_CAPTIONS_ON)] = lambda: (
             page.shown.discard(p(gm._TURN_CAPTIONS_ON)),
@@ -841,6 +850,7 @@ class TestLeaving:
 
         await bot(page, FakeSink(), clock, max_seconds=30).run()
 
+        assert page.clicks.count(p(gm._CLOSE_NOTICE)) == 2
         assert page.clicks[-3:] == [
             p(gm._CLOSE_NOTICE),
             p(gm._CAPTIONS_PANEL),
