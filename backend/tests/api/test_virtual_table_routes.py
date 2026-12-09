@@ -31,6 +31,8 @@ from app.schemas.virtual_table import (
     RecordRead,
     TableList,
     TableRead,
+    TableScope,
+    TableScopeCounts,
 )
 from app.services.virtual_tables import RecordWrite
 from app.services.virtual_tables.exceptions import (
@@ -91,7 +93,11 @@ def service() -> MagicMock:
     return MagicMock(
         create_table=AsyncMock(return_value=_table()),
         list_tables=AsyncMock(
-            return_value=TableList(items=[], total=0),
+            return_value=TableList(
+                items=[],
+                total=0,
+                scopes=TableScopeCounts(mine=0, organization=0, agents=0, projects=0, shared=0),
+            ),
         ),
         describe_table=AsyncMock(return_value=_table()),
         update_table=AsyncMock(return_value=_table()),
@@ -152,11 +158,16 @@ async def test_a_table_is_created_with_201_and_listed_with_its_total(client, ser
         listed = await http.get(_url(), params={"q": "ord", "include_archived": "true"})
 
     assert created.status_code == 201 and created.json()["name"] == "Orders"
-    assert listed.json() == {"items": [], "total": 0}
+    assert listed.json() == {
+        "items": [],
+        "total": 0,
+        "scopes": {"mine": 0, "organization": 0, "agents": 0, "projects": 0, "shared": 0},
+    }
     assert service.list_tables.await_args.kwargs == {
         "include_archived": True,
         "search": "ord",
         "sort": "name",
+        "scope": None,
         "skip": 0,
         "limit": 50,
     }
@@ -167,6 +178,15 @@ async def test_the_listing_can_be_asked_to_sort_by_most_recently_changed(client,
         await http.get(_url(), params={"sort": "updated_at"})
 
     assert service.list_tables.await_args.kwargs["sort"] == "updated_at"
+
+
+async def test_the_listing_narrows_to_one_tab_of_the_tables_home(client, service):
+    async with client() as http:
+        await http.get(_url(), params={"scope": "agents"})
+        refused = await http.get(_url(), params={"scope": "everyone"})
+
+    assert service.list_tables.await_args.kwargs["scope"] is TableScope.AGENTS
+    assert refused.status_code == 422
 
 
 async def test_the_per_table_routes_answer_with_the_table(client):

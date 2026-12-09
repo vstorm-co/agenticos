@@ -17,6 +17,7 @@ not a write that silently skipped its concurrency check.
 """
 
 from datetime import datetime
+from enum import StrEnum
 from typing import Annotated, Any, Literal, Self
 from uuid import UUID
 
@@ -347,16 +348,90 @@ class TableRead(TableSummary):
     )
 
 
+class RecordSource(_Schema):
+    """Server-recorded origin of a write, separate from its authorizing member."""
+
+    kind: Literal["user", "agent", "api", "workflow", "system"]
+    id: UUID | None = None
+    name: str = Field(max_length=255)
+    slug: str | None = None
+    has_avatar: bool = False
+    avatar_color: int | None = None
+
+    def stored(self) -> dict[str, str | int | bool | None]:
+        return {
+            "kind": self.kind,
+            "id": str(self.id) if self.id else None,
+            "name": self.name,
+            "slug": self.slug,
+            "has_avatar": self.has_avatar,
+            "avatar_color": self.avatar_color,
+        }
+
+
+class TableScope(StrEnum):
+    """The tabs of the Tables home. A table may fall in more than one."""
+
+    MINE = "mine"
+    ORGANIZATION = "organization"
+    AGENTS = "agents"
+    PROJECTS = "projects"
+    SHARED = "shared"
+
+
+class TableBelonging(_Schema):
+    """What a table belongs to, as the Tables home names it."""
+
+    kind: Literal["me", "person", "organization", "group", "agent", "project"] = Field(
+        description="The caller's own table or board (`me`), another person's, the "
+        "organization's, or a group's, an agent's or a project's task board or linked table"
+    )
+    id: UUID | None = Field(
+        default=None, description="The person, group, agent or project; none for `me`"
+    )
+    name: str | None = Field(default=None, description="Its name, where it has one")
+
+
+class TableLastChange(_Schema):
+    """The most recent write to one of a table's records."""
+
+    at: datetime
+    source: RecordSource | None = Field(
+        default=None, description="Who or what wrote it: a person, an agent, a key or a workflow"
+    )
+
+
 class TableListItem(TableSummary):
     """A table as the catalog lists it: how much it holds, beside what it is."""
 
     record_count: int = Field(description="How many records the table holds")
     column_count: int = Field(description="How many live columns its current schema has")
+    belongs_to: TableBelonging = Field(description="What the table belongs to")
+    view_kinds: list[str] = Field(
+        default_factory=list,
+        description="The kinds of the views the caller can open on it: shared ones and their own",
+    )
+    last_change: TableLastChange | None = Field(
+        default=None, description="The latest record write; none for a table without records"
+    )
+
+
+class TableScopeCounts(_Schema):
+    """How many tables the caller sees in each tab of the Tables home; one may count in several."""
+
+    mine: int
+    organization: int
+    agents: int
+    projects: int
+    shared: int
 
 
 class TableList(_Schema):
     items: list[TableListItem]
     total: int
+    scopes: TableScopeCounts = Field(
+        description="Counts per tab, over the same search and archive filter as `items`"
+    )
 
 
 class SchemaVersionRead(_Schema):
@@ -442,27 +517,6 @@ class LinkedRecord(_Schema):
 
     id: UUID
     label: str = Field(description="The linked record's first text value, or its id.")
-
-
-class RecordSource(_Schema):
-    """Server-recorded origin of a write, separate from its authorizing member."""
-
-    kind: Literal["user", "agent", "api", "workflow", "system"]
-    id: UUID | None = None
-    name: str = Field(max_length=255)
-    slug: str | None = None
-    has_avatar: bool = False
-    avatar_color: int | None = None
-
-    def stored(self) -> dict[str, str | int | bool | None]:
-        return {
-            "kind": self.kind,
-            "id": str(self.id) if self.id else None,
-            "name": self.name,
-            "slug": self.slug,
-            "has_avatar": self.has_avatar,
-            "avatar_color": self.avatar_color,
-        }
 
 
 class RecordRead(_Schema):

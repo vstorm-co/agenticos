@@ -20,6 +20,7 @@ from app.db.locks import LockScope, hold_subject
 from app.db.models.resource_grant import GrantLevel
 from app.db.models.virtual_table import VirtualTable
 from app.db.updates import writable
+from app.repositories import table_home as table_home_repo
 from app.repositories import table_view_repo, virtual_table_repo
 from app.schemas.virtual_table import (
     MAX_LABEL,
@@ -36,6 +37,8 @@ from app.schemas.virtual_table import (
     TableList,
     TableListItem,
     TableRead,
+    TableScope,
+    TableScopeCounts,
     TableSummary,
     TableUpdate,
 )
@@ -51,6 +54,7 @@ from app.services.virtual_tables.exceptions import (
     SchemaDependencyError,
     SchemaVersionConflictError,
 )
+from app.services.virtual_tables.home import home_facts
 from app.services.virtual_tables.principals import principal_problems
 from app.services.virtual_tables.quotas import enforce_storage, enforce_table_count, lock_storage
 from app.services.virtual_tables.receipts import run_once
@@ -180,16 +184,20 @@ class TableOperations(Operations):
         include_archived: bool = False,
         search: str | None = None,
         sort: Literal["name", "updated_at"] = "name",
+        scope: TableScope | None = None,
         skip: int = 0,
         limit: int = 50,
     ) -> TableList:
-        """The tables this caller may see: their own, the org-visible ones and those shared."""
+        """The tables this caller may see: their own, the org-visible ones and those shared.
+
+        `scope` narrows them to one tab of the Tables home; the counts per tab are
+        over the same search and archive filter either way.
+        """
         shared = await visible_resource_ids(
             self.db, ctx, resource_type=TABLE, perm=Perm.TABLES_VIEW
         )
         managed, excluded = await table_audience(self.db, ctx)
-        items, total = await virtual_table_repo.list_tables_visible(
-            self.db,
+        where = virtual_table_repo.visible_tables_where(
             organization_id=ctx.organization_id,
             user_id=ctx.subject_id,
             see_all=shared is None,
@@ -198,9 +206,20 @@ class TableOperations(Operations):
             excluded_ids=excluded,
             include_archived=include_archived,
             search=search,
-            sort=sort,
-            skip=skip,
-            limit=limit,
+        )
+        # Grants alone, without the task boards a member reaches by audience:
+        # those are the boards' own tabs, not something somebody shared.
+        granted = shared or []
+        counts = await table_home_repo.scope_counts(
+            self.db, where=where, user_id=ctx.subject_id, shared_ids=granted
+        )
+        if scope is not None:
+            where = [
+                *where,
+                table_home_repo.scope_clause(scope, user_id=ctx.subject_id, shared_ids=granted),
+            ]
+        items, total = await virtual_table_repo.list_tables_visible(
+            self.db, where=where, sort=sort, skip=skip, limit=limit
         )
         # One grant query for the whole page rather than one per row: `_can_edit`
         # is right for a single table, but a page of fifty would cost fifty
@@ -212,6 +231,7 @@ class TableOperations(Operations):
             self.db, organization_id=ctx.organization_id, table_ids=[item.id for item in items]
         )
         columns = await virtual_table_repo.current_columns(self.db, tables=items)
+        facts = await home_facts(self.db, ctx, items)
         summaries = [
             TableListItem.model_validate(
                 {
@@ -224,11 +244,16 @@ class TableOperations(Operations):
                     "column_count": sum(
                         1 for column in columns.get(item.id, []) if not column.get("archived")
                     ),
+                    **facts[item.id]._asdict(),
                 }
             )
             for item in items
         ]
-        return TableList(items=summaries, total=total)
+        return TableList(
+            items=summaries,
+            total=total,
+            scopes=TableScopeCounts(**{scope.value: count for scope, count in counts.items()}),
+        )
 
     async def describe_table(self, ctx: AuthContext, table_id: UUID) -> TableRead:
         """One table with the columns of its current schema."""

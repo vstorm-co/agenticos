@@ -203,8 +203,7 @@ async def get_live_table_by_name(
     return result.scalar_one_or_none()
 
 
-async def list_tables_visible(
-    db: AsyncSession,
+def visible_tables_where(
     *,
     organization_id: UUID,
     user_id: UUID,
@@ -214,17 +213,14 @@ async def list_tables_visible(
     excluded_ids: list[UUID] | None = None,
     include_archived: bool = False,
     search: str | None = None,
-    sort: Literal["name", "updated_at"] = "name",
-    skip: int = 0,
-    limit: int = 50,
-) -> tuple[list[VirtualTable], int]:
-    """The tables one member may see, by name or by most recently changed, with the unpaged total.
+) -> list[ColumnElement[bool]]:
+    """The predicates that admit the tables one member may see.
 
     `see_all` is true when the caller's role reaches the whole organization; the
     ownership predicate is then skipped. Otherwise a member sees their own, the
     org-visible ones and those explicitly shared with them (`shared_ids`).
     """
-    where = [VirtualTable.organization_id == organization_id]
+    where: list[ColumnElement[bool]] = [VirtualTable.organization_id == organization_id]
     if excluded_ids:
         where.append(VirtualTable.id.not_in(excluded_ids))
     if not include_archived:
@@ -244,6 +240,18 @@ async def list_tables_visible(
                 contains_ci(VirtualTable.description, search),
             )
         )
+    return where
+
+
+async def list_tables_visible(
+    db: AsyncSession,
+    *,
+    where: Sequence[ColumnElement[bool]],
+    sort: Literal["name", "updated_at"] = "name",
+    skip: int = 0,
+    limit: int = 50,
+) -> tuple[list[VirtualTable], int]:
+    """The tables `where` admits, by name or by most recently changed, with the unpaged total."""
     if sort == "updated_at":
         # `updated_at` is set only by `onupdate`, so a table never touched since
         # creation has it `NULL` - falling back to `created_at` is what keeps

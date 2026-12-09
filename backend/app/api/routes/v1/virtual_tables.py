@@ -83,6 +83,7 @@ from app.schemas.virtual_table import (
     TableImageRead,
     TableList,
     TableRead,
+    TableScope,
     TableUpdate,
 )
 from app.services.virtual_tables.media import MAX_IMAGE_BYTES, media_url
@@ -179,12 +180,23 @@ async def list_tables(
     sort: Literal["name", "updated_at"] = Query(
         "name", description="`updated_at` orders most-recently-changed first"
     ),
+    scope: TableScope | None = Query(
+        None,
+        description="One tab of the Tables home: `mine`, `organization`, `agents`, "
+        "`projects` or `shared`. `scopes` in the answer counts every tab either way",
+    ),
     skip: int = Query(0, ge=0),
     limit: int = Query(50, ge=1, le=100),
 ) -> Any:
     """The tables the caller may see, by name or by most recently changed."""
     return await service.list_tables(
-        ctx, include_archived=include_archived, search=q, sort=sort, skip=skip, limit=limit
+        ctx,
+        include_archived=include_archived,
+        search=q,
+        sort=sort,
+        scope=scope,
+        skip=skip,
+        limit=limit,
     )
 
 

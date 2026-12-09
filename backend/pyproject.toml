@@ -1518,6 +1518,7 @@ include = [
     # that skipped one would overwrite or leak a tenant's rows silently (#1782).
     "app/db/models/virtual_table.py",
     "app/repositories/virtual_table.py",
+    "app/repositories/table_home.py",
     "app/schemas/virtual_table.py",
     "app/services/virtual_tables/**",
     "app/api/routes/v1/virtual_tables.py",
@@ -2643,6 +2644,7 @@ include = [
     # that skipped one would overwrite or leak a tenant's rows silently (#1782).
     "app/db/models/virtual_table.py",
     "app/repositories/virtual_table.py",
+    "app/repositories/table_home.py",
     "app/schemas/virtual_table.py",
     "app/services/virtual_tables/**",
     "app/api/routes/v1/virtual_tables.py",
