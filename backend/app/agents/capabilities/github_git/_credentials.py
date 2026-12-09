@@ -11,8 +11,9 @@ Present only when a person is behind the run - the same `personal_mcp_user_id` a
 personal MCP binding speaks as - and the run is not a routine. Absent for a
 scheduled or triggered routine, even one that fires as its creator, an API key
 without `mcp:personal:use` and a channel sender who has not linked an account.
-A delegate is lent its parent's, whichever sandbox it runs in; a workspace other
-people's runs share never uses it.
+A delegate is lent its parent's, but git runs only in its parent's sandbox: a
+delegate's own workspace holds files and has no shell. A workspace other people's
+runs share never uses it.
 """
 
 

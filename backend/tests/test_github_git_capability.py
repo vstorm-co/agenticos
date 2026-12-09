@@ -11,7 +11,9 @@ from uuid import uuid4
 import pytest
 from pydantic import SecretStr
 from pydantic_ai.exceptions import ModelRetry
-from pydantic_ai.workspaces import CommandResult, WorkspaceError
+from pydantic_ai.workspaces import CommandResult, Workspace, WorkspaceError
+from pydantic_ai_backends import StateBackend
+from pydantic_ai_backends.workspaces import StateWorkspaceBackend
 
 from app.agents.capabilities._registry import CapabilityBinding, build, get, load_builtins
 from app.agents.capabilities.github_git import (
@@ -81,6 +83,10 @@ class Shell:
     raises: bool = False
     attached: bool = True
     calls: list[tuple[list[str], dict[str, str] | None]] = field(default_factory=list)
+
+    @property
+    def backend(self) -> Shell:
+        return self
 
     async def run(
         self, command: list[str], *, env: dict[str, str] | None = None, timeout: float = 0
@@ -316,6 +322,16 @@ class TestRefusals:
         assert await toolset["git_fetch"].function(run_ctx(shell), "site") == NEEDS_SHELL
         assert await toolset["git_push"].function(run_ctx(shell), "site", "f") == NEEDS_SHELL
         assert shell.calls == []
+
+    async def test_a_files_only_workspace_says_why_and_keeps_the_token_sealed(self) -> None:
+        # A delegate's own workspace is a document: attached, but with no shell.
+        files_only = Workspace(StateWorkspaceBackend({"own": StateBackend()}))
+        token = Token()
+        toolset = tools(token)
+        assert await toolset["git_clone"].function(run_ctx(files_only), "octo/site") == NEEDS_SHELL
+        assert await toolset["git_fetch"].function(run_ctx(files_only), "site") == NEEDS_SHELL
+        assert await toolset["git_push"].function(run_ctx(files_only), "site", "f") == NEEDS_SHELL
+        assert token.asked == 0
 
     async def test_a_shared_workspace_never_gets_the_credential(self) -> None:
         shell, token = Shell(), Token()

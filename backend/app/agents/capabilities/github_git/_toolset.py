@@ -5,7 +5,7 @@ from urllib.parse import quote
 
 from pydantic_ai.tools import RunContext
 from pydantic_ai.toolsets import FunctionToolset
-from pydantic_ai.workspaces import CommandResult, WorkspaceError
+from pydantic_ai.workspaces import CommandResult, SupportsCommands, WorkspaceError
 
 from app.agents.capabilities._failures import steer
 from app.agents.capabilities.github_git._credentials import GithubCredentials
@@ -67,7 +67,7 @@ def build_toolset(credentials: GithubCredentials | None, *, shared: bool) -> Fun
 
     async def _ready(ctx: RunContext[Any]) -> str | None:
         """Why no git call can run here, or None when one can."""
-        if not ctx.workspace.attached:
+        if not ctx.workspace.attached or not isinstance(ctx.workspace.backend, SupportsCommands):
             return NEEDS_SHELL
         if shared:
             return SHARED

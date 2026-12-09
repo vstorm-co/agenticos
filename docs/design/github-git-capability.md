@@ -25,8 +25,9 @@ network access and `git`; it only lacks a credential the model never sees.
   and OAuth). Person = the run's `personal_mcp_user_id`; no person, no token, refuse with a
   pointer to connect GitHub. A routine never gets one, even a trigger that fires
   as its creator: its review admitted particular connections, while the lookup
-  takes the default one. A delegate is lent its parent's in the parent's sandbox
-  or its own, as its personal MCP bindings speak as the same person.
+  takes the default one. A delegate is lent its parent's, as its personal MCP bindings speak as the same
+  person, but git runs only in the parent's sandbox: a delegate's own workspace
+  holds files and has no shell, so the tools say they need one there.
 - Push approval, chosen by the maintainer as a combination: the binding's Human
   approval gates `git_push`, and `push_approval: protected_branches` releases a
   push of an ordinary branch through the registry's `released_when`, so only a
