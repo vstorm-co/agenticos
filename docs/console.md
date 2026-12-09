@@ -571,12 +571,15 @@ When it names a page, the link opens in the console behind the window and
 points at the control it means — the button that creates an agent, the tab with
 the approvals. The camera in its header shows it the page you are on: your
 browser asks which tab to share, and one picture is attached to your next
-message.
+message. Every message also carries the path of the page you are on, such as
+`/tables/…`, so "this table" means the open one: it reads that object with your
+access before acting, and nothing else from the page is sent.
 
 It plans longer jobs as a checklist you can watch, keeps notes about
 you between conversations, can tell you what your agents cost, and deletes
-nothing but an agent draft it made by mistake and a routine you ask it to
-remove. Besides approvals and an
+only what you ask it to - an agent draft it made by mistake, a routine, a saved
+view, a task, a knowledge document or source - archiving agents, tables and apps
+instead. Besides approvals and an
 empty organization, its bubble speaks up when a run of yours has just failed
 and when a form has been open, unfinished, for a minute.
 

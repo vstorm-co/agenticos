@@ -171,6 +171,8 @@ interface ChatContainerProps {
   incomingFiles?: IncomingFiles | null;
   /** The Builder's test panel: what answers, and that every turn is a test (#2074). */
   testing?: ChatTesting;
+  /** The console page behind a chat drawn over it, sent as context with each turn (#3904). */
+  page?: string | null;
   /** Questions kept to ask again after each change, pinned from the conversation (#2075). */
   pins?: PinnedPrompts;
   /**
@@ -199,6 +201,7 @@ export function ChatContainer({
   agentFixed = false,
   incomingFiles = null,
   testing,
+  page = null,
   pins,
   holdSending = false,
 }: ChatContainerProps = {}) {
@@ -539,6 +542,7 @@ export function ChatContainer({
     onTurnInterrupted: handleTurnInterrupted,
     testing,
     workspaceTarget: executionTarget,
+    page,
   });
   // An agent that works on this computer is sent to with the folder this chat or
   // the agent was given; with none, it asks when it needs the files.

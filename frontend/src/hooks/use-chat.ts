@@ -134,6 +134,12 @@ interface UseChatOptions {
    */
   testing?: ChatTesting;
   workspaceTarget?: EnvironmentExecutionTarget;
+  /**
+   * The console page behind the chat, such as `/tables/{id}`, sent with each turn
+   * so "this table" means the open one (#3904). Only the path: the server tells
+   * the model it is context, and the page's content never leaves the browser.
+   */
+  page?: string | null;
 }
 
 /** What the test panel runs: the unpublished draft, or an environment (null is the default). */
@@ -208,12 +214,18 @@ export function useChat(options: UseChatOptions = {}) {
     onTurnInterrupted,
     testing,
     workspaceTarget = "agent",
+    page = null,
   } = options;
   // Read at send time, like the model and the approval mode below.
   const testingRef = useRef<ChatTesting | undefined>(testing);
   useEffect(() => {
     testingRef.current = testing;
   }, [testing]);
+  // Read at send time: the page the person is on when they press Send.
+  const pageRef = useRef<string | null>(page);
+  useEffect(() => {
+    pageRef.current = page;
+  }, [page]);
   // `chat.unknownError` was in the catalog and read by nothing, while this hook
   // wrote the words out (#425). The `❌ Error:` in front of it is still English:
   // no catalog message holds it, so it belongs to the copy the guard has never
@@ -2373,6 +2385,7 @@ export function useChat(options: UseChatOptions = {}) {
               }
             : {}),
         };
+      if (pageRef.current) payload.page = { path: pageRef.current };
       const test = testingRef.current;
       if (test) {
         payload.test = true;

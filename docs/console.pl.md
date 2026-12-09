@@ -1,5 +1,5 @@
 ---
-source_sha: "ef4d2bd014e0"
+source_sha: "9559cca8aa2f"
 ---
 
 Selektor modeli utrzymuje nagłówek, karty dostawcy i wyszukiwarkę na miejscu, a listy modeli i dostawców przewijają się niezależnie. Zmiana karty dashboardu zachowuje krótkie przejście; wejście na dashboard ani przywrócenie historii przeglądarki nie animuje całego panelu. Karuzela avatarów pozostaje dostępna także obok wgranego zdjęcia, z wyjaśnieniem, że wybór koloru dotyczy avatara pokazywanego, gdy zdjęcie jest niedostępne.
@@ -584,12 +584,15 @@ Gdy wskazuje stronę, link otwiera się w konsoli za oknem i podświetla kontrol
 o którą chodzi — przycisk tworzący agenta, zakładkę z akceptacjami. Aparat w
 nagłówku okna pokazuje mu stronę, na której jesteś: przeglądarka pyta, którą
 kartę udostępnić, a jedno zdjęcie trafia jako załącznik do twojej następnej
-wiadomości.
+wiadomości. Każda wiadomość niesie też ścieżkę strony, na której jesteś, np.
+`/tables/…`, więc „ta tabela” oznacza otwartą: czyta ten obiekt z twoimi
+uprawnieniami, zanim cokolwiek zrobi, a nic innego ze strony nie jest wysyłane.
 
 Dłuższe zadania planuje jako listę kroków, którą widać na bieżąco,
 zapamiętuje notatki o tobie między rozmowami, powie, ile kosztują twoi agenci, i
-usuwa tylko draft agenta, który utworzył przez pomyłkę, oraz rutynę, o której
-usunięcie poprosisz. Oprócz
+usuwa tylko to, o co poprosisz - draft agenta utworzony przez pomyłkę, rutynę,
+zapisany widok, zadanie, dokument lub źródło bazy wiedzy - a agenty, tabele i
+aplikacje archiwizuje zamiast usuwać. Oprócz
 akceptacji i pustej organizacji dymek odzywa się, gdy twój run właśnie się nie
 udał, i gdy formularz jest otwarty, niedokończony, od minuty.
 

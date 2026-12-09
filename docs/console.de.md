@@ -1,5 +1,5 @@
 ---
-source_sha: "ef4d2bd014e0"
+source_sha: "9559cca8aa2f"
 ---
 
 **Refresh models** im Anbieterkatalog lädt die Liste erneut und behält Suche und Auswahl bei. Bei gespeicherten Organisationsmodellen werden stattdessen die gespeicherten Profile neu geladen. Aktualisieren speichert kein Modell und startet keinen Agenten. Endpoint, Vault-Schlüssel, API-Typ und Region erscheinen entsprechend den Fähigkeiten des Anbieters; persönliche Abonnements verwenden die Einstellungen ihres verbundenen Kontos.
@@ -611,12 +611,17 @@ Nennt er eine Seite, öffnet der Link sie in der Konsole hinter dem Fenster und
 zeigt auf das gemeinte Bedienelement — die Schaltfläche, die einen Agent anlegt,
 den Reiter mit den Freigaben. Die Kamera in seiner Kopfzeile zeigt ihm die Seite,
 auf der Sie sind: Der Browser fragt, welchen Tab Sie teilen, und ein Bild hängt
-an Ihrer nächsten Nachricht.
+an Ihrer nächsten Nachricht. Jede Nachricht trägt außerdem den Pfad der Seite, auf
+der Sie sind, etwa `/tables/…`, sodass „diese Tabelle“ die geöffnete meint: Er liest
+dieses Objekt mit Ihrem Zugriff, bevor er handelt, und sonst wird nichts von der
+Seite gesendet.
 
 Längere Aufgaben plant er als Checkliste, die Sie
 verfolgen können, er merkt sich Notizen über Sie zwischen Unterhaltungen, sagt
-Ihnen, was Ihre Agents kosten, und löscht nur einen versehentlich angelegten
-Agent-Entwurf und eine Routine, deren Entfernen Sie verlangen. Neben Freigaben und einer leeren
+Ihnen, was Ihre Agents kosten, und löscht nur, worum Sie bitten - einen
+versehentlich angelegten Agent-Entwurf, eine Routine, eine gespeicherte Ansicht,
+eine Aufgabe, ein Dokument oder eine Quelle einer Wissensdatenbank -, während er
+Agents, Tabellen und Apps archiviert statt löscht. Neben Freigaben und einer leeren
 Organisation meldet sich seine Sprechblase, wenn ein Run von Ihnen gerade
 fehlgeschlagen ist und wenn ein Formular seit einer Minute unfertig offen ist.
 

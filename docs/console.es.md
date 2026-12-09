@@ -1,5 +1,5 @@
 ---
-source_sha: "ef4d2bd014e0"
+source_sha: "9559cca8aa2f"
 ---
 
 **Refresh models** en el catálogo del proveedor vuelve a obtener la lista y conserva la búsqueda y la selección. Junto a los modelos guardados de la organización, vuelve a cargar los perfiles guardados. Actualizar no guarda un modelo ni inicia un agente. Endpoint, clave de Vault, tipo de API y región aparecen según las capacidades del proveedor; las suscripciones personales utilizan los ajustes de su cuenta conectada.
@@ -610,11 +610,15 @@ Cuando nombra una página, el enlace la abre en la consola detrás de la ventana
 señala el control al que se refiere — el botón que crea un agent, la pestaña de
 aprobaciones. La cámara de su cabecera le muestra la página en la que estás: el
 navegador pregunta qué pestaña compartir y una imagen se adjunta a tu próximo
-mensaje.
+mensaje. Cada mensaje lleva además la ruta de la página en la que estás, como
+`/tables/…`, así que «esta tabla» es la abierta: lee ese objeto con tu acceso antes
+de actuar y no se envía nada más de la página.
 
 Planifica los trabajos largos como una lista que puedes seguir, guarda
 notas sobre ti entre conversaciones, te dice cuánto cuestan tus agents y solo
-borra un borrador de agent que creó por error y una rutina que le pidas quitar.
+borra lo que le pidas - un borrador de agent creado por error, una rutina, una
+vista guardada, una tarea, un documento o una fuente de una base de conocimiento -
+y archiva agents, tablas y apps en lugar de borrarlos.
 Además de las
 aprobaciones y de una organización vacía, su bocadillo avisa cuando un run tuyo
 acaba de fallar y cuando un formulario lleva un minuto abierto sin terminar.

@@ -90,6 +90,7 @@ from app.services.agent_chat import (
     requested_local,
     requested_mentions,
     requested_model_profile_id,
+    requested_page_note,
     requested_project_execution_target,
     requested_testing,
     requested_time_zone,
@@ -1233,6 +1234,7 @@ class AgentSession:
         # participant is who answers: the first one now, the rest after it.
         try:
             mention_refs = requested_mentions(data)
+            page_note = requested_page_note(data)
             people_refs = [ref for ref in mention_refs if ref.kind == "member"]
             named_ids = list(
                 dict.fromkeys(
@@ -1372,6 +1374,8 @@ class AgentSession:
         model_input = prompt.for_model or user_message
         if mention_note is not None:
             model_input = f"{model_input}\n\n{mention_note}"
+        if page_note is not None:
+            model_input = f"{model_input}\n\n{page_note}"
         answered = await self._answer(
             data,
             agent_id=agent_id,

@@ -27,6 +27,8 @@ Two things are versioned separately from this file and worth knowing about:
 
 - The platform's MCP server operates most of the console, for an AI client and for the AgenticOS agent: list and decide approvals; create, change and delete table views and choose a table's default; archive, restore and import into tables; delete tasks; change projects, their files and links; share agents, projects, apps, tables, workflows, skills, knowledge bases, context files and datasets with people and groups; list, archive and restore apps, agents and workflows; set an agent's budget in its draft; remove knowledge documents and sources; manage groups and roles; hand over a catalog service's sign-in link; list chat apps and linked chat accounts; and read a person's agenda. `docs/mcp.md` lists each tool with the permission it needs.
 
+- The assistant window sends the path of the console page behind it with every message, so "this table" means the open one. The model is told it is context from the console, read through the person's own access; a frame whose page is not a plain console path is refused.
+
 - An agent's own run can no longer decide an approval through any route: its credential is refused with the link to the queue, so a person decides. A person's own key or MCP sign-in decides as in the console.
 
 ### Upgrading

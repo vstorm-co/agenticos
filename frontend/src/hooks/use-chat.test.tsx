@@ -3649,6 +3649,23 @@ describe("useChat - what goes out with a turn", () => {
 
     expect(frame(1)).not.toHaveProperty("approval_mode");
   });
+
+  it("carries the console page a chat is drawn over, as it is when sent (#3904)", () => {
+    const { result, rerender } = renderHook(({ page }) => useChat({ page }), {
+      wrapper,
+      initialProps: { page: null as string | null },
+    });
+
+    act(() => result.current.sendMessage("first"));
+    expect(frame(0)).not.toHaveProperty("page");
+
+    rerender({ page: "/tables/t-1" });
+    receive("complete", {});
+    receive("session_ready", {});
+    act(() => result.current.sendMessage("this one"));
+
+    expect(frame(1)).toMatchObject({ page: { path: "/tables/t-1" } });
+  });
 });
 
 describe("useChat - the Builder's test panel", () => {

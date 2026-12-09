@@ -187,6 +187,7 @@ export function AssistantWindow({
             <ChatContainer
               prompt={prompt}
               agentFixed
+              page={page.path}
               incomingFiles={incoming}
               emptyState={(onPick) => (
                 <AssistantWelcome
