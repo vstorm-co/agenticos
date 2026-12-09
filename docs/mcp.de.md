@@ -1,5 +1,5 @@
 ---
-source_sha: "dc950f22b62f"
+source_sha: "c9f019bf5eaf"
 ---
 
 # MCP — die Tools, die hier niemand schreiben muss { #mcp-the-tools-nobody-here-has-to-write }
@@ -1586,6 +1586,7 @@ Verbindungsprüfungen aktualisieren erkannte Tools und den Status. Deshalb warte
 | `list_members` | `members:view` |
 | `invite_member` | `members:manage` und `roles:manage` |
 | `list_pending_approvals` | — (die eigenen Plattformaufrufe); die Warteschlange der Organisation mit `approvals:decide` |
+| `propose_plan` | — (zeigt einen Plan und ändert nichts; fragt immer, und seine Freigabe deckt die im Plan genannten Aufrufe ab, siehe [Governance](governance.md#plan-approval)) |
 | `decide_approval` | `approvals:decide`, über eine Verbindung, die als Person angemeldet ist; nie im eigenen Lauf eines Agenten |
 | `create_virtual_table_view`, `update_virtual_table_view`, `delete_virtual_table_view` | `tables:edit` auf der Tabelle; für die Ansicht eines anderen Mitglieds zusätzlich `tables:edit` für alle Tabellen |
 | `set_default_virtual_table_view`, `archive_virtual_table`, `restore_virtual_table`, `import_virtual_table_records` | `tables:edit` auf der Tabelle |

@@ -579,7 +579,14 @@ It plans longer jobs as a checklist you can watch, keeps notes about
 you between conversations, can tell you what your agents cost, and deletes
 only what you ask it to - an agent draft it made by mistake, a routine, a saved
 view, a task, a knowledge document or source - archiving agents, tables and apps
-instead. Besides approvals and an
+instead.
+
+A request that changes several things shows a plan card first, each
+object marked new, changed, reused or removed; one approval covers the steps it
+marks, and the card then ticks them off as they run
+([one approval for a plan](governance.md#plan-approval)).
+
+Besides approvals and an
 empty organization, its bubble speaks up when a run of yours has just failed
 and when a form has been open, unfinished, for a minute.
 

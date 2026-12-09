@@ -1,5 +1,5 @@
 ---
-source_sha: "1437a5a3d75a"
+source_sha: "f65e5ea5f4fe"
 ---
 
 # Governance { #governance }
@@ -1951,6 +1951,26 @@ dzienniku audytu są takie same.
 Własny przebieg agenta nigdy nie decyduje. Jego poświadczenie jest odrzucane
 niezależnie od uprawnień, z linkiem do kolejki, więc agent wypisuje to, co czeka, i
 przekazuje to osobie. Klient pyta swoją osobę przed każdym `decide_approval`.
+
+### Jedno zatwierdzenie dla planu { #plan-approval }
+
+Gdy prośba wymaga kilku zapisów na platformie, agent AgenticOS najpierw pokazuje
+plan przez `propose_plan`: każdy obiekt, czy jest nowy, zmieniany, użyty ponownie
+czy usuwany, narzędzie i dokładne argumenty każdego zapisu oraz tygodniowy koszt
+działania. To wywołanie niczego nie zmienia i zawsze pyta.
+
+Gdy zatwierdzi go osoba, do której należy czat, każdy krok oznaczony na karcie jako
+objęty wykonuje się w tym samym przebiegu bez ponownego pytania, ale tylko jako
+dokładnie to wywołanie, które plan wymienia, i raz na każdy wymieniony krok.
+Wszystko inne pyta jak zwykle: wywołanie ze zmienionym argumentem, krok, którego
+identyfikatory czekają na wcześniejszy krok, drugi przebieg, delegat, inny członek,
+klucz API albo sesja w cudzym imieniu. Usunięcia, odrzucenia szkiców, publikacje,
+zdjęcia, zakończenia sesji i każda zmiana uprawnień, ekspozycji, poświadczeń lub
+wydatków nigdy nie są objęte.
+
+Każde objęte wywołanie jest zapisane jako zatwierdzone
+przez tę osobę, z `decided_via` równym `plan` i identyfikatorem zatwierdzenia planu,
+a kolejka pokazuje, że zatwierdzono je razem z planem.
 
 ### Decyzja, której nikt nie podejmuje { #a-decision-nobody-makes }
 

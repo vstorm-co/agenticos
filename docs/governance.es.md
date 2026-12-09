@@ -1,5 +1,5 @@
 ---
-source_sha: "1437a5a3d75a"
+source_sha: "f65e5ea5f4fe"
 ---
 
 # Governance { #governance }
@@ -1970,6 +1970,27 @@ La ejecución propia de un agent nunca decide. Su credencial se rechaza tenga lo
 permisos que tenga, con el enlace a la cola, así que un agent lista lo que espera y
 se lo pasa a una persona. El cliente pregunta a su persona antes de cada
 `decide_approval`.
+
+### Una aprobación para un plan { #plan-approval }
+
+Cuando una petición necesita varias escrituras en la plataforma, el agent
+AgenticOS muestra primero el plan con `propose_plan`: cada objeto, si es nuevo,
+cambia, se reutiliza o se elimina, la herramienta y los argumentos exactos de cada
+escritura y lo que cuesta ejecutarlo cada semana. La llamada no cambia nada y
+siempre pregunta.
+
+Cuando la persona dueña del chat lo aprueba, cada paso que la tarjeta marca como
+cubierto se ejecuta en esa misma ejecución sin volver a preguntar, pero solo como
+la llamada exacta que lista el plan, y una vez por paso listado. Todo lo demás
+pregunta como siempre: una llamada con un argumento cambiado, un paso cuyos ids
+esperan a un paso anterior, una segunda ejecución, un delegado, otro miembro, una
+clave de API o una sesión suplantada. Borrados, descartes, publicaciones,
+eliminaciones, sesiones terminadas y todo cambio de autoridad, exposición,
+credenciales o gasto nunca quedan cubiertos.
+
+Cada llamada cubierta queda registrada
+como aprobada por esa persona, con `decided_via` igual a `plan` y el id de la
+aprobación del plan, y la cola dice que se aprobó con el plan.
 
 ### Una decisión que nadie toma { #a-decision-nobody-makes }
 

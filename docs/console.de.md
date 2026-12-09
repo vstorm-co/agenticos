@@ -1,5 +1,5 @@
 ---
-source_sha: "9559cca8aa2f"
+source_sha: "a6eefd24bf62"
 ---
 
 **Refresh models** im Anbieterkatalog lädt die Liste erneut und behält Suche und Auswahl bei. Bei gespeicherten Organisationsmodellen werden stattdessen die gespeicherten Profile neu geladen. Aktualisieren speichert kein Modell und startet keinen Agenten. Endpoint, Vault-Schlüssel, API-Typ und Region erscheinen entsprechend den Fähigkeiten des Anbieters; persönliche Abonnements verwenden die Einstellungen ihres verbundenen Kontos.
@@ -621,7 +621,15 @@ verfolgen können, er merkt sich Notizen über Sie zwischen Unterhaltungen, sagt
 Ihnen, was Ihre Agents kosten, und löscht nur, worum Sie bitten - einen
 versehentlich angelegten Agent-Entwurf, eine Routine, eine gespeicherte Ansicht,
 eine Aufgabe, ein Dokument oder eine Quelle einer Wissensdatenbank -, während er
-Agents, Tabellen und Apps archiviert statt löscht. Neben Freigaben und einer leeren
+Agents, Tabellen und Apps archiviert statt löscht.
+
+Eine Anfrage, die mehreres
+ändert, zeigt zuerst eine Plankarte, jedes Objekt als neu, geändert,
+wiederverwendet oder entfernt markiert; eine Freigabe deckt die markierten Schritte
+ab, und die Karte hakt sie ab, während sie laufen
+([eine Freigabe für einen Plan](governance.md#plan-approval)).
+
+Neben Freigaben und einer leeren
 Organisation meldet sich seine Sprechblase, wenn ein Run von Ihnen gerade
 fehlgeschlagen ist und wenn ein Formular seit einer Minute unfertig offen ist.
 

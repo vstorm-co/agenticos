@@ -1,5 +1,5 @@
 ---
-source_sha: "dc950f22b62f"
+source_sha: "c9f019bf5eaf"
 ---
 
 # MCP — las herramientas que aquí nadie tiene que escribir { #mcp-the-tools-nobody-here-has-to-write }
@@ -1565,6 +1565,7 @@ Las comprobaciones de conexión actualizan las herramientas descubiertas y el es
 | `list_members` | `members:view` |
 | `invite_member` | `members:manage` y `roles:manage` |
 | `list_pending_approvals` | — (las llamadas propias a la plataforma); la cola de la organización con `approvals:decide` |
+| `propose_plan` | — (muestra un plan y no cambia nada; siempre pregunta y su aprobación cubre las llamadas listadas en el plan, ver [gobernanza](governance.md#plan-approval)) |
 | `decide_approval` | `approvals:decide`, en una conexión iniciada como una persona; nunca en la ejecución propia de un agent |
 | `create_virtual_table_view`, `update_virtual_table_view`, `delete_virtual_table_view` | `tables:edit` sobre la tabla; la vista de otro miembro, además `tables:edit` para todas las tablas |
 | `set_default_virtual_table_view`, `archive_virtual_table`, `restore_virtual_table`, `import_virtual_table_records` | `tables:edit` sobre la tabla |

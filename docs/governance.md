@@ -1841,6 +1841,25 @@ An agent's own run never decides. Its credential is refused whatever permissions
 it carries, with the link to the queue, so an agent lists what waits and hands it
 to a person. The client asks its person before every `decide_approval`.
 
+### One approval for a plan { #plan-approval }
+
+When a request needs several platform writes, the AgenticOS agent first shows
+the plan with `propose_plan`: each object, whether it is new, changed, reused or
+removed, the tool and exact arguments of each write, and what it costs to run
+each week. The call changes nothing and always asks.
+
+Once the person whose chat it is approves it, each step the card marks as
+covered runs in that same run without asking again, but only as the exact call
+the plan lists, and once per listed step. Anything else asks as usual: a call
+with a changed argument, a step whose ids wait on an earlier step, a second run,
+a delegate, another member, an API key or an impersonated session. Deletions,
+discards, publishes, removals, ended sessions and every change to authority,
+exposure, credentials or spend are never covered.
+
+Each covered call is recorded
+approved by that person, decided via `plan`, with the plan's approval id, and
+the queue says it was approved with the plan.
+
 ### A decision nobody makes
 
 An approval waits on a person, and some of them wait for ever: the reviewer left,

@@ -1,5 +1,5 @@
 ---
-source_sha: "9559cca8aa2f"
+source_sha: "a6eefd24bf62"
 ---
 
 Selektor modeli utrzymuje nagłówek, karty dostawcy i wyszukiwarkę na miejscu, a listy modeli i dostawców przewijają się niezależnie. Zmiana karty dashboardu zachowuje krótkie przejście; wejście na dashboard ani przywrócenie historii przeglądarki nie animuje całego panelu. Karuzela avatarów pozostaje dostępna także obok wgranego zdjęcia, z wyjaśnieniem, że wybór koloru dotyczy avatara pokazywanego, gdy zdjęcie jest niedostępne.
@@ -592,7 +592,15 @@ Dłuższe zadania planuje jako listę kroków, którą widać na bieżąco,
 zapamiętuje notatki o tobie między rozmowami, powie, ile kosztują twoi agenci, i
 usuwa tylko to, o co poprosisz - draft agenta utworzony przez pomyłkę, rutynę,
 zapisany widok, zadanie, dokument lub źródło bazy wiedzy - a agenty, tabele i
-aplikacje archiwizuje zamiast usuwać. Oprócz
+aplikacje archiwizuje zamiast usuwać.
+
+Prośba, która zmienia kilka rzeczy, najpierw
+pokazuje kartę planu z każdym obiektem oznaczonym jako nowy, zmieniany, użyty
+ponownie lub usuwany; jedno zatwierdzenie obejmuje oznaczone kroki, a karta
+odhacza je w trakcie wykonania
+([jedno zatwierdzenie dla planu](governance.md#plan-approval)).
+
+Oprócz
 akceptacji i pustej organizacji dymek odzywa się, gdy twój run właśnie się nie
 udał, i gdy formularz jest otwarty, niedokończony, od minuty.
 

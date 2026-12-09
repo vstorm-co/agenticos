@@ -29,11 +29,14 @@ Two things are versioned separately from this file and worth knowing about:
 
 - The assistant window sends the path of the console page behind it with every message, so "this table" means the open one. The model is told it is context from the console, read through the person's own access; a frame whose page is not a plain console path is refused.
 
+- The AgenticOS agent shows a plan before a request that needs several platform writes, with `propose_plan`: each object, new, changed, reused or removed, with the exact call it will make and the weekly cost. One approval from the chat's own person then stands in for each covered step's exact call in that run, once; deletions, publishes, removals and changes to roles, visibility, credentials or spend still ask, as does any changed argument. The chat shows the plan as a card, then as a receipt ticked off as the calls complete, and the queue marks such calls approved with the plan.
+
 - An agent's own run can no longer decide an approval through any route: its credential is refused with the link to the queue, so a person decides. A person's own key or MCP sign-in decides as in the console.
 
 ### Upgrading
 
 - A migration widens the allowed view kinds to `calendar` and `timeline`. Downgrading it is refused while calendar or timeline views exist.
+- A migration links each tool approval decided with a plan to that plan's approval and allows `plan` as how a call was decided. Downgrading it is refused while such rows exist.
 
 ## [1.115.0] - 2026-12-08
 

@@ -1,5 +1,5 @@
 ---
-source_sha: "9559cca8aa2f"
+source_sha: "a6eefd24bf62"
 ---
 
 **Refresh models** en el catálogo del proveedor vuelve a obtener la lista y conserva la búsqueda y la selección. Junto a los modelos guardados de la organización, vuelve a cargar los perfiles guardados. Actualizar no guarda un modelo ni inicia un agente. Endpoint, clave de Vault, tipo de API y región aparecen según las capacidades del proveedor; las suscripciones personales utilizan los ajustes de su cuenta conectada.
@@ -619,6 +619,13 @@ notas sobre ti entre conversaciones, te dice cuánto cuestan tus agents y solo
 borra lo que le pidas - un borrador de agent creado por error, una rutina, una
 vista guardada, una tarea, un documento o una fuente de una base de conocimiento -
 y archiva agents, tablas y apps en lugar de borrarlos.
+
+Una petición que cambia
+varias cosas muestra primero una tarjeta de plan, con cada objeto marcado como
+nuevo, cambiado, reutilizado o eliminado; una aprobación cubre los pasos que marca
+y la tarjeta los va tachando mientras se ejecutan
+([una aprobación para un plan](governance.md#plan-approval)).
+
 Además de las
 aprobaciones y de una organización vacía, su bocadillo avisa cuando un run tuyo
 acaba de fallar y cuando un formulario lleva un minuto abierto sin terminar.

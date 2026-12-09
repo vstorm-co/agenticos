@@ -1,5 +1,5 @@
 ---
-source_sha: "1437a5a3d75a"
+source_sha: "f65e5ea5f4fe"
 ---
 
 # Governance { #governance }
@@ -2072,6 +2072,28 @@ Der eigene Lauf eines Agenten entscheidet nie. Sein Zugang wird unabhängig von
 seinen Berechtigungen abgewiesen, mit dem Link zur Warteschlange, also listet ein
 Agent, was wartet, und übergibt es einer Person. Der Client fragt seine Person vor
 jedem `decide_approval`.
+
+### Eine Freigabe für einen Plan { #plan-approval }
+
+Braucht eine Anfrage mehrere Schreibvorgänge auf der Plattform, zeigt der
+AgenticOS-Agent zuerst den Plan mit `propose_plan`: jedes Objekt, ob es neu,
+geändert, wiederverwendet oder entfernt wird, Werkzeug und genaue Argumente jedes
+Schreibvorgangs und die wöchentlichen Betriebskosten. Der Aufruf ändert nichts und
+fragt immer.
+
+Gibt die Person, der der Chat gehört, ihn frei, läuft jeder auf der Karte als
+abgedeckt markierte Schritt im selben Lauf ohne erneute Nachfrage, aber nur als
+genau der Aufruf, den der Plan nennt, und einmal je genanntem Schritt. Alles andere
+fragt wie gewohnt: ein Aufruf mit geändertem Argument, ein Schritt, dessen IDs auf
+einen früheren Schritt warten, ein zweiter Lauf, ein Delegierter, ein anderes
+Mitglied, ein API-Schlüssel oder eine übernommene Sitzung. Löschen, Verwerfen,
+Veröffentlichen, Entfernen, beendete Sitzungen und jede Änderung an Befugnissen,
+Freigabe nach außen, Zugangsdaten oder Ausgaben sind nie abgedeckt.
+
+Jeder
+abgedeckte Aufruf wird als von dieser Person freigegeben gespeichert, mit
+`decided_via` gleich `plan` und der Freigabe-ID des Plans, und die Warteschlange
+zeigt, dass er mit dem Plan freigegeben wurde.
 
 ### Eine Entscheidung, die niemand trifft { #a-decision-nobody-makes }
 
