@@ -4325,10 +4325,7 @@ class AgentRegistryService:
         What the publish dialog offers to move along with a publish. A caller the
         person may not inspect is counted in `hidden` and never named.
         """
-        return await self.callers_of(ctx, await self.get(ctx, agent_id))
-
-    async def callers_of(self, ctx: AuthContext, agent: Agent) -> AgentCallerList:
-        """`callers` for an agent the caller already holds, read under their own check."""
+        agent = await self.get(ctx, agent_id)
         pairs = await agent_repo.pinning_callers(
             self.db, agent_id=agent.id, organization_id=ctx.organization_id
         )
@@ -4363,6 +4360,19 @@ class AgentRegistryService:
                 )
             )
         return AgentCallerList(items=items, hidden=len(pairs) - len(items))
+
+    async def delegators_of(self, ctx: AuthContext, agent: Agent) -> tuple[list[Agent], int]:
+        """Live agents a run of which may delegate to `agent`, and how many more are unseen.
+
+        A parent counts when its current version or any of its environments' pinned
+        versions delegates to it, since a run targeting that environment loads that
+        version. A parent the caller may not inspect is only counted.
+        """
+        rows = await agent_repo.delegating_agents(
+            self.db, agent_id=agent.id, organization_id=ctx.organization_id
+        )
+        visible = await self._visible_callers(ctx, rows)
+        return [row for row in rows if row.id in visible], len(rows) - len(visible)
 
     async def _visible_callers(self, ctx: AuthContext, callers: Sequence[Agent]) -> set[UUID]:
         visible = await accessible_ids(

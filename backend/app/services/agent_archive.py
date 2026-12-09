@@ -146,7 +146,9 @@ class AgentArchiveService:
         for item in items:
             counts[item.kind] += 1
         unseen = await self._unseen_tasks(ctx, items)
-        callers = await AgentRegistryService(self.db).callers_of(ctx, agent)
+        delegators, hidden_delegators = await AgentRegistryService(self.db).delegators_of(
+            ctx, agent
+        )
         return ArchiveImpact(
             counts=counts,
             items=[
@@ -156,10 +158,8 @@ class AgentArchiveService:
             ],
             others_watches=sum(1 for item in items if not _mine(ctx, item)),
             hidden_tasks=len(unseen),
-            delegators=[
-                ArchiveDelegator(id=caller.agent_id, name=caller.name) for caller in callers.items
-            ],
-            hidden_delegators=callers.hidden,
+            delegators=[ArchiveDelegator(id=row.id, name=row.name) for row in delegators],
+            hidden_delegators=hidden_delegators,
         )
 
     async def cascade(self, ctx: AuthContext, agent: Agent) -> dict[ArchiveStopKind, int]:

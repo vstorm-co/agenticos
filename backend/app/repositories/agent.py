@@ -773,6 +773,37 @@ async def pinning_callers(
     return list(result.tuples().all())
 
 
+async def delegating_agents(
+    db: AsyncSession, *, agent_id: UUID, organization_id: UUID
+) -> list[Agent]:
+    """Live agents whose current version or any environment's version pins `agent_id`.
+
+    Each agent once, however many of its versions delegate to it.
+    """
+    delegating = select(AgentVersion.id).where(
+        AgentVersion.organization_id == organization_id,
+        AgentVersion.spec["subagents"].contains([{"agent_id": str(agent_id)}]),
+    )
+    result = await db.execute(
+        select(Agent)
+        .where(
+            Agent.organization_id == organization_id,
+            Agent.status != AgentStatus.ARCHIVED.value,
+            Agent.id != agent_id,
+            or_(
+                Agent.current_version_id.in_(delegating),
+                Agent.id.in_(
+                    select(AgentEnvironment.agent_id).where(
+                        AgentEnvironment.version_id.in_(delegating)
+                    )
+                ),
+            ),
+        )
+        .order_by(Agent.name, Agent.id)
+    )
+    return list(result.scalars().all())
+
+
 async def list_environment_versions(db: AsyncSession) -> list[tuple[Agent, AgentVersion]]:
     """Every version a named environment of a published agent pins.
 

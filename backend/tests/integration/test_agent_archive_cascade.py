@@ -19,6 +19,7 @@ from app.core.permissions import AuthContext, OrgRoleName, Perm
 from app.db.models.agent import Agent, AgentVersion
 from app.db.models.agent_archive_stop import AgentArchiveStop
 from app.db.models.agent_embed import AgentEmbed
+from app.db.models.agent_environment import AgentEnvironment
 from app.db.models.agent_exposure import AgentExposure
 from app.db.models.agent_trigger import AgentTrigger
 from app.db.models.channel_bot import ChannelBot
@@ -852,6 +853,13 @@ async def _delegating(
     return caller
 
 
+def _environment(org: Organization, agent: Agent, version_id: uuid.UUID | None) -> AgentEnvironment:
+    assert version_id is not None
+    return AgentEnvironment(
+        organization_id=org.id, agent_id=agent.id, name="production", version_id=version_id
+    )
+
+
 class TestDelegatingAgents:
     async def test_the_preview_names_the_live_agents_that_delegate_to_it(self, db: AsyncSession):
         org, owner, _member, agent = await _world(db)
@@ -862,6 +870,27 @@ class TestDelegatingAgents:
 
         assert [(item.id, item.name) for item in impact.delegators] == [(lead.id, "Lead")]
         assert impact.hidden_delegators == 0
+
+    async def test_an_environment_still_pinned_to_a_delegating_version_names_its_agent(
+        self, db: AsyncSession
+    ):
+        org, owner, _member, agent = await _world(db)
+        both = await _delegating(db, org, owner, agent, "Both", status="published")
+        db.add(_environment(org, both, both.current_version_id))
+        moved_on = await _delegating(db, org, owner, agent, "Moved on", status="published")
+        delegating_version = moved_on.current_version_id
+        newer = AgentVersion(
+            agent_id=moved_on.id, organization_id=org.id, version=2, spec={"name": "Moved on"}
+        )
+        db.add(newer)
+        await db.flush()
+        moved_on.current_version_id = newer.id
+        db.add(_environment(org, moved_on, delegating_version))
+        await db.flush()
+
+        impact = await AgentArchiveService(db).impact(_ctx(org, owner), agent.id)
+
+        assert [item.name for item in impact.delegators] == ["Both", "Moved on"]
 
     async def test_a_delegating_agent_the_reader_may_not_configure_is_only_counted(
         self, db: AsyncSession

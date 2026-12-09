@@ -52,8 +52,8 @@ class ArchiveImpact(BaseSchema):
     )
     delegators: list[ArchiveDelegator] = Field(
         default_factory=list,
-        description="Live agents whose published version delegates to this one; their runs "
-        "fail while it is archived",
+        description="Live agents whose current or environment-pinned version delegates to this "
+        "one; their runs fail while it is archived",
     )
     hidden_delegators: int = Field(
         default=0,
