@@ -4957,7 +4957,8 @@
       "description": "Nada é excluído. Documentos, arquivos e fontes de sincronização são mantidos, a base fica somente leitura, as sincronizações agendadas param e os agents a ignoram até que seja restaurada.",
       "confirm": "Arquivar",
       "usedBy": "{count, plural, =1 {1 agent ativo a vincula. Ele mantém o vínculo e ignora esta base:} other {# agents ativos a vinculam. Eles mantêm o vínculo e ignoram esta base:}}",
-      "hiddenAgents": "{count, plural, =1 {e 1 agent que você não vê} other {e # agents que você não vê}}"
+      "hiddenAgents": "{count, plural, =1 {e 1 agent que você não vê} other {e # agents que você não vê}}",
+      "impactFailed": "Não foi possível ler que agents vinculam esta base. Feche isto e tente novamente."
     }
   },
   "layout": {

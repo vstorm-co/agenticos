@@ -32,6 +32,16 @@ it("reads who a knowledge base reaches only while its confirmation is open", asy
 
   await waitFor(() => expect(result.current.impact).toEqual({ agents: [], hidden_agents: 1 }));
   expect(apiClient.get).toHaveBeenCalledWith("/kb/kb1/archive-impact");
+  await waitFor(() => expect(result.current.current).toBe(true));
+  expect(result.current.failed).toBe(false);
+});
+
+it("says when who a knowledge base reaches could not be read", async () => {
+  vi.mocked(apiClient.get).mockRejectedValue(new Error("down"));
+  const { result } = renderHook(() => useKBArchiveImpact("kb1", true), { wrapper });
+
+  await waitFor(() => expect(result.current.failed).toBe(true));
+  expect(result.current.current).toBe(false);
 });
 
 it.each([

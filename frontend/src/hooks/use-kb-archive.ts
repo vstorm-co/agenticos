@@ -14,13 +14,18 @@ import type { KnowledgeBaseArchiveImpact, KnowledgeBaseDetail } from "@/types";
  * is open. Never cached: an agent bound a minute ago belongs in the list.
  */
 export function useKBArchiveImpact(kbId: string, enabled: boolean) {
-  const { data, isLoading } = useQuery({
+  const { data, isFetching, error } = useQuery({
     queryKey: qk.kb.archiveImpact(kbId),
     queryFn: () => apiClient.get<KnowledgeBaseArchiveImpact>(`/kb/${kbId}/archive-impact`),
     enabled,
     staleTime: 0,
   });
-  return { impact: data ?? null, isLoading };
+  return {
+    impact: data ?? null,
+    /** A current answer is in hand: not a cached one being re-read, not a failure. */
+    current: data !== undefined && !isFetching && error === null,
+    failed: error !== null,
+  };
 }
 
 /**

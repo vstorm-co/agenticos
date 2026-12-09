@@ -4957,7 +4957,8 @@
       "description": "Er wordt niets verwijderd. Documenten, bestanden en syncbronnen blijven bewaard, de kennisbank wordt alleen-lezen, geplande syncs stoppen en agents slaan haar over tot ze is hersteld.",
       "confirm": "Archiveren",
       "usedBy": "{count, plural, =1 {1 actieve agent koppelt haar. Die houdt de koppeling en slaat deze kennisbank over:} other {# actieve agents koppelen haar. Ze houden de koppeling en slaan deze kennisbank over:}}",
-      "hiddenAgents": "{count, plural, =1 {en 1 agent die je niet ziet} other {en # agents die je niet ziet}}"
+      "hiddenAgents": "{count, plural, =1 {en 1 agent die je niet ziet} other {en # agents die je niet ziet}}",
+      "impactFailed": "Kon niet lezen welke agents deze kennisbank koppelen. Sluit dit en probeer het opnieuw."
     }
   },
   "layout": {

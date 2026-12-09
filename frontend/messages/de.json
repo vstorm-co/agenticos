@@ -4892,7 +4892,8 @@
       "description": "Nichts wird gelöscht. Dokumente, Dateien und Sync-Quellen bleiben erhalten, die Datenbank wird schreibgeschützt, geplante Syncs stoppen und Agents überspringen sie, bis sie wiederhergestellt wird.",
       "confirm": "Archivieren",
       "usedBy": "{count, plural, =1 {1 aktiver Agent bindet sie. Er behält die Bindung und überspringt diese Datenbank:} other {# aktive Agents binden sie. Sie behalten die Bindung und überspringen diese Datenbank:}}",
-      "hiddenAgents": "{count, plural, =1 {und 1 Agent, den Sie nicht sehen} other {und # Agents, die Sie nicht sehen}}"
+      "hiddenAgents": "{count, plural, =1 {und 1 Agent, den Sie nicht sehen} other {und # Agents, die Sie nicht sehen}}",
+      "impactFailed": "Welche Agents diese Datenbank binden, ließ sich nicht lesen. Schließe dies und versuche es erneut."
     }
   },
   "layout": {

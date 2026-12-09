@@ -4918,7 +4918,8 @@
       "description": "Không có gì bị xoá. Tài liệu, tệp và nguồn đồng bộ của nó được giữ nguyên, nó chuyển sang chỉ đọc, các lần đồng bộ theo lịch dừng lại và các agent bỏ qua nó cho đến khi được khôi phục.",
       "confirm": "Lưu trữ",
       "usedBy": "{count, plural, =1 {1 agent đang hoạt động liên kết với nó. Agent giữ liên kết và bỏ qua kho này:} other {# agent đang hoạt động liên kết với nó. Chúng giữ liên kết và bỏ qua kho này:}}",
-      "hiddenAgents": "{count, plural, =1 {và 1 agent bạn không xem được} other {và # agent bạn không xem được}}"
+      "hiddenAgents": "{count, plural, =1 {và 1 agent bạn không xem được} other {và # agent bạn không xem được}}",
+      "impactFailed": "Không đọc được những agent nào liên kết với kho này. Hãy đóng cửa sổ này và thử lại."
     }
   },
   "layout": {
