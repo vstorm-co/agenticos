@@ -424,9 +424,13 @@ class TestRefusals:
         )
         # Not `--local`: include files and `config.worktree` are read with it.
         assert listing[0] == git_command("-C", "site", "config", "--list", "--name-only")
-        # The call's own command-line settings would be listed beside the repository's.
+        # The call's own command-line settings would be listed beside the repository's,
+        # and the sandbox's too unless the count is set, to none.
         assert listing[1] == listing_environment()
-        assert not any(name.startswith("GIT_CONFIG_COUNT") for name in listing[1])
+        assert listing[1]["GIT_CONFIG_COUNT"] == "0"
+        assert not any(
+            name.startswith(("GIT_CONFIG_KEY_", "GIT_CONFIG_VALUE_")) for name in listing[1]
+        )
         assert counting[1] == hardened_environment()
 
     async def test_a_repository_that_borrows_objects_refuses_the_call(self) -> None:
@@ -621,6 +625,19 @@ class TestTheConfigCheckOnRealGit:
         repository = self._init(tmp_path)
 
         assert unsafe_settings(_real_git_config_names(repository, listing_environment())) == []
+
+    def test_the_sandboxs_own_command_line_settings_are_not_the_repositorys(self, tmp_path: Path):
+        # A sandbox image that sets `safe.directory=*` through GIT_CONFIG_* in its
+        # own environment, beneath the call's.
+        repository = self._init(tmp_path)
+        sandbox = {
+            "GIT_CONFIG_COUNT": "1",
+            "GIT_CONFIG_KEY_0": "safe.directory",
+            "GIT_CONFIG_VALUE_0": "*",
+        }
+
+        listed = _real_git_config_names(repository, {**sandbox, **listing_environment()})
+        assert unsafe_settings(listed) == []
 
     def test_the_calls_own_settings_would_be_listed_with_the_overrides(self, tmp_path: Path):
         repository = self._init(tmp_path)

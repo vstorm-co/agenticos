@@ -256,13 +256,18 @@ def listing_environment() -> dict[str, str]:
 
     It is :func:`hardened_environment` without the command-line settings, which
     `git config --list` would print beside the repository's and which no
-    repository could have set.
+    repository could have set. `GIT_CONFIG_COUNT` stays, at zero: the command
+    runs with the sandbox's own environment beneath this one, and a sandbox image
+    may set command-line configuration of its own (`safe.directory=*` is common),
+    which a missing count would let git read and the check refuse.
     """
-    return {
+    environment = {
         name: value
         for name, value in hardened_environment().items()
-        if not name.startswith(("GIT_CONFIG_COUNT", "GIT_CONFIG_KEY_", "GIT_CONFIG_VALUE_"))
+        if not name.startswith(("GIT_CONFIG_KEY_", "GIT_CONFIG_VALUE_"))
     }
+    environment["GIT_CONFIG_COUNT"] = "0"
+    return environment
 
 
 def git_environment(token: str) -> dict[str, str]:
