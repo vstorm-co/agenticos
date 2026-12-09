@@ -2041,6 +2041,15 @@ describe("the servers to review", () => {
     expect(window.location.search).toBe("?show=review");
   });
 
+  it("says why on the server's card in the full list", async () => {
+    await mount({ org: [connection()] });
+
+    expect(await within(githubRow()).findByText("Not called in 61 days")).toBeVisible();
+    expect(
+      within(screen.getByRole("group", { name: "Linear" })).queryByText(/Not called/),
+    ).toBeNull();
+  });
+
   it("opens a server from its review row", async () => {
     await mount({ org: [connection()] });
     await userEvent.click(screen.getByLabelText("Connection state"));

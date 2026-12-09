@@ -8,17 +8,21 @@ import { Badge, BlankPeek, ResourceCard, DocPeek, TextPeek } from "@/components/
 import { AddToAgent } from "@/components/agents/add-to-agent";
 import { UsedBy } from "@/components/agents/used-by";
 import { AudienceChip } from "@/components/sharing/audience-chip";
+import { FindingBadge } from "@/components/housekeeping";
+import type { HousekeepingFinding } from "@/lib/housekeeping-api";
 import type { SkillSummary } from "@/types/providers";
 import { categoryLabel } from "@/components/skills/category-input";
 import { ROUTES } from "@/lib/constants";
 
 interface SkillCardProps {
   skill: SkillSummary;
+  /** The open housekeeping suggestion about this skill, if any. */
+  finding?: HousekeepingFinding;
   onOpen?: () => void;
 }
 
 /** Preview, usage and the next action, with concise metadata beside the action. */
-export function SkillCard({ skill, onOpen }: SkillCardProps) {
+export function SkillCard({ skill, finding, onOpen }: SkillCardProps) {
   const t = useTranslations("skills");
   const preview = (
     <>
@@ -38,6 +42,7 @@ export function SkillCard({ skill, onOpen }: SkillCardProps) {
             {skill.name}
           </span>
           {skill.archived_at && <Badge variant="secondary">{t("archivedBadge")}</Badge>}
+          {finding && <FindingBadge finding={finding} />}
           {skill.built_in && <Badge variant="secondary">built-in</Badge>}
           {skill.architect && (
             <Badge variant="outline" title={t("architectHint")}>
