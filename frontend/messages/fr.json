@@ -13589,7 +13589,8 @@
       "finding": "Recherche…",
       "noRecordsFound": "Aucun enregistrement ne correspond.",
       "workedOut": "Calculé à partir d’autres colonnes",
-      "unnamedRecord": "Enregistrement sans nom"
+      "unnamedRecord": "Enregistrement sans nom",
+      "numberedOnSave": "Attribué à l'enregistrement"
     },
     "create": {
       "title": "Nouvelle table",
@@ -13627,7 +13628,8 @@
         "user": "Personne",
         "multi_user": "Personnes",
         "agent": "Agent IA",
-        "multi_agent": "Plusieurs agents IA"
+        "multi_agent": "Plusieurs agents IA",
+        "autonumber": "Numéro automatique"
       },
       "fromCsv": "Partir d’un fichier CSV",
       "fromCsvChosen": "{file} - {count, plural, one {# ligne} other {# lignes}} à importer",
@@ -13675,7 +13677,8 @@
         "user": "Personne",
         "multi_user": "Personnes",
         "agent": "Agent IA",
-        "multi_agent": "Plusieurs agents IA"
+        "multi_agent": "Plusieurs agents IA",
+        "autonumber": "Numéro automatique"
       },
       "required": "Obligatoire",
       "archiveColumn": "Archiver {column}",
@@ -13913,7 +13916,10 @@
         "max": "Plus grand"
       },
       "reads": "Lit",
-      "readsPlaceholder": "Choisir une colonne de la table liée"
+      "readsPlaceholder": "Choisir une colonne de la table liée",
+      "prefix": "Préfixe",
+      "prefixHint": "Facultatif. Affiché avant chaque numéro, par exemple {example}.",
+      "prefixInvalid": "Lettres et chiffres uniquement, en commençant par une lettre, 10 au maximum."
     },
     "import": {
       "title": "Importer des enregistrements depuis un CSV",

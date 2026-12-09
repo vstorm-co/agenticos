@@ -13907,7 +13907,8 @@
       "finding": "Suche…",
       "noRecordsFound": "Keine Datensätze passen.",
       "workedOut": "Aus anderen Spalten ermittelt",
-      "unnamedRecord": "Unbenannter Datensatz"
+      "unnamedRecord": "Unbenannter Datensatz",
+      "numberedOnSave": "Wird beim Speichern vergeben"
     },
     "create": {
       "title": "Neue Tabelle",
@@ -13945,7 +13946,8 @@
         "user": "Person",
         "multi_user": "Personen",
         "agent": "KI-Agent",
-        "multi_agent": "Mehrere KI-Agenten"
+        "multi_agent": "Mehrere KI-Agenten",
+        "autonumber": "Automatische Nummer"
       },
       "fromCsv": "Mit einer CSV-Datei beginnen",
       "fromCsvChosen": "{file} - {count, plural, one {# Zeile} other {# Zeilen}} zum Importieren",
@@ -13993,7 +13995,8 @@
         "user": "Person",
         "multi_user": "Personen",
         "agent": "KI-Agent",
-        "multi_agent": "Mehrere KI-Agenten"
+        "multi_agent": "Mehrere KI-Agenten",
+        "autonumber": "Automatische Nummer"
       },
       "required": "Erforderlich",
       "archiveColumn": "{column} archivieren",
@@ -14231,7 +14234,10 @@
         "max": "Größter Wert"
       },
       "reads": "Liest",
-      "readsPlaceholder": "Spalte der verknüpften Tabelle wählen"
+      "readsPlaceholder": "Spalte der verknüpften Tabelle wählen",
+      "prefix": "Präfix",
+      "prefixHint": "Optional. Wird vor jeder Nummer angezeigt, z. B. {example}.",
+      "prefixInvalid": "Nur Buchstaben und Ziffern, beginnend mit einem Buchstaben, höchstens 10."
     },
     "import": {
       "title": "Datensätze aus CSV importieren",

@@ -1,5 +1,5 @@
 ---
-source_sha: "95da14b944dd"
+source_sha: "b800b482469d"
 ---
 
 # Virtual Tables { #virtual-tables }
@@ -136,6 +136,7 @@ pusta.
 | `link` | Lista do 100 id rekordów tabeli, z którą łączy | `contains` (id rekordu) `is_null` |
 | `lookup`, `rollup` | Nic: wyliczane przy odczycie rekordu | brak |
 | `formula` | Nic: wyliczana z pozostałych kolumn rekordu przy odczycie | brak |
+| `autonumber` | Liczba całkowita, którą tabela nadaje każdemu rekordowi przy jego utworzeniu | jak `number`, bez `in` i `is_null` |
 
 Tekst jest zapisywany dokładnie tak, jak został wysłany. Spacje na początku i na
 końcu, podziały wierszy i wartości złożone z samych spacji to dane użytkownika, więc
@@ -154,6 +155,21 @@ Narzędzia tabel agenta i kroki tabel w workflow nazywają wybór etykietą opcj
 bez rozróżniania wielkości liter: po etykiecie zapisują i filtrują, a wybory rekordu
 odczytują jako etykiety, także opcji zarchiwizowanej. Wartość, która nie wskazuje
 żadnej aktywnej opcji, jest odrzucana wraz z listą opcji kolumny.
+
+### Numery automatyczne { #automatic-numbers }
+
+Kolumna **Numer automatyczny** (`autonumber`) nadaje każdemu nowemu rekordowi
+kolejny numer w tabeli, zaczynając od 1, więc element może nazywać się `AOS-431`.
+Opcjonalny `prefix`, czyli litera i najwyżej dziewięć liter lub cyfr, zmienia
+tylko sposób wyświetlania: konsola i eksport pokazują `AOS-431`, a komórka, filtr
+i sortowanie operują na `431`. Nikt nie zapisuje numeru, ani w konsoli, ani przez
+API, ani agent, a przywrócenie rewizji go nie zmienia. Numer nigdy nie jest
+nadawany dwa razy, nawet po usunięciu rekordu.
+
+Dodanie kolumny albo przywrócenie
+jej z archiwum numeruje rekordy, które numeru nie mają, od najstarszego, każdy
+jako nowa rewizja. Kolumna może stać się tekstem, liczbą albo liczbą całkowitą;
+żaden typ nie może stać się numerem automatycznym.
 
 ### Tekst formatowany i Markdown { #rich-text }
 

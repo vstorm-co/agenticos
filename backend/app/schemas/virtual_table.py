@@ -58,6 +58,7 @@ ColumnTypeName = Literal[
     "lookup",
     "rollup",
     "formula",
+    "autonumber",
 ]
 OptionColor = Literal["gray", "blue", "green", "yellow", "purple", "red"]
 
@@ -116,6 +117,8 @@ back in the refusal."""
 ExternalId = Annotated[str, StringConstraints(min_length=1, max_length=255), PlainKey]
 SearchTerm = Annotated[str, StringConstraints(strip_whitespace=True, max_length=200), NoNul]
 OperationKey = Annotated[str, StringConstraints(min_length=1, max_length=128), PlainKey]
+NumberPrefix = Annotated[str, StringConstraints(pattern=r"^[A-Za-z][A-Za-z0-9]{0,9}$")]
+"""What an automatic number is shown after, such as `AOS` in `AOS-431`."""
 
 RECORD_METADATA_FIELDS = ("created_at", "updated_at", "created_by", "updated_by")
 
@@ -201,6 +204,11 @@ class ColumnDef(_Schema):
         description="A formula column: an expression over the record's other columns, "
         "each named by its label in braces, such as {Price} * {Quantity}.",
     )
+    prefix: NumberPrefix | None = Field(
+        default=None,
+        description="An automatic number column: the letters shown before each number, "
+        "such as `AOS` for `AOS-431`. Only how the number is shown.",
+    )
     revision: int = Field(
         default=0,
         ge=0,
@@ -249,6 +257,11 @@ class ColumnInput(_Request):
         max_length=1_000,
         description="A formula column: an expression over the record's other columns, "
         "each named by its label in braces, such as {Price} * {Quantity}.",
+    )
+    prefix: NumberPrefix | None = Field(
+        default=None,
+        description="An automatic number column: the letters shown before each number, "
+        "such as `AOS` for `AOS-431`. Only how the number is shown.",
     )
 
     @model_validator(mode="before")

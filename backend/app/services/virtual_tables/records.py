@@ -84,6 +84,7 @@ from app.services.virtual_tables.computed import (
     reach,
     read_through,
 )
+from app.services.virtual_tables.conversions import number_key
 from app.services.virtual_tables.deadline import ReadDeadline
 from app.services.virtual_tables.exceptions import (
     ArchivedColumnError,
@@ -99,8 +100,8 @@ from app.services.virtual_tables.receipts import DeleteOutcome, WriteOutcome, ru
 from app.services.virtual_tables.record_sources import agent_source, drafted_by, source_for
 from app.services.virtual_tables.types import (
     COLUMN_TYPES,
-    COMPUTED_TYPES,
     OPTION_TYPES,
+    READ_ONLY_TYPES,
     SEARCHED_TYPES,
     CellProblem,
     validate_cell,
@@ -241,10 +242,10 @@ def _merge(
 
 
 def _labels(columns: list[ColumnDef]) -> dict[str, list[ColumnDef]]:
-    """The columns a write can name, by case-folded label: live and not computed."""
+    """The columns a write can name, by case-folded label: live, neither computed nor numbered."""
     labels: dict[str, list[ColumnDef]] = {}
     for column in columns:
-        if not column.archived and column.type not in COMPUTED_TYPES:
+        if not column.archived and column.type not in READ_ONLY_TYPES:
             labels.setdefault(column.label.casefold(), []).append(column)
     return labels
 
@@ -409,6 +410,8 @@ def _cell_text(column: ColumnDef, value: CellValue) -> str:
         return ""
     if isinstance(value, bool):
         return "true" if value else "false"
+    if column.type == "autonumber":
+        return number_key(column, value)
     if isinstance(value, int | float):
         return str(value)
     labels = {str(option.id): option.label for option in column.options}
@@ -1570,6 +1573,11 @@ class RecordOperations(Operations):
                 names=_column_names(columns),
             )
         await self._check_links(ctx, columns, values)
+        for column in columns:
+            if column.type == "autonumber" and not column.archived:
+                merged[str(column.id)] = await virtual_table_repo.take_numbers(
+                    self.db, table_id=table.id, column_id=column.id, count=1
+                )
         await quotas.enforce_record_size(ctx, table, merged)
         await quotas.enforce_record_count(self.db, ctx, table)
         source = (await source_for(self.db, ctx)).stored()

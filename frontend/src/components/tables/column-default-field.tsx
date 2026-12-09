@@ -2,7 +2,7 @@
 
 import { useTranslations } from "next-intl";
 import { Button, Label } from "@/components/ui";
-import { COMPUTED_TYPES, type ColumnInput, type CellValue } from "@/types/tables";
+import { READ_ONLY_TYPES, type ColumnInput, type CellValue } from "@/types/tables";
 import { RecordCellEditor } from "./record-cell-editor";
 
 /** Uses the same typed control as a cell. New select defaults name labels until IDs exist. */
@@ -18,7 +18,7 @@ export function ColumnDefaultField({
   showHint?: boolean;
 }) {
   const t = useTranslations("tables.defaults");
-  if (column.type === "rich_text" || column.type === "link" || COMPUTED_TYPES.has(column.type))
+  if (column.type === "rich_text" || column.type === "link" || READ_ONLY_TYPES.has(column.type))
     return null;
   return (
     <div className="space-y-2">

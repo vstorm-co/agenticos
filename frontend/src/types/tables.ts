@@ -28,6 +28,7 @@ export const COLUMN_TYPES = [
   "lookup",
   "rollup",
   "formula",
+  "autonumber",
 ] as const;
 
 export type ColumnTypeName = (typeof COLUMN_TYPES)[number];
@@ -43,6 +44,12 @@ export const REFERENCE_TYPES: ReadonlySet<ColumnTypeName> = new Set(["link", "lo
 export const MAX_TABLE_LABEL = 64;
 
 export const COMPUTED_TYPES: ReadonlySet<ColumnTypeName> = new Set(["lookup", "rollup", "formula"]);
+
+/** Types no write names: worked out when read, or numbered by the table; `READ_ONLY_TYPES`. */
+export const READ_ONLY_TYPES: ReadonlySet<ColumnTypeName> = new Set([
+  ...COMPUTED_TYPES,
+  "autonumber",
+]);
 
 /** Types the service cannot sort by. */
 export const UNSORTABLE_TYPES: ReadonlySet<ColumnTypeName> = new Set([
@@ -113,6 +120,7 @@ export const COLUMN_CONVERSIONS: Record<ColumnTypeName, readonly ColumnTypeName[
   lookup: [],
   rollup: [],
   formula: [],
+  autonumber: ["text", "long_text", "number", "integer"],
 };
 
 export type FilterOp =
@@ -178,6 +186,8 @@ export interface ColumnDef {
   aggregate?: Aggregate | null;
   /** A formula column: an expression over the record's columns, each `{Label}`. */
   formula?: string | null;
+  /** An automatic number column: the letters shown before each number, `AOS` in `AOS-431`. */
+  prefix?: string | null;
 }
 
 /** A column as the client submits it on a schema change - no id for a new one. */
@@ -201,6 +211,8 @@ export interface ColumnInput {
   aggregate?: Aggregate | null;
   /** A formula column: an expression over the record's columns, each `{Label}`. */
   formula?: string | null;
+  /** An automatic number column: the letters shown before each number, `AOS` in `AOS-431`. */
+  prefix?: string | null;
 }
 
 export interface TableSummary {

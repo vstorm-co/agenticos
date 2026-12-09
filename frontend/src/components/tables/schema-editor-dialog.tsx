@@ -26,11 +26,12 @@ import { OptionColorPicker } from "./option-color-picker";
 import { DocumentTemplateField } from "./document-template-field";
 import { ColumnTypeIcon } from "./column-type-icon";
 import { FormulaField } from "./formula-field";
+import { NumberPrefixField, prefixReady } from "./number-prefix-field";
 import { useFormulaProblem } from "./formula-problem";
 import { DIALOG_BODY, DIALOG_COLUMN, DIALOG_FORM } from "@/lib/dialog-sizes";
 import { fieldProblems, getErrorMessage, schemaDependents } from "@/lib/api-error";
 import { SchemaDependents } from "./schema-dependents";
-import { COLUMN_CONVERSIONS, COLUMN_TYPES, COMPUTED_TYPES, REFERENCE_TYPES } from "@/types/tables";
+import { COLUMN_CONVERSIONS, COLUMN_TYPES, READ_ONLY_TYPES, REFERENCE_TYPES } from "@/types/tables";
 import type { ColumnInput, ColumnTypeName, TableRead } from "@/types/tables";
 import { Label } from "@/components/ui/label";
 
@@ -78,6 +79,7 @@ function toRows(table: TableRead): Row[] {
     target_column_id: column.target_column_id ?? null,
     aggregate: column.aggregate ?? null,
     formula: column.formula ?? null,
+    prefix: column.prefix ?? null,
   }));
 }
 
@@ -242,6 +244,7 @@ export function SchemaEditorDialog({
           default: retyped && column.type !== "rich_text" ? null : column.default,
           options: OPTION_TYPES.has(column.type) ? column.options : [],
           formula: column.type === "formula" ? (column.formula ?? "") : null,
+          prefix: column.type === "autonumber" && column.prefix ? column.prefix : null,
         };
       }),
     );
@@ -293,7 +296,7 @@ export function SchemaEditorDialog({
                     </SelectContent>
                   </Select>
                   {/* Worked out from others: nothing to require of a record. */}
-                  {!COMPUTED_TYPES.has(row.type) && (
+                  {!READ_ONLY_TYPES.has(row.type) && (
                     <div className="flex items-center gap-1.5 text-xs whitespace-nowrap">
                       <Switch
                         id={`${row.key}-required`}
@@ -377,6 +380,13 @@ export function SchemaEditorDialog({
                     columns={table.columns.filter((column) => column.id !== row.id)}
                     onChange={(formula) => updateRow(row.key, { formula })}
                     error={problemFor(index, "formula")}
+                  />
+                )}
+                {row.type === "autonumber" && (
+                  <NumberPrefixField
+                    id={`${row.key}-prefix`}
+                    value={row.prefix ?? ""}
+                    onChange={(prefix) => updateRow(row.key, { prefix })}
                   />
                 )}
                 {(row.type === "single_select" || row.type === "multi_select") && (
@@ -510,7 +520,14 @@ export function SchemaEditorDialog({
           <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
             {t("cancel")}
           </Button>
-          <Button type="button" onClick={submit} disabled={isSaving}>
+          <Button
+            type="button"
+            onClick={submit}
+            disabled={
+              isSaving ||
+              rows.some((row) => row.type === "autonumber" && !prefixReady(row.prefix ?? ""))
+            }
+          >
             {t("save")}
           </Button>
         </DialogFooter>

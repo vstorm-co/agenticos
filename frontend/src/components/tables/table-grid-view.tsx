@@ -32,7 +32,7 @@ import { recordCellText } from "@/lib/format-cell-value";
 import { cn } from "@/lib/utils";
 import { useTableViewStore } from "@/stores";
 import {
-  COMPUTED_TYPES,
+  READ_ONLY_TYPES,
   UNSORTABLE_TYPES,
   type CellValue,
   type ColumnDef,
@@ -334,7 +334,7 @@ export function TableGridView({
 
   const renderCell = (column: ColumnDef, record: RecordRead) => {
     // A worked-out column is read, never edited: what it shows comes from its link.
-    if (!canEdit || column.system || COMPUTED_TYPES.has(column.type))
+    if (!canEdit || column.system || READ_ONLY_TYPES.has(column.type))
       return display(column, record);
     const value = record.values[column.id] ?? null;
     if (editing?.recordId === record.id && editing.columnId === column.id) {

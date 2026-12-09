@@ -138,6 +138,34 @@ describe("AddColumnDialog", () => {
     });
   });
 
+  it("numbers records automatically, after a prefix it holds to letters and digits", async () => {
+    const user = userEvent.setup();
+    const onAdd = vi.fn();
+    render(
+      <AddColumnDialog open columns={[]} onOpenChange={vi.fn()} onAdd={onAdd} isSaving={false} />,
+    );
+
+    await user.type(screen.getByLabelText("Name"), "Key");
+    await user.click(screen.getByRole("combobox", { name: "Type" }));
+    await user.click(screen.getByRole("option", { name: "Automatic number" }));
+    const add = screen.getByRole("button", { name: "Add column" });
+    await user.type(screen.getByLabelText("Prefix"), "a-");
+    expect(add).toBeDisabled();
+    expect(screen.getByText(/Letters and digits only/)).toBeInTheDocument();
+    await user.clear(screen.getByLabelText("Prefix"));
+    await user.type(screen.getByLabelText("Prefix"), "aos");
+    expect(screen.getByText(/such as AOS-431/)).toBeInTheDocument();
+    await user.click(add);
+
+    expect(onAdd).toHaveBeenCalledWith({
+      label: "Key",
+      type: "autonumber",
+      nullable: true,
+      options: [],
+      prefix: "AOS",
+    });
+  });
+
   it("asks a select for its options, one per line, each once", async () => {
     const user = userEvent.setup();
     const onAdd = vi.fn();

@@ -20,6 +20,14 @@ function column(overrides: Partial<ColumnDef>): ColumnDef {
 }
 
 describe("formatCellValue", () => {
+  it("shows an automatic number after its prefix, or alone", () => {
+    expect(formatCellValue(column({ type: "autonumber", prefix: "AOS" }), 431, boolLabel)).toBe(
+      "AOS-431",
+    );
+    expect(formatCellValue(column({ type: "autonumber" }), 7, boolLabel)).toBe("7");
+    expect(formatCellValue(column({ type: "autonumber" }), "7", boolLabel)).toBe("");
+  });
+
   it("shows a rich-text body instead of its frontmatter in compact views", () => {
     const col = column({ type: "rich_text" });
     expect(formatCellValue(col, "---\ntitle: Hidden\n---\n# Body\n", boolLabel)).toBe("# Body");

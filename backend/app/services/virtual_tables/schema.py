@@ -217,6 +217,7 @@ def _column(index: int, submitted: ColumnInput, previous: ColumnDef | None) -> C
         target_column_id=submitted.target_column_id,
         aggregate=submitted.aggregate,
         formula=submitted.formula,
+        prefix=submitted.prefix,
     )
     try:
         # Stored in its normalized form, exactly as a cell would be: a default of
@@ -275,6 +276,16 @@ def _check_reference(where: str, submitted: ColumnInput, previous: ColumnDef | N
     if (submitted.formula is not None) != (kind == "formula"):
         raise InvalidSchemaError(
             f"{where}.formula", "A formula column holds a formula, and only a formula column does"
+        )
+    if submitted.prefix is not None and kind != "autonumber":
+        raise InvalidSchemaError(
+            f"{where}.prefix", "Only an automatic number column shows a prefix"
+        )
+    if kind == "autonumber" and (not submitted.nullable or submitted.default is not None):
+        raise InvalidSchemaError(
+            f"{where}.nullable",
+            "An automatic number column numbers every record itself; it has no default "
+            "and is not marked required",
         )
 
 

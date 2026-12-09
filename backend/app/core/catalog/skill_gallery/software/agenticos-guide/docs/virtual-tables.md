@@ -131,6 +131,7 @@ you leave out; a cell you send as `null` stays empty.
 | `link` | A list of up to 100 record ids of the table it links to | `contains` (a record id) `is_null` |
 | `lookup`, `rollup` | Nothing: worked out when a record is read | none |
 | `formula` | Nothing: worked out from the record's other columns when it is read | none |
+| `autonumber` | A whole number the table gives each record when it is created | the same as `number`, without `in` and `is_null` |
 
 Text is stored exactly as sent. Leading and trailing spaces, line breaks and
 whitespace-only values are the user's data, so they are not trimmed. Only a length
@@ -150,6 +151,20 @@ An agent's table tools and a workflow's table steps name a choice by its option'
 label instead, matched case-insensitively: they write and filter by label, and read a
 record's choices back as labels, an archived option's too. A value naming no live
 option is refused with the options the column has.
+
+### Automatic numbers { #automatic-numbers }
+
+An **Automatic number** column (`autonumber`) gives each new record the next
+number of its table, 1 first, so an item can be called `AOS-431`. Its optional
+`prefix`, a letter followed by up to nine letters or digits, is only how the
+number is shown: the console and an export show `AOS-431`, while the cell, a
+filter and a sort hold `431`. Nobody writes the number, through the console, the
+API or an agent, and a restore leaves it as it is. A number is never given twice,
+not even after its record is deleted.
+
+Adding the column, or bringing it back from
+the archive, numbers the records that hold none, oldest first, each as a new
+revision. It can become text, a number or a whole number; nothing becomes one.
 
 ### Rich text and Markdown { #rich-text }
 

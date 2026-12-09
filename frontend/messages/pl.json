@@ -15086,7 +15086,8 @@
       "finding": "Szukam…",
       "noRecordsFound": "Żaden rekord nie pasuje.",
       "workedOut": "Wyliczane z innych kolumn",
-      "unnamedRecord": "Rekord bez nazwy"
+      "unnamedRecord": "Rekord bez nazwy",
+      "numberedOnSave": "Nadawany przy zapisie"
     },
     "create": {
       "title": "Nowa tabela",
@@ -15124,7 +15125,8 @@
         "user": "Osoba",
         "multi_user": "Osoby",
         "agent": "Agent AI",
-        "multi_agent": "Wielu agentów AI"
+        "multi_agent": "Wielu agentów AI",
+        "autonumber": "Numer automatyczny"
       },
       "fromCsv": "Zacznij od pliku CSV",
       "fromCsvChosen": "{file} - {count, plural, one {# wiersz} few {# wiersze} many {# wierszy} other {# wiersza}} do importu",
@@ -15172,7 +15174,8 @@
         "user": "Osoba",
         "multi_user": "Osoby",
         "agent": "Agent AI",
-        "multi_agent": "Wielu agentów AI"
+        "multi_agent": "Wielu agentów AI",
+        "autonumber": "Numer automatyczny"
       },
       "required": "Wymagana",
       "archiveColumn": "Zarchiwizuj {column}",
@@ -15410,7 +15413,10 @@
         "max": "Największa"
       },
       "reads": "Czyta",
-      "readsPlaceholder": "Wybierz kolumnę powiązanej tabeli"
+      "readsPlaceholder": "Wybierz kolumnę powiązanej tabeli",
+      "prefix": "Prefiks",
+      "prefixHint": "Opcjonalny. Wyświetlany przed każdym numerem, np. {example}.",
+      "prefixInvalid": "Tylko litery i cyfry, zaczynając od litery, najwyżej 10."
     },
     "import": {
       "title": "Import rekordów z CSV",

@@ -109,7 +109,7 @@ import { CreateTaskDialog } from "@/components/tasks/create-task-dialog";
 import { useDurableTasks } from "@/hooks/use-durable-tasks";
 import { useNarrowScreen } from "@/hooks/use-narrow-screen";
 import { useUrlState } from "@/hooks/use-url-state";
-import { COMPUTED_TYPES, MAX_TABLE_LABEL, emptyViewConfig } from "@/types/tables";
+import { READ_ONLY_TYPES, MAX_TABLE_LABEL, emptyViewConfig } from "@/types/tables";
 import type {
   CalendarConfig,
   CalendarMode,
@@ -1422,7 +1422,7 @@ export function TableDetail({ id, embedded = false }: { id: string; embedded?: b
       {canEdit && (
         <ImportCsvDialog
           tableId={id}
-          columns={liveColumns.filter((column) => !COMPUTED_TYPES.has(column.type))}
+          columns={liveColumns.filter((column) => !READ_ONLY_TYPES.has(column.type))}
           open={importing}
           onOpenChange={setImporting}
         />

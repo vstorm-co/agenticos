@@ -70,6 +70,9 @@ CONVERSIONS: dict[ColumnTypeName, frozenset[ColumnTypeName]] = {
     "lookup": frozenset(),
     "rollup": frozenset(),
     "formula": frozenset(),
+    # Its numbers stay readable as numbers or keys; nothing becomes one, because
+    # a number is given once, on insert, and never taken from a value.
+    "autonumber": frozenset({"text", "long_text", "number", "integer"}),
 }
 """What each type may become. Anything else - a date to a number, a yes/no to a
 date - has no reading a person would agree with, and is refused."""
@@ -78,6 +81,11 @@ _INTEGER = re.compile(r"[+-]?\d+")
 _NUMBER = re.compile(r"[+-]?(\d+(\.\d*)?|\.\d+)([eE][+-]?\d+)?")
 _YES = frozenset({"true", "yes", "y", "1"})
 _NO = frozenset({"false", "no", "n", "0"})
+
+
+def number_key(column: ColumnDef, value: object) -> str:
+    """An automatic number as it is shown: `AOS-431` with a prefix, `431` without."""
+    return f"{column.prefix}-{value}" if column.prefix else str(value)
 
 
 def convertible(old: ColumnTypeName, new: ColumnTypeName) -> bool:
@@ -101,6 +109,8 @@ def _as_text(value: object, column: ColumnDef) -> str:
         return _label(column, value)
     if column.type == "multi_select":
         return ", ".join(_label(column, item) for item in value) if isinstance(value, list) else ""
+    if column.type == "autonumber":
+        return number_key(column, value)
     if isinstance(value, float) and value.is_integer():
         return str(int(value))
     return str(value)

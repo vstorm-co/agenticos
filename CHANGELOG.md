@@ -45,6 +45,7 @@ Two things are versioned separately from this file and worth knowing about:
 - Deleting an account now also stops naming the person as the writer of table records, their changes and comments, which name a former member instead, and drops them from the people a comment mentioned.
 
 - `repeat_task` makes a task repeat over MCP: it creates a routine of the chosen agent that, on a cron or an interval, creates a fresh `planned` copy of the task with its title, description, board and assignees, optionally due some days later. The task's text reaches the routine as data it is told not to follow, and each day's copy has its own external id, so a retried occurrence does not make a second one.
+- Tables have an **Automatic number** column type (`autonumber`): each new record takes the table's next number, shown after an optional prefix such as `AOS-431`, never written by anyone and never given twice. Adding the column numbers the records already there, oldest first. See [automatic numbers](docs/virtual-tables.md#automatic-numbers).
 
 ### Upgrading
 
@@ -52,6 +53,7 @@ Two things are versioned separately from this file and worth knowing about:
 - A migration links each tool approval decided with a plan to that plan's approval and allows `plan` as how a call was decided. Downgrading it is refused while such rows exist.
 - A migration adds `table_pins`, each person's pinned tables, and another indexes each table's records by when they last changed, which the Tables home orders by. The index build holds writes to table records until the upgrade commits.
 - A migration records the source of each new record change in `virtual_table_record_history.source`; older changes keep only their member. Another adds `record_comments`. Downgrading drops both, losing every comment.
+- A migration adds `virtual_table_counters`, the last number each automatic number column gave out. Downgrading it is refused while a table schema has such a column.
 
 ## [1.116.0] - 2026-12-09
 

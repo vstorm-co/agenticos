@@ -60,6 +60,7 @@ from app.core.resource_icons import ResourceIconName
 from app.db.models.resource_grant import Visibility
 from app.db.models.virtual_table import (
     VirtualTable,
+    VirtualTableCounter,
     VirtualTableMedia,
     VirtualTableOutbox,
     VirtualTableReceipt,
@@ -561,6 +562,38 @@ async def column_values(
         )
     )
     return [(record_id, value) for record_id, value in rows.all()]
+
+
+async def records_without(db: AsyncSession, *, table_id: UUID, column_id: UUID) -> list[UUID]:
+    """The ids of the records holding no value for one column, oldest first."""
+    rows = await db.execute(
+        select(VirtualTableRecord.id)
+        .where(
+            VirtualTableRecord.table_id == table_id,
+            ~VirtualTableRecord.values.has_key(str(column_id)),
+        )
+        .order_by(VirtualTableRecord.created_at, VirtualTableRecord.id)
+    )
+    return list(rows.scalars().all())
+
+
+async def take_numbers(db: AsyncSession, *, table_id: UUID, column_id: UUID, count: int) -> int:
+    """Reserve the next `count` numbers of an automatic number column; the first of them.
+
+    The upsert locks the column's counter row until the transaction ends, so
+    concurrent inserts into one table take their numbers one after the other.
+    """
+    statement = (
+        pg_insert(VirtualTableCounter)
+        .values(table_id=table_id, column_id=column_id, last_value=count)
+        .on_conflict_do_update(
+            index_elements=[VirtualTableCounter.table_id, VirtualTableCounter.column_id],
+            set_={"last_value": VirtualTableCounter.last_value + count},
+        )
+        .returning(VirtualTableCounter.last_value)
+    )
+    last = (await db.execute(statement)).scalar_one()
+    return last - count + 1
 
 
 _REWRITE_BATCH = 1_000

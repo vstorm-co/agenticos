@@ -1897,7 +1897,8 @@
       "finding": "Aranıyor…",
       "noRecordsFound": "Eşleşen kayıt yok.",
       "workedOut": "Diğer sütunlardan hesaplandı",
-      "unnamedRecord": "Adsız kayıt"
+      "unnamedRecord": "Adsız kayıt",
+      "numberedOnSave": "Kaydedilince verilir"
     },
     "create": {
       "title": "Yeni tablo",
@@ -1935,7 +1936,8 @@
         "user": "Kişi",
         "multi_user": "Kişiler",
         "agent": "AI agent",
-        "multi_agent": "Birden fazla AI agent"
+        "multi_agent": "Birden fazla AI agent",
+        "autonumber": "Otomatik numara"
       },
       "fromCsv": "CSV dosyasından başla",
       "fromCsvChosen": "{file} - içe aktarılacak {count, plural, one {# satır} other {# satır}}",
@@ -1983,7 +1985,8 @@
         "user": "Kişi",
         "multi_user": "Kişiler",
         "agent": "AI agent",
-        "multi_agent": "Birden fazla AI agent"
+        "multi_agent": "Birden fazla AI agent",
+        "autonumber": "Otomatik numara"
       },
       "required": "Zorunlu",
       "archiveColumn": "{column} sütununu arşivle",
@@ -2221,7 +2224,10 @@
         "max": "En büyük"
       },
       "reads": "Okuduğu sütun",
-      "readsPlaceholder": "Bağlantılı tablodan bir sütun seçin"
+      "readsPlaceholder": "Bağlantılı tablodan bir sütun seçin",
+      "prefix": "Önek",
+      "prefixHint": "İsteğe bağlı. Her numaranın önünde gösterilir, örneğin {example}.",
+      "prefixInvalid": "Yalnızca harf ve rakam, harfle başlayarak, en fazla 10."
     },
     "import": {
       "title": "CSV dosyasından kayıt içe aktar",

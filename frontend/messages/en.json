@@ -14301,7 +14301,8 @@
       "finding": "Looking…",
       "noRecordsFound": "No records match.",
       "workedOut": "Worked out from other columns",
-      "unnamedRecord": "Unnamed record"
+      "unnamedRecord": "Unnamed record",
+      "numberedOnSave": "Given when saved"
     },
     "create": {
       "title": "New table",
@@ -14339,7 +14340,8 @@
         "user": "Person",
         "multi_user": "People",
         "agent": "AI agent",
-        "multi_agent": "Multiple AI agents"
+        "multi_agent": "Multiple AI agents",
+        "autonumber": "Automatic number"
       },
       "fromCsv": "Start from a CSV file",
       "fromCsvChosen": "{file} - {count, plural, one {# row} other {# rows}} to import",
@@ -14387,7 +14389,8 @@
         "user": "Person",
         "multi_user": "People",
         "agent": "AI agent",
-        "multi_agent": "Multiple AI agents"
+        "multi_agent": "Multiple AI agents",
+        "autonumber": "Automatic number"
       },
       "required": "Required",
       "archiveColumn": "Archive {column}",
@@ -14625,7 +14628,10 @@
         "max": "Largest"
       },
       "reads": "Reads",
-      "readsPlaceholder": "Choose a column of the linked table"
+      "readsPlaceholder": "Choose a column of the linked table",
+      "prefix": "Prefix",
+      "prefixHint": "Optional. Shown before each number, such as {example}.",
+      "prefixInvalid": "Letters and digits only, starting with a letter, at most 10."
     },
     "import": {
       "title": "Import records from CSV",

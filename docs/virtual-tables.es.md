@@ -1,5 +1,5 @@
 ---
-source_sha: "95da14b944dd"
+source_sha: "b800b482469d"
 ---
 
 # Virtual Tables { #virtual-tables }
@@ -140,6 +140,7 @@ columna rellena solo las celdas que omites; una celda que envías como `null` qu
 | `link` | Una lista de hasta 100 ids de registros de la tabla que enlaza | `contains` (un id de registro) `is_null` |
 | `lookup`, `rollup` | Nada: se calcula al leer un registro | ninguno |
 | `formula` | Nada: se calcula al leer el registro a partir de sus otras columnas | ninguno |
+| `autonumber` | Un número entero que la tabla da a cada registro al crearlo | los mismos que `number`, sin `in` ni `is_null` |
 
 El texto se guarda exactamente como se envía. Los espacios al principio y al final, los
 saltos de línea y los valores formados solo por espacios son datos del usuario, así que
@@ -160,6 +161,22 @@ elección por la etiqueta de su opción, sin distinguir mayúsculas: escriben y 
 etiqueta, y leen las elecciones de un registro como etiquetas, también la de una opción
 archivada. Un valor que no nombra ninguna opción activa se rechaza con las opciones de
 la columna.
+
+### Números automáticos { #automatic-numbers }
+
+Una columna **Automatic number** (`autonumber`) da a cada registro nuevo el
+siguiente número de su tabla, empezando por 1, de modo que un elemento puede
+llamarse `AOS-431`. Su `prefix` opcional, una letra seguida de hasta nueve letras o
+dígitos, solo cambia cómo se muestra: la consola y una exportación muestran
+`AOS-431`, mientras que la celda, un filtro y una ordenación usan `431`. Nadie
+escribe el número, ni en la consola, ni por la API, ni un agente, y una
+restauración lo deja igual. Un número nunca se da dos veces, ni siquiera después de
+borrar su registro.
+
+Añadir la columna, o sacarla del archivo, numera los registros
+que no tienen número, del más antiguo al más nuevo, cada uno como una revisión
+nueva. Puede convertirse en texto, número o número entero; ningún tipo se convierte
+en ella.
 
 ### Texto enriquecido y Markdown { #rich-text }
 

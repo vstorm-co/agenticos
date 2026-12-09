@@ -14185,7 +14185,8 @@
       "finding": "Zoeken…",
       "noRecordsFound": "Geen records gevonden.",
       "workedOut": "Berekend uit andere kolommen",
-      "unnamedRecord": "Naamloos record"
+      "unnamedRecord": "Naamloos record",
+      "numberedOnSave": "Wordt bij opslaan toegekend"
     },
     "create": {
       "title": "Nieuwe tabel",
@@ -14223,7 +14224,8 @@
         "user": "Persoon",
         "multi_user": "Personen",
         "agent": "AI-agent",
-        "multi_agent": "Meerdere AI-agents"
+        "multi_agent": "Meerdere AI-agents",
+        "autonumber": "Automatisch nummer"
       },
       "fromCsv": "Beginnen vanuit een CSV-bestand",
       "fromCsvChosen": "{file} - {count, plural, one {# rij} other {# rijen}} om te importeren",
@@ -14271,7 +14273,8 @@
         "user": "Persoon",
         "multi_user": "Personen",
         "agent": "AI-agent",
-        "multi_agent": "Meerdere AI-agents"
+        "multi_agent": "Meerdere AI-agents",
+        "autonumber": "Automatisch nummer"
       },
       "required": "Verplicht",
       "archiveColumn": "{column} archiveren",
@@ -14509,7 +14512,10 @@
         "max": "Grootste"
       },
       "reads": "Leest",
-      "readsPlaceholder": "Een kolom van de gekoppelde tabel kiezen"
+      "readsPlaceholder": "Een kolom van de gekoppelde tabel kiezen",
+      "prefix": "Voorvoegsel",
+      "prefixHint": "Optioneel. Staat voor elk nummer, zoals {example}.",
+      "prefixInvalid": "Alleen letters en cijfers, beginnend met een letter, hoogstens 10."
     },
     "import": {
       "title": "Records importeren uit CSV",

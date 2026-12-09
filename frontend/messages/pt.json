@@ -14185,7 +14185,8 @@
       "finding": "Buscando…",
       "noRecordsFound": "Nenhum registro corresponde.",
       "workedOut": "Calculado a partir de outras colunas",
-      "unnamedRecord": "Registro sem nome"
+      "unnamedRecord": "Registro sem nome",
+      "numberedOnSave": "Atribuído ao salvar"
     },
     "create": {
       "title": "Nova tabela",
@@ -14223,7 +14224,8 @@
         "user": "Pessoa",
         "multi_user": "Pessoas",
         "agent": "Agente de IA",
-        "multi_agent": "Vários agentes de IA"
+        "multi_agent": "Vários agentes de IA",
+        "autonumber": "Número automático"
       },
       "fromCsv": "Começar a partir de um arquivo CSV",
       "fromCsvChosen": "{file} - {count, plural, one {# linha} other {# linhas}} para importar",
@@ -14271,7 +14273,8 @@
         "user": "Pessoa",
         "multi_user": "Pessoas",
         "agent": "Agente de IA",
-        "multi_agent": "Vários agentes de IA"
+        "multi_agent": "Vários agentes de IA",
+        "autonumber": "Número automático"
       },
       "required": "Obrigatório",
       "archiveColumn": "Arquivar {column}",
@@ -14509,7 +14512,10 @@
         "max": "Maior"
       },
       "reads": "Lê",
-      "readsPlaceholder": "Escolha uma coluna da tabela vinculada"
+      "readsPlaceholder": "Escolha uma coluna da tabela vinculada",
+      "prefix": "Prefixo",
+      "prefixHint": "Opcional. Aparece antes de cada número, como {example}.",
+      "prefixInvalid": "Apenas letras e números, começando com uma letra, no máximo 10."
     },
     "import": {
       "title": "Importar registros de CSV",

@@ -25,6 +25,18 @@ function column(overrides: Partial<ColumnDef>): ColumnDef {
 }
 
 describe("RecordCellEditor", () => {
+  it("shows an automatic number read-only, and says a new record gets one when saved", () => {
+    const numbered = column({ type: "autonumber", prefix: "AOS" });
+    const { rerender } = render(
+      <RecordCellEditor column={numbered} value={431} onChange={vi.fn()} />,
+    );
+    expect(screen.getByText("AOS-431")).toBeInTheDocument();
+    expect(screen.queryByRole("textbox")).toBeNull();
+
+    rerender(<RecordCellEditor column={numbered} value={null} onChange={vi.fn()} />);
+    expect(screen.getByText("Given when saved")).toBeInTheDocument();
+  });
+
   it("renders a text control and reports the edited text on blur", () => {
     const onChange = vi.fn();
     render(<RecordCellEditor column={column({ type: "text" })} value="" onChange={onChange} />);

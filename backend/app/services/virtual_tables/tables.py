@@ -561,12 +561,16 @@ class TableOperations(Operations):
         await self._check_references(ctx, columns, previous)
         change = diff(previous, columns)
         await self._refuse_dependents(ctx, table, column_ids=change.archived | change.retyped)
-        if change.retyped:
+        numbered = _newly_numbered(previous, columns)
+        if change.retyped or numbered:
             # Rewritten values and their history count toward the organization's storage,
             # taken in the order a record write takes it; over the limit, nothing is written.
             await lock_storage(self.db, ctx)
             async with self.db.begin_nested():
-                columns = await self._retype(ctx, table, previous, columns, change.retyped)
+                if change.retyped:
+                    columns = await self._retype(ctx, table, previous, columns, change.retyped)
+                for column_id in numbered:
+                    await self._number_records(ctx, table, column_id)
                 await enforce_storage(self.db, ctx, table)
         await self._refuse_empty_required(table, columns, change.required)
         version = table.schema_version + 1
@@ -677,6 +681,44 @@ class TableOperations(Operations):
             )
         return result
 
+    async def _number_records(self, ctx: AuthContext, table: VirtualTable, column_id: UUID) -> None:
+        """Give each record without a number in this column the next one, oldest first.
+
+        Each numbered record takes a new revision and a history entry, as a type
+        change's rewrite does, and no trigger hears of it.
+        """
+        waiting = await virtual_table_repo.records_without(
+            self.db, table_id=table.id, column_id=column_id
+        )
+        if not waiting:
+            return
+        first = await virtual_table_repo.take_numbers(
+            self.db, table_id=table.id, column_id=column_id, count=len(waiting)
+        )
+        numbers = [(record_id, first + index) for index, record_id in enumerate(waiting)]
+        source = (await source_for(self.db, ctx)).stored()
+        revisions = await virtual_table_repo.rewrite_column(
+            self.db,
+            table_id=table.id,
+            column_id=column_id,
+            values=numbers,
+            updated_by=ctx.subject_id,
+            source=source,
+        )
+        key = str(column_id)
+        await virtual_table_repo.add_history_rows(
+            self.db,
+            organization_id=table.organization_id,
+            table_id=table.id,
+            operation="update",
+            actor_user_id=ctx.subject_id,
+            source=source,
+            rows=[
+                (record_id, revisions[record_id], {}, {key: number})
+                for record_id, number in numbers
+            ],
+        )
+
     async def _check_references(
         self, ctx: AuthContext, columns: list[ColumnDef], previous: list[ColumnDef]
     ) -> None:
@@ -774,6 +816,22 @@ class TableOperations(Operations):
                     for dependent in dependents
                 ]
             )
+
+
+def _newly_numbered(previous: Sequence[ColumnDef], columns: Sequence[ColumnDef]) -> list[UUID]:
+    """The live automatic number columns a schema change adds or brings back from the archive.
+
+    Records written while such a column was not live hold no number for it, so the
+    change numbers them; a column that stays live has numbered every record already.
+    """
+    before = {column.id: column for column in previous}
+    return [
+        column.id
+        for column in columns
+        if column.type == "autonumber"
+        and not column.archived
+        and (column.id not in before or before[column.id].archived)
+    ]
 
 
 _SUMMED: frozenset[ColumnTypeName] = frozenset({"number", "integer", "rating"})

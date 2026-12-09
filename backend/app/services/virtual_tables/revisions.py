@@ -25,7 +25,7 @@ from app.schemas.virtual_table import (
     RecordUpdate,
 )
 from app.services.virtual_tables.records import RecordOperations, RecordWrite
-from app.services.virtual_tables.types import COMPUTED_TYPES
+from app.services.virtual_tables.types import READ_ONLY_TYPES
 
 MAX_REVISION_PAGE = 100
 
@@ -140,7 +140,7 @@ class RevisionOperations(RecordOperations):
         restorable = {
             str(column.id)
             for column in await self._columns(table)
-            if not column.archived and column.type not in COMPUTED_TYPES
+            if not column.archived and column.type not in READ_ONLY_TYPES
         }
         changes = {
             key: values.get(key) for key in restorable if values.get(key) != record.values.get(key)

@@ -32,6 +32,7 @@ from datetime import datetime
 from typing import Any
 
 from sqlalchemy import (
+    BigInteger,
     CheckConstraint,
     DateTime,
     ForeignKey,
@@ -149,6 +150,27 @@ class VirtualTableSchemaVersion(Base):
 
     def __repr__(self) -> str:
         return f"<VirtualTableSchemaVersion(table={self.table_id}, version={self.version})>"
+
+
+class VirtualTableCounter(Base):
+    """The last number an automatic number column of a table gave out.
+
+    One row per column, made by its first number. Taken with an upsert that
+    returns the new value, so two inserts never share a number, and never
+    lowered: a deleted record's number is not given again.
+    """
+
+    __tablename__ = "virtual_table_counters"
+
+    table_id: Mapped[uuid.UUID] = mapped_column(
+        PG_UUID(as_uuid=True),
+        ForeignKey("virtual_tables.id", ondelete="CASCADE"),
+        primary_key=True,
+    )
+    column_id: Mapped[uuid.UUID] = mapped_column(PG_UUID(as_uuid=True), primary_key=True)
+    last_value: Mapped[int] = mapped_column(BigInteger, nullable=False)
+
+    __table_args__ = (CheckConstraint("last_value >= 1", name="last_value"),)
 
 
 class VirtualTableRecord(Base, TimestampMixin):

@@ -23,5 +23,7 @@ export function currentColumns(columns: ColumnDef[]): ColumnInput[] {
     target_column_id: column.target_column_id ?? null,
     aggregate: column.aggregate ?? null,
     formula: column.formula ?? null,
+    // Only how a number is shown, but a change that left it out would drop it.
+    ...(column.prefix ? { prefix: column.prefix } : {}),
   }));
 }

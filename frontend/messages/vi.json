@@ -14262,7 +14262,8 @@
       "finding": "Đang tìm…",
       "noRecordsFound": "Không có bản ghi nào khớp.",
       "workedOut": "Được tính từ các cột khác",
-      "unnamedRecord": "Bản ghi không tên"
+      "unnamedRecord": "Bản ghi không tên",
+      "numberedOnSave": "Được cấp khi lưu"
     },
     "create": {
       "title": "Bảng mới",
@@ -14300,7 +14301,8 @@
         "user": "Người",
         "multi_user": "Con người",
         "agent": "Agent AI",
-        "multi_agent": "Nhiều AI agent"
+        "multi_agent": "Nhiều AI agent",
+        "autonumber": "Số tự động"
       },
       "fromCsv": "Bắt đầu từ tệp CSV",
       "fromCsvChosen": "{file} - {count, plural, other {# hàng}} sẽ nhập",
@@ -14348,7 +14350,8 @@
         "user": "Người",
         "multi_user": "Con người",
         "agent": "Agent AI",
-        "multi_agent": "Nhiều AI agent"
+        "multi_agent": "Nhiều AI agent",
+        "autonumber": "Số tự động"
       },
       "required": "Bắt buộc",
       "archiveColumn": "Lưu trữ {column}",
@@ -14586,7 +14589,10 @@
         "max": "Lớn nhất"
       },
       "reads": "Đọc",
-      "readsPlaceholder": "Chọn một cột của bảng được liên kết"
+      "readsPlaceholder": "Chọn một cột của bảng được liên kết",
+      "prefix": "Tiền tố",
+      "prefixHint": "Không bắt buộc. Hiển thị trước mỗi số, ví dụ {example}.",
+      "prefixInvalid": "Chỉ chữ và số, bắt đầu bằng chữ, tối đa 10 ký tự."
     },
     "import": {
       "title": "Nhập bản ghi từ CSV",

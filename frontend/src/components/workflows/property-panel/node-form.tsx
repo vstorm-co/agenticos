@@ -55,7 +55,7 @@ import {
 } from "@/hooks";
 import { ModelProfilePicker } from "@/components/agents/model-profile-picker";
 import { useOrgStore } from "@/stores";
-import { COMPUTED_TYPES, type ColumnDef } from "@/types/tables";
+import { READ_ONLY_TYPES, type ColumnDef } from "@/types/tables";
 import { columnLabelFold } from "@/lib/workflows/column-label-fold";
 import { cn } from "@/lib/utils";
 import { Perm } from "@/types/permissions";
@@ -1199,7 +1199,7 @@ function TableValues(props: FieldProps) {
   for (const column of table.columns.filter(
     (column) =>
       !column.archived &&
-      !COMPUTED_TYPES.has(column.type) &&
+      !READ_ONLY_TYPES.has(column.type) &&
       (selected === null || selected.includes(column.id)),
   )) {
     const key = keyOf(column);

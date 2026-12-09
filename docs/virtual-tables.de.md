@@ -1,5 +1,5 @@
 ---
-source_sha: "95da14b944dd"
+source_sha: "b800b482469d"
 ---
 
 # Virtual Tables { #virtual-tables }
@@ -140,6 +140,7 @@ die Sie als `null` senden, bleibt leer.
 | `link` | Eine Liste von bis zu 100 Datensatz-ids der verknüpften Tabelle | `contains` (eine Datensatz-id) `is_null` |
 | `lookup`, `rollup` | Nichts: beim Lesen eines Datensatzes ermittelt | keine |
 | `formula` | Nichts: beim Lesen aus den übrigen Spalten des Datensatzes ermittelt | keine |
+| `autonumber` | Eine ganze Zahl, die die Tabelle jedem Datensatz bei seiner Erstellung vergibt | wie `number`, ohne `in` und `is_null` |
 
 Text wird genau so gespeichert, wie er gesendet wurde. Führende und nachgestellte
 Leerzeichen, Zeilenumbrüche und Werte, die nur aus Leerzeichen bestehen, sind Daten des
@@ -161,6 +162,22 @@ Auswahl stattdessen über das Label ihrer Option, ohne Beachtung der Groß- und
 Kleinschreibung: Sie schreiben und filtern per Label und lesen die Auswahl eines
 Datensatzes als Labels zurück, auch die einer archivierten Option. Ein Wert, der keine
 aktive Option nennt, wird mit den Optionen der Spalte abgelehnt.
+
+### Automatische Nummern { #automatic-numbers }
+
+Eine Spalte **Automatische Nummer** (`autonumber`) gibt jedem neuen Datensatz die
+nächste Nummer seiner Tabelle, beginnend mit 1, sodass ein Eintrag `AOS-431`
+heißen kann. Das optionale `prefix`, ein Buchstabe und bis zu neun weitere
+Buchstaben oder Ziffern, ändert nur die Anzeige: Konsole und Export zeigen
+`AOS-431`, Zelle, Filter und Sortierung arbeiten mit `431`. Niemand schreibt die
+Nummer, weder in der Konsole noch über die API oder durch einen Agenten, und eine
+Wiederherstellung lässt sie unverändert. Eine Nummer wird nie zweimal vergeben,
+auch nicht nach dem Löschen ihres Datensatzes.
+
+Wird die Spalte hinzugefügt oder
+aus dem Archiv geholt, erhalten Datensätze ohne Nummer eine, die ältesten zuerst,
+jeweils als neue Revision. Sie kann zu Text, Zahl oder ganzer Zahl werden; kein
+Typ wird zu ihr.
 
 ### Formatierter Text und Markdown { #rich-text }
 

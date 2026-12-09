@@ -6,7 +6,12 @@ from uuid import UUID, uuid4
 import pytest
 
 from app.schemas.virtual_table import CellValue, ColumnDef, ColumnTypeName, OptionDef
-from app.services.virtual_tables.conversions import convert, convertible, option_labels
+from app.services.virtual_tables.conversions import (
+    convert,
+    convertible,
+    number_key,
+    option_labels,
+)
 from app.services.virtual_tables.types import CellProblem
 
 # Fixed, not drawn: a parameter holding one names its test, which every xdist
@@ -166,3 +171,13 @@ def test_no_value_stays_no_value():
 
 def test_the_choices_text_becomes_are_its_distinct_values_in_order():
     assert option_labels(["b", " a ", "", "b", None, 3, "a"]) == ["b", "a"]
+
+
+def test_an_automatic_number_reads_as_its_key_and_nothing_becomes_one():
+    numbered = column("autonumber", prefix="AOS")
+
+    assert convert(431, numbered, column("text")) == "AOS-431"
+    assert convert(431, column("autonumber"), column("text")) == "431"
+    assert convert(431, numbered, column("integer")) == 431
+    assert number_key(numbered, 5) == "AOS-5"
+    assert not any(convertible(old, "autonumber") for old in ("integer", "text", "number"))
