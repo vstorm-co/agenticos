@@ -1,5 +1,5 @@
 ---
-source_sha: "de8cfb8a402a"
+source_sha: "56cc0d4ef6cb"
 ---
 
 # Przetwarzanie plików { #file-processing }
@@ -661,22 +661,23 @@ Tabela zapisuje każdy znak ze swoich komórek raz: blok tekstu, który biegnie 
 dwie tabele, zachowuje tylko swoje wiersze spoza ich komórek, umieszczone przed
 pierwszą tabelą poniżej nich, a w przeciwnym razie po ostatniej.
 
-Powtarzające się nagłówki i stopki PyMuPDF i LiteParse znajdują tak samo, linia
-po linii, w dokumentach od trzech stron. Linia jest kandydatem, gdy zaczyna się
-w górnych lub dolnych 15% swojej strony. Linie są tą samą powtarzającą się linią,
-gdy ich tekst jest równy albo różni się tylko numerem tej strony: etykietą strony,
-którą deklaruje PDF, a w przeciwnym razie pozycją strony plus jedno stałe
-przesunięcie. Dlatego `Spring Forum 2026 – page 3` się powtarza, a `Day 1 – 13 May`
-nad `Day 2 – 14 May` nie, bo zmieniają się dwie liczby. Linia się powtarza, gdy
-jest na co najmniej 70% stron z tekstem albo stron nieparzystych lub parzystych,
-dla naprzemiennych nagłówków książki. Na każdej stronie powtarzające się linie są
-zdejmowane od krawędzi do środka, a pierwsza linia należąca do samej strony to
-zatrzymuje, więc linia sekcji powtarzana pod nagłówkiem zmieniającym się co stronę
-zostaje. Pierwsza strona, na której jest powtarzająca się linia, ją zachowuje, więc
-nazwa, którą niesie tylko nagłówek, zostaje w dokumencie raz; linia będąca samym
-numerem strony znika ze wszystkich stron. Obrócona strona zostaje bez zmian. Linia
-LiteParse jest usuwana tylko tam, gdzie słowo w słowo pasuje do początku lub końca
-strony; w przeciwnym razie zostaje.
+Powtarzające się nagłówki i stopki PyMuPDF i LiteParse znajdują tak samo, linia po
+linii, w dokumentach od trzech stron. Linia jest kandydatem, gdy zaczyna się w
+górnych lub dolnych 15% swojej strony. Linie są tą samą powtarzającą się linią, gdy
+ich tekst jest równy albo różni się tylko numerem tej strony: etykietą strony, którą
+deklaruje PDF, a w przeciwnym razie pozycją strony plus jedno stałe przesunięcie.
+Dlatego `Spring Forum 2026 – page 3` się powtarza, a `Day 1 – 13 May` nad `Day 2 –
+14 May` nie, bo zmieniają się dwie liczby. Linia się powtarza, gdy jest na co
+najmniej 70% stron z tekstem albo stron nieparzystych lub parzystych, dla
+naprzemiennych nagłówków książki.
+
+Na każdej stronie powtarzające się linie są zdejmowane od krawędzi do środka, a
+pierwsza linia należąca do samej strony to zatrzymuje, więc linia sekcji powtarzana
+pod nagłówkiem zmieniającym się co stronę zostaje. Pierwsza strona, na której jest
+powtarzająca się linia, ją zachowuje, więc nazwa, którą niesie tylko nagłówek,
+zostaje w dokumencie raz; linia będąca samym numerem strony znika ze wszystkich
+stron. Obrócona strona zostaje bez zmian. Linia LiteParse jest usuwana tylko tam,
+gdzie słowo w słowo pasuje do początku lub końca strony; w przeciwnym razie zostaje.
 
 ### Opcje LiteParse { #liteparse-options }
 
@@ -2184,12 +2185,40 @@ wszystkie obrazy z jej zasobów - niektóre eksporty wymieniają na każdej stro
 wszystkie obrazy dokumentu. LiteParse i Docling przekazują obrazy, które znalazły,
 razem z własnym wynikiem. Identyczne bajty obrazu są opisywane raz na dokument.
 
-PyMuPDF renderuje też jako obraz rysunek, który strona składa z
-linii i kształtów, na przykład schemat połączeń albo schemat blokowy: krótkie
-podpisy wydrukowane w nim i tuż obok idą razem z rysunkiem i znikają z tekstu, a
-tabela, którą PyMuPDF znajdzie w jego obrębie, jest uznawana za linie rysunku.
-Obramowanie tabeli i ramka wokół obrazu nie są rysunkami. Obrócona strona nie jest
+PyMuPDF renderuje też jako obraz rysunek, który strona składa z linii i kształtów,
+na przykład schemat połączeń albo schemat blokowy. Wiersz tekstu wewnątrz rysunku,
+który jest sam w swoim kształcie, na przykład nazwa pola, idzie razem z rysunkiem i
+znika z tekstu; akapit wewnątrz rysunku i tekst tuż obok niego są renderowane razem
+z rysunkiem i zostają tekstem.
+
+Tabela, którą PyMuPDF tam znajdzie, jest uznawana za linie rysunku tylko wtedy, gdy
+jej komórki przecinają linie krzywe lub ukośne, jak zaciski na schemacie połączeń;
+tabela z haczykiem albo zaokrąglonym obramowaniem zostaje tabelą. Obramowanie tabeli
+i ramka wokół obrazu nie są rysunkami, podobnie jak ramka wokół sekcji tekstu, także
+podzielona na wiersze tak, jak edytor tekstu eksportuje obramowane pole: jej
+nagłówek i akapity zostają tekstem. Części jednego rysunku, których obszary na
+siebie nachodzą, są jednym rysunkiem, renderowanym raz. Obrócona strona nie jest
 przeszukiwana pod kątem rysunków.
+
+#### Co PyMuPDF opisuje zamiast obrazu { #what-pymupdf-describes-for-a-picture }
+
+Obraz w PDF często nie jest tym, co pokazuje strona: zdjęcie wklejone na część
+schematu, strzałka albo podpis narysowane na zrzucie ekranu, białe pole zasłaniające
+jego część albo ścieżka przycięcia, która go kadruje. PyMuPDF rozstrzyga dla każdego
+obrazu, który rysuje strona:
+
+| Co strona robi z obrazem | Co jest opisywane |
+|--------------------------|-------------------|
+| Nic na nim nie narysowano | Zapisany obraz z przezroczystością nałożoną na białe tło. Rysunek kreskowy zapisany jako czarny tusz z maską przezroczystości nie trafia już do modelu jako czarny prostokąt |
+| Coś na nim narysowano albo napisano, albo przycina go ścieżka przycięcia | Render strony w widocznej części, w rozdzielczości samego obrazu, ograniczony jak podgląd strony |
+| Obrazy nachodzące na siebie, z rysunkami na nich (zrzut ekranu z powiększonym wycinkiem) | Jeden wspólny render; każdy z nich jest pomijany jako **grouped** |
+| Zasłonięty przez późniejszy obraz, widoczny wewnątrz renderowanego obrazu, umieszczony ponownie w tym samym miejscu albo całkowicie wycięty | Nic: pomijany jako **hidden**, **folded**, **duplicate** albo **clipped** |
+| Wydrukowany na nim tekst główny (tło) albo grupa większa niż maksymalny rozmiar | Obrazy po kolei, jak wyżej |
+
+Obrócona strona, obrócony albo pochylony obraz i obraz, którego nie da się dopasować
+do tego, co rysuje strona, są opisywane tak, jak zostały zapisane. Pasek z gradientem
+liczy się jako obraz, bo PyMuPDF wymienia go wśród obrazów. Podgląd uploadu pokazuje
+każdy obraz, który nie jest opisywany osobno, z powodem i obrazem, który go opisuje.
 
 #### Gdzie trafia opis { #where-a-description-goes }
 
@@ -2257,15 +2286,18 @@ zwraca `ingestion_warnings.image_description` z polami `failed` i `total`. Ponow
 to czyści. Obraz, który parser wskazuje, ale nie zdołał go wyciągnąć, liczy się jako
 nieopisany.
 
-#### Minimalny rozmiar obrazu { #minimum-picture-size }
+#### Minimalny i maksymalny rozmiar obrazu { #minimum-and-maximum-picture-size }
 
 `image_description.min_image_area_percent` (domyślnie `0.5`, od `0` do `100`)
 pomija obrazy narysowane mniejsze niż ten ułamek strony, zanim zostaną opisane:
-punktory, ikony i linie. `0` opisuje wszystko. Duży obraz jest opisywany nawet
-wtedy, gdy jest prawie pusty, jak tło, co kosztuje wywołanie modelu. Ustawienie
-dotyczy PyMuPDF, LiteParse i Doclinga, które podają, gdzie leży obraz; konsola
-pokazuje stronę ze znajomymi obrazami oznaczonymi jako opisane albo pominięte przy
-wybranej wartości.
+punktory, ikony i linie. `0` opisuje wszystko.
+`image_description.max_image_area_percent` (domyślnie `90`, od `0` do `100`) pomija
+obrazy narysowane na większym ułamku strony: tło na całą stronę albo zeskanowana
+strona pod własnym tekstem kosztuje wywołanie modelu i powtarza to, co strona już
+mówi. `100` opisuje każdy obraz. Oba ustawienia dotyczą PyMuPDF, LiteParse i
+Doclinga, które podają, gdzie leży obraz; konsola pokazuje stronę ze znajomymi
+obrazami oznaczonymi jako opisane albo pominięte przy wybranych wartościach, a
+podgląd uploadu wymienia pominięte jako za małe albo za duże.
 
 #### Zachowane opisy i obrazy { #kept-descriptions-and-pictures }
 

@@ -1,5 +1,5 @@
 ---
-source_sha: "de8cfb8a402a"
+source_sha: "56cc0d4ef6cb"
 ---
 
 # Procesamiento de archivos { #file-processing }
@@ -671,30 +671,34 @@ de entorno. Se guarda en `knowledge_bases.ingestion_config`.
 Una colección creada antes de este ajuste lee `markdown` en su próxima ingesta.
 Elige `text` para conservar la salida anterior. PyMuPDF solo encuentra tablas con
 líneas de borde; una tabla sin bordes sigue siendo texto, y su buscador de tablas
-puede fundir una fila de encabezado o una fila partida en una sola celda. Una
-celda rellenada dos veces con el mismo color, como Word exporta una celda
+puede fundir una fila de encabezado o una fila partida en una sola celda.
+
+Una celda rellenada dos veces con el mismo color, como Word exporta una celda
 sombreada, se busca como una sola celda, así que su relleno no añade columnas. Una
-tabla escribe cada carácter de sus celdas una sola vez: un bloque de texto que
-cruza dos tablas conserva solo sus líneas fuera de sus celdas, colocadas antes de
-la primera tabla que quede por debajo de ellas o, si no, después de la última.
+tabla escribe cada carácter de sus celdas una sola vez: un bloque de texto que cruza
+dos tablas conserva solo sus líneas fuera de sus celdas, colocadas antes de la
+primera tabla que quede por debajo de ellas o, si no, después de la última.
 
 PyMuPDF y LiteParse encuentran los encabezados y pies de página repetidos de la
 misma manera, línea a línea, en documentos de tres páginas o más. Una línea es
-candidata cuando empieza en el 15 % superior o inferior de su página. Varias
-líneas son la misma línea repetida cuando su texto es igual o solo difiere en el
-número de su propia página: la etiqueta de página que declara el PDF o, si no, la
-posición de la página más un desplazamiento fijo. Así, `Spring Forum 2026 – page 3`
-se repite, pero `Day 1 – 13 May` sobre `Day 2 – 14 May` no, porque cambian dos
-números. Una línea se repite cuando está en al menos el 70 % de las páginas con
-texto, o de las impares o las pares, para los encabezados alternos de un libro. En
-cada página, las líneas repetidas se quitan desde el borde hacia dentro y la
+candidata cuando empieza en el 15 % superior o inferior de su página. Varias líneas
+son la misma línea repetida cuando su texto es igual o solo difiere en el número de
+su propia página: la etiqueta de página que declara el PDF o, si no, la posición de
+la página más un desplazamiento fijo.
+
+Así, `Spring Forum 2026 – page 3` se repite, pero `Day 1 – 13 May` sobre `Day 2 – 14
+May` no, porque cambian dos números. Una línea se repite cuando está en al menos el
+70 % de las páginas con texto, o de las impares o las pares, para los encabezados
+alternos de un libro.
+
+En cada página, las líneas repetidas se quitan desde el borde hacia dentro y la
 primera línea propia de la página detiene el proceso, así que una línea de sección
 repetida bajo un encabezado que cambia en cada página se conserva. La primera página
 en la que está una línea repetida la conserva, de modo que un nombre que solo lleva
 un encabezado queda una vez en el documento; una línea que solo es el número de
 página desaparece de todas las páginas. Una página girada se deja como está. Una
-línea de LiteParse solo se quita donde coincide palabra por palabra con el
-principio o el final de su página; si no, se queda.
+línea de LiteParse solo se quita donde coincide palabra por palabra con el principio
+o el final de su página; si no, se queda.
 
 ### Opciones de LiteParse { #liteparse-options }
 
@@ -2233,12 +2237,43 @@ las imágenes del documento en cada página. LiteParse y Docling entregan las
 imágenes que encontraron junto con su propio resultado. Los bytes de imagen
 idénticos se describen una sola vez por documento.
 
-PyMuPDF también representa como imagen una
-figura que la página dibuja con líneas y formas, como un esquema de cableado o un
-diagrama de flujo: las etiquetas cortas impresas en ella y justo a su alrededor van
-con la figura y salen del texto, y una tabla que PyMuPDF encuentre dentro se toma
-por las líneas de la figura. El reglado de una tabla y el marco de una imagen no
-son figuras. En una página girada no se buscan figuras dibujadas.
+PyMuPDF también representa como imagen una figura que la página dibuja con líneas y
+formas, como un esquema de cableado o un diagrama de flujo. Una línea de texto
+dentro de la figura que está sola en su forma, como el nombre de un recuadro, va con
+la figura y sale del texto; un párrafo dentro de ella y el texto justo a su
+alrededor se representan con la figura y siguen siendo texto.
+
+Una tabla que PyMuPDF encuentre ahí solo se toma por las líneas de la figura cuando
+líneas curvas o inclinadas cruzan sus celdas, como los bornes de un esquema de
+cableado; una tabla con una marca de verificación o un borde redondeado sigue siendo
+una tabla.
+
+El reglado de una tabla y el marco de una imagen no son figuras, ni lo es
+el marco de una sección de texto, tampoco uno dividido en filas como exporta un
+procesador de textos un cuadro con borde: su encabezado y sus párrafos siguen siendo
+texto. Las partes de un mismo dibujo cuyas áreas se solapan son una sola figura y se
+representan una vez. En una página girada no se buscan figuras dibujadas.
+
+#### Qué describe PyMuPDF por una imagen { #what-pymupdf-describes-for-a-picture }
+
+Una imagen de un PDF a menudo no es lo que muestra la página: una foto pegada sobre
+parte de un esquema, una flecha o una etiqueta dibujadas sobre una captura de
+pantalla, un recuadro blanco que oculta parte de ella o un trazado de recorte que la
+recorta. PyMuPDF decide para cada imagen que dibuja una página:
+
+| Qué hace la página con ella | Qué se describe |
+|-----------------------------|-----------------|
+| Nada dibujado encima | La imagen guardada, con su transparencia aplicada sobre blanco. Un dibujo de líneas guardado como tinta negra y una máscara de transparencia ya no se envía como un recuadro negro |
+| Algo dibujado o escrito encima, o un trazado de recorte la recorta | Una representación de la página sobre la parte visible, con la resolución propia de la imagen, limitada como una vista previa de página |
+| Imágenes que se solapan, con los dibujos sobre ellas (una captura con un detalle ampliado) | Una sola representación conjunta; cada una se omite como **grouped** |
+| Tapada por una imagen posterior, visible dentro de una imagen representada, colocada de nuevo en el mismo sitio o recortada por completo | Nada: se omite como **hidden**, **folded**, **duplicate** o **clipped** |
+| Texto principal impreso encima (un fondo), o un grupo mayor que el tamaño máximo | Las imágenes una a una, como arriba |
+
+Una página girada, una imagen girada o inclinada y una imagen que no se puede
+emparejar con lo que dibuja la página se describen tal como están guardadas. Una
+barra con degradado cuenta como imagen, ya que PyMuPDF la lista entre ellas. La
+vista previa de la subida muestra cada imagen que no se describe por sí sola, con el
+motivo y la imagen que la describe.
 
 #### Dónde va una descripción { #where-a-description-goes }
 
@@ -2309,15 +2344,20 @@ la API de documentos devuelve `ingestion_warnings.image_description` con `failed
 y `total`. Un reintento lo borra. Una imagen que un parser nombra pero no pudo
 extraer cuenta como no descrita.
 
-#### Tamaño mínimo de imagen { #minimum-picture-size }
+#### Tamaño mínimo y máximo de imagen { #minimum-and-maximum-picture-size }
 
 `image_description.min_image_area_percent` (por defecto `0.5`, de `0` a `100`)
-omite, antes de describirlas, las imágenes dibujadas más pequeñas que esa
-proporción de su página: viñetas, iconos y filetes. `0` describe todo. Una imagen
-grande se describe aunque esté casi vacía, como un fondo, lo que cuesta una
-llamada al modelo. El ajuste se aplica a PyMuPDF, LiteParse y Docling, que informan
-de dónde está una imagen; la consola muestra una página con imágenes conocidas
-marcadas como descritas u omitidas con el valor elegido.
+omite, antes de describirlas, las imágenes dibujadas más pequeñas que esa proporción
+de su página: viñetas, iconos y filetes. `0` describe todo.
+
+`image_description.max_image_area_percent` (por defecto `90`, de `0` a `100`) omite
+las imágenes dibujadas sobre más de esa proporción de su página: un fondo de página
+completa o una página escaneada detrás de su propio texto cuesta una llamada al
+modelo y repite lo que la página ya dice. `100` describe todas las imágenes. Ambos
+se aplican a PyMuPDF, LiteParse y Docling, que informan de dónde está una imagen; la
+consola muestra una página con imágenes conocidas marcadas como descritas u omitidas
+con los valores elegidos, y la vista previa de la subida lista las omitidas como
+demasiado pequeñas o demasiado grandes.
 
 #### Descripciones e imágenes guardadas { #kept-descriptions-and-pictures }
 

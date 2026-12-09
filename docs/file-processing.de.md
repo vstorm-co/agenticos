@@ -1,5 +1,5 @@
 ---
-source_sha: "de8cfb8a402a"
+source_sha: "56cc0d4ef6cb"
 ---
 
 # Dateiverarbeitung { #file-processing }
@@ -705,24 +705,26 @@ keine Spalten hinzu. Eine Tabelle schreibt jedes Zeichen ihrer Zellen einmal: Ei
 Textblock, der über zwei Tabellen läuft, behält nur seine Zeilen außerhalb ihrer
 Zellen, vor der ersten Tabelle unter ihnen, sonst nach der letzten.
 
-PyMuPDF und LiteParse finden wiederkehrende Kopf- und Fußzeilen auf dieselbe
-Weise, Zeile für Zeile, in Dokumenten ab drei Seiten. Eine Zeile ist ein Kandidat,
-wenn sie in den oberen oder unteren 15 % ihrer Seite beginnt. Zeilen sind dieselbe
+PyMuPDF und LiteParse finden wiederkehrende Kopf- und Fußzeilen auf dieselbe Weise,
+Zeile für Zeile, in Dokumenten ab drei Seiten. Eine Zeile ist ein Kandidat, wenn sie
+in den oberen oder unteren 15 % ihrer Seite beginnt. Zeilen sind dieselbe
 wiederkehrende Zeile, wenn ihr Text gleich ist oder sich nur in der Nummer der
-eigenen Seite unterscheidet: dem Seitenlabel, das das PDF angibt, sonst der
-Position der Seite plus einem festen Versatz. So wiederholt sich
-`Spring Forum 2026 – page 3`, `Day 1 – 13 May` über `Day 2 – 14 May` aber nicht,
-weil sich zwei Zahlen ändern. Eine Zeile wiederholt sich, wenn sie auf mindestens
-70 % der Seiten mit Text steht oder der ungeraden oder geraden Seiten, für die
-wechselnden Kopfzeilen eines Buchs. Auf jeder Seite werden wiederkehrende Zeilen vom
-Rand nach innen abgenommen, und die erste Zeile, die zur Seite selbst gehört, beendet
-das; eine Abschnittszeile, die unter einer von Seite zu Seite wechselnden Überschrift
-wiederkehrt, bleibt also. Die erste Seite, auf der eine wiederkehrende Zeile steht,
-behält sie, sodass ein Name, den nur eine Kopfzeile trägt, einmal im Dokument
-bleibt; eine Zeile, die nur aus der Seitenzahl besteht, verschwindet von allen
-Seiten. Eine gedrehte Seite bleibt, wie sie ist. Eine LiteParse-Zeile wird nur
-entfernt, wo sie Wort für Wort zum Anfang oder Ende ihrer Seite passt; sonst bleibt
-sie.
+eigenen Seite unterscheidet: dem Seitenlabel, das das PDF angibt, sonst der Position
+der Seite plus einem festen Versatz.
+
+So wiederholt sich `Spring Forum 2026 – page 3`, `Day 1 – 13 May` über `Day 2 – 14
+May` aber nicht, weil sich zwei Zahlen ändern. Eine Zeile wiederholt sich, wenn sie
+auf mindestens 70 % der Seiten mit Text steht oder der ungeraden oder geraden
+Seiten, für die wechselnden Kopfzeilen eines Buchs.
+
+Auf jeder Seite werden wiederkehrende Zeilen vom Rand nach innen abgenommen, und die
+erste Zeile, die zur Seite selbst gehört, beendet das; eine Abschnittszeile, die
+unter einer von Seite zu Seite wechselnden Überschrift wiederkehrt, bleibt also. Die
+erste Seite, auf der eine wiederkehrende Zeile steht, behält sie, sodass ein Name,
+den nur eine Kopfzeile trägt, einmal im Dokument bleibt; eine Zeile, die nur aus der
+Seitenzahl besteht, verschwindet von allen Seiten. Eine gedrehte Seite bleibt, wie
+sie ist. Eine LiteParse-Zeile wird nur entfernt, wo sie Wort für Wort zum Anfang
+oder Ende ihrer Seite passt; sonst bleibt sie.
 
 ### LiteParse-Optionen { #liteparse-options }
 
@@ -2334,13 +2336,42 @@ listen auf jeder Seite jedes Bild des Dokuments auf. LiteParse und Docling liefe
 die gefundenen Bilder mit ihrem eigenen Ergebnis. Identische Bildbytes werden pro
 Dokument nur einmal beschrieben.
 
-Eine Abbildung, die eine
-Seite aus Linien und Formen zeichnet, etwa ein Schaltplan oder ein Flussdiagramm,
-rendert PyMuPDF ebenfalls als Bild: Die kurzen Beschriftungen darin und direkt
-daneben gehören zur Abbildung und verlassen den Text, und eine Tabelle, die PyMuPDF
-darin findet, gilt als Linien der Abbildung. Die Linien einer Tabelle und ein
-Rahmen um ein Bild sind keine Abbildungen. Auf einer gedrehten Seite wird nicht nach
-gezeichneten Abbildungen gesucht.
+Eine Abbildung, die eine Seite aus Linien und Formen zeichnet, etwa ein Schaltplan
+oder ein Flussdiagramm, rendert PyMuPDF ebenfalls als Bild. Eine Textzeile in der
+Abbildung, die allein in ihrer Form steht, etwa der Name eines Kastens, gehört zur
+Abbildung und verlässt den Text; ein Absatz darin und Text direkt daneben werden mit
+der Abbildung gerendert und bleiben Text.
+
+Eine Tabelle, die PyMuPDF dort findet, gilt nur dann als Linien der Abbildung, wenn
+gekrümmte oder schräge Linien ihre Zellen kreuzen, wie die Klemmen eines
+Schaltplans; eine Tabelle mit einem Häkchen oder einem abgerundeten Rahmen bleibt
+eine Tabelle. Die Linien einer Tabelle und ein Rahmen um ein Bild sind keine
+Abbildungen, ebenso wenig ein Rahmen um einen Textabschnitt, auch einer, der so in
+Zeilen geteilt ist, wie ein Textverarbeitungsprogramm einen umrandeten Kasten
+exportiert: Seine Überschrift und seine Absätze bleiben Text. Teile einer Zeichnung,
+deren Flächen sich überschneiden, sind eine Abbildung und werden einmal gerendert.
+Auf einer gedrehten Seite wird nicht nach gezeichneten Abbildungen gesucht.
+
+#### Was PyMuPDF für ein Bild beschreibt { #what-pymupdf-describes-for-a-picture }
+
+Ein Bild in einer PDF ist oft nicht das, was die Seite zeigt: ein Foto, das über
+einen Teil eines Schaubilds geklebt ist, ein Pfeil oder eine Beschriftung auf einem
+Screenshot, ein weißes Feld, das einen Teil verdeckt, oder ein Beschneidungspfad,
+der es zuschneidet. PyMuPDF entscheidet für jedes Bild, das eine Seite zeichnet:
+
+| Was die Seite mit dem Bild macht | Was beschrieben wird |
+|----------------------------------|----------------------|
+| Nichts darüber gezeichnet | Das gespeicherte Bild, seine Transparenz auf Weiß angewendet. Eine Strichzeichnung, gespeichert als schwarze Farbe mit Transparenzmaske, geht nicht mehr als schwarzes Rechteck an das Modell |
+| Etwas darüber gezeichnet oder geschrieben, oder ein Beschneidungspfad schneidet es zu | Ein Rendering der Seite über dem sichtbaren Teil, in der eigenen Auflösung des Bildes, begrenzt wie eine Seitenvorschau |
+| Bilder, die sich überlappen, mit den Zeichnungen darauf (ein Screenshot mit eingesetzter Vergrößerung) | Ein gemeinsames Rendering; jedes davon wird als **grouped** übersprungen |
+| Von einem späteren Bild verdeckt, in einem gerenderten Bild zu sehen, an derselben Stelle erneut platziert oder ganz weggeschnitten | Nichts: übersprungen als **hidden**, **folded**, **duplicate** oder **clipped** |
+| Fließtext darüber gedruckt (ein Hintergrund), oder eine Gruppe über der Maximalgröße | Die Bilder einzeln, wie oben |
+
+Eine gedrehte Seite, ein gedrehtes oder geschertes Bild und ein Bild, das sich nicht
+dem zuordnen lässt, was die Seite zeichnet, werden so beschrieben, wie sie
+gespeichert sind. Ein Farbverlaufsbalken zählt als Bild, da PyMuPDF ihn unter den
+Bildern aufführt. Die Upload-Vorschau zeigt jedes Bild, das nicht für sich
+beschrieben wird, mit dem Grund und dem Bild, das es beschreibt.
 
 #### Wo eine Beschreibung landet { #where-a-description-goes }
 
@@ -2411,16 +2442,20 @@ und die Dokument-API liefert `ingestion_warnings.image_description` mit `failed`
 und `total`. Ein erneuter Versuch setzt das zurück. Ein Bild, das ein Parser nennt,
 aber nicht extrahieren konnte, zählt als nicht beschrieben.
 
-#### Minimale Bildgröße { #minimum-picture-size }
+#### Minimale und maximale Bildgröße { #minimum-and-maximum-picture-size }
 
 `image_description.min_image_area_percent` (Vorgabe `0.5`, von `0` bis `100`)
-überspringt Bilder, die kleiner als dieser Anteil ihrer Seite gezeichnet sind,
-bevor sie beschrieben werden: Aufzählungszeichen, Icons und Linien. `0`
-beschreibt alles. Ein großes Bild wird auch dann beschrieben, wenn es fast leer
-ist, etwa ein Hintergrund, was einen Modellaufruf kostet. Die Einstellung gilt für
-PyMuPDF, LiteParse und Docling, die alle melden, wo ein Bild sitzt; die Konsole
-zeigt eine Seite mit bekannten Bildern als beschrieben oder übersprungen beim
-gewählten Wert.
+überspringt Bilder, die kleiner als dieser Anteil ihrer Seite gezeichnet sind, bevor
+sie beschrieben werden: Aufzählungszeichen, Icons und Linien. `0` beschreibt alles.
+`image_description.max_image_area_percent` (Vorgabe `90`, von `0` bis `100`)
+überspringt Bilder, die über mehr als diesen Anteil ihrer Seite gezeichnet sind:
+
+Ein ganzseitiger Hintergrund oder eine gescannte Seite hinter ihrem eigenen Text
+kostet einen Modellaufruf und wiederholt, was die Seite schon sagt. `100` beschreibt
+jedes Bild. Beide gelten für PyMuPDF, LiteParse und Docling, die alle melden, wo ein
+Bild sitzt; die Konsole zeigt eine Seite mit bekannten Bildern als beschrieben oder
+übersprungen bei den gewählten Werten, und die Upload-Vorschau führt die
+übersprungenen als zu klein oder zu groß auf.
 
 #### Behaltene Beschreibungen und Bilder { #kept-descriptions-and-pictures }
 

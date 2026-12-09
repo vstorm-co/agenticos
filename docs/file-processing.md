@@ -633,21 +633,23 @@ A table writes every character in its cells once: a text block that runs across
 two tables keeps only its lines outside their cells, placed before the first
 table below them, else after the last.
 
-Running headers and footers are found the same way for PyMuPDF and LiteParse,
-line by line in documents of three pages or more. A line is a candidate when it
-starts in the top or bottom 15% of its page. Lines are the same running line when
-their text is equal, or differs only in the page's own number: the page label the
-PDF declares, else the page's position plus one fixed offset. So
-`Spring Forum 2026 – page 3` runs, while `Day 1 – 13 May` above `Day 2 – 14 May`
-does not, because two numbers change. A line runs when it is on at least 70% of
-the pages with text, or of the odd or the even ones, for a book's alternating
-headers. On each page, running lines are taken from the edge inward and the first
-line that is the page's own stops it, so a section line repeated under a heading
-that changes per page stays. The first page a running line is on keeps it, so a
-name that only a running header carries stays in the document once; a line that is
-nothing but the page number goes from every page. A rotated page is left as it is.
-A LiteParse line is taken out only where it matches the start or end of its page
-word for word; otherwise it stays.
+Running headers and footers are found the same way for PyMuPDF and LiteParse, line
+by line in documents of three pages or more. A line is a candidate when it starts in
+the top or bottom 15% of its page. Lines are the same running line when their text
+is equal, or differs only in the page's own number: the page label the PDF declares,
+else the page's position plus one fixed offset.
+
+So `Spring Forum 2026 – page 3` runs, while `Day 1 – 13 May` above `Day 2 – 14 May`
+does not, because two numbers change. A line runs when it is on at least 70% of the
+pages with text, or of the odd or the even ones, for a book's alternating headers.
+
+On each page, running lines are taken from the edge inward and the first line that
+is the page's own stops it, so a section line repeated under a heading that changes
+per page stays. The first page a running line is on keeps it, so a name that only a
+running header carries stays in the document once; a line that is nothing but the
+page number goes from every page. A rotated page is left as it is. A LiteParse line
+is taken out only where it matches the start or end of its page word for word;
+otherwise it stays.
 
 ### LiteParse options
 
@@ -2060,10 +2062,37 @@ LiteParse and Docling hand over the pictures they found with their own result.
 Identical picture bytes are described once per document.
 
 PyMuPDF also renders a figure a page draws out of lines and shapes, such as a wiring
-diagram or a flow chart, as a picture: the short labels printed in it and just
-around it go with the figure and leave the text, and a table PyMuPDF finds inside
-it is taken for the figure's lines. A table's own ruling and a frame around a
-picture are not figures. A rotated page is not searched for drawn figures.
+diagram or a flow chart, as a picture. A line of text inside the figure that is
+alone in its shape, such as a box's name, goes with the figure and leaves the text;
+a paragraph inside it, and text just around it, is drawn with the figure and stays
+text.
+
+A table PyMuPDF finds there is taken for the figure's lines only when curved or
+slanted lines cross its cells, as a wiring diagram's terminals do; a table with a
+tick or a rounded border stays a table. A table's own ruling and a frame around a
+picture are not figures, and neither is a frame around a section of text, also one
+split into rows the way a word processor exports a bordered box: its heading and
+paragraphs stay text. Parts of one drawing whose areas overlap are one figure,
+rendered once. A rotated page is not searched for drawn figures.
+
+#### What PyMuPDF describes for a picture
+
+A PDF picture is often not what the page shows: a photo pasted over part of a
+diagram, an arrow or a label drawn on a screenshot, a white box hiding part of it,
+or a clip path cropping it. PyMuPDF decides for each picture a page draws:
+
+| What the page does with it | What is described |
+|----------------------------|-------------------|
+| Nothing drawn over it | The stored picture, with its transparency applied on white. A line drawing stored as black ink and a transparency mask is no longer sent as a black box |
+| Something drawn or written over it, or a clip path crops it | A render of the page over the part that shows, at the picture's own resolution, bounded like a page preview |
+| Pictures overlapping one another, with the drawings on them (a screenshot with an inset zoom) | One render of them together; each member is skipped as **grouped** |
+| Covered by a later picture, shown inside a picture that is rendered, placed again at the same place, or cut away entirely | Nothing: skipped as **hidden**, **folded**, **duplicate** or **clipped** |
+| Body text printed over it (a background), or a group past the maximum size | The pictures one by one, as above |
+
+A rotated page, a rotated or skewed picture, and a picture that cannot be matched
+to what the page draws are described as stored. A gradient bar counts as a picture,
+as PyMuPDF lists it among them. The upload preview shows each picture that is not
+described on its own with its reason and the picture that describes it.
 
 #### Where a description goes
 
@@ -2130,15 +2159,19 @@ API returns `ingestion_warnings.image_description` with `failed` and `total`. A
 retry clears it. A picture a parser names but could not extract counts as not
 described.
 
-#### Minimum picture size
+#### Minimum and maximum picture size
 
-`image_description.min_image_area_percent` (default `0.5`, from `0` to `100`)
-skips pictures drawn smaller than that share of their page before they are
-described: bullets, icons and rules. `0` describes everything. A large picture is
-described even when it is nearly empty, such as a background, which costs a model
-call. It applies to PyMuPDF, LiteParse and Docling, which all report where a
-picture sits; the console shows a page with familiar pictures marked described or
-skipped at the chosen value.
+`image_description.min_image_area_percent` (default `0.5`, from `0` to `100`) skips
+pictures drawn smaller than that share of their page before they are described:
+bullets, icons and rules. `0` describes everything.
+
+`image_description.max_image_area_percent` (default `90`, from `0` to `100`) skips
+pictures drawn over more than that share of their page: a full-page background or a
+scanned page behind its own text costs a model call and repeats what the page
+already says. `100` describes every picture. Both apply to PyMuPDF, LiteParse and
+Docling, which all report where a picture sits; the console shows a page with
+familiar pictures marked described or skipped at the chosen values, and the upload
+preview lists the skipped ones as too small or too large.
 
 #### Kept descriptions and pictures
 
