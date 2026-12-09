@@ -5,7 +5,7 @@ from datetime import datetime
 from typing import Any
 from uuid import UUID
 
-from sqlalchemy import and_, false, func, or_, select
+from sqlalchemy import ColumnElement, and_, false, func, or_, select
 from sqlalchemy import delete as delete_rows
 from sqlalchemy import update as update_rows
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -65,13 +65,7 @@ async def list_visible(
     """
     where = [Project.organization_id == organization_id]
     if not see_all:
-        where.append(
-            or_(
-                Project.owner_user_id == user_id,
-                Project.visibility == Visibility.ORG.value,
-                Project.id.in_(shared_ids) if shared_ids else false(),
-            )
-        )
+        where.append(_visible_to(user_id, shared_ids))
     if search:
         where.append(
             or_(contains_ci(Project.name, search), contains_ci(Project.description, search))
@@ -105,6 +99,54 @@ async def list_visible(
     return list(items.scalars().all()), total or 0
 
 
+def _visible_to(user_id: UUID, shared_ids: Sequence[UUID]) -> ColumnElement[bool]:
+    """A member's own projects, the organization's and those shared with them."""
+    return or_(
+        Project.owner_user_id == user_id,
+        Project.visibility == Visibility.ORG.value,
+        Project.id.in_(shared_ids) if shared_ids else false(),
+    )
+
+
+async def list_shared_with(
+    db: AsyncSession,
+    *,
+    organization_id: UUID,
+    reader_id: UUID,
+    reader_sees_all: bool,
+    reader_shared_ids: Sequence[UUID],
+    person_id: UUID,
+    person_shared_ids: Sequence[UUID],
+    limit: int,
+) -> tuple[list[Project], int]:
+    """The projects a reader may see that another member takes part in, with the total.
+
+    The reader's half is `list_visible`'s rule. Taking part is owning the project
+    or holding a grant on it (`person_shared_ids`), so a project open to the whole
+    organization is not shared with the person by that alone. Most recently
+    changed first.
+    """
+    where = [
+        Project.organization_id == organization_id,
+        or_(
+            Project.owner_user_id == person_id,
+            Project.id.in_(person_shared_ids) if person_shared_ids else false(),
+        ),
+    ]
+    if not reader_sees_all:
+        where.append(_visible_to(reader_id, reader_shared_ids))
+    items = await db.execute(
+        select(Project)
+        .where(*where)
+        .order_by(
+            func.coalesce(Project.updated_at, Project.created_at).desc(), Project.name, Project.id
+        )
+        .limit(limit)
+    )
+    total = await db.scalar(select(func.count(Project.id)).where(*where))
+    return list(items.scalars().all()), total or 0
+
+
 async def visible_ids(
     db: AsyncSession,
     *,
@@ -116,13 +158,7 @@ async def visible_ids(
     """Every project one member may see, by id - `list_visible`'s rule, unpaged."""
     where = [Project.organization_id == organization_id]
     if not see_all:
-        where.append(
-            or_(
-                Project.owner_user_id == user_id,
-                Project.visibility == Visibility.ORG.value,
-                Project.id.in_(shared_ids) if shared_ids else false(),
-            )
-        )
+        where.append(_visible_to(user_id, shared_ids))
     result = await db.execute(select(Project.id).where(*where))
     return list(result.scalars().all())
 

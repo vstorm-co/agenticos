@@ -1,5 +1,5 @@
 ---
-source_sha: "14c89d2cf650"
+source_sha: "ce09334b41cd"
 ---
 
 # Datenschutz { #data-protection }
@@ -105,7 +105,7 @@ Der Onboarding-Fortschritt speichert in `organization_members` nur eine zulässi
 
 | Speicher | Hält | Personenbezogene Daten darin | Zweck |
 | --- | --- | --- | --- |
-| `users`, `sessions`, `organization_members` | Konten und Anmeldungen | E-Mail, Name, Avatar, gehashtes Passwort oder die Google-Konto-Id, Refresh-Token-Hash, IP-Adresse und User-Agent je Session; was die Person Agents über sich gesagt hat - Sprache der Konsole, Zeitzone, Rolle, woran sie arbeitet, Arbeitszeiten - und die ersten Nachrichten, die für ihren leeren Chat geschrieben wurden | Authentifizierung und Autorisierung; was jeder Agent über die Person erfährt |
+| `users`, `sessions`, `organization_members` | Konten und Anmeldungen | E-Mail, Name, Avatar, gehashtes Passwort oder die Google-Konto-Id, Refresh-Token-Hash, IP-Adresse und User-Agent je Session; was die Person Agents über sich gesagt hat - Sprache der Konsole, Zeitzone, Rolle, woran sie arbeitet, Arbeitszeiten - und die ersten Nachrichten, die für ihren leeren Chat geschrieben wurden | Authentifizierung und Autorisierung; was jeder Agent über die Person erfährt; die Rolle und die Zeitzone, als Ortszeit der Person, auf der Karte, die andere Mitglieder ihrer Organisation öffnen (`GET /people/{user_id}`) |
 | `oidc_usernames` | Die Benutzernamen des Identitätsanbieters, erfasst, solange `MATRIX_OIDC_HOMESERVERS` gesetzt ist, und behalten, nachdem es geleert wurde | Jeder `preferred_username`, den eine OIDC-Anmeldung trug, unverändert, und das Konto, das er bezeichnet. Ein Name, den zwei Konten vorlegten oder den sein Inhaber nicht mehr verwendet, behält seine Zeile ohne Konto; das Löschen des Kontos lässt den Namen ebenso zurück, damit er nie das Matrix-Konto eines anderen verknüpft. Der Export personenbezogener Daten enthält den Namen, den das Konto hält | Einen Matrix-Absender ohne `link` mit seinem Konto verknüpfen ([Matrix](channels.md#matrix)) |
 | `browser_sign_ins` | Gespeicherte Anmeldungen einer Person bei Websites, für den Webbrowser | Die Website, die Organisation, wann sie zuletzt genutzt wurde, und die Sitzung selbst (Cookies und der `localStorage` der Website), über den Vault im eigenen Bereich der Person versiegelt | Ein späterer Durchlauf in ihrem Namen beginnt bereits angemeldet. Der Export personenbezogener Daten nennt die Websites, nie die Sitzung |
 | `coding_accounts` | Persönliche Claude-Code/Codex-Verbindungen | Organisation, Eigentümer, Kontobezeichnung, Zustimmungsrevision und im Benutzerbereich versiegelter API-Schlüssel oder ChatGPT-Tokenpaar | Metadatenexport nur für Eigentümer; eigener Container pro Aufgabe; Trennen entfernt die Plattformfreigabe, nicht die Anbieterfreigabe |

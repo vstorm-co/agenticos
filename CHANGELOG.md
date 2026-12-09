@@ -19,6 +19,10 @@ Two things are versioned separately from this file and worth knowing about:
 
 ## [Unreleased]
 
+### Added
+
+- `GET /api/v1/people/{user_id}` reads the card of a member of the caller's organization: their name, role in the organization, job title, time zone, and the projects both people take part in. Projects are listed only when the reader may open them, so a card never reveals a private project. A person counts as taking part when they own the project or hold a grant on it, for themselves or through a group. Anybody outside the organization, a deactivated account and an unknown id all answer 404, and organization API keys do not reach the route. The job title and time zone, until now read only by the person's agents, become visible to the other members of their organization. The console's card arrives in a later change.
+
 ### Changed
 
 - The iPhone app is on the App Store as [AgenticOS by Vstorm](https://apps.apple.com/app/agenticos-by-vstorm/id6841941462). The README's download buttons and the mobile guide link to it; Android remains a development build.

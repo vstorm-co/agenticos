@@ -581,6 +581,15 @@ def get_project_service(db: DBSession) -> ProjectService:
 
 ProjectSvc = Annotated[ProjectService, Depends(get_project_service)]
 
+from app.services.person_card import PersonCardService
+
+
+def get_person_card_service(db: DBSession) -> PersonCardService:
+    return PersonCardService(db)
+
+
+PersonCardSvc = Annotated[PersonCardService, Depends(get_person_card_service)]
+
 from app.services.app_task import AppTaskService
 
 

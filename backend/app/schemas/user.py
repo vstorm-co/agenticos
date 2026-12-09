@@ -122,10 +122,15 @@ class UserUpdate(BaseSchema):
     time_zone: str | None = Field(
         default=None,
         max_length=64,
-        description="My IANA time zone, e.g. Europe/Warsaw - what agents read my times in.",
+        description=(
+            "My IANA time zone, e.g. Europe/Warsaw - what agents read my times in, and"
+            " my local time on the card members of my organizations open."
+        ),
     )
     job_title: str | None = Field(
-        default=None, max_length=120, description="My role, as every agent is told it."
+        default=None,
+        max_length=120,
+        description="My role, as every agent is told it and my card shows it to my organizations.",
     )
     about: str | None = Field(
         default=None, max_length=500, description="What I work on, as every agent is told it."
