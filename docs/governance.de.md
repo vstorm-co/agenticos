@@ -1,5 +1,5 @@
 ---
-source_sha: "05f16f20dea1"
+source_sha: "bd113848191e"
 ---
 
 # Governance { #governance }
@@ -3335,14 +3335,14 @@ es mit **Später erinnern** zurückgestellt hat, fehlt.
 Besitzer und Admins bekommen auch den Teil der Organisation: Vorschläge nach Art
 in der ganzen Organisation, die mögliche Gesamtersparnis und wie viele
 Behalten-Entscheidungen in den nächsten sieben Tagen enden. Persönliche
-Vorschläge, etwa die Beobachtung eines anderen Mitglieds, werden dort gezählt,
-aber nicht genannt. Ein Mitglied ohne etwas zu prüfen bekommt keine Übersicht.
+Vorschläge, etwa die Beobachtung eines anderen Mitglieds, fehlen dort: Nur
+dieses Mitglied kann sie prüfen. Ein Mitglied ohne etwas zu prüfen bekommt keine Übersicht.
 Ein Besitzer oder Admin bekommt eine, wenn der Teil der Organisation etwas
 enthält.
 
 Ein Mitglied bekommt pro Woche eine Übersicht aus jeder Organisation, der es
-angehört. Die E-Mail ist auf Englisch; die Zeile im Posteingang in der Sprache
-des Mitglieds. Jeden Kanal schalten Sie unter **Einstellungen →
+angehört, per E-Mail und im Posteingang, beide in der Sprache, die es für die
+Konsole gewählt hat. Jeden Kanal schalten Sie unter **Einstellungen →
 Benachrichtigungen → Wöchentliche Aufräum-Übersicht** ab.
 
 ## Was all das nicht abdeckt { #what-none-of-this-covers }

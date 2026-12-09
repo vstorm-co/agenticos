@@ -308,12 +308,14 @@ class TestTheSharedLayout:
     def test_the_text_part_carries_every_value_the_html_shows(self, key: EmailKey) -> None:
         """A client that shows only the plain part must not lose a link or a fact.
 
-        `logo_url` is the one exception: it is the header's picture, and the text
-        part names the deployment in words instead.
+        The exceptions belong to the html part alone: `logo_url` is the header's
+        picture, and the text part names the deployment in words instead; `lang`
+        is the document's language; `t_paste` is the line under a translated
+        button, which the text part does not draw.
         """
         html, text = _compiled(key)
 
-        assert _placeholders(html) - {"logo_url"} == _placeholders(text)
+        assert _placeholders(html) - {"logo_url", "lang", "t_paste"} == _placeholders(text)
 
     @pytest.mark.parametrize("key", list(EmailKey), ids=lambda key: key.value)
     def test_every_button_link_is_also_printed_for_copying(self, key: EmailKey) -> None:

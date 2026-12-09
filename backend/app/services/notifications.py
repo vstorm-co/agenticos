@@ -2157,9 +2157,13 @@ class NotificationService:
         """One member's weekly housekeeping digest, in the inbox and by email.
 
         Worded by what is the reader's own to review, and by the organization's part
-        when nothing is. Returns whether a row was written; this week's occurrence
-        already written for the reader writes nothing.
+        when nothing is, in the reader's console language. Returns whether a row was
+        written; this week's occurrence already written for the reader writes nothing.
         """
+        # Imported here: the housekeeping package imports this module.
+        from app.services.housekeeping.digest_i18n import phrase
+
+        locale = digest.locale
         organization = digest.organization or HousekeepingDigestOrganization(
             count=0, estimated_monthly_usd=None, types=[], keeps_expiring=0
         )
@@ -2180,6 +2184,14 @@ class NotificationService:
         def things_to(number: int) -> str:
             return f"{number} {'thing' if number == 1 else 'things'}" if number else ""
 
+        def said(key: str, **values: int | str) -> str:
+            return phrase(locale, key, org=digest.organization_name, **values)
+
+        def counted(key: str, number: int, usd: Decimal | None) -> str:
+            if usd is None:
+                return said(key, count=number)
+            return said(f"{key}_saving", count=number, amount=amount(usd))
+
         summary = (
             f"Housekeeping: {things_to(count)} to review in {digest.organization_name}"
             if personal
@@ -2194,13 +2206,12 @@ class NotificationService:
             context_url=dashboard,
             render_context={
                 "reporting_quote": quote.model_dump(mode="json"),
+                "lang": locale,
                 "wording": "housekeeping_digest" if personal else "housekeeping_digest_org",
                 "org_name": digest.organization_name,
                 "count": count,
                 **({"saving": f"{saving:.2f}"} if saving is not None else {}),
                 "personal_phrase": things_to(digest.count),
-                "org_phrase": things_to(organization.count),
-                "reported_saving": amount(digest.estimated_monthly_usd),
                 "amounts": digest.estimated_monthly_usd is not None
                 or any(item.estimated_monthly_usd is not None for item in digest.items),
                 "items": [
@@ -2210,6 +2221,11 @@ class NotificationService:
                         "name": item.name,
                         "reason": item.reason,
                         "item_saving": amount(item.estimated_monthly_usd),
+                        "item_saving_line": said(
+                            "item_saving", amount=amount(item.estimated_monthly_usd)
+                        )
+                        if item.estimated_monthly_usd is not None
+                        else "",
                     }
                     for item in digest.items
                 ],
@@ -2219,7 +2235,6 @@ class NotificationService:
                 ],
                 "organization": digest.organization is not None,
                 "org_count": organization.count,
-                "org_saving": amount(organization.estimated_monthly_usd),
                 "org_types": [
                     {"label": kind.label, "count": kind.count, "org_url": url(kind.path)}
                     for kind in organization.types
@@ -2227,6 +2242,19 @@ class NotificationService:
                 "keeps_expiring": organization.keeps_expiring,
                 "dashboard_url": absolute_context_url(dashboard),
                 "app_name": settings.PROJECT_NAME,
+                "t_subject": said("subject"),
+                "t_heading": said("heading"),
+                "t_intro": counted("intro", digest.count, digest.estimated_monthly_usd),
+                "t_first": said("first"),
+                "t_by_type": said("by_type"),
+                "t_across": said("across"),
+                "t_org_line": counted(
+                    "org_count", organization.count, organization.estimated_monthly_usd
+                ),
+                "t_keeps": said("keeps", count=organization.keeps_expiring),
+                "t_open": said("open"),
+                "t_paste": said("paste"),
+                "t_footer": said("footer", app=settings.PROJECT_NAME),
             },
             organization_id=organization_id,
             channels={NotificationChannel.IN_APP, NotificationChannel.EMAIL},

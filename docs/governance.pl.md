@@ -1,5 +1,5 @@
 ---
-source_sha: "05f16f20dea1"
+source_sha: "bd113848191e"
 ---
 
 # Governance { #governance }
@@ -3120,13 +3120,13 @@ filtra **Do przejrzenia** na swojej karcie. Pomija to, dla czego wybrał
 Właściciele i administratorzy dostają też część organizacji: podpowiedzi według
 rodzaju w całej organizacji, łączną możliwą oszczędność i liczbę decyzji
 Zachowaj, które kończą się w ciągu siedmiu dni. Osobiste podpowiedzi, jak
-obserwacja innego członka, są tam liczone, ale nie nazwane. Członek, który nie
-ma nic do przejrzenia, nie dostaje podsumowania. Właściciel lub administrator
+obserwacja innego członka, są tam pominięte: przejrzeć je może tylko ten
+członek. Członek, który nie ma nic do przejrzenia, nie dostaje podsumowania. Właściciel lub administrator
 dostaje je, gdy część organizacji coś zawiera.
 
 Członek dostaje jedno podsumowanie tygodniowo z każdej organizacji, do której
-należy. E-mail jest po angielsku; wiersz w skrzynce jest w języku członka. Każdy
-kanał wyłączysz w **Ustawienia → Powiadomienia → Cotygodniowe podsumowanie
+należy, e-mailem i w skrzynce, w obu przypadkach w języku wybranym dla konsoli.
+Każdy kanał wyłączysz w **Ustawienia → Powiadomienia → Cotygodniowe podsumowanie
 porządków**.
 
 ## Czego nic z tego nie obejmuje { #what-none-of-this-covers }

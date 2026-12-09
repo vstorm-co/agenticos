@@ -7,13 +7,11 @@ second tick in the same week, or a retried job, writes nothing twice.
 
 import logging
 from collections import Counter
-from collections.abc import Callable, Mapping
 from datetime import UTC, datetime, timedelta, tzinfo
 from decimal import Decimal
 from uuid import UUID
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
-from pydantic import JsonValue
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.permissions import AuthContext, OrgRoleName
@@ -27,6 +25,7 @@ from app.schemas.housekeeping import (
     HousekeepingDigestOrganization,
     HousekeepingDigestType,
 )
+from app.services.housekeeping.digest_i18n import locale_of, phrase, reason, type_line
 from app.services.housekeeping.service import HousekeepingService
 from app.services.housekeeping.visibility import may_see_money
 from app.services.notifications import NotificationService
@@ -40,22 +39,6 @@ TOP = 5
 KEEPS_AHEAD = timedelta(days=7)
 """How far ahead an expiring Keep is worth telling an admin about."""
 ADMIN_ROLES = frozenset({OrgRoleName.OWNER.value, OrgRoleName.ADMIN.value})
-
-TYPE_LABELS: dict[str, str] = {
-    "agent": "Agents",
-    "workflow": "Workflows",
-    "routine": "Routines",
-    "watch": "Watches",
-    "knowledge_base": "Knowledge bases",
-    "skill": "Skills",
-    "skill_fork": "Skill forks",
-    "mcp_connection": "MCP servers",
-    "channel_bot": "Channel bots",
-    "api_key": "API keys",
-    "secret": "Vault keys",
-    "eval_suite": "Eval suites",
-    "model_profile": "Models",
-}
 
 TYPE_PATHS: dict[str, str] = {
     "agent": "/agents?show=review",
@@ -73,59 +56,6 @@ TYPE_PATHS: dict[str, str] = {
     "model_profile": "/agents?show=review",
 }
 """The tab whose To review filter lists a type, as the dashboard's Housekeeping card links it."""
-
-
-def _number(params: Mapping[str, JsonValue], key: str) -> int:
-    value = params.get(key)
-    return value if isinstance(value, int) and not isinstance(value, bool) else 0
-
-
-def _counted(count: int, one: str, other: str) -> str:
-    return f"{count} {one if count == 1 else other}"
-
-
-def _days(params: Mapping[str, JsonValue]) -> str:
-    return _counted(_number(params, "days"), "day", "days")
-
-
-REASON_TEXT: dict[str, Callable[[Mapping[str, JsonValue]], str]] = {
-    "output_unread": lambda _: "Nobody reads the output",
-    "paused_long": lambda p: f"Paused {_days(p)}",
-    "fires_more_than_read": lambda _: "Runs more often than it is read",
-    "same_answer": lambda p: f"Same answer {_number(p, 'runs')} times",
-    "archived_long": lambda p: f"Archived {_days(p)}",
-    "never_published": lambda _: "Never published",
-    "other": lambda _: "To review",
-    "not_searched": lambda p: f"Not searched in {_days(p)}",
-    "synced_more_than_searched": lambda _: "Synced more often than searched",
-    "syncs_change_nothing": lambda _: "Syncs change nothing",
-    "no_real_run": lambda p: f"No real run in {_days(p)}",
-    "not_loaded": lambda p: f"Not loaded in {_days(p)}",
-    "fork_unused": lambda p: f"Fork unused for {_days(p)}",
-    "not_called": lambda p: f"Not called in {_days(p)}",
-    "personal_not_called": lambda p: f"Not called by you in {_days(p)}",
-    "no_message": lambda p: f"No message in {_days(p)}",
-    "deactivated_long": lambda p: f"Deactivated {_days(p)}",
-    "schedule_unchanged": lambda p: (
-        f"Ran {_counted(_number(p, 'runs'), 'time', 'times')}, "
-        f"{_number(p, 'changed')} after a change"
-    ),
-    "no_run": lambda p: f"No run in {_days(p)}",
-    "never_used": lambda _: "Never used",
-    "expensive_model": lambda p: (
-        f"Costly model, {_counted(_number(p, 'runs'), 'run', 'runs')} in 30 days"
-    ),
-    "model_never_used": lambda _: "Never used",
-    "unused": lambda p: f"Unused for {_days(p)}",
-    "unreferenced": lambda _: "Nothing uses it",
-}
-"""English reasons for the email, keyed like `housekeeping.reasons` in the console's en.json."""
-
-
-def reason_text(finding: HousekeepingFinding) -> str:
-    """Why a resource is suggested, in English, as the console words it."""
-    phrase = REASON_TEXT.get(finding.reason_key, REASON_TEXT["other"])
-    return phrase(finding.params)
 
 
 def _zone(name: str | None) -> tzinfo:
@@ -204,16 +134,33 @@ def _one_per_resource(findings: list[HousekeepingFinding]) -> list[HousekeepingF
     return list(best.values())
 
 
-def _types(findings: list[HousekeepingFinding]) -> list[HousekeepingDigestType]:
+def _types(findings: list[HousekeepingFinding], locale: str) -> list[HousekeepingDigestType]:
     counts = Counter(finding.resource_type for finding in findings)
     return [
         HousekeepingDigestType(
-            label=TYPE_LABELS.get(resource_type, resource_type.replace("_", " ").capitalize()),
+            resource_type=resource_type,
+            label=type_line(locale, resource_type, count),
             count=count,
             path=TYPE_PATHS.get(resource_type, "/dashboard"),
         )
         for resource_type, count in sorted(counts.items())
     ]
+
+
+def _in_language(
+    organization: HousekeepingDigestOrganization | None, locale: str
+) -> HousekeepingDigestOrganization | None:
+    """The organization's part with its type lines in the reader's language."""
+    if organization is None:
+        return None
+    return organization.model_copy(
+        update={
+            "types": [
+                kind.model_copy(update={"label": type_line(locale, kind.resource_type, kind.count)})
+                for kind in organization.types
+            ]
+        }
+    )
 
 
 def _total(findings: list[HousekeepingFinding]) -> Decimal | None:
@@ -273,8 +220,9 @@ class Digest:
             is_app_admin=member.is_app_admin,
         )
         money = may_see_money(ctx)
+        locale = locale_of(member.locale)
         resources = _one_per_resource(await self._service.actionable(ctx, now=self.now))
-        part = organization if member.role in ADMIN_ROLES else None
+        part = _in_language(organization, locale) if member.role in ADMIN_ROLES else None
         if not resources and part is None:
             return None
         top = sorted(
@@ -283,6 +231,7 @@ class Digest:
         )[:TOP]
         names = await self._service.names(ctx, top)
         return HousekeepingDigest(
+            locale=locale,
             organization_name=member.organization_name,
             count=len(resources),
             estimated_monthly_usd=_total(resources) if money else None,
@@ -291,15 +240,15 @@ class Digest:
                     resource_type=finding.resource_type,
                     resource_id=finding.resource_id,
                     name=names.get((finding.resource_type, finding.resource_id), ("", None))[0]
-                    or "Unnamed",
-                    reason=reason_text(finding),
+                    or phrase(locale, "unnamed"),
+                    reason=reason(locale, finding.reason_key, finding.params),
                     estimated_monthly_usd=(finding.estimated_monthly_usd or None)
                     if money
                     else None,
                 )
                 for finding in top
             ],
-            types=_types(resources),
+            types=_types(resources, locale),
             organization=part,
         )
 
@@ -328,6 +277,6 @@ class Digest:
         return HousekeepingDigestOrganization(
             count=len(resources),
             estimated_monthly_usd=_total(resources),
-            types=_types(resources),
+            types=_types(resources, "en"),
             keeps_expiring=expiring,
         )

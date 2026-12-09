@@ -1,0 +1,732 @@
+"""The weekly digest email in the language of whoever reads it.
+
+**Which language.** The reader's console language (`users.locale`), read when the
+digest is written; else English. The inbox needs none of this: the console words
+the notification itself.
+
+**Where the words come from.** A reason and a type are worded exactly as the
+console words them - `housekeeping.reasons` and the dashboard card's
+`dashboard.widgets.housekeeping.types` - copied here because the email is
+rendered by the backend, and `tests/test_housekeeping_digest_i18n.py` holds the
+copies equal to the console's catalogs. The email's own sentences are in
+`PHRASES`. Every string is an ICU message as the console writes them, so a
+translation reads the same in both places; `format_message` renders the subset
+they use: `{name}` and `{name, plural, …}` with `#`.
+
+**One catalog, English required.** A phrase a locale lacks falls back to English,
+as a console string missing from a locale's catalog does.
+"""
+
+from collections.abc import Mapping
+from typing import get_args
+
+from pydantic import JsonValue
+
+from app.schemas.user import ConsoleLocale
+
+DEFAULT_LOCALE: ConsoleLocale = "en"
+
+LOCALES: frozenset[str] = frozenset(get_args(ConsoleLocale))
+
+
+def locale_of(value: str | None) -> ConsoleLocale:
+    """The console language a stored preference names, or English."""
+    for locale in get_args(ConsoleLocale):
+        if value == locale:
+            return locale
+    return DEFAULT_LOCALE
+
+
+def plural_category(locale: str, count: int) -> str:
+    """The CLDR plural category of a whole number, as `Intl.PluralRules` gives it."""
+    n = abs(count)
+    if locale == "vi":
+        return "other"
+    if locale in ("fr", "pt"):
+        return "one" if n in (0, 1) else "other"
+    if locale in ("pl", "uk"):
+        if n % 10 in (2, 3, 4) and n % 100 not in (12, 13, 14):
+            return "few"
+        if locale == "pl" and n == 1:
+            return "one"
+        if locale == "uk" and n % 10 == 1 and n % 100 != 11:
+            return "one"
+        return "many"
+    return "one" if n == 1 else "other"
+
+
+def _closing(pattern: str, start: int) -> int:
+    depth = 0
+    for index in range(start, len(pattern)):
+        if pattern[index] == "{":
+            depth += 1
+        elif pattern[index] == "}":
+            depth -= 1
+            if depth == 0:
+                return index
+    raise ValueError(f"Unbalanced braces in {pattern!r}")
+
+
+def _branches(options: str) -> dict[str, str]:
+    branches: dict[str, str] = {}
+    index = 0
+    while index < len(options):
+        if options[index].isspace():
+            index += 1
+            continue
+        opening = options.index("{", index)
+        end = _closing(options, opening)
+        branches[options[index:opening].strip()] = options[opening + 1 : end]
+        index = end + 1
+    return branches
+
+
+def _argument(body: str, locale: str, values: Mapping[str, int | str]) -> str:
+    name, _, rest = body.partition(",")
+    value = values.get(name.strip(), "")
+    if not rest:
+        return str(value)
+    kind, _, options = rest.partition(",")
+    if kind.strip() != "plural":
+        raise ValueError(f"Unsupported argument type {kind.strip()!r}")
+    count = value if isinstance(value, int) else 0
+    branches = _branches(options)
+    branch = branches.get(f"={count}")
+    if branch is None:
+        branch = branches.get(plural_category(locale, count), branches["other"])
+    return format_message(branch, locale, values, number=count)
+
+
+def format_message(
+    pattern: str, locale: str, values: Mapping[str, int | str], *, number: int | None = None
+) -> str:
+    """Render an ICU message; `number` is what `#` stands for inside a plural branch."""
+    out: list[str] = []
+    index = 0
+    while index < len(pattern):
+        char = pattern[index]
+        if char == "{":
+            end = _closing(pattern, index)
+            out.append(_argument(pattern[index + 1 : end], locale, values))
+            index = end + 1
+        elif char == "#" and number is not None:
+            out.append(str(number))
+            index += 1
+        elif pattern.startswith("''", index):
+            out.append("'")
+            index += 2
+        else:
+            out.append(char)
+            index += 1
+    return "".join(out)
+
+
+def _number(params: Mapping[str, JsonValue], key: str) -> int:
+    value = params.get(key)
+    return value if isinstance(value, int) and not isinstance(value, bool) else 0
+
+
+def reason(locale: str, reason_key: str, params: Mapping[str, JsonValue]) -> str:
+    """Why a resource is suggested, as the console words it in the reader's language."""
+    phrases = REASONS.get(reason_key, REASONS["other"])
+    values = {key: _number(params, key) for key in ("days", "runs", "changed")}
+    return format_message(phrases.get(locale) or phrases["en"], locale, values)
+
+
+def type_line(locale: str, resource_type: str, count: int) -> str:
+    """A type and how many of it, as the dashboard card words it; a new type by its key."""
+    phrases = TYPES.get(resource_type)
+    if phrases is None:
+        return f"{resource_type.replace('_', ' ').capitalize()} {count}"
+    return format_message(phrases.get(locale) or phrases["en"], locale, {"count": count})
+
+
+def phrase(locale: str, key: str, **values: int | str) -> str:
+    """One of the email's own sentences, in the reader's language."""
+    phrases = PHRASES[key]
+    return format_message(phrases.get(locale) or phrases["en"], locale, values)
+
+
+REASONS: dict[str, dict[ConsoleLocale, str]] = {
+    "output_unread": {
+        "en": "Nobody reads the output",
+        "pl": "Nikt nie czyta wyników",
+        "de": "Niemand liest die Ergebnisse",
+        "tr": "Sonuçları kimse okumuyor",
+        "fr": "Personne ne lit les résultats",
+        "nl": "Niemand leest de resultaten",
+        "pt": "Ninguém lê os resultados",
+        "uk": "Ніхто не читає результатів",
+        "vi": "Không ai đọc kết quả",
+    },
+    "paused_long": {
+        "en": "Paused {days, plural, one {# day} other {# days}}",
+        "pl": "Wstrzymana od {days, plural, one {# dnia} other {# dni}}",
+        "de": "Seit {days, plural, one {# Tag} other {# Tagen}} pausiert",
+        "tr": "{days, plural, other {# gündür}} duraklatılmış",
+        "fr": "En pause depuis {days, plural, one {# jour} other {# jours}}",
+        "nl": "Al {days, plural, one {# dag} other {# dagen}} gepauzeerd",
+        "pt": "Pausada há {days, plural, one {# dia} other {# dias}}",
+        "uk": "На паузі {days, plural, one {# день} few {# дні} many {# днів} other {# дня}}",  # noqa: RUF001 - Ukrainian Cyrillic
+        "vi": "Đã tạm dừng {days, plural, other {# ngày}}",
+    },
+    "fires_more_than_read": {
+        "en": "Runs more often than it is read",
+        "pl": "Działa częściej, niż ktoś czyta wyniki",
+        "de": "Läuft öfter, als es gelesen wird",
+        "tr": "Okunduğundan daha sık çalışıyor",
+        "fr": "S’exécute plus souvent qu’on ne la lit",  # noqa: RUF001 - Ukrainian Cyrillic
+        "nl": "Draait vaker dan het gelezen wordt",
+        "pt": "Roda mais vezes do que é lida",
+        "uk": "Запускається частіше, ніж його читають",
+        "vi": "Chạy nhiều hơn số lần được đọc",
+    },
+    "same_answer": {
+        "en": "Same answer {runs} times",
+        "pl": "Ta sama odpowiedź {runs} razy",
+        "de": "{runs}-mal dieselbe Antwort",
+        "tr": "{runs} kez aynı yanıt",
+        "fr": "Même réponse {runs} fois",
+        "nl": "{runs} keer hetzelfde antwoord",
+        "pt": "Mesma resposta {runs} vezes",
+        "uk": "Та сама відповідь {runs} разів",  # noqa: RUF001 - Ukrainian Cyrillic
+        "vi": "Cùng một câu trả lời {runs} lần",
+    },
+    "archived_long": {
+        "en": "Archived {days, plural, one {# day} other {# days}}",
+        "pl": "W archiwum od {days, plural, one {# dnia} other {# dni}}",
+        "de": "Seit {days, plural, one {# Tag} other {# Tagen}} archiviert",
+        "tr": "{days, plural, other {# gündür}} arşivde",
+        "fr": "Archivée depuis {days, plural, one {# jour} other {# jours}}",
+        "nl": "Al {days, plural, one {# dag} other {# dagen}} gearchiveerd",
+        "pt": "Arquivada há {days, plural, one {# dia} other {# dias}}",
+        "uk": "В архіві {days, plural, one {# день} few {# дні} many {# днів} other {# дня}}",  # noqa: RUF001 - Ukrainian Cyrillic
+        "vi": "Đã lưu trữ {days, plural, other {# ngày}}",
+    },
+    "never_published": {
+        "en": "Never published",
+        "pl": "Nigdy nieopublikowany",
+        "de": "Nie veröffentlicht",
+        "tr": "Hiç yayımlanmadı",
+        "fr": "Jamais publié",
+        "nl": "Nooit gepubliceerd",
+        "pt": "Nunca publicado",
+        "uk": "Ніколи не опубліковано",
+        "vi": "Chưa từng xuất bản",
+    },
+    "other": {
+        "en": "To review",
+        "pl": "Do przejrzenia",
+        "de": "Zu prüfen",
+        "tr": "İncelenecek",
+        "fr": "À examiner",
+        "nl": "Te bekijken",
+        "pt": "Para revisar",
+        "uk": "На перегляд",  # noqa: RUF001 - Ukrainian Cyrillic
+        "vi": "Cần xem lại",
+    },
+    "not_searched": {
+        "en": "Not searched in {days, plural, one {# day} other {# days}}",
+        "pl": "Nieprzeszukiwana od {days, plural, one {# dnia} other {# dni}}",
+        "de": "Seit {days, plural, one {# Tag} other {# Tagen}} nicht durchsucht",
+        "tr": "{days, plural, other {# gündür}} aranmadı",
+        "fr": "Non consultée depuis {days, plural, one {# jour} other {# jours}}",
+        "nl": "Al {days, plural, one {# dag} other {# dagen}} niet doorzocht",
+        "pt": "Sem pesquisas há {days, plural, one {# dia} other {# dias}}",
+        "uk": "Без пошуку {days, plural, one {# день} few {# дні} many {# днів} other {# дня}}",
+        "vi": "Không được tìm kiếm {days, plural, other {# ngày}}",
+    },
+    "synced_more_than_searched": {
+        "en": "Synced more often than searched",
+        "pl": "Synchronizowana częściej, niż ktoś ją przeszukuje",
+        "de": "Öfter synchronisiert als durchsucht",
+        "tr": "Arandığından sık eşitleniyor",
+        "fr": "Synchronisée plus souvent que consultée",
+        "nl": "Vaker gesynchroniseerd dan doorzocht",
+        "pt": "Sincronizada mais do que pesquisada",
+        "uk": "Синхронізується частіше, ніж у ній шукають",  # noqa: RUF001 - Ukrainian Cyrillic
+        "vi": "Đồng bộ nhiều hơn được tìm kiếm",
+    },
+    "syncs_change_nothing": {
+        "en": "Syncs change nothing",
+        "pl": "Synchronizacje nic nie zmieniają",
+        "de": "Syncs ändern nichts",
+        "tr": "Eşitlemeler hiçbir şey değiştirmiyor",
+        "fr": "Les synchronisations ne changent rien",
+        "nl": "Synchronisaties veranderen niets",
+        "pt": "As sincronizações não mudam nada",
+        "uk": "Синхронізації нічого не змінюють",
+        "vi": "Các lần đồng bộ không thay đổi gì",
+    },
+    "no_real_run": {
+        "en": "No real run in {days, plural, one {# day} other {# days}}",
+        "pl": "Bez prawdziwego runu od {days, plural, one {# dnia} other {# dni}}",
+        "de": "Kein echter Run seit {days, plural, one {# Tag} other {# Tagen}}",
+        "tr": "{days, plural, other {# gündür}} gerçek run yok",
+        "fr": "Aucun vrai run depuis {days, plural, one {# jour} other {# jours}}",
+        "nl": "Geen echte run in {days, plural, one {# dag} other {# dagen}}",
+        "pt": "Sem execução real há {days, plural, one {# dia} other {# dias}}",
+        "uk": "Без справжнього запуску {days, plural, one {# день} few {# дні} many {# днів} other {# дня}}",
+        "vi": "Không có run thật trong {days, plural, other {# ngày}}",
+    },
+    "not_loaded": {
+        "en": "Not loaded in {days, plural, one {# day} other {# days}}",
+        "pl": "Nieładowany od {days, plural, one {# dnia} other {# dni}}",
+        "de": "Seit {days, plural, one {# Tag} other {# Tagen}} nicht geladen",
+        "tr": "{days, plural, other {# gündür}} yüklenmedi",
+        "fr": "Non chargé depuis {days, plural, one {# jour} other {# jours}}",
+        "nl": "Niet geladen in {days, plural, one {# dag} other {# dagen}}",
+        "pt": "Não carregado há {days, plural, one {# dia} other {# dias}}",
+        "uk": "Не завантажувалась {days, plural, one {# день} few {# дні} many {# днів} other {# дня}}",  # noqa: RUF001 - Ukrainian Cyrillic
+        "vi": "Không được tải trong {days, plural, other {# ngày}}",
+    },
+    "fork_unused": {
+        "en": "Fork unused for {days, plural, one {# day} other {# days}}",
+        "pl": "Fork nieużywany od {days, plural, one {# dnia} other {# dni}}",
+        "de": "Fork seit {days, plural, one {# Tag} other {# Tagen}} ungenutzt",
+        "tr": "Fork {days, plural, other {# gündür}} kullanılmıyor",
+        "fr": "Fork inutilisé depuis {days, plural, one {# jour} other {# jours}}",
+        "nl": "Fork ongebruikt in {days, plural, one {# dag} other {# dagen}}",
+        "pt": "Fork sem uso há {days, plural, one {# dia} other {# dias}}",
+        "uk": "Відгалуження не використовується {days, plural, one {# день} few {# дні} many {# днів} other {# дня}}",
+        "vi": "Fork không dùng trong {days, plural, other {# ngày}}",
+    },
+    "not_called": {
+        "en": "Not called in {days, plural, one {# day} other {# days}}",
+        "pl": "Bez wywołania od {days, plural, one {# dnia} other {# dni}}",
+        "de": "Seit {days, plural, one {# Tag} other {# Tagen}} nicht aufgerufen",
+        "tr": "{days, plural, other {# gündür}} çağrılmadı",
+        "fr": "Non appelé depuis {days, plural, one {# jour} other {# jours}}",
+        "nl": "Niet aangeroepen in {days, plural, one {# dag} other {# dagen}}",
+        "pt": "Não chamado há {days, plural, one {# dia} other {# dias}}",
+        "uk": "Не викликався {days, plural, one {# день} few {# дні} many {# днів} other {# дня}}",  # noqa: RUF001 - Ukrainian Cyrillic
+        "vi": "Không được gọi trong {days, plural, other {# ngày}}",
+    },
+    "personal_not_called": {
+        "en": "Not called by you in {days, plural, one {# day} other {# days}}",
+        "pl": "Bez Twojego wywołania od {days, plural, one {# dnia} other {# dni}}",
+        "de": "Seit {days, plural, one {# Tag} other {# Tagen}} nicht von dir aufgerufen",
+        "tr": "{days, plural, other {# gündür}} sizin tarafınızdan çağrılmadı",
+        "fr": "Non appelé par vous depuis {days, plural, one {# jour} other {# jours}}",
+        "nl": "Niet door jou aangeroepen in {days, plural, one {# dag} other {# dagen}}",
+        "pt": "Não chamado por você há {days, plural, one {# dia} other {# dias}}",
+        "uk": "Ви не викликали {days, plural, one {# день} few {# дні} many {# днів} other {# дня}}",
+        "vi": "Bạn chưa gọi trong {days, plural, other {# ngày}}",
+    },
+    "no_message": {
+        "en": "No message in {days, plural, one {# day} other {# days}}",
+        "pl": "Bez wiadomości od {days, plural, one {# dnia} other {# dni}}",
+        "de": "Seit {days, plural, one {# Tag} other {# Tagen}} keine Nachricht",
+        "tr": "{days, plural, other {# gündür}} mesaj yok",
+        "fr": "Aucun message depuis {days, plural, one {# jour} other {# jours}}",
+        "nl": "Geen bericht in {days, plural, one {# dag} other {# dagen}}",
+        "pt": "Sem mensagens há {days, plural, one {# dia} other {# dias}}",
+        "uk": "Без повідомлень {days, plural, one {# день} few {# дні} many {# днів} other {# дня}}",
+        "vi": "Không có tin nhắn trong {days, plural, other {# ngày}}",
+    },
+    "deactivated_long": {
+        "en": "Deactivated {days, plural, one {# day} other {# days}}",
+        "pl": "Dezaktywowany od {days, plural, one {# dnia} other {# dni}}",
+        "de": "Seit {days, plural, one {# Tag} other {# Tagen}} deaktiviert",
+        "tr": "{days, plural, other {# gündür}} devre dışı",
+        "fr": "Désactivé depuis {days, plural, one {# jour} other {# jours}}",
+        "nl": "Gedeactiveerd sinds {days, plural, one {# dag} other {# dagen}}",
+        "pt": "Desativado há {days, plural, one {# dia} other {# dias}}",
+        "uk": "Деактивовано {days, plural, one {# день} few {# дні} many {# днів} other {# дня}}",
+        "vi": "Đã vô hiệu hoá {days, plural, other {# ngày}}",
+    },
+    "unused": {
+        "en": "Unused for {days, plural, one {# day} other {# days}}",
+        "pl": "Nieużywany od {days, plural, one {# dnia} other {# dni}}",
+        "de": "Seit {days, plural, one {# Tag} other {# Tagen}} ungenutzt",
+        "tr": "{days, plural, other {# gündür}} kullanılmıyor",
+        "fr": "Inutilisée depuis {days, plural, one {# jour} other {# jours}}",
+        "nl": "{days, plural, one {# dag} other {# dagen}} ongebruikt",
+        "pt": "Sem uso há {days, plural, one {# dia} other {# dias}}",
+        "uk": "Не використовується {days, plural, one {# день} few {# дні} many {# днів} other {# дня}}",  # noqa: RUF001 - Ukrainian Cyrillic
+        "vi": "Không dùng trong {days, plural, other {# ngày}}",
+    },
+    "never_used": {
+        "en": "Never used in {days, plural, one {# day} other {# days}}",
+        "pl": "Nigdy nieużyty od {days, plural, one {# dnia} other {# dni}}",
+        "de": "Seit {days, plural, one {# Tag} other {# Tagen}} nie verwendet",
+        "tr": "{days, plural, other {# gündür}} hiç kullanılmadı",
+        "fr": "Jamais utilisée en {days, plural, one {# jour} other {# jours}}",
+        "nl": "In {days, plural, one {# dag} other {# dagen}} nooit gebruikt",
+        "pt": "Nunca usada em {days, plural, one {# dia} other {# dias}}",
+        "uk": "Жодного разу не використано за {days, plural, one {# день} few {# дні} many {# днів} other {# дня}}",
+        "vi": "Chưa từng dùng trong {days, plural, other {# ngày}}",
+    },
+    "unreferenced": {
+        "en": "Nothing uses it",
+        "pl": "Nic go nie używa",
+        "de": "Nichts verwendet ihn",
+        "tr": "Hiçbir şey kullanmıyor",
+        "fr": "Rien ne l’utilise",  # noqa: RUF001 - Ukrainian Cyrillic
+        "nl": "Niets gebruikt hem",
+        "pt": "Nada a usa",
+        "uk": "Ніщо його не використовує",
+        "vi": "Không có gì dùng nó",
+    },
+    "schedule_unchanged": {
+        "en": "{runs, plural, one {Ran # time} other {Ran # times}}, {changed} after a change",
+        "pl": "{runs, plural, one {# run} few {# runy} many {# runów} other {# runu}}, {changed} po zmianie",
+        "de": "{runs, plural, one {# Run} other {# Runs}}, {changed} nach einer Änderung",
+        "tr": "{runs, plural, other {# run}}, {changed} tanesi bir değişiklikten sonra",
+        "fr": "{runs, plural, one {# run} other {# runs}}, {changed} après un changement",
+        "nl": "{runs, plural, one {# run} other {# runs}}, {changed} na een wijziging",
+        "pt": "{runs, plural, one {# execução} other {# execuções}}, {changed} após uma mudança",
+        "uk": "{runs, plural, one {# запуск} few {# запуски} many {# запусків} other {# запуску}}, {changed} після змін",
+        "vi": "{runs, plural, other {# run}}, {changed} sau một thay đổi",
+    },
+    "no_run": {
+        "en": "No run in {days, plural, one {# day} other {# days}}",
+        "pl": "Bez runu od {days, plural, one {# dnia} other {# dni}}",
+        "de": "Seit {days, plural, one {# Tag} other {# Tagen}} kein Run",
+        "tr": "{days, plural, other {# gündür}} run yok",
+        "fr": "Aucun run depuis {days, plural, one {# jour} other {# jours}}",
+        "nl": "Geen run in {days, plural, one {# dag} other {# dagen}}",
+        "pt": "Sem execução há {days, plural, one {# dia} other {# dias}}",
+        "uk": "Без запуску {days, plural, one {# день} few {# дні} many {# днів} other {# дня}}",
+        "vi": "Không có run nào trong {days, plural, other {# ngày}}",
+    },
+    "model_never_used": {
+        "en": "Never used",
+        "pl": "Nigdy nieużywany",
+        "de": "Nie genutzt",
+        "tr": "Hiç kullanılmadı",
+        "fr": "Jamais utilisé",
+        "nl": "Nooit gebruikt",
+        "pt": "Nunca usado",
+        "uk": "Ніколи не використовувалася",
+        "vi": "Chưa từng dùng",
+    },
+    "expensive_model": {
+        "en": "Costly model, {runs, plural, one {# run} other {# runs}} in 30 days",
+        "pl": "Drogi model, {runs, plural, one {# run} few {# runy} many {# runów} other {# runu}} w 30 dni",
+        "de": "Teures Modell, {runs, plural, one {# Run} other {# Runs}} in 30 Tagen",
+        "tr": "Pahalı model, 30 günde {runs, plural, one {# run} other {# run}}",
+        "fr": "Modèle coûteux, {runs, plural, one {# run} other {# runs}} en 30 jours",
+        "nl": "Duur model, {runs, plural, one {# run} other {# runs}} in 30 dagen",
+        "pt": "Modelo caro, {runs, plural, one {# run} other {# runs}} em 30 dias",
+        "uk": "Дорога модель, {runs, plural, one {# запуск} few {# запуски} many {# запусків} other {# запуску}} за 30 днів",
+        "vi": "Mô hình đắt, {runs, plural, other {# run}} trong 30 ngày",
+    },
+}
+"""Why a resource is suggested, as the console's `housekeeping.reasons` words it."""
+
+TYPES: dict[str, dict[ConsoleLocale, str]] = {
+    "agent": {
+        "en": "Agents {count}",
+        "pl": "Agenci {count}",
+        "de": "Agents {count}",
+        "tr": "Agent'lar {count}",
+        "fr": "Agents {count}",
+        "nl": "Agents {count}",
+        "pt": "Agents {count}",
+        "uk": "Агенти {count}",
+        "vi": "Agent {count}",
+    },
+    "workflow": {
+        "en": "Workflows {count}",
+        "pl": "Workflowy {count}",
+        "de": "Workflows {count}",
+        "tr": "Workflow'lar {count}",
+        "fr": "Workflows {count}",
+        "nl": "Workflows {count}",
+        "pt": "Workflows {count}",
+        "uk": "Робочі процеси {count}",
+        "vi": "Workflow {count}",
+    },
+    "routine": {
+        "en": "Routines {count}",
+        "pl": "Rutyny {count}",
+        "de": "Routinen {count}",
+        "tr": "Rutinler {count}",
+        "fr": "Routines {count}",
+        "nl": "Routines {count}",
+        "pt": "Rotinas {count}",
+        "uk": "Регулярні завдання {count}",
+        "vi": "Tác vụ định kỳ {count}",
+    },
+    "watch": {
+        "en": "Watches {count}",
+        "pl": "Obserwacje {count}",
+        "de": "Beobachtungen {count}",
+        "tr": "İzlemeler {count}",
+        "fr": "Surveillances {count}",
+        "nl": "Bewakingen {count}",
+        "pt": "Monitoramentos {count}",
+        "uk": "Спостереження {count}",
+        "vi": "Theo dõi {count}",
+    },
+    "knowledge_base": {
+        "en": "Knowledge bases {count}",
+        "pl": "Bazy wiedzy {count}",
+        "de": "Wissensdatenbanken {count}",
+        "tr": "Bilgi tabanları {count}",
+        "fr": "Bases de connaissances {count}",
+        "nl": "Kennisbanken {count}",
+        "pt": "Bases de conhecimento {count}",
+        "uk": "Бази знань {count}",
+        "vi": "Kho tri thức {count}",
+    },
+    "skill": {
+        "en": "Skills {count}",
+        "pl": "Skille {count}",
+        "de": "Skills {count}",
+        "tr": "Skill'ler {count}",
+        "fr": "Skills {count}",
+        "nl": "Skills {count}",
+        "pt": "Skills {count}",
+        "uk": "Навички {count}",
+        "vi": "Skill {count}",
+    },
+    "skill_fork": {
+        "en": "Skill forks {count}",
+        "pl": "Forki skilli {count}",
+        "de": "Skill-Forks {count}",
+        "tr": "Skill fork'ları {count}",
+        "fr": "Forks de skills {count}",
+        "nl": "Skill-forks {count}",
+        "pt": "Forks de skills {count}",
+        "uk": "Відгалуження навичок {count}",
+        "vi": "Fork của skill {count}",
+    },
+    "mcp_connection": {
+        "en": "MCP servers {count}",
+        "pl": "Serwery MCP {count}",
+        "de": "MCP-Server {count}",
+        "tr": "MCP sunucuları {count}",
+        "fr": "Serveurs MCP {count}",
+        "nl": "MCP-servers {count}",
+        "pt": "Servidores MCP {count}",
+        "uk": "MCP-сервери {count}",
+        "vi": "Server MCP {count}",
+    },
+    "channel_bot": {
+        "en": "Channel bots {count}",
+        "pl": "Boty kanałów {count}",
+        "de": "Kanal-Bots {count}",
+        "tr": "Kanal botları {count}",
+        "fr": "Bots de canal {count}",
+        "nl": "Kanaalbots {count}",
+        "pt": "Bots de canal {count}",
+        "uk": "Боти каналів {count}",
+        "vi": "Bot kênh {count}",
+    },
+    "api_key": {
+        "en": "API keys {count}",
+        "pl": "Klucze API {count}",
+        "de": "API-Schlüssel {count}",
+        "tr": "API anahtarları {count}",
+        "fr": "Clés API {count}",
+        "nl": "API-sleutels {count}",
+        "pt": "Chaves de API {count}",
+        "uk": "Ключі API {count}",
+        "vi": "Khóa API {count}",
+    },
+    "secret": {
+        "en": "Vault keys {count}",
+        "pl": "Klucze w vaulcie {count}",
+        "de": "Vault-Schlüssel {count}",
+        "tr": "Vault anahtarları {count}",
+        "fr": "Clés du vault {count}",
+        "nl": "Vault-sleutels {count}",
+        "pt": "Chaves do cofre {count}",
+        "uk": "Ключі у сховищі секретів {count}",  # noqa: RUF001 - Ukrainian Cyrillic
+        "vi": "Khóa trong vault {count}",
+    },
+    "eval_suite": {
+        "en": "Eval suites {count}",
+        "pl": "Suity ewaluacji {count}",
+        "de": "Eval-Suites {count}",
+        "tr": "Test paketleri {count}",
+        "fr": "Suites d'évaluation {count}",
+        "nl": "Eval-suites {count}",
+        "pt": "Suítes de avaliação {count}",
+        "uk": "Набори перевірок {count}",
+        "vi": "Bộ kiểm thử {count}",
+    },
+    "model_profile": {
+        "en": "Models {count}",
+        "pl": "Modele {count}",
+        "de": "Modelle {count}",
+        "tr": "Modeller {count}",
+        "fr": "Modèles {count}",
+        "nl": "Modellen {count}",
+        "pt": "Modelos {count}",
+        "uk": "Моделі {count}",
+        "vi": "Mô hình {count}",
+    },
+}
+"""A type and how many of it, as the dashboard's Housekeeping card words it."""
+
+PHRASES: dict[str, dict[ConsoleLocale, str]] = {
+    "subject": {
+        "en": "{org} - what you could clean up this week",
+        "pl": "{org} - co możesz uporządkować w tym tygodniu",
+        "de": "{org} - was Sie diese Woche aufräumen könnten",
+        "tr": "{org} - bu hafta neleri temizleyebilirsiniz",
+        "fr": "{org} - ce que vous pourriez ranger cette semaine",
+        "nl": "{org} - wat je deze week kunt opruimen",
+        "pt": "{org} - o que pode arrumar esta semana",
+        "uk": "{org} - що можна прибрати цього тижня",
+        "vi": "{org} - những gì bạn có thể dọn dẹp tuần này",
+    },
+    "heading": {
+        "en": "What you could clean up",
+        "pl": "Co możesz uporządkować",
+        "de": "Was Sie aufräumen könnten",
+        "tr": "Neleri temizleyebilirsiniz",
+        "fr": "Ce que vous pourriez ranger",
+        "nl": "Wat je kunt opruimen",
+        "pt": "O que pode arrumar",
+        "uk": "Що можна прибрати",
+        "vi": "Những gì bạn có thể dọn dẹp",
+    },
+    "intro": {
+        "en": "You have {count, plural, one {# thing} other {# things}} to review in {org}.",
+        "pl": "Masz {count, plural, one {# rzecz} few {# rzeczy} many {# rzeczy} other {# rzeczy}} do przejrzenia w {org}.",
+        "de": "In {org} gibt es für Sie {count, plural, one {# Punkt} other {# Punkte}} zu prüfen.",
+        "tr": "{org} içinde incelemeniz gereken {count, plural, other {# öğe}} var.",
+        "fr": "Vous avez {count, plural, one {# élément} other {# éléments}} à examiner dans {org}.",
+        "nl": "Je hebt {count, plural, one {# item} other {# items}} om te bekijken in {org}.",
+        "pt": "Tem {count, plural, one {# item} other {# itens}} para rever em {org}.",
+        "uk": "У вас {count, plural, one {# елемент} few {# елементи} many {# елементів} other {# елемента}} для перегляду в {org}.",  # noqa: RUF001 - Ukrainian Cyrillic
+        "vi": "Bạn có {count, plural, other {# mục}} cần xem lại trong {org}.",
+    },
+    "intro_saving": {
+        "en": "You have {count, plural, one {# thing} other {# things}} to review in {org}, worth about {amount} a month.",
+        "pl": "Masz {count, plural, one {# rzecz} few {# rzeczy} many {# rzeczy} other {# rzeczy}} do przejrzenia w {org}, o wartości około {amount} miesięcznie.",
+        "de": "In {org} gibt es für Sie {count, plural, one {# Punkt} other {# Punkte}} zu prüfen, im Wert von etwa {amount} pro Monat.",
+        "tr": "{org} içinde incelemeniz gereken {count, plural, other {# öğe}} var; aylık yaklaşık {amount} değerinde.",
+        "fr": "Vous avez {count, plural, one {# élément} other {# éléments}} à examiner dans {org}, pour environ {amount} par mois.",
+        "nl": "Je hebt {count, plural, one {# item} other {# items}} om te bekijken in {org}, goed voor ongeveer {amount} per maand.",
+        "pt": "Tem {count, plural, one {# item} other {# itens}} para rever em {org}, no valor de cerca de {amount} por mês.",
+        "uk": "У вас {count, plural, one {# елемент} few {# елементи} many {# елементів} other {# елемента}} для перегляду в {org}, приблизно на {amount} на місяць.",  # noqa: RUF001 - Ukrainian Cyrillic
+        "vi": "Bạn có {count, plural, other {# mục}} cần xem lại trong {org}, trị giá khoảng {amount} mỗi tháng.",
+    },
+    "first": {
+        "en": "Worth a look first",
+        "pl": "Warto zacząć od",
+        "de": "Zuerst einen Blick wert",
+        "tr": "Önce bunlara bakın",
+        "fr": "À regarder en premier",
+        "nl": "Eerst het bekijken waard",
+        "pt": "Vale a pena ver primeiro",
+        "uk": "Варто переглянути спершу",
+        "vi": "Nên xem trước",
+    },
+    "item_saving": {
+        "en": "about {amount} a month",
+        "pl": "około {amount} miesięcznie",
+        "de": "etwa {amount} pro Monat",
+        "tr": "aylık yaklaşık {amount}",
+        "fr": "environ {amount} par mois",
+        "nl": "ongeveer {amount} per maand",
+        "pt": "cerca de {amount} por mês",
+        "uk": "приблизно {amount} на місяць",
+        "vi": "khoảng {amount} mỗi tháng",
+    },
+    "by_type": {
+        "en": "By type",
+        "pl": "Według rodzaju",
+        "de": "Nach Art",
+        "tr": "Türe göre",
+        "fr": "Par type",
+        "nl": "Per type",
+        "pt": "Por tipo",
+        "uk": "За типом",  # noqa: RUF001 - Ukrainian Cyrillic
+        "vi": "Theo loại",
+    },
+    "across": {
+        "en": "Across {org}",
+        "pl": "W całej organizacji {org}",
+        "de": "In ganz {org}",
+        "tr": "{org} genelinde",
+        "fr": "Dans tout {org}",
+        "nl": "In heel {org}",
+        "pt": "Na organização {org}",
+        "uk": "В усій організації {org}",  # noqa: RUF001 - Ukrainian Cyrillic
+        "vi": "Trong toàn bộ {org}",
+    },
+    "org_count": {
+        "en": "{count, plural, one {# thing} other {# things}} to review across the organization.",
+        "pl": "{count, plural, one {# rzecz} few {# rzeczy} many {# rzeczy} other {# rzeczy}} do przejrzenia w całej organizacji.",
+        "de": "{count, plural, one {# Punkt} other {# Punkte}} in der ganzen Organisation zu prüfen.",
+        "tr": "Kuruluş genelinde incelenecek {count, plural, other {# öğe}}.",
+        "fr": "{count, plural, one {# élément} other {# éléments}} à examiner dans toute l'organisation.",
+        "nl": "{count, plural, one {# item} other {# items}} om te bekijken in de hele organisatie.",
+        "pt": "{count, plural, one {# item} other {# itens}} para rever em toda a organização.",
+        "uk": "{count, plural, one {# елемент} few {# елементи} many {# елементів} other {# елемента}} для перегляду в усій організації.",
+        "vi": "{count, plural, other {# mục}} cần xem lại trong toàn tổ chức.",
+    },
+    "org_count_saving": {
+        "en": "{count, plural, one {# thing} other {# things}} to review across the organization, worth about {amount} a month.",
+        "pl": "{count, plural, one {# rzecz} few {# rzeczy} many {# rzeczy} other {# rzeczy}} do przejrzenia w całej organizacji, o wartości około {amount} miesięcznie.",
+        "de": "{count, plural, one {# Punkt} other {# Punkte}} in der ganzen Organisation zu prüfen, im Wert von etwa {amount} pro Monat.",
+        "tr": "Kuruluş genelinde incelenecek {count, plural, other {# öğe}}; aylık yaklaşık {amount} değerinde.",
+        "fr": "{count, plural, one {# élément} other {# éléments}} à examiner dans toute l'organisation, pour environ {amount} par mois.",
+        "nl": "{count, plural, one {# item} other {# items}} om te bekijken in de hele organisatie, goed voor ongeveer {amount} per maand.",
+        "pt": "{count, plural, one {# item} other {# itens}} para rever em toda a organização, no valor de cerca de {amount} por mês.",
+        "uk": "{count, plural, one {# елемент} few {# елементи} many {# елементів} other {# елемента}} для перегляду в усій організації, приблизно на {amount} на місяць.",
+        "vi": "{count, plural, other {# mục}} cần xem lại trong toàn tổ chức, trị giá khoảng {amount} mỗi tháng.",
+    },
+    "keeps": {
+        "en": "Keeps ending in the next 7 days: {count}. Once a Keep ends, its resource can be suggested again.",
+        "pl": "Zachowania kończące się w ciągu 7 dni: {count}. Gdy zachowanie wygaśnie, jego zasób może znów pojawić się w podpowiedziach.",
+        "de": "In den nächsten 7 Tagen endende Behalten: {count}. Endet ein Behalten, kann seine Ressource wieder vorgeschlagen werden.",
+        "tr": "Önümüzdeki 7 gün içinde sona eren saklamalar: {count}. Bir saklama sona erdiğinde kaynağı yeniden önerilebilir.",
+        "fr": "Conservations qui prennent fin dans les 7 prochains jours : {count}. Quand une conservation prend fin, sa ressource peut de nouveau être suggérée.",
+        "nl": "Behoudingen die in de komende 7 dagen aflopen: {count}. Zodra een behouding afloopt, kan de resource opnieuw worden voorgesteld.",
+        "pt": "Manutenções que terminam nos próximos 7 dias: {count}. Quando uma manutenção termina, o recurso pode voltar a ser sugerido.",
+        "uk": "Залишення, що завершуються протягом 7 днів: {count}. Коли залишення завершується, ресурс можуть знову запропонувати.",  # noqa: RUF001 - Ukrainian Cyrillic
+        "vi": "Số mục Giữ lại hết hạn trong 7 ngày tới: {count}. Khi một mục Giữ lại hết hạn, tài nguyên đó có thể được gợi ý lại.",
+    },
+    "open": {
+        "en": "Open console",
+        "pl": "Otwórz konsolę",
+        "de": "Konsole öffnen",
+        "tr": "Konsolu aç",
+        "fr": "Ouvrir la console",
+        "nl": "Console openen",
+        "pt": "Abrir a consola",
+        "uk": "Відкрити консоль",
+        "vi": "Mở bảng điều khiển",
+    },
+    "paste": {
+        "en": "If the button does not work, paste this link into your browser:",
+        "pl": "Jeśli przycisk nie działa, wklej ten link do przeglądarki:",
+        "de": "Wenn die Schaltfläche nicht funktioniert, fügen Sie diesen Link in Ihren Browser ein:",
+        "tr": "Düğme çalışmazsa bu bağlantıyı tarayıcınıza yapıştırın:",
+        "fr": "Si le bouton ne fonctionne pas, collez ce lien dans votre navigateur :",
+        "nl": "Werkt de knop niet? Plak deze link in je browser:",
+        "pt": "Se o botão não funcionar, cole esta ligação no seu navegador:",
+        "uk": "Якщо кнопка не працює, вставте це посилання у браузер:",  # noqa: RUF001 - Ukrainian Cyrillic
+        "vi": "Nếu nút không hoạt động, hãy dán liên kết này vào trình duyệt:",
+    },
+    "footer": {
+        "en": "You received this because you get the weekly housekeeping digest for {org}. It can be turned off in your {app} notification settings.",
+        "pl": "Otrzymujesz tę wiadomość, bo dostajesz cotygodniowe podsumowanie porządków dla {org}. Możesz je wyłączyć w ustawieniach powiadomień {app}.",
+        "de": "Sie erhalten dies, weil Sie die wöchentliche Aufräum-Übersicht für {org} bekommen. Sie können sie in den Benachrichtigungseinstellungen von {app} ausschalten.",
+        "tr": "Bunu, {org} için haftalık temizlik özetini aldığınız için aldınız. {app} bildirim ayarlarınızdan kapatabilirsiniz.",
+        "fr": "Vous recevez ce message car vous recevez le récapitulatif hebdomadaire du rangement pour {org}. Vous pouvez le désactiver dans les paramètres de notification de {app}.",
+        "nl": "Je ontvangt dit omdat je het wekelijkse opruimoverzicht voor {org} krijgt. Je kunt het uitzetten in je meldingsinstellingen van {app}.",
+        "pt": "Recebeu isto porque recebe o resumo semanal de arrumação de {org}. Pode desativá-lo nas definições de notificações de {app}.",
+        "uk": "Ви отримали цей лист, бо отримуєте щотижневий підсумок прибирання для {org}. Його можна вимкнути в налаштуваннях сповіщень {app}.",  # noqa: RUF001 - Ukrainian Cyrillic
+        "vi": "Bạn nhận được email này vì bạn nhận bản tóm tắt dọn dẹp hằng tuần của {org}. Bạn có thể tắt nó trong cài đặt thông báo của {app}.",
+    },
+    "unnamed": {
+        "en": "Unnamed",
+        "pl": "Bez nazwy",
+        "de": "Ohne Namen",
+        "tr": "Adsız",
+        "fr": "Sans nom",
+        "nl": "Naamloos",
+        "pt": "Sem nome",
+        "uk": "Без назви",
+        "vi": "Chưa đặt tên",
+    },
+}
+"""The email's own sentences, which no console string words."""

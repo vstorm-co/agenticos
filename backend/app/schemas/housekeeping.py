@@ -418,8 +418,13 @@ class HousekeepingDigestItem(BaseModel):
 
 
 class HousekeepingDigestType(BaseModel):
-    """How many resources of one type wait for review, and the tab that lists them."""
+    """How many resources of one type wait for review, and the tab that lists them.
 
+    `label` is the type and its count in the reader's language, as the console's
+    Housekeeping card words it.
+    """
+
+    resource_type: str
     label: str
     count: int
     path: str
@@ -437,6 +442,7 @@ class HousekeepingDigestOrganization(BaseModel):
 class HousekeepingDigest(BaseModel):
     """What one member is told on Monday morning about what they could clean up."""
 
+    locale: str
     organization_name: str
     count: int
     estimated_monthly_usd: Decimal | None

@@ -1,9 +1,7 @@
-"""The weekly digest's pure parts: who is due when, and the English the email speaks."""
+"""The weekly digest's pure parts: who is due when, and how it words each line."""
 
-import json
 from datetime import UTC, datetime
 from decimal import Decimal
-from pathlib import Path
 from uuid import uuid4
 
 import pytest
@@ -12,13 +10,8 @@ from pydantic import JsonValue
 from app.db.models.housekeeping import HousekeepingFinding
 from app.repositories import housekeeping_repo
 from app.services.housekeeping import digest
-from app.services.housekeeping.digest import (
-    REASON_TEXT,
-    TYPE_LABELS,
-    TYPE_PATHS,
-    due_week,
-    reason_text,
-)
+from app.services.housekeeping.digest import TYPE_PATHS, due_week
+from app.services.housekeeping.digest_i18n import REASONS, TYPES, reason
 
 MONDAY = datetime(2026, 12, 7, 8, 0, tzinfo=UTC)
 
@@ -35,21 +28,13 @@ def _finding(
     )
 
 
-def test_every_reason_the_console_words_has_english_for_the_email() -> None:
-    catalog = json.loads(
-        (Path(__file__).parents[2] / "frontend" / "messages" / "en.json").read_text("utf-8")
-    )
-
-    assert set(REASON_TEXT) == set(catalog["housekeeping"]["reasons"])
-
-
 def test_every_resource_type_has_a_label_and_a_review_link() -> None:
-    assert set(TYPE_LABELS) == set(housekeeping_repo.RESOURCE_MODELS)
+    assert set(TYPES) == set(housekeeping_repo.RESOURCE_MODELS)
     assert set(TYPE_PATHS) == set(housekeeping_repo.RESOURCE_MODELS)
 
 
 @pytest.mark.parametrize(
-    ("reason", "params", "text"),
+    ("reason_key", "params", "text"),
     [
         ("paused_long", {"days": 1}, "Paused 1 day"),
         ("not_searched", {"days": 45}, "Not searched in 45 days"),
@@ -59,20 +44,21 @@ def test_every_resource_type_has_a_label_and_a_review_link() -> None:
         ("no_run", {"days": True}, "No run in 0 days"),
         ("archived_long", {}, "Archived 0 days"),
         ("model_never_used", {}, "Never used"),
+        ("never_used", {"days": 40}, "Never used in 40 days"),
         ("unused", {"days": 90}, "Unused for 90 days"),
         ("unreferenced", {}, "Nothing uses it"),
         ("something_new", {"days": 3}, "To review"),
     ],
 )
 def test_a_reason_reads_as_the_console_words_it(
-    reason: str, params: dict[str, JsonValue], text: str
+    reason_key: str, params: dict[str, JsonValue], text: str
 ) -> None:
-    assert reason_text(_finding(reason, params)) == text
+    assert reason("en", reason_key, params) == text
 
 
 def test_every_reason_renders_from_its_stored_params() -> None:
-    for key, phrase in REASON_TEXT.items():
-        assert phrase({"days": 2, "runs": 2, "changed": 1}), key
+    for key in REASONS:
+        assert reason("en", key, {"days": 2, "runs": 2, "changed": 1}), key
 
 
 @pytest.mark.parametrize(
@@ -96,9 +82,9 @@ def test_a_member_is_due_from_eight_on_their_own_monday(
 
 
 def test_a_type_without_a_tab_is_counted_under_its_own_name_and_links_the_dashboard() -> None:
-    [counted] = digest._types([_finding("other", {}, resource_type="new_kind")])
+    [counted] = digest._types([_finding("other", {}, resource_type="new_kind")], "en")
 
-    assert (counted.label, counted.count, counted.path) == ("New kind", 1, "/dashboard")
+    assert (counted.label, counted.count, counted.path) == ("New kind 1", 1, "/dashboard")
 
 
 def test_unused_keys_link_their_own_review_lists() -> None:
@@ -106,10 +92,17 @@ def test_unused_keys_link_their_own_review_lists() -> None:
         [
             _finding("never_used", {}, resource_type="api_key"),
             _finding("unreferenced", {}, resource_type="secret"),
-        ]
+        ],
+        "en",
     )
 
     assert [(kind.label, kind.path) for kind in counted] == [
-        ("API keys", "/settings/api-keys?show=review"),
-        ("Vault keys", "/vault?show=review"),
+        ("API keys 1", "/settings/api-keys?show=review"),
+        ("Vault keys 1", "/vault?show=review"),
     ]
+
+
+def test_type_lines_read_in_the_readers_language() -> None:
+    counted = digest._types([_finding("not_called", {}), _finding("not_called", {})], "pl")
+
+    assert [kind.label for kind in counted] == ["Agenci 2"]

@@ -1,5 +1,5 @@
 ---
-source_sha: "05f16f20dea1"
+source_sha: "bd113848191e"
 ---
 
 # Governance { #governance }
@@ -3152,13 +3152,13 @@ fuera.
 Los propietarios y administradores reciben también la parte de la organización:
 sugerencias por tipo en toda la organización, el ahorro total posible y cuántos
 Keep terminan en los próximos siete días. Las sugerencias personales, como la
-vigilancia de otro miembro, se cuentan allí pero no se nombran. Un miembro sin
-nada que revisar no recibe resumen. Un propietario o administrador lo recibe
-cuando la parte de la organización tiene algo.
+vigilancia de otro miembro, quedan fuera: solo ese miembro puede revisarlas. Un
+miembro sin nada que revisar no recibe resumen. Un propietario o administrador
+lo recibe cuando la parte de la organización tiene algo.
 
 Un miembro recibe un resumen por semana de cada organización a la que
-pertenece. El correo está en inglés; la fila del buzón, en el idioma del
-miembro. Desactive cualquiera de los dos canales en **Settings → Notifications
+pertenece, por correo y en el buzón, ambos en el idioma que eligió para la
+consola. Desactive cualquiera de los dos canales en **Settings → Notifications
 → Weekly housekeeping digest**.
 
 ## Lo que nada de esto cubre { #what-none-of-this-covers }

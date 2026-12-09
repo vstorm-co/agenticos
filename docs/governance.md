@@ -2956,11 +2956,12 @@ left out.
 Owners and admins also get the organization's part: suggestions by type across
 the whole organization, the total possible saving, and how many Keeps end in
 the next seven days. Personal suggestions, such as another member's watch, are
-counted there but not named. A member with nothing to review gets no digest.
+left out: they are that member's alone to review. A member with nothing to
+review gets no digest.
 An owner or admin gets one when the organization's part has something in it.
 
-A member gets one digest a week from each organization they belong to. The
-email is in English; the inbox row is in the member's language. Switch either
+A member gets one digest a week from each organization they belong to, by email
+and in the inbox both in the language they chose for the console. Switch either
 channel off at **Settings → Notifications → Weekly housekeeping digest**.
 
 ## What none of this covers
