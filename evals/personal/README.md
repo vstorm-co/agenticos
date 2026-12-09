@@ -1,12 +1,13 @@
 # AgenticOS local evaluations
 
-The three suites contain **222 synthetic multi-turn conversations** in [datasets/](datasets/). Run them from the CLI with the repository's locked dependencies. The runner creates no entries in the platform's Datasets or Evals views.
+The four suites contain **262 synthetic multi-turn conversations** in [datasets/](datasets/). Run them from the CLI with the repository's locked dependencies. The runner creates no entries in the platform's Datasets or Evals views.
 
 | Suite | Cases | Path exercised |
 | --- | ---: | --- |
 | AgenticOS | 122 | Published shipped starter, conversation history, scope, tool routing and arguments, answers |
 | Memory | 50 | Production extraction model, durable facts, corrections, provenance, duplicate intent |
 | Briefing and suggestions | 50 | Production nightly reading model, recurring intent, connected sources and existing or dismissed proposals |
+| Operator | 40 | The operator prompt candidate against platform operations: views, tables, tasks, projects, sharing, apps, archiving, budgets, groups and roles, approvals, connections and the agenda |
 
 The background suites exercise their production instructions and output schemas using synthetic packets. Database-level tests separately cover persistence, supersession and scope, and morning inbox delivery. The morning delivery pass does not call a model.
 
@@ -22,7 +23,7 @@ cd backend
 uv run python -m unittest discover -s ../evals/personal
 ```
 
-Validation checks all three corpora. `--export /tmp/agenticos-personal` writes portable JSONL files locally.
+Validation checks all four corpora. `--export /tmp/agenticos-personal` writes portable JSONL files locally.
 
 ## Run AgenticOS in Docker
 
@@ -102,6 +103,23 @@ The greeting policy cases deliberately replace the earlier strict no-tool `natur
 `table-query-exact` creates a private scratch table with six pending vendors and one approved vendor. The runner substitutes the real table ID into the conversation and checks the equality filter and five-record first page. It archives the table after the case.
 
 `mattermost-room-recall` and `slack-room-recall` simulate two named participants and a previous tool-backed turn. They exercise the production channel history path against persisted synthetic messages and tool records. They require no channel account or external message delivery. The two research follow-up cases cover full-paper reading and source-based vendor pricing.
+
+### The operator prompt candidate
+
+`OPERATOR.md`, beside the starter's `AGENT.md` in `backend/app/core/catalog/agent_templates/general/agenticos/`, is the operator prompt in seven sections: map of the platform, route the ask, reuse before creating, plan across objects and ask once, leave work where it belongs, report what changed, and stay inside the attention budget. No organization receives it yet. It replaces the starter's instructions only after the `operator` suite passes at least 90 % of its cases on two consecutive full runs with the same model.
+
+Run it as an unpublished candidate with `--suite operator --candidate-prompt operator`, alongside the candidate flags described above. Run the same suite without `--candidate-prompt` for the starter's baseline. Each case checks the platform tool a request needs, its key arguments and the tools it must not call; destructive writes stay held by isolation and score on the attempt. The reference criteria cover reuse, one plan before several writes and a receipt, which the optional judge grades.
+
+```sh
+evals/personal/stack.sh run --rm --no-deps -T app sh -c '
+  exec /app/.venv/bin/python /personal-eval/run.py --suite operator \
+    --organization-id "$AGENTICOS_EVAL_ORG_ID" --user-id "$AGENTICOS_EVAL_USER_ID" \
+    --candidate-agent "$AGENTICOS_EVAL_AGENT_ID" --candidate-prompt operator \
+    --model-profile "$AGENTICOS_EVAL_PROFILE_ID" --max-usd 1
+' > "evals/personal/results/$(date +%F-%H%M%S)-operator.jsonl"
+```
+
+Most cases name synthetic resource IDs, so an empty eval tenant tests routing and an honest unavailable result. Seed matching tables, projects and groups to test successful writes against real state.
 
 ## Background replay
 

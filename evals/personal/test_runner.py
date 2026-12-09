@@ -62,7 +62,7 @@ class TraceTests(unittest.TestCase):
     def test_authored_platform_tools_and_argument_names_exist(self) -> None:
         api = PlatformApi(Starlette(), token=lambda: None, on_refusal=lambda reason: reason)
         tools = {f"agenticos_{tool.name}": tool.function for tool in platform_tools(api)}
-        for scenario in runner.load("agenticos"):
+        for scenario in (*runner.load("agenticos"), *runner.load("operator")):
             for tool_name in scenario.forbidden:
                 if tool_name.startswith("agenticos_"):
                     self.assertIn(tool_name, tools, scenario.id)
@@ -703,6 +703,7 @@ class RuntimeTests(unittest.IsolatedAsyncioTestCase):
             max_usd=None,
             candidate_agent=None,
             candidate_without_browser=False,
+            candidate_prompt="starter",
         )
         scenario = next(item for item in runner.load("agenticos") if item.id == "natural-hello")
         ctx = AuthContext(
@@ -800,6 +801,7 @@ class NativeCandidateTests(unittest.IsolatedAsyncioTestCase):
             user_id=user,
             candidate_agent=agent_id,
             candidate_without_browser=False,
+            candidate_prompt="starter",
             model_profile=profile_id,
             max_usd=None,
         )
@@ -854,10 +856,27 @@ class NativeCandidateTests(unittest.IsolatedAsyncioTestCase):
             self.assertIsInstance(
                 evaluate.await_args.kwargs["candidate"], runner.UnpublishedCandidate
             )
+            args.candidate_prompt = "operator"
+            self.assertEqual(await runner.run_agenticos(args, []), 0)
+            operator = evaluate.await_args.kwargs["candidate"].spec.instructions
+            self.assertNotEqual(operator, candidate.spec.instructions)
+            self.assertEqual(
+                [line for line in operator.splitlines() if line.startswith("## ")],
+                [
+                    "## Map of the platform",
+                    "## Route the ask",
+                    "## Reuse before creating",
+                    "## Plan across objects, ask once",
+                    "## Leave work where it belongs",
+                    "## Report what changed",
+                    "## Stay inside the attention budget",
+                ],
+            )
+            args.candidate_prompt = "starter"
             validate.side_effect = RuntimeError("candidate access refused")
             with self.assertRaisesRegex(RuntimeError, "access refused"):
                 await runner.run_agenticos(args, [])
-            self.assertEqual(evaluate.await_count, 1)
+            self.assertEqual(evaluate.await_count, 2)
             managed.assert_not_awaited()
             review.assert_not_awaited()
             save.assert_not_awaited()

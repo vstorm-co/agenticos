@@ -84,9 +84,12 @@ from app.services.transcript import RecordedToolCall
 from app.services.virtual_tables.facade import VirtualTableService
 
 DATASETS = Path(__file__).resolve().parent / "datasets"
-Suite = Literal["memory", "briefing", "agenticos"]
-SUITES: tuple[Suite, ...] = ("memory", "briefing", "agenticos")
-CASE_COUNTS: dict[Suite, int] = {"memory": 50, "briefing": 50, "agenticos": 122}
+Suite = Literal["memory", "briefing", "agenticos", "operator"]
+SUITES: tuple[Suite, ...] = ("memory", "briefing", "agenticos", "operator")
+RUNTIME_SUITES: tuple[Suite, ...] = ("agenticos", "operator")
+CASE_COUNTS: dict[Suite, int] = {"memory": 50, "briefing": 50, "agenticos": 122, "operator": 40}
+# The operator prompt waits beside the starter until the operator suite passes it.
+CANDIDATE_PROMPTS = {"starter": "AGENT.md", "operator": "OPERATOR.md"}
 CHANNEL_REPLAYS = {
     "mattermost-room-recall": RunSurface.MATTERMOST,
     "slack-room-recall": RunSurface.SLACK,
@@ -924,7 +927,18 @@ async def run_agenticos(args: argparse.Namespace, scenarios: list[Scenario]) -> 
             template = agent_templates.get("general/agenticos")
             if template is None:
                 raise SystemExit("The bundled AgenticOS starter is unavailable.")
-            candidate_spec = spec.model_copy(update={"instructions": template.instructions})
+            instructions = (
+                template.instructions
+                if args.candidate_prompt == "starter"
+                else (
+                    agent_templates.TEMPLATES_ROOT
+                    / "general/agenticos"
+                    / CANDIDATE_PROMPTS[args.candidate_prompt]
+                )
+                .read_text()
+                .strip()
+            )
+            candidate_spec = spec.model_copy(update={"instructions": instructions})
             if args.candidate_without_browser:
                 omitted_capabilities = tuple(
                     binding.id
@@ -1464,6 +1478,12 @@ def main() -> int:
         help="Use this published agent's bindings with bundled starter instructions, without updating or publishing it.",
     )
     parser.add_argument(
+        "--candidate-prompt",
+        choices=tuple(CANDIDATE_PROMPTS),
+        default="starter",
+        help="Bundled instructions for --candidate-agent: the shipped starter or the operator prompt.",
+    )
+    parser.add_argument(
         "--candidate-without-browser",
         action="store_true",
         help="QA-only: omit browser_use from an unpublished candidate; record the binding difference.",
@@ -1512,9 +1532,11 @@ def main() -> int:
     if args.api_url or args.agent_id:
         parser.error("--api-url and --agent-id are reserved for live probes")
     runtime = args.organization_id is not None or args.user_id is not None
-    if runtime and (args.suite != "agenticos" or not args.organization_id or not args.user_id):
+    if runtime and (
+        args.suite not in RUNTIME_SUITES or not args.organization_id or not args.user_id
+    ):
         parser.error(
-            "The AgenticOS runtime requires --suite agenticos, --organization-id and --user-id"
+            "The AgenticOS runtime requires --suite agenticos or operator, --organization-id and --user-id"
         )
     if runtime and args.model:
         parser.error("Use --model-profile to override the AgenticOS model")
@@ -1522,6 +1544,8 @@ def main() -> int:
         not runtime or not args.max_usd.is_finite() or args.max_usd <= 0
     ):
         parser.error("--max-usd requires the AgenticOS runtime and a finite positive amount")
+    if args.candidate_prompt != "starter" and not args.candidate_agent:
+        parser.error("--candidate-prompt requires --candidate-agent")
     if args.candidate_without_browser and not args.candidate_agent:
         parser.error("--candidate-without-browser requires --candidate-agent")
     if args.candidate_agent and not runtime:
