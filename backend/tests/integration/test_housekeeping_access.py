@@ -566,6 +566,24 @@ class TestUnreferencedSecrets:
         ]
         assert early.id not in {item.resource_id for item in listed.items}
 
+    async def test_its_threshold_moves_and_it_can_be_switched_off(
+        self, db: AsyncSession, tenant: Tenant
+    ) -> None:
+        secret = await _secret(tenant, created_days=20)
+        service = HousekeepingService(db)
+        await service.update_settings(
+            tenant.owner, HousekeepingSettingsUpdate.model_validate({"secret": {"days": 14}})
+        )
+        await service.compute(tenant.org.id, now=NOW)
+        assert await _open(db, tenant.org) == {("secret", secret.id, "secret_unreferenced")}
+
+        await service.update_settings(
+            tenant.owner, HousekeepingSettingsUpdate.model_validate({"secret": {"enabled": False}})
+        )
+        await service.compute(tenant.org.id, now=NOW)
+
+        assert await _open(db, tenant.org) == set()
+
     @pytest.mark.parametrize(
         "where",
         [

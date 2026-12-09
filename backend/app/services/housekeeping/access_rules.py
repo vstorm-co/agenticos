@@ -8,9 +8,6 @@ from app.db.models.resource_grant import Visibility
 from app.repositories import api_key_repo, secret_references_repo
 from app.services.housekeeping.rules import Candidate, RuleInput, age_params
 
-SECRET_MIN_AGE = timedelta(days=30)
-"""A secret younger than this is not offered: it may be waiting for what it was made for."""
-
 
 class ApiKeyUnused:
     """A working key unused past the threshold, or never used past its own → suggest revoking.
@@ -50,9 +47,9 @@ class ApiKeyUnused:
 
 
 class SecretUnreferenced:
-    """A secret older than 30 days that nothing refers to → suggest deleting it.
+    """A secret older than the threshold that nothing refers to → suggest deleting it.
 
-    No use of a secret is recorded, so this is about references only: a secret
+    A younger one may still be waiting for what it was made for. No use of a secret is recorded, so this is about references only: a secret
     something binds, or that a run was once paid with, is never offered. A private
     secret's finding goes to its owner.
     """
@@ -61,10 +58,13 @@ class SecretUnreferenced:
     money_params: tuple[str, ...] = ()
 
     async def candidates(self, rule_input: RuleInput) -> list[Candidate]:
+        threshold = rule_input.settings.secret
+        if not threshold.enabled:
+            return []
         secrets = await secret_references_repo.unreferenced(
             rule_input.db,
             organization_id=rule_input.organization_id,
-            created_before=rule_input.now - SECRET_MIN_AGE,
+            created_before=rule_input.now - timedelta(days=threshold.days),
         )
         return [
             Candidate(
