@@ -1,5 +1,5 @@
 ---
-source_sha: "bd113848191e"
+source_sha: "e83e31f802c2"
 ---
 
 # Governance { #governance }
@@ -3306,7 +3306,7 @@ Verbundene KI-Clients bekommen dieselben Tools ([MCP](mcp.md#agenticos-as-an-mcp
 
 Die Karte **Aufräumen**, im Band Needs attention des Dashboards und für jedes
 Mitglied verfügbar, zählt die Vorschläge zu Agents, Workflows, Routinen,
-Beobachtungen, Wissensdatenbanken, Skills, Forks, MCP-Servern, Kanal-Bots, Eval-Suites und Modellen, die Sie sehen dürfen, nach Art, mit dem
+Beobachtungen, Wissensdatenbanken, Skills, Forks, MCP-Servern, Kanal-Bots, API-Schlüsseln, Vault-Schlüsseln, Eval-Suites und Modellen, die Sie sehen dürfen, nach Art, mit dem
 monatlichen Betrag, den sie sparen würden, wenn Ihnen Beträge angezeigt werden.
 Sie nennt die drei, die sich zuerst lohnen: einen je Ressource, die größte
 Ersparnis zuerst und den ältesten, wo Beträge verborgen oder gleich sind.
@@ -3319,8 +3319,8 @@ führt zu seinem Model-Panel. Gibt es nichts zu prüfen, nimmt die Karte keinen
 Platz auf der Seite ein; **Customize** und der Katalog zeigen sie weiterhin.
 
 Der erste Vorschlag, der Sie erreicht, kommt mit einer einzeiligen Erklärung.
-**Verstanden** blendet sie dauerhaft aus, für Sie in dieser Organisation, auf
-jedem Gerät.
+Sie steht nur bei diesem Besuch da, und **Verstanden** blendet sie sofort aus;
+so oder so kommt sie für Sie in dieser Organisation auf keinem Gerät wieder.
 
 ### Wöchentliche Übersicht { #housekeeping-digest }
 

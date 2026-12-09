@@ -1,5 +1,5 @@
 ---
-source_sha: "bd113848191e"
+source_sha: "e83e31f802c2"
 ---
 
 # Governance { #governance }
@@ -3091,7 +3091,7 @@ klienci AI dostają te same narzędzia ([MCP](mcp.md#agenticos-as-an-mcp-server)
 
 Karta **Porządki**, w pasie Needs attention dashboardu i dostępna dla każdego
 członka, liczy według rodzaju podpowiedzi dotyczące agentów, workflowów,
-routine'ów, obserwacji, baz wiedzy, skilli, forków, serwerów MCP, botów kanałów, suit ewaluacji i modeli, które możesz zobaczyć, z miesięczną kwotą,
+routine'ów, obserwacji, baz wiedzy, skilli, forków, serwerów MCP, botów kanałów, kluczy API, kluczy vaulta, suit ewaluacji i modeli, które możesz zobaczyć, z miesięczną kwotą,
 jaką by oszczędziły, gdy kwoty są dla Ciebie widoczne. Wymienia trzy, którymi
 warto zająć się najpierw: jedną na zasób, największą oszczędność najpierw, a
 najstarszą, gdy kwoty są ukryte lub równe.
@@ -3104,8 +3104,8 @@ nic do przejrzenia, karta nie zajmuje miejsca na stronie; **Customize** i
 katalog nadal ją pokazują.
 
 Pierwsza podpowiedź, która do Ciebie trafi, ma jednozdaniowe wyjaśnienie.
-**Rozumiem** ukrywa je na dobre - dla Ciebie w tej organizacji, na każdym
-urządzeniu.
+Widać je tylko podczas tej wizyty, a **Rozumiem** ukrywa je od razu; tak czy
+inaczej nie wraca do Ciebie w tej organizacji, na żadnym urządzeniu.
 
 ### Cotygodniowe podsumowanie { #housekeeping-digest }
 

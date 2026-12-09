@@ -1,5 +1,5 @@
 ---
-source_sha: "3985b80e7b90"
+source_sha: "c8e103fbcce2"
 ---
 
 # Funktionen { #features }
@@ -217,6 +217,17 @@ entschiedene Approval wird abgelehnt — was selbstverständlich klingt, bis man
 Race Condition gesehen hat, die es nötig macht.
 
 [Governance →](governance.md)
+
+## Aufräumen, das nur vorschlägt { #housekeeping-that-only-suggests }
+
+Jede Nacht sucht die Plattform Agents, Routinen, Wissensdatenbanken, Skills,
+Schlüssel und den Rest, die niemand mehr nutzt, und listet sie unter **Zu
+prüfen** auf ihrer eigenen Seite und auf dem Dashboard, mit dem, was ihre
+Archivierung sparen würde. Nichts wird archiviert oder gelöscht, bevor eine
+Person es tut; **Behalten** sagt, dass eine Ressource gebraucht wird, und eine
+wöchentliche Übersicht sagt jedem Mitglied, was es prüfen sollte.
+
+[Aufräumen →](governance.md#housekeeping)
 
 ## Permissions in Code, Rollen daraus zusammengesetzt { #permissions-in-code-roles-composed-from-them }
 

@@ -2930,7 +2930,7 @@ Connected AI clients get the same tools ([MCP](mcp.md#agenticos-as-an-mcp-server
 
 The **Housekeeping** card, in the dashboard's Needs attention band and open to
 every member, counts the agent, workflow, routine, watch, knowledge base, skill,
-fork, MCP server, channel bot, eval suite and model suggestions you may see, by type, with the monthly amount they would
+fork, MCP server, channel bot, API key, vault key, eval suite and model suggestions you may see, by type, with the monthly amount they would
 save when amounts are shown to you. It lists the three worth acting on first:
 one per resource, the largest saving first and the oldest where amounts are
 hidden or equal.
@@ -2940,8 +2940,9 @@ nobody uses - the same confirmation as the Agents page - and **Open** on the
 rest. **Open** on an agent on a costly model goes to its Model panel. With nothing to review the card takes no space on the page; **Customize**
 and the catalog still show it.
 
-The first suggestion that reaches you comes with a one-line explanation. **Got
-it** hides it for good, for you in this organization, on every device.
+The first suggestion that reaches you comes with a one-line explanation. It
+shows for that visit only, and **Got it** hides it at once; either way it does
+not come back for you in this organization, on any device.
 
 ### Weekly digest { #housekeeping-digest }
 

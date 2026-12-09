@@ -1,5 +1,5 @@
 ---
-source_sha: "bd113848191e"
+source_sha: "e83e31f802c2"
 ---
 
 # Governance { #governance }
@@ -3124,7 +3124,7 @@ recurso. Los clientes de IA conectados reciben las mismas herramientas
 La tarjeta **Housekeeping**, en la banda Needs attention del dashboard y
 disponible para todo miembro, cuenta por tipo las sugerencias sobre agents,
 workflows, rutinas, vigilancias, bases de conocimiento, skills, forks,
-servidores MCP, bots de canal, suites de evaluación y modelos que puede ver, con el
+servidores MCP, bots de canal, claves de API, claves del vault, suites de evaluación y modelos que puede ver, con el
 importe mensual que ahorrarían cuando se le muestran importes. Lista las tres
 que conviene atender primero: una por recurso, el mayor ahorro primero y la más
 antigua donde los importes están ocultos o empatan.
@@ -3135,8 +3135,9 @@ la página Agents - y **Open** en el resto. **Open** en un agent en un modelo
 caro lleva a su panel Model. Sin nada que revisar, la tarjeta no
 ocupa espacio en la página; **Customize** y el catálogo la siguen mostrando.
 
-La primera sugerencia que le llega trae una explicación de una línea. **Got
-it** la oculta para siempre, para usted en esta organización, en cualquier
+La primera sugerencia que le llega trae una explicación de una línea. Se
+muestra solo durante esa visita, y **Got it** la oculta al momento; en
+cualquier caso no vuelve para usted en esta organización, en ningún
 dispositivo.
 
 ### Resumen semanal { #housekeeping-digest }

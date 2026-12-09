@@ -1,5 +1,5 @@
 ---
-source_sha: "d22535d61e11"
+source_sha: "4fd7b3a8633c"
 ---
 
 # Glosario { #glossary }
@@ -81,6 +81,10 @@ tal como se ven en pantalla.
 | Guardrails | Comprobaciones que redactan o bloquean lo que pasa por un run | `guardrails` |
 | Vault | Donde se guardan claves y tokens, sellados y nunca más mostrados | `secret` |
 | Ayudantes de evaluación | Procesos de calificación, generación y mejora definidos en código y configurados en el dataset | `scoring.judge`, `helper_settings` |
+| Housekeeping | La revisión nocturna de lo que ya nadie usa: sugiere archivarlo, o eliminar lo que lleva mucho tiempo archivado; una persona decide cada sugerencia | `/housekeeping` |
+| To review | El filtro de cada lista que muestra lo que sugiere housekeeping | `?show=review` |
+| Keep | Un registro de que un recurso hace falta, para que housekeeping no lo sugiera mientras dure | `housekeeping_keep` |
+| Remind me later | Oculta una sugerencia solo para usted, durante una semana o un mes | `snoozed_until` |
 
 ## Cómo se prueba { #how-it-is-tested }
 

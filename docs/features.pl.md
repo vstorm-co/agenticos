@@ -1,5 +1,5 @@
 ---
-source_sha: "3985b80e7b90"
+source_sha: "c8e103fbcce2"
 ---
 
 # Funkcje { #features }
@@ -209,6 +209,17 @@ odrzucana — co brzmi oczywiście, dopóki nie zobaczy się wyścigu, który cz
 koniecznym.
 
 [Nadzór →](governance.md)
+
+## Porządki, które tylko podpowiadają { #housekeeping-that-only-suggests }
+
+Co noc platforma szuka agentów, routine'ów, baz wiedzy, skilli, kluczy i
+reszty, których nikt już nie używa, i wymienia je w **Do przejrzenia** na ich
+własnej stronie i na dashboardzie, razem z tym, ile oszczędziłaby archiwizacja.
+Nic nie jest archiwizowane ani usuwane, dopóki nie zrobi tego człowiek;
+**Zachowaj** mówi, że zasób jest potrzebny, a cotygodniowe podsumowanie mówi
+każdemu członkowi, co ma do przejrzenia.
+
+[Porządki →](governance.md#housekeeping)
 
 ## Uprawnienia w kodzie, role złożone z nich { #permissions-in-code-roles-composed-from-them }
 
