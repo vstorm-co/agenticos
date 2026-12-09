@@ -2038,6 +2038,38 @@
         "rows": "Satırlar",
         "sum": "Toplam",
         "limits": "Sütun başına en fazla kart"
+      },
+      "sprint": {
+        "title": "Sprint",
+        "noneRunning": "Bugün devam eden sprint yok",
+        "nextStarts": "Sıradaki: {name}, {date} tarihinde başlıyor",
+        "dayOf": "{days} günün {day}. günü",
+        "dates": "{start} – {end}",
+        "pointsDone": "{total} puanın {done} kadarı tamam",
+        "recordsDone": "{total} kaydın {done} kadarı tamam",
+        "burndown": "Burndown, {remaining} kaldı",
+        "people": "Kişiye göre iş",
+        "unassigned": "Atanmamış",
+        "someone": "Eski bir üye",
+        "capped": "İlk 500 kaydı sayar",
+        "loadFailed": "Sprint okunamadı. Pano tüm kayıtları gösteriyor.",
+        "complete": "Sprinti tamamla",
+        "completeTitle": "{name} tamamlansın mı?",
+        "completeDescription": "{count, plural, one {Bitmemiş # kayıt} other {Bitmemiş # kayıt}} bu sprintten çıkarılır. Siz panoyu açtıktan sonra değiştirilen bir kayıt yerinde kalır.",
+        "moveTo": "Taşınacak yer",
+        "backlog": "Backlog",
+        "completed": "{count, plural, one {# kayıt taşındı} other {# kayıt taşındı}}",
+        "someStayed": "{count, plural, one {# kayıt siz panoyu açtıktan sonra değişti ve yerinde kaldı. Taşımak için sprinti yeniden tamamlayın.} other {# kayıt siz panoyu açtıktan sonra değişti ve yerinde kaldı. Taşımak için sprinti yeniden tamamlayın.}}",
+        "settings": {
+          "title": "Sprintler",
+          "link": "Sprint sütunu",
+          "start": "Başlangıç",
+          "end": "Bitiş",
+          "done": "Tamamlandı sütunları",
+          "assignee": "Kişi",
+          "off": "Sprint yok",
+          "noLink": "Önce bir sprint tablosuna bağlanan bir sütun ekleyin."
+        }
       }
     },
     "calendar": {
@@ -4164,6 +4196,12 @@
           "blank": {
             "name": "Boş tablo",
             "hint": "Sütunlardan başla"
+          },
+          "sprint": {
+            "name": "Sprintler",
+            "hint": "Backlog, pano ve burndown",
+            "tableName": "Backlog",
+            "sprintsName": "Sprintler"
           }
         },
         "column": {

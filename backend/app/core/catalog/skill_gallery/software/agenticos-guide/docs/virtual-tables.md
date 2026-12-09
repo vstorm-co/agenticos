@@ -76,6 +76,13 @@ the first one the default; a name already taken gets the next number. A roadmap'
 **At risk** status is yellow, which a timeline marks. **Task board** opens your own
 board instead of making another, and **Blank table** opens the column dialog.
 
+**Sprints** makes two tables: a backlog, whose records get a numbered **Key** and
+carry points, an epic, a person, an agent, dates and a rank, and a table of sprints
+with their start and end, which the backlog's **Sprint** column links to. The second
+takes the name the console gives it in your language, numbered when taken. The
+backlog opens on its **Sprint board**, which runs in sprints, beside **Backlog**
+(records in no sprint), **By person**, **Timeline** and **All work**.
+
 **Pinned** keeps up to twelve tables at the top, each with a small live preview in
 the shape of its default view: a board's first lanes, this week of a calendar, or
 the latest records. Pins are yours alone and grant nothing: a table you lose access
@@ -748,6 +755,28 @@ per lane and row. A column that does not fit is refused when the view is saved;
 one archived or retyped since, or a limit on a lane that no longer exists, is
 dropped when the view is read.
 
+`kanban.sprint` runs a board in sprints: `link_field` (a live `link` column of
+this table, to the table holding the sprints), `start_field` and `end_field` (that
+table's live `date` columns, checked against it as the caller when the view is
+saved), `done_lanes` (one to twenty `group_by` options whose records count as done)
+and an optional `assignee_field` (a live `user` column). Its points are
+`card_sum_field`; without one, each record counts as one. Reading the view drops
+the block once its link column or every done lane is gone.
+
+`GET /tables/{id}/views/{view_id}/sprint?on=&time_zone=` reads the sprint running
+on the day `on`, the latest started when several overlap, with the day of the sprint,
+points done and in all, each person's share, the records not done with their
+revisions, and a burndown with a point per day to `on`, each day ending at midnight
+in `time_zone`. The burndown comes from the records' status history, with the
+sprint's records and points as they are now. `sprint` is `null` when none runs;
+`next_sprint` is the first to start after it. It reads up to 500 records.
+
+`POST /tables/{id}/views/{view_id}/sprint/complete` with `sprint_id`, `move_to` (a
+sprint, or `null` for the backlog) and `records` (each `record_id` and its
+`expected_revision`) needs `tables:edit`. It writes each record on its own, so one
+changed since stays, comes back in `failed` with `revision_conflict` (or
+`not_in_sprint`, `not_found` or `refused`), and the rest still move.
+
 `calendar` is required for a calendar view: `date_field` (a live `date` or `datetime`
 column), optional `end_field` of the same type, `title_field` and `color_by` (a
 `single_select` column), `mode` (`month`, `week` or `day`) and up to eight `layers`
@@ -842,6 +871,15 @@ record's revision, with the same conflict notice as a move between lanes. A boar
 with rows reads up to 500 records at once, so its counts and sums cover the whole
 board; a lane past its limit is marked, and nothing stops the move. A card names
 an agent it is assigned to that is working for you, or waits on you, with its step.
+
+A board run in sprints shows the running sprint above its lanes, with its day,
+points done, burndown and each person's share, and lists only that sprint's
+records; with none running it says when the next one starts and lists every record.
+**Complete sprint** moves what is not done to the next sprint or to the backlog,
+and says how many records someone changed since you opened the board, which stay
+where they are. **View settings** chooses the sprint column, the sprints' date
+columns, the done lanes and the person column; a board has no sprints until each
+of the first three is chosen.
 
 Kanban lanes load 25 cards at a time. **Load more** retains existing cards; a failed page offers **Retry**. Changing the grouping can be saved into the active view. Reading a private view after another member retypes its columns removes incompatible filters, sorting and grouping from the returned configuration without rewriting its owner's stored view. A page query that would lose a filter requires renewed consent.
 

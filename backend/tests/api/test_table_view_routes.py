@@ -24,6 +24,9 @@ from app.schemas.table_view import (
     AgendaRead,
     CalendarLayerRead,
     CalendarRead,
+    SprintCompleteResult,
+    SprintMoveFailure,
+    SprintRead,
     TableViewList,
     TableViewRead,
     TimelineRead,
@@ -68,6 +71,33 @@ def service() -> MagicMock:
             return_value=AgendaRead(
                 tasks=CalendarLayerRead(key="tasks", kind="my_tasks", label="", available=True),
                 runs=CalendarLayerRead(key="runs", kind="agent_runs", label="", available=False),
+            )
+        ),
+        read_sprint=AsyncMock(
+            return_value=SprintRead(
+                view_id=_VIEW,
+                sprint=None,
+                next_sprint=None,
+                day=None,
+                days=None,
+                unit="records",
+                total=0,
+                done=0,
+                records=0,
+                open_records=[],
+                burndown=[],
+                assignees=[],
+                capped=False,
+            )
+        ),
+        complete_sprint=AsyncMock(
+            return_value=SprintCompleteResult(
+                moved=[],
+                failed=[
+                    SprintMoveFailure(
+                        record_id=_VIEW, code="revision_conflict", message="Changed since"
+                    )
+                ],
             )
         ),
         read_timeline=AsyncMock(
@@ -261,3 +291,44 @@ async def test_an_agenda_reads_the_caller_s_range(client, service):
     kwargs = service.read_agenda.await_args.kwargs
     assert kwargs["start"].isoformat() == "2026-12-09T00:00:00+01:00"
     assert kwargs["end"].isoformat() == "2026-12-10T00:00:00+01:00"
+
+
+async def test_a_sprint_reads_its_day_in_the_caller_s_time_zone(client, service):
+    async with client() as http:
+        answer = await http.get(
+            _url(f"/{_VIEW}/sprint"), params={"on": "2026-12-09", "time_zone": "Europe/Warsaw"}
+        )
+        defaulted = await http.get(_url(f"/{_VIEW}/sprint"), params={"on": "2026-12-09"})
+        missing = await http.get(_url(f"/{_VIEW}/sprint"))
+
+    assert answer.status_code == 200
+    assert answer.json()["sprint"] is None
+    kwargs = service.read_sprint.await_args_list[0].kwargs
+    assert kwargs["on"].isoformat() == "2026-12-09"
+    assert kwargs["time_zone"] == "Europe/Warsaw"
+    assert defaulted.status_code == 200
+    assert service.read_sprint.await_args_list[1].kwargs["time_zone"] == "UTC"
+    assert missing.status_code == 422
+
+
+async def test_completing_a_sprint_answers_what_moved_and_what_stayed(client, service):
+    record = uuid.uuid4()
+    async with client() as http:
+        answer = await http.post(
+            _url(f"/{_VIEW}/sprint/complete"),
+            json={
+                "sprint_id": str(uuid.uuid4()),
+                "move_to": None,
+                "records": [{"record_id": str(record), "expected_revision": 3}],
+            },
+        )
+        empty = await http.post(
+            _url(f"/{_VIEW}/sprint/complete"),
+            json={"sprint_id": str(uuid.uuid4()), "move_to": None, "records": []},
+        )
+
+    assert answer.status_code == 200
+    assert answer.json()["failed"][0]["code"] == "revision_conflict"
+    sent = service.complete_sprint.await_args.args[3]
+    assert sent.records[0].record_id == record and sent.move_to is None
+    assert empty.status_code == 422

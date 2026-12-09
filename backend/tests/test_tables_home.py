@@ -102,20 +102,33 @@ async def test_my_own_table_and_board_are_mine_and_an_agent_s_board_names_the_ag
 @pytest.mark.parametrize("template", sorted(_TEMPLATES))
 def test_a_template_s_views_name_only_its_own_columns(template) -> None:
     chosen = _TEMPLATES[template]
-    labels = [column.label for column in chosen.columns]
+    companion = chosen.companion.columns if chosen.companion is not None else []
+    labels = [column.label for column in [*chosen.columns, *companion]]
     assert len(labels) == len(set(labels))
     ids = {label: uuid.uuid4() for label in labels}
+    for column in [*chosen.columns, *companion]:
+        ids.update({f"{column.label}/{option.label}": uuid.uuid4() for option in column.options})
     views = chosen.views(ids)
     assert tuple(view.kind for view in views) == chosen.view_kinds
     named: set[object] = set()
     for view in views:
         named.add(view.config.group_by)
-        for config in (view.config.calendar, view.config.timeline):
+        named.update(clause.column_id for clause in view.config.filters)
+        kanban = view.config.kanban
+        sprint = kanban.sprint if kanban is not None else None
+        for config in (view.config.calendar, view.config.timeline, kanban, sprint):
             if config is not None:
-                named.update(
-                    value for value in config.model_dump().values() if not isinstance(value, list)
-                )
+                for value in config.model_dump().values():
+                    if isinstance(value, list):
+                        named.update(value)
+                    elif not isinstance(value, dict):
+                        named.add(value)
     assert {value for value in named if isinstance(value, uuid.UUID)} <= set(ids.values())
+    if chosen.companion is not None:
+        mine = {label: ids[label] for label in labels}
+        assert tuple(view.kind for view in chosen.companion.views(mine)) == (
+            chosen.companion.view_kinds
+        )
 
 
 def test_the_template_list_says_what_each_makes() -> None:
@@ -126,6 +139,14 @@ def test_the_template_list_says_what_each_makes() -> None:
         "multi_select",
         "rich_text",
     ]
+    assert listed["note"].companion is None
+    sprints = listed["sprint"].companion
+    assert sprints is not None and sprints.name_suffix == "sprints"
+    assert [column.label for column in sprints.columns][:3] == [
+        "Name",
+        "Sprint start",
+        "Sprint end",
+    ]
 
 
 async def test_a_template_saves_its_views_on_the_new_columns_and_defaults_to_the_first():
@@ -134,7 +155,8 @@ async def test_a_template_saves_its_views_on_the_new_columns_and_defaults_to_the
 
     service = TableTemplateService(MagicMock())
     columns = [
-        SimpleNamespace(label=column.label, id=uuid.uuid4()) for column in _TEMPLATES["crm"].columns
+        SimpleNamespace(label=column.label, id=uuid.uuid4(), options=[])
+        for column in _TEMPLATES["crm"].columns
     ]
     table = SimpleNamespace(id=uuid.uuid4(), columns=columns)
     first, second = SimpleNamespace(id=uuid.uuid4()), SimpleNamespace(id=uuid.uuid4())
@@ -154,6 +176,87 @@ async def test_a_template_saves_its_views_on_the_new_columns_and_defaults_to_the
     stage = next(column.id for column in columns if column.label == "Stage")
     assert service.views.create_view.await_args_list[0].args[2].config.group_by == stage
     assert service.tables.update_table.await_args.args[2].default_view_id == first.id
+
+
+def _made(columns):
+    """A created table as the template service reads it: ids for its columns and options."""
+    return SimpleNamespace(
+        id=uuid.uuid4(),
+        columns=[
+            SimpleNamespace(
+                label=column.label,
+                id=uuid.uuid4(),
+                options=[
+                    SimpleNamespace(label=option.label, id=uuid.uuid4())
+                    for option in column.options
+                ],
+            )
+            for column in columns
+        ],
+    )
+
+
+def _sprint_service(templates, sprints, work):
+    service = templates.TableTemplateService(MagicMock())
+    service.tables = MagicMock(
+        db="db",
+        create_table=AsyncMock(side_effect=[sprints, work]),
+        update_table=AsyncMock(),
+        describe_table=AsyncMock(return_value="described"),
+    )
+    service.views = MagicMock(
+        create_view=AsyncMock(side_effect=lambda *_: SimpleNamespace(id=uuid.uuid4()))
+    )
+    return service
+
+
+async def test_a_sprint_template_makes_its_sprints_first_under_a_free_name(monkeypatch):
+    from app.schemas.virtual_table import TableCreate
+    from app.services.virtual_tables import templates
+
+    sprints = _made(_TEMPLATES["sprint"].companion.columns)
+    work = _made(_TEMPLATES["sprint"].columns)
+    service = _sprint_service(templates, sprints, work)
+    taken = AsyncMock(side_effect=[object(), object(), None])
+    monkeypatch.setattr(templates.virtual_table_repo, "get_live_table_by_name", taken)
+    ctx = AuthContext(user_id=ME, organization_id=uuid.uuid4(), role="owner")
+
+    assert await service.create(ctx, "sprint", TableCreate(name="Team", template="sprint")) == (
+        "described"
+    )
+
+    first, second = (call.args[1] for call in service.tables.create_table.await_args_list)
+    assert first.name == "Team sprints 3" and first.description is None
+    assert [call.args[1] for call in taken.await_args_list] == [
+        "Team sprints",
+        "Team sprints 2",
+        "Team sprints 3",
+    ]
+    link = next(column for column in second.columns if column.type == "link")
+    assert link.link_table_id == sprints.id
+    board = service.views.create_view.await_args_list[1].args[2]
+    sprint = board.config.kanban.sprint
+    start = next(column.id for column in sprints.columns if column.label == "Sprint start")
+    status = next(column for column in work.columns if column.label == "Status")
+    assert sprint.start_field == start
+    assert sprint.done_lanes == [next(o.id for o in status.options if o.label == "Done")]
+
+
+async def test_a_companion_name_keeps_within_the_label_limit(monkeypatch):
+    from app.services.virtual_tables import templates
+
+    service = templates.TableTemplateService(MagicMock())
+    service.tables = MagicMock(db="db")
+    monkeypatch.setattr(
+        templates.virtual_table_repo, "get_live_table_by_name", AsyncMock(return_value=None)
+    )
+    ctx = AuthContext(user_id=ME, organization_id=uuid.uuid4(), role="owner")
+
+    named = await service._free_name(ctx, templates._named("x" * 64, "sprints"))
+    chosen = await service._free_name(ctx, "y" * 64)
+
+    assert named.endswith(" sprints") and len(named) + len(" 999") <= 64
+    assert chosen == "y" * 60
 
 
 class TestPageSearch:
@@ -208,3 +311,30 @@ class TestPageSearch:
             ("Notes", record, "Acme kickoff")
         ]
         assert pages.has_more is True
+
+
+async def test_a_sprint_template_takes_the_name_the_caller_gives_its_sprints(monkeypatch):
+    from pydantic import ValidationError
+
+    from app.schemas.virtual_table import TableCreate
+    from app.services.virtual_tables import templates
+
+    service = _sprint_service(
+        templates,
+        _made(_TEMPLATES["sprint"].companion.columns),
+        _made(_TEMPLATES["sprint"].columns),
+    )
+    monkeypatch.setattr(
+        templates.virtual_table_repo, "get_live_table_by_name", AsyncMock(return_value=None)
+    )
+    ctx = AuthContext(user_id=ME, organization_id=uuid.uuid4(), role="owner")
+
+    await service.create(
+        ctx, "sprint", TableCreate(name="Zadania", template="sprint", companion_name="Sprinty")
+    )
+
+    first, second = (call.args[1] for call in service.tables.create_table.await_args_list)
+    assert (first.name, first.companion_name) == ("Sprinty", None)
+    assert (second.name, second.companion_name) == ("Zadania", None)
+    with pytest.raises(ValidationError):
+        TableCreate(name="Notes", template="note", companion_name="Sprinty")

@@ -1,5 +1,5 @@
 ---
-source_sha: "17926ea84286"
+source_sha: "c2c5c03d95e7"
 ---
 
 # Virtual Tables { #virtual-tables }
@@ -83,6 +83,14 @@ und geteilten Ansichten mit, die erste als Standard; ein bereits vergebener Name
 bekommt die nächste Nummer. Der Status **At risk** einer Roadmap ist gelb, was eine
 Zeitachse markiert. **Aufgabenboard** öffnet Ihr eigenes Board, statt ein weiteres
 anzulegen, und **Leere Tabelle** öffnet den Spaltendialog.
+
+**Sprints** legt zwei Tabellen an: ein Backlog, dessen Datensätze einen nummerierten
+**Key** erhalten und Punkte, ein Epic, eine Person, einen Agenten, Daten und einen
+Rang tragen, und eine Tabelle der Sprints mit Beginn und Ende, auf die die Spalte
+**Sprint** des Backlogs verweist. Die zweite erhält den Namen, den die Konsole in
+Ihrer Sprache vergibt, nummeriert, wenn er vergeben ist. Das Backlog öffnet sein
+**Sprint board**, das in Sprints läuft, neben **Backlog** (Datensätze ohne Sprint),
+**By person**, **Timeline** und **All work**.
 
 **Angeheftet** hält bis zu zwölf Tabellen oben, jede mit einer kleinen Live-Vorschau
 in der Form ihrer Standardansicht: die ersten Spalten eines Boards, diese Woche eines
@@ -837,6 +845,31 @@ oder `rating`-Spalte) wird pro Spalte und Zeile summiert. Eine unpassende Spalte
 wird beim Speichern abgelehnt; eine seither archivierte oder umgetypte Spalte oder
 ein Limit für eine nicht mehr vorhandene Spalte entfällt beim Lesen der Ansicht.
 
+`kanban.sprint` lässt ein Board in Sprints laufen: `link_field` (eine lebende
+`link`-Spalte dieser Tabelle, zur Tabelle mit den Sprints), `start_field` und
+`end_field` (lebende `date`-Spalten jener Tabelle, beim Speichern der Ansicht als
+Aufrufer gegen sie geprüft), `done_lanes` (eine bis zwanzig `group_by`-Optionen,
+deren Datensätze als erledigt zählen) und optional `assignee_field` (eine lebende
+`user`-Spalte). Die Punkte sind `card_sum_field`; ohne sie zählt jeder Datensatz
+als eins. Beim Lesen entfällt der Block, sobald seine Verweisspalte oder jede
+Erledigt-Spalte fehlt.
+
+`GET /tables/{id}/views/{view_id}/sprint?on=&time_zone=` liest den am Tag `on`
+laufenden Sprint, bei Überschneidung den zuletzt begonnenen, mit dem Tag des
+Sprints, erledigten und allen Punkten, dem Anteil jeder Person, den offenen
+Datensätzen mit ihren Revisionen und einem Burndown mit einem Punkt pro Tag bis
+`on`, wobei jeder Tag um Mitternacht in `time_zone` endet. Der Burndown stammt aus
+dem Statusverlauf der Datensätze, mit Umfang und Punkten des Sprints, wie sie jetzt
+sind. `sprint` ist `null`, wenn keiner läuft; `next_sprint` ist der erste, der
+danach beginnt. Gelesen werden bis zu 500 Datensätze.
+
+`POST /tables/{id}/views/{view_id}/sprint/complete` mit `sprint_id`, `move_to` (ein
+Sprint oder `null` für das Backlog) und `records` (je `record_id` und
+`expected_revision`) erfordert `tables:edit`. Jeder Datensatz wird einzeln
+geschrieben: einer, der seither geändert wurde, bleibt, kommt in `failed` mit
+`revision_conflict` (oder `not_in_sprint`, `not_found`, `refused`) zurück, und die
+übrigen werden trotzdem verschoben.
+
 `calendar` ist Pflicht für eine Kalenderansicht: `date_field` (eine lebende `date`- oder `datetime`-Spalte), optional `end_field`
 desselben Typs, `title_field` und `color_by` (eine `single_select`-Spalte), `mode`
 (`month`, `week` oder `day`) und bis zu acht `layers` (`{"kind": "view", "view_id": ...}`,
@@ -949,6 +982,15 @@ bis zu 500 Datensätze auf einmal, sodass Zähler und Summen das ganze Board abd
 eine Spalte über ihrem Limit wird markiert, ohne das Verschieben zu verhindern. Eine
 Karte zeigt einen zugewiesenen Agenten, der für Sie arbeitet oder auf Sie wartet,
 mit seinem Schritt.
+
+Ein Board in Sprints zeigt über seinen Spalten den laufenden Sprint mit Tag,
+erledigten Punkten, Burndown und dem Anteil jeder Person und listet nur dessen
+Datensätze; läuft keiner, nennt es den Beginn des nächsten und listet alle
+Datensätze. **Sprint abschließen** verschiebt Unerledigtes in den nächsten Sprint
+oder ins Backlog und nennt, wie viele Datensätze jemand geändert hat, seit Sie das
+Board geöffnet haben; diese bleiben, wo sie sind. **Ansichtseinstellungen** wählen
+die Sprint-Spalte, die Datumsspalten der Sprints, die Erledigt-Spalten und die
+Personenspalte; ein Board hat keine Sprints, bis die ersten drei gewählt sind.
 
 Kanban-Spalten laden jeweils 25 Karten. **Weitere laden** behält vorhandene Karten; nach einem Seitenfehler ist ein erneuter Versuch möglich. Eine geänderte Gruppierung kann in der aktiven Ansicht gespeichert werden. Werden Spaltentypen durch ein anderes Mitglied geändert, entfernt das Lesen einer privaten Ansicht inkompatible Filter, Sortierung und Gruppierung aus der Antwort, ohne die gespeicherte Ansicht ihres Eigentümers zu überschreiben. Eine Seitenabfrage, die einen Filter verliert, erfordert erneute Zustimmung.
 

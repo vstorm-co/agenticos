@@ -42,6 +42,7 @@ from app.schemas.table_view import (
     CalendarConfig,
     CalendarViewLayer,
     KanbanConfig,
+    SprintConfig,
     TableViewConfig,
     TableViewCreate,
     TableViewList,
@@ -81,6 +82,11 @@ def _referenced_column_ids(config: dict[str, object]) -> set[UUID]:
         for key in ("swimlane_by", "card_sum_field"):
             if kanban.get(key):
                 ids.add(UUID(str(kanban[key])))
+        sprint = kanban.get("sprint")
+        if isinstance(sprint, dict):
+            for key in ("link_field", "assignee_field"):
+                if sprint.get(key):
+                    ids.add(UUID(str(sprint[key])))
     timeline = config.get("timeline")
     if isinstance(timeline, dict):
         for key in _TIMELINE_FIELDS:
@@ -221,6 +227,38 @@ def _kanban_problem(field: str, column: ColumnDef | None, grouping: ColumnDef | 
     return None
 
 
+def _sprint_problem(field: str, column: ColumnDef | None) -> str | None:
+    """Why `column` cannot be a sprint's `link_field` or `assignee_field`, or None."""
+    if column is None:
+        return "Choose a live column"
+    if field == "link_field" and (column.type != "link" or column.link_table_id is None):
+        return "Choose a live column linking to the table of sprints"
+    if field == "assignee_field" and column.type != "user":
+        return "Choose a live person column"
+    return None
+
+
+def _lanes(grouping: ColumnDef | None) -> set[UUID]:
+    if grouping is None or grouping.type != "single_select":
+        return set()
+    return {option.id for option in grouping.options if not option.archived}
+
+
+def _live_sprint(
+    sprint: SprintConfig | None, live: dict[UUID, ColumnDef], lanes: set[UUID]
+) -> SprintConfig | None:
+    """The sprint block while its link and a done lane remain; what else went is dropped."""
+    if sprint is None or _sprint_problem("link_field", live.get(sprint.link_field)):
+        return None
+    done = [lane for lane in sprint.done_lanes if lane in lanes]
+    if not done:
+        return None
+    assignee = sprint.assignee_field
+    if assignee is not None and _sprint_problem("assignee_field", live.get(assignee)):
+        assignee = None
+    return sprint.model_copy(update={"done_lanes": done, "assignee_field": assignee})
+
+
 def _live_kanban(
     kanban: KanbanConfig | None, live: dict[UUID, ColumnDef], grouping: ColumnDef | None
 ) -> KanbanConfig | None:
@@ -232,10 +270,11 @@ def _live_kanban(
         chosen = getattr(kanban, field)
         if chosen is not None and _kanban_problem(field, live.get(chosen), grouping):
             update[field] = None
-    lanes = {option.id for option in grouping.options if not option.archived} if grouping else set()
+    lanes = _lanes(grouping)
     update["column_limits"] = {
         lane: limit for lane, limit in kanban.column_limits.items() if lane in lanes
     }
+    update["sprint"] = _live_sprint(kanban.sprint, live, lanes)
     return kanban.model_copy(update=update)
 
 
@@ -257,15 +296,36 @@ def check_kanban(config: TableViewConfig, columns: list[ColumnDef]) -> None:
         problem = _kanban_problem(field, live.get(chosen), grouping)
         if problem is not None:
             raise InvalidQueryError(f"config.kanban.{field}", problem)
-    lanes = (
-        {option.id for option in grouping.options if not option.archived}
-        if grouping is not None and grouping.type == "single_select"
-        else set()
-    )
+    lanes = _lanes(grouping)
     if any(lane not in lanes for lane in kanban.column_limits):
         raise InvalidQueryError(
             "config.kanban.column_limits", "A limit names a lane the board does not have"
         )
+    sprint = kanban.sprint
+    if sprint is None:
+        return
+    for field in ("link_field", "assignee_field"):
+        chosen = getattr(sprint, field)
+        if chosen is None:
+            continue
+        problem = _sprint_problem(field, live.get(chosen))
+        if problem is not None:
+            raise InvalidQueryError(f"config.kanban.sprint.{field}", problem)
+    if any(lane not in lanes for lane in sprint.done_lanes):
+        raise InvalidQueryError(
+            "config.kanban.sprint.done_lanes", "A done lane names a lane the board does not have"
+        )
+
+
+def sprint_dates_problem(sprint: SprintConfig, sprint_columns: list[ColumnDef]) -> str | None:
+    """Why the sprints table's start and end columns do not fit, or None when they do."""
+    live = {column.id: column for column in sprint_columns if not column.archived}
+    start, end = live.get(sprint.start_field), live.get(sprint.end_field)
+    if start is None or end is None or start.type != "date" or end.type != "date":
+        return "Choose the live date columns the sprints start and end on"
+    if start.id == end.id:
+        return "Choose different columns for the start and the end"
+    return None
 
 
 _DATE_TYPES = frozenset({"date", "datetime"})
@@ -514,7 +574,9 @@ class TableViewOperations(Operations):
         elif data.kind == "timeline":
             check_timeline(data.config, await self._columns(table), table_id=table_id)
         elif data.kind == "kanban":
-            check_kanban(data.config, await self._columns(table))
+            columns = await self._columns(table)
+            check_kanban(data.config, columns)
+            await self._check_sprint(ctx, data.config, columns)
         if await table_view_repo.get_by_name(
             self.db,
             organization_id=ctx.organization_id,
@@ -629,7 +691,9 @@ class TableViewOperations(Operations):
             elif view.kind == "timeline":
                 check_timeline(data.config, await self._columns(table), table_id=view.table_id)
             elif view.kind == "kanban":
-                check_kanban(data.config, await self._columns(table))
+                columns = await self._columns(table)
+                check_kanban(data.config, columns)
+                await self._check_sprint(ctx, data.config, columns)
             changes["config"] = data.config.model_dump(mode="json")
         if changes:
             try:
@@ -716,6 +780,34 @@ class TableViewOperations(Operations):
             config=config,
             filters_dropped=len(stored.filters) > len(config.filters),
         )
+
+    async def _check_sprint(
+        self, ctx: AuthContext, config: TableViewConfig, columns: list[ColumnDef]
+    ) -> None:
+        """Refuse a sprint block whose dates are not the sprints table's own date columns.
+
+        The sprints table is read as the caller: one they cannot see is refused like a
+        column that does not fit, without saying what it holds.
+        """
+        sprint = config.kanban.sprint if config.kanban is not None else None
+        if sprint is None:
+            return
+        linked = next(
+            (column.link_table_id for column in columns if column.id == sprint.link_field), None
+        )
+        if linked is None:
+            raise InvalidQueryError(
+                "config.kanban.sprint.link_field", "Choose a column linking to the sprints"
+            )
+        try:
+            sprints = await self._load_table(ctx, linked, Perm.TABLES_VIEW)
+        except NotFoundError:
+            raise InvalidQueryError(
+                "config.kanban.sprint.link_field", "You cannot see the table this column links to"
+            ) from None
+        problem = sprint_dates_problem(sprint, await self._columns(sprints))
+        if problem is not None:
+            raise InvalidQueryError("config.kanban.sprint.start_field", problem)
 
     async def _visible_view(self, ctx: AuthContext, table_id: UUID, view_id: UUID) -> TableView:
         view = await table_view_repo.get(

@@ -4607,6 +4607,12 @@
           "blank": {
             "name": "Pusta tabela",
             "hint": "Zacznij od kolumn"
+          },
+          "sprint": {
+            "name": "Sprinty",
+            "hint": "Backlog, tablica i burndown",
+            "tableName": "Backlog",
+            "sprintsName": "Sprinty"
           }
         },
         "column": {
@@ -15227,6 +15233,38 @@
         "rows": "Wiersze",
         "sum": "Suma",
         "limits": "Najwyżej kart w kolumnie"
+      },
+      "sprint": {
+        "title": "Sprint",
+        "noneRunning": "Dziś nie trwa żaden sprint",
+        "nextStarts": "Następny: {name} zaczyna się {date}",
+        "dayOf": "Dzień {day} z {days}",
+        "dates": "{start} – {end}",
+        "pointsDone": "Zrobione {done} z {total} punktów",
+        "recordsDone": "Zrobione {done} z {total} rekordów",
+        "burndown": "Burndown, zostało {remaining}",
+        "people": "Praca według osób",
+        "unassigned": "Nieprzypisane",
+        "someone": "Były członek",
+        "capped": "Liczy pierwsze 500 rekordów",
+        "loadFailed": "Nie udało się odczytać sprintu. Tablica pokazuje wszystkie rekordy.",
+        "complete": "Zakończ sprint",
+        "completeTitle": "Zakończyć {name}?",
+        "completeDescription": "{count, plural, one {# niedokończony rekord zostanie przeniesiony} few {# niedokończone rekordy zostaną przeniesione} many {# niedokończonych rekordów zostanie przeniesionych} other {# niedokończonego rekordu zostanie przeniesione}} poza ten sprint. Rekord zmieniony przez kogoś po otwarciu tablicy zostaje na miejscu.",
+        "moveTo": "Przenieś do",
+        "backlog": "Backlog",
+        "completed": "{count, plural, one {Przeniesiono # rekord} few {Przeniesiono # rekordy} many {Przeniesiono # rekordów} other {Przeniesiono # rekordu}}",
+        "someStayed": "{count, plural, one {# rekord zmienił się po otwarciu tablicy i został. Zakończ sprint ponownie, żeby go przenieść.} few {# rekordy zmieniły się po otwarciu tablicy i zostały. Zakończ sprint ponownie, żeby je przenieść.} many {# rekordów zmieniło się po otwarciu tablicy i zostało. Zakończ sprint ponownie, żeby je przenieść.} other {# rekordu zmieniło się po otwarciu tablicy i zostało. Zakończ sprint ponownie, żeby je przenieść.}}",
+        "settings": {
+          "title": "Sprinty",
+          "link": "Kolumna sprintu",
+          "start": "Początek",
+          "end": "Koniec",
+          "done": "Kolumny „zrobione”",
+          "assignee": "Osoba",
+          "off": "Bez sprintów",
+          "noLink": "Najpierw dodaj kolumnę powiązaną z tabelą sprintów."
+        }
       }
     },
     "calendar": {

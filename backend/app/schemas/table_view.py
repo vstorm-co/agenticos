@@ -7,7 +7,7 @@ raw record query. `visible_columns: None` means "all live columns", matching how
 the table itself treats an absent column list.
 """
 
-from datetime import datetime
+from datetime import date, datetime
 from typing import Annotated, Literal, Self
 from uuid import UUID
 
@@ -173,6 +173,29 @@ class TimelineConfig(_Request):
 MAX_COLUMN_LIMIT = 999
 
 
+MAX_DONE_LANES = 20
+MAX_SPRINT_RECORDS = 500
+"""The most records one sprint summary reads, and one completion moves."""
+
+
+class SprintConfig(_Request):
+    """A board that runs in sprints: records link to a table of sprints with dates."""
+
+    link_field: UUID = Field(
+        description="A live `link` column of this table, to the table holding the sprints."
+    )
+    start_field: UUID = Field(description="The sprints table's live `date` column they start on.")
+    end_field: UUID = Field(description="Its live `date` column they end on, inclusive.")
+    done_lanes: list[UUID] = Field(
+        min_length=1,
+        max_length=MAX_DONE_LANES,
+        description="The `group_by` options whose records count as done.",
+    )
+    assignee_field: UUID | None = Field(
+        default=None, description="A live `user` column the summary totals each person's work by."
+    )
+
+
 class KanbanConfig(_Request):
     """What a kanban view adds to its lanes. Never changes the data model."""
 
@@ -190,6 +213,12 @@ class KanbanConfig(_Request):
     card_sum_field: UUID | None = Field(
         default=None,
         description="A live `number`, `integer` or `rating` column summed per lane and row.",
+    )
+    sprint: SprintConfig | None = Field(
+        default=None,
+        description="Run the board in sprints: a summary of the current one and a way to "
+        "complete it (`GET .../sprint`, `POST .../sprint/complete`). Its points are "
+        "`card_sum_field`; without one each record counts as one.",
     )
 
 
@@ -364,3 +393,88 @@ class TimelineRead(_Schema):
         description="Records the view matches that have no end, listed without a bar."
     )
     unscheduled_total: int = Field(description="How many records have no end, up to the count cap.")
+
+
+class SprintRef(_Schema):
+    """One sprint: a record of the sprints table, its name and its dates."""
+
+    record_id: UUID
+    name: str
+    start: date
+    end: date
+
+
+class BurndownPoint(_Schema):
+    day: date
+    remaining: float = Field(description="What was not done at the end of the day.")
+    ideal: float = Field(description="What a steady pace would have left by then.")
+
+
+class SprintAssignee(_Schema):
+    user_id: UUID | None = Field(description="`null` for records nobody is assigned to.")
+    total: float
+    done: float
+
+
+class SprintRecord(_Schema):
+    record_id: UUID
+    revision: int
+
+
+class SprintRead(_Schema):
+    """Where the current sprint of a board stands, read for one day in one time zone."""
+
+    view_id: UUID
+    sprint: SprintRef | None = Field(description="The sprint running on the day; `null` if none.")
+    next_sprint: SprintRef | None = Field(
+        description="The first sprint starting after this one ends, or after the day if none runs."
+    )
+    day: int | None = Field(description="Which day of the sprint it is, from 1.")
+    days: int | None = Field(description="How many days the sprint has, both ends included.")
+    unit: Literal["points", "records"]
+    total: float
+    done: float
+    records: int = Field(description="How many records the sprint holds.")
+    open_records: list[SprintRecord] = Field(
+        description="The sprint's records not in a done lane, at the revision read: what "
+        "completing it moves, each only while it is still at that revision."
+    )
+    burndown: list[BurndownPoint] = Field(
+        description="One point per day from the start to the day read, from the records' "
+        "status history; the scope and points are the sprint's as they are now."
+    )
+    assignees: list[SprintAssignee]
+    capped: bool = Field(description="The sprint holds more records than one read covers.")
+
+
+class SprintMove(_Request):
+    record_id: UUID
+    expected_revision: int = Field(ge=1, description="The revision the caller last saw.")
+
+
+class SprintComplete(_Request):
+    sprint_id: UUID = Field(description="The sprint record being completed.")
+    move_to: UUID | None = Field(
+        description="The sprint record unfinished work moves to; `null` returns it to the backlog."
+    )
+    records: list[SprintMove] = Field(min_length=1, max_length=MAX_SPRINT_RECORDS)
+
+
+SprintMoveRefusal = Literal["revision_conflict", "not_found", "not_in_sprint", "refused"]
+
+
+class SprintMoveFailure(_Schema):
+    record_id: UUID
+    code: SprintMoveRefusal = Field(
+        description="`revision_conflict`: changed since the caller read it; `not_found`: gone "
+        "or not theirs to see; `not_in_sprint`: moved out already; `refused`: the write was "
+        "refused, as `message` says."
+    )
+    message: str
+
+
+class SprintCompleteResult(_Schema):
+    """Each record moves on its own: one that changed since it was read stays where it is."""
+
+    moved: list[UUID]
+    failed: list[SprintMoveFailure]

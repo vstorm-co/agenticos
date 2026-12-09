@@ -1251,6 +1251,9 @@ export const qk = {
       ["tables", tableId, "records", "calendar", viewId, range] as const,
     timeline: (tableId: string, viewId: string, range: { from: string; to: string }) =>
       ["tables", tableId, "records", "timeline", viewId, range] as const,
+    // A sprint board's summary: under `recordsAll`, so moving a card refreshes its burndown.
+    sprint: (tableId: string, viewId: string, on: string) =>
+      ["tables", tableId, "records", "sprint", viewId, on] as const,
     // One record, as "reload and reapply" refetches it after a conflict.
     record: (tableId: string, recordId: string) => ["tables", tableId, "record", recordId] as const,
     // What the record page reads beside the record, under it so one invalidation refreshes all.

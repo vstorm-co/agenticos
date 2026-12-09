@@ -278,12 +278,20 @@ class ColumnInput(_Request):
         return data
 
 
-TableTemplateId = Literal["note", "calendar", "roadmap", "crm", "meeting_notes"]
+TableTemplateId = Literal["note", "calendar", "roadmap", "crm", "meeting_notes", "sprint"]
 
 
 class TableTemplateColumn(_Schema):
     label: str
     type: ColumnTypeName
+
+
+class TableTemplateCompanion(_Schema):
+    """A second table a template makes first, for the first one to link to."""
+
+    name_suffix: str = Field(description="Added to the new table's name to name this one.")
+    columns: list[TableTemplateColumn]
+    view_kinds: list[str]
 
 
 class TableTemplateRead(_Schema):
@@ -292,6 +300,9 @@ class TableTemplateRead(_Schema):
     id: TableTemplateId
     columns: list[TableTemplateColumn]
     view_kinds: list[str]
+    companion: TableTemplateCompanion | None = Field(
+        default=None, description="The table of sprints a sprint template also makes."
+    )
 
 
 class TableTemplateList(_Schema):
@@ -306,6 +317,12 @@ class TableCreate(_Request):
     )
     icon: ResourceIconName | None = None
     name: Label = Field(description="Unique among the organization's live tables")
+    companion_name: Label | None = Field(
+        default=None,
+        description="The name of the table a template makes beside this one (`companion` in "
+        "`GET /tables/templates`), numbered from 2 when taken. Without it, this table's name "
+        "and the template's suffix. Only with such a template.",
+    )
     description: Description | None = None
     columns: list[ColumnInput] = Field(default_factory=list, max_length=MAX_COLUMNS)
     visibility: VisibilityName = Field(
@@ -331,6 +348,8 @@ class TableCreate(_Request):
     def _a_template_brings_its_columns(self) -> Self:
         if self.template is not None and self.columns:
             raise ValueError("A table started from a template takes the template's columns")
+        if self.companion_name is not None and self.template != "sprint":
+            raise ValueError("Only a template that makes a second table takes its name")
         return self
 
     @model_validator(mode="after")

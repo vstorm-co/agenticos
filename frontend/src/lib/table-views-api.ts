@@ -3,6 +3,9 @@
 import { apiClient } from "./api-client";
 import type {
   CalendarRead,
+  SprintComplete,
+  SprintCompleteResult,
+  SprintRead,
   TableViewCreate,
   TableViewList,
   TableViewRead,
@@ -65,4 +68,30 @@ export function readTimeline(
     params: range,
     signal,
   });
+}
+
+/** Where a sprint board's sprint running on `on` stands, its days ending in `timeZone`. */
+export function readSprint(
+  tableId: string,
+  viewId: string,
+  on: string,
+  timeZone: string,
+  signal?: AbortSignal,
+): Promise<SprintRead> {
+  return apiClient.get<SprintRead>(`/tables/${tableId}/views/${viewId}/sprint`, {
+    params: { on, time_zone: timeZone },
+    signal,
+  });
+}
+
+/** Move a sprint's unfinished records on, each against the revision it was read at. */
+export function completeSprint(
+  tableId: string,
+  viewId: string,
+  data: SprintComplete,
+): Promise<SprintCompleteResult> {
+  return apiClient.post<SprintCompleteResult>(
+    `/tables/${tableId}/views/${viewId}/sprint/complete`,
+    data,
+  );
 }

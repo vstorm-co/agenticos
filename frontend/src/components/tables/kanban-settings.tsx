@@ -3,8 +3,14 @@
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 
-import { Input, Label } from "@/components/ui";
-import { MAX_COLUMN_LIMIT, type ColumnDef, type KanbanConfig } from "@/types/tables";
+import { Checkbox, Input, Label } from "@/components/ui";
+import { useTable } from "@/hooks/use-tables";
+import {
+  MAX_COLUMN_LIMIT,
+  type ColumnDef,
+  type KanbanConfig,
+  type SprintConfig,
+} from "@/types/tables";
 
 import { ColumnPick } from "./calendar/calendar-settings";
 
@@ -53,6 +59,120 @@ function LimitField({
           if (event.key === "Enter") commit();
         }}
       />
+    </div>
+  );
+}
+
+type SprintDraft = Partial<SprintConfig> & { link_field: string };
+
+function complete(draft: SprintDraft): SprintConfig | null {
+  const { link_field, start_field, end_field, done_lanes, assignee_field } = draft;
+  if (!start_field || !end_field || start_field === end_field || !done_lanes?.length) return null;
+  return { link_field, start_field, end_field, done_lanes, assignee_field: assignee_field ?? null };
+}
+
+/**
+ * Whether the board runs in sprints: the link to its table of sprints, their date
+ * columns and the lanes that count as done. Saved once every part is chosen.
+ */
+function SprintSettings({
+  columns,
+  groupColumn,
+  sprint,
+  onChange,
+}: {
+  columns: ColumnDef[];
+  groupColumn: ColumnDef;
+  sprint: SprintConfig | null;
+  onChange: (next: SprintConfig | null) => void;
+}) {
+  const t = useTranslations("tables.kanban.sprint.settings");
+  const [draft, setDraft] = useState<SprintDraft | null>(sprint);
+  const [seen, setSeen] = useState(sprint);
+  if (seen !== sprint) {
+    setSeen(sprint);
+    setDraft(sprint);
+  }
+  const links = columns.filter((column) => column.type === "link" && column.link_table_id);
+  const link = links.find((column) => column.id === draft?.link_field);
+  const { table: sprints } = useTable(link?.link_table_id ?? null);
+  const dates = (sprints?.columns ?? []).filter(
+    (column) => !column.archived && column.type === "date",
+  );
+  const lanes = groupColumn.options.filter((option) => !option.archived);
+  const update = (next: SprintDraft) => {
+    setDraft(next);
+    const ready = complete(next);
+    if (ready) onChange(ready);
+  };
+  if (links.length === 0) {
+    return <p className="text-muted-foreground text-xs">{t("noLink")}</p>;
+  }
+  return (
+    <div className="flex flex-col gap-2" data-sprint-settings>
+      <p className="text-muted-foreground pt-1 text-xs font-medium">{t("title")}</p>
+      <ColumnPick
+        label={t("link")}
+        value={draft?.link_field ?? null}
+        optional
+        columns={links}
+        onChange={(value) => {
+          if (value === null) {
+            setDraft(null);
+            if (sprint !== null) onChange(null);
+            return;
+          }
+          // The lane furthest right is usually the one where work ends.
+          const last = lanes.at(-1);
+          update({ link_field: value, done_lanes: last ? [last.id] : [] });
+        }}
+      />
+      {draft && (
+        <>
+          <ColumnPick
+            label={t("start")}
+            value={draft.start_field ?? null}
+            columns={dates}
+            onChange={(value) => update({ ...draft, start_field: value ?? undefined })}
+          />
+          <ColumnPick
+            label={t("end")}
+            value={draft.end_field ?? null}
+            columns={dates}
+            onChange={(value) => update({ ...draft, end_field: value ?? undefined })}
+          />
+          <fieldset className="flex flex-col gap-1.5 text-xs">
+            <legend className="text-muted-foreground mb-1">{t("done")}</legend>
+            {lanes.map((option) => {
+              const chosen = draft.done_lanes?.includes(option.id) ?? false;
+              return (
+                <label key={option.id} className="flex items-center gap-2">
+                  <Checkbox
+                    checked={chosen}
+                    onCheckedChange={(checked) =>
+                      update({
+                        ...draft,
+                        done_lanes:
+                          checked === true
+                            ? [...(draft.done_lanes ?? []), option.id]
+                            : (draft.done_lanes ?? []).filter((lane) => lane !== option.id),
+                      })
+                    }
+                  />
+                  {option.label}
+                </label>
+              );
+            })}
+          </fieldset>
+          <ColumnPick
+            label={t("assignee")}
+            value={draft.assignee_field ?? null}
+            optional
+            columns={columns.filter((column) => column.type === "user")}
+            onChange={(value) => update({ ...draft, assignee_field: value })}
+          />
+        </>
+      )}
     </div>
   );
 }
@@ -109,6 +229,12 @@ export function KanbanSettings({
             }}
           />
         ))}
+      <SprintSettings
+        columns={live}
+        groupColumn={groupColumn}
+        sprint={config.sprint ?? null}
+        onChange={(sprint) => onChange({ ...config, sprint })}
+      />
     </div>
   );
 }

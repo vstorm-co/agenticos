@@ -9,6 +9,7 @@ import {
   Handshake,
   ListTodo,
   MessagesSquare,
+  SquareKanban,
   type LucideIcon,
 } from "lucide-react";
 import { toast } from "sonner";
@@ -24,6 +25,7 @@ const TEMPLATE_ICON: Record<TableTemplateId, LucideIcon> = {
   roadmap: ChartGantt,
   crm: Handshake,
   meeting_notes: MessagesSquare,
+  sprint: SquareKanban,
 };
 
 /** Where the task board sits among the templates, as the issue's row orders them. */
@@ -34,6 +36,7 @@ const ORDER: readonly (TableTemplateId | "task_board")[] = [
   "roadmap",
   "crm",
   "meeting_notes",
+  "sprint",
 ];
 
 /** How many numbered names to try before giving the name conflict to the person. */
@@ -46,10 +49,16 @@ const NAME_TRIES = 20;
 export async function createFromTemplate(
   template: TableTemplateId,
   name: string,
+  companionName?: string,
 ): Promise<TableRead> {
   for (let attempt = 1; ; attempt += 1) {
     try {
-      return await createTable({ name: attempt === 1 ? name : `${name} ${attempt}`, template });
+      return await createTable({
+        name: attempt === 1 ? name : `${name} ${attempt}`,
+        template,
+        // The server numbers a taken companion name itself.
+        ...(companionName ? { companion_name: companionName } : {}),
+      });
     } catch (error) {
       if (!(error instanceof ApiError && error.status === 409) || attempt >= NAME_TRIES)
         throw error;
@@ -108,7 +117,15 @@ export function StartWith({
   const start = async (template: TableTemplateId) => {
     setBusy(true);
     try {
-      onCreated(await createFromTemplate(template, t(`templates.${template}.name`)));
+      onCreated(
+        template === "sprint"
+          ? await createFromTemplate(
+              template,
+              t("templates.sprint.tableName"),
+              t("templates.sprint.sprintsName"),
+            )
+          : await createFromTemplate(template, t(`templates.${template}.name`)),
+      );
     } catch (error) {
       toast.error(getErrorMessage(error, tErrors));
     } finally {
@@ -128,7 +145,7 @@ export function StartWith({
       >
         {t("startWith")}
       </h2>
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 2xl:grid-cols-7">
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 2xl:grid-cols-8">
         {ORDER.map((id) => {
           if (id === "task_board") {
             return (

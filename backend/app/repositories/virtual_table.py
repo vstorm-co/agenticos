@@ -1235,6 +1235,54 @@ async def record_history(
     return list((await db.scalars(query)).all())
 
 
+@dataclass(frozen=True)
+class CellChange:
+    """One history row's view of one cell: what it held before and after, `None` when empty."""
+
+    record_id: UUID
+    at: datetime
+    before: str | None
+    after: str | None
+
+
+async def cell_history(
+    db: AsyncSession,
+    *,
+    organization_id: UUID,
+    table_id: UUID,
+    record_ids: Sequence[UUID],
+    column_key: str,
+) -> list[CellChange]:
+    """Every create or update of these records that set the cell, oldest first.
+
+    An update names only the cells it changed, and one absent from a side was empty
+    there; a create holds the whole record.
+    """
+    if not record_ids:
+        return []
+    history = VirtualTableRecordHistory
+    query = (
+        select(
+            history.record_id,
+            history.created_at,
+            history.before[column_key].astext,
+            history.after[column_key].astext,
+        )
+        .where(
+            history.organization_id == organization_id,
+            history.table_id == table_id,
+            history.record_id.in_(record_ids),
+            history.operation.in_(("create", "update")),
+            or_(history.after.has_key(column_key), history.before.has_key(column_key)),
+        )
+        .order_by(history.created_at, history.record_id, history.revision)
+    )
+    return [
+        CellChange(record_id=record_id, at=at, before=before, after=after)
+        for record_id, at, before, after in (await db.execute(query)).all()
+    ]
+
+
 async def add_history_rows(
     db: AsyncSession,
     *,

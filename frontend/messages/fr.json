@@ -9437,6 +9437,12 @@
           "blank": {
             "name": "Table vide",
             "hint": "Partir des colonnes"
+          },
+          "sprint": {
+            "name": "Sprints",
+            "hint": "Backlog, tableau et burndown",
+            "tableName": "Backlog",
+            "sprintsName": "Sprints"
           }
         },
         "column": {
@@ -13730,6 +13736,38 @@
         "rows": "Lignes",
         "sum": "Somme",
         "limits": "Cartes par colonne au maximum"
+      },
+      "sprint": {
+        "title": "Sprint",
+        "noneRunning": "Aucun sprint en cours aujourd’hui",
+        "nextStarts": "Suivant : {name} commence le {date}",
+        "dayOf": "Jour {day} sur {days}",
+        "dates": "{start} – {end}",
+        "pointsDone": "{done} points faits sur {total}",
+        "recordsDone": "{done} enregistrements faits sur {total}",
+        "burndown": "Burndown, reste {remaining}",
+        "people": "Travail par personne",
+        "unassigned": "Non attribué",
+        "someone": "Un ancien membre",
+        "capped": "Compte les 500 premiers enregistrements",
+        "loadFailed": "Le sprint n’a pas pu être lu. Le tableau montre tous les enregistrements.",
+        "complete": "Terminer le sprint",
+        "completeTitle": "Terminer {name} ?",
+        "completeDescription": "{count, plural, one {# enregistrement non terminé sort} other {# enregistrements non terminés sortent}} de ce sprint. Un enregistrement modifié depuis l’ouverture du tableau reste en place.",
+        "moveTo": "Déplacer vers",
+        "backlog": "Backlog",
+        "completed": "{count, plural, one {# enregistrement déplacé} other {# enregistrements déplacés}}",
+        "someStayed": "{count, plural, one {# enregistrement a changé depuis l’ouverture du tableau et est resté. Terminez à nouveau le sprint pour le déplacer.} other {# enregistrements ont changé depuis l’ouverture du tableau et sont restés. Terminez à nouveau le sprint pour les déplacer.}}",
+        "settings": {
+          "title": "Sprints",
+          "link": "Colonne du sprint",
+          "start": "Début",
+          "end": "Fin",
+          "done": "Colonnes terminées",
+          "assignee": "Personne",
+          "off": "Sans sprints",
+          "noLink": "Ajoutez d’abord une colonne liée à une table de sprints."
+        }
       }
     },
     "calendar": {

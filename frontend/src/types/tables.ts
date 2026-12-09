@@ -309,7 +309,7 @@ export interface TablePins {
   items: TableListItem[];
 }
 
-export type TableTemplateId = "note" | "calendar" | "roadmap" | "crm" | "meeting_notes";
+export type TableTemplateId = "note" | "calendar" | "roadmap" | "crm" | "meeting_notes" | "sprint";
 
 /** What a table template makes. Mirrors `TableTemplateRead`. */
 export interface TableTemplate {
@@ -317,6 +317,12 @@ export interface TableTemplate {
   columns: { label: string; type: ColumnTypeName }[];
   /** Its views' kinds, the default first. */
   view_kinds: ViewKind[];
+  /** A second table it makes first, named after the new one: the sprint template's sprints. */
+  companion?: {
+    name_suffix: string;
+    columns: { label: string; type: ColumnTypeName }[];
+    view_kinds: ViewKind[];
+  } | null;
 }
 
 export interface TableCreate {
@@ -329,6 +335,8 @@ export interface TableCreate {
   columns?: ColumnInput[];
   /** Start from a template: it supplies the columns and the shared views. */
   template?: TableTemplateId;
+  /** The name of the second table a template makes, such as the sprint template's sprints. */
+  companion_name?: string;
 }
 
 export interface TableUpdate {
@@ -514,6 +522,59 @@ export interface KanbanConfig {
   column_limits?: Record<string, number>;
   /** A live `number`, `integer` or `rating` column summed per lane and row. */
   card_sum_field?: string | null;
+  /** Run the board in sprints. Mirrors `SprintConfig`. */
+  sprint?: SprintConfig | null;
+}
+
+export interface SprintConfig {
+  /** This table's link column to the table of sprints. */
+  link_field: string;
+  /** The sprints table's date columns they start and end on. */
+  start_field: string;
+  end_field: string;
+  /** The lanes whose records count as done. */
+  done_lanes: string[];
+  /** A person column the summary totals each person's work by. */
+  assignee_field?: string | null;
+}
+
+export interface SprintRef {
+  record_id: string;
+  name: string;
+  start: string;
+  end: string;
+}
+
+/** Where a board's running sprint stands. Mirrors `SprintRead`. */
+export interface SprintRead {
+  view_id: string;
+  sprint: SprintRef | null;
+  next_sprint: SprintRef | null;
+  day: number | null;
+  days: number | null;
+  unit: "points" | "records";
+  total: number;
+  done: number;
+  records: number;
+  open_records: { record_id: string; revision: number }[];
+  burndown: { day: string; remaining: number; ideal: number }[];
+  assignees: { user_id: string | null; total: number; done: number }[];
+  capped: boolean;
+}
+
+export interface SprintComplete {
+  sprint_id: string;
+  move_to: string | null;
+  records: { record_id: string; expected_revision: number }[];
+}
+
+export interface SprintCompleteResult {
+  moved: string[];
+  failed: {
+    record_id: string;
+    code: "revision_conflict" | "not_found" | "not_in_sprint" | "refused";
+    message: string;
+  }[];
 }
 
 export type TimelineScale = "week" | "month" | "quarter";

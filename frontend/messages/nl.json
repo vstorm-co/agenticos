@@ -9888,6 +9888,12 @@
           "blank": {
             "name": "Lege tabel",
             "hint": "Begin met kolommen"
+          },
+          "sprint": {
+            "name": "Sprints",
+            "hint": "Backlog, bord en burndown",
+            "tableName": "Backlog",
+            "sprintsName": "Sprints"
           }
         },
         "column": {
@@ -14326,6 +14332,38 @@
         "rows": "Rijen",
         "sum": "Som",
         "limits": "Hoogstens kaarten per kolom"
+      },
+      "sprint": {
+        "title": "Sprint",
+        "noneRunning": "Vandaag loopt er geen sprint",
+        "nextStarts": "Volgende: {name} begint op {date}",
+        "dayOf": "Dag {day} van {days}",
+        "dates": "{start} – {end}",
+        "pointsDone": "{done} van {total} punten klaar",
+        "recordsDone": "{done} van {total} records klaar",
+        "burndown": "Burndown, nog {remaining}",
+        "people": "Werk per persoon",
+        "unassigned": "Niet toegewezen",
+        "someone": "Een voormalig lid",
+        "capped": "Telt de eerste 500 records",
+        "loadFailed": "De sprint kon niet worden gelezen. Het bord toont alle records.",
+        "complete": "Sprint afronden",
+        "completeTitle": "{name} afronden?",
+        "completeDescription": "{count, plural, one {# onafgemaakt record gaat} other {# onafgemaakte records gaan}} uit deze sprint. Een record dat iemand heeft gewijzigd sinds je het bord opende, blijft staan.",
+        "moveTo": "Verplaatsen naar",
+        "backlog": "Backlog",
+        "completed": "{count, plural, one {# record verplaatst} other {# records verplaatst}}",
+        "someStayed": "{count, plural, one {# record is gewijzigd sinds je het bord opende en bleef staan. Rond de sprint opnieuw af om het te verplaatsen.} other {# records zijn gewijzigd sinds je het bord opende en bleven staan. Rond de sprint opnieuw af om ze te verplaatsen.}}",
+        "settings": {
+          "title": "Sprints",
+          "link": "Sprintkolom",
+          "start": "Begint op",
+          "end": "Eindigt op",
+          "done": "Klaar-kolommen",
+          "assignee": "Persoon",
+          "off": "Zonder sprints",
+          "noLink": "Voeg eerst een kolom toe die naar een tabel met sprints verwijst."
+        }
       }
     },
     "calendar": {

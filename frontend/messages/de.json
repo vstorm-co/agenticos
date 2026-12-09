@@ -9195,6 +9195,12 @@
           "blank": {
             "name": "Leere Tabelle",
             "hint": "Mit Spalten beginnen"
+          },
+          "sprint": {
+            "name": "Sprints",
+            "hint": "Backlog, Board und Burndown",
+            "tableName": "Backlog",
+            "sprintsName": "Sprints"
           }
         },
         "column": {
@@ -14048,6 +14054,38 @@
         "rows": "Zeilen",
         "sum": "Summe",
         "limits": "Höchstens Karten pro Spalte"
+      },
+      "sprint": {
+        "title": "Sprint",
+        "noneRunning": "Heute läuft kein Sprint",
+        "nextStarts": "Nächster: {name} beginnt am {date}",
+        "dayOf": "Tag {day} von {days}",
+        "dates": "{start} – {end}",
+        "pointsDone": "{done} von {total} Punkten erledigt",
+        "recordsDone": "{done} von {total} Datensätzen erledigt",
+        "burndown": "Burndown, {remaining} übrig",
+        "people": "Arbeit pro Person",
+        "unassigned": "Nicht zugewiesen",
+        "someone": "Ein früheres Mitglied",
+        "capped": "Zählt die ersten 500 Datensätze",
+        "loadFailed": "Der Sprint konnte nicht gelesen werden. Das Board zeigt alle Datensätze.",
+        "complete": "Sprint abschließen",
+        "completeTitle": "{name} abschließen?",
+        "completeDescription": "{count, plural, one {# unerledigter Datensatz wird} other {# unerledigte Datensätze werden}} aus diesem Sprint verschoben. Ein Datensatz, den jemand geändert hat, seit Sie das Board geöffnet haben, bleibt.",
+        "moveTo": "Verschieben nach",
+        "backlog": "Backlog",
+        "completed": "{count, plural, one {# Datensatz verschoben} other {# Datensätze verschoben}}",
+        "someStayed": "{count, plural, one {# Datensatz wurde geändert, seit Sie das Board geöffnet haben, und ist geblieben. Schließen Sie den Sprint erneut ab, um ihn zu verschieben.} other {# Datensätze wurden geändert, seit Sie das Board geöffnet haben, und sind geblieben. Schließen Sie den Sprint erneut ab, um sie zu verschieben.}}",
+        "settings": {
+          "title": "Sprints",
+          "link": "Sprint-Spalte",
+          "start": "Beginnt am",
+          "end": "Endet am",
+          "done": "Erledigt-Spalten",
+          "assignee": "Person",
+          "off": "Ohne Sprints",
+          "noLink": "Fügen Sie zuerst eine Spalte hinzu, die auf eine Tabelle mit Sprints verweist."
+        }
       }
     },
     "calendar": {

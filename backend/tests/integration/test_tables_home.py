@@ -251,7 +251,9 @@ async def test_a_pin_to_a_table_one_lost_disappears_and_one_never_seen_is_refuse
         await service.pin_tables(ctx, TablePinsUpdate(table_ids=[hidden]))
 
 
-@pytest.mark.parametrize("template", ["note", "calendar", "roadmap", "crm", "meeting_notes"])
+@pytest.mark.parametrize(
+    "template", ["note", "calendar", "roadmap", "crm", "meeting_notes", "sprint"]
+)
 async def test_each_template_makes_a_working_table_with_its_views(db, template) -> None:
     owner = await make_user(db)
     org = await make_org(db, owner=owner)

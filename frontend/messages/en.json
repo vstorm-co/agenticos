@@ -10004,6 +10004,12 @@
           "blank": {
             "name": "Blank table",
             "hint": "Start from columns"
+          },
+          "sprint": {
+            "name": "Sprints",
+            "hint": "Backlog, board and burndown",
+            "tableName": "Backlog",
+            "sprintsName": "Sprints"
           }
         },
         "column": {
@@ -14442,6 +14448,38 @@
         "rows": "Rows",
         "sum": "Sum",
         "limits": "Cards per lane at most"
+      },
+      "sprint": {
+        "title": "Sprint",
+        "noneRunning": "No sprint is running today",
+        "nextStarts": "Next: {name} starts {date}",
+        "dayOf": "Day {day} of {days}",
+        "dates": "{start} – {end}",
+        "pointsDone": "{done} of {total} points done",
+        "recordsDone": "{done} of {total} records done",
+        "burndown": "Burndown, {remaining} left",
+        "people": "Work by person",
+        "unassigned": "Unassigned",
+        "someone": "A former member",
+        "capped": "Counts the first 500 records",
+        "loadFailed": "The sprint could not be read. The board shows every record.",
+        "complete": "Complete sprint",
+        "completeTitle": "Complete {name}?",
+        "completeDescription": "{count, plural, one {# unfinished record moves} other {# unfinished records move}} out of this sprint. A record someone changed since you opened the board stays.",
+        "moveTo": "Move to",
+        "backlog": "Backlog",
+        "completed": "{count, plural, one {# record moved} other {# records moved}}",
+        "someStayed": "{count, plural, one {# record changed since you opened the board and stayed. Complete the sprint again to move it.} other {# records changed since you opened the board and stayed. Complete the sprint again to move them.}}",
+        "settings": {
+          "title": "Sprints",
+          "link": "Sprint column",
+          "start": "Starts on",
+          "end": "Ends on",
+          "done": "Done lanes",
+          "assignee": "Person",
+          "off": "Not run in sprints",
+          "noLink": "Add a column linking to a table of sprints first."
+        }
       }
     },
     "calendar": {

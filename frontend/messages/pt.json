@@ -9888,6 +9888,12 @@
           "blank": {
             "name": "Tabela em branco",
             "hint": "Começar pelas colunas"
+          },
+          "sprint": {
+            "name": "Sprints",
+            "hint": "Backlog, quadro e burndown",
+            "tableName": "Backlog",
+            "sprintsName": "Sprints"
           }
         },
         "column": {
@@ -14326,6 +14332,38 @@
         "rows": "Linhas",
         "sum": "Soma",
         "limits": "Máximo de cartões por coluna"
+      },
+      "sprint": {
+        "title": "Sprint",
+        "noneRunning": "Nenhum sprint em andamento hoje",
+        "nextStarts": "Próximo: {name} começa em {date}",
+        "dayOf": "Dia {day} de {days}",
+        "dates": "{start} – {end}",
+        "pointsDone": "{done} de {total} pontos concluídos",
+        "recordsDone": "{done} de {total} registros concluídos",
+        "burndown": "Burndown, faltam {remaining}",
+        "people": "Trabalho por pessoa",
+        "unassigned": "Sem responsável",
+        "someone": "Um ex-membro",
+        "capped": "Conta os primeiros 500 registros",
+        "loadFailed": "Não foi possível ler o sprint. O quadro mostra todos os registros.",
+        "complete": "Concluir sprint",
+        "completeTitle": "Concluir {name}?",
+        "completeDescription": "{count, plural, one {# registro não concluído sai} other {# registros não concluídos saem}} deste sprint. Um registro alterado depois que você abriu o quadro fica onde está.",
+        "moveTo": "Mover para",
+        "backlog": "Backlog",
+        "completed": "{count, plural, one {# registro movido} other {# registros movidos}}",
+        "someStayed": "{count, plural, one {# registro mudou depois que você abriu o quadro e ficou. Conclua o sprint de novo para movê-lo.} other {# registros mudaram depois que você abriu o quadro e ficaram. Conclua o sprint de novo para movê-los.}}",
+        "settings": {
+          "title": "Sprints",
+          "link": "Coluna do sprint",
+          "start": "Começa em",
+          "end": "Termina em",
+          "done": "Colunas concluídas",
+          "assignee": "Pessoa",
+          "off": "Sem sprints",
+          "noLink": "Adicione antes uma coluna ligada a uma tabela de sprints."
+        }
       }
     },
     "calendar": {

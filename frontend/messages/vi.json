@@ -9965,6 +9965,12 @@
           "blank": {
             "name": "Bảng trống",
             "hint": "Bắt đầu từ các cột"
+          },
+          "sprint": {
+            "name": "Sprint",
+            "hint": "Backlog, bảng và burndown",
+            "tableName": "Backlog",
+            "sprintsName": "Các sprint"
           }
         },
         "column": {
@@ -14403,6 +14409,38 @@
         "rows": "Hàng",
         "sum": "Tổng",
         "limits": "Số thẻ tối đa mỗi cột"
+      },
+      "sprint": {
+        "title": "Sprint",
+        "noneRunning": "Hôm nay không có sprint nào đang chạy",
+        "nextStarts": "Tiếp theo: {name} bắt đầu {date}",
+        "dayOf": "Ngày {day} trên {days}",
+        "dates": "{start} – {end}",
+        "pointsDone": "Đã xong {done} trên {total} điểm",
+        "recordsDone": "Đã xong {done} trên {total} bản ghi",
+        "burndown": "Burndown, còn {remaining}",
+        "people": "Công việc theo người",
+        "unassigned": "Chưa giao",
+        "someone": "Một thành viên cũ",
+        "capped": "Tính 500 bản ghi đầu tiên",
+        "loadFailed": "Không đọc được sprint. Bảng hiển thị mọi bản ghi.",
+        "complete": "Hoàn tất sprint",
+        "completeTitle": "Hoàn tất {name}?",
+        "completeDescription": "{count, plural, other {# bản ghi chưa xong}} sẽ được chuyển khỏi sprint này. Bản ghi bị ai đó thay đổi sau khi bạn mở bảng sẽ ở lại.",
+        "moveTo": "Chuyển đến",
+        "backlog": "Backlog",
+        "completed": "{count, plural, other {Đã chuyển # bản ghi}}",
+        "someStayed": "{count, plural, other {# bản ghi đã thay đổi sau khi bạn mở bảng và ở lại. Hoàn tất sprint lần nữa để chuyển chúng.}}",
+        "settings": {
+          "title": "Sprint",
+          "link": "Cột sprint",
+          "start": "Bắt đầu",
+          "end": "Kết thúc",
+          "done": "Cột đã xong",
+          "assignee": "Người",
+          "off": "Không chạy theo sprint",
+          "noLink": "Trước tiên hãy thêm một cột liên kết đến bảng sprint."
+        }
       }
     },
     "calendar": {

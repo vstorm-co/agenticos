@@ -1,5 +1,5 @@
 ---
-source_sha: "17926ea84286"
+source_sha: "c2c5c03d95e7"
 ---
 
 # Virtual Tables { #virtual-tables }
@@ -83,6 +83,14 @@ compartidas, la primera como predeterminada; un nombre ya usado recibe el siguie
 número. El estado **At risk** de una hoja de ruta es amarillo, y la línea de tiempo
 lo marca. **Tablero de tareas** abre tu propio tablero en lugar de crear otro, y
 **Tabla en blanco** abre el diálogo de columnas.
+
+**Sprints** crea dos tablas: un backlog, cuyos registros reciben una **Key**
+numerada y llevan puntos, un épico, una persona, un agente, fechas y un orden, y una
+tabla de sprints con su inicio y su fin, a la que enlaza la columna **Sprint** del
+backlog. La segunda recibe el nombre que la consola le da en tu idioma, numerado si
+ya existe. El backlog se abre en su **Sprint board**, que funciona por sprints,
+junto a **Backlog** (registros sin sprint), **By person**, **Timeline** y
+**All work**.
 
 **Fijadas** mantiene hasta doce tablas arriba, cada una con una pequeña vista previa
 en vivo con la forma de su vista predeterminada: los primeros carriles de un tablero,
@@ -792,6 +800,30 @@ que debería tener, de 1 a 999, y `card_sum_field` (una columna `number`, `integ
 guardar la vista; una archivada o con otro tipo desde entonces, o un límite de una
 columna que ya no existe, se descarta al leer la vista.
 
+`kanban.sprint` hace que un tablero funcione por sprints: `link_field` (una columna
+`link` viva de esta tabla, hacia la tabla de sprints), `start_field` y `end_field`
+(columnas `date` vivas de esa tabla, comprobadas contra ella como el llamante al
+guardar la vista), `done_lanes` (de una a veinte opciones de `group_by` cuyos
+registros cuentan como hechos) y un `assignee_field` opcional (una columna `user`
+viva). Sus puntos son `card_sum_field`; sin él, cada registro cuenta como uno. Al
+leer la vista, el bloque se descarta cuando desaparece su columna de enlace o toda
+columna de hecho.
+
+`GET /tables/{id}/views/{view_id}/sprint?on=&time_zone=` lee el sprint en curso el
+día `on`, el último iniciado si varios se solapan, con el día del sprint, los puntos
+hechos y totales, la parte de cada persona, los registros sin hacer con sus
+revisiones y un burndown con un punto por día hasta `on`, terminando cada día a
+medianoche en `time_zone`. El burndown sale del historial de estados de los
+registros, con los registros y puntos del sprint tal como están ahora. `sprint` es
+`null` si no hay ninguno; `next_sprint` es el primero que empieza después. Lee hasta
+500 registros.
+
+`POST /tables/{id}/views/{view_id}/sprint/complete` con `sprint_id`, `move_to` (un
+sprint, o `null` para el backlog) y `records` (cada `record_id` y su
+`expected_revision`) requiere `tables:edit`. Escribe cada registro por separado: uno
+cambiado entretanto se queda, vuelve en `failed` con `revision_conflict` (o
+`not_in_sprint`, `not_found` o `refused`), y los demás se mueven igualmente.
+
 `calendar` es obligatorio en una vista de calendario: `date_field` (una columna `date` o `datetime` viva), `end_field` opcional del mismo
 tipo, `title_field` y `color_by` (una columna `single_select`), `mode` (`month`,
 `week` o `day`) y hasta ocho `layers` (`{"kind": "view", "view_id": ...}`,
@@ -893,6 +925,15 @@ moverla entre columnas. Un tablero con filas lee hasta 500 registros a la vez, a
 que sus recuentos y sumas cubren todo el tablero; una columna por encima de su
 límite se marca, y nada impide el movimiento. Una tarjeta muestra un agente asignado
 que trabaja para ti o te espera, con su paso.
+
+Un tablero por sprints muestra sobre sus columnas el sprint en curso, con su día,
+los puntos hechos, el burndown y la parte de cada persona, y solo lista los
+registros de ese sprint; si no hay ninguno, dice cuándo empieza el siguiente y lista
+todos los registros. **Complete sprint** mueve lo no hecho al siguiente sprint o al
+backlog, y dice cuántos registros cambió alguien desde que abriste el tablero, que
+se quedan donde están. **View settings** elige la columna del sprint, las columnas
+de fecha de los sprints, las columnas de hecho y la columna de persona; un tablero
+no tiene sprints hasta elegir las tres primeras.
 
 Las columnas Kanban cargan 25 tarjetas por página. **Load more** conserva las tarjetas existentes; un error de página permite reintentar. Los cambios de agrupación pueden guardarse en la vista activa. Al leer una vista privada después de que otro miembro cambie los tipos de columna, se eliminan filtros, ordenación y agrupación incompatibles de la respuesta sin reescribir la vista guardada de su propietario. Una consulta de página que pierda un filtro requiere renovar el consentimiento.
 

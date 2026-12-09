@@ -1,5 +1,5 @@
 ---
-source_sha: "17926ea84286"
+source_sha: "c2c5c03d95e7"
 ---
 
 # Virtual Tables { #virtual-tables }
@@ -80,6 +80,13 @@ Zakładka jest zapisana w adresie, więc link ją otwiera.
 widoki, z pierwszym jako domyślnym; zajęta nazwa dostaje kolejny numer. Status
 **At risk** roadmapy jest żółty, a oś czasu go oznacza. **Tablica zadań** otwiera
 Twoją własną tablicę zamiast tworzyć kolejną, a **Pusta tabela** otwiera okno kolumn.
+
+**Sprinty** tworzą dwie tabele: backlog, którego rekordy dostają numerowany **Key**
+i mają punkty, epik, osobę, agenta, daty i kolejność, oraz tabelę sprintów z ich
+początkiem i końcem, z którą łączy się kolumna **Sprint** backlogu. Druga tabela
+dostaje nazwę, którą konsola podaje w Twoim języku, z numerem, gdy jest zajęta.
+Backlog otwiera się na **Sprint board**, która działa w sprintach, obok widoków
+**Backlog** (rekordy bez sprintu), **By person**, **Timeline** i **All work**.
 
 **Przypięte** trzymają do dwunastu tabel na górze, każdą z małym podglądem na żywo w
 kształcie jej domyślnego widoku: pierwsze kolumny tablicy, ten tydzień kalendarza
@@ -777,6 +784,28 @@ jest sumowana w każdej kolumnie i wierszu. Kolumna, która nie pasuje, jest odr
 przy zapisie widoku; kolumna zarchiwizowana lub o zmienionym typie albo limit
 kolumny tablicy, której już nie ma, znika przy odczycie widoku.
 
+`kanban.sprint` uruchamia tablicę w sprintach: `link_field` (żywa kolumna `link`
+tej tabeli, do tabeli ze sprintami), `start_field` i `end_field` (żywe kolumny
+`date` tamtej tabeli, sprawdzane względem niej jako wywołujący przy zapisie widoku),
+`done_lanes` (od jednej do dwudziestu opcji `group_by`, których rekordy liczą się
+jako zrobione) i opcjonalne `assignee_field` (żywa kolumna `user`). Punktami jest
+`card_sum_field`; bez niego każdy rekord liczy się jako jeden. Odczyt widoku usuwa
+blok, gdy znika jego kolumna powiązania albo każda kolumna „zrobione”.
+
+`GET /tables/{id}/views/{view_id}/sprint?on=&time_zone=` odczytuje sprint trwający
+w dniu `on`, przy nakładaniu się ten rozpoczęty najpóźniej, z dniem sprintu,
+punktami zrobionymi i wszystkimi, udziałem każdej osoby, niezrobionymi rekordami z
+ich rewizjami i burndownem z punktem na każdy dzień do `on`, przy czym dzień kończy
+się o północy w `time_zone`. Burndown pochodzi z historii statusów rekordów, przy
+obecnym składzie i punktach sprintu. `sprint` jest `null`, gdy żaden nie trwa;
+`next_sprint` to pierwszy, który zaczyna się po nim. Odczyt obejmuje do 500 rekordów.
+
+`POST /tables/{id}/views/{view_id}/sprint/complete` z `sprint_id`, `move_to` (sprint
+albo `null` dla backlogu) i `records` (każdy `record_id` i jego `expected_revision`)
+wymaga `tables:edit`. Zapisuje każdy rekord osobno, więc rekord zmieniony w
+międzyczasie zostaje, wraca w `failed` z `revision_conflict` (albo `not_in_sprint`,
+`not_found` lub `refused`), a pozostałe i tak się przenoszą.
+
 `calendar` jest wymagane w widoku kalendarza: `date_field` (żywa kolumna `date` lub `datetime`),
 opcjonalne `end_field` tego samego typu, `title_field` i `color_by` (kolumna
 `single_select`), `mode` (`month`, `week` lub `day`) oraz do ośmiu `layers`
@@ -879,6 +908,15 @@ przeniesienie między kolumnami. Tablica z wierszami wczytuje naraz do 500 rekor
 więc liczniki i sumy obejmują całą tablicę; kolumna ponad limitem jest oznaczona,
 ale nic nie blokuje przeniesienia. Karta pokazuje przypisanego agenta, który
 pracuje dla Ciebie albo na Ciebie czeka, wraz z jego krokiem.
+
+Tablica w sprintach pokazuje nad kolumnami trwający sprint, z jego dniem,
+zrobionymi punktami, burndownem i udziałem każdej osoby, i wyświetla tylko rekordy
+tego sprintu; gdy żaden nie trwa, podaje, kiedy zaczyna się następny, i pokazuje
+wszystkie rekordy. **Zakończ sprint** przenosi to, co niezrobione, do następnego
+sprintu albo do backlogu i podaje, ile rekordów ktoś zmienił po otwarciu tablicy;
+te zostają na miejscu. **Ustawienia widoku** wybierają kolumnę sprintu, kolumny dat
+sprintów, kolumny „zrobione” i kolumnę osoby; tablica nie ma sprintów, dopóki nie
+wybierzesz trzech pierwszych.
 
 Kolumny Kanbana wczytują po 25 kart. **Wczytaj więcej** zachowuje dotychczasowe karty; po błędzie strony dostępne jest ponowienie. Zmianę grupowania można zapisać w aktywnym widoku. Odczyt prywatnego widoku po zmianie typów kolumn przez innego członka usuwa niezgodne filtry, sortowanie i grupowanie ze zwracanej konfiguracji, bez nadpisywania zapisanego widoku właściciela. Zapytanie strony tracące filtr wymaga ponownej zgody.
 

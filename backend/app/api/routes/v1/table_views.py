@@ -16,7 +16,7 @@ does (`limit_table_write`, #1823): a saved view is a row the table's members can
 create without bound otherwise.
 """
 
-from datetime import datetime
+from datetime import date, datetime
 from typing import Any
 from uuid import UUID
 
@@ -26,6 +26,9 @@ from app.api.deps import Auth, TableViewSvc, limit_table_write
 from app.api.public_api import ASSISTANT, PUBLIC
 from app.schemas.table_view import (
     CalendarRead,
+    SprintComplete,
+    SprintCompleteResult,
+    SprintRead,
     TableViewCreate,
     TableViewList,
     TableViewRead,
@@ -198,3 +201,46 @@ async def read_timeline(
     is read through its links with the caller's own access.
     """
     return await service.read_timeline(ctx, table_id, view_id, start=start, end=end)
+
+
+@router.get(
+    "/{table_id}/views/{view_id}/sprint",
+    response_model=SprintRead,
+    responses=_REFUSALS,
+    dependencies=[PUBLIC],
+)
+async def read_sprint(
+    table_id: UUID,
+    view_id: UUID,
+    service: TableViewSvc,
+    ctx: Auth,
+    on: date = Query(description="The day to read the sprint for, in the caller's calendar"),
+    time_zone: str = Query(
+        "UTC", max_length=64, description="The IANA time zone the sprint's days end in"
+    ),
+) -> Any:
+    """Where a sprint board's sprint running on `on` stands.
+
+    Its day of the sprint, its points or records done and in all, each person's share,
+    the records not yet done, and a burndown with one point per day so far, worked out
+    from the records' status history. `sprint` is `null` when none runs on the day;
+    `next_sprint` is the first one starting after it. Up to 500 records are read.
+    """
+    return await service.read_sprint(ctx, table_id, view_id, on=on, time_zone=time_zone)
+
+
+@router.post(
+    "/{table_id}/views/{view_id}/sprint/complete",
+    response_model=SprintCompleteResult,
+    responses=_WRITE_REFUSALS,
+    dependencies=[ASSISTANT, Depends(limit_table_write)],
+)
+async def complete_sprint(
+    table_id: UUID, view_id: UUID, data: SprintComplete, service: TableViewSvc, ctx: Auth
+) -> Any:
+    """Move a sprint's unfinished records to the next sprint, or back to the backlog.
+
+    Each record is written on its own against the revision the caller saw: one changed
+    since stays where it is and comes back in `failed`, and the others still move.
+    """
+    return await service.complete_sprint(ctx, table_id, view_id, data)

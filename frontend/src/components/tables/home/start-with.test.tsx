@@ -43,3 +43,28 @@ it("shows a refused template as a toast and leaves the row usable", async () => 
   expect(screen.getByRole("button", { name: /^Note/ })).toBeEnabled();
   expect(screen.queryByRole("button", { name: /^Task board/ })).not.toBeInTheDocument();
 });
+
+it("names a sprint template's work and its sprints in the reader's language", async () => {
+  const table = { id: "t1" };
+  vi.mocked(createTable)
+    .mockRejectedValueOnce(new ApiError(409, "taken"))
+    .mockResolvedValueOnce(table as never);
+  const onCreated = vi.fn();
+  render(
+    <StartWith
+      templates={[{ id: "sprint", columns: [], view_kinds: ["kanban"] }]}
+      onCreated={onCreated}
+      onTaskBoard={null}
+      onBlank={vi.fn()}
+    />,
+  );
+
+  await userEvent.click(screen.getByRole("button", { name: /^Sprints/ }));
+
+  await waitFor(() => expect(onCreated).toHaveBeenCalledWith(table));
+  expect(createTable).toHaveBeenLastCalledWith({
+    name: "Backlog 2",
+    template: "sprint",
+    companion_name: "Sprints",
+  });
+});

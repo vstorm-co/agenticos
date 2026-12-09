@@ -16,6 +16,7 @@ import { isRecordGone, isRevisionConflict, useRecordMutation } from "@/hooks/use
 import { getErrorMessage } from "@/lib/api-error";
 import { recordCellText } from "@/lib/format-cell-value";
 import type { AgentPresence } from "@/lib/agent-presence-api";
+import { useTableSprint } from "@/hooks/use-table-sprint";
 import { useTableViewStore } from "@/stores";
 import type { RecordConflict } from "@/stores/table-view-store";
 import {
@@ -28,6 +29,7 @@ import {
   type MoveTarget,
 } from "./kanban-card";
 import { OptionChip } from "./option-chip";
+import { SprintHeader } from "./sprint-header";
 import { KanbanSwimlanes, parseCellKey, rowOf } from "./table-kanban-swimlanes";
 import { useKanbanDrag } from "./use-kanban-drag";
 import type {
@@ -247,6 +249,7 @@ export function TableKanbanView({
   shownColumns,
   groupByColumnId,
   kanban = null,
+  viewId = null,
   baseFilters,
   search = null,
   sort,
@@ -263,6 +266,8 @@ export function TableKanbanView({
   groupByColumnId: string;
   /** The view's rows, lane limits and sum; lanes only when absent. */
   kanban?: KanbanConfig | null;
+  /** The saved view shown, which a board run in sprints reads its sprint through. */
+  viewId?: string | null;
   baseFilters: RecordFilter[];
   /** The search box's text, narrowing every lane alike. */
   search?: string | null;
@@ -297,6 +302,18 @@ export function TableKanbanView({
     (column) => column.type === "agent" || column.type === "multi_agent",
   );
   const presence = useAgentsAtWork(agentColumns.length > 0);
+  const sprintConfig = kanban?.sprint ?? null;
+  const sprint = useTableSprint(tableId, viewId, sprintConfig !== null);
+  const running = sprint.data?.sprint ?? null;
+  // A board run in sprints shows the running one's records; with none running, all of them.
+  const boardFilters: RecordFilter[] =
+    sprintConfig && running
+      ? [
+          ...baseFilters,
+          { column_id: sprintConfig.link_field, op: "contains", value: running.record_id },
+        ]
+      : baseFilters;
+  const waitingForSprint = sprintConfig !== null && viewId !== null && sprint.isPending;
   const { commit, fetchRecord, invalidate } = useRecordMutation(tableId);
   const setConflict = useTableViewStore((state) => state.setConflict);
   const clearConflict = useTableViewStore((state) => state.clearConflict);
@@ -423,13 +440,22 @@ export function TableKanbanView({
   return (
     <MotionConfig reducedMotion="user">
       <LayoutGroup>
-        {swimColumn ? (
+        {sprintConfig && viewId && (
+          <SprintHeader
+            tableId={tableId}
+            viewId={viewId}
+            read={sprint.data}
+            failed={sprint.isError}
+            canEdit={canEdit}
+          />
+        )}
+        {waitingForSprint ? null : swimColumn ? (
           <KanbanSwimlanes
             tableId={tableId}
             groupColumn={groupByColumn}
             swimColumn={swimColumn}
             lanes={lanes.filter((lane) => !lane.archived)}
-            baseFilters={baseFilters}
+            baseFilters={boardFilters}
             search={search}
             sort={sort}
             titleColumn={titleColumn}
@@ -460,7 +486,7 @@ export function TableKanbanView({
                 groupColumn={groupByColumn}
                 tableId={tableId}
                 lane={lane}
-                baseFilters={baseFilters}
+                baseFilters={boardFilters}
                 search={search}
                 groupBy={groupByColumnId}
                 sort={sort}

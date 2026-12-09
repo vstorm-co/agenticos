@@ -1151,6 +1151,7 @@ export function TableDetail({ id, embedded = false }: { id: string; embedded?: b
                     shownColumns={columns}
                     groupByColumnId={groupBy}
                     kanban={activeView?.config.kanban ?? null}
+                    viewId={activeView?.id ?? null}
                     baseFilters={applied}
                     search={search}
                     sort={sort}
