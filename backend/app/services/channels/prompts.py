@@ -31,6 +31,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.agents.capabilities import all_capabilities
 from app.agents.mcp import PLATFORM_MCP_PREFIX, tool_prefix
 from app.core.background import spawn_after_commit
+from app.core.config import PRODUCT_NAME
 from app.core.exceptions import AppException, AuthorizationError
 from app.core.permissions import AuthContext, OrgRoleName, Perm
 from app.core.tool_identity import ToolIdentity
@@ -68,6 +69,7 @@ from app.services.channels.identity_scope import identity_scope, vouch_requires_
 from app.services.channels.live_reply import with_preview_links
 from app.services.channels.mentions import drawn_picture
 from app.services.channels.next_steps import offer_after_resume
+from app.services.deployment_settings import DeploymentSettingsService
 from app.services.mcp_catalog import CATALOG
 from app.services.transcript import RecordedToolCall
 
@@ -178,7 +180,7 @@ def _builtin_tools() -> frozenset[str]:
     return frozenset(tool.id for definition in all_capabilities() for tool in definition.tools)
 
 
-def call_action(tool_name: str) -> str:
+def call_action(tool_name: str, *, product: str = PRODUCT_NAME) -> str:
     """What a gated call does, in words: "write memory", "search in Notion".
 
     A tool none of our capabilities declares came from an MCP server, which
@@ -189,14 +191,14 @@ def call_action(tool_name: str) -> str:
         service, _, action = tool_name.partition("_")
         words = [w for w in re.split(r"[-_]+", action) if w and w.lower() != service.lower()]
         if service and words:
-            return f"{' '.join(words)} in {_service_name(service)}"
+            return f"{' '.join(words)} in {_service_name(service, product=product)}"
     return tool_name.replace("_", " ")
 
 
-def _service_name(prefix: str) -> str:
+def _service_name(prefix: str, *, product: str) -> str:
     """A server's name as people write it: the product's own, a catalog entry's, else the prefix."""
     if prefix == PLATFORM_MCP_PREFIX:
-        return "AgenticOS"
+        return product
     named = next((entry.name for entry in CATALOG if tool_prefix(entry.key) == prefix), None)
     return named or prefix.capitalize()
 
@@ -281,7 +283,13 @@ def call_summary(args: dict[str, object]) -> str | None:
     return line if len(line) <= _SUMMARY_SHOWN else f"{line[: _SUMMARY_SHOWN - 1]}…"
 
 
-def approval_text(tool_name: str, args: dict[str, object], account: str | None = None) -> str:
+def approval_text(
+    tool_name: str,
+    args: dict[str, object],
+    account: str | None = None,
+    *,
+    product: str = PRODUCT_NAME,
+) -> str:
     """The approval message: what the agent wants to do, what about and where it goes.
 
     The agent is the one speaking in the chat, so it asks in its own voice. Where the
@@ -308,7 +316,7 @@ def approval_text(tool_name: str, args: dict[str, object], account: str | None =
     summary = call_summary(args)
     about = f": {_literal(summary)}" if summary else "."
     acting = f" as {_literal(account)}" if account else ""
-    asked = f"I need your approval to *{call_action(tool_name)}*{acting}{about}"
+    asked = f"I need your approval to *{call_action(tool_name, product=product)}*{acting}{about}"
     where = [(key, value) for key, value in call_destinations(args) if value != summary]
     said: list[str] = []
     for key, value in where:
@@ -403,6 +411,12 @@ class ChannelPrompts:
         # A run acting as its agent is decided by a person at the company, in the
         # console: the customer is offered no choice and no description of the call.
         calls = [] if run.runs_as_agent else await self.runner.parked_calls(reader, run)
+        # Read only when there is a call to describe: a held run asks the settings nothing.
+        product = (
+            await DeploymentSettingsService(self.db).app_name_or(PRODUCT_NAME)
+            if calls
+            else PRODUCT_NAME
+        )
         for call in calls:
             prompt = approvals.get(call.id)
             if prompt is None:
@@ -423,7 +437,7 @@ class ChannelPrompts:
                 self._message(
                     bot,
                     prompt,
-                    approval_text(call.tool_name, call.tool_args, call.account),
+                    approval_text(call.tool_name, call.tool_args, call.account, product=product),
                     skippable=False,
                 ),
             )

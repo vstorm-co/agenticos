@@ -80,13 +80,15 @@ def map_tile_response(data: bytes, media_type: str) -> Response:
     )
 
 
-def visual_frame_response(document: bytes) -> Response:
-    """The visual renderer, under the same sandbox policy as every app's page."""
+def visual_frame_response(document: bytes, *, diagram: bool = False) -> Response:
+    """The renderer sandbox. Diagrams require only inline images and no dialogs."""
     return Response(
         content=document,
         media_type="text/html; charset=utf-8",
         headers={
-            "Content-Security-Policy": content_security_policy(),
+            "Content-Security-Policy": content_security_policy(
+                modals=not diagram, map_tiles=not diagram
+            ),
             "X-Content-Type-Options": "nosniff",
             "Referrer-Policy": "no-referrer",
             # The same page for every visual, and no secret in it - but ten

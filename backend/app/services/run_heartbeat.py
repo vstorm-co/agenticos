@@ -20,40 +20,63 @@ from collections.abc import AsyncGenerator
 from datetime import UTC, datetime
 from uuid import UUID
 
+from app.core import run_progress
 from app.core.config import settings
+from app.core.run_progress import RunProgress
 from app.db.session import get_db_context
 from app.repositories import agent_run_repo
 
 logger = logging.getLogger(__name__)
 
+_STEP_WRITE_GAP_SECONDS = 1.0
+"""The shortest time between two stamps, however quickly the run changes tool."""
 
-async def _beat(run_id: UUID, every: float) -> None:
+
+async def _beat(run_id: UUID, every: float, progress: RunProgress) -> None:
+    # A change of step wakes the beat early, so the step a watcher sees is the
+    # one running now rather than one up to a beat old; the pause after every
+    # write keeps a burst of quick tool calls to one write per pause.
+    pause = min(_STEP_WRITE_GAP_SECONDS, every)
     while True:
-        await asyncio.sleep(every)
+        with contextlib.suppress(TimeoutError):
+            await asyncio.wait_for(progress.changed.wait(), timeout=every)
+        progress.changed.clear()
         # A beat that fails is logged and the next one tried: the run itself is
         # fine, and ending it over a dropped connection would be the sweep's
         # mistake made early. Missing beats long enough is what the sweep is for.
         try:
             async with get_db_context() as db:
-                await agent_run_repo.beat_run(db, run_id=run_id, at=datetime.now(UTC))
+                await agent_run_repo.beat_run(
+                    db,
+                    run_id=run_id,
+                    at=datetime.now(UTC),
+                    step=progress.step,
+                    step_at=progress.since,
+                )
         except Exception:
             logger.exception("run_heartbeat_failed", extra={"run_id": str(run_id)})
+        await asyncio.sleep(pause)
 
 
 @contextlib.asynccontextmanager
 async def run_heartbeat(run_id: UUID) -> AsyncGenerator[None]:
     """Stamp `run_id` as alive every `RUN_HEARTBEAT_SECONDS` until the block ends.
 
+    Each stamp also writes the tool the run is executing (`app.core.run_progress`),
+    and a change of tool stamps at once rather than at the next beat.
+
     Its own session per beat, never the run's: the run holds no connection
     while its model works (#12), and a beat must not open a transaction on the
     session the run's terminal write commits.
     """
-    beating = asyncio.create_task(
-        _beat(run_id, settings.RUN_HEARTBEAT_SECONDS), name=f"run-heartbeat:{run_id}"
-    )
-    try:
-        yield
-    finally:
-        beating.cancel()
-        with contextlib.suppress(asyncio.CancelledError):
-            await beating
+    with run_progress.tracking(run_id) as progress:
+        beating = asyncio.create_task(
+            _beat(run_id, settings.RUN_HEARTBEAT_SECONDS, progress),
+            name=f"run-heartbeat:{run_id}",
+        )
+        try:
+            yield
+        finally:
+            beating.cancel()
+            with contextlib.suppress(asyncio.CancelledError):
+                await beating

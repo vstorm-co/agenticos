@@ -100,8 +100,19 @@ class SubagentsConfig(BaseModel):
         description=(
             "Offer the current published versions of other agents this person may run in this "
             "organization, under agent-prefixed slug handles. Explicit pins keep their selected versions. "
-            "The catalog is resolved at the start of each interactive run; unattended work stays "
-            "limited to reviewed pins. Large catalogs increase setup time and context."
+            "The catalog is resolved for interactive member runs. Routines use their reviewed "
+            "delegates. Large catalogs increase setup time and context."
+        ),
+    )
+    # Off by default: an agent that brings in another agent without asking spends
+    # on the person's behalf, so handing that over is its author's choice.
+    delegate_without_asking: bool = Field(
+        title="Delegate routine work without asking",
+        default=False,
+        description=(
+            "Lets this agent hand routine work to a fitting delegate without asking "
+            "first, saying in its reply who did what. It still asks for decisions that "
+            "are the person's to make, and approval-gated actions still wait for approval."
         ),
     )
     # Off by default: instructions nobody wrote are instructions nobody reviewed.
@@ -216,6 +227,7 @@ def _build(ctx: CapabilityBuildContext) -> Delegation | None:
         runtime=runtime,
         mode=config.mode,
         allow_questions=config.allow_questions,
+        delegate_without_asking=config.delegate_without_asking,
         max_fanout=config.max_fanout,
         max_result_chars=config.max_result_chars,
         # How far in this run's delegations already are, which is what a surface

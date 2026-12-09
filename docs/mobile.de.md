@@ -1,5 +1,5 @@
 ---
-source_sha: "8459f94d64cb"
+source_sha: "665543487a42"
 ---
 
 # Die Telefon-App { #the-phone-app }
@@ -223,8 +223,10 @@ Solange die App gesperrt ist, wird nichts angehängt.
   Leiste scrollt, zeigt die Leiste ihn an. Ein Schalter gibt beim Umlegen ein
   haptisches Tippen.
 - **Menü per Wischen.** Wische vom linken Rand herein, um die Navigation zu
-  öffnen, und zurück, um sie zu schließen. Der Workflow-Canvas und alles, was
-  seitlich gescrollt ist, behalten ihr eigenes Ziehen.
+  öffnen, und zurück, um sie zu schließen. Das Menü folgt dem Finger; lass es
+  nach der Hälfte los oder wische schnell, und es führt die Bewegung zu Ende.
+  Der Workflow-Canvas und alles, was seitlich gescrollt ist, behalten ihr
+  eigenes Ziehen.
 - **Runde Schaltflächen und Sheets.** Die Schaltflächen der oberen Leiste sind
   rund und schweben über der Seite; ihre Kante erscheint erst, wenn die Seite
   darunter läuft. Ein Sheet hat die Schließen-Schaltfläche links und den Titel in

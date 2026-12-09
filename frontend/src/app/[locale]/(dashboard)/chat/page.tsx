@@ -13,8 +13,6 @@ import { useChatWith } from "@/hooks/use-chat-with";
 import { useLinkedMessage } from "@/hooks/use-linked-message";
 import { useModelPickerPrefetch } from "@/hooks/use-model-picker-prefetch";
 import { SAFE_AREA_CLEARANCE } from "@/lib/page-clearance";
-import { StartExample } from "@/components/onboarding/start-example";
-import { startGoal } from "@/lib/onboarding-api";
 import { cn, setUrlParam } from "@/lib/utils";
 
 export default function ChatPage() {
@@ -30,7 +28,6 @@ export default function ChatPage() {
   const composerDraft = item
     ? { text: suggestionChatPrompt(item, t), consume: () => setUrlParam("discuss", null) }
     : undefined;
-  const example = startGoal(params.get("example"));
   const requestedConversationId = params.get("id");
   const [questionConversationId, questionRunId] = params.get("question")?.split(":") ?? [];
   // A consent started from the chat comes back here, and the outcome is in the
@@ -59,11 +56,6 @@ export default function ChatPage() {
               requestedConversationId={requestedConversationId}
               requestedQuestionRunId={
                 questionConversationId === requestedConversationId ? questionRunId : null
-              }
-              emptyState={
-                example
-                  ? (onPick) => <StartExample key={example} goal={example} onRun={onPick} />
-                  : undefined
               }
             />
           </ChatLayout>

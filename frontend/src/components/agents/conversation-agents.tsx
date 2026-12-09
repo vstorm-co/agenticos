@@ -19,8 +19,12 @@ const MAX_SHOWN = 3;
  */
 const TUCK = {
   sm: { two: "-ml-3 group-hover/stack:-ml-2", more: "-ml-4 group-hover/stack:-ml-3" },
+  row: { two: "-ml-4 group-hover/stack:-ml-3", more: "-ml-5 group-hover/stack:-ml-4" },
   md: { two: "-ml-5 group-hover/stack:-ml-4", more: "-ml-6 group-hover/stack:-ml-5" },
 } as const;
+
+/** A coding harness's face, the size of an agent's beside it. */
+const FACE = { sm: "size-6", row: "size-7", md: "size-9" } as const;
 
 /**
  * Who answered in a conversation, as a list view shows it.
@@ -44,7 +48,7 @@ export function ConversationAgents({
 }: {
   agents: ConversationAgent[] | undefined;
   codingAgents?: CodingHarness[];
-  size?: "sm" | "md";
+  size?: keyof typeof TUCK;
   /** Off where the row is tight and the pictures carry it alone. */
   showName?: boolean;
   unframed?: boolean;
@@ -66,7 +70,14 @@ export function ConversationAgents({
   if (all.length === 0) return null;
   const shown = all.slice(0, MAX_SHOWN);
   const extra = all.length - shown.length;
-  const compactTuck = size === "md" ? (shown.length > 2 ? "-ml-[34px]" : "-ml-8") : "-ml-5";
+  const compactTuck =
+    size === "md"
+      ? shown.length > 2
+        ? "-ml-[34px]"
+        : "-ml-8"
+      : size === "row"
+        ? "-ml-6"
+        : "-ml-5";
 
   return (
     <span
@@ -104,7 +115,7 @@ export function ConversationAgents({
               className={cn(
                 stack,
                 "bg-background border-foreground/10 flex shrink-0 items-center justify-center rounded-full border",
-                size === "md" ? "size-9" : "size-6",
+                FACE[size],
               )}
             >
               <BrandIcon

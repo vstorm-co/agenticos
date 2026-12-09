@@ -1,5 +1,5 @@
 ---
-source_sha: "2072e15f3de9"
+source_sha: "84e8932f92bd"
 ---
 
 # Węzły workflow { #workflow-nodes }
@@ -832,8 +832,17 @@ Agent z własnym formatem odpowiedzi przekazuje swój obiekt jako `structured`.
 `structured_output_schema` prosi w zamian o inny kształt: agent jest uruchamiany
 z tym schematem, a odpowiedź, która go łamie, wraca do modelu do poprawki. Obiekt
 jest sprawdzany jeszcze raz, zanim cokolwiek dalej się wykona. Agent, który nigdy
-nie da pasującego obiektu, kończy krok błędem `AGENT_RUN_FAILED`, a odpowiedź bez
-obiektu tam, gdzie o niego proszono, błędem `STRUCTURED_OUTPUT_MISMATCH`.
+nie da pasującego obiektu, kończy krok błędem `AGENT_RUN_FAILED`, a komunikat błędu
+wskazuje regułę złamaną przez ostatnią odpowiedź albo mówi, że model wciąż odpowiadał
+w innej formie. Nigdy nie cytuje odpowiedzi. Odpowiedź bez obiektu tam, gdzie o niego
+proszono, kończy krok błędem `STRUCTURED_OUTPUT_MISMATCH`.
+
+Model, któremu nie da się wymusić wywołania narzędzia, gdy myśli - na przykład
+Claude, który od rodziny 5 myśli domyślnie - dostaje schemat przez natywne wyjście
+JSON schema swojego dostawcy zamiast przez narzędzie `answer`. Schemat, którego
+ścisła gramatyka nie wyrazi, na przykład z dowolną wartością JSON albo granicami
+liczbowymi, zawsze idzie jako narzędzie nieścisłe. Taki model może na niego
+odpowiedzieć tekstem i zostać odesłany do ponownej próby.
 
 | Jak zakończył się run agenta | Wynik kroku |
 |---|---|
@@ -842,7 +851,7 @@ obiektu tam, gdzie o niego proszono, błędem `STRUCTURED_OUTPUT_MISMATCH`.
 | Czeka na odpowiedź | Czeka na osobę, potem wznawia tę samą rozmowę |
 | Przekroczony budżet | `AGENT_BUDGET_EXCEEDED` |
 | Zablokowany przez guardrail | `AGENT_GUARDRAIL_BLOCKED` |
-| Inaczej | `AGENT_RUN_FAILED` |
+| Inaczej | `AGENT_RUN_FAILED` z przyczyną zapisaną przez run |
 
 Powiązane `attachments` to obrazy z plików runa - pobrany plik, wyrenderowana strona
 PDF, przekształcone zdjęcie - pokazywane agentowi jako obrazy, a nie jako link,
@@ -1365,8 +1374,20 @@ znajomość id niczego nie daje. Pliki runa są wymienione i do pobrania na jego
 | `convert.csv_to_json` | Plik CSV jako plik JSON z wierszami | write |
 | `convert.json_to_csv` | Lista płaskich obiektów JSON jako plik CSV | write |
 | `convert.text_to_file` | Tekst jako plik TXT | write |
+| `convert.markdown_to_email` | Markdown jako treść e-maila, z obrazami z tabel i dokumentów dołączonymi w treści | read |
 | `convert.pdf_to_png` | Wybrane strony PDF jako obrazy PNG | write |
 | `image.transform` | Przycina, skaluje, obraca albo konwertuje obraz | write |
+
+`convert.markdown_to_email` zamienia komórkę rich text albo odpowiedź agenta na
+treść e-maila. Każdy obraz, który tekst pokazuje z tabeli albo z dokumentu bazy
+wiedzy jako `picture:<id>`, jest czytany jako principal runu i dołączany w treści,
+a HTML wskazuje go przez `cid:`; publiczny obraz `https://` zostaje bez zmian.
+
+`body` i `attachments` mają kształt, w jakim przyjmuje je Microsoft Graph, więc
+podpina się je wprost pod `message` kroku Outlook *Send mail* lub *Create draft*.
+Obraz, którego run nie może odczytać, daje `EMAIL_IMAGE_NOT_FOUND`, a obrazy
+łącznie powyżej 3 MiB dają `EMAIL_IMAGES_TOO_LARGE`, poniżej 4 MB, które Graph
+przyjmuje w jednym żądaniu.
 
 Pobieranie stosuje te same reguły SSRF i poświadczeń co `http.request`, do pięciu
 przekierowań. Jego treść jest liczona w trakcie napływu i odrzucana powyżej

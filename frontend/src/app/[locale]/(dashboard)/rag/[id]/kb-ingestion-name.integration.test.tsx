@@ -82,14 +82,15 @@ it("names ingestion settings for the person while retaining the technical collec
   await act(async () => {
     await params;
   });
-  // The collection's settings are edited from the tab that shows them.
-  await userEvent.click(await screen.findByRole("tab", { name: "How documents are read" }));
+  // The collection's settings are edited from the Edit button in its header.
   await userEvent.click(await screen.findByRole("button", { name: "Edit" }));
-  const dialog = await screen.findByRole("dialog", { name: "Ingestion settings" });
-  expect(within(dialog).getByText(KB.name)).toHaveClass("font-medium");
+  const dialog = await screen.findByRole("dialog", { name: "Edit knowledge base" });
   expect(within(dialog).getByText(KB.name)).not.toHaveClass("font-mono");
   expect(dialog).not.toHaveTextContent(COLLECTION_ID);
 
+  await userEvent.click(
+    within(dialog).getByRole("button", { name: /Chunking and parsing details/ }),
+  );
   const size = within(dialog).getByRole("spinbutton", { name: "Chunk size" });
   await userEvent.clear(size);
   await userEvent.type(size, "3000");

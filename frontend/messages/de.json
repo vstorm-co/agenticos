@@ -1757,6 +1757,7 @@
     "failedLoadCommands": "Befehle konnten nicht geladen werden",
     "failedRenameConversation": "Unterhaltung konnte nicht umbenannt werden",
     "failedRestoreConversation": "Unterhaltung konnte nicht wiederhergestellt werden",
+    "failedStopTurn": "Der Turn konnte nicht gestoppt werden. Versuchen Sie es erneut, wenn er noch läuft.",
     "failedToGenerateLink": "Link konnte nicht erzeugt werden",
     "failedToRevoke": "Zugriff konnte nicht widerrufen werden",
     "failedToShare": "Unterhaltung konnte nicht geteilt werden",
@@ -1837,6 +1838,8 @@
         }
       },
       "stopGenerating": "Erzeugen stoppen",
+      "stopFollowing": "Nicht mehr folgen",
+      "stopping": "Wird gestoppt…",
       "stopRecording": "Aufnahme stoppen",
       "uploadFailed": "Upload fehlgeschlagen",
       "voiceInput": "Spracheingabe",
@@ -2024,15 +2027,19 @@
       "workedFor": "{duration} gearbeitet · {count, plural, =1 {1 Schritt} other {# Schritte}}",
       "elapsedSeconds": "{seconds} s",
       "elapsedMinutes": "{minutes} min{seconds, plural, =0 {} other { # s}}",
+      "elapsedHours": "{hours} Std.{minutes, plural, =0 {} other { # min}}",
       "stopped": "Gestoppt{count, plural, =0 {} =1 { · 1 Schritt} other { · # Schritte}}",
       "stoppedAfter": "Nach {duration} gestoppt{count, plural, =0 {} =1 { · 1 Schritt} other { · # Schritte}}",
       "activityCount": "{count, plural, one {# Aktion} other {# Aktionen}}",
       "failedAfter": "Fehlgeschlagen nach {duration}{count, plural, =0 {} =1 { · 1 Schritt} other { · # Schritte}}",
       "failedWork": "Fehlgeschlagen{count, plural, =0 {} =1 { · 1 Schritt} other { · # Schritte}}"
     },
-    "turnInterrupted": "Die Verbindung ist mitten in der Antwort abgerissen. Der Agent beendet den Zug und speichert ihn in dieser Unterhaltung.",
+    "stopNotSent": "Die Stoppanfrage konnte nicht gesendet werden. Die Verbindung ist geschlossen.",
+    "stopUnconfirmed": "Die Stoppanfrage ist unbestätigt. Prüfen Sie den Status des Runs im Chat.",
+    "stopFollowingNotSent": "Die Anfrage zum Beenden der Live-Ansicht konnte nicht gesendet werden. Die Verbindung ist geschlossen.",
+    "turnInterrupted": "Die Verbindung ist während der Antwort abgebrochen. Prüfen Sie in diesem Chat den Status des Runs und ob eine Antwort gespeichert wurde.",
     "turnInterruptedRecheck": "Danach sehen",
-    "turnStillArriving": "Die frühere Antwort wird noch geschrieben. Sie landet in dieser Unterhaltung, sobald sie fertig ist - unter der Frage, die Sie gerade gestellt haben.",
+    "turnStillArriving": "Eine frühere Antwort kann unter der gerade gestellten Frage erscheinen.",
     "turnLeftRunning": "Der Agent hat noch geantwortet, als Sie die Unterhaltung verlassen haben. Er beendet den Zug und speichert ihn hier.",
     "thankYouFeedback": "Danke für Ihre Rückmeldung!",
     "thinking": "Denkt nach …",
@@ -2121,7 +2128,6 @@
       "messageDelegate": "Delegat anschreiben",
       "moreEntries": "und {count, plural, =1 {1 weiterer} other {# weitere}} - öffnen Sie die Rohansicht für alle",
       "noArguments": "Keine Argumente",
-      "technicalDetails": "Technische Details",
       "noContext": "An diesen Agent sind keine Kontextdateien angehängt.",
       "noSkills": "An diesen Agent sind keine Skills angehängt.",
       "noRelevantDocuments": "Keine passenden Dokumente gefunden",
@@ -2142,6 +2148,15 @@
       "removeStep": "Schritt entfernen",
       "removingStep": "Entfernt einen Schritt",
       "result": "Ergebnis",
+      "showRaw": "Rohdaten anzeigen",
+      "showFormatted": "Formatiert anzeigen",
+      "input": "Eingabe",
+      "showMore": "Mehr anzeigen",
+      "showLess": "Weniger anzeigen",
+      "showMoreCount": "{count} weitere anzeigen",
+      "itemCount": "{count, plural, one {# Eintrag} other {# Einträge}}",
+      "fieldCount": "{count, plural, one {# Feld} other {# Felder}}",
+      "rowDetails": "Zeilendetails",
       "errorResult": "Fehler",
       "runPython": "Python ausführen",
       "running": "Läuft …",
@@ -2375,6 +2390,8 @@
       "selectedExecutionTarget": "Ausführungsziel ausgewählt",
       "transferringProjectFile": "Projektdatei wird übertragen…",
       "transferredProjectFile": "Projektdatei übertragen",
+      "passingTheTurn": "Gibt das Wort weiter",
+      "passedTheTurn": "Hat das Wort weitergegeben",
       "presentingFile": "Datei wird angezeigt…",
       "presentedFile": "Datei angezeigt",
       "cloneRepository": "Repository klonen",
@@ -2382,7 +2399,10 @@
       "fetchRepository": "Von GitHub holen",
       "fetchingRepository": "Wird von GitHub geholt",
       "pushBranch": "Branch pushen",
-      "pushingBranch": "Branch wird gepusht"
+      "pushingBranch": "Branch wird gepusht",
+      "openingPicture": "Bild wird geöffnet",
+      "documentPicture": "Bild aus Dokument",
+      "documentPictureFrom": "{document}, Seite {page}"
     },
     "turnWasStopped": "gestoppt",
     "unfavourite": "Aus den Favoriten entfernen",
@@ -2507,11 +2527,12 @@
       "kind": {
         "mcp": "MCP-Server",
         "capability": "Capabilities",
-        "agent": "Agents",
+        "agent": "Spezialisten, an die er delegiert",
         "collection": "Wissensbasen",
         "skill": "Skills",
         "context": "Kontextdateien",
         "member": "Personen",
+        "participant": "In diesen Chat holen",
         "project": "Projekte",
         "conversation": "Chats"
       },
@@ -3066,7 +3087,54 @@
       "shared": "Mit Ihnen geteilt"
     },
     "runFailedNoAnswer": "Der Agent hat nicht geantwortet.",
-    "viewRun": "Run ansehen"
+    "viewRun": "Run ansehen",
+    "presence": {
+      "heading": "Agenten",
+      "thinking": "Denkt nach",
+      "waitingApproval": "Braucht deine Freigabe",
+      "waitingAnswer": "Hat eine Frage an dich",
+      "stopped": "Angehalten",
+      "done": "Antwort bereit",
+      "forAgent": "Für {name}",
+      "statusVia": "{status} · {via}",
+      "statusFor": "{status} · {elapsed}",
+      "more": "+{count}",
+      "showAll": "{count, plural, one {# weiterer Agent} other {# weitere Agenten}}",
+      "showFewer": "Weniger anzeigen",
+      "pin": "{name} anheften",
+      "unpin": "{name} lösen",
+      "runsOf": "Läufe von {name}",
+      "place": {
+        "chat": "Chat",
+        "routine": "Routine",
+        "channel": "Kanal",
+        "delegation": "Delegiert",
+        "api": "API"
+      },
+      "state": {
+        "idle": "Untätig",
+        "thinking": "Denkt nach",
+        "working": "Arbeitet",
+        "waiting": "Wartet auf dich",
+        "stopped": "Angehalten",
+        "done": "Antwort bereit"
+      },
+      "newChatWith": "Neuer Chat mit {name}",
+      "approveAction": "Freigeben: {action}",
+      "approveVia": "{action} · angefragt von {name}",
+      "moreApprovals": "{count, plural, one {Danach wartet noch # Aufruf} other {Danach warten noch # Aufrufe}}",
+      "approve": "Freigeben",
+      "reject": "Ablehnen",
+      "answerInChat": "Im Chat antworten",
+      "answerPlaceholder": "Ihre Antwort",
+      "answerLabel": "{name} antworten",
+      "send": "Senden",
+      "answerSent": "Gesendet. {name} macht weiter.",
+      "inProject": "{project} · {place}",
+      "screenOpen": "Sein Browser oder Bildschirm ist offen",
+      "watchScreen": "Bildschirm von {name} ansehen",
+      "watch": "Bildschirm ansehen"
+    }
   },
   "approvalFeedback": {
     "savedApproval": "Bereits genehmigt: {action}",
@@ -4508,7 +4576,6 @@
     "cancel": "Abbrechen",
     "cancel2": "Abbrechen",
     "cancel3": "Abbrechen",
-    "changeProvider": "Provider wechseln",
     "characterCount": "{count, plural, =1 {1 Zeichen} other {# Zeichen}}",
     "characters": "Zeichen",
     "charactersEachPieceRepeats": "Zeichen, die jedes Stück vom vorherigen wiederholt, damit ein über eine Grenze geteilter Satz auffindbar bleibt.",
@@ -4522,18 +4589,17 @@
     "chunkingMarkdownHint": "Teilt an Überschriften, sodass ein Chunk innerhalb eines Abschnitts bleibt.",
     "chunkingRecursive": "Rekursiv",
     "chunkingRecursiveHint": "Teilt an Absätzen, dann Sätzen, dann Wörtern – was eben passt.",
-    "chunkingSummary": "{size, plural, =1 {1 Zeichen} other {# Zeichen}}, {overlap, number} Überlappung · {strategy}",
+    "chunkingStructured": "Nach Dokumentstruktur",
+    "chunkingStructuredHint": "Hält Überschriften, Tabellen, Listen und Code zusammen und teilt einen langen Block an seinen Zeilen, Einträgen oder Codezeilen.",
     "chunks": "Chunks",
     "create": "Erstellen",
     "createKnowledgeBase": "Wissensdatenbank erstellen",
     "creating": "Wird erstellt …",
     "chooseKey": "Schlüssel wählen",
     "describeImages": "Bilder beschreiben",
-    "describedByModelIndexed": "Von einem Modell beschrieben und indexiert",
     "descriptionOptional": "Beschreibung (optional)",
     "dimensions": "{count, plural, =1 {1 Dimension} other {# Dimensionen}}",
     "edit": "Bearbeiten",
-    "embeddingDimensions": "· {count, plural, =1 {1 Dimension} other {# Dimensionen}}",
     "embeddingProvider": "Embedding-Provider",
     "embeddings": "Embeddings",
     "embeddingsKeyName": "{provider} (Embeddings)",
@@ -4550,15 +4616,10 @@
     "formatTextHint": "Behält das räumliche Raster der Seite, sodass eine Tabelle ausgerichtet bleibt, aber keine Struktur trägt.",
     "frozenAtCreationCollection": "Beim Anlegen festgeschrieben: Die Vektoren der Collection stammen von diesem Modell und können später nicht unter einem anderen neu indexiert werden. Der Schlüssel entscheidet, wessen Konto das Embedding bezahlt.",
     "howDocumentsAreParsed": "Wie Dokumente geparst werden",
-    "howDocumentsAreRead": "Wie Dokumente gelesen werden",
     "howFinelyPageRendered": "Wie fein eine Seite gerendert wird, bevor OCR sie liest. Höher holt blasse Scans zurück und kostet Zeit.",
     "howHardModelThinks": "Wie gründlich das Modell nachdenkt, bevor es ein Bild beschreibt. Eine Stufe, die ein Provider nicht hat, wird auf die nächstgelegene abgebildet.",
     "howLongLiteparseMay": "Wie lange LiteParse an einem Dokument arbeiten darf, bevor es aufgegeben wird.",
     "howVariedEachDescription": "Wie unterschiedlich jede Beschreibung ausfällt. Bleibt das Feld unberührt, wird der Parameter gar nicht gesendet, und das ist nicht dasselbe wie eine gesendete Null – Reasoning-Modelle weisen ihn rundheraus zurück.",
-    "images": "Bilder",
-    "ingestionRecordedNote": "Womit diese Collection indexiert wurde, festgehalten bei ihrer Erstellung. Es lässt sich nicht ändern – Vektoren, die zwei verschiedene Modelle geschrieben haben, sind nicht vergleichbar, eine Collection, die ein anderes braucht, ist also eine neue Collection.",
-    "ingestionSettings": "Ingestion-Einstellungen",
-    "ingestionSettingsDescription": "Wie Dokumente, die <mono>{name}</mono> hinzugefügt werden, von jetzt an gelesen werden. Nichts bereits Indexiertes wird neu geparst.",
     "integrationAddedTo": "Zu {name} hinzugefügt",
     "integrationRemoved": "Integration entfernt",
     "integrationSaved": "Integration gespeichert – verwenden Sie sie in einer Wissensdatenbank, um mit dem Sync zu beginnen",
@@ -4584,8 +4645,6 @@
     "name": "Name",
     "nameCopy": "Name für die Kopie",
     "noParsedContentShow": "Kein geparster Inhalt zum Anzeigen",
-    "notDescribedPictureTable": "Nicht beschrieben – das Bild einer Tabelle ist nicht durchsuchbar",
-    "notRead": "Nicht gelesen",
     "notRequested": "Nicht angefordert",
     "applyUploadSettings": "Übernehmen",
     "nothingHereYetAdd": "Noch nichts hier. Fügen Sie eine hinzu, um eine Quelle zu verbinden, bevor Sie wissen, welche Wissensdatenbanken sie brauchen werden.",
@@ -4627,8 +4686,6 @@
     "problemWholeBetween": "Eine ganze Zahl zwischen {min} und {max}.",
     "productDocs": "Produktdokumentation",
     "prompt": "Prompt",
-    "providerMoveKeepsTheIndex": "Ein Wechsel wird gegen bereits gespeicherte Chunks getestet: Liefert der neue Provider dieselben Vektoren, ändert sich nichts am bereits Indexierten – die nächste Anfrage geht einfach an den neuen Provider.",
-    "readAsImages": "Als Bilder lesen",
     "readScannedPages": "Gescannte Seiten lesen (OCR)",
     "reasoning": "Reasoning",
     "remove": "Entfernen",
@@ -4641,10 +4698,8 @@
     "reusableIntegrations": "Integrationen",
     "save": "Speichern",
     "saving": "Wird gespeichert …",
-    "scannedPages": "Gescannte Seiten",
     "selectKnowledgeBase": "Wissensdatenbank wählen …",
     "sendPicturesInsideDocument": "Die Bilder in einem Dokument an ein Modell senden und indexieren, was es dazu sagt. Braucht ein Modellprofil mit funktionierendem Schlüssel, was beim Speichern geprüft wird.",
-    "servedBy": "bereitgestellt von {provider}",
     "strategy": "Strategie",
     "temperature": "Temperatur",
     "tierAgentic": "Agentic",
@@ -4693,7 +4748,10 @@
     "builtInTesseract": "Eingebautes Tesseract",
     "createKbDescription": "Agenten durchsuchen sie, sobald sie ihnen hinzugefügt oder im Chat gewählt wird.",
     "whoCanSearchIt": "Wer sie durchsuchen kann",
-    "parsingDetails": "Chunking, OCR und Bilder",
+    "parsingDetails": "Chunking und Parsing-Details",
+    "readByModel": "Von einem Modell gelesen",
+    "readByModelHint": "Bilder und gescannte Seiten gehen an dieses Modell. Jedes ist ein Modellaufruf, abgerechnet über den Schlüssel des Modells.",
+    "modelSettings": "Modelleinstellungen",
     "moreOptions": "Weitere Optionen",
     "citedFileGone": "Diese Datei ist nicht mehr in ihrer Wissensdatenbank - sie wurde nach dem Zitieren gelöscht oder ersetzt.",
     "embeddingEndpoint": "Endpunkt",
@@ -4768,10 +4826,79 @@
     "blockedRunTest": "Führe zuerst den Test aus; Speichern wird frei, sobald er besteht.",
     "deploymentWideCollection": "Jede Organisation (deploymentweit)",
     "deploymentWideCollectionHint": "Gehört dem Deployment, nicht einer Organisation: Jede Organisation kann sie durchsuchen. Sie kann nur deploymentweite Verbindungen und Provider ohne Schlüssel nutzen, keine Vault-Schlüssel.",
-    "editDetails": "Details bearbeiten",
     "editDetailsBody": "Benennen Sie die Wissensdatenbank um oder ändern Sie ihre Beschreibung. Bereits Indexiertes bleibt unverändert.",
     "endpointPrice": "Preis (USD pro 1 Mio. Tokens)",
-    "endpointPriceHint": "Was dieser Endpunkt für das Modell berechnet, wenn niemand einen Preis dafür veröffentlicht - ein selbst gehostetes Modell oder der eigene Name eines Gateways. 0, wenn es kostenlos ist. Ohne Preis kann eine Organisation mit monatlichem Dollar-Budget nicht über ein Modell ohne veröffentlichten Preis einbetten."
+    "endpointPriceHint": "Was dieser Endpunkt für das Modell berechnet, wenn niemand einen Preis dafür veröffentlicht - ein selbst gehostetes Modell oder der eigene Name eines Gateways. 0, wenn es kostenlos ist. Ohne Preis kann eine Organisation mit monatlichem Dollar-Budget nicht über ein Modell ohne veröffentlichten Preis einbetten.",
+    "pymupdfOutputFormat": "Ausgabe",
+    "pymupdfFormatMarkdown": "Markdown",
+    "pymupdfFormatMarkdownHint": "Tabellen, und Text, der nicht als Formatierung missverstanden werden kann.",
+    "pymupdfFormatText": "Nur Text",
+    "pymupdfFormatTextHint": "Nur Text, wie ihn frühere Versionen erzeugt haben. Für einfache Dokumente.",
+    "pymupdfRemoveHeadersFooters": "Kopf- und Fußzeilen entfernen",
+    "pymupdfRemoveHeadersFootersHint": "Lässt Text weg, der oben oder unten auf den meisten Seiten wiederkehrt, auch mit Seitenzahl.",
+    "minimumPictureSize": "Mindestgröße für Bilder",
+    "minimumPictureSizeHint": "Bilder, die kleiner als dieser Anteil der Seite sind, werden nicht beschrieben. Große Bilder werden auch dann beschrieben, wenn sie fast leer sind, etwa Hintergründe – das kostet Modellaufrufe.",
+    "minimumPictureSizeUnit": "% der Seite",
+    "problemPercentBetween": "Eine Zahl zwischen {min} und {max}.",
+    "imageSizePreviewTitle": "Eine A4-Seite mit vertrauten Bildern, maßstabsgetreu",
+    "imageSizeEveryKept": "jedes Bild wird beschrieben",
+    "imageSizeAbout": "etwa {cm} × {cm} cm auf A4 ({pt} pt)",
+    "imageSizeKept": "beschrieben",
+    "imageSizeSkipped": "übersprungen",
+    "imageSizeItem_bullet": "Aufzählungszeichen ({width} × {height} pt)",
+    "imageSizeItem_icon": "Symbol ({width} × {height} pt)",
+    "imageSizeItem_warning": "Warnschild ({width} × {height} pt)",
+    "imageSizeItem_photo": "Foto ({width} × {height} pt)",
+    "previewTitle": "Dokumente zu {name} hinzufügen",
+    "previewDescription": "Die Dateien sind gespeichert, aber noch nicht durchsuchbar. Parsen Sie sie, um zu sehen, wie jede gelesen und in Chunks aufgeteilt wird, und indexieren Sie sie dann.",
+    "previewFiles": "Dateien in diesem Upload",
+    "previewOriginal": "Original",
+    "previewParsedTitle": "Geparst und aufgeteilt",
+    "previewUploading": "Wird hochgeladen…",
+    "previewUploadFailed": "Hochladen fehlgeschlagen",
+    "previewNotParsed": "Noch nicht geparst",
+    "previewNotParsedHint": "Parsen Sie die Datei, um den Text und die Chunks zu sehen, die der Index erhalten würde.",
+    "previewParsing": "Wird geparst…",
+    "previewParsingHint": "Große PDFs, OCR und Bildbeschreibungen können einige Minuten dauern.",
+    "previewParseFailed": "Parsen fehlgeschlagen",
+    "previewParse": "Parsen",
+    "previewParseAgain": "Erneut parsen",
+    "previewParseAll": "Alle parsen",
+    "previewIndex": "{count, plural, =1 {1 Datei indexieren} other {# Dateien indexieren}}",
+    "previewIndexQueued": "{count, plural, =1 {1 Datei wird indexiert} other {# Dateien werden indexiert}}",
+    "previewCloseHint": "Beim Schließen bleiben die Dateien gespeichert. Sie können sie später aus der Dokumentliste indexieren.",
+    "previewPageImage": "Seite {number} des Originals",
+    "previewPicture_described": "Vom Modell beschrieben",
+    "previewPicture_failed": "Das Modell konnte es nicht beschreiben",
+    "previewPicture_too_small": "Zu klein zum Beschreiben",
+    "previewDescribedByModel": "Von einem Modell beschrieben",
+    "previewDescribedBy": "Beschrieben von {model}",
+    "previewUnreadPictures": "Nicht gelesene Bilder",
+    "previewPicturesOff": "Bilder in dieser Datei werden nicht gelesen: Das Beschreiben von Bildern ist für diese Wissensdatenbank aus. Schalten Sie es in den Einstellungen ein und parsen Sie erneut.",
+    "previewOpenSettings": "Einstellungen öffnen",
+    "previewPicturesDescribedBy": "Beschriebene Bilder: {described} von {total}, von {model}",
+    "previewPicturesDescribed": "Beschriebene Bilder: {described} von {total}",
+    "documentSideBySide": "Original und geparst",
+    "previewPageOf": "Seite {page} / {total}",
+    "previewPicturePending": "Bild {number} · beim Indexieren beschrieben",
+    "previewPicturesWaiting": "{count, plural, =1 {1 Bild wartet aufs Indexieren} other {# Bilder warten aufs Indexieren}}",
+    "previewPicturesWaitingHint": "Ein Modell beschreibt sie beim Indexieren. Das Parsen sendet nichts an ein Modell.",
+    "previewPicturesWaitingHintBy": "{model} beschreibt sie beim Indexieren. Das Parsen sendet nichts an ein Modell.",
+    "previewTooSmall": "{count} zu klein",
+    "previewPicturesSkipped_too_small": "{count, plural, =1 {1 Bild übersprungen, zu klein} other {# Bilder übersprungen, zu klein}}",
+    "previewPicturesSkipped_failed": "{count, plural, =1 {1 Bild, das das Modell nicht beschreiben konnte} other {# Bilder, die das Modell nicht beschreiben konnte}}",
+    "previewPicture_pending": "Wird beim Indexieren des Dokuments beschrieben",
+    "previewScanPending": "Gescannte Seite, wird beim Indexieren gelesen",
+    "previewScansPending": "Gescannte Seiten: {count}. Ein Modell liest sie beim Indexieren des Dokuments.",
+    "previewScansPendingBy": "Gescannte Seiten: {count}. {model} liest sie beim Indexieren des Dokuments.",
+    "previewNoPictures": "Das Beschreiben von Bildern ist an. Der Parser hat in dieser Datei keine Bilder gefunden.",
+    "previewClose": "Schließen",
+    "previewRemove": "{name} entfernen",
+    "chunkNumber": "Chunk {number}",
+    "editKnowledgeBase": "Wissensdatenbank bearbeiten",
+    "whoCanSearchItLocked": "Beim Erstellen der Wissensdatenbank festgelegt. Mit Teilen geben Sie Personen oder Gruppen Zugriff.",
+    "parsingAppliesFromNow": "Gilt für Dokumente, die ab jetzt hinzugefügt werden. Bereits Indexiertes wird nicht erneut geparst.",
+    "previewStoredPicture": "Das hier beschriebene Bild"
   },
   "knowledgeBases": {
     "active": "Aktiv",
@@ -4779,7 +4906,6 @@
     "deleted": "Wissensdatenbank gelöscht",
     "description": "Verwalten Sie Ihre Dokumentsammlungen für das Retrieval durch die KI.",
     "documentRemoved": "Dokument entfernt",
-    "embeddingsSaved": "Embedding-Provider aktualisiert",
     "failedCloneIntegration": "Integration konnte nicht geklont werden",
     "failedDelete": "Wissensdatenbank konnte nicht gelöscht werden",
     "failedDeleteDocument": "Dokument konnte nicht gelöscht werden",
@@ -4789,7 +4915,6 @@
     "failedTriggerSync": "Sync konnte nicht gestartet werden",
     "failedUpdate": "Wissensdatenbank konnte nicht aktualisiert werden",
     "inactive": "Inaktiv",
-    "ingestionSaved": "Ingestion-Einstellungen gespeichert",
     "integrationCloned": "Integration in diese Wissensdatenbank geklont",
     "namePlaceholder": "Produktdokumentation",
     "scopeApp": "Deployment-weit",
@@ -5403,6 +5528,10 @@
         "title": "Bringen Sie ihn an die Arbeit",
         "body": "Verfügbarkeit ist der Ort, an dem ein veröffentlichter Agent live geht - ein Web-Chat, ein Embed auf Ihrer Website, Slack oder Telegram - und an dem Sie entscheiden, mit wem Sie ihn teilen."
       },
+      "agent-background": {
+        "title": "Was er von selbst erledigt",
+        "body": "Hintergrund zeigt die Routinen und Beobachtungen des Agenten, was sie zuletzt getan haben und was angehalten hat oder immer wieder fehlschlägt - die Arbeit, die er erledigt, wenn niemand an der Tastatur sitzt."
+      },
       "agent-history": {
         "title": "Jede Version, aufbewahrt",
         "body": "Jede Veröffentlichung friert den Spec als Version ein, die Sie in eine Umgebung heben, auf die Sie zurückrollen oder gegen die Sie die Run-Historie lesen können."
@@ -5724,8 +5853,8 @@
         "body": "Name, Geltungsbereich und Bedienelemente der Collection sitzen oben - aktualisieren Sie sie, legen Sie Dateien ab, ändern Sie, wie sie gelesen werden, oder entfernen Sie sie."
       },
       "kb-ingestion": {
-        "title": "Wie Dokumente gelesen werden",
-        "body": "Der Parser, das Chunking und das Embedding-Modell hinter dieser Collection - was Ihre Dateien in etwas Durchsuchbares verwandelt. Ändern Sie es, und neue Uploads folgen den neuen Einstellungen."
+        "title": "Wissensdatenbank bearbeiten",
+        "body": "Name, Embedding-Anbieter, Schlüssel und Adresse sowie wie Dokumente geparst werden. Das Modell bleibt wie beim Erstellen; Parsing-Änderungen gelten für neue Uploads."
       },
       "kb-sync": {
         "title": "Halten Sie sie im Gleichschritt",
@@ -6272,6 +6401,10 @@
         "title": "Offene Fragen an Sie",
         "body": "Hier finden Sie Fragen, die ein Agent Ihnen gestellt hat. Öffnen Sie zum Antworten den Chat."
       },
+      "inbox-workflow-questions": {
+        "title": "Fragen aus Workflows",
+        "body": "Wählen Sie Antworten, um das Formular des wartenden Schritts auf der Seite des Runs zu öffnen."
+      },
       "inbox-filters": {
         "title": "Was von selbst zu Ihnen kam",
         "body": "Funde Ihrer Beobachtungen und die nächtlichen Vorschläge, Dringendes zuerst. Nach Herkunft filtern oder unter Erledigt einen abgelehnten zurückholen."
@@ -6503,6 +6636,10 @@
       "memory-views": {
         "title": "Zwei Arten von Gedächtnis",
         "body": "Erinnerungen enthält Fakten, Präferenzen und Entscheidungen. Notizen enthält längere Dateien und Checklisten. Durchsuchen Sie den gesamten Bestand und öffnen Sie einen Eintrag für Quelle und Verwendung."
+      },
+      "routine-event-prompt": {
+        "title": "Ereignisfelder",
+        "body": "Fügen Sie Beispielfelder an den Stellen in der Nachricht ein, an denen die Ereigniswerte erscheinen sollen."
       },
       "routine-advanced": {
         "title": "Standards behalten oder anpassen",
@@ -7266,7 +7403,8 @@
       "discardVersionChanged": "Eine neuere Version wurde veröffentlicht. Prüfe sie, bevor du den Entwurf verwirfst.",
       "reloadDraft": "Neuesten Entwurf laden",
       "speechUseOrganizationDefaults": "Organisationsvorgaben verwenden",
-      "speechOrganizationDefaultsHint": "Anbieter, Modell, Stimme und Schlüssel der Organisation gemeinsam übernehmen. Ausschalten, um die eigene Stimme dieses Agents zu konfigurieren."
+      "speechOrganizationDefaultsHint": "Anbieter, Modell, Stimme und Schlüssel der Organisation gemeinsam übernehmen. Ausschalten, um die eigene Stimme dieses Agents zu konfigurieren.",
+      "background": "Hintergrund"
     },
     "auth": {
       "backSign": "Zurück zur Anmeldung",
@@ -7635,7 +7773,6 @@
       "filedUnder": "Abgelegt unter {unit}",
       "filedUnderNext": "Die nächsten Dateien, die Sie hinzufügen, werden unter <strong>{unit}</strong> abgelegt.",
       "groupRelatedDocumentsInto": "Dokumente, aus denen ein Agent antwortet. Legen Sie eine Datenbank an, laden Sie Dateien hoch und fügen Sie sie einem Agenten hinzu – auf der Seite der Datenbank oder im Builder des Agenten.",
-      "howDocumentsAreRead": "Wie Dokumente gelesen werden",
       "images": "+ Bilder",
       "imagesDescribedBy": "Bilder beschrieben von {model}",
       "integrations": "Integrationen",
@@ -7706,8 +7843,7 @@
       "revertPendingChanges": "Zurücksetzen",
       "uploadOptions": "Upload-Optionen",
       "uploadWithDifferentSettings": "Mit anderen Einstellungen hochladen…",
-      "retryDocumentHint": "Wiederholt mit den aktuellen Wissensbasis-Einstellungen und ausstehenden Upload-Änderungen. Provider-Kosten können anfallen.",
-      "editDetails": "Details bearbeiten"
+      "retryDocumentHint": "Wiederholt mit den aktuellen Wissensbasis-Einstellungen und ausstehenden Upload-Änderungen. Provider-Kosten können anfallen."
     },
     "mcp-servers": {
       "integrations": "Integrationen",
@@ -8112,6 +8248,7 @@
       "stepApprovalsCounted": "{count, plural, one {# wartet} other {# warten}}",
       "stepApprovalExpires": "läuft ab {at}",
       "stepApprovalNamed": "{count, plural, one {# benannte Freigabe} other {# benannte Freigaben}}",
+      "stepApprovalReview": "Vorschlag prüfen",
       "stepApprovalProposal": "Vorschlag",
       "stepApprovalRestore": "Original wiederherstellen",
       "stepApprovalShowChanges": "Änderungen anzeigen",
@@ -9760,6 +9897,7 @@
     "cancelled": "Abgebrochen",
     "done": "Fertig",
     "error": "Fehlgeschlagen",
+    "picturesNotDescribed": "Nicht beschriebene Bilder: {failed} von {total}",
     "processing": "Wird verarbeitet",
     "running": "Läuft",
     "stored": "Gespeichert · nicht indexiert"
@@ -10768,6 +10906,12 @@
       },
       "starterAgentMissing": "Diese Rolle tut gerade nichts: Der AgenticOS-Starter-Agent, unter dem sie aufgezeichnet wird, fehlt, ist nicht veröffentlicht oder umbenannt. Veröffentlichen Sie ihn erneut unter dem Handle agenticos."
     },
+    "agentsPerChat": "Agenten in einem Chat",
+    "agentsPerChatDescription": "Wie viele Agenten mit @ in einen Chat geholt werden können, einschließlich des ersten. Jeder antwortet als er selbst und liest, was die anderen gesagt haben.",
+    "agentsPerChatOne": "1 · nur der Agent, mit dem er begann",
+    "agentsPerChatCount": "{count, plural, one {# Agent} other {# Agenten}}",
+    "agentsPerChatSaved": "Ein Chat kann jetzt bis zu {count} Agenten haben",
+    "agentsPerChatFailed": "Die Zahl der Agenten pro Chat konnte nicht geändert werden",
     "routineTrust": "Routinen dürfen ihrem Agenten vertrauen",
     "routineTrustDescription": "Ob eine Routine künftige Tools und Quellen ihres Agenten nutzen darf, ohne dass ihr Ersteller sie erneut prüft.",
     "routineTrustHint": "Ist dies aktiv, kann jemand, der über Freigaben entscheiden darf, eine geplante Routine ihrem Agenten folgen lassen: Organisationskonten, Tools und Quellen, die der Agent später erhält, werden ohne neue Prüfung genutzt. Persönliche Konten müssen weiterhin geprüft werden, und der Ersteller wird benachrichtigt, wenn der Zugriff wächst. Standardmäßig aus.",
@@ -11157,6 +11301,18 @@
     "editDescriptionSchedule": "Nachricht, Takt oder Umgebung ändern.",
     "editDescriptionEvent": "Nachricht, Filter oder Umgebung ändern. Um auf eine andere Quelle zu zeigen, löschen Sie diesen und legen einen neuen an.",
     "prompt": "Nachricht",
+    "eventPrompt": {
+      "title": "Ereignisfelder",
+      "enable": "Ereignisfelder in der Nachricht verwenden",
+      "help": "Fügen Sie ein Feld an der Cursorposition ein oder geben Sie eine Referenz wie {example} ein.",
+      "search": "Ereignisfelder suchen",
+      "noFields": "Keine passenden Ereignisfelder.",
+      "more": "Weitere Felder anzeigen",
+      "insert": "{reference} einfügen",
+      "preview": "Vorschau mit Beispieldaten",
+      "previewResult": "Zusammengesetzter Prompt",
+      "previewFailed": "Die Vorschau konnte nicht erstellt werden. Prüfen Sie Ihre Feldreferenzen und versuchen Sie es erneut."
+    },
     "promptHelp": "Was dem Agent bei jedem Auslösen gesagt wird.",
     "promptPlaceholder": "Fasse zusammen, was sich seit gestern geändert hat.",
     "nameLabel": "Name",
@@ -15304,6 +15460,10 @@
         "title": "Delegierte dürfen Fragen stellen",
         "description": "Erlaubt einem Delegierten, der wartenden Person eine Frage zu stellen, statt zu raten. Gilt nur für eine sync-Delegation und nur für die Spezialisten, die dieser Agent bekommen hat. Eine Frage ist keine Freigabe und ersetzt keine."
       },
+      "delegate_without_asking": {
+        "title": "Routinearbeit ohne Rückfrage delegieren",
+        "description": "Lässt diesen Agenten Routinearbeit ohne Rückfrage an einen passenden Delegierten übergeben und in seiner Antwort sagen, wer was getan hat. Entscheidungen der Person erfragt er weiterhin, und freigabepflichtige Aktionen warten weiterhin auf die Freigabe."
+      },
       "allow_dynamic": {
         "title": "Agent darf Spezialisten erstellen",
         "description": "Erlaubt diesem Agent, während des Runs eigene Spezialisten zu schreiben. Jeder besteht aus Anweisungen und einem Ihrer Modelle, ohne Werkzeuge oder Wissen, verbraucht das Budget dieses Runs und ist nach der Antwort weg. Stellen Sie `create_agent` hinter ein Gate, um jeden zuerst zu sehen."
@@ -15326,7 +15486,7 @@
       },
       "allow_any_agent": {
         "title": "Andere zugängliche Agenten verwenden",
-        "description": "Bietet die aktuellen veröffentlichten Versionen anderer Agenten an, die diese Person in dieser Organisation ausführen darf, unter Slug-Namen mit dem Präfix agent-. Explizite Pins behalten ihre gewählten Versionen. Der Katalog wird zu Beginn jedes interaktiven Laufs aufgelöst; unbeaufsichtigte Arbeit bleibt auf geprüfte Pins begrenzt. Große Kataloge erhöhen Vorbereitungszeit und Kontext."
+        "description": "Bietet die aktuellen veröffentlichten Versionen anderer Agenten an, die diese Person in dieser Organisation ausführen darf, unter Slug-Namen mit dem Präfix agent-. Explizite Pins behalten ihre gewählten Versionen. Der Katalog wird für interaktive Läufe von Mitgliedern aufgelöst. Routinen verwenden die Agenten, die bei der Zugriffsprüfung freigegeben wurden. Große Kataloge erhöhen Vorbereitungszeit und Kontext."
       }
     },
     "system_reminders": {
@@ -16919,6 +17079,14 @@
     "openWorkingChat": "Gespräch öffnen",
     "preferences": "Inbox-Einstellungen",
     "preferencesDescription": "Wähle, welche automatischen Vorschläge deinen Inbox erreichen.",
+    "workflowQuestions": {
+      "title": "Workflow-Fragen, die auf Ihre Antwort warten",
+      "failed": "Die Workflow-Fragen konnten nicht geladen werden.",
+      "open": "Frage in {workflow} beantworten. {source}",
+      "source": "{step} · Run {run} · {asked}",
+      "agentStep": "Agent-Schritt",
+      "answer": "Antworten"
+    },
     "questions": {
       "title": "Offene Fragen an Sie",
       "open": "Chat öffnen: {conversation}, Frage von {agent}",
@@ -20043,13 +20211,8 @@
     "organizations": "Ihre Organisationen",
     "agent": "Wer antwortet",
     "tryExample": "Aufgabe ausprobieren",
-    "exampleHint": "Dies sind fiktive Materialien. Sie können sie vor dem Start bearbeiten.",
-    "demoHint": "Dies ist eine aufgezeichnete Demonstration. Mit einer KI-Verbindung können Sie eigenes Material verarbeiten.",
     "material": "Material und Frage",
-    "recordedExample": "Aufgezeichnetes Beispielergebnis",
-    "demoNotRun": "Dieses Beispiel wurde vorab erstellt. Es wurde keine KI aufgerufen, Ihre Änderungen wurden nicht verarbeitet und kein erfolgreicher Lauf gespeichert.",
     "run": "Aufgabe starten",
-    "runNotice": "Der Start sendet dieses Material an das für den gewählten Agenten konfigurierte Modell und kann Kosten verursachen. Es gelten die Ausgabenlimits von Agent und Organisation.",
     "back": "Zurück zu den ersten Schritten",
     "connectTitle": "KI verbinden und erste Aufgabe vorbereiten",
     "connectHint": "Wählen Sie ein gemeinsames Chatmodell oder fügen Sie einen Anbieter hinzu. Ein Verbraucherabonnement umfasst nicht automatisch die API. Der Anbieter bestimmt den Preis.",
@@ -20250,9 +20413,7 @@
     },
     "preferences": {
       "languageTitle": "In welcher Sprache möchtest du arbeiten?",
-      "languageHint": "Wähle die Sprache für deinen Arbeitsbereich. Du kannst sie jederzeit ändern.",
       "appearanceTitle": "Gestalte die App nach deinem Geschmack.",
-      "appearanceHint": "Wähle einen Stil und einen Farbmodus. Deine Auswahl gilt sofort.",
       "position": "{current} von {total}",
       "continue": "Weiter",
       "finish": "Weiter zur Einrichtung"
@@ -20714,6 +20875,10 @@
       "convert_json_to_csv": {
         "name": "JSON zu CSV",
         "description": "Eine JSON-Liste flacher Objekte in eine CSV-Datei umwandeln."
+      },
+      "convert_markdown_to_email": {
+        "name": "Markdown zu E-Mail",
+        "description": "Markdown in einen E-Mail-Text umwandeln, Bilder aus Tabellen und Dokumenten inline angehängt."
       },
       "convert_pdf_to_png": {
         "name": "PDF-Seiten als Bilder",
@@ -21928,6 +22093,13 @@
           },
           "file__byte_size": {
             "title": "Größe in Bytes"
+          }
+        }
+      },
+      "convert_markdown_to_email": {
+        "input": {
+          "markdown": {
+            "title": "Markdown"
           }
         }
       },
@@ -29908,5 +30080,23 @@
     "reviewSources": "Prüfen Sie die Quellen dieser Routine, bevor sie wieder laufen kann. <link>Routine öffnen</link>",
     "resumed": "Wieder eingeschaltet",
     "deleted": "Gelöscht"
+  },
+  "agentBackground": {
+    "issuesTitle": "Braucht Aufmerksamkeit",
+    "unnamedRoutine": "Unbenannte Routine",
+    "recentTitle": "Letzte Hintergrundläufe",
+    "recentEmpty": "Noch nichts ist von selbst gelaufen",
+    "recentEmptyHint": "Läufe aus den Routinen und Beobachtungen dieses Agenten erscheinen hier.",
+    "routineRun": "Routinelauf",
+    "watchRun": "Beobachtungsprüfung",
+    "issue": {
+      "routineStopped": "{name} hat sich nach wiederholten Fehlern selbst angehalten",
+      "routineSetup": "{name} muss eingerichtet werden, bevor sie laufen kann",
+      "routineBudget": "{name} hat ihr Monatsbudget aufgebraucht",
+      "routineFailing": "{name} ist beim letzten Lauf fehlgeschlagen",
+      "watchStopped": "Beobachtung {name} ist angehalten",
+      "watchFailing": "Beobachtung {name} ist bei der letzten Prüfung fehlgeschlagen",
+      "runsFailed": "{count, plural, one {# Routinelauf endete} other {# Routineläufe endeten}} diese Woche mit einem Problem"
+    }
   }
 }

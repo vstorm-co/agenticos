@@ -327,17 +327,19 @@ describe("one collection's page", () => {
     await waitFor(() => expect(result.current.kb).toMatchObject({ name: "Handbook" }));
 
     await act(async () => {
-      await result.current.updateEmbeddings({
+      await result.current.updateKnowledgeBase({
         embedding_provider: "openai",
         embedding_secret_id: "s-1",
+        probe_token: "tok",
       });
     });
 
     expect(apiClient.patch).toHaveBeenCalledWith("/kb/kb-1", {
       embedding_provider: "openai",
       embedding_secret_id: "s-1",
+      probe_token: "tok",
     });
-    expect(toast.success).toHaveBeenCalledWith("Embedding provider updated");
+    expect(toast.success).toHaveBeenCalledWith("Knowledge base updated");
   });
 
   it("raises a refused move for the dialog to place under its own select", async () => {
@@ -348,9 +350,9 @@ describe("one collection's page", () => {
     await waitFor(() => expect(result.current.kb).toMatchObject({ name: "Handbook" }));
     vi.mocked(apiClient.patch).mockRejectedValue(new Error("Cannot serve it at 1536"));
 
-    await expect(result.current.updateEmbeddings({ embedding_provider: "openai" })).rejects.toThrow(
-      "Cannot serve it at 1536",
-    );
+    await expect(
+      result.current.updateKnowledgeBase({ embedding_provider: "openai" }),
+    ).rejects.toThrow("Cannot serve it at 1536");
     expect(toast.error).not.toHaveBeenCalled();
     vi.mocked(apiClient.patch).mockResolvedValue({ id: "kb-1", name: "Handbook" });
   });
@@ -372,7 +374,7 @@ describe("one collection's page", () => {
     );
     let saving: Promise<unknown>;
     await act(async () => {
-      saving = result.current.updateIngestion(DEFAULT_INGESTION_CONFIG);
+      saving = result.current.updateKnowledgeBase({ ingestion_config: DEFAULT_INGESTION_CONFIG });
       await waitFor(() => expect(apiClient.patch).toHaveBeenCalled());
     });
 
@@ -383,7 +385,7 @@ describe("one collection's page", () => {
     });
 
     expect(client.getQueryData<KnowledgeBase>(qk.kb.detail("kb-1"))?.name).toBe("Handbook");
-    expect(toast.success).not.toHaveBeenCalledWith("Ingestion settings saved");
+    expect(toast.success).not.toHaveBeenCalledWith("Knowledge base updated");
   });
 
   it("reads the collection, its documents and its sources together", async () => {
@@ -604,24 +606,14 @@ describe("one collection's page", () => {
     vi.mocked(apiClient.patch).mockResolvedValue({ id: "kb-1", name: "Handbook", ocr: true });
 
     await act(async () => {
-      await result.current.updateIngestion(DEFAULT_INGESTION_CONFIG);
+      await result.current.updateKnowledgeBase({ ingestion_config: DEFAULT_INGESTION_CONFIG });
     });
 
     expect(apiClient.patch).toHaveBeenCalledWith("/kb/kb-1", {
       ingestion_config: DEFAULT_INGESTION_CONFIG,
     });
     await waitFor(() => expect(result.current.kb).toMatchObject({ ocr: true }));
-    expect(toast.success).toHaveBeenCalledWith("Ingestion settings saved");
-  });
-
-  it("refuses to move embeddings with no collection open", async () => {
-    // Rather than PATCHing `/kb/null`, which answers 404 and reads as a bug.
-    const { result } = renderHook(() => useKBDetail(null), { wrapper });
-
-    await expect(result.current.updateEmbeddings({ embedding_provider: "openai" })).rejects.toThrow(
-      "No knowledge base is open",
-    );
-    expect(apiClient.patch).not.toHaveBeenCalled();
+    expect(toast.success).toHaveBeenCalledWith("Knowledge base updated");
   });
 
   it("reloads nothing for the ingest poll with no collection open", async () => {
@@ -634,23 +626,14 @@ describe("one collection's page", () => {
     expect(invalidate).not.toHaveBeenCalled();
   });
 
-  it("refuses to save parsing settings with no collection open", async () => {
-    // Rather than PATCHing `/kb/null`, which answers 404 and reads as a bug.
-    const { result } = renderHook(() => useKBDetail(null), { wrapper });
-
-    await expect(result.current.updateIngestion(DEFAULT_INGESTION_CONFIG)).rejects.toThrow(
-      "No knowledge base is open",
-    );
-  });
-
   it("lets a refused parsing change through to the dialog that owns the fields", async () => {
     // The dialog decides which input a rejected chunk size belongs under.
     const { result } = renderHook(() => useKBDetail("kb-1"), { wrapper });
     vi.mocked(apiClient.patch).mockRejectedValue(new Error("chunk_overlap must be smaller"));
 
-    await expect(result.current.updateIngestion(DEFAULT_INGESTION_CONFIG)).rejects.toThrow(
-      "chunk_overlap must be smaller",
-    );
+    await expect(
+      result.current.updateKnowledgeBase({ ingestion_config: DEFAULT_INGESTION_CONFIG }),
+    ).rejects.toThrow("chunk_overlap must be smaller");
   });
 
   it("drops a deleted document and the count with it", async () => {
@@ -818,7 +801,7 @@ describe("uploading a document", () => {
     serveDetail();
     const { result } = renderHook(() => useKBDetail("kb-1"), { wrapper });
 
-    let upload: Promise<void>;
+    let upload: Promise<string | undefined>;
     await act(async () => {
       upload = result.current.uploadDocument(new File(["x"], "a.pdf"));
       await sent();
@@ -846,7 +829,7 @@ describe("uploading a document", () => {
     serveDetail();
     const { result } = renderHook(() => useKBDetail("kb-1"), { wrapper });
 
-    let upload: Promise<void>;
+    let upload: Promise<string | undefined>;
     await act(async () => {
       upload = result.current.uploadDocument(new File(["x"], "a.pdf"));
       await sent();
@@ -881,6 +864,28 @@ describe("uploading a document", () => {
       await upload;
     });
     expect((xhr(1).send.mock.calls[0]![0] as FormData).get("ingestion")).toBe('{"ocr":true}');
+  });
+
+  it("stores a file without indexing it, and answers with its document", async () => {
+    // The upload preview parses and indexes the file afterwards; it needs the id
+    // to do either, and shows each file's state itself, so no toast is raised.
+    serveDetail();
+    const { result } = renderHook(() => useKBDetail("kb-1"), { wrapper });
+
+    let documentId: string | undefined;
+    await act(async () => {
+      const upload = result.current.uploadDocument(new File(["x"], "a.pdf"), {}, "", {
+        index: false,
+      });
+      const request = await sent(0);
+      request.responseText = JSON.stringify({ id: "doc-7", status: "stored" });
+      request.onload!();
+      documentId = await upload;
+    });
+
+    expect(xhr(0).open).toHaveBeenCalledWith("POST", "/api/kb/kb-1/documents?index=false");
+    expect(documentId).toBe("doc-7");
+    expect(toast.success).not.toHaveBeenCalled();
   });
 
   it("sends the organizational unit only when one was named", async () => {
@@ -1342,7 +1347,7 @@ describe("editing a collection's details", () => {
     });
 
     await act(async () => {
-      await result.current.updateDetails({
+      await result.current.updateKnowledgeBase({
         name: "Handbook (2026)",
         description: "Policies for everyone",
       });
@@ -1363,7 +1368,7 @@ describe("editing a collection's details", () => {
     await waitFor(() => expect(result.current.kb?.id).toBe("kb-1"));
     vi.mocked(apiClient.patch).mockRejectedValue(new Error("Name is too long"));
 
-    await expect(result.current.updateDetails({ name: "x".repeat(200) })).rejects.toThrow(
+    await expect(result.current.updateKnowledgeBase({ name: "x".repeat(200) })).rejects.toThrow(
       "Name is too long",
     );
     expect(toast.error).not.toHaveBeenCalled();
@@ -1372,7 +1377,7 @@ describe("editing a collection's details", () => {
 
   it("refuses an edit without an open knowledge base", async () => {
     const { result } = renderHook(() => useKBDetail(null), { wrapper });
-    await expect(result.current.updateDetails({ name: "x" })).rejects.toThrow(
+    await expect(result.current.updateKnowledgeBase({ name: "x" })).rejects.toThrow(
       "No knowledge base is open",
     );
     expect(apiClient.patch).not.toHaveBeenCalled();
@@ -1392,7 +1397,7 @@ describe("editing a collection's details", () => {
     );
     let saving: Promise<KnowledgeBase>;
     await act(async () => {
-      saving = result.current.updateDetails({ name: "Previous tenant's knowledge" });
+      saving = result.current.updateKnowledgeBase({ name: "Previous tenant's knowledge" });
     });
     await act(async () => {
       useOrgStore.setState({ activeOrgId: "org-b" });

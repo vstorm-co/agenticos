@@ -1,6 +1,6 @@
 [project]
 name = "agenticos"
-version = "1.113.0"
+version = "1.115.0"
 description = "OS for your agents."
 requires-python = ">=3.15"
 license = { text = "Apache-2.0" }
@@ -137,6 +137,9 @@ dependencies = [
     # Renders a Markdown artifact into the page it is served as. Already here
     # through `rich`; declared because `app/services/artifact.py` imports it.
     "markdown-it-py>=4.3.0",
+    # The footnote syntax for the Markdown block reader in
+    # `app/services/rag/_blocks.py`. Pure Python and depends only on markdown-it-py.
+    "mdit-py-plugins>=0.7.0,<0.8",
     "tqdm>=4.70.1",
     "tavily-python>=0.8.5",
     # Saved workflow checkpoints require the exact Monty version that wrote them.
@@ -723,6 +726,7 @@ include = [
     # the wire and one place that builds it - the module reads `loc` and `msg`
     # and nothing else, which is what keeps a caller's own submission out of a
     # response body a fifth call site would otherwise hand it (#882).
+    "app/core/event_prompt.py",
     "app/core/field_errors.py",
     "app/core/phone.py",
     "app/core/redaction.py",
@@ -771,6 +775,7 @@ include = [
     "app/services/agent_defaults.py",
     "app/services/shipped_agents.py",
     "app/services/agent_session.py",
+    "app/services/chat_participants.py",
     # The turn loop itself, shared by the dashboard chat and the embedded
     # widget since #634. One frame vocabulary for both sockets, and the sink a
     # public surface filters at - so a toggle that fails open sends an agent's
@@ -778,6 +783,11 @@ include = [
     "app/services/run_stream.py",
     "app/services/run_reaper.py",
     "app/services/run_heartbeat.py",
+    # Agent presence: a person's agents and what each is doing for them now.
+    "app/core/run_progress.py",
+    "app/services/agent_presence.py",
+    "app/repositories/agent_presence.py",
+    "app/schemas/agent_presence.py",
     "app/repositories/agent_workspace.py",
     "app/repositories/service_connection.py",
     "app/repositories/sandbox_connection.py",
@@ -865,6 +875,7 @@ include = [
     "app/services/channels/routine_answer.py",
     "app/services/channels/continuation.py",
     "app/services/parked_runs.py",
+    "app/services/web_chat_continuation.py",
     "app/services/channels/slack_answer.py",
     "app/services/channels/slack_app.py",
     "app/services/channels/slack_manifest.py",
@@ -1016,6 +1027,18 @@ include = [
     # this module decided to store - so it is held to the bar the code it
     # replaced never was.
     "app/services/rag/_splitters.py",
+    # The block reader the structured chunking strategy walks: where each
+    # heading, table, list and code block starts and ends in a page.
+    "app/services/rag/_blocks.py",
+    # The structured chunking strategy: packs whole blocks into chunks and cuts an
+    # oversized one along its rows, items or lines.
+    "app/services/rag/_structured.py",
+    # Where a picture's description sits in a page and the line that carries it.
+    "app/services/rag/_pictures.py",
+    # Where LiteParse's and Docling's pictures sit in a page, as tokens.
+    "app/services/rag/_liteparse_pictures.py",
+    # A PDF original's pages, measured and drawn for the upload preview.
+    "app/services/rag/page_render.py",
     # The retrieval filter contract (FA-039): the narrowing-only business
     # filters, the server-trusted tenant/authorization scope, and their
     # composition. Trust-boundary validation, gated where the rest of the RAG
@@ -1626,6 +1649,9 @@ include = [
     # background jobs, and the suggestions it leaves them (#2301).
     "app/services/proactive/**",
     "app/repositories/personal_context.py",
+    "app/repositories/rag_image_description.py",
+    "app/repositories/rag_document_picture.py",
+    "app/db/models/rag_document_picture.py",
     "app/db/models/personal_context.py",
     "app/schemas/personal_context.py",
     "app/services/suggestions.py",
@@ -1789,6 +1815,7 @@ include = [
     # the wire and one place that builds it - the module reads `loc` and `msg`
     # and nothing else, which is what keeps a caller's own submission out of a
     # response body a fifth call site would otherwise hand it (#882).
+    "app/core/event_prompt.py",
     "app/core/field_errors.py",
     "app/core/phone.py",
     "app/core/redaction.py",
@@ -1840,6 +1867,7 @@ include = [
     # every frame it accepts. It sat outside both gates while `use-chat.ts`
     # switched on its names, which is the drift #144 describes.
     "app/services/agent_session.py",
+    "app/services/chat_participants.py",
     # The turn loop itself, shared by the dashboard chat and the embedded
     # widget since #634. One frame vocabulary for both sockets, and the sink a
     # public surface filters at - so a toggle that fails open sends an agent's
@@ -1847,6 +1875,11 @@ include = [
     "app/services/run_stream.py",
     "app/services/run_reaper.py",
     "app/services/run_heartbeat.py",
+    # Agent presence: a person's agents and what each is doing for them now.
+    "app/core/run_progress.py",
+    "app/services/agent_presence.py",
+    "app/repositories/agent_presence.py",
+    "app/schemas/agent_presence.py",
     "app/repositories/agent_workspace.py",
     "app/repositories/service_connection.py",
     "app/repositories/sandbox_connection.py",
@@ -1934,6 +1967,7 @@ include = [
     "app/services/channels/routine_answer.py",
     "app/services/channels/continuation.py",
     "app/services/parked_runs.py",
+    "app/services/web_chat_continuation.py",
     "app/services/channels/slack_answer.py",
     "app/services/channels/slack_app.py",
     "app/services/channels/slack_manifest.py",
@@ -2115,6 +2149,18 @@ include = [
     # this module decided to store - so it is held to the bar the code it
     # replaced never was.
     "app/services/rag/_splitters.py",
+    # The block reader the structured chunking strategy walks: where each
+    # heading, table, list and code block starts and ends in a page.
+    "app/services/rag/_blocks.py",
+    # The structured chunking strategy: packs whole blocks into chunks and cuts an
+    # oversized one along its rows, items or lines.
+    "app/services/rag/_structured.py",
+    # Where a picture's description sits in a page and the line that carries it.
+    "app/services/rag/_pictures.py",
+    # Where LiteParse's and Docling's pictures sit in a page, as tokens.
+    "app/services/rag/_liteparse_pictures.py",
+    # A PDF original's pages, measured and drawn for the upload preview.
+    "app/services/rag/page_render.py",
     # The retrieval filter contract (FA-039): the narrowing-only business
     # filters, the server-trusted tenant/authorization scope, and their
     # composition. Trust-boundary validation, gated where the rest of the RAG
@@ -2725,6 +2771,9 @@ include = [
     # background jobs, and the suggestions it leaves them (#2301).
     "app/services/proactive/**",
     "app/repositories/personal_context.py",
+    "app/repositories/rag_image_description.py",
+    "app/repositories/rag_document_picture.py",
+    "app/db/models/rag_document_picture.py",
     "app/db/models/personal_context.py",
     "app/schemas/personal_context.py",
     "app/services/suggestions.py",

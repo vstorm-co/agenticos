@@ -2,12 +2,11 @@ import { beforeEach, expect, it, vi } from "vitest";
 import { apiClient } from "./api-client";
 import {
   previewMemberStart,
-  exampleChat,
+  firstChat,
   prepareStarter,
   readOnboarding,
   shouldOfferStart,
   saveOnboarding,
-  startGoal,
 } from "./onboarding-api";
 vi.mock("./api-client", () => ({ apiClient: { get: vi.fn(), post: vi.fn(), patch: vi.fn() } }));
 const id = "00000000-0000-4000-8000-000000000001";
@@ -47,14 +46,29 @@ it("prepares only the explicitly selected model", async () => {
   expect(await prepareStarter(id)).toEqual({ id, name: "Starter" });
   expect(apiClient.post).toHaveBeenCalledWith("/me/onboarding/starter", { model_profile_id: id });
 });
-it("keeps only an example identity in the chat link and rejects unknown examples", () => {
-  const link = new URL(exampleChat(id, "meeting"), "https://example.com");
-  expect(link.searchParams.get("with")).toBe(id);
-  expect(link.searchParams.get("example")).toBe("meeting");
-  expect(link.searchParams.get("new")).toBeTruthy();
-  expect(startGoal("document")).toBe("document");
-  expect(startGoal("<script>")).toBeNull();
-  expect(startGoal(null)).toBeNull();
+it("opens the first chat on AgenticOS unless an agent is named", () => {
+  const starter = new URL(firstChat(), "https://example.com");
+  expect(starter.searchParams.get("answerer")).toBe("agenticos");
+  expect(starter.searchParams.has("with")).toBe(false);
+  expect(starter.searchParams.get("new")).toBeTruthy();
+  const chosen = new URL(firstChat(id), "https://example.com");
+  expect(chosen.searchParams.get("with")).toBe(id);
+  expect(chosen.searchParams.has("answerer")).toBe(false);
+  expect(chosen.searchParams.has("example")).toBe(false);
+});
+
+it("opens the first chat over plain HTTP, where the browser has no randomUUID", () => {
+  // A deployment on a LAN address is not a secure context, and the button
+  // threw there instead of opening the chat.
+  vi.stubGlobal("crypto", { getRandomValues: crypto.getRandomValues.bind(crypto) });
+  try {
+    const chat = new URL(firstChat(), "http://pc:3020");
+    expect(chat.searchParams.get("new")).toMatch(
+      /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/,
+    );
+  } finally {
+    vi.unstubAllGlobals();
+  }
 });
 
 it("validates a read-only teammate preview", async () => {

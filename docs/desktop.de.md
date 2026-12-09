@@ -1,5 +1,5 @@
 ---
-source_sha: "21cccb918213"
+source_sha: "dce8dce8df60"
 ---
 
 # Die Desktop-App { #the-desktop-app }
@@ -304,7 +304,8 @@ und Window; ein Tray-Menü tut dasselbe auf Windows und Linux.
 
 Native
 Benachrichtigungen tragen Approve und Reject für eine wartende Freigabe, und Dock
-oder Taskleiste zeigen, wie viele warten. **Einstellungen → Desktop-App** öffnet
+oder Taskleiste zeigen, wie viele warten. Auf macOS muss der Computer für beide
+Aktionen entsperrt sein. **Einstellungen → Desktop-App** öffnet
 die App bei der Anmeldung, hält sie bei geschlossenem Fenster am Laufen und schaltet
 die Plakette an oder aus.
 

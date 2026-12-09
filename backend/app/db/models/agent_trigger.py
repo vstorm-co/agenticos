@@ -351,6 +351,9 @@ class AgentTrigger(Base, TimestampMixin):
     )
 
     prompt: Mapped[str] = mapped_column(Text, nullable=False)
+    event_prompt_template: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default=text("false")
+    )
     source_id: Mapped[uuid.UUID | None] = mapped_column(PG_UUID(as_uuid=True), nullable=True)
 
     # When a *schedule* is next due. The heartbeat's claim query is
@@ -528,6 +531,10 @@ class AgentTrigger(Base, TimestampMixin):
             "('github', 'gmail', 'google_calendar', 'google_drive', 'hubspot', "
             "'linear', 'microsoft_files', 'outlook', 'outlook_calendar', 'webhook', 'zendesk', 'slack', 'teams', 'google_sheets', 'imap_mail', 'odoo')",
             name="ck_trigger_event_source",
+        ),
+        CheckConstraint(
+            "NOT event_prompt_template OR trigger_type = 'event'",
+            name="ck_trigger_event_prompt_template",
         ),
         # The discriminator across both concepts, in one constraint so a row can
         # never be a half-schedule-half-event. A schedule carries a next fire, one

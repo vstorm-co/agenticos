@@ -43,6 +43,17 @@ An operator who has never opened the page has no row at all. The console resolve
 a null against `APP_NAME` and `SITE` in `frontend/src/lib/`; the backend resolves
 it against `settings.PROJECT_NAME` for the mail it sends itself.
 
+The name also reaches what the backend names after the product. Each keeps the
+product's own name, `AgenticOS`, until one is set:
+
+| Where | When a rename reaches it |
+|---|---|
+| The starter agent each new organization gets, and its entry in the template catalog. Its handle stays `@agenticos` | Organizations created afterwards. An agent already installed keeps its name; rename it in the Builder |
+| A channel's approval prompt for a platform tool ("create routine in …") | The next prompt |
+| A question the platform's own tools ask through a coding runtime | The next question |
+| The platform's MCP server, as Claude or Cursor lists it | The next restart of the API and the worker |
+| `{{platform_name}}` in an agent's instructions, and the web console as `{{channel}}` names it | The next run |
+
 Two constants for one product name can drift, so
 `backend/tests/test_deployment_settings.py` pins them equal. It reads the
 frontend's `constants.ts` and compares it to `Settings.PROJECT_NAME`'s class

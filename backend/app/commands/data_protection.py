@@ -60,6 +60,7 @@ from app.db.models.memory import AgentMemoryFile
 from app.db.models.organization import Organization
 from app.db.models.organization_secret import OrganizationSecret
 from app.db.models.rag_document import RAGDocument
+from app.db.models.rag_document_picture import RAGDocumentPicture
 from app.db.models.sandbox_operation import SandboxOperation
 from app.db.models.service_connection import ServiceConnection
 from app.db.models.sync_source import SyncSource
@@ -78,6 +79,7 @@ from app.services.rag_scratch import SCRATCH_DIRECTORY
 MEDIA_PATH_COLUMNS: tuple[InstrumentedAttribute[str | None] | InstrumentedAttribute[str], ...] = (
     ChatFile.storage_path,
     RAGDocument.storage_path,
+    RAGDocumentPicture.storage_path,
     User.avatar_url,
     Organization.avatar_url,
     Agent.avatar_url,

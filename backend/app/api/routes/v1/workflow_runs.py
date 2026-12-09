@@ -28,7 +28,7 @@ from app.api.deps import (
     limit_workflow_run,
     require,
 )
-from app.api.public_api import PUBLIC
+from app.api.public_api import INTERNAL, PUBLIC
 from app.api.routes.v1._stored_bytes import stored_file_response
 from app.core.config import settings
 from app.core.exceptions import NotFoundError, ValidationError
@@ -47,6 +47,7 @@ from app.schemas.workflow_log_entry import (
     is_time_zone,
 )
 from app.schemas.workflow_run import (
+    WaitingWorkflowQuestionList,
     WorkflowEventList,
     WorkflowFileList,
     WorkflowNodeRunList,
@@ -207,6 +208,19 @@ async def list_workflow_runs(
         created_before=created_before,
     )
     return await service.list(ctx, workflow_id=workflow_id, filters=filters, skip=skip, limit=limit)
+
+
+@router.get(
+    "/waiting-questions", response_model=WaitingWorkflowQuestionList, openapi_extra=INTERNAL
+)
+async def list_waiting_workflow_questions(
+    service: WorkflowExecutionSvc,
+    ctx: Auth,
+    skip: int = Query(0, ge=0),
+    limit: int = Query(25, ge=1, le=100),
+) -> Any:
+    """Find unanswered workflow questions the signed-in person can still answer."""
+    return await service.list_waiting_questions(ctx, skip=skip, limit=limit)
 
 
 @router.get("/{run_id}", response_model=WorkflowRunRead)

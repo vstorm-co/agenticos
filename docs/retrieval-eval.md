@@ -135,7 +135,7 @@ The options:
 | `--mode` | `off` | Repeatable. `off`, `multi_query` or `hyde`, the capability's `query_analysis_mode` |
 | `--chunk-size` | `2500` | Characters per chunk, as a collection's ingestion settings set it |
 | `--chunk-overlap` | `200` | Characters a chunk repeats from the one before. Must be smaller than `--chunk-size` |
-| `--chunking-strategy` | `recursive` | `recursive`, `markdown` or `fixed` |
+| `--chunking-strategy` | `recursive` | `recursive`, `markdown`, `fixed` or `structured` |
 | `--max-variants` | `3` | Rephrasings `multi_query` may add, 1–5 |
 | `--locale` | `en`, `pl` | Repeatable. The languages indexed; must include each `cross_language` question's |
 | `--embedding-model` | `text-embedding-3-small` | Any model in the embedding catalog, or another with `--embedding-dim` |

@@ -6,6 +6,7 @@ from sqlalchemy.ext.asyncio import AsyncEngine
 
 from app.db.models.conversation import Conversation, Message
 from app.db.models.workflow import Workflow
+from app.db.models.workflow_run import WorkflowRun, WorkflowRunStatus
 from app.repositories import workflow_run as workflow_run_repo
 from app.schemas.workflow import WorkflowPublish
 from app.services.workflow_execution import WorkflowExecutionService, delivery
@@ -84,6 +85,30 @@ async def test_nested_questions_keep_their_owner_and_deliver_only_one_final_chat
             )
             [pending] = await service.questions(parent.ctx, child.run.id)
         assert pending.workflow_run_id == child.run.id
+        inbox = await service.list_waiting_questions(parent.ctx, skip=0, limit=5)
+        [entry] = inbox.items
+        assert inbox.total == 1
+        assert entry.workflow_id == child.run.workflow_id
+        assert entry.workflow_run_id == child.run.id
+        assert entry.node_run_id == pending.node_run_id
+        stored_parent = await db.get(WorkflowRun, parent.run.id)
+        assert stored_parent is not None
+        previous_status = stored_parent.status
+        # Detached work survives its caller finishing or failing. A cancelled
+        # or over-budget caller stops the child even if cleanup has not run yet.
+        for status, total in (
+            (WorkflowRunStatus.SUCCEEDED, 1),
+            (WorkflowRunStatus.FAILED, 1),
+            (WorkflowRunStatus.CANCELLED, 0),
+            (WorkflowRunStatus.BUDGET_EXCEEDED, 0),
+        ):
+            stored_parent.status = status.value
+            await db.flush()
+            assert (
+                await service.list_waiting_questions(parent.ctx, skip=0, limit=5)
+            ).total == total
+        stored_parent.status = previous_status
+        await db.flush()
         await service.answer_questions(
             parent.ctx, pending.workflow_run_id, pending.node_run_id, {"question-1": _ANSWER}
         )

@@ -1,5 +1,5 @@
 ---
-source_sha: "8459f94d64cb"
+source_sha: "665543487a42"
 ---
 
 # Aplikacja na telefon { #the-phone-app }
@@ -213,8 +213,9 @@ nie jest dołączane, gdy aplikacja jest zablokowana.
 - **Tytuł zawsze widoczny.** Gdy tytuł strony zjedzie pod górny pasek, pasek go
   pokazuje. Przełącznik daje wibrację pod palcem, gdy się przestawia.
 - **Menu przesunięciem palca.** Przesuń palcem od lewej krawędzi, żeby otworzyć
-  nawigację, i z powrotem, żeby ją zamknąć. Kanwa workflow i wszystko, co jest
-  przewinięte w bok, zachowują własne przeciąganie.
+  nawigację, i z powrotem, żeby ją zamknąć. Menu idzie za palcem; puść je za
+  połową drogi albo szybko machnij, a dokończy ruch. Kanwa workflow i wszystko,
+  co jest przewinięte w bok, zachowują własne przeciąganie.
 - **Okrągłe przyciski i arkusze.** Przyciski górnego paska są okrągłe i unoszą się
   nad stroną, a krawędź paska pojawia się dopiero, gdy strona pod niego wjedzie.
   Arkusz ma przycisk zamknięcia po lewej i tytuł na środku. Stuknij linię nad

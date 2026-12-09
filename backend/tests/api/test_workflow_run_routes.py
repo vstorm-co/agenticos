@@ -146,6 +146,34 @@ def _no_dispatch_trigger():
 
 
 class TestQuestionRoutes:
+    async def test_waiting_question_listing_routes_to_private_paginated_metadata(self):
+        workflow_id, run_id, node_id = uuid.uuid4(), uuid.uuid4(), uuid.uuid4()
+        metadata = {
+            "workflow_id": workflow_id,
+            "workflow_run_id": run_id,
+            "node_run_id": node_id,
+            "workflow_name": "Gather feedback",
+            "node_name": "Pick reviewers",
+            "asked_at": datetime.now(UTC),
+        }
+        with patch.object(
+            WorkflowExecutionService,
+            "list_waiting_questions",
+            AsyncMock(return_value={"items": [metadata], "total": 3}),
+        ) as read:
+            for open_client in _client_for(OrgRoleName.VIEWER):
+                async with open_client() as http:
+                    response = await http.get(_url("/waiting-questions?skip=2&limit=1"))
+        assert response.status_code == 200
+        assert response.json()["total"] == 3
+        [item] = response.json()["items"]
+        assert item["workflow_id"] == str(workflow_id)
+        assert item["workflow_run_id"] == str(run_id)
+        assert item["node_run_id"] == str(node_id)
+        assert item["node_name"] == "Pick reviewers"
+        assert read.await_args is not None
+        assert read.await_args.kwargs == {"skip": 2, "limit": 1}
+
     async def test_questions_identify_the_saved_step_and_tool_call(self, owner_client: OpenClient):
         run_id, step_id, agent_run_id = uuid.uuid4(), uuid.uuid4(), uuid.uuid4()
         questions = [

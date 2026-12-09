@@ -78,7 +78,10 @@ def address_problem(url: str, *, kind: AddressKind) -> str | None:
 
     No DNS: :func:`check_address` is this plus where the name points.
     """
-    parts = urlsplit(url)
+    try:
+        parts = urlsplit(url)
+    except ValueError:
+        return "Use a valid address with a host"
     schemes = _schemes(kind, parts.hostname)
     if parts.scheme not in schemes or not parts.hostname:
         return f"Use a {', '.join(sorted(schemes))} address with a host"

@@ -20,6 +20,9 @@ from app.schemas.currency import MonetaryInputSchema
 from app.schemas.onboarding import MemberSetupPolicy
 from app.schemas.user import UserRead
 
+MAX_AGENTS_PER_CHAT = 20
+"""The most agents an organization may let take part in one console chat."""
+
 _ID = UUID
 
 # The organization's monthly ceiling, as a client states it. Constrained inside
@@ -232,6 +235,15 @@ class OrganizationUpdate(MonetaryInputSchema):
     dictation_max_seconds: int | None = Field(
         default=None, ge=10, le=600, description="Longest dictation, in seconds (10-600)."
     )
+    max_agents_per_chat: int | None = Field(
+        default=None,
+        ge=1,
+        le=MAX_AGENTS_PER_CHAT,
+        description=(
+            "How many agents may take part in one console chat (1-20). Omit to leave "
+            "it alone; 1 keeps every chat to the agent it started with."
+        ),
+    )
 
 
 class OrganizationRead(BaseSchema, TimestampSchema):
@@ -312,6 +324,13 @@ class OrganizationRead(BaseSchema, TimestampSchema):
     )
     speech_to_text_language: str | None = None
     dictation_max_seconds: int = 300
+    max_agents_per_chat: int = Field(
+        default=6,
+        description=(
+            "How many agents may take part in one console chat: the one it started "
+            "with and those brought in with `@`."
+        ),
+    )
 
 
 class OrganizationList(BaseSchema):

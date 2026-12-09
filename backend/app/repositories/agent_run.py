@@ -30,7 +30,7 @@ from sqlalchemy import update as sql_update
 from sqlalchemy.dialects.postgresql import UUID as PG_UUID
 from sqlalchemy.dialects.postgresql import array
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy.orm import aliased
+from sqlalchemy.orm import aliased, defer
 from sqlalchemy.orm.attributes import flag_modified
 
 from app.db.models.agent import Agent, AgentKind, AgentVersion
@@ -49,6 +49,7 @@ from app.db.models.agent_run import (
     ToolApproval,
 )
 from app.db.models.authoring import AuthoringRequest
+from app.db.models.background_job import BackgroundJob
 from app.db.models.case_generation import CaseGeneration
 from app.db.models.case_key_draft import CaseKeyDraft
 from app.db.models.channel_bot import ChannelBot
@@ -67,6 +68,7 @@ from app.db.models.organization_secret import OrganizationSecret
 from app.db.models.system_agent_profile import DAILY_BRIEFING
 from app.db.models.user import User
 from app.db.models.voice_call import VoiceCall
+from app.repositories.background_job import ACTIVE_STATUSES
 from app.repositories.conversation import mark_run_messages_refused
 
 
@@ -838,7 +840,17 @@ async def list_runs(
     are written at finish, so without the `CASE` an ascending sort would crown a
     run still going as the cheapest and lightest in the organization.
     """
-    query = select(AgentRun).where(AgentRun.organization_id == organization_id)
+    # A parked run's `paused_state` is its whole message history, up to megabytes,
+    # and `test_spec` a full spec. No listing shows either, and the desktop and
+    # phone apps poll this for the reader's running runs.
+    query = (
+        select(AgentRun)
+        .where(AgentRun.organization_id == organization_id)
+        .options(
+            defer(AgentRun.paused_state, raiseload=True),
+            defer(AgentRun.test_spec, raiseload=True),
+        )
+    )
     count_query = select(func.count(AgentRun.id)).where(AgentRun.organization_id == organization_id)
     if agent_id is not None:
         query = query.where(AgentRun.agent_id == agent_id)
@@ -3166,6 +3178,7 @@ async def list_stranded_runs(
     *,
     decided_before: datetime,
     surfaces: Collection[str],
+    continued_by: str | None = None,
     limit: int = 500,
 ) -> list[tuple[AgentRun, datetime]]:
     """Runs waiting on approval whose every call was decided before `decided_before`.
@@ -3178,11 +3191,28 @@ async def list_stranded_runs(
     Not scoped to an organization, for the reason :func:`list_stale_approvals`
     gives: its caller is the sweep, which ends each run in its own organization.
     Do not copy this shape into anything a route can reach. Oldest run first.
+
+    With `continued_by`, a job kind, only runs whose current park queued such a
+    job (`paused_state.chat_continuation_approval_id`, one of the park's own
+    approvals), and whose every job for that decision has finished. Filtered here
+    rather than by the caller, so runs it would skip cannot fill the `limit`.
     """
     last_decided = func.max(ToolApproval.decided_at)
+    query = select(AgentRun, last_decided)
+    if continued_by is not None:
+        queued_for = AgentRun.paused_state["chat_continuation_approval_id"].astext
+        jobs = select(BackgroundJob.id).where(
+            BackgroundJob.kind == continued_by,
+            BackgroundJob.organization_id == AgentRun.organization_id,
+            BackgroundJob.payload["approval_id"].astext == queued_for,
+        )
+        query = query.where(
+            AgentRun.paused_state["tool_call_ids"].has_key(queued_for),
+            jobs.exists(),
+            ~jobs.where(BackgroundJob.status.in_(ACTIVE_STATUSES)).exists(),
+        )
     result = await db.execute(
-        select(AgentRun, last_decided)
-        .join(ToolApproval, ToolApproval.run_id == AgentRun.id)
+        query.join(ToolApproval, ToolApproval.run_id == AgentRun.id)
         .where(
             ToolApproval.mcp_app_tool_call_id.is_(None),
             AgentRun.status == RunStatus.AWAITING_APPROVAL.value,
@@ -3201,16 +3231,29 @@ async def list_stranded_runs(
     return [(run, decided_at) for run, decided_at in result.all() if decided_at is not None]
 
 
-async def beat_run(db: AsyncSession, *, run_id: UUID, at: datetime) -> None:
-    """Say a run is still being executed, while it is `running`.
+async def beat_run(
+    db: AsyncSession,
+    *,
+    run_id: UUID,
+    at: datetime,
+    step: str | None = None,
+    step_at: datetime | None = None,
+) -> None:
+    """Say a run is still being executed, and which tool it is in, while it is `running`.
 
-    `updated_at` is set to itself so the column's `onupdate` does not fire: it
-    is the run's last *transition*, which a sign of life is not.
+    `step` is `None` while the model itself is working. `updated_at` is set to
+    itself so the column's `onupdate` does not fire: it is the run's last
+    *transition*, which a sign of life is not.
     """
     await db.execute(
         sql_update(AgentRun)
         .where(AgentRun.id == run_id, AgentRun.status == RunStatus.RUNNING.value)
-        .values(heartbeat_at=at, updated_at=AgentRun.updated_at)
+        .values(
+            heartbeat_at=at,
+            current_step=step,
+            current_step_at=step_at,
+            updated_at=AgentRun.updated_at,
+        )
     )
 
 

@@ -1,5 +1,5 @@
 ---
-source_sha: "4f2e3eb3f1df"
+source_sha: "b2d143bd163c"
 ---
 
 # Katalog capability { #the-capability-catalog }
@@ -127,7 +127,7 @@ zatrzymania po przejściu przez granicę sandboxa.
 
 | id | Nazwa | Kategoria | Narzędzia | Zakres | Klucz | Głos |
 | --- | --- | --- | --- | --- | --- | --- |
-| `knowledge` | Wyszukiwanie wiedzy | wiedza | `search_documents` | `knowledge:read` | — | bez zmian |
+| `knowledge` | Wyszukiwanie wiedzy | wiedza | `search_documents`, `view_picture` | `knowledge:read` | — | bez zmian |
 | `skills` | Skille | wiedza | `read_skill_resource` | `knowledge:read` | — | dostosowana |
 | `context` | Kontekst | wiedza | `list_context`, `read_context` | — | — | bez zmian |
 | `projects` | Projects | knowledge | `search_projects`, `select_project_context`, `list_project_files`, `read_project_file`, `write_project_file`, `present_project_file` | `projects:read`, `projects:write` | — | as-is |
@@ -360,6 +360,25 @@ wcześniej nie wymaga ponownej ingestii.
 | `query_analysis_mode` | `off` | `off`, `multi_query`, `hyde` |
 | `query_analysis_max_variants` | 3 | 1–5 |
 | `parent_context` | `off` | `off`, `window`, `parent` |
+
+`view_picture` — _Open a picture from a document, to look at it and show it to the
+user._
+
+Opisany obraz trafia do indeksu jako
+`<image_description id="…">…</image_description>` w chunku, w którym stał. Gdy
+tag ma `id`, model może przekazać je do `view_picture`: obraz wraca do modelu jako
+obraz i pokazuje się w czacie z nazwą dokumentu i stroną. Obowiązuje ten sam
+zakres co przy wyszukiwaniu - obraz z kolekcji, do której agent nie jest
+podłączony, jest zgłaszany jako nieznaleziony. Obraz w formacie innym niż PNG,
+JPEG, GIF lub WebP jest odrzucany, a limit plików runu obowiązuje i jest
+rezerwowany przed odczytem obrazu. Jeden run otwiera najwyżej 8 obrazów, żadnego
+większego niż 10 MiB.
+
+Aby wstawić obraz do tekstu, który pisze - odpowiedzi, komórki tabeli, e-maila -
+model pisze `![podpis](picture:<id>)` z tym samym id, bez otwierania obrazu.
+Konsola rysuje go czytelnikowi, który może czytać bazę wiedzy. Zapisany w kolumnie
+rich text tabeli obraz jest kopiowany do tabeli, więc jej czytelnicy widzą go na
+podstawie uprawnień tabeli.
 
 `default_top_k` obowiązuje tylko wtedy, gdy model sam nie poda liczby.
 
@@ -1110,6 +1129,25 @@ Przeglądarka hostowana (`hosted_url`)
 zamiast tego podłącza się przez `wss://` do usługi przeglądarki - Browserbase, Steel
 albo własnej - z sekretem bindingu jako kluczem, dopisywanym do zapytania w adresie
 pod `hosted_key_param` (domyślnie `apiKey`).
+
+Niektóre usługi wydają jeden kompletny adres z kluczem już w środku, na przykład
+`wss://browser.example.com/connect/br_123?token=…`, pod własnym parametrem zapytania.
+Przed zapisaniem trzeba go rozdzielić: adres bez klucza trafia do `hosted_url`, nazwa
+parametru do `hosted_key_param`, a wartość klucza do sejfu, zapisana dla tego adresu -
+klucz dodany z formularza bindingu jest tak zapisywany. Przeglądanie składa adres z
+powrotem przy połączeniu. Adres, który nadal zawiera parametr klucza, jest odrzucany
+przy publikacji, bo inaczej klucz leżałby w specyfikacji, jej eksporcie YAML i każdej
+jej wersji.
+
+```yaml
+capabilities:
+  - id: browser_use
+    secret_id: 6f1d2c3e-0000-4000-8000-000000000000  # token, zapisany dla adresu poniżej
+    config:
+      connection: hosted
+      hosted_url: wss://browser.example.com/connect/br_123
+      hosted_key_param: token
+```
 
 Przeglądarka hostowana nigdy nie
 startuje z zapisanymi logowaniami osoby: jej adres wybiera autor agenta, a nie
@@ -2349,9 +2387,12 @@ eksport do YAML i model uprawnień.
 | `max_fanout` | 3 | 1–10 |
 | `max_result_chars` | 2000 | 200–20000 |
 | `allow_any_agent` | false | Korzystaj z innych dostępnych agentów |
+| `delegate_without_asking` | false | Zlecaj rutynową pracę bez pytania |
 | `share_with_delegates` | brak | id capability, które ten agent sam wiąże, z wyjątkiem `subagents` |
 
-`allow_any_agent` opcjonalnie rozwiązuje innych opublikowanych agentów tej organizacji, których osoba może uruchomić, na początku interaktywnego uruchomienia, pod nazwami `agent-<slug>`. Zachowuje jawne przypięcia, wyklucza przodków, respektuje granty use i zakres klucza API. Nie poszerza dostępu anonimowego ani pracy bez nadzoru. Domyślnie jest wyłączony; duży katalog zwiększa przygotowanie i kontekst.
+`allow_any_agent` opcjonalnie rozwiązuje innych opublikowanych agentów tej organizacji, których osoba może uruchomić, na początku każdego uruchomienia, pod nazwami `agent-<slug>`. Zachowuje jawne przypięcia, wyklucza przodków, respektuje granty use i zakres klucza API. Rutyny i obserwacje korzystają z delegatów objętych przeglądem dostępu. Uruchomienia anonimowe i w imieniu wydawcy nie dostają katalogu. Domyślnie jest wyłączony; duży katalog zwiększa przygotowanie i kontekst.
+
+`delegate_without_asking` pozwala agentowi przekazać rutynową pracę pasującemu delegatowi bez pytania osoby; w odpowiedzi mówi, kto co zrobił. Decyzje należące do osoby nadal do niej wracają, a działanie wymagające zgody nadal na nią czeka. Wbudowany agent AgenticOS ma to ustawienie włączone, dzięki czemu działa jak szef sztabu; wyłącz je na jego karcie Delegowanie, żeby pytał przed każdym zleceniem.
 
 **Tryb jest decyzją autora, nie modelu.**
 

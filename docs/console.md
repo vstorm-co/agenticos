@@ -38,6 +38,8 @@ Collapsed to its icon rail, the navigation keeps the bell, settings and your ava
 
 The /chat conversation list starts folded to its rail, with its expand control, New chat and search at the top. Expanding it is remembered for your account in this browser until you fold it again. As space narrows, the conversation list collapses before application navigation. Opening an automatically collapsed sidebar uses a drawer, keeping room for the chat and workspace. Widening the window restores the layout without changing saved preferences.
 
+/chat also starts the application navigation as icons, at any window width, leaving the width to the conversation. Widening it there is remembered for the chat alone; other pages keep their own setting.
+
 Workspace stays disabled until the conversation has a message; opening it never creates an empty conversation. The folder button then opens or closes the panel, restoring its last tab. In a chat with Desktop available, clicking a Computer use screenshot opens that Desktop panel.
 
 Files automatically selects the server's default location when it first becomes available in a conversation. If a previously selected location disappears, choose another explicitly; the panel never redirects a selected file path to another source.
@@ -168,7 +170,7 @@ Secondary buttons and toolbar filters share a more visible filled surface, full-
 
 Personal settings uses horizontal tabs on desktop and a section menu on phones. Explanatory copy opens from information buttons; requirements, validation errors and destructive-action warnings stay visible. Account holds password changes and active sessions.
 
-Conversation titles lead the chat list, with agent names and activity below. Search, filters and New chat share its header. Header filters open below their button; collapsed-rail filters open beside it. The main chat welcome shows the active agent and greeting.
+Conversation titles lead the chat list, with agent names and activity below. Search, filters, the board and New chat share its header. A row's actions show over its end while it is pointed at or focused, so its title has the full width otherwise. Header filters open below their button; collapsed-rail filters open beside it. The main chat welcome shows the active agent and greeting.
 
 When the conversation list has spare height, it opens older date groups until the space is filled. Project groups follow the same saved manual choices: a group you collapse stays collapsed until you reopen it, including when its active conversation changes.
 
@@ -345,6 +347,36 @@ snapshot you meant to keep.
     filtering runs after the layout is resolved, whether the layout came from
     the default or from your own saved one.
 
+## Your agents in the sidebar { #agents-sidebar }
+
+The chat sidebar's **Agents** section lists the agents working for you: the ones you pinned, the five you used most recently in the last two weeks, and any agent with a run on your behalf. The most demanding comes first: waiting on you, then stopped, then working, then thinking, then an answer you have not opened, then idle. Only your own runs count: chats you started, routines you created and work an agent delegated for you. Another person's run of a shared agent shows on the agent's own page, not here.
+
+It lists every agent at work, waiting, stopped or with an answer ready, every pinned agent, and the first three otherwise; the rest wait behind **N more agents**. The section shows while **Group chats by project** is on; a plain list of chats leaves it out. Its heading folds it away like the chat groups below, and the choice is remembered with theirs.
+
+A dot on the corner of each face shows the state: green while the agent thinks or runs a tool, amber while it waits for your approval or answer, red when it stopped, and black while a finished answer is unopened. Nothing turns; a thinking agent's line ends in three moving dots. Folded to its rail, the chat list keeps these faces and their dots above the chats: hovering one names the agent and what it is doing, and a click opens what its row would. The line under the name says what the run asks of you or what came of it:
+
+| State | The line says |
+|---|---|
+| Working | The step it is on, and for how long |
+| Waiting for an approval | The action, for example **Approve: Send email** |
+| Waiting for an answer | Its question |
+| Answer ready | The first line of the answer |
+| Stopped | The first line of the reason |
+
+A run in a project chat names the project. A monitor mark beside the name means a run has its browser or desktop open.
+
+Clicking a row opens where the work is: the conversation of its most demanding run, the run itself when it has no conversation, or a new chat with an idle agent. Rest the pointer on a row, or press the right arrow key on it, to list each run behind it. From that list you can:
+
+- **Approve** or **Reject** the call a run parked, under the same rules as the approval queue. Once its last call is decided, the run continues in its chat.
+- Answer a run's question: pick one of its choices, or type an answer and **Send**. A run that asks several questions, or for several picks, offers **Answer in chat** instead.
+- **Watch the screen** of a run with its browser or desktop open. The live view lets the person the run acts for take it over.
+
+Every row also starts a **New chat** with its agent and has a pin. Pins are per person. Opening a finished answer takes it off the list, and an ended run leaves after seven days.
+
+### An agent's Background tab { #background-tab }
+
+An agent's page has a **Background** tab for the work it does with nobody at the keyboard: its routines and watches, and its latest unattended runs, each naming the routine that started it. **Needs attention** at the top lists what to look at: a routine that stopped itself, needs setting up, spent its monthly budget or failed its last run; a watch that stopped or keeps failing; and routine runs that ended on a problem this week.
+
 ## Routines and watches
 
 Creating a routine reviews its access at once: reads run, tools that change something run freely only when you may allow them, and everything else asks. The shield on a routine's row opens **Routine access**: a **Tools** tab with **Run freely**, **Ask first** or **Off** for each tool and one row for delegate agents, and a **Sources** tab with what the routine may reach.
@@ -403,6 +435,11 @@ when, and the answers in the row. Filter by where they came from, or open
 watches. Shorter rows head your dashboard as **Briefing**. The new-chat Inbox journal links to the full list.
 
 **Questions waiting for you** appears under **All** and **Urgent** when a web-chat agent is waiting for your answer. The row shows the chat, agent and expiry time. Open it to answer in the original chat; opening it alone does not clear it. The item counts as waiting until the run continues, is cancelled or the question expires. Only the person the agent asked sees it in Inbox, independently of approval permissions.
+
+**Workflow questions waiting for you** appears under **All** and **Urgent** when
+a workflow agent needs your answer. Each entry names the workflow and the step.
+Choose **Answer** to open that step's form on the run page. The item stays in
+Inbox and in the waiting counts until you answer, the question expires or the run ends.
 
 What a watch finds that need not be heard at once waits for your morning: at
 the hour your organization's proactivity keeps, one notification and one direct
@@ -686,8 +723,9 @@ delegation capability on), its capabilities - **Sandbox**, **Web research** -
 its skills, then its knowledge bases and context files. The pick stays in your
 text as `@Name`, marked with its logo, and the agent is told to use it - a
 server's tools, a capability's tools, a knowledge base's search, a skill -
-without the thing's content being pasted in. Naming an agent hands it the work;
-it never changes who answers. Delete the `@Name` and the pick is gone. A link you
+without the thing's content being pasted in. Naming an agent it delegates to
+hands it the work and does not change who answers; an agent under **Bring into
+this chat** does - see [Several agents in one chat](#several-agents). Delete the `@Name` and the pick is gone. A link you
 paste shows its site's icon above the box and in the sent message. A mention never
 widens what the agent may reach: the server checks each one again as you, against
 what the agent already has. In the Builder's test panel the menu reads the draft
@@ -710,7 +748,7 @@ Revert snapshots are limited to 2 MiB per file and 16 MiB across their before/af
 
 Chat uses the same chronological timeline live and from history. Routine tool calls and reasoning stay behind collapsed work controls. Progress messages, answers, question receipts and visual outputs keep their place when a run finishes. Expanding work reveals the individual calls without automatically opening their arguments. Questions and approvals retain their waiting status until resolved.
 
-Expanded tool steps show raw arguments and results. Charts, generated media, produced files and coding change reports appear once in the conversation, outside work details. Previews use the same authenticated or hosted access boundary as the conversation.
+An expanded tool step reads its result: a web or knowledge search shows its sources and passages, and any other tool, an MCP server's included, shows its input and output as fields, tables, links and text, with Markdown drawn. **Show raw** beside the step shows the exact arguments and output. Charts, generated media, produced files and coding change reports appear once in the conversation, outside work details. Previews use the same authenticated or hosted access boundary as the conversation.
 
 Questions appear inside the conversation, outside the composer dock. Choices stay visible and disabled while answers are submitted, until the server acknowledges them. An acknowledged question becomes a compact answer receipt; expand it once to read all questions and answers. A button above the composer returns to a pending question. Reading earlier messages preserves your position and incoming questions do not steal focus.
 
@@ -809,6 +847,12 @@ those. Come back while it is still answering - to the conversation, from
 another tab, after a reload - and the chat picks the answer up where it is,
 with everything it has done so far, and goes on drawing it as it arrives.
 
+**Stop generating** cancels a turn you started, including after you reload the
+chat. The composer shows the request as pending until the server replies. The
+chat tells you if it cannot send the request or confirm the outcome. In a shared
+chat, **Stop following** closes the live view of another person's turn while
+their agent continues answering.
+
 **On a phone** the chat behaves like a messaging app: the composer stays above
 the keyboard and the conversation stays on its last message while it opens,
 Enter starts a new line, and attaching a file or dictating sits behind one
@@ -882,6 +926,22 @@ parked question or approval. Stopping a parked run closes its pending calls with
 asking the model to continue and preserves the cost already recorded. You can stop your
 own run; approval deciders can also stop a run awaiting approval. If a temporary error
 prevents stopping, the card stays available for retry.
+
+### What an answer can show { #answer-rendering }
+
+An answer is Markdown, and a few kinds of it are drawn rather than printed:
+
+- **Diagrams.** A fenced `mermaid` block becomes a diagram. On a narrow screen it
+  keeps a readable size and scrolls sideways. The diagram renders in a sandbox with inline images only.
+  If the renderer refuses it, the source is available.
+- **Math.** `$$ ... $$` is set as display math. A single `$` stays text, so prices
+  read as prices.
+- **Changes.** A fenced `diff` block shows removed lines in red and added lines in
+  green, like a redline.
+- **Tables** sort by the column header you click: ascending, descending, then back to
+  the order the agent wrote.
+- **Citations.** Hovering a citation number previews its source; clicking it opens
+  **Sources** at that passage. On a phone a tap opens **Sources** directly.
 
 ### Dictation
 
@@ -1088,6 +1148,18 @@ This is explicit delegation, separate from memory, watches and routines. The exi
 
 An agent with **Past conversations** offers your thirty most recent accessible conversations in the `@` menu. Pick one and ask a specific question about it. The mention identifies the topic; it does not copy its transcript or change the answering agent. The agent reads the relevant part through its existing conversation tool, with the same access and audience checks. Group-chat restrictions still apply. For an older topic, paste its link or id and ask the agent to read it.
 
+### Several agents in one chat { #several-agents }
+
+Any console chat can have more than one agent in it. Type `@` and pick an agent under **Bring into this chat**: that agent answers your message, and from then on it takes part in the chat. Name it again, or another agent taking part, to choose who answers next. When one message names several, the first answers and the others follow in the order you named them.
+
+Each agent answers as itself, with its own instructions, model, tools, knowledge and memory. It reads the whole thread: your messages and the other agents' answers, each marked with the agent that gave it. It does not see their tool calls or use their tools.
+
+An agent that sees that a request, or part of it, belongs to another agent in the chat can pass the turn to it. The pass is a tool call, `pass_turn`, shown in the transcript as a hand-over with the note the agent left, and the next agent's answer appears as its own message. Agents may use the hand-over tool up to three times per message, in addition to the replies from the agents you named. An answer that stops for an approval or a question ends the chain.
+
+Bringing an agent in needs permission to run it. System agents cannot be brought in, and a test run in the Builder has only the draft you are testing. Each answer is a run of its own agent, metered and budgeted to that agent. Slack, Telegram and the other channels keep one agent per conversation.
+
+The organization caps how many agents can take part in one chat: **Agents in one chat** on the organization's **Budget and approvals** tab, for somebody holding `org:settings`, from 1 to 20, 6 by default. An agent counts once it has answered in the chat. When a chat is at the cap, naming a new agent is refused with a suggestion to start another chat.
+
 ### Mentioning a teammate { #mention-people }
 
 Type `@` and pick a person from your organization to address the message to them. The mention is a note for that person. The agent is told nothing about it, and the agent that answers stays the same.
@@ -1199,6 +1271,8 @@ The inbox requires mailbox proof in the current session: a fresh verified OAuth 
 
 So that the list is not silently empty, onboarding shows such a session **Email me a sign-in link** in its place. It sends the ordinary email sign-in link to the account's address; opening it proves the mailbox and returns to the same page. The offer appears only where the deployment allows local sign-in, which covers email sign-in links - the server refuses the link otherwise. The account-wide invitation notice stays silent rather than asking on every page.
 
+Onboarding offers the list, and the link, only to an account with no company yet: somebody whom sign-up placed in the company, who joined from an invitation or who administers the deployment is not asked to prove a mailbox in the middle of setting it up.
+
 Amber setup dots mark organization tabs and the matching Voice, nightly-suggestion, memory-maintenance and Architect cards when configuration is incomplete or suggestions are off. Hover or focus the dot for a specific explanation; click or tap it to keep the explanation open. Indicators use saved configuration, disappear when completed and respect the permissions needed to edit it. Disabled suggestions are described as optional setup, not an error. The iPhone push configuration card also marks a missing Apple key. Reduced-motion preferences disable the pulsing animation.
 
 Saved browser sign-ins use a compact, full-width settings panel instead of stretching a single entry to fill the page. Known services use their bundled brand marks; other sites use their own favicon without a referrer, with a globe if the image is unavailable.
@@ -1299,7 +1373,7 @@ In a new organization, a new chat starts on the shipped **AgenticOS** unless you
 
 A first task never creates an agent of its own. Preparing one publishes the shipped AgenticOS on the chosen shared chat model, and needs `agents:edit` and `agents:publish`. A model already set in its draft is kept as somebody's choice, an AgenticOS already published is used as it is, and an archived one has to be restored under **Agents** first. Publication runs the usual model, budget and scope checks. Ordinary drafts and inaccessible agents do not become runnable through onboarding.
 
-Closing the personal start offer snoozes it for this membership’s effective 1, 3 or 7 day interval, using server time. It can return if setup is unfinished and reminders are enabled. Leaving the last turn of the conversation - by an example or by its button - records completion for this membership. Optional fields, invitations, a model, an agent and an AI run are not required. Completion and a successful task are separate states.
+Closing the personal start offer snoozes it for this membership’s effective 1, 3 or 7 day interval, using server time. It can return if setup is unfinished and reminders are enabled. Leaving the last turn of the conversation by its **Go to the chat** button records completion for this membership. Optional fields, invitations, a model, an agent and an AI run are not required. Completion and a successful task are separate states.
 
 Open **Get started** from the dashboard, the first-use offer or a page's help.
 On desktop, the chat start notice is a translucent overlay above the console.
@@ -1315,7 +1389,7 @@ The start follows the person's authority and existing work:
 | --------------------------------------------- | ----------------------------------------------------------------------------------------------- |
 | Application administrator                     | One setup conversation in three chapters: the deployment, the organization and their own start. |
 | Organization administrator                    | The same conversation from its organization chapter, with no deployment questions.              |
-| New member account                            | A short conversation: only the questions the account has not answered, then a first task.       |
+| New member account                            | A short conversation: only the questions the account has not answered, then the chat.           |
 | Existing account joining another organization | The same conversation in that organization; a saved name and language are not asked again.      |
 
 Whoever sets up the deployment or an organization, while its stage is
@@ -1323,8 +1397,12 @@ unfinished, has one conversation with AgenticOS that reads like `/chat`, in
 chapters by role. The bar names the chapter and the question, such as
 **Deployment · Sign-up**.
 
-- **Deployment**, for an application administrator. The company name, unless
-  they arrived in a company organization already, creates that organization and
+- **Deployment**, for an application administrator. The first question,
+  unless they arrived in a company organization already, is who the
+  deployment is for: **A company** or **Just me**. Just me skips the company
+  name, sign-up, two-step sign-in, newcomers and the team, keeps the person in
+  their own space and closes registration; the summary can turn it into a
+  company later. The company name creates that organization and
   switches to it. Sign-up chooses who may create an account: only people
   invited, anyone who can reach the address, or nobody new. Two-step sign-in
   chooses whether everyone needs a second step; requiring it first sets up the
@@ -1338,15 +1416,23 @@ chapters by role. The bar names the chapter and the question, such as
   catalog. Team invites people by email or with a link, to whoever may manage
   members. Each of the three can be skipped. Leaving the chapter records the
   organization stage as finished.
-- **You**. Language sets the console and answer language. Role - use agents,
-  build agents or run the platform - sets the sidebar, offered as far as their
-  permissions reach. The last turn offers a first task.
+- **You**. Language is asked first, before the deployment's questions, so
+  every later question is in it; it sets the console and answer language.
+  The name is asked
+  only when the account has none. Your role, what you work on and when you
+  work - the time zone, read from the browser, and the usual week, your own
+  days and hours, or hours that vary - fill in what **Settings → Profile**
+  calls *What your agents know about you*; the role and the work can be
+  skipped. Focus - use agents, build agents or run the platform - sets the
+  sidebar, offered as far as their permissions reach. The last turn has one
+  button, **Go to the chat**, which opens a new chat with AgenticOS, or
+  with another published agent that can answer while AgenticOS cannot yet.
 
 Opening the last turn records any stage still open as finished. If the
 deployment stage was still open and anyone could register, registration
 switches to invitation only. If there is no agent yet and a shared chat model
-exists, AgenticOS is published for the first task; without a model the turn
-offers **Connect AI**, which returns to the AI question. The budget and
+exists, AgenticOS is published, and the button waits until it is; without a
+model the turn says so, and the chat shows the ways to connect one. The budget and
 branding keep a working default and wait on the dashboard's **Finish setup**
 list.
 
@@ -1368,13 +1454,14 @@ hidden is remembered in this browser.
 
 A member's start is a shorter conversation in the organization they joined. It
 asks for a name only when the account has none, a language only when the account
-has never chosen one, and a role only when more than one is offered. When no
+has never chosen one, their role, work and working hours only when the profile
+does not hold them yet, and a focus only when more than one is offered. When no
 published agent can answer them, it says so: somebody who may connect a model
 (`connections:manage`) is told they can do it in the chat, and anybody else that an
 administrator connects it, with a link to email the organization's owner.
 
-The last turn offers example tasks when an agent can answer; otherwise it leads to the
-chat to connect a model, or to the dashboard. Its sidebar row goes once the member
+The last turn has one button, **Go to the chat**: it opens a new chat with the agent
+an administrator chose for members, or AgenticOS. Its sidebar row goes once the member
 has sent a message in a chat in that organization.
 
 A scripted AgenticOS companion explains each decision. These are interface messages,
@@ -1452,7 +1539,7 @@ The agent builder keeps Test, Open in chat and Publish prominent; Open in chat a
 
 On desktop, tabs label each destination. On phones, the section menu describes each destination before you open it. Settings sections are framed cards, while destructive actions retain their warning frame. In chat, project context appears above the composer and usage is available inside Chat controls. Page navigation preserves the shared layout without fading its contents.
 
-Sidebar groups expand and collapse smoothly. Hidden destinations cannot receive focus, and collapsing the sidebar keeps the current destination visible. Motion follows your Appearance settings; reduced motion keeps these controls static.
+Sidebar groups expand and collapse smoothly, and so do the chat list's groups and its Agents section. Folding or opening the navigation or the chat list slides it to its new width, and a chat's files, browser or computer panel slides in when it opens. Hidden destinations cannot receive focus, and collapsing the sidebar keeps the current destination visible. Motion follows your Appearance settings; reduced motion keeps these controls static.
 
 **API & MCP** opens API keys from the main settings tab. Existing MCP links still open MCP clients. Mobile setup is linked from **Account & security**. Under **Admin → Users**, open a user to review organizations, sessions and recent conversations in **Overview**. **Account actions** contains password reset and access changes, with their consequences beside each action. Profile is one column of cards - identity, agent context, appearance, chat home, chat and coding accounts, personal model keys and forgetting your memory - whose forms share one save bar. List workspaces stretch to the available height. Organizations and Groups are reached through **Manage organizations** in the workspace switcher rather than duplicated in the sidebar. Page, list and table empty states share the same decorative illustration. Directory waits for permissions and list data before presenting its single empty-state creation action.
 

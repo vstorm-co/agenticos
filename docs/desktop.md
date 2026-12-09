@@ -287,6 +287,7 @@ menu does the same on Windows and Linux.
 
 Native notifications carry Approve and
 Reject for a waiting approval, and the Dock or taskbar shows how many are waiting.
+On macOS, both actions require unlocking the computer when it is locked.
 **Settings → Desktop app** opens the app at login, keeps it running with the window
 closed, and turns the badge on or off.
 

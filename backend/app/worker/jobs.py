@@ -268,6 +268,20 @@ class IngestDocument(Payload):
     """A retry's replace: only what no *other* row tracks, never another upload's copy."""
 
 
+class ParseDocument(Payload):
+    """Parse a stored original for a preview: its snapshot, never its vectors.
+
+    `dispatch` is the row's `parse_dispatch` when this job was queued; only this
+    job may settle that parse.
+    """
+
+    rag_document_id: UUID
+    dispatch: UUID
+    collection_name: str
+    filepath: str
+    source_path: str
+
+
 class SyncCollection(Payload):
     sync_log_id: UUID
     source: str
@@ -305,6 +319,7 @@ class FireTrigger(Payload):
     event_source_id: UUID | None = Field(
         default=None, exclude_if=lambda source_id: source_id is None
     )
+    event_prompt_key: str | None = Field(default=None, exclude_if=lambda key: key is None)
     claimed_at: datetime | None = None
     """The `fire_in_flight_since` the scheduled claim stamped - its claim ticket."""
 
@@ -314,9 +329,25 @@ class DeliverRoutineAnswer(Payload):
     run_id: UUID
 
 
+class NotifyWebChatCompletion(Payload):
+    organization_id: UUID
+    run_id: UUID
+
+
 class ConversationTaskJob(Payload):
     task_id: UUID
     organization_id: UUID
+
+
+class ContinueWebChat(Payload):
+    """A web chat run whose last parked call a person decided: continue it as them."""
+
+    organization_id: UUID
+    run_id: UUID
+    decider_user_id: UUID
+    impersonator_id: UUID | None
+    approval_id: UUID
+    """The decision that queued this, so a run that moved on since is left alone."""
 
 
 class RunAgent(Payload):
@@ -673,6 +704,17 @@ INGEST_DOCUMENT = Task(
     priority=Priority.INTERACTIVE,
     cancellable=False,
 )
+# One attempt: a preview is asked for by somebody watching it, and a failed one
+# is parsed again from the console rather than behind their back.
+PARSE_DOCUMENT = Task(
+    kind="parse-document",
+    payload_type=ParseDocument,
+    pool=Pool.INGEST,
+    max_attempts=1,
+    timeout=timedelta(hours=1),
+    priority=Priority.INTERACTIVE,
+    cancellable=False,
+)
 SYNC_COLLECTION = Task(
     kind="sync-collection",
     payload_type=SyncCollection,
@@ -784,6 +826,31 @@ RETURN_CONVERSATION_TASK = Task(
 # One attempt: a run a worker died under has already spent, and a second would
 # run the agent again - its model calls and its tools' side effects with it. The
 # caller reads `failed` and decides; that is what idempotency keys are for.
+# Two attempts where `RUN_AGENT` allows one, because a second attempt cannot run
+# the agent twice: the continuation claims the parked run and goes ahead only
+# while it still waits on this decision. A worker that died before the run moved
+# on leaves it waiting, and the second attempt continues it; one that died after
+# leaves it `running`, for the stale-run sweep, and the second attempt does nothing.
+# An attempt that fails before the run moved on rolls back, so the same holds.
+CONTINUE_WEB_CHAT = Task(
+    kind="continue-web-chat",
+    payload_type=ContinueWebChat,
+    pool=Pool.AGENT,
+    max_attempts=2,
+    timeout=timedelta(hours=3),
+    priority=Priority.INTERACTIVE,
+)
+
+NOTIFY_WEB_CHAT_COMPLETION = Task(
+    kind="notify-web-chat-completion",
+    payload_type=NotifyWebChatCompletion,
+    pool=Pool.SYSTEM,
+    max_attempts=3,
+    timeout=timedelta(minutes=2),
+    priority=Priority.INTERACTIVE,
+)
+
+
 RUN_AGENT = Task(
     kind="run-agent",
     payload_type=RunAgent,
@@ -1308,6 +1375,7 @@ TASKS: dict[str, TaskKind] = {
         EXPIRE_APP_TASK_SCRATCH,
         REVERT_CODING_TASK,
         INGEST_DOCUMENT,
+        PARSE_DOCUMENT,
         SYNC_COLLECTION,
         SYNC_SOURCE,
         FIRE_TRIGGER,
@@ -1316,6 +1384,8 @@ TASKS: dict[str, TaskKind] = {
         DIAL_PHONE,
         END_PHONE,
         DELIVER_ROUTINE_ANSWER,
+        CONTINUE_WEB_CHAT,
+        NOTIFY_WEB_CHAT_COMPLETION,
         RUN_AGENT,
         RUN_EVAL,
         RUN_AUTHORING,

@@ -17,6 +17,8 @@ from app.db.models.chat_file import ChatFile
 from app.db.models.message_rating import MessageRating
 from app.db.models.rag_document import RAGDocument
 from app.db.models.rag_document_claim import RAGDocumentClaim
+from app.db.models.rag_document_picture import RAGDocumentPicture
+from app.db.models.rag_image_description import RAGImageDescription
 from app.db.models.sync_log import SyncLog
 from app.db.models.sync_source import SyncSource
 from app.db.models.conversation_favourite import ConversationFavourite
@@ -57,6 +59,7 @@ from app.db.models.agent_workspace import AgentWorkspace
 from app.db.models.sandbox_connection import SandboxConnection
 from app.db.models.sandbox_operation import SandboxOperation
 from app.db.models.agent_exposure import AgentExposure, ExposureSurface
+from app.db.models.agent_pin import AgentPin
 from app.db.models.channel_observation import ChannelObservation, ChannelObservationReceipt
 from app.db.models.agent_run import AgentRun, ApprovalStatus, RunStatus, RunSurface, ToolApproval
 from app.db.models.agent_trigger import AgentTrigger, ScheduleKind, TriggerAttempt
@@ -307,8 +310,11 @@ __all__ = [
     "MessageRating",
     "RAGDocument",
     "RAGDocumentClaim",
+    "RAGDocumentPicture",
+    "RAGImageDescription",
     "SyncLog",
     "SyncSource",
+    "AgentPin",
     "ConversationFavourite",
     "ConversationLastRead",
     "ConversationShare",

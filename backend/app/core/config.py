@@ -31,6 +31,13 @@ from app.core.sanitize import (
 SmtpTlsMode = Literal["auto", "implicit", "starttls"]
 """How an encrypted SMTP connection is opened: chosen by the port, or forced."""
 
+PRODUCT_NAME = "AgenticOS"
+"""The product's own name where the backend shows one, until an operator renames the deployment.
+
+Resolved through `DeploymentSettingsService.app_name_or`, which prefers the name set
+under Admin -> Settings -> Identity.
+"""
+
 
 def _reaches_host(listed: PrivateAllowlist, host: str, *, suffix_reaches: bool) -> bool:
     """Whether a parsed entry names *host*: exactly, by suffix, or by a network holding it."""
@@ -327,6 +334,11 @@ class Settings(BaseSettings):
     # at the transcription client's own 25 MB, which is the smallest engine
     # ceiling behind this surface and so the first one a larger file would meet.
     ML_MAX_UPLOAD_SIZE_MB: int = 25
+    # The most of one Docling result a worker reads when pictures are described:
+    # they come base64-encoded in the body, twice, and the whole body is parsed in
+    # memory (several times its size). A 40-page document with 30 pictures is about
+    # 90 MB. Past this the document is refused with this setting named.
+    DOCLING_MAX_RESULT_MB: int = Field(default=256, ge=1)
     # How many documents this worker parses at once for the ML services. The
     # rate limit counts starts and cannot see what is still running, so without
     # this a minute's allowance of OCR calls is that many recognitions in flight,

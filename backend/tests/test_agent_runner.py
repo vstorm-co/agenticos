@@ -24,7 +24,12 @@ from unittest.mock import AsyncMock, MagicMock, patch
 import pytest
 from pydantic import SecretStr
 from pydantic_ai import Agent
-from pydantic_ai.exceptions import ModelHTTPError, UsageLimitExceeded, UserError
+from pydantic_ai.exceptions import (
+    ModelHTTPError,
+    UnexpectedModelBehavior,
+    UsageLimitExceeded,
+    UserError,
+)
 from pydantic_ai.messages import (
     ModelMessage,
     ModelMessagesTypeAdapter,
@@ -71,6 +76,7 @@ from app.agents.code_checkpoint import CodeContinuations
 from app.agents.computer_on_use import RequestComputerOnUse
 from app.agents.connect_on_use import ConnectionRequest, ConnectOnUse
 from app.agents.deps import AgentDeps
+from app.agents.failures import OUTPUT_RETRIES, OutputSchemaRetry
 from app.agents.isolation import InterceptedCall, RecordedCall, RunIsolation, ToolRecording
 from app.agents.loop_guard import ToolLoopStopped
 from app.agents.memory_scope import may_inject_memory, memory_owner_key
@@ -84,7 +90,7 @@ from app.agents.spec import (
     PlatformMcpServerRef,
 )
 from app.agents.steering import SteeringInbox
-from app.agents.subagent_events import SubagentTextDelta
+from app.agents.subagent_events import SubagentFinished, SubagentTextDelta
 from app.agents.subagent_runtime import DelegationSpend, DelegationStash, ParkedDelegation
 from app.agents.tool_names import taken_tool_names
 from app.agents.tool_repair import RepairTally
@@ -3774,6 +3780,35 @@ class TestWhatAFailedRunIsAllowedToSay:
 
         assert "max_steps" in summary
         assert "retry it" not in summary
+
+    def test_spent_output_retries_name_the_broken_rule_and_never_the_answer(self):
+        from app.agents.factory import _fits_schema
+
+        with pytest.raises(OutputSchemaRetry) as refused:
+            _fits_schema({"type": "object", "properties": {"tier": {"enum": ["hot"]}}})(
+                {"tier": "PRIVATE_VALUE"}
+            )
+        exhausted = UnexpectedModelBehavior(f"Exceeded maximum output retries ({OUTPUT_RETRIES})")
+        exhausted.__cause__ = refused.value
+
+        summary = run_failure_summary(exhausted)
+
+        assert "properties/tier/enum" in summary
+        assert "PRIVATE_VALUE" not in summary
+
+    def test_spent_output_retries_with_no_schema_refusal_say_the_form_was_wrong(self):
+        """A model that kept answering in prose where an object was asked for."""
+        summary = run_failure_summary(
+            UnexpectedModelBehavior(f"Exceeded maximum output retries ({OUTPUT_RETRIES})")
+        )
+
+        assert summary.startswith("The model did not give its answer in the form asked for")
+
+    def test_another_unexpected_behaviour_is_still_only_named(self):
+        summary = run_failure_summary(UnexpectedModelBehavior("Received empty model response"))
+
+        assert "(UnexpectedModelBehavior)" in summary
+        assert "empty model response" not in summary
 
     def test_a_provider_out_of_credit_is_not_told_to_retry(self):
         """A 402 is refused again until somebody adds credit; the body, which
@@ -12766,6 +12801,34 @@ async def test_web_resume_trace_is_closed_on_success_failure_and_cancellation(
 
 
 @pytest.mark.anyio
+async def test_a_server_continuation_publishes_its_delegations_to_the_trace() -> None:
+    """No response carries a background continuation's delegations, so the trace must."""
+    from app.services import chat_room, live_turn
+
+    prepared = _prepared()
+    prepared.run.surface = "web"
+    prepared.run.conversation_id = uuid.uuid4()
+    prepared.built.deps = AgentDeps()
+    turn = live_turn.Turn(str(prepared.run.conversation_id), "continuation")
+    event = SubagentFinished(task_id="child-1", subagent="researcher", depth=0, status="completed")
+    with (
+        patch.object(live_turn, "begin", new=AsyncMock(return_value=turn)),
+        patch.object(live_turn, "publish", new=AsyncMock()) as publish,
+        patch.object(live_turn, "end", new=AsyncMock()),
+        patch.object(chat_room, "turn_begun", new=AsyncMock()),
+    ):
+        async with AgentRunnerService(_db())._resume_stream(prepared) as stream:
+            assert stream is not None
+            assert prepared.built.deps.subagent_events is not None
+            await prepared.built.deps.subagent_events(event)
+    assert publish.await_args_list[-1].args == (
+        turn,
+        "subagent_complete",
+        event.model_dump(mode="json"),
+    )
+
+
+@pytest.mark.anyio
 @pytest.mark.parametrize("web", [False, True])
 async def test_resume_without_a_web_trace_keeps_the_http_result(web: bool) -> None:
     from app.services import live_turn
@@ -13224,6 +13287,59 @@ class TestLiveQuestionContinuation:
                 raise asyncio.CancelledError
 
         end.assert_awaited_once_with(turn)
+
+    @pytest.mark.parametrize("via_socket", [True, False], ids=["socket", "http"])
+    @pytest.mark.parametrize(
+        "saved_status,interrupted,expected",
+        [
+            (RunStatus.CANCELLED, True, {"stopped": True}),
+            (RunStatus.COMPLETED, True, {}),
+            (RunStatus.COMPLETED, False, {}),
+            (RunStatus.AWAITING_APPROVAL, False, {"parked": True}),
+            (None, True, {}),
+            ("unavailable", True, {}),
+        ],
+    )
+    async def test_resume_trace_end_reports_saved_cancellation_or_park(
+        self, saved_status, interrupted, expected, via_socket
+    ):
+        from app.services import live_turn
+
+        prepared = _prepared(conversation_id=uuid.uuid4())
+        run = prepared.run
+        run.surface = RunSurface.WEB.value
+        run.organization_id = uuid.uuid4()
+        run.user_id = uuid.uuid4()
+        run.status = RunStatus.RUNNING.value
+        owner = live_turn.TurnOwner(run.organization_id, run.user_id)
+        turn = object()
+        saved = AsyncMock(
+            return_value=None if saved_status is None else MagicMock(status=saved_status),
+            side_effect=RuntimeError("database unavailable")
+            if saved_status == "unavailable"
+            else None,
+        )
+
+        with (
+            patch.object(live_turn, "begin", AsyncMock(return_value=turn)) as begin,
+            patch.object(live_turn, "publish", AsyncMock()),
+            patch.object(live_turn, "end", AsyncMock()) as end,
+            patch("app.services.chat_room.turn_begun", AsyncMock()),
+            patch("app.services.agent_runner.get_db_context"),
+            patch("app.services.agent_runner.agent_run_repo.get_run", saved),
+            pytest.raises(asyncio.CancelledError) if interrupted else nullcontext(),
+        ):
+            async with AgentRunnerService(_db())._resume_stream(
+                prepared, live_surface=self._surface() if via_socket else None
+            ):
+                if interrupted:
+                    raise asyncio.CancelledError
+                run.status = saved_status
+
+        begin.assert_awaited_once_with(str(run.conversation_id), owner=owner)
+        if saved_status in (RunStatus.COMPLETED, RunStatus.CANCELLED):
+            expected = {**expected, "run_id": str(run.id)}
+        end.assert_awaited_once_with(turn, **expected)
 
 
 @pytest.mark.security

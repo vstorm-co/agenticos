@@ -4669,6 +4669,70 @@ def test_event_delivery_history_index_round_trip_preserves_receipts_and_matches_
         engine.dispose()
 
 
+def test_routine_payload_fields_keep_legacy_prompts_and_guard_downgrade() -> None:
+    from app.db.models.agent import Agent
+    from app.db.models.agent_trigger import AgentTrigger
+
+    previous = "0418_retention_fk_indexes"
+    head = "0419_routine_payload_fields"
+    upgraded = _alembic("upgrade", "head")
+    assert upgraded.returncode == 0, upgraded.stderr
+    downgraded = _alembic("downgrade", previous)
+    assert downgraded.returncode == 0, downgraded.stderr
+    engine = create_engine(_url(MIGRATION_DATABASE))
+    owner, org, routine = uuid4(), uuid4(), uuid4()
+    prompt = "Review {{event.action}}"
+    try:
+        with DatabaseSession(engine) as db:
+            db.execute(_HISTORICAL_USER_INSERT, {"id": owner, "email": f"{owner}@example.com"})
+            db.execute(
+                _HISTORICAL_ORGANIZATION_INSERT,
+                {"id": org, "name": "Payload fields", "slug": f"payload-{org}", "owner": owner},
+            )
+            agent = Agent(organization_id=org, name="Worker", slug=f"worker-{uuid4()}")
+            db.add(agent)
+            db.flush()
+            db.execute(
+                text(
+                    "INSERT INTO agent_triggers"
+                    " (id, organization_id, agent_id, created_by_user_id, prompt, trigger_type, is_active, schedule_kind,"
+                    " event_source, event_config, event_secret_encrypted, secret_key_version)"
+                    " VALUES (:id, :org, :agent, :owner, :prompt, 'event', true, 'interval',"
+                    " 'webhook', '{}'::jsonb, 'legacy-envelope', 1)"
+                ),
+                {"id": routine, "org": org, "agent": agent.id, "owner": owner, "prompt": prompt},
+            )
+            db.commit()
+        upgraded = _alembic("upgrade", head)
+        assert upgraded.returncode == 0, upgraded.stderr
+        with DatabaseSession(engine) as db:
+            row = db.get(AgentTrigger, routine)
+            assert row is not None and row.prompt == prompt and not row.event_prompt_template
+            row.event_prompt_template = True
+            db.commit()
+        blocked = _alembic("downgrade", previous)
+        assert blocked.returncode != 0
+        assert "Disable every routine's event prompt template" in blocked.stderr
+        with DatabaseSession(engine) as db:
+            row = db.get(AgentTrigger, routine)
+            assert row is not None and row.event_prompt_template
+            row.event_prompt_template = False
+            db.commit()
+        downgraded = _alembic("downgrade", previous)
+        assert downgraded.returncode == 0, downgraded.stderr
+        with engine.connect() as db:
+            stored = db.scalar(
+                text("SELECT prompt FROM agent_triggers WHERE id = :id"), {"id": routine}
+            )
+            assert stored == prompt
+        restored = _alembic("upgrade", "head")
+        assert restored.returncode == 0, restored.stderr
+        drift = _alembic("check")
+        assert drift.returncode == 0, drift.stderr
+    finally:
+        engine.dispose()
+
+
 def test_totp_migration_preserves_existing_accounts_and_matches_models() -> None:
     previous = "0392_mcp_app_approvals"
     revision = "0394_user_totp"
@@ -4883,3 +4947,62 @@ def test_oidc_vouch_marks_only_identities_unlinked_before_it_as_declined() -> No
         engine.dispose()
     result = _alembic("upgrade", "head")
     assert result.returncode == 0, result.stderr
+
+
+def test_picture_warnings_and_cache_round_trip_keeps_documents_and_matches_models() -> None:
+    reset = _alembic("downgrade", "base")
+    assert reset.returncode == 0, reset.stderr
+    previous = "0413_merge_chat_embedding"
+    result = _alembic("upgrade", previous)
+    assert result.returncode == 0, result.stderr
+    document = uuid4()
+    engine = create_engine(_url(MIGRATION_DATABASE))
+    try:
+        with engine.begin() as connection:
+            connection.execute(
+                text(
+                    "INSERT INTO rag_documents (id, collection_name, filename, filesize, "
+                    "filetype, status, chunk_count) "
+                    "VALUES (:id, 'docs', 'a.pdf', 1, 'pdf', 'done', 1)"
+                ),
+                {"id": document},
+            )
+        result = _alembic("upgrade", "head")
+        assert result.returncode == 0, result.stderr
+        with engine.begin() as connection:
+            columns = {
+                column["name"]: column
+                for column in inspect(connection).get_columns("rag_documents")
+            }
+            assert columns["ingestion_warnings"]["nullable"]
+            assert (
+                connection.scalar(
+                    text("SELECT ingestion_warnings FROM rag_documents WHERE id=:id"),
+                    {"id": document},
+                )
+                is None
+            )
+            connection.execute(
+                text(
+                    "INSERT INTO rag_image_descriptions (id, rag_document_id, image_sha256, "
+                    "model, settings_hash, description) "
+                    "VALUES (:id, :document, :sha, 'm', :hash, 'd')"
+                ),
+                {"id": uuid4(), "document": document, "sha": "1" * 64, "hash": "2" * 64},
+            )
+            connection.execute(text("DELETE FROM rag_documents WHERE id=:id"), {"id": document})
+            assert connection.scalar(text("SELECT count(*) FROM rag_image_descriptions")) == 0
+        result = _alembic("check")
+        assert result.returncode == 0, result.stderr
+        result = _alembic("downgrade", previous)
+        assert result.returncode == 0, result.stderr
+        with engine.connect() as connection:
+            inspector = inspect(connection)
+            assert "rag_image_descriptions" not in inspector.get_table_names()
+            assert "ingestion_warnings" not in {
+                column["name"] for column in inspector.get_columns("rag_documents")
+            }
+        result = _alembic("upgrade", "head")
+        assert result.returncode == 0, result.stderr
+    finally:
+        engine.dispose()

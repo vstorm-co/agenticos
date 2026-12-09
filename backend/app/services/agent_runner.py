@@ -316,7 +316,7 @@ from app.agents.voice import VoiceOptions, handed_off, without_voice_unavailable
 from app.agents.watch_sources import WatchReadReceipt, WatchSourceTools
 from app.core.audit import current_impersonator, record_audit
 from app.core.background import spawn_after_commit
-from app.core.config import settings
+from app.core.config import PRODUCT_NAME, settings
 from app.core.exceptions import (
     AppException,
     AuthorizationError,
@@ -454,6 +454,7 @@ from app.services.conversation import (
     check_history_snapshot,
     model_context_check,
 )
+from app.services.deployment_settings import DeploymentSettingsService
 from app.services.device_hub import LocalTarget
 from app.services.mcp_catalog import get_entry as mcp_catalog_entry
 from app.services.mcp_connection import (
@@ -3661,7 +3662,7 @@ def _catalog_delegate_access(ctx: AuthContext, agent_id: UUID) -> Callable[[], A
     async def check() -> None:
         from app.services.access import member_context
 
-        if ctx.user_id is None or ctx.subject_is_publisher_fallback:
+        if ctx.user_id is None or not ctx.runs_for_member:
             raise AuthorizationError(message="Discovered delegates need an identified member")
         async with get_db_context() as db:
             current = await member_context(
@@ -4085,6 +4086,11 @@ def _routine_mcp_refs(spec: AgentSpec) -> list[McpServerRef]:
     return refs
 
 
+async def platform_name(db: AsyncSession) -> str:
+    """What the deployment calls itself, for `{{platform_name}}` and the console's name."""
+    return await DeploymentSettingsService(db).app_name_or(PRODUCT_NAME)
+
+
 class AgentRunnerService:
     """Prepare, execute and account for agent runs."""
 
@@ -4156,6 +4162,7 @@ class AgentRunnerService:
             organization_name=organization_name,
             surface=surface.value,
             groups=tuple(groups),
+            platform_name=await platform_name(self.db),
         )
 
         # The account's own zone when the surface did not send one - a schedule, a
@@ -6904,11 +6911,12 @@ class AgentRunnerService:
                     ancestors=ancestors,
                 )
             )
+        # Catalog discovery is interactive. Routines may delegate only within
+        # their reviewed snapshot, which covers explicit and inline delegates.
         if (
             config.allow_any_agent
+            and delegation.ctx.runs_for_member
             and delegation.routine_check is None
-            and delegation.ctx.user_id is not None
-            and not delegation.ctx.subject_is_publisher_fallback
         ):
             catalog_key = "/".join(str(identifier) for identifier in sorted(ancestors))
             if catalog_key not in delegation.stash.discovered:
@@ -9031,7 +9039,16 @@ class AgentRunnerService:
             yield None
             return
         conversation_id = str(run.conversation_id)
-        turn = await live_turn.begin(conversation_id)
+        # HTTP continuations have no socket sink, but still belong to the run's starter.
+        owner = (
+            live_turn.TurnOwner(run.organization_id, run.user_id)
+            if run.user_id is not None
+            else None
+        )
+        if owner is not None:
+            turn = await live_turn.begin(conversation_id, owner=owner)
+        else:
+            turn = await live_turn.begin(conversation_id)
         if turn is None and live_surface is None:
             yield None
             return
@@ -9042,13 +9059,15 @@ class AgentRunnerService:
             if turn is not None:
                 await live_turn.publish(turn, kind, payload)
 
-        if live_surface is not None:
+        # A continuation the server runs after a web chat decision has no response
+        # to carry its delegations' outcomes, so the trace is the only place a
+        # waiting delegation panel can learn that its delegate finished.
+        async def narrate(event: SubagentEvent) -> None:
+            await emit(event.kind, event.model_dump(mode="json"))
 
-            async def narrate(event: SubagentEvent) -> None:
-                await emit(event.kind, event.model_dump(mode="json"))
+        prepared.built.deps.subagent_events = narrate
 
-            prepared.built.deps.subagent_events = narrate
-
+        interrupted = False
         try:
             await emit(
                 "background_task_turn",
@@ -9064,9 +9083,39 @@ class AgentRunnerService:
             # now so their results do not disappear before `model_request_start`.
             await emit("model_request_start", {})
             yield RunFrames(emit=emit)
+        except asyncio.CancelledError:
+            interrupted = True
+            raise
         finally:
             if turn is not None:
-                await live_turn.end(turn)
+                status = None if interrupted else run.status
+                if interrupted and owner is not None:
+                    try:
+                        async with get_db_context() as db:
+                            saved = await agent_run_repo.get_run(
+                                db, run.id, organization_id=run.organization_id
+                            )
+                            if saved is not None:
+                                status = saved.status
+                    except Exception:
+                        logger.exception("Could not confirm cancellation of chat run %s", run.id)
+                if status == RunStatus.CANCELLED.value:
+                    await live_turn.end(turn, run_id=str(run.id), stopped=True)
+                elif status in (
+                    RunStatus.COMPLETED.value,
+                    RunStatus.FAILED.value,
+                    RunStatus.BUDGET_EXCEEDED.value,
+                    RunStatus.GUARDRAIL_BLOCKED.value,
+                    RunStatus.LOOP_STOPPED.value,
+                ):
+                    await live_turn.end(turn, run_id=str(run.id))
+                elif not interrupted and status in (
+                    RunStatus.AWAITING_ANSWER.value,
+                    RunStatus.AWAITING_APPROVAL.value,
+                ):
+                    await live_turn.end(turn, parked=True)
+                else:
+                    await live_turn.end(turn)
 
     async def resume(
         self,

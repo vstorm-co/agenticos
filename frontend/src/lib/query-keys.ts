@@ -192,6 +192,12 @@ export const qk = {
       ["agents", "card", organizationId, subjectId, id] as const,
     /** Every agent the caller sees, all pages read - the eval start dialog's picker. */
     every: () => ["agents", "every"] as const,
+    /**
+     * What the caller's agents are doing for them - the chat sidebar's Agents.
+     * Per person and organization: it is their runs, and nobody else's.
+     */
+    presence: (organizationId: string | null, subjectId: string | null) =>
+      ["agents", "presence", organizationId, subjectId] as const,
     // What `@` offers in the composer for one agent - under `agents`, so a
     // republish that changes its servers or knowledge refreshes the menu.
     mentionables: (agentId: string, draft: boolean) =>
@@ -290,6 +296,7 @@ export const qk = {
     runLogs: (runId: string) => ["workflows", "run", runId, "logs"] as const,
     run: (runId: string) => ["workflows", "run", runId] as const,
     runQuestions: (runId: string) => ["workflows", "run", runId, "questions"] as const,
+    waitingQuestions: () => ["workflows", "waiting-questions"] as const,
     runNodes: (runId: string) => ["workflows", "run", runId, "nodes"] as const,
     runGraph: (runId: string) => ["workflows", "run", runId, "graph"] as const,
     runFiles: (runId: string) => ["workflows", "run", runId, "files"] as const,
@@ -864,6 +871,19 @@ export const qk = {
     // stored parse does not change, so the second tab must not fetch it again.
     documentParsed: (id: string, documentId: string) =>
       ["kb", id, "documents", documentId, "parsed"] as const,
+    // A PDF original's pages and each page drawn, for the upload preview. A
+    // stored original does not change, so neither do these.
+    documentPages: (id: string, documentId: string) =>
+      ["kb", id, "documents", documentId, "pages"] as const,
+    documentPage: (id: string, documentId: string, pageNum: number) =>
+      ["kb", id, "documents", documentId, "pages", pageNum] as const,
+    // A picture an indexed description names; stored once, so it does not change.
+    documentPicture: (id: string, documentId: string, pictureId: string) =>
+      ["kb", id, "documents", documentId, "pictures", pictureId] as const,
+    // One document's row, polled by the upload preview while its parse runs:
+    // the listing pages, and the file just added may not be on the loaded one.
+    documentRow: (id: string, documentId: string) =>
+      ["kb", id, "documents", documentId, "row"] as const,
     // A document found by the name a citation gave it, under the base's
     // documents so an upload or a delete there refreshes what it resolves to.
     documentNamed: (id: string, filename: string) =>

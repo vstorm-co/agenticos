@@ -1,5 +1,5 @@
 ---
-source_sha: "179f9522bb95"
+source_sha: "3d189d643fad"
 ---
 
 # Dateiverarbeitung { #file-processing }
@@ -570,13 +570,14 @@ Dasselbe gilt für einen Sync: die `SyncLog`-Zeile existiert vor ihrem Flow. Sie
 **Jeder Flow baut seine eigene Engine für den Vektorspeicher und verwirft sie mit
 der Arbeit des Flows.**
 
-**Ein Loop besitzt die Pools des Prozesses, und alles andere baut seine eigene
-Engine.** Die Lifespan der API beansprucht sie beim Start: sie bedient jede
+**Ein Loop besitzt die Pools des Prozesses, und alles andere verbindet sich ohne
+Pool.** Die Lifespan der API beansprucht sie beim Start: sie bedient jede
 Anfrage und verwirft sie beim Herunterfahren, sie ist also der eine Loop, dessen
 Verbindungen sie zwischenspeichern dürfen. Der Worker beansprucht sie ebenso für
 seinen einen Loop, und jeder Ingestion-Kindprozess für seinen eigenen. Außerhalb
 des besitzenden Loops verhält sich `get_db_context` wie `get_worker_db_context` —
-eine `NullPool`-Engine für den Aufruf, am Ende verworfen — denn es wird aus den
+die poollose `worker_engine` des Prozesses, eine eigene Verbindung je Session,
+am Ende geschlossen — denn es wird aus den
 Kanal-Loops und aus dem Embedding-Resolver eines Agents erreicht, jeweils auf
 einem eigenen Loop
 ([#1079](https://github.com/vstorm-co/agenticos/issues/1079)).
@@ -590,6 +591,57 @@ teilen, gibt dem zweiten eine Verbindung, die der erste geöffnet hat. Den Pool
 für die API zu behalten begrenzt das: `NullPool` öffnet eine Verbindung je
 Entnahme und deckelt nichts, während der Pool bei
 `DB_POOL_SIZE + DB_MAX_OVERFLOW` in eine Warteschlange geht.
+
+### Vor dem Indexieren parsen { #parse-before-indexing }
+
+Auf der Seite einer Wissensdatenbank hinzugefügte Dateien werden zuerst
+gespeichert und öffnen sich in einer Upload-Vorschau. **Parsen** führt den
+Parser und die Aufteilung der Sammlung aus, ohne etwas einzubetten, und die
+Vorschau zeigt jede Datei neben dem, was aus ihr wurde, Chunk für nummerierten
+Chunk. **Indexieren** schickt den Stapel weiter; wer die Vorschau schließt,
+behält die Dateien gespeichert und kann sie später aus der Dokumentliste
+indexieren.
+
+Das Original eines PDF wird als seine Seiten gezeigt, von der API gezeichnet,
+statt im PDF-Viewer des Browsers, damit beide Seiten gemeinsam scrollen: Wer
+eine scrollt, sieht in der anderen dieselbe Stelle derselben Seite. Jedes Bild,
+das der Parser gefunden hat, ist auf seiner Seite umrahmt: gestrichelt mit einer
+Uhr, wenn ein Modell es beim Indexieren beschreibt, grau, wenn es zu klein zum
+Lesen ist. Eine gescannte Seite, die die OCR von PyMuPDF dem Modell überlässt,
+ist als Ganzes umrahmt.
+
+Die Vorschau sendet nichts an ein Modell, daher hält ein Modell, das keine
+Bilder liest, das Parsen nicht auf. Wo die Beschreibung eines Bildes hinkommt,
+zeigt der geparste Text das aus der Seite ausgeschnittene Bild und das Modell,
+das es beschreiben wird, und ein Hinweis über dem Text zählt die Bilder und
+gescannten Seiten, die auf das Indexieren warten. Bilder, die kein Chunk
+erwähnt, stehen mit dem Grund über ihrer Seite. Solange die Sammlung keine
+Bilder beschreibt, sagt die Vorschau das und bietet jedem, der die Sammlung
+bearbeiten darf, **Einstellungen öffnen** an.
+
+Über die API speichert `POST /kb/{kb_id}/documents?index=false` die Datei als
+`stored` und reiht nichts ein. `POST /rag/documents/{doc_id}/parse` antwortet
+mit 202 und reiht einen `parse-document`-Job ein, der den Schnappschuss des
+geparsten Texts schreibt, den `GET /kb/{kb_id}/documents/{doc_id}/parsed`
+ausliefert. `parse_state` des Dokuments lautet `parsing`, `parsed` oder
+`failed`; `GET /kb/{kb_id}/documents/{doc_id}` liefert genau diese Zeile zum
+Abfragen. `POST /rag/documents/{doc_id}/retry` indexiert es.
+
+Der Schnappschuss enthält außerdem `describes_pictures`, `image_model` und
+`pictures`: jedes beim Parsen gefundene Bild mit seiner Seite, seinem Rechteck
+auf der Seite und seinem `fate`: `pending` für eines, das ein Modell beim
+Indexieren des Dokuments liest, `too_small` für eines, das zu klein zum Lesen
+ist. `scan` markiert eine ganze Seite ohne Textebene, die der OCR des Modells
+überlassen bleibt. Die Seiten eines PDF mit ihren Maßen listet
+`GET /kb/{kb_id}/documents/{doc_id}/pages`, und
+`GET /kb/{kb_id}/documents/{doc_id}/pages/{page_num}?width=` liefert eine Seite als
+JPEG mit 200 bis 2000 Pixeln Breite.
+
+Das Indexieren parst die Datei erneut, und erst dann gehen Bilder und gescannte
+Seiten an das Modell der Sammlung. LlamaParse und Docling berechnen beide
+Durchläufe. Die Chunks der Vorschau halten den Platz eines Bildes statt seiner
+Beschreibung, daher können die beim Indexieren gespeicherten Chunks an anderen
+Stellen geschnitten sein.
 
 ### Unterstützte Formate { #supported-formats }
 
@@ -631,10 +683,23 @@ Umgebungsvariable. Gespeichert auf `knowledge_bases.ingestion_config`.
 
 | Parser | Am besten für |
 |--------|----------|
-| PyMuPDF (Vorgabe) | Schnelle lokale Verarbeitung, textlastige Dokumente; der einzige, der eingebettete Bilder zur Beschreibung extrahiert |
+| PyMuPDF (Vorgabe) | Schnelle lokale Verarbeitung, textlastige Dokumente |
 | LiteParse | Lokal, ohne Schlüssel, layoutbewusst; liest Office-Formate und Bilder; Markdown-Ausgabe |
 | LlamaParse | Komplexe Layouts und gescannte PDFs; Cloud, seitenweise abgerechnet |
 | Docling | Layout, Tabellen und Seiten bleiben erhalten, mit OCR, auf einem Docling Serve, den Sie selbst betreiben; liest auch Word, Excel, PowerPoint, HTML und Bilder |
+
+### PyMuPDF-Optionen { #pymupdf-options }
+
+| Einstellung | Vorgabe | Anmerkungen |
+|---------|---------|-------|
+| `pymupdf_output_format` | `markdown` | `markdown` schreibt jede Tabelle dort als Markdown-Tabelle, wo sie auf der Seite steht, mit der ersten Zeile als Kopfzeile und den Zeilen innerhalb einer Zelle durch `<br>` verbunden; eine Zeile einfachen Texts, die wie Markdown gelesen würde (`# 3`, `1. Step`, `- note`, ein führendes `\|`), wird mit einem Backslash maskiert. `text` behält die frühere Ausgabe: nur Textblöcke, keine Tabellen. |
+| `pymupdf_remove_headers_footers` | `true` | Entfernt wiederkehrende Kopf- und Fußzeilen: Text in den oberen oder unteren 15 % von mindestens 70 % der Seiten, wobei Zahlen beim Vergleich der Seiten ignoriert werden, sodass auch eine Fußzeile mit der Seitenzahl zählt. Entfernt wird nur solcher Text, zwischen dem und dem Seitenrand kein anderer Text steht: Eine Abschnittszeile, die unter einer von Seite zu Seite wechselnden Überschrift wiederkehrt, bleibt. Gilt für Dokumente ab drei Seiten. `false` behält jede Zeile. |
+
+Eine Collection, die vor dieser Einstellung angelegt wurde, liest beim nächsten
+Einlesen `markdown`. Wählen Sie `text`, um die bisherige Ausgabe zu behalten.
+PyMuPDF findet nur Tabellen mit Linien; eine Tabelle ohne Rahmen bleibt Text, und
+sein Tabellenfinder kann eine Kopfzeile oder eine umbrochene Zeile zu einer Zelle
+verschmelzen.
 
 ### LiteParse-Optionen { #liteparse-options }
 
@@ -711,7 +776,7 @@ Pro Collection, neben dem Parser:
 |---------|---------|-------------|
 | `chunk_size` | `2500` | Höchstzahl der Zeichen pro Chunk |
 | `chunk_overlap` | `200` | Zeichen der Überlappung; muss kleiner sein als `chunk_size` |
-| `chunking_strategy` | `recursive` | Strategie: `recursive`, `markdown`, `fixed` |
+| `chunking_strategy` | `recursive` | Strategie: `recursive`, `markdown`, `fixed`, `structured` |
 
 **Vergleich der Strategien:**
 
@@ -720,8 +785,9 @@ Pro Collection, neben dem Parser:
 | `recursive` | Allgemeiner Text; trennt an Absätzen, dann Zeilen, dann Wörtern, dann Zeichen |
 | `markdown` | Markdown und strukturierte Dokumente; trennt an Überschriftengrenzen, dann innerhalb jedes Abschnitts nach Größe |
 | `fixed` | Gleichmäßige Chunk-Größen; trennt nur an Zeilenenden, eine lange Zeile wird also ganz ausgegeben |
+| `structured` | Dokumente mit Tabellen, Listen und Code; packt ganze Blöcke und teilt einen zu großen Block entlang seiner eigenen Zeilen, Einträge oder Codezeilen. Angezeigt als **Nach Dokumentstruktur (By document structure)** |
 
-Alle drei stammen aus `app/services/rag/_splitters.py`, das in
+Die ersten drei stammen aus `app/services/rag/_splitters.py`, das in
 [#158](https://github.com/vstorm-co/agenticos/issues/158)
 `langchain-text-splitters` ersetzt hat — zu den acht Paketen dahinter gehörte
 `langsmith`, ein zweites SDK für gehostete Telemetrie in einer Plattform, die
@@ -743,6 +809,40 @@ Drei Dinge darüber sollte man wissen, bevor man an den Zahlen dreht:
   `##` war ein Chunk. Es lässt nun den rekursiven Splitter über jeden Abschnitt
   laufen, beide Einstellungen bedeuten bei dieser Strategie also dasselbe wie bei
   den anderen.
+
+Bevor eine Strategie eine Seite liest, werden Steuerzeichen daraus entfernt: ein
+Wagenrücklauf wird zu einem Zeilenvorschub, und NUL, vertikaler Tabulator und der
+Rest der Unicode-Kategorie `Cc` außer Tabulator und Zeilenumbruch fallen weg.
+Geschützte Leerzeichen, Zeichen des privaten Bereichs und Einrückungen bleiben.
+`markdown` behält jede Zeile genau so, wie sie geschrieben ist.
+
+#### Nach Dokumentstruktur { #by-document-structure }
+
+`structured` liest jede Seite zuerst in ihre Blöcke — Überschriften, Absätze,
+Listen, Tabellen, Code, Fußnoten, HTML und Zitate, über denselben
+Markdown-Parser, den die Konsole nutzt — und schneidet zwischen ihnen statt
+durch sie hindurch (`app/services/rag/_structured.py`).
+
+- **Eine Überschrift beendet nie einen Chunk.** Sie reist mit dem Block darunter.
+- **Ganze Blöcke werden gepackt**, bis `chunk_size`, das eine harte Obergrenze ist.
+- **Ein Block, der länger als ein Chunk ist, wird entlang seiner eigenen Nähte
+  geteilt.** Eine Tabelle zwischen den Zeilen, mit ihrer Kopfzeile in jedem
+  Stück wiederholt, eine Liste zwischen den Einträgen, ein Codeblock zwischen den
+  Zeilen, mit wieder geöffnetem und geschlossenem Zaun (Fence). Ein Absatz läuft
+  durch den rekursiven Splitter. Eine einzelne Zeile, ein einzelner Eintrag oder
+  eine einzelne Codezeile, die länger als ein Chunk ist, wird als Text
+  geschnitten, mit einer Warnung.
+- **Überlappung besteht aus ganzen Blöcken** vom Ende des vorherigen Chunks, die
+  in `chunk_overlap` passen; eine Tabelle und ein Stück eines geteilten Blocks
+  werden nie wiederholt.
+- **Links und Bilder werden nie zerschnitten**, und der Chunk-Text wird aus der
+  Seite geschnitten, nichts wird also umgeschrieben.
+
+Ob eine Seite als Markdown gelesen wird, hängt davon ab, woher sie stammt, nicht
+davon, wie sie aussieht: ein `.txt`-Upload, die `text`-Ausgabe von LiteParse und
+die einfache Textausgabe von PyMuPDF werden als einfache, durch Leerzeilen
+getrennte Absätze gelesen, ein `#` oder eine eingerückte Zeile darin ist also
+Text. Die anderen Parser und `.md`-Uploads sind Markdown.
 
 Chunk-Grenzen sind das, wogegen eine Suche trifft, eine vor dieser Änderung
 eingelesene Collection behält also die Chunks, mit denen sie eingelesen wurde.
@@ -1654,8 +1754,11 @@ Uploads, oder eines, das ein Sync eingelesen hat — wird mit einer 400 abgelehn
 statt nach `processing` versetzt zu werden
 ([#441](https://github.com/vstorm-co/agenticos/issues/441)).
 
-Die eigenen Einstellungen einer Collection liegen unter **Settings** im Kopf
-ihrer Seite (auch **Edit** auf dem Tab **How documents are read**). **Upload
+Die eigenen Einstellungen einer Collection liegen unter **Edit** im Kopf ihrer
+Seite: der Name, Embedding-Anbieter, Schlüssel und Adresse (das Modell bleibt wie
+beim Anlegen, ein Wechsel wird zuerst getestet) und wie Dokumente geparst werden.
+Wer sie durchsuchen darf, wird angezeigt, ist aber fest; **Share** gibt Personen
+und Gruppen Zugriff. **Upload
 with different settings…** im Menü der Schaltfläche **Upload** setzt Änderungen
 nur für die nächsten Uploads und lässt die Collection unverändert. Ein
 Deployment-Administrator sieht beim Anlegen außerdem **Every organization
@@ -2173,23 +2276,152 @@ zum Markieren gesendet.
 
 ### Bildbeschreibung { #image-description }
 
-Bei der Verarbeitung von Dokumenten, die Bilder enthalten, kann das System Bilder
-optional mithilfe der Bildfähigkeiten eines LLM beschreiben. Die Bildbeschreibung
-ist eine Einstellung pro Collection: schalten Sie sie in der
-Ingestion-Konfiguration der Wissensdatenbank ein und wählen Sie dort ein
-bildfähiges Modellprofil. Die Auswahl ist dieselbe, die der Agent-Builder nutzt,
-ein Provider, ein Modell und sein Schlüssel lassen sich also festlegen, ohne den
-Dialog zu verlassen — ein Deployment ohne Modellprofile ist keine Sackgasse. Was
-sie nicht anbietet, ist das Löschen eines Profils: das gehört dorthin, wo die
-Modelle einer Organisation verwaltet werden, und ein Profil, das Agents nutzen,
-lässt sich gar nicht löschen.
+Bei der Verarbeitung von Dokumenten, die Bilder enthalten, kann das System
+Bilder optional mithilfe der Bildfähigkeiten eines LLM beschreiben. Die
+Bildbeschreibung ist eine Einstellung pro Collection: schalten Sie sie im
+Abschnitt **Von einem Modell gelesen** des Create- oder Edit-Dialogs der
+Wissensdatenbank ein und wählen Sie dort ein bildfähiges Modellprofil. Dieser
+Abschnitt ist nicht mit den übrigen Parsing-Details eingeklappt, denn jedes
+Bild, das er liest, ist ein Modellaufruf auf Rechnung des Modellschlüssels;
+Prompt, Temperatur, Reasoning und Mindestgröße der Bilder warten unter seinen
+**Modelleinstellungen**.
 
-PyMuPDF überspringt die Extraktion eingebetteter Bilder, wenn die
-Bildbeschreibung ausgeschaltet ist. Ist sie eingeschaltet, wird jeder Bild-xref
-nur einmal pro Dokument extrahiert; wiederholte Verweise auf einer Seite werden
-zusammengefasst und identische Bildbytes nur einmal beschrieben. Jede Seite mit
-einem Bildverweis erhält dessen Beschreibung im Text für die semantische Suche.
-Chunks enthalten diesen Text, ohne die eingebetteten Bilder der Seite zu kopieren.
+Die Auswahl ist dieselbe, die der Agent-Builder nutzt, ein Provider, ein Modell
+und sein Schlüssel lassen sich also festlegen, ohne den Dialog zu verlassen —
+ein Deployment ohne Modellprofile ist keine Sackgasse. Was sie nicht anbietet,
+ist das Löschen eines Profils: das gehört dorthin, wo die Modelle einer
+Organisation verwaltet werden, und ein Profil, das Agents nutzen, lässt sich gar
+nicht löschen.
+
+PyMuPDF hat kein eigenes OCR: Mit **Gescannte Seiten lesen (OCR)** geht eine
+Seite mit kaum Text an dasselbe Modell wie ein Bild, deshalb steht dieser
+Schalter im selben Abschnitt und verlangt ebenfalls das Modell. Bilder zu
+beschreiben bleibt eine eigene Wahl: Eine PyMuPDF-Sammlung kann ihre Scans
+lesen, ohne ihre Bilder zu beschreiben. LiteParse, Docling und LlamaParse lesen
+Scans selbst, ohne Modell. Ein organisationsweites Standardmodell gibt es nicht:
+Solange keines gewählt ist, werden das Speichern einer solchen Sammlung sowie
+Uploads, Wiederholungen und Syncs in sie mit einer Meldung abgelehnt, die die
+Einstellung nennt.
+
+Ein Parser extrahiert Bilder nur, solange die Bildbeschreibung eingeschaltet ist.
+PyMuPDF nimmt die Bilder, die eine Seite tatsächlich zeichnet, Inline-Bilder
+eingeschlossen, nicht jedes Bild, das ihre Ressourcen auflisten — manche Exporte
+listen auf jeder Seite jedes Bild des Dokuments auf. LiteParse und Docling liefern
+die gefundenen Bilder mit ihrem eigenen Ergebnis. Identische Bildbytes werden pro
+Dokument nur einmal beschrieben.
+
+Eine Abbildung, die eine
+Seite aus Linien und Formen zeichnet, etwa ein Schaltplan oder ein Flussdiagramm,
+rendert PyMuPDF ebenfalls als Bild: Die kurzen Beschriftungen darin und direkt
+daneben gehören zur Abbildung und verlassen den Text, und eine Tabelle, die PyMuPDF
+darin findet, gilt als Linien der Abbildung. Die Linien einer Tabelle und ein
+Rahmen um ein Bild sind keine Abbildungen. Auf einer gedrehten Seite wird nicht nach
+gezeichneten Abbildungen gesucht.
+
+#### Wo eine Beschreibung landet { #where-a-description-goes }
+
+Jede Beschreibung wird **dort geschrieben, wo ihr Bild sitzt**, als eigener Absatz,
+in einem Tag, das das gespeicherte Bild benennt:
+
+```text
+Anfahrt
+
+<image_description id="5f0c2a8e-1b7d-4c3e-9a51-2d6f8e0b4c17">Fahrplan der Buslinie 12 - Abfahrten 07:15, 07:45, 08:15 ab Bahnhof</image_description>
+
+Preise
+```
+
+Die Seite wird **in Chunks geteilt, bevor die Bilder beschrieben werden**. Jedes
+Bild hält seinen Platz zuerst als Markierung, die keine Strategie zerschneidet;
+die Beschreibung kommt danach in den Chunk, der die Markierung enthält. Ein Chunk
+mit Bildern ist deshalb um deren Beschreibungen länger als die Chunk-Größe, und
+die Chunks der Vorschau sind die Chunks, die indiziert werden. Erst wenn mehrere
+lange Beschreibungen einen Chunk über das Doppelte der Chunk-Größe bringen, wird
+er erneut geteilt, zwischen den Beschreibungen, damit ihn auch ein
+Embedding-Modell mit kurzer Eingabe liest. Ein Chunk, der nur ein Bild ohne
+Beschreibung enthielt, entfällt.
+
+Das Tag ist eine Zeile: Die Antwort des Modells wird zusammengezogen, `&`, `<` und
+`>` werden maskiert, unsichtbare Formatzeichen entfernt, und nach 1.500 Zeichen,
+oder nach der Chunk-Größe, wenn Chunks kleiner sind, wird sie mit `…` gekürzt. Ein zweimal gezeichnetes Bild wird an beiden Stellen
+beschrieben, für einen Modellaufruf. `image_count` eines Chunks ist die Zahl der
+Beschreibungen darin. Vor dieser Änderung indizierte Dokumente behalten ihre
+`[Image: …]`-Zeilen, bis sie neu indiziert werden.
+
+| Parser | Wie die Stelle gefunden wird |
+|--------|------------------------------|
+| PyMuPDF | Aus der Geometrie der Seite, in beiden Ausgabeformaten: vor den ersten Text unterhalb der Oberkante des Bildes in seiner eigenen Spalte, Kopf- und Fußzeilen ausgenommen, sonst hinter den letzten Text darüber. Ein Bild, in dessen Spalte kein Text steht, behält die eigene Reihenfolge von PyMuPDF, und eine gezeichnete Abbildung kommt dann ans Ende. Ein Bild in einer Tabelle kommt direkt hinter die Tabelle. |
+| LiteParse, `markdown` | Aus den Bildverweisen von LiteParse (`![](img_p1_1.png)`). Ein Verweis in einem Absatz, einer Tabellenzeile oder einem Codeblock setzt die Beschreibung hinter diesen Block. Kein Verweis gelangt in einen Chunk, ob die Beschreibung an oder aus ist. |
+| LiteParse, `text` | Aus den Abbildungsblöcken von LiteParse, abgebildet auf die Zeilen, die es geschrieben hat. Auf einer Seite mit mehreren Spalten kommt die Beschreibung hinter das Spaltenband, und eine Seite, die sich nicht abbilden lässt, bekommt ihre Beschreibungen am Ende. |
+| Docling | Aus den Bildern, die im Ergebnis von Docling mitkommen. |
+
+Bekannte Grenzen, jede aus der Ausgabe der Engine selbst: LiteParse trennt einen
+Absatz dort, wo die Oberkante einer Abbildung liegt, in beiden Formaten, sodass
+eine Beschreibung zwischen zwei Satzhälften landen kann; LiteParse extrahiert keine
+Bilder, die in einem Formularobjekt (Form XObject) verschachtelt sind; seine
+Bildbytes sind auf die Größe umgerechnet, in der die Seite sie zeichnet. Docling
+schneidet Bilder mit 144 dpi aus, kann sich berührende Bilder zusammenführen und
+gibt einem Bild in einem Word-Dokument keine Seitenposition (es kommt auf Seite 1).
+In unseren Tests hat Docling Bilder nicht erkannt, die ein PDF nur als einfache
+Bilder platziert.
+
+Docling schickt Bilder im Ergebnis mit, sodass eine Sammlung, die Bilder
+beschreibt, mehr überträgt und im Speicher hält: etwa 90 MB für ein 40-seitiges
+Dokument mit 30 Bildern. Der Worker lehnt ein Ergebnis über `DOCLING_MAX_RESULT_MB`
+(Vorgabe 256) ab und nennt die Einstellung; siehe
+[Konfiguration](configuration.md).
+
+#### Wenn ein Bild nicht beschrieben werden kann { #when-a-picture-cannot-be-described }
+
+| Was schiefging | Was passiert |
+|----------------|--------------|
+| Der Provider war kurz nicht erreichbar: Timeout, Rate-Limit, Serverfehler (nach seinen eigenen Wiederholungen) | Das Bild wird erneut gesendet, bis zu drei Versuche im Abstand weniger Sekunden. Scheitern alle drei, bleibt es ohne Beschreibung; die anderen werden weiter beschrieben |
+| Das Modell hat dieses Bild abgelehnt | Es bleibt ohne Beschreibung und wird nicht erneut gesendet; die anderen werden weiter beschrieben |
+| Das Modell hat nichts geantwortet | Dieses Bild bleibt ohne Beschreibung und zählt nicht als fehlgeschlagen |
+| Das Modell ist gar nicht nutzbar: abgelehnter Schlüssel, ein Modell, das es nicht gibt oder das keine Bilder annimmt, ein aufgebrauchtes Kontingent | Das Dokument schlägt mit diesem Grund fehl und wird **nicht** wiederholt. Eine Synchronisierung hält beim ersten solchen Dokument an, und ihr Log nennt die Ursache. Ein Modell, das nicht gefunden wurde oder keine Bilder annimmt, wird so benannt; wählen Sie eines, das Bilder liest |
+| Eine Budget-Ablehnung oder ein Fehler der Plattform selbst | Das Dokument schlägt fehl wie bei jedem anderen Fehler |
+
+Ein fertiges Dokument, dessen Bilder nicht alle beschrieben wurden, zeigt auf der
+Seite der Wissensbasis unter seinem Status **Nicht beschriebene Bilder: 2 von 6**,
+und die Dokument-API liefert `ingestion_warnings.image_description` mit `failed`
+und `total`. Ein erneuter Versuch setzt das zurück. Ein Bild, das ein Parser nennt,
+aber nicht extrahieren konnte, zählt als nicht beschrieben.
+
+#### Minimale Bildgröße { #minimum-picture-size }
+
+`image_description.min_image_area_percent` (Vorgabe `0.5`, von `0` bis `100`)
+überspringt Bilder, die kleiner als dieser Anteil ihrer Seite gezeichnet sind,
+bevor sie beschrieben werden: Aufzählungszeichen, Icons und Linien. `0`
+beschreibt alles. Ein großes Bild wird auch dann beschrieben, wenn es fast leer
+ist, etwa ein Hintergrund, was einen Modellaufruf kostet. Die Einstellung gilt für
+PyMuPDF, LiteParse und Docling, die alle melden, wo ein Bild sitzt; die Konsole
+zeigt eine Seite mit bekannten Bildern als beschrieben oder übersprungen beim
+gewählten Wert.
+
+#### Behaltene Beschreibungen und Bilder { #kept-descriptions-and-pictures }
+
+Bilder werden **nacheinander** beschrieben, und jede Beschreibung wird in dem
+Moment gespeichert, in dem das Modell sie liefert. Ein Dokument, das später
+fehlschlägt, erneut versucht oder neu indiziert wird, beschreibt nur die Bilder,
+die noch fehlen. Eine Antwort wird unter den Bytes des Bildes, dem Modell, dem
+Endpunkt, der es bereitstellt, sowie Prompt und Modelleinstellungen abgelegt; ändert sich eines davon, werden die
+Bilder neu beschrieben. Fehlgeschlagene und leere Antworten werden nie behalten.
+
+Jedes beschriebene Bild wird außerdem im Dateispeicher des Deployments abgelegt,
+unter der ID, die sein Tag trägt. Das Werkzeug `view_picture` der Capability
+Knowledge öffnet ein Bild über diese ID: Das Modell sieht das Bild, und der Chat
+zeigt es mit Dokument und Seite. Ein Agent öffnet nur Bilder aus Dokumenten, die
+seine eigene Suche erreicht. Die Dokumentansicht zeigt das gespeicherte Bild neben
+seiner Beschreibung.
+Eine Antwort kann ein Bild im Text als `![Bildunterschrift](picture:<id>)` zeigen;
+es wird unter `/api/v1/rag/pictures/<id>` jedem ausgeliefert, der seine
+Wissensdatenbank lesen darf.
+
+Beschreibungen und Bilder gehören zu ihrem Dokument und werden mit ihm, seiner
+Wissensbasis oder seiner Organisation gelöscht. Eine Synchronisierung legt bei
+jedem Lauf ein neues Dokument an, sodass synchronisierte Dokumente ihre Bilder neu
+beschreiben. Eine Kopie, die `view_picture` in einem Gespräch gezeigt hat, gehört
+diesem Gespräch und bleibt bei ihm.
 
 ## Aus einem Kanal { #from-a-channel }
 

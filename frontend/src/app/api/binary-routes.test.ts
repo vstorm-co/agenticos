@@ -11,6 +11,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { POST as uploadFile } from "./files/upload/route";
 import { GET as readTableImage } from "./tables/[tableId]/media/[mediaId]/route";
+import { GET as readDocumentPicture } from "./rag/pictures/[pictureId]/route";
 import { GET as readFile } from "./files/[id]/route";
 import { GET as readGeneratedImage } from "./generated/[filename]/route";
 import { GET as callback } from "./me/mcp-connections/oauth/callback/route";
@@ -1050,6 +1051,20 @@ it("serves pasted table images with the explicit tenant and session cookie", asy
   expect(options.headers["X-Organization-Id"]).toBe("org");
   expect(options.headers.Authorization).toBe("Bearer at");
   expect(new Uint8Array(await response.arrayBuffer())).toEqual(new Uint8Array([137, 80, 78, 71]));
+});
+
+it("serves document pictures with the explicit tenant and session cookie", async () => {
+  serve(new Uint8Array([255, 216, 255]), {
+    headers: { "content-type": "image/jpeg", "cache-control": "private, max-age=86400" },
+  });
+  const response = await readDocumentPicture(
+    request("http://localhost:3000/api/rag/pictures/picture?organization_id=org"),
+  );
+  expect(response.status).toBe(200);
+  const [url, options] = fetchMock.mock.calls[0]!;
+  expect(String(url)).toContain("/rag/pictures/picture");
+  expect(options.headers["X-Organization-Id"]).toBe("org");
+  expect(options.headers.Authorization).toBe("Bearer at");
 });
 
 describe("connected-account callback identity", () => {

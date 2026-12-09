@@ -1664,6 +1664,7 @@ class NotificationService:
         agent: Agent,
         conversation_id: UUID,
         error: str | None,
+        use_savepoint: bool = True,
     ) -> None:
         """A chat turn finished after the person who asked it left (#2108).
 
@@ -1707,7 +1708,7 @@ class NotificationService:
                 "run_url": absolute_context_url(chat_path),
             },
             organization_id=run.organization_id,
-            use_savepoint=True,
+            use_savepoint=use_savepoint,
         )
 
     async def ingestion_failed(self, doc: RAGDocument, *, attempt: int, error_message: str) -> None:
