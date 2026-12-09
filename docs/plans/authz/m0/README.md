@@ -24,6 +24,11 @@ Do not fix the bug here.
 `scripts/authz_inventory_check.py` checks the mechanical part of all of it (see
 [Validation](#validation)).
 
+`mutation_sweep/` holds the results of `scripts/authz_mutation_sweep.py`: one
+mutation at a time applied to the principal constructors, and the matrix cases that
+caught each one. The file named after a stage (`before-m1.json`) is the reference
+the later stage is compared with; see [Mutation sweep](#mutation-sweep).
+
 ## The file header
 
 Every YAML file starts with `meta`:
@@ -209,6 +214,32 @@ The validator checks:
   `--area`, only the rules of that area are checked and findings are skipped.
 
 It does not check whether a judgment is right. That is the verifier's job.
+
+## Mutation sweep
+
+The matrices protect a move only if every rule being moved is pinned by some case.
+`scripts/authz_mutation_sweep.py` checks that: it breaks one rule at a time (18
+mutations over the constructors M1 moves), runs every matrix test file against the
+throwaway test database, and records which cases failed. Each mutation has a
+`before` location (the code M0 pinned) and an `after` location (the same rule once
+moved); a run per stage and `compare` show whether the moved code is caught by
+exactly the same cases.
+
+```bash
+make docker-test-db
+uv run --directory backend python ../scripts/authz_mutation_sweep.py check --stage before
+uv run --directory backend python ../scripts/authz_mutation_sweep.py run --stage before \
+    --out docs/plans/authz/m0/mutation_sweep/before-m1.json
+uv run --directory backend python ../scripts/authz_mutation_sweep.py compare \
+    docs/plans/authz/m0/mutation_sweep/before-m1.json docs/plans/authz/m0/mutation_sweep/after-m1.json
+```
+
+A result is `caught` (some case failed or errored), `survived` (every case passed)
+or `broken` (an import or collection error, or fewer tests than the baseline: the
+mutation tested nothing). The run refuses to start unless the unmutated suite
+passes and the mutated files have no uncommitted changes. Two mutations survive by
+design at M0, `agent_context.no_grants` and `_principal_context.stale`; the plan's
+M1 section says why.
 
 ## Workflow
 

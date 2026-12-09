@@ -651,8 +651,12 @@ that prevents regression.
   `job_context`'s key branch (M-EVL-067) and `_caller`'s `deployment:admin` branch
   (M-WF-064, F-108). Two surviving mutations are not gaps: `_principal_context`'s
   `get_active` repeats the `user.is_active` check just before it, and
-  `agent_context`'s `grants` has no caller that passes any. Re-run the sweep on the
-  M1 branch before and after the move.
+  `agent_context`'s `grants` has no caller that passes any. The sweep is
+  `scripts/authz_mutation_sweep.py` (see `docs/plans/authz/m0/README.md`, "Mutation
+  sweep"); its result before the move is
+  `docs/plans/authz/m0/mutation_sweep/before-m1.json`. M1 fills each mutation's
+  `after` location, runs the sweep again into `after-m1.json`, and `compare` must
+  report identical outcomes and catching cases.
 - Only `PrincipalService` is exported from `app.services.authz`.
 - One PR (decided 2026-12-09), stacked on the M0 branch. A grep on 2026-12-09 finds
   169 references to the moved constructors in `backend/app` (imports and docstrings
