@@ -1220,6 +1220,9 @@ export const qk = {
       ["tables", tableId, "records", "infinite", query] as const,
     recordCount: (tableId: string, query: unknown) =>
       ["tables", tableId, "records", "count", query] as const,
+    // A calendar view's visible range: under `recordsAll`, so moving a record refreshes it.
+    calendar: (tableId: string, viewId: string, range: { from: string; to: string }) =>
+      ["tables", tableId, "records", "calendar", viewId, range] as const,
     // One record, as "reload and reapply" refetches it after a conflict.
     record: (tableId: string, recordId: string) => ["tables", tableId, "record", recordId] as const,
     views: (tableId: string) => ["tables", tableId, "views"] as const,

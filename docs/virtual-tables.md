@@ -489,8 +489,49 @@ view. Past the 10,000 records a query may skip, it asks for a filter or a search
 
 A kanban board without saved grouping uses the only live single-select column automatically. With several, choose which column makes its lanes. Saving a view keeps that grouping. List rows name their secondary fields and show **Unnamed record** when the title is empty. **Triggers** offers **Open workflows** when no workflow starts from the table yet.
 
+### Calendar views { #calendar-views }
+
+**Calendar** lays the records out on a month, a week or a day by a date or
+datetime column. The first time, it asks which date column places each record, and
+saves a private view named after it. A second column of the same type can mark where
+a record ends, so it spans several days; another column can title it, and a
+single-select column can colour it by its option. **Today** and the arrows move
+through the calendar, and switching between month, week and day there changes nothing
+stored. On a month, a day shows three records and **N more** opens the rest.
+
+A `date` value names a day and is shown on that day wherever the viewer is. A
+`datetime` value is an instant and lands on the viewer's own day, with its time.
+Records with no start date are not drawn; a line above the calendar counts them.
+
+Dragging a record to another day writes the new start, and the end moved by the same
+number of days, through the ordinary record update with the revision the calendar
+read. A record changed by someone else in between is refused; the calendar then shows
+the value now stored and offers **Move it again** or **Keep their change**. Clicking a
+record opens it; **+** on a day adds a record starting that day (at 09:00 for a
+datetime column). People who cannot edit the table see the calendar but cannot drag
+or add.
+
+**View settings** chooses the start, end, title and colour columns, the mode the
+calendar opens in, and what else to draw under the records, read-only: another table's calendar view, **My tasks** (open
+tasks due in range on the viewer's own boards, and tasks assigned to them on shared
+boards) and **Agent runs** (upcoming scheduled runs of routines the viewer can see,
+and work an agent is scheduled to do on a visible task). Each layer can be hidden from
+the calendar's toolbar. A layer whose calendar the viewer may not read stays in the
+view, shown as **Not available** with nothing drawn from it. Clicking an agent run
+shows the agent, when it runs and about how long recent runs took; **Run now** appears
+for someone who manages the routine, **Move** for task work the viewer may edit, and
+**Open the task** opens the task's record.
+
+`GET /tables/{id}/views/{view_id}/calendar?from=&to=` reads one calendar view over
+a range of at most 62 days. `from` and `to` are timezone-aware instants; the range
+is half-open, and a `date` column matches every day the range touches. The answer
+holds up to 500 records with `capped` set when more match, the `undated` count, and
+each layer with `available`, `capped` and its items (at most 300 per layer). A view
+of another kind, a naive or reversed range, or a longer one is refused with
+`INVALID_QUERY` (422) naming the field.
+
 A **view** is a kept filter, sort and grouping over one table's records - what the
-console's table/kanban/list screens save so a person does not rebuild the same
+console's table/kanban/list/calendar screens save so a person does not rebuild the same
 board every visit. It is a sub-resource of the table, not a shareable resource of
 its own: a view has no owner-and-grants of its own kind, and `shared` means only
 "visible to anyone who already holds `tables:view` on the parent table" - it never
@@ -511,16 +552,22 @@ On phones, a saved view’s **Views** menu holds creating another view, renaming
 list, create, read, update and delete them. The list is paged with `skip` and
 `limit` (at most 100), the caller's own views first, then the shared ones, each by
 name; `total` counts them all. `config` is `{filters, search, sort,
-visible_columns, group_by, display}` - a `RecordQuery` plus the presentation fields the
+visible_columns, group_by, display, calendar}` - a `RecordQuery` plus the presentation fields the
 console's own rendering needs: `visible_columns` (`null` means every live column)
 and `group_by` (a live `single_select` column, for a kanban board's lanes).
+
+`calendar` is required for a calendar view: `date_field` (a live `date` or `datetime`
+column), optional `end_field` of the same type, `title_field` and `color_by` (a
+`single_select` column), `mode` (`month`, `week` or `day`) and up to eight `layers`
+(`{"kind": "view", "view_id": ...}`, `{"kind": "my_tasks"}`, `{"kind": "agent_runs"}`).
+
 The `display` object keeps `column_order`, `hidden_system_columns`, `wrap_text`,
 `date_format` and `time_format`. Older views use the existing compact, locale-based
 presentation. An explicitly empty `visible_columns: []` hides all custom columns.
 
 | Field | Meaning |
 |---|---|
-| `kind` | `table`, `kanban` or `list` - a view is saved *for* one kind |
+| `kind` | `table`, `kanban`, `list` or `calendar` - a view is saved *for* one kind |
 | `visibility` | `private` (only its owner) or `shared` (anyone who can see the table) |
 | `can_manage` | Whether this caller may rename or reconfigure it; only its owner reshares it |
 | `can_delete` | Whether this caller may delete it |
@@ -552,7 +599,9 @@ an `ALL`-scope caller. Showing a column in `visible_columns` does not block eith
 Whatever a view still names of a column that is no longer live is dropped when the
 view is read: a filter on it goes, a sort by it falls back to `created_at`, a
 grouping by it is cleared, and it leaves `visible_columns` - a view left showing none
-of its chosen columns shows every live one. The stored config is not rewritten.
+of its chosen columns shows every live one. A calendar whose start column is gone has
+no calendar until one is chosen again; a gone end, title or colour column is ignored.
+The stored config is not rewritten.
 
 ### Pages and views { #views-for-pages }
 

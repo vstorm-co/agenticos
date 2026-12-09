@@ -2,6 +2,7 @@
 
 import { apiClient } from "./api-client";
 import type {
+  CalendarRead,
   TableViewCreate,
   TableViewList,
   TableViewRead,
@@ -37,4 +38,17 @@ export function updateView(
 
 export function deleteView(tableId: string, viewId: string): Promise<void> {
   return apiClient.delete<void>(`/tables/${tableId}/views/${viewId}`);
+}
+
+/** A calendar view's records whose start or span falls in `[from, to)`, and its layers. */
+export function readCalendar(
+  tableId: string,
+  viewId: string,
+  range: { from: string; to: string },
+  signal?: AbortSignal,
+): Promise<CalendarRead> {
+  return apiClient.get<CalendarRead>(`/tables/${tableId}/views/${viewId}/calendar`, {
+    params: range,
+    signal,
+  });
 }

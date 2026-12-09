@@ -19,6 +19,14 @@ Two things are versioned separately from this file and worth knowing about:
 
 ## [Unreleased]
 
+### Added
+
+- Tables have a **Calendar** view. It lays the records out on a month, a week or a day by a date or date-and-time column, spans a record to its end column, titles it and colours it by a single-select. Dragging a record to another day moves its dates through the normal record update, so a change someone made meanwhile shows the conflict notice; **+** on a day adds a record there. Other tables' calendars, **My tasks** and **Agent runs** can be drawn under the records, each read with the viewer's own access, and an agent run opens a card with **Run now** for whoever manages the routine. `GET /tables/{id}/views/{view_id}/calendar` reads a range of up to 62 days. A record can be opened by link with `?record=` on its table's address.
+
+### Upgrading
+
+- A migration widens the allowed view kinds to `calendar` and `timeline`. Downgrading it is refused while calendar or timeline views exist.
+
 ### Changed
 
 - The setup conversation asks who you are: your name when the account has none, your role, what you work on, and when you work (time zone and working week). These fill **Settings → Profile → What your agents know about you**, and the role and work can be skipped. A member is asked only what their profile is missing. The last turn has one **Go to the chat** button that opens a new chat with AgenticOS (or another published agent that can answer while AgenticOS cannot yet), or with the starting agent an administrator chose for members. The three example tasks and the example screen they opened in the chat were removed, as was the separate language and appearance screen at the start. The language is the conversation's first question, for an owner, an organization administrator and a member alike, so every later question is asked in it.

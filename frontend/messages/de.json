@@ -6248,8 +6248,8 @@
         "body": "Einen veröffentlichten Workflow für jeden Datensatz ausführen, der dieser Tabelle hinzugefügt wird, egal auf welchem Weg. Filtern Sie, welche Datensätze ihn starten, und wählen Sie, womit sein Run beginnt."
       },
       "table-view-tabs": {
-        "title": "Drei Ansichten",
-        "body": "Dieselben Datensätze als Tabelle, als Kanban-Board, gruppiert nach einer Einzelauswahl-Spalte, oder als Liste. Speichern Sie eine Ansicht, um ihre Filter, Sortierung und Gruppierung zu behalten."
+        "title": "Vier Ansichten",
+        "body": "Dieselben Datensätze als Tabelle, als Kanban-Board, gruppiert nach einer Einzelauswahl-Spalte, als Liste oder in einem Kalender nach einer Datumsspalte. Speichern Sie eine Ansicht, um ihre Filter, Sortierung und Gruppierung zu behalten."
       },
       "flow-table-create": {
         "title": "Die Tabelle erstellen",
@@ -8878,7 +8878,8 @@
         "tabs": {
           "table": "Tabelle",
           "kanban": "Kanban",
-          "list": "Liste"
+          "list": "Liste",
+          "calendar": "Kalender"
         },
         "shareTitle": "Zugriff auf {name}",
         "shareDescription": "Wer diese Tabelle sehen und bearbeiten kann.",
@@ -8907,6 +8908,11 @@
         "kanbanGroupHint": "Jede ihrer Optionen wird zu einer Bahn, und eine Karte zwischen Bahnen zu ziehen ändert sie. Speichern Sie das Board als Ansicht, um es zu behalten.",
         "kanbanGroupBy": "Gruppieren nach",
         "kanbanNoGroupable": "Ein Board gruppiert Datensätze nach einer Einfachauswahl-Spalte wie Stage. Diese Tabelle hat noch keine.",
+        "calendarDateTitle": "Datensätze nach einem Datum anordnen",
+        "calendarDateHint": "Wähle die Datumsspalte, die jeden Datensatz einem Tag zuordnet. Der Kalender wird als Ansicht gespeichert, die du teilen kannst.",
+        "calendarDateBy": "Datumsspalte",
+        "calendarAskEditor": "Bitte jemanden, der diese Tabelle bearbeiten darf, eine Kalenderansicht hinzuzufügen.",
+        "calendarNoDates": "Ein Kalender ordnet Datensätze nach einer Datumsspalte, etwa Fällig. Diese Tabelle hat noch keine.",
         "kanbanAddColumn": "Spalte hinzufügen"
       },
       "views": {
@@ -8931,6 +8937,7 @@
         "nowShared": "Ansicht geteilt",
         "nowPrivate": "Ansicht ist jetzt privat",
         "groupedName": "Kanban nach {column}",
+        "calendarName": "Kalender nach {column}",
         "defaultName": "Standard: {kind}",
         "defaultSaved": "Standardansicht gespeichert",
         "defaultHint": "Diese Ansicht für alle mit Tabellenzugriff standardmäßig öffnen. Die gespeicherte Ansicht wird geteilt.",
@@ -13751,6 +13758,59 @@
       "noValue": "Kein Wert",
       "archivedLane": "Archiviert",
       "loadMore": "Weitere laden"
+    },
+    "calendar": {
+      "today": "Heute",
+      "previous": "Zurück",
+      "next": "Weiter",
+      "mode": {
+        "month": "Monat",
+        "week": "Woche",
+        "day": "Tag"
+      },
+      "layerMyTasks": "Meine Aufgaben",
+      "layerAgentRuns": "Agentenläufe",
+      "layerHidden": "Nicht verfügbar",
+      "layerHiddenHint": "Du hast keinen Zugriff auf diesen Kalender, daher wird er nicht angezeigt.",
+      "more": "{count, plural, one {# weiterer} other {# weitere}}",
+      "addOn": "Datensatz am {day} hinzufügen",
+      "undated": "{count, plural, one {# Datensatz hat kein {column} und wird nicht angezeigt.} other {# Datensätze haben kein {column} und werden nicht angezeigt.}}",
+      "capped": "Es werden die ersten 500 Datensätze in diesem Zeitraum angezeigt. Grenze die Ansicht ein, um den Rest zu sehen.",
+      "conflict": "Jemand anderes hat {title} geändert, bevor deine Verschiebung ankam.",
+      "untitled": "Ohne Titel",
+      "reapply": "Erneut verschieben",
+      "discard": "Deren Änderung behalten",
+      "retry": "Erneut versuchen",
+      "run": {
+        "started": "Lauf gestartet.",
+        "moved": "Verschoben.",
+        "about": "etwa {minutes} Min.",
+        "forTask": "Geplante Arbeit an einer Aufgabe",
+        "once": "Läuft einmal",
+        "routine": "Wiederholt sich nach Zeitplan",
+        "moveTo": "Neuer Start",
+        "save": "Speichern",
+        "openTask": "Aufgabe öffnen",
+        "openRoutine": "Routinen öffnen",
+        "move": "Verschieben",
+        "runNow": "Jetzt ausführen"
+      },
+      "settings": {
+        "none": "Keine",
+        "start": "Beginnt",
+        "end": "Endet",
+        "title": "Titel",
+        "colour": "Farbe nach",
+        "opensIn": "Öffnet als",
+        "layers": "Auch anzeigen",
+        "layerMyTasks": "Meine Aufgaben",
+        "layerAgentRuns": "Agentenläufe",
+        "layerHidden": "Ein Kalender, den du nicht sehen kannst",
+        "layerTable": "Andere Tabelle",
+        "layerView": "Ihr Kalender",
+        "noCalendars": "Keine Kalenderansichten",
+        "removeLayer": "Entfernen"
+      }
     },
     "grid": {
       "selectAll": "Alle Zeilen dieser Seite auswählen",

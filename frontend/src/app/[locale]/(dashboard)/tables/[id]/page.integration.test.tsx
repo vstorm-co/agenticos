@@ -152,6 +152,42 @@ vi.mock("@/components/tables/table-kanban-view", () => ({
     />
   ),
 }));
+vi.mock("@/components/tables/calendar/table-calendar-view", () => ({
+  TableCalendarView: ({
+    viewId,
+    config,
+    onModeChange,
+    onAddRecord,
+    onLayerNames,
+  }: {
+    viewId: string;
+    config: { mode: string };
+    onModeChange: (mode: string) => void;
+    onAddRecord?: (initial: Record<string, unknown>) => void;
+    onLayerNames: (names: ReadonlyMap<string, string>) => void;
+  }) => (
+    <div data-testid="calendar-view" data-view-id={viewId} data-mode={config.mode}>
+      <button onClick={() => onModeChange("week")}>to-week</button>
+      {onAddRecord && <button onClick={() => onAddRecord({ c4: "2026-12-15" })}>add-on-day</button>}
+      <button onClick={() => onLayerNames(new Map([["view:v9", "Launches"]]))}>name-layers</button>
+    </div>
+  ),
+}));
+vi.mock("@/components/tables/calendar/calendar-settings", () => ({
+  CalendarSettings: ({
+    layerNames,
+    onChange,
+    config,
+  }: {
+    layerNames: ReadonlyMap<string, string>;
+    config: object;
+    onChange: (next: object) => void;
+  }) => (
+    <div data-testid="calendar-settings" data-layer={layerNames.get("view:v9") ?? ""}>
+      <button onClick={() => onChange({ ...config, color_by: "c2" })}>colour-by-status</button>
+    </div>
+  ),
+}));
 const COMPLETE: RecordFilter = { column_id: "c1", op: "contains", value: "ad" };
 const DRAFT = { column_id: "c1", op: "contains", value: null };
 vi.mock("@/components/tables/record-filters-popover", () => ({
@@ -1159,7 +1195,8 @@ describe("the table detail page", () => {
 
     await user.click(screen.getByRole("tab", { name: "Kanban" }));
     expect(await screen.findByText(/This table has none yet/)).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Add a column" })).toBeInTheDocument();
+    await userEvent.setup().click(screen.getByRole("button", { name: "Add a column" }));
+    expect(await screen.findByRole("dialog")).toBeInTheDocument();
   });
 
   it("opens the saved default Kanban without a URL override", async () => {
@@ -2199,5 +2236,201 @@ describe("the table's own controls", () => {
     await waitFor(() =>
       expect(screen.queryByRole("dialog", { name: "schema-dialog" })).not.toBeInTheDocument(),
     );
+  });
+});
+
+describe("the calendar tab", () => {
+  const DUE = {
+    id: "c4",
+    label: "Due",
+    type: "date" as const,
+    nullable: true,
+    default: null,
+    options: [],
+    archived: false,
+  };
+  const dated = () => table({ columns: [...table().columns, DUE] });
+  const CALENDAR = {
+    date_field: "c4",
+    end_field: null,
+    title_field: null,
+    color_by: null,
+    mode: "month" as const,
+    layers: [],
+  };
+  const withCalendar = (overrides: { can_manage?: boolean } = {}) =>
+    views({
+      items: [
+        ...views().items,
+        {
+          id: "v-cal",
+          table_id: "t1",
+          owner_user_id: "u1",
+          name: "Deadlines",
+          kind: "calendar",
+          visibility: "shared",
+          config: { ...emptyConfig, calendar: CALENDAR },
+          can_manage: true,
+          can_delete: true,
+          created_at: "2026-08-01T00:00:00Z",
+          updated_at: null,
+          ...overrides,
+        },
+      ],
+      total: 3,
+    });
+
+  it("asks an editor which date lays the records out, then saves that as a calendar view", async () => {
+    serve({ tableFixture: dated() });
+    const fallback = vi.mocked(apiClient.post).getMockImplementation()!;
+    vi.mocked(apiClient.post).mockImplementation((path: string, body?: unknown) =>
+      path === "/tables/t1/views"
+        ? Promise.resolve({ ...withCalendar().items[2], id: "v-new" })
+        : fallback(path, body),
+    );
+    arriveAt("view=calendar");
+    const user = userEvent.setup();
+    renderPage();
+    expect(await screen.findByText("Lay the records out by a date")).toBeInTheDocument();
+    await user.click(screen.getByRole("combobox", { name: "Date column" }));
+    await user.click(screen.getByRole("option", { name: "Due" }));
+    await waitFor(() =>
+      expect(apiClient.post).toHaveBeenCalledWith("/tables/t1/views", {
+        name: "Calendar by Due",
+        kind: "calendar",
+        visibility: "private",
+        config: { ...emptyConfig, calendar: CALENDAR },
+      }),
+    );
+    await waitFor(() => expect(window.location.search).toContain("viewId=v-new"));
+  });
+
+  it("names a second calendar by the same date apart from the first", async () => {
+    const fixture = withCalendar();
+    fixture.items[2] = { ...fixture.items[2]!, name: "Calendar by Due" };
+    serve({ tableFixture: dated(), viewsFixture: fixture });
+    const fallback = vi.mocked(apiClient.post).getMockImplementation()!;
+    vi.mocked(apiClient.post).mockImplementation((path: string, body?: unknown) =>
+      path === "/tables/t1/views"
+        ? Promise.reject(new ApiError(422, "Not a date"))
+        : fallback(path, body),
+    );
+    arriveAt("view=calendar&viewId=all");
+    const user = userEvent.setup();
+    renderPage();
+    await user.click(await screen.findByRole("combobox", { name: "Date column" }));
+    await user.click(screen.getByRole("option", { name: "Due" }));
+    await waitFor(() => expect(toast.error).toHaveBeenCalledWith("Not a date"));
+    expect(vi.mocked(apiClient.post).mock.calls.at(-1)?.[1]).toMatchObject({
+      name: "Calendar by Due 2",
+    });
+  });
+
+  it("tells a table with no date column to add one, offering it to who manages the table", async () => {
+    serve();
+    arriveAt("view=calendar");
+    renderPage();
+    expect(
+      await screen.findByText(
+        "A calendar places records by a date column, such as Due. This table has none yet.",
+      ),
+    ).toBeInTheDocument();
+    await userEvent.setup().click(screen.getByRole("button", { name: "Add a column" }));
+    expect(await screen.findByRole("dialog")).toBeInTheDocument();
+  });
+
+  it("sends a reader to an editor rather than offering a choice", async () => {
+    serve({ tableFixture: { ...dated(), can_edit: false, can_manage: false } });
+    arriveAt("view=calendar");
+    renderPage();
+    expect(
+      await screen.findByText("Ask someone who can edit this table to add a calendar view."),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("combobox", { name: "Date column" })).not.toBeInTheDocument();
+  });
+
+  it("draws a calendar view, switching its mode without rewriting it", async () => {
+    serve({ tableFixture: dated(), viewsFixture: withCalendar() });
+    arriveAt("view=calendar&viewId=v-cal");
+    const user = userEvent.setup();
+    renderPage();
+    const calendar = await screen.findByTestId("calendar-view");
+    expect(calendar).toHaveAttribute("data-view-id", "v-cal");
+    expect(calendar).toHaveAttribute("data-mode", "month");
+    await user.click(screen.getByRole("button", { name: "to-week" }));
+    expect(screen.getByTestId("calendar-view")).toHaveAttribute("data-mode", "week");
+    expect(apiClient.patch).not.toHaveBeenCalled();
+    expect(screen.queryByRole("button", { name: "Save view" })).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "add-on-day" }));
+    expect(await screen.findByRole("dialog", { name: "new-record-dialog" })).toHaveAttribute(
+      "data-initial",
+      JSON.stringify({ c4: "2026-12-15" }),
+    );
+  });
+
+  it("saves a calendar's settings at once, naming its layers, and says when that is refused", async () => {
+    serve({ tableFixture: dated(), viewsFixture: withCalendar() });
+    arriveAt("view=calendar&viewId=v-cal");
+    vi.mocked(apiClient.patch)
+      .mockResolvedValueOnce({})
+      .mockRejectedValueOnce(new ApiError(422, "Not a single-select"));
+    const user = userEvent.setup();
+    renderPage();
+    await user.click(await screen.findByRole("button", { name: "name-layers" }));
+    await user.click(screen.getByRole("button", { name: "View settings" }));
+    expect(await screen.findByTestId("calendar-settings")).toHaveAttribute(
+      "data-layer",
+      "Launches",
+    );
+    await user.click(screen.getByRole("button", { name: "colour-by-status" }));
+    await waitFor(() =>
+      expect(apiClient.patch).toHaveBeenCalledWith("/tables/t1/views/v-cal", {
+        config: { ...emptyConfig, calendar: { ...CALENDAR, color_by: "c2" } },
+      }),
+    );
+    await user.click(screen.getByRole("button", { name: "colour-by-status" }));
+    await waitFor(() => expect(toast.error).toHaveBeenCalledWith("Not a single-select"));
+  });
+
+  it("offers no calendar settings to who cannot manage the view", async () => {
+    serve({ tableFixture: dated(), viewsFixture: withCalendar({ can_manage: false }) });
+    arriveAt("view=calendar&viewId=v-cal");
+    const user = userEvent.setup();
+    renderPage();
+    await screen.findByTestId("calendar-view");
+    await user.click(screen.getByRole("button", { name: "View settings" }));
+    expect(screen.queryByTestId("calendar-settings")).not.toBeInTheDocument();
+  });
+
+  it("creates a new calendar view with where the current one places records", async () => {
+    serve({ tableFixture: dated(), viewsFixture: withCalendar() });
+    arriveAt("view=calendar&viewId=v-cal");
+    const user = userEvent.setup();
+    renderPage();
+    await screen.findByTestId("calendar-view");
+    await user.click(screen.getByRole("button", { name: "Save as a new view" }));
+    await user.type(screen.getByRole("textbox", { name: "View name" }), "Mine");
+    await user.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() =>
+      expect(apiClient.post).toHaveBeenCalledWith("/tables/t1/views", {
+        name: "Mine",
+        kind: "calendar",
+        visibility: "private",
+        config: { ...emptyConfig, calendar: CALENDAR },
+      }),
+    );
+  });
+
+  it("opens a record linked by address, and drops the link once it is closed", async () => {
+    serve();
+    arriveAt("record=r1");
+    renderPage();
+    const sheet = await screen.findByRole("dialog", { name: "record-sheet" });
+    expect(sheet).toHaveAttribute("data-record-id", "r1");
+    act(() => sheetProps!.onOpenChange(false));
+    await waitFor(() =>
+      expect(screen.queryByRole("dialog", { name: "record-sheet" })).not.toBeInTheDocument(),
+    );
+    expect(window.location.search).not.toContain("record=");
   });
 });

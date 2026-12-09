@@ -383,6 +383,8 @@ Creating a routine reviews its access at once: reads run, tools that change some
 
 Growth beyond the reviewed sources, a changed binding or a changed prompt blocks the routine until you review it; removals and instruction or model changes do not. Agent approvals, mandatory platform approvals and native folder consent still apply. Where allowed, **Trust the agent** lets a schedule follow its agent and shows a **Trusts agent** badge. See [Routine access](governance.md#routine-access).
 
+A table's calendar view can draw upcoming routine runs as its **Agent runs** layer, with **Run now** for whoever manages the routine; see [Calendar views](virtual-tables.md#calendar-views).
+
 Runs of a new routine are collected in one read-only chat. Choose a separate chat per run to continue the conversation directly, or fork the shared history.
 
 If **Skip this run** prevents an overlapping occurrence, history records the reason without starting or charging another run. You can stop a waiting run directly in this history when the server permits it. Stopping preserves its spend and lets the next scheduled occurrence proceed. Repeated skips behind the same unfinished run share one history entry.
@@ -1233,7 +1235,7 @@ choice. A group containing the current page always opens to keep that page visib
 | **Skills**        | Written procedures an agent loads on demand                                         | [Skills](skills.md)                                                          |
 | **Context**       | Standing knowledge bound to many agents                                             | [Context files](context.md)                                                  |
 | **Datasets**      | Versioned test cases, imported, exported or added from a rated answer               | [Datasets](datasets.md)                                                      |
-| **Tables**        | Typed records and their columns, seen as a table, a kanban board or a list          | [Virtual Tables](virtual-tables.md)                                          |
+| **Tables**        | Typed records and their columns, seen as a table, a kanban board, a list or a calendar | [Virtual Tables](virtual-tables.md)                                          |
 | **Workflows**     | Multi-step automations your agents run, built on a canvas                           | [Workflows](workflows.md)                                                    |
 | **Routines**      | Schedules and event triggers                                                        | [Triggers](triggers.md)                                                      |
 | **Runs**          | What ran, what it cost, what it touched, whether it failed                          | [Governance](governance.md#audit)                                            |

@@ -1,5 +1,5 @@
 ---
-source_sha: "3bccaa9d016e"
+source_sha: "a55801605120"
 ---
 
 # Virtual Tables { #virtual-tables }
@@ -547,8 +547,56 @@ zeichnet nur die sichtbaren Zeilen. Jenseits der 10.000 Datensätze, die eine Ab
 
 Ein Kanban-Board ohne gespeicherte Gruppierung nutzt die einzige aktive Einfachauswahl-Spalte automatisch. Bei mehreren wählen Sie die Spalte für die Bahnen. Eine gespeicherte Ansicht behält diese Gruppierung. Listenzeilen benennen zusätzliche Felder und zeigen **Unnamed record** bei leerem Titel. **Triggers** bietet **Open workflows**, wenn noch kein Workflow von der Tabelle startet.
 
+### Kalenderansichten { #calendar-views }
+
+**Calendar** ordnet die Datensätze auf einem Monat, einer Woche oder einem Tag nach
+einer Datums- oder Datum-und-Uhrzeit-Spalte an. Beim ersten Mal fragt er, welche
+Datumsspalte jeden Datensatz platziert, und speichert eine private Ansicht, die nach
+ihr benannt ist. Eine zweite Spalte desselben Typs kann das Ende eines Datensatzes
+markieren, der dann mehrere Tage überspannt; eine weitere Spalte kann ihn betiteln,
+und eine Einzelauswahl-Spalte kann ihn nach ihrer Option einfärben. **Today** und die
+Pfeile bewegen den Kalender, und das Umschalten zwischen Monat, Woche und Tag dort
+speichert nichts. Im Monat zeigt ein Tag drei Datensätze, **N more** öffnet den Rest.
+
+Ein `date`-Wert benennt einen Tag und erscheint an diesem Tag, wo auch immer der
+Betrachter ist. Ein `datetime`-Wert ist ein Zeitpunkt und landet mit seiner Uhrzeit
+auf dem eigenen Tag des Betrachters. Datensätze ohne Startdatum werden nicht
+gezeichnet; eine Zeile über dem Kalender zählt sie.
+
+Das Ziehen eines Datensatzes auf einen anderen Tag schreibt den neuen Start und das
+um dieselbe Zahl von Tagen verschobene Ende über die normale Datensatzänderung mit
+der Revision, die der Kalender gelesen hat. Ein zwischenzeitlich von jemand anderem
+geänderter Datensatz wird abgelehnt; der Kalender zeigt dann den jetzt gespeicherten
+Wert und bietet **Move it again** oder **Keep their change** an. Ein Klick öffnet den
+Datensatz; **+** an einem Tag legt einen Datensatz an, der an diesem Tag beginnt (um
+09:00 bei einer Datum-und-Uhrzeit-Spalte). Wer die Tabelle nicht bearbeiten darf,
+sieht den Kalender, kann aber weder ziehen noch hinzufügen.
+
+**View settings** wählt Start-, End-, Titel- und Farbspalte, den Modus, in dem der
+Kalender öffnet, und was zusätzlich schreibgeschützt unter den Datensätzen
+erscheint: die Kalenderansicht einer anderen Tabelle, **My tasks** (offene Aufgaben
+mit Fälligkeit im Zeitraum auf den eigenen Boards des Betrachters und ihm
+zugewiesene Aufgaben auf geteilten Boards) und **Agent runs** (anstehende geplante
+Läufe von Routinen, die der Betrachter sieht, und Arbeit, die ein Agent an einer
+sichtbaren Aufgabe geplant hat). Jede Ebene lässt sich in der Kalenderleiste
+ausblenden. Eine Ebene, deren Kalender der Betrachter nicht lesen darf, bleibt in
+der Ansicht, erscheint als **Not available** und zeichnet nichts. Ein Klick auf einen
+Agentenlauf zeigt den Agent, den Zeitpunkt und ungefähr die Dauer der letzten Läufe;
+**Run now** erscheint für jemanden, der die Routine verwaltet, **Move** für
+Aufgabenarbeit, die der Betrachter bearbeiten darf, und **Open the task** öffnet den
+Datensatz der Aufgabe.
+
+`GET /tables/{id}/views/{view_id}/calendar?from=&to=` liest eine Kalenderansicht über
+einen Zeitraum von höchstens 62 Tagen. `from` und `to` sind Zeitpunkte mit Zeitzone;
+der Zeitraum ist halboffen, und eine `date`-Spalte trifft jeden Tag, den der Zeitraum
+berührt. Die Antwort enthält bis zu 500 Datensätze mit `capped`, wenn mehr passen,
+die Zahl `undated` und jede Ebene mit `available`, `capped` und ihren Einträgen
+(höchstens 300 je Ebene). Eine Ansicht anderer Art, ein Zeitraum ohne Zeitzone, ein
+umgekehrter oder ein längerer wird mit `INVALID_QUERY` (422) und dem Feldnamen
+abgelehnt.
+
 Eine **Ansicht** ist ein gespeicherter Filter, eine Sortierung und eine Gruppierung
-über die Datensätze einer Tabelle - was die Tabellen-/Kanban-/Listenansichten der
+über die Datensätze einer Tabelle - was die Tabellen-/Kanban-/Listen-/Kalenderansichten der
 Konsole speichern, damit niemand bei jedem Besuch dasselbe Board neu aufbaut. Sie
 ist eine Unterressource der Tabelle, keine eigene teilbare Ressource: Eine Ansicht
 hat keinen eigenen Besitzer und keine eigenen Grants ihrer Art, und `shared`
@@ -572,16 +620,21 @@ Auf dem Telefon enthält das Menü **Views** einer gespeicherten Ansicht das Spe
 listen, erstellen, lesen, aktualisieren und löschen sie. Die Liste ist mit `skip`
 und `limit` (höchstens 100) seitenweise: zuerst die eigenen Ansichten des Aufrufers,
 dann die geteilten, jeweils nach Name; `total` zählt alle. `config` ist `{filters,
-search, sort, visible_columns, group_by, display}` - eine `RecordQuery` plus Darstellungsfelder, die
+search, sort, visible_columns, group_by, display, calendar}` - eine `RecordQuery` plus Darstellungsfelder, die
 nur die Darstellung der Konsole braucht: `visible_columns` (`null` bedeutet jede
 lebende Spalte) und `group_by` (eine lebende `single_select`-Spalte, für die
 Spalten eines Kanban-Boards).
+
+`calendar` ist Pflicht für eine Kalenderansicht: `date_field` (eine lebende `date`- oder `datetime`-Spalte), optional `end_field`
+desselben Typs, `title_field` und `color_by` (eine `single_select`-Spalte), `mode`
+(`month`, `week` oder `day`) und bis zu acht `layers` (`{"kind": "view", "view_id": ...}`,
+`{"kind": "my_tasks"}`, `{"kind": "agent_runs"}`).
 
 Das Objekt `display` enthält `column_order`, `hidden_system_columns`, `wrap_text`, `date_format` und `time_format`. Ältere Ansichten behalten kompakte Zeilen und sprachabhängige Formate. Ein ausdrückliches `visible_columns: []` blendet alle benutzerdefinierten Spalten aus.
 
 | Feld | Bedeutung |
 |---|---|
-| `kind` | `table`, `kanban` oder `list` - eine Ansicht wird *für* eine Art gespeichert |
+| `kind` | `table`, `kanban`, `list` oder `calendar` - eine Ansicht wird *für* eine Art gespeichert |
 | `visibility` | `private` (nur ihr Besitzer) oder `shared` (jeder, der die Tabelle sehen kann) |
 | `can_manage` | Ob dieser Aufrufer sie umbenennen oder umkonfigurieren darf; teilen darf nur ihr Besitzer |
 | `can_delete` | Ob dieser Aufrufer sie löschen darf |
@@ -621,7 +674,9 @@ Was eine Ansicht noch von einer Spalte nennt, die nicht mehr lebt, wird beim Les
 der Ansicht weggelassen: ein Filter darauf entfällt, eine Sortierung danach fällt auf
 `created_at` zurück, eine Gruppierung danach wird geleert, und sie verlässt
 `visible_columns` - eine Ansicht, die keine ihrer gewählten Spalten mehr zeigt, zeigt
-alle lebenden. Die gespeicherte Konfiguration wird nicht umgeschrieben.
+alle lebenden. Ein Kalender, dessen Startspalte fehlt, hat keinen Kalender, bis
+wieder eine gewählt wird; eine fehlende End-, Titel- oder Farbspalte wird ignoriert.
+Die gespeicherte Konfiguration wird nicht umgeschrieben.
 
 ### Seiten und Ansichten { #views-for-pages }
 

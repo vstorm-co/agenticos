@@ -1,5 +1,5 @@
 ---
-source_sha: "bb27ce4f16a9"
+source_sha: "f979a8140302"
 ---
 
 **Refresh models** en el catálogo del proveedor vuelve a obtener la lista y conserva la búsqueda y la selección. Junto a los modelos guardados de la organización, vuelve a cargar los perfiles guardados. Actualizar no guarda un modelo ni inicia un agente. Endpoint, clave de Vault, tipo de API y región aparecen según las capacidades del proveedor; las suscripciones personales utilizan los ajustes de su cuenta conectada.
@@ -416,6 +416,8 @@ La página de un agent tiene una pestaña **Background** para el trabajo que hac
 Crear una rutina revisa su acceso de inmediato: las lecturas se ejecutan, las herramientas que cambian algo se ejecutan libremente solo cuando puedes permitirlo, y todo lo demás pregunta. El escudo de la fila de una rutina abre **Routine access**: una pestaña **Tools** con **Run freely**, **Ask first** u **Off** para cada herramienta y una fila para los agentes delegados, y una pestaña **Sources** con lo que la rutina puede alcanzar.
 
 El crecimiento más allá de las fuentes revisadas, una vinculación modificada o un prompt modificado bloquean la rutina hasta que la revises; las eliminaciones y los cambios de instrucciones o de modelo no. Siguen vigentes las aprobaciones del agente, las obligatorias de la plataforma y el permiso de carpetas locales. Donde está permitido, **Trust the agent** deja que un horario siga a su agente y muestra la insignia **Trusts agent**. Consulta [Acceso de la rutina](governance.md#routine-access).
+
+La vista de calendario de una tabla puede dibujar las próximas ejecuciones de rutinas como su capa **Agent runs**, con **Run now** para quien gestiona la rutina; consulta [Vistas de calendario](virtual-tables.md#calendar-views).
 
 Las ejecuciones de una rutina nueva se reúnen en un chat de solo lectura. Un chat separado por ejecución permite continuar directamente; el historial compartido se puede bifurcar.
 
@@ -1307,7 +1309,7 @@ elección. Un grupo que contiene la página actual siempre se abre para mantener
 | **Knowledge**     | Colecciones, documentos, fuentes de sincronización, ajustes de ingesta                            | [Procesamiento de archivos](file-processing.md)                             |
 | **Skills**        | Procedimientos escritos que un agent carga cuando hacen falta                                     | [Skills](skills.md)                                                         |
 | **Context**       | Conocimiento permanente ligado a muchos agents                                                    | [Archivos de contexto](context.md)                                          |
-| **Tables**        | Registros tipados y sus columnas, vistos como tabla, tablero kanban o lista                       | [Virtual Tables](virtual-tables.md)                                         |
+| **Tables**        | Registros tipados y sus columnas, vistos como tabla, tablero kanban, lista o calendario           | [Virtual Tables](virtual-tables.md)                                         |
 | **Workflows**     | Automatizaciones de varios pasos que ejecutan tus agents, construidas en un lienzo                | [Workflows](workflows.md)                                                   |
 | **Datasets**      | Casos de prueba versionados, importados, exportados o añadidos desde una respuesta valorada       | [Datasets](datasets.md)                                                     |
 | **Routines**      | Horarios y disparadores por evento                                                                | [Disparadores](triggers.md)                                                 |

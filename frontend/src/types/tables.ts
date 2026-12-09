@@ -389,7 +389,7 @@ export interface RecordUpdate {
   values: Record<string, CellValue>;
 }
 
-export type ViewKind = "table" | "kanban" | "list";
+export type ViewKind = "table" | "kanban" | "list" | "calendar";
 export type ViewVisibility = "private" | "shared";
 
 export interface TableDisplay {
@@ -411,6 +411,84 @@ export interface TableViewConfig {
   visible_columns: string[] | null;
   /** A live `single_select` column - required for a kanban view. */
   group_by: string | null;
+  /** Where a calendar view places its records; absent on every other kind. */
+  calendar?: CalendarConfig | null;
+}
+
+export type CalendarMode = "month" | "week" | "day";
+
+/** Something drawn under a calendar, read-only: another table's calendar, my tasks, agent runs. */
+export type CalendarLayer =
+  { kind: "view"; view_id: string } | { kind: "my_tasks" } | { kind: "agent_runs" };
+
+export interface CalendarConfig {
+  /** A live `date` or `datetime` column: where a record starts. */
+  date_field: string;
+  /** A live column of the start's type: where a multi-day record ends. */
+  end_field: string | null;
+  /** The column a record is titled by; `null` uses its first text. */
+  title_field: string | null;
+  /** A live `single_select` column whose option colours the record. */
+  color_by: string | null;
+  mode: CalendarMode;
+  layers: CalendarLayer[];
+}
+
+export interface CalendarRecord {
+  id: string;
+  revision: number;
+  title: string;
+  /** As stored: `YYYY-MM-DD` for a date column, an ISO instant for a datetime one. */
+  start: string;
+  end: string | null;
+  color: OptionColor | null;
+}
+
+export interface CalendarAgentRun {
+  trigger_id: string;
+  agent_id: string;
+  agent_name: string;
+  agent_slug: string | null;
+  agent_has_avatar: boolean;
+  agent_avatar_color: number | null;
+  one_shot: boolean;
+  expected_seconds: number | null;
+  task_id: string | null;
+  task_table_id: string | null;
+  can_run: boolean;
+  /** A task's scheduled work, moved by changing the task's start. */
+  can_move: boolean;
+}
+
+export interface CalendarLayerItem {
+  id: string;
+  title: string;
+  start: string;
+  end: string | null;
+  color: OptionColor | null;
+  table_id: string | null;
+  record_id: string | null;
+  run: CalendarAgentRun | null;
+}
+
+export interface CalendarLayerRead {
+  key: string;
+  kind: CalendarLayer["kind"];
+  /** The other table's name for a view layer; empty for the built-in ones and hidden ones. */
+  label: string;
+  /** False when the viewer may not read what it shows: it is left out. */
+  available: boolean;
+  capped: boolean;
+  items: CalendarLayerItem[];
+}
+
+export interface CalendarRead {
+  view_id: string;
+  records: CalendarRecord[];
+  capped: boolean;
+  /** Records the view matches that have no start date. */
+  undated: number;
+  layers: CalendarLayerRead[];
 }
 
 export interface TableViewRead {

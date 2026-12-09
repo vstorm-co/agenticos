@@ -6312,8 +6312,8 @@
         "body": "Voer een gepubliceerde workflow uit voor elk record dat aan deze tabel wordt toegevoegd, hoe het ook is toegevoegd. Filter welke records hem starten en kies waarmee de run begint."
       },
       "table-view-tabs": {
-        "title": "Drie manieren om te kijken",
-        "body": "Dezelfde records als tabel, als kanbanbord gegroepeerd op een kolom met enkele keuze, of als lijst. Sla een weergave op om de filters, sortering en groepering te bewaren."
+        "title": "Vier manieren om te kijken",
+        "body": "Dezelfde records als tabel, als kanbanbord gegroepeerd op een kolom met enkele keuze, als lijst, of in een kalender op een datumkolom. Sla een weergave op om de filters, sortering en groepering te bewaren."
       },
       "flow-table-create": {
         "title": "De tabel aanmaken",
@@ -9571,7 +9571,8 @@
         "tabs": {
           "table": "Tabel",
           "kanban": "Kanban",
-          "list": "Lijst"
+          "list": "Lijst",
+          "calendar": "Kalender"
         },
         "shareTitle": "Toegang tot {name}",
         "shareDescription": "Wie deze tabel kan zien en bewerken.",
@@ -9600,6 +9601,11 @@
         "kanbanGroupHint": "Elke keuze wordt een kolom op het bord. Sleep je een kaart naar een andere kolom, dan verandert de waarde. Sla het bord op als weergave om de indeling te bewaren.",
         "kanbanGroupBy": "Groeperen op",
         "kanbanNoGroupable": "Een bord groepeert records op een kolom met enkele keuze, zoals Fase. Deze tabel heeft er nog geen.",
+        "calendarDateTitle": "Records op datum indelen",
+        "calendarDateHint": "Kies de datumkolom die elk record op een dag plaatst. De kalender wordt opgeslagen als een weergave die je kunt delen.",
+        "calendarDateBy": "Datumkolom",
+        "calendarAskEditor": "Vraag iemand die deze tabel kan bewerken om een kalenderweergave toe te voegen.",
+        "calendarNoDates": "Een kalender plaatst records op een datumkolom, zoals Deadline. Deze tabel heeft er nog geen.",
         "kanbanAddColumn": "Een kolom toevoegen"
       },
       "views": {
@@ -9624,6 +9630,7 @@
         "nowShared": "Weergave gedeeld",
         "nowPrivate": "Weergave privé gemaakt",
         "groupedName": "Kanban op {column}",
+        "calendarName": "Kalender op {column}",
         "defaultName": "Standaard: {kind}",
         "defaultSaved": "Standaardweergave opgeslagen",
         "defaultHint": "Open deze weergave standaard voor iedereen met toegang tot de tabel. De opgeslagen weergave wordt gedeeld.",
@@ -14029,6 +14036,59 @@
       "noValue": "Geen waarde",
       "archivedLane": "Gearchiveerd",
       "loadMore": "Meer laden"
+    },
+    "calendar": {
+      "today": "Vandaag",
+      "previous": "Vorige",
+      "next": "Volgende",
+      "mode": {
+        "month": "Maand",
+        "week": "Week",
+        "day": "Dag"
+      },
+      "layerMyTasks": "Mijn taken",
+      "layerAgentRuns": "Agentruns",
+      "layerHidden": "Niet beschikbaar",
+      "layerHiddenHint": "Je hebt geen toegang tot deze kalender, dus wordt hij niet getoond.",
+      "more": "{count, plural, one {nog #} other {nog #}}",
+      "addOn": "Record toevoegen op {day}",
+      "undated": "{count, plural, one {# record heeft geen {column} en wordt niet getoond.} other {# records hebben geen {column} en worden niet getoond.}}",
+      "capped": "De eerste 500 records in deze periode worden getoond. Verfijn de weergave om de rest te zien.",
+      "conflict": "Iemand anders heeft {title} gewijzigd voordat je verplaatsing aankwam.",
+      "untitled": "Zonder titel",
+      "reapply": "Opnieuw verplaatsen",
+      "discard": "Hun wijziging houden",
+      "retry": "Opnieuw proberen",
+      "run": {
+        "started": "Run gestart.",
+        "moved": "Verplaatst.",
+        "about": "ongeveer {minutes} min",
+        "forTask": "Gepland werk aan een taak",
+        "once": "Draait één keer",
+        "routine": "Herhaalt volgens schema",
+        "moveTo": "Nieuwe start",
+        "save": "Opslaan",
+        "openTask": "Taak openen",
+        "openRoutine": "Routines openen",
+        "move": "Verplaatsen",
+        "runNow": "Nu uitvoeren"
+      },
+      "settings": {
+        "none": "Geen",
+        "start": "Begint",
+        "end": "Eindigt",
+        "title": "Titel",
+        "colour": "Kleur op",
+        "opensIn": "Opent in",
+        "layers": "Ook tonen",
+        "layerMyTasks": "Mijn taken",
+        "layerAgentRuns": "Agentruns",
+        "layerHidden": "Een kalender die je niet kunt zien",
+        "layerTable": "Andere tabel",
+        "layerView": "Haar kalender",
+        "noCalendars": "Geen kalenderweergaven",
+        "removeLayer": "Verwijderen"
+      }
     },
     "grid": {
       "selectAll": "Elke rij op deze pagina selecteren",

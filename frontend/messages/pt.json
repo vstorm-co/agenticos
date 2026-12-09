@@ -6312,8 +6312,8 @@
         "body": "Execute um fluxo de trabalho publicado para cada registro adicionado a esta tabela, seja qual for a forma como foi adicionado. Filtre quais registros o iniciam e escolha com o que a execução começa."
       },
       "table-view-tabs": {
-        "title": "Três formas de visualizar",
-        "body": "Os mesmos registros como tabela, como quadro kanban agrupado por uma coluna de seleção única ou como lista. Salve uma visualização para manter seus filtros, ordenação e agrupamento."
+        "title": "Quatro formas de visualizar",
+        "body": "Os mesmos registros como tabela, como quadro kanban agrupado por uma coluna de seleção única, como lista ou em um calendário por uma coluna de data. Salve uma visualização para manter seus filtros, ordenação e agrupamento."
       },
       "flow-table-create": {
         "title": "Crie a tabela",
@@ -9571,7 +9571,8 @@
         "tabs": {
           "table": "Tabela",
           "kanban": "Kanban",
-          "list": "Lista"
+          "list": "Lista",
+          "calendar": "Calendário"
         },
         "shareTitle": "Acesso a {name}",
         "shareDescription": "Quem pode ver e editar esta tabela.",
@@ -9600,6 +9601,11 @@
         "kanbanGroupHint": "Cada uma de suas opções vira uma raia, e arrastar um cartão entre raias altera esse valor. Salve o quadro como visualização para mantê-lo.",
         "kanbanGroupBy": "Agrupar por",
         "kanbanNoGroupable": "Um quadro agrupa registros por uma coluna de seleção única, como Etapa. Esta tabela ainda não tem nenhuma.",
+        "calendarDateTitle": "Organizar os registros por data",
+        "calendarDateHint": "Escolha a coluna de data que coloca cada registro em um dia. O calendário é salvo como uma visualização que você pode compartilhar.",
+        "calendarDateBy": "Coluna de data",
+        "calendarAskEditor": "Peça a alguém que possa editar esta tabela para adicionar uma visualização de calendário.",
+        "calendarNoDates": "Um calendário posiciona os registros por uma coluna de data, como Prazo. Esta tabela ainda não tem nenhuma.",
         "kanbanAddColumn": "Adicionar coluna"
       },
       "views": {
@@ -9624,6 +9630,7 @@
         "nowShared": "Visualização compartilhada",
         "nowPrivate": "Visualização tornada privada",
         "groupedName": "Kanban por {column}",
+        "calendarName": "Calendário por {column}",
         "defaultName": "{kind} padrão",
         "defaultSaved": "Visualização padrão salva",
         "defaultHint": "Abrir esta visualização por padrão para todos com acesso à tabela. A visualização salva será compartilhada.",
@@ -14029,6 +14036,59 @@
       "noValue": "Sem valor",
       "archivedLane": "Arquivado",
       "loadMore": "Carregar mais"
+    },
+    "calendar": {
+      "today": "Hoje",
+      "previous": "Anterior",
+      "next": "Próximo",
+      "mode": {
+        "month": "Mês",
+        "week": "Semana",
+        "day": "Dia"
+      },
+      "layerMyTasks": "Minhas tarefas",
+      "layerAgentRuns": "Execuções de agentes",
+      "layerHidden": "Indisponível",
+      "layerHiddenHint": "Você não tem acesso a este calendário, por isso ele não é exibido.",
+      "more": "{count, plural, one {mais #} other {mais #}}",
+      "addOn": "Adicionar um registro em {day}",
+      "undated": "{count, plural, one {# registro não tem {column} e não é exibido.} other {# registros não têm {column} e não são exibidos.}}",
+      "capped": "Exibindo os primeiros 500 registros neste período. Restrinja a visualização para ver o resto.",
+      "conflict": "Outra pessoa alterou {title} antes de a sua mudança chegar.",
+      "untitled": "Sem título",
+      "reapply": "Mover outra vez",
+      "discard": "Manter a alteração da outra pessoa",
+      "retry": "Tentar novamente",
+      "run": {
+        "started": "Execução iniciada.",
+        "moved": "Movido.",
+        "about": "cerca de {minutes} min",
+        "forTask": "Trabalho agendado em uma tarefa",
+        "once": "Executa uma vez",
+        "routine": "Repete-se conforme uma agenda",
+        "moveTo": "Novo início",
+        "save": "Salvar",
+        "openTask": "Abrir a tarefa",
+        "openRoutine": "Abrir rotinas",
+        "move": "Mover",
+        "runNow": "Executar agora"
+      },
+      "settings": {
+        "none": "Nenhuma",
+        "start": "Começa",
+        "end": "Termina",
+        "title": "Título",
+        "colour": "Cor por",
+        "opensIn": "Abre em",
+        "layers": "Mostrar também",
+        "layerMyTasks": "Minhas tarefas",
+        "layerAgentRuns": "Execuções de agentes",
+        "layerHidden": "Um calendário que você não pode ver",
+        "layerTable": "Outra tabela",
+        "layerView": "O calendário dela",
+        "noCalendars": "Nenhuma visualização de calendário",
+        "removeLayer": "Remover"
+      }
     },
     "grid": {
       "selectAll": "Selecionar todas as linhas desta página",

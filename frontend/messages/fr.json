@@ -6120,8 +6120,8 @@
         "body": "Lancez un workflow publié pour chaque enregistrement ajouté à cette table, quelle que soit la manière dont il a été ajouté. Filtrez les enregistrements qui le déclenchent et choisissez avec quoi son run démarre."
       },
       "table-view-tabs": {
-        "title": "Trois façons de regarder",
-        "body": "Les mêmes enregistrements sous forme de table, de tableau kanban groupé par une colonne à sélection unique, ou de liste. Enregistrez une vue pour conserver ses filtres, son tri et son regroupement."
+        "title": "Quatre façons de regarder",
+        "body": "Les mêmes enregistrements sous forme de table, de tableau kanban groupé par une colonne à sélection unique, de liste, ou dans un calendrier selon une colonne de date. Enregistrez une vue pour conserver ses filtres, son tri et son regroupement."
       },
       "flow-table-create": {
         "title": "Créer la table",
@@ -9120,7 +9120,8 @@
         "tabs": {
           "table": "Table",
           "kanban": "Kanban",
-          "list": "Liste"
+          "list": "Liste",
+          "calendar": "Calendrier"
         },
         "shareTitle": "Accès à {name}",
         "shareDescription": "Qui peut voir et modifier cette table.",
@@ -9149,6 +9150,11 @@
         "kanbanGroupHint": "Chacun de ses choix devient un couloir, et déplacer une carte d’un couloir à l’autre la modifie. Enregistrez le tableau comme vue pour le conserver.",
         "kanbanGroupBy": "Grouper par",
         "kanbanNoGroupable": "Un tableau regroupe les enregistrements par une colonne à choix unique, comme Étape. Cette table n’en a pas encore.",
+        "calendarDateTitle": "Disposer les enregistrements par date",
+        "calendarDateHint": "Choisissez la colonne de date qui place chaque enregistrement sur un jour. Le calendrier est enregistré comme une vue que vous pouvez partager.",
+        "calendarDateBy": "Colonne de date",
+        "calendarAskEditor": "Demandez à une personne qui peut modifier ce tableau d'ajouter une vue calendrier.",
+        "calendarNoDates": "Un calendrier place les enregistrements selon une colonne de date, comme Échéance. Ce tableau n'en a pas encore.",
         "kanbanAddColumn": "Ajouter une colonne"
       },
       "views": {
@@ -9173,6 +9179,7 @@
         "nowShared": "Vue partagée",
         "nowPrivate": "Vue rendue privée",
         "groupedName": "Kanban par {column}",
+        "calendarName": "Calendrier par {column}",
         "defaultName": "{kind} par défaut",
         "defaultSaved": "Vue par défaut enregistrée",
         "defaultHint": "Ouvrir cette vue par défaut pour toute personne ayant accès à la table. La vue enregistrée sera partagée.",
@@ -13433,6 +13440,59 @@
       "noValue": "Aucune valeur",
       "archivedLane": "Archivé",
       "loadMore": "Charger plus"
+    },
+    "calendar": {
+      "today": "Aujourd'hui",
+      "previous": "Précédent",
+      "next": "Suivant",
+      "mode": {
+        "month": "Mois",
+        "week": "Semaine",
+        "day": "Jour"
+      },
+      "layerMyTasks": "Mes tâches",
+      "layerAgentRuns": "Exécutions d'agents",
+      "layerHidden": "Indisponible",
+      "layerHiddenHint": "Vous n'avez pas accès à ce calendrier, il n'est donc pas affiché.",
+      "more": "{count, plural, one {# de plus} other {# de plus}}",
+      "addOn": "Ajouter un enregistrement le {day}",
+      "undated": "{count, plural, one {# enregistrement n'a pas de {column} et n'est pas affiché.} other {# enregistrements n'ont pas de {column} et ne sont pas affichés.}}",
+      "capped": "Affichage des 500 premiers enregistrements de cette période. Affinez la vue pour voir le reste.",
+      "conflict": "Quelqu'un d'autre a modifié {title} avant que votre déplacement n'arrive.",
+      "untitled": "Sans titre",
+      "reapply": "Déplacer à nouveau",
+      "discard": "Garder sa modification",
+      "retry": "Réessayer",
+      "run": {
+        "started": "Exécution lancée.",
+        "moved": "Déplacé.",
+        "about": "environ {minutes} min",
+        "forTask": "Travail planifié sur une tâche",
+        "once": "S'exécute une fois",
+        "routine": "Se répète selon un planning",
+        "moveTo": "Nouveau début",
+        "save": "Enregistrer",
+        "openTask": "Ouvrir la tâche",
+        "openRoutine": "Ouvrir les routines",
+        "move": "Déplacer",
+        "runNow": "Exécuter maintenant"
+      },
+      "settings": {
+        "none": "Aucune",
+        "start": "Début",
+        "end": "Fin",
+        "title": "Titre",
+        "colour": "Couleur selon",
+        "opensIn": "S'ouvre en",
+        "layers": "Afficher aussi",
+        "layerMyTasks": "Mes tâches",
+        "layerAgentRuns": "Exécutions d'agents",
+        "layerHidden": "Un calendrier que vous ne voyez pas",
+        "layerTable": "Autre tableau",
+        "layerView": "Son calendrier",
+        "noCalendars": "Aucune vue calendrier",
+        "removeLayer": "Retirer"
+      }
     },
     "grid": {
       "selectAll": "Sélectionner toutes les lignes de cette page",

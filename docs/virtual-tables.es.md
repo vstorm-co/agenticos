@@ -1,5 +1,5 @@
 ---
-source_sha: "3bccaa9d016e"
+source_sha: "a55801605120"
 ---
 
 # Virtual Tables { #virtual-tables }
@@ -514,8 +514,53 @@ pide un filtro o una búsqueda.
 
 Un tablero kanban sin agrupación guardada utiliza automáticamente la única columna activa de selección única. Si hay varias, elige cuál forma los carriles. Guardar una vista conserva la agrupación. Las filas de lista nombran los campos secundarios y muestran **Unnamed record** si el título está vacío. **Triggers** ofrece **Open workflows** cuando ningún workflow se inicia aún desde la tabla.
 
+### Vistas de calendario { #calendar-views }
+
+**Calendar** coloca los registros en un mes, una semana o un día según una columna
+de fecha o de fecha y hora. La primera vez pregunta qué columna de fecha sitúa cada
+registro y guarda una vista privada con su nombre. Una segunda columna del mismo tipo
+puede marcar dónde termina un registro, que entonces abarca varios días; otra columna
+puede darle título, y una columna de selección única puede colorearlo según su
+opción. **Today** y las flechas recorren el calendario, y cambiar ahí entre mes,
+semana y día no guarda nada. En el mes, un día muestra tres registros y **N more**
+abre el resto.
+
+Un valor `date` nombra un día y se muestra en ese día esté donde esté quien mira. Un
+valor `datetime` es un instante y cae en el día propio de quien mira, con su hora. Los
+registros sin fecha de inicio no se dibujan; una línea sobre el calendario los
+cuenta.
+
+Arrastrar un registro a otro día escribe el nuevo inicio, y el final desplazado el
+mismo número de días, mediante la actualización normal del registro con la revisión
+que leyó el calendario. Un registro que otra persona cambió entretanto se rechaza; el
+calendario muestra entonces el valor guardado ahora y ofrece **Move it again** o
+**Keep their change**. Hacer clic en un registro lo abre; **+** en un día añade un
+registro que empieza ese día (a las 09:00 en una columna de fecha y hora). Quien no
+puede editar la tabla ve el calendario, pero no puede arrastrar ni añadir.
+
+**View settings** elige las columnas de inicio, fin, título y color, el modo en que
+se abre el calendario y qué más dibujar bajo los registros, en solo lectura: la vista
+de calendario de otra tabla, **My tasks** (tareas abiertas con vencimiento en el
+rango en los tableros propios de quien mira y tareas asignadas a esa persona en
+tableros compartidos) y **Agent runs** (próximas ejecuciones programadas de rutinas
+que quien mira puede ver y el trabajo que un agente tiene programado en una tarea
+visible). Cada capa se puede ocultar desde la barra del calendario. Una capa cuyo
+calendario quien mira no puede leer permanece en la vista como **Not available** y no
+dibuja nada. Hacer clic en una ejecución de agente muestra el agente, cuándo se
+ejecuta y cuánto tardaron más o menos las últimas; **Run now** aparece para quien
+gestiona la rutina, **Move** para el trabajo de una tarea que quien mira puede editar,
+y **Open the task** abre el registro de la tarea.
+
+`GET /tables/{id}/views/{view_id}/calendar?from=&to=` lee una vista de calendario en
+un rango de 62 días como máximo. `from` y `to` son instantes con zona horaria; el
+rango es semiabierto, y una columna `date` coincide con cada día que el rango toca.
+La respuesta contiene hasta 500 registros con `capped` cuando coinciden más, el
+recuento `undated` y cada capa con `available`, `capped` y sus elementos (300 como
+máximo por capa). Una vista de otro tipo, un rango sin zona horaria, invertido o más
+largo se rechaza con `INVALID_QUERY` (422) indicando el campo.
+
 Una **vista** es un filtro, orden y agrupación guardados sobre los registros de una
-tabla - lo que guardan las pantallas de tabla/kanban/lista de la consola para que
+tabla - lo que guardan las pantallas de tabla/kanban/lista/calendario de la consola para que
 nadie tenga que rehacer el mismo tablero en cada visita. Es un subrecurso de la
 tabla, no un recurso compartible propio: una vista no tiene propietario ni grants
 de su propio tipo, y `shared` significa solo "visible para cualquiera que ya tenga
@@ -538,16 +583,21 @@ En el teléfono, el menú **Views** de una vista guardada permite guardar otra v
 listan, crean, leen, actualizan y borran. La lista se pagina con `skip` y `limit`
 (como máximo 100): primero las vistas propias del llamante, luego las compartidas,
 cada grupo por nombre; `total` las cuenta todas. `config` es `{filters, search, sort,
-visible_columns, group_by, display}` - una `RecordQuery` más los campos que solo
+visible_columns, group_by, display, calendar}` - una `RecordQuery` más los campos que solo
 necesita la presentación de la consola: `visible_columns` (`null` significa cada
 columna viva) y `group_by` (una columna `single_select` viva, para los carriles de
 un tablero kanban).
+
+`calendar` es obligatorio en una vista de calendario: `date_field` (una columna `date` o `datetime` viva), `end_field` opcional del mismo
+tipo, `title_field` y `color_by` (una columna `single_select`), `mode` (`month`,
+`week` o `day`) y hasta ocho `layers` (`{"kind": "view", "view_id": ...}`,
+`{"kind": "my_tasks"}`, `{"kind": "agent_runs"}`).
 
 El objeto `display` conserva `column_order`, `hidden_system_columns`, `wrap_text`, `date_format` y `time_format`. Las vistas antiguas mantienen filas compactas y formatos del idioma. Un `visible_columns: []` explícito oculta todas las columnas personalizadas.
 
 | Campo | Significado |
 |---|---|
-| `kind` | `table`, `kanban` o `list` - una vista se guarda *para* un tipo |
+| `kind` | `table`, `kanban`, `list` o `calendar` - una vista se guarda *para* un tipo |
 | `visibility` | `private` (solo su propietario) o `shared` (cualquiera que vea la tabla) |
 | `can_manage` | Si este llamante puede renombrarla o reconfigurarla; solo su propietario la comparte |
 | `can_delete` | Si este llamante puede borrarla |
@@ -584,8 +634,10 @@ una columna en `visible_columns` tampoco bloquea.
 Lo que una vista aún nombra de una columna que ya no está viva se omite al leer la
 vista: un filtro sobre ella desaparece, un orden por ella vuelve a `created_at`, una
 agrupación por ella se vacía, y sale de `visible_columns` - una vista que ya no
-muestra ninguna de sus columnas elegidas muestra todas las vivas. La configuración
-guardada no se reescribe.
+muestra ninguna de sus columnas elegidas muestra todas las vivas. Un calendario cuya
+columna de inicio ya no existe no tiene calendario hasta que se elige otra; una
+columna de fin, título o color que falta se ignora. La configuración guardada no se
+reescribe.
 
 ### Páginas y vistas { #views-for-pages }
 

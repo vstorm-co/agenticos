@@ -6440,8 +6440,8 @@
         "body": "Run a published workflow for every record added to this table, however it was added. Filter which records start it and choose what its run starts with."
       },
       "table-view-tabs": {
-        "title": "Three ways to look",
-        "body": "The same records as a table, as a kanban board grouped by a single-select column, or as a list. Save a view to keep its filters, sort and grouping."
+        "title": "Four ways to look",
+        "body": "The same records as a table, as a kanban board grouped by a single-select column, as a list, or on a calendar by a date column. Save a view to keep its filters, sort and grouping."
       },
       "flow-table-create": {
         "title": "Create the table",
@@ -9687,7 +9687,8 @@
         "tabs": {
           "table": "Table",
           "kanban": "Kanban",
-          "list": "List"
+          "list": "List",
+          "calendar": "Calendar"
         },
         "shareTitle": "Access to {name}",
         "shareDescription": "Who can see and edit this table.",
@@ -9716,6 +9717,11 @@
         "kanbanGroupHint": "Each of its choices becomes a lane, and dragging a card between lanes changes it. Save the board as a view to keep it.",
         "kanbanGroupBy": "Group by",
         "kanbanNoGroupable": "A board groups records by a single-select column, such as Stage. This table has none yet.",
+        "calendarDateTitle": "Lay the records out by a date",
+        "calendarDateHint": "Pick the date column that places each record on a day. The calendar is saved as a view you can share.",
+        "calendarDateBy": "Date column",
+        "calendarAskEditor": "Ask someone who can edit this table to add a calendar view.",
+        "calendarNoDates": "A calendar places records by a date column, such as Due. This table has none yet.",
         "kanbanAddColumn": "Add a column"
       },
       "views": {
@@ -9740,6 +9746,7 @@
         "nowShared": "View shared",
         "nowPrivate": "View made private",
         "groupedName": "Kanban by {column}",
+        "calendarName": "Calendar by {column}",
         "defaultName": "Default {kind}",
         "defaultSaved": "Default view saved",
         "defaultHint": "Open this view by default for everyone with access to the table. The saved view will be shared.",
@@ -14145,6 +14152,59 @@
       "noValue": "No value",
       "archivedLane": "Archived",
       "loadMore": "Load more"
+    },
+    "calendar": {
+      "today": "Today",
+      "previous": "Previous",
+      "next": "Next",
+      "mode": {
+        "month": "Month",
+        "week": "Week",
+        "day": "Day"
+      },
+      "layerMyTasks": "My tasks",
+      "layerAgentRuns": "Agent runs",
+      "layerHidden": "Not available",
+      "layerHiddenHint": "You don't have access to this calendar, so it isn't shown.",
+      "more": "{count, plural, one {# more} other {# more}}",
+      "addOn": "Add a record on {day}",
+      "undated": "{count, plural, one {# record has no {column} and isn't shown.} other {# records have no {column} and aren't shown.}}",
+      "capped": "Showing the first 500 records in this range. Narrow the view to see the rest.",
+      "conflict": "Someone else changed {title} before your move landed.",
+      "untitled": "Untitled",
+      "reapply": "Move it again",
+      "discard": "Keep their change",
+      "retry": "Retry",
+      "run": {
+        "started": "Run started.",
+        "moved": "Moved.",
+        "about": "about {minutes} min",
+        "forTask": "Scheduled work on a task",
+        "once": "Runs once",
+        "routine": "Repeats on a schedule",
+        "moveTo": "New start",
+        "save": "Save",
+        "openTask": "Open the task",
+        "openRoutine": "Open routines",
+        "move": "Move",
+        "runNow": "Run now"
+      },
+      "settings": {
+        "none": "None",
+        "start": "Starts",
+        "end": "Ends",
+        "title": "Title",
+        "colour": "Colour by",
+        "opensIn": "Opens in",
+        "layers": "Also show",
+        "layerMyTasks": "My tasks",
+        "layerAgentRuns": "Agent runs",
+        "layerHidden": "A calendar you can't see",
+        "layerTable": "Another table",
+        "layerView": "Its calendar",
+        "noCalendars": "No calendar views",
+        "removeLayer": "Remove"
+      }
     },
     "grid": {
       "selectAll": "Select every row on this page",

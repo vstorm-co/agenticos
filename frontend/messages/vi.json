@@ -6377,8 +6377,8 @@
         "body": "Chạy một quy trình đã xuất bản cho mọi bản ghi được thêm vào bảng này, dù thêm bằng cách nào. Lọc những bản ghi nào kích hoạt nó và chọn run của nó bắt đầu với gì."
       },
       "table-view-tabs": {
-        "title": "Ba cách xem",
-        "body": "Cùng các bản ghi dưới dạng bảng, bảng kanban nhóm theo một cột chọn một giá trị, hoặc danh sách. Lưu một chế độ xem để giữ bộ lọc, sắp xếp và nhóm của nó."
+        "title": "Bốn cách xem",
+        "body": "Cùng các bản ghi dưới dạng bảng, bảng kanban nhóm theo một cột chọn một giá trị, danh sách, hoặc trên lịch theo một cột ngày. Lưu một chế độ xem để giữ bộ lọc, sắp xếp và nhóm của nó."
       },
       "flow-table-create": {
         "title": "Tạo bảng",
@@ -9648,7 +9648,8 @@
         "tabs": {
           "table": "Bảng",
           "kanban": "Kanban",
-          "list": "Danh sách"
+          "list": "Danh sách",
+          "calendar": "Lịch"
         },
         "shareTitle": "Quyền truy cập {name}",
         "shareDescription": "Ai có thể xem và sửa bảng này.",
@@ -9677,6 +9678,11 @@
         "kanbanGroupHint": "Mỗi lựa chọn của nó trở thành một làn, và kéo thẻ giữa các làn sẽ thay đổi giá trị đó. Hãy lưu bảng thành một chế độ xem để giữ lại.",
         "kanbanGroupBy": "Nhóm theo",
         "kanbanNoGroupable": "Bảng kanban nhóm các bản ghi theo cột chọn một giá trị, chẳng hạn Giai đoạn. Bảng này chưa có cột nào như vậy.",
+        "calendarDateTitle": "Sắp xếp bản ghi theo ngày",
+        "calendarDateHint": "Chọn cột ngày đặt mỗi bản ghi vào một ngày. Lịch được lưu dưới dạng chế độ xem mà bạn có thể chia sẻ.",
+        "calendarDateBy": "Cột ngày",
+        "calendarAskEditor": "Hãy nhờ người có thể chỉnh sửa bảng này thêm chế độ xem lịch.",
+        "calendarNoDates": "Lịch đặt bản ghi theo một cột ngày, chẳng hạn Hạn chót. Bảng này chưa có cột nào như vậy.",
         "kanbanAddColumn": "Thêm cột"
       },
       "views": {
@@ -9701,6 +9707,7 @@
         "nowShared": "Đã chia sẻ chế độ xem",
         "nowPrivate": "Đã đặt chế độ xem thành riêng tư",
         "groupedName": "Kanban theo {column}",
+        "calendarName": "Lịch theo {column}",
         "defaultName": "{kind} mặc định",
         "defaultSaved": "Đã lưu chế độ xem mặc định",
         "defaultHint": "Mở chế độ xem này theo mặc định cho mọi người có quyền truy cập bảng. Chế độ xem đã lưu sẽ được chia sẻ.",
@@ -14106,6 +14113,59 @@
       "noValue": "Không có giá trị",
       "archivedLane": "Đã lưu trữ",
       "loadMore": "Tải thêm"
+    },
+    "calendar": {
+      "today": "Hôm nay",
+      "previous": "Trước",
+      "next": "Sau",
+      "mode": {
+        "month": "Tháng",
+        "week": "Tuần",
+        "day": "Ngày"
+      },
+      "layerMyTasks": "Việc của tôi",
+      "layerAgentRuns": "Lượt chạy agent",
+      "layerHidden": "Không khả dụng",
+      "layerHiddenHint": "Bạn không có quyền truy cập lịch này nên lịch không được hiển thị.",
+      "more": "{count, plural, other {thêm #}}",
+      "addOn": "Thêm bản ghi vào {day}",
+      "undated": "{count, plural, other {# bản ghi không có {column} và không được hiển thị.}}",
+      "capped": "Đang hiển thị 500 bản ghi đầu tiên trong khoảng này. Thu hẹp chế độ xem để thấy phần còn lại.",
+      "conflict": "Người khác đã thay đổi {title} trước khi thao tác di chuyển của bạn được ghi.",
+      "untitled": "Không có tiêu đề",
+      "reapply": "Di chuyển lại",
+      "discard": "Giữ thay đổi của họ",
+      "retry": "Thử lại",
+      "run": {
+        "started": "Đã bắt đầu chạy.",
+        "moved": "Đã di chuyển.",
+        "about": "khoảng {minutes} phút",
+        "forTask": "Công việc đã lên lịch cho một nhiệm vụ",
+        "once": "Chạy một lần",
+        "routine": "Lặp lại theo lịch",
+        "moveTo": "Thời điểm bắt đầu mới",
+        "save": "Lưu",
+        "openTask": "Mở nhiệm vụ",
+        "openRoutine": "Mở quy trình",
+        "move": "Di chuyển",
+        "runNow": "Chạy ngay"
+      },
+      "settings": {
+        "none": "Không có",
+        "start": "Bắt đầu",
+        "end": "Kết thúc",
+        "title": "Tiêu đề",
+        "colour": "Màu theo",
+        "opensIn": "Mở ở chế độ",
+        "layers": "Hiển thị thêm",
+        "layerMyTasks": "Việc của tôi",
+        "layerAgentRuns": "Lượt chạy agent",
+        "layerHidden": "Một lịch bạn không thể xem",
+        "layerTable": "Bảng khác",
+        "layerView": "Lịch của bảng",
+        "noCalendars": "Không có chế độ xem lịch",
+        "removeLayer": "Xóa"
+      }
     },
     "grid": {
       "selectAll": "Chọn mọi hàng trên trang này",

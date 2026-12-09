@@ -1,5 +1,5 @@
 ---
-source_sha: "3bccaa9d016e"
+source_sha: "a55801605120"
 ---
 
 # Virtual Tables { #virtual-tables }
@@ -510,8 +510,51 @@ siatka wczytuje po sto rekordów podczas przewijania i rysuje tylko widoczne wie
 
 Tablica kanban bez zapisanego grupowania automatycznie korzysta z jedynej aktywnej kolumny jednokrotnego wyboru. Przy kilku kolumnach wybierz, która tworzy tory. Zapis widoku zachowuje grupowanie. Wiersze listy nazywają pola pomocnicze i pokazują **Unnamed record**, gdy tytuł jest pusty. **Triggers** proponuje **Open workflows**, gdy żaden workflow nie startuje jeszcze z tej tabeli.
 
+### Widoki kalendarza { #calendar-views }
+
+**Calendar** układa rekordy na miesiącu, tygodniu lub dniu według kolumny daty albo
+daty i godziny. Za pierwszym razem pyta, która kolumna z datą umieszcza każdy rekord,
+i zapisuje prywatny widok nazwany od niej. Druga kolumna tego samego typu może
+wskazywać koniec rekordu, który wtedy obejmuje kilka dni; inna kolumna może dawać mu
+tytuł, a kolumna jednokrotnego wyboru - kolor jego opcji. **Today** i strzałki
+przesuwają kalendarz, a przełączanie tam między miesiącem, tygodniem i dniem niczego
+nie zapisuje. W widoku miesiąca dzień pokazuje trzy rekordy, a **N more** otwiera resztę.
+
+Wartość `date` oznacza dzień i jest pokazywana w tym dniu niezależnie od strefy
+oglądającego. Wartość `datetime` jest chwilą i trafia na dzień oglądającego, razem z
+godziną. Rekordy bez daty początku nie są rysowane; linia nad kalendarzem podaje ich
+liczbę.
+
+Przeciągnięcie rekordu na inny dzień zapisuje nowy początek, a koniec przesuwa o tyle
+samo dni, przez zwykłą aktualizację rekordu z rewizją odczytaną przez kalendarz.
+Rekord zmieniony w międzyczasie przez kogoś innego jest odrzucany; kalendarz pokazuje
+wtedy wartość zapisaną teraz i proponuje **Move it again** albo **Keep their change**.
+Kliknięcie rekordu go otwiera; **+** w dniu dodaje rekord zaczynający się tego dnia
+(o 09:00 dla kolumny daty i godziny). Osoby, które nie mogą edytować tabeli, widzą
+kalendarz, ale nie mogą przeciągać ani dodawać.
+
+**View settings** wybiera kolumny początku, końca, tytułu i koloru, tryb, w którym
+kalendarz się otwiera, oraz co jeszcze narysować pod rekordami, tylko do odczytu:
+widok kalendarza innej tabeli, **My tasks** (otwarte zadania z terminem w zakresie na
+własnych tablicach oglądającego oraz zadania przypisane mu na tablicach
+współdzielonych) i **Agent runs** (nadchodzące zaplanowane uruchomienia rutyn, które
+oglądający widzi, oraz praca, którą agent ma zaplanowaną przy widocznym zadaniu).
+Każdą warstwę można ukryć z paska kalendarza. Warstwa, której kalendarza oglądający
+nie może czytać, zostaje w widoku jako **Not available** i nic z niej nie jest
+rysowane. Kliknięcie uruchomienia agenta pokazuje agenta, termin i mniej więcej czas
+ostatnich uruchomień; **Run now** widzi ten, kto zarządza rutyną, **Move** - kto może
+edytować pracę przy zadaniu, a **Open the task** otwiera rekord zadania.
+
+`GET /tables/{id}/views/{view_id}/calendar?from=&to=` czyta jeden widok kalendarza w
+zakresie najwyżej 62 dni. `from` i `to` to chwile ze strefą czasową; zakres jest
+prawostronnie otwarty, a kolumna `date` pasuje do każdego dnia, którego zakres
+dotyka. Odpowiedź zawiera do 500 rekordów z `capped`, gdy pasuje więcej, liczbę
+`undated` oraz każdą warstwę z `available`, `capped` i jej elementami (najwyżej 300 na
+warstwę). Widok innego rodzaju, zakres bez strefy, odwrócony albo dłuższy jest
+odrzucany z `INVALID_QUERY` (422) z nazwą pola.
+
 **Widok** to zachowany filtr, sortowanie i grupowanie nad rekordami jednej tabeli -
-to, co zapisują ekrany konsoli table/kanban/list, żeby nikt nie budował tej samej
+to, co zapisują ekrany konsoli table/kanban/list/calendar, żeby nikt nie budował tej samej
 tablicy przy każdej wizycie. Jest podzasobem tabeli, a nie osobnym zasobem
 współdzielonym: widok nie ma własnego właściciela ani grantów swojego rodzaju, a
 `shared` oznacza wyłącznie "widoczny dla każdego, kto już ma `tables:view` na
@@ -533,15 +576,20 @@ Na telefonie menu **Views** zapisanego widoku zawiera zapis nowego widoku, zmian
 listują, tworzą, czytają, aktualizują i usuwają je. Lista jest stronicowana przez
 `skip` i `limit` (najwyżej 100): najpierw własne widoki wywołującego, potem
 współdzielone, w każdej grupie według nazwy; `total` liczy wszystkie. `config` to `{filters, search, sort,
-visible_columns, group_by, display}` - `RecordQuery` oraz pola potrzebne tylko
+visible_columns, group_by, display, calendar}` - `RecordQuery` oraz pola potrzebne tylko
 renderowaniu konsoli: `visible_columns` (`null` oznacza każdą żywą kolumnę) i
 `group_by` (żywa kolumna `single_select`, dla kolumn tablicy kanban).
+
+`calendar` jest wymagane w widoku kalendarza: `date_field` (żywa kolumna `date` lub `datetime`),
+opcjonalne `end_field` tego samego typu, `title_field` i `color_by` (kolumna
+`single_select`), `mode` (`month`, `week` lub `day`) oraz do ośmiu `layers`
+(`{"kind": "view", "view_id": ...}`, `{"kind": "my_tasks"}`, `{"kind": "agent_runs"}`).
 
 Obiekt `display` przechowuje `column_order`, `hidden_system_columns`, `wrap_text`, `date_format` i `time_format`. Starsze widoki zachowują kompaktowy wygląd i formatowanie języka. Jawne `visible_columns: []` ukrywa wszystkie kolumny niestandardowe.
 
 | Pole | Znaczenie |
 |---|---|
-| `kind` | `table`, `kanban` lub `list` - widok jest zapisany *dla* jednego rodzaju |
+| `kind` | `table`, `kanban`, `list` lub `calendar` - widok jest zapisany *dla* jednego rodzaju |
 | `visibility` | `private` (tylko właściciel) lub `shared` (każdy, kto widzi tabelę) |
 | `can_manage` | Czy ten wywołujący może zmienić nazwę lub przekonfigurować widok; udostępnia go tylko właściciel |
 | `can_delete` | Czy ten wywołujący może usunąć widok |
@@ -578,7 +626,9 @@ ujawnia się nawet wywołującemu ze scope `ALL`. Samo pokazywanie kolumny w
 To, co widok nadal wskazuje z kolumny, która nie jest już żywa, jest pomijane przy
 jego odczycie: filtr na niej znika, sortowanie po niej wraca do `created_at`,
 grupowanie po niej jest czyszczone, a ona sama wypada z `visible_columns` - widok,
-który nie pokazuje już żadnej z wybranych kolumn, pokazuje wszystkie żywe. Zapisana
+który nie pokazuje już żadnej z wybranych kolumn, pokazuje wszystkie żywe. Kalendarz,
+którego kolumna początku zniknęła, nie ma kalendarza, dopóki nie wybierze się jej
+ponownie; brakująca kolumna końca, tytułu lub koloru jest pomijana. Zapisana
 konfiguracja nie jest przepisywana.
 
 ### Strony i widoki { #views-for-pages }

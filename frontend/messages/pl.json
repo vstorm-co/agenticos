@@ -4310,7 +4310,8 @@
         "tabs": {
           "table": "Tabela",
           "kanban": "Kanban",
-          "list": "Lista"
+          "list": "Lista",
+          "calendar": "Kalendarz"
         },
         "shareTitle": "Dostęp do {name}",
         "shareDescription": "Kto widzi i edytuje tę tabelę.",
@@ -4339,6 +4340,11 @@
         "kanbanGroupHint": "Każda z jej opcji staje się torem, a przeciągnięcie karty między torami ją zmienia. Zapisz tablicę jako widok, żeby ją zachować.",
         "kanbanGroupBy": "Grupuj według",
         "kanbanNoGroupable": "Tablica grupuje rekordy według kolumny jednokrotnego wyboru, np. Stage. Ta tabela jeszcze takiej nie ma.",
+        "calendarDateTitle": "Ułóż rekordy według daty",
+        "calendarDateHint": "Wybierz kolumnę z datą, która umieszcza każdy rekord w dniu. Kalendarz zapisuje się jako widok, który możesz udostępnić.",
+        "calendarDateBy": "Kolumna z datą",
+        "calendarAskEditor": "Poproś kogoś, kto może edytować tę tabelę, o dodanie widoku kalendarza.",
+        "calendarNoDates": "Kalendarz układa rekordy według kolumny z datą, np. Termin. Ta tabela jeszcze jej nie ma.",
         "kanbanAddColumn": "Dodaj kolumnę"
       },
       "views": {
@@ -4363,6 +4369,7 @@
         "nowShared": "Udostępniono widok",
         "nowPrivate": "Widok jest teraz prywatny",
         "groupedName": "Kanban według {column}",
+        "calendarName": "Kalendarz według {column}",
         "defaultName": "Domyślny: {kind}",
         "defaultSaved": "Zapisano domyślny widok",
         "defaultHint": "Otwieraj ten widok domyślnie dla wszystkich z dostępem do tabeli. Zapisany widok będzie współdzielony.",
@@ -8289,8 +8296,8 @@
         "body": "Uruchamiaj opublikowany workflow dla każdego rekordu dodanego do tej tabeli, niezależnie od tego, jak go dodano. Wybierz filtrami, które rekordy go uruchamiają, i od czego startuje jego run."
       },
       "table-view-tabs": {
-        "title": "Trzy sposoby patrzenia",
-        "body": "Te same rekordy jako tabela, jako tablica kanban pogrupowana według kolumny typu Wybór pojedynczy albo jako lista. Zapisz widok, żeby zachować jego filtry, sortowanie i grupowanie."
+        "title": "Cztery sposoby patrzenia",
+        "body": "Te same rekordy jako tabela, jako tablica kanban pogrupowana według kolumny typu Wybór pojedynczy, jako lista albo w kalendarzu według kolumny z datą. Zapisz widok, żeby zachować jego filtry, sortowanie i grupowanie."
       },
       "flow-table-create": {
         "title": "Utwórz tabelę",
@@ -14930,6 +14937,59 @@
       "noValue": "Brak wartości",
       "archivedLane": "Zarchiwizowane",
       "loadMore": "Wczytaj więcej"
+    },
+    "calendar": {
+      "today": "Dziś",
+      "previous": "Wstecz",
+      "next": "Dalej",
+      "mode": {
+        "month": "Miesiąc",
+        "week": "Tydzień",
+        "day": "Dzień"
+      },
+      "layerMyTasks": "Moje zadania",
+      "layerAgentRuns": "Uruchomienia agentów",
+      "layerHidden": "Niedostępny",
+      "layerHiddenHint": "Nie masz dostępu do tego kalendarza, więc nie jest pokazany.",
+      "more": "{count, plural, one {jeszcze #} few {jeszcze #} many {jeszcze #} other {jeszcze #}}",
+      "addOn": "Dodaj rekord w dniu {day}",
+      "undated": "{count, plural, one {# rekord nie ma pola {column} i nie jest pokazany.} few {# rekordy nie mają pola {column} i nie są pokazane.} many {# rekordów nie ma pola {column} i nie są pokazane.} other {# rekordu nie ma pola {column} i nie jest pokazane.}}",
+      "capped": "Pokazujemy pierwsze 500 rekordów w tym zakresie. Zawęź widok, żeby zobaczyć resztę.",
+      "conflict": "Ktoś inny zmienił {title}, zanim twoje przeniesienie dotarło.",
+      "untitled": "Bez tytułu",
+      "reapply": "Przenieś ponownie",
+      "discard": "Zostaw ich zmianę",
+      "retry": "Spróbuj ponownie",
+      "run": {
+        "started": "Uruchomiono.",
+        "moved": "Przeniesiono.",
+        "about": "około {minutes} min",
+        "forTask": "Zaplanowana praca nad zadaniem",
+        "once": "Uruchamia się raz",
+        "routine": "Powtarza się według harmonogramu",
+        "moveTo": "Nowy start",
+        "save": "Zapisz",
+        "openTask": "Otwórz zadanie",
+        "openRoutine": "Otwórz rutyny",
+        "move": "Przenieś",
+        "runNow": "Uruchom teraz"
+      },
+      "settings": {
+        "none": "Brak",
+        "start": "Początek",
+        "end": "Koniec",
+        "title": "Tytuł",
+        "colour": "Kolor według",
+        "opensIn": "Otwiera się w widoku",
+        "layers": "Pokaż też",
+        "layerMyTasks": "Moje zadania",
+        "layerAgentRuns": "Uruchomienia agentów",
+        "layerHidden": "Kalendarz, którego nie widzisz",
+        "layerTable": "Inna tabela",
+        "layerView": "Jej kalendarz",
+        "noCalendars": "Brak widoków kalendarza",
+        "removeLayer": "Usuń"
+      }
     },
     "grid": {
       "selectAll": "Zaznacz wszystkie wiersze na tej stronie",

@@ -9,6 +9,7 @@ import { useAuthStore } from "@/stores/auth-store";
 import {
   Archive,
   Building2,
+  CalendarDays,
   Download,
   List,
   Lock,
@@ -58,6 +59,8 @@ import { ArchiveTableDialog, ArchivedTableNotice } from "@/components/tables/tab
 import { TableGridView } from "@/components/tables/table-grid-view";
 import { TableKanbanView } from "@/components/tables/table-kanban-view";
 import { TableListView } from "@/components/tables/table-list-view";
+import { CalendarSettings } from "@/components/tables/calendar/calendar-settings";
+import { TableCalendarView } from "@/components/tables/calendar/table-calendar-view";
 import { TableTriggersPanel } from "@/components/tables/triggers/table-triggers-panel";
 import { ViewSelect } from "@/components/tables/view-select";
 import {
@@ -95,6 +98,7 @@ import {
 import { LoadingState, ErrorState } from "@/components/states";
 import {
   useTable,
+  useTableRecord,
   useTableRecordCount,
   useTableRecordPages,
   useTableRecords,
@@ -108,11 +112,14 @@ import { useNarrowScreen } from "@/hooks/use-narrow-screen";
 import { useUrlState } from "@/hooks/use-url-state";
 import { COMPUTED_TYPES, MAX_TABLE_LABEL, emptyViewConfig } from "@/types/tables";
 import type {
+  CalendarConfig,
+  CalendarMode,
   CellValue,
   ColumnDef,
   ColumnInput,
   RecordFilter,
   TableRead,
+  TableViewRead,
   RecordRead,
   RecordSort,
   ViewKind,
@@ -124,10 +131,27 @@ const VIEW_TABS = [
   { kind: "table", icon: Table2 },
   { kind: "kanban", icon: SquareKanban },
   { kind: "list", icon: List },
+  { kind: "calendar", icon: CalendarDays },
 ] as const;
 
 function parseTab(value: string | null): ViewKind {
-  return value === "kanban" || value === "list" ? value : "table";
+  return value === "kanban" || value === "list" || value === "calendar" ? value : "table";
+}
+
+/** What a new calendar view starts from: the first live date column, by month. */
+function defaultCalendar(columns: ColumnDef[], dateField?: string): CalendarConfig | null {
+  const dated = columns.find((column) =>
+    dateField ? column.id === dateField : column.type === "date" || column.type === "datetime",
+  );
+  if (!dated) return null;
+  return {
+    date_field: dated.id,
+    end_field: null,
+    title_field: null,
+    color_by: null,
+    mode: "month",
+    layers: [],
+  };
 }
 
 /**
@@ -155,6 +179,9 @@ export function TableDetail({ id, embedded = false }: { id: string; embedded?: b
   const [tabParam, setTabParam] = useUrlState("view");
   const setTab = (next: ViewKind) => setTabParam(next);
   const [viewIdParam, setViewIdParam] = useUrlState("viewId");
+  // A record opened from elsewhere - a calendar layer, an agent run's task - by link.
+  const [recordParam, setRecordParam] = useUrlState("record");
+  const linkedRecord = useTableRecord(id, recordParam);
   const [formatSelection, setFormatSelection] = useState<{
     tableId: string;
     views: Partial<Record<ViewKind, string>>;
@@ -202,6 +229,22 @@ export function TableDetail({ id, embedded = false }: { id: string; embedded?: b
   const [renaming, setRenaming] = useState<ColumnDef | null>(null);
   const [archiving, setArchiving] = useState<ColumnDef | null>(null);
   const [openRecord, setOpenRecord] = useState<RecordRead | null>(null);
+  const [layerNames, setLayerNames] = useState<ReadonlyMap<string, string>>(new Map());
+  // A calendar's month, week or day, switched here without rewriting its view.
+  const [modePick, setModePick] = useState<{
+    viewId: string | undefined;
+    mode: CalendarMode;
+  } | null>(null);
+  // Opened once, when it has loaded; closing the sheet drops it from the address.
+  const [seenLink, setSeenLink] = useState<string | null>(null);
+  const closeRecord = () => {
+    setOpenRecord(null);
+    if (recordParam !== null) setRecordParam(null);
+  };
+  if (recordParam !== null && linkedRecord.record && seenLink !== recordParam) {
+    setSeenLink(recordParam);
+    setOpenRecord(linkedRecord.record);
+  }
   const [page, setPage] = useState(0);
   const DEFAULT_SORT: RecordSort = { by: "created_at", direction: "asc" };
   const defaultView = useTableDefaultView(id);
@@ -333,6 +376,12 @@ export function TableDetail({ id, embedded = false }: { id: string; embedded?: b
     visible_columns: visible,
     group_by: tab === "kanban" ? groupBy : (activeView?.config.group_by ?? null),
   };
+  // A calendar view is created with where it places records; its settings save
+  // themselves, so the calendar is never part of what Save view compares.
+  const calendarPart =
+    tab === "calendar"
+      ? { calendar: activeView?.config.calendar ?? defaultCalendar(liveColumns) }
+      : {};
   const groupingPending = createView.isPending || updateView.isPending;
   // Tabs and Select report only a change, so `next` is never the format on screen.
   const changeFormat = (next: ViewKind) => {
@@ -373,6 +422,44 @@ export function TableDetail({ id, embedded = false }: { id: string; embedded?: b
     } catch (error: unknown) {
       toast.error(getErrorMessage(error, tErrors));
     }
+  };
+  const dated = liveColumns.filter(
+    (column) => column.type === "date" || column.type === "datetime",
+  );
+  const calendarConfig = tab === "calendar" ? (activeView?.config.calendar ?? null) : null;
+  const calendarMode =
+    (modePick?.viewId === activeView?.id ? modePick?.mode : null) ??
+    calendarConfig?.mode ??
+    "month";
+  /** A calendar needs a saved view to read: start one laid out by `columnId`. */
+  const chooseCalendarDate = async (columnId: string) => {
+    // Every Select that calls this offers exactly `dated`.
+    const column = dated.find((column) => column.id === columnId)!;
+    const base = tViews("calendarName", { column: column.label });
+    let name = base;
+    for (let suffix = 2; views.some((view) => view.name === name); suffix += 1)
+      name = `${base} ${suffix}`;
+    try {
+      const created = await createView.mutateAsync({
+        name,
+        kind: "calendar",
+        visibility: "private",
+        config: {
+          ...emptyViewConfig(),
+          ...working,
+          group_by: null,
+          calendar: defaultCalendar(liveColumns, columnId),
+        },
+      });
+      setViewIdParam(created.id);
+    } catch (error: unknown) {
+      toast.error(getErrorMessage(error, tErrors));
+    }
+  };
+  const saveCalendar = (view: TableViewRead, next: CalendarConfig) => {
+    updateView
+      .mutateAsync({ viewId: view.id, data: { config: { ...view.config, calendar: next } } })
+      .catch((error: unknown) => toast.error(getErrorMessage(error, tErrors)));
   };
   const isDefaultView = activeView !== null && activeView.id === table.default_view_id;
   const VisibilityIcon = VISIBILITY_ICON[table.visibility];
@@ -735,6 +822,7 @@ export function TableDetail({ id, embedded = false }: { id: string; embedded?: b
                     ...emptyViewConfig(),
                     ...working,
                     group_by: tab === "kanban" ? groupBy : null,
+                    ...calendarPart,
                   },
                 });
                 setViewIdParam(created.id);
@@ -798,6 +886,14 @@ export function TableDetail({ id, embedded = false }: { id: string; embedded?: b
                       </SelectContent>
                     </Select>
                   </div>
+                ) : calendarConfig && activeView?.can_manage ? (
+                  <CalendarSettings
+                    tableId={id}
+                    columns={table.columns}
+                    config={calendarConfig}
+                    layerNames={layerNames}
+                    onChange={(next) => saveCalendar(activeView, next)}
+                  />
                 ) : null
               }
               actions={
@@ -812,7 +908,7 @@ export function TableDetail({ id, embedded = false }: { id: string; embedded?: b
                         {
                           view: activeView,
                           kind: tab,
-                          config: { ...emptyViewConfig(), ...working },
+                          config: { ...emptyViewConfig(), ...working, ...calendarPart },
                           names: views.map((view) => view.name),
                         },
                         {
@@ -1000,6 +1096,62 @@ export function TableDetail({ id, embedded = false }: { id: string; embedded?: b
                   </div>
                 ))}
 
+              {tab === "calendar" &&
+                (activeView && calendarConfig ? (
+                  <TableCalendarView
+                    key={activeView.id}
+                    tableId={id}
+                    viewId={activeView.id}
+                    columns={liveColumns}
+                    config={{ ...calendarConfig, mode: calendarMode }}
+                    canEdit={canEdit}
+                    onModeChange={(mode) => setModePick({ viewId: activeView.id, mode })}
+                    onOpenRecord={setOpenRecord}
+                    onAddRecord={canEdit ? addRecord : undefined}
+                    onLayerNames={setLayerNames}
+                  />
+                ) : (
+                  <div className="flex flex-col items-center gap-3 px-9 py-24 text-center sm:py-32">
+                    <p className="text-base font-semibold tracking-tight">
+                      {t("calendarDateTitle")}
+                    </p>
+                    {dated.length > 0 && canEdit ? (
+                      <>
+                        <p className="text-muted-foreground max-w-md text-sm">
+                          {t("calendarDateHint")}
+                        </p>
+                        <Select
+                          value=""
+                          disabled={createView.isPending}
+                          onValueChange={(value) => void chooseCalendarDate(value)}
+                        >
+                          <SelectTrigger className="w-56" aria-label={t("calendarDateBy")}>
+                            <SelectValue placeholder={t("calendarDateBy")} />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {dated.map((column) => (
+                              <SelectItem key={column.id} value={column.id}>
+                                {column.label}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      </>
+                    ) : (
+                      <>
+                        <p className="text-muted-foreground max-w-md text-sm">
+                          {dated.length > 0 ? t("calendarAskEditor") : t("calendarNoDates")}
+                        </p>
+                        {canManage && dated.length === 0 && (
+                          <Button size="sm" onClick={() => setAddingColumn(true)}>
+                            <Plus className="h-4 w-4" /> {t("kanbanAddColumn")}
+                          </Button>
+                        )}
+                      </>
+                    )}
+                  </div>
+                ))}
+
               {tab === "list" && (
                 <>
                   <TableListView
@@ -1031,7 +1183,7 @@ export function TableDetail({ id, embedded = false }: { id: string; embedded?: b
         columns={table.columns}
         record={openRecord}
         open={!!openRecord}
-        onOpenChange={(open) => !open && setOpenRecord(null)}
+        onOpenChange={(open) => !open && closeRecord()}
         canEdit={canEdit}
         // Advances the open record only. A commit that lands after the sheet
         // closed must not reopen it, nor swap in a different record - nor

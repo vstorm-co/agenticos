@@ -2024,6 +2024,59 @@
       "archivedLane": "Arşivlendi",
       "loadMore": "Daha fazla yükle"
     },
+    "calendar": {
+      "today": "Bugün",
+      "previous": "Önceki",
+      "next": "Sonraki",
+      "mode": {
+        "month": "Ay",
+        "week": "Hafta",
+        "day": "Gün"
+      },
+      "layerMyTasks": "Görevlerim",
+      "layerAgentRuns": "Ajan çalıştırmaları",
+      "layerHidden": "Kullanılamıyor",
+      "layerHiddenHint": "Bu takvime erişiminiz yok, bu yüzden gösterilmiyor.",
+      "more": "{count, plural, one {# daha} other {# daha}}",
+      "addOn": "{day} tarihine kayıt ekle",
+      "undated": "{count, plural, one {# kaydın {column} değeri yok ve gösterilmiyor.} other {# kaydın {column} değeri yok ve gösterilmiyor.}}",
+      "capped": "Bu aralıktaki ilk 500 kayıt gösteriliyor. Gerisini görmek için görünümü daraltın.",
+      "conflict": "Taşımanız ulaşmadan önce başka biri {title} kaydını değiştirdi.",
+      "untitled": "Başlıksız",
+      "reapply": "Yeniden taşı",
+      "discard": "Onların değişikliğini koru",
+      "retry": "Yeniden dene",
+      "run": {
+        "started": "Çalıştırma başladı.",
+        "moved": "Taşındı.",
+        "about": "yaklaşık {minutes} dk",
+        "forTask": "Bir görev üzerinde planlanmış çalışma",
+        "once": "Bir kez çalışır",
+        "routine": "Bir programa göre tekrarlanır",
+        "moveTo": "Yeni başlangıç",
+        "save": "Kaydet",
+        "openTask": "Görevi aç",
+        "openRoutine": "Rutinleri aç",
+        "move": "Taşı",
+        "runNow": "Şimdi çalıştır"
+      },
+      "settings": {
+        "none": "Yok",
+        "start": "Başlangıç",
+        "end": "Bitiş",
+        "title": "Başlık",
+        "colour": "Renk",
+        "opensIn": "Açılış görünümü",
+        "layers": "Ayrıca göster",
+        "layerMyTasks": "Görevlerim",
+        "layerAgentRuns": "Ajan çalıştırmaları",
+        "layerHidden": "Göremediğiniz bir takvim",
+        "layerTable": "Başka tablo",
+        "layerView": "Takvimi",
+        "noCalendars": "Takvim görünümü yok",
+        "removeLayer": "Kaldır"
+      }
+    },
     "grid": {
       "selectAll": "Bu sayfadaki tüm satırları seç",
       "selectRow": "Satırı seç",
@@ -3814,7 +3867,8 @@
         "tabs": {
           "table": "Tablo",
           "kanban": "Kanban",
-          "list": "Liste"
+          "list": "Liste",
+          "calendar": "Takvim"
         },
         "shareTitle": "{name} erişimi",
         "shareDescription": "Bu tabloyu kimlerin görebileceği ve düzenleyebileceği.",
@@ -3843,6 +3897,11 @@
         "kanbanGroupHint": "Her seçenek bir şeride dönüşür; kartı başka şeride sürüklemek kaydın değerini değiştirir. Panoyu korumak için görünüm olarak kaydedin.",
         "kanbanGroupBy": "Gruplandırma sütunu",
         "kanbanNoGroupable": "Pano, kayıtları Aşama gibi tek seçimli bir sütuna göre gruplandırır. Bu tabloda henüz böyle bir sütun yok.",
+        "calendarDateTitle": "Kayıtları bir tarihe göre yerleştirin",
+        "calendarDateHint": "Her kaydı bir güne yerleştiren tarih sütununu seçin. Takvim, paylaşabileceğiniz bir görünüm olarak kaydedilir.",
+        "calendarDateBy": "Tarih sütunu",
+        "calendarAskEditor": "Bu tabloyu düzenleyebilen birinden bir takvim görünümü eklemesini isteyin.",
+        "calendarNoDates": "Takvim, kayıtları Son tarih gibi bir tarih sütununa göre yerleştirir. Bu tabloda henüz yok.",
         "kanbanAddColumn": "Sütun ekle"
       },
       "views": {
@@ -3872,7 +3931,8 @@
         "setDefault": "Varsayılan yap",
         "isDefault": "Varsayılan görünüm",
         "count": "{count, number}",
-        "countCapped": "{count, number}+"
+        "countCapped": "{count, number}+",
+        "calendarName": "{column} takvimi"
       },
       "noDescription": "Henüz açıklama yok.",
       "readOnly": "Salt okunur",
@@ -10193,8 +10253,8 @@
         "body": "Nasıl eklendiğinden bağımsız olarak bu tabloya eklenen her kayıt için yayımlanmış workflow’u çalıştırın. Hangi kayıtların başlatacağını filtreleyin ve run’ın hangi girdilerle başlayacağını seçin."
       },
       "table-view-tabs": {
-        "title": "Üç farklı görünüm",
-        "body": "Aynı kayıtları tablo, tek seçim sütununa göre gruplandırılmış kanban panosu veya liste olarak görüntüleyin. Filtrelerini, sıralamasını ve gruplamasını korumak için görünümü kaydedin."
+        "title": "Dört farklı görünüm",
+        "body": "Aynı kayıtları tablo, tek seçim sütununa göre gruplandırılmış kanban panosu, liste veya bir tarih sütununa göre takvim olarak görüntüleyin. Filtrelerini, sıralamasını ve gruplamasını korumak için görünümü kaydedin."
       },
       "flow-table-create": {
         "title": "Tabloyu oluşturun",
