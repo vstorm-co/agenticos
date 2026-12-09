@@ -1,5 +1,5 @@
 ---
-source_sha: "496e2fd41ae1"
+source_sha: "0c73d8ecf331"
 ---
 
 # Die Telefon-App { #the-phone-app }
@@ -22,14 +22,12 @@ Swift für iOS, Kotlin für Android - unter `mobile/src-tauri/`.
 
 ## Verfügbarkeit und eigene Installation { #availability-and-self-installation }
 
-!!! info "Mobile Builds dienen der Entwicklung, nicht der öffentlichen Verteilung"
+!!! info "iPhone im App Store, Android für die Entwicklung"
 
-    Wir bauen die mobile App in CI, veröffentlichen sie derzeit aber weder über
-    TestFlight noch im App Store oder bei Google Play und bieten keinen unterstützten
-    mobilen Release zum Download an. Wer die native App jetzt nutzen möchte, muss
-    sie selbst bauen und installieren und mit einem eigenen oder vom Unternehmen
-    betriebenen AgenticOS-Deployment verbinden. Ein gehosteter AgenticOS-Server
-    oder Apple-Konten zum Signieren werden nicht mitgeliefert.
+    Die iPhone-App ist im [App Store](https://apps.apple.com/app/agenticos-by-vstorm/id6841941462). Sie verbindet sich mit einem
+    eigenen oder vom Unternehmen betriebenen AgenticOS-Deployment; ein gehosteter
+    AgenticOS-Server wird nicht mitgeliefert. Android gibt es weder bei Google Play
+    noch als unterstützten Release-Download: selbst bauen und installieren, wie unten beschrieben.
 
 Der Workflow **Apps** baut eine Android-Debug-APK und eine unsignierte iOS-Simulator-App.
 Das sind Entwicklungsprüfungen, keine Store-Releases. Ein iOS-Simulator-Build lässt
