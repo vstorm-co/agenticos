@@ -29,6 +29,7 @@ from app.worker.jobs import (
     ChannelDelivery,
     ChannelHandback,
     ChannelMessage,
+    ChannelPress,
     EmailDelivery,
     RoutineChatAnswer,
     WhatsAppDelivery,
@@ -250,6 +251,15 @@ async def process_channel_message(job: ChannelMessage) -> None:
                     await _route_inbound(incoming, db)
             else:
                 await _route_inbound(incoming, db)
+
+
+async def process_channel_press(job: ChannelPress) -> None:
+    """Continue the run a press decided or answered, in its chat's queue (#3934)."""
+    from app.services.channels.prompts import ChannelPrompts
+
+    ensure_channel_adapters()
+    async with get_db_context() as db:
+        await ChannelPrompts(db).continue_press(job)
 
 
 async def deliver_initial_reply(job: ChannelHandback) -> None:

@@ -19,6 +19,11 @@ Two things are versioned separately from this file and worth knowing about:
 
 ## [Unreleased]
 
+### Fixed
+
+- A button pressed in a chat to approve, reject or answer continues the run in the thread's own queue. Before, the run continued beside the thread's queue, so a message sent meanwhile started a second turn that met the busy workspace and was refused with "This conversation's workspace has an active writer or an unresolved revert."; it now waits for the continued run. The press is still acknowledged at once.
+- A run refused while it is being prepared, such as one that finds the conversation's workspace busy, is recorded as failed with the reason straight away. Before, a chat turn committed it as running, and every later message in the thread was refused until the stale-run sweep ended it a few minutes later.
+
 ## [1.115.0] - 2026-12-08
 
 ### Added

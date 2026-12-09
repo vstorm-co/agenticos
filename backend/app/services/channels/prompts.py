@@ -19,7 +19,7 @@ import html
 import logging
 import re
 import unicodedata
-from collections.abc import Sequence
+from collections.abc import Awaitable, Callable, Sequence
 from dataclasses import replace
 from datetime import datetime
 from functools import cache
@@ -48,9 +48,11 @@ from app.repositories import (
 )
 from app.services.agent_runner import AgentRunnerService, PausedRunState, RunSegment
 from app.services.approvals import ApprovalService, may_decide
+from app.services.background_jobs import enqueue
 from app.services.channel_bot import unseal_bot_token
 from app.services.channels import get_adapter
 from app.services.channels.base import (
+    ChannelAdapter,
     ChannelChoice,
     IncomingPress,
     OutgoingMessage,
@@ -66,12 +68,14 @@ from app.services.channels.formatting import (
 )
 from app.services.channels.handback import for_the_run, notice_key
 from app.services.channels.identity_scope import identity_scope, vouch_requires_manual_link
+from app.services.channels.ingress import conversation_queue
 from app.services.channels.live_reply import with_preview_links
 from app.services.channels.mentions import drawn_picture
 from app.services.channels.next_steps import offer_after_resume
 from app.services.deployment_settings import DeploymentSettingsService
 from app.services.mcp_catalog import CATALOG
 from app.services.transcript import RecordedToolCall
+from app.worker.jobs import PROCESS_CHANNEL_PRESS, ChannelPress
 
 logger = logging.getLogger(__name__)
 
@@ -341,6 +345,22 @@ def _selected(prompt: ChannelPrompt) -> list[str]:
     return [str(label) for label in selected] if isinstance(selected, list) else []
 
 
+def _sayer(
+    adapter: ChannelAdapter, token: str, bot: ChannelBot, platform_chat_id: str
+) -> Callable[[str], Awaitable[None]]:
+    """A plain message to the chat a prompt was offered in."""
+
+    async def say(text: str) -> None:
+        await adapter.send_message(
+            token,
+            OutgoingMessage(
+                platform_chat_id=platform_chat_id, text=text, api_base_url=bot.api_base_url
+            ),
+        )
+
+    return say
+
+
 def _picked_so_far(picked: list[str]) -> str:
     if not picked:
         return f"Nothing picked yet. Choose one or more, then press {DONE}."
@@ -505,7 +525,13 @@ class ChannelPrompts:
         )
 
     async def press(self, press: IncomingPress) -> None:
-        """Decide or answer what a button was offered for, and continue the run."""
+        """Acknowledge a press, and queue the decision or answer it makes.
+
+        Deciding or answering continues the run, so it waits in the chat's own
+        queue behind a turn already running there, and a message sent while the
+        run continues waits behind it instead of meeting its workspace (#3934).
+        A pick on a multi-select question continues nothing and is taken at once.
+        """
         parsed = read_press(press.value)
         if parsed is None:
             return
@@ -528,49 +554,108 @@ class ChannelPrompts:
             return
         token = unseal_bot_token(bot)
         await adapter.acknowledge(token, press)
-
-        async def say(text: str) -> None:
-            await adapter.send_message(
-                token,
-                OutgoingMessage(
-                    platform_chat_id=prompt.platform_chat_id,
-                    text=text,
-                    api_base_url=bot.api_base_url,
-                ),
-            )
-
         if prompt.answered_at is not None:
             return
+        say = _sayer(adapter, token, bot, prompt.platform_chat_id)
+        ctx = await linked_member(self.db, bot, press.platform, press.platform_user_id)
+        if ctx is None:
+            await say(LINK_FIRST)
+            return
+        if prompt.multi_select and choice is not None and choice < len(prompt.choices):
+            try:
+                picked = await self._toggle(ctx, prompt, choice)
+            except AppException as exc:
+                await self._close_if_decided_elsewhere(ctx, prompt)
+                await say(exc.message)
+                return
+            if adapter.buttons_outlive_a_press:
+                await say(_picked_so_far(picked))
+            else:
+                await adapter.send_prompt(
+                    token,
+                    self._message(bot, prompt, _picked_so_far(picked), skippable=True),
+                )
+            return
+        await enqueue(
+            self.db,
+            PROCESS_CHANNEL_PRESS,
+            ChannelPress(
+                organization_id=bot.organization_id,
+                bot_id=bot.id,
+                authorization_generation=bot.authorization_generation,
+                prompt_id=prompt.id,
+                platform=press.platform,
+                platform_user_id=press.platform_user_id,
+                platform_chat_id=press.platform_chat_id,
+                value=press.value,
+                platform_username=press.platform_username,
+                message_id=press.message_id,
+                prompt_text=press.prompt_text,
+                ack_id=press.ack_id,
+                trigger_id=press.trigger_id,
+                delivery_id=press.delivery_id,
+                locale=press.locale,
+            ),
+            organization_id=bot.organization_id,
+            concurrency_key=conversation_queue(bot.id, prompt.platform_chat_id),
+        )
+
+    async def continue_press(self, job: ChannelPress) -> None:
+        """Decide or answer what a queued press was offered for, and continue the run.
+
+        Everything is read again: the prompt may have been answered, the presser
+        unlinked or the bot reconnected while the press waited in the queue.
+        """
+        parsed = read_press(job.value)
+        if parsed is None:
+            return
+        _prompt_id, choice = parsed
+        bot = await channel_bot_repo.get_for_inbound(self.db, job.bot_id)
+        if (
+            bot is None
+            or not bot.is_active
+            or bot.organization_id != job.organization_id
+            or bot.authorization_generation != job.authorization_generation
+        ):
+            return
+        prompt = await channel_prompt_repo.claim(self.db, job.prompt_id, bot_id=bot.id)
+        if prompt is None or prompt.answered_at is not None:
+            return
+        press = IncomingPress(
+            platform=job.platform,
+            bot_id=str(job.bot_id),
+            platform_user_id=job.platform_user_id,
+            platform_chat_id=job.platform_chat_id,
+            value=job.value,
+            platform_username=job.platform_username,
+            message_id=job.message_id,
+            prompt_text=job.prompt_text,
+            ack_id=job.ack_id,
+            trigger_id=job.trigger_id,
+            delivery_id=job.delivery_id,
+            locale=job.locale,
+        )
+        adapter = get_adapter(press.platform)
+        token = unseal_bot_token(bot)
+        say = _sayer(adapter, token, bot, prompt.platform_chat_id)
         ctx = await linked_member(self.db, bot, press.platform, press.platform_user_id)
         if ctx is None:
             await say(LINK_FIRST)
             return
         try:
-            if prompt.multi_select and choice is not None and choice < len(prompt.choices):
-                picked = await self._toggle(ctx, prompt, choice)
-                if adapter.buttons_outlive_a_press:
-                    await say(_picked_so_far(picked))
-                else:
-                    await adapter.send_prompt(
-                        token,
-                        self._message(bot, prompt, _picked_so_far(picked), skippable=True),
-                    )
-                return
             segment = await self._settle(ctx, prompt, choice)
         except AppException as exc:
             await self._close_if_decided_elsewhere(ctx, prompt)
             await say(exc.message)
             return
+        await adapter.settle_prompt(token, press, self._chosen(prompt))
         if segment is not None:
-            await adapter.settle_prompt(token, press, self._chosen(prompt))
             await self.deliver(
                 bot,
                 platform=press.platform,
                 platform_chat_id=prompt.platform_chat_id,
                 segment=segment,
             )
-        else:
-            await adapter.settle_prompt(token, press, self._chosen(prompt))
 
     async def reply(
         self,
