@@ -226,6 +226,26 @@ describe("RecordActivity", () => {
     expect(toast.success).toHaveBeenCalled();
   });
 
+  it("names the agent whose draft a person accepted", async () => {
+    vi.mocked(apiClient.get).mockImplementation(((url: string) =>
+      url.startsWith("/tables/t1/records/r1/revisions")
+        ? Promise.resolve({
+            items: [
+              {
+                ...revisions[0]!,
+                actor: { ...ada, drafted_by_id: "a1", drafted_by_name: "Scout" },
+              },
+            ],
+            has_more: false,
+          })
+        : Promise.reject(new Error(url))) as never);
+    render(<RecordActivity tableId="t1" record={record} columns={columns} canEdit />, {
+      wrapper,
+    });
+    expect(await screen.findByText("drafted by Scout")).toBeTruthy();
+    expect(screen.getByText("Ada")).toBeTruthy();
+  });
+
   it("offers no restore to a reader", async () => {
     render(<RecordActivity tableId="t1" record={record} columns={columns} canEdit={false} />, {
       wrapper,

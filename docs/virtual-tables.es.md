@@ -1,5 +1,5 @@
 ---
-source_sha: "7eff36397f4c"
+source_sha: "e4972fff6f01"
 ---
 
 # Virtual Tables { #virtual-tables }
@@ -510,6 +510,23 @@ abierta. Quien no puede abrir su tabla ve que ahí hay una tabla, pero no su nom
 sus filas. Un bloque que la consola no conoce, o uno con una clave que no conoce, se
 muestra como el código con el que se escribió. Un gráfico lee como mucho 500 registros
 y dibuja doce grupos, sumando el resto en uno.
+
+### Pedir a un agente que escriba { #agent-drafts }
+
+**Ask an agent to write here**, en el mismo menú `/`, pide a uno de los agentes publicados
+que puedes ejecutar que escriba en el documento. Dices lo que quieres; el agente lee el
+registro - su título, sus propiedades, su documento y los registros a los que enlaza -
+como datos, no como instrucciones, y se ejecuta en tu nombre, con tu presupuesto y tu
+acceso, como cualquier ejecución que inicies. Su respuesta aparece junto al documento
+como una sugerencia. **Insert** la coloca donde escribiste `/` y guarda el documento en tu
+nombre, y la actividad del registro indica qué agente la redactó. **Discard** deja el
+documento como estaba. No se escribe nada mientras no elijas.
+
+Por la API, `POST /api/v1/tables/{table_id}/records/{record_id}/drafts` con un
+`agent_id` y una `instruction` pone la ejecución en cola y responde `202` con la solicitud
+que hay que consultar. Necesita acceso de edición a la tabla y derecho a ejecutar el
+agente. Aceptar la respuesta es una actualización normal del registro que lleva el id de
+la ejecución en `drafted_by_run_id`; solo quien lo pidió puede nombrar su propia ejecución.
 
 ### Importar y exportar { #import-and-export }
 

@@ -22,6 +22,7 @@ from app.core.config import settings
 from app.core.exceptions import BadRequestError, NotFoundError
 from app.core.permissions import AuthContext, OrgRoleName
 from app.main import app
+from app.schemas.agent import RunRequestRead
 from app.schemas.virtual_table import (
     RecordBatchResult,
     RecordCommentList,
@@ -308,6 +309,32 @@ async def test_what_links_to_a_record_is_read_from_the_service(client, service):
         {"records": [], "projects": [], "has_more": False},
     )
     assert service.linked_from.await_args.args[1:] == (_TABLE, _RECORD)
+
+
+async def test_a_draft_is_queued_and_answers_where_to_poll(client, service):
+    queued = RunRequestRead(
+        id=uuid.uuid4(),
+        status="queued",
+        conversation_id=uuid.uuid4(),
+        created_at=datetime(2026, 12, 9, tzinfo=UTC),
+    )
+    service.ask_for_draft = AsyncMock(return_value=queued)
+    agent = uuid.uuid4()
+    async with client() as http:
+        asked = await http.post(
+            _url(f"/{_TABLE}/records/{_RECORD}/drafts"),
+            json={"agent_id": str(agent), "instruction": "Summarise"},
+        )
+    assert asked.status_code == 202
+    assert asked.headers["location"] == f"{settings.API_V1_STR}/run-requests/{queued.id}"
+    assert asked.json()["id"] == str(queued.id)
+    _ctx, table, record, data = service.ask_for_draft.await_args.args
+    assert (table, record, data.agent_id, data.instruction) == (
+        _TABLE,
+        _RECORD,
+        agent,
+        "Summarise",
+    )
 
 
 async def test_the_listing_narrows_to_one_tab_of_the_tables_home(client, service):
@@ -720,7 +747,8 @@ def test_the_openapi_document_lists_403_on_the_gated_routes_and_only_on_them():
     # The collection's role gate, and refusals about something the caller can already
     # see, so answered outright rather than as a 404: changes to a task board itself, a
     # view's visibility, which only its owner changes, resuming a table trigger
-    # without the right to run its workflow, and somebody else's comment.
+    # without the right to run its workflow, somebody else's comment, and a draft by an
+    # agent the caller may read but not run.
     assert with_403 == {
         (prefix, "get"),
         (prefix, "post"),
@@ -736,6 +764,7 @@ def test_the_openapi_document_lists_403_on_the_gated_routes_and_only_on_them():
         (f"{prefix}/{{table_id}}/views/{{view_id}}", "delete"),
         (f"{prefix}/{{table_id}}/records/{{record_id}}/comments/{{comment_id}}", "patch"),
         (f"{prefix}/{{table_id}}/records/{{record_id}}/comments/{{comment_id}}", "delete"),
+        (f"{prefix}/{{table_id}}/records/{{record_id}}/drafts", "post"),
     }
     refusal = table_routes[(prefix, "post")]["responses"]["403"]
     assert refusal["content"]["application/json"]["schema"] == {

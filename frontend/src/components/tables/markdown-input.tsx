@@ -15,6 +15,7 @@ import {
   Rows3,
   ChartColumn,
   AtSign,
+  Sparkles,
 } from "lucide-react";
 import { TableIcon as Table2 } from "@/components/icons/product-icons";
 import { useTranslations } from "next-intl";
@@ -22,6 +23,7 @@ import { Textarea } from "@/components/ui";
 import { discardTableImage } from "@/lib/tables-api";
 import { markdownCaret } from "./markdown-caret";
 import { DirectivePicker, type PickedBlock } from "./directives/directive-picker";
+import { AgentDraftDialog } from "./directives/agent-draft";
 import { useTableImageUpload } from "@/hooks/use-table-image-upload";
 
 const BLOCKS = [
@@ -40,6 +42,8 @@ const BLOCKS = [
   { key: "linkedView", icon: Rows3, pick: "view" },
   { key: "chart", icon: ChartColumn, pick: "chart" },
   { key: "mention", icon: AtSign, pick: "mention" },
+  // Offered only where a record is being edited: the agent writes into that record.
+  { key: "agentDraft", icon: Sparkles, pick: "draft" },
 ] as const;
 
 type Block = (typeof BLOCKS)[number];
@@ -58,17 +62,20 @@ export function MarkdownInput({
   onValueChange,
   onImageInserted,
   tableId,
+  draft,
   ...props
 }: Omit<ComponentProps<typeof Textarea>, "value" | "onChange"> & {
   value: string;
   onValueChange: (value: string) => void;
   onImageInserted: (value: string) => void;
   tableId?: string;
+  /** The record an agent may be asked to write into, and how an accepted draft is written. */
+  draft?: { tableId: string; recordId: string; onAccept: (value: string, runId: string) => void };
 }) {
   const t = useTranslations("tables.markdown");
   const [slash, setSlash] = useState<Slash | null>(null);
   // A live block being described, and where its `/` was typed.
-  const [picking, setPicking] = useState<{ kind: PickedBlock; at: Slash } | null>(null);
+  const [picking, setPicking] = useState<{ kind: PickedBlock | "draft"; at: Slash } | null>(null);
   const [active, setActive] = useState(0);
   const [position, setPosition] = useState({ top: 56, left: 16 });
   const [uploading, setUploading] = useState(false);
@@ -79,10 +86,12 @@ export function MarkdownInput({
   useLayoutEffect(() => {
     current.current = { value, onValueChange, onImageInserted };
   }, [value, onValueChange, onImageInserted]);
-  const matches = BLOCKS.filter((block) =>
-    `${block.key} ${t(`blocks.${block.key}`)}`
-      .toLowerCase()
-      .includes(slash?.query.toLowerCase() ?? ""),
+  const matches = BLOCKS.filter(
+    (block) =>
+      (draft !== undefined || block.key !== "agentDraft") &&
+      `${block.key} ${t(`blocks.${block.key}`)}`
+        .toLowerCase()
+        .includes(slash?.query.toLowerCase() ?? ""),
   );
   useLayoutEffect(() => {
     if (!slash) return;
@@ -101,13 +110,15 @@ export function MarkdownInput({
     setActive(0);
   };
   const insertBlock = (body: string, at: Slash) => {
-    onValueChange(value.slice(0, at.start) + body + value.slice(at.end));
+    const next = value.slice(0, at.start) + body + value.slice(at.end);
+    onValueChange(next);
     const caret = at.start + body.length;
     setSlash(null);
     requestAnimationFrame(() => {
       input.current?.focus();
       input.current?.setSelectionRange(caret, caret);
     });
+    return next;
   };
   const choose = (block: Block, at: Slash) => {
     if ("pick" in block) {
@@ -117,7 +128,20 @@ export function MarkdownInput({
   };
   return (
     <div className="relative flex min-h-0 flex-1 flex-col">
-      {picking && (
+      {picking?.kind === "draft" && draft && (
+        <AgentDraftDialog
+          tableId={draft.tableId}
+          recordId={draft.recordId}
+          onClose={() => setPicking(null)}
+          onAccept={(markdown, runId) => {
+            // Written at once, in the person's name and naming the agent; the
+            // buffer is told too, so the document shows what was saved.
+            draft.onAccept(insertBlock(`${markdown}\n`, picking.at), runId);
+            setPicking(null);
+          }}
+        />
+      )}
+      {picking && picking.kind !== "draft" && (
         <DirectivePicker
           kind={picking.kind}
           hostTableId={tableId}

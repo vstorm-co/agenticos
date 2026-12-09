@@ -9971,7 +9971,8 @@
           "restore": "Khôi phục",
           "restoreTitle": "Khôi phục phiên bản {revision}?",
           "restoreDescription": "Mọi trường trở về như ở phiên bản này. Việc khôi phục là một thay đổi riêng, nên bạn cũng có thể hoàn tác nó từ đây.",
-          "older": "Các thay đổi cũ hơn không được hiển thị."
+          "older": "Các thay đổi cũ hơn không được hiển thị.",
+          "draftedBy": "bản nháp của {agent}"
         },
         "comments": {
           "title": "Bình luận",
@@ -14646,7 +14647,8 @@
         "link": "Liên kết",
         "linkedView": "Chế độ xem bảng liên kết",
         "chart": "Biểu đồ từ bảng",
-        "mention": "Nhắc đến một bản ghi"
+        "mention": "Nhắc đến một bản ghi",
+        "agentDraft": "Nhờ agent viết vào đây"
       },
       "write": "Ghi",
       "preview": "Xem trước",
@@ -14801,6 +14803,22 @@
         "sumOf": "Tổng {column}",
         "chartTitle": "Tiêu đề (tùy chọn)",
         "insert": "Chèn"
+      },
+      "draft": {
+        "title": "Nhờ agent viết vào đây",
+        "note": "Agent đọc bản ghi này và làm việc dưới danh nghĩa của bạn. Không có gì được lưu cho đến khi bạn chèn đề xuất.",
+        "agent": "Agent",
+        "noAgents": "Không có agent đã xuất bản nào bạn có thể chạy.",
+        "instruction": "Agent nên viết gì?",
+        "instructionPlaceholder": "Tóm tắt các quyết định đến nay thành danh sách kiểm tra",
+        "ask": "Hỏi",
+        "writing": "{agent} đang viết…",
+        "suggestion": "Đề xuất từ {agent}",
+        "accept": "Chèn",
+        "discard": "Bỏ",
+        "again": "Hỏi lại",
+        "failed": "Agent không thể viết đề xuất.",
+        "empty": "Agent không trả về nội dung nào để chèn."
       }
     }
   },

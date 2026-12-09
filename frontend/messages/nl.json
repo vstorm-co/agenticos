@@ -9894,7 +9894,8 @@
           "restore": "Herstellen",
           "restoreTitle": "Revisie {revision} herstellen?",
           "restoreDescription": "Elk veld gaat terug naar hoe het in deze revisie was. Het herstel is zelf een wijziging, dus je kunt het hier ook terugdraaien.",
-          "older": "Oudere wijzigingen worden niet getoond."
+          "older": "Oudere wijzigingen worden niet getoond.",
+          "draftedBy": "opgesteld door {agent}"
         },
         "comments": {
           "title": "Opmerkingen",
@@ -14569,7 +14570,8 @@
         "link": "Link",
         "linkedView": "Gekoppelde weergave van een tabel",
         "chart": "Grafiek uit een tabel",
-        "mention": "Record noemen"
+        "mention": "Record noemen",
+        "agentDraft": "Laat een agent hier schrijven"
       },
       "write": "Schrijven",
       "preview": "Voorbeeld",
@@ -14724,6 +14726,22 @@
         "sumOf": "Som van {column}",
         "chartTitle": "Titel (optioneel)",
         "insert": "Invoegen"
+      },
+      "draft": {
+        "title": "Laat een agent hier schrijven",
+        "note": "De agent leest dit record en werkt namens jou. Er wordt niets opgeslagen tot je de suggestie invoegt.",
+        "agent": "Agent",
+        "noAgents": "Geen gepubliceerde agent die je kunt uitvoeren.",
+        "instruction": "Wat moet hij schrijven?",
+        "instructionPlaceholder": "Vat de besluiten tot nu toe samen als checklist",
+        "ask": "Vragen",
+        "writing": "{agent} schrijft…",
+        "suggestion": "Suggestie van {agent}",
+        "accept": "Invoegen",
+        "discard": "Weggooien",
+        "again": "Opnieuw vragen",
+        "failed": "De agent kon geen suggestie schrijven.",
+        "empty": "De agent gaf niets terug om in te voegen."
       }
     }
   },

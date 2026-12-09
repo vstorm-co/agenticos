@@ -16,6 +16,7 @@ from app.schemas.virtual_table import RecordSource
 from app.services.workflow_execution import context as workflow_context
 
 _agent: ContextVar[tuple[UUID | None] | None] = ContextVar("table_record_agent", default=None)
+_drafted: ContextVar[RecordSource | None] = ContextVar("table_record_drafted_by", default=None)
 
 SYSTEM_SOURCE = RecordSource(kind="system", name="System")
 """A write the platform made on nobody's behalf."""
@@ -30,7 +31,18 @@ def from_agent(agent_id: UUID | None) -> Generator[None]:
         _agent.reset(token)
 
 
-async def _agent_source(db: AsyncSession, ctx: AuthContext, agent_id: UUID | None) -> RecordSource:
+@contextmanager
+def drafted_by(agent: RecordSource) -> Generator[None]:
+    """A person's writes in this block accept what `agent` suggested, and say so."""
+    token = _drafted.set(agent)
+    try:
+        yield
+    finally:
+        _drafted.reset(token)
+
+
+async def agent_source(db: AsyncSession, ctx: AuthContext, agent_id: UUID | None) -> RecordSource:
+    """An agent's write, named as the console names it."""
     agent = (
         None
         if agent_id is None
@@ -49,12 +61,12 @@ async def _agent_source(db: AsyncSession, ctx: AuthContext, agent_id: UUID | Non
 async def source_for(db: AsyncSession, ctx: AuthContext) -> RecordSource:
     acting = _agent.get()
     if acting is not None:
-        return await _agent_source(db, ctx, acting[0])
+        return await agent_source(db, ctx, acting[0])
     if ctx.api_key_id is not None:
         key = await api_key_repo.get(db, ctx.api_key_id, organization_id=ctx.organization_id)
         if key is not None:
             if key.internal:
-                return await _agent_source(db, ctx, key.source_agent_id)
+                return await agent_source(db, ctx, key.source_agent_id)
             return RecordSource(kind="api", id=key.id, name=key.name)
         return RecordSource(kind="api", id=ctx.api_key_id, name="API")
     dispatch = workflow_context.active()
@@ -70,7 +82,13 @@ async def source_for(db: AsyncSession, ctx: AuthContext) -> RecordSource:
             kind="workflow", id=dispatch.workflow_id, name=workflow.name if workflow else "Workflow"
         )
     if ctx.user_id is not None:
-        return await person_source(db, ctx.user_id)
+        person = await person_source(db, ctx.user_id)
+        drafted = _drafted.get()
+        if drafted is None:
+            return person
+        return person.model_copy(
+            update={"drafted_by_id": drafted.id, "drafted_by_name": drafted.name}
+        )
     return SYSTEM_SOURCE
 
 

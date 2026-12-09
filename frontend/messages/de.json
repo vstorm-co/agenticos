@@ -9201,7 +9201,8 @@
           "restore": "Wiederherstellen",
           "restoreTitle": "Revision {revision} wiederherstellen?",
           "restoreDescription": "Jedes Feld kehrt zu seinem Stand in dieser Revision zurück. Die Wiederherstellung ist eine eigene Änderung, Sie können sie also hier ebenso rückgängig machen.",
-          "older": "Ältere Änderungen werden nicht angezeigt."
+          "older": "Ältere Änderungen werden nicht angezeigt.",
+          "draftedBy": "Entwurf von {agent}"
         },
         "comments": {
           "title": "Kommentare",
@@ -14291,7 +14292,8 @@
         "link": "Link",
         "linkedView": "Verknüpfte Tabellenansicht",
         "chart": "Diagramm aus einer Tabelle",
-        "mention": "Datensatz erwähnen"
+        "mention": "Datensatz erwähnen",
+        "agentDraft": "Einen Agenten hier schreiben lassen"
       },
       "write": "Schreiben",
       "preview": "Vorschau",
@@ -14446,6 +14448,22 @@
         "sumOf": "Summe von {column}",
         "chartTitle": "Titel (optional)",
         "insert": "Einfügen"
+      },
+      "draft": {
+        "title": "Einen Agenten hier schreiben lassen",
+        "note": "Der Agent liest diesen Datensatz und arbeitet in Ihrem Namen. Nichts wird gespeichert, bevor Sie seinen Vorschlag einfügen.",
+        "agent": "Agent",
+        "noAgents": "Kein veröffentlichter Agent, den Sie ausführen können.",
+        "instruction": "Was soll er schreiben?",
+        "instructionPlaceholder": "Fassen Sie die bisherigen Entscheidungen als Checkliste zusammen",
+        "ask": "Fragen",
+        "writing": "{agent} schreibt…",
+        "suggestion": "Vorschlag von {agent}",
+        "accept": "Einfügen",
+        "discard": "Verwerfen",
+        "again": "Erneut fragen",
+        "failed": "Der Agent konnte keinen Vorschlag schreiben.",
+        "empty": "Der Agent hat nichts zum Einfügen geliefert."
       }
     }
   },

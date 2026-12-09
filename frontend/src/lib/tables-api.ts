@@ -23,7 +23,9 @@ import type {
   RecordCommentList,
   RecordCommentUpdate,
   RecordCommentWrite,
+  RecordDraftRequest,
   RecordLinkedFrom,
+  RunRequestRead,
   RecordRead,
   RecordRevisionList,
   RecordSource,
@@ -245,6 +247,20 @@ export function deleteRecordComment(
   commentId: string,
 ): Promise<void> {
   return apiClient.delete<void>(`/tables/${tableId}/records/${recordId}/comments/${commentId}`);
+}
+
+/** Queue a run of an agent that drafts into the record's document. Writes nothing. */
+export function askForRecordDraft(
+  tableId: string,
+  recordId: string,
+  data: RecordDraftRequest,
+): Promise<RunRequestRead> {
+  return apiClient.post<RunRequestRead>(`/tables/${tableId}/records/${recordId}/drafts`, data);
+}
+
+/** Where a queued run is, and once finished, what it answered. */
+export function getRunRequest(requestId: string): Promise<RunRequestRead> {
+  return apiClient.get<RunRequestRead>(`/run-requests/${requestId}`);
 }
 
 export function getRecordLinkedFrom(tableId: string, recordId: string): Promise<RecordLinkedFrom> {

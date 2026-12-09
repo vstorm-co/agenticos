@@ -389,9 +389,17 @@ class RecordSource(_Schema):
     slug: str | None = None
     has_avatar: bool = False
     avatar_color: int | None = None
+    drafted_by_id: UUID | None = Field(
+        default=None,
+        description=(
+            "The agent whose suggestion a person accepted in this write, which is the "
+            "person's own; absent on every other write."
+        ),
+    )
+    drafted_by_name: str | None = Field(default=None, max_length=255)
 
     def stored(self) -> dict[str, str | int | bool | None]:
-        return {
+        stored: dict[str, str | int | bool | None] = {
             "kind": self.kind,
             "id": str(self.id) if self.id else None,
             "name": self.name,
@@ -399,6 +407,11 @@ class RecordSource(_Schema):
             "has_avatar": self.has_avatar,
             "avatar_color": self.avatar_color,
         }
+        # Only when there is one, so every other write's source reads as it always did.
+        if self.drafted_by_id is not None:
+            stored["drafted_by_id"] = str(self.drafted_by_id)
+            stored["drafted_by_name"] = self.drafted_by_name
+        return stored
 
 
 TableSort = Literal["name", "updated_at", "last_change"]
@@ -557,6 +570,27 @@ class RecordUpdate(_Request):
 
     expected_revision: int = Field(ge=1, description="The revision the caller last read")
     values: dict[CellKey, CellValue]
+    drafted_by_run_id: UUID | None = Field(
+        default=None,
+        description=(
+            "The caller's own agent run whose suggestion these values accept. The write "
+            "is the caller's, and its history names that run's agent as having drafted it."
+        ),
+    )
+
+
+MAX_DRAFT_INSTRUCTION = 2_000
+
+
+class RecordDraftRequest(_Request):
+    """Ask an agent to write into a record's document; nothing is saved until accepted."""
+
+    agent_id: UUID
+    instruction: str = Field(
+        min_length=1,
+        max_length=MAX_DRAFT_INSTRUCTION,
+        description="What to write, in the person's words.",
+    )
 
 
 class RecordUpsert(_Request):

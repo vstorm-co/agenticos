@@ -59,7 +59,9 @@ from app.api.deps import (
 from app.api.public_api import PUBLIC
 from app.api.routes.v1._path_convertors import ANYTEXT
 from app.api.routes.v1._table_responses import answer
+from app.core.config import settings
 from app.core.permissions import Perm
+from app.schemas.agent import RunRequestRead
 from app.schemas.virtual_table import (
     ErrorEnvelope,
     OperationKey,
@@ -72,6 +74,7 @@ from app.schemas.virtual_table import (
     RecordCount,
     RecordCountQuery,
     RecordCreate,
+    RecordDraftRequest,
     RecordExists,
     RecordExportQuery,
     RecordLinkedFrom,
@@ -623,6 +626,42 @@ async def list_record_comments(
 ) -> Any:
     """A record's comments, oldest first; a reply names its thread's first comment."""
     return await service.list_comments(ctx, table_id, record_id, skip=skip, limit=limit)
+
+
+_DRAFT_REFUSALS: dict[int | str, dict[str, Any]] = {
+    **_WRITE_REFUSALS,
+    403: {
+        "model": ErrorEnvelope,
+        "description": "The caller may not edit the table, or may not run the agent",
+    },
+}
+
+
+@router.post(
+    "/{table_id}/records/{record_id}/drafts",
+    response_model=RunRequestRead,
+    status_code=status.HTTP_202_ACCEPTED,
+    responses=_DRAFT_REFUSALS,
+    dependencies=[Depends(limit_table_write)],
+)
+async def ask_for_record_draft(
+    table_id: UUID,
+    record_id: UUID,
+    data: RecordDraftRequest,
+    service: VirtualTableSvc,
+    ctx: Auth,
+    response: Response,
+) -> Any:
+    """Ask an agent to write into the record's document, as the caller. Saves nothing.
+
+    The run is queued like `POST /agents/{agent_id}/run` with `Prefer: respond-async`,
+    in the caller's name and against their budget, with the record given to the agent
+    as data. Poll `Location` (`GET /api/v1/run-requests/{id}`) for the suggestion;
+    accepting it is an ordinary record update carrying `drafted_by_run_id`.
+    """
+    queued = await service.ask_for_draft(ctx, table_id, record_id, data)
+    response.headers["Location"] = f"{settings.API_V1_STR}/run-requests/{queued.id}"
+    return queued
 
 
 @router.post(

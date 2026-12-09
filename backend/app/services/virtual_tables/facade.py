@@ -1,6 +1,7 @@
 """The public face of Virtual Tables: one class, whatever surface calls it."""
 
 from app.services.virtual_tables.comments import CommentOperations
+from app.services.virtual_tables.drafts import DraftOperations
 from app.services.virtual_tables.linked import LinkedFromOperations
 from app.services.virtual_tables.media import MediaOperations
 from app.services.virtual_tables.records import RecordOperations
@@ -12,6 +13,7 @@ from app.services.virtual_tables.timeline import TimelineOperations
 class VirtualTableService(
     TableOperations,
     RevisionOperations,
+    DraftOperations,
     RecordOperations,
     CommentOperations,
     LinkedFromOperations,

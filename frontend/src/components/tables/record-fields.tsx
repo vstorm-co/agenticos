@@ -18,6 +18,7 @@ import type { RecordConflict } from "@/stores/table-view-store";
 import type { CellValue, ColumnDef, RecordRead } from "@/types/tables";
 import { ColumnTypeIcon } from "./column-type-icon";
 import { TableDirectiveFences } from "./directives/directive-fences";
+import { RecordDraftTarget } from "./directives/agent-draft";
 import { DocumentProperties } from "./document-properties";
 import { RecordCellEditor } from "./record-cell-editor";
 import { RecordConflictNow } from "./record-conflict-now";
@@ -68,9 +69,14 @@ export function useRecordEditing({
     openRef.current = open;
   }, [open]);
 
-  function commitField(targetRecord: RecordRead, columnId: string, value: CellValue) {
+  function commitField(
+    targetRecord: RecordRead,
+    columnId: string,
+    value: CellValue,
+    draftedByRunId?: string,
+  ) {
     const key = `${targetRecord.id}:${columnId}`;
-    commit(targetRecord, { [columnId]: value }, { inline: true }).then(
+    commit(targetRecord, { [columnId]: value }, { inline: true, draftedByRunId }).then(
       (updated) => {
         clearConflict(targetRecord.id, columnId);
         refuse(key, null);
@@ -197,87 +203,95 @@ export function RecordFieldList({
   const t = useTranslations("tables.sheet");
   const { comparison, conflicts, refused, commitField, reloadAndReapply, discardConflict } =
     editing;
+  const draftTarget = {
+    tableId,
+    recordId: record.id,
+    accept: (columnId: string, value: string, runId: string) =>
+      commitField(record, columnId, value, runId),
+  };
   const detailColumns = columns
     .filter((column) => !column.archived)
     .toSorted((a, b) => Number(a.type === "rich_text") - Number(b.type === "rich_text"));
   const documentIndex = detailColumns.findIndex((column) => column.type === "rich_text");
   return (
     <TableDirectiveFences recordId={record.id}>
-      {detailColumns.map((column, index) => {
-        // Keyed per record *and* field: two fields of the same record can
-        // each be mid-write, and one landing (or one refusing) must not
-        // touch the other's own pending value or banner.
-        const conflict = conflicts[record.id]?.[column.id];
-        const isConflicted = conflict !== undefined;
-        const value = isConflicted
-          ? (conflict.pendingValues[column.id] as CellValue)
-          : (record.values[column.id] ?? null);
-        return (
-          <Fragment key={column.id}>
-            {index === documentIndex && <DocumentProperties metadata={record} />}
-            <div
-              className={cn(
-                "space-y-2",
-                column.type === "rich_text"
-                  ? "border-t pt-6"
-                  : "grid gap-3 sm:grid-cols-[10rem_minmax(0,1fr)] sm:items-start",
-              )}
-            >
-              <Label htmlFor={`cell-${column.id}`} className="flex items-center gap-1.5">
-                <ColumnTypeIcon type={column.type} className="text-muted-foreground" />
-                {column.label}
-              </Label>
-              <RecordCellEditor
-                key={`${record.id}:${column.id}`}
-                tableId={tableId}
-                column={column}
-                metadata={record}
-                showDocumentMetadata={false}
-                value={value}
-                links={record.links?.[column.id]}
-                disabled={!canEdit}
-                error={refused[`${record.id}:${column.id}`]}
-                onChange={(next) => commitField(record, column.id, next)}
-              />
-              {isConflicted && (
-                <div className="bg-destructive/10 text-destructive space-y-1.5 rounded-md p-2 text-xs">
-                  <div className="flex items-center gap-1.5">
-                    <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
-                    <span>{t("conflict")}</span>
+      <RecordDraftTarget.Provider value={canEdit ? draftTarget : null}>
+        {detailColumns.map((column, index) => {
+          // Keyed per record *and* field: two fields of the same record can
+          // each be mid-write, and one landing (or one refusing) must not
+          // touch the other's own pending value or banner.
+          const conflict = conflicts[record.id]?.[column.id];
+          const isConflicted = conflict !== undefined;
+          const value = isConflicted
+            ? (conflict.pendingValues[column.id] as CellValue)
+            : (record.values[column.id] ?? null);
+          return (
+            <Fragment key={column.id}>
+              {index === documentIndex && <DocumentProperties metadata={record} />}
+              <div
+                className={cn(
+                  "space-y-2",
+                  column.type === "rich_text"
+                    ? "border-t pt-6"
+                    : "grid gap-3 sm:grid-cols-[10rem_minmax(0,1fr)] sm:items-start",
+                )}
+              >
+                <Label htmlFor={`cell-${column.id}`} className="flex items-center gap-1.5">
+                  <ColumnTypeIcon type={column.type} className="text-muted-foreground" />
+                  {column.label}
+                </Label>
+                <RecordCellEditor
+                  key={`${record.id}:${column.id}`}
+                  tableId={tableId}
+                  column={column}
+                  metadata={record}
+                  showDocumentMetadata={false}
+                  value={value}
+                  links={record.links?.[column.id]}
+                  disabled={!canEdit}
+                  error={refused[`${record.id}:${column.id}`]}
+                  onChange={(next) => commitField(record, column.id, next)}
+                />
+                {isConflicted && (
+                  <div className="bg-destructive/10 text-destructive space-y-1.5 rounded-md p-2 text-xs">
+                    <div className="flex items-center gap-1.5">
+                      <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
+                      <span>{t("conflict")}</span>
+                    </div>
+                    {comparison !== undefined && (
+                      <RecordConflictNow column={column} record={comparison} />
+                    )}
+                    <div className="flex gap-2">
+                      <Button
+                        type="button"
+                        variant="link"
+                        size="sm"
+                        className="h-auto p-0 text-xs"
+                        onClick={() => {
+                          const pending = conflict.pendingValues[column.id] as CellValue;
+                          void reloadAndReapply(record, column.id, pending);
+                        }}
+                      >
+                        {t("reloadAndReapply")}
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="link"
+                        size="sm"
+                        className="h-auto p-0 text-xs"
+                        onClick={() => void discardConflict(record, column.id)}
+                      >
+                        {t("discard")}
+                      </Button>
+                    </div>
                   </div>
-                  {comparison !== undefined && (
-                    <RecordConflictNow column={column} record={comparison} />
-                  )}
-                  <div className="flex gap-2">
-                    <Button
-                      type="button"
-                      variant="link"
-                      size="sm"
-                      className="h-auto p-0 text-xs"
-                      onClick={() => {
-                        const pending = conflict.pendingValues[column.id] as CellValue;
-                        void reloadAndReapply(record, column.id, pending);
-                      }}
-                    >
-                      {t("reloadAndReapply")}
-                    </Button>
-                    <Button
-                      type="button"
-                      variant="link"
-                      size="sm"
-                      className="h-auto p-0 text-xs"
-                      onClick={() => void discardConflict(record, column.id)}
-                    >
-                      {t("discard")}
-                    </Button>
-                  </div>
-                </div>
-              )}
-            </div>
-          </Fragment>
-        );
-      })}
-      {documentIndex < 0 && <DocumentProperties metadata={record} />}
+                )}
+              </div>
+            </Fragment>
+          );
+        })}
+        {documentIndex < 0 && <DocumentProperties metadata={record} />}
+      </RecordDraftTarget.Provider>
     </TableDirectiveFences>
   );
 }

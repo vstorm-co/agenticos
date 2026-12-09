@@ -4617,7 +4617,8 @@
           "restore": "Przywróć",
           "restoreTitle": "Przywrócić wersję {revision}?",
           "restoreDescription": "Każde pole wróci do stanu z tej wersji. Przywrócenie jest osobną zmianą, więc i je można stąd cofnąć.",
-          "older": "Starsze zmiany nie są pokazane."
+          "older": "Starsze zmiany nie są pokazane.",
+          "draftedBy": "szkic: {agent}"
         },
         "comments": {
           "title": "Komentarze",
@@ -15470,7 +15471,8 @@
         "link": "Link",
         "linkedView": "Widok połączonej tabeli",
         "chart": "Wykres z tabeli",
-        "mention": "Wspomnij rekord"
+        "mention": "Wspomnij rekord",
+        "agentDraft": "Poproś agenta o tekst"
       },
       "write": "Pisz",
       "preview": "Podgląd",
@@ -15625,6 +15627,22 @@
         "sumOf": "Suma {column}",
         "chartTitle": "Tytuł (opcjonalnie)",
         "insert": "Wstaw"
+      },
+      "draft": {
+        "title": "Poproś agenta o tekst",
+        "note": "Agent czyta ten rekord i działa w Twoim imieniu. Nic się nie zapisze, dopóki nie wstawisz jego propozycji.",
+        "agent": "Agent",
+        "noAgents": "Brak opublikowanego agenta, którego możesz uruchomić.",
+        "instruction": "Co ma napisać?",
+        "instructionPlaceholder": "Podsumuj dotychczasowe decyzje jako listę kontrolną",
+        "ask": "Poproś",
+        "writing": "{agent} pisze…",
+        "suggestion": "Propozycja od: {agent}",
+        "accept": "Wstaw",
+        "discard": "Odrzuć",
+        "again": "Poproś ponownie",
+        "failed": "Agent nie zdołał napisać propozycji.",
+        "empty": "Agent nie zwrócił nic do wstawienia."
       }
     }
   },

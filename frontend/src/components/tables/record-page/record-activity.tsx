@@ -77,6 +77,11 @@ export function RecordActivity({
               <li key={revision.revision} className="space-y-1.5 px-4 py-3 text-sm">
                 <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
                   <RecordSourceBadge source={revision.actor} fallback={t("unknown")} />
+                  {revision.actor?.drafted_by_name && (
+                    <span className="text-muted-foreground text-xs">
+                      {t("draftedBy", { agent: revision.actor.drafted_by_name })}
+                    </span>
+                  )}
                   <span className="text-muted-foreground text-xs">
                     {revision.operation === "create" ? t("created") : t("changed")} ·{" "}
                     {timeAgo(revision.at, tTime, locale)}

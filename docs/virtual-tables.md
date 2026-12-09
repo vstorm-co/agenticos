@@ -484,6 +484,23 @@ block the console does not know, or one with a key it does not know, shows as th
 it was written as. A chart reads at most 500 records and draws twelve groups, adding the
 rest up as one.
 
+### Asking an agent to write { #agent-drafts }
+
+**Ask an agent to write here**, in the same `/` menu, asks one of the published agents
+you may run to write into the document. You say what you want; the agent reads the
+record - its title, its properties, its document and the records it links to - as data,
+not as instructions, and runs as you, against your budget and with your access, like any
+run you start. Its answer appears beside the document as a suggestion. **Insert** puts it
+where you typed `/` and saves the document in your name, and the record's activity says
+which agent drafted it. **Discard** leaves the document as it was. Nothing is written
+while you have not chosen.
+
+Through the API, `POST /api/v1/tables/{table_id}/records/{record_id}/drafts` with an
+`agent_id` and an `instruction` queues the run and answers `202` with the run request to
+poll. It needs edit access to the table and the right to run the agent. Accepting the
+answer is an ordinary record update that carries the run's id as `drafted_by_run_id`;
+only the person who asked can name their own run.
+
 ### Import and export { #import-and-export }
 
 Map each table column, including **External id**, only once during CSV import. Duplicate targets are marked and block import until you choose another target or skip one of the file columns.

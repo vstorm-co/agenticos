@@ -1,5 +1,5 @@
 ---
-source_sha: "7eff36397f4c"
+source_sha: "e4972fff6f01"
 ---
 
 # Virtual Tables { #virtual-tables }
@@ -537,6 +537,25 @@ steht, aber weder ihren Namen noch ihre Zeilen. Ein Block, den die Konsole nicht
 oder einer mit einem unbekannten Schlüssel erscheint als der Code, als der er
 geschrieben wurde. Ein Diagramm liest höchstens 500 Datensätze und zeichnet zwölf
 Gruppen; den Rest fasst es zu einer zusammen.
+
+### Einen Agenten schreiben lassen { #agent-drafts }
+
+**Ask an agent to write here** im selben `/`-Menü bittet einen der veröffentlichten
+Agenten, die Sie ausführen dürfen, in das Dokument zu schreiben. Sie sagen, was Sie
+möchten; der Agent liest den Datensatz - Titel, Eigenschaften, Dokument und die
+verknüpften Datensätze - als Daten, nicht als Anweisungen, und läuft in Ihrem Namen, mit
+Ihrem Budget und Ihrem Zugriff, wie jeder Lauf, den Sie starten. Seine Antwort erscheint
+neben dem Dokument als Vorschlag. **Insert** setzt sie dort ein, wo Sie `/` getippt
+haben, und speichert das Dokument in Ihrem Namen; die Aktivität des Datensatzes nennt den
+Agenten, der den Entwurf schrieb. **Discard** lässt das Dokument, wie es war. Solange Sie
+nicht gewählt haben, wird nichts geschrieben.
+
+Über die API stellt `POST /api/v1/tables/{table_id}/records/{record_id}/drafts` mit
+`agent_id` und `instruction` den Lauf in die Warteschlange und antwortet mit `202` und der
+abzufragenden Laufanfrage. Dafür sind Bearbeitungsrechte an der Tabelle und das Recht,
+den Agenten auszuführen, nötig. Die Antwort zu übernehmen ist eine gewöhnliche
+Aktualisierung des Datensatzes mit der Lauf-ID in `drafted_by_run_id`; nur wer gefragt
+hat, kann den eigenen Lauf angeben.
 
 ### Import und Export { #import-and-export }
 

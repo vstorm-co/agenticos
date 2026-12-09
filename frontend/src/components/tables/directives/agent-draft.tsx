@@ -1,0 +1,197 @@
+"use client";
+
+import { createContext, useId, useState } from "react";
+import { useMutation, useQuery } from "@tanstack/react-query";
+import { useTranslations } from "next-intl";
+import { Loader2 } from "lucide-react";
+import { MarkdownContent } from "@/components/chat/markdown-content";
+import {
+  Button,
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  Label,
+  NativeSelect,
+  Textarea,
+} from "@/components/ui";
+import { useAgents } from "@/hooks/use-agents";
+import { getErrorMessage } from "@/lib/api-error";
+import { qk } from "@/lib/query-keys";
+import { askForRecordDraft, getRunRequest } from "@/lib/tables-api";
+import type { RunRequestRead } from "@/types/tables";
+
+const MAX_INSTRUCTION = 2000;
+const POLL_MS = 1500;
+const PENDING: ReadonlySet<RunRequestRead["status"]> = new Set(["queued", "running"]);
+
+/**
+ * The record whose document an agent may be asked to write into, and how a
+ * person's acceptance is written: provided only where the person may edit it.
+ */
+export interface RecordDraftTargetValue {
+  tableId: string;
+  recordId: string;
+  accept: (columnId: string, value: string, runId: string) => void;
+}
+
+export const RecordDraftTarget = createContext<RecordDraftTargetValue | null>(null);
+
+/**
+ * Ask an agent to write into a record's document, then insert or discard what it wrote.
+ *
+ * The run is the person's own, with the record given to the agent as data; its
+ * answer is shown here and nothing reaches the document until it is inserted.
+ */
+export function AgentDraftDialog({
+  tableId,
+  recordId,
+  onAccept,
+  onClose,
+}: {
+  tableId: string;
+  recordId: string;
+  onAccept: (markdown: string, runId: string) => void;
+  onClose: () => void;
+}) {
+  const t = useTranslations("tables.directives.draft");
+  const tErrors = useTranslations("errors");
+  const id = useId();
+  const { agents, isLoading } = useAgents();
+  const runnable = agents.filter(
+    (agent) => agent.status === "published" && (agent.kind ?? "agent") === "agent",
+  );
+  const [agentId, setAgentId] = useState("");
+  const [instruction, setInstruction] = useState("");
+  const [requestId, setRequestId] = useState<string | null>(null);
+  const chosen = runnable.find((agent) => agent.id === agentId) ?? runnable[0];
+  const ask = useMutation({
+    mutationFn: () =>
+      askForRecordDraft(tableId, recordId, {
+        agent_id: chosen?.id ?? "",
+        instruction: instruction.trim(),
+      }),
+    onSuccess: (queued) => setRequestId(queued.id),
+  });
+  const run = useQuery({
+    queryKey: qk.tables.draft(tableId, recordId, requestId ?? ""),
+    queryFn: () => getRunRequest(requestId ?? ""),
+    enabled: requestId !== null,
+    refetchInterval: (query) =>
+      query.state.data && !PENDING.has(query.state.data.status) ? false : POLL_MS,
+  });
+  const answer = run.data;
+  const pending = ask.isPending || (requestId !== null && (!answer || PENDING.has(answer.status)));
+  const output = answer?.status === "completed" ? answer.result?.output.trim() : undefined;
+  const ready = output !== undefined && output !== "" && answer?.result != null;
+  const failed =
+    ask.isError || run.isError || (answer !== undefined && !PENDING.has(answer.status) && !ready);
+  const problem = ask.isError
+    ? getErrorMessage(ask.error, tErrors)
+    : run.isError
+      ? getErrorMessage(run.error, tErrors)
+      : answer?.status === "completed"
+        ? t("empty")
+        : (answer?.error ?? t("failed"));
+  const again = () => {
+    setRequestId(null);
+    ask.reset();
+  };
+  return (
+    <Dialog open onOpenChange={(open) => !open && onClose()}>
+      <DialogContent className="sm:max-w-xl">
+        <DialogHeader>
+          <DialogTitle>{t("title")}</DialogTitle>
+          <DialogDescription>{t("note")}</DialogDescription>
+        </DialogHeader>
+        {ready && answer.result ? (
+          <section
+            aria-label={t("suggestion", { agent: chosen?.name ?? "" })}
+            className="space-y-2"
+          >
+            <p className="text-muted-foreground text-xs">
+              {t("suggestion", { agent: chosen?.name ?? "" })}
+            </p>
+            <div className="bg-muted/40 max-h-96 overflow-auto rounded-lg border px-4 py-3">
+              <MarkdownContent content={output} />
+            </div>
+          </section>
+        ) : pending ? (
+          <p role="status" className="text-muted-foreground flex items-center gap-2 py-6 text-sm">
+            <Loader2 className="size-4 animate-spin" aria-hidden />
+            {t("writing", { agent: chosen?.name ?? "" })}
+          </p>
+        ) : (
+          <div className="space-y-4">
+            <div className="space-y-1.5">
+              <Label htmlFor={`${id}-agent`}>{t("agent")}</Label>
+              {runnable.length || isLoading ? (
+                <NativeSelect
+                  id={`${id}-agent`}
+                  value={chosen?.id ?? ""}
+                  disabled={isLoading}
+                  onChange={(event) => setAgentId(event.target.value)}
+                >
+                  {runnable.map((agent) => (
+                    <option key={agent.id} value={agent.id}>
+                      {agent.name}
+                    </option>
+                  ))}
+                </NativeSelect>
+              ) : (
+                <p id={`${id}-agent`} className="text-muted-foreground text-sm">
+                  {t("noAgents")}
+                </p>
+              )}
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor={`${id}-instruction`}>{t("instruction")}</Label>
+              <Textarea
+                id={`${id}-instruction`}
+                value={instruction}
+                maxLength={MAX_INSTRUCTION}
+                rows={4}
+                placeholder={t("instructionPlaceholder")}
+                onChange={(event) => setInstruction(event.target.value)}
+              />
+            </div>
+            {failed && (
+              <p role="alert" className="text-destructive text-sm">
+                {problem}
+              </p>
+            )}
+          </div>
+        )}
+        <DialogFooter>
+          <Button variant="ghost" onClick={onClose}>
+            {t("discard")}
+          </Button>
+          {ready && answer.result ? (
+            <>
+              <Button variant="outline" onClick={again}>
+                {t("again")}
+              </Button>
+              <Button onClick={() => answer.result && onAccept(output, answer.result.run_id)}>
+                {t("accept")}
+              </Button>
+            </>
+          ) : (
+            !pending && (
+              <Button
+                disabled={!chosen || !instruction.trim()}
+                onClick={() => {
+                  if (failed) again();
+                  ask.mutate();
+                }}
+              >
+                {t("ask")}
+              </Button>
+            )
+          )}
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}

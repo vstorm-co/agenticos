@@ -257,3 +257,91 @@ describe("the / menu's live blocks", () => {
     );
   });
 });
+
+describe("asking an agent to write into a record", () => {
+  const draftTarget = { tableId: HOST, recordId: "r1", onAccept: vi.fn() };
+  function Editor({ draft }: { draft?: typeof draftTarget }) {
+    const [value, setValue] = useState("Intro\n");
+    return (
+      <>
+        <MarkdownInput
+          id="doc"
+          aria-label="Document"
+          tableId={HOST}
+          draft={draft}
+          value={value}
+          onValueChange={setValue}
+          onImageInserted={setValue}
+        />
+        <output data-testid="value">{value}</output>
+      </>
+    );
+  }
+
+  function answering(run: Record<string, unknown>) {
+    vi.mocked(apiClient.get).mockImplementation(((url: string) => {
+      if (url === "/agents")
+        return Promise.resolve({
+          items: [
+            { id: "a1", name: "Scout", status: "published", kind: "agent" },
+            { id: "a2", name: "Unpublished", status: "draft", kind: "agent" },
+            { id: "a3", name: "Judge", status: "published", kind: "eval_judge" },
+          ],
+          total: 3,
+        });
+      if (url === "/run-requests/q1") return Promise.resolve({ id: "q1", ...run });
+      return Promise.reject(new Error(`unexpected GET ${url}`));
+    }) as never);
+    vi.mocked(apiClient.post).mockResolvedValue({ id: "q1", status: "queued" });
+  }
+
+  it("is offered only where a record is being edited", async () => {
+    render(<Editor />, { wrapper });
+    await userEvent.type(screen.getByRole("textbox", { name: "Document" }), "/ask");
+    expect(screen.queryByRole("button", { name: "Ask an agent to write here" })).toBeNull();
+  });
+
+  it("shows the agent's suggestion and inserts it only when accepted, naming the run", async () => {
+    answering({
+      status: "completed",
+      result: { run_id: "run1", output: "- [ ] Call Acme\n", status: "completed" },
+    });
+    render(<Editor draft={draftTarget} />, { wrapper });
+    const textbox = screen.getByRole("textbox", { name: "Document" });
+    await userEvent.type(textbox, "{End}/ask");
+    await userEvent.click(screen.getByRole("button", { name: "Ask an agent to write here" }));
+    const agent = await screen.findByLabelText("Agent");
+    await waitFor(() =>
+      expect([...agent.querySelectorAll("option")].map((option) => option.textContent)).toEqual([
+        "Scout",
+      ]),
+    );
+    await userEvent.type(screen.getByLabelText("What should it write?"), "Next steps");
+    await userEvent.click(screen.getByRole("button", { name: "Ask" }));
+    expect(apiClient.post).toHaveBeenCalledWith(`/tables/${HOST}/records/r1/drafts`, {
+      agent_id: "a1",
+      instruction: "Next steps",
+    });
+    expect(await screen.findByText("Call Acme")).toBeInTheDocument();
+    expect(screen.getByTestId("value").textContent).toBe("Intro\n/ask");
+    await userEvent.click(screen.getByRole("button", { name: "Insert" }));
+    await waitFor(() =>
+      expect(screen.getByTestId("value").textContent).toBe("Intro\n- [ ] Call Acme\n"),
+    );
+    expect(draftTarget.onAccept).toHaveBeenCalledWith("Intro\n- [ ] Call Acme\n", "run1");
+  });
+
+  it("says why a run failed and lets the person ask again", async () => {
+    answering({ status: "failed", error: "The budget is spent" });
+    render(<Editor draft={draftTarget} />, { wrapper });
+    await userEvent.type(screen.getByRole("textbox", { name: "Document" }), "{End}/ask");
+    await userEvent.click(screen.getByRole("button", { name: "Ask an agent to write here" }));
+    await userEvent.type(await screen.findByLabelText("What should it write?"), "Go");
+    await userEvent.click(screen.getByRole("button", { name: "Ask" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("The budget is spent");
+    expect(screen.getByRole("button", { name: "Ask" })).toBeEnabled();
+    await userEvent.click(screen.getByRole("button", { name: "Discard" }));
+    expect(screen.getByTestId("value").textContent).toBe("Intro\n/ask");
+    expect(draftTarget.onAccept).not.toHaveBeenCalled();
+  });
+});

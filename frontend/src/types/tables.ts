@@ -395,6 +395,9 @@ export interface RecordSource {
   slug?: string | null;
   has_avatar?: boolean;
   avatar_color?: number | null;
+  /** The agent whose suggestion the person accepted in this write, which is still theirs. */
+  drafted_by_id?: string | null;
+  drafted_by_name?: string | null;
 }
 
 export interface RecordRead {
@@ -438,6 +441,25 @@ export interface RecordCreate {
 export interface RecordUpdate {
   expected_revision: number;
   values: Record<string, CellValue>;
+  /** The caller's own agent run whose suggestion these values accept. */
+  drafted_by_run_id?: string;
+}
+
+/** Ask an agent to write into a record's document. Mirrors `RecordDraftRequest`. */
+export interface RecordDraftRequest {
+  agent_id: string;
+  instruction: string;
+}
+
+/** An asynchronous agent run, as `GET /run-requests/{id}` answers it. Mirrors `RunRequestRead`. */
+export interface RunRequestRead {
+  id: string;
+  status: "queued" | "running" | "completed" | "failed" | "cancelled" | "steered";
+  conversation_id: string;
+  created_at: string;
+  finished_at?: string | null;
+  error?: string | null;
+  result?: { run_id: string; output: string; status: string } | null;
 }
 
 export type ViewKind = "table" | "kanban" | "list" | "calendar" | "timeline";

@@ -2397,7 +2397,8 @@
         "link": "Bağlantı",
         "linkedView": "Bağlı tablo görünümü",
         "chart": "Tablodan grafik",
-        "mention": "Bir kayıttan bahset"
+        "mention": "Bir kayıttan bahset",
+        "agentDraft": "Buraya bir ajana yazdır"
       },
       "write": "Yaz",
       "preview": "Önizle",
@@ -2486,6 +2487,22 @@
         "sumOf": "{column} toplamı",
         "chartTitle": "Başlık (isteğe bağlı)",
         "insert": "Ekle"
+      },
+      "draft": {
+        "title": "Buraya bir ajana yazdır",
+        "note": "Ajan bu kaydı okur ve sizin adınıza çalışır. Önerisini eklemeden hiçbir şey kaydedilmez.",
+        "agent": "Ajan",
+        "noAgents": "Çalıştırabileceğiniz yayımlanmış ajan yok.",
+        "instruction": "Ne yazmalı?",
+        "instructionPlaceholder": "Şimdiye kadarki kararları bir kontrol listesi olarak özetle",
+        "ask": "Sor",
+        "writing": "{agent} yazıyor…",
+        "suggestion": "{agent} önerisi",
+        "accept": "Ekle",
+        "discard": "At",
+        "again": "Yeniden sor",
+        "failed": "Ajan bir öneri yazamadı.",
+        "empty": "Ajan eklenecek bir şey döndürmedi."
       }
     }
   },
@@ -4179,7 +4196,8 @@
           "restore": "Geri yükle",
           "restoreTitle": "{revision}. revizyon geri yüklensin mi?",
           "restoreDescription": "Her alan bu revizyondaki hâline döner. Geri yükleme kendi başına bir değişikliktir, bu yüzden onu da buradan geri alabilirsiniz.",
-          "older": "Daha eski değişiklikler gösterilmez."
+          "older": "Daha eski değişiklikler gösterilmez.",
+          "draftedBy": "taslak: {agent}"
         },
         "comments": {
           "title": "Yorumlar",

@@ -1,5 +1,5 @@
 ---
-source_sha: "7eff36397f4c"
+source_sha: "e4972fff6f01"
 ---
 
 # Virtual Tables { #virtual-tables }
@@ -502,6 +502,23 @@ otwarta. Ktoś, kto nie może otworzyć tabeli, widzi, że jest tam tabela, ale 
 nazwę ani wiersze. Blok, którego konsola nie zna, albo blok z nieznanym kluczem pokazuje
 się jako kod, którym go zapisano. Wykres czyta najwyżej 500 rekordów i rysuje dwanaście
 grup, sumując resztę w jedną.
+
+### Prośba do agenta o tekst { #agent-drafts }
+
+**Ask an agent to write here** w tym samym menu `/` prosi jednego z opublikowanych
+agentów, których możesz uruchomić, o tekst do dokumentu. Mówisz, czego chcesz; agent
+czyta rekord - tytuł, właściwości, dokument i rekordy, do których linkuje - jako dane,
+nie polecenia, i działa w Twoim imieniu, z Twoim budżetem i dostępem, jak każde
+uruchomienie, które zaczynasz. Jego odpowiedź pojawia się obok dokumentu jako propozycja.
+**Insert** wstawia ją tam, gdzie wpisano `/`, i zapisuje dokument w Twoim imieniu, a
+aktywność rekordu mówi, który agent przygotował szkic. **Discard** zostawia dokument bez
+zmian. Dopóki nie wybierzesz, nic nie jest zapisywane.
+
+Przez API `POST /api/v1/tables/{table_id}/records/{record_id}/drafts` z `agent_id` i
+`instruction` kolejkuje uruchomienie i odpowiada `202` z żądaniem do odpytywania.
+Wymaga prawa edycji tabeli i prawa do uruchomienia agenta. Przyjęcie odpowiedzi to
+zwykła aktualizacja rekordu z identyfikatorem uruchomienia w `drafted_by_run_id`; tylko
+osoba, która prosiła, może wskazać swoje uruchomienie.
 
 ### Import i eksport { #import-and-export }
 

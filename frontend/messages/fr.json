@@ -9443,7 +9443,8 @@
           "restore": "Restaurer",
           "restoreTitle": "Restaurer la révision {revision} ?",
           "restoreDescription": "Chaque champ revient à son état de cette révision. La restauration est une modification à part entière : vous pouvez aussi l’annuler d’ici.",
-          "older": "Les modifications plus anciennes ne sont pas affichées."
+          "older": "Les modifications plus anciennes ne sont pas affichées.",
+          "draftedBy": "rédigé par {agent}"
         },
         "comments": {
           "title": "Commentaires",
@@ -13973,7 +13974,8 @@
         "link": "Lien",
         "linkedView": "Vue liée d’une table",
         "chart": "Graphique d’une table",
-        "mention": "Mentionner un enregistrement"
+        "mention": "Mentionner un enregistrement",
+        "agentDraft": "Demander à un agent d'écrire ici"
       },
       "write": "Écrire",
       "preview": "Aperçu",
@@ -14128,6 +14130,22 @@
         "sumOf": "Somme de {column}",
         "chartTitle": "Titre (facultatif)",
         "insert": "Insérer"
+      },
+      "draft": {
+        "title": "Demander à un agent d'écrire ici",
+        "note": "L'agent lit cet enregistrement et agit en votre nom. Rien n'est enregistré tant que vous n'insérez pas sa suggestion.",
+        "agent": "Agent",
+        "noAgents": "Aucun agent publié que vous pouvez exécuter.",
+        "instruction": "Que doit-il écrire ?",
+        "instructionPlaceholder": "Résumez les décisions prises sous forme de liste de contrôle",
+        "ask": "Demander",
+        "writing": "{agent} écrit…",
+        "suggestion": "Suggestion de {agent}",
+        "accept": "Insérer",
+        "discard": "Ignorer",
+        "again": "Redemander",
+        "failed": "L'agent n'a pas pu rédiger de suggestion.",
+        "empty": "L'agent n'a rien renvoyé à insérer."
       }
     }
   },

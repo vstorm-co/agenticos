@@ -9894,7 +9894,8 @@
           "restore": "Restaurar",
           "restoreTitle": "Restaurar a revisão {revision}?",
           "restoreDescription": "Cada campo volta a como estava nesta revisão. A restauração é uma alteração própria, então você também pode desfazê-la daqui.",
-          "older": "Alterações mais antigas não são mostradas."
+          "older": "Alterações mais antigas não são mostradas.",
+          "draftedBy": "rascunho de {agent}"
         },
         "comments": {
           "title": "Comentários",
@@ -14569,7 +14570,8 @@
         "link": "Link",
         "linkedView": "Visualização vinculada de uma tabela",
         "chart": "Gráfico de uma tabela",
-        "mention": "Mencionar um registro"
+        "mention": "Mencionar um registro",
+        "agentDraft": "Pedir a um agente para escrever aqui"
       },
       "write": "Escrever",
       "preview": "Pré-visualizar",
@@ -14724,6 +14726,22 @@
         "sumOf": "Soma de {column}",
         "chartTitle": "Título (opcional)",
         "insert": "Inserir"
+      },
+      "draft": {
+        "title": "Pedir a um agente para escrever aqui",
+        "note": "O agente lê este registro e trabalha em seu nome. Nada é salvo até você inserir a sugestão.",
+        "agent": "Agente",
+        "noAgents": "Nenhum agente publicado que você possa executar.",
+        "instruction": "O que ele deve escrever?",
+        "instructionPlaceholder": "Resuma as decisões até agora como uma checklist",
+        "ask": "Pedir",
+        "writing": "{agent} está escrevendo…",
+        "suggestion": "Sugestão de {agent}",
+        "accept": "Inserir",
+        "discard": "Descartar",
+        "again": "Pedir de novo",
+        "failed": "O agente não conseguiu escrever uma sugestão.",
+        "empty": "O agente não retornou nada para inserir."
       }
     }
   },

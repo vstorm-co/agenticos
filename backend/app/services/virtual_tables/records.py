@@ -36,6 +36,7 @@ from app.core.audit import current_impersonator
 from app.core.exceptions import (
     AlreadyExistsError,
     AppException,
+    BadRequestError,
     ConcurrentChangeError,
     ExportTooLargeError,
     NotFoundError,
@@ -45,7 +46,7 @@ from app.core.field_errors import field_problems
 from app.core.permissions import AuthContext, Perm
 from app.db.locks import LockScope, try_hold_name
 from app.db.models.virtual_table import VirtualTable, VirtualTableRecord
-from app.repositories import virtual_table_repo
+from app.repositories import agent_run_repo, virtual_table_repo
 from app.repositories import virtual_table_trigger as trigger_repo
 from app.repositories.virtual_table import FilterClause, SearchClause, SortClause
 from app.schemas.virtual_table import (
@@ -67,6 +68,7 @@ from app.schemas.virtual_table import (
     RecordQuery,
     RecordRead,
     RecordSort,
+    RecordSource,
     RecordUpdate,
     RecordUpsert,
 )
@@ -94,7 +96,7 @@ from app.services.virtual_tables.exceptions import (
 from app.services.virtual_tables.media import PictureCopies, place_pictures
 from app.services.virtual_tables.principals import principal_problems
 from app.services.virtual_tables.receipts import DeleteOutcome, WriteOutcome, run_once
-from app.services.virtual_tables.record_sources import source_for
+from app.services.virtual_tables.record_sources import agent_source, drafted_by, source_for
 from app.services.virtual_tables.types import (
     COLUMN_TYPES,
     COMPUTED_TYPES,
@@ -1149,13 +1151,32 @@ class RecordOperations(Operations):
         An update that leaves every cell as it is changes nothing: the revision stays, no
         history row or receipt is written, and the current record is returned.
 
+        With `drafted_by_run_id` the values accept what an agent suggested in one of the
+        caller's own runs: the write is the caller's, and its source names that agent.
+
         Raises:
             RevisionConflictError: Someone changed the record since it was read.
-            NotFoundError: There is no such record.
+            NotFoundError: There is no such record, or no such run of the caller's.
+            BadRequestError: A draft is accepted by something other than a person.
         """
-        return await self._update(
-            ctx, table_id, record_id, data.values, data.expected_revision, operation_key
-        )
+        if data.drafted_by_run_id is None:
+            return await self._update(
+                ctx, table_id, record_id, data.values, data.expected_revision, operation_key
+            )
+        with drafted_by(await self._drafting_agent(ctx, data.drafted_by_run_id)):
+            return await self._update(
+                ctx, table_id, record_id, data.values, data.expected_revision, operation_key
+            )
+
+    async def _drafting_agent(self, ctx: AuthContext, run_id: UUID) -> RecordSource:
+        """The agent of the caller's own run whose suggestion they are accepting."""
+        if ctx.user_id is None or ctx.api_key_id is not None:
+            raise BadRequestError(message="Only a person accepts an agent's draft")
+        run = await agent_run_repo.get_run(self.db, run_id, organization_id=ctx.organization_id)
+        # Someone else's run is no more found than a run that does not exist.
+        if run is None or run.user_id != ctx.user_id:
+            raise NotFoundError(message="Run not found", details={"run_id": run_id})
+        return await agent_source(self.db, ctx, run.agent_id)
 
     async def update_record_cells(
         self,

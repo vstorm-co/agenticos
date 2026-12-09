@@ -10010,7 +10010,8 @@
           "restore": "Restore",
           "restoreTitle": "Restore revision {revision}?",
           "restoreDescription": "Every field goes back to how it was at this revision. The restore is a new change of its own, so it can be undone from here too.",
-          "older": "Older changes are not shown."
+          "older": "Older changes are not shown.",
+          "draftedBy": "drafted by {agent}"
         },
         "comments": {
           "title": "Comments",
@@ -14685,7 +14686,8 @@
         "link": "Link",
         "linkedView": "Linked view of a table",
         "chart": "Chart from a table",
-        "mention": "Mention a record"
+        "mention": "Mention a record",
+        "agentDraft": "Ask an agent to write here"
       },
       "write": "Write",
       "preview": "Preview",
@@ -14840,6 +14842,22 @@
         "sumOf": "Sum of {column}",
         "chartTitle": "Title (optional)",
         "insert": "Insert"
+      },
+      "draft": {
+        "title": "Ask an agent to write here",
+        "note": "The agent reads this record and works as you. Nothing is saved until you insert its suggestion.",
+        "agent": "Agent",
+        "noAgents": "No published agent you can run.",
+        "instruction": "What should it write?",
+        "instructionPlaceholder": "Summarise the decisions so far as a checklist",
+        "ask": "Ask",
+        "writing": "{agent} is writing…",
+        "suggestion": "Suggestion from {agent}",
+        "accept": "Insert",
+        "discard": "Discard",
+        "again": "Ask again",
+        "failed": "The agent could not write a suggestion.",
+        "empty": "The agent answered with nothing to insert."
       }
     }
   },
