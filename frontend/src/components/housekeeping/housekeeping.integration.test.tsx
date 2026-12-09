@@ -993,7 +993,11 @@ describe("the planned pause notice", () => {
     vi.mocked(apiClient.post).mockResolvedValueOnce({});
     render(<PlannedPauseNotice pause={pause} />, { wrapper });
 
-    expect(screen.getByText("Housekeeping will pause this on Dec 8, 2026.")).toBeVisible();
+    expect(
+      screen.getByText(
+        "Housekeeping will pause this on Dec 8, 2026. Keep it to stop this; Remind me later doesn't.",
+      ),
+    ).toBeVisible();
     expect(screen.queryByRole("button", { name: "Pause now" })).toBeNull();
     await userEvent.click(screen.getByRole("button", { name: "Keep it…" }));
     await userEvent.click(await screen.findByRole("button", { name: "Keep" }));

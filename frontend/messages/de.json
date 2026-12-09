@@ -11061,7 +11061,8 @@
         "agent_expensive_model": "Selten genutzter Agent auf einem der teuersten Modelle",
         "auto_pause": "Ungelesene Routinen und nicht durchsuchte Synchronisierungen automatisch pausieren"
       },
-      "autoPauseHint": "Aus, bis es eingeschaltet wird. Hat niemand die Ergebnisse einer Routine gelesen oder eine Wissensdatenbank durchsucht, bis ihr Schwellenwert erreicht ist, wird die verantwortliche Person gewarnt und eine Woche später pausiert, sofern niemand sie vorher behält oder nutzt. Das Aufräumen archiviert oder löscht nie etwas, und der normale Schalter setzt sie fort."
+      "autoPauseHint": "Aus, bis es eingeschaltet wird. Hat niemand die Ergebnisse einer Routine gelesen oder eine Wissensdatenbank durchsucht, bis ihr Schwellenwert erreicht ist, wird die verantwortliche Person gewarnt und eine Woche später pausiert, sofern niemand sie vorher behält oder nutzt. Das Aufräumen archiviert oder löscht nie etwas, und der normale Schalter setzt sie fort.",
+      "keyAutoRevokeHint": "Aus, bis es eingeschaltet wird. Ein widerrufener Schlüssel kann nicht wiederhergestellt werden. Behalten verhindert das; Später erinnern nicht."
     },
     "routineTrust": "Routinen dürfen ihrem Agenten vertrauen",
     "routineTrustDescription": "Ob eine Routine künftige Tools und Quellen ihres Agenten nutzen darf, ohne dass ihr Ersteller sie erneut prüft.",
@@ -12475,7 +12476,7 @@
       "mentioned": "{by} hat Sie in {titled, select, yes {„{title}“} other {einer Unterhaltung}} erwähnt.",
       "mcpServerDown": "Der MCP-Server {server} antwortet nicht mehr. Daran gebundene Agents laufen ohne seine Tools, bis er wieder da ist.",
       "mcpServerRecovered": "Der MCP-Server {server} antwortet wieder.",
-      "housekeepingPausePlanned": "{kind, select, routine {Das Aufräumen pausiert die Routine „{name}“ am {day}: Niemand hat ihre Ergebnisse seit {days, plural, one {# Tag} other {# Tagen}} gelesen.} other {Das Aufräumen pausiert die geplanten Synchronisierungen von „{name}“ am {day}: Niemand hat sie seit {days, plural, one {# Tag} other {# Tagen}} durchsucht.}}",
+      "housekeepingPausePlanned": "{kind, select, routine {Das Aufräumen pausiert die Routine „{name}“ am {day}: Niemand hat ihre Ergebnisse seit {days, plural, one {# Tag} other {# Tagen}} gelesen. Behalten verhindert das; Später erinnern nicht.} other {Das Aufräumen pausiert die geplanten Synchronisierungen von „{name}“ am {day}: Niemand hat sie seit {days, plural, one {# Tag} other {# Tagen}} durchsucht. Behalten verhindert das; Später erinnern nicht.}}",
       "housekeepingDigest": "Aufräumen: {count, plural, one {# Element} other {# Elemente}} zu prüfen in {org}{priced, select, yes {, etwa {saving} pro Monat} other {}}.",
       "housekeepingDigestOrg": "Aufräumen: {count, plural, one {# Element} other {# Elemente}} in der ganzen Organisation {org} anzusehen{priced, select, yes {, etwa {saving} pro Monat} other {}}.",
       "verdict": {
@@ -12529,7 +12530,7 @@
       },
       "routineMovedWithAgent": "{moved, select, restored {{actor} hat den Agent {agent} wiederhergestellt; {routine} ist zurück, pausiert.} other {{actor} hat den Agent {agent} archiviert; {routine} wurde mit archiviert.}}",
       "routineAccessExpanded": "{named, select, yes {{routine}} other {Ihre Routine}} vertraut ihrem Agenten und erreicht jetzt auch: {sources}",
-      "apiKeyRevocationWarning": "Ihr API-Schlüssel „{key}“ wurde seit {days, plural, one {# Tag} other {# Tagen}} nicht verwendet und wird am {date} widerrufen. Behalten Sie ihn, wenn er noch gebraucht wird.",
+      "apiKeyRevocationWarning": "Ihr API-Schlüssel „{key}“ wurde seit {days, plural, one {# Tag} other {# Tagen}} nicht verwendet und wird am {date} widerrufen. Ein widerrufener Schlüssel kann nicht wiederhergestellt werden. Behalten verhindert das; Später erinnern nicht.",
       "apiKeyRevoked": "Ihr API-Schlüssel „{key}“ wurde nach {days, plural, one {# Tag} other {# Tagen}} ohne Nutzung widerrufen."
     },
     "needsAttention": "Aufmerksamkeit erforderlich",
@@ -30337,7 +30338,7 @@
       "agentsAndModelsToReview": "{count, plural, one {# Agent oder Modell} other {# Agents und Modelle}} zu prüfen seit {since}"
     },
     "autoPause": {
-      "planned": "Das Aufräumen pausiert dies am {date}.",
+      "planned": "Das Aufräumen pausiert dies am {date}. Behalten verhindert das; Später erinnern nicht.",
       "pauseNow": "Jetzt pausieren",
       "pausedBy": "Vom Aufräumen pausiert am {date}"
     }

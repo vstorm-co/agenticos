@@ -11261,7 +11261,8 @@
         "agent_expensive_model": "Rarely used agent on one of the costliest models",
         "auto_pause": "Pause unread routines and unsearched syncs automatically"
       },
-      "autoPauseHint": "Off unless switched on. When nobody has read a routine's output, or searched a knowledge base, for its threshold, whoever answers for it is warned and it is paused a week later, unless somebody keeps it or uses it first. Housekeeping never archives or deletes anything, and the ordinary switch resumes it."
+      "autoPauseHint": "Off unless switched on. When nobody has read a routine's output, or searched a knowledge base, for its threshold, whoever answers for it is warned and it is paused a week later, unless somebody keeps it or uses it first. Housekeeping never archives or deletes anything, and the ordinary switch resumes it.",
+      "keyAutoRevokeHint": "Off unless switched on. A revoked key cannot be restored. Keep it to stop this; Remind me later doesn't."
     },
     "routineTrust": "Routines may trust their agent",
     "routineTrustDescription": "Whether a routine may use its agent's future tools and sources without its creator reviewing them again.",
@@ -12863,7 +12864,7 @@
       "mentioned": "{by} mentioned you in {titled, select, yes {“{title}”} other {a conversation}}.",
       "mcpServerDown": "The MCP server {server} stopped answering. Agents bound to it run without its tools until it is back.",
       "mcpServerRecovered": "The MCP server {server} is answering again.",
-      "housekeepingPausePlanned": "{kind, select, routine {Housekeeping will pause the routine “{name}” on {day}: nobody has read its output for {days, plural, one {# day} other {# days}}.} other {Housekeeping will pause the scheduled syncs of “{name}” on {day}: nobody has searched it for {days, plural, one {# day} other {# days}}.}}",
+      "housekeepingPausePlanned": "{kind, select, routine {Housekeeping will pause the routine “{name}” on {day}: nobody has read its output for {days, plural, one {# day} other {# days}}. Keep it to stop this; Remind me later doesn't.} other {Housekeeping will pause the scheduled syncs of “{name}” on {day}: nobody has searched it for {days, plural, one {# day} other {# days}}. Keep it to stop this; Remind me later doesn't.}}",
       "housekeepingDigest": "Housekeeping: {count, plural, one {# thing} other {# things}} to review in {org}{priced, select, yes {, about {saving} a month} other {}}.",
       "housekeepingDigestOrg": "Housekeeping: {count, plural, one {# thing} other {# things}} to look at across {org}{priced, select, yes {, about {saving} a month} other {}}.",
       "verdict": {
@@ -12917,7 +12918,7 @@
       },
       "routineMovedWithAgent": "{moved, select, restored {{actor} restored the agent {agent}; {routine} is back, paused.} other {{actor} archived the agent {agent}; {routine} was archived with it.}}",
       "routineAccessExpanded": "{named, select, yes {{routine}} other {Your routine}} trusts its agent and now also reaches: {sources}",
-      "apiKeyRevocationWarning": "Your API key “{key}” has not been used for {days, plural, one {# day} other {# days}} and will be revoked on {date}. Keep it if it is still needed.",
+      "apiKeyRevocationWarning": "Your API key “{key}” has not been used for {days, plural, one {# day} other {# days}} and will be revoked on {date}. A revoked key cannot be restored. Keep it to stop this; Remind me later doesn't.",
       "apiKeyRevoked": "Your API key “{key}” was revoked after {days, plural, one {# day} other {# days}} unused."
     },
     "needsAttention": "Needs attention",
@@ -30951,7 +30952,7 @@
       "agentsAndModelsToReview": "{count, plural, one {# agent or model} other {# agents and models}} to review since {since}"
     },
     "autoPause": {
-      "planned": "Housekeeping will pause this on {date}.",
+      "planned": "Housekeeping will pause this on {date}. Keep it to stop this; Remind me later doesn't.",
       "pauseNow": "Pause now",
       "pausedBy": "Paused by housekeeping on {date}"
     }

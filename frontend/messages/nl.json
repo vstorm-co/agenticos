@@ -11145,7 +11145,8 @@
         "agent_expensive_model": "Weinig gebruikte agent op een van de duurste modellen",
         "auto_pause": "Ongelezen routines en niet-doorzochte synchronisaties automatisch pauzeren"
       },
-      "autoPauseHint": "Uit tot iemand het aanzet. Als niemand de uitvoer van een routine heeft gelezen, of een kennisbank heeft doorzocht, gedurende de drempel, krijgt de verantwoordelijke een waarschuwing en wordt het een week later gepauzeerd, tenzij iemand het eerst behoudt of gebruikt. Opruimen archiveert of verwijdert nooit iets, en de gewone schakelaar hervat het."
+      "autoPauseHint": "Uit tot iemand het aanzet. Als niemand de uitvoer van een routine heeft gelezen, of een kennisbank heeft doorzocht, gedurende de drempel, krijgt de verantwoordelijke een waarschuwing en wordt het een week later gepauzeerd, tenzij iemand het eerst behoudt of gebruikt. Opruimen archiveert of verwijdert nooit iets, en de gewone schakelaar hervat het.",
+      "keyAutoRevokeHint": "Uit tot iemand het aanzet. Een ingetrokken sleutel kan niet worden hersteld. Behouden voorkomt dit; Herinner me later niet."
     },
     "routineTrust": "Routines mogen hun agent vertrouwen",
     "routineTrustDescription": "Of een routine toekomstige tools en bronnen van haar agent mag gebruiken zonder dat haar maker ze opnieuw controleert.",
@@ -12747,7 +12748,7 @@
       "mentioned": "{by} noemde je in {titled, select, yes {‘{title}’} other {een gesprek}}.",
       "mcpServerDown": "De MCP-server {server} antwoordt niet meer. Agents die eraan zijn gekoppeld, draaien zonder zijn tools tot hij terug is.",
       "mcpServerRecovered": "De MCP-server {server} antwoordt weer.",
-      "housekeepingPausePlanned": "{kind, select, routine {Opruimen pauzeert de routine ‘{name}’ op {day}: niemand heeft de uitvoer gelezen in {days, plural, one {# dag} other {# dagen}}.} other {Opruimen pauzeert de geplande synchronisaties van ‘{name}’ op {day}: niemand heeft hem doorzocht in {days, plural, one {# dag} other {# dagen}}.}}",
+      "housekeepingPausePlanned": "{kind, select, routine {Opruimen pauzeert de routine ‘{name}’ op {day}: niemand heeft de uitvoer gelezen in {days, plural, one {# dag} other {# dagen}}. Behouden voorkomt dit; Herinner me later niet.} other {Opruimen pauzeert de geplande synchronisaties van ‘{name}’ op {day}: niemand heeft hem doorzocht in {days, plural, one {# dag} other {# dagen}}. Behouden voorkomt dit; Herinner me later niet.}}",
       "housekeepingDigest": "Opruimen: {count, plural, one {# item} other {# items}} om te bekijken in {org}{priced, select, yes {, ongeveer {saving} per maand} other {}}.",
       "housekeepingDigestOrg": "Opruimen: {count, plural, one {# item} other {# items}} om naar te kijken in heel {org}{priced, select, yes {, ongeveer {saving} per maand} other {}}.",
       "verdict": {
@@ -12801,7 +12802,7 @@
       },
       "routineMovedWithAgent": "{moved, select, restored {{actor} heeft de agent {agent} hersteld; {routine} is terug, gepauzeerd.} other {{actor} heeft de agent {agent} gearchiveerd; {routine} is mee gearchiveerd.}}",
       "routineAccessExpanded": "{named, select, yes {{routine}} other {Je routine}} vertrouwt haar agent en bereikt nu ook: {sources}",
-      "apiKeyRevocationWarning": "Je API-sleutel ‘{key}’ is {days, plural, one {# dag} other {# dagen}} niet gebruikt en wordt op {date} ingetrokken. Houd hem als je hem nog nodig hebt.",
+      "apiKeyRevocationWarning": "Je API-sleutel ‘{key}’ is {days, plural, one {# dag} other {# dagen}} niet gebruikt en wordt op {date} ingetrokken. Een ingetrokken sleutel kan niet worden hersteld. Behouden voorkomt dit; Herinner me later niet.",
       "apiKeyRevoked": "Je API-sleutel ‘{key}’ is ingetrokken na {days, plural, one {# dag} other {# dagen}} zonder gebruik."
     },
     "needsAttention": "Vraagt aandacht",
@@ -30835,7 +30836,7 @@
       "agentsAndModelsToReview": "{count, plural, one {# agent of model} other {# agents en modellen}} te beoordelen sinds {since}"
     },
     "autoPause": {
-      "planned": "Opruimen pauzeert dit op {date}.",
+      "planned": "Opruimen pauzeert dit op {date}. Behouden voorkomt dit; Herinner me later niet.",
       "pauseNow": "Nu pauzeren",
       "pausedBy": "Gepauzeerd door opruimen op {date}"
     }

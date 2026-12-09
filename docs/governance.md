@@ -2822,7 +2822,9 @@ even when it was already past the limit when the policy was switched on.
 
 From the warning on, the key is in **API keys → To review** whatever the suggestion
 thresholds, so its issuer can keep it or revoke it at once. The notification
-says how long the key has gone unused and the date it will be revoked.
+says how long the key has gone unused and the date it will be revoked. A
+revoked key cannot be restored, and **Remind me later** does not stop the
+revocation.
 
 A use after the warning, a **Keep** on the key, switching the policy off, or a
 longer limit that puts the revocation more than a week away withdraws the
@@ -2889,7 +2891,10 @@ resource - the routine's creator or the base's owner while they may still act on
 it, otherwise the organization's owners and admins who may - and plans the pause a
 week later. The resource's row says on which day. **Keep it** calls the pause
 off; so do a read or a search, pausing, archiving or deleting it by hand, and
-switching the policy or the suggestion's type off. A routine that waits behind
+switching the policy or the suggestion's type off. **Remind me later** does
+not: it only hides the suggestion from whoever clicked it.
+
+A routine that waits behind
 its agent's suggestion is not paused: archiving the agent already pauses it.
 
 On the planned day the pass pauses the resource only if the suggestion still

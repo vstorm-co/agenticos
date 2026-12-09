@@ -299,6 +299,9 @@ function RuleRow({
           </p>
         )}
       </div>
+      {rule === "key_auto_revoke_policy" && (
+        <p className="text-muted-foreground w-full text-xs">{t("keyAutoRevokeHint")}</p>
+      )}
     </li>
   );
 }

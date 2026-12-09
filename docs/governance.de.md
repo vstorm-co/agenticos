@@ -1,5 +1,5 @@
 ---
-source_sha: "f978a3aaee01"
+source_sha: "05f16f20dea1"
 ---
 
 # Governance { #governance }
@@ -3185,7 +3185,9 @@ Ab der Warnung
 steht der Schlüssel unabhängig von den Schwellen der Vorschläge in
 **API-Schlüssel → Zu prüfen**, sodass die ausstellende Person ihn behalten oder
 sofort widerrufen kann. Die Benachrichtigung nennt, wie lange der Schlüssel
-ungenutzt ist, und das Datum des Widerrufs.
+ungenutzt ist, und das Datum des Widerrufs. Ein widerrufener Schlüssel kann
+nicht wiederhergestellt werden, und **Später erinnern** hält den Widerruf nicht
+auf.
 
 Eine Nutzung nach
 der Warnung, **Behalten** für den Schlüssel, das Abschalten der Regel oder eine
@@ -3262,7 +3264,10 @@ der Datenbank, solange sie noch darüber verfügen darf, sonst die Owner und Adm
 der Organisation, die es dürfen - und plant die Pause eine Woche später. Die Zeile der Ressource
 nennt den Tag. **Behalten** sagt die Pause ab; ebenso ein Lesen oder eine Suche,
 von Hand pausieren, archivieren oder löschen und das Ausschalten der Richtlinie
-oder der Art des Vorschlags. Eine Routine, die hinter dem Vorschlag ihres Agents
+oder der Art des Vorschlags. **Später erinnern** tut das nicht: Es blendet den
+Vorschlag nur für die Person aus, die geklickt hat.
+
+Eine Routine, die hinter dem Vorschlag ihres Agents
 wartet, wird nicht pausiert: Den Agent zu archivieren pausiert sie bereits.
 
 Am geplanten Tag pausiert der Durchlauf die Ressource nur, wenn der Vorschlag

@@ -169,7 +169,7 @@ describe("wordedSummary", () => {
   it("words the unused-key policy's warning and its revocation", () => {
     const key = { key_name: "CI deploy", days: "90" };
     expect(say({ wording: "api_key_revocation_warning", ...key, revoke_on: "2026-12-14" })).toBe(
-      "Your API key “CI deploy” has not been used for 90 days and will be revoked on 2026-12-14. Keep it if it is still needed.",
+      "Your API key “CI deploy” has not been used for 90 days and will be revoked on 2026-12-14. A revoked key cannot be restored. Keep it to stop this; Remind me later doesn't.",
     );
     expect(say({ wording: "api_key_revoked", ...key })).toBe(
       "Your API key “CI deploy” was revoked after 90 days unused.",
@@ -229,7 +229,7 @@ describe("wordedSummary", () => {
         due_on: "2026-12-15",
       }),
     ).toBe(
-      "Housekeeping will pause the routine “Digest” on 2026-12-15: nobody has read its output for 31 days.",
+      "Housekeeping will pause the routine “Digest” on 2026-12-15: nobody has read its output for 31 days. Keep it to stop this; Remind me later doesn't.",
     );
     expect(
       say({
@@ -240,7 +240,7 @@ describe("wordedSummary", () => {
         due_on: "2026-12-15",
       }),
     ).toBe(
-      "Housekeeping will pause the scheduled syncs of “Handbook” on 2026-12-15: nobody has searched it for 1 day.",
+      "Housekeeping will pause the scheduled syncs of “Handbook” on 2026-12-15: nobody has searched it for 1 day. Keep it to stop this; Remind me later doesn't.",
     );
   });
 

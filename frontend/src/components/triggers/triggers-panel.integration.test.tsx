@@ -1301,7 +1301,11 @@ describe("TriggersPanel housekeeping", () => {
     vi.mocked(apiClient.patch).mockResolvedValue(trigger({ is_active: false }));
     await mount();
 
-    expect(await screen.findByText("Housekeeping will pause this on Dec 8, 2026.")).toBeVisible();
+    expect(
+      await screen.findByText(
+        "Housekeeping will pause this on Dec 8, 2026. Keep it to stop this; Remind me later doesn't.",
+      ),
+    ).toBeVisible();
     await user.click(screen.getByRole("button", { name: "Pause now" }));
     await waitFor(() =>
       expect(apiClient.patch).toHaveBeenCalledWith(`/agents/${AGENT_ID}/triggers/t1`, {

@@ -320,6 +320,10 @@ class TestRevocationPolicy:
         assert too_soon.auto_revoke_warned_at is not None
         assert (first.warned, again.warned, first.revoked + again.revoked) == (1, 1, 0)
         assert _wordings(await _notices(db, key)) == ["api_key_revocation_warning"]
+        [summary] = await db.scalars(
+            select(Notification.summary).where(Notification.occurrence_id.startswith(str(key.id)))
+        )
+        assert "A revoked key cannot be restored." in summary
 
         done = await policy.apply(tenant.org.id, now=NOW + timedelta(days=7))
         repeat = await policy.apply(tenant.org.id, now=NOW + timedelta(days=7))

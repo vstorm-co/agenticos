@@ -7140,7 +7140,8 @@
         "agent_expensive_model": "Rzadko używany agent na jednym z najdroższych modeli",
         "auto_pause": "Automatycznie wstrzymuj nieczytane rutyny i nieprzeszukiwane synchronizacje"
       },
-      "autoPauseHint": "Wyłączone, dopóki ktoś tego nie włączy. Gdy nikt nie czytał wyników rutyny ani nie przeszukiwał bazy wiedzy przez jej próg, osoba odpowiedzialna dostaje ostrzeżenie, a tydzień później zasób zostaje wstrzymany, chyba że ktoś wcześniej go zachowa lub użyje. Porządki nigdy niczego nie archiwizują ani nie usuwają, a zwykły przełącznik wznawia działanie."
+      "autoPauseHint": "Wyłączone, dopóki ktoś tego nie włączy. Gdy nikt nie czytał wyników rutyny ani nie przeszukiwał bazy wiedzy przez jej próg, osoba odpowiedzialna dostaje ostrzeżenie, a tydzień później zasób zostaje wstrzymany, chyba że ktoś wcześniej go zachowa lub użyje. Porządki nigdy niczego nie archiwizują ani nie usuwają, a zwykły przełącznik wznawia działanie.",
+      "keyAutoRevokeHint": "Wyłączone, dopóki ktoś tego nie włączy. Unieważnionego klucza nie można przywrócić. Zachowaj, aby temu zapobiec; Przypomnij później tego nie zatrzyma."
     },
     "routineTrust": "Rutyny mogą ufać swojemu agentowi",
     "routineTrustDescription": "Czy rutyna może używać przyszłych narzędzi i źródeł swojego agenta bez ponownego przeglądu przez jej twórcę.",
@@ -13644,7 +13645,7 @@
       "mentioned": "{by} wspomina Cię w {titled, select, yes {„{title}”} other {rozmowie}}.",
       "mcpServerDown": "Serwer MCP {server} przestał odpowiadać. Agenci z nim powiązani działają bez jego narzędzi, dopóki nie wróci.",
       "mcpServerRecovered": "Serwer MCP {server} znów odpowiada.",
-      "housekeepingPausePlanned": "{kind, select, routine {Porządki wstrzymają rutynę „{name}” {day}: nikt nie czytał jej wyników od {days, plural, one {# dnia} few {# dni} many {# dni} other {# dnia}}.} other {Porządki wstrzymają zaplanowane synchronizacje „{name}” {day}: nikt jej nie przeszukiwał od {days, plural, one {# dnia} few {# dni} many {# dni} other {# dnia}}.}}",
+      "housekeepingPausePlanned": "{kind, select, routine {Porządki wstrzymają rutynę „{name}” {day}: nikt nie czytał jej wyników od {days, plural, one {# dnia} few {# dni} many {# dni} other {# dnia}}. Zachowaj, aby temu zapobiec; Przypomnij później tego nie zatrzyma.} other {Porządki wstrzymają zaplanowane synchronizacje „{name}” {day}: nikt jej nie przeszukiwał od {days, plural, one {# dnia} few {# dni} many {# dni} other {# dnia}}. Zachowaj, aby temu zapobiec; Przypomnij później tego nie zatrzyma.}}",
       "housekeepingDigest": "Porządki: {count, plural, one {# rzecz} few {# rzeczy} many {# rzeczy} other {# rzeczy}} do przejrzenia w {org}{priced, select, yes {, około {saving} miesięcznie} other {}}.",
       "housekeepingDigestOrg": "Porządki: {count, plural, one {# rzecz} few {# rzeczy} many {# rzeczy} other {# rzeczy}} do sprawdzenia w całej organizacji {org}{priced, select, yes {, około {saving} miesięcznie} other {}}.",
       "verdict": {
@@ -13698,7 +13699,7 @@
       },
       "routineMovedWithAgent": "{moved, select, restored {{actor} przywrócił(a) agenta {agent}; {routine} wraca wstrzymana.} other {{actor} zarchiwizował(a) agenta {agent}; {routine} została zarchiwizowana razem z nim.}}",
       "routineAccessExpanded": "{named, select, yes {Rutyna {routine}} other {Twoja rutyna}} ufa swojemu agentowi i teraz sięga także do: {sources}",
-      "apiKeyRevocationWarning": "Twój klucz API „{key}” nie był używany od {days, plural, one {# dnia} other {# dni}} i zostanie unieważniony {date}. Zachowaj go, jeśli nadal jest potrzebny.",
+      "apiKeyRevocationWarning": "Twój klucz API „{key}” nie był używany od {days, plural, one {# dnia} other {# dni}} i zostanie unieważniony {date}. Unieważnionego klucza nie można przywrócić. Zachowaj, aby temu zapobiec; Przypomnij później tego nie zatrzyma.",
       "apiKeyRevoked": "Twój klucz API „{key}” został unieważniony po {days, plural, one {# dniu} other {# dniach}} bez użycia."
     },
     "needsAttention": "Wymaga uwagi",
@@ -30718,7 +30719,7 @@
       "agentsAndModelsToReview": "{count, plural, one {# agent lub model} few {# agenty i modele} many {# agentów i modeli} other {# agenta i modelu}} do przejrzenia od {since}"
     },
     "autoPause": {
-      "planned": "Porządki wstrzymają to {date}.",
+      "planned": "Porządki wstrzymają to {date}. Zachowaj, aby temu zapobiec; Przypomnij później tego nie zatrzyma.",
       "pauseNow": "Wstrzymaj teraz",
       "pausedBy": "Wstrzymane przez porządki {date}"
     }

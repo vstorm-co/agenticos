@@ -250,6 +250,9 @@ describe("the housekeeping thresholds card", () => {
 
     expect(within(policy).getByRole("switch")).not.toBeChecked();
     expect(days).toBeDisabled();
+    expect(policy).toHaveTextContent(
+      "A revoked key cannot be restored. Keep it to stop this; Remind me later doesn't.",
+    );
     await userEvent.click(within(policy).getByRole("switch"));
     await userEvent.clear(days);
     await userEvent.type(days, "29");

@@ -11145,7 +11145,8 @@
         "agent_expensive_model": "Agent pouco usado em um dos modelos mais caros",
         "auto_pause": "Pausar automaticamente rotinas não lidas e sincronizações não pesquisadas"
       },
-      "autoPauseHint": "Desligado até alguém o ligar. Quando ninguém leu os resultados de uma rotina, ou pesquisou uma base de conhecimento, durante o seu limite, quem responde por ela é avisado e ela é pausada uma semana depois, a menos que alguém a mantenha ou a use antes. A arrumação nunca arquiva nem apaga nada, e o interruptor habitual retoma-a."
+      "autoPauseHint": "Desligado até alguém o ligar. Quando ninguém leu os resultados de uma rotina, ou pesquisou uma base de conhecimento, durante o seu limite, quem responde por ela é avisado e ela é pausada uma semana depois, a menos que alguém a mantenha ou a use antes. A arrumação nunca arquiva nem apaga nada, e o interruptor habitual retoma-a.",
+      "keyAutoRevokeHint": "Desligado até alguém o ligar. Uma chave revogada não pode ser restaurada. Manter impede isto; Lembrar mais tarde não."
     },
     "routineTrust": "Rotinas podem confiar no agente delas",
     "routineTrustDescription": "Se uma rotina pode usar futuras ferramentas e fontes do agente dela sem que o criador as revise novamente.",
@@ -12747,7 +12748,7 @@
       "mentioned": "{by} mencionou-o em {titled, select, yes {“{title}”} other {uma conversa}}.",
       "mcpServerDown": "O servidor MCP {server} parou de responder. Os agentes vinculados a ele são executados sem as ferramentas dele até que volte.",
       "mcpServerRecovered": "O servidor MCP {server} voltou a responder.",
-      "housekeepingPausePlanned": "{kind, select, routine {A arrumação vai pausar a rotina “{name}” em {day}: ninguém lê os resultados há {days, plural, one {# dia} other {# dias}}.} other {A arrumação vai pausar as sincronizações agendadas de “{name}” em {day}: ninguém a pesquisa há {days, plural, one {# dia} other {# dias}}.}}",
+      "housekeepingPausePlanned": "{kind, select, routine {A arrumação vai pausar a rotina “{name}” em {day}: ninguém lê os resultados há {days, plural, one {# dia} other {# dias}}. Manter impede isto; Lembrar mais tarde não.} other {A arrumação vai pausar as sincronizações agendadas de “{name}” em {day}: ninguém a pesquisa há {days, plural, one {# dia} other {# dias}}. Manter impede isto; Lembrar mais tarde não.}}",
       "housekeepingDigest": "Arrumação: {count, plural, one {# item} other {# itens}} para rever em {org}{priced, select, yes {, cerca de {saving} por mês} other {}}.",
       "housekeepingDigestOrg": "Arrumação: {count, plural, one {# item} other {# itens}} para ver em toda a organização {org}{priced, select, yes {, cerca de {saving} por mês} other {}}.",
       "verdict": {
@@ -12801,7 +12802,7 @@
       },
       "routineMovedWithAgent": "{moved, select, restored {{actor} restaurou o agent {agent}; {routine} voltou pausada.} other {{actor} arquivou o agent {agent}; {routine} foi arquivada junto.}}",
       "routineAccessExpanded": "{named, select, yes {{routine}} other {Sua rotina}} confia no agente dela e agora também acessa: {sources}",
-      "apiKeyRevocationWarning": "A sua chave de API “{key}” não é usada há {days, plural, one {# dia} other {# dias}} e será revogada a {date}. Mantenha-a se ainda for necessária.",
+      "apiKeyRevocationWarning": "A sua chave de API “{key}” não é usada há {days, plural, one {# dia} other {# dias}} e será revogada a {date}. Uma chave revogada não pode ser restaurada. Manter impede isto; Lembrar mais tarde não.",
       "apiKeyRevoked": "A sua chave de API “{key}” foi revogada após {days, plural, one {# dia} other {# dias}} sem uso."
     },
     "needsAttention": "Requer atenção",
@@ -30835,7 +30836,7 @@
       "agentsAndModelsToReview": "{count, plural, one {# agent ou modelo} other {# agents e modelos}} para revisar desde {since}"
     },
     "autoPause": {
-      "planned": "A arrumação vai pausar isto em {date}.",
+      "planned": "A arrumação vai pausar isto em {date}. Manter impede isto; Lembrar mais tarde não.",
       "pauseNow": "Pausar agora",
       "pausedBy": "Pausado pela arrumação em {date}"
     }

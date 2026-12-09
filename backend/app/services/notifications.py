@@ -119,6 +119,9 @@ from app.services.spend import month_start, organization_spend_since
 
 logger = logging.getLogger(__name__)
 
+_KEEP_STOPS_IT = "Keep it to stop this; Remind me later doesn't."
+"""What a warning about a planned housekeeping action says stops it."""
+
 # Who answers for the organization. Owners and admins because they answer for
 # the spend; a builder can create an agent but is not who gets called when the
 # organization's month runs out.
@@ -2097,13 +2100,13 @@ class NotificationService:
         if resource_kind == "routine":
             summary = (
                 f"Housekeeping will pause the routine '{resource_name}' on {due_on}: "
-                f"nobody has read its output for {days} days."
+                f"nobody has read its output for {days} days. {_KEEP_STOPS_IT}"
             )
             path = "/routines?show=review"
         else:
             summary = (
                 f"Housekeeping will pause the scheduled syncs of '{resource_name}' on {due_on}: "
-                f"nobody has searched it for {days} days."
+                f"nobody has searched it for {days} days. {_KEEP_STOPS_IT}"
             )
             path = "/rag?show=review"
         await self._center.write(
@@ -3251,8 +3254,8 @@ class NotificationService:
             occurrence_id = f"{key.id}:warning:{warned_at.isoformat()}"
             summary = (
                 f"Your API key {key.name} has not been used for {unused_days} days and will be "
-                f"revoked on {revoke_on.date().isoformat()}. Keep it on the API keys page "
-                "if it is still needed."
+                f"revoked on {revoke_on.date().isoformat()}. A revoked key cannot be restored. "
+                f"{_KEEP_STOPS_IT}"
             )
             render_context: dict[str, str] = {
                 "wording": "api_key_revocation_warning",

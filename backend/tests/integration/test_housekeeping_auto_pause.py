@@ -136,6 +136,7 @@ class TestRoutine:
         assert action.done_at is None
         [warning] = await _warnings(db, tenant.owner.user_id)
         assert "Daily digest" in warning.summary
+        assert warning.summary.endswith("Keep it to stop this; Remind me later doesn't.")
         assert (warning.render_context or {})["due_on"] == (NOW + WEEK).date().isoformat()
         assert (await _fresh(db, routine)).is_active is True
 

@@ -1,5 +1,5 @@
 ---
-source_sha: "f978a3aaee01"
+source_sha: "05f16f20dea1"
 ---
 
 # Governance { #governance }
@@ -3011,7 +3011,8 @@ Desde el aviso, la clave
 está en **Claves de API → Por revisar** sean cuales sean los umbrales de las
 sugerencias, así que quien la emitió puede conservarla o revocarla en el acto.
 La notificación dice cuánto tiempo lleva la clave sin usarse y la fecha de la
-revocación.
+revocación. Una clave revocada no se puede restaurar, y **Recordar más tarde**
+no detiene la revocación.
 
 Un uso después del aviso,
 **Conservar** en la clave, desactivar la política o un límite más largo que
@@ -3081,7 +3082,10 @@ recurso - quien creó la rutina o quien es dueño de la base mientras aún pueda
 gestionarlo, y si no, los owners y admins de la organización que puedan - y programa la pausa
 para una semana después. La fila del recurso dice qué día. **Conservar** cancela
 la pausa; también la cancelan una lectura o una consulta, pausar, archivar o
-borrar a mano, y desactivar la política o el tipo de sugerencia. Una rutina que
+borrar a mano, y desactivar la política o el tipo de sugerencia. **Recordar más
+tarde** no: solo oculta la sugerencia a quien hizo clic.
+
+Una rutina que
 espera detrás de la sugerencia de su agente no se pausa: archivar el agente ya
 la pausa.
 
