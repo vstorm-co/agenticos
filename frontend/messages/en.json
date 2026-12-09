@@ -6997,6 +6997,10 @@
         "title": "Identify this run",
         "body": "Copy the full run ID to look up this run in logs or share it with someone on your team."
       },
+      "workflow-run-approvals": {
+        "title": "Decide what the run waits on",
+        "body": "The approvals this run's steps and its agents wait on that you may decide. Deciding one here lets the run go on."
+      },
       "workflow-run-questions": {
         "title": "Answer the agent",
         "body": "An agent in this workflow can ask for clarification. Answer here to continue its saved conversation and let the workflow proceed."
@@ -7605,6 +7609,8 @@
       "stepFailRun": "Fail the run",
       "stepResolved": "Step resolved",
       "runStepFinishedLate": "Finished after the run stopped.",
+      "runStepWaitingApproval": "Waiting for a decision",
+      "runStepWaitingQuestion": "Waiting for an answer",
       "runRetryOf": "Retry of <run>{id}</run>",
       "runCopyId": "Copy full ID for run {id}",
       "runStartedBy": "Started by {trigger}",
@@ -7779,6 +7785,8 @@
       "replySharedMailbox": "Shared Outlook mailbox (optional)",
       "startRunListHint": "One item per line. Blank lines are ignored.",
       "runQuestionsTitle": "Your agent needs an answer to continue",
+      "runApprovalsTitle": "Waiting on your decision",
+      "runApprovalsFailed": "The approvals could not be loaded.",
       "runQuestionsFailed": "The questions could not be loaded.",
       "runQuestionsRetry": "Try again",
       "startRunSchema": "Expected input schema",
@@ -9276,6 +9284,8 @@
       "prefAnnouncementTrigger": "A deployment admin sends a message to a chosen audience across the deployment.",
       "prefWorkflowNotification": "Workflow notifications",
       "prefWorkflowNotificationTrigger": "A workflow you can see sends you a message from one of its steps.",
+      "prefWorkflowInputRequested": "Workflow approvals and questions",
+      "prefWorkflowInputRequestedTrigger": "A workflow waits on your decision or an agent step asks you a question.",
       "prefWorkflowLogAlert": "Workflow log alerts",
       "prefWorkflowLogAlertTrigger": "A workflow you can see crosses an alert threshold on its log.",
       "prefArtifactOwnerChanged": "Page ownership changes",
@@ -12708,9 +12718,11 @@
     },
     "kind": {
       "approvalRequested": "{agent} is waiting on your approval",
+      "approvalRequestedInWorkflow": "{agent} is waiting on your approval in {workflow}",
       "budgetExceeded": "{agent} stopped: {scope, select, agent {its monthly budget} group {a department's monthly budget} department {the {department} department's monthly budget} organization {the organization's monthly budget} other {a spending limit}} is used up ({spent} spent of {limit})",
       "budgetWarning": "{group} has used {share}% of its {limit} monthly budget.",
       "workflowApproval": "Approval needed: {title}",
+      "workflowQuestion": "{agent} asks you a question in {workflow}",
       "runCompleted": "{agent} finished a run.",
       "routineFinished": "{routine} finished.",
       "routineFinishedExcerpt": "{routine}: {excerpt}",

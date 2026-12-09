@@ -6719,6 +6719,10 @@
         "title": "Ідентифікація запуску",
         "body": "Скопіюйте повний ID запуску, щоб знайти його в журналах або надіслати команді."
       },
+      "workflow-run-approvals": {
+        "title": "Вирішіть, на що чекає запуск",
+        "body": "Погодження, на які чекають кроки цього запуску та його агенти і які ви можете вирішити. Рішення тут дає запуску змогу продовжитися."
+      },
       "workflow-run-questions": {
         "title": "Дайте відповідь агенту",
         "body": "Агент у цьому робочому процесі може попросити уточнення. Дайте відповідь тут, щоб продовжити збережену розмову й дозволити робочому процесу рухатися далі."
@@ -7347,6 +7351,8 @@
       "stepFailRun": "Завершити запуск із помилкою",
       "stepResolved": "Крок вирішено",
       "runStepFinishedLate": "Завершено після зупинки запуску.",
+      "runStepWaitingApproval": "Чекає на рішення",
+      "runStepWaitingQuestion": "Чекає на відповідь",
       "runRetryOf": "Повтор <run>{id}</run>",
       "runCopyId": "Скопіювати повний ID запуску {id}",
       "runStartedBy": "Почато через {trigger}",
@@ -7521,6 +7527,8 @@
       "replySharedMailbox": "Спільна поштова скринька Outlook (не обов’язкова)",
       "startRunListHint": "Один елемент на рядок. Порожні рядки буде проігноровано.",
       "runQuestionsTitle": "Вашому агенту потрібна відповідь, щоб продовжити",
+      "runApprovalsTitle": "Чекає на ваше рішення",
+      "runApprovalsFailed": "Не вдалося завантажити погодження.",
       "runQuestionsFailed": "Не вдалося завантажити питання.",
       "runQuestionsRetry": "Спробувати ще раз",
       "startRunSchema": "Очікувана вхідна схема",
@@ -9018,6 +9026,8 @@
       "prefAnnouncementTrigger": "Адміністратор розгортання надсилає повідомлення вибраним одержувачам з усього розгортання.",
       "prefWorkflowNotification": "Сповіщення про роботуName",
       "prefWorkflowNotificationTrigger": "Процес, який ви бачите, надсилає вам повідомлення від одного з його кроків.",
+      "prefWorkflowInputRequested": "Погодження та запитання в робочих процесах",
+      "prefWorkflowInputRequestedTrigger": "Робочий процес чекає на ваше рішення або крок агента ставить вам запитання.",
       "prefWorkflowLogAlert": "Попередження журналу робіт",
       "prefWorkflowLogAlertTrigger": "Ви можете бачити, як на його журналі проходить тривожний поріг.",
       "prefArtifactOwnerChanged": "Зміна власника сторінки",
@@ -12450,9 +12460,11 @@
     },
     "kind": {
       "approvalRequested": "{agent} чекає на ваше схвалення",
+      "approvalRequestedInWorkflow": "{agent} чекає на ваше схвалення у {workflow}",
       "budgetExceeded": "{agent} зупинено: {scope, select, agent {місячний бюджет агента} group {місячний бюджет відділу} department {місячний бюджет відділу {department}} organization {місячний бюджет організації} other {ліміт витрат}} вичерпано (витрачено {spent} із {limit})",
       "budgetWarning": "{group}: використано {share}% місячного бюджету в розмірі {limit}.",
       "workflowApproval": "Потрібне підтвердження: {title}",
+      "workflowQuestion": "{agent} ставить вам запитання в {workflow}",
       "runCompleted": "{agent}: запуск завершено.",
       "routineFinished": "{routine} завершено.",
       "routineFinishedExcerpt": "{routine}: {excerpt}",

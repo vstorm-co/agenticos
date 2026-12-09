@@ -1,5 +1,5 @@
 ---
-source_sha: "eefe45ff0d26"
+source_sha: "68fa8b5cb10e"
 ---
 
 # Workflows { #workflows }
@@ -916,7 +916,9 @@ w pętli pokazuje jego wejście i wyjście w tej iteracji. Trwający run odświe
 Gdy agent w workflow zada Ci pytanie, wybierz **Odpowiedz** w
 [Inbox](console.md#the-inbox) w widoku **Wszystkie** lub **Pilne**. Link otwiera
 run i przenosi fokus do formularza odpowiedzi dla oczekującego kroku. Jeśli
-czeka kilka kroków, każdy ma osobny wpis.
+czeka kilka kroków, każdy ma osobny wpis. Dostajesz też powiadomienie: osoba,
+której zadano pytanie, otrzymuje powiadomienie **Zatwierdzenia i pytania w przepływach**
+(Workflow approvals and questions), które podaje agenta i workflow i otwiera run.
 
 Run czekający na krok [**Ask for approval**](reference/workflow-nodes.md#human-approval)
 widać w skrzynce odbiorczej osoby zatwierdzającej oraz w zakładce **Zatwierdzenia (Approvals)**
@@ -925,6 +927,17 @@ w oknie przeglądu. Markdown otwiera się jako sformatowany tekst. Jeśli krok
 zezwala na edycję, wybierz **Edytuj**, aby zmienić Markdown, lub edytuj propozycję
 w zwykłym tekście bezpośrednio. Przed zatwierdzeniem swojej wersji możesz użyć
 **Przywróć oryginał (Restore original)** lub **Pokaż zmiany (Show changes)**.
+
+Gdy run czeka na człowieka, jego strona to pokazuje. Na liście kroków czekający
+krok ma pod swoim czasem napis **Czeka na decyzję** (Waiting for a decision) lub
+**Czeka na odpowiedź** (Waiting for an answer). Panel **Czeka na Twoją decyzję**
+(Waiting on your decision) nad kanwą wymienia to, o czym możesz tam zdecydować:
+prośbę kroku **Ask for approval** albo zapisu przez
+[**Call an MCP tool**](reference/workflow-nodes.md#mcp-call) oraz wywołanie
+narzędzia, na którym zatrzymał się agent w kroku agenta. To ostatnie jest
+zatwierdzeniem samego agenta, o którym decydują osoby dopuszczone przez ustawienia
+zatwierdzeń agenta, więc jest też w zakładce **Zatwierdzenia (Approvals)**.
+Pytania zachowują swój formularz odpowiedzi poniżej.
 
 Krok przekazuje wtedy
 dalej `final`, `original` i `edited`, więc kolejny krok wysyła to, co osoba

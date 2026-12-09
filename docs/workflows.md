@@ -889,7 +889,9 @@ refreshes itself every couple of seconds, and **Cancel run** stops it, and withd
 When a workflow agent asks you a question, open **Answer** from
 [Inbox](console.md#the-inbox) under **All** or **Urgent**. The link opens the run
 and focuses the waiting step's answer form. If several steps are waiting, each
-has its own entry.
+has its own entry. You are also notified: the person a question is put to gets a
+**Workflow approvals and questions** notification that names the agent and the
+workflow and opens the run.
 
 A run waiting on an [**Ask for approval**](reference/workflow-nodes.md#human-approval)
 step shows in **Inbox** for its approver and in the **Approvals** tab of Activity.
@@ -897,6 +899,15 @@ Select **Review proposal** to open the document and decide from the review dialo
 Markdown opens as formatted text. When the step allows editing, select **Edit**
 to change the Markdown, or edit a plain-text proposal directly. Use
 **Restore original** or **Show changes** before approving your version.
+
+While a run waits on a person, its page says so. In the step list a waiting step
+reads **Waiting for a decision** or **Waiting for an answer** under its time.
+**Waiting on your decision**, above the canvas, lists what you may decide there:
+the request of an **Ask for approval** step or of a write through
+[**Call an MCP tool**](reference/workflow-nodes.md#mcp-call), and a tool call that an
+agent step's agent stopped on. That last one is the agent's own approval, decided
+by the people the agent's approval settings allow, so it is also in the
+**Approvals** tab. Questions keep their answer form below.
 
 The step then hands on `final`, `original` and `edited`, so
 a later step sends what the person approved. A decider the step does not name sees

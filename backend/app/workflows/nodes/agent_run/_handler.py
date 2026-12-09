@@ -73,6 +73,7 @@ from app.workflows.contracts.results import (
     Waiting,
     WorkflowError,
 )
+from app.workflows.nodes._approvals import notify_question
 from app.workflows.nodes._model_step import outcome
 
 logger = logging.getLogger(__name__)
@@ -412,6 +413,8 @@ async def handle(config: BaseModel | None, node_input: BaseModel | None) -> Node
                     check_model_request=source_guard.check_request,
                 )
                 answer = answers[0] if answers else None
+            if run.status == RunStatus.AWAITING_ANSWER.value:
+                await notify_question(db, run)
     except GuardrailBlocked as exc:
         return Failed(
             error=WorkflowError(code="AGENT_GUARDRAIL_BLOCKED", message=str(exc), bypassable=False)

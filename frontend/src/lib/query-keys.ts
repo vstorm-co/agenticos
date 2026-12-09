@@ -305,6 +305,8 @@ export const qk = {
     approvals: (skip = 0) => ["workflows", "approvals", skip] as const,
     // The requests the reader may decide, under the queue's key so a decision refreshes it.
     approvalsWaitingOnMe: () => ["workflows", "approvals", "waiting-on-me"] as const,
+    // One run's waiting steps, for its run page; under the queue's key for the same reason.
+    runApprovals: (runId: string) => ["workflows", "approvals", "run", runId] as const,
     // The record of what was decided over a window: its own question, so its own key.
     approvalHistory: (from: string, to: string) =>
       ["workflows", "approvals", "history", from, to] as const,
@@ -531,6 +533,8 @@ export const qk = {
     approvals: (skip = 0) => ["runs", "approvals", skip] as const,
     // The calls the console may decide, without those a live voice call is deciding.
     approvalsWaitingOnMe: () => ["runs", "approvals", "waiting-on-me"] as const,
+    // The calls some runs are parked on - a workflow run's agent steps.
+    approvalsOf: (runIds: readonly string[]) => ["runs", "approvals", "of", ...runIds] as const,
     // The decided record over a window - a different question from the queue,
     // so a different key: the queue must refresh on a decision, the record on
     // a window change.

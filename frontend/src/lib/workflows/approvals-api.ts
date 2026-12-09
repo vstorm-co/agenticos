@@ -17,6 +17,13 @@ export async function listWorkflowApprovals(skip = 0): Promise<WorkflowApprovalL
   });
 }
 
+/** The pending requests of one workflow run's steps that the caller may see. */
+export async function listRunWorkflowApprovals(
+  workflowRunId: string,
+): Promise<WorkflowApprovalList> {
+  return apiClient.get<WorkflowApprovalList>(ROOT, { params: { workflow_run_id: workflowRunId } });
+}
+
 /** The first `limit` pending requests the caller may decide, and how many there are in all. */
 export async function listDecidableWorkflowApprovals(limit: number): Promise<WorkflowApprovalList> {
   return apiClient.get<WorkflowApprovalList>(ROOT, {

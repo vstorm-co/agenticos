@@ -1398,6 +1398,21 @@ class TestNodeRunRead:
         )
         assert node_run_read(row, [parked, woken]).attempts == 1
 
+    @pytest.mark.parametrize(("status", "shown"), [("waiting", True), ("succeeded", False)])
+    def test_a_parked_agent_step_names_the_run_it_waits_on_while_it_waits(self, status, shown):
+        """The run view lists that run's pending calls beside the step (#3938)."""
+        agent_run_id = uuid.uuid4()
+        row = NodeRun(
+            id=uuid.uuid4(),
+            node_instance_id=uuid.uuid4(),
+            scope_path=[],
+            status=status,
+            waiting_reason="approval" if status == "waiting" else None,
+            waiting_agent_run_id=agent_run_id,
+        )
+
+        assert node_run_read(row, []).waiting_agent_run_id == (agent_run_id if shown else None)
+
     def test_a_step_needing_attention_shows_its_last_tries_status_and_a_late_output(self):
         row = NodeRun(
             id=uuid.uuid4(),

@@ -6861,6 +6861,10 @@
         "title": "Deze run identificeren",
         "body": "Kopieer de volledige run-ID om deze run in de logs terug te vinden of met je team te delen."
       },
+      "workflow-run-approvals": {
+        "title": "Beslis waar de run op wacht",
+        "body": "De goedkeuringen waar de stappen van deze run en zijn agents op wachten en waarover jij mag beslissen. Een beslissing hier laat de run verdergaan."
+      },
       "workflow-run-questions": {
         "title": "Antwoord de agent",
         "body": "Een agent in deze workflow kan om verduidelijking vragen. Antwoord hier om zijn opgeslagen gesprek voort te zetten en de workflow verder te laten gaan."
@@ -7487,6 +7491,8 @@
       "stepFailRun": "De run laten mislukken",
       "stepResolved": "Stap afgehandeld",
       "runStepFinishedLate": "Klaar nadat de run stopte.",
+      "runStepWaitingApproval": "Wacht op een beslissing",
+      "runStepWaitingQuestion": "Wacht op een antwoord",
       "runRetryOf": "Nieuwe poging van <run>{id}</run>",
       "runCopyId": "Volledige ID van run {id} kopiëren",
       "runStartedBy": "Gestart door {trigger}",
@@ -7661,6 +7667,8 @@
       "replySharedMailbox": "Gedeelde Outlook-mailbox (optioneel)",
       "startRunListHint": "Eén item per regel. Lege regels worden genegeerd.",
       "runQuestionsTitle": "Je agent heeft een antwoord nodig om verder te gaan",
+      "runApprovalsTitle": "Wacht op je beslissing",
+      "runApprovalsFailed": "De goedkeuringen konden niet worden geladen.",
       "runQuestionsFailed": "De vragen konden niet worden geladen.",
       "runQuestionsRetry": "Opnieuw proberen",
       "startRunSchema": "Verwacht invoerschema",
@@ -9160,6 +9168,8 @@
       "prefAnnouncementTrigger": "Een installatiebeheerder stuurt een bericht naar een geselecteerde doelgroep in de hele installatie.",
       "prefWorkflowNotification": "Workflowmeldingen",
       "prefWorkflowNotificationTrigger": "Een workflow die je kunt zien, stuurt je een bericht vanuit een van zijn stappen.",
+      "prefWorkflowInputRequested": "Goedkeuringen en vragen in workflows",
+      "prefWorkflowInputRequestedTrigger": "Een workflow wacht op je beslissing of een agentstap stelt je een vraag.",
       "prefWorkflowLogAlert": "Waarschuwingen uit workflowlogs",
       "prefWorkflowLogAlertTrigger": "Een workflow die je kunt zien, overschrijdt een waarschuwingsdrempel in zijn log.",
       "prefArtifactOwnerChanged": "Nieuwe eigenaar van een pagina",
@@ -12592,9 +12602,11 @@
     },
     "kind": {
       "approvalRequested": "{agent} wacht op je goedkeuring",
+      "approvalRequestedInWorkflow": "{agent} wacht op je goedkeuring in {workflow}",
       "budgetExceeded": "{agent} is gestopt: {scope, select, agent {zijn maandbudget} group {het maandbudget van een afdeling} department {het maandbudget van de afdeling {department}} organization {het maandbudget van de organisatie} other {een uitgavenlimiet}} is op ({spent} uitgegeven van {limit})",
       "budgetWarning": "{group} heeft {share}% van zijn maandbudget van {limit} gebruikt.",
       "workflowApproval": "Goedkeuring nodig: {title}",
+      "workflowQuestion": "{agent} stelt je een vraag in {workflow}",
       "runCompleted": "{agent} heeft een run afgerond.",
       "routineFinished": "{routine} is afgerond.",
       "routineFinishedExcerpt": "{routine}: {excerpt}",
