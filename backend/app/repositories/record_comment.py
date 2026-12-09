@@ -3,7 +3,7 @@
 from typing import Any
 from uuid import UUID
 
-from sqlalchemy import select
+from sqlalchemy import or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.models.record_comment import RecordComment
@@ -31,6 +31,30 @@ async def list_for_record(
         .limit(limit)
     )
     return list((await db.scalars(query)).all())
+
+
+async def list_thread(
+    db: AsyncSession,
+    *,
+    organization_id: UUID,
+    table_id: UUID,
+    record_id: UUID,
+    thread_id: UUID,
+    limit: int,
+) -> list[RecordComment]:
+    """A thread's newest `limit` comments - its first among them - oldest first."""
+    query = (
+        select(RecordComment)
+        .where(
+            RecordComment.organization_id == organization_id,
+            RecordComment.table_id == table_id,
+            RecordComment.record_id == record_id,
+            or_(RecordComment.id == thread_id, RecordComment.parent_id == thread_id),
+        )
+        .order_by(RecordComment.created_at.desc(), RecordComment.id.desc())
+        .limit(limit)
+    )
+    return list(reversed((await db.scalars(query)).all()))
 
 
 async def get(

@@ -350,6 +350,14 @@ class ContinueWebChat(Payload):
     """The decision that queued this, so a run that moved on since is left alone."""
 
 
+class CommentReply(Payload):
+    """Where a run asked from a record comment posts its answer (#3900)."""
+
+    table_id: UUID
+    record_id: UUID
+    thread_id: UUID
+
+
 class RunAgent(Payload):
     """An asynchronous `POST /agents/{id}/run`: who asked, and what they sent."""
 
@@ -371,6 +379,8 @@ class RunAgent(Payload):
     """Transient claim metadata, never stored: a worker may steer only its own live attempt."""
     steer_target: UUID | None = Field(default=None, exclude_if=lambda target: target is None)
     """The compatible attempt running when this message arrived. Otherwise a normal turn."""
+    reply: CommentReply | None = Field(default=None, exclude_if=lambda reply: reply is None)
+    """For a run asked from a record comment: the thread its answer is posted to."""
 
 
 class AdvanceImprovement(Payload):

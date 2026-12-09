@@ -43,7 +43,8 @@ MAX_COMMENT_PAGE = 200
 EXCERPT_LENGTH = 200
 
 
-def _source(stored: dict[str, object]) -> RecordSource:
+def stored_source(stored: dict[str, object]) -> RecordSource:
+    """Who wrote a comment, as its row recorded them."""
     try:
         return RecordSource.model_validate(stored)
     except ValidationError:
@@ -109,7 +110,7 @@ class CommentOperations(Operations):
             record_id=comment.record_id,
             parent_id=comment.parent_id,
             body=comment.body,
-            author=_source(comment.source),
+            author=stored_source(comment.source),
             mentions=[CommentMention.model_validate(item) for item in comment.mentions],
             created_at=comment.created_at,
             edited_at=comment.updated_at,
@@ -251,7 +252,7 @@ class CommentOperations(Operations):
             record,
             comment,
             [person for person in named if str(person.id) not in before],
-            _source(comment.source).name,
+            stored_source(comment.source).name,
         )
         return RecordCommentWrite(
             comment=self._comment_read(

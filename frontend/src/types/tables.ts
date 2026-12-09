@@ -751,6 +751,8 @@ export interface RecordCommentCreate {
   body: string;
   parent_id?: string | null;
   mentions?: string[];
+  /** An agent the comment asks with `@`; it answers in the thread. */
+  ask_agent_id?: string;
 }
 
 export interface RecordCommentUpdate {
@@ -762,6 +764,8 @@ export interface RecordCommentWrite {
   comment: RecordComment;
   /** People the comment named who cannot open the table, so were not told. */
   unreached: string[];
+  /** The run answering a comment that asked an agent. */
+  asked?: RunRequestRead | null;
 }
 
 export interface LinkedFromRecord {

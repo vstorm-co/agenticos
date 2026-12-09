@@ -1,5 +1,5 @@
 ---
-source_sha: "e4972fff6f01"
+source_sha: "e00f6aef1fcb"
 ---
 
 # Virtual Tables { #virtual-tables }
@@ -478,6 +478,13 @@ se desplaza y que marca. **Activity** lista cada cambio con quién o qué lo hiz
 celdas que cambió, y **Restore** devuelve una revisión anterior tras preguntar.
 **Linked from** lista los registros de otras tablas que enlazan aquí y los proyectos
 que contienen la tabla.
+
+**Mention** también ofrece **Agents**: un comentario que nombra a un agente con `@` le
+pregunta. El agente se ejecuta en tu nombre, con tu presupuesto y tu acceso, lee el
+registro y el hilo hasta ese momento como datos y responde en ese hilo como sí mismo.
+Hasta que responde, la página muestra que está respondiendo; si la ejecución falla, dice
+por qué y en el hilo no aparece nada. Por la API es el campo `ask_agent_id` de un
+comentario nuevo, y la respuesta trae en `asked` la solicitud de ejecución que consultar.
 
 ### Bloques vivos en un documento { #document-blocks }
 

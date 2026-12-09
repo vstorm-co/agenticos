@@ -55,7 +55,7 @@ from app.services.api_key import ApiKeyService
 from app.services.attachments import load_attached_files
 from app.services.background_jobs import enqueue
 from app.services.conversation import ConversationService
-from app.worker.jobs import RUN_AGENT, RunAgent
+from app.worker.jobs import RUN_AGENT, CommentReply, RunAgent
 
 _STATUS: dict[JobStatus, RunRequestStatus] = {
     "queued": "queued",
@@ -96,8 +96,11 @@ class ApiRunService:
         request: AgentRunRequest,
         *,
         idempotency_key: str | None,
+        reply: CommentReply | None = None,
     ) -> RunRequestRead:
         """Check what can be checked now, queue the run, and answer the request to poll.
+
+        With `reply` the worker also posts the answer to that record comment thread.
 
         Raises:
             AlreadyExistsError: `idempotency_key` was used for a different request.
@@ -149,6 +152,7 @@ class ApiRunService:
                     project_execution_target=request.project_execution_target,
                     file_ids=[file.id for file in attached],
                     digest=fingerprint,
+                    reply=reply,
                 )
                 if request.steer:
                     target = await background_job_repo.api_steering_target(self.db, job=payload)
@@ -275,6 +279,10 @@ class ApiRunService:
         # A republish or promotion may have replaced tools or tightened guardrails.
         run = await agent_run_repo.get_run(self.db, run_id, organization_id=job.organization_id)
         return run is not None and run.agent_version_id == version_id
+
+    async def asker(self, job: RunAgent) -> AuthContext:
+        """The authority of whoever queued `job`, as it stands now."""
+        return await self._context(job, ApiKeyService(self.db))
 
     async def _context(self, job: RunAgent, keys: ApiKeyService) -> AuthContext:
         """The asker's authority as it stands now, not as it stood when they asked."""

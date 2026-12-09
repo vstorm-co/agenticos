@@ -1,5 +1,5 @@
 ---
-source_sha: "e4972fff6f01"
+source_sha: "e00f6aef1fcb"
 ---
 
 # Virtual Tables { #virtual-tables }
@@ -473,6 +473,13 @@ zmienionymi komórkami, a **Przywróć** po potwierdzeniu przywraca wcześniejsz
 **Odwołania** wymieniają rekordy innych tabel linkujące tutaj i projekty zawierające
 tabelę.
 
+**Wspomnij** podsuwa też sekcję **Agenci**: komentarz, który wskazuje agenta przez `@`, pyta
+go. Agent działa w Twoim imieniu, z Twoim budżetem i dostępem, czyta rekord i
+dotychczasowy wątek jako dane i odpowiada w tym wątku jako on sam. Do czasu odpowiedzi
+strona pokazuje, że agent odpowiada, a gdy uruchomienie się nie powiedzie, mówi dlaczego;
+w wątku nie pojawia się wtedy nic. Przez API to pole `ask_agent_id` w nowym komentarzu, a
+odpowiedź zawiera w `asked` żądanie uruchomienia do odpytywania.
+
 ### Żywe bloki w dokumencie { #document-blocks }
 
 Wpisanie `/` na początku wiersza dokumentu podsuwa, obok nagłówków, list i reszty, trzy
@@ -505,13 +512,13 @@ grup, sumując resztę w jedną.
 
 ### Prośba do agenta o tekst { #agent-drafts }
 
-**Ask an agent to write here** w tym samym menu `/` prosi jednego z opublikowanych
+**Poproś agenta o tekst** w tym samym menu `/` prosi jednego z opublikowanych
 agentów, których możesz uruchomić, o tekst do dokumentu. Mówisz, czego chcesz; agent
 czyta rekord - tytuł, właściwości, dokument i rekordy, do których linkuje - jako dane,
 nie polecenia, i działa w Twoim imieniu, z Twoim budżetem i dostępem, jak każde
 uruchomienie, które zaczynasz. Jego odpowiedź pojawia się obok dokumentu jako propozycja.
-**Insert** wstawia ją tam, gdzie wpisano `/`, i zapisuje dokument w Twoim imieniu, a
-aktywność rekordu mówi, który agent przygotował szkic. **Discard** zostawia dokument bez
+**Wstaw** wstawia ją tam, gdzie wpisano `/`, i zapisuje dokument w Twoim imieniu, a
+aktywność rekordu mówi, który agent przygotował szkic. **Odrzuć** zostawia dokument bez
 zmian. Dopóki nie wybierzesz, nic nie jest zapisywane.
 
 Przez API `POST /api/v1/tables/{table_id}/records/{record_id}/drafts` z `agent_id` i

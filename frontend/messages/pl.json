@@ -4639,7 +4639,11 @@
           "deleteTitle": "Usunąć ten komentarz?",
           "deleteThread": "Odpowiedzi zostaną usunięte razem z nim.",
           "deleteOne": "Tego nie da się cofnąć.",
-          "unreached": "Bez powiadomienia, bo nie mogą otworzyć tej tabeli: {names}"
+          "unreached": "Bez powiadomienia, bo nie mogą otworzyć tej tabeli: {names}",
+          "agents": "Agenci",
+          "answering": "{agent} odpowiada…",
+          "notAnswered": "{agent} nie zdołał odpowiedzieć.",
+          "dismiss": "Zamknij"
         },
         "linkedFrom": {
           "title": "Odwołania",

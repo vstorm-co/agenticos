@@ -1,5 +1,5 @@
 ---
-source_sha: "e4972fff6f01"
+source_sha: "e00f6aef1fcb"
 ---
 
 # Virtual Tables { #virtual-tables }
@@ -505,6 +505,13 @@ oder was sie vorgenommen hat, und den geänderten Zellen, und **Wiederherstellen
 nach Rückfrage eine frühere Revision zurück. **Verlinkt von** listet die Datensätze
 anderer Tabellen, die hierher verlinken, und die Projekte, die die Tabelle enthalten.
 
+**Erwähnen** bietet auch **Agenten** an: Ein Kommentar, der einen Agenten mit `@` nennt,
+fragt ihn. Der Agent läuft in Ihrem Namen, mit Ihrem Budget und Ihrem Zugriff, liest den
+Datensatz und den bisherigen Thread als Daten und antwortet in diesem Thread als er
+selbst. Bis zur Antwort zeigt die Seite, dass er antwortet; scheitert der Lauf, sagt sie,
+warum, und im Thread erscheint nichts. Über die API ist das das Feld `ask_agent_id` eines
+neuen Kommentars, und die Antwort nennt in `asked` die abzufragende Laufanfrage.
+
 ### Lebende Blöcke in einem Dokument { #document-blocks }
 
 Ein `/` am Zeilenanfang eines Dokuments bietet neben Überschriften, Listen und dem Rest
@@ -540,14 +547,14 @@ Gruppen; den Rest fasst es zu einer zusammen.
 
 ### Einen Agenten schreiben lassen { #agent-drafts }
 
-**Ask an agent to write here** im selben `/`-Menü bittet einen der veröffentlichten
+**Einen Agenten hier schreiben lassen** im selben `/`-Menü bittet einen der veröffentlichten
 Agenten, die Sie ausführen dürfen, in das Dokument zu schreiben. Sie sagen, was Sie
 möchten; der Agent liest den Datensatz - Titel, Eigenschaften, Dokument und die
 verknüpften Datensätze - als Daten, nicht als Anweisungen, und läuft in Ihrem Namen, mit
 Ihrem Budget und Ihrem Zugriff, wie jeder Lauf, den Sie starten. Seine Antwort erscheint
-neben dem Dokument als Vorschlag. **Insert** setzt sie dort ein, wo Sie `/` getippt
+neben dem Dokument als Vorschlag. **Einfügen** setzt sie dort ein, wo Sie `/` getippt
 haben, und speichert das Dokument in Ihrem Namen; die Aktivität des Datensatzes nennt den
-Agenten, der den Entwurf schrieb. **Discard** lässt das Dokument, wie es war. Solange Sie
+Agenten, der den Entwurf schrieb. **Verwerfen** lässt das Dokument, wie es war. Solange Sie
 nicht gewählt haben, wird nichts geschrieben.
 
 Über die API stellt `POST /api/v1/tables/{table_id}/records/{record_id}/drafts` mit

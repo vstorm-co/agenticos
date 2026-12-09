@@ -9916,7 +9916,11 @@
           "deleteTitle": "Excluir este comentário?",
           "deleteThread": "As respostas são excluídas junto.",
           "deleteOne": "Isso não pode ser desfeito.",
-          "unreached": "Não avisados, pois não podem abrir esta tabela: {names}"
+          "unreached": "Não avisados, pois não podem abrir esta tabela: {names}",
+          "agents": "Agentes",
+          "answering": "{agent} está respondendo…",
+          "notAnswered": "{agent} não conseguiu responder.",
+          "dismiss": "Fechar"
         },
         "linkedFrom": {
           "title": "Vinculado a partir de",

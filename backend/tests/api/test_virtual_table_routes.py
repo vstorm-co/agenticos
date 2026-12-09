@@ -747,8 +747,8 @@ def test_the_openapi_document_lists_403_on_the_gated_routes_and_only_on_them():
     # The collection's role gate, and refusals about something the caller can already
     # see, so answered outright rather than as a 404: changes to a task board itself, a
     # view's visibility, which only its owner changes, resuming a table trigger
-    # without the right to run its workflow, somebody else's comment, and a draft by an
-    # agent the caller may read but not run.
+    # without the right to run its workflow, somebody else's comment, and a draft or a
+    # comment's question for an agent the caller may read but not run.
     assert with_403 == {
         (prefix, "get"),
         (prefix, "post"),
@@ -765,6 +765,7 @@ def test_the_openapi_document_lists_403_on_the_gated_routes_and_only_on_them():
         (f"{prefix}/{{table_id}}/records/{{record_id}}/comments/{{comment_id}}", "patch"),
         (f"{prefix}/{{table_id}}/records/{{record_id}}/comments/{{comment_id}}", "delete"),
         (f"{prefix}/{{table_id}}/records/{{record_id}}/drafts", "post"),
+        (f"{prefix}/{{table_id}}/records/{{record_id}}/comments", "post"),
     }
     refusal = table_routes[(prefix, "post")]["responses"]["403"]
     assert refusal["content"]["application/json"]["schema"] == {

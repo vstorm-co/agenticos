@@ -33,6 +33,7 @@ from pydantic import (
 
 from app.core.resource_icons import ResourceIconName
 from app.db.models.record_comment import MAX_COMMENT_LENGTH
+from app.schemas.agent import RunRequestRead
 
 ColumnTypeName = Literal[
     "text",
@@ -759,6 +760,13 @@ class RecordCommentCreate(_Request):
         max_length=MAX_COMMENT_MENTIONS,
         description="Members the comment names with `@`. Each who can open the table is told",
     )
+    ask_agent_id: UUID | None = Field(
+        default=None,
+        description=(
+            "An agent the comment asks with `@`. It runs as the commenter, with the "
+            "record and the thread as data, and its answer is posted in the thread"
+        ),
+    )
 
 
 class RecordCommentUpdate(_Request):
@@ -801,6 +809,10 @@ class RecordCommentWrite(_Schema):
         default_factory=list,
         description="The names of people the comment named who cannot open the table, "
         "so were not told",
+    )
+    asked: RunRequestRead | None = Field(
+        default=None,
+        description="The run answering the comment, for one that asked an agent: poll it",
     )
 
 

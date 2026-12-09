@@ -29,7 +29,7 @@ from app.repositories import background_job as job_repo
 from app.repositories import background_task_kind as kind_repo
 from app.schemas.agent import AgentRunRequest
 from app.services.api_runs import ApiRunService, digest, scoped_key
-from app.worker.jobs import RUN_AGENT
+from app.worker.jobs import RUN_AGENT, CommentReply
 
 pytestmark = pytest.mark.anyio
 
@@ -92,6 +92,23 @@ async def test_a_queued_run_is_known_at_once_and_carries_the_asker(
     payload = RUN_AGENT.load(job.payload)
     assert (payload.agent_id, payload.user_id, payload.api_key_id) == (agent_id, ctx.user_id, None)
     assert (job.pool, job.max_attempts, job.organization_id) == ("agent", 1, ctx.organization_id)
+
+
+async def test_a_run_asked_from_a_comment_carries_its_thread_to_the_worker(
+    db: AsyncSession, stubbed
+) -> None:
+    ctx = await _person(db)
+    reply = CommentReply(table_id=uuid.uuid4(), record_id=uuid.uuid4(), thread_id=uuid.uuid4())
+
+    queued = await ApiRunService(db).queue(
+        ctx, uuid.uuid4(), _ask(), idempotency_key=None, reply=reply
+    )
+
+    job = await job_repo.get(db, queued.id)
+    assert job is not None
+    payload = RUN_AGENT.load(job.payload)
+    assert payload.reply == reply
+    assert await ApiRunService(db).asker(payload) == ctx
 
 
 async def test_a_retry_under_the_same_key_is_the_same_request(db: AsyncSession, stubbed) -> None:

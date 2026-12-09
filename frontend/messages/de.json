@@ -9223,7 +9223,11 @@
           "deleteTitle": "Diesen Kommentar löschen?",
           "deleteThread": "Seine Antworten werden mit ihm gelöscht.",
           "deleteOne": "Dies kann nicht rückgängig gemacht werden.",
-          "unreached": "Nicht benachrichtigt, da sie diese Tabelle nicht öffnen können: {names}"
+          "unreached": "Nicht benachrichtigt, da sie diese Tabelle nicht öffnen können: {names}",
+          "agents": "Agenten",
+          "answering": "{agent} antwortet…",
+          "notAnswered": "{agent} konnte nicht antworten.",
+          "dismiss": "Schließen"
         },
         "linkedFrom": {
           "title": "Verlinkt von",

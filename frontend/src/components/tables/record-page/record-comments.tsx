@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
-import { AtSign, MessageSquare } from "lucide-react";
+import { AtSign, Loader2, MessageSquare } from "lucide-react";
 import { MarkdownContent } from "@/components/chat/markdown-content";
 import {
   Button,
@@ -16,11 +17,14 @@ import {
   Textarea,
 } from "@/components/ui";
 import { useMembers } from "@/hooks";
+import { useAgents } from "@/hooks/use-agents";
 import { useRecordComments } from "@/hooks/use-record-page";
 import { useUrlState } from "@/hooks/use-url-state";
+import { qk } from "@/lib/query-keys";
+import { getRunRequest } from "@/lib/tables-api";
 import { cn, timeAgo } from "@/lib/utils";
 import { useOrgStore } from "@/stores";
-import type { CommentMention, RecordComment } from "@/types/tables";
+import type { CommentMention, RecordComment, RecordCommentCreate } from "@/types/tables";
 import { RecordSourceBadge } from "../record-source-badge";
 
 const MAX_COMMENT = 10_000;
@@ -30,12 +34,16 @@ export function namedIn(body: string, picked: readonly CommentMention[]): string
   return [...new Set(picked.filter((person) => body.includes(`@${person.name}`)).map((p) => p.id))];
 }
 
-/** A comment box with `@` for members; `initial` seeds an edit. */
+/**
+ * A comment box with `@` for members, and with `asks` for one agent too, which
+ * answers in the thread; `initial` seeds an edit, which asks nobody.
+ */
 function CommentBox({
   initial = "",
   initialMentions = [],
   submitLabel,
   focusOnMount = false,
+  asks = false,
   pending,
   onSubmit,
   onCancel,
@@ -45,8 +53,9 @@ function CommentBox({
   submitLabel: string;
   /** Take focus when shown: a reply or an edit opens where the reader just clicked. */
   focusOnMount?: boolean;
+  asks?: boolean;
   pending: boolean;
-  onSubmit: (body: string, mentions: string[]) => Promise<unknown>;
+  onSubmit: (body: string, mentions: string[], agent?: CommentMention) => Promise<unknown>;
   onCancel?: () => void;
 }) {
   const t = useTranslations("pages.tables.record.comments");
@@ -61,6 +70,18 @@ function CommentBox({
   const [picked, setPicked] = useState<CommentMention[]>(initialMentions);
   const [mentioning, setMentioning] = useState(false);
   const [search, setSearch] = useState("");
+  // One agent per comment: picking another replaces it.
+  const [asked, setAsked] = useState<CommentMention | null>(null);
+  const { agents: listed } = useAgents({ enabled: asks && mentioning });
+  const agents = useMemo(
+    () =>
+      listed
+        .filter((agent) => agent.status === "published" && (agent.kind ?? "agent") === "agent")
+        .filter((agent) => agent.name.toLowerCase().includes(search.trim().toLowerCase()))
+        .slice(0, 5)
+        .map((agent) => ({ id: agent.id, name: agent.name })),
+    [listed, search],
+  );
   const people = useMemo(
     () =>
       members
@@ -69,22 +90,32 @@ function CommentBox({
         .slice(0, 8),
     [members, search],
   );
-  const mention = (person: CommentMention) => {
+  const name = (named: CommentMention) => {
     setBody(
-      (current) => `${current}${current && !current.endsWith(" ") ? " " : ""}@${person.name} `,
-    );
-    setPicked((current) =>
-      current.some((p) => p.id === person.id) ? current : [...current, person],
+      (current) => `${current}${current && !current.endsWith(" ") ? " " : ""}@${named.name} `,
     );
     setMentioning(false);
     setSearch("");
   };
+  const mention = (person: CommentMention) => {
+    name(person);
+    setPicked((current) =>
+      current.some((p) => p.id === person.id) ? current : [...current, person],
+    );
+  };
+  const ask = (agent: CommentMention) => {
+    name(agent);
+    setAsked(agent);
+  };
   const trimmed = body.trim();
   const submit = () => {
     if (!trimmed || pending) return;
-    void onSubmit(trimmed, namedIn(trimmed, picked)).then(() => {
+    // An agent whose `@Name` was deleted from the text is not asked.
+    const agent = asked && trimmed.includes(`@${asked.name}`) ? asked : undefined;
+    void onSubmit(trimmed, namedIn(trimmed, picked), agent).then(() => {
       setBody("");
       setPicked([]);
+      setAsked(null);
     });
   };
 
@@ -135,6 +166,24 @@ function CommentBox({
                 <li className="text-muted-foreground px-2 py-1.5 text-sm">{t("nobody")}</li>
               )}
             </ul>
+            {asks && agents.length > 0 && (
+              <>
+                <p className="text-muted-foreground mt-2 px-2 text-xs">{t("agents")}</p>
+                <ul aria-label={t("agents")}>
+                  {agents.map((agent) => (
+                    <li key={agent.id}>
+                      <button
+                        type="button"
+                        className="hover:bg-muted w-full truncate rounded px-2 py-1.5 text-left text-sm"
+                        onClick={() => ask(agent)}
+                      >
+                        {agent.name}
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </>
+            )}
           </PopoverContent>
         </Popover>
         <div className="ml-auto flex gap-2">
@@ -234,6 +283,56 @@ function CommentItem({
   );
 }
 
+const POLL_MS = 2000;
+
+/** An agent asked in a comment, until its answer is in the thread or it says why not. */
+function AgentAnswering({
+  tableId,
+  recordId,
+  requestId,
+  agent,
+  onDone,
+}: {
+  tableId: string;
+  recordId: string;
+  requestId: string;
+  agent: string;
+  onDone: () => void;
+}) {
+  const t = useTranslations("pages.tables.record.comments");
+  const queryClient = useQueryClient();
+  const { data } = useQuery({
+    queryKey: qk.tables.agentRun(tableId, recordId, requestId),
+    queryFn: () => getRunRequest(requestId),
+    refetchInterval: (query) =>
+      query.state.data && !["queued", "running"].includes(query.state.data.status)
+        ? false
+        : POLL_MS,
+  });
+  const answered = data?.status === "completed" && data.result?.status === "completed";
+  useEffect(() => {
+    if (!answered) return;
+    void queryClient
+      .invalidateQueries({ queryKey: qk.tables.comments(tableId, recordId) })
+      .then(onDone);
+  }, [answered, queryClient, tableId, recordId, onDone]);
+  if (answered) return null;
+  const waiting = !data || data.status === "queued" || data.status === "running";
+  return waiting ? (
+    <p role="status" className="text-muted-foreground flex items-center gap-2 text-sm">
+      <Loader2 className="size-3.5 animate-spin" aria-hidden />
+      {t("answering", { agent })}
+    </p>
+  ) : (
+    <p role="alert" className="text-destructive flex flex-wrap items-center gap-2 text-sm">
+      {t("notAnswered", { agent })} {data.error}
+      <Button variant="link" size="sm" className="h-auto p-0 text-xs" onClick={onDone}>
+        {t("dismiss")}
+      </Button>
+    </p>
+  );
+}
+
 /**
  * The record's conversation: threads one level deep, open to anyone who can see
  * the table. A link to a comment (`?comment=`) scrolls to it and marks it.
@@ -248,6 +347,17 @@ export function RecordComments({ tableId, recordId }: { tableId: string; recordI
   const [replyingTo, setReplyingTo] = useState<string | null>(null);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [deleting, setDeleting] = useState<RecordComment | null>(null);
+  const [answering, setAnswering] = useState<{ id: string; agent: string }[]>([]);
+  const settle = useCallback(
+    (id: string) => setAnswering((current) => current.filter((ask) => ask.id !== id)),
+    [],
+  );
+  const send = (comment: RecordCommentCreate, agent?: CommentMention) =>
+    create.mutateAsync(agent ? { ...comment, ask_agent_id: agent.id } : comment).then((written) => {
+      const asked = written.asked;
+      if (agent && asked)
+        setAnswering((current) => [...current, { id: asked.id, agent: agent.name }]);
+    });
   const threads = useMemo(() => {
     const replies = new Map<string, RecordComment[]>();
     for (const comment of comments) {
@@ -306,10 +416,11 @@ export function RecordComments({ tableId, recordId }: { tableId: string; recordI
                         focusOnMount
                         pending={create.isPending}
                         onCancel={() => setReplyingTo(null)}
-                        onSubmit={(body, mentions) =>
-                          create
-                            .mutateAsync({ body, mentions, parent_id: root.id })
-                            .then(() => setReplyingTo(null))
+                        asks
+                        onSubmit={(body, mentions, agent) =>
+                          send({ body, mentions, parent_id: root.id }, agent).then(() =>
+                            setReplyingTo(null),
+                          )
                         }
                       />
                     )}
@@ -319,10 +430,21 @@ export function RecordComments({ tableId, recordId }: { tableId: string; recordI
             ))}
           </ol>
         )}
+        {answering.map((ask) => (
+          <AgentAnswering
+            key={ask.id}
+            tableId={tableId}
+            recordId={recordId}
+            requestId={ask.id}
+            agent={ask.agent}
+            onDone={() => settle(ask.id)}
+          />
+        ))}
         <CommentBox
           submitLabel={t("send")}
+          asks
           pending={create.isPending}
-          onSubmit={(body, mentions) => create.mutateAsync({ body, mentions })}
+          onSubmit={(body, mentions, agent) => send({ body, mentions }, agent)}
         />
       </div>
       <ConfirmDialog

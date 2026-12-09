@@ -76,7 +76,7 @@ export function AgentDraftDialog({
     onSuccess: (queued) => setRequestId(queued.id),
   });
   const run = useQuery({
-    queryKey: qk.tables.draft(tableId, recordId, requestId ?? ""),
+    queryKey: qk.tables.agentRun(tableId, recordId, requestId ?? ""),
     queryFn: () => getRunRequest(requestId ?? ""),
     enabled: requestId !== null,
     refetchInterval: (query) =>
@@ -84,7 +84,11 @@ export function AgentDraftDialog({
   });
   const answer = run.data;
   const pending = ask.isPending || (requestId !== null && (!answer || PENDING.has(answer.status)));
-  const output = answer?.status === "completed" ? answer.result?.output.trim() : undefined;
+  // A run stopped by its budget or a guardrail completes its request, not its answer.
+  const output =
+    answer?.status === "completed" && answer.result?.status === "completed"
+      ? answer.result.output.trim()
+      : undefined;
   const ready = output !== undefined && output !== "" && answer?.result != null;
   const failed =
     ask.isError || run.isError || (answer !== undefined && !PENDING.has(answer.status) && !ready);
@@ -92,7 +96,7 @@ export function AgentDraftDialog({
     ? getErrorMessage(ask.error, tErrors)
     : run.isError
       ? getErrorMessage(run.error, tErrors)
-      : answer?.status === "completed"
+      : answer?.result?.status === "completed"
         ? t("empty")
         : (answer?.error ?? t("failed"));
   const again = () => {

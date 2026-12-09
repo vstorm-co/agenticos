@@ -454,6 +454,13 @@ table. A notification links to its comment, which the page scrolls to and marks.
 **Restore** puts an earlier revision back after asking. **Linked from** lists the
 records of other tables that link here and the projects that hold the table.
 
+**Mention** offers **Agents** too: a comment that names an agent with `@` asks it. The
+agent runs as you, against your budget and with your access, reads the record and the
+thread so far as data, and answers in that thread as itself. Until it does the page shows
+that it is answering; if the run fails it says why, and nothing is posted to the thread.
+Through the API this is a new comment's `ask_agent_id`, and the answer carries the run
+request to poll in `asked`.
+
 ### Live blocks in a document { #document-blocks }
 
 Typing `/` at the start of a line in a document offers three live blocks beside headings,

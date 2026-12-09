@@ -9993,7 +9993,11 @@
           "deleteTitle": "Xóa bình luận này?",
           "deleteThread": "Các trả lời của nó cũng bị xóa.",
           "deleteOne": "Không thể hoàn tác thao tác này.",
-          "unreached": "Không được báo vì họ không thể mở bảng này: {names}"
+          "unreached": "Không được báo vì họ không thể mở bảng này: {names}",
+          "agents": "Agent",
+          "answering": "{agent} đang trả lời…",
+          "notAnswered": "{agent} không thể trả lời.",
+          "dismiss": "Đóng"
         },
         "linkedFrom": {
           "title": "Được liên kết từ",

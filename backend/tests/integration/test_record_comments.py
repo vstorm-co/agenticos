@@ -1,6 +1,7 @@
 """A record page's comments and what links to it, against the real database (#3900)."""
 
 import uuid
+from datetime import UTC, datetime, timedelta
 
 import pytest
 from sqlalchemy import func, select
@@ -11,9 +12,13 @@ from app.db.models.organization import OrganizationMember
 from app.db.models.record_comment import RecordComment
 from app.db.models.virtual_table import VirtualTable
 from app.repositories import personal_data as personal_data_repo
+from app.repositories import record_comment as comment_repo
+from app.schemas.agent import AgentRunResult
 from app.schemas.virtual_table import RecordCommentCreate, RecordCreate, TableCreate
 from app.services.notification_center import NotificationCenterService
 from app.services.virtual_tables import VirtualTableService
+from app.services.virtual_tables.drafts import answer_in_thread
+from app.worker.jobs import CommentReply
 from tests.integration.virtual_table_support import (
     cid,
     column,
@@ -190,3 +195,63 @@ async def test_a_record_lists_the_records_that_link_to_it(db: AsyncSession) -> N
         ("Deals", "Buyer", "Q1 renewal")
     ]
     assert (found.projects, found.has_more) == ([], False)
+
+
+async def test_an_agent_asked_in_a_thread_reads_it_and_answers_in_it(db: AsyncSession) -> None:
+    owner = await make_user(db)
+    org = await make_org(db, owner=owner)
+    ctx = ctx_for(owner, org)
+    service = VirtualTableService(db)
+    table = await orders_table(service, ctx)
+    record = (
+        await service.create_record(
+            ctx, table.id, RecordCreate(values={cid(table, "Customer"): "Acme"})
+        )
+    ).record
+    root = (
+        await service.create_comment(ctx, table.id, record.id, RecordCommentCreate(body="First"))
+    ).comment
+    for body in ("Second", "Third"):
+        await service.create_comment(
+            ctx, table.id, record.id, RecordCommentCreate(body=body, parent_id=root.id)
+        )
+    await service.create_comment(ctx, table.id, record.id, RecordCommentCreate(body="Elsewhere"))
+    # One transaction stamps every row with its start; space them as separate requests would.
+    rows = (
+        await db.scalars(select(RecordComment).where(RecordComment.record_id == record.id))
+    ).all()
+    order = ["First", "Second", "Third", "Elsewhere"]
+    for row in rows:
+        row.created_at = datetime(2020, 1, 1, tzinfo=UTC) + timedelta(minutes=order.index(row.body))
+    await db.flush()
+
+    def thread(limit: int):
+        return comment_repo.list_thread(
+            db,
+            organization_id=org.id,
+            table_id=table.id,
+            record_id=record.id,
+            thread_id=root.id,
+            limit=limit,
+        )
+
+    assert [comment.body for comment in await thread(10)] == ["First", "Second", "Third"]
+    assert [comment.body for comment in await thread(2)] == ["Second", "Third"]
+
+    agent_id = uuid.uuid4()
+    await answer_in_thread(
+        service,
+        ctx,
+        agent_id,
+        CommentReply(table_id=table.id, record_id=record.id, thread_id=root.id),
+        AgentRunResult(
+            run_id=uuid.uuid4(),
+            output="Ship it",
+            status="completed",
+            input_tokens=1,
+            output_tokens=1,
+        ),
+    )
+    answer = (await thread(10))[-1]
+    assert (answer.body, answer.parent_id) == ("Ship it", root.id)
+    assert answer.source["kind"] == "agent" and answer.source["id"] == str(agent_id)

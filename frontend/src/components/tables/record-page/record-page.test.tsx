@@ -131,6 +131,7 @@ const linked: RecordLinkedFrom = {
 };
 
 let comments: RecordComment[] = [];
+let runRequest: Record<string, unknown> = { status: "running" };
 
 function serve(url: string) {
   if (url === "/tables/t1") return Promise.resolve(table);
@@ -140,6 +141,15 @@ function serve(url: string) {
   if (url.startsWith("/tables/t1/records/r1/comments"))
     return Promise.resolve({ items: comments, has_more: false });
   if (url === "/tables/t1/records/r1/linked-from") return Promise.resolve(linked);
+  if (url === "/agents")
+    return Promise.resolve({
+      items: [
+        { id: "a1", name: "Scout", status: "published", kind: "agent" },
+        { id: "a2", name: "Judge", status: "published", kind: "eval_judge" },
+      ],
+      total: 2,
+    });
+  if (url === "/run-requests/q1") return Promise.resolve({ id: "q1", ...runRequest });
   return Promise.reject(new Error(`unexpected GET ${url}`));
 }
 
@@ -151,6 +161,7 @@ function wrapper({ children }: { children: ReactNode }) {
 beforeEach(() => {
   vi.clearAllMocks();
   comments = [];
+  runRequest = { status: "running" };
   searchParams.current = new URLSearchParams();
   useTableViewStore.getState().reset();
   vi.mocked(apiClient.get).mockImplementation((url: string) => serve(url) as never);
@@ -273,6 +284,80 @@ describe("RecordComments", () => {
         body: "On it",
         mentions: [],
         parent_id: "k1",
+      }),
+    );
+  });
+
+  async function askScout() {
+    vi.mocked(apiClient.post).mockResolvedValue({
+      comment: comment(),
+      unreached: [],
+      asked: { id: "q1", status: "queued" },
+    });
+    render(<RecordComments tableId="t1" recordId="r1" />, { wrapper });
+    await userEvent.click(await screen.findByRole("button", { name: /Mention/ }));
+    const agents = await screen.findByRole("list", { name: "Agents" });
+    expect(within(agents).queryByText("Judge")).toBeNull();
+    await userEvent.click(within(agents).getByRole("button", { name: "Scout" }));
+    const box = screen.getByRole("textbox", { name: "Comment" });
+    await userEvent.type(box, "what is next?");
+    await userEvent.click(screen.getByRole("button", { name: "Comment" }));
+    await waitFor(() =>
+      expect(apiClient.post).toHaveBeenCalledWith("/tables/t1/records/r1/comments", {
+        body: "@Scout what is next?",
+        mentions: [],
+        ask_agent_id: "a1",
+      }),
+    );
+  }
+
+  it("asks an agent named with @ and says it is answering", async () => {
+    await askScout();
+    expect(await screen.findByText("Scout is answering…")).toBeTruthy();
+  });
+
+  it("reloads the thread once the agent has answered", async () => {
+    runRequest = {
+      status: "completed",
+      result: { run_id: "run1", output: "Ok", status: "completed" },
+    };
+    await askScout();
+    const reads = () =>
+      vi
+        .mocked(apiClient.get)
+        .mock.calls.filter(([url]) => String(url).startsWith("/tables/t1/records/r1/comments"))
+        .length;
+    await waitFor(() => expect(reads()).toBeGreaterThan(1));
+    expect(screen.queryByRole("status")).toBeNull();
+  });
+
+  it("says when the agent could not answer, until dismissed", async () => {
+    runRequest = { status: "failed", error: "The budget is spent." };
+    await askScout();
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Scout could not answer. The budget is spent.",
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Dismiss" }));
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("asks no agent whose @name was deleted before sending", async () => {
+    vi.mocked(apiClient.post).mockResolvedValue({ comment: comment(), unreached: [] });
+    render(<RecordComments tableId="t1" recordId="r1" />, { wrapper });
+    await userEvent.click(await screen.findByRole("button", { name: /Mention/ }));
+    await userEvent.click(
+      within(await screen.findByRole("list", { name: "Agents" })).getByRole("button", {
+        name: "Scout",
+      }),
+    );
+    const box = screen.getByRole("textbox", { name: "Comment" });
+    await userEvent.clear(box);
+    await userEvent.type(box, "Never mind");
+    await userEvent.click(screen.getByRole("button", { name: "Comment" }));
+    await waitFor(() =>
+      expect(apiClient.post).toHaveBeenCalledWith("/tables/t1/records/r1/comments", {
+        body: "Never mind",
+        mentions: [],
       }),
     );
   });

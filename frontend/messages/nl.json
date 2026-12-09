@@ -9916,7 +9916,11 @@
           "deleteTitle": "Deze opmerking verwijderen?",
           "deleteThread": "De antwoorden worden mee verwijderd.",
           "deleteOne": "Dit kan niet ongedaan worden gemaakt.",
-          "unreached": "Niet ingelicht, want ze kunnen deze tabel niet openen: {names}"
+          "unreached": "Niet ingelicht, want ze kunnen deze tabel niet openen: {names}",
+          "agents": "Agents",
+          "answering": "{agent} antwoordt…",
+          "notAnswered": "{agent} kon niet antwoorden.",
+          "dismiss": "Sluiten"
         },
         "linkedFrom": {
           "title": "Gelinkt vanuit",

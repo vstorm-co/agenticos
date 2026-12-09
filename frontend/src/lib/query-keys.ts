@@ -1251,8 +1251,9 @@ export const qk = {
       ["tables", tableId, "record", recordId, "comments"] as const,
     linkedFrom: (tableId: string, recordId: string) =>
       ["tables", tableId, "record", recordId, "linked-from"] as const,
-    draft: (tableId: string, recordId: string, requestId: string) =>
-      ["tables", tableId, "record", recordId, "draft", requestId] as const,
+    // An agent asked to draft into the record or to answer in its comments.
+    agentRun: (tableId: string, recordId: string, requestId: string) =>
+      ["tables", tableId, "record", recordId, "agent-run", requestId] as const,
     views: (tableId: string) => ["tables", tableId, "views"] as const,
     // One kind's views, as the picker for that tab reads them; under `views` so
     // one invalidation refreshes every kind.

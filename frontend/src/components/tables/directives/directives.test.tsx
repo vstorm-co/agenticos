@@ -344,4 +344,20 @@ describe("asking an agent to write into a record", () => {
     expect(screen.getByTestId("value").textContent).toBe("Intro\n/ask");
     expect(draftTarget.onAccept).not.toHaveBeenCalled();
   });
+
+  it("offers nothing to insert from a run its budget stopped", async () => {
+    answering({
+      status: "completed",
+      result: { run_id: "run1", output: "Half an answer", status: "budget_exceeded" },
+    });
+    render(<Editor draft={draftTarget} />, { wrapper });
+    await userEvent.type(screen.getByRole("textbox", { name: "Document" }), "{End}/ask");
+    await userEvent.click(screen.getByRole("button", { name: "Ask an agent to write here" }));
+    await userEvent.type(await screen.findByLabelText("What should it write?"), "Go");
+    await userEvent.click(screen.getByRole("button", { name: "Ask" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "The agent could not write a suggestion.",
+    );
+    expect(screen.queryByRole("button", { name: "Insert" })).toBeNull();
+  });
 });

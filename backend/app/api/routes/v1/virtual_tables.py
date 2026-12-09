@@ -664,11 +664,20 @@ async def ask_for_record_draft(
     return queued
 
 
+_ASKING_REFUSALS: dict[int | str, dict[str, Any]] = {
+    **_WRITE_REFUSALS,
+    403: {
+        "model": ErrorEnvelope,
+        "description": "The comment asks an agent the caller may read but not run",
+    },
+}
+
+
 @router.post(
     "/{table_id}/records/{record_id}/comments",
     response_model=RecordCommentWrite,
     status_code=status.HTTP_201_CREATED,
-    responses=_WRITE_REFUSALS,
+    responses=_ASKING_REFUSALS,
     dependencies=[Depends(limit_table_write)],
 )
 async def create_record_comment(
@@ -682,6 +691,10 @@ async def create_record_comment(
 
     Each member in `mentions` who can open the table is told; the rest are named in
     `unreached`, and the comment gives them no access.
+
+    With `ask_agent_id` the comment also asks that agent, run as the caller with the
+    record and the thread as data: `asked` is the run request to poll, and once the
+    run completes its answer is posted in the thread as the agent.
     """
     return await service.create_comment(ctx, table_id, record_id, data)
 

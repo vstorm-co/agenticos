@@ -9465,7 +9465,11 @@
           "deleteTitle": "Supprimer ce commentaire ?",
           "deleteThread": "Ses réponses sont supprimées avec lui.",
           "deleteOne": "Cette action est irréversible.",
-          "unreached": "Non prévenus, car ils ne peuvent pas ouvrir cette table : {names}"
+          "unreached": "Non prévenus, car ils ne peuvent pas ouvrir cette table : {names}",
+          "agents": "Agents",
+          "answering": "{agent} répond…",
+          "notAnswered": "{agent} n'a pas pu répondre.",
+          "dismiss": "Fermer"
         },
         "linkedFrom": {
           "title": "Lié depuis",
