@@ -684,3 +684,75 @@ export interface TableTriggerAdmissionList {
   items: TableTriggerAdmission[];
   total: number;
 }
+
+/** One change to a record, newest first; an update names only the cells it changed. */
+export interface RecordRevision {
+  revision: number;
+  operation: "create" | "update";
+  at: string;
+  actor: RecordSource | null;
+  /** An update's changed cells as they were; a cell absent here was empty. */
+  before: Record<string, CellValue>;
+  after: Record<string, CellValue>;
+}
+
+export interface RecordRevisionList {
+  items: RecordRevision[];
+  has_more: boolean;
+}
+
+export interface CommentMention {
+  id: string;
+  name: string;
+}
+
+export interface RecordComment {
+  id: string;
+  record_id: string;
+  /** The first comment of its thread; `null` on a thread's first comment. */
+  parent_id: string | null;
+  body: string;
+  author: RecordSource;
+  mentions: CommentMention[];
+  created_at: string;
+  edited_at: string | null;
+  can_edit: boolean;
+  can_delete: boolean;
+}
+
+export interface RecordCommentList {
+  items: RecordComment[];
+  has_more: boolean;
+}
+
+export interface RecordCommentCreate {
+  body: string;
+  parent_id?: string | null;
+  mentions?: string[];
+}
+
+export interface RecordCommentUpdate {
+  body: string;
+  mentions?: string[];
+}
+
+export interface RecordCommentWrite {
+  comment: RecordComment;
+  /** People the comment named who cannot open the table, so were not told. */
+  unreached: string[];
+}
+
+export interface LinkedFromRecord {
+  table_id: string;
+  table_name: string;
+  column_id: string;
+  column_label: string;
+  record_id: string;
+  title: string;
+}
+
+export interface RecordLinkedFrom {
+  records: LinkedFromRecord[];
+  projects: { id: string; name: string }[];
+  has_more: boolean;
+}

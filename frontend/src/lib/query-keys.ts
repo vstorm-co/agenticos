@@ -1244,6 +1244,13 @@ export const qk = {
       ["tables", tableId, "records", "timeline", viewId, range] as const,
     // One record, as "reload and reapply" refetches it after a conflict.
     record: (tableId: string, recordId: string) => ["tables", tableId, "record", recordId] as const,
+    // What the record page reads beside the record, under it so one invalidation refreshes all.
+    revisions: (tableId: string, recordId: string) =>
+      ["tables", tableId, "record", recordId, "revisions"] as const,
+    comments: (tableId: string, recordId: string) =>
+      ["tables", tableId, "record", recordId, "comments"] as const,
+    linkedFrom: (tableId: string, recordId: string) =>
+      ["tables", tableId, "record", recordId, "linked-from"] as const,
     views: (tableId: string) => ["tables", tableId, "views"] as const,
     // One kind's views, as the picker for that tab reads them; under `views` so
     // one invalidation refreshes every kind.

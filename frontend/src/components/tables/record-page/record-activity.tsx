@@ -1,0 +1,137 @@
+"use client";
+
+import { useState } from "react";
+import { useLocale, useTranslations } from "next-intl";
+import { History } from "lucide-react";
+import { Button, ConfirmDialog, ListCard, ListCardEmpty } from "@/components/ui";
+import { useRecordRevisions } from "@/hooks/use-record-page";
+import { formatCellValue } from "@/lib/format-cell-value";
+import { timeAgo } from "@/lib/utils";
+import type {
+  CellValue,
+  ColumnDef,
+  ColumnTypeName,
+  RecordRead,
+  RecordRevision,
+} from "@/types/tables";
+import { RecordSourceBadge } from "../record-source-badge";
+
+/** Columns whose before and after are too long, or only ids, to quote in a line. */
+const UNQUOTED: ReadonlySet<ColumnTypeName> = new Set([
+  "long_text",
+  "rich_text",
+  "link",
+  "user",
+  "multi_user",
+  "agent",
+  "multi_agent",
+]);
+
+/**
+ * The record's changes, newest first: who or what made each, which cells it
+ * changed and from what, with a way back to any earlier revision. A restore is
+ * an ordinary edit, so it needs edit access and names the revision on screen.
+ */
+export function RecordActivity({
+  tableId,
+  record,
+  columns,
+  canEdit,
+}: {
+  tableId: string;
+  record: RecordRead;
+  columns: ColumnDef[];
+  canEdit: boolean;
+}) {
+  const t = useTranslations("pages.tables.record.activity");
+  const tTime = useTranslations("time");
+  const tCells = useTranslations("tables.cells");
+  const locale = useLocale();
+  const { revisions, hasMore, isLoading, error, refetch, restore } = useRecordRevisions(
+    tableId,
+    record.id,
+  );
+  const [restoring, setRestoring] = useState<RecordRevision | null>(null);
+  const byId = new Map(columns.map((column) => [column.id, column]));
+  const boolLabel = (value: boolean) => (value ? tCells("true") : tCells("false"));
+  const quote = (column: ColumnDef, value: CellValue | undefined) =>
+    formatCellValue(column, value ?? null, boolLabel, locale) || t("empty");
+
+  return (
+    <ListCard
+      title={t("title")}
+      counted={isLoading ? null : t("count", { count: revisions.length })}
+      empty={!!error || (!isLoading && revisions.length === 0)}
+    >
+      {error ? (
+        <ListCardEmpty error={error} onRetry={() => void refetch()} />
+      ) : !isLoading && revisions.length === 0 ? (
+        <ListCardEmpty icon={History} title={t("none")} />
+      ) : (
+        <ol className="divide-border divide-y">
+          {revisions.map((revision) => {
+            const changed = Object.keys({ ...revision.before, ...revision.after })
+              .map((key) => byId.get(key))
+              .filter((column): column is ColumnDef => column !== undefined);
+            return (
+              <li key={revision.revision} className="space-y-1.5 px-4 py-3 text-sm">
+                <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                  <RecordSourceBadge source={revision.actor} fallback={t("unknown")} />
+                  <span className="text-muted-foreground text-xs">
+                    {revision.operation === "create" ? t("created") : t("changed")} ·{" "}
+                    {timeAgo(revision.at, tTime, locale)}
+                  </span>
+                  <span className="text-muted-foreground ml-auto text-xs tabular-nums">
+                    {t("revision", { revision: revision.revision })}
+                  </span>
+                </div>
+                {revision.operation === "update" && changed.length > 0 && (
+                  <ul className="text-muted-foreground space-y-0.5 text-xs">
+                    {changed.map((column) => (
+                      <li key={column.id} className="truncate">
+                        <span className="text-foreground">{column.label}</span>
+                        {!UNQUOTED.has(column.type) && (
+                          <>
+                            {": "}
+                            <span className="line-through">
+                              {quote(column, revision.before[column.id])}
+                            </span>
+                            {" → "}
+                            {quote(column, revision.after[column.id])}
+                          </>
+                        )}
+                      </li>
+                    ))}
+                  </ul>
+                )}
+                {canEdit && revision.revision < record.revision && (
+                  <Button
+                    variant="link"
+                    size="sm"
+                    className="h-auto p-0 text-xs"
+                    onClick={() => setRestoring(revision)}
+                  >
+                    {t("restore")}
+                  </Button>
+                )}
+              </li>
+            );
+          })}
+          {hasMore && <li className="text-muted-foreground px-4 py-3 text-xs">{t("older")}</li>}
+        </ol>
+      )}
+      <ConfirmDialog
+        open={restoring !== null}
+        onOpenChange={(open) => !open && setRestoring(null)}
+        title={t("restoreTitle", { revision: restoring?.revision ?? 0 })}
+        description={t("restoreDescription")}
+        confirmLabel={t("restore")}
+        onConfirm={() => {
+          if (restoring)
+            restore.mutate({ revision: restoring.revision, expected: record.revision });
+          setRestoring(null);
+        }}
+      />
+    </ListCard>
+  );
+}

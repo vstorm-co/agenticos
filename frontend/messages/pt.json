@@ -7002,6 +7002,14 @@
       "personal-integration-accounts": {
         "body": "Adicione, reconecte ou desconecte suas contas aqui. Você pode conectar várias contas do mesmo serviço.",
         "title": "Suas contas conectadas"
+      },
+      "table-record-comments": {
+        "title": "Converse sobre o registro",
+        "body": "Comente aqui, responda em uma conversa ou mencione alguém com @ para avisar. Todos que podem abrir a tabela podem ler e comentar."
+      },
+      "table-record-activity": {
+        "title": "Cada alteração, e um caminho de volta",
+        "body": "Quem ou o que alterou o registro, quais campos e de qual valor. Restaure qualquer revisão anterior: a restauração é uma alteração própria."
       }
     },
     "chooseLanguage": "Idioma",
@@ -9868,6 +9876,53 @@
           "agents": "Ainda não há tabelas de agentes",
           "projects": "Ainda não há tabelas de projetos",
           "shared": "Nada foi compartilhado com você ainda"
+        }
+      },
+      "record": {
+        "untitled": "Registro sem título",
+        "openAsRow": "Abrir como linha",
+        "restored": "Restaurado. O registro está agora na revisão {revision}.",
+        "activity": {
+          "title": "Atividade",
+          "count": "{count, plural, one {# alteração} other {# alterações}}",
+          "none": "Nenhuma alteração ainda",
+          "unknown": "Alguém",
+          "created": "criou",
+          "changed": "alterou",
+          "revision": "Revisão {revision}",
+          "empty": "vazio",
+          "restore": "Restaurar",
+          "restoreTitle": "Restaurar a revisão {revision}?",
+          "restoreDescription": "Cada campo volta a como estava nesta revisão. A restauração é uma alteração própria, então você também pode desfazê-la daqui.",
+          "older": "Alterações mais antigas não são mostradas."
+        },
+        "comments": {
+          "title": "Comentários",
+          "count": "{count, plural, one {# comentário} other {# comentários}}",
+          "none": "Nenhum comentário ainda",
+          "noneHint": "Faça uma pergunta ou deixe uma nota. Mencione alguém com @ para avisar.",
+          "label": "Comentário",
+          "placeholder": "Escreva um comentário. Markdown funciona.",
+          "mention": "Mencionar",
+          "searchPeople": "Buscar pessoas",
+          "nobody": "Ninguém encontrado",
+          "send": "Comentar",
+          "reply": "Responder",
+          "edit": "Editar",
+          "save": "Salvar",
+          "delete": "Excluir",
+          "edited": "editado",
+          "deleteTitle": "Excluir este comentário?",
+          "deleteThread": "As respostas são excluídas junto.",
+          "deleteOne": "Isso não pode ser desfeito.",
+          "unreached": "Não avisados, pois não podem abrir esta tabela: {names}"
+        },
+        "linkedFrom": {
+          "title": "Vinculado a partir de",
+          "none": "Nada aponta para cá ainda",
+          "through": "{table} · {column}",
+          "project": "Projeto",
+          "more": "Há mais vínculos para cá do que os mostrados."
         }
       }
     },
@@ -14191,7 +14246,8 @@
       "deleted": "Registro excluído.",
       "deleteConflict": "Alguém alterou este registro desde que você o abriu, então ele foi mantido. Verifique e tente novamente.",
       "added": "Adicionado {when}",
-      "changed": "alterado {when}"
+      "changed": "alterado {when}",
+      "openAsPage": "Abrir como página"
     },
     "kanban": {
       "moveTo": "Mover para",

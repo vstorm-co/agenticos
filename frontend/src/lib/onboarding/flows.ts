@@ -14,6 +14,7 @@ import {
   SKILL_IMPROVEMENT,
   SKILL_IMPROVEMENT_START,
   TABLE_DETAIL,
+  TABLE_RECORD,
 } from "@/lib/onboarding/tour";
 import { Perm, type Permission } from "@/types/permissions";
 
@@ -1352,6 +1353,7 @@ export function flowForPage(pageId: string, systemAgent = false): FlowId | null 
       return "create-kb";
     case ROUTES.TABLES:
     case TABLE_DETAIL:
+    case TABLE_RECORD:
       return "create-table";
     case ROUTES.MCP_SERVERS:
       return "create-mcp";

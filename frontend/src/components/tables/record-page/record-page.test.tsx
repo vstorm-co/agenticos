@@ -1,0 +1,329 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import type { ReactNode } from "react";
+import { toast } from "sonner";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+import { apiClient, ApiError } from "@/lib/api-client";
+import { useTableViewStore } from "@/stores";
+import type {
+  ColumnDef,
+  RecordComment,
+  RecordLinkedFrom,
+  RecordRead,
+  RecordRevision,
+  TableRead,
+} from "@/types/tables";
+import { namedIn, RecordComments } from "./record-comments";
+import { RecordActivity } from "./record-activity";
+import { RecordLinkedFrom as LinkedFromCard } from "./record-linked-from";
+import { RecordPage } from "./record-page";
+
+vi.mock("@/lib/api-client", async () => {
+  const actual = await vi.importActual<typeof import("@/lib/api-client")>("@/lib/api-client");
+  return {
+    ...actual,
+    apiClient: { get: vi.fn(), post: vi.fn(), patch: vi.fn(), delete: vi.fn() },
+  };
+});
+vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn(), warning: vi.fn() } }));
+const searchParams = vi.hoisted(() => ({ current: new URLSearchParams() }));
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ push: vi.fn(), replace: vi.fn(), prefetch: vi.fn(), back: vi.fn() }),
+  useSearchParams: () => searchParams.current,
+  usePathname: () => "/tables/t1/records/r1",
+  useParams: () => ({}),
+  redirect: vi.fn(),
+  permanentRedirect: vi.fn(),
+}));
+
+const columns: ColumnDef[] = [
+  {
+    id: "c1",
+    label: "Name",
+    type: "text",
+    nullable: true,
+    default: null,
+    options: [],
+    archived: false,
+  },
+  {
+    id: "c2",
+    label: "Notes",
+    type: "rich_text",
+    nullable: true,
+    default: null,
+    options: [],
+    archived: false,
+  },
+];
+
+const table = {
+  id: "t1",
+  name: "Leads",
+  icon: null,
+  columns,
+  can_edit: true,
+  can_manage: true,
+} as unknown as TableRead;
+
+const record: RecordRead = {
+  id: "r1",
+  table_id: "t1",
+  external_id: null,
+  schema_version: 1,
+  values: { c1: "Northwind", c2: "# Plan" },
+  revision: 3,
+  created_at: "2026-12-01T00:00:00Z",
+};
+
+const ada = { kind: "user" as const, id: "u1", name: "Ada" };
+
+function comment(overrides: Partial<RecordComment> = {}): RecordComment {
+  return {
+    id: "k1",
+    record_id: "r1",
+    parent_id: null,
+    body: "Call them on Monday",
+    author: ada,
+    mentions: [],
+    created_at: "2026-12-08T10:00:00Z",
+    edited_at: null,
+    can_edit: true,
+    can_delete: true,
+    ...overrides,
+  };
+}
+
+const revisions: RecordRevision[] = [
+  {
+    revision: 3,
+    operation: "update",
+    at: "2026-12-08T10:00:00Z",
+    actor: { kind: "agent", id: "a1", name: "Scout" },
+    before: { c1: "Northwnd" },
+    after: { c1: "Northwind" },
+  },
+  {
+    revision: 1,
+    operation: "create",
+    at: "2026-12-01T00:00:00Z",
+    actor: ada,
+    before: {},
+    after: { c1: "Northwnd" },
+  },
+];
+
+const linked: RecordLinkedFrom = {
+  records: [
+    {
+      table_id: "t2",
+      table_name: "Deals",
+      column_id: "d1",
+      column_label: "Company",
+      record_id: "r9",
+      title: "Q1 renewal",
+    },
+  ],
+  projects: [{ id: "p1", name: "Sales" }],
+  has_more: false,
+};
+
+let comments: RecordComment[] = [];
+
+function serve(url: string) {
+  if (url === "/tables/t1") return Promise.resolve(table);
+  if (url === "/tables/t1/records/r1") return Promise.resolve(record);
+  if (url.startsWith("/tables/t1/records/r1/revisions"))
+    return Promise.resolve({ items: revisions, has_more: false });
+  if (url.startsWith("/tables/t1/records/r1/comments"))
+    return Promise.resolve({ items: comments, has_more: false });
+  if (url === "/tables/t1/records/r1/linked-from") return Promise.resolve(linked);
+  return Promise.reject(new Error(`unexpected GET ${url}`));
+}
+
+function wrapper({ children }: { children: ReactNode }) {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  return <QueryClientProvider client={client}>{children}</QueryClientProvider>;
+}
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  comments = [];
+  searchParams.current = new URLSearchParams();
+  useTableViewStore.getState().reset();
+  vi.mocked(apiClient.get).mockImplementation((url: string) => serve(url) as never);
+});
+
+describe("namedIn", () => {
+  it("keeps only the people whose @name is still in the body, once each", () => {
+    const picked = [
+      { id: "u1", name: "Ada" },
+      { id: "u2", name: "Grace" },
+    ];
+    expect(namedIn("@Ada and @Ada, see this", picked)).toEqual(["u1"]);
+    expect(namedIn("nobody here", picked)).toEqual([]);
+  });
+});
+
+describe("RecordPage", () => {
+  it("names the record by its first column, under its table, with a way back to the row", async () => {
+    render(<RecordPage tableId="t1" recordId="r1" />, { wrapper });
+    expect(await screen.findByRole("heading", { name: "Northwind" })).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Leads" }).getAttribute("href")).toBe("/tables/t1");
+    expect(screen.getByRole("link", { name: /open as row/i }).getAttribute("href")).toBe(
+      "/tables/t1?record=r1",
+    );
+    expect(screen.getByLabelText("Name")).toBeTruthy();
+    expect(await screen.findByText("Q1 renewal")).toBeTruthy();
+  });
+
+  it("says why when the record cannot be read", async () => {
+    vi.mocked(apiClient.get).mockImplementation(((url: string) =>
+      url === "/tables/t1/records/r1"
+        ? Promise.reject(new ApiError(404, "Record not found", { detail: "Record not found" }))
+        : serve(url)) as never);
+    render(<RecordPage tableId="t1" recordId="r1" />, { wrapper });
+    expect(await screen.findByRole("button", { name: /retry/i })).toBeTruthy();
+  });
+
+  it("commits a field against the record's revision", async () => {
+    vi.mocked(apiClient.patch).mockResolvedValue({ ...record, revision: 4 });
+    render(<RecordPage tableId="t1" recordId="r1" />, { wrapper });
+    const name = await screen.findByLabelText("Name");
+    await userEvent.clear(name);
+    await userEvent.type(name, "Northwind Ltd");
+    name.blur();
+    await waitFor(() =>
+      expect(apiClient.patch).toHaveBeenCalledWith(
+        "/tables/t1/records/r1",
+        expect.objectContaining({ expected_revision: 3, values: { c1: "Northwind Ltd" } }),
+      ),
+    );
+  });
+});
+
+describe("RecordActivity", () => {
+  it("lists who changed what, and restores an earlier revision against the current one", async () => {
+    vi.mocked(apiClient.post).mockResolvedValue({ ...record, revision: 4 });
+    render(<RecordActivity tableId="t1" record={record} columns={columns} canEdit />, {
+      wrapper,
+    });
+    expect(await screen.findByText("Scout")).toBeTruthy();
+    expect(screen.getByText("Northwnd")).toBeTruthy();
+    // The newest revision is the record as it is: nothing to restore.
+    const restores = screen.getAllByRole("button", { name: "Restore" });
+    expect(restores).toHaveLength(1);
+    await userEvent.click(restores[0]!);
+    const dialog = await screen.findByRole("dialog");
+    await userEvent.click(within(dialog).getByRole("button", { name: "Restore" }));
+    await waitFor(() =>
+      expect(apiClient.post).toHaveBeenCalledWith("/tables/t1/records/r1/revisions/1/restore", {
+        expected_revision: 3,
+      }),
+    );
+    expect(toast.success).toHaveBeenCalled();
+  });
+
+  it("offers no restore to a reader", async () => {
+    render(<RecordActivity tableId="t1" record={record} columns={columns} canEdit={false} />, {
+      wrapper,
+    });
+    expect(await screen.findByText("Scout")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Restore" })).toBeNull();
+  });
+});
+
+describe("RecordComments", () => {
+  it("shows replies under their thread and posts a reply to the thread's first comment", async () => {
+    comments = [comment(), comment({ id: "k2", parent_id: "k1", body: "Done", can_edit: false })];
+    vi.mocked(apiClient.post).mockResolvedValue({ comment: comment(), unreached: [] });
+    render(<RecordComments tableId="t1" recordId="r1" />, { wrapper });
+    expect(await screen.findByText("Call them on Monday")).toBeTruthy();
+    expect(screen.getByText("Done")).toBeTruthy();
+    // Only the first comment is the caller's to edit.
+    expect(screen.getAllByRole("button", { name: "Edit" })).toHaveLength(1);
+    await userEvent.click(screen.getAllByRole("button", { name: "Reply" })[0]!);
+    const boxes = screen.getAllByRole("textbox", { name: "Comment" });
+    await userEvent.type(boxes[0]!, "On it");
+    await userEvent.click(screen.getAllByRole("button", { name: "Reply" }).at(-1)!);
+    await waitFor(() =>
+      expect(apiClient.post).toHaveBeenCalledWith("/tables/t1/records/r1/comments", {
+        body: "On it",
+        mentions: [],
+        parent_id: "k1",
+      }),
+    );
+  });
+
+  it("says who a comment named but could not tell", async () => {
+    vi.mocked(apiClient.post).mockResolvedValue({ comment: comment(), unreached: ["Grace"] });
+    render(<RecordComments tableId="t1" recordId="r1" />, { wrapper });
+    await userEvent.type(await screen.findByRole("textbox", { name: "Comment" }), "Hello");
+    await userEvent.click(screen.getByRole("button", { name: "Comment" }));
+    await waitFor(() =>
+      expect(toast.warning).toHaveBeenCalledWith(expect.stringContaining("Grace")),
+    );
+  });
+
+  it("edits a comment in place", async () => {
+    comments = [comment()];
+    vi.mocked(apiClient.patch).mockResolvedValue({ comment: comment(), unreached: [] });
+    render(<RecordComments tableId="t1" recordId="r1" />, { wrapper });
+    await userEvent.click(await screen.findByRole("button", { name: "Edit" }));
+    const box = screen.getAllByRole("textbox", { name: "Comment" })[0]!;
+    await userEvent.clear(box);
+    await userEvent.type(box, "Call them on Tuesday");
+    await userEvent.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() =>
+      expect(apiClient.patch).toHaveBeenCalledWith("/tables/t1/records/r1/comments/k1", {
+        body: "Call them on Tuesday",
+        mentions: [],
+      }),
+    );
+  });
+
+  it("deletes a comment after asking", async () => {
+    comments = [comment()];
+    vi.mocked(apiClient.delete).mockResolvedValue(undefined);
+    render(<RecordComments tableId="t1" recordId="r1" />, { wrapper });
+    await userEvent.click(await screen.findByRole("button", { name: "Delete" }));
+    const dialog = await screen.findByRole("dialog");
+    expect(within(dialog).getByText(/replies are deleted with it/i)).toBeTruthy();
+    await userEvent.click(within(dialog).getByRole("button", { name: "Delete" }));
+    await waitFor(() =>
+      expect(apiClient.delete).toHaveBeenCalledWith("/tables/t1/records/r1/comments/k1"),
+    );
+  });
+
+  it("marks the comment a link points at", async () => {
+    comments = [comment(), comment({ id: "k2", body: "Second" })];
+    searchParams.current = new URLSearchParams("comment=k2");
+    const scroll = vi.fn();
+    Element.prototype.scrollIntoView = scroll;
+    render(<RecordComments tableId="t1" recordId="r1" />, { wrapper });
+    await screen.findByText("Second");
+    const marked = document.getElementById("comment-k2");
+    expect(marked?.className).toContain("ring-1");
+    expect(document.getElementById("comment-k1")?.className).not.toContain("ring-1");
+    await waitFor(() => expect(scroll).toHaveBeenCalled());
+  });
+});
+
+describe("RecordLinkedFrom", () => {
+  it("links each record that points here, and each project holding the table", async () => {
+    render(<LinkedFromCard tableId="t1" recordId="r1" />, { wrapper });
+    expect((await screen.findByRole("link", { name: "Q1 renewal" })).getAttribute("href")).toBe(
+      "/tables/t2/records/r9",
+    );
+    expect(screen.getByText("Deals · Company")).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Sales" }).getAttribute("href")).toBe("/projects/p1");
+  });
+
+  it("says when nothing links here", async () => {
+    vi.mocked(apiClient.get).mockResolvedValue({ records: [], projects: [], has_more: false });
+    render(<LinkedFromCard tableId="t1" recordId="r1" />, { wrapper });
+    expect(await screen.findByText(/nothing links here yet/i)).toBeTruthy();
+  });
+});

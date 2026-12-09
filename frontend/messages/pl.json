@@ -4600,6 +4600,53 @@
           "projects": "Brak tabel projektów",
           "shared": "Nikt jeszcze nic ci nie udostępnił"
         }
+      },
+      "record": {
+        "untitled": "Rekord bez nazwy",
+        "openAsRow": "Otwórz jako wiersz",
+        "restored": "Przywrócono. Rekord ma teraz wersję {revision}.",
+        "activity": {
+          "title": "Aktywność",
+          "count": "{count, plural, one {# zmiana} few {# zmiany} many {# zmian} other {# zmiany}}",
+          "none": "Brak zmian",
+          "unknown": "Ktoś",
+          "created": "utworzył(a)",
+          "changed": "zmienił(a)",
+          "revision": "Wersja {revision}",
+          "empty": "puste",
+          "restore": "Przywróć",
+          "restoreTitle": "Przywrócić wersję {revision}?",
+          "restoreDescription": "Każde pole wróci do stanu z tej wersji. Przywrócenie jest osobną zmianą, więc i je można stąd cofnąć.",
+          "older": "Starsze zmiany nie są pokazane."
+        },
+        "comments": {
+          "title": "Komentarze",
+          "count": "{count, plural, one {# komentarz} few {# komentarze} many {# komentarzy} other {# komentarze}}",
+          "none": "Brak komentarzy",
+          "noneHint": "Zadaj pytanie albo zostaw notatkę. Wspomnij kogoś przez @, żeby dać mu znać.",
+          "label": "Komentarz",
+          "placeholder": "Napisz komentarz. Działa Markdown.",
+          "mention": "Wspomnij",
+          "searchPeople": "Szukaj osób",
+          "nobody": "Nikt nie pasuje",
+          "send": "Skomentuj",
+          "reply": "Odpowiedz",
+          "edit": "Edytuj",
+          "save": "Zapisz",
+          "delete": "Usuń",
+          "edited": "edytowano",
+          "deleteTitle": "Usunąć ten komentarz?",
+          "deleteThread": "Odpowiedzi zostaną usunięte razem z nim.",
+          "deleteOne": "Tego nie da się cofnąć.",
+          "unreached": "Bez powiadomienia, bo nie mogą otworzyć tej tabeli: {names}"
+        },
+        "linkedFrom": {
+          "title": "Odwołania",
+          "none": "Nic tu jeszcze nie linkuje",
+          "through": "{table} · {column}",
+          "project": "Projekt",
+          "more": "Linkuje tu więcej rekordów, niż widać."
+        }
       }
     },
     "workflows": {
@@ -9053,6 +9100,14 @@
       "channels-mattermost-setup": {
         "title": "Wybierz sposób połączenia z Mattermostem",
         "body": "Podaj token istniejącego bota lub zainstaluj plugin Mattermost, aby utworzyć i podłączyć bota z własnego serwera."
+      },
+      "table-record-comments": {
+        "title": "Rozmowa o rekordzie",
+        "body": "Komentuj tutaj, odpowiadaj w wątku albo wspomnij kogoś przez @, żeby dać mu znać. Każdy, kto może otworzyć tabelę, może czytać i komentować."
+      },
+      "table-record-activity": {
+        "title": "Każda zmiana i droga powrotu",
+        "body": "Kto lub co zmieniło rekord, które pola i z czego. Przywróć dowolną wcześniejszą wersję: przywrócenie jest osobną zmianą."
       }
     },
     "chooseLanguage": "Język",
@@ -15092,7 +15147,8 @@
       "deleted": "Usunięto rekord.",
       "deleteConflict": "Ktoś zmienił ten rekord od jego otwarcia, więc został zachowany. Sprawdź go i spróbuj ponownie.",
       "added": "Dodany {when}",
-      "changed": "zmieniony {when}"
+      "changed": "zmieniony {when}",
+      "openAsPage": "Otwórz jako stronę"
     },
     "kanban": {
       "moveTo": "Przenieś do",

@@ -1,5 +1,5 @@
 ---
-source_sha: "40f90c3e1dd4"
+source_sha: "cebf5c81fda3"
 ---
 
 # Virtual Tables { #virtual-tables }
@@ -455,6 +455,23 @@ zarchiwizowana kolumna trafia do **Archived columns**, skąd **Restore** przywra
 razem z jej wartościami.
 
 Odczyt porównania zachowuje niezapisane edycje innych pól i ich pierwotną rewizję. Kolejny konflikt odczytuje nowe porównanie; odpowiedź dla zamkniętego rekordu nie zamknie innego rekordu. Długie wartości mają skrócony podgląd.
+
+### Rekord jako strona { #record-page }
+
+**Otwórz jako stronę** u góry panelu rekordu otwiera rekord pod adresem
+`/tables/{table_id}/records/{record_id}`: stronę z własnym adresem, którą można dodać do
+zakładek albo wysłać. Najpierw są pola, a kolumna tekstu sformatowanego na końcu jako
+dokument rekordu. Każde pole zapisuje się osobno względem wersji rekordu, tak jak w
+panelu, więc zmiana, którą ktoś zrobił w międzyczasie, pojawia się obok twojej edycji
+zamiast zostać nadpisana. **Otwórz jako wiersz** wraca do tabeli z otwartym panelem.
+
+Obok pól **Komentarze** mieszczą rozmowę o rekordzie: **Odpowiedz** trzyma wątek
+razem, a **Wspomnij** wskazuje członka, który dostaje powiadomienie, jeśli może otworzyć
+tabelę. Powiadomienie prowadzi do swojego komentarza, do którego strona przewija i
+który wyróżnia. **Aktywność** wymienia każdą zmianę z tym, kto lub co ją zrobiło, i
+zmienionymi komórkami, a **Przywróć** po potwierdzeniu przywraca wcześniejszą wersję.
+**Odwołania** wymieniają rekordy innych tabel linkujące tutaj i projekty zawierające
+tabelę.
 
 ### Import i eksport { #import-and-export }
 

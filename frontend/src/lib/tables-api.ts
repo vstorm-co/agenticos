@@ -19,7 +19,13 @@ import type {
   RecordList,
   RecordQuery,
   SchemaVersionRead,
+  RecordCommentCreate,
+  RecordCommentList,
+  RecordCommentUpdate,
+  RecordCommentWrite,
+  RecordLinkedFrom,
   RecordRead,
+  RecordRevisionList,
   RecordSource,
   RecordUpdate,
   SchemaUpdate,
@@ -180,6 +186,69 @@ export function updateRecord(
   data: RecordUpdate,
 ): Promise<RecordRead> {
   return apiClient.patch<RecordRead>(`/tables/${tableId}/records/${recordId}`, data);
+}
+
+export function listRecordRevisions(
+  tableId: string,
+  recordId: string,
+  limit = 50,
+): Promise<RecordRevisionList> {
+  return apiClient.get<RecordRevisionList>(
+    `/tables/${tableId}/records/${recordId}/revisions?limit=${limit}`,
+  );
+}
+
+export function restoreRecordRevision(
+  tableId: string,
+  recordId: string,
+  revision: number,
+  expectedRevision: number,
+): Promise<RecordRead> {
+  return apiClient.post<RecordRead>(
+    `/tables/${tableId}/records/${recordId}/revisions/${revision}/restore`,
+    { expected_revision: expectedRevision },
+  );
+}
+
+export function listRecordComments(tableId: string, recordId: string): Promise<RecordCommentList> {
+  return apiClient.get<RecordCommentList>(
+    `/tables/${tableId}/records/${recordId}/comments?limit=200`,
+  );
+}
+
+export function createRecordComment(
+  tableId: string,
+  recordId: string,
+  data: RecordCommentCreate,
+): Promise<RecordCommentWrite> {
+  return apiClient.post<RecordCommentWrite>(
+    `/tables/${tableId}/records/${recordId}/comments`,
+    data,
+  );
+}
+
+export function updateRecordComment(
+  tableId: string,
+  recordId: string,
+  commentId: string,
+  data: RecordCommentUpdate,
+): Promise<RecordCommentWrite> {
+  return apiClient.patch<RecordCommentWrite>(
+    `/tables/${tableId}/records/${recordId}/comments/${commentId}`,
+    data,
+  );
+}
+
+export function deleteRecordComment(
+  tableId: string,
+  recordId: string,
+  commentId: string,
+): Promise<void> {
+  return apiClient.delete<void>(`/tables/${tableId}/records/${recordId}/comments/${commentId}`);
+}
+
+export function getRecordLinkedFrom(tableId: string, recordId: string): Promise<RecordLinkedFrom> {
+  return apiClient.get<RecordLinkedFrom>(`/tables/${tableId}/records/${recordId}/linked-from`);
 }
 
 export function deleteRecord(

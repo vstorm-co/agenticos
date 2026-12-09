@@ -78,6 +78,7 @@ export const ROUTES = {
   DATASET_DETAIL: (id: string) => `/datasets/${id}`,
   TABLES: "/tables",
   TABLE_DETAIL: (id: string) => `/tables/${id}`,
+  TABLE_RECORD: (tableId: string, recordId: string) => `/tables/${tableId}/records/${recordId}`,
   PROJECTS: "/projects",
   PROJECT_DETAIL: (id: string) => `/projects/${id}`,
   /** A new chat in a project, starting with its default agent. */

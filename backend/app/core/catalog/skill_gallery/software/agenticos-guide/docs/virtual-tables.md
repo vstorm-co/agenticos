@@ -438,6 +438,22 @@ it back with its values.
 
 Reading the comparison keeps unsaved edits in other fields and their original revision. A later conflict reads a new comparison; a response for a record you closed cannot close another record. Long values show a shortened preview.
 
+### A record as a page { #record-page }
+
+**Open as page** at the top of the record panel opens the record at
+`/tables/{table_id}/records/{record_id}`, a page with an address of its own to bookmark
+or send. Its fields come first, with a rich text column last as the record's document.
+Each field saves on its own against the record's revision, as in the panel, so a change
+someone made meanwhile is shown beside your edit rather than overwritten. **Open as
+row** goes back to the table with the panel open.
+
+Beside the fields, **Comments** holds the conversation about the record: **Reply** keeps
+a thread together, and **Mention** names a member, who is told if they can open the
+table. A notification links to its comment, which the page scrolls to and marks.
+**Activity** lists each change with who or what made it and the cells it changed, and
+**Restore** puts an earlier revision back after asking. **Linked from** lists the
+records of other tables that link here and the projects that hold the table.
+
 ### Import and export { #import-and-export }
 
 Map each table column, including **External id**, only once during CSV import. Duplicate targets are marked and block import until you choose another target or skip one of the file columns.

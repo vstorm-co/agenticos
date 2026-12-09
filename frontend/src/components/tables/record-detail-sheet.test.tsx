@@ -681,22 +681,32 @@ describe("RecordDetailSheet", () => {
     describe("keeps keyboard focus in the shared sheet", () => {
       it("wraps from the last control to the first and back", async () => {
         renderSheet();
-        const close = screen.getByRole("button", { name: "Close" });
+        const openAsPage = screen.getByRole("link", { name: "Open as page" });
         const remove = screen.getByRole("button", { name: "Delete record" });
         remove.focus();
         await userEvent.tab();
-        expect(close).toHaveFocus();
+        expect(openAsPage).toHaveFocus();
         await userEvent.tab({ shift: true });
         expect(remove).toHaveFocus();
       });
 
       it("cycles through the read-only sheet controls", async () => {
         renderSheet({ canEdit: false });
+        const openAsPage = screen.getByRole("link", { name: "Open as page" });
         const close = screen.getByRole("button", { name: "Close" });
         await userEvent.tab();
-        expect(close).toHaveFocus();
+        expect(openAsPage).toHaveFocus();
         await userEvent.tab();
         expect(close).toHaveFocus();
+        await userEvent.tab();
+        expect(openAsPage).toHaveFocus();
+      });
+
+      it("opens the record as a page of its own", () => {
+        renderSheet();
+        expect(screen.getByRole("link", { name: "Open as page" }).getAttribute("href")).toBe(
+          "/tables/t1/records/r1",
+        );
       });
 
       it("brings focus moved behind the overlay back into the sheet", () => {

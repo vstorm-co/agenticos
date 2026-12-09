@@ -534,7 +534,7 @@ describe("the tables walk", () => {
     if (!useOnboardingStore.getState().isOpen) useOnboardingStore.getState().openTour();
     render(<OnboardingTour />, { wrapper });
 
-    await waitFor(() => expect(shownStep().popover?.title).toBe("Your tables"));
+    await waitFor(() => expect(shownStep().popover?.title).toBe("Whose tables"));
   });
 });
 

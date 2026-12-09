@@ -6926,6 +6926,14 @@
       "channels-mattermost-setup": {
         "title": "Mattermost-Verbindung auswählen",
         "body": "Verwenden Sie ein vorhandenes Bot-Token oder installieren Sie das Mattermost-Plugin, um den Bot auf Ihrem eigenen Server zu erstellen und zu verbinden."
+      },
+      "table-record-comments": {
+        "title": "Über den Datensatz sprechen",
+        "body": "Kommentieren Sie hier, antworten Sie in einem Thread oder erwähnen Sie jemanden mit @, um ihn zu benachrichtigen. Alle, die die Tabelle öffnen können, können lesen und kommentieren."
+      },
+      "table-record-activity": {
+        "title": "Jede Änderung und ein Weg zurück",
+        "body": "Wer oder was den Datensatz geändert hat, welche Felder und von welchem Wert. Stellen Sie jede frühere Revision wieder her: Die Wiederherstellung ist selbst eine Änderung."
       }
     },
     "chooseLanguage": "Sprache",
@@ -9175,6 +9183,53 @@
           "agents": "Noch keine Tabellen von Agents",
           "projects": "Noch keine Projekttabellen",
           "shared": "Noch nichts mit Ihnen geteilt"
+        }
+      },
+      "record": {
+        "untitled": "Unbenannter Datensatz",
+        "openAsRow": "Als Zeile öffnen",
+        "restored": "Wiederhergestellt. Der Datensatz hat jetzt Revision {revision}.",
+        "activity": {
+          "title": "Aktivität",
+          "count": "{count, plural, one {# Änderung} other {# Änderungen}}",
+          "none": "Noch keine Änderungen",
+          "unknown": "Jemand",
+          "created": "hat ihn angelegt",
+          "changed": "hat ihn geändert",
+          "revision": "Revision {revision}",
+          "empty": "leer",
+          "restore": "Wiederherstellen",
+          "restoreTitle": "Revision {revision} wiederherstellen?",
+          "restoreDescription": "Jedes Feld kehrt zu seinem Stand in dieser Revision zurück. Die Wiederherstellung ist eine eigene Änderung, Sie können sie also hier ebenso rückgängig machen.",
+          "older": "Ältere Änderungen werden nicht angezeigt."
+        },
+        "comments": {
+          "title": "Kommentare",
+          "count": "{count, plural, one {# Kommentar} other {# Kommentare}}",
+          "none": "Noch keine Kommentare",
+          "noneHint": "Stellen Sie eine Frage oder hinterlassen Sie eine Notiz. Erwähnen Sie jemanden mit @, um ihn zu benachrichtigen.",
+          "label": "Kommentar",
+          "placeholder": "Kommentar schreiben. Markdown funktioniert.",
+          "mention": "Erwähnen",
+          "searchPeople": "Personen suchen",
+          "nobody": "Niemand gefunden",
+          "send": "Kommentieren",
+          "reply": "Antworten",
+          "edit": "Bearbeiten",
+          "save": "Speichern",
+          "delete": "Löschen",
+          "edited": "bearbeitet",
+          "deleteTitle": "Diesen Kommentar löschen?",
+          "deleteThread": "Seine Antworten werden mit ihm gelöscht.",
+          "deleteOne": "Dies kann nicht rückgängig gemacht werden.",
+          "unreached": "Nicht benachrichtigt, da sie diese Tabelle nicht öffnen können: {names}"
+        },
+        "linkedFrom": {
+          "title": "Verlinkt von",
+          "none": "Noch verlinkt nichts hierher",
+          "through": "{table} · {column}",
+          "project": "Projekt",
+          "more": "Es verlinken mehr hierher, als angezeigt werden."
         }
       }
     },
@@ -13913,7 +13968,8 @@
       "deleted": "Datensatz gelöscht.",
       "deleteConflict": "Jemand hat diesen Datensatz seit dem Öffnen geändert, daher wurde er behalten. Prüfen Sie ihn und versuchen Sie es erneut.",
       "added": "Hinzugefügt {when}",
-      "changed": "geändert {when}"
+      "changed": "geändert {when}",
+      "openAsPage": "Als Seite öffnen"
     },
     "kanban": {
       "moveTo": "Verschieben nach",

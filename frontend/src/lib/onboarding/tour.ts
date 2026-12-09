@@ -96,6 +96,9 @@ export const WORKSPACE_DETAIL = "workspace-detail";
 /** A table's detail view, `/tables/<id>`, collapsed to one identity the same way. */
 export const TABLE_DETAIL = "table-detail";
 
+/** One record opened as a page, `/tables/<id>/records/<record>`: "?"-only, like its table. */
+export const TABLE_RECORD = "table-record";
+
 /**
  * One workflow's runs, `/workflows/<id>/runs`, collapsed the same way. Not
  * `/workflows/runs` - every workflow's runs - which is a page of its own.
@@ -1472,6 +1475,10 @@ export const TOUR_STEPS: readonly TourStep[] = [
     activate: "page-secondary-actions",
   },
   { id: "table-view-tabs", page: TABLE_DETAIL, target: "table-view-tabs" },
+  // A record opened as a page. Ungated for the same reason as the table's own
+  // steps: anyone who can open the table can comment and read its history.
+  { id: "table-record-comments", page: TABLE_RECORD, target: "record-comments" },
+  { id: "table-record-activity", page: TABLE_RECORD, target: "record-activity" },
 
   { id: "orgs-new", page: ROUTES.ORGS, target: "orgs-new" },
 
@@ -1947,6 +1954,7 @@ export function pageKey(path: string): string {
   if (path.startsWith(`${ROUTES.SETTINGS}/`)) return SETTINGS_DETAIL;
   if (path.startsWith(`${ROUTES.DOCUMENTS}/`)) return WORKSPACE_DETAIL;
   if (path.startsWith(`${ROUTES.PROJECTS}/`)) return PROJECT_DETAIL;
+  if (/^\/tables\/[^/]+\/records\/[^/]+/.test(path)) return TABLE_RECORD;
   if (path.startsWith(`${ROUTES.TABLES}/`)) return TABLE_DETAIL;
   if (path.startsWith(`${ROUTES.ARTIFACTS}/`)) return ARTIFACT_DETAIL;
   if (/^\/workflows\/[^/]+\/runs\/[^/]+$/.test(path)) return WORKFLOW_RUN_DETAIL;

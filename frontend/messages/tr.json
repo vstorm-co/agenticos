@@ -2010,7 +2010,8 @@
       "deleted": "Kayıt silindi.",
       "deleteConflict": "Bu kaydı açmanızdan sonra başka biri değiştirdi; kayıt korundu. Kontrol edip yeniden deneyin.",
       "added": "Eklendi: {when}",
-      "changed": "Değiştirildi: {when}"
+      "changed": "Değiştirildi: {when}",
+      "openAsPage": "Sayfa olarak aç"
     },
     "kanban": {
       "moveTo": "Şuraya taşı:",
@@ -4109,6 +4110,53 @@
           "agents": "Henüz agent tablosu yok",
           "projects": "Henüz proje tablosu yok",
           "shared": "Henüz sizinle hiçbir şey paylaşılmadı"
+        }
+      },
+      "record": {
+        "untitled": "Adsız kayıt",
+        "openAsRow": "Satır olarak aç",
+        "restored": "Geri yüklendi. Kayıt artık {revision}. revizyonda.",
+        "activity": {
+          "title": "Etkinlik",
+          "count": "{count, plural, one {# değişiklik} other {# değişiklik}}",
+          "none": "Henüz değişiklik yok",
+          "unknown": "Biri",
+          "created": "oluşturdu",
+          "changed": "değiştirdi",
+          "revision": "Revizyon {revision}",
+          "empty": "boş",
+          "restore": "Geri yükle",
+          "restoreTitle": "{revision}. revizyon geri yüklensin mi?",
+          "restoreDescription": "Her alan bu revizyondaki hâline döner. Geri yükleme kendi başına bir değişikliktir, bu yüzden onu da buradan geri alabilirsiniz.",
+          "older": "Daha eski değişiklikler gösterilmez."
+        },
+        "comments": {
+          "title": "Yorumlar",
+          "count": "{count, plural, one {# yorum} other {# yorum}}",
+          "none": "Henüz yorum yok",
+          "noneHint": "Bir soru sorun ya da not bırakın. Haberdar etmek için birinden @ ile bahsedin.",
+          "label": "Yorum",
+          "placeholder": "Bir yorum yazın. Markdown çalışır.",
+          "mention": "Bahset",
+          "searchPeople": "Kişi ara",
+          "nobody": "Eşleşen kimse yok",
+          "send": "Yorum yap",
+          "reply": "Yanıtla",
+          "edit": "Düzenle",
+          "save": "Kaydet",
+          "delete": "Sil",
+          "edited": "düzenlendi",
+          "deleteTitle": "Bu yorum silinsin mi?",
+          "deleteThread": "Yanıtları da onunla birlikte silinir.",
+          "deleteOne": "Bu işlem geri alınamaz.",
+          "unreached": "Bu tabloyu açamadıkları için bildirilmedi: {names}"
+        },
+        "linkedFrom": {
+          "title": "Buraya bağlananlar",
+          "none": "Henüz buraya bağlanan bir şey yok",
+          "through": "{table} · {column}",
+          "project": "Proje",
+          "more": "Buraya gösterilenden daha fazla bağlantı var."
         }
       }
     },
@@ -10636,6 +10684,14 @@
       "channels-mattermost-setup": {
         "title": "Mattermost bağlantı yöntemini seçin",
         "body": "Mevcut bot belirtecini kullanın veya botu kendi sunucunuzda oluşturup bağlamak için Mattermost eklentisini kurun."
+      },
+      "table-record-comments": {
+        "title": "Kayıt hakkında konuşun",
+        "body": "Buraya yorum yazın, bir başlıkta yanıtlayın ya da haberdar etmek için birinden @ ile bahsedin. Tabloyu açabilen herkes okuyabilir ve yorum yazabilir."
+      },
+      "table-record-activity": {
+        "title": "Her değişiklik ve geri dönüş yolu",
+        "body": "Kaydı kim ya da ne değiştirdi, hangi alanları ve hangi değerden. Daha önceki herhangi bir revizyonu geri yükleyin: geri yükleme kendi başına bir değişikliktir."
       }
     }
   },

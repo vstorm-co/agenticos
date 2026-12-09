@@ -1,5 +1,5 @@
 ---
-source_sha: "40f90c3e1dd4"
+source_sha: "cebf5c81fda3"
 ---
 
 # Virtual Tables { #virtual-tables }
@@ -486,6 +486,24 @@ wandert unter **Archived columns**, wo **Restore** sie samt ihren Werten
 zurückbringt.
 
 Das Lesen des Vergleichs erhält ungespeicherte Änderungen anderer Felder und deren ursprüngliche Revision. Ein weiterer Konflikt liest einen neuen Vergleich; eine Antwort für einen geschlossenen Datensatz schließt keinen anderen. Lange Werte erscheinen als gekürzte Vorschau.
+
+### Ein Datensatz als Seite { #record-page }
+
+**Als Seite öffnen** oben im Datensatzbereich öffnet den Datensatz unter
+`/tables/{table_id}/records/{record_id}`, einer Seite mit eigener Adresse, die Sie als
+Lesezeichen speichern oder versenden können. Zuerst stehen die Felder, eine
+Rich-Text-Spalte zuletzt als Dokument des Datensatzes. Jedes Feld speichert einzeln
+gegen die Revision des Datensatzes, wie im Bereich, sodass eine zwischenzeitliche
+Änderung neben Ihrer Bearbeitung erscheint, statt überschrieben zu werden. **Als Zeile
+öffnen** führt mit geöffnetem Bereich zurück zur Tabelle.
+
+Neben den Feldern enthält **Kommentare** das Gespräch über den Datensatz: **Antworten**
+hält einen Thread zusammen, und **Erwähnen** nennt ein Mitglied, das benachrichtigt wird,
+wenn es die Tabelle öffnen kann. Eine Benachrichtigung verlinkt ihren Kommentar, zu dem
+die Seite scrollt und den sie markiert. **Aktivität** listet jede Änderung mit dem, wer
+oder was sie vorgenommen hat, und den geänderten Zellen, und **Wiederherstellen** setzt
+nach Rückfrage eine frühere Revision zurück. **Verlinkt von** listet die Datensätze
+anderer Tabellen, die hierher verlinken, und die Projekte, die die Tabelle enthalten.
 
 ### Import und Export { #import-and-export }
 

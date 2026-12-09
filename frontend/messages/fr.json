@@ -6774,6 +6774,14 @@
       "skill-improvement-mode": {
         "title": "Étape par étape ou recherche",
         "body": "Étape par étape propose des modifications une fois par tentative. La recherche de variantes écrit de nombreuses versions du texte du skill, les note sur les questions d'entraînement d'un agent et amène la meilleure dans Modifications."
+      },
+      "table-record-comments": {
+        "title": "Parler de l’enregistrement",
+        "body": "Commentez ici, répondez dans un fil ou mentionnez quelqu’un avec @ pour le prévenir. Toute personne pouvant ouvrir la table peut lire et commenter."
+      },
+      "table-record-activity": {
+        "title": "Chaque modification, et un retour possible",
+        "body": "Qui ou quoi a modifié l’enregistrement, quels champs et depuis quelle valeur. Restaurez n’importe quelle révision antérieure : la restauration est une modification à part entière."
       }
     },
     "chooseLanguage": "Langue",
@@ -9417,6 +9425,53 @@
           "agents": "Aucune table d’agent",
           "projects": "Aucune table de projet",
           "shared": "Rien n’est encore partagé avec vous"
+        }
+      },
+      "record": {
+        "untitled": "Enregistrement sans titre",
+        "openAsRow": "Ouvrir comme ligne",
+        "restored": "Restauré. L’enregistrement est maintenant à la révision {revision}.",
+        "activity": {
+          "title": "Activité",
+          "count": "{count, plural, one {# modification} other {# modifications}}",
+          "none": "Aucune modification",
+          "unknown": "Quelqu’un",
+          "created": "l’a créé",
+          "changed": "l’a modifié",
+          "revision": "Révision {revision}",
+          "empty": "vide",
+          "restore": "Restaurer",
+          "restoreTitle": "Restaurer la révision {revision} ?",
+          "restoreDescription": "Chaque champ revient à son état de cette révision. La restauration est une modification à part entière : vous pouvez aussi l’annuler d’ici.",
+          "older": "Les modifications plus anciennes ne sont pas affichées."
+        },
+        "comments": {
+          "title": "Commentaires",
+          "count": "{count, plural, one {# commentaire} other {# commentaires}}",
+          "none": "Aucun commentaire",
+          "noneHint": "Posez une question ou laissez une note. Mentionnez quelqu’un avec @ pour le prévenir.",
+          "label": "Commentaire",
+          "placeholder": "Écrivez un commentaire. Le Markdown fonctionne.",
+          "mention": "Mentionner",
+          "searchPeople": "Rechercher des personnes",
+          "nobody": "Personne ne correspond",
+          "send": "Commenter",
+          "reply": "Répondre",
+          "edit": "Modifier",
+          "save": "Enregistrer",
+          "delete": "Supprimer",
+          "edited": "modifié",
+          "deleteTitle": "Supprimer ce commentaire ?",
+          "deleteThread": "Ses réponses sont supprimées avec lui.",
+          "deleteOne": "Cette action est irréversible.",
+          "unreached": "Non prévenus, car ils ne peuvent pas ouvrir cette table : {names}"
+        },
+        "linkedFrom": {
+          "title": "Lié depuis",
+          "none": "Rien ne pointe encore ici",
+          "through": "{table} · {column}",
+          "project": "Projet",
+          "more": "D’autres liens pointent ici que ceux affichés."
         }
       }
     },
@@ -13595,7 +13650,8 @@
       "deleted": "Enregistrement supprimé.",
       "deleteConflict": "Quelqu’un a modifié cet enregistrement depuis que vous l’avez ouvert, il a donc été conservé. Vérifiez-le et réessayez.",
       "added": "Ajouté {when}",
-      "changed": "modifié {when}"
+      "changed": "modifié {when}",
+      "openAsPage": "Ouvrir comme page"
     },
     "kanban": {
       "moveTo": "Déplacer vers",

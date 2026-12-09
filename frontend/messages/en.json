@@ -7118,6 +7118,14 @@
       "channels-mattermost-setup": {
         "title": "Choose how to connect Mattermost",
         "body": "Use an existing bot token or install the Mattermost plugin to create and connect the bot from your own server."
+      },
+      "table-record-comments": {
+        "title": "Talk about the record",
+        "body": "Comment here, reply in a thread, or mention someone with @ to let them know. Everyone who can open the table can read and comment."
+      },
+      "table-record-activity": {
+        "title": "Every change, and a way back",
+        "body": "Who or what changed the record, which fields and from what. Restore any earlier revision: the restore is a change of its own."
       }
     },
     "chooseLanguage": "Language",
@@ -9984,6 +9992,53 @@
           "agents": "No agent tables yet",
           "projects": "No project tables yet",
           "shared": "Nothing is shared with you yet"
+        }
+      },
+      "record": {
+        "untitled": "Untitled record",
+        "openAsRow": "Open as row",
+        "restored": "Restored. The record is at revision {revision} now.",
+        "activity": {
+          "title": "Activity",
+          "count": "{count, plural, one {# change} other {# changes}}",
+          "none": "No changes yet",
+          "unknown": "Someone",
+          "created": "created it",
+          "changed": "changed it",
+          "revision": "Revision {revision}",
+          "empty": "empty",
+          "restore": "Restore",
+          "restoreTitle": "Restore revision {revision}?",
+          "restoreDescription": "Every field goes back to how it was at this revision. The restore is a new change of its own, so it can be undone from here too.",
+          "older": "Older changes are not shown."
+        },
+        "comments": {
+          "title": "Comments",
+          "count": "{count, plural, one {# comment} other {# comments}}",
+          "none": "No comments yet",
+          "noneHint": "Ask a question or leave a note. Mention someone with @ to let them know.",
+          "label": "Comment",
+          "placeholder": "Write a comment. Markdown works.",
+          "mention": "Mention",
+          "searchPeople": "Search people",
+          "nobody": "No one matches",
+          "send": "Comment",
+          "reply": "Reply",
+          "edit": "Edit",
+          "save": "Save",
+          "delete": "Delete",
+          "edited": "edited",
+          "deleteTitle": "Delete this comment?",
+          "deleteThread": "Its replies are deleted with it.",
+          "deleteOne": "This cannot be undone.",
+          "unreached": "Not told, as they cannot open this table: {names}"
+        },
+        "linkedFrom": {
+          "title": "Linked from",
+          "none": "Nothing links here yet",
+          "through": "{table} · {column}",
+          "project": "Project",
+          "more": "More link here than are shown."
         }
       }
     },
@@ -14307,7 +14362,8 @@
       "deleted": "Record deleted.",
       "deleteConflict": "Someone changed this record since you opened it, so it was kept. Check it and try again.",
       "added": "Added {when}",
-      "changed": "changed {when}"
+      "changed": "changed {when}",
+      "openAsPage": "Open as page"
     },
     "kanban": {
       "moveTo": "Move to",

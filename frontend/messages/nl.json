@@ -7002,6 +7002,14 @@
       "personal-integration-accounts": {
         "body": "Hier kun je accounts toevoegen, opnieuw koppelen of ontkoppelen. Per dienst kun je meerdere accounts koppelen.",
         "title": "Je gekoppelde accounts"
+      },
+      "table-record-comments": {
+        "title": "Over het record praten",
+        "body": "Reageer hier, antwoord in een thread of noem iemand met @ om diegene te laten weten. Iedereen die de tabel kan openen, kan lezen en reageren."
+      },
+      "table-record-activity": {
+        "title": "Elke wijziging, en een weg terug",
+        "body": "Wie of wat het record wijzigde, welke velden en van welke waarde. Herstel elke eerdere revisie: het herstel is zelf een wijziging."
       }
     },
     "chooseLanguage": "Taal",
@@ -9868,6 +9876,53 @@
           "agents": "Nog geen tabellen van agents",
           "projects": "Nog geen projecttabellen",
           "shared": "Er is nog niets met je gedeeld"
+        }
+      },
+      "record": {
+        "untitled": "Record zonder titel",
+        "openAsRow": "Openen als rij",
+        "restored": "Hersteld. Het record staat nu op revisie {revision}.",
+        "activity": {
+          "title": "Activiteit",
+          "count": "{count, plural, one {# wijziging} other {# wijzigingen}}",
+          "none": "Nog geen wijzigingen",
+          "unknown": "Iemand",
+          "created": "maakte het aan",
+          "changed": "wijzigde het",
+          "revision": "Revisie {revision}",
+          "empty": "leeg",
+          "restore": "Herstellen",
+          "restoreTitle": "Revisie {revision} herstellen?",
+          "restoreDescription": "Elk veld gaat terug naar hoe het in deze revisie was. Het herstel is zelf een wijziging, dus je kunt het hier ook terugdraaien.",
+          "older": "Oudere wijzigingen worden niet getoond."
+        },
+        "comments": {
+          "title": "Opmerkingen",
+          "count": "{count, plural, one {# opmerking} other {# opmerkingen}}",
+          "none": "Nog geen opmerkingen",
+          "noneHint": "Stel een vraag of laat een notitie achter. Noem iemand met @ om diegene te laten weten.",
+          "label": "Opmerking",
+          "placeholder": "Schrijf een opmerking. Markdown werkt.",
+          "mention": "Noemen",
+          "searchPeople": "Mensen zoeken",
+          "nobody": "Niemand gevonden",
+          "send": "Plaatsen",
+          "reply": "Antwoorden",
+          "edit": "Bewerken",
+          "save": "Opslaan",
+          "delete": "Verwijderen",
+          "edited": "bewerkt",
+          "deleteTitle": "Deze opmerking verwijderen?",
+          "deleteThread": "De antwoorden worden mee verwijderd.",
+          "deleteOne": "Dit kan niet ongedaan worden gemaakt.",
+          "unreached": "Niet ingelicht, want ze kunnen deze tabel niet openen: {names}"
+        },
+        "linkedFrom": {
+          "title": "Gelinkt vanuit",
+          "none": "Nog niets linkt hierheen",
+          "through": "{table} · {column}",
+          "project": "Project",
+          "more": "Er linken meer records hierheen dan er worden getoond."
         }
       }
     },
@@ -14191,7 +14246,8 @@
       "deleted": "Record verwijderd.",
       "deleteConflict": "Iemand heeft dit record gewijzigd sinds je het opende, dus het is behouden. Controleer het en probeer het opnieuw.",
       "added": "Toegevoegd {when}",
-      "changed": "gewijzigd {when}"
+      "changed": "gewijzigd {when}",
+      "openAsPage": "Openen als pagina"
     },
     "kanban": {
       "moveTo": "Verplaatsen naar",

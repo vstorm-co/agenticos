@@ -7079,6 +7079,14 @@
       "channels-mattermost-setup": {
         "title": "Chọn cách kết nối vật chất gần nhất",
         "body": "Dùng một hiệu bài robot đã có hoặc cài đặt bổ sung Vật Chất Hầu hết để tạo và kết nối robot từ máy chủ của bạn."
+      },
+      "table-record-comments": {
+        "title": "Trao đổi về bản ghi",
+        "body": "Bình luận tại đây, trả lời trong luồng, hoặc nhắc ai đó bằng @ để báo cho họ. Ai mở được bảng đều có thể đọc và bình luận."
+      },
+      "table-record-activity": {
+        "title": "Mọi thay đổi, và đường quay lại",
+        "body": "Ai hoặc cái gì đã thay đổi bản ghi, những trường nào và từ giá trị nào. Khôi phục bất kỳ phiên bản trước nào: việc khôi phục là một thay đổi riêng."
       }
     },
     "chooseLanguage": "Ngôn ngữ",
@@ -9945,6 +9953,53 @@
           "agents": "Chưa có bảng nào của agent",
           "projects": "Chưa có bảng nào của dự án",
           "shared": "Chưa có gì được chia sẻ với bạn"
+        }
+      },
+      "record": {
+        "untitled": "Bản ghi chưa đặt tên",
+        "openAsRow": "Mở dạng hàng",
+        "restored": "Đã khôi phục. Bản ghi hiện ở phiên bản {revision}.",
+        "activity": {
+          "title": "Hoạt động",
+          "count": "{count, plural, other {# thay đổi}}",
+          "none": "Chưa có thay đổi",
+          "unknown": "Ai đó",
+          "created": "đã tạo",
+          "changed": "đã thay đổi",
+          "revision": "Phiên bản {revision}",
+          "empty": "trống",
+          "restore": "Khôi phục",
+          "restoreTitle": "Khôi phục phiên bản {revision}?",
+          "restoreDescription": "Mọi trường trở về như ở phiên bản này. Việc khôi phục là một thay đổi riêng, nên bạn cũng có thể hoàn tác nó từ đây.",
+          "older": "Các thay đổi cũ hơn không được hiển thị."
+        },
+        "comments": {
+          "title": "Bình luận",
+          "count": "{count, plural, other {# bình luận}}",
+          "none": "Chưa có bình luận",
+          "noneHint": "Đặt câu hỏi hoặc để lại ghi chú. Nhắc ai đó bằng @ để báo cho họ.",
+          "label": "Bình luận",
+          "placeholder": "Viết bình luận. Có hỗ trợ Markdown.",
+          "mention": "Nhắc đến",
+          "searchPeople": "Tìm người",
+          "nobody": "Không có ai phù hợp",
+          "send": "Bình luận",
+          "reply": "Trả lời",
+          "edit": "Sửa",
+          "save": "Lưu",
+          "delete": "Xóa",
+          "edited": "đã sửa",
+          "deleteTitle": "Xóa bình luận này?",
+          "deleteThread": "Các trả lời của nó cũng bị xóa.",
+          "deleteOne": "Không thể hoàn tác thao tác này.",
+          "unreached": "Không được báo vì họ không thể mở bảng này: {names}"
+        },
+        "linkedFrom": {
+          "title": "Được liên kết từ",
+          "none": "Chưa có gì liên kết đến đây",
+          "through": "{table} · {column}",
+          "project": "Dự án",
+          "more": "Có nhiều liên kết đến đây hơn số được hiển thị."
         }
       }
     },
@@ -14268,7 +14323,8 @@
       "deleted": "Đã xoá bản ghi.",
       "deleteConflict": "Có người đã thay đổi bản ghi này kể từ khi bạn mở nên nó được giữ lại. Hãy kiểm tra và thử lại.",
       "added": "Thêm {when}",
-      "changed": "thay đổi {when}"
+      "changed": "thay đổi {when}",
+      "openAsPage": "Mở dạng trang"
     },
     "kanban": {
       "moveTo": "Chuyển tới",

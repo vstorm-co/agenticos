@@ -1,5 +1,5 @@
 ---
-source_sha: "40f90c3e1dd4"
+source_sha: "cebf5c81fda3"
 ---
 
 # Virtual Tables { #virtual-tables }
@@ -460,6 +460,24 @@ En **Columns**, **Required** hace que una columna necesite un valor, y una colum
 archivada pasa a **Archived columns**, donde **Restore** la devuelve con sus valores.
 
 Leer la comparación conserva las ediciones sin guardar de otros campos y su revisión original. Un conflicto posterior obtiene otra comparación; la respuesta de un registro cerrado no cierra otro. Los valores largos muestran una vista previa abreviada.
+
+### Un registro como página { #record-page }
+
+**Open as page**, arriba en el panel del registro, abre el registro en
+`/tables/{table_id}/records/{record_id}`, una página con dirección propia para guardar
+en marcadores o enviar. Primero van sus campos, con una columna de texto enriquecido al
+final como documento del registro. Cada campo se guarda por separado contra la revisión
+del registro, como en el panel, así que un cambio que otra persona hizo entretanto se
+muestra junto a tu edición en lugar de sobrescribirse. **Open as row** vuelve a la
+tabla con el panel abierto.
+
+Junto a los campos, **Comments** reúne la conversación sobre el registro:
+**Reply** mantiene unido un hilo, y **Mention** nombra a un miembro, que recibe
+aviso si puede abrir la tabla. Una notificación enlaza a su comentario, al que la página
+se desplaza y que marca. **Activity** lista cada cambio con quién o qué lo hizo y las
+celdas que cambió, y **Restore** devuelve una revisión anterior tras preguntar.
+**Linked from** lista los registros de otras tablas que enlazan aquí y los proyectos
+que contienen la tabla.
 
 ### Importar y exportar { #import-and-export }
 
