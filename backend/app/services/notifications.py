@@ -2198,8 +2198,12 @@ class NotificationService:
                 "personal_phrase": things_to(digest.count),
                 "org_phrase": things_to(organization.count),
                 "reported_saving": amount(digest.estimated_monthly_usd),
+                "amounts": digest.estimated_monthly_usd is not None
+                or any(item.estimated_monthly_usd is not None for item in digest.items),
                 "items": [
                     {
+                        "resource_type": item.resource_type,
+                        "resource_id": str(item.resource_id),
                         "name": item.name,
                         "reason": item.reason,
                         "item_saving": amount(item.estimated_monthly_usd),

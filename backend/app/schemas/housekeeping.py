@@ -404,6 +404,8 @@ class ResourceUsageRead(BaseModel):
 class HousekeepingDigestItem(BaseModel):
     """One resource a member could clean up, as the weekly digest lists it."""
 
+    resource_type: str
+    resource_id: UUID
     name: str
     reason: str
     estimated_monthly_usd: Decimal | None

@@ -288,6 +288,8 @@ class Digest:
             estimated_monthly_usd=_total(resources) if money else None,
             items=[
                 HousekeepingDigestItem(
+                    resource_type=finding.resource_type,
+                    resource_id=finding.resource_id,
                     name=names.get((finding.resource_type, finding.resource_id)) or "Unnamed",
                     reason=reason_text(finding),
                     estimated_monthly_usd=(finding.estimated_monthly_usd or None)

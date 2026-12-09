@@ -28,6 +28,7 @@ from app.repositories import notification_repo
 from app.schemas.housekeeping import HousekeepingDigest
 from app.services.email.templates import render_email
 from app.services.housekeeping import Digest, HousekeepingService, organizations_due
+from app.services.notification_center import NotificationCenterService
 from app.services.notifications import NotificationService
 from tests.integration.test_housekeeping import NOW, Tenant, _days_ago
 
@@ -378,6 +379,85 @@ class TestTheOrganizationsPart:
         await tenant.person("admin")
 
         assert await _send(tenant) == 0
+
+
+def _as(person: AuthContext, role: str) -> AuthContext:
+    return AuthContext(user_id=person.user_id, organization_id=person.organization_id, role=role)
+
+
+class TestReadAgain:
+    """The inbox and a delayed email recheck the reader's standing, not the sender's."""
+
+    async def test_an_admin_demoted_since_no_longer_reads_the_organizations_part(
+        self, db: AsyncSession, tenant: Tenant
+    ) -> None:
+        admin = await tenant.person("admin")
+        await _unused(tenant, owner=admin)
+        await _send(tenant)
+        [row] = await _digests(db, admin)
+        center = NotificationCenterService(db)
+
+        assert (await center.gate_for(admin, row)).visible is True
+        assert (await center.gate_for(_as(admin, "member"), row)).visible is False
+
+    async def test_amounts_need_access_to_spending_when_read(
+        self, db: AsyncSession, tenant: Tenant
+    ) -> None:
+        builder = await tenant.person("builder")
+        await _unused(tenant, owner=builder, saving="4.50")
+        await _send(tenant)
+        [row] = await _digests(db, builder)
+        assert (row.render_context or {})["amounts"] is True
+        center = NotificationCenterService(db)
+
+        assert (await center.gate_for(builder, row)).visible is True
+        assert (await center.gate_for(_as(builder, "member"), row)).visible is False
+
+    async def test_a_named_resource_the_reader_may_no_longer_act_on_hides_it(
+        self, db: AsyncSession, tenant: Tenant
+    ) -> None:
+        member = await tenant.person("member")
+        agent = await _unused(tenant, owner=member)
+        await _send(tenant)
+        [row] = await _digests(db, member)
+        center = NotificationCenterService(db)
+        assert (await center.gate_for(member, row)).visible is True
+
+        agent.owner_user_id = tenant.owner.user_id
+        agent.visibility = "private"
+        await db.flush()
+
+        assert (await center.gate_for(member, row)).visible is False
+
+    async def test_a_named_resource_deleted_since_does_not_hide_it(
+        self, db: AsyncSession, tenant: Tenant
+    ) -> None:
+        member = await tenant.person("member")
+        agent = await _unused(tenant, owner=member)
+        await _send(tenant)
+        [row] = await _digests(db, member)
+        await db.execute(delete(Agent).where(Agent.id == agent.id))
+
+        assert (await NotificationCenterService(db).gate_for(member, row)).visible is True
+
+    @pytest.mark.parametrize(
+        "item",
+        [
+            "not an item",
+            {"resource_type": "nothing", "resource_id": str(uuid.uuid4())},
+            {"resource_type": "agent", "resource_id": "not-an-id"},
+        ],
+    )
+    async def test_a_malformed_item_hides_it(
+        self, db: AsyncSession, tenant: Tenant, item: object
+    ) -> None:
+        member = await tenant.person("member")
+        await _unused(tenant, owner=member)
+        await _send(tenant)
+        [row] = await _digests(db, member)
+        row.render_context = {**(row.render_context or {}), "items": [item]}
+
+        assert (await NotificationCenterService(db).gate_for(member, row)).visible is False
 
 
 class TestPreferencesAndTenants:
