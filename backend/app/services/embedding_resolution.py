@@ -53,7 +53,7 @@ from app.core.secret_kinds import (
     unseal_secret,
 )
 from app.core.vault import VaultScope
-from app.db.models.knowledge_base import KnowledgeBase
+from app.db.models.knowledge_base import KBScope, KnowledgeBase
 from app.db.models.service_connection import ServiceConnection
 from app.db.session import get_db_context
 from app.db.vector_tables import VectorScope
@@ -64,6 +64,7 @@ from app.repositories import (
     service_connection_repo,
 )
 from app.schemas.token_pricing import TokenPricing
+from app.services.collection_access import personal_owner_is_member
 from app.services.rag import embedding_providers
 
 logger = logging.getLogger(__name__)
@@ -240,9 +241,10 @@ async def embeddings_for_collection(
 ) -> ResolvedEmbeddings | None:
     """Resolve one collection's embedding model, provider and credential.
 
-    Returns None for a collection no knowledge base claims - the store then
-    uses its own embedder, which has no key and refuses on first use, because
-    such a collection has nothing to pay with. Opens its own session because
+    Returns None for a collection no knowledge base claims, and for a personal
+    base whose owner is no longer an active member of its organization - the
+    store then uses its own embedder, which has no key and refuses on first use,
+    because such a collection has nothing to pay with. Opens its own session because
     the store embeds from places with no request in sight: a worker
     mid-ingestion, a capability mid-run.
 
@@ -265,6 +267,10 @@ async def embeddings_for_collection(
     async with get_db_context() as db:
         kb = await knowledge_base_repo.get_for_collection(db, collection_name, organization_id)
         if kb is None:
+            return None
+        if kb.scope == KBScope.PERSONAL.value and not await personal_owner_is_member(db, kb):
+            # Its owner left the organization whose key it embeds on: a queued
+            # ingestion or a sync must not go on spending that key (F-941).
             return None
         identity = await identify_target(
             db, EmbeddingSettings.of(kb), organization_id=kb.organization_id

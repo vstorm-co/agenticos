@@ -411,7 +411,7 @@ entries:
         shows: Member holds members:view.
       - ref: backend/app/core/permissions.py:766
         shows: A key's permissions are the issuer's role permissions narrowed to the key's scopes.
-      - ref: backend/app/api/routes/v1/members.py:31
+      - ref: backend/app/api/routes/v1/members.py:33
         shows: GET /orgs/{org_id}/members requires members:view in the path organization.
   - id: M-KEY-022
     principal: P-KEY-READONLY
@@ -729,9 +729,9 @@ entries:
     status: verified
     verified_by: agent:api_keys-matrix-verifier
     evidence:
-      - ref: backend/app/services/agent_runner.py:3470
-        shows: Role and app-admin flag equal the run's, so the check goes on.
       - ref: backend/app/services/agent_runner.py:3478
+        shows: Role and app-admin flag equal the run's, so the check goes on.
+      - ref: backend/app/services/agent_runner.py:3486
         shows: agents:run on the delegate resolves for its owner and it is published.
   - id: M-KEY-037
     principal: P-MEMBER
@@ -748,9 +748,9 @@ entries:
     status: verified
     verified_by: agent:api_keys-matrix-verifier
     evidence:
-      - ref: backend/app/services/agent_runner.py:3470
+      - ref: backend/app/services/agent_runner.py:3478
         shows: A role different from the run's refuses, in either direction; Admin would pass the later agents:run check.
-      - ref: backend/app/services/agent_runner.py:3471
+      - ref: backend/app/services/agent_runner.py:3479
         shows: The refusal is 'Delegation authority changed'.
   - id: M-KEY-038
     principal: P-MEMBER
@@ -766,9 +766,9 @@ entries:
     status: verified
     verified_by: agent:api_keys-matrix-verifier
     evidence:
-      - ref: backend/app/services/agent_runner.py:3468
+      - ref: backend/app/services/agent_runner.py:3476
         shows: member_context is None for a departed member and the delegate is refused.
-      - ref: backend/app/services/agent_runner.py:3469
+      - ref: backend/app/services/agent_runner.py:3477
         shows: The refusal is 'no longer active'.
   - id: M-KEY-039
     principal: P-MEMBER
@@ -784,9 +784,9 @@ entries:
     status: verified
     verified_by: agent:api_keys-matrix-verifier
     evidence:
-      - ref: backend/app/services/agent_runner.py:3479
+      - ref: backend/app/services/agent_runner.py:3487
         shows: A delegate that is not published is refused after access resolves.
-      - ref: backend/app/services/agent_runner.py:3480
+      - ref: backend/app/services/agent_runner.py:3488
         shows: The refusal is 'no longer published'.
   - id: M-KEY-040
     principal: P-KEY-FULL
@@ -803,9 +803,9 @@ entries:
     status: verified
     verified_by: agent:api_keys-matrix-verifier
     evidence:
-      - ref: backend/app/services/agent_runner.py:3470
+      - ref: backend/app/services/agent_runner.py:3478
         shows: A non-app-admin key run has the same role and is_app_admin false as member_context.
-      - ref: backend/app/services/agent_runner.py:3474
+      - ref: backend/app/services/agent_runner.py:3482
         shows: The key's scopes and id are carried onto the re-read context.
       - ref: backend/app/services/api_key.py:481
         shows: The key context's is_app_admin is false without an OAuth deployment:admin grant, equal to the member's flag.
@@ -825,11 +825,11 @@ entries:
     status: verified
     verified_by: agent:main-merge-verifier
     evidence:
-      - ref: backend/app/services/agent_runner.py:3664
+      - ref: backend/app/services/agent_runner.py:3672
         shows: Only a loss refuses; the run's is_app_admin false does not differ in a way that loses authority.
-      - ref: backend/app/services/agent_runner.py:3668
+      - ref: backend/app/services/agent_runner.py:3676
         shows: The member context is given the run's own is_app_admin, so the delegate lookup runs without the user row's flag.
-      - ref: backend/app/services/agent_runner.py:3673
+      - ref: backend/app/services/agent_runner.py:3681
         shows: The agent lookup refuses a private agent of another member the key's authority does not reach, as not found.
       - ref: backend/app/services/api_key.py:486
         shows: The key context is app admin only with an OAuth deployment:admin grant.
@@ -847,9 +847,9 @@ entries:
     status: verified
     verified_by: agent:api_keys-matrix-verifier
     evidence:
-      - ref: backend/app/services/agent_runner.py:3475
+      - ref: backend/app/services/agent_runner.py:3483
         shows: The re-read context takes the run's key_scopes.
-      - ref: backend/app/services/agent_runner.py:3478
+      - ref: backend/app/services/agent_runner.py:3486
         shows: agents:run is resolved on the delegate, narrowed to those scopes, so a read-only key cannot reach it.
   - id: M-KEY-043
     principal: P-MEMBER
@@ -897,25 +897,25 @@ entries:
     resource: private project owned by P-MEMBER; run started with an app admin's projects:use key (the app admin is a Viewer; no deployment:admin)
     action: reach the project from a run's project tool
     entry_point: ProjectRunAuthority.project
-    expected: allowed
+    expected: not_found
     source:
       - R-112
       - F-209
-    pinned_as: suspicious
+    pinned_as: current
     finding_ids:
       - F-209
     test: backend/tests/integration/test_authz_matrix_api_keys.py::test_api_keys_matrix[M-KEY-045]
-    note: A Viewer holds no projects:use, so without the overwrite this would be not_found (compare M-KEY-044).
+    note: "F-209 fixed: actor keeps the key's is_app_admin and only narrows it, so a key without deployment:admin reaches what its issuer's Viewer role reaches (compare M-KEY-044)."
     filled_by: agent:api_keys-matrix-filler-2
     status: verified
     verified_by: agent:api_keys-matrix-verifier
     evidence:
       - ref: backend/app/services/run_project_workspace.py:88
-        shows: The re-read key context has is_app_admin false.
-      - ref: backend/app/services/run_project_workspace.py:101
-        shows: member.is_app_admin (true, the user row) replaces it, so the run acts as an app admin within the key's scopes.
+        shows: "The re-read key context has is_app_admin false."
+      - ref: backend/app/services/run_project_workspace.py:107
+        shows: "The rebuilt context keeps the flag only when both the run's context and the user row hold it."
       - ref: backend/app/services/project_workspace_guard.py:37
-        shows: An app admin resolves projects:use at Scope.ALL on someone else's private project.
+        shows: "A Viewer holds no projects:use on someone else's private project."
   - id: M-KEY-046
     principal: P-MEMBER
     resource: private project owned by P-MEMBER; P-MEMBER removed from org A after the run started

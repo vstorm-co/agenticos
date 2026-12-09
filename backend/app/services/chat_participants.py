@@ -29,8 +29,12 @@ class ChatParticipantService:
         self.db = db
 
     async def _context(self, user_id: UUID, organization_id: UUID) -> AuthContext:
-        """The person's current standing in the organization they chat in."""
-        membership = await member_repo.get(
+        """The person's current standing in the organization they chat in.
+
+        Read off an active membership: a deactivated account keeps its row, and
+        `others` runs mid-run, after the socket authenticated the person.
+        """
+        membership = await member_repo.get_active(
             self.db, organization_id=organization_id, user_id=user_id
         )
         if membership is None:

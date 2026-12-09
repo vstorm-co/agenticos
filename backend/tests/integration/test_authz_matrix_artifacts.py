@@ -691,12 +691,20 @@ async def _(w: World) -> Outcome:
 async def _(w: World) -> Outcome:
     agent = await w.agent("P-OWNER", PRIVATE)
     departed = await _midrun(w, "P-REMOVED-MIDRUN")
-    control = await _page(w, departed, PRIVATE, agent_id=agent.id)
     other = await _page(w, "P-OWNER", ORG, agent_id=agent.id)
-    await w.remove("P-REMOVED-MIDRUN")
-    return await _run_listing(
-        w, "P-REMOVED-MIDRUN", other, agent.id, control=control, editable=False
+    # The control: while still a member, the same run lists the page.
+    before = await artifact_service.list_for_run_with(
+        w.db,
+        organization_id=w.org_a.id,
+        agent_id=agent.id,
+        reader_user_id=departed.id,
+        editor_user_id=departed.id,
+        run_id=None,
+        room=False,
     )
+    assert other.name in {item.name for item in before.items}, "nothing is proved"
+    await w.remove("P-REMOVED-MIDRUN")
+    return await _run_listing(w, "P-REMOVED-MIDRUN", other, agent.id, editable=False)
 
 
 @pytest.mark.parametrize("case_id", list(MATRIX))

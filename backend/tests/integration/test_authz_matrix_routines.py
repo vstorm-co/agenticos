@@ -200,14 +200,16 @@ def _traced(trace: _Trace) -> Generator[None]:
         yield
 
 
-def _refused_at_the_creators_review(trace: _Trace) -> None:
-    """The fire built the creator's context and was refused by re-reading the review as them."""
-    assert trace.creator_context_built and trace.review_checked
-    # The agent lookup with agents:run inside the review refuses with NotFoundError; any
-    # other refusal (a stale policy, an unavailable source) would be another rule's.
-    assert trace.review_refusal == "NotFoundError", (
-        f"the creator's source review answered {trace.review_refusal}, not the agent lookup's 404"
+async def _disabled_before_the_review(w: World, trace: _Trace, trigger: AgentTrigger) -> None:
+    """The fire built the creator's context, found they may not run the agent and stopped
+    the routine - before re-reading its source review, which would block it instead (F-951)."""
+    assert trace.creator_context_built and not trace.review_checked
+    await w.db.refresh(trigger)
+    assert not trigger.is_active
+    attempts, _ = await agent_trigger_repo.list_attempts(
+        w.db, trigger_id=trigger.id, organization_id=w.org_a.id, skip=0, limit=100
     )
+    assert not [a for a in attempts if a.reason == "source_review_required"]
 
 
 def _refused_at_queue_time(trace: _Trace) -> None:
@@ -844,8 +846,7 @@ async def _(w: World) -> Outcome:
     )
     trace = _Trace()
     answer, _ = await _fire(w, "P-ROUTINE-CREATOR", payload, trace)
-    # The queued review is still the routine's: the fire's own re-read as the creator refused it.
-    _refused_at_the_creators_review(trace)
+    await _disabled_before_the_review(w, trace, trigger)
     return answer
 
 
@@ -866,7 +867,7 @@ async def _(w: World) -> Outcome:
     trigger = await _routine(w, "P-APP-ADMIN-MEMBER", agent)
     trace = _Trace()
     answer, _ = await _fire(w, "P-ROUTINE-CREATOR", _queued(trigger), trace)
-    _refused_at_the_creators_review(trace)
+    await _disabled_before_the_review(w, trace, trigger)
     return answer
 
 
@@ -878,7 +879,7 @@ async def _(w: World) -> Outcome:
     await w.set_role("P-BUILDER", OrgRoleName.VIEWER)
     trace = _Trace()
     answer, _ = await _fire(w, "P-DEMOTED-MIDRUN", payload, trace)
-    _refused_at_the_creators_review(trace)
+    await _disabled_before_the_review(w, trace, trigger)
     return answer
 
 

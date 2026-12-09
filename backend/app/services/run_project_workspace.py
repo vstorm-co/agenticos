@@ -99,7 +99,13 @@ class ProjectRunAuthority:
         member = await member_context(db, organization_id=original.organization_id, user_id=user_id)
         if member is None:
             raise AuthorizationError(message="Your organization membership is no longer active")
-        return replace(original, role=member.role, is_app_admin=member.is_app_admin)
+        # The flag only narrows here: a key without the deployment-admin scope carries
+        # none, and the user row must not hand it back; a revoked flag still drops.
+        return replace(
+            original,
+            role=member.role,
+            is_app_admin=original.is_app_admin and member.is_app_admin,
+        )
 
     async def project(self, db: AsyncSession, project_id: UUID) -> tuple[AuthContext, Project]:
         ctx = await self.actor(db, admitted=project_id == self.conversation_project_id)

@@ -130,7 +130,7 @@ entries:
     status: verified
     verified_by: agent:bugs-verifier
     evidence:
-      - ref: "backend/app/services/member.py:201"
+      - ref: "backend/app/services/member.py:207"
         shows: "change_role now refuses a target the requester does not outrank, closing the demotion one Admin could take from another (#700)."
   - id: B-007
     ref: "#1066"
@@ -147,7 +147,7 @@ entries:
     status: verified
     verified_by: agent:bugs-verifier
     evidence:
-      - ref: "backend/app/services/member.py:291"
+      - ref: "backend/app/services/member.py:297"
         shows: "remove now decides by the same catalog rule as change_role, closing the hole on this side (#700, #1066)."
   - id: B-008
     ref: "#1028"
@@ -220,7 +220,7 @@ entries:
     status: verified
     verified_by: agent:bugs-verifier
     evidence:
-      - ref: "backend/app/services/conversation.py:1368"
+      - ref: "backend/app/services/conversation.py:1373"
         shows: "The unowned room thread is now writable only by its participants; it used to be writable by the whole organization (#701)."
   - id: B-012
     ref: "#706"
@@ -451,7 +451,7 @@ entries:
     status: verified
     verified_by: agent:bugs-verifier
     evidence:
-      - ref: "backend/app/services/agent_runner.py:4203"
+      - ref: "backend/app/services/agent_runner.py:4211"
         shows: "An existing run with no person now resumes with no person's context instead of the resumer's."
   - id: B-025
     ref: "#2899"
@@ -521,7 +521,7 @@ entries:
     status: verified
     verified_by: agent:bugs-verifier
     evidence:
-      - ref: "backend/app/services/agent_runner.py:5207"
+      - ref: "backend/app/services/agent_runner.py:5215"
         shows: "The runner now records that the run is on behalf of an anonymous guest, so the publisher's MCP is not lent (#1469)."
   - id: B-029
     ref: "#2235"
@@ -574,7 +574,7 @@ entries:
     status: verified
     verified_by: agent:bugs-verifier
     evidence:
-      - ref: "backend/app/services/agent_runner.py:6087"
+      - ref: "backend/app/services/agent_runner.py:6095"
         shows: "The runner now marks a project or edit-shared chat as a shared transcript, which has no personal store."
   - id: B-032
     ref: "#2421"
@@ -1098,7 +1098,7 @@ entries:
     status: verified
     verified_by: agent:bugs-verifier
     evidence:
-      - ref: "backend/app/services/collection_access.py:316"
+      - ref: "backend/app/services/collection_access.py:342"
         shows: "claim now has one call site every create goes through, closing the /kb path (#367)."
   - id: B-058
     ref: "#912"
@@ -1246,7 +1246,7 @@ entries:
     status: verified
     verified_by: agent:bugs-verifier
     evidence:
-      - ref: "backend/app/services/collection_access.py:137"
+      - ref: "backend/app/services/collection_access.py:163"
         shows: "Sync-source reads are now limited to the caller's audience, a platform admin's being anyone's (#2745)."
   - id: B-066
     ref: "#2768"
@@ -1263,7 +1263,7 @@ entries:
     status: verified
     verified_by: agent:bugs-verifier
     evidence:
-      - ref: "backend/app/services/collection_access.py:633"
+      - ref: "backend/app/services/collection_access.py:659"
         shows: "writable_sync_source now adds write access to the source's base, the check the knowledge-base routes make."
   - id: B-067
     ref: "#2551"
@@ -1372,7 +1372,7 @@ entries:
     disagreements:
       - by: agent:bugs-verifier
         field: evidence
-        note: "backend/app/services/collection_access.py:251 is about sync run logs and cites #2745, a later issue. The #2519 fix (issue #2486) is the per-base document scope: backend/app/repositories/rag_document.py:84 records that on (name, organization) alone the app base, readable by every organization, held the person's documents (#2486), and :124 that listing, counts and per-document checks now share one definition. Values agreed; replace the ref."
+        note: "backend/app/services/collection_access.py:277 is about sync run logs and cites #2745, a later issue. The #2519 fix (issue #2486) is the per-base document scope: backend/app/repositories/rag_document.py:84 records that on (name, organization) alone the app base, readable by every organization, held the person's documents (#2486), and :124 that listing, counts and per-document checks now share one definition. Values agreed; replace the ref."
         resolved: true
     evidence:
       - ref: "backend/app/repositories/rag_document.py:125"
@@ -1520,7 +1520,7 @@ entries:
     status: verified
     verified_by: agent:bugs-verifier
     evidence:
-      - ref: "backend/app/services/embedding_resolution.py:562"
+      - ref: "backend/app/services/embedding_resolution.py:568"
         shows: "Embedding resolution now applies may_send, the same rule as model profiles."
   - id: B-081
     ref: "#3539"
@@ -1679,7 +1679,7 @@ entries:
     verified_by: agent:catchup-bugs-verifier
     disagreements: []
     evidence:
-      - ref: "backend/app/services/agent_runner.py:3664"
+      - ref: "backend/app/services/agent_runner.py:3672"
         shows: "Only a role change or a lost app admin flag refuses; the flag the run never held changes nothing."
-      - ref: "backend/app/services/agent_runner.py:3668"
+      - ref: "backend/app/services/agent_runner.py:3676"
         shows: "The delegate's context keeps the run's own is_app_admin instead of the user row's."

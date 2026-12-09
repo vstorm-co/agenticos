@@ -318,6 +318,10 @@ membership. An owner who is removed and invited again starts fresh. An owner who
 is deactivated and reactivated revives their consents: reactivating is an
 account-wide act, in every organization the account belongs to.
 
+Owning a page lends nothing once the membership ends. A run acting for an owner
+who has left or been deactivated no longer lists, opens or changes their pages,
+and they stop receiving the page's notifications.
+
 #### Republishing
 
 When an editor other than the owner publishes a version that reads different

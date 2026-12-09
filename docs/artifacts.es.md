@@ -1,5 +1,5 @@
 ---
-source_sha: "966fcc86da11"
+source_sha: "c6f90dec748b"
 ---
 
 # Aplicaciones { #artifacts }
@@ -329,6 +329,10 @@ Cuando el propietario deja la organización, sus consentimientos caducan con su 
 propietario al que se elimina y se vuelve a invitar empieza de cero. Un propietario al que se
 desactiva y se reactiva recupera sus consentimientos: reactivar es un acto de toda la cuenta,
 en cada organización a la que pertenece.
+
+Ser propietario de una página no otorga nada una vez que termina la membresía. Un run
+que actúa por un propietario que se ha ido o ha sido desactivado ya no lista, abre ni cambia sus
+páginas, y deja de recibir las notificaciones de la página.
 
 #### Volver a publicar { #republishing }
 

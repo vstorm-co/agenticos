@@ -39,6 +39,7 @@ from app.repositories import (
     agent_repo,
     agent_run_repo,
     member_repo,
+    user_repo,
     voice_call_repo,
 )
 from app.schemas.voice import (
@@ -149,8 +150,9 @@ async def still_allowed(
     voice switch on, and still on this agent - pausing the page, switching calls
     off or pointing it at another agent ends calls on it - and runs under the publisher's role as it stands now (`publisher_context`).
     """
-    # Read again with the session: an app administrator revoked mid-call loses
-    # every permission the flag granted at the next heartbeat, not at hang-up.
+    # Read again, with the session when there is one and off the account when there
+    # is not (a telephone call): an app administrator revoked mid-call loses every
+    # permission the flag granted at the next heartbeat, not at hang-up.
     is_app_admin = caller.ctx.is_app_admin
     if caller.auth_token is not None:
         try:
@@ -163,6 +165,9 @@ async def still_allowed(
         except AuthenticationError:
             return None
         is_app_admin = user.is_app_admin
+    elif is_app_admin and caller.user_id is not None:
+        account = await user_repo.get_by_id(db, caller.user_id)
+        is_app_admin = account is not None and account.is_app_admin
     organization_id = caller.ctx.organization_id
     ctx = caller.ctx
     if caller.user_id is not None and not caller.anonymous:
