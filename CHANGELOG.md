@@ -19,6 +19,10 @@ Two things are versioned separately from this file and worth knowing about:
 
 ## [Unreleased]
 
+### Fixed
+
+- A run or workflow step that answers in a structured output schema resumes after it pauses for an approval or a question. Building the agent wrote a title and description into the step's schema, so the resumed run no longer matched the configuration recorded when it paused and was refused with `HISTORY_DESTINATION_CHANGED`. A run that paused on an earlier version still carries the changed schema and has to be started again.
+
 ## [1.115.0] - 2026-12-08
 
 ### Added
