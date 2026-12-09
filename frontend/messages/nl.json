@@ -11143,7 +11143,7 @@
         "channel_bot": "Kanaalbot zonder berichten",
         "api_access_unused": "Ongebruikte API-sleutel",
         "api_access_never_used": "API-sleutel nooit gebruikt sinds het aanmaken",
-        "secret": "Vault-sleutel die sinds het aanmaken door niets wordt gebruikt",
+        "vault_key": "Vault-sleutel die sinds het aanmaken door niets wordt gebruikt",
         "delete_after_archived": "Gearchiveerd, voordat verwijderen wordt voorgesteld",
         "routine_cadence": "Routine die vaker draait dan ze gelezen wordt",
         "routine_unchanged": "Routine die steeds hetzelfde antwoord geeft",

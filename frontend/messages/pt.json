@@ -11143,7 +11143,7 @@
         "channel_bot": "Bot de canal sem mensagens",
         "api_access_unused": "Chave de API sem uso",
         "api_access_never_used": "Chave de API nunca usada desde a criação",
-        "secret": "Chave do cofre que nada usa desde a criação",
+        "vault_key": "Chave do cofre que nada usa desde a criação",
         "delete_after_archived": "Arquivado, antes de sugerir a exclusão",
         "routine_cadence": "Rotina que roda mais vezes do que é lida",
         "routine_unchanged": "Rotina que sempre dá a mesma resposta",

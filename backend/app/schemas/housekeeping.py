@@ -86,7 +86,7 @@ class HousekeepingSettingsRead(BaseModel):
     """A model profile nothing has used, this long after it was created → suggest deleting."""
     api_access_unused: HousekeepingRule
     api_access_never_used: HousekeepingRule
-    secret: HousekeepingRule
+    vault_key: HousekeepingRule
     """A vault key nothing refers to, this long after it was created → suggest deleting."""
     delete_after_archived: HousekeepingRule
     """Archived this long → suggest deleting; its bounds are wider than the others'."""
@@ -120,7 +120,7 @@ DEFAULT_DAYS: dict[str, int] = {
     "model_profile": 30,
     "api_access_unused": 90,
     "api_access_never_used": 30,
-    "secret": 30,
+    "vault_key": 30,
     "delete_after_archived": 180,
 }
 
@@ -221,7 +221,7 @@ class HousekeepingSettingsUpdate(BaseModel):
     model_profile: _RuleUpdate | None = None
     api_access_unused: _RuleUpdate | None = None
     api_access_never_used: _RuleUpdate | None = None
-    secret: _RuleUpdate | None = None
+    vault_key: _RuleUpdate | None = None
     delete_after_archived: _DeleteAfterUpdate | None = None
     routine_cadence: _SwitchUpdate | None = None
     routine_unchanged: _SwitchUpdate | None = None

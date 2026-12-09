@@ -11220,7 +11220,7 @@
         "channel_bot": "Bot kênh không có tin nhắn",
         "api_access_unused": "Khóa API không được dùng",
         "api_access_never_used": "Khóa API chưa từng dùng kể từ khi tạo",
-        "secret": "Khóa trong vault không được gì sử dụng kể từ khi tạo",
+        "vault_key": "Khóa trong vault không được gì sử dụng kể từ khi tạo",
         "delete_after_archived": "Đã lưu trữ, trước khi gợi ý xóa",
         "routine_cadence": "Tác vụ định kỳ chạy nhiều hơn số lần được đọc",
         "routine_unchanged": "Tác vụ định kỳ luôn cho cùng một câu trả lời",

@@ -576,13 +576,14 @@ class TestUnreferencedSecrets:
         secret = await _secret(tenant, created_days=20)
         service = HousekeepingService(db)
         await service.update_settings(
-            tenant.owner, HousekeepingSettingsUpdate.model_validate({"secret": {"days": 14}})
+            tenant.owner, HousekeepingSettingsUpdate.model_validate({"vault_key": {"days": 14}})
         )
         await service.compute(tenant.org.id, now=NOW)
         assert await _open(db, tenant.org) == {("secret", secret.id, "secret_unreferenced")}
 
         await service.update_settings(
-            tenant.owner, HousekeepingSettingsUpdate.model_validate({"secret": {"enabled": False}})
+            tenant.owner,
+            HousekeepingSettingsUpdate.model_validate({"vault_key": {"enabled": False}}),
         )
         await service.compute(tenant.org.id, now=NOW)
 

@@ -48,7 +48,7 @@ function settings(overrides: Partial<HousekeepingSettings> = {}): HousekeepingSe
     model_profile: rule(30),
     api_access_unused: rule(90),
     api_access_never_used: rule(30),
-    secret: rule(30),
+    vault_key: rule(30),
     key_auto_revoke_policy: { enabled: false, days: 90 },
     delete_after_archived: rule(180),
     routine_cadence: { enabled: true },

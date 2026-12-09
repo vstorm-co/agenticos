@@ -30,7 +30,7 @@ def test_an_organization_that_never_changed_anything_follows_every_default() -> 
     assert all(rule.enabled for rule in (resolved.agent, resolved.delete_after_archived))
     assert resolved.agent.days == 60
     assert resolved.api_access_never_used.days == 30
-    assert resolved.secret.model_dump() == {"enabled": True, "days": 30}
+    assert resolved.vault_key.model_dump() == {"enabled": True, "days": 30}
     assert resolved.delete_after_archived.days == 180
     assert resolved.key_auto_revoke_policy.model_dump() == {"enabled": False, "days": 90}
 
@@ -110,8 +110,8 @@ def test_a_type_this_version_does_not_know_is_ignored() -> None:
         ({"agent": {"days": 730}}, True),
         ({"agent": {"days": 6}}, False),
         ({"agent": {"days": 731}}, False),
-        ({"secret": {"enabled": False, "days": 7}}, True),
-        ({"secret": {"days": 6}}, False),
+        ({"vault_key": {"enabled": False, "days": 7}}, True),
+        ({"vault_key": {"days": 6}}, False),
         ({"delete_after_archived": {"days": 90}}, True),
         ({"delete_after_archived": {"days": 1095}}, True),
         ({"delete_after_archived": {"days": 89}}, False),

@@ -59,7 +59,7 @@ class SecretUnreferenced:
     money_params: tuple[str, ...] = ()
 
     async def candidates(self, rule_input: RuleInput) -> list[Candidate]:
-        threshold = rule_input.settings.secret
+        threshold = rule_input.settings.vault_key
         if not threshold.enabled:
             return []
         secrets = await secret_references_repo.unreferenced(

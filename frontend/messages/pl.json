@@ -7134,7 +7134,7 @@
         "channel_bot": "Bot kanału bez wiadomości",
         "api_access_unused": "Nieużywany klucz API",
         "api_access_never_used": "Klucz API nieużyty od utworzenia",
-        "secret": "Klucz w vaulcie, którego nic nie używa od utworzenia",
+        "vault_key": "Klucz w vaulcie, którego nic nie używa od utworzenia",
         "delete_after_archived": "W archiwum, zanim pojawi się podpowiedź usunięcia",
         "routine_cadence": "Rutyna uruchamiana częściej, niż ktoś czyta wyniki",
         "routine_unchanged": "Rutyna, która ciągle daje tę samą odpowiedź",
