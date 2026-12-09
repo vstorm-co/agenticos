@@ -173,15 +173,16 @@ entries:
       anchor: "context=AuthContext("
     area: request
     kind: construction
-    origin: request
+    origin: other
     subject: caller
     fields_set: [user_id, organization_id, role, is_app_admin, api_key_id, key_scopes, key_internal, source_run_id, source_conversation_id]
     role_source: fresh_member_lookup
     membership_rechecked: "yes"
     used_for: [decision, attribution, audit]
     equivalent_constructor: null
-    verdict: intentional_difference
-    rationale: "The key-authenticated request context: the issuer's current role from get_active, narrowed by the key's scopes, with app admin only when an OAuth grant explicitly carries the deployment admin scope. get_auth_context returns this context unchanged for key callers."
+    verdict: suspicious
+    rationale: "The key-authenticated request context: the issuer's current role from get_active, narrowed by the key's scopes, with app admin only when an OAuth grant explicitly carries the deployment admin scope. get_auth_context returns this context unchanged for key callers, which is intentional. The same line also builds the context of work a key queued earlier: context_for_key rebuilds it here with started_earlier, which only relaxes expiry, so a deployment:admin token's queued work (workflow steps, a queued API run, job_context's key branch, transfers) keeps is_app_admin with nobody acting, against the 2026-12-04 decision (F-108)."
+    finding_ids: [F-108]
     evidence:
       - ref: backend/app/services/api_key.py:460
         shows: "The issuer's membership is read with member_repo.get_active on every authentication."
@@ -193,11 +194,24 @@ entries:
         shows: "The AuthContext docstring documents that a key's effective permissions are the issuer's current role intersected with its scopes."
       - ref: backend/app/api/deps.py:1590
         shows: "get_auth_context documents that a key-authenticated request already has its context and returns it as it is."
+      - ref: backend/app/services/api_key.py:436
+        shows: "context_for_key, which deferred work calls, rebuilds the context through _caller with started_earlier=True."
+      - ref: backend/app/services/workflow_execution/dispatcher.py:379
+        shows: "Each workflow step of a key-started run takes the context context_for_key rebuilds."
     existing_tests:
       - backend/tests/integration/test_mcp_oauth.py::test_an_app_admins_org_permission_grant_does_not_implicitly_gain_global_authority
     filled_by: agent:construction_sites-filler
     status: verified
-    verified_by: agent:construction_sites-verifier
+    verified_by: agent:m0-gaps-verifier
+    disagreements:
+      - by: agent:m0-gaps-filler
+        field: verdict
+        note: "Reclassified from intentional_difference: the line serves the deferred path too (context_for_key), where carrying is_app_admin is against the 2026-12-04 decision. Pinned by M-WF-064; finding F-108. Needs a fresh verifier."
+        resolved: true
+      - by: agent:m0-gaps-verifier
+        field: origin
+        note: "other, not request. The verdict and rationale now rest on this line being reached from deferred work too: context_for_key (api_key.py:436) from job_context (api_key.py:527), the workflow dispatcher (dispatcher.py:379), queued API runs (api_runs.py:282) and transfers, besides authenticate (api_key.py:410) on a request; personal_mcp_context (api_key.py:449) also reaches it mid-run. CS-003 records the same multi-path situation as origin other. Verdict suspicious, role_source, membership_rechecked, used_for and the evidence I agree with."
+        resolved: true
   - id: CS-007
     location:
       file: backend/app/services/api_key.py

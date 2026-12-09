@@ -1402,3 +1402,33 @@ entries:
         shows: "A test-mode run is listed only when the caller can edit the workflow."
       - ref: backend/app/services/workflow_execution/facade.py:1082
         shows: "The edit scope is passed to the repository next to view and run."
+  - id: M-WF-064
+    principal: P-KEY-DEPLOYMENT-ADMIN
+    resource: "private published workflow owned by P-OWNER, no grant; the app admin (a Viewer in org A) started the run through an OAuth token whose grant carries deployment:admin, workflows:view and workflows:run"
+    action: dispatch the run's first step as the starter
+    entry_point: dispatcher.begin_attempt
+    expected: allowed
+    source:
+      - CS-006
+      - CS-051
+    pinned_as: suspicious
+    finding_ids:
+      - F-108
+    test: backend/tests/integration/test_authz_matrix_workflows.py::test_workflows_matrix[M-WF-064]
+    note: "The step is rebuilt from the token through context_for_key, which carries is_app_admin as for the live request, so it runs with every permission; a Viewer's own step would be refused (M-WF-028). Pins the deployment:admin branch of _caller, which no other case reaches. The starter's user-row flag (F-107, M-WF-031) is replaced by the key's context here, so this case is the key path only."
+    filled_by: agent:m0-gaps-filler
+    status: verified
+    verified_by: agent:m0-gaps-verifier
+    evidence:
+      - ref: backend/app/services/api_key.py:486
+        shows: "_caller carries is_app_admin when the token's grant holds deployment:admin."
+      - ref: backend/app/services/workflow_execution/facade.py:770
+        shows: "Admission records the key the run was started with."
+      - ref: backend/app/services/workflow_execution/dispatcher.py:1117
+        shows: "begin_attempt rebuilds the principal's context through _principal_context before every step."
+      - ref: backend/app/services/workflow_execution/dispatcher.py:379
+        shows: "A key-started run takes the key's context, rebuilt through context_for_key."
+      - ref: backend/app/services/api_key.py:436
+        shows: "context_for_key goes through _caller; started_earlier only relaxes expiry."
+      - ref: backend/app/core/permissions.py:791
+        shows: "An app admin context holds every permission at ALL."

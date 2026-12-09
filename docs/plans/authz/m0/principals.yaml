@@ -158,3 +158,11 @@ entries:
     description: A chat-channel account linked to P-MEMBER, who has since been removed from the organization
     setup: channel_identity_id set and user_id still set on the identity row; no active membership
     fixture: tests/integration/test_authz_matrix_channels_widgets.py _linked(w, bot, 'P-MEMBER') followed by authz_world.World.remove('P-MEMBER')
+  - id: P-KEY-BUILDER-FULL
+    description: "P-BUILDER acting through their own API key issued with the console's full_access preset"
+    setup: "API key issued by P-BUILDER through ApiKeyService.create with the full_access preset scope_catalog offers a Builder"
+    fixture: "tests/integration/test_authz_matrix_evals.py _queued_eval_by_key: ApiKeyService.create, authenticated with authz_world.World.authenticate_key"
+  - id: P-KEY-DEPLOYMENT-ADMIN
+    description: "P-APP-ADMIN-MEMBER acting through an OAuth access token whose grant carries deployment:admin"
+    setup: "OAuth client and grant for P-APP-ADMIN-MEMBER with scopes deployment:admin plus the permissions the case names, token minted by ApiKeyService.issue_for_grant"
+    fixture: "tests/integration/test_authz_matrix_workflows.py _deployment_admin_token, authenticated with authz_world.World.authenticate_key"

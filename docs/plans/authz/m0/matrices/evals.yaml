@@ -1163,3 +1163,32 @@ entries:
         shows: "The search's dataset must be one the caller may run."
       - ref: backend/app/services/skill_search_access.py:54
         shows: "runs_search_source refuses a caller who may not run the dataset."
+  - id: M-EVL-067
+    principal: P-KEY-BUILDER-FULL
+    resource: "queued eval run P-BUILDER started through their own full-access key, on P-OWNER's org-visible agent and an org-visible dataset; role and key unchanged"
+    action: the eval worker begins the queued run
+    entry_point: EvalRunWorker.run
+    expected: allowed
+    source:
+      - R-108
+      - CS-006
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_evals.py::test_evals_matrix[M-EVL-067]
+    note: "Pins job_context's key branch, which no other case reaches: M-EVL-013 to M-EVL-016 start from a session. With the key branch returning None every other matrix case still passes."
+    filled_by: agent:m0-gaps-filler
+    status: verified
+    verified_by: agent:m0-gaps-verifier
+    disagreements:
+      - by: agent:m0-gaps-verifier
+        field: source
+        note: "CS-006, not CS-007. The run records created_by_api_key_id (eval_run.py:1995), so job_context takes the key branch and returns at api_key.py:532 the context _caller builds (api_key.py:482, CS-006); CS-007 is the session-branch construction at api_key.py:540, which this path never reaches. R-108 is right."
+        resolved: true
+    evidence:
+      - ref: backend/app/services/eval_run.py:1995
+        shows: "start records the key the run was started with."
+      - ref: backend/app/services/eval_run_worker.py:412
+        shows: "The worker rebuilds the run's context through job_context with the recorded key."
+      - ref: backend/app/services/api_key.py:527
+        shows: "A job started with a key takes the key's context as it is now, through context_for_key."
+      - ref: backend/app/services/eval_run_worker.py:421
+        shows: "The rebuilt context must still hold runs:view, agents:run and datasets:run, which a Builder's full-access key keeps."
