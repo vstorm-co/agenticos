@@ -3162,15 +3162,17 @@
         "spam": "Spam",
         "other": "Iets anders"
       },
-      "notePlaceholder": "Details toevoegen (optioneel)",
       "noteLabel": "Details",
-      "blockAuthor": "{name} ook blokkeren: hun berichten worden voor jou verborgen",
+      "blockAuthor": "{name} blokkeren",
       "submit": "Melding versturen",
       "reported": "Gemeld. Bedankt.",
       "reportedAndBlocked": "Gemeld, en {name} is geblokkeerd.",
       "reportFailed": "De melding kon niet worden verstuurd.",
       "hiddenBlocked": "Een bericht van een lid dat je hebt geblokkeerd.",
-      "showAnyway": "Tonen"
+      "showAnyway": "Tonen",
+      "reasonPlaceholder": "Kies een reden",
+      "noteHint": "Optioneel. Alleen wie meldingen beoordeelt, ziet dit.",
+      "blockHint": "Hun berichten worden in deze organisatie voor jou verborgen. Zij krijgen dat niet te horen."
     },
     "aiConsent": {
       "title": "Je berichten worden door AI verwerkt",
@@ -30697,7 +30699,7 @@
     "anAgent": "Een agent",
     "formerMember": "Een voormalig lid",
     "authorBlocked": "Auteur geblokkeerd",
-    "reportedBy": "Gemeld door {name} · {date}",
+    "reportedBy": "Gemeld door {name} · {ago}",
     "dismiss": "Afwijzen",
     "removeMessage": "Bericht verwijderen",
     "removeTitle": "Dit bericht verwijderen?",
@@ -30708,7 +30710,7 @@
     "blockedTitle": "Geblokkeerde leden",
     "blockedDescription": "Je ziet geen berichten van mensen die je in deze organisatie hebt geblokkeerd. Zij krijgen dat niet te horen.",
     "noBlocked": "Je hebt niemand geblokkeerd.",
-    "blockedOn": "{email} · geblokkeerd op {date}",
+    "blockedOn": "{email} · geblokkeerd {ago}",
     "unblock": "Deblokkeren",
     "unblocked": "{name} is gedeblokkeerd.",
     "unblockFailed": "Dit lid kon niet worden gedeblokkeerd.",
@@ -30718,6 +30720,10 @@
       "harmful": "Schadelijk of gevaarlijk",
       "spam": "Spam",
       "other": "Iets anders"
-    }
+    },
+    "reportCount": "{count, plural, one {# melding} other {# meldingen}}",
+    "emptyHint": "Als een lid een bericht meldt, verschijnt het hier.",
+    "retry": "Opnieuw proberen",
+    "noteQuoted": "‘{note}’"
   }
 }

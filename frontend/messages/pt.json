@@ -3162,15 +3162,17 @@
         "spam": "Spam",
         "other": "Outro motivo"
       },
-      "notePlaceholder": "Adicionar detalhes (opcional)",
       "noteLabel": "Detalhes",
-      "blockAuthor": "Bloquear também {name}: as mensagens dessa pessoa ficam ocultas para si",
+      "blockAuthor": "Bloquear {name}",
       "submit": "Enviar denúncia",
       "reported": "Denunciado. Obrigado.",
       "reportedAndBlocked": "Denunciado, e {name} foi bloqueado.",
       "reportFailed": "Não foi possível enviar a denúncia.",
       "hiddenBlocked": "Uma mensagem de um membro que bloqueou.",
-      "showAnyway": "Mostrar"
+      "showAnyway": "Mostrar",
+      "reasonPlaceholder": "Escolha um motivo",
+      "noteHint": "Opcional. Só quem analisa as denúncias o vê.",
+      "blockHint": "As mensagens desta pessoa ficam ocultas para si nesta organização. Ela não é avisada."
     },
     "aiConsent": {
       "title": "As suas mensagens são processadas por IA",
@@ -30697,7 +30699,7 @@
     "anAgent": "Um agent",
     "formerMember": "Um antigo membro",
     "authorBlocked": "Autor bloqueado",
-    "reportedBy": "Denunciado por {name} · {date}",
+    "reportedBy": "Denunciado por {name} · {ago}",
     "dismiss": "Rejeitar",
     "removeMessage": "Remover mensagem",
     "removeTitle": "Remover esta mensagem?",
@@ -30708,7 +30710,7 @@
     "blockedTitle": "Membros bloqueados",
     "blockedDescription": "Não vê as mensagens das pessoas que bloqueou nesta organização. Elas não são avisadas.",
     "noBlocked": "Não bloqueou ninguém.",
-    "blockedOn": "{email} · bloqueado em {date}",
+    "blockedOn": "{email} · bloqueado {ago}",
     "unblock": "Desbloquear",
     "unblocked": "{name} foi desbloqueado.",
     "unblockFailed": "Não foi possível desbloquear este membro.",
@@ -30718,6 +30720,10 @@
       "harmful": "Nocivo ou perigoso",
       "spam": "Spam",
       "other": "Outro motivo"
-    }
+    },
+    "reportCount": "{count, plural, one {# denúncia} other {# denúncias}}",
+    "emptyHint": "Quando um membro denuncia uma mensagem, ela aparece aqui.",
+    "retry": "Tentar novamente",
+    "noteQuoted": "“{note}”"
   }
 }

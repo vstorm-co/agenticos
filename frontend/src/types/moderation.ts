@@ -1,5 +1,7 @@
 /** Reports of objectionable messages, member blocks and consent to AI processing. */
 
+import type { ChatPerson, ConversationAgent } from "./conversation";
+
 export const REPORT_REASONS = ["offensive", "harassment", "harmful", "spam", "other"] as const;
 export type ReportReason = (typeof REPORT_REASONS)[number];
 export type ReportStatus = "open" | "dismissed" | "content_removed";
@@ -24,12 +26,11 @@ export interface ContentReport {
   excerpt: string;
   message_id: string | null;
   conversation_id: string | null;
-  reporter_user_id: string;
-  reporter_name: string;
-  reported_user_id: string | null;
-  reported_user_name: string | null;
-  agent_id: string | null;
-  agent_name: string | null;
+  reporter: ChatPerson;
+  /** Who wrote it; null for an agent's answer or an account since deleted. */
+  reported_user: ChatPerson | null;
+  /** The agent that wrote it, while it exists. */
+  agent: ConversationAgent | null;
   blocked_author: boolean;
   resolved_by_user_id: string | null;
   resolved_at: string | null;
@@ -41,9 +42,7 @@ export interface ContentReportList {
   total: number;
 }
 
-export interface MemberBlock {
-  user_id: string;
-  name: string;
+export interface MemberBlock extends ChatPerson {
   email: string;
   blocked_at: string;
 }

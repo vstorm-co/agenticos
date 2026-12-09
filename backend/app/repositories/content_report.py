@@ -116,21 +116,20 @@ async def settle(
     return report
 
 
-async def user_names(db: AsyncSession, user_ids: set[UUID]) -> dict[UUID, tuple[str, str]]:
-    """Each user's display name and email, by id."""
+async def users(db: AsyncSession, user_ids: set[UUID]) -> dict[UUID, User]:
+    """The users with these ids, by id."""
     if not user_ids:
         return {}
-    result = await db.execute(
-        select(User.id, User.full_name, User.email).where(User.id.in_(user_ids))
-    )
-    return {row.id: (row.full_name or row.email, row.email) for row in result.all()}
+    result = await db.execute(select(User).where(User.id.in_(user_ids)))
+    return {user.id: user for user in result.scalars().all()}
 
 
-async def agent_names(db: AsyncSession, agent_ids: set[UUID]) -> dict[UUID, str]:
+async def agents(db: AsyncSession, agent_ids: set[UUID]) -> dict[UUID, Agent]:
+    """The agents with these ids, by id."""
     if not agent_ids:
         return {}
-    result = await db.execute(select(Agent.id, Agent.name).where(Agent.id.in_(agent_ids)))
-    return {row.id: row.name for row in result.all()}
+    result = await db.execute(select(Agent).where(Agent.id.in_(agent_ids)))
+    return {agent.id: agent for agent in result.scalars().all()}
 
 
 async def block(

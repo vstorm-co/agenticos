@@ -3162,15 +3162,17 @@
         "spam": "Spam",
         "other": "Something else"
       },
-      "notePlaceholder": "Add details (optional)",
       "noteLabel": "Details",
-      "blockAuthor": "Also block {name}: their messages are hidden from you",
+      "blockAuthor": "Block {name}",
       "submit": "Send report",
       "reported": "Reported. Thank you.",
       "reportedAndBlocked": "Reported, and {name} is blocked.",
       "reportFailed": "Could not send the report.",
       "hiddenBlocked": "A message from a member you blocked.",
-      "showAnyway": "Show"
+      "showAnyway": "Show",
+      "reasonPlaceholder": "Choose a reason",
+      "noteHint": "Optional. Only the people who review reports see it.",
+      "blockHint": "Their messages are hidden from you in this organization. They are not told."
     },
     "aiConsent": {
       "title": "Your messages are processed by AI",
@@ -30813,7 +30815,7 @@
     "anAgent": "An agent",
     "formerMember": "A former member",
     "authorBlocked": "Author blocked",
-    "reportedBy": "Reported by {name} · {date}",
+    "reportedBy": "Reported by {name} · {ago}",
     "dismiss": "Dismiss",
     "removeMessage": "Remove message",
     "removeTitle": "Remove this message?",
@@ -30824,7 +30826,7 @@
     "blockedTitle": "Blocked members",
     "blockedDescription": "You do not see messages from the people you blocked in this organization. They are not told.",
     "noBlocked": "You have not blocked anyone.",
-    "blockedOn": "{email} · blocked {date}",
+    "blockedOn": "{email} · blocked {ago}",
     "unblock": "Unblock",
     "unblocked": "{name} is unblocked.",
     "unblockFailed": "Could not unblock this member.",
@@ -30834,6 +30836,10 @@
       "harmful": "Harmful or dangerous",
       "spam": "Spam",
       "other": "Something else"
-    }
+    },
+    "reportCount": "{count, plural, one {# report} other {# reports}}",
+    "emptyHint": "When a member reports a message, it appears here.",
+    "retry": "Try again",
+    "noteQuoted": "“{note}”"
   }
 }

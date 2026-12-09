@@ -1930,6 +1930,10 @@ it("links a failed run to its page", () => {
 });
 
 describe("reporting and blocking", () => {
+  const choose = async (reason: string) => {
+    await userEvent.click(screen.getByRole("combobox", { name: "What is wrong with it?" }));
+    await userEvent.click(await screen.findByRole("option", { name: reason }));
+  };
   const anna = { user_id: "u-2", name: "Anna", has_avatar: false, avatar_color: null };
 
   beforeEach(() => {
@@ -1946,7 +1950,7 @@ describe("reporting and blocking", () => {
     expect(screen.queryByRole("checkbox")).toBeNull();
     const send = screen.getByRole("button", { name: "Send report" });
     expect(send).toBeDisabled();
-    await userEvent.click(screen.getByRole("radio", { name: "Spam" }));
+    await choose("Spam");
     await userEvent.click(send);
     expect(moderation.report).toHaveBeenCalledWith({
       reason: "spam",
@@ -1960,9 +1964,9 @@ describe("reporting and blocking", () => {
     moderation.report.mockResolvedValue({ id: "r-1", blocked_author: true });
     item({ role: "user", content: "rude words", sender: anna, conversationId: "c-1" });
     await userEvent.click(screen.getByRole("button", { name: "Report" }));
-    await userEvent.click(screen.getByRole("radio", { name: "Harassment" }));
-    await userEvent.type(screen.getByRole("textbox", { name: "Details" }), "  again  ");
-    await userEvent.click(screen.getByRole("checkbox", { name: /Also block Anna/ }));
+    await choose("Harassment");
+    await userEvent.type(screen.getByRole("textbox", { name: /Details/ }), "  again  ");
+    await userEvent.click(screen.getByRole("checkbox", { name: "Block Anna" }));
     await userEvent.click(screen.getByRole("button", { name: "Send report" }));
     expect(moderation.report).toHaveBeenCalledWith({
       reason: "harassment",
@@ -1975,7 +1979,7 @@ describe("reporting and blocking", () => {
     moderation.report.mockRejectedValue(new Error("offline"));
     item({ conversationId: "c-1" });
     await userEvent.click(screen.getByRole("button", { name: "Report" }));
-    await userEvent.click(screen.getByRole("radio", { name: "Offensive" }));
+    await choose("Offensive");
     await userEvent.click(screen.getByRole("button", { name: "Send report" }));
     expect(screen.getByRole("heading", { name: "Report this answer" })).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Cancel" }));

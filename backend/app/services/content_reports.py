@@ -27,6 +27,7 @@ from app.core.exceptions import (
     RateLimitError,
 )
 from app.core.permissions import ROLE_PERMS, AuthContext, Perm
+from app.db.models.agent import Agent
 from app.db.models.agent_run import RunStatus
 from app.db.models.content_report import REPORT_EXCERPT_LENGTH, ContentReport, ReportStatus
 from app.db.models.conversation import Message
@@ -46,6 +47,7 @@ from app.schemas.content_report import (
     ContentReportRead,
     MemberBlockRead,
 )
+from app.schemas.conversation import ChatPerson, ConversationAgent
 from app.services import rate_limit
 from app.services.conversation import ConversationService
 from app.services.notifications import NotificationService
@@ -236,29 +238,29 @@ class ContentReportService:
         return await self._reads(reports), total
 
     async def _reads(self, reports: list[ContentReport]) -> list[ContentReportRead]:
-        people = await content_report_repo.user_names(
+        people = await content_report_repo.users(
             self.db,
             {r.reporter_user_id for r in reports}
             | {r.reported_user_id for r in reports if r.reported_user_id is not None},
         )
-        agents = await content_report_repo.agent_names(
+        agents = await content_report_repo.agents(
             self.db, {r.agent_id for r in reports if r.agent_id is not None}
         )
-        return [
-            ContentReportRead.model_validate(
-                {
-                    **{field: getattr(r, field) for field in _OWN_FIELDS},
-                    "reporter_name": people.get(r.reporter_user_id, ("", ""))[0],
-                    "reported_user_name": (
-                        people.get(r.reported_user_id, (None, None))[0]
-                        if r.reported_user_id is not None
-                        else None
-                    ),
-                    "agent_name": agents.get(r.agent_id) if r.agent_id is not None else None,
-                }
+        reads = []
+        for r in reports:
+            reported = people.get(r.reported_user_id) if r.reported_user_id is not None else None
+            agent = agents.get(r.agent_id) if r.agent_id is not None else None
+            reads.append(
+                ContentReportRead.model_validate(
+                    {
+                        **{field: getattr(r, field) for field in _OWN_FIELDS},
+                        "reporter": ChatPerson.of(people[r.reporter_user_id]),
+                        "reported_user": ChatPerson.of(reported) if reported else None,
+                        "agent": _face(agent) if agent else None,
+                    }
+                )
             )
-            for r in reports
-        ]
+        return reads
 
     async def _open(self, ctx: AuthContext, report_id: UUID) -> tuple[ContentReport, UUID]:
         self._require_moderator(ctx)
@@ -350,14 +352,13 @@ class ContentReportService:
         blocks = await content_report_repo.list_blocks(
             self.db, organization_id=ctx.organization_id, blocker_user_id=self._person(ctx)
         )
-        people = await content_report_repo.user_names(
+        people = await content_report_repo.users(
             self.db, {block.blocked_user_id for block in blocks}
         )
         return [
             MemberBlockRead(
-                user_id=block.blocked_user_id,
-                name=people[block.blocked_user_id][0],
-                email=people[block.blocked_user_id][1],
+                **ChatPerson.of(people[block.blocked_user_id]).model_dump(),
+                email=people[block.blocked_user_id].email,
                 blocked_at=block.created_at,
             )
             for block in blocks
@@ -412,8 +413,14 @@ class ContentReportService:
         return await self.ai_processing(ctx)
 
 
-_OWN_FIELDS = ContentReportRead.model_fields.keys() - {
-    "reporter_name",
-    "reported_user_name",
-    "agent_name",
-}
+_OWN_FIELDS = ContentReportRead.model_fields.keys() - {"reporter", "reported_user", "agent"}
+
+
+def _face(agent: Agent) -> ConversationAgent:
+    return ConversationAgent(
+        id=agent.id,
+        slug=agent.slug,
+        name=agent.name,
+        has_avatar=agent.has_avatar,
+        avatar_color=agent.avatar_color,
+    )

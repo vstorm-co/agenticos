@@ -39,7 +39,14 @@ describe("the moderation API", () => {
   });
 
   it("reads the reader's blocks as a list and lifts one", async () => {
-    const block = { user_id: "u-2", name: "Anna", email: "a@x.io", blocked_at: "2026-12-09" };
+    const block = {
+      user_id: "u-2",
+      name: "Anna",
+      has_avatar: false,
+      avatar_color: null,
+      email: "a@x.io",
+      blocked_at: "2026-12-09",
+    };
     vi.mocked(apiClient.get).mockResolvedValue({ items: [block] });
     expect(await listBlockedMembers()).toEqual([block]);
     expect(apiClient.get).toHaveBeenCalledWith("/users/me/blocks");

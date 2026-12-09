@@ -74,7 +74,14 @@ describe("the moderation hooks", () => {
 
   it("answers the blocked ids, and nothing before an organization is known", async () => {
     vi.mocked(api.listBlockedMembers).mockResolvedValue([
-      { user_id: "u-2", name: "Anna", email: "a@x.io", blocked_at: "2026-12-09" },
+      {
+        user_id: "u-2",
+        name: "Anna",
+        has_avatar: false,
+        avatar_color: null,
+        email: "a@x.io",
+        blocked_at: "2026-12-09",
+      },
     ]);
     tenant.id = null;
     const none = renderHook(() => useBlockedIds(), { wrapper }).result;

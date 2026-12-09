@@ -18,6 +18,7 @@ from app.schemas.content_report import (
     ContentReportRead,
     MemberBlockRead,
 )
+from app.schemas.conversation import ChatPerson
 
 pytestmark = pytest.mark.anyio
 
@@ -36,9 +37,7 @@ def _report() -> ContentReportRead:
         excerpt="Rude",
         message_id=uuid.uuid4(),
         conversation_id=uuid.uuid4(),
-        reporter_user_id=uuid.uuid4(),
-        reporter_name="Ana",
-        reported_user_id=None,
+        reporter=ChatPerson(user_id=uuid.uuid4(), name="Ana"),
         blocked_author=False,
         created_at=_NOW,
     )

@@ -3090,15 +3090,17 @@
         "spam": "Spam",
         "other": "Autre chose"
       },
-      "notePlaceholder": "Ajouter des détails (facultatif)",
       "noteLabel": "Détails",
-      "blockAuthor": "Bloquer aussi {name} : ses messages vous seront masqués",
+      "blockAuthor": "Bloquer {name}",
       "submit": "Envoyer le signalement",
       "reported": "Signalé. Merci.",
       "reportedAndBlocked": "Signalé, et {name} est bloqué.",
       "reportFailed": "Impossible d'envoyer le signalement.",
       "hiddenBlocked": "Un message d'un membre que vous avez bloqué.",
-      "showAnyway": "Afficher"
+      "showAnyway": "Afficher",
+      "reasonPlaceholder": "Choisir un motif",
+      "noteHint": "Facultatif. Seules les personnes qui examinent les signalements le voient.",
+      "blockHint": "Ses messages vous seront masqués dans cette organisation. La personne n'en est pas informée."
     },
     "aiConsent": {
       "title": "Vos messages sont traités par l'IA",
@@ -28850,7 +28852,7 @@
     "anAgent": "Un agent",
     "formerMember": "Un ancien membre",
     "authorBlocked": "Auteur bloqué",
-    "reportedBy": "Signalé par {name} · {date}",
+    "reportedBy": "Signalé par {name} · {ago}",
     "dismiss": "Rejeter",
     "removeMessage": "Supprimer le message",
     "removeTitle": "Supprimer ce message ?",
@@ -28861,7 +28863,7 @@
     "blockedTitle": "Membres bloqués",
     "blockedDescription": "Vous ne voyez pas les messages des personnes que vous avez bloquées dans cette organisation. Elles n'en sont pas informées.",
     "noBlocked": "Vous n'avez bloqué personne.",
-    "blockedOn": "{email} · bloqué le {date}",
+    "blockedOn": "{email} · bloqué {ago}",
     "unblock": "Débloquer",
     "unblocked": "{name} est débloqué.",
     "unblockFailed": "Impossible de débloquer ce membre.",
@@ -28871,6 +28873,10 @@
       "harmful": "Nuisible ou dangereux",
       "spam": "Spam",
       "other": "Autre chose"
-    }
+    },
+    "reportCount": "{count, plural, one {# signalement} other {# signalements}}",
+    "emptyHint": "Quand un membre signale un message, il apparaît ici.",
+    "retry": "Réessayer",
+    "noteQuoted": "« {note} »"
   }
 }

@@ -1,18 +1,29 @@
 "use client";
 
 import { useState } from "react";
-import { Bot, Flag, Loader2, UserRound } from "lucide-react";
+import { Flag, UserRound } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { toast } from "sonner";
 
-import { SectionCard } from "@/components/settings/settings-section";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { ChoiceGroup } from "@/components/ui/choice-group";
-import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { AgentAvatar } from "@/components/agents/agent-avatar";
+import { PersonFace } from "@/components/chat/person-face";
+import { ErrorState, LoadingState } from "@/components/states";
+import { ContextHelp } from "@/components/ui/context-help";
+import {
+  Badge,
+  Button,
+  ConfirmDialog,
+  ListCard,
+  ListCardEmpty,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui";
 import { useContentReports, useDecideReport } from "@/hooks/use-moderation";
 import { getErrorMessage } from "@/lib/api-error";
-import { formatDate } from "@/lib/utils";
+import { timeAgo } from "@/lib/utils";
 import type { ContentReport, ReportStatus } from "@/types/moderation";
 
 const STATUSES: readonly ReportStatus[] = ["open", "dismissed", "content_removed"];
@@ -22,54 +33,96 @@ export function ContentReportsSection() {
   const t = useTranslations("moderation");
   const [status, setStatus] = useState<ReportStatus>("open");
   const reports = useContentReports(status, true);
+  const items = reports.data?.items ?? [];
   return (
-    <SectionCard
+    <ListCard
       title={t("reportsTitle")}
-      description={t("reportsDescription")}
-      action={
-        <ChoiceGroup
-          labelledBy="content-report-status"
-          compact
-          value={status}
-          options={STATUSES.map((value) => ({ value, label: t(`status.${value}`) }))}
-          onChange={setStatus}
-        />
+      counted={reports.data ? t("reportCount", { count: reports.data.total }) : null}
+      controls={
+        <div className="flex items-center gap-2">
+          <ContextHelp>{t("reportsDescription")}</ContextHelp>
+          <Select value={status} onValueChange={(next) => setStatus(next as ReportStatus)}>
+            <SelectTrigger className="w-36" aria-label={t("statusLabel")}>
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {STATUSES.map((value) => (
+                <SelectItem key={value} value={value}>
+                  {t(`status.${value}`)}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
       }
+      contentClassName="p-0"
     >
-      <span id="content-report-status" className="sr-only">
-        {t("statusLabel")}
-      </span>
       {reports.isError ? (
-        <p role="alert" className="text-destructive text-sm">
-          {t("failedLoad")}
-        </p>
-      ) : reports.data && reports.data.items.length === 0 ? (
-        <p className="text-muted-foreground flex items-center gap-2 py-6 text-sm">
-          <Flag className="size-4" aria-hidden />
-          {t(`empty.${status}`)}
-        </p>
+        <div className="p-4 sm:p-5">
+          <ErrorState
+            title={t("failedLoad")}
+            cta={{ label: t("retry"), onClick: () => void reports.refetch() }}
+          />
+        </div>
+      ) : !reports.data ? (
+        <div className="p-4 sm:p-5">
+          <LoadingState variant="skeleton-list" rows={3} />
+        </div>
+      ) : items.length === 0 ? (
+        <ListCardEmpty icon={Flag} title={t(`empty.${status}`)} description={t("emptyHint")} />
       ) : (
         <ul className="divide-border divide-y">
-          {reports.data?.items.map((report) => (
+          {items.map((report) => (
             <ReportRow key={report.id} report={report} />
           ))}
         </ul>
       )}
-    </SectionCard>
+    </ListCard>
+  );
+}
+
+function Author({ report }: { report: ContentReport }) {
+  const t = useTranslations("moderation");
+  if (report.agent)
+    return (
+      <>
+        <AgentAvatar
+          agentId={report.agent.id}
+          slug={report.agent.slug}
+          hasAvatar={report.agent.has_avatar}
+          colorSlot={report.agent.avatar_color ?? null}
+          size="sm"
+        />
+        <span className="truncate">{report.agent.name}</span>
+      </>
+    );
+  if (report.reported_user)
+    return (
+      <>
+        <PersonFace person={report.reported_user} className="size-7 shrink-0 text-[11px]" />
+        <span className="truncate">{report.reported_user.name}</span>
+      </>
+    );
+  return (
+    <>
+      <span className="bg-muted text-muted-foreground grid size-7 shrink-0 place-items-center rounded-full">
+        <UserRound className="size-3.5" aria-hidden />
+      </span>
+      <span className="truncate">
+        {report.message_role === "assistant" ? t("anAgent") : t("formerMember")}
+      </span>
+    </>
   );
 }
 
 function ReportRow({ report }: { report: ContentReport }) {
   const t = useTranslations("moderation");
+  const tTime = useTranslations("time");
   const tErrors = useTranslations("errors");
-  const { dismiss, remove } = useDecideReport();
   const locale = useLocale();
+  const { dismiss, remove } = useDecideReport();
   const [confirming, setConfirming] = useState(false);
   const busy = dismiss.isPending || remove.isPending;
-  const agentAnswer = report.message_role === "assistant";
-  const author = agentAnswer
-    ? (report.agent_name ?? t("anAgent"))
-    : (report.reported_user_name ?? t("formerMember"));
 
   const decide = async (action: "dismiss" | "remove") => {
     try {
@@ -81,45 +134,36 @@ function ReportRow({ report }: { report: ContentReport }) {
   };
 
   return (
-    <li className="flex flex-col gap-2 py-3">
-      <div className="flex flex-wrap items-center gap-2 text-sm">
-        {agentAnswer ? (
-          <Bot className="text-muted-foreground size-4" aria-hidden />
-        ) : (
-          <UserRound className="text-muted-foreground size-4" aria-hidden />
-        )}
-        <span className="font-medium">{author}</span>
-        <Badge variant="outline">{t(`reasons.${report.reason}`)}</Badge>
-        {report.blocked_author && <Badge variant="secondary">{t("authorBlocked")}</Badge>}
-        <span className="text-muted-foreground ms-auto text-xs">
+    <li className="flex flex-col gap-3 px-4 py-3 sm:flex-row sm:items-start sm:px-5">
+      <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+        <div className="flex min-w-0 flex-wrap items-center gap-2 text-sm font-medium">
+          <Author report={report} />
+          <Badge variant="outline">{t(`reasons.${report.reason}`)}</Badge>
+          {report.blocked_author && <Badge variant="secondary">{t("authorBlocked")}</Badge>}
+        </div>
+        <p className="text-foreground/90 line-clamp-3 text-sm break-words whitespace-pre-line">
+          {report.excerpt}
+        </p>
+        <p className="text-muted-foreground text-xs">
           {t("reportedBy", {
-            name: report.reporter_name,
-            date: formatDate(report.created_at, locale),
+            name: report.reporter.name,
+            ago: timeAgo(report.created_at, tTime, locale),
           })}
-        </span>
+          {report.note && <> · {t("noteQuoted", { note: report.note })}</>}
+        </p>
       </div>
-      <blockquote className="bg-muted/50 rounded-md px-3 py-2 text-sm whitespace-pre-wrap">
-        {report.excerpt}
-      </blockquote>
-      {report.note && <p className="text-muted-foreground text-sm">{report.note}</p>}
       {report.status === "open" && (
-        <div className="flex flex-wrap gap-2">
-          <Button
-            variant="outline"
-            size="sm"
-            disabled={busy}
-            onClick={() => void decide("dismiss")}
-          >
-            {dismiss.isPending && <Loader2 className="animate-spin" aria-hidden />}
+        <div className="flex shrink-0 items-center gap-1 max-sm:-ms-2.5">
+          <Button variant="ghost" size="sm" disabled={busy} onClick={() => void decide("dismiss")}>
             {t("dismiss")}
           </Button>
           <Button
-            variant="destructive"
+            variant="ghost"
             size="sm"
+            className="text-muted-foreground hover:text-destructive"
             disabled={busy || report.message_id === null}
             onClick={() => setConfirming(true)}
           >
-            {remove.isPending && <Loader2 className="animate-spin" aria-hidden />}
             {t("removeMessage")}
           </Button>
         </div>

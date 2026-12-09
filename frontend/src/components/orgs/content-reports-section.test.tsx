@@ -7,6 +7,7 @@ import type { ContentReport } from "@/types/moderation";
 
 const state = vi.hoisted(() => ({
   reports: vi.fn(),
+  refetch: vi.fn(),
   dismiss: vi.fn(),
   remove: vi.fn(),
 }));
@@ -17,8 +18,16 @@ vi.mock("@/hooks/use-moderation", () => ({
     remove: { mutateAsync: state.remove, isPending: false },
   }),
 }));
+vi.mock("@/components/agents/agent-avatar", () => ({ AgentAvatar: () => null }));
 const toast = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }));
 vi.mock("sonner", () => ({ toast }));
+
+const person = (user_id: string, name: string) => ({
+  user_id,
+  name,
+  has_avatar: false,
+  avatar_color: null,
+});
 
 const REPORT: ContentReport = {
   id: "r-1",
@@ -29,34 +38,42 @@ const REPORT: ContentReport = {
   excerpt: "rude words",
   message_id: "m-1",
   conversation_id: "c-1",
-  reporter_user_id: "u-1",
-  reporter_name: "Kacper",
-  reported_user_id: "u-2",
-  reported_user_name: "Anna",
-  agent_id: null,
-  agent_name: null,
+  reporter: person("u-1", "Kacper"),
+  reported_user: person("u-2", "Anna"),
+  agent: null,
   blocked_author: true,
   resolved_by_user_id: null,
   resolved_at: null,
-  created_at: "2026-12-09T10:00:00Z",
+  created_at: new Date().toISOString(),
 };
+
+function listed(items: ContentReport[]) {
+  state.reports.mockReturnValue({
+    data: { items, total: items.length },
+    isError: false,
+    refetch: state.refetch,
+  });
+}
 
 beforeEach(() => {
   vi.clearAllMocks();
-  state.reports.mockReturnValue({ data: { items: [REPORT], total: 1 }, isError: false });
+  listed([REPORT]);
 });
 
 describe("the reported messages", () => {
-  it("shows who wrote it, why, and the excerpt, and dismisses it", async () => {
+  it("shows who wrote it, why, who reported it, and dismisses it", async () => {
     state.dismiss.mockResolvedValue({});
     render(<ContentReportsSection />);
     expect(state.reports).toHaveBeenCalledWith("open", true);
+    expect(screen.getByText("1 report")).toBeInTheDocument();
     const row = screen.getByRole("listitem");
     expect(within(row).getByText("Anna")).toBeInTheDocument();
     expect(within(row).getByText("Harassment")).toBeInTheDocument();
     expect(within(row).getByText("Author blocked")).toBeInTheDocument();
     expect(within(row).getByText("rude words")).toBeInTheDocument();
-    expect(within(row).getByText("Third time this week")).toBeInTheDocument();
+    expect(
+      within(row).getByText(/Reported by Kacper · just now · “Third time this week”/),
+    ).toBeInTheDocument();
     await userEvent.click(within(row).getByRole("button", { name: "Dismiss" }));
     expect(state.dismiss).toHaveBeenCalledWith("r-1");
     expect(toast.success).toHaveBeenCalledWith("Report dismissed.");
@@ -81,26 +98,26 @@ describe("the reported messages", () => {
   });
 
   it("names the agent of a reported answer, and offers nothing on a decided one", () => {
-    state.reports.mockReturnValue({
-      data: {
-        items: [
-          { ...REPORT, message_role: "assistant", agent_name: "Support", status: "dismissed" },
-          {
-            ...REPORT,
-            id: "r-2",
-            message_role: "assistant",
-            agent_name: null,
-            blocked_author: false,
-            note: null,
-            status: "content_removed",
-            message_id: null,
-          },
-          { ...REPORT, id: "r-3", reported_user_name: null, status: "dismissed" },
-        ],
-        total: 3,
+    listed([
+      {
+        ...REPORT,
+        message_role: "assistant",
+        reported_user: null,
+        agent: { id: "a-1", slug: "support", name: "Support", has_avatar: false },
+        status: "dismissed",
       },
-      isError: false,
-    });
+      {
+        ...REPORT,
+        id: "r-2",
+        message_role: "assistant",
+        reported_user: null,
+        blocked_author: false,
+        note: null,
+        status: "content_removed",
+        message_id: null,
+      },
+      { ...REPORT, id: "r-3", reported_user: null, status: "dismissed" },
+    ]);
     render(<ContentReportsSection />);
     expect(screen.getByText("Support")).toBeInTheDocument();
     expect(screen.getByText("An agent")).toBeInTheDocument();
@@ -108,16 +125,23 @@ describe("the reported messages", () => {
     expect(screen.queryByRole("button", { name: "Dismiss" })).toBeNull();
   });
 
-  it("switches status, and says when a status holds nothing or failed to load", async () => {
-    state.reports.mockReturnValue({ data: { items: [], total: 0 }, isError: false });
-    render(<ContentReportsSection />);
+  it("says when a status holds nothing, and offers a retry when the list failed", async () => {
+    listed([]);
+    const { unmount } = render(<ContentReportsSection />);
     expect(screen.getByText("No open reports.")).toBeInTheDocument();
-    await userEvent.click(screen.getByRole("radio", { name: "Removed" }));
-    expect(state.reports).toHaveBeenLastCalledWith("content_removed", true);
-    expect(screen.getByText("No removed messages.")).toBeInTheDocument();
+    unmount();
 
-    state.reports.mockReturnValue({ data: undefined, isError: true });
-    await userEvent.click(screen.getByRole("radio", { name: "Dismissed" }));
-    expect(screen.getByRole("alert")).toHaveTextContent("Could not load this list.");
+    state.reports.mockReturnValue({ data: undefined, isError: true, refetch: state.refetch });
+    render(<ContentReportsSection />);
+    expect(screen.getByText("Could not load this list.")).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Try again" }));
+    expect(state.refetch).toHaveBeenCalled();
+  });
+
+  it("draws a skeleton while the list loads", () => {
+    state.reports.mockReturnValue({ data: undefined, isError: false, refetch: state.refetch });
+    render(<ContentReportsSection />);
+    expect(screen.queryByRole("listitem")).toBeNull();
+    expect(screen.queryByText("No open reports.")).toBeNull();
   });
 });

@@ -12124,15 +12124,17 @@
         "spam": "Spam",
         "other": "Başka bir şey"
       },
-      "notePlaceholder": "Ayrıntı ekleyin (isteğe bağlı)",
       "noteLabel": "Ayrıntılar",
-      "blockAuthor": "{name} kişisini de engelle: mesajları sizden gizlenir",
+      "blockAuthor": "{name} kişisini engelle",
       "submit": "Bildirimi gönder",
       "reported": "Bildirildi. Teşekkürler.",
       "reportedAndBlocked": "Bildirildi ve {name} engellendi.",
       "reportFailed": "Bildirim gönderilemedi.",
       "hiddenBlocked": "Engellediğiniz bir üyeden gelen mesaj.",
-      "showAnyway": "Göster"
+      "showAnyway": "Göster",
+      "reasonPlaceholder": "Bir neden seçin",
+      "noteHint": "İsteğe bağlı. Yalnızca bildirimleri inceleyenler görür.",
+      "blockHint": "Bu kişinin mesajları bu kuruluşta sizden gizlenir. Kendisine haber verilmez."
     },
     "aiConsent": {
       "title": "Mesajlarınız yapay zekâ tarafından işlenir",
@@ -27583,7 +27585,7 @@
     "anAgent": "Bir agent",
     "formerMember": "Eski bir üye",
     "authorBlocked": "Yazar engellendi",
-    "reportedBy": "{name} bildirdi · {date}",
+    "reportedBy": "{name} bildirdi · {ago}",
     "dismiss": "Reddet",
     "removeMessage": "Mesajı kaldır",
     "removeTitle": "Bu mesaj kaldırılsın mı?",
@@ -27594,7 +27596,7 @@
     "blockedTitle": "Engellenen üyeler",
     "blockedDescription": "Bu kuruluşta engellediğiniz kişilerin mesajlarını görmezsiniz. Onlara haber verilmez.",
     "noBlocked": "Kimseyi engellemediniz.",
-    "blockedOn": "{email} · {date} tarihinde engellendi",
+    "blockedOn": "{email} · engellendi {ago}",
     "unblock": "Engeli kaldır",
     "unblocked": "{name} kişisinin engeli kaldırıldı.",
     "unblockFailed": "Bu üyenin engeli kaldırılamadı.",
@@ -27604,6 +27606,10 @@
       "harmful": "Zararlı veya tehlikeli",
       "spam": "Spam",
       "other": "Başka bir şey"
-    }
+    },
+    "reportCount": "{count, plural, other {# bildirim}}",
+    "emptyHint": "Bir üye bir mesajı bildirdiğinde burada görünür.",
+    "retry": "Tekrar dene",
+    "noteQuoted": "“{note}”"
   }
 }

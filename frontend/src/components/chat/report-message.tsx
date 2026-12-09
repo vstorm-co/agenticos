@@ -5,22 +5,27 @@ import { Flag, Loader2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 
-import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
-import { ChoiceGroup } from "@/components/ui/choice-group";
 import {
+  Button,
+  Checkbox,
   Dialog,
   DialogContent,
   DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
-} from "@/components/ui/dialog";
-import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
+  FormField,
+  Label,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+  Textarea,
+} from "@/components/ui";
 import { useReportMessage } from "@/hooks/use-moderation";
 import { getErrorMessage } from "@/lib/api-error";
-import { DIALOG_CONFIRM } from "@/lib/dialog-sizes";
+import { DIALOG_FORM } from "@/lib/dialog-sizes";
 import { cn } from "@/lib/utils";
 import { REPORT_REASONS, type ReportReason } from "@/types/moderation";
 
@@ -71,8 +76,7 @@ function ReportDialog({
   const t = useTranslations("chat.moderation");
   const tc = useTranslations("common");
   const tErrors = useTranslations("errors");
-  const reasonsId = useId();
-  const blockId = useId();
+  const id = useId();
   const [reason, setReason] = useState<ReportReason | undefined>(undefined);
   const [note, setNote] = useState("");
   const [block, setBlock] = useState(false);
@@ -99,45 +103,51 @@ function ReportDialog({
 
   return (
     <Dialog open onOpenChange={(next) => !next && onClose()}>
-      <DialogContent className={DIALOG_CONFIRM}>
+      <DialogContent className={DIALOG_FORM}>
         <DialogHeader>
           <DialogTitle>{author ? t("titleMember") : t("titleAgent")}</DialogTitle>
           <DialogDescription>{t("description")}</DialogDescription>
         </DialogHeader>
-        <div className="space-y-2">
-          <p id={reasonsId} className="text-sm font-medium">
-            {t("reasonLabel")}
-          </p>
-          <ChoiceGroup
-            labelledBy={reasonsId}
-            value={reason}
-            options={REPORT_REASONS.map((value) => ({ value, label: t(`reasons.${value}`) }))}
-            onChange={setReason}
-          />
-        </div>
-        <Textarea
-          value={note}
-          onChange={(event) => setNote(event.target.value)}
-          placeholder={t("notePlaceholder")}
-          aria-label={t("noteLabel")}
-          maxLength={NOTE_LIMIT}
-          className="min-h-[88px]"
-        />
-        {author && (
-          <div className="flex items-start gap-2">
-            <Checkbox
-              id={blockId}
-              checked={block}
-              onCheckedChange={(checked) => setBlock(checked === true)}
-              className="mt-0.5"
+        <div className="space-y-4">
+          <FormField htmlFor={`${id}-reason`} label={t("reasonLabel")}>
+            <Select value={reason ?? ""} onValueChange={(next) => setReason(next as ReportReason)}>
+              <SelectTrigger id={`${id}-reason`}>
+                <SelectValue placeholder={t("reasonPlaceholder")} />
+              </SelectTrigger>
+              <SelectContent>
+                {REPORT_REASONS.map((value) => (
+                  <SelectItem key={value} value={value}>
+                    {t(`reasons.${value}`)}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </FormField>
+          <FormField htmlFor={`${id}-note`} label={t("noteLabel")} description={t("noteHint")}>
+            <Textarea
+              value={note}
+              onChange={(event) => setNote(event.target.value)}
+              maxLength={NOTE_LIMIT}
+              rows={3}
             />
-            <Label htmlFor={blockId} className="leading-snug font-normal">
-              {t("blockAuthor", { name: author.name })}
-            </Label>
-          </div>
-        )}
+          </FormField>
+          {author && (
+            <div className="flex items-start gap-3">
+              <Checkbox
+                id={`${id}-block`}
+                checked={block}
+                onCheckedChange={(checked) => setBlock(checked === true)}
+                className="mt-0.5"
+              />
+              <div className="space-y-0.5">
+                <Label htmlFor={`${id}-block`}>{t("blockAuthor", { name: author.name })}</Label>
+                <p className="text-muted-foreground text-xs">{t("blockHint")}</p>
+              </div>
+            </div>
+          )}
+        </div>
         <DialogFooter>
-          <Button variant="ghost" onClick={onClose} disabled={report.isPending}>
+          <Button variant="outline" onClick={onClose} disabled={report.isPending}>
             {tc("cancel")}
           </Button>
           <Button onClick={() => void submit()} disabled={reason === undefined || report.isPending}>

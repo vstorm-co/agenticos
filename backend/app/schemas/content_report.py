@@ -8,6 +8,7 @@ from pydantic import Field
 
 from app.db.models.content_report import MAX_REPORT_NOTE_LENGTH
 from app.schemas.base import BaseSchema
+from app.schemas.conversation import ChatPerson, ConversationAgent
 
 Reason = Literal["offensive", "harassment", "harmful", "spam", "other"]
 Status = Literal["open", "dismissed", "content_removed"]
@@ -47,12 +48,14 @@ class ContentReportRead(BaseSchema):
     excerpt: str = Field(description="The start of the message, kept when it is removed")
     message_id: UUID | None = Field(description="Null once the message is removed")
     conversation_id: UUID | None
-    reporter_user_id: UUID
-    reporter_name: str
-    reported_user_id: UUID | None = Field(description="Who wrote it; null for an agent's answer")
-    reported_user_name: str | None = None
-    agent_id: UUID | None = None
-    agent_name: str | None = None
+    reporter: ChatPerson
+    reported_user: ChatPerson | None = Field(
+        default=None,
+        description="Who wrote it; null for an agent's answer or an account since deleted",
+    )
+    agent: ConversationAgent | None = Field(
+        default=None, description="The agent that wrote it, while it exists"
+    )
     blocked_author: bool
     resolved_by_user_id: UUID | None = None
     resolved_at: datetime | None = None
@@ -64,9 +67,7 @@ class ContentReportList(BaseSchema):
     total: int
 
 
-class MemberBlockRead(BaseSchema):
-    user_id: UUID
-    name: str
+class MemberBlockRead(ChatPerson):
     email: str
     blocked_at: datetime
 

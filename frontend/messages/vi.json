@@ -3135,15 +3135,17 @@
         "spam": "Spam",
         "other": "Lý do khác"
       },
-      "notePlaceholder": "Thêm chi tiết (không bắt buộc)",
       "noteLabel": "Chi tiết",
-      "blockAuthor": "Chặn luôn {name}: tin nhắn của họ sẽ bị ẩn với bạn",
+      "blockAuthor": "Chặn {name}",
       "submit": "Gửi báo cáo",
       "reported": "Đã báo cáo. Cảm ơn bạn.",
       "reportedAndBlocked": "Đã báo cáo và đã chặn {name}.",
       "reportFailed": "Không gửi được báo cáo.",
       "hiddenBlocked": "Tin nhắn từ một thành viên bạn đã chặn.",
-      "showAnyway": "Hiện"
+      "showAnyway": "Hiện",
+      "reasonPlaceholder": "Chọn lý do",
+      "noteHint": "Không bắt buộc. Chỉ người xem xét báo cáo mới thấy.",
+      "blockHint": "Tin nhắn của người này sẽ bị ẩn với bạn trong tổ chức này. Họ không được thông báo."
     },
     "aiConsent": {
       "title": "Tin nhắn của bạn được AI xử lý",
@@ -30813,7 +30815,7 @@
     "anAgent": "Một agent",
     "formerMember": "Một cựu thành viên",
     "authorBlocked": "Đã chặn tác giả",
-    "reportedBy": "{name} đã báo cáo · {date}",
+    "reportedBy": "{name} đã báo cáo · {ago}",
     "dismiss": "Bỏ qua",
     "removeMessage": "Gỡ tin nhắn",
     "removeTitle": "Gỡ tin nhắn này?",
@@ -30824,7 +30826,7 @@
     "blockedTitle": "Thành viên đã chặn",
     "blockedDescription": "Bạn không thấy tin nhắn từ những người bạn đã chặn trong tổ chức này. Họ không được thông báo.",
     "noBlocked": "Bạn chưa chặn ai.",
-    "blockedOn": "{email} · chặn ngày {date}",
+    "blockedOn": "{email} · đã chặn {ago}",
     "unblock": "Bỏ chặn",
     "unblocked": "Đã bỏ chặn {name}.",
     "unblockFailed": "Không bỏ chặn được thành viên này.",
@@ -30834,6 +30836,10 @@
       "harmful": "Có hại hoặc nguy hiểm",
       "spam": "Spam",
       "other": "Lý do khác"
-    }
+    },
+    "reportCount": "{count, plural, other {# báo cáo}}",
+    "emptyHint": "Khi thành viên báo cáo một tin nhắn, nó sẽ xuất hiện ở đây.",
+    "retry": "Thử lại",
+    "noteQuoted": "“{note}”"
   }
 }

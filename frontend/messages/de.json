@@ -3142,15 +3142,17 @@
         "spam": "Spam",
         "other": "Etwas anderes"
       },
-      "notePlaceholder": "Details hinzufügen (optional)",
       "noteLabel": "Details",
-      "blockAuthor": "{name} auch blockieren: Nachrichten dieser Person werden für dich ausgeblendet",
+      "blockAuthor": "{name} blockieren",
       "submit": "Meldung senden",
       "reported": "Gemeldet. Danke.",
       "reportedAndBlocked": "Gemeldet, und {name} ist blockiert.",
       "reportFailed": "Die Meldung konnte nicht gesendet werden.",
       "hiddenBlocked": "Eine Nachricht von einem Mitglied, das du blockiert hast.",
-      "showAnyway": "Anzeigen"
+      "showAnyway": "Anzeigen",
+      "reasonPlaceholder": "Grund wählen",
+      "noteHint": "Optional. Nur wer Meldungen prüft, sieht das.",
+      "blockHint": "Nachrichten dieser Person werden in dieser Organisation für dich ausgeblendet. Sie wird nicht benachrichtigt."
     },
     "aiConsent": {
       "title": "Deine Nachrichten werden von KI verarbeitet",
@@ -30127,7 +30129,7 @@
     "anAgent": "Ein Agent",
     "formerMember": "Ein ehemaliges Mitglied",
     "authorBlocked": "Verfasser blockiert",
-    "reportedBy": "Gemeldet von {name} · {date}",
+    "reportedBy": "Gemeldet von {name} · {ago}",
     "dismiss": "Abweisen",
     "removeMessage": "Nachricht entfernen",
     "removeTitle": "Diese Nachricht entfernen?",
@@ -30138,7 +30140,7 @@
     "blockedTitle": "Blockierte Mitglieder",
     "blockedDescription": "Nachrichten von Personen, die du in dieser Organisation blockiert hast, siehst du nicht. Sie werden nicht benachrichtigt.",
     "noBlocked": "Du hast niemanden blockiert.",
-    "blockedOn": "{email} · blockiert am {date}",
+    "blockedOn": "{email} · blockiert {ago}",
     "unblock": "Blockierung aufheben",
     "unblocked": "{name} ist nicht mehr blockiert.",
     "unblockFailed": "Die Blockierung konnte nicht aufgehoben werden.",
@@ -30148,6 +30150,10 @@
       "harmful": "Schädlich oder gefährlich",
       "spam": "Spam",
       "other": "Etwas anderes"
-    }
+    },
+    "reportCount": "{count, plural, one {# Meldung} other {# Meldungen}}",
+    "emptyHint": "Meldet ein Mitglied eine Nachricht, erscheint sie hier.",
+    "retry": "Erneut versuchen",
+    "noteQuoted": "„{note}“"
   }
 }

@@ -12,6 +12,15 @@ vi.mock("@/hooks/use-moderation", () => ({
 const toast = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }));
 vi.mock("sonner", () => ({ toast }));
 
+const ANNA = {
+  user_id: "u-2",
+  name: "Anna",
+  has_avatar: false,
+  avatar_color: null,
+  email: "a@x.io",
+  blocked_at: new Date().toISOString(),
+};
+
 beforeEach(() => {
   vi.clearAllMocks();
 });
@@ -19,13 +28,13 @@ beforeEach(() => {
 describe("the blocked members", () => {
   it("lists each block and lifts one", async () => {
     state.blocks.mockReturnValue({
-      data: [{ user_id: "u-2", name: "Anna", email: "anna@acme.com", blocked_at: "2026-12-09" }],
+      data: [{ ...ANNA, email: "anna@acme.com" }],
       isError: false,
     });
     state.unblock.mockResolvedValue(undefined);
     render(<BlockedMembersSection />);
     expect(screen.getByText("Anna")).toBeInTheDocument();
-    expect(screen.getByText(/anna@acme\.com · blocked/)).toBeInTheDocument();
+    expect(screen.getByText("anna@acme.com · blocked just now")).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Unblock" }));
     expect(state.unblock).toHaveBeenCalledWith("u-2");
     expect(toast.success).toHaveBeenCalledWith("Anna is unblocked.");
@@ -33,7 +42,7 @@ describe("the blocked members", () => {
 
   it("says so when lifting a block is refused", async () => {
     state.blocks.mockReturnValue({
-      data: [{ user_id: "u-2", name: "Anna", email: "a@x.io", blocked_at: "2026-12-09" }],
+      data: [ANNA],
       isError: false,
     });
     state.unblock.mockRejectedValue(new Error("offline"));

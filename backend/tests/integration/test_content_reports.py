@@ -171,7 +171,10 @@ class TestReporting:
         assert report.reported_user_id == world.writer.user_id
         assert report.blocked_author is True and report.note is None
         blocks = await world.service.list_blocks(world.reader)
-        assert [b.user_id for b in blocks] == [world.writer.user_id]
+        [block] = blocks
+        assert (block.user_id, block.has_avatar) == (world.writer.user_id, False)
+        # A writer who never set a name is named by their address.
+        assert block.name == block.email
         [notice] = [n for n in await world.told() if n.recipient_user_id == world.admin.user_id]
         assert notice.summary.endswith("and blocked its author.")
 
@@ -337,9 +340,13 @@ class TestDeciding:
         assert total == 2
         by_role = {item.message_role: item for item in items}
         member, agent = by_role["user"], by_role["assistant"]
-        assert member.reported_user_name == "Wanda Writer"
-        assert agent.reported_user_name is None and agent.message_role == "assistant"
-        assert member.reporter_user_id == world.reader.user_id and member.reporter_name
+        assert member.reported_user is not None
+        assert (member.reported_user.user_id, member.reported_user.name) == (
+            world.writer.user_id,
+            "Wanda Writer",
+        )
+        assert agent.reported_user is None and agent.message_role == "assistant"
+        assert member.reporter.user_id == world.reader.user_id
 
     async def test_an_agents_answer_is_listed_with_its_agents_name(self, db: AsyncSession) -> None:
         world = await _world(db)
@@ -349,7 +356,12 @@ class TestDeciding:
 
         [item], _ = await world.service.list_reports(world.admin, ReportStatus.OPEN, 0, 10)
 
-        assert (item.agent_id, item.agent_name) == (agent.id, agent.name)
+        assert item.agent is not None
+        assert (item.agent.id, item.agent.slug, item.agent.name) == (
+            agent.id,
+            agent.slug,
+            agent.name,
+        )
 
     async def test_dismissing_leaves_the_message_and_is_decided_once(
         self, db: AsyncSession

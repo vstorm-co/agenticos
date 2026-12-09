@@ -2090,15 +2090,17 @@
         "spam": "Spam",
         "other": "Coś innego"
       },
-      "notePlaceholder": "Dodaj szczegóły (opcjonalnie)",
       "noteLabel": "Szczegóły",
-      "blockAuthor": "Zablokuj też {name}: wiadomości tej osoby będą przed tobą ukryte",
+      "blockAuthor": "Zablokuj: {name}",
       "submit": "Wyślij zgłoszenie",
       "reported": "Zgłoszono. Dziękujemy.",
       "reportedAndBlocked": "Zgłoszono i zablokowano: {name}.",
       "reportFailed": "Nie udało się wysłać zgłoszenia.",
       "hiddenBlocked": "Wiadomość od zablokowanej przez ciebie osoby.",
-      "showAnyway": "Pokaż"
+      "showAnyway": "Pokaż",
+      "reasonPlaceholder": "Wybierz powód",
+      "noteHint": "Opcjonalnie. Widzą to tylko osoby rozpatrujące zgłoszenia.",
+      "blockHint": "Wiadomości tej osoby zostaną przed tobą ukryte w tej organizacji. Nie zostanie o tym poinformowana."
     },
     "aiConsent": {
       "title": "Twoje wiadomości przetwarza AI",
@@ -30580,7 +30582,7 @@
     "anAgent": "Agent",
     "formerMember": "Były członek",
     "authorBlocked": "Autor zablokowany",
-    "reportedBy": "Zgłoszenie od {name} · {date}",
+    "reportedBy": "Zgłoszenie od {name} · {ago}",
     "dismiss": "Odrzuć",
     "removeMessage": "Usuń wiadomość",
     "removeTitle": "Usunąć tę wiadomość?",
@@ -30591,7 +30593,7 @@
     "blockedTitle": "Zablokowane osoby",
     "blockedDescription": "Nie widzisz wiadomości od osób zablokowanych przez ciebie w tej organizacji. Nie są o tym informowane.",
     "noBlocked": "Nikogo nie blokujesz.",
-    "blockedOn": "{email} · zablokowano {date}",
+    "blockedOn": "{email} · zablokowano {ago}",
     "unblock": "Odblokuj",
     "unblocked": "Odblokowano: {name}.",
     "unblockFailed": "Nie udało się odblokować tej osoby.",
@@ -30601,6 +30603,10 @@
       "harmful": "Szkodliwe lub niebezpieczne",
       "spam": "Spam",
       "other": "Coś innego"
-    }
+    },
+    "reportCount": "{count, plural, one {# zgłoszenie} few {# zgłoszenia} many {# zgłoszeń} other {# zgłoszenia}}",
+    "emptyHint": "Gdy ktoś zgłosi wiadomość, pojawi się tutaj.",
+    "retry": "Spróbuj ponownie",
+    "noteQuoted": "„{note}”"
   }
 }
