@@ -29,6 +29,10 @@ APP = uuid.UUID("00000000-0000-4000-8000-0000000000d7")
 PERSON = uuid.UUID("00000000-0000-4000-8000-0000000000d8")
 GROUP = uuid.UUID("00000000-0000-4000-8000-0000000000d9")
 REVISION = "a" * 64
+AGENT = uuid.UUID("00000000-0000-4000-8000-0000000000da")
+KB = uuid.UUID("00000000-0000-4000-8000-0000000000db")
+DOC = uuid.UUID("00000000-0000-4000-8000-0000000000dc")
+ORG = "00000000-0000-4000-8000-0000000000dd"
 
 
 @pytest.fixture
@@ -280,6 +284,39 @@ CALLS: list[tuple[str, dict[str, Any], tuple[Any, ...]]] = [
         {"artifact_id": str(APP)},
         ("POST", f"/artifacts/{APP}/unarchive", {"json": None, "params": None}),
     ),
+    (
+        "archive_agent",
+        {"agent_id": str(AGENT)},
+        ("POST", f"/agents/{AGENT}/archive", {"json": None, "params": None}),
+    ),
+    (
+        "restore_agent",
+        {"agent_id": str(AGENT)},
+        ("POST", f"/agents/{AGENT}/unarchive", {"json": None, "params": None}),
+    ),
+    (
+        "archive_workflow",
+        {"workflow_id": str(AGENT)},
+        ("POST", f"/workflows/{AGENT}/archive", {"json": None, "params": None}),
+    ),
+    (
+        "restore_workflow",
+        {"workflow_id": str(AGENT)},
+        ("POST", f"/workflows/{AGENT}/unarchive", {"json": None, "params": None}),
+    ),
+    ("list_my_chat_accounts", {}, ("GET", "/me/channel-link", {"json": None, "params": None})),
+    (
+        "get_my_agenda",
+        {"start": "2026-12-09T00:00:00+01:00", "end": "2026-12-10T00:00:00+01:00"},
+        (
+            "GET",
+            "/me/agenda",
+            {
+                "json": None,
+                "params": {"from": "2026-12-09T00:00:00+01:00", "to": "2026-12-10T00:00:00+01:00"},
+            },
+        ),
+    ),
 ]
 
 
@@ -422,6 +459,192 @@ def test_no_credential_is_shared_through_the_platform_s_tools(kind: str) -> None
     assert not _reachable("GET", f"/{kind}/{resource}/sharing")
 
 
+@pytest.mark.parametrize(
+    ("tool", "arguments", "path"),
+    [
+        (
+            "remove_knowledge_document",
+            {"kb_id": str(KB), "document_id": str(DOC)},
+            f"/kb/{KB}/documents/{DOC}",
+        ),
+        (
+            "remove_knowledge_source",
+            {"kb_id": str(KB), "source_id": str(DOC)},
+            f"/kb/{KB}/sync-sources/{DOC}",
+        ),
+    ],
+)
+async def test_a_removal_reports_only_after_the_api_did(
+    server: FastMCP, api: MagicMock, tool: str, arguments: dict[str, str], path: str
+) -> None:
+    api.request.return_value = None
+
+    result = await server.call_tool(tool, arguments)
+
+    api.request.assert_awaited_once_with("DELETE", path)
+    assert result.structured_content == {"removed": True}
+
+
+@pytest.mark.parametrize(
+    ("tool", "arguments", "call"),
+    [
+        ("list_groups", {}, ("GET", f"/orgs/{ORG}/groups", {"json": None, "params": None})),
+        (
+            "create_group",
+            {"name": "Finance"},
+            (
+                "POST",
+                f"/orgs/{ORG}/groups",
+                {"json": {"name": "Finance", "description": None}, "params": None},
+            ),
+        ),
+        (
+            "add_group_member",
+            {"group_id": str(GROUP), "user_id": str(PERSON)},
+            (
+                "POST",
+                f"/orgs/{ORG}/groups/{GROUP}/members",
+                {"json": {"user_id": str(PERSON)}, "params": None},
+            ),
+        ),
+        (
+            "change_member_role",
+            {"user_id": str(PERSON), "role": "builder"},
+            (
+                "PATCH",
+                f"/orgs/{ORG}/members/{PERSON}",
+                {"json": {"role": "builder"}, "params": None},
+            ),
+        ),
+    ],
+)
+async def test_organization_tools_act_in_the_caller_s_organization(
+    server: FastMCP, api: MagicMock, tool: str, arguments: dict[str, str], call: tuple[Any, ...]
+) -> None:
+    api.request.side_effect = [{"organization_id": ORG}, {"items": []}]
+
+    await server.call_tool(tool, arguments)
+
+    assert api.request.await_args_list[0].args == ("GET", "/me/permissions")
+    method, path, kwargs = call
+    assert api.request.await_args.args == (method, path)
+    assert api.request.await_args.kwargs == kwargs
+
+
+async def test_removing_a_group_member_reports_only_after_the_api_did(
+    server: FastMCP, api: MagicMock
+) -> None:
+    api.request.side_effect = [{"organization_id": ORG}, None]
+
+    result = await server.call_tool(
+        "remove_group_member", {"group_id": str(GROUP), "user_id": str(PERSON)}
+    )
+
+    assert api.request.await_args.args == ("DELETE", f"/orgs/{ORG}/groups/{GROUP}/members/{PERSON}")
+    assert result.structured_content == {"removed": True}
+
+
+@pytest.mark.security
+async def test_ownership_is_never_given_by_a_role_change(server: FastMCP, api: MagicMock) -> None:
+    with pytest.raises(MCPValidationError):
+        await server.call_tool("change_member_role", {"user_id": str(PERSON), "role": "owner"})
+    api.request.assert_not_awaited()
+
+
+class TestTheAgentBudget:
+    async def test_the_cap_is_written_into_the_draft_at_its_revision(
+        self, server: FastMCP, api: MagicMock
+    ) -> None:
+        api.request.side_effect = [
+            {"draft_spec": {"name": "Sales", "budget": None}, "draft_revision": "r7"},
+            {"id": str(AGENT)},
+        ]
+
+        await server.call_tool("set_agent_budget", {"agent_id": str(AGENT), "monthly_usd": 40})
+
+        assert api.request.await_args.args == ("PUT", f"/agents/{AGENT}/draft")
+        assert api.request.await_args.kwargs["json"] == {
+            "spec": {"name": "Sales", "budget": {"monthly_usd": 40.0}},
+            "expected_revision": "r7",
+        }
+
+    async def test_null_takes_the_agent_s_own_cap_away(
+        self, server: FastMCP, api: MagicMock
+    ) -> None:
+        api.request.side_effect = [
+            {"draft_spec": {"budget": {"monthly_usd": 5}}, "draft_revision": "r1"},
+            {"id": str(AGENT)},
+        ]
+
+        await server.call_tool("set_agent_budget", {"agent_id": str(AGENT), "monthly_usd": None})
+
+        assert api.request.await_args.kwargs["json"]["spec"] == {"budget": None}
+
+    async def test_an_agent_the_caller_cannot_edit_is_answered_as_read(
+        self, server: FastMCP, api: MagicMock
+    ) -> None:
+        api.request.return_value = {"id": str(AGENT), "name": "Sales"}
+
+        result = await server.call_tool(
+            "set_agent_budget", {"agent_id": str(AGENT), "monthly_usd": 3}
+        )
+
+        api.request.assert_awaited_once()
+        assert result.structured_content == {"id": str(AGENT), "name": "Sales"}
+
+
+class TestStartingAConnection:
+    async def test_the_person_gets_the_console_link_that_opens_its_sign_in(
+        self, server: FastMCP, api: MagicMock
+    ) -> None:
+        api.request.side_effect = [
+            {
+                "items": [
+                    {"key": "github-x", "name": "Other"},
+                    {"key": "github", "name": "GitHub", "auth": "oauth"},
+                ]
+            },
+            {"organization_id": ORG},
+        ]
+
+        result = await server.call_tool("start_mcp_connection", {"catalog_key": "github"})
+
+        assert result.structured_content["url"].endswith(f"/mcp-servers?connect=github&org={ORG}")
+        assert result.structured_content["auth"] == "oauth"
+        assert api.request.await_args_list[0].kwargs["params"] == {"q": "github", "limit": 50}
+
+    async def test_a_key_not_in_the_catalog_is_refused(
+        self, server: FastMCP, api: MagicMock
+    ) -> None:
+        api.request.return_value = {"items": [{"key": "gitlab"}]}
+        api.refuse.side_effect = ToolError("No service with the key 'github' is in the catalog")
+
+        with pytest.raises(ToolError, match="No service"):
+            await server.call_tool("start_mcp_connection", {"catalog_key": "github"})
+
+
+async def test_chat_apps_are_listed_without_their_settings(server: FastMCP, api: MagicMock) -> None:
+    api.request.return_value = {
+        "items": [
+            {
+                "id": "b1",
+                "platform": "slack",
+                "name": "Acme",
+                "is_active": True,
+                "webhook_url": "https://x",
+            }
+        ],
+        "total": 1,
+    }
+
+    result = await server.call_tool("list_chat_apps", {})
+
+    assert result.structured_content == {
+        "items": [{"id": "b1", "platform": "slack", "name": "Acme", "is_active": True}],
+        "total": 1,
+    }
+
+
 async def test_a_view_config_is_checked_before_the_api_is_called(
     server: FastMCP, api: MagicMock
 ) -> None:
@@ -472,6 +695,18 @@ def _reachable(method: str, path: str) -> bool:
             ("DELETE", f"/projects/{PROJECT}/resources/workflow/{TABLE}"),
             ("DELETE", f"/tables/{TABLE}/sharing/grants/{PERSON}"),
             ("DELETE", f"/tables/{TABLE}/sharing/group-grants/{GROUP}"),
+            ("GET", f"/agents/{AGENT}"),
+            ("PUT", f"/agents/{AGENT}/draft"),
+            ("DELETE", f"/kb/{KB}/documents/{DOC}"),
+            ("DELETE", f"/kb/{KB}/sync-sources/{DOC}"),
+            ("GET", f"/orgs/{ORG}/groups"),
+            ("POST", f"/orgs/{ORG}/groups"),
+            ("POST", f"/orgs/{ORG}/groups/{GROUP}/members"),
+            ("DELETE", f"/orgs/{ORG}/groups/{GROUP}/members/{PERSON}"),
+            ("PATCH", f"/orgs/{ORG}/members/{PERSON}"),
+            ("GET", "/agents/mcp-servers"),
+            ("GET", "/channels/bots"),
+            ("GET", "/me/permissions"),
         }
     ),
 )
@@ -492,6 +727,13 @@ class TestTheirPlaceAndApprovals:
     @pytest.mark.security
     def test_deciding_archiving_and_deleting_always_ask(self) -> None:
         for name in (
+            "archive_agent",
+            "archive_workflow",
+            "remove_knowledge_document",
+            "remove_knowledge_source",
+            "add_group_member",
+            "remove_group_member",
+            "change_member_role",
             "decide_approval",
             "share_resource",
             "unshare_resource",

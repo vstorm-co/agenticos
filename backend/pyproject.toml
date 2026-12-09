@@ -1668,6 +1668,7 @@ include = [
     "app/services/watch_presets.py",
     "app/repositories/watch.py",
     "app/api/routes/v1/me_watches.py",
+    "app/api/routes/v1/me_agenda.py",
     # How much of a run's input is tool output sent again.
     "app/repositories/tool_output_report.py",
     "app/services/tool_output_report.py",
@@ -2790,6 +2791,7 @@ include = [
     "app/services/watch_presets.py",
     "app/repositories/watch.py",
     "app/api/routes/v1/me_watches.py",
+    "app/api/routes/v1/me_agenda.py",
     # How much of a run's input is tool output sent again.
     "app/repositories/tool_output_report.py",
     "app/services/tool_output_report.py",

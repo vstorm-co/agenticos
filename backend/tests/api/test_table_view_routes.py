@@ -20,7 +20,14 @@ from app.core.config import settings
 from app.core.exceptions import AlreadyExistsError, NotFoundError
 from app.core.permissions import AuthContext, OrgRoleName
 from app.main import app
-from app.schemas.table_view import CalendarRead, TableViewList, TableViewRead, TimelineRead
+from app.schemas.table_view import (
+    AgendaRead,
+    CalendarLayerRead,
+    CalendarRead,
+    TableViewList,
+    TableViewRead,
+    TimelineRead,
+)
 
 pytestmark = pytest.mark.anyio
 
@@ -56,6 +63,12 @@ def service() -> MagicMock:
         delete_view=AsyncMock(return_value=None),
         read_calendar=AsyncMock(
             return_value=CalendarRead(view_id=_VIEW, records=[], capped=False, undated=2, layers=[])
+        ),
+        read_agenda=AsyncMock(
+            return_value=AgendaRead(
+                tasks=CalendarLayerRead(key="tasks", kind="my_tasks", label="", available=True),
+                runs=CalendarLayerRead(key="runs", kind="agent_runs", label="", available=False),
+            )
         ),
         read_timeline=AsyncMock(
             return_value=TimelineRead(
@@ -234,3 +247,17 @@ async def test_a_timeline_reads_its_range_from_the_from_and_to_parameters(client
     kwargs = service.read_timeline.await_args.kwargs
     assert kwargs["start"].isoformat() == "2026-10-01T00:00:00+02:00"
     assert kwargs["end"].isoformat() == "2027-04-01T00:00:00+02:00"
+
+
+async def test_an_agenda_reads_the_caller_s_range(client, service):
+    async with client() as http:
+        answer = await http.get(
+            f"{settings.API_V1_STR}/me/agenda",
+            params={"from": "2026-12-09T00:00:00+01:00", "to": "2026-12-10T00:00:00+01:00"},
+        )
+
+    assert answer.status_code == 200
+    assert answer.json()["runs"]["available"] is False
+    kwargs = service.read_agenda.await_args.kwargs
+    assert kwargs["start"].isoformat() == "2026-12-09T00:00:00+01:00"
+    assert kwargs["end"].isoformat() == "2026-12-10T00:00:00+01:00"

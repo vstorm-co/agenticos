@@ -9,11 +9,13 @@ and the service's checks decide. An agent's own run never decides an approval;
 import json
 from collections.abc import Awaitable, Callable
 from typing import Annotated, Literal
+from urllib.parse import quote, urlencode
 from uuid import UUID
 
 from fastmcp.exceptions import ValidationError as MCPValidationError
-from pydantic import Field, JsonValue, TypeAdapter, ValidationError
+from pydantic import AwareDatetime, Field, JsonValue, TypeAdapter, ValidationError
 
+from app.core.config import settings
 from app.db.models.project_resource import ProjectResourceKind
 from app.schemas.agent import PlatformToolGroup
 from app.schemas.project_resource import ProjectResourceRef
@@ -51,6 +53,9 @@ SharedKind = Literal[
     "agents", "projects", "apps", "tables", "workflows", "skills", "kb", "context", "datasets"
 ]
 """What the sharing tools reach: never a type that holds a credential."""
+MemberRole = Literal["admin", "builder", "operator", "member", "viewer"]
+"""A role a member can be given; ownership moves only by an explicit transfer."""
+_BOT_FIELDS = ("id", "platform", "name", "is_active")
 
 
 def operator_tools(api: PlatformApi) -> tuple[OperatorTool, ...]:
@@ -388,6 +393,156 @@ def operator_tools(api: PlatformApi) -> tuple[OperatorTool, ...]:
         """Restore an archived app and its links. Needs edit access."""
         return await call("POST", f"/artifacts/{artifact_id}/unarchive")
 
+    async def archive_agent(agent_id: UUID) -> dict[str, JsonValue]:
+        """Archive an agent: it stops answering everywhere and leaves lists. Needs `agents:edit` on it."""
+        return await call("POST", f"/agents/{agent_id}/archive")
+
+    async def restore_agent(agent_id: UUID) -> dict[str, JsonValue]:
+        """Restore an archived agent so it answers again. Needs `agents:edit` on it."""
+        return await call("POST", f"/agents/{agent_id}/unarchive")
+
+    async def archive_workflow(workflow_id: UUID) -> dict[str, JsonValue]:
+        """Archive a workflow: its triggers stop and it leaves lists. Needs `workflows:edit` on it."""
+        return await call("POST", f"/workflows/{workflow_id}/archive")
+
+    async def restore_workflow(workflow_id: UUID) -> dict[str, JsonValue]:
+        """Restore an archived workflow. Its triggers stay off until it is published again."""
+        return await call("POST", f"/workflows/{workflow_id}/unarchive")
+
+    async def set_agent_budget(
+        agent_id: UUID, monthly_usd: Annotated[float, Field(gt=0)] | None
+    ) -> dict[str, JsonValue]:
+        """Set the monthly spending cap in the agent's draft, or `null` for none of its own.
+
+        Needs `agents:edit` on it. The organization's cap still applies. The published
+        version keeps its cap until publish_agent; say so when reporting the change.
+        """
+        agent = await call("GET", f"/agents/{agent_id}")
+        draft = agent.get("draft_spec")
+        if not isinstance(draft, dict):
+            return agent
+        spec = dict(draft)
+        spec["budget"] = None if monthly_usd is None else {"monthly_usd": monthly_usd}
+        return await call(
+            "PUT",
+            f"/agents/{agent_id}/draft",
+            body={"spec": spec, "expected_revision": agent.get("draft_revision")},
+        )
+
+    async def remove_knowledge_document(kb_id: UUID, document_id: UUID) -> dict[str, JsonValue]:
+        """Remove a document and its passages from a knowledge base. Needs edit access to it."""
+        await api.request("DELETE", f"/kb/{kb_id}/documents/{document_id}")
+        return {"removed": True}
+
+    async def remove_knowledge_source(kb_id: UUID, source_id: UUID) -> dict[str, JsonValue]:
+        """Stop syncing a source into a knowledge base. Needs edit access to it.
+
+        What the source already brought in stays until its documents are removed.
+        """
+        await api.request("DELETE", f"/kb/{kb_id}/sync-sources/{source_id}")
+        return {"removed": True}
+
+    async def organization() -> str:
+        identity = await call("GET", "/me/permissions")
+        return str(identity["organization_id"])
+
+    async def list_groups() -> dict[str, JsonValue]:
+        """List the organization's groups: departments and teams, with how many people each has."""
+        return await call("GET", f"/orgs/{await organization()}/groups")
+
+    async def create_group(
+        name: Annotated[str, Field(min_length=1, max_length=128)],
+        description: Annotated[str, Field(max_length=500)] | None = None,
+    ) -> dict[str, JsonValue]:
+        """Create a group to share resources with. Needs `members:manage`. Check list_groups first."""
+        return await call(
+            "POST",
+            f"/orgs/{await organization()}/groups",
+            body={"name": name, "description": description},
+        )
+
+    async def add_group_member(group_id: UUID, user_id: UUID) -> dict[str, JsonValue]:
+        """Add a member to a group, giving them what is shared with it. Needs `members:manage`."""
+        return await call(
+            "POST",
+            f"/orgs/{await organization()}/groups/{group_id}/members",
+            body={"user_id": str(user_id)},
+        )
+
+    async def remove_group_member(group_id: UUID, user_id: UUID) -> dict[str, JsonValue]:
+        """Take a member out of a group and what is shared with it. Needs `members:manage`."""
+        await api.request(
+            "DELETE", f"/orgs/{await organization()}/groups/{group_id}/members/{user_id}"
+        )
+        return {"removed": True}
+
+    async def change_member_role(user_id: UUID, role: MemberRole) -> dict[str, JsonValue]:
+        """Change a member's role in the organization. Needs `roles:manage`.
+
+        Roles decide what someone may do everywhere; grants on one resource go through
+        share_resource instead.
+        """
+        return await call(
+            "PATCH", f"/orgs/{await organization()}/members/{user_id}", body={"role": role}
+        )
+
+    async def start_mcp_connection(
+        catalog_key: Annotated[str, Field(min_length=1, max_length=200)],
+    ) -> dict[str, JsonValue]:
+        """Hand a person the console link that opens the sign-in for one service from the catalog.
+
+        Find the key with search_mcp_servers. The person signs in or enters the token
+        in their own console session; never ask for it in this conversation. Then
+        check list_my_connections.
+        """
+        found = await call("GET", "/agents/mcp-servers", params={"q": catalog_key, "limit": 50})
+        items = found.get("items")
+        entry = next(
+            (
+                item
+                for item in (items if isinstance(items, list) else [])
+                if isinstance(item, dict) and item.get("key") == catalog_key
+            ),
+            None,
+        )
+        if entry is None:
+            return api.refuse(f"No service with the key {catalog_key!r} is in the catalog")
+        query = urlencode({"connect": catalog_key, "org": await organization()}, quote_via=quote)
+        return {
+            "name": entry.get("name"),
+            "auth": entry.get("auth"),
+            "url": f"{settings.FRONTEND_URL.rstrip('/')}/mcp-servers?{query}",
+            "instruction": "Open the link in your own console session to connect, then tell me.",
+        }
+
+    async def list_chat_apps(limit: Limit = 50, skip: Skip = 0) -> dict[str, JsonValue]:
+        """List the chat apps connected to the organization: Slack, Teams, Telegram and others. Needs `channels:manage`."""
+        listing = await call("GET", "/channels/bots", params={"limit": limit, "skip": skip})
+        items = listing.get("items")
+        return {
+            "items": [
+                {field: item.get(field) for field in _BOT_FIELDS}
+                for item in (items if isinstance(items, list) else [])
+                if isinstance(item, dict)
+            ],
+            "total": listing.get("total"),
+        }
+
+    async def list_my_chat_accounts() -> dict[str, JsonValue]:
+        """List the chat accounts the acting person linked, and which agents answer them there."""
+        return await call("GET", "/me/channel-link")
+
+    async def get_my_agenda(start: AwareDatetime, end: AwareDatetime) -> dict[str, JsonValue]:
+        """What the acting person has on between two instants, at most 7 days apart.
+
+        Returns their open tasks due then and the agent runs scheduled then, each
+        `available: false` when they may not read it. Meetings live in their calendar
+        connection; read them with its own tools.
+        """
+        return await call(
+            "GET", "/me/agenda", params={"from": start.isoformat(), "to": end.isoformat()}
+        )
+
     tables = PlatformToolGroup.TABLES
     projects = PlatformToolGroup.PROJECTS
     apps = PlatformToolGroup.APPS
@@ -418,5 +573,21 @@ def operator_tools(api: PlatformApi) -> tuple[OperatorTool, ...]:
         (list_app_versions, False, apps),
         (archive_app, True, apps),
         (restore_app, True, apps),
+        (archive_agent, True, PlatformToolGroup.AGENTS),
+        (restore_agent, True, PlatformToolGroup.AGENTS),
+        (set_agent_budget, True, PlatformToolGroup.AGENTS),
+        (archive_workflow, True, PlatformToolGroup.WORKFLOWS),
+        (restore_workflow, True, PlatformToolGroup.WORKFLOWS),
+        (remove_knowledge_document, True, PlatformToolGroup.KNOWLEDGE),
+        (remove_knowledge_source, True, PlatformToolGroup.KNOWLEDGE),
+        (list_groups, False, PlatformToolGroup.ACCOUNT),
+        (create_group, True, PlatformToolGroup.ACCOUNT),
+        (add_group_member, True, PlatformToolGroup.ACCOUNT),
+        (remove_group_member, True, PlatformToolGroup.ACCOUNT),
+        (change_member_role, True, PlatformToolGroup.ACCOUNT),
+        (start_mcp_connection, False, PlatformToolGroup.CONNECTIONS),
+        (list_chat_apps, False, PlatformToolGroup.CONNECTIONS),
+        (list_my_chat_accounts, False, PlatformToolGroup.ACCOUNT),
+        (get_my_agenda, False, PlatformToolGroup.TASKS),
     )
     return tuple((function.__name__, function, writes, group) for function, writes, group in tools)

@@ -27,6 +27,7 @@ from app.repositories import agent_run_repo, agent_trigger_repo, virtual_table_r
 from app.repositories import task as task_repo
 from app.repositories.virtual_table import FilterClause, SearchClause, SortClause
 from app.schemas.table_view import (
+    AgendaRead,
     CalendarAgentRun,
     CalendarConfig,
     CalendarLayer,
@@ -52,6 +53,8 @@ MAX_LAYER_ITEMS = 300
 """The most entries one layer returns."""
 MAX_CALENDAR_SPAN = timedelta(days=62)
 """The widest range one read covers: a month grid with its leading and trailing weeks."""
+MAX_AGENDA_SPAN = timedelta(days=7)
+"""The widest range one agenda read covers: a day, or a working week."""
 MAX_TASK_BOARDS = 20
 """The task boards a *My tasks* layer reads, the person's own first."""
 MAX_ROUTINES = 200
@@ -132,6 +135,22 @@ def _colour(record: RecordRead, columns: Sequence[ColumnDef], color_by: UUID | N
 
 class CalendarOperations(TableViewOperations):
     """Reading a calendar view over a range, with its layers."""
+
+    async def read_agenda(self, ctx: AuthContext, *, start: datetime, end: datetime) -> AgendaRead:
+        """The caller's open tasks due in `[start, end)` and the agent work scheduled in it.
+
+        The same two readings a calendar view's *My tasks* and *Agent runs* layers make,
+        without a table: what an agent reads to plan a person's day.
+
+        Raises:
+            InvalidQueryError: The range is malformed or wider than 7 days.
+        """
+        window = _check_range(
+            start, end, longest=MAX_AGENDA_SPAN, too_long="An agenda reads at most 7 days at a time"
+        )
+        return AgendaRead(
+            tasks=await self._tasks_layer(ctx, window), runs=await self._runs_layer(ctx, window)
+        )
 
     async def read_calendar(
         self, ctx: AuthContext, table_id: UUID, view_id: UUID, *, start: datetime, end: datetime

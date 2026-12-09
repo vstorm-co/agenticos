@@ -297,6 +297,14 @@ class CalendarLayerRead(_Schema):
     items: list[CalendarLayerItem] = Field(default_factory=list)
 
 
+class AgendaRead(_Schema):
+    """What a person has on in a range: their open tasks due in it, and the agent work
+    scheduled in it. Each part is read with the person's own access."""
+
+    tasks: CalendarLayerRead
+    runs: CalendarLayerRead
+
+
 class CalendarRead(_Schema):
     """A calendar view's records in one visible range, and its layers."""
 
