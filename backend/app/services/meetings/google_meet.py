@@ -444,6 +444,9 @@ def _after_words(text: str, count: int) -> str:
 _OVERLAP_WORDS = 3
 """The fewest words a scrolled row must still share with what it said before."""
 
+_REWRITE_LEAD = 2
+"""The most words a rewrite may add before, and beyond, what the row said."""
+
 
 def _cut(before: list[str], after: list[str]) -> int:
     """How many of `after`'s words were already in `before`; 0 when `after` is something new.
@@ -483,9 +486,16 @@ def _rewritten(before: list[str], after: list[str]) -> int:
     ]
     if not blocks:
         return 0
-    last = blocks[-1]
+    first, last = blocks[0], blocks[-1]
     unmatched_tail = len(before) - (last.a + last.size)
     if sum(block.size for block in blocks) < max(2, 0.6 * len(before)) or unmatched_tail > 1:
+        return 0
+    # A rewrite starts where `before` did and stays about as long. A new sentence that
+    # merely shares a few of a short line's words - "I think so" in "Yes, I think we
+    # should go with option B, so let's decide" - is not one, and placing it as one
+    # would drop the words between them.
+    spread = last.b + last.size - first.b
+    if first.b > _REWRITE_LEAD or spread > len(before) + max(_REWRITE_LEAD, len(before) // 2):
         return 0
     return min(len(after), last.b + last.size + unmatched_tail)
 

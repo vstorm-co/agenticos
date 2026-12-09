@@ -408,6 +408,26 @@ class TestCaptionBuffer:
         ]
         assert texts(buffer.flush()) == ["Any questions"]
 
+    def test_a_new_sentence_sharing_a_short_lines_words_keeps_that_line(self):
+        buffer = CaptionBuffer()
+        buffer.add("region", "", "I think so", 1.0)
+
+        released = buffer.add(
+            "region", "", "Yes, I think we should go with option B, so let's decide", 2.0
+        )
+
+        assert texts(released) == ["I think so"]
+        assert texts(buffer.flush()) == ["Yes, I think we should go with option B, so let's decide"]
+
+    def test_a_new_sentence_sharing_a_released_lines_words_is_kept_whole(self):
+        buffer = CaptionBuffer()
+        buffer.add("region", "", "I think so", 1.0)
+        assert texts(buffer.due(10.0)) == ["I think so"]
+
+        buffer.add("region", "", "Yes, I think we should go with option B, so let's decide", 12.0)
+
+        assert texts(buffer.flush()) == ["Yes, I think we should go with option B, so let's decide"]
+
     def test_a_speaker_who_keeps_talking_is_released_while_the_row_grows(self):
         buffer = CaptionBuffer(hold_seconds=30)
         buffer.add("r1", "Ann", "one", 0.0)
