@@ -1,5 +1,5 @@
 ---
-source_sha: "598743757d49"
+source_sha: "bb27ce4f16a9"
 ---
 
 **Refresh models** im Anbieterkatalog lädt die Liste erneut und behält Suche und Auswahl bei. Bei gespeicherten Organisationsmodellen werden stattdessen die gespeicherten Profile neu geladen. Aktualisieren speichert kein Modell und startet keinen Agenten. Endpoint, Vault-Schlüssel, API-Typ und Region erscheinen entsprechend den Fähigkeiten des Anbieters; persönliche Abonnements verwenden die Einstellungen ihres verbundenen Kontos.
@@ -1378,6 +1378,8 @@ Der Posteingang erfordert einen Nachweis der E-Mail-Adresse in der aktuellen Sit
 
 Damit die Liste nicht stillschweigend leer bleibt, zeigt das Onboarding einer solchen Sitzung an ihrer Stelle **Email me a sign-in link**. Das sendet den gewöhnlichen E-Mail-Anmeldelink an die Adresse des Kontos; sein Öffnen weist das Postfach nach und kehrt zur selben Seite zurück. Das Angebot erscheint nur, wo das Deployment die lokale Anmeldung erlaubt, zu der E-Mail-Anmeldelinks gehören - sonst verweigert der Server den Link. Der kontoweite Einladungshinweis bleibt still, statt auf jeder Seite nachzufragen.
 
+Das Onboarding bietet die Liste und den Link nur einem Konto ohne Unternehmen an: Wen die Registrierung ins Unternehmen gesetzt hat, wer über eine Einladung beigetreten ist oder wer das Deployment verwaltet, wird nicht mitten in der Einrichtung gebeten, ein Postfach nachzuweisen.
+
 Bernsteinfarbene Punkte markieren Organisationstabs und die zugehörigen Karten für Sprache, nächtliche Vorschläge, Gedächtnispflege und Architect bei unvollständiger Konfiguration oder ausgeschalteten Vorschlägen. Hover oder Tastaturfokus zeigt die Erklärung; Klicken oder Tippen hält sie geöffnet. Die Hinweise verwenden gespeicherte Einstellungen, verschwinden nach der Einrichtung und beachten Bearbeitungsrechte. Ausgeschaltete Vorschläge gelten als optionale Einrichtung, nicht als Fehler. Auch die iPhone-Push-Karte markiert einen fehlenden Apple-Schlüssel. Bei reduzierter Bewegung entfällt das Pulsieren.
 
 Gespeicherte Browser-Anmeldungen stehen in einem kompakten Einstellungsbereich über die volle Breite, statt einen Eintrag auf die ganze Seite zu strecken. Bekannte Dienste verwenden mitgelieferte Markenlogos; andere Seiten ihr eigenes Favicon ohne Referrer und bei fehlendem Bild ein Globussymbol.
@@ -1484,7 +1486,7 @@ In einer neuen Organisation beginnt ein neuer Chat mit dem mitgelieferten **Agen
 
 Eine erste Aufgabe legt nie einen eigenen Agent an. Ihre Vorbereitung veröffentlicht den mitgelieferten AgenticOS auf dem gewählten gemeinsamen Chatmodell und erfordert `agents:edit` und `agents:publish`. Ein im Entwurf bereits gesetztes Modell bleibt als bewusste Wahl erhalten, ein bereits veröffentlichter AgenticOS wird unverändert verwendet, und ein archivierter muss zuerst unter **Agents** wiederhergestellt werden. Die Veröffentlichung durchläuft die üblichen Prüfungen für Modell, Budget und Scopes. Gewöhnliche Entwürfe und unzugängliche Agenten werden durch das Onboarding nicht ausführbar.
 
-Das Schließen des persönlichen Startangebots pausiert es nach Serverzeit für das wirksame Intervall dieser Mitgliedschaft von 1, 3 oder 7 Tagen. Es kann zurückkehren, wenn die Einrichtung unvollständig und Erinnerungen eingeschaltet sind. Das Verlassen der letzten Runde des Gesprächs - über ein Beispiel oder ihre Schaltfläche - speichert den Abschluss für diese Mitgliedschaft. Optionale Felder, Einladungen, ein Modell, ein Agent oder ein KI-Run sind nicht erforderlich. Abgeschlossene Einrichtung und erfolgreiche Aufgabe sind getrennte Zustände.
+Das Schließen des persönlichen Startangebots pausiert es nach Serverzeit für das wirksame Intervall dieser Mitgliedschaft von 1, 3 oder 7 Tagen. Es kann zurückkehren, wenn die Einrichtung unvollständig und Erinnerungen eingeschaltet sind. Das Verlassen der letzten Runde des Gesprächs über ihre Schaltfläche **Go to the chat** speichert den Abschluss für diese Mitgliedschaft. Optionale Felder, Einladungen, ein Modell, ein Agent oder ein KI-Run sind nicht erforderlich. Abgeschlossene Einrichtung und erfolgreiche Aufgabe sind getrennte Zustände.
 
 Öffnen Sie **Erste Schritte** über das Dashboard, den Startvorschlag oder die
 Seitenhilfe. Auf dem Desktop liegt der Starthinweis als halbtransparente Ebene über
@@ -1499,7 +1501,7 @@ Der Einstieg berücksichtigt Berechtigungen und bestehende Arbeit:
 | ------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------- |
 | Anwendungsadministrator                          | Ein Einrichtungsgespräch in drei Kapiteln: das Deployment, die Organisation und der eigene Start.                             |
 | Organisationsadministrator                       | Dasselbe Gespräch ab dem Organisationskapitel, ohne Fragen zum Deployment.                                                    |
-| Neues Mitgliedskonto                             | Ein kurzes Gespräch: nur die Fragen, die das Konto noch nicht beantwortet hat, dann eine erste Aufgabe.                       |
+| Neues Mitgliedskonto                             | Ein kurzes Gespräch: nur die Fragen, die das Konto noch nicht beantwortet hat, dann der Chat.                                 |
 | Bestehendes Konto in einer weiteren Organisation | Dasselbe Gespräch in dieser Organisation; ein gespeicherter Name und eine gespeicherte Sprache werden nicht erneut abgefragt. |
 
 Wer das Deployment oder eine Organisation einrichtet, solange deren Phase offen
@@ -1507,9 +1509,14 @@ ist, führt ein einziges Gespräch mit AgenticOS, das sich wie `/chat` liest, in
 Kapiteln nach Rolle. Die Leiste nennt Kapitel und Frage, etwa
 **Deployment · Sign-up**.
 
-- **Deployment**, für einen Anwendungsadministrator. Der Firmenname legt diese
-  Organisation an und wechselt in sie, sofern der Administrator nicht schon in
-  einer Firmenorganisation angekommen ist. Die Registrierung legt fest, wer ein
+- **Deployment**, für einen Anwendungsadministrator. Die erste Frage, sofern
+  der Administrator nicht schon in einer Firmenorganisation angekommen ist,
+  lautet, für wen das Deployment ist: **A company** oder **Just me**. Just me
+  überspringt den Firmennamen, die Registrierung, die Zwei-Schritt-Anmeldung,
+  neue Personen und das Team, lässt die Person in ihrem eigenen Bereich und
+  schließt die Registrierung; die Zusammenfassung kann daraus später ein
+  Unternehmen machen. Der Firmenname legt diese Organisation an und wechselt in
+  sie. Die Registrierung legt fest, wer ein
   Konto anlegen darf: nur Eingeladene, jeder, der die Adresse erreicht, oder
   vorerst niemand Neues. Die Zwei-Schritt-Anmeldung legt fest, ob jeder einen
   zweiten Schritt braucht; wer sie verlangt, richtet zuerst den eigenen ein,
@@ -1524,17 +1531,25 @@ Kapiteln nach Rolle. Die Leiste nennt Kapitel und Frage, etwa
   die Person Mitglieder verwalten darf. Jeder dieser drei Schritte lässt sich
   überspringen. Das Verlassen des Kapitels speichert die Organisationsphase als
   abgeschlossen.
-- **Du**. Die Sprache bestimmt Konsole und Antworten. Die Rolle - Agents
-  nutzen, Agents bauen oder die Plattform betreiben - legt die Seitenleiste
-  fest, so weit die Berechtigungen reichen. Die letzte Runde bietet eine erste
-  Aufgabe an.
+- **Du**. Die Sprache wird zuerst gefragt, vor den Fragen zur Bereitstellung,
+  damit jede weitere Frage schon in ihr steht; sie bestimmt Konsole und
+  Antworten. Nach dem Namen fragt
+  das Gespräch nur, wenn das Konto keinen hat. Ihre Rolle, woran Sie arbeiten
+  und wann Sie arbeiten - die Zeitzone, aus dem Browser gelesen, und die übliche
+  Woche, eigene Tage und Zeiten oder wechselnde Zeiten - füllen aus, was
+  **Settings → Profile** *What your agents know about you* nennt; Rolle und
+  Arbeit lassen sich überspringen. Der Schwerpunkt - Agents nutzen, Agents bauen
+  oder die Plattform betreiben - legt die Seitenleiste fest, so weit die
+  Berechtigungen reichen. Die letzte Runde hat eine Schaltfläche, **Go to the
+  chat**, die einen neuen Chat mit AgenticOS öffnet, oder mit einem anderen
+  veröffentlichten Agent, der antworten kann, solange AgenticOS es noch nicht kann.
 
 Das Öffnen der letzten Runde speichert jede noch offene Phase als
 abgeschlossen. War die Deployment-Phase noch offen und durfte sich jeder
 registrieren, wechselt die Registrierung auf nur mit Einladung. Gibt es noch
-keinen Agent, aber ein gemeinsames Chatmodell, wird AgenticOS für die erste
-Aufgabe veröffentlicht; ohne Modell bietet die Runde **Connect AI** an, das zur
-KI-Frage zurückkehrt. Budget und Branding behalten funktionierende
+keinen Agent, aber ein gemeinsames Chatmodell, wird AgenticOS veröffentlicht,
+und die Schaltfläche wartet, bis das geschehen ist; ohne Modell sagt die Runde
+das, und der Chat zeigt die Wege, eines zu verbinden. Budget und Branding behalten funktionierende
 Standardwerte und warten auf der Liste **Finish setup** im Dashboard.
 
 **Get started** nach abgeschlossener Einrichtung öffnet eine Zusammenfassung im
@@ -1557,14 +1572,16 @@ ausgeblendet wurde, merkt sich dieser Browser.
 
 Der Start eines Mitglieds ist ein kürzeres Gespräch in der Organisation, der es
 beigetreten ist. Es fragt nach dem Namen nur, wenn das Konto keinen hat, nach der
-Sprache nur, wenn das Konto nie eine gewählt hat, und nach der Rolle nur, wenn mehr
-als eine angeboten wird. Kann ihm kein veröffentlichter Agent antworten, sagt es
+Sprache nur, wenn das Konto nie eine gewählt hat, nach Rolle, Arbeit und
+Arbeitszeiten nur, wenn das Profil sie noch nicht enthält, und nach dem Schwerpunkt
+nur, wenn mehr als einer angeboten wird. Kann ihm kein veröffentlichter Agent antworten, sagt es
 das: Wer ein Modell verbinden darf (`connections:manage`), erfährt, dass das im Chat
 geht, alle anderen, dass ein Administrator es verbindet, mit einem Link für eine
 E-Mail an den Eigentümer der Organisation.
 
-Die letzte Runde bietet Beispielaufgaben an, wenn ein Agent antworten kann; sonst
-führt sie zum Chat, um ein Modell zu verbinden, oder zum Dashboard. Die Zeile des
+Die letzte Runde hat eine Schaltfläche, **Go to the chat**: Sie öffnet einen neuen
+Chat mit dem Agent, den ein Administrator für Mitglieder gewählt hat, oder mit
+AgenticOS. Die Zeile des
 Mitglieds in der Seitenleiste verschwindet, sobald es in dieser Organisation eine
 Nachricht in einem Chat gesendet hat.
 

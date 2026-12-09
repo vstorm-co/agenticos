@@ -17,6 +17,7 @@ import { GeneratedImageResult, parseGeneratedImage } from "./generated-image";
 import { GeneratedSpeechResult, parseGeneratedSpeech } from "./generated-speech";
 import { GeneratedVideoResult, parseGeneratedVideo } from "./generated-video";
 import { DesktopScreenshotResult, parseDesktopScreenshot } from "./desktop-screenshot";
+import { DocumentPictureResult, parseDocumentPicture } from "./document-picture";
 import { ContextListResult, SkillListResult, parseContextList, parseSkillList } from "./catalogs";
 import { PlanToolResult } from "./plan";
 import type { ToolCall } from "@/types";
@@ -353,6 +354,52 @@ describe("the web search", () => {
     render(<WebSearchResults data={{ query: "x", results: [] }} />);
 
     expect(screen.getByText("No web results found")).toBeInTheDocument();
+  });
+});
+
+describe("a picture opened from a document", () => {
+  const PAYLOAD = JSON.stringify({
+    kind: "document_picture",
+    picture_id: "p1",
+    document: "manual.pdf",
+    page: 4,
+    filename: "abc123_picture.png",
+    url: "/api/v1/generated/abc123_picture.png",
+  });
+
+  it("addresses the kept copy through the same-origin proxy", () => {
+    const parsed = parseDocumentPicture(PAYLOAD, { kind: "session" }, null);
+
+    expect(parsed).toEqual({
+      document: "manual.pdf",
+      page: 4,
+      url: "/api/generated/abc123_picture.png",
+    });
+  });
+
+  it("refuses anything that is not that payload", () => {
+    expect(parseDocumentPicture("No picture 'x' is in the documents")).toBeNull();
+    expect(parseDocumentPicture(JSON.stringify({ kind: "generated_image" }))).toBeNull();
+  });
+
+  it("shows the picture captioned with its document and page", () => {
+    render(
+      <DocumentPictureResult
+        data={{ document: "manual.pdf", page: 4, url: "/api/generated/x.png" }}
+      />,
+    );
+
+    expect(screen.getByRole("img", { name: "manual.pdf, page 4" })).toHaveAttribute(
+      "src",
+      "/api/generated/x.png",
+    );
+  });
+
+  it("says where it is from when no copy was kept", () => {
+    render(<DocumentPictureResult data={{ document: "manual.pdf", page: 4, url: null }} />);
+
+    expect(screen.queryByRole("img")).toBeNull();
+    expect(screen.getByText("manual.pdf, page 4")).toBeInTheDocument();
   });
 });
 

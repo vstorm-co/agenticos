@@ -28,8 +28,6 @@ import { useTenantGuard, useTenantId } from "@/hooks/use-organizations";
 import { usePermissions } from "./use-permissions";
 import type {
   CreateKnowledgeBaseInput,
-  EmbeddingProviderInput,
-  IngestionConfig,
   IngestionOverride,
   KBDocument,
   KBDocumentList,
@@ -37,6 +35,7 @@ import type {
   KnowledgeBase,
   KnowledgeBaseDetail,
   KnowledgeBaseList,
+  KnowledgeBaseUpdateInput,
 } from "@/types";
 import { Perm } from "@/types/permissions";
 import { useCreatedToast } from "./use-created-toast";
@@ -140,6 +139,20 @@ export function useKnowledgeBases() {
  */
 /** Documents fetched per page. Backend `/kb/{id}/documents` caps `limit` at 100. */
 const DOCS_PAGE_SIZE = 20;
+
+/** The tracked document an upload answered with (`RAGIngestResponse.id`), if it said. */
+function uploadedDocumentId(body: string): string | undefined {
+  try {
+    const parsed: unknown = JSON.parse(body);
+    if (typeof parsed === "object" && parsed !== null && "id" in parsed) {
+      const { id } = parsed;
+      if (typeof id === "string") return id;
+    }
+  } catch {
+    /* an empty or non-JSON success body names no document */
+  }
+  return undefined;
+}
 
 /**
  * Which of the detail page's side queries failed on the last refresh.
@@ -414,21 +427,22 @@ export function useKBDetail(id: string | null) {
   );
 
   /**
-   * Rename or redescribe this collection.
+   * Change this collection: any of its name, description, parsing settings and
+   * embedding provider, in one request.
    *
    * Written into the detail query, which the header and breadcrumb read, and the
    * list invalidated, which the knowledge base list reads. The refusal is
-   * rethrown, like `updateIngestion`: the dialog owns the name field, and a name
-   * that is too long belongs beside it.
+   * rethrown: the edit dialog owns every field, and a refused value belongs
+   * beside the control that set it.
    */
-  const updateDetails = useCallback(
-    async (
-      details: Partial<Pick<KnowledgeBase, "name" | "description">>,
-    ): Promise<KnowledgeBase> => {
+  const updateKnowledgeBase = useCallback(
+    async (input: KnowledgeBaseUpdateInput): Promise<KnowledgeBase> => {
       // i18n-exempt: a narrowing guard on a hook only mounted with an id, not copy.
       if (!id) throw new Error("No knowledge base is open");
       const startedIn = activeOrgId;
-      const updated = await apiClient.patch<KnowledgeBaseDetail>(`/kb/${id}`, details);
+      const updated = await apiClient.patch<KnowledgeBaseDetail>(`/kb/${id}`, input);
+      // The caller is handed the row either way - it asked for the save and the
+      // save happened - but it is not written into a page showing somebody else.
       if (stillSameTenant(startedIn)) {
         queryClient.setQueryData(qk.kb.detail(id), updated);
         void queryClient.invalidateQueries({ queryKey: qk.kb.list() });
@@ -439,55 +453,20 @@ export function useKBDetail(id: string | null) {
     [id, activeOrgId, stillSameTenant, queryClient, t],
   );
 
-  const updateIngestion = useCallback(
-    async (config: IngestionConfig): Promise<KnowledgeBase> => {
-      // i18n-exempt: a narrowing guard on a hook only mounted with an id, not copy.
-      if (!id) throw new Error("No knowledge base is open");
-      const startedIn = activeOrgId;
-      const updated = await apiClient.patch<KnowledgeBaseDetail>(`/kb/${id}`, {
-        ingestion_config: config,
-      });
-      // The caller is handed the row either way - it asked for the save and the
-      // save happened - but it is not written into a page showing somebody else.
-      if (stillSameTenant(startedIn)) {
-        queryClient.setQueryData(qk.kb.detail(id), updated);
-        toast.success(t("ingestionSaved"));
-      }
-      return updated;
-    },
-    [id, activeOrgId, stillSameTenant, queryClient, t],
-  );
-
   /**
-   * Move this collection's embeddings to another provider, or another key.
+   * Upload one file, resolving with the tracked document's id.
    *
-   * The model is not here and cannot be: the vector column was created at its
-   * width and every stored vector is in its space. The provider is, because the
-   * same model served from elsewhere is the same model - which is what makes
-   * rotating a credential something other than re-ingesting the collection.
-   *
-   * The refusal is rethrown, like `updateIngestion`: the dialog owns both
-   * fields, and a provider that cannot serve this model belongs under the
-   * select that named it.
+   * `index: false` keeps it as a stored original for the upload preview to
+   * parse and index; that dialog shows each file's state, so no toast is raised.
    */
-  const updateEmbeddings = useCallback(
-    async (input: EmbeddingProviderInput): Promise<KnowledgeBase> => {
-      // i18n-exempt: a narrowing guard on a hook only mounted with an id, not copy.
-      if (!id) throw new Error("No knowledge base is open");
-      const startedIn = activeOrgId;
-      const updated = await apiClient.patch<KnowledgeBaseDetail>(`/kb/${id}`, input);
-      if (stillSameTenant(startedIn)) {
-        queryClient.setQueryData(qk.kb.detail(id), updated);
-        toast.success(t("embeddingsSaved"));
-      }
-      return updated;
-    },
-    [id, activeOrgId, stillSameTenant, queryClient, t],
-  );
-
   const uploadDocument = useCallback(
-    async (file: File, override?: IngestionOverride, organizationalUnit?: string) => {
-      if (!id) return;
+    async (
+      file: File,
+      override?: IngestionOverride,
+      organizationalUnit?: string,
+      { index = true }: { index?: boolean } = {},
+    ): Promise<string | undefined> => {
+      if (!id) return undefined;
       const startedIn = activeOrgId;
       const uploadId = `${uploadIdRef.current++}`;
       setUploadProgress((prev) => [...prev, { uploadId, filename: file.name, percent: 0 }]);
@@ -518,9 +497,12 @@ export function useKBDetail(id: string | null) {
         // Use XHR (not fetch) so we can read real byte-level upload progress via
         // upload.onprogress. The BFF route forwards the multipart body raw to
         // FastAPI's UploadFile handler, same as the old fetch path.
-        await new Promise<void>((resolve, reject) => {
+        const documentId = await new Promise<string | undefined>((resolve, reject) => {
           const xhr = new XMLHttpRequest();
-          xhr.open("POST", `/api/kb/${id}/documents`);
+          xhr.open(
+            "POST",
+            index ? `/api/kb/${id}/documents` : `/api/kb/${id}/documents?index=false`,
+          );
           xhr.withCredentials = true;
           // XHR is here for byte-level progress, which `fetch` cannot report -
           // but going around `apiClient` means going around the header it
@@ -541,7 +523,7 @@ export function useKBDetail(id: string | null) {
           xhr.upload.onload = () => setPercent(100);
           xhr.onload = () => {
             if (xhr.status >= 200 && xhr.status < 300) {
-              resolve();
+              resolve(uploadedDocumentId(xhr.responseText));
             } else {
               // The backend answers `{"error": {...}}` and this looked for
               // `detail`, so every refusal an upload can produce - an
@@ -562,8 +544,9 @@ export function useKBDetail(id: string | null) {
           xhr.onerror = () => reject(new ApiError(0, t("uploadFailed")));
           xhr.send(formData);
         });
-        toast.success(t("uploaded", { name: file.name }));
+        if (index) toast.success(t("uploaded", { name: file.name }));
         await refresh();
+        return documentId;
       } catch (e) {
         const msg = getErrorMessage(e, tErrors, t("uploadFailed"));
         toast.error(msg);
@@ -824,10 +807,8 @@ export function useKBDetail(id: string | null) {
     refresh,
     refreshIngestion,
     loadMoreDocuments,
-    updateDetails,
-    updateIngestion,
+    updateKnowledgeBase,
     updateGapHelpers,
-    updateEmbeddings,
     uploadDocument,
     deleteDocument,
     retryDocument,

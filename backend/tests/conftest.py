@@ -139,6 +139,12 @@ def _forget_mcp_answers() -> Generator[None]:
 
 
 @pytest.fixture(autouse=True)
+def _no_picture_backoff(monkeypatch: pytest.MonkeyPatch) -> None:
+    """A picture's retries wait seconds between attempts; no test waits on them."""
+    monkeypatch.setattr("app.services.rag.documents.DESCRIBE_BACKOFF_SECONDS", (0.0, 0.0))
+
+
+@pytest.fixture(autouse=True)
 def _fresh_rate_floor(monkeypatch: pytest.MonkeyPatch) -> None:
     """Give every test its own per-process rate floor.
 

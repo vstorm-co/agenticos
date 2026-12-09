@@ -7,11 +7,14 @@ is put into a message, a log line or an audit entry here: a failure is reported 
 kind alone.
 """
 
+import base64
+import binascii
 import hashlib
 import json
 import logging
 import mimetypes
 import re
+import tempfile
 import time
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
@@ -22,10 +25,13 @@ from uuid import UUID, uuid4
 import anyio
 import httpx
 
+from app.core.config import settings
 from app.core.exceptions import ExternalServiceError
+from app.services.rag._liteparse_pictures import place_refs
+from app.services.rag._pictures import picture_token
 from app.services.rag.config import DOCLING_PDF_FORMATS
 from app.services.rag.documents import BaseDocumentParser, has_indexable_text
-from app.services.rag.models import Document, DocumentPage
+from app.services.rag.models import Document, DocumentImage, DocumentPage
 
 logger = logging.getLogger(__name__)
 
@@ -52,6 +58,12 @@ POLL_FLOOR_SECONDS = 2.0
 """Pause after a poll that came back at once: a server that ignores `wait` is not hammered."""
 NAMED_PAGES_MAX = 10
 """Failed pages named in a refusal; a 1,000-page timeout lists one error per page."""
+DOCLING_MAX_PICTURES = 500
+"""The most pictures taken from one result."""
+DOCLING_MAX_IMAGE_BYTES = 16 * 1024 * 1024
+"""The most one picture may weigh once decoded."""
+_SPOOL_BYTES = 8 * 1024 * 1024
+"""A result smaller than this stays in memory; a larger one is spooled to a temporary file."""
 TRANSFER_TIMEOUT_SECONDS = 120.0
 """How long one upload or one result download may take."""
 
@@ -160,6 +172,8 @@ class DoclingOptions:
     table_mode: str
     max_pages: int
     timeout_seconds: float
+    pictures: bool = False
+    """Ask for the pictures inside the result, for a collection that describes them."""
 
     @property
     def wait_seconds(self) -> float:
@@ -170,7 +184,11 @@ class DoclingOptions:
         return [
             ("to_formats", "md"),
             ("to_formats", "json"),
-            ("image_export_mode", "placeholder"),
+            *(
+                [("image_export_mode", "embedded"), ("images_scale", "2")]
+                if self.pictures
+                else [("image_export_mode", "placeholder")]
+            ),
             ("md_page_break_placeholder", PAGE_BREAK),
             ("do_ocr", _flag(self.do_ocr)),
             ("force_ocr", _flag(self.force_ocr)),
@@ -241,16 +259,20 @@ async def _send(
         )
     except httpx.HTTPError as exc:
         raise _unavailable(type(exc).__name__.lower(), "Docling could not be reached.") from None
-    status = response.status_code
+    _check_status(response.status_code, target)
+    return response
+
+
+def _check_status(status: int, target: DoclingTarget) -> None:
+    """Turn the statuses every call shares into our errors; a 404 and a 422 are the caller's."""
     if status == 401:
         raise _key_refused(target)
     if status == 429 or status >= 500:
         raise _unavailable(
             "server_error", "Docling is busy or failing; it will be retried.", status
         )
-    if status in (404, 422) or status < 400:
-        return response
-    raise _refused("client_error", f"Docling refused the request (HTTP {status}).", status)
+    if status not in (404, 422) and status >= 400:
+        raise _refused("client_error", f"Docling refused the request (HTTP {status}).", status)
 
 
 def _json(response: httpx.Response) -> dict[str, object]:
@@ -349,16 +371,224 @@ async def wait_until_done(
             await anyio.sleep(POLL_FLOOR_SECONDS)
 
 
-async def fetch_pages(
+@dataclass(frozen=True)
+class DoclingPage:
+    """One page of a converted document that has anything to index."""
+
+    number: int
+    markdown: str
+    pictures: list[DocumentImage] = field(default_factory=list)
+    """The pictures whose token the markdown holds, in the order they appear."""
+    page_size: tuple[float, float] | None = None
+    """In points; read only for a page that has pictures, to measure them against."""
+
+
+_IMAGE_REF = re.compile(r"!\[([^\]]*)\]\((data:[^)\s]*)\)")
+_DATA_URI_HEAD = re.compile(r"data:([\w.+/-]+);base64")
+
+
+async def _read_result(
     client: httpx.AsyncClient, target: DoclingTarget, task_id: str
-) -> list[tuple[int, str]]:
-    """The text of each page that has any, as `(page number, markdown)`."""
-    response = await _send(
-        client, "GET", target, f"/v1/result/{task_id}", timeout=TRANSFER_TIMEOUT_SECONDS
+) -> dict[str, object]:
+    """The finished task's JSON body, read in pieces and refused past `settings.DOCLING_MAX_RESULT_MB`.
+
+    A result that carries pictures is large, so it is never held whole while it is
+    still arriving: it goes to a spooled file, the length is checked as it comes and
+    again against what the server announced, and it is parsed only once it is all
+    there and within bounds.
+    """
+    try:
+        async with client.stream(
+            "GET",
+            f"{target.base_url}/v1/result/{task_id}",
+            headers=_headers(target),
+            timeout=TRANSFER_TIMEOUT_SECONDS,
+        ) as response:
+            _check_status(response.status_code, target)
+            if response.status_code == 404:
+                raise DoclingTaskGone
+            limit = settings.DOCLING_MAX_RESULT_MB * 1024 * 1024
+            declared = response.headers.get("content-length", "")
+            if declared.isdigit() and int(declared) > limit:
+                raise _too_large()
+            with tempfile.SpooledTemporaryFile(max_size=_SPOOL_BYTES) as spool:
+                size = 0
+                async for chunk in response.aiter_bytes():
+                    size += len(chunk)
+                    if size > limit:
+                        raise _too_large()
+                    spool.write(chunk)
+                spool.seek(0)
+                try:
+                    body = json.load(spool)
+                except ValueError:
+                    body = None
+    except httpx.HTTPError as exc:
+        raise _unavailable(type(exc).__name__.lower(), "Docling could not be reached.") from None
+    if not isinstance(body, dict):
+        raise _unavailable("bad_body", "Docling answered with something unreadable.")
+    return body
+
+
+def _too_large() -> DoclingRefused:
+    return _refused(
+        "too_large",
+        "Docling's result is larger than this deployment accepts "
+        f"(DOCLING_MAX_RESULT_MB = {settings.DOCLING_MAX_RESULT_MB}). Turn image description "
+        "off for this collection, or ask the operator to raise the setting.",
     )
-    if response.status_code == 404:
-        raise DoclingTaskGone
-    body = _json(response)
+
+
+@dataclass
+class _Candidate:
+    """A picture of the result that a markdown reference may name, not yet decoded."""
+
+    payload: str
+    mime: str
+    bbox: tuple[float, float, float, float] | None
+    page: int
+
+
+def _candidates(json_content: object) -> dict[str, list[_Candidate]]:
+    """The pictures that carry their image inline, by the data URI a reference repeats.
+
+    Counted and sized here, before anything is decoded: a result with more pictures
+    than `DOCLING_MAX_PICTURES`, or one that would decode past
+    `DOCLING_MAX_IMAGE_BYTES`, is refused whole.
+    """
+    if not isinstance(json_content, dict):
+        return {}
+    sizes = _page_sizes(json_content)
+    by_uri: dict[str, list[_Candidate]] = {}
+    count = 0
+    for item in _list(json_content.get("pictures")):
+        image = item.get("image") if isinstance(item, dict) else None
+        uri = image.get("uri") if isinstance(image, dict) else None
+        if not isinstance(image, dict) or not isinstance(uri, str) or not uri.startswith("data:"):
+            continue
+        head, _, payload = uri.partition(",")
+        named = _DATA_URI_HEAD.fullmatch(head)
+        if named is None:
+            continue
+        count += 1
+        if count > DOCLING_MAX_PICTURES:
+            raise _refused(
+                "too_many_pictures",
+                "Docling found more pictures than this deployment describes.",
+            )
+        if len(payload.rstrip("=")) * 3 // 4 > DOCLING_MAX_IMAGE_BYTES:
+            raise _refused(
+                "picture_too_large",
+                "A picture in Docling's result is larger than this deployment accepts.",
+            )
+        mime = image.get("mimetype")
+        page, box = _placement(item, sizes)
+        by_uri.setdefault(uri, []).append(
+            _Candidate(payload, mime if isinstance(mime, str) else named.group(1), box, page)
+        )
+    return by_uri
+
+
+def _number(value: object) -> float | None:
+    """`value` as a float if it is a real number (a JSON boolean is not one)."""
+    if isinstance(value, bool) or not isinstance(value, int | float):
+        return None
+    return float(value)
+
+
+def _placement(
+    item: object, sizes: dict[int, tuple[float, float]]
+) -> tuple[int, tuple[float, float, float, float] | None]:
+    """The page a picture is on and its box from the page's top left, in points.
+
+    A document with no pages of its own (Word, HTML, a sheet) gives no provenance:
+    that is page 1 and no box.
+    """
+    provenance = _list(item.get("prov")) if isinstance(item, dict) else []
+    first = provenance[0] if provenance and isinstance(provenance[0], dict) else {}
+    page = _number(first.get("page_no"))
+    number = int(page) if page is not None else 1
+    box = first.get("bbox")
+    if not isinstance(box, dict):
+        return number, None
+    left, top, right, bottom = (_number(box.get(name)) for name in ("l", "t", "r", "b"))
+    if left is None or top is None or right is None or bottom is None:
+        return number, None
+    if box.get("coord_origin") == "BOTTOMLEFT":
+        if number not in sizes:
+            return number, None
+        height = sizes[number][1]
+        top, bottom = height - top, height - bottom
+    return number, (min(left, right), min(top, bottom), max(left, right), max(top, bottom))
+
+
+def _page_sizes(json_content: dict[str, object]) -> dict[int, tuple[float, float]]:
+    """Each page's width and height in points, by page number."""
+    pages = json_content.get("pages")
+    sizes: dict[int, tuple[float, float]] = {}
+    for key, page in pages.items() if isinstance(pages, dict) else []:
+        size = page.get("size") if isinstance(page, dict) else None
+        if not isinstance(size, dict):
+            continue
+        width, height = _number(size.get("width")), _number(size.get("height"))
+        if key.isdigit() and width is not None and height is not None:
+            sizes[int(key)] = (width, height)
+    return sizes
+
+
+def _with_tokens(markdown: str, json_content: object) -> tuple[str, dict[str, DocumentImage]]:
+    """The markdown with every inline picture swapped for a token, and the pictures by token id.
+
+    A reference repeats its picture's data URI exactly, so it is matched by that and
+    not by position. A picture is decoded only when a reference names it; one the
+    markdown does not show (a header logo on a furniture layer) is left out. A
+    reference nothing matches, or whose data is not base64, keeps its alt text and
+    never its data.
+    """
+    candidates = _candidates(json_content)
+    taken: dict[str, DocumentImage] = {}
+
+    def resolve(match: re.Match[str]) -> str | None:
+        queue = candidates.get(match.group(2))
+        if not queue:
+            return None
+        candidate = queue.pop(0)
+        try:
+            data = base64.b64decode(candidate.payload, validate=True)
+        except binascii.Error, ValueError:
+            return None
+        image = DocumentImage(
+            page_num=candidate.page,
+            image_bytes=data,
+            mime_type=candidate.mime,
+            bbox=candidate.bbox,
+        )
+        taken[image.image_id] = image
+        return picture_token(image.image_id)
+
+    return place_refs(markdown, _IMAGE_REF, resolve), taken
+
+
+async def fetch_pages(
+    client: httpx.AsyncClient, target: DoclingTarget, task_id: str, *, pictures: bool = False
+) -> list[DoclingPage]:
+    """The pages that have anything to index.
+
+    Args:
+        client: The HTTP client.
+        target: Where Docling is.
+        task_id: The finished task.
+        pictures: The result carries its pictures inline (it was asked for with
+            `DoclingOptions.pictures`): each becomes a token in the markdown and a
+            picture on its page.
+
+    Raises:
+        DoclingRefused: The conversion failed or was partial, the result is too large
+            or holds too many or too large pictures, or no page has anything to index.
+        DoclingUnavailable: The answer could not be read; the queue retries.
+        DoclingTaskGone: Docling no longer knows the task.
+    """
+    body = await _read_result(client, target, task_id)
     status = body.get("status")
     errors = [e for e in _list(body.get("errors")) if isinstance(e, dict)]
     if status == "partial_success":
@@ -373,8 +603,12 @@ async def fetch_pages(
     markdown = document.get("md_content")
     if not isinstance(markdown, str):
         raise _unavailable("no_markdown", "Docling answered without any text.")
+    json_content = document.get("json_content")
+    placed: dict[str, DocumentImage] = {}
+    if pictures:
+        markdown, placed = _with_tokens(markdown, json_content)
     parts = markdown.split(PAGE_BREAK)
-    numbers = _page_numbers(document.get("json_content"))
+    numbers = _page_numbers(json_content)
     if not numbers:
         pages = [(1, markdown)]
     elif len(parts) == len(numbers):
@@ -384,8 +618,17 @@ async def fetch_pages(
             "page_mismatch",
             f"Docling returned {len(parts)} blocks of text for {len(numbers)} pages.",
         )
-    cleaned = [(n, text.replace(IMAGE_PLACEHOLDER, "")) for n, text in pages]
-    readable = [(n, text) for n, text in cleaned if has_indexable_text(text)]
+    sizes = _page_sizes(json_content) if pictures and isinstance(json_content, dict) else {}
+    readable = [
+        DoclingPage(
+            number,
+            text,
+            held := [image for name, image in placed.items() if picture_token(name) in text],
+            sizes.get(number) if held else None,
+        )
+        for number, raw in pages
+        if has_indexable_text(text := raw.replace(IMAGE_PLACEHOLDER, ""))
+    ]
     if not readable:
         # Raised here, as our own refusal, rather than left to `process_file`'s
         # generic no-text error: that one is a bare ValueError, which the queue
@@ -522,7 +765,9 @@ class DoclingParser(BaseDocumentParser):
                     budget_seconds=wait,
                     resumable=store is not None,
                 )
-                pages = await fetch_pages(client, self.target, task_id)
+                pages = await fetch_pages(
+                    client, self.target, task_id, pictures=self.options.pictures
+                )
             except DoclingTaskGone:
                 task_id = None
                 continue
@@ -533,6 +778,15 @@ class DoclingParser(BaseDocumentParser):
             if store:
                 await store.clear()
             return Document(
-                pages=[DocumentPage(page_num=n, content=text) for n, text in pages], metadata=meta
+                pages=[
+                    DocumentPage(
+                        page_num=p.number,
+                        content=p.markdown,
+                        images=p.pictures,
+                        page_size=p.page_size,
+                    )
+                    for p in pages
+                ],
+                metadata=meta,
             )
         raise _unavailable("task_gone", "Docling lost the task twice; it will be retried.")

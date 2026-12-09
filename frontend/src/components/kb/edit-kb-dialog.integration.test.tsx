@@ -4,13 +4,18 @@ import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { EmbeddingDialog } from "./embedding-dialog";
+import { EditKBDialog } from "./edit-kb-dialog";
 import { apiClient } from "@/lib/api-client";
 import { ApiError } from "@/lib/api-error";
+import { DEFAULT_INGESTION_CONFIG } from "@/lib/ingestion-config";
 import type { KnowledgeBase } from "@/types";
 
 /**
- * Moving an existing collection's embeddings to another provider.
+ * Editing a knowledge base: its name, who can search it, where its embeddings
+ * are served from and how its documents are parsed, saved in one request.
+ *
+ * Most of this is the embeddings section, moved here from the dialog that used
+ * to hold it alone: moving an existing collection's embeddings to another provider.
  *
  * The model is the thing that cannot move - the vector column was created at its
  * width and every stored vector is in its space - and before this the provider
@@ -78,6 +83,9 @@ const MODELS = {
 const KB = {
   id: "kb-1",
   name: "Handbook",
+  description: "Everything HR keeps",
+  scope: "org",
+  ingestion_config: DEFAULT_INGESTION_CONFIG,
   embedding_model: "text-embedding-3-small",
   embedding_dim: 1536,
   embedding_provider: "openrouter",
@@ -122,7 +130,7 @@ async function testThenSave() {
 }
 
 function show(kb: KnowledgeBase = KB) {
-  render(<EmbeddingDialog open onOpenChange={vi.fn()} kb={kb} onSave={save} />, { wrapper });
+  render(<EditKBDialog onOpenChange={vi.fn()} kb={kb} onSave={save} />, { wrapper });
 }
 
 beforeEach(() => {
@@ -218,12 +226,6 @@ describe("what this dialog will and will not change", () => {
     expect(screen.queryByLabelText("Model")).toBeNull();
   });
 
-  it("says the index survives the move, because that is the question", async () => {
-    show();
-
-    expect(await screen.findByText(/nothing already indexed changes/)).toBeInTheDocument();
-  });
-
   it("offers only providers that serve this model at this width", async () => {
     show();
     await userEvent.click(await screen.findByLabelText("Embedding provider"));
@@ -288,6 +290,24 @@ describe("what this dialog will and will not change", () => {
       embedding_secret_id: "s-1",
       probe_token: "tok",
     });
+  });
+
+  it("renames an imported Docling snapshot that has no parser connection yet", async () => {
+    show({
+      ...KB,
+      ingestion_config: {
+        ...DEFAULT_INGESTION_CONFIG,
+        pdf_parser: "docling",
+        docling_connection_id: null,
+      },
+    } as KnowledgeBase);
+    const name = await screen.findByLabelText(/^Name/);
+
+    await userEvent.clear(name);
+    await userEvent.type(name, "Handbook 2027");
+    await userEvent.click(screen.getByRole("button", { name: "Save" }));
+
+    await waitFor(() => expect(save).toHaveBeenCalledWith({ name: "Handbook 2027" }));
   });
 
   it("saves nothing while nothing has moved", async () => {
@@ -471,7 +491,6 @@ describe("testing a move against the stored chunks", () => {
 
   it("says a custom model is tested rather than fixed", async () => {
     show();
-    expect(await screen.findByText(/Model, fixed by the vectors already stored/)).toBeVisible();
     await userEvent.click(await screen.findByLabelText("Embedding provider"));
     await userEvent.click(
       await screen.findByRole("option", { name: /Custom \(OpenAI-compatible\)/ }),
@@ -510,10 +529,9 @@ describe("testing a move against the stored chunks", () => {
   });
 
   it("keeps the draft and its passing test when the ingest poll refreshes the row", async () => {
-    const { rerender } = render(
-      <EmbeddingDialog open onOpenChange={vi.fn()} kb={KB} onSave={save} />,
-      { wrapper },
-    );
+    const { rerender } = render(<EditKBDialog onOpenChange={vi.fn()} kb={KB} onSave={save} />, {
+      wrapper,
+    });
     await userEvent.click(await screen.findByLabelText("Embedding provider"));
     await userEvent.click(await screen.findByRole("option", { name: "OpenAI" }));
     await userEvent.click(await screen.findByRole("button", { name: "Test" }));
@@ -521,8 +539,7 @@ describe("testing a move against the stored chunks", () => {
 
     // A poll answers with a new row object; only the counts moved.
     rerender(
-      <EmbeddingDialog
-        open
+      <EditKBDialog
         onOpenChange={vi.fn()}
         kb={{ ...KB, document_count: KB.document_count + 1 }}
         onSave={save}
@@ -635,4 +652,127 @@ it("keeps app collection moves on deployment-owned embedding connections", async
   expect(await screen.findByRole("option", { name: /Shared server/ })).toBeVisible();
   expect(screen.queryByRole("option", { name: /Organization server/ })).toBeNull();
   expect(screen.queryByRole("button", { name: "Add server" })).toBeNull();
+});
+
+describe("the rest of the knowledge base", () => {
+  it("saves a rename, a new description and parsing settings in one request", async () => {
+    show();
+    const name = await screen.findByLabelText(/^Name/);
+    await userEvent.clear(name);
+    await userEvent.type(name, "Handbook 2027");
+    await userEvent.click(screen.getByRole("button", { name: /More options/ }));
+    const description = screen.getByLabelText(/Description/);
+    await userEvent.clear(description);
+    await userEvent.type(description, "Policies");
+    await userEvent.click(screen.getByRole("radio", { name: /LiteParse/ }));
+    await userEvent.click(screen.getByRole("button", { name: "Save" }));
+
+    await waitFor(() => expect(save).toHaveBeenCalledTimes(1));
+    expect(save.mock.calls[0]?.[0]).toEqual({
+      name: "Handbook 2027",
+      description: "Policies",
+      ingestion_config: expect.objectContaining({ pdf_parser: "liteparse" }),
+    });
+  });
+
+  it("saves a rename while the stored endpoint no longer serves the model", async () => {
+    // The model left the provider's live catalog after the collection was made;
+    // nothing about the embeddings moves, so a rename must not wait on it.
+    mayManage = true;
+    endpointModels = {
+      provider: "openrouter",
+      models: [{ model: "mistralai/mistral-embed-2312", dim: 1024 }],
+      source: "live",
+    };
+    show({
+      ...KB,
+      embedding_provider: "openrouter",
+      embedding_secret_id: "openrouter-key",
+      embedding_base_url: "https://eu.openrouter.ai/api/v1",
+    });
+    await waitFor(() =>
+      expect(
+        vi
+          .mocked(apiClient.get)
+          .mock.calls.some(([path]) => String(path).startsWith("/rag/embedding-models/openrouter")),
+      ).toBe(true),
+    );
+    const name = await screen.findByLabelText(/^Name/);
+    await userEvent.clear(name);
+    await userEvent.type(name, "Handbook 2027");
+    await userEvent.click(screen.getByRole("button", { name: "Save" }));
+
+    await waitFor(() => expect(save).toHaveBeenCalledWith({ name: "Handbook 2027" }));
+  });
+
+  it("sends only what was edited when the row changes while the dialog is open", async () => {
+    const { rerender } = render(<EditKBDialog onOpenChange={vi.fn()} kb={KB} onSave={save} />, {
+      wrapper,
+    });
+    await userEvent.click(await screen.findByRole("button", { name: /More options/ }));
+    const description = screen.getByLabelText(/Description/);
+    await userEvent.clear(description);
+    await userEvent.type(description, "Policies");
+
+    // Somebody else renamed it; a refetch brings the new row in.
+    rerender(
+      <EditKBDialog
+        onOpenChange={vi.fn()}
+        kb={{ ...KB, name: "Renamed elsewhere" }}
+        onSave={save}
+      />,
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Save" }));
+
+    await waitFor(() => expect(save).toHaveBeenCalledWith({ description: "Policies" }));
+  });
+
+  it("holds Save while the name is blank", async () => {
+    show();
+    await userEvent.clear(await screen.findByLabelText(/^Name/));
+
+    expect(screen.getByRole("button", { name: "Save" })).toBeDisabled();
+  });
+
+  it("shows who can search it without offering to change it", async () => {
+    show();
+
+    expect(await screen.findByText("Organization")).toBeVisible();
+    expect(screen.queryByRole("radio", { name: /Only me/ })).toBeNull();
+  });
+
+  it("carries a rename with a tested provider move", async () => {
+    show();
+    const name = await screen.findByLabelText(/^Name/);
+    await userEvent.type(name, " v2");
+    await userEvent.click(screen.getByLabelText("Embedding provider"));
+    await userEvent.click(await screen.findByRole("option", { name: "OpenAI" }));
+    expect(screen.getByRole("button", { name: "Save" })).toBeDisabled();
+    await testThenSave();
+
+    await waitFor(() =>
+      expect(save).toHaveBeenCalledWith({
+        name: "Handbook v2",
+        embedding_provider: "openai",
+        probe_token: "tok",
+      }),
+    );
+  });
+
+  it("puts a refused name under the name", async () => {
+    save.mockRejectedValue(
+      new ApiError(422, "Name is too long", {
+        error: {
+          code: "VALIDATION_ERROR",
+          message: "Name is too long",
+          details: { fields: [{ field: "name", message: "Name is too long" }] },
+        },
+      }),
+    );
+    show();
+    await userEvent.type(await screen.findByLabelText(/^Name/), "!");
+    await userEvent.click(screen.getByRole("button", { name: "Save" }));
+
+    expect(await screen.findByText("Name is too long")).toBeVisible();
+  });
 });

@@ -17,6 +17,8 @@ from app.db.models.chat_file import ChatFile
 from app.db.models.message_rating import MessageRating
 from app.db.models.rag_document import RAGDocument
 from app.db.models.rag_document_claim import RAGDocumentClaim
+from app.db.models.rag_document_picture import RAGDocumentPicture
+from app.db.models.rag_image_description import RAGImageDescription
 from app.db.models.sync_log import SyncLog
 from app.db.models.sync_source import SyncSource
 from app.db.models.conversation_favourite import ConversationFavourite
@@ -308,6 +310,8 @@ __all__ = [
     "MessageRating",
     "RAGDocument",
     "RAGDocumentClaim",
+    "RAGDocumentPicture",
+    "RAGImageDescription",
     "SyncLog",
     "SyncSource",
     "AgentPin",

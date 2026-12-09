@@ -1918,7 +1918,7 @@ class TestHowACollectionReadsItsDocuments:
         """
         tenant = await _tenant(db, name="Modelless")
 
-        with pytest.raises(NotFoundError):
+        with pytest.raises(BadRequestError, match="no model chosen"):
             await _collection_with(
                 db,
                 tenant,
@@ -2264,6 +2264,7 @@ class TestWhatACollectionReportsItHolds:
             vector_document_id=doc.vector_document_id,
             chunk_count=4,
             replaced_document_id=None,
+            warnings=None,
             attempt=1,
         )
 
@@ -2296,6 +2297,7 @@ class TestWhatACollectionReportsItHolds:
             vector_document_id=doc.vector_document_id,
             chunk_count=4,
             replaced_document_id=None,
+            warnings=None,
             attempt=1,
         )
 
@@ -2330,6 +2332,7 @@ class TestWhatACollectionReportsItHolds:
             vector_document_id=doc.vector_document_id,
             chunk_count=4,
             replaced_document_id=None,
+            warnings=None,
             attempt=1,
         )
 
@@ -2423,6 +2426,7 @@ class TestWhatACollectionReportsItHolds:
             vector_document_id=second.vector_document_id,
             chunk_count=12,
             replaced_document_id=first.vector_document_id,
+            warnings=None,
             attempt=1,
         )
 
@@ -2767,7 +2771,9 @@ class TestRenamingAToolOnAPublishedAgent:
         _, published, _ = await registry.get_runnable_spec(tenant.ctx, agent.id)
 
         assert published.capabilities[0].tool_approval == {}
-        assert approval_required_tools(published) == frozenset({"search_refund_policy"})
+        assert approval_required_tools(published) == frozenset(
+            {"search_refund_policy", "view_picture"}
+        )
 
 
 class TestManagingTheOrganizationsMcpServers:

@@ -78,8 +78,9 @@ and hash:
 office formats where LibreOffice is installed, and `pymupdf`, which reads PDFs
 and `.docx` and is faster. A `.docx` is read by the chosen engine, not by a
 separate built-in reader. `chunk_size`, `chunk_overlap` and `chunking_strategy` shape the
-prepared chunks; the strategies are `recursive`, `fixed` and `markdown`, and a
-fourth spelling is refused rather than quietly treated as `recursive`.
+prepared chunks; the strategies are `recursive`, `fixed`, `markdown` and
+`structured`, and any other spelling is refused rather than quietly treated as
+`recursive`.
 
 `chunk_overlap` has to be **smaller** than `chunk_size`. Equal is refused, and
 not for tidiness: the splitter accepts it and then advances by about one

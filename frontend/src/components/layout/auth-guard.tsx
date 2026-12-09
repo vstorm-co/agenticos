@@ -16,7 +16,18 @@ import { ErrorState } from "@/components/states";
 import { Spinner } from "@/components/ui";
 import { useTranslations } from "next-intl";
 
-export function AuthGuard({ children }: { children: React.ReactNode }) {
+export function AuthGuard({
+  children,
+  pending,
+}: {
+  children: React.ReactNode;
+  /**
+   * Drawn while the session is checked, in place of the spinner: a page with
+   * a loading view of its own shape keeps it on screen from the first paint
+   * instead of swapping a spinner for it a moment later.
+   */
+  pending?: React.ReactNode;
+}) {
   const t = useTranslations("layout");
   const auth = useTranslations("auth");
   const invitationFailure = useTranslations("invitations.failure");
@@ -163,6 +174,7 @@ export function AuthGuard({ children }: { children: React.ReactNode }) {
     (!isAuthenticated && !hasOfflineView && !unavailable && !unstagedToken && !refusedLink) ||
     (checking && needsProof)
   ) {
+    if (pending !== undefined && !needsProof) return pending;
     return (
       <div className="flex h-dvh items-center justify-center" role="status" aria-live="polite">
         <Spinner className="text-muted-foreground h-6 w-6" />

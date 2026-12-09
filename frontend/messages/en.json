@@ -2397,7 +2397,10 @@
       "passingTheTurn": "Passing the turn",
       "passedTheTurn": "Passed the turn",
       "presentingFile": "Showing file…",
-      "presentedFile": "File shown"
+      "presentedFile": "File shown",
+      "openingPicture": "Opening a picture",
+      "documentPicture": "Document picture",
+      "documentPictureFrom": "{document}, page {page}"
     },
     "turnWasStopped": "stopped",
     "unfavourite": "Remove from favourites",
@@ -4638,7 +4641,6 @@
     "cancel": "Cancel",
     "cancel2": "Cancel",
     "cancel3": "Cancel",
-    "changeProvider": "Change provider",
     "characterCount": "{count, plural, =1 {1 character} other {# characters}}",
     "characters": "Characters",
     "charactersEachPieceRepeats": "Characters each piece repeats from the one before it, so a sentence split across a boundary is still findable.",
@@ -4652,18 +4654,17 @@
     "chunkingMarkdownHint": "Split on headings, so a chunk stays inside one section.",
     "chunkingRecursive": "Recursive",
     "chunkingRecursiveHint": "Split on paragraphs, then sentences, then words - whatever fits.",
-    "chunkingSummary": "{size, plural, =1 {1 character} other {# characters}}, {overlap, number} overlapping · {strategy}",
+    "chunkingStructured": "By document structure",
+    "chunkingStructuredHint": "Keeps headings, tables, lists and code whole, and splits a long one along its rows, items or lines.",
     "chunks": "Chunks",
     "create": "Create",
     "createKnowledgeBase": "Create knowledge base",
     "creating": "Creating...",
     "chooseKey": "Choose a key",
     "describeImages": "Describe images",
-    "describedByModelIndexed": "Described by a model and indexed",
     "descriptionOptional": "Description (optional)",
     "dimensions": "{count, plural, =1 {1 dimension} other {# dimensions}}",
     "edit": "Edit",
-    "embeddingDimensions": "· {count, plural, =1 {1 dimension} other {# dimensions}}",
     "embeddingProvider": "Embedding provider",
     "embeddings": "Embeddings",
     "embeddingsKeyName": "{provider} (embeddings)",
@@ -4680,15 +4681,10 @@
     "formatTextHint": "Keeps the page's spatial grid, so a table stays aligned but carries no structure.",
     "frozenAtCreationCollection": "Frozen at creation: the collection's vectors are produced by this model and cannot be re-indexed under another one later. The key decides whose account pays for embedding.",
     "howDocumentsAreParsed": "How documents are parsed",
-    "howDocumentsAreRead": "How documents are read",
     "howFinelyPageRendered": "How finely a page is rendered before OCR reads it. Higher recovers faint scans and costs time.",
     "howHardModelThinks": "How hard the model thinks before describing an image. A level a provider does not have maps to its closest one.",
     "howLongLiteparseMay": "How long LiteParse may spend on one document before it is abandoned.",
     "howVariedEachDescription": "How varied each description is. Left alone the parameter is not sent at all, which is not the same as sending zero - reasoning models reject it outright.",
-    "images": "Images",
-    "ingestionRecordedNote": "What this collection was indexed with, recorded when it was created. It cannot be changed - vectors written by two different models are not comparable, so a collection that needs another one is a new collection.",
-    "ingestionSettings": "Ingestion settings",
-    "ingestionSettingsDescription": "How documents added to <mono>{name}</mono> are read from here on. Nothing already indexed is re-parsed.",
     "integrationAddedTo": "Added to {name}",
     "integrationRemoved": "Integration removed",
     "integrationSaved": "Integration saved - use it in a knowledge base to start syncing",
@@ -4714,8 +4710,6 @@
     "name": "Name",
     "nameCopy": "Name for the copy",
     "noParsedContentShow": "No parsed content to show",
-    "notDescribedPictureTable": "Not described - a picture of a table is not searchable",
-    "notRead": "Not read",
     "notRequested": "Not requested",
     "applyUploadSettings": "Apply",
     "nothingHereYetAdd": "Nothing here yet. Add one to connect a source before you know which knowledge bases will need it.",
@@ -4757,8 +4751,6 @@
     "problemWholeBetween": "A whole number between {min} and {max}.",
     "productDocs": "Product docs",
     "prompt": "Prompt",
-    "providerMoveKeepsTheIndex": "A move is tested against chunks already stored: if the new provider returns the same vectors, nothing already indexed changes - the next request just goes to the new provider.",
-    "readAsImages": "Read as images",
     "readScannedPages": "Read scanned pages (OCR)",
     "reasoning": "Reasoning",
     "remove": "Remove",
@@ -4771,10 +4763,8 @@
     "reusableIntegrations": "Integrations",
     "save": "Save",
     "saving": "Saving…",
-    "scannedPages": "Scanned pages",
     "selectKnowledgeBase": "Select a knowledge base…",
     "sendPicturesInsideDocument": "Send the pictures inside a document to a model and index what it says about them. Needs a model profile with a working key, which is checked when this is saved.",
-    "servedBy": "served by {provider}",
     "strategy": "Strategy",
     "temperature": "Temperature",
     "tierAgentic": "Agentic",
@@ -4823,7 +4813,10 @@
     "builtInTesseract": "Built-in Tesseract",
     "createKbDescription": "Agents search it once it is added to them or picked in chat.",
     "whoCanSearchIt": "Who can search it",
-    "parsingDetails": "Chunking, OCR and images",
+    "parsingDetails": "Chunking and parsing details",
+    "readByModel": "Read by a model",
+    "readByModelHint": "Pictures and scanned pages are sent to this model. Each one is a model call, billed to the model's key.",
+    "modelSettings": "Model settings",
     "moreOptions": "More options",
     "citedFileGone": "This file is no longer in its knowledge base - it was deleted or replaced after it was cited.",
     "embeddingEndpoint": "Endpoint",
@@ -4898,10 +4891,79 @@
     "blockedRunTest": "Run the test first; saving unlocks once it passes.",
     "deploymentWideCollection": "Every organization (deployment-wide)",
     "deploymentWideCollectionHint": "Belongs to the deployment, not to an organization: every organization can search it. It can only use deployment-wide connections and keyless providers, and no Vault keys.",
-    "editDetails": "Edit details",
     "editDetailsBody": "Rename the knowledge base or change its description. Nothing already indexed changes.",
     "endpointPrice": "Price (USD per 1M tokens)",
-    "endpointPriceHint": "What this endpoint charges for the model, if nobody publishes a price for it - a self-hosted model, or a gateway's own name. 0 if it is free. Without a price, an organization with a monthly dollar budget cannot embed through a model with no published price."
+    "endpointPriceHint": "What this endpoint charges for the model, if nobody publishes a price for it - a self-hosted model, or a gateway's own name. 0 if it is free. Without a price, an organization with a monthly dollar budget cannot embed through a model with no published price.",
+    "pymupdfOutputFormat": "Output format",
+    "pymupdfFormatMarkdown": "Markdown",
+    "pymupdfFormatMarkdownHint": "Tables, and text that cannot be misread as formatting.",
+    "pymupdfFormatText": "Plain text",
+    "pymupdfFormatTextHint": "Text only, as earlier versions produced it. For simple documents.",
+    "pymupdfRemoveHeadersFooters": "Remove headers and footers",
+    "pymupdfRemoveHeadersFootersHint": "Drops text repeated at the top or bottom of most pages, page numbers included.",
+    "minimumPictureSize": "Minimum picture size",
+    "minimumPictureSizeHint": "Pictures smaller than this share of the page are not described. Large pictures are described even when nearly empty, such as backgrounds, which costs model calls.",
+    "minimumPictureSizeUnit": "% of the page",
+    "problemPercentBetween": "A number between {min} and {max}.",
+    "imageSizePreviewTitle": "An A4 page with familiar pictures drawn to scale",
+    "imageSizeEveryKept": "every picture is described",
+    "imageSizeAbout": "about {cm} × {cm} cm on A4 ({pt} pt)",
+    "imageSizeKept": "described",
+    "imageSizeSkipped": "skipped",
+    "imageSizeItem_bullet": "Bullet ({width} × {height} pt)",
+    "imageSizeItem_icon": "Icon ({width} × {height} pt)",
+    "imageSizeItem_warning": "Warning sign ({width} × {height} pt)",
+    "imageSizeItem_photo": "Photo ({width} × {height} pt)",
+    "previewTitle": "Add documents to {name}",
+    "previewDescription": "The files are stored but not searchable yet. Parse them to see how each one reads and splits into chunks, then index them.",
+    "previewFiles": "Files in this upload",
+    "previewOriginal": "Original",
+    "previewParsedTitle": "Parsed and chunked",
+    "previewUploading": "Uploading…",
+    "previewUploadFailed": "Upload failed",
+    "previewNotParsed": "Not parsed yet",
+    "previewNotParsedHint": "Parse the file to see the text and chunks the index would get.",
+    "previewParsing": "Parsing…",
+    "previewParsingHint": "Large PDFs, OCR and picture descriptions can take a few minutes.",
+    "previewParseFailed": "Parse failed",
+    "previewParse": "Parse",
+    "previewParseAgain": "Parse again",
+    "previewParseAll": "Parse all",
+    "previewIndex": "{count, plural, =1 {Index 1 file} other {Index # files}}",
+    "previewIndexQueued": "{count, plural, =1 {Indexing 1 file} other {Indexing # files}}",
+    "previewCloseHint": "Closing keeps the files stored. You can index them later from the document list.",
+    "previewPageImage": "Page {number} of the original",
+    "previewPicture_described": "Described by the model",
+    "previewPicture_failed": "The model could not describe it",
+    "previewPicture_too_small": "Too small to describe",
+    "previewDescribedByModel": "Described by a model",
+    "previewDescribedBy": "Described by {model}",
+    "previewUnreadPictures": "Pictures not read",
+    "previewPicturesOff": "Pictures in this file are not read: describing pictures is off for this knowledge base. Turn it on in the settings, then parse again.",
+    "previewOpenSettings": "Open settings",
+    "previewPicturesDescribedBy": "Pictures described: {described} of {total}, by {model}",
+    "previewPicturesDescribed": "Pictures described: {described} of {total}",
+    "documentSideBySide": "Original and parsed",
+    "previewPageOf": "page {page} / {total}",
+    "previewPicturePending": "Picture {number} · described when indexed",
+    "previewPicturesWaiting": "{count, plural, =1 {1 picture waits for indexing} other {# pictures wait for indexing}}",
+    "previewPicturesWaitingHint": "A model describes them when you index. Parsing sends nothing to a model.",
+    "previewPicturesWaitingHintBy": "{model} describes them when you index. Parsing sends nothing to a model.",
+    "previewTooSmall": "{count} too small",
+    "previewPicturesSkipped_too_small": "{count, plural, =1 {1 picture skipped, too small} other {# pictures skipped, too small}}",
+    "previewPicturesSkipped_failed": "{count, plural, =1 {1 picture the model could not describe} other {# pictures the model could not describe}}",
+    "previewPicture_pending": "Described when the document is indexed",
+    "previewScanPending": "Scanned page, read when the document is indexed",
+    "previewScansPending": "Scanned pages: {count}. A model reads them when the document is indexed.",
+    "previewScansPendingBy": "Scanned pages: {count}. {model} reads them when the document is indexed.",
+    "previewNoPictures": "Describing pictures is on. The parser found no pictures in this file.",
+    "previewClose": "Close",
+    "previewRemove": "Remove {name}",
+    "chunkNumber": "Chunk {number}",
+    "editKnowledgeBase": "Edit knowledge base",
+    "whoCanSearchItLocked": "Set when the knowledge base was created. Use Share to give people or groups access.",
+    "parsingAppliesFromNow": "Applies to documents added from now on. Nothing already indexed is parsed again.",
+    "previewStoredPicture": "The picture this describes"
   },
   "knowledgeBases": {
     "active": "Active",
@@ -4909,7 +4971,6 @@
     "deleted": "Knowledge base deleted",
     "description": "Manage your document collections used for AI retrieval.",
     "documentRemoved": "Document removed",
-    "embeddingsSaved": "Embedding provider updated",
     "failedCloneIntegration": "Failed to clone integration",
     "failedDelete": "Failed to delete knowledge base",
     "failedDeleteDocument": "Failed to delete document",
@@ -4919,7 +4980,6 @@
     "failedTriggerSync": "Failed to trigger sync",
     "failedUpdate": "Failed to update knowledge base",
     "inactive": "Inactive",
-    "ingestionSaved": "Ingestion settings saved",
     "integrationCloned": "Integration cloned to this knowledge base",
     "namePlaceholder": "Product docs",
     "scopeApp": "App-wide",
@@ -5979,8 +6039,8 @@
         "body": "The collection's name, scope and controls sit up top - refresh it, drop in files, change how they're read, or remove it."
       },
       "kb-ingestion": {
-        "title": "How documents are read",
-        "body": "The parser, chunking and embedding model behind this collection - what turns your files into something searchable. Change it, and new uploads follow the new settings."
+        "title": "Edit the knowledge base",
+        "body": "Its name, the embedding provider, key and address, and how documents are parsed. The model stays as created; parsing changes apply to new uploads."
       },
       "kb-sync": {
         "title": "Keep it in step",
@@ -8513,7 +8573,6 @@
       "filedUnder": "Filed under {unit}",
       "filedUnderNext": "The next files you add are filed under <strong>{unit}</strong>.",
       "groupRelatedDocumentsInto": "Documents an agent answers from. Create a base, upload files into it, then add it to an agent - from the base's page or in the agent's Builder.",
-      "howDocumentsAreRead": "How documents are read",
       "images": "+ images",
       "imagesDescribedBy": "Images described by {model}",
       "integrations": "Integrations",
@@ -8585,7 +8644,6 @@
       "uploadOptions": "Upload options",
       "uploadWithDifferentSettings": "Upload with different settings…",
       "retryDocumentHint": "Retries with the current knowledge-base settings and pending upload changes. Provider costs may apply.",
-      "editDetails": "Edit details",
       "credentialRefused": "The credential ··{hint} was refused on {date}. Fix it in the Vault.",
       "credentialRefusedNoHint": "The credential was refused on {date}. Fix it in the Vault.",
       "credentialRefusedVault": "Open the Vault"
@@ -10031,6 +10089,7 @@
     "cancelled": "Cancelled",
     "done": "Done",
     "error": "Failed",
+    "picturesNotDescribed": "Pictures not described: {failed} of {total}",
     "processing": "Processing",
     "running": "Running",
     "stored": "Stored · not indexed"
@@ -20532,13 +20591,8 @@
     "organizations": "Your organizations",
     "agent": "Who answers",
     "tryExample": "Try this task",
-    "exampleHint": "These are fictional materials. Edit them if you like, then run the task.",
-    "demoHint": "This is a recorded demonstration. Connecting AI lets you run it on your own material.",
     "material": "Material and question",
-    "recordedExample": "Recorded example result",
-    "demoNotRun": "This example was written in advance. No AI was called, your edits have not been processed, and no successful run has been recorded.",
     "run": "Run this task",
-    "runNotice": "Running sends this material to the model configured for the selected agent and may incur provider charges. It uses the organization's agent and spending limits.",
     "back": "Back to getting started",
     "connectTitle": "Connect AI and prepare your first task",
     "connectHint": "Choose a shared chat model or add an available provider. A consumer subscription does not automatically include API usage. Your provider sets the price.",
@@ -20731,9 +20785,7 @@
     },
     "preferences": {
       "languageTitle": "Which language feels natural?",
-      "languageHint": "Choose the language for your workspace. You can change it anytime.",
       "appearanceTitle": "Make the app feel like yours.",
-      "appearanceHint": "Pick a style and a color mode. Your choice applies right away.",
       "position": "{current} of {total}",
       "continue": "Continue",
       "finish": "Continue to setup"
@@ -20799,31 +20851,55 @@
       "keys": "Press 1–{last} to choose",
       "saveFailed": "I couldn't save that ({reason}). Want to try again?",
       "steps": {
+        "usage": "Who it's for",
         "company": "Company",
         "language": "Language",
-        "role": "Role",
+        "role": "Focus",
         "ai": "AI",
         "tools": "Tools",
-        "task": "First task",
+        "task": "Chat",
         "access": "Sign-up",
         "mfa": "Two-step sign-in",
         "landing": "Newcomers",
-        "team": "Team"
+        "team": "Team",
+        "name": "Name",
+        "job": "Your role",
+        "work": "Your work",
+        "hours": "Working hours"
       },
       "chat": {
         "agent": "AgenticOS",
-        "company": "Hi! I'll set this up with you in a few quick questions. First: what is your company called?",
-        "language": "Now a few things about you. Which language should we use?",
-        "role": "Got it. What will you mostly do here?",
-        "ai": "Now the important part: how should your agents reach a model?",
+        "company": "Now your company: what is it called?",
+        "language": "First: which language should we use?",
+        "role": "Last question: what will you mostly do here?",
+        "ai": "Next, the important part: how should your agents reach a model?",
         "tools": "Should your agents reach any tools, like GitHub, Linear or Notion? This one is optional.",
-        "task": "All set. Want to try a first task together?",
+        "task": "That's everything, thank you. AgenticOS is waiting for you in the chat.",
         "skipped": "Skipped for now",
         "typing": "AgenticOS is typing",
         "access": "Thanks. Who should be able to create an account here?",
         "mfa": "Should everyone sign in with a second step, like an authenticator app?",
         "landing": "Where should new people start when they join?",
-        "team": "Want to invite your team now?"
+        "team": "Want to invite your team now?",
+        "greeting": "Hi! I'll set this up with you in a few quick questions.",
+        "greetingNamed": "Hi {name}! I'll set this up with you in a few quick questions.",
+        "name": "What should your teammates and agents call you?",
+        "job": "Tell me a little about yourself. What's your role?",
+        "work": "What are you working on these days? A sentence or two is plenty.",
+        "hours": "And when do you usually work?",
+        "usage": "Who are you setting this up for: a company, or just yourself?"
+      },
+      "composer": {
+        "choose": "Choose an answer above",
+        "waiting": "AgenticOS is typing…"
+      },
+      "usage": {
+        "hint": "Just yourself skips the company's name, the sign-up rules and the invitations. You can add a company later.",
+        "label": "Who it's for",
+        "company": "A company",
+        "companyHint": "Name it, invite people, choose how they sign in",
+        "personal": "Just me",
+        "personalHint": "No company and no invitations. Nobody else can sign up"
       },
       "company": {
         "hint": "It names the workspace your team joins. You can change it later.",
@@ -20885,16 +20961,15 @@
         "continue": "Continue with {count, plural, one {# tool} other {# tools}}"
       },
       "task": {
-        "hint": "Pick an example and I’ll open it in the chat.",
-        "label": "First task examples",
-        "later": "Who can join, two-step verification, budget and branding wait on the dashboard’s Finish setup list. New accounts join by invitation until you change it there.",
-        "dashboard": "Go to the dashboard",
-        "open": "Try it",
-        "preparing": "Preparing your agent…",
-        "noModel": "There’s no model yet, so an agent can’t answer. Connect one and we’ll try a first task together.",
-        "ownModel": "Your {model} subscription answers your own chats, so pick an example to try it. Teammates’ agents need a shared model; add one from Finish setup on the dashboard.",
-        "connect": "Connect AI",
-        "failed": "Something went wrong: {reason}"
+        "hint": "Ask it anything, or tell it what you'd like to get done. It already knows who you are and when you work.",
+        "later": "Who can join, two-step verification, budget and branding wait on the dashboard’s Finish setup list.",
+        "laterTeam": "Two-step verification and the budget wait on the dashboard’s Finish setup list.",
+        "invitationOnly": "New accounts join by invitation until you change it there.",
+        "preparing": "Preparing AgenticOS…",
+        "noModel": "One thing is missing: no AI model is connected yet, so AgenticOS can't answer. The chat shows how to connect one: your own subscription, a provider key or a local model.",
+        "ownModel": "Your {model} subscription answers your own chats. Teammates' agents need a shared model; add one from Finish setup on the dashboard.",
+        "failed": "Something went wrong: {reason}",
+        "openChat": "Go to the chat"
       },
       "chapters": {
         "deployment": "Deployment",
@@ -20951,30 +21026,8 @@
         "noAi": "One thing is left: no model is connected yet, so agents cannot answer. Change AI below to use your own subscription, a provider key or a local model.",
         "waitForAi": "This is what we chose. No agent can answer you yet: an administrator still has to connect an AI model. You can look around in the meantime.",
         "back": "Back to the summary"
-      }
-    },
-    "member": {
-      "title": "Get started in {workspace}",
-      "steps": {
-        "name": "Name",
-        "language": "Language",
-        "role": "Role",
-        "ai": "AI",
-        "task": "First task"
-      },
-      "greeting": "Hi! Welcome to {workspace}. A few quick questions and you're in.",
-      "greetingNamed": "Hi {name}! Welcome to {workspace}. A few quick questions and you're in.",
-      "chat": {
-        "name": "First: what should your teammates call you?",
-        "language": "Which language should we use?",
-        "role": "Got it. What will you mostly do here?",
-        "ai": "Before you start: no agent can answer you here yet. An administrator connects the AI model and decides which agents you can use.",
-        "aiConnect": "Before you start: no agent can answer here yet, because no AI model is connected.",
-        "task": "All set. Want to try a first task?",
-        "taskWaiting": "That's all I need. Once an agent can answer you, you'll find it in the chat."
       },
       "name": {
-        "hint": "Teammates and agents see it. You can change it later in your profile.",
         "label": "Your name",
         "placeholder": "Alex Morgan",
         "send": "Send",
@@ -20987,7 +21040,74 @@
           "email": "That looks like an email address. I need your name, like Alex Morgan. What should we call you?",
           "url": "That looks like a web address. I need your name. What should we call you?",
           "server": "I couldn't save that name. The server said: “{reason}”. Could you try again?"
+        },
+        "hint": "Teammates and agents see it. You can change it later in your profile."
+      },
+      "skipQuestion": "Skip this question",
+      "job": {
+        "hint": "Every agent reads it at the start of a conversation, so you never have to explain it again.",
+        "label": "Your role",
+        "placeholder": "Head of sales at Northwind",
+        "send": "Send",
+        "enter": "Press Enter to send",
+        "count": "{count} / {max}",
+        "problems": {
+          "empty": "I didn't catch that. What's your role? You can also skip the question.",
+          "long": "That's {count} characters, and this field holds at most {max}. What's the short version?",
+          "server": "I couldn't save that. The server said: “{reason}”. Could you try again?"
         }
+      },
+      "work": {
+        "hint": "Projects, clients, topics: whatever you would otherwise explain at the start of every chat.",
+        "label": "What you work on",
+        "placeholder": "Enterprise deals in the Nordics; weekly pipeline reviews with the CFO.",
+        "send": "Send",
+        "enter": "Enter sends, Shift+Enter starts a new line",
+        "count": "{count} / {max}",
+        "problems": {
+          "empty": "I didn't catch that. What are you working on? You can also skip the question.",
+          "long": "That's {count} characters, and this field holds at most {max}. Could you shorten it a little?",
+          "server": "I couldn't save that. The server said: “{reason}”. Could you try again?"
+        }
+      },
+      "hours": {
+        "hint": "Agents plan around your hours and time zone; nothing is held back or moved.",
+        "label": "Working hours",
+        "zone": "Your time zone",
+        "usualHint": "The usual working week",
+        "own": "Set my own days and hours",
+        "ownHint": "Pick the days, then when you start and finish",
+        "varies": "It varies",
+        "variesHint": "Agents won't assume a schedule",
+        "back": "Back",
+        "save": "Save my hours"
+      }
+    },
+    "member": {
+      "title": "Get started in {workspace}",
+      "steps": {
+        "name": "Name",
+        "language": "Language",
+        "role": "Focus",
+        "ai": "AI",
+        "task": "Chat",
+        "job": "Your role",
+        "work": "Your work",
+        "hours": "Working hours"
+      },
+      "greeting": "Hi! Welcome to {workspace}. A few quick questions and you're in.",
+      "greetingNamed": "Hi {name}! Welcome to {workspace}. A few quick questions and you're in.",
+      "chat": {
+        "name": "What should your teammates call you?",
+        "language": "Which language should we use?",
+        "role": "Got it. What will you mostly do here?",
+        "ai": "Before you start: no agent can answer you here yet. An administrator connects the AI model and decides which agents you can use.",
+        "aiConnect": "Before you start: no agent can answer here yet, because no AI model is connected.",
+        "task": "That's everything, thank you. Your agents are waiting in the chat.",
+        "taskWaiting": "That's all I need. Once an agent can answer you, you'll find it in the chat."
+      },
+      "name": {
+        "hint": "Teammates and agents see it. You can change it later in your profile."
       },
       "role": {
         "hint": "This sets your sidebar. You can change it any time from the sidebar."
@@ -21001,12 +21121,10 @@
         "continue": "Continue"
       },
       "task": {
-        "hint": "Pick an example and I'll open it in the chat.",
-        "hintWaiting": "Meanwhile, the dashboard shows what's shared with you.",
+        "hint": "Ask anything, or tell it what you'd like to get done. It already knows who you are and when you work.",
+        "hintWaiting": "The chat says what is still missing, and you can look around in the meantime.",
         "hintConnect": "The chat is where you connect a model; your agents answer once one is there.",
         "chat": "Go to the chat",
-        "connect": "Connect AI in the chat",
-        "dashboard": "Go to the dashboard",
         "failed": "Something went wrong: {reason}"
       }
     }
@@ -21415,6 +21533,10 @@
       "convert_json_to_csv": {
         "name": "JSON to CSV",
         "description": "Convert a JSON list of flat objects into a CSV file."
+      },
+      "convert_markdown_to_email": {
+        "name": "Markdown to email",
+        "description": "Turn Markdown into an email body, its table and document images attached inline."
       },
       "convert_pdf_to_png": {
         "name": "PDF pages to images",
@@ -22629,6 +22751,13 @@
           },
           "file__byte_size": {
             "title": "Byte Size"
+          }
+        }
+      },
+      "convert_markdown_to_email": {
+        "input": {
+          "markdown": {
+            "title": "Markdown"
           }
         }
       },

@@ -1,5 +1,5 @@
 ---
-source_sha: "3985b80e7b90"
+source_sha: "ae5830169f5d"
 ---
 
 # Funciones { #features }
@@ -151,7 +151,7 @@ retrieval:
 | | |
 |---|---|
 | **Parser de PDF** | `pymupdf` — local, rápido y el único que extrae las imágenes incrustadas para describirlas · `liteparse` — local y consciente del layout, mantiene las tablas como rejillas ASCII en lugar de aplanarlas · `docling` — un Docling Serve que ejecutas tú y que conserva diseño, tablas y páginas · `llamaparse` — un servicio en la nube que se factura por página y devuelve markdown |
-| **Chunking** | `recursive`, `markdown` o `fixed`, con tu propio tamaño y solapamiento |
+| **Chunking** | `recursive`, `markdown`, `fixed` o `structured` (por estructura del documento: tablas, listas y código se mantienen enteros), con tu propio tamaño y solapamiento |
 | **OCR** | A demanda o automático, con un idioma |
 | **Imágenes en documentos** | Descritas por un perfil de modelo que tú eliges, con tu propio prompt |
 

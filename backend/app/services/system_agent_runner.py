@@ -27,11 +27,11 @@ from uuid import UUID
 
 from pydantic import TypeAdapter
 from pydantic import ValidationError as PydanticValidationError
-from pydantic_ai.exceptions import UnexpectedModelBehavior, UsageLimitExceeded
+from pydantic_ai.exceptions import UsageLimitExceeded
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.agents.capabilities.knowledge import FoundPassage
-from app.agents.factory import OUTPUT_RETRIES, OutputSchemaRetry
+from app.agents.failures import output_failure
 from app.agents.isolation import RunIsolation, RunKnowledge
 from app.agents.system_agents import system_agent
 from app.core.exceptions import (
@@ -97,20 +97,6 @@ def read_output[T](answer: object, output_type: type[T]) -> T:
             missing, `None`, for a run that answered no object.
     """
     return TypeAdapter(output_type).validate_python(answer)
-
-
-def _output_failure(cause: BaseException | None) -> str | None:
-    """Recognize the pinned SDK's output budget, separately from tool/protocol failures."""
-    if not isinstance(cause, UnexpectedModelBehavior) or str(cause) != (
-        f"Exceeded maximum output retries ({OUTPUT_RETRIES})"
-    ):
-        return None
-    nested = cause.__cause__
-    while nested is not None:
-        if isinstance(nested, OutputSchemaRetry):
-            return nested.diagnosis
-        nested = nested.__cause__
-    return f"The answer did not match its output schema after {OUTPUT_RETRIES} retries"
 
 
 class SystemAgentRunner:
@@ -220,7 +206,7 @@ class SystemAgentRunner:
             cause = failure.__cause__
             recorded = failure.details or {}
             self.failed_run_id = UUID(str(recorded["run_id"])) if "run_id" in recorded else None
-            diagnosis = _output_failure(cause)
+            diagnosis = output_failure(cause)
             if diagnosis is not None:
                 run_id = UUID(str(recorded["run_id"]))
                 failed_run = await agent_run_repo.get_run(
