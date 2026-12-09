@@ -25,7 +25,7 @@ Limit = Annotated[int, Field(ge=1, le=50)]
 Skip = Annotated[int, Field(ge=0)]
 
 REASONS: dict[str, str] = {
-    "no_real_run": "Nobody has run it; Builder tests and evals do not count.",
+    "no_real_run": "Nobody has run it since params.since; Builder tests and evals do not count.",
     "output_unread": "Nobody reads what it produces.",
     "paused_long": "It has been paused a long time.",
     "fires_more_than_read": "It runs more often than its results are read.",
@@ -33,15 +33,15 @@ REASONS: dict[str, str] = {
     "not_searched": "Nobody searches it, while its scheduled syncs keep running.",
     "synced_more_than_searched": "It syncs more often than it is searched.",
     "syncs_change_nothing": "Most of its syncs change nothing.",
-    "not_loaded": "No run has loaded it, and no agent that binds it ran.",
+    "not_loaded": "No run has loaded it since params.since, and no agent that binds it ran.",
     "fork_unused": "No run was served this fork, and no agent reads it.",
-    "not_called": "No agent has called its tools, and no agent that binds it ran.",
-    "no_message": "Nobody has messaged it.",
+    "not_called": "No agent has called its tools since params.since, and no agent that binds it ran.",
+    "no_message": "Nobody has messaged it since params.since.",
     "archived_long": "It has been archived a long time.",
     "deactivated_long": "It has been switched off a long time.",
     "never_published": "It was created and never published.",
     "no_run": "It has not run for a long time.",
-    "personal_not_called": "No agent has called this person's own connection.",
+    "personal_not_called": "No agent has called this person's own connection since params.since.",
     "schedule_unchanged": "Its scheduled runs nearly all check an agent that has not changed.",
     "model_never_used": "No agent has used this model profile since it was created.",
     "expensive_model": "A cheaper model the organization serves would answer its runs.",
@@ -94,6 +94,9 @@ def _suggestion(finding: dict[str, JsonValue]) -> dict[str, JsonValue]:
         actions.append("keep_resource")
     elif not deletes:
         actions.extend(ACTIONS.get(resource_type, ()))
+    if isinstance(params, dict) and params.get("is_default") is True:
+        # The organization's default knowledge base cannot be archived.
+        actions = [action for action in actions if action != "archive_knowledge_base"]
     if not deletes and isinstance(params, dict) and "source_id" in params:
         actions.insert(0, "update_knowledge_source")
     suggestion: dict[str, JsonValue] = {

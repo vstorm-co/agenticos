@@ -260,6 +260,30 @@ async def test_a_sync_suggestion_offers_the_source_update_first(api: MagicMock) 
     ]
 
 
+async def test_the_default_knowledge_base_is_not_offered_an_archive(api: MagicMock) -> None:
+    finding = _finding(
+        resource_type="knowledge_base",
+        parent_id=None,
+        rule="knowledge_unsearched",
+        reason_key="not_searched",
+        params={"days": 60, "is_default": True},
+    )
+    _listing(api, [finding], total=1)
+    tools = {name: function for name, function, _ in housekeeping_operations(api)}
+
+    [item] = _items(await tools["list_housekeeping_suggestions"]())
+
+    assert item["actions"] == ["keep_resource"]
+
+
+@pytest.mark.parametrize(
+    "reason_key", ["no_real_run", "not_loaded", "not_called", "no_message", "personal_not_called"]
+)
+def test_an_inactivity_reason_keeps_its_window(reason_key: str) -> None:
+    """These rules see a window ending at `params.since`, not the resource's whole life."""
+    assert "since params.since" in REASONS[reason_key]
+
+
 @pytest.mark.parametrize(
     ("resource_type", "rule", "reason_key"),
     [
