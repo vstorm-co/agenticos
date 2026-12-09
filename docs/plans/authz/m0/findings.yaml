@@ -495,7 +495,8 @@ entries:
     issue: pending
     fix_policy: separate_pr
     filled_by: agent:m0-gaps-filler
-    status: draft
+    status: verified
+    verified_by: agent:m0-gaps-verifier
     disagreements:
       - by: agent:m0-gaps-verifier
         field: evidence
