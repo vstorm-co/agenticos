@@ -50,6 +50,7 @@ ALWAYS_ASKS: frozenset[str] = frozenset(
         "improve_again",
         "install_solution",
         "invite_member",
+        "propose_plan",
         "publish_agent",
         "publish_workflow",
         "remove_group_member",
@@ -156,3 +157,35 @@ def confirms_with_its_person(name: str) -> bool:
     of ours, so the platform server marks these `destructiveHint` for it to ask on.
     """
     return name in ALWAYS_ASKS or name in CONDITIONAL_EXECUTION or name.startswith(_IRREVERSIBLE)
+
+
+_PLAN_ASKS_AGAIN_PREFIXES = (*_IRREVERSIBLE, "remove_")
+
+PLAN_ASKS_AGAIN: frozenset[str] = frozenset(
+    {
+        "change_deployment",
+        "change_member_role",
+        "change_organization",
+        "create_app_public_link",
+        "create_embedding_endpoint",
+        "create_model_profile",
+        "decide_approval",
+        "install_solution",
+        "invite_member",
+        "propose_plan",
+        "run_agent",
+        "set_resource_visibility",
+    }
+)
+"""Writes one approved plan never covers: authority, exposure, credentials and spend."""
+
+
+def plan_may_cover(name: str) -> bool:
+    """Whether a person's approval of a plan may stand in for their click on this tool (#3904).
+
+    A plan approval covers a listed platform write called with exactly the
+    arguments the plan showed. What cannot be undone - a delete, discard, end,
+    publish or removal - and what changes who holds authority or what is exposed
+    asks again, and the plan card says so before the person approves it.
+    """
+    return name not in PLAN_ASKS_AGAIN and not name.startswith(_PLAN_ASKS_AGAIN_PREFIXES)

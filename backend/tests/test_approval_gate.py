@@ -754,6 +754,8 @@ class TestApprovalQueue:
             # Nobody waived it either: a parked call is one somebody still has to
             # read, and `None` here is what leaves the row `pending` (#925).
             "standing_consent_by": None,
+            # Nor a plan it was listed in (#3904).
+            "plan_approval_id": None,
             # An ordinary gated tool: a person may remember their answer to it.
             "always_asks": False,
             # Not one of the platform's own tools, which only a binding's mark makes one.

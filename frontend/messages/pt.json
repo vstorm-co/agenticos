@@ -8725,6 +8725,7 @@
       "currentVersion": "Atual",
       "dearestAgent": "Gastando mais",
       "decidedByStandingConsent": "dispensada antecipadamente para a conversa",
+      "decidedByPlan": "aprovado com o plano",
       "decisionApproved": "Aprovada",
       "decisionExpired": "Expirada",
       "decisionPending": "Pendente",

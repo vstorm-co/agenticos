@@ -18,10 +18,12 @@ from pydantic import AwareDatetime, Field, JsonValue, TypeAdapter, ValidationErr
 from app.core.config import settings
 from app.db.models.project_resource import ProjectResourceKind
 from app.schemas.agent import PlatformToolGroup
+from app.schemas.operator_plan import OperatorPlan
 from app.schemas.project_resource import ProjectResourceRef
 from app.schemas.resource_grant import GrantLevelLiteral, VisibilityLiteral
 from app.schemas.table_view import TableViewConfig, ViewKind, ViewName, ViewVisibility
 from app.schemas.virtual_table import MAX_BATCH, RecordCreate
+from app.services.operator_plan import read_plan
 from app.services.platform_mcp._api import PlatformApi
 
 type OperatorTool = tuple[str, Callable[..., Awaitable[JsonValue]], bool, PlatformToolGroup]
@@ -79,6 +81,19 @@ def operator_tools(api: PlatformApi) -> tuple[OperatorTool, ...]:
         agent's own run can list approvals but never decide them.
         """
         return await call("GET", "/approvals", params={"limit": limit, "skip": skip})
+
+    async def propose_plan(plan: OperatorPlan) -> dict[str, JsonValue]:
+        """Show the person a plan before several platform writes, and ask once for all of them.
+
+        Use it when one request needs two or more writes: list each object with its
+        kind, name, `new`/`change`/`reuse`/`remove`, one line of what it becomes, and
+        for a write the tool and its exact arguments. Approving the plan lets each
+        covered step run in this run without asking again, only with those exact
+        arguments. A step marked `covered: false` - a delete, publish, removal, a
+        role, invite, public link or visibility change, or one whose arguments wait
+        on an earlier step - asks when it runs. Changes nothing by itself.
+        """
+        return _OBJECT.validate_python(read_plan(plan).model_dump(mode="json"))
 
     async def decide_approval(
         approval_id: UUID, approved: bool, note: Note | None = None
@@ -548,6 +563,7 @@ def operator_tools(api: PlatformApi) -> tuple[OperatorTool, ...]:
     apps = PlatformToolGroup.APPS
     tools = (
         (list_pending_approvals, False, PlatformToolGroup.RUNS),
+        (propose_plan, True, PlatformToolGroup.RUNS),
         (decide_approval, True, PlatformToolGroup.RUNS),
         (create_virtual_table_view, True, tables),
         (update_virtual_table_view, True, tables),

@@ -513,9 +513,12 @@ export interface ToolApproval {
    * How it was decided, which is a different question from what was decided.
    * `click` is somebody reading the arguments and pressing a button; `standing`
    * is a conversation that had waived approvals in advance, by the account
-   * `decided_by_user_id` names. Both are `approved` (#925).
+   * `decided_by_user_id` names. Both are `approved` (#925). `plan` is that
+   * person's click on a plan that listed this exact call (#3904).
    */
-  decided_via: "click" | "standing";
+  decided_via: "click" | "standing" | "plan";
+  /** The plan approval this call ran under, when `decided_via` is `plan`. */
+  plan_approval_id?: string | null;
   note: string | null;
   created_at?: string;
 }

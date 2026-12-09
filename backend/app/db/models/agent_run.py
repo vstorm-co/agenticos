@@ -659,10 +659,13 @@ class ApprovalDecidedVia(enum.StrEnum):
         STANDING: Granted by the conversation's approval mode, by the account
             `decided_by_user_id` names. Nobody saw these arguments before they
             ran; the row is what lets somebody see them afterwards.
+        PLAN: Granted by the person's click on a plan that listed this exact call
+            (#3904); `plan_approval_id` names that plan's own row.
     """
 
     CLICK = "click"
     STANDING = "standing"
+    PLAN = "plan"
 
 
 class ToolApproval(Base, TimestampMixin):
@@ -767,6 +770,12 @@ class ToolApproval(Base, TimestampMixin):
     Written when the call is parked rather than looked up from the tool later,
     because a tool may ask always for some calls and not others.
     """
+    plan_approval_id: Mapped[uuid.UUID | None] = mapped_column(
+        PG_UUID(as_uuid=True),
+        ForeignKey("tool_approvals.id", ondelete="SET NULL"),
+        nullable=True,
+    )
+    """The approved plan this call ran under, when a plan stood in for its click (#3904)."""
     platform_call: Mapped[bool] = mapped_column(
         Boolean, nullable=False, default=False, server_default=text("false")
     )
@@ -804,8 +813,17 @@ class ToolApproval(Base, TimestampMixin):
             name="ck_tool_approval_status",
         ),
         CheckConstraint(
-            "decided_via IN ('click', 'standing')",
+            "decided_via IN ('click', 'standing', 'plan')",
             name="ck_tool_approval_decided_via",
+        ),
+        CheckConstraint(
+            "(decided_via = 'plan') = (plan_approval_id IS NOT NULL)",
+            name="ck_tool_approval_plan",
+        ),
+        Index(
+            "ix_tool_approvals_plan_approval_id",
+            "plan_approval_id",
+            postgresql_where=text("plan_approval_id IS NOT NULL"),
         ),
         # The approvals queue: one organization's pending decisions. The single
         # `status` index the column declares cannot serve it - every row in the

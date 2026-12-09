@@ -275,6 +275,7 @@ export function DecidedApproval({
             approvals is `approved` like any other, and nobody read these
             arguments before they ran - so the line says so (#925). */}
         {approval.decided_via === "standing" && <span>{t("decidedByStandingConsent")}</span>}
+        {approval.decided_via === "plan" && <span>{t("decidedByPlan")}</span>}
         {approval.created_at && (
           <span title={formatDateTime(approval.created_at, locale)}>
             {timeAgo(approval.created_at, tTime, locale)}

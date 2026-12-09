@@ -477,6 +477,7 @@ from app.services.mirage_mounts import MirageMountService
 from app.services.model_outputs import model_outputs, not_chat_refusal
 from app.services.model_profile import ModelProfileService, reaches_a_sign_in
 from app.services.notifications import NotificationService
+from app.services.operator_plan import PlanGrant
 from app.services.organization import OrganizationService
 from app.services.organization_secret import OrganizationSecretService
 from app.services.personal_model_key import PersonalModelKeyService
@@ -1452,6 +1453,9 @@ class ParkedApproval:
 
     routine_consented_by: UUID | None = None
     tool_consented_by: UUID | None = None
+    plan_approval_id: UUID | None = None
+    """The approved plan that stood in for this call's click, with `tool_consented_by`
+    naming the person who approved it (#3904)."""
     always_asks: bool = False
     """Only a person's answer to this call may let it run - see `ApprovalRequest.always_asks`."""
     platform_call: bool = False
@@ -1544,6 +1548,16 @@ class ApprovalChannel:
 
     tool_consent: Callable[[ApprovalRequest], Awaitable[UUID | None]] | None = None
 
+    plan_consent: (
+        Callable[[ApprovalRequest, Callable[[UUID], int]], Awaitable[PlanGrant | None]] | None
+    ) = None
+    """The person's approved plan that covers a platform call exactly, if any (#3904).
+
+    Asked even for a call that always asks: `plan_may_cover` decides which tools a
+    plan may stand in for, and the plan card told the person before they clicked.
+    The second argument counts this live run's own grants under a plan, which are
+    not rows yet."""
+
     requested: list[ParkedApproval] = field(default_factory=list)
     """Audit entries for pending and automatically granted calls.
 
@@ -1626,6 +1640,16 @@ class ApprovalChannel:
             consenting = self.standing_consent_by or request.routine_consented_by
             if consenting is None and delegate is None and self.tool_consent is not None:
                 consenting = await self.tool_consent(request)
+        plan_approval_id = None
+        if (
+            consenting is None
+            and delegate is None
+            and request.platform_call
+            and self.plan_consent is not None
+        ):
+            grant = await self.plan_consent(request, partial(self._plan_uses, request))
+            if grant is not None:
+                consenting, plan_approval_id = grant.person, grant.plan_approval_id
         if consenting is None:
             self.parked[str(approval_id)] = request.tool_call_id
         self.requested.append(
@@ -1642,6 +1666,7 @@ class ApprovalChannel:
                 standing=consenting is not None,
                 routine_consented_by=request.routine_consented_by,
                 tool_consented_by=consenting,
+                plan_approval_id=plan_approval_id,
                 subagent=None if delegate is None else delegate.name,
                 # The delegate's own agent, which is *not* `self.agent_id`: that one
                 # is the agent whose run this is and what the row is scoped by. Null
@@ -1653,6 +1678,15 @@ class ApprovalChannel:
         if consenting is not None:
             return ApprovalGranted(request.tool_args)
         return ApprovalPending()
+
+    def _plan_uses(self, request: ApprovalRequest, plan_approval_id: UUID) -> int:
+        return sum(
+            1
+            for entry in self.requested
+            if entry.plan_approval_id == plan_approval_id
+            and entry.tool_name == request.tool_name
+            and entry.tool_args == request.tool_args
+        )
 
 
 def _draws_drafts(run: AgentRun, state: PausedRunState) -> bool:
@@ -5977,6 +6011,19 @@ class AgentRunnerService:
                     account=request.account,
                 )
 
+        async def plan_consent(
+            request: ApprovalRequest, used_in_run: Callable[[UUID], int]
+        ) -> PlanGrant | None:
+            async with get_db_context() as consent_db:
+                return await ApprovalService(consent_db).plan_consent(
+                    ctx,
+                    run.id,
+                    tool=request.tool_name.removeprefix(f"{PLATFORM_MCP_PREFIX}_"),
+                    tool_id=request.tool_name,
+                    tool_args=request.tool_args,
+                    used_in_run=used_in_run,
+                )
+
         channel = ApprovalChannel(
             organization_id=ctx.organization_id,
             agent_id=agent.id,
@@ -5987,6 +6034,16 @@ class AgentRunnerService:
             tool_consent=(
                 tool_consent
                 if approval_mode is ApprovalMode.FOLLOW_AGENT
+                and surface is RunSurface.WEB
+                and ctx.user_id is not None
+                and run.parent_run_id is None
+                and run.conversation_id is not None
+                else None
+            ),
+            # A person who asked to be asked about everything is asked about everything.
+            plan_consent=(
+                plan_consent
+                if approval_mode is not ApprovalMode.ASK_ALL
                 and surface is RunSurface.WEB
                 and ctx.user_id is not None
                 and run.parent_run_id is None
@@ -8003,6 +8060,7 @@ class AgentRunnerService:
                     if parked.standing
                     else None
                 ),
+                plan_approval_id=parked.plan_approval_id,
             )
 
     @staticmethod

@@ -513,9 +513,14 @@ class ApprovalRead(BaseSchema):
             "How it was decided, which is not the same question as what was "
             "decided. `click` is somebody reading the arguments and pressing a "
             "button; `standing` is a conversation that had waived approvals in "
-            "advance, by the account `decided_by_user_id` names. Both are "
+            "advance, by the account `decided_by_user_id` names; `plan` is that "
+            "person's click on a plan listing this exact call. All are "
             "`approved`, and the record is only a record if it says which"
         ),
+    )
+    plan_approval_id: UUID | None = Field(
+        default=None,
+        description="The plan approval this call ran under, when `decided_via` is `plan`.",
     )
     note: str | None = None
     created_at: datetime | None = None

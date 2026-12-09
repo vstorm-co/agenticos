@@ -1,0 +1,315 @@
+"""One plan approval for an operator's writes (#3904): what it covers and when."""
+
+import uuid
+from unittest.mock import AsyncMock, MagicMock
+
+import pytest
+from fastmcp import FastMCP
+
+from app.agents.approval import ApprovalGranted, ApprovalPending, ApprovalRequest
+from app.core.platform_tool_policy import ALWAYS_ASKS, plan_may_cover
+from app.schemas.operator_plan import OperatorPlan
+from app.services.agent_runner import ApprovalChannel
+from app.services.operator_plan import PlanGrant, covered_steps, read_plan
+from app.services.platform_mcp._tools import platform_tools
+
+pytestmark = pytest.mark.anyio
+
+TABLE = "00000000-0000-4000-8000-0000000000e1"
+ROUTINE_ARGS = {"agent_id": TABLE, "prompt": "Vendor digest", "cron_expression": "0 9 * * 1"}
+
+
+def _plan(*steps: dict) -> OperatorPlan:
+    return OperatorPlan.model_validate({"title": "Vendor review", "steps": list(steps)})
+
+
+def _step(tool: str | None, arguments: dict | None, **extra) -> dict:
+    return {
+        "kind": extra.get("kind", "routine"),
+        "name": extra.get("name", "Monday digest"),
+        "operation": extra.get("operation", "new"),
+        "tool": tool,
+        "arguments": arguments,
+    }
+
+
+@pytest.mark.security
+@pytest.mark.parametrize(
+    ("tool", "covered"),
+    [
+        ("create_routine", True),
+        ("archive_virtual_table", True),
+        ("import_virtual_table_records", True),
+        ("create_virtual_table_view", True),
+        ("share_resource", True),
+        ("publish_agent", False),
+        ("delete_task", False),
+        ("discard_agent_draft", False),
+        ("remove_group_member", False),
+        ("decide_approval", False),
+        ("change_member_role", False),
+        ("invite_member", False),
+        ("create_app_public_link", False),
+        ("set_resource_visibility", False),
+        ("run_agent", False),
+        ("propose_plan", False),
+    ],
+)
+def test_a_plan_stands_in_only_for_writes_that_can_be_undone(tool: str, covered: bool) -> None:
+    assert plan_may_cover(tool) is covered
+    assert read_plan(_plan(_step(tool, {"x": 1}))).steps[0].covered is covered
+
+
+def test_a_step_without_exact_arguments_or_a_known_write_asks_again() -> None:
+    plan = read_plan(
+        _plan(
+            _step("create_virtual_table_view", None, kind="view"),
+            _step(None, None, operation="reuse", kind="table"),
+            _step("list_virtual_tables", {}, operation="reuse"),
+            _step("not_a_tool", {"x": 1}),
+        )
+    )
+    assert [step.covered for step in plan.steps] == [False, False, False, False]
+    assert [step.number for step in plan.steps] == [1, 2, 3, 4]
+
+
+def test_only_the_exact_call_is_a_covered_step() -> None:
+    stored = _plan(_step("create_routine", ROUTINE_ARGS)).model_dump(mode="json")
+
+    assert covered_steps(stored, tool="create_routine", arguments=dict(ROUTINE_ARGS)) == 1
+    reordered = dict(reversed(list(ROUTINE_ARGS.items())))
+    assert covered_steps(stored, tool="create_routine", arguments=reordered) == 1
+    changed = {**ROUTINE_ARGS, "cron_expression": "0 9 * * *"}
+    assert covered_steps(stored, tool="create_routine", arguments=changed) == 0
+    added = {**ROUTINE_ARGS, "runs_as_me": True}
+    assert covered_steps(stored, tool="create_routine", arguments=added) == 0
+    assert covered_steps(stored, tool="create_watch", arguments=dict(ROUTINE_ARGS)) == 0
+
+
+def test_a_step_listed_twice_may_run_twice_and_a_broken_plan_covers_nothing() -> None:
+    stored = _plan(
+        _step("create_routine", ROUTINE_ARGS), _step("create_routine", ROUTINE_ARGS)
+    ).model_dump(mode="json")
+    assert covered_steps(stored, tool="create_routine", arguments=ROUTINE_ARGS) == 2
+    assert covered_steps({"steps": "all"}, tool="create_routine", arguments=ROUTINE_ARGS) == 0
+
+
+async def test_proposing_a_plan_changes_nothing_and_always_asks() -> None:
+    api = MagicMock()
+    api.request = AsyncMock()
+    server = FastMCP(name="test")
+    for tool in platform_tools(api):
+        server.tool(tool.function)
+
+    result = await server.call_tool(
+        "propose_plan",
+        {"plan": {"title": "Vendor review", "steps": [_step("create_routine", ROUTINE_ARGS)]}},
+    )
+
+    api.request.assert_not_awaited()
+    assert result.structured_content is not None
+    assert result.structured_content["steps"][0]["covered"] is True
+    assert "propose_plan" in ALWAYS_ASKS
+
+
+def _request(tool: str = "agenticos_create_routine", **extra) -> ApprovalRequest:
+    return ApprovalRequest(
+        capability_id=None,
+        tool_name=tool,
+        tool_call_id=extra.pop("call", "call-1"),
+        tool_args=extra.pop("args", dict(ROUTINE_ARGS)),
+        platform_call=extra.pop("platform_call", True),
+        always_asks=extra.pop("always_asks", True),
+    )
+
+
+class TestTheChannel:
+    async def test_an_approved_plan_grants_its_step_and_records_which_plan(self) -> None:
+        person, plan = uuid.uuid4(), uuid.uuid4()
+        channel = ApprovalChannel(
+            organization_id=uuid.uuid4(),
+            agent_id=uuid.uuid4(),
+            run_id=uuid.uuid4(),
+            plan_consent=AsyncMock(return_value=PlanGrant(person, plan)),
+        )
+
+        result = await channel(_request())
+
+        assert isinstance(result, ApprovalGranted)
+        assert channel.parked == {}
+        entry = channel.requested[0]
+        assert (entry.standing, entry.tool_consented_by, entry.plan_approval_id) == (
+            True,
+            person,
+            plan,
+        )
+
+    async def test_a_call_the_plan_does_not_cover_parks(self) -> None:
+        channel = ApprovalChannel(
+            organization_id=uuid.uuid4(),
+            agent_id=uuid.uuid4(),
+            run_id=uuid.uuid4(),
+            plan_consent=AsyncMock(return_value=None),
+        )
+        assert isinstance(await channel(_request()), ApprovalPending)
+        assert channel.requested[0].plan_approval_id is None
+
+    async def test_a_tool_that_is_not_the_platform_s_never_asks_the_plan(self) -> None:
+        consent = AsyncMock(return_value=PlanGrant(uuid.uuid4(), uuid.uuid4()))
+        channel = ApprovalChannel(
+            organization_id=uuid.uuid4(),
+            agent_id=uuid.uuid4(),
+            run_id=uuid.uuid4(),
+            plan_consent=consent,
+        )
+        assert isinstance(
+            await channel(_request("send_email", platform_call=False)), ApprovalPending
+        )
+        consent.assert_not_awaited()
+
+    async def test_the_live_run_s_own_grants_count_against_the_plan(self) -> None:
+        person, plan = uuid.uuid4(), uuid.uuid4()
+        seen: list[int] = []
+
+        async def consent(request: ApprovalRequest, used_in_run) -> PlanGrant | None:
+            seen.append(used_in_run(plan))
+            return PlanGrant(person, plan) if used_in_run(plan) == 0 else None
+
+        channel = ApprovalChannel(
+            organization_id=uuid.uuid4(),
+            agent_id=uuid.uuid4(),
+            run_id=uuid.uuid4(),
+            plan_consent=consent,
+        )
+
+        assert isinstance(await channel(_request(call="first")), ApprovalGranted)
+        assert isinstance(await channel(_request(call="second")), ApprovalPending)
+        other = {**ROUTINE_ARGS, "prompt": "Other"}
+        assert isinstance(await channel(_request(call="third", args=other)), ApprovalGranted)
+        assert seen == [0, 1, 0]
+
+
+class TestThePlansConsent:
+    """`ApprovalService.plan_consent`: the run's own person, in the run, each step once."""
+
+    @staticmethod
+    def _run(user: uuid.UUID, **overrides) -> MagicMock:
+        run = MagicMock(
+            user_id=user, surface="web", parent_run_id=None, test_spec=None, organization_id=None
+        )
+        for key, value in overrides.items():
+            setattr(run, key, value)
+        return run
+
+    @staticmethod
+    def _approved(*steps: dict) -> MagicMock:
+        return MagicMock(id=uuid.uuid4(), tool_args=_plan(*steps).model_dump(mode="json"))
+
+    async def _consent(
+        self,
+        *,
+        run: MagicMock | None,
+        plans: list[MagicMock],
+        recorded: int = 0,
+        member: object = True,
+        ctx_overrides: dict | None = None,
+        used: int = 0,
+        args: dict | None = None,
+        person: uuid.UUID | None = None,
+    ) -> PlanGrant | None:
+        from unittest.mock import patch
+
+        from app.core.permissions import AuthContext, OrgRoleName
+        from app.services.approvals import ApprovalService
+
+        user = person or (uuid.uuid4() if run is None else run.user_id)
+        ctx = AuthContext(
+            user_id=user,
+            organization_id=uuid.uuid4(),
+            role=OrgRoleName.MEMBER,
+            **(ctx_overrides or {}),
+        )
+        repo = "app.services.approvals.agent_run_repo"
+        with (
+            patch(f"{repo}.get_run", AsyncMock(return_value=run)),
+            patch(f"{repo}.approved_plans", AsyncMock(return_value=plans)) as approved,
+            patch(f"{repo}.plan_step_uses", AsyncMock(return_value=recorded)),
+            patch(
+                "app.services.access.member_context",
+                AsyncMock(return_value=MagicMock() if member else None),
+            ),
+        ):
+            granted = await ApprovalService(MagicMock()).plan_consent(
+                ctx,
+                uuid.uuid4(),
+                tool="create_routine",
+                tool_id="agenticos_create_routine",
+                tool_args=dict(ROUTINE_ARGS) if args is None else args,
+                used_in_run=lambda _plan: used,
+            )
+        if approved.await_args is not None:
+            assert approved.await_args.kwargs["tool_id"] == "agenticos_propose_plan"
+        return granted
+
+    async def test_the_exact_listed_call_runs_under_the_plan(self) -> None:
+        plan = self._approved(_step("create_routine", ROUTINE_ARGS))
+        run = self._run(uuid.uuid4())
+        assert await self._consent(run=run, plans=[plan]) == (run.user_id, plan.id)
+
+    async def test_a_changed_argument_asks_again(self) -> None:
+        plan = self._approved(_step("create_routine", ROUTINE_ARGS))
+        changed = {**ROUTINE_ARGS, "prompt": "Something else"}
+        assert await self._consent(run=self._run(uuid.uuid4()), plans=[plan], args=changed) is None
+
+    async def test_a_step_runs_once(self) -> None:
+        plan = self._approved(_step("create_routine", ROUTINE_ARGS))
+        run = self._run(uuid.uuid4())
+        assert await self._consent(run=run, plans=[plan], recorded=1) is None
+        assert await self._consent(run=run, plans=[plan], used=1) is None
+
+    async def test_a_later_plan_listing_the_call_again_covers_it(self) -> None:
+        spent = self._approved(_step("create_routine", ROUTINE_ARGS))
+        other = self._approved(_step("create_watch", {"x": 1}))
+        again = self._approved(_step("create_routine", ROUTINE_ARGS))
+        run = self._run(uuid.uuid4())
+        with_one_used = await self._consent(run=run, plans=[other, again], recorded=0)
+        assert with_one_used == (run.user_id, again.id)
+        assert await self._consent(run=run, plans=[spent], recorded=1) is None
+
+    @pytest.mark.security
+    @pytest.mark.parametrize(
+        "change",
+        [
+            {"run": None},
+            {"run": {"user_id": uuid.uuid4()}},
+            {"run": {"surface": "slack"}},
+            {"run": {"parent_run_id": uuid.uuid4()}},
+            {"run": {"test_spec": {"draft": True}}},
+            {"member": False},
+            {"ctx": {"api_key_id": uuid.uuid4()}},
+            {"ctx": {"subject_is_publisher_fallback": True}},
+        ],
+    )
+    async def test_nobody_but_the_run_s_own_person_in_its_own_chat_is_covered(
+        self, change: dict
+    ) -> None:
+        plan = self._approved(_step("create_routine", ROUTINE_ARGS))
+        person = uuid.uuid4()
+        run = None
+        if change.get("run", {}) is not None:
+            run = self._run(person, **change.get("run", {}))
+        granted = await self._consent(
+            run=run,
+            plans=[plan],
+            member=change.get("member", True),
+            ctx_overrides=change.get("ctx"),
+            person=person,
+        )
+        assert granted is None
+
+    async def test_an_impersonated_session_is_never_covered(self) -> None:
+        from unittest.mock import patch
+
+        plan = self._approved(_step("create_routine", ROUTINE_ARGS))
+        with patch("app.services.approvals.current_impersonator", return_value=uuid.uuid4()):
+            assert await self._consent(run=self._run(uuid.uuid4()), plans=[plan]) is None

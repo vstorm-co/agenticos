@@ -12868,6 +12868,27 @@ async def test_web_container_preparation_exposes_only_the_initiators_personal_ex
         )
     remembered.assert_awaited_once()
 
+    from app.services.operator_plan import PlanGrant
+
+    planned = ApprovalRequest(
+        capability_id=None,
+        tool_name="agenticos_create_routine",
+        tool_call_id="planned",
+        tool_args={"prompt": "Digest"},
+        platform_call=True,
+        always_asks=True,
+    )
+    grant = PlanGrant(ctx.user_id, uuid.uuid4())
+    with (
+        patch("app.services.agent_runner.get_db_context", consent_session),
+        patch.object(ApprovalService, "plan_consent", new=AsyncMock(return_value=grant)) as plan,
+    ):
+        assert isinstance(
+            await build.call_args.kwargs["request_approval"](planned), ApprovalGranted
+        )
+    assert plan.await_args.kwargs["tool"] == "create_routine"
+    assert plan.await_args.kwargs["tool_id"] == "agenticos_create_routine"
+
 
 @pytest.mark.anyio
 class TestLiveQuestionContinuation:

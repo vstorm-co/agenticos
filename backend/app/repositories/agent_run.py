@@ -27,8 +27,8 @@ from sqlalchemy import (
     cast as sql_cast,
 )
 from sqlalchemy import update as sql_update
+from sqlalchemy.dialects.postgresql import JSONB, array
 from sqlalchemy.dialects.postgresql import UUID as PG_UUID
-from sqlalchemy.dialects.postgresql import array
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import aliased, defer
 from sqlalchemy.orm.attributes import flag_modified
@@ -2734,6 +2734,7 @@ async def create_approval(
     subagent_name: str | None = None,
     subagent_agent_id: UUID | None = None,
     standing_consent_by: UUID | None = None,
+    plan_approval_id: UUID | None = None,
     always_asks: bool = False,
     platform_call: bool = False,
     mcp_app_tool_call_id: UUID | None = None,
@@ -2744,9 +2745,12 @@ async def create_approval(
     `standing_consent_by` is the account that waived this conversation's
     approvals, and the row it writes is `approved` with `decided_via` saying it
     was a standing consent rather than a click - so the queue never offers it and
-    the record still says who authorised what (#925).
+    the record still says who authorised what (#925). With `plan_approval_id` the
+    consent was that person's click on a plan listing this call (#3904).
     """
     standing = standing_consent_by is not None
+    if plan_approval_id is not None and not standing:
+        raise ValueError("A plan-approved call names the person who approved the plan")
     approval = ToolApproval(
         id=approval_id,
         organization_id=organization_id,
@@ -2767,8 +2771,13 @@ async def create_approval(
         decided_by_user_id=standing_consent_by,
         decided_at=datetime.now(UTC) if standing else None,
         decided_via=(
-            ApprovalDecidedVia.STANDING.value if standing else ApprovalDecidedVia.CLICK.value
+            ApprovalDecidedVia.PLAN.value
+            if plan_approval_id is not None
+            else ApprovalDecidedVia.STANDING.value
+            if standing
+            else ApprovalDecidedVia.CLICK.value
         ),
+        plan_approval_id=plan_approval_id,
     )
     db.add(approval)
     await db.flush()
@@ -3529,6 +3538,48 @@ async def latest_terminal_for_trigger(
         )
         .limit(1)
     )
+
+
+async def approved_plans(
+    db: AsyncSession, *, run: AgentRun, user_id: UUID, tool_id: str
+) -> list[ToolApproval]:
+    """This run's plans its own person clicked to approve, newest first (#3904).
+
+    Only the run's own platform call, approved by a click of `user_id`: never a
+    delegate's, a page action's, or one decided by standing consent.
+    """
+    rows = await db.scalars(
+        select(ToolApproval)
+        .where(
+            ToolApproval.run_id == run.id,
+            ToolApproval.organization_id == run.organization_id,
+            ToolApproval.tool_id == tool_id,
+            ToolApproval.platform_call.is_(True),
+            ToolApproval.mcp_app_tool_call_id.is_(None),
+            ToolApproval.subagent_name.is_(None),
+            ToolApproval.status == ApprovalStatus.APPROVED.value,
+            ToolApproval.decided_via == ApprovalDecidedVia.CLICK.value,
+            ToolApproval.decided_by_user_id == user_id,
+        )
+        .order_by(ToolApproval.decided_at.desc())
+    )
+    return list(rows)
+
+
+async def plan_step_uses(
+    db: AsyncSession, *, plan_approval_id: UUID, tool_id: str, tool_args: dict[str, Any]
+) -> int:
+    """How many calls already ran under this plan with this tool and these arguments."""
+    count = await db.scalar(
+        select(func.count())
+        .select_from(ToolApproval)
+        .where(
+            ToolApproval.plan_approval_id == plan_approval_id,
+            ToolApproval.tool_id == tool_id,
+            ToolApproval.tool_args == sql_cast(tool_args, JSONB),
+        )
+    )
+    return int(count or 0)
 
 
 async def remembered_tool_approval(

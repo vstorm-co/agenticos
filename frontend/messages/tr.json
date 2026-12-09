@@ -5121,6 +5121,7 @@
       "currentVersion": "Geçerli",
       "dearestAgent": "En çok harcayan",
       "decidedByStandingConsent": "konuşma için önceden izin verildi",
+      "decidedByPlan": "planla birlikte onaylandı",
       "decisionApproved": "Onaylandı",
       "decisionExpired": "Süresi doldu",
       "decisionPending": "Bekliyor",

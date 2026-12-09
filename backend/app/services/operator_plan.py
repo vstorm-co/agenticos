@@ -1,0 +1,74 @@
+"""Reading an operator plan, and which of its steps a call is (#3904).
+
+A person approves a plan once; the approval stands in for their click on each
+covered step, in the same run, called with exactly the arguments the plan showed.
+Matching is on the tool and the whole argument object: a step whose target or
+any argument differs is not the step that was approved, so it asks again.
+"""
+
+import json
+from collections.abc import Mapping
+from typing import Any, NamedTuple
+from uuid import UUID
+
+from pydantic import JsonValue, ValidationError
+
+from app.core.platform_tool_policy import ALWAYS_ASKS, DEFAULT_APPROVAL_FREE, plan_may_cover
+from app.schemas.operator_plan import OperatorPlan, OperatorPlanRead, PlanStep, PlanStepRead
+
+PLAN_TOOL = "propose_plan"
+
+
+class PlanGrant(NamedTuple):
+    """A call granted by its person's approved plan."""
+
+    person: UUID
+    plan_approval_id: UUID
+
+
+def _covers(step: PlanStep) -> bool:
+    return (
+        step.tool is not None
+        and step.arguments is not None
+        and step.tool in ALWAYS_ASKS | DEFAULT_APPROVAL_FREE
+        and plan_may_cover(step.tool)
+    )
+
+
+def read_plan(plan: OperatorPlan) -> OperatorPlanRead:
+    """The plan as the person sees it: numbered, each step marked covered or asking again."""
+    return OperatorPlanRead(
+        title=plan.title,
+        weekly_cost_usd=plan.weekly_cost_usd,
+        steps=[
+            PlanStepRead(**step.model_dump(), number=number, covered=_covers(step))
+            for number, step in enumerate(plan.steps, start=1)
+        ],
+    )
+
+
+def _canonical(arguments: Mapping[str, Any]) -> str:
+    return json.dumps(arguments, sort_keys=True, separators=(",", ":"), default=str)
+
+
+def covered_steps(
+    approved_args: Mapping[str, Any], *, tool: str, arguments: Mapping[str, JsonValue]
+) -> int:
+    """How many covered steps of an approved plan are exactly this call.
+
+    `approved_args` is the plan call's stored arguments. One that no longer parses
+    as a plan covers nothing: a consent is read strictly, never repaired.
+    """
+    try:
+        plan = OperatorPlan.model_validate(approved_args)
+    except ValidationError:
+        return 0
+    wanted = _canonical(arguments)
+    return sum(
+        1
+        for step in plan.steps
+        if step.tool == tool
+        and step.arguments is not None
+        and _covers(step)
+        and _canonical(step.arguments) == wanted
+    )

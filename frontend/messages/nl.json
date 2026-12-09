@@ -8725,6 +8725,7 @@
       "currentVersion": "Huidig",
       "dearestAgent": "Geeft het meest uit",
       "decidedByStandingConsent": "vooraf vrijgesteld voor het gesprek",
+      "decidedByPlan": "goedgekeurd met het plan",
       "decisionApproved": "Goedgekeurd",
       "decisionExpired": "Verlopen",
       "decisionPending": "In afwachting",

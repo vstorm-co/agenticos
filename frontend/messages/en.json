@@ -8841,6 +8841,7 @@
       "currentVersion": "Current",
       "dearestAgent": "Spending the most",
       "decidedByStandingConsent": "waived in advance for the conversation",
+      "decidedByPlan": "approved with the plan",
       "decisionApproved": "Approved",
       "decisionExpired": "Expired",
       "decisionPending": "Pending",

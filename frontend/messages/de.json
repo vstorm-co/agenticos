@@ -8032,6 +8032,7 @@
       "currentVersion": "Aktuell",
       "dearestAgent": "Gibt am meisten aus",
       "decidedByStandingConsent": "im Voraus für die Unterhaltung übergangen",
+      "decidedByPlan": "mit dem Plan freigegeben",
       "decisionApproved": "Freigegeben",
       "decisionExpired": "Abgelaufen",
       "decisionPending": "Offen",

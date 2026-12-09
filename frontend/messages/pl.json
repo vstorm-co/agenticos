@@ -3791,6 +3791,7 @@
       "currentVersion": "Bieżąca",
       "dearestAgent": "Wydaje najwięcej",
       "decidedByStandingConsent": "pominięte z góry dla konwersacji",
+      "decidedByPlan": "zatwierdzone razem z planem",
       "decisionApproved": "Zatwierdzono",
       "decisionExpired": "Wygasło",
       "decisionPending": "Oczekuje",
