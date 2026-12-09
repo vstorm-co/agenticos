@@ -123,8 +123,14 @@ class _Reports:
     async def waiting(self) -> None:
         await self._set({"status": MeetingStatus.WAITING.value})
 
-    async def admitted(self) -> None:
-        await self._set({"status": MeetingStatus.IN_CALL.value, "joined_at": datetime.now(UTC)})
+    async def admitted(self, *, as_account: bool) -> None:
+        await self._set(
+            {
+                "status": MeetingStatus.IN_CALL.value,
+                "joined_at": datetime.now(UTC),
+                "joined_as_account": as_account,
+            }
+        )
 
     async def captions(self, *, on: bool, language_applied: bool) -> None:
         await self._set({"captions_on": on, "caption_language_applied": language_applied})

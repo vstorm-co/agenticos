@@ -149,13 +149,15 @@ class FakeSink:
     lines: list[CaptionLine] = field(default_factory=list)
     captions_reported: list[tuple[bool, bool]] = field(default_factory=list)
     notices: list[bool] = field(default_factory=list)
+    as_account: list[bool] = field(default_factory=list)
     beats: int = 0
 
     async def waiting(self) -> None:
         self.events.append("waiting")
 
-    async def admitted(self) -> None:
+    async def admitted(self, *, as_account: bool) -> None:
         self.events.append("admitted")
+        self.as_account.append(as_account)
 
     async def captions(self, *, on: bool, language_applied: bool) -> None:
         self.captions_reported.append((on, language_applied))
@@ -185,6 +187,7 @@ def bot(
     max_seconds: int = 60,
     lobby: int = 300,
     language: str | None = None,
+    signed_in: bool = False,
 ) -> GoogleMeetBot:
     settings = BotSettings(
         url="https://meet.google.com/abc-defg-hij?authuser=1&hl=pl",
@@ -192,6 +195,7 @@ def bot(
         max_seconds=max_seconds,
         lobby_timeout_seconds=lobby,
         caption_language=language,
+        signed_in=signed_in,
     )
     return GoogleMeetBot(page, settings, sink, clock=clock, sleep=clock.sleep)
 
@@ -545,7 +549,29 @@ class TestJoining:
         assert outcome.reason is MeetingLeaveReason.CALL_ENDED
         assert page.typed == ["Notes"]
         assert sink.events == ["waiting", "admitted"]
+        assert sink.as_account == [False]
         assert sink.captions_reported == [(True, False)]
+
+    async def test_a_signed_in_bot_meet_shows_the_account_to_reports_joining_as_it(self):
+        clock = Clock()
+        page = FakePage(shown={p(gm._JOIN_NOW)}, admitted=True)
+        sink = FakeSink()
+
+        await bot(page, sink, clock, max_seconds=10, signed_in=True).run()
+
+        assert page.typed == []
+        assert sink.as_account == [True]
+
+    async def test_a_signed_in_bot_meet_asks_for_a_guest_name_reports_joining_as_a_guest(self):
+        """A kept sign-in Google no longer honours: Meet treats the browser as a guest."""
+        clock = Clock()
+        page = FakePage(shown={p(gm._NAME_FIELD), p(gm._JOIN_NOW)}, admitted=True)
+        sink = FakeSink()
+
+        await bot(page, sink, clock, max_seconds=10, signed_in=True).run()
+
+        assert page.typed == ["Notes"]
+        assert sink.as_account == [False]
 
     async def test_join_here_too_is_pressed_and_a_removal_ends_the_visit(self):
         clock = Clock()

@@ -48,6 +48,7 @@ def meeting(**changes: object) -> SimpleNamespace:
         "guest_name": "Notes",
         "captions_on": True,
         "chat_notice_sent": True,
+        "joined_as_account": None,
         "caption_language": None,
         "caption_language_applied": False,
         "transcript_lines": 0,
@@ -308,6 +309,7 @@ class TestCapability:
         assert '"Ann\'s notes"' in instructions
         assert "not that it joined" in instructions
         assert "kept a Google sign-in" in instructions
+        assert "joined_as_account true" in instructions
         assert "inform the participants" in instructions
         assert "only when the member asks" in instructions
 

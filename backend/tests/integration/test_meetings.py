@@ -365,7 +365,7 @@ class ScriptedBot:
 
     async def run(self) -> BotOutcome:
         await self.sink.waiting()
-        await self.sink.admitted()
+        await self.sink.admitted(as_account=self.settings.signed_in)
         await self.sink.noticed(sent=False)
         await self.sink.captions(on=True, language_applied=False)
         if callable(self.before_beat):
@@ -552,6 +552,7 @@ class TestAttending:
         assert asked == [(world.ctx.organization_id, world.ctx.user_id)]
         assert opened[0]["cookies"] == [cookie]
         assert bot.settings.signed_in
+        assert (await reread(db, meeting)).joined_as_account is True
 
     async def test_a_signed_in_send_with_no_kept_google_sign_in_joins_as_a_guest(
         self, db, world, monkeypatch
@@ -573,6 +574,7 @@ class TestAttending:
 
         assert opened[0]["cookies"] == []
         assert not bot.settings.signed_in
+        assert (await reread(db, meeting)).joined_as_account is False
 
     @pytest.mark.security
     async def test_a_meeting_not_sent_signed_in_never_reads_the_members_sign_ins(
@@ -765,7 +767,7 @@ class TestAttending:
         await db.commit()
         reports = runner._Reports(world.ctx.organization_id, meeting.id, sessions(db))
 
-        await reports.admitted()
+        await reports.admitted(as_account=False)
 
         assert (await reread(db, meeting)).joined_at is None
 

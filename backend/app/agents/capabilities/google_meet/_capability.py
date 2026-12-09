@@ -19,7 +19,8 @@ class GoogleMeet(AbstractCapability[AgentDeps]):
         return (
             "meet_join sends a visible notetaker into a Google Meet call to keep its live captions. "
             "Sent from a private chat by a member who kept a Google sign-in in the agent's web "
-            "browser, it joins as their Google account; otherwise it is a guest named "
+            "browser, it tries to join as their Google account - say it joined as that account "
+            "only once meet_status shows joined_as_account true; otherwise it is a guest named "
             f"{self.config.guest_name!r}, and Google refuses most automated guests. "
             "It never speaks or shares its screen; once let in, it writes one notice in the "
             "call's chat that the call is transcribed, and meet_status says whether the chat "

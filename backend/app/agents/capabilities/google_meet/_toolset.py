@@ -61,7 +61,8 @@ class GoogleMeetTools:
 
         The bot joins with no camera or microphone and never speaks: as the
         member's Google account when they kept a Google sign-in in the agent's web
-        browser and this is their private chat, otherwise as a visible guest. Once
+        browser that Google still accepts and this is their private chat, otherwise
+        as a visible guest; meet_status says which once it is let in. Once
         let in, it writes in the call's chat that the call is being transcribed.
         The host usually has to let it in, so it starts as `joining` or
         `waiting`; check meet_status before saying it is in the call. Sending it
@@ -112,6 +113,8 @@ class GoogleMeetTools:
 
         `status` is joining, waiting (asked to join; the host has not let it in),
         in_call, ended or failed; `leave_reason` and `error` say why it left.
+        `joined_as_account` is true when Meet let it in as the member's Google
+        account, false when as a guest, and null until it is let in.
         `chat_notice_sent` is false when the call's chat did not show the bot's
         transcription notice - the host may have turned chat off - and the member
         should then tell the participants themselves.

@@ -44,7 +44,9 @@ The domain is `app/services/meetings/`:
 3. The bot opens the link with `hl=en`, because every probe reads Meet's English UI.
    It presses *Continue as guest* when Meet offers it, types the guest name and
    presses *Join now*, *Ask to join* or *Join here too*; a signed-in bot gets no
-   name field. A join button still on the page a second after the press was
+   name field. A name field shown to a signed-in bot means Google no longer
+   accepts the sign-in, and the bot is a guest: `joined_as_account` records which
+   it was when it is let in, so the agent never claims the account on a hope. A join button still on the page a second after the press was
    missed, and is pressed again. *Join here too* may sit behind *Other ways to
    join* when the member is in the call on the same account. It never presses
    *Switch here*, which would move the call off the member's own device.

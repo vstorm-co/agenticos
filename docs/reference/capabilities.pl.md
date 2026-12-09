@@ -1,5 +1,5 @@
 ---
-source_sha: "bd32797b966a"
+source_sha: "20a1e2bd4633"
 ---
 
 # Katalog capability { #the-capability-catalog }
@@ -2078,6 +2078,12 @@ dźwięk nie jest nagrywany, a gość nie będzie mówił. `chat_notice_sent` w 
 stanie ma wartość true dopiero, gdy czat pokazuje tę wiadomość. Jeśli gospodarz
 wyłączył czat, pozostaje false i członek sam informuje uczestników.
 
+**Kiedy wychodzi.** Gość wychodzi, gdy spotkanie się kończy, gdy zostaje usunięty,
+gdy prosi o to `meet_leave` i po `max_duration_minutes`. Wychodzi też dwie minuty
+po wyjściu wszystkich pozostałych oraz po 15 minutach bez napisów, gdy napisy są
+włączone: Meet liczy innych notatników wśród osób na spotkaniu, a oni nigdy nie
+mówią. `leave_reason` w jego stanie mówi, który to powód.
+
 **Jako konto Google członka albo jako gość.** Google odrzuca większość
 automatycznych gości. Gdy członek zapamiętał logowanie do Google i wysyła bota z
 uruchomienia, które działa prywatnie w jego imieniu - jego własny czat, wiadomość
@@ -2091,12 +2097,14 @@ nazwie `guest_name`. Ciasteczka trafiają tylko do własnej przeglądarki piasko
 spotkania, która jest niszczona, gdy bot wychodzi, a agent nigdy ich nie widzi. Gdy
 członek jest na spotkaniu na tym koncie, bot dołącza jako jego kolejne urządzenie
 (*Join here too*) i nigdy nie przenosi spotkania z urządzenia członka
-(*Switch here*).
+(*Switch here*). Gdy Google nie przyjmuje już zapamiętanego logowania, Meet prosi
+o nazwę gościa i bot dołącza jako gość. `joined_as_account` w jego stanie mówi, jak
+dołączył, gdy zostanie wpuszczony.
 
 | Narzędzie | Działanie |
 |---|---|
 | `meet_join` | Wysyła gościa na spotkanie przez jego link. To samo wywołanie narzędzia zwraca to samo spotkanie, a gość członka, który już jest na tym spotkaniu, jest zwracany zamiast drugiego |
-| `meet_status` | Gdzie jest gość: `joining`, `waiting`, `in_call`, `ended` lub `failed`, dlaczego wyszedł i czy czat pokazuje jego komunikat |
+| `meet_status` | Gdzie jest gość: `joining`, `waiting`, `in_call`, `ended` lub `failed`, dlaczego wyszedł, czy dołączył jako konto członka i czy czat pokazuje jego komunikat |
 | `meet_transcript` | Ustalone wiersze napisów jako `[HH:MM:SS] Mówca: tekst` w UTC |
 | `meet_leave` | Prosi gościa o wyjście. Wychodzi w ciągu kilku sekund, a transkrypcja zostaje |
 | `meet_delete` | Trwale usuwa spotkanie, z którego gość wyszedł, razem z całą transkrypcją. Gość, który dopiero dołącza, czeka lub jest na spotkaniu, jest odrzucany, dopóki nie wyjdzie |

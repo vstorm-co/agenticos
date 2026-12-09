@@ -43,6 +43,7 @@ def upgrade() -> None:
         sa.Column("status", sa.String(length=16), nullable=False),
         sa.Column("captions_on", sa.Boolean(), nullable=False),
         sa.Column("chat_notice_sent", sa.Boolean(), nullable=True),
+        sa.Column("joined_as_account", sa.Boolean(), nullable=True),
         sa.Column("transcript_lines", sa.Integer(), nullable=False),
         sa.Column("leave_reason", sa.String(length=32), nullable=True),
         sa.Column("error", sa.String(length=500), nullable=True),

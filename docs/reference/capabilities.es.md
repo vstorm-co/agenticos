@@ -1,5 +1,5 @@
 ---
-source_sha: "bd32797b966a"
+source_sha: "20a1e2bd4633"
 ---
 
 # El catálogo de capabilities { #the-capability-catalog }
@@ -2126,6 +2126,12 @@ persona que lo envió, no se graba audio y no va a hablar. `chat_notice_sent` en
 estado es true solo cuando el chat muestra ese mensaje. Si el anfitrión desactivó
 el chat, queda en false y el miembro avisa a los participantes por su cuenta.
 
+**Cuándo sale.** El invitado sale cuando la llamada termina, cuando lo quitan,
+cuando `meet_leave` se lo pide y después de `max_duration_minutes`. También sale
+dos minutos después de que todos los demás se hayan ido, y tras 15 minutos sin
+subtítulos una vez activados: Meet cuenta a otros tomadores de notas entre las
+personas de la llamada, y nunca hablan. `leave_reason` en su estado dice cuál fue.
+
 **Como la cuenta de Google del miembro o como invitado.** Google rechaza a la
 mayoría de los invitados automatizados. Cuando el miembro guardó un inicio de sesión
 de Google y envía el bot desde una ejecución que actúa por él en privado - su propio
@@ -2139,12 +2145,14 @@ de Google guardado, se une como invitado llamado `guest_name`. Las cookies van s
 al propio navegador de sandbox de la reunión, que se destruye cuando el bot sale, y
 el agente nunca las ve. Cuando el miembro está en la llamada con esa cuenta, el bot
 se une como otro dispositivo suyo (*Join here too*) y nunca saca la llamada del
-dispositivo del miembro (*Switch here*).
+dispositivo del miembro (*Switch here*). Si Google ya no acepta un inicio de
+sesión guardado, Meet pide un nombre de invitado y el bot se une como invitado.
+`joined_as_account` en su estado dice cómo se unió una vez admitido.
 
 | Herramienta | Hace |
 |---|---|
 | `meet_join` | Envía al invitado a la llamada por su enlace. La misma llamada a la herramienta devuelve la misma reunión, y el invitado del miembro que ya está en esa llamada se devuelve en lugar de enviar otro |
-| `meet_status` | Dónde está el invitado: `joining`, `waiting`, `in_call`, `ended` o `failed`, por qué salió y si el chat muestra su aviso |
+| `meet_status` | Dónde está el invitado: `joining`, `waiting`, `in_call`, `ended` o `failed`, por qué salió, si se unió como la cuenta del miembro y si el chat muestra su aviso |
 | `meet_transcript` | Las líneas de subtítulos asentadas, como `[HH:MM:SS] Hablante: texto` en UTC |
 | `meet_leave` | Pide al invitado que salga. Sale en segundos y la transcripción se conserva |
 | `meet_delete` | Borra para siempre una reunión de la que el invitado ya salió, con toda su transcripción. Si el invitado aún se está uniendo, espera o está en la llamada, se rechaza hasta que salga |

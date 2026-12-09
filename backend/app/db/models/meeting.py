@@ -138,6 +138,9 @@ class Meeting(Base, TimestampMixin):
     captions_on: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     # Whether the call's chat shows the bot's transcription notice; null until it is let in.
     chat_notice_sent: Mapped[bool | None] = mapped_column(Boolean, nullable=True)
+    # Whether Meet let it in as the member's account rather than as a guest; null until
+    # it is let in. `signed_in` only says it was allowed to try.
+    joined_as_account: Mapped[bool | None] = mapped_column(Boolean, nullable=True)
     transcript_lines: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     leave_reason: Mapped[str | None] = mapped_column(String(32), nullable=True)
     error: Mapped[str | None] = mapped_column(String(500), nullable=True)

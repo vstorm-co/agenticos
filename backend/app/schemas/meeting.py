@@ -52,6 +52,7 @@ class MeetingRead(BaseSchema):
     guest_name: str
     captions_on: bool
     chat_notice_sent: bool | None
+    joined_as_account: bool | None
     caption_language: str | None
     caption_language_applied: bool
     transcript_lines: int

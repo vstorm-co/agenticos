@@ -2008,6 +2008,12 @@ audio is recorded and it will not speak. `chat_notice_sent` in its status is tru
 only once the chat shows that message. A host who turned chat off leaves it
 false, and the member then tells the participants themselves.
 
+**When it leaves.** The guest leaves when the call ends, when it is removed, when
+`meet_leave` asks it to and after `max_duration_minutes`. It also leaves two
+minutes after everyone else has left, and after 15 minutes with no caption once
+captions are on: Meet counts other notetakers among the people in a call, and
+they never speak. `leave_reason` in its status says which.
+
 **As the member's Google account, or as a guest.** Google turns most automated
 guests away. When the member kept a Google sign-in and sends the bot from a run
 that acts for them privately - their own chat, direct message or schedule - the
@@ -2020,12 +2026,14 @@ a guest named `guest_name`. The cookies go only into the meeting's own sandbox
 browser, which is destroyed when the bot leaves, and the agent never sees them.
 When the member is in the call on that account, the bot joins as another device
 of theirs (*Join here too*) and never moves the call off the member's own
-(*Switch here*).
+(*Switch here*). A kept sign-in that Google no longer accepts makes Meet ask for
+a guest name, and the bot then joins as a guest. `joined_as_account` in its status
+says which it was once it is let in.
 
 | Tool | Does |
 |---|---|
 | `meet_join` | Sends the guest into the call by its link. The same tool call returns the same meeting, and the member's guest already in that call is returned instead of a second one |
-| `meet_status` | Where the guest is: `joining`, `waiting`, `in_call`, `ended` or `failed`, why it left, and whether the chat shows its notice |
+| `meet_status` | Where the guest is: `joining`, `waiting`, `in_call`, `ended` or `failed`, why it left, whether it joined as the member's account and whether the chat shows its notice |
 | `meet_transcript` | The settled caption lines, as `[HH:MM:SS] Speaker: text` in UTC |
 | `meet_leave` | Asks the guest to leave. It goes within seconds and the transcript stays |
 | `meet_delete` | Deletes a meeting the guest has left, with its whole transcript, for good. A guest still joining, waiting or in the call is refused until it has left |

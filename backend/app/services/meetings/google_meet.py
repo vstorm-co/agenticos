@@ -127,7 +127,9 @@ class MeetingSink(Protocol):
         """The bot asked to join and waits for the host."""
         ...
 
-    async def admitted(self) -> None: ...
+    async def admitted(self, *, as_account: bool) -> None:
+        """Let in; `as_account` when Meet showed the member's account rather than asking for a guest name."""
+        ...
 
     async def captions(self, *, on: bool, language_applied: bool) -> None: ...
 
@@ -603,6 +605,8 @@ class GoogleMeetBot:
     sleep: Callable[[float], Awaitable[None]] = anyio.sleep
     buffer: CaptionBuffer = field(default_factory=CaptionBuffer)
     _unsent: list[CaptionLine] = field(default_factory=list)
+    _named: bool = False
+    """Meet asked for a guest name, so the bot is a guest even with a sign-in."""
 
     async def run(self) -> BotOutcome:
         started = self.clock()
@@ -676,7 +680,7 @@ class GoogleMeetBot:
                 field_at = await self._find(_NAME_FIELD, scroll=True)
                 if field_at is not None:
                     await self.page.replace_text(*field_at, self.settings.guest_name)
-                    named = True
+                    named = self._named = True
             for target, waits in ((_JOIN_NOW, False), (_ASK_TO_JOIN, True)):
                 if await self._shown(target):
                     await self._mute()
@@ -747,7 +751,7 @@ class GoogleMeetBot:
                 if not await self._shown(_LOBBY) and await self.page.evaluate(_ADMITTED_JS) is True:
                     await self._mute()
                     in_call = True
-                    await self.sink.admitted()
+                    await self.sink.admitted(as_account=settings.signed_in and not self._named)
                     await self.sink.noticed(sent=await self._post_notice())
                 elif now >= lobby_deadline:
                     return BotOutcome(

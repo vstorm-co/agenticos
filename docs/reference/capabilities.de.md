@@ -1,5 +1,5 @@
 ---
-source_sha: "bd32797b966a"
+source_sha: "20a1e2bd4633"
 ---
 
 # Der Capability-Katalog { #the-capability-catalog }
@@ -2206,6 +2206,13 @@ er spricht nicht. `chat_notice_sent` in seinem Status ist erst true, wenn der Ch
 diese Nachricht zeigt. Hat der Host den Chat abgeschaltet, bleibt es false, und
 das Mitglied informiert die Teilnehmenden selbst.
 
+**Wann er geht.** Der Gast geht, wenn der Anruf endet, wenn er entfernt wird, wenn
+`meet_leave` ihn darum bittet und nach `max_duration_minutes`. Er geht auch zwei
+Minuten, nachdem alle anderen gegangen sind, und nach 15 Minuten ohne Untertitel,
+sobald die Untertitel an sind: Meet zählt andere Notizbots zu den Personen im
+Anruf, und die sprechen nie. `leave_reason` in seinem Status sagt, welcher Grund
+es war.
+
 **Als Google-Konto des Mitglieds oder als Gast.** Google weist die meisten
 automatisierten Gäste ab. Hat das Mitglied eine Google-Anmeldung behalten und
 schickt es den Bot aus einem Lauf, der privat für es handelt - sein eigener Chat,
@@ -2219,12 +2226,15 @@ behaltene Google-Anmeldung, tritt er als Gast namens `guest_name` bei. Die Cooki
 kommen nur in den eigenen Sandbox-Browser des Meetings, der zerstört wird, wenn der
 Bot geht, und der Agent sieht sie nie. Ist das Mitglied mit diesem Konto im Anruf,
 tritt der Bot als weiteres Gerät von ihm bei (*Join here too*) und verlegt den Anruf
-nie vom Gerät des Mitglieds (*Switch here*).
+nie vom Gerät des Mitglieds (*Switch here*). Akzeptiert Google eine behaltene
+Anmeldung nicht mehr, fragt Meet nach einem Gastnamen, und der Bot tritt dann als
+Gast bei. `joined_as_account` in seinem Status sagt, wie er beigetreten ist,
+sobald er eingelassen wurde.
 
 | Tool | Wirkung |
 |---|---|
 | `meet_join` | Schickt den Gast über seinen Link in den Anruf. Derselbe Tool-Aufruf liefert dasselbe Meeting, und ein Gast des Mitglieds, der schon in diesem Anruf ist, wird statt eines zweiten zurückgegeben |
-| `meet_status` | Wo der Gast ist: `joining`, `waiting`, `in_call`, `ended` oder `failed`, warum er gegangen ist und ob der Chat seinen Hinweis zeigt |
+| `meet_status` | Wo der Gast ist: `joining`, `waiting`, `in_call`, `ended` oder `failed`, warum er gegangen ist, ob er als Konto des Mitglieds beigetreten ist und ob der Chat seinen Hinweis zeigt |
 | `meet_transcript` | Die festen Untertitelzeilen als `[HH:MM:SS] Sprecher: Text` in UTC |
 | `meet_leave` | Bittet den Gast zu gehen. Er geht innerhalb von Sekunden, das Transkript bleibt |
 | `meet_delete` | Löscht ein Meeting, das der Gast verlassen hat, mit dem ganzen Transkript endgültig. Ein Gast, der noch beitritt, wartet oder im Anruf ist, wird abgelehnt, bis er gegangen ist |
