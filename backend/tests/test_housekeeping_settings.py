@@ -5,7 +5,12 @@ from uuid import uuid4
 import pytest
 from pydantic import JsonValue, ValidationError
 
-from app.db.models.housekeeping import HousekeepingFinding, HousekeepingKeep, HousekeepingSnooze
+from app.db.models.housekeeping import (
+    HousekeepingFinding,
+    HousekeepingKeep,
+    HousekeepingPlannedAction,
+    HousekeepingSnooze,
+)
 from app.schemas.housekeeping import (
     DEFAULT_DAYS,
     SWITCH_KEYS,
@@ -134,7 +139,11 @@ def test_rows_describe_themselves_without_a_keeps_note() -> None:
         resource_type="agent", resource_id=resource_id, reason="other", note="private words"
     )
     snooze = HousekeepingSnooze(user_id=uuid4(), finding_id=uuid4())
+    planned = HousekeepingPlannedAction(
+        resource_type="routine", resource_id=resource_id, closed_reason="kept"
+    )
 
     assert "no_history" in repr(finding)
     assert "private words" not in repr(keep)
     assert "finding=" in repr(snooze)
+    assert "done=False, closed=kept" in repr(planned)
