@@ -213,22 +213,51 @@ Two public layers. Everything else is internal to the module.
         Audit (denials and sensitive grants, with reason)
 ```
 
-### [A] Principal resolution service (e.g. `services/principals.py`)
+### [A] Principal resolution service (`services/authz/principals.py`)
 
-One method per **identity origin**, not one generic function. Existing differences
-between origins are often intentional. For example, `member_context` reads
-`member_repo.get_active`, while `decider_context` reads `member_repo.get` and admits a
-non-member app admin.
+All authorization services live in one package, `backend/app/services/authz/`:
+`principals.py` (M1), the decision engine and `Decision` (M3), and `policies/` (M4,
+M5). External callers import from the package root (`app.services.authz`); the
+modules inside are package-internal, as for any thick domain in
+`.claude/rules/architecture.md`.
 
-| Method | Input | Principal | Rule kept |
-|---|---|---|---|
-| `from_request` | session / API key / MCP token | signed-in person | key scopes ∩ current role |
-| `for_agent_tool` | agent run | run's person, current role | `None` → refused if no longer an active member |
-| `for_trigger_fire` | stored trigger creator | creator | event-fired: memory read-only |
-| `for_workflow_dispatch` | `execution_principal_user_id` | starter | re-checked every node, else `PrincipalRevokedError` |
-| `for_public_surface` | publisher + chat identity | publisher | missing, departed or deactivated publisher → `viewer` |
-| `for_continuation` | decider of an approval | decider | as their own request would be |
-| `system` | – | explicit system principal | bootstrap, seed commands, jobs |
+The service is a class, `PrincipalService(db)`, following the repository's service
+convention (`ApiKeyService(db).context_for_key` is already a principal constructor
+in that shape). It has one public method per **identity origin**, not one generic
+function. Existing differences between origins are often intentional. For example,
+`member_context` reads `member_repo.get_active`, while `decider_context` reads
+`member_repo.get` and admits a non-member app admin.
+
+| Method | Replaces | Input | Principal | Rule kept |
+|---|---|---|---|---|
+| `from_request` | the `AuthContext(` in `get_auth_context`, `get_path_org_context` | resolved user + membership + org (not `Request`) | signed-in person | key scopes ∩ current role |
+| `for_member` | `member_context` | organization + user | member, current role | `None` if not an active member |
+| `for_agent_tool` | `acting_member` | agent run's identifiers (text) | run's person, current role | `None` → refused if no longer an active member |
+| `for_job` | `job_context` | starter + optional API key | starter, narrowed to the key now | key revoked → `AuthenticationError`; no personal memory |
+| `for_trigger_fire` | `AgentTriggerService._creator_context` | stored trigger creator | creator | event-fired: memory read-only |
+| `for_workflow_dispatch` | the principal part of `_principal_context` | `execution_principal_user_id` | starter | re-checked every node, else `PrincipalRevokedError` |
+| `for_public_surface` | `publisher_context` | publisher + chat identity | publisher | missing, departed or deactivated publisher → `viewer` |
+| `for_continuation` | `decider_context` | decider of an approval | decider | as their own request would be |
+| `system` | – (added in M2 with its first caller) | – | explicit system principal | bootstrap, seed commands |
+
+The origins share building blocks, which become private methods of the class:
+load the user and check it is active, read the membership (`get_active` or `get`),
+narrow to an API key's current scopes, and build the context with its markers
+(`subject_is_publisher_fallback`, `fired_as_creator`, `routine_id`,
+`channel_identity_id`). Each public method reads as a short recipe over them.
+
+Two rules keep the shared helpers from erasing intentional differences:
+- **Differences are required arguments, never defaults.** Which membership read
+  (`active_only=`) and whether `is_app_admin` is carried (`app_admin=`) are passed
+  explicitly by every origin, so each method states what it does and a change to one
+  origin (for example the F-107 fix in M2) is a one-line diff in that method.
+- **No class hierarchy and no strategy object per origin.** One class with flat
+  methods; nothing varies at runtime.
+
+Boundaries: `from_request` takes the already-resolved user and membership, so request
+state, attribution and MFA stay in `api/deps.py` and the service stays HTTP-free. The
+workflow dispatcher keeps its `workflows:run` / `workflows:edit` re-check; only "who is
+acting" moves, "what may they do" is M3 onwards.
 
 Invariant for all methods: **evaluate against current state** (active account, active
 membership, current role). The output stays today's `AuthContext`, so the ~279 files
@@ -336,10 +365,30 @@ that prevents regression.
   bases, API keys, impersonation).
 - **Done when:** the matrices pass against current code and the inventory is reviewed.
 
-### M1: Principal service as a facade
-- Add `services/principals.py` with the per-origin methods. They delegate to the
-  existing constructors.
-- **Done when:** M0 is unchanged and there are zero behavior diffs.
+### M1: Principal service (move, not facade)
+- Create the `services/authz/` package with `PrincipalService` in `principals.py`
+  (see [A]).
+- **Move** the named constructors into it, not wrap them: the bodies of
+  `member_context`, `acting_member`, `decider_context`, `publisher_context`
+  (`services/access.py`), `job_context` (`services/api_key.py`),
+  `AgentTriggerService._creator_context`, the principal part of the dispatcher's
+  `_principal_context`, and the construction core of `get_auth_context` /
+  `get_path_org_context`. Moved word for word, current differences included
+  (F-102, F-106, F-107 and F-646 stay as they are; they are fixed in M2).
+- Delete the old functions and switch their callers (≈90 calls) to the service. No
+  aliases: two names for one rule is how #640 happened. A delegating facade with no
+  callers would be the speculative abstraction §7 rules out.
+- The 68 raw `AuthContext(` sites are not touched; they are M2.
+- Add a unit test per origin covering its refusal paths (not a member, deactivated,
+  departed publisher, revoked key, missing user), the module in the coverage and `ty`
+  include lists, and a guard test that the moved constructors are defined only in
+  `services/authz/`.
+- Update the constructor names in `docs/permissions.md` (and its translations), the
+  `permissions-rbac` skill and `equivalent_constructor` in the M0
+  `construction_sites.yaml`.
+- **Done when:** the M0 matrices pass with no change to their YAML, there are zero
+  behavior diffs, and every caller of the moved constructors goes through
+  `PrincipalService`.
 
 ### M2: Migrate construction sites
 - One PR per area: routines/triggers → channels/voice → workflows → proactive → commands.
@@ -363,7 +412,7 @@ that prevents regression.
   - M0 records the sites that break either rule: F-106 (a live socket without the
     flag), F-107 (deferred work with it), F-646 (deferred work without it and no
     comment) and F-102 (accepted, then refused).
-- **Done when:** only `principals.py` (plus explicitly justified exceptions) constructs
+- **Done when:** only `services/authz/principals.py` (plus explicitly justified exceptions) constructs
   `AuthContext`, and M0 is green.
 
 ### M3: `Decision` alongside `bool`
