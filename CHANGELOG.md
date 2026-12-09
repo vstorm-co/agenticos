@@ -19,6 +19,10 @@ Two things are versioned separately from this file and worth knowing about:
 
 ## [Unreleased]
 
+### Fixed
+
+- Mac release builds sign the desktop widget with the Developer ID certificate again. In 1.118.0 the widget's temporary keychain was left out of the keychain search list, so `codesign` found no identity and the release shipped without Mac installers.
+
 ## [1.118.0] - 2026-12-09
 
 ### Added
