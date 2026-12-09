@@ -9372,6 +9372,8 @@
       "prefHousekeepingPausePlannedTrigger": "A routine or a knowledge base you answer for will be paused in a week because nobody uses it.",
       "prefHousekeepingDigest": "Weekly housekeeping digest",
       "prefHousekeepingDigestTrigger": "Every Monday morning: what you could clean up because nobody uses it, and what that would save.",
+      "prefRoutineMovedWithAgent": "Routines archived with their agent",
+      "prefRoutineMovedWithAgentTrigger": "A routine you answer for was archived or restored because its agent was.",
       "prefArtifactShareRequested": "Page requests",
       "prefArtifactShareRequestedTrigger": "Someone asks to open or share a page you own, or changes the data it shows.",
       "agentContext": {

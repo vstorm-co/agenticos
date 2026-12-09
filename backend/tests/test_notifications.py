@@ -3259,6 +3259,7 @@ class TestRoutinesMovedWithTheirAgent:
         assert restored["render_context"]["moved"] == "restored"
         assert restored["render_context"]["routine_kind"] == "watch"
         assert archived["channels"] == {NotificationChannel.IN_APP}
+        assert archived["event_type"] is NotificationEventType.ROUTINE_MOVED_WITH_AGENT
 
     @pytest.mark.anyio
     async def test_nobody_is_told_about_their_own_act_or_a_routine_of_nobody(self, written):

@@ -1109,7 +1109,7 @@ class NotificationService:
         moment = "restored" if restored else "archived"
         await self._center.write(
             recipients=list(recipients),
-            event_type=NotificationEventType.RUN_FAILED,
+            event_type=NotificationEventType.ROUTINE_MOVED_WITH_AGENT,
             occurrence_id=f"agent:{agent.id}:{moment}:{routine_kind}:{routine_id}:"
             f"{datetime.now(UTC).isoformat()}",
             summary=summary,

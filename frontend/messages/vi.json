@@ -9333,6 +9333,8 @@
       "prefHousekeepingPausePlannedTrigger": "Một tác vụ định kỳ hoặc cơ sở tri thức bạn chịu trách nhiệm sẽ bị tạm dừng sau một tuần vì không ai dùng nó.",
       "prefHousekeepingDigest": "Tóm tắt dọn dẹp hằng tuần",
       "prefHousekeepingDigestTrigger": "Mỗi sáng thứ Hai: những gì bạn có thể dọn dẹp vì không ai dùng, và khoản tiết kiệm có được.",
+      "prefRoutineMovedWithAgent": "Routine được lưu trữ cùng agent",
+      "prefRoutineMovedWithAgentTrigger": "Một routine bạn phụ trách đã được lưu trữ hoặc khôi phục vì agent của nó cũng vậy.",
       "prefArtifactShareRequested": "Yêu cầu về trang",
       "prefArtifactShareRequestedTrigger": "Có người yêu cầu mở hoặc chia sẻ một trang bạn sở hữu, hoặc thay đổi dữ liệu mà nó hiển thị.",
       "agentContext": {

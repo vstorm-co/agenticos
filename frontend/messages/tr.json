@@ -4123,6 +4123,8 @@
       "prefHousekeepingPausePlannedTrigger": "Sorumlu olduğunuz bir rutin veya bilgi tabanı, kimse kullanmadığı için bir hafta içinde duraklatılacak.",
       "prefHousekeepingDigest": "Haftalık temizlik özeti",
       "prefHousekeepingDigestTrigger": "Her pazartesi sabahı: kimse kullanmadığı için temizleyebileceğiniz şeyler ve bunun ne kadar tasarruf sağlayacağı.",
+      "prefRoutineMovedWithAgent": "Agent'ıyla arşivlenen rutinler",
+      "prefRoutineMovedWithAgentTrigger": "Sorumlu olduğunuz bir rutin, agent'ı arşivlendiği veya geri yüklendiği için onunla birlikte arşivlendi ya da geri yüklendi.",
       "prefArtifactShareRequested": "Sayfa istekleri",
       "prefArtifactShareRequestedTrigger": "Birisi sahibi olduğunuz sayfayı açmayı veya paylaşmayı ister ya da sayfanın gösterdiği verileri değiştirir.",
       "agentContext": {

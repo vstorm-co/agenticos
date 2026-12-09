@@ -214,6 +214,7 @@ class TestArchiving:
         recipients = {row.recipient_user_id for row in told}
         assert recipients == {member.id}
         assert all(row.render_context["wording"] == "routine_moved_with_agent" for row in told)
+        assert {row.event_type for row in told} == {"routine_moved_with_agent"}
         assert {row.render_context["routine_kind"] for row in told} == {"trigger", "watch"}
 
     async def test_a_refused_archive_turns_nothing_off(self, db: AsyncSession):

@@ -4162,6 +4162,8 @@
       "prefHousekeepingPausePlannedTrigger": "Rutyna lub baza wiedzy, za którą odpowiadasz, zostanie wstrzymana za tydzień, bo nikt z niej nie korzysta.",
       "prefHousekeepingDigest": "Cotygodniowe podsumowanie porządków",
       "prefHousekeepingDigestTrigger": "W każdy poniedziałek rano: co możesz uporządkować, bo nikt z tego nie korzysta, i ile to pozwoli zaoszczędzić.",
+      "prefRoutineMovedWithAgent": "Rutyny archiwizowane z agentem",
+      "prefRoutineMovedWithAgentTrigger": "Rutyna, za którą odpowiadasz, została zarchiwizowana lub przywrócona razem ze swoim agentem.",
       "agentContext": {
         "title": "Co twoi agenci o tobie wiedzą",
         "description": "Każdy agent czyta to na początku rozmowy, więc nie musisz tego powtarzać w czacie.",

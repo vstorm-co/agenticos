@@ -59,6 +59,7 @@ const KINDS: Record<string, { icon: LucideIcon; attention?: "error" | "warning" 
   mcp_server_recovered: { icon: Plug },
   housekeeping_pause_planned: { icon: CalendarClock, attention: "warning" },
   housekeeping_digest: { icon: Broom },
+  routine_moved_with_agent: { icon: CalendarClock },
   background_task_paused: { icon: BackgroundIcon, attention: "error" },
   capability_requested: { icon: Wrench, attention: "warning" },
   suggestion: { icon: Lightbulb },

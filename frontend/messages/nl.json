@@ -9256,6 +9256,8 @@
       "prefHousekeepingPausePlannedTrigger": "Een routine of kennisbank waarvoor je verantwoordelijk bent, wordt over een week gepauzeerd omdat niemand hem gebruikt.",
       "prefHousekeepingDigest": "Wekelijks opruimoverzicht",
       "prefHousekeepingDigestTrigger": "Elke maandagochtend: wat je kunt opruimen omdat niemand het gebruikt, en wat dat zou besparen.",
+      "prefRoutineMovedWithAgent": "Routines gearchiveerd met hun agent",
+      "prefRoutineMovedWithAgentTrigger": "Een routine waarvoor je verantwoordelijk bent, is gearchiveerd of hersteld omdat haar agent dat werd.",
       "prefArtifactShareRequested": "Verzoeken over pagina's",
       "prefArtifactShareRequestedTrigger": "Iemand vraagt een pagina waarvan jij eigenaar bent te openen of te delen, of wijzigt de gegevens die ze toont.",
       "agentContext": {

@@ -8566,6 +8566,8 @@
       "prefHousekeepingPausePlannedTrigger": "Eine Routine oder Wissensdatenbank, für die Sie verantwortlich sind, wird in einer Woche pausiert, weil niemand sie nutzt.",
       "prefHousekeepingDigest": "Wöchentliche Aufräum-Übersicht",
       "prefHousekeepingDigestTrigger": "Jeden Montagmorgen: was Sie aufräumen könnten, weil es niemand nutzt, und was das sparen würde.",
+      "prefRoutineMovedWithAgent": "Routinen mit ihrem Agent archiviert",
+      "prefRoutineMovedWithAgentTrigger": "Eine Routine, für die Sie zuständig sind, wurde mit ihrem Agent archiviert oder wiederhergestellt.",
       "prefArtifactShareRequested": "Anfragen zu Seiten",
       "prefArtifactShareRequestedTrigger": "Jemand bittet darum, eine Ihrer Seiten zu öffnen oder zu teilen, oder ändert die Daten, die sie zeigt.",
       "agentContext": {

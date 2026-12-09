@@ -132,6 +132,7 @@ _WORDINGS: dict[str, tuple[tuple[str, ...], tuple[str, ...]]] = {
     "answer_failed": (("agent_name", "error"), ()),
     "run_failed": (("agent_name",), ("error",)),
     "routine_budget_paused": (("routine_kind", "limit", "spent"), ("routine_name",)),
+    "routine_moved_with_agent": (("actor_name", "agent_name", "routine_name", "moved"), ()),
     "routine_blocked": (("routine_detail",), ("routine_name", "failures", "partial_reason")),
     "routine_access_expanded": (("sources",), ("routine_name",)),
     "capability_requested": (
