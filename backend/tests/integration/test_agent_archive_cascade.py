@@ -825,3 +825,52 @@ class TestPlannedTasks:
         monkeypatch.setattr(task_repo, "record", read)
         assert (await TaskService(db).get(ctx, task.id)).status == "planned"
         assert trigger.is_active and await _stops(db, agent) == set()
+
+
+async def _delegating(
+    db: AsyncSession, org: Organization, owner: User, delegate: Agent, name: str, **fields: object
+) -> Agent:
+    spec = {"name": name, "subagents": [{"agent_id": str(delegate.id)}]}
+    caller = Agent(
+        organization_id=org.id,
+        name=name,
+        owner_user_id=owner.id,
+        created_by_user_id=owner.id,
+        slug=f"d-{uuid.uuid4().hex[:8]}",
+        draft_spec=spec,
+        **fields,
+    )
+    db.add(caller)
+    await db.flush()
+    version = AgentVersion(agent_id=caller.id, organization_id=org.id, version=1, spec=spec)
+    db.add(version)
+    await db.flush()
+    caller.current_version_id = version.id
+    await db.flush()
+    return caller
+
+
+class TestDelegatingAgents:
+    async def test_the_preview_names_the_live_agents_that_delegate_to_it(self, db: AsyncSession):
+        org, owner, _member, agent = await _world(db)
+        lead = await _delegating(db, org, owner, agent, "Lead", status="published")
+        await _delegating(db, org, owner, agent, "Retired", status="archived")
+
+        impact = await AgentArchiveService(db).impact(_ctx(org, owner), agent.id)
+
+        assert [(item.id, item.name) for item in impact.delegators] == [(lead.id, "Lead")]
+        assert impact.hidden_delegators == 0
+
+    async def test_a_delegating_agent_the_reader_may_not_configure_is_only_counted(
+        self, db: AsyncSession
+    ):
+        org, owner, member, agent = await _world(db)
+        await _grant_edit(db, org, member, agent)
+        await _delegating(db, org, owner, agent, "Private lead", visibility="private")
+
+        impact = await AgentArchiveService(db).impact(
+            _ctx(org, member, OrgRoleName.MEMBER), agent.id
+        )
+
+        assert impact.delegators == [] and impact.hidden_delegators == 1
+        assert "Private lead" not in impact.model_dump_json()

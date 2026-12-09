@@ -1,5 +1,5 @@
 ---
-source_sha: "342a2c11dfe4"
+source_sha: "765fb350f554"
 ---
 
 # Begriffe { #concepts }
@@ -224,6 +224,11 @@ und die Karte unten Beobachtungen anderer Mitglieder, ohne sie zu nennen.
 Solange er archiviert ist, lässt sich für ihn keine Routine, keine
 Kanalbindung, kein Embed und keine Eval-Suite anlegen oder einschalten; erst
 muss er wiederhergestellt werden.
+
+Delegieren andere Agents an einen Agent, schlagen ihre Runs fehl, solange er
+archiviert ist. Die Bestätigung und die Nutzungskarte des Agents nennen diese
+Agents, jeden als Link; einer, dessen Konfiguration Sie nicht lesen dürfen,
+wird gezählt, nie genannt.
 
 Seine geplanten Aufgaben werden abgebrochen statt pausiert, denn der Agent würde
 sie ablehnen: Die Bestätigung zählt sie, jede Aufgabe zeigt **Abgebrochen**, und

@@ -29,6 +29,11 @@ class ArchiveItem(BaseSchema):
     )
 
 
+class ArchiveDelegator(BaseSchema):
+    id: UUID
+    name: str
+
+
 class ArchiveImpact(BaseSchema):
     """What archiving this agent would stop, read before somebody confirms."""
 
@@ -44,6 +49,16 @@ class ArchiveImpact(BaseSchema):
     hidden_tasks: int = Field(
         default=0,
         description="Planned tasks among them on boards the caller cannot see; counted, never named",
+    )
+    delegators: list[ArchiveDelegator] = Field(
+        default_factory=list,
+        description="Live agents whose published version delegates to this one; their runs "
+        "fail while it is archived",
+    )
+    hidden_delegators: int = Field(
+        default=0,
+        description="Delegating agents whose configuration the caller cannot read; counted, "
+        "never named",
     )
 
 

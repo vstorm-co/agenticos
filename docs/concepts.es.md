@@ -1,5 +1,5 @@
 ---
-source_sha: "342a2c11dfe4"
+source_sha: "765fb350f554"
 ---
 
 # Conceptos { #concepts }
@@ -218,6 +218,10 @@ cuentan las vigilancias de otros miembros sin nombrarlas.
 
 Mientras está archivado, no se puede crear ni activar para él ninguna rutina,
 vínculo con un canal, embed ni suite de eval; primero hay que restaurarlo.
+
+Si otros agents delegan en un agent, sus runs fallan mientras esté archivado.
+La confirmación y la tarjeta de uso del agent nombran esos agents, cada uno con
+un enlace; uno cuya configuración no puedes leer se cuenta, nunca se nombra.
 
 Sus tareas planificadas se cancelan en lugar de pausarse, porque el agent las
 rechazaría: la confirmación las cuenta, cada tarea muestra **Cancelada** y

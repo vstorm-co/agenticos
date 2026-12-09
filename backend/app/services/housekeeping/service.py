@@ -767,9 +767,9 @@ class HousekeepingService:
     ) -> tuple[list[HousekeepingDependant], int]:
         """What stops working without the resource: named, and a count of those not visible.
 
-        An agent's are its routines, whatever else its archive stops and the workflows with a
-        step on it; other members' watches and workflows the caller may not view are only
-        counted. A knowledge base's, a skill's and an MCP connection's are the live
+        An agent's are its routines, whatever else its archive stops, the workflows with a
+        step on it and the agents delegating to it; other members' watches and the workflows
+        and agents the caller may not view are only counted. A knowledge base's, a skill's and an MCP connection's are the live
         agents binding it, and a channel bot's the live agent it answers as. A
         workflow's are what it uses rather than what uses it: the agents and tables
         its served version's steps name.
@@ -828,7 +828,13 @@ class HousekeepingService:
                 )
                 for workflow in workflows
             ),
-        ], impact.others_watches + len(calling) - len(workflows)
+            *(
+                HousekeepingDependant(
+                    resource_type="agent", resource_id=caller.id, name=caller.name
+                )
+                for caller in impact.delegators
+            ),
+        ], impact.others_watches + impact.hidden_delegators + len(calling) - len(workflows)
 
     async def _visible(
         self, ctx: AuthContext, findings: list[HousekeepingFinding]
