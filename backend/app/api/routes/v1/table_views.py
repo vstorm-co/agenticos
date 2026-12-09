@@ -23,7 +23,7 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, Query, status
 
 from app.api.deps import Auth, TableViewSvc, limit_table_write
-from app.api.public_api import PUBLIC
+from app.api.public_api import ASSISTANT, PUBLIC
 from app.schemas.table_view import (
     CalendarRead,
     TableViewCreate,
@@ -95,7 +95,7 @@ async def list_views(
     response_model=TableViewRead,
     status_code=status.HTTP_201_CREATED,
     responses=_WRITE_REFUSALS,
-    dependencies=[Depends(limit_table_write)],
+    dependencies=[ASSISTANT, Depends(limit_table_write)],
 )
 async def create_view(
     table_id: UUID, data: TableViewCreate, service: TableViewSvc, ctx: Auth
@@ -114,7 +114,7 @@ async def get_view(table_id: UUID, view_id: UUID, service: TableViewSvc, ctx: Au
     "/{table_id}/views/{view_id}",
     response_model=TableViewRead,
     responses=_UPDATE_REFUSALS,
-    dependencies=[Depends(limit_table_write)],
+    dependencies=[ASSISTANT, Depends(limit_table_write)],
 )
 async def update_view(
     table_id: UUID, view_id: UUID, data: TableViewUpdate, service: TableViewSvc, ctx: Auth
@@ -134,7 +134,7 @@ async def update_view(
     status_code=status.HTTP_204_NO_CONTENT,
     response_model=None,
     responses=_BOARD_VIEW_REFUSALS,
-    dependencies=[Depends(limit_table_write)],
+    dependencies=[ASSISTANT, Depends(limit_table_write)],
 )
 async def delete_view(table_id: UUID, view_id: UUID, service: TableViewSvc, ctx: Auth) -> None:
     """Delete a view. Refused (404) to anyone but its owner or a caller with `tables:edit` `ALL`."""

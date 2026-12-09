@@ -499,8 +499,12 @@ class ApprovalService:
         The caller needs `approvals:decide`, except for the run's own person
         answering their own platform call that always asks.
 
+        A run credential the platform minted for an agent never decides: an agent
+        hands what waits to a person, whatever permissions its run carries.
+
         Raises:
-            AuthorizationError: If the caller may not decide this call at all; or if
+            AuthorizationError: If the caller is an agent's run; if it may not decide
+                this call at all; or if
                 this is an approval of a call that only a person's answer may let
                 run, by somebody who may not see what it quotes - or, for a platform
                 call, by anybody but the run's own person signed in as themselves.
@@ -510,6 +514,15 @@ class ApprovalService:
                 Also when it belongs to a live voice call and this is not that
                 call deciding it.
         """
+        if ctx.key_internal:
+            raise AuthorizationError(
+                message="An agent cannot decide an approval; a person has to decide it",
+                details={
+                    "approval_id": str(approval_id),
+                    "url": f"{settings.FRONTEND_URL.rstrip('/')}/runs?tab=approvals"
+                    f"&org={ctx.organization_id}",
+                },
+            )
         approval = await agent_run_repo.get_approval(
             self.db, approval_id, organization_id=ctx.organization_id, for_update=True
         )

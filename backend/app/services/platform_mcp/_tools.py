@@ -66,6 +66,7 @@ from app.services.platform_mcp._disclosure import (
     protect,
 )
 from app.services.platform_mcp._lifecycle import lifecycle_operations
+from app.services.platform_mcp._operator import operator_tools
 from app.services.workflow_execution import context as workflow_context
 from app.workflows.triggers import BY_HAND
 
@@ -4910,6 +4911,7 @@ def platform_tools(api: PlatformApi) -> tuple[PlatformTool, ...]:
         (set_my_language, True, PlatformToolGroup.ACCOUNT),
         (set_my_profile, True, PlatformToolGroup.ACCOUNT),
     )
+    operator = operator_tools(api)
     extra_groups = {
         PlatformToolGroup.AGENTS: "plan_solution install_solution prepare_solution get_solution_installation get_platform_context get_setup_link get_authoring_schema list_agent_versions get_agent_version list_agent_environments create_agent_environment update_agent_environment get_promotion_gate estimate_promotion_gate run_promotion_gate get_agent_environment",
         PlatformToolGroup.CONNECTIONS: "list_secret_references list_model_providers create_model_profile update_model_profile list_embedding_endpoints create_embedding_endpoint get_model_profile get_model_provider get_embedding_endpoint",
@@ -4923,8 +4925,10 @@ def platform_tools(api: PlatformApi) -> tuple[PlatformTool, ...]:
     }
     groups = {function.__name__: group for function, _, group in operations}
     groups.update({name: group for group, names in extra_groups.items() for name in names.split()})
+    groups.update({name: group for name, _, _, group in operator})
     raw: tuple[Operation, ...] = (
         tuple((function.__name__, function, writes) for function, writes, _ in operations)
+        + tuple((name, function, writes) for name, function, writes, _ in operator)
         + lifecycle_operations(api)
         + detail_operations(api)
         + administration_operations(api)
