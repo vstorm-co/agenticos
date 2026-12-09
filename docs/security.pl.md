@@ -1,5 +1,5 @@
 ---
-source_sha: "2ce7f61cdd97"
+source_sha: "1f7ca7d8fb54"
 ---
 
 # Bezpieczeństwo { #security }
@@ -140,6 +140,7 @@ dalej, bo usunięcie konta kolegi nie może usunąć agenta, od którego zależy
 | `browser_profiles` | Odwołania do rodziców stają się `NULL`; potwierdzenie do ponowień pozostaje do usunięcia zaszyfrowanego profilu zdalnego | Bez klucza szyfrowania i stanu uwierzytelnienia przeglądarki | Prywatne klucze są związane z pierwotną osobą i zakresem logicznym; usunięcie właściciela nie przekazuje ich zespołowi |
 | `api_keys`, `oauth_grants` | Kaskada, razem z kodami i tokenami, na które wymieniono zgodę | Klucze, które wydali, i klienci, którym pozwolili działać w ich imieniu: nazwa, prefiks, uprawnienia i daty — nigdy klucz, hash ani token | Poświadczenie działające w ich imieniu to ich dane; własne klucze asystenta wydawane przez platformę na jeden przebieg nie są wymieniane |
 | `conversation_favourites`, `dashboard_layouts`, `dashboard_presets`, `user_slash_commands` | Kaskada | Układy i skróty | Ustawienia osobiste, dla nikogo innego bez znaczenia |
+| `user_statuses` | Kaskada | Tak | Status, który ustawili sami o sobie |
 | `agent_memory_files` (`owner_key = person:<id>`) | **Czyszczone jawnie**, pod blokadą, którą bierze też równoległy zapis | Tak | Klucz jako łańcuch znaków bez klucza obcego: nic nie kaskadowało, więc każda notatka przeżywała konto — a run zapisujący notatkę w trakcie usuwania odtworzyłby ją |
 | `agent_workspaces` (`scope = user`) | **Czyszczone jawnie** | Nie | `owner_ref` jest łańcuchem znaków z tego samego powodu co `owner_key`, więc nie podąża za nim żadna kaskada, a workspace oparty o stan trzyma same pliki |
 | `organization_members` | Kaskada | Do których organizacji, jako kto, od kiedy | Wiersz wskazujący wprost na tę osobę, widoczny już dla administratora |

@@ -23,7 +23,8 @@ export type ChangeResource =
   | "dataset"
   | "knowledge_gap"
   | "improvement"
-  | "conversation";
+  | "conversation"
+  | "presence";
 
 export type ChangeAction = "created" | "updated" | "deleted";
 
@@ -78,4 +79,14 @@ export interface RoutineChange extends ChangeEventBase {
   actor_name: null;
 }
 
-export type ChangeEvent = MadeChange | RunChange | RoutineChange | SystemChange;
+/** A member just opened the console (#3902): read their presence again. Going
+ *  offline sends nothing; it is a lifetime running out on the server. */
+export interface PresenceChange extends ChangeEventBase {
+  resource: "presence";
+  surface: "console";
+  /** The member who arrived, the same as `id`. */
+  actor_user_id: string;
+  actor_name: null;
+}
+
+export type ChangeEvent = MadeChange | RunChange | RoutineChange | SystemChange | PresenceChange;

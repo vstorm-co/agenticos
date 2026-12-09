@@ -731,3 +731,114 @@ def test_listening_for_a_source_sample_is_not_an_access_change() -> None:
     assert (
         _change("POST", f"/event-sources/{source_id}/listen", {"source_id": str(source_id)}) is None
     )
+
+
+class TestPresence:
+    """The console's socket is also what keeps its person online (#3902)."""
+
+    async def test_an_open_console_beats_and_announces_only_its_arrival(
+        self, redis: Any, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        import anyio
+
+        from app.services import org_presence
+
+        org, person = uuid.uuid4(), uuid.uuid4()
+        beats: list[tuple[uuid.UUID, uuid.UUID]] = []
+        three = anyio.Event()
+
+        async def seen(organization_id: uuid.UUID, user_id: uuid.UUID) -> bool:
+            beats.append((organization_id, user_id))
+            if len(beats) == 3:
+                three.set()
+            return len(beats) == 1
+
+        monkeypatch.setattr(org_presence, "seen", seen)
+        monkeypatch.setattr(org_presence, "HEARTBEAT_SECONDS", 0)
+
+        async with anyio.create_task_group() as tasks:
+            tasks.start_soon(change_feed.keep_present, org, person)
+            with anyio.fail_after(5):
+                await three.wait()
+            tasks.cancel_scope.cancel()
+
+        assert beats[:3] == [(org, person)] * 3
+        events = [
+            ChangeEvent.model_validate_json(call.args[1])
+            for call in redis.raw.publish.await_args_list
+        ]
+        assert [(e.resource, e.id, e.action, e.actor_user_id) for e in events] == [
+            ("presence", person, "updated", person)
+        ]
+        assert events[0].organization_id == org
+
+    async def test_presence_travels_apart_from_the_changes_an_older_replica_reads(
+        self, redis: Any
+    ) -> None:
+        """During a rolling upgrade an older replica still listens on `changes:`,
+        and an event naming a resource it does not know would end its sockets."""
+        org, person = uuid.uuid4(), uuid.uuid4()
+
+        await change_feed.publish(change_feed.presence_event(org, person))
+        await change_feed.publish(
+            change_feed.conversation_event(
+                organization_id=org, conversation_id=uuid.uuid4(), actor_user_id=person
+            )
+        )
+
+        assert [call.args[0] for call in redis.raw.publish.await_args_list] == [
+            f"presence-events:{org}",
+            f"changes:{org}",
+        ]
+
+    async def test_a_status_change_is_announced_only_once_it_is_committed(self, redis: Any) -> None:
+        from app.core.background import drain, start_deferred
+
+        db = MagicMock(info={})
+        org, person = uuid.uuid4(), uuid.uuid4()
+
+        change_feed.announce_presence(db, organization_id=org, user_id=person)
+        redis.raw.publish.assert_not_awaited()
+        start_deferred(db)
+        await drain()
+
+        channel, payload = redis.raw.publish.await_args.args
+        event = ChangeEvent.model_validate_json(payload)
+        assert channel == f"presence-events:{org}"
+        assert (event.resource, event.id, event.organization_id) == ("presence", person, org)
+
+    def test_without_redis_a_status_change_is_not_even_queued(self) -> None:
+        db = MagicMock(info={})
+
+        change_feed.announce_presence(db, organization_id=uuid.uuid4(), user_id=uuid.uuid4())
+
+        assert db.info == {}
+
+    @pytest.mark.security
+    @pytest.mark.parametrize(
+        "scopes",
+        [frozenset({Perm.AGENTS_VIEW}), frozenset({Perm.MEMBERS_VIEW})],
+        ids=["without-the-directory", "with-the-directory"],
+    )
+    async def test_presence_is_heard_only_by_a_console_with_the_member_directory(
+        self, scopes: frozenset[Perm]
+    ) -> None:
+        """A key's socket - even one issued for the directory - would let a script
+        keep a log of when each person opens the console."""
+        org, person = uuid.uuid4(), uuid.uuid4()
+        event = change_feed.presence_event(org, person)
+        member = AuthContext(user_id=uuid.uuid4(), organization_id=org, role=OrgRoleName.MEMBER)
+        key = AuthContext(
+            user_id=uuid.uuid4(),
+            organization_id=org,
+            role=OrgRoleName.OWNER,
+            api_key_id=uuid.uuid4(),
+            key_scopes=scopes,
+        )
+        elsewhere = AuthContext(
+            user_id=uuid.uuid4(), organization_id=uuid.uuid4(), role=OrgRoleName.OWNER
+        )
+
+        assert await change_feed.visible(MagicMock(), member, event)
+        assert not await change_feed.visible(MagicMock(), key, event)
+        assert not await change_feed.visible(MagicMock(), elsewhere, event)

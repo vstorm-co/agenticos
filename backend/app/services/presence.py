@@ -1,0 +1,80 @@
+"""A member's state, as the people around them see it (#3902).
+
+The one place that turns the signals into a state, so every screen reads the
+same answer: a status set by hand (`user_statuses`), then whether a console of
+theirs is open (`org_presence`). A calendar meeting and an away period (#3899)
+are merged here as they arrive.
+
+Setting and clearing a status are here too, independent of HTTP, so the
+platform MCP tools (#3904) can set the acting person's own status the same way.
+"""
+
+from datetime import UTC, datetime
+from uuid import UUID
+
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.repositories import member_repo, user_status_repo
+from app.schemas.presence import PersonPresence, StatusUpdate
+from app.services import change_feed, org_presence
+
+
+class PresenceService:
+    def __init__(self, db: AsyncSession) -> None:
+        self.db = db
+
+    async def read(self, organization_id: UUID, user_ids: list[UUID]) -> list[PersonPresence]:
+        """The state of each of `user_ids` who is an active member of the organization.
+
+        In the order asked, each once. Anybody else is left out without a word -
+        their status not read, not looked up in Redis at all - so this cannot tell
+        whether a person from another organization is online, or that an id exists.
+        A status set by hand shows until it ends, whether or not they are online.
+        """
+        wanted = list(dict.fromkeys(user_ids))
+        if not wanted:
+            return []
+        members = await member_repo.list_member_ids_for(
+            self.db, organization_id=organization_id, user_ids=wanted
+        )
+        people = [user_id for user_id in wanted if user_id in members]
+        statuses = {
+            status.user_id: status
+            for status in await user_status_repo.list_current(
+                self.db, organization_id=organization_id, user_ids=people, now=datetime.now(UTC)
+            )
+        }
+        here = await org_presence.online(organization_id, people)
+        answer: list[PersonPresence] = []
+        for user_id in people:
+            status = statuses.get(user_id)
+            if status is not None:
+                answer.append(PersonPresence.model_validate(status))
+            else:
+                answer.append(
+                    PersonPresence(
+                        user_id=user_id, state="available" if user_id in here else "offline"
+                    )
+                )
+        return answer
+
+    async def set_status(
+        self, organization_id: UUID, user_id: UUID, data: StatusUpdate
+    ) -> PersonPresence:
+        """Set the person's Focus or Away, replacing any they had, and tell the
+        consoles of the organization once it is committed."""
+        status = await user_status_repo.upsert(
+            self.db,
+            organization_id=organization_id,
+            user_id=user_id,
+            state=data.state,
+            until=data.until,
+            text=data.text,
+        )
+        change_feed.announce_presence(self.db, organization_id=organization_id, user_id=user_id)
+        return PersonPresence.model_validate(status)
+
+    async def clear_status(self, organization_id: UUID, user_id: UUID) -> None:
+        """End the person's status now. Clearing none is not an error, and tells nobody."""
+        if await user_status_repo.delete(self.db, organization_id=organization_id, user_id=user_id):
+            change_feed.announce_presence(self.db, organization_id=organization_id, user_id=user_id)

@@ -60,6 +60,7 @@ from app.repositories import skill as skill_repo
 from app.repositories import virtual_table as virtual_table_repo
 from app.repositories import workflow as workflow_repo
 from app.schemas.change_event import ChangeAction, ChangeEvent, ChangeResource, ChangeSurface
+from app.services import org_presence
 from app.services.access import (
     AGENT,
     ARTIFACT,
@@ -266,6 +267,14 @@ def _channel(organization_id: UUID) -> str:
     return f"changes:{organization_id}"
 
 
+def _presence_channel(organization_id: UUID) -> str:
+    """Presence travels apart from `changes:`. A replica older than the
+    `presence` resource listens on `changes:` alone, and an event it cannot
+    parse would end every socket it holds - during a rolling upgrade, on each
+    arrival (#3902)."""
+    return f"presence-events:{organization_id}"
+
+
 def _template(path: str, path_params: dict[str, Any]) -> str:
     """The route's path with each parameter's value put back as its name.
 
@@ -417,6 +426,41 @@ async def publish_run(run: AgentRun, action: ChangeAction) -> None:
         )
 
 
+def presence_event(organization_id: UUID, user_id: UUID) -> ChangeEvent:
+    """The event a member's arrival in the console publishes: read their state again."""
+    return ChangeEvent(
+        organization_id=organization_id,
+        resource="presence",
+        id=user_id,
+        action="updated",
+        surface="console",
+        actor_user_id=user_id,
+        actor_name=None,
+    )
+
+
+def announce_presence(db: AsyncSession, *, organization_id: UUID, user_id: UUID) -> None:
+    """Announce a status set or cleared by hand, once its transaction commits."""
+    if _redis is None:
+        return
+    spawn_after_commit(
+        db, publish(presence_event(organization_id, user_id)), name="presence-change"
+    )
+
+
+async def keep_present(organization_id: UUID, user_id: UUID) -> None:
+    """Keep a console session's person online while its socket is open (#3902).
+
+    Runs until cancelled - the socket closing cancels it. Only an arrival is
+    announced: going offline is the lifetime running out with nobody to say so,
+    and the console reads presence again on its own for that.
+    """
+    while True:
+        if await org_presence.seen(organization_id, user_id):
+            await publish(presence_event(organization_id, user_id))
+        await anyio.sleep(org_presence.HEARTBEAT_SECONDS)
+
+
 async def publish_dataset(
     *, organization_id: UUID, dataset_id: UUID, actor_user_id: UUID | None
 ) -> None:
@@ -457,7 +501,8 @@ async def publish(event: ChangeEvent) -> None:
     if _redis is None:
         return
     try:
-        await _redis.raw.publish(_channel(event.organization_id), event.model_dump_json())
+        channel = _presence_channel if event.resource == "presence" else _channel
+        await _redis.raw.publish(channel(event.organization_id), event.model_dump_json())
     except Exception:
         logger.exception("change_feed_publish_failed", extra={"resource": event.resource})
 
@@ -601,6 +646,11 @@ async def visible(db: AsyncSession, ctx: AuthContext, event: ChangeEvent) -> boo
         return ctx.has(Perm.CHANNELS_MANAGE)
     if event.resource == "notification":
         return event.actor_user_id == ctx.user_id
+    if event.resource == "presence":
+        # Shown so colleagues see each other, read as `GET /presence` is: by a
+        # console session with the member directory. A key - with members:view
+        # or without - would let a script log when each person opens the console.
+        return ctx.api_key_id is None and ctx.has(Perm.MEMBERS_VIEW)
     if event.resource == "run":
         # The approvals inbox lists parked runs to whoever decides them.
         return ctx.has(Perm.RUNS_VIEW) or ctx.has(Perm.APPROVALS_DECIDE)
@@ -648,10 +698,22 @@ async def _subscriber(
     )
 
 
+async def _console_user(auth_token: str, organization_id: UUID) -> UUID | None:
+    """The member whose console opened this socket, kept online while it is open.
+
+    `None` for a script holding an API key - it is not its owner at their desk -
+    and for a credential or membership already gone, which the first event then
+    closes the socket for.
+    """
+    async with get_db_context() as db:
+        ctx = await _subscriber(db, auth_token, organization_id)
+    return ctx.user_id if ctx is not None and ctx.api_key_id is None else None
+
+
 @contextlib.asynccontextmanager
 async def _subscription(redis: RedisClient, organization_id: UUID) -> AsyncGenerator[PubSub]:
     pubsub = redis.raw.pubsub(ignore_subscribe_messages=True)
-    await pubsub.subscribe(_channel(organization_id))
+    await pubsub.subscribe(_channel(organization_id), _presence_channel(organization_id))
     try:
         yield pubsub
     finally:
@@ -687,12 +749,15 @@ async def stream_changes(
     if _redis is None:
         await websocket.close(code=1011, reason="Live updates are unavailable")
         return
+    console_user = await _console_user(auth_token, organization_id)
     async with (
         _subscription(_redis, organization_id) as pubsub,
         contextlib.aclosing(_events(pubsub)) as events,
         anyio.create_task_group() as tasks,
     ):
         tasks.start_soon(_until_disconnect, websocket, tasks.cancel_scope)
+        if console_user is not None:
+            tasks.start_soon(keep_present, organization_id, console_user)
         async for event in events:
             if event.resource == "conversation" and not conversation_events:
                 continue

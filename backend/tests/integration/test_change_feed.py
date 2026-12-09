@@ -33,7 +33,7 @@ from app.db.models.workflow import Workflow
 from app.main import app
 from app.schemas.api_key import ApiKeyCreate
 from app.schemas.change_event import ChangeEvent
-from app.services import change_feed
+from app.services import change_feed, org_presence
 from app.services.api_key import ApiKeyService
 
 pytestmark = pytest.mark.anyio
@@ -43,12 +43,13 @@ class _PubSub:
     def __init__(self, bus: _Bus) -> None:
         self.bus = bus
         self.send, self.receive = anyio.create_memory_object_stream[str](16)
-        self.channel = ""
+        self.channels: tuple[str, ...] = ()
         self.closed = False
 
-    async def subscribe(self, channel: str) -> None:
-        self.channel = channel
-        self.bus.subscribers.setdefault(channel, []).append(self)
+    async def subscribe(self, *channels: str) -> None:
+        self.channels = channels
+        for channel in channels:
+            self.bus.subscribers.setdefault(channel, []).append(self)
         self.bus.listening.set()
 
     async def listen(self) -> AsyncIterator[dict[str, Any]]:
@@ -61,7 +62,8 @@ class _PubSub:
         await self.send.aclose()
 
     async def aclose(self) -> None:
-        self.bus.subscribers[self.channel].remove(self)
+        for channel in self.channels:
+            self.bus.subscribers[channel].remove(self)
         self.closed = True
 
 
@@ -76,7 +78,10 @@ class _Bus:
 
     async def publish(self, channel: str, data: str) -> None:
         event = ChangeEvent.model_validate_json(data)
-        assert channel == f"changes:{event.organization_id}"
+        # Presence has a channel of its own: a replica from before it existed
+        # listens on `changes:` alone and cannot parse the resource (#3902).
+        prefix = "presence-events" if event.resource == "presence" else "changes"
+        assert channel == f"{prefix}:{event.organization_id}"
         self.published.append(event)
         for pubsub in self.subscribers.get(channel, []):
             await pubsub.send.send(data)
@@ -769,6 +774,10 @@ class TestStream:
         real = change_feed._subscriber
 
         async def slow_subscriber(*args: Any) -> AuthContext | None:
+            # The check as the socket opens - whose console it is - passes straight
+            # through; the read #2241 is about is the one made for an event.
+            if not bus.listening.is_set():
+                return await real(*args)
             reading.set()
             await release.wait()
             ctx = await real(*args)
@@ -804,6 +813,65 @@ class TestStream:
 
         assert socket.closed == (1011, "Live updates were interrupted")
         assert bus.pubsubs[0].closed
+
+    @pytest.mark.security
+    async def test_a_console_session_keeps_its_person_online_and_nobody_else_does(
+        self, db: AsyncSession, bus: _Bus, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        owner = await _person(db)
+        organization = await _organization(db, owner)
+        viewer = await _join(db, organization, OrgRoleName.VIEWER)
+        outsider = await _person(db)
+        key = await _key(db, organization, owner)
+        await db.commit()
+        viewer_token = create_access_token(str(viewer.id))
+        beats: list[tuple[uuid.UUID, uuid.UUID]] = []
+        beaten = anyio.Event()
+
+        async def seen(organization_id: uuid.UUID, user_id: uuid.UUID) -> bool:
+            beats.append((organization_id, user_id))
+            beaten.set()
+            return False
+
+        monkeypatch.setattr(org_presence, "seen", seen)
+
+        # The script holding the owner's key, a dead credential and someone from
+        # outside the organization; the viewer last, whose beat ends the wait.
+        for token in (key, "not-a-token", create_access_token(str(outsider.id)), viewer_token):
+            socket = _Socket()
+            async with anyio.create_task_group() as tasks:
+                tasks.start_soon(_stream, socket, organization, token)
+                await _settled(bus.listening)
+                if token == viewer_token:
+                    await _settled(beaten)
+                await socket.frame({"type": "websocket.disconnect"})
+            bus.listening = anyio.Event()
+
+        assert beats == [(organization.id, viewer.id)]
+
+    async def test_a_console_hears_an_arrival_on_the_presence_channel(
+        self, db: AsyncSession, bus: _Bus
+    ) -> None:
+        owner = await _person(db)
+        organization = await _organization(db, owner)
+        viewer = await _join(db, organization, OrgRoleName.VIEWER)
+        await db.commit()
+        socket = _Socket()
+
+        async with anyio.create_task_group() as tasks:
+            tasks.start_soon(_stream, socket, organization, create_access_token(str(viewer.id)))
+            await _settled(bus.listening)
+            await change_feed.publish(change_feed.presence_event(organization.id, owner.id))
+            await _settled(socket.heard)
+            await socket.frame({"type": "websocket.disconnect"})
+
+        assert [(frame["resource"], frame["id"]) for frame in socket.sent] == [
+            ("presence", str(owner.id))
+        ]
+        assert bus.subscribers == {
+            f"changes:{organization.id}": [],
+            f"presence-events:{organization.id}": [],
+        }
 
 
 class TestDatasetVisibility:

@@ -1,5 +1,5 @@
 ---
-source_sha: "2ce7f61cdd97"
+source_sha: "1f7ca7d8fb54"
 ---
 
 # Sicherheit { #security }
@@ -149,6 +149,7 @@ nicht den Agenten löschen, von dem das Team abhängt.
 | `browser_profiles` | Elternreferenzen werden `NULL`; ein wiederholbarer Beleg bleibt bis zur Löschung des verschlüsselten Remote-Profils | Kein Schlüssel und kein Browser-Anmeldestatus | Private Schlüssel bleiben an die ursprüngliche Person und den logischen Bereich gebunden; eine Eigentümerlöschung überträgt sie keinem Team |
 | `api_keys`, `oauth_grants` | Kaskade, samt den Codes und Tokens, gegen die eine Zustimmung eingetauscht wurde | Schlüssel, die sie ausgestellt haben, und Clients, die sie in ihrem Namen handeln ließen: Name, Präfix, Berechtigungen und Daten — nie ein Schlüssel, ein Hash oder ein Token | Ein Credential, das in ihrem Namen handelt, gehört zu ihren Daten; die eigenen Assistentenschlüssel der Plattform pro Durchlauf werden nicht aufgeführt |
 | `conversation_favourites`, `dashboard_layouts`, `dashboard_presets`, `user_slash_commands` | Kaskade | Layouts und Kurzbefehle | Persönliche Einstellungen, für niemanden sonst bedeutsam |
+| `user_statuses` | Kaskade | Ja | Ein Status, den sie selbst über sich gesetzt haben |
 | `agent_memory_files` (`owner_key = person:<id>`) | **Ausdrücklich bereinigt**, unter einer Sperre, die ein gleichzeitiger Schreibvorgang ebenfalls nimmt | Ja | Ein String-Schlüssel ohne Fremdschlüssel: nichts kaskadierte, jede Notiz überlebte das Konto — und ein Run, der währenddessen schreibt, hätte sie neu angelegt |
 | `agent_workspaces` (`scope = user`) | **Ausdrücklich bereinigt** | Nein | `owner_ref` ist aus demselben Grund ein String wie `owner_key`, also folgt ihm keine Kaskade, und ein zustandsgestützter Workspace hält die Dateien selbst |
 | `organization_members` | Kaskade | Welche Organisationen, als was, seit wann | Eine Zeile, die sie direkt benennt und die eine Administratorin ohnehin sieht |

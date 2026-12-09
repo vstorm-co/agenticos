@@ -299,6 +299,9 @@ class PersonalDataExport(BaseModel):
     )
     slash_commands: list[dict[str, Any]] = Field(description="Shortcuts they saved.")
     dashboard_layouts: list[dict[str, Any]] = Field(description="How they arranged their console.")
+    statuses: list[dict[str, Any]] = Field(
+        description="The Focus or Away they set in each organization, with its end and its line of text."
+    )
     notifications: list[dict[str, Any]] = Field(
         description=(
             "Every notification addressed to them, the ones a channel opt-out hid "

@@ -25,6 +25,7 @@ from app.services import (
     device_hub,
     live_browse,
     live_turn,
+    org_presence,
     platform_mcp,
 )
 from app.services.change_feed import ChangeFeedMiddleware
@@ -307,6 +308,8 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[LifespanState]:
     # And chat turns still being written, for a person who comes back to one.
     live_turn.configure(redis_client)
     chat_room.configure(redis_client)
+    # And who has the console open at all, kept by the live-update socket (#3902).
+    org_presence.configure(redis_client)
     # And a person's replayable browse steps, kept between their runs.
     browse_plans.configure(redis_client)
     try:
@@ -493,6 +496,7 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[LifespanState]:
     live_browse.configure(None)
     live_turn.configure(None)
     chat_room.configure(None)
+    org_presence.configure(None)
     browse_plans.configure(None)
     if "redis" in state:
         await state["redis"].close()

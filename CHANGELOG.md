@@ -19,6 +19,16 @@ Two things are versioned separately from this file and worth knowing about:
 
 ## [Unreleased]
 
+### Upgrading
+
+- Migration `0427_user_statuses` adds the `user_statuses` table, which holds the Focus or Away a person sets. It starts empty.
+
+### Added
+
+- `GET /api/v1/presence?user_ids=` says whether each named member of your organization has the console open: `available` while one of their consoles is open, `offline` five minutes after the last one closes. The console's live-update socket keeps a person online and tells colleagues when they arrive; an API key can neither keep anyone online nor read presence. Members outside your organization are left out of the answer. The console does not show presence yet (#3902).
+
+- `PUT /api/v1/me/status` sets your Focus (for up to 24 hours) or Away (for up to 30 days) in the active organization, with an end time and an optional line of text, and `DELETE /api/v1/me/status` clears it. `GET /api/v1/presence` shows the status to your colleagues until it ends, whether or not you have the console open (#3902).
+
 ## [1.115.0] - 2026-12-08
 
 ### Added
