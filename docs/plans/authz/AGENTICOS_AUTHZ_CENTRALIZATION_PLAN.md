@@ -233,6 +233,7 @@ function. Existing differences between origins are often intentional. For exampl
 | Method | Replaces | Input | Principal | Rule kept |
 |---|---|---|---|---|
 | `from_request` | the `AuthContext(` in `get_auth_context`, `get_path_org_context` | resolved user + membership + org (not `Request`) | signed-in person | key scopes ∩ current role |
+| `for_api_key` | the `AuthContext(` in `ApiKeyService._caller` | an authenticated key + its issuer + their membership (already loaded) | the issuer, narrowed to the key's scopes | current role ∩ key scopes; app admin only with `deployment:admin` |
 | `for_member` | `member_context` | organization + user | member, current role | `None` if not an active member |
 | `for_agent_tool` | `acting_member` | agent run's identifiers (text) | run's person, current role | `None` → refused if no longer an active member |
 | `for_job` | `job_context` | starter + optional API key | starter, narrowed to the key now | key revoked → `AuthenticationError`; no personal memory |
@@ -305,7 +306,7 @@ which is how F-106, F-107 and F-646 arose.
    | Method | Presence | Today (M0) |
    |---|---|---|
    | `from_request` | in person (always) | carries the flag |
-   | API-key principal (`ApiKeyService._caller` until it moves) | in person only with the deployment-admin scope | carries the flag only with that scope |
+   | `for_api_key` | in person from `authenticate`; unattended from `context_for_key` (`started_earlier=True`, work the key queued earlier) | carries the flag with `deployment:admin` on both paths; the deferred path is not recorded in M0 (CS-006 is classified `request` only) |
    | `for_job` | unattended (always) | no flag |
    | `for_trigger_fire` | unattended (always) | no flag |
    | `for_workflow_dispatch` | unattended (always) | carries the flag (F-107) |
@@ -338,7 +339,7 @@ How this lands per milestone:
 | Milestone | Bypass work |
 |---|---|
 | M1 | No behaviour change: each method carries the flag exactly as today. All construction goes through one private helper, `_context(..., app_admin=...)`, so M2 changes one place. No `Presence` yet: it would be an unused parameter. |
-| M2 | Add `Presence` and `_bypass`; fix presence in each origin as in the table above; give `for_member` the required argument; record presence on the run for `for_agent_tool` (unless §9 question 7 rules agent tools unattended). Fixes F-102, F-106, F-107 and F-646. |
+| M2 | Add `Presence` and `_bypass`; fix presence in each origin as in the table above; give `for_member` the required argument; `_caller` passes presence to `for_api_key` from `started_earlier`, so a worker rebuilding key-started work stops getting the bypass; record presence on the run for `for_agent_tool` (unless §9 question 7 rules agent tools unattended). Fixes F-102, F-106, F-107 and F-646. |
 | M3 | `Decision.reason` names the bypass when it was the reason a check passed. |
 | M5 | Optionally move the bypass into a named policy (`app_admin_bypass`); the principal keeps only the facts. |
 | M6 | `presence` and the credential become explicit `AuthContext` fields if they are not already. |
@@ -348,11 +349,39 @@ state, attribution and MFA stay in `api/deps.py` and the service stays HTTP-free
 workflow dispatcher keeps its `workflows:run` / `workflows:edit` re-check; only "who is
 acting" moves, "what may they do" is M3 onwards.
 
-Out of [A] for now: the API-key principal. `ApiKeyService._caller` builds it as part
-of the key's lifecycle (status, expiry, `KeyCaller`), with its own `is_app_admin`
-rule (only with the deployment-admin OAuth scope). `PrincipalService` calls
-`ApiKeyService.context_for_key` to narrow to a key (imports go `authz → api_key`,
-never back); whether key construction itself moves is decided in M2.
+The API-key principal is split along the same line as `from_request`.
+`ApiKeyService._caller` does two jobs today; only the second moves:
+
+| Job | Question | Where |
+|---|---|---|
+| Authentication | Is this key real and still usable, and whose is it? Key status (revoked, expired, or expired but `started_earlier`); load the issuer's membership (`get_active`), `User` and organization and refuse if any is gone or inactive; `KeyCaller` details (prefix, name, surface, `deployment_admin_granted`). The secret check and `last_used_at` are already in `authenticate`. | stays in `ApiKeyService` |
+| Principal | Given that issuer and that key, what may this caller do? The `AuthContext`: current role, `key_scopes`, the internal-key fields (`key_internal`, `source_run_id`, `source_conversation_id`) and the bypass rule (`is_app_admin` only when an OAuth grant carries `deployment:admin`). | `PrincipalService.for_api_key` |
+
+```python
+# api_key.py: authentication only
+async def _caller(self, key, now, *, started_earlier=False) -> KeyCaller:
+    ...                                     # status, loads and refusals as today
+    context = PrincipalService(self.db).for_api_key(key, issuer=issuer, membership=membership)
+    return KeyCaller(user=issuer, organization=organization, context=context, ...)
+
+# services/authz/principals.py: principal only
+def for_api_key(self, key: ApiKey, *, issuer: User, membership: OrganizationMember) -> AuthContext:
+    return self._context(
+        user_id=key.user_id, organization_id=key.organization_id, role=membership.role,
+        app_admin=issuer.is_app_admin and _deployment_admin(key),
+        api_key_id=key.id, key_scopes=..., key_internal=key.internal, ...)
+```
+
+- Callers do not change: `authenticate` (live: `api/deps.py`, `ws_auth.py`, the
+  platform MCP), `context_for_key` (deferred: workflow dispatch, API runs,
+  `job_context`, transfers, the embedding probe) and `personal_mcp_context` still go
+  through `_caller`.
+- `for_api_key` takes rows authentication already loaded and reads nothing, as
+  `from_request` takes the resolved user and membership.
+- Imports go `api_key → authz`. `principals.py` imports the `ApiKey` model, not
+  `ApiKeyService`; where `for_job` and `for_workflow_dispatch` narrow to a key through
+  `context_for_key`, the cycle is broken when the code is written (a local import or
+  the service passed in).
 
 `AuthContext.anonymous` stays a classmethod on `AuthContext` in `core/`: it is a pure
 constructor of the type (no database, no rule about whose authority applies), and
@@ -472,8 +501,9 @@ that prevents regression.
   `member_context`, `acting_member`, `decider_context`, `publisher_context`
   (`services/access.py`), `job_context` (`services/api_key.py`),
   `AgentTriggerService._creator_context`, the principal part of the dispatcher's
-  `_principal_context`, and the construction core of `get_auth_context` /
-  `get_path_org_context`, and `agent_context`. Moved word for word, current
+  `_principal_context`, the construction core of `get_auth_context` /
+  `get_path_org_context`, `agent_context`, and the `AuthContext` part of
+  `ApiKeyService._caller` (as `for_api_key`; authentication stays, see [A]). Moved word for word, current
   differences included (F-102, F-106, F-107 and F-646 stay as they are; they are
   fixed in M2).
 - App admin bypass: no behaviour change. Every method carries `is_app_admin` exactly
@@ -485,7 +515,7 @@ that prevents regression.
 - Not moved in M1, all M2: the 71 raw `AuthContext(` sites, the per-service private
   wrappers that build or forward a principal (`ConversationService._member_ctx`,
   `KnowledgeGapService.acting_as`, `conversation_environment_policy.current_actor`,
-  `channels/prompts.linked_member` and similar), and the API-key principal.
+  `channels/prompts.linked_member` and similar).
 - Before the move, confirm each moved constructor is pinned by the M0 matrices by
   mutation, as M0 did for its cases: break it, run the matrices, expect a failure.
   `acting_member` is named by no matrix and is covered at most indirectly (agent
@@ -495,7 +525,8 @@ that prevents regression.
   files, some patching by module path): the `access.py` origins first, then
   `job_context`, then the trigger fire, workflow dispatch and request core.
 - Add a unit test per origin covering its refusal paths (not a member, deactivated,
-  departed publisher, revoked key, missing user), the module in the coverage and `ty`
+  departed publisher, revoked key, missing user, an app admin's key with and without
+  `deployment:admin`), the module in the coverage and `ty`
   include lists, and a guard test that the moved constructors are defined only in
   `services/authz/` (the `AuthContext(` allowlist stays M2's).
 - Update the constructor names in `docs/permissions.md` (and its translations), the
@@ -529,7 +560,8 @@ that prevents regression.
     comment) and F-102 (accepted, then refused).
 - Implement the rule above once, in the principal service (see [A], "The app admin
   bypass"): add `Presence` and `_bypass`, fix presence in each origin, make it a
-  required argument of `for_member`, and record it on the run at admission for
+  required argument of `for_member`, pass it from `_caller` to `for_api_key`
+  (`started_earlier=True` is unattended), and record it on the run at admission for
   `for_agent_tool` (unless §9 question 7 rules agent tools unattended). Each change
   flips the matching `suspicious` matrix cases in the same PR.
 - **Done when:** only `services/authz/principals.py` (plus explicitly justified exceptions) constructs
