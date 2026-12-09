@@ -47,6 +47,7 @@ def meeting(**changes: object) -> SimpleNamespace:
         "status": "in_call",
         "guest_name": "Notes",
         "captions_on": True,
+        "chat_notice_sent": True,
         "caption_language": None,
         "caption_language_applied": False,
         "transcript_lines": 0,

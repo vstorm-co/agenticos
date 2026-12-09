@@ -1,5 +1,5 @@
 ---
-source_sha: "4a7988a3c8c9"
+source_sha: "27daeb4650c3"
 ---
 
 # El catálogo de capabilities { #the-capability-catalog }
@@ -2117,9 +2117,14 @@ fallida, agotado su tiempo o detenida.
 
 Envía un invitado visible a una llamada de Google Meet. El invitado solo escucha
 y guarda los subtítulos en directo de la llamada como transcripción. No tiene
-cámara ni micrófono, nunca habla y nunca escribe en el chat de la llamada. Solo
-se une con un enlace que dio el miembro, y normalmente el anfitrión tiene que
-admitirlo.
+cámara ni micrófono y nunca habla. Solo se une con un enlace que dio el miembro,
+y normalmente el anfitrión tiene que admitirlo.
+
+**Avisa a la llamada.** Una vez admitido, el invitado escribe un mensaje en el
+chat de la llamada: la llamada se transcribe a partir de sus subtítulos para la
+persona que lo envió, no se graba audio y no va a hablar. `chat_notice_sent` en su
+estado es true solo cuando el chat muestra ese mensaje. Si el anfitrión desactivó
+el chat, queda en false y el miembro avisa a los participantes por su cuenta.
 
 **Como la cuenta de Google del miembro o como invitado.** Google rechaza a la
 mayoría de los invitados automatizados. Cuando el miembro guardó un inicio de sesión
@@ -2139,7 +2144,7 @@ dispositivo del miembro (*Switch here*).
 | Herramienta | Hace |
 |---|---|
 | `meet_join` | Envía al invitado a la llamada por su enlace. La misma llamada a la herramienta devuelve la misma reunión, y el invitado del miembro que ya está en esa llamada se devuelve en lugar de enviar otro |
-| `meet_status` | Dónde está el invitado: `joining`, `waiting`, `in_call`, `ended` o `failed`, y por qué salió |
+| `meet_status` | Dónde está el invitado: `joining`, `waiting`, `in_call`, `ended` o `failed`, por qué salió y si el chat muestra su aviso |
 | `meet_transcript` | Las líneas de subtítulos asentadas, como `[HH:MM:SS] Hablante: texto` en UTC |
 | `meet_leave` | Pide al invitado que salga. Sale en segundos y la transcripción se conserva |
 

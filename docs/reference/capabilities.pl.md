@@ -1,5 +1,5 @@
 ---
-source_sha: "4a7988a3c8c9"
+source_sha: "27daeb4650c3"
 ---
 
 # Katalog capability { #the-capability-catalog }
@@ -2068,9 +2068,15 @@ nieudane, przerwane limitem czasu albo zatrzymane.
 ## Notatnik Google Meet { #google-meet }
 
 Wysyła widocznego gościa na spotkanie Google Meet. Gość tylko słucha i zapisuje
-napisy na żywo jako transkrypcję. Nie ma kamery ani mikrofonu, nigdy nie mówi
-i nigdy nie pisze na czacie spotkania. Dołącza tylko przez link podany przez
-członka, a gospodarz zwykle musi go wpuścić.
+napisy na żywo jako transkrypcję. Nie ma kamery ani mikrofonu i nigdy nie mówi.
+Dołącza tylko przez link podany przez członka, a gospodarz zwykle musi go
+wpuścić.
+
+**Informuje uczestników.** Po wpuszczeniu gość pisze jedną wiadomość na czacie
+spotkania: rozmowa jest transkrybowana z napisów dla osoby, która go wysłała,
+dźwięk nie jest nagrywany, a gość nie będzie mówił. `chat_notice_sent` w jego
+stanie ma wartość true dopiero, gdy czat pokazuje tę wiadomość. Jeśli gospodarz
+wyłączył czat, pozostaje false i członek sam informuje uczestników.
 
 **Jako konto Google członka albo jako gość.** Google odrzuca większość
 automatycznych gości. Gdy członek zapamiętał logowanie do Google i wysyła bota z
@@ -2090,7 +2096,7 @@ członek jest na spotkaniu na tym koncie, bot dołącza jako jego kolejne urząd
 | Narzędzie | Działanie |
 |---|---|
 | `meet_join` | Wysyła gościa na spotkanie przez jego link. To samo wywołanie narzędzia zwraca to samo spotkanie, a gość członka, który już jest na tym spotkaniu, jest zwracany zamiast drugiego |
-| `meet_status` | Gdzie jest gość: `joining`, `waiting`, `in_call`, `ended` lub `failed`, i dlaczego wyszedł |
+| `meet_status` | Gdzie jest gość: `joining`, `waiting`, `in_call`, `ended` lub `failed`, dlaczego wyszedł i czy czat pokazuje jego komunikat |
 | `meet_transcript` | Ustalone wiersze napisów jako `[HH:MM:SS] Mówca: tekst` w UTC |
 | `meet_leave` | Prosi gościa o wyjście. Wychodzi w ciągu kilku sekund, a transkrypcja zostaje |
 

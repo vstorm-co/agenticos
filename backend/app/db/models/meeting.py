@@ -2,8 +2,9 @@
 
 One row per capture: a member asks an agent to join a Google Meet call, a worker
 job opens a private Chromium in the organization's sandbox, joins as a visible
-guest with no camera or microphone, turns Meet's live captions on and writes
-what they show to `meeting_transcript_lines`. The bot never speaks.
+guest with no camera or microphone, writes a transcription notice in the call's
+chat, turns Meet's live captions on and writes what they show to
+`meeting_transcript_lines`. The bot never speaks.
 
 The job heartbeats `heartbeat_at` while it holds the call and polls
 `stop_requested_at`, which is how `meet_leave` reaches a process that may be on
@@ -135,6 +136,8 @@ class Meeting(Base, TimestampMixin):
     lobby_timeout_seconds: Mapped[int] = mapped_column(Integer, nullable=False)
     status: Mapped[str] = mapped_column(String(16), nullable=False)
     captions_on: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    # Whether the call's chat shows the bot's transcription notice; null until it is let in.
+    chat_notice_sent: Mapped[bool | None] = mapped_column(Boolean, nullable=True)
     transcript_lines: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     leave_reason: Mapped[str | None] = mapped_column(String(32), nullable=True)
     error: Mapped[str | None] = mapped_column(String(500), nullable=True)

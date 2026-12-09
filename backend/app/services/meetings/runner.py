@@ -129,6 +129,9 @@ class _Reports:
     async def captions(self, *, on: bool, language_applied: bool) -> None:
         await self._set({"captions_on": on, "caption_language_applied": language_applied})
 
+    async def noticed(self, *, sent: bool) -> None:
+        await self._set({"chat_notice_sent": sent})
+
     async def beat(self, lines: list[CaptionLine]) -> bool:
         async with self.sessions() as db:
             meeting = await meeting_repo.heartbeat(db, self.meeting_id, at=datetime.now(UTC))

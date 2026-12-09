@@ -131,6 +131,10 @@ class MeetingSink(Protocol):
 
     async def captions(self, *, on: bool, language_applied: bool) -> None: ...
 
+    async def noticed(self, *, sent: bool) -> None:
+        """Whether the call's chat shows the bot's transcription notice."""
+        ...
+
     async def beat(self, lines: list[CaptionLine]) -> bool:
         """Store `lines`, stamp the heartbeat, and say whether the bot was asked to leave."""
         ...
@@ -360,8 +364,22 @@ _CALL_ENDED = _text(
 _RETURN_HOME = _button("Return to home screen")
 _ALONE = _text("You[\u2019']re the only one here")
 _CAPTION_REGION = _Target(css='[role="region"]', pattern="aption")
+_CHAT_PANEL = _button("^Chat with everyone")
+_CHAT_OPEN = _Target(css='button[aria-pressed="true"]', pattern="^Chat with everyone")
+_CHAT_BOX = _Target(css="textarea")
+"""The chat's message field: Meet shows it disabled, or not at all, when the host turned chat off."""
+_SEND = _button("^Send (?:a )?message")
 _CAPTION_SETTINGS = _button("Open caption settings")
 _LANGUAGE_BOX = _Target(css='[role="combobox"]', pattern="Meeting language")
+
+
+def notice_text(guest_name: str) -> str:
+    """What the bot writes in the call's chat once it is let in."""
+    return (
+        f"{guest_name}: this call is being transcribed from Meet's live captions for the "
+        "person who sent me. I don't record audio and I won't speak. If you object, ask "
+        "them or the host to remove me."
+    )
 
 
 def _language_option(language: str) -> _Target:
@@ -402,6 +420,7 @@ _BEAT_SECONDS = 5.0
 _JOIN_SECONDS = 30.0
 _PRESSED_SECONDS = 1.0
 _LANGUAGE_ATTEMPTS = 4
+_NOTICE_SECONDS = 5.0
 
 
 def _words(text: str) -> list[str]:
@@ -719,6 +738,7 @@ class GoogleMeetBot:
                     await self._mute()
                     in_call = True
                     await self.sink.admitted()
+                    await self.sink.noticed(sent=await self._post_notice())
                 elif now >= lobby_deadline:
                     return BotOutcome(
                         MeetingLeaveReason.LOBBY_TIMEOUT,
@@ -747,6 +767,29 @@ class GoogleMeetBot:
                 if await self.sink.beat(self._take_unsent()):
                     return BotOutcome(MeetingLeaveReason.REQUESTED)
             await self.sleep(_TICK_SECONDS)
+
+    async def _post_notice(self) -> bool:
+        """Write the transcription notice in the call's chat; true once Meet shows it there.
+
+        Participants are told by text, since the bot never speaks, and a signed-in
+        bot shows the member's name rather than its own. A host who turned chat
+        off leaves the field disabled or missing, and the notice is then reported
+        unsent rather than assumed. The chat panel is closed again, so the
+        captions panel has the side of the page.
+        """
+        notice = notice_text(self.settings.guest_name)
+        posted = _text(f"^\\s*{re.escape(notice)}\\s*$")
+        if not await self._shown(_CHAT_BOX):
+            await self._press(_CLOSE_NOTICE)
+            if not await self._press(_CHAT_PANEL) or not await self._wait_for(_CHAT_BOX):
+                return False
+        box = await self._find(_CHAT_BOX, scroll=True)
+        if box is None:
+            return False
+        await self.page.replace_text(*box, notice)
+        sent = await self._press(_SEND) and await self._wait_for(posted, _NOTICE_SECONDS)
+        await self._press(_CHAT_OPEN)
+        return sent
 
     async def _captions(self, language: str, attempts: int) -> tuple[bool, str, int]:
         """Turn captions on, then pick the caption language. Returns `(on, language left, attempts)`.

@@ -148,6 +148,7 @@ class FakeSink:
     events: list[str] = field(default_factory=list)
     lines: list[CaptionLine] = field(default_factory=list)
     captions_reported: list[tuple[bool, bool]] = field(default_factory=list)
+    notices: list[bool] = field(default_factory=list)
     beats: int = 0
 
     async def waiting(self) -> None:
@@ -158,6 +159,9 @@ class FakeSink:
 
     async def captions(self, *, on: bool, language_applied: bool) -> None:
         self.captions_reported.append((on, language_applied))
+
+    async def noticed(self, *, sent: bool) -> None:
+        self.notices.append(sent)
 
     async def beat(self, lines: list[CaptionLine]) -> bool:
         self.beats += 1
@@ -981,3 +985,90 @@ class TestCaptionLanguage:
         await bot(page, sink, Clock(), max_seconds=60, language="Polish").run()
 
         assert sink.captions_reported == [(True, False)]
+
+
+NOTICE = gm.notice_text("Notes")
+POSTED = gm._text(f"^\\s*{re.escape(NOTICE)}\\s*$")
+
+
+def chat_page(*, chat_on: bool = True, shows_posted: bool = True) -> FakePage:
+    """A call whose chat panel opens on its toolbar button, and whose chat may be off."""
+    page = FakePage(shown={p(gm._JOIN_NOW), p(gm._CHAT_PANEL), p(CAPTIONING)}, admitted=True)
+    if chat_on:
+        page.on_click[p(gm._CHAT_PANEL)] = reveal(page, gm._CHAT_BOX, gm._SEND, gm._CHAT_OPEN)
+    else:
+        page.on_click[p(gm._CHAT_PANEL)] = reveal(page, gm._CHAT_OPEN)
+    if shows_posted:
+        page.on_click[p(gm._SEND)] = reveal(page, POSTED)
+    page.on_click[p(gm._CHAT_OPEN)] = hide(page, gm._CHAT_BOX, gm._SEND, gm._CHAT_OPEN)
+    return page
+
+
+class TestChatNotice:
+    async def test_the_notice_is_written_in_the_chat_once_let_in_and_the_panel_closed(self):
+        page = chat_page()
+        sink = FakeSink()
+
+        await bot(page, sink, Clock(), max_seconds=30).run()
+
+        assert sink.notices == [True]
+        assert page.typed == [NOTICE]
+        assert page.clicks[1:] == [p(gm._CHAT_PANEL), p(gm._SEND), p(gm._CHAT_OPEN)]
+        assert p(gm._CHAT_BOX) not in page.shown
+        assert sink.captions_reported == [(True, False)]
+
+    async def test_the_notice_says_who_is_transcribing_and_that_it_does_not_speak(self):
+        assert NOTICE.startswith("Notes: this call is being transcribed")
+        assert "don't record audio" in NOTICE
+        assert "won't speak" in NOTICE
+        assert re.fullmatch(POSTED.pattern, f"  {NOTICE} ", re.IGNORECASE)
+
+    async def test_a_chat_panel_already_open_is_written_in_without_pressing_its_button(self):
+        page = chat_page()
+        reveal(page, gm._CHAT_BOX, gm._SEND, gm._CHAT_OPEN)()
+        sink = FakeSink()
+
+        await bot(page, sink, Clock(), max_seconds=30).run()
+
+        assert sink.notices == [True]
+        assert p(gm._CHAT_PANEL) not in page.clicks
+
+    async def test_a_chat_the_host_turned_off_reports_the_notice_unsent(self):
+        page = chat_page(chat_on=False)
+        sink = FakeSink()
+
+        await bot(page, sink, Clock(), max_seconds=30).run()
+
+        assert sink.notices == [False]
+        assert page.typed == []
+        assert sink.captions_reported == [(True, False)]
+
+    async def test_a_notice_the_chat_never_shows_is_reported_unsent(self):
+        page = chat_page(shows_posted=False)
+        sink = FakeSink()
+
+        await bot(page, sink, Clock(), max_seconds=30).run()
+
+        assert sink.notices == [False]
+        assert page.typed == [NOTICE]
+        assert page.clicks[-1] == p(gm._CHAT_OPEN)
+
+    async def test_a_call_with_no_chat_button_reports_the_notice_unsent(self):
+        page = FakePage(shown={p(gm._JOIN_NOW), p(CAPTIONING)}, admitted=True)
+        sink = FakeSink()
+
+        await bot(page, sink, Clock(), max_seconds=30).run()
+
+        assert sink.notices == [False]
+        assert page.typed == []
+
+    async def test_a_chat_field_gone_before_it_is_typed_in_reports_the_notice_unsent(self):
+        page = chat_page()
+        reveal(page, gm._CHAT_BOX)()
+        page.flicker[p(gm._CHAT_BOX)] = 1
+        sink = FakeSink()
+
+        await bot(page, sink, Clock(), max_seconds=30).run()
+
+        assert sink.notices == [False]
+        assert page.typed == []

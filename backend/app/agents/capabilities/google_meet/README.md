@@ -3,8 +3,9 @@
 The first slice of meetings (#2093). It has four tools. `meet_join` sends a visible,
 listen-only guest into a Google Meet call. `meet_status` reports where the guest is.
 `meet_transcript` reads what the call's live captions showed. `meet_leave` calls the
-guest back. The bot never speaks, never shares its screen and never writes in the
-chat. Hermes' `meet_say` and realtime voice are not ported.
+guest back. The bot never speaks and never shares its screen. Its one message in
+the chat is the transcription notice it writes when it is let in. Hermes'
+`meet_say` and realtime voice are not ported.
 
 ## Layout
 
@@ -46,7 +47,13 @@ The domain is `app/services/meetings/`:
    join* when the member is in the call on the same account. It never presses
    *Switch here*, which would move the call off the member's own device.
 4. While the guest waits to be let in, the row is `waiting`. When the bot is
-   admitted, it turns captions on and optionally sets the caption language. Meet
+   admitted, it writes a notice in the call's chat: the call is transcribed from
+   the captions for the member who sent it, no audio is recorded and the bot will
+   not speak. #2093 asks for a visible bot and a text notice, and a signed-in bot
+   shows the member's name, not `guest_name`. `chat_notice_sent` is true only
+   once the chat shows the message; a host who turned chat off leaves it false,
+   and the member has to tell the participants. The bot then closes the chat
+   panel, turns captions on and optionally sets the caption language. Meet
    keeps the captions toggle in its *Captions and translation* panel, so the bot
    opens the panel and presses *Turn on captions*; captions are on once that
    toolbar button reads pressed. A

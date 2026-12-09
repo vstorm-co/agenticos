@@ -1,5 +1,5 @@
 ---
-source_sha: "4a7988a3c8c9"
+source_sha: "27daeb4650c3"
 ---
 
 # Der Capability-Katalog { #the-capability-catalog }
@@ -2196,9 +2196,15 @@ Harness meldet, was sie verbraucht hat - fehlgeschlagen, abgelaufen oder gestopp
 
 Schickt einen sichtbaren Gast in einen Google Meet-Anruf. Der Gast hört nur zu
 und speichert die Live-Untertitel des Anrufs als Transkript. Er hat weder Kamera
-noch Mikrofon, spricht nie und schreibt nie in den Chat des Anrufs. Er tritt nur
-über einen Link bei, den das Mitglied gegeben hat, und meist muss der Host ihn
-einlassen.
+noch Mikrofon und spricht nie. Er tritt nur über einen Link bei, den das
+Mitglied gegeben hat, und meist muss der Host ihn einlassen.
+
+**Er informiert den Anruf.** Sobald er eingelassen ist, schreibt der Gast eine
+Nachricht in den Chat des Anrufs: Der Anruf wird aus seinen Untertiteln für die
+Person transkribiert, die ihn geschickt hat, es wird kein Audio aufgezeichnet und
+er spricht nicht. `chat_notice_sent` in seinem Status ist erst true, wenn der Chat
+diese Nachricht zeigt. Hat der Host den Chat abgeschaltet, bleibt es false, und
+das Mitglied informiert die Teilnehmenden selbst.
 
 **Als Google-Konto des Mitglieds oder als Gast.** Google weist die meisten
 automatisierten Gäste ab. Hat das Mitglied eine Google-Anmeldung behalten und
@@ -2218,7 +2224,7 @@ nie vom Gerät des Mitglieds (*Switch here*).
 | Tool | Wirkung |
 |---|---|
 | `meet_join` | Schickt den Gast über seinen Link in den Anruf. Derselbe Tool-Aufruf liefert dasselbe Meeting, und ein Gast des Mitglieds, der schon in diesem Anruf ist, wird statt eines zweiten zurückgegeben |
-| `meet_status` | Wo der Gast ist: `joining`, `waiting`, `in_call`, `ended` oder `failed`, und warum er gegangen ist |
+| `meet_status` | Wo der Gast ist: `joining`, `waiting`, `in_call`, `ended` oder `failed`, warum er gegangen ist und ob der Chat seinen Hinweis zeigt |
 | `meet_transcript` | Die festen Untertitelzeilen als `[HH:MM:SS] Sprecher: Text` in UTC |
 | `meet_leave` | Bittet den Gast zu gehen. Er geht innerhalb von Sekunden, das Transkript bleibt |
 

@@ -337,6 +337,7 @@ class ScriptedBot:
     async def run(self) -> BotOutcome:
         await self.sink.waiting()
         await self.sink.admitted()
+        await self.sink.noticed(sent=False)
         await self.sink.captions(on=True, language_applied=False)
         if callable(self.before_beat):
             await self.before_beat()
@@ -386,6 +387,7 @@ class TestAttending:
         assert meeting.status == MeetingStatus.ENDED.value
         assert meeting.leave_reason == "call_ended" and meeting.error is None
         assert meeting.joined_at is not None and meeting.captions_on
+        assert meeting.chat_notice_sent is False
         assert meeting.transcript_lines == 1 and meeting.ended_at is not None
         assert bot.stop_seen == [False]
         assert bot.settings.max_seconds == 3600 and bot.settings.guest_name == "AgenticOS notetaker"

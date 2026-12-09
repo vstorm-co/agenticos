@@ -1999,8 +1999,14 @@ way.
 
 Sends a visible guest into a Google Meet call. The guest only listens, and it
 keeps the call's live captions as a transcript. It has no camera and no
-microphone, never speaks and never writes in the call's chat. It joins only a
-link the member gave, and the host usually has to let it in.
+microphone and never speaks. It joins only a link the member gave, and the host
+usually has to let it in.
+
+**It tells the call.** Once let in, the guest writes one message in the call's
+chat: the call is transcribed from its captions for the person who sent it, no
+audio is recorded and it will not speak. `chat_notice_sent` in its status is true
+only once the chat shows that message. A host who turned chat off leaves it
+false, and the member then tells the participants themselves.
 
 **As the member's Google account, or as a guest.** Google turns most automated
 guests away. When the member kept a Google sign-in and sends the bot from a run
@@ -2019,7 +2025,7 @@ of theirs (*Join here too*) and never moves the call off the member's own
 | Tool | Does |
 |---|---|
 | `meet_join` | Sends the guest into the call by its link. The same tool call returns the same meeting, and the member's guest already in that call is returned instead of a second one |
-| `meet_status` | Where the guest is: `joining`, `waiting`, `in_call`, `ended` or `failed`, and why it left |
+| `meet_status` | Where the guest is: `joining`, `waiting`, `in_call`, `ended` or `failed`, why it left, and whether the chat shows its notice |
 | `meet_transcript` | The settled caption lines, as `[HH:MM:SS] Speaker: text` in UTC |
 | `meet_leave` | Asks the guest to leave. It goes within seconds and the transcript stays |
 
