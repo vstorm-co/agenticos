@@ -1,5 +1,5 @@
 ---
-source_sha: "2313dbe4b35a"
+source_sha: "e69b6643c25c"
 ---
 
 # Poner un agent donde la gente ya está { #putting-an-agent-where-people-already-are }
@@ -1777,18 +1777,18 @@ Teams no acepta ahí archivos de un bot. Un gráfico se dibuja en el mensaje.
 **Una rutina puede publicar su respuesta en Teams.** Se recuerda cada conversación
 en la que está el bot. En **Also post the answer to Teams**, una rutina nombra un
 canal de equipo en el que está el bot de su propio agente, o un chat de grupo en el
-que has mencionado a ese bot. El bot publica ahí la respuesta de cada ejecución como
+que está ese bot y en el que Teams te incluye. El bot publica ahí la respuesta de cada ejecución como
 un mensaje nuevo, con el nombre de la rutina, sin que nadie lo mencione. Nunca se
 ofrece un chat personal — es de alguien.
 
 Un chat de grupo es privado para quienes están en él, así que se aplican estas reglas:
 
-- Solo quien creó la rutina puede elegir un chat de grupo, y solo uno en el que habla
-  con el bot a través de su cuenta vinculada.
-- Si otra persona cambia lo que hace la rutina, como su mensaje, la publicación se
-  detiene.
-- Si la cuenta vinculada de quien la creó deja de hablar con el bot ahí, por ejemplo
-  al desvincularla, la publicación también se detiene.
+- Solo quien creó la rutina puede elegir un chat de grupo, y solo uno en el que Teams
+  incluye su cuenta vinculada.
+- Si otra persona cambia cualquier cosa salvo si la rutina está en pausa, como su
+  mensaje, su nombre o su programación, la publicación se detiene.
+- Se vuelve a preguntar a Teams antes de cada publicación. Si quien la creó dejó el
+  chat o desvinculó su cuenta, o Teams no responde, no se publica nada.
 
 El registro de ejecuciones conserva cada respuesta en cualquier caso. Para que tu
 memoria y tus conexiones no lleguen a un chat compartido, desactiva **Run as me**: la

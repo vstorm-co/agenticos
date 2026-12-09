@@ -9,7 +9,7 @@ import json
 import uuid
 import zipfile
 from typing import Any
-from unittest.mock import AsyncMock, MagicMock, patch
+from unittest.mock import ANY, AsyncMock, MagicMock, patch
 
 import httpx
 import pytest
@@ -333,7 +333,7 @@ class TestATriggerPostsItsAnswer:
     async def test_a_group_chat_is_posted_into_only_while_its_creator_is_in_it(
         self, poster: bool, still_in: bool, sent: bool
     ) -> None:
-        """A creator who no longer talks to the bot there, or a routine with nobody
+        """A creator Teams no longer has in the chat, or a routine with nobody
         behind it, stops posting into a private group chat (#3854)."""
         bot = _bot()
         row = MagicMock(bot_id=bot.id, key="g" * 32, conversation_type="groupChat")
@@ -344,10 +344,7 @@ class TestATriggerPostsItsAnswer:
                 "app.services.channels.teams_post.teams_conversation_repo.get_by_id",
                 new=AsyncMock(return_value=row),
             ),
-            patch(
-                "app.services.channels.teams_post.teams_conversation_repo.is_participant",
-                new=participant,
-            ),
+            patch("app.services.channels.teams_post.in_group_chat", new=participant),
             patch(
                 "app.services.channels.teams_post.channel_bot_repo.get_by_ids",
                 new=AsyncMock(return_value={bot.id: bot}),
@@ -395,9 +392,16 @@ class TestATriggerPostsItsAnswer:
         ctx = AuthContext(user_id=uuid.uuid4(), organization_id=uuid.uuid4(), role="owner")
         service = AgentTriggerService(MagicMock())
         target = MagicMock(conversation_type=kind)
-        with patch(
-            "app.services.agent_trigger.teams_conversation_repo.get_postable",
-            new=AsyncMock(return_value=target),
+        with (
+            patch(
+                "app.services.agent_trigger.teams_conversation_repo.get_postable",
+                new=AsyncMock(return_value=target),
+            ),
+            patch(
+                "app.services.agent_trigger.channel_bot_repo.get_by_ids",
+                new=AsyncMock(return_value={target.bot_id: _bot()}),
+            ),
+            patch("app.services.agent_trigger.in_group_chat", new=AsyncMock(return_value=True)),
         ):
             call = service._teams_target(
                 ctx,
@@ -411,12 +415,117 @@ class TestATriggerPostsItsAnswer:
                 with pytest.raises(AuthorizationError):
                     await call
 
+    @pytest.mark.security
+    async def test_a_group_chat_teams_does_not_have_the_creator_in_is_not_found(self) -> None:
+        ctx = AuthContext(user_id=uuid.uuid4(), organization_id=uuid.uuid4(), role="owner")
+        service = AgentTriggerService(MagicMock())
+        target = MagicMock(conversation_type="groupChat")
+        asked = AsyncMock(return_value=False)
+        with (
+            patch(
+                "app.services.agent_trigger.teams_conversation_repo.get_postable",
+                new=AsyncMock(return_value=target),
+            ),
+            patch(
+                "app.services.agent_trigger.channel_bot_repo.get_by_ids",
+                new=AsyncMock(return_value={target.bot_id: _bot()}),
+            ),
+            patch("app.services.agent_trigger.in_group_chat", new=asked),
+            pytest.raises(NotFoundError),
+        ):
+            await service._teams_target(
+                ctx, uuid.uuid4(), agent_id=uuid.uuid4(), creator_id=ctx.user_id
+            )
+        assert asked.await_args.args[1:] == (target, ANY, ctx.user_id)
+
     def test_the_target_is_part_of_what_a_trigger_is_created_with(self) -> None:
         target = uuid.uuid4()
         data = TriggerCreate(
             prompt="Summarise the day", interval_seconds=3600, teams_conversation_id=target
         )
         assert data.teams_conversation_id == target
+
+
+class TestWhoIsInAGroupChat:
+    """Teams says who is in a group chat; the bot hears only those who mention it (#3854)."""
+
+    @pytest.mark.security
+    @pytest.mark.parametrize(
+        ("answers", "inside"), [((False, True), True), ((False, False), False)]
+    )
+    async def test_any_of_the_persons_active_teams_accounts_counts(self, answers, inside) -> None:
+        from app.services.channels import teams_post
+
+        bot = _bot()
+        row = MagicMock(key="g" * 32)
+        identities = [
+            MagicMock(platform="teams", is_active=True, platform_user_id="29:a"),
+            MagicMock(platform="slack", is_active=True, platform_user_id="U1"),
+            MagicMock(platform="teams", is_active=False, platform_user_id="29:old"),
+            MagicMock(platform="teams", is_active=True, platform_user_id="29:b"),
+        ]
+        asked = AsyncMock(side_effect=answers)
+        with (
+            patch.object(
+                teams_post.channel_identity_repo,
+                "list_for_user",
+                new=AsyncMock(return_value=identities),
+            ),
+            patch.object(teams_post.membership, "is_still_member", new=asked),
+        ):
+            assert await teams_post.in_group_chat(MagicMock(), row, bot, uuid.uuid4()) is inside
+        assert [call.args for call in asked.await_args_list] == [
+            (bot, row.key, "29:a"),
+            (bot, row.key, "29:b"),
+        ]
+
+    async def test_somebody_with_no_teams_account_is_in_none(self) -> None:
+        from app.services.channels import teams_post
+
+        asked = AsyncMock()
+        with (
+            patch.object(
+                teams_post.channel_identity_repo, "list_for_user", new=AsyncMock(return_value=[])
+            ),
+            patch.object(teams_post.membership, "is_still_member", new=asked),
+        ):
+            assert not await teams_post.in_group_chat(
+                MagicMock(), MagicMock(), _bot(), uuid.uuid4()
+            )
+        asked.assert_not_awaited()
+
+    @pytest.mark.security
+    @pytest.mark.parametrize("user", [True, False])
+    async def test_the_picker_offers_channels_and_only_the_group_chats_teams_has_them_in(
+        self, user: bool
+    ) -> None:
+        from app.services.channels import teams_post
+
+        bot = _bot()
+        channel = MagicMock(id=uuid.uuid4(), bot_id=bot.id, conversation_type="channel")
+        theirs = MagicMock(id=uuid.uuid4(), bot_id=bot.id, conversation_type="groupChat")
+        others = MagicMock(id=uuid.uuid4(), bot_id=bot.id, conversation_type="groupChat")
+        listed = [channel, theirs, others] if user else [channel]
+        person = uuid.uuid4() if user else None
+
+        async def inside(_db, row, _bot, _user):
+            return row is theirs
+
+        with (
+            patch.object(
+                teams_post.teams_conversation_repo,
+                "list_postable",
+                new=AsyncMock(return_value=listed),
+            ),
+            patch.object(
+                teams_post.channel_bot_repo, "get_by_ids", new=AsyncMock(return_value={bot.id: bot})
+            ),
+            patch.object(teams_post, "in_group_chat", new=AsyncMock(side_effect=inside)),
+        ):
+            offered = await teams_post.postable_for(
+                MagicMock(), organization_id=uuid.uuid4(), user_id=person, agent_id=None
+            )
+        assert offered == ([channel, theirs] if user else [channel])
 
 
 class TestLinkingWhoTheDirectoryVouchesFor:

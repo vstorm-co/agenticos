@@ -11464,9 +11464,10 @@
       "allow": "Startet pünktlich neben dem laufenden Lauf. Beide Läufe werden bezahlt."
     },
     "teamsPost": "Antwort auch in Teams posten",
-    "teamsPostHint": "Die Antwort jeder Ausführung postet der Bot des Agents als neue Nachricht: in einem Kanal, in dem er ist, oder in einem Gruppenchat, in dem Sie ihn erwähnt haben.",
+    "teamsPostHint": "Die Antwort jeder Ausführung postet der Bot des Agents als neue Nachricht: in einem Kanal, in dem er ist, oder in einem Gruppenchat, in dem Sie beide sind.",
     "teamsPostRunsAsYou": "Der Bot postet jede Antwort als neue Nachricht. Die Routine läuft als Sie, also kann eine Antwort Ihr Gedächtnis und Ergebnisse Ihrer eigenen Verbindungen enthalten; schalten Sie Als ich ausführen aus, um nur zu posten, was der Agent erreicht.",
     "teamsPostNowhere": "Nicht posten",
+    "teamsPostCurrent": "Die zuvor gewählte Unterhaltung",
     "teamsPostUnnamedChannel": "Ein Teams-Kanal",
     "teamsPostUnnamedGroup": "Ein Teams-Gruppenchat",
     "howOften": "Wie oft",

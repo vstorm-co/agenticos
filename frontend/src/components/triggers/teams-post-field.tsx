@@ -46,8 +46,11 @@ export function TeamsPostField({
     (conversation) =>
       isCreator || conversation.conversation_type === "channel" || conversation.id === value,
   );
-  if (conversations.length === 0) return null;
   const posting = value !== NO_TEAMS_POST;
+  // A target the list no longer offers - another agent's bot, a chat the reader is
+  // not in - stays shown, so that posting there can still be stopped.
+  const unlisted = posting && !conversations.some((conversation) => conversation.id === value);
+  if (conversations.length === 0 && !unlisted) return null;
   return (
     <FormField
       label={t("teamsPost")}
@@ -60,6 +63,7 @@ export function TeamsPostField({
         </SelectTrigger>
         <SelectContent>
           <SelectItem value={NO_TEAMS_POST}>{t("teamsPostNowhere")}</SelectItem>
+          {unlisted && <SelectItem value={value}>{t("teamsPostCurrent")}</SelectItem>}
           {conversations.map((conversation) => (
             <SelectItem key={conversation.id} value={conversation.id}>
               <span className="flex items-center gap-2">

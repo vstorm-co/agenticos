@@ -3,14 +3,12 @@
 from datetime import UTC, datetime
 from uuid import UUID
 
-from sqlalchemy import ColumnElement, and_, exists, func, or_, select
+from sqlalchemy import ColumnElement, exists, func, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.models.agent_exposure import AgentExposure
 from app.db.models.channel_bot import ChannelBot
-from app.db.models.channel_identity import ChannelIdentity
-from app.db.models.channel_session import ChannelSession
 from app.db.models.teams_conversation import TeamsConversation
 
 
@@ -77,34 +75,16 @@ member up to greet them. Not where a routine may post: see `get_postable`."""
 GROUP_CHAT = "groupChat"
 
 
-def _participant(user_id: UUID) -> ColumnElement[bool]:
-    """Whether the person's own linked chat account has talked to the bot in the conversation.
-
-    A group chat is private to its participants. The platform cannot list them,
-    but it has a session for everyone who spoke to the bot there, and a Teams bot
-    in a group chat hears only those who mention it.
-    """
-    return exists().where(
-        ChannelSession.bot_id == TeamsConversation.bot_id,
-        ChannelSession.platform_chat_id == TeamsConversation.key,
-        ChannelSession.identity_id == ChannelIdentity.id,
-        ChannelIdentity.user_id == user_id,
-        ChannelIdentity.is_active.is_(True),
-    )
-
-
 def _postable_by(user_id: UUID | None) -> ColumnElement[bool]:
-    """A team channel, which the team can read, or a group chat the person is in (#3854).
+    """A team channel, which the team can read, or a group chat (#3854).
 
-    With nobody behind the request, a channel only. A personal chat is somebody's
-    own and is never postable.
+    With nobody behind the request, a channel only. Whether the person is in a
+    group chat is Teams' to say: `teams_post.in_group_chat` asks it. A personal
+    chat is somebody's own and is never postable.
     """
     if user_id is None:
         return TeamsConversation.conversation_type == "channel"
-    return or_(
-        TeamsConversation.conversation_type == "channel",
-        and_(TeamsConversation.conversation_type == GROUP_CHAT, _participant(user_id)),
-    )
+    return TeamsConversation.conversation_type.in_(("channel", GROUP_CHAT))
 
 
 def _agents_bot(agent_id: UUID) -> ColumnElement[bool]:
@@ -126,8 +106,9 @@ async def get_postable(
 ) -> TeamsConversation | None:
     """Where the agent's routine may post for this person, or None.
 
-    A channel or a group chat `poster_user_id` is in, of this organization's
-    bot for `agent_id`.
+    A channel, or a group chat when somebody is behind the request, of this
+    organization's bot for `agent_id`. A group chat still needs Teams to say
+    the person is in it.
     """
     result = await db.execute(
         select(TeamsConversation).where(
@@ -143,7 +124,10 @@ async def get_postable(
 async def list_postable(
     db: AsyncSession, *, organization_id: UUID, user_id: UUID | None, agent_id: UUID | None
 ) -> list[TeamsConversation]:
-    """Where this person may have a routine post, latest first; only `agent_id`'s bot's when given."""
+    """Where this person may have a routine post, latest first; only `agent_id`'s bot's when given.
+
+    Group chats are candidates: Teams says which of them the person is in.
+    """
     statement = (
         select(TeamsConversation)
         .join(ChannelBot, ChannelBot.id == TeamsConversation.bot_id)
@@ -158,14 +142,6 @@ async def list_postable(
         statement = statement.where(_agents_bot(agent_id))
     result = await db.execute(statement)
     return list(result.scalars().all())
-
-
-async def is_participant(db: AsyncSession, conversation_id: UUID, user_id: UUID) -> bool:
-    """Whether the person still talks to the bot in this conversation through a linked account."""
-    result = await db.execute(
-        select(exists().where(TeamsConversation.id == conversation_id, _participant(user_id)))
-    )
-    return bool(result.scalar())
 
 
 async def get_by_id(db: AsyncSession, conversation_id: UUID) -> TeamsConversation | None:

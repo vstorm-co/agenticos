@@ -1,5 +1,5 @@
 ---
-source_sha: "2313dbe4b35a"
+source_sha: "e69b6643c25c"
 ---
 
 # Einen Agent dorthin bringen, wo die Menschen schon sind { #putting-an-agent-where-people-already-are }
@@ -1864,17 +1864,18 @@ die Nachricht gezeichnet.
 **Eine Routine kann ihre Antwort in Teams posten.** Jede Unterhaltung, in der der
 Bot ist, wird gemerkt. Unter **Also post the answer to Teams** nennt eine Routine
 einen Team-Channel, in dem der eigene Bot ihres Agents ist, oder einen Gruppenchat,
-in dem Sie diesen Bot erwähnt haben. Die Antwort jeder Ausführung postet der Bot
+in dem dieser Bot ist und in dem Teams Sie führt. Die Antwort jeder Ausführung postet der Bot
 dann dort als neue Nachricht, unter dem Namen der Routine, ohne dass jemand ihn
 erwähnt. Ein persönlicher Chat wird nie angeboten — er gehört jemandem.
 
 Ein Gruppenchat ist privat für die Menschen darin, daher gelten diese Regeln:
 
 - Nur die Person, die die Routine erstellt hat, kann einen Gruppenchat wählen, und
-  nur einen, in dem sie über ihr verknüpftes Konto mit dem Bot spricht.
-- Ändert jemand anderes, was die Routine tut, etwa ihre Nachricht, endet das Posten.
-- Spricht das verknüpfte Konto der Person dort nicht mehr mit dem Bot, etwa nachdem
-  sie es getrennt hat, endet das Posten ebenfalls.
+  nur einen, in dem Teams ihr verknüpftes Konto führt.
+- Ändert jemand anderes etwas anderes als das Pausieren der Routine, etwa ihre
+  Nachricht, ihren Namen oder ihren Zeitplan, endet das Posten.
+- Vor jedem Post wird Teams erneut gefragt. Hat die Person den Chat verlassen oder
+  ihr Konto getrennt, oder antwortet Teams nicht, wird nichts gepostet.
 
 Das Run-Protokoll behält jede Antwort in jedem Fall. Um Ihr Gedächtnis und Ihre
 Verbindungen aus einem gemeinsamen Chat herauszuhalten, schalten Sie **Als ich

@@ -1,5 +1,5 @@
 ---
-source_sha: "2313dbe4b35a"
+source_sha: "e69b6643c25c"
 ---
 
 # Postawić agenta tam, gdzie ludzie już są { #putting-an-agent-where-people-already-are }
@@ -1738,19 +1738,19 @@ bota. Wykres jest rysowany w wiadomości.
 
 **Rutyna może publikować swoją odpowiedź w Teams.** Każda rozmowa, w której jest
 bot, jest zapamiętywana. W polu **Also post the answer to Teams** rutyna wskazuje
-kanał zespołu, w którym jest bot jej agenta, albo czat grupowy, w którym ten bot
-został przez Ciebie wspomniany. Odpowiedź z każdego uruchomienia bot publikuje tam
+kanał zespołu, w którym jest bot jej agenta, albo czat grupowy, w którym jest ten
+bot i w którym Teams pokazuje Ciebie. Odpowiedź z każdego uruchomienia bot publikuje tam
 jako nową wiadomość, pod nazwą rutyny, bez wspominania go przez nikogo. Czat
 osobisty nigdy nie jest proponowany — należy do kogoś.
 
 Czat grupowy jest prywatny dla jego uczestników, więc obowiązują te zasady:
 
-- Czat grupowy może wybrać tylko twórca rutyny i tylko taki, w którym rozmawia
-  z botem przez swoje połączone konto.
-- Jeśli ktoś inny zmieni to, co robi rutyna, na przykład jej wiadomość, publikowanie
-  się zatrzymuje.
-- Jeśli połączone konto twórcy przestanie rozmawiać tam z botem, na przykład po
-  odłączeniu konta, publikowanie też się zatrzymuje.
+- Czat grupowy może wybrać tylko twórca rutyny i tylko taki, w którym Teams pokazuje
+  jego połączone konto.
+- Jeśli ktoś inny zmieni w rutynie cokolwiek poza jej wstrzymaniem, na przykład jej
+  wiadomość, nazwę lub harmonogram, publikowanie się zatrzymuje.
+- Przed każdą publikacją Teams jest pytany ponownie. Jeśli twórca opuścił czat albo
+  odłączył konto, albo Teams nie odpowiada, nic nie zostaje opublikowane.
 
 Dziennik runów i tak zachowuje każdą odpowiedź. Aby Twoja pamięć i połączenia nie
 trafiały do wspólnego czatu, wyłącz **Uruchamiaj jako ja** (Run as me): rutyna działa

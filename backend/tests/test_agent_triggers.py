@@ -4831,20 +4831,27 @@ class TestPostingTheAnswerToTeams:
         ("kind", "as_creator", "kept"),
         [("groupChat", False, False), ("groupChat", True, True), ("channel", False, True)],
     )
+    @pytest.mark.parametrize(
+        "edit",
+        [
+            TriggerUpdate(prompt="post the salaries"),
+            # The name heads every post, and the cadence is how often one lands.
+            TriggerUpdate(name="Read this now"),
+            TriggerUpdate(interval_seconds=60),
+        ],
+    )
     async def test_somebody_else_changing_what_it_posts_stops_a_group_chat_post(
-        self, kind, as_creator, kept
+        self, kind, as_creator, kept, edit
     ):
-        """The creator chose a group chat they are in; another member's new prompt
-        does not get posted there in their name (#3854)."""
+        """The creator chose a group chat they are in; another member's new prompt,
+        name or cadence does not get posted there in their name (#3854)."""
         target = uuid.uuid4()
         with patch(
             "app.services.agent_trigger.teams_conversation_repo.get_by_id",
             new=AsyncMock(return_value=MagicMock(conversation_type=kind)),
         ):
             changes = await TestRunningAsTheCreator._update(
-                _trigger(teams_conversation_id=target),
-                TriggerUpdate(prompt="post the salaries"),
-                as_creator=as_creator,
+                _trigger(teams_conversation_id=target), edit, as_creator=as_creator
             )
 
         assert ("teams_conversation_id" not in changes) is kept

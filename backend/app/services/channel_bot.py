@@ -1148,11 +1148,14 @@ class ChannelBotService:
         """Where a routine this person sets up may post (#3854).
 
         The team channels this organization's Teams bots are in, and the group
-        chats where the person talks to the bot. With `agent_id`, only the
+        chats Teams says the person is in. With `agent_id`, only the
         conversations of that agent's own bot. A personal chat is somebody's own,
         so it is never offered.
         """
-        return await teams_conversation_repo.list_postable(
+        # Imported here: the membership check imports this module.
+        from app.services.channels.teams_post import postable_for
+
+        return await postable_for(
             self.db, organization_id=self._org_id, user_id=user_id, agent_id=agent_id
         )
 

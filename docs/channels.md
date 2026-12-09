@@ -1701,19 +1701,19 @@ bot there. A chart is drawn into the message.
 
 **A routine can post its answer into Teams.** Each conversation the bot is in is
 remembered. Under **Also post the answer to Teams**, a routine names a team channel
-its agent's own bot is in, or a group chat where you have mentioned that bot.
+its agent's own bot is in, or a group chat that bot is in and Teams lists you in.
 Every fire's answer is then posted there by the bot as a new message, under the
 routine's name, with nobody mentioning it. A personal chat is never offered — it
 is somebody's own.
 
 A group chat is private to the people in it, so these rules apply:
 
-- Only the routine's creator can choose a group chat, and only one they talk to
-  the bot in through their linked account.
-- If somebody else changes what the routine does, such as its message, the post
-  stops.
-- If the creator's linked account no longer talks to the bot there, for example
-  after they unlink it, the post stops too.
+- Only the routine's creator can choose a group chat, and only one that Teams
+  lists their linked account in.
+- If somebody else changes anything but whether the routine is paused, such as
+  its message, name or schedule, the post stops.
+- Teams is asked again before every post. If the creator has left the chat or
+  unlinked their account, or Teams does not answer, nothing is posted.
 
 The run log keeps every answer either way. To keep your own memory and connections
 out of a shared chat, turn off **Run as me**: the routine then runs as the agent,

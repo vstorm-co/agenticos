@@ -76,6 +76,12 @@ describe("TeamsPostField (#1985)", () => {
     expect(screen.getByText("Launch crew")).toBeInTheDocument();
   });
 
+  it("keeps a target the list no longer offers, so posting there can be stopped", () => {
+    // Another agent's bot, or a chat the reader is not in: the lookup leaves it out.
+    field("gone");
+    expect(screen.getByText("The conversation set before")).toBeInTheDocument();
+  });
+
   it("warns that an answer run as the creator carries their access into the chat", () => {
     conversations.value = [conversation({ id: "c1" })];
     const { unmount } = field("c1", { runsAsCreator: true });
