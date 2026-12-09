@@ -1,5 +1,5 @@
 ---
-source_sha: "64017ae7f71b"
+source_sha: "e7b9c9de8ae5"
 ---
 
 # Ochrona danych { #data-protection }
@@ -102,6 +102,7 @@ Postęp onboardingu zapisuje wyłącznie identyfikator dozwolonego kroku i czas 
 | `browser_sign_ins` | Zapisane logowania osoby do stron, dla przeglądarki | Strona, organizacja, kiedy ostatnio użyte, i sama sesja (ciasteczka i `localStorage` strony) zapieczętowana w vaulcie w zakresie tej osoby | Kolejne przeglądanie w jej imieniu zaczyna się już zalogowane. Eksport danych osobowych podaje strony, nigdy sesji |
 | `coding_accounts` | Osobiste konta Claude Code/Codex | Organizacja, właściciel, nazwa konta, wersja zgody i klucz API lub para tokenów ChatGPT zaszyfrowane w zakresie użytkownika | Eksport metadanych tylko dla właściciela; osobny kontener na zadanie; odłączenie usuwa zgodę w platformie, nie u dostawcy |
 | `conversations`, `messages`, `tool_calls` | Każdy czat na każdej powierzchni | Tekst, który ludzie napisali, odpowiedzi i rozumowanie modelu, argumenty i wyniki narzędzi, kroczące podsumowanie długich wątków | Podstawowa funkcja produktu; historia, do której człowiek wraca |
+| `content_reports`, `member_blocks` | [Zgłoszone wiadomości](governance.md#reported-messages) i blokady ustawione przez członków | Zgłaszający, zgłoszony autor albo agent, powód, notatka zgłaszającego, pierwsze 500 znaków wiadomości (zachowane po jej usunięciu), kto zdecydował i kiedy; przy blokadzie: kto zablokował kogo. Usunięcie któregokolwiek konta usuwa blokadę. Usunięcie zgłaszającego usuwa jego zgłoszenia | Moderacja tego, co piszą członkowie i agenci |
 | `coding_task_changes` | Zadanie agenta kodującego przy `edit` w rozmowie | Zmienione pliki, patch do wyświetlania i bezstratna kopia base64 ograniczonego patcha (do 256 KiB przed kodowaniem), skróty plików, odwołanie do pierwotnego workspace, izolacja snapshotu, rezerwacja zadania cofnięcia, czas próby, ścieżki błędów i czas sukcesu | Diff zadania i bezpieczne cofnięcie; odczyt z dostępem rozmowy, cofnięcie z bieżącym dostępem do edycji |
 | `voice_calls` | Każde połączenie [rozmowy głosowej](voice.md) | Id użytkownika rozmówcy (brak dla odwiedzającego), agent, run, konwersacja i embed, do których należała, provider i model, id rozmowy u providera, id klucza z vaultu, którym była prowadzona, worker, który ją trzyma, jej heartbeat, czasy startu, końca i rozłączenia, jej koszt, sekundy i liczba trafień guardraili. **Bez dźwięku i bez transkrypcji** - słowa rozmowy to zwykłe wiersze w `messages`, każdy oznaczony `turn_id` i, gdy rozmówca wszedł agentowi w słowo, `interrupted` | Rozłączanie rozmowy, której proces umarł, i liczenie miesięcznych minut rozmów organizacji |
 | `chat_files` | Załączniki do wiadomości | Nazwa pliku, typ, rozmiar, wyciągnięty tekst (`parsed_content`) i ścieżka bajtów na dysku | Odpowiadanie o pliku |
@@ -226,6 +227,12 @@ wiersza.
 Nic nie wychodzi, dopóki wiersz albo ustawienie nie wskaże celu, z jednym
 wyjątkiem: [diagnostyka wdrożenia](#deployment-diagnostics) jest domyślnie
 włączona. To jest pełna lista celów, wraz z konfiguracją, która o każdym decyduje.
+
+Aplikacja na telefon prosi też każdą osobę o zgodę, zanim jej wiadomości trafią
+do modelu czatu. Pytanie wymienia dostawców i modele skonfigurowane w
+organizacji, a czas wyrażenia zgody jest zapisany przy koncie
+(`users.ai_processing_consented_at`). Konsola webowa i aplikacja desktopowa nie
+pytają: obejmują je własne warunki wdrożenia uzgodnione z jego członkami.
 
 | Cel | Co jest wysyłane | Decyduje o tym | Lokalizacja i warunki |
 | --- | --- | --- | --- |

@@ -1,5 +1,5 @@
 ---
-source_sha: "f65e5ea5f4fe"
+source_sha: "c0cdfc9c1540"
 ---
 
 # Governance { #governance }
@@ -2482,6 +2482,35 @@ tych zmian, a także ostrzejszy próg, jest zapisywana jako
 `agent.environment_guards_changed`. Zmiana oceniania datasetu jest zapisywana
 jako `dataset.scoring_changed`, z nazwami zmienionych części zamiast ich
 treści, a utworzenie sędziego datasetu jako `dataset.judge_created`.
+
+## Zgłoszone wiadomości { #reported-messages }
+
+Każdy, kto może czytać czat, może zgłosić w nim wiadomość: odpowiedź agenta albo
+wiadomość napisaną przez członka zespołu. Flaga pod wiadomością otwiera krótki
+formularz z powodem (obraźliwe, nękanie, szkodliwe lub niebezpieczne, spam, coś
+innego) i opcjonalną notatką. Wiadomość członka zespołu można zgłosić z
+zaznaczonym **Zablokuj**. Nie da się zgłosić własnych wiadomości ani wiadomości
+systemowych.
+
+- **Kto decyduje.** Każdy, czyja rola ma `members:manage`, dostaje powiadomienie
+  `content_reported`. Powiadomienie podaje zgłaszającego, powód i to, czy autor
+  został zablokowany. Nigdy nie cytuje wiadomości, a zgłoszona osoba nie dostaje
+  informacji. Zgłoszenia są w **Członkowie → Zgłoszenia**, z filtrem statusu.
+- **Odrzuć albo usuń.** **Odrzuć** zostawia wiadomość i zamyka zgłoszenie.
+  **Usuń wiadomość** usuwa ją z czatu u wszystkich i zamyka każde otwarte
+  zgłoszenie jej dotyczące. Wiadomości, której run jeszcze trwa, nie da się
+  usunąć, dopóki run się nie skończy. Zgłoszenie zachowuje pierwsze 500 znaków
+  wiadomości, więc decyzję da się sprawdzić także po usunięciu.
+- **Blokowanie.** Blokada należy do jednej osoby w jednej organizacji.
+  Wiadomości zablokowanego członka zwijają się do jednej linii u osoby, która go
+  zablokowała. Ta osoba nadal może otworzyć każdą z nich, a zablokowany członek
+  nie dostaje informacji. Blokady są w **Ustawienia → Konto i bezpieczeństwo →
+  Zablokowane osoby**, każda z przyciskiem **Odblokuj**.
+- **Audyt.** `content.reported`, `content.report_dismissed` i `content.removed`
+  trafiają do logu audytu. Każde zgłoszenie odrywa moderatorów od pracy, więc
+  jedna osoba może domyślnie złożyć 10 na godzinę. Limit wyznacza
+  `RATE_LIMIT_ARTIFACT_SHARE_REQUESTS_PER_HOUR`, ten sam co dla próśb o
+  udostępnienie strony.
 
 ## Audyt { #audit }
 

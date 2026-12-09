@@ -6,8 +6,8 @@ activity could not say "Scout filled this". `source` holds the same
 `RecordSource` the record's own `updated_source` holds. Rows written before
 this revision stay empty and are shown by their member.
 
-Revision ID: 0431_record_history_source
-Revises: 0430_record_last_change_index
+Revision ID: 0432_record_history_source
+Revises: 0431_record_last_change_index
 Create Date: 2026-12-09
 """
 
@@ -18,8 +18,8 @@ from sqlalchemy.dialects import postgresql
 
 from alembic import op
 
-revision: str = "0431_record_history_source"
-down_revision: str | Sequence[str] | None = "0430_record_last_change_index"
+revision: str = "0432_record_history_source"
+down_revision: str | Sequence[str] | None = "0431_record_last_change_index"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 

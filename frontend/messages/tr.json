@@ -388,7 +388,8 @@
     "whatsNewDone": "Anladım",
     "developerAccess": "API ve MCP",
     "eventSources": "Olay kaynakları",
-    "more": "Daha fazla"
+    "more": "Daha fazla",
+    "reports": "Bildirimler"
   },
   "layout": {
     "breadcrumb": "Gezinme yolu",
@@ -4421,7 +4422,9 @@
       "notificationEventCount": "{count, plural, =1 {1 olay} other {# olay}}",
       "mobileAccountHint": "AgenticOS’u aynı hesapla telefonunuzda kullanın.",
       "openMobileApp": "Mobil uygulamayı kur",
-      "help": "Yalnızca size ait ayarlar: profiliniz ve oturum açma, abonelikler, bellek, bildirimler, API anahtarları ve konsolun ile uygulamaların sizin için nasıl davrandığı. Kuruluştaki başka kimse bunları görmez."
+      "help": "Yalnızca size ait ayarlar: profiliniz ve oturum açma, abonelikler, bellek, bildirimler, API anahtarları ve konsolun ile uygulamaların sizin için nasıl davrandığı. Kuruluştaki başka kimse bunları görmez.",
+      "prefContentReported": "Bildirilen mesajlar",
+      "prefContentReportedTrigger": "Bir üye bir mesajı uygunsuz olarak bildirir. Üyeleri yöneten kişilere gönderilir."
     },
     "rag": {
       "active": "Etkin",
@@ -10474,14 +10477,6 @@
         "title": "Sahibi değiştirin",
         "body": "Sayfanın verileri, sahibinin erişimiyle okunur. Sahibi değiştir seçeneği sayfayı hemen başka bir üyeye devreder; yeni sahibi onaylayana kadar veriler gizli kalır."
       },
-      "tables-scopes": {
-        "title": "Kimin tabloları",
-        "body": "Kendi tablolarınız, kuruluşun tabloları, agent'ların doldurdukları, projelerinizinkiler ve sizinle paylaşılanlar; her sekme kendi sayısıyla."
-      },
-      "tables-start-with": {
-        "title": "Bir şablonla başlayın",
-        "body": "Not, takvim, yol haritası, CRM veya toplantı notları sütunları ve görünümleriyle tek adımda oluşturulur. Görev panosu kendi panonuzu açar."
-      },
       "tables-catalog": {
         "title": "Tablolarınız",
         "body": "Son değişenler: bu sekmede açabildiğiniz her şey, en yeni değişiklik önce; neye ait olduğu, görünümleri, boyutu ve son kimin değiştirdiğiyle. Bir tabloyu canlı önizlemeyle üstte tutmak için sabitleyin."
@@ -10761,6 +10756,18 @@
       "channels-mattermost-setup": {
         "title": "Mattermost bağlantı yöntemini seçin",
         "body": "Mevcut bot belirtecini kullanın veya botu kendi sunucunuzda oluşturup bağlamak için Mattermost eklentisini kurun."
+      },
+      "org-reports": {
+        "title": "Bildirilen mesajlar",
+        "body": "Üyelerin sohbetlerde bildirdiği mesajlar. Bir bildirimi reddedin veya mesajı herkes için kaldırın."
+      },
+      "tables-scopes": {
+        "title": "Kimin tabloları",
+        "body": "Kendi tablolarınız, kuruluşun tabloları, agent'ların doldurdukları, projelerinizinkiler ve sizinle paylaşılanlar; her sekme kendi sayısıyla."
+      },
+      "tables-start-with": {
+        "title": "Bir şablonla başlayın",
+        "body": "Not, takvim, yol haritası, CRM veya toplantı notları sütunları ve görünümleriyle tek adımda oluşturulur. Görev panosu kendi panonuzu açar."
       },
       "table-record-comments": {
         "title": "Kayıt hakkında konuşun",
@@ -11247,25 +11254,6 @@
       "statusCompleted": "Tamamlandı",
       "statusCancelled": "İptal edildi",
       "statusBlocked": "Engellendi"
-    },
-    "operatorPlan": {
-      "weeklyCost": "Çalıştırması haftada yaklaşık {cost}",
-      "operation": {
-        "new": "Yeni",
-        "change": "Değişiklik",
-        "reuse": "Yeniden kullanım",
-        "remove": "Kaldırma"
-      },
-      "covered": "Planı onayladığınızda yeniden sormadan çalışır",
-      "asksAgain": "Çalışmadan önce yeniden sorar",
-      "receipt": "Onaylanan plan",
-      "step": "{operation} – {kind}: {name}",
-      "reused": "Yeniden kullanıldı – {kind}: {name}",
-      "actedAsYou": "Bu değişiklikler onayladığınız tek plana dayanarak sizin adınıza yapıldı",
-      "undo": "Geri al",
-      "archiveTable": "Bu tabloyu arşivle",
-      "undoFailed": "Arşivlenemedi",
-      "stopped": "{name} durdu: {reason}"
     },
     "queuedSendsAfterCurrent": "Yanıt bekleniyor",
     "rating": {
@@ -12444,6 +12432,62 @@
       "screenOpen": "Tarayıcısı veya ekranı açık",
       "watchScreen": "{name} ekranını izle",
       "watch": "Ekranı izle"
+    },
+    "moderation": {
+      "report": "Bildir",
+      "titleMember": "Bu mesajı bildir",
+      "titleAgent": "Bu yanıtı bildir",
+      "description": "Bu kuruluşta üyeleri yöneten kişiler bildirimi inceleyecek. Bildirilen kişi kimin bildirdiğini öğrenmez.",
+      "reasonLabel": "Sorun ne?",
+      "reasons": {
+        "offensive": "Saldırgan",
+        "harassment": "Taciz",
+        "harmful": "Zararlı veya tehlikeli",
+        "spam": "Spam",
+        "other": "Başka bir şey"
+      },
+      "noteLabel": "Ayrıntılar",
+      "blockAuthor": "{name} kişisini engelle",
+      "submit": "Bildirimi gönder",
+      "reported": "Bildirildi. Teşekkürler.",
+      "reportedAndBlocked": "Bildirildi ve {name} engellendi.",
+      "reportFailed": "Bildirim gönderilemedi.",
+      "hiddenBlocked": "Engellediğiniz bir üyeden gelen mesaj.",
+      "showAnyway": "Göster",
+      "reasonPlaceholder": "Bir neden seçin",
+      "noteHint": "İsteğe bağlı. Yalnızca bildirimleri inceleyenler görür.",
+      "blockHint": "Bu kişinin mesajları bu kuruluşta sizden gizlenir. Kendisine haber verilmez."
+    },
+    "aiConsent": {
+      "title": "Mesajlarınız yapay zekâ tarafından işlenir",
+      "body": "Sohbetlerde yazdıklarınız ve eklediğiniz dosyalar, agent'ların yanıt verebilmesi için şu yapay zekâ sağlayıcılarına gönderilir:",
+      "noProviders": "Bu kuruluş henüz bir yapay zekâ provider'ı yapılandırmadı.",
+      "notSold": "Bunları yalnızca size yanıt vermek için işlerler. Bu verileri kuruluşunuz yönetir; sohbetlerinizi ve hesabınızı Ayarlar'dan silebilirsiniz.",
+      "agree": "Kabul et ve devam et",
+      "failed": "Yanıtınız kaydedilemedi.",
+      "checking": "Yapay zekâ işleme onayınız kontrol ediliyor…",
+      "loadFailed": "Yapay zekâ işlemeyi onaylayıp onaylamadığınız kontrol edilemedi.",
+      "retry": "Tekrar dene",
+      "required": "Göndermeden önce aşağıda yapay zekâ işlemeyi onaylayın."
+    },
+    "operatorPlan": {
+      "weeklyCost": "Çalıştırması haftada yaklaşık {cost}",
+      "operation": {
+        "new": "Yeni",
+        "change": "Değişiklik",
+        "reuse": "Yeniden kullanım",
+        "remove": "Kaldırma"
+      },
+      "covered": "Planı onayladığınızda yeniden sormadan çalışır",
+      "asksAgain": "Çalışmadan önce yeniden sorar",
+      "receipt": "Onaylanan plan",
+      "step": "{operation} – {kind}: {name}",
+      "reused": "Yeniden kullanıldı – {kind}: {name}",
+      "actedAsYou": "Bu değişiklikler onayladığınız tek plana dayanarak sizin adınıza yapıldı",
+      "undo": "Geri al",
+      "archiveTable": "Bu tabloyu arşivle",
+      "undoFailed": "Arşivlenemedi",
+      "stopped": "{name} durdu: {reason}"
     }
   },
   "admin": {
@@ -27867,5 +27911,51 @@
       "watchFailing": "{name} izlemesi son kontrolünde başarısız oldu",
       "runsFailed": "Bu hafta {count, plural, other {# rutin çalıştırması}} bir sorunla bitti"
     }
+  },
+  "moderation": {
+    "reportsTitle": "Bildirilen mesajlar",
+    "reportsDescription": "Üyelerin uygunsuz olarak bildirdiği mesajlar. Herkes için silmek üzere mesajı kaldırın ya da bildirimi reddedin.",
+    "statusLabel": "Durum",
+    "status": {
+      "open": "Açık",
+      "dismissed": "Reddedildi",
+      "content_removed": "Kaldırıldı"
+    },
+    "failedLoad": "Bu liste yüklenemedi.",
+    "empty": {
+      "open": "Açık bildirim yok.",
+      "dismissed": "Reddedilen bildirim yok.",
+      "content_removed": "Kaldırılan mesaj yok."
+    },
+    "anAgent": "Bir agent",
+    "formerMember": "Eski bir üye",
+    "authorBlocked": "Yazar engellendi",
+    "reportedBy": "{name} bildirdi · {ago}",
+    "dismiss": "Reddet",
+    "removeMessage": "Mesajı kaldır",
+    "removeTitle": "Bu mesaj kaldırılsın mı?",
+    "removeDescription": "Sohbetten herkes için silinir ve onunla ilgili tüm açık bildirimler kapatılır. Bu işlem geri alınamaz.",
+    "dismissed": "Bildirim reddedildi.",
+    "removed": "Mesaj kaldırıldı.",
+    "decideFailed": "Karar kaydedilemedi.",
+    "blockedTitle": "Engellenen üyeler",
+    "blockedDescription": "Bu kuruluşta engellediğiniz kişilerin mesajlarını görmezsiniz. Onlara haber verilmez.",
+    "noBlocked": "Kimseyi engellemediniz.",
+    "blockedOn": "{email} · engellendi {ago}",
+    "unblock": "Engeli kaldır",
+    "unblocked": "{name} kişisinin engeli kaldırıldı.",
+    "unblockFailed": "Bu üyenin engeli kaldırılamadı.",
+    "reasons": {
+      "offensive": "Saldırgan",
+      "harassment": "Taciz",
+      "harmful": "Zararlı veya tehlikeli",
+      "spam": "Spam",
+      "other": "Başka bir şey"
+    },
+    "reportCount": "{count, plural, other {# bildirim}}",
+    "emptyHint": "Bir üye bir mesajı bildirdiğinde burada görünür.",
+    "retry": "Tekrar dene",
+    "noteQuoted": "“{note}”",
+    "loadMore": "Daha fazla yükle"
   }
 }

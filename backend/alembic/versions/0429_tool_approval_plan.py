@@ -8,8 +8,8 @@ shows which click authorised it. Rows written before stay as they are.
 Downgrade refuses while a plan-approved row exists, rather than rewriting how a
 recorded decision was made.
 
-Revision ID: 0428_tool_approval_plan
-Revises: 0427_calendar_timeline_views
+Revision ID: 0429_tool_approval_plan
+Revises: 0428_calendar_timeline_views
 Create Date: 2026-12-09
 """
 
@@ -18,8 +18,8 @@ from sqlalchemy.dialects import postgresql
 
 from alembic import op
 
-revision: str = "0428_tool_approval_plan"
-down_revision: str = "0427_calendar_timeline_views"
+revision: str = "0429_tool_approval_plan"
+down_revision: str = "0428_calendar_timeline_views"
 branch_labels: None = None
 depends_on: None = None
 

@@ -7,8 +7,8 @@ their table and their organization.
 
 The downgrade drops the table, which loses every comment.
 
-Revision ID: 0432_record_comments
-Revises: 0431_record_history_source
+Revision ID: 0433_record_comments
+Revises: 0432_record_history_source
 Create Date: 2026-12-09
 """
 
@@ -17,8 +17,8 @@ from sqlalchemy.dialects import postgresql
 
 from alembic import op
 
-revision: str = "0432_record_comments"
-down_revision: str = "0431_record_history_source"
+revision: str = "0433_record_comments"
+down_revision: str = "0432_record_history_source"
 branch_labels: None = None
 depends_on: None = None
 

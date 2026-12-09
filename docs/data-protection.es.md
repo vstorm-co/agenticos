@@ -1,5 +1,5 @@
 ---
-source_sha: "64017ae7f71b"
+source_sha: "e7b9c9de8ae5"
 ---
 
 # Protección de datos { #data-protection }
@@ -107,6 +107,7 @@ El progreso de incorporación guarda únicamente un identificador de paso permit
 | `browser_sign_ins` | Los inicios de sesión que una persona guardó en sitios, para el navegador web | El sitio, la organización, cuándo se usó por última vez y la propia sesión (cookies y el `localStorage` del sitio), sellada en el vault en el ámbito de la persona | Un recorrido posterior en su nombre empieza ya con la sesión iniciada. La exportación de datos personales lista los sitios, nunca la sesión |
 | `coding_accounts` | Conexiones personales de Claude Code/Codex | Organización, propietario, nombre de cuenta, revisión de consentimiento y clave API o tokens ChatGPT sellados en el ámbito del usuario | Exportación de metadatos solo para el propietario; contenedor separado por tarea; desconectar elimina el permiso de la plataforma, no el del proveedor |
 | `conversations`, `messages`, `tool_calls` | Todos los chats en todas las superficies | El texto que la gente escribió, las respuestas y el razonamiento del modelo, argumentos y resultados de herramientas, un resumen continuo de los hilos largos | La función central del producto; el historial al que vuelve la persona |
+| `content_reports`, `member_blocks` | [Mensajes denunciados](governance.md#reported-messages) y los bloqueos que fijan los miembros | Quien denuncia, el autor o agent denunciado, el motivo, la nota de quien denuncia, los primeros 500 caracteres del mensaje (conservados tras eliminarlo), quién decidió y cuándo; en un bloqueo, quién bloqueó a quién. Eliminar cualquiera de las dos cuentas elimina el bloqueo. Eliminar a quien denuncia elimina sus denuncias | Moderación de lo que escriben miembros y agents |
 | `coding_task_changes` | Una tarea del agente de código con `edit` en una conversación | Archivos cambiados, parche visible y copia base64 sin pérdida del parche limitado (hasta 256 KiB antes de codificar), huellas de archivos, referencia al workspace original, aislamiento del snapshot, reserva del trabajo de reversión, hora del intento, rutas en conflicto y fecha de éxito | Diff de la tarea y reversión segura; lectura con acceso a la conversación y reversión con acceso de edición actual |
 | `voice_calls` | Cada conexión de una [llamada de voz](voice.md) | El id de usuario de quien llama (ninguno para un visitante), el agent, el run, la conversación y el embed a los que perteneció, el provider y el modelo, el id de la llamada en el provider, el id de la clave del vault con la que se sostuvo, el worker que la mantiene, su heartbeat, sus horas de inicio, fin y colgado, su coste, sus segundos y su número de activaciones de guardrails. **Ni audio ni transcripción** - las palabras de la llamada son filas normales de `messages`, cada una marcada con un `turn_id` y, cuando quien llama habló por encima, `interrupted` | Colgar una llamada cuyo proceso murió, y contar los minutos de llamada mensuales de la organización |
 | `chat_files` | Adjuntos de un mensaje | Nombre de archivo, tipo, tamaño, el texto extraído (`parsed_content`) y la ruta de los bytes en disco | Responder sobre un archivo |
@@ -236,6 +237,13 @@ No sale nada mientras una fila o un ajuste no nombre un destino, con una
 excepción: el [diagnóstico del deployment](#deployment-diagnostics) está activado
 por defecto. Esta es la lista completa de destinos, con la configuración que
 decide cada uno.
+
+La app del móvil también pide a cada persona su consentimiento antes de que sus
+mensajes vayan al modelo del chat. La pregunta nombra los proveedores y modelos
+que configuró la organización, y el momento del consentimiento se guarda en la
+cuenta (`users.ai_processing_consented_at`). La consola web y la app de
+escritorio no preguntan: las cubren los propios términos del deployment con sus
+miembros.
 
 | Destino | Qué se envía | Lo decide | Ubicación y condiciones |
 | --- | --- | --- | --- |

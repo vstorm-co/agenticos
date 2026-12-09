@@ -1,6 +1,6 @@
 [project]
 name = "agenticos"
-version = "1.115.0"
+version = "1.116.0"
 description = "OS for your agents."
 requires-python = ">=3.15"
 license = { text = "Apache-2.0" }
@@ -861,6 +861,11 @@ include = [
     "app/db/models/channel_observation.py",
     "app/services/channels/public_line.py",
     "app/services/channel_binding_requests.py",
+    # Reporting messages, blocking members, consent to AI processing (App Review).
+    "app/services/content_reports.py",
+    "app/schemas/content_report.py",
+    "app/db/models/content_report.py",
+    "app/api/routes/v1/content_reports.py",
     "app/services/channels/whatsapp_erasure.py",
     # Approvals and questions offered as buttons in a chat, and the Slack app
     # around the bot (#2064, #2067, #2068).
@@ -1065,6 +1070,7 @@ include = [
     "app/repositories/agent_exposure.py",
     "app/repositories/channel_observation.py",
     "app/repositories/channel_binding_request.py",
+    "app/repositories/content_report.py",
     "app/repositories/customer_erasure.py",
     "app/repositories/agent_trigger.py",
     "app/repositories/ingestion_spend.py",
@@ -1957,6 +1963,11 @@ include = [
     "app/db/models/channel_observation.py",
     "app/services/channels/public_line.py",
     "app/services/channel_binding_requests.py",
+    # Reporting messages, blocking members, consent to AI processing (App Review).
+    "app/services/content_reports.py",
+    "app/schemas/content_report.py",
+    "app/db/models/content_report.py",
+    "app/api/routes/v1/content_reports.py",
     "app/services/channels/whatsapp_erasure.py",
     # Approvals and questions offered as buttons in a chat, and the Slack app
     # around the bot (#2064, #2067, #2068).
@@ -2191,6 +2202,7 @@ include = [
     "app/repositories/agent_exposure.py",
     "app/repositories/channel_observation.py",
     "app/repositories/channel_binding_request.py",
+    "app/repositories/content_report.py",
     "app/repositories/customer_erasure.py",
     "app/repositories/agent_trigger.py",
     "app/repositories/ingestion_spend.py",

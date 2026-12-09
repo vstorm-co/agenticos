@@ -77,6 +77,9 @@ class NotificationEventType(enum.StrEnum):
     # told to those who hold `channels:manage`, and the answer to the one who asked.
     CHANNEL_BINDING_REQUESTED = "channel_binding_requested"
     CHANNEL_BINDING_DECIDED = "channel_binding_decided"
+    # Somebody reported a message, or blocked its author: told to those who hold
+    # `members:manage`, who dismiss the report or remove the message.
+    CONTENT_REPORTED = "content_reported"
 
 
 class NotificationChannel(enum.StrEnum):
@@ -205,7 +208,8 @@ class Notification(Base, TimestampMixin):
             "'artifact_owner_changed', 'artifact_share_requested', "
             "'capability_requested', 'suggestion', 'finding', 'improvement_finished', "
             "'eval_suite_reevaluated', 'eval_run_finished', 'case_generation_finished', "
-            "'workflow_log_alert', 'mentioned', 'channel_binding_requested', 'channel_binding_decided')",
+            "'workflow_log_alert', 'mentioned', 'channel_binding_requested', 'channel_binding_decided', "
+            "'content_reported')",
             name="ck_notifications_event_type",
         ),
         # The dedup guarantee (Decision 2): a retried trigger for the same fact,

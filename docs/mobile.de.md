@@ -1,5 +1,5 @@
 ---
-source_sha: "665543487a42"
+source_sha: "496e2fd41ae1"
 ---
 
 # Die Telefon-App { #the-phone-app }
@@ -227,6 +227,15 @@ Solange die App gesperrt ist, wird nichts angehängt.
   nach der Hälfte los oder wische schnell, und es führt die Bewegung zu Ende.
   Der Workflow-Canvas und alles, was seitlich gescrollt ist, behalten ihr
   eigenes Ziehen.
+- **Zustimmung vor der ersten Nachricht.** Die Telefon-App fragt einmal pro
+  Konto, bevor etwas an ein Modell geht. Die Frage nennt die KI-Provider und
+  Modelle, die in Ihrer Organisation eingerichtet sind. Das Eingabefeld öffnet
+  sich nach der Zustimmung, und die Zustimmung wird am Konto gespeichert, sodass
+  eine Neuinstallation oder ein zweites Telefon nicht erneut fragt. Siehe
+  [Datenschutz](data-protection.md#what-leaves-the-deployment).
+- **Melden und blockieren.** Die Flagge unter einer Nachricht
+  [meldet sie](governance.md#reported-messages) und kann ein Teammitglied
+  blockieren.
 - **Runde Schaltflächen und Sheets.** Die Schaltflächen der oberen Leiste sind
   rund und schweben über der Seite; ihre Kante erscheint erst, wenn die Seite
   darunter läuft. Ein Sheet hat die Schließen-Schaltfläche links und den Titel in

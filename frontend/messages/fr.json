@@ -1882,25 +1882,6 @@
       "statusCancelled": "Annulée",
       "statusBlocked": "Bloquée"
     },
-    "operatorPlan": {
-      "weeklyCost": "Environ {cost} par semaine de fonctionnement",
-      "operation": {
-        "new": "Nouveau",
-        "change": "Modification",
-        "reuse": "Réutilisation",
-        "remove": "Suppression"
-      },
-      "covered": "S'exécute sans nouvelle demande une fois le plan approuvé",
-      "asksAgain": "Redemande avant de s'exécuter",
-      "receipt": "Plan approuvé",
-      "step": "{operation} – {kind} : {name}",
-      "reused": "Réutilisé – {kind} : {name}",
-      "actedAsYou": "Ces changements ont été faits en votre nom, avec le plan que vous avez approuvé",
-      "undo": "Annuler",
-      "archiveTable": "Archiver ce tableau",
-      "undoFailed": "Impossible de l'archiver",
-      "stopped": "{name} arrêté : {reason}"
-    },
     "queuedSendsAfterCurrent": "En attente de la réponse",
     "rating": {
       "unknownError": "Erreur inconnue"
@@ -3096,6 +3077,62 @@
       "screenOpen": "Son navigateur ou son écran est ouvert",
       "watchScreen": "Voir l’écran de {name}",
       "watch": "Voir l’écran"
+    },
+    "moderation": {
+      "report": "Signaler",
+      "titleMember": "Signaler ce message",
+      "titleAgent": "Signaler cette réponse",
+      "description": "Les personnes qui gèrent les membres de cette organisation l'examineront. La personne signalée ne saura pas qui l'a signalée.",
+      "reasonLabel": "Quel est le problème ?",
+      "reasons": {
+        "offensive": "Offensant",
+        "harassment": "Harcèlement",
+        "harmful": "Nuisible ou dangereux",
+        "spam": "Spam",
+        "other": "Autre chose"
+      },
+      "noteLabel": "Détails",
+      "blockAuthor": "Bloquer {name}",
+      "submit": "Envoyer le signalement",
+      "reported": "Signalé. Merci.",
+      "reportedAndBlocked": "Signalé, et {name} est bloqué.",
+      "reportFailed": "Impossible d'envoyer le signalement.",
+      "hiddenBlocked": "Un message d'un membre que vous avez bloqué.",
+      "showAnyway": "Afficher",
+      "reasonPlaceholder": "Choisir un motif",
+      "noteHint": "Facultatif. Seules les personnes qui examinent les signalements le voient.",
+      "blockHint": "Ses messages vous seront masqués dans cette organisation. La personne n'en est pas informée."
+    },
+    "aiConsent": {
+      "title": "Vos messages sont traités par l'IA",
+      "body": "Ce que vous écrivez dans les chats et les fichiers que vous joignez sont envoyés à ces fournisseurs d'IA pour que les agents puissent répondre :",
+      "noProviders": "Cette organisation n'a pas encore configuré de fournisseur d'IA.",
+      "notSold": "Ils les traitent uniquement pour vous répondre. Votre organisation contrôle ces données ; vous pouvez supprimer vos chats et votre compte dans les Paramètres.",
+      "agree": "Accepter et continuer",
+      "failed": "Impossible d'enregistrer votre réponse.",
+      "checking": "Vérification de votre consentement au traitement par l'IA…",
+      "loadFailed": "Impossible de vérifier si vous avez accepté le traitement par l'IA.",
+      "retry": "Réessayer",
+      "required": "Acceptez le traitement par l'IA ci-dessous avant d'envoyer."
+    },
+    "operatorPlan": {
+      "weeklyCost": "Environ {cost} par semaine de fonctionnement",
+      "operation": {
+        "new": "Nouveau",
+        "change": "Modification",
+        "reuse": "Réutilisation",
+        "remove": "Suppression"
+      },
+      "covered": "S'exécute sans nouvelle demande une fois le plan approuvé",
+      "asksAgain": "Redemande avant de s'exécuter",
+      "receipt": "Plan approuvé",
+      "step": "{operation} – {kind} : {name}",
+      "reused": "Réutilisé – {kind} : {name}",
+      "actedAsYou": "Ces changements ont été faits en votre nom, avec le plan que vous avez approuvé",
+      "undo": "Annuler",
+      "archiveTable": "Archiver ce tableau",
+      "undoFailed": "Impossible de l'archiver",
+      "stopped": "{name} arrêté : {reason}"
     }
   },
   "common": {
@@ -5314,7 +5351,8 @@
     "backgroundWork": "Travail d’arrière-plan",
     "developerAccess": "API et MCP",
     "eventSources": "Sources d’événements",
-    "more": "Plus"
+    "more": "Plus",
+    "reports": "Signalements"
   },
   "navigation": {
     "dashboard": "Tableau de bord",
@@ -6183,14 +6221,6 @@
         "title": "Changer de propriétaire",
         "body": "Les données d’une page sont lues avec l’accès de son propriétaire. Changer de propriétaire donne immédiatement la page à un autre membre, et ses données restent masquées jusqu’à ce que le nouveau propriétaire les confirme."
       },
-      "tables-scopes": {
-        "title": "Tables de qui",
-        "body": "Vos propres tables, celles de l’organisation, celles que remplissent les agents, celles de vos projets et celles partagées avec vous, chaque onglet avec son nombre."
-      },
-      "tables-start-with": {
-        "title": "Partir d’un modèle",
-        "body": "Une note, un calendrier, une feuille de route, un CRM ou des notes de réunion se créent en une étape, avec leurs colonnes et leurs vues. Tableau de tâches ouvre votre propre tableau."
-      },
       "tables-catalog": {
         "title": "Vos tables",
         "body": "Récentes : tout ce que vous pouvez ouvrir dans cet onglet, la modification la plus récente d’abord, avec son appartenance, ses vues, sa taille et l’auteur du dernier changement. Épinglez une table pour la garder en haut avec un aperçu en direct."
@@ -6774,6 +6804,18 @@
       "skill-improvement-mode": {
         "title": "Étape par étape ou recherche",
         "body": "Étape par étape propose des modifications une fois par tentative. La recherche de variantes écrit de nombreuses versions du texte du skill, les note sur les questions d'entraînement d'un agent et amène la meilleure dans Modifications."
+      },
+      "org-reports": {
+        "title": "Messages signalés",
+        "body": "Messages signalés par les membres dans les chats. Rejetez un signalement ou supprimez le message pour tous."
+      },
+      "tables-scopes": {
+        "title": "Tables de qui",
+        "body": "Vos propres tables, celles de l’organisation, celles que remplissent les agents, celles de vos projets et celles partagées avec vous, chaque onglet avec son nombre."
+      },
+      "tables-start-with": {
+        "title": "Partir d’un modèle",
+        "body": "Une note, un calendrier, une feuille de route, un CRM ou des notes de réunion se créent en une étape, avec leurs colonnes et leurs vues. Tableau de tâches ouvre votre propre tableau."
       },
       "table-record-comments": {
         "title": "Parler de l’enregistrement",
@@ -8954,7 +8996,9 @@
       "notificationEventCount": "{count, plural, =1 {1 événement} other {# événements}}",
       "mobileAccountHint": "Utilisez AgenticOS sur votre téléphone avec le même compte.",
       "openMobileApp": "Configurer l’application mobile",
-      "help": "Les réglages qui n'appartiennent qu'à vous : votre profil et votre connexion, vos abonnements, la mémoire, les notifications, les clés API et le comportement de la console et des applications pour vous. Personne d'autre dans l'organisation ne les voit."
+      "help": "Les réglages qui n'appartiennent qu'à vous : votre profil et votre connexion, vos abonnements, la mémoire, les notifications, les clés API et le comportement de la console et des applications pour vous. Personne d'autre dans l'organisation ne les voit.",
+      "prefContentReported": "Messages signalés",
+      "prefContentReportedTrigger": "Un membre signale un message comme choquant. Envoyé aux personnes qui gèrent les membres."
     },
     "skills": {
       "allCategories": "Toutes les catégories",
@@ -29134,5 +29178,51 @@
       "watchFailing": "La veille {name} a échoué à sa dernière vérification",
       "runsFailed": "{count, plural, one {# exécution de routine s'est terminée} other {# exécutions de routine se sont terminées}} sur un problème cette semaine"
     }
+  },
+  "moderation": {
+    "reportsTitle": "Messages signalés",
+    "reportsDescription": "Messages que des membres ont signalés comme choquants. Supprimez un message pour l'effacer pour tous, ou rejetez le signalement.",
+    "statusLabel": "Statut",
+    "status": {
+      "open": "Ouverts",
+      "dismissed": "Rejetés",
+      "content_removed": "Supprimés"
+    },
+    "failedLoad": "Impossible de charger cette liste.",
+    "empty": {
+      "open": "Aucun signalement ouvert.",
+      "dismissed": "Aucun signalement rejeté.",
+      "content_removed": "Aucun message supprimé."
+    },
+    "anAgent": "Un agent",
+    "formerMember": "Un ancien membre",
+    "authorBlocked": "Auteur bloqué",
+    "reportedBy": "Signalé par {name} · {ago}",
+    "dismiss": "Rejeter",
+    "removeMessage": "Supprimer le message",
+    "removeTitle": "Supprimer ce message ?",
+    "removeDescription": "Il est supprimé du chat pour tout le monde, et tous les signalements ouverts le concernant sont clos. Action irréversible.",
+    "dismissed": "Signalement rejeté.",
+    "removed": "Message supprimé.",
+    "decideFailed": "Impossible d'enregistrer la décision.",
+    "blockedTitle": "Membres bloqués",
+    "blockedDescription": "Vous ne voyez pas les messages des personnes que vous avez bloquées dans cette organisation. Elles n'en sont pas informées.",
+    "noBlocked": "Vous n'avez bloqué personne.",
+    "blockedOn": "{email} · bloqué {ago}",
+    "unblock": "Débloquer",
+    "unblocked": "{name} est débloqué.",
+    "unblockFailed": "Impossible de débloquer ce membre.",
+    "reasons": {
+      "offensive": "Offensant",
+      "harassment": "Harcèlement",
+      "harmful": "Nuisible ou dangereux",
+      "spam": "Spam",
+      "other": "Autre chose"
+    },
+    "reportCount": "{count, plural, one {# signalement} other {# signalements}}",
+    "emptyHint": "Quand un membre signale un message, il apparaît ici.",
+    "retry": "Réessayer",
+    "noteQuoted": "« {note} »",
+    "loadMore": "Charger plus"
   }
 }
