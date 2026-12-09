@@ -19,6 +19,7 @@ ALWAYS_ASKS: frozenset[str] = frozenset(
         "accept_skill_improvement",
         "add_document",
         "add_skill_resource",
+        "archive_app",
         "archive_virtual_table",
         "change_deployment",
         "change_organization",
@@ -56,7 +57,9 @@ ALWAYS_ASKS: frozenset[str] = frozenset(
         "run_routine_now",
         "run_workflow",
         "set_my_profile",
+        "set_resource_visibility",
         "settle_inbox_case",
+        "share_resource",
         "start_eval_run",
         "start_improvement",
         "start_skill_catch_up",
@@ -66,16 +69,19 @@ ALWAYS_ASKS: frozenset[str] = frozenset(
         "test_agent_draft",
         "test_my_connection",
         "test_workflow_draft",
+        "unshare_resource",
         "update_agent_environment",
         "update_context_file",
         "update_eval_suite",
         "update_model_profile",
         "update_proactivity_settings",
+        "update_project",
         "update_routine",
         "update_skill",
         "update_virtual_table_schema",
         "update_watch",
         "use_attempt",
+        "write_project_file",
     }
 )
 """A fresh human answer is required for every call, including under standing consent."""
@@ -108,6 +114,9 @@ DEFAULT_APPROVAL_FREE: frozenset[str] = frozenset(
         "update_virtual_table_view",
         "restore_virtual_table",
         "set_default_virtual_table_view",
+        "link_project_resources",
+        "unlink_project_resource",
+        "restore_app",
     }
 )
 """Authorized draft/record writes run by default; explicit required/all policies still ask."""
