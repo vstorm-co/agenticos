@@ -6767,6 +6767,10 @@
         "title": "Diesen Run identifizieren",
         "body": "Kopiere die vollständige Run-ID, um den Run in Logs zu finden oder im Team zu teilen."
       },
+      "workflow-run-approvals": {
+        "title": "Entscheiden, worauf der Run wartet",
+        "body": "Die Freigaben, auf die die Schritte dieses Runs und seine Agents warten und über die Sie entscheiden dürfen. Eine Entscheidung hier lässt den Run weiterlaufen."
+      },
       "workflow-run-questions": {
         "title": "Dem Agent antworten",
         "body": "Ein Agent in diesem Workflow kann Rückfragen stellen. Antworte hier, um die gespeicherte Unterhaltung und den Workflow fortzusetzen."
@@ -8425,6 +8429,8 @@
       "prefAnnouncementTrigger": "Ein Deployment-Admin sendet eine Nachricht an ausgewählte Empfänger im gesamten Deployment.",
       "prefWorkflowNotification": "Workflow-Benachrichtigungen",
       "prefWorkflowNotificationTrigger": "Ein Workflow, den Sie sehen können, sendet Ihnen aus einem seiner Schritte eine Nachricht.",
+      "prefWorkflowInputRequested": "Freigaben und Fragen in Workflows",
+      "prefWorkflowInputRequestedTrigger": "Ein Workflow wartet auf Ihre Entscheidung oder ein Agentenschritt stellt Ihnen eine Frage.",
       "prefWorkflowLogAlert": "Warnungen aus dem Workflow-Protokoll",
       "prefWorkflowLogAlertTrigger": "Das Protokoll eines Workflows, den Sie sehen können, überschreitet einen Warnschwellenwert.",
       "prefArtifactOwnerChanged": "Eigentümerwechsel einer Seite",
@@ -9497,6 +9503,8 @@
       "stepFailRun": "Lauf fehlschlagen lassen",
       "stepResolved": "Schritt geklärt",
       "runStepFinishedLate": "Nach dem Ende des Laufs abgeschlossen.",
+      "runStepWaitingApproval": "Wartet auf eine Entscheidung",
+      "runStepWaitingQuestion": "Wartet auf eine Antwort",
       "runRetryOf": "Wiederholung von <run>{id}</run>",
       "runCopyId": "Vollständige ID für Run {id} kopieren",
       "runStartedBy": "Gestartet von {trigger}",
@@ -9671,6 +9679,8 @@
       "replySharedMailbox": "Freigegebenes Outlook-Postfach (optional)",
       "startRunListHint": "Ein Eintrag pro Zeile. Leere Zeilen werden ignoriert.",
       "runQuestionsTitle": "Dein Agent braucht eine Antwort, um fortzufahren",
+      "runApprovalsTitle": "Wartet auf Ihre Entscheidung",
+      "runApprovalsFailed": "Die Freigaben konnten nicht geladen werden.",
       "runQuestionsFailed": "Die Fragen konnten nicht geladen werden.",
       "runQuestionsRetry": "Erneut versuchen",
       "startRunSchema": "Erwartetes Eingabeschema",
@@ -12271,6 +12281,7 @@
       "budgetExceeded": "{agent} wurde gestoppt: {scope, select, agent {sein Monatsbudget} group {das Monatsbudget einer Abteilung} department {das Monatsbudget der Abteilung {department}} organization {das Monatsbudget der Organisation} other {ein Ausgabenlimit}} ist aufgebraucht ({spent} von {limit} ausgegeben)",
       "budgetWarning": "{group} hat {share} % des Monatsbudgets von {limit} verbraucht.",
       "workflowApproval": "Freigabe nötig: {title}",
+      "workflowQuestion": "{agent} stellt Ihnen eine Frage in {workflow}",
       "runCompleted": "{agent} hat einen Run beendet.",
       "routineFinished": "{routine} ist fertig.",
       "routineFinishedExcerpt": "{routine}: {excerpt}",

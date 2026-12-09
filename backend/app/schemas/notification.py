@@ -114,6 +114,8 @@ _PARAMS: dict[str, tuple[str, ...]] = {
     NotificationEventType.BUDGET_WARNING.value: ("group_name", "share", "limit"),
     # A workflow step's own notices share the kind and carry no `approval_title`.
     NotificationEventType.WORKFLOW_NOTIFICATION.value: ("approval_title",),
+    # A step's approval; a question its agent asked is worded by `workflow_question`.
+    NotificationEventType.WORKFLOW_INPUT_REQUESTED.value: ("approval_title",),
 }
 
 
@@ -170,6 +172,7 @@ _WORDINGS: dict[str, tuple[tuple[str, ...], tuple[str, ...]]] = {
     "usage_report": (("org_name",), ()),
     "agent_usage_report": (("agent_name",), ()),
     "workflow_log_alert": (("rule_name", "count", "workflow_name", "window_minutes"), ()),
+    "workflow_question": (("agent_name", "workflow_name"), ()),
     "coalesced": (("coalesced",), ()),
 }
 

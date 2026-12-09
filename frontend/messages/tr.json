@@ -518,6 +518,7 @@
       "budgetExceeded": "{agent} durduruldu: {scope, select, agent {aylık budget'ı} group {bir departmanın aylık budget'ı} department {{department} departmanının aylık budget'ı} organization {organizasyonun aylık budget'ı} other {bir harcama sınırı}} tükendi ({limit} sınırın {spent} kadarı harcandı)",
       "budgetWarning": "{group}, {limit} aylık budget'ının %{share} kadarını kullandı.",
       "workflowApproval": "Onay gerekiyor: {title}",
+      "workflowQuestion": "{agent}, {workflow} içinde size bir soru soruyor",
       "runCompleted": "{agent} bir run'ı tamamladı.",
       "routineFinished": "{routine} tamamlandı.",
       "routineFinishedExcerpt": "{routine}: {excerpt}",
@@ -3998,6 +3999,8 @@
       "prefAnnouncementTrigger": "Bir dağıtım yöneticisi, dağıtım genelinde seçilen kitleye mesaj gönderir.",
       "prefWorkflowNotification": "Workflow bildirimleri",
       "prefWorkflowNotificationTrigger": "Görebildiğiniz bir workflow, adımlarından biri aracılığıyla size mesaj gönderir.",
+      "prefWorkflowInputRequested": "Workflow onayları ve soruları",
+      "prefWorkflowInputRequestedTrigger": "Bir workflow kararınızı bekliyor ya da bir agent adımı size soru soruyor.",
       "prefWorkflowLogAlert": "Workflow log uyarıları",
       "prefWorkflowLogAlertTrigger": "Görebildiğiniz bir workflowun logu, uyarı eşiğini aşar.",
       "prefArtifactOwnerChanged": "Sayfa sahipliği değişiklikleri",
@@ -4823,6 +4826,8 @@
       "stepFailRun": "Runı başarısız olarak bitir",
       "stepResolved": "Adım çözümlendi",
       "runStepFinishedLate": "Run durduktan sonra tamamlandı.",
+      "runStepWaitingApproval": "Karar bekliyor",
+      "runStepWaitingQuestion": "Yanıt bekliyor",
       "runRetryOf": "<run>{id}</run> yeniden denendi",
       "runCopyId": "{id} runının tam kimliğini kopyala",
       "runStartedBy": "Başlatan {trigger}",
@@ -4980,7 +4985,9 @@
       "startRunSchema": "Beklenen giriş şeması",
       "nameRequired": "Bu iş akışı için bir ad girin.",
       "startRunFileField": "Dosyalar bir App görevinden gelir: bu workflow'u çalıştıran App'i açın ve dosyaları orada ekleyin.",
-      "startRunFileUpload": "Belgeler, tablolar, metin ve görseller. Çalıştırma kendi kopyasını saklar."
+      "startRunFileUpload": "Belgeler, tablolar, metin ve görseller. Çalıştırma kendi kopyasını saklar.",
+      "runApprovalsTitle": "Kararınızı bekliyor",
+      "runApprovalsFailed": "Onaylar yüklenemedi."
     },
     "runs": {
       "aParkedRunIsStill": "Beklemeye alınmış run hâlâ beklemede. Hiçbir karar verilmedi ve hiçbir şeyin süresi dolmadı.",
@@ -10452,6 +10459,10 @@
       "channels-mattermost-setup": {
         "title": "Mattermost bağlantı yöntemini seçin",
         "body": "Mevcut bot belirtecini kullanın veya botu kendi sunucunuzda oluşturup bağlamak için Mattermost eklentisini kurun."
+      },
+      "workflow-run-approvals": {
+        "title": "Run'ın beklediğine karar verin",
+        "body": "Bu run'ın adımlarının ve agent'larının beklediği, karar verebileceğiniz onaylar. Burada karar vermek run'ın devam etmesini sağlar."
       }
     }
   },

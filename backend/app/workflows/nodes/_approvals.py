@@ -1,4 +1,8 @@
-"""Telling people that a workflow step is waiting on their approval."""
+"""Telling people that a workflow step is waiting on them: an approval or a question.
+
+Both are `workflow_input_requested` notices, delivered on every channel each
+recipient keeps on for that kind - the console, email, push or a chat (#3938).
+"""
 
 import hashlib
 from collections.abc import Sequence
@@ -7,8 +11,11 @@ from uuid import UUID
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.permissions import ROLE_PERMS, Perm, role_has
-from app.db.models.notification import NotificationChannel, NotificationEventType
+from app.db.models.agent_run import AgentRun
+from app.db.models.notification import NotificationEventType
+from app.repositories import agent as agent_repo
 from app.repositories import member as member_repo
+from app.repositories import workflow as workflow_repo
 from app.services.notification_center import NotificationCenterService
 from app.services.workflow_execution import context
 from app.services.workflow_execution.approval_audience import group_approvers
@@ -50,7 +57,7 @@ async def notify_approvers(
         return
     await NotificationCenterService(db).write(
         recipients=recipients,
-        event_type=NotificationEventType.WORKFLOW_NOTIFICATION,
+        event_type=NotificationEventType.WORKFLOW_INPUT_REQUESTED,
         occurrence_id="workflow-approval:"
         + hashlib.sha256(current.idempotency_key.encode()).hexdigest(),
         summary=f"Approval needed: {title}",
@@ -58,5 +65,46 @@ async def notify_approvers(
         render_context={"approval_title": title},
         organization_id=current.organization_id,
         actor_user_id=current.auth.user_id,
-        channels={NotificationChannel.IN_APP},
+    )
+
+
+async def notify_question(db: AsyncSession, run: AgentRun) -> None:
+    """Tell the person an agent step's questions are put to that the workflow waits on them.
+
+    Only the run's execution principal may answer a workflow's question, so
+    only they are told: never on a public run, and never for a run with nobody
+    behind it. The notice opens the workflow run, where the questions are
+    answered. A run that parks again on new questions is told again.
+    """
+    current = context.current()
+    person = current.auth.user_id
+    asked = sorted((run.paused_state or {}).get("questions") or [])
+    if person is None or current.public_origin or current.workflow_id is None or not asked:
+        return
+    agent = await agent_repo.get(db, run.agent_id, organization_id=current.organization_id)
+    workflow = await workflow_repo.get(
+        db, current.workflow_id, organization_id=current.organization_id
+    )
+    agent_name = agent.name if agent is not None else "An agent"
+    workflow_name = workflow.name if workflow is not None else "a workflow"
+    await NotificationCenterService(db).write(
+        recipients=[person],
+        event_type=NotificationEventType.WORKFLOW_INPUT_REQUESTED,
+        occurrence_id="workflow-question:"
+        + hashlib.sha256(f"{run.id}:{','.join(asked)}".encode()).hexdigest(),
+        summary=f"{agent_name} asks you a question in {workflow_name}",
+        context_url=f"/workflows/{current.workflow_id}/runs/{current.workflow_run_id}"
+        f"?org={current.organization_id}",
+        # The console words it in the reader's language only from real names; the
+        # English placeholders above stay the summary's own.
+        render_context={
+            "wording": "workflow_question",
+            "agent_name": agent_name,
+            "workflow_name": workflow_name,
+        }
+        if agent is not None and workflow is not None
+        else {},
+        organization_id=current.organization_id,
+        # A notice that cannot be written must not fail the step that asked.
+        use_savepoint=True,
     )

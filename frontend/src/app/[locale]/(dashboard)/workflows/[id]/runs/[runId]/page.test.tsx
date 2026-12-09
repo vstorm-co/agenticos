@@ -25,6 +25,7 @@ const state = vi.hoisted(() => ({
   status: "running" as string,
   mode: "test" as string,
   step: "running" as string,
+  waitingReason: null as string | null,
   logs: [] as unknown[],
   logsError: null as Error | null,
   twice: false,
@@ -90,7 +91,7 @@ vi.mock("@/hooks", async (original) => ({
           node_instance_id: "a",
           scope_path: [],
           status: state.step,
-          waiting_reason: null,
+          waiting_reason: state.waitingReason,
           attempts: 1,
           cost: 0,
           error: null,
@@ -121,12 +122,19 @@ vi.mock("@/components/workflows/canvas", async (original) => {
   return { ...actual, WorkflowCanvas: Marker };
 });
 vi.mock("@/components/workflows/node-editor", () => ({ NodeEditorDialog: () => null }));
+vi.mock("@/components/workflows/runs/run-approvals", () => ({
+  WorkflowRunApprovals: () => <p>approvals panel</p>,
+}));
+vi.mock("@/components/workflows/runs/run-questions", () => ({
+  WorkflowRunQuestions: () => <p>questions panel</p>,
+}));
 
 afterEach(() => {
   useWorkflowEditorStore.getState().teardown();
   state.mode = "test";
   state.status = "running";
   state.step = "running";
+  state.waitingReason = null;
   state.logs = [];
   state.logsError = null;
   state.twice = false;
@@ -331,6 +339,32 @@ describe("a run's page", () => {
     const lines = screen.getByTestId("step-logs");
     expect(lines).toHaveTextContent("Done");
     expect(lines).toHaveTextContent(/:07/);
+  });
+});
+
+describe("a step waiting on a person", () => {
+  it.each([
+    ["approval", "Waiting for a decision"],
+    ["question", "Waiting for an answer"],
+  ])("says it waits for %s and offers both panels on a live run", async (reason, caption) => {
+    state.status = "waiting";
+    state.step = "waiting";
+    state.waitingReason = reason;
+    await renderPage();
+
+    expect(screen.getByText(caption)).toBeInTheDocument();
+    expect(screen.getByText("approvals panel")).toBeInTheDocument();
+    expect(screen.getByText("questions panel")).toBeInTheDocument();
+  });
+
+  it("says nothing of a wait on an outside event", async () => {
+    state.status = "waiting";
+    state.step = "waiting";
+    state.waitingReason = "external_event";
+    await renderPage();
+
+    expect(screen.queryByText("Waiting for a decision")).toBeNull();
+    expect(screen.queryByText("Waiting for an answer")).toBeNull();
   });
 });
 

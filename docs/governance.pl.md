@@ -1,5 +1,5 @@
 ---
-source_sha: "cc4157af75ad"
+source_sha: "51a5ec8a2efb"
 ---
 
 # Governance { #governance }
@@ -2101,6 +2101,14 @@ puste, prośbę dostaje aktywny członek, który uruchomił workflow, albo aktyw
 właściciel workflowu przy automatycznym uruchomieniu. Gdy żadna z tych osób
 nie jest dostępna, prośbę dostają członkowie z `approvals:decide`. Osoby,
 które mogą zdecydować, widzą powiadomienie i prośbę w Inboxie.
+
+W preferencjach powiadomień każdej osoby te powiadomienia to **Zatwierdzenia i pytania
+w przepływach** (Workflow approvals and questions), osobno od **Workflow notifications**.
+Można je dostawać e-mailem, pushem lub w połączonym czacie, a wiadomości z kroków
+zostawić w konsoli. Wywołanie narzędzia, na którym zatrzymał się agent w kroku
+agenta, jest zgłaszane jak każde zatwierdzenie agenta, do odbiorców zatwierdzeń
+agenta, a powiadomienie podaje workflow, który na nie czeka. Pytanie z kroku agenta
+trafia do osoby, w imieniu której działa run.
 
 Krok `editable` pokazuje też zatwierdzającemu propozycję, na przykład przygotowaną
 odpowiedź, którą może zmienić przed zatwierdzeniem. Wpis audytu zapisuje, czy krok

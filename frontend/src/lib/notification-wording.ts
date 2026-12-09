@@ -243,6 +243,8 @@ export function wordedSummary(
         titled: named(v("conversation_title")),
         title: v("conversation_title"),
       });
+    case "workflow_question":
+      return t("kind.workflowQuestion", { agent: v("agent_name"), workflow: v("workflow_name") });
     case "mcp_server_down":
       return t("kind.mcpServerDown", { server: v("server_name") });
     case "mcp_server_recovered":

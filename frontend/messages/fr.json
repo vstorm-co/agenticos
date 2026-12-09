@@ -6627,6 +6627,10 @@
         "title": "Identifier ce run",
         "body": "Copiez l’ID complet du run pour le retrouver dans les logs ou le communiquer à votre équipe."
       },
+      "workflow-run-approvals": {
+        "title": "Décider de ce qu'attend le run",
+        "body": "Les approbations qu'attendent les étapes de ce run et ses agents, et que vous pouvez décider. Une décision ici permet au run de continuer."
+      },
       "workflow-run-questions": {
         "title": "Répondre à l’agent",
         "body": "Un agent de ce workflow peut demander des précisions. Répondez ici pour poursuivre sa conversation enregistrée et laisser le workflow continuer."
@@ -7217,6 +7221,8 @@
       "stepFailRun": "Faire échouer le run",
       "stepResolved": "Étape résolue",
       "runStepFinishedLate": "Terminée après l’arrêt du run.",
+      "runStepWaitingApproval": "En attente d'une décision",
+      "runStepWaitingQuestion": "En attente d'une réponse",
       "runRetryOf": "Nouvelle tentative de <run>{id}</run>",
       "runCopyId": "Copier l’ID complet du run {id}",
       "runStartedBy": "Démarré par {trigger}",
@@ -7391,6 +7397,8 @@
       "replySharedMailbox": "Boîte Outlook partagée (facultatif)",
       "startRunListHint": "Un élément par ligne. Les lignes vides sont ignorées.",
       "runQuestionsTitle": "Votre agent a besoin d’une réponse pour continuer",
+      "runApprovalsTitle": "En attente de votre décision",
+      "runApprovalsFailed": "Les approbations n'ont pas pu être chargées.",
       "runQuestionsFailed": "Les questions n’ont pas pu être chargées.",
       "runQuestionsRetry": "Réessayer",
       "startRunSchema": "Schéma d’entrée attendu",
@@ -8772,6 +8780,8 @@
       "prefAnnouncementTrigger": "Un administrateur du déploiement envoie un message à des destinataires sélectionnés dans le déploiement.",
       "prefWorkflowNotification": "Notifications de workflow",
       "prefWorkflowNotificationTrigger": "Un workflow que vous pouvez voir vous envoie un message depuis l’une de ses étapes.",
+      "prefWorkflowInputRequested": "Approbations et questions des workflows",
+      "prefWorkflowInputRequestedTrigger": "Un workflow attend votre décision ou une étape d'agent vous pose une question.",
       "prefWorkflowLogAlert": "Alertes de journal de workflow",
       "prefWorkflowLogAlertTrigger": "Un workflow que vous pouvez voir franchit un seuil d’alerte dans son journal.",
       "prefArtifactOwnerChanged": "Changements de propriétaire de page",
@@ -11964,6 +11974,7 @@
       "budgetExceeded": "{agent} s’est arrêté : {scope, select, agent {son budget mensuel} group {le budget mensuel d’un département} department {le budget mensuel du département {department}} organization {le budget mensuel de l’organisation} other {une limite de dépense}} est épuisé ({spent} dépensés sur {limit})",
       "budgetWarning": "{group} a utilisé {share} % de son budget mensuel de {limit}.",
       "workflowApproval": "Approbation requise : {title}",
+      "workflowQuestion": "{agent} vous pose une question dans {workflow}",
       "runCompleted": "{agent} a terminé un run.",
       "routineFinished": "{routine} est terminée.",
       "routineFinishedExcerpt": "{routine} : {excerpt}",

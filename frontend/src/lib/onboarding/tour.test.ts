@@ -108,10 +108,11 @@ const ORG_STEPS = [
 ];
 
 describe("pageKey", () => {
-  it("describes the run ID and offers an optional question stop on a workflow's single run", () => {
+  it("describes the run ID and offers optional approval and question stops on a workflow's single run", () => {
     expect(pageKey("/workflows/wf/runs/run")).toBe(WORKFLOW_RUN_DETAIL);
     expect(stepsForPage("/workflows/wf/runs/run", () => true)).toEqual([
       expect.objectContaining({ id: "workflow-run-id", target: "workflow-run-id" }),
+      expect.objectContaining({ id: "workflow-run-approvals", optional: true }),
       expect.objectContaining({ id: "workflow-run-questions", optional: true }),
     ]);
   });

@@ -6884,6 +6884,10 @@
         "title": "Nhận diện run này",
         "body": "Sao chép ID đầy đủ để tìm run này trong nhật ký hoặc chia sẻ với nhóm."
       },
+      "workflow-run-approvals": {
+        "title": "Quyết định điều lượt chạy đang chờ",
+        "body": "Các yêu cầu phê duyệt mà các bước và tác tử của lượt chạy này đang chờ và bạn có quyền quyết định. Quyết định tại đây giúp lượt chạy tiếp tục."
+      },
       "workflow-run-questions": {
         "title": "Trả lời agent",
         "body": "Một agent trong quy trình này có thể hỏi để làm rõ. Trả lời tại đây để tiếp tục cuộc hội thoại đã lưu của nó và cho quy trình chạy tiếp."
@@ -7522,6 +7526,8 @@
       "stepFailRun": "Cho run thất bại",
       "stepResolved": "Đã xử lý bước",
       "runStepFinishedLate": "Hoàn tất sau khi run đã dừng.",
+      "runStepWaitingApproval": "Đang chờ quyết định",
+      "runStepWaitingQuestion": "Đang chờ câu trả lời",
       "runRetryOf": "Thử lại <run>{id}</run>",
       "runCopyId": "Sao chép ID đầy đủ của run {id}",
       "runStartedBy": "Bắt đầu bởi {trigger}",
@@ -7696,6 +7702,8 @@
       "replySharedMailbox": "Hộp thư Outlook dùng chung (tuỳ chọn)",
       "startRunListHint": "Mỗi dòng một mục. Các dòng trống bị bỏ qua.",
       "runQuestionsTitle": "Agent của bạn cần một câu trả lời để tiếp tục",
+      "runApprovalsTitle": "Đang chờ quyết định của bạn",
+      "runApprovalsFailed": "Không thể tải các yêu cầu phê duyệt.",
       "runQuestionsFailed": "Không tải được các câu hỏi.",
       "runQuestionsRetry": "Thử lại",
       "startRunSchema": "Schema đầu vào mong đợi",
@@ -9195,6 +9203,8 @@
       "prefAnnouncementTrigger": "Quản trị viên ứng dụng gửi tin nhắn đến đối tượng được chọn trên toàn bộ hệ thống.",
       "prefWorkflowNotification": "Thông báo của quy trình",
       "prefWorkflowNotificationTrigger": "Một quy trình bạn xem được gửi cho bạn tin nhắn từ một trong các bước của nó.",
+      "prefWorkflowInputRequested": "Phê duyệt và câu hỏi trong quy trình",
+      "prefWorkflowInputRequestedTrigger": "Một quy trình đang chờ quyết định của bạn hoặc một bước tác tử đặt câu hỏi cho bạn.",
       "prefWorkflowLogAlert": "Cảnh báo nhật ký quy trình",
       "prefWorkflowLogAlertTrigger": "Một quy trình bạn xem được vượt ngưỡng cảnh báo trong nhật ký của nó.",
       "prefArtifactOwnerChanged": "Thay đổi chủ sở hữu trang",
@@ -12626,6 +12636,7 @@
       "budgetExceeded": "{agent} đã dừng: {scope, select, agent {budget hằng tháng của nó} group {budget hằng tháng của một phòng ban} department {budget hằng tháng của phòng ban {department}} organization {budget hằng tháng của tổ chức} other {một giới hạn chi tiêu}} đã dùng hết (đã chi {spent} trên {limit})",
       "budgetWarning": "{group} đã dùng {share}% budget hằng tháng {limit}.",
       "workflowApproval": "Cần phê duyệt: {title}",
+      "workflowQuestion": "{agent} hỏi bạn một câu trong {workflow}",
       "runCompleted": "{agent} đã hoàn tất một run.",
       "routineFinished": "{routine} đã hoàn tất.",
       "routineFinishedExcerpt": "{routine}: {excerpt}",

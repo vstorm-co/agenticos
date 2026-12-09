@@ -411,6 +411,30 @@ export function useApprovals(options?: {
   };
 }
 
+/**
+ * The calls the given runs are parked on: a workflow run's waiting agent steps (#3938).
+ *
+ * Without `approvals:decide` the server answers only the reader's own platform
+ * calls, so an empty list here means nothing this reader may decide.
+ */
+export function useParkedCalls(runIds: readonly string[]) {
+  const { data, isLoading, error, refetch } = useQuery({
+    queryKey: qk.runs.approvalsOf(runIds),
+    queryFn: () =>
+      apiClient.get<ApprovalList>("/approvals", {
+        params: runIds.map((id): [string, string] => ["run_id", id]),
+      }),
+    enabled: runIds.length > 0,
+    refetchInterval: 15_000,
+  });
+  return {
+    approvals: data?.items ?? [],
+    isLoading: runIds.length > 0 && isLoading,
+    error,
+    refetch,
+  };
+}
+
 export function useDecideApproval() {
   const t = useTranslations("pages.runs");
   const tErrors = useTranslations("errors");

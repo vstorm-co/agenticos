@@ -1,5 +1,5 @@
 ---
-source_sha: "cc4157af75ad"
+source_sha: "51a5ec8a2efb"
 ---
 
 # Governance { #governance }
@@ -2234,6 +2234,15 @@ die Anfrage. Bei einem unbeaufsichtigten Run erhält sie der aktive
 Workflow-Eigentümer. Ist niemand von beiden verfügbar, geht sie an Mitglieder
 mit `approvals:decide`. Wer entscheiden darf, sieht die Benachrichtigung und
 die Anfrage im Inbox.
+
+In den Benachrichtigungseinstellungen jeder Person heißen diese Benachrichtigungen
+**Freigaben und Fragen in Workflows** (Workflow approvals and questions), getrennt
+von **Workflow notifications**. Man kann sie per E-Mail, Push oder in einem
+verknüpften Chat erhalten und Nachrichten aus Schritten in der Konsole lassen. Ein
+Tool-Aufruf, bei dem der Agent eines Agentenschritts anhält, wird wie jede
+Agent-Freigabe gemeldet, an die Freigabe-Empfänger des Agents, und die
+Benachrichtigung nennt den Workflow, der darauf wartet. Eine Frage aus einem
+Agentenschritt geht an die Person, für die der Run handelt.
 
 Ein Schritt mit `editable` zeigt der freigebenden Person auch einen Vorschlag,
 etwa eine vorbereitete Antwort, den sie vor der Freigabe ändern darf. Der

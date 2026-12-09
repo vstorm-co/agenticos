@@ -115,6 +115,7 @@ function paramsSummary(item: Notification, t: Translate, locale: string): string
         limit: amount(params.limit_usd ?? "0"),
       });
     case "workflow_notification":
+    case "workflow_input_requested":
       return t("kind.workflowApproval", { title: params.approval_title ?? "" });
     case "budget_warning":
       return t("kind.budgetWarning", {
