@@ -822,6 +822,6 @@ def test_every_character_of_the_page_is_in_the_output_once(name: str) -> None:
         page = doc.new_page()
         EVERY_CHARACTER_ONCE[name](page)
 
-        markdown = PyMuPDFParser()._extract_markdown(page, _NO_LINES)
+        markdown = PyMuPDFParser()._markdown_page(page, _NO_LINES)[0]
 
         assert _output_characters(markdown) == _page_characters(page)

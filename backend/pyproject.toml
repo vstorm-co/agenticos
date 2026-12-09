@@ -1052,6 +1052,8 @@ include = [
     "app/services/rag/_picture_regions.py",
     # Drawn figures and picture groups on a page LiteParse read, and their labels.
     "app/services/rag/_liteparse_figures.py",
+    # A PyMuPDF page's text blocks: Symbol fonts, outline headings, emphasis, bullets, footnotes.
+    "app/services/rag/_text_layer.py",
     # A PDF original's pages, measured and drawn for the upload preview.
     "app/services/rag/page_render.py",
     # The retrieval filter contract (FA-039): the narrowing-only business
@@ -2189,6 +2191,8 @@ include = [
     "app/services/rag/_picture_regions.py",
     # Drawn figures and picture groups on a page LiteParse read, and their labels.
     "app/services/rag/_liteparse_figures.py",
+    # A PyMuPDF page's text blocks: Symbol fonts, outline headings, emphasis, bullets, footnotes.
+    "app/services/rag/_text_layer.py",
     # A PDF original's pages, measured and drawn for the upload preview.
     "app/services/rag/page_render.py",
     # The retrieval filter contract (FA-039): the narrowing-only business

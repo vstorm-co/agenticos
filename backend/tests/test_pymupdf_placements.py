@@ -445,8 +445,9 @@ async def test_a_placement_with_no_block_is_described_at_the_end_of_the_page(
         self: pymupdf.Page, option: str = "text", *args: object, **kwargs: object
     ) -> object:
         found = original(self, option, *args, **kwargs)  # type: ignore[arg-type]
-        if option == "blocks":
-            return [block for block in found if block[6] == 0]  # type: ignore[union-attr]
+        if option == "rawdict":
+            blocks = found["blocks"]  # type: ignore[index]
+            return {**found, "blocks": [b for b in blocks if b["type"] == 0]}  # type: ignore[dict-item]
         return found
 
     with patch.object(pymupdf.Page, "get_text", without_pictures):

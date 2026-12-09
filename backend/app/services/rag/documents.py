@@ -18,7 +18,7 @@ from app.core.office_convert import (
     soffice_command,
 )
 from app.services.office_archive import safe_unzip
-from app.services.rag import _figures, _picture_regions
+from app.services.rag import _figures, _picture_regions, _text_layer
 from app.services.rag._blocks import PageDialect, escape_block_markup, strip_control_characters
 from app.services.rag._liteparse_figures import (
     Region,
@@ -384,7 +384,8 @@ def _block_lines(page: PDFPage, block: _Box) -> list[_BlockLine]:
                 for char in span["chars"]:
                     x0, y0, x1, y1 = char["bbox"]
                     if _holds_centre(block, (x0, y0, x1, y1)):
-                        chars.append(((x0 + x1) / 2, (y0 + y1) / 2, char["c"]))
+                        text = _text_layer.symbol_char(span["font"], char["c"])
+                        chars.append(((x0 + x1) / 2, (y0 + y1) / 2, text))
             lines.append((line["bbox"][1], chars))
     return lines
 
@@ -429,7 +430,7 @@ def _table_rows(page: PDFPage, table: PDFTable) -> list[list[str]]:
                     cell = index.at((x0 + x1) / 2, (y0 + y1) / 2)
                     if cell is not None:
                         baseline, chars = chars_by_cell.setdefault(cell, (char["origin"][1], []))
-                        chars.append(char["c"])
+                        chars.append(_text_layer.symbol_char(span["font"], char["c"]))
             for cell, (baseline, chars) in chars_by_cell.items():
                 text = "".join(chars)
                 if text.strip():
@@ -685,16 +686,46 @@ class _PageLines(NamedTuple):
 _NO_LINES = _PageLines([], set())
 
 
-def _without_lines(blocks: list[Any], page_lines: _PageLines) -> list[Any]:
+class _PageBlock(NamedTuple):
+    """A block of the page in reading order, shaped like PyMuPDF's `blocks` tuples.
+
+    `raw` is a text block's `rawdict` lines, which `_text_layer` renders; an image
+    block or a rendered region has none.
+    """
+
+    x0: float
+    y0: float
+    x1: float
+    y1: float
+    text: str
+    number: int
+    type: int
+    raw: _text_layer.RawBlock | None = None
+
+
+def _page_block(raw: dict[str, Any]) -> _PageBlock:
+    """A `rawdict` block as a `_PageBlock`, its text the lines its characters spell."""
+    x0, y0, x1, y1 = raw["bbox"]
+    if raw["type"] != 0:
+        return _PageBlock(x0, y0, x1, y1, "", raw["number"], raw["type"])
+    text = "".join(
+        "".join(char["c"] for span in line["spans"] for char in span["chars"]) + "\n"
+        for line in raw["lines"]
+    )
+    return _PageBlock(x0, y0, x1, y1, text, raw["number"], 0, cast("_text_layer.RawBlock", raw))
+
+
+def _without_lines(blocks: list[_PageBlock], page_lines: _PageLines) -> list[_PageBlock]:
     """`blocks` without the page's dropped lines.
 
-    A text block holds the lines whose centre lies in its box. One that holds a
-    dropped line keeps its other lines, its text and box rebuilt from them; one
-    left with none goes. Every other block is returned as it was read.
+    A text block holds the page lines whose centre lies in its box. One that holds
+    a dropped line loses the raw lines that dropped line covers, its text and box
+    rebuilt from the rest; one left with none goes. Every other block is returned
+    as it was read.
     """
     if not page_lines.dropped:
         return blocks
-    kept: list[Any] = []
+    kept: list[_PageBlock] = []
     for block in blocks:
         own = (
             [
@@ -702,18 +733,23 @@ def _without_lines(blocks: list[Any], page_lines: _PageLines) -> list[Any]:
                 for i, line in enumerate(page_lines.lines)
                 if _holds_centre(_box(block[:4]), line.box)
             ]
-            if block[6] == 0
+            if block.raw is not None
             else []
         )
-        if not page_lines.dropped.intersection(own):
+        gone = [page_lines.lines[i].box for i in page_lines.dropped.intersection(own)]
+        if block.raw is None or not gone:
             kept.append(block)
             continue
-        rest = [page_lines.lines[i] for i in own if i not in page_lines.dropped]
+        rest = [
+            line
+            for line in block.raw["lines"]
+            if not any(_holds_centre(box, _box(line["bbox"])) for box in gone)
+        ]
         if rest:
-            x0, y0 = min(line.box[0] for line in rest), min(line.box[1] for line in rest)
-            x1, y1 = max(line.box[2] for line in rest), max(line.box[3] for line in rest)
-            text = "".join(f"{line.text}\n" for line in rest)
-            kept.append((x0, y0, x1, y1, text, block[5], block[6]))
+            x0, y0 = min(ln["bbox"][0] for ln in rest), min(ln["bbox"][1] for ln in rest)
+            x1, y1 = max(ln["bbox"][2] for ln in rest), max(ln["bbox"][3] for ln in rest)
+            raw = {"type": 0, "number": block.number, "bbox": (x0, y0, x1, y1), "lines": rest}
+            kept.append(_page_block(raw))
     return kept
 
 
@@ -864,6 +900,65 @@ def _union_box(boxes: Sequence[_Box]) -> _Box:
     )
 
 
+def _page_marks(page: PDFPage, toc: Sequence[list[Any]]) -> _text_layer.PageMarks:
+    """What `page` records about its text: outline entries, links and highlights.
+
+    `toc` is the document's `get_toc(simple=False)`. Outline and link points and
+    boxes come in the page's displayed coordinates and are derotated into those of
+    its raw text; a highlight's quads already are in them.
+    """
+    import pymupdf
+
+    matrix = page.derotation_matrix
+
+    def point(found: Any) -> _text_layer.Point:
+        moved = pymupdf.Point(found) * matrix
+        return (moved.x, moved.y)
+
+    def rect(found: Any) -> _Box:
+        return _box(tuple(pymupdf.Rect(found) * matrix))
+
+    outline = [
+        _text_layer.OutlineEntry(
+            entry[0],
+            entry[1],
+            point(dest["to"])
+            if dest.get("kind") == pymupdf.LINK_GOTO and dest.get("to") is not None
+            else None,
+        )
+        for entry in toc
+        if entry[2] - 1 == page.number
+        for dest in (entry[3] if len(entry) > 3 else {},)
+    ]
+    links = [
+        _text_layer.PageLink(
+            rect(link["from"]), point(link["to"]) if link.get("page") == page.number else None
+        )
+        for link in page.get_links()
+        if link.get("kind") == pymupdf.LINK_GOTO and link.get("to") is not None
+    ]
+    highlights: list[_Box] = []
+    for annot in page.annots(types=[pymupdf.mupdf.PDF_ANNOT_HIGHLIGHT]):
+        vertices = annot.vertices or []
+        for k in range(0, len(vertices) - 3, 4):
+            quad = [(float(x), float(y)) for x, y in vertices[k : k + 4]]
+            highlights.append(
+                (
+                    min(x for x, _ in quad),
+                    min(y for _, y in quad),
+                    max(x for x, _ in quad),
+                    max(y for _, y in quad),
+                )
+            )
+    return _text_layer.PageMarks(outline, links, highlights)
+
+
+class _Rendered(NamedTuple):
+    """A text block's place among the blocks a page renders through `_text_layer`."""
+
+    index: int
+
+
 class _PagePictures(NamedTuple):
     """What a page's pictures came to (`PyMuPDFParser._page_pictures`)."""
 
@@ -934,7 +1029,13 @@ class PyMuPDFParser(BaseDocumentParser):
         for page in doc:
             found = [
                 _figures.Line(
-                    box, "".join(span["text"] for span in line["spans"]), box[3] - box[1], number
+                    box,
+                    "".join(
+                        _text_layer.symbol_text(span["font"], span["text"])
+                        for span in line["spans"]
+                    ),
+                    box[3] - box[1],
+                    number,
                 )
                 for number, block in enumerate(
                     page.get_text("dict", flags=pymupdf.TEXTFLAGS_BLOCKS)["blocks"]
@@ -965,18 +1066,24 @@ class PyMuPDFParser(BaseDocumentParser):
         pictures: Mapping[int, str] | None = None,
         regions: Mapping[int, _Box] | None = None,
         tables: list[tuple[PDFTable, str]] | None = None,
-    ) -> str:
-        """The page's text in the configured output format.
+        marks: _text_layer.PageMarks = _text_layer.NO_MARKS,
+    ) -> tuple[str, str]:
+        """The page's text in the configured output format, and the same text without markup.
 
         `pictures` maps a placement's number on the page to the token written where
         the page's own reading order puts it. `regions` are the rendered regions among
         them (drawn figures, picture groups), by the same number, with their boxes;
         they have no block of their own on the page. `tables` are the page's tables
-        when the caller has already detected them.
+        when the caller has already detected them. `marks` are the page's outline
+        entries, links and highlights (`_page_marks`).
+
+        The second text is what the OCR threshold measures: the headings, emphasis,
+        list and footnote markup markdown adds is not text the page has.
         """
         if self.output_format == "text":
-            return self._extract_plain(page, page_lines, pictures, regions)
-        return self._extract_markdown(page, page_lines, pictures, regions, tables)
+            text = self._extract_plain(page, page_lines, pictures, regions, marks)
+            return text, text
+        return self._markdown_page(page, page_lines, pictures, regions, tables, marks)
 
     @staticmethod
     def _page_blocks(
@@ -984,7 +1091,7 @@ class PyMuPDFParser(BaseDocumentParser):
         pictures: Mapping[int, str] | None,
         regions: Mapping[int, _Box] | None = None,
         page_lines: _PageLines = _NO_LINES,
-    ) -> list[Any]:
+    ) -> list[_PageBlock]:
         """The page's blocks; with pictures to place, image blocks come in reading order.
 
         The flag adds image blocks. Beside a picture it can also split a text block
@@ -997,14 +1104,23 @@ class PyMuPDFParser(BaseDocumentParser):
         made for it, typed as an image, and goes last when its column holds no text.
         The dropped lines (running headers and footers, figure labels) leave their
         blocks first.
+
+        Blocks are read as `rawdict`, with the flags a `blocks` read takes, so their
+        numbers and lines are the same and `_text_layer` sees fonts and styles.
         """
-        if not pictures:
-            return _without_lines(list(page.get_text("blocks")), page_lines)
         import pymupdf
 
-        flags = pymupdf.TEXTFLAGS_BLOCKS | pymupdf.TEXT_PRESERVE_IMAGES
-        kept = _without_lines(list(page.get_text("blocks", flags=flags)), page_lines)
-        drawn = [(*box, "", number, 1) for number, box in (regions or {}).items()]
+        flags = pymupdf.TEXTFLAGS_BLOCKS
+        if pictures:
+            flags |= pymupdf.TEXT_PRESERVE_IMAGES
+        raw = page.get_text("rawdict", flags=flags)["blocks"]
+        kept = _without_lines([_page_block(block) for block in raw], page_lines)
+        if not pictures:
+            return kept
+        drawn = [
+            _PageBlock(box[0], box[1], box[2], box[3], "", number, 1)
+            for number, box in (regions or {}).items()
+        ]
         placed = [b for b in kept if b[6] != 0] + drawn
         for block in sorted(placed, key=lambda b: (b[1], b[0])):
             index = next((i for i, b in enumerate(kept) if b is block), len(kept))
@@ -1020,11 +1136,17 @@ class PyMuPDFParser(BaseDocumentParser):
         page_lines: _PageLines,
         pictures: Mapping[int, str] | None = None,
         regions: Mapping[int, _Box] | None = None,
+        marks: _text_layer.PageMarks = _text_layer.NO_MARKS,
     ) -> str:
-        """Text blocks joined, headers and footers filtered; no tables, no escaping."""
+        """Text blocks joined, headers and footers filtered; no tables, no escaping.
+
+        Bullets and footnotes are written as plain text (`_text_layer`).
+        """
         texts: list[str] = []
         placed: set[int] = set()
         blocks = self._page_blocks(page, pictures, regions, page_lines)
+        raws = [b.raw for b in blocks if b.raw is not None]
+        rendered = iter(_text_layer.render_blocks(raws, marks, "text"))
         for b in blocks:
             if b[6] != 0:
                 token = (pictures or {}).get(int(b[5]))
@@ -1032,7 +1154,7 @@ class PyMuPDFParser(BaseDocumentParser):
                     texts.append(token)
                     placed.add(int(b[5]))
                 continue
-            text = b[4].strip()
+            text = next(rendered)
             if text:
                 texts.append(text)
         texts += [token for number, token in (pictures or {}).items() if number not in placed]
@@ -1089,25 +1211,30 @@ class PyMuPDFParser(BaseDocumentParser):
                 tables.append((table, rendered))
         return tables
 
-    def _extract_markdown(
+    def _markdown_page(
         self,
         page: PDFPage,
         page_lines: _PageLines,
         pictures: Mapping[int, str] | None = None,
         regions: Mapping[int, _Box] | None = None,
         tables: list[tuple[PDFTable, str]] | None = None,
-    ) -> str:
-        """The page as markdown: each table where its text sat, plain text escaped.
+        marks: _text_layer.PageMarks = _text_layer.NO_MARKS,
+    ) -> tuple[str, str]:
+        """The page as markdown: each table where its text sat, and the same page without markup.
 
         A table writes every character that lies in one of its cells, and no other
         text writes it again. A text block belongs to the table its centre is inside
         and to every table holding one of its characters in a cell; each such table
         takes the place of the first block that belongs to it. The block's other
-        lines are kept: a line goes before the first of those tables that starts
-        below it, else after the last. A block that has no character in a cell but
-        overlaps a table's box with its centre above the table's is a caption and
-        goes before that table as a whole. A table covering no block goes after the
-        text.
+        lines are kept, escaped as plain text: a line goes before the first of those
+        tables that starts below it, else after the last. A block that has no
+        character in a cell but overlaps a table's box with its centre above the
+        table's is a caption and goes before that table as a whole. A table covering
+        no block goes after the text.
+
+        Every block no table touches is rendered by `_text_layer` with the page's
+        `marks` (headings, emphasis, lists, footnotes). The second text renders those
+        blocks in its text dialect instead, for the OCR threshold.
 
         A picture's token goes where its block sits, skipping the caption rule; one
         whose centre is inside a table goes right after that table, and one with no
@@ -1123,14 +1250,16 @@ class PyMuPDFParser(BaseDocumentParser):
                 indexes[table] = _CellIndex(_table_cells(tables[table][0]))
             return indexes[table]
 
-        flow: list[str | int] = []  # text, or the index of the table that sits there
-        captions: dict[int, list[tuple[float, str]]] = {}
+        # Text, the index of a table that sits there, or a rendered block's position.
+        flow: list[str | int | _Rendered] = []
+        captions: dict[int, list[tuple[float, str | _Rendered]]] = {}
         trailing: dict[int, list[tuple[float, str]]] = {}
         after: dict[int, list[str]] = {}
         placed: set[int] = set()
+        raws: list[_text_layer.RawBlock] = []
         blocks = self._page_blocks(page, pictures, regions, page_lines)
         for b in blocks:
-            if b[6] != 0:
+            if b.raw is None:
                 token = (pictures or {}).get(int(b[5]))
                 if token is None:
                     continue
@@ -1143,8 +1272,7 @@ class PyMuPDFParser(BaseDocumentParser):
                 else:
                     after.setdefault(holder, []).append(token)
                 continue
-            text = b[4].strip()
-            if not text:
+            if not b[4].strip():
                 continue
             box = _box(b[:4])
             near = [
@@ -1166,11 +1294,13 @@ class PyMuPDFParser(BaseDocumentParser):
                     )
                 ]
             if not touched:
+                rendered = _Rendered(len(raws))
+                raws.append(b.raw)
                 above = next((i for i, other in enumerate(boxes) if _sits_above(other, box)), None)
                 if above is None:
-                    flow.append(escape_block_markup(text))
+                    flow.append(rendered)
                 else:
-                    captions.setdefault(above, []).append((box[1], escape_block_markup(text)))
+                    captions.setdefault(above, []).append((box[1], rendered))
                 continue
             flow += [i for i in touched if i not in flow]
             for top, line in _outside_cells(lines, [cells_of(i) for i in touched]):
@@ -1180,17 +1310,28 @@ class PyMuPDFParser(BaseDocumentParser):
                 else:
                     captions.setdefault(before, []).append((top, escape_block_markup(line)))
         flow += [index for index in range(len(tables)) if index not in flow]
-        parts: list[str] = []
-        for item in flow:
-            if isinstance(item, str):
-                parts.append(item)
-            else:
-                parts += [text for _, text in sorted(captions.get(item, []))]
-                parts.append(tables[item][1])
-                parts += after.get(item, [])
-                parts += [text for _, text in sorted(trailing.get(item, []))]
-        parts += [token for number, token in (pictures or {}).items() if number not in placed]
-        return "\n\n".join(parts)
+
+        def assemble(rendered: list[str]) -> str:
+            def text_of(item: str | _Rendered) -> str:
+                return rendered[item.index] if isinstance(item, _Rendered) else item
+
+            parts: list[str] = []
+            for item in flow:
+                if isinstance(item, int):
+                    ordered = sorted(captions.get(item, []), key=lambda caption: caption[0])
+                    parts += [text_of(text) for _, text in ordered]
+                    parts.append(tables[item][1])
+                    parts += after.get(item, [])
+                    parts += [text for _, text in sorted(trailing.get(item, []))]
+                else:
+                    parts.append(text_of(item))
+            parts += [token for number, token in (pictures or {}).items() if number not in placed]
+            return "\n\n".join(part for part in parts if part)
+
+        return (
+            assemble(_text_layer.render_blocks(raws, marks, "markdown")),
+            assemble(_text_layer.render_blocks(raws, marks, "text")),
+        )
 
     async def _ocr_page(self, page: Any, image_describer: BaseImageDescriber | None = None) -> str:
         """OCR a scanned page by rendering it as an image and sending it to LLM vision.
@@ -1430,7 +1571,7 @@ class PyMuPDFParser(BaseDocumentParser):
         dialect: PageDialect = "text" if self.output_format == "text" else "markdown"
         with pymupdf.open(filepath) as doc:
             meta = doc.metadata or {}
-            toc = doc.get_toc()
+            toc = doc.get_toc(simple=False)
 
             all_lines = self._page_lines(doc)
 
@@ -1457,9 +1598,11 @@ class PyMuPDFParser(BaseDocumentParser):
                 images = [image for _, image in found.numbered]
                 tokens = {number: picture_token(image.image_id) for number, image in found.numbered}
                 page_lines = _PageLines(page_lines.lines, page_lines.dropped | found.labels)
-                text = self._extract_text(page, page_lines, tokens, found.regions, tables)
+                text, measured = self._extract_text(
+                    page, page_lines, tokens, found.regions, tables, _page_marks(page, toc)
+                )
 
-                bare = without_tokens(text).strip()
+                bare = without_tokens(measured).strip()
                 scan_deferred = False
                 if self.enable_ocr and len(bare) < self.MIN_TEXT_LENGTH:
                     try:

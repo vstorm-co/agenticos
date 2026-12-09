@@ -1,0 +1,630 @@
+"""A PyMuPDF page's text blocks rendered with the structure the PDF records.
+
+`PyMuPDFParser` reads each text block as raw lines, spans and characters and
+hands them here with what else the page records about its text (its
+:class:`PageMarks`). :func:`render_blocks` returns each block's text in the page's
+dialect:
+
+- **Symbol fonts.** A span in `Symbol` or `SymbolMT` keeps its glyph codes in the
+  private use area (U+F020-U+F0FF); one in `OpenSymbol` (LibreOffice's stand-in
+  for a missing Symbol font) keeps them in ASCII. Both are mapped through Adobe's
+  Symbol encoding (`symbol.txt`, vendored verbatim), so `m` in a Symbol font reads
+  `µ` and `W` reads `Ω`. OpenSymbol's upper half is real Unicode and stays.
+- **Headings** (markdown only) come from the document outline alone, never from
+  font sizes. An outline entry names the line it points at; that line and the
+  ones after it in its block are the heading when their text equals the entry's
+  title. An entry with no point, or none matching there, is the page's one line
+  run equal to its title; with none or several there is no heading.
+- **Emphasis** (markdown only): bold, italic and bold italic spans are `**`, `*`
+  and `***` runs, highlight annotations `==` runs. A run is written unmarked
+  when its markers could not open and close it in CommonMark.
+- **Bullets**: a line that is only a bullet glyph, followed on its baseline by
+  the item's text, is a list item (`- ` in markdown, `• ` in text). The lines
+  after it stay in the item while they start at the item text's left edge.
+  Lists are never nested.
+- **Footnotes**: a superscript span that a link on the page covers is a
+  reference, and the line the link points at starts its note. The note moves
+  right after the block that first refers to it (`[^n]: text` in markdown,
+  `[n] text` in text) and its number lines are dropped. A note the page's blocks
+  do not hold stays where it is; its references still read `[n]`.
+
+The page marks are in the coordinates of the raw text (before the page's
+rotation); the caller derotates them.
+"""
+
+import re
+from collections.abc import Iterator, Sequence
+from dataclasses import dataclass, field
+from functools import cache
+from pathlib import Path
+from typing import Literal, TypedDict
+
+from markdown_it.common.utils import isMdAsciiPunct, isPunctChar, isWhiteSpace
+
+from app.services.rag._blocks import PageDialect, escape_block_markup
+
+Box = tuple[float, float, float, float]
+Point = tuple[float, float]
+
+
+class RawChar(TypedDict):
+    """A character of PyMuPDF's `rawdict` text."""
+
+    c: str
+    bbox: Sequence[float]
+    origin: Sequence[float]
+
+
+class RawSpan(TypedDict):
+    """A span of PyMuPDF's `rawdict` text: characters in one font and style."""
+
+    font: str
+    flags: int
+    chars: list[RawChar]
+
+
+class RawLine(TypedDict):
+    """A line of PyMuPDF's `rawdict` text."""
+
+    bbox: Sequence[float]
+    spans: list[RawSpan]
+
+
+class RawBlock(TypedDict):
+    """A text block of PyMuPDF's `rawdict` text."""
+
+    bbox: Sequence[float]
+    lines: list[RawLine]
+
+
+@dataclass(frozen=True)
+class OutlineEntry:
+    """An outline (bookmark) entry pointing into the page; `point` is None when it names none."""
+
+    level: int
+    title: str
+    point: Point | None
+
+
+@dataclass(frozen=True)
+class PageLink:
+    """A link on the page into the document; `target` is None when it leads to another page."""
+
+    source: Box
+    target: Point | None
+
+
+@dataclass(frozen=True)
+class PageMarks:
+    """What a page records about its text besides the text itself."""
+
+    outline: Sequence[OutlineEntry] = ()
+    links: Sequence[PageLink] = ()
+    highlights: Sequence[Box] = ()
+
+
+NO_MARKS = PageMarks()
+
+SYMBOL_TABLE_URL = "https://www.unicode.org/Public/MAPPINGS/VENDORS/ADOBE/symbol.txt"
+"""Where `symbol.txt`, Adobe's Symbol encoding to Unicode, was copied from, unchanged."""
+
+SYMBOL_TABLE_SHA256 = "deb78ca840a429311939b9d165890873f71fb23ef223ceeb144a6c6d641a7e52"
+
+# Adobe maps some codes to two characters and lists them in Unicode order; the
+# first is taken. `mu` is listed as MICRO SIGN first, which is what a unit means.
+_SYMBOL_OVERRIDES = {0x6D: "µ"}
+
+
+def _read_symbol_table() -> dict[int, str]:
+    table: dict[int, str] = {}
+    for row in Path(__file__).with_name("symbol.txt").read_text(encoding="ascii").splitlines():
+        if row and not row.startswith("#"):
+            unicode_hex, code_hex = row.split("\t")[:2]
+            table.setdefault(int(code_hex, 16), chr(int(unicode_hex, 16)))
+    return table | _SYMBOL_OVERRIDES
+
+
+SYMBOL_ENCODING = _read_symbol_table()
+"""Adobe Symbol encoding code to the Unicode character it draws."""
+
+_SUBSET_PREFIX = re.compile(r"[A-Z]{6}\+")
+
+
+@cache
+def _symbol_kind(font: str) -> Literal["private", "ascii"] | None:
+    name = _SUBSET_PREFIX.sub("", font, count=1).split(",")[0]
+    if name in ("Symbol", "SymbolMT"):
+        return "private"
+    if name == "OpenSymbol":
+        return "ascii"
+    return None
+
+
+def symbol_char(font: str, char: str) -> str:
+    """`char` as drawn by `font`: a Symbol-font glyph code becomes the character it shows."""
+    kind = _symbol_kind(font)
+    code = ord(char) if len(char) == 1 else -1
+    if kind == "private" and 0xF020 <= code <= 0xF0FF:
+        return SYMBOL_ENCODING.get(code - 0xF000, char)
+    if kind == "ascii" and 0x20 <= code <= 0x7E:
+        return SYMBOL_ENCODING[code]
+    return char
+
+
+def symbol_text(font: str, text: str) -> str:
+    """`text` as drawn by `font` (:func:`symbol_char` per character)."""
+    return "".join(symbol_char(font, char) for char in text) if _symbol_kind(font) else text
+
+
+_BOLD, _ITALIC, _HIGHLIGHT = 1, 2, 4
+_SUPERSCRIPT_FLAG, _ITALIC_FLAG, _BOLD_FLAG = 1, 2, 16
+_EMPHASIS = {_BOLD: "**", _ITALIC: "*", _BOLD | _ITALIC: "***"}
+_BULLETS = frozenset(
+    "\u2022\u25e6\u25aa\u25ab\u25cf\u25cb\u25a0\u25a1\u2023\u2043\u2219\u00b7\u2013\u2014"
+)
+"""Bullet glyphs: • ◦ ▪ ▫ ● ○ ■ □ ‣, hyphen bullet, ∙ ·, en and em dash. Not `*`, `†` or `§`."""
+_REACH = 1.0
+"""Points a link's box is widened by when matching the text it covers."""
+_INDENT = 1.0
+"""Points a list item's next line may start left of the item's text and stay in it."""
+_LABEL = re.compile(r"[^\s\[\]^]+")
+_TRAILING_HASHES = re.compile(r"#+$")
+
+
+def _box(bbox: Sequence[float]) -> Box:
+    return (bbox[0], bbox[1], bbox[2], bbox[3])
+
+
+def _holds(box: Box, point: Point, reach: float = 0.0) -> bool:
+    return (
+        box[0] - reach <= point[0] <= box[2] + reach
+        and box[1] - reach <= point[1] <= box[3] + reach
+    )
+
+
+def _centre(box: Box) -> Point:
+    return ((box[0] + box[2]) / 2, (box[1] + box[3]) / 2)
+
+
+@dataclass
+class _Line:
+    box: Box
+    baseline: float
+    chars: list[str]
+    styles: list[int]
+    superscripts: list[tuple[int, int, Box]]
+
+    @property
+    def text(self) -> str:
+        return "".join(self.chars)
+
+    @property
+    def height(self) -> float:
+        return self.box[3] - self.box[1]
+
+
+_Key = tuple[int, int]
+"""A line of the page: its block's index and its index in the block."""
+
+
+def _line(raw: RawLine, highlights: Sequence[Box]) -> _Line | None:
+    chars: list[str] = []
+    styles: list[int] = []
+    superscripts: list[tuple[int, int, Box]] = []
+    baseline: float | None = None
+    for span in raw["spans"]:
+        flags = span["flags"]
+        style = (_BOLD if flags & _BOLD_FLAG else 0) | (_ITALIC if flags & _ITALIC_FLAG else 0)
+        start = len(chars)
+        boxes: list[Box] = []
+        for char in span["chars"]:
+            box = _box(char["bbox"])
+            boxes.append(box)
+            if baseline is None:
+                baseline = char["origin"][1]
+            marked = any(_holds(quad, _centre(box)) for quad in highlights)
+            chars.append(symbol_char(span["font"], char["c"]))
+            styles.append(style | (_HIGHLIGHT if marked else 0))
+        if flags & _SUPERSCRIPT_FLAG and boxes:
+            union = (
+                min(b[0] for b in boxes),
+                min(b[1] for b in boxes),
+                max(b[2] for b in boxes),
+                max(b[3] for b in boxes),
+            )
+            superscripts.append((start, len(chars), union))
+    if baseline is None:
+        return None
+    return _Line(_box(raw["bbox"]), baseline, chars, styles, superscripts)
+
+
+def _normal(text: str) -> str:
+    return " ".join(text.split()).casefold()
+
+
+def _same_baseline(a: _Line, b: _Line) -> bool:
+    return abs(a.baseline - b.baseline) < min(a.height, b.height) / 2
+
+
+@dataclass
+class _Reference:
+    key: _Key
+    start: int
+    end: int
+    label: str
+    note: _Key | None
+    source: Box
+
+
+@dataclass
+class _Page:
+    """The page's lines and what the marks made of them, decided before any block is written."""
+
+    blocks: list[list[_Line | None]]
+    headings: dict[_Key, tuple[int, int]] = field(default_factory=dict)
+    """A heading's first line, with the index past its last and its level."""
+    in_heading: set[_Key] = field(default_factory=set)
+    references: dict[_Key, list[_Reference]] = field(default_factory=dict)
+    notes: dict[_Key, tuple[str, list[_Key]]] = field(default_factory=dict)
+    """A moved note's first line, with its label and its lines."""
+    moved: dict[int, list[_Key]] = field(default_factory=dict)
+    """The notes written after each block, by the block's index."""
+    dropped: set[_Key] = field(default_factory=set)
+
+    def lines(self) -> Iterator[tuple[_Key, _Line]]:
+        for b, block in enumerate(self.blocks):
+            for i, line in enumerate(block):
+                if line is not None:
+                    yield (b, i), line
+
+    def line(self, key: _Key) -> _Line:
+        found = self.blocks[key[0]][key[1]]
+        assert found is not None  # Keys are only ever made for lines that exist.
+        return found
+
+
+def _anchor(page: _Page, point: Point) -> _Key | None:
+    """The line an outline entry or a link points at.
+
+    Exporters point a little left of a line and a little off its top, so the line
+    is the one whose top is nearest the point, less than half its height away,
+    with the point inside its horizontal extent widened by half its height.
+    """
+    best: tuple[float, _Key] | None = None
+    for key, line in page.lines():
+        half = line.height / 2
+        gap = abs(line.box[1] - point[1])
+        inside = gap < half and line.box[0] - half <= point[0] <= line.box[2] + half
+        if inside and (best is None or gap < best[0]):
+            best = (gap, key)
+    return None if best is None else best[1]
+
+
+def _title_run(page: _Page, key: _Key, title: str) -> int | None:
+    """The index past the last line of the run from `key` whose text is `title`, if there is one."""
+    block = page.blocks[key[0]]
+    joined = ""
+    for i in range(key[1], len(block)):
+        line = block[i]
+        if line is None or (key[0], i) in page.in_heading:
+            return None
+        joined = _normal(f"{joined} {line.text}")
+        if joined == title:
+            return i + 1
+        if not title.startswith(joined):
+            return None
+    return None
+
+
+def _find_headings(page: _Page, outline: Sequence[OutlineEntry]) -> None:
+    for entry in outline:
+        title = _normal(entry.title)
+        if not title:
+            continue
+        found: tuple[_Key, int] | None = None
+        if entry.point is not None and (anchor := _anchor(page, entry.point)) is not None:
+            end = _title_run(page, anchor, title)
+            found = None if end is None else (anchor, end)
+        if found is None:
+            runs = [(key, end) for key, _ in page.lines() if (end := _title_run(page, key, title))]
+            found = runs[0] if len(runs) == 1 else None
+        if found is not None:
+            (b, i), end = found
+            page.headings[(b, i)] = (end, max(1, min(entry.level, 3)))
+            page.in_heading.update((b, k) for k in range(i, end))
+
+
+def _find_notes(page: _Page, links: Sequence[PageLink]) -> None:
+    for key, line in page.lines():
+        for start, end, box in line.superscripts:
+            link = next((k for k in links if _holds(k.source, _centre(box), _REACH)), None)
+            label = line.text[start:end].strip()
+            if link is None or not _LABEL.fullmatch(label):
+                continue
+            note = None if link.target is None else _anchor(page, link.target)
+            if note is not None and (note == key or note in page.in_heading):
+                note = None
+            page.references.setdefault(key, []).append(
+                _Reference(key, start, end, label, note, link.source)
+            )
+    targets = {ref.note for refs in page.references.values() for ref in refs if ref.note}
+    starts = {target: _number_start(page, target) for target in targets}
+    for refs in page.references.values():
+        for ref in refs:
+            if ref.note is None or ref.note in page.notes:
+                continue
+            b, i = ref.note
+            block = page.blocks[b]
+            end = min([starts[t][1] for t in targets if t[0] == b and t[1] > i] + [len(block)])
+            # A line starting left of the note's text is the next note's number.
+            left = page.line(ref.note).box[0] - _INDENT
+            end = next(
+                (k for k in range(i + 1, end) if (ln := block[k]) is not None and ln.box[0] < left),
+                end,
+            )
+            lines = [(b, k) for k in range(i, end) if block[k] is not None]
+            page.notes[ref.note] = (ref.label, lines)
+            page.moved.setdefault(ref.key[0], []).append(ref.note)
+            page.dropped.update(lines)
+            page.dropped.update((b, k) for k in range(starts[ref.note][1], i))
+    # The note numbers link back to their references; once a note moved they are noise.
+    moved_sources = [
+        ref.source for refs in page.references.values() for ref in refs if ref.note in page.notes
+    ]
+    for link in links:
+        if link.target is None or not any(_holds(s, link.target, _REACH) for s in moved_sources):
+            continue
+        page.dropped.update(
+            key
+            for key, line in page.lines()
+            if key not in page.in_heading and _holds(link.source, _centre(line.box), _REACH)
+        )
+
+
+def _number_start(page: _Page, target: _Key) -> _Key:
+    """The first line before `target`, on its baseline, that leads it in its block (its number)."""
+    b, i = target
+    note = page.line(target)
+    k = i
+    while k > 0 and (line := page.blocks[b][k - 1]) is not None and _same_baseline(line, note):
+        k -= 1
+    return (b, k)
+
+
+def _escape_inline(text: str) -> str:
+    return re.sub(r"([\\`*_])", r"\\\1", text)
+
+
+def _punctuation(char: str) -> bool:
+    return isMdAsciiPunct(ord(char)) or isPunctChar(char)
+
+
+def _space(char: str) -> bool:
+    return isWhiteSpace(ord(char))
+
+
+def _can_open(before: str, first: str) -> bool:
+    """Whether a `*` run between `before` and `first` is left-flanking (CommonMark)."""
+    return not (
+        _space(first) or (_punctuation(first) and not (_space(before) or _punctuation(before)))
+    )
+
+
+def _can_close(last: str, after: str) -> bool:
+    """Whether a `*` run between `last` and `after` is right-flanking (CommonMark)."""
+    return not (_space(last) or (_punctuation(last) and not (_space(after) or _punctuation(after))))
+
+
+_Piece = tuple[int, str]
+"""Text and its style bits; style -1 is markup written as it is (a footnote reference)."""
+
+
+def _pieces(page: _Page, key: _Key, dialect: PageDialect) -> list[_Piece]:
+    """A line as styled text, its footnote references written in `dialect`."""
+    line = page.line(key)
+    refs = {ref.start: ref for ref in page.references.get(key, [])}
+    pieces: list[_Piece] = []
+    style = 0
+    i = 0
+    while i < len(line.chars):
+        if i in refs:
+            ref = refs[i]
+            label = page.notes[ref.note][0] if ref.note in page.notes else ref.label
+            moved = ref.note in page.notes and dialect == "markdown"
+            pieces.append((-1, f"[^{label}]" if moved else f"[{label}]"))
+            i = ref.end
+            continue
+        char = line.chars[i]
+        # A space takes the style before it, so it never splits a run.
+        style = style if char.isspace() and i else line.styles[i]
+        if pieces and pieces[-1][0] == style:
+            pieces[-1] = (style, pieces[-1][1] + char)
+        else:
+            pieces.append((style, char))
+        i += 1
+    return pieces
+
+
+def _inline(lines: list[list[_Piece]]) -> list[str]:
+    """Lines of styled pieces as markdown lines, emphasis carried across line breaks."""
+    runs: list[list[int | str]] = []
+    for n, pieces in enumerate(lines):
+        if n:
+            if runs and int(runs[-1][0]) >= 0:
+                runs[-1][1] = f"{runs[-1][1]}\n"
+            else:
+                runs.append([0, "\n"])
+        for style, text in pieces:
+            if style >= 0 and runs and runs[-1][0] == style:
+                runs[-1][1] = f"{runs[-1][1]}{text}"
+            else:
+                runs.append([style, text])
+    styles = [int(style) for style, _ in runs]
+    # A footnote reference inside highlighted text keeps the highlight open over it.
+    marked = [style > 0 and bool(style & _HIGHLIGHT) for style in styles]
+    lit = [
+        marked[n] or (styles[n] < 0 and 0 < n < len(runs) - 1 and marked[n - 1] and marked[n + 1])
+        for n in range(len(runs))
+    ]
+    fragments: list[tuple[bool, str]] = []  # (is markup, text)
+    written = " "
+    for n, (style, text) in enumerate(zip(styles, (str(t) for _, t in runs), strict=True)):
+        lead, trail = text[: len(text) - len(text.lstrip())], text[len(text.rstrip()) :]
+        core = text.strip()
+        before = lead[-1:] or written[-1:]
+        after = trail[:1] or (str(runs[n + 1][1])[:1] if n + 1 < len(runs) else "") or " "
+        marker = _EMPHASIS.get(style & (_BOLD | _ITALIC), "") if style > 0 else ""
+        if not any(not _punctuation(c) and not _space(c) for c in core):
+            marker = ""
+        escaped = _escape_inline(core) if marker else core
+        if marker and (
+            before in "*\\"
+            or after == "*"
+            or not _can_open(before, escaped[0])
+            or not _can_close(escaped[-1], after)
+        ):
+            marker, escaped = "", core
+        opens = lit[n] and (n == 0 or not lit[n - 1])
+        closes = lit[n] and (n == len(runs) - 1 or not lit[n + 1])
+        parts = [
+            (False, lead),
+            (True, ("==" if opens else "") + marker),
+            (style < 0, escaped),
+            (True, marker + ("==" if closes else "")),
+            (False, trail),
+        ]
+        for markup, part in parts:
+            if part:
+                fragments.append((markup, part))
+                written = part
+    out: list[str] = []
+    starts = True
+    for markup, text in fragments:
+        for k, part in enumerate(text.split("\n")):
+            if k:
+                out.append("")
+                starts = True
+            if not part:
+                continue
+            if starts and not markup:
+                part = escape_block_markup(part)
+            out[-1:] = [(out[-1] if out else "") + part]
+            starts = False
+    return [line.rstrip() for line in out if line.strip()]
+
+
+def _plain(page: _Page, keys: list[_Key]) -> list[str]:
+    return ["".join(text for _, text in _pieces(page, key, "text")) for key in keys]
+
+
+def _paragraph(page: _Page, keys: list[_Key], dialect: PageDialect) -> list[str]:
+    if dialect == "text":
+        return _plain(page, keys)
+    return _inline([_pieces(page, key, dialect) for key in keys])
+
+
+def _bullet_item(page: _Page, block: int, i: int) -> bool:
+    """Whether line `i` of the block is a bullet glyph its item's text follows on its baseline."""
+    lines = page.blocks[block]
+    glyph = lines[i]
+    if glyph is None or glyph.text.strip() not in _BULLETS or i + 1 >= len(lines):
+        return False
+    text = lines[i + 1]
+    return (
+        text is not None
+        and (block, i + 1) not in page.dropped
+        and (block, i + 1) not in page.in_heading
+        and _same_baseline(glyph, text)
+        and text.box[0] >= glyph.box[2] - _INDENT
+    )
+
+
+def _render_block(page: _Page, b: int, dialect: PageDialect) -> str:
+    lines = page.blocks[b]
+    units: list[str] = []
+    paragraph: list[_Key] = []
+    items: list[str] = []
+
+    def close() -> None:
+        if paragraph:
+            units.append("\n".join(_paragraph(page, paragraph, dialect)))
+            paragraph.clear()
+        if items:
+            units.append("\n".join(items))
+            items.clear()
+
+    i = 0
+    while i < len(lines):
+        key = (b, i)
+        if lines[i] is None or key in page.dropped:
+            close()
+            i += 1
+        elif key in page.headings and dialect == "markdown":
+            close()
+            end, level = page.headings[key]
+            text = " ".join(" ".join(page.line((b, k)).text.split()) for k in range(i, end))
+            units.append(
+                f"{'#' * level} {_TRAILING_HASHES.sub(lambda m: m.group(0)[:-1] + '\\#', text)}"
+            )
+            i = end
+        elif _bullet_item(page, b, i):
+            if paragraph:
+                close()
+            left = page.line((b, i + 1)).box[0]
+            end = i + 2
+            while (
+                end < len(lines)
+                and (line := lines[end]) is not None
+                and (b, end) not in page.dropped
+                and (b, end) not in page.in_heading
+                and not _bullet_item(page, b, end)
+                and line.box[0] >= left - _INDENT
+            ):
+                end += 1
+            keys = [(b, k) for k in range(i + 1, end)]
+            body = _paragraph(page, keys, dialect)
+            if dialect == "markdown":
+                items.append("- " + "\n  ".join(body))
+            else:
+                items.append("• " + "\n".join(line.strip() for line in body))
+            i = end
+            if not (i < len(lines) and _bullet_item(page, b, i)):
+                close()
+        else:
+            paragraph.append(key)
+            i += 1
+    close()
+    for note in page.moved.get(b, []):
+        label, keys = page.notes[note]
+        body = [line.strip() for line in _paragraph(page, keys, dialect)]
+        if body and body[0].startswith(f"{label} "):
+            body[0] = body[0][len(label) + 1 :].lstrip()
+        if dialect == "markdown":
+            units.append(f"[^{label}]: " + "\n    ".join(body))
+        else:
+            units.append(f"[{label}] " + "\n".join(body))
+    return "\n\n".join(unit.strip() for unit in units if unit.strip())
+
+
+def render_blocks(
+    blocks: Sequence[RawBlock], marks: PageMarks = NO_MARKS, dialect: PageDialect = "markdown"
+) -> list[str]:
+    """Each text block's text in `dialect`, in the order given.
+
+    Args:
+        blocks: The page's text blocks the caller writes, in its reading order. A
+            footnote is moved only between these blocks: a note or a reference in
+            text the caller writes some other way (a table's cells) stays put.
+        marks: The page's outline entries, links and highlights, derotated.
+        dialect: `markdown` writes headings, emphasis, list items and footnotes
+            as CommonMark, with every line that would open other structure
+            escaped; `text` writes list bullets and footnotes as plain text.
+
+    Returns:
+        One string per block, `""` for a block left with no text; a moved note
+        is in the string of the block that first refers to it.
+    """
+    page = _Page([[_line(line, marks.highlights) for line in block["lines"]] for block in blocks])
+    _find_headings(page, marks.outline)
+    _find_notes(page, marks.links)
+    return [_render_block(page, b, dialect) for b in range(len(blocks))]
