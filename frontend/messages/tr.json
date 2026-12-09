@@ -515,6 +515,7 @@
     "triggerLabel": "Bildirimler{count, plural, =0 {} other {, # okunmamış}}",
     "kind": {
       "approvalRequested": "{agent} onayınızı bekliyor",
+      "approvalRequestedInWorkflow": "{agent}, {workflow} içinde onayınızı bekliyor",
       "budgetExceeded": "{agent} durduruldu: {scope, select, agent {aylık budget'ı} group {bir departmanın aylık budget'ı} department {{department} departmanının aylık budget'ı} organization {organizasyonun aylık budget'ı} other {bir harcama sınırı}} tükendi ({limit} sınırın {spent} kadarı harcandı)",
       "budgetWarning": "{group}, {limit} aylık budget'ının %{share} kadarını kullandı.",
       "workflowApproval": "Onay gerekiyor: {title}",

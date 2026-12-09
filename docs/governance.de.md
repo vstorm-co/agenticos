@@ -1,5 +1,5 @@
 ---
-source_sha: "51a5ec8a2efb"
+source_sha: "729410dc7baa"
 ---
 
 # Governance { #governance }
@@ -2238,8 +2238,12 @@ die Anfrage im Inbox.
 In den Benachrichtigungseinstellungen jeder Person heißen diese Benachrichtigungen
 **Freigaben und Fragen in Workflows** (Workflow approvals and questions), getrennt
 von **Workflow notifications**. Man kann sie per E-Mail, Push oder in einem
-verknüpften Chat erhalten und Nachrichten aus Schritten in der Konsole lassen. Ein
-Tool-Aufruf, bei dem der Agent eines Agentenschritts anhält, wird wie jede
+verknüpften Chat erhalten und Nachrichten aus Schritten in der Konsole lassen. Eine
+Freigabe in einem Run, der über einen öffentlichen Link gestartet wurde, wird nur
+in der Konsole gemeldet, damit der Link den Freigebenden keine E-Mails oder
+Chat-Nachrichten schicken kann.
+
+Ein Tool-Aufruf, bei dem der Agent eines Agentenschritts anhält, wird wie jede
 Agent-Freigabe gemeldet, an die Freigabe-Empfänger des Agents, und die
 Benachrichtigung nennt den Workflow, der darauf wartet. Eine Frage aus einem
 Agentenschritt geht an die Person, für die der Run handelt.

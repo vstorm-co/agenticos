@@ -15,7 +15,7 @@ from unittest.mock import AsyncMock, MagicMock
 import pytest
 
 from app.core.permissions import AuthContext
-from app.db.models.notification import Notification, NotificationEventType
+from app.db.models.notification import Notification, NotificationChannel, NotificationEventType
 from app.schemas.notification import NotificationRead
 from app.services.workflow_execution import context
 from app.workflows.nodes import _approvals as approvals
@@ -77,10 +77,19 @@ class TestAStepsApproval:
 
         (notice,) = written
         assert notice["event_type"] is NotificationEventType.WORKFLOW_INPUT_REQUESTED
-        assert "channels" not in notice
+        assert notice["channels"] is None
         assert notice["recipients"] == [PERSON]
         assert notice["summary"] == "Approval needed: Send it?"
         assert notice["render_context"] == {"approval_title": "Send it?"}
+
+    @pytest.mark.security
+    async def test_a_run_from_a_public_link_is_told_in_the_console_only(self, written):
+        """Anyone with the link could otherwise mail and push approvers at the form's rate."""
+        with context.dispatching_as(_dispatch(public_origin=True)):
+            await approvals.notify_approvers(MagicMock(), title="Send it?", approvers=[PERSON])
+
+        (notice,) = written
+        assert notice["channels"] == {NotificationChannel.IN_APP}
 
 
 class TestAnAgentStepsQuestion:

@@ -1,5 +1,5 @@
 ---
-source_sha: "51a5ec8a2efb"
+source_sha: "729410dc7baa"
 ---
 
 # Governance { #governance }
@@ -2121,7 +2121,11 @@ decidir ve el aviso y la solicitud en su Inbox.
 En las preferencias de notificación de cada persona, estos avisos son **Workflow
 approvals and questions**, aparte de **Workflow notifications**. Se pueden recibir
 por correo, push o un chat vinculado, y dejar los mensajes de los pasos en la
-consola. Una llamada a herramienta en la que se detiene el agente de un paso de
+consola. Una aprobación en un run iniciado desde un enlace público se avisa solo en
+la consola, para que el enlace no pueda enviar correos ni mensajes de chat a los
+aprobadores.
+
+Una llamada a herramienta en la que se detiene el agente de un paso de
 agente se avisa como cualquier aprobación de agente, a la audiencia de aprobaciones
 del agente, y el aviso nombra el workflow que espera. Una pregunta de un paso de
 agente va a la persona en cuyo nombre actúa el run.

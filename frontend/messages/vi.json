@@ -12633,6 +12633,7 @@
     },
     "kind": {
       "approvalRequested": "{agent} đang chờ phê duyệt của bạn",
+      "approvalRequestedInWorkflow": "{agent} đang chờ bạn phê duyệt trong {workflow}",
       "budgetExceeded": "{agent} đã dừng: {scope, select, agent {budget hằng tháng của nó} group {budget hằng tháng của một phòng ban} department {budget hằng tháng của phòng ban {department}} organization {budget hằng tháng của tổ chức} other {một giới hạn chi tiêu}} đã dùng hết (đã chi {spent} trên {limit})",
       "budgetWarning": "{group} đã dùng {share}% budget hằng tháng {limit}.",
       "workflowApproval": "Cần phê duyệt: {title}",

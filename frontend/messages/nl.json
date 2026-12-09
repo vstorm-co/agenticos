@@ -12556,6 +12556,7 @@
     },
     "kind": {
       "approvalRequested": "{agent} wacht op je goedkeuring",
+      "approvalRequestedInWorkflow": "{agent} wacht op je goedkeuring in {workflow}",
       "budgetExceeded": "{agent} is gestopt: {scope, select, agent {zijn maandbudget} group {het maandbudget van een afdeling} department {het maandbudget van de afdeling {department}} organization {het maandbudget van de organisatie} other {een uitgavenlimiet}} is op ({spent} uitgegeven van {limit})",
       "budgetWarning": "{group} heeft {share}% van zijn maandbudget van {limit} gebruikt.",
       "workflowApproval": "Goedkeuring nodig: {title}",

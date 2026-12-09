@@ -438,6 +438,8 @@ class TestAnApprovalAskedInAWorkflow:
         assert call["recipients"] == [person]
         assert call["summary"] == "Support is waiting on your approval in Inbound leads"
         assert call["render_context"]["asked_by"] == "Asked in the workflow Inbound leads."
+        # The console words the notice itself, from the params the row exports.
+        assert call["render_context"]["workflow_name"] == "Inbound leads"
 
     @pytest.mark.anyio
     @pytest.mark.parametrize("step_found", [False, True])
@@ -464,6 +466,7 @@ class TestAnApprovalAskedInAWorkflow:
             )
 
         assert written.calls[0]["summary"] == "Support is waiting on your approval"
+        assert "workflow_name" not in written.calls[0]["render_context"]
 
 
 class TestAnApprovalAskedByAChatStranger:

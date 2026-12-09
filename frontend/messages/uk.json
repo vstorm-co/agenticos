@@ -12414,6 +12414,7 @@
     },
     "kind": {
       "approvalRequested": "{agent} чекає на ваше схвалення",
+      "approvalRequestedInWorkflow": "{agent} чекає на ваше схвалення у {workflow}",
       "budgetExceeded": "{agent} зупинено: {scope, select, agent {місячний бюджет агента} group {місячний бюджет відділу} department {місячний бюджет відділу {department}} organization {місячний бюджет організації} other {ліміт витрат}} вичерпано (витрачено {spent} із {limit})",
       "budgetWarning": "{group}: використано {share}% місячного бюджету в розмірі {limit}.",
       "workflowApproval": "Потрібне підтвердження: {title}",

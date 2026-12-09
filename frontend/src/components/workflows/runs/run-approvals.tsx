@@ -37,7 +37,7 @@ export function WorkflowRunApprovals({
   const steps = useRunWorkflowApprovals(runId, { enabled: waitingOnApproval });
   const calls = useParkedCalls(parkedRuns);
   const decideStep = useDecideWorkflowApproval();
-  const decideCall = useDecideApproval();
+  const decideCall = useDecideApproval({ resumesRun: false });
   const deciding = decideStep.isPending || decideCall.isPending;
   const queryClient = useQueryClient();
 
@@ -48,7 +48,12 @@ export function WorkflowRunApprovals({
         <Button
           size="sm"
           variant="outline"
-          onClick={() => void Promise.all([steps.refetch(), calls.refetch()])}
+          onClick={() =>
+            void Promise.all([
+              waitingOnApproval && steps.refetch(),
+              parkedRuns.length > 0 && calls.refetch(),
+            ])
+          }
         >
           {t("runQuestionsRetry")}
         </Button>

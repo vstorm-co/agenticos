@@ -15,6 +15,7 @@ const state = vi.hoisted(() => ({
   parkedRuns: [] as readonly string[],
   decideStep: vi.fn(),
   decideCall: vi.fn(),
+  decideOptions: undefined as { resumesRun?: boolean } | undefined,
   refetch: vi.fn(),
 }));
 
@@ -31,7 +32,10 @@ vi.mock("@/hooks/use-runs", async (original) => ({
     state.parkedRuns = runIds;
     return { ...state.calls, isLoading: false, refetch: state.refetch };
   },
-  useDecideApproval: () => ({ mutate: state.decideCall, isPending: false }),
+  useDecideApproval: (options?: { resumesRun?: boolean }) => {
+    state.decideOptions = options;
+    return { mutate: state.decideCall, isPending: false };
+  },
 }));
 vi.mock("@/components/runs/workflow-approvals-card", () => ({
   StepApprovalRow: ({
@@ -110,6 +114,8 @@ describe("what a workflow run waits on, on its own page", () => {
     mount([step({ waiting_reason: "approval", waiting_agent_run_id: "agent-run" })]);
 
     expect(state.parkedRuns).toEqual(["agent-run"]);
+    // The step wakes on the decision; a resume from the client is refused.
+    expect(state.decideOptions).toEqual({ resumesRun: false });
     await userEvent.click(screen.getByRole("button", { name: "send_email" }));
     expect(state.decideCall).toHaveBeenCalledWith(
       { id: "t1", approved: false, note: undefined },
@@ -134,7 +140,8 @@ describe("what a workflow run waits on, on its own page", () => {
 
     expect(screen.getByRole("alert")).toHaveTextContent("The approvals could not be loaded.");
     await userEvent.click(screen.getByRole("button", { name: "Try again" }));
-    expect(state.refetch).toHaveBeenCalled();
+    // Only the step approvals: with no agent run parked, the calls are not asked for.
+    expect(state.refetch).toHaveBeenCalledTimes(1);
   });
 });
 
@@ -159,5 +166,45 @@ describe("useParkedCalls", () => {
         ["run_id", "r2"],
       ],
     });
+  });
+
+  it("asks in batches the API accepts and lists every batch's calls", async () => {
+    const { apiClient } = await import("@/lib/api-client");
+    const get = vi.spyOn(apiClient, "get").mockImplementation(async (_path, options) => ({
+      items: (options?.params as [string, string][]).map(([, id]) => ({ id })),
+      total: 0,
+    }));
+    const { useParkedCalls } =
+      await vi.importActual<typeof import("@/hooks/use-runs")>("@/hooks/use-runs");
+    const client = new QueryClient();
+    const wrapper = ({ children }: { children: ReactNode }) => (
+      <QueryClientProvider client={client}>{children}</QueryClientProvider>
+    );
+    const runIds = Array.from({ length: 120 }, (_, index) => `r${index}`);
+
+    const { result } = renderHook(() => useParkedCalls(runIds), { wrapper });
+
+    await waitFor(() => expect(result.current.approvals).toHaveLength(120));
+    expect(get).toHaveBeenCalledTimes(3);
+    expect(get.mock.calls.map(([, options]) => (options?.params as unknown[]).length)).toEqual([
+      50, 50, 20,
+    ]);
+  });
+
+  it("lists nothing for no runs even when forced to read", async () => {
+    const { apiClient } = await import("@/lib/api-client");
+    const get = vi.spyOn(apiClient, "get").mockResolvedValue({ items: [{ id: "x" }], total: 1 });
+    const { useParkedCalls } =
+      await vi.importActual<typeof import("@/hooks/use-runs")>("@/hooks/use-runs");
+    const client = new QueryClient();
+    const wrapper = ({ children }: { children: ReactNode }) => (
+      <QueryClientProvider client={client}>{children}</QueryClientProvider>
+    );
+
+    const { result } = renderHook(() => useParkedCalls([]), { wrapper });
+    await result.current.refetch();
+
+    expect(get).not.toHaveBeenCalled();
+    expect(result.current.approvals).toEqual([]);
   });
 });

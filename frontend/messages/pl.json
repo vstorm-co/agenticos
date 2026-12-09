@@ -13457,6 +13457,7 @@
     },
     "kind": {
       "approvalRequested": "Agent {agent} czeka na Twoje zatwierdzenie",
+      "approvalRequestedInWorkflow": "Agent {agent} czeka na Twoje zatwierdzenie w workflow {workflow}",
       "budgetExceeded": "Agent {agent} zatrzymał się: wyczerpał się {scope, select, agent {jego miesięczny budget} group {miesięczny budget działu} department {miesięczny budget działu {department}} organization {miesięczny budget organizacji} other {limit wydatków}} (wydano {spent} z {limit})",
       "budgetWarning": "Dział {group} wykorzystał {share}% miesięcznego budgetu {limit}.",
       "workflowApproval": "Potrzebne zatwierdzenie: {title}",

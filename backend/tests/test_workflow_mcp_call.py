@@ -205,7 +205,7 @@ async def test_a_tool_not_marked_read_only_waits_for_approval_without_being_call
     assert server.notified[0]["recipients"] == [APPROVER]
     # Every channel each approver keeps on for workflow approvals, not the console alone (#3938).
     assert server.notified[0]["event_type"] is NotificationEventType.WORKFLOW_INPUT_REQUESTED
-    assert "channels" not in server.notified[0]
+    assert server.notified[0]["channels"] is None
 
 
 async def test_a_server_with_no_label_is_named_by_its_name(server):

@@ -11971,6 +11971,7 @@
     },
     "kind": {
       "approvalRequested": "{agent} attend votre approbation",
+      "approvalRequestedInWorkflow": "{agent} attend votre approbation dans {workflow}",
       "budgetExceeded": "{agent} s’est arrêté : {scope, select, agent {son budget mensuel} group {le budget mensuel d’un département} department {le budget mensuel du département {department}} organization {le budget mensuel de l’organisation} other {une limite de dépense}} est épuisé ({spent} dépensés sur {limit})",
       "budgetWarning": "{group} a utilisé {share} % de son budget mensuel de {limit}.",
       "workflowApproval": "Approbation requise : {title}",

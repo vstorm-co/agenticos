@@ -12,7 +12,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.permissions import ROLE_PERMS, Perm, role_has
 from app.db.models.agent_run import AgentRun
-from app.db.models.notification import NotificationEventType
+from app.db.models.notification import NotificationChannel, NotificationEventType
 from app.repositories import agent as agent_repo
 from app.repositories import member as member_repo
 from app.repositories import workflow as workflow_repo
@@ -36,7 +36,9 @@ async def notify_approvers(
     step names either. Otherwise anyone in the organization who holds
     `approvals:decide` may decide, app admins among the members included, so
     that is who is told. The row opens the approvals queue, in the organization
-    the run belongs to.
+    the run belongs to. A run started from a public link is told in the console
+    only: anyone holding the link could otherwise send approvers mail, pushes and
+    chat messages at the form's rate.
     """
     current = context.current()
     if approvers or approver_groups:
@@ -65,6 +67,7 @@ async def notify_approvers(
         render_context={"approval_title": title},
         organization_id=current.organization_id,
         actor_user_id=current.auth.user_id,
+        channels={NotificationChannel.IN_APP} if current.public_origin else None,
     )
 
 

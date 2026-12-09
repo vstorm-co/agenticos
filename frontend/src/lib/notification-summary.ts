@@ -104,7 +104,12 @@ function paramsSummary(item: Notification, t: Translate, locale: string): string
   if (!params) return null;
   switch (item.event_type) {
     case "approval_requested":
-      return t("kind.approvalRequested", { agent: params.agent_name ?? "" });
+      return params.workflow_name
+        ? t("kind.approvalRequestedInWorkflow", {
+            agent: params.agent_name ?? "",
+            workflow: params.workflow_name,
+          })
+        : t("kind.approvalRequested", { agent: params.agent_name ?? "" });
     case "budget_exceeded":
       return t("kind.budgetExceeded", {
         agent: params.agent_name ?? "",

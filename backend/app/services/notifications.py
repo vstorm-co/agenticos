@@ -849,11 +849,16 @@ class NotificationService:
             f"{approval.tool_id} ({approval.account})" if approval.account else approval.tool_id
             for approval in approvals
         ]
-        asked_by, summary = await self._asked_by(run, agent)
+        # A workflow's step is waiting on the call too: say which workflow (#3938).
+        workflow = (
+            await self._workflow_of(run) if run.surface == RunSurface.WORKFLOW.value else None
+        )
+        asked_by, summary = await self._asked_by(run, agent, workflow=workflow)
         calls = approval_email_calls(approvals)
         left = len(approvals) - len(calls)
         render_context = {
             "agent_name": agent.name,
+            **({"workflow_name": workflow} if workflow is not None else {}),
             **agent_face(agent),
             **_outcome_links(run),
             "tools": ", ".join(tools) if tools else "a tool call",
@@ -927,7 +932,9 @@ class NotificationService:
             return ""
         return user.full_name or user.email
 
-    async def _asked_by(self, run: AgentRun, agent: Agent) -> tuple[str, str]:
+    async def _asked_by(
+        self, run: AgentRun, agent: Agent, *, workflow: str | None
+    ) -> tuple[str, str]:
         """The sentence naming who asked, and the in-app summary, for an approval.
 
         A chat message from an unlinked person runs as the binding's publisher,
@@ -937,8 +944,6 @@ class NotificationService:
         """
         summary = f"{agent.name} is waiting on your approval"
         if run.surface == RunSurface.WORKFLOW.value:
-            # A workflow's step is waiting on the call too: say which workflow (#3938).
-            workflow = await self._workflow_of(run)
             if workflow is None:
                 return "", summary
             return (

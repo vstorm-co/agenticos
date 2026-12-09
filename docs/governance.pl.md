@@ -1,5 +1,5 @@
 ---
-source_sha: "51a5ec8a2efb"
+source_sha: "729410dc7baa"
 ---
 
 # Governance { #governance }
@@ -2105,7 +2105,11 @@ które mogą zdecydować, widzą powiadomienie i prośbę w Inboxie.
 W preferencjach powiadomień każdej osoby te powiadomienia to **Zatwierdzenia i pytania
 w przepływach** (Workflow approvals and questions), osobno od **Workflow notifications**.
 Można je dostawać e-mailem, pushem lub w połączonym czacie, a wiadomości z kroków
-zostawić w konsoli. Wywołanie narzędzia, na którym zatrzymał się agent w kroku
+zostawić w konsoli. Zatwierdzenie w runie uruchomionym z publicznego linku jest
+zgłaszane tylko w konsoli, żeby link nie mógł wysyłać zatwierdzającym e-maili ani
+wiadomości w czacie.
+
+Wywołanie narzędzia, na którym zatrzymał się agent w kroku
 agenta, jest zgłaszane jak każde zatwierdzenie agenta, do odbiorców zatwierdzeń
 agenta, a powiadomienie podaje workflow, który na nie czeka. Pytanie z kroku agenta
 trafia do osoby, w imieniu której działa run.
