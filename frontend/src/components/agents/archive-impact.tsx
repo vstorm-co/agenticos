@@ -11,7 +11,8 @@ const ORDER: ArchiveStopKind[] = ["routine", "watch", "eval_suite", "exposure", 
 
 /**
  * The archive confirmation's lines naming what it will turn off - "Also stops 3
- * routines, 1 eval suite and 2 planned tasks" - and the agents that delegate to it,
+ * routines, 1 eval suite and 2 planned tasks", then each by name, except what is
+ * only counted - and the agents that delegate to it,
  * whose runs fail while it is archived, read when the dialog opens. Nothing is said
  * while it loads or when nothing depends on the agent; a failed read says so.
  */
@@ -26,12 +27,20 @@ export function ArchiveImpactLine({ agentId }: { agentId: string }) {
   );
   const delegating = impact.delegators.length + impact.hidden_delegators > 0;
   if (parts.length === 0 && !delegating) return null;
+  const named = ORDER.flatMap((kind) => impact.items.filter((item) => item.kind === kind));
   return (
     <>
       {parts.length > 0 && (
         <p className="text-sm font-medium">
           {t("stops", { list: new Intl.ListFormat(locale).format(parts) })}
         </p>
+      )}
+      {named.length > 0 && (
+        <ul className="text-muted-foreground max-h-40 list-disc overflow-y-auto pl-5 text-sm">
+          {named.map((item) => (
+            <li key={`${item.kind}:${item.id}`}>{item.name}</li>
+          ))}
+        </ul>
       )}
       {delegating && (
         <p className="text-sm font-medium">

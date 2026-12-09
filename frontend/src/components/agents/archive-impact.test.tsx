@@ -46,6 +46,27 @@ it("names what the archive will stop, and says nothing while loading or when not
   expect(
     screen.getByText("Also stops 3 routines, 1 eval suite, 1 embed, and 2 planned tasks."),
   ).toBeVisible();
+  expect(screen.queryByRole("list")).toBeNull();
+});
+
+it("names each item it will stop under the counts, routines first", () => {
+  state.failed = false;
+  state.impact = {
+    counts: counts({ routine: 1, eval_suite: 1, watch: 2 }),
+    items: [
+      { kind: "eval_suite", id: "s1", name: "Regression suite", table_id: null },
+      { kind: "routine", id: "r1", name: "Weekly report", table_id: null },
+      { kind: "watch", id: "w1", name: "Inbox watch", table_id: null },
+    ],
+    others_watches: 1,
+    hidden_tasks: 0,
+    delegators: [],
+    hidden_delegators: 0,
+  };
+  render(<ArchiveImpactLine agentId="a1" />);
+
+  const names = screen.getAllByRole("listitem").map((item) => item.textContent);
+  expect(names).toEqual(["Weekly report", "Inbox watch", "Regression suite"]);
 });
 
 it("says when what the archive would stop could not be read", () => {
