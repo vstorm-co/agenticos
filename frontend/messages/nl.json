@@ -1274,7 +1274,8 @@
       "eval_suite": "{count, plural, =1 {1 evaluatiesuite} other {# evaluatiesuites}}",
       "exposure": "{count, plural, =1 {1 kanaalkoppeling} other {# kanaalkoppelingen}}",
       "embed": "{count, plural, =1 {1 embed} other {# embeds}}",
-      "task": "{count, plural, =1 {1 geplande taak} other {# geplande taken}}"
+      "task": "{count, plural, =1 {1 geplande taak} other {# geplande taken}}",
+      "delegators": "{named, plural, =0 {{hidden, plural, one {# agent die je niet ziet delegeert aan deze agent} other {# agents die je niet ziet delegeren aan deze agent}}} other {Agents die aan deze agent delegeren: <names></names>{hidden, plural, =0 {} other { en # andere die je niet ziet}}}}. Hun runs mislukken zolang deze gearchiveerd is."
     },
     "archivedBinding": {
       "notice": "Kennisbank »{name}« is gearchiveerd — de agent gebruikt haar niet",
@@ -2440,7 +2441,10 @@
       "previewingVisual": "Een visual bekijken",
       "previewVisual": "Een visual bekijken",
       "presentingFile": "Bestand tonen…",
-      "presentedFile": "Bestand getoond"
+      "presentedFile": "Bestand getoond",
+      "approveArchiveSkillFork": "Fork {fork} van skill {skill} archiveren",
+      "approveDeactivateChannelBot": "Kanaalbot {bot} uitschakelen",
+      "approveArchiveWatch": "Je bewaking {watch} archiveren"
     },
     "turnWasStopped": "gestopt",
     "unfavourite": "Uit favorieten verwijderen",
@@ -4953,7 +4957,8 @@
       "description": "Er wordt niets verwijderd. Documenten, bestanden en syncbronnen blijven bewaard, de kennisbank wordt alleen-lezen, geplande syncs stoppen en agents slaan haar over tot ze is hersteld.",
       "confirm": "Archiveren",
       "usedBy": "{count, plural, =1 {1 actieve agent koppelt haar. Die houdt de koppeling en slaat deze kennisbank over:} other {# actieve agents koppelen haar. Ze houden de koppeling en slaan deze kennisbank over:}}",
-      "hiddenAgents": "{count, plural, =1 {en 1 agent die je niet ziet} other {en # agents die je niet ziet}}"
+      "hiddenAgents": "{count, plural, =1 {en 1 agent die je niet ziet} other {en # agents die je niet ziet}}",
+      "impactFailed": "Kon niet lezen welke agents deze kennisbank koppelen. Sluit dit en probeer het opnieuw."
     }
   },
   "layout": {
@@ -6956,6 +6961,10 @@
         "title": "Opruimen",
         "body": "Na hoeveel dagen zonder gebruik de console voorstelt iets te archiveren, en hoelang het gearchiveerd blijft voordat ze verwijderen voorstelt. Schakel een soort uit die je niet voorgesteld wilt zien."
       },
+      "org-key-auto-revoke": {
+        "title": "Ongebruikte API-sleutels",
+        "body": "Trekt API-sleutels in die zoveel dagen door niemand zijn gebruikt. Het staat uit totdat u het inschakelt, wie de sleutel uitgaf krijgt een week vooraf een waarschuwing, en een ingetrokken sleutel kan niet worden hersteld."
+      },
       "routines-review-banner": {
         "title": "Even kijken",
         "body": "Opruimen telt de routines waarvan niemand de resultaten leest, die lang gepauzeerd staan of vaker draaien dan nodig. Bekijken toont ze; er verandert niets tot jij iets doet."
@@ -7019,6 +7028,10 @@
       "workflows-review-banner": {
         "title": "Het bekijken waard",
         "body": "Opruimen telt gepubliceerde workflows die al een tijd niets heeft gestart en concepten die niemand heeft gepubliceerd. Bekijken toont ze; er verandert niets tot je iets doet."
+      },
+      "skill-archived-forks": {
+        "title": "Gearchiveerde forks",
+        "body": "Een fork die niemand gebruikt, kun je archiveren. Open deze lijst om de gearchiveerde te zien en er een te herstellen: die neemt weer nieuwe versies aan en agents kunnen er weer naartoe worden verplaatst."
       }
     },
     "chooseLanguage": "Taal",
@@ -9247,6 +9260,8 @@
       "prefHousekeepingPausePlannedTrigger": "Een routine of kennisbank waarvoor je verantwoordelijk bent, wordt over een week gepauzeerd omdat niemand hem gebruikt.",
       "prefHousekeepingDigest": "Wekelijks opruimoverzicht",
       "prefHousekeepingDigestTrigger": "Elke maandagochtend: wat je kunt opruimen omdat niemand het gebruikt, en wat dat zou besparen.",
+      "prefRoutineMovedWithAgent": "Routines gearchiveerd met hun agent",
+      "prefRoutineMovedWithAgentTrigger": "Een routine waarvoor je verantwoordelijk bent, is gearchiveerd of hersteld omdat haar agent dat werd.",
       "prefArtifactShareRequested": "Verzoeken over pagina's",
       "prefArtifactShareRequestedTrigger": "Iemand vraagt een pagina waarvan jij eigenaar bent te openen of te delen, of wijzigt de gegevens die ze toont.",
       "agentContext": {
@@ -10886,9 +10901,17 @@
       "hiddenAgents": "{count, plural, =1 {en 1 agent die je niet ziet} other {en # agents die je niet ziet}}",
       "cancels": "Archiveren annuleert {sessions, plural, =0 {geen verbetersessie} =1 {1 verbetersessie} other {# verbetersessies}} en {checks, plural, =0 {geen controle} =1 {1 controle} other {# controles}} die nu lopen.",
       "impactFailed": "Kon niet lezen wat archiveren zou stoppen. Sluit dit en probeer het opnieuw.",
-      "forkArchived": "Fork gearchiveerd"
+      "forkArchived": "Fork gearchiveerd",
+      "forkRestored": "Fork hersteld"
     },
-    "savingReachesEveryAgent": "Na het opslaan gebruikt iedere agent aan wie deze skill is gekoppeld de wijziging bij de volgende run. Er is geen conceptversie of aparte publicatiestap."
+    "savingReachesEveryAgent": "Na het opslaan gebruikt iedere agent aan wie deze skill is gekoppeld de wijziging bij de volgende run. Er is geen conceptversie of aparte publicatiestap.",
+    "archivedForks": {
+      "title": "Gearchiveerde forks",
+      "loading": "Gearchiveerde forks laden…",
+      "none": "Deze skill heeft geen gearchiveerde forks.",
+      "archivedOn": "Gearchiveerd op {date}",
+      "restore": "Herstellen"
+    }
   },
   "states": {
     "loading": "Laden"
@@ -11106,6 +11129,9 @@
       "days": "dagen",
       "daysRange": "Voer een geheel aantal dagen in van {min} tot {max}.",
       "saved": "Opruimdrempels opgeslagen",
+      "keysTitle": "Ongebruikte API-sleutels",
+      "keysDescription": "Trekt API-sleutels in die al een tijd niemand gebruikt. Wie ze heeft uitgegeven krijgt een week vooraf een waarschuwing, en een ingetrokken sleutel kan niet worden hersteld.",
+      "keysSaved": "Intrekken van ongebruikte sleutels opgeslagen",
       "rules": {
         "agent": "Agent zonder runs",
         "workflow": "Workflow zonder uitvoeringen",
@@ -11117,6 +11143,7 @@
         "channel_bot": "Kanaalbot zonder berichten",
         "api_access_unused": "Ongebruikte API-sleutel",
         "api_access_never_used": "API-sleutel nooit gebruikt sinds het aanmaken",
+        "vault_key": "Vault-sleutel die sinds het aanmaken door niets wordt gebruikt",
         "delete_after_archived": "Gearchiveerd, voordat verwijderen wordt voorgesteld",
         "routine_cadence": "Routine die vaker draait dan ze gelezen wordt",
         "routine_unchanged": "Routine die steeds hetzelfde antwoord geeft",
@@ -11128,7 +11155,8 @@
         "agent_expensive_model": "Weinig gebruikte agent op een van de duurste modellen",
         "auto_pause": "Ongelezen routines en niet-doorzochte synchronisaties automatisch pauzeren"
       },
-      "autoPauseHint": "Uit tot iemand het aanzet. Als niemand de uitvoer van een routine heeft gelezen, of een kennisbank heeft doorzocht, gedurende de drempel, krijgt de verantwoordelijke een waarschuwing en wordt het een week later gepauzeerd, tenzij iemand het eerst behoudt of gebruikt. Opruimen archiveert of verwijdert nooit iets, en de gewone schakelaar hervat het."
+      "autoPauseHint": "Uit tot iemand het aanzet. Als niemand de uitvoer van een routine heeft gelezen, of een kennisbank heeft doorzocht, gedurende de drempel, krijgt de verantwoordelijke een waarschuwing en wordt het een week later gepauzeerd, tenzij iemand het eerst behoudt of gebruikt. Opruimen archiveert of verwijdert nooit iets, en de gewone schakelaar hervat het.",
+      "keyAutoRevokeHint": "Uit tot iemand het aanzet. Een ingetrokken sleutel kan niet worden hersteld. Behouden voorkomt dit; Herinner me later niet."
     },
     "routineTrust": "Routines mogen hun agent vertrouwen",
     "routineTrustDescription": "Of een routine toekomstige tools en bronnen van haar agent mag gebruiken zonder dat haar maker ze opnieuw controleert.",
@@ -12730,7 +12758,7 @@
       "mentioned": "{by} noemde je in {titled, select, yes {‘{title}’} other {een gesprek}}.",
       "mcpServerDown": "De MCP-server {server} antwoordt niet meer. Agents die eraan zijn gekoppeld, draaien zonder zijn tools tot hij terug is.",
       "mcpServerRecovered": "De MCP-server {server} antwoordt weer.",
-      "housekeepingPausePlanned": "{kind, select, routine {Opruimen pauzeert de routine ‘{name}’ op {day}: niemand heeft de uitvoer gelezen in {days, plural, one {# dag} other {# dagen}}.} other {Opruimen pauzeert de geplande synchronisaties van ‘{name}’ op {day}: niemand heeft hem doorzocht in {days, plural, one {# dag} other {# dagen}}.}}",
+      "housekeepingPausePlanned": "{kind, select, routine {Opruimen pauzeert de routine ‘{name}’ op {day}: niemand heeft de uitvoer gelezen in {days, plural, one {# dag} other {# dagen}}. Behouden voorkomt dit; Herinner me later niet.} other {Opruimen pauzeert de geplande synchronisaties van ‘{name}’ op {day}: niemand heeft hem doorzocht in {days, plural, one {# dag} other {# dagen}}. Behouden voorkomt dit; Herinner me later niet.}}",
       "housekeepingDigest": "Opruimen: {count, plural, one {# item} other {# items}} om te bekijken in {org}{priced, select, yes {, ongeveer {saving} per maand} other {}}.",
       "housekeepingDigestOrg": "Opruimen: {count, plural, one {# item} other {# items}} om naar te kijken in heel {org}{priced, select, yes {, ongeveer {saving} per maand} other {}}.",
       "verdict": {
@@ -12784,7 +12812,7 @@
       },
       "routineMovedWithAgent": "{moved, select, restored {{actor} heeft de agent {agent} hersteld; {routine} is terug, gepauzeerd.} other {{actor} heeft de agent {agent} gearchiveerd; {routine} is mee gearchiveerd.}}",
       "routineAccessExpanded": "{named, select, yes {{routine}} other {Je routine}} vertrouwt haar agent en bereikt nu ook: {sources}",
-      "apiKeyRevocationWarning": "Je API-sleutel ‘{key}’ is {days, plural, one {# dag} other {# dagen}} niet gebruikt en wordt op {date} ingetrokken. Houd hem als je hem nog nodig hebt.",
+      "apiKeyRevocationWarning": "Je API-sleutel ‘{key}’ is {days, plural, one {# dag} other {# dagen}} niet gebruikt en wordt op {date} ingetrokken. Een ingetrokken sleutel kan niet worden hersteld. Behouden voorkomt dit; Herinner me later niet.",
       "apiKeyRevoked": "Je API-sleutel ‘{key}’ is ingetrokken na {days, plural, one {# dag} other {# dagen}} zonder gebruik."
     },
     "needsAttention": "Vraagt aandacht",
@@ -30764,6 +30792,9 @@
       "cost": "{amount} uitgegeven in 30 dagen",
       "kept": "Behouden tot {until}",
       "keptForever": "Behouden tot iemand het stopt",
+      "keptBy": "{reason}. Behouden door {name} op {date}.",
+      "keptByYou": "{reason}. Door jou behouden op {date}.",
+      "keptOn": "{reason}. Behouden op {date}.",
       "revoke": "Niet meer behouden",
       "revoked": "Wordt niet meer behouden",
       "neverSearched": "Niemand heeft de kennisbank doorzocht sinds {since}",
@@ -30796,7 +30827,8 @@
       "workflowRuns": "{count, plural, =0 {Geen run} one {# run} other {# runs}} in 30 dagen",
       "lastStartedBy": "laatst gestart door: {trigger}",
       "uses": "{named, plural, =0 {{hidden, plural, one {Gebruikt # agent of tabel die je niet ziet} other {Gebruikt # agents of tabellen die je niet ziet}}} other {Gebruikt {names}{hidden, plural, =0 {} one { en # meer die je niet ziet} other { en # meer die je niet ziet}}}}",
-      "usesNothing": "Gebruikt geen agent of tabel"
+      "usesNothing": "Gebruikt geen agent of tabel",
+      "delegatedBy": "Agents die aan deze agent delegeren: <names></names>"
     },
     "banner": {
       "toReview": "{count, plural, one {# routine} other {# routines}} te bekijken sinds {since}",
@@ -30817,7 +30849,7 @@
       "agentsAndModelsToReview": "{count, plural, one {# agent of model} other {# agents en modellen}} te beoordelen sinds {since}"
     },
     "autoPause": {
-      "planned": "Opruimen pauzeert dit op {date}.",
+      "planned": "Opruimen pauzeert dit op {date}. Behouden voorkomt dit; Herinner me later niet.",
       "pauseNow": "Nu pauzeren",
       "pausedBy": "Gepauzeerd door opruimen op {date}"
     }

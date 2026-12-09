@@ -1,5 +1,5 @@
 ---
-source_sha: "a1f4e2ea9627"
+source_sha: "9179bd327c4a"
 ---
 
 # Governance { #governance }
@@ -2905,6 +2905,7 @@ abschalten.
 | Modell, das nichts genutzt hat | 30 Tage | 7–730 |
 | Ungenutzter API-Schlüssel | 90 Tage | 7–730 |
 | API-Schlüssel, seit der Erstellung nie genutzt | 30 Tage | 7–730 |
+| Vault-Schlüssel, auf den seit dem Speichern nichts verweist | 30 Tage | 7–730 |
 | API-Schlüssel widerrufen, die so lange ungenutzt sind (standardmäßig aus) | 90 Tage | 30–365 |
 | Archiviert, bevor das Löschen vorgeschlagen wird | 180 Tage | 90–1095 |
 
@@ -3154,8 +3155,9 @@ Sitzung darauf: Ein API-Schlüssel sieht oder behält nie einen anderen
 Schlüssel. Ein Schlüssel, mit dem wartende oder laufende Arbeit handelt, wird
 nicht vorgeschlagen, bis diese Arbeit endet.
 
-**Löschen** eines Vault-Schlüssels, auf den nichts verweist, sobald er vor 30
-Tagen gespeichert wurde. Die Verwendung eines Schlüssels wird nirgends
+**Löschen** eines Vault-Schlüssels, auf den nichts verweist, sobald er
+länger als seine Schwelle (standardmäßig 30 Tage) gespeichert ist. Die
+Verwendung eines Schlüssels wird nirgends
 aufgezeichnet, daher zählen nur Verweise: Ein Schlüssel, den eine Agent-Spec,
 eine veröffentlichte Version, ein Workflow, eine Verbindung, ein Modellprofil,
 eine Wissensdatenbank oder die Einstellungen der Organisation nennen, wird nie
@@ -3173,8 +3175,9 @@ der Vorschlag zu einem privaten Schlüssel geht nur an dessen Eigentümer.
 **Löschen** fragt nach dem Namen des Schlüssels.
 
 Eine Organisation kann ungenutzte Schlüssel auch widerrufen lassen. Die Regel
-ist standardmäßig aus; schalte sie in derselben Einstellungskarte ein und wähle
-30 bis 365 Tage. Eine Woche bevor ein Schlüssel dieses Alter erreicht, erhält
+ist standardmäßig aus; schalte sie unter **Organisationseinstellungen →
+Sicherheit → Ungenutzte API-Schlüssel** ein, mit `org:settings`, und wähle 30
+bis 365 Tage. Eine Woche bevor ein Schlüssel dieses Alter erreicht, erhält
 die ausstellende Person die Benachrichtigung **Ungenutzte API-Schlüssel**, und
 der Schlüssel wird erst widerrufen, wenn diese Warnung eine Woche alt ist, auch
 wenn er beim Einschalten der Regel schon über der Grenze lag.
@@ -3183,7 +3186,9 @@ Ab der Warnung
 steht der Schlüssel unabhängig von den Schwellen der Vorschläge in
 **API-Schlüssel → Zu prüfen**, sodass die ausstellende Person ihn behalten oder
 sofort widerrufen kann. Die Benachrichtigung nennt, wie lange der Schlüssel
-ungenutzt ist, und das Datum des Widerrufs.
+ungenutzt ist, und das Datum des Widerrufs. Ein widerrufener Schlüssel kann
+nicht wiederhergestellt werden, und **Später erinnern** hält den Widerruf nicht
+auf.
 
 Eine Nutzung nach
 der Warnung, **Behalten** für den Schlüssel, das Abschalten der Regel oder eine
@@ -3260,7 +3265,10 @@ der Datenbank, solange sie noch darüber verfügen darf, sonst die Owner und Adm
 der Organisation, die es dürfen - und plant die Pause eine Woche später. Die Zeile der Ressource
 nennt den Tag. **Behalten** sagt die Pause ab; ebenso ein Lesen oder eine Suche,
 von Hand pausieren, archivieren oder löschen und das Ausschalten der Richtlinie
-oder der Art des Vorschlags. Eine Routine, die hinter dem Vorschlag ihres Agents
+oder der Art des Vorschlags. **Später erinnern** tut das nicht: Es blendet den
+Vorschlag nur für die Person aus, die geklickt hat.
+
+Eine Routine, die hinter dem Vorschlag ihres Agents
 wartet, wird nicht pausiert: Den Agent zu archivieren pausiert sie bereits.
 
 Am geplanten Tag pausiert der Durchlauf die Ressource nur, wenn der Vorschlag
@@ -3281,8 +3289,9 @@ einen Betrag, wenn Ihnen Beträge gezeigt werden, und einen Link zur Liste, die
 sie zeigt. Das Auflisten ändert nichts.
 
 Auf Ihre Bitte archiviert er einen
-Agent, eine Routine, eine Wissensdatenbank, einen Skill, einen Workflow oder
-einen MCP-Server, pausiert eine Routine, eine Beobachtung, eine Eval-Suite oder
+Agent, eine Routine, eine Beobachtung, eine Wissensdatenbank, einen Skill, einen
+Fork eines Skills, einen Workflow oder einen MCP-Server, schaltet einen
+Kanal-Bot aus, pausiert eine Routine, eine Beobachtung, eine Eval-Suite oder
 eine Synchronisationsquelle, lässt etwas seltener laufen oder hält ein Behalten
 fest. Jede dieser Aktionen fragt auf einer eigenen Karte nach Ihrer Freigabe,
 auch wenn Sie dem Architect Änderungen ohne Rückfrage erlaubt haben. Die Karte
@@ -3298,21 +3307,31 @@ Verbundene KI-Clients bekommen dieselben Tools ([MCP](mcp.md#agenticos-as-an-mcp
 
 Die Karte **Aufräumen**, im Band Needs attention des Dashboards und für jedes
 Mitglied verfügbar, zählt die Vorschläge zu Agents, Workflows, Routinen,
-Beobachtungen, Wissensdatenbanken, Skills, Forks, MCP-Servern, Kanal-Bots, Eval-Suites und Modellen, die Sie sehen dürfen, nach Art, mit dem
+Beobachtungen, Wissensdatenbanken, Skills, Forks, MCP-Servern, Kanal-Bots, API-Schlüsseln, Vault-Schlüsseln, Eval-Suites und Modellen, die Sie sehen dürfen, nach Art, mit dem
 monatlichen Betrag, den sie sparen würden, wenn Ihnen Beträge angezeigt werden.
 Sie nennt die drei, die sich zuerst lohnen: einen je Ressource, die größte
 Ersparnis zuerst und den ältesten, wo Beträge verborgen oder gleich sind.
 
-Jede Zeile bietet
-**Behalten…** und **Später erinnern**, **Archivieren** bei einem Agent, den
-niemand nutzt - mit derselben Bestätigung wie auf der Seite Agents - und
-**Öffnen** bei den übrigen. **Öffnen** bei einem Agent auf einem teuren Modell
-führt zu seinem Model-Panel. Gibt es nichts zu prüfen, nimmt die Karte keinen
+Jede Zeile bietet **Behalten…** und **Später erinnern** und, wo der Vorschlag
+eine rückgängig zu machende Aktion hat, diese Aktion, mit derselben Bestätigung
+wie auf der Seite der Ressource:
+
+- **Archivieren** für einen Agent, einen Workflow, eine Wissensdatenbank, einen
+  Skill, einen Fork oder einen MCP-Server, den niemand nutzt.
+- **Pausieren** oder **Archivieren** für eine Routine oder Beobachtung, deren
+  Ergebnisse niemand liest.
+- **Deaktivieren** für einen Kanal-Bot, dem niemand schreibt.
+- **Pausieren** für eine Eval-Suite, deren Ergebnisse sich nie ändern.
+
+**Öffnen** führt zur Ressource, wo über Löschen, das
+Widerrufen eines Schlüssels und Änderungen an Zeitplan oder Modell entschieden
+wird. **Öffnen** bei einem Agent auf einem teuren Modell führt zu seinem
+Model-Panel. Gibt es nichts zu prüfen, nimmt die Karte keinen
 Platz auf der Seite ein; **Customize** und der Katalog zeigen sie weiterhin.
 
 Der erste Vorschlag, der Sie erreicht, kommt mit einer einzeiligen Erklärung.
-**Verstanden** blendet sie dauerhaft aus, für Sie in dieser Organisation, auf
-jedem Gerät.
+Sie steht nur bei diesem Besuch da, und **Verstanden** blendet sie sofort aus;
+so oder so kommt sie für Sie in dieser Organisation auf keinem Gerät wieder.
 
 ### Wöchentliche Übersicht { #housekeeping-digest }
 
@@ -3327,14 +3346,14 @@ es mit **Später erinnern** zurückgestellt hat, fehlt.
 Besitzer und Admins bekommen auch den Teil der Organisation: Vorschläge nach Art
 in der ganzen Organisation, die mögliche Gesamtersparnis und wie viele
 Behalten-Entscheidungen in den nächsten sieben Tagen enden. Persönliche
-Vorschläge, etwa die Beobachtung eines anderen Mitglieds, werden dort gezählt,
-aber nicht genannt. Ein Mitglied ohne etwas zu prüfen bekommt keine Übersicht.
+Vorschläge, etwa die Beobachtung eines anderen Mitglieds, fehlen dort: Nur
+dieses Mitglied kann sie prüfen. Ein Mitglied ohne etwas zu prüfen bekommt keine Übersicht.
 Ein Besitzer oder Admin bekommt eine, wenn der Teil der Organisation etwas
 enthält.
 
 Ein Mitglied bekommt pro Woche eine Übersicht aus jeder Organisation, der es
-angehört. Die E-Mail ist auf Englisch; die Zeile im Posteingang in der Sprache
-des Mitglieds. Jeden Kanal schalten Sie unter **Einstellungen →
+angehört, per E-Mail und im Posteingang, beide in der Sprache, die es für die
+Konsole gewählt hat. Jeden Kanal schalten Sie unter **Einstellungen →
 Benachrichtigungen → Wöchentliche Aufräum-Übersicht** ab.
 
 ## Was all das nicht abdeckt { #what-none-of-this-covers }

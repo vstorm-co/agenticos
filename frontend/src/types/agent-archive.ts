@@ -20,6 +20,10 @@ export interface ArchiveImpact {
   others_watches: number;
   /** Planned tasks on boards the viewer cannot see: counted, never named. */
   hidden_tasks: number;
+  /** Live agents whose current or environment-pinned version delegates to this one; their runs fail while it is archived. */
+  delegators: { id: string; name: string }[];
+  /** Delegating agents whose configuration the viewer cannot read: counted, never named. */
+  hidden_delegators: number;
 }
 
 export interface ArchiveStop extends ArchiveItem {

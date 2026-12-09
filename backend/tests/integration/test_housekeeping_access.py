@@ -320,6 +320,10 @@ class TestRevocationPolicy:
         assert too_soon.auto_revoke_warned_at is not None
         assert (first.warned, again.warned, first.revoked + again.revoked) == (1, 1, 0)
         assert _wordings(await _notices(db, key)) == ["api_key_revocation_warning"]
+        [summary] = await db.scalars(
+            select(Notification.summary).where(Notification.occurrence_id.startswith(str(key.id)))
+        )
+        assert "A revoked key cannot be restored." in summary
 
         done = await policy.apply(tenant.org.id, now=NOW + timedelta(days=7))
         repeat = await policy.apply(tenant.org.id, now=NOW + timedelta(days=7))
@@ -565,6 +569,25 @@ class TestUnreferencedSecrets:
             (due.id, "unreferenced")
         ]
         assert early.id not in {item.resource_id for item in listed.items}
+
+    async def test_its_threshold_moves_and_it_can_be_switched_off(
+        self, db: AsyncSession, tenant: Tenant
+    ) -> None:
+        secret = await _secret(tenant, created_days=20)
+        service = HousekeepingService(db)
+        await service.update_settings(
+            tenant.owner, HousekeepingSettingsUpdate.model_validate({"vault_key": {"days": 14}})
+        )
+        await service.compute(tenant.org.id, now=NOW)
+        assert await _open(db, tenant.org) == {("secret", secret.id, "secret_unreferenced")}
+
+        await service.update_settings(
+            tenant.owner,
+            HousekeepingSettingsUpdate.model_validate({"vault_key": {"enabled": False}}),
+        )
+        await service.compute(tenant.org.id, now=NOW)
+
+        assert await _open(db, tenant.org) == set()
 
     @pytest.mark.parametrize(
         "where",

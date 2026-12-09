@@ -225,7 +225,7 @@ class TestUnsearched:
         self, db: AsyncSession, tenant: Tenant, days: int, flagged: bool
     ) -> None:
         base = await _base(tenant)
-        await _source(tenant, base)
+        source = await _source(tenant, base)
         await _searched_at(tenant, base, _days_ago(days))
 
         found = await _compute(db, tenant)
@@ -236,6 +236,7 @@ class TestUnsearched:
             assert finding.reason_key == "not_searched"
             assert finding.params["days"] == days
             assert finding.params["scheduled_sources"] == 1
+            assert finding.params["source_ids"] == [str(source.id)]
             assert finding.params["is_default"] is False
             assert finding.owner_user_id is None
 

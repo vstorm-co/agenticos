@@ -220,6 +220,7 @@ class MemberZone(NamedTuple):
     role: str
     is_app_admin: bool
     time_zone: str | None
+    locale: str | None
 
 
 async def _member_zones(db: AsyncSession, *where: ColumnElement[bool]) -> list[MemberZone]:
@@ -231,6 +232,7 @@ async def _member_zones(db: AsyncSession, *where: ColumnElement[bool]) -> list[M
             OrganizationMember.role,
             User.is_app_admin,
             User.time_zone,
+            User.locale,
         )
         .join(User, User.id == OrganizationMember.user_id)
         .join(Organization, Organization.id == OrganizationMember.organization_id)

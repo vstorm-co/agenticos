@@ -18,6 +18,7 @@ from app.api.deps import (
     OrgChannelBotSvc,
     require,
 )
+from app.api.public_api import ASSISTANT
 from app.core.permissions import Perm
 from app.schemas.channel_binding_request import (
     ChannelBindingRequestList,
@@ -289,7 +290,7 @@ async def activate_bot(
 @router.post(
     "/bots/{bot_id}/deactivate",
     response_model=ChannelBotRead,
-    dependencies=[Depends(require(Perm.CHANNELS_MANAGE))],
+    dependencies=[ASSISTANT, Depends(require(Perm.CHANNELS_MANAGE))],
 )
 async def deactivate_bot(
     bot_id: UUID,

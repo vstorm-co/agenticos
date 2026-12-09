@@ -9,15 +9,21 @@ const state = vi.hoisted(() => ({
     agents: { id: string; name: string; slug: string }[];
     hidden_agents: number;
   } | null,
+  failed: false,
   archive: vi.fn(),
 }));
 vi.mock("@/hooks/use-kb-archive", () => ({
-  useKBArchiveImpact: () => ({ impact: state.impact, isLoading: false }),
+  useKBArchiveImpact: () => ({
+    impact: state.impact,
+    current: state.impact !== null && !state.failed,
+    failed: state.failed,
+  }),
   useKBArchive: () => ({ archive: { mutateAsync: state.archive, isPending: false } }),
 }));
 
 beforeEach(() => {
   state.impact = null;
+  state.failed = false;
   state.archive.mockReset();
 });
 
@@ -45,4 +51,20 @@ it("stays open when the archive is refused, and lists nobody for an unbound base
   await userEvent.click(screen.getByRole("button", { name: "Archive" }));
 
   expect(onOpenChange).not.toHaveBeenCalledWith(false);
+});
+
+it("cannot be confirmed before it knows which agents bind the base", () => {
+  render(<ArchiveKBDialog kb={{ id: "kb1", name: "Handbook" }} open onOpenChange={vi.fn()} />);
+
+  expect(screen.getByRole("button", { name: "Archive" })).toBeDisabled();
+});
+
+it("says so, and cannot be confirmed, when the agents could not be read", () => {
+  state.failed = true;
+  render(<ArchiveKBDialog kb={{ id: "kb1", name: "Handbook" }} open onOpenChange={vi.fn()} />);
+
+  expect(
+    screen.getByText("Could not read which agents bind this base. Close this and try again."),
+  ).toBeVisible();
+  expect(screen.getByRole("button", { name: "Archive" })).toBeDisabled();
 });

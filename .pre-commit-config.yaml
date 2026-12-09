@@ -95,6 +95,7 @@ repos:
         exclude: |
           (?x)^(
             frontend/messages/(pl|de|tr|fr|nl|pt|uk|vi)\.json|
+            backend/app/services/housekeeping/digest_i18n\.py|
             backend/app/core/catalog/mcp_registry\.json|
             backend/app/core/catalog/mcp_checks\.json|
             docs/howto/translate\.md

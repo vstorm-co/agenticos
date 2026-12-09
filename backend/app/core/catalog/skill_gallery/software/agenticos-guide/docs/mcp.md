@@ -897,7 +897,10 @@ archived:
 - agents that bind it keep the binding and leave its tools out, as they do for an
   account that is switched off. Their specs are not changed, and publishing with
   the binding is allowed. The agent page and the publish dialog say the account is
-  archived, with **Restore** and **Unbind**;
+  archived to anyone who may read the agent's configuration, with **Restore** for
+  whoever holds `mcp:manage` and **Unbind** for whoever may edit the agent.
+  `GET /agents/{id}/archived-connections` names the archived accounts that agent
+  binds, and no others;
 - where a person has several accounts of one server, a binding to *each person's
   own* skips the archived one and uses the next;
 - it is read-only. Editing it, checking it, signing in to it again and connecting
@@ -1525,12 +1528,14 @@ Connection checks update discovered tools and status. `test_my_connection` there
 | `get_eval_run` | `runs:view` |
 | `estimate_knowledge_draft`, `draft_knowledge_topic` | `runs:view` and edit access to the topic's knowledge base |
 | `list_watches`, `delete_watch` | the caller’s own watches |
-| `create_watch`, `update_watch` | the person themselves - signed in, through a key or MCP token they issued, or in their private chat; `agents:run` when selecting an agent |
+| `create_watch`, `update_watch`, `archive_watch` | the person themselves - signed in, through a key or MCP token they issued, or in their private chat; `agents:run` when selecting an agent |
 | `list_housekeeping_suggestions` | — (lists only what the caller may act on; amounts need `runs:view` or `budgets:manage`) |
 | `archive_agent` | `agents:edit` on that agent |
 | `archive_routine` | the routine's creator, or `agents:edit` on its agent |
 | `archive_knowledge_base`, `update_knowledge_source` | write access to that knowledge base |
 | `archive_skill` | `skills:edit` on that skill |
+| `archive_skill_fork` | `skills:edit` on the fork's skill |
+| `deactivate_channel_bot` | `channels:manage` |
 | `archive_workflow` | `workflows:edit` on that workflow |
 | `archive_mcp_connection` | `mcp:manage` (organization); own personal connections (key: `agents:run` and `personal:consent`, or your own private chat) |
 | `keep_resource` | the access that shows the resource's suggestion |
@@ -1550,11 +1555,13 @@ client's own approval prompt stands where the Architect's card does.
 
 The housekeeping tools work on [Housekeeping](https://vstorm-co.github.io/agenticos/governance/#housekeeping)
 suggestions. `list_housekeeping_suggestions` reads them; the archive tools,
-`update_knowledge_source` and `keep_resource` ask for approval on every call,
+`deactivate_channel_bot`, `update_knowledge_source` and `keep_resource` ask for
+approval on every call,
 under standing consent too, and so do `update_routine`, `update_watch` and
 `update_eval_suite`, which pause a routine, a watch or an eval suite. No
 housekeeping tool deletes: a suggestion to delete is done in the console. Like
-the Improve tools, the suggestion, Keep and MCP server archive routes answer
+the Improve tools, the suggestion, Keep, channel bot switch-off and MCP server
+archive routes answer
 the in-app Architect and an MCP client signed in with OAuth, not an
 organization API key.
 

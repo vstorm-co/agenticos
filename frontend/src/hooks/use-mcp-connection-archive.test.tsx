@@ -5,6 +5,7 @@ import { beforeEach, expect, it, vi } from "vitest";
 
 import { apiClient } from "@/lib/api-client";
 import {
+  useAgentArchivedConnections,
   useArchivedMcpConnections,
   useMcpConnectionArchive,
   useMcpConnectionArchiveImpact,
@@ -38,6 +39,19 @@ it("lists archived connections, and reads nothing for a scope it may not manage"
 
   await waitFor(() => expect(result.current.connections).toHaveLength(1));
   expect(apiClient.get).toHaveBeenCalledWith("/me/mcp-connections?include_archived=true");
+});
+
+it("reads an agent's archived connections only when asked to", async () => {
+  const skipped = [{ id: "c1", name: "Wiki", archived_at: "2026-12-01T00:00:00Z" }];
+  vi.mocked(apiClient.get).mockResolvedValue(skipped);
+  const off = renderHook(() => useAgentArchivedConnections("a1", false), { wrapper });
+  expect(off.result.current).toEqual([]);
+  expect(apiClient.get).not.toHaveBeenCalled();
+
+  const { result } = renderHook(() => useAgentArchivedConnections("a1", true), { wrapper });
+
+  await waitFor(() => expect(result.current).toEqual(skipped));
+  expect(apiClient.get).toHaveBeenCalledWith("/agents/a1/archived-connections");
 });
 
 it("reads what archiving reaches only while its confirmation is open", async () => {

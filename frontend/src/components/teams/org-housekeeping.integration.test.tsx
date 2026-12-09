@@ -5,7 +5,7 @@ import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { toast } from "sonner";
 
-import { OrgHousekeeping } from "./org-housekeeping";
+import { OrgHousekeeping, OrgKeyAutoRevoke } from "./org-housekeeping";
 import { apiClient } from "@/lib/api-client";
 import { ApiError } from "@/lib/api-error";
 import type { HousekeepingSettings } from "@/lib/housekeeping-api";
@@ -48,6 +48,7 @@ function settings(overrides: Partial<HousekeepingSettings> = {}): HousekeepingSe
     model_profile: rule(30),
     api_access_unused: rule(90),
     api_access_never_used: rule(30),
+    vault_key: rule(30),
     key_auto_revoke_policy: { enabled: false, days: 90 },
     delete_after_archived: rule(180),
     routine_cadence: { enabled: true },
@@ -87,6 +88,7 @@ describe("the housekeeping thresholds card", () => {
     expect(
       within(row("Archived, before suggesting to delete it")).getByRole("spinbutton"),
     ).toHaveValue(180);
+    expect(screen.queryByText(/Revoke an API key unused this long/)).toBeNull();
     expect(apiClient.get).toHaveBeenCalledWith("/housekeeping/settings");
     expect(screen.queryByRole("button", { name: "Save" })).toBeNull();
   });
@@ -241,14 +243,20 @@ describe("the housekeeping thresholds card", () => {
     expect(screen.queryByRole("alert")).toBeNull();
   });
 
-  it("switches the unused-key revocation on within its own bounds", async () => {
-    render(<OrgHousekeeping org={ORG} />, { wrapper });
+  it("switches the unused-key revocation on within its own bounds, on a card of its own", async () => {
+    render(<OrgKeyAutoRevoke org={ORG} />, { wrapper });
     await screen.findAllByRole("switch");
+    expect(screen.getByText("Unused API keys")).toBeVisible();
+    expect(screen.getAllByRole("switch")).toHaveLength(1);
+    expect(screen.queryByText(/Pause unread routines/)).toBeNull();
     const policy = row("Revoke an API key unused this long; its owner is warned a week before");
     const days = within(policy).getByRole("spinbutton");
 
     expect(within(policy).getByRole("switch")).not.toBeChecked();
     expect(days).toBeDisabled();
+    expect(policy).toHaveTextContent(
+      "A revoked key cannot be restored. Keep it to stop this; Remind me later doesn't.",
+    );
     await userEvent.click(within(policy).getByRole("switch"));
     await userEvent.clear(days);
     await userEvent.type(days, "29");
@@ -268,6 +276,7 @@ describe("the housekeeping thresholds card", () => {
         key_auto_revoke_policy: { enabled: true, days: 60 },
       }),
     );
+    expect(toast.success).toHaveBeenCalledWith("Unused key revocation saved");
   });
 
   it("puts the server's refusal under the field it names", async () => {

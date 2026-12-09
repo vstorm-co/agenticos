@@ -42,6 +42,7 @@ from app.repositories import (
 )
 from app.repositories import task as task_repo
 from app.schemas.agent_archive import (
+    ArchiveDelegator,
     ArchiveImpact,
     ArchiveItem,
     ArchiveStopBlock,
@@ -137,12 +138,17 @@ class AgentArchiveService:
 
         Needs what archiving needs, `agents:edit`; anybody else gets "not found".
         """
+        from app.services.agent_registry import AgentRegistryService
+
         agent = await self._agent(ctx, agent_id)
         items = await self._on(ctx, agent)
         counts: dict[ArchiveStopKind, int] = dict.fromkeys(_KINDS, 0)
         for item in items:
             counts[item.kind] += 1
         unseen = await self._unseen_tasks(ctx, items)
+        delegators, hidden_delegators = await AgentRegistryService(self.db).delegators_of(
+            ctx, agent
+        )
         return ArchiveImpact(
             counts=counts,
             items=[
@@ -152,6 +158,8 @@ class AgentArchiveService:
             ],
             others_watches=sum(1 for item in items if not _mine(ctx, item)),
             hidden_tasks=len(unseen),
+            delegators=[ArchiveDelegator(id=row.id, name=row.name) for row in delegators],
+            hidden_delegators=hidden_delegators,
         )
 
     async def cascade(self, ctx: AuthContext, agent: Agent) -> dict[ArchiveStopKind, int]:

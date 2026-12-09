@@ -1,5 +1,5 @@
 ---
-source_sha: "35c95661f927"
+source_sha: "2e8b9a4ae096"
 ---
 
 # Skille { #skills }
@@ -505,6 +505,11 @@ wystartował.
   biblioteki; nic nie archiwizuje się samo. Starsza wersja agenta,
   która wciąż czyta zarchiwizowany fork, nie zostanie promowana do środowiska:
   przesuń agenta na inną wersję i promuj wersję, która się opublikuje.
+- **Przywróć** przywraca zarchiwizowany fork pod jego własną nazwą, z sekcji
+  **Zarchiwizowane forki** na karcie Agenci skilla
+  (`POST /skills/{id}/forks/{fork_id}/unarchive`, z prawem edycji skilla). Fork
+  znowu przyjmuje nowe wersje i można na niego przenosić agentów. Fork
+  zarchiwizowanego skilla przywraca się po przywróceniu skilla.
 
 ### Którą wersję czyta agent { #which-version-an-agent-reads }
 
@@ -702,7 +707,7 @@ czyimś imieniu albo kończy się decyzją, którą ta osoba podejmuje sama.
 | `POST /api/v1/skills/{id}/versions` | Zapisuje edycję na main albo na forku, względem `base_version_id` |
 | `POST /api/v1/skills/{id}/versions/{version_id}/restore` | Przywraca wersję na jej własną linię |
 | `GET`, `POST /api/v1/skills/{id}/forks` | Wymienia forki albo zakłada fork z wersji main |
-| `PATCH /api/v1/skills/{id}/forks/{fork_id}`, `POST …/archive` | Zmienia nazwę forka albo go archiwizuje |
+| `PATCH /api/v1/skills/{id}/forks/{fork_id}`, `POST …/archive`, `POST …/unarchive` | Zmienia nazwę forka, archiwizuje go albo przywraca |
 | `GET /api/v1/skills/{id}/agents` | Agenci skilla, wersja, którą czyta każdy z nich, i liczba ukrytych |
 | `PUT /api/v1/skills/{id}/agents/{agent_id}/binding` | Przesuwa agenta na main, wersję main albo fork |
 | `GET /api/v1/skills/behind-main` | Przypięci agenci i forki, które main wyprzedził, w całej organizacji |

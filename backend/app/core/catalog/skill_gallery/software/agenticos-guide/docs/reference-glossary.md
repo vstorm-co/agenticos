@@ -76,6 +76,10 @@ rename.
 | Guardrails | Checks that redact or block what flows through a run | `guardrails` |
 | Vault | Where keys and tokens are stored, sealed and never shown again | `secret` |
 | Evaluation helpers | Code-defined grading, generation and improvement pipelines configured on a dataset | `scoring.judge`, `helper_settings` |
+| Housekeeping | The nightly look for what nobody uses any more, which suggests archiving it, or deleting what stayed archived a long time; a person decides each | `/housekeeping` |
+| To review | The filter on each list that shows what housekeeping suggests | `?show=review` |
+| Keep | A record that a resource is needed, so housekeeping stops suggesting it until the Keep ends | `housekeeping_keep` |
+| Remind me later | Hides one suggestion from you alone, for a week or a month | `snoozed_until` |
 
 ## How it is tested
 

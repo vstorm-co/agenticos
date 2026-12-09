@@ -682,6 +682,21 @@ describe("organization settings tabs", () => {
     expect(limit).toBeVisible();
   });
 
+  it("keeps the unused-key revocation on the Security tab, out of Governance", async () => {
+    serve("owner", [{ permission: Perm.orgSettings, scope: "all" }]);
+    query.mockReturnValue(new URLSearchParams("tab=security"));
+    await mount();
+
+    expect(await screen.findByText("Unused API keys")).toBeVisible();
+    expect(
+      await screen.findByText(
+        "Revoke an API key unused this long; its owner is warned a week before",
+      ),
+    ).toBeVisible();
+    const governance = document.querySelector<HTMLElement>('[data-tour="org-housekeeping"]');
+    expect(within(governance!).queryByText(/Revoke an API key/)).toBeNull();
+  });
+
   it("clears the old section anchor when opening a different organization tab", async () => {
     serve("owner", [{ permission: Perm.orgSettings, scope: "all" }]);
     query.mockReturnValue(new URLSearchParams("tab=voice"));

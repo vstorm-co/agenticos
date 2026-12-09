@@ -1274,7 +1274,8 @@
       "eval_suite": "{count, plural, =1 {1 eval suite} other {# eval suites}}",
       "exposure": "{count, plural, =1 {1 channel binding} other {# channel bindings}}",
       "embed": "{count, plural, =1 {1 embed} other {# embeds}}",
-      "task": "{count, plural, =1 {1 planned task} other {# planned tasks}}"
+      "task": "{count, plural, =1 {1 planned task} other {# planned tasks}}",
+      "delegators": "{named, plural, =0 {{hidden, plural, one {# agent you cannot see delegates to it} other {# agents you cannot see delegate to it}}} other {Agents that delegate to it: <names></names>{hidden, plural, =0 {} other { and # more you cannot see}}}}. Their runs fail while it is archived."
     },
     "archivedBinding": {
       "notice": "Knowledge base »{name}« is archived — the agent doesn't use it",
@@ -2440,7 +2441,10 @@
       "transferringProjectFile": "Transferring project file…",
       "transferredProjectFile": "Project file transferred",
       "presentingFile": "Showing file…",
-      "presentedFile": "File shown"
+      "presentedFile": "File shown",
+      "approveArchiveSkillFork": "Archive fork {fork} of skill {skill}",
+      "approveDeactivateChannelBot": "Switch off channel bot {bot}",
+      "approveArchiveWatch": "Archive your watch {watch}"
     },
     "turnWasStopped": "stopped",
     "unfavourite": "Remove from favourites",
@@ -4953,7 +4957,8 @@
       "description": "Nothing is deleted. Its documents, files and sync sources are kept, it becomes read-only, its scheduled syncs stop and agents skip it until it is restored.",
       "confirm": "Archive",
       "usedBy": "{count, plural, =1 {1 live agent binds it. It keeps the binding and skips this base:} other {# live agents bind it. They keep the binding and skip this base:}}",
-      "hiddenAgents": "{count, plural, =1 {and 1 agent you cannot see} other {and # agents you cannot see}}"
+      "hiddenAgents": "{count, plural, =1 {and 1 agent you cannot see} other {and # agents you cannot see}}",
+      "impactFailed": "Could not read which agents bind this base. Close this and try again."
     }
   },
   "layout": {
@@ -7072,6 +7077,10 @@
         "title": "Housekeeping",
         "body": "How many days without use before the console suggests archiving something, and how long it stays archived before it suggests deleting it. Switch off a type you don't want suggested."
       },
+      "org-key-auto-revoke": {
+        "title": "Unused API keys",
+        "body": "Revokes API keys nobody has used for this many days. It is off until switched on, the key's issuer is warned a week before, and a revoked key cannot be restored."
+      },
       "routines-review-banner": {
         "title": "Worth a look",
         "body": "Housekeeping counts the routines nobody reads, that sit paused, or that run more often than anyone needs. Review shows them; nothing changes until you act."
@@ -7135,6 +7144,10 @@
       "workflows-review-banner": {
         "title": "Worth a look",
         "body": "Housekeeping counts the published workflows nothing has started for a while and the drafts nobody published. Review shows them; nothing changes until you act."
+      },
+      "skill-archived-forks": {
+        "title": "Forks you archived",
+        "body": "A fork nobody uses can be archived. Open this list to see the archived ones and Restore one: it takes new versions again and agents can be moved back onto it."
       }
     },
     "chooseLanguage": "Language",
@@ -9363,6 +9376,8 @@
       "prefHousekeepingPausePlannedTrigger": "A routine or a knowledge base you answer for will be paused in a week because nobody uses it.",
       "prefHousekeepingDigest": "Weekly housekeeping digest",
       "prefHousekeepingDigestTrigger": "Every Monday morning: what you could clean up because nobody uses it, and what that would save.",
+      "prefRoutineMovedWithAgent": "Routines archived with their agent",
+      "prefRoutineMovedWithAgentTrigger": "A routine you answer for was archived or restored because its agent was.",
       "prefArtifactShareRequested": "Page requests",
       "prefArtifactShareRequestedTrigger": "Someone asks to open or share a page you own, or changes the data it shows.",
       "agentContext": {
@@ -11002,9 +11017,17 @@
       "hiddenAgents": "{count, plural, =1 {and 1 agent you cannot see} other {and # agents you cannot see}}",
       "cancels": "Archiving cancels {sessions, plural, =0 {no improvement session} =1 {1 improvement session} other {# improvement sessions}} and {checks, plural, =0 {no check} =1 {1 check} other {# checks}} that are running.",
       "impactFailed": "Could not read what archiving would stop. Close this and try again.",
-      "forkArchived": "Fork archived"
+      "forkArchived": "Fork archived",
+      "forkRestored": "Fork restored"
     },
-    "savingReachesEveryAgent": "Saving reaches every agent bound to this skill on its next run. There is no draft and no publish step."
+    "savingReachesEveryAgent": "Saving reaches every agent bound to this skill on its next run. There is no draft and no publish step.",
+    "archivedForks": {
+      "title": "Archived forks",
+      "loading": "Loading archived forks…",
+      "none": "This skill has no archived forks.",
+      "archivedOn": "Archived {date}",
+      "restore": "Restore"
+    }
   },
   "states": {
     "loading": "Loading"
@@ -11222,6 +11245,9 @@
       "days": "days",
       "daysRange": "Enter a whole number of days from {min} to {max}.",
       "saved": "Housekeeping thresholds saved",
+      "keysTitle": "Unused API keys",
+      "keysDescription": "Revokes API keys nobody has used for a while. Their issuers are warned a week before, and a revoked key cannot be restored.",
+      "keysSaved": "Unused key revocation saved",
       "rules": {
         "agent": "Agent with no runs",
         "workflow": "Workflow with no runs",
@@ -11233,6 +11259,7 @@
         "channel_bot": "Channel bot with no messages",
         "api_access_unused": "API key not used",
         "api_access_never_used": "API key never used since it was created",
+        "vault_key": "Vault key nothing uses since it was created",
         "delete_after_archived": "Archived, before suggesting to delete it",
         "routine_cadence": "Routine that runs more often than it is read",
         "routine_unchanged": "Routine that keeps giving the same answer",
@@ -11244,7 +11271,8 @@
         "agent_expensive_model": "Rarely used agent on one of the costliest models",
         "auto_pause": "Pause unread routines and unsearched syncs automatically"
       },
-      "autoPauseHint": "Off unless switched on. When nobody has read a routine's output, or searched a knowledge base, for its threshold, whoever answers for it is warned and it is paused a week later, unless somebody keeps it or uses it first. Housekeeping never archives or deletes anything, and the ordinary switch resumes it."
+      "autoPauseHint": "Off unless switched on. When nobody has read a routine's output, or searched a knowledge base, for its threshold, whoever answers for it is warned and it is paused a week later, unless somebody keeps it or uses it first. Housekeeping never archives or deletes anything, and the ordinary switch resumes it.",
+      "keyAutoRevokeHint": "Off unless switched on. A revoked key cannot be restored. Keep it to stop this; Remind me later doesn't."
     },
     "routineTrust": "Routines may trust their agent",
     "routineTrustDescription": "Whether a routine may use its agent's future tools and sources without its creator reviewing them again.",
@@ -12846,7 +12874,7 @@
       "mentioned": "{by} mentioned you in {titled, select, yes {“{title}”} other {a conversation}}.",
       "mcpServerDown": "The MCP server {server} stopped answering. Agents bound to it run without its tools until it is back.",
       "mcpServerRecovered": "The MCP server {server} is answering again.",
-      "housekeepingPausePlanned": "{kind, select, routine {Housekeeping will pause the routine “{name}” on {day}: nobody has read its output for {days, plural, one {# day} other {# days}}.} other {Housekeeping will pause the scheduled syncs of “{name}” on {day}: nobody has searched it for {days, plural, one {# day} other {# days}}.}}",
+      "housekeepingPausePlanned": "{kind, select, routine {Housekeeping will pause the routine “{name}” on {day}: nobody has read its output for {days, plural, one {# day} other {# days}}. Keep it to stop this; Remind me later doesn't.} other {Housekeeping will pause the scheduled syncs of “{name}” on {day}: nobody has searched it for {days, plural, one {# day} other {# days}}. Keep it to stop this; Remind me later doesn't.}}",
       "housekeepingDigest": "Housekeeping: {count, plural, one {# thing} other {# things}} to review in {org}{priced, select, yes {, about {saving} a month} other {}}.",
       "housekeepingDigestOrg": "Housekeeping: {count, plural, one {# thing} other {# things}} to look at across {org}{priced, select, yes {, about {saving} a month} other {}}.",
       "verdict": {
@@ -12900,7 +12928,7 @@
       },
       "routineMovedWithAgent": "{moved, select, restored {{actor} restored the agent {agent}; {routine} is back, paused.} other {{actor} archived the agent {agent}; {routine} was archived with it.}}",
       "routineAccessExpanded": "{named, select, yes {{routine}} other {Your routine}} trusts its agent and now also reaches: {sources}",
-      "apiKeyRevocationWarning": "Your API key “{key}” has not been used for {days, plural, one {# day} other {# days}} and will be revoked on {date}. Keep it if it is still needed.",
+      "apiKeyRevocationWarning": "Your API key “{key}” has not been used for {days, plural, one {# day} other {# days}} and will be revoked on {date}. A revoked key cannot be restored. Keep it to stop this; Remind me later doesn't.",
       "apiKeyRevoked": "Your API key “{key}” was revoked after {days, plural, one {# day} other {# days}} unused."
     },
     "needsAttention": "Needs attention",
@@ -30880,6 +30908,9 @@
       "cost": "{amount} spent in 30 days",
       "kept": "Kept until {until}",
       "keptForever": "Kept until somebody stops it",
+      "keptBy": "{reason}. Kept by {name} on {date}.",
+      "keptByYou": "{reason}. Kept by you on {date}.",
+      "keptOn": "{reason}. Kept on {date}.",
       "revoke": "Stop keeping",
       "revoked": "No longer kept",
       "neverSearched": "Nobody has searched it since {since}",
@@ -30912,7 +30943,8 @@
       "workflowRuns": "{count, plural, =0 {No run} one {# run} other {# runs}} in 30 days",
       "lastStartedBy": "last started by: {trigger}",
       "uses": "{named, plural, =0 {{hidden, plural, one {Uses # agent or table you cannot see} other {Uses # agents or tables you cannot see}}} other {Uses {names}{hidden, plural, =0 {} one { and # more you cannot see} other { and # more you cannot see}}}}",
-      "usesNothing": "Uses no agent or table"
+      "usesNothing": "Uses no agent or table",
+      "delegatedBy": "Agents that delegate to it: <names></names>"
     },
     "banner": {
       "toReview": "{count, plural, one {# routine} other {# routines}} to review since {since}",
@@ -30933,7 +30965,7 @@
       "agentsAndModelsToReview": "{count, plural, one {# agent or model} other {# agents and models}} to review since {since}"
     },
     "autoPause": {
-      "planned": "Housekeeping will pause this on {date}.",
+      "planned": "Housekeeping will pause this on {date}. Keep it to stop this; Remind me later doesn't.",
       "pauseNow": "Pause now",
       "pausedBy": "Paused by housekeeping on {date}"
     }

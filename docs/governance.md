@@ -2589,6 +2589,7 @@ them read-only. Each type has its own number of days and can be switched off.
 | Model nothing has used | 30 days | 7–730 |
 | API key not used | 90 days | 7–730 |
 | API key never used since it was created | 30 days | 7–730 |
+| Vault key nothing refers to since it was stored | 30 days | 7–730 |
 | Revoke an API key unused this long (off by default) | 90 days | 30–365 |
 | Archived, before suggesting to delete it | 180 days | 90–1095 |
 
@@ -2797,7 +2798,8 @@ the API keys page, only a signed-in session acts on it: an API key never sees
 or keeps another key. A key that queued or running work acts with is not
 suggested until that work ends.
 
-**Delete** a vault key that nothing refers to, once it was stored 30 days ago.
+**Delete** a vault key that nothing refers to, once it was stored longer ago
+than its threshold (30 days by default).
 Nothing records when a key is used, so this is about references only: a key an
 agent spec, a published version, a workflow, a connection, a model profile, a
 knowledge base or the organization's settings names is never suggested, and
@@ -2813,14 +2815,17 @@ whoever may edit them, and a private key's suggestion goes to its owner alone.
 **Delete** asks for the key's name.
 
 An organization can also have unused keys revoked for it. The policy is off by
-default; switch it on in the same settings card and pick 30 to 365 days. A
+default; switch it on under **Organization settings → Security → Unused API
+keys**, gated on `org:settings`, and pick 30 to 365 days. A
 week before a key reaches that age its issuer gets an **Unused API keys**
 notification, and the key is revoked only once that warning is a week old,
 even when it was already past the limit when the policy was switched on.
 
 From the warning on, the key is in **API keys → To review** whatever the suggestion
 thresholds, so its issuer can keep it or revoke it at once. The notification
-says how long the key has gone unused and the date it will be revoked.
+says how long the key has gone unused and the date it will be revoked. A
+revoked key cannot be restored, and **Remind me later** does not stop the
+revocation.
 
 A use after the warning, a **Keep** on the key, switching the policy off, or a
 longer limit that puts the revocation more than a week away withdraws the
@@ -2887,7 +2892,10 @@ resource - the routine's creator or the base's owner while they may still act on
 it, otherwise the organization's owners and admins who may - and plans the pause a
 week later. The resource's row says on which day. **Keep it** calls the pause
 off; so do a read or a search, pausing, archiving or deleting it by hand, and
-switching the policy or the suggestion's type off. A routine that waits behind
+switching the policy or the suggestion's type off. **Remind me later** does
+not: it only hides the suggestion from whoever clicked it.
+
+A routine that waits behind
 its agent's suggestion is not paused: archiving the agent already pauses it.
 
 On the planned day the pass pauses the resource only if the suggestion still
@@ -2906,8 +2914,9 @@ act on, with their reasons, the numbers behind them, an amount when amounts
 are shown to you, and a link to the list that has them. Listing changes
 nothing.
 
-On your request it archives an agent, routine, knowledge base, skill,
-workflow or MCP server, pauses a routine, watch, eval suite or sync source,
+On your request it archives an agent, routine, watch, knowledge base, skill,
+skill fork, workflow or MCP server, switches off a channel bot, pauses a
+routine, watch, eval suite or sync source,
 makes something run less often, or records a Keep. Each of these asks for your
 approval on its own card, even where you allowed the Architect to make changes
 without asking. The card for an agent names what its archive also stops; the
@@ -2922,18 +2931,29 @@ Connected AI clients get the same tools ([MCP](mcp.md#agenticos-as-an-mcp-server
 
 The **Housekeeping** card, in the dashboard's Needs attention band and open to
 every member, counts the agent, workflow, routine, watch, knowledge base, skill,
-fork, MCP server, channel bot, eval suite and model suggestions you may see, by type, with the monthly amount they would
+fork, MCP server, channel bot, API key, vault key, eval suite and model suggestions you may see, by type, with the monthly amount they would
 save when amounts are shown to you. It lists the three worth acting on first:
 one per resource, the largest saving first and the oldest where amounts are
 hidden or equal.
 
-Each row offers **Keep it** and **Remind me later**, **Archive** on an agent
-nobody uses - the same confirmation as the Agents page - and **Open** on the
-rest. **Open** on an agent on a costly model goes to its Model panel. With nothing to review the card takes no space on the page; **Customize**
+Each row offers **Keep it** and **Remind me later**, and an action that can be
+undone where the suggestion has one, through the same confirmation as the
+resource's own page:
+
+- **Archive** an agent, workflow, knowledge base, skill, fork or MCP server
+  nobody uses.
+- **Pause** or **Archive** a routine or watch whose results nobody reads.
+- **Deactivate** a channel bot nobody messages.
+- **Pause** an eval suite whose results never change.
+
+**Open** goes to the resource, where deleting, revoking a key and changing a
+schedule or a model are decided. **Open** on an agent on a costly model goes to
+its Model panel. With nothing to review the card takes no space on the page; **Customize**
 and the catalog still show it.
 
-The first suggestion that reaches you comes with a one-line explanation. **Got
-it** hides it for good, for you in this organization, on every device.
+The first suggestion that reaches you comes with a one-line explanation. It
+shows for that visit only, and **Got it** hides it at once; either way it does
+not come back for you in this organization, on any device.
 
 ### Weekly digest { #housekeeping-digest }
 
@@ -2948,11 +2968,12 @@ left out.
 Owners and admins also get the organization's part: suggestions by type across
 the whole organization, the total possible saving, and how many Keeps end in
 the next seven days. Personal suggestions, such as another member's watch, are
-counted there but not named. A member with nothing to review gets no digest.
+left out: they are that member's alone to review. A member with nothing to
+review gets no digest.
 An owner or admin gets one when the organization's part has something in it.
 
-A member gets one digest a week from each organization they belong to. The
-email is in English; the inbox row is in the member's language. Switch either
+A member gets one digest a week from each organization they belong to, by email
+and in the inbox both in the language they chose for the console. Switch either
 channel off at **Settings → Notifications → Weekly housekeeping digest**.
 
 ## What none of this covers

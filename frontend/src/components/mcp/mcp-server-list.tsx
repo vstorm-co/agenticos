@@ -32,8 +32,9 @@ import { StatusDot } from "@/components/agents/status-badge";
 import type { RingTone } from "@/components/ui/status-ring";
 import { McpConnectionDialog } from "@/components/mcp/mcp-connection-dialog";
 import { ArchivedMcpConnections } from "@/components/mcp/archived-mcp-connections";
-import { McpReview } from "@/components/mcp/mcp-review";
-import { HousekeepingBanner } from "@/components/housekeeping";
+import { McpReview, serverKeyOf } from "@/components/mcp/mcp-review";
+import { FindingBadge, HousekeepingBanner } from "@/components/housekeeping";
+import { useHousekeepingFindings } from "@/hooks/use-housekeeping-findings";
 import { ServerConnectionsDialog } from "@/components/mcp/server-connections-dialog";
 import { McpToolPickerDialog } from "@/components/mcp/mcp-tool-picker-dialog";
 import {
@@ -110,6 +111,7 @@ const SERVER_PARAM = "server";
 
 /** Which servers the list shows, in the URL like the other pages' To review filters. */
 const SHOW_PARAM = "show";
+const NO_TYPES = [] as const;
 type ListState = McpServerStateFilter | "archived" | "review";
 const SERVER_REVIEW_TYPES = ["mcp_connection"] as const;
 const LIST_STATES: readonly ListState[] = [
@@ -249,6 +251,14 @@ export function McpServerList({
   };
   const archivedView = state === "archived";
   const reviewView = state === "review";
+  // A server housekeeping suggests reviewing says why on its card, as on every other tab.
+  const suggestions = useHousekeepingFindings(
+    allowMcpServers && !onboarding ? SERVER_REVIEW_TYPES : NO_TYPES,
+  );
+  const findingBadge = (key: string) => {
+    const finding = suggestions.findings.find((each) => serverKeyOf(each) === key);
+    return finding ? <FindingBadge finding={finding} /> : null;
+  };
   const catalogState = archivedView || reviewView ? "all" : state;
   // What a server asks for, asked of the server like the category: the mirror's
   // rows say it only where the catalog check found it out (#2103).
@@ -1059,15 +1069,18 @@ export function McpServerList({
                       // publisher's and there is no token hint, which is worth knowing
                       // before pasting a credential into it.
                       badge={
-                        isReviewed(row) ? null : (
-                          <Badge
-                            variant="secondary"
-                            className="shrink-0"
-                            title={t("fromRegistryHint")}
-                          >
-                            {t("fromRegistry")}
-                          </Badge>
-                        )
+                        <>
+                          {isReviewed(row) ? null : (
+                            <Badge
+                              variant="secondary"
+                              className="shrink-0"
+                              title={t("fromRegistryHint")}
+                            >
+                              {t("fromRegistry")}
+                            </Badge>
+                          )}
+                          {findingBadge(row.key)}
+                        </>
                       }
                       description={rowDescription(row, t)}
                       dataTour={index === 0 ? "mcp-connect" : undefined}

@@ -1,5 +1,5 @@
 ---
-source_sha: "342a2c11dfe4"
+source_sha: "765fb350f554"
 ---
 
 # Koncepcje { #concepts }
@@ -213,6 +213,11 @@ nazw.
 Dopóki agent jest zarchiwizowany, nie można dla niego utworzyć ani włączyć
 rutyny, powiązania z kanałem, embedu ani zestawu ewaluacji; najpierw trzeba go
 przywrócić.
+
+Gdy inne agenty delegują do agenta zadania, ich runy kończą się błędem, dopóki
+jest on zarchiwizowany. Potwierdzenie i karta Użycie agenta wymieniają te
+agenty, każdy jako link do niego; agent, którego konfiguracji nie możesz
+odczytać, jest liczony, nigdy nazwany.
 
 Jego zaplanowane zadania są anulowane, a nie wstrzymywane, bo agent i tak by je
 odrzucił: potwierdzenie je liczy, każde zadanie ma status **Anulowane**, a

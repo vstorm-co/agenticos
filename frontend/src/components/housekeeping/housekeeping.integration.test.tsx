@@ -365,6 +365,30 @@ describe("the usage card", () => {
     expect(await screen.findByText("Nobody has run it since Nov 30, 2026")).toBeVisible();
   });
 
+  it("links the agents that delegate to an agent, and nothing else it holds", async () => {
+    const agentPath = "/housekeeping/resources/agent/a1/usage";
+    routes[agentPath] = usage({
+      resource_type: "agent",
+      resource_id: "a1",
+      dependants: [
+        { resource_type: "routine", resource_id: "r1", name: "Weekly report" },
+        { resource_type: "agent", resource_id: "lead", name: "Lead" },
+      ],
+    });
+    const { unmount } = render(<UsageCard resourceType="agent" resourceId="a1" />, { wrapper });
+    expect(await screen.findByText(/^Agents that delegate to it:/)).toHaveTextContent(
+      "Agents that delegate to it: Lead",
+    );
+    expect(screen.getByRole("link", { name: "Lead" })).toHaveAttribute("href", "/agents/lead");
+    expect(screen.queryByText(/Weekly report/)).toBeNull();
+    unmount();
+
+    routes[agentPath] = usage({ resource_type: "agent", resource_id: "a1" });
+    render(<UsageCard resourceType="agent" resourceId="a1" />, { wrapper });
+    expect(await screen.findByText(/^Last run/)).toBeVisible();
+    expect(screen.queryByText(/delegate to it/)).toBeNull();
+  });
+
   it("says since when nobody has read it", async () => {
     routes[PATH] = usage({ last_used_at: null, last_used_by_user_id: null });
     const { unmount } = render(<UsageCard resourceType="routine" resourceId="r1" />, { wrapper });
@@ -577,14 +601,52 @@ describe("the usage card", () => {
         expires_at: "2027-03-01T00:00:00Z",
         created_at: "2026-12-01T00:00:00Z",
         decided_by_user_id: "me",
+        decided_by_name: "Me",
       },
     });
     render(<UsageCard resourceType="routine" resourceId="r1" />, { wrapper });
 
     expect(await screen.findByText("Kept until Mar 1, 2027")).toBeVisible();
+    expect(
+      screen.getByText("It is needed at certain times. Kept by you on Dec 1, 2026."),
+    ).toBeVisible();
     await userEvent.click(screen.getByRole("button", { name: "Stop keeping" }));
     await waitFor(() => expect(apiClient.delete).toHaveBeenCalledWith("/housekeeping/keeps/k1"));
     expect(toast.success).toHaveBeenCalledWith("No longer kept");
+  });
+
+  it("says who kept it, why and when, with the note left for the next person", async () => {
+    const keep = {
+      id: "k1",
+      resource_type: "routine" as const,
+      resource_id: "r1",
+      reason: "used_outside_platform" as const,
+      note: "Finance pulls this by hand",
+      expires_at: null,
+      created_at: "2026-12-01T00:00:00Z",
+      decided_by_user_id: "u2",
+      decided_by_name: "Ada Lovelace",
+    };
+    routes[PATH] = usage({ keep });
+    const { unmount } = render(<UsageCard resourceType="routine" resourceId="r1" />, {
+      wrapper,
+    });
+
+    expect(
+      await screen.findByText(
+        "It is used outside the console. Kept by Ada Lovelace on Dec 1, 2026.",
+      ),
+    ).toBeVisible();
+    expect(screen.getByText("Finance pulls this by hand")).toBeVisible();
+    unmount();
+
+    routes[PATH] = usage({
+      keep: { ...keep, note: null, decided_by_user_id: null, decided_by_name: null },
+    });
+    render(<UsageCard resourceType="routine" resourceId="r1" />, { wrapper });
+    expect(
+      await screen.findByText("It is used outside the console. Kept on Dec 1, 2026."),
+    ).toBeVisible();
   });
 
   it("says so when withdrawing a keep is refused", async () => {
@@ -599,6 +661,7 @@ describe("the usage card", () => {
         expires_at: null,
         created_at: "2026-12-01T00:00:00Z",
         decided_by_user_id: "me",
+        decided_by_name: "Me",
       },
     });
     render(<UsageCard resourceType="routine" resourceId="r1" />, { wrapper });
@@ -828,13 +891,27 @@ describe("the review banner", () => {
     expect(hint.save).not.toHaveBeenCalled();
   });
 
-  it("explains itself until the member says Got it, for good on the server", async () => {
+  it("explains itself for one visit, recorded as seen on the server when it shows", async () => {
     routes[SUMMARY] = summary();
-    banner();
+    const { rerender } = render(
+      <HousekeepingBanner list="routines" resourceTypes={["routine"]} onReview={vi.fn()} />,
+      { wrapper },
+    );
 
     expect(await screen.findByText(/nightly look/)).toBeVisible();
-    await userEvent.click(screen.getByRole("button", { name: "Got it" }));
     expect(hint.save).toHaveBeenCalledWith({ console: { housekeeping_hint_seen: true } });
+    hint.preferences = { housekeeping_hint_seen: true };
+    rerender(
+      <HousekeepingBanner
+        list="routines"
+        resourceTypes={["watch", "routine"]}
+        onReview={vi.fn()}
+      />,
+    );
+    expect(screen.getByText(/nightly look/)).toBeVisible();
+
+    await userEvent.click(screen.getByRole("button", { name: "Got it" }));
+    expect(screen.queryByText(/nightly look/)).toBeNull();
   });
 
   it("takes the hint away with the banner it came on", async () => {
@@ -969,7 +1046,11 @@ describe("the planned pause notice", () => {
     vi.mocked(apiClient.post).mockResolvedValueOnce({});
     render(<PlannedPauseNotice pause={pause} />, { wrapper });
 
-    expect(screen.getByText("Housekeeping will pause this on Dec 8, 2026.")).toBeVisible();
+    expect(
+      screen.getByText(
+        "Housekeeping will pause this on Dec 8, 2026. Keep it to stop this; Remind me later doesn't.",
+      ),
+    ).toBeVisible();
     expect(screen.queryByRole("button", { name: "Pause now" })).toBeNull();
     await userEvent.click(screen.getByRole("button", { name: "Keep it…" }));
     await userEvent.click(await screen.findByRole("button", { name: "Keep" }));

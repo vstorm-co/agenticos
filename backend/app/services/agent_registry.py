@@ -140,6 +140,7 @@ from app.schemas.agent import (
     AgentTemplateCatalog,
     AgentTemplateRead,
     AgentVersionRead,
+    ArchivedConnectionRef,
     CallerUpdated,
     CapabilityEnabled,
     DelegationTree,
@@ -1547,6 +1548,27 @@ class AgentRegistryService:
         return await resolve_access(
             self.db, ctx, agent, Perm.AGENTS_CONFIGURATION, resource_type=AGENT
         )
+
+    async def archived_connections(
+        self, ctx: AuthContext, agent_id: UUID
+    ) -> list[ArchivedConnectionRef]:
+        """The archived organization MCP connections the agent's draft binds, in binding order.
+
+        Open to whoever may read the agent's configuration, so a member who may not
+        list the organization's archived connections still learns which of this
+        agent's are skipped - and nothing about connections it does not bind.
+        """
+        agent = await self.get(ctx, agent_id)
+        spec = AgentSpec.model_validate(agent.draft_spec)
+        ids = [ref.connection_id for ref in spec.mcp_servers if isinstance(ref, OrgMcpServerRef)]
+        rows = await mcp_connection_repo.get_org_scoped_by_ids(
+            self.db, connection_ids=ids, organization_id=ctx.organization_id
+        )
+        return [
+            ArchivedConnectionRef(id=row.id, name=row.name, archived_at=row.archived_at)
+            for connection_id in ids
+            if (row := rows.get(connection_id)) is not None and row.archived_at is not None
+        ]
 
     async def card(self, ctx: AuthContext, agent_id: UUID) -> AgentCard:
         """A discoverable agent's public card; archived agents need configuration access."""
@@ -4339,6 +4361,19 @@ class AgentRegistryService:
             )
         return AgentCallerList(items=items, hidden=len(pairs) - len(items))
 
+    async def delegators_of(self, ctx: AuthContext, agent: Agent) -> tuple[list[Agent], int]:
+        """Live agents a run of which may delegate to `agent`, and how many more are unseen.
+
+        A parent counts when its current version or any of its environments' pinned
+        versions delegates to it, since a run targeting that environment loads that
+        version. A parent the caller may not inspect is only counted.
+        """
+        rows = await agent_repo.delegating_agents(
+            self.db, agent_id=agent.id, organization_id=ctx.organization_id
+        )
+        visible = await self._visible_callers(ctx, rows)
+        return [row for row in rows if row.id in visible], len(rows) - len(visible)
+
     async def _visible_callers(self, ctx: AuthContext, callers: Sequence[Agent]) -> set[UUID]:
         visible = await accessible_ids(
             self.db,
@@ -5422,7 +5457,7 @@ class AgentRegistryService:
         return agent, AgentSpec.model_validate(version.spec), version.id
 
     async def with_assistant_guidance(self, agent: Agent, spec: AgentSpec) -> AgentSpec:
-        """Add current Projects guidance only to the registered Architect's runtime copy.
+        """Add the current guidance files only to the registered Architect's runtime copy.
 
         Existing installations keep their customized stored specs. Other agents
         and external MCP clients keep their own workflow, even with platform tools.
@@ -5456,6 +5491,17 @@ class AgentRegistryService:
             )
             if workflow_guidance not in spec.instructions:
                 additions.append(workflow_guidance)
+        if (
+            platform.allowed_tools is None
+            or "list_housekeeping_suggestions" in platform.allowed_tools
+        ):
+            housekeeping_guidance = (
+                (agent_templates.TEMPLATES_ROOT / "general/platform-assistant/HOUSEKEEPING.md")
+                .read_text()
+                .strip()
+            )
+            if housekeeping_guidance not in spec.instructions:
+                additions.append(housekeeping_guidance)
         instructions = spec.instructions
         if platform.allowed_tools is None or workflow_tools.issubset(platform.allowed_tools):
             instructions = re.sub(

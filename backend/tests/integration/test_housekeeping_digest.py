@@ -31,6 +31,7 @@ from app.services.housekeeping import Digest, HousekeepingService, organizations
 from app.services.notification_center import NotificationCenterService
 from app.services.notifications import NotificationService
 from tests.integration.test_housekeeping import NOW, Tenant, _days_ago
+from tests.integration.test_housekeeping_access import _secret
 
 pytestmark = pytest.mark.anyio
 
@@ -89,6 +90,10 @@ async def _unused(
 
 async def _zone(db: AsyncSession, person: AuthContext, zone: str | None) -> None:
     await db.execute(update(User).where(User.id == person.user_id).values(time_zone=zone))
+
+
+async def _locale(db: AsyncSession, person: AuthContext, locale: str | None) -> None:
+    await db.execute(update(User).where(User.id == person.user_id).values(locale=locale))
 
 
 async def _send(tenant: Tenant, at: datetime = MONDAY) -> int:
@@ -159,6 +164,7 @@ class TestWhen:
         [row] = await _digests(db, tenant.owner)
         again = HousekeepingDigest.model_validate(
             {
+                "locale": "en",
                 "organization_name": "Acme",
                 "count": 1,
                 "estimated_monthly_usd": None,
@@ -219,7 +225,7 @@ class TestWhatAMemberIsTold:
         assert items[0]["item_saving"] == "$9.00"
         types = context["types"]
         assert isinstance(types, list)
-        assert [(kind["label"], kind["count"]) for kind in types] == [("Agents", 7)]
+        assert [(kind["label"], kind["count"]) for kind in types] == [("Agents 7", 7)]
         [row] = await _digests(db, tenant.owner)
         assert row.summary == "Housekeeping: 7 things to review in Acme"
 
@@ -239,6 +245,37 @@ class TestWhatAMemberIsTold:
         assert f"/agents?show=review&amp;org={tenant.org.id}" in html
         assert f"/agents?show=review&org={tenant.org.id}" in text
 
+    async def test_each_reader_is_written_to_in_their_own_language(
+        self, db: AsyncSession, tenant: Tenant
+    ) -> None:
+        member = await tenant.person("member")
+        await _locale(db, member, "pl")
+        await _locale(db, tenant.owner, "xx")
+        await _unused(tenant, owner=member)
+        await _unused(tenant)
+
+        await _send(tenant)
+
+        mine = await _context(db, member)
+        assert mine["lang"] == "pl"
+        items = mine["items"]
+        assert isinstance(items, list)
+        assert items[0]["reason"] == "Bez wywołania od 40 dni"
+        subject, html, text = render_email("housekeeping_digest", mine)
+        assert subject == "Acme - co możesz uporządkować w tym tygodniu"
+        assert '<html lang="pl"' in html
+        assert "Masz 1 rzecz do przejrzenia w Acme." in text
+        assert "Agenci 1" in text
+        assert "[[" not in html + text
+        owners = await _context(db, tenant.owner)
+        assert owners["lang"] == "en"
+        org_types = owners["org_types"]
+        assert isinstance(org_types, list)
+        assert [kind["label"] for kind in org_types] == ["Agents 2"]
+        _, html, text = render_email("housekeeping_digest", owners)
+        assert "You have 2 things to review in Acme." in text
+        assert "[[" not in html + text
+
     async def test_without_access_to_spending_no_amount_is_given(
         self, db: AsyncSession, tenant: Tenant
     ) -> None:
@@ -249,7 +286,6 @@ class TestWhatAMemberIsTold:
 
         context = await _context(db, member)
         assert "saving" not in context
-        assert context["reported_saving"] == ""
         items = context["items"]
         assert isinstance(items, list)
         assert items[0]["item_saving"] == ""
@@ -257,7 +293,7 @@ class TestWhatAMemberIsTold:
         assert "4.5" not in html
         assert "4.5" not in text
 
-    async def test_a_viewer_is_told_of_their_own_watch_and_an_admin_only_counts_it(
+    async def test_a_viewer_is_told_of_their_own_watch_and_an_admin_is_not(
         self, db: AsyncSession, tenant: Tenant
     ) -> None:
         viewer = await tenant.person("viewer")
@@ -275,13 +311,7 @@ class TestWhatAMemberIsTold:
             ("Reviews", "Nobody reads the output")
         ]
         assert mine["organization"] is False
-        admin = await _context(db, tenant.owner)
-        assert admin["wording"] == "housekeeping_digest_org"
-        assert admin["items"] == []
-        assert admin["org_count"] == 1
-        org_types = admin["org_types"]
-        assert isinstance(org_types, list)
-        assert [(kind["label"], kind["count"]) for kind in org_types] == [("Watches", 1)]
+        assert await _digests(db, tenant.owner) == []
 
     async def test_a_snoozed_suggestion_is_left_out(self, db: AsyncSession, tenant: Tenant) -> None:
         member = await tenant.person("member")
@@ -318,8 +348,34 @@ class TestTheOrganizationsPart:
             context = await _context(db, person)
             assert context["organization"] is True
             assert context["org_count"] == 2
-            assert context["org_saving"] == "$5.00"
+            assert context["t_org_line"] == (
+                "2 things to review across the organization, worth about $5.00 a month."
+            )
         assert (await _context(db, member))["organization"] is False
+
+    async def test_a_members_personal_resources_are_not_counted(
+        self, db: AsyncSession, tenant: Tenant
+    ) -> None:
+        member = await tenant.person("member")
+        await _unused(tenant, saving="2.00")
+        secret = await _secret(tenant, owner=member, visibility="private")
+        await _finding(
+            tenant,
+            "secret",
+            secret.id,
+            rule="secret_unreferenced",
+            reason="unreferenced",
+            owner=member,
+        )
+
+        await _send(tenant)
+
+        assert (await _context(db, member))["count"] == 1
+        context = await _context(db, tenant.owner)
+        assert context["org_count"] == 1
+        org_types = context["org_types"]
+        assert isinstance(org_types, list)
+        assert [(kind["label"], kind["count"]) for kind in org_types] == [("Agents 1", 1)]
 
     async def test_keeps_ending_within_a_week_are_counted_and_later_ones_are_not(
         self, db: AsyncSession, tenant: Tenant

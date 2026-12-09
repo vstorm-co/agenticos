@@ -83,6 +83,8 @@ class NotificationEventType(enum.StrEnum):
     HOUSEKEEPING_PAUSE_PLANNED = "housekeeping_pause_planned"
     # What each member could clean up, every Monday morning in their own time zone.
     HOUSEKEEPING_DIGEST = "housekeeping_digest"
+    # A routine archived or restored because its agent was, told to whoever answers for it.
+    ROUTINE_MOVED_WITH_AGENT = "routine_moved_with_agent"
 
 
 class NotificationChannel(enum.StrEnum):
@@ -212,7 +214,8 @@ class Notification(Base, TimestampMixin):
             "'capability_requested', 'suggestion', 'finding', 'improvement_finished', "
             "'eval_suite_reevaluated', 'eval_run_finished', 'case_generation_finished', "
             "'workflow_log_alert', 'mentioned', 'channel_binding_requested', 'channel_binding_decided', "
-            "'api_key_revocation', 'housekeeping_pause_planned', 'housekeeping_digest')",
+            "'api_key_revocation', 'housekeeping_pause_planned', 'housekeeping_digest', "
+            "'routine_moved_with_agent')",
             name="ck_notifications_event_type",
         ),
         # The dedup guarantee (Decision 2): a retried trigger for the same fact,

@@ -775,6 +775,26 @@ class SkillVersionService:
         [read] = await self._fork_reads(ctx, skill, [fork])
         return read
 
+    async def unarchive_fork(
+        self, ctx: AuthContext, skill_id: UUID, fork_id: UUID
+    ) -> SkillForkRead:
+        """Restore an archived fork: it takes new versions again and agents can be moved onto it.
+
+        Its name stayed taken while it was archived, so restoring never collides. A fork
+        of an archived skill is restored with the skill restored first.
+        """
+        skill = await self.skill_for(ctx, skill_id, Perm.SKILLS_EDIT)
+        fork = await self._fork(ctx, skill, fork_id, lock=True)
+        if fork.archived_at is not None:
+            fork = await skill_version_repo.update_fork(
+                self.db,
+                fork=fork,
+                update_data={"archived_at": None, "archived_by_user_id": None},
+            )
+            await self._audit(ctx, skill, "skill.fork_restored", fork=fork, version=None)
+        [read] = await self._fork_reads(ctx, skill, [fork])
+        return read
+
     async def _counts(self, skill: Skill) -> tuple[Counter[UUID], Counter[UUID]]:
         """How many agents' served versions read each version and each fork."""
         # Imported here: the agents of a skill read the registry, which reads skills.

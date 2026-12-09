@@ -31,6 +31,7 @@ vi.mock("@/components/skills/skill-test-questions", () => ({ SkillTestQuestions:
 vi.mock("@/components/skills/skill-content", () => ({ SkillContent: () => null }));
 vi.mock("@/components/skills/skill-history", () => ({ SkillHistory: () => null }));
 vi.mock("@/components/skills/skill-checks", () => ({ SkillChecks: () => null }));
+vi.mock("@/components/skills/archived-forks", () => ({ ArchivedForks: () => null }));
 vi.mock("@/components/housekeeping", () => ({ UsageCard: () => null }));
 
 const SKILL = {

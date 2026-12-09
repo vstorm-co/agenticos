@@ -29,6 +29,7 @@ from app.repositories import (
     housekeeping_repo,
     organization_repo,
     secret_references_repo,
+    user_repo,
 )
 from app.repositories import workflow as workflow_repo
 from app.repositories import workflow_run as workflow_run_repo
@@ -634,6 +635,12 @@ class HousekeepingService:
                 runs_30d=activity.runs, last_trigger=activity.last_trigger
             )
         dependants, hidden = await self._dependants(ctx, resource_type, resource_id)
+        keep_read = None
+        if keep is not None:
+            keep_read = HousekeepingKeepRead.model_validate(keep)
+            if keep.decided_by_user_id is not None:
+                author = await user_repo.get_by_id(self.db, keep.decided_by_user_id)
+                keep_read.decided_by_name = None if author is None else author.full_name
         return ResourceUsageRead(
             resource_type=resource_type,
             resource_id=resource_id,
@@ -641,7 +648,7 @@ class HousekeepingService:
             last_used_by_user_id=last_used_by,
             unused_since=unused_since,
             as_of=await usage.as_of(),
-            keep=None if keep is None else HousekeepingKeepRead.model_validate(keep),
+            keep=keep_read,
             cost_30d_usd=cost,
             fires_30d=fires,
             read_days_60d=read_days,
@@ -767,12 +774,12 @@ class HousekeepingService:
     ) -> tuple[list[HousekeepingDependant], int]:
         """What stops working without the resource: named, and a count of those not visible.
 
-        An agent's are its routines, whatever else its archive stops and the workflows with a
-        step on it; other members' watches and workflows the caller may not view are only
-        counted. A knowledge base's, a skill's and an MCP connection's are the live
-        agents binding it, and a channel bot's the live agent it answers as. A
-        workflow's are what it uses rather than what uses it: the agents and tables
-        its served version's steps name.
+        An agent's are its routines, whatever else its archive stops, the workflows with a
+        step on it and the agents delegating to it; other members' watches and the workflows
+        and agents the caller may not view are only counted. A knowledge base's, a skill's
+        and an MCP connection's are the live agents binding it, and a channel bot's the live
+        agent it answers as. A workflow's are what it uses rather than what uses it: the
+        agents and tables its served version's steps name.
         """
         if resource_type == "channel_bot":
             return await self._bot_agent(ctx, resource_id)
@@ -828,7 +835,13 @@ class HousekeepingService:
                 )
                 for workflow in workflows
             ),
-        ], impact.others_watches + len(calling) - len(workflows)
+            *(
+                HousekeepingDependant(
+                    resource_type="agent", resource_id=caller.id, name=caller.name
+                )
+                for caller in impact.delegators
+            ),
+        ], impact.others_watches + impact.hidden_delegators + len(calling) - len(workflows)
 
     async def _visible(
         self, ctx: AuthContext, findings: list[HousekeepingFinding]

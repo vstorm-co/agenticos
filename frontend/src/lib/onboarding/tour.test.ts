@@ -101,6 +101,7 @@ const ORG_STEPS = [
   "org-public-attribution",
   "org-public-live-data",
   "org-housekeeping",
+  "org-key-auto-revoke",
   "org-voice",
   "org-assistant",
   "org-system-agents",

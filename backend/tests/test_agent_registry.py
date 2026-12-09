@@ -6540,12 +6540,13 @@ class TestAssistantRuntimeGuidance:
             .read_text()
             .strip()
         )
-        guidance += (
-            "\n\n"
-            + (agent_templates.TEMPLATES_ROOT / "general/platform-assistant/WORKFLOWS.md")
-            .read_text()
-            .strip()
-        )
+        for name in ("WORKFLOWS.md", "HOUSEKEEPING.md"):
+            guidance += (
+                "\n\n"
+                + (agent_templates.TEMPLATES_ROOT / "general/platform-assistant" / name)
+                .read_text()
+                .strip()
+            )
         spec = _spec(instructions=guidance, mcp_servers=[{"account": "platform"}])
         with patch(
             f"{REGISTRY_PATH}.organization_assistant_repo.for_agent",
@@ -6623,6 +6624,27 @@ async def test_workflow_guidance_does_not_depend_on_unrelated_project_tools():
     assert "# Choose the smallest reliable automation" in actual.instructions
     assert "# Ongoing work belongs in Projects" not in actual.instructions
     assert actual.mcp_servers == spec.mcp_servers
+
+
+@pytest.mark.anyio
+@pytest.mark.parametrize(
+    ("allowed", "guided"),
+    [(None, True), (["list_housekeeping_suggestions"], True), (["archive_agent"], False)],
+)
+async def test_cleanup_guidance_follows_the_housekeeping_listing_tool(
+    allowed: list[str] | None, guided: bool
+) -> None:
+    ctx = _ctx()
+    server: dict[str, object] = {"account": "platform"}
+    if allowed is not None:
+        server["allowed_tools"] = allowed
+    spec = _spec(instructions="Custom wording", mcp_servers=[server])
+    with patch(
+        f"{REGISTRY_PATH}.organization_assistant_repo.for_agent",
+        new=AsyncMock(return_value=MagicMock(organization_id=ctx.organization_id)),
+    ):
+        actual = await AgentRegistryService(_db()).with_assistant_guidance(_agent(ctx), spec)
+    assert ("# Cleaning up" in actual.instructions) is guided
 
 
 def test_where_a_coding_agent_runs_decides_which_listing_field_names_it() -> None:

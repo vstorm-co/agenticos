@@ -237,6 +237,25 @@ async def _archive_workflow(
     return {"workflow": workflow.name}
 
 
+async def _archive_skill_fork(
+    db: AsyncSession, ctx: AuthContext, args: Mapping[str, object]
+) -> dict[str, str]:
+    fork = await _named(db, ctx, "skill_fork", _id(args["fork_id"]))
+    return {"fork": fork, "skill": await _named(db, ctx, "skill", _id(args["skill_id"]))}
+
+
+async def _deactivate_channel_bot(
+    db: AsyncSession, ctx: AuthContext, args: Mapping[str, object]
+) -> dict[str, str]:
+    return {"bot": await _named(db, ctx, "channel_bot", _id(args["bot_id"]))}
+
+
+async def _archive_watch(
+    db: AsyncSession, ctx: AuthContext, args: Mapping[str, object]
+) -> dict[str, str]:
+    return {"watch": await _named(db, ctx, "watch", _id(args["watch_id"]))}
+
+
 async def _update_knowledge_source(
     db: AsyncSession, ctx: AuthContext, args: Mapping[str, object]
 ) -> dict[str, str]:
@@ -268,6 +287,9 @@ _READS: dict[str, _Read] = {
     "archive_skill": _archive_skill,
     "archive_mcp_connection": _archive_mcp_connection,
     "archive_workflow": _archive_workflow,
+    "archive_skill_fork": _archive_skill_fork,
+    "deactivate_channel_bot": _deactivate_channel_bot,
+    "archive_watch": _archive_watch,
     "update_knowledge_source": _update_knowledge_source,
     "keep_resource": _keep_resource,
 }

@@ -1280,7 +1280,8 @@
       "eval_suite": "{count, plural, =1 {1 suite d’évaluation} other {# suites d’évaluation}}",
       "exposure": "{count, plural, =1 {1 liaison de canal} other {# liaisons de canal}}",
       "embed": "{count, plural, =1 {1 embed} other {# embeds}}",
-      "task": "{count, plural, =1 {1 tâche planifiée} other {# tâches planifiées}}"
+      "task": "{count, plural, =1 {1 tâche planifiée} other {# tâches planifiées}}",
+      "delegators": "{named, plural, =0 {{hidden, plural, one {# agent que vous ne voyez pas lui délègue des tâches} other {# agents que vous ne voyez pas lui délèguent des tâches}}} other {Agents qui lui délèguent des tâches : <names></names>{hidden, plural, =0 {} other { et # autres que vous ne voyez pas}}}}. Leurs runs échouent tant qu'il est archivé."
     },
     "archivedBinding": {
       "notice": "La base de connaissances »{name}« est archivée — l’agent ne l’utilise pas",
@@ -2388,7 +2389,10 @@
       "previewingVisual": "Prévisualisation d’un visuel",
       "previewVisual": "Prévisualiser un visuel",
       "presentingFile": "Affichage du fichier…",
-      "presentedFile": "Fichier affiché"
+      "presentedFile": "Fichier affiché",
+      "approveArchiveSkillFork": "Archiver le fork {fork} du skill {skill}",
+      "approveDeactivateChannelBot": "Désactiver le bot de canal {bot}",
+      "approveArchiveWatch": "Archiver votre veille {watch}"
     },
     "turnWasStopped": "arrêté",
     "unfavourite": "Retirer des favoris",
@@ -4774,7 +4778,8 @@
       "description": "Rien n’est supprimé. Ses documents, fichiers et sources de synchronisation sont conservés, elle passe en lecture seule, ses synchronisations planifiées s’arrêtent et les agents l’ignorent jusqu’à sa restauration.",
       "confirm": "Archiver",
       "usedBy": "{count, plural, =1 {1 agent actif la lie. Il garde la liaison et ignore cette base :} other {# agents actifs la lient. Ils gardent la liaison et ignorent cette base :}}",
-      "hiddenAgents": "{count, plural, =1 {et 1 agent que vous ne voyez pas} other {et # agents que vous ne voyez pas}}"
+      "hiddenAgents": "{count, plural, =1 {et 1 agent que vous ne voyez pas} other {et # agents que vous ne voyez pas}}",
+      "impactFailed": "Impossible de lire quels agents lient cette base. Fermez cette fenêtre et réessayez."
     }
   },
   "layout": {
@@ -6754,6 +6759,10 @@
         "title": "Rangement",
         "body": "Après combien de jours sans utilisation la console suggère d'archiver, et combien de temps un élément reste archivé avant qu'elle suggère de le supprimer. Désactivez un type que vous ne voulez pas voir suggéré."
       },
+      "org-key-auto-revoke": {
+        "title": "Clés API inutilisées",
+        "body": "Révoque les clés API que personne n'a utilisées depuis ce nombre de jours. C'est désactivé tant que vous ne l'activez pas, l'émetteur de la clé est prévenu une semaine avant, et une clé révoquée ne peut pas être restaurée."
+      },
       "routines-review-banner": {
         "title": "À regarder",
         "body": "Le rangement compte les routines dont personne ne lit les résultats, qui restent en pause ou qui s’exécutent plus souvent que nécessaire. Examiner les affiche ; rien ne change tant que vous n’agissez pas."
@@ -6797,6 +6806,10 @@
       "workflows-review-banner": {
         "title": "À regarder",
         "body": "Le ménage compte les workflows publiés que rien n'a démarrés depuis un moment et les brouillons que personne n'a publiés. Examiner les affiche ; rien ne change tant que vous n'agissez pas."
+      },
+      "skill-archived-forks": {
+        "title": "Forks archivés",
+        "body": "Un fork que personne n'utilise peut être archivé. Ouvrez cette liste pour voir les forks archivés et en restaurer un : il accepte à nouveau de nouvelles versions et les agents peuvent y être replacés."
       }
     },
     "chooseLanguage": "Langue",
@@ -8907,6 +8920,8 @@
       "prefHousekeepingPausePlannedTrigger": "Une routine ou une base de connaissances dont vous êtes responsable sera mise en pause dans une semaine, car personne ne l'utilise.",
       "prefHousekeepingDigest": "Récapitulatif hebdomadaire du rangement",
       "prefHousekeepingDigestTrigger": "Chaque lundi matin : ce que vous pourriez ranger parce que personne ne l’utilise, et ce que cela ferait économiser.",
+      "prefRoutineMovedWithAgent": "Routines archivées avec leur agent",
+      "prefRoutineMovedWithAgentTrigger": "Une routine dont vous êtes responsable a été archivée ou restaurée parce que son agent l’a été.",
       "prefArtifactShareRequested": "Demandes de page",
       "prefArtifactShareRequestedTrigger": "Quelqu’un demande à ouvrir ou partager une page que vous possédez, ou modifie les données qu’elle affiche.",
       "agentContext": {
@@ -10426,7 +10441,15 @@
       "hiddenAgents": "{count, plural, =1 {et 1 agent que vous ne voyez pas} other {et # agents que vous ne voyez pas}}",
       "cancels": "L’archivage annule {sessions, plural, =0 {aucune session d’amélioration} =1 {1 session d’amélioration} other {# sessions d’amélioration}} et {checks, plural, =0 {aucune vérification} =1 {1 vérification} other {# vérifications}} en cours.",
       "impactFailed": "Impossible de lire ce que l’archivage arrêterait. Fermez cette fenêtre et réessayez.",
-      "forkArchived": "Fork archivé"
+      "forkArchived": "Fork archivé",
+      "forkRestored": "Fork restauré"
+    },
+    "archivedForks": {
+      "title": "Forks archivés",
+      "loading": "Chargement des forks archivés…",
+      "none": "Ce skill n’a aucun fork archivé.",
+      "archivedOn": "Archivé le {date}",
+      "restore": "Restaurer"
     }
   },
   "states": {
@@ -10644,6 +10667,9 @@
       "days": "jours",
       "daysRange": "Saisissez un nombre entier de jours entre {min} et {max}.",
       "saved": "Seuils de rangement enregistrés",
+      "keysTitle": "Clés d'API inutilisées",
+      "keysDescription": "Révoque les clés d'API que personne n'utilise depuis un moment. Leurs émetteurs sont prévenus une semaine avant, et une clé révoquée ne peut pas être restaurée.",
+      "keysSaved": "Révocation des clés inutilisées enregistrée",
       "rules": {
         "agent": "Agent sans runs",
         "workflow": "Workflow sans exécutions",
@@ -10655,6 +10681,7 @@
         "channel_bot": "Bot de canal sans messages",
         "api_access_unused": "Clé API inutilisée",
         "api_access_never_used": "Clé API jamais utilisée depuis sa création",
+        "vault_key": "Clé du vault qu'aucun élément n'utilise depuis sa création",
         "delete_after_archived": "Archivé, avant de suggérer la suppression",
         "routine_cadence": "Routine qui s’exécute plus souvent qu’on ne la lit",
         "routine_unchanged": "Routine qui donne toujours la même réponse",
@@ -10666,7 +10693,8 @@
         "agent_expensive_model": "Agent peu utilisé sur l'un des modèles les plus coûteux",
         "auto_pause": "Mettre en pause automatiquement les routines non lues et les synchronisations non consultées"
       },
-      "autoPauseHint": "Désactivé tant que personne ne l'active. Quand personne n'a lu les résultats d'une routine, ou interrogé une base de connaissances, pendant son seuil, la personne responsable est prévenue et la ressource est mise en pause une semaine plus tard, sauf si quelqu'un la conserve ou l'utilise avant. Le rangement n'archive ni ne supprime jamais rien, et l'interrupteur habituel la relance."
+      "autoPauseHint": "Désactivé tant que personne ne l'active. Quand personne n'a lu les résultats d'une routine, ou interrogé une base de connaissances, pendant son seuil, la personne responsable est prévenue et la ressource est mise en pause une semaine plus tard, sauf si quelqu'un la conserve ou l'utilise avant. Le rangement n'archive ni ne supprime jamais rien, et l'interrupteur habituel la relance.",
+      "keyAutoRevokeHint": "Désactivé tant que personne ne l'active. Une clé révoquée ne peut pas être restaurée. Conserver l'empêche ; Me le rappeler plus tard, non."
     },
     "routineTrust": "Les routines peuvent faire confiance à leur agent",
     "routineTrustDescription": "Indique si une routine peut utiliser les futurs outils et sources de son agent sans que son créateur les vérifie à nouveau.",
@@ -12151,7 +12179,7 @@
       "mentioned": "{by} vous a mentionné dans {titled, select, yes {« {title} »} other {une conversation}}.",
       "mcpServerDown": "Le serveur MCP {server} ne répond plus. Les agents qui y sont liés s’exécutent sans ses outils jusqu’à son retour.",
       "mcpServerRecovered": "Le serveur MCP {server} répond de nouveau.",
-      "housekeepingPausePlanned": "{kind, select, routine {Le rangement mettra en pause la routine « {name} » le {day} : personne n'a lu ses résultats depuis {days, plural, one {# jour} other {# jours}}.} other {Le rangement mettra en pause les synchronisations planifiées de « {name} » le {day} : personne ne l'a interrogée depuis {days, plural, one {# jour} other {# jours}}.}}",
+      "housekeepingPausePlanned": "{kind, select, routine {Le rangement mettra en pause la routine « {name} » le {day} : personne n'a lu ses résultats depuis {days, plural, one {# jour} other {# jours}}. Conserver l'empêche ; Me le rappeler plus tard, non.} other {Le rangement mettra en pause les synchronisations planifiées de « {name} » le {day} : personne ne l'a interrogée depuis {days, plural, one {# jour} other {# jours}}. Conserver l'empêche ; Me le rappeler plus tard, non.}}",
       "housekeepingDigest": "Rangement : {count, plural, one {# élément} other {# éléments}} à examiner dans {org}{priced, select, yes {, environ {saving} par mois} other {}}.",
       "housekeepingDigestOrg": "Rangement : {count, plural, one {# élément} other {# éléments}} à regarder dans toute l’organisation {org}{priced, select, yes {, environ {saving} par mois} other {}}.",
       "verdict": {
@@ -12205,7 +12233,7 @@
       },
       "routineMovedWithAgent": "{moved, select, restored {{actor} a restauré l’agent {agent} ; {routine} est revenue en pause.} other {{actor} a archivé l’agent {agent} ; {routine} a été archivée avec lui.}}",
       "routineAccessExpanded": "{named, select, yes {{routine}} other {Votre routine}} fait confiance à son agent et accède désormais aussi à : {sources}",
-      "apiKeyRevocationWarning": "Votre clé API « {key} » n’a pas été utilisée depuis {days, plural, one {# jour} other {# jours}} et sera révoquée le {date}. Conservez-la si vous en avez encore besoin.",
+      "apiKeyRevocationWarning": "Votre clé API « {key} » n’a pas été utilisée depuis {days, plural, one {# jour} other {# jours}} et sera révoquée le {date}. Une clé révoquée ne peut pas être restaurée. Conserver l'empêche ; Me le rappeler plus tard, non.",
       "apiKeyRevoked": "Votre clé API « {key} » a été révoquée après {days, plural, one {# jour} other {# jours}} sans utilisation."
     },
     "needsAttention": "Requiert votre attention",
@@ -28987,6 +29015,9 @@
       "cost": "{amount} dépensés en 30 jours",
       "kept": "Conservé jusqu’au {until}",
       "keptForever": "Conservé jusqu’à ce que quelqu’un l’arrête",
+      "keptBy": "{reason}. Conservé par {name} le {date}.",
+      "keptByYou": "{reason}. Conservé par vous le {date}.",
+      "keptOn": "{reason}. Conservé le {date}.",
       "revoke": "Ne plus conserver",
       "revoked": "N’est plus conservé",
       "neverSearched": "Personne ne l’a consultée depuis le {since}",
@@ -29019,7 +29050,8 @@
       "workflowRuns": "{count, plural, =0 {Aucun run} one {# run} other {# runs}} en 30 jours",
       "lastStartedBy": "dernier démarrage : {trigger}",
       "uses": "{named, plural, =0 {{hidden, plural, one {Utilise # agent ou table que vous ne voyez pas} other {Utilise # agents ou tables que vous ne voyez pas}}} other {Utilise {names}{hidden, plural, =0 {} one { et # autre que vous ne voyez pas} other { et # autres que vous ne voyez pas}}}}",
-      "usesNothing": "N'utilise aucun agent ni aucune table"
+      "usesNothing": "N'utilise aucun agent ni aucune table",
+      "delegatedBy": "Agents qui lui délèguent des tâches : <names></names>"
     },
     "banner": {
       "toReview": "{count, plural, one {# routine} other {# routines}} à examiner depuis le {since}",
@@ -29040,7 +29072,7 @@
       "agentsAndModelsToReview": "{count, plural, one {# agent ou modèle} other {# agents et modèles}} à examiner depuis le {since}"
     },
     "autoPause": {
-      "planned": "Le rangement mettra ceci en pause le {date}.",
+      "planned": "Le rangement mettra ceci en pause le {date}. Conserver l'empêche ; Me le rappeler plus tard, non.",
       "pauseNow": "Mettre en pause maintenant",
       "pausedBy": "Mis en pause par le rangement le {date}"
     }

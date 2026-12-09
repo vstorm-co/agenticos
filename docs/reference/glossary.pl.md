@@ -1,5 +1,5 @@
 ---
-source_sha: "d22535d61e11"
+source_sha: "4fd7b3a8633c"
 ---
 
 # Słownik { #glossary }
@@ -79,6 +79,10 @@ skrypt napisany pod nie nie przestał działać po zmianie nazwy.
 | Zabezpieczenia | Kontrole, które redagują albo blokują to, co przepływa przez run | `guardrails` |
 | Vault | Miejsce na klucze i tokeny, zapieczętowane i nigdy więcej niepokazywane | `secret` |
 | Pomocnicy ewaluacji | Procesy oceniania, generowania i ulepszania zdefiniowane w kodzie i konfigurowane na datasecie | `scoring.judge`, `helper_settings` |
+| Porządki | Nocny przegląd tego, czego nikt już nie używa: podpowiada archiwizację albo usunięcie tego, co długo leży w archiwum; o każdej decyduje człowiek | `/housekeeping` |
+| Do przejrzenia | Filtr na każdej liście, który pokazuje podpowiedzi porządków | `?show=review` |
+| Zachowaj | Zapis, że zasób jest potrzebny, więc porządki nie podpowiadają go, dopóki ten zapis trwa | `housekeeping_keep` |
+| Przypomnij później | Ukrywa jedną podpowiedź tylko przed Tobą, na tydzień albo miesiąc | `snoozed_until` |
 
 ## Jak to jest testowane { #how-it-is-tested }
 

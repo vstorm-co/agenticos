@@ -76,6 +76,11 @@ export const PREFERENCE_EVENTS: readonly PreferenceEvent[] = [
     channels: ["in_app", "email"],
   },
   {
+    eventType: "routine_moved_with_agent",
+    words: "prefRoutineMovedWithAgent",
+    channels: ["in_app"],
+  },
+  {
     eventType: "eval_run_finished",
     words: "prefEvalRunFinished",
     channels: ["in_app", "email"],

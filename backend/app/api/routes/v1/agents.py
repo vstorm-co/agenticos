@@ -82,6 +82,7 @@ from app.schemas.agent import (
     AgentVersionList,
     AgentVersionRead,
     ApplyShippedAgentUpdate,
+    ArchivedConnectionRef,
     CapabilityCatalog,
     CapabilityCatalogEntry,
     CapabilityEnabled,
@@ -558,6 +559,12 @@ async def list_mentionables(
     """
     items = await service.configuration_available(ctx, agent_id, draft=draft)
     return MentionableList(items=items, total=len(items))
+
+
+@router.get("/{agent_id}/archived-connections", response_model=list[ArchivedConnectionRef])
+async def list_archived_connections(agent_id: UUID, service: AgentRegistrySvc, ctx: Auth) -> Any:
+    """The archived organization MCP connections this agent's draft binds and skips."""
+    return await service.archived_connections(ctx, agent_id)
 
 
 @router.get("/{agent_id}/card", response_model=AgentCard)

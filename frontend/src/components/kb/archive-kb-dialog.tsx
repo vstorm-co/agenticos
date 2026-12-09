@@ -26,7 +26,7 @@ export function ArchiveKBDialog({
 }) {
   const t = useTranslations("knowledgeBases.archive");
   const { archive } = useKBArchive();
-  const { impact } = useKBArchiveImpact(kb.id, open);
+  const { impact, current, failed } = useKBArchiveImpact(kb.id, open);
   const named = impact?.agents ?? [];
   const hidden = impact?.hidden_agents ?? 0;
   return (
@@ -37,6 +37,7 @@ export function ArchiveKBDialog({
       description={t("description")}
       confirmLabel={t("confirm")}
       loading={archive.isPending}
+      confirmDisabled={!current}
       onConfirm={async () => {
         try {
           await archive.mutateAsync(kb.id);
@@ -47,6 +48,7 @@ export function ArchiveKBDialog({
         onOpenChange(false);
       }}
     >
+      {failed && <p className="text-destructive text-sm">{t("impactFailed")}</p>}
       {named.length + hidden > 0 && (
         <div className="space-y-1.5 text-sm">
           <p className="font-medium">{t("usedBy", { count: named.length + hidden })}</p>

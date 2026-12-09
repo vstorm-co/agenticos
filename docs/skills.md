@@ -487,6 +487,10 @@ version it started from.
   archived automatically. An older version of an agent that still reads
   an archived fork is not promoted to an environment: move the agent to another
   version, and promote the version that publishes.
+- **Restore** brings an archived fork back under its own name, from **Archived
+  forks** on the skill's Agents tab (`POST /skills/{id}/forks/{fork_id}/unarchive`,
+  with edit access to the skill). It takes new versions again and agents can be
+  moved onto it. A fork of an archived skill is restored after the skill.
 
 ### Which version an agent reads
 
@@ -674,7 +678,7 @@ make.
 | `POST /api/v1/skills/{id}/versions` | Saves an edit on main or on a fork, against `base_version_id` |
 | `POST /api/v1/skills/{id}/versions/{version_id}/restore` | Restores a version onto its own line |
 | `GET`, `POST /api/v1/skills/{id}/forks` | Lists forks, or starts one from a main version |
-| `PATCH /api/v1/skills/{id}/forks/{fork_id}`, `POST …/archive` | Renames a fork, or archives it |
+| `PATCH /api/v1/skills/{id}/forks/{fork_id}`, `POST …/archive`, `POST …/unarchive` | Renames a fork, archives it or restores it |
 | `GET /api/v1/skills/{id}/agents` | The skill's agents, the version each reads, and how many are hidden |
 | `PUT /api/v1/skills/{id}/agents/{agent_id}/binding` | Moves an agent to main, a main version or a fork |
 | `GET /api/v1/skills/behind-main` | Pinned agents and forks that main has moved past, across the organization |

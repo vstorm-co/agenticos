@@ -209,7 +209,10 @@ import {
   VISUALS_ID,
 } from "@/lib/agent-spec";
 import { useContextFiles } from "@/hooks/use-context";
-import { useArchivedMcpConnections } from "@/hooks/use-mcp-connection-archive";
+import {
+  useAgentArchivedConnections,
+  useArchivedMcpConnections,
+} from "@/hooks/use-mcp-connection-archive";
 import type { SpecRefusal } from "@/hooks/use-agents";
 import { ApiError, getErrorMessage, type FieldProblem } from "@/lib/api-error";
 import { applySpecFix, type SpecFix } from "@/lib/spec-fixes";
@@ -377,6 +380,10 @@ function AgentBuilderPage({ params }: PageProps) {
   // told apart from a deleted one, and offered back.
   const { connections: archivedMcpConnections, isLoading: archivedConnectionsLoading } =
     useArchivedMcpConnections("organization", can(Perm.mcpManage));
+  const boundArchivedConnections = useAgentArchivedConnections(id, !can(Perm.mcpManage));
+  const archivedBoundConnections = can(Perm.mcpManage)
+    ? archivedMcpConnections
+    : boundArchivedConnections;
   const [connectingServer, setConnectingServer] = useState<McpCatalogEntry | null>(null);
   const [connectingOwnServer, setConnectingOwnServer] = useState<McpCatalogEntry | null>(null);
   const connectServer = useConnectEntry("organization", {
@@ -1737,7 +1744,7 @@ function AgentBuilderPage({ params }: PageProps) {
             spec={spec}
             collections={collections}
             skills={archivedSkills}
-            connections={archivedMcpConnections}
+            connections={archivedBoundConnections}
           />
           {canViewRuns && (
             <DraftEvalNote
@@ -1852,7 +1859,8 @@ function AgentBuilderPage({ params }: PageProps) {
           spec={spec}
           collections={collections}
           skills={archivedSkills}
-          connections={archivedMcpConnections}
+          connections={archivedBoundConnections}
+          canRestoreConnections={can(Perm.mcpManage)}
           onUnbind={update}
           canUnbind={canEdit}
         />

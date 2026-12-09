@@ -211,3 +211,35 @@ async def test_a_personal_connection_needs_a_person(monkeypatch: pytest.MonkeyPa
     call = {"connection_id": str(ITEM), "personal": True}
     assert await _describe("archive_mcp_connection", call) is None
     impact.assert_not_awaited()
+
+
+@pytest.mark.parametrize(
+    ("tool", "args", "expected"),
+    [
+        (
+            "archive_skill_fork",
+            {"skill_id": str(ITEM), "fork_id": str(ITEM)},
+            {"fork": "Old docs", "skill": "Old docs"},
+        ),
+        ("deactivate_channel_bot", {"bot_id": str(ITEM)}, {"bot": "Old docs"}),
+        ("archive_watch", {"watch_id": str(ITEM)}, {"watch": "Old docs"}),
+    ],
+)
+async def test_a_fork_bot_or_watch_card_names_what_it_acts_on(
+    tool: str, args: dict[str, str], expected: dict[str, str]
+) -> None:
+    assert await _describe(tool, args) == expected
+
+
+@pytest.mark.parametrize(
+    ("tool", "args"),
+    [
+        ("archive_skill_fork", {"skill_id": str(ITEM), "fork_id": str(uuid.uuid4())}),
+        ("deactivate_channel_bot", {"bot_id": str(uuid.uuid4())}),
+        ("archive_watch", {"watch_id": str(uuid.uuid4())}),
+    ],
+)
+async def test_a_fork_bot_or_watch_the_person_may_not_act_on_describes_nothing(
+    tool: str, args: dict[str, str]
+) -> None:
+    assert await _describe(tool, args) is None

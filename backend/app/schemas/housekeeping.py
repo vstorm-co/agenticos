@@ -86,6 +86,8 @@ class HousekeepingSettingsRead(BaseModel):
     """A model profile nothing has used, this long after it was created → suggest deleting."""
     api_access_unused: HousekeepingRule
     api_access_never_used: HousekeepingRule
+    vault_key: HousekeepingRule
+    """A vault key nothing refers to, this long after it was created → suggest deleting."""
     delete_after_archived: HousekeepingRule
     """Archived this long → suggest deleting; its bounds are wider than the others'."""
     routine_cadence: HousekeepingSwitch
@@ -118,6 +120,7 @@ DEFAULT_DAYS: dict[str, int] = {
     "model_profile": 30,
     "api_access_unused": 90,
     "api_access_never_used": 30,
+    "vault_key": 30,
     "delete_after_archived": 180,
 }
 
@@ -218,6 +221,7 @@ class HousekeepingSettingsUpdate(BaseModel):
     model_profile: _RuleUpdate | None = None
     api_access_unused: _RuleUpdate | None = None
     api_access_never_used: _RuleUpdate | None = None
+    vault_key: _RuleUpdate | None = None
     delete_after_archived: _DeleteAfterUpdate | None = None
     routine_cadence: _SwitchUpdate | None = None
     routine_unchanged: _SwitchUpdate | None = None
@@ -299,6 +303,8 @@ class HousekeepingKeepRead(BaseModel):
     expires_at: datetime | None
     created_at: datetime
     decided_by_user_id: UUID | None
+    # Filled only where the keep is read back on a resource's usage; never an email.
+    decided_by_name: str | None = None
 
 
 class HousekeepingSnoozeCreate(BaseModel):
@@ -414,8 +420,13 @@ class HousekeepingDigestItem(BaseModel):
 
 
 class HousekeepingDigestType(BaseModel):
-    """How many resources of one type wait for review, and the tab that lists them."""
+    """How many resources of one type wait for review, and the tab that lists them.
 
+    `label` is the type and its count in the reader's language, as the console's
+    Housekeeping card words it.
+    """
+
+    resource_type: str
     label: str
     count: int
     path: str
@@ -433,6 +444,7 @@ class HousekeepingDigestOrganization(BaseModel):
 class HousekeepingDigest(BaseModel):
     """What one member is told on Monday morning about what they could clean up."""
 
+    locale: str
     organization_name: str
     count: int
     estimated_monthly_usd: Decimal | None

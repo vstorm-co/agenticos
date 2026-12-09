@@ -119,6 +119,9 @@ from app.services.spend import month_start, organization_spend_since
 
 logger = logging.getLogger(__name__)
 
+_KEEP_STOPS_IT = "Keep it to stop this; Remind me later doesn't."
+"""What a warning about a planned housekeeping action says stops it."""
+
 # Who answers for the organization. Owners and admins because they answer for
 # the spend; a builder can create an agent but is not who gets called when the
 # organization's month runs out.
@@ -1106,7 +1109,7 @@ class NotificationService:
         moment = "restored" if restored else "archived"
         await self._center.write(
             recipients=list(recipients),
-            event_type=NotificationEventType.RUN_FAILED,
+            event_type=NotificationEventType.ROUTINE_MOVED_WITH_AGENT,
             occurrence_id=f"agent:{agent.id}:{moment}:{routine_kind}:{routine_id}:"
             f"{datetime.now(UTC).isoformat()}",
             summary=summary,
@@ -2097,13 +2100,13 @@ class NotificationService:
         if resource_kind == "routine":
             summary = (
                 f"Housekeeping will pause the routine '{resource_name}' on {due_on}: "
-                f"nobody has read its output for {days} days."
+                f"nobody has read its output for {days} days. {_KEEP_STOPS_IT}"
             )
             path = "/routines?show=review"
         else:
             summary = (
                 f"Housekeeping will pause the scheduled syncs of '{resource_name}' on {due_on}: "
-                f"nobody has searched it for {days} days."
+                f"nobody has searched it for {days} days. {_KEEP_STOPS_IT}"
             )
             path = "/rag?show=review"
         await self._center.write(
@@ -2154,9 +2157,13 @@ class NotificationService:
         """One member's weekly housekeeping digest, in the inbox and by email.
 
         Worded by what is the reader's own to review, and by the organization's part
-        when nothing is. Returns whether a row was written; this week's occurrence
-        already written for the reader writes nothing.
+        when nothing is, in the reader's console language. Returns whether a row was
+        written; this week's occurrence already written for the reader writes nothing.
         """
+        # Imported here: the housekeeping package imports this module.
+        from app.services.housekeeping.digest_i18n import email_phrases, item_saving_line
+
+        locale = digest.locale
         organization = digest.organization or HousekeepingDigestOrganization(
             count=0, estimated_monthly_usd=None, types=[], keeps_expiring=0
         )
@@ -2191,13 +2198,12 @@ class NotificationService:
             context_url=dashboard,
             render_context={
                 "reporting_quote": quote.model_dump(mode="json"),
+                "lang": locale,
                 "wording": "housekeeping_digest" if personal else "housekeeping_digest_org",
                 "org_name": digest.organization_name,
                 "count": count,
                 **({"saving": f"{saving:.2f}"} if saving is not None else {}),
                 "personal_phrase": things_to(digest.count),
-                "org_phrase": things_to(organization.count),
-                "reported_saving": amount(digest.estimated_monthly_usd),
                 "amounts": digest.estimated_monthly_usd is not None
                 or any(item.estimated_monthly_usd is not None for item in digest.items),
                 "items": [
@@ -2207,6 +2213,9 @@ class NotificationService:
                         "name": item.name,
                         "reason": item.reason,
                         "item_saving": amount(item.estimated_monthly_usd),
+                        "item_saving_line": item_saving_line(
+                            locale, amount(item.estimated_monthly_usd)
+                        ),
                     }
                     for item in digest.items
                 ],
@@ -2216,7 +2225,6 @@ class NotificationService:
                 ],
                 "organization": digest.organization is not None,
                 "org_count": organization.count,
-                "org_saving": amount(organization.estimated_monthly_usd),
                 "org_types": [
                     {"label": kind.label, "count": kind.count, "org_url": url(kind.path)}
                     for kind in organization.types
@@ -2224,6 +2232,16 @@ class NotificationService:
                 "keeps_expiring": organization.keeps_expiring,
                 "dashboard_url": absolute_context_url(dashboard),
                 "app_name": settings.PROJECT_NAME,
+                **email_phrases(
+                    locale,
+                    org=digest.organization_name,
+                    count=digest.count,
+                    saving=amount(digest.estimated_monthly_usd),
+                    org_count=organization.count,
+                    org_saving=amount(organization.estimated_monthly_usd),
+                    keeps_expiring=organization.keeps_expiring,
+                    app=settings.PROJECT_NAME,
+                ),
             },
             organization_id=organization_id,
             channels={NotificationChannel.IN_APP, NotificationChannel.EMAIL},
@@ -3251,8 +3269,8 @@ class NotificationService:
             occurrence_id = f"{key.id}:warning:{warned_at.isoformat()}"
             summary = (
                 f"Your API key {key.name} has not been used for {unused_days} days and will be "
-                f"revoked on {revoke_on.date().isoformat()}. Keep it on the API keys page "
-                "if it is still needed."
+                f"revoked on {revoke_on.date().isoformat()}. A revoked key cannot be restored. "
+                f"{_KEEP_STOPS_IT}"
             )
             render_context: dict[str, str] = {
                 "wording": "api_key_revocation_warning",

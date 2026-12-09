@@ -168,9 +168,15 @@ describe("SkillSections", () => {
   });
 
   it("says when a section's pages could not be read, and tries again", async () => {
-    vi.mocked(apiClient.get)
-      .mockRejectedValueOnce(new Error("boom"))
-      .mockResolvedValue({ items: [skill("tone")], total: 2, categories: [] });
+    let failed = false;
+    vi.mocked(apiClient.get).mockImplementation((url: string) => {
+      if (!url.startsWith("/skills")) return Promise.resolve({ items: [], total: 0 });
+      if (!failed) {
+        failed = true;
+        return Promise.reject(new Error("boom"));
+      }
+      return Promise.resolve({ items: [skill("tone")], total: 2, categories: [] });
+    });
     renderSections([section({ key: "unused", kind: "unused", count: 2 })]);
 
     await userEvent.click(screen.getByRole("button", { name: "Show all 2" }));

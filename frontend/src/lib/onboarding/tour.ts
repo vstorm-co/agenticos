@@ -924,6 +924,15 @@ export const TOUR_STEPS: readonly TourStep[] = [
     permission: Perm.runsView,
     optional: true,
   },
+  // Restore is drawn only for an editor of this skill, which a role cannot tell.
+  {
+    id: "skill-archived-forks",
+    page: SKILL_DETAIL,
+    target: "skill-archived-forks",
+    activate: "skill-agents-tab",
+    permission: Perm.skillsEdit,
+    optional: true,
+  },
   {
     id: "skill-test-questions",
     page: SKILL_DETAIL,
@@ -1563,6 +1572,14 @@ export const TOUR_STEPS: readonly TourStep[] = [
     page: ORG_MEMBERS,
     target: "org-housekeeping",
     activate: "org-tab-governance",
+    permission: Perm.orgSettings,
+    optional: true,
+  },
+  {
+    id: "org-key-auto-revoke",
+    page: ORG_MEMBERS,
+    target: "org-key-auto-revoke",
+    activate: "org-tab-security",
     permission: Perm.orgSettings,
     optional: true,
   },

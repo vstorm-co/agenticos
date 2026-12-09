@@ -26,6 +26,7 @@ export const HOUSEKEEPING_RULES = [
   "model_profile",
   "api_access_unused",
   "api_access_never_used",
+  "vault_key",
   "key_auto_revoke_policy",
   "delete_after_archived",
 ] as const;
@@ -115,6 +116,8 @@ export interface HousekeepingFinding {
   resource_id: string;
   /** The resource's name, or empty for a routine nobody named. */
   resource_name: string;
+  /** The agent a routine or an eval suite belongs to, or a fork's skill: their routes need it. */
+  parent_id?: string | null;
   rule: string;
   reason_key: string;
   /** What the reason's copy interpolates; money values only when the caller may see spending. */
@@ -155,6 +158,8 @@ export interface HousekeepingKeep {
   expires_at: string | null;
   created_at: string;
   decided_by_user_id: string | null;
+  /** Set on a resource's usage; null when its author was erased or elsewhere. */
+  decided_by_name: string | null;
 }
 
 export interface HousekeepingKeepCreate {

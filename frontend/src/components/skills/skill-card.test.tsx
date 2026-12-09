@@ -36,6 +36,27 @@ describe("SkillCard", () => {
     expect(screen.queryByRole("link", { name: /refund-policy/ })).toBeNull();
   });
 
+  it("says why housekeeping suggests reviewing it", () => {
+    renderCard({
+      finding: {
+        id: "f1",
+        resource_type: "skill",
+        resource_id: SKILL.id,
+        resource_name: SKILL.name,
+        rule: "skill_unloaded",
+        reason_key: "not_loaded",
+        params: { days: 61 },
+        estimated_monthly_usd: null,
+        personal: false,
+        evidence_as_of: "2026-12-01T00:00:00Z",
+        first_seen_at: "2026-12-01T00:00:00Z",
+        snoozed_until: null,
+      },
+    });
+
+    expect(screen.getByText("Not loaded in 61 days")).toBeVisible();
+  });
+
   it("says when a skill is archived", () => {
     renderCard({ skill: { ...SKILL, archived_at: "2026-12-01T00:00:00Z" } });
     expect(screen.getByText("Archived")).toBeVisible();

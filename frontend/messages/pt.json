@@ -1274,7 +1274,8 @@
       "eval_suite": "{count, plural, =1 {1 suíte de avaliação} other {# suítes de avaliação}}",
       "exposure": "{count, plural, =1 {1 vínculo de canal} other {# vínculos de canal}}",
       "embed": "{count, plural, =1 {1 embed} other {# embeds}}",
-      "task": "{count, plural, =1 {1 tarefa planejada} other {# tarefas planejadas}}"
+      "task": "{count, plural, =1 {1 tarefa planejada} other {# tarefas planejadas}}",
+      "delegators": "{named, plural, =0 {{hidden, plural, one {# agent que você não vê delega a ele} other {# agents que você não vê delegam a ele}}} other {Agents que delegam a ele: <names></names>{hidden, plural, =0 {} other { e mais # que você não vê}}}}. As runs deles falham enquanto ele estiver arquivado."
     },
     "archivedBinding": {
       "notice": "A base de conhecimento »{name}« está arquivada — o agent não a usa",
@@ -2440,7 +2441,10 @@
       "previewingVisual": "Visualizando um visual",
       "previewVisual": "Visualizar um visual",
       "presentingFile": "A mostrar ficheiro…",
-      "presentedFile": "Ficheiro mostrado"
+      "presentedFile": "Ficheiro mostrado",
+      "approveArchiveSkillFork": "Arquivar o fork {fork} do skill {skill}",
+      "approveDeactivateChannelBot": "Desativar o bot de canal {bot}",
+      "approveArchiveWatch": "Arquivar o seu monitoramento {watch}"
     },
     "turnWasStopped": "interrompido",
     "unfavourite": "Remover dos favoritos",
@@ -4953,7 +4957,8 @@
       "description": "Nada é excluído. Documentos, arquivos e fontes de sincronização são mantidos, a base fica somente leitura, as sincronizações agendadas param e os agents a ignoram até que seja restaurada.",
       "confirm": "Arquivar",
       "usedBy": "{count, plural, =1 {1 agent ativo a vincula. Ele mantém o vínculo e ignora esta base:} other {# agents ativos a vinculam. Eles mantêm o vínculo e ignoram esta base:}}",
-      "hiddenAgents": "{count, plural, =1 {e 1 agent que você não vê} other {e # agents que você não vê}}"
+      "hiddenAgents": "{count, plural, =1 {e 1 agent que você não vê} other {e # agents que você não vê}}",
+      "impactFailed": "Não foi possível ler que agents vinculam esta base. Feche isto e tente novamente."
     }
   },
   "layout": {
@@ -6956,6 +6961,10 @@
         "title": "Arrumação",
         "body": "Depois de quantos dias sem uso o console sugere arquivar algo, e por quanto tempo fica arquivado antes de sugerir a exclusão. Desative um tipo que você não quer ver sugerido."
       },
+      "org-key-auto-revoke": {
+        "title": "Chaves de API não usadas",
+        "body": "Revoga chaves de API que ninguém usou por esse número de dias. Fica desligado até você ativá-lo, quem emitiu a chave é avisado uma semana antes, e uma chave revogada não pode ser restaurada."
+      },
       "routines-review-banner": {
         "title": "Vale uma olhada",
         "body": "A arrumação conta as rotinas cujos resultados ninguém lê, que ficam pausadas ou que rodam mais do que alguém precisa. Revisar mostra quais são; nada muda até você agir."
@@ -7019,6 +7028,10 @@
       "workflows-review-banner": {
         "title": "Vale a pena ver",
         "body": "A limpeza conta os workflows publicados que nada iniciou há algum tempo e os rascunhos que ninguém publicou. Revisar mostra-os; nada muda até você agir."
+      },
+      "skill-archived-forks": {
+        "title": "Forks arquivados",
+        "body": "Um fork que ninguém usa pode ser arquivado. Abra esta lista para ver os arquivados e restaurar um: ele volta a receber novas versões e os agents podem ser movidos de volta para ele."
       }
     },
     "chooseLanguage": "Idioma",
@@ -9247,6 +9260,8 @@
       "prefHousekeepingPausePlannedTrigger": "Uma rotina ou base de conhecimento pela qual responde será pausada dentro de uma semana porque ninguém a usa.",
       "prefHousekeepingDigest": "Resumo semanal de arrumação",
       "prefHousekeepingDigestTrigger": "Todas as segundas-feiras de manhã: o que pode arrumar porque ninguém o usa, e quanto isso pouparia.",
+      "prefRoutineMovedWithAgent": "Rotinas arquivadas com o seu agent",
+      "prefRoutineMovedWithAgentTrigger": "Uma rotina pela qual responde foi arquivada ou restaurada porque o seu agent foi.",
       "prefArtifactShareRequested": "Solicitações de páginas",
       "prefArtifactShareRequestedTrigger": "Alguém pede para abrir ou compartilhar uma página que você possui, ou altera os dados que ela exibe.",
       "agentContext": {
@@ -10886,9 +10901,17 @@
       "hiddenAgents": "{count, plural, =1 {e 1 agent que você não vê} other {e # agents que você não vê}}",
       "cancels": "Arquivar cancela {sessions, plural, =0 {nenhuma sessão de melhoria} =1 {1 sessão de melhoria} other {# sessões de melhoria}} e {checks, plural, =0 {nenhuma verificação} =1 {1 verificação} other {# verificações}} em andamento.",
       "impactFailed": "Não foi possível ler o que o arquivamento interromperia. Feche isto e tente novamente.",
-      "forkArchived": "Fork arquivado"
+      "forkArchived": "Fork arquivado",
+      "forkRestored": "Fork restaurado"
     },
-    "savingReachesEveryAgent": "Após salvar, todos os agentes vinculados a esta skill usarão a mudança no próximo run. Não há rascunho nem etapa de publicação."
+    "savingReachesEveryAgent": "Após salvar, todos os agentes vinculados a esta skill usarão a mudança no próximo run. Não há rascunho nem etapa de publicação.",
+    "archivedForks": {
+      "title": "Forks arquivados",
+      "loading": "Carregando forks arquivados…",
+      "none": "Este skill não tem forks arquivados.",
+      "archivedOn": "Arquivado em {date}",
+      "restore": "Restaurar"
+    }
   },
   "states": {
     "loading": "Carregando"
@@ -11106,6 +11129,9 @@
       "days": "dias",
       "daysRange": "Informe um número inteiro de dias entre {min} e {max}.",
       "saved": "Limites de arrumação salvos",
+      "keysTitle": "Chaves de API não usadas",
+      "keysDescription": "Revoga chaves de API que ninguém usa há algum tempo. Quem as emitiu é avisado uma semana antes, e uma chave revogada não pode ser restaurada.",
+      "keysSaved": "Revogação de chaves não usadas salva",
       "rules": {
         "agent": "Agent sem runs",
         "workflow": "Workflow sem execuções",
@@ -11117,6 +11143,7 @@
         "channel_bot": "Bot de canal sem mensagens",
         "api_access_unused": "Chave de API sem uso",
         "api_access_never_used": "Chave de API nunca usada desde a criação",
+        "vault_key": "Chave do cofre que nada usa desde a criação",
         "delete_after_archived": "Arquivado, antes de sugerir a exclusão",
         "routine_cadence": "Rotina que roda mais vezes do que é lida",
         "routine_unchanged": "Rotina que sempre dá a mesma resposta",
@@ -11128,7 +11155,8 @@
         "agent_expensive_model": "Agent pouco usado em um dos modelos mais caros",
         "auto_pause": "Pausar automaticamente rotinas não lidas e sincronizações não pesquisadas"
       },
-      "autoPauseHint": "Desligado até alguém o ligar. Quando ninguém leu os resultados de uma rotina, ou pesquisou uma base de conhecimento, durante o seu limite, quem responde por ela é avisado e ela é pausada uma semana depois, a menos que alguém a mantenha ou a use antes. A arrumação nunca arquiva nem apaga nada, e o interruptor habitual retoma-a."
+      "autoPauseHint": "Desligado até alguém o ligar. Quando ninguém leu os resultados de uma rotina, ou pesquisou uma base de conhecimento, durante o seu limite, quem responde por ela é avisado e ela é pausada uma semana depois, a menos que alguém a mantenha ou a use antes. A arrumação nunca arquiva nem apaga nada, e o interruptor habitual retoma-a.",
+      "keyAutoRevokeHint": "Desligado até alguém o ligar. Uma chave revogada não pode ser restaurada. Manter impede isto; Lembrar mais tarde não."
     },
     "routineTrust": "Rotinas podem confiar no agente delas",
     "routineTrustDescription": "Se uma rotina pode usar futuras ferramentas e fontes do agente dela sem que o criador as revise novamente.",
@@ -12730,7 +12758,7 @@
       "mentioned": "{by} mencionou-o em {titled, select, yes {“{title}”} other {uma conversa}}.",
       "mcpServerDown": "O servidor MCP {server} parou de responder. Os agentes vinculados a ele são executados sem as ferramentas dele até que volte.",
       "mcpServerRecovered": "O servidor MCP {server} voltou a responder.",
-      "housekeepingPausePlanned": "{kind, select, routine {A arrumação vai pausar a rotina “{name}” em {day}: ninguém lê os resultados há {days, plural, one {# dia} other {# dias}}.} other {A arrumação vai pausar as sincronizações agendadas de “{name}” em {day}: ninguém a pesquisa há {days, plural, one {# dia} other {# dias}}.}}",
+      "housekeepingPausePlanned": "{kind, select, routine {A arrumação vai pausar a rotina “{name}” em {day}: ninguém lê os resultados há {days, plural, one {# dia} other {# dias}}. Manter impede isto; Lembrar mais tarde não.} other {A arrumação vai pausar as sincronizações agendadas de “{name}” em {day}: ninguém a pesquisa há {days, plural, one {# dia} other {# dias}}. Manter impede isto; Lembrar mais tarde não.}}",
       "housekeepingDigest": "Arrumação: {count, plural, one {# item} other {# itens}} para rever em {org}{priced, select, yes {, cerca de {saving} por mês} other {}}.",
       "housekeepingDigestOrg": "Arrumação: {count, plural, one {# item} other {# itens}} para ver em toda a organização {org}{priced, select, yes {, cerca de {saving} por mês} other {}}.",
       "verdict": {
@@ -12784,7 +12812,7 @@
       },
       "routineMovedWithAgent": "{moved, select, restored {{actor} restaurou o agent {agent}; {routine} voltou pausada.} other {{actor} arquivou o agent {agent}; {routine} foi arquivada junto.}}",
       "routineAccessExpanded": "{named, select, yes {{routine}} other {Sua rotina}} confia no agente dela e agora também acessa: {sources}",
-      "apiKeyRevocationWarning": "A sua chave de API “{key}” não é usada há {days, plural, one {# dia} other {# dias}} e será revogada a {date}. Mantenha-a se ainda for necessária.",
+      "apiKeyRevocationWarning": "A sua chave de API “{key}” não é usada há {days, plural, one {# dia} other {# dias}} e será revogada a {date}. Uma chave revogada não pode ser restaurada. Manter impede isto; Lembrar mais tarde não.",
       "apiKeyRevoked": "A sua chave de API “{key}” foi revogada após {days, plural, one {# dia} other {# dias}} sem uso."
     },
     "needsAttention": "Requer atenção",
@@ -30764,6 +30792,9 @@
       "cost": "{amount} gastos em 30 dias",
       "kept": "Mantido até {until}",
       "keptForever": "Mantido até alguém interromper",
+      "keptBy": "{reason}. Mantido por {name} em {date}.",
+      "keptByYou": "{reason}. Mantido por você em {date}.",
+      "keptOn": "{reason}. Mantido em {date}.",
       "revoke": "Parar de manter",
       "revoked": "Não é mais mantido",
       "neverSearched": "Ninguém a pesquisou desde {since}",
@@ -30796,7 +30827,8 @@
       "workflowRuns": "{count, plural, =0 {Nenhuma execução} one {# execução} other {# execuções}} em 30 dias",
       "lastStartedBy": "último início por: {trigger}",
       "uses": "{named, plural, =0 {{hidden, plural, one {Usa # agente ou tabela que você não pode ver} other {Usa # agentes ou tabelas que você não pode ver}}} other {Usa {names}{hidden, plural, =0 {} one { e mais # que você não pode ver} other { e mais # que você não pode ver}}}}",
-      "usesNothing": "Não usa nenhum agente nem tabela"
+      "usesNothing": "Não usa nenhum agente nem tabela",
+      "delegatedBy": "Agents que delegam a ele: <names></names>"
     },
     "banner": {
       "toReview": "{count, plural, one {# rotina} other {# rotinas}} para revisar desde {since}",
@@ -30817,7 +30849,7 @@
       "agentsAndModelsToReview": "{count, plural, one {# agent ou modelo} other {# agents e modelos}} para revisar desde {since}"
     },
     "autoPause": {
-      "planned": "A arrumação vai pausar isto em {date}.",
+      "planned": "A arrumação vai pausar isto em {date}. Manter impede isto; Lembrar mais tarde não.",
       "pauseNow": "Pausar agora",
       "pausedBy": "Pausado pela arrumação em {date}"
     }

@@ -1,5 +1,5 @@
 ---
-source_sha: "a1f4e2ea9627"
+source_sha: "9179bd327c4a"
 ---
 
 # Governance { #governance }
@@ -2732,6 +2732,7 @@ tylko do odczytu. Każdy rodzaj ma własną liczbę dni i można go wyłączyć.
 | Model, którego nic nie użyło | 30 dni | 7–730 |
 | Nieużywany klucz API | 90 dni | 7–730 |
 | Klucz API nieużyty od utworzenia | 30 dni | 7–730 |
+| Klucz w vaulcie, do którego nic się nie odwołuje od zapisania | 30 dni | 7–730 |
 | Unieważnij klucz API nieużywany tak długo (domyślnie wyłączone) | 90 dni | 30–365 |
 | W archiwum, zanim pojawi się podpowiedź usunięcia | 180 dni | 90–1095 |
 
@@ -2953,7 +2954,7 @@ nigdy nie widzi ani nie zachowuje innego klucza. Klucz, którym działa praca
 w kolejce albo w toku, nie jest proponowany, dopóki ta praca się nie skończy.
 
 **Usuń** klucz w vaulcie, do którego nic się nie odwołuje, gdy zapisano go
-ponad 30 dni temu. Użycie klucza nie jest nigdzie zapisywane, więc liczą się
+dawniej niż jego próg (domyślnie 30 dni). Użycie klucza nie jest nigdzie zapisywane, więc liczą się
 tylko odwołania: klucz wskazany przez spec agenta, opublikowaną wersję,
 workflow, połączenie, profil modelu, bazę wiedzy albo ustawienia organizacji
 nie jest proponowany, podobnie jak klucz, którego kiedykolwiek użył run,
@@ -2970,8 +2971,9 @@ kluczu prywatnym trafia tylko do jego właściciela. **Usuń** prosi o wpisanie
 nazwy klucza.
 
 Organizacja może też zlecić unieważnianie nieużywanych kluczy. Zasada jest
-domyślnie wyłączona; włącza się ją w tej samej karcie ustawień i wybiera od 30
-do 365 dni. Tydzień przed tym, jak klucz osiągnie ten wiek, osoba, która go
+domyślnie wyłączona; włącza się ją w **Ustawienia organizacji → Zabezpieczenia →
+Nieużywane klucze API**, z uprawnieniem `org:settings`, i wybiera od 30 do 365
+dni. Tydzień przed tym, jak klucz osiągnie ten wiek, osoba, która go
 wydała, dostaje powiadomienie **Nieużywane klucze API**, a klucz jest
 unieważniany dopiero, gdy to ostrzeżenie ma tydzień, także wtedy, gdy w chwili
 włączenia zasady był już po terminie.
@@ -2979,7 +2981,8 @@ włączenia zasady był już po terminie.
 Od ostrzeżenia klucz jest w **Klucze API →
 Do przejrzenia** niezależnie od progów podpowiedzi, więc osoba, która go
 wydała, może go zachować albo od razu unieważnić. Powiadomienie podaje, jak
-długo klucz nie był używany, i datę unieważnienia.
+długo klucz nie był używany, i datę unieważnienia. Unieważnionego klucza nie
+można przywrócić, a **Przypomnij później** nie zatrzymuje unieważnienia.
 
 Użycie po ostrzeżeniu, **Zachowaj** na
 kluczu, wyłączenie zasady albo dłuższy limit, który odsuwa unieważnienie o
@@ -3048,7 +3051,11 @@ zasób - twórcę rutyny albo właściciela bazy, dopóki może nim zarządzać,
 przeciwnym razie ownerów i adminów organizacji, którzy mogą - i planuje wstrzymanie tydzień
 później. Wiersz zasobu podaje, którego dnia. **Zostaw** odwołuje wstrzymanie;
 odwołują je też odczyt albo przeszukanie, ręczne wstrzymanie, archiwizacja lub
-usunięcie oraz wyłączenie polityki albo rodzaju podpowiedzi. Rutyna, która
+usunięcie oraz wyłączenie polityki albo rodzaju podpowiedzi. **Przypomnij
+później** tego nie robi: tylko ukrywa podpowiedź przed osobą, która to
+kliknęła.
+
+Rutyna, która
 czeka za podpowiedzią swojego agenta, nie jest wstrzymywana: archiwizacja
 agenta już ją wstrzymuje.
 
@@ -3069,8 +3076,8 @@ możesz coś zrobić: ich powody, liczby za nimi, kwotę, gdy kwoty są ci
 pokazywane, i link do listy, na której są. Samo wymienienie niczego nie
 zmienia.
 
-Na twoją prośbę archiwizuje agenta, rutynę, bazę wiedzy, skill,
-workflow albo serwer MCP, wstrzymuje rutynę, obserwację, zestaw ewaluacji albo
+Na twoją prośbę archiwizuje agenta, rutynę, obserwację, bazę wiedzy, skill,
+fork skilla, workflow albo serwer MCP, wyłącza bota kanału, wstrzymuje rutynę, obserwację, zestaw ewaluacji albo
 źródło synchronizacji, uruchamia coś rzadziej albo zapisuje Zostaw. Każda z
 tych akcji prosi o zgodę na osobnej karcie, nawet gdy pozwolono Architektowi
 wprowadzać zmiany bez pytania. Karta agenta wymienia, co jego archiwizacja
@@ -3085,21 +3092,31 @@ klienci AI dostają te same narzędzia ([MCP](mcp.md#agenticos-as-an-mcp-server)
 
 Karta **Porządki**, w pasie Needs attention dashboardu i dostępna dla każdego
 członka, liczy według rodzaju podpowiedzi dotyczące agentów, workflowów,
-routine'ów, obserwacji, baz wiedzy, skilli, forków, serwerów MCP, botów kanałów, suit ewaluacji i modeli, które możesz zobaczyć, z miesięczną kwotą,
+routine'ów, obserwacji, baz wiedzy, skilli, forków, serwerów MCP, botów kanałów, kluczy API, kluczy vaulta, suit ewaluacji i modeli, które możesz zobaczyć, z miesięczną kwotą,
 jaką by oszczędziły, gdy kwoty są dla Ciebie widoczne. Wymienia trzy, którymi
 warto zająć się najpierw: jedną na zasób, największą oszczędność najpierw, a
 najstarszą, gdy kwoty są ukryte lub równe.
 
-Każdy wiersz oferuje **Zachowaj…** i **Przypomnij
-później**, **Archiwizuj** przy agencie, którego nikt nie używa - z tym samym
-potwierdzeniem co na stronie Agenci - i **Otwórz** przy pozostałych. **Otwórz**
-przy agencie na drogim modelu prowadzi do jego panelu Model. Gdy nie ma
+Każdy wiersz oferuje **Zachowaj…** i **Przypomnij później**, a tam, gdzie
+podpowiedź ma działanie, które da się cofnąć, także to działanie, z tym samym
+potwierdzeniem co na stronie zasobu:
+
+- **Archiwizuj** agenta, workflow, bazę wiedzy, skill, fork albo serwer MCP,
+  których nikt nie używa.
+- **Wstrzymaj** albo **Archiwizuj** routine lub obserwację, których wyników nikt
+  nie czyta.
+- **Dezaktywuj** bota kanału, do którego nikt nie pisze.
+- **Wstrzymaj** suitę ewaluacji, której wyniki się nie zmieniają.
+
+**Otwórz** prowadzi do zasobu, gdzie decyduje się o usunięciu, unieważnieniu
+klucza oraz zmianie harmonogramu lub modelu. **Otwórz** przy agencie na drogim
+modelu prowadzi do jego panelu Model. Gdy nie ma
 nic do przejrzenia, karta nie zajmuje miejsca na stronie; **Customize** i
 katalog nadal ją pokazują.
 
 Pierwsza podpowiedź, która do Ciebie trafi, ma jednozdaniowe wyjaśnienie.
-**Rozumiem** ukrywa je na dobre - dla Ciebie w tej organizacji, na każdym
-urządzeniu.
+Widać je tylko podczas tej wizyty, a **Rozumiem** ukrywa je od razu; tak czy
+inaczej nie wraca do Ciebie w tej organizacji, na żadnym urządzeniu.
 
 ### Cotygodniowe podsumowanie { #housekeeping-digest }
 
@@ -3114,13 +3131,13 @@ filtra **Do przejrzenia** na swojej karcie. Pomija to, dla czego wybrał
 Właściciele i administratorzy dostają też część organizacji: podpowiedzi według
 rodzaju w całej organizacji, łączną możliwą oszczędność i liczbę decyzji
 Zachowaj, które kończą się w ciągu siedmiu dni. Osobiste podpowiedzi, jak
-obserwacja innego członka, są tam liczone, ale nie nazwane. Członek, który nie
-ma nic do przejrzenia, nie dostaje podsumowania. Właściciel lub administrator
+obserwacja innego członka, są tam pominięte: przejrzeć je może tylko ten
+członek. Członek, który nie ma nic do przejrzenia, nie dostaje podsumowania. Właściciel lub administrator
 dostaje je, gdy część organizacji coś zawiera.
 
 Członek dostaje jedno podsumowanie tygodniowo z każdej organizacji, do której
-należy. E-mail jest po angielsku; wiersz w skrzynce jest w języku członka. Każdy
-kanał wyłączysz w **Ustawienia → Powiadomienia → Cotygodniowe podsumowanie
+należy, e-mailem i w skrzynce, w obu przypadkach w języku wybranym dla konsoli.
+Każdy kanał wyłączysz w **Ustawienia → Powiadomienia → Cotygodniowe podsumowanie
 porządków**.
 
 ## Czego nic z tego nie obejmuje { #what-none-of-this-covers }

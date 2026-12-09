@@ -53,6 +53,13 @@ vi.mock("@/hooks", () => ({
     servers: [{ key: "github", name: "GitHub", icon: "github", url: null }],
   }),
 }));
+vi.mock("@/components/housekeeping", () => ({
+  UsageCard: ({ resourceType, resourceId }: { resourceType: string; resourceId: string }) => (
+    <p>
+      usage of {resourceType} {resourceId}
+    </p>
+  ),
+}));
 vi.mock("next/navigation", () => ({
   usePathname: () => state.path,
   useRouter: () => ({ push: state.push }),
@@ -162,6 +169,15 @@ describe("WatchDialog", () => {
       }),
     );
   });
+  it("shows how a watch is used when it is opened, and nothing of the kind for a new one", () => {
+    const { unmount } = render(<WatchDialog open onOpenChange={vi.fn()} watch={watch()} />);
+    expect(screen.getByText(`usage of watch ${watch().id}`)).toBeInTheDocument();
+    unmount();
+
+    render(<WatchDialog open onOpenChange={vi.fn()} connectionId="c-gh" />);
+    expect(screen.queryByText(/usage of/)).toBeNull();
+  });
+
   it("requires an explicit agent in the global creation flow", async () => {
     render(<WatchDialog open onOpenChange={vi.fn()} connectionId="c-gh" />);
     await userEvent.click(screen.getByRole("combobox", { name: "What to look for" }));

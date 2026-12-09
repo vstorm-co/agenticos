@@ -16,6 +16,8 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.agents.spec import AgentSpec
+from app.core.exceptions import NotFoundError
+from app.core.permissions import Perm
 from app.db.models.agent import Agent, AgentStatus, AgentVersion
 from app.db.models.agent_environment import AgentEnvironment, AgentEnvironmentConnection
 from app.db.models.agent_trigger import AgentTrigger
@@ -27,6 +29,7 @@ from app.db.models.resource_last_use import ResourceLastUse
 from app.db.models.watch import Watch
 from app.db.models.workflow import Workflow, WorkflowVersion
 from app.schemas.housekeeping import HousekeepingSettingsUpdate
+from app.services.agent_registry import AgentRegistryService
 from app.services.housekeeping import HousekeepingService
 from tests.integration.test_housekeeping import NOW, Tenant, _days_ago
 
@@ -443,3 +446,34 @@ class TestUsage:
         assert usage.mcp is not None
         assert (usage.mcp.checks_per_day, usage.mcp.outage_alerts_30d) == (96, 1)
         assert (usage.mcp.routines, usage.mcp.watches, usage.mcp.workflows) == (0, 0, 1)
+
+
+class TestArchivedConnectionsOfAnAgent:
+    async def test_a_reader_without_mcp_manage_learns_only_the_agents_archived_connections(
+        self, db: AsyncSession, tenant: Tenant
+    ) -> None:
+        member = await tenant.person("member")
+        assert not member.has(Perm.MCP_MANAGE)
+        other = await Tenant(db).setup()
+        live = await _server(db, tenant)
+        first = await _server(db, tenant, archived_days=3)
+        theirs = await _server(db, other, archived_days=3)
+        second = await _server(db, tenant, archived_days=1)
+        await _server(db, tenant, archived_days=1)
+        agent = await tenant.agent(owner=member)
+        agent.draft_spec = AgentSpec(name="Support").model_dump(mode="json") | {
+            "mcp_servers": [
+                {"account": "organization", "connection_id": str(server.id)}
+                for server in (live, first, theirs, second)
+            ]
+        }
+        await db.flush()
+
+        archived = await AgentRegistryService(db).archived_connections(member, agent.id)
+
+        assert [(row.id, row.name) for row in archived] == [
+            (first.id, first.name),
+            (second.id, second.name),
+        ]
+        with pytest.raises(NotFoundError):
+            await AgentRegistryService(db).archived_connections(other.owner, agent.id)

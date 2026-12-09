@@ -1,5 +1,5 @@
 ---
-source_sha: "d22535d61e11"
+source_sha: "4fd7b3a8633c"
 ---
 
 # Glossar { #glossary }
@@ -80,6 +80,10 @@ nicht bricht.
 | Schutzregeln | Prüfungen, die schwärzen oder blockieren, was durch einen Run fließt | `guardrails` |
 | Vault | Wo Schlüssel und Tokens liegen, versiegelt und nie wieder angezeigt | `secret` |
 | Evaluierungshelfer | Im Code definierte Bewertungs-, Generierungs- und Verbesserungsprozesse mit Dataset-Konfiguration | `scoring.judge`, `helper_settings` |
+| Aufräumen | Der nächtliche Blick auf das, was niemand mehr nutzt: schlägt Archivieren vor oder Löschen, was lange archiviert ist; über jeden Vorschlag entscheidet ein Mensch | `/housekeeping` |
+| Zu prüfen | Der Filter jeder Liste, der zeigt, was das Aufräumen vorschlägt | `?show=review` |
+| Behalten | Ein Vermerk, dass eine Ressource gebraucht wird, sodass das Aufräumen sie nicht vorschlägt, solange er gilt | `housekeeping_keep` |
+| Später erinnern | Blendet einen Vorschlag nur für Sie aus, für eine Woche oder einen Monat | `snoozed_until` |
 
 ## Wie getestet wird { #how-it-is-tested }
 

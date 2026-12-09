@@ -128,6 +128,7 @@ export default defineConfig({
         "src/components/dashboard/widgets/knowledge-gaps.tsx",
         "src/components/dashboard/widgets/needs-attention.tsx",
         "src/components/dashboard/widgets/housekeeping.tsx",
+        "src/components/dashboard/widgets/housekeeping-row-actions.tsx",
         "src/components/dashboard/widgets/improvements-waiting.tsx",
         "src/components/knowledge-gaps/**/*.tsx",
         "src/components/dashboard/widgets/voice-minutes.tsx",

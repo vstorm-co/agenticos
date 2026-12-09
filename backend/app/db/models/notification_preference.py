@@ -53,7 +53,8 @@ class NotificationChannelPreference(Base, TimestampMixin):
             "'capability_requested', 'suggestion', 'finding', 'improvement_finished', "
             "'eval_suite_reevaluated', 'eval_run_finished', 'case_generation_finished', "
             "'workflow_log_alert', 'mentioned', 'channel_binding_requested', 'channel_binding_decided', "
-            "'api_key_revocation', 'housekeeping_pause_planned', 'housekeeping_digest')",
+            "'api_key_revocation', 'housekeeping_pause_planned', 'housekeeping_digest', "
+            "'routine_moved_with_agent')",
             name="ck_notification_preferences_event_type",
         ),
         CheckConstraint(

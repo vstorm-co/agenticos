@@ -67,3 +67,16 @@ export function restoreMcpConnection(
 export async function deleteArchivedMcpConnection(scope: McpArchiveScope, id: string) {
   await apiClient.delete(`${root(scope)}/${id}`);
 }
+
+/** An archived organization connection an agent's draft binds; readable without `mcp:manage`. */
+export interface AgentArchivedConnection {
+  id: string;
+  name: string;
+  archived_at: string;
+}
+
+export async function listAgentArchivedConnections(
+  agentId: string,
+): Promise<AgentArchivedConnection[]> {
+  return apiClient.get<AgentArchivedConnection[]>(`/agents/${agentId}/archived-connections`);
+}

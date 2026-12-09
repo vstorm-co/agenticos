@@ -204,6 +204,10 @@ the card below count other members' watches without naming them.
 While it is archived, no routine, channel binding, embed or eval suite can be
 created for it or turned on; restore it first.
 
+An agent other agents delegate to fails their runs while it is archived. The
+confirmation and the agent's Usage card name those agents, each a link to it;
+one whose configuration you cannot read is counted, never named.
+
 Its planned tasks are cancelled rather than paused, since the agent would refuse
 them: the confirmation counts them, each task shows **Cancelled**, and restoring
 the agent does not schedule them again. The card below lists them, each with a

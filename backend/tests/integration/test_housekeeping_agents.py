@@ -15,7 +15,7 @@ import pytest
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.db.models.agent import Agent, AgentKind, AgentStatus
+from app.db.models.agent import Agent, AgentKind, AgentStatus, AgentVersion
 from app.db.models.agent_run import AgentRun, RunSurface
 from app.db.models.housekeeping import HousekeepingFinding
 from app.db.models.organization_assistant import OrganizationAssistant
@@ -253,6 +253,21 @@ class TestDependants:
             ("watch", watch.id),
             ("workflow", calling.id),
         ]
+
+    async def test_an_agents_usage_names_the_agents_that_delegate_to_it(
+        self, db: AsyncSession, tenant: Tenant
+    ) -> None:
+        agent = await _published(tenant)
+        lead = await _published(tenant)
+        version = await db.get(AgentVersion, lead.current_version_id)
+        assert version is not None
+        pin = {"agent_id": str(agent.id), "agent_version_id": str(agent.current_version_id)}
+        version.spec = {"name": lead.name, "subagents": [pin]}
+        await db.flush()
+
+        usage = await HousekeepingService(db).usage(tenant.owner, "agent", agent.id)
+
+        assert [(d.resource_type, d.resource_id) for d in usage.dependants] == [("agent", lead.id)]
 
     async def test_a_workflow_the_caller_may_not_view_is_counted_never_named(
         self, db: AsyncSession, tenant: Tenant

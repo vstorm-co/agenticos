@@ -5,6 +5,7 @@ import { useConsoleRouter as useRouter } from "@/hooks/use-console-router";
 import { Archive, Bot, FileText, History } from "lucide-react";
 import { useTranslations } from "next-intl";
 
+import { ArchivedForks } from "@/components/skills/archived-forks";
 import { ArchiveSkillDialog } from "@/components/skills/archive-skill-dialog";
 import { DeleteSkillDialog } from "@/components/skills/delete-skill-dialog";
 import { EditSkillDialog } from "@/components/skills/edit-skill-dialog";
@@ -189,6 +190,7 @@ export function SkillDetails({ id }: { id: string }) {
             shown={shown}
             onShow={(next) => setShowParam(next === "all" ? null : next)}
           />
+          <ArchivedForks skillId={id} canRestore={editable} />
           <SkillTestQuestions skillId={id} canCreate={editable && can(Perm.datasetsEdit)} />
           {skill.can_edit === true && <UsageCard resourceType="skill" resourceId={id} />}
           {can(Perm.runsView) && <SkillUsageCard skillId={id} />}

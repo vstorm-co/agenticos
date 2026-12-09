@@ -19,6 +19,7 @@ from app.core.permissions import AuthContext, OrgRoleName, Perm
 from app.db.models.agent import Agent, AgentVersion
 from app.db.models.agent_archive_stop import AgentArchiveStop
 from app.db.models.agent_embed import AgentEmbed
+from app.db.models.agent_environment import AgentEnvironment
 from app.db.models.agent_exposure import AgentExposure
 from app.db.models.agent_trigger import AgentTrigger
 from app.db.models.channel_bot import ChannelBot
@@ -214,6 +215,7 @@ class TestArchiving:
         recipients = {row.recipient_user_id for row in told}
         assert recipients == {member.id}
         assert all(row.render_context["wording"] == "routine_moved_with_agent" for row in told)
+        assert {row.event_type for row in told} == {"routine_moved_with_agent"}
         assert {row.render_context["routine_kind"] for row in told} == {"trigger", "watch"}
 
     async def test_a_refused_archive_turns_nothing_off(self, db: AsyncSession):
@@ -825,3 +827,92 @@ class TestPlannedTasks:
         monkeypatch.setattr(task_repo, "record", read)
         assert (await TaskService(db).get(ctx, task.id)).status == "planned"
         assert trigger.is_active and await _stops(db, agent) == set()
+
+
+async def _delegating(
+    db: AsyncSession, org: Organization, owner: User, delegate: Agent, name: str, **fields: object
+) -> Agent:
+    pin = {"agent_id": str(delegate.id), "agent_version_id": str(delegate.current_version_id)}
+    spec = {"name": name, "subagents": [pin]}
+    caller = Agent(
+        organization_id=org.id,
+        name=name,
+        owner_user_id=owner.id,
+        created_by_user_id=owner.id,
+        slug=f"d-{uuid.uuid4().hex[:8]}",
+        draft_spec=spec,
+        **fields,
+    )
+    db.add(caller)
+    await db.flush()
+    version = AgentVersion(agent_id=caller.id, organization_id=org.id, version=1, spec=spec)
+    db.add(version)
+    await db.flush()
+    caller.current_version_id = version.id
+    await db.flush()
+    return caller
+
+
+def _environment(org: Organization, agent: Agent, version_id: uuid.UUID | None) -> AgentEnvironment:
+    assert version_id is not None
+    return AgentEnvironment(
+        organization_id=org.id, agent_id=agent.id, name="production", version_id=version_id
+    )
+
+
+class TestDelegatingAgents:
+    async def test_the_preview_names_the_live_agents_that_delegate_to_it(self, db: AsyncSession):
+        org, owner, _member, agent = await _world(db)
+        lead = await _delegating(db, org, owner, agent, "Lead", status="published")
+        await _delegating(db, org, owner, agent, "Retired", status="archived")
+
+        impact = await AgentArchiveService(db).impact(_ctx(org, owner), agent.id)
+
+        assert [(item.id, item.name) for item in impact.delegators] == [(lead.id, "Lead")]
+        assert impact.hidden_delegators == 0
+
+    async def test_an_environment_still_pinned_to_a_delegating_version_names_its_agent(
+        self, db: AsyncSession
+    ):
+        org, owner, _member, agent = await _world(db)
+        both = await _delegating(db, org, owner, agent, "Both", status="published")
+        db.add(_environment(org, both, both.current_version_id))
+        moved_on = await _delegating(db, org, owner, agent, "Moved on", status="published")
+        delegating_version = moved_on.current_version_id
+        newer = AgentVersion(
+            agent_id=moved_on.id, organization_id=org.id, version=2, spec={"name": "Moved on"}
+        )
+        db.add(newer)
+        await db.flush()
+        moved_on.current_version_id = newer.id
+        db.add(_environment(org, moved_on, delegating_version))
+        await db.flush()
+
+        impact = await AgentArchiveService(db).impact(_ctx(org, owner), agent.id)
+
+        assert [item.name for item in impact.delegators] == ["Both", "Moved on"]
+
+    async def test_a_delegating_agent_the_reader_may_not_configure_is_only_counted(
+        self, db: AsyncSession
+    ):
+        org, owner, member, agent = await _world(db)
+        await _grant_edit(db, org, member, agent)
+        await _delegating(db, org, owner, agent, "Private lead", visibility="private")
+
+        impact = await AgentArchiveService(db).impact(
+            _ctx(org, member, OrgRoleName.MEMBER), agent.id
+        )
+
+        assert impact.delegators == [] and impact.hidden_delegators == 1
+        assert "Private lead" not in impact.model_dump_json()
+
+    async def test_a_key_that_may_only_edit_counts_the_delegating_agents(self, db: AsyncSession):
+        org, owner, member, agent = await _world(db)
+        await _delegating(db, org, owner, agent, "Lead", status="published")
+        key = replace(
+            _ctx(org, member), api_key_id=uuid.uuid4(), key_scopes=frozenset({Perm.AGENTS_EDIT})
+        )
+
+        impact = await AgentArchiveService(db).impact(key, agent.id)
+
+        assert impact.delegators == [] and impact.hidden_delegators == 1

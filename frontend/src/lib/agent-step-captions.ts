@@ -71,6 +71,9 @@ const PLATFORM_APPROVAL_SUMMARIES: Partial<Record<string, ApprovalSummary>> = {
     needs: ["name", "bound"],
   },
   agenticos_archive_workflow: { key: "approveArchiveWorkflow", needs: ["workflow"] },
+  agenticos_archive_skill_fork: { key: "approveArchiveSkillFork", needs: ["fork", "skill"] },
+  agenticos_deactivate_channel_bot: { key: "approveDeactivateChannelBot", needs: ["bot"] },
+  agenticos_archive_watch: { key: "approveArchiveWatch", needs: ["watch"] },
   agenticos_update_knowledge_source: {
     key: "approveUpdateKnowledgeSource",
     needs: ["source", "base"],

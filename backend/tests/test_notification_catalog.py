@@ -37,6 +37,7 @@ class TestContentGate:
             NotificationEventType.BUDGET_EXCEEDED,
             NotificationEventType.RUN_COMPLETED,
             NotificationEventType.RUN_FAILED,
+            NotificationEventType.ROUTINE_MOVED_WITH_AGENT,
         ):
             assert event_type not in CONTENT_GATE
             assert content_gate_for(event_type) is ContentGate.NONE

@@ -517,6 +517,14 @@ class AgentCreate(AudienceChoice):
         return normalize_labels_strict(v)
 
 
+class ArchivedConnectionRef(BaseSchema):
+    """An archived organization MCP connection an agent's draft still binds."""
+
+    id: UUID
+    name: str
+    archived_at: datetime
+
+
 class AgentDraftRevision(BaseSchema):
     """The current draft token, available to callers authorized to edit it."""
 

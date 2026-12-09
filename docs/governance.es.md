@@ -1,5 +1,5 @@
 ---
-source_sha: "a1f4e2ea9627"
+source_sha: "9179bd327c4a"
 ---
 
 # Governance { #governance }
@@ -2753,6 +2753,7 @@ desactivar.
 | Modelo que nada ha usado | 30 días | 7–730 |
 | Clave de API sin uso | 90 días | 7–730 |
 | Clave de API nunca usada desde su creación | 30 días | 7–730 |
+| Clave del vault a la que nada hace referencia desde que se guardó | 30 días | 7–730 |
 | Revocar una clave de API sin uso durante este tiempo (desactivado por defecto) | 90 días | 30–365 |
 | Archivado, antes de sugerir borrarlo | 180 días | 90–1095 |
 
@@ -2983,7 +2984,7 @@ de API nunca ve ni conserva otra clave. Una clave con la que actúa trabajo en
 cola o en curso no se sugiere hasta que ese trabajo termina.
 
 **Eliminar** una clave del vault a la que nada hace referencia, una vez
-guardada hace 30 días. No se registra cuándo se usa una clave, así que solo
+guardada hace más tiempo que su umbral (30 días por defecto). No se registra cuándo se usa una clave, así que solo
 cuentan las referencias: nunca se sugiere una clave que nombra un spec de
 agente, una versión publicada, un workflow, una conexión, un perfil de modelo,
 una base de conocimiento o la configuración de la organización, ni una que
@@ -3000,8 +3001,8 @@ puede editarlas, y la sugerencia sobre una clave privada va solo a su
 propietario. **Eliminar** pide el nombre de la clave.
 
 Una organización también puede hacer que se revoquen las claves sin uso. La
-política está desactivada por defecto; actívala en la misma tarjeta de
-configuración y elige de 30 a 365 días. Una semana antes de que una clave
+política está desactivada por defecto; actívala en **Organization settings →
+Security → Unused API keys**, con `org:settings`, y elige de 30 a 365 días. Una semana antes de que una clave
 alcance esa edad, quien la emitió recibe la notificación **Claves de API sin
 uso**, y la clave solo se revoca cuando ese aviso tiene una semana, aunque ya
 hubiera superado el límite al activar la política.
@@ -3010,7 +3011,8 @@ Desde el aviso, la clave
 está en **Claves de API → Por revisar** sean cuales sean los umbrales de las
 sugerencias, así que quien la emitió puede conservarla o revocarla en el acto.
 La notificación dice cuánto tiempo lleva la clave sin usarse y la fecha de la
-revocación.
+revocación. Una clave revocada no se puede restaurar, y **Recordar más tarde**
+no detiene la revocación.
 
 Un uso después del aviso,
 **Conservar** en la clave, desactivar la política o un límite más largo que
@@ -3080,7 +3082,10 @@ recurso - quien creó la rutina o quien es dueño de la base mientras aún pueda
 gestionarlo, y si no, los owners y admins de la organización que puedan - y programa la pausa
 para una semana después. La fila del recurso dice qué día. **Conservar** cancela
 la pausa; también la cancelan una lectura o una consulta, pausar, archivar o
-borrar a mano, y desactivar la política o el tipo de sugerencia. Una rutina que
+borrar a mano, y desactivar la política o el tipo de sugerencia. **Recordar más
+tarde** no: solo oculta la sugerencia a quien hizo clic.
+
+Una rutina que
 espera detrás de la sugerencia de su agente no se pausa: archivar el agente ya
 la pausa.
 
@@ -3099,8 +3104,9 @@ Pregunta al Architect qué se puede limpiar y lista las sugerencias sobre las qu
 puedes actuar: sus motivos, las cifras detrás de ellas, un importe cuando se te
 muestran importes y un enlace a la lista que las tiene. Listar no cambia nada.
 
-A petición tuya archiva un agent, una rutina, una base de conocimiento, una
-skill, un workflow o un servidor MCP, pausa una rutina, una vigilancia, una
+A petición tuya archiva un agent, una rutina, una vigilancia, una base de
+conocimiento, una skill, un fork de una skill, un workflow o un servidor MCP,
+desactiva un bot de canal, pausa una rutina, una vigilancia, una
 suite de evaluación o una fuente de sincronización, hace que algo se ejecute
 con menos frecuencia o registra un Conservar. Cada una de estas acciones pide
 tu aprobación en su propia tarjeta, incluso donde permitiste al Architect hacer
@@ -3118,19 +3124,29 @@ recurso. Los clientes de IA conectados reciben las mismas herramientas
 La tarjeta **Housekeeping**, en la banda Needs attention del dashboard y
 disponible para todo miembro, cuenta por tipo las sugerencias sobre agents,
 workflows, rutinas, vigilancias, bases de conocimiento, skills, forks,
-servidores MCP, bots de canal, suites de evaluación y modelos que puede ver, con el
+servidores MCP, bots de canal, claves de API, claves del vault, suites de evaluación y modelos que puede ver, con el
 importe mensual que ahorrarían cuando se le muestran importes. Lista las tres
 que conviene atender primero: una por recurso, el mayor ahorro primero y la más
 antigua donde los importes están ocultos o empatan.
 
-Cada fila ofrece **Keep it** y **Remind me
-later**, **Archive** en un agent que nadie usa - con la misma confirmación que
-la página Agents - y **Open** en el resto. **Open** en un agent en un modelo
-caro lleva a su panel Model. Sin nada que revisar, la tarjeta no
+Cada fila ofrece **Keep it** y **Remind me later** y, donde la sugerencia tiene
+una acción que se puede deshacer, esa acción, con la misma confirmación que la
+página del recurso:
+
+- **Archive** para un agent, workflow, base de conocimiento, skill, fork o
+  servidor MCP que nadie usa.
+- **Pause** o **Archive** para una rutina o vigilancia cuyos resultados nadie lee.
+- **Deactivate** para un bot de canal al que nadie escribe.
+- **Pause** para una suite de evaluación cuyos resultados nunca cambian.
+
+**Open** lleva al recurso, donde se decide eliminar, revocar una clave
+y cambiar un horario o un modelo. **Open** en un agent en un modelo caro lleva a
+su panel Model. Sin nada que revisar, la tarjeta no
 ocupa espacio en la página; **Customize** y el catálogo la siguen mostrando.
 
-La primera sugerencia que le llega trae una explicación de una línea. **Got
-it** la oculta para siempre, para usted en esta organización, en cualquier
+La primera sugerencia que le llega trae una explicación de una línea. Se
+muestra solo durante esa visita, y **Got it** la oculta al momento; en
+cualquier caso no vuelve para usted en esta organización, en ningún
 dispositivo.
 
 ### Resumen semanal { #housekeeping-digest }
@@ -3146,13 +3162,13 @@ fuera.
 Los propietarios y administradores reciben también la parte de la organización:
 sugerencias por tipo en toda la organización, el ahorro total posible y cuántos
 Keep terminan en los próximos siete días. Las sugerencias personales, como la
-vigilancia de otro miembro, se cuentan allí pero no se nombran. Un miembro sin
-nada que revisar no recibe resumen. Un propietario o administrador lo recibe
-cuando la parte de la organización tiene algo.
+vigilancia de otro miembro, quedan fuera: solo ese miembro puede revisarlas. Un
+miembro sin nada que revisar no recibe resumen. Un propietario o administrador
+lo recibe cuando la parte de la organización tiene algo.
 
 Un miembro recibe un resumen por semana de cada organización a la que
-pertenece. El correo está en inglés; la fila del buzón, en el idioma del
-miembro. Desactive cualquiera de los dos canales en **Settings → Notifications
+pertenece, por correo y en el buzón, ambos en el idioma que eligió para la
+consola. Desactive cualquiera de los dos canales en **Settings → Notifications
 → Weekly housekeeping digest**.
 
 ## Lo que nada de esto cubre { #what-none-of-this-covers }

@@ -192,6 +192,7 @@ it("restores an archived organization connection or unbinds only that connection
         spec={connectionSpec}
         collections={[]}
         connections={connections}
+        canRestoreConnections
         onUnbind={onUnbind}
         canUnbind
       />
@@ -230,6 +231,7 @@ it("keeps the restore of an archived connection for an editor who cannot unbind"
       spec={connectionSpec}
       collections={[]}
       connections={[{ id: "c-old", name: "Old ledger", archived_at: "2026-11-30T00:00:00Z" }]}
+      canRestoreConnections
       onUnbind={vi.fn()}
       canUnbind={false}
     />,
@@ -237,4 +239,105 @@ it("keeps the restore of an archived connection for an editor who cannot unbind"
 
   expect(screen.getByRole("button", { name: "Restore" })).toBeVisible();
   expect(screen.queryByRole("button", { name: "Unbind" })).toBeNull();
+});
+
+it("tells a reader without mcp:manage about an archived connection, with no Restore", async () => {
+  const onUnbind = vi.fn();
+  const connectionSpec = {
+    collection_ids: [],
+    skill_ids: [],
+    mcp_servers: [{ account: "organization", connection_id: "c-old" }],
+  } as unknown as AgentSpec;
+  render(
+    <ArchivedReferences
+      spec={connectionSpec}
+      collections={[]}
+      connections={[{ id: "c-old", name: "Old ledger", archived_at: "2026-11-30T00:00:00Z" }]}
+      onUnbind={onUnbind}
+      canUnbind
+    />,
+  );
+
+  expect(
+    screen.getByText("MCP connection »Old ledger« is archived — the agent doesn't use its tools"),
+  ).toBeVisible();
+  expect(screen.queryByRole("button", { name: "Restore" })).toBeNull();
+  await userEvent.click(screen.getByRole("button", { name: "Unbind" }));
+  expect(onUnbind).toHaveBeenCalledWith({ mcp_servers: [] });
+});
+
+it("names what an inline specialist binds and unbinds it from that specialist alone", async () => {
+  const onUnbind = vi.fn();
+  const researcher = {
+    name: "researcher",
+    collection_ids: ["kb-old"],
+    skill_ids: ["sk-old"],
+    skill_bindings: [{ skill_id: "sk-old", state: "main" }],
+  };
+  const writer = {
+    name: "writer",
+    collection_ids: ["kb-live"],
+    skill_ids: [],
+    skill_bindings: [{ skill_id: "sk-live", state: "main" }],
+  };
+  const delegation = {
+    id: "subagents",
+    config: { mode: "sync", inline: [researcher, writer] },
+    approval: "never",
+  };
+  const specialistSpec = {
+    collection_ids: [],
+    skill_ids: [],
+    skill_bindings: [],
+    mcp_servers: [],
+    capabilities: [delegation],
+  } as unknown as AgentSpec;
+  const skills = [{ id: "sk-old", name: "Old tone", archived_at: "2026-11-30T00:00:00Z" }];
+  render(
+    <>
+      <ArchivedReferences
+        spec={specialistSpec}
+        collections={[live, old]}
+        skills={skills}
+        onUnbind={onUnbind}
+        canUnbind
+      />
+      <ArchivedBindingsNote spec={specialistSpec} collections={[live, old]} skills={skills} />
+    </>,
+  );
+
+  expect(
+    screen.getByText("The archived skill Old tone stays bound, and the agent will not load it."),
+  ).toBeVisible();
+  const [unbindBase, unbindSkill] = screen.getAllByRole("button", { name: "Unbind" }) as [
+    HTMLElement,
+    HTMLElement,
+  ];
+  await userEvent.click(unbindBase);
+  expect(onUnbind).toHaveBeenLastCalledWith({
+    collection_ids: [],
+    capabilities: [
+      {
+        ...delegation,
+        config: {
+          mode: "sync",
+          inline: [{ ...researcher, collection_ids: [] }, writer],
+        },
+      },
+    ],
+  });
+  await userEvent.click(unbindSkill);
+  expect(onUnbind).toHaveBeenLastCalledWith({
+    skill_ids: [],
+    skill_bindings: [],
+    capabilities: [
+      {
+        ...delegation,
+        config: {
+          mode: "sync",
+          inline: [{ ...researcher, skill_ids: [], skill_bindings: [] }, writer],
+        },
+      },
+    ],
+  });
 });
