@@ -1,0 +1,153 @@
+"""A record's history as the record page reads it, and restoring an earlier revision (#3900).
+
+A restore is an ordinary update: it names the revision the caller read, goes through
+the same checks and quotas, and writes a new revision in the restorer's name. The
+values it sends are the record's present ones with every later change undone, which
+the history can rebuild only while it holds each of those changes: once retention
+has removed one, the revisions before it cannot be restored.
+"""
+
+from typing import Any
+from uuid import UUID
+
+from pydantic import ValidationError
+
+from app.core.exceptions import BadRequestError, NotFoundError
+from app.core.permissions import AuthContext, Perm
+from app.db.models.virtual_table import VirtualTable, VirtualTableRecord
+from app.repositories import table_home as table_home_repo
+from app.repositories import virtual_table as virtual_table_repo
+from app.schemas.virtual_table import (
+    RecordRestore,
+    RecordRevisionList,
+    RecordRevisionRead,
+    RecordSource,
+    RecordUpdate,
+)
+from app.services.virtual_tables.records import RecordOperations, RecordWrite
+from app.services.virtual_tables.types import COMPUTED_TYPES
+
+MAX_REVISION_PAGE = 100
+
+
+def _stored_source(stored: dict[str, Any] | None) -> RecordSource | None:
+    if stored is None:
+        return None
+    try:
+        return RecordSource.model_validate(stored)
+    except ValidationError:
+        return None
+
+
+class RevisionOperations(RecordOperations):
+    """Read a record's changes and put an earlier revision back."""
+
+    async def _record(
+        self, ctx: AuthContext, table: VirtualTable, record_id: UUID
+    ) -> VirtualTableRecord:
+        record = await virtual_table_repo.get_record(
+            self.db, record_id, table_id=table.id, organization_id=ctx.organization_id
+        )
+        if record is None:
+            raise NotFoundError(message="Record not found", details={"record_id": record_id})
+        return record
+
+    async def list_revisions(
+        self, ctx: AuthContext, table_id: UUID, record_id: UUID, *, skip: int = 0, limit: int = 50
+    ) -> RecordRevisionList:
+        """The record's changes, newest first, each with who or what made it."""
+        table = await self._load_table(ctx, table_id, Perm.TABLES_VIEW)
+        await self._record(ctx, table, record_id)
+        rows = await virtual_table_repo.record_history(
+            self.db,
+            organization_id=ctx.organization_id,
+            table_id=table.id,
+            record_id=record_id,
+            skip=skip,
+            limit=min(limit, MAX_REVISION_PAGE) + 1,
+        )
+        page = rows[: min(limit, MAX_REVISION_PAGE)]
+        unnamed = {
+            row.actor_user_id
+            for row in page
+            if _stored_source(row.source) is None and row.actor_user_id is not None
+        }
+        names = await table_home_repo.owner_names(self.db, user_ids=list(unnamed))
+        items = []
+        for row in page:
+            actor = _stored_source(row.source)
+            member = row.actor_user_id
+            if actor is None and member is not None and member in names:
+                actor = RecordSource(kind="user", id=member, name=names[member])
+            items.append(
+                RecordRevisionRead(
+                    revision=row.revision,
+                    operation="create" if row.operation == "create" else "update",
+                    at=row.created_at,
+                    actor=actor,
+                    before=row.before or {},
+                    after=row.after or {},
+                )
+            )
+        return RecordRevisionList(items=items, has_more=len(rows) > len(page))
+
+    async def restore_revision(
+        self,
+        ctx: AuthContext,
+        table_id: UUID,
+        record_id: UUID,
+        revision: int,
+        data: RecordRestore,
+    ) -> RecordWrite:
+        """Put the record's cells back as they were at `revision`, as a new revision.
+
+        Only live columns that hold data are restored: a computed or archived column
+        keeps what it has now.
+
+        Raises:
+            RevisionConflictError: The record moved past `expected_revision`.
+            BadRequestError: `revision` is not an earlier one, or the history no longer
+                holds every change since it.
+        """
+        table = await self._load_table(ctx, table_id, Perm.TABLES_EDIT)
+        record = await self._record(ctx, table, record_id)
+        self._check_revision(record, data.expected_revision)
+        if revision >= record.revision:
+            raise BadRequestError(
+                message="Choose a revision earlier than the current one",
+                details={"revision": revision, "current_revision": record.revision},
+            )
+        later = await virtual_table_repo.record_history(
+            self.db,
+            organization_id=ctx.organization_id,
+            table_id=table.id,
+            record_id=record.id,
+            after_revision=revision,
+        )
+        if [row.revision for row in later] != list(range(record.revision, revision, -1)):
+            raise BadRequestError(
+                message="The record's history no longer reaches that revision",
+                details={"revision": revision},
+            )
+        values = dict(record.values)
+        for row in later:
+            before = row.before or {}
+            for key in {*before, *(row.after or {})}:
+                if key in before:
+                    values[key] = before[key]
+                else:
+                    values.pop(key, None)
+        restorable = {
+            str(column.id)
+            for column in await self._columns(table)
+            if not column.archived and column.type not in COMPUTED_TYPES
+        }
+        changes = {
+            key: values.get(key) for key in restorable if values.get(key) != record.values.get(key)
+        }
+        return await self.update_record(
+            ctx,
+            table.id,
+            record.id,
+            RecordUpdate(expected_revision=data.expected_revision, values=changes),
+        )

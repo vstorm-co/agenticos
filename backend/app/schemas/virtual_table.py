@@ -680,6 +680,36 @@ class RecordList(_Schema):
     has_more: bool = Field(description="Whether another page follows this one")
 
 
+class RecordRevisionRead(_Schema):
+    """One change to a record, as its history keeps it."""
+
+    revision: int = Field(description="The record's revision after this change")
+    operation: Literal["create", "update"]
+    at: datetime
+    actor: RecordSource | None = Field(
+        default=None,
+        description="Who or what made it: a person, an agent, a key or a workflow. A change "
+        "from before sources were kept names the member it ran as",
+    )
+    before: dict[str, Any] = Field(
+        description="An update's changed cells as they were; a cell absent here was empty"
+    )
+    after: dict[str, Any] = Field(
+        description="An update's changed cells as they became, or a creation's whole record"
+    )
+
+
+class RecordRevisionList(_Schema):
+    """A record's changes, newest first."""
+
+    items: list[RecordRevisionRead]
+    has_more: bool = Field(description="Whether older changes follow this page")
+
+
+class RecordRestore(_Request):
+    expected_revision: int = Field(ge=1, description="The revision the caller last read")
+
+
 class RecordExists(_Schema):
     exists: bool
 

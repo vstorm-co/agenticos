@@ -600,6 +600,7 @@ class TableOperations(Operations):
                 table_id=table.id,
                 operation="update",
                 actor_user_id=ctx.subject_id,
+                source=source,
                 rows=[
                     (
                         record_id,

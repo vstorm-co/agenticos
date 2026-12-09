@@ -73,6 +73,8 @@ from app.schemas.virtual_table import (
     RecordList,
     RecordQuery,
     RecordRead,
+    RecordRestore,
+    RecordRevisionList,
     RecordSort,
     RecordSource,
     RecordUpdate,
@@ -528,6 +530,52 @@ async def update_record(
     written = await service.update_record(
         ctx, table_id, record_id, data, operation_key=idempotency_key
     )
+    return answer(response, written)
+
+
+@router.get(
+    "/{table_id}/records/{record_id}/revisions",
+    response_model=RecordRevisionList,
+    responses=_REFUSALS,
+)
+async def list_record_revisions(
+    table_id: UUID,
+    record_id: UUID,
+    service: VirtualTableSvc,
+    ctx: Auth,
+    skip: int = Query(0, ge=0),
+    limit: int = Query(50, ge=1, le=100),
+) -> Any:
+    """A record's changes, newest first, each with who or what made it.
+
+    History older than the deployment's retention window is gone, so the oldest
+    change listed may not be the record's creation.
+    """
+    return await service.list_revisions(ctx, table_id, record_id, skip=skip, limit=limit)
+
+
+@router.post(
+    "/{table_id}/records/{record_id}/revisions/{revision}/restore",
+    response_model=RecordRead,
+    responses=_STORING_REFUSALS,
+    dependencies=[Depends(limit_table_write)],
+)
+async def restore_record_revision(
+    table_id: UUID,
+    record_id: UUID,
+    data: RecordRestore,
+    response: Response,
+    service: VirtualTableSvc,
+    ctx: Auth,
+    revision: int = Path(ge=1),
+) -> Any:
+    """Put the record's cells back as they were at `revision`, as a new revision.
+
+    An ordinary update in the caller's name: it needs edit access and the revision the
+    caller read. Computed and archived columns keep what they hold now. Refused with
+    `BAD_REQUEST` when the history no longer holds every change since that revision.
+    """
+    written = await service.restore_revision(ctx, table_id, record_id, revision, data)
     return answer(response, written)
 
 

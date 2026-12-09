@@ -29,6 +29,7 @@ from app.schemas.virtual_table import (
     RecordList,
     RecordQuery,
     RecordRead,
+    RecordRevisionList,
     TableList,
     TablePins,
     TableRead,
@@ -227,6 +228,32 @@ async def test_a_table_starts_from_a_template_and_the_templates_are_listed(clien
     assert templates.create.await_args.args[1] == "roadmap"
     service.create_table.assert_not_awaited()
     assert mixed.status_code == 422
+
+
+async def test_a_record_s_revisions_are_listed_and_one_is_restored(client, service):
+    service.list_revisions = AsyncMock(return_value=RecordRevisionList(items=[], has_more=False))
+    service.restore_revision = AsyncMock(
+        return_value=RecordWrite(record=_record(), created=False, replayed=False)
+    )
+    record = uuid.uuid4()
+    async with client() as http:
+        listed = await http.get(_url(f"/{_TABLE}/records/{record}/revisions?limit=20&skip=5"))
+        restored = await http.post(
+            _url(f"/{_TABLE}/records/{record}/revisions/3/restore"),
+            json={"expected_revision": 7},
+        )
+        zero = await http.post(
+            _url(f"/{_TABLE}/records/{record}/revisions/0/restore"),
+            json={"expected_revision": 7},
+        )
+        too_many = await http.get(_url(f"/{_TABLE}/records/{record}/revisions?limit=101"))
+
+    assert (listed.status_code, listed.json()) == (200, {"items": [], "has_more": False})
+    assert service.list_revisions.await_args.kwargs == {"skip": 5, "limit": 20}
+    assert restored.status_code == 200
+    args = service.restore_revision.await_args.args
+    assert (args[3], args[4].expected_revision) == (3, 7)
+    assert (zero.status_code, too_many.status_code) == (422, 422)
 
 
 async def test_the_listing_narrows_to_one_tab_of_the_tables_home(client, service):
@@ -905,6 +932,7 @@ def test_the_openapi_document_lists_429_on_every_write_and_402_only_where_someth
         (f"{prefix}/{{table_id}}/records", "post"),
         (f"{prefix}/{{table_id}}/records/{{record_id}}", "patch"),
         (f"{prefix}/{{table_id}}/records/by-external-id/{{external_id}}", "put"),
+        (f"{prefix}/{{table_id}}/records/{{record_id}}/revisions/{{revision}}/restore", "post"),
     }
 
     limited = writes | {(f"{prefix}/{{table_id}}/records/export", "post")}

@@ -1352,6 +1352,7 @@ class RecordOperations(Operations):
                 revision=record.revision + 1,
                 operation="delete",
                 actor_user_id=ctx.subject_id,
+                source=(await source_for(self.db, ctx)).stored(),
                 before=snapshot,
                 after=None,
             )
@@ -1550,6 +1551,7 @@ class RecordOperations(Operations):
         await self._check_links(ctx, columns, values)
         await quotas.enforce_record_size(ctx, table, merged)
         await quotas.enforce_record_count(self.db, ctx, table)
+        source = (await source_for(self.db, ctx)).stored()
         record = await virtual_table_repo.insert_record(
             self.db,
             organization_id=ctx.organization_id,
@@ -1558,7 +1560,7 @@ class RecordOperations(Operations):
             schema_version=table.schema_version,
             values=merged,
             created_by=ctx.subject_id,
-            source=(await source_for(self.db, ctx)).stored(),
+            source=source,
         )
         if record is None:
             return None
@@ -1570,6 +1572,7 @@ class RecordOperations(Operations):
             revision=record.revision,
             operation="create",
             actor_user_id=ctx.subject_id,
+            source=source,
             before=None,
             after=merged,
         )
@@ -1658,13 +1661,14 @@ class RecordOperations(Operations):
             )
         await self._check_links(ctx, columns, values)
         await quotas.enforce_record_size(ctx, table, merged)
+        source = (await source_for(self.db, ctx)).stored()
         await virtual_table_repo.update_record(
             self.db,
             record=record,
             values=merged,
             schema_version=table.schema_version,
             updated_by=ctx.subject_id,
-            source=(await source_for(self.db, ctx)).stored(),
+            source=source,
         )
         await virtual_table_repo.add_history(
             self.db,
@@ -1674,6 +1678,7 @@ class RecordOperations(Operations):
             revision=record.revision,
             operation="update",
             actor_user_id=ctx.subject_id,
+            source=source,
             **_changed_cells(before, merged),
         )
         await self._tell_triggers(ctx, table, record, UPDATED_EVENT, before=before, after=merged)

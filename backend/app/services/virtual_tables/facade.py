@@ -2,11 +2,12 @@
 
 from app.services.virtual_tables.media import MediaOperations
 from app.services.virtual_tables.records import RecordOperations
+from app.services.virtual_tables.revisions import RevisionOperations
 from app.services.virtual_tables.tables import TableOperations
 from app.services.virtual_tables.timeline import TimelineOperations
 
 
-class VirtualTableService(TableOperations, RecordOperations, MediaOperations):
+class VirtualTableService(TableOperations, RevisionOperations, RecordOperations, MediaOperations):
     """Tables, schemas and records for the caller's organization.
 
     The console, agent tools, workflow nodes and the public API all call this class

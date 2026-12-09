@@ -255,6 +255,12 @@ class VirtualTableRecordHistory(Base):
     )
     before: Mapped[dict[str, Any] | None] = mapped_column(JSONB, nullable=True)
     after: Mapped[dict[str, Any] | None] = mapped_column(JSONB, nullable=True)
+    source: Mapped[dict[str, Any] | None] = mapped_column(
+        JSONB,
+        nullable=True,
+        comment="Who or what made the change, as `RecordSource.stored()`; empty on rows "
+        "written before 0431_record_history_source, which name only their member",
+    )
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=text("now()"), nullable=False
     )

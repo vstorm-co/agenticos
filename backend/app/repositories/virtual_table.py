@@ -1049,6 +1049,7 @@ async def add_history(
     revision: int,
     operation: str,
     actor_user_id: UUID | None,
+    source: dict[str, Any],
     before: dict[str, Any] | None,
     after: dict[str, Any] | None,
 ) -> VirtualTableRecordHistory:
@@ -1059,12 +1060,39 @@ async def add_history(
         revision=revision,
         operation=operation,
         actor_user_id=actor_user_id,
+        source=source,
         before=before,
         after=after,
     )
     db.add(row)
     await db.flush()
     return row
+
+
+async def record_history(
+    db: AsyncSession,
+    *,
+    organization_id: UUID,
+    table_id: UUID,
+    record_id: UUID,
+    after_revision: int = 0,
+    skip: int = 0,
+    limit: int | None = None,
+) -> list[VirtualTableRecordHistory]:
+    """A record's history rows past `after_revision`, newest first."""
+    query = (
+        select(VirtualTableRecordHistory)
+        .where(
+            VirtualTableRecordHistory.organization_id == organization_id,
+            VirtualTableRecordHistory.table_id == table_id,
+            VirtualTableRecordHistory.record_id == record_id,
+            VirtualTableRecordHistory.revision > after_revision,
+        )
+        .order_by(VirtualTableRecordHistory.revision.desc())
+        .offset(skip)
+        .limit(limit)
+    )
+    return list((await db.scalars(query)).all())
 
 
 async def add_history_rows(
@@ -1074,6 +1102,7 @@ async def add_history_rows(
     table_id: UUID,
     operation: str,
     actor_user_id: UUID | None,
+    source: dict[str, Any],
     rows: Sequence[tuple[UUID, int, dict[str, Any] | None, dict[str, Any] | None]],
 ) -> None:
     """One history row per `(record_id, revision, before, after)`, a batch per statement."""
@@ -1088,6 +1117,7 @@ async def add_history_rows(
                     "revision": revision,
                     "operation": operation,
                     "actor_user_id": actor_user_id,
+                    "source": source,
                     "before": before,
                     "after": after,
                 }
