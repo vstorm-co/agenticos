@@ -255,6 +255,35 @@ def _read_by_connection(chat_file: ChatFile) -> bool:
     return (chat_file.read_by or "").startswith("connection:")
 
 
+STILL_BEING_READ = "Its text is still being read by the document parser and is not ready yet."
+"""The note a turn's briefing carries for a file it could not wait for; history looks
+for it to add the text that arrived since (`read_since_sent`)."""
+
+
+def was_still_being_read(context: str, filename: str) -> bool:
+    """Whether a stored briefing said this file's text was not ready yet."""
+    header = f"Attached file: {_named(filename)}"
+    for block in context.split("\n---\n"):
+        first = block.split("\n", 1)[0]
+        if (first == header or first.startswith(header + " ")) and STILL_BEING_READ in block:
+            return True
+    return False
+
+
+def read_since_sent(chat_file: ChatFile) -> str:
+    """What a later turn's history adds for a file whose text arrived after its turn.
+
+    The briefing stored with that turn says the text was not ready, and a message
+    about the file without attaching it again carries no file to read: without this,
+    an agent with no workspace never sees the text (Codex on #3991).
+    """
+    body = cap_text(chat_file.parsed_content, settings.CHAT_PROMPT_TEXT_MAX_CHARS)
+    return (
+        f"\n---\nThe document parser has since read {_named(chat_file.filename)}.\n"
+        f"{as_data('Its text', body or '')}"
+    )
+
+
 def _reading_note(chat_file: ChatFile) -> str:
     """What the model is told about a document whose text is not there to read.
 
@@ -262,10 +291,7 @@ def _reading_note(chat_file: ChatFile) -> str:
     background: the turn waited for it as long as it may (see `attachment_reading`).
     """
     if chat_file.read_status == "pending":
-        return (
-            "\nIts text is still being read by the document parser and is not ready yet. "
-            "Say so if you need it, rather than guessing at what it holds."
-        )
+        return f"\n{STILL_BEING_READ} Say so if you need it, rather than guessing at what it holds."
     if chat_file.read_status == "failed":
         reason = " ".join((chat_file.read_error or "").split())[:300]
         return "\nThe document parser could not read its text." + (f" {reason}" if reason else "")

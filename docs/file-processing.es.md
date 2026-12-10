@@ -1,5 +1,5 @@
 ---
-source_sha: "be38a6ccdf40"
+source_sha: "29c198faf9b7"
 ---
 
 # Procesamiento de archivos { #file-processing }
@@ -357,6 +357,15 @@ sube el archivo para el agent al que escribe (`POST /files/upload?agent_id=`),
 así que se lee como lee ese agent; una subida sin agent usa el lector de la
 organización.
 
+Indicar por primera vez una conexión con clave requiere
+`connections:view`, al publicar y al probar el borrador, como en una colección; la
+conexión con la que ya lee la versión publicada sigue disponible para quien edite
+el agent.
+
+Un canal guarda los archivos de un mensaje antes de saber qué agent
+responde, así que, si el lector de la organización es una conexión, un archivo de
+canal se guarda sin leer y se lee para el turno como lee el agent de ese turno.
+
 Una conexión solo recibe lo que lee. Una hoja de cálculo no tiene páginas que un
 modelo de visión pueda dibujar, así que la lee el lector integrado; lo mismo un
 formato que Docling Serve no acepta. Una conexión eliminada, pausada o cambiada a
@@ -370,7 +379,9 @@ consola muestra
 *Leyendo…* en la ficha del archivo y retiene Enviar hasta que todos los archivos
 estén leídos. Un turno que llega cuando un archivo sigue `pending` (desde la API,
 un canal o un widget) lo espera hasta `CHAT_ATTACHMENT_READ_WAIT_SECONDS` y luego
-sigue: se le dice al modelo que el texto aún se está leyendo. Una lectura fallida
+sigue: se le dice al modelo que el texto aún se está leyendo. Cuando la lectura
+termina después, el historial de los turnos siguientes lleva su texto con ese
+mensaje, así que no hace falta volver a enviar el archivo. Una lectura fallida
 se dice igual, con el motivo, y un archivo que nada leyó se nombra como no leído.
 Una conexión lee como mucho `CHAT_ATTACHMENT_READ_MAX_PAGES` páginas dentro de
 `CHAT_ATTACHMENT_READ_TIMEOUT_SECONDS`; una caída se reintenta una vez y el

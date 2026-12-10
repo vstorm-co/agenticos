@@ -11,6 +11,8 @@ import pytest
 from sqlalchemy.exc import IntegrityError
 
 from app.db.models.chat_file import ChatFile
+from app.db.models.conversation import Conversation, Message
+from app.db.models.organization import Organization
 from app.db.models.user import User
 from app.repositories import chat_file_repo
 
@@ -88,3 +90,58 @@ async def test_a_new_row_is_ready_and_a_status_outside_the_four_is_refused(db) -
         await chat_file_repo.start_reading(
             db, db_file=chat_file, read_by="builtin", read_status="reading", parsed_content=None
         )
+
+
+async def test_a_later_turn_finds_only_what_a_connection_read_since(db) -> None:
+    """Codex on #3991: the text a parser read after its turn reaches later turns."""
+    owner = User(id=uuid.uuid4(), email=f"{uuid.uuid4().hex}@example.com", hashed_password="x")
+    db.add(owner)
+    await db.flush()
+    organization = Organization(
+        id=uuid.uuid4(),
+        name="Acme",
+        slug=f"acme-{uuid.uuid4().hex[:8]}",
+        created_by_user_id=owner.id,
+    )
+    db.add(organization)
+    await db.flush()
+    conversation = Conversation(
+        id=uuid.uuid4(), user_id=owner.id, organization_id=organization.id, title="Lease"
+    )
+    db.add(conversation)
+    await db.flush()
+    sent, other = (
+        Message(id=uuid.uuid4(), conversation_id=conversation.id, role="user", content=text)
+        for text in ("Summarise it", "Another")
+    )
+    db.add_all([sent, other])
+    await db.flush()
+
+    async def attached(message: Message, name: str, read_by: str, status: str) -> ChatFile:
+        chat_file = await chat_file_repo.create(
+            db,
+            user_id=owner.id,
+            filename=name,
+            mime_type="application/pdf",
+            size=10,
+            storage_path=f"u/1/{name}",
+            file_type="pdf",
+        )
+        chat_file.message_id = message.id
+        return await chat_file_repo.start_reading(
+            db,
+            db_file=chat_file,
+            read_by=read_by,
+            read_status=status,
+            parsed_content="# Lease" if status == "ready" else None,
+        )
+
+    read = await attached(sent, "lease.pdf", "connection:one", "ready")
+    await attached(sent, "pending.pdf", "connection:one", "pending")
+    await attached(sent, "builtin.pdf", "builtin", "ready")
+    await attached(other, "other.pdf", "connection:one", "ready")
+
+    found = await chat_file_repo.read_since_sent(db, [sent.id])
+
+    assert [chat_file.id for chat_file in found] == [read.id]
+    assert await chat_file_repo.read_since_sent(db, []) == []

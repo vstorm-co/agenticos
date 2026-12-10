@@ -84,6 +84,25 @@ async def get_in_conversation(
     return result.scalar_one_or_none()
 
 
+async def read_since_sent(db: AsyncSession, message_ids: Iterable[UUID]) -> list[ChatFile]:
+    """The files of these messages a document parser connection has read since, in
+    the order they were attached (#3986)."""
+    ids = list(message_ids)
+    if not ids:
+        return []
+    result = await db.execute(
+        select(ChatFile)
+        .where(
+            ChatFile.message_id.in_(ids),
+            ChatFile.read_status == "ready",
+            ChatFile.read_by.startswith("connection:"),
+            ChatFile.parsed_content.is_not(None),
+        )
+        .order_by(ChatFile.created_at, ChatFile.id)
+    )
+    return list(result.scalars().all())
+
+
 async def latest_named_in_conversation(
     db: AsyncSession, filename: str, *, conversation_id: UUID
 ) -> ChatFile | None:

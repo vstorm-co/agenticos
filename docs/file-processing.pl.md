@@ -1,5 +1,5 @@
 ---
-source_sha: "be38a6ccdf40"
+source_sha: "29c198faf9b7"
 ---
 
 # Przetwarzanie plików { #file-processing }
@@ -347,6 +347,14 @@ przesłaniu. Konsola przesyła plik dla agenta, do którego pisze
 (`POST /files/upload?agent_id=`), więc plik jest czytany tak, jak czyta ten
 agent; przesłanie bez agenta używa czytnika organizacji.
 
+Wskazanie nowego połączenia z kluczem wymaga `connections:view`, przy publikacji
+i przy testowaniu szkicu, tak jak w kolekcji; połączenie, którym czyta już
+opublikowana wersja, pozostaje dostępne dla każdego, kto edytuje agenta.
+
+Kanał zapisuje pliki wiadomości, zanim wie, który agent odpowie, więc gdy czytnikiem
+organizacji jest połączenie, plik z kanału jest zapisywany nieprzeczytany i
+czytany na turę tak, jak czyta agent tej tury.
+
 Połączenie dostaje tylko to, co potrafi przeczytać. Arkusz nie ma stron, które
 model wizyjny mógłby narysować, więc czyta go czytnik wbudowany; tak samo format,
 którego Docling Serve nie przyjmuje. Połączenie usunięte, wstrzymane albo
@@ -361,7 +369,9 @@ pliki. Konsola pokazuje *Czytam…* na
 kafelku pliku i wstrzymuje Wyślij, aż wszystkie pliki zostaną przeczytane. Tura,
 która przychodzi, gdy plik jest jeszcze `pending` (z API, kanału albo widżetu),
 czeka na niego do `CHAT_ATTACHMENT_READ_WAIT_SECONDS`, a potem idzie dalej: model
-dowiaduje się, że tekst jest jeszcze czytany. Nieudany odczyt jest opisany tak
+dowiaduje się, że tekst jest jeszcze czytany. Gdy odczyt skończy się później,
+historia kolejnych tur niesie jego tekst przy tamtej wiadomości, więc pliku nie
+trzeba wysyłać ponownie. Nieudany odczyt jest opisany tak
 samo, z powodem, a plik, którego nic nie czytało, jest nazwany jako
 nieprzeczytany. Połączenie czyta najwyżej `CHAT_ATTACHMENT_READ_MAX_PAGES` stron w
 czasie `CHAT_ATTACHMENT_READ_TIMEOUT_SECONDS`; awaria jest ponawiana raz, odmowa

@@ -329,6 +329,14 @@ organization cannot use it, rather than at the first upload. The console uploads
 for the agent it addresses (`POST /files/upload?agent_id=`), so the file is read
 the way that agent reads; an upload with no agent uses the organization's reader.
 
+Newly naming a connection that carries a key needs `connections:view`, at publish
+and when the draft is tested, as it does for a collection; the connection the
+published version already reads with stays usable by anyone who edits the agent.
+
+A channel stores a message's files before it knows which agent answers, so with a
+connection as the organization's reader a channel file is stored unread and read
+for the turn the way that turn's agent reads.
+
 A connection only receives what it reads. A spreadsheet has no pages for a
 vision model to draw, so it is read by the built-in reader; a format a Docling
 Serve does not take likewise. A connection that has since been deleted, paused or
@@ -341,7 +349,9 @@ scope the upload takes, and sees only its own uploads. The composer shows *Readi
 the file's chip and holds Send until every file has been read. A turn that
 arrives while a file is still `pending` (from the API, a channel or a widget)
 waits for it up to `CHAT_ATTACHMENT_READ_WAIT_SECONDS`, then goes on: the model is
-told the text is still being read. A failed read is said the same way, with the
+told the text is still being read. When the read finishes later, the history of
+the turns that follow carries its text with that message, so the file need not be
+sent again. A failed read is said the same way, with the
 reason, and a file nothing read is named as not read. A connection reads at most
 `CHAT_ATTACHMENT_READ_MAX_PAGES` pages within
 `CHAT_ATTACHMENT_READ_TIMEOUT_SECONDS`; an outage is retried once, a refusal of the

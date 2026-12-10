@@ -8,7 +8,7 @@ is not leaves the model told about a file it has no tool to open.
 """
 
 from types import SimpleNamespace
-from unittest.mock import AsyncMock
+from unittest.mock import AsyncMock, MagicMock
 from uuid import uuid4
 
 import httpx
@@ -1762,3 +1762,29 @@ async def test_unicode_attachment_staging_preserves_original_bytes_and_existing_
     assert workspace_path(file).endswith("-attachment.xlsx")
     assert document.read_bytes(workspace_path(file)) == PNG
     assert document.read_bytes(old_path) == b"old stored bytes"
+
+
+class TestTextReadAfterItsTurn:
+    """A later turn's history carries what a parser read after the turn (Codex on #3991)."""
+
+    def test_only_a_file_whose_block_said_it_was_pending_matches(self) -> None:
+        from app.services.attachments import STILL_BEING_READ, was_still_being_read
+
+        context = (
+            f"\n---\nAttached file: data.pdf (1 KB, pdf) - in your workspace.\n{STILL_BEING_READ}"
+            "\n---\nAttached file: a.pdf\nIts text follows."
+        )
+
+        assert was_still_being_read(context, "data.pdf")
+        assert not was_still_being_read(context, "a.pdf")
+        assert not was_still_being_read(context, "other.pdf")
+
+    def test_the_text_is_given_as_data_under_the_file_name(self) -> None:
+        from app.services.attachments import read_since_sent
+
+        chat_file = MagicMock(filename="scan.pdf", parsed_content="# Contract")
+
+        added = read_since_sent(chat_file)
+
+        assert "The document parser has since read scan.pdf." in added
+        assert "# Contract" in added

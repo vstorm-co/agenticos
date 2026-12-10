@@ -1,5 +1,5 @@
 ---
-source_sha: "be38a6ccdf40"
+source_sha: "29c198faf9b7"
 ---
 
 # Dateiverarbeitung { #file-processing }
@@ -372,6 +372,16 @@ Hochladen. Die Konsole lädt für den Agenten hoch, an den sie schreibt
 (`POST /files/upload?agent_id=`), damit die Datei so gelesen wird, wie dieser
 Agent liest; ein Hochladen ohne Agent nutzt den Leser der Organisation.
 
+Eine Verbindung mit Schlüssel neu zu nennen, erfordert `connections:view`, beim
+Veröffentlichen und beim Testen des Entwurfs, wie bei einer Sammlung; die
+Verbindung, mit der die veröffentlichte Version schon liest, bleibt für jeden
+nutzbar, der den Agenten bearbeitet.
+
+Ein Kanal speichert die Dateien einer
+Nachricht, bevor er weiß, welcher Agent antwortet; ist eine Verbindung der Leser
+der Organisation, wird eine Kanaldatei ungelesen gespeichert und für den Zug so
+gelesen, wie dessen Agent liest.
+
 Eine Verbindung bekommt nur, was sie liest. Ein Tabellenblatt hat keine Seiten,
 die ein Vision-Modell zeichnen könnte, also liest es der eingebaute Leser;
 ebenso ein Format, das Docling Serve nicht annimmt. Eine inzwischen gelöschte,
@@ -387,7 +397,9 @@ eigenen Dateien. Die Konsole zeigt
 gelesen ist. Ein Zug, der eintrifft, während eine Datei noch `pending` ist (über
 die API, einen Kanal oder ein Widget), wartet bis zu
 `CHAT_ATTACHMENT_READ_WAIT_SECONDS` darauf und geht dann weiter: Das Modell erfährt,
-dass der Text noch gelesen wird. Ein fehlgeschlagenes Lesen wird ebenso gesagt,
+dass der Text noch gelesen wird. Endet das Lesen später, trägt der Verlauf der
+folgenden Züge seinen Text bei dieser Nachricht mit, sodass die Datei nicht erneut
+gesendet werden muss. Ein fehlgeschlagenes Lesen wird ebenso gesagt,
 mit dem Grund, und eine Datei, die nichts gelesen hat, wird als ungelesen
 benannt. Eine Verbindung liest höchstens `CHAT_ATTACHMENT_READ_MAX_PAGES` Seiten
 innerhalb von `CHAT_ATTACHMENT_READ_TIMEOUT_SECONDS`; ein Ausfall wird einmal
