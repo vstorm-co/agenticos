@@ -906,9 +906,15 @@ export function ChatInput({
       });
       setPending((prev) => [...prev, ...queued]);
 
+      // An agent brought in with `@` answers this message, so its reader reads the
+      // files; it is a published agent, never the draft under test (Codex on #3991).
+      const answering = mentions.find((mention) => mention.kind === "participant");
+      const readerAgentId = answering?.id ?? agentId;
+      const readerDraft = answering ? false : mentionsFromDraft;
+
       for (const [i, file] of accepted.entries()) {
         try {
-          const result = await uploadFile(file, agentId, mentionsFromDraft);
+          const result = await uploadFile(file, readerAgentId, readerDraft);
           setAttachedFiles((prev) => [...prev, { file: result, pasted }]);
         } catch (err) {
           toast.error(`${file.name}: ${getErrorMessage(err, tErrors, t("uploadFailed"))}`);
@@ -923,7 +929,7 @@ export function ChatInput({
         }
       }
     },
-    [agentId, mentionsFromDraft, chatMaxUploadSizeMb, t, tErrors],
+    [agentId, mentions, mentionsFromDraft, chatMaxUploadSizeMb, t, tErrors],
   );
 
   const attachedIncoming = useRef<number | null>(null);

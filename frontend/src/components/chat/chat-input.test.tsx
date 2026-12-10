@@ -231,6 +231,26 @@ describe("ChatInput paste", () => {
     expect(state.upload.mock.calls[0]!.slice(1)).toEqual(["agent-1", true]);
   });
 
+  it("uploads for an agent brought in with @, which answers and reads the file", async () => {
+    // Its published reader, not the draft's, and not the picked agent's (Codex on #3991).
+    render(
+      <ChatInput
+        onSend={vi.fn()}
+        agentId="agent-1"
+        mentionsFromDraft
+        participants={[{ kind: "participant", id: "a-legal", name: "Legal", slug: "legal" }]}
+      />,
+    );
+    const box = screen.getByRole("textbox");
+
+    await userEvent.type(box, "@");
+    await userEvent.keyboard("{Enter}");
+    await userEvent.paste(LONG);
+
+    await waitFor(() => expect(state.upload).toHaveBeenCalledOnce());
+    expect(state.upload.mock.calls[0]!.slice(1)).toEqual(["a-legal", false]);
+  });
+
   it("leaves a short paste alone - somebody who pastes a paragraph meant to send it", async () => {
     render(<ChatInput onSend={vi.fn()} />);
     const box = screen.getByRole("textbox");
