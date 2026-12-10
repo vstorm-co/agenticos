@@ -17,6 +17,7 @@ from app.core.exceptions import (
     BadRequestError,
     NotFoundError,
 )
+from app.core.permissions import Perm
 from app.db.models.deployment_settings import DeploymentSettings
 from app.db.models.organization import Organization, OrganizationMember, OrgRole
 from app.schemas.deployment_settings import DeploymentLimits
@@ -2157,7 +2158,13 @@ class TestTheAttachmentReader:
     """What reads documents attached to the organization's chats (#3986)."""
 
     @staticmethod
-    async def _update(org: Organization, data: OrganizationUpdate, *, parser: AsyncMock):
+    async def _update(
+        org: Organization,
+        data: OrganizationUpdate,
+        *,
+        parser: AsyncMock,
+        key_scopes: frozenset[Perm] | None = None,
+    ):
         db = MagicMock(flush=AsyncMock(), refresh=AsyncMock())
         service = OrganizationService(db)
         audit = AsyncMock()
@@ -2171,7 +2178,9 @@ class TestTheAttachmentReader:
             ),
             patch("app.services.organization.record_audit", new=audit),
         ):
-            result = await service.update(org.id, data, requester_id=uuid.uuid4())
+            result = await service.update(
+                org.id, data, requester_id=uuid.uuid4(), key_scopes=key_scopes
+            )
         return result, audit
 
     @pytest.mark.anyio
@@ -2197,6 +2206,34 @@ class TestTheAttachmentReader:
         details = audit.await_args.kwargs["details"]
         assert audit.await_args.kwargs["action"] == "organization.attachment_reader_changed"
         assert details == {"from": "builtin", "to": "connection", "connection_id": str(connection)}
+
+    @pytest.mark.anyio
+    @pytest.mark.security
+    async def test_a_keyed_connection_needs_connections_view(self) -> None:
+        """Its key does the reading, as a collection's parser's does (Codex on #3991)."""
+        settings_only = frozenset({Perm.ORG_SETTINGS})
+        keyed = uuid.uuid4()
+        choose = OrganizationUpdate(
+            attachment_reader="connection", attachment_reader_connection_id=keyed
+        )
+        parser = AsyncMock(return_value=MagicMock(id=keyed, secret_id=uuid.uuid4()))
+
+        with pytest.raises(AuthorizationError, match="connections:view"):
+            await self._update(
+                _org_row(name="Acme"), choose, parser=parser, key_scopes=settings_only
+            )
+
+        already = _org_row(name="Acme")
+        already.attachment_reader = "connection"
+        already.attachment_reader_connection_id = keyed
+        kept, _ = await self._update(already, choose, parser=parser, key_scopes=settings_only)
+        assert kept.attachment_reader_connection_id == keyed
+
+        keyless = AsyncMock(return_value=MagicMock(id=keyed, secret_id=None))
+        chosen, _ = await self._update(
+            _org_row(name="Acme"), choose, parser=keyless, key_scopes=settings_only
+        )
+        assert chosen.attachment_reader_connection_id == keyed
 
     @pytest.mark.anyio
     async def test_a_connection_reader_must_name_its_connection(self) -> None:

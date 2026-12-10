@@ -1,5 +1,5 @@
 ---
-source_sha: "22bbb4047e2a"
+source_sha: "735add40b839"
 ---
 
 # Dateiverarbeitung { #file-processing }
@@ -375,7 +375,9 @@ Agent liest; ein Hochladen ohne Agent nutzt den Leser der Organisation.
 Eine Verbindung mit Schlüssel neu zu nennen, erfordert `connections:view`, beim
 Veröffentlichen und beim Testen des Entwurfs, wie bei einer Sammlung; die
 Verbindung, mit der die veröffentlichte Version schon liest, bleibt für jeden
-nutzbar, der den Agenten bearbeitet.
+nutzbar, der den Agenten bearbeitet. Für den Leser der Organisation gilt dieselbe
+Regel: Eine dort gewählte Verbindung mit Schlüssel erfordert ebenfalls
+`connections:view`, sofern sie nicht schon der Leser der Organisation ist.
 
 Ein Kanal speichert die Dateien einer
 Nachricht, bevor er weiß, welcher Agent antwortet; ist eine Verbindung der Leser

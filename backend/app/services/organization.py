@@ -723,7 +723,12 @@ class OrganizationService:
                 )
 
         if data.model_fields_set & {"attachment_reader", "attachment_reader_connection_id"}:
-            org = await self._set_attachment_reader(org, data, requester_id=requester_id)
+            org = await self._set_attachment_reader(
+                org,
+                data,
+                requester_id=requester_id,
+                may_view_connections=holds(Perm.CONNECTIONS_VIEW),
+            )
 
         if "chat_home_defaults" in data.model_fields_set:
             org = await organization_repo.set_chat_home_defaults(
@@ -858,13 +863,20 @@ class OrganizationService:
         )
 
     async def _set_attachment_reader(
-        self, org: Organization, data: OrganizationUpdate, *, requester_id: UUID
+        self,
+        org: Organization,
+        data: OrganizationUpdate,
+        *,
+        requester_id: UUID,
+        may_view_connections: bool,
     ) -> Organization:
         """Choose what reads documents attached to the organization's chats (#3986).
 
         A connection is checked as a collection's parser is: a document parser of
-        this organization's, switched on. Files already uploaded keep their text; a
-        turn reads one again only for an agent whose reader differs from it.
+        this organization's, switched on, and one that carries a key is named only
+        with `connections:view` (Codex on #3991), unless it already is the default.
+        Files already uploaded keep their text; a turn reads one again only for an
+        agent whose reader differs from it.
         """
         kind = reader_kind(data.attachment_reader or org.attachment_reader)
         connection_id = data.attachment_reader_connection_id if kind == "connection" else None
@@ -874,9 +886,17 @@ class OrganizationService:
                     "attachment_reader_connection_id",
                     "Choose the document parser connection that reads attachments.",
                 )
-            await IngestionConfigService(self.db).document_parser_service(
+            connection = await IngestionConfigService(self.db).document_parser_service(
                 org.id, connection_id, field="attachment_reader_connection_id"
             )
+            if (
+                connection.secret_id is not None
+                and not may_view_connections
+                and connection.id != org.attachment_reader_connection_id
+            ):
+                raise AuthorizationError(
+                    message="Naming a keyed document parser connection requires 'connections:view'"
+                )
         before = (org.attachment_reader, org.attachment_reader_connection_id)
         org = await organization_repo.set_attachment_reader(
             self.db, org, reader=kind, connection_id=connection_id

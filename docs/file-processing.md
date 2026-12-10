@@ -332,6 +332,8 @@ the way that agent reads; an upload with no agent uses the organization's reader
 Newly naming a connection that carries a key needs `connections:view`, at publish
 and when the draft is tested, as it does for a collection; the connection the
 published version already reads with stays usable by anyone who edits the agent.
+The organization's own reader follows the same rule: a keyed connection chosen
+there needs `connections:view` too, unless it already is the organization's reader.
 
 A channel stores a message's files before it knows which agent answers, so with a
 connection as the organization's reader a channel file is stored unread and read

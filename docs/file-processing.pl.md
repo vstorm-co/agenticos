@@ -1,5 +1,5 @@
 ---
-source_sha: "22bbb4047e2a"
+source_sha: "735add40b839"
 ---
 
 # Przetwarzanie plików { #file-processing }
@@ -350,6 +350,8 @@ agent; przesłanie bez agenta używa czytnika organizacji.
 Wskazanie nowego połączenia z kluczem wymaga `connections:view`, przy publikacji
 i przy testowaniu szkicu, tak jak w kolekcji; połączenie, którym czyta już
 opublikowana wersja, pozostaje dostępne dla każdego, kto edytuje agenta.
+Ta sama zasada dotyczy czytnika organizacji: wybranie tam połączenia z kluczem
+też wymaga `connections:view`, chyba że już jest czytnikiem organizacji.
 
 Kanał zapisuje pliki wiadomości, zanim wie, który agent odpowie, więc gdy czytnikiem
 organizacji jest połączenie, plik z kanału jest zapisywany nieprzeczytany i

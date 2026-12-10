@@ -1,5 +1,5 @@
 ---
-source_sha: "22bbb4047e2a"
+source_sha: "735add40b839"
 ---
 
 # Procesamiento de archivos { #file-processing }
@@ -360,7 +360,9 @@ organización.
 Indicar por primera vez una conexión con clave requiere
 `connections:view`, al publicar y al probar el borrador, como en una colección; la
 conexión con la que ya lee la versión publicada sigue disponible para quien edite
-el agent.
+el agente. El lector de la organización sigue la misma regla: elegir ahí una
+conexión con clave también requiere `connections:view`, salvo que ya sea el lector
+de la organización.
 
 Un canal guarda los archivos de un mensaje antes de saber qué agent
 responde, así que, si el lector de la organización es una conexión, un archivo de
