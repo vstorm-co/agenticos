@@ -226,6 +226,39 @@ async def test_binary_and_word_uploads_use_the_declared_provider_transport(trans
     assert requests[-1].content.startswith(b"PK")
 
 
+@pytest.mark.parametrize(
+    ("product", "operation", "word"),
+    [("microsoft_files", "read_file", False), ("word", "read_document", True)],
+)
+async def test_microsoft_file_reads_stream_from_graph_without_a_pre_authenticated_url(
+    transport, monkeypatch, product, operation, word
+):
+    """Graph's `/content` redirects to a `tempauth` URL a tenant may already refuse (401)."""
+    seen: list[httpx.Request] = []
+
+    def graph(request: httpx.Request) -> httpx.Response:
+        seen.append(request)
+        if request.url.path != "/v1.0/drives/d/items/f/contentStream":
+            return httpx.Response(404)
+        return httpx.Response(200, content=b"hello", headers={"content-type": "text/plain"})
+
+    transport(graph)
+    monkeypatch.setattr(
+        client,
+        "file_text",
+        lambda content, content_type, *, word: {"text": content.decode(), "word": word},
+    )
+    op = next(op for op in PRODUCTS[product].operations if op.id == operation)
+
+    result = await client.execute(
+        op, TOKEN, parameters={"drive_id": "d", "item_id": "f"}, query={}, body=None
+    )
+
+    assert result == {"text": "hello", "word": word}
+    assert [r.url.host for r in seen] == ["graph.microsoft.com"]
+    assert seen[0].headers["authorization"] == f"Bearer {TOKEN.get_secret_value()}"
+
+
 async def test_file_download_redirect_drops_the_bearer_and_uses_checked_download(
     transport, monkeypatch
 ):
@@ -238,7 +271,15 @@ async def test_file_download_redirect_drops_the_bearer_and_uses_checked_download
         return_value=httpx.Response(200, content=b"hello", headers={"content-type": "text/plain"})
     )
     monkeypatch.setattr(client, "safe_download", download)
-    op = next(op for op in PRODUCTS["microsoft_files"].operations if op.id == "read_file")
+    op = Operation(
+        "read_file",
+        "Read a file from a provider that answers with a signed URL.",
+        "GET",
+        "https://files.example.test/drives/{drive_id}/items/{item_id}",
+        (),
+        parameters=("drive_id", "item_id"),
+        response_format="file",
+    )
     result = await client.execute(
         op, TOKEN, parameters={"drive_id": "d", "item_id": "f"}, query={}, body=None
     )

@@ -29,6 +29,17 @@ Two things are versioned separately from this file and worth knowing about:
   manual **App release** run with `app_store` submits anyway. The app now declares
   standard encryption only, so no export compliance question blocks a submission.
 
+### Fixed
+
+- **SharePoint and OneDrive sources download their files again on tenants that
+  refuse pre-authenticated URLs.** A sync listed the library and then failed every
+  file with *SharePoint answered HTTP 401*: it fetched each file from the
+  `tempauth` address Graph hands out, which a tenant can already refuse and
+  Microsoft retires for every tenant on 1 April 2027. Files now come from Graph's
+  `contentStream`, with the app's token, and the worker no longer connects to the
+  tenant's `*.sharepoint.com` hosts. The OneDrive / SharePoint **Read file** and
+  Word **Read document** tools read the same way.
+
 ## [1.118.1] - 2026-12-09
 
 ### Changed
