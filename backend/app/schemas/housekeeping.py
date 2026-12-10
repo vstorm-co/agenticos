@@ -501,10 +501,16 @@ class HousekeepingDigestOrganization(BaseModel):
 
 
 class HousekeepingDigest(BaseModel):
-    """What one member is told on Monday morning about what they could clean up."""
+    """What one member is told on Monday morning about what they could clean up.
+
+    The counts are the reader's own Housekeeping card at `as_of`, in their time
+    zone; `path` is where that card, or the list holding their suggestions, is.
+    """
 
     locale: str
     organization_name: str
+    as_of: datetime
+    path: str
     count: int
     estimated_monthly_usd: Decimal | None
     items: list[HousekeepingDigestItem]

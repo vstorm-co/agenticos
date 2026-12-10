@@ -563,8 +563,8 @@
       "mcpServerDown": "{server} MCP sunucusu yanıt vermeyi bıraktı. Ona bağlı agent'lar, geri gelene kadar araçları olmadan çalışır.",
       "mcpServerRecovered": "{server} MCP sunucusu yeniden yanıt veriyor.",
       "housekeepingPausePlanned": "{kind, select, routine {Temizlik “{name}” rutinini {day} tarihinde duraklatacak: {days, plural, one {# gündür} other {# gündür}} kimse çıktısını okumadı. Bunu durdurmak için Sakla'yı kullanın; Daha sonra hatırlat durdurmaz.} other {Temizlik “{name}” için zamanlanmış eşitlemeleri {day} tarihinde duraklatacak: {days, plural, one {# gündür} other {# gündür}} kimse arama yapmadı. Bunu durdurmak için Sakla'yı kullanın; Daha sonra hatırlat durdurmaz.}}",
-      "housekeepingDigest": "Temizlik: {org} içinde gözden geçirilecek {count, plural, one {# öğe} other {# öğe}}{priced, select, yes {, ayda yaklaşık {saving}} other {}}.",
-      "housekeepingDigestOrg": "Temizlik: {org} genelinde bakılacak {count, plural, one {# öğe} other {# öğe}}{priced, select, yes {, ayda yaklaşık {saving}} other {}}.",
+      "housekeepingDigest": "Temizlik: {org} içinde gözden geçirilecek {count, plural, one {# öğe} other {# öğe}}{priced, select, yes {, ayda yaklaşık {saving}} other {}}{dated, select, yes {, {asOf} itibarıyla} other {}}.",
+      "housekeepingDigestOrg": "Temizlik: {org} genelinde bakılacak {count, plural, one {# öğe} other {# öğe}}{priced, select, yes {, ayda yaklaşık {saving}} other {}}{dated, select, yes {, {asOf} itibarıyla} other {}}.",
       "verdict": {
         "passed": "geçti",
         "failed": "kaldı",

@@ -12209,8 +12209,8 @@
       "mcpServerDown": "Le serveur MCP {server} ne répond plus. Les agents qui y sont liés s’exécutent sans ses outils jusqu’à son retour.",
       "mcpServerRecovered": "Le serveur MCP {server} répond de nouveau.",
       "housekeepingPausePlanned": "{kind, select, routine {Le rangement mettra en pause la routine « {name} » le {day} : personne n'a lu ses résultats depuis {days, plural, one {# jour} other {# jours}}. Conserver l'empêche ; Me le rappeler plus tard, non.} other {Le rangement mettra en pause les synchronisations planifiées de « {name} » le {day} : personne ne l'a interrogée depuis {days, plural, one {# jour} other {# jours}}. Conserver l'empêche ; Me le rappeler plus tard, non.}}",
-      "housekeepingDigest": "Rangement : {count, plural, one {# élément} other {# éléments}} à examiner dans {org}{priced, select, yes {, environ {saving} par mois} other {}}.",
-      "housekeepingDigestOrg": "Rangement : {count, plural, one {# élément} other {# éléments}} à regarder dans toute l’organisation {org}{priced, select, yes {, environ {saving} par mois} other {}}.",
+      "housekeepingDigest": "Rangement : {count, plural, one {# élément} other {# éléments}} à examiner dans {org}{priced, select, yes {, environ {saving} par mois} other {}}{dated, select, yes {, au {asOf}} other {}}.",
+      "housekeepingDigestOrg": "Rangement : {count, plural, one {# élément} other {# éléments}} à regarder dans toute l’organisation {org}{priced, select, yes {, environ {saving} par mois} other {}}{dated, select, yes {, au {asOf}} other {}}.",
       "verdict": {
         "passed": "réussi",
         "failed": "échoué",

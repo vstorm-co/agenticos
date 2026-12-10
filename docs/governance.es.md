@@ -1,5 +1,5 @@
 ---
-source_sha: "f957202fa81a"
+source_sha: "9ee35e16335f"
 ---
 
 # Governance { #governance }
@@ -3230,6 +3230,13 @@ ahorraría eso al mes. Nombra los cinco que conviene atender primero, con el
 motivo de cada uno, y cuenta el resto por tipo. Cada tipo enlaza con el filtro
 **To review** de su pestaña. Lo que pospuso con **Remind me later** u ocultó
 con **Never** queda fuera.
+
+Sus cifras son la tarjeta **Housekeeping** del propio miembro en el panel en el
+momento del envío, y dice el día en que se contó: la tarjeta ya muestra lo que
+se ha conservado, pospuesto o limpiado desde entonces. Su enlace abre la pestaña
+**Organization** del panel, donde está la tarjeta, si el miembro puede leer
+runs; cualquier otro llega a la lista con la sugerencia que conviene atender
+primero.
 
 Los propietarios y administradores reciben también la parte de la organización:
 sugerencias por tipo en toda la organización, el ahorro total posible y cuántos

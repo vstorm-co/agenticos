@@ -1,5 +1,5 @@
 ---
-source_sha: "f957202fa81a"
+source_sha: "9ee35e16335f"
 ---
 
 # Governance { #governance }
@@ -3420,6 +3420,13 @@ Sie nennt die fünf, die sich zuerst lohnen, mit dem Grund für jede, und zählt
 den Rest nach Art. Jede Art verlinkt den Filter **Zu prüfen** ihres Tabs. Was
 es mit **Später erinnern** zurückgestellt oder mit **Nie** ausgeblendet hat,
 fehlt.
+
+Ihre Zahlen sind die eigene Karte **Aufräumen** des Mitglieds im Dashboard zum
+Zeitpunkt des Versands, und sie nennt den Tag, an dem gezählt wurde: Die Karte
+zeigt schon, was seitdem behalten, zurückgestellt oder aufgeräumt wurde. Ihr
+Link öffnet den Tab **Organisation** des Dashboards, auf dem die Karte liegt,
+wenn das Mitglied Runs lesen darf; alle anderen landen auf der Liste mit dem
+Vorschlag, der sich zuerst lohnt.
 
 Besitzer und Admins bekommen auch den Teil der Organisation: Vorschläge nach Art
 in der ganzen Organisation, die mögliche Gesamtersparnis und wie viele

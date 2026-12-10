@@ -12516,8 +12516,8 @@
       "mcpServerDown": "Der MCP-Server {server} antwortet nicht mehr. Daran gebundene Agents laufen ohne seine Tools, bis er wieder da ist.",
       "mcpServerRecovered": "Der MCP-Server {server} antwortet wieder.",
       "housekeepingPausePlanned": "{kind, select, routine {Das Aufräumen pausiert die Routine „{name}“ am {day}: Niemand hat ihre Ergebnisse seit {days, plural, one {# Tag} other {# Tagen}} gelesen. Behalten verhindert das; Später erinnern nicht.} other {Das Aufräumen pausiert die geplanten Synchronisierungen von „{name}“ am {day}: Niemand hat sie seit {days, plural, one {# Tag} other {# Tagen}} durchsucht. Behalten verhindert das; Später erinnern nicht.}}",
-      "housekeepingDigest": "Aufräumen: {count, plural, one {# Element} other {# Elemente}} zu prüfen in {org}{priced, select, yes {, etwa {saving} pro Monat} other {}}.",
-      "housekeepingDigestOrg": "Aufräumen: {count, plural, one {# Element} other {# Elemente}} in der ganzen Organisation {org} anzusehen{priced, select, yes {, etwa {saving} pro Monat} other {}}.",
+      "housekeepingDigest": "Aufräumen: {count, plural, one {# Element} other {# Elemente}} zu prüfen in {org}{priced, select, yes {, etwa {saving} pro Monat} other {}}{dated, select, yes {, Stand {asOf}} other {}}.",
+      "housekeepingDigestOrg": "Aufräumen: {count, plural, one {# Element} other {# Elemente}} in der ganzen Organisation {org} anzusehen{priced, select, yes {, etwa {saving} pro Monat} other {}}{dated, select, yes {, Stand {asOf}} other {}}.",
       "verdict": {
         "passed": "bestanden",
         "failed": "nicht bestanden",

@@ -12865,8 +12865,8 @@
       "mcpServerDown": "MCP server {server} đã ngừng phản hồi. Các agent gắn với nó sẽ chạy mà không có công cụ của nó cho đến khi nó hoạt động lại.",
       "mcpServerRecovered": "MCP server {server} đã phản hồi trở lại.",
       "housekeepingPausePlanned": "{kind, select, routine {Dọn dẹp sẽ tạm dừng tác vụ định kỳ “{name}” vào {day}: không ai đọc kết quả của nó trong {days, plural, other {# ngày}}. Chọn Giữ lại để ngăn việc này; Nhắc tôi sau thì không.} other {Dọn dẹp sẽ tạm dừng các lần đồng bộ theo lịch của “{name}” vào {day}: không ai tìm kiếm trong nó trong {days, plural, other {# ngày}}. Chọn Giữ lại để ngăn việc này; Nhắc tôi sau thì không.}}",
-      "housekeepingDigest": "Dọn dẹp: {count, plural, other {# mục}} cần xem lại trong {org}{priced, select, yes {, khoảng {saving} mỗi tháng} other {}}.",
-      "housekeepingDigestOrg": "Dọn dẹp: {count, plural, other {# mục}} cần xem trong toàn bộ tổ chức {org}{priced, select, yes {, khoảng {saving} mỗi tháng} other {}}.",
+      "housekeepingDigest": "Dọn dẹp: {count, plural, other {# mục}} cần xem lại trong {org}{priced, select, yes {, khoảng {saving} mỗi tháng} other {}}{dated, select, yes {, tính đến {asOf}} other {}}.",
+      "housekeepingDigestOrg": "Dọn dẹp: {count, plural, other {# mục}} cần xem trong toàn bộ tổ chức {org}{priced, select, yes {, khoảng {saving} mỗi tháng} other {}}{dated, select, yes {, tính đến {asOf}} other {}}.",
       "verdict": {
         "passed": "đạt",
         "failed": "thất bại",

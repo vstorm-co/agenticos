@@ -11,6 +11,7 @@ apart.
 import uuid
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
+from zoneinfo import ZoneInfo
 
 import pytest
 from sqlalchemy import delete, select, update
@@ -166,6 +167,8 @@ class TestWhen:
             {
                 "locale": "en",
                 "organization_name": "Acme",
+                "as_of": MONDAY,
+                "path": "/dashboard?view=org",
                 "count": 1,
                 "estimated_monthly_usd": None,
                 "items": [],
@@ -239,11 +242,60 @@ class TestWhatAMemberIsTold:
         types = context["types"]
         assert isinstance(types, list)
         assert types[0]["url"].endswith(f"/agents?show=review&org={tenant.org.id}")
-        assert str(context["dashboard_url"]).endswith(f"/dashboard?org={tenant.org.id}")
-        assert row.context_url == f"/dashboard?org={tenant.org.id}"
+        assert str(context["dashboard_url"]).endswith(f"/dashboard?view=org&org={tenant.org.id}")
+        assert row.context_url == f"/dashboard?view=org&org={tenant.org.id}"
         _, html, text = render_email("housekeeping_digest", context)
         assert f"/agents?show=review&amp;org={tenant.org.id}" in html
         assert f"/agents?show=review&org={tenant.org.id}" in text
+
+    async def test_a_reader_who_cannot_open_the_organization_tab_lands_on_their_list(
+        self, db: AsyncSession, tenant: Tenant
+    ) -> None:
+        viewer = await tenant.person("viewer")
+        watch = await tenant.watch(viewer, is_active=True)
+        await _finding(
+            tenant, "watch", watch.id, rule="watch_unread", reason="output_unread", owner=viewer
+        )
+
+        await _send(tenant)
+
+        [row] = await _digests(db, viewer)
+        assert row.context_url == f"/routines?show=review&org={tenant.org.id}"
+
+    async def test_it_counts_what_the_readers_card_counts_and_says_when(
+        self, db: AsyncSession, tenant: Tenant
+    ) -> None:
+        member = await tenant.person("member")
+        await _zone(db, tenant.owner, "Europe/Warsaw")
+        for saving in ("4.00", "6.50", None):
+            await _unused(tenant, saving=saving)
+        mine = await _unused(tenant, owner=member, saving="2.00")
+        await _finding(
+            tenant,
+            "agent",
+            mine.id,
+            rule="agent_expensive_model",
+            reason="expensive_model",
+            saving="5.00",
+        )
+
+        await _send(tenant)
+
+        for person in (tenant.owner, member):
+            card = await HousekeepingService(db).summary(person)
+            context = await _context(db, person)
+            assert context["count"] == sum(item.count for item in card.items)
+            amounts = [item.estimated_monthly_usd or Decimal(0) for item in card.items]
+            if card.money_visible:
+                assert Decimal(str(context["saving"])) == sum(amounts)
+            else:
+                assert "saving" not in context
+        owner = await _context(db, tenant.owner)
+        assert owner["as_of"] == MONDAY.astimezone(ZoneInfo("Europe/Warsaw")).isoformat()
+        local_day = MONDAY.astimezone(ZoneInfo("Europe/Warsaw")).date().isoformat()
+        assert str(owner["t_intro"]).endswith(
+            f"Counted on {local_day}; the console shows what has changed since."
+        )
 
     async def test_each_reader_is_written_to_in_their_own_language(
         self, db: AsyncSession, tenant: Tenant

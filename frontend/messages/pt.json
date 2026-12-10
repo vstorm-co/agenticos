@@ -12788,8 +12788,8 @@
       "mcpServerDown": "O servidor MCP {server} parou de responder. Os agentes vinculados a ele são executados sem as ferramentas dele até que volte.",
       "mcpServerRecovered": "O servidor MCP {server} voltou a responder.",
       "housekeepingPausePlanned": "{kind, select, routine {A arrumação vai pausar a rotina “{name}” em {day}: ninguém lê os resultados há {days, plural, one {# dia} other {# dias}}. Manter impede isto; Lembrar mais tarde não.} other {A arrumação vai pausar as sincronizações agendadas de “{name}” em {day}: ninguém a pesquisa há {days, plural, one {# dia} other {# dias}}. Manter impede isto; Lembrar mais tarde não.}}",
-      "housekeepingDigest": "Arrumação: {count, plural, one {# item} other {# itens}} para rever em {org}{priced, select, yes {, cerca de {saving} por mês} other {}}.",
-      "housekeepingDigestOrg": "Arrumação: {count, plural, one {# item} other {# itens}} para ver em toda a organização {org}{priced, select, yes {, cerca de {saving} por mês} other {}}.",
+      "housekeepingDigest": "Arrumação: {count, plural, one {# item} other {# itens}} para rever em {org}{priced, select, yes {, cerca de {saving} por mês} other {}}{dated, select, yes {, em {asOf}} other {}}.",
+      "housekeepingDigestOrg": "Arrumação: {count, plural, one {# item} other {# itens}} para ver em toda a organização {org}{priced, select, yes {, cerca de {saving} por mês} other {}}{dated, select, yes {, em {asOf}} other {}}.",
       "verdict": {
         "passed": "aprovado",
         "failed": "reprovado",

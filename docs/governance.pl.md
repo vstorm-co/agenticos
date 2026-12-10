@@ -1,5 +1,5 @@
 ---
-source_sha: "f957202fa81a"
+source_sha: "9ee35e16335f"
 ---
 
 # Governance { #governance }
@@ -3199,6 +3199,12 @@ oszczędziło miesięcznie. Wymienia pięć, którymi warto zająć się najpier
 powodem przy każdym, a resztę liczy według rodzaju. Każdy rodzaj prowadzi do
 filtra **Do przejrzenia** na swojej karcie. Pomija to, dla czego wybrał
 **Przypomnij później** albo **Nigdy**.
+
+Jego liczby to karta **Porządki** członka na pulpicie w chwili wysłania, a
+podsumowanie podaje dzień, z którego pochodzą: karta pokazuje już to, co od tego
+czasu zachowano, odłożono albo uporządkowano. Jego link otwiera kartę
+**Organizacja** pulpitu, na której jest ta karta, gdy członek może czytać runy;
+każdy inny trafia na listę z podpowiedzią, którą warto zająć się najpierw.
 
 Właściciele i administratorzy dostają też część organizacji: podpowiedzi według
 rodzaju w całej organizacji, łączną możliwą oszczędność i liczbę decyzji

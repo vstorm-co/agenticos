@@ -165,11 +165,14 @@ def email_phrases(
     org_saving: str,
     keeps_expiring: int,
     app: str,
+    as_of: str = "",
 ) -> dict[str, str]:
     """The email's sentences, under the `t_*` names its template reads.
 
     `saving` and `org_saving` are amounts already formatted in the reporting
     currency, empty when the reader may not see spending or there is none.
+    `as_of` is the day the counts were taken, said after the first count the
+    email shows; a digest stored before it was recorded has none.
     """
 
     def said(key: str, **values: int | str) -> str:
@@ -180,14 +183,15 @@ def email_phrases(
             return said(key, count=number)
         return said(f"{key}_saving", count=number, amount=amount)
 
+    dated = f" {said('as_of', date=as_of)}" if as_of else ""
     return {
         "t_subject": said("subject"),
         "t_heading": said("heading"),
-        "t_intro": counted("intro", count, saving),
+        "t_intro": counted("intro", count, saving) + (dated if count else ""),
         "t_first": said("first"),
         "t_by_type": said("by_type"),
         "t_across": said("across"),
-        "t_org_line": counted("org_count", org_count, org_saving),
+        "t_org_line": counted("org_count", org_count, org_saving) + ("" if count else dated),
         "t_keeps": said("keeps", count=keeps_expiring),
         "t_open": said("open"),
         "t_paste": said("paste"),
@@ -696,6 +700,17 @@ PHRASES: dict[str, dict[ConsoleLocale, str]] = {
         "pt": "Tem {count, plural, one {# item} other {# itens}} para rever em {org}, no valor de cerca de {amount} por mês.",
         "uk": "У вас {count, plural, one {# елемент} few {# елементи} many {# елементів} other {# елемента}} для перегляду в {org}, приблизно на {amount} на місяць.",  # noqa: RUF001 - Ukrainian Cyrillic
         "vi": "Bạn có {count, plural, other {# mục}} cần xem lại trong {org}, trị giá khoảng {amount} mỗi tháng.",
+    },
+    "as_of": {
+        "en": "Counted on {date}; the console shows what has changed since.",
+        "pl": "Stan na {date}; konsola pokazuje, co zmieniło się od tego czasu.",
+        "de": "Stand {date}; die Konsole zeigt, was sich seitdem geändert hat.",
+        "tr": "{date} itibarıyla sayıldı; konsol o tarihten beri değişenleri gösterir.",
+        "fr": "Décompte du {date} ; la console montre ce qui a changé depuis.",
+        "nl": "Geteld op {date}; de console toont wat er sindsdien is veranderd.",
+        "pt": "Contagem de {date}; a consola mostra o que mudou desde então.",
+        "uk": "Станом на {date}; консоль показує, що змінилося відтоді.",
+        "vi": "Số liệu ngày {date}; bảng điều khiển cho thấy những gì đã thay đổi từ đó.",
     },
     "first": {
         "en": "Worth a look first",

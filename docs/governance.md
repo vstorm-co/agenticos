@@ -3031,6 +3031,12 @@ first, with the reason for each, and counts the rest by type. Each type links
 to its tab's **To review** filter. What they chose **Remind me later** or
 **Never** for is left out.
 
+Its numbers are the member's own **Housekeeping** card on the dashboard at the
+moment it was sent, and it says the day it counted on: the card already shows
+what was kept, snoozed or cleaned up since. Its link opens the dashboard's
+**Organization** tab, where the card is, for a member who may read runs;
+anyone else lands on the list holding the suggestion worth acting on first.
+
 Owners and admins also get the organization's part: suggestions by type across
 the whole organization, the total possible saving, and how many Keeps end in
 the next seven days. Personal suggestions, such as another member's watch, are

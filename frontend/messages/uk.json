@@ -12646,8 +12646,8 @@
       "mcpServerDown": "MCP-сервер {server} перестав відповідати. Прив’язані до нього агенти працюватимуть без його інструментів, доки зв’язок не відновиться.",
       "mcpServerRecovered": "The MCP server {server} відповідає знову.",
       "housekeepingPausePlanned": "{kind, select, routine {Прибирання призупинить регулярне завдання «{name}» {day}: ніхто не читав його результатів {days, plural, one {# день} few {# дні} many {# днів} other {# дня}}. Залишити — це зупинить; Нагадати пізніше — ні.} other {Прибирання призупинить заплановані синхронізації «{name}» {day}: ніхто не шукав у ній {days, plural, one {# день} few {# дні} many {# днів} other {# дня}}. Залишити — це зупинить; Нагадати пізніше — ні.}}",
-      "housekeepingDigest": "Прибирання: {count, plural, one {# елемент} few {# елементи} many {# елементів} other {# елемента}} для перегляду в {org}{priced, select, yes {, приблизно {saving} на місяць} other {}}.",
-      "housekeepingDigestOrg": "Прибирання: {count, plural, one {# елемент} few {# елементи} many {# елементів} other {# елемента}} для перегляду в усій організації {org}{priced, select, yes {, приблизно {saving} на місяць} other {}}.",
+      "housekeepingDigest": "Прибирання: {count, plural, one {# елемент} few {# елементи} many {# елементів} other {# елемента}} для перегляду в {org}{priced, select, yes {, приблизно {saving} на місяць} other {}}{dated, select, yes {, станом на {asOf}} other {}}.",
+      "housekeepingDigestOrg": "Прибирання: {count, plural, one {# елемент} few {# елементи} many {# елементів} other {# елемента}} для перегляду в усій організації {org}{priced, select, yes {, приблизно {saving} на місяць} other {}}{dated, select, yes {, станом на {asOf}} other {}}.",
       "verdict": {
         "passed": "пропущено",
         "failed": "невдало",

@@ -13685,8 +13685,8 @@
       "mcpServerDown": "Serwer MCP {server} przestał odpowiadać. Agenci z nim powiązani działają bez jego narzędzi, dopóki nie wróci.",
       "mcpServerRecovered": "Serwer MCP {server} znów odpowiada.",
       "housekeepingPausePlanned": "{kind, select, routine {Porządki wstrzymają rutynę „{name}” {day}: nikt nie czytał jej wyników od {days, plural, one {# dnia} few {# dni} many {# dni} other {# dnia}}. Zachowaj, aby temu zapobiec; Przypomnij później tego nie zatrzyma.} other {Porządki wstrzymają zaplanowane synchronizacje „{name}” {day}: nikt jej nie przeszukiwał od {days, plural, one {# dnia} few {# dni} many {# dni} other {# dnia}}. Zachowaj, aby temu zapobiec; Przypomnij później tego nie zatrzyma.}}",
-      "housekeepingDigest": "Porządki: {count, plural, one {# rzecz} few {# rzeczy} many {# rzeczy} other {# rzeczy}} do przejrzenia w {org}{priced, select, yes {, około {saving} miesięcznie} other {}}.",
-      "housekeepingDigestOrg": "Porządki: {count, plural, one {# rzecz} few {# rzeczy} many {# rzeczy} other {# rzeczy}} do sprawdzenia w całej organizacji {org}{priced, select, yes {, około {saving} miesięcznie} other {}}.",
+      "housekeepingDigest": "Porządki: {count, plural, one {# rzecz} few {# rzeczy} many {# rzeczy} other {# rzeczy}} do przejrzenia w {org}{priced, select, yes {, około {saving} miesięcznie} other {}}{dated, select, yes {, stan na {asOf}} other {}}.",
+      "housekeepingDigestOrg": "Porządki: {count, plural, one {# rzecz} few {# rzeczy} many {# rzeczy} other {# rzeczy}} do sprawdzenia w całej organizacji {org}{priced, select, yes {, około {saving} miesięcznie} other {}}{dated, select, yes {, stan na {asOf}} other {}}.",
       "verdict": {
         "passed": "zaliczony",
         "failed": "niezaliczony",

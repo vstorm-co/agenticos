@@ -280,6 +280,8 @@ export function wordedSummary(
           org: v("org_name"),
           priced: named(v("saving")),
           saving: v("saving") ? amount(v("saving")) : "",
+          dated: named(v("as_of")),
+          asOf: v("as_of").slice(0, 10),
         },
       );
     case "eval_suite_reevaluated": {

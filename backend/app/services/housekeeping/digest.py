@@ -13,7 +13,7 @@ from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.permissions import AuthContext, OrgRoleName
+from app.core.permissions import AuthContext, OrgRoleName, Perm, role_has
 from app.db.models.housekeeping import HousekeepingFinding
 from app.db.models.notification import NotificationEventType
 from app.repositories import housekeeping_repo, member_repo, notification_repo
@@ -55,6 +55,20 @@ TYPE_PATHS: dict[str, str] = {
     "model_profile": "/agents?show=review",
 }
 """The tab whose To review filter lists a type, as the dashboard's Housekeeping card links it."""
+
+OVERVIEW_PATH = "/dashboard?view=org"
+"""The dashboard tab holding the Housekeeping card, for whoever may open it."""
+
+
+def landing(role: str, top: list[HousekeepingFinding]) -> str:
+    """Where the digest leads its reader: the card its counts come from, or their first list.
+
+    The Organization tab is open to those who may read runs; anyone else lands on
+    the list holding the suggestion worth looking at first.
+    """
+    if role_has(role, Perm.RUNS_VIEW) or not top:
+        return OVERVIEW_PATH
+    return TYPE_PATHS.get(top[0].resource_type, "/dashboard")
 
 
 def due_week(now: datetime, time_zone: str | None) -> str | None:
@@ -227,6 +241,8 @@ class Digest:
         return HousekeepingDigest(
             locale=locale,
             organization_name=member.organization_name,
+            as_of=self.now.astimezone(zone_of(member.time_zone)),
+            path=landing(member.role, top),
             count=len(resources),
             estimated_monthly_usd=_total(resources) if money else None,
             items=[

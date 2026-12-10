@@ -263,6 +263,17 @@ describe("wordedSummary", () => {
     ).toBe("Porządki: 3 rzeczy do przejrzenia w Acme, około 10 zł miesięcznie.");
   });
 
+  it("says on which day the digest counted, in the reader's own time zone", () => {
+    expect(
+      say({
+        wording: "housekeeping_digest",
+        org_name: "Acme",
+        count: "2",
+        as_of: "2026-12-07T08:00:00+01:00",
+      }),
+    ).toBe("Housekeeping: 2 things to review in Acme, as of 2026-12-07.");
+  });
+
   it("words MCP servers going down and coming back", () => {
     expect(say({ wording: "mcp_server_down", server_name: "Linear" })).toContain(
       "The MCP server Linear stopped answering.",

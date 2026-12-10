@@ -12788,8 +12788,8 @@
       "mcpServerDown": "De MCP-server {server} antwoordt niet meer. Agents die eraan zijn gekoppeld, draaien zonder zijn tools tot hij terug is.",
       "mcpServerRecovered": "De MCP-server {server} antwoordt weer.",
       "housekeepingPausePlanned": "{kind, select, routine {Opruimen pauzeert de routine ‘{name}’ op {day}: niemand heeft de uitvoer gelezen in {days, plural, one {# dag} other {# dagen}}. Behouden voorkomt dit; Herinner me later niet.} other {Opruimen pauzeert de geplande synchronisaties van ‘{name}’ op {day}: niemand heeft hem doorzocht in {days, plural, one {# dag} other {# dagen}}. Behouden voorkomt dit; Herinner me later niet.}}",
-      "housekeepingDigest": "Opruimen: {count, plural, one {# item} other {# items}} om te bekijken in {org}{priced, select, yes {, ongeveer {saving} per maand} other {}}.",
-      "housekeepingDigestOrg": "Opruimen: {count, plural, one {# item} other {# items}} om naar te kijken in heel {org}{priced, select, yes {, ongeveer {saving} per maand} other {}}.",
+      "housekeepingDigest": "Opruimen: {count, plural, one {# item} other {# items}} om te bekijken in {org}{priced, select, yes {, ongeveer {saving} per maand} other {}}{dated, select, yes {, per {asOf}} other {}}.",
+      "housekeepingDigestOrg": "Opruimen: {count, plural, one {# item} other {# items}} om naar te kijken in heel {org}{priced, select, yes {, ongeveer {saving} per maand} other {}}{dated, select, yes {, per {asOf}} other {}}.",
       "verdict": {
         "passed": "geslaagd",
         "failed": "mislukt",

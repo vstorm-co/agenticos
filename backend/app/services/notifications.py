@@ -2189,7 +2189,7 @@ class NotificationService:
             if personal
             else f"Housekeeping: {things_to(count)} to look at across {digest.organization_name}"
         )
-        dashboard = self._link("/dashboard", organization_id)
+        dashboard = self._link(digest.path, organization_id)
         written = await self._center.write(
             recipients=[recipient_id],
             event_type=NotificationEventType.HOUSEKEEPING_DIGEST,
@@ -2201,6 +2201,7 @@ class NotificationService:
                 "lang": locale,
                 "wording": "housekeeping_digest" if personal else "housekeeping_digest_org",
                 "org_name": digest.organization_name,
+                "as_of": digest.as_of.isoformat(),
                 "count": count,
                 **({"saving": f"{saving:.2f}"} if saving is not None else {}),
                 "personal_phrase": things_to(digest.count),
@@ -2241,6 +2242,7 @@ class NotificationService:
                     org_saving=amount(organization.estimated_monthly_usd),
                     keeps_expiring=organization.keeps_expiring,
                     app=settings.PROJECT_NAME,
+                    as_of=digest.as_of.date().isoformat(),
                 ),
             },
             organization_id=organization_id,
