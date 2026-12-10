@@ -90,6 +90,24 @@ describe("the task bar", () => {
     expect(await screen.findByText("summary.md")).toBeInTheDocument();
   });
 
+  it("links a task an agent worked in to its conversation (#3898)", () => {
+    serve({ "/apps/a1/tasks": { items: [], total: 0 } });
+    wrapped(
+      <AppTaskBar
+        artifactId="a1"
+        appTitle="Contract review"
+        taskId="t1"
+        open={{ task: { ...task, conversation_id: "c1" }, projectName: "Legal" }}
+        missing={false}
+        onSelect={vi.fn()}
+      />,
+    );
+    expect(screen.getByRole("link", { name: "Conversation" })).toHaveAttribute(
+      "href",
+      "/chat?id=c1",
+    );
+  });
+
   it("marks a task the person may only read, and a personal one", async () => {
     serve({ "/apps/a1/tasks": { items: [], total: 0 } });
     const personal = { ...task, project_id: null, folder: null, can_continue: false };

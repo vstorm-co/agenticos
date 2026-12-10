@@ -1412,3 +1412,79 @@ async def test_repairing_a_legacy_invalid_port_keeps_a_safe_audit() -> None:
     assert details["new"]["base_url"] == "http://gateway:8080/v1"
     assert "password" not in str(details)
     assert "token=secret" not in str(details)
+
+
+class TestTheOtherDocumentParsers:
+    """A vision model and a Markdown server are document parsers too (#3986)."""
+
+    async def test_a_vision_connection_is_saved_with_its_model(self):
+        saved = _row(kind="document_parser", provider="openai_vision", model="dots.ocr")
+        with (
+            patch(f"{_REPO}.get_by_name", new=AsyncMock(return_value=None)),
+            patch(f"{_REPO}.create", new=AsyncMock(return_value=saved)) as create,
+            patch(_AUDIT, new=AsyncMock()),
+        ):
+            await _service().create(
+                _ctx(), _docling_create(provider="openai_vision", model="dots.ocr")
+            )
+
+        assert create.call_args.kwargs["model"] == "dots.ocr"
+
+    @pytest.mark.parametrize(
+        ("provider", "model"),
+        [("openai_vision", None), ("docling", "dots.ocr"), ("markdown_http", "dots.ocr")],
+    )
+    async def test_only_a_vision_connection_names_a_model(self, provider, model):
+        with (
+            patch(f"{_REPO}.create", new=AsyncMock()) as create,
+            pytest.raises(BadRequestError) as refusal,
+        ):
+            await _service().create(_ctx(), _docling_create(provider=provider, model=model))
+
+        assert refusal.value.details["fields"][0]["field"] == "model"
+        create.assert_not_called()
+
+    async def test_a_vision_connection_cannot_lose_its_model_on_update(self):
+        row = _row(kind="document_parser", provider="openai_vision", model="dots.ocr")
+        with (
+            patch(f"{_REPO}.get_visible", new=AsyncMock(return_value=row)),
+            patch(f"{_REPO}.update", new=AsyncMock()) as update,
+            pytest.raises(BadRequestError) as refusal,
+        ):
+            await _service().update(_ctx(), row.id, ServiceConnectionUpdate(model=None))
+
+        assert refusal.value.details["fields"][0]["field"] == "model"
+        update.assert_not_called()
+
+    def test_each_parser_keeps_its_own_key_purpose(self):
+        from app.services.service_connection import KEY_PURPOSES
+
+        assert KEY_PURPOSES["openai_vision"] == "openai_compatible"
+        assert KEY_PURPOSES["markdown_http"] == "document_parser"
+
+    async def test_a_vision_test_asks_for_the_model(self):
+        from app.services.rag.vision import VisionProbe
+
+        probed = AsyncMock(return_value=VisionProbe(outcome="model_missing"))
+        with patch("app.services.service_connection.vision.probe", new=probed):
+            result = await _service().test(
+                _ctx(), _test_body(provider="openai_vision", model="dots.ocr")
+            )
+
+        assert result.outcome == "model_missing"
+        endpoint = probed.call_args.args[0]
+        assert (endpoint.base_url, endpoint.model, endpoint.api_key) == (
+            _DOCLING_URL,
+            "dots.ocr",
+            None,
+        )
+
+    async def test_a_markdown_test_asks_for_health(self):
+        from app.services.rag.markdown_http import MarkdownProbe
+
+        probed = AsyncMock(return_value=MarkdownProbe(outcome="ok", version="2.1"))
+        with patch("app.services.service_connection.markdown_http.probe", new=probed):
+            result = await _service().test(_ctx(), _test_body(provider="markdown_http"))
+
+        assert (result.outcome, result.version) == ("ok", "2.1")
+        assert probed.call_args.args[0].model is None

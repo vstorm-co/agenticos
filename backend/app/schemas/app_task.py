@@ -132,6 +132,10 @@ class AppTaskSummary(BaseSchema):
     created_by_name: str | None
     workflow_ids: list[UUID]
     workflow_names: list[str]
+    conversation_id: UUID | None = Field(
+        default=None,
+        description="The conversation the App's agent actions continue for this task, once one ran",
+    )
     run_count: int
     deliverable_count: int
     created_at: datetime

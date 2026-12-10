@@ -199,6 +199,22 @@ async def test_connection_test_answers_with_the_outcome(client: AsyncClient) -> 
     assert response.json() == {"outcome": "ok", "version": "1.39.0"}
 
 
+async def test_connection_tests_past_the_limit_are_refused(client: AsyncClient) -> None:
+    """Codex on #3991: each Test waits on an address the tester chose, in the API."""
+    from app.services import rate_limit
+
+    refused = AsyncMock(return_value=rate_limit.Decision(allowed=False, retry_after_seconds=60))
+    with (
+        patch.object(rate_limit, "consume", new=refused),
+        patch(_PROBE, new=AsyncMock()) as probe,
+    ):
+        response = await client.post(f"{_V1}/service-connections/test", json=_TEST_BODY)
+
+    assert response.status_code == 429
+    assert refused.await_args.kwargs["surface"] == "connection_test"
+    probe.assert_not_called()
+
+
 async def test_connection_test_requires_manage(client: AsyncClient) -> None:
     _as(OrgRoleName.VIEWER.value)
     with patch(_PROBE, new=AsyncMock()) as probe:

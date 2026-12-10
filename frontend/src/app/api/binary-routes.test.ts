@@ -58,7 +58,7 @@ function request(
   const withBody = new Request(url, { method: "POST", body: form });
   const headers = new Headers(withBody.headers);
   if (signedIn) headers.set("cookie", "agenticos_access_token=at");
-  if (organization) headers.set("x-organization-id", organization);
+  if (organization) headers.set("X-Organization-Id", organization);
   return new NextRequest(new Request(withBody, { headers }));
 }
 
@@ -100,18 +100,37 @@ describe("uploading a file to a conversation", () => {
     expect(init.body).toBeInstanceOf(FormData);
   });
 
-  it("names the caller's selected organization, as the browser sent it", async () => {
-    // A member of several organizations is refused without it (#3989).
+  it("passes on the agent the file is for, which decides how it is read", async () => {
+    serve(JSON.stringify({ id: "f-1" }), { headers: { "content-type": "application/json" } });
+
     await uploadFile(
-      request("http://localhost:3000/api/files/upload", { form: file(), organization: "org-b" }),
+      request("http://localhost:3000/api/files/upload?agent_id=a-1&draft=true", { form: file() }),
     );
+
+    expect(fetchMock.mock.calls[0]![0]).toBe(
+      "http://localhost:8000/api/v1/files/upload?agent_id=a-1&draft=true",
+    );
+  });
+
+  it("keeps the active organization, in which the agent and its reader are found", async () => {
+    serve(JSON.stringify({ id: "f-1" }), { headers: { "content-type": "application/json" } });
+
+    await uploadFile(
+      request("http://localhost:3000/api/files/upload?agent_id=a-1", {
+        form: file(),
+        organization: "org-2",
+      }),
+    );
+
+    const headers = fetchMock.mock.calls[0]![1].headers as Record<string, string>;
+    expect(headers["X-Organization-Id"]).toBe("org-2");
+  });
+
+  it("sends no organization header when the console names none", async () => {
     await uploadFile(request("http://localhost:3000/api/files/upload", { form: file() }));
 
-    const [named, unnamed] = fetchMock.mock.calls.map(
-      ([, init]) => init.headers as Record<string, string>,
-    );
-    expect(named!["X-Organization-Id"]).toBe("org-b");
-    expect(unnamed).not.toHaveProperty("X-Organization-Id");
+    const headers = fetchMock.mock.calls[0]![1].headers as Record<string, string>;
+    expect(headers["X-Organization-Id"]).toBeUndefined();
   });
 
   it("refuses an upload from somebody with no session", async () => {

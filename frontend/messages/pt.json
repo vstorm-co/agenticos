@@ -1253,7 +1253,14 @@
     "tablesGrantsDetail": "Marque uma tabela e escolha o que o agente pode fazer nela. A leitura sempre é permitida. O agente só acessa as tabelas marcadas, e cada chamada é verificada com as permissões do membro em nome de quem ele atua.",
     "tablesGrantsLabel": "Tabelas que este agente pode usar",
     "tablesOperationsLabel": "O que o agente pode fazer em {name}",
-    "waitingForAdministrator": "Aguardando um administrador: {bot}"
+    "waitingForAdministrator": "Aguardando um administrador: {bot}",
+    "attachmentReader": "Leitura de anexos do chat",
+    "attachmentReaderBuiltin": "Leitor integrado",
+    "attachmentReaderNone": "Não ler: o agente recebe só o ficheiro",
+    "attachmentReaderConnection": "{name} · {style}",
+    "attachmentReaderMissing": "Um servidor do analisador que já não está disponível",
+    "attachmentReaderOrganization": "Como na organização",
+    "attachmentReaderHint": "O que lê os documentos anexados nos chats deste agente, em vez da escolha da organização. Um servidor do analisador é verificado quando o agente é publicado."
   },
   "auth": {
     "mfa": {
@@ -1863,7 +1870,10 @@
       "modelAndApprovals": "Modelo e aprovações",
       "contextUsed": "Contexto usado",
       "reconnecting": "Reconectando…",
-      "callOff": "Ative as chamadas no cartão Voice"
+      "callOff": "Ative as chamadas no cartão Voice",
+      "attachmentReading": "A ler…",
+      "attachmentReadFailed": "Não foi possível ler",
+      "waitingForAttachments": "À espera que os anexos sejam lidos"
     },
     "knowledgeBase": "Base de conhecimento",
     "link": "Link",
@@ -4866,17 +4876,10 @@
     "apiStyleLiteparse": "LiteParse",
     "apiStyleDocling": "Docling Serve",
     "doclingAddressExample": "http://docling:5001",
-    "documentParserServer": "Analisador de documentos (Docling)",
+    "documentParserServer": "Analisador de documentos",
     "testConnection": "Testar a ligação",
-    "doclingTestOk": "O Docling Serve {version} respondeu.",
-    "doclingTestKeyRefused": "O Docling Serve recusou a chave.",
-    "doclingTestKeyRequired": "Este Docling Serve exige uma chave. Escolha uma acima.",
-    "doclingTestUnreachable": "Nada responde neste endereço.",
-    "doclingTestNotDocling": "Algo respondeu, mas não é um Docling Serve.",
     "parserDocling": "Docling",
     "parserDoclingHint": "O seu próprio Docling Serve. Mantém a disposição, as tabelas e as páginas.",
-    "doclingConnection": "Ligação ao Docling",
-    "doclingConnectionHint": "O Docling Serve pelo qual esta coleção converte. É da própria coleção: um carregamento não pode escolher outro.",
     "doclingLanguages": "Idiomas de OCR",
     "doclingLanguagesHint": "Códigos de duas letras, como “de” ou “en”, até {max}. Deixe vazio para usar o padrão do Docling. Enter para adicionar.",
     "doclingLanguagePlaceholder": "de, en",
@@ -5018,7 +5021,42 @@
     "editKnowledgeBase": "Editar base de conhecimento",
     "whoCanSearchItLocked": "Definido quando a base de conhecimento foi criada. Use Compartilhar para dar acesso a pessoas ou grupos.",
     "parsingAppliesFromNow": "Vale para documentos adicionados a partir de agora. Nada já indexado é analisado de novo.",
-    "previewStoredPicture": "A imagem descrita aqui"
+    "previewStoredPicture": "A imagem descrita aqui",
+    "apiStyleVision": "Modelo de visão (compatível com OpenAI)",
+    "apiStyleMarkdown": "Servidor Markdown",
+    "visionAddressExample": "http://vllm:8000/v1",
+    "markdownAddressExample": "http://mineru:8000",
+    "visionModelExample": "rednote-hilab/dots.ocr",
+    "visionModel": "Modelo",
+    "visionModelHint": "O nome do modelo como o servidor o indica. O teste verifica se o servidor o disponibiliza.",
+    "parserTestOk": "O servidor respondeu.",
+    "parserTestOkVersion": "O servidor respondeu (versão {version}).",
+    "parserTestKeyRefused": "O servidor recusou a chave.",
+    "parserTestKeyRequired": "Este servidor exige uma chave. Escolha uma acima.",
+    "parserTestUnreachable": "Nada respondeu neste endereço.",
+    "parserTestModelMissing": "O servidor respondeu, mas não disponibiliza este modelo.",
+    "parserTestWrongServer": "Algo respondeu, mas não o servidor a que esta ligação se destina.",
+    "parserTestNotDocling": "Algo respondeu, mas não é o Docling Serve.",
+    "parserTestNotVision": "Algo respondeu, mas não como um servidor de modelos compatível com OpenAI.",
+    "parserTestNotMarkdown": "Algo respondeu, mas não segundo o contrato Markdown.",
+    "parserConnection": "Servidor do analisador",
+    "parserConnectionHint": "O servidor através do qual o analisador desta coleção converte os documentos. Pertence à coleção: um carregamento não pode escolher outro.",
+    "parserVision": "Modelo de visão",
+    "parserVisionHint": "Um modelo de visão no seu próprio servidor (dots.ocr, olmOCR, Qwen-VL) lê cada página como imagem. Ideal para digitalizações, escrita à mão e layouts complexos.",
+    "parserMarkdown": "Servidor Markdown",
+    "parserMarkdownHint": "Qualquer servidor que cumpra o contrato Markdown, como o MinerU ou o Marker: recebe o ficheiro e devolve páginas em Markdown.",
+    "scannedPagesVision": "O modelo lê cada página como imagem, digitalizada ou não, por isso não há nada a ativar.",
+    "scannedPagesMarkdown": "Pede ao servidor que aplique OCR às páginas sem camada de texto. Depende do que o servidor suporta.",
+    "markdownOcrLanguageHint": "Enviado ao servidor como idioma de OCR, por exemplo “eng” ou “eng+por”.",
+    "visionPrompt": "Prompt da página",
+    "visionPromptHint": "O que é pedido ao modelo para cada página. Deixe vazio para usar o prompt integrado; um modelo treinado com um prompt próprio (dots.ocr, olmOCR) lê melhor com esse.",
+    "visionPromptPlaceholder": "Converte esta página em Markdown…",
+    "visionResolutionDpi": "Resolução da página (DPI)",
+    "visionResolutionHint": "O detalhe com que cada página é desenhada antes de o modelo a ler. Mais alta lê melhor letras pequenas e custa mais tokens.",
+    "whereVisionStops": "Onde o modelo para. Cada página é uma chamada ao modelo, por isso é isto que limita o custo de um documento.",
+    "howLongVisionMay": "Quanto tempo a plataforma espera pelo modelo num documento.",
+    "whereMarkdownStops": "Onde o servidor para. É isto que limita o custo de um documento.",
+    "howLongMarkdownMay": "Quanto tempo a plataforma espera pelo servidor num documento."
   },
   "knowledgeBases": {
     "active": "Ativa",
@@ -11089,7 +11127,16 @@
     "routineTrustHint": "Quando isto está ativado, alguém que pode decidir aprovações pode deixar uma rotina agendada seguir o agente dela: contas da organização, ferramentas e fontes que o agente ganhar depois são usadas sem nova revisão. Contas pessoais ainda precisam de revisão, e o criador é notificado quando o acesso aumenta. Desativado por padrão.",
     "routineTrustAllowed": "Rotinas agora podem confiar no agente delas",
     "routineTrustForbidden": "Rotinas não podem mais confiar no agente delas",
-    "routineTrustFailed": "Não foi possível alterar se rotinas podem confiar no agente delas"
+    "routineTrustFailed": "Não foi possível alterar se rotinas podem confiar no agente delas",
+    "attachmentReader": "Leitura de anexos do chat",
+    "attachmentReaderBuiltin": "Leitor integrado",
+    "attachmentReaderNone": "Não ler: o agente recebe só o ficheiro",
+    "attachmentReaderConnection": "{name} · {style}",
+    "attachmentReaderMissing": "Um servidor do analisador que já não está disponível",
+    "attachmentReaderDescription": "O que transforma um PDF, ficheiro Word ou folha de cálculo anexado no chat no texto que o agente lê.",
+    "attachmentReaderHint": "Um servidor do analisador lê em segundo plano, e Enviar espera até o ficheiro ser lido. Um agente pode escolher o seu próprio leitor nas definições.",
+    "attachmentReaderSaved": "Leitor de anexos do chat guardado.",
+    "attachmentReaderFailed": "Não foi possível guardar o leitor de anexos do chat."
   },
   "theme": {
     "darkMode": "Modo escuro",
@@ -13771,7 +13818,9 @@
       "runsOf": "Execuções destes workflows",
       "task": "Tarefa",
       "savedInProject": "Os arquivos são salvos em {project}, pasta {folder}, onde os membros os veem.",
-      "savedPersonal": "Uma tarefa pessoal: só você vê os arquivos dela."
+      "savedPersonal": "Uma tarefa pessoal: só você vê os arquivos dela.",
+      "whyAgent": "A página “{page}” pede a este agente que trabalhe em seu nome, com o seu acesso e o seu orçamento. Verifique o que será enviado antes de continuar.",
+      "runsOfAgents": "Agentes e workflows que esta página executa"
     },
     "openLinkTitle": "Abrir este link?",
     "openLinkWhy": "O app quer abrir outro site em uma nova aba. Confira o endereço antes de continuar.",
@@ -14056,7 +14105,27 @@
       "aWorkflow": "um workflow",
       "notSaved": "Não foi possível guardar os resultados de {workflow}",
       "saveAgain": "Guardar novamente",
-      "savingAgain": "A guardar…"
+      "savingAgain": "A guardar…",
+      "conversation": "Conversa"
+    },
+    "agentRun": {
+      "title": "Execução de {name}",
+      "status": {
+        "queued": "Aguardando início",
+        "running": "Trabalhando",
+        "awaiting_answer": "Tem uma pergunta para você",
+        "awaiting_approval": "Aguardando aprovação",
+        "completed": "Concluído",
+        "failed": "Não terminou"
+      },
+      "openConversation": "Abrir conversa",
+      "close": "Fechar",
+      "answerFailed": "Sua resposta não foi enviada. Tente novamente.",
+      "results": "Arquivos apresentados",
+      "open": "Abrir",
+      "download": "Baixar",
+      "downloadNamed": "Baixar {name}",
+      "downloadFailed": "Não foi possível baixar o arquivo."
     }
   },
   "tables": {

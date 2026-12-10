@@ -1226,7 +1226,14 @@
     "tablesGrantsDetail": "Позначте таблицю й виберіть, що агент може в ній робити. Читання дозволено завжди. Агент має доступ лише до позначених таблиць. Кожен виклик перевіряється за дозволами учасника, від імені якого він діє.",
     "tablesGrantsLabel": "Таблиці, доступні цьому агенту",
     "tablesOperationsLabel": "Дії, доступні агенту в {name}",
-    "waitingForAdministrator": "Очікує на адміністратора: {bot}"
+    "waitingForAdministrator": "Очікує на адміністратора: {bot}",
+    "attachmentReader": "Читання вкладень чату",
+    "attachmentReaderBuiltin": "Вбудований зчитувач",
+    "attachmentReaderNone": "Не читати: агент отримує лише файл",
+    "attachmentReaderConnection": "{name} · {style}",
+    "attachmentReaderMissing": "Сервер парсера, який більше недоступний",
+    "attachmentReaderOrganization": "Як в організації",
+    "attachmentReaderHint": "Що читає документи, вкладені в чати цього агента, замість вибору організації. Сервер парсера перевіряється під час публікації агента."
   },
   "auth": {
     "mfa": {
@@ -1836,7 +1843,10 @@
       "modelAndApprovals": "Модель і дозволи",
       "contextUsed": "Використаний контекст",
       "reconnecting": "Відновлюємо з’єднання…",
-      "callOff": "Увімкніть дзвінки на картці Voice"
+      "callOff": "Увімкніть дзвінки на картці Voice",
+      "attachmentReading": "Читаю…",
+      "attachmentReadFailed": "Не вдалося прочитати",
+      "waitingForAttachments": "Чекаю, доки вкладення буде прочитано"
     },
     "knowledgeBase": "База знань",
     "link": "Посилання",
@@ -4839,17 +4849,10 @@
     "apiStyleLiteparse": "LiteParse",
     "apiStyleDocling": "Docling Serve",
     "doclingAddressExample": "http://docling:5001",
-    "documentParserServer": "Обробник документів (Docling)",
+    "documentParserServer": "Обробник документів",
     "testConnection": "Перевірити підключення",
-    "doclingTestOk": "Docling Serve {version} відповів.",
-    "doclingTestKeyRefused": "Docling Serve відхилив ключ.",
-    "doclingTestKeyRequired": "Цей Docling Serve потребує ключа. Виберіть його вище.",
-    "doclingTestUnreachable": "За цією адресою немає відповіді.",
-    "doclingTestNotDocling": "Отримано відповідь, але це не Docling Serve.",
     "parserDocling": "Docling",
     "parserDoclingHint": "Ваш власний Docling Serve. Зберігає макет, таблиці та сторінки.",
-    "doclingConnection": "Підключення Docling",
-    "doclingConnectionHint": "Docling Serve, через який ця колекція конвертує документи. Він належить самій колекції: під час завантаження вибрати інший не можна.",
     "doclingLanguages": "Мови OCR",
     "doclingLanguagesHint": "Дволітерні коди, як-от «de» або «en», щонайбільше {max}. Залиште поле порожнім, щоб використати типові налаштування Docling. Натисніть Enter, щоб додати мову.",
     "doclingLanguagePlaceholder": "de, en",
@@ -4991,7 +4994,42 @@
     "editKnowledgeBase": "Редагувати базу знань",
     "whoCanSearchItLocked": "Визначено під час створення бази знань. Скористайтеся «Поділитися», щоб надати доступ людям або групам.",
     "parsingAppliesFromNow": "Стосується документів, доданих відтепер. Уже проіндексоване повторно не розбирається.",
-    "previewStoredPicture": "Зображення, яке тут описано"
+    "previewStoredPicture": "Зображення, яке тут описано",
+    "apiStyleVision": "Модель комп’ютерного зору (сумісна з OpenAI)",
+    "apiStyleMarkdown": "Сервер Markdown",
+    "visionAddressExample": "http://vllm:8000/v1",
+    "markdownAddressExample": "http://mineru:8000",
+    "visionModelExample": "rednote-hilab/dots.ocr",
+    "visionModel": "Модель",
+    "visionModelHint": "Назва моделі так, як її називає сервер. Тест перевіряє, чи сервер її надає.",
+    "parserTestOk": "Сервер відповів.",
+    "parserTestOkVersion": "Сервер відповів (версія {version}).",
+    "parserTestKeyRefused": "Сервер відхилив ключ.",
+    "parserTestKeyRequired": "Цей сервер вимагає ключ. Виберіть його вище.",
+    "parserTestUnreachable": "За цією адресою ніхто не відповів.",
+    "parserTestModelMissing": "Сервер відповів, але не надає цієї моделі.",
+    "parserTestWrongServer": "Щось відповіло, але не той сервер, для якого це з’єднання.",
+    "parserTestNotDocling": "Щось відповіло, але це не Docling Serve.",
+    "parserTestNotVision": "Щось відповіло, але не як сервер моделей, сумісний з OpenAI.",
+    "parserTestNotMarkdown": "Щось відповіло, але не за контрактом Markdown.",
+    "parserConnection": "Сервер парсера",
+    "parserConnectionHint": "Сервер, через який парсер цієї колекції перетворює документи. Він належить колекції: під час завантаження інший вибрати не можна.",
+    "parserVision": "Модель комп’ютерного зору",
+    "parserVisionHint": "Модель комп’ютерного зору на вашому сервері (dots.ocr, olmOCR, Qwen-VL) читає кожну сторінку як зображення. Найкраще для сканів, рукопису та складної верстки.",
+    "parserMarkdown": "Сервер Markdown",
+    "parserMarkdownHint": "Будь-який сервер, що відповідає контракту Markdown, як-от MinerU чи Marker: отримує файл і повертає сторінки в Markdown.",
+    "scannedPagesVision": "Модель читає кожну сторінку як зображення, скановану чи ні, тому вмикати нічого не потрібно.",
+    "scannedPagesMarkdown": "Просить сервер виконати OCR для сторінок без текстового шару. Чи вміє він це, залежить від сервера.",
+    "markdownOcrLanguageHint": "Передається серверу як мова OCR, наприклад «eng» або «eng+ukr».",
+    "visionPrompt": "Промпт для сторінки",
+    "visionPromptHint": "Про що модель просять для кожної сторінки. Залиште порожнім для вбудованого промпту; модель, навчена на власному промпті (dots.ocr, olmOCR), читає найкраще з ним.",
+    "visionPromptPlaceholder": "Перетвори цю сторінку на Markdown…",
+    "visionResolutionDpi": "Роздільність сторінки (DPI)",
+    "visionResolutionHint": "Наскільки детально кожна сторінка малюється, перш ніж модель її прочитає. Вища роздільність краще читає дрібний шрифт і коштує більше токенів.",
+    "whereVisionStops": "Де модель зупиняється. Кожна сторінка — це один виклик моделі, тож саме це обмежує вартість одного документа.",
+    "howLongVisionMay": "Скільки платформа чекає на модель для одного документа.",
+    "whereMarkdownStops": "Де сервер зупиняється. Саме це обмежує вартість одного документа.",
+    "howLongMarkdownMay": "Скільки платформа чекає на сервер для одного документа."
   },
   "knowledgeBases": {
     "active": "Активні",
@@ -10947,7 +10985,16 @@
     "routineTrustHint": "Коли цей параметр увімкнено, людина з правом вирішувати схвалення може дозволити регулярному завданню за розкладом слідувати за своїм агентом: облікові записи організації, інструменти та джерела, які агент отримає пізніше, використовуються без нової перевірки. Її особисті облікові записи все одно потребують перевірки, а про розширення доступу вона отримає сповіщення. Типово вимкнено.",
     "routineTrustAllowed": "Тепер регулярні завдання можуть довіряти своєму агенту",
     "routineTrustForbidden": "Регулярні завдання більше не можуть довіряти своєму агенту",
-    "routineTrustFailed": "Не вдалося змінити, чи можуть регулярні завдання довіряти своєму агенту"
+    "routineTrustFailed": "Не вдалося змінити, чи можуть регулярні завдання довіряти своєму агенту",
+    "attachmentReader": "Читання вкладень чату",
+    "attachmentReaderBuiltin": "Вбудований зчитувач",
+    "attachmentReaderNone": "Не читати: агент отримує лише файл",
+    "attachmentReaderConnection": "{name} · {style}",
+    "attachmentReaderMissing": "Сервер парсера, який більше недоступний",
+    "attachmentReaderDescription": "Що перетворює PDF, файл Word чи таблицю, вкладені в чат, на текст, який читає агент.",
+    "attachmentReaderHint": "Сервер парсера читає у фоні, а «Надіслати» чекає, доки файл буде прочитано. Агент може вибрати власний зчитувач у своїх налаштуваннях.",
+    "attachmentReaderSaved": "Зчитувач вкладень чату збережено.",
+    "attachmentReaderFailed": "Не вдалося зберегти зчитувач вкладень чату."
   },
   "theme": {
     "darkMode": "Темний режим",
@@ -13629,7 +13676,9 @@
       "runsOf": "Запуски цих робочих процесів",
       "task": "Завдання",
       "savedInProject": "Файли зберігаються в {project}, у теці {folder}, де їх бачать учасники.",
-      "savedPersonal": "Особисте завдання: лише ви бачите його файли."
+      "savedPersonal": "Особисте завдання: лише ви бачите його файли.",
+      "whyAgent": "Сторінка «{page}» просить цього агента працювати від вашого імені, з вашим доступом і бюджетом. Перш ніж продовжити, перевірте, що буде надіслано.",
+      "runsOfAgents": "Агенти й робочі процеси, які запускає ця сторінка"
     },
     "openLinkTitle": "Відкрити це посилання?",
     "openLinkWhy": "Програма хоче відкрити інший сайт у новій вкладці. Перевірте адресу, перш ніж продовжувати.",
@@ -13914,7 +13963,27 @@
       "aWorkflow": "робочого процесу",
       "notSaved": "Не вдалося зберегти результати {workflow}",
       "saveAgain": "Зберегти ще раз",
-      "savingAgain": "Збереження…"
+      "savingAgain": "Збереження…",
+      "conversation": "Розмова"
+    },
+    "agentRun": {
+      "title": "Запуск: {name}",
+      "status": {
+        "queued": "Очікує запуску",
+        "running": "Працює",
+        "awaiting_answer": "Має до вас запитання",
+        "awaiting_approval": "Очікує схвалення",
+        "completed": "Готово",
+        "failed": "Не завершено"
+      },
+      "openConversation": "Відкрити розмову",
+      "close": "Закрити",
+      "answerFailed": "Вашу відповідь не надіслано. Спробуйте ще раз.",
+      "results": "Файли, які він показав",
+      "open": "Відкрити",
+      "download": "Завантажити",
+      "downloadNamed": "Завантажити {name}",
+      "downloadFailed": "Не вдалося завантажити файл."
     }
   },
   "tables": {

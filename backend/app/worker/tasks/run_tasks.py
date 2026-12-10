@@ -13,6 +13,7 @@ from app.db.session import get_worker_db_context
 from app.schemas.agent import AgentRunResult
 from app.services import change_feed
 from app.services.api_runs import ApiRunService
+from app.services.app_agent_actions import settle_task
 from app.services.run_reaper import RunReaperService
 from app.services.web_chat_continuation import continue_in_web_chat, tell_chat_starter
 from app.worker.jobs import ContinueWebChat, NotifyWebChatCompletion, RunAgent
@@ -73,3 +74,17 @@ async def run_agent(job: RunAgent) -> AgentRunResult:
     """An asynchronous API run: the synchronous call, made by the worker (`app.services.api_runs`)."""
     async with get_worker_db_context() as db:
         return await ApiRunService(db).run(job)
+
+
+async def settle_lost_run(job: RunAgent, _reason: str) -> None:
+    """An App's agent run the queue gave up on: its task says it failed.
+
+    A request refused before its run existed - its agent archived since it was
+    queued - otherwise left the task `queued` with nobody polling it (Codex, #3991).
+    A run that did start is followed by the task itself; only its latest submission's
+    run may set the status.
+    """
+    if job.app_task_id is None:
+        return
+    async with get_worker_db_context() as db:
+        await settle_task(db, job.organization_id, job.app_task_id, "failed", job.app_submission_id)

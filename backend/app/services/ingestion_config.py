@@ -81,7 +81,7 @@ from app.services.rag.config import (
     PdfParser,
     RAGSettings,
 )
-from app.services.rag.docling import DoclingTarget, ParserTaskStore
+from app.services.rag.docling import ParserTaskStore
 from app.services.rag.documents import DocumentProcessor
 from app.services.rag.image_describer import (
     IMAGE_DESCRIPTION_PROMPT,
@@ -90,7 +90,7 @@ from app.services.rag.image_describer import (
     DescriptionCache,
     PydanticAIImageDescriber,
 )
-from app.services.service_connection import DOCLING_PROVIDER
+from app.services.rag.parser_errors import ParserEndpoint
 
 __all__ = [
     "ChunkingStrategy",
@@ -110,7 +110,7 @@ __all__ = [
 
 
 class PdfParserName(StrEnum):
-    """Which of the four implemented parsers reads a PDF.
+    """Which of the six implemented parsers reads a PDF.
 
     `pymupdf` is local, fast and free, and the only one that extracts embedded
     images for description. `llamaparse` is a cloud service billed per page
@@ -118,12 +118,36 @@ class PdfParserName(StrEnum):
     tables as ASCII grids rather than flattening them into markdown. `docling`
     is the organization's own Docling Serve, reached through a service connection:
     page-accurate markdown with tables and OCR, on hardware the organization runs.
+    `openai_vision` draws every page and has a vision model (dots.ocr, olmOCR, a
+    Qwen-VL) behind an OpenAI-compatible API read it, ignoring the text layer.
+    `markdown_http` sends the file to any server answering the Markdown contract
+    (MinerU, Marker, the organization's own). The last three name a
+    `document_parser` service connection of the same provider.
     """
 
     PYMUPDF = "pymupdf"
     LLAMAPARSE = "llamaparse"
     LITEPARSE = "liteparse"
     DOCLING = "docling"
+    OPENAI_VISION = "openai_vision"
+    MARKDOWN_HTTP = "markdown_http"
+
+    @property
+    def connected(self) -> bool:
+        """Whether this parser sends documents to a `document_parser` connection."""
+        return self in CONNECTED_PARSERS
+
+
+CONNECTED_PARSERS = frozenset(
+    {PdfParserName.DOCLING, PdfParserName.OPENAI_VISION, PdfParserName.MARKDOWN_HTTP}
+)
+"""The parsers that name a document parser connection, whose provider is the parser's name."""
+
+PARSER_LABELS: dict[str, str] = {
+    "docling": "Docling Serve",
+    "openai_vision": "vision model",
+    "markdown_http": "Markdown parser",
+}
 
 
 class DoclingTableMode(StrEnum):
@@ -367,13 +391,22 @@ class IngestionConfig(BaseModel):
             "limit, capped at 3000 seconds so its refusal arrives before the job's own."
         ),
     )
-    docling_connection_id: UUID | None = Field(
+    parser_connection_id: UUID | None = Field(
         default=None,
         json_schema_extra={"x-resource": "local_service"},
         description=(
-            "The Docling Serve the parser sends documents to: a service connection of "
-            "kind `document_parser`, the organization's own or the deployment's. "
-            "Required when the parser is Docling. Ignored by the other parsers."
+            "The `document_parser` service connection the parser sends documents to, "
+            "whose provider is the parser. Required for `docling`, `openai_vision` and "
+            "`markdown_http`; ignored by the others."
+        ),
+    )
+    vision_prompt: str | None = Field(
+        default=None,
+        min_length=1,
+        max_length=4000,
+        description=(
+            "What the vision model is asked for each page; empty uses the built-in "
+            "Markdown prompt. Ignored by the other parsers."
         ),
     )
     docling_ocr_languages: list[Annotated[str, StringConstraints(pattern=r"^[a-z]{2}$")]] = Field(
@@ -638,13 +671,14 @@ def rag_settings_for(
     *,
     llamaparse_api_key: str | None = None,
     ocr_server_url: str | None = None,
-    docling: DoclingTarget | None = None,
+    parser: ParserEndpoint | None = None,
 ) -> RAGSettings:
     """Turn a collection's choices into the settings object the pipeline takes.
 
     `llamaparse_api_key` is the resolved credential of the vault key the
     configuration names; `ocr_server_url` the address of the service connection it
-    names; `docling` the address and key of the Docling connection it names. They
+    names; `parser` the address, key and model of the document parser connection it
+    names. They
     arrive resolved because the configuration holds ids, not values: a credential
     must not sit in a stored row, and an address is a row an operator may edit or
     turn off between two parses.
@@ -668,9 +702,11 @@ def rag_settings_for(
             liteparse_remove_headers_footers=config.liteparse_remove_headers_footers,
             liteparse_dpi=config.liteparse_dpi,
             liteparse_max_pages=config.max_pages,
-            docling_connection_id=docling.connection_id if docling else None,
-            docling_base_url=docling.base_url if docling else None,
-            docling_api_key=(docling.api_key or "") if docling else "",
+            parser_connection_id=parser.connection_id if parser else None,
+            parser_base_url=parser.base_url if parser else None,
+            parser_api_key=(parser.api_key or "") if parser else "",
+            parser_model=parser.model if parser else None,
+            vision_prompt=config.vision_prompt,
             docling_ocr_languages=list(config.docling_ocr_languages),
             docling_ocr_preset=config.docling_ocr_preset,
             docling_table_mode=config.docling_table_mode.value,
@@ -840,7 +876,7 @@ class IngestionConfigService:
             config,
             llamaparse_api_key=await self._llamaparse_key(organization_id, config),
             ocr_server_url=await self._ocr_server_url(organization_id, config),
-            docling=await self._docling_target(organization_id, config),
+            parser=await self._parser_endpoint(organization_id, config),
         )
         describer = await self.build_describer(organization_id, config)
         asked = describer is not None and not defer_model
@@ -914,76 +950,103 @@ class IngestionConfigService:
             return
         await self._ocr_service(organization_id, config.ocr_endpoint_id)
 
-    async def check_docling_connection(
+    async def check_parser_connection(
         self, organization_id: UUID | None, config: IngestionConfig, *, name_field: bool = True
     ) -> None:
-        """Refuse a Docling collection with no usable connection, while the form is open.
+        """Refuse a collection on a connected parser with no usable connection, while the form is open.
 
         Args:
-            name_field: Whether the caller sent `docling_connection_id`. An upload
+            name_field: Whether the caller sent `parser_connection_id`. An upload
                 never does - it can only switch the parser - so its refusal names no
                 field, which would mark a control the upload form does not have.
 
         Raises:
-            BadRequestError: If the parser is Docling and no connection is named, or
-                the named one is not visible to this collection, is not a Docling
-                document parser, or is turned off.
+            BadRequestError: If the parser sends documents to a connection and none is
+                named, or the named one is not visible to this collection, is not a
+                document parser of that parser's provider, or is turned off.
         """
-        if config.pdf_parser is not PdfParserName.DOCLING:
+        if not config.pdf_parser.connected:
             return
-        if config.docling_connection_id is None:
+        label = PARSER_LABELS[config.pdf_parser.value]
+        if config.parser_connection_id is None:
             if not name_field:
                 raise BadRequestError(
                     message=(
-                        "This collection has no Docling connection, so an upload cannot "
-                        "choose Docling."
+                        f"This collection has no {label} connection, so an upload cannot "
+                        f"choose that parser."
                     )
                 )
             raise refused_field(
-                "docling_connection_id",
-                "Choose the Docling Serve this collection parses with; there is no "
+                "parser_connection_id",
+                f"Choose the {label} this collection parses with; there is no "
                 "deployment-wide default.",
             )
-        await self._document_parser_service(
-            organization_id, config.docling_connection_id, name_field=name_field
+        await self.document_parser_service(
+            organization_id,
+            config.parser_connection_id,
+            provider=config.pdf_parser.value,
+            name_field=name_field,
         )
 
-    async def _docling_target(
+    async def _parser_endpoint(
         self, organization_id: UUID | None, config: IngestionConfig
-    ) -> DoclingTarget | None:
-        """Where a Docling parse goes and the key it takes, or None for the other parsers.
+    ) -> ParserEndpoint | None:
+        """Where a connected parser sends the document, or None for the local parsers.
 
         Raises:
-            BadRequestError: If the connection is gone, turned off, not a Docling
-                document parser, or keyed and its key is gone, cannot be unsealed or
-                is not an API key. Our own words, so they reach the document row whole.
+            BadRequestError: As `resolve_parser_endpoint`, and when no connection is named.
         """
-        if config.pdf_parser is not PdfParserName.DOCLING:
+        if not config.pdf_parser.connected:
             return None
-        if config.docling_connection_id is None:
+        if config.parser_connection_id is None:
+            label = PARSER_LABELS[config.pdf_parser.value]
             raise BadRequestError(
-                message="This collection is set to Docling but names no Docling connection."
+                message=f"This collection is set to the {label} parser but names no connection."
             )
-        row = await self._document_parser_service(organization_id, config.docling_connection_id)
-        api_key: str | None = None
-        if row.requires_key:
-            api_key = await self._docling_key(row)
-        return DoclingTarget(
-            connection_id=row.id, base_url=row.base_url.rstrip("/"), api_key=api_key
+        return await self.resolve_parser_endpoint(
+            organization_id, config.parser_connection_id, provider=config.pdf_parser.value
         )
 
-    async def _docling_key(self, row: ServiceConnection) -> str:
-        """The unsealed key of a keyed Docling connection.
+    async def resolve_parser_endpoint(
+        self, organization_id: UUID | None, service_id: UUID, *, provider: str | None = None
+    ) -> ParserEndpoint:
+        """A document parser connection resolved for one use: address, key and model.
+
+        `provider` is the one the caller's parser speaks; None takes the connection's
+        own, which is how a chat attachment's reader names a connection.
+
+        Raises:
+            BadRequestError: If the connection is gone, turned off, not a document
+                parser of that provider, or keyed and its key is gone, cannot be
+                unsealed or is not an API key. Our own words, so they reach the
+                document row whole.
+        """
+        row = await self.document_parser_service(
+            organization_id, service_id, provider=provider, name_field=False
+        )
+        api_key: str | None = None
+        if row.requires_key:
+            api_key = await self._connection_key(row)
+        return ParserEndpoint(
+            connection_id=row.id,
+            base_url=row.base_url.rstrip("/"),
+            api_key=api_key,
+            model=row.model,
+        )
+
+    async def _connection_key(self, row: ServiceConnection) -> str:
+        """The unsealed key of a keyed document parser connection.
 
         What the vault or the cipher said stays in the log's exception class; the
         message names the connection and what to do.
         """
+        details = {"parser_connection_id": row.id}
         gone = BadRequestError(
             message=(
-                f"The vault key of the Docling connection '{row.name}' no longer holds a "
+                f"The vault key of the document parser '{row.name}' no longer holds a "
                 "usable key. Choose another key on the connection."
             ),
-            details={"docling_connection_id": row.id},
+            details=details,
         )
         if row.secret_id is None or row.organization_id is None:
             raise gone
@@ -995,10 +1058,10 @@ class IngestionConfigService:
         if not may_send(secret_row.endpoints, row.base_url):
             raise BadRequestError(
                 message=(
-                    f"The vault key of the Docling connection '{row.name}' is not stored for "
+                    f"The vault key of the document parser '{row.name}' is not stored for "
                     f"the connection's address. {NOT_STORED_FOR_ADDRESS}"
                 ),
-                details={"docling_connection_id": row.id},
+                details=details,
             )
         try:
             secret = unseal_secret(
@@ -1008,21 +1071,23 @@ class IngestionConfigService:
                 key_version=secret_row.key_version,
             )
         except Exception as exc:
-            logger.warning("docling_secret_unusable", extra={"error_type": type(exc).__name__})
+            logger.warning(
+                "document_parser_secret_unusable", extra={"error_type": type(exc).__name__}
+            )
             raise BadRequestError(
                 message=(
-                    f"The vault key of the Docling connection '{row.name}' could not be "
+                    f"The vault key of the document parser '{row.name}' could not be "
                     "unsealed. Store it again, or choose another."
                 ),
-                details={"docling_connection_id": row.id},
+                details=details,
             ) from exc
         if not isinstance(secret, ApiKeySecret):
             raise BadRequestError(
                 message=(
-                    f"The vault entry of the Docling connection '{row.name}' does not hold "
+                    f"The vault entry of the document parser '{row.name}' does not hold "
                     "an API key. Choose one that does."
                 ),
-                details={"docling_connection_id": row.id},
+                details=details,
             )
         return secret.api_key.get_secret_value()
 
@@ -1119,31 +1184,39 @@ class IngestionConfigService:
             )
         return row
 
-    async def _document_parser_service(
-        self, organization_id: UUID | None, service_id: UUID, *, name_field: bool = True
+    async def document_parser_service(
+        self,
+        organization_id: UUID | None,
+        service_id: UUID,
+        *,
+        provider: str | None = None,
+        name_field: bool = True,
+        field: str = "parser_connection_id",
     ) -> ServiceConnection:
-        """The Docling connection a collection names, if it may use it.
+        """The document parser connection a collection or a chat names, if it may use it.
 
-        With `name_field` false the refusal is plain, because the caller (an upload)
-        never sent `docling_connection_id` and a field error would mark a control
-        it does not have.
+        With `name_field` false the refusal is plain, because the caller (an upload,
+        a worker) never sent the field and a field error would mark a control it
+        does not have. `provider` None accepts any document parser.
         """
 
         def refuse(message: str) -> BadRequestError:
             if name_field:
-                return refused_field("docling_connection_id", message)
-            return BadRequestError(message=message)
+                return refused_field(field, message)
+            return BadRequestError(message=message, details={field: service_id})
 
         row = await service_connection_repo.get_visible(
             self.db, service_id, organization_id=organization_id
         )
         if row is None:
-            raise refuse("That service connection is not one this collection may name.")
-        if (
-            row.kind != ServiceConnectionKind.DOCUMENT_PARSER.value
-            or row.provider != DOCLING_PROVIDER
-        ):
+            raise refuse("That service connection is not one this may name.")
+        if row.kind != ServiceConnectionKind.DOCUMENT_PARSER.value:
             raise refuse(f"'{row.name}' is not a document parser.")
+        if provider is not None and row.provider != provider:
+            raise refuse(
+                f"'{row.name}' is a {PARSER_LABELS.get(row.provider, row.provider)}, not a "
+                f"{PARSER_LABELS.get(provider, provider)}."
+            )
         if not row.is_active:
             raise refuse(
                 f"'{row.name}' is turned off. Turn it on under Knowledge, or choose another."

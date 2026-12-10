@@ -1253,7 +1253,14 @@
     "tablesGrantsDetail": "Vink een tabel aan en kies wat de agent daarin mag doen. Lezen is altijd toegestaan. De agent kan alleen aangevinkte tabellen gebruiken. Elke aanroep wordt getoetst aan de rechten van het lid namens wie de agent handelt.",
     "tablesGrantsLabel": "Tabellen die deze agent mag gebruiken",
     "tablesOperationsLabel": "Wat de agent mag doen in {name}",
-    "waitingForAdministrator": "Wacht op een beheerder: {bot}"
+    "waitingForAdministrator": "Wacht op een beheerder: {bot}",
+    "attachmentReader": "Chatbijlagen lezen",
+    "attachmentReaderBuiltin": "Ingebouwde lezer",
+    "attachmentReaderNone": "Niet lezen: de agent krijgt alleen het bestand",
+    "attachmentReaderConnection": "{name} · {style}",
+    "attachmentReaderMissing": "Een parserserver die niet meer beschikbaar is",
+    "attachmentReaderOrganization": "Zoals in de organisatie",
+    "attachmentReaderHint": "Wat documenten leest die in de chats van deze agent zijn bijgevoegd, in plaats van de keuze van de organisatie. Een parserserver wordt gecontroleerd bij het publiceren."
   },
   "auth": {
     "mfa": {
@@ -1863,7 +1870,10 @@
       "modelAndApprovals": "Model en goedkeuringen",
       "contextUsed": "Gebruikte context",
       "reconnecting": "Opnieuw verbinden…",
-      "callOff": "Zet gesprekken aan op de Voice-kaart"
+      "callOff": "Zet gesprekken aan op de Voice-kaart",
+      "attachmentReading": "Wordt gelezen…",
+      "attachmentReadFailed": "Kon niet worden gelezen",
+      "waitingForAttachments": "Wachten tot de bijlagen gelezen zijn"
     },
     "knowledgeBase": "Kennisbank",
     "link": "Link",
@@ -4866,17 +4876,10 @@
     "apiStyleLiteparse": "LiteParse",
     "apiStyleDocling": "Docling Serve",
     "doclingAddressExample": "http://docling:5001",
-    "documentParserServer": "Documentparser (Docling)",
+    "documentParserServer": "Documentparser",
     "testConnection": "Verbinding testen",
-    "doclingTestOk": "Docling Serve {version} heeft geantwoord.",
-    "doclingTestKeyRefused": "Docling Serve heeft de sleutel geweigerd.",
-    "doclingTestKeyRequired": "Deze Docling Serve vraagt om een sleutel. Kies er hierboven een.",
-    "doclingTestUnreachable": "Op dit adres antwoordt niets.",
-    "doclingTestNotDocling": "Er antwoordde iets, maar het is geen Docling Serve.",
     "parserDocling": "Docling",
     "parserDoclingHint": "Je eigen Docling Serve. Behoudt opmaak, tabellen en pagina’s.",
-    "doclingConnection": "Docling-verbinding",
-    "doclingConnectionHint": "De Docling Serve waarmee deze collectie converteert. Hij hoort bij de collectie: een upload kan er geen andere kiezen.",
     "doclingLanguages": "OCR-talen",
     "doclingLanguagesHint": "Codes van twee letters, zoals “de” of “en”, maximaal {max}. Laat leeg voor de standaard van Docling. Enter voegt er een toe.",
     "doclingLanguagePlaceholder": "de, en",
@@ -5018,7 +5021,42 @@
     "editKnowledgeBase": "Kennisbank bewerken",
     "whoCanSearchItLocked": "Vastgelegd bij het aanmaken van de kennisbank. Gebruik Delen om personen of groepen toegang te geven.",
     "parsingAppliesFromNow": "Geldt voor documenten die vanaf nu worden toegevoegd. Wat al geïndexeerd is, wordt niet opnieuw geparsed.",
-    "previewStoredPicture": "De hier beschreven afbeelding"
+    "previewStoredPicture": "De hier beschreven afbeelding",
+    "apiStyleVision": "Visiemodel (OpenAI-compatibel)",
+    "apiStyleMarkdown": "Markdown-server",
+    "visionAddressExample": "http://vllm:8000/v1",
+    "markdownAddressExample": "http://mineru:8000",
+    "visionModelExample": "rednote-hilab/dots.ocr",
+    "visionModel": "Model",
+    "visionModelHint": "De modelnaam zoals de server die noemt. De test controleert of de server hem aanbiedt.",
+    "parserTestOk": "De server heeft geantwoord.",
+    "parserTestOkVersion": "De server heeft geantwoord (versie {version}).",
+    "parserTestKeyRefused": "De server heeft de sleutel geweigerd.",
+    "parserTestKeyRequired": "Deze server vraagt een sleutel. Kies er hierboven een.",
+    "parserTestUnreachable": "Op dit adres antwoordde niets.",
+    "parserTestModelMissing": "De server antwoordde, maar biedt dit model niet aan.",
+    "parserTestWrongServer": "Er antwoordde iets, maar niet de server waarvoor deze verbinding is.",
+    "parserTestNotDocling": "Er antwoordde iets, maar het is geen Docling Serve.",
+    "parserTestNotVision": "Er antwoordde iets, maar niet als een OpenAI-compatibele modelserver.",
+    "parserTestNotMarkdown": "Er antwoordde iets, maar niet volgens het Markdown-contract.",
+    "parserConnection": "Parserserver",
+    "parserConnectionHint": "De server waarlangs de parser van deze collectie converteert. Hij hoort bij de collectie: een upload kan geen andere kiezen.",
+    "parserVision": "Visiemodel",
+    "parserVisionHint": "Een visiemodel op uw eigen server (dots.ocr, olmOCR, Qwen-VL) leest elke pagina als afbeelding. Het best voor scans, handschrift en complexe opmaak.",
+    "parserMarkdown": "Markdown-server",
+    "parserMarkdownHint": "Elke server die het Markdown-contract volgt, zoals MinerU of Marker: hij krijgt het bestand en geeft Markdown-pagina’s terug.",
+    "scannedPagesVision": "Het model leest elke pagina als afbeelding, gescand of niet, dus er valt niets aan te zetten.",
+    "scannedPagesMarkdown": "Vraagt de server om OCR op pagina’s zonder tekstlaag. Of dat lukt, hangt van de server af.",
+    "markdownOcrLanguageHint": "Wordt aan de server doorgegeven als OCR-taal, zoals “eng” of “eng+nld”.",
+    "visionPrompt": "Paginaprompt",
+    "visionPromptHint": "Wat het model per pagina wordt gevraagd. Laat leeg voor de ingebouwde prompt; een model dat op een eigen prompt is getraind (dots.ocr, olmOCR) leest daarmee het best.",
+    "visionPromptPlaceholder": "Zet deze pagina om naar Markdown…",
+    "visionResolutionDpi": "Paginaresolutie (DPI)",
+    "visionResolutionHint": "Hoe fijn elke pagina wordt getekend voordat het model hem leest. Hoger leest kleine letters beter en kost meer tokens.",
+    "whereVisionStops": "Waar het model stopt. Elke pagina is één modelaanroep, dus dit begrenst de kosten van één document.",
+    "howLongVisionMay": "Hoe lang het platform per document op het model wacht.",
+    "whereMarkdownStops": "Waar de server stopt. Dit begrenst de kosten van één document.",
+    "howLongMarkdownMay": "Hoe lang het platform per document op de server wacht."
   },
   "knowledgeBases": {
     "active": "Actief",
@@ -11089,7 +11127,16 @@
     "routineTrustHint": "Als dit aan staat, kan iemand die over goedkeuringen mag beslissen een geplande routine haar agent laten volgen: organisatieaccounts, tools en bronnen die de agent later krijgt, worden zonder nieuwe controle gebruikt. Persoonlijke accounts moeten nog steeds gecontroleerd worden, en de maker krijgt een melding als de toegang groeit. Standaard uit.",
     "routineTrustAllowed": "Routines mogen hun agent nu vertrouwen",
     "routineTrustForbidden": "Routines mogen hun agent niet meer vertrouwen",
-    "routineTrustFailed": "Kon niet wijzigen of routines hun agent mogen vertrouwen"
+    "routineTrustFailed": "Kon niet wijzigen of routines hun agent mogen vertrouwen",
+    "attachmentReader": "Chatbijlagen lezen",
+    "attachmentReaderBuiltin": "Ingebouwde lezer",
+    "attachmentReaderNone": "Niet lezen: de agent krijgt alleen het bestand",
+    "attachmentReaderConnection": "{name} · {style}",
+    "attachmentReaderMissing": "Een parserserver die niet meer beschikbaar is",
+    "attachmentReaderDescription": "Wat een in de chat bijgevoegde pdf, Word-bestand of spreadsheet omzet in tekst die de agent leest.",
+    "attachmentReaderHint": "Een parserserver leest op de achtergrond, en Verzenden wacht tot het bestand gelezen is. Een agent kan in zijn instellingen een eigen lezer kiezen.",
+    "attachmentReaderSaved": "Lezer voor chatbijlagen opgeslagen.",
+    "attachmentReaderFailed": "De lezer voor chatbijlagen kon niet worden opgeslagen."
   },
   "theme": {
     "darkMode": "Donkere modus",
@@ -13771,7 +13818,9 @@
       "runsOf": "Runs van deze workflows",
       "task": "Taak",
       "savedInProject": "Bestanden worden opgeslagen in {project}, map {folder}, waar de leden ze zien.",
-      "savedPersonal": "Een persoonlijke taak: alleen jij ziet de bestanden."
+      "savedPersonal": "Een persoonlijke taak: alleen jij ziet de bestanden.",
+      "whyAgent": "De pagina ‘{page}’ vraagt deze agent namens jou te werken, met jouw toegang en budget. Controleer wat er wordt verstuurd voordat je verdergaat.",
+      "runsOfAgents": "Agents en workflows die deze pagina start"
     },
     "openLinkTitle": "Deze link openen?",
     "openLinkWhy": "De app wil een andere site openen in een nieuw tabblad. Controleer het adres voordat je verdergaat.",
@@ -14056,7 +14105,27 @@
       "aWorkflow": "een workflow",
       "notSaved": "De resultaten van {workflow} konden niet worden opgeslagen",
       "saveAgain": "Opnieuw opslaan",
-      "savingAgain": "Opslaan…"
+      "savingAgain": "Opslaan…",
+      "conversation": "Gesprek"
+    },
+    "agentRun": {
+      "title": "Run van {name}",
+      "status": {
+        "queued": "Wacht op start",
+        "running": "Bezig",
+        "awaiting_answer": "Heeft een vraag voor je",
+        "awaiting_approval": "Wacht op goedkeuring",
+        "completed": "Klaar",
+        "failed": "Niet afgerond"
+      },
+      "openConversation": "Gesprek openen",
+      "close": "Sluiten",
+      "answerFailed": "Je antwoord is niet verstuurd. Probeer het opnieuw.",
+      "results": "Getoonde bestanden",
+      "open": "Openen",
+      "download": "Downloaden",
+      "downloadNamed": "{name} downloaden",
+      "downloadFailed": "Het bestand kon niet worden gedownload."
     }
   },
   "tables": {

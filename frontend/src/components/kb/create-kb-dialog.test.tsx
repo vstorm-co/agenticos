@@ -125,7 +125,7 @@ describe("CreateKBDialog", () => {
       "aria-expanded",
       "true",
     );
-    expect(screen.getByLabelText("Docling connection")).toBeVisible();
+    expect(screen.getByLabelText("Parser server")).toBeVisible();
     // No connection is chosen yet, and the server refuses without one.
     expect(create()).toBeDisabled();
   });
@@ -160,7 +160,7 @@ describe("CreateKBDialog", () => {
     await userEvent.click(screen.getByRole("radio", { name: /Docling/ }));
     expect(create()).toBeDisabled();
 
-    await userEvent.click(screen.getByLabelText("Docling connection"));
+    await userEvent.click(screen.getByLabelText("Parser server"));
     await userEvent.click(await screen.findByRole("option", { name: /Docling box/ }));
 
     expect(create()).toBeEnabled();

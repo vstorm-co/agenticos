@@ -9,7 +9,8 @@ function agenticosDataBridge(window, document, config) {
   // carries `actions` (#1976): true only for the page viewer's own address, where
   // `run` may ask the console to start a declared workflow, and where the page works
   // in the App task open beside it (#3712): `onTask`, `saveTask`, `chooseFiles`,
-  // `removeFile` and `openFile`.
+  // `removeFile` and `openFile`. An action may also name one of the page's agent's
+  // subagents (#3898): its run's events carry its `questions` and `results`.
   // Timers go through `window` so a test can drive them.
   var FIRST_RESEND_MS = 100;
   var LONGEST_RESEND_MS = 2000;
@@ -113,7 +114,36 @@ function agenticosDataBridge(window, document, config) {
       files: Array.isArray(message.files) ? message.files.map(fileOf) : [],
       delivering: message.delivering === true,
       delivery_error:
-        typeof message.delivery_error === "string" ? message.delivery_error : null
+        typeof message.delivery_error === "string" ? message.delivery_error : null,
+      // An agent's run (#3898): what it asks - the person answers in the console, beside
+      // the page - and the names of the files it presented, which the console opens.
+      questions: Array.isArray(message.questions) ? message.questions.map(questionOf) : [],
+      results: Array.isArray(message.results) ? message.results.map(resultOf) : []
+    };
+  }
+
+  function questionOf(item) {
+    var given = item !== null && typeof item === "object" ? item : {};
+    return {
+      question: String(given.question),
+      header: typeof given.header === "string" ? given.header : null,
+      options: Array.isArray(given.options) ? given.options.map(function (option) {
+        var named = option !== null && typeof option === "object" ? option : {};
+        return {
+          label: String(named.label),
+          description: typeof named.description === "string" ? named.description : null
+        };
+      }) : [],
+      multi_select: given.multi_select === true
+    };
+  }
+
+  function resultOf(item) {
+    var given = item !== null && typeof item === "object" ? item : {};
+    return {
+      id: String(given.id),
+      name: String(given.name),
+      size: typeof given.size === "number" ? given.size : 0
     };
   }
 

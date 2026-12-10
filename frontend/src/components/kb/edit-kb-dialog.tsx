@@ -35,7 +35,12 @@ import { MoreOptions } from "@/components/ui/more-options";
 import { useUnsavedChanges } from "@/hooks/use-unsaved-changes";
 import { submitFailure } from "@/lib/api-error";
 import { DIALOG_BODY, DIALOG_COLUMN, DIALOG_FORM } from "@/lib/dialog-sizes";
-import { INGESTION_FORM_FIELDS, ingestionProblems, sameIngestion } from "@/lib/ingestion-config";
+import {
+  INGESTION_FORM_FIELDS,
+  ingestionProblems,
+  isConnectedParser,
+  sameIngestion,
+} from "@/lib/ingestion-config";
 import { cn } from "@/lib/utils";
 import { useUnsavedChangesStore } from "@/stores/unsaved-changes-store";
 import type { IngestionConfig, KnowledgeBase, KnowledgeBaseUpdateInput } from "@/types";
@@ -94,9 +99,9 @@ export function EditKBDialog({
       }
     : {};
   // Only a change to parsing needs a parser: an imported snapshot may hold a
-  // Docling configuration with no connection, and a rename must not wait on one.
-  const doclingUnconnected =
-    ingestionChanged && ingestion.pdf_parser === "docling" && !ingestion.docling_connection_id;
+  // connected parser with no connection, and a rename must not wait on one.
+  const parserUnconnected =
+    ingestionChanged && isConnectedParser(ingestion.pdf_parser) && !ingestion.parser_connection_id;
 
   const changes: KnowledgeBaseUpdateInput = {
     ...(name.trim() !== opening.name.trim() ? { name: name.trim() } : {}),
@@ -109,7 +114,7 @@ export function EditKBDialog({
   const dirty = Object.keys(changes).length > 0;
   const settingsReady =
     name.trim() !== "" &&
-    !doclingUnconnected &&
+    !parserUnconnected &&
     Object.keys(problems).length === 0 &&
     // Only a move is checked against the endpoint: a rename must not wait on a
     // model the provider has since dropped from its catalog.

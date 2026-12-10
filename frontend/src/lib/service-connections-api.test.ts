@@ -54,16 +54,29 @@ describe("the service connections client", () => {
     expect(api.SERVICE_CONNECTION_STYLES).toEqual({
       embedding: ["ollama", "openai_compatible"],
       ocr: ["liteparse"],
-      document_parser: ["docling"],
+      document_parser: ["docling", "openai_vision", "markdown_http"],
     });
-    expect([...api.KEYED_STYLES]).toEqual(["openai_compatible", "docling"]);
+    expect([...api.KEYED_STYLES]).toEqual([
+      "openai_compatible",
+      "docling",
+      "openai_vision",
+      "markdown_http",
+    ]);
   });
 
   it("names the Vault purpose of each keyed style", () => {
+    // A vision server speaks the OpenAI API, so it takes the same keys.
     expect(api.KEY_PURPOSE_BY_STYLE).toEqual({
       openai_compatible: "openai_compatible",
       docling: "docling",
+      openai_vision: "openai_compatible",
+      markdown_http: "document_parser",
     });
+  });
+
+  it("tells a document parser's styles from the others", () => {
+    expect(api.isDocumentParserStyle("openai_vision")).toBe(true);
+    expect(api.isDocumentParserStyle("ollama")).toBe(false);
   });
 
   it("tests an address without saving it, and hands back the outcome", async () => {

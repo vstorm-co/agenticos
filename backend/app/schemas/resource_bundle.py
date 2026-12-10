@@ -144,12 +144,59 @@ class BundleAsset(BaseSchema):
         return f"assets/{self.sha256}"
 
 
+_OLD_PARSER_FIELD = "docling_connection_id"
+_PARSER_FIELD = "parser_connection_id"
+
+
+def _parser_field_renamed(holder: JsonValue) -> JsonValue:
+    """`holder` with an ingestion configuration from before the parser connection field
+    was renamed (migration 0429) under the current name."""
+    if not isinstance(holder, dict):
+        return holder
+    config = holder.get("ingestion_config")
+    if not isinstance(config, dict) or _OLD_PARSER_FIELD not in config:
+        return holder
+    renamed = {key: value for key, value in config.items() if key != _OLD_PARSER_FIELD}
+    renamed.setdefault(_PARSER_FIELD, config[_OLD_PARSER_FIELD])
+    return {**holder, "ingestion_config": renamed}
+
+
+def _parser_path_renamed(reference: JsonValue) -> JsonValue:
+    if (
+        isinstance(reference, dict)
+        and isinstance(path := reference.get("path"), list)
+        and path[-2:] == ["ingestion_config", _OLD_PARSER_FIELD]
+    ):
+        return {**reference, "path": [*path[:-1], _PARSER_FIELD]}
+    return reference
+
+
 class BundleResource(BaseSchema):
     """A reference-only entry or a selected definition, independent of activation."""
 
     model_config = ConfigDict(
         extra="forbid", frozen=True, str_strip_whitespace=False, allow_inf_nan=False
     )
+
+    @model_validator(mode="before")
+    @classmethod
+    def current_parser_field(cls, data: object) -> object:
+        """A knowledge base exported before #3986 named its parser connection
+        `docling_connection_id`, in its definition and in the reference to it: both
+        are read under the current name, so such a bundle still imports."""
+        if not isinstance(data, dict) or data.get("kind") != BundleResourceKind.KNOWLEDGE_BASE:
+            return data
+        renamed = dict(data)
+        definition = _parser_field_renamed(data.get("definition"))
+        if isinstance(definition, dict) and isinstance(
+            documents := definition.get("documents"), list
+        ):
+            definition = {**definition, "documents": [_parser_field_renamed(d) for d in documents]}
+        if "definition" in data:
+            renamed["definition"] = definition
+        if isinstance(references := data.get("references"), list):
+            renamed["references"] = [_parser_path_renamed(reference) for reference in references]
+        return renamed
 
     key: BundleKey
     kind: BundleResourceKind
