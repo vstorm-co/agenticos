@@ -671,20 +671,24 @@ async def _nested():
     yield
 
 
-async def test_settling_locks_storage_before_the_record_as_an_edit_does(monkeypatch):
-    """Codex on #3959: the reverse order deadlocks with a person editing the record."""
+async def test_settling_locks_storage_before_the_fill_and_the_record_as_an_edit_does(
+    monkeypatch,
+):
+    """Codex on #3959: an edit holds storage, then its refill waits on the fill and the
+    record, so settling in another order deadlocks with it."""
     record = _record({str(SIZE): 40})
     fill = _fill(pending=[str(record.id)])
     filler = _filler(monkeypatch, fill, record=record)
     order: list[str] = []
     module.quotas.lock_storage.side_effect = lambda *_: order.append("storage")
+    module.fill_repo.get.side_effect = lambda *_, **__: order.append("fill") or fill
     module.virtual_table_repo.get_record.side_effect = lambda *_, **__: (
         order.append("record") or record
     )
 
     await filler.settle(_cell(fill, record.id), _answered(12))
 
-    assert order == ["storage", "record"]
+    assert order == ["storage", "fill", "record"]
 
 
 async def test_a_cell_a_person_changed_meanwhile_is_kept(monkeypatch):

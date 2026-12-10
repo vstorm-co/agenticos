@@ -1,9 +1,16 @@
 """When a routine shows on a calendar's *Agent runs* layer (#3900)."""
 
+import uuid
 from datetime import UTC, datetime, timedelta
 from types import SimpleNamespace
+from unittest.mock import MagicMock
 
-from app.services.virtual_tables.calendar import _fires, _Range
+import pytest
+
+from app.core.permissions import AuthContext, Perm
+from app.services.virtual_tables.calendar import CalendarOperations, _fires, _Range
+
+pytestmark = pytest.mark.anyio
 
 START = datetime(2026, 12, 1, 9, tzinfo=UTC)
 WINDOW = _Range(start=START, end=START + timedelta(days=10))
@@ -41,3 +48,19 @@ def test_no_fire_is_shown_from_the_routines_end_on() -> None:
 
 def test_a_one_shot_fires_once() -> None:
     assert _fires(_trigger(one_shot=True), WINDOW) == [START]
+
+
+async def test_a_key_without_agents_view_reads_no_agent_runs_layer() -> None:
+    """Codex on #3959: `tables:view` alone must not reveal agents through a calendar."""
+    ctx = AuthContext(
+        user_id=uuid.uuid4(),
+        organization_id=uuid.uuid4(),
+        role="owner",
+        key_scopes=frozenset({Perm.TABLES_VIEW}),
+    )
+    operations = CalendarOperations.__new__(CalendarOperations)
+    operations.db = MagicMock(side_effect=AssertionError("no query"))
+
+    layer = await operations._runs_layer(ctx, WINDOW)
+
+    assert (layer.kind, layer.available, layer.items) == ("agent_runs", False, [])

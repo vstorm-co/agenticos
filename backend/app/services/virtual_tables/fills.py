@@ -598,11 +598,14 @@ class ColumnFiller(RecordOperations):
         """Write what the agent answered into the cell, and take it off the queue.
 
         A fill stopped meanwhile writes nothing and keeps the cell queued; a run its
-        budget refused stops the fill the same way. A cell a person changed while
+        budget refused stops the fill the same way. Storage is locked before the fill,
+        the order an edit takes them in when its write queues a refill (Codex on #3959).
+        A cell a person changed while
         the agent worked is left as they wrote it, and a record whose read cells
         changed meanwhile stays first in the queue, to be asked again from what it
         holds now: the change's own refill finds it already queued (Codex on #3959).
         """
+        await quotas.lock_storage(self.db, cell.ctx)
         fill = await fill_repo.get(
             self.db, cell.fill_id, organization_id=cell.ctx.organization_id, for_update=True
         )
@@ -638,9 +641,6 @@ class ColumnFiller(RecordOperations):
         `inputs_changed`, writing nothing, when a cell the answer was worked out from
         holds something else now.
         """
-        # Storage before the record, the order an ordinary edit takes them in, so a
-        # fill settling while a person edits the same record cannot deadlock with it.
-        await quotas.lock_storage(self.db, cell.ctx)
         record = await virtual_table_repo.get_record(
             self.db,
             cell.record_id,

@@ -441,7 +441,14 @@ class CalendarOperations(TableViewOperations):
         )
 
     async def _runs_layer(self, ctx: AuthContext, window: _Range) -> CalendarLayerRead:
-        """The routine fires and scheduled task work in the range, for agents the viewer sees."""
+        """The routine fires and scheduled task work in the range, for agents the viewer sees.
+
+        A caller without `agents:view`, held and allowed to the key, sees no agent at
+        all: owning one or its being organization-visible does not widen a key that
+        may not read agents (Codex on #3959).
+        """
+        if not (ctx.has(Perm.AGENTS_VIEW) and ctx.key_allows(Perm.AGENTS_VIEW)):
+            return CalendarLayerRead(key="agent_runs", kind="agent_runs", label="", available=False)
         visible = await visible_resource_ids(
             self.db, ctx, resource_type=AGENT, perm=Perm.AGENTS_VIEW
         )
