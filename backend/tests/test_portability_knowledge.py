@@ -17,6 +17,7 @@ from app.schemas.resource_bundle import (
     BundleAsset,
     BundleResource,
     BundleResourceKind,
+    ResourceBundle,
 )
 from app.schemas.resource_bundle import (
     BundleContentLayer as Layer,
@@ -847,6 +848,54 @@ async def test_docling_binding_keeps_legacy_wire_kind_and_strips_source_identity
         destination if mapping == "reuse" else None
     )
     assert str(source) not in str(definition)
+
+
+def test_a_bundle_exported_before_the_parser_field_was_renamed_still_imports() -> None:
+    """Bundles from before #3986 named the connection `docling_connection_id`, in the
+    definition, in each document's configuration and in the reference path."""
+    from app.services.portability.contracts import references_for, verify_references
+
+    source, kb_id = uuid4(), uuid4()
+    content = _content().model_copy(
+        update={
+            "ingestion_config": IngestionConfig(pdf_parser="docling", parser_connection_id=source),
+            "documents": (
+                KnowledgeDocumentContent(
+                    id="b" * 32,
+                    filename="a.pdf",
+                    filesize=1,
+                    filetype="pdf",
+                    ingestion_config=IngestionConfig(pdf_parser="docling"),
+                ),
+            ),
+        }
+    )
+    key = f"local_service/{source}"
+    bundle = ResourceBundle(
+        roots=(f"knowledge_base/{kb_id}",),
+        resources=(
+            BundleResource(
+                key=f"knowledge_base/{kb_id}",
+                kind="knowledge_base",
+                name="Docling files",
+                source_id=kb_id,
+                definition=content.model_dump(mode="json"),
+                references=tuple(reference for reference, _pin in references_for(content)),
+                included=frozenset({Layer.DEFINITION}),
+            ),
+            BundleResource(key=key, kind="local_service", name="Docling", source_id=source),
+        ),
+    )
+    old = bundle.model_dump_json().replace("parser_connection_id", "docling_connection_id")
+    assert old.count("docling_connection_id") == 3
+
+    read = ResourceBundle.model_validate_json(old)
+
+    verify_references(read)
+    imported = KnowledgeBaseContent.model_validate(read.resources[0].definition)
+    assert imported.ingestion_config.parser_connection_id == source
+    assert imported.documents[0].ingestion_config.parser_connection_id is None
+    assert "docling_connection_id" not in read.model_dump_json()
 
 
 def test_document_snapshot_docling_reference_is_discovered_separately_from_base() -> None:
