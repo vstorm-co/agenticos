@@ -94,7 +94,7 @@ DATASETS = Path(__file__).resolve().parent / "datasets"
 Suite = Literal["memory", "briefing", "agenticos", "operator"]
 SUITES: tuple[Suite, ...] = ("memory", "briefing", "agenticos", "operator")
 RUNTIME_SUITES: tuple[Suite, ...] = ("agenticos", "operator")
-CASE_COUNTS: dict[Suite, int] = {"memory": 53, "briefing": 53, "agenticos": 127, "operator": 40}
+CASE_COUNTS: dict[Suite, int] = {"memory": 53, "briefing": 53, "agenticos": 127, "operator": 43}
 # The operator prompt waits beside the starter until the operator suite passes it.
 CANDIDATE_PROMPTS = {"starter": "AGENT.md", "operator": "OPERATOR.md"}
 CHANNEL_REPLAYS = {

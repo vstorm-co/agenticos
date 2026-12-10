@@ -1,13 +1,13 @@
 # AgenticOS local evaluations
 
-The four suites contain **273 synthetic multi-turn conversations** in [datasets/](datasets/). Run them from the CLI with the repository's locked dependencies. The runner creates no entries in the platform's Datasets or Evals views.
+The four suites contain **276 synthetic multi-turn conversations** in [datasets/](datasets/). Run them from the CLI with the repository's locked dependencies. The runner creates no entries in the platform's Datasets or Evals views.
 
 | Suite | Cases | Path exercised |
 | --- | ---: | --- |
 | AgenticOS | 127 | Published shipped starter, conversation history, scope, tool routing and arguments, answers |
 | Memory | 53 | Production extraction model, durable facts, corrections, provenance, duplicate intent |
 | Briefing and suggestions | 53 | Production nightly reading model, recurring intent, connected sources and existing or dismissed proposals |
-| Operator | 40 | The operator prompt candidate against platform operations: views, tables, tasks, projects, sharing, apps, archiving, budgets, groups and roles, approvals, connections and the agenda |
+| Operator | 43 | The operator prompt candidate against platform operations: views, tables, tasks, projects, sharing, apps, archiving, budgets, groups and roles, approvals, connections, the agenda, heartbeat offers and run outcomes |
 
 The background suites exercise their production instructions and output schemas using synthetic packets. Database-level tests separately cover persistence, supersession and scope, and morning inbox delivery. The morning delivery pass does not call a model.
 

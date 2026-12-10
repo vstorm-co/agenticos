@@ -584,6 +584,9 @@ class BackgroundTests(unittest.IsolatedAsyncioTestCase):
                     "subject": None,
                     "kind": "fact",
                     "profile": False,
+                    "value": None,
+                    "effective_date": None,
+                    "until_date": None,
                     "episode": None,
                     "object_ref": None,
                 },
@@ -968,6 +971,7 @@ class NativeCandidateTests(unittest.IsolatedAsyncioTestCase):
                     "## Leave work where it belongs",
                     "## Report what changed",
                     "## Stay inside the attention budget",
+                    "## Where things stand",
                 ],
             )
             args.candidate_prompt = "starter"
