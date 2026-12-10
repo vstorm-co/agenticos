@@ -400,11 +400,8 @@ class HousekeepingService:
         """
         if not resources:
             return 0
-        organization = await organization_repo.get_by_id(self.db, organization_id)
-        if organization is None:
-            return 0
-        settings = resolve_settings(organization.housekeeping_settings)
-        if not settings.enabled:
+        settings = await self._resolved(organization_id)
+        if settings is None or not settings.enabled:
             return 0
         await hold_subject(self.db, LockScope.HOUSEKEEPING_PER_ORGANIZATION, organization_id)
         at = datetime.now(UTC)
