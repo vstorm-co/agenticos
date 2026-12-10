@@ -553,13 +553,13 @@ class TestTaggedHeadings:
 
 
 class TestPageWork:
-    """A page's mark matching is bounded (`_PAGE_WORK`); a pass past it is skipped."""
+    """A page's mark matching is bounded (`PAGE_WORK`); a pass past it is skipped."""
 
     def test_headings_are_matched_until_the_pages_work_runs_out(
         self, monkeypatch: pytest.MonkeyPatch
     ) -> None:
         # Each heading costs the page's 100 lines; 1000 comparisons match ten of them.
-        monkeypatch.setattr(_text_layer, "_PAGE_WORK", 1000)
+        monkeypatch.setattr(_text_layer, "PAGE_WORK", 1000)
         lines = [line(f"Part {k}", top=100 + 12 * k) for k in range(100)]
         marks = PageMarks(headings=[Heading(2, (line_box(ln),)) for ln in lines])
 
@@ -576,20 +576,20 @@ class TestPageWork:
         assert markdown(raw, marks=marks) == ["# Recipe\n\nServes four."]
 
         # Two lines, a one-word title: the anchor and the search cost two each.
-        monkeypatch.setattr(_text_layer, "_PAGE_WORK", 3)
+        monkeypatch.setattr(_text_layer, "PAGE_WORK", 3)
         assert markdown(raw, marks=marks) == ["Recipe\nServes four."]
 
     def test_notes_past_the_pages_work_stay_where_they_are(
         self, monkeypatch: pytest.MonkeyPatch
     ) -> None:
         blocks, marks = footnote_page()
-        monkeypatch.setattr(_text_layer, "_PAGE_WORK", 20)
+        monkeypatch.setattr(_text_layer, "PAGE_WORK", 20)
 
         assert markdown(*blocks, marks=marks) == markdown(*blocks)
 
     def test_numbers_past_the_pages_work_are_no_list(self, monkeypatch: pytest.MonkeyPatch) -> None:
         raw = block(line("1. Open", top=100), line("2. Brief", top=112))
-        monkeypatch.setattr(_text_layer, "_PAGE_WORK", 3)
+        monkeypatch.setattr(_text_layer, "PAGE_WORK", 3)
 
         assert markdown(raw) == ["1\\. Open\n2\\. Brief"]
 
@@ -601,7 +601,7 @@ class TestPageWork:
         marks = PageMarks(highlights=[line_box(raw)], web_links=[link])
         assert markdown(block(raw), marks=marks) != ["Read the manual"]
 
-        monkeypatch.setattr(_text_layer, "_PAGE_WORK", 1)
+        monkeypatch.setattr(_text_layer, "PAGE_WORK", 1)
         assert markdown(block(raw), marks=marks) == ["Read the manual"]
 
     def test_drawn_bullets_past_the_pages_work_are_not_looked_for(
@@ -612,7 +612,7 @@ class TestPageWork:
         raw = block(first, second)
         assert markdown(raw, marks=PageMarks(bullets=discs)) == ["- Oars\n- Life jackets"]
 
-        monkeypatch.setattr(_text_layer, "_PAGE_WORK", 3)
+        monkeypatch.setattr(_text_layer, "PAGE_WORK", 3)
         assert markdown(raw, marks=PageMarks(bullets=discs)) == ["Oars\nLife jackets"]
 
 

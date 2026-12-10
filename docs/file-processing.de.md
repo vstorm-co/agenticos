@@ -1,5 +1,5 @@
 ---
-source_sha: "d5254597e54c"
+source_sha: "2aef45d5687a"
 ---
 
 # Dateiverarbeitung { #file-processing }
@@ -907,7 +907,10 @@ Ein Absatz wird nur dort geändert, wo seine Wörter genau zu seinem Text passen
 der sich nicht zuordnen lässt, behält seinen Text ohne Links. Ein Punkt oder Komma
 nach einem Link bleibt außerhalb, so wie GitHub einen Autolink beendet. Nur Adressen,
 die die [Link-Regel](#links-in-indexed-text) zulässt, werden geschrieben. Links in
-Tabellen werden nicht geschrieben.
+Tabellen werden nicht geschrieben. Eine Seite, deren Wörter und Links (oder
+Hervorhebungen) mehr als eine Million Vergleiche zum Zuordnen bräuchten, bekommt
+keines von beiden, und die Suche nach zu markierenden Absätzen endet nach
+20 Millionen Zeichen, sodass eine präparierte Seite das Parsen nicht aufhält.
 
 Warnungen und Hervorhebungen folgen der Regel von PyMuPDF, aus dem, was LiteParse
 über die Seite festhält: Eine Zeile, die es in Rot oder Orange gelesen hat, ist

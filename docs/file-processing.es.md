@@ -1,5 +1,5 @@
 ---
-source_sha: "d5254597e54c"
+source_sha: "2aef45d5687a"
 ---
 
 # Procesamiento de archivos { #file-processing }
@@ -874,7 +874,10 @@ Un párrafo solo cambia donde sus palabras coinciden exactamente con su texto, a
 uno que no se puede emparejar conserva su texto sin enlaces. Un punto o una coma
 después de un enlace quedan fuera de él, como GitHub termina un autoenlace. Solo se
 escriben las direcciones que permite la [regla de enlaces](#links-in-indexed-text).
-Los enlaces en tablas no se escriben.
+Los enlaces en tablas no se escriben. Una página cuyas palabras y enlaces (o
+resaltados) necesitarían más de un millón de comparaciones para emparejarse no
+recibe ninguno de los dos, y la búsqueda de párrafos que marcar termina tras
+20 millones de caracteres, así que una página manipulada no puede detener el análisis.
 
 Los avisos y los resaltados siguen la regla de PyMuPDF, a partir de lo que LiteParse
 registra de la página: una línea que leyó en rojo o naranja es `**⚠ …**`, y las

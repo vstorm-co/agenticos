@@ -1,5 +1,5 @@
 ---
-source_sha: "d5254597e54c"
+source_sha: "2aef45d5687a"
 ---
 
 # Przetwarzanie plików { #file-processing }
@@ -852,7 +852,10 @@ Akapit zmienia się tylko tam, gdzie jego słowa dokładnie odpowiadają jego te
 więc akapit, którego nie da się dopasować, zachowuje tekst bez linków. Kropka lub
 przecinek po linku zostaje poza nim, tak jak GitHub kończy autolink. Zapisywane są
 tylko adresy, na które pozwala [reguła linków](#links-in-indexed-text). Linki w
-tabelach nie są zapisywane.
+tabelach nie są zapisywane. Strona, której słowa i linki (lub podświetlenia)
+wymagałyby ponad miliona porównań, nie dostaje ani jednych, ani drugich, a szukanie
+akapitów do oznaczenia kończy się po 20 milionach znaków, więc spreparowana strona
+nie zatrzyma parsowania.
 
 Ostrzeżenia i wyróżnienia podlegają regule PyMuPDF, na podstawie tego, co LiteParse
 zapisuje o stronie: linia przeczytana w czerwieni lub pomarańczu to `**⚠ …**`, a

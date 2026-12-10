@@ -810,7 +810,9 @@ A paragraph is changed only where its words match its text exactly, so one that
 cannot be matched keeps its text without links. A full stop or comma after a link
 stays outside it, as GitHub ends an autolink. Only addresses the
 [link rule](#links-in-indexed-text) allows are written. Links in tables are not
-written.
+written. A page whose words and links (or highlights) would take more than a
+million comparisons to match gets neither, and the search for paragraphs to mark
+stops after 20 million characters, so a crafted page cannot hold a parse up.
 
 Warnings and highlights follow PyMuPDF's rule, from what LiteParse records about
 the page: a line it read in red or orange is `**⚠ …**`, and words on a

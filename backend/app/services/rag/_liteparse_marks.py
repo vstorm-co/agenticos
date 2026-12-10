@@ -31,7 +31,7 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
 from app.services.rag._links import safe_url
-from app.services.rag._text_layer import highlight_colour, warning_colour
+from app.services.rag._text_layer import PAGE_WORK, highlight_colour, warning_colour
 
 if TYPE_CHECKING:
     from liteparse.types import AnnotationRect, LayoutBlock, ParsedPage, TextItem
@@ -55,6 +55,14 @@ _TRAILING = frozenset("?!.,:")
 
 _HIGHLIGHT_REACH = 2.2
 """How many times a word's height a highlighter's fill may be (Pages paints the leading too)."""
+
+_SEARCH_WORK = 20_000_000
+"""Characters of a page's markdown its blocks may be looked for in, in all.
+
+A block is looked for from the last one found to the end, so a page of thousands of
+marked blocks its markdown does not hold would read the rest of it once for each.
+Past this, the page's other blocks keep LiteParse's text without their marks.
+"""
 
 _Rect = tuple[float, float, float, float]
 
@@ -121,35 +129,48 @@ def markdown_with_marks(markdown: str, page: ParsedPage) -> str:
     """`markdown`, LiteParse's for `page`, with its links, warnings and highlights written.
 
     Blocks are looked for in reading order, each after the last one found, so two
-    blocks with the same text are each rewritten in their own place. Without link
-    annotations, coloured text or filled shapes (the extraction options off) or
-    layout blocks the markdown is returned as is.
+    blocks with the same text are each rewritten in their own place; only a block
+    with a mark to write is looked for. Without link annotations, coloured text or
+    filled shapes (the extraction options off) or layout blocks the markdown is
+    returned as is. Links and highlights are left out when matching the page's
+    words to them would cost more than `PAGE_WORK` comparisons, and the search
+    stops after `_SEARCH_WORK` characters.
     """
     marks = _page_marks(page)
+    blocks = [block for block in page.blocks or [] if block.kind in _KINDS and block.text]
+    words = sum(
+        len(page.text_items[index].words or [])
+        for block in blocks
+        for index in block.text_item_indices
+    )
+    if words * (len(marks.links) + len(marks.fills)) > PAGE_WORK:
+        marks = _PageMarks((), (), marks.warned)
     if not (marks.links or marks.fills or marks.warned):
         return markdown
-    cursor = 0
-    for block in page.blocks or []:
-        if block.kind not in _KINDS or not block.text:
+    out: list[str] = []
+    cursor = searched = 0
+    for block in blocks:
+        text = block.text or ""
+        found_words = _words(block, page.text_items, marks, text)
+        if found_words is None or not any(w.url or w.warning or w.lit for w in found_words):
             continue
-        found = re.compile(_LINE + re.escape(block.text) + r")(?=\**(?:\n|\Z))", re.M).search(
+        searched += len(markdown) - cursor
+        if searched > _SEARCH_WORK:
+            break
+        found = re.compile(_LINE + re.escape(text) + r")(?=\**(?:\n|\Z))", re.M).search(
             markdown, cursor
         )
         if found is None:
             continue
         at = found.start(2)
-        marked = _marked(block, page.text_items, marks, bold=found.group(1) is not None)
-        markdown = markdown[:at] + marked + markdown[at + len(block.text) :]
-        cursor = at + len(marked)
-    return markdown
+        out += [markdown[cursor:at], _marked(text, found_words, bold=found.group(1) is not None)]
+        cursor = at + len(text)
+    out.append(markdown[cursor:])
+    return "".join(out)
 
 
-def _marked(block: LayoutBlock, items: Sequence[TextItem], marks: _PageMarks, *, bold: bool) -> str:
-    """The block's text with its marks written, or its text unchanged when it cannot align."""
-    text = block.text or ""
-    words = _words(block, items, marks, text)
-    if words is None or not any(word.url or word.warning or word.lit for word in words):
-        return text
+def _marked(text: str, words: Sequence[_Word], *, bold: bool) -> str:
+    """A block's text with the marks its `words` carry written."""
     out: list[str] = []
     position = 0
     warned = False

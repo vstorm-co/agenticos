@@ -18,6 +18,7 @@ from liteparse.types import (
     WordBox,
 )
 
+from app.services.rag import _liteparse_marks
 from app.services.rag._liteparse_marks import markdown_with_marks
 from app.services.rag.documents import LiteParseParser
 
@@ -353,3 +354,52 @@ def test_a_highlighted_warning_link_carries_all_three() -> None:
     assert markdown_with_marks(_WHISK, page) == (
         "Whisk it ==**⚠ [do](https://example.org/pan)**== **not leave**"
     )
+
+
+class TestPageWork:
+    """Matching a page's words to its marks and finding its blocks are bounded."""
+
+    def test_links_past_the_pages_work_are_not_written(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        page = _page("see the map", [_paragraph("see the map")], _LINE, [_MAP])
+        assert "](https://museum.example/map)" in markdown_with_marks("see the map", page)
+
+        # Three words against one link cost three comparisons.
+        monkeypatch.setattr(_liteparse_marks, "PAGE_WORK", 2)
+        assert markdown_with_marks("see the map", page) == "see the map"
+
+    def test_a_block_with_nothing_to_mark_is_not_looked_for(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        plain = [_paragraph(f"block {k}") for k in range(50)]
+        page = _page("see the map", [*plain, _paragraph("see the map")], _LINE, [_MAP])
+        # Only the marked block is looked for: the search reads 11 characters once.
+        monkeypatch.setattr(_liteparse_marks, "_SEARCH_WORK", 11)
+
+        assert markdown_with_marks("see the map", page) == (
+            "see the [map](https://museum.example/map)"
+        )
+
+    def test_the_search_stops_once_it_has_read_its_share(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        markdown = "see the map\n\nsee the map"
+        page = _page(
+            markdown, [_paragraph("see the map"), _paragraph("see the map")], _LINE, [_MAP]
+        )
+        linked = "see the [map](https://museum.example/map)"
+        assert markdown_with_marks(markdown, page) == f"{linked}\n\n{linked}"
+
+        # The first search reads all 24 characters; the second would take it past 30.
+        monkeypatch.setattr(_liteparse_marks, "_SEARCH_WORK", 30)
+        assert markdown_with_marks(markdown, page) == f"{linked}\n\nsee the map"
+
+    def test_thousands_of_missing_blocks_cost_one_bounded_search(self) -> None:
+        # Blocks whose text the markdown does not hold, each marked: before the
+        # bound each read the rest of a 375 KB page, 2,000 of them in 3.7 s.
+        markdown = "\n\n".join(f"Paragraph number {k} with a few words in it." for k in range(8000))
+        missing = [_paragraph("see the map") for _ in range(2000)]
+        page = _page(markdown, missing, _LINE, [_MAP])
+
+        assert markdown_with_marks(markdown, page) == markdown

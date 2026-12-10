@@ -518,7 +518,7 @@ class _Reference:
     source: Box
 
 
-_PAGE_WORK = 1_000_000
+PAGE_WORK = 1_000_000
 """Comparisons a page may spend matching its marks to its lines, in all.
 
 Matching marks (highlights and web links, outline entries, tagged headings, note
@@ -552,8 +552,8 @@ class _Page:
     bullets: Sequence[Box] = ()
     numbered: dict[_Key, tuple[int, float]] = field(default_factory=dict)
     """Each line that starts with a number: the number and where the line starts."""
-    work: int = _PAGE_WORK
-    """The comparisons left of `_PAGE_WORK`."""
+    work: int = PAGE_WORK
+    """The comparisons left of `PAGE_WORK`."""
 
     def afford(self, cost: int) -> bool:
         """Whether a pass of `cost` comparisons fits in the page's work, taken from it if so."""
@@ -1030,7 +1030,7 @@ def _continued(page: _Page, key: _Key) -> bool:
     above) has none, so it stays text.
     """
     if key not in page.numbered:
-        return False  # The page could not afford to look (`_PAGE_WORK`).
+        return False  # The page could not afford to look (`PAGE_WORK`).
     number, left = page.numbered[key]
     return any(
         other != key and abs(near - number) == 1 and abs(start - left) <= _NESTING
@@ -1210,7 +1210,7 @@ def render_blocks(
         One string per block, `""` for a block left with no text; a moved note
         is in the string of the block that first refers to it.
     """
-    work = _PAGE_WORK
+    work = PAGE_WORK
     highlights, web_links = marks.highlights, marks.web_links
     cost = sum(len(block["lines"]) for block in blocks) * (len(highlights) + len(web_links))
     if cost > work:
