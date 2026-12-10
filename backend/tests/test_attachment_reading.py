@@ -295,6 +295,8 @@ class TestStartingARead:
         assert task is READ_CHAT_FILE
         assert payload == ReadChatFile(file_id=chat_file.id, organization_id=ORG, read_by=VIA.key)
         assert queued.await_args.kwargs["dedupe_key"] == f"read-chat-file:{chat_file.id}:{VIA.key}"
+        # A read still finishing must not swallow a retry (Codex on #3991).
+        assert "dedupe_active" not in queued.await_args.kwargs
 
     async def test_a_person_past_the_read_limit_is_told_and_nothing_is_queued(self) -> None:
         """Codex on #3991: a read is queued at upload, before a run admits it."""
@@ -614,7 +616,8 @@ class TestTheBackgroundRead:
 
     async def test_the_pages_are_read_with_the_connection_and_settled(self) -> None:
         job = _job()
-        parser = _Parser(_document("# Page one", "  ", "Page three"))
+        # A NUL, which PostgreSQL's text column refuses, is dropped (Codex on #3991).
+        parser = _Parser(_document("# Page one", "  ", "Page\x00 three"))
 
         outcome, settle, create = await self._run(job, self._pending(job), parser)
 

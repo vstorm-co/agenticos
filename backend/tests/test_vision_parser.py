@@ -143,6 +143,19 @@ class TestReadingADocument:
         assert len(vision._png(data, 1)) == 1
         assert reached == [0]
 
+    def test_a_transparent_background_is_sent_white(self) -> None:
+        """Codex on #3991: black text on transparent black was sent as a black page."""
+        picture = Image.new("RGBA", (4, 1), (0, 0, 0, 0))
+        picture.putpixel((0, 0), (0, 0, 0, 255))
+        buffer = io.BytesIO()
+        picture.save(buffer, format="PNG")
+
+        (page,) = vision._png(buffer.getvalue(), 1)
+
+        sent = Image.open(io.BytesIO(page))
+        assert sent.getpixel((0, 0)) == (0, 0, 0)
+        assert sent.getpixel((3, 0)) == (255, 255, 255)
+
     async def test_a_huge_picture_is_sent_smaller(
         self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
     ) -> None:

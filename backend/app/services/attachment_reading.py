@@ -289,8 +289,9 @@ class AttachmentReadingService:
             READ_CHAT_FILE,
             ReadChatFile(file_id=row.id, organization_id=organization_id, read_by=actual.key),
             organization_id=organization_id,
+            # A queued copy only: one still running has settled the row already (a
+            # failure is the one a turn reads again), so a retry must not wait on it.
             dedupe_key=f"read-chat-file:{row.id}:{actual.key}",
-            dedupe_active=True,
         )
         return row
 
@@ -522,7 +523,10 @@ async def read_chat_file(job: ReadChatFile, *, final: bool) -> str:
         if final:
             await _settle(job, status="failed", text=None, error=_safe_error(exc))
         raise
-    text = "\n\n".join(page.content for page in document.pages if page.content.strip())
+    # PostgreSQL's text columns refuse a NUL, and a parser's answer may carry one.
+    text = "\n\n".join(
+        page.content.replace("\x00", "") for page in document.pages if page.content.strip()
+    )
     await _settle(job, status="ready", text=_capped(text), error=None)
     return "read"
 

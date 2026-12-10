@@ -138,7 +138,11 @@ def _png(image: bytes, limit: int) -> list[bytes]:
     frames: list[bytes] = []
     with Image.open(io.BytesIO(image)) as picture:
         for frame in islice(ImageSequence.Iterator(picture), limit):
-            rgb = frame.convert("RGB")
+            # Onto white, as a page is: dropping the alpha turns black text on a
+            # transparent background into one black square.
+            rgba = frame.convert("RGBA")
+            rgb = Image.new("RGB", rgba.size, "white")
+            rgb.paste(rgba, mask=rgba.getchannel("A"))
             pixels = rgb.width * rgb.height
             if pixels > MAX_PAGE_PIXELS:
                 scale = (MAX_PAGE_PIXELS / pixels) ** 0.5
