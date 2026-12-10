@@ -30354,6 +30354,12 @@
       "planned": "Das Aufräumen pausiert dies am {date}. Behalten verhindert das; Später erinnern nicht.",
       "pauseNow": "Jetzt pausieren",
       "pausedBy": "Vom Aufräumen pausiert am {date}"
+    },
+    "modelSwitch": {
+      "switchTo": "Zu {model} wechseln",
+      "addAndSwitch": "{model} hinzufügen und dorthin wechseln",
+      "switched": "{model} ist im Entwurf eingestellt. Veröffentliche ihn, damit er live geht.",
+      "askToAdd": "{model} ist in eurer Organisation noch nicht hinzugefügt. Bitte jemanden, der Modelle verwaltet, es hinzuzufügen, und wechsle dann hier dorthin."
     }
   },
   "accountActivity": {

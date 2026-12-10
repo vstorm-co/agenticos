@@ -30735,6 +30735,12 @@
       "planned": "Porządki wstrzymają to {date}. Zachowaj, aby temu zapobiec; Przypomnij później tego nie zatrzyma.",
       "pauseNow": "Wstrzymaj teraz",
       "pausedBy": "Wstrzymane przez porządki {date}"
+    },
+    "modelSwitch": {
+      "switchTo": "Przełącz na {model}",
+      "addAndSwitch": "Dodaj {model} i przełącz na niego",
+      "switched": "{model} jest ustawiony w szkicu. Opublikuj, żeby zaczął działać.",
+      "askToAdd": "{model} nie jest jeszcze dodany do organizacji. Poproś osobę zarządzającą modelami, żeby go dodała, a potem przełącz na niego tutaj."
     }
   },
   "accountActivity": {

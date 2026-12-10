@@ -29075,6 +29075,12 @@
       "planned": "Le rangement mettra ceci en pause le {date}. Conserver l'empêche ; Me le rappeler plus tard, non.",
       "pauseNow": "Mettre en pause maintenant",
       "pausedBy": "Mis en pause par le rangement le {date}"
+    },
+    "modelSwitch": {
+      "switchTo": "Passer à {model}",
+      "addAndSwitch": "Ajouter {model} et passer à ce modèle",
+      "switched": "{model} est défini dans le brouillon. Publiez pour le mettre en service.",
+      "askToAdd": "{model} n’est pas encore ajouté à votre organisation. Demandez à une personne qui gère les modèles de l’ajouter, puis passez-y ici."
     }
   },
   "accountActivity": {

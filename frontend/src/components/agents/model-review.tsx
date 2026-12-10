@@ -2,10 +2,9 @@
 
 import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { Broom } from "lucide-react";
 import { useTranslations } from "next-intl";
 
-import { FindingActions, FindingBadge, FindingDetail } from "@/components/housekeeping";
+import { FindingActions, FindingBadge } from "@/components/housekeeping";
 import { ConfirmDialog } from "@/components/ui";
 import { useHousekeepingFindings } from "@/hooks/use-housekeeping-findings";
 import { useModelProviders } from "@/hooks";
@@ -14,7 +13,6 @@ import type { HousekeepingFinding, HousekeepingResourceType } from "@/lib/housek
 import { qk } from "@/lib/query-keys";
 
 const MODEL_TYPES = ["model_profile"] as const satisfies readonly HousekeepingResourceType[];
-const AGENT_TYPES = ["agent"] as const satisfies readonly HousekeepingResourceType[];
 const NO_TYPES: readonly HousekeepingResourceType[] = [];
 
 /**
@@ -95,29 +93,5 @@ export function UnusedModelsCard({ findings }: { findings: HousekeepingFinding[]
         ))}
       </ul>
     </section>
-  );
-}
-
-/**
- * The suggestion that a rarely used agent runs on a costlier model than another
- * agent's, in its Model panel. Nothing here switches the model.
- */
-export function ExpensiveModelNotice({ agentId }: { agentId: string }) {
-  const { findings } = useHousekeepingFindings(AGENT_TYPES);
-  const finding = findings.find(
-    (candidate) => candidate.resource_id === agentId && candidate.rule === "agent_expensive_model",
-  );
-  if (!finding) return null;
-  return (
-    <div
-      role="note"
-      className="border-warning/40 bg-warning/5 flex items-start gap-3 rounded-lg border p-3 text-sm"
-    >
-      <Broom aria-hidden className="text-warning mt-0.5 h-4 w-4 shrink-0" />
-      <div className="min-w-0 flex-1">
-        <FindingDetail finding={finding} />
-      </div>
-      <FindingActions finding={finding} actions={[]} />
-    </div>
   );
 }

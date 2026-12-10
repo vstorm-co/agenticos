@@ -30968,6 +30968,12 @@
       "planned": "Dọn dẹp sẽ tạm dừng mục này vào {date}. Chọn Giữ lại để ngăn việc này; Nhắc tôi sau thì không.",
       "pauseNow": "Tạm dừng ngay",
       "pausedBy": "Đã bị dọn dẹp tạm dừng vào {date}"
+    },
+    "modelSwitch": {
+      "switchTo": "Chuyển sang {model}",
+      "addAndSwitch": "Thêm {model} và chuyển sang mô hình đó",
+      "switched": "{model} đã được đặt trong bản nháp. Hãy xuất bản để áp dụng.",
+      "askToAdd": "{model} chưa được thêm vào tổ chức của bạn. Hãy nhờ người quản lý mô hình thêm nó, sau đó chuyển sang nó tại đây."
     }
   },
   "accountActivity": {

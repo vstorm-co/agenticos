@@ -4,7 +4,8 @@ import { AgentAccessPage } from "@/components/agents/agent-access-page";
 import { ArchiveImpactLine } from "@/components/agents/archive-impact";
 import { ArchiveStopsCard } from "@/components/agents/archive-stops-card";
 import { UsageCard } from "@/components/housekeeping";
-import { ExpensiveModelNotice, useUnusedModels } from "@/components/agents/model-review";
+import { ExpensiveModelNotice } from "@/components/agents/expensive-model-notice";
+import { useUnusedModels } from "@/components/agents/model-review";
 
 import { MonetaryInput } from "@/components/money/monetary-input";
 import { useMonetaryInputs } from "@/hooks/use-monetary-inputs";
@@ -2034,7 +2035,15 @@ function AgentBuilderPage({ params }: PageProps) {
                 className="scroll-mt-4"
               >
                 <div className="space-y-4">
-                  {canEdit && <ExpensiveModelNotice agentId={id} />}
+                  {canEdit && (
+                    <ExpensiveModelNotice
+                      agentId={id}
+                      draftProfileId={spec.model_profile_id ?? null}
+                      profiles={profiles}
+                      canAddModel={can(Perm.connectionsManage)}
+                      onSwitch={(model_profile_id) => update({ model_profile_id })}
+                    />
+                  )}
                   <div className="space-y-2" data-tour="agent-model-picker">
                     <ModelProfilePicker
                       // A model profile is `connections:manage`, which somebody who

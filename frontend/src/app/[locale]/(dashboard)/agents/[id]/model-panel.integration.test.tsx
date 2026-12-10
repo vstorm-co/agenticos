@@ -1,6 +1,6 @@
 import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { Suspense } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -39,6 +39,7 @@ const MODEL_PROFILE = {
 const refetchProfiles = vi.hoisted(() => vi.fn().mockResolvedValue(undefined));
 const validate = vi.hoisted(() => vi.fn());
 const refetchAgent = vi.hoisted(() => vi.fn());
+const createProfile = vi.hoisted(() => vi.fn());
 
 const state = {
   canEdit: true,
@@ -156,7 +157,7 @@ vi.mock("@/hooks", async () => {
       refetchProfiles,
       isLoading: false,
       deleteProfile: { mutate: vi.fn() },
-      createProfile: { mutateAsync: vi.fn(), isPending: false },
+      createProfile: { mutateAsync: createProfile, isPending: false },
       catalog: [],
     }),
     useMcpConnections: () => ({ connections: [] }),
@@ -531,6 +532,115 @@ describe("a rarely used agent on a costly model", () => {
     expect(await screen.findByRole("note")).toHaveTextContent(
       "Haiku, from the same provider and not added yet, costs less",
     );
+  });
+
+  const OPUS = {
+    ...MODEL_PROFILE,
+    id: "p-opus",
+    label: "Opus",
+    model: "opus",
+    secret_id: "s-opus",
+  };
+  const HAIKU = { ...MODEL_PROFILE, id: "p-haiku", label: "Haiku", model: "haiku" };
+  const TO_ADD = {
+    cheaper_profile_id: null,
+    cheaper_model: "claude-haiku",
+    cheaper_provider: "anthropic",
+  };
+
+  async function review() {
+    await userEvent.click(
+      await within(await screen.findByRole("note")).findByRole("button", { name: "Review" }),
+    );
+  }
+
+  it("switches the draft to the cheaper model and leaves publishing to the person", async () => {
+    state.profiles = [MODEL_PROFILE, OPUS, HAIKU];
+    housekeeping.findings = [costly()];
+    await mount();
+
+    await review();
+    await userEvent.click(await screen.findByRole("menuitem", { name: "Switch to Haiku" }));
+
+    expect(await screen.findByRole("radio", { name: "Haiku" })).toBeChecked();
+    expect(screen.getByRole("note")).toHaveTextContent(
+      "Haiku is set in the draft. Publish to make it live.",
+    );
+    await review();
+    expect(screen.queryByRole("menuitem", { name: "Switch to Haiku" })).toBeNull();
+  });
+
+  it("offers no switch to a model the organization no longer has", async () => {
+    state.profiles = [MODEL_PROFILE, OPUS];
+    housekeeping.findings = [costly()];
+    await mount();
+
+    await review();
+
+    expect(await screen.findByRole("menuitem", { name: /Keep it/ })).toBeVisible();
+    expect(screen.queryByRole("menuitem", { name: "Switch to Haiku" })).toBeNull();
+  });
+
+  it("adds a model of the provider on the served model's key, then switches to it", async () => {
+    state.permissions = [Perm.agentsEdit, Perm.connectionsManage];
+    state.profiles = [MODEL_PROFILE, { ...OPUS, provider: "anthropic" }];
+    housekeeping.findings = [costly(TO_ADD)];
+    const added = {
+      ...MODEL_PROFILE,
+      id: "p-new",
+      label: "Haiku",
+      provider: "anthropic",
+      model: "claude-haiku",
+    };
+    createProfile.mockImplementationOnce(async () => {
+      state.profiles = [...state.profiles, added];
+      return added;
+    });
+    await mount();
+
+    await review();
+    await userEvent.click(
+      await screen.findByRole("menuitem", { name: "Add Haiku and switch to it" }),
+    );
+
+    expect(createProfile).toHaveBeenCalledWith({
+      label: "Haiku",
+      provider: "anthropic",
+      model: "claude-haiku",
+      secret_id: "s-opus",
+      base_url: null,
+      api: null,
+      region: null,
+    });
+    expect(await screen.findByRole("radio", { name: "Haiku" })).toBeChecked();
+  });
+
+  it("switches nothing when adding the model is refused", async () => {
+    state.permissions = [Perm.agentsEdit, Perm.connectionsManage];
+    state.profiles = [MODEL_PROFILE, { ...OPUS, provider: "anthropic" }];
+    housekeeping.findings = [costly(TO_ADD)];
+    createProfile.mockRejectedValueOnce(new ApiError(409, "Taken"));
+    await mount();
+
+    await review();
+    await userEvent.click(
+      await screen.findByRole("menuitem", { name: "Add Haiku and switch to it" }),
+    );
+
+    expect(createProfile).toHaveBeenCalled();
+    expect(screen.getByRole("note")).not.toHaveTextContent("is set in the draft");
+  });
+
+  it("asks a reader who may not add models to have it added", async () => {
+    state.profiles = [MODEL_PROFILE, { ...OPUS, provider: "anthropic" }];
+    housekeeping.findings = [costly(TO_ADD)];
+    await mount();
+
+    expect(await screen.findByRole("note")).toHaveTextContent(
+      "Haiku is not added to your organization yet. Ask someone who manages models to add it",
+    );
+    await review();
+    expect(screen.queryByRole("menuitem", { name: /Add Haiku/ })).toBeNull();
   });
 
   it("is not shown to somebody who cannot change the agent", async () => {

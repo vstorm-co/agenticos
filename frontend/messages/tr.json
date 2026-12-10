@@ -27807,6 +27807,12 @@
       "planned": "Temizlik bunu {date} tarihinde duraklatacak. Bunu durdurmak için Sakla'yı kullanın; Daha sonra hatırlat durdurmaz.",
       "pauseNow": "Şimdi duraklat",
       "pausedBy": "{date} tarihinde temizlik tarafından duraklatıldı"
+    },
+    "modelSwitch": {
+      "switchTo": "{model} modeline geç",
+      "addAndSwitch": "{model} modelini ekle ve ona geç",
+      "switched": "{model} taslakta ayarlandı. Yayına almak için yayımlayın.",
+      "askToAdd": "{model} henüz kuruluşunuza eklenmedi. Modelleri yöneten birinden eklemesini isteyin, ardından buradan ona geçin."
     }
   },
   "accountActivity": {

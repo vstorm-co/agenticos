@@ -30852,6 +30852,12 @@
       "planned": "Opruimen pauzeert dit op {date}. Behouden voorkomt dit; Herinner me later niet.",
       "pauseNow": "Nu pauzeren",
       "pausedBy": "Gepauzeerd door opruimen op {date}"
+    },
+    "modelSwitch": {
+      "switchTo": "Overschakelen naar {model}",
+      "addAndSwitch": "{model} toevoegen en ernaar overschakelen",
+      "switched": "{model} staat in het concept. Publiceer om het live te zetten.",
+      "askToAdd": "{model} is nog niet aan je organisatie toegevoegd. Vraag iemand die modellen beheert om het toe te voegen en schakel er dan hier naar over."
     }
   },
   "accountActivity": {

@@ -30968,6 +30968,12 @@
       "planned": "Housekeeping will pause this on {date}. Keep it to stop this; Remind me later doesn't.",
       "pauseNow": "Pause now",
       "pausedBy": "Paused by housekeeping on {date}"
+    },
+    "modelSwitch": {
+      "switchTo": "Switch to {model}",
+      "addAndSwitch": "Add {model} and switch to it",
+      "switched": "{model} is set in the draft. Publish to make it live.",
+      "askToAdd": "{model} is not added to your organization yet. Ask someone who manages models to add it, then switch to it here."
     }
   },
   "accountActivity": {

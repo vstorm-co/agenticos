@@ -30852,6 +30852,12 @@
       "planned": "A arrumação vai pausar isto em {date}. Manter impede isto; Lembrar mais tarde não.",
       "pauseNow": "Pausar agora",
       "pausedBy": "Pausado pela arrumação em {date}"
+    },
+    "modelSwitch": {
+      "switchTo": "Trocar para {model}",
+      "addAndSwitch": "Adicionar {model} e trocar para ele",
+      "switched": "{model} está definido no rascunho. Publique para colocá-lo em uso.",
+      "askToAdd": "{model} ainda não foi adicionado à sua organização. Peça a quem gerencia modelos para adicioná-lo e depois troque para ele aqui."
     }
   },
   "accountActivity": {

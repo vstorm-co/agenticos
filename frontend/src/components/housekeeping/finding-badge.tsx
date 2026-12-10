@@ -6,6 +6,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { useMoney } from "@/components/providers/currency-provider";
 import { Badge } from "@/components/ui";
 import type { HousekeepingFinding } from "@/lib/housekeeping-api";
+import { cn } from "@/lib/utils";
 
 const REASONS = [
   "output_unread",
@@ -89,7 +90,14 @@ export function FindingBadge({ finding }: { finding: HousekeepingFinding }) {
 }
 
 /** The evidence behind a suggestion and what acting on it would save, for the review menu. */
-export function FindingDetail({ finding }: { finding: HousekeepingFinding }) {
+export function FindingDetail({
+  finding,
+  wide = false,
+}: {
+  finding: HousekeepingFinding;
+  /** Fill the container, for a notice with room, rather than the review menu's narrow column. */
+  wide?: boolean;
+}) {
   const t = useTranslations("housekeeping.details");
   const tHousekeeping = useTranslations("housekeeping");
   const money = useMoney();
@@ -100,7 +108,9 @@ export function FindingDetail({ finding }: { finding: HousekeepingFinding }) {
   const amount = (value: unknown) =>
     typeof value === "string" ? money.format(value, locale) : "none";
   return (
-    <span className="flex max-w-72 flex-col gap-0.5 text-xs font-normal">
+    <span
+      className={cn("flex flex-col gap-0.5 font-normal", wide ? "text-sm" : "max-w-72 text-xs")}
+    >
       {reason !== null && (
         <span>
           {t(reason, {
