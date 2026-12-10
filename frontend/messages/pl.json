@@ -30604,7 +30604,8 @@
       "schedule_unchanged": "{runs, plural, one {# run} few {# runy} many {# runów} other {# runu}}, {changed} po zmianie",
       "no_run": "Bez runu od {days, plural, one {# dnia} other {# dni}}",
       "model_never_used": "Nigdy nieużywany",
-      "expensive_model": "Drogi model, {runs, plural, one {# run} few {# runy} many {# runów} other {# runu}} w 30 dni"
+      "expensive_model": "Drogi model, {runs, plural, one {# run} few {# runy} many {# runów} other {# runu}} w 30 dni",
+      "archived_bindings": "Używa {count, plural, one {# zarchiwizowanego elementu} other {# zarchiwizowanych elementów}}"
     },
     "details": {
       "output_unread": "Nikt nie otworzył jej wyników od {days, plural, one {# dnia} other {# dni}}.",
@@ -30629,7 +30630,8 @@
       "schedule_unchanged": "{unchanged} z {runs, plural, one {# zaplanowanego runu} other {# zaplanowanych runów}} w {days} dni nie poprzedziła żadna zmiana agenta ani tego, co czyta. Uruchamianie tylko po zmianie sprawdza każdą zmianę raz.",
       "no_run": "Nic go nie uruchomiło od {days, plural, one {# dnia} other {# dni}}. Testowe runy z edytora się nie liczą. Archiwizacja wstrzymuje jego wyzwalacze.",
       "model_never_used": "Nic nie użyło tego modelu przez {days, plural, one {# dzień} other {# dni}} od jego dodania: nie wskazuje go żaden agent, workflow, baza wiedzy ani run.",
-      "expensive_model": "{runs, plural, one {# run} few {# runy} many {# runów} other {# runu}} w {days} dni na {profile}{perRun, select, none {} other { (około {perRun} za run)}}. {cheaper}{source, select, own {, od tego samego dostawcy,} add {, od tego samego dostawcy i jeszcze niedodany,} elsewhere {, od innego dostawcy, do którego organizacja ma klucz,} other {}} {cheaperPerRun, select, none {kosztuje mniej} other {kosztuje około {cheaperPerRun} za run}} przy tej samej liczbie tokenów. Nic się nie zmienia, dopóki nie przełączysz modelu."
+      "expensive_model": "{runs, plural, one {# run} few {# runy} many {# runów} other {# runu}} w {days} dni na {profile}{perRun, select, none {} other { (około {perRun} za run)}}. {cheaper}{source, select, own {, od tego samego dostawcy,} add {, od tego samego dostawcy i jeszcze niedodany,} elsewhere {, od innego dostawcy, do którego organizacja ma klucz,} other {}} {cheaperPerRun, select, none {kosztuje mniej} other {kosztuje około {cheaperPerRun} za run}} przy tej samej liczbie tokenów. Nic się nie zmienia, dopóki nie przełączysz modelu.",
+      "archived_bindings": "Wciąż używa {count, plural, one {# zarchiwizowanego skilla, bazy wiedzy lub serwera MCP} other {# zarchiwizowanych skilli, baz wiedzy lub serwerów MCP}}. Usuń je z agenta i opublikuj."
     },
     "saving": "Oszczędza około {amount} miesięcznie",
     "spends": "Kosztuje około {amount} miesięcznie",

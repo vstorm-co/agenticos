@@ -205,6 +205,41 @@ async def archived_before(
     return [(row[0], row[1], None) for row in rows if row[1] is not None]
 
 
+async def archived_bindable(
+    db: AsyncSession, *, organization_id: UUID
+) -> list[tuple[str, UUID, str]]:
+    """Archived skills, knowledge bases and organization MCP servers: type, id and name.
+
+    Whatever an agent can bind and that is put away, however recently.
+    """
+    statements = (
+        (
+            "skill",
+            select(Skill.id, Skill.name).where(
+                Skill.organization_id == organization_id, Skill.archived_at.is_not(None)
+            ),
+        ),
+        (
+            "knowledge_base",
+            select(KnowledgeBase.id, KnowledgeBase.name).where(
+                KnowledgeBase.organization_id == organization_id,
+                KnowledgeBase.archived_at.is_not(None),
+            ),
+        ),
+        (
+            "mcp_connection",
+            select(McpConnection.id, McpConnection.name).where(
+                _organization_server(organization_id), McpConnection.archived_at.is_not(None)
+            ),
+        ),
+    )
+    found: list[tuple[str, UUID, str]] = []
+    for resource_type, statement in statements:
+        rows = await db.execute(statement.order_by(statement.selected_columns[1]))
+        found.extend((resource_type, row[0], row[1]) for row in rows.all())
+    return found
+
+
 async def live_agents(db: AsyncSession, *, organization_id: UUID) -> dict[UUID, datetime]:
     """Catalog agents people use that were published and are not archived, with when
     each was first published.

@@ -32,6 +32,7 @@ const REASONS = [
   "no_run",
   "model_never_used",
   "expensive_model",
+  "archived_bindings",
 ] as const;
 
 type Reason = (typeof REASONS)[number];
@@ -84,6 +85,7 @@ export function FindingBadge({ finding }: { finding: HousekeepingFinding }) {
             days: count(finding.params.days),
             runs: count(finding.params.runs),
             changed: count(finding.params.changed),
+            count: count(finding.params.count),
           })}
     </Badge>
   );
@@ -126,6 +128,7 @@ export function FindingDetail({
             checks: count(params.checks_per_day),
             alerts: count(params.outage_alerts),
             changed: count(params.changed),
+            count: count(params.count),
             profile: text(params.profile),
             cheaper: text(params.cheaper_profile),
             source: modelSource(params),

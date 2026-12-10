@@ -129,7 +129,7 @@ def _number(params: Mapping[str, JsonValue], key: str) -> int:
 def reason(locale: str, reason_key: str, params: Mapping[str, JsonValue]) -> str:
     """Why a resource is suggested, as the console words it in the reader's language."""
     phrases = REASONS.get(reason_key, REASONS["other"])
-    values = {key: _number(params, key) for key in ("days", "runs", "changed")}
+    values = {key: _number(params, key) for key in ("days", "runs", "changed", "count")}
     return format_message(phrases.get(locale) or phrases["en"], locale, values)
 
 
@@ -505,6 +505,17 @@ REASONS: dict[str, dict[ConsoleLocale, str]] = {
         "pt": "Modelo caro, {runs, plural, one {# run} other {# runs}} em 30 dias",
         "uk": "Дорога модель, {runs, plural, one {# запуск} few {# запуски} many {# запусків} other {# запуску}} за 30 днів",
         "vi": "Mô hình đắt, {runs, plural, other {# run}} trong 30 ngày",
+    },
+    "archived_bindings": {
+        "en": "Uses {count, plural, one {# archived item} other {# archived items}}",
+        "pl": "Używa {count, plural, one {# zarchiwizowanego elementu} other {# zarchiwizowanych elementów}}",
+        "de": "Nutzt {count, plural, one {# archiviertes Element} other {# archivierte Elemente}}",
+        "tr": "{count, plural, other {# arşivlenmiş öğe}} kullanıyor",
+        "fr": "Utilise {count, plural, one {# élément archivé} other {# éléments archivés}}",
+        "nl": "Gebruikt {count, plural, one {# gearchiveerd item} other {# gearchiveerde items}}",
+        "pt": "Usa {count, plural, one {# item arquivado} other {# itens arquivados}}",
+        "uk": "Використовує {count, plural, one {# архівний елемент} few {# архівні елементи} many {# архівних елементів} other {# архівного елемента}}",
+        "vi": "Dùng {count, plural, other {# mục đã lưu trữ}}",
     },
 }
 """Why a resource is suggested, as the console's `housekeeping.reasons` words it."""

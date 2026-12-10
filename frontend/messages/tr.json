@@ -27676,7 +27676,8 @@
       "schedule_unchanged": "{runs, plural, other {# run}}, {changed} tanesi bir değişiklikten sonra",
       "no_run": "{days, plural, other {# gündür}} run yok",
       "model_never_used": "Hiç kullanılmadı",
-      "expensive_model": "Pahalı model, 30 günde {runs, plural, one {# run} other {# run}}"
+      "expensive_model": "Pahalı model, 30 günde {runs, plural, one {# run} other {# run}}",
+      "archived_bindings": "{count, plural, other {# arşivlenmiş öğe}} kullanıyor"
     },
     "details": {
       "output_unread": "{days, plural, other {# gündür}} kimse sonuçlarını açmadı.",
@@ -27701,7 +27702,8 @@
       "schedule_unchanged": "{days} günde {runs, plural, other {# zamanlanmış run}} içinden {unchanged} tanesi agent'ta ya da okuduklarında hiçbir değişiklikten sonra gelmedi. Yalnızca değişiklikte çalıştırmak her değişikliği bir kez kontrol eder.",
       "no_run": "{days, plural, other {# gündür}} onu hiçbir şey başlatmadı. Düzenleyicideki test run'ları sayılmaz. Arşivlemek tetikleyicilerini duraklatır.",
       "model_never_used": "Bu model eklendiğinden bu yana geçen {days, plural, one {# günde} other {# günde}} hiçbir şey onu kullanmadı: hiçbir agent, workflow, bilgi tabanı veya run onu adlandırmıyor.",
-      "expensive_model": "{profile} üzerinde {days} günde {runs, plural, one {# run} other {# run}}{perRun, select, none {} other { (run başına yaklaşık {perRun})}}. {source, select, own {Aynı sağlayıcının } add {Aynı sağlayıcının henüz eklenmemiş } elsewhere {Kuruluşunuzun anahtarı olan başka bir sağlayıcının } other {}}{cheaper} modeli, aynı token sayılarıyla {cheaperPerRun, select, none {daha ucuz} other {run başına yaklaşık {cheaperPerRun}}}. Modeli değiştirene kadar hiçbir şey değişmez."
+      "expensive_model": "{profile} üzerinde {days} günde {runs, plural, one {# run} other {# run}}{perRun, select, none {} other { (run başına yaklaşık {perRun})}}. {source, select, own {Aynı sağlayıcının } add {Aynı sağlayıcının henüz eklenmemiş } elsewhere {Kuruluşunuzun anahtarı olan başka bir sağlayıcının } other {}}{cheaper} modeli, aynı token sayılarıyla {cheaperPerRun, select, none {daha ucuz} other {run başına yaklaşık {cheaperPerRun}}}. Modeli değiştirene kadar hiçbir şey değişmez.",
+      "archived_bindings": "Hâlâ {count, plural, other {# arşivlenmiş skill, bilgi tabanı veya MCP sunucusu}} kullanıyor. Bunları agent'tan kaldırıp yayımlayın."
     },
     "saving": "Ayda yaklaşık {amount} tasarruf sağlar",
     "spends": "Ayda yaklaşık {amount} tutuyor",

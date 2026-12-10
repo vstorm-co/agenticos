@@ -45,6 +45,7 @@ REASONS: dict[str, str] = {
     "schedule_unchanged": "Its scheduled runs nearly all check an agent that has not changed.",
     "model_never_used": "No agent has used this model profile since it was created.",
     "expensive_model": "A cheaper model the organization can run would answer its runs.",
+    "archived_bindings": "It still binds archived resources, listed in params.bindings.",
     "never_used": "Nobody has used this key since it was issued.",
     "unused": "Nobody has used this key for a long time.",
     "unreferenced": "Nothing refers to this secret.",
@@ -70,6 +71,9 @@ MODEL_SWITCH_ACTIONS = ("update_agent_draft", "keep_resource")
 
 MODEL_TO_ADD_ACTIONS = ("create_model_profile", *MODEL_SWITCH_ACTIONS)
 """The same, when the cheaper model is one of the provider's no profile names yet."""
+
+UNBIND_ACTIONS = ("update_agent_draft", "keep_resource")
+"""What an agent bound to archived resources offers: a draft without them, or Keep."""
 
 ACTIONS: dict[str, tuple[str, ...]] = {
     "agent": ("archive_agent", "keep_resource"),
@@ -98,6 +102,8 @@ def _suggestion(finding: dict[str, JsonValue]) -> dict[str, JsonValue]:
     actions: list[JsonValue] = []
     if rule in KEEP_ONLY_RULES:
         actions.append("keep_resource")
+    elif rule == "agent_archived_bindings":
+        actions.extend(UNBIND_ACTIONS)
     elif rule == "agent_expensive_model":
         to_add = isinstance(params, dict) and params.get("cheaper_model") is not None
         actions.extend(MODEL_TO_ADD_ACTIONS if to_add else MODEL_SWITCH_ACTIONS)

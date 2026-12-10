@@ -301,6 +301,12 @@ async def test_a_sync_suggestion_offers_the_source_update_first(api: MagicMock) 
             "output_unread",
             ["update_watch", "archive_watch", "keep_resource"],
         ),
+        (
+            "agent",
+            "agent_archived_bindings",
+            "archived_bindings",
+            ["update_agent_draft", "keep_resource"],
+        ),
     ],
 )
 async def test_a_fork_a_bot_and_a_watch_are_offered_what_the_console_offers(

@@ -30721,7 +30721,8 @@
       "schedule_unchanged": "{runs, plural, one {# run} other {# runs}}, {changed} na een wijziging",
       "no_run": "Geen run in {days, plural, one {# dag} other {# dagen}}",
       "model_never_used": "Nooit gebruikt",
-      "expensive_model": "Duur model, {runs, plural, one {# run} other {# runs}} in 30 dagen"
+      "expensive_model": "Duur model, {runs, plural, one {# run} other {# runs}} in 30 dagen",
+      "archived_bindings": "Gebruikt {count, plural, one {# gearchiveerd item} other {# gearchiveerde items}}"
     },
     "details": {
       "output_unread": "Niemand heeft de resultaten in {days, plural, one {# dag} other {# dagen}} geopend.",
@@ -30746,7 +30747,8 @@
       "schedule_unchanged": "{unchanged} van {runs, plural, one {# geplande run} other {# geplande runs}} in {days} dagen volgden op geen wijziging aan de agent of wat die leest. Alleen bij wijziging controleert elke wijziging één keer.",
       "no_run": "Niets heeft hem gestart in {days, plural, one {# dag} other {# dagen}}. Testruns uit de editor tellen niet. Archiveren pauzeert zijn triggers.",
       "model_never_used": "Niets heeft dit model gebruikt in de {days, plural, one {# dag} other {# dagen}} sinds het werd toegevoegd: geen agent, workflow, kennisbank of run noemt het.",
-      "expensive_model": "{runs, plural, one {# run} other {# runs}} in {days} dagen op {profile}{perRun, select, none {} other { (ongeveer {perRun} per run)}}. {cheaper}{source, select, own {, van dezelfde aanbieder,} add {, van dezelfde aanbieder en nog niet toegevoegd,} elsewhere {, van een andere aanbieder waarvoor je organisatie een sleutel heeft,} other {}} {cheaperPerRun, select, none {kost minder} other {kost ongeveer {cheaperPerRun} per run}} bij dezelfde aantallen tokens. Er verandert niets tot je van model wisselt."
+      "expensive_model": "{runs, plural, one {# run} other {# runs}} in {days} dagen op {profile}{perRun, select, none {} other { (ongeveer {perRun} per run)}}. {cheaper}{source, select, own {, van dezelfde aanbieder,} add {, van dezelfde aanbieder en nog niet toegevoegd,} elsewhere {, van een andere aanbieder waarvoor je organisatie een sleutel heeft,} other {}} {cheaperPerRun, select, none {kost minder} other {kost ongeveer {cheaperPerRun} per run}} bij dezelfde aantallen tokens. Er verandert niets tot je van model wisselt.",
+      "archived_bindings": "Gebruikt nog {count, plural, one {# gearchiveerde skill, kennisbank of MCP-server} other {# gearchiveerde skills, kennisbanken of MCP-servers}}. Haal ze uit de agent en publiceer."
     },
     "saving": "Bespaart ongeveer {amount} per maand",
     "spends": "Kost ongeveer {amount} per maand",
