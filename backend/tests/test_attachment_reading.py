@@ -243,6 +243,15 @@ class TestWhatReadsAFile:
             AttachmentReader.builtin()
         )
 
+    async def test_a_file_named_without_an_extension_is_routed_by_its_type(self) -> None:
+        """The upload resolved its MIME type: a PDF named `scan` is a PDF (Codex on #3991)."""
+        unnamed = _file(filename="scan")
+        assert await self._for(unnamed, VIA, _connection("openai_vision")) == VIA
+        unknown = _file(filename="scan", mime_type="application/x-unknown-thing")
+        assert await self._for(unknown, VIA, _connection("openai_vision")) == (
+            AttachmentReader.builtin()
+        )
+
     async def test_a_connection_gone_or_of_another_kind_is_kept_to_fail_by_name(self) -> None:
         assert await self._for(_file(), VIA, None) == VIA
         assert await self._for(_file(), VIA, _connection(kind="embedding")) == VIA
@@ -690,6 +699,17 @@ class TestTheBackgroundRead:
         assert outcome == "superseded"
         settle.assert_not_awaited()
         create.assert_not_called()
+
+    async def test_a_file_named_without_an_extension_is_read_as_its_type(self) -> None:
+        """The parser picks its path by the temporary file's suffix (Codex on #3991)."""
+        job = _job()
+        row = self._pending(job)
+        row.filename = "scan"
+        parser = _Parser(_document("text"))
+
+        outcome, _, _ = await self._run(job, row, parser)
+
+        assert (outcome, parser.read) == ("read", b"%PDF")
 
     async def test_the_pages_are_read_with_the_connection_and_settled(self) -> None:
         job = _job()

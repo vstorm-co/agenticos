@@ -28,6 +28,7 @@ file beside the original, so the turn waits for it.
 """
 
 import logging
+import mimetypes
 import tempfile
 from collections.abc import Sequence
 from dataclasses import dataclass, replace
@@ -160,8 +161,15 @@ def view_of(chat_file: ChatFile) -> ReadView:
     )
 
 
-def _suffix(filename: str) -> str:
-    return PurePosixPath(filename.lower()).suffix
+def _suffix(filename: str, mime_type: str) -> str:
+    """The file's format as an extension: its name's, else its stored MIME type's.
+
+    The upload resolved and checked the MIME type, so a PDF named `scan` is a PDF;
+    routing by the name alone sends it past the connection (Codex on #3991).
+    """
+    return PurePosixPath(filename.lower()).suffix or (
+        mimetypes.guess_extension(mime_type, strict=False) or ""
+    )
 
 
 def _safe_error(exc: BaseException) -> str:
@@ -239,7 +247,8 @@ class AttachmentReadingService:
         if row is None or row.kind != ServiceConnectionKind.DOCUMENT_PARSER.value:
             return reader
         formats = PARSER_FORMATS.get(row.provider, set())
-        return reader if _suffix(chat_file.filename) in formats else AttachmentReader.builtin()
+        suffix = _suffix(chat_file.filename, chat_file.mime_type)
+        return reader if suffix in formats else AttachmentReader.builtin()
 
     async def begin(
         self,
@@ -503,7 +512,7 @@ async def read_chat_file(job: ReadChatFile, *, final: bool) -> str:
         if row is None or row.read_id != job.read_id or row.read_status != "pending":
             return "superseded"
         connection_id = UUID(job.read_by.removeprefix(_CONNECTION_PREFIX))
-        filename, storage_path = row.filename, row.storage_path
+        suffix, storage_path = _suffix(row.filename, row.mime_type), row.storage_path
         ingestion = IngestionConfigService(db)
         try:
             service = await ingestion.document_parser_service(
@@ -533,7 +542,7 @@ async def read_chat_file(job: ReadChatFile, *, final: bool) -> str:
     data = await get_file_storage().load(storage_path)
     try:
         with tempfile.TemporaryDirectory(prefix="chat-read-") as tmp:
-            path = Path(tmp) / f"attachment{_suffix(filename)}"
+            path = Path(tmp) / f"attachment{suffix}"
             path.write_bytes(data)
             document = await parser.parse(path)
     except ParserRefused as exc:
