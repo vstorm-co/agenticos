@@ -380,7 +380,10 @@ async def preview_schema(
 
 
 @router.post(
-    "/{table_id}/columns/{column_id}/fill", response_model=FillOutcome, responses=_WRITE_REFUSALS
+    "/{table_id}/columns/{column_id}/fill",
+    response_model=FillOutcome,
+    responses=_WRITE_REFUSALS,
+    dependencies=[Depends(limit_table_write)],
 )
 async def start_fill(
     table_id: UUID, column_id: UUID, data: FillStart, service: VirtualTableSvc, ctx: Auth
@@ -400,6 +403,7 @@ async def start_fill(
     "/{table_id}/columns/{column_id}/fill/stop",
     response_model=FillRead,
     responses=_WRITE_REFUSALS,
+    dependencies=[Depends(limit_table_write)],
 )
 async def stop_fill(table_id: UUID, column_id: UUID, service: VirtualTableSvc, ctx: Auth) -> Any:
     """Stop the column's running fill. The cells it already wrote stay; the rest stay empty."""

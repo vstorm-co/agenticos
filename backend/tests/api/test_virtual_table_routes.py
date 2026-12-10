@@ -1200,3 +1200,28 @@ async def test_schema_history_accepts_an_exact_positive_version(client, service)
     assert response.status_code == 200
     assert invalid.status_code == 422
     assert service.list_schema_versions.call_args.kwargs == {"version": 7}
+
+
+@pytest.mark.security
+async def test_starting_and_stopping_a_fill_spend_the_write_allowance(client, limiter, service):
+    """Each start makes a fill row and a job; a loop of start and stop must not
+    outrun the limit every other table write keeps."""
+    from app.schemas.virtual_table import FillEstimate, FillOutcome
+
+    service.start_fill = AsyncMock(
+        return_value=FillOutcome(estimate=FillEstimate(cells=0, more=0, basis="none"))
+    )
+    service.stop_fill = AsyncMock(
+        side_effect=NotFoundError(message="No fill of this column is running")
+    )
+    base = _url(f"/{_TABLE}/columns/{uuid.uuid4()}/fill")
+    async with client() as http:
+        answers = [
+            await http.post(base, json={}),
+            await http.post(f"{base}/stop"),
+            await http.post(base, json={}),
+            await http.post(f"{base}/stop"),
+        ]
+
+    assert [a.status_code for a in answers] == [200, 404, 200, 429]
+    assert len(limiter.keys) == 4

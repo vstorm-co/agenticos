@@ -519,6 +519,9 @@ class FillOperations(Operations):
             )
         _end(fill, FillStop.ASKED)
         await self.db.flush()
+        await fill_repo.drop_empty_ended(
+            self.db, organization_id=ctx.organization_id, column_id=column_id, keep=fill.id
+        )
         return _read(fill)
 
     async def fill_status(self, ctx: AuthContext, table_id: UUID, column_id: UUID) -> FillStatus:

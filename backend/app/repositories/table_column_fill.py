@@ -6,7 +6,7 @@ from datetime import datetime
 from decimal import Decimal
 from uuid import UUID, uuid4
 
-from sqlalchemy import ColumnElement, and_, func, or_, select
+from sqlalchemy import ColumnElement, and_, delete, func, or_, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -107,6 +107,26 @@ async def running(
         .execution_options(populate_existing=True)
     )
     return result.scalar_one()
+
+
+async def drop_empty_ended(
+    db: AsyncSession, *, organization_id: UUID, column_id: UUID, keep: UUID
+) -> None:
+    """Delete the column's ended fills that settled no cell and cost nothing, but `keep`.
+
+    What a start stopped at once leaves: no result, no cost, nothing an estimate
+    reads. Without this a loop of start and stop grows the history a row a turn.
+    """
+    await db.execute(
+        delete(TableColumnFill).where(
+            TableColumnFill.organization_id == organization_id,
+            TableColumnFill.column_id == column_id,
+            TableColumnFill.id != keep,
+            TableColumnFill.state != FillState.RUNNING.value,
+            TableColumnFill.filled + TableColumnFill.review + TableColumnFill.failed == 0,
+            TableColumnFill.cost_usd == 0,
+        )
+    )
 
 
 async def cells_since(

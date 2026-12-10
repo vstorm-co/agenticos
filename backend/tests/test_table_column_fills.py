@@ -585,8 +585,13 @@ async def test_stop_ends_the_running_fill_and_status_reads_the_latest(monkeypatc
     monkeypatch.setattr(module.fill_repo, "get", AsyncMock(return_value=running))
     ctx = SimpleNamespace(organization_id=ORG, user_id=USER)
 
+    drop = AsyncMock()
+    monkeypatch.setattr(module.fill_repo, "drop_empty_ended", drop)
+
     stopped = await service.stop_fill(ctx, uuid.uuid4(), SIZE)
     status = await service.fill_status(ctx, uuid.uuid4(), SIZE)
+    # A stop clears the empty fills before it, keeping its own for its status.
+    drop.assert_awaited_once_with(service.db, organization_id=ORG, column_id=SIZE, keep=running.id)
 
     assert (stopped.state, stopped.stop_reason, stopped.queued) == (
         FillState.STOPPED,

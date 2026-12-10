@@ -8,6 +8,7 @@ cell back, and a cell skipped for a member who left.
 
 import uuid
 from dataclasses import replace
+from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 from unittest.mock import AsyncMock
 
@@ -282,3 +283,43 @@ async def test_another_organization_reaches_no_fill(db):
         await fill_repo.agent_average_cost(db, organization_id=ctx.organization_id, agent_id=AGENT)
         is None
     )
+
+
+@pytest.mark.security
+async def test_a_stop_clears_the_empty_fills_a_start_and_stop_loop_leaves(db):
+    from app.db.models.table_column_fill import FillState, TableColumnFill
+
+    ctx, service, table = await _leads(db)
+    quantity = uuid.UUID(cid(table, "Quantity"))
+
+    async def started():
+        return await fill_repo.running(
+            db,
+            organization_id=ctx.organization_id,
+            table_id=table.id,
+            column_id=quantity,
+            agent_id=AGENT,
+            runs_as_user_id=ctx.user_id,
+            started_by=ctx.user_id,
+            trigger="manual",
+        )
+
+    # One transaction stamps every row alike: older ones are dated back by hand.
+    long_ago = datetime.now(UTC) - timedelta(hours=1)
+    for _ in range(3):
+        empty = await started()
+        empty.state, empty.created_at = FillState.STOPPED.value, long_ago
+        await db.flush()
+    worked = await started()
+    worked.state, worked.filled, worked.cost_usd = FillState.DONE.value, 1, Decimal("0.02")
+    worked.created_at = long_ago
+    await db.flush()
+    running = await started()
+
+    await service.stop_fill(ctx, table.id, quantity)
+
+    kept = (
+        await db.execute(select(TableColumnFill.id).where(TableColumnFill.column_id == quantity))
+    ).scalars()
+    # The fill that answered a cell stays for the estimate; the one just stopped, for its status.
+    assert set(kept) == {worked.id, running.id}
