@@ -125,7 +125,7 @@ class TestADocumentIsReadByTheChosenReader:
         assert result == "row"
         assert upload.await_args.kwargs["organization_id"] == ORG
         assert upload.await_args.kwargs["reader"] == reader
-        AttachmentReadingService.reader_for.assert_awaited_once_with(ctx, agent_id)
+        AttachmentReadingService.reader_for.assert_awaited_once_with(ctx, agent_id, draft=False)
 
 
 class TestTheFormatsAChatTakes:

@@ -14,13 +14,15 @@ import type { FileUploadResponse } from "@/lib/file-api";
 import { DEFAULT_PUBLIC_CONFIG } from "@/lib/public-config";
 
 const state = vi.hoisted(() => ({
-  upload: vi.fn<(file: File, agentId?: string | null) => Promise<FileUploadResponse>>(),
+  upload:
+    vi.fn<(file: File, agentId?: string | null, draft?: boolean) => Promise<FileUploadResponse>>(),
   info: vi.fn<(fileId: string) => Promise<FileUploadResponse>>(),
 }));
 
 vi.mock("@/lib/file-api", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/file-api")>()),
-  uploadFile: (file: File, agentId?: string | null) => state.upload(file, agentId),
+  uploadFile: (file: File, agentId?: string | null, draft?: boolean) =>
+    state.upload(file, agentId, draft),
   getFileInfo: (fileId: string) => state.info(fileId),
   // Asked again at once rather than every two seconds, so a test sees the answer.
   READ_POLL_MS: 10,
@@ -219,6 +221,16 @@ describe("ChatInput paste", () => {
     expect(messageOf(box)).toBe("");
   });
 
+  it("uploads for the draft in the Builder's test panel, which runs the draft", async () => {
+    render(<ChatInput onSend={vi.fn()} agentId="agent-1" mentionsFromDraft />);
+
+    await userEvent.click(screen.getByRole("textbox"));
+    await userEvent.paste(LONG);
+
+    await waitFor(() => expect(state.upload).toHaveBeenCalledOnce());
+    expect(state.upload.mock.calls[0]!.slice(1)).toEqual(["agent-1", true]);
+  });
+
   it("leaves a short paste alone - somebody who pastes a paragraph meant to send it", async () => {
     render(<ChatInput onSend={vi.fn()} />);
     const box = screen.getByRole("textbox");
@@ -349,7 +361,7 @@ describe("ChatInput attachments", () => {
       screen.getByRole("button", { name: "Waiting for attachments to be read" }),
     ).toBeDisabled();
     // The agent decides which reader reads it.
-    expect(state.upload).toHaveBeenCalledWith(expect.any(File), "agent-1");
+    expect(state.upload).toHaveBeenCalledWith(expect.any(File), "agent-1", false);
 
     await waitFor(() => expect(screen.queryByText("Reading…")).toBeNull());
     expect(screen.getByRole("button", { name: "Send message" })).toBeEnabled();
@@ -482,7 +494,7 @@ describe("ChatInput attachments", () => {
     // The AI Architect's screenshot of the page arrives this way (#2063).
     const shot = new File(["png"], "screenshot.png", { type: "image/png" });
     const { rerender } = render(<ChatInput onSend={vi.fn()} incoming={{ id: 1, files: [shot] }} />);
-    await waitFor(() => expect(state.upload).toHaveBeenCalledWith(shot, null));
+    await waitFor(() => expect(state.upload).toHaveBeenCalledWith(shot, null, false));
 
     rerender(<ChatInput onSend={vi.fn()} incoming={{ id: 1, files: [shot] }} />);
     rerender(<ChatInput onSend={vi.fn()} incoming={{ id: 2, files: [shot] }} />);

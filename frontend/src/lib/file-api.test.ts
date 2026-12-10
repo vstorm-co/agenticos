@@ -44,6 +44,20 @@ describe("uploadFile", () => {
     expect((init.body as FormData).get("file")).toBeInstanceOf(File);
   });
 
+  it("names the agent the file is for, and its draft when the test panel sends it", async () => {
+    const fetchMock = respond({ json: () => Promise.resolve({ id: "f-1" }) });
+
+    await uploadFile(new File(["x"], "a.pdf"), "agent-1");
+    await uploadFile(new File(["x"], "a.pdf"), "agent-1", true);
+    await uploadFile(new File(["x"], "a.pdf"), null, true);
+
+    expect(fetchMock.mock.calls.map(([path]) => path)).toEqual([
+      "/api/files/upload?agent_id=agent-1",
+      "/api/files/upload?agent_id=agent-1&draft=true",
+      "/api/files/upload",
+    ]);
+  });
+
   it("raises the server's own refusal, with its status", async () => {
     // The chat shows this sentence; "Upload failed" would hide "file too large".
     respond({

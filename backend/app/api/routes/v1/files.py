@@ -37,6 +37,13 @@ async def upload_file(
             "and the file is read again for an agent that reads differently."
         ),
     ),
+    draft: bool = Query(
+        default=False,
+        description=(
+            "Read the document the way the agent's unpublished draft reads it, for "
+            "testing the draft. Needs the right to edit the agent."
+        ),
+    ),
 ) -> Any:
     """Upload a file to attach to a chat message or an agent run.
 
@@ -52,6 +59,7 @@ async def upload_file(
         filename=file.filename or "unknown",
         content_type=file.content_type,
         agent_id=agent_id,
+        draft=draft,
     )
     return FileUploadResponse.of(chat_file, preview=make_preview(chat_file.parsed_content))
 

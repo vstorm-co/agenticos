@@ -176,18 +176,26 @@ class AttachmentReadingService:
             return AttachmentReader.builtin()
         return organization_reader(await organization_repo.get_by_id(self.db, organization_id))
 
-    async def reader_for(self, ctx: AuthContext, agent_id: UUID | None) -> AttachmentReader:
+    async def reader_for(
+        self, ctx: AuthContext, agent_id: UUID | None, *, draft: bool = False
+    ) -> AttachmentReader:
         """The reader for a file attached in `ctx`'s organization, to `agent_id` if named.
 
         An agent the caller may not run is refused as the run would refuse it, so an
-        upload cannot be used to learn another agent's configuration.
+        upload cannot be used to learn another agent's configuration. With `draft`,
+        the file is for the Builder's test panel, which runs the draft: it is read the
+        way the draft reads, by somebody who may edit it, published or not.
         """
         organization = await self.organization_reader(ctx.organization_id)
         if agent_id is None:
             return organization
         from app.services.agent_registry import AgentRegistryService
 
-        _, spec, _ = await AgentRegistryService(self.db).get_runnable_spec(ctx, agent_id)
+        registry = AgentRegistryService(self.db)
+        if draft:
+            _, spec = await registry.get_draft_spec(ctx, agent_id)
+        else:
+            _, spec, _ = await registry.get_runnable_spec(ctx, agent_id)
         return spec_reader(organization, spec)
 
     async def for_file(

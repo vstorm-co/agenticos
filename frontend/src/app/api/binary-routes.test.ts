@@ -95,6 +95,18 @@ describe("uploading a file to a conversation", () => {
     expect(init.body).toBeInstanceOf(FormData);
   });
 
+  it("passes on the agent the file is for, which decides how it is read", async () => {
+    serve(JSON.stringify({ id: "f-1" }), { headers: { "content-type": "application/json" } });
+
+    await uploadFile(
+      request("http://localhost:3000/api/files/upload?agent_id=a-1&draft=true", { form: file() }),
+    );
+
+    expect(fetchMock.mock.calls[0]![0]).toBe(
+      "http://localhost:8000/api/v1/files/upload?agent_id=a-1&draft=true",
+    );
+  });
+
   it("refuses an upload from somebody with no session", async () => {
     const response = await uploadFile(
       request("http://localhost:3000/api/files/upload", { form: file(), signedIn: false }),

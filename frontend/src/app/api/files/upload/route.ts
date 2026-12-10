@@ -13,7 +13,8 @@ export async function POST(request: NextRequest) {
 
     const formData = await request.formData();
 
-    const response = await fetch(`${BACKEND_URL}/api/v1/files/upload`, {
+    // The query names the agent the file is for, which decides how it is read.
+    const response = await fetch(`${BACKEND_URL}/api/v1/files/upload${request.nextUrl.search}`, {
       method: "POST",
       headers: {
         Authorization: `Bearer ${accessToken}`,

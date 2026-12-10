@@ -1169,9 +1169,11 @@ class FileUploadService(DocumentText):
         filename: str,
         content_type: str | None,
         agent_id: UUID | None,
+        draft: bool = False,
     ) -> ChatFile:
-        """`upload` in `ctx`'s organization, read the way `agent_id` reads attachments."""
-        reader = await AttachmentReadingService(self.db).reader_for(ctx, agent_id)
+        """`upload` in `ctx`'s organization, read the way `agent_id` reads attachments:
+        its draft's way with `draft`, for the Builder's test panel."""
+        reader = await AttachmentReadingService(self.db).reader_for(ctx, agent_id, draft=draft)
         return await self.upload(
             user_id=user_id,
             file_data=file_data,

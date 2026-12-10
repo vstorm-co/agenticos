@@ -46,9 +46,17 @@ export const READ_POLL_MS = 2000;
  * for the one-shot 401 refresh and a single `ApiError` shape. This had its own
  * copy of the error handling, which is one copy too many.
  */
-export function uploadFile(file: File, agentId?: string | null): Promise<FileUploadResponse> {
-  // The agent decides how its documents are read: its own reader, or the organization's.
-  const query = agentId ? `?agent_id=${encodeURIComponent(agentId)}` : "";
+export function uploadFile(
+  file: File,
+  agentId?: string | null,
+  draft = false,
+): Promise<FileUploadResponse> {
+  // The agent decides how its documents are read: its own reader, or the organization's;
+  // the Builder's test panel runs the draft, so it reads the draft's way.
+  const params = new URLSearchParams();
+  if (agentId) params.set("agent_id", agentId);
+  if (agentId && draft) params.set("draft", "true");
+  const query = params.size > 0 ? `?${params}` : "";
   return apiClient.upload<FileUploadResponse>(`/files/upload${query}`, file);
 }
 

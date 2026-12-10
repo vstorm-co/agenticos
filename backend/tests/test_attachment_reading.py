@@ -155,6 +155,30 @@ class TestChoosingAReader:
 
         assert runnable.await_args.args == (ctx, agent_id)
 
+    async def test_an_upload_to_test_a_draft_reads_the_way_the_draft_does(self) -> None:
+        """The Builder's test panel runs the draft, published or not (#2074)."""
+        ctx = AuthContext(user_id=uuid.uuid4(), organization_id=ORG, role="member")
+        agent_id = uuid.uuid4()
+        spec = AgentSpec(name="Clerk", attachment_reader=AttachmentReaderSpec(kind="none"))
+        org = SimpleNamespace(attachment_reader="builtin")
+        drafted = AsyncMock(return_value=(MagicMock(), spec))
+        runnable = AsyncMock()
+        with (
+            patch.object(reading.organization_repo, "get_by_id", new=AsyncMock(return_value=org)),
+            patch("app.services.agent_registry.AgentRegistryService.get_draft_spec", new=drafted),
+            patch(
+                "app.services.agent_registry.AgentRegistryService.get_runnable_spec",
+                new=runnable,
+            ),
+        ):
+            reader = await AttachmentReadingService(MagicMock()).reader_for(
+                ctx, agent_id, draft=True
+            )
+
+        assert reader == AttachmentReader(kind="none")
+        assert drafted.await_args.args == (ctx, agent_id)
+        runnable.assert_not_awaited()
+
 
 class TestWhatReadsAFile:
     async def _for(self, chat_file: ChatFile, reader: AttachmentReader, row: Any) -> Any:

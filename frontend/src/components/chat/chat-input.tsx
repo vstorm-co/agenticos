@@ -908,7 +908,7 @@ export function ChatInput({
 
       for (const [i, file] of accepted.entries()) {
         try {
-          const result = await uploadFile(file, agentId);
+          const result = await uploadFile(file, agentId, mentionsFromDraft);
           setAttachedFiles((prev) => [...prev, { file: result, pasted }]);
         } catch (err) {
           toast.error(`${file.name}: ${getErrorMessage(err, tErrors, t("uploadFailed"))}`);
@@ -923,7 +923,7 @@ export function ChatInput({
         }
       }
     },
-    [agentId, chatMaxUploadSizeMb, t, tErrors],
+    [agentId, mentionsFromDraft, chatMaxUploadSizeMb, t, tErrors],
   );
 
   const attachedIncoming = useRef<number | null>(null);
