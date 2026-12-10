@@ -2920,7 +2920,7 @@ may act on the resource, can revoke it, with **Stop keeping** or the **Undo** on
 the message that confirmed it. Revoking gives back at once what the keep closed:
 the suggestions reopen with their original dates, if they still apply, and a
 planned pause returns with its day and its warning while that day is still
-ahead. The audit log records
+ahead and the settings still allow pausing. The audit log records
 `housekeeping.keep_recorded` and `housekeeping.keep_revoked` without the note,
 which is personal data and is cleared when its author is erased.
 

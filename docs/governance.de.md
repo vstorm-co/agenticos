@@ -1,5 +1,5 @@
 ---
-source_sha: "814d3120aa24"
+source_sha: "06c90597a09c"
 ---
 
 # Governance { #governance }
@@ -3297,7 +3297,7 @@ tun darf, mit **Nicht mehr behalten** oder dem **Rückgängig** der Meldung, die
 bestätigt hat. Der Widerruf gibt sofort zurück, was das Behalten geschlossen hat:
 Die Vorschläge öffnen sich mit ihren ursprünglichen Daten wieder, sofern sie noch
 zutreffen, und eine geplante Pause kehrt mit ihrem Tag und ihrer Warnung zurück,
-solange dieser Tag noch bevorsteht. Das Audit-Log zeichnet `housekeeping.keep_recorded` und
+solange dieser Tag noch bevorsteht und die Einstellungen das Pausieren noch erlauben. Das Audit-Log zeichnet `housekeeping.keep_recorded` und
 `housekeeping.keep_revoked` ohne die Notiz auf, die personenbezogen ist und
 geleert wird, wenn ihr Autor gelöscht wird.
 

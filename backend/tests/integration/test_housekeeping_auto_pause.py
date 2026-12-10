@@ -505,6 +505,27 @@ class TestCalledOffAtOnce:
         [note] = await _warnings(db, tenant.owner.user_id, "housekeeping_pause_called_off")
         assert note.dismissed_at is not None
 
+    @pytest.mark.parametrize(
+        "switched_off", [{"auto_pause": {"enabled": False}}, {"enabled": False}]
+    )
+    async def test_a_pause_the_settings_stopped_allowing_while_kept_is_not_brought_back(
+        self, db: AsyncSession, tenant: Tenant, switched_off: dict[str, object]
+    ) -> None:
+        routine = await _unread(tenant)
+        await _switch(tenant)
+        await _pass(tenant)
+        service = HousekeepingService(db)
+        keep = await service.record_keep(tenant.owner, _keeping(routine))
+        await service.update_settings(
+            tenant.owner, HousekeepingSettingsUpdate.model_validate(switched_off)
+        )
+
+        await service.revoke_keep(tenant.owner, keep.id)
+
+        [action] = await _actions(db, routine.id)
+        assert action.closed_reason == "kept"
+        assert (await service.planned_actions(tenant.owner)).items == []
+
     async def test_a_pause_whose_day_passed_while_kept_is_not_brought_back(
         self, db: AsyncSession, tenant: Tenant
     ) -> None:

@@ -79,6 +79,7 @@ from app.services.housekeeping.policy import (
     call_off_disallowed,
     call_off_kept,
     call_off_paused,
+    pause_allowed,
     source_ids,
     stopped_by_hand,
 )
@@ -882,9 +883,17 @@ class HousekeepingService:
         pending = await housekeeping_repo.open_planned_actions(
             self.db, organization_id=keep.organization_id, resource_type=keep.resource_type
         )
+        organization = (
+            await organization_repo.get_by_id(self.db, keep.organization_id) if actions else None
+        )
+        allowed = organization is not None and pause_allowed(
+            resolve_settings(organization.housekeeping_settings), keep.resource_type
+        )
         for action in actions:
-            if action.due_at > now and not any(
-                open_action.resource_id == keep.resource_id for open_action in pending
+            if (
+                allowed
+                and action.due_at > now
+                and not any(open_action.resource_id == keep.resource_id for open_action in pending)
             ):
                 await housekeeping_repo.update_planned_action(
                     self.db, action=action, update_data={"closed_at": None, "closed_reason": None}

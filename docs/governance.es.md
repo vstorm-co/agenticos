@@ -1,5 +1,5 @@
 ---
-source_sha: "814d3120aa24"
+source_sha: "06c90597a09c"
 ---
 
 # Governance { #governance }
@@ -3113,7 +3113,7 @@ pueda actuar sobre el recurso, con **Dejar de conservar** o el **Deshacer** del
 mensaje que lo confirmó. Revocarlo devuelve en el acto lo que cerró: las
 sugerencias se reabren con sus fechas originales, si siguen aplicando, y una
 pausa planificada vuelve con su día y su aviso mientras ese día no haya
-pasado. El registro de auditoría anota
+pasado y la configuración siga permitiendo pausar. El registro de auditoría anota
 `housekeeping.keep_recorded` y `housekeeping.keep_revoked` sin la nota, que es
 un dato personal y se borra cuando se borra a su autor.
 

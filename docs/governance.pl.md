@@ -1,5 +1,5 @@
 ---
-source_sha: "814d3120aa24"
+source_sha: "06c90597a09c"
 ---
 
 # Governance { #governance }
@@ -3080,7 +3080,7 @@ albo każdy, kto może coś zrobić z zasobem, przez **Przestań zachowywać** a
 **Cofnij** w komunikacie, który ją potwierdził. Odwołanie od razu przywraca to,
 co zamknęła: podpowiedzi wracają z pierwotnymi datami, jeśli nadal mają
 zastosowanie, a zaplanowana pauza wraca ze swoim dniem i ostrzeżeniem, dopóki
-ten dzień jeszcze nie minął. Dziennik audytu zapisuje
+ten dzień jeszcze nie minął, a ustawienia nadal pozwalają na pauzę. Dziennik audytu zapisuje
 `housekeeping.keep_recorded` i `housekeeping.keep_revoked` bez notatki, która
 jest danymi osobowymi i jest czyszczona, gdy autor zostanie wymazany.
 

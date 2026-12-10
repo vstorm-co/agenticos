@@ -437,6 +437,15 @@ async def stopped_by_hand(
     return stopped
 
 
+def pause_allowed(settings: HousekeepingSettingsRead, resource_type: str) -> bool:
+    """Whether the organization's settings still let housekeeping pause this type."""
+    return (
+        settings.enabled
+        and settings.auto_pause.enabled
+        and _threshold(settings, resource_type).enabled
+    )
+
+
 async def call_off_disallowed(
     db: AsyncSession,
     organization_id: UUID,
@@ -449,12 +458,7 @@ async def call_off_disallowed(
     for action in [
         action
         for action in actions
-        if action.done_at is None
-        and not (
-            settings.enabled
-            and settings.auto_pause.enabled
-            and _threshold(settings, action.resource_type).enabled
-        )
+        if action.done_at is None and not pause_allowed(settings, action.resource_type)
     ]:
         await housekeeping_repo.update_planned_action(
             db, action=action, update_data={"closed_at": now, "closed_reason": "policy_off"}
