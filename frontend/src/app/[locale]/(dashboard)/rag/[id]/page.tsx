@@ -91,13 +91,14 @@ export default function KBDetailPage({ params }: KBDetailPageProps) {
     sectionFailures,
     isLoading,
     loadFailed,
-    isLoadingMoreDocs,
     isUploading,
     uploadProgress,
     error,
     refresh,
     refreshIngestion,
-    loadMoreDocuments,
+    documentsPage,
+    documentsPageSize,
+    goToDocumentsPage,
     updateKnowledgeBase,
     uploadDocument,
     deleteDocument,
@@ -360,11 +361,11 @@ export default function KBDetailPage({ params }: KBDetailPageProps) {
             kbId={id}
             documents={documents}
             documentsTotal={documentsTotal}
-            hasMoreDocuments={hasMoreDocuments}
+            page={documentsPage}
+            pageSize={documentsPageSize}
             isLoading={isLoading}
-            isLoadingMoreDocs={isLoadingMoreDocs}
             mayEdit={mayEdit}
-            onLoadMore={() => loadMoreDocuments()}
+            onPage={(page) => void goToDocumentsPage(page)}
             onPreview={setViewerDoc}
             onRemove={setRemovingDocument}
             onRetry={(doc) => retryDocument(doc.id, uploadOverride)}

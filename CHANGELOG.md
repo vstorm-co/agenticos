@@ -31,6 +31,7 @@ Two things are versioned separately from this file and worth knowing about:
 
 ### Changed
 
+- A knowledge base's document list is numbered in pages of 20, with the same pager as the console's other server-paged lists, in place of Load more. The table's card counts the whole collection, and a deletion that empties the last page steps back to the one before.
 - Opening a knowledge base document from its list opens the window files are added through, for that one file: the original beside the chunks its index holds, with a JSON view of the records and its state in the header. A stored file can still be parsed and indexed there; parsed text imported without its file keeps a text-only view.
 - The conversation list in Chats starts open instead of folded to its rail; folding it is still remembered for each account.
 - One rule decides which link addresses reach indexed text (`http`, `https`, `mailto`, at most 2048 characters), and every Markdown page is held to it before chunking, including Docling's, LlamaParse's and an uploaded `.md` file's: a link to any other address keeps its label.

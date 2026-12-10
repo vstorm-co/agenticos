@@ -52,11 +52,11 @@ export function KBDetailSkeleton({
           kbId=""
           documents={[]}
           documentsTotal={0}
-          hasMoreDocuments={false}
+          page={0}
+          pageSize={20}
           isLoading
-          isLoadingMoreDocs={false}
           mayEdit={false}
-          onLoadMore={pending}
+          onPage={pending}
           onPreview={pending}
           onRemove={pending}
           onRetry={() => Promise.resolve()}

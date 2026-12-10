@@ -1,12 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import {
-  type InfiniteData,
-  useInfiniteQuery,
-  useQuery,
-  useQueryClient,
-} from "@tanstack/react-query";
+import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { apiClient, ApiError } from "@/lib/api-client";
@@ -29,7 +24,6 @@ import { usePermissions } from "./use-permissions";
 import type {
   CreateKnowledgeBaseInput,
   IngestionOverride,
-  KBDocument,
   KBDocumentList,
   KBIngestion,
   KnowledgeBase,
@@ -226,19 +220,26 @@ export function useKBDetail(id: string | null) {
     retry: false,
   });
 
-  const documentsQuery = useInfiniteQuery({
-    queryKey: qk.kb.documents(id ?? "none"),
-    queryFn: ({ pageParam }) =>
-      apiClient.get<KBDocumentList>(
-        `/kb/${id}/documents?skip=${pageParam}&limit=${DOCS_PAGE_SIZE}`,
-      ),
+  // One page of the documents at a time, numbered like every other server-paged
+  // list. Each page is its own query under the documents prefix, so one
+  // invalidation of that prefix re-reads the page on screen.
+  const [documentsPage, setDocumentsPage] = useState(0);
+  const documentsPageQuery = useCallback(
+    (page: number) => ({
+      queryKey: [...qk.kb.documents(id ?? "none"), page] as const,
+      queryFn: () =>
+        apiClient.get<KBDocumentList>(
+          `/kb/${id}/documents?skip=${page * DOCS_PAGE_SIZE}&limit=${DOCS_PAGE_SIZE}`,
+        ),
+      retry: false,
+    }),
+    [id],
+  );
+  const documentsQuery = useQuery({
+    ...documentsPageQuery(documentsPage),
     enabled,
-    retry: false,
-    initialPageParam: 0,
-    getNextPageParam: (lastPage, allPages) => {
-      const loaded = allPages.reduce((sum, page) => sum + page.items.length, 0);
-      return loaded < lastPage.total ? loaded : undefined;
-    },
+    // A poll or a refresh re-reads the page in place rather than blanking it.
+    placeholderData: keepPreviousData,
   });
 
   const sourcesQuery = useQuery({
@@ -300,20 +301,8 @@ export function useKBDetail(id: string | null) {
   // twice. `useMemo` over the query's `data` keeps the array's identity stable
   // when a poll finds nothing changed, which is what lets `usePollWhileIngesting`
   // stop scheduling - it keys the next poll on a change in the list.
-  const documents = useMemo(() => {
-    const seen = new Set<string>();
-    const flattened: KBDocument[] = [];
-    for (const page of documentsQuery.data?.pages ?? []) {
-      for (const document of page.items) {
-        if (!seen.has(document.id)) {
-          seen.add(document.id);
-          flattened.push(document);
-        }
-      }
-    }
-    return flattened;
-  }, [documentsQuery.data]);
-  const documentsTotal = documentsQuery.data?.pages.at(-1)?.total ?? 0;
+  const documents = useMemo(() => documentsQuery.data?.items ?? [], [documentsQuery.data]);
+  const documentsTotal = documentsQuery.data?.total ?? 0;
 
   const syncSources = sourcesQuery.data?.items ?? [];
   // When the last run under way ends, the documents it brought in are read: the
@@ -357,9 +346,7 @@ export function useKBDetail(id: string | null) {
   // them must not read as "no documents".
   const loadFailed = kbQuery.isLoadingError || documentsQuery.isLoadingError;
 
-  const isLoading =
-    kbQuery.isFetching || (documentsQuery.isFetching && !documentsQuery.isFetchingNextPage);
-  const isLoadingMoreDocs = documentsQuery.isFetchingNextPage;
+  const isLoading = kbQuery.isFetching || documentsQuery.isFetching;
 
   /**
    * Reload the collection, its documents and the three sources feeding it.
@@ -369,7 +356,6 @@ export function useKBDetail(id: string | null) {
    * identity (it closes over nothing that changes per render), which the page's
    * `useEffect([refresh])` depends on.
    */
-  const { fetchNextPage } = documentsQuery;
   const refresh = useCallback(async () => {
     if (!id) return;
     await queryClient.invalidateQueries({ queryKey: qk.kb.detail(id) });
@@ -391,15 +377,22 @@ export function useKBDetail(id: string | null) {
     ]);
   }, [id, queryClient]);
 
-  /** Append the next page of documents (server-side skip/limit pagination). */
-  const loadMoreDocuments = useCallback(async () => {
-    if (!id) return;
-    try {
-      await fetchNextPage({ throwOnError: true });
-    } catch (e) {
-      toast.error(getErrorMessage(e, tErrors, failedLoadMoreMessage));
-    }
-  }, [id, fetchNextPage, failedLoadMoreMessage, tErrors]);
+  /**
+   * Show another page of documents, once it has loaded: a page that cannot be read
+   * is reported and the one on screen stays, rather than the table going blank.
+   */
+  const goToDocumentsPage = useCallback(
+    async (page: number) => {
+      if (!id) return;
+      try {
+        await queryClient.fetchQuery(documentsPageQuery(page));
+        setDocumentsPage(page);
+      } catch (e) {
+        toast.error(getErrorMessage(e, tErrors, failedLoadMoreMessage));
+      }
+    },
+    [id, queryClient, documentsPageQuery, failedLoadMoreMessage, tErrors],
+  );
 
   /**
    * Replace how this collection's documents are parsed, from now on.
@@ -586,28 +579,34 @@ export function useKBDetail(id: string | null) {
       try {
         await apiClient.delete(`/kb/${id}/documents/${docId}`);
         if (!stillSameTenant(startedIn)) return;
-        // Drop the row from every loaded page, and the count with it, rather
-        // than refetching: an optimistic removal is what keeps the table from
-        // flashing the document back for a beat. The indexing state is re-read,
-        // since a settled page has no poll to correct its counts.
-        queryClient.setQueryData<InfiniteData<KBDocumentList>>(qk.kb.documents(id), (prev) =>
+        // A deletion that empties a later page leaves its reader on the one before.
+        const onScreen = queryClient.getQueryData<KBDocumentList>([
+          ...qk.kb.documents(id),
+          documentsPage,
+        ]);
+        if (documentsPage > 0 && onScreen?.items.every((d) => d.id === docId))
+          setDocumentsPage(documentsPage - 1);
+        // Drop the row from every cached page, and the count with it, before the
+        // re-read: an optimistic removal is what keeps the table from flashing
+        // the document back for a beat. The indexing state is re-read too, since
+        // a settled page has no poll to correct its counts.
+        queryClient.setQueriesData<KBDocumentList>({ queryKey: qk.kb.documents(id) }, (prev) =>
           prev
             ? {
-                ...prev,
-                pages: prev.pages.map((page) => ({
-                  items: page.items.filter((d) => d.id !== docId),
-                  total: Math.max(0, page.total - 1),
-                })),
+                items: prev.items.filter((d) => d.id !== docId),
+                total: Math.max(0, prev.total - 1),
               }
             : prev,
         );
+        // The page fills up again from the one after it.
+        void queryClient.invalidateQueries({ queryKey: qk.kb.documents(id) });
         void queryClient.invalidateQueries({ queryKey: qk.kb.ingestion(id) });
         toast.success(t("documentRemoved"));
       } catch (e) {
         toast.error(getErrorMessage(e, tErrors, t("failedDeleteDocument")));
       }
     },
-    [id, activeOrgId, stillSameTenant, queryClient, t, tErrors],
+    [id, activeOrgId, stillSameTenant, queryClient, documentsPage, t, tErrors],
   );
 
   /**
@@ -791,7 +790,11 @@ export function useKBDetail(id: string | null) {
     kb,
     documents,
     documentsTotal,
-    hasMoreDocuments: documentsQuery.hasNextPage,
+    documentsPage,
+    documentsPageSize: DOCS_PAGE_SIZE,
+    goToDocumentsPage,
+    /** Whether some documents are on other pages than the one on screen. */
+    hasMoreDocuments: documentsTotal > documents.length,
     ingestion,
     ingestionPending,
     loadFailed,
@@ -800,13 +803,11 @@ export function useKBDetail(id: string | null) {
     connectors,
     sectionFailures,
     isLoading,
-    isLoadingMoreDocs,
     isUploading,
     uploadProgress,
     error,
     refresh,
     refreshIngestion,
-    loadMoreDocuments,
     updateKnowledgeBase,
     updateGapHelpers,
     uploadDocument,

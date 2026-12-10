@@ -41,11 +41,11 @@ function show(overrides: Partial<ComponentProps<typeof DocumentsTable>> = {}) {
     kbId: "kb-1",
     documents: [stored],
     documentsTotal: 1,
-    hasMoreDocuments: false,
+    page: 0,
+    pageSize: 20,
     isLoading: false,
-    isLoadingMoreDocs: false,
     mayEdit: true,
-    onLoadMore: vi.fn(),
+    onPage: vi.fn(),
     onPreview: vi.fn(),
     onRemove: vi.fn(),
     onRetry: vi.fn().mockResolvedValue(undefined),
@@ -117,11 +117,11 @@ describe("stored knowledge content", () => {
         kbId="kb-1"
         documents={[{ ...stored, status: "error" }]}
         documentsTotal={1}
-        hasMoreDocuments={false}
+        page={0}
+        pageSize={20}
         isLoading={false}
-        isLoadingMoreDocs={false}
         mayEdit
-        onLoadMore={vi.fn()}
+        onPage={vi.fn()}
         onPreview={vi.fn()}
         onRemove={vi.fn()}
         onRetry={vi.fn()}
@@ -226,5 +226,26 @@ describe("picture description warning", () => {
       documentsTotal: 5,
     });
     expect(screen.queryByText(/Pictures not described/)).toBeNull();
+  });
+});
+
+describe("paging", () => {
+  it("numbers the pages of a collection larger than one", async () => {
+    const props = show({ documentsTotal: 45, page: 1 });
+
+    expect(screen.getByText("21–40 of 45")).toBeVisible();
+    expect(screen.getByText("2 / 3")).toBeVisible();
+    expect(screen.getByText("45 documents")).toBeVisible();
+    await userEvent.click(screen.getByRole("button", { name: "Next page" }));
+    expect(props.onPage).toHaveBeenCalledWith(2);
+    await userEvent.click(screen.getByRole("button", { name: "Previous page" }));
+    expect(props.onPage).toHaveBeenCalledWith(0);
+  });
+
+  it("shows no pager when everything fits on one page", () => {
+    show({ documentsTotal: 1 });
+
+    expect(screen.queryByRole("button", { name: "Next page" })).toBeNull();
+    expect(screen.queryByRole("button", { name: /Load more/ })).toBeNull();
   });
 });
