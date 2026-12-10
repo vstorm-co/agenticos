@@ -25,12 +25,15 @@ import { InlineSecret } from "@/components/vault/inline-secret";
 import { ProviderRow } from "@/components/vault/provider-row";
 import { useServiceConnections, useModelProviders, usePermissions, useSecrets } from "@/hooks";
 import {
+  chooseParser,
   CHUNKING_STRATEGIES,
+  CONNECTED_PARSERS,
   DEFAULT_IMAGE_PROMPT,
   DOCLING_LANGUAGE_PATTERN,
   DOCLING_TABLE_MODES,
   hintOf,
   INGESTION_LIMITS,
+  isConnectedParser,
   LITEPARSE_OUTPUT_FORMATS,
   PYMUPDF_OUTPUT_FORMATS,
   LLAMAPARSE_TIERS,
@@ -43,6 +46,7 @@ import {
 } from "@/lib/ingestion-config";
 import type {
   ChunkingStrategy,
+  ConnectedPdfParser,
   DoclingTableMode,
   ImageDescriptionConfig,
   IngestionConfig,
@@ -88,13 +92,13 @@ export interface IngestionSettingsProps {
   /** App-scoped collections cannot use organization keys or connections. */
   deploymentOnly?: boolean;
   /**
-   * Offer Docling as a parser. False for one upload's override of a collection
-   * that is not on Docling: the connection is the collection's own, and an upload
-   * cannot name one.
+   * The parsers with a connection this form may offer. Only the collection's own
+   * for one upload's override: the connection is the collection's, and an upload
+   * cannot name one, so a parser needing another would have nothing to read with.
    */
-  docling?: boolean;
+  connectedParsers?: readonly ConnectedPdfParser[];
   /**
-   * Show the collection's Docling connection read-only. An upload's override
+   * Show the collection's parser connection read-only. An upload's override
    * cannot change it, so offering a picker would ignore the choice.
    */
   connectionLocked?: boolean;
@@ -118,13 +122,22 @@ export interface IngestionSettingsProps {
 const LLAMAPARSE = "llamaparse";
 
 // What the OCR switch does under the parser that is chosen - one parser's
-// behaviour, not a list of all four.
+// behaviour, not a list of all of them.
 const SCANNED_PAGES_HINT = {
   pymupdf: "scannedPagesPymupdf",
   liteparse: "scannedPagesLiteparse",
   llamaparse: "scannedPagesLlamaparse",
   docling: "scannedPagesDocling",
+  openai_vision: "scannedPagesVision",
+  markdown_http: "scannedPagesMarkdown",
 } as const satisfies Record<PdfParser, string>;
+
+// Where a page limit and timeout are explained, per parser that has them.
+const PAGE_LIMIT_HINTS = {
+  docling: { pages: "whereDoclingStops", timeout: "howLongDoclingMay" },
+  openai_vision: { pages: "whereVisionStops", timeout: "howLongVisionMay" },
+  markdown_http: { pages: "whereMarkdownStops", timeout: "howLongMarkdownMay" },
+} as const satisfies Record<ConnectedPdfParser, { pages: string; timeout: string }>;
 
 /** Sentinel for the Tesseract bundled with the worker - a Select item may not be empty. */
 const BUILT_IN_OCR = "__built_in__";
@@ -138,7 +151,7 @@ export function IngestionSettings({
   withoutParser = false,
   withoutModelReading = false,
   deploymentOnly = false,
-  docling = true,
+  connectedParsers = CONNECTED_PARSERS,
   connectionLocked = false,
   onDraftInvalid,
 }: IngestionSettingsProps) {
@@ -146,10 +159,10 @@ export function IngestionSettings({
   const tVault = useTranslations("vault");
   const { secrets } = useSecrets();
   const llamaparseKeys = secrets.filter((secret) => secret.purpose === LLAMAPARSE);
-  // Only LiteParse sends pages anywhere, so the list of OCR servers is fetched
-  // only while it is the parser on screen.
+  // Only LiteParse and the connected parsers send pages anywhere, so the list of
+  // servers is fetched only while one of them is the parser on screen.
   const { connections: services } = useServiceConnections(
-    value.pdf_parser === "liteparse" || value.pdf_parser === "docling",
+    value.pdf_parser === "liteparse" || isConnectedParser(value.pdf_parser),
   );
   const scopedServices = services.filter(
     (service) => !deploymentOnly || service.organization_id === null,
@@ -157,8 +170,12 @@ export function IngestionSettings({
   const ocrServers = scopedServices.filter(
     (service) => service.kind === "ocr" && service.is_active,
   );
-  const doclingServers = scopedServices.filter(
-    (service) => service.kind === "document_parser" && service.is_active,
+  // A connection reads for the parser of its own name: a vision model is no Docling Serve.
+  const parserServers = scopedServices.filter(
+    (service) =>
+      service.kind === "document_parser" &&
+      service.provider === value.pdf_parser &&
+      service.is_active,
   );
   const [languageDraft, setLanguageDraft] = useState("");
   const [languageProblem, setLanguageProblem] = useState(false);
@@ -179,7 +196,8 @@ export function IngestionSettings({
   const parser = PDF_PARSERS.find((choice) => choice.value === value.pdf_parser);
   const parsers = PDF_PARSERS.filter(
     (choice) =>
-      (docling || choice.value !== "docling") && (!deploymentOnly || choice.value !== "llamaparse"),
+      (!isConnectedParser(choice.value) || connectedParsers.includes(choice.value)) &&
+      (!deploymentOnly || choice.value !== "llamaparse"),
   );
 
   const maxPagesField = (description: string) => (
@@ -265,7 +283,7 @@ export function IngestionSettings({
               <Select
                 value={value.pdf_parser}
                 disabled={disabled}
-                onValueChange={(next) => set("pdf_parser", next as PdfParser)}
+                onValueChange={(next) => onChange(chooseParser(value, next as PdfParser, t))}
               >
                 <SelectTrigger id={id("parser")} aria-invalid={errors.pdf_parser !== undefined}>
                   <SelectValue />
@@ -366,33 +384,33 @@ export function IngestionSettings({
             </OptionalSetting>
           )}
 
-          {value.pdf_parser === "docling" && (
+          {isConnectedParser(value.pdf_parser) && (
             <OptionalSetting
-              htmlFor={id("docling-connection")}
-              label={t("doclingConnection")}
-              description={t("doclingConnectionHint")}
-              error={errors.docling_connection_id}
+              htmlFor={id("parser-connection")}
+              label={t("parserConnection")}
+              description={t("parserConnectionHint")}
+              error={errors.parser_connection_id}
               disabled={disabled}
             >
               {connectionLocked ? (
                 <p className="text-sm">
-                  {services.find((service) => service.id === value.docling_connection_id)?.name ??
+                  {services.find((service) => service.id === value.parser_connection_id)?.name ??
                     ""}
                 </p>
               ) : (
                 <Select
-                  value={value.docling_connection_id ?? ""}
+                  value={value.parser_connection_id ?? ""}
                   disabled={disabled}
-                  onValueChange={(next) => set("docling_connection_id", next)}
+                  onValueChange={(next) => set("parser_connection_id", next)}
                 >
                   <SelectTrigger
-                    id={id("docling-connection")}
-                    aria-invalid={errors.docling_connection_id !== undefined}
+                    id={id("parser-connection")}
+                    aria-invalid={errors.parser_connection_id !== undefined}
                   >
                     <SelectValue placeholder={t("chooseServer")} />
                   </SelectTrigger>
                   <SelectContent>
-                    {doclingServers.map((service) => (
+                    {parserServers.map((service) => (
                       <SelectItem key={service.id} value={service.id} textValue={service.name}>
                         {service.organization_id === null
                           ? t("deploymentWideNamed", { name: service.name })
@@ -406,9 +424,9 @@ export function IngestionSettings({
               {!connectionLocked && !deploymentOnly && (
                 <InlineServiceConnection
                   kind="document_parser"
-                  provider="docling"
+                  provider={value.pdf_parser}
                   disabled={disabled}
-                  onCreated={(serviceId) => set("docling_connection_id", serviceId)}
+                  onCreated={(serviceId) => set("parser_connection_id", serviceId)}
                 />
               )}
             </OptionalSetting>
@@ -579,10 +597,87 @@ export function IngestionSettings({
           </div>
         )}
 
-        {value.pdf_parser === "docling" && (
+        {value.pdf_parser === "openai_vision" && (
+          <OptionalSetting
+            htmlFor={id("vision-prompt")}
+            label={t("visionPrompt")}
+            description={t("visionPromptHint")}
+            error={errors.vision_prompt}
+            onReset={value.vision_prompt == null ? undefined : () => set("vision_prompt", null)}
+            resetLabel={t("useStandardPrompt")}
+            disabled={disabled}
+          >
+            <MarkdownEditor
+              id={id("vision-prompt")}
+              label={t("visionPrompt")}
+              rows={3}
+              value={value.vision_prompt ?? ""}
+              placeholder={t("visionPromptPlaceholder")}
+              disabled={disabled}
+              maxLength={INGESTION_LIMITS.prompt.maxLength}
+              invalid={errors.vision_prompt !== undefined}
+              describedBy={
+                errors.vision_prompt === undefined ? undefined : `${id("vision-prompt")}-error`
+              }
+              // Empty is "the built-in prompt": the server takes no blank one.
+              onChange={(next) => set("vision_prompt", next.trim() === "" ? null : next)}
+            />
+          </OptionalSetting>
+        )}
+
+        {value.pdf_parser === "openai_vision" && (
+          <OptionalSetting
+            htmlFor={id("vision-dpi")}
+            label={t("visionResolutionDpi")}
+            description={t("visionResolutionHint")}
+            error={errors.liteparse_dpi}
+            disabled={disabled}
+          >
+            <Input
+              id={id("vision-dpi")}
+              type="number"
+              min={INGESTION_LIMITS.liteparseDpi.min}
+              max={INGESTION_LIMITS.liteparseDpi.max}
+              value={Number.isNaN(value.liteparse_dpi) ? "" : value.liteparse_dpi}
+              disabled={disabled}
+              aria-invalid={errors.liteparse_dpi !== undefined}
+              aria-describedby={
+                errors.liteparse_dpi === undefined ? undefined : `${id("vision-dpi")}-error`
+              }
+              onChange={(event) => set("liteparse_dpi", toNumber(event.target.value))}
+            />
+          </OptionalSetting>
+        )}
+
+        {value.pdf_parser === "markdown_http" && value.ocr && (
+          <OptionalSetting
+            htmlFor={id("markdown-ocr-language")}
+            label={t("ocrLanguage")}
+            description={t("markdownOcrLanguageHint")}
+            error={errors.ocr_language}
+            disabled={disabled}
+          >
+            <Input
+              id={id("markdown-ocr-language")}
+              value={value.ocr_language}
+              disabled={disabled}
+              spellCheck={false}
+              placeholder={t("eng")}
+              aria-invalid={errors.ocr_language !== undefined}
+              aria-describedby={
+                errors.ocr_language === undefined
+                  ? undefined
+                  : `${id("markdown-ocr-language")}-error`
+              }
+              onChange={(event) => set("ocr_language", event.target.value)}
+            />
+          </OptionalSetting>
+        )}
+
+        {isConnectedParser(value.pdf_parser) && (
           <div className="grid gap-4 sm:grid-cols-2">
-            {maxPagesField(t("whereDoclingStops"))}
-            {timeoutField(t("howLongDoclingMay"))}
+            {maxPagesField(t(PAGE_LIMIT_HINTS[value.pdf_parser].pages))}
+            {timeoutField(t(PAGE_LIMIT_HINTS[value.pdf_parser].timeout))}
           </div>
         )}
 
@@ -1021,7 +1116,7 @@ export function ParserCards({
       <div
         role="radiogroup"
         aria-label={t("pdfParser")}
-        className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4"
+        className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3"
       >
         {PDF_PARSERS.filter((choice) => !deploymentOnly || choice.value !== "llamaparse").map(
           (choice) => (
@@ -1031,9 +1126,7 @@ export function ParserCards({
               role="radio"
               aria-checked={value.pdf_parser === choice.value}
               disabled={disabled}
-              onClick={() =>
-                onChange(settleHiddenFields({ ...value, pdf_parser: choice.value }, t))
-              }
+              onClick={() => onChange(chooseParser(value, choice.value, t))}
               className={cn(
                 "flex flex-col items-start gap-1 rounded-lg border p-3 text-left transition-colors disabled:opacity-50",
                 value.pdf_parser === choice.value

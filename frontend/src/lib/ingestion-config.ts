@@ -10,7 +10,7 @@
  * a parser is *for*, which a generated form could not.
  */
 
-import { FileText, FileType2, ScanText } from "lucide-react";
+import { FileCode2, FileText, FileType2, ScanEye, ScanText } from "lucide-react";
 import type { ComponentType } from "react";
 
 import { brandMark } from "@/components/icons/brand-icon";
@@ -18,6 +18,7 @@ import { brandMark } from "@/components/icons/brand-icon";
 import type { Translate } from "@/lib/agent-step-captions";
 import type {
   ChunkingStrategy,
+  ConnectedPdfParser,
   DoclingTableMode,
   ImageDescriptionConfig,
   IngestionConfig,
@@ -63,7 +64,8 @@ export const DEFAULT_INGESTION_CONFIG: IngestionConfig = {
   llamaparse_tier: "agentic",
   llamaparse_secret_id: null,
   ocr_endpoint_id: null,
-  docling_connection_id: null,
+  parser_connection_id: null,
+  vision_prompt: null,
   docling_ocr_languages: [],
   docling_ocr_preset: "auto",
   docling_table_mode: "accurate",
@@ -147,7 +149,38 @@ export const PDF_PARSERS: readonly Choice<PdfParser>[] = [
     // A self-hosted service of the organization's own, with no mark in the brand set.
     Icon: FileType2,
   },
+  {
+    value: "openai_vision",
+    labelKey: "parserVision",
+    hintKey: "parserVisionHint",
+    // A model that looks at each page rather than at its text layer.
+    Icon: ScanEye,
+  },
+  {
+    value: "markdown_http",
+    labelKey: "parserMarkdown",
+    hintKey: "parserMarkdownHint",
+    // Any server answering the documented contract: what comes back is Markdown.
+    Icon: FileCode2,
+  },
 ];
+
+/** The parsers that convert through a `document_parser` connection of their own name. */
+export const CONNECTED_PARSERS: readonly ConnectedPdfParser[] = [
+  "docling",
+  "openai_vision",
+  "markdown_http",
+];
+
+/** Whether a parser sends documents to a connection, which then has to be chosen. */
+export function isConnectedParser(parser: PdfParser): parser is ConnectedPdfParser {
+  return (CONNECTED_PARSERS as readonly string[]).includes(parser);
+}
+
+/** The parsers that stop after a page limit and a timeout: every one but PyMuPDF and LlamaParse. */
+function isPageLimited(parser: PdfParser): boolean {
+  return parser === "liteparse" || isConnectedParser(parser);
+}
 
 export const DOCLING_TABLE_MODES: readonly Choice<DoclingTableMode>[] = [
   { value: "accurate", labelKey: "tableModeAccurate", hintKey: "tableModeAccurateHint" },
@@ -270,7 +303,8 @@ export const INGESTION_FORM_FIELDS: readonly string[] = [
   "llamaparse_secret_id",
   "ocr_endpoint_id",
   "ocr_language",
-  "docling_connection_id",
+  "parser_connection_id",
+  "vision_prompt",
   "docling_ocr_languages",
   "docling_ocr_preset",
   "docling_table_mode",
@@ -345,6 +379,10 @@ export function ingestionProblems(
   if (!DOCLING_PRESET_PATTERN.test(config.docling_ocr_preset)) {
     problems.docling_ocr_preset = t("problemDoclingPreset");
   }
+  const visionPrompt = config.vision_prompt ?? null;
+  if (visionPrompt !== null && visionPrompt.length > prompt.maxLength) {
+    problems.vision_prompt = t("problemPromptLength", { max: prompt.maxLength });
+  }
   const minArea = config.image_description.min_image_area_percent;
   if (
     !Number.isFinite(minArea) ||
@@ -371,6 +409,7 @@ type HideableField =
   | "ocr_language"
   | "docling_ocr_languages"
   | "docling_ocr_preset"
+  | "vision_prompt"
   | "prompt"
   | "min_image_area_percent";
 
@@ -378,21 +417,29 @@ type HideableField =
  * The fields `IngestionSettings` does not render for this config.
  *
  * Mirrors the conditions in that component: the page limit and timeout appear
- * while LiteParse or Docling is the parser, LiteParse's own render settings
- * only for it (its OCR pair only while OCR is on as well), Docling's language
- * and preset only for Docling, and the image prompt only while images are
- * described.
+ * for every parser but PyMuPDF and LlamaParse, the render resolution while
+ * LiteParse runs OCR or a vision model reads the pages, the OCR language while
+ * LiteParse or a Markdown server runs OCR, Docling's language and preset only
+ * for Docling, the vision prompt only for a vision model, and the image prompt
+ * only while images are described.
  */
 function hiddenFields(config: IngestionConfig): HideableField[] {
   const hidden: HideableField[] = [];
-  if (config.pdf_parser !== "liteparse" && config.pdf_parser !== "docling") {
+  const parser = config.pdf_parser;
+  if (!isPageLimited(parser)) {
     hidden.push("max_pages", "parse_timeout_seconds");
   }
-  if (config.pdf_parser !== "docling") {
+  if (parser !== "docling") {
     hidden.push("docling_ocr_languages", "docling_ocr_preset");
   }
-  if (config.pdf_parser !== "liteparse" || !config.ocr) {
-    hidden.push("liteparse_dpi", "ocr_language");
+  if (parser !== "openai_vision") {
+    hidden.push("vision_prompt");
+  }
+  if (!((parser === "liteparse" && config.ocr) || parser === "openai_vision")) {
+    hidden.push("liteparse_dpi");
+  }
+  if (!(config.ocr && (parser === "liteparse" || parser === "markdown_http"))) {
+    hidden.push("ocr_language");
   }
   if (!readsWithModel(config)) {
     hidden.push("prompt");
@@ -428,6 +475,9 @@ export const OCR_APPLIES = {
   liteparse: true,
   llamaparse: false,
   docling: true,
+  // The model reads every page as a picture, scanned or not: there is no OCR to switch.
+  openai_vision: false,
+  markdown_http: true,
 } as const satisfies Record<PdfParser, boolean>;
 
 /**
@@ -459,6 +509,29 @@ export function settleHiddenFields(config: IngestionConfig, t: Translate): Inges
     }
   }
   return settled;
+}
+
+/**
+ * The configuration with another parser chosen.
+ *
+ * A connection belongs to one parser - a Docling Serve cannot read for a vision
+ * model - so moving to a different connected parser forgets it, rather than
+ * submitting one the server refuses under a picker that cannot show it.
+ */
+export function chooseParser(
+  config: IngestionConfig,
+  parser: PdfParser,
+  t: Translate,
+): IngestionConfig {
+  const forgets = parser !== config.pdf_parser && isConnectedParser(parser);
+  return settleHiddenFields(
+    {
+      ...config,
+      pdf_parser: parser,
+      parser_connection_id: forgets ? null : config.parser_connection_id,
+    },
+    t,
+  );
 }
 
 function isWhole(value: number, min: number, max: number): boolean {
@@ -515,8 +588,9 @@ export function ingestionOverride(
   const override: IngestionOverride = {};
   for (const key of ingestionKeys()) {
     if (key === "image_description") continue;
-    // The connection is the collection's own, like the OCR server: an upload cannot name another.
-    if (key === "docling_connection_id") continue;
+    // The connection and the vision prompt are the collection's own, like the OCR
+    // server: an upload cannot name another.
+    if (key === "parser_connection_id" || key === "vision_prompt") continue;
     if (key === "docling_ocr_languages") {
       if (!sameList(edited[key], base[key])) override[key] = edited[key];
       continue;

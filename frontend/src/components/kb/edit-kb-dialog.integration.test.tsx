@@ -298,7 +298,7 @@ describe("what this dialog will and will not change", () => {
       ingestion_config: {
         ...DEFAULT_INGESTION_CONFIG,
         pdf_parser: "docling",
-        docling_connection_id: null,
+        parser_connection_id: null,
       },
     } as KnowledgeBase);
     const name = await screen.findByLabelText(/^Name/);

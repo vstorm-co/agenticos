@@ -2,12 +2,14 @@ import { createTranslator } from "next-intl";
 import { describe, expect, it } from "vitest";
 
 import {
+  chooseParser,
   DEFAULT_IMAGE_PROMPT,
   DEFAULT_INGESTION_CONFIG,
   hintOf,
   INGESTION_FORM_FIELDS,
   ingestionOverride,
   ingestionProblems,
+  isConnectedParser,
   overrideSize,
   PDF_PARSERS,
   PYMUPDF_OUTPUT_FORMATS,
@@ -298,19 +300,21 @@ describe("readsWithModel", () => {
 describe("Docling options", () => {
   it("starts with the API's defaults, so an old collection and a new one agree", () => {
     expect(DEFAULT_INGESTION_CONFIG).toMatchObject({
-      docling_connection_id: null,
+      parser_connection_id: null,
       docling_ocr_languages: [],
       docling_ocr_preset: "auto",
       docling_table_mode: "accurate",
     });
   });
 
-  it("offers Docling beside the other three parsers", () => {
+  it("offers Docling, a vision model and a Markdown server beside the other three parsers", () => {
     expect(PDF_PARSERS.map((choice) => choice.value)).toEqual([
       "pymupdf",
       "llamaparse",
       "liteparse",
       "docling",
+      "openai_vision",
+      "markdown_http",
     ]);
   });
 
@@ -360,7 +364,7 @@ describe("Docling options", () => {
   });
 
   it("carries a changed language list and table mode in an override, not the connection", () => {
-    const base = config({ pdf_parser: "docling", docling_connection_id: "c-1" });
+    const base = config({ pdf_parser: "docling", parser_connection_id: "c-1" });
     const override = ingestionOverride(base, {
       ...base,
       docling_ocr_languages: ["de"],
@@ -541,5 +545,49 @@ describe("a choice's hint", () => {
   it("is the translated hint of a known choice, and nothing for one this build does not know", () => {
     expect(hintOf(PYMUPDF_OUTPUT_FORMATS, "text", t)).toBe(t("pymupdfFormatTextHint"));
     expect(hintOf(PYMUPDF_OUTPUT_FORMATS, "html", t)).toBe("");
+  });
+});
+
+describe("the connected parsers", () => {
+  it("are the three that convert through a connection", () => {
+    expect(PDF_PARSERS.map((choice) => choice.value).filter(isConnectedParser)).toEqual([
+      "docling",
+      "openai_vision",
+      "markdown_http",
+    ]);
+  });
+
+  it("forget a connection when another connected parser is chosen", () => {
+    const docling = config({ pdf_parser: "docling", parser_connection_id: "d-1" });
+
+    expect(chooseParser(docling, "openai_vision", t).parser_connection_id).toBeNull();
+    // Leaving for a parser with no connection keeps it, so coming back finds it.
+    expect(chooseParser(docling, "pymupdf", t).parser_connection_id).toBe("d-1");
+    expect(chooseParser(docling, "docling", t).parser_connection_id).toBe("d-1");
+  });
+
+  it("refuse a page prompt longer than the API takes, and drop it once hidden", () => {
+    const long = "x".repeat(4001);
+    const vision = config({ pdf_parser: "openai_vision", vision_prompt: long });
+
+    expect(ingestionProblems(vision, t)).toHaveProperty("vision_prompt");
+    expect(chooseParser(vision, "pymupdf", t).vision_prompt).toBeNull();
+  });
+
+  it("never carry the connection or the page prompt into an upload's override", () => {
+    const base = config({ pdf_parser: "openai_vision", parser_connection_id: "v-1" });
+
+    expect(
+      ingestionOverride(base, { ...base, parser_connection_id: "v-2", vision_prompt: "Read it" }),
+    ).toEqual({});
+  });
+
+  it("keep the render resolution for a vision model and the OCR language for a Markdown server", () => {
+    const dpi = config({ pdf_parser: "openai_vision", liteparse_dpi: 1 });
+    const language = config({ pdf_parser: "markdown_http", ocr: true, ocr_language: "pl" });
+
+    expect(settleHiddenFields(dpi, t).liteparse_dpi).toBe(1);
+    expect(settleHiddenFields(language, t).ocr_language).toBe("pl");
+    expect(settleHiddenFields({ ...language, ocr: false }, t).ocr_language).toBe("eng");
   });
 });

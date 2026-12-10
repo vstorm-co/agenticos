@@ -486,7 +486,7 @@ export function QuickAsk({
       try {
         attached = [
           ...attached,
-          ...(await Promise.all((await takeContextFiles()).map(uploadFile))),
+          ...(await Promise.all((await takeContextFiles()).map((file) => uploadFile(file)))),
         ];
       } catch (error) {
         // Asked without the files it was meant to carry is a different question.

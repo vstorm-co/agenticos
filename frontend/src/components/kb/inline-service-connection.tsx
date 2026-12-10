@@ -28,7 +28,7 @@ interface InlineServiceConnectionProps {
 const INLINE_ADDRESS_EXAMPLES: Readonly<Record<ServiceConnectionKind, string>> = {
   embedding: "ollamaAddressExample",
   ocr: "ocrAddressExample",
-  // Docling is a keyed style, so it opens the full dialog; this entry only completes the Record.
+  // Every parser style is keyed, so it opens the full dialog; this entry only completes the Record.
   document_parser: "doclingAddressExample",
 };
 

@@ -9,7 +9,11 @@ export type KBScope = "personal" | "org" | "app";
  * Every format the chosen parser reads goes through it; only txt and md are always
  * read by the built-in text reader.
  */
-export type PdfParser = "pymupdf" | "llamaparse" | "liteparse" | "docling";
+export type PdfParser =
+  "pymupdf" | "llamaparse" | "liteparse" | "docling" | "openai_vision" | "markdown_http";
+
+/** The parsers that convert through a `document_parser` service connection. */
+export type ConnectedPdfParser = "docling" | "openai_vision" | "markdown_http";
 
 /** How closely Docling reconstructs tables: `fast` is quicker, `accurate` more faithful. */
 export type DoclingTableMode = "fast" | "accurate";
@@ -82,11 +86,14 @@ export interface IngestionConfig {
    */
   ocr_endpoint_id?: string | null;
   /**
-   * The Docling Serve this collection converts through - a service connection of
-   * kind `document_parser`. Required while the parser is Docling; collection-level
+   * The server this collection converts through - a service connection of kind
+   * `document_parser` whose style is the parser: Docling Serve, a vision model or
+   * a Markdown server. Required while the parser is one of those; collection-level
    * only, like the OCR server, so an upload cannot change it.
    */
-  docling_connection_id?: string | null;
+  parser_connection_id?: string | null;
+  /** What the vision model is asked for each page. Null uses the built-in prompt. */
+  vision_prompt?: string | null;
   /** Two-letter ISO 639-1 codes Docling's OCR reads, at most eight. Empty uses the engine's default. */
   docling_ocr_languages: string[];
   /** Docling's OCR engine preset: `auto`, `easyocr`, `rapidocr`, `tesseract`... */
@@ -107,7 +114,7 @@ export interface IngestionConfig {
   /** Whether PyMuPDF drops running headers and footers, page numbers ignored when matching. */
   pymupdf_remove_headers_footers: boolean;
   liteparse_dpi: number;
-  /** Pages LiteParse or Docling reads before it stops - what actually bounds the cost. */
+  /** Pages a parser reads before it stops - what actually bounds the cost. */
   max_pages: number;
   parse_timeout_seconds: number;
   chunk_size: number;
