@@ -1,5 +1,5 @@
 ---
-source_sha: "68fa8b5cb10e"
+source_sha: "92ef7a7a8c2c"
 ---
 
 # Workflows { #workflows }
@@ -377,7 +377,13 @@ Jeder andere Parameter - eine Zahl, eine Auswahl, ein Schalter, eine als JSON ei
 Liste - hat sein eigenes Steuerelement, und **Data** daneben übernimmt den Wert
 stattdessen aus einem früheren Schritt. **Data** listet nur die hier erreichbaren Werte
 mit kompatiblem Typ, nach Schritt gruppiert, jeden mit der Art seines Werts, und sagt
-**No compatible upstream outputs**, wenn es keine gibt. Der Parameter zeigt dann, was er
+**No compatible upstream outputs**, wenn es keine gibt.
+
+Es ist ein durchsuchbarer Baum:
+Schritte starten eingeklappt, außer denen, aus denen das Feld schon liest oder die eine
+Vorlage nennt, und eine Suche öffnet die Treffer. Ein verschachteltes Feld öffnet sich
+mit seinem Pfeil. Die Vorschau eines Textparameters behält ihre Zeilenumbrüche und
+klappt langen Text hinter **Show more** ein. Der Parameter zeigt dann, was er
 liest - *Run an agent › text* - und **×** kehrt zu einem eingegebenen Wert zurück.
 
 Ein erforderlicher Parameter ohne Wert ist ein Validierungsproblem, am Schritt
@@ -468,13 +474,21 @@ jedem Parameter an, mit **Field inside it** für den Pfad. Halten Sie ein gezoge
 nahe am oberen oder unteren Rand des Formulars, scrollt es, sodass sich auch ein
 Parameter außerhalb der Ansicht erreichen lässt.
 
-**Keep as test data** behält die Ausgabe am Schritt, und **Set test data** gibt welche
-als JSON-Objekt von höchstens 64.000 Bytes ein. Ein Testlauf gibt Testdaten weiter,
+**Pin step** behält die Ausgabe am Schritt, und **Edit pinned data** gibt welche
+als JSON-Objekt von höchstens 64.000 Bytes ein. Ein Testlauf gibt angeheftete Daten weiter,
 statt den Schritt auszuführen, sodass ein langsamer Modellaufruf oder ein Schreiben in
 ein Livesystem einmal erfolgt und wiederverwendet wird. Ein Schritt, der den Weg
-entscheidet, behält nie Testdaten, und die Veröffentlichung entfernt sie alle: Eine
-veröffentlichte Version führt ihre Schritte immer aus. Ein Stecknadelsymbol markiert die
-Karte, und **Remove test data** entfernt sie.
+entscheidet, kann nicht angeheftet werden, und die Veröffentlichung entfernt alle
+Anheftungen: Eine veröffentlichte Version führt ihre Schritte immer aus. Ein
+Stecknadelsymbol markiert die Karte, und **Unpin step** entfernt sie. **Pin step** und
+**Unpin step** stehen auch im Rechtsklickmenü des Schritts. Anheften oder Lösen markiert
+den Draft nicht als geändert.
+
+Ändern sich die Einstellungen eines angehefteten Schritts nach dem Anheften, erscheint
+**Edited since pinned** unter der Karte, im Dialog des Schritts und im Pin-Popover, weil
+die angehefteten Daten nicht mehr zu dem passen könnten, was der Schritt erzeugen würde.
+Nichts wird für Sie gelöst. Verschieben, Umbenennen oder Ausschalten des Schritts zählt
+nicht, und Anheftungen, die vor dieser Prüfung entstanden, warnen nie.
 
 **Test step** führt den Schritt allein aus und ist der Hauptknopf des Bereichs, solange
 es noch keine Daten gibt. Der Lauf behält nur den Schritt und die Schritte, die zu ihm
@@ -495,7 +509,7 @@ hat:
 
 | Auswahlfeld | Was es pinnt |
 |---|---|
-| **Agent** und **Version** | Einen Agent, an seinem Avatar und seiner Beschreibung erkennbar, dann eine seiner veröffentlichten Versionen, mit markierter Live-Version sowie Datum und Release Note jeder Version. Ein Wechsel des Agents löscht die gepinnte Version, weil eine Version zu einem Agent gehört. Die Karte des Schritts zeigt dann den Avatar des Agents und „Name · v3“ |
+| **Agent** und **Version** | Einen Agent, an seinem Avatar und seiner Beschreibung erkennbar, dann eine seiner veröffentlichten Versionen, mit markierter Live-Version sowie Datum und Release Note jeder Version, oder **Always the live version**. Ein Wechsel des Agents löscht die gepinnte Version, weil eine Version zu einem Agent gehört. Die Karte des Schritts zeigt dann den Avatar des Agents und „Name · v3“ oder „Name · live“ |
 | **Table** und **Columns** | Eine [Virtual Table](virtual-tables.md), dann die Spalten, die der Schritt liest — begrenzt auf das aktuelle Schema dieser Tabelle |
 | **Secret** | Ein [Vault](secrets.md)-Secret, per Referenz. Ein Schritt speichert die id des Secrets, nie seinen Wert |
 | **MCP server** und **Tool** | Einer der [MCP-Server](mcp.md) der Organisation, mit dem Zeichen seines Dienstes, dann eines der Tools, die er beim letzten Test gelistet hat. Die Wahl erfordert das Recht, den Workflow zu bearbeiten - per Rolle oder per Freigabe, wie beim Veröffentlichen des Schritts -, nicht `mcp:manage`; nur wer Server verwaltet, kann einen testen oder einen weiteren hinzufügen |
@@ -538,7 +552,7 @@ und sie auszuführen braucht `workflows:edit`, wie das Testen des Drafts.
 
 ### Katalogagenten { #an-agent-configured-in-the-step }
 
-**Run an agent** wählt einen veröffentlichten Katalogagenten und fixiert dessen aktuelle Version. Eine ältere Version kann gewählt werden; veröffentlichte Workflows behalten ihre unveränderliche Version. **Veröffentlichte Version verwenden** ergänzt eine fehlende Version vor dem Test. Agenten werden im Agent Builder erstellt und bearbeitet.
+**Run an agent** wählt einen veröffentlichten Katalogagenten und fixiert dessen aktuelle Version. Eine ältere Version kann gewählt werden, oder **Always the live version**. Eine fixierte Version ist unveränderlich: Ein veröffentlichter Workflow führt sie weiter aus. **Always the live version** führt die Version aus, die beim Ausführen des Schritts live ist, also die, die die Standardumgebung des Agents bedient. Kann diese Version nicht laufen, schlägt der Schritt mit dem Grund fehl und greift nie auf eine ältere zurück. Die Run-Karte zeigt „live (v4)“, die Version, die geantwortet hat. **Veröffentlichte Version verwenden** ergänzt eine fehlende Version vor dem Test. Agenten werden im Agent Builder erstellt und bearbeitet.
 
 Ältere Graphen mit einem im Schritt konfigurierten Agenten bleiben ausführbar. Der Editor bewahrt diese Konfiguration bis zum bewussten Austausch gegen einen Katalogagenten. Neue Agenten werden nicht mehr im Workflow gebaut. **Max cost (USD)** begrenzt weiterhin eine Ausführung neben den anderen Budgets.
 
@@ -573,12 +587,31 @@ Ausgabe hat einen Balken. Entfernen Sie das schnelle Log, um den Schritt nicht m
 protokollieren.
 
 Die **Nachricht** ist eine Vorlage von 1 bis 500 Zeichen, standardmäßig
-`{{step}} → {{outcome}}`. Sie kann `{{step}}`, den Namen des Schritts, und
-`{{outcome}}`, die Ausgabe, über die der Schritt endete, verwenden. Außerdem die
-Ausgabefelder des Schritts über ihren Pfad, etwa `{{record.id}}`, sowie
-`{{error.code}}` und `{{error.message}}` bei einem Fehler. Ein Verweis, der sich nicht
-auflösen lässt, wird leer dargestellt, ebenso ein Listenindex: Pfade führen nur durch
-Objekte.
+`{{step}} → {{outcome}}: {{output}}{{error}}`, sodass eine Zeile zeigt, was der Schritt
+weitergab oder warum er fehlschlug. Sie kann verwenden:
+
+| Verweis | Schreibt |
+|---|---|
+| `{{step}}` | Den Namen des Schritts |
+| `{{outcome}}` | Die Ausgabe, über die der Schritt endete, oder `error` |
+| `{{output}}`, `{{output.record.id}}` | Die gesamte Ausgabe des Schritts als kompaktes JSON oder eines ihrer Felder |
+| `{{input}}`, `{{input.prompt}}` | Womit der Schritt aufgerufen wurde, oder eines seiner Felder |
+| `{{error}}` | Die Fehlermeldung eines fehlgeschlagenen Schritts |
+| `{{error.code}}`, `{{error.message}}` | Code oder Meldung des Fehlers |
+
+Ein bloßer Pfad wie `{{record.id}}` liest die Ausgabe, genau wie `{{output.record.id}}`.
+Ein Schritt, dessen Ausgabe ein Feld namens `output` oder `input` hat, liest es über die
+Wurzel, als `{{output.output}}`. Ein Verweis, der sich nicht auflösen lässt, wird leer
+dargestellt, ebenso ein Listenindex: Pfade führen nur durch Objekte. Die Eingabe ist
+bekannt, wenn der Schritt in seinem eigenen Versuch endet oder fehlschlägt; die
+abschließende Zeile einer Schleife und ein verspätet eingetroffenes Ergebnis haben keine
+Eingabe, daher schreibt `{{input}}` dort nichts. Eine Zeile wird bei 2.000 Zeichen
+gekürzt.
+
+Tippen Sie `{{` in die Nachricht, erscheinen `step`, `outcome`, `output`, `input` und
+`error`; tippen Sie weiter, und die eigenen Felder des Schritts erscheinen, jedes mit dem,
+was es enthält. **{ }** neben der Nachricht fügt eines der fünf an der Cursorposition ein.
+Ein Verweis, den der Schritt nicht haben kann, wird unterstrichen.
 
 **Outputs** wählt, welche Ergebnisse eine Zeile schreiben. Standardmäßig tut es jede
 Ausgabe; haken Sie weniger an, um nur diese zu protokollieren, und entfernen Sie das
@@ -597,8 +630,7 @@ geschrieben, ebenso nicht für einen, den eine [Wiederholung ab dem fehlgeschlag
 Schritt](#running-a-workflow) wiederverwendet statt ausgeführt hat. Ein Log verändert
 nie einen Lauf: Eine Nachricht, die sich nicht schreiben lässt, wird verworfen, und der
 Lauf geht weiter, wie er es sonst täte. Auch ein Test-Run schreibt Zeilen, als Test
-markiert, und eine Zeile von einem Schritt, der angeheftete Testdaten weitergab, ist als
-angeheftet markiert.
+markiert, und eine Zeile von einem angehefteten Schritt ist als angeheftet markiert.
 
 Zeilen werden mit ihrem Lauf aufbewahrt und mit ihm entfernt, wenn die Aufbewahrung des
 Verlaufs den Lauf entfernt (siehe [Workflow-Einstellungen](#workflow-settings)). Sie
@@ -907,9 +939,28 @@ fehlgeschlagener Schritt zeigt seinen Fehler unter seiner Karte und wackelt einm
 Eine Verbindung sagt, wie viele Elemente über sie gingen, wenn der Schritt davor eine
 Liste weitergab, und eine Leiste unten sagt, wie der Run steht, mit **Open run** für
 seine Seite. Solange der Run läuft, stoppt ihn das Quadrat neben **Test draft** ohne
-Rückfrage. Die Zeichenfläche behält den Run, wenn er endet; die nächste Bearbeitung
-blendet ihn aus und lässt eine Leiste stehen, dass sich der Graph seitdem geändert hat,
-weiter mit **Open run**. Ein Schritt, der gewartet hat und weiterging, zählt einen Versuch, nicht zwei. **Test draft** wartet,
+Rückfrage. Die Zeichenfläche behält den Run, wenn er endet, und eine
+Bearbeitung des Drafts behält seine Schrittzustände: Ein seit dem Run bearbeiteter oder
+neuer Schritt zeigt keinen, und die Leiste sagt **Draft changed since last run**, weiter
+mit **Open run**. Eine Karte zu verschieben, sie umzubenennen oder Daten anzuheften zählt
+nicht als Bearbeitung.
+
+Schlägt ein Test-Run fehl, bietet die Leiste **Continue**. Es startet einen Test-Run des
+aktuellen Drafts ab dem fehlgeschlagenen Schritt: Die Schritte davor, die Sie seitdem
+nicht geändert haben, geben weiter, was sie im fehlgeschlagenen Run ausgaben, und zeigen
+**Reused**, und der fehlgeschlagene Schritt und alles danach laufen. So beheben Sie einen
+Schritt und machen dort weiter, ohne die früheren erneut auszuführen.
+
+Schritte, die den
+Weg entscheiden - eine Verzweigung, eine Schleife, eine Freigabe, eine Entscheidung -,
+laufen erneut, eine Freigabe fragt also noch einmal, und eine Entscheidung kann einen
+anderen Weg nehmen. Ein Fehler in einer Schleife setzt bei der Schleife fort.
+**Continue** wird nicht angeboten, wenn der Trigger selbst fehlschlug oder die Eingabe
+des Runs eine Datei enthält. **Test draft** läuft immer von vorn, und **Retry from failed
+step** wiederholt die eigene Version des fehlgeschlagenen Runs. In der Run-Liste steht
+ein fortgesetzter Run als **Draft (test) · continued from** sein Schritt.
+
+Ein Schritt, der gewartet hat und weiterging, zählt einen Versuch, nicht zwei. **Test draft** wartet,
 solange eine Änderung noch gespeichert wird, und sagt, warum er nicht laufen kann,
 solange der Draft Probleme hat.
 
@@ -1055,7 +1106,9 @@ aller Workflows zusammen. Auf der Seite eines Laufs zeigt ein Klick auf einen
 Schritt dessen **Input** und **Output** aus diesem Lauf. Die Zeilen, die das
 [schnelle Log](#quick-log) eines Schritts geschrieben hat, stehen unter dem Schritt.
 
-**Retry from failed step** startet einen neuen Lauf mit derselben Version und Eingabe. Er übernimmt die Ergebnisse abgeschlossener Schritte und der abgeschlossenen Aufrufe eines Python-Blocks, ohne deren Schreibvorgänge zu wiederholen. Schleifen laufen erneut und verwenden die erfolgreichen Schritte jedes Elements wieder. Ein Resume link wird neu erzeugt: Der Link des alten Laufs kann den neuen Lauf nicht fortsetzen.
+**Retry from failed step** startet einen neuen Lauf mit derselben Version und Eingabe. Er übernimmt die Ergebnisse abgeschlossener Schritte und der abgeschlossenen Aufrufe eines Python-Blocks, ohne deren Schreibvorgänge zu wiederholen. Schleifen laufen erneut und verwenden die erfolgreichen Schritte jedes Elements wieder. Ein Resume link wird neu erzeugt: Der Link des alten Laufs kann den neuen Lauf nicht fortsetzen. Ein wiederverwendeter Schritt zeigt **Reused**, nie **Running**, mit der Zeit, die er in dem Run brauchte, der ihn ausführte, und einem Link zu diesem Run; die Zusammenfassung des Runs zählt die wiederverwendeten Schritte. Ein Schritt, der in einem Test-Run angeheftete Daten weitergab, zeigt **Pinned**.
+
+Ein fehlgeschlagener **Run an agent**-Schritt zeigt **Open agent run**, das den eigenen Run des Agents mit jedem Modell- und Tool-Aufruf bis zum Fehler öffnet, und eine **Error reference**, die Sie bei Rückfragen nennen können.
 
 **Debug in editor** heftet an die Schritte des
 Entwurfs, was jeder Schritt außerhalb einer Schleife in diesem Lauf weitergegeben
@@ -1091,8 +1144,11 @@ run stopped** markiert, und eine Wiederholung verwendet ihn weiter.
 Workflows über seine Läufe hinweg geschrieben haben, die neuesten zuerst: wann, der
 Schritt, sein Ergebnis und die Nachricht. Grenzen Sie die Zeilen nach **Step**,
 **Outcome** und **Written** (letzte Stunde, letzter Tag, letzte Woche oder 30 Tage) ein,
-durchsuchen Sie die Nachricht und schalten Sie **Include test runs** ein - bis dahin
-bleiben Test-Runs ausgeblendet. Für die Zeilen eines einzelnen Laufs fügen Sie seine ID
+durchsuchen Sie die Nachricht. Test-Runs sind standardmäßig gelistet, da ein schneller
+Log beim Testen am nützlichsten ist: Der Schalter **Test runs** neben der Suche blendet
+sie aus. **Last run only** zeigt die Zeilen des neuesten Runs, der welche schrieb, und
+folgt einem neuen Run, sobald er startet. Alarme zählen nur echte Runs, was auch immer
+die Seite zeigt. Für die Zeilen eines einzelnen Laufs fügen Sie seine ID
 in **Run** ein oder tippen die ersten Zeichen davon (mindestens vier); **Show only this
 run** an einer Zeile füllt das Feld aus, und **See in Logs** auf der Seite eines Laufs
 öffnet die auf diesen Lauf gefilterten Logs. Eine Zeile öffnet den Lauf, der sie
@@ -1153,6 +1209,14 @@ Triggers.
 Eingabefeld, so typisiert wie dieses, und ein API-Aufruf, dessen Eingabe nicht passt,
 wird mit den falschen Feldern abgelehnt. Siehe
 [core.input](reference/workflow-nodes.md#core-input).
+
+Gibt es keine Eingabefelder, verlangt der Dialog JSON. Ein Fehler nennt Zeile, Spalte
+und die Korrektur, und **Format JSON** ordnet das Getippte. Bei Feldern zeigt jedes Feld
+seinen Typ. Der Dialog beginnt mit der Eingabe Ihres letzten Tests. **Keep this input for
+test runs** heftet sie an den Trigger, sodass **Test draft** danach sofort mit den
+behaltenen Werten startet. Er fragt erneut, wenn die behaltene Eingabe eine Datei enthält
+oder der Server sie ablehnt. **Change test input** im Popover der angehefteten Schritte
+öffnet den Dialog erneut.
 
 Konfiguriere für verschachtelte Objekte und Arrays optional `input_schema`
 nach JSON Schema Draft 2020-12 bei **Manual**, **API request** oder
