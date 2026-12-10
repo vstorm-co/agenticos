@@ -1,5 +1,5 @@
 ---
-source_sha: "29c198faf9b7"
+source_sha: "d3f05eebe8e9"
 ---
 
 # Dateiverarbeitung { #file-processing }
@@ -865,7 +865,8 @@ wenn der Name dort fehlt.
 | `parse_timeout_seconds` | `600` | Wie lange die Plattform auf das ganze Dokument wartet; eine Seite darf davon höchstens fünf Minuten brauchen. |
 
 Eine Seite, die das Modell ablehnt, lässt das Dokument scheitern und wird mit
-ihrer Nummer benannt. Ein Ausfall, ein ausgelasteter Server oder eine Antwort,
+ihrer Nummer benannt, ebenso eine Seite, die das Modell an seinem Ausgabelimit
+abgebrochen hat (`finish_reason: length`), weil ihr Text unvollständig wäre. Ein Ausfall, ein ausgelasteter Server oder eine Antwort,
 die keine Chat Completion ist, wird von der Warteschlange wiederholt. Beantwortet
 das Modell eine Seite mit nichts, bleibt sie leer. Die Antwort des Modells ist
 nicht vertrauenswürdiger Text: Sie erreicht nie eine Logzeile oder

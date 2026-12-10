@@ -282,6 +282,25 @@ class TestWhenTheModelWillNotRead:
             with pytest.raises(ParserUnavailable, match="page 1 was unreadable"):
                 await _parser(client).parse(_pdf(tmp_path / "doc.pdf", 1))
 
+    async def test_a_page_cut_off_at_the_output_limit_is_refused(self, tmp_path: Path) -> None:
+        cut = {"choices": [{"message": {"content": "# Half"}, "finish_reason": "length"}]}
+        async with _client(lambda request: httpx.Response(200, json=cut)) as client:
+            with pytest.raises(ParserRefused, match="stopped page 1 at its output limit"):
+                await _parser(client).parse(_pdf(tmp_path / "doc.pdf", 1))
+
+    @pytest.mark.parametrize(
+        ("body", "cut"),
+        [
+            ({"choices": [{"finish_reason": "length"}]}, True),
+            ({"choices": [{"finish_reason": "stop"}]}, False),
+            ({"choices": []}, False),
+            ({"choices": ["text"]}, False),
+            (None, False),
+        ],
+    )
+    def test_only_a_length_finish_is_cut_short(self, body: object, cut: bool) -> None:
+        assert vision._cut_short(body) is cut
+
     async def test_a_server_that_cannot_be_reached_is_an_outage(self, tmp_path: Path) -> None:
         def handle(request: httpx.Request) -> httpx.Response:
             raise httpx.ConnectError("refused", request=request)

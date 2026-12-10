@@ -1,5 +1,5 @@
 ---
-source_sha: "29c198faf9b7"
+source_sha: "d3f05eebe8e9"
 ---
 
 # Procesamiento de archivos { #file-processing }
@@ -834,7 +834,8 @@ el nombre no está.
 | `parse_timeout_seconds` | `600` | Cuánto espera la plataforma al documento entero; una página puede ocupar como mucho cinco minutos de ese tiempo. |
 
 Una página que el modelo rechaza hace fallar el documento y se nombra por su
-número. Una caída, un servidor ocupado o una respuesta que no es un chat
+número, igual que una página que el modelo cortó en su límite de salida
+(`finish_reason: length`), porque su texto quedaría incompleto. Una caída, un servidor ocupado o una respuesta que no es un chat
 completion se reintentan en la cola. Si el modelo responde una página con nada,
 queda vacía. La respuesta del modelo es texto no fiable: nunca llega a una línea
 de registro ni a un mensaje de error.

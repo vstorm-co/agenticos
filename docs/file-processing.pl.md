@@ -1,5 +1,5 @@
 ---
-source_sha: "29c198faf9b7"
+source_sha: "d3f05eebe8e9"
 ---
 
 # Przetwarzanie plików { #file-processing }
@@ -809,7 +809,9 @@ udostępnia tego modelu”, gdy nazwy tam nie ma.
 | `max_pages` | `1000` | Czytane strony, od strony 1. Każda strona to jedno wywołanie modelu, więc to ogranicza koszt dokumentu. |
 | `parse_timeout_seconds` | `600` | Jak długo platforma czeka na cały dokument; jedna strona może zająć z tego najwyżej pięć minut. |
 
-Strona, którą model odrzuci, kończy dokument błędem i jest wskazana numerem.
+Strona, którą model odrzuci, kończy dokument błędem i jest wskazana numerem;
+tak samo strona, którą model przerwał na limicie wyjścia (`finish_reason:
+length`), bo jej tekst byłby niepełny.
 Awaria, zajęty serwer albo odpowiedź, która nie jest chat completion, są
 ponawiane przez kolejkę. Model, który odpowie na stronę niczym, zostawia ją pustą.
 Odpowiedź modelu to niezaufany tekst: nigdy nie trafia do logu ani komunikatu o

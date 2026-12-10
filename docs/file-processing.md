@@ -781,7 +781,9 @@ there.
 | `max_pages` | `1000` | Pages read, from page 1. Each page is one model call, so this bounds the cost of a document. |
 | `parse_timeout_seconds` | `600` | How long the platform waits for the whole document; one page may take at most five minutes of it. |
 
-A page the model refuses fails the document and is named by its number. An
+A page the model refuses fails the document and is named by its number, and so
+does a page the model stopped at its output limit (`finish_reason: length`),
+whose text would be incomplete. An
 outage, a busy server or an answer that is not a chat completion is retried by
 the queue. A model that answers a page with nothing leaves that page empty. The
 model's answer is untrusted text: it never reaches a log line or an error

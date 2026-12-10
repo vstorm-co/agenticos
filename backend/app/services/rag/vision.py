@@ -103,6 +103,16 @@ def _headers(endpoint: ParserEndpoint) -> dict[str, str]:
     return {"Authorization": f"Bearer {endpoint.api_key}"} if endpoint.api_key else {}
 
 
+def _cut_short(body: object) -> bool:
+    """Whether a chat completion ended at its token limit (`finish_reason: length`)."""
+    if not isinstance(body, dict):
+        return False
+    choices = body.get("choices")
+    if not isinstance(choices, list) or not choices or not isinstance(choices[0], dict):
+        return False
+    return choices[0].get("finish_reason") == "length"
+
+
 def _answer_text(body: object) -> str | None:
     """The page's Markdown from a chat completion, or None when there is none to read.
 
@@ -372,9 +382,18 @@ class VisionParser(BaseDocumentParser):
                 "page_refused", f"The vision model refused page {number} (HTTP {status}).", status
             )
         try:
-            text = _answer_text(response.json())
+            body = response.json()
         except ValueError:
-            text = None
+            body = None
+        if _cut_short(body):
+            # A page longer than the server's output limit is the same length on a
+            # retry: refused rather than stored with its end missing (Codex on #3991).
+            raise _refused(
+                "page_cut_short",
+                f"The vision model stopped page {number} at its output limit, so its "
+                "text would be incomplete. Raise the model server's output token limit.",
+            )
+        text = _answer_text(body)
         if text is None:
             raise _unavailable(
                 "bad_body", f"The vision model's answer for page {number} was unreadable."
