@@ -98,8 +98,9 @@ export interface IngestionSettingsProps {
    */
   connectedParsers?: readonly ConnectedPdfParser[];
   /**
-   * Show the collection's parser connection read-only. An upload's override
-   * cannot change it, so offering a picker would ignore the choice.
+   * Show the collection's parser connection read-only, and leave out its vision
+   * prompt. An upload's override changes neither, so offering them would ignore
+   * the choice.
    */
   connectionLocked?: boolean;
   /** Told whether a language typed but not yet added is refused, so the form can hold submit. */
@@ -597,7 +598,7 @@ export function IngestionSettings({
           </div>
         )}
 
-        {value.pdf_parser === "openai_vision" && (
+        {value.pdf_parser === "openai_vision" && !connectionLocked && (
           <OptionalSetting
             htmlFor={id("vision-prompt")}
             label={t("visionPrompt")}

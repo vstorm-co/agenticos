@@ -685,6 +685,22 @@ describe("the PDF parser choices", () => {
       expect(style).toHaveTextContent("Vision model (OpenAI-compatible)");
     });
 
+    it("leaves the collection's vision prompt out of an upload's override", () => {
+      const settings = (connectionLocked: boolean) => (
+        <IngestionSettings
+          idPrefix="test"
+          value={{ ...DEFAULT_INGESTION_CONFIG, pdf_parser: "openai_vision" }}
+          onChange={vi.fn()}
+          connectionLocked={connectionLocked}
+        />
+      );
+      const { rerender } = render(settings(false), { wrapper });
+      expect(screen.getAllByText("Page prompt").length).toBeGreaterThan(0);
+
+      rerender(settings(true));
+      expect(screen.queryByText("Page prompt")).toBeNull();
+    });
+
     it("refuses a three-letter language", async () => {
       const onChange = show({ pdf_parser: "docling" });
 
