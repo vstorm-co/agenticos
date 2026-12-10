@@ -186,6 +186,7 @@ from app.services.file_storage import (
     avatar_filename,
     get_file_storage,
 )
+from app.services.ingestion_config import IngestionConfigService
 from app.services.mcp_connection import presented_tool_names
 from app.services.mirage_mounts import address_fields, default_address, hosts_of
 from app.services.model_outputs import model_outputs, not_chat_refusal
@@ -2610,6 +2611,22 @@ class AgentRegistryService:
             ctx, agent_id, _parse_spec_yaml(text), expected_revision=expected_revision
         )
 
+    async def _attachment_reader_problems(
+        self, ctx: AuthContext, connection_id: UUID
+    ) -> _SpecProblems:
+        """The document parser an agent reads its attachments with, refused while publishing.
+
+        Refused here rather than at the first upload, which would otherwise fail a
+        person's file with a reason only the agent's author can fix.
+        """
+        try:
+            await IngestionConfigService(self.db).document_parser_service(
+                ctx.organization_id, connection_id, name_field=False
+            )
+        except BadRequestError as refused:
+            return _SpecProblems.at("attachment_reader.connection_id", refused.message)
+        return _SpecProblems()
+
     async def validate_spec(
         self,
         ctx: AuthContext,
@@ -2687,6 +2704,11 @@ class AgentRegistryService:
                             "This group is not in the organization",
                         )
                     )
+
+        if spec.attachment_reader is not None and spec.attachment_reader.connection_id is not None:
+            problems.merge(
+                await self._attachment_reader_problems(ctx, spec.attachment_reader.connection_id)
+            )
 
         for binding in spec.capabilities:
             problems.merge(await self._binding_problems(ctx, binding))

@@ -293,6 +293,18 @@ class IngestDocument(Payload):
     """A retry's replace: only what no *other* row tracks, never another upload's copy."""
 
 
+class ReadChatFile(Payload):
+    """Read a chat attachment's text with its organization's (or agent's) document parser.
+
+    `read_by` is the reader the file was set to when this was queued; a turn that
+    switched it to another reader meanwhile owns the row, and this read settles nothing.
+    """
+
+    file_id: UUID
+    organization_id: UUID
+    read_by: str
+
+
 class ParseDocument(Payload):
     """Parse a stored original for a preview: its snapshot, never its vectors.
 
@@ -739,6 +751,16 @@ PARSE_DOCUMENT = Task(
     timeout=timedelta(hours=1),
     priority=Priority.INTERACTIVE,
     cancellable=False,
+)
+# Two attempts, as ingestion: a parser that is down may be up for the second, and a
+# person is waiting on the file in the composer either way.
+READ_CHAT_FILE = Task(
+    kind="read-chat-file",
+    payload_type=ReadChatFile,
+    pool=Pool.INGEST,
+    max_attempts=2,
+    timeout=timedelta(hours=1),
+    priority=Priority.INTERACTIVE,
 )
 SYNC_COLLECTION = Task(
     kind="sync-collection",
@@ -1414,6 +1436,7 @@ TASKS: dict[str, TaskKind] = {
         REVERT_CODING_TASK,
         INGEST_DOCUMENT,
         PARSE_DOCUMENT,
+        READ_CHAT_FILE,
         SYNC_COLLECTION,
         SYNC_SOURCE,
         FIRE_TRIGGER,

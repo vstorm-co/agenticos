@@ -26,12 +26,12 @@ import anyio
 import httpx
 
 from app.core.config import settings
-from app.core.exceptions import ExternalServiceError
 from app.services.rag._liteparse_pictures import place_refs
 from app.services.rag._pictures import picture_token
 from app.services.rag.config import DOCLING_PDF_FORMATS
 from app.services.rag.documents import BaseDocumentParser, has_indexable_text
 from app.services.rag.models import Document, DocumentImage, DocumentPage
+from app.services.rag.parser_errors import ParserRefused, ParserUnavailable
 
 logger = logging.getLogger(__name__)
 
@@ -71,14 +71,14 @@ _CATEGORY = re.compile(r"[a-z_]{1,32}")
 _PROVIDER = {"provider": "docling"}
 
 
-class DoclingRefused(ExternalServiceError):
+class DoclingRefused(ParserRefused):
     """Docling's definitive answer: this document will not parse. The queue does not retry."""
 
     message = "Docling refused the document"
     code = "DOCLING_REFUSED"
 
 
-class DoclingUnavailable(ExternalServiceError):
+class DoclingUnavailable(ParserUnavailable):
     """Docling did not answer well: the queue retries and the next attempt resumes."""
 
     message = "Docling is unavailable"
@@ -102,7 +102,7 @@ class DoclingTarget:
 class DoclingProbe:
     """What a Test learned: whether the address is a Docling Serve that accepts the key."""
 
-    outcome: Literal["ok", "key_refused", "key_required", "unreachable", "not_docling"]
+    outcome: Literal["ok", "key_refused", "key_required", "unreachable", "wrong_server"]
     version: str | None
 
 
@@ -128,7 +128,7 @@ async def _probe(target: DoclingTarget, client: httpx.AsyncClient) -> DoclingPro
         return DoclingProbe("unreachable", None)
     named = _version_of(response)
     if named is None:
-        return DoclingProbe("not_docling", None)
+        return DoclingProbe("wrong_server", None)
     # Shown to the operator, so only a plain version string is passed on: the
     # server is untrusted and a body of its choosing must not be echoed.
     version = named if _SAFE_VERSION.fullmatch(named) else None

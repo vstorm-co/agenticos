@@ -36,9 +36,9 @@ from app.services.ingestion_config import (
     rag_settings_for,
 )
 from app.services.knowledge_base import KnowledgeBaseService
-from app.services.rag.docling import DoclingTarget
 from app.services.rag.documents import PyMuPDFParser
 from app.services.rag.image_describer import DeferredDescriber, PydanticAIImageDescriber
+from app.services.rag.parser_errors import ParserEndpoint
 
 pytestmark = pytest.mark.anyio
 
@@ -1014,6 +1014,7 @@ def _docling_service(**overrides: object) -> MagicMock:
         secret_id=None,
         requires_key=False,
         organization_id=ORG,
+        model=None,
     )
     row.name = "Docling"
     for key, value in overrides.items():
@@ -1023,7 +1024,7 @@ def _docling_service(**overrides: object) -> MagicMock:
 
 def _docling_config(connection: uuid.UUID | None = None) -> IngestionConfig:
     return IngestionConfig(
-        pdf_parser=PdfParserName.DOCLING, docling_connection_id=connection or uuid.uuid4()
+        pdf_parser=PdfParserName.DOCLING, parser_connection_id=connection or uuid.uuid4()
     )
 
 
@@ -1052,7 +1053,7 @@ class TestDoclingOptions:
         config = IngestionConfig.model_validate({"pdf_parser": "pymupdf"})
 
         assert config.pdf_parser is PdfParserName.PYMUPDF
-        assert config.docling_connection_id is None
+        assert config.parser_connection_id is None
         assert config.docling_ocr_languages == []
         assert config.docling_ocr_preset == "auto"
         assert config.docling_table_mode.value == "accurate"
@@ -1082,13 +1083,13 @@ class TestDoclingOptions:
         assert merged.docling_ocr_languages == ["pl"]
         assert merged.docling_ocr_preset == "rapid"
         assert merged.docling_table_mode.value == "fast"
-        assert merged.docling_connection_id == base.docling_connection_id
+        assert merged.parser_connection_id == base.parser_connection_id
         with pytest.raises(ValueError):
-            IngestionOverride.model_validate({"docling_connection_id": str(uuid.uuid4())})
+            IngestionOverride.model_validate({"parser_connection_id": str(uuid.uuid4())})
 
     def test_the_options_reach_the_parser_settings(self) -> None:
-        target = DoclingTarget(
-            connection_id=uuid.uuid4(), base_url=_DOCLING_URL, api_key="dl-secret-value"
+        target = ParserEndpoint(
+            connection_id=uuid.uuid4(), base_url=_DOCLING_URL, api_key="dl-secret-value", model=None
         )
         config = IngestionConfig(
             pdf_parser=PdfParserName.DOCLING,
@@ -1099,12 +1100,12 @@ class TestDoclingOptions:
             parse_timeout_seconds=90.0,
         )
 
-        pdf = rag_settings_for(config, docling=target).pdf_parser
+        pdf = rag_settings_for(config, parser=target).pdf_parser
 
         assert pdf.method == "docling"
-        assert pdf.docling_connection_id == target.connection_id
-        assert pdf.docling_base_url == _DOCLING_URL
-        assert pdf.docling_api_key == "dl-secret-value"
+        assert pdf.parser_connection_id == target.connection_id
+        assert pdf.parser_base_url == _DOCLING_URL
+        assert pdf.parser_api_key == "dl-secret-value"
         assert (pdf.docling_ocr_languages, pdf.docling_ocr_preset, pdf.docling_table_mode) == (
             ["de"],
             "rapid",
@@ -1116,7 +1117,7 @@ class TestDoclingOptions:
     def test_without_a_target_the_docling_settings_are_empty(self) -> None:
         pdf = rag_settings_for(IngestionConfig()).pdf_parser
 
-        assert (pdf.docling_connection_id, pdf.docling_base_url, pdf.docling_api_key) == (
+        assert (pdf.parser_connection_id, pdf.parser_base_url, pdf.parser_api_key) == (
             None,
             None,
             "",
@@ -1126,40 +1127,40 @@ class TestDoclingOptions:
 class TestTheDoclingConnection:
     async def test_docling_needs_a_connection(self) -> None:
         with pytest.raises(BadRequestError) as refusal:
-            await IngestionConfigService(_db()).check_docling_connection(
+            await IngestionConfigService(_db()).check_parser_connection(
                 ORG, IngestionConfig(pdf_parser=PdfParserName.DOCLING)
             )
 
-        assert refusal.value.details["fields"][0]["field"] == "docling_connection_id"
+        assert refusal.value.details["fields"][0]["field"] == "parser_connection_id"
 
     async def test_without_a_field_the_refusal_names_none(self) -> None:
         with pytest.raises(BadRequestError) as refusal:
-            await IngestionConfigService(_db()).check_docling_connection(
+            await IngestionConfigService(_db()).check_parser_connection(
                 ORG, IngestionConfig(pdf_parser=PdfParserName.DOCLING), name_field=False
             )
 
         assert "fields" not in (refusal.value.details or {})
-        assert "no Docling connection" in refusal.value.message
+        assert "no Docling Serve connection" in refusal.value.message
 
     async def test_another_parser_needs_no_connection(self) -> None:
         with patch(_VISIBLE, new=AsyncMock()) as lookup:
-            await IngestionConfigService(_db()).check_docling_connection(ORG, IngestionConfig())
-            await IngestionConfigService(_db()).check_docling_connection(
-                ORG, IngestionConfig(docling_connection_id=uuid.uuid4())
+            await IngestionConfigService(_db()).check_parser_connection(ORG, IngestionConfig())
+            await IngestionConfigService(_db()).check_parser_connection(
+                ORG, IngestionConfig(parser_connection_id=uuid.uuid4())
             )
 
         lookup.assert_not_called()
 
     async def test_a_visible_connection_passes(self) -> None:
         with patch(_VISIBLE, new=AsyncMock(return_value=_docling_service())):
-            await IngestionConfigService(_db()).check_docling_connection(ORG, _docling_config())
+            await IngestionConfigService(_db()).check_parser_connection(ORG, _docling_config())
 
     @pytest.mark.parametrize(
         ("row", "reason"),
         [
-            (None, "not one this collection may name"),
+            (None, "not one this may name"),
             (_docling_service(kind="ocr"), "not a document parser"),
-            (_docling_service(provider="liteparse"), "not a document parser"),
+            (_docling_service(provider="openai_vision"), "not a Docling Serve"),
             (_docling_service(is_active=False), "turned off"),
         ],
         ids=["invisible", "wrong-kind", "wrong-provider", "paused"],
@@ -1169,32 +1170,32 @@ class TestTheDoclingConnection:
             patch(_VISIBLE, new=AsyncMock(return_value=row)),
             pytest.raises(BadRequestError, match=reason) as refusal,
         ):
-            await IngestionConfigService(_db()).check_docling_connection(ORG, _docling_config())
+            await IngestionConfigService(_db()).check_parser_connection(ORG, _docling_config())
 
-        assert refusal.value.details["fields"][0]["field"] == "docling_connection_id"
+        assert refusal.value.details["fields"][0]["field"] == "parser_connection_id"
 
     async def test_docling_connection_must_be_document_parser(self) -> None:
         with (
             patch(_VISIBLE, new=AsyncMock(return_value=_docling_service(kind="ocr"))),
             pytest.raises(BadRequestError, match="not a document parser"),
         ):
-            await IngestionConfigService(_db()).check_docling_connection(ORG, _docling_config())
+            await IngestionConfigService(_db()).check_parser_connection(ORG, _docling_config())
 
     async def test_docling_connection_inactive_refused(self) -> None:
         with (
             patch(_VISIBLE, new=AsyncMock(return_value=_docling_service(is_active=False))),
             pytest.raises(BadRequestError, match="turned off"),
         ):
-            await IngestionConfigService(_db()).check_docling_connection(ORG, _docling_config())
+            await IngestionConfigService(_db()).check_parser_connection(ORG, _docling_config())
 
     @pytest.mark.security
     async def test_other_org_docling_connection_refused(self) -> None:
         """The lookup is scoped to the organization; another tenant's row is not found."""
         with (
             patch(_VISIBLE, new=AsyncMock(return_value=None)) as lookup,
-            pytest.raises(BadRequestError, match="not one this collection may name"),
+            pytest.raises(BadRequestError, match="not one this may name"),
         ):
-            await IngestionConfigService(_db()).check_docling_connection(ORG, _docling_config())
+            await IngestionConfigService(_db()).check_parser_connection(ORG, _docling_config())
 
         assert lookup.await_args.kwargs["organization_id"] == ORG
 
@@ -1208,7 +1209,7 @@ class TestTheDoclingConnection:
             patch(_VISIBLE, new=AsyncMock(return_value=row)),
             pytest.raises(BadRequestError) as refusal,
         ):
-            await IngestionConfigService(_db()).check_docling_connection(
+            await IngestionConfigService(_db()).check_parser_connection(
                 ORG, _docling_config(), name_field=False
             )
 
@@ -1216,17 +1217,17 @@ class TestTheDoclingConnection:
         assert "Docling" in refusal.value.message or "connection" in refusal.value.message
 
     async def test_a_stored_docling_config_with_no_connection_refuses_the_parse(self) -> None:
-        with pytest.raises(BadRequestError, match="names no Docling connection"):
-            await IngestionConfigService(_db())._docling_target(
+        with pytest.raises(BadRequestError, match="Docling Serve parser but names no connection"):
+            await IngestionConfigService(_db())._parser_endpoint(
                 ORG, IngestionConfig(pdf_parser=PdfParserName.DOCLING)
             )
 
     async def test_document_parser_service_missing_row_refused(self) -> None:
         with (
             patch(_VISIBLE, new=AsyncMock(return_value=None)),
-            pytest.raises(BadRequestError, match="not one this collection may name"),
+            pytest.raises(BadRequestError, match="not one this may name"),
         ):
-            await IngestionConfigService(_db())._document_parser_service(ORG, uuid.uuid4())
+            await IngestionConfigService(_db()).document_parser_service(ORG, uuid.uuid4())
 
 
 class TestResolvingTheDoclingTarget:
@@ -1256,9 +1257,9 @@ class TestResolvingTheDoclingTarget:
             processor = await self._build(service)
 
         pdf = processor.settings.pdf_parser
-        assert pdf.docling_api_key == "dl-secret-key"
-        assert pdf.docling_base_url == _DOCLING_URL
-        assert pdf.docling_connection_id == service.id
+        assert pdf.parser_api_key == "dl-secret-key"
+        assert pdf.parser_base_url == _DOCLING_URL
+        assert pdf.parser_connection_id == service.id
 
     async def test_the_task_store_reaches_the_docling_parser(self) -> None:
         """Built with the real processor and factory: dropping the store at any hop fails."""
@@ -1278,14 +1279,14 @@ class TestResolvingTheDoclingTarget:
         with patch(_VAULT, new=AsyncMock()) as vault:
             processor = await self._build(_docling_service())
 
-        assert processor.settings.pdf_parser.docling_api_key == ""
+        assert processor.settings.pdf_parser.parser_api_key == ""
         vault.assert_not_called()
 
     async def test_another_parser_resolves_no_docling_target(self) -> None:
         with patch(_VISIBLE, new=AsyncMock()) as lookup:
             processor = await IngestionConfigService(_db()).build_processor(ORG, IngestionConfig())
 
-        assert processor.settings.pdf_parser.docling_base_url is None
+        assert processor.settings.pdf_parser.parser_base_url is None
         lookup.assert_not_called()
 
     async def test_build_processor_keyed_row_with_key_gone_refused(self) -> None:
@@ -1301,6 +1302,19 @@ class TestResolvingTheDoclingTarget:
             pytest.raises(BadRequestError, match="no longer holds"),
         ):
             await self._build(service)
+
+    @pytest.mark.security
+    async def test_a_key_stored_for_another_address_is_not_sent(self) -> None:
+        service = _docling_service(secret_id=uuid.uuid4(), requires_key=True)
+        elsewhere = self._sealed_row("dl-secret-key")
+        elsewhere.endpoints = ["https://elsewhere.example"]
+        with (
+            patch(_VAULT, new=AsyncMock(return_value=elsewhere)),
+            pytest.raises(BadRequestError, match="not stored for the connection's address") as no,
+        ):
+            await self._build(service)
+
+        assert "dl-secret-key" not in no.value.message
 
     @pytest.mark.security
     async def test_build_processor_unseal_failure_refused(self) -> None:
@@ -1339,7 +1353,7 @@ class TestResolvingTheDoclingTarget:
                 None, _docling_config(service.id)
             )
 
-        assert processor.settings.pdf_parser.docling_api_key == ""
+        assert processor.settings.pdf_parser.parser_api_key == ""
 
 
 @pytest.mark.security
@@ -1369,7 +1383,7 @@ async def test_a_collection_is_checked_as_its_own_scope(
         patch.object(IngestionConfigService, "resolved_image_model", record("image")),
         patch.object(IngestionConfigService, "check_llamaparse_secret", record("llamaparse")),
         patch.object(IngestionConfigService, "check_ocr_endpoint", record("ocr")),
-        patch.object(IngestionConfigService, "check_docling_connection", record("docling")),
+        patch.object(IngestionConfigService, "check_parser_connection", record("docling")),
     ):
         await KnowledgeBaseService(_db())._usable_config(ctx, None, app_scoped=app_scoped)
 
@@ -1392,14 +1406,14 @@ async def test_only_new_keyed_docling_binding_requires_connection_permission(
     from app.services.service_connection import ServiceConnectionService
 
     connection = uuid.uuid4()
-    config = IngestionConfig(pdf_parser="docling", docling_connection_id=connection)
+    config = IngestionConfig(pdf_parser="docling", parser_connection_id=connection)
     ctx = AuthContext(user_id=uuid.uuid4(), organization_id=ORG, role=role)
     visible = AsyncMock(return_value=MagicMock(secret_id=uuid.uuid4() if keyed else None))
     with (
         patch.object(IngestionConfigService, "resolved_image_model", AsyncMock()),
         patch.object(IngestionConfigService, "check_llamaparse_secret", AsyncMock()),
         patch.object(IngestionConfigService, "check_ocr_endpoint", AsyncMock()),
-        patch.object(IngestionConfigService, "check_docling_connection", AsyncMock()),
+        patch.object(IngestionConfigService, "check_parser_connection", AsyncMock()),
         patch.object(ServiceConnectionService, "get_visible", visible),
     ):
         service = KnowledgeBaseService(_db())
@@ -1411,7 +1425,7 @@ async def test_only_new_keyed_docling_binding_requires_connection_permission(
                 ctx,
                 config,
                 app_scoped=False,
-                previous_docling_connection_id=connection if retained else None,
+                previous_parser_connection_id=connection if retained else None,
             )
             assert result == config
         if retained:

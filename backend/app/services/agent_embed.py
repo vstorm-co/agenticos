@@ -525,6 +525,7 @@ class AgentEmbedService:
             file_data=data,
             filename=filename,
             content_type=content_type,
+            organization_id=embed.organization_id,
         )
 
     async def page_logo_path(self, public_key: str) -> str | None:

@@ -45,6 +45,9 @@ def _file(**overrides: object):
         "storage_path": "u/1/raport.csv",
         "file_type": "text",
         "parsed_content": "month,total\njan,10\nfeb,12",
+        "read_status": "ready",
+        "read_by": None,
+        "read_error": None,
     }
     return SimpleNamespace(**{**defaults, **overrides})
 
@@ -816,6 +819,70 @@ class TestTheSiblingForTheNewFormats:
         )
 
         assert not document.exists(f"{workspace_path(chat_file)}.txt")
+
+
+class TestADocumentParserConnectionsText:
+    """Text a document parser connection read, and reads still in flight (#3986)."""
+
+    async def test_its_text_is_kept_beside_the_file_even_on_a_lit_runtime(self, storage):
+        chat_file = _file(
+            filename="scan.pdf",
+            file_type="pdf",
+            parsed_content="# Contract",
+            read_by=f"connection:{uuid4()}",
+        )
+        document = _document()
+
+        prompt = await AttachmentRouter(document_workspace(document), can_parse=True).build_prompt(
+            "read it", [chat_file]
+        )
+
+        assert document.exists(f"{workspace_path(chat_file)}.txt")
+        assert "beside it at" in prompt
+
+    async def test_a_read_still_running_is_said_not_guessed(self, storage):
+        chat_file = _file(
+            filename="scan.pdf", file_type="pdf", parsed_content=None, read_status="pending"
+        )
+
+        prompt = await AttachmentRouter(document_workspace(_document())).build_prompt(
+            "read it", [chat_file]
+        )
+
+        assert "still being read by the document parser" in prompt
+
+    async def test_a_failed_read_says_why_in_our_words(self, storage):
+        chat_file = _file(
+            filename="scan.pdf",
+            file_type="pdf",
+            parsed_content=None,
+            read_status="failed",
+            read_error="The vision model refused page 3\n(HTTP 422).",
+        )
+
+        prompt = await AttachmentRouter().build_prompt("read it", [chat_file])
+
+        assert "its text could not be extracted" in prompt
+        assert "could not read its text. The vision model refused page 3 (HTTP 422)." in prompt
+
+    async def test_a_failed_read_with_no_reason_is_still_said(self, storage):
+        chat_file = _file(
+            filename="scan.pdf", file_type="pdf", parsed_content=None, read_status="failed"
+        )
+
+        prompt = await AttachmentRouter().build_prompt("read it", [chat_file])
+
+        assert prompt.endswith("The document parser could not read its text.")
+
+    async def test_an_unread_file_without_a_workspace_is_named(self, storage):
+        chat_file = _file(
+            filename="scan.pdf", file_type="pdf", parsed_content=None, read_status="unread"
+        )
+
+        prompt = await AttachmentRouter().build_prompt("read it", [chat_file])
+
+        assert "its text was not read" in prompt
+        assert "no workspace to open it from" in prompt
 
 
 class TestLoadingTheRows:

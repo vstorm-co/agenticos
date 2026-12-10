@@ -1780,6 +1780,7 @@ class ChannelMessageRouter:
             unseal_bot_token(bot),
             incoming.attachments,
             user_id=identity.user_id,
+            organization_id=bot.organization_id,
         )
 
     async def _receive_customer_files(
@@ -1804,6 +1805,7 @@ class ChannelMessageRouter:
             unseal_bot_token(bot),
             incoming.attachments,
             user_id=binding.created_by_user_id,
+            organization_id=bot.organization_id,
             max_bytes=settings.EMBED_MAX_UPLOAD_SIZE_MB * 1024 * 1024,
         )
 
@@ -2924,6 +2926,7 @@ class ChannelMessageRouter:
             token,
             wanted[-THREAD_BACKFILL_FILES:],
             user_id=identity.user_id,
+            organization_id=bot.organization_id,
         )
         return received, refusals, True
 

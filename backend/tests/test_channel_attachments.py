@@ -174,6 +174,7 @@ def _channel(agent_router: Any, rows: list[Any]) -> Iterator[None]:
             attachments: list[Any],
             *,
             user_id: uuid.UUID,
+            organization_id: uuid.UUID | None = None,
             max_bytes: int | None = None,
         ) -> tuple[list[Any], list[str]]:
             stored = [

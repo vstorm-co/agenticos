@@ -138,20 +138,20 @@ async def test_probe_unreachable_when_the_poll_cannot_connect() -> None:
 @pytest.mark.parametrize(
     "body", [{"version": "1"}, ["docling-serve"], {"docling-serve": 3}], ids=str
 )
-async def test_probe_not_docling_without_version_field(body: object) -> None:
+async def test_probe_wrong_server_without_version_field(body: object) -> None:
     transport = httpx.MockTransport(lambda request: httpx.Response(200, json=body))
     async with _client(transport) as client:
         result = await docling.probe(_target(), client=client)
 
-    assert (result.outcome, result.version) == ("not_docling", None)
+    assert (result.outcome, result.version) == ("wrong_server", None)
 
 
-async def test_probe_not_docling_on_a_body_that_is_not_json() -> None:
+async def test_probe_wrong_server_on_a_body_that_is_not_json() -> None:
     transport = httpx.MockTransport(lambda request: httpx.Response(200, text="<html>"))
     async with _client(transport) as client:
         result = await docling.probe(_target(), client=client)
 
-    assert result.outcome == "not_docling"
+    assert result.outcome == "wrong_server"
 
 
 async def test_probe_builds_its_own_client_when_none_is_given(

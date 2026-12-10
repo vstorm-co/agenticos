@@ -69,6 +69,7 @@ def _org_row(*, name: str) -> Organization:
         welcome_dm_enabled=False,
         dictation_max_seconds=300,
         max_agents_per_chat=6,
+        attachment_reader="builtin",
         created_at=datetime(2026, 7, 31, tzinfo=UTC),
         updated_at=None,
     )
@@ -2150,3 +2151,90 @@ async def test_member_setup_validates_the_default_against_the_same_organizations
                 await service.update(org.id, update, requester_id=requester)
             assert org.member_setup is None
     scoped.assert_awaited_once_with(mock_db_session, organization_id=org.id)
+
+
+class TestTheAttachmentReader:
+    """What reads documents attached to the organization's chats (#3986)."""
+
+    @staticmethod
+    async def _update(org: Organization, data: OrganizationUpdate, *, parser: AsyncMock):
+        db = MagicMock(flush=AsyncMock(), refresh=AsyncMock())
+        service = OrganizationService(db)
+        audit = AsyncMock()
+        with (
+            patch.object(
+                service, "get_for_user", new=AsyncMock(return_value=(org, MagicMock(role="owner")))
+            ),
+            patch(
+                "app.services.organization.IngestionConfigService.document_parser_service",
+                new=parser,
+            ),
+            patch("app.services.organization.record_audit", new=audit),
+        ):
+            result = await service.update(org.id, data, requester_id=uuid.uuid4())
+        return result, audit
+
+    @pytest.mark.anyio
+    async def test_a_connection_is_checked_stored_and_audited(self) -> None:
+        org = _org_row(name="Acme")
+        connection = uuid.uuid4()
+        parser = AsyncMock()
+
+        result, audit = await self._update(
+            org,
+            OrganizationUpdate(
+                attachment_reader="connection", attachment_reader_connection_id=connection
+            ),
+            parser=parser,
+        )
+
+        assert (result.attachment_reader, result.attachment_reader_connection_id) == (
+            "connection",
+            connection,
+        )
+        assert parser.await_args.args[1] == connection
+        assert parser.await_args.kwargs == {"field": "attachment_reader_connection_id"}
+        details = audit.await_args.kwargs["details"]
+        assert audit.await_args.kwargs["action"] == "organization.attachment_reader_changed"
+        assert details == {"from": "builtin", "to": "connection", "connection_id": str(connection)}
+
+    @pytest.mark.anyio
+    async def test_a_connection_reader_must_name_its_connection(self) -> None:
+        with pytest.raises(BadRequestError) as refused:
+            await self._update(
+                _org_row(name="Acme"),
+                OrganizationUpdate(attachment_reader="connection"),
+                parser=AsyncMock(),
+            )
+
+        assert refused.value.details["fields"][0]["field"] == "attachment_reader_connection_id"
+
+    @pytest.mark.anyio
+    async def test_leaving_a_connection_forgets_it(self) -> None:
+        org = _org_row(name="Acme")
+        org.attachment_reader = "connection"
+        org.attachment_reader_connection_id = uuid.uuid4()
+        parser = AsyncMock()
+
+        result, audit = await self._update(
+            org,
+            OrganizationUpdate(
+                attachment_reader="none", attachment_reader_connection_id=uuid.uuid4()
+            ),
+            parser=parser,
+        )
+
+        assert (result.attachment_reader, result.attachment_reader_connection_id) == ("none", None)
+        parser.assert_not_awaited()
+        audit.assert_awaited_once()
+
+    @pytest.mark.anyio
+    async def test_choosing_what_is_already_chosen_records_nothing(self) -> None:
+        result, audit = await self._update(
+            _org_row(name="Acme"),
+            OrganizationUpdate(attachment_reader="builtin"),
+            parser=AsyncMock(),
+        )
+
+        assert result.attachment_reader == "builtin"
+        audit.assert_not_awaited()

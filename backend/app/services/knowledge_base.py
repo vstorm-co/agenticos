@@ -47,7 +47,7 @@ from app.services.ingestion_config import (
 from app.services.model_profile import validate_endpoint_url
 from app.services.rag import embedding_providers
 from app.services.resource_usage import agents_using, groups_sharing, shared_with_group
-from app.services.service_connection import DOCLING_PROVIDER, ServiceConnectionService
+from app.services.service_connection import DOCUMENT_PARSER_PROVIDERS, ServiceConnectionService
 from app.services.sharing import SharingService
 from app.worker.jobs import BasePurge
 
@@ -717,19 +717,25 @@ class KnowledgeBaseService:
                 raise BadRequestError(
                     message="Naming a keyed embedding connection requires connections:view"
                 )
-        if ingestion_config.docling_connection_id is not None:
+        if ingestion_config.parser_connection_id is not None:
             parser = await ServiceConnectionService(self.db).get_visible(
-                ctx, ingestion_config.docling_connection_id
+                ctx, ingestion_config.parser_connection_id
             )
+            # A connection left from a parser the collection has since switched away
+            # from is still a document parser's; only the one in use must match it.
             if (
                 parser.kind != ServiceConnectionKind.DOCUMENT_PARSER
-                or parser.provider != DOCLING_PROVIDER
+                or parser.provider not in DOCUMENT_PARSER_PROVIDERS
+                or (
+                    ingestion_config.pdf_parser.connected
+                    and parser.provider != ingestion_config.pdf_parser.value
+                )
             ):
-                raise BadRequestError(message="Choose a Docling document parser connection")
+                raise BadRequestError(message="Choose a document parser connection for this parser")
             if parser.secret_id is not None and not ctx.has(Perm.CONNECTIONS_VIEW):
                 raise refused_field(
-                    "docling_connection_id",
-                    "Naming a keyed Docling connection requires connections:view",
+                    "parser_connection_id",
+                    "Naming a keyed document parser connection requires connections:view",
                 )
         collection = f"portable_{uuid4().hex}"
         await CollectionAccessService(self.db).claim(ctx, collection)
@@ -1080,8 +1086,8 @@ class KnowledgeBaseService:
                 ctx,
                 data.ingestion_config,
                 app_scoped=kb.scope == KBScope.APP.value,
-                previous_docling_connection_id=str(
-                    (kb.ingestion_config or {}).get("docling_connection_id", "")
+                previous_parser_connection_id=str(
+                    (kb.ingestion_config or {}).get("parser_connection_id", "")
                 ),
             )
         )
@@ -1451,7 +1457,7 @@ class KnowledgeBaseService:
         config: IngestionConfig | None,
         *,
         app_scoped: bool,
-        previous_docling_connection_id: UUID | str | None = None,
+        previous_parser_connection_id: UUID | str | None = None,
     ) -> IngestionConfig:
         """The configuration to store, proven to work before it is stored.
 
@@ -1476,17 +1482,17 @@ class KnowledgeBaseService:
         await service.resolved_image_model(ctx.organization_id, chosen)
         await service.check_llamaparse_secret(owner, chosen, ctx=ctx)
         await service.check_ocr_endpoint(owner, chosen)
-        await service.check_docling_connection(owner, chosen)
-        if chosen.docling_connection_id is not None and str(chosen.docling_connection_id) != str(
-            previous_docling_connection_id
+        await service.check_parser_connection(owner, chosen)
+        if chosen.parser_connection_id is not None and str(chosen.parser_connection_id) != str(
+            previous_parser_connection_id
         ):
             parser = await ServiceConnectionService(self.db).get_visible(
-                ctx, chosen.docling_connection_id
+                ctx, chosen.parser_connection_id
             )
             if parser.secret_id is not None and not ctx.has(Perm.CONNECTIONS_VIEW):
                 raise refused_field(
-                    "docling_connection_id",
-                    "Naming a keyed Docling connection requires connections:view",
+                    "parser_connection_id",
+                    "Naming a keyed document parser connection requires connections:view",
                 )
         return chosen
 

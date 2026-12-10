@@ -255,6 +255,23 @@ class Settings(BaseSettings):
     # (#1591 review).
     CHAT_TURN_INLINE_MAX_BYTES: int = Field(default=20 * 1024 * 1024, gt=0)
 
+    # A chat attachment read by a document parser connection (#3986) is read in the
+    # background; a turn whose agent needs its text waits up to this long for it,
+    # then goes on and tells the model the file is still being read. Short, because
+    # the turn holds its transaction while it waits, and the console does not send
+    # a message until its files are read: a wait here is an API client that did not
+    # poll, or an agent that reads differently from the organization. The page and
+    # time limits bound one read the way a collection's `max_pages` and
+    # `parse_timeout_seconds` bound a parse.
+    CHAT_ATTACHMENT_READ_WAIT_SECONDS: int = Field(default=120, ge=0, le=900)
+    CHAT_ATTACHMENT_READ_MAX_PAGES: int = Field(default=300, ge=1, le=10000)
+    CHAT_ATTACHMENT_READ_TIMEOUT_SECONDS: int = Field(default=1800, ge=10, le=3600)
+    # Extensions a chat accepts beyond the built-in formats, comma-separated and
+    # without dots (`bin,parquet`). They are stored as files and nothing reads
+    # them: an agent with a workspace gets them under `uploads/`, and one without
+    # is told it cannot open them.
+    CHAT_EXTRA_UPLOAD_EXTENSIONS: str = ""
+
     # A published artifact is one self-contained page, and these bound it. The
     # size is per version: a report with its charts and a library inlined fits
     # in a few megabytes, and a page past this one is an export, which belongs in

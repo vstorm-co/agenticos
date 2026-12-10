@@ -125,7 +125,7 @@ async def test_export_streams_originals_and_vectors_without_loading_whole_docume
         filetype="txt",
         storage_path="original",
         ingestion_config=IngestionConfig(
-            pdf_parser="docling", docling_connection_id=historical_parser
+            pdf_parser="docling", parser_connection_id=historical_parser
         ).model_dump(mode="json"),
         status=DocumentStatus.DONE,
         vector_document_id="vector-1",
@@ -163,7 +163,7 @@ async def test_export_streams_originals_and_vectors_without_loading_whole_docume
     assert (
         KnowledgeBaseContent.model_validate(exported.definition)
         .documents[0]
-        .ingestion_config.docling_connection_id
+        .ingestion_config.parser_connection_id
         is None
     )
 
@@ -784,7 +784,7 @@ async def test_docling_binding_keeps_legacy_wire_kind_and_strips_source_identity
     source, destination, kb_id = uuid4(), uuid4(), uuid4()
     content = _content().model_copy(
         update={
-            "ingestion_config": IngestionConfig(pdf_parser="docling", docling_connection_id=source)
+            "ingestion_config": IngestionConfig(pdf_parser="docling", parser_connection_id=source)
         }
     )
     references = tuple(reference for reference, _pin in references_for(content))
@@ -835,7 +835,7 @@ async def test_docling_binding_keeps_legacy_wire_kind_and_strips_source_identity
         return
     result = await service.import_bundle(ctx, request)
     assert result.omitted_bindings.get(kb.key, ()) == (
-        (("ingestion_config", "docling_connection_id"),) if mapping == "skip" else ()
+        (("ingestion_config", "parser_connection_id"),) if mapping == "skip" else ()
     )
     definition = next(
         call.args[2]
@@ -843,7 +843,7 @@ async def test_docling_binding_keeps_legacy_wire_kind_and_strips_source_identity
         if call.args[1] == BundleResourceKind.KNOWLEDGE_BASE
     )
     imported = KnowledgeBaseContent.model_validate(definition)
-    assert imported.ingestion_config.docling_connection_id == (
+    assert imported.ingestion_config.parser_connection_id == (
         destination if mapping == "reuse" else None
     )
     assert str(source) not in str(definition)
@@ -862,7 +862,7 @@ def test_document_snapshot_docling_reference_is_discovered_separately_from_base(
                     filesize=1,
                     filetype="pdf",
                     ingestion_config=IngestionConfig(
-                        pdf_parser="docling", docling_connection_id=connection
+                        pdf_parser="docling", parser_connection_id=connection
                     ),
                 ),
             )
@@ -872,7 +872,7 @@ def test_document_snapshot_docling_reference_is_discovered_separately_from_base(
     assert len(pins) == 1
     assert pins[0].kind == BundleResourceKind.LOCAL_SERVICE
     assert pins[0].source_id == connection
-    assert pins[0].path == ("documents", 0, "ingestion_config", "docling_connection_id")
+    assert pins[0].path == ("documents", 0, "ingestion_config", "parser_connection_id")
 
 
 @pytest.mark.security
@@ -888,7 +888,7 @@ async def test_snapshot_docling_mapping_checks_only_visible_connection_identity(
     ctx = AuthContext(user_id=uuid4(), organization_id=uuid4(), role="owner")
     connection = uuid4()
     config = IngestionConfig(
-        pdf_parser="docling", docling_connection_id=None if mapping == "omitted" else connection
+        pdf_parser="docling", parser_connection_id=None if mapping == "omitted" else connection
     )
     parser = ServiceConnection(
         id=connection,
@@ -909,7 +909,7 @@ async def test_snapshot_docling_mapping_checks_only_visible_connection_identity(
     monkeypatch.setattr(domain.CollectionAccessService, "claim", claim)
     # This import boundary must not resolve/unseal keys or make a parser/probe call.
     resolve = AsyncMock(side_effect=AssertionError("Import must not resolve parser credentials"))
-    monkeypatch.setattr(domain.IngestionConfigService, "_docling_key", resolve)
+    monkeypatch.setattr(domain.IngestionConfigService, "_connection_key", resolve)
     monkeypatch.setattr(domain.IngestionConfigService, "build_processor", resolve)
     service = domain.KnowledgeBaseService(mock_db_session)
     arguments: _SnapshotArguments = {
@@ -968,7 +968,7 @@ async def test_snapshot_member_cannot_name_a_keyed_embedding_connection(
     arguments: _SnapshotArguments = {
         "name": "Imported",
         "description": None,
-        "ingestion_config": IngestionConfig(docling_connection_id=endpoint)
+        "ingestion_config": IngestionConfig(parser_connection_id=endpoint)
         if parser
         else IngestionConfig(),
         "embedding_model": "historical-model",

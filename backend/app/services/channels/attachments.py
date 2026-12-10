@@ -179,6 +179,7 @@ class ChannelAttachmentService:
         attachments: list[IncomingAttachment],
         *,
         user_id: UUID,
+        organization_id: UUID | None = None,
         max_bytes: int | None = None,
     ) -> tuple[list[ChatFile], list[str]]:
         """Fetch, validate and store what arrived with a message.
@@ -265,6 +266,7 @@ class ChannelAttachmentService:
                     file_data=data,
                     filename=attachment.filename,
                     content_type=attachment.mime_type,
+                    organization_id=organization_id,
                 )
             except BadRequestError as refused:
                 refusals.append(f"{attachment.filename}: {refused.message}")
