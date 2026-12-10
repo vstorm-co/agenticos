@@ -83,7 +83,7 @@ from app.services.housekeeping.policy import (
 from app.services.housekeeping.registry import RULES, RULES_BY_KEY
 from app.services.housekeeping.routine_rules import ACTIVE_ONLY
 from app.services.housekeeping.rules import ArchivedLong, Candidate, Rule, RuleInput
-from app.services.housekeeping.visibility import actionable_ids, may_see_money
+from app.services.housekeeping.visibility import actionable_ids, keepable_ids, may_see_money
 from app.services.resource_usage import agents_binding, agents_binding_mcp
 from app.services.usage import UsageService
 from app.worker.jobs import COMPUTE_HOUSEKEEPING, ComputeHousekeeping
@@ -586,7 +586,7 @@ class HousekeepingService:
         )
 
     async def _revocations(self, ctx: AuthContext) -> list[HousekeepingPlannedActionRead]:
-        """The warned API keys the caller may act on, with the day each is revoked."""
+        """The warned API keys the caller may keep, with the day each is revoked."""
         settings = await self._resolved(ctx.organization_id)
         if settings is None or not settings.key_auto_revoke_policy.enabled:
             return []
@@ -599,7 +599,7 @@ class HousekeepingService:
             )
             if (dates := revocation(key, days=days, kept=kept)) is not None
         ]
-        allowed = set(await actionable_ids(self.db, ctx, "api_key", [key.id for *_, key in warned]))
+        allowed = await keepable_ids(self.db, ctx, "api_key", [key.id for *_, key in warned])
         return [
             HousekeepingPlannedActionRead(
                 id=key.id,
@@ -760,7 +760,7 @@ class HousekeepingService:
             NotFoundError: The caller may not act on the resource, or it does not exist.
             AlreadyExistsError: The resource is already kept.
         """
-        if data.resource_id not in await actionable_ids(
+        if data.resource_id not in await keepable_ids(
             self.db, ctx, data.resource_type, [data.resource_id]
         ):
             raise _not_found(data.resource_type, data.resource_id)
@@ -835,7 +835,7 @@ class HousekeepingService:
         )
         if keep is None or keep.revoked_at is not None:
             raise NotFoundError(message="Keep not found", details={"keep_id": keep_id})
-        if keep.decided_by_user_id != ctx.user_id and keep.resource_id not in await actionable_ids(
+        if keep.decided_by_user_id != ctx.user_id and keep.resource_id not in await keepable_ids(
             self.db, ctx, keep.resource_type, [keep.resource_id]
         ):
             raise NotFoundError(message="Keep not found", details={"keep_id": keep_id})
@@ -898,7 +898,7 @@ class HousekeepingService:
             now=datetime.now(UTC),
             resource_type=resource_type,
         )
-        allowed = await actionable_ids(
+        allowed = await keepable_ids(
             self.db, ctx, resource_type, [keep.resource_id for keep in keeps]
         )
         keeps = [keep for keep in keeps if keep.resource_id in allowed]

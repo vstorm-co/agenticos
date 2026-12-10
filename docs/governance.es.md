@@ -1,5 +1,5 @@
 ---
-source_sha: "cda243858db1"
+source_sha: "5e056b6338df"
 ---
 
 # Governance { #governance }
@@ -3058,7 +3058,9 @@ sugerencias, así que quien la emitió puede conservarla o revocarla en el acto.
 La notificación dice cuánto tiempo lleva la clave sin usarse y la fecha de la
 revocación; el menú **Review** de la clave y su insignia muestran esa misma
 fecha. Una clave revocada no se puede restaurar, y **Recordar más tarde**
-no detiene la revocación.
+no detiene la revocación. Quien tiene `api_keys:manage` ve esa misma fecha en la
+fila de la clave en la página de claves de API y puede conservarla desde ahí,
+mientras la sugerencia sigue siendo solo de quien la emitió.
 
 Un uso después del aviso,
 **Conservar** en la clave, desactivar la política o un límite más largo que

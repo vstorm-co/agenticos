@@ -77,6 +77,23 @@ async def actionable_ids(
     return await _manageable_routines(db, ctx, [r for r in rows if isinstance(r, AgentTrigger)])
 
 
+async def keepable_ids(
+    db: AsyncSession, ctx: AuthContext, resource_type: str, ids: list[UUID]
+) -> set[UUID]:
+    """Which of these resources the caller may see housekeeping's planned action on, and keep.
+
+    Whoever may act on a resource, and for an API key also whoever manages the
+    organization's keys: they may revoke anyone's key, so they are told before the
+    policy revokes one, while its suggestion stays its owner's.
+    """
+    if resource_type != "api_key" or not (_manages_keys(ctx) and ctx.has(Perm.API_KEYS_MANAGE)):
+        return await actionable_ids(db, ctx, resource_type, ids)
+    rows = await housekeeping_repo.resources(
+        db, organization_id=ctx.organization_id, resource_type=resource_type, ids=ids
+    )
+    return {row.id for row in rows}
+
+
 def _manages_keys(ctx: AuthContext) -> bool:
     """The API keys page's own rule: a signed-in session, since a key never manages keys."""
     return ctx.api_key_id is None and ctx.key_scopes is None

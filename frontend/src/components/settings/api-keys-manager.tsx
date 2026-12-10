@@ -10,6 +10,7 @@ import {
   FindingBadge,
   HousekeepingBanner,
   PlannedActionBadge,
+  PlannedActionMenu,
   REVIEW,
   ReviewFilter,
 } from "@/components/housekeeping";
@@ -29,8 +30,9 @@ import {
   type Column,
 } from "@/components/ui";
 import { useApiKeys, usePermissions } from "@/hooks";
-import { useHousekeepingFindings } from "@/hooks/use-housekeeping-findings";
+import { useHousekeepingFindings, usePlannedPauses } from "@/hooks/use-housekeeping-findings";
 import { useUrlState } from "@/hooks/use-url-state";
+import { useAuthStore } from "@/stores/auth-store";
 import { formatDate } from "@/lib/utils";
 import type { ApiKey } from "@/types/api-keys";
 import { Perm } from "@/types/permissions";
@@ -64,6 +66,14 @@ export function ApiKeysManager() {
   const { findingFor } = suggestions;
   const findingOf = (key: ApiKey) =>
     key.status === "active" ? findingFor("api_key", key.id) : undefined;
+  const revocationOf = usePlannedPauses("api_key");
+  const me = useAuthStore((state) => state.user?.id);
+  // Whoever manages keys is told before the policy revokes one; the suggestion stays its owner's.
+  const plannedOf = (key: ApiKey) => {
+    const revocation =
+      key.status === "active" && !findingOf(key) ? revocationOf(key.id) : undefined;
+    return revocation && { revocation, mine: key.user_id === me };
+  };
   const reviewActions = (key: ApiKey): FindingAction[] => [
     { key: "revoke", label: t("revoke"), destructive: true, onSelect: () => setRevoking(key) },
   ];
@@ -91,6 +101,7 @@ export function ApiKeysManager() {
       header: t("name"),
       cell: (key) => {
         const finding = findingOf(key);
+        const planned = plannedOf(key);
         return (
           <div className="min-w-0">
             <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
@@ -99,6 +110,9 @@ export function ApiKeysManager() {
               </p>
               {finding && <FindingBadge finding={finding} />}
               {finding?.planned_action && <PlannedActionBadge planned={finding.planned_action} />}
+              {planned && (
+                <PlannedActionMenu planned={planned.revocation} personal={planned.mine} />
+              )}
             </div>
             <p className="text-muted-foreground font-mono text-xs">{key.prefix}…</p>
             {finding && (
@@ -299,6 +313,7 @@ export function ApiKeysManager() {
                           manages={manages}
                           onRevoke={setRevoking}
                           review={finding && { finding, actions: reviewActions(key) }}
+                          planned={plannedOf(key)}
                         />
                       );
                     })}

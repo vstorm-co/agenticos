@@ -1,5 +1,5 @@
 ---
-source_sha: "cda243858db1"
+source_sha: "5e056b6338df"
 ---
 
 # Governance { #governance }
@@ -3027,7 +3027,10 @@ Do przejrzenia** niezależnie od progów podpowiedzi, więc osoba, która go
 wydała, może go zachować albo od razu unieważnić. Powiadomienie podaje, jak
 długo klucz nie był używany, i datę unieważnienia; tę samą datę pokazują menu
 **Przejrzyj** klucza i jego plakietka. Unieważnionego klucza nie
-można przywrócić, a **Przypomnij później** nie zatrzymuje unieważnienia.
+można przywrócić, a **Przypomnij później** nie zatrzymuje unieważnienia. Kto ma
+`api_keys:manage`, widzi tę samą datę w wierszu klucza na stronie kluczy API i
+może z niego zachować klucz, a sama sugestia pozostaje sugestią osoby, która go
+wydała.
 
 Użycie po ostrzeżeniu, **Zachowaj** na
 kluczu, wyłączenie zasady albo dłuższy limit, który odsuwa unieważnienie o
