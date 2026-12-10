@@ -6259,7 +6259,7 @@
       },
       "workflow-logs": {
         "title": "Son journal",
-        "body": "Les lignes que les étapes de ce workflow ont écrites avec un journal rapide, de la plus récente à la plus ancienne. Réduisez-les par étape, résultat ou période, recherchez dans le message, et ajoutez les runs de test. Une ligne ouvre le run qui l’a écrite."
+        "body": "Les lignes écrites par les étapes de ce workflow avec un log rapide, les plus récentes d’abord. Filtrez par étape, résultat ou période, cherchez dans le message et masquez les runs de test. Une ligne ouvre le run qui l’a écrite."
       },
       "workflow-log-alerts": {
         "title": "Ses alertes",
@@ -6923,7 +6923,9 @@
         "cancelled": "Annulé",
         "notReached": "Non atteint",
         "starting": "Démarrage",
-        "switchedOff": "Désactivé"
+        "switchedOff": "Désactivé",
+        "reused": "Réutilisée",
+        "pinned": "Épinglée"
       },
       "startRun": "Démarrer un run",
       "startRunTitle": "Démarrer un run",
@@ -6935,6 +6937,11 @@
       "startRunInputInvalid": {
         "notObject": "L’entrée doit être un objet JSON."
       },
+      "startRunJsonHint": "Ajoutez des champs d’entrée au déclencheur pour remplir un formulaire au lieu d’écrire du JSON.",
+      "startRunKeepInput": "Garder cette entrée pour les runs de test",
+      "startRunKeepInputHint": "Tester le brouillon réutilise ces valeurs jusqu’à ce que vous les changiez.",
+      "startRunKeepInputFiles": "Une entrée avec des fichiers ne peut pas être conservée.",
+      "startRunSaving": "Enregistrement du brouillon…",
       "cancel": "Annuler",
       "runColumns": {
         "id": "ID du run",
@@ -7106,13 +7113,18 @@
       "runDraft": "Tester le brouillon",
       "runHint": "Exécute le brouillon, pas la version publiée (Ctrl ou Cmd + Enter)",
       "runPinnedCount": "{count, plural, one {# étape épinglée} other {# étapes épinglées}}",
-      "runPinnedHint": "Ces étapes ne s’exécuteront pas dans un test : elles transmettent à la place leurs données de test épinglées.",
+      "runPinnedHint": "Les étapes épinglées ne s’exécutent pas pendant un test. Elles utilisent leurs données épinglées.",
+      "runPinnedEdited": "Certaines étapes épinglées ont été modifiées après leur épinglage",
+      "runChangeTestInput": "Modifier l’entrée de test",
       "runNeedsSteps": "Ajoutez d’abord une étape",
       "runBlockedByProblems": "{count, plural, one {Corrigez d’abord # problème} other {Corrigez d’abord # problèmes}}",
       "liveRunTitle": "Run de test",
       "liveRunSteps": "{count, plural, one {# étape terminée} other {# étapes terminées}}",
       "liveRunOpen": "Ouvrir le run",
       "liveRunClose": "Masquer le run",
+      "liveRunChanged": "Brouillon modifié depuis le dernier run",
+      "liveRunContinue": "Continuer",
+      "liveRunContinueHint": "Exécuter le brouillon à partir de l’étape en échec",
       "activeOn": "Actif",
       "activeOff": "En pause",
       "activeHintOn": "Son déclencheur démarre des runs tout seul. Désactivez pour le mettre en pause.",
@@ -7147,6 +7159,8 @@
       "runModeTest": "Brouillon (test)",
       "runModeStep": "Test d’étape",
       "runModeStepNamed": "Test d’étape · {step}",
+      "runModeContinued": "Brouillon (test) · poursuivi",
+      "runModeContinuedNamed": "Brouillon (test) · poursuivi depuis {step}",
       "runModeReal": "Publié",
       "runFilterAnyStatus": "Tous les statuts",
       "runFilterAnyMode": "Toutes les versions",
@@ -7186,7 +7200,9 @@
       "logFilterAnyOutcome": "Tout résultat",
       "logFilterSince": "Écrit",
       "logFilterAnySince": "Toute période",
-      "logIncludeTest": "Inclure les runs de test",
+      "logIncludeTest": "Runs de test",
+      "logLastRun": "Dernier run seulement",
+      "logLastRunValue": "Dernier run",
       "logTest": "test",
       "logPinned": "épinglé",
       "logsEmpty": "Rien n’a encore été consigné",
@@ -7265,6 +7281,8 @@
       "runStepWaitingApproval": "En attente d'une décision",
       "runStepWaitingQuestion": "En attente d'une réponse",
       "runRetryOf": "Nouvelle tentative de <run>{id}</run>",
+      "runReusedFrom": "Réutilisée de <run>{id}</run>",
+      "runStepsReused": "{count, plural, one {# étape réutilisée} other {# étapes réutilisées}}",
       "runCopyId": "Copier l’ID complet du run {id}",
       "runStartedBy": "Démarré par {trigger}",
       "runDebug": "Déboguer dans l’éditeur",
@@ -12311,6 +12329,9 @@
     "conditionWrite": "L’écrire sous forme d’expression",
     "dataSourceButton": "Données",
     "dataSourceWhole": "tout ce qu’elle transmet",
+    "dataSourceSearch": "Rechercher des étapes et des champs",
+    "dataSourceNoMatch": "Aucun résultat.",
+    "dataSourceFieldFolds": "Champs de {field}",
     "dataSourceInsert": "Insérer des données d’une étape antérieure dans {field}",
     "dataSourceRead": "Prendre {field} depuis une étape antérieure",
     "dataSourceClear": "Saisir {field} à la place",
@@ -12377,7 +12398,7 @@
     "openScopeLabel": "Ouvrir le corps de la boucle",
     "bindingPathLabel": "Champ à l’intérieur",
     "bindingPathPlaceholder": "par exemple record_id ou fields.Email",
-    "bindingJsonInvalid": "Ce JSON n’est pas valide, il n’a donc pas été enregistré.",
+    "bindingJsonInvalid": "Non enregistré.",
     "validationTriggerNotEntry": "Utilisez un seul déclencheur de chaque type automatique.",
     "triggerHintManual": "Lancez-le avec Exécuter - en haut à droite de l’éditeur - ou depuis sa page de runs. Déclarez des champs pour qu’ils soient demandés au démarrage.",
     "dataValueSetOnce": "Définie une fois par run et jamais écrasée : les étapes suivantes lisent cette valeur mais ne peuvent pas la modifier. Pour la changer, ajoutez une étape qui construit une nouvelle valeur à partir d’elle.",
@@ -12527,6 +12548,17 @@
     "quickLogNoOutputs": "Choisissez au moins une sortie.",
     "quickLogNoPorts": "Cette étape n’a aucune sortie, elle écrit donc une ligne quand elle échoue.",
     "quickLogMark": "Écrit une ligne de journal",
+    "quickLogInsert": "Insérer une valeur",
+    "quickLogSuggestions": "Valeurs utilisables",
+    "quickLogStep": "Nom de l’étape",
+    "quickLogOutcome": "Sortie par laquelle elle s’est terminée",
+    "quickLogOutput": "Sortie complète",
+    "quickLogInput": "Entrée complète",
+    "quickLogError": "Erreur",
+    "quickLogInputField": "Entrée · {type}",
+    "quickLogField": "Sortie · {type}",
+    "quickLogFieldUntyped": "Sortie",
+    "quickLogInputFieldUntyped": "Entrée",
     "menuSwitchOff": "Désactiver",
     "menuResetSize": "Réinitialiser la taille",
     "menuSwitchOn": "Activer",
@@ -12642,15 +12674,16 @@
     "stepTestInsideALoop": "Une étape dans une boucle s’exécute une fois par élément ; testez plutôt la boucle",
     "stepTestWriteTitle": "Tester une étape qui écrit ?",
     "stepTestWriteDescription": "Le test fait réellement ce que fait l’étape : des enregistrements sont écrits et des messages sont envoyés, comme dans un vrai run.",
-    "stepPin": "Garder comme données de test",
-    "stepPinWrite": "Définir des données de test",
-    "stepPinEdit": "Modifier les données de test",
-    "stepUnpin": "Retirer les données de test",
-    "stepPinnedHint": "Données de test : les runs de test les transmettent sans exécuter l’étape. Les versions publiées l’exécutent toujours.",
-    "stepPinEditor": "Données de test en JSON",
+    "stepPin": "Épingler l’étape",
+    "stepPinWrite": "Épingler des données",
+    "stepPinEdit": "Modifier les données épinglées",
+    "stepUnpin": "Désépingler l’étape",
+    "stepPinEdited": "Modifiée depuis l’épinglage",
+    "stepPinnedHint": "Les runs de test utilisent ces données au lieu d’exécuter l’étape. Les versions publiées l’exécutent toujours.",
+    "stepPinEditor": "Données épinglées en JSON",
     "stepPinSave": "Enregistrer",
     "stepPinCancel": "Annuler",
-    "stepPinNotObject": "Les données de test sont un objet JSON, entre accolades.",
+    "stepPinNotObject": "Les données épinglées doivent être un objet JSON.",
     "stepPinTooLarge": "Les données de test peuvent faire au plus {limit} octets.",
     "stepHasPinnedData": "A des données épinglées : les runs de test les utilisent au lieu d’exécuter l’étape",
     "dataDragHint": "Glissez un champ sur un paramètre pour l’y utiliser.",
@@ -12658,7 +12691,9 @@
     "bindingDropUnreachable": "Cette étape ne peut pas lire celle-là : elle ne s’exécute pas toujours avant elle.",
     "validationBindingTemplateNotText": "Un modèle produit du texte, et ce champ n’accepte pas de texte.",
     "templateUnknown": "{placeholder} ne désigne rien que cette étape puisse lire.",
-    "templatePreview": "Aperçu ",
+    "templatePreview": "Aperçu",
+    "templatePreviewMore": "Afficher plus",
+    "templatePreviewLess": "Afficher moins",
     "templateSuggestions": "Valeurs des étapes antérieures",
     "triggerHintCall": "L’étape Exécuter un workflow d’un autre workflow démarre celui-ci avec son entrée, vérifiée selon ce contrat d’entrée. Les étapes qui suivent lisent l’entrée comme payload.",
     "pickerWorkflowLabel": "Workflow",
@@ -12802,6 +12837,12 @@
     "nodeSummaryAnd": " et ",
     "nodeSummaryOr": " ou ",
     "cardAgentVersion": "{name} · v{version}",
+    "cardAgentLive": "{name} · en production",
+    "cardAgentLiveVersion": "{name} · en production (v{version})",
+    "pickerVersionAlwaysLive": "Toujours la version en production",
+    "stepOpenAgentRun": "Ouvrir le run de l’agent",
+    "stepErrorReference": "Référence de l’erreur",
+    "stepErrorReferenceCopy": "Copier la référence de l’erreur",
     "pickerVersionLive": "En production",
     "triggerHintForm": "La publication donne à ce workflow une page publique avec ces champs. Chaque réponse démarre un run sous votre identité ; le déclencheur affiche le lien. Les étapes qui suivent lisent les réponses comme payload.",
     "formPage": {
@@ -19639,7 +19680,7 @@
     "node": {
       "agent_run": {
         "name": "Exécuter un agent",
-        "description": "Exécute un agent publié du catalogue à une version épinglée et utilise sa réponse."
+        "description": "Exécuter un agent publié du catalogue - dans une version précise, ou dans la version en production au moment où l’étape s’exécute - et utiliser sa réponse."
       },
       "ai_classify": {
         "name": "Classer",
@@ -20546,7 +20587,7 @@
       "agent_run": {
         "config": {
           "agent": {
-            "description": "Un agent du catalogue, et la version publiée que cette étape exécute."
+            "description": "Un agent du catalogue et la version que cette étape exécute : une version précise ou toujours celle en production."
           },
           "inline": {
             "description": "Un agent configuré dans cette étape - modèle, instructions, capabilities, connaissances et serveurs MCP - versionné avec le workflow."
@@ -28897,5 +28938,15 @@
     "retry": "Réessayer",
     "noteQuoted": "« {note} »",
     "loadMore": "Charger plus"
+  },
+  "jsonProblem": {
+    "singleQuote": "Ligne {line}, colonne {column} : utilisez des guillemets doubles, pas simples.",
+    "unquotedKey": "Ligne {line}, colonne {column} : mettez le nom du champ entre guillemets doubles.",
+    "unquotedValue": "Ligne {line}, colonne {column} : mettez les valeurs texte entre guillemets doubles.",
+    "trailingComma": "Ligne {line}, colonne {column} : supprimez la virgule après le dernier élément.",
+    "missingComma": "Ligne {line}, colonne {column} : il manque une virgule avant.",
+    "unexpectedEnd": "Ligne {line}, colonne {column} : le JSON se termine trop tôt. Un crochet, une accolade ou un guillemet n’est pas fermé.",
+    "unexpectedCharacter": "Ligne {line}, colonne {column} : caractère inattendu.",
+    "format": "Formater le JSON"
   }
 }

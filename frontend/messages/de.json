@@ -6387,7 +6387,7 @@
       },
       "workflow-logs": {
         "title": "Sein Log",
-        "body": "Die Zeilen, die die Schritte dieses Workflows mit einem schnellen Log geschrieben haben, die neuesten zuerst. Grenzen Sie nach Schritt, Ergebnis oder Zeit ein, durchsuchen Sie die Nachricht und beziehen Sie Test-Runs ein. Eine Zeile öffnet den Run, der sie geschrieben hat."
+        "body": "Die Zeilen, die die Schritte dieses Workflows mit einem schnellen Log geschrieben haben, die neuesten zuerst. Grenzen Sie nach Schritt, Ergebnis oder Zeit ein, durchsuchen Sie die Nachricht und blenden Sie Test-Runs aus. Eine Zeile öffnet den Run, der sie geschrieben hat."
       },
       "workflow-log-alerts": {
         "title": "Seine Warnungen",
@@ -9178,7 +9178,9 @@
         "waiting": "Wartet",
         "notReached": "Nicht erreicht",
         "starting": "Startet",
-        "switchedOff": "Ausgeschaltet"
+        "switchedOff": "Ausgeschaltet",
+        "reused": "Wiederverwendet",
+        "pinned": "Angeheftet"
       },
       "startRun": "Run starten",
       "startRunTitle": "Run starten",
@@ -9190,6 +9192,11 @@
       "startRunInputInvalid": {
         "notObject": "Der Input muss ein JSON-Objekt sein."
       },
+      "startRunJsonHint": "Fügen Sie dem Trigger Eingabefelder hinzu, um statt JSON ein Formular auszufüllen.",
+      "startRunKeepInput": "Diesen Input für Testläufe behalten",
+      "startRunKeepInputHint": "Draft testen verwendet diese Werte, bis Sie sie ändern.",
+      "startRunKeepInputFiles": "Ein Input mit Dateien kann nicht behalten werden.",
+      "startRunSaving": "Draft wird gespeichert …",
       "cancel": "Abbrechen",
       "runColumns": {
         "id": "Run-ID",
@@ -9390,13 +9397,18 @@
       "runDraft": "Draft testen",
       "runHint": "Führt den Draft aus, nicht die veröffentlichte Version (Strg oder Cmd + Enter)",
       "runPinnedCount": "{count, plural, one {# Schritt angeheftet} other {# Schritte angeheftet}}",
-      "runPinnedHint": "Diese Schritte laufen im Test nicht, sondern geben ihre angehefteten Testdaten weiter.",
+      "runPinnedHint": "Angeheftete Schritte laufen im Test nicht. Sie verwenden ihre angehefteten Daten.",
+      "runPinnedEdited": "Einige angeheftete Schritte wurden nach dem Anheften bearbeitet",
+      "runChangeTestInput": "Test-Input ändern",
       "runNeedsSteps": "Zuerst einen Schritt hinzufügen",
       "runBlockedByProblems": "{count, plural, one {Zuerst # Problem beheben} other {Zuerst # Probleme beheben}}",
       "liveRunTitle": "Test-Run",
       "liveRunSteps": "{count, plural, one {# Schritt fertig} other {# Schritte fertig}}",
       "liveRunOpen": "Run öffnen",
       "liveRunClose": "Run ausblenden",
+      "liveRunChanged": "Draft seit dem letzten Run geändert",
+      "liveRunContinue": "Fortsetzen",
+      "liveRunContinueHint": "Den Draft ab dem fehlgeschlagenen Schritt ausführen",
       "activeOn": "Aktiv",
       "activeOff": "Pausiert",
       "activeHintOn": "Sein Trigger startet Läufe von selbst. Ausschalten pausiert ihn.",
@@ -9431,6 +9443,8 @@
       "runModeTest": "Entwurf (Test)",
       "runModeStep": "Schritttest",
       "runModeStepNamed": "Schritttest · {step}",
+      "runModeContinued": "Draft (Test) · fortgesetzt",
+      "runModeContinuedNamed": "Draft (Test) · fortgesetzt ab {step}",
       "runModeReal": "Veröffentlicht",
       "runFilterAnyStatus": "Jeder Status",
       "runFilterAnyMode": "Jede Version",
@@ -9470,7 +9484,9 @@
       "logFilterAnyOutcome": "Jedes Ergebnis",
       "logFilterSince": "Geschrieben",
       "logFilterAnySince": "Jederzeit",
-      "logIncludeTest": "Test-Runs einbeziehen",
+      "logIncludeTest": "Test-Runs",
+      "logLastRun": "Nur letzter Run",
+      "logLastRunValue": "Letzter Run",
       "logTest": "Test",
       "logPinned": "angeheftet",
       "logsEmpty": "Noch nichts protokolliert",
@@ -9549,6 +9565,8 @@
       "runStepWaitingApproval": "Wartet auf eine Entscheidung",
       "runStepWaitingQuestion": "Wartet auf eine Antwort",
       "runRetryOf": "Wiederholung von <run>{id}</run>",
+      "runReusedFrom": "Wiederverwendet aus <run>{id}</run>",
+      "runStepsReused": "{count, plural, one {# Schritt wiederverwendet} other {# Schritte wiederverwendet}}",
       "runCopyId": "Vollständige ID für Run {id} kopieren",
       "runStartedBy": "Gestartet von {trigger}",
       "runDebug": "Im Editor debuggen",
@@ -12612,6 +12630,9 @@
     "conditionWrite": "Als Ausdruck schreiben",
     "dataSourceButton": "Daten",
     "dataSourceWhole": "alles, was er weitergibt",
+    "dataSourceSearch": "Schritte und Felder durchsuchen",
+    "dataSourceNoMatch": "Keine Treffer.",
+    "dataSourceFieldFolds": "Felder von {field}",
     "dataSourceInsert": "Daten aus einem früheren Schritt in {field} einfügen",
     "dataSourceRead": "{field} aus einem früheren Schritt übernehmen",
     "dataSourceClear": "{field} stattdessen eingeben",
@@ -12689,7 +12710,7 @@
     "openScopeLabel": "Schleifenkörper öffnen",
     "bindingPathLabel": "Feld darin",
     "bindingPathPlaceholder": "zum Beispiel record_id oder fields.Email",
-    "bindingJsonInvalid": "Das ist kein gültiges JSON und wurde daher nicht gespeichert.",
+    "bindingJsonInvalid": "Nicht gespeichert.",
     "autosavePending": "Ungespeicherte Änderungen",
     "autosaveSaving": "Wird gespeichert…",
     "autosaveSaved": "Gespeichert",
@@ -12845,6 +12866,17 @@
     "quickLogNoOutputs": "Wählen Sie mindestens einen Ausgang.",
     "quickLogNoPorts": "Dieser Schritt hat keine Ausgänge, daher schreibt er nur bei einem Fehler eine Zeile.",
     "quickLogMark": "Schreibt eine Logzeile",
+    "quickLogInsert": "Wert einfügen",
+    "quickLogSuggestions": "Verwendbare Werte",
+    "quickLogStep": "Schrittname",
+    "quickLogOutcome": "Ausgang, über den er endete",
+    "quickLogOutput": "Gesamte Ausgabe",
+    "quickLogInput": "Gesamte Eingabe",
+    "quickLogError": "Fehler",
+    "quickLogInputField": "Eingabe · {type}",
+    "quickLogField": "Ausgabe · {type}",
+    "quickLogFieldUntyped": "Ausgabe",
+    "quickLogInputFieldUntyped": "Eingabe",
     "menuSwitchOff": "Ausschalten",
     "menuResetSize": "Größe zurücksetzen",
     "menuSwitchOn": "Einschalten",
@@ -12960,15 +12992,16 @@
     "stepTestInsideALoop": "Ein Schritt in einer Schleife läuft einmal pro Element; testen Sie die Schleife",
     "stepTestWriteTitle": "Einen schreibenden Schritt testen?",
     "stepTestWriteDescription": "Der Test führt den Schritt wirklich aus: Datensätze werden geschrieben und Nachrichten gesendet, wie bei einem echten Lauf.",
-    "stepPin": "Als Testdaten behalten",
-    "stepPinWrite": "Testdaten festlegen",
-    "stepPinEdit": "Testdaten bearbeiten",
-    "stepUnpin": "Testdaten entfernen",
-    "stepPinnedHint": "Testdaten: Testläufe geben sie weiter, ohne den Schritt auszuführen. Veröffentlichte Versionen führen ihn immer aus.",
-    "stepPinEditor": "Testdaten als JSON",
+    "stepPin": "Schritt anheften",
+    "stepPinWrite": "Daten anheften",
+    "stepPinEdit": "Angeheftete Daten bearbeiten",
+    "stepUnpin": "Schritt lösen",
+    "stepPinEdited": "Seit dem Anheften bearbeitet",
+    "stepPinnedHint": "Testläufe verwenden diese Daten, statt den Schritt auszuführen. Veröffentlichte Versionen führen ihn immer aus.",
+    "stepPinEditor": "Angeheftete Daten als JSON",
     "stepPinSave": "Speichern",
     "stepPinCancel": "Abbrechen",
-    "stepPinNotObject": "Testdaten sind ein JSON-Objekt in geschweiften Klammern.",
+    "stepPinNotObject": "Angeheftete Daten müssen ein JSON-Objekt sein.",
     "stepPinTooLarge": "Testdaten dürfen höchstens {limit} Bytes groß sein.",
     "stepHasPinnedData": "Hat angeheftete Daten: Testläufe verwenden sie, statt den Schritt auszuführen",
     "dataDragHint": "Ziehen Sie ein Feld auf einen Parameter, um es dort zu verwenden.",
@@ -12977,6 +13010,8 @@
     "validationBindingTemplateNotText": "Eine Vorlage ergibt Text, und dieses Feld nimmt keinen Text an.",
     "templateUnknown": "{placeholder} bezeichnet nichts, was dieser Schritt lesen kann.",
     "templatePreview": "Vorschau",
+    "templatePreviewMore": "Mehr anzeigen",
+    "templatePreviewLess": "Weniger anzeigen",
     "templateSuggestions": "Werte aus vorherigen Schritten",
     "triggerHintCall": "Der Schritt Run a workflow eines anderen Workflows startet diesen mit seiner Eingabe, geprüft gegen diesen Eingabevertrag. Die Schritte danach lesen die Eingabe als payload.",
     "pickerWorkflowLabel": "Workflow",
@@ -13144,6 +13179,12 @@
     "nodeSummaryAnd": " und ",
     "nodeSummaryOr": " oder ",
     "cardAgentVersion": "{name} · v{version}",
+    "cardAgentLive": "{name} · live",
+    "cardAgentLiveVersion": "{name} · live (v{version})",
+    "pickerVersionAlwaysLive": "Immer die Live-Version",
+    "stepOpenAgentRun": "Agent-Run öffnen",
+    "stepErrorReference": "Fehlerreferenz",
+    "stepErrorReferenceCopy": "Fehlerreferenz kopieren",
     "pickerVersionLive": "Live",
     "triggerHintForm": "Die Veröffentlichung gibt diesem Workflow eine öffentliche Seite mit diesen Feldern. Jede Antwort startet einen Lauf als Sie; Trigger zeigt den Link. Die Schritte danach lesen die Antworten als payload.",
     "formPage": {
@@ -20860,7 +20901,7 @@
     "node": {
       "agent_run": {
         "name": "Agent ausführen",
-        "description": "Einen veröffentlichten Agent aus dem Katalog in einer festgelegten Version ausführen und seine Antwort verwenden."
+        "description": "Einen veröffentlichten Agent aus dem Katalog ausführen - in einer festgelegten Version oder in der Version, die beim Ausführen des Schritts live ist - und seine Antwort verwenden."
       },
       "ai_classify": {
         "name": "Klassifizieren",
@@ -21767,7 +21808,7 @@
       "agent_run": {
         "config": {
           "agent": {
-            "description": "Ein Agent aus dem Katalog und die veröffentlichte Version, die dieser Schritt ausführt."
+            "description": "Ein Agent aus dem Katalog und die Version, die dieser Schritt ausführt: eine feste oder immer die Live-Version."
           },
           "inline": {
             "description": "Ein in diesem Schritt konfigurierter Agent - Modell, Instruktionen, Capabilities, Wissen und MCP-Server -, versioniert mit dem Workflow."
@@ -30174,5 +30215,15 @@
     "retry": "Erneut versuchen",
     "noteQuoted": "„{note}“",
     "loadMore": "Mehr laden"
+  },
+  "jsonProblem": {
+    "singleQuote": "Zeile {line}, Spalte {column}: Verwenden Sie doppelte statt einfacher Anführungszeichen.",
+    "unquotedKey": "Zeile {line}, Spalte {column}: Setzen Sie den Feldnamen in doppelte Anführungszeichen.",
+    "unquotedValue": "Zeile {line}, Spalte {column}: Setzen Sie Textwerte in doppelte Anführungszeichen.",
+    "trailingComma": "Zeile {line}, Spalte {column}: Entfernen Sie das Komma nach dem letzten Element.",
+    "missingComma": "Zeile {line}, Spalte {column}: Davor fehlt ein Komma.",
+    "unexpectedEnd": "Zeile {line}, Spalte {column}: Das JSON endet zu früh. Eine Klammer oder ein Anführungszeichen ist nicht geschlossen.",
+    "unexpectedCharacter": "Zeile {line}, Spalte {column}: unerwartetes Zeichen.",
+    "format": "JSON formatieren"
   }
 }

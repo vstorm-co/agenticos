@@ -1308,15 +1308,16 @@
     "stepTestInsideALoop": "Döngü içindeki adım her öğe için bir kez çalışır; onun yerine döngüyü test edin.",
     "stepTestWriteTitle": "Yazan bir adım test edilsin mi?",
     "stepTestWriteDescription": "Test gerçek işlemi yapar: kayıtlar yazılır ve mesajlar gerçek bir run’da olduğu gibi gönderilir.",
-    "stepPin": "Test verisi olarak sakla",
-    "stepPinWrite": "Test verisi belirle",
-    "stepPinEdit": "Test verisini düzenle",
-    "stepUnpin": "Test verisini kaldır",
-    "stepPinnedHint": "Test verisi: test run’ları adımı çalıştırmadan bu veriyi aktarır. Yayımlanan sürümler adımı her zaman çalıştırır.",
-    "stepPinEditor": "JSON biçiminde test verisi",
+    "stepPin": "Adımı sabitle",
+    "stepPinWrite": "Veriyi sabitle",
+    "stepPinEdit": "Sabitlenmiş veriyi düzenle",
+    "stepUnpin": "Adımın sabitlemesini kaldır",
+    "stepPinEdited": "Sabitlendikten sonra düzenlendi",
+    "stepPinnedHint": "Test run’ları adımı çalıştırmak yerine bu veriyi kullanır. Yayımlanmış sürümler adımı her zaman çalıştırır.",
+    "stepPinEditor": "Sabitlenmiş veri (JSON)",
     "stepPinSave": "Kaydet",
     "stepPinCancel": "İptal",
-    "stepPinNotObject": "Test verisi, süslü parantezler içindeki bir JSON nesnesi olmalıdır.",
+    "stepPinNotObject": "Sabitlenmiş veri bir JSON nesnesi olmalıdır.",
     "stepPinTooLarge": "Test verisi en fazla {limit} bayt olabilir.",
     "stepHasPinnedData": "Sabitlenmiş veri var: test run’ları adımı çalıştırmak yerine bu veriyi kullanır.",
     "nodeSummaryFirst": "İlk {count} öğe",
@@ -1585,6 +1586,9 @@
     "conditionWrite": "İfade olarak yaz",
     "dataSourceButton": "Veri",
     "dataSourceWhole": "aktardığı her şey",
+    "dataSourceSearch": "Adımlarda ve alanlarda ara",
+    "dataSourceNoMatch": "Eşleşen yok.",
+    "dataSourceFieldFolds": "{field} alanları",
     "dataSourceInsert": "Önceki bir adımdan {field} alanına veri ekle",
     "dataSourceRead": "{field} değerini önceki bir adımdan al",
     "dataSourceClear": "Bunun yerine {field} değerini yaz",
@@ -1615,7 +1619,7 @@
     "openScopeLabel": "Döngü gövdesini aç",
     "bindingPathLabel": "İçindeki alan",
     "bindingPathPlaceholder": "ör. record_id veya fields.Email",
-    "bindingJsonInvalid": "Geçerli JSON olmadığından kaydedilmedi.",
+    "bindingJsonInvalid": "Kaydedilmedi.",
     "validationTriggerNotEntry": "Gözetimsiz her tür için bir trigger kullanın.",
     "triggerHintManual": "Düzenleyicinin sağ üstündeki Run düğmesiyle veya run sayfasından başlatın. Başlarken sorulacak alanları tanımlayın.",
     "dataValueSetOnce": "Her run için bir kez ayarlanır ve asla üzerine yazılmaz: sonraki adımlar bu değeri okur ama değiştiremez. Değiştirmek için ondan yeni bir değer oluşturan bir adım ekleyin.",
@@ -1689,6 +1693,17 @@
     "quickLogNoOutputs": "En az bir çıktı seçin.",
     "quickLogNoPorts": "Bu adımın çıktısı yok; başarısız olduğunda bir log satırı yazar.",
     "quickLogMark": "Bir log satırı yazar",
+    "quickLogInsert": "Değer ekle",
+    "quickLogSuggestions": "Kullanabileceğiniz değerler",
+    "quickLogStep": "Adım adı",
+    "quickLogOutcome": "Çıkış yaptığı port",
+    "quickLogOutput": "Tüm çıktı",
+    "quickLogInput": "Tüm girdi",
+    "quickLogError": "Hata",
+    "quickLogInputField": "Girdi · {type}",
+    "quickLogField": "Çıktı · {type}",
+    "quickLogFieldUntyped": "Çıktı",
+    "quickLogInputFieldUntyped": "Girdi",
     "menuSwitchOff": "Kapat",
     "menuResetSize": "Boyutu sıfırla",
     "menuSwitchOn": "Aç",
@@ -1752,6 +1767,8 @@
     "validationBindingTemplateNotText": "Şablon metin üretir; bu alan metin kabul etmiyor.",
     "templateUnknown": "{placeholder}, bu adımın okuyabileceği bir alanı belirtmiyor.",
     "templatePreview": "Önizleme",
+    "templatePreviewMore": "Daha fazla göster",
+    "templatePreviewLess": "Daha az göster",
     "templateSuggestions": "Önceki adımlardaki değerler",
     "triggerHintCall": "Başka bir workflow’daki Run a workflow adımı bunu girdisiyle başlatır; girdi bu giriş sözleşmesine göre doğrulanır. Sonraki adımlar girdiyi payload olarak okur.",
     "pickerWorkflowLabel": "Workflow",
@@ -1816,6 +1833,12 @@
     "nodeSummaryAnd": " ve ",
     "nodeSummaryOr": " veya ",
     "cardAgentVersion": "{name} · v{version}",
+    "cardAgentLive": "{name} · canlı",
+    "cardAgentLiveVersion": "{name} · canlı (v{version})",
+    "pickerVersionAlwaysLive": "Her zaman canlı sürüm",
+    "stepOpenAgentRun": "Agent run’ını aç",
+    "stepErrorReference": "Hata referansı",
+    "stepErrorReferenceCopy": "Hata referansını kopyala",
     "pickerVersionLive": "Canlı",
     "triggerHintForm": "Yayımlamak bu workflow’a bu alanları içeren herkese açık bir sayfa verir. Her yanıt sizin adınıza bir run başlatır; bağlantıyı Trigger gösterir. Sonraki adımlar yanıtları payload olarak okur.",
     "stepTabEvals": "Evals",
@@ -4474,7 +4497,9 @@
         "cancelled": "İptal edildi",
         "notReached": "Ulaşılmadı",
         "starting": "Başlıyor",
-        "switchedOff": "Kapalı"
+        "switchedOff": "Kapalı",
+        "reused": "Yeniden kullanıldı",
+        "pinned": "Sabitlendi"
       },
       "startRun": "Run başlat",
       "startRunTitle": "Run başlat",
@@ -4486,6 +4511,11 @@
       "startRunInputInvalid": {
         "notObject": "Girdi bir JSON nesnesi olmalı."
       },
+      "startRunJsonHint": "JSON yerine bir form doldurmak için tetikleyiciye girdi alanları ekleyin.",
+      "startRunKeepInput": "Bu girdiyi test run’ları için sakla",
+      "startRunKeepInputHint": "Taslağı test et, siz değiştirene kadar bu değerleri kullanır.",
+      "startRunKeepInputFiles": "Dosya içeren girdi saklanamaz.",
+      "startRunSaving": "Taslak kaydediliyor…",
       "cancel": "İptal",
       "runColumns": {
         "id": "Run kimliği",
@@ -4672,13 +4702,18 @@
       "runDraft": "Taslağı test et",
       "runHint": "Yayımlanmış sürüm yerine taslağı çalıştırır (Ctrl veya Cmd + Enter)",
       "runPinnedCount": "{count, plural, one {# adım sabitlendi} other {# adım sabitlendi}}",
-      "runPinnedHint": "Bu adımlar testte çalışmaz; bunun yerine sabitlenmiş test verilerini aktarır.",
+      "runPinnedHint": "Sabitlenmiş adımlar testte çalışmaz. Sabitlenmiş verilerini kullanır.",
+      "runPinnedEdited": "Bazı sabitlenmiş adımlar sabitlendikten sonra düzenlendi",
+      "runChangeTestInput": "Test girdisini değiştir",
       "runNeedsSteps": "Önce bir adım ekleyin",
       "runBlockedByProblems": "{count, plural, one {Önce # sorunu çözün} other {Önce # sorunu çözün}}",
       "liveRunTitle": "Deneme run'ı",
       "liveRunSteps": "{count, plural, one {# adım tamamlandı} other {# adım tamamlandı}}",
       "liveRunOpen": "Runı aç",
       "liveRunClose": "Runı gizle",
+      "liveRunChanged": "Taslak son run’dan beri değişti",
+      "liveRunContinue": "Devam et",
+      "liveRunContinueHint": "Taslağı başarısız adımdan itibaren çalıştır",
       "activeOn": "Etkin",
       "activeOff": "Duraklatıldı",
       "activeHintOn": "Tetikleyici runları kendiliğinden başlatır. Duraklatmak için kapatın.",
@@ -4713,6 +4748,8 @@
       "runModeTest": "Taslak (test)",
       "runModeStep": "Adım testi",
       "runModeStepNamed": "Adım testi · {step}",
+      "runModeContinued": "Taslak (test) · devam ettirildi",
+      "runModeContinuedNamed": "Taslak (test) · {step} adımından devam ettirildi",
       "runModeReal": "Yayımlandı",
       "runFilterAnyStatus": "Tüm durumlar",
       "runFilterAnyMode": "Tüm sürümler",
@@ -4752,7 +4789,9 @@
       "logFilterAnyOutcome": "Tüm sonuçlar",
       "logFilterSince": "Yazılma zamanı",
       "logFilterAnySince": "Tüm zamanlar",
-      "logIncludeTest": "Test runlarını dahil et",
+      "logIncludeTest": "Test run’ları",
+      "logLastRun": "Yalnızca son run",
+      "logLastRunValue": "Son run",
       "logTest": "test",
       "logPinned": "sabitlendi",
       "logsEmpty": "Henüz log yok",
@@ -4831,6 +4870,8 @@
       "runStepWaitingApproval": "Karar bekliyor",
       "runStepWaitingQuestion": "Yanıt bekliyor",
       "runRetryOf": "<run>{id}</run> yeniden denendi",
+      "runReusedFrom": "<run>{id}</run> içinden yeniden kullanıldı",
+      "runStepsReused": "{count, plural, one {# adım yeniden kullanıldı} other {# adım yeniden kullanıldı}}",
       "runCopyId": "{id} runının tam kimliğini kopyala",
       "runStartedBy": "Başlatan {trigger}",
       "runDebug": "Editörde hata ayıkla",
@@ -10243,7 +10284,7 @@
       },
       "workflow-logs": {
         "title": "Log’u",
-        "body": "Bu workflow’un quick log ile yazdığı satırlar, en yeni başta olacak şekilde gösterilir. Adım, sonuç veya zamana göre filtreleyin, mesajlarda arayın ve test run’larını dâhil edin. Bir satır onu yazan run’ı açar."
+        "body": "Bu workflow’un adımlarının hızlı logla yazdığı satırlar, en yeniden başlayarak. Adıma, sonuca veya zamana göre daraltın, mesajda arayın ve test run’larını gizleyin. Bir satır, onu yazan run’ı açar."
       },
       "workflow-log-alerts": {
         "title": "Uyarıları",
@@ -16303,7 +16344,7 @@
     "node": {
       "agent_run": {
         "name": "Agent çalıştır",
-        "description": "Katalogdaki yayımlanmış bir agent’ı sabitlenmiş bir sürümde çalıştırın ve yanıtını kullanın."
+        "description": "Katalogdan yayımlanmış bir agent’ı çalıştırın - sabit bir sürümde ya da adım çalışırken canlı olan sürümde - ve yanıtını kullanın."
       },
       "ai_classify": {
         "name": "Sınıflandır",
@@ -17210,7 +17251,7 @@
       "agent_run": {
         "config": {
           "agent": {
-            "description": "Katalogdan bir agent ve bu adımın çalıştırdığı yayımlanmış sürümü."
+            "description": "Katalogdan bir agent ve bu adımın çalıştırdığı sürüm: sabit bir sürüm ya da her zaman canlı olan."
           },
           "inline": {
             "description": "Bu adımda yapılandırılan bir agent - model, talimatlar, capability’ler, bilgi ve MCP sunucuları - workflow ile birlikte sürümlenir."
@@ -27630,5 +27671,15 @@
     "retry": "Tekrar dene",
     "noteQuoted": "“{note}”",
     "loadMore": "Daha fazla yükle"
+  },
+  "jsonProblem": {
+    "singleQuote": "Satır {line}, sütun {column}: tek tırnak yerine çift tırnak kullanın.",
+    "unquotedKey": "Satır {line}, sütun {column}: alan adını çift tırnak içine alın.",
+    "unquotedValue": "Satır {line}, sütun {column}: metin değerlerini çift tırnak içine alın.",
+    "trailingComma": "Satır {line}, sütun {column}: son öğeden sonraki virgülü kaldırın.",
+    "missingComma": "Satır {line}, sütun {column}: bundan önce bir virgül eksik.",
+    "unexpectedEnd": "Satır {line}, sütun {column}: JSON erken bitiyor. Bir köşeli ayraç, küme parantezi veya tırnak kapatılmamış.",
+    "unexpectedCharacter": "Satır {line}, sütun {column}: beklenmeyen karakter.",
+    "format": "JSON’u biçimlendir"
   }
 }

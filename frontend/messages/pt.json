@@ -6451,7 +6451,7 @@
       },
       "workflow-logs": {
         "title": "Seu log",
-        "body": "As linhas que as etapas deste fluxo de trabalho escreveram com um log rápido, da mais recente para a mais antiga. Filtre por etapa, resultado ou horário, pesquise na mensagem e adicione execuções de teste. Uma linha abre a execução que a escreveu."
+        "body": "As linhas que as etapas deste workflow escreveram com um log rápido, das mais recentes às mais antigas. Filtre por etapa, resultado ou período, pesquise a mensagem e oculte as execuções de teste. Uma linha abre a execução que a escreveu."
       },
       "workflow-log-alerts": {
         "title": "Seus alertas",
@@ -7151,7 +7151,9 @@
         "cancelled": "Cancelado",
         "notReached": "Não alcançado",
         "starting": "Iniciando",
-        "switchedOff": "Desativado"
+        "switchedOff": "Desativado",
+        "reused": "Reutilizada",
+        "pinned": "Fixada"
       },
       "startRun": "Iniciar execução",
       "startRunTitle": "Iniciar execução",
@@ -7163,6 +7165,11 @@
       "startRunInputInvalid": {
         "notObject": "A entrada precisa ser um objeto JSON."
       },
+      "startRunJsonHint": "Adicione campos de entrada ao gatilho para preencher um formulário em vez de JSON.",
+      "startRunKeepInput": "Manter esta entrada para execuções de teste",
+      "startRunKeepInputHint": "Testar rascunho reutiliza estes valores até você alterá-los.",
+      "startRunKeepInputFiles": "Uma entrada com arquivos não pode ser mantida.",
+      "startRunSaving": "Salvando o rascunho…",
       "cancel": "Cancelar",
       "runColumns": {
         "id": "ID da execução",
@@ -7334,13 +7341,18 @@
       "runDraft": "Testar rascunho",
       "runHint": "Executa o rascunho, não a versão publicada (Ctrl ou Cmd + Enter)",
       "runPinnedCount": "{count, plural, one {# etapa fixada} other {# etapas fixadas}}",
-      "runPinnedHint": "Estas etapas não serão executadas em um teste: em vez disso, elas repassam os dados de teste fixados.",
+      "runPinnedHint": "Etapas fixadas não são executadas em um teste. Elas usam os dados fixados.",
+      "runPinnedEdited": "Algumas etapas fixadas foram editadas depois de fixadas",
+      "runChangeTestInput": "Alterar a entrada de teste",
       "runNeedsSteps": "Adicione uma etapa primeiro",
       "runBlockedByProblems": "{count, plural, one {Corrija # problema primeiro} other {Corrija # problemas primeiro}}",
       "liveRunTitle": "Execução de teste",
       "liveRunSteps": "{count, plural, one {# etapa concluída} other {# etapas concluídas}}",
       "liveRunOpen": "Abrir execução",
       "liveRunClose": "Ocultar a execução",
+      "liveRunChanged": "Rascunho alterado desde a última execução",
+      "liveRunContinue": "Continuar",
+      "liveRunContinueHint": "Executar o rascunho a partir da etapa que falhou",
       "activeOn": "Ativo",
       "activeOff": "Pausado",
       "activeHintOn": "O gatilho inicia execuções automaticamente. Desative para pausá-lo.",
@@ -7375,6 +7387,8 @@
       "runModeTest": "Rascunho (teste)",
       "runModeStep": "Teste de etapa",
       "runModeStepNamed": "Teste de etapa · {step}",
+      "runModeContinued": "Rascunho (teste) · continuada",
+      "runModeContinuedNamed": "Rascunho (teste) · continuada a partir de {step}",
       "runModeReal": "Publicado",
       "runFilterAnyStatus": "Qualquer status",
       "runFilterAnyMode": "Qualquer versão",
@@ -7414,7 +7428,9 @@
       "logFilterAnyOutcome": "Qualquer resultado",
       "logFilterSince": "Registrado",
       "logFilterAnySince": "Qualquer período",
-      "logIncludeTest": "Incluir execuções de teste",
+      "logIncludeTest": "Execuções de teste",
+      "logLastRun": "Somente a última execução",
+      "logLastRunValue": "Última execução",
       "logTest": "teste",
       "logPinned": "fixado",
       "logsEmpty": "Nada registrado ainda",
@@ -7493,6 +7509,8 @@
       "runStepWaitingApproval": "Aguarda uma decisão",
       "runStepWaitingQuestion": "Aguarda uma resposta",
       "runRetryOf": "Nova tentativa de <run>{id}</run>",
+      "runReusedFrom": "Reutilizada de <run>{id}</run>",
+      "runStepsReused": "{count, plural, one {# etapa reutilizada} other {# etapas reutilizadas}}",
       "runCopyId": "Copiar o ID completo da execução {id}",
       "runStartedBy": "Iniciada por {trigger}",
       "runDebug": "Depurar no editor",
@@ -12896,6 +12914,9 @@
     "conditionWrite": "Escrever como expressão",
     "dataSourceButton": "Dados",
     "dataSourceWhole": "tudo o que ela repassa",
+    "dataSourceSearch": "Pesquisar etapas e campos",
+    "dataSourceNoMatch": "Nada encontrado.",
+    "dataSourceFieldFolds": "Campos de {field}",
     "dataSourceInsert": "Inserir dados de uma etapa anterior em {field}",
     "dataSourceRead": "Usar {field} de uma etapa anterior",
     "dataSourceClear": "Digitar {field} em vez disso",
@@ -12973,7 +12994,7 @@
     "openScopeLabel": "Abrir corpo do loop",
     "bindingPathLabel": "Campo dentro dele",
     "bindingPathPlaceholder": "por exemplo record_id ou fields.Email",
-    "bindingJsonInvalid": "Isto não é um JSON válido, por isso não foi salvo.",
+    "bindingJsonInvalid": "Não salvo.",
     "validationTriggerNotEntry": "Use um gatilho de cada tipo não assistido.",
     "triggerHintManual": "Inicie com Executar - no canto superior direito do editor - ou pela página de execuções do fluxo. Declare campos para que sejam solicitados ao iniciar.",
     "dataValueSetOnce": "Definido uma vez por execução e nunca sobrescrito: as etapas seguintes leem este valor, mas não podem alterá-lo. Para mudá-lo, adicione uma etapa que crie um novo valor a partir dele.",
@@ -13123,6 +13144,17 @@
     "quickLogNoOutputs": "Escolha pelo menos uma saída.",
     "quickLogNoPorts": "Esta etapa não tem saídas, então escreve uma linha quando falha.",
     "quickLogMark": "Escreve uma linha de log",
+    "quickLogInsert": "Inserir um valor",
+    "quickLogSuggestions": "Valores que você pode usar",
+    "quickLogStep": "Nome da etapa",
+    "quickLogOutcome": "Saída pela qual terminou",
+    "quickLogOutput": "Saída completa",
+    "quickLogInput": "Entrada completa",
+    "quickLogError": "Erro",
+    "quickLogInputField": "Entrada · {type}",
+    "quickLogField": "Saída · {type}",
+    "quickLogFieldUntyped": "Saída",
+    "quickLogInputFieldUntyped": "Entrada",
     "menuSwitchOff": "Desativar",
     "menuResetSize": "Redefinir tamanho",
     "menuSwitchOn": "Ativar",
@@ -13238,15 +13270,16 @@
     "stepTestInsideALoop": "Uma etapa dentro de um loop é executada uma vez por item; teste o loop em vez disso",
     "stepTestWriteTitle": "Testar uma etapa que grava dados?",
     "stepTestWriteDescription": "O teste realmente faz o que a etapa faz: registros são gravados e mensagens são enviadas, como em uma execução real.",
-    "stepPin": "Manter como dados de teste",
-    "stepPinWrite": "Definir dados de teste",
-    "stepPinEdit": "Editar dados de teste",
-    "stepUnpin": "Remover dados de teste",
-    "stepPinnedHint": "Dados de teste: as execuções de teste repassam estes dados sem executar a etapa. As versões publicadas sempre a executam.",
-    "stepPinEditor": "Dados de teste como JSON",
+    "stepPin": "Fixar etapa",
+    "stepPinWrite": "Fixar dados",
+    "stepPinEdit": "Editar dados fixados",
+    "stepUnpin": "Desafixar etapa",
+    "stepPinEdited": "Editada depois de fixada",
+    "stepPinnedHint": "As execuções de teste usam estes dados em vez de executar a etapa. As versões publicadas sempre a executam.",
+    "stepPinEditor": "Dados fixados como JSON",
     "stepPinSave": "Salvar",
     "stepPinCancel": "Cancelar",
-    "stepPinNotObject": "Os dados de teste são um objeto JSON, entre chaves.",
+    "stepPinNotObject": "Os dados fixados devem ser um objeto JSON.",
     "stepPinTooLarge": "Os dados de teste podem ter no máximo {limit} bytes.",
     "stepHasPinnedData": "Tem dados fixados: as execuções de teste os usam em vez de executar a etapa",
     "dataDragHint": "Arraste um campo para um parâmetro para usá-lo ali.",
@@ -13254,7 +13287,9 @@
     "bindingDropUnreachable": "Esta etapa não consegue ler esse campo: ela nem sempre é executada antes dele.",
     "validationBindingTemplateNotText": "Um modelo gera texto, e este campo não aceita texto.",
     "templateUnknown": "{placeholder} não corresponde a nada que esta etapa possa ler.",
-    "templatePreview": "Prévia",
+    "templatePreview": "Pré-visualização",
+    "templatePreviewMore": "Mostrar mais",
+    "templatePreviewLess": "Mostrar menos",
     "templateSuggestions": "Valores de etapas anteriores",
     "triggerHintCall": "A etapa Executar um fluxo de trabalho de outro fluxo inicia este com a entrada dele, validada por este contrato de entrada. As etapas seguintes leem a entrada como payload.",
     "pickerWorkflowLabel": "Fluxo de trabalho",
@@ -13398,6 +13433,12 @@
     "nodeSummaryAnd": " e ",
     "nodeSummaryOr": " ou ",
     "cardAgentVersion": "{name} · v{version}",
+    "cardAgentLive": "{name} · ativa",
+    "cardAgentLiveVersion": "{name} · ativa (v{version})",
+    "pickerVersionAlwaysLive": "Sempre a versão ativa",
+    "stepOpenAgentRun": "Abrir a execução do agente",
+    "stepErrorReference": "Referência do erro",
+    "stepErrorReferenceCopy": "Copiar a referência do erro",
     "pickerVersionLive": "Ativa",
     "triggerHintForm": "Ao publicar, este workflow ganha uma página pública com estes campos. Cada resposta inicia uma execução em seu nome; o Gatilho mostra o link. As etapas seguintes leem as respostas como payload.",
     "formPage": {
@@ -21426,7 +21467,7 @@
     "node": {
       "agent_run": {
         "name": "Executar um agente",
-        "description": "Execute um agente publicado do catálogo em uma versão fixada e use a resposta dele."
+        "description": "Executar um agente publicado do catálogo - em uma versão fixada ou na versão ativa quando a etapa é executada - e usar sua resposta."
       },
       "ai_classify": {
         "name": "Classificar",
@@ -22333,7 +22374,7 @@
       "agent_run": {
         "config": {
           "agent": {
-            "description": "Um agente do catálogo e a versão publicada que esta etapa executa."
+            "description": "Um agente do catálogo e a versão que esta etapa executa: uma fixa ou sempre a ativa."
           },
           "inline": {
             "description": "Um agente configurado nesta etapa — modelo, instruções, capacidades, base de conhecimento e servidores MCP — versionado com o fluxo de trabalho."
@@ -30744,5 +30785,15 @@
     "retry": "Tentar novamente",
     "noteQuoted": "“{note}”",
     "loadMore": "Carregar mais"
+  },
+  "jsonProblem": {
+    "singleQuote": "Linha {line}, coluna {column}: use aspas duplas, não simples.",
+    "unquotedKey": "Linha {line}, coluna {column}: coloque o nome do campo entre aspas duplas.",
+    "unquotedValue": "Linha {line}, coluna {column}: coloque valores de texto entre aspas duplas.",
+    "trailingComma": "Linha {line}, coluna {column}: remova a vírgula depois do último item.",
+    "missingComma": "Linha {line}, coluna {column}: falta uma vírgula antes disto.",
+    "unexpectedEnd": "Linha {line}, coluna {column}: o JSON termina cedo demais. Um colchete, chave ou aspa não foi fechado.",
+    "unexpectedCharacter": "Linha {line}, coluna {column}: caractere inesperado.",
+    "format": "Formatar JSON"
   }
 }

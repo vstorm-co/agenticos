@@ -4602,7 +4602,9 @@
         "waiting": "Czeka",
         "notReached": "Niewykonany",
         "starting": "Uruchamia się",
-        "switchedOff": "Wyłączony"
+        "switchedOff": "Wyłączony",
+        "reused": "Użyty ponownie",
+        "pinned": "Przypięty"
       },
       "startRun": "Uruchom run",
       "startRunTitle": "Uruchom run",
@@ -4614,6 +4616,11 @@
       "startRunInputInvalid": {
         "notObject": "Wejście musi być obiektem JSON."
       },
+      "startRunJsonHint": "Dodaj pola wejściowe do wyzwalacza, aby wypełnić formularz zamiast pisać JSON.",
+      "startRunKeepInput": "Zachowaj to wejście dla runów testowych",
+      "startRunKeepInputHint": "Testuj draft używa tych wartości, dopóki ich nie zmienisz.",
+      "startRunKeepInputFiles": "Wejścia z plikami nie można zachować.",
+      "startRunSaving": "Zapisywanie draftu…",
       "cancel": "Anuluj",
       "runColumns": {
         "id": "ID runu",
@@ -4814,13 +4821,18 @@
       "runDraft": "Testuj draft",
       "runHint": "Uruchamia draft, a nie opublikowaną wersję (Ctrl lub Cmd + Enter)",
       "runPinnedCount": "{count, plural, one {# przypięty krok} few {# przypięte kroki} many {# przypiętych kroków} other {# przypiętego kroku}}",
-      "runPinnedHint": "Te kroki nie uruchomią się w teście, tylko przekażą przypięte dane testowe.",
+      "runPinnedHint": "Przypięte kroki nie uruchamiają się w teście. Używają przypiętych danych.",
+      "runPinnedEdited": "Niektóre przypięte kroki zmieniono po przypięciu",
+      "runChangeTestInput": "Zmień wejście testowe",
       "runNeedsSteps": "Najpierw dodaj krok",
       "runBlockedByProblems": "{count, plural, one {Najpierw popraw # problem} few {Najpierw popraw # problemy} many {Najpierw popraw # problemów} other {Najpierw popraw # problemu}}",
       "liveRunTitle": "Run testowy",
       "liveRunSteps": "{count, plural, one {# krok gotowy} few {# kroki gotowe} many {# kroków gotowych} other {# kroku gotowego}}",
       "liveRunOpen": "Otwórz run",
       "liveRunClose": "Ukryj run",
+      "liveRunChanged": "Draft zmieniono od ostatniego runa",
+      "liveRunContinue": "Kontynuuj",
+      "liveRunContinueHint": "Uruchom draft od kroku, który się nie powiódł",
       "activeOn": "Aktywny",
       "activeOff": "Wstrzymany",
       "activeHintOn": "Jego wyzwalacz sam uruchamia runy. Wyłącz, aby go wstrzymać.",
@@ -4855,6 +4867,8 @@
       "runModeTest": "Wersja robocza (test)",
       "runModeStep": "Test kroku",
       "runModeStepNamed": "Test kroku · {step}",
+      "runModeContinued": "Draft (test) · kontynuowany",
+      "runModeContinuedNamed": "Draft (test) · kontynuowany od kroku {step}",
       "runModeReal": "Opublikowana",
       "runFilterAnyStatus": "Dowolny status",
       "runFilterAnyMode": "Dowolna wersja",
@@ -4894,7 +4908,9 @@
       "logFilterAnyOutcome": "Dowolny wynik",
       "logFilterSince": "Zapisane",
       "logFilterAnySince": "Kiedykolwiek",
-      "logIncludeTest": "Uwzględnij runy testowe",
+      "logIncludeTest": "Runy testowe",
+      "logLastRun": "Tylko ostatni run",
+      "logLastRunValue": "Ostatni run",
       "logTest": "test",
       "logPinned": "przypięty",
       "logsEmpty": "Nic jeszcze nie zalogowano",
@@ -4973,6 +4989,8 @@
       "runStepWaitingApproval": "Czeka na decyzję",
       "runStepWaitingQuestion": "Czeka na odpowiedź",
       "runRetryOf": "Ponowienie <run>{id}</run>",
+      "runReusedFrom": "Użyty ponownie z <run>{id}</run>",
+      "runStepsReused": "{count, plural, one {# krok użyty ponownie} few {# kroki użyte ponownie} many {# kroków użytych ponownie} other {# kroku użytego ponownie}}",
       "runCopyId": "Skopiuj pełne ID runu {id}",
       "runStartedBy": "Uruchomione przez {trigger}",
       "runDebug": "Debuguj w edytorze",
@@ -8433,7 +8451,7 @@
       },
       "workflow-logs": {
         "title": "Jego log",
-        "body": "Wiersze, które kroki tego workflow zapisały szybkim logiem, od najnowszych. Zawęź je według kroku, wyniku lub czasu, przeszukaj wiadomość i dodaj runy testowe. Wiersz otwiera run, który go zapisał."
+        "body": "Wiersze, które kroki tego workflow zapisały szybkim logiem, od najnowszych. Zawęź je według kroku, wyniku lub czasu, przeszukaj wiadomość i ukryj runy testowe. Wiersz otwiera run, który go zapisał."
       },
       "workflow-log-alerts": {
         "title": "Jego alerty",
@@ -13791,6 +13809,9 @@
     "conditionWrite": "Zapisz jako wyrażenie",
     "dataSourceButton": "Dane",
     "dataSourceWhole": "wszystko, co przekazuje",
+    "dataSourceSearch": "Szukaj kroków i pól",
+    "dataSourceNoMatch": "Brak wyników.",
+    "dataSourceFieldFolds": "Pola {field}",
     "dataSourceInsert": "Wstaw do pola {field} dane z wcześniejszego kroku",
     "dataSourceRead": "Weź {field} z wcześniejszego kroku",
     "dataSourceClear": "Zamiast tego wpisz {field}",
@@ -13868,7 +13889,7 @@
     "openScopeLabel": "Otwórz wnętrze pętli",
     "bindingPathLabel": "Pole w środku",
     "bindingPathPlaceholder": "na przykład record_id albo fields.Email",
-    "bindingJsonInvalid": "To nie jest poprawny JSON, więc nie zapisano.",
+    "bindingJsonInvalid": "Nie zapisano.",
     "autosavePending": "Niezapisane zmiany",
     "autosaveSaving": "Zapisywanie…",
     "autosaveSaved": "Zapisano",
@@ -14024,6 +14045,17 @@
     "quickLogNoOutputs": "Wybierz co najmniej jedno wyjście.",
     "quickLogNoPorts": "Ten krok nie ma wyjść, więc zapisuje wiersz tylko przy błędzie.",
     "quickLogMark": "Zapisuje wiersz logu",
+    "quickLogInsert": "Wstaw wartość",
+    "quickLogSuggestions": "Wartości do użycia",
+    "quickLogStep": "Nazwa kroku",
+    "quickLogOutcome": "Wyjście, którym zakończył",
+    "quickLogOutput": "Całe wyjście",
+    "quickLogInput": "Całe wejście",
+    "quickLogError": "Błąd",
+    "quickLogInputField": "Wejście · {type}",
+    "quickLogField": "Wyjście · {type}",
+    "quickLogFieldUntyped": "Wyjście",
+    "quickLogInputFieldUntyped": "Wejście",
     "menuSwitchOff": "Wyłącz",
     "menuResetSize": "Przywróć rozmiar",
     "menuSwitchOn": "Włącz",
@@ -14139,15 +14171,16 @@
     "stepTestInsideALoop": "Krok w pętli działa raz na element; przetestuj całą pętlę",
     "stepTestWriteTitle": "Przetestować krok, który zapisuje?",
     "stepTestWriteDescription": "Test naprawdę wykonuje krok: rekordy zostaną zapisane, a wiadomości wysłane, tak jak w prawdziwym runie.",
-    "stepPin": "Zachowaj jako dane testowe",
-    "stepPinWrite": "Ustaw dane testowe",
-    "stepPinEdit": "Edytuj dane testowe",
-    "stepUnpin": "Usuń dane testowe",
-    "stepPinnedHint": "Dane testowe: runy testowe przekazują je dalej bez uruchamiania kroku. Opublikowane wersje zawsze go uruchamiają.",
-    "stepPinEditor": "Dane testowe jako JSON",
+    "stepPin": "Przypnij krok",
+    "stepPinWrite": "Przypnij dane",
+    "stepPinEdit": "Edytuj przypięte dane",
+    "stepUnpin": "Odepnij krok",
+    "stepPinEdited": "Zmieniono po przypięciu",
+    "stepPinnedHint": "Runy testowe używają tych danych zamiast uruchamiać krok. Opublikowane wersje zawsze go uruchamiają.",
+    "stepPinEditor": "Przypięte dane jako JSON",
     "stepPinSave": "Zapisz",
     "stepPinCancel": "Anuluj",
-    "stepPinNotObject": "Dane testowe to obiekt JSON, w nawiasach klamrowych.",
+    "stepPinNotObject": "Przypięte dane muszą być obiektem JSON.",
     "stepPinTooLarge": "Dane testowe mogą mieć najwyżej {limit} bajtów.",
     "stepHasPinnedData": "Ma przypięte dane: runy testowe używają ich zamiast uruchamiać krok",
     "dataDragHint": "Przeciągnij pole na parametr, żeby go tam użyć.",
@@ -14156,6 +14189,8 @@
     "validationBindingTemplateNotText": "Szablon tworzy tekst, a to pole nie przyjmuje tekstu.",
     "templateUnknown": "{placeholder} nie wskazuje niczego, co ten krok może czytać.",
     "templatePreview": "Podgląd",
+    "templatePreviewMore": "Pokaż więcej",
+    "templatePreviewLess": "Pokaż mniej",
     "templateSuggestions": "Wartości z wcześniejszych kroków",
     "triggerHintCall": "Krok Run a workflow innego workflow uruchamia ten z danymi sprawdzanymi względem tego kontraktu wejścia. Kroki po nim czytają dane jako payload.",
     "pickerWorkflowLabel": "Workflow",
@@ -14323,6 +14358,12 @@
     "nodeSummaryAnd": " i ",
     "nodeSummaryOr": " lub ",
     "cardAgentVersion": "{name} · v{version}",
+    "cardAgentLive": "{name} · live",
+    "cardAgentLiveVersion": "{name} · live (v{version})",
+    "pickerVersionAlwaysLive": "Zawsze wersja live",
+    "stepOpenAgentRun": "Otwórz run agenta",
+    "stepErrorReference": "Numer referencyjny błędu",
+    "stepErrorReferenceCopy": "Skopiuj numer referencyjny błędu",
     "pickerVersionLive": "Live",
     "triggerHintForm": "Publikacja daje temu workflow publiczną stronę z tymi polami. Każda odpowiedź uruchamia run jako Ty; link pokazuje Trigger. Kolejne kroki czytają odpowiedzi jako payload.",
     "formPage": {
@@ -21309,7 +21350,7 @@
     "node": {
       "agent_run": {
         "name": "Uruchom agenta",
-        "description": "Uruchom opublikowanego agenta z katalogu w przypiętej wersji i użyj jego odpowiedzi."
+        "description": "Uruchom opublikowanego agenta z katalogu - w przypiętej wersji lub w wersji live w chwili uruchomienia kroku - i użyj jego odpowiedzi."
       },
       "ai_classify": {
         "name": "Klasyfikuj",
@@ -22216,7 +22257,7 @@
       "agent_run": {
         "config": {
           "agent": {
-            "description": "Agent z katalogu i opublikowana wersja, którą uruchamia ten krok."
+            "description": "Agent z katalogu i wersja, którą uruchamia ten krok: stała albo zawsze live."
           },
           "inline": {
             "description": "Agent skonfigurowany w tym kroku - model, instrukcje, capabilities, wiedza i serwery MCP - wersjonowany razem z workflow."
@@ -30627,5 +30668,15 @@
     "retry": "Spróbuj ponownie",
     "noteQuoted": "„{note}”",
     "loadMore": "Wczytaj więcej"
+  },
+  "jsonProblem": {
+    "singleQuote": "Wiersz {line}, kolumna {column}: użyj cudzysłowów podwójnych, nie pojedynczych.",
+    "unquotedKey": "Wiersz {line}, kolumna {column}: ujmij nazwę pola w cudzysłów podwójny.",
+    "unquotedValue": "Wiersz {line}, kolumna {column}: ujmij wartości tekstowe w cudzysłów podwójny.",
+    "trailingComma": "Wiersz {line}, kolumna {column}: usuń przecinek po ostatnim elemencie.",
+    "missingComma": "Wiersz {line}, kolumna {column}: brakuje przecinka przed tym miejscem.",
+    "unexpectedEnd": "Wiersz {line}, kolumna {column}: JSON kończy się za wcześnie. Nie zamknięto nawiasu, klamry lub cudzysłowu.",
+    "unexpectedCharacter": "Wiersz {line}, kolumna {column}: nieoczekiwany znak.",
+    "format": "Sformatuj JSON"
   }
 }

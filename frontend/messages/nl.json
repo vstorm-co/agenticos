@@ -6451,7 +6451,7 @@
       },
       "workflow-logs": {
         "title": "Het log ervan",
-        "body": "De regels die de stappen van deze workflow met een quick log schreven, nieuwste eerst. Beperk ze op stap, uitkomst of tijd, doorzoek het bericht, en voeg testruns toe. Een regel opent de run die hem schreef."
+        "body": "De regels die de stappen van deze workflow met een snelle log hebben geschreven, de nieuwste eerst. Beperk ze op stap, uitkomst of tijd, doorzoek het bericht en verberg testruns. Een regel opent de run die hem schreef."
       },
       "workflow-log-alerts": {
         "title": "De waarschuwingen ervan",
@@ -7151,7 +7151,9 @@
         "cancelled": "Geannuleerd",
         "notReached": "Niet bereikt",
         "starting": "Wordt gestart",
-        "switchedOff": "Uitgeschakeld"
+        "switchedOff": "Uitgeschakeld",
+        "reused": "Hergebruikt",
+        "pinned": "Vastgezet"
       },
       "startRun": "Een run starten",
       "startRunTitle": "Een run starten",
@@ -7163,6 +7165,11 @@
       "startRunInputInvalid": {
         "notObject": "De invoer moet een JSON-object zijn."
       },
+      "startRunJsonHint": "Voeg invoervelden toe aan de trigger om een formulier in te vullen in plaats van JSON.",
+      "startRunKeepInput": "Deze invoer bewaren voor testruns",
+      "startRunKeepInputHint": "Concept testen gebruikt deze waarden totdat je ze wijzigt.",
+      "startRunKeepInputFiles": "Invoer met bestanden kan niet bewaard worden.",
+      "startRunSaving": "Concept opslaan…",
       "cancel": "Annuleren",
       "runColumns": {
         "id": "Run-ID",
@@ -7334,13 +7341,18 @@
       "runDraft": "Concept testen",
       "runHint": "Voert het concept uit, niet de gepubliceerde versie (Ctrl of Cmd + Enter)",
       "runPinnedCount": "{count, plural, one {# stap met testgegevens} other {# stappen met testgegevens}}",
-      "runPinnedHint": "Deze stappen draaien niet in een test: ze geven in plaats daarvan hun testgegevens door.",
+      "runPinnedHint": "Vastgezette stappen worden in een test niet uitgevoerd. Ze gebruiken hun vastgezette gegevens.",
+      "runPinnedEdited": "Sommige vastgezette stappen zijn na het vastzetten bewerkt",
+      "runChangeTestInput": "Testinvoer wijzigen",
       "runNeedsSteps": "Voeg eerst een stap toe",
       "runBlockedByProblems": "{count, plural, one {Los eerst # probleem op} other {Los eerst # problemen op}}",
       "liveRunTitle": "Testrun",
       "liveRunSteps": "{count, plural, one {# stap klaar} other {# stappen klaar}}",
       "liveRunOpen": "Run openen",
       "liveRunClose": "De run verbergen",
+      "liveRunChanged": "Concept gewijzigd sinds de laatste run",
+      "liveRunContinue": "Doorgaan",
+      "liveRunContinueHint": "Het concept uitvoeren vanaf de mislukte stap",
       "activeOn": "Actief",
       "activeOff": "Gepauzeerd",
       "activeHintOn": "De trigger start vanzelf runs. Schakel uit om hem te pauzeren.",
@@ -7375,6 +7387,8 @@
       "runModeTest": "Concept (test)",
       "runModeStep": "Staptest",
       "runModeStepNamed": "Staptest · {step}",
+      "runModeContinued": "Concept (test) · voortgezet",
+      "runModeContinuedNamed": "Concept (test) · voortgezet vanaf {step}",
       "runModeReal": "Gepubliceerd",
       "runFilterAnyStatus": "Elke status",
       "runFilterAnyMode": "Elke versie",
@@ -7414,7 +7428,9 @@
       "logFilterAnyOutcome": "Elke uitkomst",
       "logFilterSince": "Geschreven",
       "logFilterAnySince": "Altijd",
-      "logIncludeTest": "Testruns meenemen",
+      "logIncludeTest": "Testruns",
+      "logLastRun": "Alleen laatste run",
+      "logLastRunValue": "Laatste run",
       "logTest": "test",
       "logPinned": "testgegevens",
       "logsEmpty": "Nog niets gelogd",
@@ -7493,6 +7509,8 @@
       "runStepWaitingApproval": "Wacht op een beslissing",
       "runStepWaitingQuestion": "Wacht op een antwoord",
       "runRetryOf": "Nieuwe poging van <run>{id}</run>",
+      "runReusedFrom": "Hergebruikt uit <run>{id}</run>",
+      "runStepsReused": "{count, plural, one {# stap hergebruikt} other {# stappen hergebruikt}}",
       "runCopyId": "Volledige ID van run {id} kopiëren",
       "runStartedBy": "Gestart door {trigger}",
       "runDebug": "Debuggen in de editor",
@@ -12896,6 +12914,9 @@
     "conditionWrite": "Schrijven als expressie",
     "dataSourceButton": "Gegevens",
     "dataSourceWhole": "alles wat hij doorgeeft",
+    "dataSourceSearch": "Stappen en velden zoeken",
+    "dataSourceNoMatch": "Geen resultaten.",
+    "dataSourceFieldFolds": "Velden van {field}",
     "dataSourceInsert": "Gegevens van een eerdere stap invoegen in {field}",
     "dataSourceRead": "{field} uit een eerdere stap nemen",
     "dataSourceClear": "In plaats daarvan {field} typen",
@@ -12973,7 +12994,7 @@
     "openScopeLabel": "Inhoud van de lus openen",
     "bindingPathLabel": "Veld daarbinnen",
     "bindingPathPlaceholder": "bijvoorbeeld record_id of fields.Email",
-    "bindingJsonInvalid": "Dit is geen geldige JSON, dus het is niet opgeslagen.",
+    "bindingJsonInvalid": "Niet opgeslagen.",
     "validationTriggerNotEntry": "Gebruik van elke soort trigger zonder toezicht hoogstens één.",
     "triggerHintManual": "Start hem met Uitvoeren - rechtsboven in de editor - of vanaf de pagina met runs. Declareer velden als je er bij het starten om wilt laten vragen.",
     "dataValueSetOnce": "Eén keer per run ingesteld en nooit overschreven: latere stappen lezen deze waarde maar kunnen haar niet wijzigen. Om haar te wijzigen, voeg je een stap toe die er een nieuwe waarde uit opbouwt.",
@@ -13123,6 +13144,17 @@
     "quickLogNoOutputs": "Kies minstens één uitvoer.",
     "quickLogNoPorts": "Deze stap heeft geen uitvoer, dus hij schrijft een regel wanneer hij mislukt.",
     "quickLogMark": "Schrijft een logregel",
+    "quickLogInsert": "Waarde invoegen",
+    "quickLogSuggestions": "Waarden die je kunt gebruiken",
+    "quickLogStep": "Staknaam",
+    "quickLogOutcome": "Poort waarlangs hij eindigde",
+    "quickLogOutput": "Volledige uitvoer",
+    "quickLogInput": "Volledige invoer",
+    "quickLogError": "Fout",
+    "quickLogInputField": "Invoer · {type}",
+    "quickLogField": "Uitvoer · {type}",
+    "quickLogFieldUntyped": "Uitvoer",
+    "quickLogInputFieldUntyped": "Invoer",
     "menuSwitchOff": "Uitschakelen",
     "menuResetSize": "Grootte herstellen",
     "menuSwitchOn": "Inschakelen",
@@ -13238,15 +13270,16 @@
     "stepTestInsideALoop": "Een stap in een lus draait één keer per item; test in plaats daarvan de lus",
     "stepTestWriteTitle": "Een stap testen die schrijft?",
     "stepTestWriteDescription": "Bij het testen doet de stap echt wat hij doet: records worden geschreven en berichten worden verstuurd, net als in een echte run.",
-    "stepPin": "Bewaren als testgegevens",
-    "stepPinWrite": "Testgegevens instellen",
-    "stepPinEdit": "Testgegevens bewerken",
-    "stepUnpin": "Testgegevens verwijderen",
-    "stepPinnedHint": "Testgegevens: testruns geven dit door zonder de stap uit te voeren. Gepubliceerde versies voeren hem altijd uit.",
-    "stepPinEditor": "Testgegevens als JSON",
+    "stepPin": "Stap vastzetten",
+    "stepPinWrite": "Gegevens vastzetten",
+    "stepPinEdit": "Vastgezette gegevens bewerken",
+    "stepUnpin": "Stap losmaken",
+    "stepPinEdited": "Bewerkt sinds het vastzetten",
+    "stepPinnedHint": "Testruns gebruiken deze gegevens in plaats van de stap uit te voeren. Gepubliceerde versies voeren hem altijd uit.",
+    "stepPinEditor": "Vastgezette gegevens als JSON",
     "stepPinSave": "Opslaan",
     "stepPinCancel": "Annuleren",
-    "stepPinNotObject": "Testgegevens zijn een JSON-object, tussen accolades.",
+    "stepPinNotObject": "Vastgezette gegevens moeten een JSON-object zijn.",
     "stepPinTooLarge": "Testgegevens mogen hoogstens {limit} bytes innemen.",
     "stepHasPinnedData": "Heeft testgegevens: testruns gebruiken die in plaats van de stap uit te voeren",
     "dataDragHint": "Sleep een veld naar een parameter om het daar te gebruiken.",
@@ -13255,6 +13288,8 @@
     "validationBindingTemplateNotText": "Een sjabloon maakt tekst, en dit veld neemt geen tekst aan.",
     "templateUnknown": "{placeholder} noemt niets wat deze stap kan lezen.",
     "templatePreview": "Voorbeeld",
+    "templatePreviewMore": "Meer tonen",
+    "templatePreviewLess": "Minder tonen",
     "templateSuggestions": "Waarden van eerdere stappen",
     "triggerHintCall": "De stap Een workflow uitvoeren van een andere workflow start deze met zijn invoer, gecontroleerd tegen dit invoercontract. De stappen erna lezen de invoer als payload.",
     "pickerWorkflowLabel": "Workflow",
@@ -13398,6 +13433,12 @@
     "nodeSummaryAnd": " en ",
     "nodeSummaryOr": " of ",
     "cardAgentVersion": "{name} · v{version}",
+    "cardAgentLive": "{name} · live",
+    "cardAgentLiveVersion": "{name} · live (v{version})",
+    "pickerVersionAlwaysLive": "Altijd de live versie",
+    "stepOpenAgentRun": "Agentrun openen",
+    "stepErrorReference": "Foutreferentie",
+    "stepErrorReferenceCopy": "Foutreferentie kopiëren",
     "pickerVersionLive": "Live",
     "triggerHintForm": "Publiceren geeft deze workflow een openbare pagina met deze velden. Elk antwoord start namens jou een run; Trigger toont de link. De stappen erna lezen de antwoorden als payload.",
     "formPage": {
@@ -21426,7 +21467,7 @@
     "node": {
       "agent_run": {
         "name": "Een agent uitvoeren",
-        "description": "Voer een gepubliceerde agent uit de catalogus uit op een vastgezette versie en gebruik zijn antwoord."
+        "description": "Een gepubliceerde agent uit de catalogus uitvoeren - in een vaste versie of in de versie die live is wanneer de stap draait - en zijn antwoord gebruiken."
       },
       "ai_classify": {
         "name": "Classificeren",
@@ -22333,7 +22374,7 @@
       "agent_run": {
         "config": {
           "agent": {
-            "description": "Een agent uit de catalogus, en de gepubliceerde versie die deze stap uitvoert."
+            "description": "Een agent uit de catalogus en de versie die deze stap uitvoert: een vaste of altijd de live versie."
           },
           "inline": {
             "description": "Een agent die in deze stap is ingesteld - model, instructies, capabilities, kennis en MCP-servers - en die samen met de workflow wordt geversioneerd."
@@ -30744,5 +30785,15 @@
     "retry": "Opnieuw proberen",
     "noteQuoted": "‘{note}’",
     "loadMore": "Meer laden"
+  },
+  "jsonProblem": {
+    "singleQuote": "Regel {line}, kolom {column}: gebruik dubbele aanhalingstekens, geen enkele.",
+    "unquotedKey": "Regel {line}, kolom {column}: zet de veldnaam tussen dubbele aanhalingstekens.",
+    "unquotedValue": "Regel {line}, kolom {column}: zet tekstwaarden tussen dubbele aanhalingstekens.",
+    "trailingComma": "Regel {line}, kolom {column}: verwijder de komma na het laatste item.",
+    "missingComma": "Regel {line}, kolom {column}: hiervoor ontbreekt een komma.",
+    "unexpectedEnd": "Regel {line}, kolom {column}: de JSON eindigt te vroeg. Een haakje, accolade of aanhalingsteken is niet gesloten.",
+    "unexpectedCharacter": "Regel {line}, kolom {column}: onverwacht teken.",
+    "format": "JSON opmaken"
   }
 }
