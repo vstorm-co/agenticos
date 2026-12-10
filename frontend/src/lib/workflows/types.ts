@@ -698,6 +698,12 @@ export interface WorkflowNodeRunRead {
   approval?: WorkflowStepDecision | null;
   /** The agent run a parked agent step waits on; null otherwise and once it moved on. */
   waiting_agent_run_id?: Uuid | null;
+  /** How the step stood in for a real try: `reused` from the run it retries, `pinned` from test data. Absent on older rows. */
+  stand_in?: "reused" | "pinned" | null;
+  /** The agent run the step's latest try started, for an agent step. */
+  agent_run_id?: Uuid | null;
+  /** The version of the agent that run used. */
+  agent_version_number?: number | null;
 }
 
 /** Questions the reading caller may answer for one suspended agent step. */

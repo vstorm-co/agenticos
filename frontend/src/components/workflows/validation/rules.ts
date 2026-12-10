@@ -789,8 +789,10 @@ export function rule9RequiredInputsBound(
         agent === null ||
         !("agent_id" in agent) ||
         typeof agent.agent_id !== "string" ||
-        !("version_id" in agent) ||
-        typeof agent.version_id !== "string"
+        !(
+          ("version_id" in agent && typeof agent.version_id === "string") ||
+          ("follow_live" in agent && agent.follow_live === true)
+        )
       ) {
         problems.push(nodeField(n.id, "agent", "config-not-set"));
       }

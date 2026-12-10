@@ -14,6 +14,7 @@ import type { WorkflowRunRead } from "@/lib/workflows/types";
 import {
   useEditReplyExpectation,
   useCausingRun,
+  useReusedOrigins,
   useRunHistory,
   useWorkflowRun,
   useWorkflowRuns,
@@ -504,4 +505,53 @@ it("lets an inline run surface own start feedback while keeping admission errors
     await result.current.start.mutateAsync({ workflow_id: "wf" }).catch(() => undefined);
   });
   expect(toast.error).toHaveBeenCalled();
+});
+
+describe("useReusedOrigins", () => {
+  const nodeRow = (stand_in: "reused" | null, ms: number) =>
+    ({
+      id: "n",
+      node_instance_id: "A",
+      scope_path: [],
+      status: "succeeded",
+      stand_in,
+      started_at: "2026-12-10T10:00:00Z",
+      ended_at: new Date(Date.parse("2026-12-10T10:00:00Z") + ms).toISOString(),
+    }) as unknown as import("@/lib/workflows/types").WorkflowNodeRunRead;
+  const page = (rows: ReturnType<typeof nodeRow>[]) => ({ items: rows, total: rows.length });
+
+  it("reads nothing for a run that is not a retry", async () => {
+    const { result } = renderHook(() => useReusedOrigins(null, ["A"]), { wrapper });
+    expect(result.current.size).toBe(0);
+    expect(api.listWorkflowRunNodes).not.toHaveBeenCalled();
+  });
+
+  it("reads nothing when no step was reused", async () => {
+    renderHook(() => useReusedOrigins("r0", []), { wrapper });
+    expect(api.listWorkflowRunNodes).not.toHaveBeenCalled();
+  });
+
+  it("finds the run that really ran a step, one read of the steps per run on the way", async () => {
+    vi.mocked(api.listWorkflowRunNodes).mockImplementation(async (id) =>
+      id === "r1" ? page([nodeRow("reused", 5)]) : page([nodeRow(null, 4200)]),
+    );
+    vi.mocked(api.getWorkflowRun).mockImplementation(
+      async (id) => ({ id, retry_of_run_id: id === "r1" ? "r0" : null }) as WorkflowRunRead,
+    );
+    const { result } = renderHook(() => useReusedOrigins("r1", ["A"]), { wrapper });
+    await waitFor(() => expect(result.current.get("A")).toEqual({ runId: "r0", durationMs: 4200 }));
+    expect(api.listWorkflowRunNodes).toHaveBeenCalledTimes(2);
+    expect(api.getWorkflowRun).toHaveBeenCalledTimes(1);
+  });
+
+  it("gives no origin when the chain ends before the step really ran", async () => {
+    vi.mocked(api.listWorkflowRunNodes).mockResolvedValue(page([nodeRow("reused", 5)]));
+    vi.mocked(api.getWorkflowRun).mockResolvedValue({
+      id: "r0",
+      retry_of_run_id: null,
+    } as WorkflowRunRead);
+    const { result } = renderHook(() => useReusedOrigins("r0", ["A"]), { wrapper });
+    await waitFor(() => expect(api.getWorkflowRun).toHaveBeenCalled());
+    expect(result.current.size).toBe(0);
+  });
 });

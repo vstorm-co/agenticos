@@ -151,6 +151,7 @@ vi.mock("@/components/workflows/pickers", () => ({
         onClick={() => onChange({ agent_id: "ag", version_id: "v" })}
       />
       <span>{value.agent_id ?? "agent-none"}</span>
+      <span data-testid="agent-pin">{JSON.stringify(value)}</span>
       {error !== undefined && <span>{error}</span>}
     </div>
   ),
@@ -1193,6 +1194,23 @@ describe("config leaves", () => {
   it("shows an existing agent pin's value", () => {
     renderForm({ config: { agent: { agent_id: "ag", version_id: "v" } } });
     expect(screen.getByText("ag")).toBeVisible();
+  });
+
+  it("hands a live pin to the agent picker whole, without a version", () => {
+    renderForm({ config: { agent: { agent_id: "ag", follow_live: true } } });
+    expect(JSON.parse(screen.getByTestId("agent-pin").textContent ?? "")).toEqual({
+      agent_id: "ag",
+      version_id: null,
+      follow_live: true,
+    });
+  });
+
+  it("hands a fixed pin to the agent picker without follow_live", () => {
+    renderForm({ config: { agent: { agent_id: "ag", version_id: "v" } } });
+    expect(JSON.parse(screen.getByTestId("agent-pin").textContent ?? "")).toEqual({
+      agent_id: "ag",
+      version_id: "v",
+    });
   });
 
   it("pins and clears a table", async () => {

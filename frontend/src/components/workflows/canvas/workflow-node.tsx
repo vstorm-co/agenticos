@@ -264,6 +264,8 @@ const RUN_CARD: Record<NodeRunState, string> = {
   running: "border-success",
   waiting: "border-[var(--domain-admin)]",
   done: "border-success/60",
+  reused: "border-success/40 border-dashed",
+  pinned: "border-success/40 border-dashed",
   failed: "border-destructive border-2",
   attention: "border-destructive border-2",
   skipped: "border-dotted opacity-40",
@@ -761,7 +763,11 @@ function WorkflowCard({
                       summary !== null && "after:mx-1 after:content-['·']",
                     )}
                   >
-                    <ResourceLine pin={pin} fallback={null} />
+                    <ResourceLine
+                      pin={pin}
+                      fallback={null}
+                      agentVersion={run?.agentVersion ?? null}
+                    />
                   </span>
                 )}
                 {summary}

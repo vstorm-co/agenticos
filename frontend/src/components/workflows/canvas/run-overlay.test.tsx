@@ -36,6 +36,101 @@ function row(overrides: Partial<WorkflowNodeRunRead>): WorkflowNodeRunRead {
   };
 }
 
+describe("summarizeNodeRuns stand-ins", () => {
+  it("reads a stand-in from the step's own rows, even while the row is running", () => {
+    const summary = summarizeNodeRuns([row({ status: "running", stand_in: "reused" })]);
+    expect(summary.get("A")?.standIn).toBe("reused");
+    expect(summary.get("A")?.status).toBe("running");
+  });
+
+  it("needs every own row to have stood in, with the same stand-in", () => {
+    const some = summarizeNodeRuns([
+      row({ stand_in: "reused" }),
+      row({ stand_in: null, scope_path: [{ loop_node_id: "L", index: 1 }] }),
+    ]);
+    expect(some.get("A")?.standIn).toBeNull();
+    const mixed = summarizeNodeRuns([row({ stand_in: "reused" }), row({ stand_in: "pinned" })]);
+    expect(mixed.get("A")?.standIn).toBeNull();
+    const all = summarizeNodeRuns([row({ stand_in: "pinned" }), row({ stand_in: "pinned" })]);
+    expect(all.get("A")?.standIn).toBe("pinned");
+  });
+
+  it("never takes a stand-in from a Python call's rows", () => {
+    const summary = summarizeNodeRuns([
+      row({ status: "running" }),
+      row({ status: "running", stand_in: "reused", scope_path: [{ action: "lookup", index: 0 }] }),
+    ]);
+    expect(summary.get("A")?.standIn).toBeNull();
+  });
+
+  it("reads old rows without the field as steps that ran", () => {
+    expect(summarizeNodeRuns([row({})]).get("A")?.standIn).toBeNull();
+  });
+
+  it("keeps the agent version a step's agent ran at", () => {
+    const summary = summarizeNodeRuns([row({ agent_version_number: 4 })]);
+    expect(summary.get("A")?.agentVersion).toBe(4);
+  });
+
+  it("shows a reused step the time of the run that really ran it, or none", () => {
+    const rows = [
+      row({
+        stand_in: "reused",
+        started_at: "2026-12-10T10:00:00Z",
+        ended_at: "2026-12-10T10:00:01Z",
+      }),
+    ];
+    expect(summarizeNodeRuns(rows).get("A")?.durationMs).toBe(1000);
+    const known = summarizeNodeRuns(rows, new Map([["A", { runId: "r0", durationMs: 4200 }]]));
+    expect(known.get("A")?.durationMs).toBe(4200);
+    expect(known.get("A")?.reusedFrom).toBe("r0");
+    const unknown = summarizeNodeRuns(rows, new Map());
+    expect(unknown.get("A")?.durationMs).toBeNull();
+    expect(unknown.get("A")?.reusedFrom).toBeNull();
+  });
+
+  it("leaves a step that really ran alone when origins are given", () => {
+    const rows = [row({ started_at: "2026-12-10T10:00:00Z", ended_at: "2026-12-10T10:00:02Z" })];
+    expect(summarizeNodeRuns(rows, new Map()).get("A")?.durationMs).toBe(2000);
+  });
+});
+
+describe("a stand-in's state", () => {
+  const summary = (overrides: Partial<NodeRunSummary>): NodeRunSummary => ({
+    status: "succeeded",
+    runs: 1,
+    succeeded: 1,
+    attempts: 1,
+    problem: null,
+    items: null,
+    durationMs: null,
+    startedAt: null,
+    standIn: null,
+    agentVersion: null,
+    reusedFrom: null,
+    ...overrides,
+  });
+
+  it("reads reused or pinned, never running, while the row runs", () => {
+    expect(nodeRunState(summary({ status: "running", standIn: "reused" }), true)).toBe("reused");
+    expect(nodeRunState(summary({ status: "succeeded", standIn: "pinned" }), false)).toBe("pinned");
+  });
+
+  it("reads a stand-in that failed as failed", () => {
+    expect(nodeRunState(summary({ status: "failed", standIn: "reused" }), false)).toBe("failed");
+  });
+
+  it("reads a step without a stand-in as before", () => {
+    expect(nodeRunState(summary({ status: "running" }), true)).toBe("running");
+  });
+
+  it("draws the wire after a stand-in as after a done step", () => {
+    expect(wireRunState("reused", "done")).toBe("done");
+    expect(wireRunState("pinned", "running")).toBe("running");
+    expect(wireRunState("done", "reused")).toBe("done");
+  });
+});
+
 describe("summarizeNodeRuns", () => {
   it("folds a node's iterations into the status a reader has to see first", () => {
     const summary = summarizeNodeRuns([
@@ -54,6 +149,9 @@ describe("summarizeNodeRuns", () => {
       items: null,
       durationMs: null,
       startedAt: null,
+      standIn: null,
+      agentVersion: null,
+      reusedFrom: null,
     });
     expect(summary.get("B")?.status).toBe("running");
   });

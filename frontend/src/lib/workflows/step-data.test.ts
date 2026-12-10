@@ -18,6 +18,7 @@ import {
   jsonBytes,
   knownInput,
   knownOutputs,
+  ranIn,
   schemaOf,
   sourcesOf,
   stepDataAt,
@@ -418,5 +419,62 @@ describe("testEntryGraph", () => {
     });
 
     expect(testEntryGraph(g, "c")).toBeNull();
+  });
+});
+
+describe("where a reused step really ran", () => {
+  const base = {
+    id: "n",
+    node_instance_id: "A",
+    scope_path: [],
+    status: "succeeded",
+    waiting_reason: null,
+    attempts: 1,
+    cost: 0,
+    error: null,
+    output: null,
+    last_attempt_status: null,
+    late_output: null,
+    started_at: "2026-12-10T10:00:00Z",
+    ended_at: "2026-12-10T10:00:03Z",
+  } as const satisfies WorkflowNodeRunRead;
+
+  it("finds a step that really ran, with how long it took", () => {
+    expect(ranIn([{ ...base, stand_in: null }], "A")).toEqual({ durationMs: 3000 });
+    expect(ranIn([base], "A")).toEqual({ durationMs: 3000 });
+  });
+
+  it("finds nothing for a step that was reused there too, or is absent", () => {
+    expect(ranIn([{ ...base, stand_in: "reused" }], "A")).toBeNull();
+    expect(ranIn([base], "B")).toBeNull();
+  });
+
+  it("ignores a Python call's rows and a pinned stand-in counts as having run", () => {
+    const call: WorkflowNodeRunRead = {
+      ...base,
+      scope_path: [{ action: "x", index: 0 }],
+      stand_in: null,
+    };
+    expect(ranIn([call], "A")).toBeNull();
+    expect(ranIn([{ ...base, stand_in: "pinned" }], "A")).toEqual({ durationMs: 3000 });
+  });
+
+  it("has no duration when the row never ended", () => {
+    expect(ranIn([{ ...base, ended_at: null }], "A")).toEqual({ durationMs: null });
+  });
+
+  it("keeps the agent run and the node run of a step's data", () => {
+    const failed = {
+      ...base,
+      status: "failed",
+      error: { code: "X", message: "m" },
+      agent_run_id: "ar",
+    } as const;
+    expect(stepDataOf("r", [failed])["A"]).toMatchObject({ nodeRunId: "n", agentRunId: "ar" });
+    expect(stepDataOf("r", [{ ...base, output: {} }])["A"]).toEqual({
+      output: {},
+      error: null,
+      runId: "r",
+    });
   });
 });

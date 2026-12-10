@@ -7267,7 +7267,9 @@
         "cancelled": "Cancelled",
         "notReached": "Not reached",
         "starting": "Starting",
-        "switchedOff": "Switched off"
+        "switchedOff": "Switched off",
+        "reused": "Reused",
+        "pinned": "Pinned"
       },
       "startRun": "Start a run",
       "startRunTitle": "Start a run",
@@ -7617,6 +7619,8 @@
       "runStepWaitingApproval": "Waiting for a decision",
       "runStepWaitingQuestion": "Waiting for an answer",
       "runRetryOf": "Retry of <run>{id}</run>",
+      "runReusedFrom": "Reused from <run>{id}</run>",
+      "runStepsReused": "{count, plural, one {# step reused} other {# steps reused}}",
       "runCopyId": "Copy full ID for run {id}",
       "runStartedBy": "Started by {trigger}",
       "runDebug": "Debug in editor",
@@ -13550,6 +13554,12 @@
     "nodeSummaryAnd": " and ",
     "nodeSummaryOr": " or ",
     "cardAgentVersion": "{name} · v{version}",
+    "cardAgentLive": "{name} · live",
+    "cardAgentLiveVersion": "{name} · live (v{version})",
+    "pickerVersionAlwaysLive": "Always the live version",
+    "stepOpenAgentRun": "Open agent run",
+    "stepErrorReference": "Error reference",
+    "stepErrorReferenceCopy": "Copy the error reference",
     "pickerVersionLive": "Live",
     "triggerHintForm": "Publishing gives this workflow a public page with these fields. Each answer starts a run as you; Trigger shows the link. The steps after it read the answers as payload.",
     "formPage": {

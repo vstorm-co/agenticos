@@ -15,6 +15,10 @@ export interface StepData {
   runId: string;
   /** How an approval step was decided, when a run's own rows say so. */
   approval?: WorkflowStepDecision;
+  /** The step's row in the run, to quote when asking about it. */
+  nodeRunId?: Uuid;
+  /** The agent run the step started, when it did. */
+  agentRunId?: Uuid;
 }
 
 /** How much data one step may have pinned, as compact UTF-8 JSON. Mirrors `MAX_PINNED_BYTES`. */
@@ -35,6 +39,12 @@ export function jsonBytes(value: unknown): number {
 
 /** What one row did: its output once it succeeded, its error once it failed. */
 function rowData(runId: string, row: WorkflowNodeRunRead): StepData | null {
+  const data = outcomeOf(runId, row);
+  if (data === null || !row.agent_run_id) return data;
+  return { ...data, nodeRunId: row.id, agentRunId: row.agent_run_id };
+}
+
+function outcomeOf(runId: string, row: WorkflowNodeRunRead): StepData | null {
   if (row.status === "succeeded" && row.output !== null) {
     return row.approval
       ? { output: row.output, error: null, runId, approval: row.approval }
@@ -68,6 +78,24 @@ export function stepDataOf(runId: string, rows: WorkflowNodeRunRead[]): Record<U
     if (done !== null) data[row.node_instance_id] = done;
   }
   return data;
+}
+
+/**
+ * Whether a step really ran in the run these rows belong to, and how long it
+ * took there; null when it was reused there as well, or has no rows of its own.
+ */
+export function ranIn(
+  rows: WorkflowNodeRunRead[],
+  nodeId: Uuid,
+): { durationMs: number | null } | null {
+  const own = rows.filter((row) => row.node_instance_id === nodeId && pythonCallOf(row) === null);
+  if (own.length === 0 || own.every((row) => row.stand_in === "reused")) return null;
+  let total: number | null = null;
+  for (const row of own) {
+    if (row.started_at === null || row.ended_at === null) continue;
+    total = (total ?? 0) + Date.parse(row.ended_at) - Date.parse(row.started_at);
+  }
+  return { durationMs: total };
 }
 
 /** Child calls share the graph step's instance id but have results and decisions of their own. */
