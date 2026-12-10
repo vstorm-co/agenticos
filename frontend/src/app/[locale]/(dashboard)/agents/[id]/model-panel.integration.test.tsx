@@ -51,6 +51,8 @@ const state = {
   // meaning "the organization has none".
   profilesStatus: "loaded" as ProfilesStatus,
   permissionsLoaded: true,
+  canRun: false,
+  runsADataset: false,
 };
 
 const nav = vi.hoisted(() => ({ params: "" }));
@@ -99,6 +101,7 @@ vi.mock("@/hooks", async () => {
             status: "draft",
             has_avatar: false,
             can_edit: state.canEdit,
+            can_run: state.canRun,
             can_publish: true,
             draft_revision: "base",
             draft_spec: {
@@ -177,7 +180,7 @@ vi.mock("@/hooks", async () => {
 vi.mock("@/hooks/use-eval-runs", () => ({
   useDraftEvalRuns: () => ({ runs: [] }),
   useEvalArmSpec: () => ({ spec: undefined }),
-  useRunsADataset: () => false,
+  useRunsADataset: () => state.runsADataset,
 }));
 vi.mock("@/hooks/use-context", () => ({
   useContextFiles: () => ({ files: [], total: 0 }),
@@ -202,6 +205,17 @@ vi.mock("@/components/agents/thinking-setting", () => ({ ThinkingSetting: () => 
 vi.mock("@/components/agents/voice-card", () => ({ VoiceCard: () => null }));
 // The History tab is only somewhere other than Build to start from.
 vi.mock("@/components/agents/version-history", () => ({ VersionHistory: () => null }));
+vi.mock("@/components/evals/start-eval-dialog", () => ({
+  StartEvalDialog: ({
+    target,
+    models,
+  }: {
+    target?: string;
+    models?: { id: string; label: string }[];
+  }) => (
+    <p role="dialog">{`${target} on ${(models ?? []).map((model) => model.id).join(" then ")}`}</p>
+  ),
+}));
 vi.mock("@/components/ui/markdown-editor", () => ({
   MarkdownEditor: () => null,
   MarkdownModeToggle: () => null,
@@ -235,6 +249,8 @@ beforeEach(() => {
   state.profiles = [MODEL_PROFILE];
   state.profilesStatus = "loaded";
   state.permissionsLoaded = true;
+  state.canRun = false;
+  state.runsADataset = false;
 });
 
 describe("the Builder's model panel", () => {
@@ -641,6 +657,37 @@ describe("a rarely used agent on a costly model", () => {
     );
     await review();
     expect(screen.queryByRole("menuitem", { name: /Add Haiku/ })).toBeNull();
+  });
+
+  it("compares the served model with the cheaper one on an eval of the version", async () => {
+    state.permissions = [Perm.agentsEdit, Perm.runsView];
+    state.canRun = true;
+    state.runsADataset = true;
+    state.profiles = [MODEL_PROFILE, OPUS, HAIKU];
+    housekeeping.findings = [costly()];
+    await mount();
+
+    await review();
+    await userEvent.click(await screen.findByRole("menuitem", { name: "Compare on an eval" }));
+
+    expect(await screen.findByRole("dialog")).toHaveTextContent("version on p-opus then p-haiku");
+  });
+
+  it("says a dataset is needed to compare, and where to create one", async () => {
+    state.permissions = [Perm.agentsEdit, Perm.runsView];
+    state.canRun = true;
+    state.profiles = [MODEL_PROFILE, OPUS, HAIKU];
+    housekeeping.findings = [costly()];
+    await mount();
+
+    const notice = await screen.findByRole("note");
+    expect(notice).toHaveTextContent("this agent needs a dataset first");
+    expect(within(notice).getByRole("link", { name: "Create a dataset" })).toHaveAttribute(
+      "href",
+      "/datasets",
+    );
+    await review();
+    expect(screen.queryByRole("menuitem", { name: "Compare on an eval" })).toBeNull();
   });
 
   it("is not shown to somebody who cannot change the agent", async () => {

@@ -27071,7 +27071,8 @@
       "details": "Test yöntemi · ölçütler, maliyet ve ayrıntılar",
       "answers": "Yanıtları inceleyin",
       "answersHint": "Yanıtı ve değerlendirmesini görmek için bir soru açın."
-    }
+    },
+    "comparingModels": "Onu {models} üzerinde yan yana çalıştırır; her birinin kendi başarı oranı, maliyeti ve gecikmesi olur."
   },
   "knowledgeGaps": {
     "workspace": {
@@ -27812,7 +27813,9 @@
       "switchTo": "{model} modeline geç",
       "addAndSwitch": "{model} modelini ekle ve ona geç",
       "switched": "{model} taslakta ayarlandı. Yayına almak için yayımlayın.",
-      "askToAdd": "{model} henüz kuruluşunuza eklenmedi. Modelleri yöneten birinden eklemesini isteyin, ardından buradan ona geçin."
+      "askToAdd": "{model} henüz kuruluşunuza eklenmedi. Modelleri yöneten birinden eklemesini isteyin, ardından buradan ona geçin.",
+      "compare": "Bir eval ile karşılaştır",
+      "noDataset": "İki modeli bir eval ile karşılaştırmak için bu agent'ın önce bir dataset'e ihtiyacı var. <link>Dataset oluştur</link>."
     }
   },
   "accountActivity": {

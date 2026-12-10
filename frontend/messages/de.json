@@ -18676,7 +18676,8 @@
       "details": "Testverfahren · Kriterien, Kosten und Details",
       "answers": "Antworten prüfen",
       "answersHint": "Öffnen Sie eine Frage, um die Antwort und ihre Bewertung zu lesen."
-    }
+    },
+    "comparingModels": "Führt ihn auf {models} nebeneinander aus, jeweils mit eigener Bestehensquote, eigenen Kosten und eigener Latenz."
   },
   "authoring": {
     "strip": {
@@ -30359,7 +30360,9 @@
       "switchTo": "Zu {model} wechseln",
       "addAndSwitch": "{model} hinzufügen und dorthin wechseln",
       "switched": "{model} ist im Entwurf eingestellt. Veröffentliche ihn, damit er live geht.",
-      "askToAdd": "{model} ist in eurer Organisation noch nicht hinzugefügt. Bitte jemanden, der Modelle verwaltet, es hinzuzufügen, und wechsle dann hier dorthin."
+      "askToAdd": "{model} ist in eurer Organisation noch nicht hinzugefügt. Bitte jemanden, der Modelle verwaltet, es hinzuzufügen, und wechsle dann hier dorthin.",
+      "compare": "In einem Eval vergleichen",
+      "noDataset": "Um beide Modelle in einem Eval zu vergleichen, braucht dieser Agent zuerst ein Dataset. <link>Dataset erstellen</link>."
     }
   },
   "accountActivity": {

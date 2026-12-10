@@ -2041,6 +2041,8 @@ function AgentBuilderPage({ params }: PageProps) {
                       draftProfileId={spec.model_profile_id ?? null}
                       profiles={profiles}
                       canAddModel={can(Perm.connectionsManage)}
+                      canCompare={canViewRuns && couldStartEvals}
+                      hasDataset={runsADataset}
                       onSwitch={(model_profile_id) => update({ model_profile_id })}
                     />
                   )}

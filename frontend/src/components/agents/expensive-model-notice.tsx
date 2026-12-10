@@ -1,13 +1,17 @@
 "use client";
 
+import Link from "next/link";
+import { useState } from "react";
 import { Broom } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 
+import { StartEvalDialog } from "@/components/evals/start-eval-dialog";
 import { type FindingAction, FindingActions, FindingDetail } from "@/components/housekeeping";
 import { useModelProviders } from "@/hooks";
 import { useHousekeepingFindings } from "@/hooks/use-housekeeping-findings";
 import { getErrorMessage } from "@/lib/api-error";
+import { ROUTES } from "@/lib/constants";
 import type { HousekeepingFinding, HousekeepingResourceType } from "@/lib/housekeeping-api";
 import type { ModelProfile } from "@/types/providers";
 
@@ -20,6 +24,10 @@ interface ExpensiveModelNoticeProps {
   profiles: ModelProfile[];
   /** Whether the reader may add a model, which a model of the provider not added yet needs. */
   canAddModel: boolean;
+  /** Whether the reader may start an eval run of this agent. */
+  canCompare: boolean;
+  /** Whether a dataset the reader may run exists to compare on. */
+  hasDataset: boolean;
   /** Put a model in the draft, as picking it in the Model panel does. */
   onSwitch: (profileId: string) => void;
 }
@@ -31,21 +39,25 @@ function param(finding: HousekeepingFinding, key: string): string | null {
 
 /**
  * The suggestion that a rarely used agent runs on a costlier model than it needs, in
- * its Model panel. Switching puts the cheaper model in the draft; publishing it is
- * still the person's step. A model of the provider not added yet is added first, on
- * the served model's key, by somebody who may add models.
+ * its Model panel. Compare runs the served version on both models in one eval run;
+ * switching puts the cheaper model in the draft, and publishing it is still the
+ * person's step. A model of the provider not added yet is added first, on the served
+ * model's key, by somebody who may add models.
  */
 export function ExpensiveModelNotice({
   agentId,
   draftProfileId,
   profiles,
   canAddModel,
+  canCompare,
+  hasDataset,
   onSwitch,
 }: ExpensiveModelNoticeProps) {
   const t = useTranslations("housekeeping.modelSwitch");
   const tErrors = useTranslations("errors");
   const { createProfile } = useModelProviders({ silentCreate: true });
   const { findings } = useHousekeepingFindings(AGENT_TYPES);
+  const [comparing, setComparing] = useState(false);
   const finding = findings.find(
     (candidate) => candidate.resource_id === agentId && candidate.rule === "agent_expensive_model",
   );
@@ -54,11 +66,11 @@ export function ExpensiveModelNotice({
   const profileId = param(finding, "cheaper_profile_id");
   const toAdd = param(finding, "cheaper_model");
   const provider = param(finding, "cheaper_provider");
-  const drafted = profiles.find((profile) => profile.id === draftProfileId);
-  const switched =
-    drafted !== undefined &&
-    (drafted.id === profileId || (drafted.model === toAdd && drafted.provider === provider));
-  const known = profiles.some((profile) => profile.id === profileId);
+  const cheaper = profiles.find(
+    (profile) =>
+      profile.id === profileId || (profile.model === toAdd && profile.provider === provider),
+  );
+  const switched = cheaper !== undefined && cheaper.id === draftProfileId;
   // The served model's key is the one the rule offered the model on.
   const served = profiles.find((profile) => profile.label === param(finding, "profile"));
   const keyed = served?.secret_id ? served : undefined;
@@ -81,21 +93,24 @@ export function ExpensiveModelNotice({
   }
 
   const actions: FindingAction[] = [];
-  if (!switched && profileId !== null && known) {
+  if (canCompare && hasDataset && served !== undefined && cheaper !== undefined) {
+    actions.push({ key: "compare", label: t("compare"), onSelect: () => setComparing(true) });
+  }
+  if (!switched && cheaper !== undefined) {
     actions.push({
       key: "switch",
       label: t("switchTo", { model: name }),
-      onSelect: () => onSwitch(profileId),
+      onSelect: () => onSwitch(cheaper.id),
     });
   }
-  if (!switched && toAdd !== null && keyed !== undefined && canAddModel) {
+  if (cheaper === undefined && toAdd !== null && keyed !== undefined && canAddModel) {
     actions.push({
       key: "add",
       label: t("addAndSwitch", { model: name }),
       onSelect: () => void addAndSwitch(keyed, toAdd),
     });
   }
-  const askToAdd = !switched && toAdd !== null && !canAddModel;
+  const askToAdd = cheaper === undefined && toAdd !== null && !canAddModel;
 
   return (
     <div
@@ -108,11 +123,33 @@ export function ExpensiveModelNotice({
           <FindingDetail finding={finding} wide />
           {switched && <p className="font-medium">{t("switched", { model: name })}</p>}
           {askToAdd && <p className="text-muted-foreground">{t("askToAdd", { model: name })}</p>}
+          {canCompare && !hasDataset && (
+            <p className="text-muted-foreground">
+              {t.rich("noDataset", {
+                link: (chunks) => (
+                  <Link href={ROUTES.DATASETS} className="underline">
+                    {chunks}
+                  </Link>
+                ),
+              })}
+            </p>
+          )}
         </div>
       </div>
       <div className="flex justify-end">
         <FindingActions finding={finding} actions={actions} />
       </div>
+      {comparing && served !== undefined && cheaper !== undefined && (
+        <StartEvalDialog
+          agentId={agentId}
+          target="version"
+          models={[
+            { id: served.id, label: served.label },
+            { id: cheaper.id, label: cheaper.label },
+          ]}
+          onOpenChange={setComparing}
+        />
+      )}
     </div>
   );
 }

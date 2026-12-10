@@ -19076,7 +19076,8 @@
       "details": "How this was tested · criteria, cost and run details",
       "answers": "Review the answers",
       "answersHint": "Open a question to read the response and see why it passed or needs attention."
-    }
+    },
+    "comparingModels": "Runs it on {models} side by side, each with its own pass rate, cost and latency."
   },
   "authoring": {
     "strip": {
@@ -30973,7 +30974,9 @@
       "switchTo": "Switch to {model}",
       "addAndSwitch": "Add {model} and switch to it",
       "switched": "{model} is set in the draft. Publish to make it live.",
-      "askToAdd": "{model} is not added to your organization yet. Ask someone who manages models to add it, then switch to it here."
+      "askToAdd": "{model} is not added to your organization yet. Ask someone who manages models to add it, then switch to it here.",
+      "compare": "Compare on an eval",
+      "noDataset": "To compare the two models on an eval, this agent needs a dataset first. <link>Create a dataset</link>."
     }
   },
   "accountActivity": {

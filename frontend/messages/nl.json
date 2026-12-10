@@ -18960,7 +18960,8 @@
       "details": "Hoe dit werd getest · criteria, kosten en rundetails",
       "answers": "De antwoorden reviewen",
       "answersHint": "Open een vraag om het antwoord te lezen en te zien waarom het slaagde of aandacht vraagt."
-    }
+    },
+    "comparingModels": "Draait het naast elkaar op {models}, elk met een eigen slagingspercentage, kosten en latentie."
   },
   "authoring": {
     "strip": {
@@ -30857,7 +30858,9 @@
       "switchTo": "Overschakelen naar {model}",
       "addAndSwitch": "{model} toevoegen en ernaar overschakelen",
       "switched": "{model} staat in het concept. Publiceer om het live te zetten.",
-      "askToAdd": "{model} is nog niet aan je organisatie toegevoegd. Vraag iemand die modellen beheert om het toe te voegen en schakel er dan hier naar over."
+      "askToAdd": "{model} is nog niet aan je organisatie toegevoegd. Vraag iemand die modellen beheert om het toe te voegen en schakel er dan hier naar over.",
+      "compare": "Vergelijken in een eval",
+      "noDataset": "Om beide modellen in een eval te vergelijken, heeft deze agent eerst een dataset nodig. <link>Een dataset maken</link>."
     }
   },
   "accountActivity": {

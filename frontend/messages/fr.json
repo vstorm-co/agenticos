@@ -17554,7 +17554,8 @@
       "details": "Comment cela a été testé · critères, coût et détails du run",
       "answers": "Examiner les réponses",
       "answersHint": "Ouvrez une question pour lire la réponse et voir pourquoi elle a réussi ou demande votre attention."
-    }
+    },
+    "comparingModels": "L’exécute sur {models} côte à côte, chacun avec son propre taux de réussite, son coût et sa latence."
   },
   "authoring": {
     "strip": {
@@ -29080,7 +29081,9 @@
       "switchTo": "Passer à {model}",
       "addAndSwitch": "Ajouter {model} et passer à ce modèle",
       "switched": "{model} est défini dans le brouillon. Publiez pour le mettre en service.",
-      "askToAdd": "{model} n’est pas encore ajouté à votre organisation. Demandez à une personne qui gère les modèles de l’ajouter, puis passez-y ici."
+      "askToAdd": "{model} n’est pas encore ajouté à votre organisation. Demandez à une personne qui gère les modèles de l’ajouter, puis passez-y ici.",
+      "compare": "Comparer dans un eval",
+      "noDataset": "Pour comparer les deux modèles dans un eval, cet agent a d’abord besoin d’un dataset. <link>Créer un dataset</link>."
     }
   },
   "accountActivity": {

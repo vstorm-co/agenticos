@@ -18843,7 +18843,8 @@
       "details": "Jak przeprowadzono test · kryteria, koszt i szczegóły",
       "answers": "Sprawdź odpowiedzi",
       "answersHint": "Otwórz pytanie, aby przeczytać odpowiedź i dowiedzieć się, dlaczego jest poprawna lub wymaga uwagi."
-    }
+    },
+    "comparingModels": "Uruchamia go na {models} obok siebie, każdy z własnym odsetkiem zaliczonych, kosztem i opóźnieniem."
   },
   "authoring": {
     "strip": {
@@ -30740,7 +30741,9 @@
       "switchTo": "Przełącz na {model}",
       "addAndSwitch": "Dodaj {model} i przełącz na niego",
       "switched": "{model} jest ustawiony w szkicu. Opublikuj, żeby zaczął działać.",
-      "askToAdd": "{model} nie jest jeszcze dodany do organizacji. Poproś osobę zarządzającą modelami, żeby go dodała, a potem przełącz na niego tutaj."
+      "askToAdd": "{model} nie jest jeszcze dodany do organizacji. Poproś osobę zarządzającą modelami, żeby go dodała, a potem przełącz na niego tutaj.",
+      "compare": "Porównaj w ewaluacji",
+      "noDataset": "Żeby porównać oba modele w ewaluacji, ten agent potrzebuje najpierw datasetu. <link>Utwórz dataset</link>."
     }
   },
   "accountActivity": {

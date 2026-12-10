@@ -19037,7 +19037,8 @@
       "details": "Cách kiểm thử · tiêu chí, chi phí và chi tiết run",
       "answers": "Xem lại câu trả lời",
       "answersHint": "Mở câu hỏi để đọc phản hồi và xem vì sao đạt hoặc cần xem xét."
-    }
+    },
+    "comparingModels": "Chạy nó trên {models} song song, mỗi mô hình có tỷ lệ đạt, chi phí và độ trễ riêng."
   },
   "authoring": {
     "strip": {
@@ -30973,7 +30974,9 @@
       "switchTo": "Chuyển sang {model}",
       "addAndSwitch": "Thêm {model} và chuyển sang mô hình đó",
       "switched": "{model} đã được đặt trong bản nháp. Hãy xuất bản để áp dụng.",
-      "askToAdd": "{model} chưa được thêm vào tổ chức của bạn. Hãy nhờ người quản lý mô hình thêm nó, sau đó chuyển sang nó tại đây."
+      "askToAdd": "{model} chưa được thêm vào tổ chức của bạn. Hãy nhờ người quản lý mô hình thêm nó, sau đó chuyển sang nó tại đây.",
+      "compare": "So sánh bằng một eval",
+      "noDataset": "Để so sánh hai mô hình bằng một eval, agent này cần có dataset trước. <link>Tạo dataset</link>."
     }
   },
   "accountActivity": {
