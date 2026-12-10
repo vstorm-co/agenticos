@@ -1,5 +1,5 @@
 ---
-source_sha: "981f50d54085"
+source_sha: "b92559603752"
 ---
 
 # Governance { #governance }
@@ -3244,7 +3244,9 @@ auf.
 Eine Nutzung nach
 der Warnung, **Behalten** für den Schlüssel, das Abschalten der Regel oder eine
 längere Grenze, die den Widerruf mehr als eine Woche hinausschiebt, zieht die
-Warnung zurück, und eine spätere beginnt die Woche von vorn. Ein Schlüssel, mit
+Warnung zurück, und eine spätere beginnt die Woche von vorn. Wer den Schlüssel
+ausgestellt hat, erfährt dann, dass der Widerruf nicht kommt und warum, und die
+Warnung wird als erledigt markiert, wie nach einem Widerruf. Ein Schlüssel, mit
 dem wartende oder laufende Arbeit handelt, bleibt unberührt, bis diese Arbeit
 endet. Der
 Widerruf wird als `api_key.revoked` ohne Akteur aufgezeichnet, mit dem Namen
@@ -3347,7 +3349,9 @@ noch besteht. Pausiert wird eine Routine; bei einer Datenbank jede aktive Quelle
 mit Zeitplan. Nichts wird archiviert oder gelöscht, und keine andere Einstellung
 ändert sich. Die Zeile sagt dann **Vom Aufräumen pausiert** und an welchem Tag,
 und das Audit-Log zeichnet `housekeeping.policy_paused` mit der Regel, den Tagen
-ohne Nutzung, der Schwelle und den pausierten Quellen auf.
+ohne Nutzung, der Schwelle und den pausierten Quellen auf. Wer gewarnt wurde,
+erfährt, dass pausiert wurde, oder dass die Pause abgesagt ist und warum, und die
+Warnung wird als erledigt markiert.
 
 Von Hand fortsetzen
 beginnt die Zählung neu: Eine neue Warnung kommt erst nach einer vollen Schwelle.

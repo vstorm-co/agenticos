@@ -12265,7 +12265,11 @@
       "routineMovedWithAgent": "{moved, select, restored {{actor} a restauré l’agent {agent} ; {routine} est revenue en pause.} other {{actor} a archivé l’agent {agent} ; {routine} a été archivée avec lui.}}",
       "routineAccessExpanded": "{named, select, yes {{routine}} other {Votre routine}} fait confiance à son agent et accède désormais aussi à : {sources}",
       "apiKeyRevocationWarning": "Votre clé API « {key} » n’a pas été utilisée depuis {days, plural, one {# jour} other {# jours}} et sera révoquée le {date}. Une clé révoquée ne peut pas être restaurée. Conserver l'empêche ; Me le rappeler plus tard, non.",
-      "apiKeyRevoked": "Votre clé API « {key} » a été révoquée après {days, plural, one {# jour} other {# jours}} sans utilisation."
+      "apiKeyRevoked": "Votre clé API « {key} » a été révoquée après {days, plural, one {# jour} other {# jours}} sans utilisation.",
+      "resolved": "Résolu : {text}",
+      "housekeepingPauseDone": "{kind, select, routine {Le rangement a mis en pause la routine « {name} », comme annoncé. Reprenez-la si elle est encore utile.} other {Le rangement a mis en pause les synchronisations planifiées de « {name} », comme annoncé. Reprenez-les si elles sont encore utiles.}}",
+      "housekeepingPauseCalledOff": "{kind, select, routine {Le rangement ne mettra plus en pause la routine « {name} » : {reason, select, kept {quelqu'un l'a conservée} paused {elle a été mise en pause à la main} policy_off {la mise en pause automatique a été désactivée} used {ses résultats ont été relus} gone {elle a été archivée ou supprimée} other {la suggestion ne s'applique plus}}.} other {Le rangement ne mettra plus en pause les synchronisations planifiées de « {name} » : {reason, select, kept {quelqu'un l'a conservée} paused {elles ont été mises en pause à la main} policy_off {la mise en pause automatique a été désactivée} used {elle a de nouveau été interrogée} gone {elle a été archivée ou supprimée} other {la suggestion ne s'applique plus}}.}}",
+      "apiKeyRevocationCalledOff": "Votre clé API « {key} » ne sera plus révoquée : {reason, select, kept {quelqu'un l'a conservée} used {elle a de nouveau été utilisée} policy_off {la révocation automatique a été désactivée} other {sa révocation a été repoussée de plus d'une semaine}}."
     },
     "needsAttention": "Requiert votre attention",
     "repeated": "Répété {count} fois"

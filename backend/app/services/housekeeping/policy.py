@@ -133,6 +133,13 @@ class AutoPause:
                 await housekeeping_repo.update_planned_action(
                     self.db, action=action, update_data={"closed_at": now, "closed_reason": reason}
                 )
+                if action.done_at is None:
+                    await NotificationService(self.db).housekeeping_pause_settled(
+                        action.id,
+                        organization_id=organization_id,
+                        outcome="called_off",
+                        reason=reason,
+                    )
                 closed += 1
                 continue
             planned.add(key)
@@ -239,6 +246,9 @@ class AutoPause:
             self.db,
             action=action,
             update_data={"done_at": done_at, "params": {**action.params, "sources": source_ids}},
+        )
+        await NotificationService(self.db).housekeeping_pause_settled(
+            action.id, organization_id=self.organization_id, outcome="done"
         )
         await record_audit(
             self.db,
@@ -351,6 +361,9 @@ async def call_off_kept(
         await housekeeping_repo.update_planned_action(
             db, action=action, update_data={"closed_at": now, "closed_reason": "kept"}
         )
+        await NotificationService(db).housekeeping_pause_settled(
+            action.id, organization_id=organization_id, outcome="called_off", reason="kept"
+        )
 
 
 async def call_off_paused(
@@ -387,6 +400,9 @@ async def call_off_paused(
     for action in actions:
         await housekeeping_repo.update_planned_action(
             db, action=action, update_data={"closed_at": now, "closed_reason": "paused"}
+        )
+        await NotificationService(db).housekeeping_pause_settled(
+            action.id, organization_id=organization_id, outcome="called_off", reason="paused"
         )
 
 
@@ -442,6 +458,9 @@ async def call_off_disallowed(
     ]:
         await housekeeping_repo.update_planned_action(
             db, action=action, update_data={"closed_at": now, "closed_reason": "policy_off"}
+        )
+        await NotificationService(db).housekeeping_pause_settled(
+            action.id, organization_id=organization_id, outcome="called_off", reason="policy_off"
         )
 
 

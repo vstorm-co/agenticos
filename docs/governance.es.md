@@ -1,5 +1,5 @@
 ---
-source_sha: "981f50d54085"
+source_sha: "b92559603752"
 ---
 
 # Governance { #governance }
@@ -3065,7 +3065,9 @@ no detiene la revocación.
 Un uso después del aviso,
 **Conservar** en la clave, desactivar la política o un límite más largo que
 aleja la revocación más de una semana retira el aviso, y uno posterior empieza
-la semana de nuevo. Una clave con la que actúa trabajo en cola o en curso queda
+la semana de nuevo. Quien emitió la clave recibe entonces un aviso de que la
+revocación no ocurrirá y por qué, y la advertencia queda marcada como resuelta,
+como tras revocar la clave. Una clave con la que actúa trabajo en cola o en curso queda
 intacta hasta que ese trabajo termina. La revocación se registra como
 `api_key.revoked` sin actor, con el nombre de la política y los días en sus
 detalles; un cambio en la política registra sus valores en
@@ -3161,7 +3163,8 @@ Se pausa la rutina; en una base, cada fuente activa con horario. No se archiva
 ni se borra nada, y ningún otro ajuste cambia. La fila dice entonces **Pausada
 por la limpieza** y qué día, y el registro de auditoría anota
 `housekeeping.policy_paused` con la regla, los días sin uso, el umbral y las
-fuentes pausadas.
+fuentes pausadas. Quien recibió la advertencia sabe cuándo se pausa, o que la
+pausa se canceló y por qué, y la advertencia queda marcada como resuelta.
 
 Reanudarlo a mano reinicia la cuenta: no llega un aviso nuevo
 hasta que pasa un umbral completo. Un recurso que alguien pausó a mano antes de

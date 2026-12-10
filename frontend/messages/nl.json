@@ -12844,7 +12844,11 @@
       "routineMovedWithAgent": "{moved, select, restored {{actor} heeft de agent {agent} hersteld; {routine} is terug, gepauzeerd.} other {{actor} heeft de agent {agent} gearchiveerd; {routine} is mee gearchiveerd.}}",
       "routineAccessExpanded": "{named, select, yes {{routine}} other {Je routine}} vertrouwt haar agent en bereikt nu ook: {sources}",
       "apiKeyRevocationWarning": "Je API-sleutel ‘{key}’ is {days, plural, one {# dag} other {# dagen}} niet gebruikt en wordt op {date} ingetrokken. Een ingetrokken sleutel kan niet worden hersteld. Behouden voorkomt dit; Herinner me later niet.",
-      "apiKeyRevoked": "Je API-sleutel ‘{key}’ is ingetrokken na {days, plural, one {# dag} other {# dagen}} zonder gebruik."
+      "apiKeyRevoked": "Je API-sleutel ‘{key}’ is ingetrokken na {days, plural, one {# dag} other {# dagen}} zonder gebruik.",
+      "resolved": "Afgehandeld: {text}",
+      "housekeepingPauseDone": "{kind, select, routine {Opruimen heeft de routine ‘{name}’ gepauzeerd, zoals aangekondigd. Hervat hem als hij nog nodig is.} other {Opruimen heeft de geplande synchronisaties van ‘{name}’ gepauzeerd, zoals aangekondigd. Hervat ze als ze nog nodig zijn.}}",
+      "housekeepingPauseCalledOff": "{kind, select, routine {Opruimen pauzeert de routine ‘{name}’ niet meer: {reason, select, kept {iemand heeft hem behouden} paused {hij is met de hand gepauzeerd} policy_off {automatisch pauzeren is uitgezet} used {de uitvoer is weer gelezen} gone {hij is gearchiveerd of verwijderd} other {de suggestie geldt niet meer}}.} other {Opruimen pauzeert de geplande synchronisaties van ‘{name}’ niet meer: {reason, select, kept {iemand heeft hem behouden} paused {ze zijn met de hand gepauzeerd} policy_off {automatisch pauzeren is uitgezet} used {hij is weer doorzocht} gone {hij is gearchiveerd of verwijderd} other {de suggestie geldt niet meer}}.}}",
+      "apiKeyRevocationCalledOff": "Je API-sleutel ‘{key}’ wordt niet meer ingetrokken: {reason, select, kept {iemand heeft hem behouden} used {hij is weer gebruikt} policy_off {automatisch intrekken is uitgezet} other {het intrekken is meer dan een week opgeschoven}}."
     },
     "needsAttention": "Vraagt aandacht",
     "repeated": "{count} keer herhaald"

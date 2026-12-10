@@ -12960,7 +12960,11 @@
       "routineMovedWithAgent": "{moved, select, restored {{actor} restored the agent {agent}; {routine} is back, paused.} other {{actor} archived the agent {agent}; {routine} was archived with it.}}",
       "routineAccessExpanded": "{named, select, yes {{routine}} other {Your routine}} trusts its agent and now also reaches: {sources}",
       "apiKeyRevocationWarning": "Your API key “{key}” has not been used for {days, plural, one {# day} other {# days}} and will be revoked on {date}. A revoked key cannot be restored. Keep it to stop this; Remind me later doesn't.",
-      "apiKeyRevoked": "Your API key “{key}” was revoked after {days, plural, one {# day} other {# days}} unused."
+      "apiKeyRevoked": "Your API key “{key}” was revoked after {days, plural, one {# day} other {# days}} unused.",
+      "resolved": "Resolved: {text}",
+      "housekeepingPauseDone": "{kind, select, routine {Housekeeping paused the routine “{name}”, as it warned. Resume it if it is still needed.} other {Housekeeping paused the scheduled syncs of “{name}”, as it warned. Resume them if they are still needed.}}",
+      "housekeepingPauseCalledOff": "{kind, select, routine {Housekeeping will no longer pause the routine “{name}”: {reason, select, kept {somebody kept it} paused {it was paused by hand} policy_off {automatic pausing was switched off} used {its output was read again} gone {it was archived or deleted} other {its suggestion no longer applies}}.} other {Housekeeping will no longer pause the scheduled syncs of “{name}”: {reason, select, kept {somebody kept it} paused {they were paused by hand} policy_off {automatic pausing was switched off} used {it was searched again} gone {it was archived or deleted} other {its suggestion no longer applies}}.}}",
+      "apiKeyRevocationCalledOff": "Your API key “{key}” will no longer be revoked: {reason, select, kept {somebody kept it} used {it was used again} policy_off {automatic revocation was switched off} other {its revocation moved more than a week away}}."
     },
     "needsAttention": "Needs attention",
     "repeated": "Repeated {count} times"

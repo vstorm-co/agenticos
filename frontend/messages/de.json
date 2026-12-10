@@ -12572,7 +12572,11 @@
       "routineMovedWithAgent": "{moved, select, restored {{actor} hat den Agent {agent} wiederhergestellt; {routine} ist zurück, pausiert.} other {{actor} hat den Agent {agent} archiviert; {routine} wurde mit archiviert.}}",
       "routineAccessExpanded": "{named, select, yes {{routine}} other {Ihre Routine}} vertraut ihrem Agenten und erreicht jetzt auch: {sources}",
       "apiKeyRevocationWarning": "Ihr API-Schlüssel „{key}“ wurde seit {days, plural, one {# Tag} other {# Tagen}} nicht verwendet und wird am {date} widerrufen. Ein widerrufener Schlüssel kann nicht wiederhergestellt werden. Behalten verhindert das; Später erinnern nicht.",
-      "apiKeyRevoked": "Ihr API-Schlüssel „{key}“ wurde nach {days, plural, one {# Tag} other {# Tagen}} ohne Nutzung widerrufen."
+      "apiKeyRevoked": "Ihr API-Schlüssel „{key}“ wurde nach {days, plural, one {# Tag} other {# Tagen}} ohne Nutzung widerrufen.",
+      "resolved": "Erledigt: {text}",
+      "housekeepingPauseDone": "{kind, select, routine {Das Aufräumen hat die Routine „{name}“ pausiert, wie angekündigt. Setze sie fort, wenn sie noch gebraucht wird.} other {Das Aufräumen hat die geplanten Synchronisierungen von „{name}“ pausiert, wie angekündigt. Setze sie fort, wenn sie noch gebraucht werden.}}",
+      "housekeepingPauseCalledOff": "{kind, select, routine {Das Aufräumen pausiert die Routine „{name}“ nicht mehr: {reason, select, kept {jemand hat sie behalten} paused {sie wurde von Hand pausiert} policy_off {das automatische Pausieren wurde ausgeschaltet} used {ihre Ergebnisse wurden wieder gelesen} gone {sie wurde archiviert oder gelöscht} other {der Vorschlag gilt nicht mehr}}.} other {Das Aufräumen pausiert die geplanten Synchronisierungen von „{name}“ nicht mehr: {reason, select, kept {jemand hat sie behalten} paused {sie wurden von Hand pausiert} policy_off {das automatische Pausieren wurde ausgeschaltet} used {sie wurde wieder durchsucht} gone {sie wurde archiviert oder gelöscht} other {der Vorschlag gilt nicht mehr}}.}}",
+      "apiKeyRevocationCalledOff": "Ihr API-Schlüssel „{key}“ wird nicht mehr widerrufen: {reason, select, kept {jemand hat ihn behalten} used {er wurde wieder verwendet} policy_off {das automatische Widerrufen wurde ausgeschaltet} other {sein Widerruf rückte mehr als eine Woche nach hinten}}."
     },
     "needsAttention": "Aufmerksamkeit erforderlich",
     "repeated": "{count} Mal wiederholt"

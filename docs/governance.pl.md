@@ -1,5 +1,5 @@
 ---
-source_sha: "981f50d54085"
+source_sha: "b92559603752"
 ---
 
 # Governance { #governance }
@@ -3033,6 +3033,8 @@ można przywrócić, a **Przypomnij później** nie zatrzymuje unieważnienia.
 Użycie po ostrzeżeniu, **Zachowaj** na
 kluczu, wyłączenie zasady albo dłuższy limit, który odsuwa unieważnienie o
 więcej niż tydzień, wycofuje ostrzeżenie, a kolejne zaczyna tydzień od nowa.
+Wydawca klucza dostaje wtedy informację, że unieważnienia nie będzie i dlaczego,
+a ostrzeżenie zostaje oznaczone jako rozwiązane, tak jak po unieważnieniu klucza.
 Klucz, którym działa praca w kolejce albo w toku, zostaje nietknięty, dopóki
 ta praca się nie skończy. Unieważnienie zapisuje `api_key.revoked` bez wykonawcy, z nazwą
 zasady i liczbą dni w szczegółach; zmiana zasady zapisuje jej wartości w
@@ -3129,7 +3131,9 @@ obowiązuje. Wstrzymywana jest rutyna; w bazie - każde aktywne źródło z
 harmonogramem. Nic nie zostaje zarchiwizowane ani usunięte i żadne inne
 ustawienie się nie zmienia. Wiersz podaje potem **Wstrzymane przez porządki** i
 dzień, a dziennik audytu zapisuje `housekeeping.policy_paused` z regułą, liczbą
-dni bez użycia, progiem i wstrzymanymi źródłami.
+dni bez użycia, progiem i wstrzymanymi źródłami. Kto dostał ostrzeżenie, dowiaduje
+się, że wstrzymanie nastąpiło albo że je odwołano i dlaczego, a ostrzeżenie zostaje
+oznaczone jako rozwiązane.
 
 Ręczne wznowienie zaczyna
 liczenie od nowa: nowe ostrzeżenie przychodzi dopiero po pełnym progu. Zasób

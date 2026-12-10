@@ -40,6 +40,17 @@ def revocation(
     return warned_at, _due(key.last_used_at or key.created_at, warned_at, days=days)
 
 
+def _withdrawn(key: ApiKey, warned_at: datetime, kept: Collection[UUID], enabled: bool) -> str:
+    """Why a key's warning no longer ends in its revocation."""
+    if not enabled:
+        return "policy_off"
+    if key.id in kept:
+        return "kept"
+    if key.last_used_at is not None and key.last_used_at > warned_at:
+        return "used"
+    return "later"
+
+
 def _due(unused_since: datetime, warned_at: datetime, *, days: int) -> datetime:
     return max(unused_since + timedelta(days=days), warned_at + WARNING)
 
@@ -118,6 +129,11 @@ class ApiKeyRevocationPolicy:
             ):
                 key = await api_key_repo.update(
                     self.db, key=key, update_data={"auto_revoke_warned_at": None}
+                )
+                await notices.api_key_revocation_called_off(
+                    key,
+                    warned_at=warned_at,
+                    reason=_withdrawn(key, warned_at, kept, policy.enabled),
                 )
                 warned_at = None
             if not applies:

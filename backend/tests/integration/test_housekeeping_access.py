@@ -127,6 +127,10 @@ def _wordings(notices: list[dict[str, object]]) -> list[str]:
     return sorted(str(notice.get("wording")) for notice in notices)
 
 
+def _worded(notices: list[dict[str, object]], wording: str) -> list[dict[str, object]]:
+    return [notice for notice in notices if notice.get("wording") == wording]
+
+
 async def _oauth_key(tenant: Tenant) -> ApiKey:
     client_id = f"c-{uuid.uuid4().hex[:8]}"
     tenant.db.add(OAuthClient(client_id=client_id, info={}))
@@ -389,10 +393,10 @@ class TestRevocationPolicy:
         await db.refresh(too_soon)
         assert key.revoked_at is not None
         assert too_soon.revoked_at is None
-        assert _wordings(await _notices(db, key)) == [
-            "api_key_revocation_warning",
-            "api_key_revoked",
-        ]
+        notices = await _notices(db, key)
+        assert _wordings(notices) == ["api_key_revocation_warning", "api_key_revoked"]
+        [warning] = _worded(notices, "api_key_revocation_warning")
+        assert warning["resolved"] == "done"
         audit = await db.scalar(
             select(AppAdminAuditLog).where(
                 AppAdminAuditLog.action == "api_key.revoked",
@@ -452,6 +456,8 @@ class TestRevocationPolicy:
         await db.refresh(key)
         assert (moved.warned, moved.revoked) == (0, 0)
         assert key.auto_revoke_warned_at is None
+        [withdrawn] = _worded(await _notices(db, key), "api_key_revocation_called_off")
+        assert withdrawn["reason"] == "later"
 
         again = await policy.apply(tenant.org.id, now=NOW + timedelta(days=273))
         assert (again.warned, again.revoked) == (1, 0)
@@ -495,6 +501,11 @@ class TestRevocationPolicy:
         await db.refresh(key)
         assert key.revoked_at is None
         assert key.auto_revoke_warned_at is None
+        notices = await _notices(db, key)
+        [withdrawn] = _worded(notices, "api_key_revocation_called_off")
+        assert withdrawn["reason"] == "used"
+        [warning] = _worded(notices, "api_key_revocation_warning")
+        assert warning["resolved"] == "called_off"
 
     async def test_a_keep_or_switching_the_policy_off_withdraws_the_warning(
         self, db: AsyncSession, tenant: Tenant
@@ -522,6 +533,24 @@ class TestRevocationPolicy:
         assert kept.revoked_at is None
         assert kept.auto_revoke_warned_at is None
         assert other.revoked_at is not None
+        [withdrawn] = _worded(await _notices(db, kept), "api_key_revocation_called_off")
+        assert withdrawn["reason"] == "kept"
+
+    async def test_switching_the_policy_off_tells_the_warned_owner_and_no_one_else(
+        self, db: AsyncSession, tenant: Tenant
+    ) -> None:
+        await _policy(tenant, days=90)
+        warned = await _key(tenant, used_days=85)
+        quiet = await _key(tenant, used_days=85, auto_revoke_warned_at=_days_ago(1))
+        policy = ApiKeyRevocationPolicy(db)
+        await policy.apply(tenant.org.id, now=NOW)
+
+        await _policy(tenant, enabled=False)
+        await policy.apply(tenant.org.id, now=NOW + timedelta(days=1))
+
+        [withdrawn] = _worded(await _notices(db, warned), "api_key_revocation_called_off")
+        assert withdrawn["reason"] == "policy_off"
+        assert _worded(await _notices(db, quiet), "api_key_revocation_called_off") == []
 
     async def test_platform_and_oauth_keys_are_never_revoked(
         self, db: AsyncSession, tenant: Tenant

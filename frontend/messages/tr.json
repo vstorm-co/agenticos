@@ -617,7 +617,11 @@
       "routineMovedWithAgent": "{moved, select, restored {{actor}, {agent} agent’ını geri yükledi; {routine} duraklatılmış olarak geri döndü.} other {{actor}, {agent} agent’ını arşivledi; {routine} de onunla birlikte arşivlendi.}}",
       "routineAccessExpanded": "{named, select, yes {{routine}} other {Rutininiz}} agent'ına güveniyor ve artık şunlara da erişiyor: {sources}",
       "apiKeyRevocationWarning": "“{key}” API anahtarınız {days, plural, other {# gündür}} kullanılmadı ve {date} tarihinde iptal edilecek. İptal edilen bir anahtar geri yüklenemez. Bunu durdurmak için Sakla'yı kullanın; Daha sonra hatırlat durdurmaz.",
-      "apiKeyRevoked": "“{key}” API anahtarınız {days, plural, other {# gün}} kullanılmadığı için iptal edildi."
+      "apiKeyRevoked": "“{key}” API anahtarınız {days, plural, other {# gün}} kullanılmadığı için iptal edildi.",
+      "resolved": "Çözüldü: {text}",
+      "housekeepingPauseDone": "{kind, select, routine {Temizlik, uyardığı gibi “{name}” rutinini duraklattı. Hâlâ gerekiyorsa sürdürün.} other {Temizlik, uyardığı gibi “{name}” için zamanlanmış eşitlemeleri duraklattı. Hâlâ gerekiyorsa sürdürün.}}",
+      "housekeepingPauseCalledOff": "{kind, select, routine {Temizlik artık “{name}” rutinini duraklatmayacak: {reason, select, kept {biri onu sakladı} paused {elle duraklatıldı} policy_off {otomatik duraklatma kapatıldı} used {çıktısı yeniden okundu} gone {arşivlendi veya silindi} other {öneri artık geçerli değil}}.} other {Temizlik artık “{name}” için zamanlanmış eşitlemeleri duraklatmayacak: {reason, select, kept {biri onu sakladı} paused {elle duraklatıldılar} policy_off {otomatik duraklatma kapatıldı} used {yeniden arama yapıldı} gone {arşivlendi veya silindi} other {öneri artık geçerli değil}}.}}",
+      "apiKeyRevocationCalledOff": "“{key}” API anahtarınız artık iptal edilmeyecek: {reason, select, kept {biri onu sakladı} used {yeniden kullanıldı} policy_off {otomatik iptal kapatıldı} other {iptali bir haftadan daha ileriye kaydı}}."
     },
     "repeated": "{count} kez tekrarlandı"
   },

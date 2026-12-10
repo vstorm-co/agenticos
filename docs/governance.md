@@ -2873,7 +2873,9 @@ revocation.
 
 A use after the warning, a **Keep** on the key, switching the policy off, or a
 longer limit that puts the revocation more than a week away withdraws the
-warning, and a later one starts the week again. A key that queued or running
+warning, and a later one starts the week again. Its issuer is then told the
+revocation will not happen and why, and the warning is marked resolved, as it is
+once the key is revoked. A key that queued or running
 work acts with is left alone until that work ends. The revocation is recorded
 as `api_key.revoked` with no actor and the policy's name and days in its
 details; a change to the policy records its values in
@@ -2964,7 +2966,8 @@ stands. A routine is paused; for a base, each active source with a schedule is.
 Nothing is archived or deleted, and no other setting changes. The row then says
 **Paused by housekeeping** and on which day, and the audit log records
 `housekeeping.policy_paused` with the rule, the days unused, the threshold and
-the sources paused.
+the sources paused. Whoever was warned is told when the pause is made, or that it
+was called off and why, and the warning is marked resolved.
 
 Resuming it by hand starts the count again: no new warning comes until a full
 threshold has passed. A resource somebody paused by hand before the day is not

@@ -12921,7 +12921,11 @@
       "routineMovedWithAgent": "{moved, select, restored {{actor} đã khôi phục agent {agent}; {routine} đã trở lại, ở trạng thái tạm dừng.} other {{actor} đã lưu trữ agent {agent}; {routine} cũng được lưu trữ theo.}}",
       "routineAccessExpanded": "{named, select, yes {{routine}} other {Routine của bạn}} tin cậy agent của nó và giờ còn truy cập: {sources}",
       "apiKeyRevocationWarning": "Khóa API “{key}” của bạn không được dùng trong {days, plural, other {# ngày}} và sẽ bị thu hồi vào {date}. Khóa đã thu hồi không thể khôi phục. Chọn Giữ lại để ngăn việc này; Nhắc tôi sau thì không.",
-      "apiKeyRevoked": "Khóa API “{key}” của bạn đã bị thu hồi sau {days, plural, other {# ngày}} không dùng."
+      "apiKeyRevoked": "Khóa API “{key}” của bạn đã bị thu hồi sau {days, plural, other {# ngày}} không dùng.",
+      "resolved": "Đã xử lý: {text}",
+      "housekeepingPauseDone": "{kind, select, routine {Dọn dẹp đã tạm dừng tác vụ định kỳ “{name}” như đã báo trước. Hãy tiếp tục nếu bạn vẫn cần nó.} other {Dọn dẹp đã tạm dừng các lần đồng bộ theo lịch của “{name}” như đã báo trước. Hãy tiếp tục nếu bạn vẫn cần chúng.}}",
+      "housekeepingPauseCalledOff": "{kind, select, routine {Dọn dẹp sẽ không tạm dừng tác vụ định kỳ “{name}” nữa: {reason, select, kept {ai đó đã giữ lại nó} paused {nó đã được tạm dừng thủ công} policy_off {tự động tạm dừng đã bị tắt} used {kết quả của nó đã được đọc lại} gone {nó đã được lưu trữ hoặc xóa} other {gợi ý không còn áp dụng}}.} other {Dọn dẹp sẽ không tạm dừng các lần đồng bộ theo lịch của “{name}” nữa: {reason, select, kept {ai đó đã giữ lại nó} paused {chúng đã được tạm dừng thủ công} policy_off {tự động tạm dừng đã bị tắt} used {nó đã được tìm kiếm lại} gone {nó đã được lưu trữ hoặc xóa} other {gợi ý không còn áp dụng}}.}}",
+      "apiKeyRevocationCalledOff": "Khóa API “{key}” của bạn sẽ không bị thu hồi nữa: {reason, select, kept {ai đó đã giữ lại nó} used {nó đã được dùng lại} policy_off {tự động thu hồi đã bị tắt} other {việc thu hồi đã lùi hơn một tuần}}."
     },
     "needsAttention": "Cần chú ý",
     "repeated": "Lặp lại {count} lần"

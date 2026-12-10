@@ -86,6 +86,7 @@ from app.services.housekeeping.registry import RULES, RULES_BY_KEY
 from app.services.housekeeping.routine_rules import ACTIVE_ONLY
 from app.services.housekeeping.rules import ArchivedLong, Candidate, Rule, RuleInput
 from app.services.housekeeping.visibility import actionable_ids, may_see_money
+from app.services.notifications import NotificationService
 from app.services.resource_usage import agents_binding, agents_binding_mcp
 from app.services.usage import UsageService
 from app.worker.jobs import COMPUTE_HOUSEKEEPING, ComputeHousekeeping
@@ -888,6 +889,7 @@ class HousekeepingService:
                 await housekeeping_repo.update_planned_action(
                     self.db, action=action, update_data={"closed_at": None, "closed_reason": None}
                 )
+                await NotificationService(self.db).housekeeping_pause_restored(action.id)
         await self.reconsider(
             keep.organization_id, resource_type=keep.resource_type, resource_id=keep.resource_id
         )

@@ -12844,7 +12844,11 @@
       "routineMovedWithAgent": "{moved, select, restored {{actor} restaurou o agent {agent}; {routine} voltou pausada.} other {{actor} arquivou o agent {agent}; {routine} foi arquivada junto.}}",
       "routineAccessExpanded": "{named, select, yes {{routine}} other {Sua rotina}} confia no agente dela e agora também acessa: {sources}",
       "apiKeyRevocationWarning": "A sua chave de API “{key}” não é usada há {days, plural, one {# dia} other {# dias}} e será revogada a {date}. Uma chave revogada não pode ser restaurada. Manter impede isto; Lembrar mais tarde não.",
-      "apiKeyRevoked": "A sua chave de API “{key}” foi revogada após {days, plural, one {# dia} other {# dias}} sem uso."
+      "apiKeyRevoked": "A sua chave de API “{key}” foi revogada após {days, plural, one {# dia} other {# dias}} sem uso.",
+      "resolved": "Resolvido: {text}",
+      "housekeepingPauseDone": "{kind, select, routine {A arrumação pausou a rotina “{name}”, como avisou. Retome-a se ainda for precisa.} other {A arrumação pausou as sincronizações agendadas de “{name}”, como avisou. Retome-as se ainda forem precisas.}}",
+      "housekeepingPauseCalledOff": "{kind, select, routine {A arrumação já não vai pausar a rotina “{name}”: {reason, select, kept {alguém a manteve} paused {foi pausada à mão} policy_off {a pausa automática foi desligada} used {os resultados voltaram a ser lidos} gone {foi arquivada ou eliminada} other {a sugestão já não se aplica}}.} other {A arrumação já não vai pausar as sincronizações agendadas de “{name}”: {reason, select, kept {alguém a manteve} paused {foram pausadas à mão} policy_off {a pausa automática foi desligada} used {voltou a ser pesquisada} gone {foi arquivada ou eliminada} other {a sugestão já não se aplica}}.}}",
+      "apiKeyRevocationCalledOff": "A sua chave de API “{key}” já não vai ser revogada: {reason, select, kept {alguém a manteve} used {voltou a ser usada} policy_off {a revogação automática foi desligada} other {a revogação passou para mais de uma semana depois}}."
     },
     "needsAttention": "Requer atenção",
     "repeated": "Repetido {count} vezes"

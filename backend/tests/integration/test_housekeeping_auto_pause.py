@@ -75,12 +75,17 @@ async def _actions(db: AsyncSession, resource_id: uuid.UUID) -> list[Housekeepin
     return list(rows.all())
 
 
-async def _warnings(db: AsyncSession, recipient: uuid.UUID | None) -> list[Notification]:
+async def _warnings(
+    db: AsyncSession, recipient: uuid.UUID | None, wording: str = "housekeeping_pause_planned"
+) -> list[Notification]:
     rows = await db.scalars(
-        select(Notification).where(
+        select(Notification)
+        .where(
             Notification.event_type == "housekeeping_pause_planned",
             Notification.recipient_user_id == recipient,
+            Notification.render_context["wording"].astext == wording,
         )
+        .order_by(Notification.created_at, Notification.occurrence_id)
     )
     return list(rows.all())
 
@@ -139,6 +144,9 @@ class TestRoutine:
         assert warning.summary.endswith("Keep it to stop this; Remind me later doesn't.")
         assert (warning.render_context or {})["due_on"] == (NOW + WEEK).date().isoformat()
         assert (await _fresh(db, routine)).is_active is True
+        read_at = NOW + timedelta(days=1)
+        warning.read_at = read_at
+        await db.flush()
 
         await _pass(tenant, 7)
 
@@ -148,6 +156,12 @@ class TestRoutine:
         await db.refresh(action)
         assert action.done_at == paused.paused_at
         assert action.closed_at is None
+        await db.refresh(warning)
+        assert (warning.render_context or {})["resolved"] == "done"
+        assert warning.read_at == read_at
+        [done] = await _warnings(db, tenant.owner.user_id, "housekeeping_pause_done")
+        assert done.summary.startswith("Housekeeping paused the routine 'Daily digest'")
+        assert (done.render_context or {})["resource_name"] == "Daily digest"
         [audit] = await _audits(db, routine.id)
         assert audit.actor_user_id is None
         assert audit.details == {
@@ -425,6 +439,9 @@ class TestCancelled:
         assert action.closed_reason == reason
         assert action.done_at is None
         assert await _audits(db, routine_id) == []
+        [note] = await _warnings(db, tenant.owner.user_id, "housekeeping_pause_called_off")
+        assert (note.render_context or {})["reason"] == reason
+        assert note.summary == "Housekeeping will no longer pause the routine 'Daily digest'."
 
 
 class TestCalledOffAtOnce:
@@ -483,7 +500,10 @@ class TestCalledOffAtOnce:
         assert [
             item.resource_id for item in (await service.planned_actions(tenant.owner)).items
         ] == [routine.id]
-        assert len(await _warnings(db, tenant.owner.user_id)) == 1
+        [warning] = await _warnings(db, tenant.owner.user_id)
+        assert "resolved" not in (warning.render_context or {})
+        [note] = await _warnings(db, tenant.owner.user_id, "housekeeping_pause_called_off")
+        assert note.dismissed_at is not None
 
     async def test_a_pause_whose_day_passed_while_kept_is_not_brought_back(
         self, db: AsyncSession, tenant: Tenant
@@ -610,7 +630,13 @@ class TestCalledOffAtOnce:
         assert closed.closed_reason == "paused"
         assert planned.closed_at is None
         assert planned.due_at == NOW + timedelta(days=2) + WEEK
-        assert len(await _warnings(db, tenant.owner.user_id)) == 2
+        first, again = await _warnings(db, tenant.owner.user_id)
+        assert (first.render_context or {})["resolved"] == "called_off"
+        assert first.read_at is not None
+        assert "resolved" not in (again.render_context or {})
+        [note] = await _warnings(db, tenant.owner.user_id, "housekeeping_pause_called_off")
+        assert (note.render_context or {})["reason"] == "paused"
+        assert note.dismissed_at is None
 
     async def test_switching_the_policy_off_calls_off_what_is_not_paused_yet(
         self, db: AsyncSession, tenant: Tenant
@@ -629,6 +655,21 @@ class TestCalledOffAtOnce:
         assert still.done_at is not None
         [action] = await _actions(db, planned.id)
         assert action.closed_reason == "policy_off"
+        [note] = await _warnings(db, tenant.owner.user_id, "housekeeping_pause_called_off")
+        assert (note.render_context or {})["resource_id"] == str(planned.id)
+        assert (note.render_context or {})["reason"] == "policy_off"
+
+    async def test_nobody_warned_is_told_nothing_when_a_pause_is_called_off(
+        self, db: AsyncSession, tenant: Tenant
+    ) -> None:
+        routine = await _unread(tenant)
+        await _switch(tenant)
+        await _pass(tenant)
+        await db.execute(delete(Notification))
+
+        await _keep(tenant, routine, await tenant.agent(published=True))
+
+        assert await db.scalar(select(Notification)) is None
 
     async def test_switching_one_type_off_leaves_the_other_planned(
         self, db: AsyncSession, tenant: Tenant
