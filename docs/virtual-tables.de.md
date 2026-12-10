@@ -1,5 +1,5 @@
 ---
-source_sha: "97b2188ab7e9"
+source_sha: "2437d01cd0de"
 ---
 
 # Virtual Tables { #virtual-tables }
@@ -565,9 +565,10 @@ veröffentlicht: Nur Sie sehen sie im Thread, bis Sie **Antwort veröffentlichen
 was sie dort als den Agenten veröffentlicht, oder **Verwerfen**. Der Agent hat gelesen,
 was jeder schrieb, der kommentieren darf, und mit Ihrer Berechtigung gehandelt, deshalb
 lesen Sie seine Antwort, bevor der Thread sie liest. Aus demselben Grund wartet jede
-Änderung, die er mit den eigenen Werkzeugen der Plattform vornähme, auch ein Kommentar, auf
-Ihre Freigabe, und Ihre Agenda, Ihre Chat-Konten und die auf Sie wartenden Freigaben kann
-er nicht lesen.
+Änderung, die er mit den eigenen Werkzeugen der Plattform oder über einen gebundenen
+MCP-Server vornähme, auch ein Kommentar, auf Ihre Freigabe, und Ihre Agenda, Ihre
+Chat-Konten, die auf Sie wartenden Freigaben und die Dateien eines Projekts kann er nicht
+lesen. Agenten, an die er delegiert, gelten dieselben Grenzen.
 
 Über die API ist das das Feld `ask_agent_id` eines neuen Kommentars, und `asked` ist die
 abzufragende Laufanfrage. `GET .../comments/answers` listet die Antworten, die auf Sie

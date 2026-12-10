@@ -1,5 +1,5 @@
 ---
-source_sha: "97b2188ab7e9"
+source_sha: "2437d01cd0de"
 ---
 
 # Virtual Tables { #virtual-tables }
@@ -528,9 +528,10 @@ uruchomienie się nie powiedzie, mówi dlaczego. Jego odpowiedź nie publikuje s
 widzisz ją tylko Ty, w wątku, dopóki nie wybierzesz **Opublikuj odpowiedź**, co publikuje
 ją tam jako agenta, albo **Odrzuć**. Agent czytał to, co napisał każdy, kto może
 komentować, i działał z Twoimi uprawnieniami, więc czytasz jego odpowiedź, zanim przeczyta
-ją wątek. Z tego samego powodu każda zmiana, którą zrobiłby własnymi narzędziami platformy,
-także komentarz, czeka na Twoją zgodę, a Twojego planu dnia, kont czatu i czekających na
-Ciebie zgód nie może odczytać.
+ją wątek. Z tego samego powodu każda zmiana, którą zrobiłby własnymi narzędziami platformy
+albo przez dowolny podpięty serwer MCP, także komentarz, czeka na Twoją zgodę, a Twojego
+planu dnia, kont czatu, czekających na Ciebie zgód ani plików projektu nie może odczytać.
+Tak samo traktowani są agenci, którym przekazuje zadania.
 
 Przez API to pole `ask_agent_id` w nowym komentarzu, a `asked` to żądanie uruchomienia do
 odpytywania. `GET .../comments/answers` wymienia odpowiedzi czekające na Ciebie,

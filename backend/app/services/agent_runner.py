@@ -3753,6 +3753,14 @@ class _Delegation:
     """The run's isolation, when it is an eval, which every level of the tree is under."""
     personal_model_root: AgentSpec
     """The model selected in the root chat; delegates cannot widen personal spending."""
+    with_the_person: bool
+    read_alone: bool
+    quotes_others: bool
+    """The root run's audience terms for its MCP servers (`build_toolsets_for_agent`).
+
+    A delegate's answer reaches the same readers as its caller's, so it waives no
+    confirmation the run could not, reads nothing personal the room would see, and
+    asks before every write where the run's input quotes other people."""
     personal_mcp: _PersonalMcpDelegation | None = None
     personal_models_blocked: bool = False
     """Public input, voice or a local model replacement cannot spend personal keys."""
@@ -5579,16 +5587,18 @@ class AgentRunnerService:
             ),
             shared_transcript=await self._read_by_others(ctx, conversation_id),
         )
+        with_the_person = _with_the_person(
+            ctx, toolset_audience, surface=surface, routine=routine is not None
+        )
+        read_alone = toolset_audience.private and not toolset_audience.shared_transcript
         resolved = await build_toolsets_for_agent(
             self.db,
             organization_id=ctx.organization_id,
             refs=runtime_refs,
             agent_id=agent.id,
             allow_mcp_apps=allow_mcp_apps,
-            with_the_person=_with_the_person(
-                ctx, toolset_audience, surface=surface, routine=routine is not None
-            ),
-            read_alone=toolset_audience.private and not toolset_audience.shared_transcript,
+            with_the_person=with_the_person,
+            read_alone=read_alone,
             quotes_others=quotes_others,
             sender_user_id=personal_mcp_user_id,
             recheck_sources=personal_mcp is not None,
@@ -6391,6 +6401,9 @@ class AgentRunnerService:
             routine_check=routine_check,
             routine_action_check=None if routine is None else routine.action_policy,
             routine_sources=None if routine is None else routine.mcp_sources or {},
+            with_the_person=with_the_person,
+            read_alone=read_alone,
+            quotes_others=quotes_others,
         )
         if runtime is not None:
             resources[SUBAGENT_RUNTIME_RESOURCE] = runtime
@@ -6914,6 +6927,9 @@ class AgentRunnerService:
         routine_action_check: RoutineToolCheck | None = None,
         routine_sources: dict[UUID, McpSourceIdentity] | None = None,
         personal_mcp: _PersonalMcpDelegation | None = None,
+        with_the_person: bool,
+        read_alone: bool,
+        quotes_others: bool,
     ) -> SubagentRuntime | None:
         """The delegation tree this run may reach, or `None` if it delegates to none.
 
@@ -6950,6 +6966,10 @@ class AgentRunnerService:
                 exactly as its parent's is.
             answering_call: The call the tree works for, when it is a call's
                 text twin that delegates (#54): see `_Delegation.answering_call`.
+            with_the_person: The run's own audience terms for its MCP servers,
+                held by every delegate: see `_Delegation.with_the_person`.
+            read_alone: As `with_the_person`.
+            quotes_others: As `with_the_person`.
 
         Raises:
             BadRequestError: If a pin names a version that is gone, if a delegate
@@ -7000,6 +7020,9 @@ class AgentRunnerService:
             routine_check=routine_check,
             routine_action_check=routine_action_check,
             routine_sources=routine_sources,
+            with_the_person=with_the_person,
+            read_alone=read_alone,
+            quotes_others=quotes_others,
         )
         # `max_depth` counts levels of delegation *including this agent's own*, so
         # the budget left below this level is one less. The subtraction is the whole
@@ -7646,6 +7669,9 @@ class AgentRunnerService:
             personal_sources=delegation.routine_sources,
             organization_sources=delegation.routine_sources,
             taken_names=taken_tool_names(runnable),
+            with_the_person=delegation.with_the_person,
+            read_alone=delegation.read_alone,
+            quotes_others=delegation.quotes_others,
             # The run's own person, as for the parent: on a resume `ctx` is the
             # approver's, and a delegate must not carry their authority either.
             platform_credential=await self._platform_credential(

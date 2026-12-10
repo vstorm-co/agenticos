@@ -1,5 +1,5 @@
 ---
-source_sha: "6f37cccde0d9"
+source_sha: "a33d33177669"
 ---
 
 # MCP — die Tools, die hier niemand schreiben muss { #mcp-the-tools-nobody-here-has-to-write }
@@ -1595,7 +1595,8 @@ Verbindungsprüfungen aktualisieren erkannte Tools und den Status. Deshalb warte
 | `delete_task` | Bearbeitungsrecht am Board der Aufgabe |
 | `repeat_task` | Zugriff auf die Aufgabe und `agents:run` auf dem Agenten, dessen Routine jede Kopie anlegt; fragt immer. Die Routine nennt die Aufgabe nur über ihre ID und ruft `copy_task` auf, sodass der Text der Aufgabe nie ihr Prompt wird |
 | `copy_task` | Bearbeitungszugriff auf das Board der Aufgabe; der Server kopiert die Aufgabe und gibt nur die ID der Kopie zurück; fragt, wenn die Kopie einem Agenten Arbeit übergibt |
-| `list_project_files`, `read_project_file`, `list_project_resources` | Zugriff auf das Projekt |
+| `list_project_files`, `read_project_file` | Zugriff auf das Projekt. Nicht angeboten in einem Gruppenchat, einem Projektchat, einem zum Bearbeiten geteilten Chat oder einem Datensatz-Thread. |
+| `list_project_resources` | Zugriff auf das Projekt |
 | `update_project`, `write_project_file`, `link_project_resources`, `unlink_project_resource` | Bearbeitungsrecht am Projekt |
 | `get_sharing`, `share_resource`, `unshare_resource`, `set_resource_visibility` | das Recht, die Ressource zu teilen; nie ein Secret, eine MCP-Verbindung oder eine Ereignisquelle |
 | `list_apps`, `get_app`, `list_app_versions` | Zugriff auf die App |

@@ -1392,6 +1392,37 @@ class TestToolsetsForAgent:
     @pytest.mark.anyio
     @pytest.mark.security
     @pytest.mark.parametrize("environment", [False, True])
+    @pytest.mark.parametrize("quotes_others", [False, True])
+    async def test_a_run_quoting_others_holds_every_servers_writes(
+        self, monkeypatch, environment, quotes_others
+    ):
+        """A planted comment must not send mail through a binding set to `approval: none`."""
+        seen = self._capture(monkeypatch)
+        production = _connection(name="crm")
+        sandbox = _connection(name="crm-sandbox")
+        monkeypatch.setattr(
+            mcp_connection_service.mcp_connection_repo,
+            "get_org_scoped_by_ids",
+            AsyncMock(return_value={production.id: production, sandbox.id: sandbox}),
+        )
+
+        await mcp_connection_service.build_toolsets_for_agent(
+            AsyncMock(),
+            organization_id=uuid4(),
+            refs=[
+                OrgMcpServerRef(
+                    connection_id=production.id, approval="none", tool_approval={"send": "never"}
+                )
+            ],
+            test_connections={production.id: sandbox.id} if environment else None,
+            quotes_others=quotes_others,
+        )
+
+        assert [spec.writes_ask for spec in seen[0]] == [quotes_others]
+
+    @pytest.mark.anyio
+    @pytest.mark.security
+    @pytest.mark.parametrize("environment", [False, True])
     async def test_each_tool_s_own_approval_reaches_the_server_that_answers(
         self, monkeypatch, environment
     ):
@@ -7677,8 +7708,17 @@ async def test_the_person_s_own_reads_are_not_offered_where_others_read_the_answ
     def list_agents() -> str:
         return "agents"
 
+    def read_project_file() -> str:
+        return "notes"
+
     inner = FunctionToolset(
-        [get_my_agenda, list_my_chat_accounts, list_pending_approvals, list_agents]
+        [
+            get_my_agenda,
+            list_my_chat_accounts,
+            list_pending_approvals,
+            list_agents,
+            read_project_file,
+        ]
     )
     spec = platform_spec("aos_key", allowed_tools=None, approval="writes", read_alone=read_alone)
     with patch("app.agents.mcp.MCPToolset", return_value=inner):
@@ -7690,3 +7730,5 @@ async def test_the_person_s_own_reads_are_not_offered_where_others_read_the_answ
     assert ("agenticos_list_my_chat_accounts" in named) is read_alone
     # The organization's queue for a decider, their own calls' arguments otherwise.
     assert ("agenticos_list_pending_approvals" in named) is read_alone
+    # A project's files are its members', and nobody checks the room against them.
+    assert ("agenticos_read_project_file" in named) is read_alone

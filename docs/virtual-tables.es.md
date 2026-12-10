@@ -1,5 +1,5 @@
 ---
-source_sha: "97b2188ab7e9"
+source_sha: "2437d01cd0de"
 ---
 
 # Virtual Tables { #virtual-tables }
@@ -533,9 +533,10 @@ está respondiendo; si la ejecución falla, dice por qué. Su respuesta no se pu
 solo tú la ves, en el hilo, hasta que eliges **Post answer**, que la publica allí como el
 agente, o **Discard**. El agente leyó lo que escribió cualquiera que puede comentar y actuó
 con tu autoridad, así que lees su respuesta antes que el hilo. Por la misma razón, cada
-cambio que haría con las herramientas propias de la plataforma, un comentario incluido,
-espera tu aprobación, y no puede leer tu agenda, tus cuentas de chat ni las aprobaciones
-que te esperan.
+cambio que haría con las herramientas propias de la plataforma o con cualquier servidor MCP
+vinculado, un comentario incluido, espera tu aprobación, y no puede leer tu agenda, tus
+cuentas de chat, las aprobaciones que te esperan ni los archivos de un proyecto. Los agentes
+en los que delega quedan sujetos a lo mismo.
 
 Por la API es el campo `ask_agent_id` de un comentario nuevo, y `asked` es la solicitud de
 ejecución que consultar. `GET .../comments/answers` lista las respuestas que te esperan,
