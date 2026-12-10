@@ -25,7 +25,6 @@ Two things are versioned separately from this file and worth knowing about:
   `.dmg` around it was only signed, so Gatekeeper rejected the download itself as
   "Unnotarized Developer ID". Releases now notarize and staple each disk image before
   publishing it.
-- With **Tool search** on and search running locally (`keywords`, `local_bm25`, or `auto` on a model without native tool search), the description of `search_tools` now tells the model to look for a tool by the action it performs, such as "search documents", and then to call that tool with the user's question. Before, a model told to search the knowledge base often sent its question to `search_tools` and got an unrelated tool or nothing back, so it searched again or answered without the knowledge base.
 
 ## [1.119.0] - 2026-12-10
 
