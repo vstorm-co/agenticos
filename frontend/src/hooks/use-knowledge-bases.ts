@@ -715,6 +715,7 @@ export function useKBDetail(id: string | null) {
               }
             : prev,
         );
+        void queryClient.invalidateQueries({ queryKey: qk.housekeeping.everywhere() });
       }
       toast.success(t("syncSourceUpdated"));
       return updated;

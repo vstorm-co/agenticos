@@ -1066,6 +1066,21 @@ describe("useAgent mutations", () => {
     expect(context.client.getQueryState(unrelated)?.isInvalidated).toBe(false);
   });
 
+  it.each([
+    ["publish", (agent: ReturnType<typeof useAgent>) => agent.publish.mutateAsync({})],
+    ["rollback", (agent: ReturnType<typeof useAgent>) => agent.rollback.mutateAsync("v1")],
+  ])("refreshes housekeeping after a %s, which judged the served version again", async (_, act) => {
+    vi.mocked(apiClient.get).mockResolvedValue({ id: "a1" });
+    vi.mocked(apiClient.post).mockResolvedValue({ version: 4 });
+    const { client, wrapper: Shared } = shared();
+    client.setQueryData(qk.housekeeping.summary("org1"), { items: [] });
+    const { result } = renderHook(() => useAgent("a1"), { wrapper: Shared });
+
+    await act(result.current);
+
+    expect(client.getQueryState(qk.housekeeping.summary("org1"))?.isInvalidated).toBe(true);
+  });
+
   it("lists who pins an agent only when asked", async () => {
     const listed = { items: [], hidden: 2 };
     vi.mocked(apiClient.get).mockResolvedValue(listed);

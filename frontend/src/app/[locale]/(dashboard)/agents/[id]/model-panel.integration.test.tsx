@@ -53,6 +53,7 @@ const state = {
   permissionsLoaded: true,
   canRun: false,
   runsADataset: false,
+  servedProfileId: null as string | null,
 };
 
 const nav = vi.hoisted(() => ({ params: "" }));
@@ -142,7 +143,13 @@ vi.mock("@/hooks", async () => {
       unarchive: { mutateAsync: vi.fn() },
       remove: { mutateAsync: vi.fn() },
     }),
-    useAgentVersion: () => ({ version: undefined, isLoading: false }),
+    useAgentVersion: () => ({
+      version:
+        state.servedProfileId === null
+          ? undefined
+          : { spec: { model_profile_id: state.servedProfileId } },
+      isLoading: false,
+    }),
     useAgentVersions: () => ({ versions: [] }),
     useAllAgentVersions: () => ({ versions: [] }),
     useDraftBase: () => ({ base: undefined }),
@@ -251,6 +258,7 @@ beforeEach(() => {
   state.permissionsLoaded = true;
   state.canRun = false;
   state.runsADataset = false;
+  state.servedProfileId = null;
 });
 
 describe("the Builder's model panel", () => {
@@ -584,6 +592,16 @@ describe("a rarely used agent on a costly model", () => {
     );
     await review();
     expect(screen.queryByRole("menuitem", { name: "Switch to Haiku" })).toBeNull();
+  });
+
+  it("never suggests the model the served version already runs on", async () => {
+    state.profiles = [MODEL_PROFILE, OPUS, HAIKU];
+    state.servedProfileId = HAIKU.id;
+    housekeeping.findings = [costly()];
+    await mount();
+
+    expect(await screen.findByRole("radio", { name: "Haiku" })).toBeInTheDocument();
+    expect(screen.queryByRole("note")).toBeNull();
   });
 
   it("offers no switch to a model the organization no longer has", async () => {
