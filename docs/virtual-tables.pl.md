@@ -1,5 +1,5 @@
 ---
-source_sha: "167cc2045c4f"
+source_sha: "9d81541a0517"
 ---
 
 # Virtual Tables { #virtual-tables }
@@ -805,9 +805,12 @@ Linia oznacza dzień dzisiejszy, a **Today** przywraca ją do widoku.
 Wiersze można grupować według kolumny jednokrotnego wyboru albo kolumny linku; grupę
 da się zwinąć i pokazuje ona liczbę rekordów. Każdy wiersz pokazuje tytuł, a jeśli je
 wybrano, także właściciela i status. Kolumna postępu (liczba od 0 do 100 albo
-rollup) przyciemnia taką część paska i pokazuje obok procent. Kolor znaczy tylko
-jedno: pasek, którego opcja statusu ma kolor żółty, jest bursztynowy, jako zagrożony;
-każdy inny pasek jest neutralny.
+rollup) przyciemnia taką część paska i pokazuje obok procent.
+
+Pasek ma kolor swojej opcji statusu, ten sam co jej chip, a bez statusu jest
+neutralny. Tytuł za długi na
+pasek jest wypisany za nim. Nagłówek nazywa tygodnie, miesiące albo kwartały, a pod
+nimi dni (weekendy przyciemnione), tygodnie albo miesiące.
 
 Przeciągnięcie paska przesuwa obie daty o całe dni, przeciągnięcie krawędzi przesuwa
 tę jedną datę, a pasek z fokusem przesuwa się strzałkami o jedną jednostkę skali

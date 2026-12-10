@@ -1,5 +1,5 @@
 ---
-source_sha: "167cc2045c4f"
+source_sha: "9d81541a0517"
 ---
 
 # Virtual Tables { #virtual-tables }
@@ -868,8 +868,12 @@ Zeilen lassen sich nach einer Einzelauswahl- oder Verknüpfungsspalte gruppieren
 Gruppe klappt zu und zeigt ihre Anzahl. Jede Zeile zeigt ihren Titel und, falls
 gewählt, Verantwortliche und Status. Eine Fortschrittsspalte (eine Zahl von 0 bis 100
 oder ein Rollup) dunkelt diesen Anteil des Balkens ab und zeigt den Prozentwert
-daneben. Farbe bedeutet nur eines: Ein Balken, dessen Statusoption gelb gefärbt ist,
-ist bernsteinfarben, als gefährdet; jeder andere Balken ist neutral.
+daneben.
+
+Ein Balken trägt die Farbe seiner Statusoption, dieselbe wie ihr Chip, und ist ohne
+Status neutral. Ein Titel, der zu lang für seinen Balken ist, steht hinter
+ihm. Die Kopfzeile nennt die Wochen, Monate oder Quartale und darunter die Tage
+(Wochenenden schattiert), die Wochen oder die Monate.
 
 Das Ziehen eines Balkens verschiebt beide Daten um ganze Tage, das Ziehen einer Kante
 verschiebt dieses eine Datum, und ein fokussierter Balken bewegt sich mit den

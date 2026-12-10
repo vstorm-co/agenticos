@@ -5,10 +5,11 @@
  */
 
 import { cellDay, type DateKind } from "@/lib/calendar-dates";
+import { optionColor } from "@/lib/table-option-colors";
 import { dayOffset, type TimelineWindow } from "@/lib/timeline-scale";
-import type { ColumnDef, TimelineConfig, TimelineItem } from "@/types/tables";
+import type { ColumnDef, OptionColor, TimelineConfig, TimelineItem } from "@/types/tables";
 
-export const ROW_HEIGHT = 36;
+export const ROW_HEIGHT = 40;
 
 export interface Placed {
   item: TimelineItem;
@@ -19,8 +20,8 @@ export interface Placed {
   left: number;
   /** The bar's width in pixels; 0 for a marker. */
   width: number;
-  /** Its status option is coloured yellow. */
-  atRisk: boolean;
+  /** Its status option's colour, as its chip shows it; null with no status. */
+  tone: OptionColor | null;
   /** How much is done, 0 to 100, when a progress column says. */
   progress: number | null;
   /** A marker that draws a line across the view. */
@@ -95,7 +96,7 @@ export function place(
   const endDay = cellDay(values[config.end_field] as string, kind);
   const startDay = typeof start === "string" ? cellDay(start, kind) : null;
   const status = columns.find((column) => column.id === config.status_field);
-  const option = status?.options.find((candidate) => candidate.id === values[status.id]);
+  const tone = status ? optionColor(status.options, values[status.id]) : null;
   const done = config.progress_field ? values[config.progress_field] : null;
   const endOffset = dayOffset(window, endDay);
   if (startDay === null)
@@ -105,7 +106,7 @@ export function place(
       endDay,
       left: (endOffset + 0.5) * dayWidth,
       width: 0,
-      atRisk: option?.color === "yellow",
+      tone,
       progress: null,
       line: config.line_field !== null && values[config.line_field] === true,
     };
@@ -116,7 +117,7 @@ export function place(
     endDay,
     left: startOffset * dayWidth,
     width: (Math.max(endOffset, startOffset) - startOffset + 1) * dayWidth,
-    atRisk: option?.color === "yellow",
+    tone,
     progress: typeof done === "number" ? Math.min(100, Math.max(0, Math.round(done))) : null,
     line: false,
   };

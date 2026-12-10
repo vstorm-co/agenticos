@@ -1,5 +1,5 @@
 ---
-source_sha: "167cc2045c4f"
+source_sha: "9d81541a0517"
 ---
 
 # Virtual Tables { #virtual-tables }
@@ -815,9 +815,13 @@ marca hoy, y **Today** la vuelve a mostrar.
 Las filas se pueden agrupar por una columna de selección única o de enlace; un grupo
 se pliega y muestra su recuento. Cada fila muestra su título y, si se eligen, su
 responsable y su estado. Una columna de progreso (un número de 0 a 100 o un rollup)
-oscurece esa parte de la barra y muestra el porcentaje al lado. El color significa
-una sola cosa: una barra cuya opción de estado está coloreada de amarillo es ámbar,
-como en riesgo; cualquier otra barra es neutra.
+oscurece esa parte de la barra y muestra el porcentaje al lado.
+
+Una barra toma el color de su opción de estado, el mismo que su chip, y es neutra sin
+estado. Un título
+demasiado largo para su barra se escribe después de ella. La cabecera nombra las
+semanas, los meses o los trimestres y, debajo, los días (con los fines de semana
+sombreados), las semanas o los meses.
 
 Arrastrar una barra mueve las dos fechas por días enteros, arrastrar un borde mueve
 esa fecha, y una barra con el foco se mueve con las flechas una unidad de la escala

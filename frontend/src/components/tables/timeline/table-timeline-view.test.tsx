@@ -195,6 +195,21 @@ describe("TableTimelineView", () => {
     expect(screen.getByRole("heading", { level: 2 })).toHaveTextContent(/Nov.*2026.*Feb.*2027/);
   });
 
+  it("writes a title too long for its bar after it rather than cut inside", async () => {
+    mockRead({
+      items: [
+        item("a", { start: "2026-12-07", end: "2026-12-11" }, {}, "Ship"),
+        item("b", { start: "2026-12-07", end: "2026-12-07" }, {}, "Webinar: agents in ops"),
+      ],
+    });
+    renderTimeline();
+    await screen.findByRole("button", { name: /^Ship, / });
+
+    expect(bar("a")).toHaveTextContent("Ship");
+    expect(bar("b")).toHaveTextContent("");
+    expect(bar("b").nextElementSibling).toHaveTextContent("Webinar: agents in ops");
+  });
+
   it("steps the window, comes back to today and switches the scale", async () => {
     mockRead({});
     const { onScaleChange } = renderTimeline();
@@ -446,8 +461,10 @@ describe("TableTimelineView", () => {
 
     expect(screen.getByRole("button", { name: /On track/ })).toHaveTextContent("1");
     expect(screen.getByRole("button", { name: /No Status/ })).toBeInTheDocument();
+    // Each bar takes its status option's colour; one with no status stays neutral.
     expect(bar("a").className).toContain("bg-table-yellow");
-    expect(bar("b").className).not.toContain("bg-table-yellow");
+    expect(bar("b").className).toContain("bg-table-green");
+    expect(bar("c").className).not.toMatch(/bg-table-/);
     expect(screen.getByText("40%")).toBeInTheDocument();
     expect(
       within(document.querySelector<HTMLElement>('[data-timeline-row="a"]')!).getByTestId("owner"),
@@ -494,7 +511,7 @@ describe("TableTimelineView", () => {
     expect(document.querySelectorAll("[data-timeline-line]")).toHaveLength(1);
   });
 
-  it("drags a marker's one date, ignores a nudge and draws an at-risk marker amber", async () => {
+  it("drags a marker's one date, ignores a nudge and draws a marker in its status colour", async () => {
     mockRead({ items: [item("m", { end: "2026-12-14", status: "risk" })] });
     vi.mocked(apiClient.patch).mockResolvedValue(record("m", {}, {}, 2));
     renderTimeline({ config: { ...CONFIG, status_field: "status" } });

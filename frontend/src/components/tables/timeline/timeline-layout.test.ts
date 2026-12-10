@@ -97,7 +97,7 @@ describe("groupItems", () => {
 });
 
 describe("place", () => {
-  it("draws a bar from its start day through its end day, with progress and risk", () => {
+  it("draws a bar from its start day through its end day, with progress and its status colour", () => {
     const placed = place(
       item("a", { start: "2026-12-03", end: "2026-12-05", status: "risk", done: 42.6 }),
       CONFIG,
@@ -112,7 +112,7 @@ describe("place", () => {
       endDay: "2026-12-05",
       left: 20,
       width: 30,
-      atRisk: true,
+      tone: "yellow",
       progress: 43,
       line: false,
     });
@@ -177,7 +177,7 @@ describe("place", () => {
       10,
     );
 
-    expect([bar.atRisk, bar.progress, marker.line]).toEqual([false, null, false]);
+    expect([bar.tone, bar.progress, marker.line]).toEqual([null, null, false]);
   });
 });
 

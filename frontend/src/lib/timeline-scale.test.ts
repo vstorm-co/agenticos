@@ -4,6 +4,7 @@ import {
   TIMELINE_SCALES,
   dayOffset,
   headerCells,
+  headerTicks,
   stepTimeline,
   timelineWindow,
   windowDays,
@@ -65,6 +66,37 @@ describe("headerCells", () => {
       ["Q2 2027", 91],
       ["Q3 2027", 92],
     ]);
+  });
+});
+
+describe("headerTicks", () => {
+  it("marks each day on the week scale, its weekends shaded", () => {
+    const ticks = headerTicks("week", timelineWindow("week", ANCHOR), "en-GB");
+
+    expect(ticks).toHaveLength(84);
+    expect(ticks.slice(0, 7).map((tick) => [tick.label, tick.weekend])).toEqual([
+      ["23", false],
+      ["24", false],
+      ["25", false],
+      ["26", false],
+      ["27", false],
+      ["28", true],
+      ["29", true],
+    ]);
+  });
+
+  it("marks weeks by their Monday on the month scale and months on the quarter scale", () => {
+    const weeks = headerTicks("month", timelineWindow("month", ANCHOR), "en-GB");
+    const months = headerTicks("quarter", timelineWindow("quarter", ANCHOR), "en-GB");
+
+    // November 2026 opens on a Sunday: one day, then the weeks from Monday the 2nd.
+    expect(weeks.slice(0, 3).map((tick) => [tick.label, tick.length])).toEqual([
+      ["1", 1],
+      ["2", 7],
+      ["9", 7],
+    ]);
+    expect(months.map((tick) => tick.label).slice(0, 4)).toEqual(["Oct", "Nov", "Dec", "Jan"]);
+    expect(months.every((tick) => !tick.weekend)).toBe(true);
   });
 });
 

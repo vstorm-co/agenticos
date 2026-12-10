@@ -13,6 +13,11 @@ export type BarEdit = "move" | "start" | "end";
 /** A pointer that travels less than this is a click, not a drag. */
 const CLICK_SLOP = 3;
 
+/** About how wide a character of the bar's text is, to tell whether a title fits inside. */
+const CHAR_PX = 6.5;
+/** The bar's own padding either side of its title. */
+const BAR_PADDING = 20;
+
 /**
  * One record on a timeline: a bar from its start to its end, or a diamond at its
  * end. Dragging the bar moves it, dragging an edge moves that date, and the arrow
@@ -49,7 +54,18 @@ export function TimelineBar({
         placed.width +
           (drag?.edit === "start" ? -days * dayWidth : drag?.edit === "end" ? days * dayWidth : 0),
       );
-  const tone = placed.atRisk ? OPTION_TONES.yellow : "bg-foreground/10 text-foreground";
+  // The tints are soft fills for chips; a bar outlines itself in its colour as well,
+  // so one too short to hold its title still reads as a bar on a dark page.
+  const tone = placed.tone
+    ? cn(OPTION_TONES[placed.tone], "border border-current/35")
+    : "bg-foreground/10 text-foreground border border-foreground/15";
+  const title = placed.item.title;
+  // A title too long for its bar is written after it, whole, as a timeline app
+  // does, rather than cut to a letter inside it.
+  const inside = !marker && width >= title.length * CHAR_PX + BAR_PADDING;
+  const after = [inside ? "" : title, placed.progress !== null ? `${placed.progress}%` : ""]
+    .filter(Boolean)
+    .join(" · ");
 
   const handlers = {
     onPointerDown: (event: React.PointerEvent<HTMLButtonElement>) => {
@@ -87,19 +103,30 @@ export function TimelineBar({
 
   if (marker)
     return (
-      <button
-        type="button"
-        aria-label={label}
-        data-timeline-marker={placed.item.record.id}
-        className={cn(
-          "absolute top-1/2 size-3 -translate-x-1/2 -translate-y-1/2 rotate-45 rounded-[2px]",
-          "focus-visible:ring-ring focus-visible:ring-2 focus-visible:outline-none",
-          placed.atRisk ? OPTION_TONES.yellow : "bg-foreground",
-          canEdit && "cursor-grab touch-none",
+      <>
+        <button
+          type="button"
+          aria-label={label}
+          data-timeline-marker={placed.item.record.id}
+          className={cn(
+            "absolute top-1/2 size-3 -translate-x-1/2 -translate-y-1/2 rotate-45 rounded-[2px]",
+            "focus-visible:ring-ring focus-visible:ring-2 focus-visible:outline-none",
+            placed.tone ? OPTION_TONES[placed.tone] : "bg-foreground",
+            canEdit && "cursor-grab touch-none",
+          )}
+          style={{ left }}
+          {...handlers}
+        />
+        {after && (
+          <span
+            aria-hidden
+            className="text-foreground pointer-events-none absolute top-1/2 -translate-y-1/2 text-xs whitespace-nowrap"
+            style={{ left: left + 12 }}
+          >
+            {after}
+          </span>
         )}
-        style={{ left }}
-        {...handlers}
-      />
+      </>
     );
   return (
     <>
@@ -108,7 +135,7 @@ export function TimelineBar({
         aria-label={label}
         data-timeline-bar={placed.item.record.id}
         className={cn(
-          "absolute top-1.5 bottom-1.5 overflow-hidden rounded-md px-2 text-left text-xs",
+          "absolute top-1.5 bottom-1.5 overflow-hidden rounded-md px-2.5 text-left text-xs font-medium",
           "focus-visible:ring-ring focus-visible:ring-2 focus-visible:outline-none",
           tone,
           canEdit && "cursor-grab touch-none",
@@ -124,7 +151,7 @@ export function TimelineBar({
             style={{ width: `${placed.progress}%` }}
           />
         )}
-        <span className="relative block truncate leading-6">{placed.item.title}</span>
+        {inside && <span className="relative block truncate leading-7">{title}</span>}
         {canEdit && (
           <>
             <span
@@ -140,12 +167,16 @@ export function TimelineBar({
           </>
         )}
       </button>
-      {placed.progress !== null && (
+      {after && (
         <span
-          className="text-muted-foreground absolute top-1/2 -translate-y-1/2 text-[11px] tabular-nums"
-          style={{ left: left + width + 4 }}
+          aria-hidden={!inside ? true : undefined}
+          className={cn(
+            "pointer-events-none absolute top-1/2 -translate-y-1/2 text-xs whitespace-nowrap tabular-nums",
+            inside ? "text-muted-foreground" : "text-foreground",
+          )}
+          style={{ left: left + width + 6 }}
         >
-          {placed.progress}%
+          {after}
         </span>
       )}
     </>

@@ -14,6 +14,7 @@ import {
   TIMELINE_SCALES,
   dayOffset,
   headerCells,
+  headerTicks,
   stepTimeline,
   timelineWindow,
 } from "@/lib/timeline-scale";
@@ -43,7 +44,8 @@ import { TimelineToolbar } from "./timeline-toolbar";
 
 /** The width of the rows' names on the left. */
 const SIDE = 256;
-const HEADER = 32;
+/** One of the header's two rows: the periods, and the days or weeks under them. */
+const BAND = 26;
 
 interface Moved extends DatedRecord {
   record: RecordRead;
@@ -97,6 +99,10 @@ export function TableTimelineView({
   const data = timeline.data;
   const width = window.count * dayWidth;
   const today = dayOffset(window, dayKey(new Date()));
+  const ticks = useMemo(
+    () => headerTicks(config.scale, window, locale),
+    [config.scale, window, locale],
+  );
 
   const { rows, placedById } = useMemo(() => {
     const placedById = new Map<string, Placed>();
@@ -201,7 +207,10 @@ export function TableTimelineView({
       )}
       <div ref={scroller} className="relative min-h-0 flex-1 overflow-auto" data-timeline-scroll>
         <div style={{ width: SIDE + width }}>
-          <div className="bg-background sticky top-0 z-20 flex border-b" style={{ height: HEADER }}>
+          <div
+            className="bg-background sticky top-0 z-20 flex border-b"
+            style={{ height: BAND * 2 }}
+          >
             <div
               className="bg-background sticky left-0 z-10 shrink-0 border-r"
               style={{ width: SIDE }}
@@ -210,15 +219,73 @@ export function TableTimelineView({
               {headerCells(config.scale, window, locale).map((cell) => (
                 <div
                   key={cell.key}
-                  className="text-muted-foreground absolute inset-y-0 truncate border-l px-1.5 text-[11px] leading-8"
-                  style={{ left: cell.offset * dayWidth, width: cell.length * dayWidth }}
+                  className="text-foreground absolute top-0 truncate border-l px-2 text-xs font-medium"
+                  style={{
+                    left: cell.offset * dayWidth,
+                    width: cell.length * dayWidth,
+                    height: BAND,
+                    lineHeight: `${BAND}px`,
+                  }}
                 >
                   {cell.label}
                 </div>
               ))}
+              {ticks.map((tick) => {
+                const isToday = today >= tick.offset && today < tick.offset + tick.length;
+                return (
+                  <div
+                    key={tick.key}
+                    data-timeline-tick={tick.key}
+                    className={cn(
+                      "text-muted-foreground absolute flex items-center text-[11px] tabular-nums",
+                      config.scale === "week" ? "justify-center" : "border-l pl-1.5",
+                    )}
+                    style={{
+                      top: BAND,
+                      left: tick.offset * dayWidth,
+                      width: tick.length * dayWidth,
+                      height: BAND,
+                    }}
+                  >
+                    <span
+                      className={cn(
+                        config.scale === "week" &&
+                          isToday &&
+                          "bg-foreground text-background rounded-full px-1.5 font-medium",
+                      )}
+                    >
+                      {tick.label}
+                    </span>
+                  </div>
+                );
+              })}
             </div>
           </div>
           <div className="relative">
+            <div
+              aria-hidden
+              className="pointer-events-none absolute inset-y-0"
+              style={{ left: SIDE, width }}
+            >
+              {/* The scale's grid down the bars, weekends shaded on the week scale. */}
+              {ticks.map((tick) =>
+                tick.weekend ? (
+                  <div
+                    key={tick.key}
+                    className="bg-muted/40 absolute inset-y-0"
+                    style={{ left: tick.offset * dayWidth, width: tick.length * dayWidth }}
+                  />
+                ) : (
+                  config.scale !== "week" && (
+                    <div
+                      key={tick.key}
+                      className="border-border/50 absolute inset-y-0 border-l"
+                      style={{ left: tick.offset * dayWidth }}
+                    />
+                  )
+                ),
+              )}
+            </div>
             {rows.length === 0 && (
               <p
                 className="text-muted-foreground sticky left-0 px-5 py-10 text-sm"
@@ -308,9 +375,11 @@ export function TableTimelineView({
               {today >= 0 && today < window.count && (
                 <div
                   data-timeline-today
-                  className="bg-primary absolute inset-y-0 w-px"
+                  className="bg-destructive absolute inset-y-0 w-px"
                   style={{ left: (today + 0.5) * dayWidth }}
-                />
+                >
+                  <span className="bg-destructive absolute -top-1 -left-[3px] size-[7px] rounded-full" />
+                </div>
               )}
               {lines.map((placed) => (
                 <div

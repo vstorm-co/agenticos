@@ -73,6 +73,7 @@ Two things are versioned separately from this file and worth knowing about:
 - **Tables** no longer opens on a row of templates: **New table** asks first whether to start blank, from your task board or from a template. The list of tables uses the console's list table, with each row opening its table.
 - A table's views have one bar: the format, search, filter, sort and view settings, with the saved view at its end. Only the open format is named, the others are icons. A column fill's progress is a quiet line over the records instead of a framed banner.
 - A calendar's month draws a record that spans several days as one bar across them, three bars stacked in a week with **N more** on a day for the rest. A new calendar is coloured by the table's first single-select column, and an option with no colour of its own takes one by its place in the column, so a calendar coloured by it no longer reads grey. The saved view's sharing toggle beside the view picker is an icon.
+- A timeline's bars take their status option's colour, the one its chip shows, outlined so a short bar still reads as one, and a title too long for its bar is written after it instead of cut to a letter. The header has two rows: the weeks, months or quarters, and under them the days with weekends shaded, the weeks or the months, drawn as a grid down the bars. Today is a red line with its day marked in the header.
 
 ### Fixed
 

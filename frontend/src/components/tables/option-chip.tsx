@@ -1,20 +1,7 @@
-import { OPTION_TONES } from "@/lib/table-option-colors";
+import { OPTION_TONES, optionColor } from "@/lib/table-option-colors";
 import { cn } from "@/lib/utils";
 import { PrincipalBadges } from "./principal-cell";
 import { PRINCIPAL_COLUMN_TYPES, type ColumnDef } from "@/types/tables";
-
-/**
- * Tints for a select column's options, by the option's place in the column - so
- * a value keeps its colour wherever it appears, and a new option takes the next.
- */
-const TONES = [
-  OPTION_TONES.blue,
-  OPTION_TONES.green,
-  OPTION_TONES.yellow,
-  OPTION_TONES.purple,
-  OPTION_TONES.red,
-  OPTION_TONES.gray,
-];
 
 /**
  * A select value as a chip: its option's label behind a dot of its colour, on
@@ -29,18 +16,14 @@ export function OptionChip({
   column: Pick<ColumnDef, "options">;
   optionId: string;
 }) {
-  const index = column.options.findIndex((option) => option.id === optionId);
-  const option = index === -1 ? undefined : column.options[index];
+  const option = column.options.find((candidate) => candidate.id === optionId);
+  const color = optionColor(column.options, optionId);
   return (
     <span
       className={cn(
         // A block, not a flex box: an ellipsis needs inline content to cut.
         "inline-block max-w-full truncate rounded-md px-1.5 py-0.5 align-middle text-xs leading-4 font-medium",
-        option?.color
-          ? OPTION_TONES[option.color]
-          : index === -1
-            ? "bg-muted text-muted-foreground"
-            : TONES[index % TONES.length],
+        color ? OPTION_TONES[color] : "bg-muted text-muted-foreground",
         option?.archived && "line-through opacity-70",
       )}
     >

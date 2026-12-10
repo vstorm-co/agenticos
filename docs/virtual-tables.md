@@ -773,8 +773,12 @@ into view.
 Rows can be grouped by a single-select or a link column; a group collapses and shows
 its count. Each row shows its title and, when chosen, its owner and status. A
 progress column (a number from 0 to 100 or a rollup) darkens that share of the bar
-and shows the percentage beside it. Colour means one thing only: a bar whose status
-option is coloured yellow is amber, as at risk; every other bar is neutral.
+and shows the percentage beside it.
+
+A bar takes its status option's colour, the one its chip shows, and is neutral
+without a status. A title too long for its bar is
+written after it. The header names the weeks, months or quarters and, under them,
+the days (weekends shaded), the weeks or the months.
 
 Dragging a bar moves both dates by whole days, dragging an edge moves that one date,
 and a focused bar moves by one unit of the scale with the arrow keys (a day, a week or

@@ -16,7 +16,7 @@ interface ScaleSpec {
 
 export const TIMELINE_SCALES: Record<TimelineScale, ScaleSpec> = {
   week: { dayWidth: 32, unit: 1 },
-  month: { dayWidth: 8, unit: 7 },
+  month: { dayWidth: 10, unit: 7 },
   quarter: { dayWidth: 3, unit: 30 },
 };
 
@@ -103,6 +103,46 @@ export function headerCells(
     cells.push({ key: day, label, offset: index, length: 1 });
   });
   return cells;
+}
+
+export interface HeaderTick extends HeaderCell {
+  /** A Saturday or Sunday on the week scale, shaded under the bars. */
+  weekend: boolean;
+}
+
+/**
+ * The finer row under the header cells, and the grid it draws down the bars: each
+ * day on the week scale, each week (by its Monday's date) on the month scale, each
+ * month on the quarter scale.
+ */
+export function headerTicks(
+  scale: TimelineScale,
+  window: TimelineWindow,
+  locale: string,
+): HeaderTick[] {
+  const ticks: HeaderTick[] = [];
+  windowDays(window).forEach((day, index) => {
+    const date = fromDayKey(day);
+    const starts =
+      index === 0 ||
+      scale === "week" ||
+      (scale === "month" ? date.getDay() === 1 : date.getDate() === 1);
+    if (!starts) {
+      (ticks[ticks.length - 1] as HeaderTick).length += 1;
+      return;
+    }
+    ticks.push({
+      key: day,
+      label:
+        scale === "quarter"
+          ? date.toLocaleDateString(locale, { month: "short" })
+          : String(date.getDate()),
+      offset: index,
+      length: 1,
+      weekend: scale === "week" && (date.getDay() === 0 || date.getDay() === 6),
+    });
+  });
+  return ticks;
 }
 
 /** Where a day sits in the window, in days from its first; may fall outside it. */
