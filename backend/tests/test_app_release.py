@@ -897,3 +897,77 @@ fi
         if s.get("name") == "Attach the cask for both Mac architectures"
     )
     assert '--pattern "AgenticOS_${TAG#v}_*.dmg"' in homebrew["run"]
+
+
+def _notarize_dmg(
+    tmp_path: Path, status: str, images: int = 1
+) -> tuple[subprocess.CompletedProcess[str], list[str]]:
+    workflow = yaml.safe_load((ROOT / ".github/workflows/app-release.yml").read_text())
+    steps = workflow["jobs"]["desktop"]["steps"]
+    step = next(s for s in steps if s.get("name") == "Notarize and staple the macOS disk image")
+    # It replaces the asset tauri-action uploaded, so it must run after it.
+    assert steps.index(step) > next(
+        i for i, s in enumerate(steps) if s.get("uses", "").startswith("tauri-apps/tauri-action@")
+    )
+    assert "AGENTICOS_MACOS_SIGNING_ENABLED == 'true'" in step["if"]
+    work = tmp_path / "work"
+    bundle = work / "desktop/src-tauri/target/aarch64-apple-darwin/release/bundle/dmg"
+    bundle.mkdir(parents=True)
+    for index in range(images):
+        (bundle / f"AgenticOS_1.120.0_aarch64{'-extra' * index}.dmg").write_text("image")
+    tools = tmp_path / "tools"
+    tools.mkdir()
+    calls = tmp_path / "calls"
+    for name, body in {
+        "xcrun": f"""echo "xcrun $1 $2 $3" >> {calls}
+if [ "$1 $2" = "notarytool submit" ]; then echo '{{"id":"sub-1","status":"{status}"}}'; fi""",
+        "spctl": f'echo "spctl $*" >> {calls}',
+        "gh": f'echo "gh $1 $2 $3 $(basename "$4") $5" >> {calls}',
+    }.items():
+        (tools / name).write_text(f"#!/bin/bash\nset -euo pipefail\n{body}\n")
+        (tools / name).chmod(0o755)
+    env = {
+        "PATH": f"{tools}:{os.environ['PATH']}",
+        "TAG": "v1.120.0",
+        "TARGET": "aarch64-apple-darwin",
+        "APPLE_ID": "dev@example.com",
+        "APPLE_PASSWORD": "app-specific-secret",
+        "APPLE_TEAM_ID": "TEAM123456",
+    }
+    result = subprocess.run(
+        ["/bin/bash", "-c", step["run"]], cwd=work, env=env, capture_output=True, text=True
+    )
+    return result, calls.read_text().splitlines() if calls.exists() else []
+
+
+def test_the_macos_disk_image_is_notarized_stapled_and_replaced(tmp_path: Path) -> None:
+    result, calls = _notarize_dmg(tmp_path, "Accepted")
+
+    assert result.returncode == 0, result.stderr
+    image = "desktop/src-tauri/target/aarch64-apple-darwin/release/bundle/dmg/AgenticOS_1.120.0_aarch64.dmg"
+    assert calls == [
+        f"xcrun notarytool submit {image}",
+        f"xcrun stapler staple {image}",
+        f"spctl --assess --type open --context context:primary-signature -vv {image}",
+        "gh release upload v1.120.0 AgenticOS_1.120.0_aarch64.dmg --clobber",
+    ]
+    assert "app-specific-secret" not in result.stdout + result.stderr
+
+
+def test_a_refused_notarization_keeps_the_release_asset_and_prints_apple_log(
+    tmp_path: Path,
+) -> None:
+    result, calls = _notarize_dmg(tmp_path, "Invalid")
+
+    assert result.returncode == 1
+    assert "notarization of AgenticOS_1.120.0_aarch64.dmg ended Invalid" in result.stdout
+    assert calls[-1] == "xcrun notarytool log sub-1"
+    assert not any(call.startswith(("gh ", "xcrun stapler")) for call in calls)
+
+
+def test_disk_image_notarization_refuses_an_ambiguous_bundle(tmp_path: Path) -> None:
+    result, calls = _notarize_dmg(tmp_path, "Accepted", images=2)
+
+    assert result.returncode == 1
+    assert "Expected one disk image for aarch64-apple-darwin, found 2" in result.stdout
+    assert calls == []

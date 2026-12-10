@@ -21,6 +21,10 @@ Two things are versioned separately from this file and worth knowing about:
 
 ### Fixed
 
+- **The Mac disk images are notarized too.** The app inside was notarized, but the
+  `.dmg` around it was only signed, so Gatekeeper rejected the download itself as
+  "Unnotarized Developer ID". Releases now notarize and staple each disk image before
+  publishing it.
 - **Download** and **Open** on a file card in a chat no longer answer "No such file"
   for a file that is there. The card named the file as the agent's sandbox saw it
   (`/workspace/report.pdf`) and the workspace listing named it `report.pdf`; the
