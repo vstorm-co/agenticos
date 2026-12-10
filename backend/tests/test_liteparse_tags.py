@@ -90,9 +90,15 @@ def test_tree_headings_replace_liteparses_and_the_rest_become_paragraphs() -> No
             "```",
             "| Method |",
             "# Method ##",
+            "Serves four.",
+            "# C#",
         ]
     )
-    headings = [TaggedHeading(1, "contains peanuts"), TaggedHeading(7, "method")]
+    headings = [
+        TaggedHeading(1, "contains peanuts"),
+        TaggedHeading(7, "method"),
+        TaggedHeading(2, "c"),
+    ]
 
     assert markdown_with_headings(markdown, headings) == "\n".join(
         [
@@ -104,6 +110,8 @@ def test_tree_headings_replace_liteparses_and_the_rest_become_paragraphs() -> No
             "```",
             "| Method |",
             "Method",
+            "Serves four.",
+            "## C#",
         ]
     )
 
@@ -125,3 +133,28 @@ def test_a_deep_tree_is_walked_without_recursion() -> None:
         element = _element("Div", children=[element])
 
     assert page_headings(_page([element], [_item("Deep", 0)])) == [TaggedHeading(1, "deep")]
+
+
+def test_a_heading_nested_in_a_heading_holds_its_own_words_once() -> None:
+    inner = _element("H2", 1, children=[_element("Span", 2)])
+    tree = [_element("H1", 0, children=[_element("Span", 3), inner])]
+    items = [_item("Outer", 0), _item("Inner", 1), _item("words", 2), _item("title", 3)]
+
+    assert page_headings(_page(tree, items)) == [
+        TaggedHeading(1, "outer title"),
+        TaggedHeading(2, "inner words"),
+    ]
+
+
+def test_a_chain_of_nested_headings_is_read_in_linear_time() -> None:
+    count = 20_000
+    element = _element("H6", count - 1)
+    for mcid in range(count - 2, -1, -1):
+        element = _element("H1", mcid, children=[element])
+    items = [_item(f"w{mcid}", mcid) for mcid in range(count)]
+
+    headings = page_headings(_page([element], items))
+
+    assert len(headings) == count
+    assert headings[0] == TaggedHeading(1, "w0")
+    assert headings[-1] == TaggedHeading(6, f"w{count - 1}")

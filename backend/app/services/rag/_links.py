@@ -25,6 +25,8 @@ _LINK = (
 )
 _INLINE = re.compile(f"{_CODE}|{_LINK}")
 _FENCE = re.compile(r"^[ \t]{0,3}(```|~~~)", re.M)
+_INDENTED = re.compile(r"^(?: {4}|\t)")
+_LIST_ITEM = re.compile(r"^[ \t]{0,3}(?:[-*+]|\d{1,9}[.)])(?:[ \t]|$)")
 
 
 def safe_url(uri: str) -> str | None:
@@ -49,11 +51,45 @@ def _inline(text: str) -> str:
     return _INLINE.sub(keep, text)
 
 
+def _outside_indented_code(text: str) -> str:
+    """`text` cleaned by `_inline`, except the indented code blocks in it.
+
+    A line indented four spaces or a tab is code when it follows a blank line or
+    another code line. Inside a list such a line continues the item instead, so it
+    is cleaned: a list's indented code is the rarer reading, and an unclean link the
+    worse mistake.
+    """
+    out: list[str] = []
+    prose: list[str] = []
+    blank, in_list, in_code = True, False, False
+    for line in text.splitlines(keepends=True):
+        if not line.strip():
+            prose.append(line)
+            blank = True
+            continue
+        indented = _INDENTED.match(line) is not None
+        if indented and (in_code or (blank and not in_list)):
+            out.append(_inline("".join(prose)))
+            prose = []
+            out.append(line)
+            in_code = True
+        else:
+            if _LIST_ITEM.match(line):
+                in_list = True
+            elif blank and not indented:
+                in_list = False
+            prose.append(line)
+            in_code = False
+        blank = False
+    out.append(_inline("".join(prose)))
+    return "".join(out)
+
+
 def markdown_with_safe_links(text: str) -> str:
     """`text` with each inline link and picture reference to an unsafe address cut to its label.
 
-    Code blocks and code spans are left as they are: a link written inside one is
-    code, not a link. A link to a safe address is left exactly as written.
+    Code blocks (fenced or indented) and code spans are left as they are: a link
+    written inside one is code, not a link. A link to a safe address is left exactly as written.
     """
     if "](" not in text:
         return text
@@ -69,7 +105,7 @@ def markdown_with_safe_links(text: str) -> str:
                 fenced = None
             out.append(part)
         elif fenced is None:
-            out.append(_inline(part))
+            out.append(_outside_indented_code(part))
         else:
             # The fence's own line, then the code up to the next fence marker.
             out.append(part)

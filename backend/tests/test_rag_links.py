@@ -58,6 +58,43 @@ class TestMarkdownWithSafeLinks:
             "f"
         )
 
+    def test_an_indented_code_block_is_code_and_a_list_items_continuation_is_not(
+        self,
+    ) -> None:
+        written = (
+            '    print("[a](manual.html)")\n'
+            "Text [b](manual.html)\n"
+            "    lazy [c](manual.html)\n"
+            "\n"
+            '    print("[d](manual.html)")\n'
+            "\n"
+            "\tstill code [e](manual.html)\n"
+            "- item\n"
+            "\n"
+            "    more of the item [f](manual.html)\n"
+            "\n"
+            "After the list.\n"
+            "\n"
+            "    code again [g](manual.html)\n"
+        )
+
+        assert markdown_with_safe_links(written) == (
+            '    print("[a](manual.html)")\n'
+            "Text b\n"
+            "    lazy c\n"
+            "\n"
+            '    print("[d](manual.html)")\n'
+            "\n"
+            "\tstill code [e](manual.html)\n"
+            "- item\n"
+            "\n"
+            "    more of the item f\n"
+            "\n"
+            "After the list.\n"
+            "\n"
+            "    code again [g](manual.html)\n"
+        )
+
     async def test_the_processor_holds_an_uploaded_markdown_file_to_it(
         self, tmp_path: Path
     ) -> None:

@@ -9,7 +9,7 @@ one. A document whose tree names no heading keeps LiteParse's headings.
 
 An element's text is the text of the items whose marked-content id
 (`extract_text_metadata`) the element or its children hold
-(`extract_structure_tree`). Lines are compared by their words alone, so the
+(`extract_structure_tree`), short of a heading nested in it, which holds its own. Lines are compared by their words alone, so the
 emphasis, links and escapes in LiteParse's markdown do not stop a match.
 
 A `Figure` element's alternative text is the document author's description of a
@@ -28,7 +28,8 @@ from app.services.rag._structure import HEADING_LEVELS
 if TYPE_CHECKING:
     from liteparse.types import ParsedPage, StructureTreeElement
 
-_HEADING_LINE = re.compile(r"^(#{1,6})[ \t]+(.*?)[ \t#]*$")
+# A closing run of `#` follows a space; `# C#` is a heading about C#.
+_HEADING_LINE = re.compile(r"^(#{1,6})[ \t]+(.*?)(?:[ \t]+#+)?[ \t]*$")
 _MARKUP = re.compile(r"\]\([^)\s]*\)|<[^<>\n]*>|[*_`=\[\]\\#⚠]")
 
 
@@ -49,8 +50,19 @@ def _elements(elements: Sequence[StructureTreeElement]) -> Iterator[StructureTre
         stack += reversed(element.children)
 
 
-def _ids(element: StructureTreeElement) -> set[int]:
-    return {mcid for found in _elements([element]) for mcid in found.marked_content_ids}
+def _ids(heading: StructureTreeElement) -> set[int]:
+    """The ids `heading` holds, not counting a heading nested in it, which holds its own.
+
+    Stopping there visits each element for one heading at most, so a tree of
+    headings nested in headings costs its size, not its size squared.
+    """
+    ids: set[int] = set(heading.marked_content_ids)
+    stack = [child for child in heading.children if child.type not in HEADING_LEVELS]
+    while stack:
+        element = stack.pop()
+        ids.update(element.marked_content_ids)
+        stack += (child for child in element.children if child.type not in HEADING_LEVELS)
+    return ids
 
 
 def _words(text: str) -> str:
@@ -71,12 +83,16 @@ def page_headings(page: ParsedPage) -> list[TaggedHeading]:
     """The headings the tree names on `page`, in its order, with the words drawn for them."""
     if page.structure_tree is None:
         return []
+    drawn: dict[int, list[int]] = {}
+    for index, item in enumerate(page.text_items):
+        if item.mcid is not None:
+            drawn.setdefault(item.mcid, []).append(index)
     found: list[TaggedHeading] = []
     for element in _elements(page.structure_tree.roots):
         if element.type not in HEADING_LEVELS:
             continue
-        ids = _ids(element)
-        words = _words(" ".join(item.text for item in page.text_items if item.mcid in ids))
+        held = sorted(index for mcid in _ids(element) for index in drawn.get(mcid, ()))
+        words = _words(" ".join(page.text_items[index].text for index in held))
         if words:
             found.append(TaggedHeading(HEADING_LEVELS[element.type], words))
     return found
