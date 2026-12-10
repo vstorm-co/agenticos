@@ -54,6 +54,7 @@ const state = {
   canRun: false,
   runsADataset: false,
   servedProfileId: null as string | null,
+  status: "draft" as "draft" | "archived",
 };
 
 const nav = vi.hoisted(() => ({ params: "" }));
@@ -116,7 +117,7 @@ vi.mock("@/hooks", async () => {
         : {
             id: "a-1",
             name: "Support",
-            status: "draft",
+            status: state.status,
             has_avatar: false,
             can_edit: state.canEdit,
             can_run: state.canRun,
@@ -278,6 +279,7 @@ beforeEach(() => {
   state.profiles = [MODEL_PROFILE];
   state.profilesStatus = "loaded";
   state.permissionsLoaded = true;
+  state.status = "draft";
   state.canRun = false;
   state.runsADataset = false;
   state.servedProfileId = null;
@@ -544,7 +546,7 @@ describe("a rarely used agent on a costly model", () => {
     };
   }
 
-  it("names both models and what a run costs on each, in the Model card", async () => {
+  it("names both models and what a run costs on each, above the agent's tabs", async () => {
     housekeeping.findings = [costly({ per_run_usd: "0.4", cheaper_per_run_usd: "0.05" })];
     await mount();
 
@@ -553,7 +555,15 @@ describe("a rarely used agent on a costly model", () => {
       /12 runs in 30 days on Opus \(about \$0\.40 per run\)\. Haiku, from the same provider, costs about \$0\.05 per run/,
     );
     expect(notice).toHaveTextContent("Nothing changes until you switch the model.");
-    expect(notice.closest("[data-tour='agent-model']")).not.toBeNull();
+    expect(notice.closest("[data-tour='agent-model']")).toBeNull();
+  });
+
+  it("stays at the top whichever tab is open", async () => {
+    nav.params = "tab=toolbox";
+    housekeeping.findings = [costly()];
+    await mount();
+
+    expect(await screen.findByRole("note")).toHaveTextContent("12 runs in 30 days on Opus.");
   });
 
   it("leaves the amounts out for a reader who may not see spending", async () => {
@@ -739,12 +749,41 @@ describe("a rarely used agent on a costly model", () => {
     expect(screen.queryByRole("note")).toBeNull();
   });
 
-  it("says nothing for an agent's other suggestions", async () => {
+  it("reviews the agent's other suggestion in the Usage card above every tab", async () => {
+    nav.params = "tab=toolbox";
     housekeeping.findings = [{ ...costly(), rule: "agent_unused", reason_key: "no_real_run" }];
     await mount();
 
-    await screen.findByRole("radio", { name: "openai default" });
     expect(screen.queryByRole("note")).toBeNull();
+    const usage = await screen.findByRole("region", { name: "Usage" });
+    expect(usage).toHaveAttribute("data-tone", "warning");
+    await userEvent.click(within(usage).getByRole("button", { name: "Review" }));
+    await userEvent.click(await screen.findByRole("menuitem", { name: "Archive" }));
+
+    expect(await screen.findByRole("dialog")).toHaveTextContent("Archive Support");
+  });
+
+  it("reports the usage once on Availability while the suggestion is open", async () => {
+    nav.params = "tab=availability";
+    housekeeping.findings = [{ ...costly(), rule: "agent_unused", reason_key: "no_real_run" }];
+    await mount();
+
+    await screen.findByRole("region", { name: "Usage" });
+    expect(screen.getAllByRole("region", { name: "Usage" })).toHaveLength(1);
+  });
+
+  it("offers to delete an agent archived past the threshold", async () => {
+    state.status = "archived";
+    housekeeping.findings = [
+      { ...costly(), rule: "archived_long", reason_key: "archived_long", params: { days: 200 } },
+    ];
+    await mount();
+
+    const usage = await screen.findByRole("region", { name: "Usage" });
+    await userEvent.click(within(usage).getByRole("button", { name: "Review" }));
+
+    expect(await screen.findByRole("menuitem", { name: "Delete…" })).toBeVisible();
+    expect(screen.queryByRole("menuitem", { name: "Archive" })).toBeNull();
   });
 
   it("is shown when another suggestion about the agent comes first", async () => {
