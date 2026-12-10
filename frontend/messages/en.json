@@ -2935,7 +2935,13 @@
       "context": "Context file"
     },
     "drafts": {
-      "versions": "Versions of this draft"
+      "versions": "Versions of this draft",
+      "edit": "Edit",
+      "editLabel": "Your version",
+      "cancel": "Cancel",
+      "save": "Save",
+      "saved": "Saved your version.",
+      "savedAndLearning": "Saved. The agent will remember how you like these written."
     },
     "approvalRememberOptions": "More approval options",
     "approvalRememberChat": "Allow this tool in this chat",

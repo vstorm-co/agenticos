@@ -392,6 +392,16 @@ def get_run_outcome_service(db: DBSession) -> RunOutcomeService:
 
 
 RunOutcomeSvc = Annotated[RunOutcomeService, Depends(get_run_outcome_service)]
+
+
+from app.services.memory.corrections import DraftCorrectionService
+
+
+def get_draft_correction_service(db: DBSession) -> DraftCorrectionService:
+    return DraftCorrectionService(db)
+
+
+DraftCorrectionSvc = Annotated[DraftCorrectionService, Depends(get_draft_correction_service)]
 from app.services.rag_document import RAGDocumentService
 from app.services.rag_sync import RAGSyncService
 from app.services.sync_source import SyncSourceService

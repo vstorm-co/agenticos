@@ -1,5 +1,5 @@
 ---
-source_sha: "824043e41d73"
+source_sha: "4741fe90f048"
 ---
 
 # Der Capability-Katalog { #the-capability-catalog }
@@ -804,6 +804,13 @@ Eine solche Korrektur über `correct_memory` wartet zudem jedes Mal auf eine Per
   letzten Tag fest, den ein Zitat nennt - eine Frist, ein datiertes Ereignis,
   „geschlossen bis 2026-12-24“ - und liest den Fakt danach nicht mehr. Ein Fakt,
   dessen letzter Tag schon vorbei ist, wird nicht festgehalten.
+- **Eine Änderung am Entwurf lehrt einen Stil.** Schreibt eine Person einen Teil
+  eines [Entwurfs](#drafts) in ihrem eigenen Chat um, vergleicht die
+  Gedächtnispflege beide einmal. Zeigt die Änderung eine dauerhafte Vorliebe -
+  Ton, Länge, Anrede, Grußformel -, wird sie zu einem `preference`-Claim über
+  ihren Schreibstil in der Beziehung Person-Agent; eine Änderung, die nur Fakten
+  dieses Entwurfs korrigiert, lehrt nichts. Der geänderte Text selbst wird nicht
+  behalten.
 - **Die Herkunft wird nach Zugriff gefiltert.** Ein ins Projekt geteilter Claim
   verrät niemandem, der ihn nicht lesen darf, den privaten Claim, aus dem er
   kopiert wurde.
@@ -4034,6 +4041,15 @@ Antwort.
 Sie ist in jedem neuen Agent, jeder Vorlage und den vom Architect erstellten Agents
 standardmäßig an, und ein Autor kann sie abschalten. Bestehende Agents bleiben
 unverändert, bis ihr Autor sie einschaltet und eine neue Version veröffentlicht.
+
+Im eigenen Gespräch der Person hat jeder Text- oder Markdown-Teil eine
+Schaltfläche **Bearbeiten**. Ihre Version ersetzt die des Agenten in der Karte
+und in dem, was Kopieren liefert, solange die Seite offen ist; der gespeicherte
+Entwurf ändert sich nicht. Hat der Agent ein [persönliches Gedächtnis](#memory-claims)
+und ist die Gedächtnispflege an, wird die Änderung außerdem einmal darauf
+gelesen, wie die Person solche Entwürfe mag, und der Agent
+[merkt es sich](#memory-claims). Geteilte Transkripte und Code-Teile haben kein
+Bearbeiten.
 
 !!! note "Grenze: ein umbenanntes Tool"
 Die Konsole findet die Karte am Namen des Tools, wie bei `draw` und

@@ -12778,6 +12778,14 @@
       "archiveTable": "Bu tabloyu arşivle",
       "undoFailed": "Arşivlenemedi",
       "stopped": "{name} durdu: {reason}"
+    },
+    "drafts": {
+      "edit": "Düzenle",
+      "editLabel": "Sizin sürümünüz",
+      "cancel": "İptal",
+      "save": "Kaydet",
+      "saved": "Sürümünüz kaydedildi.",
+      "savedAndLearning": "Kaydedildi. Ajan bu tür metinleri nasıl sevdiğinizi hatırlayacak."
     }
   },
   "admin": {

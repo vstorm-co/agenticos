@@ -107,6 +107,11 @@ export function TurnParts({
 }) {
   const interaction = useQuestionInteraction();
   const runs = runsOf(parts);
+  // A saved turn in the person's own chat; a shared transcript and a live turn stay read-only.
+  const draftConversation =
+    allowSetupActions && messageSaved && !isStreaming && fileSource?.kind === "conversation"
+      ? fileSource.id
+      : undefined;
   const waiting =
     waitingFor === "answer"
       ? "awaiting_answer"
@@ -170,7 +175,7 @@ export function TurnParts({
           </AgentSteps>
         </ToolGroup>
         {visuals && <TurnVisuals calls={visualCalls([run])} />}
-        {visuals && <TurnDrafts calls={draftCalls([run])} />}
+        {visuals && <TurnDrafts calls={draftCalls([run])} conversationId={draftConversation} />}
       </div>
     ) : run.part.type === "thinking" ? (
       <ThinkingBlock
@@ -281,7 +286,7 @@ export function TurnParts({
           live={live && isStreaming}
         />
         <TurnVisuals calls={visualCalls(group.runs)} />
-        <TurnDrafts calls={draftCalls(group.runs)} />
+        <TurnDrafts calls={draftCalls(group.runs)} conversationId={draftConversation} />
       </div>
     );
   });

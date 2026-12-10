@@ -1,5 +1,5 @@
 ---
-source_sha: "824043e41d73"
+source_sha: "4741fe90f048"
 ---
 
 # El catálogo de capabilities { #the-capability-catalog }
@@ -784,6 +784,12 @@ Una corrección así mediante `correct_memory` además espera a una persona cada
   que indica una cita - un plazo, un evento con fecha, «cerrado hasta el
   2026-12-24» - y deja de leer el hecho después. Un hecho cuyo último día ya pasó
   no se guarda.
+- **Editar un borrador enseña un estilo.** Cuando una persona reescribe parte de
+  un [borrador](#drafts) en su propio chat, el mantenimiento de memoria compara
+  ambos una vez. Una edición que muestra una preferencia duradera - tono,
+  longitud, saludo, despedida - se convierte en un claim `preference` sobre su
+  estilo de escritura en la relación persona-agent; una edición que solo corrige
+  datos de este borrador no enseña nada. El texto editado en sí no se guarda.
 - **La ascendencia se filtra por acceso.** Un claim compartido con el proyecto no
   revela el claim privado del que se copió a quien no pueda leerlo.
 
@@ -3864,6 +3870,14 @@ no ve la herramienta y escribe el texto en su respuesta como hasta ahora.
 Está activada por defecto en cada agent nuevo, cada plantilla y los agents que crea
 el Architect, y un autor puede desactivarla. Los agents existentes no cambian hasta
 que su autor la active y publique una versión nueva.
+
+En la conversación propia de la persona, cada parte de texto o markdown tiene
+un botón **Editar**. Su versión sustituye la del agent en la tarjeta y en lo que
+da Copiar mientras la página esté abierta; el borrador guardado no cambia. Si el
+agent tiene [memoria personal](#memory-claims) y el mantenimiento de memoria está
+activo, la edición también se lee una vez para saber cómo le gustan esos
+borradores, y el agent [lo recuerda](#memory-claims). Las transcripciones compartidas y
+las partes de código no tienen Editar.
 
 !!! note "Límite: una herramienta renombrada"
 La consola encuentra la tarjeta por el nombre de la herramienta, igual que con

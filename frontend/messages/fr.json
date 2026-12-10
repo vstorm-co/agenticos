@@ -2872,7 +2872,13 @@
       "context": "Fichier de contexte"
     },
     "drafts": {
-      "versions": "Versions de ce brouillon"
+      "versions": "Versions de ce brouillon",
+      "edit": "Modifier",
+      "editLabel": "Votre version",
+      "cancel": "Annuler",
+      "save": "Enregistrer",
+      "saved": "Votre version est enregistrée.",
+      "savedAndLearning": "Enregistré. L'agent retiendra comment vous aimez ces textes."
     },
     "approvalRememberOptions": "Plus d’options d’approbation",
     "approvalRememberChat": "Autoriser cet outil dans ce chat",

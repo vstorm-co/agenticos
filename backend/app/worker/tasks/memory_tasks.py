@@ -13,9 +13,14 @@ import logging
 from app.agents.audience import RunAudience
 from app.db.session import get_db_context
 from app.repositories import memory_claim as claim_repo
-from app.services.memory import MemoryService, claims, extraction
+from app.services.memory import MemoryService, claims, corrections, extraction
 from app.services.memory_inbox import classify_memory_inbox, deliver_memory_inbox
-from app.worker.jobs import BackfillMemoryObjects, DeliverMemoryInbox, ExtractMemory
+from app.worker.jobs import (
+    BackfillMemoryObjects,
+    DeliverMemoryInbox,
+    ExtractMemory,
+    LearnFromCorrection,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -40,6 +45,12 @@ async def extract_memory(payload: ExtractMemory, *, write_notes: bool = True) ->
         return await extraction.extract(
             db, payload.organization_id, payload.run_id, write_notes=write_notes
         )
+
+
+async def learn_from_correction(payload: LearnFromCorrection) -> bool:
+    """Read a person's edit of a draft for a writing preference to remember."""
+    async with get_db_context() as db:
+        return await corrections.learn(db, payload)
 
 
 async def notify_memory_change(payload: DeliverMemoryInbox) -> int:

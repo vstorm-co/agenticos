@@ -1,5 +1,5 @@
 ---
-source_sha: "824043e41d73"
+source_sha: "4741fe90f048"
 ---
 
 # Katalog capability { #the-capability-catalog }
@@ -765,6 +765,12 @@ Taka poprawka przez `correct_memory` też za każdym razem czeka na osobę, niez
   który podaje cytat - termin, datowane wydarzenie, „zamknięte do 2026-12-24” - i
   po nim przestaje czytać fakt. Fakt, którego ostatni dzień już minął, nie jest
   zapisywany.
+- **Edycja wersji roboczej uczy stylu.** Gdy osoba przepisze część
+  [wersji roboczej](#drafts) w swoim czacie, utrzymanie pamięci raz porównuje obie wersje. Edycja, która
+  pokazuje trwałą preferencję - ton, długość, powitanie, podpis - staje się
+  jednym claimem `preference` o jej stylu pisania w relacji osoba-agent; edycja,
+  która tylko poprawia fakty tej wersji, niczego nie uczy. Sam poprawiony tekst
+  nie jest przechowywany.
 - **Pochodzenie jest filtrowane dostępem.** Claim udostępniony projektowi nie
   ujawnia prywatnego claimu, z którego go skopiowano, nikomu, kto nie może go
   czytać.
@@ -3758,6 +3764,14 @@ pisze tekst w odpowiedzi jak dotąd.
 Jest domyślnie włączone w każdym nowym agencie, każdym szablonie i agentach
 tworzonych przez Architekta, a autor może je wyłączyć. Istniejące agenty się nie
 zmieniają, dopóki autor ich nie włączy i nie opublikuje nowej wersji.
+
+W rozmowie samej osoby każda część tekstowa lub markdown ma przycisk
+**Edytuj**. Jej wersja zastępuje wersję agenta na karcie i w tym, co daje Kopiuj,
+dopóki strona jest otwarta; zapisana wersja robocza się nie zmienia. Gdy agent ma
+[pamięć osobistą](#memory-claims), a utrzymanie pamięci jest włączone, edycja jest też
+raz czytana pod kątem tego, jak osoba lubi takie teksty, a agent
+[to zapamiętuje](#memory-claims). Udostępnione transkrypty i części z kodem nie mają
+Edytuj.
 
 !!! note "Ograniczenie: zmieniona nazwa narzędzia"
 Konsola znajduje kartę po nazwie narzędzia, tak jak dla `draw` i

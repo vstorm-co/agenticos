@@ -2924,7 +2924,13 @@
       "context": "Arquivo de contexto"
     },
     "drafts": {
-      "versions": "Versões deste rascunho"
+      "versions": "Versões deste rascunho",
+      "edit": "Editar",
+      "editLabel": "A sua versão",
+      "cancel": "Cancelar",
+      "save": "Guardar",
+      "saved": "A sua versão foi guardada.",
+      "savedAndLearning": "Guardado. O agente vai lembrar-se de como gosta destes textos."
     },
     "approvalRememberOptions": "Mais opções de aprovação",
     "approvalRememberChat": "Permitir esta ferramenta neste chat",

@@ -15,6 +15,7 @@ from app.api.deps import (
     ConversationSvc,
     ConversationTaskSvc,
     CurrentUser,
+    DraftCorrectionSvc,
     McpAppSvc,
     MessageRatingSvc,
     ProjectSvc,
@@ -56,6 +57,7 @@ from app.schemas.conversation_share import (
     SharedConversationRead,
 )
 from app.schemas.conversation_task import ConversationTaskRead
+from app.schemas.draft_correction import DraftCorrectionCreate, DraftCorrectionRead
 from app.schemas.mcp_app import (
     McpAppApprovalRead,
     McpAppFrameRead,
@@ -813,6 +815,31 @@ async def rate_message(
     if is_new:
         response.status_code = status.HTTP_201_CREATED
     return rating
+
+
+@router.post(
+    "/{conversation_id}/drafts/{tool_call_id}/corrections",
+    response_model=DraftCorrectionRead,
+    openapi_extra=INTERNAL,
+)
+async def correct_draft(
+    conversation_id: UUID,
+    tool_call_id: str,
+    data: DraftCorrectionCreate,
+    service: DraftCorrectionSvc,
+    ctx: Auth,
+) -> Any:
+    """Keep your own version of one part of a draft the agent wrote you.
+
+    Only in a conversation of your own. Where the agent keeps personal memory and
+    memory maintenance is on, the edit is read once for a lasting writing
+    preference, which that agent then remembers for you; `lesson_queued` says
+    whether it will be. 404 for a draft part that is not there, 400 for an
+    unchanged text.
+    """
+    return DraftCorrectionRead(
+        lesson_queued=await service.accept(ctx, conversation_id, tool_call_id, data)
+    )
 
 
 @router.delete(

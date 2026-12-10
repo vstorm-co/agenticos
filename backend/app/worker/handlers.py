@@ -200,6 +200,7 @@ def production() -> Handlers:
             Handler(jobs.SWEEP_BACKGROUND_JOBS, _each_tick(sweep_background_jobs)),
             Handler(jobs.CONSOLIDATE_MEMORY, _each_tick(memory_tasks.consolidate_memory)),
             Handler(jobs.EXTRACT_MEMORY, memory_tasks.extract_memory),
+            Handler(jobs.LEARN_FROM_CORRECTION, memory_tasks.learn_from_correction),
             Handler(jobs.DELIVER_MEMORY_INBOX, memory_tasks.notify_memory_change),
             Handler(jobs.SHADOW_MEMORY_INBOX, memory_tasks.shadow_memory_change),
             Handler(jobs.BACKFILL_MEMORY_OBJECTS, memory_tasks.backfill_memory_objects),

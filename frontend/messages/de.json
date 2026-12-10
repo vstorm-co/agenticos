@@ -2931,7 +2931,13 @@
       "context": "Kontextdatei"
     },
     "drafts": {
-      "versions": "Varianten dieses Entwurfs"
+      "versions": "Varianten dieses Entwurfs",
+      "edit": "Bearbeiten",
+      "editLabel": "Ihre Version",
+      "cancel": "Abbrechen",
+      "save": "Speichern",
+      "saved": "Ihre Version wurde gespeichert.",
+      "savedAndLearning": "Gespeichert. Der Agent merkt sich, wie Sie solche Texte mögen."
     },
     "approvalRememberOptions": "Weitere Freigabeoptionen",
     "approvalRememberChat": "Dieses Tool in diesem Chat erlauben",

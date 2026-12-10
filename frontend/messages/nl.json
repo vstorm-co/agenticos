@@ -2924,7 +2924,13 @@
       "context": "Contextbestand"
     },
     "drafts": {
-      "versions": "Versies van dit concept"
+      "versions": "Versies van dit concept",
+      "edit": "Bewerken",
+      "editLabel": "Jouw versie",
+      "cancel": "Annuleren",
+      "save": "Opslaan",
+      "saved": "Jouw versie is opgeslagen.",
+      "savedAndLearning": "Opgeslagen. De agent onthoudt hoe je zulke teksten wilt."
     },
     "approvalRememberOptions": "Meer goedkeuringsopties",
     "approvalRememberChat": "Deze tool toestaan in deze chat",

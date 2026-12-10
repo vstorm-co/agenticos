@@ -2896,7 +2896,13 @@
       "context": "Tệp ngữ cảnh"
     },
     "drafts": {
-      "versions": "Các phiên bản của bản nháp này"
+      "versions": "Các phiên bản của bản nháp này",
+      "edit": "Sửa",
+      "editLabel": "Phiên bản của bạn",
+      "cancel": "Hủy",
+      "save": "Lưu",
+      "saved": "Đã lưu phiên bản của bạn.",
+      "savedAndLearning": "Đã lưu. Agent sẽ nhớ cách bạn muốn những văn bản này."
     },
     "approvalRememberOptions": "Thêm tuỳ chọn phê duyệt",
     "approvalRememberChat": "Cho phép công cụ này trong cuộc trò chuyện này",

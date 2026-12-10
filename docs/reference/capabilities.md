@@ -739,6 +739,12 @@ Such a correction through `correct_memory` also waits for a person every time, w
   quote states - a deadline, a dated event, "closed until 2026-12-24" - and stops
   reading the fact after it. A fact whose last day has already passed is not
   recorded.
+- **An edit of a draft teaches a style.** When a person rewrites part of a
+  [draft](#drafts) in their own chat, memory maintenance compares the two once.
+  An edit that shows a lasting preference - tone, length, greeting, sign-off -
+  becomes one `preference` claim about their writing style in the person-agent
+  relationship; an edit that only fixes this draft's facts teaches nothing. The
+  edited text itself is not kept.
 - **Ancestry is access-filtered.** A claim shared to the project does not reveal
   the private claim it was copied from to anybody who may not read it.
 
@@ -3629,6 +3635,13 @@ see the tool and writes the draft into its answer as before.
 It is on by default in every new agent, every template and the agents the
 Architect creates, and an author can switch it off. Existing agents are
 unchanged until their author turns it on and publishes a new version.
+
+In the person's own conversation each text or markdown part has an **Edit**
+button. Their version replaces the agent's in the card and in what Copy gives,
+for as long as the page is open; the stored draft does not change. Where the
+agent keeps [personal memory](#memory-claims) and memory maintenance is on, the edit is
+also read once for how they like such drafts written, and the agent
+[remembers it](#memory-claims). Shared transcripts and code parts have no Edit.
 
 !!! note "Limit: a renamed tool"
     The console finds the card by the tool's name, as it does for `draw` and

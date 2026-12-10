@@ -538,6 +538,18 @@ class ThinkForPerson(Payload):
     refresh_open: bool = False
 
 
+class LearnFromCorrection(Payload):
+    """A person's edit of one part of an agent's draft, to be read for a writing preference (#3959)."""
+
+    organization_id: UUID
+    user_id: UUID
+    conversation_id: UUID
+    tool_call_id: str = Field(max_length=100)
+    version: int = Field(ge=0)
+    field: int = Field(ge=0)
+    text: str
+
+
 class ExtractMemory(Payload):
     """One finished chat run, to be read for what a later conversation should remember (#2090)."""
 
@@ -1054,6 +1066,16 @@ EXTRACT_MEMORY = Task(
     timeout=timedelta(minutes=5),
     priority=Priority.BULK,
 )
+# One attempt for the same reason as EXTRACT_MEMORY: a lost lesson costs nothing
+# the person cannot teach again, and a retry would pay for the same read twice.
+LEARN_FROM_CORRECTION = Task(
+    kind="learn-from-correction",
+    payload_type=LearnFromCorrection,
+    pool=Pool.AGENT,
+    max_attempts=1,
+    timeout=timedelta(minutes=5),
+    priority=Priority.BULK,
+)
 DELIVER_MEMORY_INBOX = Task(
     kind="deliver-memory-inbox",
     payload_type=DeliverMemoryInbox,
@@ -1522,6 +1544,7 @@ TASKS: dict[str, TaskKind] = {
         WORKFLOW_DISPATCH_NODE,
         THINK_FOR_PERSON,
         EXTRACT_MEMORY,
+        LEARN_FROM_CORRECTION,
         DELIVER_MEMORY_INBOX,
         SHADOW_MEMORY_INBOX,
         BACKFILL_MEMORY_OBJECTS,

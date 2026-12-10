@@ -365,3 +365,77 @@ describe("a markdown part", () => {
     expect(await screen.findByRole("heading", { level: 1, name: "Two" })).toBeVisible();
   });
 });
+
+const correctDraft = vi.hoisted(() => vi.fn());
+vi.mock("@/lib/draft-corrections-api", () => ({ correctDraft }));
+const toast = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }));
+vi.mock("sonner", () => ({ toast }));
+
+describe("rewriting a part of the draft (#3959)", () => {
+  beforeEach(() => {
+    correctDraft.mockReset();
+    toast.success.mockClear();
+    toast.error.mockClear();
+  });
+
+  it("offers no edit outside the person's own chat", () => {
+    render(<DraftCardView card={card([field()])} />);
+    expect(screen.queryByRole("button", { name: "Edit" })).toBeNull();
+  });
+
+  it("offers no edit for code", () => {
+    render(
+      <DraftCardView
+        card={card([field({ format: "python", text: "x = 1" })])}
+        conversationId="c1"
+      />,
+    );
+    expect(screen.queryByRole("button", { name: "Edit" })).toBeNull();
+  });
+
+  it("keeps the person's version, copies it, and says the agent will learn", async () => {
+    correctDraft.mockResolvedValue({ lesson_queued: true });
+    const user = userEvent.setup();
+    render(<DraftCardView card={card([field()])} conversationId="c1" />);
+
+    await user.click(screen.getByRole("button", { name: "Edit" }));
+    const box = screen.getByRole("textbox", { name: "Your version" });
+    await user.clear(box);
+    await user.type(box, "Hi Marta!");
+    await user.click(screen.getByRole("button", { name: "Save" }));
+
+    expect(correctDraft).toHaveBeenCalledWith("c1", "tc-1", {
+      version: 0,
+      field: 0,
+      text: "Hi Marta!",
+    });
+    expect(await screen.findByText("Hi Marta!")).toBeVisible();
+    expect(toast.success).toHaveBeenCalledWith(
+      "Saved. The agent will remember how you like these written.",
+    );
+  });
+
+  it("keeps the editor open when the save is refused", async () => {
+    correctDraft.mockRejectedValue(new Error("nope"));
+    const user = userEvent.setup();
+    render(<DraftCardView card={card([field()])} conversationId="c1" />);
+
+    await user.click(screen.getByRole("button", { name: "Edit" }));
+    await user.type(screen.getByRole("textbox", { name: "Your version" }), " there");
+    await user.click(screen.getByRole("button", { name: "Save" }));
+
+    expect(toast.error).toHaveBeenCalled();
+    expect(screen.getByRole("textbox", { name: "Your version" })).toBeVisible();
+  });
+
+  it("cancels back to the agent's text", async () => {
+    const user = userEvent.setup();
+    render(<DraftCardView card={card([field()])} conversationId="c1" />);
+
+    await user.click(screen.getByRole("button", { name: "Edit" }));
+    await user.click(screen.getByRole("button", { name: "Cancel" }));
+
+    expect(screen.getByText("Hi Marta,")).toBeVisible();
+    expect(correctDraft).not.toHaveBeenCalled();
+  });
+});

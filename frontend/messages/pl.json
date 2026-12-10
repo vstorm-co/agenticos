@@ -1860,7 +1860,13 @@
       "context": "Plik kontekstu"
     },
     "drafts": {
-      "versions": "Warianty tej wersji roboczej"
+      "versions": "Warianty tej wersji roboczej",
+      "edit": "Edytuj",
+      "editLabel": "Twoja wersja",
+      "cancel": "Anuluj",
+      "save": "Zapisz",
+      "saved": "Zapisano twoją wersję.",
+      "savedAndLearning": "Zapisano. Agent zapamięta, jak lubisz takie teksty."
     },
     "approvalRememberOptions": "Więcej opcji akceptacji",
     "approvalRememberChat": "Zezwalaj na ten tool w tej rozmowie",
