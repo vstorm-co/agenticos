@@ -1,7 +1,7 @@
 {
   "stage": "before",
-  "commit": "15364fddfd0571e6ef2a28c77814ad8122e94e95",
-  "date": "2026-12-09",
+  "commit": "3b85f207f6d12f465fa347f0f3af2e6a40890cae",
+  "date": "2026-12-10",
   "pytest": [
     "pytest",
     "tests/integration/test_authz_matrix_*.py",
@@ -14,19 +14,21 @@
     "-p",
     "no:randomly"
   ],
-  "baseline_tests": 1004,
+  "baseline_tests": 1006,
   "mutations": [
     {
       "name": "member_context.refuse",
+      "commit": "3b85f207f6d12f465fa347f0f3af2e6a40890cae",
       "file": "app/services/access.py",
       "outcome": "caught",
-      "tests": 1004,
+      "tests": 1006,
       "failed": [
         "M-APPR-037",
         "M-APPR-039",
         "M-APPR-041",
         "M-ART-023",
         "M-ART-024",
+        "M-ART-045",
         "M-ATK-042",
         "M-ATK-043",
         "M-ATK-044",
@@ -53,9 +55,10 @@
     },
     {
       "name": "member_context.stale",
+      "commit": "3b85f207f6d12f465fa347f0f3af2e6a40890cae",
       "file": "app/services/access.py",
       "outcome": "caught",
-      "tests": 1004,
+      "tests": 1006,
       "failed": [
         "M-ATK-044"
       ],
@@ -64,11 +67,11 @@
     },
     {
       "name": "member_context.noadmin",
+      "commit": "3b85f207f6d12f465fa347f0f3af2e6a40890cae",
       "file": "app/services/access.py",
       "outcome": "caught",
-      "tests": 1004,
+      "tests": 1006,
       "failed": [
-        "M-KEY-045",
         "M-RTN-044",
         "M-RUN-109"
       ],
@@ -77,9 +80,10 @@
     },
     {
       "name": "acting_member.refuse",
+      "commit": "3b85f207f6d12f465fa347f0f3af2e6a40890cae",
       "file": "app/services/access.py",
       "outcome": "caught",
-      "tests": 1004,
+      "tests": 1006,
       "failed": [
         "M-RUN-106",
         "M-RUN-108",
@@ -90,9 +94,10 @@
     },
     {
       "name": "decider_context.refuse",
+      "commit": "3b85f207f6d12f465fa347f0f3af2e6a40890cae",
       "file": "app/services/access.py",
       "outcome": "caught",
-      "tests": 1004,
+      "tests": 1006,
       "failed": [
         "M-CHN-053",
         "M-CHN-054",
@@ -112,9 +117,10 @@
     },
     {
       "name": "publisher_context.viewer",
+      "commit": "3b85f207f6d12f465fa347f0f3af2e6a40890cae",
       "file": "app/services/access.py",
       "outcome": "caught",
-      "tests": 1004,
+      "tests": 1006,
       "failed": [
         "M-CHN-012",
         "M-CHN-013",
@@ -126,12 +132,14 @@
     },
     {
       "name": "publisher_context.widen",
+      "commit": "3b85f207f6d12f465fa347f0f3af2e6a40890cae",
       "file": "app/services/access.py",
       "outcome": "caught",
-      "tests": 1004,
+      "tests": 1006,
       "failed": [
         "M-CHN-014",
         "M-CHN-015",
+        "M-CHN-016",
         "M-CHN-017",
         "M-CHN-032"
       ],
@@ -140,9 +148,10 @@
     },
     {
       "name": "agent_context.no_own_use",
+      "commit": "3b85f207f6d12f465fa347f0f3af2e6a40890cae",
       "file": "app/services/access.py",
       "outcome": "caught",
-      "tests": 1004,
+      "tests": 1006,
       "failed": [
         "M-AGT-072",
         "M-CHN-070",
@@ -156,18 +165,20 @@
     },
     {
       "name": "agent_context.no_grants",
+      "commit": "3b85f207f6d12f465fa347f0f3af2e6a40890cae",
       "file": "app/services/access.py",
       "outcome": "survived",
-      "tests": 1004,
+      "tests": 1006,
       "failed": [],
       "errored": [],
       "collection_errors": []
     },
     {
       "name": "job_context.session_refuse",
+      "commit": "3b85f207f6d12f465fa347f0f3af2e6a40890cae",
       "file": "app/services/api_key.py",
       "outcome": "caught",
-      "tests": 1004,
+      "tests": 1006,
       "failed": [
         "M-EVL-013",
         "M-EVL-014",
@@ -179,9 +190,10 @@
     },
     {
       "name": "job_context.key_refuse",
+      "commit": "3b85f207f6d12f465fa347f0f3af2e6a40890cae",
       "file": "app/services/api_key.py",
       "outcome": "caught",
-      "tests": 1004,
+      "tests": 1006,
       "failed": [
         "M-EVL-067"
       ],
@@ -190,9 +202,10 @@
     },
     {
       "name": "_creator_context.refuse",
+      "commit": "3b85f207f6d12f465fa347f0f3af2e6a40890cae",
       "file": "app/services/agent_trigger.py",
       "outcome": "caught",
-      "tests": 1004,
+      "tests": 1006,
       "failed": [
         "M-RTN-028",
         "M-RTN-029",
@@ -224,44 +237,52 @@
     },
     {
       "name": "_principal_context.refuse",
+      "commit": "3b85f207f6d12f465fa347f0f3af2e6a40890cae",
       "file": "app/services/workflow_execution/dispatcher.py",
       "outcome": "caught",
-      "tests": 1004,
+      "tests": 1006,
       "failed": [
         "M-WF-028",
         "M-WF-029",
         "M-WF-031",
-        "M-WF-064"
+        "M-WF-064",
+        "M-WF-065"
       ],
       "errored": [],
       "collection_errors": []
     },
     {
-      "name": "_principal_context.stale",
+      "name": "_principal_context.deactivated",
+      "commit": "3b85f207f6d12f465fa347f0f3af2e6a40890cae",
       "file": "app/services/workflow_execution/dispatcher.py",
-      "outcome": "survived",
-      "tests": 1004,
-      "failed": [],
+      "outcome": "caught",
+      "tests": 1006,
+      "failed": [
+        "M-WF-065"
+      ],
       "errored": [],
       "collection_errors": []
     },
     {
       "name": "_caller.admin_without_scope",
+      "commit": "3b85f207f6d12f465fa347f0f3af2e6a40890cae",
       "file": "app/services/api_key.py",
       "outcome": "caught",
-      "tests": 1004,
+      "tests": 1006,
       "failed": [
         "M-KEY-009",
-        "M-KEY-041"
+        "M-KEY-041",
+        "M-KEY-045"
       ],
       "errored": [],
       "collection_errors": []
     },
     {
       "name": "_caller.never_admin",
+      "commit": "3b85f207f6d12f465fa347f0f3af2e6a40890cae",
       "file": "app/services/api_key.py",
       "outcome": "caught",
-      "tests": 1004,
+      "tests": 1006,
       "failed": [
         "M-WF-064"
       ],
@@ -270,9 +291,10 @@
     },
     {
       "name": "_caller.no_narrowing",
+      "commit": "3b85f207f6d12f465fa347f0f3af2e6a40890cae",
       "file": "app/services/api_key.py",
       "outcome": "caught",
-      "tests": 1004,
+      "tests": 1006,
       "failed": [
         "M-AGT-035",
         "M-AGT-036",
@@ -314,9 +336,10 @@
     },
     {
       "name": "context_for_key.refuse",
+      "commit": "3b85f207f6d12f465fa347f0f3af2e6a40890cae",
       "file": "app/services/api_key.py",
       "outcome": "caught",
-      "tests": 1004,
+      "tests": 1006,
       "failed": [
         "M-EVL-067",
         "M-KEY-033",
