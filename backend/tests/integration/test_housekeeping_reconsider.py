@@ -5,9 +5,11 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.agents.spec import AgentSpec
 from app.db.models.agent import AgentVersion
+from app.repositories import housekeeping as housekeeping_repo
 from app.services.agent_registry import AgentRegistryService
 from app.services.housekeeping import HousekeepingService
 from tests.integration.test_housekeeping import NOW, Tenant, _days_ago
+from tests.integration.test_housekeeping_knowledge import _base, _bind, _source
 from tests.integration.test_housekeeping_models import (
     COSTLY,
     _finding,
@@ -98,3 +100,60 @@ async def test_a_resource_with_no_open_suggestion_is_not_judged(
 
     assert closed == 0
     assert await _finding(db, agent.id, COSTLY) is None
+
+
+async def test_a_kept_resource_s_suggestion_closes_as_the_nightly_pass_would_close_it(
+    db: AsyncSession, tenant: Tenant
+) -> None:
+    costly = await _profile(tenant, output="15", input_price="3")
+    await _profile(tenant, output="2", input_price="0.5")
+    agent = await _serving(tenant, costly)
+    await _runs(tenant, agent, costly, 12)
+    await HousekeepingService(db).compute(tenant.org.id, now=NOW)
+    await housekeeping_repo.create_keep(
+        db,
+        organization_id=tenant.org.id,
+        resource_type="agent",
+        resource_id=agent.id,
+        decided_by_user_id=tenant.owner.user_id,
+        reason="other",
+        note=None,
+        expires_at=None,
+    )
+
+    closed = await HousekeepingService(db).reconsider(
+        tenant.org.id, resource_type="agent", resource_id=agent.id
+    )
+
+    assert closed == 1
+    assert await _finding(db, agent.id, COSTLY) is None
+
+
+async def test_a_base_waits_behind_an_agent_flagged_since_the_pass(
+    db: AsyncSession, tenant: Tenant
+) -> None:
+    base = await _base(tenant)
+    await _source(tenant, base)
+    agent = await _bind(tenant, base)
+    await HousekeepingService(db).compute(tenant.org.id, now=NOW)
+    assert await _finding(db, base.id, "knowledge_unsearched") is not None
+    await housekeeping_repo.add_finding(
+        db,
+        organization_id=tenant.org.id,
+        resource_type="agent",
+        resource_id=agent.id,
+        rule="agent_unused",
+        reason_key="no_history",
+        params={},
+        estimated_monthly_usd=None,
+        owner_user_id=None,
+        evidence_as_of=NOW,
+        now=NOW,
+    )
+
+    closed = await HousekeepingService(db).reconsider(
+        tenant.org.id, resource_type="knowledge_base", resource_id=base.id
+    )
+
+    assert closed == 1
+    assert await _finding(db, base.id, "knowledge_unsearched") is None
