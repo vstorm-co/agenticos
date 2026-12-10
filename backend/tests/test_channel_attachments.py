@@ -1194,6 +1194,48 @@ class TestADeactivatedLinkedSenderIsRefusedEarly:
         assert router._transcribe.await_args.kwargs["requested_by"] is None
 
 
+class TestStoredFilesAreCommittedBeforeTheTurn:
+    """A turn reads its attachments in sessions of its own, while a document parser
+    reads them in the background (#3986): those see only committed rows."""
+
+    async def _route(self, files: list[Any]) -> AsyncMock:
+        router, _replies, _rows = _router()
+        router._receive_files = AsyncMock(return_value=(files, []))  # type: ignore[method-assign]
+        router._transcribe = AsyncMock(return_value=([], []))  # type: ignore[method-assign]
+        router._answer_mention = AsyncMock(return_value=False)  # type: ignore[method-assign]
+        router._load_history = AsyncMock(return_value=ModelHistory([], revision=None))  # type: ignore[method-assign]
+        router._deliver = AsyncMock()  # type: ignore[method-assign]
+        commit = AsyncMock()
+        incoming = IncomingMessage(
+            platform="slack",
+            bot_id=str(uuid.uuid4()),
+            platform_user_id="U1",
+            platform_chat_id="C1",
+            chat_type="private",
+            text="read this",
+            attachments=[_attachment()],
+        )
+        with (
+            _channel(_agent_router(answer_default=None), []),
+            patch(
+                "app.services.channels.router.member_repo.get_active",
+                AsyncMock(return_value=MagicMock()),
+            ),
+        ):
+            await router._route_inner(incoming, MagicMock(commit=commit))
+        return commit
+
+    async def test_a_message_with_stored_files_commits_them_before_the_run(self):
+        commit = await self._route([MagicMock(id=uuid.uuid4())])
+
+        assert commit.await_count == 2
+
+    async def test_a_message_with_no_stored_file_commits_only_its_admission(self):
+        commit = await self._route([])
+
+        assert commit.await_count == 1
+
+
 class TestATypedAnswerIsNotATurn:
     async def test_a_message_answering_a_parked_question_runs_nothing_else(self):
         """Codex on #2062: a question that takes words is answered by the next message."""

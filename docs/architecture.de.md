@@ -1,5 +1,5 @@
 ---
-source_sha: "14bc1fcf2e46"
+source_sha: "e8fe70a5fbab"
 ---
 
 # Architektur { #architecture }
@@ -1100,7 +1100,7 @@ durchgearbeitetes Beispiel.
 Telefonaktionen benötigen ebenfalls eine dauerhafte Grenze: `telephony.runtime.dial`, Eingangsannahme, Weiterleitung und Auflegen bestätigen ihre Absicht vor dem Provideraufruf. Unklare Annahme bleibt für signierte Callbacks und Bereinigung gespeichert, ohne automatische Neuwahl. Die Medienannahme bestätigt ihren einmaligen Anspruch vor der Modellsitzung.
 
 
-Auch die Kanalannahme bestätigt ihre Transaktion vor der Run-Vorbereitung: `ChannelMessageRouter._route_inner` speichert Identität, Sitzung und Unterhaltung nach Zugriffs- und Limitprüfungen. Der Plattform-MCP-Schlüssel entsteht in einer unabhängigen Transaktion und verweist auf die Unterhaltung; ein Flush allein macht sie dort nicht sichtbar. Schlägt der Commit fehl, beginnt die Vorbereitung nicht.
+Auch die Kanalannahme bestätigt ihre Transaktion vor der Run-Vorbereitung: `ChannelMessageRouter._route_inner` speichert Identität, Sitzung und Unterhaltung nach Zugriffs- und Limitprüfungen. Der Plattform-MCP-Schlüssel entsteht in einer unabhängigen Transaktion und verweist auf die Unterhaltung; ein Flush allein macht sie dort nicht sichtbar. Schlägt der Commit fehl, beginnt die Vorbereitung nicht. Die gespeicherten Anhänge der Nachricht werden vor dem Run erneut bestätigt, weil der Turn sie in eigenen Sitzungen liest, während ein Dokumentparser sie im Hintergrund liest.
 
 
 Persönliche Coding-Sitzungen überschreiten ebenfalls Grenzen externer Effekte: `PersonalCodingSessionFactory` bestätigt den privaten Workspace-Besitz vor Arbeiten mit Zugangsdaten, danach die Ausgangsquellen und den Zulassungsaudit vor der nativen Aufgabe. Vor Abbruch geschützte Abschlussbereinigung bestätigt Aufbewahrung oder eingereihte Container-Löschung auch bei Fehlern und Abbruch. Änderungen der Kontofreigabe und Eigentümerlöschung reihen die Bereinigung in derselben Transaktion ein, bevor Konto- und Workspace-Zeilen kaskadieren. Ein Rollback behält Sitzungsmetadaten und Bereinigungspflicht.

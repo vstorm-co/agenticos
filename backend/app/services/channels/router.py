@@ -861,6 +861,10 @@ class ChannelMessageRouter:
         )
         files += earlier
         file_refusals += earlier_refusals
+        # A turn reads its files in sessions of its own - a document parser reads in
+        # the background while it waits - and those see only what is committed.
+        if files:
+            await db.commit()
 
         # Loaded before the run, so the turn being run is the prompt and
         # everything before it is the history. The turn itself is written by the
