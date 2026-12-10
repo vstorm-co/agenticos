@@ -1135,7 +1135,9 @@ def _highlight_fills(
         red, green, blue = (round(min(max(c, 0.0), 1.0) * 255) for c in fill[:3])
         if not _text_layer.highlight_colour(red << 16 | green << 8 | blue):
             continue
-        if (drawing.get("fill_opacity") or 1.0) < 0.2:
+        # A missing opacity is opaque; an explicit 0 is an invisible fill.
+        opacity = drawing.get("fill_opacity")
+        if opacity is not None and opacity < 0.2:
             continue
         box = _box(tuple(drawing["rect"]))
         height = box[3] - box[1]

@@ -340,6 +340,13 @@ class TestNestedLists:
             "• Clothing\n  • Rain jacket\n    • Copy of the booking\n• Water bottle"
         ]
 
+    def test_a_list_in_the_next_column_is_not_nested_in_this_one(self) -> None:
+        # Two columns' lists on the same baselines, each its own block: the right
+        # one is further right, but beside the left one, not under it.
+        left = block(line("\u2022 Oars", x=75, top=100), line("\u2022 Buoys", x=75, top=112))
+        right = block(line("\u2022 Radios", x=325, top=100), line("\u2022 Flags", x=325, top=112))
+        assert markdown(left, right) == ["- Oars\n- Buoys", "- Radios\n- Flags"]
+
     def test_lists_in_separate_blocks_keep_their_levels(self) -> None:
         first = block(line("•", x=75, top=100), line("Clothing", x=90, top=100))
         second = block(
@@ -770,6 +777,23 @@ class TestLetterSpacing:
 
     def test_single_letters_in_a_sentence_stay_words(self) -> None:
         assert text(block(line("I am a b c"))) == ["I am a b c"]
+
+    def test_single_letters_as_close_to_a_word_as_to_each_other_stay_words(self) -> None:
+        # Plain spaces throughout: `Vitamins` sits as close to `A` as `A` to `B`.
+        assert text(block(line("Vitamins A B C D E"))) == ["Vitamins A B C D E"]
+        assert text(block(line("A B C D E vitamins"))) == ["A B C D E vitamins"]
+
+    def test_a_spaced_out_word_in_a_sentence_is_one_word(self) -> None:
+        # Letter spacing widens the space before and after the word as well.
+        word = tracked("QUARTERLY", gap=2.0, word_gap=2.0)
+        chars = [
+            {"c": c, "bbox": (40 + 5 * k, 100, 45 + 5 * k, 110), "origin": (40 + 5 * k, 108)}
+            for k, c in enumerate("the")
+        ]
+        chars.append({"c": " ", "bbox": (55, 100, 72, 110), "origin": (55, 108)})
+        word["spans"][0]["chars"] = chars + word["spans"][0]["chars"]
+        word["bbox"] = (40, 100, word["bbox"][2], 110)
+        assert text(block(word)) == ["the QUARTERLY"]
 
     def test_digits_are_not_spaced_out_letters(self) -> None:
         assert text(block(line("1 2 3 4 5"))) == ["1 2 3 4 5"]

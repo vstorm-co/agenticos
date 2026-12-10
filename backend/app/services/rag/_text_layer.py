@@ -413,7 +413,25 @@ def _tracking(chars: list[str], edges: list[tuple[float, float, float]]) -> set[
     no more than `_TRACKED` of the font's size, is a spaced-out heading; its spaces
     go, but for one `_WORD_GAP` times wider than the run's usual gap, which parts
     two of its words. Letters a table's columns set apart sit further than that.
+
+    A word beside the run must sit further from it than that too: letter spacing
+    widens the space before a word, so in `Vitamins A B C D E`, where `Vitamins`
+    is as close to `A` as the letters are to each other, they are plain words.
     """
+
+    def plain_neighbour(run: list[int], usual: float) -> bool:
+        before = run[0] - 1
+        while before >= 0 and chars[before] == " ":
+            before -= 1
+        after = run[-1] + 1
+        while after < len(chars) and chars[after] == " ":
+            after += 1
+        gaps = []
+        if before >= 0:
+            gaps.append(edges[run[0]][0] - edges[before][1])
+        if after < len(chars):
+            gaps.append(edges[after][0] - edges[run[-1]][1])
+        return any(gap <= _WORD_GAP * usual for gap in gaps)
 
     def single(i: int) -> bool:
         return (
@@ -435,9 +453,9 @@ def _tracking(chars: list[str], edges: list[tuple[float, float, float]]) -> set[
             and edges[run[-1] + 2][0] - edges[run[-1]][1] <= _TRACKED * edges[run[-1]][2]
         ):
             run.append(run[-1] + 2)
-        if len(run) >= _TRACKED_RUN:
-            gaps = [edges[b][0] - edges[a][1] for a, b in itertools.pairwise(run)]
-            usual = statistics.median(gaps)
+        gaps = [edges[b][0] - edges[a][1] for a, b in itertools.pairwise(run)]
+        usual = statistics.median(gaps) if gaps else 0.0
+        if len(run) >= _TRACKED_RUN and not plain_neighbour(run, usual):
             spaced |= {
                 a + 1
                 for (a, _), gap in zip(itertools.pairwise(run), gaps, strict=True)
@@ -1090,11 +1108,14 @@ def _find_levels(page: _Page) -> None:
     """How deep each list item nests: under the item before it when its bullet sits further right.
 
     Items are read in page order across blocks; a block that holds text but no
-    item ends the list, and the next item starts at the top level again. A nested
-    item's markdown indent is the width of its parents' markers, `- ` or `12. `,
-    as CommonMark nests a list item under the text of its parent.
+    item ends the list, and the next item starts at the top level again, as does
+    one that does not start below the item before it: it is another column's list,
+    since a nested item sits under its parent. A nested item's markdown indent is
+    the width of its parents' markers, `- ` or `12. `, as CommonMark nests a list
+    item under the text of its parent.
     """
     stack: list[tuple[float, int]] = []
+    last: _Line | None = None
     for b, block in enumerate(page.blocks):
         items = [(i, item) for i in range(len(block)) if (item := _item(page, b, i)) is not None]
         if not items:
@@ -1102,6 +1123,10 @@ def _find_levels(page: _Page) -> None:
                 stack.clear()
             continue
         for i, item in items:
+            line = page.line((b, i))
+            if last is not None and line.baseline <= last.baseline:
+                stack.clear()
+            last = line
             while stack and item.left < stack[-1][0] - _NESTING:
                 stack.pop()
             if stack and item.left <= stack[-1][0] + _NESTING:

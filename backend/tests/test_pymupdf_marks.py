@@ -51,12 +51,13 @@ def test_a_highlighters_fill_behind_a_line_is_a_highlight() -> None:
         _fill((150, 98, 220, 112), None),
         _fill((150, 98, 220, 112), (1.0,)),
         _fill((150, 98, 220, 112), opacity=0.1),
+        _fill((150, 98, 220, 112), opacity=0.0),
         _fill((150, 105, 220, 105)),
         _fill((150, 60, 220, 160)),
         _fill((150, 120, 220, 130)),
         _fill((320, 98, 400, 112)),
     ],
-    ids=["grey", "no-fill", "not-rgb", "faint", "flat", "too-tall", "below", "beside"],
+    ids=["grey", "no-fill", "not-rgb", "faint", "invisible", "flat", "too-tall", "below", "beside"],
 )
 def test_other_fills_are_no_highlight(drawing: dict[str, Any]) -> None:
     assert _highlight_fills([drawing], [_LINE], []) == []
