@@ -19,6 +19,8 @@ Two things are versioned separately from this file and worth knowing about:
 
 ## [Unreleased]
 
+## [1.119.0] - 2026-12-10
+
 ### Added
 
 - **Releases can submit the iPhone app to App Store review.** With the repository
@@ -45,6 +47,9 @@ Two things are versioned separately from this file and worth knowing about:
 - LiteParse writes a PDF's web links in Markdown output on the words they cover. Its own link output dropped some links and put others on the line above, such as `[and lifts on every](…)` for a link on "step-free entrance plan"; links are now placed from the page's link annotations, and a paragraph whose words cannot be matched to its text keeps its text without links. A full stop or comma after a link stays outside it, as in GitHub's links. Only `http`, `https` and `mailto` addresses are written.
 - A PDF's typeset ligatures read as their letters, so `ﬂoor` and `Konﬁguration` read `floor` and `Konfiguration`: in a PyMuPDF knowledge base, where a search for them now finds the passage, and in the text of a PDF attached to a chat, read from a connected account's files or extracted by a workflow's document step. `ß`, umlauts and `œ` are letters, not ligatures, and stay as they are.
 - A link's address no longer goes into a chunk's embedding or its keyword score: `[the pricing page](https://…)` is embedded and scored as `the pricing page`, and Markdown backslash escapes such as `1\. Step` are dropped from the embedded text too. The stored chunk and its citation keep the address. Keyword scoring applies to every chunk at once; a chunk stored before keeps its embedding until the collection is re-ingested.
+- A member of several organizations can attach files in chat again. The console's
+  upload proxy dropped the selected organization, so with no personal or default
+  organization every attachment was refused with 400 (#3989).
 
 ### Upgrading
 
@@ -53,12 +58,6 @@ Two things are versioned separately from this file and worth knowing about:
 - Re-ingest a PyMuPDF collection to get headings, emphasis, lists, footnotes, Symbol-font characters and ligatures as letters in its text.
 - Re-ingest PyMuPDF and LiteParse collections to apply the new header and footer rule. A running header or footer now stays on the first page it appears on; switch **Remove headers and footers** off to keep every line.
 - Re-ingest a collection with links in its text to leave link addresses out of its embeddings, and a PyMuPDF or LiteParse collection to get its web links.
-
-### Fixed
-
-- **A member of several organizations can attach files in chat again.** The
-  console's upload proxy dropped the selected organization, so with no personal or
-  default organization every attachment was refused with 400 (#3989).
 
 ## [1.118.1] - 2026-12-09
 
@@ -24441,7 +24440,8 @@ installed hook did nothing.
   codebase has diverged from the generator past the point where a 3-way merge
   helps.
 
-[Unreleased]: https://github.com/vstorm-co/agenticos/compare/v1.118.1...HEAD
+[Unreleased]: https://github.com/vstorm-co/agenticos/compare/v1.119.0...HEAD
+[1.119.0]: https://github.com/vstorm-co/agenticos/compare/v1.118.1...v1.119.0
 [1.118.1]: https://github.com/vstorm-co/agenticos/compare/v1.118.0...v1.118.1
 [1.118.0]: https://github.com/vstorm-co/agenticos/compare/v1.117.0...v1.118.0
 [1.117.0]: https://github.com/vstorm-co/agenticos/compare/v1.116.0...v1.117.0
