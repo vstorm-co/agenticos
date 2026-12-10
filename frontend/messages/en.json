@@ -6635,7 +6635,7 @@
       },
       "workflow-logs": {
         "title": "Its log",
-        "body": "The lines this workflow's steps wrote with a quick log, newest first. Narrow them by step, outcome or time, search the message, and add test runs. A line opens the run that wrote it."
+        "body": "The lines this workflow's steps wrote with a quick log, newest first. Narrow them by step, outcome or time, search the message, and hide test runs. A line opens the run that wrote it."
       },
       "workflow-log-alerts": {
         "title": "Its alerts",
@@ -7323,7 +7323,9 @@
         "cancelled": "Cancelled",
         "notReached": "Not reached",
         "starting": "Starting",
-        "switchedOff": "Switched off"
+        "switchedOff": "Switched off",
+        "reused": "Reused",
+        "pinned": "Pinned"
       },
       "startRun": "Start a run",
       "startRunTitle": "Start a run",
@@ -7333,9 +7335,13 @@
       "modeReal": "Published version",
       "startRunInput": "Input (JSON)",
       "startRunInputInvalid": {
-        "notJson": "This is not valid JSON.",
         "notObject": "The input has to be a JSON object."
       },
+      "startRunJsonHint": "Add input fields to the trigger to fill in a form instead of JSON.",
+      "startRunKeepInput": "Keep this input for test runs",
+      "startRunKeepInputHint": "Test draft reuses these values until you change them.",
+      "startRunKeepInputFiles": "Input with files can't be kept.",
+      "startRunSaving": "Saving the draft…",
       "cancel": "Cancel",
       "runColumns": {
         "id": "Run ID",
@@ -7509,13 +7515,18 @@
       "runDraft": "Test draft",
       "runHint": "Runs the draft, not the published version (Ctrl or Cmd + Enter)",
       "runPinnedCount": "{count, plural, one {# step pinned} other {# steps pinned}}",
-      "runPinnedHint": "These steps won't run in a test: they hand on their pinned test data instead. {steps}",
+      "runPinnedHint": "Pinned steps don't run in a test. They use their pinned data.",
+      "runPinnedEdited": "Some pinned steps were edited after pinning",
+      "runChangeTestInput": "Change test input",
       "runNeedsSteps": "Add a step first",
       "runBlockedByProblems": "{count, plural, one {Fix # problem first} other {Fix # problems first}}",
       "liveRunTitle": "Test run",
       "liveRunSteps": "{count, plural, one {# step done} other {# steps done}}",
       "liveRunOpen": "Open run",
       "liveRunClose": "Hide the run",
+      "liveRunChanged": "Draft changed since last run",
+      "liveRunContinue": "Continue",
+      "liveRunContinueHint": "Run the draft from the failed step",
       "activeOn": "Active",
       "activeOff": "Paused",
       "activeHintOn": "Its trigger starts runs on its own. Switch off to pause it.",
@@ -7550,6 +7561,8 @@
       "runModeTest": "Draft (test)",
       "runModeStep": "Step test",
       "runModeStepNamed": "Step test · {step}",
+      "runModeContinued": "Draft (test) · continued",
+      "runModeContinuedNamed": "Draft (test) · continued from {step}",
       "runModeReal": "Published",
       "runFilterAnyStatus": "Any status",
       "runFilterAnyMode": "Any version",
@@ -7589,7 +7602,9 @@
       "logFilterAnyOutcome": "Any outcome",
       "logFilterSince": "Written",
       "logFilterAnySince": "Any time",
-      "logIncludeTest": "Include test runs",
+      "logIncludeTest": "Test runs",
+      "logLastRun": "Last run only",
+      "logLastRunValue": "Last run",
       "logTest": "test",
       "logPinned": "pinned",
       "logsEmpty": "Nothing logged yet",
@@ -7668,6 +7683,8 @@
       "runStepWaitingApproval": "Waiting for a decision",
       "runStepWaitingQuestion": "Waiting for an answer",
       "runRetryOf": "Retry of <run>{id}</run>",
+      "runReusedFrom": "Reused from <run>{id}</run>",
+      "runStepsReused": "{count, plural, one {# step reused} other {# steps reused}}",
       "runCopyId": "Copy full ID for run {id}",
       "runStartedBy": "Started by {trigger}",
       "runDebug": "Debug in editor",
@@ -7719,7 +7736,6 @@
         "other": "{trigger} · <run>{name}</run>"
       },
       "runOpenCalled": "Open run {id}",
-      "liveRunStale": "The graph changed since the last test run.",
       "moreActions": "More",
       "statusArchived": "Archived",
       "statusNeverPublished": "Draft, not published",
@@ -13079,6 +13095,9 @@
     "conditionWrite": "Write it as an expression",
     "dataSourceButton": "Data",
     "dataSourceWhole": "everything it hands on",
+    "dataSourceSearch": "Search steps and fields",
+    "dataSourceNoMatch": "Nothing matches.",
+    "dataSourceFieldFolds": "Fields of {field}",
     "dataSourceInsert": "Insert data from an earlier step into {field}",
     "dataSourceRead": "Take {field} from an earlier step",
     "dataSourceClear": "Type {field} instead",
@@ -13156,7 +13175,7 @@
     "openScopeLabel": "Open loop body",
     "bindingPathLabel": "Field inside it",
     "bindingPathPlaceholder": "for example record_id or fields.Email",
-    "bindingJsonInvalid": "This is not valid JSON, so it was not saved.",
+    "bindingJsonInvalid": "Not saved.",
     "validationTriggerNotEntry": "Use one trigger of each unattended kind.",
     "triggerHintManual": "Start it with Run - at the editor's top right - or from its runs page. Declare fields to be asked for them when it starts.",
     "dataValueSetOnce": "Set once per run and never overwritten: later steps read this value but cannot change it. To change it, add a step that builds a new value from it.",
@@ -13306,6 +13325,16 @@
     "quickLogNoOutputs": "Pick at least one output.",
     "quickLogNoPorts": "This step has no outputs, so it writes a line when it fails.",
     "quickLogMark": "Writes a log line",
+    "quickLogInsert": "Insert a value",
+    "quickLogSuggestions": "Values you can use",
+    "quickLogStep": "Step name",
+    "quickLogOutcome": "Port it left by",
+    "quickLogOutput": "Whole output",
+    "quickLogInput": "Whole input",
+    "quickLogError": "Error",
+    "quickLogInputField": "Input · {type}",
+    "quickLogField": "Output · {type}",
+    "quickLogFieldUntyped": "Output",
     "menuSwitchOff": "Switch off",
     "menuResetSize": "Reset size",
     "menuSwitchOn": "Switch on",
@@ -13421,16 +13450,16 @@
     "stepTestInsideALoop": "A step inside a loop runs once per item; test the loop instead",
     "stepTestWriteTitle": "Test a step that writes?",
     "stepTestWriteDescription": "Testing it really does what it does: records are written and messages are sent, just as in a real run.",
-    "stepPin": "Keep as test data",
-    "stepPinWrite": "Set test data",
-    "stepPinEdit": "Edit test data",
-    "stepUnpin": "Remove test data",
-    "stepPinnedHint": "Test data: test runs hand this on without running the step. Published versions always run it.",
-    "stepPinEditor": "Test data as JSON",
+    "stepPin": "Pin step",
+    "stepPinWrite": "Pin data",
+    "stepPinEdit": "Edit pinned data",
+    "stepUnpin": "Unpin step",
+    "stepPinEdited": "Edited since pinned",
+    "stepPinnedHint": "Test runs use this data instead of running the step. Published versions always run it.",
+    "stepPinEditor": "Pinned data as JSON",
     "stepPinSave": "Save",
     "stepPinCancel": "Cancel",
-    "stepPinNotJson": "This is not valid JSON.",
-    "stepPinNotObject": "Test data is a JSON object, in braces.",
+    "stepPinNotObject": "Pinned data must be a JSON object.",
     "stepPinTooLarge": "Test data may take at most {limit} bytes.",
     "stepHasPinnedData": "Has pinned data: test runs use it instead of running the step",
     "dataDragHint": "Drag a field onto a parameter to use it there.",
@@ -13438,7 +13467,9 @@
     "bindingDropUnreachable": "This step cannot read that one: it does not always run before it.",
     "validationBindingTemplateNotText": "A template makes text, and this field does not take text.",
     "templateUnknown": "{placeholder} names nothing this step can read.",
-    "templatePreview": "Preview:",
+    "templatePreview": "Preview",
+    "templatePreviewMore": "Show more",
+    "templatePreviewLess": "Show less",
     "templateSuggestions": "Values from earlier steps",
     "triggerHintCall": "Another workflow's Run a workflow step starts this one with its input, checked against this input contract. The steps after it read the input as payload.",
     "pickerWorkflowLabel": "Workflow",
@@ -13606,6 +13637,12 @@
     "nodeSummaryAnd": " and ",
     "nodeSummaryOr": " or ",
     "cardAgentVersion": "{name} · v{version}",
+    "cardAgentLive": "{name} · live",
+    "cardAgentLiveVersion": "{name} · live (v{version})",
+    "pickerVersionAlwaysLive": "Always the live version",
+    "stepOpenAgentRun": "Open agent run",
+    "stepErrorReference": "Error reference",
+    "stepErrorReferenceCopy": "Copy the error reference",
     "pickerVersionLive": "Live",
     "triggerHintForm": "Publishing gives this workflow a public page with these fields. Each answer starts a run as you; Trigger shows the link. The steps after it read the answers as payload.",
     "formPage": {
@@ -17368,7 +17405,6 @@
       "string_list": "List of text"
     },
     "invalid": {
-      "notJson": "This is not valid JSON.",
       "notObject": "The schema must describe an object: \"type\": \"object\"."
     },
     "agentsOwn": "As the agent answers",
@@ -21633,7 +21669,7 @@
     "node": {
       "agent_run": {
         "name": "Run an agent",
-        "description": "Run a published agent from the catalog at a pinned version and use its answer."
+        "description": "Run a published agent from the catalog - at a pinned version, or at whichever version is live when the step runs - and use its answer."
       },
       "ai_classify": {
         "name": "Classify",
@@ -22540,7 +22576,7 @@
       "agent_run": {
         "config": {
           "agent": {
-            "description": "An agent from the catalog, and the published version this step runs."
+            "description": "An agent from the catalog, and the version this step runs: a fixed one or always the live one."
           },
           "inline": {
             "description": "An agent configured in this step - model, instructions, capabilities, knowledge and MCP servers - versioned with the workflow."
@@ -30951,5 +30987,15 @@
     "retry": "Try again",
     "noteQuoted": "“{note}”",
     "loadMore": "Load more"
+  },
+  "jsonProblem": {
+    "singleQuote": "Line {line}, column {column}: use double quotes, not single quotes.",
+    "unquotedKey": "Line {line}, column {column}: put the field name in double quotes.",
+    "unquotedValue": "Line {line}, column {column}: put text values in double quotes.",
+    "trailingComma": "Line {line}, column {column}: remove the comma after the last item.",
+    "missingComma": "Line {line}, column {column}: a comma is missing before this.",
+    "unexpectedEnd": "Line {line}, column {column}: the JSON ends early. A bracket, brace or quote isn't closed.",
+    "unexpectedCharacter": "Line {line}, column {column}: unexpected character.",
+    "format": "Format JSON"
   }
 }

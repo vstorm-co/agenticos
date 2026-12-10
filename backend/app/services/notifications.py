@@ -3051,6 +3051,8 @@ class NotificationService:
         if rule.node_instance_id is not None:
             query.append(("step", str(rule.node_instance_id)))
         query.extend(("outcome", outcome) for outcome in rule.outcomes)
+        # The log page shows test runs unless told otherwise; an alert counts real runs.
+        query.append(("test", "0"))
         path = self._link(
             f"/workflows/{workflow.id}/logs?{urlencode(query)}", workflow.organization_id
         )

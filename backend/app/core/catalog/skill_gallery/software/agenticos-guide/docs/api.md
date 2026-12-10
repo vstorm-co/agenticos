@@ -590,9 +590,11 @@ curl "$BASE/api/v1/workflows/$WORKFLOW_ID/logs/summary?days=30&tz=Europe/Warsaw"
 `GET /api/v1/workflows/{id}/logs` lists newest first - by `created_at`, then by `seq`,
 the position a line took in the log as it was written. Narrow it with `node_instance_id`
 (one step), `outcome` (a port, or `error`; repeat it to match any of several, and a
-line that left by several ports matches each of them), `run` (a run id, or its first 4 or more
-characters), `q` (text in the message) and the time window `from` (inclusive) and `to`
-(exclusive); `include_test=true` adds the lines test runs wrote. `skip` and `limit` page
+line that left by several ports matches each of them), `run` (a run id, its first 4 or more
+characters, or `last` for the newest run that wrote a line), `q` (text in the message) and the time window `from` (inclusive) and `to`
+(exclusive); `include_test=true` adds the lines test runs wrote.
+
+`skip` and `limit` page
 through it - `limit` is at most 100 - and `total` counts every matching line, so a
 client pages until `skip` reaches it.
 

@@ -1,5 +1,6 @@
 "use client";
 
+import { useMemo } from "react";
 import {
   Handle,
   NodeResizeControl,
@@ -34,6 +35,7 @@ import { connectionLabel } from "@/lib/mcp-servers";
 import { type McpAppStep, useMcpAppStep } from "@/components/workflows/use-app-connections";
 import { cadenceDraftOf } from "@/components/workflows/property-panel/cadence";
 import { ownsAScope } from "@/components/workflows/palette";
+import { pinEdited } from "@/lib/workflows/step-settings";
 import { routesErrors, splitBranches } from "@/lib/workflows/ports";
 import { UNATTENDED_TRIGGERS } from "@/lib/workflows/triggers";
 import { nodeDisplayName, type NodeInstance, type Port } from "@/lib/workflows/types";
@@ -264,6 +266,8 @@ const RUN_CARD: Record<NodeRunState, string> = {
   running: "border-success",
   waiting: "border-[var(--domain-admin)]",
   done: "border-success/60",
+  reused: "border-success/40 border-dashed",
+  pinned: "border-success/40 border-dashed",
   failed: "border-destructive border-2",
   attention: "border-destructive border-2",
   skipped: "border-dotted opacity-40",
@@ -358,6 +362,10 @@ function WorkflowCard({
   const editNode = useWorkflowEditorStore((state) => state.editNode);
   const graph = useWorkflowEditorStore((state) => state.graph);
 
+  const pinStale = useMemo(
+    () => instance.pin_digest != null && graph !== null && pinEdited(graph, instance),
+    [graph, instance],
+  );
   const kind = definition?.kind ?? "action";
   const scopeOwner = definition !== null && ownsAScope(definition);
   // A call on an app's connection reads as that app's action - "Gmail · Create draft" -
@@ -565,7 +573,13 @@ function WorkflowCard({
       )}
       {/* A step the catalog does not know has no outputs to log. */}
       {(definition !== null || instance.quick_log != null) && (
-        <QuickLogControl instance={instance} outputs={outputs} name={name} readOnly={readOnly} />
+        <QuickLogControl
+          instance={instance}
+          outputs={outputs}
+          name={name}
+          definition={definition}
+          readOnly={readOnly}
+        />
       )}
       {resizable && (
         // First, so the handles painted after it stay on top of its edges.
@@ -719,8 +733,9 @@ function WorkflowCard({
                 {instance.pinned_output != null && (
                   <span
                     role="img"
-                    aria-label={t("stepHasPinnedData")}
-                    title={t("stepHasPinnedData")}
+                    aria-label={pinStale ? t("stepPinEdited") : t("stepHasPinnedData")}
+                    title={pinStale ? t("stepPinEdited") : t("stepHasPinnedData")}
+                    className={pinStale ? "text-amber-600 dark:text-amber-400" : undefined}
                   >
                     <Pin aria-hidden="true" className="size-3.5" />
                   </span>
@@ -761,7 +776,11 @@ function WorkflowCard({
                       summary !== null && "after:mx-1 after:content-['·']",
                     )}
                   >
-                    <ResourceLine pin={pin} fallback={null} />
+                    <ResourceLine
+                      pin={pin}
+                      fallback={null}
+                      agentVersion={run?.agentVersion ?? null}
+                    />
                   </span>
                 )}
                 {summary}
@@ -937,6 +956,14 @@ function WorkflowCard({
             {run.problem.code}
           </span>
           <span className="line-clamp-3">{run.problem.message}</span>
+        </div>
+      )}
+
+      {pinStale && !(crashed && run?.problem) && (
+        // Under the card, like a step's error: its pinned data no longer matches its settings.
+        <div className="absolute inset-x-0 top-full mt-2 flex items-center gap-1.5 rounded-lg border border-amber-500/40 bg-amber-500/10 px-2.5 py-1.5 text-[0.6875rem] leading-snug text-amber-700 dark:text-amber-400">
+          <Pin aria-hidden="true" className="size-3 shrink-0" />
+          {t("stepPinEdited")}
         </div>
       )}
 

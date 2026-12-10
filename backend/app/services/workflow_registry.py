@@ -324,7 +324,10 @@ def _without_pins(graph: WorkflowGraph) -> WorkflowGraph:
     """The graph as a version freezes it: data pinned for testing stays in the draft."""
     return graph.model_copy(
         update={
-            "nodes": tuple(node.model_copy(update={"pinned_output": None}) for node in graph.nodes)
+            "nodes": tuple(
+                node.model_copy(update={"pinned_output": None, "pin_digest": None})
+                for node in graph.nodes
+            )
         }
     )
 
