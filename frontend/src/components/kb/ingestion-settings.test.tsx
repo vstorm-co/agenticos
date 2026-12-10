@@ -657,6 +657,34 @@ describe("the PDF parser choices", () => {
       );
     });
 
+    it("opens the server form for the parser chosen now, not the one before it", async () => {
+      vi.mocked(apiClient.get).mockImplementation(async (path: string) => {
+        if (path === "/me/permissions")
+          return {
+            organization_id: "org-1",
+            role: "member",
+            is_app_admin: false,
+            permissions: [{ permission: "connections:manage", scope: "all" }],
+          };
+        return { items: [], total: 0 };
+      });
+      const config = (pdf_parser: IngestionConfig["pdf_parser"]) => (
+        <IngestionSettings
+          idPrefix="test"
+          value={{ ...DEFAULT_INGESTION_CONFIG, pdf_parser }}
+          onChange={vi.fn()}
+        />
+      );
+      const { rerender } = render(config("docling"), { wrapper });
+      await screen.findByRole("button", { name: "Add server" });
+
+      rerender(config("openai_vision"));
+      await userEvent.click(screen.getByRole("button", { name: "Add server" }));
+
+      const style = await screen.findByRole("combobox", { name: "API style" });
+      expect(style).toHaveTextContent("Vision model (OpenAI-compatible)");
+    });
+
     it("refuses a three-letter language", async () => {
       const onChange = show({ pdf_parser: "docling" });
 
