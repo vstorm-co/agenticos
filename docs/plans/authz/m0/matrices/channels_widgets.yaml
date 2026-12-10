@@ -1,7 +1,7 @@
 meta:
   kind: matrix
   schema_version: 1
-  commit: abd026c58d
+  commit: 498b1a3423
   scope: 'Widgets, public links and channels: publisher authority, a departed publisher becomes viewer, memory routing (#788)'
   prefix: CHN
   not_pinned:

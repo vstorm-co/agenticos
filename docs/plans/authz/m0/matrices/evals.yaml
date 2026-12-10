@@ -2,7 +2,7 @@
 meta:
   kind: matrix
   schema_version: 1
-  commit: abd026c58d
+  commit: 498b1a3423
   scope: 'Evals and improvement: datasets, eval suites and runs, scoring, authoring requests, improvement and skill-improvement runs, knowledge gaps, promotion gates'
   prefix: EVL
   not_pinned:

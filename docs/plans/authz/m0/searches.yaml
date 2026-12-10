@@ -1,7 +1,7 @@
 meta:
   kind: searches
   schema_version: 1
-  commit: abd026c58d
+  commit: 498b1a3423
   scope: "The searches that define a complete inventory, and the map from a path to its area"
 
 # `pattern` is a Python regular expression, matched against one line at a time.
