@@ -6992,6 +6992,10 @@
         "title": "Opruimen",
         "body": "Na hoeveel dagen zonder gebruik de console voorstelt iets te archiveren, en hoelang het gearchiveerd blijft voordat ze verwijderen voorstelt. Schakel een soort uit die je niet voorgesteld wilt zien."
       },
+      "org-housekeeping-history": {
+        "title": "Geschiedenis van opruimen",
+        "body": "Wie de instellingen wijzigde, iets behield of het archiveerde, verwijderde of pauzeerde terwijl Opruimen het voorstelde, en wat Opruimen zelf deed. Zonder de instellingen van de organisatie zie je jouw deel."
+      },
       "org-key-auto-revoke": {
         "title": "Ongebruikte API-sleutels",
         "body": "Trekt API-sleutels in die zoveel dagen door niemand zijn gebruikt. Het staat uit totdat u het inschakelt, wie de sleutel uitgaf krijgt een week vooraf een waarschuwing, en een ingetrokken sleutel kan niet worden hersteld."
@@ -11190,7 +11194,53 @@
       "keyAutoRevokeHint": "Uit tot iemand het aanzet. Een ingetrokken sleutel kan niet worden hersteld. Behouden voorkomt dit; Herinner me later niet.",
       "customise": "Regels aanpassen",
       "offHint": "Uitgeschakeld wordt er niets voorgesteld, niets gepauzeerd en geen API-sleutel ingetrokken. Openstaande voorstellen komen terug zodra u het weer inschakelt.",
-      "keysSuspended": "Opruimen staat uit voor deze organisatie, dus geen enkele sleutel wordt gemeld of ingetrokken tot het weer aanstaat."
+      "keysSuspended": "Opruimen staat uit voor deze organisatie, dus geen enkele sleutel wordt gemeld of ingetrokken tot het weer aanstaat.",
+      "history": {
+        "title": "Geschiedenis",
+        "description": "Wat er bij Opruimen is besloten en gedaan: instellingen, behouden items, wat het pauzeerde, introk of afblies, en elk archiveren, verwijderen of pauzeren terwijl het iets voorstelde.",
+        "descriptionOwn": "Wat jij bij Opruimen hebt besloten en gedaan, en wat Opruimen zelf met jouw sleutels, routines en kennisbanken deed.",
+        "none": "Er is nog niets gebeurd.",
+        "loadFailed": "De geschiedenis kon niet worden geladen.",
+        "count": "{count, plural, one {# item} other {# items}}",
+        "by": "Door {name}",
+        "byYou": "Door jou",
+        "byPolicy": "Door opruimen",
+        "byFormer": "Door een voormalig lid",
+        "kinds": {
+          "settings_updated": "Instellingen gewijzigd",
+          "kept": "Behouden",
+          "keep_withdrawn": "Niet meer behouden",
+          "paused_by_policy": "Gepauzeerd door opruimen",
+          "revoked_by_policy": "Ingetrokken door opruimen",
+          "pause_called_off": "Pauze afgeblazen",
+          "archived": "Gearchiveerd",
+          "deleted": "Verwijderd",
+          "paused": "Gepauzeerd",
+          "deactivated": "Uitgeschakeld",
+          "revoked": "Ingetrokken",
+          "changed": "Gewijzigd"
+        },
+        "types": {
+          "agent": "Agent",
+          "workflow": "Workflow",
+          "routine": "Routine",
+          "watch": "Bewaking",
+          "knowledge_base": "Kennisbank",
+          "skill": "Skill",
+          "skill_fork": "Skill-fork",
+          "mcp_connection": "MCP-server",
+          "channel_bot": "Kanaalbot",
+          "api_key": "API-sleutel",
+          "secret": "Vault-sleutel",
+          "eval_suite": "Eval-suite",
+          "model_profile": "Model"
+        },
+        "calledOff": {
+          "kept": "Het werd behouden",
+          "paused": "Het werd met de hand gepauzeerd",
+          "policy_off": "Automatisch pauzeren werd uitgeschakeld"
+        }
+      }
     },
     "routineTrust": "Routines mogen hun agent vertrouwen",
     "routineTrustDescription": "Of een routine toekomstige tools en bronnen van haar agent mag gebruiken zonder dat haar maker ze opnieuw controleert.",

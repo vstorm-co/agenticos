@@ -2963,6 +2963,26 @@ housekeeping's: switched back on while the suggestion still stands, it is warned
 about again on the next pass. Watches and personal knowledge bases
 are never paused: only their owner may change them.
 
+### History { #housekeeping-history }
+
+**Organization settings → Budget and approvals → Housekeeping**, under
+**History**, lists what was decided and done about housekeeping, newest
+first: who did it, what, to which resource, when and why. Nothing is stored for
+it; it reads the audit log.
+
+- A change to the housekeeping settings, a keep, and a keep stopped.
+- What the policy did on its own, with nobody named: a routine or base it paused
+  (`housekeeping.policy_paused`) and a key it revoked.
+- A pause it called off, and why: kept, paused by hand, or the policy switched
+  off. Each writes `housekeeping.pause_called_off`.
+- An archive, delete, pause, switch-off, revocation or schedule change made on a
+  resource while it had a suggestion open, whichever button made it. It shows the
+  suggestion's reason. Remind me later is personal and is not listed.
+
+Whoever holds `org:settings` reads all of it. Anyone else who opens the tab reads
+what they did, and what the policy did on its own to their own keys, routines and
+knowledge bases. The same list is `GET /api/v1/housekeeping/history`.
+
 ### Cleaning up with the Architect { #housekeeping-architect }
 
 Ask the Architect what can be cleaned up, and it lists the suggestions you may

@@ -1,5 +1,5 @@
 ---
-source_sha: "8b9263e3054c"
+source_sha: "ea53c5d966e9"
 ---
 
 # Governance { #governance }
@@ -3160,6 +3160,27 @@ hasta que pasa un umbral completo. Un recurso que alguien pausó a mano antes de
 ese día no es asunto de la limpieza: si se reactiva mientras la sugerencia sigue
 en pie, recibe un aviso nuevo en la siguiente pasada. Las vigilancias y las bases de conocimiento
 personales nunca se pausan: solo quien las posee puede cambiarlas.
+
+### Historial { #housekeeping-history }
+
+**Organization settings → Budget and approvals → Housekeeping**, en
+**Historial**, muestra lo que se decidió e hizo en la limpieza, lo
+más reciente primero: quién, qué, sobre qué recurso, cuándo y por qué. No se
+guarda nada aparte para él; lee el registro de auditoría.
+
+- Un cambio en la configuración de la limpieza, un conservar y su fin.
+- Lo que la política hizo por su cuenta, sin nombrar a nadie: una rutina o base
+  que pausó (`housekeeping.policy_paused`) y una clave que revocó.
+- Una pausa que se canceló, y por qué: se conservó, se pausó a mano o se apagó la
+  política. Cada una escribe `housekeeping.pause_called_off`.
+- Un archivado, borrado, pausa, apagado, revocación o cambio de horario de un
+  recurso que tenía una sugerencia abierta en ese momento, con el botón que sea.
+  Muestra el motivo de la sugerencia. Recordar más tarde es personal y no aparece.
+
+Quien tiene `org:settings` lo lee todo. Cualquier otra persona que abra la
+pestaña lee lo que hizo y lo que la política hizo por su cuenta con sus propias
+claves, rutinas y bases de conocimiento. La misma lista es
+`GET /api/v1/housekeeping/history`.
 
 ### Limpiar con el Architect { #housekeeping-architect }
 

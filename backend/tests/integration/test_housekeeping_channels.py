@@ -240,7 +240,7 @@ class TestDeactivatedLong:
         }
 
         bots = ChannelBotService(db, tenant.org.id)
-        await bots.deactivate(idle.id)
+        await bots.deactivate(idle.id, tenant.owner)
         await bots.activate(off.id)
 
         listed = {f.resource_id for f in (await service.findings(tenant.owner)).items}
@@ -254,11 +254,11 @@ class TestDeactivatedAt:
         bot = await _bot(db, tenant)
         bots = ChannelBotService(db, tenant.org.id)
 
-        off = await bots.deactivate(bot.id)
+        off = await bots.deactivate(bot.id, tenant.owner)
         assert off.deactivated_at is not None
         stamped = off.deactivated_at
 
-        again = await bots.deactivate(bot.id)
+        again = await bots.deactivate(bot.id, tenant.owner)
         assert again.deactivated_at == stamped
 
         on = await bots.activate(bot.id)

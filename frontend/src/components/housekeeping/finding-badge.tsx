@@ -37,7 +37,7 @@ const REASONS = [
 
 type Reason = (typeof REASONS)[number];
 
-function knownReason(finding: HousekeepingFinding): Reason | null {
+function knownReason(finding: Pick<HousekeepingFinding, "reason_key">): Reason | null {
   return (REASONS as readonly string[]).includes(finding.reason_key)
     ? (finding.reason_key as Reason)
     : null;
@@ -72,12 +72,14 @@ export function scheduleName(minutes: unknown): string {
   return (typeof minutes === "number" && SCHEDULES[minutes]) || "other";
 }
 
-/** Why a resource is suggested for review, in a few words. */
-export function FindingBadge({ finding }: { finding: HousekeepingFinding }) {
+/** Words a suggestion's reason, from its key and its own figures. */
+export function useReasonLabel(): (
+  finding: Pick<HousekeepingFinding, "reason_key" | "params">,
+) => string {
   const t = useTranslations("housekeeping.reasons");
-  const reason = knownReason(finding);
-  const label =
-    reason === null
+  return (finding) => {
+    const reason = knownReason(finding);
+    return reason === null
       ? t("other")
       : t(reason, {
           days: count(finding.params.days),
@@ -85,6 +87,12 @@ export function FindingBadge({ finding }: { finding: HousekeepingFinding }) {
           changed: count(finding.params.changed),
           count: count(finding.params.count),
         });
+  };
+}
+
+/** Why a resource is suggested for review, in a few words. */
+export function FindingBadge({ finding }: { finding: HousekeepingFinding }) {
+  const label = useReasonLabel()(finding);
   return (
     <Badge
       variant="outline"

@@ -6790,6 +6790,10 @@
         "title": "Rangement",
         "body": "Après combien de jours sans utilisation la console suggère d'archiver, et combien de temps un élément reste archivé avant qu'elle suggère de le supprimer. Désactivez un type que vous ne voulez pas voir suggéré."
       },
+      "org-housekeeping-history": {
+        "title": "Historique du rangement",
+        "body": "Qui a modifié les réglages, conservé quelque chose, ou l'a archivé, supprimé ou mis en pause pendant que le rangement le suggérait, et ce que le rangement a fait de lui-même. Sans les réglages de l'organisation, vous voyez votre part."
+      },
       "org-key-auto-revoke": {
         "title": "Clés API inutilisées",
         "body": "Révoque les clés API que personne n'a utilisées depuis ce nombre de jours. C'est désactivé tant que vous ne l'activez pas, l'émetteur de la clé est prévenu une semaine avant, et une clé révoquée ne peut pas être restaurée."
@@ -10728,7 +10732,53 @@
       "keyAutoRevokeHint": "Désactivé tant que personne ne l'active. Une clé révoquée ne peut pas être restaurée. Conserver l'empêche ; Me le rappeler plus tard, non.",
       "customise": "Personnaliser les règles",
       "offHint": "Désactivé, rien n'est suggéré, rien n'est mis en pause et aucune clé API n'est révoquée. Les suggestions déjà ouvertes reviennent quand vous le réactivez.",
-      "keysSuspended": "Le rangement est désactivé pour cette organisation : aucune clé n'est signalée ni révoquée tant qu'il n'est pas réactivé."
+      "keysSuspended": "Le rangement est désactivé pour cette organisation : aucune clé n'est signalée ni révoquée tant qu'il n'est pas réactivé.",
+      "history": {
+        "title": "Historique",
+        "description": "Ce qui a été décidé et fait pour le rangement : réglages, conservations, ce qu'il a mis en pause, révoqué ou annulé, et chaque archivage, suppression ou mise en pause faite pendant qu'il suggérait quelque chose.",
+        "descriptionOwn": "Ce que vous avez décidé et fait pour le rangement, et ce que le rangement a fait de lui-même à vos clés, routines et bases de connaissances.",
+        "none": "Rien ne s'est encore passé.",
+        "loadFailed": "Impossible de charger l'historique.",
+        "count": "{count, plural, one {# entrée} other {# entrées}}",
+        "by": "Par {name}",
+        "byYou": "Par vous",
+        "byPolicy": "Par le rangement",
+        "byFormer": "Par un ancien membre",
+        "kinds": {
+          "settings_updated": "Réglages modifiés",
+          "kept": "Conservé",
+          "keep_withdrawn": "Plus conservé",
+          "paused_by_policy": "Mis en pause par le rangement",
+          "revoked_by_policy": "Révoqué par le rangement",
+          "pause_called_off": "Pause annulée",
+          "archived": "Archivé",
+          "deleted": "Supprimé",
+          "paused": "Mis en pause",
+          "deactivated": "Désactivé",
+          "revoked": "Révoqué",
+          "changed": "Modifié"
+        },
+        "types": {
+          "agent": "Agent",
+          "workflow": "Workflow",
+          "routine": "Routine",
+          "watch": "Surveillance",
+          "knowledge_base": "Base de connaissances",
+          "skill": "Skill",
+          "skill_fork": "Fork de skill",
+          "mcp_connection": "Serveur MCP",
+          "channel_bot": "Bot de canal",
+          "api_key": "Clé API",
+          "secret": "Clé du vault",
+          "eval_suite": "Suite d'évaluation",
+          "model_profile": "Modèle"
+        },
+        "calledOff": {
+          "kept": "Il a été conservé",
+          "paused": "Il a été mis en pause à la main",
+          "policy_off": "La mise en pause automatique a été désactivée"
+        }
+      }
     },
     "routineTrust": "Les routines peuvent faire confiance à leur agent",
     "routineTrustDescription": "Indique si une routine peut utiliser les futurs outils et sources de son agent sans que son créateur les vérifie à nouveau.",

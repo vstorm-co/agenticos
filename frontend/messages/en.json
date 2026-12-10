@@ -7108,6 +7108,10 @@
         "title": "Housekeeping",
         "body": "How many days without use before the console suggests archiving something, and how long it stays archived before it suggests deleting it. Switch off a type you don't want suggested."
       },
+      "org-housekeeping-history": {
+        "title": "Housekeeping history",
+        "body": "Who changed the settings, kept something, or archived, deleted or paused it while housekeeping suggested it, and what housekeeping did on its own. Without the organization's settings you see your own part."
+      },
       "org-key-auto-revoke": {
         "title": "Unused API keys",
         "body": "Revokes API keys nobody has used for this many days. It is off until switched on, the key's issuer is warned a week before, and a revoked key cannot be restored."
@@ -11306,7 +11310,53 @@
       "keyAutoRevokeHint": "Off unless switched on. A revoked key cannot be restored. Keep it to stop this; Remind me later doesn't.",
       "customise": "Customise rules",
       "offHint": "Off, nothing is suggested, nothing is paused and no API key is revoked. Suggestions already open come back when you switch it on again.",
-      "keysSuspended": "Housekeeping is off for this organization, so no key is warned about or revoked until it is switched on again."
+      "keysSuspended": "Housekeeping is off for this organization, so no key is warned about or revoked until it is switched on again.",
+      "history": {
+        "title": "History",
+        "description": "What was decided and done about housekeeping: settings, keeps, what it paused, revoked or called off, and each archive, delete or pause made while it suggested something.",
+        "descriptionOwn": "What you decided and did about housekeeping, and what it did on its own to your keys, routines and knowledge bases.",
+        "none": "Nothing has happened yet.",
+        "loadFailed": "The history could not be loaded.",
+        "count": "{count, plural, one {# entry} other {# entries}}",
+        "by": "By {name}",
+        "byYou": "By you",
+        "byPolicy": "By housekeeping",
+        "byFormer": "By a former member",
+        "kinds": {
+          "settings_updated": "Settings changed",
+          "kept": "Kept",
+          "keep_withdrawn": "Keep stopped",
+          "paused_by_policy": "Paused by housekeeping",
+          "revoked_by_policy": "Revoked by housekeeping",
+          "pause_called_off": "Pause called off",
+          "archived": "Archived",
+          "deleted": "Deleted",
+          "paused": "Paused",
+          "deactivated": "Switched off",
+          "revoked": "Revoked",
+          "changed": "Changed"
+        },
+        "types": {
+          "agent": "Agent",
+          "workflow": "Workflow",
+          "routine": "Routine",
+          "watch": "Watch",
+          "knowledge_base": "Knowledge base",
+          "skill": "Skill",
+          "skill_fork": "Skill fork",
+          "mcp_connection": "MCP server",
+          "channel_bot": "Channel bot",
+          "api_key": "API key",
+          "secret": "Vault key",
+          "eval_suite": "Eval suite",
+          "model_profile": "Model"
+        },
+        "calledOff": {
+          "kept": "It was kept",
+          "paused": "It was paused by hand",
+          "policy_off": "Automatic pausing was switched off"
+        }
+      }
     },
     "routineTrust": "Routines may trust their agent",
     "routineTrustDescription": "Whether a routine may use its agent's future tools and sources without its creator reviewing them again.",

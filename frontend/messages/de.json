@@ -6922,6 +6922,10 @@
         "title": "Aufräumen",
         "body": "Nach wie vielen Tagen ohne Nutzung die Konsole das Archivieren vorschlägt und wie lange etwas archiviert bleibt, bevor sie das Löschen vorschlägt. Schalte eine Art ab, die nicht vorgeschlagen werden soll."
       },
+      "org-housekeeping-history": {
+        "title": "Verlauf des Aufräumens",
+        "body": "Wer die Einstellungen geändert, etwas behalten oder archiviert, gelöscht oder pausiert hat, während das Aufräumen es vorschlug, und was das Aufräumen selbst getan hat. Ohne die Einstellungen der Organisation siehst du deinen Teil."
+      },
       "org-key-auto-revoke": {
         "title": "Ungenutzte API-Schlüssel",
         "body": "Widerruft API-Schlüssel, die so viele Tage niemand genutzt hat. Es ist aus, bis Sie es einschalten, wer den Schlüssel ausgestellt hat, wird eine Woche vorher gewarnt, und ein widerrufener Schlüssel lässt sich nicht wiederherstellen."
@@ -11106,7 +11110,53 @@
       "keyAutoRevokeHint": "Aus, bis es eingeschaltet wird. Ein widerrufener Schlüssel kann nicht wiederhergestellt werden. Behalten verhindert das; Später erinnern nicht.",
       "customise": "Regeln anpassen",
       "offHint": "Ausgeschaltet wird nichts vorgeschlagen, nichts pausiert und kein API-Schlüssel widerrufen. Offene Vorschläge kommen zurück, wenn Sie es wieder einschalten.",
-      "keysSuspended": "Aufräumen ist für diese Organisation ausgeschaltet, daher wird bis zum erneuten Einschalten kein Schlüssel gewarnt oder widerrufen."
+      "keysSuspended": "Aufräumen ist für diese Organisation ausgeschaltet, daher wird bis zum erneuten Einschalten kein Schlüssel gewarnt oder widerrufen.",
+      "history": {
+        "title": "Verlauf",
+        "description": "Was beim Aufräumen entschieden und getan wurde: Einstellungen, Behaltenes, was es pausiert, widerrufen oder abgesagt hat, und jedes Archivieren, Löschen oder Pausieren, während es etwas vorschlug.",
+        "descriptionOwn": "Was du beim Aufräumen entschieden und getan hast, und was das Aufräumen selbst mit deinen Schlüsseln, Routinen und Wissensdatenbanken getan hat.",
+        "none": "Bisher ist nichts passiert.",
+        "loadFailed": "Der Verlauf konnte nicht geladen werden.",
+        "count": "{count, plural, one {# Eintrag} other {# Einträge}}",
+        "by": "Von {name}",
+        "byYou": "Von dir",
+        "byPolicy": "Vom Aufräumen",
+        "byFormer": "Von einem ehemaligen Mitglied",
+        "kinds": {
+          "settings_updated": "Einstellungen geändert",
+          "kept": "Behalten",
+          "keep_withdrawn": "Nicht mehr behalten",
+          "paused_by_policy": "Vom Aufräumen pausiert",
+          "revoked_by_policy": "Vom Aufräumen widerrufen",
+          "pause_called_off": "Pause abgesagt",
+          "archived": "Archiviert",
+          "deleted": "Gelöscht",
+          "paused": "Pausiert",
+          "deactivated": "Ausgeschaltet",
+          "revoked": "Widerrufen",
+          "changed": "Geändert"
+        },
+        "types": {
+          "agent": "Agent",
+          "workflow": "Workflow",
+          "routine": "Routine",
+          "watch": "Beobachtung",
+          "knowledge_base": "Wissensdatenbank",
+          "skill": "Skill",
+          "skill_fork": "Skill-Fork",
+          "mcp_connection": "MCP-Server",
+          "channel_bot": "Kanal-Bot",
+          "api_key": "API-Schlüssel",
+          "secret": "Vault-Schlüssel",
+          "eval_suite": "Eval-Suite",
+          "model_profile": "Modell"
+        },
+        "calledOff": {
+          "kept": "Es wurde behalten",
+          "paused": "Es wurde von Hand pausiert",
+          "policy_off": "Das automatische Pausieren wurde ausgeschaltet"
+        }
+      }
     },
     "routineTrust": "Routinen dürfen ihrem Agenten vertrauen",
     "routineTrustDescription": "Ob eine Routine künftige Tools und Quellen ihres Agenten nutzen darf, ohne dass ihr Ersteller sie erneut prüft.",

@@ -6992,6 +6992,10 @@
         "title": "Arrumação",
         "body": "Depois de quantos dias sem uso o console sugere arquivar algo, e por quanto tempo fica arquivado antes de sugerir a exclusão. Desative um tipo que você não quer ver sugerido."
       },
+      "org-housekeeping-history": {
+        "title": "Histórico da arrumação",
+        "body": "Quem alterou as configurações, manteve algo ou o arquivou, excluiu ou pausou enquanto a arrumação sugeria, e o que a arrumação fez por conta própria. Sem as configurações da organização, você vê a sua parte."
+      },
       "org-key-auto-revoke": {
         "title": "Chaves de API não usadas",
         "body": "Revoga chaves de API que ninguém usou por esse número de dias. Fica desligado até você ativá-lo, quem emitiu a chave é avisado uma semana antes, e uma chave revogada não pode ser restaurada."
@@ -11190,7 +11194,53 @@
       "keyAutoRevokeHint": "Desligado até alguém o ligar. Uma chave revogada não pode ser restaurada. Manter impede isto; Lembrar mais tarde não.",
       "customise": "Personalizar regras",
       "offHint": "Desligado, nada é sugerido, nada é pausado e nenhuma chave de API é revogada. As sugestões já abertas voltam quando você o religar.",
-      "keysSuspended": "A arrumação está desligada nesta organização, então nenhuma chave é avisada ou revogada até que seja religada."
+      "keysSuspended": "A arrumação está desligada nesta organização, então nenhuma chave é avisada ou revogada até que seja religada.",
+      "history": {
+        "title": "Histórico",
+        "description": "O que foi decidido e feito na arrumação: configurações, itens mantidos, o que ela pausou, revogou ou cancelou, e cada arquivamento, exclusão ou pausa feita enquanto ela sugeria algo.",
+        "descriptionOwn": "O que você decidiu e fez na arrumação, e o que a arrumação fez por conta própria com suas chaves, rotinas e bases de conhecimento.",
+        "none": "Nada aconteceu ainda.",
+        "loadFailed": "Não foi possível carregar o histórico.",
+        "count": "{count, plural, one {# registro} other {# registros}}",
+        "by": "Por {name}",
+        "byYou": "Por você",
+        "byPolicy": "Pela arrumação",
+        "byFormer": "Por um ex-membro",
+        "kinds": {
+          "settings_updated": "Configurações alteradas",
+          "kept": "Mantido",
+          "keep_withdrawn": "Não é mais mantido",
+          "paused_by_policy": "Pausado pela arrumação",
+          "revoked_by_policy": "Revogado pela arrumação",
+          "pause_called_off": "Pausa cancelada",
+          "archived": "Arquivado",
+          "deleted": "Excluído",
+          "paused": "Pausado",
+          "deactivated": "Desativado",
+          "revoked": "Revogado",
+          "changed": "Alterado"
+        },
+        "types": {
+          "agent": "Agent",
+          "workflow": "Workflow",
+          "routine": "Rotina",
+          "watch": "Monitoramento",
+          "knowledge_base": "Base de conhecimento",
+          "skill": "Skill",
+          "skill_fork": "Fork de skill",
+          "mcp_connection": "Servidor MCP",
+          "channel_bot": "Bot de canal",
+          "api_key": "Chave de API",
+          "secret": "Chave do cofre",
+          "eval_suite": "Suíte de avaliação",
+          "model_profile": "Modelo"
+        },
+        "calledOff": {
+          "kept": "Foi mantido",
+          "paused": "Foi pausado manualmente",
+          "policy_off": "A pausa automática foi desativada"
+        }
+      }
     },
     "routineTrust": "Rotinas podem confiar no agente delas",
     "routineTrustDescription": "Se uma rotina pode usar futuras ferramentas e fontes do agente dela sem que o criador as revise novamente.",

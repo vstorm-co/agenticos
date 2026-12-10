@@ -1368,12 +1368,12 @@ async def test_sms_deactivation_preserves_unfinished_calls(
     assert row is not None
     service = ChannelBotService(db, ctx.organization_id)
     with pytest.raises(ConflictError, match="End all telephone calls"):
-        await service.deactivate(bot.id)
+        await service.deactivate(bot.id, ctx)
     assert bot.is_active
     row.status = "completed"
     row.finished_at = datetime.now(UTC)
     await db.flush()
-    assert not (await service.deactivate(bot.id)).is_active
+    assert not (await service.deactivate(bot.id, ctx)).is_active
 
 
 async def test_operator_can_read_another_members_receipt_but_cannot_control_it(

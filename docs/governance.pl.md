@@ -1,5 +1,5 @@
 ---
-source_sha: "8b9263e3054c"
+source_sha: "ea53c5d966e9"
 ---
 
 # Governance { #governance }
@@ -3131,6 +3131,26 @@ wstrzymany ręcznie przed tym dniem nie należy do porządków: włączony ponow
 gdy sugestia nadal obowiązuje, dostaje nowe ostrzeżenie przy następnym przebiegu.
 Obserwacje i osobiste bazy wiedzy nigdy nie są wstrzymywane: zmieniać je może
 tylko ich właściciel.
+
+### Historia { #housekeeping-history }
+
+**Ustawienia organizacji → Budżet i zgody → Porządki**, w sekcji **Historia**, pokazuje, co postanowiono i zrobiono w porządkach, od najnowszych: kto,
+co, z jakim zasobem, kiedy i dlaczego. Nic nie jest dla niej zapisywane osobno;
+czyta dziennik audytu.
+
+- Zmiana ustawień porządków, zachowanie i zakończenie zachowania.
+- Co polityka zrobiła sama, bez wskazania osoby: wstrzymana rutyna lub baza
+  (`housekeeping.policy_paused`) i unieważniony klucz.
+- Odwołane wstrzymanie i powód: zachowanie, ręczne wstrzymanie albo wyłączenie
+  polityki. Każde zapisuje `housekeeping.pause_called_off`.
+- Archiwizacja, usunięcie, wstrzymanie, wyłączenie, unieważnienie lub zmiana
+  harmonogramu zasobu, który miał wtedy otwartą podpowiedź, niezależnie od
+  przycisku. Pokazuje powód podpowiedzi. Przypomnij później jest osobiste i nie
+  trafia na listę.
+
+Kto ma `org:settings`, widzi całość. Każdy inny, kto otworzy tę kartę, widzi
+swoje działania oraz to, co polityka sama zrobiła z jego kluczami, rutynami i
+bazami wiedzy. Ta sama lista to `GET /api/v1/housekeeping/history`.
 
 ### Porządki z Architektem { #housekeeping-architect }
 

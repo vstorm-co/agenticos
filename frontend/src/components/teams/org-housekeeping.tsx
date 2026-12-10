@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { useTranslations } from "next-intl";
 
 import { ServiceCard } from "@/components/settings/service-card";
+import { HousekeepingHistory } from "@/components/teams/housekeeping-history";
 import { ErrorState, LoadingState } from "@/components/states";
 import { Button, Input, NativeDisclosure, Switch } from "@/components/ui";
 import { usePermissions } from "@/hooks";
@@ -84,7 +85,12 @@ function changesOf(
  */
 export function OrgHousekeeping({ org }: { org: Organization }) {
   const tenant = useTenantId();
-  return tenant === org.id ? <HousekeepingCard org={org} scope="suggestions" /> : null;
+  return tenant === org.id ? (
+    <>
+      <HousekeepingCard org={org} scope="suggestions" />
+      <HousekeepingHistory />
+    </>
+  ) : null;
 }
 
 /**

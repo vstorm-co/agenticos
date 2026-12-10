@@ -355,6 +355,55 @@ class HousekeepingKeepList(BaseModel):
     items: list[HousekeepingKeepRead]
 
 
+HousekeepingHistoryKind = Literal[
+    "settings_updated",
+    "kept",
+    "keep_withdrawn",
+    "paused_by_policy",
+    "revoked_by_policy",
+    "pause_called_off",
+    "archived",
+    "deleted",
+    "paused",
+    "deactivated",
+    "revoked",
+    "changed",
+]
+
+
+class HousekeepingHistoryItem(BaseModel):
+    """One thing done about housekeeping: a decision, the policy acting, or an action on a
+    resource while housekeeping suggested something about it.
+
+    Attributes:
+        actor_user_id: Who did it; `None` when the policy did it on its own.
+        actor_name: Their name, never an email.
+        resource_name: As the resource is named now, or as the entry recorded it if it is gone.
+        reason: Why: a keep's reason, why a pause was called off, or the suggestion's reason.
+        days: How long the resource had gone unused, where the entry says.
+        params: The suggestion's own figures, which its reason is worded with.
+        fields: For a settings change, which settings changed.
+    """
+
+    id: UUID
+    at: datetime
+    kind: HousekeepingHistoryKind
+    actor_user_id: UUID | None
+    actor_name: str | None = None
+    resource_type: str | None = None
+    resource_id: UUID | None = None
+    resource_name: str | None = None
+    reason: str | None = None
+    days: int | None = None
+    params: dict[str, JsonValue] = Field(default_factory=dict)
+    fields: list[str] = Field(default_factory=list)
+
+
+class HousekeepingHistoryList(BaseModel):
+    items: list[HousekeepingHistoryItem]
+    total: int
+
+
 class HousekeepingSnoozeCreate(BaseModel):
     duration: SnoozeDuration
 

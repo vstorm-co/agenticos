@@ -1,5 +1,5 @@
 ---
-source_sha: "8b9263e3054c"
+source_sha: "ea53c5d966e9"
 ---
 
 # Governance { #governance }
@@ -3348,6 +3348,29 @@ wieder eingeschaltet, solange der Vorschlag noch gilt, kommt beim nächsten Lauf
 neue Warnung.
 Beobachtungen und persönliche Wissensdatenbanken werden nie pausiert: Nur wem
 sie gehören, darf sie ändern.
+
+### Verlauf { #housekeeping-history }
+
+**Organisationseinstellungen → Budget und Freigaben → Aufräumen**, unter
+**Verlauf**, listet, was beim Aufräumen entschieden und getan wurde, das Neueste
+zuerst: wer, was, an welcher Ressource, wann und warum. Dafür wird nichts eigens
+gespeichert; der Verlauf liest das Audit-Log.
+
+- Eine Änderung der Einstellungen, ein Behalten und dessen Ende.
+- Was die Richtlinie selbst getan hat, ohne dass jemand genannt wird: eine
+  pausierte Routine oder Datenbank (`housekeeping.policy_paused`) und ein
+  widerrufener Schlüssel.
+- Eine abgesagte Pause und warum: behalten, von Hand pausiert oder die Richtlinie
+  ausgeschaltet. Jede schreibt `housekeeping.pause_called_off`.
+- Ein Archivieren, Löschen, Pausieren, Ausschalten, Widerrufen oder ein geänderter
+  Zeitplan an einer Ressource, die da einen offenen Vorschlag hatte, gleich über
+  welche Schaltfläche. Der Eintrag zeigt den Grund des Vorschlags. Später erinnern
+  ist persönlich und erscheint nicht.
+
+Wer `org:settings` hat, liest alles. Alle anderen, die den Tab öffnen, lesen, was
+sie selbst getan haben, und was die Richtlinie selbst mit ihren eigenen
+Schlüsseln, Routinen und Wissensdatenbanken getan hat. Dieselbe Liste liefert
+`GET /api/v1/housekeeping/history`.
 
 ### Aufräumen mit dem Architect { #housekeeping-architect }
 

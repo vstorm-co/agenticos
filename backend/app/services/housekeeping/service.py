@@ -47,6 +47,7 @@ from app.schemas.housekeeping import (
     HousekeepingDependant,
     HousekeepingFindingList,
     HousekeepingFindingRead,
+    HousekeepingHistoryList,
     HousekeepingKeepCreate,
     HousekeepingKeepList,
     HousekeepingKeepRead,
@@ -70,6 +71,7 @@ from app.services.access import AGENT, TABLE, WORKFLOW, accessible_ids
 from app.services.agent_archive import AgentArchiveService
 from app.services.background_jobs import enqueue
 from app.services.housekeeping.api_key_policy import revocation
+from app.services.housekeeping.history import read_history
 from app.services.housekeeping.mcp_rules import OUTAGE_WINDOW, checks_per_day
 from app.services.housekeeping.policy import (
     RULE_TYPES,
@@ -218,7 +220,11 @@ class HousekeepingService:
                 self.db, organization, settings=stored
             )
             await call_off_disallowed(
-                self.db, ctx.organization_id, settings=resolved, now=datetime.now(UTC)
+                self.db,
+                ctx.organization_id,
+                settings=resolved,
+                actor_user_id=ctx.subject_id,
+                now=datetime.now(UTC),
             )
             details: dict[str, JsonValue] = {"fields": list(changed)}
             if "enabled" in changed:
@@ -806,6 +812,7 @@ class HousekeepingService:
             ctx.organization_id,
             resource_type=data.resource_type,
             resource_id=data.resource_id,
+            actor_user_id=ctx.subject_id,
             now=now,
         )
         await record_audit(
@@ -903,6 +910,13 @@ class HousekeepingService:
         )
         keeps = [keep for keep in keeps if keep.resource_id in allowed]
         return HousekeepingKeepList(items=await self._keep_reads(keeps))
+
+    async def history(
+        self, ctx: AuthContext, *, skip: int = 0, limit: int = 50
+    ) -> HousekeepingHistoryList:
+        """What was decided and done about housekeeping, newest first, as far as the caller
+        may read it: all of it for whoever manages the organization's settings."""
+        return await read_history(self.db, ctx, skip=skip, limit=limit)
 
     async def _keep_reads(self, keeps: list[HousekeepingKeep]) -> list[HousekeepingKeepRead]:
         authors = await user_repo.get_many(

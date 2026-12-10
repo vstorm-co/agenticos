@@ -1583,6 +1583,14 @@ export const TOUR_STEPS: readonly TourStep[] = [
     optional: true,
   },
   {
+    id: "org-housekeeping-history",
+    page: ORG_MEMBERS,
+    target: "org-housekeeping-history",
+    activate: "org-tab-governance",
+    anyPermission: [Perm.budgetsManage, Perm.approvalsDecide, Perm.orgSettings],
+    optional: true,
+  },
+  {
     id: "org-key-auto-revoke",
     page: ORG_MEMBERS,
     target: "org-key-auto-revoke",

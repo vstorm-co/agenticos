@@ -1,0 +1,413 @@
+"""Housekeeping's history against a real database.
+
+What a mock cannot show: that an archive or a revocation counts only when the
+resource had a suggestion open at that moment, that a member reads what they did
+and what the policy did to their own key or routine while whoever manages the
+organization's settings reads everything, that another organization's entries
+never appear, and that each pause called off leaves an entry saying why.
+"""
+
+import uuid
+
+import pytest
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.core.audit import record_audit
+from app.core.permissions import AuthContext
+from app.db.models.agent_trigger import AgentTrigger
+from app.db.models.api_key import ApiKey
+from app.db.models.audit_log import AppAdminAuditLog
+from app.db.models.housekeeping import HousekeepingFinding
+from app.repositories import housekeeping_repo
+from app.schemas.housekeeping import HousekeepingHistoryItem, HousekeepingKeepCreate
+from app.services.channel_bot import ChannelBotService
+from app.services.housekeeping import HousekeepingService
+from tests.integration.test_housekeeping import Tenant, _days_ago
+from tests.integration.test_housekeeping_access import _key
+from tests.integration.test_housekeeping_auto_pause import _pass, _switch, _unread
+from tests.integration.test_housekeeping_channels import _bot
+from tests.integration.test_housekeeping_knowledge import _base
+
+pytestmark = pytest.mark.anyio
+
+AUTO_REVOKE: dict[str, object] = {
+    "policy": "housekeeping.key_auto_revoke_policy",
+    "unused_days": 120,
+}
+
+
+@pytest.fixture
+async def tenant(db: AsyncSession) -> Tenant:
+    return await Tenant(db).setup()
+
+
+async def _history(tenant: Tenant, caller: AuthContext) -> list[HousekeepingHistoryItem]:
+    return (await HousekeepingService(tenant.db).history(caller)).items
+
+
+async def _suggest(
+    tenant: Tenant,
+    resource_type: str,
+    resource_id: uuid.UUID,
+    *,
+    closed_days: int | None = None,
+) -> HousekeepingFinding:
+    finding = await housekeeping_repo.add_finding(
+        tenant.db,
+        organization_id=tenant.org.id,
+        resource_type=resource_type,
+        resource_id=resource_id,
+        rule="archived_long",
+        reason_key="archived_long",
+        params={"days": 200},
+        estimated_monthly_usd=None,
+        owner_user_id=None,
+        evidence_as_of=_days_ago(10),
+        now=_days_ago(10),
+    )
+    if closed_days is not None:
+        finding.closed_at = _days_ago(closed_days)
+        await tenant.db.flush()
+    return finding
+
+
+async def _audit(
+    tenant: Tenant,
+    action: str,
+    *,
+    actor: AuthContext | None,
+    target_type: str,
+    target_id: uuid.UUID,
+    details: dict[str, object] | None = None,
+) -> None:
+    await record_audit(
+        tenant.db,
+        actor_user_id=None if actor is None else actor.user_id,
+        organization_id=tenant.org.id,
+        action=action,
+        target_type=target_type,
+        target_id=str(target_id),
+        details=details,
+    )
+
+
+async def _revoked_by_policy(tenant: Tenant, key: ApiKey) -> None:
+    await _audit(
+        tenant,
+        "api_key.revoked",
+        actor=None,
+        target_type="api_key",
+        target_id=key.id,
+        details={"name": key.name, "prefix": key.prefix, **AUTO_REVOKE},
+    )
+
+
+class TestWhatCounts:
+    async def test_an_archive_counts_only_while_the_resource_had_a_suggestion_open(
+        self, db: AsyncSession, tenant: Tenant
+    ) -> None:
+        suggested = await tenant.agent()
+        never = await tenant.agent()
+        earlier = await tenant.agent()
+        await _suggest(tenant, "agent", suggested.id)
+        await _suggest(tenant, "agent", earlier.id, closed_days=2)
+        for agent in (suggested, never, earlier):
+            await _audit(
+                tenant,
+                "agent.archived",
+                actor=tenant.owner,
+                target_type="agent",
+                target_id=agent.id,
+            )
+
+        [item] = await _history(tenant, tenant.owner)
+
+        assert (item.kind, item.resource_type, item.resource_id) == (
+            "archived",
+            "agent",
+            suggested.id,
+        )
+        assert (item.actor_user_id, item.resource_name) == (tenant.owner.user_id, suggested.name)
+        assert (item.reason, item.days, item.params) == ("archived_long", 200, {"days": 200})
+
+    async def test_a_routine_is_found_by_the_id_its_agents_entry_carries(
+        self, db: AsyncSession, tenant: Tenant
+    ) -> None:
+        agent = await tenant.agent()
+        routine = await tenant.routine(agent)
+        await _suggest(tenant, "routine", routine.id)
+        await _audit(
+            tenant,
+            "agent.trigger_paused",
+            actor=tenant.owner,
+            target_type="agent",
+            target_id=agent.id,
+            details={"trigger_id": str(routine.id)},
+        )
+
+        [item] = await _history(tenant, tenant.owner)
+
+        assert (item.kind, item.resource_type, item.resource_id, item.resource_name) == (
+            "paused",
+            "routine",
+            routine.id,
+            "Daily digest",
+        )
+
+    async def test_a_base_counts_as_paused_when_a_sync_was_switched_off_not_on(
+        self, db: AsyncSession, tenant: Tenant
+    ) -> None:
+        base = await _base(tenant)
+        await _suggest(tenant, "knowledge_base", base.id)
+        for switched in (True, False):
+            await _audit(
+                tenant,
+                "sync_source.updated",
+                actor=tenant.owner,
+                target_type="sync_source",
+                target_id=uuid.uuid4(),
+                details={
+                    "knowledge_base_id": str(base.id),
+                    "fields": ["is_active"],
+                    "is_active": switched,
+                },
+            )
+
+        [item] = await _history(tenant, tenant.owner)
+
+        assert (item.kind, item.resource_id) == ("paused", base.id)
+
+    async def test_a_deleted_resource_keeps_the_name_its_entry_recorded(
+        self, db: AsyncSession, tenant: Tenant
+    ) -> None:
+        gone = uuid.uuid4()
+        await _suggest(tenant, "secret", gone)
+        await _audit(
+            tenant,
+            "secret.deleted",
+            actor=tenant.owner,
+            target_type="secret",
+            target_id=gone,
+            details={"name": "OLD_TOKEN"},
+        )
+
+        [item] = await _history(tenant, tenant.owner)
+
+        assert (item.kind, item.resource_name) == ("deleted", "OLD_TOKEN")
+
+    async def test_the_policy_pauses_with_nobody_named_and_says_how_long_it_was_unused(
+        self, db: AsyncSession, tenant: Tenant
+    ) -> None:
+        routine = await _unread(tenant)
+        await _switch(tenant)
+        await _pass(tenant)
+        await _pass(tenant, 7)
+
+        paused, settings = await _history(tenant, tenant.owner)
+
+        assert (paused.kind, paused.actor_user_id, paused.resource_id, paused.days) == (
+            "paused_by_policy",
+            None,
+            routine.id,
+            207,
+        )
+        assert (settings.kind, settings.actor_user_id, settings.fields) == (
+            "settings_updated",
+            tenant.owner.user_id,
+            ["auto_pause"],
+        )
+        assert settings.resource_type is None
+
+
+class TestCallingOff:
+    async def _planned(self, tenant: Tenant) -> uuid.UUID:
+        routine = await _unread(tenant)
+        await _switch(tenant)
+        await _pass(tenant)
+        return routine.id
+
+    async def _called_off(self, db: AsyncSession, target: uuid.UUID) -> AppAdminAuditLog:
+        [row] = await db.scalars(
+            select(AppAdminAuditLog).where(
+                AppAdminAuditLog.action == "housekeeping.pause_called_off",
+                AppAdminAuditLog.target_id == str(target),
+            )
+        )
+        return row
+
+    async def test_keeping_it_records_who_called_the_pause_off(
+        self, db: AsyncSession, tenant: Tenant
+    ) -> None:
+        routine_id = await self._planned(tenant)
+
+        await HousekeepingService(db).record_keep(
+            tenant.owner,
+            HousekeepingKeepCreate(
+                resource_type="routine",
+                resource_id=routine_id,
+                reason="seasonal",
+                duration="never",
+            ),
+        )
+
+        row = await self._called_off(db, routine_id)
+        assert row.actor_user_id == tenant.owner.user_id
+        assert row.details == {
+            "rule": "routine_unread",
+            "reason": "kept",
+            "resource_type": "routine",
+            "resource_id": str(routine_id),
+        }
+        kept, called_off = (await _history(tenant, tenant.owner))[:2]
+        assert (called_off.kind, called_off.reason, called_off.resource_name) == (
+            "pause_called_off",
+            "kept",
+            "Daily digest",
+        )
+        assert (kept.kind, kept.reason) == ("kept", "seasonal")
+
+    async def test_pausing_by_hand_calls_it_off_with_nobody_named(
+        self, db: AsyncSession, tenant: Tenant
+    ) -> None:
+        routine_id = await self._planned(tenant)
+        routine = await db.get(AgentTrigger, routine_id)
+        assert routine is not None
+        routine.is_active = False
+        await db.flush()
+
+        await HousekeepingService(db).reconsider(
+            tenant.org.id, resource_type="routine", resource_id=routine_id
+        )
+
+        row = await self._called_off(db, routine_id)
+        assert (row.actor_user_id, (row.details or {})["reason"]) == (None, "paused")
+
+    async def test_switching_the_policy_off_records_who_did(
+        self, db: AsyncSession, tenant: Tenant
+    ) -> None:
+        routine_id = await self._planned(tenant)
+
+        await _switch(tenant, on=False)
+
+        row = await self._called_off(db, routine_id)
+        assert (row.actor_user_id, (row.details or {})["reason"]) == (
+            tenant.owner.user_id,
+            "policy_off",
+        )
+
+
+class TestWhoReads:
+    async def test_a_member_reads_their_own_and_the_policys_on_their_key(
+        self, db: AsyncSession, tenant: Tenant
+    ) -> None:
+        member = await tenant.person("member")
+        colleague = await tenant.person("member")
+        mine = await _key(tenant, owner=member)
+        theirs = await _key(tenant, owner=colleague)
+        await _revoked_by_policy(tenant, mine)
+        await _revoked_by_policy(tenant, theirs)
+        for person, key in ((member, mine), (colleague, theirs)):
+            await _audit(
+                tenant,
+                "housekeeping.keep_recorded",
+                actor=person,
+                target_type="api_key",
+                target_id=key.id,
+                details={"reason": "seasonal", "expires_at": None},
+            )
+        await _switch(tenant)
+
+        read = await _history(tenant, member)
+        assert [(item.kind, item.resource_id) for item in read] == [
+            ("kept", mine.id),
+            ("revoked_by_policy", mine.id),
+        ]
+        assert read[1].days == 120
+        assert len(await _history(tenant, tenant.owner)) == 5
+
+    async def test_an_admin_reads_everything(self, db: AsyncSession, tenant: Tenant) -> None:
+        admin = await tenant.person("admin")
+        member = await tenant.person("member")
+        await _revoked_by_policy(tenant, await _key(tenant, owner=member))
+        await _switch(tenant)
+
+        assert {item.kind for item in await _history(tenant, admin)} == {
+            "revoked_by_policy",
+            "settings_updated",
+        }
+
+    async def test_a_revocation_by_a_person_is_not_the_policys(
+        self, db: AsyncSession, tenant: Tenant
+    ) -> None:
+        member = await tenant.person("member")
+        key = await _key(tenant, owner=member)
+        await _suggest(tenant, "api_key", key.id)
+        await _audit(
+            tenant,
+            "api_key.revoked",
+            actor=tenant.owner,
+            target_type="api_key",
+            target_id=key.id,
+            details=AUTO_REVOKE,
+        )
+
+        [item] = await _history(tenant, tenant.owner)
+        assert (item.kind, item.actor_user_id) == ("revoked", tenant.owner.user_id)
+        assert await _history(tenant, member) == []
+
+    async def test_another_organizations_entries_never_appear(
+        self, db: AsyncSession, tenant: Tenant
+    ) -> None:
+        other = await Tenant(db).setup()
+        member = await tenant.person("member")
+        await _revoked_by_policy(other, await _key(other))
+        await _switch(other)
+        await _revoked_by_policy(tenant, await _key(tenant, owner=member))
+
+        assert [item.kind for item in await _history(tenant, tenant.owner)] == ["revoked_by_policy"]
+        assert [item.kind for item in await _history(other, other.owner)] == [
+            "settings_updated",
+            "revoked_by_policy",
+        ]
+        assert [item.kind for item in await _history(tenant, member)] == ["revoked_by_policy"]
+
+    async def test_it_is_paged_newest_first(self, db: AsyncSession, tenant: Tenant) -> None:
+        keys = [await _key(tenant) for _ in range(3)]
+        for key in keys:
+            await _revoked_by_policy(tenant, key)
+        service = HousekeepingService(db)
+
+        page = await service.history(tenant.owner, skip=1, limit=1)
+        beyond = await service.history(tenant.owner, skip=5, limit=1)
+
+        assert [item.resource_id for item in page.items] == [keys[1].id]
+        assert (page.total, beyond.items, beyond.total) == (3, [], 3)
+
+    async def test_nobody_reads_it_without_a_person_or_the_settings(
+        self, db: AsyncSession, tenant: Tenant
+    ) -> None:
+        await _revoked_by_policy(tenant, await _key(tenant))
+        caller = AuthContext(user_id=None, organization_id=tenant.org.id, role="member")
+
+        assert (await HousekeepingService(db).history(caller)).total == 0
+
+
+class TestChannelBots:
+    async def test_switching_a_bot_off_or_deleting_it_is_recorded_by_whom(
+        self, db: AsyncSession, tenant: Tenant
+    ) -> None:
+        bot = await _bot(tenant.db, tenant)
+        name = bot.name
+        await _suggest(tenant, "channel_bot", bot.id)
+        bots = ChannelBotService(db, tenant.org.id)
+
+        await bots.deactivate(bot.id, tenant.owner)
+        await bots.delete(bot.id, tenant.owner)
+
+        deleted, deactivated = await _history(tenant, tenant.owner)
+        assert [(item.kind, item.resource_name) for item in (deleted, deactivated)] == [
+            ("deleted", name),
+            ("deactivated", name),
+        ]
+        assert deleted.actor_user_id == tenant.owner.user_id

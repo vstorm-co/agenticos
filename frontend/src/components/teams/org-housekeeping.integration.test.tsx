@@ -18,6 +18,7 @@ vi.mock("@/lib/api-client", async () => {
   return { ...actual, apiClient: { get: vi.fn(), patch: vi.fn() } };
 });
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
+vi.mock("@/components/teams/housekeeping-history", () => ({ HousekeepingHistory: () => null }));
 
 const state = vi.hoisted(() => ({ mayChange: true, tenant: "org-1" }));
 vi.mock("@/hooks/use-permissions", () => ({
