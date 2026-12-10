@@ -1,5 +1,5 @@
 ---
-source_sha: "7bf10085532a"
+source_sha: "6f37cccde0d9"
 ---
 
 # MCP — narzędzia, których nikt tutaj nie musi pisać { #mcp-the-tools-nobody-here-has-to-write }
@@ -1517,7 +1517,7 @@ Sprawdzenie połączenia aktualizuje wykryte narzędzia i status. Dlatego `test_
 | `create_project` | `projects:edit` |
 | `list_members` | `members:view` |
 | `invite_member` | `members:manage` i `roles:manage` |
-| `list_pending_approvals` | — (własne wywołania platformy); kolejka organizacji z `approvals:decide` |
+| `list_pending_approvals` | — (własne wywołania platformy); kolejka organizacji z `approvals:decide`. Niedostępne w czacie grupowym, czacie projektu, czacie udostępnionym do edycji i wątku rekordu. |
 | `propose_plan` | — (pokazuje plan i niczego nie zmienia; zawsze pyta, a jego zatwierdzenie obejmuje wymienione w planie wywołania, zob. [zarządzanie](governance.md#plan-approval)) |
 | `decide_approval` | `approvals:decide`, w połączeniu zalogowanym jako osoba; nigdy we własnym przebiegu agenta |
 | `create_virtual_table_view`, `update_virtual_table_view`, `delete_virtual_table_view` | `tables:edit` na tabeli; widok innego członka także `tables:edit` dla wszystkich tabel |

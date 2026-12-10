@@ -509,7 +509,9 @@ thread so far as data. While it runs the page shows that it is answering; if the
 it says why. Its answer is not posted by itself: only you see it, in the thread, until you
 choose **Post answer**, which posts it there as the agent, or **Discard**. The agent read
 what anyone who may comment wrote and acted with your authority, so you read its answer
-before the thread does.
+before the thread does. For the same reason every change it would make through the
+platform's own tools, a comment included, waits for your approval, and it cannot read
+your agenda, your chat accounts or the approvals waiting for you.
 
 Through the API this is a new comment's `ask_agent_id`, and `asked` is the run request to
 poll. `GET .../comments/answers` lists the answers waiting for you,

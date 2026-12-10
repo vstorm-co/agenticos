@@ -878,6 +878,8 @@ class TestPrepare:
             "with_the_person": surface is not RunSurface.API and linked,
             # No room and a chat nobody else reads: the person's own reads stay offered.
             "read_alone": True,
+            # Nobody else's words are quoted into the input.
+            "quotes_others": False,
         }
         # Alongside what the surface brought, not instead of it: the WebSocket
         # chat still attaches its own, and dropping either half would leave an
@@ -5643,6 +5645,28 @@ class TestResume:
     @pytest.mark.security
     @pytest.mark.anyio
     @pytest.mark.parametrize("stored", [True, False])
+    async def test_a_resumed_run_quotes_others_as_it_was_admitted(self, stored: bool):
+        """An agent asked in a record thread (#3959) that parked a write still holds
+        every platform write when the asker approves that one: the terms decide."""
+        from app.services import agent_runner
+
+        admitted: dict[str, Any] = {"approval_mode": "follow_agent"}
+        if stored:
+            admitted["quotes_others"] = True
+        with patch.object(
+            agent_runner,
+            "build_toolsets_for_agent",
+            new=AsyncMock(wraps=agent_runner.build_toolsets_for_agent),
+        ) as toolsets:
+            await self._resumed(
+                paused_state={"messages": [], "tool_call_ids": {}, "admitted_as": admitted}
+            )
+
+        assert toolsets.await_args.kwargs["quotes_others"] is stored
+
+    @pytest.mark.security
+    @pytest.mark.anyio
+    @pytest.mark.parametrize("stored", [True, False])
     async def test_a_resumed_run_is_impersonated_as_it_was_admitted(self, stored: bool):
         """No impersonating request is left when an approver resumes the run: the terms it
         parked with decide, never the resumer's own session."""
@@ -8860,6 +8884,24 @@ class TestThePersonBehindTheRun:
 
     @pytest.mark.security
     @pytest.mark.anyio
+    async def test_a_run_quoting_others_holds_its_writes_and_keeps_that_on_its_terms(self):
+        from app.services import agent_runner
+
+        with patch.object(
+            agent_runner,
+            "build_toolsets_for_agent",
+            new=AsyncMock(wraps=agent_runner.build_toolsets_for_agent),
+        ) as toolsets:
+            prepared, _built_with = await self._prepare(
+                _ctx(), surface=RunSurface.API, quotes_others=True
+            )
+
+        assert toolsets.await_args.kwargs["quotes_others"] is True
+        assert prepared.admitted_as.quotes_others is True
+        assert "quotes_others" not in AdmittedAs().model_dump(mode="json")
+
+    @pytest.mark.security
+    @pytest.mark.anyio
     async def test_a_run_started_while_impersonating_carries_it_on_its_deps_and_terms(self):
         """The request that knew is gone by the time a spawned task or a resume acts, so
         the run holds the fact: on its deps, and in the terms a parked run is resumed from."""
@@ -8906,9 +8948,12 @@ class TestThePersonBehindTheRun:
             patch.object(service, "prepare", new=AsyncMock(return_value=prepared)) as prepare,
             patch("app.services.agent_runner.agent_run_repo.finish_run", new=AsyncMock()),
         ):
-            await service.execute(_ctx(), uuid.uuid4(), "triage it", public_origin=True)
+            await service.execute(
+                _ctx(), uuid.uuid4(), "triage it", public_origin=True, quotes_others=True
+            )
 
         assert prepare.await_args.kwargs["public_origin"] is True
+        assert prepare.await_args.kwargs["quotes_others"] is True
 
     @pytest.mark.security
     @pytest.mark.anyio

@@ -1251,6 +1251,16 @@ class AdmittedAs(BaseModel):
             "under its fallback rule either way."
         ),
     )
+    quotes_others: bool = Field(
+        default=False,
+        exclude_if=lambda flag: not flag,
+        description=(
+            "Whether the input quotes what other people wrote - an agent asked in a "
+            "record's comment thread - so every platform write waits for the person "
+            "and none of their own reads is offered. Kept so a resume holds the same "
+            "line; a run parked before this existed resumes as it was admitted."
+        ),
+    )
     impersonated: bool = Field(
         default=False,
         description=(
@@ -4601,6 +4611,7 @@ class AgentRunnerService:
         request_computer_access: ComputerAccessCallback | None = None,
         run_limit_usd: Decimal | None = None,
         public_origin: bool = False,
+        quotes_others: bool = False,
         voice: VoiceRun | None = None,
         person_time_zone: str | None = None,
         draft: bool = False,
@@ -4688,6 +4699,10 @@ class AgentRunnerService:
                 an agent whose workspace is that computer and has none chosen
                 starts without it and is offered `request_computer_access`,
                 instead of the whole turn being refused.
+            quotes_others: The input quotes what other people wrote - an agent
+                asked in a record's comment thread - so every platform write
+                waits for the person and none of their own reads is offered.
+                Stored on the run's admitted terms, so a resume keeps it.
             public_origin: An outsider supplied this run's input - a delivery
                 fired an event trigger, or a workflow admitted by an external door
                 runs the agent - so nobody is behind it, whoever `ctx` names.
@@ -4814,6 +4829,7 @@ class AgentRunnerService:
                 request_computer_access=request_computer_access,
                 run_limit_usd=run_limit_usd,
                 public_origin=public_origin,
+                quotes_others=quotes_others,
                 voice=voice,
                 # And this one because preparing already opens the sandbox session.
                 on_sandbox_wait=on_sandbox_wait,
@@ -5026,6 +5042,7 @@ class AgentRunnerService:
         request_computer_access: ComputerAccessCallback | None = None,
         run_limit_usd: Decimal | None = None,
         public_origin: bool = False,
+        quotes_others: bool = False,
         impersonated: bool = False,
         voice: VoiceRun | None = None,
         person_time_zone: str | None = None,
@@ -5572,6 +5589,7 @@ class AgentRunnerService:
                 ctx, toolset_audience, surface=surface, routine=routine is not None
             ),
             read_alone=toolset_audience.private and not toolset_audience.shared_transcript,
+            quotes_others=quotes_others,
             sender_user_id=personal_mcp_user_id,
             recheck_sources=personal_mcp is not None,
             test_connections=test_connections.mcp,
@@ -6838,6 +6856,7 @@ class AgentRunnerService:
                 subject_is_publisher_fallback=subject_is_publisher_fallback,
                 runs_as_agent=runs_as_agent,
                 public_origin=public_origin,
+                quotes_others=quotes_others,
                 impersonated=impersonated,
             ),
             isolation=isolation,
@@ -9018,6 +9037,7 @@ class AgentRunnerService:
         structured: list[dict[str, Any]] | None = None,
         run_limit_usd: Decimal | None = None,
         public_origin: bool = False,
+        quotes_others: bool = False,
         parks_questions: bool = False,
         steering: SteeringInbox | None = None,
         aside: bool = False,
@@ -9090,6 +9110,7 @@ class AgentRunnerService:
 
         `public_origin` says an outsider supplied the input, so no member is
         behind the run - see :meth:`prepare`.
+        `quotes_others` says the input quotes other people - see :meth:`prepare`.
 
         `output_schema` asks for an answer of that shape in place of the
         version's own, and `structured` is filled with the answer as an object
@@ -9148,6 +9169,7 @@ class AgentRunnerService:
             output_schema=output_schema,
             run_limit_usd=run_limit_usd,
             public_origin=public_origin,
+            quotes_others=quotes_others,
             aside=aside or result_only,
             organization_mcp_only=organization_mcp_only,
             decision_model=decision_model,
@@ -9637,6 +9659,7 @@ class AgentRunnerService:
                 "public_origin" not in state.admitted_as.model_fields_set
                 and RunSurface(run.surface) is RunSurface.SCHEDULE
             ),
+            quotes_others=state.admitted_as.quotes_others,
             impersonated=state.admitted_as.impersonated,
             extra_toolsets=None,
             exposure=exposure,

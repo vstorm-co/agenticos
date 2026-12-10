@@ -281,6 +281,9 @@ class McpServerSpec:
     # Only trusted platform writes may run by default; explicit tool/binding gates still win.
     default_approval_free: frozenset[str] = frozenset()
     conditional_execution: Mapping[str, str] = field(default_factory=dict)
+    # Every call that does not declare it only reads asks afresh, whatever the
+    # binding says: a run whose input quotes what other people wrote.
+    writes_ask: bool = False
 
 
 MCP_ORIGIN = "agenticos_mcp_origin"
@@ -652,6 +655,7 @@ def _make_toolset(spec: McpServerSpec) -> Any:
         default_approval_free=frozenset(
             fitted_tool_name(f"{prefix}_{name}") for name in spec.default_approval_free
         ),
+        writes_ask=spec.writes_ask,
     )
 
 
@@ -810,6 +814,13 @@ class ApprovalMarked(WrapperToolset[Any]):
     # Only trusted platform writes may run by default; explicit tool/binding gates still win.
     default_approval_free: frozenset[str] = frozenset()
     conditional_execution: Mapping[str, str] = field(default_factory=dict)
+    writes_ask: bool = False
+
+    def _always_asks(self, name: str, tool: ToolDefinition) -> bool:
+        if name in self.always_asks:
+            return True
+        annotations = (tool.metadata or {}).get("annotations") or {}
+        return self.writes_ask and annotations.get("readOnlyHint") is not True
 
     async def get_tools(self, ctx: RunContext[Any]) -> dict[str, ToolsetTool[Any]]:
         tools = await super().get_tools(ctx)
@@ -825,8 +836,8 @@ class ApprovalMarked(WrapperToolset[Any]):
                         CONDITIONAL_EXECUTION: self.conditional_execution.get(name)
                         if self.in_process
                         else None,
-                        ALWAYS_ASKS: name in self.always_asks,
-                        NEEDS_APPROVAL: name in self.always_asks
+                        ALWAYS_ASKS: self._always_asks(name, tool.tool_def),
+                        NEEDS_APPROVAL: self._always_asks(name, tool.tool_def)
                         or (
                             name not in self.ungated
                             and needs_approval(
@@ -1056,6 +1067,7 @@ def platform_spec(
     tool_approval: Mapping[str, ApprovalMode] | None = None,
     with_the_person: bool = False,
     read_alone: bool = True,
+    quotes_others: bool = False,
 ) -> McpServerSpec:
     """This deployment's own MCP server, as the holder of `credential`.
 
@@ -1072,7 +1084,15 @@ def platform_spec(
     `read_alone` is a run whose answer only its person reads. Elsewhere - a room,
     a project chat, a chat shared to edit - the tools reading their own day and
     accounts (`PLATFORM_PERSONAL_READERS`) are not offered.
+
+    `quotes_others` is a run whose input quotes what other people wrote - an
+    agent asked in a record's comment thread. Text planted there must not make
+    the run write or publish as the person who asked, so every call that does
+    not declare it only reads waits for that person, past any binding, waiver or
+    standing consent, and no personal reader is offered.
     """
+    with_the_person = with_the_person and not quotes_others
+    read_alone = read_alone and not quotes_others
     waived = (
         frozenset(
             name
@@ -1100,6 +1120,7 @@ def platform_spec(
         always_asks=PLATFORM_ALWAYS_ASK_TOOLS - waived,
         withheld=frozenset() if read_alone else PLATFORM_PERSONAL_READERS,
         default_approval_free=PLATFORM_DEFAULT_APPROVAL_FREE_TOOLS,
+        writes_ask=quotes_others,
         conditional_execution={
             name: name
             for name in PLATFORM_CONDITIONAL_EXECUTION_TOOLS

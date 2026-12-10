@@ -1,5 +1,5 @@
 ---
-source_sha: "d7b8e2665a48"
+source_sha: "97b2188ab7e9"
 ---
 
 # Virtual Tables { #virtual-tables }
@@ -564,7 +564,10 @@ er antwortet; scheitert der Lauf, sagt sie, warum. Seine Antwort wird nicht von 
 veröffentlicht: Nur Sie sehen sie im Thread, bis Sie **Antwort veröffentlichen** wählen,
 was sie dort als den Agenten veröffentlicht, oder **Verwerfen**. Der Agent hat gelesen,
 was jeder schrieb, der kommentieren darf, und mit Ihrer Berechtigung gehandelt, deshalb
-lesen Sie seine Antwort, bevor der Thread sie liest.
+lesen Sie seine Antwort, bevor der Thread sie liest. Aus demselben Grund wartet jede
+Änderung, die er mit den eigenen Werkzeugen der Plattform vornähme, auch ein Kommentar, auf
+Ihre Freigabe, und Ihre Agenda, Ihre Chat-Konten und die auf Sie wartenden Freigaben kann
+er nicht lesen.
 
 Über die API ist das das Feld `ask_agent_id` eines neuen Kommentars, und `asked` ist die
 abzufragende Laufanfrage. `GET .../comments/answers` listet die Antworten, die auf Sie

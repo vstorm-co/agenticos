@@ -29,7 +29,7 @@ from app.core.permissions import AuthContext
 from app.schemas.agent import AgentRunRequest
 from app.services import api_runs
 from app.services.api_runs import ApiRunService, digest
-from app.worker.jobs import RUN_AGENT, RunAgent
+from app.worker.jobs import RUN_AGENT, CommentReply, RunAgent
 
 pytestmark = pytest.mark.anyio
 
@@ -264,3 +264,35 @@ def test_explicit_executor_participates_in_idempotency_identity() -> None:
     project = ordinary.model_copy(update={"project_execution_target": "project"})
     assert len({digest(agent_id, request) for request in (ordinary, own, project)}) == 3
     assert "project_execution_target" not in ordinary.model_dump(mode="json")
+
+
+@pytest.mark.security
+@pytest.mark.parametrize("asked_in_a_thread", [True, False])
+async def test_a_run_asked_in_a_record_thread_quotes_others(asked_in_a_thread: bool) -> None:
+    """The prompt of an agent asked from a record comment quotes the thread (#3959),
+    which members with less access may have written: the run holds its writes."""
+    run = MagicMock(cost_usd=None, input_tokens=0, output_tokens=0)
+    service = ApiRunService(MagicMock())
+    job = MagicMock(
+        conversation_id=None,
+        file_ids=[],
+        execution_token=None,
+        reply=CommentReply(table_id=uuid.uuid4(), record_id=uuid.uuid4(), thread_id=uuid.uuid4())
+        if asked_in_a_thread
+        else None,
+    )
+    runner = MagicMock(
+        execute=AsyncMock(return_value=("Answer", run)),
+        parked_calls=AsyncMock(return_value=[]),
+    )
+    with (
+        patch.object(service, "_context", new=AsyncMock(return_value=MagicMock())),
+        patch("app.services.api_runs.ConversationService") as conversations,
+        patch("app.services.api_runs.load_attached_files", new=AsyncMock(return_value=[])),
+        patch("app.services.api_runs.AgentRunnerService", return_value=runner),
+        patch("app.services.api_runs.AgentRunResult"),
+    ):
+        conversations.return_value.for_api_run = AsyncMock(return_value=(None, []))
+        await service.run(job)
+
+    assert runner.execute.await_args.kwargs["quotes_others"] is asked_in_a_thread

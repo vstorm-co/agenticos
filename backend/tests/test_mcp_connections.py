@@ -674,6 +674,75 @@ class TestApprovalMarks:
         assert marked["agenticos_set_my_language"].tool_def.metadata[NEEDS_APPROVAL] is False
         assert marked["agenticos_publish_agent"].tool_def.metadata[NEEDS_APPROVAL] is True
 
+    @pytest.mark.anyio
+    @pytest.mark.security
+    async def test_a_run_quoting_others_asks_for_every_write_past_its_binding(self):
+        """An agent asked in a record thread (#3959): planted text there must not
+        make it comment, write or change a preference as the asker unasked - not
+        under `none`, not with a tool's own `never`, not as an ungated or
+        approval-free write. A call declared read-only still runs."""
+        from pydantic_ai.toolsets.abstract import ToolsetTool
+
+        from app.agents.mcp import ALWAYS_ASKS, NEEDS_APPROVAL, ApprovalMarked
+
+        inner = MagicMock()
+        inner.get_tools = AsyncMock(
+            return_value={
+                name: ToolsetTool(
+                    toolset=inner,
+                    tool_def=_mcp_tool(name, read_only),
+                    max_retries=1,
+                    args_validator=MagicMock(),
+                )
+                for name, read_only in (
+                    ("agenticos_comment_on_record", False),
+                    ("agenticos_set_my_language", False),
+                    ("agenticos_list_record_comments", True),
+                )
+            }
+        )
+        names = frozenset({"agenticos_comment_on_record", "agenticos_set_my_language"})
+
+        def marked(writes_ask: bool) -> ApprovalMarked:
+            return ApprovalMarked(
+                inner,
+                policy="none",
+                in_process=True,
+                tool_approval={"agenticos_comment_on_record": "never"},
+                ungated=frozenset({"agenticos_set_my_language"}),
+                default_approval_free=names,
+                writes_ask=writes_ask,
+            )
+
+        held = await marked(True).get_tools(MagicMock())
+        free = await marked(False).get_tools(MagicMock())
+
+        for name in names:
+            assert held[name].tool_def.metadata[NEEDS_APPROVAL] is True
+            assert held[name].tool_def.metadata[ALWAYS_ASKS] is True
+            assert free[name].tool_def.metadata[NEEDS_APPROVAL] is False
+        read = held["agenticos_list_record_comments"].tool_def.metadata
+        assert read[NEEDS_APPROVAL] is False
+        assert read[ALWAYS_ASKS] is False
+
+    def test_a_platform_run_quoting_others_waives_nothing_and_holds_its_writes(self):
+        from app.agents.mcp import platform_spec
+
+        quoting = platform_spec(
+            "aos_key",
+            allowed_tools=None,
+            approval="writes",
+            tool_approval={"run_agent": "never"},
+            with_the_person=True,
+            read_alone=True,
+            quotes_others=True,
+        )
+        assert quoting.writes_ask is True
+        assert "run_agent" in quoting.always_asks
+        assert "list_pending_approvals" in quoting.withheld
+        plain = platform_spec("aos_key", allowed_tools=None, approval="writes")
+        assert plain.writes_ask is False
+
     def test_only_the_platform_s_own_server_names_ungated_tools(self):
         from app.agents.mcp import (
             PLATFORM_UNGATED_TOOLS,
@@ -7602,10 +7671,15 @@ async def test_the_person_s_own_reads_are_not_offered_where_others_read_the_answ
     def list_my_chat_accounts() -> str:
         return "accounts"
 
+    def list_pending_approvals() -> str:
+        return "queue"
+
     def list_agents() -> str:
         return "agents"
 
-    inner = FunctionToolset([get_my_agenda, list_my_chat_accounts, list_agents])
+    inner = FunctionToolset(
+        [get_my_agenda, list_my_chat_accounts, list_pending_approvals, list_agents]
+    )
     spec = platform_spec("aos_key", allowed_tools=None, approval="writes", read_alone=read_alone)
     with patch("app.agents.mcp.MCPToolset", return_value=inner):
         named = await _make_toolset(spec).get_tools(
@@ -7614,3 +7688,5 @@ async def test_the_person_s_own_reads_are_not_offered_where_others_read_the_answ
     assert "agenticos_list_agents" in named
     assert ("agenticos_get_my_agenda" in named) is read_alone
     assert ("agenticos_list_my_chat_accounts" in named) is read_alone
+    # The organization's queue for a decider, their own calls' arguments otherwise.
+    assert ("agenticos_list_pending_approvals" in named) is read_alone

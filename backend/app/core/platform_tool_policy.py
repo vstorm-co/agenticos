@@ -13,9 +13,12 @@ UNGATED: frozenset[str] = frozenset(
 )
 """Self-only console preferences; no binding can make these wait."""
 
-PERSONAL_READERS: frozenset[str] = frozenset({"get_my_agenda", "list_my_chat_accounts"})
-"""Reads of the acting person's own day and accounts: offered only where they alone
-read the answer, never in a room or a chat others read."""
+PERSONAL_READERS: frozenset[str] = frozenset(
+    {"get_my_agenda", "list_my_chat_accounts", "list_pending_approvals"}
+)
+"""Reads of the acting person's own day, accounts and waiting calls: offered only where
+they alone read the answer, never in a room or a chat others read. The approval queue
+is the organization's for a decider and their own calls' arguments for anyone else."""
 
 ALWAYS_ASKS: frozenset[str] = frozenset(
     {

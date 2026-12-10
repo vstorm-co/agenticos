@@ -1462,7 +1462,7 @@ Connection checks update discovered tools and status. `test_my_connection` there
 | `create_project` | `projects:edit` |
 | `list_members` | `members:view` |
 | `invite_member` | `members:manage` and `roles:manage` |
-| `list_pending_approvals` | — (the caller's own platform calls); the organization's queue with `approvals:decide` |
+| `list_pending_approvals` | — (the caller's own platform calls); the organization's queue with `approvals:decide`. Not offered in a group chat, a project chat, a chat shared for editing or a record thread. |
 | `propose_plan` | — (shows a plan and changes nothing; it always asks, and its approval covers the plan's listed calls, see [governance](https://vstorm-co.github.io/agenticos/governance/#plan-approval)) |
 | `decide_approval` | `approvals:decide`, on a connection signed in as a person; never in an agent's own run |
 | `create_virtual_table_view`, `update_virtual_table_view`, `delete_virtual_table_view` | `tables:edit` on the table; another member's view, also `tables:edit` for every table |

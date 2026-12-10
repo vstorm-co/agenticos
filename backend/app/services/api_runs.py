@@ -218,6 +218,9 @@ class ApiRunService:
             project_execution_target=job.project_execution_target,
             attachments=attachments,
             reports_failure=True,
+            # Asked from a record comment: the prompt quotes the thread, which
+            # people with less access than the asker may have written.
+            quotes_others=job.reply is not None,
             steering=(
                 SteeringInbox(poll=partial(self._steering, job, ctx), transcript={})
                 if job.execution_token is not None
