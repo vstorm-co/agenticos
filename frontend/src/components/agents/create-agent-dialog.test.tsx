@@ -12,9 +12,9 @@ vi.mock("@/lib/api-client", () => ({
   apiClient: { get: vi.fn(), post: vi.fn(), put: vi.fn(), delete: vi.fn() },
 }));
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
-vi.mock("@/components/authoring/describe-with-architect", () => ({
-  DescribeWithArchitect: ({ onAsked }: { onAsked: () => void }) => (
-    <button onClick={onAsked}>Describe it to the Architect</button>
+vi.mock("@/components/authoring/describe-with-agenticos", () => ({
+  DescribeWithAgenticOS: ({ onAsked }: { onAsked: () => void }) => (
+    <button onClick={onAsked}>Describe it to AgenticOS</button>
   ),
 }));
 
@@ -67,7 +67,7 @@ describe("CreateAgentDialog", () => {
 
   it("closes once the description was handed to the Architect", async () => {
     const { onOpenChange } = open();
-    await userEvent.click(screen.getByRole("button", { name: "Describe it to the Architect" }));
+    await userEvent.click(screen.getByRole("button", { name: "Describe it to AgenticOS" }));
     expect(onOpenChange).toHaveBeenCalledWith(false);
   });
 
@@ -323,6 +323,6 @@ describe("CreateAgentDialog", () => {
   it("creates user agents without a separate system-agent mode", () => {
     open();
     expect(screen.queryByRole("radio", { name: "System agent" })).toBeNull();
-    expect(screen.getByText("Describe it to the Architect")).toBeInTheDocument();
+    expect(screen.getByText("Describe it to AgenticOS")).toBeInTheDocument();
   });
 });

@@ -2826,7 +2826,7 @@
       "setup": {
         "agentAsk": "Bouw een agent voor me die dit doet: {request}",
         "take": {
-          "agent": "Bouwen met de Architect",
+          "agent": "Bouwen met AgenticOS",
           "routine": "Instellen",
           "connection": "Koppelen",
           "watch": "Bewaking instellen"
@@ -2845,7 +2845,7 @@
       "notNow": "Niet nu",
       "take": {
         "routine": "Instellen",
-        "agent": "Bouwen met de Architect",
+        "agent": "Bouwen met AgenticOS",
         "profile": "Opslaan in mijn profiel",
         "role_pack": "Deze routines toevoegen",
         "finding": "Klaar",
@@ -4282,7 +4282,7 @@
         "chat": "Vraag AgenticOS alles over je werk.",
         "routine": "Laat een agent een taak volgens een planning doen.",
         "connection": "Je mail, agenda of bestanden, met je eigen account.",
-        "agent": "De Architect bouwt er samen met jou een.",
+        "agent": "AgenticOS bouwt er samen met jou een.",
         "publish": "Zodat mensen hem in de chat en in kanalen kunnen gebruiken.",
         "knowledge": "De documenten waaruit hij antwoordt.",
         "channel": "Slack, Teams, Telegram, Mattermost, Discord of Matrix."
@@ -19640,7 +19640,8 @@
       "quotesCredential": "Deze wijziging citeert inloggegevens en kan niet worden toegepast of gecontroleerd. Verwerp haar en breng de wijziging handmatig aan."
     },
     "describe": {
-      "open": "Maken met {name}"
+      "open": "Maken met {name}",
+      "ask": "Help me een nieuwe agent te bouwen. Vraag me wat hij moet doen."
     },
     "rejected": {
       "title": "{count, plural, =1 {Nog 1 idee dat de assistent niet toevoegde} other {Nog # ideeën die de assistent niet toevoegde}}",
@@ -21296,8 +21297,7 @@
         "studio": "Bouw een ruimte die werkt zoals jij.",
         "launchpad": "Breng je modellen mee. Koppel je wereld. Maak iets echts."
       },
-      "architectName": "Architect",
-      "architectAside": "Helpt je agents en workflows te ontwerpen.",
+      "agenticosAside": "Doet het werk met je en bouwt de agents en workflows die je team nodig heeft.",
       "agenticosName": "AgenticOS",
       "modelsTitle": "Kies wat je werk aandrijft",
       "modelsGuide": "Heb je al een model of een API-sleutel? Gebruik die hier. Je kunt ook een model kiezen dat je workspace al heeft.",
@@ -21305,9 +21305,9 @@
       "toolsTitle": "Geef je agents nuttige koppelingen",
       "toolsGuide": "Koppel de diensten waarin je werkt, of breng je eigen MCP-server mee. Jij kiest welke accounts en tools elke agent kan gebruiken.",
       "toolsHint": "Gebruik dezelfde catalogus met koppelingen als de app: meld je aan bij een dienst of voeg een eigen server toe. Alles hier is optioneel.",
-      "toolsScope": "Een account koppelen geeft niet elke agent er toegang toe. Koppel de tools ervan in de Builder, of vraag Architect om hulp.",
+      "toolsScope": "Een account koppelen geeft niet elke agent er toegang toe. Koppel de tools ervan in de Builder, of vraag AgenticOS om hulp.",
       "launchTitle": "Maak kennis met je eerste teamgenoten",
-      "launchGuide": "AgenticOS helpt je werk gedaan te krijgen. Architect helpt je agents en workflows te bouwen voor de manier waarop je team werkt.",
+      "launchGuide": "AgenticOS helpt je werk gedaan te krijgen en bouwt agents en workflows voor de manier waarop je team werkt.",
       "dailyPartner": "Je agent voor elke dag",
       "builderPartner": "Je agentbouwer",
       "agenticosBody": "Onderzoeken, schrijven, werken met documenten en code. Begin met een echte taak en voeg dan de tools en kennis toe die ze nodig heeft.",

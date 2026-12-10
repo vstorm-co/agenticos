@@ -1,5 +1,5 @@
 ---
-source_sha: "7226c898717a"
+source_sha: "9ec0da357288"
 title: "Asystent tworzenia"
 description: "Asystent tworzenia czyta, co ludzie ocenili negatywnie i jak kończyły się runy, i sugeruje zmiany w instrukcjach agenta, jego narzędziach, konfiguracji, skillach i plikach kontekstowych. O każdej decyduje człowiek."
 ---
@@ -325,7 +325,7 @@ zmianie skilla tak samo jak przy pliku.
 
 ## Opisanie nowego agenta { #describing-a-new-agent }
 
-Przycisk **Utwórz z Architect** w stopce dialogu otwiera widget [Architekta](console.md#the-assistant), bez wysyłania promptu i tworzenia agenta. Opisz potrzeby w tej rozmowie; Architekt pyta przed utworzeniem zwykłej wersji roboczej.
+Przycisk **Utwórz z AgenticOS** w stopce dialogu otwiera nowy czat z AgenticOS z prośbą o zbudowanie agenta wpisaną w pole wiadomości, niczego nie wysyłając. Opisz potrzeby w tej rozmowie; AgenticOS pyta przed utworzeniem zwykłej wersji roboczej. **Zrób z tego agenta** i **Zrób z tego skill** pod turą czatu oraz karty agentów w sugestiach i propozycjach konfiguracji otwierają taki sam czat z wpisaną prośbą.
 
 ## Koszt i budżet { #cost-and-budget }
 

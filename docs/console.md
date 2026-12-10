@@ -311,8 +311,8 @@ with a Quick Log has run, and it ignores the dashboard's period.
 
 The dashboard opens with **Get started** until each of its steps is done: tell
 agents about yourself, start a conversation, connect a service with your own
-account, set up a routine and build an agent - that one is a question to the
-Architect, which builds it with you. Somebody who builds agents has the
+account, set up a routine and build an agent - that one is a question to
+AgenticOS, which builds it with you. Somebody who builds agents has the
 organization's steps after those: publish an agent, give it a knowledge base, add
 departments, invite a teammate and - for whoever may - put an agent in a chat app.
 Each step is ticked from what exists, wherever it was done, not from a click on the
@@ -525,9 +525,11 @@ time you open the page.
 ## The assistant
 
 The **Architect** sits in the phone header beside notifications and in the
-bottom-right corner on desktop: an agent every
-organization gets without installing anything, shared with everyone who may run
-agents (`agents:run`). It is bound to the
+bottom-right corner on desktop, once an administrator switches it on. It is off
+by default: a new organization gets no Architect agent, and **AgenticOS** does
+the same work in **Chat**. **Organization → AI & services → AI Architect** switches
+it on, which installs it; an organization that already had it keeps it. Once on,
+it is shared with everyone who may run agents (`agents:run`). It is bound to the
 [platform's own MCP server](mcp.md#agenticos-as-an-mcp-server). Ask it which
 agents can answer refund questions, why last night's run failed, or what is in a
 knowledge base.
@@ -599,8 +601,8 @@ You can write a message in the widget or select the draft Architect in chat: it 
 The Architect is an agent like any other, so its name, model, knowledge and the
 rest of its spec are edited in the Agent Builder - by somebody who may change
 the organization's settings, because everyone in the organization runs it. The
-organization's page has a card that switches it off for everyone and links to the
-Agent Builder. **Settings → Assistant** holds only your own tips.
+organization's page has a card that switches it on or off for everyone and links
+to the Agent Builder. **Settings → Assistant** holds only your own tips.
 
 ## Shipped agent defaults
 
@@ -610,11 +612,12 @@ Both starters and new console agents include Watch a command, Background topics,
 
 Only the shipped AgenticOS includes Computer use, the web browser and Coding agent. Computer use and coding default to the approved desktop; sandbox coding needs its own configured credential. The shipped browser also uses the paired desktop; an administrator can instead configure a deployment browser endpoint. New console agents inherit the common setup without these three tools. AgenticOS answers platform questions directly using its guide and AgenticOS MCP. The shipped defaults no longer pin Architect; an untouched shipped pin is removed on refresh, while custom delegates remain protected.
 
-Every organization gets **AgenticOS**, a general-purpose coworker, and
-**Architect**, the platform setup assistant. Both include memory. New agents
-created in the console start from the current AgenticOS template; their authors
-can then change the prompt and tools. AgenticOS can ask the published Architect
-for platform help through the existing AgenticOS MCP tools, subject to the same
+Every organization gets **AgenticOS**, a general-purpose coworker with memory.
+**Architect**, the platform setup assistant, is off by default; an organization
+that switches it on gets it with memory as well. New agents created in the
+console start from the current AgenticOS template; their authors can then change
+the prompt and tools. Where the Architect is on, AgenticOS can ask it for
+platform help through the existing AgenticOS MCP tools, subject to the same
 permissions, budgets and approvals.
 
 A new organization is created with both, installed for its owner. They stay
@@ -788,9 +791,9 @@ asks to switch it on, or to ask the agent's owner
 
 **Keeping a request that worked.** Hover your own message: the calendar turns it
 into a routine - the same prompt, weekly by default, on the agent that answered -
-and, for whoever can edit and publish agents, the robot asks the Architect to
-build an agent that does it. Hover the answer
-and the bookmark asks the Architect to make a [skill](skills.md) of how it was
+and, for whoever can edit and publish agents, the robot opens a new AgenticOS
+chat with a request to build an agent that does it. Hover the answer
+and the bookmark opens one asking AgenticOS to make a [skill](skills.md) of how it was
 done, so any agent can do it the same way next time; it is handed your request
 and the answer, and offered to whoever may write skills.
 
@@ -1567,7 +1570,7 @@ The setup conversation and these layouts connect a model through the normal prov
 
 Under **AI & services → Member setup**, organization administrators can hide **Models** and **First task** for invited members and select a published shared agent to open when they finish. Members see it when they have access. The member flow already skips tool configuration. With **Models** hidden, the selected default chat model is used for the AgenticOS starter when it has no published model.
 
-Administrators can continue to team and deployment setup or go straight to the installed AgenticOS and Architect. Opening either agent sends no AI request; unavailable agents retain their setup guidance.
+Administrators can continue to team and deployment setup or go straight to AgenticOS, and to the Architect where the organization switched it on. Opening either agent sends no AI request; unavailable agents retain their setup guidance.
 
 Studio is the default layout for those stages - opened from a **Finish setup** item or by an organization administrator - and the other layouts remain available through their preview parameters. Studio uses one form column and a compact journey rail, without repeated decorative character panels. Personal appearance uses a swipeable carousel of the account’s real avatar colors: browsing does not save a choice; selecting one uses the existing account save. Motion respects the app and operating-system preferences.
 

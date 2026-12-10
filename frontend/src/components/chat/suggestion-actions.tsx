@@ -15,7 +15,7 @@ import { getErrorMessage } from "@/lib/api-error";
 import type { Suggestion, SuggestionKind } from "@/lib/suggestions-api";
 import { cn } from "@/lib/utils";
 import { useAuthStore } from "@/stores";
-import { useArchitectAskStore } from "@/stores/architect-ask-store";
+import { useAskAgenticOS } from "@/hooks/use-ask-agenticos";
 import type { TriggerTemplate } from "@/types/trigger-templates";
 
 /** Weekly on Monday at 8:00 UTC, for a repeated request the night gave no cadence. */
@@ -39,14 +39,14 @@ export const urgentFirst = (items: Suggestion[]): Suggestion[] =>
 /**
  * Taking or declining what the platform proposed (#2301), the same wherever it
  * is shown. A routine opens the routine dialog filled in - `dialog` is where it
- * renders - an agent is a question to the Architect, a profile update and a role
+ * renders - an agent is a question to AgenticOS, a profile update and a role
  * pack are saved by the server, and a watch's finding is marked done.
  */
 export function useSuggestionActions(agentId: string | null) {
   const t = useTranslations("chat.suggestions");
   const tErrors = useTranslations("errors");
   const { accept, dismiss } = useSuggestions();
-  const ask = useArchitectAskStore((state) => state.ask);
+  const ask = useAskAgenticOS();
   const [routine, setRoutine] = useState<{
     suggestionId: string;
     template: TriggerTemplate;

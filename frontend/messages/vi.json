@@ -2798,7 +2798,7 @@
       "setup": {
         "agentAsk": "Hãy xây cho tôi một agent làm việc này: {request}",
         "take": {
-          "agent": "Xây bằng Architect",
+          "agent": "Xây bằng AgenticOS",
           "routine": "Thiết lập",
           "connection": "Kết nối",
           "watch": "Thiết lập theo dõi"
@@ -2817,7 +2817,7 @@
       "notNow": "Để sau",
       "take": {
         "routine": "Thiết lập",
-        "agent": "Xây bằng Architect",
+        "agent": "Xây bằng AgenticOS",
         "profile": "Lưu vào hồ sơ của tôi",
         "role_pack": "Thêm các tác vụ định kỳ này",
         "finding": "Xong",
@@ -4243,7 +4243,7 @@
         "chat": "Hỏi AgenticOS bất cứ điều gì về công việc của bạn.",
         "routine": "Để một agent làm việc theo lịch.",
         "connection": "Thư, lịch hoặc tệp của bạn, bằng chính tài khoản của bạn.",
-        "agent": "Architect sẽ cùng bạn tạo một agent.",
+        "agent": "AgenticOS sẽ cùng bạn tạo một agent.",
         "publish": "Để mọi người dùng được trong hội thoại và trong các kênh.",
         "knowledge": "Những tài liệu mà nó dựa vào để trả lời.",
         "channel": "Slack, Teams, Telegram, Mattermost, Discord, Matrix hoặc WhatsApp."
@@ -19717,7 +19717,8 @@
       "quotesCredential": "Thay đổi này trích dẫn thông tin xác thực nên không thể áp dụng hoặc kiểm tra. Huỷ thay đổi và sửa thủ công."
     },
     "describe": {
-      "open": "Tạo bằng {name}"
+      "open": "Tạo bằng {name}",
+      "ask": "Hãy giúp tôi tạo một agent mới. Hỏi tôi nó cần làm gì."
     },
     "rejected": {
       "title": "{count, plural, =1 {1 ý tưởng nữa mà trợ lý không thêm} other {# ý tưởng nữa mà trợ lý không thêm}}",
@@ -21332,8 +21333,7 @@
         "studio": "Tạo không gian phù hợp với cách bạn làm việc.",
         "launchpad": "Mang theo mô hình. Kết nối thế giới của bạn. Tạo ra kết quả thực."
       },
-      "architectName": "Architect",
-      "architectAside": "Giúp bạn thiết kế các agent và quy trình.",
+      "agenticosAside": "Cùng bạn hoàn thành công việc và xây dựng agent cùng quy trình mà nhóm cần.",
       "agenticosName": "AgenticOS",
       "modelsTitle": "Chọn nền tảng hỗ trợ công việc",
       "modelsGuide": "Đã có mô hình hoặc khóa API? Hãy dùng tại đây. Bạn cũng có thể chọn mô hình workspace đã có.",
@@ -21341,9 +21341,9 @@
       "toolsTitle": "Kết nối các dịch vụ hữu ích cho agent",
       "toolsGuide": "Kết nối các dịch vụ bạn làm việc hoặc thêm máy chủ MCP riêng. Bạn quyết định tài khoản và công cụ mỗi agent có thể dùng.",
       "toolsHint": "Dùng cùng danh mục kết nối với ứng dụng: đăng nhập vào dịch vụ hoặc thêm máy chủ tùy chỉnh. Mọi tùy chọn tại đây đều không bắt buộc.",
-      "toolsScope": "Kết nối tài khoản không cấp quyền sử dụng cho mọi agent. Hãy gắn công cụ trong Builder hoặc nhờ Architect hỗ trợ.",
+      "toolsScope": "Kết nối tài khoản không cấp quyền sử dụng cho mọi agent. Hãy gắn công cụ trong Builder hoặc nhờ AgenticOS hỗ trợ.",
       "launchTitle": "Gặp những đồng đội đầu tiên",
-      "launchGuide": "AgenticOS giúp bạn hoàn thành công việc. Architect giúp bạn xây dựng agent và quy trình phù hợp với cách nhóm làm việc.",
+      "launchGuide": "AgenticOS giúp bạn hoàn thành công việc và xây dựng agent cùng quy trình phù hợp với cách nhóm làm việc.",
       "dailyPartner": "Agent đồng hành hằng ngày",
       "builderPartner": "Trình xây dựng agent của bạn",
       "agenticosBody": "Nghiên cứu, viết, xử lý tài liệu và mã. Bắt đầu bằng một tác vụ thực tế, rồi thêm công cụ và kiến thức cần thiết.",

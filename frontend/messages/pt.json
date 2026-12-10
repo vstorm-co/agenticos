@@ -2826,7 +2826,7 @@
       "setup": {
         "agentAsk": "Crie para mim um agente que faça isto: {request}",
         "take": {
-          "agent": "Criar com o Architect",
+          "agent": "Criar com o AgenticOS",
           "routine": "Configurar",
           "connection": "Conectar",
           "watch": "Configurar monitoramento"
@@ -2845,7 +2845,7 @@
       "notNow": "Agora não",
       "take": {
         "routine": "Configurar",
-        "agent": "Criar com o Architect",
+        "agent": "Criar com o AgenticOS",
         "profile": "Salvar no meu perfil",
         "role_pack": "Adicionar estas rotinas",
         "finding": "Concluído",
@@ -4282,7 +4282,7 @@
         "chat": "Pergunte ao AgenticOS qualquer coisa sobre o seu trabalho.",
         "routine": "Deixe um agente executar uma tarefa em um cronograma.",
         "connection": "Seu e-mail, agenda ou arquivos, com a sua própria conta.",
-        "agent": "O Architect cria um com você.",
+        "agent": "O AgenticOS cria um com você.",
         "publish": "Para que as pessoas possam usá-lo no chat e nos canais.",
         "knowledge": "Os documentos a partir dos quais ele responde.",
         "channel": "Slack, Teams, Telegram, Mattermost, Discord ou Matrix."
@@ -19640,7 +19640,8 @@
       "quotesCredential": "Esta alteração cita uma credencial, então não pode ser aplicada nem verificada. Descarte-a e faça a alteração manualmente."
     },
     "describe": {
-      "open": "Criar com {name}"
+      "open": "Criar com {name}",
+      "ask": "Ajude-me a criar um novo agente. Pergunte o que ele deve fazer."
     },
     "rejected": {
       "title": "{count, plural, =1 {1 ideia a mais que o assistente não adicionou} other {# ideias a mais que o assistente não adicionou}}",
@@ -21296,8 +21297,7 @@
         "studio": "Crie um espaço que funcione do seu jeito.",
         "launchpad": "Traga seus modelos. Conecte seu mundo. Crie algo real."
       },
-      "architectName": "Architect",
-      "architectAside": "Ajuda você a desenhar agentes e workflows.",
+      "agenticosAside": "Faz o trabalho com você e cria os agentes e workflows de que sua equipe precisa.",
       "agenticosName": "AgenticOS",
       "modelsTitle": "Escolha o que impulsiona seu trabalho",
       "modelsGuide": "Já tem um modelo ou uma chave de API? Use aqui. Você também pode escolher um modelo que o seu workspace já possui.",
@@ -21305,9 +21305,9 @@
       "toolsTitle": "Dê aos seus agentes conexões úteis",
       "toolsGuide": "Conecte os serviços com que você trabalha ou traga seu próprio servidor MCP. Você escolhe quais contas e ferramentas cada agente pode usar.",
       "toolsHint": "Use o mesmo catálogo de conexões do app: entre em um serviço ou adicione um servidor personalizado. Tudo aqui é opcional.",
-      "toolsScope": "Conectar uma conta não dá a todos os agentes acesso a ela. Vincule as ferramentas no Builder ou peça ao Architect para ajudar.",
+      "toolsScope": "Conectar uma conta não dá a todos os agentes acesso a ela. Vincule as ferramentas no Builder ou peça ao AgenticOS para ajudar.",
       "launchTitle": "Conheça seus primeiros colegas",
-      "launchGuide": "O AgenticOS ajuda você a concluir o trabalho. O Architect ajuda você a criar agentes e workflows para o jeito como sua equipe trabalha.",
+      "launchGuide": "O AgenticOS ajuda você a concluir o trabalho e cria agentes e workflows para o jeito como sua equipe trabalha.",
       "dailyPartner": "Seu agente do dia a dia",
       "builderPartner": "Seu criador de agentes",
       "agenticosBody": "Pesquise, escreva, trabalhe com documentos e código. Comece com uma tarefa real e depois adicione as ferramentas e o conhecimento de que ele precisa.",

@@ -13,6 +13,7 @@ import { useChatWith } from "@/hooks/use-chat-with";
 import { useModelPickerPrefetch } from "@/hooks/use-model-picker-prefetch";
 import { SAFE_AREA_CLEARANCE } from "@/lib/page-clearance";
 import { cn, setUrlParam } from "@/lib/utils";
+import { useAgenticOSAskStore } from "@/stores/agenticos-ask-store";
 
 export default function ChatPage() {
   const params = useSearchParams();
@@ -24,9 +25,15 @@ export default function ChatPage() {
     validDiscuss && !suggested.isLoading && !suggested.error
       ? suggested.suggestions.find((suggestion) => suggestion.id === discuss)
       : undefined;
+  // An ask from elsewhere in the console - "Make an agent of this" - waits in the
+  // store until written into the message box of the new AgenticOS chat it opened.
+  const asked = useAgenticOSAskStore((state) => state.request);
+  const answered = useAgenticOSAskStore((state) => state.answered);
   const composerDraft = item
     ? { text: suggestionChatPrompt(item, t), consume: () => setUrlParam("discuss", null) }
-    : undefined;
+    : asked?.text
+      ? { text: asked.text, consume: () => answered(asked.id) }
+      : undefined;
   const requestedConversationId = params.get("id");
   const [questionConversationId, questionRunId] = params.get("question")?.split(":") ?? [];
   // A consent started from the chat comes back here, and the outcome is in the

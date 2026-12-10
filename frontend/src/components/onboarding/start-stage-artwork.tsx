@@ -46,12 +46,6 @@ export function StartStageArtwork({ stage }: { stage: keyof typeof STAGES }) {
             </span>
             {names("agenticosName")}
           </span>
-          <span>
-            <span>
-              <AvatarFace seed="architect" />
-            </span>
-            {names("architectName")}
-          </span>
         </div>
       ) : (
         <div className={styles.stageDrawing} aria-hidden="true">

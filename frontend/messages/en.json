@@ -2837,7 +2837,7 @@
       "setup": {
         "agentAsk": "Build me an agent that does this: {request}",
         "take": {
-          "agent": "Build it with the Architect",
+          "agent": "Build it with AgenticOS",
           "routine": "Set it up",
           "connection": "Connect it",
           "watch": "Set up watch"
@@ -2856,7 +2856,7 @@
       "notNow": "Not now",
       "take": {
         "routine": "Set it up",
-        "agent": "Build it with the Architect",
+        "agent": "Build it with AgenticOS",
         "profile": "Save to my profile",
         "role_pack": "Add these routines",
         "finding": "Done",
@@ -4282,7 +4282,7 @@
         "chat": "Ask AgenticOS anything about your work.",
         "routine": "Let an agent do a task on a schedule.",
         "connection": "Your mail, calendar or files, with your own account.",
-        "agent": "The Architect builds one with you.",
+        "agent": "AgenticOS builds one with you.",
         "publish": "So people can use it in chat and in channels.",
         "knowledge": "The documents it answers from.",
         "channel": "Slack, Teams, Telegram, Mattermost, Discord, Matrix or WhatsApp."
@@ -19756,7 +19756,8 @@
       "quotesCredential": "This change quotes a credential, so it can't be applied or checked. Discard it and make the change by hand."
     },
     "describe": {
-      "open": "Create with {name}"
+      "open": "Create with {name}",
+      "ask": "Help me build a new agent. Ask me what it should do."
     },
     "rejected": {
       "title": "{count, plural, =1 {1 more idea the assistant did not add} other {# more ideas the assistant did not add}}",
@@ -21412,8 +21413,7 @@
         "studio": "Build a space that works the way you do.",
         "launchpad": "Bring your models. Connect your world. Make something real."
       },
-      "architectName": "Architect",
-      "architectAside": "Helps you design agents and workflows.",
+      "agenticosAside": "Gets work done with you, and builds the agents and workflows your team needs.",
       "agenticosName": "AgenticOS",
       "modelsTitle": "Choose what powers your work",
       "modelsGuide": "Already have a model or an API key? Use it here. You can also pick a model your workspace already has.",
@@ -21421,9 +21421,9 @@
       "toolsTitle": "Give your agents useful connections",
       "toolsGuide": "Connect the services you work in, or bring your own MCP server. You choose which accounts and tools each agent can use.",
       "toolsHint": "Use the same connection catalog as the app: sign in to a service or add a custom server. Everything here is optional.",
-      "toolsScope": "Connecting an account does not give every agent access to it. Bind its tools in the Builder, or ask Architect to help.",
+      "toolsScope": "Connecting an account does not give every agent access to it. Bind its tools in the Builder, or ask AgenticOS to help.",
       "launchTitle": "Meet your first teammates",
-      "launchGuide": "AgenticOS helps you get work done. Architect helps you build agents and workflows for the way your team works.",
+      "launchGuide": "AgenticOS helps you get work done and builds agents and workflows for the way your team works.",
       "dailyPartner": "Your everyday agent",
       "builderPartner": "Your agent builder",
       "agenticosBody": "Research, write, work with documents and code. Start with a real task, then add the tools and knowledge it needs.",

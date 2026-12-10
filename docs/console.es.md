@@ -1,5 +1,5 @@
 ---
-source_sha: "8365f237621d"
+source_sha: "3ee1b37b4192"
 ---
 
 **Refresh models** en el catálogo del proveedor vuelve a obtener la lista y conserva la búsqueda y la selección. Junto a los modelos guardados de la organización, vuelve a cargar los perfiles guardados. Actualizar no guarda un modelo ni inicia un agente. Endpoint, clave de Vault, tipo de API y región aparecen según las capacidades del proveedor; las suscripciones personales utilizan los ajustes de su cuenta conectada.
@@ -342,7 +342,7 @@ no atiende al periodo del dashboard.
 El dashboard se abre con **Get started** hasta completar cada paso: contarles a
 los agents sobre ti, empezar una conversación, conectar un servicio con tu
 propia cuenta, configurar una rutina y crear un agent - este último es una
-pregunta al Architect, que lo crea contigo.
+pregunta a AgenticOS, que lo crea contigo.
 
 Quien construye agents tiene después los pasos de la organización: publicar un
 agent, darle una base de conocimiento, añadir departamentos, invitar a alguien
@@ -563,9 +563,12 @@ un puñado de las más recientes, la próxima vez que abras la página.
 ## El asistente { #the-assistant }
 
 El **Architect** aparece junto a las notificaciones en la cabecera del móvil
-y en la esquina inferior derecha del escritorio: un agent que
-toda organización recibe sin instalar nada, compartido con todos los que pueden
-ejecutar agents (`agents:run`). Está vinculado al
+y en la esquina inferior derecha del escritorio cuando un administrador lo activa.
+Está desactivado por defecto: una organización nueva no recibe el agent Architect,
+y **AgenticOS** hace el mismo trabajo en **Chat**. **Organización → IA y servicios →
+AI Architect** lo activa, y con ello lo instala; una organización que ya lo tenía lo
+conserva. Activado, se comparte con todos los que pueden ejecutar agents
+(`agents:run`). Está vinculado al
 [servidor MCP de la propia plataforma](mcp.md#agenticos-as-an-mcp-server).
 Pregúntale qué agents responden dudas de reembolsos, por qué falló el run de anoche
 o qué hay en una base de conocimiento.
@@ -639,8 +642,8 @@ Un mensaje en el widget o en el chat con el borrador del Architect recibe una re
 El Architect es un agente como cualquier otro, así que su nombre, su modelo, su
 conocimiento y el resto de su spec se editan en el Agent Builder - lo hace quien
 puede cambiar los ajustes de la organización, porque todos en la organización lo
-usan. La página de la organización tiene una tarjeta que lo apaga para todos y
-enlaza al Agent Builder. **Settings → Assistant** guarda solo tus propios consejos.
+usan. La página de la organización tiene una tarjeta que lo activa o lo apaga para
+todos y enlaza al Agent Builder. **Settings → Assistant** guarda solo tus propios consejos.
 
 ## Agentes incluidos { #shipped-agent-defaults }
 
@@ -650,11 +653,12 @@ Ambos agentes iniciales y los nuevos agentes de consola incluyen Watch a command
 
 Solo el AgenticOS incluido tiene Computer use, navegador web y Coding agent. El control del equipo y la programación usan por defecto el escritorio autorizado; la programación en sandbox necesita credenciales configuradas. El navegador incluido también usa el escritorio vinculado; un administrador puede configurar en su lugar un endpoint de navegador del despliegue. Los agentes nuevos heredan la configuración común sin estas tres herramientas. AgenticOS responde directamente a preguntas de la plataforma con su guía y AgenticOS MCP. Los valores incluidos ya no fijan Architect; la actualización elimina la fijación original sin modificar y conserva los delegados personalizados.
 
-Cada organización recibe **AgenticOS**, para trabajo general, y **Architect**,
-para configurar la plataforma. Ambos incluyen memoria. Los agentes creados en
+Cada organización recibe **AgenticOS**, para trabajo general, con memoria.
+**Architect**, para configurar la plataforma, está desactivado por defecto; una
+organización que lo activa lo recibe también con memoria. Los agentes creados en
 la consola parten de la plantilla actual de AgenticOS; después se pueden adaptar
-el prompt y las herramientas. AgenticOS puede consultar al Architect publicado
-mediante AgenticOS MCP, respetando permisos, presupuestos y aprobaciones.
+el prompt y las herramientas. Donde el Architect está activado, AgenticOS puede
+consultarlo mediante AgenticOS MCP, respetando permisos, presupuestos y aprobaciones.
 
 Una organización nueva se crea con ambos, instalados para su propietario. Siguen
 siendo borradores hasta que la organización tiene un modelo: el primer modelo
@@ -836,9 +840,10 @@ tiene, una tarjeta propone activarla o pedírselo a su propietario
 
 **Guardar una petición que funcionó.** Pasa el cursor por tu propio mensaje: el
 calendario lo convierte en una rutina - el mismo prompt, semanal por defecto, en
-el agent que respondió - y, para quien puede editar y publicar agents, el robot le
-pide al Architect que cree un agent que lo haga. Pasa el cursor por la respuesta y
-el marcador le pide al Architect que haga un [skill](skills.md) de cómo se hizo,
+el agent que respondió - y, para quien puede editar y publicar agents, el robot abre
+un chat nuevo con AgenticOS que le pide crear un agent que lo haga. Pasa el cursor
+por la respuesta y el marcador abre uno que le pide a AgenticOS hacer un
+[skill](skills.md) de cómo se hizo,
 para que cualquier agent lo haga igual la próxima vez; recibe tu petición y la
 respuesta, y se ofrece a quien puede escribir skills.
 
@@ -1660,7 +1665,7 @@ La conversación de configuración y estos diseños conectan un modelo con el ca
 
 En **AI & services → Member setup**, el administrador de la organización puede ocultar **Modelos** y **Primera tarea** para los miembros invitados y elegir un agente publicado y compartido para abrir al terminar. Los miembros lo ven si tienen acceso. El flujo de miembros ya omite la configuración de herramientas. Al ocultar **Modelos**, el agente inicial AgenticOS usa el modelo de chat predeterminado si no tiene un modelo publicado.
 
-Los administradores pueden revisar los ajustes del equipo y del despliegue o ir directamente a los agentes instalados AgenticOS y Architect. Abrirlos no envía solicitudes de IA; los agentes no disponibles conservan sus indicaciones de configuración.
+Los administradores pueden revisar los ajustes del equipo y del despliegue o ir directamente a AgenticOS, y al Architect donde la organización lo activó. Abrirlos no envía solicitudes de IA; los agentes no disponibles conservan sus indicaciones de configuración.
 
 Studio es el diseño predeterminado de esas etapas - abierto desde un elemento de **Finish setup** o por un administrador de organización -, y los otros diseños siguen disponibles mediante parámetros de vista previa. Studio utiliza una columna de formulario y una navegación compacta sin personajes decorativos repetidos. El aspecto se elige en un carrusel de los colores reales del avatar de la cuenta: explorar no guarda una selección; elegir utiliza el guardado habitual de la cuenta. El movimiento respeta las preferencias de la aplicación y del sistema.
 

@@ -1,5 +1,5 @@
 ---
-source_sha: "7226c898717a"
+source_sha: "9ec0da357288"
 title: "Authoring-Assistent"
 description: "Der Authoring-Assistent liest, was Leute negativ bewertet haben und wie Runs endeten, und schlägt Änderungen an Anweisungen, Tools, Konfiguration, Skills und Context-Dateien eines Agents vor. Über jede entscheidet ein Mensch."
 ---
@@ -345,7 +345,7 @@ sich seitdem geändert hat - bei einer Skill-Änderung wie bei einer Datei.
 
 ## Einen neuen Agent beschreiben { #describing-a-new-agent }
 
-Die Aktion **Mit Architect erstellen** im Dialog öffnet das [Architekt](console.md#the-assistant)-Widget, ohne einen Prompt zu senden oder einen Agent anzulegen. Beschreiben Sie dort Ihren Bedarf; der Architekt fragt, bevor er einen gewöhnlichen Entwurf anlegt.
+Die Aktion **Mit AgenticOS erstellen** im Dialog öffnet einen neuen Chat mit AgenticOS, in dessen Eingabefeld die Bitte steht, einen Agent zu bauen; gesendet wird nichts. Beschreiben Sie dort Ihren Bedarf; AgenticOS fragt, bevor er einen gewöhnlichen Entwurf anlegt. **Einen Agent daraus machen** und **Einen Skill daraus machen** unter einem Chat-Beitrag sowie die Agent-Karten von Vorschlägen und Einrichtungsvorschlägen öffnen denselben Chat mit eingetragener Bitte.
 
 ## Kosten und Budget { #cost-and-budget }
 

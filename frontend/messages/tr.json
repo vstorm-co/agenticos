@@ -9094,7 +9094,7 @@
         "chat": "AgenticOS’a işinizle ilgili istediğinizi sorun.",
         "routine": "Agentın bir görevi zamanlamaya göre yapmasını sağlayın.",
         "connection": "Kendi hesabınızla e-postanızı, takviminizi veya dosyalarınızı bağlayın.",
-        "agent": "Architect sizinle birlikte agent oluşturur.",
+        "agent": "AgenticOS sizinle birlikte agent oluşturur.",
         "publish": "Kullanıcılar onu sohbette ve kanallarda kullanabilsin.",
         "knowledge": "Agentın yanıt verirken yararlanacağı belgeler.",
         "channel": "Slack, Teams, Telegram, Mattermost, Discord veya Matrix, WhatsApp."
@@ -12425,7 +12425,7 @@
       "setup": {
         "agentAsk": "Şunu yapan bir Agent oluştur: {request}",
         "take": {
-          "agent": "Architect ile oluştur",
+          "agent": "AgenticOS ile oluştur",
           "routine": "Kur",
           "connection": "Bağla"
         }
@@ -12443,7 +12443,7 @@
       "notNow": "Şimdi değil",
       "take": {
         "routine": "Kur",
-        "agent": "Architect ile oluştur",
+        "agent": "AgenticOS ile oluştur",
         "profile": "Profilime kaydet",
         "role_pack": "Bu rutinleri ekle",
         "finding": "Tamamlandı",
@@ -26592,7 +26592,8 @@
       "quotesCredential": "Bu değişiklik bir kimlik bilgisi alıntılıyor, bu yüzden uygulanamaz veya kontrol edilemez. Değişikliği reddedip elle yapın."
     },
     "describe": {
-      "open": "{name} ile oluştur"
+      "open": "{name} ile oluştur",
+      "ask": "Yeni bir agent oluşturmama yardım et. Ne yapması gerektiğini bana sor."
     },
     "rejected": {
       "title": "{count, plural, =1 {Asistanın eklemediği 1 fikir daha} other {Asistanın eklemediği # fikir daha}}",

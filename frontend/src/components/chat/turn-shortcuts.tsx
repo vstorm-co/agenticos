@@ -5,10 +5,9 @@ import { Bot, CalendarClock } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import { TriggerFormDialog } from "@/components/triggers/trigger-form-dialog";
-import { useAssistant } from "@/hooks/use-assistant";
+import { useAskAgenticOS } from "@/hooks/use-ask-agenticos";
 import { usePermissions } from "@/hooks/use-permissions";
 import { cn } from "@/lib/utils";
-import { useArchitectAskStore } from "@/stores/architect-ask-store";
 import type { TriggerTemplate } from "@/types/trigger-templates";
 import { Perm } from "@/types/permissions";
 
@@ -26,14 +25,13 @@ interface TurnShortcutsProps {
 
 /**
  * Two ways to keep a request that worked (#2301): run it on a schedule, or hand
- * it to the Architect to make an agent of. Under the person's own message,
+ * it to AgenticOS to make an agent of. Under the person's own message,
  * because that is the request - the answer is what it produced.
  */
 export function TurnShortcuts({ request, agentId }: TurnShortcutsProps) {
   const t = useTranslations("chat.extras");
   const { can } = usePermissions();
-  const { assistant } = useAssistant();
-  const ask = useArchitectAskStore((state) => state.ask);
+  const ask = useAskAgenticOS();
   const [scheduling, setScheduling] = useState(false);
   const template: TriggerTemplate = {
     key: "from-chat",
@@ -43,9 +41,9 @@ export function TurnShortcuts({ request, agentId }: TurnShortcutsProps) {
     trigger_type: "schedule",
     suggested_cadence: WEEKLY,
   };
-  const architect = assistant?.status === "ready" && assistant.can_use;
-  // An agent the reader could never publish is not one to hand them.
-  const builds = can(Perm.agentsEdit) && can(Perm.agentsPublish);
+  // An agent the reader could never publish is not one to hand them, and asking
+  // AgenticOS for one is a chat they have to be allowed to start.
+  const builds = can(Perm.agentsRun) && can(Perm.agentsEdit) && can(Perm.agentsPublish);
 
   return (
     <>
@@ -60,7 +58,7 @@ export function TurnShortcuts({ request, agentId }: TurnShortcutsProps) {
           <CalendarClock />
         </button>
       )}
-      {architect && builds && (
+      {builds && (
         <button
           type="button"
           onClick={() => ask(t("makeAgentAsk", { request }))}

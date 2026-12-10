@@ -2774,7 +2774,7 @@
       "setup": {
         "agentAsk": "Construis-moi un agent qui fait cela : {request}",
         "take": {
-          "agent": "Le construire avec l’Architect",
+          "agent": "Le construire avec AgenticOS",
           "routine": "Le configurer",
           "connection": "Le connecter",
           "watch": "Configurer la veille"
@@ -2793,7 +2793,7 @@
       "notNow": "Pas maintenant",
       "take": {
         "routine": "La configurer",
-        "agent": "Le construire avec l’Architect",
+        "agent": "Le construire avec AgenticOS",
         "profile": "Enregistrer dans mon profil",
         "role_pack": "Ajouter ces routines",
         "finding": "Terminé",
@@ -4173,7 +4173,7 @@
         "chat": "Posez à AgenticOS toutes vos questions sur votre travail.",
         "routine": "Laissez un agent faire une tâche selon un calendrier.",
         "connection": "Votre messagerie, votre agenda ou vos fichiers, avec votre propre compte.",
-        "agent": "L’Architect en crée un avec vous.",
+        "agent": "AgenticOS en crée un avec vous.",
         "publish": "Pour que l’on puisse l’utiliser dans le chat et dans les canaux.",
         "knowledge": "Les documents à partir desquels il répond.",
         "channel": "Slack, Teams, Telegram, Mattermost, Discord ou Matrix."
@@ -18228,7 +18228,8 @@
       "quotesCredential": "Cette modification cite un identifiant : elle ne peut être ni appliquée ni vérifiée. Ignorez-la et faites la modification à la main."
     },
     "describe": {
-      "open": "Créer avec {name}"
+      "open": "Créer avec {name}",
+      "ask": "Aide-moi à créer un nouvel agent. Demande-moi ce qu’il doit faire."
     },
     "rejected": {
       "title": "{count, plural, =1 {1 autre idée que l’assistant n’a pas ajoutée} other {# autres idées que l’assistant n’a pas ajoutées}}",

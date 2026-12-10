@@ -86,8 +86,8 @@ export function OrganizationSettingsLayout({ id, children }: { id: string; child
   const canBudget = tenantId === id && can(Perm.budgetsManage);
   const canGovern = canBudget || (tenantId === id && can(Perm.approvalsDecide)) || canSettings;
   const { assistant } = useAssistant({ enabled: activeOrgId === id });
-  const canConfigureAssistant =
-    activeOrgId === id && !!assistant?.can_configure && !!assistant.agent_id;
+  // Off by default, with no agent until switched on: the switch is how it is installed.
+  const canConfigureAssistant = activeOrgId === id && !!assistant?.can_configure;
   const canSystemServices = canBudget;
   const canShowServices =
     canConfigureAssistant || canSystemServices || canSettings || tenantId !== id;

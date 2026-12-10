@@ -1,5 +1,5 @@
 ---
-source_sha: "8365f237621d"
+source_sha: "3ee1b37b4192"
 ---
 
 **Refresh models** im Anbieterkatalog lädt die Liste erneut und behält Suche und Auswahl bei. Bei gespeicherten Organisationsmodellen werden stattdessen die gespeicherten Profile neu geladen. Aktualisieren speichert kein Modell und startet keinen Agenten. Endpoint, Vault-Schlüssel, API-Typ und Region erscheinen entsprechend den Fähigkeiten des Anbieters; persönliche Abonnements verwenden die Einstellungen ihres verbundenen Kontos.
@@ -186,7 +186,7 @@ Wenn die Gesprächsliste freien Platz hat, öffnet sie ältere Datumsgruppen, bi
 
 Profilfelder stehen bei genügend Platz nebeneinander.
 
-Einstellungsseiten speichern über eine Leiste am Fuß der Einstellungsspalte, die nur erscheint, solange etwas ungespeichert ist: **Unsaved changes**, **Discard** und **Save**. Auf einer Seite mit mehreren Formularen, etwa Profil oder KI & Dienste, speichert **Save** die geänderten nacheinander und hält beim ersten abgelehnten an, das seinen Entwurf behält. Steuerelemente, die bei Änderung sofort gelten, erreichen die Leiste nie. Der APNs-Schlüssel, **Passwort aktualisieren** (Update password), der Editor für Slash-Befehle, der Konsolenkatalog und die Rolleneditoren behalten eigene Schaltflächen.
+Einstellungsseiten speichern über eine Leiste am Fuß der Einstellungsspalte, die nur erscheint, solange etwas ungespeichert ist: **Unsaved changes**, **Discard** und **Save**. Auf einer Seite mit mehreren Formularen, etwa Profil oder KI und Dienste, speichert **Save** die geänderten nacheinander und hält beim ersten abgelehnten an, das seinen Entwurf behält. Steuerelemente, die bei Änderung sofort gelten, erreichen die Leiste nie. Der APNs-Schlüssel, **Passwort aktualisieren** (Update password), der Editor für Slash-Befehle, der Konsolenkatalog und die Rolleneditoren behalten eigene Schaltflächen.
 
 Eine Fähigkeitskarte hat einen Bereich zum Öffnen der Einstellungen und einen separaten Schalter zum Aktivieren. Beispiele stehen im Einstellungsbereich hinter dem Informationssymbol; die Illustration der Galerie wird dort nicht wiederholt.
 
@@ -232,7 +232,7 @@ Die Gesprächssuche durchsucht Titel und indexierte Nachrichtentexte, einschlie�
 
 ## Konsolenerlebnis { #console-experience }
 
-Installationsadministratoren bestimmen die Verfügbarkeit unter **Kontomenü → Admin → Deployment → Identität**. Organisationsadministratoren legen Anfangsvorgaben in den **KI & Dienste** ihrer Organisation fest. Mitglieder können diese unter **Einstellungen → Profil** für den aktuellen Arbeitsbereich ändern. **Posteingangsvorschau**, **Nachrichtenvorschläge**, **Begrüßung** und **Funktionshinweise** sind unabhängig. Ein installationsweit deaktiviertes Element bleibt unverfügbar; Organisationsvorgaben können Mitglieder überschreiben. Theme, Stil und Sprache gelten weiterhin kontoweit.
+Installationsadministratoren bestimmen die Verfügbarkeit unter **Kontomenü → Admin → Deployment → Identität**. Organisationsadministratoren legen Anfangsvorgaben in den **KI und Dienste** ihrer Organisation fest. Mitglieder können diese unter **Einstellungen → Profil** für den aktuellen Arbeitsbereich ändern. **Posteingangsvorschau**, **Nachrichtenvorschläge**, **Begrüßung** und **Funktionshinweise** sind unabhängig. Ein installationsweit deaktiviertes Element bleibt unverfügbar; Organisationsvorgaben können Mitglieder überschreiben. Theme, Stil und Sprache gelten weiterhin kontoweit.
 
 Eine ausgeblendete Posteingangsvorschau entzieht weder den vollständigen Posteingang noch die Genehmigungswarteschlange. Funktionshinweise umfassen allgemeine Einführungstexte und den Hinweis auf `/` und `@`; wesentliche Feldbeschriftungen und Tooltips bleiben verfügbar. Diese Einstellungen ändern die Darstellung, nicht Ressourcenberechtigungen oder Agentenverhalten.
 
@@ -244,7 +244,7 @@ Die Administration befindet sich im Kontomenü. Ihre Einstellungen verwenden gem
 
 ### Navigation und Produkthinweise { #console-presentation }
 
-Unter **Admin → Deployment → Identität → Verfügbarkeit der Konsole** wählt der Betreiber Navigationspunkte und optionale Produkthinweise für Organisationen. Unter **KI & Dienste → Konsole pro Rolle** wählt die Organisation eine integrierte Rolle, entwirft deren Navigation, prüft die Vorschau und speichert sie. **Einfacher Assistent** wählt Chat, Inbox, Projekte und Dokumente. Dies ist eine optionale Vorlage, kein neuer Standard für bestehende Konten.
+Unter **Admin → Deployment → Identität → Verfügbarkeit der Konsole** wählt der Betreiber Navigationspunkte und optionale Produkthinweise für Organisationen. Unter **KI und Dienste → Konsole pro Rolle** wählt die Organisation eine integrierte Rolle, entwirft deren Navigation, prüft die Vorschau und speichert sie. **Einfacher Assistent** wählt Chat, Inbox, Projekte und Dokumente. Dies ist eine optionale Vorlage, kein neuer Standard für bestehende Konten.
 
 Im Rolleneditor legt **Suche → Einstellungen** fest, ob persönliche Einstellungsseiten in der Befehlssuche erscheinen. **Einfacher Assistent** lässt diese Option deaktiviert. Mitglieder können die Einstellungen weiterhin über ihr Kontomenü öffnen.
 
@@ -272,7 +272,7 @@ Ein konfigurierter Rollenstandard wird zur Startansicht. Persönlich gespeichert
 
 ### Kosten im Chat { #chat-cost-visibility }
 
-**Chatkosten** folgen einer strengeren Hierarchie: Deployment-Verfügbarkeit → Organisationszielgruppe → persönliche Auswahl. Das Deployment kann Kosten im gesamten Chat ausblenden. Unter **KI & Dienste** der Organisation wählst du **Alle** (Standard), **Personen mit Zugriff auf Ausgaben** (`budgets:manage` oder `runs:view`) oder **Niemand im Chat**. Unter **Einstellungen → Profil** können Mitglieder Kosten für sich ausblenden, aber keine übergeordnete Einschränkung aufheben.
+**Chatkosten** folgen einer strengeren Hierarchie: Deployment-Verfügbarkeit → Organisationszielgruppe → persönliche Auswahl. Das Deployment kann Kosten im gesamten Chat ausblenden. Unter **KI und Dienste** der Organisation wählst du **Alle** (Standard), **Personen mit Zugriff auf Ausgaben** (`budgets:manage` oder `runs:view`) oder **Niemand im Chat**. Unter **Einstellungen → Profil** können Mitglieder Kosten für sich ausblenden, aber keine übergeordnete Einschränkung aufheben.
 
 Die Regel gilt für Antwortpreise, Delegationskosten, Gesprächssummen und Budget-Prozentsätze, auch in gespeicherten Verläufen, laufenden und wiederverbundenen Streams, geteilten Chats und Q&A-Fortsetzungen. Verborgene Finanzmetadaten fehlen in der Chat-Antwort; Token- und Kontextwerte bleiben verfügbar. Agentenantworten und beliebige Tool-Inhalte werden nicht umgeschrieben. Abrechnung und Budget-Durchsetzung bleiben unverändert. Kosten in Activity und Dashboard behalten ihre bisherigen Berechtigungen.
 
@@ -330,7 +330,7 @@ des Dashboards.
 Das Dashboard öffnet mit **Erste Schritte**, bis jeder Schritt erledigt ist:
 Agents etwas über sich erzählen, ein Gespräch beginnen, einen Dienst mit dem
 eigenen Konto verbinden, eine Routine einrichten und einen Agent bauen -
-Letzteres ist eine Frage an den Architect, der ihn mit Ihnen baut. Wer Agents
+Letzteres ist eine Frage an AgenticOS, der ihn mit Ihnen baut. Wer Agents
 baut, hat danach die Schritte der Organisation: einen Agent veröffentlichen, ihm
 eine Wissensbasis geben, Abteilungen hinzufügen, jemanden aus dem Team einladen
 und - wer darf - einen Agent in eine Chat-App bringen. Jeder Schritt wird nach dem
@@ -422,7 +422,7 @@ Ergebnisse in den privaten Posteingang. Jeder Tab hat eigene Erstellungsaktionen
 30 Modellanfragen, lange Ergebnisse werden gekürzt; so bleibt eine Beobachtung
 eines großen Workspace günstig.
 
-Organisation → KI & Dienste zeigt einzelne Funktionskarten mit Schaltern und aufklappbaren Einstellungen. Tägliches Briefing und Vorschläge teilen ein Modell, Budget und einen Zustellungsplan; Monitoring und Begrüßungsnachrichten haben eigene Karten. Änderungen in jeder davon warten auf die Speicherleiste der Seite, die sie gemeinsam speichert oder verwirft.
+Organisation → KI und Dienste zeigt einzelne Funktionskarten mit Schaltern und aufklappbaren Einstellungen. Tägliches Briefing und Vorschläge teilen ein Modell, Budget und einen Zustellungsplan; Monitoring und Begrüßungsnachrichten haben eigene Karten. Änderungen in jeder davon warten auf die Speicherleiste der Seite, die sie gemeinsam speichert oder verwirft.
 
 Zeitgesteuerte, ereignisgesteuerte und überwachende Routinen verwenden denselben Dialograhmen mit festem Kopfbereich und Navigation sowie einem scrollbaren Formular. Das Erstellen einer Überwachung führt durch Konfiguration, Nachricht und Zeitplan; Zurück erhält den Entwurf. Die Agentenauswahl zeigt dieselben Avatare wie der Chat. Ausführungs- und Zustelloptionen einer Überwachung stehen gemeinsam in einem Bereich für erweiterte Optionen.
 
@@ -560,9 +560,12 @@ Seite.
 ## Der Assistent { #the-assistant }
 
 Auf dem Smartphone sitzt der **Architekt** oben neben den Benachrichtigungen,
-auf dem Desktop unten rechts: ein Agent, den jede
-Organisation bekommt, ohne etwas zu installieren, gemeinsam für alle, die Agents
-ausführen dürfen (`agents:run`). Er ist an
+auf dem Desktop unten rechts, sobald ein Administrator ihn einschaltet. Standardmäßig
+ist er aus: Eine neue Organisation bekommt keinen Architekt-Agent, und **AgenticOS**
+erledigt dieselbe Arbeit im **Chat**. **Organisation → KI und Dienste → AI Architect**
+schaltet ihn ein und installiert ihn damit; eine Organisation, die ihn schon hatte,
+behält ihn. Eingeschaltet ist er gemeinsam für alle, die Agents ausführen dürfen
+(`agents:run`). Er ist an
 [den MCP-Server dieser Plattform](mcp.md#agenticos-as-an-mcp-server) gebunden.
 Fragen Sie ihn, welche Agents Erstattungsfragen beantworten, warum der Run von
 letzter Nacht fehlschlug oder was in einer Wissensbasis steht.
@@ -642,7 +645,7 @@ Eine Nachricht im Widget oder im Chat mit dem Architect-Entwurf erhält eine ges
 Der Architect ist ein Agent wie jeder andere, also werden Name, Modell, Wissen
 und der Rest seiner Spec im Agent Builder bearbeitet - von jemandem, der die
 Einstellungen der Organisation ändern darf, weil ihn alle in der Organisation
-ausführen. Auf der Seite der Organisation schaltet eine Karte ihn für alle ab und
+ausführen. Auf der Seite der Organisation schaltet eine Karte ihn für alle ein oder aus und
 verlinkt zum Agent Builder. **Einstellungen → Assistent** enthält nur noch Ihre
 eigenen Tipps.
 
@@ -654,11 +657,12 @@ Beide Startagenten und neue Konsolenagenten enthalten Watch a command, Backgroun
 
 Nur der mitgelieferte AgenticOS enthält Computer use, Webbrowser und Coding agent. Desktop-Steuerung und Programmierung verwenden standardmäßig den genehmigten Desktop; Sandbox-Programmierung benötigt konfigurierte Zugangsdaten. Auch der mitgelieferte Browser verwendet den gekoppelten Desktop; alternativ kann ein Administrator einen Browser-Endpunkt des Deployments konfigurieren. Neue Agenten erben die gemeinsame Einrichtung ohne diese drei Werkzeuge. AgenticOS beantwortet Plattformfragen direkt mit seinem Leitfaden und AgenticOS MCP. Die Vorgaben pinnen Architect nicht mehr; die Aktualisierung entfernt den unveränderten mitgelieferten Pin und behält eigene Delegierte.
 
-Jede Organisation erhält **AgenticOS** für allgemeine Aufgaben und **Architect**
-für die Einrichtung der Plattform. Beide haben Gedächtnis. Neue Agenten in der
-Konsole beginnen mit der aktuellen AgenticOS-Vorlage; anschließend lassen sich
-Prompt und Werkzeuge anpassen. AgenticOS kann den veröffentlichten Architect
-über AgenticOS MCP um Hilfe bitten. Berechtigungen, Budgets und Genehmigungen
+Jede Organisation erhält **AgenticOS** für allgemeine Aufgaben, mit Gedächtnis.
+**Architect** für die Einrichtung der Plattform ist standardmäßig aus; eine
+Organisation, die ihn einschaltet, bekommt ihn ebenfalls mit Gedächtnis. Neue
+Agenten in der Konsole beginnen mit der aktuellen AgenticOS-Vorlage; anschließend
+lassen sich Prompt und Werkzeuge anpassen. Wo der Architect eingeschaltet ist, kann
+AgenticOS ihn über AgenticOS MCP um Hilfe bitten. Berechtigungen, Budgets und Genehmigungen
 gelten weiterhin.
 
 Eine neue Organisation wird mit beiden angelegt, installiert für ihren Eigentümer.
@@ -846,10 +850,10 @@ mit **Verwalten (Manage)** zu [den Notizen selbst](reference/capabilities.md#mem
 
 **Eine Anfrage behalten, die funktioniert hat.** Fahren Sie über Ihre eigene
 Nachricht: Der Kalender macht daraus eine Routine - derselbe Prompt, standardmäßig
-wöchentlich, auf dem Agent, der geantwortet hat -, und der Roboter bittet für alle,
-die Agents bearbeiten und veröffentlichen dürfen, den Architect, einen Agent zu
-bauen, der das erledigt. Fahren Sie über die Antwort,
-und das Lesezeichen bittet den Architect, einen [Skill](skills.md) daraus zu
+wöchentlich, auf dem Agent, der geantwortet hat -, und der Roboter öffnet für alle,
+die Agents bearbeiten und veröffentlichen dürfen, einen neuen Chat mit AgenticOS
+mit der Bitte, einen Agent zu bauen, der das erledigt. Fahren Sie über die Antwort,
+und das Lesezeichen öffnet einen Chat, der AgenticOS bittet, einen [Skill](skills.md) daraus zu
 machen, wie es erledigt wurde, damit jeder Agent es beim nächsten Mal genauso
 macht; er bekommt Ihre Anfrage und die Antwort, und angeboten wird es, wer Skills
 schreiben darf.
@@ -1695,7 +1699,7 @@ Das Einrichtungsgespräch und diese Layouts verbinden ein Modell über den norma
 
 Unter **AI & services → Einrichtung für Mitglieder** können Organisationsadmins **Modelle** und **Erste Aufgabe** für eingeladene Mitglieder ausblenden und einen veröffentlichten, freigegebenen Agenten für den Chat nach der Einrichtung auswählen. Mitglieder sehen ihn, wenn sie Zugriff haben. Im Mitgliedergespräch entfällt die Einrichtung von Werkzeugen bereits. Wenn **Modelle** ausgeblendet ist, verwendet der AgenticOS-Startagent das Standardmodell für Chats, sofern er kein Modell veröffentlicht hat.
 
-Administratoren können Team- und Bereitstellungseinstellungen prüfen oder direkt zu den installierten Agenten AgenticOS und Architect wechseln. Beim Öffnen wird keine KI-Anfrage gesendet; nicht verfügbare Agenten behalten ihre Einrichtungshinweise.
+Administratoren können Team- und Bereitstellungseinstellungen prüfen oder direkt zu AgenticOS wechseln, und zum Architect, wo die Organisation ihn eingeschaltet hat. Beim Öffnen wird keine KI-Anfrage gesendet; nicht verfügbare Agenten behalten ihre Einrichtungshinweise.
 
 Studio ist das Standardlayout dieser Phasen - geöffnet über einen Punkt von **Finish setup** oder von einem Organisationsadministrator -, und die anderen Layouts bleiben über Vorschauparameter erreichbar. Studio zeigt eine Formularspalte und eine kompakte Navigation ohne wiederholte dekorative Figuren. Das Aussehen lässt sich in einem Karussell der tatsächlichen Avatarfarben des Kontos wählen: Blättern speichert nichts, erst die Auswahl nutzt den bisherigen Kontospeicher. Bewegung respektiert die Einstellungen der App und des Betriebssystems.
 

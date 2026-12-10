@@ -169,7 +169,7 @@ async def _bootstrap(
     if api_key is None:
         warning("  No API key given - add one under Settings → AI providers to run the agents.")
     else:
-        click.echo("  Open Chat and ask AgenticOS something, or the Architect in the corner.")
+        click.echo("  Open Chat and ask AgenticOS something.")
 
 
 async def _resolve_mcp_mirror(db) -> None:
@@ -367,30 +367,22 @@ async def _configure_memory_maintenance(
 
 
 async def _resolve_starter_agents(db, ctx: AuthContext, profile_id: uuid.UUID | None) -> None:
-    """The two agents a new organization opens with: the Architect and AgenticOS.
+    """The agent a new organization opens with: AgenticOS.
 
-    The Architect is the organization's assistant, installed the way a member's
-    first look installs it and published on the first model there is. AgenticOS
-    comes from its template, visible to the whole organization, and is
+    It comes from its template, visible to the whole organization, and is
     published on the bootstrapped model when its spec allows - a deployment with
     no sandbox to give it leaves it a draft and says why, rather than stopping.
-    Idempotent: a second run finds both.
+    The Architect is off by default and is not installed here. Idempotent: a
+    second run finds AgenticOS.
     """
     # First, whatever else happens: a deployment that runs `sandboxd` beside the API
     # has the organization's default sandbox from the moment it is bootstrapped,
     # so the starter's container workspace - and any agent made later - finds one
     # without anybody registering it (a no-op where there is no sandbox service).
     await SandboxConnectionService(db).ensure_local_connection(ctx.organization_id)
-    assistant = await AssistantService(db).state(ctx)
-    if assistant.status == "ready":
-        success(f"Installed and published the {assistant.name}")
-    elif profile_id is None:
-        info(f"The {assistant.name} is installed - it publishes once there is a model")
-    else:
-        warning(
-            f"The {assistant.name} is installed but not published yet - "
-            "the warning above says what it waits for"
-        )
+    # What every console open does: AgenticOS is installed from its shipped
+    # template and published as soon as there is a model.
+    await AssistantService(db).state(ctx)
 
     template = agent_templates.get(agent_templates.STARTER_TEMPLATE)
     if template is None:  # pragma: no cover - the template ships with the image
@@ -399,8 +391,14 @@ async def _resolve_starter_agents(db, ctx: AuthContext, profile_id: uuid.UUID | 
         )
         return
     slug = slugify(template.name)
-    if await agent_repo.get_by_slug(db, slug, organization_id=ctx.organization_id):
-        info(f"Agent @{slug} already exists")
+    existing = await agent_repo.get_by_slug(db, slug, organization_id=ctx.organization_id)
+    if existing is not None:
+        if existing.current_version_id is not None:
+            success(f"Agent @{slug} is published")
+        elif profile_id is None:
+            info(f"Agent @{slug} is installed - it publishes once there is a model")
+        else:
+            warning(f"Agent @{slug} is installed but not published yet - see the warning above")
         return
     registry = AgentRegistryService(db)
     installed = await registry.install_template(

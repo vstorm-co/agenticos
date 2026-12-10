@@ -406,7 +406,7 @@ class TestModel:
 
 
 class TestStarterAgents:
-    """The Architect and AgenticOS - what a new organization opens with."""
+    """AgenticOS - what a new organization opens with; the Architect is off by default."""
 
     @staticmethod
     def _patches(*, existing=None, assistant_status="ready", publish=None):
@@ -454,7 +454,7 @@ class TestStarterAgents:
             await _resolve_starter_agents(MagicMock(), _ctx(), profile_id)
 
     @pytest.mark.anyio
-    async def test_both_are_installed_and_the_starter_runs_on_the_bootstrapped_model(self):
+    async def test_the_starter_is_installed_and_runs_on_the_bootstrapped_model(self):
         profile_id = uuid.uuid4()
         agent, mocks, patches = self._patches()
 
@@ -470,7 +470,7 @@ class TestStarterAgents:
         mocks["publish"].assert_awaited_once()
 
     @pytest.mark.anyio
-    async def test_without_a_model_both_stay_drafts(self):
+    async def test_without_a_model_the_starter_stays_a_draft(self):
         _, mocks, patches = self._patches(assistant_status="needs_model")
         await self._run(patches, None)
         mocks["install"].assert_awaited_once()
@@ -479,19 +479,25 @@ class TestStarterAgents:
         mocks["sandbox"].assert_awaited_once()
 
     @pytest.mark.anyio
-    async def test_without_a_model_it_says_the_architect_waits_for_one(self, capsys):
-        _, _, patches = self._patches(assistant_status="needs_model")
+    async def test_without_a_model_an_installed_starter_waits_for_one(self, capsys):
+        _, _, patches = self._patches(existing=MagicMock(current_version_id=None))
         await self._run(patches, None)
         assert "publishes once there is a model" in capsys.readouterr().out
 
     @pytest.mark.anyio
-    async def test_with_a_model_an_unpublished_architect_is_not_blamed_on_the_model(self, capsys):
+    async def test_with_a_model_an_unpublished_starter_is_not_blamed_on_the_model(self, capsys):
         """The publish refusal is logged with its reason; the summary must not contradict it."""
-        _, _, patches = self._patches(assistant_status="needs_model")
+        _, _, patches = self._patches(existing=MagicMock(current_version_id=None))
         await self._run(patches, uuid.uuid4())
         out = capsys.readouterr().out
         assert "once there is a model" not in out
         assert "not published yet" in out
+
+    @pytest.mark.anyio
+    async def test_a_published_starter_is_reported_as_published(self, capsys):
+        _, _, patches = self._patches(existing=MagicMock(current_version_id=uuid.uuid4()))
+        await self._run(patches, uuid.uuid4())
+        assert "@agenticos is published" in capsys.readouterr().out
 
     @pytest.mark.anyio
     async def test_a_second_run_does_not_install_a_second_one(self):

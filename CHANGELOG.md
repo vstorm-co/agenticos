@@ -59,6 +59,10 @@ Two things are versioned separately from this file and worth knowing about:
   manual **App release** run with `app_store` submits anyway. The app now declares
   standard encryption only, so no export compliance question blocks a submission.
 
+### Changed
+
+- The AI Architect is off by default. A new organization gets only **AgenticOS**, which has the same platform tools; no look at the console installs the Architect any more, and **Organization → AI & services → AI Architect** switches it on, which installs it. An organization that already has an Architect keeps it. **Create with AgenticOS** in the new-agent dialog, **Make an agent of this** and **Make a skill of this** under a chat turn, and the agent cards of suggestions and setup proposals now open a new AgenticOS chat with the request written into the message box, not sent. Slack's App Home button reads **Ask AgenticOS**. `POST /assistant/install` still installs the Architect explicitly; `GET /assistant` reads `disabled` with no agent until it is switched on, and `PATCH /assistant` with `enabled: true` installs it.
+
 ## [1.118.1] - 2026-12-09
 
 ### Changed

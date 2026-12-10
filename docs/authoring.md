@@ -312,7 +312,7 @@ and are refused once it changed since, for a skill change as for a file.
 
 ## Describing a new agent { #describing-a-new-agent }
 
-The create dialog’s **Create with Architect** action opens the [Architect](console.md#the-assistant) widget without sending a prompt or creating an agent. Describe what you need in that conversation; the Architect asks before creating an ordinary draft.
+The create dialog’s **Create with AgenticOS** action opens a new chat with AgenticOS, with a request to build an agent written into the message box and nothing sent. Describe what you need in that conversation; AgenticOS asks before creating an ordinary draft. **Make an agent of this** and **Make a skill of this** under a chat turn, and the agent cards of suggestions and setup proposals, open the same chat with their request written in.
 
 ## Cost and budget { #cost-and-budget }
 

@@ -1,5 +1,5 @@
 ---
-source_sha: "3e5746cd74c2"
+source_sha: "61361443260b"
 ---
 
 # Installation { #install }
@@ -203,11 +203,11 @@ diese Kette einmal ab:
 | Einen Owner | `admin@example.com` / `admin123`, oder `--email` / `--password` |
 | Einen Vault-Eintrag | Ihren Provider-Key, für diese Organisation versiegelt |
 | Ein Model Profile | `gpt-4.1`, `claude-sonnet-4-6`, `gemini-2.5-pro` oder `openai/gpt-4.1`, je nachdem, für welchen Provider der Key ist |
-| Zwei Agents | Den **Architect** in der Ecke jeder Seite und **AgenticOS**, beide veröffentlicht, wenn es einen Key gibt |
+| Einen Agent | **AgenticOS**, veröffentlicht, wenn es einen Key gibt. Der **Architect** ist standardmäßig aus; **Organisation → KI und Dienste** schaltet ihn ein |
 
 Öffnen Sie jetzt <http://localhost:3000>, melden Sie sich als
-`admin@example.com` / `admin123` an und fragen Sie einen von beiden etwas:
-**AgenticOS** im **Chat** oder den **Architect** aus der Ecke jeder Seite.
+`admin@example.com` / `admin123` an und fragen Sie **AgenticOS** im **Chat**
+etwas.
 
 AgenticOS ist ein Allzweck-Agent: Er liest, bevor er handelt, plant eine Arbeit in
 mehreren Schritten, bearbeitet Dateien und führt Befehle in seiner Sandbox aus,
@@ -218,25 +218,25 @@ tun könnte, merkt sich Ihre Vorlieben und stellt die Sprache der Konsole um, we
 Sie ihn darum bitten. Jeder Agent, den Sie von Grund auf anlegen, beginnt als
 Kopie von ihm.
 
-Der Architect baut mit Ihnen Agents, eine Entscheidung nach der anderen - von
-dem, was der Agent tun soll, bis zum getesteten, veröffentlichten Agent; er
-findet auch Agents, Runs und Wissensdatenbanken und erklärt, warum ein Run
-gescheitert ist und was er gekostet hat.
+Er baut auch mit Ihnen Agents, eine Entscheidung nach der anderen - von dem, was
+der Agent tun soll, bis zum getesteten, veröffentlichten Agent - und erklärt, warum
+ein Run gescheitert ist und was er gekostet hat. Der **Architect**, ein Assistent
+in der Ecke jeder Seite, der dasselbe tut, ist standardmäßig aus;
+**Organisation → KI und Dienste** schaltet ihn ein.
 
-Öffnen Sie einen davon im Builder, um zu sehen wie: Jedes davon ist eine
+Öffnen Sie AgenticOS im Builder, um zu sehen wie: Jedes davon ist eine
 Capability, die eingeschaltet wurde, und die Instruktionen des Agents sind ein
 Textfeld, das Sie ändern können.
 
 !!! tip "Noch kein Provider-Key?"
 
-    Lassen Sie `BOOTSTRAP_API_KEY` weg. Es wird trotzdem alles angelegt, und beide
-    Agents werden als **Entwürfe** gespeichert statt veröffentlicht — ein Agent ohne
+    Lassen Sie `BOOTSTRAP_API_KEY` weg. Es wird trotzdem alles angelegt, und
+    AgenticOS wird als **Entwurf** gespeichert statt veröffentlicht — ein Agent ohne
     Modell kann nicht antworten, und einen zu veröffentlichen, der bei seiner ersten
     Nachricht scheitert, ist schlimmer, als ihn nicht zu veröffentlichen.
 
     Hinterlegen Sie einen Key unter **Settings → AI providers** und veröffentlichen
-    Sie dann AgenticOS. Der Architect veröffentlicht sich auf dem ersten
-    Modell der Organisation selbst.
+    Sie dann AgenticOS.
 
 !!! note "`make seed` ist etwas anderes"
 

@@ -17,7 +17,7 @@ import { useRouter } from "@/lib/locale-navigation";
 import { hereForMcpOAuthReturn } from "@/lib/mcp-oauth";
 import { ownAccountStatus } from "@/lib/mcp-servers";
 import type { SetupKind, SetupProposal } from "@/lib/turn-extras";
-import { useArchitectAskStore } from "@/stores/architect-ask-store";
+import { useAskAgenticOS } from "@/hooks/use-ask-agenticos";
 import type { TriggerTemplate } from "@/types/trigger-templates";
 
 /** Weekly on Monday at 8:00 UTC, for a routine proposed without a cadence. */
@@ -35,8 +35,8 @@ const CARD = "bg-muted/60 flex flex-col gap-2 rounded-2xl p-3";
 /**
  * What an agent proposed to set up - at the end of a welcome interview, most
  * often (#2301): each a card acted on in one click. A routine opens the routine
- * dialog filled in on the agent that proposed it, an agent is a question to the
- * Architect, and a connection with a catalog key is that service's own card -
+ * dialog filled in on the agent that proposed it, an agent is a question to
+ * AgenticOS in a new chat, and a connection with a catalog key is that service's own card -
  * its logo and its Connect, back to this conversation once the consent lands.
  * One without a key, or with a key nothing knows, opens the MCP servers page at
  * its add button.
@@ -50,7 +50,7 @@ export function SetupProposals({
 }) {
   const t = useTranslations("chat.extras.setup");
   const router = useRouter();
-  const ask = useArchitectAskStore((state) => state.ask);
+  const ask = useAskAgenticOS();
   const [routine, setRoutine] = useState<TriggerTemplate | null>(null);
 
   const [watch, setWatch] = useState<SetupProposal | null>(null);
