@@ -4,6 +4,7 @@ import copy
 import hashlib
 import itertools
 import logging
+import os
 import re
 import tempfile
 from abc import ABC, abstractmethod
@@ -1978,6 +1979,41 @@ class LlamaParseParser(BaseDocumentParser):
         return Document(pages=pages, metadata=self.get_document_metadata(filepath))
 
 
+_TESSDATA_ROOTS = (
+    Path("/usr/share/tesseract-ocr"),
+    Path("/usr/share"),
+    Path("/opt/homebrew/share"),
+    Path("/usr/local/share"),
+)
+"""Where a package manager puts Tesseract's language data: apt under a version, Homebrew."""
+
+
+def _version(path: Path) -> tuple[int, ...]:
+    return tuple(int(part) for part in re.findall(r"\d+", path.parent.name))
+
+
+def installed_tessdata(roots: Sequence[Path] = _TESSDATA_ROOTS) -> str | None:
+    """The machine's Tesseract language data, for LiteParse's OCR; None when there is none.
+
+    LiteParse carries its own Tesseract, which reads `TESSDATA_PREFIX` and otherwise
+    downloads `tessdata_best` from GitHub when it first OCRs. Our image installs the
+    language packs with apt and set no prefix, so OCR failed for every page of a
+    deployment without access to GitHub, and one with access fetched a model other
+    than the one installed. `TESSDATA_PREFIX` wins; then apt's newest version, then
+    Homebrew's. A language with no pack there is a failed OCR, not a download.
+    """
+    prefix = os.environ.get("TESSDATA_PREFIX")
+    if prefix:
+        return prefix
+    for root in roots:
+        found = sorted(root.glob("*/tessdata"), key=_version, reverse=True)
+        found += [root / "tessdata"]
+        for candidate in found:
+            if any(candidate.glob("*.traineddata")):
+                return str(candidate)
+    return None
+
+
 class LiteParseParser(BaseDocumentParser):
     """Document parser using LiteParse -- fast, local, layout-aware parsing.
 
@@ -2036,6 +2072,8 @@ class LiteParseParser(BaseDocumentParser):
         self.ocr_language = ocr_language
         self.timeout_seconds = timeout_seconds
         self.output_format = output_format
+        # An OCR server reads the pages itself; LiteParse's Tesseract needs the data.
+        self._tessdata = installed_tessdata() if enable_ocr and not ocr_server_url else None
         self._options: dict[str, Any] = {
             "ocr_server_url": ocr_server_url,
             "ocr_language": ocr_language,
@@ -2088,6 +2126,8 @@ class LiteParseParser(BaseDocumentParser):
     def _build(self, *, ocr: bool) -> Any:
         from liteparse import LiteParse
 
+        if ocr and self._tessdata:
+            return LiteParse(ocr_enabled=True, tessdata_path=self._tessdata, **self._options)
         return LiteParse(ocr_enabled=ocr, **self._options)
 
     async def _needs_ocr(self, filepath: Path, *, deadline: float) -> bool:

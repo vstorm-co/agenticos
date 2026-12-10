@@ -34,6 +34,7 @@ Two things are versioned separately from this file and worth knowing about:
 ### Fixed
 
 - PyMuPDF no longer cuts text out of a table or a callout box that a web page draws with rounded corners. Chrome draws such a frame as a filled ring and each corner in several curves, so the box was read as a drawing and the text inside it was dropped as its labels.
+- LiteParse's OCR reads the Tesseract language packs the image installs. It used to ignore them and download `tessdata_best` from GitHub on first use, so a deployment without internet access failed to OCR every scan, and one with access fetched a model other than the one installed.
 - A code chip or a highlight drawn behind words of running text, as a web page's PDF has many, is no longer described as a picture. LiteParse sent each one to the image model and PyMuPDF dropped their words; a 112-page export of our capability reference went from 163 (LiteParse) and 231 (PyMuPDF) pictures to 11 and 7.
 
 ## [1.119.0] - 2026-12-10
