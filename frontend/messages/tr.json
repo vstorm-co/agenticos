@@ -8876,6 +8876,8 @@
     "codeMode": "Kod modu",
     "codeModeHint": "Agent, her çağrı için bir model turu yerine tool'larını sandbox içindeki tek bir kısa Python script'inden çağırır; döngü, koşul ve toplu çağrılar kullanabilir. Kayıtları işlerken veya MCP server'a çok sayıda istek gönderirken yararlıdır. Onay gerektiren tool'lar normal çağrı olarak kalır.",
     "codeModeMaxCalls": "Script başına tool çağrısı",
+    "unattendedApprovalWait": "Çalışmayı kimse izlemiyorsa onay bekle",
+    "unattendedApprovalHint": "Bir rutinde, izlemede, tetikleyicide veya zamanlamada onay gerektiren bir çağrı, bir kişi karar verene kadar çalışmayı bekletir. Kapalı: çağrı hemen reddedilir ve ajan işi bitirip göndereceği ya da kaydedeceği şeyi yanıtına yazar. Sohbetler, API ve iş akışları her zaman bekler.",
     "speechProvider": "Provider",
     "speechProviderPlaceholder": "Provider seçin",
     "speechProviderDetail": "Speech kataloğunda olup key'i Vault'ta saklanabilen provider'lar.",

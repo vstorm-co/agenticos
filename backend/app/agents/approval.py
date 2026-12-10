@@ -145,6 +145,14 @@ class ApprovalPending:
 ApprovalDecision = ApprovalGranted | ApprovalRejected | ApprovalPending
 
 
+NOBODY_WAITS = (
+    "nobody is following this run to approve it. Do not wait for a decision: finish the "
+    "rest of the work, and put what this call would have sent, written or saved in your "
+    "answer, word for word, so the person can do it themselves"
+)
+"""Why an unattended run's gated call was refused rather than parked (#3959)."""
+
+
 def refusal(tool_name: str, reason: str) -> str:
     """What the model reads when a gated call does not happen.
 

@@ -108,6 +108,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.agents import prompt_variables
 from app.agents.a2a_delegate import a2a_delegate, held_a2a_delegate
+from app.agents.approval import NOBODY_WAITS
 from app.agents.ask_user import (
     QUESTION_DEFERRED_KIND,
     QuestionItem,
@@ -1535,6 +1536,14 @@ class ApprovalChannel:
     the delegate's place, and start it over to ask its own question again - for as
     long as somebody keeps approving. Consumed on use, like `decided`."""
 
+    nobody_waits: bool = False
+    """Refuse a gated call at once instead of parking the run (#3959).
+
+    Set for an agent whose spec says `unattended_approval: continue`, in a run
+    nobody follows (`_unattended`). Nothing is recorded: no card waits, and no
+    later replay runs the call. A routine's standing consent still grants what it
+    covers; the web chat's consents are never set on such a run."""
+
     standing_consent_by: UUID | None = None
     """Who granted every gated call on this run in advance, or `None`.
 
@@ -1621,6 +1630,8 @@ class ApprovalChannel:
             # holds the call exactly as it was approved and ran. Not compared with
             # the request's: repair may legitimately change them on replay.
             return ApprovalGranted(request.tool_args)
+        if self.nobody_waits and (request.always_asks or request.routine_consented_by is None):
+            return ApprovalRejected(NOBODY_WAITS)
         # Described only now that a row will be written - parked, or recorded under
         # standing consent - and never for a call the resume already decided.
         context = None if request.describe is None else await request.describe()
@@ -1789,6 +1800,27 @@ def _delegation_frames(
         ]
 
     return frames(by_parent.get(None, []))
+
+
+_UNATTENDED = frozenset(
+    {RunSurface.FOLLOW_UPS, RunSurface.PROACTIVE, RunSurface.SCHEDULE, RunSurface.TABLE}
+)
+
+
+def _unattended(ctx: AuthContext, *, surface: RunSurface, routine: bool) -> bool:
+    """Whether nobody follows the run to answer an approval (#3959).
+
+    A routine, a watch, an event trigger, a schedule, the platform's own initiative
+    and a table cell. Not a chat or a channel, where a person reads the card; not
+    the API, whose caller resumes it; not a workflow step, whose graph waits by
+    design.
+    """
+    return (
+        routine
+        or ctx.routine_id is not None
+        or ctx.fired_as_creator is not None
+        or surface in _UNATTENDED
+    )
 
 
 _NOBODY_WRITING = frozenset(
@@ -6256,6 +6288,8 @@ class AgentRunnerService:
             standing_consent_by=(
                 ctx.user_id if approval_mode is ApprovalMode.APPROVE_ALL else None
             ),
+            nobody_waits=spec.unattended_approval == "continue"
+            and _unattended(ctx, surface=surface, routine=routine is not None),
         )
 
         # Everything a delegation needs, resolved while there is still a session

@@ -1,5 +1,5 @@
 ---
-source_sha: "d6c4deaea849"
+source_sha: "2512ab1a5e5a"
 ---
 
 # Governance { #governance }
@@ -1679,6 +1679,19 @@ Wymagane akceptacje mogą wstrzymać routines i kanały tak samo jak chat. Dla p
 nadzoru świadomie wybierz akcje dozwolone bez pytania. Obowiązkowe akceptacje i bardziej
 rygorystyczna polityka organizacji nadal obowiązują. Narzędzia wykonywane przez providera
 potrzebują lokalnej metody, aby pytać; publikacja odrzuca niewykonalną bramkę.
+
+**Gdy nikt nie śledzi przebiegu.** Pole specyfikacji `unattended_approval` decyduje,
+co robi wywołanie wymagające akceptacji w rutynie, obserwacji, wyzwalaczu zdarzenia,
+harmonogramie lub komórce tabeli. `wait` wstrzymuje przebieg, aż osoba zdecyduje,
+tak jak każdy agent przed pojawieniem się tego ustawienia; dostaje je specyfikacja
+bez tego pola. `continue` od razu odrzuca wywołanie, a agent pracuje dalej: kończy
+resztę i umieszcza w odpowiedzi to, co wywołanie by wysłało lub zapisało, żeby osoba
+mogła to zrobić sama. Żadna karta nie czeka i nic nie jest później odtwarzane.
+Przejrzane uprawnienie rutyny nadal uruchamia to, co nazywa; wywołanie, które zawsze
+pyta, zostaje odrzucone. Agenci utworzeni z szablonu lub przez **Nowy agent**, w tym
+AgenticOS, zaczynają od `continue`; zmienia to przełącznik Buildera **Czekaj na
+zatwierdzenie, gdy nikt nie śledzi przebiegu**. Czaty, kanały, API i kroki workflowu
+zawsze czekają.
 
 Rozstrzyganie idzie od najbardziej szczegółowego:
 

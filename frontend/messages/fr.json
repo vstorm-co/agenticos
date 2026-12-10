@@ -1008,6 +1008,8 @@
     "codeMode": "Mode code",
     "codeModeHint": "L’agent appelle ses outils depuis un court script Python dans une sandbox - boucles, conditions, nombreux appels à la fois - au lieu d’un tour de modèle par appel. Utile pour parcourir des enregistrements ou se déployer sur un serveur MCP. Les outils qui nécessitent une approbation restent des appels ordinaires.",
     "codeModeMaxCalls": "Appels d’outils par script",
+    "unattendedApprovalWait": "Attendre l'approbation quand personne ne suit l'exécution",
+    "unattendedApprovalHint": "Dans une routine, une veille, un déclencheur ou une planification, un appel qui demande une approbation met l'exécution en pause jusqu'à la décision d'une personne. Désactivé : l'appel est refusé tout de suite et l'agent termine en mettant dans sa réponse ce qu'il aurait envoyé ou enregistré. Les chats, l'API et les workflows attendent toujours.",
     "speechProvider": "Provider",
     "speechProviderPlaceholder": "Choisir un provider",
     "speechProviderDetail": "Les providers du catalogue vocal dont le vault peut contenir une clé.",

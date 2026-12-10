@@ -85,6 +85,7 @@ import { AlertsPanel } from "@/components/agents/alerts-panel";
 import { LoopGuardFields } from "@/components/agents/loop-guard-fields";
 import { ReviewersCard } from "@/components/agents/reviewers-card";
 import { CodeModeField } from "@/components/agents/code-mode-field";
+import { UnattendedApprovalField } from "@/components/agents/unattended-approval-field";
 import { CapabilityWorkbench } from "@/components/agents/capability-workbench";
 import type { AgentResources } from "@/components/agents/capability-resources";
 import { A2aPanel } from "@/components/agents/a2a-panel";
@@ -2331,6 +2332,11 @@ function AgentBuilderPage({ params }: PageProps) {
                     <CodeModeField
                       value={spec.code_mode}
                       onChange={(code_mode) => update({ code_mode })}
+                      disabled={!canEdit}
+                    />
+                    <UnattendedApprovalField
+                      value={spec.unattended_approval}
+                      onChange={(unattended_approval) => update({ unattended_approval })}
                       disabled={!canEdit}
                     />
                   </>

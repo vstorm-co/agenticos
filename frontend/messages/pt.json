@@ -1005,6 +1005,8 @@
     "codeMode": "Modo código",
     "codeModeHint": "O agente chama suas ferramentas a partir de um script Python curto em um sandbox - com laços, condições e muitas chamadas simultâneas - em vez de um turno do modelo por chamada. Vale a pena para processar registros ou distribuir chamadas por um servidor MCP. Ferramentas que exigem aprovação continuam como chamadas comuns.",
     "codeModeMaxCalls": "Chamadas de ferramenta por script",
+    "unattendedApprovalWait": "Aguardar aprovação quando ninguém acompanha a execução",
+    "unattendedApprovalHint": "Em uma rotina, um monitoramento, um gatilho ou um agendamento, uma chamada que precisa de aprovação pausa a execução até uma pessoa decidir. Desligado: a chamada é recusada na hora e o agente termina, colocando na resposta o que teria enviado ou salvo. Chats, a API e workflows sempre aguardam.",
     "speechProvider": "Provedor",
     "speechProviderPlaceholder": "Escolha um provedor",
     "speechProviderDetail": "Os provedores do catálogo de fala cuja chave o cofre pode armazenar.",

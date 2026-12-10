@@ -2088,8 +2088,8 @@ class AgentRegistryService:
 
         It starts as the organization's own AgenticOS agent does: its
         instructions, which lead with the agent's own `{{agent_name}}`, and
-        whatever of its common capabilities, skills, platform tools, starters and budget
-        the caller left empty. Computer use, browser and coding remain explicit choices
+        whatever of its common capabilities, skills, platform tools, starters, budget
+        and unattended approval the caller left empty. Computer use, browser and coding remain explicit choices
         outside the shipped AgenticOS. The author then edits the first paragraph and
         switches off what this agent should not do. Asked for rather than implied
         by an empty spec: an integration creating a bare agent over the API is
@@ -2122,6 +2122,8 @@ class AgentRegistryService:
             update["starters"] = list(template.starters)
         if spec.budget is None and template.budget_usd is not None:
             update["budget"] = {"monthly_usd": template.budget_usd}
+        if "unattended_approval" not in spec.model_fields_set:
+            update["unattended_approval"] = template.unattended_approval
         return AgentSpec.model_validate({**spec.model_dump(), **update})
 
     async def install_template(
@@ -2176,6 +2178,7 @@ class AgentRegistryService:
                 if template.budget_usd is not None
                 else None
             ),
+            unattended_approval=template.unattended_approval,
             starters=list(template.starters),
         )
         agent = await self.create(ctx, spec, visibility=visibility, slug=slugify(template.name))

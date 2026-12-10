@@ -1835,6 +1835,18 @@ class AgentSpec(BaseModel):
         ),
     )
 
+    unattended_approval: Literal["wait", "continue"] = Field(
+        default="wait",
+        description=(
+            "What a call that needs approval does when nobody is following the run - "
+            "a routine, a watch, a trigger, a schedule, a table cell. `wait` parks the "
+            "run until a person decides, as every agent did before this existed. "
+            "`continue` refuses the call at once and lets the agent carry on, putting "
+            "what the call would have sent or saved in its answer. Chats, channels, "
+            "the API and workflow steps always wait."
+        ),
+    )
+
     budget: BudgetSpec | None = None
 
     notifications: NotificationSpec = Field(

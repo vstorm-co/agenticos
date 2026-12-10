@@ -872,6 +872,9 @@ class TestPrepare:
             # Whose binding each server is, for an MCP Apps page's later calls (#3450).
             "agent_id": agent.id,
             "allow_mcp_apps": surface == RunSurface.WEB and resumed != "voice",
+            # A waivable tool's `never` stands only with a person who wrote to it
+            # and alone reads the answer: not an API key, not a publisher stand-in.
+            "with_the_person": surface is not RunSurface.API and linked,
         }
         # Alongside what the surface brought, not instead of it: the WebSocket
         # chat still attaches its own, and dropping either half would leave an

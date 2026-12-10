@@ -1,5 +1,5 @@
 ---
-source_sha: "d6c4deaea849"
+source_sha: "2512ab1a5e5a"
 ---
 
 # Governance { #governance }
@@ -1694,6 +1694,19 @@ trabajo desatendido, elige expresamente qué acciones pueden ejecutarse sin preg
 Las aprobaciones obligatorias y las políticas más estrictas de la organización siguen
 vigentes. Las herramientas ejecutadas por el provider necesitan un método local para
 pedir aprobación; publicar rechaza una aprobación que no pueda aplicarse.
+
+**Cuando nadie sigue la ejecución.** El campo `unattended_approval` de la spec decide
+qué hace una llamada que requiere aprobación en una rutina, un watch, un disparador de
+eventos, una programación o una celda de tabla. `wait` detiene la ejecución hasta que
+una persona decide, como hacía todo agent antes de este ajuste, y es lo que recibe
+una spec sin el campo. `continue` rechaza la llamada al instante y el agent sigue:
+termina el resto y pone en su respuesta lo que la llamada habría enviado o guardado,
+para que la persona lo haga. Ninguna tarjeta espera y nada se repite después. La
+concesión revisada de una rutina sigue ejecutando lo que nombra; una llamada que
+siempre pregunta se rechaza. Los agents creados desde una plantilla o con **Nuevo
+agent**, AgenticOS incluido, empiezan con `continue`; el interruptor **Esperar
+aprobación cuando nadie sigue la ejecución** del Builder lo cambia. Los chats, los
+canales, la API y los pasos de workflow siempre esperan.
 
 La resolución va de lo más específico a lo menos:
 

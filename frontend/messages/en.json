@@ -1008,6 +1008,8 @@
     "codeMode": "Code mode",
     "codeModeHint": "The agent calls its tools from one short Python script in a sandbox - loops, conditions, many calls at once - instead of one model turn per call. Worth it for working through records or fanning out over an MCP server. Tools that need approval stay ordinary calls.",
     "codeModeMaxCalls": "Tool calls per script",
+    "unattendedApprovalWait": "Wait for approval when nobody is following",
+    "unattendedApprovalHint": "In a routine, a watch, a trigger or a schedule, a call that needs approval parks the run until a person decides. Off: the call is refused at once and the agent finishes, putting what it would have sent or saved in its answer. Chats, the API and workflows always wait.",
     "speechProvider": "Provider",
     "speechProviderPlaceholder": "Choose a provider",
     "speechProviderDetail": "The providers in the speech catalog whose key the vault can hold.",

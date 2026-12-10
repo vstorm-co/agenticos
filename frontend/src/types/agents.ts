@@ -180,6 +180,9 @@ export interface VoiceSpec {
   voice_note: string | null;
 }
 
+/** `wait` parks an unattended run on approval; `continue` refuses the call and carries on. */
+export type UnattendedApproval = "wait" | "continue";
+
 /** The agent's half of the two budget levels; the organization's cap is the other. */
 /** Mirrors `LoopGuardSpec`: identical calls in a row, and cycle repeats, that count as a loop. */
 export interface LoopGuardSpec {
@@ -504,6 +507,8 @@ export interface AgentSpec {
   reviewers?: RunReviewerSpec[];
   /** Whether tools are called from one sandboxed script; defaulted off server side. */
   code_mode?: CodeModeSpec;
+  /** What a gated call does in a run nobody follows; absent waits, as before #3959. */
+  unattended_approval?: UnattendedApproval;
   budget?: BudgetSpec | null;
   /**
    * Optional here, required on the wire.

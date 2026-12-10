@@ -1582,6 +1582,18 @@ work, deliberately choose which actions may run without approval. Mandatory appr
 and stricter organization policies still apply. Provider-executed tools need a locally
 executed method to support approval; publication refuses an unenforceable gate.
 
+**When nobody is following.** The spec's `unattended_approval` decides what a gated
+call does in a routine, a watch, an event trigger, a schedule or a table cell. `wait`
+parks the run until a person decides, as every agent did before the setting
+existed, and is what a spec without it gets. `continue` refuses the call at once
+and the agent carries on: it finishes the rest and puts what the call would have
+sent or saved in its answer, so the person can do it. No card waits and nothing is
+replayed later. A routine's reviewed grant still runs what it names; a call that
+always asks is refused. Agents made from a template or with **New agent**,
+AgenticOS included, start with `continue`; the Builder's **Wait for approval when
+nobody is following** switch changes it. Chats, channels, the API and workflow
+steps always wait.
+
 Resolution is most-specific-first:
 
 1. the tool's own override, if it has one

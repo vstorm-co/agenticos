@@ -966,6 +966,8 @@
     "codeMode": "Chế độ code",
     "codeModeHint": "Agent gọi các công cụ của nó từ một script Python ngắn trong sandbox - có vòng lặp, điều kiện, nhiều lệnh gọi cùng lúc - thay vì một lượt mô hình cho mỗi lệnh gọi. Đáng dùng khi xử lý hàng loạt bản ghi hoặc mở rộng trên một máy chủ MCP. Các công cụ cần phê duyệt vẫn là lệnh gọi thông thường.",
     "codeModeMaxCalls": "Số lệnh gọi công cụ mỗi script",
+    "unattendedApprovalWait": "Chờ phê duyệt khi không ai theo dõi lượt chạy",
+    "unattendedApprovalHint": "Trong routine, theo dõi, trình kích hoạt hoặc lịch chạy, một lệnh gọi cần phê duyệt sẽ tạm dừng lượt chạy cho đến khi có người quyết định. Tắt: lệnh gọi bị từ chối ngay và agent hoàn tất công việc, đưa nội dung lẽ ra đã gửi hoặc lưu vào câu trả lời. Trò chuyện, API và workflow luôn chờ.",
     "speechProvider": "Provider",
     "speechProviderPlaceholder": "Chọn provider",
     "speechProviderDetail": "Các provider trong danh mục giọng nói mà vault có thể lưu key.",

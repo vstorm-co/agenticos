@@ -11850,6 +11850,8 @@
     "codeMode": "Tryb kodu",
     "codeModeHint": "Agent wywołuje narzędzia z jednego krótkiego skryptu Pythona w sandboksie - pętle, warunki, wiele wywołań naraz - zamiast jednej tury modelu na wywołanie. Opłaca się przy przechodzeniu przez rekordy albo rozsyłaniu zapytań po serwerze MCP. Narzędzia wymagające zatwierdzenia pozostają zwykłymi wywołaniami.",
     "codeModeMaxCalls": "Wywołań narzędzi na skrypt",
+    "unattendedApprovalWait": "Czekaj na zatwierdzenie, gdy nikt nie śledzi przebiegu",
+    "unattendedApprovalHint": "W rutynie, obserwacji, wyzwalaczu lub harmonogramie wywołanie wymagające zatwierdzenia wstrzymuje przebieg, aż osoba zdecyduje. Wyłączone: wywołanie zostaje od razu odrzucone, a agent kończy pracę i umieszcza w odpowiedzi to, co by wysłał lub zapisał. Czaty, API i workflowy zawsze czekają.",
     "speechProvider": "Provider",
     "speechProviderPlaceholder": "Wybierz providera",
     "speechProviderDetail": "Providerzy z katalogu mowy, których klucz może przechowywać vault.",

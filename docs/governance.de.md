@@ -1,5 +1,5 @@
 ---
-source_sha: "d6c4deaea849"
+source_sha: "2512ab1a5e5a"
 ---
 
 # Governance { #governance }
@@ -1783,6 +1783,19 @@ unbeaufsichtigte Arbeit bewusst die Aktionen, die ohne Rückfrage laufen dürfen
 Verbindliche Freigaben und strengere Organisationsregeln gelten weiter. Vom Provider
 ausgeführte Tools brauchen eine lokale Methode für Freigaben; eine nicht durchsetzbare
 Sperre wird beim Veröffentlichen abgelehnt.
+
+**Wenn niemand den Lauf verfolgt.** Das Spec-Feld `unattended_approval` entscheidet,
+was ein freigabepflichtiger Aufruf in einer Routine, einem Watch, einem
+Ereignis-Trigger, einem Zeitplan oder einer Tabellenzelle tut. `wait` hält den Lauf
+an, bis eine Person entscheidet, wie bei jedem Agenten vor dieser Einstellung; eine
+Spec ohne das Feld bekommt es. `continue` lehnt den Aufruf sofort ab, und der Agent
+macht weiter: Er erledigt den Rest und schreibt in seine Antwort, was der Aufruf
+gesendet oder gespeichert hätte, damit die Person es selbst tun kann. Keine Karte
+wartet, und nichts wird später wiederholt. Die geprüfte Freigabe einer Routine führt
+weiterhin aus, was sie nennt; ein Aufruf, der immer fragt, wird abgelehnt. Agenten aus
+einer Vorlage oder über **Neuer Agent**, AgenticOS eingeschlossen, beginnen mit
+`continue`; der Schalter **Auf Freigabe warten, wenn niemand den Lauf verfolgt** im
+Builder ändert es. Chats, Kanäle, die API und Workflow-Schritte warten immer.
 
 Die Auflösung geht vom Spezifischsten aus:
 

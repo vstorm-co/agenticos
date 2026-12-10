@@ -4791,6 +4791,7 @@ class TestWhatANewAgentOpensWith:
         assert written["skill_ids"] == [str(skill_id)]
         assert written["budget"]["monthly_usd"] == starter.budget_usd
         assert written["starters"] == list(starter.starters)
+        assert written["unattended_approval"] == "continue"
 
     @pytest.mark.anyio
     async def test_what_the_author_chose_is_kept(self):
@@ -4820,6 +4821,14 @@ class TestWhatANewAgentOpensWith:
         assert written["starters"] == ["Where is my order?"]
 
     @pytest.mark.anyio
+    async def test_an_author_who_chose_to_wait_keeps_waiting(self):
+        written = await self._created(
+            _spec("Support", unattended_approval="wait"), from_starter=True
+        )
+
+        assert written["unattended_approval"] == "wait"
+
+    @pytest.mark.anyio
     async def test_a_bare_spec_gets_the_prompt_and_nothing_else(self):
         """An integration creating an agent over the API asked for no sandbox,
         no platform tools and no budget - only an empty box is replaced."""
@@ -4829,6 +4838,8 @@ class TestWhatANewAgentOpensWith:
         assert written["capabilities"] == []
         assert written["mcp_servers"] == []
         assert written["budget"] is None
+        # A spec that does not say keeps the behaviour every agent had.
+        assert written["unattended_approval"] == "wait"
 
     @pytest.mark.anyio
     async def test_a_prompt_somebody_wrote_is_left_alone(self):
@@ -5482,6 +5493,7 @@ class TestAgentTemplates:
         template.capabilities = ({"id": "knowledge"}, {"id": "clock"})
         template.skills = ("healthcare/clinical-procedure-lookup",)
         template.mcp, template.attach, template.budget_usd = ("github",), ("collection",), 50.0
+        template.unattended_approval = "continue"
         template.starters, template.avatar = (), None
 
         entry = MagicMock()
@@ -5510,6 +5522,7 @@ class TestAgentTemplates:
         assert spec.model_profile_id is None
         assert spec.skill_ids == [row.id]
         assert spec.budget is not None and spec.budget.monthly_usd == 50.0
+        assert spec.unattended_approval == "continue"
         assert [b.id for b in spec.capabilities] == ["knowledge", "clock"]
         assert result.attach == ["collection"]
         assert result.suggested_mcp == ["github"]
@@ -5538,6 +5551,7 @@ class TestAgentTemplates:
             {"id": "sandbox", "config": {"backend": "service", "include_execute": True}},
         )
         template.skills, template.mcp, template.attach, template.budget_usd = (), (), (), None
+        template.unattended_approval = "continue"
         template.avatar = None
         created = MagicMock()
         created.id, created.slug, created.name = uuid4(), "coder", template.name
@@ -5572,6 +5586,7 @@ class TestAgentTemplates:
         template.capabilities = ({"id": "artifacts"},)
         template.skills = ("artifact-pages",)
         template.mcp, template.attach, template.budget_usd = (), (), None
+        template.unattended_approval = "continue"
         template.starters, template.avatar = (), None
 
         row = MagicMock()
@@ -5609,6 +5624,7 @@ class TestAgentTemplates:
         template.capabilities = ({"id": "artifacts"},)
         template.skills = ("artifact-pages",)
         template.mcp, template.attach, template.budget_usd = (), (), None
+        template.unattended_approval = "continue"
         template.starters, template.avatar = (), None
         row = MagicMock()
         row.id, row.name = uuid4(), "artifact-pages"
@@ -5640,6 +5656,7 @@ class TestAgentTemplates:
         template.description, template.instructions = "d", "You work..."
         template.capabilities, template.skills = (), ()
         template.mcp, template.attach, template.budget_usd = (), (), None
+        template.unattended_approval = "continue"
         template.starters, template.avatar = ("What can you do?",), avatar
         created = MagicMock(draft_spec=_spec().model_dump(mode="json"))
         created.id, created.slug, created.name = uuid4(), "agenticos", template.name
@@ -5671,6 +5688,7 @@ class TestAgentTemplates:
         template.description, template.instructions = "d", "You work..."
         template.capabilities, template.skills = (), ()
         template.mcp, template.attach, template.budget_usd = (), (), None
+        template.unattended_approval = "continue"
         template.starters, template.avatar = (), None
         created = MagicMock(draft_spec=_spec().model_dump(mode="json"))
         created.id, created.slug, created.name = uuid4(), "agenticos", "Acme AI"
@@ -5696,6 +5714,7 @@ class TestAgentTemplates:
         template.description, template.instructions = "d", "You code..."
         template.capabilities, template.skills = (), ()
         template.mcp, template.attach, template.budget_usd = (), (), None
+        template.unattended_approval = "continue"
         template.starters, template.avatar = (), None
         created = MagicMock(draft_spec=_spec().model_dump(mode="json"))
         created.id, created.slug, created.name = uuid4(), "coder", "Coder"
@@ -5745,6 +5764,7 @@ class TestAgentTemplates:
         template.capabilities = ()
         template.skills, template.mcp, template.attach = (), (), ()
         template.budget_usd = None
+        template.unattended_approval = "continue"
         template.starters, template.avatar = (), None
         created = MagicMock(draft_spec=_spec().model_dump(mode="json"))
         created.id, created.slug, created.name = uuid4(), "release-notes-writer", template.name

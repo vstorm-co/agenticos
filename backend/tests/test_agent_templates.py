@@ -242,14 +242,35 @@ class TestWhatAManifestMayCarry:
 
         assert agent_templates.catalog()[0].templates[0].budget_usd is None
 
+    def test_a_template_s_agents_carry_on_unless_it_says_wait(self, tmp_path, monkeypatch):
+        monkeypatch.setattr(agent_templates, "TEMPLATES_ROOT", tmp_path)
+        _write(tmp_path, "legal", "a", "---\nname: A\ndescription: d\n---\n\nYou.\n")
+        _write(
+            tmp_path,
+            "legal",
+            "b",
+            "---\nname: B\ndescription: d\nunattended_approval: wait\n---\n\nYou.\n",
+        )
+
+        templates = {t.key: t for t in agent_templates.catalog()[0].templates}
+
+        assert templates["legal/a"].unattended_approval == "continue"
+        assert templates["legal/b"].unattended_approval == "wait"
+
     @pytest.mark.parametrize(
         "frontmatter",
         [
             "name: X\ndescription: d\ncapabilities: clock",
             "name: X\ndescription: d\ncapabilities:\n  - [nope]",
             "name: X\ndescription: d\nskills: healthcare/one",
+            "name: X\ndescription: d\nunattended_approval: sometimes",
         ],
-        ids=["capabilities-not-a-list", "binding-without-an-id", "skills-not-a-list"],
+        ids=[
+            "capabilities-not-a-list",
+            "binding-without-an-id",
+            "skills-not-a-list",
+            "unattended-approval-unknown",
+        ],
     )
     def test_a_manifest_shaped_wrongly_is_skipped(self, tmp_path, monkeypatch, frontmatter):
         monkeypatch.setattr(agent_templates, "TEMPLATES_ROOT", tmp_path)

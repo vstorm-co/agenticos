@@ -1005,6 +1005,8 @@
     "codeMode": "Codemodus",
     "codeModeHint": "De agent roept zijn tools aan vanuit één kort Python-script in een sandbox - lussen, voorwaarden, veel aanroepen tegelijk - in plaats van één modelbeurt per aanroep. De moeite waard om records door te werken of uit te waaieren over een MCP-server. Tools die goedkeuring nodig hebben, blijven gewone aanroepen.",
     "codeModeMaxCalls": "Toolaanroepen per script",
+    "unattendedApprovalWait": "Wachten op goedkeuring als niemand de run volgt",
+    "unattendedApprovalHint": "In een routine, watch, trigger of planning pauzeert een aanroep die goedkeuring nodig heeft de run tot iemand beslist. Uit: de aanroep wordt meteen geweigerd en de agent maakt het werk af en zet in zijn antwoord wat hij zou hebben verstuurd of opgeslagen. Chats, de API en workflows wachten altijd.",
     "speechProvider": "Provider",
     "speechProviderPlaceholder": "Een provider kiezen",
     "speechProviderDetail": "De providers in de spraakcatalogus waarvan de vault de sleutel kan bewaren.",
