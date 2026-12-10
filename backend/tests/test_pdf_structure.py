@@ -169,6 +169,46 @@ def test_a_heading_with_no_text_and_blocks_other_than_text_are_skipped(
     assert tags.headings == (Heading(2, ((10.0, 20.0, 30.0, 40.0),)),)
 
 
+def test_a_heading_nested_in_a_heading_keeps_its_own_level(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    def text(y: float) -> dict[str, Any]:
+        return {"type": 0, "lines": [{"bbox": (10.0, y, 30.0, y + 10)}]}
+
+    inner = {"type": 2, "std": "H2", "blocks": [{"type": 2, "std": "Span", "blocks": [text(40)]}]}
+    read = {"blocks": [{"type": 2, "std": "H1", "blocks": [text(20), inner]}]}
+
+    tags = page_tags(
+        _page_reading(monkeypatch, read), DocumentTags(has_headings=True), _FLAGS, figures=False
+    )
+
+    assert tags.headings == (
+        Heading(1, ((10.0, 20.0, 30.0, 30.0),)),
+        Heading(2, ((10.0, 40.0, 30.0, 50.0),)),
+    )
+
+
+def test_a_tree_nested_deeper_than_pythons_recursion_is_walked(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    node: dict[str, Any] = {
+        "type": 2,
+        "std": "H3",
+        "blocks": [{"type": 0, "lines": [{"bbox": (1.0, 2.0, 3.0, 4.0)}]}],
+    }
+    for _ in range(5000):
+        node = {"type": 2, "std": "Div", "blocks": [node]}
+
+    tags = page_tags(
+        _page_reading(monkeypatch, {"blocks": [node]}),
+        DocumentTags(has_headings=True),
+        _FLAGS,
+        figures=False,
+    )
+
+    assert tags.headings == (Heading(3, ((1.0, 2.0, 3.0, 4.0),)),)
+
+
 def test_figures_are_found_in_the_pages_xml_by_their_box(monkeypatch: pytest.MonkeyPatch) -> None:
     xml = '<struct idx="0" bbox="0 0 600 800" raw="Document" std="Document">\n'
     xml += _figure("82.5 70.5 529.5 350.25", raw="Bild") + _figure("1e+01 2 3 4") + "</struct>\n"

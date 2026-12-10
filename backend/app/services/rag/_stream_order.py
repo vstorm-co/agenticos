@@ -48,7 +48,7 @@ _TOUCH = 0.25
 _COLUMN = 0.5
 """The share of the narrower box's width two boxes must overlap across to share a column."""
 _MAX_BLOCKS = 1000
-"""Blocks past which a page keeps MuPDF's order: reordering costs the square of them."""
+"""Blocks, or lines of a block, past which MuPDF's order is kept: reordering costs their square."""
 
 
 def _horizontal(line: _Line) -> bool:
@@ -220,29 +220,12 @@ def _paragraphs(blocks: list[_Block]) -> list[_Block]:
     return out
 
 
-def _top_down(block: _Block) -> _Block:
-    """A text block's lines top first, when one sits above the line before it."""
-    lines = block.get("lines", [])
-    if block["type"] != 0 or not all(_horizontal(line) for line in lines):
-        return block
-    if not any(
-        _above(after["bbox"], before["bbox"]) for before, after in itertools.pairwise(lines)
-    ):
-        return block
-    return block | {"lines": sorted(lines, key=lambda line: line["bbox"][1])}
+def _column_order(boxes: Sequence[Sequence[float]]) -> list[int]:
+    """The indexes of `boxes`, each after every box above it in its column, else as given.
 
-
-def _ordered(blocks: list[_Block], *, pieced: bool) -> list[_Block]:
-    """The blocks with each after every block above it in its column, on a page drawn upward.
-
-    A page is drawn upward when a block sits above the one before it twice, and in a
-    quarter of the pairs; one drawn `pieced` (`_rejoined`) needs it only once.
+    Boxes in different columns keep their order, so a column is never interleaved
+    with the one beside it. Costs the square of the boxes.
     """
-    boxes = [block["bbox"] for block in blocks]
-    upward = sum(_above(after, before) for before, after in itertools.pairwise(boxes))
-    enough = upward >= 1 if pieced else upward >= 2 and upward >= _UPWARD * (len(boxes) - 1)
-    if not enough or len(boxes) > _MAX_BLOCKS:
-        return blocks
     waiting = [0] * len(boxes)
     after: list[list[int]] = [[] for _ in boxes]
     for a, first in enumerate(boxes):
@@ -260,7 +243,36 @@ def _ordered(blocks: list[_Block], *, pieced: bool) -> list[_Block]:
             waiting[b] -= 1
             if not waiting[b]:
                 heapq.heappush(ready, b)
-    return [blocks[k] for k in order]
+    return order
+
+
+def _top_down(block: _Block) -> _Block:
+    """A text block's lines top first in each column, when one sits above the line before it.
+
+    MuPDF can put two columns in one block; each keeps its lines together.
+    """
+    lines = block.get("lines", [])
+    if block["type"] != 0 or not all(_horizontal(line) for line in lines):
+        return block
+    if len(lines) > _MAX_BLOCKS or not any(
+        _above(after["bbox"], before["bbox"]) for before, after in itertools.pairwise(lines)
+    ):
+        return block
+    return block | {"lines": [lines[k] for k in _column_order([ln["bbox"] for ln in lines])]}
+
+
+def _ordered(blocks: list[_Block], *, pieced: bool) -> list[_Block]:
+    """The blocks with each after every block above it in its column, on a page drawn upward.
+
+    A page is drawn upward when a block sits above the one before it twice, and in a
+    quarter of the pairs; one drawn `pieced` (`_rejoined`) needs it only once.
+    """
+    boxes = [block["bbox"] for block in blocks]
+    upward = sum(_above(after, before) for before, after in itertools.pairwise(boxes))
+    enough = upward >= 1 if pieced else upward >= 2 and upward >= _UPWARD * (len(boxes) - 1)
+    if not enough or len(boxes) > _MAX_BLOCKS:
+        return blocks
+    return [blocks[k] for k in _column_order(boxes)]
 
 
 def in_reading_order(blocks: list[_Block]) -> list[_Block]:

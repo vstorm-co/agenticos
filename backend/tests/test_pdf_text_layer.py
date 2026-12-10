@@ -456,6 +456,18 @@ class TestNumberedLists:
         )
         assert markdown(raw) == ["1. Open the boathouse\n2. Brief the marshals"]
 
+    def test_a_wrapped_line_stays_in_an_item_whose_number_is_set_apart(self) -> None:
+        # The item's text starts at 90, past its number: a line wrapped under that
+        # text is the item's, as one wrapped under an inline number's text is.
+        raw = block(
+            line("1.", x=75, top=100),
+            line("Open the boathouse at", x=90, top=100),
+            line("seven.", x=90, top=112),
+            line("2.", x=75, top=124),
+            line("Brief the marshals", x=90, top=124),
+        )
+        assert markdown(raw) == ["1. Open the boathouse at\n   seven.\n2. Brief the marshals"]
+
     def test_a_number_set_apart_without_a_neighbour_is_text(self) -> None:
         raw = block(line("4.", x=75, top=100), line("Introduction", x=90, top=100))
         assert markdown(raw) == ["4\\.\nIntroduction"]
@@ -545,6 +557,14 @@ class TestTaggedHeadings:
             headings=[Heading(2, (line_box(first),)), Heading(2, (line_box(second),))]
         )
         assert markdown(block(first, second), marks=marks) == ["## One\n\n## Two"]
+
+    def test_a_heading_hyphenated_over_two_lines_is_still_the_trees(self) -> None:
+        # Joined, the two lines' box is 100 to 125 and its centre, 112.5, lies in
+        # neither of the boxes the tree names; each line's own centre does.
+        first, second = line("Neigh\u2010", top=100), line("bourhood watch", top=115)
+        marks = PageMarks(headings=[Heading(2, (line_box(first), line_box(second)))])
+
+        assert markdown(block(first, second), marks=marks) == ["## Neighbourhood watch"]
 
     def test_an_empty_tree_turns_the_outline_off(self) -> None:
         raw = line("Serves four.")

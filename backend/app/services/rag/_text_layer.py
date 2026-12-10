@@ -299,10 +299,17 @@ class _Line:
     superscripts: list[tuple[int, int, Box]]
     links: list[int | None]
     """Per character, the index of the web link covering it."""
+    drawn: tuple[Box, ...] = ()
+    """The boxes of the lines `_dehyphenated` joined into this one; empty for a line drawn whole."""
 
     @property
     def text(self) -> str:
         return "".join(self.chars)
+
+    @property
+    def parts(self) -> tuple[Box, ...]:
+        """The boxes of the lines it was drawn as, which the structure tree's boxes name."""
+        return self.drawn or (self.box,)
 
     @property
     def height(self) -> float:
@@ -496,6 +503,7 @@ def _dehyphenated(lines: list[_Line | None]) -> list[_Line | None]:
             links=before.links[:cut] + line.links,
             superscripts=[s for s in before.superscripts if s[1] <= cut]
             + [(start + cut, end + cut, box) for start, end, box in line.superscripts],
+            drawn=before.parts + line.parts,
         )
     return joined
 
@@ -636,19 +644,22 @@ def _find_headings(page: _Page, outline: Sequence[OutlineEntry]) -> None:
 def _find_tagged_headings(page: _Page, headings: Sequence[TaggedHeading]) -> None:
     """Mark the lines drawn for each heading the structure tree names, at its level.
 
-    A line is the heading's when its centre lies in one of the heading's line boxes.
-    Consecutive lines of one block are one heading; a heading whose lines fall in
-    two blocks is one heading in each.
+    A line is the heading's when the centre of a line it was drawn as lies in one of
+    the heading's line boxes: a word hyphenated over two lines is one line here, and
+    the tree names the two. Consecutive lines of one block are one heading; a
+    heading whose lines fall in two blocks is one heading in each.
     """
-    size = page.size
+    drawn = sum(len(line.parts) for _, line in page.lines())
     for heading in headings:
-        if not page.afford(size * len(heading.lines)):
+        if not page.afford(drawn * len(heading.lines)):
             continue
         keys = [
             key
             for key, line in page.lines()
             if key not in page.in_heading
-            and any(_holds(box, _centre(line.box), _REACH) for box in heading.lines)
+            and any(
+                _holds(box, _centre(part), _REACH) for box in heading.lines for part in line.parts
+            )
         ]
         runs: list[list[_Key]] = []
         for key in keys:
@@ -1127,7 +1138,10 @@ def _render_block(page: _Page, b: int, dialect: PageDialect) -> str:
         elif (item := _item(page, b, i)) is not None:
             if paragraph:
                 close()
-            left = page.line((b, item.first)).box[0] + (_NESTING if item.marker else 0.0)
+            # A number in the line (`skip`) starts it, so wrapped lines sit past it; a
+            # number set apart leaves `first` at the text, where they align.
+            inline_number = bool(item.marker and item.skip)
+            left = page.line((b, item.first)).box[0] + (_NESTING if inline_number else 0.0)
             end = item.first + 1
             while (
                 end < len(lines)

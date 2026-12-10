@@ -160,27 +160,39 @@ def document_tags(doc: PDFDocument) -> DocumentTags | None:
     return tags
 
 
-def _line_boxes(blocks: list[dict[str, Any]]) -> Iterator[Box]:
-    for block in blocks:
+def _own_lines(blocks: list[dict[str, Any]]) -> Iterator[Box]:
+    """The boxes of the text lines under `blocks`, short of a heading nested in them.
+
+    A nested heading's lines are its own, at its own level.
+    """
+    stack = list(reversed(blocks))
+    while stack:
+        block = stack.pop()
         if block.get("type") == 0:
             for line in block.get("lines", []):
                 x0, y0, x1, y1 = line["bbox"]
                 yield (x0, y0, x1, y1)
-        elif block.get("type") == 2:
-            yield from _line_boxes(block.get("blocks", []))
+        elif block.get("type") == 2 and str(block.get("std") or "") not in HEADING_LEVELS:
+            stack += reversed(block.get("blocks", []))
 
 
-def _walk(blocks: list[dict[str, Any]], headings: list[Heading]) -> None:
-    for block in blocks:
+def _walk(blocks: list[dict[str, Any]]) -> list[Heading]:
+    """The headings among `blocks`, in reading order, a nested one after the one it is in.
+
+    Walked without recursion, as the uploader sets the depth; each element is read
+    once for the heading it is in and once for the walk.
+    """
+    headings: list[Heading] = []
+    stack = list(reversed(blocks))
+    while stack:
+        block = stack.pop()
         if block.get("type") != 2:
             continue
         role = str(block.get("std") or "")
-        if role in HEADING_LEVELS:
-            lines = tuple(_line_boxes(block.get("blocks", [])))
-            if lines:
-                headings.append(Heading(HEADING_LEVELS[role], lines))
-            continue
-        _walk(block.get("blocks", []), headings)
+        if role in HEADING_LEVELS and (lines := tuple(_own_lines(block.get("blocks", [])))):
+            headings.append(Heading(HEADING_LEVELS[role], lines))
+        stack += reversed(block.get("blocks", []))
+    return headings
 
 
 def page_tags(page: PDFPage, tags: DocumentTags, flags: int, *, figures: bool) -> PageTags:
@@ -199,7 +211,7 @@ def page_tags(page: PDFPage, tags: DocumentTags, flags: int, *, figures: bool) -
     boxes: list[Box] = []
     try:
         if tags.has_headings:
-            _walk(page.get_text("dict", flags=flags)["blocks"], headings)
+            headings = _walk(page.get_text("dict", flags=flags)["blocks"])
         if figures and any(alts):
             xml = page.get_textpage(flags=flags | pymupdf.TEXT_PRESERVE_IMAGES).extractXML()
             boxes = [

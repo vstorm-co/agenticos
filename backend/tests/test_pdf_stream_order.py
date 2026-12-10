@@ -176,6 +176,19 @@ class TestLinesUpward:
         raw = block(line("left two", 60, 112), line("right one", 300, 100))
         assert in_reading_order([raw])[0] is raw
 
+    def test_a_column_drawn_upward_keeps_the_column_beside_it_apart(self) -> None:
+        # Two columns in one block, the left one drawn bottom first: it is put top
+        # first, and the right one still follows it whole.
+        raw = block(
+            line("left lower", 60, 112),
+            line("left upper", 60, 100),
+            line("right upper", 300, 100),
+            line("right lower", 300, 112),
+        )
+        assert texts(in_reading_order([raw])) == [
+            "left upper\nleft lower\nright upper\nright lower"
+        ]
+
 
 class TestBlocksUpward:
     def test_paragraphs_drawn_bottom_first_are_read_top_first(self) -> None:
