@@ -402,6 +402,7 @@ class TestOnlyItsOwner:
         assert {f.resource_name for f in mine} == {"My wiki", archived.name}
         usage = await service.usage(member, "mcp_connection", unused.id)
         assert usage.last_used_at == _days_ago(90)
+        assert usage.mcp is None
 
         key = replace(member, api_key_id=uuid.uuid4(), key_scopes=frozenset({Perm.MCP_MANAGE}))
         assert not ids & {f.resource_id for f in (await service.findings(elsewhere)).items}

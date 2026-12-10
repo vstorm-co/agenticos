@@ -439,7 +439,12 @@ class ResourceUsageRead(BaseModel):
     muted: bool = False
     """The caller chose never to be reminded about the resource; nobody else's view changes."""
     cost_30d_usd: Decimal | None
-    """Spent in the last 30 days; null when the caller may not see spending."""
+    """Spent in the last 30 days, an agent's evals left out; null when the caller may not
+    see spending."""
+    eval_cost_30d_usd: Decimal | None = None
+    """What evaluating an agent cost in the last 30 days; null for other resources."""
+    never_used: bool = False
+    """No use was ever recorded, and recording began before the resource existed."""
     fires_30d: int | None = None
     """Runs a routine or watch started in the last 30 days; null for other resources."""
     read_days_60d: int | None = None

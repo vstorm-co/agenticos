@@ -834,6 +834,7 @@ class HousekeepingService:
         last_used_at: datetime | None = None
         last_used_by: UUID | None = None
         unused_since: datetime | None = None
+        never_used = False
         if resource_type == "workflow":
             last_used_at = (
                 await housekeeping_repo.last_workflow_runs(
@@ -852,6 +853,7 @@ class HousekeepingService:
             last_used_at = last_use.last_used_at
             last_used_by = last_use.last_used_by_user_id
             unused_since = last_use.unused_since
+            never_used = last_use.never_used
         keep = next(
             (
                 keep
@@ -886,6 +888,17 @@ class HousekeepingService:
                 resource_id=resource_id,
                 since=now - COST_WINDOW,
             )
+        eval_cost: Decimal | None = None
+        if cost is not None and resource_type == "agent":
+            eval_cost = (
+                await housekeeping_repo.evaluation_spend_since(
+                    self.db,
+                    organization_id=ctx.organization_id,
+                    agent_ids=[resource_id],
+                    since=now - COST_WINDOW,
+                )
+            ).get(resource_id, Decimal(0))
+            cost -= eval_cost
         fires: int | None = None
         read_days: int | None = None
         syncs: int | None = None
@@ -972,6 +985,8 @@ class HousekeepingService:
             ).get((resource_type, resource_id)),
             muted=(resource_type, resource_id) in await self._mutes(ctx),
             cost_30d_usd=cost,
+            eval_cost_30d_usd=eval_cost,
+            never_used=never_used,
             fires_30d=fires,
             read_days_60d=read_days,
             syncs_30d=syncs,
@@ -983,7 +998,9 @@ class HousekeepingService:
             hidden_dependants=hidden,
         )
 
-    async def _mcp_usage(self, ctx: AuthContext, connection_id: UUID) -> McpServerUsage:
+    async def _mcp_usage(self, ctx: AuthContext, connection_id: UUID) -> McpServerUsage | None:
+        """What archiving an organization's server stops; None for a person's own connection,
+        which has no health checks or outage alerts."""
         rows = await housekeeping_repo.resources(
             self.db,
             organization_id=ctx.organization_id,
@@ -991,6 +1008,8 @@ class HousekeepingService:
             ids=[connection_id],
         )
         server = next(row for row in rows if isinstance(row, McpConnection))
+        if server.organization_id is None:
+            return None
         held = (
             await housekeeping_repo.mcp_holders(
                 self.db, organization_id=ctx.organization_id, connection_ids=[connection_id]

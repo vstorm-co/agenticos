@@ -269,6 +269,28 @@ class TestDependants:
 
         assert [(d.resource_type, d.resource_id) for d in usage.dependants] == [("agent", lead.id)]
 
+    async def test_an_agents_usage_keeps_eval_spend_apart_from_real_runs(
+        self, db: AsyncSession, tenant: Tenant
+    ) -> None:
+        agent = await _published(tenant)
+        await _run(db, tenant, agent, days_ago=3, cost="0.50")
+        await _run(db, tenant, agent, days_ago=5, surface=RunSurface.EVAL, cost="1.25")
+
+        usage = await HousekeepingService(db).usage(tenant.owner, "agent", agent.id)
+
+        assert usage.cost_30d_usd == Decimal("0.5")
+        assert usage.eval_cost_30d_usd == Decimal("1.25")
+
+    async def test_an_agent_made_after_uses_were_recorded_and_never_run_says_so(
+        self, db: AsyncSession, tenant: Tenant
+    ) -> None:
+        fresh = await _published(tenant, created_days=20)
+        old = await _published(tenant, created_days=2000)
+
+        service = HousekeepingService(db)
+        assert (await service.usage(tenant.owner, "agent", fresh.id)).never_used is True
+        assert (await service.usage(tenant.owner, "agent", old.id)).never_used is False
+
     async def test_a_workflow_the_caller_may_not_view_is_counted_never_named(
         self, db: AsyncSession, tenant: Tenant
     ) -> None:

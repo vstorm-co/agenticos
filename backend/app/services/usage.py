@@ -53,11 +53,14 @@ class LastUse:
         unused_since: What "unused for N days" counts from: the last use, or for a
             resource with none, the later of its creation and the day this
             deployment started recording uses.
+        never_used: No use was recorded, and recording began before the resource
+            existed, so it was never used at all.
     """
 
     last_used_at: datetime | None
     last_used_by_user_id: UUID | None
     unused_since: datetime
+    never_used: bool = False
 
 
 @dataclass(frozen=True)
@@ -154,7 +157,10 @@ class UsageService:
                 tracked = started
             baseline = created_at if tracked is None else max(created_at, tracked)
             uses[resource_id] = LastUse(
-                last_used_at=None, last_used_by_user_id=None, unused_since=baseline
+                last_used_at=None,
+                last_used_by_user_id=None,
+                unused_since=baseline,
+                never_used=tracked is not None and tracked <= created_at,
             )
         return uses
 
