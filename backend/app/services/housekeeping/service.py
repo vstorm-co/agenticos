@@ -390,6 +390,59 @@ class HousekeepingService:
                 closed += 1
         return closed
 
+    async def freed(self, organization_id: UUID, *, resources: Sequence[tuple[str, UUID]]) -> int:
+        """Offer resources an agent just stopped binding for deletion at once, and return how many.
+
+        A skill or MCP connection archived long ago is not offered while a live agent
+        binds it; the publish that drops the binding calls this so the suggestion does
+        not wait for the nightly pass. Only the archived rule runs, and only for
+        `resources`; one already offered, kept or still bound elsewhere is left alone.
+        """
+        if not resources:
+            return 0
+        organization = await organization_repo.get_by_id(self.db, organization_id)
+        if organization is None:
+            return 0
+        settings = resolve_settings(organization.housekeeping_settings)
+        if not settings.enabled:
+            return 0
+        await hold_subject(self.db, LockScope.HOUSEKEEPING_PER_ORGANIZATION, organization_id)
+        at = datetime.now(UTC)
+        evidence_as_of = await UsageService(self.db).as_of() or at
+        open_now = await housekeeping_repo.open_findings(self.db, organization_id=organization_id)
+        offered = {
+            (finding.resource_type, finding.resource_id, finding.rule) for finding in open_now
+        }
+        asked = set(resources)
+        wanted = await self._wanted(
+            RuleInput(db=self.db, organization_id=organization_id, settings=settings, now=at),
+            [RULES_BY_KEY[ArchivedLong.key]],
+            flagged_elsewhere={
+                (finding.resource_type, finding.resource_id) for finding in open_now
+            },
+        )
+        opened = 0
+        for (resource_type, resource_id, rule_key), candidate in wanted.items():
+            if (resource_type, resource_id) not in asked or (
+                (resource_type, resource_id, rule_key) in offered
+            ):
+                continue
+            await housekeeping_repo.add_finding(
+                self.db,
+                organization_id=organization_id,
+                resource_type=resource_type,
+                resource_id=resource_id,
+                rule=rule_key,
+                reason_key=candidate.reason_key,
+                params=candidate.params,
+                estimated_monthly_usd=candidate.estimated_monthly_usd,
+                owner_user_id=candidate.owner_user_id,
+                evidence_as_of=evidence_as_of,
+                now=at,
+            )
+            opened += 1
+        return opened
+
     async def _wanted(
         self,
         rule_input: RuleInput,

@@ -280,6 +280,38 @@ class TestSkillUnused:
         assert await _finding(db, recent.id, "archived_long") is None
         assert await _finding(db, bound.id, "archived_long") is None
 
+    async def test_a_skill_an_agent_stops_binding_is_offered_for_deletion_at_once(
+        self, db: AsyncSession, tenant: Tenant
+    ) -> None:
+        freed = await _skill(db, tenant, archived_days=200)
+        still_bound = await _skill(db, tenant, archived_days=200)
+        agent = await tenant.agent(created_days=0)
+        await _binding(db, agent, freed)
+        await _binding(db, await tenant.agent(created_days=0), still_bound)
+        service = HousekeepingService(db)
+        await service.compute(tenant.org.id, now=NOW)
+        assert await _finding(db, freed.id, "archived_long") is None
+
+        agent.draft_spec = _spec()
+        await db.flush()
+        resources = [("skill", freed.id), ("skill", still_bound.id)]
+
+        assert await service.freed(tenant.org.id, resources=resources) == 1
+        assert await _finding(db, freed.id, "archived_long") is not None
+        assert await _finding(db, still_bound.id, "archived_long") is None
+        assert await service.freed(tenant.org.id, resources=resources) == 0
+
+    async def test_nothing_is_offered_when_freed_while_housekeeping_is_off(
+        self, db: AsyncSession, tenant: Tenant
+    ) -> None:
+        freed = await _skill(db, tenant, archived_days=200)
+        service = HousekeepingService(db)
+        await service.update_settings(tenant.owner, HousekeepingSettingsUpdate(enabled=False))
+
+        assert await service.freed(tenant.org.id, resources=[("skill", freed.id)]) == 0
+        assert await service.freed(tenant.org.id, resources=[]) == 0
+        assert await _finding(db, freed.id, "archived_long") is None
+
     async def test_a_restored_skill_is_no_longer_offered_for_deletion(
         self, db: AsyncSession, tenant: Tenant
     ) -> None:
