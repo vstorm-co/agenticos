@@ -17,6 +17,7 @@ from app.services.rag.documents import (
     _with_alt_text,
     _with_links,
     picture_link,
+    picture_links,
 )
 from app.services.rag.models import DocumentImage
 
@@ -108,3 +109,20 @@ def test_a_link_is_a_pictures_when_half_of_it_lies_on_the_picture(
     area: tuple[float, float, float, float], uri: str, found: str | None
 ) -> None:
     assert picture_link((0.0, 0.0, 100.0, 100.0), [(area, uri)]) == found
+
+
+def test_pictures_are_linked_only_within_the_pages_bound(monkeypatch: pytest.MonkeyPatch) -> None:
+    # Every picture is held against every link: a file of many of each would make
+    # the page's work their product, so past the bound no picture gets a link.
+    from app.services.rag import _text_layer
+
+    link = ((0.0, 0.0, 100.0, 100.0), "https://example.org/a")
+    pictures = [(0.0, 0.0, 100.0, 100.0), None, (0.0, 0.0, 100.0, 100.0)]
+    monkeypatch.setattr(_text_layer, "PAGE_WORK", 4)
+
+    assert picture_links(pictures, [link, link]) == [
+        "https://example.org/a",
+        None,
+        "https://example.org/a",
+    ]
+    assert picture_links(pictures, [link, link, link]) == [None, None, None]

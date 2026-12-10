@@ -1,5 +1,5 @@
 ---
-source_sha: "8818d880f330"
+source_sha: "069e4d307532"
 ---
 
 # Dateiverarbeitung { #file-processing }
@@ -2802,7 +2802,8 @@ Ein Bild kann zwei Dinge tragen, die sein Dokument über es sagt. Ein darüber
 gezeichneter **Link**, mit mindestens der Hälfte seiner Fläche auf dem Bild, so wie
 eine Webseite ein Vorschaubild mit der Datei in voller Größe verlinkt, wird nach
 der [Link-Regel](#links-in-indexed-text) als `link="https://…"` in das Tag
-geschrieben.
+geschrieben. Eine Seite, deren Bilder und Links mehr als eine Million Vergleiche
+brauchten, gibt keinem Bild einen Link.
 
 Der **Alternativtext** eines getaggten PDFs für eine Abbildung (`/Alt`, höchstens
 500 Zeichen) geht mit dem Bild als Beschreibung des Autors an das Modell, die

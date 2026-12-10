@@ -1,5 +1,5 @@
 ---
-source_sha: "8818d880f330"
+source_sha: "069e4d307532"
 ---
 
 # Przetwarzanie plików { #file-processing }
@@ -2623,7 +2623,9 @@ nazwę tego ustawienia; zobacz [Konfigurację](configuration.md).
 Obraz może nieść dwie rzeczy, które mówi o nim jego dokument. **Link** narysowany
 na nim, z co najmniej połową obszaru linku na obrazie, tak jak strona internetowa
 łączy miniaturę z plikiem w pełnym rozmiarze, jest zapisywany w znaczniku jako
-`link="https://…"` według [reguły linków](#links-in-indexed-text).
+`link="https://…"` według [reguły linków](#links-in-indexed-text). Strona,
+której obrazy i linki wymagałyby ponad miliona porównań, nie daje linku żadnemu
+obrazowi.
 
 **Tekst alternatywny** otagowanego PDF dla figury (`/Alt`, najwyżej 500 znaków)
 trafia do modelu razem z obrazem jako opis autora, który może być błędny; opisem

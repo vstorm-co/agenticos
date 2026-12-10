@@ -1288,11 +1288,25 @@ def _with_alt_text(images: Sequence[DocumentImage], structure: _structure.PageTa
 
 
 def _with_links(images: Sequence[DocumentImage], links: Sequence[_text_layer.WebLink]) -> None:
-    """Give each picture the web link drawn over it (`picture_link`)."""
+    """Give each picture the web link drawn over it (`picture_links`)."""
     areas = [(link.source, link.uri) for link in links]
-    for image in images:
-        if image.bbox is not None:
-            image.link = picture_link(image.bbox, areas)
+    for image, link in zip(images, picture_links([i.bbox for i in images], areas), strict=True):
+        image.link = link
+
+
+def picture_links(
+    pictures: Sequence[_Box | None], links: Sequence[tuple[_Box, str]]
+) -> list[str | None]:
+    """Each placed picture's link (`picture_link`), within the page's bound.
+
+    Each picture is held against every link, so a page whose pictures and links
+    would cost more than `PAGE_WORK` comparisons - a file of a thousand pictures
+    under two hundred thousand links - gives none of them a link, as the page's
+    marks give up past the same bound.
+    """
+    if sum(box is not None for box in pictures) * len(links) > _text_layer.PAGE_WORK:
+        return [None] * len(pictures)
+    return [None if box is None else picture_link(box, links) for box in pictures]
 
 
 def picture_link(picture: _Box, links: Sequence[tuple[_Box, str]]) -> str | None:
@@ -2641,7 +2655,7 @@ def _describe_by_tags(
     the same way across first or down first. Four pictures in two columns may be
     tagged row by row or column by column, and the wrong guess would hand two of
     them each other's description, so a page like that gets no alt text from the
-    tree. Links as `picture_link` says.
+    tree. Links as `picture_links` says.
     """
     alts = figure_alts(page)
     across = sorted(range(len(on_page)), key=lambda k: (on_page[k].bbox.y, on_page[k].bbox.x))
@@ -2656,10 +2670,10 @@ def _describe_by_tags(
         for annotation in page.annotations or []
         if annotation.subtype == "link" and (rect := annotation.rect) is not None and annotation.uri
     ]
-    for extracted, image in zip(kept, images, strict=True):
+    boxes = [(b.x, b.y, b.x + b.width, b.y + b.height) for b in (e.bbox for e in kept)]
+    for extracted, image, link in zip(kept, images, picture_links(boxes, links), strict=True):
         image.alt_text = alt_of.get(id(extracted))
-        box = extracted.bbox
-        image.link = picture_link((box.x, box.y, box.x + box.width, box.y + box.height), links)
+        image.link = link
 
 
 def _liteparse_image(extracted: Any) -> DocumentImage:

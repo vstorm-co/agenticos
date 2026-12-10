@@ -1,5 +1,5 @@
 ---
-source_sha: "8818d880f330"
+source_sha: "069e4d307532"
 ---
 
 # Procesamiento de archivos { #file-processing }
@@ -2696,6 +2696,8 @@ Una imagen puede llevar dos cosas que su documento dice de ella. Un **enlace**
 dibujado encima, con al menos la mitad de su área sobre la imagen, como una página
 web enlaza una miniatura con el archivo a tamaño completo, se escribe en la
 etiqueta como `link="https://…"` según la [regla de enlaces](#links-in-indexed-text).
+Una página cuyas imágenes y enlaces necesitarían más de un millón de
+comparaciones no da enlace a ninguna imagen.
 
 El **texto alternativo** de un PDF etiquetado para una figura (`/Alt`, 500
 caracteres como mucho) va al modelo con la imagen como la descripción del autor,
