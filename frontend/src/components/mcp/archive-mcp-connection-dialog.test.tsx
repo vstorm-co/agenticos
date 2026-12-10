@@ -56,6 +56,7 @@ it("names the agents, says what pauses, and archives", async () => {
   expect(screen.getByText("and 1 agent you cannot see")).toBeVisible();
   expect(screen.getByText(/1 routine registered its webhook/)).toBeVisible();
   expect(screen.getByText("2 watches read it and pause until it is restored.")).toBeVisible();
+  expect(screen.getByText(/Restore it from Integrations → Archived\.$/)).toBeVisible();
   expect(
     screen.getByText(
       "3 published workflows call it. Their MCP call steps fail until it is restored.",

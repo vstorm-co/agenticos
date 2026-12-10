@@ -34,6 +34,7 @@ it("names the live agents that bind the base, counts the rest, and archives", as
   render(<ArchiveKBDialog kb={{ id: "kb1", name: "Handbook" }} open onOpenChange={onOpenChange} />);
 
   expect(screen.getByRole("link", { name: "Support" })).toHaveAttribute("href", "/agents/a1");
+  expect(screen.getByText(/Restore it from Knowledge → Archived\.$/)).toBeVisible();
   expect(screen.getByText("and 2 agents you cannot see")).toBeVisible();
   await userEvent.click(screen.getByRole("button", { name: "Archive" }));
 
