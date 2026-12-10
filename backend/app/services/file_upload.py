@@ -1109,7 +1109,9 @@ class FileUploadService(DocumentText):
         await get_file_storage().delete(chat_file.storage_path)
         await chat_file_repo.delete(self.db, db_file=chat_file)
 
-    async def get_readable_file(self, file_id: Any, *, user_id: UUID) -> ChatFile:
+    async def get_readable_file(
+        self, file_id: Any, *, user_id: UUID, key_organization_id: UUID | None = None
+    ) -> ChatFile:
         """A file this person may open: their own upload, or one attached to a chat they read.
 
         An attachment is part of the conversation it was sent in, so whoever may
@@ -1120,13 +1122,17 @@ class FileUploadService(DocumentText):
 
         Asked in the conversation's own organization rather than an active one:
         an `<img>` sends no organization header, and the reader's membership
-        there is what their access to its chats is decided by anyway.
+        there is what their access to its chats is decided by anyway. An API key
+        is the exception, `key_organization_id`: it was issued in one organization
+        and opens nothing of its issuer's other ones (Codex on #3991).
 
         Raises:
             NotFoundError: If there is no such file, or it is not theirs to open.
         """
         chat_file = await chat_file_repo.get_by_id(self.db, file_id)
         if chat_file is None:
+            raise NotFoundError(message="File not found")
+        if key_organization_id is not None and chat_file.organization_id != key_organization_id:
             raise NotFoundError(message="File not found")
         if str(chat_file.user_id) == str(user_id):
             return chat_file

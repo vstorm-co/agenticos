@@ -167,3 +167,27 @@ class TestTheFormatsAChatTakes:
         assert row.file_type == BINARY_FILE_TYPE
         assert row.parsed_content is None
         begin.assert_not_awaited()
+
+
+class TestWhoReadsAFileBack:
+    @pytest.mark.security
+    async def test_a_key_finds_only_files_of_its_own_organization(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """Its issuer may open the file elsewhere; the key may not (Codex on #3991)."""
+        owner = uuid.uuid4()
+        chat_file = SimpleNamespace(id=uuid.uuid4(), user_id=owner, organization_id=ORG)
+        monkeypatch.setattr(
+            upload_module.chat_file_repo, "get_by_id", AsyncMock(return_value=chat_file)
+        )
+        service = FileUploadService(MagicMock())
+
+        assert await service.get_readable_file(chat_file.id, user_id=owner) is chat_file
+        assert (
+            await service.get_readable_file(chat_file.id, user_id=owner, key_organization_id=ORG)
+            is chat_file
+        )
+        with pytest.raises(upload_module.NotFoundError):
+            await service.get_readable_file(
+                chat_file.id, user_id=owner, key_organization_id=uuid.uuid4()
+            )

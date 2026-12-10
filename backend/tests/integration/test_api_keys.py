@@ -651,6 +651,24 @@ class TestAdministration:
         assert unpolled.status_code == 403
 
     @pytest.mark.security
+    async def test_a_key_reads_no_file_of_its_issuer_s_other_organization(
+        self, db: AsyncSession, client: Client
+    ) -> None:
+        """Codex on #3991: the issuer may open it, but the key was issued elsewhere."""
+        owner = await _person(db)
+        home = await _issue(db, await _organization(db, owner), owner, Perm.AGENTS_RUN)
+        elsewhere = await _issue(db, await _organization(db, owner), owner, Perm.AGENTS_RUN)
+        upload = {"file": ("notes.txt", b"hello", "text/plain")}
+
+        async with client() as http:
+            sent = await http.post(_url("/files/upload"), headers=_bearer(elsewhere), files=upload)
+            file_id = sent.json()["id"]
+            own = await http.get(_url(f"/files/{file_id}/info"), headers=_bearer(elsewhere))
+            other = await http.get(_url(f"/files/{file_id}/info"), headers=_bearer(home))
+
+        assert (own.status_code, other.status_code) == (200, 404)
+
+    @pytest.mark.security
     async def test_a_key_changes_roles_only_when_issued_for_roles_manage(
         self, db: AsyncSession, client: Client
     ) -> None:

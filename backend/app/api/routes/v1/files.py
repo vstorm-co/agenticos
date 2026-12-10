@@ -99,13 +99,19 @@ async def get_file_info(
     file_id: UUID,
     file_upload_svc: FileUploadSvc,
     current_user: CurrentUser,
+    ctx: Auth,
 ) -> Any:
     """Get file metadata, under the same rule as the file itself.
 
-    With an API key, needs `agents:run`, as the upload does.
+    With an API key, needs `agents:run`, as the upload does, and finds only files of
+    the key's own organization.
     """
     try:
-        chat_file = await file_upload_svc.get_readable_file(file_id, user_id=current_user.id)
+        chat_file = await file_upload_svc.get_readable_file(
+            file_id,
+            user_id=current_user.id,
+            key_organization_id=ctx.organization_id if ctx.api_key_id is not None else None,
+        )
     except NotFoundError:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND, detail="File not found"
