@@ -223,6 +223,12 @@ describe("the review menu", () => {
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     await userEvent.click(screen.getByRole("button", { name: "Pauses Dec 8" }));
     await userEvent.keyboard("{Escape}");
+    await userEvent.click(screen.getByRole("button", { name: "Review" }));
+    await userEvent.click(screen.getByRole("menuitem", { name: "Keep it…" }));
+    const overlay = (await screen.findByRole("dialog")).previousElementSibling as HTMLElement;
+    expect(overlay.className).toContain("bg-black/40");
+    await userEvent.click(overlay);
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
 
     expect(opened).not.toHaveBeenCalled();
   });

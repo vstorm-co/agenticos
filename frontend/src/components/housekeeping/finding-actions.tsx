@@ -20,7 +20,7 @@ import { useHousekeepingDecisions } from "@/hooks/use-housekeeping-findings";
 import { getErrorMessage } from "@/lib/api-error";
 import type { HousekeepingFinding, PlannedPause, SnoozeDuration } from "@/lib/housekeeping-api";
 import { FindingDetail } from "./finding-badge";
-import { ReviewButton, stayInReview } from "./housekeeping-notice";
+import { ReviewButton, ReviewScope } from "./housekeeping-notice";
 import { KeepDialog } from "./keep-dialog";
 import { announced, PlannedActionLabel } from "./planned-pause";
 
@@ -86,12 +86,12 @@ export function FindingActions({ finding, actions, plannedPause }: FindingAction
   }
 
   return (
-    <>
+    <ReviewScope>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <ReviewButton>{t("review")}</ReviewButton>
         </DropdownMenuTrigger>
-        <DropdownMenuContent align="start" {...stayInReview}>
+        <DropdownMenuContent align="start">
           <DropdownMenuLabel>
             <FindingDetail finding={finding} />
           </DropdownMenuLabel>
@@ -141,6 +141,6 @@ export function FindingActions({ finding, actions, plannedPause }: FindingAction
           onClose={() => setKeeping(false)}
         />
       )}
-    </>
+    </ReviewScope>
   );
 }

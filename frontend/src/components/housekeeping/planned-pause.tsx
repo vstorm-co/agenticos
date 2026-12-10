@@ -20,7 +20,7 @@ import type {
   PlannedPause,
 } from "@/lib/housekeeping-api";
 import { cn } from "@/lib/utils";
-import { stayInReview } from "./housekeeping-notice";
+import { ReviewScope } from "./housekeeping-notice";
 import { KeepDialog } from "./keep-dialog";
 
 function useDay(options: Intl.DateTimeFormatOptions = { dateStyle: "medium" }) {
@@ -92,20 +92,19 @@ export function PlannedActionMenu({
   const day = useDay(SHORT_DAY);
   const [keeping, setKeeping] = useState(false);
   return (
-    <>
+    <ReviewScope>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <button
             type="button"
             className={cn(badgeVariants({ variant: "warning" }), "gap-1")}
             data-testid="planned-pause"
-            {...stayInReview}
           >
             <CalendarClock aria-hidden className="h-3 w-3" />
             {t(COPY[pause.kind ?? "pause"].badge, { date: day(pause.due_at) })}
           </button>
         </DropdownMenuTrigger>
-        <DropdownMenuContent align="start" {...stayInReview}>
+        <DropdownMenuContent align="start">
           <PlannedActionLabel planned={pause} />
           <DropdownMenuSeparator />
           <DropdownMenuItem onSelect={() => setKeeping(true)}>
@@ -122,7 +121,7 @@ export function PlannedActionMenu({
           onClose={() => setKeeping(false)}
         />
       )}
-    </>
+    </ReviewScope>
   );
 }
 

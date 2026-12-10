@@ -13,11 +13,6 @@ import { Button } from "@/components/ui";
 import { cn } from "@/lib/utils";
 
 /**
- * The Review button of every housekeeping surface: a banner, a panel, a card
- * footer, a notice, the dashboard card. It forwards its ref so a menu can open
- * from it.
- */
-/**
  * Keeps a click or key press on a review control to that control. A Review menu and
  * its dialogs render in portals, but React still bubbles their events through the
  * row that holds them, and a row that opens on click would open as well.
@@ -27,6 +22,24 @@ export const stayInReview = {
   onKeyDown: (event: SyntheticEvent) => event.stopPropagation(),
 };
 
+/**
+ * Holds a review menu with everything it opens - trigger, menu, dialog and the
+ * dialog's overlay, whose click is how a dialog is dismissed - inside one boundary
+ * that stops their events, so none of them reaches the row.
+ */
+export function ReviewScope({ children }: { children: ReactNode }) {
+  return (
+    <span className="contents" {...stayInReview}>
+      {children}
+    </span>
+  );
+}
+
+/**
+ * The Review button of every housekeeping surface: a banner, a panel, a card
+ * footer, a notice, the dashboard card. It forwards its ref so a menu can open
+ * from it.
+ */
 export const ReviewButton = forwardRef<
   HTMLButtonElement,
   Omit<ComponentProps<typeof Button>, "variant" | "size">

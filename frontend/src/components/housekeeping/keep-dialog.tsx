@@ -23,7 +23,6 @@ import {
 import { useHousekeepingDecisions } from "@/hooks/use-housekeeping-findings";
 import { getErrorMessage } from "@/lib/api-error";
 import type { HousekeepingResourceType, KeepDuration, KeepReason } from "@/lib/housekeeping-api";
-import { stayInReview } from "./housekeeping-notice";
 
 const REASONS: KeepReason[] = ["seasonal", "used_outside_platform", "other"];
 const DURATIONS: KeepDuration[] = ["3m", "6m", "never"];
@@ -80,7 +79,7 @@ export function KeepDialog({
 
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
-      <DialogContent {...stayInReview}>
+      <DialogContent>
         <DialogHeader>
           <DialogTitle>{t("title")}</DialogTitle>
           <DialogDescription>
