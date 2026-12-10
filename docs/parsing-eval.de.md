@@ -1,7 +1,7 @@
 ---
 title: Parsing-Benchmark
 description: 126 PDFs, von schlichtem Fließtext bis zu Scans, kaputten Dateien und feindseligen Zeichnungen, von PyMuPDF und LiteParse gelesen und nach Wörtern, Reihenfolge, Überschriften, Listen und Tabellen bewertet, mit einer Baseline, an der CI jede Änderung misst.
-source_sha: "a4e6b1b9ef18"
+source_sha: "00caec9b4956"
 ---
 
 # Parsing-Benchmark { #parsing-benchmark }
@@ -101,7 +101,7 @@ nie für oder gegen einen Parser zählt.
 | `order` | Eins minus der Editierdistanz zwischen den beiden Wortfolgen, ohne die überzähligen Wörter des Parsens |
 | `heading_f1`, `heading_level` | Die Wörter der Überschriftenzeilen und der Anteil, der auf der richtigen Ebene gefunden wurde |
 | `list_f1`, `list_depth` | Die Wörter der Listenelemente und der Anteil, der in der richtigen Tiefe gefunden wurde |
-| `table_cell_f1`, `table_rows` | Die Wörter der Zellen und der Anteil der Zeilen, die als eine Zeile mit den richtigen Zellen in Reihenfolge gelesen wurden |
+| `table_cell_f1`, `table_rows` | Die Wörter der Zellen und der Anteil der Zeilen, die als eine Zeile mit den richtigen Zellen in ihren Spalten gelesen wurden, eine leere Zelle an ihrem Platz |
 | `picture_error` | Wie viele Bilder mehr oder weniger an das Beschreibungsmodell gingen |
 
 ## Ausführen { #running-it }

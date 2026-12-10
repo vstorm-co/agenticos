@@ -150,6 +150,21 @@ class TestMeasures:
         assert scoring.table_rows([truth], repeated) == 1.0
         assert scoring.table_rows([truth], [[["region", "q1", "q2"]]]) == 0.5
 
+    def test_an_empty_cell_keeps_its_column(self) -> None:
+        # Anna's ticks under Tue and Thu, not Mon and Wed: the same words, the wrong days.
+        table = spec.table(("Name", "Mon", "Tue", "Wed", "Thu"), ("Anna", "yes", "", "yes", ""))
+        truth = spec.TableTruth(spec.grid(table), spec.grid(table, filled=True))
+        header = ["name", "mon", "tue", "wed", "thu"]
+        right = [[header, ["anna", "yes", "", "yes", ""]]]
+        shifted = [[header, ["anna", "", "yes", "", "yes"]]]
+        assert scoring.table_rows([truth], right) == 1.0
+        assert scoring.table_rows([truth], shifted) == 0.5
+
+    def test_a_repeated_cell_counts_only_where_a_merge_covers_it(self) -> None:
+        table = spec.table(("A", "B", "C"), ("x", "", "y"))
+        truth = spec.TableTruth(spec.grid(table), spec.grid(table, filled=True))
+        assert scoring.table_rows([truth], [[["a", "b", "c"], ["x", "x", "y"]]]) == 0.5
+
     def test_levels_are_judged_only_among_the_entries_found(self) -> None:
         expected = [(1, "a"), (2, "b"), (2, "c")]
         assert scoring.levels(expected, [(1, "a"), (1, "b")]) == 0.5

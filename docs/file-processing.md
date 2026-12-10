@@ -803,7 +803,7 @@ guessed from how the text looks:
 
 | Setting | Default | Notes |
 |---------|---------|-------|
-| `liteparse_output_format` | `markdown` | Reconstructs headings, tables and lists — what the `markdown` chunking strategy splits on. A table cell written on several lines keeps them, joined with `<br>`, when its lines hold exactly the cell's text; a borderless cell whose box misses a wrapped line keeps LiteParse's single line. `text` keeps the spatial grid. |
+| `liteparse_output_format` | `markdown` | Reconstructs headings, tables and lists — what the `markdown` chunking strategy splits on. A table cell written on several lines keeps them, joined with `<br>`, when its lines hold exactly the cell's text; a borderless cell whose box misses a wrapped line keeps LiteParse's single line. A borderless table's column of nothing goes, and a header LiteParse set in a column apart from its values joins them again; a header naming both columns keeps them apart. `text` keeps the spatial grid. |
 | `liteparse_remove_headers_footers` | `true` | Drops running headers and footers by the same rule. LiteParse's own removal is never used: it also drops body lines near the top of a page. `false` keeps every line. |
 | `auto_ocr` | `true` | Runs LiteParse's cheap text-layer check per document and OCRs only what needs it. OCR dominates the cost of a parse. |
 | `ocr_language` | `eng` | Tesseract codes — three letters, `+`-joined for several (`eng+pol`). A language with no pack installed reads nothing; add `tesseract-ocr-<lang>` to the Dockerfile. The packs are read where `TESSDATA_PREFIX` points, else from apt's or Homebrew's folder; LiteParse never downloads one, so OCR works without internet access. |

@@ -1,5 +1,5 @@
 ---
-source_sha: "2d07ede6a4a9"
+source_sha: "8818d880f330"
 ---
 
 # Dateiverarbeitung { #file-processing }
@@ -901,7 +901,7 @@ Aussehen des Texts geratene Struktur:
 
 | Einstellung | Vorgabe | Anmerkungen |
 |---------|---------|-------|
-| `liteparse_output_format` | `markdown` | Rekonstruiert Überschriften, Tabellen und Listen — genau das, woran die Chunking-Strategie `markdown` trennt. Eine Tabellenzelle, die auf mehreren Zeilen steht, behält diese, mit `<br>` verbunden, wenn ihre Zeilen genau den Text der Zelle enthalten; eine Zelle ohne Rahmen, deren Box eine umbrochene Zeile verfehlt, behält die eine Zeile von LiteParse. `text` behält das räumliche Raster. |
+| `liteparse_output_format` | `markdown` | Rekonstruiert Überschriften, Tabellen und Listen — genau das, woran die Chunking-Strategie `markdown` trennt. Eine Tabellenzelle, die auf mehreren Zeilen steht, behält diese, mit `<br>` verbunden, wenn ihre Zeilen genau den Text der Zelle enthalten; eine Zelle ohne Rahmen, deren Box eine umbrochene Zeile verfehlt, behält die eine Zeile von LiteParse. Eine leere Spalte einer Tabelle ohne Rahmen entfällt, und eine Überschrift, die LiteParse in eine andere Spalte als ihre Werte gesetzt hat, kommt wieder zu ihnen; eine Überschrift, die beide Spalten benennt, hält sie getrennt. `text` behält das räumliche Raster. |
 | `liteparse_remove_headers_footers` | `true` | Entfernt wiederkehrende Kopf- und Fußzeilen nach derselben Regel. Die eigene Entfernung von LiteParse wird nie genutzt: Sie entfernt auch Textzeilen nahe dem oberen Seitenrand. `false` behält jede Zeile. |
 | `auto_ocr` | `true` | Führt LiteParse' günstige Prüfung der Textebene je Dokument aus und setzt OCR nur dort ein, wo es nötig ist. OCR dominiert die Kosten eines Parsevorgangs. |
 | `ocr_language` | `eng` | Tesseract-Codes — drei Buchstaben, mit `+` verbunden für mehrere (`eng+pol`). Eine Sprache ohne installiertes Paket liest nichts; fügen Sie `tesseract-ocr-<lang>` in das Dockerfile ein. Die Pakete werden dort gelesen, wohin `TESSDATA_PREFIX` zeigt, sonst aus dem Ordner von apt oder Homebrew; LiteParse lädt nie eines herunter, OCR funktioniert also ohne Internetzugang. |

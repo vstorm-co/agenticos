@@ -150,21 +150,25 @@ def order(expected: Sequence[str], found: Sequence[str]) -> float:
     return round(1 - levenshtein(expected, kept) / longer, 4)
 
 
-def _collapse(cells: Iterable[str | None]) -> tuple[str, ...]:
-    """A row's non-empty cells, a run of one text (a cell spanning columns) written once."""
-    out: list[str] = []
-    for cell in cells:
-        if cell and (not out or out[-1] != cell):
-            out.append(cell)
+def _row(cells: Iterable[str | None]) -> tuple[str, ...]:
+    """A row's cells by column, an empty one kept in its place, trailing empties dropped.
+
+    Each cell keeps its column: `anna | yes | | yes |` and `anna | | yes | | yes` are
+    different rows, which a key of the non-empty cells alone would call one.
+    """
+    out = ["" if cell is None else cell for cell in cells]
+    while out and not out[-1]:
+        out.pop()
     return tuple(out)
 
 
 def _row_keys(table: TableTruth) -> list[set[tuple[str, ...]]]:
-    """For each row, the ways a parse may write it: merged cells once or repeated."""
+    """For each row, the ways a parse may write it: a merged cell's text in its first
+    slot only, or repeated in every slot it covers. Only a real merge repeats."""
     return [
         {
-            _collapse(key(c) if c else None for c in written),
-            _collapse(key(c) if c else None for c in filled),
+            _row(key(c) if c else None for c in written),
+            _row(key(c) if c else None for c in filled),
         }
         for written, filled in zip(table.rows, table.filled, strict=True)
     ]
@@ -172,7 +176,7 @@ def _row_keys(table: TableTruth) -> list[set[tuple[str, ...]]]:
 
 def table_rows(tables: Sequence[TableTruth], found: Sequence[list[list[str]]]) -> float:
     """The share of the document's table rows a parse wrote as one row, cells in order."""
-    available = Counter(_collapse(row) for table in found for row in table)
+    available = Counter(_row(row) for table in found for row in table)
     wanted = [ways for table in tables for ways in _row_keys(table)]
     if not wanted:
         return 1.0

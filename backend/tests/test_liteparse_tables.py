@@ -9,7 +9,10 @@ import pymupdf
 import pytest
 from liteparse.types import AnnotationRect, LayoutBlock, LayoutCell, ParsedPage, TextItem
 
-from app.services.rag._liteparse_tables import markdown_with_cell_breaks
+from app.services.rag._liteparse_tables import (
+    markdown_with_cell_breaks,
+    markdown_with_tidy_columns,
+)
 from app.services.rag.documents import LiteParseParser
 
 pytestmark = pytest.mark.anyio
@@ -214,3 +217,64 @@ def test_a_page_without_layout_blocks_is_unchanged() -> None:
     page.blocks = None
 
     assert markdown_with_cell_breaks(page.markdown, page) == "| Park Road, North End |"
+
+
+class TestTidyColumns:
+    """`markdown_with_tidy_columns`: a borderless table's split columns joined back."""
+
+    def test_a_header_set_apart_from_its_values_joins_them_and_empty_columns_go(self) -> None:
+        written = "\n".join(
+            [
+                "Members by region",
+                "",
+                "| Region |  | Boats |  | Members | Fee |  |",
+                "|---|---|---|---|---|---|---|",
+                "| North |  | 12 | 140 |  | €<br>210 |  |",
+                "| South |  | 9 | 96 |  | €<br>180 |  |",
+                "",
+                "After the table.",
+            ]
+        )
+
+        assert markdown_with_tidy_columns(written).split("\n") == [
+            "Members by region",
+            "",
+            "| Region | Boats | Members | Fee |",
+            "|---|---|---|---|",
+            "| North | 12 | 140 | €<br>210 |",
+            "| South | 9 | 96 | €<br>180 |",
+            "",
+            "After the table.",
+        ]
+
+    def test_a_sparse_table_whose_header_names_every_column_is_kept(self) -> None:
+        written = "\n".join(
+            [
+                "| Name | Mon | Tue | Wed | Thu |",
+                "|---|---|---|---|---|",
+                "| Anna | yes |  | yes |  |",
+                "| Ben |  | yes |  | yes |",
+            ]
+        )
+
+        assert markdown_with_tidy_columns(written) == written
+
+    def test_an_escaped_pipe_stays_inside_its_cell(self) -> None:
+        written = "\n".join(
+            [
+                "| Operator |  | Means |",
+                "|---|---|---|",
+                "| a \\| b |  | or |",
+            ]
+        )
+
+        assert markdown_with_tidy_columns(written).split("\n") == [
+            "| Operator | Means |",
+            "|---|---|",
+            "| a \\| b | or |",
+        ]
+
+    def test_a_table_with_rows_of_other_lengths_is_left_as_written(self) -> None:
+        written = "| A |  | B |\n|---|---|---|\n| 1 | 2 |"
+
+        assert markdown_with_tidy_columns(written) == written

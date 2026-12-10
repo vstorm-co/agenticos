@@ -41,7 +41,10 @@ from app.services.rag._liteparse_figures import (
 )
 from app.services.rag._liteparse_marks import markdown_with_marks
 from app.services.rag._liteparse_pictures import markdown_with_tokens, text_with_tokens
-from app.services.rag._liteparse_tables import markdown_with_cell_breaks
+from app.services.rag._liteparse_tables import (
+    markdown_with_cell_breaks,
+    markdown_with_tidy_columns,
+)
 from app.services.rag._liteparse_tags import (
     figure_alts,
     has_headings,
@@ -2505,7 +2508,9 @@ class LiteParseParser(BaseDocumentParser):
                 if tagged:
                     kept_text = markdown_with_headings(kept_text, page_headings(page))
                 content, unmatched = markdown_with_tokens(
-                    markdown_with_marks(markdown_with_cell_breaks(kept_text, shown), shown),
+                    markdown_with_tidy_columns(
+                        markdown_with_marks(markdown_with_cell_breaks(kept_text, shown), shown)
+                    ),
                     on_page,
                     tokens,
                 )

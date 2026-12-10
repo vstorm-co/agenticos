@@ -40,6 +40,7 @@ Two things are versioned separately from this file and worth knowing about:
 
 ### Fixed
 
+- LiteParse's borderless tables lose the empty columns it guessed and get a header it set apart from its values back over them, so a members column no longer reads as a header over nothing beside a column of unnamed numbers. The parsing benchmark now scores each table cell in its column, an empty one holding its place.
 - LiteParse gives a tagged PDF's figure alt text to pictures only when they stand in one column or one row. Pictures in a grid got it in row order, though the tree may list them column by column, so two of them could be described with each other's hint.
 - PyMuPDF keeps a drawn figure's labels with it when the PDF groups several in one text block, such as a schematic's `RS` beside `0.1 V`, and places the figure where it sits on the page even when the file draws it after the text below it. A row of a title block stays text.
 - A table cell's line breaks, which the parsers write as `<br>`, show as line breaks in the parse preview, chat and wherever else the console renders Markdown, instead of as the tag itself. Any other HTML still shows as text.

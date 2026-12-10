@@ -1,7 +1,7 @@
 ---
 title: Benchmark parsowania
 description: 126 PDF-ów, od zwykłej prozy po skany, uszkodzone pliki i wrogie rysunki, parsowanych przez PyMuPDF i LiteParse i ocenianych pod kątem słów, kolejności, nagłówków, list i tabel, z baseline'em, którego CI pilnuje przy każdej zmianie.
-source_sha: "a4e6b1b9ef18"
+source_sha: "00caec9b4956"
 ---
 
 # Benchmark parsowania { #parsing-benchmark }
@@ -99,7 +99,7 @@ liczy się ani na korzyść, ani na niekorzyść parsera.
 | `order` | Jeden minus odległość edycyjna między dwoma ciągami słów, bez nadmiarowych słów parsowania |
 | `heading_f1`, `heading_level` | Słowa linii nagłówków i udział znalezionych na właściwym poziomie |
 | `list_f1`, `list_depth` | Słowa elementów list i udział znalezionych na właściwej głębokości |
-| `table_cell_f1`, `table_rows` | Słowa komórek i udział wierszy przeczytanych jako jeden wiersz z właściwymi komórkami we właściwej kolejności |
+| `table_cell_f1`, `table_rows` | Słowa komórek i udział wierszy przeczytanych jako jeden wiersz z właściwymi komórkami we właściwych kolumnach, a pusta komórka trzyma swoje miejsce |
 | `picture_error` | O ile więcej albo mniej obrazów wysłano do modelu opisującego |
 
 ## Uruchamianie { #running-it }

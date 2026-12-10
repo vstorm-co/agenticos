@@ -93,7 +93,7 @@ parser.
 | `order` | One minus the edit distance between the two word sequences, the parse's extra words left out |
 | `heading_f1`, `heading_level` | The heading lines' words, and the share found at the right level |
 | `list_f1`, `list_depth` | The list items' words, and the share found at the right depth |
-| `table_cell_f1`, `table_rows` | The cells' words, and the share of rows read as one row with the right cells in order |
+| `table_cell_f1`, `table_rows` | The cells' words, and the share of rows read as one row with the right cells in their columns, an empty cell holding its place |
 | `picture_error` | How many more or fewer pictures were sent to the describer |
 
 ## Running it

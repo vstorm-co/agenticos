@@ -1,7 +1,7 @@
 ---
 title: Benchmark de análisis
 description: 126 PDF, desde prosa sencilla hasta escaneos, archivos rotos y dibujos hostiles, analizados por PyMuPDF y LiteParse y puntuados por sus palabras, orden, títulos, listas y tablas, con una línea base que CI exige a cada cambio.
-source_sha: "a4e6b1b9ef18"
+source_sha: "00caec9b4956"
 ---
 
 # Benchmark de análisis { #parsing-benchmark }
@@ -102,7 +102,7 @@ rodea nunca cuenta a favor ni en contra de un analizador.
 | `order` | Uno menos la distancia de edición entre las dos secuencias de palabras, sin las palabras sobrantes del análisis |
 | `heading_f1`, `heading_level` | Las palabras de las líneas de título y la proporción encontrada en el nivel correcto |
 | `list_f1`, `list_depth` | Las palabras de los elementos de lista y la proporción encontrada a la profundidad correcta |
-| `table_cell_f1`, `table_rows` | Las palabras de las celdas y la proporción de filas leídas como una fila con las celdas correctas en orden |
+| `table_cell_f1`, `table_rows` | Las palabras de las celdas y la proporción de filas leídas como una fila con las celdas correctas en sus columnas, una celda vacía en su sitio |
 | `picture_error` | Cuántas imágenes de más o de menos se enviaron al modelo que describe |
 
 ## Ejecutarlo { #running-it }
