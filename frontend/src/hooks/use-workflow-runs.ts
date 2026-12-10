@@ -26,11 +26,14 @@ import {
   type RunHistoryQuery,
   type ReplyExpectationEdit,
   type StepChoice,
+  type WorkflowGraph,
   type WorkflowRunRead,
 } from "@/lib/workflows/types";
 import { ranIn } from "@/lib/workflows/step-data";
 import { toastDone } from "@/lib/toast";
+import { refusalText } from "@/lib/workflows/refusal-text";
 import { isTableRefusalField } from "@/lib/workflows/table-drift";
+import { nodeCopyKey } from "@/lib/workflows/node-copy";
 import { useWorkflowEditorStore } from "@/stores/workflow-editor-store";
 
 /** How often a live run is read again - its steps move on their own. */
@@ -44,6 +47,7 @@ export function useWorkflowRuns(
 ) {
   const t = useTranslations("pages.workflows");
   const tErrors = useTranslations("errors");
+  const tNodes = useTranslations("workflowNodes");
   const queryClient = useQueryClient();
   const { data, isLoading } = useQuery({
     queryKey: qk.workflows.runs(workflowId),
@@ -73,7 +77,21 @@ export function useWorkflowRuns(
         : all;
       if (toastFields.length > 0)
         toast.error(
-          toastFields.map((problem) => `${problem.field}: ${problem.message}`).join("\n"),
+          toastFields
+            .map((problem) =>
+              refusalText(
+                problem,
+                graph ??
+                  queryClient.getQueryData<{ draft_graph?: WorkflowGraph | null }>(
+                    qk.workflows.detail(workflowId),
+                  )?.draft_graph,
+                (definitionId) => {
+                  const key = `node.${nodeCopyKey(definitionId)}.name`;
+                  return tNodes.has(key) ? tNodes(key) : definitionId;
+                },
+              ),
+            )
+            .join("\n"),
         );
       else if (all.length === 0) toast.error(getErrorMessage(error, tErrors));
     },
