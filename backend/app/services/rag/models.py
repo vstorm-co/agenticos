@@ -271,6 +271,8 @@ class StoredChunk(BaseModel):
 
     content: str
     embedding: list[float]
+    embedding_text: int | None = None
+    """The rules it was embedded under (`metadata.embedding_text`); `None` before them."""
 
 
 class ParentContextMode(StrEnum):

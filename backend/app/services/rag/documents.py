@@ -2522,6 +2522,7 @@ class DocumentProcessor:
                         page_num=page.page_num,
                         content=page.content,
                         image_count=image_count,
+                        dialect=page.dialect,
                     )
                 )
 

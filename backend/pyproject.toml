@@ -1035,6 +1035,8 @@ include = [
     # The block reader the structured chunking strategy walks: where each
     # heading, table, list and code block starts and ends in a page.
     "app/services/rag/_blocks.py",
+    # The text a chunk is embedded and keyword-scored as: link addresses left out.
+    "app/services/rag/_embedding_text.py",
     # The structured chunking strategy: packs whole blocks into chunks and cuts an
     # oversized one along its rows, items or lines.
     "app/services/rag/_structured.py",
@@ -2174,6 +2176,8 @@ include = [
     # The block reader the structured chunking strategy walks: where each
     # heading, table, list and code block starts and ends in a page.
     "app/services/rag/_blocks.py",
+    # The text a chunk is embedded and keyword-scored as: link addresses left out.
+    "app/services/rag/_embedding_text.py",
     # The structured chunking strategy: packs whole blocks into chunks and cuts an
     # oversized one along its rows, items or lines.
     "app/services/rag/_structured.py",
