@@ -1,5 +1,5 @@
 ---
-source_sha: "6b694327c214"
+source_sha: "bd4457741079"
 ---
 
 # Przetwarzanie plików { #file-processing }
@@ -630,6 +630,11 @@ wygląda tak samo przed zaindeksowaniem i po nim: zaindeksowany dokument pokazuj
 chunki z indeksu obok oryginału, a przycisk **JSON** same rekordy; zapisany plik
 można tam nadal sparsować i zaindeksować. Sparsowany tekst zaimportowany bez
 pliku pokazuje tylko tekst i jego rekordy.
+
+Zakładka **Szukaj** bazy wiedzy zadaje jej pytanie tak, jak przeszukuje ją
+podpięty agent: dziesięć najbliższych chunków, każdy z plikiem, stroną i
+wynikiem, a słowa z zapytania są zaznaczone. Kliknięcie pliku wyniku otwiera
+ten dokument.
 
 Oryginał PDF-a jest pokazany jako jego strony, rysowane przez API, a nie w
 przeglądarkowym podglądzie PDF, więc obie strony przewijają się razem:

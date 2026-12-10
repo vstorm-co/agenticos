@@ -1,6 +1,6 @@
 "use client";
 
-import { RefreshCw, SearchX } from "lucide-react";
+import { RefreshCw, Search, SearchX } from "lucide-react";
 import { DocumentIcon as Files } from "@/components/icons/product-icons";
 
 import { use, useCallback, useEffect, useRef, useState } from "react";
@@ -29,6 +29,7 @@ import { UploadProgressList } from "@/components/rag/upload-progress-list";
 import { DocumentsTable } from "@/components/rag/documents-table";
 import { SyncSourcesSection } from "@/components/rag/sync-sources-section";
 import { KBDocumentViewer } from "@/components/kb/document-viewer";
+import { KBSearchTab } from "@/components/rag/search-tab";
 import { EditKBDialog } from "@/components/kb/edit-kb-dialog";
 import { UploadOverrideDialog } from "@/components/kb/upload-override-dialog";
 import { ParsePreviewDialog, useStagedUploads } from "@/components/kb/parse-preview-dialog";
@@ -46,12 +47,12 @@ interface KBDetailPageProps {
 }
 
 /** Which section of a knowledge base is on screen. `?tab=` from the start (#939). */
-type KBTab = "documents" | "sync" | "gaps";
+type KBTab = "documents" | "search" | "sync" | "gaps";
 
 /** `gaps` only for a caller who may see it: a link naming it otherwise opens the documents. */
 function parseTab(value: string | null, maySeeGaps: boolean): KBTab {
   if (value === "gaps") return maySeeGaps ? value : "documents";
-  return value === "sync" ? value : "documents";
+  return value === "sync" || value === "search" ? value : "documents";
 }
 
 export default function KBDetailPage({ params }: KBDetailPageProps) {
@@ -344,6 +345,10 @@ export default function KBDetailPage({ params }: KBDetailPageProps) {
             <Files className="size-4 shrink-0" aria-hidden />
             {t("documents")}
           </TabsTrigger>
+          <TabsTrigger value="search" data-tour="kb-tab-search">
+            <Search className="size-4 shrink-0" aria-hidden />
+            {t("search")}
+          </TabsTrigger>
           <TabsTrigger value="sync" data-tour="kb-tab-sync">
             <RefreshCw className="size-4 shrink-0" aria-hidden />
             {t("syncSources")}
@@ -371,6 +376,10 @@ export default function KBDetailPage({ params }: KBDetailPageProps) {
             onRetry={(doc) => retryDocument(doc.id, uploadOverride)}
             onChooseFiles={() => fileInputRef.current?.click()}
           />
+        </TabsContent>
+
+        <TabsContent value="search" className="flex min-h-0 flex-1 flex-col">
+          <KBSearchTab kbId={kb.id} collectionName={kb.collection_name} />
         </TabsContent>
 
         <TabsContent value="sync" className="flex min-h-0 flex-1 flex-col">

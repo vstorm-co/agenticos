@@ -605,6 +605,10 @@ the chunks its index holds beside the original, with **JSON** for the records
 themselves, and a stored one can still be parsed and indexed there. Parsed text
 imported without its file shows only the text and its records.
 
+A knowledge base's **Search** tab asks it a question the way an agent bound to it
+searches: the ten closest chunks, each with its file, page and score, and the
+query's words marked. Choosing a result's file opens that document.
+
 A PDF's original is shown as its pages, drawn by the API, rather than in the
 browser's PDF viewer, so the two sides scroll together: scrolling either one
 brings the same place of the same page into view on the other. Each picture the

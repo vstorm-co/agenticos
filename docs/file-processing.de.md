@@ -1,5 +1,5 @@
 ---
-source_sha: "6b694327c214"
+source_sha: "bd4457741079"
 ---
 
 # Dateiverarbeitung { #file-processing }
@@ -677,6 +677,11 @@ indexiertes Dokument zeigt die Chunks seines Index neben dem Original, mit
 **JSON** für die Datensätze selbst, und ein gespeichertes lässt sich dort noch
 parsen und indexieren. Ohne Datei importierter geparster Text zeigt nur den Text
 und seine Datensätze.
+
+Der Tab **Suchen** einer Wissensdatenbank stellt ihr eine Frage so, wie ein an
+sie gebundener Agent sucht: die zehn nächsten Chunks, jeder mit Datei, Seite und
+Score, und die Wörter der Anfrage markiert. Ein Klick auf die Datei eines
+Treffers öffnet dieses Dokument.
 
 Das Original eines PDF wird als seine Seiten gezeigt, von der API gezeichnet,
 statt im PDF-Viewer des Browsers, damit beide Seiten gemeinsam scrollen: Wer

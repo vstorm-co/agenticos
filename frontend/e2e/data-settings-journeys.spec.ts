@@ -169,11 +169,9 @@ test("a knowledge base indexes a file, searches its source and recovers from a r
   await expect(page.getByRole("row").filter({ hasText: "refund-policy.txt" })).toContainText(
     "Done",
   );
-  await page.goto("/rag?tab=search");
+  await page.goto(`/rag/${kbId}?tab=search`);
   const query = page.getByRole("textbox", { name: "Search query", exact: true });
   await query.fill(policy);
-  await page.getByRole("combobox", { name: "Search scope" }).click();
-  await page.getByRole("option", { name, exact: true }).click();
   await page.route("**/api/rag/search", (route) =>
     route.fulfill({ status: 409, json: { detail: "Search temporarily refused" } }),
   );

@@ -1,5 +1,5 @@
 ---
-source_sha: "6b694327c214"
+source_sha: "bd4457741079"
 ---
 
 # Procesamiento de archivos { #file-processing }
@@ -649,6 +649,11 @@ indexado muestra los fragmentos que guarda su índice junto al original, con
 **JSON** para los propios registros, y uno guardado todavía puede analizarse e
 indexarse allí. El texto analizado importado sin su archivo muestra solo el
 texto y sus registros.
+
+La pestaña **Buscar** de una base de conocimiento le hace una pregunta como la
+busca un agente vinculado a ella: los diez fragmentos más cercanos, cada uno con
+su archivo, página y puntuación, y las palabras de la consulta marcadas. Elegir
+el archivo de un resultado abre ese documento.
 
 El original de un PDF se muestra como sus páginas, dibujadas por la API, en
 lugar de en el visor de PDF del navegador, para que ambos lados se desplacen
