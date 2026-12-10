@@ -347,8 +347,12 @@ class HousekeepingKeepRead(BaseModel):
     expires_at: datetime | None
     created_at: datetime
     decided_by_user_id: UUID | None
-    # Filled only where the keep is read back on a resource's usage; never an email.
+    # Filled only where a keep is read back on a resource or a list; never an email.
     decided_by_name: str | None = None
+
+
+class HousekeepingKeepList(BaseModel):
+    items: list[HousekeepingKeepRead]
 
 
 class HousekeepingSnoozeCreate(BaseModel):

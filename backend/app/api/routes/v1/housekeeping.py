@@ -17,6 +17,7 @@ from app.core.permissions import Perm
 from app.schemas.housekeeping import (
     HousekeepingFindingList,
     HousekeepingKeepCreate,
+    HousekeepingKeepList,
     HousekeepingKeepRead,
     HousekeepingPlannedActionList,
     HousekeepingResourceType,
@@ -106,6 +107,15 @@ async def record_housekeeping_keep(
 ) -> Any:
     """Keep a resource for the whole organization; its suggestions close."""
     return await service.record_keep(ctx, data)
+
+
+@router.get("/keeps", response_model=HousekeepingKeepList)
+async def list_housekeeping_keeps(
+    service: HousekeepingSvc, ctx: Auth, resource_type: HousekeepingResourceType = Query(...)
+) -> Any:
+    """The keeps in effect on one type's resources that the caller may act on, and who decided
+    each, so a list can say which rows are kept and until when."""
+    return await service.keeps(ctx, resource_type=resource_type)
 
 
 @router.delete("/keeps/{keep_id}", status_code=status.HTTP_204_NO_CONTENT, response_model=None)

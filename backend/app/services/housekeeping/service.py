@@ -48,6 +48,7 @@ from app.schemas.housekeeping import (
     HousekeepingFindingList,
     HousekeepingFindingRead,
     HousekeepingKeepCreate,
+    HousekeepingKeepList,
     HousekeepingKeepRead,
     HousekeepingPlanned,
     HousekeepingPlannedActionList,
@@ -824,6 +825,35 @@ class HousekeepingService:
             self.db, user_id=ctx.subject_id, resource_type=resource_type, resource_id=resource_id
         )
 
+    async def keeps(self, ctx: AuthContext, *, resource_type: str) -> HousekeepingKeepList:
+        """The keeps in effect on resources of one type that the caller may act on, each
+        with who decided it; none while housekeeping is switched off."""
+        if not await self.enabled(ctx.organization_id):
+            return HousekeepingKeepList(items=[])
+        keeps = await housekeeping_repo.active_keeps(
+            self.db,
+            organization_id=ctx.organization_id,
+            now=datetime.now(UTC),
+            resource_type=resource_type,
+        )
+        allowed = await actionable_ids(
+            self.db, ctx, resource_type, [keep.resource_id for keep in keeps]
+        )
+        keeps = [keep for keep in keeps if keep.resource_id in allowed]
+        return HousekeepingKeepList(items=await self._keep_reads(keeps))
+
+    async def _keep_reads(self, keeps: list[HousekeepingKeep]) -> list[HousekeepingKeepRead]:
+        authors = await user_repo.get_many(
+            self.db, [keep.decided_by_user_id for keep in keeps if keep.decided_by_user_id]
+        )
+        reads = []
+        for keep in keeps:
+            read = HousekeepingKeepRead.model_validate(keep)
+            author = authors.get(keep.decided_by_user_id) if keep.decided_by_user_id else None
+            read.decided_by_name = None if author is None else author.full_name
+            reads.append(read)
+        return reads
+
     async def unsnooze(self, ctx: AuthContext, finding_id: UUID) -> None:
         finding = await self._visible_finding(ctx, finding_id)
         await housekeeping_repo.delete_snooze(
@@ -869,9 +899,12 @@ class HousekeepingService:
             (
                 keep
                 for keep in await housekeeping_repo.active_keeps(
-                    self.db, organization_id=ctx.organization_id, now=now
+                    self.db,
+                    organization_id=ctx.organization_id,
+                    now=now,
+                    resource_type=resource_type,
                 )
-                if keep.resource_type == resource_type and keep.resource_id == resource_id
+                if keep.resource_id == resource_id
             ),
             None,
         )
@@ -977,12 +1010,7 @@ class HousekeepingService:
                 runs_30d=activity.runs, last_trigger=activity.last_trigger
             )
         dependants, hidden = await self._dependants(ctx, resource_type, resource_id)
-        keep_read = None
-        if keep is not None:
-            keep_read = HousekeepingKeepRead.model_validate(keep)
-            if keep.decided_by_user_id is not None:
-                author = await user_repo.get_by_id(self.db, keep.decided_by_user_id)
-                keep_read.decided_by_name = None if author is None else author.full_name
+        keep_read = None if keep is None else (await self._keep_reads([keep]))[0]
         return ResourceUsageRead(
             resource_type=resource_type,
             resource_id=resource_id,

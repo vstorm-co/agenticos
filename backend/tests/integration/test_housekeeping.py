@@ -621,6 +621,60 @@ class TestKeeps:
         assert usage.keep.reason == "seasonal"
         assert usage.keep.decided_by_name is None
 
+    async def test_a_list_names_the_kept_rows_the_caller_may_act_on_and_who_kept_them(
+        self, db: AsyncSession, tenant: Tenant
+    ) -> None:
+        mine = await tenant.agent()
+        member = await tenant.person("member")
+        theirs = await tenant.agent(owner=member)
+        unkept = await tenant.agent()
+        service = HousekeepingService(db)
+        for agent, author in ((mine, tenant.owner), (theirs, member)):
+            await service.record_keep(
+                author,
+                HousekeepingKeepCreate(
+                    resource_type="agent", resource_id=agent.id, reason="seasonal", duration="3m"
+                ),
+            )
+        await service.record_keep(
+            tenant.owner,
+            HousekeepingKeepCreate(
+                resource_type="workflow",
+                resource_id=(await tenant.workflow()).id,
+                reason="other",
+                duration="never",
+            ),
+        )
+        author = await db.get(User, member.subject_id)
+        assert author is not None
+        author.full_name = "Olivia Park"
+        await db.flush()
+
+        as_owner = (await service.keeps(tenant.owner, resource_type="agent")).items
+        as_member = (await service.keeps(member, resource_type="agent")).items
+
+        assert {keep.resource_id for keep in as_owner} == {mine.id, theirs.id}
+        assert unkept.id not in {keep.resource_id for keep in as_owner}
+        assert [(keep.resource_id, keep.decided_by_name) for keep in as_member] == [
+            (theirs.id, "Olivia Park")
+        ]
+        assert author.email not in str([keep.model_dump_json() for keep in as_owner])
+
+    async def test_no_keep_is_listed_while_housekeeping_is_off(
+        self, db: AsyncSession, tenant: Tenant
+    ) -> None:
+        agent = await tenant.agent()
+        service = HousekeepingService(db)
+        await service.record_keep(
+            tenant.owner,
+            HousekeepingKeepCreate(
+                resource_type="agent", resource_id=agent.id, reason="seasonal", duration="3m"
+            ),
+        )
+        await service.update_settings(tenant.owner, HousekeepingSettingsUpdate(enabled=False))
+
+        assert (await service.keeps(tenant.owner, resource_type="agent")).items == []
+
     async def test_a_second_keep_is_refused_until_the_first_expires(
         self, db: AsyncSession, tenant: Tenant
     ) -> None:

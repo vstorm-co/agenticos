@@ -21,6 +21,7 @@ from app.core.permissions import AuthContext, OrgRoleName
 from app.main import app
 from app.schemas.housekeeping import (
     HousekeepingFindingList,
+    HousekeepingKeepList,
     HousekeepingKeepRead,
     HousekeepingPlannedActionList,
     HousekeepingPlannedActionRead,
@@ -171,6 +172,31 @@ async def test_planned_pauses_are_listed_for_one_resource_type() -> None:
     assert response.json()["items"][0]["resource_id"] == str(action.resource_id)
     assert listed.await_args is not None
     assert listed.await_args.kwargs == {"resource_type": "knowledge_base"}
+
+
+async def test_keeps_are_listed_for_the_type_asked() -> None:
+    keep = HousekeepingKeepRead(
+        id=uuid4(),
+        resource_type="agent",
+        resource_id=uuid4(),
+        reason="seasonal",
+        note=None,
+        expires_at=None,
+        created_at=NOW,
+        decided_by_user_id=None,
+        decided_by_name="Olivia Park",
+    )
+    listed = AsyncMock(return_value=HousekeepingKeepList(items=[keep]))
+    with patch(f"{SERVICE}.keeps", new=listed):
+        async with _client(OrgRoleName.MEMBER) as client:
+            response = await client.get(f"{BASE}/keeps", params={"resource_type": "agent"})
+            missing = await client.get(f"{BASE}/keeps")
+
+    assert response.status_code == 200
+    assert response.json()["items"][0]["decided_by_name"] == "Olivia Park"
+    assert listed.await_args is not None
+    assert listed.await_args.kwargs == {"resource_type": "agent"}
+    assert missing.status_code == 422
 
 
 async def test_planned_pauses_of_a_watch_are_refused_before_the_service() -> None:

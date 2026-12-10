@@ -1121,13 +1121,14 @@ def _active_keep(now: datetime) -> ColumnElement[bool]:
 
 
 async def active_keeps(
-    db: AsyncSession, *, organization_id: UUID, now: datetime
+    db: AsyncSession, *, organization_id: UUID, now: datetime, resource_type: str | None = None
 ) -> list[HousekeepingKeep]:
-    result = await db.execute(
-        select(HousekeepingKeep).where(
-            HousekeepingKeep.organization_id == organization_id, _active_keep(now)
-        )
+    statement = select(HousekeepingKeep).where(
+        HousekeepingKeep.organization_id == organization_id, _active_keep(now)
     )
+    if resource_type is not None:
+        statement = statement.where(HousekeepingKeep.resource_type == resource_type)
+    result = await db.execute(statement)
     return list(result.scalars().all())
 
 
