@@ -49,6 +49,14 @@ function text(value: unknown): string {
   return typeof value === "string" ? value : "";
 }
 
+/** Where the costly-model suggestion's cheaper model comes from, as the copy selects on. */
+function modelSource(params: HousekeepingFinding["params"]): string {
+  if (typeof params.cheaper_model === "string") return "add";
+  if (params.same_provider === true) return "own";
+  if (params.same_provider === false) return "elsewhere";
+  return "unknown";
+}
+
 /** The schedules the sync form offers, as the copy names them. */
 const SCHEDULES: Record<number, string> = {
   60: "hourly",
@@ -110,6 +118,7 @@ export function FindingDetail({ finding }: { finding: HousekeepingFinding }) {
             changed: count(params.changed),
             profile: text(params.profile),
             cheaper: text(params.cheaper_profile),
+            source: modelSource(params),
             perRun: amount(params.per_run_usd),
             cheaperPerRun: amount(params.cheaper_per_run_usd),
           })}

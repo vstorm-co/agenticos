@@ -6,6 +6,7 @@ from datetime import timedelta
 from decimal import Decimal
 from uuid import UUID
 
+from pydantic import JsonValue
 from pydantic_ai.usage import RequestUsage, RunUsage
 
 from app.agents.capabilities.budget import price_request
@@ -16,6 +17,7 @@ from app.repositories.housekeeping import RunTokens
 from app.schemas.token_pricing import TokenPricing
 from app.services.currency import CurrencyService
 from app.services.housekeeping.rules import Candidate, RuleInput
+from app.services.model_catalog import curated_models
 from app.services.model_outputs import listed_model_outputs
 
 PATTERN_WINDOW = timedelta(days=30)
@@ -59,11 +61,15 @@ class ModelProfileUnused:
 
 
 @dataclass(frozen=True)
-class _Priced:
-    profile: ModelProfile
+class _Option:
+    """A model an agent could run on: one of the organization's profiles, or a model to add."""
+
+    label: str
+    provider: str
+    model: str
+    profile_id: UUID | None
     pricing: TokenPricing | None
     rates: dict[str, Decimal]
-    output_per_million: Decimal
 
     def cost(self, tokens: RunTokens) -> Decimal | None:
         return price_request(
@@ -74,24 +80,39 @@ class _Priced:
                 cache_read_tokens=tokens.cache_read_tokens,
                 cache_write_tokens=tokens.cache_write_tokens,
             ),
-            self.profile.model,
-            self.profile.provider,
+            self.model,
+            self.provider,
             custom_pricing=self.pricing,
             exchange_rates=self.rates,
         )
 
 
+@dataclass(frozen=True)
+class _Priced:
+    profile: ModelProfile
+    option: _Option
+    output_per_million: Decimal
+
+
 class AgentExpensiveModel:
-    """A rarely used agent on one of the organization's costliest models → suggest a look.
+    """A rarely used agent on one of the organization's costliest models → suggest a cheaper one.
 
     Over the last 30 days the agent had at most 20 counted runs on the model its served
-    version names, that model's output price is in the top quarter of the
-    organization's priced chat models, and a model another published agent already
-    runs on would have answered the same tokens for less. A run records its tokens
-    as one total, so an agent whose version also names another model - a reviewer's,
-    a specialist's or a capability's - is left out: its runs' tokens are not all its
-    own model's. The finding names both models and what a run costs on each; it
-    never changes the agent.
+    version names, and that model's output price is in the top quarter of the
+    organization's priced chat models. A run records its tokens as one total, so an
+    agent whose version also names another model - a reviewer's, a specialist's or a
+    capability's - is left out: its runs' tokens are not all its own model's.
+
+    The cheaper model comes from the first of these that has one answering the same
+    tokens for less, and is the dearest such model, the smallest step down:
+
+    1. another of the organization's models from the agent's own provider;
+    2. a current model of that provider no profile names yet, on the agent's own key -
+       never behind a custom endpoint, whose models the provider's list does not describe;
+    3. one of the organization's models from another provider.
+
+    Each is a chat model with a key and a known price, so the organization can run it.
+    The finding names both models and what a run costs on each; it never changes the agent.
     """
 
     key = "agent_expensive_model"
@@ -103,7 +124,10 @@ class AgentExpensiveModel:
         served = await housekeeping_repo.served_models(
             rule_input.db, organization_id=rule_input.organization_id
         )
-        priced = await _priced_chat_models(rule_input)
+        profiles = await housekeeping_repo.model_profiles(
+            rule_input.db, organization_id=rule_input.organization_id
+        )
+        priced = await _priced_chat_models(rule_input, profiles)
         costliest = _top_quarter(priced)
         if not costliest:
             return []
@@ -122,30 +146,39 @@ class AgentExpensiveModel:
             labels={agent_id: current.profile.label for agent_id, current in judged.items()},
             since=settled,
         )
+        named = {(profile.provider, profile.model) for profile in profiles}
         found: list[Candidate] = []
         for agent_id, used in tokens.items():
             if used.runs > RARELY_USED_RUNS:
                 continue
-            others = {
-                model.profile_id
-                for other, model in served.items()
-                if other != agent_id and model.profile_id is not None
-            }
-            candidate = _cheaper(
-                agent_id, used, judged[agent_id], [priced[i] for i in others if i in priced]
+            current = judged[agent_id]
+            others = [other for other in priced.values() if other.profile.id != current.profile.id]
+            tiers = (
+                [
+                    other.option
+                    for other in others
+                    if other.profile.provider == current.profile.provider
+                ],
+                _unadded(current, named),
+                [
+                    other.option
+                    for other in others
+                    if other.profile.provider != current.profile.provider
+                ],
             )
+            candidate = _cheaper(agent_id, used, current, tiers)
             if candidate is not None:
                 found.append(candidate)
         return found
 
 
-async def _priced_chat_models(rule_input: RuleInput) -> dict[UUID, _Priced]:
+async def _priced_chat_models(
+    rule_input: RuleInput, profiles: list[ModelProfile]
+) -> dict[UUID, _Priced]:
     """The organization's chat models that have a key and a known output price."""
     priced: dict[UUID, _Priced] = {}
     currency = CurrencyService(rule_input.db)
-    for profile in await housekeeping_repo.model_profiles(
-        rule_input.db, organization_id=rule_input.organization_id
-    ):
+    for profile in profiles:
         if (
             is_decision_api(profile.provider, profile.api)
             or not listed_model_outputs(
@@ -173,8 +206,36 @@ async def _priced_chat_models(rule_input: RuleInput) -> dict[UUID, _Priced]:
             exchange_rates=rates,
         )
         if output is not None:
-            priced[profile.id] = _Priced(profile, pricing, rates, Decimal(output))
+            option = _Option(
+                label=profile.label,
+                provider=profile.provider,
+                model=profile.model,
+                profile_id=profile.id,
+                pricing=pricing,
+                rates=rates,
+            )
+            priced[profile.id] = _Priced(profile, option, Decimal(output))
     return priced
+
+
+def _unadded(current: _Priced, named: set[tuple[str, str]]) -> list[_Option]:
+    """The provider's current chat models no profile names, to run on the agent's own key."""
+    profile = current.profile
+    if profile.base_url is not None or profile.runs_without_key:
+        return []
+    return [
+        _Option(
+            label=model.name,
+            provider=profile.provider,
+            model=model.id,
+            profile_id=None,
+            pricing=None,
+            rates={},
+        )
+        for model in curated_models(profile.provider)
+        if (profile.provider, model.id) not in named
+        and listed_model_outputs(profile.provider, model.id).chat
+    ]
 
 
 def _top_quarter(priced: dict[UUID, _Priced]) -> set[UUID]:
@@ -187,29 +248,43 @@ def _top_quarter(priced: dict[UUID, _Priced]) -> set[UUID]:
 
 
 def _cheaper(
-    agent_id: UUID, used: RunTokens, current: _Priced, others: list[_Priced]
+    agent_id: UUID, used: RunTokens, current: _Priced, tiers: tuple[list[_Option], ...]
 ) -> Candidate | None:
-    """The suggestion for this agent, when another served model answers its tokens for less."""
-    spent = current.cost(used)
+    """The suggestion for this agent: the first tier's dearest model that still costs less.
+
+    The last tier holds other providers' models; every one before it, the agent's own.
+    """
+    spent = current.option.cost(used)
     if spent is None:
         return None
-    costs = [(cost, other) for other in others if (cost := other.cost(used)) is not None]
-    if not costs:
-        return None
-    cheapest_cost, cheapest = min(costs, key=lambda pair: (pair[0], pair[1].profile.label))
-    if cheapest_cost >= spent:
-        return None
-    return Candidate(
-        resource_type="agent",
-        resource_id=agent_id,
-        reason_key="expensive_model",
-        params={
-            "runs": used.runs,
-            "days": PATTERN_WINDOW.days,
-            "profile": current.profile.label,
-            "cheaper_profile": cheapest.profile.label,
-            "per_run_usd": str((Decimal(spent) / used.runs).quantize(MICRO)),
-            "cheaper_per_run_usd": str((Decimal(cheapest_cost) / used.runs).quantize(MICRO)),
-        },
-        estimated_monthly_usd=(Decimal(spent) - Decimal(cheapest_cost)).quantize(MICRO),
-    )
+    for tier, options in enumerate(tiers):
+        costs = [
+            (cost, option)
+            for option in options
+            if (cost := option.cost(used)) is not None and cost < spent
+        ]
+        if not costs:
+            continue
+        cost, chosen = max(costs, key=lambda pair: (pair[0], pair[1].label))
+        target: dict[str, JsonValue] = (
+            {"cheaper_profile_id": str(chosen.profile_id)}
+            if chosen.profile_id is not None
+            else {"cheaper_model": chosen.model, "cheaper_provider": chosen.provider}
+        )
+        return Candidate(
+            resource_type="agent",
+            resource_id=agent_id,
+            reason_key="expensive_model",
+            params={
+                "runs": used.runs,
+                "days": PATTERN_WINDOW.days,
+                "profile": current.profile.label,
+                "cheaper_profile": chosen.label,
+                **target,
+                "same_provider": tier < len(tiers) - 1,
+                "per_run_usd": str((Decimal(spent) / used.runs).quantize(MICRO)),
+                "cheaper_per_run_usd": str((Decimal(cost) / used.runs).quantize(MICRO)),
+            },
+            estimated_monthly_usd=(Decimal(spent) - Decimal(cost)).quantize(MICRO),
+        )
+    return None

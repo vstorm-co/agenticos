@@ -30716,7 +30716,7 @@
       "schedule_unchanged": "{unchanged} de {runs, plural, one {# execução agendada} other {# execuções agendadas}} em {days} dias não seguiram nenhuma mudança no agente nem no que ele lê. Executar só após mudanças verifica cada mudança uma vez.",
       "no_run": "Nada o iniciou há {days, plural, one {# dia} other {# dias}}. As execuções de teste no editor não contam. Arquivá-lo pausa seus gatilhos.",
       "model_never_used": "Nada usou este modelo nos {days, plural, one {# dia} other {# dias}} desde que foi adicionado: nenhum agent, workflow, base de conhecimento ou run o menciona.",
-      "expensive_model": "{runs, plural, one {# run} other {# runs}} em {days} dias em {profile}{perRun, select, none {} other { (cerca de {perRun} por run)}}. {cheaper}, em que outro agent executa, {cheaperPerRun, select, none {custa menos} other {custa cerca de {cheaperPerRun} por run}} com os mesmos números de tokens. Nada muda até você trocar o modelo."
+      "expensive_model": "{runs, plural, one {# run} other {# runs}} em {days} dias em {profile}{perRun, select, none {} other { (cerca de {perRun} por run)}}. {cheaper}{source, select, own {, do mesmo fornecedor,} add {, do mesmo fornecedor e ainda não adicionado,} elsewhere {, de outro fornecedor para o qual sua organização tem uma chave,} other {}} {cheaperPerRun, select, none {custa menos} other {custa cerca de {cheaperPerRun} por run}} com os mesmos números de tokens. Nada muda até você trocar o modelo."
     },
     "saving": "Economiza cerca de {amount} por mês",
     "spends": "Custa cerca de {amount} por mês",

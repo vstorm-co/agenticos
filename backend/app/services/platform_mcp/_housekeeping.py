@@ -44,7 +44,7 @@ REASONS: dict[str, str] = {
     "personal_not_called": "No agent has called this person's own connection since params.since.",
     "schedule_unchanged": "Its scheduled runs nearly all check an agent that has not changed.",
     "model_never_used": "No agent has used this model profile since it was created.",
-    "expensive_model": "A cheaper model the organization serves would answer its runs.",
+    "expensive_model": "A cheaper model the organization can run would answer its runs.",
     "never_used": "Nobody has used this key since it was issued.",
     "unused": "Nobody has used this key for a long time.",
     "unreferenced": "Nothing refers to this secret.",

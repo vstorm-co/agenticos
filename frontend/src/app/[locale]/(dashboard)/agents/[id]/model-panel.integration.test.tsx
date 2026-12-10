@@ -480,7 +480,15 @@ describe("a rarely used agent on a costly model", () => {
       resource_name: "Support",
       rule: "agent_expensive_model",
       reason_key: "expensive_model",
-      params: { runs: 12, days: 30, profile: "Opus", cheaper_profile: "Haiku", ...params },
+      params: {
+        runs: 12,
+        days: 30,
+        profile: "Opus",
+        cheaper_profile: "Haiku",
+        cheaper_profile_id: "p-haiku",
+        same_provider: true,
+        ...params,
+      },
       estimated_monthly_usd: null,
       personal: false,
       evidence_as_of: "2026-12-01T00:00:00Z",
@@ -495,18 +503,33 @@ describe("a rarely used agent on a costly model", () => {
 
     const notice = await screen.findByRole("note");
     expect(notice).toHaveTextContent(
-      /12 runs in 30 days on Opus \(about \$0\.40 per run\)\. Haiku, which another agent runs on, costs about \$0\.05 per run/,
+      /12 runs in 30 days on Opus \(about \$0\.40 per run\)\. Haiku, from the same provider, costs about \$0\.05 per run/,
     );
     expect(notice).toHaveTextContent("Nothing changes until you switch the model.");
     expect(notice.closest("[data-tour='agent-model']")).not.toBeNull();
   });
 
   it("leaves the amounts out for a reader who may not see spending", async () => {
-    housekeeping.findings = [costly()];
+    housekeeping.findings = [costly({ same_provider: false })];
     await mount();
 
     expect(await screen.findByRole("note")).toHaveTextContent(
-      "12 runs in 30 days on Opus. Haiku, which another agent runs on, costs less at the same token counts.",
+      "12 runs in 30 days on Opus. Haiku, from another provider your organization has a key for, costs less at the same token counts.",
+    );
+  });
+
+  it("says when the cheaper model is one of the provider's not added yet", async () => {
+    housekeeping.findings = [
+      costly({
+        cheaper_profile_id: null,
+        cheaper_model: "claude-haiku",
+        cheaper_provider: "anthropic",
+      }),
+    ];
+    await mount();
+
+    expect(await screen.findByRole("note")).toHaveTextContent(
+      "Haiku, from the same provider and not added yet, costs less",
     );
   });
 
