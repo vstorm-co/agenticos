@@ -25,11 +25,6 @@ Two things are versioned separately from this file and worth knowing about:
   `.dmg` around it was only signed, so Gatekeeper rejected the download itself as
   "Unnotarized Developer ID". Releases now notarize and staple each disk image before
   publishing it.
-### Added
-
-- **Floo** is in the MCP server catalog, under Development: an agent can create, deploy
-  and manage Floo web apps with their hosting, Postgres, auth, scheduled jobs and storage.
-  It connects with a Floo API key.
 
 ## [1.119.0] - 2026-12-10
 
