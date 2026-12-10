@@ -25,16 +25,6 @@ Two things are versioned separately from this file and worth knowing about:
   `.dmg` around it was only signed, so Gatekeeper rejected the download itself as
   "Unnotarized Developer ID". Releases now notarize and staple each disk image before
   publishing it.
-- **Download** and **Open** on a file card in a chat no longer answer "No such file"
-  for a file that is there. The card named the file as the agent's sandbox saw it
-  (`/workspace/report.pdf`) and the workspace listing named it `report.pdf`; the
-  server now matches the two the way the console does, so cards in earlier
-  conversations download too. A file in a workspace too deep or too large for its
-  listing is read from the sandbox host instead of being called missing, a refused
-  download no longer stays on the card once the file can be read, and an agent can
-  no longer present a file outside the workspace's own folders, such as `/tmp`, as
-  a card that could never be opened. Until its listing has answered, a card shows a
-  placeholder instead of flashing "deleted or moved" when a turn ends.
 
 ## [1.119.0] - 2026-12-10
 
