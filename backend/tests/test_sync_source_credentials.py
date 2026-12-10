@@ -91,6 +91,7 @@ def _service(
                 last_sync_at=None,
                 last_sync_status=None,
                 last_error=None,
+                paused_at=None,
                 credential_refused_at=None,
                 created_at=None,
             )

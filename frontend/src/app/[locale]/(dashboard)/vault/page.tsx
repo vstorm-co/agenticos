@@ -7,7 +7,7 @@ import { toast } from "sonner";
 import { PageHeader } from "@/components/dashboard/page-header";
 import { ConnectedAccountPicker } from "@/components/vault/connected-account-picker";
 import { IntegrationProviders } from "@/components/vault/integration-providers";
-import { HousekeepingBanner } from "@/components/housekeeping";
+import { HousekeepingBanner, REVIEW, ReviewFilter } from "@/components/housekeeping";
 import { VaultTable } from "@/components/vault/vault-table";
 import {
   Button,
@@ -18,11 +18,6 @@ import {
   DialogHeader,
   DialogTitle,
   ListCardEmpty,
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
 } from "@/components/ui";
 import { ErrorState } from "@/components/states";
 import { SharingPanel } from "@/components/sharing/sharing-panel";
@@ -192,18 +187,13 @@ export default function VaultPage() {
         onReview={() => setShown("review")}
       />
       {(secrets.length > 0 || reviewing) && (
-        <Select
-          value={reviewing ? "review" : "all"}
-          onValueChange={(value) => setShown(value === "review" ? "review" : null)}
-        >
-          <SelectTrigger size="sm" className="w-40" aria-label={t("filterLabel")}>
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">{t("filterAll")}</SelectItem>
-            <SelectItem value="review">{t("filterToReview")}</SelectItem>
-          </SelectContent>
-        </Select>
+        <ReviewFilter
+          value={reviewing ? REVIEW : "all"}
+          onValueChange={(value) => setShown(value === REVIEW ? REVIEW : null)}
+          options={[{ value: "all", label: t("filterAll") }]}
+          resourceTypes={SECRET_TYPES}
+          aria-label={t("filterLabel")}
+        />
       )}
       <div
         data-tour="vault-keys"

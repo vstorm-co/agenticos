@@ -1,5 +1,5 @@
 ---
-source_sha: "5597a28f4410"
+source_sha: "1da387a2c64d"
 ---
 
 # Configura las fuentes de sincronización { #configure-sync-sources }
@@ -1015,7 +1015,9 @@ sincroniza.
 
 Pon `is_active` en `false` para pausar una fuente sin borrarla. Una fuente
 pausada no se ejecuta por programación ni se puede activar mediante la API o la
-CLI. La consola desactiva su botón de sincronización. Un trabajo en cola vuelve
+CLI. La consola la marca como **Paused** con el día en que se pausó, desactiva su
+botón de sincronización y ofrece **Resume**, que vuelve a poner `is_active` en
+`true`; la API devuelve ese día como `paused_at`. Un trabajo en cola vuelve
 a comprobar el estado antes de descargar archivos y termina con un error si la
 fuente se pausó mientras esperaba. La pausa no interrumpe una sincronización ya
 iniciada; pon `is_active` en `true` para permitir nuevas sincronizaciones.

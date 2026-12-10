@@ -21,7 +21,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.agents.capabilities.skills import SkillBody, SkillBodyFile
 from app.agents.spec import AgentSpec, SkillBindingSpec
 from app.core import catalog
-from app.core.audit import record_audit
+from app.core.audit import hold_housekeeping_then_audit, record_audit
 from app.core.exceptions import (
     AlreadyExistsError,
     AuthorizationError,
@@ -334,12 +334,27 @@ class SkillService:
         skill = await skill_repo.update(
             self.db, skill=skill, update_data={"archived_at": datetime.now(UTC)}
         )
+        await hold_housekeeping_then_audit(
+            self.db, organizations=[ctx.organization_id], audit_organization_id=ctx.organization_id
+        )
         await self._audit_archive(
             ctx,
             skill,
             "skill.archived",
             {"sessions_cancelled": sessions, "checks_cancelled": checks},
         )
+        from app.services.housekeeping import HousekeepingService
+
+        housekeeping = HousekeepingService(self.db)
+        await housekeeping.reconsider(
+            ctx.organization_id, resource_type="skill", resource_id=skill.id
+        )
+        for fork in await skill_version_repo.list_forks(
+            self.db, organization_id=ctx.organization_id, skill_id=skill.id, archived=False
+        ):
+            await housekeeping.reconsider(
+                ctx.organization_id, resource_type="skill_fork", resource_id=fork.id
+            )
         return skill
 
     async def unarchive(self, ctx: AuthContext, skill_id: UUID) -> Skill:

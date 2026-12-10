@@ -1,5 +1,5 @@
 ---
-source_sha: "4fa20b855950"
+source_sha: "cda243858db1"
 ---
 
 # Governance { #governance }
@@ -2730,7 +2730,7 @@ uprawnieniem `org:settings`. Każdy inny, kto otworzy tę zakładkę, widzi je
 tylko do odczytu. Każdy rodzaj ma własną liczbę dni i można go wyłączyć.
 Znajdują się pod **Dostosuj reguły**, zwiniętym, dopóki go nie rozwiniesz.
 
-Przełącznik **Porządki** nad nimi włącza lub wyłącza całą funkcję dla
+Przełącznik **Porządki** w nagłówku karty włącza lub wyłącza całą funkcję dla
 organizacji; jest włączony, dopóki ktoś go nie wyłączy. Gdy jest wyłączony,
 nocne przejście niczego nie ocenia, żadna sugestia nie jest nigdzie pokazywana
 (karta na dashboardzie, banery i plakietki na stronach, karta użycia zasobu,
@@ -2746,7 +2746,7 @@ audytu.
 
 | Rodzaj | Domyślnie | Dozwolone |
 |---|---|---|
-| Agent bez runów | 60 dni | 7–730 |
+| Agent bez prawdziwych runów | 60 dni | 7–730 |
 | Workflow bez uruchomień | 60 dni | 7–730 |
 | Rutyna, której wyników nikt nie czyta | 30 dni | 7–730 |
 | Wstrzymana rutyna | 30 dni | 7–730 |
@@ -2783,7 +2783,7 @@ Dziś pojawiają się te podpowiedzi:
   wiąże żywy agent albo na którym testuje, albo którego używa aktywna rutyna,
   aktywna obserwacja lub opublikowany workflow.
 - **Usuń** bota kanału wyłączonego dłużej niż ten sam ostatni próg. Bot nie ma
-  stanu archiwum, więc podpowiedź brzmi „Dezaktywowany od N dni” i liczy od
+  stanu archiwum, więc podpowiedź brzmi „Wstrzymany od N dni” i liczy od
   chwili, gdy bota ostatnio wyłączono. Usunięcie kasuje bota, jego czaty i
   powiązanie z agentem; jego rozmowy zostają tak długo, jak pozwala retencja,
   a log audytu zachowuje swoje wpisy.
@@ -2875,7 +2875,7 @@ Dziś pojawiają się te podpowiedzi:
   osobista, potem ta, do której dołączył najwcześniej. Gdy połączenie jest w
   archiwum dłużej niż ostatni próg, ta sama organizacja podpowiada jego
   usunięcie, również tylko właścicielowi. Kwoty nie ma.
-- **Dezaktywuj** włączonego bota kanału, do którego nikt nie napisał przez próg
+- **Wstrzymaj** włączonego bota kanału, do którego nikt nie napisał przez próg
   dla botów kanałów. Liczy się wiadomość w dowolnym z jego czatów, a bot, do
   którego nikt nigdy nie napisał, liczy od utworzenia. Dopóki agent, jako który
   bot odpowiada, sam czeka na przejrzenie, bot czeka za nim; archiwizacja
@@ -3187,7 +3187,7 @@ samym potwierdzeniem co na stronie zasobu:
   których nikt nie używa.
 - **Wstrzymaj** albo **Archiwizuj** routine lub obserwację, których wyników nikt
   nie czyta.
-- **Dezaktywuj** bota kanału, do którego nikt nie pisze.
+- **Wstrzymaj** bota kanału, do którego nikt nie pisze.
 - **Wstrzymaj** suitę ewaluacji, której wyniki się nie zmieniają.
 
 **Otwórz** prowadzi do zasobu, gdzie decyduje się o usunięciu, unieważnieniu

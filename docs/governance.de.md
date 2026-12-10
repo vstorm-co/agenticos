@@ -1,5 +1,5 @@
 ---
-source_sha: "4fa20b855950"
+source_sha: "cda243858db1"
 ---
 
 # Governance { #governance }
@@ -2905,7 +2905,7 @@ Aufräumen** gesetzt, mit `org:settings`. Wer den Tab sonst öffnet, sieht sie
 schreibgeschützt. Jede Art hat ihre eigene Zahl von Tagen und lässt sich
 abschalten. Sie liegen unter **Regeln anpassen**, zugeklappt, bis Sie es öffnen.
 
-Ein Schalter **Aufräumen** darüber schaltet die ganze Funktion für die
+Ein Schalter **Aufräumen** im Kopf der Karte schaltet die ganze Funktion für die
 Organisation ein oder aus; er ist an, bis ihn jemand ausschaltet. Ausgeschaltet
 bewertet der nächtliche Durchlauf nichts, kein Vorschlag wird irgendwo gezeigt
 (die Karte im Dashboard, die Banner und Abzeichen auf den Seiten, die
@@ -2921,7 +2921,7 @@ für alle, die sie ändern dürfen. Das Audit-Log hält jedes Umschalten fest.
 
 | Art | Standard | Erlaubt |
 |---|---|---|
-| Agent ohne Runs | 60 Tage | 7–730 |
+| Agent ohne echte Runs | 60 Tage | 7–730 |
 | Workflow ohne Ausführungen | 60 Tage | 7–730 |
 | Routine, deren Ergebnisse niemand liest | 30 Tage | 7–730 |
 | Pausierte Routine | 30 Tage | 7–730 |
@@ -2961,7 +2961,7 @@ Heute entstehen diese Vorschläge:
   Workflow nutzt.
 - **Löschen** eines Kanal-Bots, der länger als dieselbe letzte Schwelle
   ausgeschaltet ist. Ein Bot hat keinen archivierten Zustand, daher lautet der
-  Vorschlag „Seit N Tagen deaktiviert“ und zählt ab dem letzten Ausschalten.
+  Vorschlag „Seit N Tagen pausiert“ und zählt ab dem letzten Ausschalten.
   Das Löschen entfernt den Bot, seine Chats und seine Agent-Bindung; seine
   Unterhaltungen bleiben, solange die Aufbewahrung sie hält, und das Audit-Log
   behält seine Einträge.
@@ -3068,7 +3068,7 @@ Heute entstehen diese Vorschläge:
   zuerst beigetreten ist. Ist sie länger als die letzte Schwelle archiviert,
   schlägt dieselbe Organisation vor, sie zu löschen, ebenfalls nur dem
   Eigentümer. Einen Betrag gibt es nicht.
-- **Deaktivieren** eines eingeschalteten Kanal-Bots, dem während der Schwelle
+- **Pausieren** eines eingeschalteten Kanal-Bots, dem während der Schwelle
   für Kanal-Bots niemand geschrieben hat. Eine Nachricht in irgendeinem seiner
   Chats zählt, und ein Bot, dem nie jemand schrieb, zählt ab seiner Anlage.
   Solange der Agent, als der der Bot antwortet, selbst vorgeschlagen ist, wartet
@@ -3408,7 +3408,7 @@ Bestätigung wie auf der Seite der Ressource:
   Skill, einen Fork oder einen MCP-Server, den niemand nutzt.
 - **Pausieren** oder **Archivieren** für eine Routine oder Beobachtung, deren
   Ergebnisse niemand liest.
-- **Deaktivieren** für einen Kanal-Bot, dem niemand schreibt.
+- **Pausieren** für einen Kanal-Bot, dem niemand schreibt.
 - **Pausieren** für eine Eval-Suite, deren Ergebnisse sich nie ändern.
 
 **Öffnen** führt zur Ressource, wo über Löschen, das

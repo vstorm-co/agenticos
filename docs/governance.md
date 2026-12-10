@@ -2586,7 +2586,7 @@ gated on `org:settings`. Anybody else who opens the tab sees
 them read-only. Each type has its own number of days and can be switched off.
 They sit under **Customise rules**, closed until you open it.
 
-A **Housekeeping** switch above them turns the whole feature on or off for the
+A **Housekeeping** switch in the card's header turns the whole feature on or off for the
 organization; it is on unless somebody switches it off. Off, the nightly pass
 judges nothing, no suggestion is shown anywhere (the dashboard card, the
 banners and badges on each page, a resource's usage card, the weekly digest and
@@ -2600,7 +2600,7 @@ setting for whoever may change it. The audit log records each switch.
 
 | Type | Default | Allowed |
 |---|---|---|
-| Agent with no runs | 60 days | 7–730 |
+| Agent with no real runs | 60 days | 7–730 |
 | Workflow with no runs | 60 days | 7–730 |
 | Routine whose results nobody reads | 30 days | 7–730 |
 | Routine paused | 30 days | 7–730 |
@@ -2637,7 +2637,7 @@ These suggestions are raised today:
   agent binds or tests against, or that an active routine, an active watch or a
   published workflow uses.
 - **Delete** a channel bot switched off longer than the same last threshold.
-  A bot has no archived state, so the suggestion reads "Deactivated N days"
+  A bot has no archived state, so the suggestion reads "Paused N days"
   and counts from when the bot was last switched off. Deleting it removes the
   bot, its chats and its agent binding; its conversations stay for as long as
   retention keeps them, and the audit log keeps its entries.
@@ -2724,7 +2724,7 @@ These suggestions are raised today:
   personal organization, then the one they joined first. Once it has been
   archived longer than the last threshold, the same organization suggests
   deleting it, to its owner alone. There is no amount.
-- **Deactivate** a switched-on channel bot nobody has messaged for the channel
+- **Pause** a switched-on channel bot nobody has messaged for the channel
   bot threshold. A message in any of its chats counts, and a bot never
   messaged counts from when it was created. While the agent the bot answers as
   is itself suggested, the bot waits behind it; archiving that agent unbinds it,
@@ -3019,7 +3019,7 @@ as the resource's own page:
 - **Archive** an agent, workflow, knowledge base, skill, fork or MCP server
   nobody uses.
 - **Pause** or **Archive** a routine or watch whose results nobody reads.
-- **Deactivate** a channel bot nobody messages.
+- **Pause** a channel bot nobody messages.
 - **Pause** an eval suite whose results never change.
 
 **Open** goes to the resource, where deleting, revoking a key and changing a

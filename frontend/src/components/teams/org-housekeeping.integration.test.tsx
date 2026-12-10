@@ -82,9 +82,9 @@ describe("the housekeeping thresholds card", () => {
   it("shows every suggestion type with its threshold", async () => {
     render(<OrgHousekeeping org={ORG} />, { wrapper });
 
-    expect(await screen.findByRole("spinbutton", { name: "Agent with no runs days" })).toHaveValue(
-      60,
-    );
+    expect(
+      await screen.findByRole("spinbutton", { name: "Agent with no real runs days" }),
+    ).toHaveValue(60);
     expect(screen.getAllByRole("switch")).toHaveLength(21);
     expect(
       within(row("Archived, before suggesting to delete it")).getByRole("spinbutton"),
@@ -97,7 +97,7 @@ describe("the housekeeping thresholds card", () => {
   it("sends only what changed and confirms it", async () => {
     render(<OrgHousekeeping org={ORG} />, { wrapper });
     await screen.findAllByRole("switch");
-    const agent = row("Agent with no runs");
+    const agent = row("Agent with no real runs");
 
     const days = within(agent).getByRole("spinbutton");
     await userEvent.clear(days);
@@ -209,7 +209,7 @@ describe("the housekeeping thresholds card", () => {
     render(<OrgHousekeeping org={ORG} />, { wrapper });
     await screen.findAllByRole("switch");
     const names = screen.getAllByRole("listitem").map((item) => item.textContent ?? "");
-    const agents = names.findIndex((name) => name.startsWith("Agent with no runs"));
+    const agents = names.findIndex((name) => name.startsWith("Agent with no real runs"));
 
     expect(names[agents + 1]).toMatch(/^Rarely used agent on one of the costliest models/);
     expect(names.some((name) => name.startsWith("Model never used since it was added"))).toBe(true);
@@ -244,21 +244,22 @@ describe("the housekeeping thresholds card", () => {
     expect(screen.queryByRole("alert")).toBeNull();
   });
 
-  it("switches the unused-key revocation on within its own bounds, on a card of its own", async () => {
+  it("switches the unused-key revocation on from its header, within its own bounds", async () => {
     render(<OrgKeyAutoRevoke org={ORG} />, { wrapper });
-    await screen.findAllByRole("switch");
-    expect(screen.getByText("Unused API keys")).toBeVisible();
+    const header = await screen.findByRole("switch", { name: "Unused API keys" });
     expect(screen.getAllByRole("switch")).toHaveLength(1);
     expect(screen.queryByText(/Pause unread routines/)).toBeNull();
     const policy = row("Revoke an API key unused this long; its owner is warned a week before");
     const days = within(policy).getByRole("spinbutton");
 
-    expect(within(policy).getByRole("switch")).not.toBeChecked();
+    expect(within(policy).queryByRole("switch")).toBeNull();
+    expect(header).not.toBeChecked();
     expect(days).toBeDisabled();
     expect(policy).toHaveTextContent(
       "A revoked key cannot be restored. Keep it to stop this; Remind me later doesn't.",
     );
-    await userEvent.click(within(policy).getByRole("switch"));
+    await userEvent.click(header);
+    expect(days).toBeEnabled();
     await userEvent.clear(days);
     await userEvent.type(days, "29");
     await userEvent.click(screen.getByRole("button", { name: "Save" }));
@@ -384,7 +385,7 @@ describe("the housekeeping thresholds card", () => {
     expect(screen.getAllByText("Housekeeping")).toHaveLength(1);
     const disclosure = screen.getByText("Customise rules").closest("details") as HTMLElement;
     expect(disclosure).not.toHaveAttribute("open");
-    expect(within(disclosure).getByText("Agent with no runs")).toBeInTheDocument();
+    expect(within(disclosure).getByText("Agent with no real runs")).toBeInTheDocument();
     await userEvent.click(screen.getByText("Customise rules"));
     expect(disclosure).toHaveAttribute("open");
   });
@@ -409,7 +410,7 @@ describe("the housekeeping thresholds card", () => {
     await userEvent.click(master);
 
     expect(screen.queryByText("Customise rules")).toBeNull();
-    expect(screen.queryByText("Agent with no runs")).toBeNull();
+    expect(screen.queryByText("Agent with no real runs")).toBeNull();
     expect(screen.getByText(/Suggestions already open come back/)).toBeVisible();
     await userEvent.click(screen.getByRole("button", { name: "Save" }));
     await waitFor(() =>
@@ -436,6 +437,36 @@ describe("the housekeeping thresholds card", () => {
       await screen.findByText(/no key is warned about or revoked until it is switched on again/),
     ).toBeVisible();
     expect(screen.getAllByRole("switch")).toHaveLength(1);
+  });
+
+  it("switches the unused-key revocation off from its header and sends only that", async () => {
+    vi.mocked(apiClient.get).mockResolvedValue(
+      settings({ key_auto_revoke_policy: { enabled: true, days: 90 } }),
+    );
+    render(<OrgKeyAutoRevoke org={ORG} />, { wrapper });
+    const header = await screen.findByRole("switch", { name: "Unused API keys" });
+
+    await userEvent.click(header);
+    await userEvent.click(screen.getByRole("button", { name: "Save" }));
+
+    await waitFor(() =>
+      expect(apiClient.patch).toHaveBeenCalledWith("/housekeeping/settings", {
+        key_auto_revoke_policy: { enabled: false },
+      }),
+    );
+  });
+
+  it("puts every rule switch at the end of its row, under the header's", async () => {
+    render(<OrgHousekeeping org={ORG} />, { wrapper });
+    await screen.findAllByRole("switch");
+
+    for (const name of [
+      "Agent with no real runs",
+      "Routine that runs more often than it is read",
+    ]) {
+      const item = row(name);
+      expect(item.lastElementChild).toBe(within(item).getByRole("switch"));
+    }
   });
 
   it("is not drawn on another organization's page", () => {

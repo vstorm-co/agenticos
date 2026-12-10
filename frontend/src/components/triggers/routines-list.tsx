@@ -5,7 +5,12 @@ import { CalendarClock, Search } from "lucide-react";
 import { useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
-import { FindingActions, FindingBadge, HousekeepingBanner } from "@/components/housekeeping";
+import {
+  FindingActions,
+  FindingBadge,
+  HousekeepingBanner,
+  ReviewFilter,
+} from "@/components/housekeeping";
 import { ErrorState, LoadingState } from "@/components/states";
 import {
   Button,
@@ -14,11 +19,6 @@ import {
   ListCardEmpty,
   Pager,
   SearchInput,
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
   useListControls,
 } from "@/components/ui";
 import { WatchRow } from "@/components/watches/watches-card";
@@ -216,21 +216,18 @@ function RoutineResults({
         controls={
           !filtered ? (
             <div className="flex min-w-0 flex-wrap items-center gap-2">
-              <Select value={shown} onValueChange={(value) => setShown(value as Shown)}>
-                <SelectTrigger
-                  size="sm"
-                  className="w-36"
+              <div data-tour="routines-archived">
+                <ReviewFilter
+                  value={shown}
+                  onValueChange={(value) => setShown(value as Shown)}
+                  options={[
+                    { value: "all", label: t("listFilter.all") },
+                    { value: "archived", label: t("listFilter.archived") },
+                  ]}
+                  resourceTypes={ROUTINE_TYPES}
                   aria-label={t("listFilter.label")}
-                  data-tour="routines-archived"
-                >
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">{t("listFilter.all")}</SelectItem>
-                  <SelectItem value="review">{t("listFilter.review")}</SelectItem>
-                  <SelectItem value="archived">{t("listFilter.archived")}</SelectItem>
-                </SelectContent>
-              </Select>
+                />
+              </div>
               <SearchInput
                 value={list.query}
                 onChange={list.setQuery}

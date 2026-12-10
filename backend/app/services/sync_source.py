@@ -13,7 +13,7 @@ from pydantic import BaseModel
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.updates import writable
-from app.core.audit import record_audit
+from app.core.audit import hold_housekeeping_then_audit, record_audit
 from app.core.exceptions import (
     AuthorizationError,
     BadRequestError,
@@ -199,6 +199,7 @@ class SyncSourceService:
             sync_mode=s.sync_mode,
             schedule_minutes=s.schedule_minutes,
             is_active=s.is_active,
+            paused_at=s.paused_at.isoformat() if s.paused_at else None,
             last_sync_at=s.last_sync_at.isoformat() if s.last_sync_at else None,
             last_sync_status=s.last_sync_status,
             last_error=s.last_error,
@@ -793,6 +794,11 @@ class SyncSourceService:
             {"previous_collection_name": previous_collection}
             if source.collection_name != previous_collection
             else {}
+        )
+        await hold_housekeeping_then_audit(
+            self.db,
+            organizations=[ctx.organization_id],
+            audit_organization_id=source.organization_id,
         )
         # The field names, never their values: one of them is `config`, and a
         # patch is a place a credential has been posted before (#937, #412).

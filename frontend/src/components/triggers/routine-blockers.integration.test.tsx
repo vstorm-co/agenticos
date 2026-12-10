@@ -7,8 +7,10 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { TriggerRow } from "./trigger-row";
 import { useRoutinesReadiness } from "@/hooks/use-routine-readiness";
 import { apiClient } from "@/lib/api-client";
+import { ApiError } from "@/lib/api-error";
 import { qk } from "@/lib/query-keys";
 import type { RoutineBlocker } from "@/lib/routine-readiness-api";
+import type { HousekeepingFinding } from "@/lib/housekeeping-api";
 import { useAuthStore } from "@/stores";
 import type { Trigger } from "@/types/triggers";
 
@@ -172,8 +174,10 @@ it("greys out a paused routine and says what resuming would meet", async () => {
   expect(row()).toHaveAttribute("data-state", "paused");
   expect(row().className).not.toContain("border-destructive");
   expect(
-    screen.getByRole("button", { name: "See what this trigger has done" }).className,
-  ).toContain("opacity-60");
+    screen
+      .getByRole("button", { name: "See what this trigger has done" })
+      .querySelector(".opacity-60"),
+  ).not.toBeNull();
 });
 
 it("greys out a paused routine with nothing in its way, without a resume warning", async () => {
@@ -249,6 +253,43 @@ it("replaces stale diagnostics after a failed refresh and lets the reader retry"
   await waitFor(() => expect(row()).toHaveAttribute("data-state", "ready"));
 });
 
+it("keeps a routine's answer from another screen while its own read is pending", async () => {
+  serve([blocker({ code: "sources_review" })]);
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  const both = [trigger(), trigger({ id: "t2", name: "Weekly" })];
+  const { rerender } = render(
+    <QueryClientProvider client={client}>
+      <Listed triggers={both} />
+    </QueryClientProvider>,
+  );
+  await waitFor(() =>
+    expect(screen.getAllByRole("article")[0]).toHaveAttribute("data-state", "blocked"),
+  );
+  vi.mocked(apiClient.post).mockReturnValue(new Promise<never>(() => {}));
+
+  rerender(
+    <QueryClientProvider client={client}>
+      <Listed triggers={[trigger()]} />
+    </QueryClientProvider>,
+  );
+
+  expect(apiClient.post).toHaveBeenLastCalledWith("/triggers/readiness", { trigger_ids: ["t1"] });
+  expect(row()).toHaveAttribute("data-state", "blocked");
+  expect(screen.queryByText("Checking whether this routine can run…")).toBeNull();
+});
+
+it("waits for another of the reader's reads to end rather than giving up", async () => {
+  serve([blocker({ code: "sources_review" })]);
+  vi.mocked(apiClient.post).mockRejectedValueOnce(
+    new ApiError(429, "Routine readiness is already being checked. Wait and try again."),
+  );
+  render(<Listed triggers={[trigger()]} />, { wrapper });
+
+  expect(screen.getByText("Checking whether this routine can run…")).toBeVisible();
+  await waitFor(() => expect(row()).toHaveAttribute("data-state", "blocked"));
+  expect(apiClient.post).toHaveBeenCalledTimes(2);
+});
+
 it("shows what the listing already proves before the readiness check answers", () => {
   serve(new Promise<never>(() => {}));
   render(<Listed triggers={[trigger({ paused_for_budget: true, setup_required: true })]} />, {
@@ -285,6 +326,70 @@ it("reads a whole screen at once, a hundred routines per request", async () => {
     .mocked(apiClient.post)
     .mock.calls.map(([, body]) => (body as { trigger_ids: string[] }).trigger_ids.length);
   expect(sizes.sort((a, b) => a - b)).toEqual([1, 100]);
+});
+
+it("leads the row's actions with Review, so a narrow row wraps them together", () => {
+  serve([]);
+  const finding: HousekeepingFinding = {
+    id: "f1",
+    resource_type: "routine",
+    resource_id: "t1",
+    resource_name: "Daily digest",
+    rule: "routine_unchanged",
+    reason_key: "same_answer",
+    params: { count: 5 },
+    estimated_monthly_usd: null,
+    personal: false,
+    evidence_as_of: "2026-12-06T03:00:00Z",
+    first_seen_at: "2026-12-06T03:00:00Z",
+    snoozed_until: null,
+  };
+  render(<TriggerRow trigger={trigger()} blockers={[]} finding={finding} />, { wrapper });
+
+  const actions = row().querySelector<HTMLElement>("[data-row-actions]")!;
+  const buttons = within(actions).getAllByRole("button");
+  expect(buttons[0]).toHaveTextContent("Review");
+  expect(within(actions).getByRole("button", RUN_NOW)).toBeVisible();
+  expect(within(actions).getByRole("button", { name: "Archive" })).toBeVisible();
+});
+
+function renderPausedWithChip() {
+  const finding: HousekeepingFinding = {
+    id: "f1",
+    resource_type: "routine",
+    resource_id: "t1",
+    resource_name: "Morning digest",
+    rule: "routine_paused",
+    reason_key: "paused_long",
+    params: { days: 40 },
+    estimated_monthly_usd: null,
+    personal: false,
+    evidence_as_of: "2026-12-06T03:00:00Z",
+    first_seen_at: "2026-12-06T03:00:00Z",
+    snoozed_until: null,
+  };
+  render(<TriggerRow trigger={trigger({ is_active: false })} blockers={[]} finding={finding} />, {
+    wrapper,
+  });
+}
+
+it("puts the chip by a paused routine's name, without greying it", () => {
+  serve([]);
+  renderPausedWithChip();
+
+  const name = screen.getByText("Morning digest");
+  expect(name.className).toContain("opacity-60");
+  const line = name.parentElement!;
+  expect(line).toHaveTextContent("Paused 40 days");
+  expect(line.closest(".opacity-60")).toBeNull();
+});
+
+it("describes the runs button with the routine's name and its chip", () => {
+  serve([]);
+  renderPausedWithChip();
+
+  const runs = screen.getByRole("button", { name: "See what this trigger has done" });
+  expect(runs).toHaveAccessibleDescription(/Morning digest.*Paused 40 days/);
 });
 
 it("shows only what the listing proves when a row is rendered without a readiness read", () => {

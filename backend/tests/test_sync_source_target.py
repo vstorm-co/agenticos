@@ -65,6 +65,7 @@ def _row(**fields: object) -> SimpleNamespace:
         "last_sync_status": None,
         "last_error": None,
         "credential_refused_at": None,
+        "paused_at": None,
         "created_at": None,
     }
     values.update(fields)
@@ -96,6 +97,7 @@ def repos(monkeypatch: pytest.MonkeyPatch) -> SimpleNamespace:
     monkeypatch.setattr(sync_source_module.sync_source_repo, "create", create)
     monkeypatch.setattr(sync_source_module.sync_source_repo, "update", update)
     monkeypatch.setattr(sync_source_module, "record_audit", AsyncMock())
+    monkeypatch.setattr(sync_source_module, "hold_housekeeping_then_audit", AsyncMock())
     return SimpleNamespace(held=held, still_there=still_there, create=create, update=update)
 
 

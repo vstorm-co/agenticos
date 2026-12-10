@@ -4981,12 +4981,13 @@
     "restored": "Knowledge base restored",
     "archive": {
       "title": "Archive {name}?",
-      "description": "Nothing is deleted. Its documents, files and sync sources are kept, it becomes read-only, its scheduled syncs stop and agents skip it until it is restored.",
+      "description": "Nothing is deleted. Its documents, files and sync sources are kept, it becomes read-only, its scheduled syncs stop and agents skip it until it is restored. Restore it from Knowledge bases → Archived.",
       "confirm": "Archive",
       "usedBy": "{count, plural, =1 {1 live agent binds it. It keeps the binding and skips this base:} other {# live agents bind it. They keep the binding and skip this base:}}",
       "hiddenAgents": "{count, plural, =1 {and 1 agent you cannot see} other {and # agents you cannot see}}",
       "impactFailed": "Could not read which agents bind this base. Close this and try again."
-    }
+    },
+    "failedResumeSource": "Failed to resume the source"
   },
   "layout": {
     "breadcrumb": "Breadcrumb",
@@ -5477,7 +5478,7 @@
       "action": "Archive",
       "filter": "Archived",
       "title": "Archive {name}?",
-      "description": "Nothing is deleted. Its credential, tools and bindings are kept, nothing uses it, and its name stays taken until it is restored or deleted.",
+      "description": "Nothing is deleted. Its credential, tools and bindings are kept, nothing uses it, and its name stays taken until it is restored or deleted. Restore it from Integrations → Archived.",
       "confirm": "Archive",
       "usedBy": "{count, plural, =1 {1 live agent binds it. It keeps the binding and leaves its tools out:} other {# live agents bind it. They keep the binding and leave its tools out:}}",
       "hiddenAgents": "{count, plural, =1 {and 1 agent you cannot see} other {and # agents you cannot see}}",
@@ -8238,8 +8239,8 @@
       "shownOfTotal": "{visible} of {total} shown",
       "spendsWithoutCeilingIts": "Spends without a ceiling of its own",
       "squareImagesLookBest": "Square images look best. Up to 2MB.",
-      "stopsAnsweringEverywhereAvailable": "It stops answering everywhere it is available. Its versions, runs and history are kept, and it can be restored.",
-      "stopsAnsweringEverywhereAvailable2": "It stops answering everywhere it is available. Its versions, runs and history are kept, and it can be restored.",
+      "stopsAnsweringEverywhereAvailable": "It stops answering everywhere it is available. Its versions, runs and history are kept, and you can restore it from Agents → Archived.",
+      "stopsAnsweringEverywhereAvailable2": "It stops answering everywhere it is available. Its versions, runs and history are kept, and you can restore it from Agents → Archived.",
       "surfaceApi": "HTTP API",
       "surfaceChat": "Dashboard chat",
       "surfaceSocket": "WebSocket",
@@ -8360,8 +8361,8 @@
       "addOneBecomesBindable": "Register one and agents can be made available on it from their Availability tab.",
       "appLevelToken": "App-level token",
       "appLevelTokenHint": "The xapp- token, for Socket Mode in development. Optional.",
-      "botActivated": "{bot} activated",
-      "botDeactivated": "{bot} deactivated",
+      "botActivated": "{bot} resumed",
+      "botDeactivated": "{bot} paused",
       "botRegistered": "{bot} registered - agents can now be exposed on it",
       "botRemoved": "Bot removed",
       "botToken": "Bot token",
@@ -8625,7 +8626,6 @@
       "mattermostPluginRefresh": "Refresh channels",
       "showLabel": "Show",
       "showAll": "All bots",
-      "showReview": "To review",
       "reviewEmptyTitle": "No bot to review",
       "showAllBots": "Show all bots"
     },
@@ -8722,7 +8722,7 @@
       "syncSources": "Sync sources",
       "syncSourcesFailedDescription": "The request for this base's sync sources failed, so whether it has any is unknown.",
       "syncSourcesFailedTitle": "Couldn't load the sync sources",
-      "sourcePaused": "This source is paused. Activate it to sync.",
+      "sourcePaused": "This source is paused. Resume it to sync.",
       "triggerSyncNow": "Trigger sync now",
       "triggerSyncNow2": "Trigger sync now",
       "typeSize": "Type / size",
@@ -8758,7 +8758,10 @@
       "viewFilterArchived": "Archived",
       "credentialRefused": "The credential ··{hint} was refused on {date}. Fix it in the Vault.",
       "credentialRefusedNoHint": "The credential was refused on {date}. Fix it in the Vault.",
-      "credentialRefusedVault": "Open the Vault"
+      "credentialRefusedVault": "Open the Vault",
+      "paused": "Paused",
+      "pausedSince": "Paused since {date}",
+      "resumeSource": "Resume"
     },
     "mcp-servers": {
       "integrations": "Integrations",
@@ -9678,7 +9681,6 @@
       "connectAccount": "Connect account",
       "filterLabel": "Show",
       "filterAll": "All keys",
-      "filterToReview": "To review",
       "nothingToReview": "Nothing to review",
       "nothingToReviewDetail": "Every key you can edit is in use or was stored less than 30 days ago.",
       "deleteUnreferenced": "Nothing refers to this key. Deleting it removes it from the vault for good."
@@ -11036,7 +11038,7 @@
       "archived": "Skill archived",
       "restored": "Skill restored",
       "title": "Archive {name}?",
-      "description": "Nothing is deleted. Its versions, forks, files and history are kept, it becomes read-only, and agents skip it until it is restored.",
+      "description": "Nothing is deleted. Its versions, forks, files and history are kept, it becomes read-only, and agents skip it until it is restored. Restore it from Skills → Archived.",
       "confirm": "Archive",
       "usedBy": "{count, plural, =1 {1 live agent binds it. It keeps the binding and skips this skill:} other {# live agents bind it. They keep the binding and skip this skill:}}",
       "hiddenAgents": "{count, plural, =1 {and 1 agent you cannot see} other {and # agents you cannot see}}",
@@ -11264,7 +11266,7 @@
     },
     "housekeeping": {
       "title": "Housekeeping",
-      "description": "Suggests archiving what nobody has used for a while, and deleting what has stayed archived. Each suggestion type has its own threshold in days and can be switched off.",
+      "description": "Suggests what to clean up: archiving what nobody has used for a while, deleting what has stayed archived, pausing routines and syncs whose results nobody reads, and running them less often. With automatic pause on, housekeeping pauses some of them itself after a week's notice. Each rule has its own threshold and can be switched off.",
       "readOnly": "Only somebody who may change the organization's settings can change these thresholds.",
       "loadFailed": "The housekeeping thresholds could not be loaded.",
       "days": "days",
@@ -11274,7 +11276,7 @@
       "keysDescription": "Revokes API keys nobody has used for a while. Their issuers are warned a week before, and a revoked key cannot be restored.",
       "keysSaved": "Unused key revocation saved",
       "rules": {
-        "agent": "Agent with no runs",
+        "agent": "Agent with no real runs",
         "workflow": "Workflow with no runs",
         "routine_unread": "Routine whose results nobody reads",
         "routine_paused": "Routine paused",
@@ -11537,7 +11539,9 @@
     "dropboxUnreachable": "Dropbox could not be reached to finish the authorization. Start again.",
     "dropboxPreviousKept": "The earlier Dropbox authorization was left valid because another credential here uses it.",
     "dropboxPreviousRevoking": "AgenticOS is asking Dropbox to revoke the earlier authorization. If Dropbox does not confirm it, this organization's admins are told to end it in Dropbox.",
-    "secretDeletedDropbox": "Secret deleted. Any agent using it fails at its next run. AgenticOS asks Dropbox to revoke this authorization unless another credential here uses it."
+    "secretDeletedDropbox": "Secret deleted. Any agent using it fails at its next run. AgenticOS asks Dropbox to revoke this authorization unless another credential here uses it.",
+    "usedByEntry": "{name} ({kind, select, agent {agent} mcp_connection {MCP connection} channel_bot {channel bot} other {}})",
+    "usedByMore": "+{count}"
   },
   "context": {
     "created": "Created {name}",
@@ -11777,7 +11781,7 @@
     "fireCount": "{count, plural, =0 {no runs} =1 {1 run} other {# runs}}",
     "fireStarting": "Starting…",
     "fireNotStarted": "This request finished without a run available in history.",
-    "fireSummary": "{status} · ${cost}",
+    "fireSummary": "{status} · {cost}",
     "openRun": "Open run",
     "fireStatus": {
       "completed": "succeeded",
@@ -11979,7 +11983,6 @@
     "listFilter": {
       "label": "Show routines",
       "all": "All",
-      "review": "To review",
       "archived": "Archived"
     },
     "archivedEmptyTitle": "No archived routines",
@@ -14987,7 +14990,6 @@
     "usageNeverUsed": "Never used · created {created} by {issuer}",
     "filterLabel": "Show",
     "filterAll": "All keys",
-    "filterToReview": "To review",
     "nothingToReview": "Nothing to review",
     "nothingToReviewDescription": "None of your keys has gone unused long enough to suggest revoking it."
   },
@@ -19011,7 +19013,6 @@
       },
       "showLabel": "Show",
       "showRunsOption": "Runs",
-      "showReview": "To review",
       "nothingToReview": "Nothing to review",
       "nothingToReviewDescription": "Housekeeping suggests scheduled suites whose runs mostly check nothing new. None wait for review now.",
       "showRuns": "Show runs"
@@ -30829,7 +30830,7 @@
       "not_called": "Not called in {days, plural, one {# day} other {# days}}",
       "personal_not_called": "Not called by you in {days, plural, one {# day} other {# days}}",
       "no_message": "No message in {days, plural, one {# day} other {# days}}",
-      "deactivated_long": "Deactivated {days, plural, one {# day} other {# days}}",
+      "deactivated_long": "Paused {days, plural, one {# day} other {# days}}",
       "unused": "Unused for {days, plural, one {# day} other {# days}}",
       "never_used": "Never used in {days, plural, one {# day} other {# days}}",
       "unreferenced": "Nothing uses it",
@@ -30854,8 +30855,8 @@
       "fork_unused": "No run was served this fork for {days, plural, one {# day} other {# days}}, and no agent reads it.",
       "not_called": "No agent has called its tools for {days, plural, one {# day} other {# days}}, and no agent that binds it ran in that time. {checks, plural, =0 {It is switched off.} other {Archiving stops its health check, which runs up to # times a day; it raised {alerts, plural, =0 {no outage alert} one {# outage alert} other {# outage alerts}} in 30 days.}}",
       "personal_not_called": "You have not called its tools for {days, plural, one {# day} other {# days}}, and no agent that uses your own account for this service ran for you in that time. Archived, it leaves your chats and agents until you restore it.",
-      "no_message": "Nobody has messaged it for {days, plural, one {# day} other {# days}}. Deactivating stops it answering; its settings and agent stay.",
-      "deactivated_long": "Switched off for {days, plural, one {# day} other {# days}}.",
+      "no_message": "Nobody has messaged it for {days, plural, one {# day} other {# days}}. Pausing stops it answering; its settings and agent stay.",
+      "deactivated_long": "Paused for {days, plural, one {# day} other {# days}}.",
       "unused": "Nobody has used this key for {days, plural, one {# day} other {# days}}.",
       "never_used": "Created {days, plural, one {# day} other {# days}} ago and never used.",
       "unreferenced": "No agent, connection, workflow or run refers to this key, and it was stored {days, plural, one {# day} other {# days}} ago.",
@@ -30887,7 +30888,7 @@
       "changeSchedule": "Change schedule",
       "openToReview": "Open to review",
       "archiveFork": "Archive fork",
-      "deactivate": "Deactivate",
+      "deactivate": "Pause",
       "runOnChangeOnly": "Run on change only",
       "openModelSettings": "Open the model settings",
       "removeFromAgent": "Remove {name} from the agent"

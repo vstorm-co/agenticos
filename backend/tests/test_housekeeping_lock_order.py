@@ -1,0 +1,154 @@
+"""The housekeeping lock before the audit chain, in every change that takes both.
+
+`record_audit` holds an organization's audit chain lock to the end of the
+transaction. `HousekeepingService.reconsider` takes the organization's
+housekeeping lock whenever the resource still has an open finding, `freed`
+whenever it is handed resources, and
+`record_keep` writes its audit entry while it holds that lock. So a change that
+audits and then reconsiders closes an ABBA cycle against a keep in the same
+organization:
+
+    A  archive from the Review menu   chain lock ──▶ housekeeping lock
+    B  keep from the Review menu      housekeeping lock ──▶ chain lock
+
+Postgres aborts one side and the person gets a 500. The order is fixed by
+`hold_housekeeping_then_audit`, called before the first audit entry of any such
+change. Static, as `test_audit_lock_order.py` is: a runtime check needs two
+concurrent transactions and a deadlock to observe, and passes vacuously without
+one.
+"""
+
+import ast
+from functools import cache
+from pathlib import Path
+
+APP_ROOT = Path(__file__).resolve().parent.parent / "app"
+HOLD = "hold_housekeeping_then_audit"
+HOUSEKEEPING = APP_ROOT / "services" / "housekeeping"
+
+type Function = ast.FunctionDef | ast.AsyncFunctionDef
+
+
+@cache
+def _parsed() -> tuple[tuple[Path, ast.Module], ...]:
+    return tuple((path, ast.parse(path.read_text())) for path in sorted(APP_ROOT.rglob("*.py")))
+
+
+def _functions(tree: ast.AST) -> list[Function]:
+    return [
+        node for node in ast.walk(tree) if isinstance(node, ast.FunctionDef | ast.AsyncFunctionDef)
+    ]
+
+
+def _name(call: ast.Call) -> str | None:
+    if isinstance(call.func, ast.Attribute):
+        return call.func.attr
+    return call.func.id if isinstance(call.func, ast.Name) else None
+
+
+def _calls(node: ast.AST) -> list[ast.Call]:
+    return [call for call in ast.walk(node) if isinstance(call, ast.Call)]
+
+
+@cache
+def _wrapping(name: str) -> frozenset[str]:
+    """`name`, and every private helper that calls it directly."""
+    return frozenset(
+        {name}
+        | {
+            function.name
+            for _, tree in _parsed()
+            for function in _functions(tree)
+            if function.name.startswith("_")
+            and any(_name(call) == name for call in _calls(function))
+        }
+    )
+
+
+def _audits(node: ast.AST) -> list[int]:
+    return [call.lineno for call in _calls(node) if _name(call) in _wrapping("record_audit")]
+
+
+def _reconsiders(node: ast.AST) -> list[int]:
+    """Calls that take the housekeeping lock: `reconsider` and its wrappers, and `freed`."""
+    return [
+        call.lineno
+        for call in _calls(node)
+        if "reconsider" in (name := _name(call) or "") or name == "freed"
+    ]
+
+
+def _holds(node: ast.AST) -> list[int]:
+    return [call.lineno for call in _calls(node) if _name(call) in _wrapping(HOLD)]
+
+
+def _changes() -> list[tuple[Path, Function]]:
+    """Functions outside housekeeping itself that both audit and reconsider."""
+    return [
+        (path, function)
+        for path, tree in _parsed()
+        if not path.is_relative_to(HOUSEKEEPING)
+        for function in _functions(tree)
+        if "reconsider" not in function.name and _audits(function) and _reconsiders(function)
+    ]
+
+
+def _audits_before_reconsidering(function: Function) -> bool:
+    """An audit entry precedes a reconsider - by line, or in an earlier pass of a loop."""
+    if min(_audits(function)) < max(_reconsiders(function)):
+        return True
+    loops = [
+        node for node in ast.walk(function) if isinstance(node, ast.For | ast.AsyncFor | ast.While)
+    ]
+    return any(_audits(loop) and _reconsiders(loop) for loop in loops)
+
+
+def _where(path: Path, line: int) -> str:
+    return f"{path.relative_to(APP_ROOT.parent)}:{line}"
+
+
+def test_the_sweep_finds_changes_that_audit_and_then_reconsider() -> None:
+    assert any(_audits_before_reconsidering(function) for _, function in _changes())
+
+
+def test_each_change_holds_housekeeping_before_its_first_audit_entry() -> None:
+    for path, function in _changes():
+        if not _audits_before_reconsidering(function):
+            continue
+        first_audit = min(_audits(function))
+        assert any(line < first_audit for line in _holds(function)), (
+            f"{_where(path, function.lineno)} {function.name}() writes an audit entry and then "
+            f"reconsiders a resource. Call {HOLD}() before the audit entry."
+        )
+
+
+def test_archiving_an_agent_holds_housekeeping_before_its_cascade() -> None:
+    """The cascade archives each routine and watch with an audit entry and a
+    reconsider, so the next one reconsiders after the last one's audit."""
+    path = APP_ROOT / "services" / "agent_registry.py"
+    [archive] = [
+        function
+        for function in _functions(dict(_parsed())[path])
+        if function.name == "archive" and any(_name(call) == "cascade" for call in _calls(function))
+    ]
+    cascade = min(call.lineno for call in _calls(archive) if _name(call) == "cascade")
+    assert any(line < cascade for line in _holds(archive)), (
+        f"{_where(path, archive.lineno)} archive() cascades before calling {HOLD}()."
+    )
+
+
+def test_publishing_holds_housekeeping_before_anything_it_audits() -> None:
+    """A publish withdraws creator consent, which writes an audit entry, before it
+    reconsiders the agent and frees what the old version bound."""
+    path = APP_ROOT / "services" / "agent_registry.py"
+    [freeze] = [
+        function for function in _functions(dict(_parsed())[path]) if function.name == "_freeze"
+    ]
+    first = min(
+        call.lineno
+        for call in _calls(freeze)
+        if _name(call) in {"withdraw_creator_consent", "record_audit"}
+    )
+    assert any(line < first for line in _holds(freeze)), (
+        f"{_where(path, freeze.lineno)} _freeze() audits before calling {HOLD}()."
+    )

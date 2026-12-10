@@ -144,6 +144,7 @@ class TestRevoking:
             patch(f"{PATH}.api_key_repo.update", new=update),
             patch(f"{PATH}.user_repo.get_by_id", new=AsyncMock(side_effect=[issuer, None])),
             patch(f"{PATH}.record_audit", new=audit),
+            patch(f"{PATH}.hold_housekeeping_then_audit", new=AsyncMock()) as hold,
         ):
             first = await ApiKeyService(MagicMock()).revoke(ctx, revoked.id)
             second = await ApiKeyService(MagicMock()).revoke(ctx, revoked.id)
@@ -152,6 +153,7 @@ class TestRevoking:
         assert first.issuer_email == "ada@example.com"
         assert second.issuer_email == ""
         audit.assert_awaited_once()
+        hold.assert_awaited_once()
         _no_housekeeping.assert_awaited_once_with(
             ctx.organization_id, resource_type="api_key", resource_id=revoked.id
         )

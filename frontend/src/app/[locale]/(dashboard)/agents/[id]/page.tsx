@@ -4,6 +4,7 @@ import { AgentAccessPage } from "@/components/agents/agent-access-page";
 import { ArchiveImpactLine } from "@/components/agents/archive-impact";
 import { ArchiveStopsCard } from "@/components/agents/archive-stops-card";
 import { UsageCard } from "@/components/housekeeping";
+import { AgentReview, useAgentFinding } from "@/components/agents/agent-review";
 import { ExpensiveModelNotice } from "@/components/agents/expensive-model-notice";
 import { useUnusedModels } from "@/components/agents/model-review";
 
@@ -110,6 +111,7 @@ import { McpServerPicker } from "@/components/agents/mcp-server-picker";
 import { McpToolLoadNotice } from "@/components/agents/mcp-tool-load-notice";
 import { StaleReferences } from "@/components/agents/stale-references";
 import { ArchivedBindingsNote, ArchivedReferences } from "@/components/agents/archived-references";
+import { withoutArchived } from "@/lib/agent-unbind";
 import { McpServerList } from "@/components/mcp/mcp-server-list";
 import { MetadataEditor } from "@/components/agents/metadata-editor";
 import { ModelProfilePicker } from "@/components/agents/model-profile-picker";
@@ -528,6 +530,7 @@ function AgentBuilderPage({ params }: PageProps) {
   // workflow step's own agent is changed in that step, so nothing here edits it.
   const ownedByWorkflow = agent?.workflow_id ?? null;
   const canEdit = agent?.can_edit === true && ownedByWorkflow === null;
+  const finding = useAgentFinding(agent, canEdit);
   const canPublish = agent?.can_publish === true && ownedByWorkflow === null;
   // Duplicating creates an agent, which only the role allows - a grant on this
   // one never does.
@@ -1898,6 +1901,27 @@ function AgentBuilderPage({ params }: PageProps) {
           </span>
         )}
         <ArchiveStopsCard agentId={id} enabled={canEdit && agent.status !== "archived"} />
+        {canEdit && (
+          <ExpensiveModelNotice
+            agentId={id}
+            draftProfileId={spec.model_profile_id ?? null}
+            servedProfileId={served?.spec.model_profile_id ?? null}
+            profiles={profiles}
+            canAddModel={can(Perm.connectionsManage)}
+            canCompare={canViewRuns && couldStartEvals}
+            hasDataset={runsADataset}
+            onSwitch={(model_profile_id) => update({ model_profile_id })}
+          />
+        )}
+        {finding && (
+          <AgentReview
+            agent={agent}
+            finding={finding}
+            onArchive={() => setConfirming("archive")}
+            onDelete={() => setConfirming("delete")}
+            onRemove={(resource) => update(withoutArchived(spec, resource))}
+          />
+        )}
         <Tabs value={tab} onValueChange={setTab} className="flex flex-1 flex-col">
           {phone && (
             <SectionPicker
@@ -2037,18 +2061,6 @@ function AgentBuilderPage({ params }: PageProps) {
                 className="scroll-mt-4"
               >
                 <div className="space-y-4">
-                  {canEdit && (
-                    <ExpensiveModelNotice
-                      agentId={id}
-                      draftProfileId={spec.model_profile_id ?? null}
-                      servedProfileId={served?.spec.model_profile_id ?? null}
-                      profiles={profiles}
-                      canAddModel={can(Perm.connectionsManage)}
-                      canCompare={canViewRuns && couldStartEvals}
-                      hasDataset={runsADataset}
-                      onSwitch={(model_profile_id) => update({ model_profile_id })}
-                    />
-                  )}
                   <div className="space-y-2" data-tour="agent-model-picker">
                     <ModelProfilePicker
                       // A model profile is `connections:manage`, which somebody who
@@ -2429,7 +2441,8 @@ function AgentBuilderPage({ params }: PageProps) {
           </TabsContent>
 
           <TabsContent value="availability" className="mt-4 space-y-4">
-            <UsageCard resourceType="agent" resourceId={id} />
+            {/* With a suggestion, the card above the tabs already reports the usage. */}
+            {!finding && <UsageCard resourceType="agent" resourceId={id} />}
             {spec.model_credential_mode === "personal" && (
               <p role="status" className="bg-muted text-muted-foreground rounded-xl p-4 text-sm">
                 {t("personalModelLimits")}

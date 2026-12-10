@@ -4981,12 +4981,13 @@
     "restored": "Kennisbank hersteld",
     "archive": {
       "title": "{name} archiveren?",
-      "description": "Er wordt niets verwijderd. Documenten, bestanden en syncbronnen blijven bewaard, de kennisbank wordt alleen-lezen, geplande syncs stoppen en agents slaan haar over tot ze is hersteld.",
+      "description": "Er wordt niets verwijderd. Documenten, bestanden en syncbronnen blijven bewaard, de kennisbank wordt alleen-lezen, geplande syncs stoppen en agents slaan haar over tot ze is hersteld. Herstel haar via Kennisbanken → Gearchiveerd.",
       "confirm": "Archiveren",
       "usedBy": "{count, plural, =1 {1 actieve agent koppelt haar. Die houdt de koppeling en slaat deze kennisbank over:} other {# actieve agents koppelen haar. Ze houden de koppeling en slaan deze kennisbank over:}}",
       "hiddenAgents": "{count, plural, =1 {en 1 agent die je niet ziet} other {en # agents die je niet ziet}}",
       "impactFailed": "Kon niet lezen welke agents deze kennisbank koppelen. Sluit dit en probeer het opnieuw."
-    }
+    },
+    "failedResumeSource": "Bron hervatten mislukt"
   },
   "layout": {
     "breadcrumb": "Kruimelpad",
@@ -5361,7 +5362,7 @@
       "action": "Archiveren",
       "filter": "Gearchiveerd",
       "title": "{name} archiveren?",
-      "description": "Er wordt niets verwijderd. Inloggegevens, tools en koppelingen blijven bewaard, niets gebruikt de verbinding en de naam blijft bezet tot ze wordt hersteld of verwijderd.",
+      "description": "Er wordt niets verwijderd. Inloggegevens, tools en koppelingen blijven bewaard, niets gebruikt de verbinding en de naam blijft bezet tot ze wordt hersteld of verwijderd. Herstel de verbinding via Integraties → Gearchiveerd.",
       "confirm": "Archiveren",
       "usedBy": "{count, plural, =1 {1 actieve agent koppelt haar. Die houdt de koppeling en laat de tools weg:} other {# actieve agents koppelen haar. Ze houden de koppeling en laten de tools weg:}}",
       "hiddenAgents": "{count, plural, =1 {en 1 agent die je niet kunt zien} other {en # agents die je niet kunt zien}}",
@@ -8122,8 +8123,8 @@
       "shownOfTotal": "{visible} van {total} getoond",
       "spendsWithoutCeilingIts": "Geeft uit zonder eigen plafond",
       "squareImagesLookBest": "Vierkante afbeeldingen zien er het best uit. Tot 2MB.",
-      "stopsAnsweringEverywhereAvailable": "Hij antwoordt nergens meer waar hij beschikbaar is. Zijn versies, runs en geschiedenis blijven bewaard, en hij kan worden hersteld.",
-      "stopsAnsweringEverywhereAvailable2": "Hij antwoordt nergens meer waar hij beschikbaar is. Zijn versies, runs en geschiedenis blijven bewaard, en hij kan worden hersteld.",
+      "stopsAnsweringEverywhereAvailable": "Hij antwoordt nergens meer waar hij beschikbaar is. Zijn versies, runs en geschiedenis blijven bewaard, en hij kan worden hersteld via Agents → Gearchiveerd.",
+      "stopsAnsweringEverywhereAvailable2": "Hij antwoordt nergens meer waar hij beschikbaar is. Zijn versies, runs en geschiedenis blijven bewaard, en hij kan worden hersteld via Agents → Gearchiveerd.",
       "surfaceApi": "HTTP-API",
       "surfaceChat": "Dashboardchat",
       "surfaceSocket": "WebSocket",
@@ -8235,8 +8236,8 @@
       "addOneBecomesBindable": "Registreer er een en agents kunnen erop beschikbaar worden gemaakt via hun tabblad Beschikbaarheid.",
       "appLevelToken": "Token op appniveau",
       "appLevelTokenHint": "Het xapp-token, voor Socket Mode tijdens ontwikkeling. Optioneel.",
-      "botActivated": "{bot} geactiveerd",
-      "botDeactivated": "{bot} gedeactiveerd",
+      "botActivated": "{bot} hervat",
+      "botDeactivated": "{bot} gepauzeerd",
       "botRegistered": "{bot} geregistreerd - agents kunnen er nu op worden aangeboden",
       "botRemoved": "Bot verwijderd",
       "botToken": "Bottoken",
@@ -8509,7 +8510,6 @@
       "whatsappVerifyTokenHint": "Kies een tekenreeks van minstens 8 tekens. Meta vraagt ernaar wanneer je je op de webhook abonneert. Het token wordt versleuteld opgeslagen en daarna niet meer getoond.",
       "showLabel": "Tonen",
       "showAll": "Alle bots",
-      "showReview": "Te bekijken",
       "reviewEmptyTitle": "Geen bot te bekijken",
       "showAllBots": "Alle bots tonen"
     },
@@ -8606,7 +8606,7 @@
       "syncSources": "Synchronisatiebronnen",
       "syncSourcesFailedDescription": "Het verzoek om de synchronisatiebronnen van deze kennisbank is mislukt, dus het is onbekend of ze er heeft.",
       "syncSourcesFailedTitle": "Kon de synchronisatiebronnen niet laden",
-      "sourcePaused": "Deze bron is gepauzeerd. Activeer hem om te synchroniseren.",
+      "sourcePaused": "Deze bron is gepauzeerd. Hervat hem om te synchroniseren.",
       "triggerSyncNow": "Nu synchroniseren",
       "triggerSyncNow2": "Nu synchroniseren",
       "typeSize": "Type / grootte",
@@ -8642,7 +8642,10 @@
       "viewFilterArchived": "Gearchiveerd",
       "credentialRefused": "De inloggegevens ··{hint} zijn op {date} geweigerd. Herstel dit in de Vault.",
       "credentialRefusedNoHint": "De inloggegevens zijn op {date} geweigerd. Herstel dit in de Vault.",
-      "credentialRefusedVault": "Open de Vault"
+      "credentialRefusedVault": "Open de Vault",
+      "paused": "Gepauzeerd",
+      "pausedSince": "Gepauzeerd sinds {date}",
+      "resumeSource": "Hervatten"
     },
     "mcp-servers": {
       "integrations": "Integraties",
@@ -9562,7 +9565,6 @@
       "connectAccount": "Account koppelen",
       "filterLabel": "Tonen",
       "filterAll": "Alle sleutels",
-      "filterToReview": "Te bekijken",
       "nothingToReview": "Niets te bekijken",
       "nothingToReviewDetail": "Elke sleutel die je mag bewerken wordt gebruikt of is minder dan 30 dagen geleden opgeslagen.",
       "deleteUnreferenced": "Niets verwijst naar deze sleutel. Verwijderen haalt hem definitief uit de vault."
@@ -10920,7 +10922,7 @@
       "archived": "Skill gearchiveerd",
       "restored": "Skill hersteld",
       "title": "{name} archiveren?",
-      "description": "Er wordt niets verwijderd. Versies, forks, bestanden en geschiedenis blijven bewaard, de skill wordt alleen-lezen en agents slaan hem over tot hij is hersteld.",
+      "description": "Er wordt niets verwijderd. Versies, forks, bestanden en geschiedenis blijven bewaard, de skill wordt alleen-lezen en agents slaan hem over tot hij is hersteld. Herstel hem via Skills → Gearchiveerd.",
       "confirm": "Archiveren",
       "usedBy": "{count, plural, =1 {1 actieve agent koppelt hem. Die houdt de koppeling en slaat deze skill over:} other {# actieve agents koppelen hem. Ze houden de koppeling en slaan deze skill over:}}",
       "hiddenAgents": "{count, plural, =1 {en 1 agent die je niet ziet} other {en # agents die je niet ziet}}",
@@ -11148,7 +11150,7 @@
     },
     "housekeeping": {
       "title": "Opruimen",
-      "description": "Stelt voor te archiveren wat al een tijd niemand gebruikt, en te verwijderen wat lang gearchiveerd blijft. Elk soort voorstel heeft een eigen drempel in dagen en kan worden uitgeschakeld.",
+      "description": "Stelt voor wat er opgeruimd kan worden: archiveren wat al een tijd niemand gebruikt, verwijderen wat lang gearchiveerd blijft, routines en synchronisaties pauzeren waarvan niemand de resultaten leest, en ze minder vaak uitvoeren. Met automatisch pauzeren pauzeert Opruimen er zelf een paar, na een week vooraankondiging. Elke regel heeft een eigen drempel en kan worden uitgeschakeld.",
       "readOnly": "Alleen wie de instellingen van de organisatie mag wijzigen, kan deze drempels aanpassen.",
       "loadFailed": "De opruimdrempels konden niet worden geladen.",
       "days": "dagen",
@@ -11158,7 +11160,7 @@
       "keysDescription": "Trekt API-sleutels in die al een tijd niemand gebruikt. Wie ze heeft uitgegeven krijgt een week vooraf een waarschuwing, en een ingetrokken sleutel kan niet worden hersteld.",
       "keysSaved": "Intrekken van ongebruikte sleutels opgeslagen",
       "rules": {
-        "agent": "Agent zonder runs",
+        "agent": "Agent zonder echte runs",
         "workflow": "Workflow zonder uitvoeringen",
         "routine_unread": "Routine waarvan niemand de resultaten leest",
         "routine_paused": "Gepauzeerde routine",
@@ -11421,7 +11423,9 @@
     "dropboxUnreachable": "Dropbox was niet bereikbaar om de autorisatie af te ronden. Begin opnieuw.",
     "dropboxPreviousKept": "De eerdere Dropbox-autorisatie is geldig gelaten omdat een andere inloggegevens hier haar gebruiken.",
     "dropboxPreviousRevoking": "AgenticOS vraagt Dropbox de eerdere autorisatie in te trekken. Bevestigt Dropbox dit niet, dan krijgen de beheerders van deze organisatie bericht om haar in Dropbox te beëindigen.",
-    "secretDeletedDropbox": "Geheim verwijderd. Elke agent die het gebruikt, faalt bij zijn volgende run. AgenticOS vraagt Dropbox deze autorisatie in te trekken, tenzij andere inloggegevens hier haar gebruiken."
+    "secretDeletedDropbox": "Geheim verwijderd. Elke agent die het gebruikt, faalt bij zijn volgende run. AgenticOS vraagt Dropbox deze autorisatie in te trekken, tenzij andere inloggegevens hier haar gebruiken.",
+    "usedByEntry": "{name} ({kind, select, agent {agent} mcp_connection {MCP-verbinding} channel_bot {kanaalbot} other {}})",
+    "usedByMore": "+{count}"
   },
   "context": {
     "created": "{name} aangemaakt",
@@ -11660,7 +11664,7 @@
     "fireCount": "{count, plural, =0 {geen runs} =1 {1 run} other {# runs}}",
     "fireStarting": "Starten…",
     "fireNotStarted": "Dit verzoek eindigde zonder run in de geschiedenis.",
-    "fireSummary": "{status} · ${cost}",
+    "fireSummary": "{status} · {cost}",
     "openRun": "Run openen",
     "fireStatus": {
       "completed": "geslaagd",
@@ -11863,7 +11867,6 @@
     "listFilter": {
       "label": "Routines tonen",
       "all": "Alle",
-      "review": "Te bekijken",
       "archived": "Gearchiveerd"
     },
     "archivedEmptyTitle": "Geen gearchiveerde routines",
@@ -14871,7 +14874,6 @@
     "usageNeverUsed": "Nooit gebruikt · gemaakt {created} door {issuer}",
     "filterLabel": "Tonen",
     "filterAll": "Alle sleutels",
-    "filterToReview": "Te bekijken",
     "nothingToReview": "Niets te bekijken",
     "nothingToReviewDescription": "Geen van je sleutels is lang genoeg ongebruikt om intrekken voor te stellen."
   },
@@ -18895,7 +18897,6 @@
       },
       "showLabel": "Tonen",
       "showRunsOption": "Runs",
-      "showReview": "Te bekijken",
       "nothingToReview": "Niets te bekijken",
       "nothingToReviewDescription": "Opruimen stelt geplande suites voor waarvan de runs meestal niets nieuws controleren. Er wacht er nu geen.",
       "showRuns": "Runs tonen"
@@ -30713,7 +30714,7 @@
       "not_called": "Niet aangeroepen in {days, plural, one {# dag} other {# dagen}}",
       "personal_not_called": "Niet door jou aangeroepen in {days, plural, one {# dag} other {# dagen}}",
       "no_message": "Geen bericht in {days, plural, one {# dag} other {# dagen}}",
-      "deactivated_long": "Gedeactiveerd sinds {days, plural, one {# dag} other {# dagen}}",
+      "deactivated_long": "Gepauzeerd sinds {days, plural, one {# dag} other {# dagen}}",
       "unused": "{days, plural, one {# dag} other {# dagen}} ongebruikt",
       "never_used": "In {days, plural, one {# dag} other {# dagen}} nooit gebruikt",
       "unreferenced": "Niets gebruikt hem",
@@ -30738,8 +30739,8 @@
       "fork_unused": "Geen run kreeg deze fork in {days, plural, one {# dag} other {# dagen}}, en geen agent leest hem.",
       "not_called": "Geen agent heeft zijn tools aangeroepen in {days, plural, one {# dag} other {# dagen}}, en geen agent die hem bindt draaide in die tijd. {checks, plural, =0 {Hij staat uit.} other {Archiveren stopt zijn controle, tot # keer per dag; hij gaf {alerts, plural, =0 {geen storingsmelding} one {# storingsmelding} other {# storingsmeldingen}} in 30 dagen.}}",
       "personal_not_called": "Je hebt de tools ervan {days, plural, one {# dag} other {# dagen}} niet aangeroepen, en in die tijd draaide er voor jou geen agent die voor deze dienst je eigen account gebruikt. Gearchiveerd is ze niet beschikbaar in je chats en voor je agents tot je haar herstelt.",
-      "no_message": "Niemand heeft hem in {days, plural, one {# dag} other {# dagen}} een bericht gestuurd. Deactiveren stopt zijn antwoorden; instellingen en agent blijven.",
-      "deactivated_long": "Al {days, plural, one {# dag} other {# dagen}} uitgeschakeld.",
+      "no_message": "Niemand heeft hem in {days, plural, one {# dag} other {# dagen}} een bericht gestuurd. Pauzeren stopt zijn antwoorden; instellingen en agent blijven.",
+      "deactivated_long": "Al {days, plural, one {# dag} other {# dagen}} gepauzeerd.",
       "unused": "Niemand heeft deze sleutel in {days, plural, one {# dag} other {# dagen}} gebruikt.",
       "never_used": "{days, plural, one {# dag} other {# dagen}} geleden gemaakt en nooit gebruikt.",
       "unreferenced": "Geen agent, verbinding, workflow of run verwijst naar deze sleutel, en hij is {days, plural, one {# dag} other {# dagen}} geleden opgeslagen.",
@@ -30771,7 +30772,7 @@
       "changeSchedule": "Schema wijzigen",
       "openToReview": "Openen om te bekijken",
       "archiveFork": "Fork archiveren",
-      "deactivate": "Deactiveren",
+      "deactivate": "Pauzeren",
       "runOnChangeOnly": "Alleen bij wijziging uitvoeren",
       "openModelSettings": "Modelinstellingen openen",
       "removeFromAgent": "{name} uit de agent halen"

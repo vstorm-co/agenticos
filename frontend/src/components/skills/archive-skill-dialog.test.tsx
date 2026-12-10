@@ -43,6 +43,7 @@ it("names the agents, says what it cancels, and archives", async () => {
   );
 
   expect(screen.getByRole("link", { name: "Clerk" })).toHaveAttribute("href", "/agents/a1");
+  expect(screen.getByText(/Restore it from Skills → Archived\.$/)).toBeVisible();
   expect(screen.getByText("and 1 agent you cannot see")).toBeVisible();
   expect(
     screen.getByText("Archiving cancels 1 improvement session and 2 checks that are running."),

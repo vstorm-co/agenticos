@@ -188,9 +188,9 @@ class SecretPurposeList(BaseSchema):
 
 
 class SecretUsage(BaseSchema):
-    """One place a stored key is bound. Named so the answer is readable."""
+    """One place a stored key is used. Named so the answer is readable."""
 
-    kind: Literal["agent"]
+    kind: Literal["agent", "mcp_connection", "channel_bot"]
     id: UUID
     name: str
 

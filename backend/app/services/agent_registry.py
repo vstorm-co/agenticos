@@ -82,7 +82,7 @@ from app.agents.system_agents import (
     unusable_parts,
 )
 from app.agents.tool_names import PLATFORM_TOOL_NAMES, taken_tool_names
-from app.core.audit import current_impersonator, record_audit
+from app.core.audit import current_impersonator, hold_housekeeping_then_audit, record_audit
 from app.core.config import settings
 from app.core.exceptions import (
     AlreadyExistsError,
@@ -1279,6 +1279,19 @@ def slugify(name: str) -> str:
     slug = _SLUG_TRIM.sub("-", slug).strip("-")
     slug = slug[:64] or "agent"
     return f"{slug}-agent" if slug in ROOM_HANDLES else slug
+
+
+def _bindings(spec: AgentSpec) -> set[tuple[str, UUID]]:
+    """The skills and organization MCP connections a version binds, its specialists' included."""
+    from app.services.eval_suite import bound_ids
+
+    skills = {("skill", skill_id) for skill_id in bound_ids(spec, "skill")}
+    connections = {
+        ("mcp_connection", ref.connection_id)
+        for ref in spec.mcp_servers
+        if isinstance(ref, OrgMcpServerRef)
+    }
+    return skills | connections
 
 
 def _window_of(profile: ModelProfile | None) -> int | None:
@@ -4554,6 +4567,12 @@ class AgentRegistryService:
         spec.spec_version = SPEC_VERSION
         draft.spec_version = SPEC_VERSION
         frozen = spec.model_dump(mode="json")
+        # A publish ends with housekeeping, which locks before the audit chain.
+        await hold_housekeeping_then_audit(
+            self.db,
+            organizations=[agent.organization_id],
+            audit_organization_id=ctx.organization_id,
+        )
 
         number = await agent_repo.next_version_number(self.db, agent_id=agent.id)
         version = await agent_repo.create_version(
@@ -4581,6 +4600,7 @@ class AgentRegistryService:
         served_before = await served_versions(
             self.db, organization_id=ctx.organization_id, agent_id=agent.id
         )
+        replaced = await self._bound_by_followers(agent)
         headed = await self._move_environments_that_follow(ctx, agent=agent, version=version)
         await refuse_unbounded_bindings(
             self.db,
@@ -4591,8 +4611,12 @@ class AgentRegistryService:
         await self.withdraw_creator_consent(ctx, agent, environment_ids=headed)
         from app.services.housekeeping import HousekeepingService
 
-        await HousekeepingService(self.db).reconsider(
+        housekeeping = HousekeepingService(self.db)
+        await housekeeping.reconsider(
             agent.organization_id, resource_type="agent", resource_id=agent.id
+        )
+        await housekeeping.freed(
+            agent.organization_id, resources=sorted(replaced - _bindings(spec))
         )
         if notify_evals:
             from app.services.eval_suite import EvalSuiteService
@@ -4638,6 +4662,25 @@ class AgentRegistryService:
                 "backend": config.backend,
             },
         )
+
+    async def _bound_by_followers(self, agent: Agent) -> set[tuple[str, UUID]]:
+        """The skills and MCP connections the versions a publish is about to replace bind."""
+        environments = await agent_environment_repo.following_latest(
+            self.db, agent_id=agent.id, organization_id=agent.organization_id
+        )
+        versions = await agent_repo.get_versions_by_ids(
+            self.db,
+            sorted({environment.version_id for environment in environments}),
+            organization_id=agent.organization_id,
+        )
+        bound: set[tuple[str, UUID]] = set()
+        for version in versions.values():
+            try:
+                bound |= _bindings(AgentSpec.model_validate(version.spec))
+            except ValidationError:
+                # The nightly pass still judges whatever an unreadable old version bound.
+                continue
+        return bound
 
     async def withdraw_creator_consent(
         self, ctx: AuthContext, agent: Agent, *, environment_ids: Collection[UUID]
@@ -4861,6 +4904,9 @@ class AgentRegistryService:
         )
         from app.services.agent_archive import AgentArchiveService
 
+        await hold_housekeeping_then_audit(
+            self.db, organizations=[ctx.organization_id], audit_organization_id=ctx.organization_id
+        )
         stopped = await AgentArchiveService(self.db).cascade(ctx, updated)
         await record_audit(
             self.db,
@@ -4870,6 +4916,11 @@ class AgentRegistryService:
             target_type="agent",
             target_id=str(agent.id),
             details={"stopped": stopped} if stopped else None,
+        )
+        from app.services.housekeeping import HousekeepingService
+
+        await HousekeepingService(self.db).reconsider(
+            ctx.organization_id, resource_type="agent", resource_id=agent.id
         )
         return updated
 

@@ -4802,12 +4802,13 @@
     "restored": "Base de connaissances restaurée",
     "archive": {
       "title": "Archiver {name} ?",
-      "description": "Rien n’est supprimé. Ses documents, fichiers et sources de synchronisation sont conservés, elle passe en lecture seule, ses synchronisations planifiées s’arrêtent et les agents l’ignorent jusqu’à sa restauration.",
+      "description": "Rien n’est supprimé. Ses documents, fichiers et sources de synchronisation sont conservés, elle passe en lecture seule, ses synchronisations planifiées s’arrêtent et les agents l’ignorent jusqu’à sa restauration. Restaurez-la depuis Bases de connaissances → Archivées.",
       "confirm": "Archiver",
       "usedBy": "{count, plural, =1 {1 agent actif la lie. Il garde la liaison et ignore cette base :} other {# agents actifs la lient. Ils gardent la liaison et ignorent cette base :}}",
       "hiddenAgents": "{count, plural, =1 {et 1 agent que vous ne voyez pas} other {et # agents que vous ne voyez pas}}",
       "impactFailed": "Impossible de lire quels agents lient cette base. Fermez cette fenêtre et réessayez."
-    }
+    },
+    "failedResumeSource": "Impossible de reprendre la source"
   },
   "layout": {
     "breadcrumb": "Fil d’Ariane",
@@ -5176,7 +5177,7 @@
       "action": "Archiver",
       "filter": "Archivées",
       "title": "Archiver {name} ?",
-      "description": "Rien n'est supprimé. Ses identifiants, outils et liaisons sont conservés, rien ne l'utilise, et son nom reste pris jusqu'à ce qu'elle soit restaurée ou supprimée.",
+      "description": "Rien n'est supprimé. Ses identifiants, outils et liaisons sont conservés, rien ne l'utilise, et son nom reste pris jusqu'à ce qu'elle soit restaurée ou supprimée. Restaurez-la depuis Intégrations → Archivées.",
       "confirm": "Archiver",
       "usedBy": "{count, plural, =1 {1 agent actif la lie. Il garde la liaison et ignore ses outils :} other {# agents actifs la lient. Ils gardent la liaison et ignorent ses outils :}}",
       "hiddenAgents": "{count, plural, =1 {et 1 agent que vous ne voyez pas} other {et # agents que vous ne voyez pas}}",
@@ -7900,8 +7901,8 @@
       "shownOfTotal": "{visible} sur {total} affichés",
       "spendsWithoutCeilingIts": "Dépense sans plafond propre",
       "squareImagesLookBest": "Les images carrées rendent mieux. Jusqu’à 2 Mo.",
-      "stopsAnsweringEverywhereAvailable": "Il cesse de répondre partout où il est disponible. Ses versions, runs et historique sont conservés, et il peut être restauré.",
-      "stopsAnsweringEverywhereAvailable2": "Il cesse de répondre partout où il est disponible. Ses versions, runs et historique sont conservés, et il peut être restauré.",
+      "stopsAnsweringEverywhereAvailable": "Il cesse de répondre partout où il est disponible. Ses versions, runs et historique sont conservés, et il peut être restauré depuis Agents → Archivé.",
+      "stopsAnsweringEverywhereAvailable2": "Il cesse de répondre partout où il est disponible. Ses versions, runs et historique sont conservés, et il peut être restauré depuis Agents → Archivé.",
       "surfaceApi": "API HTTP",
       "surfaceChat": "Chat du tableau de bord",
       "surfaceSocket": "WebSocket",
@@ -8011,8 +8012,8 @@
       "addOneBecomesBindable": "Enregistrez-en un et vous pourrez y rendre des agents disponibles depuis leur onglet Disponibilité.",
       "appLevelToken": "Token d’application",
       "appLevelTokenHint": "Le token xapp-, pour le Socket Mode en développement. Facultatif.",
-      "botActivated": "{bot} activé",
-      "botDeactivated": "{bot} désactivé",
+      "botActivated": "{bot} repris",
+      "botDeactivated": "{bot} mis en pause",
       "botRegistered": "{bot} enregistré - des agents peuvent maintenant y être exposés",
       "botRemoved": "Bot retiré",
       "botToken": "Token du bot",
@@ -8179,7 +8180,6 @@
       "unbindAgentDescription": "{bot} cesse de répondre jusqu’à ce qu’un autre agent soit associé. Les instructions, les recherches et l’environnement propres à l’association sont supprimés avec elle.",
       "showLabel": "Afficher",
       "showAll": "Tous les bots",
-      "showReview": "À examiner",
       "reviewEmptyTitle": "Aucun bot à examiner",
       "showAllBots": "Afficher tous les bots"
     },
@@ -8277,7 +8277,7 @@
       "syncSources": "Sources de synchronisation",
       "syncSourcesFailedDescription": "La requête des sources de synchronisation de cette base a échoué, on ignore donc si elle en a.",
       "syncSourcesFailedTitle": "Impossible de charger les sources de synchronisation",
-      "sourcePaused": "Cette source est en pause. Activez-la pour synchroniser.",
+      "sourcePaused": "Cette source est en pause. Reprenez-la pour synchroniser.",
       "triggerSyncNow": "Lancer la synchro maintenant",
       "triggerSyncNow2": "Lancer la synchro maintenant",
       "typeSize": "Type / taille",
@@ -8310,7 +8310,10 @@
       "archivedBadge": "Archivée",
       "viewFilterLabel": "Afficher",
       "viewFilterAll": "Toutes",
-      "viewFilterArchived": "Archivées"
+      "viewFilterArchived": "Archivées",
+      "paused": "En pause",
+      "pausedSince": "En pause depuis le {date}",
+      "resumeSource": "Reprendre"
     },
     "mcp-servers": {
       "integrations": "Intégrations",
@@ -9119,7 +9122,6 @@
       "connectAccount": "Connecter un compte",
       "filterLabel": "Afficher",
       "filterAll": "Toutes les clés",
-      "filterToReview": "À examiner",
       "nothingToReview": "Rien à examiner",
       "nothingToReviewDetail": "Chaque clé que vous pouvez modifier est utilisée ou a été enregistrée il y a moins de 30 jours.",
       "deleteUnreferenced": "Rien ne fait référence à cette clé. La supprimer la retire définitivement du vault."
@@ -10460,7 +10462,7 @@
       "archived": "Skill archivé",
       "restored": "Skill restauré",
       "title": "Archiver {name} ?",
-      "description": "Rien n’est supprimé. Ses versions, forks, fichiers et son historique sont conservés, il passe en lecture seule et les agents l’ignorent jusqu’à sa restauration.",
+      "description": "Rien n’est supprimé. Ses versions, forks, fichiers et son historique sont conservés, il passe en lecture seule et les agents l’ignorent jusqu’à sa restauration. Restaurez-le depuis Skills → Archivés.",
       "confirm": "Archiver",
       "usedBy": "{count, plural, =1 {1 agent actif le lie. Il garde la liaison et ignore ce skill :} other {# agents actifs le lient. Ils gardent la liaison et ignorent ce skill :}}",
       "hiddenAgents": "{count, plural, =1 {et 1 agent que vous ne voyez pas} other {et # agents que vous ne voyez pas}}",
@@ -10686,7 +10688,7 @@
     },
     "housekeeping": {
       "title": "Rangement",
-      "description": "Suggère d'archiver ce que personne n'utilise depuis un moment et de supprimer ce qui reste archivé longtemps. Chaque type de suggestion a son propre seuil en jours et peut être désactivé.",
+      "description": "Suggère quoi ranger : archiver ce que personne n'utilise depuis un moment, supprimer ce qui reste archivé longtemps, mettre en pause les routines et synchronisations dont personne ne lit les résultats, et les exécuter moins souvent. Avec la pause automatique, le rangement en met certaines en pause lui-même après un préavis d'une semaine. Chaque règle a son propre seuil et peut être désactivée.",
       "readOnly": "Seule une personne autorisée à modifier les paramètres de l'organisation peut changer ces seuils.",
       "loadFailed": "Impossible de charger les seuils de rangement.",
       "days": "jours",
@@ -10696,7 +10698,7 @@
       "keysDescription": "Révoque les clés d'API que personne n'utilise depuis un moment. Leurs émetteurs sont prévenus une semaine avant, et une clé révoquée ne peut pas être restaurée.",
       "keysSaved": "Révocation des clés inutilisées enregistrée",
       "rules": {
-        "agent": "Agent sans runs",
+        "agent": "Agent sans vrais runs",
         "workflow": "Workflow sans exécutions",
         "routine_unread": "Routine dont personne ne lit les résultats",
         "routine_paused": "Routine en pause",
@@ -10942,7 +10944,9 @@
     "endpointsHelp": "Uniquement pour une adresse saisie à côté de la clé : une passerelle, un serveur auto-hébergé, un service de sandbox. Une par ligne, chemin compris. L'API propre d'un fournisseur n'en demande aucune.",
     "endpointsLine": "Ligne {line} : {message}",
     "sentTo": "Envoyée à {endpoints}",
-    "storedForEndpoint": "Enregistrée pour {endpoint}, l'adresse à laquelle ce formulaire l'envoie."
+    "storedForEndpoint": "Enregistrée pour {endpoint}, l'adresse à laquelle ce formulaire l'envoie.",
+    "usedByEntry": "{name} ({kind, select, agent {agent} mcp_connection {connexion MCP} channel_bot {bot de canal} other {}})",
+    "usedByMore": "+{count}"
   },
   "context": {
     "created": "{name} créé",
@@ -11180,7 +11184,7 @@
     "fireCount": "{count, plural, =0 {aucun run} =1 {1 run} other {# runs}}",
     "fireStarting": "Démarrage…",
     "fireNotStarted": "Cette requête s’est terminée sans run disponible dans l’historique.",
-    "fireSummary": "{status} · {cost} $",
+    "fireSummary": "{status} · {cost}",
     "openRun": "Ouvrir le run",
     "fireStatus": {
       "completed": "réussi",
@@ -11372,7 +11376,6 @@
     "listFilter": {
       "label": "Afficher les routines",
       "all": "Toutes",
-      "review": "À examiner",
       "archived": "Archivées"
     },
     "archivedEmptyTitle": "Aucune routine archivée",
@@ -14281,7 +14284,6 @@
     "usageNeverUsed": "Jamais utilisée · créée le {created} par {issuer}",
     "filterLabel": "Afficher",
     "filterAll": "Toutes les clés",
-    "filterToReview": "À examiner",
     "nothingToReview": "Rien à examiner",
     "nothingToReviewDescription": "Aucune de vos clés n’est restée inutilisée assez longtemps pour proposer de la révoquer."
   },
@@ -17489,7 +17491,6 @@
       },
       "showLabel": "Afficher",
       "showRunsOption": "Runs",
-      "showReview": "À examiner",
       "nothingToReview": "Rien à examiner",
       "nothingToReviewDescription": "Le ménage suggère les suites planifiées dont les runs ne vérifient le plus souvent rien de nouveau. Aucune n'attend pour l'instant.",
       "showRuns": "Afficher les runs"
@@ -28936,7 +28937,7 @@
       "not_called": "Non appelé depuis {days, plural, one {# jour} other {# jours}}",
       "personal_not_called": "Non appelé par vous depuis {days, plural, one {# jour} other {# jours}}",
       "no_message": "Aucun message depuis {days, plural, one {# jour} other {# jours}}",
-      "deactivated_long": "Désactivé depuis {days, plural, one {# jour} other {# jours}}",
+      "deactivated_long": "En pause depuis {days, plural, one {# jour} other {# jours}}",
       "unused": "Inutilisée depuis {days, plural, one {# jour} other {# jours}}",
       "never_used": "Jamais utilisée en {days, plural, one {# jour} other {# jours}}",
       "unreferenced": "Rien ne l’utilise",
@@ -28961,8 +28962,8 @@
       "fork_unused": "Aucun run n’a reçu ce fork depuis {days, plural, one {# jour} other {# jours}}, et aucun agent ne le lit.",
       "not_called": "Aucun agent n’a appelé ses outils depuis {days, plural, one {# jour} other {# jours}}, et aucun agent qui le lie n’a tourné pendant ce temps. {checks, plural, =0 {Il est désactivé.} other {L’archiver arrête sa vérification, jusqu’à # fois par jour ; il a déclenché {alerts, plural, =0 {aucune alerte de panne} one {# alerte de panne} other {# alertes de panne}} en 30 jours.}}",
       "personal_not_called": "Vous n’avez pas appelé ses outils depuis {days, plural, one {# jour} other {# jours}}, et aucun agent qui utilise votre propre compte pour ce service n’a tourné pour vous pendant ce temps. Archivée, elle n’est plus disponible dans vos chats ni pour vos agents jusqu’à ce que vous la restauriez.",
-      "no_message": "Personne ne lui a écrit depuis {days, plural, one {# jour} other {# jours}}. Le désactiver l'empêche de répondre ; ses réglages et son agent restent.",
-      "deactivated_long": "Éteint depuis {days, plural, one {# jour} other {# jours}}.",
+      "no_message": "Personne ne lui a écrit depuis {days, plural, one {# jour} other {# jours}}. Le mettre en pause l'empêche de répondre ; ses réglages et son agent restent.",
+      "deactivated_long": "En pause depuis {days, plural, one {# jour} other {# jours}}.",
       "unused": "Personne n’a utilisé cette clé depuis {days, plural, one {# jour} other {# jours}}.",
       "never_used": "Créée il y a {days, plural, one {# jour} other {# jours}} et jamais utilisée.",
       "unreferenced": "Aucun agent, connexion, workflow ou run ne fait référence à cette clé, enregistrée il y a {days, plural, one {# jour} other {# jours}}.",
@@ -28994,7 +28995,7 @@
       "changeSchedule": "Changer la planification",
       "openToReview": "Ouvrir pour examiner",
       "archiveFork": "Archiver le fork",
-      "deactivate": "Désactiver",
+      "deactivate": "Mettre en pause",
       "runOnChangeOnly": "Lancer seulement après un changement",
       "openModelSettings": "Ouvrir les réglages du modèle",
       "removeFromAgent": "Retirer {name} de l’agent"

@@ -731,12 +731,13 @@
     "restored": "Bilgi tabanı geri yüklendi",
     "archive": {
       "title": "{name} arşivlensin mi?",
-      "description": "Hiçbir şey silinmez. Belgeleri, dosyaları ve eşitleme kaynakları korunur, salt okunur olur, zamanlanmış eşitlemeleri durur ve agent’lar geri yüklenene kadar onu atlar.",
+      "description": "Hiçbir şey silinmez. Belgeleri, dosyaları ve eşitleme kaynakları korunur, salt okunur olur, zamanlanmış eşitlemeleri durur ve agent’lar geri yüklenene kadar onu atlar. Bilgi tabanları → Arşivlenenler bölümünden geri yükleyebilirsiniz.",
       "confirm": "Arşivle",
       "usedBy": "{count, plural, =1 {1 etkin agent onu bağlıyor. Bağlantıyı korur ve bu tabanı atlar:} other {# etkin agent onu bağlıyor. Bağlantıyı korurlar ve bu tabanı atlarlar:}}",
       "hiddenAgents": "{count, plural, =1 {ve göremediğiniz 1 agent} other {ve göremediğiniz # agent}}",
       "impactFailed": "Bu tabanı hangi agent'ların bağladığı okunamadı. Bunu kapatıp yeniden deneyin."
-    }
+    },
+    "failedResumeSource": "Kaynak sürdürülemedi"
   },
   "members": {
     "emailPlaceholder": "colleague@example.com",
@@ -997,7 +998,7 @@
       "archived": "Skill arşivlendi",
       "restored": "Skill geri yüklendi",
       "title": "{name} arşivlensin mi?",
-      "description": "Hiçbir şey silinmez. Sürümleri, fork’ları, dosyaları ve geçmişi korunur, salt okunur olur ve agent’lar geri yüklenene kadar onu atlar.",
+      "description": "Hiçbir şey silinmez. Sürümleri, fork’ları, dosyaları ve geçmişi korunur, salt okunur olur ve agent’lar geri yüklenene kadar onu atlar. Skill'ler → Arşivlenenler bölümünden geri yükleyebilirsiniz.",
       "confirm": "Arşivle",
       "usedBy": "{count, plural, =1 {1 etkin agent onu bağlıyor. Bağlantıyı korur ve bu skill’i atlar:} other {# etkin agent onu bağlıyor. Bağlantıyı korurlar ve bu skill’i atlarlar:}}",
       "hiddenAgents": "{count, plural, =1 {ve göremediğiniz 1 agent} other {ve göremediğiniz # agent}}",
@@ -3219,7 +3220,7 @@
       "syncSources": "Kaynakları eşitle",
       "syncSourcesFailedDescription": "Bu bilgi tabanının eşitleme kaynakları isteği başarısız oldu; bu nedenle kaynak olup olmadığı bilinmiyor.",
       "syncSourcesFailedTitle": "Eşitleme kaynakları yüklenemedi",
-      "sourcePaused": "Bu kaynak duraklatıldı. Eşitlemek için etkinleştirin.",
+      "sourcePaused": "Bu kaynak duraklatıldı. Eşitlemek için sürdürün.",
       "triggerSyncNow": "Eşitlemeyi şimdi başlat",
       "triggerSyncNow2": "Eşitlemeyi şimdi başlat",
       "typeSize": "Tür / boyut",
@@ -3252,7 +3253,10 @@
       "archivedBadge": "Arşivlendi",
       "viewFilterLabel": "Göster",
       "viewFilterAll": "Tümü",
-      "viewFilterArchived": "Arşivlenenler"
+      "viewFilterArchived": "Arşivlenenler",
+      "paused": "Duraklatıldı",
+      "pausedSince": "{date} tarihinden beri duraklatıldı",
+      "resumeSource": "Sürdür"
     },
     "orgs": {
       "memberDetails": "{name} kişisinin ayrıntıları",
@@ -3512,8 +3516,8 @@
       "addOneBecomesBindable": "Bir tane kaydedin; agentları Availability sekmesinden burada kullanılabilir hâle getirebilirsiniz.",
       "appLevelToken": "Uygulama düzeyinde token",
       "appLevelTokenHint": "Geliştirmede Socket Mode için kullanılan xapp- tokenı. İsteğe bağlı.",
-      "botActivated": "{bot} etkinleştirildi",
-      "botDeactivated": "{bot} devre dışı bırakıldı",
+      "botActivated": "{bot} sürdürüldü",
+      "botDeactivated": "{bot} duraklatıldı",
       "botRegistered": "{bot} kaydedildi; artık agentları burada kullanıma açabilirsiniz",
       "botRemoved": "Bot kaldırıldı",
       "botToken": "Bot tokenı",
@@ -3675,7 +3679,6 @@
       "mattermostPluginRefresh": "Kanalları yenile",
       "showLabel": "Göster",
       "showAll": "Tüm botlar",
-      "showReview": "İncelenecek",
       "reviewEmptyTitle": "İncelenecek bot yok",
       "showAllBots": "Tüm botları göster"
     },
@@ -3795,8 +3798,8 @@
       "shownOfTotal": "{total} içinden {visible} tanesi gösteriliyor",
       "spendsWithoutCeilingIts": "Kendi harcama sınırı yok",
       "squareImagesLookBest": "Kare görseller en iyi sonucu verir. En fazla 2 MB.",
-      "stopsAnsweringEverywhereAvailable": "Agent, kullanılabildiği her yerde yanıt vermeyi bırakır. Sürümleri, runları ve geçmişi korunur; daha sonra geri yüklenebilir.",
-      "stopsAnsweringEverywhereAvailable2": "Agent, kullanılabildiği her yerde yanıt vermeyi bırakır. Sürümleri, runları ve geçmişi korunur; daha sonra geri yüklenebilir.",
+      "stopsAnsweringEverywhereAvailable": "Agent, kullanılabildiği her yerde yanıt vermeyi bırakır. Sürümleri, runları ve geçmişi korunur; Agent'lar → Arşivlendi bölümünden geri yüklenebilir.",
+      "stopsAnsweringEverywhereAvailable2": "Agent, kullanılabildiği her yerde yanıt vermeyi bırakır. Sürümleri, runları ve geçmişi korunur; Agent'lar → Arşivlendi bölümünden geri yüklenebilir.",
       "surfaceApi": "HTTP API",
       "surfaceChat": "Kontrol paneli sohbeti",
       "surfaceSocket": "WebSocket",
@@ -4382,7 +4385,6 @@
       "connectAccount": "Hesap bağla",
       "filterLabel": "Göster",
       "filterAll": "Tüm anahtarlar",
-      "filterToReview": "İncelenecek",
       "nothingToReview": "İncelenecek bir şey yok",
       "nothingToReviewDetail": "Düzenleyebildiğiniz her anahtar kullanımda ya da 30 günden kısa süre önce kaydedildi.",
       "deleteUnreferenced": "Bu anahtara hiçbir şey başvurmuyor. Silmek onu vault'tan kalıcı olarak kaldırır."
@@ -5559,7 +5561,7 @@
       "action": "Arşivle",
       "filter": "Arşivlenenler",
       "title": "{name} arşivlensin mi?",
-      "description": "Hiçbir şey silinmez. Kimlik bilgisi, araçları ve bağlamaları korunur, hiçbir şey onu kullanmaz ve geri yüklenene ya da silinene kadar adı alınmış kalır.",
+      "description": "Hiçbir şey silinmez. Kimlik bilgisi, araçları ve bağlamaları korunur, hiçbir şey onu kullanmaz ve geri yüklenene ya da silinene kadar adı alınmış kalır. Entegrasyonlar → Arşivlenenler bölümünden geri yükleyebilirsiniz.",
       "confirm": "Arşivle",
       "usedBy": "{count, plural, =1 {1 etkin agent onu bağlıyor. Bağlamayı korur ve araçlarını dışarıda bırakır:} other {# etkin agent onu bağlıyor. Bağlamayı korurlar ve araçlarını dışarıda bırakırlar:}}",
       "hiddenAgents": "{count, plural, =1 {ve göremediğin 1 agent} other {ve göremediğin # agent}}",
@@ -12626,7 +12628,6 @@
     "usageNeverUsed": "Hiç kullanılmadı · {created} tarihinde {issuer} oluşturdu",
     "filterLabel": "Göster",
     "filterAll": "Tüm anahtarlar",
-    "filterToReview": "İncelenecek",
     "nothingToReview": "İncelenecek bir şey yok",
     "nothingToReviewDescription": "İptal önerilecek kadar uzun süredir kullanılmayan bir anahtarınız yok."
   },
@@ -13177,7 +13178,7 @@
     "fireCount": "{count, plural, =0 {run yok} =1 {1 run} other {# run}}",
     "fireStarting": "Başlatılıyor…",
     "fireNotStarted": "İstek sona erdi. Geçmişte kullanılabilir bir ajan çalışması yok.",
-    "fireSummary": "{status} · ${cost}",
+    "fireSummary": "{status} · {cost}",
     "openRun": "Run’ı aç",
     "fireStatus": {
       "completed": "başarılı",
@@ -13302,7 +13303,6 @@
     "listFilter": {
       "label": "Routine’leri göster",
       "all": "Tümü",
-      "review": "İncelenecek",
       "archived": "Arşivlenenler"
     },
     "archivedEmptyTitle": "Arşivlenmiş routine yok",
@@ -13573,7 +13573,7 @@
     },
     "housekeeping": {
       "title": "Temizlik",
-      "description": "Bir süredir kimsenin kullanmadığı şeyleri arşivlemeyi ve uzun süre arşivde kalanları silmeyi önerir. Her öneri türünün gün cinsinden kendi eşiği vardır ve kapatılabilir.",
+      "description": "Neyin temizlenebileceğini önerir: bir süredir kimsenin kullanmadığı şeyleri arşivlemek, uzun süre arşivde kalanları silmek, sonuçlarını kimsenin okumadığı rutinleri ve eşitlemeleri duraklatmak ve onları daha seyrek çalıştırmak. Otomatik duraklatma açıkken temizlik, bir hafta önceden haber vererek bazılarını kendisi duraklatır. Her kuralın kendi eşiği vardır ve kapatılabilir.",
       "readOnly": "Bu eşikleri yalnızca kuruluş ayarlarını değiştirebilen kişiler değiştirebilir.",
       "loadFailed": "Temizlik eşikleri yüklenemedi.",
       "days": "gün",
@@ -13583,7 +13583,7 @@
       "keysDescription": "Bir süredir kimsenin kullanmadığı API anahtarlarını iptal eder. Anahtarı verenler bir hafta önceden uyarılır ve iptal edilen bir anahtar geri getirilemez.",
       "keysSaved": "Kullanılmayan anahtar iptali kaydedildi",
       "rules": {
-        "agent": "Run'ı olmayan agent",
+        "agent": "Gerçek run'ı olmayan agent",
         "workflow": "Çalıştırılmamış iş akışı",
         "routine_unread": "Sonuçlarını kimsenin okumadığı rutin",
         "routine_paused": "Duraklatılmış rutin",
@@ -14829,7 +14829,9 @@
     "dropboxUnreachable": "Yetkilendirmeyi tamamlamak için Dropbox’a ulaşılamadı. Baştan başlayın.",
     "dropboxPreviousKept": "Önceki Dropbox yetkilendirmesi geçerli bırakıldı, çünkü buradaki başka bir kimlik bilgisi onu kullanıyor.",
     "dropboxPreviousRevoking": "AgenticOS, Dropbox’tan önceki yetkilendirmeyi iptal etmesini istiyor. Dropbox bunu onaylamazsa bu kuruluşun yöneticilerine, yetkilendirmeyi Dropbox’ta sonlandırmaları bildirilir.",
-    "secretDeletedDropbox": "Secret silindi. Onu kullanan her agent bir sonraki run’ında başarısız olur. AgenticOS, buradaki başka bir kimlik bilgisi kullanmıyorsa Dropbox’tan bu yetkilendirmeyi iptal etmesini ister."
+    "secretDeletedDropbox": "Secret silindi. Onu kullanan her agent bir sonraki run’ında başarısız olur. AgenticOS, buradaki başka bir kimlik bilgisi kullanmıyorsa Dropbox’tan bu yetkilendirmeyi iptal etmesini ister.",
+    "usedByEntry": "{name} ({kind, select, agent {agent} mcp_connection {MCP bağlantısı} channel_bot {kanal botu} other {}})",
+    "usedByMore": "+{count}"
   },
   "portals": {
     "backToServices": "Hizmetlere dön",
@@ -27006,7 +27008,6 @@
       },
       "showLabel": "Göster",
       "showRunsOption": "Run'lar",
-      "showReview": "İncelenecek",
       "nothingToReview": "İncelenecek bir şey yok",
       "nothingToReviewDescription": "Temizlik, run'ları çoğunlukla yeni bir şey kontrol etmeyen zamanlanmış test paketlerini önerir. Şu an bekleyen yok.",
       "showRuns": "Run'ları göster"
@@ -27668,7 +27669,7 @@
       "not_called": "{days, plural, other {# gündür}} çağrılmadı",
       "personal_not_called": "{days, plural, other {# gündür}} sizin tarafınızdan çağrılmadı",
       "no_message": "{days, plural, other {# gündür}} mesaj yok",
-      "deactivated_long": "{days, plural, other {# gündür}} devre dışı",
+      "deactivated_long": "{days, plural, other {# gündür}} duraklatıldı",
       "unused": "{days, plural, other {# gündür}} kullanılmıyor",
       "never_used": "{days, plural, other {# gündür}} hiç kullanılmadı",
       "unreferenced": "Hiçbir şey kullanmıyor",
@@ -27693,8 +27694,8 @@
       "fork_unused": "{days, plural, other {# gündür}} hiçbir run bu fork'u almadı ve hiçbir agent onu okumuyor.",
       "not_called": "{days, plural, other {# gündür}} hiçbir agent araçlarını çağırmadı ve onu bağlayan hiçbir agent bu sürede çalışmadı. {checks, plural, =0 {Kapalı.} other {Arşivlemek günde en fazla # kez yapılan sağlık kontrolünü durdurur; 30 günde {alerts, plural, =0 {hiç kesinti uyarısı vermedi} other {# kesinti uyarısı verdi}}.}}",
       "personal_not_called": "{days, plural, other {# gündür}} araçlarını çağırmadınız ve bu sürede bu hizmet için kendi hesabınızı kullanan hiçbir agent sizin için çalışmadı. Arşivlendiğinde, geri yükleyene kadar sohbetlerinizden ve agent'larınızdan kaldırılır.",
-      "no_message": "{days, plural, other {# gündür}} kimse ona yazmadı. Devre dışı bırakmak yanıt vermesini durdurur; ayarları ve agent'ı kalır.",
-      "deactivated_long": "{days, plural, other {# gündür}} kapalı.",
+      "no_message": "{days, plural, other {# gündür}} kimse ona yazmadı. Duraklatmak yanıt vermesini durdurur; ayarları ve agent'ı kalır.",
+      "deactivated_long": "{days, plural, other {# gündür}} duraklatılmış durumda.",
       "unused": "Bu anahtarı {days, plural, other {# gündür}} kimse kullanmadı.",
       "never_used": "{days, plural, other {# gün}} önce oluşturuldu ve hiç kullanılmadı.",
       "unreferenced": "Hiçbir agent, bağlantı, workflow veya run bu anahtara başvurmuyor; anahtar {days, plural, other {# gün}} önce kaydedildi.",
@@ -27726,7 +27727,7 @@
       "changeSchedule": "Zamanlamayı değiştir",
       "openToReview": "İncelemek için aç",
       "archiveFork": "Fork'u arşivle",
-      "deactivate": "Devre dışı bırak",
+      "deactivate": "Duraklat",
       "runOnChangeOnly": "Yalnızca değişiklikte çalıştır",
       "openModelSettings": "Model ayarlarını aç",
       "removeFromAgent": "{name} öğesini agent'tan kaldır"

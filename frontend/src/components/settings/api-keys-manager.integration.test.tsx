@@ -41,6 +41,7 @@ vi.mock("@/hooks/use-housekeeping-findings", () => ({
     error: review.error,
     refetch: review.refetch,
   }),
+  useHousekeepingSummary: () => ({ data: undefined }),
 }));
 vi.mock("@/components/housekeeping", async () => {
   const actual = await vi.importActual<typeof import("@/components/housekeeping")>(
@@ -366,6 +367,14 @@ describe("the keys housekeeping suggests revoking", () => {
       within(await screen.findByRole("dialog")).getByRole("button", { name: "Revoke" }),
     );
     expect(revoke.mutate).toHaveBeenCalledWith("k1", expect.anything());
+  });
+
+  it("puts the chip on the key's name line", () => {
+    useApiKeysMock.mockReturnValue(state({ keys: [key()] }));
+    render(<ApiKeysManager />);
+
+    const name = within(screen.getByRole("table")).getByText("Nightly import");
+    expect(name.parentElement).toHaveTextContent("Never used in 58 days");
   });
 
   it("opens the review from the banner and lists only the suggested keys", async () => {

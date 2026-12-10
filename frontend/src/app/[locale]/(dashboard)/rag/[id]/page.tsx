@@ -113,6 +113,7 @@ export default function KBDetailPage({ params }: KBDetailPageProps) {
     createSyncSource,
     checkSyncSource,
     updateSyncSource,
+    resumeSyncSource,
     cloneSyncSource,
     triggerSyncSource,
     deleteSyncSource,
@@ -434,6 +435,7 @@ export default function KBDetailPage({ params }: KBDetailPageProps) {
               setWizardOpen(true);
             }}
             onTrigger={(sourceId) => triggerSyncSource(sourceId)}
+            onResume={(sourceId) => resumeSyncSource(sourceId)}
             onDisconnect={setDisconnectingSource}
             onRetry={() => refresh()}
           />

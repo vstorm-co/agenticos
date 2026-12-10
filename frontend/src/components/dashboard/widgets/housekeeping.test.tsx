@@ -654,7 +654,7 @@ describe("the housekeeping card", () => {
       "/skills/s1/forks/f1/archive",
     ],
     [
-      "Deactivate",
+      "Pause",
       finding({ resource_type: "channel_bot", resource_id: "b1", reason_key: "no_message" }),
       "post",
       "/channels/bots/b1/deactivate",
@@ -755,7 +755,7 @@ describe("the housekeeping card", () => {
 
     await userEvent.click(screen.getByRole("button", { name: "Review" }));
     expect(screen.getByRole("menuitem", { name: "Open" })).toBeVisible();
-    for (const name of ["Archive", "Pause", "Deactivate", "Delete…", "Revoke"]) {
+    for (const name of ["Archive", "Pause", "Delete…", "Revoke"]) {
       expect(screen.queryByRole("menuitem", { name })).toBeNull();
     }
   });

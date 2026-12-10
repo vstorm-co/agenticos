@@ -43,6 +43,7 @@ it("names the agent and what its archive stops, without reading the agent list",
   open();
 
   expect(screen.getByText("Archive Helpdesk?")).toBeVisible();
+  expect(screen.getByText(/restore it from Agents → Archived\.$/)).toBeVisible();
   expect(screen.getByText("impact of a-1")).toBeVisible();
   expect(agentsArgs.value).toEqual({ enabled: false });
 });

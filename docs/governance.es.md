@@ -1,5 +1,5 @@
 ---
-source_sha: "4fa20b855950"
+source_sha: "cda243858db1"
 ---
 
 # Governance { #governance }
@@ -2751,7 +2751,7 @@ Housekeeping**, con `org:settings`. Cualquier otra persona que abra la pestaña
 los ve en solo lectura. Cada tipo tiene su propio número de días y se puede
 desactivar. Están bajo **Customise rules**, cerrado hasta que lo abras.
 
-Un interruptor **Housekeeping** encima de ellos activa o desactiva toda la
+Un interruptor **Housekeeping** en la cabecera de la tarjeta activa o desactiva toda la
 función para la organización; está activado salvo que alguien lo desactive.
 Desactivado, la pasada nocturna no evalúa nada, no se muestra ninguna sugerencia
 en ningún sitio (la tarjeta del panel, los avisos y las insignias de cada
@@ -2767,7 +2767,7 @@ pueda cambiarlo. El registro de auditoría anota cada cambio.
 
 | Tipo | Por defecto | Permitido |
 |---|---|---|
-| Agent sin runs | 60 días | 7–730 |
+| Agent sin runs reales | 60 días | 7–730 |
 | Workflow sin ejecuciones | 60 días | 7–730 |
 | Rutina cuyos resultados nadie lee | 30 días | 7–730 |
 | Rutina en pausa | 30 días | 7–730 |
@@ -2804,8 +2804,8 @@ Hoy se generan estas sugerencias:
   MCP que un agent activo vincula o con el que prueba, o que usa una rutina
   activa, una vigilancia activa o un workflow publicado.
 - **Borrar** un bot de canal apagado durante más que ese mismo último umbral.
-  Un bot no tiene estado archivado, así que la sugerencia dice «Desactivado
-  hace N días» y cuenta desde la última vez que se apagó. Borrarlo elimina el
+  Un bot no tiene estado archivado, así que la sugerencia dice «Paused N
+  days» y cuenta desde la última vez que se apagó. Borrarlo elimina el
   bot, sus chats y su vínculo con el agent; sus conversaciones se quedan
   mientras la retención las conserve, y el registro de auditoría guarda sus
   entradas.
@@ -2899,7 +2899,7 @@ Hoy se generan estas sugerencias:
   organización personal y luego la primera a la que se unió. Cuando lleva
   archivada más que el último umbral, la misma organización sugiere eliminarla,
   también solo a su propietario. No hay importe.
-- **Desactivar** un bot de canal encendido al que nadie ha escrito durante el
+- **Pause** un bot de canal encendido al que nadie ha escrito durante el
   umbral de los bots de canal. Cuenta un mensaje en cualquiera de sus chats, y
   un bot al que nunca se escribió cuenta desde su creación. Mientras el agent
   con el que responde el bot está sugerido, el bot espera detrás de él;
@@ -3219,7 +3219,7 @@ confirmación que la página del recurso:
 - **Archive** para un agent, workflow, base de conocimiento, skill, fork o
   servidor MCP que nadie usa.
 - **Pause** o **Archive** para una rutina o vigilancia cuyos resultados nadie lee.
-- **Deactivate** para un bot de canal al que nadie escribe.
+- **Pause** para un bot de canal al que nadie escribe.
 - **Pause** para una suite de evaluación cuyos resultados nunca cambian.
 
 **Open** lleva al recurso, donde se decide eliminar, revocar una clave

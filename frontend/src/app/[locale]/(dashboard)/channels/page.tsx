@@ -12,23 +12,13 @@ import { ChannelBotsTable } from "@/components/channels/channel-bots-table";
 import { DiscordRoleMappingsDialog } from "@/components/channels/discord-role-mappings-dialog";
 import type { PublishAnswer } from "@/components/channels/unbind-slot";
 import { BindAgentDialog } from "@/components/channels/bind-agent-dialog";
-import { BotReview, DeleteBotDialog } from "@/components/channels/bot-review";
+import { DeleteBotDialog, useBotReviewActions } from "@/components/channels/bot-review";
 import { EditChannelDialog } from "@/components/channels/edit-channel-dialog";
-import { HousekeepingBanner } from "@/components/housekeeping";
+import { HousekeepingBanner, REVIEW, ReviewFilter } from "@/components/housekeeping";
 import { ErrorState } from "@/components/states";
-import {
-  Button,
-  ConfirmDialog,
-  ListCard,
-  ListCardEmpty,
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui";
+import { Button, ConfirmDialog, ListCard, ListCardEmpty } from "@/components/ui";
 import { useAgents, useBotBindings, useChannelBots, usePermissions } from "@/hooks";
-import { useHousekeepingFindings } from "@/hooks/use-housekeeping-findings";
+import { useHousekeepingFindings, useHousekeepingSummary } from "@/hooks/use-housekeeping-findings";
 import { useUrlState } from "@/hooks/use-url-state";
 import { getErrorMessage } from "@/lib/api-error";
 import { stillApplies } from "@/lib/housekeeping-api";
@@ -125,6 +115,7 @@ export default function ChannelsPage() {
   const reviewing = canManage && shownParam === "review";
   const setShown = (next: Shown) => setShownParam(next === "all" ? null : next);
   const suggestions = useHousekeepingFindings(canManage ? BOT_TYPES : NO_TYPES);
+  const summary = useHousekeepingSummary();
   const findingOf = (bot: ChannelBot) => {
     const finding = suggestions.findingFor("channel_bot", bot.id);
     return finding && stillApplies(finding, { active: bot.is_active, archived: !bot.is_active })
@@ -133,17 +124,16 @@ export default function ChannelsPage() {
   };
   const shownBots = reviewing ? bots.filter((bot) => findingOf(bot) !== undefined) : bots;
   const listError = error ?? (reviewing ? suggestions.error : null);
-  const listLoading = isLoading || (reviewing && suggestions.isLoading);
+  // The banner above the table waits for the list, so it never pushes the rows down.
+  const listLoading =
+    isLoading || (canManage && summary.isLoading) || (reviewing && suggestions.isLoading);
+  const reviewActions = useBotReviewActions({
+    onDeactivate: (target) => setActive.mutate({ botId: target.id, isActive: false }),
+    onDelete: setPurging,
+  });
   const review = (bot: ChannelBot) => {
     const finding = findingOf(bot);
-    return finding ? (
-      <BotReview
-        bot={bot}
-        finding={finding}
-        onDeactivate={(target) => setActive.mutate({ botId: target.id, isActive: false })}
-        onDelete={setPurging}
-      />
-    ) : null;
+    return finding && { finding, actions: reviewActions(bot, finding) };
   };
   const mayPublish = useMemo<PublishAnswer>(() => {
     if (agentsLoading) return "pending";
@@ -192,7 +182,7 @@ export default function ChannelsPage() {
         }
       />
 
-      {canManage && (
+      {canManage && !listLoading && (
         <HousekeepingBanner
           list="channels"
           resourceTypes={BOT_TYPES}
@@ -205,18 +195,13 @@ export default function ChannelsPage() {
         count={listError || permissionsError ? null : bots.length}
         controls={
           canManage && (
-            <Select
-              value={reviewing ? "review" : "all"}
+            <ReviewFilter
+              value={reviewing ? REVIEW : "all"}
               onValueChange={(v) => setShown(v as Shown)}
-            >
-              <SelectTrigger size="sm" className="w-36" aria-label={t("showLabel")}>
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">{t("showAll")}</SelectItem>
-                <SelectItem value="review">{t("showReview")}</SelectItem>
-              </SelectContent>
-            </Select>
+              options={[{ value: "all", label: t("showAll") }]}
+              resourceTypes={BOT_TYPES}
+              aria-label={t("showLabel")}
+            />
           )
         }
       >

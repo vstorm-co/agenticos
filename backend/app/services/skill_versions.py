@@ -20,7 +20,7 @@ from uuid import UUID
 from pydantic import JsonValue
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.audit import record_audit
+from app.core.audit import hold_housekeeping_then_audit, record_audit
 from app.core.exceptions import (
     AlreadyExistsError,
     BadRequestError,
@@ -771,7 +771,17 @@ class SkillVersionService:
                 fork=fork,
                 update_data={"archived_at": datetime.now(UTC), "archived_by_user_id": ctx.user_id},
             )
+            await hold_housekeeping_then_audit(
+                self.db,
+                organizations=[ctx.organization_id],
+                audit_organization_id=ctx.organization_id,
+            )
             await self._audit(ctx, skill, "skill.fork_archived", fork=fork, version=None)
+            from app.services.housekeeping import HousekeepingService
+
+            await HousekeepingService(self.db).reconsider(
+                ctx.organization_id, resource_type="skill_fork", resource_id=fork.id
+            )
         [read] = await self._fork_reads(ctx, skill, [fork])
         return read
 

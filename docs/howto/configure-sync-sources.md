@@ -961,7 +961,9 @@ any base, and a source with no base does not sync.
 
 Set `is_active` to `false` to pause a source without deleting it. A paused
 source cannot run on a schedule or be triggered through the API or CLI. The
-console disables its sync button. A queued job checks again before downloading
+console marks it **Paused** with the day it was paused, disables its sync button
+and offers **Resume**, which sets `is_active` back to `true`; the API returns
+that day as `paused_at`. A queued job checks again before downloading
 files and ends with an error if the source was paused while it waited. Pausing
 does not interrupt a sync that has already started; set `is_active` to `true`
 to allow new syncs.

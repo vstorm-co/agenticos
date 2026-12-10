@@ -4942,12 +4942,13 @@
     "restored": "Đã khôi phục kho tri thức",
     "archive": {
       "title": "Lưu trữ {name}?",
-      "description": "Không có gì bị xoá. Tài liệu, tệp và nguồn đồng bộ của nó được giữ nguyên, nó chuyển sang chỉ đọc, các lần đồng bộ theo lịch dừng lại và các agent bỏ qua nó cho đến khi được khôi phục.",
+      "description": "Không có gì bị xoá. Tài liệu, tệp và nguồn đồng bộ của nó được giữ nguyên, nó chuyển sang chỉ đọc, các lần đồng bộ theo lịch dừng lại và các agent bỏ qua nó cho đến khi được khôi phục. Khôi phục nó trong Kho tri thức → Đã lưu trữ.",
       "confirm": "Lưu trữ",
       "usedBy": "{count, plural, =1 {1 agent đang hoạt động liên kết với nó. Agent giữ liên kết và bỏ qua kho này:} other {# agent đang hoạt động liên kết với nó. Chúng giữ liên kết và bỏ qua kho này:}}",
       "hiddenAgents": "{count, plural, =1 {và 1 agent bạn không xem được} other {và # agent bạn không xem được}}",
       "impactFailed": "Không đọc được những agent nào liên kết với kho này. Hãy đóng cửa sổ này và thử lại."
-    }
+    },
+    "failedResumeSource": "Không tiếp tục được nguồn"
   },
   "layout": {
     "breadcrumb": "Đường dẫn điều hướng",
@@ -5438,7 +5439,7 @@
       "action": "Lưu trữ",
       "filter": "Đã lưu trữ",
       "title": "Lưu trữ {name}?",
-      "description": "Không có gì bị xoá. Thông tin xác thực, công cụ và liên kết được giữ lại, không gì dùng đến nó, và tên của nó vẫn bị chiếm cho đến khi được khôi phục hoặc xoá.",
+      "description": "Không có gì bị xoá. Thông tin xác thực, công cụ và liên kết được giữ lại, không gì dùng đến nó, và tên của nó vẫn bị chiếm cho đến khi được khôi phục hoặc xoá. Khôi phục nó trong Tích hợp → Đã lưu trữ.",
       "confirm": "Lưu trữ",
       "usedBy": "{count, plural, =1 {1 agent đang hoạt động liên kết với nó. Nó giữ liên kết và bỏ qua công cụ của kết nối:} other {# agent đang hoạt động liên kết với nó. Chúng giữ liên kết và bỏ qua công cụ của nó:}}",
       "hiddenAgents": "{count, plural, =1 {và 1 agent bạn không thể thấy} other {và # agent bạn không thể thấy}}",
@@ -8199,8 +8200,8 @@
       "shownOfTotal": "Hiển thị {visible} trên {total}",
       "spendsWithoutCeilingIts": "Chi tiêu không có mức trần riêng",
       "squareImagesLookBest": "Ảnh vuông trông đẹp nhất. Tối đa 2MB.",
-      "stopsAnsweringEverywhereAvailable": "Nó ngừng trả lời ở mọi nơi nó khả dụng. Các phiên bản, run và lịch sử của nó vẫn được giữ, và có thể khôi phục.",
-      "stopsAnsweringEverywhereAvailable2": "Nó ngừng trả lời ở mọi nơi nó khả dụng. Các phiên bản, run và lịch sử của nó vẫn được giữ, và có thể khôi phục.",
+      "stopsAnsweringEverywhereAvailable": "Nó ngừng trả lời ở mọi nơi nó khả dụng. Các phiên bản, run và lịch sử của nó vẫn được giữ, và có thể khôi phục trong Agent → Đã lưu trữ.",
+      "stopsAnsweringEverywhereAvailable2": "Nó ngừng trả lời ở mọi nơi nó khả dụng. Các phiên bản, run và lịch sử của nó vẫn được giữ, và có thể khôi phục trong Agent → Đã lưu trữ.",
       "surfaceApi": "HTTP API",
       "surfaceChat": "Chat trên bảng điều khiển",
       "surfaceSocket": "WebSocket",
@@ -8312,8 +8313,8 @@
       "addOneBecomesBindable": "Đăng ký một kênh và các agent có thể được cung cấp trên đó từ tab Khả dụng của chúng.",
       "appLevelToken": "Token cấp ứng dụng",
       "appLevelTokenHint": "Token xapp-, dùng cho Socket Mode khi phát triển. Tuỳ chọn.",
-      "botActivated": "Đã kích hoạt {bot}",
-      "botDeactivated": "Đã vô hiệu hoá {bot}",
+      "botActivated": "Đã tiếp tục {bot}",
+      "botDeactivated": "Đã tạm dừng {bot}",
       "botRegistered": "Đã đăng ký {bot} - giờ có thể đưa các agent lên đó",
       "botRemoved": "Đã gỡ bot",
       "botToken": "Token bot",
@@ -8586,7 +8587,6 @@
       "mattermostPluginRefresh": "Cập nhật kênh",
       "showLabel": "Hiển thị",
       "showAll": "Tất cả bot",
-      "showReview": "Cần xem lại",
       "reviewEmptyTitle": "Không có bot cần xem lại",
       "showAllBots": "Hiển thị tất cả bot"
     },
@@ -8683,7 +8683,7 @@
       "syncSources": "Nguồn đồng bộ",
       "syncSourcesFailedDescription": "Yêu cầu lấy các nguồn đồng bộ của kho này thất bại, nên chưa biết kho có nguồn nào hay không.",
       "syncSourcesFailedTitle": "Không thể tải các nguồn đồng bộ",
-      "sourcePaused": "Nguồn này đang tạm dừng. Hãy kích hoạt để đồng bộ.",
+      "sourcePaused": "Nguồn này đang tạm dừng. Hãy tiếp tục để đồng bộ.",
       "triggerSyncNow": "Đồng bộ ngay",
       "triggerSyncNow2": "Đồng bộ ngay",
       "typeSize": "Loại / kích thước",
@@ -8719,7 +8719,10 @@
       "viewFilterArchived": "Đã lưu trữ",
       "credentialRefused": "Thông tin xác thực ··{hint} đã bị từ chối vào {date}. Hãy sửa trong Vault.",
       "credentialRefusedNoHint": "Thông tin xác thực đã bị từ chối vào {date}. Hãy sửa trong Vault.",
-      "credentialRefusedVault": "Mở Vault"
+      "credentialRefusedVault": "Mở Vault",
+      "paused": "Đã tạm dừng",
+      "pausedSince": "Tạm dừng từ {date}",
+      "resumeSource": "Tiếp tục"
     },
     "mcp-servers": {
       "integrations": "Tích hợp",
@@ -9639,7 +9642,6 @@
       "connectAccount": "Kết nối tài khoản",
       "filterLabel": "Hiện",
       "filterAll": "Tất cả khóa",
-      "filterToReview": "Cần xem lại",
       "nothingToReview": "Không có gì cần xem lại",
       "nothingToReviewDetail": "Mọi khóa bạn sửa được đều đang dùng hoặc được lưu chưa đến 30 ngày.",
       "deleteUnreferenced": "Không có gì tham chiếu khóa này. Xóa sẽ gỡ nó khỏi vault vĩnh viễn."
@@ -10997,7 +10999,7 @@
       "archived": "Đã lưu trữ skill",
       "restored": "Đã khôi phục skill",
       "title": "Lưu trữ {name}?",
-      "description": "Không có gì bị xoá. Các phiên bản, fork, tệp và lịch sử được giữ nguyên, nó chuyển sang chỉ đọc và các agent bỏ qua nó cho đến khi được khôi phục.",
+      "description": "Không có gì bị xoá. Các phiên bản, fork, tệp và lịch sử được giữ nguyên, nó chuyển sang chỉ đọc và các agent bỏ qua nó cho đến khi được khôi phục. Khôi phục nó trong Skill → Đã lưu trữ.",
       "confirm": "Lưu trữ",
       "usedBy": "{count, plural, =1 {1 agent đang hoạt động liên kết với nó. Agent giữ liên kết và bỏ qua skill này:} other {# agent đang hoạt động liên kết với nó. Chúng giữ liên kết và bỏ qua skill này:}}",
       "hiddenAgents": "{count, plural, =1 {và 1 agent bạn không xem được} other {và # agent bạn không xem được}}",
@@ -11225,7 +11227,7 @@
     },
     "housekeeping": {
       "title": "Dọn dẹp",
-      "description": "Gợi ý lưu trữ những gì đã lâu không ai dùng, và xóa những gì đã nằm trong lưu trữ lâu. Mỗi loại gợi ý có ngưỡng riêng tính bằng ngày và có thể tắt.",
+      "description": "Gợi ý những gì cần dọn dẹp: lưu trữ những gì đã lâu không ai dùng, xóa những gì nằm trong lưu trữ lâu, tạm dừng các routine và lần đồng bộ mà không ai đọc kết quả, và chạy chúng thưa hơn. Khi bật tạm dừng tự động, Dọn dẹp sẽ tự tạm dừng một số trong đó sau một tuần báo trước. Mỗi quy tắc có ngưỡng riêng và có thể tắt.",
       "readOnly": "Chỉ người có quyền thay đổi cài đặt của tổ chức mới có thể thay đổi các ngưỡng này.",
       "loadFailed": "Không thể tải các ngưỡng dọn dẹp.",
       "days": "ngày",
@@ -11235,7 +11237,7 @@
       "keysDescription": "Thu hồi các khóa API lâu rồi không ai dùng. Người cấp khóa được báo trước một tuần, và khóa đã thu hồi không thể khôi phục.",
       "keysSaved": "Đã lưu việc thu hồi khóa không dùng",
       "rules": {
-        "agent": "Agent không có run nào",
+        "agent": "Agent không có run thật nào",
         "workflow": "Quy trình không được chạy",
         "routine_unread": "Tác vụ định kỳ không ai đọc kết quả",
         "routine_paused": "Tác vụ định kỳ đang tạm dừng",
@@ -11498,7 +11500,9 @@
     "dropboxUnreachable": "Không kết nối được với Dropbox để hoàn tất cấp quyền. Hãy bắt đầu lại.",
     "dropboxPreviousKept": "Quyền Dropbox cũ vẫn có hiệu lực vì một thông tin xác thực khác đang sử dụng quyền này.",
     "dropboxPreviousRevoking": "AgenticOS đang yêu cầu Dropbox thu hồi quyền đã cấp trước đó. Nếu Dropbox không xác nhận, quản trị viên của tổ chức sẽ được yêu cầu thu hồi quyền trên Dropbox.",
-    "secretDeletedDropbox": "Đã xóa bí mật. Agent dùng bí mật này sẽ gặp lỗi trong lần chạy kế tiếp. AgenticOS yêu cầu Dropbox thu hồi quyền nếu không còn thông tin xác thực nào khác sử dụng quyền này."
+    "secretDeletedDropbox": "Đã xóa bí mật. Agent dùng bí mật này sẽ gặp lỗi trong lần chạy kế tiếp. AgenticOS yêu cầu Dropbox thu hồi quyền nếu không còn thông tin xác thực nào khác sử dụng quyền này.",
+    "usedByEntry": "{name} ({kind, select, agent {agent} mcp_connection {kết nối MCP} channel_bot {bot kênh} other {}})",
+    "usedByMore": "+{count}"
   },
   "context": {
     "created": "Đã tạo {name}",
@@ -11737,7 +11741,7 @@
     "fireCount": "{count, plural, =0 {không có run} =1 {1 run} other {# run}}",
     "fireStarting": "Đang bắt đầu…",
     "fireNotStarted": "Yêu cầu này đã kết thúc mà không có run nào trong lịch sử.",
-    "fireSummary": "{status} · ${cost}",
+    "fireSummary": "{status} · {cost}",
     "openRun": "Mở run",
     "fireStatus": {
       "completed": "thành công",
@@ -11940,7 +11944,6 @@
     "listFilter": {
       "label": "Hiện tác vụ định kỳ",
       "all": "Tất cả",
-      "review": "Cần xem lại",
       "archived": "Đã lưu trữ"
     },
     "archivedEmptyTitle": "Không có tác vụ định kỳ nào đã lưu trữ",
@@ -14948,7 +14951,6 @@
     "usageNeverUsed": "Chưa từng dùng · {issuer} tạo ngày {created}",
     "filterLabel": "Hiện",
     "filterAll": "Tất cả khóa",
-    "filterToReview": "Cần xem lại",
     "nothingToReview": "Không có gì cần xem lại",
     "nothingToReviewDescription": "Không khóa nào của bạn bị bỏ không đủ lâu để đề xuất thu hồi."
   },
@@ -18962,7 +18964,6 @@
       },
       "showLabel": "Hiển thị",
       "showRunsOption": "Run",
-      "showReview": "Cần xem lại",
       "nothingToReview": "Không có gì cần xem lại",
       "nothingToReviewDescription": "Dọn dẹp gợi ý các bộ kiểm thử theo lịch có run hầu như không kiểm tra gì mới. Hiện không có bộ nào chờ.",
       "showRuns": "Hiển thị run"
@@ -30829,7 +30830,7 @@
       "not_called": "Không được gọi trong {days, plural, other {# ngày}}",
       "personal_not_called": "Bạn chưa gọi trong {days, plural, other {# ngày}}",
       "no_message": "Không có tin nhắn trong {days, plural, other {# ngày}}",
-      "deactivated_long": "Đã vô hiệu hoá {days, plural, other {# ngày}}",
+      "deactivated_long": "Đã tạm dừng {days, plural, other {# ngày}}",
       "unused": "Không dùng trong {days, plural, other {# ngày}}",
       "never_used": "Chưa từng dùng trong {days, plural, other {# ngày}}",
       "unreferenced": "Không có gì dùng nó",
@@ -30854,8 +30855,8 @@
       "fork_unused": "Không run nào nhận fork này trong {days, plural, other {# ngày}}, và không agent nào đọc nó.",
       "not_called": "Không agent nào gọi công cụ của nó trong {days, plural, other {# ngày}}, và không agent nào gắn nó chạy trong thời gian đó. {checks, plural, =0 {Nó đang tắt.} other {Lưu trữ sẽ dừng việc kiểm tra, tối đa # lần mỗi ngày; nó đã phát {alerts, plural, =0 {không cảnh báo sự cố nào} other {# cảnh báo sự cố}} trong 30 ngày.}}",
       "personal_not_called": "Bạn chưa gọi công cụ của nó trong {days, plural, other {# ngày}}, và trong thời gian đó không agent nào dùng tài khoản riêng của bạn cho dịch vụ này đã chạy cho bạn. Khi lưu trữ, nó rời khỏi các cuộc trò chuyện và agent của bạn cho đến khi bạn khôi phục.",
-      "no_message": "Không ai nhắn cho bot trong {days, plural, other {# ngày}}. Vô hiệu hoá khiến bot ngừng trả lời; cài đặt và agent vẫn giữ nguyên.",
-      "deactivated_long": "Đã tắt {days, plural, other {# ngày}}.",
+      "no_message": "Không ai nhắn cho bot trong {days, plural, other {# ngày}}. Tạm dừng khiến bot ngừng trả lời; cài đặt và agent vẫn giữ nguyên.",
+      "deactivated_long": "Đã tạm dừng {days, plural, other {# ngày}}.",
       "unused": "Không ai dùng khóa này trong {days, plural, other {# ngày}}.",
       "never_used": "Được tạo {days, plural, other {# ngày}} trước và chưa từng dùng.",
       "unreferenced": "Không agent, kết nối, workflow hay run nào tham chiếu khóa này, và nó được lưu {days, plural, other {# ngày}} trước.",
@@ -30887,7 +30888,7 @@
       "changeSchedule": "Đổi lịch",
       "openToReview": "Mở để xem lại",
       "archiveFork": "Lưu trữ fork",
-      "deactivate": "Vô hiệu hoá",
+      "deactivate": "Tạm dừng",
       "runOnChangeOnly": "Chỉ chạy khi có thay đổi",
       "openModelSettings": "Mở cài đặt mô hình",
       "removeFromAgent": "Gỡ {name} khỏi agent"

@@ -4,6 +4,7 @@ import hashlib
 import json
 import logging
 import uuid
+from collections.abc import Iterable
 from contextvars import ContextVar
 from datetime import UTC, datetime
 from typing import Any
@@ -144,6 +145,28 @@ def chain_hash(
     }
     canonical = json.dumps(payload, sort_keys=True, separators=(",", ":"), default=str)
     return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
+
+
+async def hold_housekeeping_then_audit(
+    db: AsyncSession, *, organizations: Iterable[UUID], audit_organization_id: UUID | None
+) -> None:
+    """Take the housekeeping lock of each organization, then the audit chain, until commit.
+
+    `HousekeepingService.reconsider` takes an organization's housekeeping lock
+    whenever the resource still has an open finding, and `record_keep` holds it
+    while it writes its audit entry. A change that writes its audit entry and
+    then reconsiders takes the two the other way round, and two such
+    transactions in one organization deadlock. A change that both audits and
+    reconsiders - itself or through what it cascades to - calls this before its
+    first `record_audit`; `tests/test_housekeeping_lock_order.py` holds the
+    sites to it. The organizations are taken in id order, so two changes judged
+    in the same several cannot cross either.
+    """
+    for organization_id in sorted(set(organizations)):
+        await hold_subject(db, LockScope.HOUSEKEEPING_PER_ORGANIZATION, organization_id)
+    await hold_subject(
+        db, LockScope.AUDIT_CHAIN_PER_ORG, audit_organization_id or _DEPLOYMENT_CHAIN
+    )
 
 
 async def record_audit(

@@ -4,8 +4,15 @@ import { useMemo, useState } from "react";
 import { KeyRound, Plus, Search } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 
-import { FindingActions, HousekeepingBanner, type FindingAction } from "@/components/housekeeping";
-import { ApiKeyCard, KeyReviewNote, STATUS_VARIANT } from "@/components/settings/api-key-card";
+import {
+  type FindingAction,
+  FindingActions,
+  FindingBadge,
+  HousekeepingBanner,
+  REVIEW,
+  ReviewFilter,
+} from "@/components/housekeeping";
+import { ApiKeyCard, KeyUsage, STATUS_VARIANT } from "@/components/settings/api-key-card";
 import { CreateApiKeyDialog } from "@/components/settings/create-api-key-dialog";
 import { EmptyState, ErrorState } from "@/components/states";
 import {
@@ -16,11 +23,6 @@ import {
   ListCardEmpty,
   Pager,
   SearchInput,
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
   Skeleton,
   useListControls,
   type Column,
@@ -90,11 +92,18 @@ export function ApiKeysManager() {
         const finding = findingOf(key);
         return (
           <div className="min-w-0">
-            <p className="text-foreground text-sm font-medium [overflow-wrap:anywhere]">
-              {key.name}
-            </p>
+            <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+              <p className="text-foreground text-sm font-medium [overflow-wrap:anywhere]">
+                {key.name}
+              </p>
+              {finding && <FindingBadge finding={finding} />}
+            </div>
             <p className="text-muted-foreground font-mono text-xs">{key.prefix}…</p>
-            {finding && <KeyReviewNote apiKey={key} finding={finding} />}
+            {finding && (
+              <div className="mt-1.5">
+                <KeyUsage apiKey={key} />
+              </div>
+            )}
           </div>
         );
       },
@@ -208,18 +217,13 @@ export function ApiKeysManager() {
                   placeholder={t("search")}
                   className="w-full sm:max-w-sm"
                 />
-                <Select
-                  value={reviewing ? "review" : "all"}
-                  onValueChange={(value) => setShown(value === "review" ? "review" : null)}
-                >
-                  <SelectTrigger size="sm" className="w-36" aria-label={t("filterLabel")}>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="all">{t("filterAll")}</SelectItem>
-                    <SelectItem value="review">{t("filterToReview")}</SelectItem>
-                  </SelectContent>
-                </Select>
+                <ReviewFilter
+                  value={reviewing ? REVIEW : "all"}
+                  onValueChange={(value) => setShown(value === REVIEW ? REVIEW : null)}
+                  options={[{ value: "all", label: t("filterAll") }]}
+                  resourceTypes={API_KEY_TYPES}
+                  aria-label={t("filterLabel")}
+                />
               </div>
             )}
             {error || (reviewing && suggestions.error) ? (

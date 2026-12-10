@@ -312,6 +312,16 @@ describe("a suite housekeeping suggests running on change only", () => {
     });
   });
 
+  it("puts the chip by the suite's name and Review first among its actions", () => {
+    hooks.findings = [suggestion];
+    card([evalSuite({ schedule: scheduled })]);
+
+    const chip = screen.getByText("Ran 30 times, 2 after a change");
+    expect(chip.closest("button")).toHaveAccessibleName(/Results of/);
+    const actions = screen.getByRole("button", { name: "Run now" }).parentElement!;
+    expect(within(actions).getAllByRole("button")[0]).toHaveAccessibleName("Review");
+  });
+
   it("drops the suggestion once the suite is off its schedule or paused", () => {
     hooks.findings = [suggestion, { ...suggestion, id: "finding-2", resource_id: "suite-2" }];
     card([
