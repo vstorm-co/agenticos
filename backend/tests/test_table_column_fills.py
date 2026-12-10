@@ -809,15 +809,19 @@ async def _nested():
     yield
 
 
-async def test_settling_locks_storage_before_the_fill_and_the_record_as_an_edit_does(
+async def test_settling_locks_the_table_storage_fill_and_record_as_an_edit_does(
     monkeypatch,
 ):
-    """Codex on #3959: an edit holds storage, then its refill waits on the fill and the
-    record, so settling in another order deadlocks with it."""
+    """Codex on #3959: an edit shares the table, holds storage, then its refill waits on
+    the fill and the record, and a schema change holds the table before storage; settling
+    in another order deadlocks with either."""
     record = _record({str(SIZE): 40})
     fill = _fill(pending=_queued(record.id))
     filler = _filler(monkeypatch, fill, record=record)
     order: list[str] = []
+    module.virtual_table_repo.get_table.side_effect = lambda *_, **kwargs: order.append(
+        "table" if kwargs.get("for_share") else "table read"
+    )
     module.quotas.lock_storage.side_effect = lambda *_: order.append("storage")
     module.fill_repo.get.side_effect = lambda *_, **__: order.append("fill") or fill
     module.virtual_table_repo.get_record.side_effect = lambda *_, **__: (
@@ -826,7 +830,7 @@ async def test_settling_locks_storage_before_the_fill_and_the_record_as_an_edit_
 
     await filler.settle(_cell(fill, record.id), _answered(12))
 
-    assert order == ["storage", "fill", "record"]
+    assert order == ["table", "storage", "fill", "record"]
 
 
 async def test_a_cell_a_person_changed_meanwhile_is_kept(monkeypatch):

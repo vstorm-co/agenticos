@@ -657,13 +657,18 @@ class ColumnFiller(RecordOperations):
         """Write what the agent answered into the cell, and take it off the queue.
 
         A fill stopped meanwhile writes nothing and keeps the cell queued; a run its
-        budget refused stops the fill the same way. Storage is locked before the fill,
-        the order an edit takes them in when its write queues a refill (Codex on #3959).
+        budget refused stops the fill the same way. Locks are taken in the order a
+        record edit takes them when its write queues a refill: the table shared, then
+        storage, then the fill and the record; a schema change holds the table first
+        too, so neither waits on the other in the opposite order (Codex on #3959).
         A cell a person changed while
         the agent worked is left as they wrote it, and a record whose read cells
         changed meanwhile stays first in the queue, to be asked again from what it
         holds now: the change's own refill finds it already queued (Codex on #3959).
         """
+        await virtual_table_repo.get_table(
+            self.db, cell.table_id, organization_id=cell.ctx.organization_id, for_share=True
+        )
         await quotas.lock_storage(self.db, cell.ctx)
         fill = await fill_repo.get(
             self.db, cell.fill_id, organization_id=cell.ctx.organization_id, for_update=True
