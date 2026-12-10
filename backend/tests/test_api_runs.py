@@ -268,7 +268,7 @@ def test_explicit_executor_participates_in_idempotency_identity() -> None:
 
 async def test_an_app_s_run_is_queued_as_the_app_s_and_parks_its_questions() -> None:
     ctx = AuthContext(user_id=uuid.uuid4(), organization_id=uuid.uuid4(), role="member")
-    artifact_id, task_id = uuid.uuid4(), uuid.uuid4()
+    artifact_id, task_id, submission_id = uuid.uuid4(), uuid.uuid4(), uuid.uuid4()
 
     @asynccontextmanager
     async def savepoint():
@@ -294,24 +294,34 @@ async def test_an_app_s_run_is_queued_as_the_app_s_and_parks_its_questions() -> 
             uuid.uuid4(),
             AgentRunRequest(prompt="Check"),
             idempotency_key=None,
-            app=api_runs.AppRunOrigin(artifact_id=artifact_id, task_id=task_id),
+            app=api_runs.AppRunOrigin(
+                artifact_id=artifact_id, task_id=task_id, submission_id=submission_id
+            ),
         )
     payload = queued.await_args.args[2]
-    assert (payload.artifact_id, payload.app_task_id, payload.parks_questions) == (
-        artifact_id,
-        task_id,
-        True,
-    )
+    assert (
+        payload.artifact_id,
+        payload.app_task_id,
+        payload.app_submission_id,
+        payload.parks_questions,
+    ) == (artifact_id, task_id, submission_id, True)
     # An ordinary API run's stored job keeps its earlier shape.
     plain = payload.model_copy(
-        update={"artifact_id": None, "app_task_id": None, "parks_questions": False}
+        update={
+            "artifact_id": None,
+            "app_task_id": None,
+            "app_submission_id": None,
+            "parks_questions": False,
+        }
     )
-    assert {"artifact_id", "app_task_id", "parks_questions"}.isdisjoint(plain.model_dump())
+    assert {"artifact_id", "app_task_id", "app_submission_id", "parks_questions"}.isdisjoint(
+        plain.model_dump()
+    )
 
 
 @pytest.mark.parametrize("task", [True, False])
 async def test_the_worker_parks_an_app_run_s_questions_and_settles_its_task(task: bool) -> None:
-    organization_id, task_id = uuid.uuid4(), uuid.uuid4()
+    organization_id, task_id, submission_id = uuid.uuid4(), uuid.uuid4(), uuid.uuid4()
     job = RunAgent(
         agent_id=uuid.uuid4(),
         organization_id=organization_id,
@@ -324,6 +334,7 @@ async def test_the_worker_parks_an_app_run_s_questions_and_settles_its_task(task
         digest="d",
         artifact_id=uuid.uuid4(),
         app_task_id=task_id if task else None,
+        app_submission_id=submission_id if task else None,
         parks_questions=True,
     )
     ctx = AuthContext(user_id=job.user_id, organization_id=organization_id, role="member")
@@ -363,6 +374,11 @@ async def test_the_worker_parks_an_app_run_s_questions_and_settles_its_task(task
     parked.assert_awaited_once()
     assert result.status == "awaiting_answer"
     if task:
-        assert settle.await_args.args[1:] == (organization_id, task_id, "awaiting_answer")
+        assert settle.await_args.args[1:] == (
+            organization_id,
+            task_id,
+            "awaiting_answer",
+            submission_id,
+        )
     else:
         settle.assert_not_awaited()

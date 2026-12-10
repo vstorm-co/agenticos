@@ -440,9 +440,11 @@ async def test_a_task_s_run_carries_its_files_and_conversation_and_records_the_s
         None,
         "k1",
     )
+    submission = queue.await_args.kwargs["app"].submission_id
     assert recorded["details"] == {
         "agent_id": str(agent.id),
         "run_request_id": str(queued.id),
+        "submission_id": str(submission),
         "files": ["ledger.xlsx"],
     }
     assert touch.await_args.kwargs["status"] == "queued"
@@ -519,6 +521,7 @@ def _job(
         digest="d",
         artifact_id=artifact.id,
         app_task_id=uuid.uuid4(),
+        app_submission_id=uuid.uuid4(),
         parks_questions=True,
     ).model_copy(update=changes)
     return BackgroundJob(
@@ -592,7 +595,7 @@ async def test_a_run_not_yet_started_reads_as_its_request(
     )
     payload = RUN_AGENT.load(job.payload)
     assert (read.task_id, read.conversation_id) == (payload.app_task_id, payload.conversation_id)
-    assert settle.await_args.args[2:] == (payload.app_task_id, status)
+    assert settle.await_args.args[2:] == (payload.app_task_id, status, payload.app_submission_id)
 
 
 async def test_a_finished_request_whose_run_is_gone_reads_as_failed():
@@ -630,7 +633,7 @@ async def _read_run(run: AgentRun, questions: list[ParkedQuestion]) -> Any:
         patch.object(actions, "settle_task", AsyncMock()) as settle,
     ):
         read = await actions.state(_db(), _ctx(), artifact, job.id)
-    assert settle.await_args.args[3] == run.status
+    assert settle.await_args.args[3:] == (run.status, RUN_AGENT.load(job.payload).app_submission_id)
     assert read.results == files and read.agent_run_id == run.id
     return read
 
@@ -691,14 +694,38 @@ async def test_presented_files_are_read_once_each_and_refusals_skipped():
 
 async def test_a_task_s_status_is_settled_only_when_it_changes():
     db = _db()
-    await actions.settle_task(db, ORG, None, "completed")
+    submission = uuid.uuid4()
+    await actions.settle_task(db, ORG, None, "completed", submission)
+    await actions.settle_task(db, ORG, uuid.uuid4(), "completed", None)
     with patch.object(actions.task_repo, "get", AsyncMock(return_value=None)):
-        await actions.settle_task(db, ORG, uuid.uuid4(), "completed")
+        await actions.settle_task(db, ORG, uuid.uuid4(), "completed", submission)
     task = _task()
-    with patch.object(actions.task_repo, "get", AsyncMock(return_value=task)):
-        await actions.settle_task(db, ORG, task.id, "queued")
+    with (
+        patch.object(actions.task_repo, "get", AsyncMock(return_value=task)),
+        patch.object(
+            actions.task_repo, "latest_submission_id", AsyncMock(return_value=str(submission))
+        ),
+    ):
+        await actions.settle_task(db, ORG, task.id, "queued", submission)
         assert task.status == "queued"
-        await actions.settle_task(db, ORG, task.id, "queued")
-        await actions.settle_task(db, ORG, task.id, "awaiting_answer")
+        await actions.settle_task(db, ORG, task.id, "queued", submission)
+        await actions.settle_task(db, ORG, task.id, "awaiting_answer", submission)
     assert task.status == "waiting_for_answers"
     assert db.flush.await_count == 2
+
+
+async def test_an_older_run_of_the_task_does_not_set_its_status():
+    """A page still polling an earlier run, or the worker ending one, must not undo
+    the status the task's newer submission gave it (Codex on #3991)."""
+    db = _db()
+    task = _task()
+    task.status = "queued"
+    with (
+        patch.object(actions.task_repo, "get", AsyncMock(return_value=task)),
+        patch.object(
+            actions.task_repo, "latest_submission_id", AsyncMock(return_value=str(uuid.uuid4()))
+        ),
+    ):
+        await actions.settle_task(db, ORG, task.id, "awaiting_answer", uuid.uuid4())
+    assert task.status == "queued"
+    db.flush.assert_not_awaited()

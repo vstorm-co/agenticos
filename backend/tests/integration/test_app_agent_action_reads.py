@@ -213,7 +213,10 @@ async def _task(db, conversation: Conversation, *submitted: str) -> AppTask:
                 kind="submitted",
                 revision=1,
                 workflow_run_id=run_id if kind == "workflow" else None,
-                details={f"{kind}_id": str(uuid.uuid4())},
+                details={
+                    f"{kind}_id": str(uuid.uuid4()),
+                    **({"submission_id": f"submission-{index}"} if kind == "agent" else {}),
+                },
                 created_at=NOW + timedelta(seconds=index),
             )
         )
@@ -239,3 +242,12 @@ async def test_a_task_follows_its_agent_run_only_while_that_was_its_latest(db) -
         statuses=["waiting_for_answers"],
     )
     assert [task.id for task in waiting] == [agent_last.id]
+
+
+async def test_only_the_latest_submission_names_the_run_that_sets_the_status(db) -> None:
+    conversation, _run_row = await _run(db)
+    agent_last = await _task(db, conversation, "agent", "workflow", "agent")
+    workflow_last = await _task(db, conversation, "agent", "workflow")
+
+    assert await task_repo.latest_submission_id(db, agent_last.id) == "submission-2"
+    assert await task_repo.latest_submission_id(db, workflow_last.id) is None

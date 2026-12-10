@@ -29,7 +29,7 @@ import json
 from collections.abc import Collection
 from datetime import UTC, datetime
 from typing import Any
-from uuid import UUID
+from uuid import UUID, uuid4
 
 from pydantic import ValidationError
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -222,6 +222,7 @@ async def start(
     await artifact_actions.admit(ctx, artifact)
     conversation_id = await _conversation(db, ctx, task)
     attached = await _attachments(db, ctx, task, file_ids, agent_id) if task is not None else []
+    submission_id = uuid4()
     queued = await runs.queue(
         ctx,
         agent_id,
@@ -231,7 +232,11 @@ async def start(
             file_ids=[file_id for file_id, _name in attached],
         ),
         idempotency_key=key,
-        app=AppRunOrigin(artifact_id=artifact.id, task_id=None if task is None else task.id),
+        app=AppRunOrigin(
+            artifact_id=artifact.id,
+            task_id=None if task is None else task.id,
+            submission_id=submission_id,
+        ),
         fingerprint=fingerprint,
     )
     if task is not None:
@@ -247,6 +252,7 @@ async def start(
             details={
                 "agent_id": str(agent_id),
                 "run_request_id": str(queued.id),
+                "submission_id": str(submission_id),
                 "files": [name for _file_id, name in attached],
             },
         )
@@ -389,7 +395,9 @@ async def state(
     if run is None:
         status = "failed" if request.status == "completed" else request.status
         finished = status not in {"queued", "running"}
-        await settle_task(db, ctx.organization_id, payload.app_task_id, status)
+        await settle_task(
+            db, ctx.organization_id, payload.app_task_id, status, payload.app_submission_id
+        )
         return ArtifactActionRun(
             status=status,
             finished=finished,
@@ -400,7 +408,9 @@ async def state(
             run_path=None,
         )
     questions = await _questions(db, ctx, run)
-    await settle_task(db, ctx.organization_id, payload.app_task_id, run.status)
+    await settle_task(
+        db, ctx.organization_id, payload.app_task_id, run.status, payload.app_submission_id
+    )
     return ArtifactActionRun(
         status=run.status,
         finished=run.status not in _GOING,
@@ -440,14 +450,22 @@ async def presented(db: AsyncSession, run_id: UUID) -> list[PresentedFile]:
 
 
 async def settle_task(
-    db: AsyncSession, organization_id: UUID, task_id: UUID | None, status: str
+    db: AsyncSession,
+    organization_id: UUID,
+    task_id: UUID | None,
+    status: str,
+    submission_id: UUID | None,
 ) -> None:
     """Record an agent run's status - or its request's `queued` - on its App task, when
-    there is one and it is still there."""
-    if task_id is None:
+    there is one, it is still there and the run is still its latest submission.
+
+    An older run of the task, polled by a page still showing it or ended by the worker,
+    must not set the status the newer run gave the task.
+    """
+    if task_id is None or submission_id is None:
         return
     task = await task_repo.get(db, task_id, organization_id=organization_id)
-    if task is None:
+    if task is None or await task_repo.latest_submission_id(db, task_id) != str(submission_id):
         return
     settled = (AppTaskStatus.QUEUED if status == "queued" else task_status_of(status)).value
     if task.status != settled:

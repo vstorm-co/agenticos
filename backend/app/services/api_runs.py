@@ -92,6 +92,9 @@ class AppRunOrigin:
 
     artifact_id: UUID
     task_id: UUID | None
+    submission_id: UUID | None = None
+    """The task submission the run is, recorded with it: only the latest sets the
+    task's status."""
 
 
 class ApiRunService:
@@ -165,6 +168,7 @@ class ApiRunService:
                     digest=fingerprint,
                     artifact_id=None if app is None else app.artifact_id,
                     app_task_id=None if app is None else app.task_id,
+                    app_submission_id=None if app is None else app.submission_id,
                     parks_questions=app is not None,
                 )
                 if request.steer:
@@ -256,7 +260,9 @@ class ApiRunService:
             # Function-local: the App's agent actions queue their runs through this service.
             from app.services.app_agent_actions import settle_task
 
-            await settle_task(self.db, job.organization_id, job.app_task_id, run.status)
+            await settle_task(
+                self.db, job.organization_id, job.app_task_id, run.status, job.app_submission_id
+            )
         return result
 
     @staticmethod

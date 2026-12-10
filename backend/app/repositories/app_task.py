@@ -306,6 +306,21 @@ def _agent_ran_last() -> ColumnElement[bool]:
     return func.coalesce(latest, False)
 
 
+async def latest_submission_id(db: AsyncSession, task_id: UUID) -> str | None:
+    """The `submission_id` the task's latest submission recorded; an agent action's
+    has one (#3898), a workflow's none."""
+    result = await db.execute(
+        select(AppTaskEvent.details["submission_id"].astext)
+        .where(
+            AppTaskEvent.task_id == task_id,
+            AppTaskEvent.kind == AppTaskEventKind.SUBMITTED.value,
+        )
+        .order_by(AppTaskEvent.created_at.desc(), AppTaskEvent.id.desc())
+        .limit(1)
+    )
+    return result.scalar_one_or_none()
+
+
 async def agent_ran_last(db: AsyncSession, task_ids: Sequence[UUID]) -> set[UUID]:
     """Those of `task_ids` whose latest submission started an agent run."""
     if not task_ids:
