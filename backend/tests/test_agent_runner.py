@@ -14144,6 +14144,53 @@ class TestARunRefusedWhilePreparing:
 class TestAConversationWithThePerson:
     """Where a waivable platform tool's `never` stands (#3959)."""
 
+    @pytest.mark.anyio
+    @pytest.mark.security
+    @pytest.mark.parametrize(
+        ("case", "conversation", "shared", "expected"),
+        [
+            ("no conversation", None, False, False),
+            ("the person's own chat", {"project_id": None}, False, False),
+            ("a project chat", {"project_id": uuid.uuid4()}, False, True),
+            (
+                "another organization's project",
+                {"project_id": uuid.uuid4(), "other": True},
+                False,
+                False,
+            ),
+            ("a chat shared to edit", {"project_id": None}, True, True),
+        ],
+    )
+    async def test_who_else_reads_the_conversation(
+        self,
+        case: str,
+        conversation: dict[str, object] | None,
+        shared: bool,
+        expected: bool,
+    ) -> None:
+        ctx = self._ctx()
+        row = (
+            None
+            if conversation is None
+            else SimpleNamespace(
+                project_id=conversation["project_id"],
+                organization_id=uuid.uuid4() if conversation.get("other") else ctx.organization_id,
+            )
+        )
+        service = AgentRunnerService(_db())
+        with (
+            patch(
+                "app.services.agent_runner.conversation_repo.get_conversation_by_id",
+                new=AsyncMock(return_value=row),
+            ),
+            patch.object(service, "_shared_for_editing", new=AsyncMock(return_value=shared)),
+        ):
+            read = await service._read_by_others(
+                ctx, None if conversation is None else uuid.uuid4()
+            )
+
+        assert read is expected, case
+
     @staticmethod
     def _ctx(**fields: object) -> AuthContext:
         return AuthContext(
@@ -14164,6 +14211,7 @@ class TestAConversationWithThePerson:
         ("case", "audience", "fields", "surface", "routine"),
         [
             ("a room", {"room_key": "room:slack:C1"}, {}, RunSurface.SLACK, False),
+            ("a shared chat", {"shared_transcript": True}, {}, RunSurface.WEB, False),
             ("a visitor", {"user_id": None}, {}, RunSurface.EMBED, False),
             ("a routine", {}, {}, RunSurface.SCHEDULE, True),
             ("an event trigger", {}, {"fired_as_creator": "event"}, RunSurface.WEB, False),

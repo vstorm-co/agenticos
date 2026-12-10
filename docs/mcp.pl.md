@@ -1,5 +1,5 @@
 ---
-source_sha: "4cb78ffa6a1f"
+source_sha: "f63dec7989b9"
 ---
 
 # MCP — narzędzia, których nikt tutaj nie musi pisać { #mcp-the-tools-nobody-here-has-to-write }
@@ -1647,8 +1647,8 @@ nazwana jak to wdrożenie; jej włączenie wiąże go jako
   albo workflowu - można ustawić tak, by działało bez pytania, a publikacja
   przyjmuje dla niego `never`. Działa wtedy bez pytania tylko w rozmowie z osobą,
   dla której agent działa: w jej własnym czacie albo w wiadomości prywatnej.
-  Rutyna, wyzwalacz, krok workflowu, czat grupowy, klucz API i delegat nadal pytają
-  za każdym razem. Usunięcie rutyny działa bez pytania tylko dla własnej rutyny tej
+  Rutyna, wyzwalacz, krok workflowu, czat grupowy, czat projektu, czat udostępniony
+  do edycji, klucz API i delegat nadal pytają za każdym razem. Usunięcie rutyny działa bez pytania tylko dla własnej rutyny tej
   osoby; cudza pyta. Publikacja, udostępnianie, widoczność, role, organizacja,
   ewaluacje i ulepszanie nigdy do nich nie należą.
 

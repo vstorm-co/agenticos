@@ -1,5 +1,5 @@
 ---
-source_sha: "4cb78ffa6a1f"
+source_sha: "f63dec7989b9"
 ---
 
 # MCP — die Tools, die hier niemand schreiben muss { #mcp-the-tools-nobody-here-has-to-write }
@@ -1724,8 +1724,9 @@ einzuschalten bindet ihn als `mcp_servers: [{account: platform, approval: writes
   frei laufen stellen, und das Veröffentlichen akzeptiert `never` dafür. Es läuft
   dann nur in einem Gespräch mit der Person, für die der Agent läuft, ohne
   Rückfrage: in ihrem eigenen Chat oder einer Direktnachricht. Eine Routine, ein
-  Trigger, ein Workflow-Schritt, ein Gruppenchat, ein API-Key und ein Delegierter
-  fragen weiterhin jedes Mal. Das Löschen einer Routine läuft nur für die eigene
+  Trigger, ein Workflow-Schritt, ein Gruppenchat, ein Projektchat, ein zum
+  Bearbeiten geteilter Chat, ein API-Key und ein Delegierter fragen weiterhin
+  jedes Mal. Das Löschen einer Routine läuft nur für die eigene
   Routine der Person ohne Rückfrage; die eines anderen fragt. Veröffentlichen,
   Teilen, Sichtbarkeit, Rollen, die Organisation, Evaluierungen und Verbesserung
   gehören nie dazu.

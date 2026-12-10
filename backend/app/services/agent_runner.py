@@ -1852,12 +1852,14 @@ def _with_the_person(
 
     Where a waivable platform tool's `never` stands: the person wrote the message,
     reads the answer alone and can undo what was done. Not a routine, a trigger or
-    a workflow step, where nobody is watching; not a room or a visitor; not an API
-    key, which is a script holding their credential.
+    a workflow step, where nobody is watching; not a room, a project chat, a chat
+    shared to edit or a visitor; not an API key, which is a script holding their
+    credential.
     """
     return (
         audience.user_id is not None
         and audience.private
+        and not audience.shared_transcript
         and not routine
         and ctx.fired_as_creator is None
         and ctx.routine_id is None
@@ -5554,13 +5556,18 @@ class AgentRunnerService:
             allow_mcp_apps=allow_mcp_apps,
             with_the_person=_with_the_person(
                 ctx,
-                restored_audience
-                or derive_audience(
-                    user_id=None if runs_as_agent else owner_user_id or ctx.user_id,
-                    subject_is_publisher_fallback=subject_is_publisher_fallback,
-                    fired_as_creator=ctx.fired_as_creator,
-                    room_key=memory_room_key,
-                    via_api_key=ctx.api_key_id is not None,
+                # Read now: the run's own audience learns its readers only after
+                # the toolsets, and a shared chat must not waive a confirmation.
+                replace(
+                    restored_audience
+                    or derive_audience(
+                        user_id=None if runs_as_agent else owner_user_id or ctx.user_id,
+                        subject_is_publisher_fallback=subject_is_publisher_fallback,
+                        fired_as_creator=ctx.fired_as_creator,
+                        room_key=memory_room_key,
+                        via_api_key=ctx.api_key_id is not None,
+                    ),
+                    shared_transcript=await self._read_by_others(ctx, conversation_id),
                 ),
                 surface=surface,
                 routine=routine is not None,
@@ -7850,6 +7857,19 @@ class AgentRunnerService:
         if scope in SHARED_SCOPES:
             return True
         return scope == "conversation" and await self._shared_for_editing(ctx, conversation_id)
+
+    async def _read_by_others(self, ctx: AuthContext, conversation_id: UUID | None) -> bool:
+        """Whether people besides the person read the conversation: a chat in a
+        project, or one shared with somebody to edit."""
+        if conversation_id is None:
+            return False
+        conversation = await conversation_repo.get_conversation_by_id(self.db, conversation_id)
+        in_project = (
+            conversation is not None
+            and conversation.organization_id == ctx.organization_id
+            and conversation.project_id is not None
+        )
+        return in_project or await self._shared_for_editing(ctx, conversation_id)
 
     async def _shared_for_editing(self, ctx: AuthContext, conversation_id: UUID | None) -> bool:
         """Whether somebody the conversation is shared with may write in it."""

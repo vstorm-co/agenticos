@@ -1588,7 +1588,8 @@ named after this deployment; switching it on binds it as
   can be set to run freely, and publishing accepts `never` on it. It then runs
   unasked only in a conversation with the person the agent runs for: their own
   chat or a direct message. A routine, a trigger, a workflow step, a group chat,
-  an API key and a delegate still ask every time. Deleting a routine runs unasked
+  a project chat, a chat shared for editing, an API key and a delegate still ask
+  every time. Deleting a routine runs unasked
   only for the person's own; anyone else's asks. Publishing, sharing, visibility,
   roles, the organization, evaluations and improvement are never among them.
 

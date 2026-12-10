@@ -1,5 +1,5 @@
 ---
-source_sha: "4cb78ffa6a1f"
+source_sha: "f63dec7989b9"
 ---
 
 # MCP — las herramientas que aquí nadie tiene que escribir { #mcp-the-tools-nobody-here-has-to-write }
@@ -1704,8 +1704,9 @@ con los propios registros de la plataforma. En el Builder es la primera tarjeta 
   para ejecutarse libremente, y publicar acepta `never` en ella. Entonces se
   ejecuta sin preguntar solo en una conversación con la persona para la que
   trabaja el agent: su propio chat o un mensaje directo. Una rutina, un
-  disparador, un paso de workflow, un chat de grupo, una clave de API y un
-  delegado siguen preguntando cada vez. Borrar una rutina se ejecuta sin preguntar
+  disparador, un paso de workflow, un chat de grupo, un chat de proyecto, un chat
+  compartido para editar, una clave de API y un delegado siguen preguntando cada
+  vez. Borrar una rutina se ejecuta sin preguntar
   solo para una rutina propia de la persona; la de otro pregunta. Publicar,
   compartir, la visibilidad, los roles, la organización, las evaluaciones y la
   mejora nunca están entre ellas.
