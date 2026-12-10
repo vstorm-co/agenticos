@@ -1063,6 +1063,7 @@
     "newStarter": "Nova primeira mensagem",
     "addStarter": "Adicionar",
     "platformConditionalApproval": "As gravações de tarefas ainda pedem confirmação quando podem iniciar ou reagendar trabalho de agentes. Você pode exigir confirmação para qualquer outra alteração de rascunho ou registro.",
+    "platformWaivableApproval": "Algumas ferramentas que sempre perguntam, como as rotinas da própria pessoa, testes e arquivos do projeto, podem ser configuradas para executar. Elas então executam sem perguntar apenas em uma conversa com essa pessoa; rotinas, workflows, chats em grupo e delegados continuam perguntando.",
     "platformAlwaysAsksBadge": "sempre pede confirmação",
     "platformUngatedBadge": "sua própria configuração, nunca pergunta",
     "noKeyForEndpoint": "Sem chave - o endpoint não precisa de nenhuma",

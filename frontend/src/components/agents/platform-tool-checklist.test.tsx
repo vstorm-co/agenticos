@@ -391,3 +391,43 @@ it("explains conditional task execution while keeping author approval configurab
     "false",
   );
 });
+
+it("lets a waivable tool that always asks run freely, and says where that holds", async () => {
+  const onChange = vi.fn();
+  render(
+    <Harness
+      onChange={onChange}
+      tools={[
+        {
+          name: "create_routine",
+          description: "Create a routine.",
+          group: "agents",
+          writes: true,
+          always_asks: true,
+          waivable: true,
+        },
+        {
+          name: "publish_agent",
+          description: "Publish an agent.",
+          group: "agents",
+          writes: true,
+          always_asks: true,
+        },
+      ]}
+    />,
+  );
+
+  expect(screen.getByText(/only in a conversation with that person/)).toBeVisible();
+  expect(screen.getByRole("button", { name: "Ask first before publish_agent" })).toBeDisabled();
+  const routine = screen.getByRole("button", { name: "Ask first before create_routine" });
+  expect(routine).toBeEnabled();
+  expect(routine).toHaveAttribute("aria-pressed", "true");
+
+  await userEvent.click(routine);
+  // With no read among the tools, every read asks: the default is `all`.
+  expect(onChange).toHaveBeenLastCalledWith({
+    ...BINDING,
+    approval: "all",
+    tool_approval: { create_routine: "never" },
+  });
+});

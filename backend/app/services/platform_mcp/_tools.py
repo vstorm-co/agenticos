@@ -33,6 +33,7 @@ from app.core.platform_tool_policy import (
     CONDITIONAL_EXECUTION,
     DEFAULT_APPROVAL_FREE,
     UNGATED,
+    WAIVABLE,
 )
 from app.db.models.agent_run import RunSurface
 from app.schemas.agent import PlatformToolGroup, QuestionAnswers
@@ -233,6 +234,11 @@ class PlatformTool:
     def always_asks(self) -> bool:
         """Whether every binding holds a call to it for approval - see `ALWAYS_ASKS`."""
         return self.name in ALWAYS_ASKS
+
+    @property
+    def waivable(self) -> bool:
+        """Whether a binding's `never` releases it in a conversation - see `WAIVABLE`."""
+        return self.name in WAIVABLE
 
     @property
     def default_approval_free(self) -> bool:

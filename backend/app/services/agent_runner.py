@@ -1791,6 +1791,42 @@ def _delegation_frames(
     return frames(by_parent.get(None, []))
 
 
+_NOBODY_WRITING = frozenset(
+    {
+        RunSurface.API,
+        RunSurface.A2A,
+        RunSurface.EMBED,
+        RunSurface.EVAL,
+        RunSurface.FOLLOW_UPS,
+        RunSurface.PROACTIVE,
+        RunSurface.SCHEDULE,
+        RunSurface.TABLE,
+        RunSurface.WORKFLOW,
+    }
+)
+"""Surfaces where no person wrote the message the run answers."""
+
+
+def _with_the_person(
+    ctx: AuthContext, audience: RunAudience, *, surface: RunSurface, routine: bool
+) -> bool:
+    """Whether the run is a conversation with the person it is for (#3959).
+
+    Where a waivable platform tool's `never` stands: the person wrote the message,
+    reads the answer alone and can undo what was done. Not a routine, a trigger or
+    a workflow step, where nobody is watching; not a room or a visitor; not an API
+    key, which is a script holding their credential.
+    """
+    return (
+        audience.user_id is not None
+        and audience.private
+        and not routine
+        and ctx.fired_as_creator is None
+        and ctx.routine_id is None
+        and surface not in _NOBODY_WRITING
+    )
+
+
 @dataclass(frozen=True)
 class _StateRequest:
     """The state variables a run's own agent names, and whether it may read them.
@@ -5478,6 +5514,19 @@ class AgentRunnerService:
             refs=runtime_refs,
             agent_id=agent.id,
             allow_mcp_apps=allow_mcp_apps,
+            with_the_person=_with_the_person(
+                ctx,
+                restored_audience
+                or derive_audience(
+                    user_id=None if runs_as_agent else owner_user_id or ctx.user_id,
+                    subject_is_publisher_fallback=subject_is_publisher_fallback,
+                    fired_as_creator=ctx.fired_as_creator,
+                    room_key=memory_room_key,
+                    via_api_key=ctx.api_key_id is not None,
+                ),
+                surface=surface,
+                routine=routine is not None,
+            ),
             sender_user_id=personal_mcp_user_id,
             recheck_sources=personal_mcp is not None,
             test_connections=test_connections.mcp,

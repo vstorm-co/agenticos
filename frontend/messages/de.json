@@ -1065,6 +1065,7 @@
     "newStarter": "Neue erste Nachricht",
     "addStarter": "Hinzufügen",
     "platformConditionalApproval": "Aufgabenänderungen fragen weiterhin nach, wenn sie Agentenarbeit starten oder neu planen können. Für jede andere Entwurfs- oder Datensatzänderung kannst du ebenfalls eine Bestätigung verlangen.",
+    "platformWaivableApproval": "Manche Werkzeuge, die immer fragen, etwa die eigenen Routinen einer Person, Tests und Projektdateien, lassen sich auf Ausführen stellen. Sie laufen dann nur in einem Gespräch mit dieser Person ohne Rückfrage; Routinen, Workflows, Gruppenchats und Delegierte fragen weiterhin.",
     "platformAlwaysAsksBadge": "fragt immer nach Bestätigung",
     "platformUngatedBadge": "eigene Einstellung, ohne Freigabe",
     "noKeyForEndpoint": "Kein Schlüssel - der Endpunkt braucht keinen",

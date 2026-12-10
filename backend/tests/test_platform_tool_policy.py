@@ -543,7 +543,8 @@ async def test_update_preflight_without_record_identity_or_revision_never_releas
 def test_an_edit_live_agents_read_always_asks_the_person(name: str) -> None:
     """A skill's main line and a bound Context file are read by every agent on its
     next run, so the platform's edit of one is never a draft that runs unasked -
-    not by default, not under standing consent, not with a `never` override."""
+    not by default, not under standing consent, not with a `never` override
+    anywhere but a conversation with the person (`WAIVABLE`)."""
     from app.agents.mcp import platform_spec
     from app.core.platform_tool_policy import ALWAYS_ASKS as POLICY_ALWAYS_ASKS
     from app.core.platform_tool_policy import DEFAULT_APPROVAL_FREE
@@ -557,3 +558,163 @@ def test_an_edit_live_agents_read_always_asks_the_person(name: str) -> None:
     assert name in spec.always_asks
     assert name not in spec.default_approval_free
     assert name not in spec.tool_approval
+
+
+class TestWaivers:
+    """A binding's `never` on a waivable tool, in a conversation with the person (#3959)."""
+
+    def test_only_tools_that_always_ask_and_no_authority_or_exposure_are_waivable(self) -> None:
+        from app.core.platform_tool_policy import (
+            ALWAYS_ASKS as POLICY_ALWAYS_ASKS,
+        )
+        from app.core.platform_tool_policy import WAIVABLE, WAIVED_FOR_OWN
+
+        assert WAIVABLE <= POLICY_ALWAYS_ASKS
+        assert WAIVED_FOR_OWN <= WAIVABLE
+        assert not WAIVABLE & {
+            "publish_agent",
+            "publish_workflow",
+            "share_resource",
+            "unshare_resource",
+            "set_resource_visibility",
+            "change_member_role",
+            "change_organization",
+            "invite_member",
+            "start_eval_run",
+            "start_improvement",
+            "accept_improvement",
+        }
+
+    @pytest.mark.security
+    def test_outside_a_conversation_a_never_is_dropped(self) -> None:
+        from app.agents.mcp import platform_spec
+
+        spec = platform_spec(
+            "credential",
+            allowed_tools=None,
+            approval="writes",
+            tool_approval={"create_routine": "never", "delete_routine": "never"},
+        )
+
+        assert {"create_routine", "delete_routine"} <= spec.always_asks
+        assert spec.tool_approval == {}
+        assert "delete_routine" not in spec.conditional_execution
+
+    @pytest.mark.security
+    def test_in_a_conversation_only_a_waivable_never_stands(self) -> None:
+        from app.agents.mcp import platform_spec
+
+        spec = platform_spec(
+            "credential",
+            allowed_tools=None,
+            approval="writes",
+            tool_approval={
+                "create_routine": "never",
+                "delete_routine": "never",
+                "publish_agent": "never",
+                "run_workflow": "required",
+            },
+            with_the_person=True,
+        )
+
+        assert "create_routine" not in spec.always_asks
+        assert "delete_routine" not in spec.always_asks
+        assert {"publish_agent", "run_workflow"} <= spec.always_asks
+        assert spec.tool_approval == {
+            "create_routine": "never",
+            "delete_routine": "never",
+            "run_workflow": "required",
+        }
+        # Somebody else's routine still asks, per call.
+        assert spec.conditional_execution["delete_routine"] == "delete_routine"
+
+    @pytest.mark.anyio
+    async def test_a_waived_tool_is_marked_free_and_a_bound_one_still_asks(self) -> None:
+        from app.agents.mcp import platform_spec
+
+        spec = platform_spec(
+            "credential",
+            allowed_tools=None,
+            approval="writes",
+            tool_approval={"create_routine": "never"},
+            with_the_person=True,
+        )
+        inner = MagicMock()
+        definitions = [
+            ToolDefinition(name="agenticos_create_routine"),
+            ToolDefinition(name="agenticos_publish_agent"),
+        ]
+        inner.get_tools = AsyncMock(
+            return_value={
+                definition.name: ToolsetTool(
+                    toolset=inner, tool_def=definition, max_retries=1, args_validator=MagicMock()
+                )
+                for definition in definitions
+            }
+        )
+        marked = await ApprovalMarked(
+            inner,
+            policy=spec.approval,
+            in_process=True,
+            tool_approval={f"agenticos_{name}": mode for name, mode in spec.tool_approval.items()},
+            always_asks=frozenset(f"agenticos_{name}" for name in spec.always_asks),
+        ).get_tools(MagicMock())
+
+        free = marked["agenticos_create_routine"].tool_def.metadata
+        held = marked["agenticos_publish_agent"].tool_def.metadata
+        assert free is not None and held is not None
+        assert (free[ALWAYS_ASKS], free[NEEDS_APPROVAL]) == (False, False)
+        assert (held[ALWAYS_ASKS], held[NEEDS_APPROVAL]) == (True, True)
+
+
+@pytest.mark.anyio
+@pytest.mark.security
+class TestDeletingOnlyOwnRoutinesUnasked:
+    async def _asks(self, deps: object, routine: object) -> bool:
+        from contextlib import asynccontextmanager
+        from unittest.mock import patch
+        from uuid import uuid4
+
+        from app.agents import platform_approval
+
+        @asynccontextmanager
+        async def session():
+            yield MagicMock()
+
+        get = AsyncMock(return_value=routine)
+        with (
+            patch.object(platform_approval, "get_db_context", session),
+            patch.object(platform_approval.agent_trigger_repo, "get", get),
+        ):
+            return await platform_approval.always_asks(
+                "delete_routine", deps, {"agent_id": str(uuid4()), "routine_id": str(uuid4())}
+            )
+
+    async def test_the_person_s_own_routine_runs_and_another_s_asks(self) -> None:
+        from uuid import uuid4
+
+        from app.agents.deps import AgentDeps
+
+        person = uuid4()
+        deps = AgentDeps(run_id=uuid4(), organization_id=uuid4(), run_person=person)
+
+        assert not await self._asks(deps, MagicMock(created_by_user_id=person))
+        assert await self._asks(deps, MagicMock(created_by_user_id=uuid4()))
+        assert await self._asks(deps, None)
+
+    async def test_a_run_with_no_person_asks(self) -> None:
+        from uuid import uuid4
+
+        from app.agents.deps import AgentDeps
+
+        assert await self._asks(AgentDeps(run_id=uuid4()), MagicMock())
+
+    async def test_other_conditions_keep_their_own_check(self) -> None:
+        from uuid import uuid4
+
+        from app.agents import platform_approval
+        from app.agents.deps import AgentDeps
+
+        assert not await platform_approval.always_asks(
+            "create_task", AgentDeps(run_id=uuid4()), {"task": {"title": "Read"}}
+        )

@@ -4280,6 +4280,7 @@ async def build_toolsets_for_agent(
     recheck_sources: bool = False,
     agent_id: UUID | None = None,
     allow_mcp_apps: bool = False,
+    with_the_person: bool = False,
 ) -> ResolvedMcpToolsets:
     """Agent toolsets for a published agent: exactly the servers its spec names.
 
@@ -4326,6 +4327,9 @@ async def build_toolsets_for_agent(
     inside :class:`~app.agents.mcp.LeftOutOnClash`, which leaves it out of a step
     where one of its tool names is taken (#2890).
 
+    `with_the_person` is a run in a conversation with the person it is for, where
+    the platform binding's `never` on a waivable tool stands (`platform_spec`).
+
     `recheck_sources` guards delegated external runs against connected-account
     revocation or narrowing before each tool call, using a fresh session.
 
@@ -4368,6 +4372,7 @@ async def build_toolsets_for_agent(
                     allowed_tools=ref.allowed_tools,
                     approval="all" if ref.approval == "all" else "writes",
                     tool_approval=ref.tool_approval,
+                    with_the_person=with_the_person,
                 )
                 specs.append(spec)
                 bindings[id(spec)] = "this platform's own server"

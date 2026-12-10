@@ -1,5 +1,5 @@
 ---
-source_sha: "f01cedd32e43"
+source_sha: "c02a757e3124"
 ---
 
 # MCP — las herramientas que aquí nadie tiene que escribir { #mcp-the-tools-nobody-here-has-to-write }
@@ -1696,8 +1696,21 @@ con los propios registros de la plataforma. En el Builder es la primera tarjeta 
   publicar rechaza `never` en cualquiera de las dos. Cada llamada espera su
   propia respuesta: ni **Aprobar todo** ni una decisión recordada la dejan
   ejecutarse.
+- **Algunas de ellas pueden ejecutarse libremente en una conversación.** Una
+  herramienta que la persona ve y puede deshacer - sus propias rutinas y watches,
+  pruebas, archivos de proyecto, importaciones, sincronizaciones, un cambio en un
+  skill o un archivo Context, ejecutar un agent o un workflow - se puede configurar
+  para ejecutarse libremente, y publicar acepta `never` en ella. Entonces se
+  ejecuta sin preguntar solo en una conversación con la persona para la que
+  trabaja el agent: su propio chat o un mensaje directo. Una rutina, un
+  disparador, un paso de workflow, un chat de grupo, una clave de API y un
+  delegado siguen preguntando cada vez. Borrar una rutina se ejecuta sin preguntar
+  solo para una rutina propia de la persona; la de otro pregunta. Publicar,
+  compartir, la visibilidad, los roles, la organización, las evaluaciones y la
+  mejora nunca están entre ellas.
 
-La plantilla **AgenticOS** lo enlaza así, igual que cada agent creado desde cero,
+La plantilla **AgenticOS** lo enlaza así, con esas herramientas configuradas para
+ejecutarse libremente, igual que cada agent creado desde cero,
 de modo que un agent consulta la plataforma desde el principio - y configura una
 rutina o cambia el idioma de la consola cuando se lo piden.
 

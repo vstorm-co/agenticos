@@ -4781,7 +4781,12 @@ class TestWhatANewAgentOpensWith:
             agent_templates.starter_capabilities(container_workspace=True)
         )
         assert written["mcp_servers"] == [
-            {"account": "platform", "allowed_tools": None, "approval": "writes"}
+            {
+                "account": "platform",
+                "allowed_tools": None,
+                "approval": "writes",
+                "tool_approval": starter.mcp_servers[0]["tool_approval"],
+            }
         ]
         assert written["skill_ids"] == [str(skill_id)]
         assert written["budget"]["monthly_usd"] == starter.budget_usd

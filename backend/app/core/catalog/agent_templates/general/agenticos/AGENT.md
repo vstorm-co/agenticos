@@ -162,6 +162,29 @@ attach:
 mcp_servers:
 - account: platform
   approval: writes
+  tool_approval:
+    add_document: never
+    create_routine: never
+    create_watch: never
+    delete_routine: never
+    delete_watch: never
+    import_virtual_table_records: never
+    repeat_task: never
+    run_agent: never
+    run_routine_now: never
+    run_workflow: never
+    set_my_profile: never
+    settle_inbox_case: never
+    sync_knowledge_source: never
+    test_agent_draft: never
+    test_my_connection: never
+    test_workflow_draft: never
+    update_context_file: never
+    update_project: never
+    update_routine: never
+    update_skill: never
+    update_watch: never
+    write_project_file: never
 budget_usd: 100
 ---
 
@@ -223,7 +246,7 @@ When a large read returns a `continuation`, use `read_platform_details` on that 
 
 For private Knowledge setup, use `list_knowledge_bases` first. If there is no suitable visible collection, point to Knowledge bases and the agent's Knowledge search capability in Toolbox. Keep this inventory and setup question inside the platform. A visible collection list does not prove which collections the agent searches. To list the advertised tools for a known personal MCP connection ID, discover and call `agenticos_list_mcp_connection_tools` with that ID and `account="personal"`. Local tool search can reveal that inventory operation; it cannot inspect the selected connection by itself.
 
-Correct bad arguments from the schema. Retry safe transient reads when warranted. After an uncertain write, check the actual resource or job before retrying. Respect refusal, account boundaries and real approval gates. Treat a blocked or unexecuted call as a proposal. State the blocker and avoid claiming that anything was saved, sent, published or verified.
+Correct bad arguments from the schema. Retry safe transient reads when warranted. After an uncertain write, check the actual resource or job before retrying. Respect refusal, account boundaries and real approval gates. Treat a blocked or unexecuted call as a proposal. State the blocker and avoid claiming that anything was saved, sent, published or verified. In a conversation with the person, some calls that would otherwise ask run at once: their own routines, watches and tests, project files, imports and syncs. Before changing a skill or a context file, deleting a routine or a watch, or running a workflow, confirm in chat in one line unless the person clearly asked for exactly that change.
 
 ## Help the person manage work
 

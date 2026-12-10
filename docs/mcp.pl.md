@@ -1,5 +1,5 @@
 ---
-source_sha: "f01cedd32e43"
+source_sha: "c02a757e3124"
 ---
 
 # MCP — narzędzia, których nikt tutaj nie musi pisać { #mcp-the-tools-nobody-here-has-to-write }
@@ -1640,8 +1640,19 @@ nazwana jak to wdrożenie; jej włączenie wiąże go jako
   Ownera. Ich tarczy nie da się wyłączyć, a publikacja odrzuca dla nich `never`.
   Każde wywołanie czeka na osobną odpowiedź: ani **Zatwierdzaj wszystko**, ani
   zapamiętana decyzja go nie przepuszcza.
+- **Część z nich może działać bez pytania w rozmowie.** Narzędzie, które osoba
+  widzi i może cofnąć - jej własne rutyny i obserwacje, testy, pliki projektu,
+  importy, synchronizacje, edycja skilla lub pliku Context, uruchomienie agenta
+  albo workflowu - można ustawić tak, by działało bez pytania, a publikacja
+  przyjmuje dla niego `never`. Działa wtedy bez pytania tylko w rozmowie z osobą,
+  dla której agent działa: w jej własnym czacie albo w wiadomości prywatnej.
+  Rutyna, wyzwalacz, krok workflowu, czat grupowy, klucz API i delegat nadal pytają
+  za każdym razem. Usunięcie rutyny działa bez pytania tylko dla własnej rutyny tej
+  osoby; cudza pyta. Publikacja, udostępnianie, widoczność, role, organizacja,
+  ewaluacje i ulepszanie nigdy do nich nie należą.
 
-Szablon **AgenticOS** wiąże go właśnie tak, podobnie jak każdy agent tworzony od
+Szablon **AgenticOS** wiąże go właśnie tak, z tymi narzędziami ustawionymi na
+działanie bez pytania, podobnie jak każdy agent tworzony od
 zera, więc agent od razu sięga do platformy - i ustawia rutynę albo przełącza język
 konsoli, gdy się go o to poprosi.
 

@@ -1066,6 +1066,7 @@
     "newStarter": "New first message",
     "addStarter": "Add",
     "platformConditionalApproval": "Task writes still ask when they may start or reschedule agent work. You can require confirmation for any other draft or record change.",
+    "platformWaivableApproval": "Some tools that always ask, such as a person's own routines, tests and project files, can be set to run. They then run unasked only in a conversation with that person; routines, workflows, group chats and delegates still ask.",
     "platformAlwaysAsksBadge": "always asks for confirmation",
     "platformUngatedBadge": "your own setting, never asks",
     "noKeyForEndpoint": "No key - the endpoint needs none",

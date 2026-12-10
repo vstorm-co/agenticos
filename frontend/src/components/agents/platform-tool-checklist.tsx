@@ -70,7 +70,9 @@ export function withToolApproval(
  * `all` while every read asks, so a read the platform adds later asks too, and
  * `writes` otherwise. A tool that changes something carries an icon saying so;
  * one that never asks - the person's own language - and one that always does -
- * inviting a member, the organization's initiative - cannot be set.
+ * inviting a member, the organization's initiative - cannot be set. A tool that
+ * always asks but is waivable - a routine of the person's own - can be set to run,
+ * which holds only in a conversation with the person.
  */
 export function PlatformToolChecklist({
   tools,
@@ -89,7 +91,9 @@ export function PlatformToolChecklist({
   const defaultFreeNames = new Set(
     tools.filter((tool) => tool.default_approval_free).map((tool) => tool.name),
   );
-  const alwaysNames = new Set(tools.filter((tool) => tool.always_asks).map((tool) => tool.name));
+  const alwaysNames = new Set(
+    tools.filter((tool) => tool.always_asks && !tool.waivable).map((tool) => tool.name),
+  );
   const approval = floor(binding.approval);
   const toolApproval = binding.tool_approval ?? {};
   const chosen = new Set(binding.allowed_tools ?? tools.map((tool) => tool.name));
@@ -176,6 +180,11 @@ export function PlatformToolChecklist({
       {tools.some((tool) => tool.conditional_approval) && (
         <p className="text-muted-foreground text-xs leading-relaxed">
           {t("platformConditionalApproval")}
+        </p>
+      )}
+      {tools.some((tool) => tool.waivable) && (
+        <p className="text-muted-foreground text-xs leading-relaxed">
+          {t("platformWaivableApproval")}
         </p>
       )}
       {groups.map(({ group, infos, shown }) => (

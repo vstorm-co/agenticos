@@ -14104,3 +14104,52 @@ class TestARunRefusedWhilePreparing:
         _run, finish = await self._prepare(RuntimeError("db gone"), broken_session=True)
 
         finish.assert_not_awaited()
+
+
+class TestAConversationWithThePerson:
+    """Where a waivable platform tool's `never` stands (#3959)."""
+
+    @staticmethod
+    def _ctx(**fields: object) -> AuthContext:
+        return AuthContext(
+            user_id=uuid.uuid4(), organization_id=uuid.uuid4(), role="member", **fields
+        )
+
+    def test_the_person_s_own_chat_and_direct_messages_are(self) -> None:
+        from app.agents.audience import RunAudience
+        from app.services.agent_runner import _with_the_person
+
+        audience = RunAudience(user_id=uuid.uuid4())
+
+        assert _with_the_person(self._ctx(), audience, surface=RunSurface.WEB, routine=False)
+        assert _with_the_person(self._ctx(), audience, surface=RunSurface.SLACK, routine=False)
+
+    @pytest.mark.security
+    @pytest.mark.parametrize(
+        ("case", "audience", "fields", "surface", "routine"),
+        [
+            ("a room", {"room_key": "room:slack:C1"}, {}, RunSurface.SLACK, False),
+            ("a visitor", {"user_id": None}, {}, RunSurface.EMBED, False),
+            ("a routine", {}, {}, RunSurface.SCHEDULE, True),
+            ("an event trigger", {}, {"fired_as_creator": "event"}, RunSurface.WEB, False),
+            ("a schedule as its creator", {}, {"routine_id": uuid.uuid4()}, RunSurface.WEB, False),
+            ("a workflow step", {}, {}, RunSurface.WORKFLOW, False),
+            ("the API", {}, {}, RunSurface.API, False),
+        ],
+    )
+    def test_nobody_watching_or_somebody_else_reading_is_not(
+        self,
+        case: str,
+        audience: dict[str, object],
+        fields: dict[str, object],
+        surface: RunSurface,
+        routine: bool,
+    ) -> None:
+        from app.agents.audience import RunAudience
+        from app.services.agent_runner import _with_the_person
+
+        heard = RunAudience(**{"user_id": uuid.uuid4(), **audience})
+
+        assert not _with_the_person(self._ctx(**fields), heard, surface=surface, routine=routine), (
+            case
+        )

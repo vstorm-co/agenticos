@@ -1636,6 +1636,9 @@ class TestTheCatalogTheBuilderLists:
         assert by_name["create_task"].conditional_approval is True
         assert by_name["create_task"].ungated is False
         assert by_name["update_virtual_table_schema"].always_asks is True
+        assert by_name["update_virtual_table_schema"].waivable is False
+        assert by_name["create_routine"].always_asks is True
+        assert by_name["create_routine"].waivable is True
         assert by_name["create_agent_draft"].conditional_approval is False
 
     async def test_the_api_behind_the_catalog_answers_nothing(self) -> None:

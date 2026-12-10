@@ -381,7 +381,20 @@ class TestTheShippedAgenticOSAgent:
         template = agent_templates.get("general/agenticos")
 
         assert template is not None
-        assert {"account": "platform", "approval": "writes"} in template.mcp_servers
+        (platform,) = template.mcp_servers
+        assert platform["account"] == "platform"
+        assert platform["approval"] == "writes"
+
+    def test_it_waives_exactly_the_waivable_tools_in_a_conversation(self):
+        """What the person can see and undo runs unasked in their own chat; nothing
+        else that always asks is released (#3959)."""
+        from app.core.platform_tool_policy import WAIVABLE
+
+        template = agent_templates.get("general/agenticos")
+
+        assert template is not None
+        (platform,) = template.mcp_servers
+        assert platform["tool_approval"] == dict.fromkeys(sorted(WAIVABLE), "never")
 
     def test_it_is_called_after_the_product_and_wears_its_mark(self):
         """The agent most people talk to first is the product's own (#2301)."""

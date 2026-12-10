@@ -1425,7 +1425,8 @@ def _platform_tool_approval_problems(ref: PlatformMcpServerRef) -> list[str]:
     A name its server does not offer is the same silence as a capability's
     mistyped `tool_approval`: the tool the author meant to gate, or to let run,
     behaves as the binding's default and nobody is told. A `never` on a tool that
-    always asks would be dropped at run time just as silently.
+    always asks would be dropped at run time just as silently, unless the tool is
+    one a conversation with the person may release (`WAIVABLE`).
     """
     # Imported here: the platform's tools reach workflow execution, whose node
     # handlers import this module back.
@@ -1433,7 +1434,7 @@ def _platform_tool_approval_problems(ref: PlatformMcpServerRef) -> list[str]:
 
     catalog = platform_tool_catalog()
     offered = {tool.name for tool in catalog}
-    always = {tool.name for tool in catalog if tool.always_asks}
+    always = {tool.name for tool in catalog if tool.always_asks and not tool.waivable}
     problems: list[str] = []
     if unknown := sorted(set(ref.tool_approval) - offered):
         problems.append(

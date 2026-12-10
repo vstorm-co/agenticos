@@ -8934,6 +8934,7 @@
     "newStarter": "Yeni ilk mesaj",
     "addStarter": "Ekle",
     "platformConditionalApproval": "Görev değişiklikleri, ajan çalışmasını başlatabilecek veya yeniden planlayabilecekse yine onay ister. Diğer taslak veya kayıt değişiklikleri için de onay isteyebilirsiniz.",
+    "platformWaivableApproval": "Her zaman soran bazı araçlar, örneğin kişinin kendi rutinleri, testler ve proje dosyaları, çalışacak şekilde ayarlanabilir. Bu durumda yalnızca o kişiyle yapılan bir konuşmada sormadan çalışırlar; rutinler, iş akışları, grup sohbetleri ve delegeler sormaya devam eder.",
     "platformAlwaysAsksBadge": "her zaman onay ister",
     "platformUngatedBadge": "kendi ayarınız, onay istemez",
     "noKeyForEndpoint": "Key yok - endpoint gerektirmiyor",

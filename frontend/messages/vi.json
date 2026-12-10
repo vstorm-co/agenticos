@@ -1024,6 +1024,7 @@
     "newStarter": "Tin nhắn đầu tiên mới",
     "addStarter": "Thêm",
     "platformConditionalApproval": "Các thao tác ghi tác vụ vẫn hỏi khi chúng có thể khởi chạy hoặc lên lịch lại công việc của agent. Bạn có thể yêu cầu xác nhận cho bất kỳ thay đổi bản nháp hoặc bản ghi nào khác.",
+    "platformWaivableApproval": "Một số công cụ luôn hỏi, như routine của chính người đó, bài kiểm tra và tệp dự án, có thể được đặt để chạy. Khi đó chúng chạy mà không hỏi chỉ trong cuộc trò chuyện với người đó; routine, workflow, trò chuyện nhóm và agent được ủy quyền vẫn hỏi.",
     "platformAlwaysAsksBadge": "luôn hỏi xác nhận",
     "platformUngatedBadge": "cài đặt riêng của bạn, không bao giờ hỏi",
     "noKeyForEndpoint": "Không có key - endpoint không cần",

@@ -68,6 +68,12 @@ from app.core.platform_tool_policy import (
 from app.core.platform_tool_policy import (
     UNGATED as PLATFORM_UNGATED_TOOLS,
 )
+from app.core.platform_tool_policy import (
+    WAIVABLE as PLATFORM_WAIVABLE_TOOLS,
+)
+from app.core.platform_tool_policy import (
+    WAIVED_FOR_OWN as PLATFORM_WAIVED_FOR_OWN_TOOLS,
+)
 from app.core.sanitize import NO_PRIVATE_ADDRESSES, mcp_allowlist, validate_webhook_url
 
 if TYPE_CHECKING:
@@ -1041,17 +1047,33 @@ def platform_spec(
     allowed_tools: list[str] | None,
     approval: McpApproval,
     tool_approval: Mapping[str, ApprovalMode] | None = None,
+    with_the_person: bool = False,
 ) -> McpServerSpec:
     """This deployment's own MCP server, as the holder of `credential`.
 
     A `never` on a tool in `PLATFORM_ALWAYS_ASK_TOOLS` is dropped, so the tool
     falls back to the default, which holds every write: publishing refuses one,
     and this keeps a spec that reached the store another way from releasing it.
+
+    `with_the_person` is a run in a conversation with the person it is for, who
+    sees each call and can undo it. There a `never` on a `PLATFORM_WAIVABLE_TOOLS`
+    tool stands and the tool stops always asking - except a row only its own
+    creator's call releases (`PLATFORM_WAIVED_FOR_OWN_TOOLS`), which asks per call
+    when it is somebody else's.
     """
+    waived = (
+        frozenset(
+            name
+            for name, mode in (tool_approval or {}).items()
+            if mode == "never" and name in PLATFORM_WAIVABLE_TOOLS
+        )
+        if with_the_person
+        else frozenset()
+    )
     own = {
         name: mode
         for name, mode in (tool_approval or {}).items()
-        if not (mode == "never" and name in PLATFORM_ALWAYS_ASK_TOOLS)
+        if not (mode == "never" and name in PLATFORM_ALWAYS_ASK_TOOLS - waived)
     }
     return McpServerSpec(
         name=PLATFORM_MCP_NAME,
@@ -1063,9 +1085,13 @@ def platform_spec(
         in_process=True,
         trust_read_only_hints=True,
         ungated=PLATFORM_UNGATED_TOOLS,
-        always_asks=PLATFORM_ALWAYS_ASK_TOOLS,
+        always_asks=PLATFORM_ALWAYS_ASK_TOOLS - waived,
         default_approval_free=PLATFORM_DEFAULT_APPROVAL_FREE_TOOLS,
-        conditional_execution={name: name for name in PLATFORM_CONDITIONAL_EXECUTION_TOOLS},
+        conditional_execution={
+            name: name
+            for name in PLATFORM_CONDITIONAL_EXECUTION_TOOLS
+            | (waived & PLATFORM_WAIVED_FOR_OWN_TOOLS)
+        },
     )
 
 

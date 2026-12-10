@@ -1,5 +1,5 @@
 ---
-source_sha: "f01cedd32e43"
+source_sha: "c02a757e3124"
 ---
 
 # MCP — die Tools, die hier niemand schreiben muss { #mcp-the-tools-nobody-here-has-to-write }
@@ -1716,8 +1716,21 @@ einzuschalten bindet ihn als `mcp_servers: [{account: platform, approval: writes
   ausschalten, und das Veröffentlichen lehnt `never` für beide ab. Jeder Aufruf
   wartet auf eine eigene Antwort: Weder **Alles freigeben** noch eine gemerkte
   Entscheidung lässt ihn laufen.
+- **Manche davon dürfen im Gespräch frei laufen.** Ein Werkzeug, das die Person
+  sieht und rückgängig machen kann - ihre eigenen Routinen und Watches, Tests,
+  Projektdateien, Importe, Synchronisierungen, eine Änderung an einem Skill oder
+  einer Context-Datei, das Ausführen eines Agents oder Workflows - lässt sich auf
+  frei laufen stellen, und das Veröffentlichen akzeptiert `never` dafür. Es läuft
+  dann nur in einem Gespräch mit der Person, für die der Agent läuft, ohne
+  Rückfrage: in ihrem eigenen Chat oder einer Direktnachricht. Eine Routine, ein
+  Trigger, ein Workflow-Schritt, ein Gruppenchat, ein API-Key und ein Delegierter
+  fragen weiterhin jedes Mal. Das Löschen einer Routine läuft nur für die eigene
+  Routine der Person ohne Rückfrage; die eines anderen fragt. Veröffentlichen,
+  Teilen, Sichtbarkeit, Rollen, die Organisation, Evaluierungen und Verbesserung
+  gehören nie dazu.
 
-Die Vorlage **AgenticOS** bindet ihn genau so, ebenso jeder von Grund auf
+Die Vorlage **AgenticOS** bindet ihn genau so, mit diesen Werkzeugen auf frei
+laufen gestellt, ebenso jeder von Grund auf
 angelegte Agent, sodass ein Agent die Plattform sofort nachschlagen kann - und eine
 Routine einrichtet oder die Sprache der Konsole umstellt, wenn man ihn darum bittet.
 

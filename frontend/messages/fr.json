@@ -1066,6 +1066,7 @@
     "newStarter": "Nouveau premier message",
     "addStarter": "Ajouter",
     "platformConditionalApproval": "Les écritures de tâches demandent toujours confirmation lorsqu’elles peuvent démarrer ou replanifier le travail d’un agent. Vous pouvez exiger une confirmation pour toute autre modification de brouillon ou d’enregistrement.",
+    "platformWaivableApproval": "Certains outils qui demandent toujours, comme les routines d'une personne, les tests et les fichiers de projet, peuvent être réglés pour s'exécuter. Ils s'exécutent alors sans demander uniquement dans une conversation avec cette personne ; les routines, workflows, discussions de groupe et délégués demandent toujours.",
     "platformAlwaysAsksBadge": "demande toujours confirmation",
     "platformUngatedBadge": "votre propre réglage, ne demande jamais",
     "noKeyForEndpoint": "Pas de clé - le point de terminaison n’en a pas besoin",

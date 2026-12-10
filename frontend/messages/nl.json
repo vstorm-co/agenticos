@@ -1063,6 +1063,7 @@
     "newStarter": "Nieuw eerste bericht",
     "addStarter": "Toevoegen",
     "platformConditionalApproval": "Schrijfacties op taken vragen nog steeds om bevestiging als ze werk van agents kunnen starten of verplaatsen. Je kunt bevestiging vereisen voor elke andere wijziging aan een concept of record.",
+    "platformWaivableApproval": "Sommige tools die altijd vragen, zoals iemands eigen routines, tests en projectbestanden, kun je laten uitvoeren. Ze draaien dan alleen zonder te vragen in een gesprek met die persoon; routines, workflows, groepschats en gedelegeerden vragen nog steeds.",
     "platformAlwaysAsksBadge": "vraagt altijd om bevestiging",
     "platformUngatedBadge": "je eigen instelling, vraagt nooit",
     "noKeyForEndpoint": "Geen sleutel - het endpoint heeft er geen nodig",

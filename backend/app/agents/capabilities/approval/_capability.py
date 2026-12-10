@@ -197,7 +197,7 @@ class ApprovalGate(AbstractCapability[AgentDeps]):
         that must not run on consent given in advance.
         """
         if tool_def.capability_id is None:
-            from app.agents.platform_approval import may_schedule_agent_work
+            from app.agents.platform_approval import always_asks
 
             metadata = tool_def.metadata or {}
             if metadata.get(ALWAYS_ASKS) is True:
@@ -205,7 +205,7 @@ class ApprovalGate(AbstractCapability[AgentDeps]):
             condition = metadata.get(CONDITIONAL_EXECUTION)
             if metadata.get(PLATFORM_TOOL) is not True or not isinstance(condition, str):
                 return False
-            check = partial(may_schedule_agent_work, condition)
+            check = partial(always_asks, condition)
         else:
             if tool_def.name in self.always_asking_tool_names:
                 return True

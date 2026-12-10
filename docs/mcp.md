@@ -1582,8 +1582,17 @@ named after this deployment; switching it on binds it as
   cannot be switched off, and publishing refuses `never` on either. Each call
   waits for its own answer: neither **Approve all** nor a remembered decision
   lets one run.
+- **Some of those may run freely in a conversation.** A tool the person can see
+  and undo - their own routines and watches, tests, project files, imports,
+  syncs, an edit to a skill or a Context file, running an agent or a workflow -
+  can be set to run freely, and publishing accepts `never` on it. It then runs
+  unasked only in a conversation with the person the agent runs for: their own
+  chat or a direct message. A routine, a trigger, a workflow step, a group chat,
+  an API key and a delegate still ask every time. Deleting a routine runs unasked
+  only for the person's own; anyone else's asks. Publishing, sharing, visibility,
+  roles, the organization, evaluations and improvement are never among them.
 
-The **AgenticOS** template binds it this way, and so does every agent created from
+The **AgenticOS** template binds it this way, with those tools set to run freely,, and so does every agent created from
 scratch, so an agent can look the platform up - and set up a routine, or switch the
 console's language when asked - out of the box.
 

@@ -1,12 +1,17 @@
-"""Trusted platform task writes that may schedule independently approved work."""
+"""Platform calls whose approval depends on their arguments.
+
+Trusted task writes that may schedule independently approved work, and the waived
+tools a person may run unasked only on their own rows (`WAIVED_FOR_OWN`).
+"""
 
 from uuid import UUID
 
 from pydantic import TypeAdapter
 
 from app.agents.deps import AgentDeps
-from app.core.platform_tool_policy import CONDITIONAL_EXECUTION
+from app.core.platform_tool_policy import CONDITIONAL_EXECUTION, WAIVED_FOR_OWN
 from app.db.session import get_db_context
+from app.repositories import agent_trigger_repo
 from app.schemas.task import TaskCreate, TaskUpdate
 from app.schemas.virtual_table import CellValue, RecordUpdate, RecordUpsert
 from app.services.access import member_context
@@ -14,6 +19,23 @@ from app.services.tasks import TaskService, task_may_schedule_agent_work
 
 _UUID = TypeAdapter(UUID)
 _CELLS = TypeAdapter(dict[str, CellValue])
+
+
+async def always_asks(condition: str, deps: AgentDeps, args: dict[str, object]) -> bool:
+    """Whether this call to a conditionally gated platform tool asks its person."""
+    if condition in WAIVED_FOR_OWN:
+        return not await _own_routine(deps, args)
+    return await may_schedule_agent_work(condition, deps, args)
+
+
+async def _own_routine(deps: AgentDeps, args: dict[str, object]) -> bool:
+    """Whether the routine `delete_routine` names was created by the run's person."""
+    if deps.organization_id is None or deps.run_person is None:
+        return False
+    routine_id = _UUID.validate_python(args.get("routine_id"))
+    async with get_db_context() as db:
+        routine = await agent_trigger_repo.get(db, routine_id, organization_id=deps.organization_id)
+    return routine is not None and routine.created_by_user_id == deps.run_person
 
 
 async def may_schedule_agent_work(tool_name: str, deps: AgentDeps, args: dict[str, object]) -> bool:

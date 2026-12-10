@@ -11908,6 +11908,7 @@
     "newStarter": "Nowa pierwsza wiadomość",
     "addStarter": "Dodaj",
     "platformConditionalApproval": "Zmiany zadań nadal wymagają zgody, gdy mogą uruchomić lub przeplanować pracę agenta. Możesz też wymagać potwierdzenia każdej innej zmiany wersji roboczej lub rekordu.",
+    "platformWaivableApproval": "Niektóre narzędzia, które zawsze pytają, na przykład własne rutyny tej osoby, testy i pliki projektu, można ustawić tak, by działały bez pytania. Działają wtedy bez pytania tylko w rozmowie z tą osobą; rutyny, workflowy, czaty grupowe i delegaci nadal pytają.",
     "platformAlwaysAsksBadge": "zawsze wymaga potwierdzenia",
     "platformUngatedBadge": "własne ustawienie, bez zgody",
     "noKeyForEndpoint": "Bez klucza - endpoint go nie wymaga",

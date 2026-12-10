@@ -93,7 +93,54 @@ ALWAYS_ASKS: frozenset[str] = frozenset(
         "write_project_file",
     }
 )
-"""A fresh human answer is required for every call, including under standing consent."""
+"""A fresh human answer is required for every call, including under standing consent.
+
+Except where a binding names a tool in :data:`WAIVABLE` `never`, in a conversation
+with the person the agent runs for.
+"""
+
+WAIVABLE: frozenset[str] = frozenset(
+    {
+        # Their own automations, tests and settings: seen and undone in the console.
+        "create_routine",
+        "update_routine",
+        "run_routine_now",
+        "repeat_task",
+        "create_watch",
+        "update_watch",
+        "test_agent_draft",
+        "test_workflow_draft",
+        "test_my_connection",
+        "set_my_profile",
+        "settle_inbox_case",
+        # Work on shared things the person may already change, each reversible.
+        "run_agent",
+        "update_project",
+        "write_project_file",
+        "import_virtual_table_records",
+        "add_document",
+        "sync_knowledge_source",
+        # Changes the instructions should still confirm in chat unless clearly asked.
+        "update_skill",
+        "update_context_file",
+        "delete_routine",
+        "delete_watch",
+        "run_workflow",
+    }
+)
+"""Always-asking tools a binding's `never` releases, and only in a conversation with
+the person the agent runs for (#3959).
+
+The person is there to see each call and undo it. A routine, a trigger, a workflow
+step, a group chat and a delegate keep asking, as does every tool not listed here:
+publishing, sharing, visibility, roles, the organization, evaluation and improvement.
+"""
+
+WAIVED_FOR_OWN: frozenset[str] = frozenset({"delete_routine"})
+"""Waivable only for the person's own row; anyone else's still asks.
+
+A watch needs no check: `delete_watch` reaches only the caller's own.
+"""
 
 DEFAULT_APPROVAL_FREE: frozenset[str] = frozenset(
     {
