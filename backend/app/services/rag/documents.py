@@ -2630,14 +2630,20 @@ def _describe_by_tags(
 ) -> None:
     """Give the page's pictures the alt text its tagged figures carry and the links over them.
 
-    The tree's figures are matched to the page's pictures in reading order, only when
-    there are as many of each (`figure_alts`); links as `picture_link` says.
+    LiteParse's tree names no picture a figure stands for, so the tree's figures are
+    matched to the page's pictures by order, and only when the order is not in doubt:
+    as many of each (`figure_alts`), and the pictures in one stack or one row, read
+    the same way across first or down first. Four pictures in two columns may be
+    tagged row by row or column by column, and the wrong guess would hand two of
+    them each other's description, so a page like that gets no alt text from the
+    tree. Links as `picture_link` says.
     """
     alts = figure_alts(page)
-    ordered = sorted(range(len(on_page)), key=lambda k: (on_page[k].bbox.y, on_page[k].bbox.x))
+    across = sorted(range(len(on_page)), key=lambda k: (on_page[k].bbox.y, on_page[k].bbox.x))
+    down = sorted(range(len(on_page)), key=lambda k: (on_page[k].bbox.x, on_page[k].bbox.y))
     alt_of = (
-        {id(on_page[k]): alt for k, alt in zip(ordered, alts, strict=True)}
-        if len(alts) == len(on_page)
+        {id(on_page[k]): alt for k, alt in zip(across, alts, strict=True)}
+        if len(alts) == len(on_page) and across == down
         else {}
     )
     links = [

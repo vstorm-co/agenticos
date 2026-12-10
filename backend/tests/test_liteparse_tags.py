@@ -158,3 +158,38 @@ def test_a_chain_of_nested_headings_is_read_in_linear_time() -> None:
     assert len(headings) == count
     assert headings[0] == TaggedHeading(1, "w0")
     assert headings[-1] == TaggedHeading(6, f"w{count - 1}")
+
+
+def _pictures_with_alts(
+    boxes: Sequence[tuple[float, float]], alts: Sequence[str]
+) -> list[str | None]:
+    """The alt text `_describe_by_tags` gives pictures at `boxes`, the tree's figures `alts`."""
+    from types import SimpleNamespace
+
+    from app.services.rag.documents import _describe_by_tags
+    from app.services.rag.models import DocumentImage
+
+    page = _page([_element("Figure", alt=alt) for alt in alts])
+    pictures = [
+        SimpleNamespace(bbox=SimpleNamespace(x=x, y=y, width=100.0, height=80.0)) for x, y in boxes
+    ]
+    images = [DocumentImage(page_num=1, image_bytes=b"x", mime_type="image/png") for _ in boxes]
+    _describe_by_tags(page, pictures, pictures, images)
+    return [image.alt_text for image in images]
+
+
+def test_pictures_in_one_stack_take_the_figures_alt_text_top_down() -> None:
+    # Listed out of order, as a file may draw them: the top one is second.
+    assert _pictures_with_alts([(50, 400), (50, 100)], ["Top", "Bottom"]) == ["Bottom", "Top"]
+
+
+def test_pictures_in_one_row_take_the_figures_alt_text_left_to_right() -> None:
+    assert _pictures_with_alts([(300, 100), (50, 100)], ["Left", "Right"]) == ["Right", "Left"]
+
+
+def test_pictures_in_two_columns_get_no_alt_text_the_order_could_swap() -> None:
+    # The tree may be read row by row or column by column; either guess hands two
+    # of the four pictures each other's description.
+    grid = [(50, 100), (300, 100), (50, 400), (300, 400)]
+
+    assert _pictures_with_alts(grid, ["A", "B", "C", "D"]) == [None] * 4

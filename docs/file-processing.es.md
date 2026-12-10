@@ -1,5 +1,5 @@
 ---
-source_sha: "bd4457741079"
+source_sha: "2d07ede6a4a9"
 ---
 
 # Procesamiento de archivos { #file-processing }
@@ -2701,8 +2701,11 @@ El **texto alternativo** de un PDF etiquetado para una figura (`/Alt`, 500
 caracteres como mucho) va al modelo con la imagen como la descripción del autor,
 que puede estar equivocada; la descripción sigue siendo la respuesta del modelo.
 PyMuPDF empareja el texto alternativo con la imagen por su posición, LiteParse por
-el orden cuando una página tiene tantas figuras etiquetadas como imágenes. Una
-descripción se guarda para la imagen y su texto alternativo juntos, así que la
+el orden cuando una página tiene tantas figuras etiquetadas como imágenes y estas
+están en una columna o una fila; las imágenes lado a lado en varias filas no
+reciben ninguno, ya que el orden del árbol podría encajar de dos maneras.
+
+Una descripción se guarda para la imagen y su texto alternativo juntos, así que la
 misma imagen con otro texto alternativo se describe de nuevo.
 
 #### Cuando una imagen no se puede describir { #when-a-picture-cannot-be-described }

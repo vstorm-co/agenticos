@@ -1,5 +1,5 @@
 ---
-source_sha: "bd4457741079"
+source_sha: "2d07ede6a4a9"
 ---
 
 # Dateiverarbeitung { #file-processing }
@@ -2808,8 +2808,11 @@ Der **Alternativtext** eines getaggten PDFs für eine Abbildung (`/Alt`, höchst
 500 Zeichen) geht mit dem Bild als Beschreibung des Autors an das Modell, die
 falsch sein kann; die Beschreibung bleibt die Antwort des Modells. PyMuPDF ordnet
 den Alternativtext dem Bild nach seiner Lage zu, LiteParse nach der Reihenfolge,
-wenn eine Seite gleich viele getaggte Abbildungen wie Bilder hat. Eine
-Beschreibung wird für das Bild und seinen Alternativtext zusammen aufbewahrt,
+wenn eine Seite gleich viele getaggte Abbildungen wie Bilder hat und diese in einer
+Spalte oder einer Reihe stehen; Bilder nebeneinander in mehreren Reihen bekommen
+keinen, da die Reihenfolge des Baums auf zwei Arten passen könnte.
+
+Eine Beschreibung wird für das Bild und seinen Alternativtext zusammen aufbewahrt,
 dasselbe Bild mit anderem Alternativtext wird also neu beschrieben.
 
 #### Wenn ein Bild nicht beschrieben werden kann { #when-a-picture-cannot-be-described }
