@@ -1,5 +1,5 @@
 ---
-source_sha: "7ca96d007ac2"
+source_sha: "bb0c0196429b"
 ---
 
 # Tests { #testing }
@@ -675,6 +675,27 @@ Nichts davon braucht einen Server oder eine Umgebungsvariable. Ein Unit-Test
 eines Services, der einen Job einreiht, patcht `enqueue` dort, wo der Service es
 importiert hat, und prüft den Payload, so wie die Fixture `queued_fires` in
 `tests/test_agent_triggers.py`.
+
+## Der PDF-Korpus { #the-pdf-corpus }
+
+**Was ein Parser aus einem PDF macht, wird an PDFs getestet, die echte Werkzeuge
+exportiert haben.** Ein PDF, das ein Test mit PyMuPDF schreibt, hat die Struktur,
+die sein Autor meinte; eines, das LibreOffice, Chrome oder Pages geschrieben hat,
+hat die Struktur, die diese Werkzeuge tatsächlich schreiben: getaggte
+Überschriften, abgerundete Rahmen in Stücken gezeichnet, eine Hervorhebung als
+gefülltes Rechteck. `backend/tests/fixtures/pdf_corpus/` enthält solche PDFs, die
+Quellen, aus denen sie exportiert wurden, und `build.py`, das sie auf einem Mac mit
+LibreOffice, Chrome und Pages erneut exportiert. Die Dateien `docs-*` sind Seiten
+dieser Website, von Chrome gedruckt; keine Datei enthält Kundendaten.
+
+`tests/test_pdf_corpus.py` liest jede davon durch den Prozessor, mit PyMuPDF und
+LiteParse und einem Beschreiber, der `A picture.` antwortet, und prüft den genauen
+Text der Chunks: eine Tabellenzeile, ein verschachteltes Listenelement, eine
+Warnung, wo die Beschreibung eines Bildes landet. Was LiteParse noch nicht schafft,
+ist mit `xfail(strict=True)` markiert, mit der Lücke der Engine als Grund, sodass
+die Markierung an dem Tag entfernt werden muss, an dem LiteParse sie schließt. Ein
+neuer Parsing-Fall bekommt hier seine Quelle und sein PDF und eine Prüfung des
+Chunk-Texts, den eine Suche treffen würde.
 
 ## Zusammenfassung { #recap }
 

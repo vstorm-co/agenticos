@@ -582,8 +582,8 @@ so the chunks an index stores can be cut in other places.
 `.txt` and `.md` are read by the built-in text reader whatever the collection's
 parser is. Every other format goes to the collection's parser, and the set
 follows it. A `.docx` goes to the parser when it reads Word, and to the built-in
-Word reader otherwise, which keeps headings and tables (as markdown tables) in
-document order:
+Word reader otherwise, which keeps headings, tables (as markdown tables) and
+hyperlinks to web addresses (as markdown links) in document order:
 
 | Parser | Also reads | Needs |
 |--------|-----------|-------|
@@ -659,14 +659,26 @@ otherwise it stays.
 PyMuPDF writes the structure a PDF declares about its text, never structure
 guessed from how the text looks:
 
-- **Headings** (`markdown` only) come from the PDF's outline, its bookmarks. An
-  outline entry becomes a `#` heading at its outline level on the line it points
-  at, when that line holds the entry's title. A PDF without an outline gets no
-  headings; font sizes are not used to guess them.
+- **Headings** (`markdown` only) come from what the PDF says about itself. A
+  tagged PDF, as Word, LibreOffice and Chrome export, names its headings in its
+  structure tree (`H1` to `H6`), and those lines become headings at their level.
+  A PDF whose tree names no heading uses its outline, its bookmarks: an entry
+  becomes a `#` heading at its outline level on the line it points at, when that
+  line holds the entry's title. A PDF with neither gets no headings; font sizes
+  are not used to guess them.
 - **Emphasis** (`markdown` only): bold and italic text is written `**bold**` and
   `*italic*`, and text under a highlight annotation `==highlighted==`.
+- **Colour** (`markdown` only): text printed in a strong red or orange is a
+  warning, `**⚠ Contains peanuts**`. Blue, grey and pale text is not, so Word's
+  blue headings stay as they are. A light, clearly coloured rectangle filled
+  behind a line, as Pages and a web page's `<mark>` draw a highlight, is
+  `==highlighted==`; a shaded paragraph or code block is taller than a line and is
+  not, and a table's shaded cells are left to the table.
 - **Lists**: a line that starts with a bullet glyph is a list item, `- ` in
-  `markdown` and `• ` in `text`. Lists are not nested.
+  `markdown` and `• ` in `text`, including Word's second-level Courier `o` and the
+  Wingdings and Symbol bullets it uses below that. An item whose bullet is further
+  right than the item above is nested under it, two spaces a level; a line of
+  other text between two lists starts the levels again.
 - **Footnotes**: a footnote whose reference links to it moves right after the
   paragraph that cites it, as `[^1]` and `[^1]: note` in `markdown` and `[1]` in
   `text`. Word exports carry no such links, so their notes stay where they are.
@@ -678,9 +690,9 @@ guessed from how the text looks:
   letters, not ligatures, and stay.
 - **Web links** (`markdown` only) are written `[label](url)` on the characters
   whose centre lies in the link's area, and a link wrapped over two lines is one
-  link. Only `http`, `https` and `mailto` addresses are written; any other link
-  keeps its text. A link inside a table or a heading keeps its text only.
-  `text` output keeps the words without the address.
+  link. Only addresses the [link rule](#links-in-indexed-text) allows are
+  written; any other link keeps its text. A link inside a table or a heading keeps
+  its text only. `text` output keeps the words without the address.
 
 ### LiteParse options
 
@@ -701,8 +713,27 @@ centre lies in the link's area.
 
 A paragraph is changed only where its words match its text exactly, so one that
 cannot be matched keeps its text without links. A full stop or comma after a link
-stays outside it, as GitHub ends an autolink. Only `http`, `https` and `mailto`
-addresses are written. Links in tables are not written.
+stays outside it, as GitHub ends an autolink. Only addresses the
+[link rule](#links-in-indexed-text) allows are written. Links in tables are not
+written.
+
+Warnings and highlights follow PyMuPDF's rule, from what LiteParse records about
+the page: a line it read in red or orange is `**⚠ …**`, and words on a
+highlighter's fill are `==…==`. LiteParse gives a line the colour of its first
+character, so a coloured sentence inside a black line is not marked.
+
+In a tagged PDF, the structure tree's headings replace the ones LiteParse judges
+by size and weight: a line the tree names as a heading gets the tree's level, and
+a heading line the tree does not name becomes a paragraph. A PDF whose tree names
+no heading keeps LiteParse's headings.
+
+Known limits of LiteParse that the [PDF corpus](testing.md#the-pdf-corpus) records,
+each from the engine's own output: text set in a Symbol font (µ, α, Ω, °) stays as
+private-use codes; two tables side by side are read as one; a borderless table's
+last column can move below the text after it; a second-level list item is written
+inline after its parent; a page that is only a picture yields no picture with OCR
+off, so a scan read that way is refused; and a Chrome export can get stray
+`<sup>` tags around words.
 
 ### Docling options
 
@@ -758,6 +789,42 @@ new conversion, because the finished one has already been collected.
 Tested against Docling Serve 1.39.0. An older server cannot name the failed
 pages, and the OCR presets on offer are not checked against what is installed.
 
+### Parse cost { #parse-cost }
+
+What a parse costs the worker, measured on two PDFs of this site printed by Chrome:
+the capability reference (112 pages of text, tables and code) and the screens page
+(80 pages, 122 screenshots, 44 MB). Each number is the median of three parses, each
+in a fresh process, on an AMD Ryzen 5 5600G under WSL with PyMuPDF 1.28.2 and
+LiteParse 2.21.5, OCR off. With description on, the describer answered at once, so
+the time is the parser's own; each picture's model call comes on top of it.
+
+| Document | Parser | Description | Time a page | Peak memory | Pictures |
+|----------|--------|-------------|-------------|-------------|----------|
+| Text, 112 pages | PyMuPDF | off | 75 ms | 275 MB | - |
+| Text, 112 pages | PyMuPDF | on | 80 ms | 280 MB | 7 |
+| Text, 112 pages | LiteParse | off | 15 ms | 320 MB | - |
+| Text, 112 pages | LiteParse | on | 25 ms | 350 MB | 11 |
+| Screenshots, 80 pages | PyMuPDF | off | 7.5 ms | 335 MB | - |
+| Screenshots, 80 pages | PyMuPDF | on | 290 ms | 860 MB | 122 |
+| Screenshots, 80 pages | LiteParse | off | 3 ms | 325 MB | - |
+| Screenshots, 80 pages | LiteParse | on | 45 ms | 385 MB | 122 |
+
+Peak memory includes the about 210 MB a worker process holds before it opens the
+file.
+
+Against the release before tables, headers and figures were read (1.118.1),
+PyMuPDF's text pages cost 57 ms instead of 75, and its screenshots with description
+on 165 ms a page and 680 MB instead of 290 ms and 860 MB: it now draws what lies over
+each picture and renders pictures that overlap as one. That sends 122 pictures to
+the model instead of 202, and a model call takes far longer than the render it
+replaces. With description off the picture work is skipped, and LiteParse reads the
+page's colours, shapes and structure tree for about 40 MB more.
+
+The measurement found two costs, both fixed before release: reading a tagged PDF's
+figures copied every picture (12 s for the 80 screenshots, now 0.2 s), and code
+chips on a web page were described as pictures (163 calls to the model for the
+capability reference with LiteParse, now 11).
+
 ### Chunking configuration
 
 Per collection, alongside the parser:
@@ -801,6 +868,16 @@ Before any strategy reads a page, control characters are removed from it: a
 carriage return becomes a line feed, and NUL, vertical tab and the rest of Unicode
 category `Cc` except tab and newline are dropped. No-break spaces, private-use
 characters and indentation stay. `markdown` keeps every line exactly as written.
+
+#### Links in indexed text
+
+One rule decides which link addresses reach a document's indexed text: `http`,
+`https` and `mailto`, at most 2048 characters. The PyMuPDF and LiteParse link
+layers, a picture's link and a Word document's hyperlinks are written through it,
+and every markdown page, whether Docling, LlamaParse or an uploaded `.md` wrote
+it, is held to it before chunking: a link or picture reference to any other
+address (`javascript:`, `data:`, `file:`, a path relative to a document nobody
+has) keeps its label alone. Code spans and code blocks are left as written.
 
 #### By document structure
 
@@ -2139,6 +2216,10 @@ split into rows the way a word processor exports a bordered box: its heading and
 paragraphs stay text. Parts of one drawing whose areas overlap are one figure,
 rendered once. A rotated page is not searched for drawn figures.
 
+A shape drawn behind words of running text, as a web page draws a code chip or a
+highlight with square or rounded corners, is the text's background and not a
+figure.
+
 #### What PyMuPDF describes for a picture
 
 A PDF picture is often not what the page shows: a photo pasted over part of a
@@ -2206,6 +2287,18 @@ Docling sends pictures inside its result, so a collection that describes picture
 transfers and holds more: about 90 MB for a 40-page document with 30 pictures. The
 worker refuses a result larger than `DOCLING_MAX_RESULT_MB` (default 256) and
 names the setting; see [Configuration](configuration.md).
+
+A picture can carry two things its document says about it. A **link** drawn over
+it, at least half of the link's area on the picture, as a web page links a
+thumbnail to its full-size file, is written on the tag as `link="https://…"` by the
+[link rule](#links-in-indexed-text).
+
+A tagged PDF's **alternative text** for a figure (`/Alt`, at most 500 characters)
+is sent to the model with the picture as the author's description, which may be
+wrong; the model's answer is still the description. PyMuPDF matches the alt text
+to the picture by place, LiteParse by order when a page has as many tagged figures
+as pictures. The description cache does not include the alt text, so the same
+picture in another document reuses the first description.
 
 #### When a picture cannot be described
 

@@ -1,5 +1,5 @@
 ---
-source_sha: "a0eb3883c690"
+source_sha: "bf83544598af"
 ---
 
 # Procesamiento de archivos { #file-processing }
@@ -622,8 +622,8 @@ cortarse en otros puntos.
 `.txt` y `.md` los lee el lector de texto integrado sea cual sea el parser de la
 colección. Cualquier otro formato va al parser de la colección, y el conjunto lo
 sigue. Un `.docx` va al parser cuando lee Word y, si no, al lector de Word
-integrado, que conserva títulos y tablas (como tablas markdown) en el orden del
-documento:
+integrado, que conserva títulos, tablas (como tablas markdown) e hipervínculos a
+direcciones web (como enlaces markdown) en el orden del documento:
 
 | Parser | Lee además | Necesita |
 |--------|-----------|-------|
@@ -705,15 +705,30 @@ o el final de su página; si no, se queda.
 PyMuPDF escribe la estructura que un PDF declara sobre su texto, nunca una estructura
 adivinada por el aspecto del texto:
 
-- **Encabezados** (solo `markdown`): vienen del esquema del PDF, sus marcadores.
-  Una entrada del esquema se convierte en un encabezado `#` de su nivel en la línea
-  a la que apunta, cuando esa línea contiene su título. Un PDF sin esquema no tiene
-  encabezados; los tamaños de letra no se usan para adivinarlos.
+- **Encabezados** (solo `markdown`): vienen de lo que el PDF dice de sí mismo. Un
+  PDF etiquetado, como los que exportan Word, LibreOffice y Chrome, nombra sus
+  encabezados en su árbol de estructura (`H1` a `H6`), y esas líneas pasan a ser
+  encabezados de su nivel. Un PDF cuyo árbol no nombra ningún encabezado usa su
+  esquema, sus marcadores: una entrada se convierte en un encabezado `#` de su
+  nivel en la línea a la que apunta, cuando esa línea contiene su título. Un PDF sin
+  ninguno de los dos no tiene encabezados; los tamaños de letra no se usan para
+  adivinarlos.
 - **Énfasis** (solo `markdown`): el texto en negrita y cursiva se escribe
   `**negrita**` y `*cursiva*`, y el texto bajo una anotación de resaltado
   `==resaltado==`.
+- **Color** (solo `markdown`): el texto impreso en un rojo o naranja intenso es un
+  aviso, `**⚠ Contains peanuts**`. El texto azul, gris o pálido no lo es, así que
+  los títulos azules de Word se quedan como están. Un rectángulo claro y de color
+  marcado relleno detrás de una línea, como dibujan un resaltado Pages y el `<mark>`
+  de una página web, es `==resaltado==`; un párrafo o un bloque de código
+  sombreado es más alto que una línea y no lo es, y las celdas sombreadas de una
+  tabla se quedan en la tabla.
 - **Listas**: una línea que empieza con un símbolo de viñeta es un elemento de
-  lista, `- ` en `markdown` y `• ` en `text`. Las listas no se anidan.
+  lista, `- ` en `markdown` y `• ` en `text`, incluida la `o` en Courier con la que
+  Word marca el segundo nivel y las viñetas Wingdings y Symbol que usa por debajo.
+  Un elemento cuya viñeta está más a la derecha que la del elemento de arriba se
+  anida bajo él, dos espacios por nivel; una línea de otro texto entre dos listas
+  empieza los niveles de nuevo.
 - **Notas al pie**: una nota a la que enlaza su referencia pasa justo después del
   párrafo que la cita, como `[^1]` y `[^1]: nota` en `markdown` y `[1]` en `text`.
   Las exportaciones de Word no llevan esos enlaces, así que sus notas se quedan
@@ -726,10 +741,10 @@ adivinada por el aspecto del texto:
   diéresis y `œ` son letras, no ligaduras, y se quedan.
 - **Los enlaces web** (solo `markdown`) se escriben `[texto](url)` sobre los
   caracteres cuyo centro cae en el área del enlace, y un enlace partido en dos
-  líneas es un solo enlace. Solo se escriben direcciones `http`, `https` y `mailto`;
-  cualquier otro enlace conserva su texto. Un enlace dentro de una tabla o un
-  encabezado conserva solo su texto. La salida `text` conserva las palabras sin la
-  dirección.
+  líneas es un solo enlace. Solo se escriben las direcciones que permite la
+  [regla de enlaces](#links-in-indexed-text); cualquier otro enlace conserva su
+  texto. Un enlace dentro de una tabla o un encabezado conserva solo su texto. La
+  salida `text` conserva las palabras sin la dirección.
 
 ### Opciones de LiteParse { #liteparse-options }
 
@@ -751,8 +766,29 @@ PyMuPDF: una palabra pertenece a un enlace cuando su centro cae en el área del 
 Un párrafo solo cambia donde sus palabras coinciden exactamente con su texto, así que
 uno que no se puede emparejar conserva su texto sin enlaces. Un punto o una coma
 después de un enlace quedan fuera de él, como GitHub termina un autoenlace. Solo se
-escriben direcciones `http`, `https` y `mailto`. Los enlaces en tablas no se
-escriben.
+escriben las direcciones que permite la [regla de enlaces](#links-in-indexed-text).
+Los enlaces en tablas no se escriben.
+
+Los avisos y los resaltados siguen la regla de PyMuPDF, a partir de lo que LiteParse
+registra de la página: una línea que leyó en rojo o naranja es `**⚠ …**`, y las
+palabras sobre el relleno de un marcador son `==…==`. LiteParse da a una línea el
+color de su primer carácter, así que una frase de color dentro de una línea negra
+no se marca.
+
+En un PDF etiquetado, los encabezados del árbol de estructura sustituyen a los que
+LiteParse juzga por el tamaño y el grosor de la letra: una línea que el árbol nombra
+como encabezado toma el nivel del árbol, y una línea de encabezado que el árbol no
+nombra pasa a ser un párrafo. Un PDF cuyo árbol no nombra ningún encabezado conserva
+los encabezados de LiteParse.
+
+Límites conocidos de LiteParse que registra el [corpus de PDF](testing.md#the-pdf-corpus),
+cada uno de la propia salida del motor: el texto en una fuente Symbol (µ, α, Ω, °)
+se queda como códigos de uso privado; dos tablas una al lado de otra se leen como
+una; la última columna de una tabla sin bordes puede moverse debajo del texto que
+la sigue; un elemento de lista de segundo nivel se escribe en la línea, después de
+su padre; una página que solo es una imagen no da ninguna imagen con el OCR
+desactivado, así que un escaneo leído así se rechaza; y una exportación de Chrome
+puede recibir etiquetas `<sup>` sobrantes alrededor de palabras.
 
 ### Opciones de Docling { #docling-options }
 
@@ -812,6 +848,46 @@ Probado con Docling Serve 1.39.0. Un servidor más antiguo no puede nombrar las
 páginas fallidas, y los preajustes de OCR ofrecidos no se comprueban contra lo
 instalado.
 
+### Coste del análisis { #parse-cost }
+
+Lo que un análisis le cuesta al worker, medido en dos PDF de este sitio impresos por
+Chrome: la referencia de capabilities (112 páginas de texto, tablas y código) y la
+página de pantallas (80 páginas, 122 capturas, 44 MB). Cada cifra es la mediana de
+tres análisis, cada uno en un proceso nuevo, en un AMD Ryzen 5 5600G bajo WSL con
+PyMuPDF 1.28.2 y LiteParse 2.21.5, sin OCR. Con la descripción activada, el
+descriptor respondía al instante, así que el tiempo es el del propio parser; la
+llamada al modelo de cada imagen se suma a él.
+
+| Documento | Parser | Descripción | Tiempo por página | Memoria máxima | Imágenes |
+|-----------|--------|-------------|-------------------|----------------|----------|
+| Texto, 112 páginas | PyMuPDF | desactivada | 75 ms | 275 MB | - |
+| Texto, 112 páginas | PyMuPDF | activada | 80 ms | 280 MB | 7 |
+| Texto, 112 páginas | LiteParse | desactivada | 15 ms | 320 MB | - |
+| Texto, 112 páginas | LiteParse | activada | 25 ms | 350 MB | 11 |
+| Capturas, 80 páginas | PyMuPDF | desactivada | 7,5 ms | 335 MB | - |
+| Capturas, 80 páginas | PyMuPDF | activada | 290 ms | 860 MB | 122 |
+| Capturas, 80 páginas | LiteParse | desactivada | 3 ms | 325 MB | - |
+| Capturas, 80 páginas | LiteParse | activada | 45 ms | 385 MB | 122 |
+
+La memoria máxima incluye los unos 210 MB que ocupa un proceso del worker antes de
+abrir el archivo.
+
+Frente a la versión anterior a la lectura de tablas, encabezados y figuras (1.118.1),
+las páginas de texto con PyMuPDF cuestan 75 ms en lugar de 57, y las capturas con
+descripción 290 ms por página y 860 MB en lugar de 165 ms y 680 MB: PyMuPDF dibuja
+ahora lo que hay encima de cada imagen y representa juntas las imágenes que se
+solapan.
+
+Así van al modelo 122 imágenes en lugar de 202, y una llamada al modelo
+tarda mucho más que la representación que sustituye. Con la descripción
+desactivada se omite el trabajo con imágenes, y LiteParse lee los colores, las
+formas y el árbol de estructura de la página por unos 40 MB más.
+
+La medición encontró dos costes, ambos corregidos antes de la versión: leer las
+figuras de un PDF etiquetado copiaba cada imagen (12 s para las 80 capturas, ahora
+0,2 s), y los fragmentos de código de una página web se describían como imágenes
+(163 llamadas al modelo para la referencia de capabilities con LiteParse, ahora 11).
+
 ### Configuración de la fragmentación { #chunking-configuration }
 
 Por colección, junto al parser:
@@ -857,6 +933,18 @@ control: un retorno de carro pasa a ser un salto de línea, y se eliminan NUL, l
 tabulación vertical y el resto de la categoría Unicode `Cc` salvo tabulación y
 salto de línea. Los espacios de no separación, los caracteres de uso privado y la
 sangría se conservan. `markdown` conserva cada línea exactamente como está escrita.
+
+#### Enlaces en el texto indexado { #links-in-indexed-text }
+
+Una regla decide qué direcciones de enlace llegan al texto indexado de un
+documento: `http`, `https` y `mailto`, de 2048 caracteres como mucho. Las capas de
+enlaces de PyMuPDF y LiteParse, el enlace de una imagen y los hipervínculos de un
+documento de Word se escriben con ella, y cada página markdown, la haya escrito
+Docling, LlamaParse o un archivo `.md` subido, se ajusta a ella antes del
+chunking: un enlace o una referencia a una imagen con cualquier otra dirección
+(`javascript:`, `data:`, `file:`, una ruta relativa a un documento que nadie tiene)
+conserva solo su etiqueta. Los fragmentos y bloques de código se quedan como están
+escritos.
 
 #### Por estructura del documento { #by-document-structure }
 
@@ -2321,6 +2409,10 @@ procesador de textos un cuadro con borde: su encabezado y sus párrafos siguen s
 texto. Las partes de un mismo dibujo cuyas áreas se solapan son una sola figura y se
 representan una vez. En una página girada no se buscan figuras dibujadas.
 
+Una forma dibujada detrás de palabras de un texto corrido, como dibuja una página web
+un fragmento de código o un resaltado con esquinas rectas o redondeadas, es el fondo
+del texto y no una figura.
+
 #### Qué describe PyMuPDF por una imagen { #what-pymupdf-describes-for-a-picture }
 
 Una imagen de un PDF a menudo no es lo que muestra la página: una foto pegada sobre
@@ -2394,6 +2486,19 @@ describe imágenes transfiere y mantiene en memoria más: unos 90 MB para un
 documento de 40 páginas con 30 imágenes. El worker rechaza un resultado mayor que
 `DOCLING_MAX_RESULT_MB` (256 por defecto) y nombra el ajuste; consulta
 [Configuración](configuration.md).
+
+Una imagen puede llevar dos cosas que su documento dice de ella. Un **enlace**
+dibujado encima, con al menos la mitad de su área sobre la imagen, como una página
+web enlaza una miniatura con el archivo a tamaño completo, se escribe en la
+etiqueta como `link="https://…"` según la [regla de enlaces](#links-in-indexed-text).
+
+El **texto alternativo** de un PDF etiquetado para una figura (`/Alt`, 500
+caracteres como mucho) va al modelo con la imagen como la descripción del autor,
+que puede estar equivocada; la descripción sigue siendo la respuesta del modelo.
+PyMuPDF empareja el texto alternativo con la imagen por su posición, LiteParse por
+el orden cuando una página tiene tantas figuras etiquetadas como imágenes. La caché
+de descripciones no incluye el texto alternativo, así que la misma imagen en otro
+documento reutiliza la primera descripción.
 
 #### Cuando una imagen no se puede describir { #when-a-picture-cannot-be-described }
 

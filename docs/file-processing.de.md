@@ -1,5 +1,5 @@
 ---
-source_sha: "a0eb3883c690"
+source_sha: "bf83544598af"
 ---
 
 # Dateiverarbeitung { #file-processing }
@@ -648,8 +648,8 @@ Stellen geschnitten sein.
 `.txt` und `.md` liest der eingebaute Textleser, gleich welchen Parser die
 Collection hat. Jedes andere Format geht an den Parser der Collection, und die
 Menge folgt ihm. Ein `.docx` geht an den Parser, wenn er Word liest, sonst an den
-eingebauten Word-Leser, der Überschriften und Tabellen (als Markdown-Tabellen) in
-Dokumentreihenfolge behält:
+eingebauten Word-Leser, der Überschriften, Tabellen (als Markdown-Tabellen) und
+Hyperlinks auf Webadressen (als Markdown-Links) in Dokumentreihenfolge behält:
 
 | Parser | Liest außerdem | Braucht |
 |--------|-----------|-------|
@@ -731,17 +731,31 @@ oder Ende ihrer Seite passt; sonst bleibt sie.
 PyMuPDF schreibt die Struktur, die ein PDF über seinen Text angibt, nie eine aus dem
 Aussehen des Texts geratene Struktur:
 
-- **Überschriften** (nur `markdown`) stammen aus der Gliederung des PDFs, seinen
-  Lesezeichen. Ein Gliederungseintrag wird auf seiner Ebene zu einer
-  `#`-Überschrift auf der Zeile, auf die er zeigt, wenn diese Zeile seinen Titel
-  enthält. Ein PDF ohne Gliederung bekommt keine Überschriften; Schriftgrößen
-  werden nicht zum Raten benutzt.
+- **Überschriften** (nur `markdown`) stammen aus dem, was das PDF über sich selbst
+  sagt. Ein getaggtes PDF, wie Word, LibreOffice und Chrome es exportieren, nennt
+  seine Überschriften in seinem Strukturbaum (`H1` bis `H6`), und diese Zeilen
+  werden Überschriften auf ihrer Ebene. Ein PDF, dessen Baum keine Überschrift
+  nennt, nutzt seine Gliederung, seine Lesezeichen: Ein Eintrag wird auf seiner
+  Ebene zu einer `#`-Überschrift auf der Zeile, auf die er zeigt, wenn diese Zeile
+  seinen Titel enthält. Ein PDF ohne beides bekommt keine Überschriften;
+  Schriftgrößen werden nicht zum Raten benutzt.
 - **Hervorhebungen** (nur `markdown`): fetter und kursiver Text wird als `**fett**`
   und `*kursiv*` geschrieben, Text unter einer Hervorhebungsannotation als
   `==hervorgehoben==`.
+- **Farbe** (nur `markdown`): Text in kräftigem Rot oder Orange ist eine Warnung,
+  `**⚠ Contains peanuts**`. Blauer, grauer und blasser Text ist es nicht, die
+  blauen Überschriften von Word bleiben also, wie sie sind. Ein helles, deutlich
+  farbiges Rechteck, das hinter einer Zeile gefüllt ist, so wie Pages und das
+  `<mark>` einer Webseite eine Hervorhebung zeichnen, ist `==hervorgehoben==`; ein
+  schattierter Absatz oder Codeblock ist höher als eine Zeile und ist es nicht, und
+  die schattierten Zellen einer Tabelle bleiben bei der Tabelle.
 - **Listen**: eine Zeile, die mit einem Aufzählungszeichen beginnt, ist ein
-  Listenelement, `- ` in `markdown` und `• ` in `text`. Listen werden nicht
-  verschachtelt.
+  Listenelement, `- ` in `markdown` und `• ` in `text`, einschließlich des `o` in
+  Courier, mit dem Word die zweite Ebene markiert, und der Wingdings- und
+  Symbol-Zeichen, die es darunter verwendet. Ein Element, dessen Zeichen weiter
+  rechts steht als das Element darüber, wird darunter verschachtelt, zwei
+  Leerzeichen je Ebene; eine Zeile anderen Texts zwischen zwei Listen beginnt die
+  Ebenen neu.
 - **Fußnoten**: eine Fußnote, auf die ihr Verweis verlinkt, rückt direkt hinter
   den Absatz, der sie zitiert, als `[^1]` und `[^1]: Notiz` in `markdown` und `[1]`
   in `text`. Word-Exporte enthalten solche Links nicht, ihre Fußnoten bleiben also
@@ -754,10 +768,10 @@ Aussehen des Texts geratene Struktur:
   `ß`, Umlaute und `œ` sind Buchstaben, keine Ligaturen, und bleiben.
 - **Weblinks** (nur `markdown`) werden als `[Text](URL)` auf die Zeichen
   geschrieben, deren Mitte im Bereich des Links liegt, und ein über zwei Zeilen
-  umbrochener Link ist ein Link. Nur Adressen mit `http`, `https` und `mailto`
-  werden geschrieben; jeder andere Link behält seinen Text. Ein Link in einer
-  Tabelle oder einer Überschrift behält nur seinen Text. Die Ausgabe `text` behält
-  die Wörter ohne die Adresse.
+  umbrochener Link ist ein Link. Nur Adressen, die die
+  [Link-Regel](#links-in-indexed-text) zulässt, werden geschrieben; jeder andere
+  Link behält seinen Text. Ein Link in einer Tabelle oder einer Überschrift behält
+  nur seinen Text. Die Ausgabe `text` behält die Wörter ohne die Adresse.
 
 ### LiteParse-Optionen { #liteparse-options }
 
@@ -779,9 +793,31 @@ Mitte im Bereich des Links liegt.
 
 Ein Absatz wird nur dort geändert, wo seine Wörter genau zu seinem Text passen; einer,
 der sich nicht zuordnen lässt, behält seinen Text ohne Links. Ein Punkt oder Komma
-nach einem Link bleibt außerhalb, so wie GitHub einen Autolink beendet. Nur Adressen
-mit `http`, `https` und `mailto` werden geschrieben. Links in Tabellen werden nicht
-geschrieben.
+nach einem Link bleibt außerhalb, so wie GitHub einen Autolink beendet. Nur Adressen,
+die die [Link-Regel](#links-in-indexed-text) zulässt, werden geschrieben. Links in
+Tabellen werden nicht geschrieben.
+
+Warnungen und Hervorhebungen folgen der Regel von PyMuPDF, aus dem, was LiteParse
+über die Seite festhält: Eine Zeile, die es in Rot oder Orange gelesen hat, ist
+`**⚠ …**`, und Wörter auf der Füllung eines Textmarkers sind `==…==`. LiteParse
+gibt einer Zeile die Farbe ihres ersten Zeichens, ein farbiger Satz in einer
+schwarzen Zeile wird also nicht markiert.
+
+In einem getaggten PDF ersetzen die Überschriften des Strukturbaums die, die
+LiteParse nach Schriftgröße und -stärke beurteilt: Eine Zeile, die der Baum als
+Überschrift nennt, bekommt die Ebene aus dem Baum, und eine Überschriftenzeile, die
+der Baum nicht nennt, wird ein Absatz. Ein PDF, dessen Baum keine Überschrift
+nennt, behält die Überschriften von LiteParse.
+
+Bekannte Grenzen von LiteParse, die der [PDF-Korpus](testing.md#the-pdf-corpus)
+festhält, jede aus der eigenen Ausgabe der Engine: Text in einer Symbol-Schrift
+(µ, α, Ω, °) bleibt als Codes aus dem privaten Bereich; zwei Tabellen
+nebeneinander werden als eine gelesen; die letzte Spalte einer Tabelle ohne Rahmen
+kann unter den Text danach rutschen; ein Listenelement der zweiten Ebene wird in
+der Zeile hinter sein Elternelement geschrieben; eine Seite, die nur ein Bild ist,
+liefert bei ausgeschaltetem OCR kein Bild, ein so gelesener Scan wird also
+abgelehnt; und ein Chrome-Export kann überflüssige `<sup>`-Tags um Wörter
+bekommen.
 
 ### Docling-Optionen { #docling-options }
 
@@ -840,6 +876,44 @@ Getestet mit Docling Serve 1.39.0. Ein älterer Server kann die fehlgeschlagenen
 Seiten nicht benennen, und die angebotenen OCR-Presets werden nicht gegen das
 Installierte geprüft.
 
+### Parse-Kosten { #parse-cost }
+
+Was ein Parse den Worker kostet, gemessen an zwei PDFs dieser Website, von Chrome
+gedruckt: der Capability-Referenz (112 Seiten Text, Tabellen und Code) und der Seite
+mit den Bildschirmen (80 Seiten, 122 Screenshots, 44 MB). Jede Zahl ist der Median
+aus drei Parses, jeder in einem frischen Prozess, auf einem AMD Ryzen 5 5600G unter
+WSL mit PyMuPDF 1.28.2 und LiteParse 2.21.5, ohne OCR. Mit eingeschalteter
+Beschreibung antwortete der Beschreiber sofort, die Zeit ist also die des Parsers
+selbst; der Modellaufruf je Bild kommt hinzu.
+
+| Dokument | Parser | Beschreibung | Zeit je Seite | Spitzenspeicher | Bilder |
+|----------|--------|--------------|---------------|-----------------|--------|
+| Text, 112 Seiten | PyMuPDF | aus | 75 ms | 275 MB | - |
+| Text, 112 Seiten | PyMuPDF | an | 80 ms | 280 MB | 7 |
+| Text, 112 Seiten | LiteParse | aus | 15 ms | 320 MB | - |
+| Text, 112 Seiten | LiteParse | an | 25 ms | 350 MB | 11 |
+| Screenshots, 80 Seiten | PyMuPDF | aus | 7,5 ms | 335 MB | - |
+| Screenshots, 80 Seiten | PyMuPDF | an | 290 ms | 860 MB | 122 |
+| Screenshots, 80 Seiten | LiteParse | aus | 3 ms | 325 MB | - |
+| Screenshots, 80 Seiten | LiteParse | an | 45 ms | 385 MB | 122 |
+
+Der Spitzenspeicher enthält die rund 210 MB, die ein Worker-Prozess belegt, bevor er
+die Datei öffnet.
+
+Gegenüber dem Release, bevor Tabellen, Kopfzeilen und Abbildungen gelesen wurden
+(1.118.1), kosten Textseiten mit PyMuPDF 75 ms statt 57 und Screenshots mit
+Beschreibung 290 ms je Seite und 860 MB statt 165 ms und 680 MB: PyMuPDF zeichnet
+jetzt, was über jedem Bild liegt, und rendert sich überlappende Bilder als eines.
+Dadurch gehen 122 Bilder statt 202 an das Modell, und ein Modellaufruf dauert weit
+länger als das Rendern, das er ersetzt. Mit ausgeschalteter Beschreibung entfällt die
+Arbeit an Bildern, und LiteParse liest Farben, Formen und den Strukturbaum der Seite
+für rund 40 MB mehr.
+
+Die Messung fand zwei Kosten, beide vor dem Release behoben: Das Lesen der
+Abbildungen eines getaggten PDFs kopierte jedes Bild (12 s für die 80 Screenshots,
+jetzt 0,2 s), und Code-Chips einer Webseite wurden als Bilder beschrieben (163
+Modellaufrufe für die Capability-Referenz mit LiteParse, jetzt 11).
+
 ### Chunking-Konfiguration { #chunking-configuration }
 
 Pro Collection, neben dem Parser:
@@ -887,6 +961,18 @@ Wagenrücklauf wird zu einem Zeilenvorschub, und NUL, vertikaler Tabulator und d
 Rest der Unicode-Kategorie `Cc` außer Tabulator und Zeilenumbruch fallen weg.
 Geschützte Leerzeichen, Zeichen des privaten Bereichs und Einrückungen bleiben.
 `markdown` behält jede Zeile genau so, wie sie geschrieben ist.
+
+#### Links im indexierten Text { #links-in-indexed-text }
+
+Eine Regel entscheidet, welche Link-Adressen den indexierten Text eines Dokuments
+erreichen: `http`, `https` und `mailto`, höchstens 2048 Zeichen. Die Link-Ebenen
+von PyMuPDF und LiteParse, der Link eines Bildes und die Hyperlinks eines
+Word-Dokuments werden durch sie geschrieben, und jede Markdown-Seite, ob Docling,
+LlamaParse oder eine hochgeladene `.md`-Datei sie geschrieben hat, wird vor dem
+Chunking an ihr gemessen: Ein Link oder Bildverweis auf jede andere Adresse
+(`javascript:`, `data:`, `file:`, ein Pfad relativ zu einem Dokument, das niemand
+hat) behält nur seine Beschriftung. Code-Spans und Codeblöcke bleiben, wie sie
+geschrieben sind.
 
 #### Nach Dokumentstruktur { #by-document-structure }
 
@@ -2421,6 +2507,10 @@ exportiert: Seine Überschrift und seine Absätze bleiben Text. Teile einer Zeic
 deren Flächen sich überschneiden, sind eine Abbildung und werden einmal gerendert.
 Auf einer gedrehten Seite wird nicht nach gezeichneten Abbildungen gesucht.
 
+Eine Form hinter Wörtern eines fortlaufenden Texts, wie eine Webseite einen
+Code-Chip oder eine Markierung mit eckigen oder abgerundeten Ecken zeichnet, ist der
+Hintergrund des Texts und keine Abbildung.
+
 #### Was PyMuPDF für ein Bild beschreibt { #what-pymupdf-describes-for-a-picture }
 
 Ein Bild in einer PDF ist oft nicht das, was die Seite zeigt: ein Foto, das über
@@ -2494,6 +2584,20 @@ beschreibt, mehr überträgt und im Speicher hält: etwa 90 MB für ein 40-seiti
 Dokument mit 30 Bildern. Der Worker lehnt ein Ergebnis über `DOCLING_MAX_RESULT_MB`
 (Vorgabe 256) ab und nennt die Einstellung; siehe
 [Konfiguration](configuration.md).
+
+Ein Bild kann zwei Dinge tragen, die sein Dokument über es sagt. Ein darüber
+gezeichneter **Link**, mit mindestens der Hälfte seiner Fläche auf dem Bild, so wie
+eine Webseite ein Vorschaubild mit der Datei in voller Größe verlinkt, wird nach
+der [Link-Regel](#links-in-indexed-text) als `link="https://…"` in das Tag
+geschrieben.
+
+Der **Alternativtext** eines getaggten PDFs für eine Abbildung (`/Alt`, höchstens
+500 Zeichen) geht mit dem Bild als Beschreibung des Autors an das Modell, die
+falsch sein kann; die Beschreibung bleibt die Antwort des Modells. PyMuPDF ordnet
+den Alternativtext dem Bild nach seiner Lage zu, LiteParse nach der Reihenfolge,
+wenn eine Seite gleich viele getaggte Abbildungen wie Bilder hat. Der
+Beschreibungs-Cache berücksichtigt den Alternativtext nicht, dasselbe Bild in einem
+anderen Dokument nutzt also die erste Beschreibung.
 
 #### Wenn ein Bild nicht beschrieben werden kann { #when-a-picture-cannot-be-described }
 
