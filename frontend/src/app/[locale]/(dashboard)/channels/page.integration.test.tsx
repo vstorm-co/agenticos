@@ -907,6 +907,20 @@ describe("reviewing bots", () => {
     expect(actions[0]).toHaveAccessibleName("Review");
   });
 
+  it("marks a bot paused long enough to delete by its chip alone, undimmed", async () => {
+    findings = [stale];
+    serve([off, bot({ id: "b3", name: "Quiet desk", is_active: false, agents: [] })]);
+    await mount();
+
+    const row = (await screen.findByText("Old desk")).closest("tr") as HTMLElement;
+    expect(within(row).getByText("Paused 200 days")).toBeVisible();
+    expect(within(row).queryByText("Paused")).toBeNull();
+    expect(row.querySelector(".opacity-60")).toBeNull();
+    const quiet = screen.getByText("Quiet desk").closest("tr") as HTMLElement;
+    expect(within(quiet).getByText("Paused")).toBeVisible();
+    expect(quiet.querySelector(".opacity-60")).not.toBeNull();
+  });
+
   it("holds Review's width on a row with nothing to review, out of reach", async () => {
     findings = [finding()];
     serve([idle, off]);

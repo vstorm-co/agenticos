@@ -110,9 +110,16 @@ function missingCredential(
   return null;
 }
 
-/** Dims a paused bot's row, cell by cell, since the table styles rows itself. */
-function paused(bot: ChannelBot): string | false {
-  return !bot.is_active && "opacity-60";
+/**
+ * Dims a paused bot's row, cell by cell, since the table styles rows itself. A bot
+ * paused long enough to be suggested for deletion is marked by its chip alone.
+ */
+function paused(bot: ChannelBot, chip: boolean): string | false {
+  return !bot.is_active && !chip && "opacity-60";
+}
+
+function pausedChip(reviewing: BotReviewing | undefined): boolean {
+  return reviewing?.finding.reason_key === "deactivated_long";
 }
 
 /**
@@ -153,15 +160,27 @@ export function ChannelBotsTable({
           const reviewing = review?.(bot);
           return (
             <div className="flex items-center gap-3">
-              <span className={cn("shrink-0", paused(bot))}>
+              <span className={cn("shrink-0", paused(bot, pausedChip(review?.(bot))))}>
                 <ChannelPlatformIcon platform={bot.platform} />
               </span>
               <div className="min-w-0">
                 <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
-                  <p className={cn("truncate text-sm font-medium", paused(bot))}>{bot.name}</p>
+                  <p
+                    className={cn(
+                      "truncate text-sm font-medium",
+                      paused(bot, pausedChip(review?.(bot))),
+                    )}
+                  >
+                    {bot.name}
+                  </p>
                   {reviewing && <FindingBadge finding={reviewing.finding} />}
                 </div>
-                <p className={cn("text-muted-foreground truncate text-xs", paused(bot))}>
+                <p
+                  className={cn(
+                    "text-muted-foreground truncate text-xs",
+                    paused(bot, pausedChip(review?.(bot))),
+                  )}
+                >
                   {/* The server, where a platform has one of its own.
                       Mattermost is self-hosted, so "Mattermost" alone does
                       not say which of them this row is about. */}
@@ -180,7 +199,12 @@ export function ChannelBotsTable({
         cell: (bot) => {
           const missing = missingCredential(bot);
           return (
-            <div className={cn("flex flex-col items-start gap-1", paused(bot))}>
+            <div
+              className={cn(
+                "flex flex-col items-start gap-1",
+                paused(bot, pausedChip(review?.(bot))),
+              )}
+            >
               <Badge variant="outline">{bot.webhook_mode ? t("webhook") : t("polling")}</Badge>
               {missing && <Badge variant="secondary">{t(missing)}</Badge>}
               {/* A live WhatsApp bot with no template holds any answer that
@@ -203,7 +227,9 @@ export function ChannelBotsTable({
               {bot.platform === "whatsapp" && bot.access_policy.answer_unlinked_direct === true && (
                 <Badge variant="outline">{t("publicLineBadge")}</Badge>
               )}
-              {!bot.is_active && <Badge variant="secondary">{t("paused")}</Badge>}
+              {!bot.is_active && !pausedChip(review?.(bot)) && (
+                <Badge variant="secondary">{t("paused")}</Badge>
+              )}
             </div>
           );
         },
@@ -214,7 +240,7 @@ export function ChannelBotsTable({
         cell: (bot) => (
           <BotAgentCell
             bot={bot}
-            className={paused(bot) || undefined}
+            className={paused(bot, pausedChip(review?.(bot))) || undefined}
             busy={busy}
             onBind={onBind}
             onUnbind={onUnbind}
@@ -239,7 +265,7 @@ export function ChannelBotsTable({
                     )}
                   </ReviewSlot>
                 )}
-                <div className={cn("flex gap-1", paused(bot))}>
+                <div className={cn("flex gap-1", paused(bot, pausedChip(review?.(bot))))}>
                   {bot.platform === "whatsapp" && onCustomers && (
                     <Button
                       variant="ghost"

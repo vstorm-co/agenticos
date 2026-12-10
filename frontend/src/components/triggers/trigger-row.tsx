@@ -184,8 +184,9 @@ export function TriggerRow({
         ]
       : [];
   const pending = trigger.is_active && plannedPause?.done_at === null ? plannedPause : undefined;
-  // A paused routine reads as paused; its chip is still something to act on.
-  const dim = !trigger.is_active && "opacity-60 grayscale";
+  // A paused routine reads as paused; its chip is still something to act on. An
+  // archived one is marked once, by its chip or its badge, and is not greyed.
+  const dim = !trigger.is_active && !archived && "opacity-60 grayscale";
   const hasTitle = Boolean(trigger.name || (showAgent && trigger.agent_name) || finding);
   const suggested: FindingAction[] = !trigger.can_manage
     ? []
@@ -247,13 +248,15 @@ export function TriggerRow({
       }
       className={cn(
         "@container/routine flex w-full min-w-0 flex-wrap items-center gap-3 rounded-xl border p-3 transition-colors",
-        !trigger.is_active
-          ? "border-foreground/8 bg-muted/40 hover:border-foreground/20"
-          : blocked
-            ? "border-destructive/40 bg-destructive/5 hover:border-destructive/60"
-            : attention
-              ? "border-warning/40 bg-warning/5 hover:border-warning/60"
-              : "border-foreground/8 bg-card hover:border-foreground/20",
+        archived
+          ? "border-foreground/8 bg-card hover:border-foreground/20"
+          : !trigger.is_active
+            ? "border-foreground/8 bg-muted/40 hover:border-foreground/20"
+            : blocked
+              ? "border-destructive/40 bg-destructive/5 hover:border-destructive/60"
+              : attention
+                ? "border-warning/40 bg-warning/5 hover:border-warning/60"
+                : "border-foreground/8 bg-card hover:border-foreground/20",
       )}
     >
       <button
@@ -348,7 +351,9 @@ export function TriggerRow({
             count={trigger.consecutive_failures}
           />
         )}
-        {archived && <Badge variant="secondary">{t("archivedBadge")}</Badge>}
+        {archived && finding?.reason_key !== "archived_long" && (
+          <Badge variant="secondary">{t("archivedBadge")}</Badge>
+        )}
         {!archived && !trigger.is_active && !trigger.auto_stopped_at && !trigger.setup_required && (
           <Badge variant="secondary">{t("paused")}</Badge>
         )}
