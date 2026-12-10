@@ -318,7 +318,7 @@ describe("knowledge bases housekeeping suggests reviewing", () => {
     render(<RAGPage />, { wrapper });
 
     await user.click(await screen.findByRole("combobox", { name: "pages.kb.viewFilterLabel" }));
-    await user.click(await screen.findByRole("option", { name: "pages.kb.viewFilterReview" }));
+    await user.click(await screen.findByRole("option", { name: /^housekeeping\.filter\.toReview/ }));
 
     expect(await screen.findByText("pages.kb.noBasesToReview")).toBeInTheDocument();
     await user.click(screen.getByRole("combobox", { name: "pages.kb.viewFilterLabel" }));
@@ -334,7 +334,7 @@ describe("knowledge bases housekeeping suggests reviewing", () => {
 
     expect(await screen.findByText("Handbook")).toBeInTheDocument();
     await user.click(screen.getByRole("combobox", { name: "pages.kb.viewFilterLabel" }));
-    await user.click(await screen.findByRole("option", { name: "pages.kb.viewFilterReview" }));
+    await user.click(await screen.findByRole("option", { name: /^housekeeping\.filter\.toReview/ }));
 
     expect(await screen.findByText("pages.kb.listFailedTitle")).toBeInTheDocument();
     const reads = () =>

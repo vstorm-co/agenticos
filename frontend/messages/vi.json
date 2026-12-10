@@ -5462,7 +5462,6 @@
       "deleteDescription": "Kết nối và thông tin xác thực của nó sẽ bị xoá vĩnh viễn. Các agent liên kết với nó sẽ mất máy chủ này.",
       "impactFailed": "Không đọc được những gì việc lưu trữ sẽ dừng. Hãy đóng cửa sổ này và thử lại."
     },
-    "reviewFilter": "Cần xem lại",
     "nothingToReview": "Không có gì cần xem lại",
     "nothingToReviewDescription": "Dọn dẹp gợi ý các server MCP mà lâu rồi không agent nào gọi công cụ, của tổ chức và của riêng bạn. Hiện không có gì đang chờ."
   },
@@ -7197,8 +7196,7 @@
         "all": "Mọi trạng thái",
         "draft": "Bản nháp",
         "published": "Trực tiếp",
-        "archived": "Đã lưu trữ",
-        "review": "Cần xem lại"
+        "archived": "Đã lưu trữ"
       },
       "status": {
         "draft": "Bản nháp",
@@ -8718,7 +8716,6 @@
       "archivedBadge": "Đã lưu trữ",
       "viewFilterLabel": "Hiện",
       "viewFilterAll": "Tất cả",
-      "viewFilterReview": "Cần xem lại",
       "viewFilterArchived": "Đã lưu trữ",
       "credentialRefused": "Thông tin xác thực ··{hint} đã bị từ chối vào {date}. Hãy sửa trong Vault.",
       "credentialRefusedNoHint": "Thông tin xác thực đã bị từ chối vào {date}. Hãy sửa trong Vault.",
@@ -9513,7 +9510,6 @@
       "viewFilterAll": "Tất cả",
       "viewFilterArchived": "Đã lưu trữ",
       "noArchivedSkills": "Không có skill nào đã lưu trữ",
-      "viewFilterReview": "Cần xem lại",
       "nothingToReview": "Không có gì cần xem lại",
       "nothingToReviewDescription": "Dọn dẹp gợi ý các skill không run nào tải và các fork không ai đọc. Hiện không có gì đang chờ."
     },

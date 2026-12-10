@@ -13,7 +13,7 @@ import { WorkflowIcon as Workflow } from "@/components/icons/product-icons";
 import { useTranslations } from "next-intl";
 
 import { PageHeader } from "@/components/dashboard/page-header";
-import { HousekeepingBanner } from "@/components/housekeeping";
+import { HousekeepingBanner, ReviewFilter } from "@/components/housekeeping";
 import {
   Button,
   ListCard,
@@ -50,8 +50,8 @@ import type { WorkflowRead, WorkflowStatus } from "@/lib/workflows/types";
 type Filter = "all" | WorkflowStatus | "review";
 type Sort = "edited" | "name" | "created";
 
-const STATUSES: readonly Filter[] = ["all", "draft", "published", "archived"];
-const FILTERS: readonly Filter[] = [...STATUSES, "review"];
+const STATES: readonly WorkflowStatus[] = ["draft", "published", "archived"];
+const STATUSES: readonly Filter[] = ["all", ...STATES];
 const SORTS: readonly Sort[] = ["edited", "name", "created"];
 const WORKFLOW_TYPES = ["workflow"] as const;
 const FILTER_DOT: Record<WorkflowStatus, string> = {
@@ -199,6 +199,26 @@ export default function WorkflowsPage() {
         }}
         placeholder={t("searchPlaceholder")}
       />
+      <ReviewFilter
+        className="max-md:order-last max-md:w-full"
+        value={filter}
+        onValueChange={(value) => onFilter(value as Filter)}
+        options={[
+          { value: "all", label: t("filter.all") },
+          // The colours of the cards' rings: the filter is their legend.
+          ...STATES.map((value) => ({
+            value,
+            label: (
+              <span className="inline-flex items-center gap-2">
+                <StatusDot className={cn("size-2", FILTER_DOT[value])} />
+                {t(`filter.${value}`)}
+              </span>
+            ),
+          })),
+        ]}
+        resourceTypes={WORKFLOW_TYPES}
+        aria-label={t("filterByStatus")}
+      />
       <ListFilters
         compact
         mobilePopover
@@ -206,28 +226,8 @@ export default function WorkflowsPage() {
           controls: <ProjectFilter value={projectId} onChange={setProjectId} fullLabel />,
           active: Number(projectId !== null),
         }}
-        active={Number(filter !== "all") + Number(tagParam !== null) + Number(sort !== "edited")}
+        active={Number(tagParam !== null) + Number(sort !== "edited")}
       >
-        <Select value={filter} onValueChange={(value) => onFilter(value as Filter)}>
-          <SelectTrigger size="sm" className="w-36" aria-label={t("filterByStatus")}>
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            {FILTERS.map((value) => (
-              <SelectItem key={value} value={value}>
-                {value === "all" || value === "review" ? (
-                  t(`filter.${value}`)
-                ) : (
-                  // The colours of the cards' rings: the filter is their legend.
-                  <span className="inline-flex items-center gap-2">
-                    <StatusDot className={cn("size-2", FILTER_DOT[value])} />
-                    {t(`filter.${value}`)}
-                  </span>
-                )}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
         {tags.length > 0 && (
           <Select
             value={tagParam ?? ALL_TAGS}

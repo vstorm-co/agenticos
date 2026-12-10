@@ -5385,7 +5385,6 @@
       "deleteDescription": "De verbinding en haar inloggegevens worden definitief verwijderd. Agents die haar koppelen, verliezen deze server.",
       "impactFailed": "Kon niet lezen wat archiveren zou stoppen. Sluit dit en probeer het opnieuw."
     },
-    "reviewFilter": "Te bekijken",
     "nothingToReview": "Niets te bekijken",
     "nothingToReviewDescription": "Opruimen stelt MCP-servers voor waarvan geen agent de tools al een tijd heeft aangeroepen, van de organisatie en je eigen. Er wacht nu niets."
   },
@@ -7120,8 +7119,7 @@
         "all": "Elke status",
         "draft": "Concepten",
         "published": "Live",
-        "archived": "Gearchiveerd",
-        "review": "Te bekijken"
+        "archived": "Gearchiveerd"
       },
       "status": {
         "draft": "Concept",
@@ -8641,7 +8639,6 @@
       "archivedBadge": "Gearchiveerd",
       "viewFilterLabel": "Tonen",
       "viewFilterAll": "Alle",
-      "viewFilterReview": "Te bekijken",
       "viewFilterArchived": "Gearchiveerd",
       "credentialRefused": "De inloggegevens ··{hint} zijn op {date} geweigerd. Herstel dit in de Vault.",
       "credentialRefusedNoHint": "De inloggegevens zijn op {date} geweigerd. Herstel dit in de Vault.",
@@ -9436,7 +9433,6 @@
       "viewFilterAll": "Alle",
       "viewFilterArchived": "Gearchiveerd",
       "noArchivedSkills": "Geen gearchiveerde skills",
-      "viewFilterReview": "Te bekijken",
       "nothingToReview": "Niets te bekijken",
       "nothingToReviewDescription": "Opruimen stelt skills voor die geen run laadt en forks die niemand leest. Er wacht nu niets."
     },

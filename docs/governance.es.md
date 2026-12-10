@@ -1,5 +1,5 @@
 ---
-source_sha: "d50284500d2b"
+source_sha: "4fa20b855950"
 ---
 
 # Governance { #governance }
@@ -2966,7 +2966,9 @@ una sugerencia en la página Rutinas se describe en
 **To review** muestra las bases con una sugerencia, y la página de cada base
 muestra su uso y la acción sugerida. En la página **Skills**, **To review**
 muestra los skills y forks con una sugerencia, y la página de un skill dice
-cuándo lo cargó un run por última vez.
+cuándo lo cargó un run por última vez. En cada lista, **To review** es la última
+opción del selector de vista junto a la búsqueda, e indica cuántos esperan allí,
+contados como los cuenta el banner.
 
 En la página **MCP servers**, **To
 review** muestra los servidores de la organización con una sugerencia a quien

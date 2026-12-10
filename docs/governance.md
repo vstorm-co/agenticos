@@ -2781,7 +2781,9 @@ The other thresholds are kept for the suggestions that read them. See
 appears on the Routines page. On the **Knowledge** page, **To review** lists the
 bases with a suggestion, and each base's page shows its usage and the suggested
 action. On the **Skills** page, **To review** lists the skills and forks with a
-suggestion, and a skill's page says when a run last loaded it.
+suggestion, and a skill's page says when a run last loaded it. On every list,
+**To review** is the last option of the view select beside the search, and it
+says how many wait there, counted as the banner counts them.
 
 On the **MCP
 servers** page, **To review** lists the organization's servers with a

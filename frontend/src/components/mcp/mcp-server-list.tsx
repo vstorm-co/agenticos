@@ -33,7 +33,12 @@ import type { RingTone } from "@/components/ui/status-ring";
 import { McpConnectionDialog } from "@/components/mcp/mcp-connection-dialog";
 import { ArchivedMcpConnections } from "@/components/mcp/archived-mcp-connections";
 import { serverKeyOf, useMcpFindingActions } from "@/components/mcp/mcp-review";
-import { FindingActions, FindingSlot, HousekeepingBanner } from "@/components/housekeeping";
+import {
+  FindingActions,
+  FindingSlot,
+  HousekeepingBanner,
+  ReviewFilter,
+} from "@/components/housekeeping";
 import { useHousekeepingFindings } from "@/hooks/use-housekeeping-findings";
 import { ServerConnectionsDialog } from "@/components/mcp/server-connections-dialog";
 import { McpToolPickerDialog } from "@/components/mcp/mcp-tool-picker-dialog";
@@ -873,104 +878,97 @@ export function McpServerList({
                   includeBuiltIn ? integrationText("searchIntegrations") : t("searchServers")
                 }
               />
-              <ListFilters
-                compact
-                active={
-                  Number(kind !== "all") +
-                  Number(category !== "all") +
-                  Number(auth !== "all") +
-                  Number(state !== "all")
-                }
-              >
-                <div className="order-2 grid min-w-0 basis-full grid-cols-[repeat(auto-fit,minmax(min(100%,11rem),1fr))] gap-2">
-                  {includeBuiltIn && allowMcpServers && !reviewView && (
-                    <Select
-                      value={kind}
-                      onValueChange={(value) => {
-                        if (value !== "all" && value !== "built-in" && value !== "mcp") return;
-                        setKind(value);
-                        setPage(0);
-                      }}
-                    >
-                      <SelectTrigger
-                        className="w-full min-w-0"
-                        aria-label={integrationText("integrationType")}
-                      >
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="all">{integrationText("allIntegrations")}</SelectItem>
-                        <SelectItem value="built-in">{integrationText("builtIn")}</SelectItem>
-                        <SelectItem value="mcp">{integrationText("mcpServers")}</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  )}
-                  {!reviewView && (
-                    <>
-                      <Select value={category} onValueChange={narrow}>
-                        <SelectTrigger className="w-full min-w-0" aria-label={t("category")}>
-                          <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="all">{t("allCategories")}</SelectItem>
-                          {categories.map((entry) => (
-                            <SelectItem key={entry} value={entry}>
-                              {categoryLabel(entry)}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
+              <ReviewFilter
+                className="max-sm:order-last max-sm:w-full"
+                value={state}
+                onValueChange={(value) => {
+                  setState(value as ListState);
+                  setPage(0);
+                }}
+                options={[
+                  { value: "all", label: t("anyState") },
+                  {
+                    value: "connected",
+                    // The colours of the cards' rings: the filter is their legend.
+                    label: (
+                      <span className="inline-flex items-center gap-2">
+                        <StatusDot className="bg-success size-2" />
+                        {t("connected")}
+                      </span>
+                    ),
+                  },
+                  { value: "not-connected", label: t("notConnected") },
+                  { value: "archived", label: t("archive.filter") },
+                ]}
+                resourceTypes={SERVER_REVIEW_TYPES}
+                aria-label={t("connectionState")}
+                data-tour="mcp-archived"
+              />
+              {!reviewView && (
+                <ListFilters
+                  compact
+                  active={
+                    Number(kind !== "all") + Number(category !== "all") + Number(auth !== "all")
+                  }
+                >
+                  <div className="order-2 grid min-w-0 basis-full grid-cols-[repeat(auto-fit,minmax(min(100%,11rem),1fr))] gap-2">
+                    {includeBuiltIn && allowMcpServers && (
                       <Select
-                        value={auth}
+                        value={kind}
                         onValueChange={(value) => {
-                          setAuth(value as McpAuthKind | "all");
+                          if (value !== "all" && value !== "built-in" && value !== "mcp") return;
+                          setKind(value);
                           setPage(0);
                         }}
                       >
-                        <SelectTrigger className="w-full min-w-0" aria-label={t("authFilter")}>
+                        <SelectTrigger
+                          className="w-full min-w-0"
+                          aria-label={integrationText("integrationType")}
+                        >
                           <SelectValue />
                         </SelectTrigger>
                         <SelectContent>
-                          <SelectItem value="all">{t("anyAuth")}</SelectItem>
-                          {(["oauth", "token", "none"] as const).map((kind) => (
-                            <SelectItem key={kind} value={kind}>
-                              {t(MCP_AUTH_LABEL[kind])}
-                            </SelectItem>
-                          ))}
+                          <SelectItem value="all">{integrationText("allIntegrations")}</SelectItem>
+                          <SelectItem value="built-in">{integrationText("builtIn")}</SelectItem>
+                          <SelectItem value="mcp">{integrationText("mcpServers")}</SelectItem>
                         </SelectContent>
                       </Select>
-                    </>
-                  )}
-                  <Select
-                    value={state}
-                    onValueChange={(value) => {
-                      setState(value as ListState);
-                      setPage(0);
-                    }}
-                  >
-                    <SelectTrigger
-                      className="w-full min-w-0"
-                      aria-label={t("connectionState")}
-                      data-tour="mcp-archived"
+                    )}
+                    <Select value={category} onValueChange={narrow}>
+                      <SelectTrigger className="w-full min-w-0" aria-label={t("category")}>
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="all">{t("allCategories")}</SelectItem>
+                        {categories.map((entry) => (
+                          <SelectItem key={entry} value={entry}>
+                            {categoryLabel(entry)}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                    <Select
+                      value={auth}
+                      onValueChange={(value) => {
+                        setAuth(value as McpAuthKind | "all");
+                        setPage(0);
+                      }}
                     >
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="all">{t("anyState")}</SelectItem>
-                      {/* The colours of the cards' rings: the filter is their legend. */}
-                      <SelectItem value="connected">
-                        <span className="inline-flex items-center gap-2">
-                          <StatusDot className="bg-success size-2" />
-                          {t("connected")}
-                        </span>
-                      </SelectItem>
-                      <SelectItem value="not-connected">{t("notConnected")}</SelectItem>
-                      <SelectItem value="archived">{t("archive.filter")}</SelectItem>
-                      <SelectItem value="review">{t("reviewFilter")}</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
-              </ListFilters>
+                      <SelectTrigger className="w-full min-w-0" aria-label={t("authFilter")}>
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="all">{t("anyAuth")}</SelectItem>
+                        {(["oauth", "token", "none"] as const).map((kind) => (
+                          <SelectItem key={kind} value={kind}>
+                            {t(MCP_AUTH_LABEL[kind])}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                </ListFilters>
+              )}
               {canManageOrganization && allowMcpServers && (
                 // Beside Filters on a phone, as a mark: spelled out, it wrapped
                 // to a row of its own under the search.

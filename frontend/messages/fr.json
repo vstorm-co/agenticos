@@ -5200,7 +5200,6 @@
       "deleteDescription": "La connexion et ses identifiants sont définitivement supprimés. Les agents qui la lient perdent ce serveur.",
       "impactFailed": "Impossible de lire ce que l’archivage arrêterait. Fermez cette fenêtre et réessayez."
     },
-    "reviewFilter": "À examiner",
     "nothingToReview": "Rien à examiner",
     "nothingToReviewDescription": "Le rangement suggère les serveurs MCP dont aucun agent n’a appelé les outils depuis longtemps, ceux de l’organisation et les vôtres. Rien n’attend pour l’instant."
   },
@@ -6898,8 +6897,7 @@
         "all": "Tous les statuts",
         "draft": "Brouillons",
         "published": "En ligne",
-        "archived": "Archivés",
-        "review": "À examiner"
+        "archived": "Archivés"
       },
       "status": {
         "draft": "Brouillon",
@@ -8312,7 +8310,6 @@
       "archivedBadge": "Archivée",
       "viewFilterLabel": "Afficher",
       "viewFilterAll": "Toutes",
-      "viewFilterReview": "À examiner",
       "viewFilterArchived": "Archivées"
     },
     "mcp-servers": {
@@ -9092,7 +9089,6 @@
       "viewFilterAll": "Tous",
       "viewFilterArchived": "Archivés",
       "noArchivedSkills": "Aucun skill archivé",
-      "viewFilterReview": "À examiner",
       "nothingToReview": "Rien à examiner",
       "nothingToReviewDescription": "Le rangement suggère les skills qu’aucun run ne charge et les forks que personne ne lit. Rien n’attend pour l’instant."
     },

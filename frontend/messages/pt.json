@@ -5385,7 +5385,6 @@
       "deleteDescription": "A conexão e a sua credencial são removidas para sempre. Os agentes que a vinculam perdem este servidor.",
       "impactFailed": "Não foi possível ler o que o arquivamento interromperia. Feche isto e tente novamente."
     },
-    "reviewFilter": "Para revisar",
     "nothingToReview": "Nada para revisar",
     "nothingToReviewDescription": "A arrumação sugere servidores MCP cujas ferramentas nenhum agente chamou há algum tempo, da organização e os seus. Nada aguarda revisão agora."
   },
@@ -7120,8 +7119,7 @@
         "all": "Qualquer status",
         "draft": "Rascunhos",
         "published": "Ativos",
-        "archived": "Arquivados",
-        "review": "Para revisar"
+        "archived": "Arquivados"
       },
       "status": {
         "draft": "Rascunho",
@@ -8641,7 +8639,6 @@
       "archivedBadge": "Arquivada",
       "viewFilterLabel": "Mostrar",
       "viewFilterAll": "Todas",
-      "viewFilterReview": "Para revisar",
       "viewFilterArchived": "Arquivadas",
       "credentialRefused": "A credencial ··{hint} foi recusada em {date}. Corrija-a no cofre.",
       "credentialRefusedNoHint": "A credencial foi recusada em {date}. Corrija-a no cofre.",
@@ -9436,7 +9433,6 @@
       "viewFilterAll": "Todos",
       "viewFilterArchived": "Arquivados",
       "noArchivedSkills": "Nenhum skill arquivado",
-      "viewFilterReview": "Para revisar",
       "nothingToReview": "Nada para revisar",
       "nothingToReviewDescription": "A arrumação sugere skills que nenhuma execução carrega e forks que ninguém lê. Nada espera agora."
     },

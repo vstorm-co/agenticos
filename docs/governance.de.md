@@ -1,5 +1,5 @@
 ---
-source_sha: "d50284500d2b"
+source_sha: "4fa20b855950"
 ---
 
 # Governance { #governance }
@@ -3138,7 +3138,9 @@ ein Vorschlag auf der Seite Routinen erscheint, beschreibt
 zeigt **Zu prüfen** die Datenbanken mit einem Vorschlag, und die Seite jeder
 Datenbank zeigt ihre Nutzung und die vorgeschlagene Aktion. Auf der Seite
 **Skills** zeigt **Zu prüfen** die Skills und Forks mit einem Vorschlag, und die
-Seite eines Skills sagt, wann ein Run ihn zuletzt geladen hat.
+Seite eines Skills sagt, wann ein Run ihn zuletzt geladen hat. In jeder Liste
+ist **Zu prüfen** die letzte Option der Ansichtsauswahl neben der Suche und nennt,
+wie viele dort warten, gezählt wie im Banner.
 
 Auf der Seite
 **MCP-Server** zeigt **Zu prüfen** die Server der Organisation mit einem

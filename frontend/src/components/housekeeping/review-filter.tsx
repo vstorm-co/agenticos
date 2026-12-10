@@ -24,6 +24,7 @@ interface ReviewFilterProps {
   /** The types the list reviews, whose count To review shows, as the banner counts them. */
   resourceTypes: readonly HousekeepingResourceType[];
   "aria-label": string;
+  "data-tour"?: string;
   className?: string;
 }
 
@@ -39,6 +40,7 @@ export function ReviewFilter({
   options,
   resourceTypes,
   "aria-label": label,
+  "data-tour": tour,
   className,
 }: ReviewFilterProps) {
   const t = useTranslations("housekeeping.filter");
@@ -53,6 +55,7 @@ export function ReviewFilter({
         className={cn("touch:min-h-11 w-44", className)}
         aria-label={label}
         data-slot="review-filter"
+        data-tour={tour}
       >
         <SelectValue />
       </SelectTrigger>

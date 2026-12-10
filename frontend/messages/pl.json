@@ -3514,7 +3514,6 @@
       "archivedBadge": "Zarchiwizowana",
       "viewFilterLabel": "Pokaż",
       "viewFilterAll": "Wszystkie",
-      "viewFilterReview": "Do przejrzenia",
       "viewFilterArchived": "Zarchiwizowane"
     },
     "mcp-servers": {
@@ -4601,8 +4600,7 @@
         "all": "Dowolny status",
         "draft": "Robocze",
         "published": "Aktywne",
-        "archived": "Zarchiwizowane",
-        "review": "Do przejrzenia"
+        "archived": "Zarchiwizowane"
       },
       "status": {
         "archived": "Zarchiwizowany",
@@ -5174,7 +5172,6 @@
       "viewFilterAll": "Wszystkie",
       "viewFilterArchived": "Zarchiwizowane",
       "noArchivedSkills": "Brak zarchiwizowanych skilli",
-      "viewFilterReview": "Do przejrzenia",
       "nothingToReview": "Nic do przejrzenia",
       "nothingToReviewDescription": "Porządki podpowiadają skille, których żaden run nie ładuje, i forki, których nikt nie czyta. Teraz nic nie czeka."
     },
@@ -9353,7 +9350,6 @@
       "deleteDescription": "Połączenie i jego poświadczenie zostaną trwale usunięte. Agenci, którzy je wiążą, stracą ten serwer.",
       "impactFailed": "Nie udało się odczytać, co zatrzyma archiwizacja. Zamknij to okno i spróbuj ponownie."
     },
-    "reviewFilter": "Do przejrzenia",
     "nothingToReview": "Nic do przejrzenia",
     "nothingToReviewDescription": "Porządki podpowiadają serwery MCP, których narzędzi żaden agent dawno nie wywołał, organizacji i Twoje własne. Teraz nic nie czeka."
   },

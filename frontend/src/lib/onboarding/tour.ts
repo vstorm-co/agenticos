@@ -1710,7 +1710,6 @@ export const TOUR_STEPS: readonly TourStep[] = [
     permission: Perm.mcpManage,
     optional: true,
   },
-  // Inside the filters panel, so it shows only once the panel is open.
   {
     id: "mcp-archived",
     page: ROUTES.MCP_SERVERS,

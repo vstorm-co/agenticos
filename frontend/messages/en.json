@@ -5501,7 +5501,6 @@
       "deleteDescription": "The connection and its credential are removed for good. Agents that bind it lose that server.",
       "impactFailed": "Could not read what archiving would stop. Close this and try again."
     },
-    "reviewFilter": "To review",
     "nothingToReview": "Nothing to review",
     "nothingToReviewDescription": "Housekeeping suggests MCP servers whose tools no agent has called for a while, the organization's and your own. None wait for review now."
   },
@@ -7236,8 +7235,7 @@
         "all": "Any status",
         "draft": "Drafts",
         "published": "Live",
-        "archived": "Archived",
-        "review": "To review"
+        "archived": "Archived"
       },
       "status": {
         "draft": "Draft",
@@ -8757,7 +8755,6 @@
       "archivedBadge": "Archived",
       "viewFilterLabel": "Show",
       "viewFilterAll": "All",
-      "viewFilterReview": "To review",
       "viewFilterArchived": "Archived",
       "credentialRefused": "The credential ··{hint} was refused on {date}. Fix it in the Vault.",
       "credentialRefusedNoHint": "The credential was refused on {date}. Fix it in the Vault.",
@@ -9552,7 +9549,6 @@
       "viewFilterAll": "All",
       "viewFilterArchived": "Archived",
       "noArchivedSkills": "No archived skills",
-      "viewFilterReview": "To review",
       "nothingToReview": "Nothing to review",
       "nothingToReviewDescription": "Housekeeping suggests skills no run loads and forks nobody reads. None wait for review now."
     },

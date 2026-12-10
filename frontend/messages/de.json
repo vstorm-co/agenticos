@@ -5318,7 +5318,6 @@
       "deleteDescription": "Die Verbindung und ihre Zugangsdaten werden endgültig entfernt. Agents, die sie binden, verlieren diesen Server.",
       "impactFailed": "Was das Archivieren anhalten würde, ließ sich nicht lesen. Schließe dies und versuche es erneut."
     },
-    "reviewFilter": "Zu prüfen",
     "nothingToReview": "Nichts zu prüfen",
     "nothingToReviewDescription": "Aufräumen schlägt MCP-Server vor, deren Tools lange kein Agent aufgerufen hat, die der Organisation und deine eigenen. Gerade wartet nichts."
   },
@@ -7954,7 +7953,6 @@
       "archivedBadge": "Archiviert",
       "viewFilterLabel": "Anzeigen",
       "viewFilterAll": "Alle",
-      "viewFilterReview": "Zu prüfen",
       "viewFilterArchived": "Archiviert"
     },
     "mcp-servers": {
@@ -8746,7 +8744,6 @@
       "viewFilterAll": "Alle",
       "viewFilterArchived": "Archiviert",
       "noArchivedSkills": "Keine archivierten Skills",
-      "viewFilterReview": "Zu prüfen",
       "nothingToReview": "Nichts zu prüfen",
       "nothingToReviewDescription": "Aufräumen schlägt Skills vor, die kein Run lädt, und Forks, die niemand liest. Gerade wartet nichts."
     },
@@ -9381,8 +9378,7 @@
         "all": "Jeder Status",
         "draft": "Entwürfe",
         "published": "Live",
-        "archived": "Archiviert",
-        "review": "Zu prüfen"
+        "archived": "Archiviert"
       },
       "status": {
         "archived": "Archiviert",

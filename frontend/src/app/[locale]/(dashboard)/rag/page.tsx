@@ -12,6 +12,7 @@ import {
   FindingSlot,
   HousekeepingBanner,
   PlannedActionBadge,
+  ReviewFilter,
 } from "@/components/housekeeping";
 import { SearchTab } from "@/components/rag/search-tab";
 import { PageHeader } from "@/components/dashboard/page-header";
@@ -25,11 +26,6 @@ import {
   Button,
   ListCard,
   ListCardEmpty,
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
   Skeleton,
   Tabs,
   TabsContent,
@@ -215,21 +211,17 @@ export default function RAGPage() {
             controls={
               !listError && kbs.length > 0 ? (
                 <div className="flex min-w-0 flex-wrap items-center gap-2">
-                  <Select value={view} onValueChange={(next) => setView(next as View)}>
-                    <SelectTrigger
-                      size="sm"
-                      className="w-32"
-                      aria-label={t("viewFilterLabel")}
-                      data-tour="knowledge-archived"
-                    >
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="all">{t("viewFilterAll")}</SelectItem>
-                      <SelectItem value="review">{t("viewFilterReview")}</SelectItem>
-                      <SelectItem value="archived">{t("viewFilterArchived")}</SelectItem>
-                    </SelectContent>
-                  </Select>
+                  <ReviewFilter
+                    value={view}
+                    onValueChange={(next) => setView(next as View)}
+                    options={[
+                      { value: "all", label: t("viewFilterAll") },
+                      { value: "archived", label: t("viewFilterArchived") },
+                    ]}
+                    resourceTypes={KB_TYPES}
+                    aria-label={t("viewFilterLabel")}
+                    data-tour="knowledge-archived"
+                  />
                   {groups.length > 0 && <GroupFilter value={groupId} onChange={setGroupId} />}
                 </div>
               ) : undefined

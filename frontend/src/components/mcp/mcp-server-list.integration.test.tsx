@@ -1610,7 +1610,7 @@ function accountFor(entry: McpCatalogEntry, id = entry.key): OrgMcpConnectionRec
   return connection({ id, name: entry.key, catalog_key: entry.key, url: entry.url! });
 }
 
-async function filterBy(label: string, value: string) {
+async function filterBy(label: string, value: string | RegExp) {
   await userEvent.click(screen.getByLabelText(label));
   await userEvent.click(screen.getByRole("option", { name: value }));
 }
@@ -2062,7 +2062,7 @@ describe("the servers to review", () => {
 
   it("keeps the server's own card while reviewing, with its Review menu, and opens it", async () => {
     await mount({ org: [connection()] });
-    await filterBy("Connection state", "To review");
+    await filterBy("Connection state", /^To review/);
 
     const card = await screen.findByRole("group", { name: "GitHub" });
     await userEvent.click(within(card).getByRole("button", { name: "Review" }));
@@ -2088,7 +2088,7 @@ describe("the servers to review", () => {
         }),
       ],
     });
-    await filterBy("Connection state", "To review");
+    await filterBy("Connection state", /^To review/);
 
     const card = await screen.findByRole("group", { name: "internal-tools" });
     expect(within(card).getByText("Not called in 61 days")).toBeVisible();
@@ -2106,7 +2106,7 @@ describe("the servers to review", () => {
     );
     reviewFindings = [{ ...unused, resource_id: "c119", resource_name: "tools-119" }];
     await mount({ org: [connection(), ...customs] });
-    await filterBy("Connection state", "To review");
+    await filterBy("Connection state", /^To review/);
 
     const card = await screen.findByRole("group", { name: "tools-119" });
     expect(within(card).getByText("Not called in 61 days")).toBeVisible();
@@ -2129,7 +2129,7 @@ describe("the servers to review", () => {
       },
     ];
     await mount({ org: [connection()] });
-    await filterBy("Connection state", "To review");
+    await filterBy("Connection state", /^To review/);
 
     const row = (await screen.findByText("old-github")).closest("li") as HTMLElement;
     expect(within(row).getByText("Archived 200 days")).toBeVisible();
@@ -2140,7 +2140,7 @@ describe("the servers to review", () => {
   it("says when nothing waits for review", async () => {
     reviewFindings = [];
     await mount({ org: [connection()] });
-    await filterBy("Connection state", "To review");
+    await filterBy("Connection state", /^To review/);
 
     expect(await screen.findByText("Nothing to review")).toBeVisible();
   });
@@ -2149,7 +2149,7 @@ describe("the servers to review", () => {
     await mount({ org: [connection()] });
     await filterBy("Sign-in", "OAuth");
 
-    await filterBy("Connection state", "To review");
+    await filterBy("Connection state", /^To review/);
 
     expect(await screen.findByText("Not called in 61 days")).toBeVisible();
     expect(screen.queryByLabelText("Category")).toBeNull();
@@ -2207,6 +2207,6 @@ describe("the servers to review", () => {
     ).toBeVisible();
     expect(screen.getByText(/1 integration to review since/)).toBeVisible();
     await userEvent.click(screen.getByLabelText("Connection state"));
-    expect(screen.getByRole("option", { name: "To review" })).toBeVisible();
+    expect(screen.getByRole("option", { name: "To review (1)" })).toBeVisible();
   });
 });

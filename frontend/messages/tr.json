@@ -3252,7 +3252,6 @@
       "archivedBadge": "Arşivlendi",
       "viewFilterLabel": "Göster",
       "viewFilterAll": "Tümü",
-      "viewFilterReview": "İncelenecekler",
       "viewFilterArchived": "Arşivlenenler"
     },
     "orgs": {
@@ -4264,7 +4263,6 @@
       "viewFilterAll": "Tümü",
       "viewFilterArchived": "Arşivlenenler",
       "noArchivedSkills": "Arşivlenmiş skill yok",
-      "viewFilterReview": "İncelenecek",
       "nothingToReview": "İncelenecek bir şey yok",
       "nothingToReviewDescription": "Temizlik, hiçbir run'ın yüklemediği skill'leri ve kimsenin okumadığı fork'ları önerir. Şu an bekleyen yok."
     },
@@ -4486,8 +4484,7 @@
         "all": "Tüm durumlar",
         "draft": "Taslaklar",
         "published": "Yayında",
-        "archived": "Arşivlendi",
-        "review": "İncelenecek"
+        "archived": "Arşivlendi"
       },
       "status": {
         "draft": "Taslak",
@@ -5586,7 +5583,6 @@
       "deleteDescription": "Bağlantı ve kimlik bilgisi kalıcı olarak kaldırılır. Onu bağlayan agent'lar bu sunucuyu kaybeder.",
       "impactFailed": "Arşivlemenin neyi durduracağı okunamadı. Bunu kapatıp yeniden deneyin."
     },
-    "reviewFilter": "İncelenecek",
     "nothingToReview": "İncelenecek bir şey yok",
     "nothingToReviewDescription": "Temizlik, araçlarını bir süredir hiçbir agent'ın çağırmadığı MCP sunucularını önerir; kuruluşunkileri ve sizinkileri. Şu anda bekleyen yok."
   },

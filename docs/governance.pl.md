@@ -1,5 +1,5 @@
 ---
-source_sha: "d50284500d2b"
+source_sha: "4fa20b855950"
 ---
 
 # Governance { #governance }
@@ -2938,7 +2938,9 @@ wygląda na stronie Rutyny, opisuje
 **Do przejrzenia** pokazuje bazy z podpowiedzią, a strona każdej bazy pokazuje
 jej użycie i podpowiadane działanie. Na stronie **Skille** filtr **Do
 przejrzenia** pokazuje skille i forki z podpowiedzią, a strona skilla mówi,
-kiedy run ostatnio go wczytał.
+kiedy run ostatnio go wczytał. Na każdej liście **Do przejrzenia** jest ostatnią
+opcją listy widoków obok wyszukiwania i podaje, ile pozycji czeka, liczonych tak
+samo jak na banerze.
 
 Na stronie **Serwery MCP** filtr **Do
 przejrzenia** pokazuje serwery organizacji z podpowiedzią temu, kto nimi
