@@ -25,13 +25,6 @@ Two things are versioned separately from this file and worth knowing about:
   `.dmg` around it was only signed, so Gatekeeper rejected the download itself as
   "Unnotarized Developer ID". Releases now notarize and staple each disk image before
   publishing it.
-### Changed
-
-- **A channel's live status speaks the sender's language.** While the agent works, the
-  message it is writing says what it is doing - "Searching the web…", "Preparing the
-  answer…", a browse that needs a person, the elapsed time, Slack's "is thinking…",
-  Discord's "On it." - in the linked member's console language, as the rating card and
-  the commands already do. French is translated; other languages fall back to English.
 
 ## [1.119.0] - 2026-12-10
 
