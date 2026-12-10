@@ -31034,7 +31034,8 @@
     },
     "filter": {
       "toReview": "Cần xem lại",
-      "toReviewCount": "Cần xem lại ({count})"
+      "toReviewCount": "Cần xem lại ({count})",
+      "hidden": "Bạn đã ẩn"
     },
     "kept": {
       "label": "{until, select, never {Giữ lại} other {Giữ lại đến {until}}}{who, select, you { bởi bạn} nobody {} other { bởi {name}}}",
@@ -31043,7 +31044,12 @@
     },
     "undo": "Hoàn tác",
     "removedFromDraft": "Đã gỡ khỏi bản nháp. Hãy xuất bản agent để các run ngừng dùng mục này.",
-    "openAgent": "Mở agent"
+    "openAgent": "Mở agent",
+    "hidden": {
+      "until": "Ẩn đến {date}",
+      "remindNow": "Nhắc tôi ngay",
+      "empty": "Bạn chưa ẩn mục nào"
+    }
   },
   "accountActivity": {
     "title": "Hoạt động bảo mật gần đây",

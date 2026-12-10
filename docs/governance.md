@@ -2933,6 +2933,11 @@ and digest, and the suggestions the Architect lists for them. Its Usage card
 tells them they chose this, with **Undo** to be reminded again. Nobody else's
 view changes, and deleting their account removes the choice.
 
+**Hidden by you**, the last view in a list's review control, gathers what that
+person hid there: each snoozed suggestion with the day it returns and **Remind me
+now**, and each resource they chose **Never** for, with **Undo**. It covers the
+types that have no Usage card, such as API keys and secrets.
+
 Changing a threshold records `housekeeping.settings_updated` with the names of
 the types that changed. The routes are under `/api/v1/housekeeping`.
 

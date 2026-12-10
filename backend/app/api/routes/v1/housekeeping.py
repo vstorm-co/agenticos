@@ -19,6 +19,7 @@ from app.schemas.housekeeping import (
     HousekeepingKeepCreate,
     HousekeepingKeepList,
     HousekeepingKeepRead,
+    HousekeepingMuteList,
     HousekeepingPlannedActionList,
     HousekeepingResourceType,
     HousekeepingSettingsRead,
@@ -155,6 +156,15 @@ async def mute_housekeeping_resource(
 ) -> None:
     """Never remind the caller about a resource again, whatever flags it; others still see it."""
     await service.mute(ctx, resource_type, resource_id)
+
+
+@router.get("/mutes", response_model=HousekeepingMuteList)
+async def list_housekeeping_mutes(
+    service: HousekeepingSvc, ctx: Auth, resource_type: HousekeepingResourceType = Query(...)
+) -> Any:
+    """The caller's own Never choices on one type's resources, so a list can show what they
+    hid and undo it."""
+    return await service.mutes(ctx, resource_type=resource_type)
 
 
 @router.delete(

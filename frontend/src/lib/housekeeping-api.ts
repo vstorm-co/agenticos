@@ -333,6 +333,24 @@ export async function muteResource(
   await apiClient.put(`/housekeeping/resources/${resourceType}/${resourceId}/mute`);
 }
 
+/** A resource the caller chose never to be reminded about. */
+export interface HousekeepingMute {
+  resource_type: HousekeepingResourceType;
+  resource_id: string;
+  resource_name: string;
+  muted_at: string;
+}
+
+/** The caller's own Never choices on one type of resource, the latest first. */
+export async function listMutes(
+  resourceType: HousekeepingResourceType,
+): Promise<HousekeepingMute[]> {
+  const page = await apiClient.get<{ items: HousekeepingMute[] }>("/housekeeping/mutes", {
+    params: { resource_type: resourceType },
+  });
+  return page.items;
+}
+
 export async function unmuteResource(
   resourceType: HousekeepingResourceType,
   resourceId: string,

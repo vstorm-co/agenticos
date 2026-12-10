@@ -23,6 +23,7 @@ from app.schemas.housekeeping import (
     HousekeepingFindingList,
     HousekeepingKeepList,
     HousekeepingKeepRead,
+    HousekeepingMuteList,
     HousekeepingPlannedActionList,
     HousekeepingPlannedActionRead,
     HousekeepingSnoozeRead,
@@ -330,6 +331,20 @@ async def test_a_resource_is_muted_for_the_caller_and_unmuted() -> None:
     assert unmuted.await_args is not None
     assert unmuted.await_args.args[1:] == ("routine", resource_id)
     assert unknown.status_code == 422
+
+
+async def test_a_caller_lists_their_own_never_choices_by_type() -> None:
+    listed = AsyncMock(return_value=HousekeepingMuteList(items=[]))
+    with patch(f"{SERVICE}.mutes", new=listed):
+        async with _client(OrgRoleName.VIEWER) as client:
+            response = await client.get(f"{BASE}/mutes", params={"resource_type": "skill"})
+            missing = await client.get(f"{BASE}/mutes")
+
+    assert response.status_code == 200
+    assert response.json() == {"items": []}
+    assert listed.await_args is not None
+    assert listed.await_args.kwargs == {"resource_type": "skill"}
+    assert missing.status_code == 422
 
 
 async def test_usage_of_a_resource_the_caller_cannot_reach_is_a_404() -> None:

@@ -1,5 +1,5 @@
 ---
-source_sha: "167d124ed141"
+source_sha: "981f50d54085"
 ---
 
 # Governance { #governance }
@@ -3311,6 +3311,12 @@ Bannern, den Zählern, dem Wochentrend und dem Digest sowie aus den Vorschlägen
 die der Architect ihr auflistet. Die Karte Nutzung der Ressource sagt ihr, dass
 sie das gewählt hat, mit **Rückgängig**, um wieder erinnert zu werden. Für alle
 anderen ändert sich nichts, und das Löschen ihres Kontos entfernt die Wahl.
+
+**Von dir ausgeblendet**, die letzte Ansicht im Prüfungsfilter einer Liste,
+sammelt, was diese Person dort ausgeblendet hat: jeden zurückgestellten Vorschlag
+mit dem Tag seiner Rückkehr und **Jetzt erinnern**, und jede Ressource, für die
+sie **Nie** gewählt hat, mit **Rückgängig**. Sie deckt auch die Arten ohne Karte
+Nutzung ab, etwa API-Schlüssel und Secrets.
 
 Eine geänderte Schwelle zeichnet `housekeeping.settings_updated` mit den Namen
 der geänderten Arten auf. Die Routen liegen unter `/api/v1/housekeeping`.

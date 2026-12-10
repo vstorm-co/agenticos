@@ -50,6 +50,8 @@ from app.schemas.housekeeping import (
     HousekeepingKeepCreate,
     HousekeepingKeepList,
     HousekeepingKeepRead,
+    HousekeepingMuteList,
+    HousekeepingMuteRead,
     HousekeepingPlanned,
     HousekeepingPlannedActionList,
     HousekeepingPlannedActionRead,
@@ -917,6 +919,38 @@ class HousekeepingService:
             organization_id=ctx.organization_id,
             resource_type=resource_type,
             resource_id=resource_id,
+        )
+
+    async def mutes(self, ctx: AuthContext, *, resource_type: str) -> HousekeepingMuteList:
+        """The resources of one type the caller chose never to be reminded about, that still
+        exist and that they may still act on, the latest first."""
+        if ctx.user_id is None:
+            return HousekeepingMuteList(items=[])
+        mutes = await housekeeping_repo.mutes_of_type(
+            self.db,
+            user_id=ctx.user_id,
+            organization_id=ctx.organization_id,
+            resource_type=resource_type,
+        )
+        ids = [mute.resource_id for mute in mutes]
+        allowed = await actionable_ids(self.db, ctx, resource_type, ids)
+        names = {
+            row.id: housekeeping_repo.resource_name(row)
+            for row in await housekeeping_repo.resources(
+                self.db, organization_id=ctx.organization_id, resource_type=resource_type, ids=ids
+            )
+        }
+        return HousekeepingMuteList(
+            items=[
+                HousekeepingMuteRead(
+                    resource_type=mute.resource_type,
+                    resource_id=mute.resource_id,
+                    resource_name=names[mute.resource_id],
+                    muted_at=mute.created_at,
+                )
+                for mute in mutes
+                if mute.resource_id in allowed and mute.resource_id in names
+            ]
         )
 
     async def unmute(self, ctx: AuthContext, resource_type: str, resource_id: UUID) -> None:

@@ -197,6 +197,8 @@ export const qk = {
     weekly: (orgId: string | null) => ["housekeeping", orgId, "weekly"] as const,
     keeps: (orgId: string | null, resourceType: string) =>
       ["housekeeping", orgId, "keeps", resourceType] as const,
+    mutes: (orgId: string | null, resourceType: string) =>
+      ["housekeeping", orgId, "mutes", resourceType] as const,
     planned: (orgId: string | null, resourceType: string) =>
       ["housekeeping", orgId, "planned", resourceType] as const,
     usage: (orgId: string | null, resourceType: string, resourceId: string) =>

@@ -2,6 +2,7 @@ export { FindingActions, type FindingAction } from "./finding-actions";
 export { FindingBadge, FindingDetail, FindingSlot } from "./finding-badge";
 export { HousekeepingBanner } from "./housekeeping-banner";
 export { HousekeepingHint } from "./housekeeping-hint";
+export { HIDDEN, HiddenByYou } from "./hidden-by-you";
 export { KeptBadge } from "./kept-badge";
 export { HousekeepingNotice, HousekeepingNoticeRow, ReviewButton } from "./housekeeping-notice";
 export { REVIEW, ReviewFilter, type ReviewFilterOption } from "./review-filter";

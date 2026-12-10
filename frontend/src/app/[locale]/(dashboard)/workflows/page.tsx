@@ -13,7 +13,7 @@ import { WorkflowIcon as Workflow } from "@/components/icons/product-icons";
 import { useTranslations } from "next-intl";
 
 import { PageHeader } from "@/components/dashboard/page-header";
-import { HousekeepingBanner, ReviewFilter } from "@/components/housekeeping";
+import { HIDDEN, HiddenByYou, HousekeepingBanner, ReviewFilter } from "@/components/housekeeping";
 import {
   Button,
   ListCard,
@@ -47,7 +47,7 @@ import { Perm } from "@/types/permissions";
 import type { WorkflowRead, WorkflowStatus } from "@/lib/workflows/types";
 
 /** A status, or what housekeeping suggests reviewing - the one kept in the URL as `?show=review`. */
-type Filter = "all" | WorkflowStatus | "review";
+type Filter = "all" | WorkflowStatus | "review" | "hidden";
 type Sort = "edited" | "name" | "created";
 
 const STATES: readonly WorkflowStatus[] = ["draft", "published", "archived"];
@@ -108,7 +108,8 @@ export default function WorkflowsPage() {
   const [queryParam, setQueryParam] = useUrlState("q");
   const [shown, setShown] = useUrlState("show");
   const reviewing = shown === "review";
-  const filter: Filter = reviewing ? "review" : parseFilter(filterParam);
+  const hiding = shown === HIDDEN;
+  const filter: Filter = reviewing || hiding ? shown : parseFilter(filterParam);
   const sort = parseSort(sortParam);
   const [createOpen, setCreateOpen] = useState(false);
   const [templatesOpen, setTemplatesOpen] = useState(false);
@@ -159,8 +160,8 @@ export default function WorkflowsPage() {
     projectId !== null || filter !== "all" || tagParam !== null || (queryParam ?? "") !== "";
 
   const onFilter = (value: Filter) => {
-    setShown(value === "review" ? "review" : null);
-    if (value !== "review") setFilterParam(value === "all" ? null : value);
+    setShown(value === "review" || value === HIDDEN ? value : null);
+    if (value !== "review" && value !== HIDDEN) setFilterParam(value === "all" ? null : value);
     list.setPage(0);
   };
   const nothingToReview =
@@ -217,6 +218,7 @@ export default function WorkflowsPage() {
           })),
         ]}
         resourceTypes={WORKFLOW_TYPES}
+        hidden
         aria-label={t("filterByStatus")}
       />
       <ListFilters
@@ -334,7 +336,7 @@ export default function WorkflowsPage() {
         layout="grid"
         title={t("catalog")}
         counted={
-          loading
+          loading || hiding
             ? null
             : list.matched === list.total
               ? t("shownCount", { count: list.total })
@@ -342,7 +344,9 @@ export default function WorkflowsPage() {
         }
         controls={<div className="flex min-w-0 flex-wrap items-center gap-2">{statusControls}</div>}
       >
-        {loading || (reviewing && suggestions.isLoading) ? (
+        {hiding ? (
+          <HiddenByYou resourceTypes={WORKFLOW_TYPES} />
+        ) : loading || (reviewing && suggestions.isLoading) ? (
           <CatalogLoading kind="resource" />
         ) : (error && workflows.length === 0) || (reviewing && suggestions.error) ? (
           <ListCardEmpty

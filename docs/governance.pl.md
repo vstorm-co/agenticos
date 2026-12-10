@@ -1,5 +1,5 @@
 ---
-source_sha: "167d124ed141"
+source_sha: "981f50d54085"
 ---
 
 # Governance { #governance }
@@ -3093,6 +3093,12 @@ tygodniowego trendu i podsumowania oraz z podpowiedzi, które Architect jej
 wymienia. Karta Użycie zasobu mówi, że to wybrała, z przyciskiem **Cofnij**,
 który przywraca przypomnienia. Nikomu innemu widok się nie zmienia, a usunięcie
 jej konta usuwa ten wybór.
+
+**Ukryte przez Ciebie**, ostatni widok w kontrolce przeglądu listy, zbiera to,
+co ta osoba tam ukryła: każdą odłożoną podpowiedź z dniem jej powrotu i
+przyciskiem **Przypomnij teraz** oraz każdy zasób, dla którego wybrała **Nigdy**,
+z przyciskiem **Cofnij**. Obejmuje też rodzaje bez karty Użycie, takie jak klucze
+API i sekrety.
 
 Zmiana progu zapisuje `housekeeping.settings_updated` z nazwami zmienionych
 rodzajów. Trasy są pod `/api/v1/housekeeping`.

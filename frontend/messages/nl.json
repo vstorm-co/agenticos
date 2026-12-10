@@ -30918,7 +30918,8 @@
     },
     "filter": {
       "toReview": "Te bekijken",
-      "toReviewCount": "Te bekijken ({count})"
+      "toReviewCount": "Te bekijken ({count})",
+      "hidden": "Door jou verborgen"
     },
     "kept": {
       "label": "{until, select, never {Behouden} other {Behouden tot {until}}}{who, select, you { door jou} nobody {} other { door {name}}}",
@@ -30927,7 +30928,12 @@
     },
     "undo": "Ongedaan maken",
     "removedFromDraft": "Uit het concept gehaald. Publiceer de agent zodat zijn runs het niet meer gebruiken.",
-    "openAgent": "Agent openen"
+    "openAgent": "Agent openen",
+    "hidden": {
+      "until": "Verborgen tot {date}",
+      "remindNow": "Herinner me nu",
+      "empty": "Niets door jou verborgen"
+    }
   },
   "accountActivity": {
     "title": "Recente beveiligingsactiviteit",

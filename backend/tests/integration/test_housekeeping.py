@@ -845,6 +845,26 @@ class TestMutes:
             await service.mute(viewer, "agent", agent.id)
         assert await db.scalar(select(HousekeepingMute)) is None
 
+    async def test_a_person_lists_their_own_never_choices_on_resources_that_remain(
+        self, db: AsyncSession, tenant: Tenant
+    ) -> None:
+        admin = await tenant.person("admin")
+        kept = await tenant.agent(status=AgentStatus.ARCHIVED, archived_days=181)
+        gone = await tenant.agent(status=AgentStatus.ARCHIVED, archived_days=181)
+        service = HousekeepingService(db)
+        await service.mute(tenant.owner, "agent", kept.id)
+        await service.mute(tenant.owner, "agent", gone.id)
+        await service.mute(admin, "agent", gone.id)
+        await db.delete(gone)
+        await db.flush()
+
+        [muted] = (await service.mutes(tenant.owner, resource_type="agent")).items
+        assert (muted.resource_id, muted.resource_name) == (kept.id, kept.name)
+        assert (await service.mutes(admin, resource_type="agent")).items == []
+        assert (await service.mutes(tenant.owner, resource_type="skill")).items == []
+        keyed = AuthContext(user_id=None, organization_id=tenant.org.id, role="owner")
+        assert (await service.mutes(keyed, resource_type="agent")).items == []
+
     async def test_a_persons_mutes_go_with_their_account(
         self, db: AsyncSession, tenant: Tenant
     ) -> None:

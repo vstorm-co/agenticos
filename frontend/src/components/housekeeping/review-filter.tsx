@@ -7,6 +7,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { useHousekeepingSummary } from "@/hooks/use-housekeeping-findings";
 import type { HousekeepingResourceType } from "@/lib/housekeeping-api";
 import { cn } from "@/lib/utils";
+import { HIDDEN } from "./hidden-by-you";
 
 /** The value every list's To review view takes, in its URL and in this control. */
 export const REVIEW = "review";
@@ -24,6 +25,8 @@ interface ReviewFilterProps {
   /** The types the list reviews, whose count To review shows, as the banner counts them. */
   resourceTypes: readonly HousekeepingResourceType[];
   "aria-label": string;
+  /** Offers Hidden by you after To review, for a list that renders `HiddenByYou` on it. */
+  hidden?: boolean;
   "data-tour"?: string;
   className?: string;
 }
@@ -40,6 +43,7 @@ export function ReviewFilter({
   options,
   resourceTypes,
   "aria-label": label,
+  hidden = false,
   "data-tour": tour,
   className,
 }: ReviewFilterProps) {
@@ -68,6 +72,7 @@ export function ReviewFilter({
         <SelectItem value={REVIEW}>
           {count > 0 ? t("toReviewCount", { count }) : t("toReview")}
         </SelectItem>
+        {hidden && <SelectItem value={HIDDEN}>{t("hidden")}</SelectItem>}
       </SelectContent>
     </Select>
   );

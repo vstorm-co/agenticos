@@ -36,6 +36,8 @@ import { serverKeyOf, useMcpFindingActions } from "@/components/mcp/mcp-review";
 import {
   FindingActions,
   FindingSlot,
+  HIDDEN,
+  HiddenByYou,
   HousekeepingBanner,
   ReviewFilter,
 } from "@/components/housekeeping";
@@ -118,7 +120,7 @@ const SERVER_PARAM = "server";
 /** Which servers the list shows, in the URL like the other pages' To review filters. */
 const SHOW_PARAM = "show";
 const NO_TYPES = [] as const;
-type ListState = McpServerStateFilter | "archived" | "review";
+type ListState = McpServerStateFilter | "archived" | "review" | "hidden";
 const SERVER_REVIEW_TYPES = ["mcp_connection"] as const;
 const LIST_STATES: readonly ListState[] = [
   "all",
@@ -126,6 +128,7 @@ const LIST_STATES: readonly ListState[] = [
   "not-connected",
   "archived",
   "review",
+  HIDDEN,
 ];
 
 function bookmarkedState(persisted: boolean): ListState {
@@ -257,6 +260,7 @@ export function McpServerList({
   };
   const archivedView = state === "archived";
   const reviewView = state === "review";
+  const hiddenView = state === HIDDEN;
   // A server housekeeping suggests reviewing says why on its card, as on every other tab.
   const suggestions = useHousekeepingFindings(
     allowMcpServers && !onboarding ? SERVER_REVIEW_TYPES : NO_TYPES,
@@ -270,7 +274,7 @@ export function McpServerList({
   const findingActions = useMcpFindingActions();
   // A suggestion is about a connection, so the review pages through connected servers
   // only and keeps the cards a suggestion names.
-  const catalogState = archivedView ? "all" : reviewView ? "connected" : state;
+  const catalogState = archivedView || hiddenView ? "all" : reviewView ? "connected" : state;
   // What a server asks for, asked of the server like the category: the mirror's
   // rows say it only where the catalog check found it out (#2103).
   const [auth, setAuth] = useState<McpAuthKind | "all">("all");
@@ -286,7 +290,7 @@ export function McpServerList({
   const showBuiltIn = includeBuiltIn && kind !== "mcp";
   const catalogReady = allowMcpServers && (!includeBuiltIn || !accountsLoading);
   const builtIn = useBuiltInCatalog({
-    enabled: showBuiltIn && !archivedView && !reviewView,
+    enabled: showBuiltIn && !archivedView && !reviewView && !hiddenView,
     query,
     category,
     auth,
@@ -301,7 +305,7 @@ export function McpServerList({
     category === "all" ? "" : category,
     auth === "all" ? "" : auth,
     page,
-    showMcp && !featured && !loadingBuiltIn && !archivedView && !reviewView,
+    showMcp && !featured && !loadingBuiltIn && !archivedView && !reviewView && !hiddenView,
     catalogState,
     {
       skip: Math.max(0, page * MCP_PAGE_SIZE - builtIn.entries.length),
@@ -901,10 +905,11 @@ export function McpServerList({
                   { value: "archived", label: t("archive.filter") },
                 ]}
                 resourceTypes={SERVER_REVIEW_TYPES}
+                hidden
                 aria-label={t("connectionState")}
                 data-tour="mcp-archived"
               />
-              {!reviewView && (
+              {!reviewView && !hiddenView && (
                 <ListFilters
                   compact
                   active={
@@ -985,7 +990,9 @@ export function McpServerList({
                 </Button>
               )}
               <div className="text-muted-foreground order-1 basis-full text-xs tabular-nums sm:order-none sm:ml-auto sm:basis-auto">
-                {archivedView || reviewView ? null : loading || loadError || loadingBuiltIn ? (
+                {archivedView || reviewView || hiddenView ? null : loading ||
+                  loadError ||
+                  loadingBuiltIn ? (
                   <Skeleton className="h-4 w-24" />
                 ) : includeBuiltIn ? (
                   integrationText("integrationCount", { count: total })
@@ -998,7 +1005,9 @@ export function McpServerList({
         }
         contentClassName="space-y-4 p-0 pt-2"
       >
-        {archivedView ? (
+        {hiddenView ? (
+          <HiddenByYou resourceTypes={SERVER_REVIEW_TYPES} />
+        ) : archivedView ? (
           <ArchivedMcpConnections canManageOrganization={canManageOrganization} />
         ) : reviewView && suggestions.error ? (
           <ErrorState

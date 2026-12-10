@@ -30918,7 +30918,8 @@
     },
     "filter": {
       "toReview": "Para revisar",
-      "toReviewCount": "Para revisar ({count})"
+      "toReviewCount": "Para revisar ({count})",
+      "hidden": "Ocultados por você"
     },
     "kept": {
       "label": "{until, select, never {Mantido} other {Mantido até {until}}}{who, select, you { por você} nobody {} other { por {name}}}",
@@ -30927,7 +30928,12 @@
     },
     "undo": "Desfazer",
     "removedFromDraft": "Removido do rascunho. Publique o agente para que os runs deixem de o usar.",
-    "openAgent": "Abrir agente"
+    "openAgent": "Abrir agente",
+    "hidden": {
+      "until": "Oculto até {date}",
+      "remindNow": "Lembrar agora",
+      "empty": "Nada ocultado por você"
+    }
   },
   "accountActivity": {
     "title": "Atividade de segurança recente",

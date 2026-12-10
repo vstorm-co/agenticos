@@ -1,5 +1,5 @@
 ---
-source_sha: "167d124ed141"
+source_sha: "981f50d54085"
 ---
 
 # Governance { #governance }
@@ -3126,6 +3126,12 @@ banners, sus recuentos, su tendencia semanal y su resumen, y de las sugerencias
 que el Architect le enumera. La tarjeta Usage del recurso le dice que lo eligió,
 con **Undo** para volver a recibir recordatorios. La vista de nadie más cambia,
 y eliminar su cuenta elimina la elección.
+
+**Hidden by you**, la última vista del control de revisión de una lista, reúne
+lo que esa persona ocultó allí: cada sugerencia pospuesta con el día en que
+vuelve y **Remind me now**, y cada recurso para el que eligió **Never**, con
+**Undo**. También cubre los tipos sin tarjeta Usage, como las claves de API y
+los secretos.
 
 Cambiar un umbral anota `housekeeping.settings_updated` con los nombres de los
 tipos que cambiaron. Las rutas están bajo `/api/v1/housekeeping`.

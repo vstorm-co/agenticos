@@ -17,7 +17,7 @@ import { ArrangeMenu, parseArrangement } from "@/components/skills/arrange-menu"
 import { SkillGrid } from "@/components/skills/skill-grid";
 import { SkillSections } from "@/components/skills/skill-sections";
 import { SkillsReview, useSkillsReview } from "@/components/skills/skills-review";
-import { HousekeepingBanner, ReviewFilter } from "@/components/housekeeping";
+import { HIDDEN, HiddenByYou, HousekeepingBanner, ReviewFilter } from "@/components/housekeeping";
 import { categoryLabel } from "@/components/skills/category-input";
 import { CatalogLoading } from "@/components/states/catalog-loading";
 import { EmptyState, ErrorState } from "@/components/states";
@@ -106,12 +106,13 @@ export default function SkillsPage() {
   const viewParam = showParam ?? legacyView;
   const showArchived = viewParam === "archived";
   const reviewing = viewParam === "review";
+  const hiding = viewParam === HIDDEN;
   const review = useSkillsReview(search, reviewing);
   const arrange = parseArrangement(arrangeParam);
-  const arranged = arrange !== "none" && !showArchived && !reviewing;
+  const arranged = arrange !== "none" && !showArchived && !reviewing && !hiding;
   // Suggestions carry no group or category, so the review takes neither filter.
   const showView = (next: string | null) => {
-    if (next === "review") {
+    if (next === "review" || next === HIDDEN) {
       setGroupId(null);
       setSelectedCategories([]);
     }
@@ -224,13 +225,14 @@ export default function SkillsPage() {
       />
       <ReviewFilter
         className="max-md:order-last max-md:w-full"
-        value={reviewing ? "review" : showArchived ? "archived" : "all"}
+        value={reviewing || hiding ? viewParam : showArchived ? "archived" : "all"}
         onValueChange={(next) => showView(next === "all" ? null : next)}
         options={[
           { value: "all", label: t("viewFilterAll") },
           { value: "archived", label: t("viewFilterArchived") },
         ]}
         resourceTypes={SKILL_REVIEW_TYPES}
+        hidden
         aria-label={t("viewFilterLabel")}
         data-tour="skills-archived"
       />
@@ -238,7 +240,7 @@ export default function SkillsPage() {
         compact
         mobilePopover
         active={
-          reviewing
+          reviewing || hiding
             ? 0
             : selectedCategories.length + Number(groupId !== null) + Number(sort !== "name")
         }
@@ -377,18 +379,22 @@ export default function SkillsPage() {
         // The count is a claim about the organization, and a failed request has
         // made none - so an error draws the skeleton, not "0 skills".
         counted={
-          reviewing
-            ? review.reading || review.error
-              ? null
-              : t("skillCount", { count: review.cards.length })
-            : isBusy || error
-              ? null
-              : t("skillCount", { count: total })
+          hiding
+            ? null
+            : reviewing
+              ? review.reading || review.error
+                ? null
+                : t("skillCount", { count: review.cards.length })
+              : isBusy || error
+                ? null
+                : t("skillCount", { count: total })
         }
         controls={controls}
       >
         <div className="space-y-4">
-          {reviewing ? (
+          {hiding ? (
+            <HiddenByYou resourceTypes={SKILL_REVIEW_TYPES} />
+          ) : reviewing ? (
             <SkillsReview review={review} search={search} onOpen={skillView.open} />
           ) : isBusy ? (
             <CatalogLoading kind="document" />

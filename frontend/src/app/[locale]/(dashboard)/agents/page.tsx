@@ -23,7 +23,12 @@ import { AgentTemplateDialog } from "@/components/agents/agent-template-dialog";
 import { CreateAgentDialog } from "@/components/agents/create-agent-dialog";
 import { ArchiveAgentDialog } from "@/components/agents/archive-agent-dialog";
 import { DeleteAgentDialog } from "@/components/agents/delete-agent-dialog";
-import { HousekeepingBanner, type FindingAction } from "@/components/housekeeping";
+import {
+  HIDDEN,
+  HiddenByYou,
+  HousekeepingBanner,
+  type FindingAction,
+} from "@/components/housekeeping";
 import { LabelFilter } from "@/components/agents/label-filter";
 import { ListFilters } from "@/components/ui/list-filters";
 import { ErrorState } from "@/components/states";
@@ -58,9 +63,9 @@ import { toast } from "sonner";
 import { MAX_AGENT_CATEGORIES, MAX_AGENT_TAGS } from "@/lib/agent-labels";
 
 /** A status, or what housekeeping suggests reviewing - the one kept in the URL, `?show=review`. */
-type Filter = "all" | AgentStatus | "review";
+type Filter = "all" | AgentStatus | "review" | "hidden";
 
-const FILTERS: Filter[] = ["all", "published", "draft", "archived", "review"];
+const FILTERS: Filter[] = ["all", "published", "draft", "archived", "review", HIDDEN];
 const AGENT_TYPES = ["agent"] as const;
 
 /** The shared list-card, with this page's count line - honest about a filter
@@ -99,16 +104,17 @@ export default function AgentsPage() {
   const tStatus = useTranslations("agents");
   const tAdmin = useTranslations("admin");
   const t = useTranslations("pages.agents");
+  const tFilter = useTranslations("housekeeping.filter");
   const tc = useTranslations("common");
   const tErrors = useTranslations("errors");
   const router = useRouter();
   const [projectId, setProjectId] = useUrlState("project");
   const [status, setStatus] = useState<Filter>("all");
   const [shown, setShown] = useUrlState("show");
-  const filter: Filter = shown === "review" ? "review" : status;
+  const filter: Filter = shown === "review" || shown === HIDDEN ? shown : status;
   const setFilter = (next: Filter) => {
-    setShown(next === "review" ? "review" : null);
-    if (next !== "review") setStatus(next);
+    setShown(next === "review" || next === HIDDEN ? next : null);
+    if (next !== "review" && next !== HIDDEN) setStatus(next);
   };
   const reviewing = filter === "review";
   const [query, setQuery] = useState("");
@@ -289,6 +295,8 @@ export default function AgentsPage() {
                   tAdmin("all")
                 ) : entry === "review" ? (
                   t("filterToReview")
+                ) : entry === HIDDEN ? (
+                  tFilter("hidden")
                 ) : (
                   // The colours the cards' avatar rings use: the filter is their legend.
                   <span className="inline-flex items-center gap-2">
@@ -418,7 +426,11 @@ export default function AgentsPage() {
           list loads rather than being replaced by a placeholder of themselves.
           The panel below is equally static - loading, empty and populated all
           render inside the same frame. */}
-      {isLoading || (reviewing && suggestions.isLoading) ? (
+      {filter === HIDDEN ? (
+        <AgentsCard visible={null} total={total} controls={galleryControls}>
+          <HiddenByYou resourceTypes={AGENT_TYPES} />
+        </AgentsCard>
+      ) : isLoading || (reviewing && suggestions.isLoading) ? (
         <AgentsCard visible={null} total={0} controls={galleryControls}>
           <CatalogLoading kind="agent" />
         </AgentsCard>

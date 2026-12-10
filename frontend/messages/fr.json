@@ -29141,7 +29141,8 @@
     },
     "filter": {
       "toReview": "À examiner",
-      "toReviewCount": "À examiner ({count})"
+      "toReviewCount": "À examiner ({count})",
+      "hidden": "Masqués par vous"
     },
     "kept": {
       "label": "{until, select, never {Conservé} other {Conservé jusqu’au {until}}}{who, select, you { par vous} nobody {} other { par {name}}}",
@@ -29150,7 +29151,12 @@
     },
     "undo": "Annuler",
     "removedFromDraft": "Retiré du brouillon. Publiez l’agent pour que ses runs cessent de l’utiliser.",
-    "openAgent": "Ouvrir l’agent"
+    "openAgent": "Ouvrir l’agent",
+    "hidden": {
+      "until": "Masqué jusqu'au {date}",
+      "remindNow": "Me le rappeler maintenant",
+      "empty": "Rien de masqué par vous"
+    }
   },
   "accountActivity": {
     "title": "Activité de sécurité récente",

@@ -30803,7 +30803,8 @@
     },
     "filter": {
       "toReview": "На перегляд",
-      "toReviewCount": "На перегляд ({count})"
+      "toReviewCount": "На перегляд ({count})",
+      "hidden": "Приховані вами"
     },
     "kept": {
       "label": "{until, select, never {Залишено} other {Залишено до {until}}}{who, select, you { вами} nobody {} other { ({name})}}",
@@ -30812,7 +30813,12 @@
     },
     "undo": "Вернути",
     "removedFromDraft": "Прибрано з чернетки. Опублікуйте агента, щоб його запуски перестали це використовувати.",
-    "openAgent": "Відкрити агента"
+    "openAgent": "Відкрити агента",
+    "hidden": {
+      "until": "Приховано до {date}",
+      "remindNow": "Нагадати зараз",
+      "empty": "Ви нічого не приховали"
+    }
   },
   "accountActivity": {
     "title": "Остання активність безпеки",

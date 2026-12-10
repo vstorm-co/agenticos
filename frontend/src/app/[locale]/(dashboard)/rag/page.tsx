@@ -9,6 +9,8 @@ import { ArchiveRestore, ArrowUpRight, Database, Plus, Sparkles, Search, Plug } 
 import { CreateKBDialog, KnowledgeIntegrations } from "@/components/kb";
 import {
   FindingActions,
+  HIDDEN,
+  HiddenByYou,
   FindingSlot,
   HousekeepingBanner,
   PlannedActionBadge,
@@ -51,7 +53,7 @@ import {
 import type { HousekeepingFinding } from "@/lib/housekeeping-api";
 
 type RagTab = "bases" | "search" | "integrations";
-type View = "all" | "archived" | "review";
+type View = "all" | "archived" | "review" | "hidden";
 
 const KB_TYPES = ["knowledge_base"] as const;
 
@@ -83,9 +85,13 @@ export default function RAGPage() {
   const [viewParam, setViewParam] = useUrlState("view");
   const [showParam, setShowParam] = useUrlState("show");
   const view: View =
-    showParam === "review" ? "review" : viewParam === "archived" ? "archived" : "all";
+    showParam === "review" || showParam === HIDDEN
+      ? showParam
+      : viewParam === "archived"
+        ? "archived"
+        : "all";
   const setView = (next: View) => {
-    setShowParam(next === "review" ? next : null);
+    setShowParam(next === "review" || next === HIDDEN ? next : null);
     setViewParam(next === "archived" ? next : null);
   };
   const suggestions = useHousekeepingFindings(KB_TYPES);
@@ -219,6 +225,7 @@ export default function RAGPage() {
                       { value: "archived", label: t("viewFilterArchived") },
                     ]}
                     resourceTypes={KB_TYPES}
+                    hidden
                     aria-label={t("viewFilterLabel")}
                     data-tour="knowledge-archived"
                   />
@@ -227,7 +234,9 @@ export default function RAGPage() {
               ) : undefined
             }
           >
-            {loading ? (
+            {view === HIDDEN ? (
+              <HiddenByYou resourceTypes={KB_TYPES} />
+            ) : loading ? (
               // The same tiles the populated grid draws, as skeletons - a skeleton
               // that draws a different shape is a layout jump on every load.
               <div className="grid auto-rows-fr grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">

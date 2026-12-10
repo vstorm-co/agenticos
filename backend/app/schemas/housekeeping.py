@@ -355,6 +355,19 @@ class HousekeepingKeepList(BaseModel):
     items: list[HousekeepingKeepRead]
 
 
+class HousekeepingMuteRead(BaseModel):
+    """A resource the caller chose never to be reminded about."""
+
+    resource_type: str
+    resource_id: UUID
+    resource_name: str
+    muted_at: datetime
+
+
+class HousekeepingMuteList(BaseModel):
+    items: list[HousekeepingMuteRead]
+
+
 class HousekeepingSnoozeCreate(BaseModel):
     duration: SnoozeDuration
 

@@ -10,6 +10,7 @@ import {
   FindingActions,
   FindingBadge,
   FindingSlot,
+  HiddenByYou,
   HousekeepingBanner,
   PlannedActionMenu,
   UsageCard,
@@ -1294,6 +1295,81 @@ describe("reading suggestions for a list", () => {
 
     expect(result.current.findings).toEqual([]);
     expect(apiClient.get).not.toHaveBeenCalled();
+  });
+});
+
+describe("what the caller hid", () => {
+  it("lists a snoozed suggestion with its return day and a muted resource, each undone in place", async () => {
+    routes["/housekeeping/findings?skill"] = {
+      items: [
+        finding({ id: "shown", resource_type: "skill", resource_name: "Still listed" }),
+        finding({
+          id: "later",
+          resource_type: "skill",
+          resource_id: "s1",
+          resource_name: "Tone guide",
+          snoozed_until: "2027-01-09T12:00:00Z",
+        }),
+      ],
+      total: 2,
+      as_of: null,
+    };
+    routes["/housekeeping/mutes?skill"] = {
+      items: [
+        {
+          resource_type: "skill",
+          resource_id: "s2",
+          resource_name: "Old glossary",
+          muted_at: "2026-12-01T00:00:00Z",
+        },
+      ],
+    };
+    render(<HiddenByYou resourceTypes={["skill"]} />, { wrapper });
+
+    const region = await screen.findByRole("region", { name: "Hidden by you" });
+    expect(region).toHaveTextContent("Tone guide");
+    expect(region).toHaveTextContent(/Hidden until .*2027/);
+    expect(region).toHaveTextContent("Old glossary");
+    expect(region).not.toHaveTextContent("Still listed");
+
+    await userEvent.click(screen.getByRole("button", { name: "Remind me now" }));
+    expect(apiClient.delete).toHaveBeenCalledWith("/housekeeping/findings/later/snooze");
+    await userEvent.click(screen.getByRole("button", { name: "Undo" }));
+    expect(apiClient.delete).toHaveBeenCalledWith("/housekeeping/resources/skill/s2/mute");
+    expect(toast.success).toHaveBeenCalledWith("You'll be reminded about it again");
+  });
+
+  it("says nothing is hidden, and offers a retry when the read fails", async () => {
+    routes["/housekeeping/findings?agent"] = { items: [], total: 0, as_of: null };
+    routes["/housekeeping/mutes?agent"] = { items: [] };
+    render(<HiddenByYou resourceTypes={["agent"]} />, { wrapper });
+    expect(await screen.findByText("Nothing hidden by you")).toBeVisible();
+    cleanup();
+
+    routes["/housekeeping/findings?agent"] = { items: [], total: 0, as_of: null };
+    delete routes["/housekeeping/mutes?agent"];
+    render(<HiddenByYou resourceTypes={["agent"]} />, { wrapper });
+    routes["/housekeeping/mutes?agent"] = { items: [] };
+    await userEvent.click(await screen.findByRole("button", { name: "Retry" }));
+    expect(await screen.findByText("Nothing hidden by you")).toBeVisible();
+  });
+
+  it("tells the caller when undoing fails", async () => {
+    routes["/housekeeping/findings?agent"] = { items: [], total: 0, as_of: null };
+    routes["/housekeeping/mutes?agent"] = {
+      items: [
+        {
+          resource_type: "agent",
+          resource_id: "a1",
+          resource_name: "Bot",
+          muted_at: "2026-12-01T00:00:00Z",
+        },
+      ],
+    };
+    vi.mocked(apiClient.delete).mockRejectedValueOnce(new Error("offline"));
+    render(<HiddenByYou resourceTypes={["agent"]} />, { wrapper });
+    await userEvent.click(await screen.findByRole("button", { name: "Undo" }));
+    await waitFor(() => expect(toast.error).toHaveBeenCalledOnce());
   });
 });
 

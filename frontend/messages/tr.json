@@ -27873,7 +27873,8 @@
     },
     "filter": {
       "toReview": "İncelenecek",
-      "toReviewCount": "İncelenecek ({count})"
+      "toReviewCount": "İncelenecek ({count})",
+      "hidden": "Gizledikleriniz"
     },
     "kept": {
       "label": "{until, select, never {Saklanıyor} other {{until} tarihine kadar saklanıyor}}{who, select, you { (siz)} nobody {} other { ({name})}}",
@@ -27882,7 +27883,12 @@
     },
     "undo": "Geri al",
     "removedFromDraft": "Taslaktan kaldırıldı. Run'ların bunu kullanmayı bırakması için agent'ı yayımlayın.",
-    "openAgent": "Agent'ı aç"
+    "openAgent": "Agent'ı aç",
+    "hidden": {
+      "until": "{date} tarihine kadar gizli",
+      "remindNow": "Şimdi hatırlat",
+      "empty": "Gizlediğiniz bir şey yok"
+    }
   },
   "accountActivity": {
     "title": "Son güvenlik etkinliği",

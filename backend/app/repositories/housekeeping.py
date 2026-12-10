@@ -1314,6 +1314,22 @@ async def mutes(db: AsyncSession, *, user_id: UUID, organization_id: UUID) -> se
     return {(row[0], row[1]) for row in result.all()}
 
 
+async def mutes_of_type(
+    db: AsyncSession, *, user_id: UUID, organization_id: UUID, resource_type: str
+) -> list[HousekeepingMute]:
+    """One person's mutes on one type of resource, the latest first."""
+    result = await db.execute(
+        select(HousekeepingMute)
+        .where(
+            HousekeepingMute.user_id == user_id,
+            HousekeepingMute.organization_id == organization_id,
+            HousekeepingMute.resource_type == resource_type,
+        )
+        .order_by(HousekeepingMute.created_at.desc(), HousekeepingMute.resource_id)
+    )
+    return list(result.scalars().all())
+
+
 async def set_mute(
     db: AsyncSession,
     *,

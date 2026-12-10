@@ -31034,7 +31034,8 @@
     },
     "filter": {
       "toReview": "To review",
-      "toReviewCount": "To review ({count})"
+      "toReviewCount": "To review ({count})",
+      "hidden": "Hidden by you"
     },
     "kept": {
       "label": "{until, select, never {Kept} other {Kept until {until}}}{who, select, you { by you} nobody {} other { by {name}}}",
@@ -31043,7 +31044,12 @@
     },
     "undo": "Undo",
     "removedFromDraft": "Removed from the draft. Publish the agent for its runs to stop using it.",
-    "openAgent": "Open agent"
+    "openAgent": "Open agent",
+    "hidden": {
+      "until": "Hidden until {date}",
+      "remindNow": "Remind me now",
+      "empty": "Nothing hidden by you"
+    }
   },
   "accountActivity": {
     "title": "Recent security activity",

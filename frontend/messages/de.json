@@ -30420,7 +30420,8 @@
     },
     "filter": {
       "toReview": "Zu prüfen",
-      "toReviewCount": "Zu prüfen ({count})"
+      "toReviewCount": "Zu prüfen ({count})",
+      "hidden": "Von dir ausgeblendet"
     },
     "kept": {
       "label": "{until, select, never {Behalten} other {Behalten bis {until}}}{who, select, you { von dir} nobody {} other { von {name}}}",
@@ -30429,7 +30430,12 @@
     },
     "undo": "Rückgängig",
     "removedFromDraft": "Aus dem Entwurf entfernt. Veröffentliche den Agent, damit seine Runs es nicht mehr nutzen.",
-    "openAgent": "Agent öffnen"
+    "openAgent": "Agent öffnen",
+    "hidden": {
+      "until": "Ausgeblendet bis {date}",
+      "remindNow": "Jetzt erinnern",
+      "empty": "Nichts von dir ausgeblendet"
+    }
   },
   "accountActivity": {
     "title": "Letzte Sicherheitsaktivität",

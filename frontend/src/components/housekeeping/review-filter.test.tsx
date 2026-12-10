@@ -43,6 +43,26 @@ describe("the To review control", () => {
     expect(onValueChange).toHaveBeenCalledWith("review");
   });
 
+  it("offers Hidden by you after To review on a list that shows it", async () => {
+    const onValueChange = vi.fn();
+    render(
+      <ReviewFilter
+        value="all"
+        onValueChange={onValueChange}
+        options={OPTIONS}
+        resourceTypes={["agent"]}
+        hidden
+        aria-label="Show"
+      />,
+    );
+
+    await userEvent.click(screen.getByRole("combobox", { name: "Show" }));
+    const options = screen.getAllByRole("option").map((option) => option.textContent);
+    expect(options).toEqual(["All", "Archived", "To review", "Hidden by you"]);
+    await userEvent.click(screen.getByRole("option", { name: "Hidden by you" }));
+    expect(onValueChange).toHaveBeenCalledWith("hidden");
+  });
+
   it("says To review without a count when there is nothing to review", async () => {
     render(
       <ReviewFilter

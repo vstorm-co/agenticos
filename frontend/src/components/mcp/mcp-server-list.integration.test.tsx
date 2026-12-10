@@ -253,6 +253,7 @@ function serve(org: OrgMcpConnectionRecord[], own: McpConnectionRecord[]) {
     if (path === "/housekeeping/findings") {
       return { items: reviewFindings, total: reviewFindings.length, as_of: null };
     }
+    if (path === "/housekeeping/mutes") return { items: [] };
     throw new Error(`unexpected GET ${path}`);
   });
 }
@@ -2135,6 +2136,18 @@ describe("the servers to review", () => {
     expect(within(row).getByText("Archived 200 days")).toBeVisible();
     expect(within(row).getByRole("button", { name: "Review" })).toBeVisible();
     expect(screen.queryByRole("group", { name: "GitHub" })).toBeNull();
+  });
+
+  it("shows what the caller hid in place of the list, and keeps it in the address", async () => {
+    reviewFindings = [{ ...unused, snoozed_until: "2027-01-09T12:00:00Z" }];
+    await mount({ org: [connection()] });
+    await filterBy("Connection state", "Hidden by you");
+
+    const region = await screen.findByRole("region", { name: "Hidden by you" });
+    expect(within(region).getByRole("button", { name: "Remind me now" })).toBeVisible();
+    expect(screen.queryByRole("group", { name: "Linear" })).toBeNull();
+    expect(screen.queryByLabelText("Category")).toBeNull();
+    expect(window.location.search).toBe("?show=hidden");
   });
 
   it("says when nothing waits for review", async () => {

@@ -11,6 +11,7 @@ import {
   keepResource,
   listHousekeepingFindings,
   listKeeps,
+  listMutes,
   listPlannedPauses,
   muteResource,
   revokeKeep,
@@ -20,6 +21,7 @@ import {
   unsnoozeFinding,
   type HousekeepingFinding,
   type HousekeepingKeepCreate,
+  type HousekeepingMute,
   type HousekeepingResourceType,
   type PlannedPause,
   type SnoozeDuration,
@@ -66,6 +68,46 @@ export function useHousekeepingFindings(
       findings.find(
         (finding) => finding.resource_type === resourceType && finding.resource_id === resourceId,
       ),
+    isLoading: results.some((result) => result.isLoading),
+    error: results.find((result) => result.error !== null)?.error ?? null,
+    refetch: () => {
+      for (const result of results) void result.refetch();
+    },
+  };
+}
+
+/**
+ * What the caller hid from these types' suggestions: the suggestions they snoozed, with
+ * the day each returns, and the resources they chose never to be reminded about.
+ */
+export function useHiddenByYou(resourceTypes: readonly HousekeepingResourceType[]): {
+  snoozed: HousekeepingFinding[];
+  muted: HousekeepingMute[];
+  isLoading: boolean;
+  error: Error | null;
+  refetch: () => void;
+} {
+  const orgId = useTenantId();
+  const findings = useQueries({
+    queries: resourceTypes.map((resourceType) => ({
+      queryKey: qk.housekeeping.findings(orgId, resourceType),
+      queryFn: () => listHousekeepingFindings(resourceType),
+      enabled: orgId !== null,
+    })),
+  });
+  const mutes = useQueries({
+    queries: resourceTypes.map((resourceType) => ({
+      queryKey: qk.housekeeping.mutes(orgId, resourceType),
+      queryFn: () => listMutes(resourceType),
+      enabled: orgId !== null,
+    })),
+  });
+  const results = [...findings, ...mutes];
+  return {
+    snoozed: findings
+      .flatMap((result) => result.data ?? [])
+      .filter((finding) => finding.snoozed_until !== null),
+    muted: mutes.flatMap((result) => result.data ?? []),
     isLoading: results.some((result) => result.isLoading),
     error: results.find((result) => result.error !== null)?.error ?? null,
     refetch: () => {

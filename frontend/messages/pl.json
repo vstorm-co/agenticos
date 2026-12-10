@@ -30801,7 +30801,8 @@
     },
     "filter": {
       "toReview": "Do przejrzenia",
-      "toReviewCount": "Do przejrzenia ({count})"
+      "toReviewCount": "Do przejrzenia ({count})",
+      "hidden": "Ukryte przez Ciebie"
     },
     "kept": {
       "label": "{until, select, never {Zachowane} other {Zachowane do {until}}}{who, select, you { przez ciebie} nobody {} other { przez {name}}}",
@@ -30810,7 +30811,12 @@
     },
     "undo": "Cofnij",
     "removedFromDraft": "Usunięto z wersji roboczej. Opublikuj agenta, aby jego runy przestały tego używać.",
-    "openAgent": "Otwórz agenta"
+    "openAgent": "Otwórz agenta",
+    "hidden": {
+      "until": "Ukryte do {date}",
+      "remindNow": "Przypomnij teraz",
+      "empty": "Nic tu nie ukryto"
+    }
   },
   "accountActivity": {
     "title": "Ostatnia aktywność bezpieczeństwa",
