@@ -48,6 +48,7 @@ from app.db.models.chat_file import ChatFile
 from app.db.models.organization import Organization
 from app.db.models.service_connection import ServiceConnectionKind
 from app.repositories import chat_file_repo, organization_repo, service_connection_repo
+from app.services import rate_limit
 from app.services.background_jobs import enqueue
 from app.services.file_storage import get_file_storage
 from app.services.rag.config import PARSER_FORMATS
@@ -257,6 +258,23 @@ class AttachmentReadingService:
                 read_error=(
                     "Attachments here are read by a document parser connection that has been "
                     "deleted. Choose another under the organization's or the agent's settings."
+                ),
+            )
+        admitted = await rate_limit.consume_floored(
+            surface="attachment_read",
+            caller=f"{organization_id}:{chat_file.user_id}",
+            limit=rate_limit.attachment_read_limit(),
+        )
+        if not admitted.allowed:
+            return await chat_file_repo.start_reading(
+                self.db,
+                db_file=chat_file,
+                read_by=actual.key,
+                read_status="failed",
+                parsed_content=None,
+                read_error=(
+                    "Too many documents were sent for reading in the last minute. Send a "
+                    "message about this file in a minute and it is read then."
                 ),
             )
         row = await chat_file_repo.start_reading(

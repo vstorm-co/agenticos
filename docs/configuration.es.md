@@ -1,5 +1,5 @@
 ---
-source_sha: "c17fff35871a"
+source_sha: "8d38e1da2023"
 ---
 
 # Configuración { #configuration }
@@ -98,6 +98,7 @@ La configuración rechaza un `VAULT_MASTER_KEY` sin fijar fuera de
 | `CHAT_ATTACHMENT_READ_WAIT_SECONDS` | `120` | Cuánto espera un turno a un adjunto que una conexión de parser de documentos aún está leyendo, de 0 a 900. Pasado ese tiempo el turno sigue y se le dice al agent que el texto aún se está leyendo. Es corto porque el turno mantiene su transacción de base de datos mientras espera; la consola retiene Enviar hasta que termina la lectura, así que esta espera es para la API, los canales y los widgets |
 | `CHAT_ATTACHMENT_READ_MAX_PAGES` | `300` | Páginas que una conexión de parser de documentos lee de un adjunto del chat |
 | `CHAT_ATTACHMENT_READ_TIMEOUT_SECONDS` | `1800` | Cuánto espera la tarea en segundo plano a una conexión de parser de documentos con un adjunto del chat |
+| `CHAT_ATTACHMENT_READS_PER_MINUTE` | `20` | Cuántos adjuntos del chat puede enviar una persona por minuto a una conexión de parser de documentos. Uno de más no se lee y falla con el motivo; el siguiente mensaje de la persona sobre él lo lee |
 | `CHAT_EXTRA_UPLOAD_EXTENSIONS` | vacío | Extensiones separadas por comas que un chat acepta además de las integradas, como `parquet,bin`. Ese archivo se guarda sin texto: un agent con workspace recibe el archivo y a uno sin él se le dice que no puede leerlo. Una extensión integrada indicada aquí conserva su propio lector |
 | `CHAT_TURN_TEXT_MAX_CHARS` | `500000` | Tope agregado del texto de adjuntos en un turno |
 | `DEFAULT_ORG_MONTHLY_BUDGET_USD` | `100` | El techo de gasto mensual con el que arranca una organización **nueva**, en USD, para que no esté a un agent desbocado de una factura sorpresa. Se aplica solo en la creación; las organizaciones existentes no se tocan y a cualquier organización se le puede quitar el tope después. Tiene que ser positivo; déjalo **vacío** para que las organizaciones empiecen sin tope (la postura anterior, de adhesión voluntaria) |

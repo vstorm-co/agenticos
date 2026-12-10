@@ -296,6 +296,22 @@ class TestStartingARead:
         assert payload == ReadChatFile(file_id=chat_file.id, organization_id=ORG, read_by=VIA.key)
         assert queued.await_args.kwargs["dedupe_key"] == f"read-chat-file:{chat_file.id}:{VIA.key}"
 
+    async def test_a_person_past_the_read_limit_is_told_and_nothing_is_queued(self) -> None:
+        """Codex on #3991: a read is queued at upload, before a run admits it."""
+        chat_file = _file()
+        refused = AsyncMock(return_value=reading.rate_limit.Decision(False, 60))
+        with (
+            patch.object(reading.rate_limit, "consume_floored", new=refused),
+            patch.object(reading, "enqueue", new=AsyncMock()) as queued,
+        ):
+            written = await self._begin(chat_file, VIA, organization_id=ORG)
+
+        assert written["read_status"] == "failed"
+        assert written["read_by"] == VIA.key
+        assert "Too many documents" in written["read_error"]
+        assert refused.await_args.kwargs["caller"] == f"{ORG}:{chat_file.user_id}"
+        queued.assert_not_awaited()
+
 
 class TestWhetherATurnReadsAgain:
     def test_only_a_document_read_by_another_reader_or_failed_is_read_again(self) -> None:

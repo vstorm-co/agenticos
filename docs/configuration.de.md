@@ -1,5 +1,5 @@
 ---
-source_sha: "c17fff35871a"
+source_sha: "8d38e1da2023"
 ---
 
 # Konfiguration { #configuration }
@@ -97,6 +97,7 @@ Die Konfiguration lehnt einen nicht gesetzten `VAULT_MASTER_KEY` außerhalb von 
 | `CHAT_ATTACHMENT_READ_WAIT_SECONDS` | `120` | Wie lange ein Zug auf einen Anhang wartet, den eine Dokumentparser-Verbindung noch liest, von 0 bis 900. Danach geht der Zug weiter, und der Agent erfährt, dass der Text noch gelesen wird. Kurz gehalten, weil der Zug beim Warten seine Datenbanktransaktion hält; die Konsole hält Senden zurück, bis das Lesen fertig ist, also gilt dieses Warten für die API, Kanäle und Widgets |
 | `CHAT_ATTACHMENT_READ_MAX_PAGES` | `300` | Seiten, die eine Dokumentparser-Verbindung von einem Chat-Anhang liest |
 | `CHAT_ATTACHMENT_READ_TIMEOUT_SECONDS` | `1800` | Wie lange der Hintergrundjob bei einem Chat-Anhang auf eine Dokumentparser-Verbindung wartet |
+| `CHAT_ATTACHMENT_READS_PER_MINUTE` | `20` | Wie viele Chat-Anhänge eine Person pro Minute an eine Dokumentparser-Verbindung schicken darf. Einer darüber wird nicht gelesen und schlägt mit dem Grund fehl; die nächste Nachricht der Person dazu liest ihn |
 | `CHAT_EXTRA_UPLOAD_EXTENSIONS` | leer | Kommagetrennte Endungen, die ein Chat über die eingebauten hinaus annimmt, etwa `parquet,bin`. Eine solche Datei wird ohne Text gespeichert: Ein Agent mit Workspace bekommt die Datei, einer ohne erfährt, dass er sie nicht lesen kann. Eine hier gelistete eingebaute Endung behält ihren eigenen Leser |
 | `CHAT_TURN_TEXT_MAX_CHARS` | `500000` | Gesamtobergrenze für Anhangstext über eine Runde |
 | `DEFAULT_ORG_MONTHLY_BUDGET_USD` | `100` | Die monatliche Ausgabenobergrenze, mit der eine **neue** Organisation startet, in USD, damit sie nicht einen entlaufenen Agent von einer überraschenden Rechnung entfernt ist. Gilt nur bei der Erstellung; bestehende Organisationen bleiben unberührt, und jede Organisation lässt sich danach wieder auf kein Cap zurücksetzen. Muss positiv sein; lassen Sie den Wert **leer**, damit Organisationen ohne Cap starten (die ältere Opt-in-Haltung) |

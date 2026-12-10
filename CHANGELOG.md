@@ -61,8 +61,8 @@ Two things are versioned separately from this file and worth knowing about:
   collections on a vision model or Markdown server back to PyMuPDF and deletes those
   connections.
 - New settings: `CHAT_ATTACHMENT_READ_WAIT_SECONDS` (120), `CHAT_ATTACHMENT_READ_MAX_PAGES`
-  (300), `CHAT_ATTACHMENT_READ_TIMEOUT_SECONDS` (1800) and `CHAT_EXTRA_UPLOAD_EXTENSIONS`
-  (empty). The defaults need no change.
+  (300), `CHAT_ATTACHMENT_READ_TIMEOUT_SECONDS` (1800), `CHAT_ATTACHMENT_READS_PER_MINUTE`
+  (20) and `CHAT_EXTRA_UPLOAD_EXTENSIONS` (empty). The defaults need no change.
 - Migration `backend/alembic/versions/0430_app_task_conversation.py` adds
   `conversation_id` to `app_tasks`, the conversation an App task's agent runs continue.
 

@@ -266,6 +266,12 @@ class Settings(BaseSettings):
     CHAT_ATTACHMENT_READ_WAIT_SECONDS: int = Field(default=120, ge=0, le=900)
     CHAT_ATTACHMENT_READ_MAX_PAGES: int = Field(default=300, ge=1, le=10000)
     CHAT_ATTACHMENT_READ_TIMEOUT_SECONDS: int = Field(default=1800, ge=10, le=3600)
+    # How many attachments one person may send to a parser connection per minute.
+    # A read is queued at upload, before any run admits it, and a vision model's
+    # read is up to `CHAT_ATTACHMENT_READ_MAX_PAGES` paid calls: this bounds what
+    # one member's uploads queue and spend. One past it is not queued; it fails
+    # with the reason, and the person's next message about it is the retry.
+    CHAT_ATTACHMENT_READS_PER_MINUTE: int = Field(default=20, gt=0)
     # Extensions a chat accepts beyond the built-in formats, comma-separated and
     # without dots (`bin,parquet`). They are stored as files and nothing reads
     # them: an agent with a workspace gets them under `uploads/`, and one without
