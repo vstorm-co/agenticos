@@ -27860,6 +27860,10 @@
       "askToAdd": "{model} henüz kuruluşunuza eklenmedi. Modelleri yöneten birinden eklemesini isteyin, ardından buradan ona geçin.",
       "compare": "Bir eval ile karşılaştır",
       "noDataset": "İki modeli bir eval ile karşılaştırmak için bu agent'ın önce bir dataset'e ihtiyacı var. <link>Dataset oluştur</link>."
+    },
+    "filter": {
+      "toReview": "İncelenecek",
+      "toReviewCount": "İncelenecek ({count})"
     }
   },
   "accountActivity": {

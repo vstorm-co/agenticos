@@ -29128,6 +29128,10 @@
       "askToAdd": "{model} n’est pas encore ajouté à votre organisation. Demandez à une personne qui gère les modèles de l’ajouter, puis passez-y ici.",
       "compare": "Comparer dans un eval",
       "noDataset": "Pour comparer les deux modèles dans un eval, cet agent a d’abord besoin d’un dataset. <link>Créer un dataset</link>."
+    },
+    "filter": {
+      "toReview": "À examiner",
+      "toReviewCount": "À examiner ({count})"
     }
   },
   "accountActivity": {

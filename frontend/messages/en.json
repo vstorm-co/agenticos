@@ -31021,6 +31021,10 @@
       "askToAdd": "{model} is not added to your organization yet. Ask someone who manages models to add it, then switch to it here.",
       "compare": "Compare on an eval",
       "noDataset": "To compare the two models on an eval, this agent needs a dataset first. <link>Create a dataset</link>."
+    },
+    "filter": {
+      "toReview": "To review",
+      "toReviewCount": "To review ({count})"
     }
   },
   "accountActivity": {

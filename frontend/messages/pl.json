@@ -30788,6 +30788,10 @@
       "askToAdd": "{model} nie jest jeszcze dodany do organizacji. Poproś osobę zarządzającą modelami, żeby go dodała, a potem przełącz na niego tutaj.",
       "compare": "Porównaj w ewaluacji",
       "noDataset": "Żeby porównać oba modele w ewaluacji, ten agent potrzebuje najpierw datasetu. <link>Utwórz dataset</link>."
+    },
+    "filter": {
+      "toReview": "Do przejrzenia",
+      "toReviewCount": "Do przejrzenia ({count})"
     }
   },
   "accountActivity": {

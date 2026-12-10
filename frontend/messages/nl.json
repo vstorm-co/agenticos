@@ -30905,6 +30905,10 @@
       "askToAdd": "{model} is nog niet aan je organisatie toegevoegd. Vraag iemand die modellen beheert om het toe te voegen en schakel er dan hier naar over.",
       "compare": "Vergelijken in een eval",
       "noDataset": "Om beide modellen in een eval te vergelijken, heeft deze agent eerst een dataset nodig. <link>Een dataset maken</link>."
+    },
+    "filter": {
+      "toReview": "Te bekijken",
+      "toReviewCount": "Te bekijken ({count})"
     }
   },
   "accountActivity": {

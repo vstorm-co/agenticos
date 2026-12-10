@@ -31021,6 +31021,10 @@
       "askToAdd": "{model} chưa được thêm vào tổ chức của bạn. Hãy nhờ người quản lý mô hình thêm nó, sau đó chuyển sang nó tại đây.",
       "compare": "So sánh bằng một eval",
       "noDataset": "Để so sánh hai mô hình bằng một eval, agent này cần có dataset trước. <link>Tạo dataset</link>."
+    },
+    "filter": {
+      "toReview": "Cần xem lại",
+      "toReviewCount": "Cần xem lại ({count})"
     }
   },
   "accountActivity": {
