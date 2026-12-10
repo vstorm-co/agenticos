@@ -3,6 +3,7 @@
 import uuid
 from unittest.mock import AsyncMock, MagicMock
 
+import anyio
 import pytest
 from fastmcp import FastMCP
 
@@ -17,6 +18,11 @@ pytestmark = pytest.mark.anyio
 
 TABLE = "00000000-0000-4000-8000-0000000000e1"
 ROUTINE_ARGS = {"agent_id": TABLE, "prompt": "Vendor digest", "cron_expression": "0 9 * * 1"}
+
+
+def _stored(*steps: dict) -> dict:
+    """A plan as `propose_plan`'s approval row stores its arguments."""
+    return {"plan": _plan(*steps).model_dump(mode="json")}
 
 
 def _plan(*steps: dict) -> OperatorPlan:
@@ -74,7 +80,7 @@ def test_a_step_without_exact_arguments_or_a_known_write_asks_again() -> None:
 
 
 def test_only_the_exact_call_is_a_covered_step() -> None:
-    stored = _plan(_step("create_routine", ROUTINE_ARGS)).model_dump(mode="json")
+    stored = _stored(_step("create_routine", ROUTINE_ARGS))
 
     assert covered_steps(stored, tool="create_routine", arguments=dict(ROUTINE_ARGS)) == 1
     reordered = dict(reversed(list(ROUTINE_ARGS.items())))
@@ -87,11 +93,15 @@ def test_only_the_exact_call_is_a_covered_step() -> None:
 
 
 def test_a_step_listed_twice_may_run_twice_and_a_broken_plan_covers_nothing() -> None:
-    stored = _plan(
-        _step("create_routine", ROUTINE_ARGS), _step("create_routine", ROUTINE_ARGS)
-    ).model_dump(mode="json")
+    stored = _stored(_step("create_routine", ROUTINE_ARGS), _step("create_routine", ROUTINE_ARGS))
     assert covered_steps(stored, tool="create_routine", arguments=ROUTINE_ARGS) == 2
-    assert covered_steps({"steps": "all"}, tool="create_routine", arguments=ROUTINE_ARGS) == 0
+    broken = {"plan": {"steps": "all"}}
+    assert covered_steps(broken, tool="create_routine", arguments=ROUTINE_ARGS) == 0
+
+
+def test_a_plan_stored_without_its_argument_name_covers_nothing() -> None:
+    bare = _plan(_step("create_routine", ROUTINE_ARGS)).model_dump(mode="json")
+    assert covered_steps(bare, tool="create_routine", arguments=ROUTINE_ARGS) == 0
 
 
 async def test_proposing_a_plan_changes_nothing_and_always_asks() -> None:
@@ -188,6 +198,42 @@ class TestTheChannel:
         assert isinstance(await channel(_request(call="third", args=other)), ApprovalGranted)
         assert seen == [0, 1, 0]
 
+    async def test_two_calls_in_flight_together_take_a_one_use_step_once(self) -> None:
+        person, plan = uuid.uuid4(), uuid.uuid4()
+        both_asking = anyio.Event()
+        seen: list[int] = []
+
+        async def consent(request: ApprovalRequest, used_in_run) -> PlanGrant | None:
+            seen.append(used_in_run(plan))
+            if len(seen) == 2:
+                both_asking.set()
+            # Without the channel's lock the second call counts its uses here, while
+            # the first is still waiting on the database, and sees the step unused.
+            with anyio.move_on_after(0.2):
+                await both_asking.wait()
+            return PlanGrant(person, plan) if seen[-1] == 0 else None
+
+        channel = ApprovalChannel(
+            organization_id=uuid.uuid4(),
+            agent_id=uuid.uuid4(),
+            run_id=uuid.uuid4(),
+            plan_consent=consent,
+        )
+        decisions: list[object] = []
+
+        async def call(name: str) -> None:
+            decisions.append(await channel(_request(call=name)))
+
+        async with anyio.create_task_group() as group:
+            group.start_soon(call, "first")
+            group.start_soon(call, "second")
+
+        assert sorted(type(decision).__name__ for decision in decisions) == [
+            "ApprovalGranted",
+            "ApprovalPending",
+        ]
+        assert seen == [0, 1]
+
 
 class TestThePlansConsent:
     """`ApprovalService.plan_consent`: the run's own person, in the run, each step once."""
@@ -203,7 +249,7 @@ class TestThePlansConsent:
 
     @staticmethod
     def _approved(*steps: dict) -> MagicMock:
-        return MagicMock(id=uuid.uuid4(), tool_args=_plan(*steps).model_dump(mode="json"))
+        return MagicMock(id=uuid.uuid4(), tool_args=_stored(*steps))
 
     async def _consent(
         self,

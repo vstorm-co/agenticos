@@ -32,16 +32,18 @@ pytestmark = [pytest.mark.anyio, pytest.mark.security]
 
 ARGS = {"agent_id": "00000000-0000-4000-8000-0000000000e1", "prompt": "Vendor digest"}
 PLAN = {
-    "title": "Vendor review",
-    "steps": [
-        {
-            "kind": "routine",
-            "name": "Monday digest",
-            "operation": "new",
-            "tool": "create_routine",
-            "arguments": ARGS,
-        }
-    ],
+    "plan": {
+        "title": "Vendor review",
+        "steps": [
+            {
+                "kind": "routine",
+                "name": "Monday digest",
+                "operation": "new",
+                "tool": "create_routine",
+                "arguments": ARGS,
+            }
+        ],
+    }
 }
 
 

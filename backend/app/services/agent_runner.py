@@ -218,7 +218,7 @@ from app.agents.capabilities.skills import (
     served_skills,
     tool_identities,
 )
-from app.agents.capabilities.subagents import SubagentsConfig, acting_delegate
+from app.agents.capabilities.subagents import ActingDelegate, SubagentsConfig, acting_delegate
 from app.agents.capabilities.tool_output_limits import SPILL_LOG_RESOURCE
 from app.agents.code_checkpoint import CodeCheckpoint
 from app.agents.computer_on_use import ComputerAccessCallback, RequestComputerOnUse
@@ -1558,6 +1558,11 @@ class ApprovalChannel:
     The second argument counts this live run's own grants under a plan, which are
     not rows yet."""
 
+    _plan_lock: asyncio.Lock = field(default_factory=asyncio.Lock, repr=False)
+    """Serialises plan grants: a plan step is counted used only once its entry is in
+    `requested`, and `plan_consent` awaits the database in between, so two gated
+    calls in flight together would otherwise both take the same one-use step."""
+
     requested: list[ParkedApproval] = field(default_factory=list)
     """Audit entries for pending and automatically granted calls.
 
@@ -1640,16 +1645,31 @@ class ApprovalChannel:
             consenting = self.standing_consent_by or request.routine_consented_by
             if consenting is None and delegate is None and self.tool_consent is not None:
                 consenting = await self.tool_consent(request)
-        plan_approval_id = None
-        if (
-            consenting is None
-            and delegate is None
-            and request.platform_call
-            and self.plan_consent is not None
-        ):
-            grant = await self.plan_consent(request, partial(self._plan_uses, request))
-            if grant is not None:
-                consenting, plan_approval_id = grant.person, grant.plan_approval_id
+        async with self._plan_lock:
+            plan_approval_id = None
+            if (
+                consenting is None
+                and delegate is None
+                and request.platform_call
+                and self.plan_consent is not None
+            ):
+                grant = await self.plan_consent(request, partial(self._plan_uses, request))
+                if grant is not None:
+                    consenting, plan_approval_id = grant.person, grant.plan_approval_id
+            self._record(request, approval_id, context, consenting, plan_approval_id, delegate)
+        if consenting is not None:
+            return ApprovalGranted(request.tool_args)
+        return ApprovalPending()
+
+    def _record(
+        self,
+        request: ApprovalRequest,
+        approval_id: UUID,
+        context: dict[str, str] | None,
+        consenting: UUID | None,
+        plan_approval_id: UUID | None,
+        delegate: ActingDelegate | None,
+    ) -> None:
         if consenting is None:
             self.parked[str(approval_id)] = request.tool_call_id
         self.requested.append(
@@ -1675,9 +1695,6 @@ class ApprovalChannel:
                 task_id=None if delegate is None else delegate.task_id,
             )
         )
-        if consenting is not None:
-            return ApprovalGranted(request.tool_args)
-        return ApprovalPending()
 
     def _plan_uses(self, request: ApprovalRequest, plan_approval_id: UUID) -> int:
         return sum(

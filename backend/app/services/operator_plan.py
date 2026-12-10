@@ -17,6 +17,8 @@ from app.core.platform_tool_policy import ALWAYS_ASKS, DEFAULT_APPROVAL_FREE, pl
 from app.schemas.operator_plan import OperatorPlan, OperatorPlanRead, PlanStep, PlanStepRead
 
 PLAN_TOOL = "propose_plan"
+PLAN_ARGUMENT = "plan"
+"""The one argument `propose_plan` takes, holding the plan itself."""
 
 
 class PlanGrant(NamedTuple):
@@ -56,11 +58,12 @@ def covered_steps(
 ) -> int:
     """How many covered steps of an approved plan are exactly this call.
 
-    `approved_args` is the plan call's stored arguments. One that no longer parses
-    as a plan covers nothing: a consent is read strictly, never repaired.
+    `approved_args` is the plan call's stored arguments, `{"plan": {...}}` as
+    `propose_plan` takes them. Ones that no longer parse as a plan cover nothing: a
+    consent is read strictly, never repaired.
     """
     try:
-        plan = OperatorPlan.model_validate(approved_args)
+        plan = OperatorPlan.model_validate(approved_args.get(PLAN_ARGUMENT))
     except ValidationError:
         return 0
     wanted = _canonical(arguments)
