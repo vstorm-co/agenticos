@@ -115,12 +115,31 @@ describe("AnswerFormatForm", () => {
     const editor = screen.getByRole("textbox", { name: "JSON Schema" });
     expect(screen.queryByRole("button", { name: "Edit as fields" })).toBeNull();
     fireEvent.change(editor, { target: { value: "{" } });
-    expect(screen.getByText("This is not valid JSON.")).toBeTruthy();
+    expect(
+      screen.getByText(
+        "Line 1, column 2: the text ends before every bracket, brace and quote is closed.",
+      ),
+    ).toBeTruthy();
     fireEvent.change(editor, { target: { value: '{"type": "string"}' } });
     expect(screen.getByText(/must describe an object/)).toBeTruthy();
     expect(onChange).not.toHaveBeenCalled();
     fireEvent.change(editor, { target: { value: JSON.stringify(SCORE_SCHEMA) } });
     expect(onChange).toHaveBeenLastCalledWith(SCORE_SCHEMA);
+  });
+
+  it("formats the schema JSON when it is valid, and only then", async () => {
+    render(
+      <AnswerFormatForm
+        value={{ type: "object", properties: { a: { type: "object" } } }}
+        onChange={vi.fn()}
+      />,
+    );
+    const editor = screen.getByRole("textbox", { name: "JSON Schema" });
+    fireEvent.change(editor, { target: { value: '{"type":"object"}' } });
+    await userEvent.click(screen.getByRole("button", { name: "Format JSON" }));
+    expect(editor).toHaveValue('{\n  "type": "object"\n}');
+    fireEvent.change(editor, { target: { value: "{" } });
+    expect(screen.getByRole("button", { name: "Format JSON" })).toBeDisabled();
   });
 
   it("goes from fields to JSON and back to fields", async () => {

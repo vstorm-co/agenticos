@@ -18,6 +18,7 @@ import {
   Spinner,
   Textarea,
 } from "@/components/ui";
+import { JsonFormatButton, JsonProblemMessage } from "@/components/ui/json-problem-message";
 import { NodeTile } from "@/components/workflows/node-tile";
 import { StartRunDialog } from "@/components/workflows/runs/start-run-dialog";
 import {
@@ -271,7 +272,8 @@ export function OutputPane({
   const [asking, setAsking] = useState(false);
   const { start } = useWorkflowRuns(workflowId, asking, { startFeedback: "inline" });
   const [draft, setDraft] = useState<string | null>(null);
-  const [draftProblem, setDraftProblem] = useState<string | null>(null);
+  // Why the editor's text cannot be saved: not JSON (said with its position as typed), or a rule it breaks.
+  const [draftProblem, setDraftProblem] = useState<{ json: true } | { text: string } | null>(null);
   // The start a test admits from: the first entry (default first) whose branch
   // reaches this step, matching the backend's choice when no entry is named.
   const branch = useMemo(() => testEntryGraph(graph, node.id), [graph, node.id]);
@@ -340,15 +342,15 @@ export function OutputPane({
     try {
       parsed = JSON.parse(draft as string);
     } catch {
-      setDraftProblem(t("stepPinNotJson"));
+      setDraftProblem({ json: true });
       return;
     }
     if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) {
-      setDraftProblem(t("stepPinNotObject"));
+      setDraftProblem({ text: t("stepPinNotObject") });
       return;
     }
     if (jsonBytes(parsed) > MAX_PINNED_BYTES) {
-      setDraftProblem(t("stepPinTooLarge", { limit: MAX_PINNED_BYTES }));
+      setDraftProblem({ text: t("stepPinTooLarge", { limit: MAX_PINNED_BYTES }) });
       return;
     }
     updateNodeDetails(node.id, { pinned_output: parsed as Record<string, unknown> });
@@ -394,8 +396,12 @@ export function OutputPane({
             onChange={(event) => setDraft(event.target.value)}
             className="min-h-60 font-mono text-base md:text-xs"
           />
-          {draftProblem !== null && <p className="text-destructive text-xs">{draftProblem}</p>}
+          {draftProblem !== null && "json" in draftProblem && <JsonProblemMessage text={draft} />}
+          {draftProblem !== null && "text" in draftProblem && (
+            <p className="text-destructive text-xs">{draftProblem.text}</p>
+          )}
           <div className="flex justify-end gap-2">
+            <JsonFormatButton text={draft} onFormat={setDraft} />
             <Button size="sm" variant="ghost" onClick={() => setDraft(null)}>
               {t("stepPinCancel")}
             </Button>

@@ -7277,9 +7277,13 @@
       "modeReal": "Published version",
       "startRunInput": "Input (JSON)",
       "startRunInputInvalid": {
-        "notJson": "This is not valid JSON.",
         "notObject": "The input has to be a JSON object."
       },
+      "startRunJsonHint": "Add input fields to the trigger to fill in a form instead of JSON.",
+      "startRunKeepInput": "Keep this input for test runs",
+      "startRunKeepInputHint": "Test draft reuses these values until you change them.",
+      "startRunKeepInputFiles": "Input with files can't be kept.",
+      "startRunSaving": "Saving the draft…",
       "cancel": "Cancel",
       "runColumns": {
         "id": "Run ID",
@@ -7453,7 +7457,8 @@
       "runDraft": "Test draft",
       "runHint": "Runs the draft, not the published version (Ctrl or Cmd + Enter)",
       "runPinnedCount": "{count, plural, one {# step pinned} other {# steps pinned}}",
-      "runPinnedHint": "These steps won't run in a test: they hand on their pinned test data instead. {steps}",
+      "runPinnedHint": "Pinned steps don't run in a test. They use their test data.",
+      "runChangeTestInput": "Change test input",
       "runNeedsSteps": "Add a step first",
       "runBlockedByProblems": "{count, plural, one {Fix # problem first} other {Fix # problems first}}",
       "liveRunTitle": "Test run",
@@ -13014,6 +13019,9 @@
     "conditionWrite": "Write it as an expression",
     "dataSourceButton": "Data",
     "dataSourceWhole": "everything it hands on",
+    "dataSourceSearch": "Search steps and fields",
+    "dataSourceNoMatch": "Nothing matches.",
+    "dataSourceFieldFolds": "Fields of {field}",
     "dataSourceInsert": "Insert data from an earlier step into {field}",
     "dataSourceRead": "Take {field} from an earlier step",
     "dataSourceClear": "Type {field} instead",
@@ -13091,7 +13099,7 @@
     "openScopeLabel": "Open loop body",
     "bindingPathLabel": "Field inside it",
     "bindingPathPlaceholder": "for example record_id or fields.Email",
-    "bindingJsonInvalid": "This is not valid JSON, so it was not saved.",
+    "bindingJsonInvalid": "Not saved.",
     "validationTriggerNotEntry": "Use one trigger of each unattended kind.",
     "triggerHintManual": "Start it with Run - at the editor's top right - or from its runs page. Declare fields to be asked for them when it starts.",
     "dataValueSetOnce": "Set once per run and never overwritten: later steps read this value but cannot change it. To change it, add a step that builds a new value from it.",
@@ -13364,7 +13372,6 @@
     "stepPinEditor": "Test data as JSON",
     "stepPinSave": "Save",
     "stepPinCancel": "Cancel",
-    "stepPinNotJson": "This is not valid JSON.",
     "stepPinNotObject": "Test data is a JSON object, in braces.",
     "stepPinTooLarge": "Test data may take at most {limit} bytes.",
     "stepHasPinnedData": "Has pinned data: test runs use it instead of running the step",
@@ -13373,7 +13380,9 @@
     "bindingDropUnreachable": "This step cannot read that one: it does not always run before it.",
     "validationBindingTemplateNotText": "A template makes text, and this field does not take text.",
     "templateUnknown": "{placeholder} names nothing this step can read.",
-    "templatePreview": "Preview:",
+    "templatePreview": "Preview",
+    "templatePreviewMore": "Show more",
+    "templatePreviewLess": "Show less",
     "templateSuggestions": "Values from earlier steps",
     "triggerHintCall": "Another workflow's Run a workflow step starts this one with its input, checked against this input contract. The steps after it read the input as payload.",
     "pickerWorkflowLabel": "Workflow",
@@ -17281,7 +17290,6 @@
       "string_list": "List of text"
     },
     "invalid": {
-      "notJson": "This is not valid JSON.",
       "notObject": "The schema must describe an object: \"type\": \"object\"."
     },
     "agentsOwn": "As the agent answers",
@@ -30864,5 +30872,15 @@
     "retry": "Try again",
     "noteQuoted": "“{note}”",
     "loadMore": "Load more"
+  },
+  "jsonProblem": {
+    "singleQuote": "Line {line}, column {column}: use double quotes, not single quotes.",
+    "unquotedKey": "Line {line}, column {column}: put the field name in double quotes.",
+    "unquotedValue": "Line {line}, column {column}: put text values in double quotes.",
+    "trailingComma": "Line {line}, column {column}: remove the comma after the last item.",
+    "missingComma": "Line {line}, column {column}: a comma is missing before this.",
+    "unexpectedEnd": "Line {line}, column {column}: the JSON ends early. A bracket, brace or quote isn't closed.",
+    "unexpectedCharacter": "Line {line}, column {column}: unexpected character.",
+    "format": "Format JSON"
   }
 }

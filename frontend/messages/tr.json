@@ -1316,7 +1316,6 @@
     "stepPinEditor": "JSON biçiminde test verisi",
     "stepPinSave": "Kaydet",
     "stepPinCancel": "İptal",
-    "stepPinNotJson": "Geçerli JSON değil.",
     "stepPinNotObject": "Test verisi, süslü parantezler içindeki bir JSON nesnesi olmalıdır.",
     "stepPinTooLarge": "Test verisi en fazla {limit} bayt olabilir.",
     "stepHasPinnedData": "Sabitlenmiş veri var: test run’ları adımı çalıştırmak yerine bu veriyi kullanır.",
@@ -1752,7 +1751,7 @@
     "bindingDropUnreachable": "Bu adım diğerinden veri okuyamaz: diğer adım her zaman önce çalışmıyor.",
     "validationBindingTemplateNotText": "Şablon metin üretir; bu alan metin kabul etmiyor.",
     "templateUnknown": "{placeholder}, bu adımın okuyabileceği bir alanı belirtmiyor.",
-    "templatePreview": "Önizleme:",
+    "templatePreview": "Önizleme",
     "templateSuggestions": "Önceki adımlardaki değerler",
     "triggerHintCall": "Başka bir workflow’daki Run a workflow adımı bunu girdisiyle başlatır; girdi bu giriş sözleşmesine göre doğrulanır. Sonraki adımlar girdiyi payload olarak okur.",
     "pickerWorkflowLabel": "Workflow",
@@ -4485,7 +4484,6 @@
       "modeReal": "Yayımlanmış sürüm",
       "startRunInput": "Girdi (JSON)",
       "startRunInputInvalid": {
-        "notJson": "Geçerli JSON değil.",
         "notObject": "Girdi bir JSON nesnesi olmalı."
       },
       "cancel": "İptal",
@@ -4674,7 +4672,7 @@
       "runDraft": "Taslağı test et",
       "runHint": "Yayımlanmış sürüm yerine taslağı çalıştırır (Ctrl veya Cmd + Enter)",
       "runPinnedCount": "{count, plural, one {# adım sabitlendi} other {# adım sabitlendi}}",
-      "runPinnedHint": "Bu adımlar testte çalışmaz; bunun yerine sabitlenmiş test verilerini aktarır. {steps}",
+      "runPinnedHint": "Bu adımlar testte çalışmaz; bunun yerine sabitlenmiş test verilerini aktarır.",
       "runNeedsSteps": "Önce bir adım ekleyin",
       "runBlockedByProblems": "{count, plural, one {Önce # sorunu çözün} other {Önce # sorunu çözün}}",
       "liveRunTitle": "Deneme run'ı",
@@ -15226,7 +15224,6 @@
       "string_list": "Metin listesi"
     },
     "invalid": {
-      "notJson": "Geçerli JSON değil.",
       "notObject": "Şema bir nesneyi tanımlamalı: \"type\": \"object\"."
     },
     "agentsOwn": "Agentın yanıt biçimi",

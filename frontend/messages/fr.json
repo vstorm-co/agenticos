@@ -6933,7 +6933,6 @@
       "modeReal": "Version publiée",
       "startRunInput": "Entrée (JSON)",
       "startRunInputInvalid": {
-        "notJson": "Ce JSON n’est pas valide.",
         "notObject": "L’entrée doit être un objet JSON."
       },
       "cancel": "Annuler",
@@ -7107,7 +7106,7 @@
       "runDraft": "Tester le brouillon",
       "runHint": "Exécute le brouillon, pas la version publiée (Ctrl ou Cmd + Enter)",
       "runPinnedCount": "{count, plural, one {# étape épinglée} other {# étapes épinglées}}",
-      "runPinnedHint": "Ces étapes ne s’exécuteront pas dans un test : elles transmettent à la place leurs données de test épinglées. {steps}",
+      "runPinnedHint": "Ces étapes ne s’exécuteront pas dans un test : elles transmettent à la place leurs données de test épinglées.",
       "runNeedsSteps": "Ajoutez d’abord une étape",
       "runBlockedByProblems": "{count, plural, one {Corrigez d’abord # problème} other {Corrigez d’abord # problèmes}}",
       "liveRunTitle": "Run de test",
@@ -12652,7 +12651,6 @@
     "stepPinEditor": "Données de test en JSON",
     "stepPinSave": "Enregistrer",
     "stepPinCancel": "Annuler",
-    "stepPinNotJson": "Ce JSON n’est pas valide.",
     "stepPinNotObject": "Les données de test sont un objet JSON, entre accolades.",
     "stepPinTooLarge": "Les données de test peuvent faire au plus {limit} octets.",
     "stepHasPinnedData": "A des données épinglées : les runs de test les utilisent au lieu d’exécuter l’étape",
@@ -12661,7 +12659,7 @@
     "bindingDropUnreachable": "Cette étape ne peut pas lire celle-là : elle ne s’exécute pas toujours avant elle.",
     "validationBindingTemplateNotText": "Un modèle produit du texte, et ce champ n’accepte pas de texte.",
     "templateUnknown": "{placeholder} ne désigne rien que cette étape puisse lire.",
-    "templatePreview": "Aperçu :",
+    "templatePreview": "Aperçu ",
     "templateSuggestions": "Valeurs des étapes antérieures",
     "triggerHintCall": "L’étape Exécuter un workflow d’un autre workflow démarre celui-ci avec son entrée, vérifiée selon ce contrat d’entrée. Les étapes qui suivent lisent l’entrée comme payload.",
     "pickerWorkflowLabel": "Workflow",
@@ -15827,7 +15825,6 @@
       "string_list": "Liste de textes"
     },
     "invalid": {
-      "notJson": "Ce n’est pas du JSON valide.",
       "notObject": "Le schéma doit décrire un objet : \"type\": \"object\"."
     },
     "agentsOwn": "Selon la réponse de l’agent",

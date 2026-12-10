@@ -104,7 +104,9 @@ describe("a parameter that is not text", () => {
     await userEvent.click(
       screen.getByRole("button", { name: "Take DebugEchoOutput from an earlier step" }),
     );
-    await userEvent.click(screen.getByRole("menuitem", { name: /everything it hands on/ }));
+    // Steps start folded: the one to take from is opened first.
+    await userEvent.click(screen.getByRole("option", { name: /^Echo/ }));
+    await userEvent.click(screen.getByRole("option", { name: /everything it hands on/ }));
     expect(onUpsert).toHaveBeenCalledWith({
       target_node_id: "B",
       target_field: "message",
@@ -161,7 +163,8 @@ describe("a parameter read from an earlier step", () => {
   it("changes the field it reads through Data", async () => {
     const { onUpsert } = mount({ schema: DEBUG_ECHO_OUTPUT, bindings: [bound] });
     await userEvent.click(screen.getByRole("button", { name: /from an earlier step/ }));
-    await userEvent.click(screen.getByRole("menuitem", { name: /everything it hands on/ }));
+    // The step it reads from is open already, though the field it reads is not offered here.
+    await userEvent.click(screen.getByRole("option", { name: /everything it hands on/ }));
     expect(onUpsert).toHaveBeenLastCalledWith({
       ...bound,
       source: { ...bound.source, field_path: [] },

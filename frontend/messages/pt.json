@@ -7161,7 +7161,6 @@
       "modeReal": "Versão publicada",
       "startRunInput": "Entrada (JSON)",
       "startRunInputInvalid": {
-        "notJson": "Isto não é um JSON válido.",
         "notObject": "A entrada precisa ser um objeto JSON."
       },
       "cancel": "Cancelar",
@@ -7335,7 +7334,7 @@
       "runDraft": "Testar rascunho",
       "runHint": "Executa o rascunho, não a versão publicada (Ctrl ou Cmd + Enter)",
       "runPinnedCount": "{count, plural, one {# etapa fixada} other {# etapas fixadas}}",
-      "runPinnedHint": "Estas etapas não serão executadas em um teste: em vez disso, elas repassam os dados de teste fixados. {steps}",
+      "runPinnedHint": "Estas etapas não serão executadas em um teste: em vez disso, elas repassam os dados de teste fixados.",
       "runNeedsSteps": "Adicione uma etapa primeiro",
       "runBlockedByProblems": "{count, plural, one {Corrija # problema primeiro} other {Corrija # problemas primeiro}}",
       "liveRunTitle": "Execução de teste",
@@ -13248,7 +13247,6 @@
     "stepPinEditor": "Dados de teste como JSON",
     "stepPinSave": "Salvar",
     "stepPinCancel": "Cancelar",
-    "stepPinNotJson": "Isto não é um JSON válido.",
     "stepPinNotObject": "Os dados de teste são um objeto JSON, entre chaves.",
     "stepPinTooLarge": "Os dados de teste podem ter no máximo {limit} bytes.",
     "stepHasPinnedData": "Tem dados fixados: as execuções de teste os usam em vez de executar a etapa",
@@ -13257,7 +13255,7 @@
     "bindingDropUnreachable": "Esta etapa não consegue ler esse campo: ela nem sempre é executada antes dele.",
     "validationBindingTemplateNotText": "Um modelo gera texto, e este campo não aceita texto.",
     "templateUnknown": "{placeholder} não corresponde a nada que esta etapa possa ler.",
-    "templatePreview": "Prévia:",
+    "templatePreview": "Prévia",
     "templateSuggestions": "Valores de etapas anteriores",
     "triggerHintCall": "A etapa Executar um fluxo de trabalho de outro fluxo inicia este com a entrada dele, validada por este contrato de entrada. As etapas seguintes leem a entrada como payload.",
     "pickerWorkflowLabel": "Fluxo de trabalho",
@@ -17165,7 +17163,6 @@
       "string_list": "Lista de textos"
     },
     "invalid": {
-      "notJson": "Isto não é um JSON válido.",
       "notObject": "O schema deve descrever um objeto: \"type\": \"object\"."
     },
     "agentsOwn": "Como o agente responde",

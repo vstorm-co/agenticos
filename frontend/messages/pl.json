@@ -4612,7 +4612,6 @@
       "modeReal": "Opublikowana wersja",
       "startRunInput": "Wejście (JSON)",
       "startRunInputInvalid": {
-        "notJson": "To nie jest poprawny JSON.",
         "notObject": "Wejście musi być obiektem JSON."
       },
       "cancel": "Anuluj",
@@ -4815,7 +4814,7 @@
       "runDraft": "Testuj draft",
       "runHint": "Uruchamia draft, a nie opublikowaną wersję (Ctrl lub Cmd + Enter)",
       "runPinnedCount": "{count, plural, one {# przypięty krok} few {# przypięte kroki} many {# przypiętych kroków} other {# przypiętego kroku}}",
-      "runPinnedHint": "Te kroki nie uruchomią się w teście, tylko przekażą przypięte dane testowe. {steps}",
+      "runPinnedHint": "Te kroki nie uruchomią się w teście, tylko przekażą przypięte dane testowe.",
       "runNeedsSteps": "Najpierw dodaj krok",
       "runBlockedByProblems": "{count, plural, one {Najpierw popraw # problem} few {Najpierw popraw # problemy} many {Najpierw popraw # problemów} other {Najpierw popraw # problemu}}",
       "liveRunTitle": "Run testowy",
@@ -14149,7 +14148,6 @@
     "stepPinEditor": "Dane testowe jako JSON",
     "stepPinSave": "Zapisz",
     "stepPinCancel": "Anuluj",
-    "stepPinNotJson": "To nie jest poprawny JSON.",
     "stepPinNotObject": "Dane testowe to obiekt JSON, w nawiasach klamrowych.",
     "stepPinTooLarge": "Dane testowe mogą mieć najwyżej {limit} bajtów.",
     "stepHasPinnedData": "Ma przypięte dane: runy testowe używają ich zamiast uruchamiać krok",
@@ -14158,7 +14156,7 @@
     "bindingDropUnreachable": "Ten krok nie może czytać tamtego: nie zawsze działa przed nim.",
     "validationBindingTemplateNotText": "Szablon tworzy tekst, a to pole nie przyjmuje tekstu.",
     "templateUnknown": "{placeholder} nie wskazuje niczego, co ten krok może czytać.",
-    "templatePreview": "Podgląd:",
+    "templatePreview": "Podgląd",
     "templateSuggestions": "Wartości z wcześniejszych kroków",
     "triggerHintCall": "Krok Run a workflow innego workflow uruchamia ten z danymi sprawdzanymi względem tego kontraktu wejścia. Kroki po nim czytają dane jako payload.",
     "pickerWorkflowLabel": "Workflow",
@@ -16405,7 +16403,6 @@
       "string_list": "Lista tekstów"
     },
     "invalid": {
-      "notJson": "To nie jest poprawny JSON.",
       "notObject": "Schemat musi opisywać obiekt: \"type\": \"object\"."
     },
     "agentsOwn": "Tak, jak odpowiada agent",

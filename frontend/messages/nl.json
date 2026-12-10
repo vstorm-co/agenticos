@@ -7161,7 +7161,6 @@
       "modeReal": "Gepubliceerde versie",
       "startRunInput": "Invoer (JSON)",
       "startRunInputInvalid": {
-        "notJson": "Dit is geen geldige JSON.",
         "notObject": "De invoer moet een JSON-object zijn."
       },
       "cancel": "Annuleren",
@@ -7335,7 +7334,7 @@
       "runDraft": "Concept testen",
       "runHint": "Voert het concept uit, niet de gepubliceerde versie (Ctrl of Cmd + Enter)",
       "runPinnedCount": "{count, plural, one {# stap met testgegevens} other {# stappen met testgegevens}}",
-      "runPinnedHint": "Deze stappen draaien niet in een test: ze geven in plaats daarvan hun testgegevens door. {steps}",
+      "runPinnedHint": "Deze stappen draaien niet in een test: ze geven in plaats daarvan hun testgegevens door.",
       "runNeedsSteps": "Voeg eerst een stap toe",
       "runBlockedByProblems": "{count, plural, one {Los eerst # probleem op} other {Los eerst # problemen op}}",
       "liveRunTitle": "Testrun",
@@ -13248,7 +13247,6 @@
     "stepPinEditor": "Testgegevens als JSON",
     "stepPinSave": "Opslaan",
     "stepPinCancel": "Annuleren",
-    "stepPinNotJson": "Dit is geen geldige JSON.",
     "stepPinNotObject": "Testgegevens zijn een JSON-object, tussen accolades.",
     "stepPinTooLarge": "Testgegevens mogen hoogstens {limit} bytes innemen.",
     "stepHasPinnedData": "Heeft testgegevens: testruns gebruiken die in plaats van de stap uit te voeren",
@@ -13257,7 +13255,7 @@
     "bindingDropUnreachable": "Deze stap kan die niet lezen: die draait niet altijd ervoor.",
     "validationBindingTemplateNotText": "Een sjabloon maakt tekst, en dit veld neemt geen tekst aan.",
     "templateUnknown": "{placeholder} noemt niets wat deze stap kan lezen.",
-    "templatePreview": "Voorbeeld:",
+    "templatePreview": "Voorbeeld",
     "templateSuggestions": "Waarden van eerdere stappen",
     "triggerHintCall": "De stap Een workflow uitvoeren van een andere workflow start deze met zijn invoer, gecontroleerd tegen dit invoercontract. De stappen erna lezen de invoer als payload.",
     "pickerWorkflowLabel": "Workflow",
@@ -17165,7 +17163,6 @@
       "string_list": "Lijst van tekst"
     },
     "invalid": {
-      "notJson": "Dit is geen geldige JSON.",
       "notObject": "Het schema moet een object beschrijven: \"type\": \"object\"."
     },
     "agentsOwn": "Zoals de agent antwoordt",

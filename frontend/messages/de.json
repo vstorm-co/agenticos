@@ -9188,7 +9188,6 @@
       "modeReal": "Veröffentlichte Version",
       "startRunInput": "Input (JSON)",
       "startRunInputInvalid": {
-        "notJson": "Das ist kein gültiges JSON.",
         "notObject": "Der Input muss ein JSON-Objekt sein."
       },
       "cancel": "Abbrechen",
@@ -9391,7 +9390,7 @@
       "runDraft": "Draft testen",
       "runHint": "Führt den Draft aus, nicht die veröffentlichte Version (Strg oder Cmd + Enter)",
       "runPinnedCount": "{count, plural, one {# Schritt angeheftet} other {# Schritte angeheftet}}",
-      "runPinnedHint": "Diese Schritte laufen im Test nicht, sondern geben ihre angehefteten Testdaten weiter. {steps}",
+      "runPinnedHint": "Diese Schritte laufen im Test nicht, sondern geben ihre angehefteten Testdaten weiter.",
       "runNeedsSteps": "Zuerst einen Schritt hinzufügen",
       "runBlockedByProblems": "{count, plural, one {Zuerst # Problem beheben} other {Zuerst # Probleme beheben}}",
       "liveRunTitle": "Test-Run",
@@ -12970,7 +12969,6 @@
     "stepPinEditor": "Testdaten als JSON",
     "stepPinSave": "Speichern",
     "stepPinCancel": "Abbrechen",
-    "stepPinNotJson": "Das ist kein gültiges JSON.",
     "stepPinNotObject": "Testdaten sind ein JSON-Objekt in geschweiften Klammern.",
     "stepPinTooLarge": "Testdaten dürfen höchstens {limit} Bytes groß sein.",
     "stepHasPinnedData": "Hat angeheftete Daten: Testläufe verwenden sie, statt den Schritt auszuführen",
@@ -12979,7 +12977,7 @@
     "bindingDropUnreachable": "Dieser Schritt kann jenen nicht lesen: Er läuft nicht immer davor.",
     "validationBindingTemplateNotText": "Eine Vorlage ergibt Text, und dieses Feld nimmt keinen Text an.",
     "templateUnknown": "{placeholder} bezeichnet nichts, was dieser Schritt lesen kann.",
-    "templatePreview": "Vorschau:",
+    "templatePreview": "Vorschau",
     "templateSuggestions": "Werte aus vorherigen Schritten",
     "triggerHintCall": "Der Schritt Run a workflow eines anderen Workflows startet diesen mit seiner Eingabe, geprüft gegen diesen Eingabevertrag. Die Schritte danach lesen die Eingabe als payload.",
     "pickerWorkflowLabel": "Workflow",
@@ -16875,7 +16873,6 @@
       "string_list": "Liste von Texten"
     },
     "invalid": {
-      "notJson": "Das ist kein gültiges JSON.",
       "notObject": "Das Schema muss ein Objekt beschreiben: \"type\": \"object\"."
     },
     "agentsOwn": "Wie der Agent antwortet",

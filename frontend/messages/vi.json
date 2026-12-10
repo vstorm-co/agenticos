@@ -7238,7 +7238,6 @@
       "modeReal": "Phiên bản đã xuất bản",
       "startRunInput": "Đầu vào (JSON)",
       "startRunInputInvalid": {
-        "notJson": "Đây không phải JSON hợp lệ.",
         "notObject": "Đầu vào phải là một đối tượng JSON."
       },
       "cancel": "Huỷ",
@@ -7412,7 +7411,7 @@
       "runDraft": "Thử bản nháp",
       "runHint": "Chạy bản nháp, không phải phiên bản đã xuất bản (Ctrl hoặc Cmd + Enter)",
       "runPinnedCount": "{count, plural, other {# bước được ghim}}",
-      "runPinnedHint": "Các bước này sẽ không chạy trong lần kiểm thử: chúng chuyển tiếp dữ liệu kiểm thử đã ghim. {steps}",
+      "runPinnedHint": "Các bước này sẽ không chạy trong lần kiểm thử: chúng chuyển tiếp dữ liệu kiểm thử đã ghim.",
       "runNeedsSteps": "Hãy thêm một bước trước",
       "runBlockedByProblems": "{count, plural, other {Hãy sửa # vấn đề trước}}",
       "liveRunTitle": "Run kiểm thử",
@@ -13324,7 +13323,6 @@
     "stepPinEditor": "Dữ liệu thử dạng JSON",
     "stepPinSave": "Lưu",
     "stepPinCancel": "Huỷ",
-    "stepPinNotJson": "Đây không phải JSON hợp lệ.",
     "stepPinNotObject": "Dữ liệu thử là một đối tượng JSON, trong dấu ngoặc nhọn.",
     "stepPinTooLarge": "Dữ liệu thử tối đa {limit} byte.",
     "stepHasPinnedData": "Có dữ liệu đã ghim: các run thử dùng nó thay vì chạy bước",
@@ -13333,7 +13331,7 @@
     "bindingDropUnreachable": "Bước này không thể đọc bước đó: nó không phải lúc nào cũng chạy trước.",
     "validationBindingTemplateNotText": "Mẫu tạo ra văn bản, mà trường này không nhận văn bản.",
     "templateUnknown": "{placeholder} không chỉ tới gì mà bước này đọc được.",
-    "templatePreview": "Xem trước:",
+    "templatePreview": "Xem trước",
     "templateSuggestions": "Giá trị từ các bước trước",
     "triggerHintCall": "Bước Run a workflow của quy trình khác bắt đầu quy trình này cùng đầu vào của nó, được kiểm tra theo hợp đồng đầu vào này. Các bước sau nó đọc đầu vào dưới dạng payload.",
     "pickerWorkflowLabel": "Quy trình",
@@ -17242,7 +17240,6 @@
       "string_list": "Danh sách văn bản"
     },
     "invalid": {
-      "notJson": "Đây không phải JSON hợp lệ.",
       "notObject": "Schema phải mô tả một đối tượng: \"type\": \"object\"."
     },
     "agentsOwn": "Theo cách agent trả lời",

@@ -440,6 +440,18 @@ describe("OutputPane", () => {
     expect(store.getState().graph?.nodes[1]?.pinned_output).toEqual({ echoed: "typed" });
   });
 
+  it("formats the test data JSON when it is valid, and only then", async () => {
+    seed(line());
+    renderOutput();
+    await userEvent.click(screen.getByRole("button", { name: "Set test data" }));
+    const editor = screen.getByLabelText("Test data as JSON");
+    fireEvent.change(editor, { target: { value: '{"a":1}' } });
+    await userEvent.click(screen.getByRole("button", { name: "Format JSON" }));
+    expect(editor).toHaveValue('{\n  "a": 1\n}');
+    fireEvent.change(editor, { target: { value: "{" } });
+    expect(screen.getByRole("button", { name: "Format JSON" })).toBeDisabled();
+  });
+
   it("refuses pinned data that is not a JSON object, or too large, and cancels", async () => {
     seed(line());
     renderOutput();
@@ -449,7 +461,11 @@ describe("OutputPane", () => {
 
     fireEvent.change(editor, { target: { value: "{" } });
     await userEvent.click(save);
-    expect(screen.getByText("This is not valid JSON.")).toBeTruthy();
+    expect(
+      screen.getByText(
+        "Line 1, column 2: the JSON ends early. A bracket, brace or quote isn't closed.",
+      ),
+    ).toBeTruthy();
     fireEvent.change(editor, { target: { value: "[1]" } });
     await userEvent.click(save);
     expect(screen.getByText(/Test data is a JSON object/)).toBeTruthy();
