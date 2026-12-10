@@ -100,7 +100,8 @@ class ApiRunService:
     ) -> RunRequestRead:
         """Check what can be checked now, queue the run, and answer the request to poll.
 
-        With `reply` the worker also posts the answer to that record comment thread.
+        With `reply` the run was asked from that record comment thread, where its
+        asker may post its answer.
 
         Raises:
             AlreadyExistsError: `idempotency_key` was used for a different request.
@@ -181,7 +182,7 @@ class ApiRunService:
         job = await background_job_repo.get(self.db, job_id)
         assert job is not None
         await self.db.refresh(job)
-        return self._read(job)
+        return self.read_request(job)
 
     async def get(self, ctx: AuthContext, request_id: UUID) -> RunRequestRead:
         """The caller's own run request, wherever it has got to.
@@ -194,7 +195,7 @@ class ApiRunService:
             raise NotFoundError(message="Run request not found", details={"id": str(request_id)})
         if RUN_AGENT.load(job.payload).user_id != ctx.subject_id:
             raise NotFoundError(message="Run request not found", details={"id": str(request_id)})
-        return self._read(job)
+        return self.read_request(job)
 
     async def run(self, job: RunAgent) -> AgentRunResult:
         """What the worker does with a queued request: the synchronous call, made now."""
@@ -280,10 +281,6 @@ class ApiRunService:
         run = await agent_run_repo.get_run(self.db, run_id, organization_id=job.organization_id)
         return run is not None and run.agent_version_id == version_id
 
-    async def asker(self, job: RunAgent) -> AuthContext:
-        """The authority of whoever queued `job`, as it stands now."""
-        return await self._context(job, ApiKeyService(self.db))
-
     async def _context(self, job: RunAgent, keys: ApiKeyService) -> AuthContext:
         """The asker's authority as it stands now, not as it stood when they asked."""
         if job.api_key_id is not None:
@@ -309,10 +306,11 @@ class ApiRunService:
                 message="This Idempotency-Key was already used for a different request",
                 details={"id": str(job.id)},
             )
-        return self._read(job)
+        return self.read_request(job)
 
     @staticmethod
-    def _read(job: BackgroundJob) -> RunRequestRead:
+    def read_request(job: BackgroundJob) -> RunRequestRead:
+        """A run request's job as its asker polls it."""
         payload = RUN_AGENT.load(job.payload)
         # An incorporated request did not start another run or produce a second answer.
         result = job.result

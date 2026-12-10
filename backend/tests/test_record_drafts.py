@@ -1,13 +1,14 @@
 """Asking an agent to write into a record, and accepting what it wrote (#3900)."""
 
 import uuid
+from contextlib import ExitStack
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 
 from app.agents.untrusted_text import unfenced
-from app.core.exceptions import BadRequestError, NotFoundError
+from app.core.exceptions import BadRequestError, ConflictError, NotFoundError
 from app.core.permissions import AuthContext, Perm
 from app.db.models.record_comment import MAX_COMMENT_LENGTH
 from app.schemas.agent import AgentRunResult
@@ -26,11 +27,10 @@ from app.services.virtual_tables import VirtualTableService, record_sources
 from app.services.virtual_tables.drafts import (
     MAX_DOCUMENT_CHARS,
     THREAD_COMMENTS,
-    answer_in_thread,
     answer_prompt,
     draft_prompt,
 )
-from app.worker.jobs import CommentReply, RunAgent
+from app.worker.jobs import RUN_AGENT, CommentReply, RunAgent
 
 pytestmark = pytest.mark.anyio
 
@@ -301,60 +301,39 @@ class TestAskingInAComment:
         assert asked.runs.queue.await_args.kwargs["reply"].thread_id == root
 
 
-class TestPostingTheAnswer:
-    REPLY = CommentReply(table_id=uuid.uuid4(), record_id=uuid.uuid4(), thread_id=uuid.uuid4())
+def _result(output: str = "Call Acme on Monday.", status: str = "completed") -> AgentRunResult:
+    return AgentRunResult(
+        run_id=uuid.uuid4(), output=output, status=status, input_tokens=1, output_tokens=1
+    )
 
-    def _result(self, output: str = "Call Acme on Monday.", status: str = "completed"):
-        return AgentRunResult(
-            run_id=uuid.uuid4(), output=output, status=status, input_tokens=1, output_tokens=1
+
+class _Ask:
+    """One record, its table, and a run asked from its comments, behind a patched service."""
+
+    def __init__(self, ctx: AuthContext, *, result: AgentRunResult | None = None, **job) -> None:
+        self.ctx = ctx
+        self.service = VirtualTableService(MagicMock())
+        self.table = SimpleNamespace(id=uuid.uuid4())
+        self.record = _record()
+        self.reply = CommentReply(
+            table_id=self.table.id, record_id=self.record.id, thread_id=uuid.uuid4()
         )
+        self.job = self.run_job(self.reply, result=result, **job)
+        self.agent_id = RUN_AGENT.load(self.job.payload).agent_id
 
-    async def test_posts_a_completed_answer_in_the_thread_as_the_agent(self) -> None:
-        service = MagicMock()
-        seen = []
-
-        async def create(ctx, table_id, record_id, data):
-            seen.append(record_sources._agent.get())
-            return
-
-        service.create_comment = AsyncMock(side_effect=create)
-        ctx, agent = _ctx(), uuid.uuid4()
-        await answer_in_thread(service, ctx, agent, self.REPLY, self._result("  Call Acme.  "))
-        (asked_ctx, table, record, data), _ = service.create_comment.await_args
-        assert (asked_ctx, table, record) == (ctx, self.REPLY.table_id, self.REPLY.record_id)
-        assert data == RecordCommentCreate(body="Call Acme.", parent_id=self.REPLY.thread_id)
-        assert seen == [(agent,)]
-
-    async def test_a_long_answer_is_cut_to_a_comment(self) -> None:
-        service = MagicMock()
-        service.create_comment = AsyncMock()
-        await answer_in_thread(
-            service, _ctx(), uuid.uuid4(), self.REPLY, self._result("x" * 20_000)
-        )
-        body = service.create_comment.await_args.args[3].body
-        assert len(body) == MAX_COMMENT_LENGTH and body.endswith("…")
-
-    @pytest.mark.parametrize(("output", "status"), [("", "completed"), ("Half", "budget_exceeded")])
-    async def test_posts_nothing_for_an_empty_or_unfinished_run(self, output, status) -> None:
-        service = MagicMock()
-        service.create_comment = AsyncMock()
-        await answer_in_thread(
-            service, _ctx(), uuid.uuid4(), self.REPLY, self._result(output, status)
-        )
-        service.create_comment.assert_not_called()
-
-    async def test_a_thread_gone_by_then_is_left_not_retried(self) -> None:
-        service = MagicMock()
-        service.create_comment = AsyncMock(side_effect=NotFoundError(message="Record not found"))
-        await answer_in_thread(service, _ctx(), uuid.uuid4(), self.REPLY, self._result())
-
-
-class TestTheWorker:
-    def _job(self, reply: CommentReply | None) -> RunAgent:
-        return RunAgent(
+    def run_job(
+        self,
+        reply: CommentReply | None,
+        *,
+        result: AgentRunResult | None = None,
+        kind: str = RUN_AGENT.kind,
+        user_id: uuid.UUID | None = None,
+        organization_id: uuid.UUID | None = None,
+    ) -> SimpleNamespace:
+        payload = RunAgent(
             agent_id=uuid.uuid4(),
-            organization_id=uuid.uuid4(),
-            user_id=uuid.uuid4(),
+            organization_id=self.ctx.organization_id,
+            user_id=user_id or self.ctx.subject_id,
             api_key_id=None,
             prompt="Go",
             conversation_id=uuid.uuid4(),
@@ -363,34 +342,211 @@ class TestTheWorker:
             digest="d",
             reply=reply,
         )
+        return SimpleNamespace(
+            id=uuid.uuid4(),
+            kind=kind,
+            organization_id=organization_id or self.ctx.organization_id,
+            payload=payload.model_dump(mode="json"),
+            status="running" if result is None else "succeeded",
+            result=None if result is None else result.model_dump(mode="json"),
+            created_at="2026-12-10T00:00:00Z",
+            finished_at=None,
+            last_error=None,
+        )
 
-    @pytest.mark.parametrize("reply", [None, TestPostingTheAnswer.REPLY], ids=["plain", "comment"])
-    async def test_answers_in_the_thread_only_for_a_run_asked_from_a_comment(self, reply) -> None:
+    def patches(self, *, job=..., decided=None, waiting=()) -> ExitStack:
+        stack = ExitStack()
+        repo = "app.services.virtual_tables.drafts.comment_repo"
+        stack.enter_context(
+            patch.object(self.service, "_load_table", AsyncMock(return_value=self.table))
+        )
+        stack.enter_context(
+            patch.object(self.service, "get_record", AsyncMock(return_value=self.record))
+        )
+        found = self.job if job is ... else job
+        stack.enter_context(patch(f"{repo}.lock_ask", AsyncMock(return_value=found)))
+        stack.enter_context(patch(f"{repo}.decision", AsyncMock(return_value=decided)))
+        self.agents = stack.enter_context(
+            patch(
+                "app.services.virtual_tables.drafts.agent_repo.get_many",
+                AsyncMock(return_value={self.agent_id: SimpleNamespace(name="Scout")}),
+            )
+        )
+        self.waiting = stack.enter_context(
+            patch(f"{repo}.waiting_asks", AsyncMock(return_value=list(waiting)))
+        )
+        self.decide = stack.enter_context(patch(f"{repo}.decide", AsyncMock()))
+        self.posted_as: list[tuple[tuple[uuid.UUID, ...] | None, RecordCommentCreate]] = []
+        self.written = SimpleNamespace(comment=SimpleNamespace(id=uuid.uuid4()))
+
+        async def create(_ctx, _table_id, _record_id, data):
+            self.posted_as.append((record_sources._agent.get(), data))
+            return self.written
+
+        self.create = stack.enter_context(
+            patch(
+                "app.services.virtual_tables.comments.CommentOperations.create_comment",
+                AsyncMock(side_effect=create),
+            )
+        )
+        return stack
+
+
+class TestTheAnswerWaitsForItsAsker:
+    """An asked agent's answer reaches the thread only when its asker posts it (Codex, #3959)."""
+
+    async def test_lists_only_the_askers_own_asks_on_this_table(self) -> None:
+        ask = _Ask(_ctx(), result=_result())
+        elsewhere = ask.run_job(ask.reply.model_copy(update={"table_id": uuid.uuid4()}))
+        plain = ask.run_job(None)
+        with ask.patches(waiting=[ask.job, elsewhere, plain]):
+            listed = await ask.service.comment_answers(ask.ctx, ask.table.id, ask.record.id)
+        assert [item.request.id for item in listed.items] == [ask.job.id]
+        item = listed.items[0]
+        assert (item.agent_id, item.agent_name, item.thread_id) == (
+            ask.agent_id,
+            "Scout",
+            ask.reply.thread_id,
+        )
+        assert item.request.result is not None
+        assert item.request.result.output == "Call Acme on Monday."
+        kwargs = ask.waiting.await_args.kwargs
+        assert (kwargs["user_id"], kwargs["record_id"], kwargs["kind"]) == (
+            ask.ctx.subject_id,
+            ask.record.id,
+            RUN_AGENT.kind,
+        )
+
+    async def test_a_deleted_agent_is_listed_without_a_name(self) -> None:
+        ask = _Ask(_ctx(), result=_result())
+        with ask.patches(waiting=[ask.job]):
+            ask.agents.return_value = {}
+            listed = await ask.service.comment_answers(ask.ctx, ask.table.id, ask.record.id)
+        assert listed.items[0].agent_name == ""
+
+    async def test_a_caller_who_is_no_person_has_no_asks(self) -> None:
+        ask = _Ask(_ctx())
+        nobody = AuthContext(user_id=None, organization_id=uuid.uuid4(), role="member")
+        with ask.patches():
+            listed = await ask.service.comment_answers(nobody, ask.table.id, ask.record.id)
+        assert listed.items == []
+        ask.waiting.assert_not_called()
+
+    async def test_posts_the_completed_answer_in_its_thread_as_the_agent(self) -> None:
+        ask = _Ask(_ctx(), result=_result("  Call Acme.  "))
+        with ask.patches():
+            posted = await ask.service.post_answer(ask.ctx, ask.table.id, ask.record.id, ask.job.id)
+        assert posted is ask.written
+        assert ask.posted_as == [
+            ((ask.agent_id,), RecordCommentCreate(body="Call Acme.", parent_id=ask.reply.thread_id))
+        ]
+        assert ask.decide.await_args.kwargs == {
+            "request_id": ask.job.id,
+            "organization_id": ask.ctx.organization_id,
+            "record_id": ask.record.id,
+            "decision": "posted",
+            "comment_id": ask.written.comment.id,
+        }
+
+    async def test_a_long_answer_is_cut_to_a_comment(self) -> None:
+        ask = _Ask(_ctx(), result=_result("x" * 20_000))
+        with ask.patches():
+            await ask.service.post_answer(ask.ctx, ask.table.id, ask.record.id, ask.job.id)
+        body = ask.posted_as[0][1].body
+        assert len(body) == MAX_COMMENT_LENGTH and body.endswith("…")
+
+    @pytest.mark.parametrize(
+        "result",
+        [None, _result(""), _result("Half", "budget_exceeded")],
+        ids=["running", "empty", "unfinished"],
+    )
+    async def test_a_run_without_an_answer_posts_nothing(self, result) -> None:
+        ask = _Ask(_ctx(), result=result)
+        with ask.patches(), pytest.raises(BadRequestError):
+            await ask.service.post_answer(ask.ctx, ask.table.id, ask.record.id, ask.job.id)
+        ask.create.assert_not_called()
+        ask.decide.assert_not_called()
+
+    async def test_dismissing_sets_the_answer_aside_unposted(self) -> None:
+        ask = _Ask(_ctx(), result=_result())
+        with ask.patches():
+            await ask.service.dismiss_answer(ask.ctx, ask.table.id, ask.record.id, ask.job.id)
+        ask.create.assert_not_called()
+        assert ask.decide.await_args.kwargs == {
+            "request_id": ask.job.id,
+            "organization_id": ask.ctx.organization_id,
+            "record_id": ask.record.id,
+            "decision": "dismissed",
+        }
+
+    @pytest.mark.parametrize("act", ["post_answer", "dismiss_answer"])
+    async def test_an_answer_is_decided_once(self, act: str) -> None:
+        ask = _Ask(_ctx(), result=_result())
+        with ask.patches(decided=SimpleNamespace(decision="posted")), pytest.raises(ConflictError):
+            await getattr(ask.service, act)(ask.ctx, ask.table.id, ask.record.id, ask.job.id)
+        ask.create.assert_not_called()
+        ask.decide.assert_not_called()
+
+    @pytest.mark.parametrize(
+        "whose",
+        [
+            "missing",
+            "another_kind",
+            "another_org",
+            "another_person",
+            "no_thread",
+            "another_table",
+            "another_record",
+        ],
+    )
+    @pytest.mark.parametrize("act", ["post_answer", "dismiss_answer"])
+    async def test_only_the_askers_own_ask_from_this_record_is_theirs_to_decide(
+        self, whose: str, act: str
+    ) -> None:
+        ask = _Ask(_ctx(), result=_result())
+        job = {
+            "missing": None,
+            "another_kind": ask.run_job(ask.reply, result=_result(), kind="ingest-document"),
+            "another_org": ask.run_job(ask.reply, result=_result(), organization_id=uuid.uuid4()),
+            "another_person": ask.run_job(ask.reply, result=_result(), user_id=uuid.uuid4()),
+            "no_thread": ask.run_job(None, result=_result()),
+            "another_table": ask.run_job(
+                ask.reply.model_copy(update={"table_id": uuid.uuid4()}), result=_result()
+            ),
+            "another_record": ask.run_job(
+                ask.reply.model_copy(update={"record_id": uuid.uuid4()}), result=_result()
+            ),
+        }[whose]
+        with ask.patches(job=job), pytest.raises(NotFoundError):
+            await getattr(ask.service, act)(ask.ctx, ask.table.id, ask.record.id, uuid.uuid4())
+        ask.create.assert_not_called()
+        ask.decide.assert_not_called()
+
+
+class TestTheWorker:
+    async def test_a_run_asked_from_a_comment_posts_nothing_by_itself(self) -> None:
         from app.worker.tasks import run_tasks
 
-        job = self._job(reply)
-        result = AgentRunResult(
-            run_id=uuid.uuid4(), output="Done", status="completed", input_tokens=1, output_tokens=1
-        )
+        ask = _Ask(_ctx())
+        job = RUN_AGENT.load(ask.job.payload)
+        result = _result()
         runs = MagicMock()
         runs.run = AsyncMock(return_value=result)
-        ctx = _ctx()
-        runs.asker = AsyncMock(return_value=ctx)
-        db = MagicMock()
         session = MagicMock()
-        session.__aenter__ = AsyncMock(return_value=db)
+        session.__aenter__ = AsyncMock(return_value=MagicMock())
         session.__aexit__ = AsyncMock(return_value=None)
         with (
             patch.object(run_tasks, "get_worker_db_context", return_value=session),
             patch.object(run_tasks, "ApiRunService", return_value=runs),
-            patch.object(run_tasks, "VirtualTableService") as tables,
-            patch.object(run_tasks, "answer_in_thread", AsyncMock()) as answer,
+            patch(
+                "app.services.virtual_tables.comments.CommentOperations.create_comment",
+                AsyncMock(),
+            ) as create,
         ):
             assert await run_tasks.run_agent(job) is result
-        if reply is None:
-            answer.assert_not_called()
-        else:
-            answer.assert_awaited_once_with(tables.return_value, ctx, job.agent_id, reply, result)
+        runs.run.assert_awaited_once_with(job)
+        create.assert_not_called()
 
     def test_a_plain_run_s_payload_is_stored_as_before(self) -> None:
-        assert "reply" not in self._job(None).model_dump(mode="json")
+        ask = _Ask(_ctx())
+        assert "reply" not in RUN_AGENT.load(ask.run_job(None).payload).model_dump(mode="json")

@@ -1,5 +1,5 @@
 ---
-source_sha: "90779d1697cd"
+source_sha: "f3bcc762ec70"
 ---
 
 # Virtual Tables { #virtual-tables }
@@ -522,11 +522,17 @@ celdas que cambió, y **Restore** devuelve una revisión anterior tras preguntar
 que contienen la tabla.
 
 **Mention** también ofrece **Agents**: un comentario que nombra a un agente con `@` le
-pregunta. El agente se ejecuta en tu nombre, con tu presupuesto y tu acceso, lee el
-registro y el hilo hasta ese momento como datos y responde en ese hilo como sí mismo.
-Hasta que responde, la página muestra que está respondiendo; si la ejecución falla, dice
-por qué y en el hilo no aparece nada. Por la API es el campo `ask_agent_id` de un
-comentario nuevo, y la respuesta trae en `asked` la solicitud de ejecución que consultar.
+pregunta. El agente se ejecuta en tu nombre, con tu presupuesto y tu acceso, y lee el
+registro y el hilo hasta ese momento como datos. Mientras se ejecuta, la página muestra que
+está respondiendo; si la ejecución falla, dice por qué. Su respuesta no se publica sola:
+solo tú la ves, en el hilo, hasta que eliges **Post answer**, que la publica allí como el
+agente, o **Discard**. El agente leyó lo que escribió cualquiera que puede comentar y actuó
+con tu autoridad, así que lees su respuesta antes que el hilo.
+
+Por la API es el campo `ask_agent_id` de un comentario nuevo, y `asked` es la solicitud de
+ejecución que consultar. `GET .../comments/answers` lista las respuestas que te esperan,
+`POST .../comments/answers/{request_id}` publica una como el agente y `DELETE` en la misma
+ruta la descarta. Cada respuesta se decide una vez.
 
 ### Bloques vivos en un documento { #document-blocks }
 

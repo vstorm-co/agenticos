@@ -23,6 +23,7 @@ import type {
   RecordList,
   RecordQuery,
   SchemaVersionRead,
+  RecordCommentAnswerList,
   RecordCommentCreate,
   RecordCommentList,
   RecordCommentUpdate,
@@ -298,6 +299,38 @@ export function deleteRecordComment(
   commentId: string,
 ): Promise<void> {
   return apiClient.delete<void>(`/tables/${tableId}/records/${recordId}/comments/${commentId}`);
+}
+
+/** The agents the caller asked in the record's comments whose answers wait for them. */
+export function listRecordCommentAnswers(
+  tableId: string,
+  recordId: string,
+): Promise<RecordCommentAnswerList> {
+  return apiClient.get<RecordCommentAnswerList>(
+    `/tables/${tableId}/records/${recordId}/comments/answers`,
+  );
+}
+
+/** Post an asked agent's answer in its thread, as the agent. */
+export function postRecordCommentAnswer(
+  tableId: string,
+  recordId: string,
+  requestId: string,
+): Promise<RecordCommentWrite> {
+  return apiClient.post<RecordCommentWrite>(
+    `/tables/${tableId}/records/${recordId}/comments/answers/${requestId}`,
+  );
+}
+
+/** Set an asked agent's answer aside without posting it. */
+export function dismissRecordCommentAnswer(
+  tableId: string,
+  recordId: string,
+  requestId: string,
+): Promise<void> {
+  return apiClient.delete<void>(
+    `/tables/${tableId}/records/${recordId}/comments/answers/${requestId}`,
+  );
 }
 
 /** Queue a run of an agent that drafts into the record's document. Writes nothing. */

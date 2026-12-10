@@ -963,7 +963,7 @@ export interface RecordCommentCreate {
   body: string;
   parent_id?: string | null;
   mentions?: string[];
-  /** An agent the comment asks with `@`; it answers in the thread. */
+  /** An agent the comment asks with `@`; its answer waits for the asker to post it. */
   ask_agent_id?: string;
 }
 
@@ -978,6 +978,19 @@ export interface RecordCommentWrite {
   unreached: string[];
   /** The run answering a comment that asked an agent. */
   asked?: RunRequestRead | null;
+}
+
+/** An agent the caller asked in a record's comments, its answer awaiting them. */
+export interface RecordCommentAnswer {
+  request: RunRequestRead;
+  agent_id: string;
+  /** Empty once the agent is deleted. */
+  agent_name: string;
+  thread_id: string;
+}
+
+export interface RecordCommentAnswerList {
+  items: RecordCommentAnswer[];
 }
 
 /** A record that reads as a page, found by its title. Mirrors `PageHit`. */

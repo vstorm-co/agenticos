@@ -14,8 +14,6 @@ from app.schemas.agent import AgentRunResult
 from app.services import change_feed
 from app.services.api_runs import ApiRunService
 from app.services.run_reaper import RunReaperService
-from app.services.virtual_tables import VirtualTableService
-from app.services.virtual_tables.drafts import answer_in_thread
 from app.services.web_chat_continuation import continue_in_web_chat, tell_chat_starter
 from app.worker.jobs import ContinueWebChat, NotifyWebChatCompletion, RunAgent
 
@@ -74,13 +72,8 @@ async def notify_web_chat_completion(job: NotifyWebChatCompletion) -> None:
 async def run_agent(job: RunAgent) -> AgentRunResult:
     """An asynchronous API run: the synchronous call, made by the worker (`app.services.api_runs`).
 
-    A run asked from a record comment also posts its answer in that thread.
+    A run asked from a record comment posts nothing: its answer waits for the
+    person who asked (`DraftOperations.post_answer`).
     """
     async with get_worker_db_context() as db:
-        runs = ApiRunService(db)
-        result = await runs.run(job)
-        if job.reply is not None:
-            await answer_in_thread(
-                VirtualTableService(db), await runs.asker(job), job.agent_id, job.reply, result
-            )
-        return result
+        return await ApiRunService(db).run(job)

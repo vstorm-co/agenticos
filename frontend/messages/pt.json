@@ -10143,7 +10143,11 @@
           "agents": "Agentes",
           "answering": "{agent} está respondendo…",
           "notAnswered": "{agent} não conseguiu responder.",
-          "dismiss": "Fechar"
+          "dismiss": "Fechar",
+          "answerDraft": "Só você vê esta resposta até publicá-la.",
+          "postAnswer": "Publicar resposta",
+          "discardAnswer": "Descartar",
+          "anAgent": "Um agente"
         },
         "linkedFrom": {
           "title": "Vinculado a partir de",

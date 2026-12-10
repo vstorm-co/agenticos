@@ -7,6 +7,9 @@ import pytest
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.exceptions import ConflictError, NotFoundError
+from app.core.permissions import AuthContext
+from app.db.models.background_job import BackgroundJob
 from app.db.models.notification import Notification, NotificationEventType
 from app.db.models.organization import OrganizationMember
 from app.db.models.record_comment import RecordComment
@@ -18,8 +21,7 @@ from app.schemas.agent import AgentRunResult
 from app.schemas.virtual_table import RecordCommentCreate, RecordCreate, TableCreate
 from app.services.notification_center import NotificationCenterService
 from app.services.virtual_tables import VirtualTableService
-from app.services.virtual_tables.drafts import answer_in_thread
-from app.worker.jobs import CommentReply
+from app.worker.jobs import RUN_AGENT, CommentReply, RunAgent
 from tests.integration.virtual_table_support import (
     cid,
     column,
@@ -241,23 +243,100 @@ async def test_an_agent_asked_in_a_thread_reads_it_and_answers_in_it(db: AsyncSe
     assert [comment.body for comment in await thread(10)] == ["First", "Second", "Third"]
     assert [comment.body for comment in await thread(2)] == ["Second", "Third"]
 
-    agent_id = uuid.uuid4()
-    await answer_in_thread(
-        service,
+    asked = await _ask(
+        db,
         ctx,
-        agent_id,
+        record.id,
         CommentReply(table_id=table.id, record_id=record.id, thread_id=root.id),
-        AgentRunResult(
-            run_id=uuid.uuid4(),
-            output="Ship it",
-            status="completed",
-            input_tokens=1,
-            output_tokens=1,
-        ),
+        output="Ship it",
     )
+    # Nothing is posted until the asker posts it.
+    assert [comment.body for comment in await thread(10)] == ["First", "Second", "Third"]
+    waiting = await service.comment_answers(ctx, table.id, record.id)
+    assert [item.request.id for item in waiting.items] == [asked.id]
+
+    await service.post_answer(ctx, table.id, record.id, asked.id)
     answer = (await thread(10))[-1]
     assert (answer.body, answer.parent_id) == ("Ship it", root.id)
-    assert answer.source["kind"] == "agent" and answer.source["id"] == str(agent_id)
+    payload = RUN_AGENT.load(asked.payload)
+    assert answer.source["kind"] == "agent" and answer.source["id"] == str(payload.agent_id)
+    assert (await service.comment_answers(ctx, table.id, record.id)).items == []
+    with pytest.raises(ConflictError):
+        await service.dismiss_answer(ctx, table.id, record.id, asked.id)
+
+
+async def test_an_answer_waits_for_its_asker_alone(db: AsyncSession) -> None:
+    owner, colleague = await make_user(db), await make_user(db)
+    org = await make_org(db, owner=owner)
+    db.add(
+        OrganizationMember(
+            id=uuid.uuid4(), organization_id=org.id, user_id=colleague.id, role="member"
+        )
+    )
+    await db.flush()
+    ctx, theirs = ctx_for(owner, org), ctx_for(colleague, org, role="member")
+    service = VirtualTableService(db)
+    table = await orders_table(service, ctx)
+    record = (
+        await service.create_record(
+            ctx, table.id, RecordCreate(values={cid(table, "Customer"): "Acme"})
+        )
+    ).record
+    root = (
+        await service.create_comment(ctx, table.id, record.id, RecordCommentCreate(body="Q"))
+    ).comment
+    reply = CommentReply(table_id=table.id, record_id=record.id, thread_id=root.id)
+    mine = await _ask(db, ctx, record.id, reply, output="Mine")
+    dismissed = await _ask(db, ctx, record.id, reply, output="Not this")
+    await _ask(db, theirs, record.id, reply, output="Theirs")
+
+    listed = await service.comment_answers(ctx, table.id, record.id)
+    assert {item.request.id for item in listed.items} == {mine.id, dismissed.id}
+    with pytest.raises(NotFoundError):
+        await service.post_answer(theirs, table.id, record.id, mine.id)
+
+    await service.dismiss_answer(ctx, table.id, record.id, dismissed.id)
+    listed = await service.comment_answers(ctx, table.id, record.id)
+    assert [item.request.id for item in listed.items] == [mine.id]
+    with pytest.raises(ConflictError):
+        await service.post_answer(ctx, table.id, record.id, dismissed.id)
+    bodies = {
+        comment.body for comment in (await service.list_comments(ctx, table.id, record.id)).items
+    }
+    assert bodies == {"Q"}
+
+
+async def _ask(
+    db: AsyncSession, ctx: AuthContext, record_id: uuid.UUID, reply: CommentReply, *, output: str
+) -> BackgroundJob:
+    """A completed run `ctx` asked from the record's comments, as the worker leaves it."""
+    job = BackgroundJob(
+        kind=RUN_AGENT.kind,
+        pool="agent",
+        status="succeeded",
+        max_attempts=1,
+        organization_id=ctx.organization_id,
+        payload=RUN_AGENT.dump(
+            RunAgent(
+                agent_id=uuid.uuid4(),
+                organization_id=ctx.organization_id,
+                user_id=ctx.subject_id,
+                api_key_id=None,
+                prompt="?",
+                conversation_id=uuid.uuid4(),
+                environment_id=None,
+                file_ids=[],
+                digest="d",
+                reply=reply,
+            )
+        ),
+        result=AgentRunResult(
+            run_id=uuid.uuid4(), output=output, status="completed", input_tokens=1, output_tokens=1
+        ).model_dump(mode="json"),
+    )
+    db.add(job)
+    await db.flush()
+    return job
 
 
 async def test_page_titles_are_searched_as_text_never_as_a_pattern(db: AsyncSession) -> None:

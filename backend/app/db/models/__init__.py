@@ -151,7 +151,7 @@ from app.db.models.virtual_table import (
 )
 from app.db.models.table_column_fill import TableColumnFill
 from app.db.models.table_pin import TablePin
-from app.db.models.record_comment import RecordComment
+from app.db.models.record_comment import RecordComment, RecordCommentAnswer
 from app.db.models.table_view import TableView
 from app.db.models.skill import Skill, SkillResource
 from app.db.models.skill_usage import RunSkillUse
@@ -466,6 +466,7 @@ __all__ = [
     "TableColumnFill",
     "TablePin",
     "RecordComment",
+    "RecordCommentAnswer",
     "TableView",
     "RunSkillUse",
     "Skill",

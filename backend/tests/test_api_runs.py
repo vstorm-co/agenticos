@@ -234,7 +234,7 @@ async def test_the_queued_prompt_and_its_conversation_are_kept_as_the_guardrail_
         ),
         patch("app.services.api_runs.enqueue", new=AsyncMock(return_value=uuid.uuid4())) as queued,
         patch("app.services.api_runs.background_job_repo.get", new=AsyncMock()),
-        patch.object(ApiRunService, "_read"),
+        patch.object(ApiRunService, "read_request"),
     ):
         await ApiRunService(db).queue(
             ctx,

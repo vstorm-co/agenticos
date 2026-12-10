@@ -108,7 +108,6 @@ async def test_a_run_asked_from_a_comment_carries_its_thread_to_the_worker(
     assert job is not None
     payload = RUN_AGENT.load(job.payload)
     assert payload.reply == reply
-    assert await ApiRunService(db).asker(payload) == ctx
 
 
 async def test_a_retry_under_the_same_key_is_the_same_request(db: AsyncSession, stubbed) -> None:

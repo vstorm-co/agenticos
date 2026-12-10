@@ -26,6 +26,7 @@ from app.schemas.agent import RunRequestRead
 from app.schemas.virtual_table import (
     PageSearch,
     RecordBatchResult,
+    RecordCommentAnswerList,
     RecordCommentList,
     RecordCommentRead,
     RecordCommentWrite,
@@ -300,6 +301,36 @@ async def test_a_record_s_comments_are_listed_written_changed_and_deleted(client
     assert empty.status_code == 422
     assert (changed.status_code, changed.json()["comment"]["body"]) == (200, "Looks right")
     assert deleted.status_code == 204
+
+
+async def test_an_asked_agent_s_answer_is_listed_posted_and_discarded_by_its_asker(client, service):
+    comment = RecordCommentRead(
+        id=uuid.uuid4(),
+        record_id=_RECORD,
+        parent_id=uuid.uuid4(),
+        body="Call Acme.",
+        author=RecordSource(kind="agent", name="Scout"),
+        mentions=[],
+        created_at=datetime(2026, 12, 10, tzinfo=UTC),
+        can_edit=False,
+        can_delete=True,
+    )
+    service.comment_answers = AsyncMock(return_value=RecordCommentAnswerList(items=[]))
+    service.post_answer = AsyncMock(return_value=RecordCommentWrite(comment=comment))
+    service.dismiss_answer = AsyncMock(return_value=None)
+    request_id = uuid.uuid4()
+    base = f"/{_TABLE}/records/{_RECORD}/comments/answers"
+    async with client() as http:
+        listed = await http.get(_url(base))
+        posted = await http.post(_url(f"{base}/{request_id}"))
+        discarded = await http.delete(_url(f"{base}/{request_id}"))
+
+    assert (listed.status_code, listed.json()) == (200, {"items": []})
+    assert (posted.status_code, posted.json()["comment"]["body"]) == (201, "Call Acme.")
+    assert discarded.status_code == 204
+    assert service.comment_answers.await_args.args[1:] == (_TABLE, _RECORD)
+    assert service.post_answer.await_args.args[1:] == (_TABLE, _RECORD, request_id)
+    assert service.dismiss_answer.await_args.args[1:] == (_TABLE, _RECORD, request_id)
 
 
 async def test_what_links_to_a_record_is_read_from_the_service(client, service):

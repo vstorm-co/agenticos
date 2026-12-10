@@ -497,11 +497,17 @@ table. A notification links to its comment, which the page scrolls to and marks.
 records of other tables that link here and the projects that hold the table.
 
 **Mention** offers **Agents** too: a comment that names an agent with `@` asks it. The
-agent runs as you, against your budget and with your access, reads the record and the
-thread so far as data, and answers in that thread as itself. Until it does the page shows
-that it is answering; if the run fails it says why, and nothing is posted to the thread.
-Through the API this is a new comment's `ask_agent_id`, and the answer carries the run
-request to poll in `asked`.
+agent runs as you, against your budget and with your access, and reads the record and the
+thread so far as data. While it runs the page shows that it is answering; if the run fails
+it says why. Its answer is not posted by itself: only you see it, in the thread, until you
+choose **Post answer**, which posts it there as the agent, or **Discard**. The agent read
+what anyone who may comment wrote and acted with your authority, so you read its answer
+before the thread does.
+
+Through the API this is a new comment's `ask_agent_id`, and `asked` is the run request to
+poll. `GET .../comments/answers` lists the answers waiting for you,
+`POST .../comments/answers/{request_id}` posts one as the agent and `DELETE` on the same
+path discards it. Each answer is decided once.
 
 ### Live blocks in a document { #document-blocks }
 

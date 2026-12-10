@@ -1292,6 +1292,9 @@ export const qk = {
       ["tables", tableId, "record", recordId, "revisions"] as const,
     comments: (tableId: string, recordId: string) =>
       ["tables", tableId, "record", recordId, "comments"] as const,
+    // The answers of agents the reader asked in the comments, awaiting them.
+    commentAnswers: (tableId: string, recordId: string) =>
+      ["tables", tableId, "record", recordId, "comment-answers"] as const,
     linkedFrom: (tableId: string, recordId: string) =>
       ["tables", tableId, "record", recordId, "linked-from"] as const,
     // An agent asked to draft into the record or to answer in its comments.

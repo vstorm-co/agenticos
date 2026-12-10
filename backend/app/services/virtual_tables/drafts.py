@@ -6,27 +6,32 @@ access, their budget, their books.
 A draft is only a suggestion: the console shows it beside the document, and
 nothing is written until the person accepts it, which is their own update
 naming the agent as its drafter (`RecordUpdate.drafted_by_run_id`). An agent
-asked with `@` in a comment answers in that comment's thread: the worker posts
-its answer as the agent once the run completes (`answer_in_thread`).
+asked with `@` in a comment answers the same way: its answer waits for the
+person who asked, who posts it in the thread as the agent (`post_answer`) or
+dismisses it. Nothing it wrote reaches the thread on its own, since it read what
+anyone who may comment wrote, with the asker's authority (Codex on #3959).
 
 The page reaches the model as data. Its document, its properties, what it links
 to and the comments before were written by whoever could, so they are fenced
 under a line saying so, and the only instruction is the person's own.
 """
 
-import logging
 from collections.abc import Sequence
 from uuid import UUID
 
 from app.agents.untrusted_text import as_data
-from app.core.exceptions import NotFoundError
+from app.core.exceptions import BadRequestError, ConflictError, NotFoundError
 from app.core.permissions import AuthContext, Perm
 from app.db.models.agent_run import RunStatus
+from app.db.models.background_job import BackgroundJob
 from app.db.models.record_comment import MAX_COMMENT_LENGTH, RecordComment
+from app.repositories import agent as agent_repo
 from app.repositories import record_comment as comment_repo
-from app.schemas.agent import AgentRunRequest, AgentRunResult, RunRequestRead
+from app.schemas.agent import AgentRunRequest, RunRequestRead
 from app.schemas.virtual_table import (
     ColumnDef,
+    RecordCommentAnswer,
+    RecordCommentAnswerList,
     RecordCommentCreate,
     RecordCommentWrite,
     RecordDraftRequest,
@@ -36,15 +41,15 @@ from app.services.virtual_tables.comments import CommentOperations, record_title
 from app.services.virtual_tables.presentation import readable
 from app.services.virtual_tables.record_sources import from_agent
 from app.services.virtual_tables.records import RecordOperations
-from app.worker.jobs import CommentReply
-
-logger = logging.getLogger(__name__)
+from app.worker.jobs import RUN_AGENT, CommentReply, RunAgent
 
 MAX_DOCUMENT_CHARS = 60_000
 """How much of a document the agent reads; a longer one is cut, and the cut is said."""
 
 THREAD_COMMENTS = 20
 """How many of a thread's latest comments an answering agent reads."""
+WAITING_ANSWERS = 20
+"""How many of the asker's undecided answers on one record are listed."""
 
 _DRAFT = (
     "Write Markdown for the person to insert into the document of the record below, "
@@ -54,7 +59,8 @@ _DRAFT = (
 )
 _ANSWER = (
     "The person asked you in a comment on the record below. Answer them in Markdown; "
-    "your answer is posted as a reply in the comment thread, so keep to what they asked."
+    "they read your answer and may post it as a reply in the comment thread, so keep "
+    "to what they asked."
 )
 
 
@@ -194,36 +200,136 @@ class DraftOperations(RecordOperations, CommentOperations):
         )
         return written.model_copy(update={"asked": asked})
 
+    async def comment_answers(
+        self, ctx: AuthContext, table_id: UUID, record_id: UUID
+    ) -> RecordCommentAnswerList:
+        """The agents the caller asked in this record's comments whose answers wait for them.
 
-async def answer_in_thread(
-    service: CommentOperations,
-    ctx: AuthContext,
-    agent_id: UUID,
-    reply: CommentReply,
-    result: AgentRunResult,
-) -> None:
-    """Post a completed run's answer in the thread it was asked in, as the agent.
+        Raises:
+            NotFoundError: The table or the record is not the caller's to see.
+        """
+        from app.services.api_runs import ApiRunService
 
-    A run that did not complete, or answered nothing, posts nothing: the asker
-    sees why on the run itself. A thread, record or table that is gone - or that
-    the asker can no longer open - by the time the answer is ready is logged and
-    left, never retried: retrying would pay for the run again.
-    """
-    output = result.output.strip()
-    if result.status != RunStatus.COMPLETED or not output:
-        return
-    if len(output) > MAX_COMMENT_LENGTH:
-        output = output[: MAX_COMMENT_LENGTH - 1] + "…"
-    try:
-        with from_agent(agent_id):
-            await service.create_comment(
+        table = await self._load_table(ctx, table_id, Perm.TABLES_VIEW)
+        record = await self.get_record(ctx, table_id, record_id)
+        if ctx.user_id is None:
+            return RecordCommentAnswerList(items=[])
+        jobs = await comment_repo.waiting_asks(
+            self.db,
+            organization_id=ctx.organization_id,
+            kind=RUN_AGENT.kind,
+            user_id=ctx.subject_id,
+            record_id=record.id,
+            limit=WAITING_ANSWERS,
+        )
+        asks = [
+            (job, payload, payload.reply)
+            for job in jobs
+            for payload in [RUN_AGENT.load(job.payload)]
+            if payload.reply is not None and payload.reply.table_id == table.id
+        ]
+        agents = await agent_repo.get_many(
+            self.db,
+            list({payload.agent_id for _, payload, _ in asks}),
+            organization_id=ctx.organization_id,
+        )
+        return RecordCommentAnswerList(
+            items=[
+                RecordCommentAnswer(
+                    request=ApiRunService.read_request(job),
+                    agent_id=payload.agent_id,
+                    agent_name=agent.name if (agent := agents.get(payload.agent_id)) else "",
+                    thread_id=reply.thread_id,
+                )
+                for job, payload, reply in asks
+            ]
+        )
+
+    async def post_answer(
+        self, ctx: AuthContext, table_id: UUID, record_id: UUID, request_id: UUID
+    ) -> RecordCommentWrite:
+        """Post the answer of an agent the caller asked, in its thread, as the agent.
+
+        The answer is posted as the run gave it, cut to a comment's length.
+
+        Raises:
+            NotFoundError: The table, the record, the thread or the caller's own
+                request asked from this record is not there to reach.
+            ConflictError: The answer was already posted or dismissed.
+            BadRequestError: The run has not completed with an answer.
+        """
+        from app.services.api_runs import ApiRunService
+
+        payload, reply, job = await self._undecided_ask(ctx, table_id, record_id, request_id)
+        result = ApiRunService.read_request(job).result
+        output = (
+            result.output.strip()
+            if result is not None and result.status == RunStatus.COMPLETED
+            else ""
+        )
+        if not output:
+            raise BadRequestError(message="The agent has no answer to post")
+        if len(output) > MAX_COMMENT_LENGTH:
+            output = output[: MAX_COMMENT_LENGTH - 1] + "…"
+        with from_agent(payload.agent_id):
+            written = await self.create_comment(
                 ctx,
-                reply.table_id,
-                reply.record_id,
+                table_id,
+                record_id,
                 RecordCommentCreate(body=output, parent_id=reply.thread_id),
             )
-    except NotFoundError:
-        logger.info(
-            "An agent's answer had no thread left to go to",
-            extra={"run_id": str(result.run_id), "thread_id": str(reply.thread_id)},
+        await comment_repo.decide(
+            self.db,
+            request_id=request_id,
+            organization_id=ctx.organization_id,
+            record_id=reply.record_id,
+            decision="posted",
+            comment_id=written.comment.id,
         )
+        return written
+
+    async def dismiss_answer(
+        self, ctx: AuthContext, table_id: UUID, record_id: UUID, request_id: UUID
+    ) -> None:
+        """Set aside the answer of an agent the caller asked, without posting it.
+
+        Raises:
+            NotFoundError: As `post_answer`.
+            ConflictError: The answer was already posted or dismissed.
+        """
+        _payload, reply, _job = await self._undecided_ask(ctx, table_id, record_id, request_id)
+        await comment_repo.decide(
+            self.db,
+            request_id=request_id,
+            organization_id=ctx.organization_id,
+            record_id=reply.record_id,
+            decision="dismissed",
+        )
+
+    async def _undecided_ask(
+        self, ctx: AuthContext, table_id: UUID, record_id: UUID, request_id: UUID
+    ) -> tuple[RunAgent, CommentReply, BackgroundJob]:
+        """The caller's own request asked from this record, locked, with no decision yet."""
+        table = await self._load_table(ctx, table_id, Perm.TABLES_VIEW)
+        record = await self.get_record(ctx, table_id, record_id)
+        job = await comment_repo.lock_ask(self.db, request_id)
+        payload = (
+            RUN_AGENT.load(job.payload)
+            if job is not None
+            and job.kind == RUN_AGENT.kind
+            and job.organization_id == ctx.organization_id
+            else None
+        )
+        reply = None if payload is None else payload.reply
+        if (
+            job is None
+            or payload is None
+            or reply is None
+            or payload.user_id != ctx.subject_id
+            or reply.table_id != table.id
+            or reply.record_id != record.id
+        ):
+            raise NotFoundError(message="Run request not found", details={"id": str(request_id)})
+        if await comment_repo.decision(self.db, request_id) is not None:
+            raise ConflictError(message="This answer was already posted or dismissed")
+        return payload, reply, job

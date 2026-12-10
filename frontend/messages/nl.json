@@ -10143,7 +10143,11 @@
           "agents": "Agents",
           "answering": "{agent} antwoordt…",
           "notAnswered": "{agent} kon niet antwoorden.",
-          "dismiss": "Sluiten"
+          "dismiss": "Sluiten",
+          "answerDraft": "Alleen jij ziet dit antwoord tot je het plaatst.",
+          "postAnswer": "Antwoord plaatsen",
+          "discardAnswer": "Verwerpen",
+          "anAgent": "Een agent"
         },
         "linkedFrom": {
           "title": "Gelinkt vanuit",

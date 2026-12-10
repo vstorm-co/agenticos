@@ -1,5 +1,5 @@
 ---
-source_sha: "90779d1697cd"
+source_sha: "f3bcc762ec70"
 ---
 
 # Virtual Tables { #virtual-tables }
@@ -551,11 +551,18 @@ nach Rückfrage eine frühere Revision zurück. **Verlinkt von** listet die Date
 anderer Tabellen, die hierher verlinken, und die Projekte, die die Tabelle enthalten.
 
 **Erwähnen** bietet auch **Agenten** an: Ein Kommentar, der einen Agenten mit `@` nennt,
-fragt ihn. Der Agent läuft in Ihrem Namen, mit Ihrem Budget und Ihrem Zugriff, liest den
-Datensatz und den bisherigen Thread als Daten und antwortet in diesem Thread als er
-selbst. Bis zur Antwort zeigt die Seite, dass er antwortet; scheitert der Lauf, sagt sie,
-warum, und im Thread erscheint nichts. Über die API ist das das Feld `ask_agent_id` eines
-neuen Kommentars, und die Antwort nennt in `asked` die abzufragende Laufanfrage.
+fragt ihn. Der Agent läuft in Ihrem Namen, mit Ihrem Budget und Ihrem Zugriff, und liest
+den Datensatz und den bisherigen Thread als Daten. Während er läuft, zeigt die Seite, dass
+er antwortet; scheitert der Lauf, sagt sie, warum. Seine Antwort wird nicht von selbst
+veröffentlicht: Nur Sie sehen sie im Thread, bis Sie **Antwort veröffentlichen** wählen,
+was sie dort als den Agenten veröffentlicht, oder **Verwerfen**. Der Agent hat gelesen,
+was jeder schrieb, der kommentieren darf, und mit Ihrer Berechtigung gehandelt, deshalb
+lesen Sie seine Antwort, bevor der Thread sie liest.
+
+Über die API ist das das Feld `ask_agent_id` eines neuen Kommentars, und `asked` ist die
+abzufragende Laufanfrage. `GET .../comments/answers` listet die Antworten, die auf Sie
+warten, `POST .../comments/answers/{request_id}` veröffentlicht eine als den Agenten, und
+`DELETE` auf demselben Pfad verwirft sie. Über jede Antwort wird einmal entschieden.
 
 ### Lebende Blöcke in einem Dokument { #document-blocks }
 

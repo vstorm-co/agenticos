@@ -9,8 +9,11 @@ import { qk } from "@/lib/query-keys";
 import {
   createRecordComment,
   deleteRecordComment,
+  dismissRecordCommentAnswer,
   getRecordLinkedFrom,
+  listRecordCommentAnswers,
   listRecordComments,
+  postRecordCommentAnswer,
   listRecordRevisions,
   restoreRecordRevision,
   updateRecordComment,
@@ -83,6 +86,10 @@ export function useRecordComments(tableId: string, recordId: string) {
     onSuccess: async (written) => {
       sayWhoWasNotTold(written);
       await invalidate();
+      if (written.asked)
+        await queryClient.invalidateQueries({
+          queryKey: qk.tables.commentAnswers(tableId, recordId),
+        });
     },
     onError,
   });
@@ -110,6 +117,46 @@ export function useRecordComments(tableId: string, recordId: string) {
     update,
     remove,
   };
+}
+
+const ANSWER_POLL_MS = 2000;
+
+/**
+ * The answers of agents the reader asked in the record's comments. Each waits for
+ * the reader to post it in its thread, as the agent, or to dismiss it; nothing an
+ * agent writes reaches the thread by itself. Polled while one is still running.
+ */
+export function useRecordCommentAnswers(tableId: string, recordId: string) {
+  const tErrors = useTranslations("errors");
+  const queryClient = useQueryClient();
+  const key = qk.tables.commentAnswers(tableId, recordId);
+  const { data } = useQuery({
+    queryKey: key,
+    queryFn: () => listRecordCommentAnswers(tableId, recordId),
+    refetchInterval: (query) =>
+      query.state.data?.items.some((answer) =>
+        ["queued", "running"].includes(answer.request.status),
+      )
+        ? ANSWER_POLL_MS
+        : false,
+  });
+  const settled = () =>
+    Promise.all([
+      queryClient.invalidateQueries({ queryKey: key }),
+      queryClient.invalidateQueries({ queryKey: qk.tables.comments(tableId, recordId) }),
+    ]);
+  const onError = (failure: unknown) => toast.error(getErrorMessage(failure, tErrors));
+  const post = useMutation({
+    mutationFn: (requestId: string) => postRecordCommentAnswer(tableId, recordId, requestId),
+    onSuccess: settled,
+    onError,
+  });
+  const dismiss = useMutation({
+    mutationFn: (requestId: string) => dismissRecordCommentAnswer(tableId, recordId, requestId),
+    onSuccess: settled,
+    onError,
+  });
+  return { answers: data?.items ?? [], post, dismiss };
 }
 
 /** What links to a record, as far as the reader may see. */

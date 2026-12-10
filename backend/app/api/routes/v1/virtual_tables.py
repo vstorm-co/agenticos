@@ -73,6 +73,7 @@ from app.schemas.virtual_table import (
     PageSearch,
     RecordBatchCreate,
     RecordBatchResult,
+    RecordCommentAnswerList,
     RecordCommentCreate,
     RecordCommentList,
     RecordCommentUpdate,
@@ -771,10 +772,63 @@ async def create_record_comment(
     `unreached`, and the comment gives them no access.
 
     With `ask_agent_id` the comment also asks that agent, run as the caller with the
-    record and the thread as data: `asked` is the run request to poll, and once the
-    run completes its answer is posted in the thread as the agent.
+    record and the thread as data: `asked` is the run request to poll. Its answer is
+    not posted by itself: the caller reads it and posts it in the thread as the agent
+    (`POST .../comments/answers/{request_id}`) or dismisses it, since the agent read
+    what anyone who may comment wrote, with the caller's authority.
     """
     return await service.create_comment(ctx, table_id, record_id, data)
+
+
+_ANSWER_REFUSALS: dict[int | str, dict[str, Any]] = {
+    **_WRITE_REFUSALS,
+    400: {"model": ErrorEnvelope, "description": "The run has not completed with an answer"},
+    409: {"model": ErrorEnvelope, "description": "The answer was already posted or dismissed"},
+}
+
+
+@router.get(
+    "/{table_id}/records/{record_id}/comments/answers",
+    response_model=RecordCommentAnswerList,
+    responses=_REFUSALS,
+)
+async def list_record_comment_answers(
+    table_id: UUID, record_id: UUID, service: VirtualTableSvc, ctx: Auth
+) -> Any:
+    """The agents the caller asked in the record's comments whose answers wait for them.
+
+    Newest first, at most 20, each with its run request as `GET /run-requests/{id}`
+    reads it: still running, failed, or completed with the answer to post.
+    """
+    return await service.comment_answers(ctx, table_id, record_id)
+
+
+@router.post(
+    "/{table_id}/records/{record_id}/comments/answers/{request_id}",
+    response_model=RecordCommentWrite,
+    status_code=status.HTTP_201_CREATED,
+    responses=_ANSWER_REFUSALS,
+    dependencies=[Depends(limit_table_write)],
+)
+async def post_record_comment_answer(
+    table_id: UUID, record_id: UUID, request_id: UUID, service: VirtualTableSvc, ctx: Auth
+) -> Any:
+    """Post an answer the caller asked for in its thread, as the agent, exactly as it ran."""
+    return await service.post_answer(ctx, table_id, record_id, request_id)
+
+
+@router.delete(
+    "/{table_id}/records/{record_id}/comments/answers/{request_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+    response_model=None,
+    responses=_ANSWER_REFUSALS,
+    dependencies=[Depends(limit_table_write)],
+)
+async def dismiss_record_comment_answer(
+    table_id: UUID, record_id: UUID, request_id: UUID, service: VirtualTableSvc, ctx: Auth
+) -> None:
+    """Set aside an answer the caller asked for, without posting it."""
+    await service.dismiss_answer(ctx, table_id, record_id, request_id)
 
 
 @router.patch(

@@ -10259,7 +10259,11 @@
           "agents": "Agents",
           "answering": "{agent} is answering…",
           "notAnswered": "{agent} could not answer.",
-          "dismiss": "Dismiss"
+          "dismiss": "Dismiss",
+          "answerDraft": "Only you see this answer until you post it.",
+          "postAnswer": "Post answer",
+          "discardAnswer": "Discard",
+          "anAgent": "An agent"
         },
         "linkedFrom": {
           "title": "Linked from",

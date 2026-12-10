@@ -131,13 +131,23 @@ const linked: RecordLinkedFrom = {
 };
 
 let comments: RecordComment[] = [];
-let runRequest: Record<string, unknown> = { status: "running" };
+let answers: Record<string, unknown>[] = [];
+
+function answer(request: Record<string, unknown>, threadId = "k1") {
+  return {
+    request: { id: "q1", ...request },
+    agent_id: "a1",
+    agent_name: "Scout",
+    thread_id: threadId,
+  };
+}
 
 function serve(url: string) {
   if (url === "/tables/t1") return Promise.resolve(table);
   if (url === "/tables/t1/records/r1") return Promise.resolve(record);
   if (url.startsWith("/tables/t1/records/r1/revisions"))
     return Promise.resolve({ items: revisions, has_more: false });
+  if (url === "/tables/t1/records/r1/comments/answers") return Promise.resolve({ items: answers });
   if (url.startsWith("/tables/t1/records/r1/comments"))
     return Promise.resolve({ items: comments, has_more: false });
   if (url === "/tables/t1/records/r1/linked-from") return Promise.resolve(linked);
@@ -149,7 +159,6 @@ function serve(url: string) {
       ],
       total: 2,
     });
-  if (url === "/run-requests/q1") return Promise.resolve({ id: "q1", ...runRequest });
   return Promise.reject(new Error(`unexpected GET ${url}`));
 }
 
@@ -161,7 +170,7 @@ function wrapper({ children }: { children: ReactNode }) {
 beforeEach(() => {
   vi.clearAllMocks();
   comments = [];
-  runRequest = { status: "running" };
+  answers = [];
   searchParams.current = new URLSearchParams();
   useTableViewStore.getState().reset();
   vi.mocked(apiClient.get).mockImplementation((url: string) => serve(url) as never);
@@ -289,11 +298,14 @@ describe("RecordComments", () => {
   });
 
   async function askScout() {
-    vi.mocked(apiClient.post).mockResolvedValue({
-      comment: comment(),
-      unreached: [],
-      asked: { id: "q1", status: "queued" },
-    });
+    vi.mocked(apiClient.post).mockImplementation((() => {
+      answers = [answer({ status: "queued" }, "k2")];
+      return Promise.resolve({
+        comment: comment({ id: "k2" }),
+        unreached: [],
+        asked: { id: "q1", status: "queued" },
+      });
+    }) as never);
     render(<RecordComments tableId="t1" recordId="r1" />, { wrapper });
     await userEvent.click(await screen.findByRole("button", { name: /Mention/ }));
     const agents = await screen.findByRole("list", { name: "Agents" });
@@ -316,29 +328,64 @@ describe("RecordComments", () => {
     expect(await screen.findByText("Scout is answering…")).toBeTruthy();
   });
 
-  it("reloads the thread once the agent has answered", async () => {
-    runRequest = {
-      status: "completed",
-      result: { run_id: "run1", output: "Ok", status: "completed" },
-    };
-    await askScout();
+  it("shows the agent's answer in its thread, unposted, until the asker posts it", async () => {
+    comments = [comment()];
+    answers = [
+      answer({
+        status: "completed",
+        result: { run_id: "run1", output: " Call Acme. ", status: "completed" },
+      }),
+    ];
+    vi.mocked(apiClient.post).mockResolvedValue({ comment: comment({ id: "k3" }), unreached: [] });
+    render(<RecordComments tableId="t1" recordId="r1" />, { wrapper });
+    expect(await screen.findByText("Call Acme.")).toBeTruthy();
+    expect(screen.getByText("Only you see this answer until you post it.")).toBeTruthy();
     const reads = () =>
       vi
         .mocked(apiClient.get)
-        .mock.calls.filter(([url]) => String(url).startsWith("/tables/t1/records/r1/comments"))
-        .length;
-    await waitFor(() => expect(reads()).toBeGreaterThan(1));
-    expect(screen.queryByRole("status")).toBeNull();
+        .mock.calls.filter(
+          ([url]) => String(url) === "/tables/t1/records/r1/comments?skip=0&limit=200",
+        ).length;
+    const before = reads();
+    await userEvent.click(screen.getByRole("button", { name: "Post answer" }));
+    expect(apiClient.post).toHaveBeenCalledWith("/tables/t1/records/r1/comments/answers/q1");
+    await waitFor(() => expect(reads()).toBeGreaterThan(before));
+  });
+
+  it("discards an answer without posting it", async () => {
+    answers = [
+      answer(
+        { status: "completed", result: { run_id: "run1", output: "Ok", status: "completed" } },
+        "gone",
+      ),
+    ];
+    vi.mocked(apiClient.delete).mockResolvedValue(undefined);
+    render(<RecordComments tableId="t1" recordId="r1" />, { wrapper });
+    await userEvent.click(await screen.findByRole("button", { name: "Discard" }));
+    expect(apiClient.delete).toHaveBeenCalledWith("/tables/t1/records/r1/comments/answers/q1");
+    expect(apiClient.post).not.toHaveBeenCalled();
   });
 
   it("says when the agent could not answer, until dismissed", async () => {
-    runRequest = { status: "failed", error: "The budget is spent." };
-    await askScout();
+    answers = [answer({ status: "failed", error: "The budget is spent." })];
+    comments = [comment()];
+    vi.mocked(apiClient.delete).mockImplementation((() => {
+      answers = [];
+      return Promise.resolve(undefined);
+    }) as never);
+    render(<RecordComments tableId="t1" recordId="r1" />, { wrapper });
     expect(await screen.findByRole("alert")).toHaveTextContent(
       "Scout could not answer. The budget is spent.",
     );
     await userEvent.click(screen.getByRole("button", { name: "Dismiss" }));
-    expect(screen.queryByRole("alert")).toBeNull();
+    await waitFor(() => expect(screen.queryByRole("alert")).toBeNull());
+    expect(apiClient.delete).toHaveBeenCalledWith("/tables/t1/records/r1/comments/answers/q1");
+  });
+
+  it("names a deleted agent generically", async () => {
+    answers = [{ ...answer({ status: "running" }), agent_name: "" }];
+    render(<RecordComments tableId="t1" recordId="r1" />, { wrapper });
+    expect(await screen.findByText("An agent is answering…")).toBeTruthy();
   });
 
   it("asks no agent whose @name was deleted before sending", async () => {

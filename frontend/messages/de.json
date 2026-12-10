@@ -9446,7 +9446,11 @@
           "agents": "Agenten",
           "answering": "{agent} antwortet…",
           "notAnswered": "{agent} konnte nicht antworten.",
-          "dismiss": "Schließen"
+          "dismiss": "Schließen",
+          "answerDraft": "Nur du siehst diese Antwort, bis du sie veröffentlichst.",
+          "postAnswer": "Antwort veröffentlichen",
+          "discardAnswer": "Verwerfen",
+          "anAgent": "Ein Agent"
         },
         "linkedFrom": {
           "title": "Verlinkt von",

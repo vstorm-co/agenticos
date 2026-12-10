@@ -10220,7 +10220,11 @@
           "agents": "Agent",
           "answering": "{agent} đang trả lời…",
           "notAnswered": "{agent} không thể trả lời.",
-          "dismiss": "Đóng"
+          "dismiss": "Đóng",
+          "answerDraft": "Chỉ bạn thấy câu trả lời này cho đến khi bạn đăng nó.",
+          "postAnswer": "Đăng câu trả lời",
+          "discardAnswer": "Bỏ qua",
+          "anAgent": "Một agent"
         },
         "linkedFrom": {
           "title": "Được liên kết từ",

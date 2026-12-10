@@ -1,9 +1,20 @@
 """A comment on a table record, shown on the record's page (#3900)."""
 
 import uuid
-from typing import Any
+from datetime import datetime
+from typing import Any, Literal
 
-from sqlalchemy import CheckConstraint, ForeignKey, ForeignKeyConstraint, Index, Text, text
+from sqlalchemy import (
+    CheckConstraint,
+    DateTime,
+    ForeignKey,
+    ForeignKeyConstraint,
+    Index,
+    String,
+    Text,
+    func,
+    text,
+)
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.dialects.postgresql import UUID as PG_UUID
 from sqlalchemy.orm import Mapped, mapped_column
@@ -67,3 +78,42 @@ class RecordComment(Base, TimestampMixin):
 
     def __repr__(self) -> str:
         return f"<RecordComment(id={self.id}, record_id={self.record_id})>"
+
+
+AnswerDecision = Literal["posted", "dismissed"]
+
+
+class RecordCommentAnswer(Base):
+    """What the person who asked an agent in a record's thread did with its answer.
+
+    An agent asked with `@` in a comment does not post its own answer: what it read
+    was written by whoever could comment, and it ran with the asker's authority, so
+    the asker reads the answer first and posts or dismisses it. One row per run
+    request (`background_jobs.id`, not a foreign key: finished jobs are pruned),
+    written once; a request without one is still waiting for its asker.
+    `comment_id` is the reply it was posted as.
+    """
+
+    __tablename__ = "record_comment_answers"
+
+    request_id: Mapped[uuid.UUID] = mapped_column(PG_UUID(as_uuid=True), primary_key=True)
+    organization_id: Mapped[uuid.UUID] = mapped_column(
+        PG_UUID(as_uuid=True), ForeignKey("organizations.id", ondelete="CASCADE"), nullable=False
+    )
+    record_id: Mapped[uuid.UUID] = mapped_column(
+        PG_UUID(as_uuid=True),
+        ForeignKey("virtual_table_records.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    comment_id: Mapped[uuid.UUID | None] = mapped_column(
+        PG_UUID(as_uuid=True), ForeignKey("record_comments.id", ondelete="SET NULL"), nullable=True
+    )
+    decision: Mapped[str] = mapped_column(String(16), nullable=False)
+    decided_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now()
+    )
+
+    __table_args__ = (
+        CheckConstraint("decision IN ('posted', 'dismissed')", name="decision"),
+        Index("record_comment_answers_record_idx", "record_id"),
+    )

@@ -10001,7 +10001,11 @@
           "agents": "Агенти",
           "answering": "{agent} відповідає…",
           "notAnswered": "{agent} не зміг відповісти.",
-          "dismiss": "Закрити"
+          "dismiss": "Закрити",
+          "answerDraft": "Цю відповідь бачите лише ви, доки не опублікуєте її.",
+          "postAnswer": "Опублікувати відповідь",
+          "discardAnswer": "Відхилити",
+          "anAgent": "Агент"
         },
         "linkedFrom": {
           "title": "Посилаються сюди",

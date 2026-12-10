@@ -1,7 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { AtSign, Loader2, MessageSquare } from "lucide-react";
 import { MarkdownContent } from "@/components/chat/markdown-content";
@@ -18,13 +17,16 @@ import {
 } from "@/components/ui";
 import { useMembers } from "@/hooks";
 import { useAgents } from "@/hooks/use-agents";
-import { useRecordComments } from "@/hooks/use-record-page";
+import { useRecordCommentAnswers, useRecordComments } from "@/hooks/use-record-page";
 import { useUrlState } from "@/hooks/use-url-state";
-import { qk } from "@/lib/query-keys";
-import { getRunRequest } from "@/lib/tables-api";
 import { cn, timeAgo } from "@/lib/utils";
 import { useOrgStore } from "@/stores";
-import type { CommentMention, RecordComment, RecordCommentCreate } from "@/types/tables";
+import type {
+  CommentMention,
+  RecordComment,
+  RecordCommentAnswer,
+  RecordCommentCreate,
+} from "@/types/tables";
 import { RecordSourceBadge } from "../record-source-badge";
 
 const MAX_COMMENT = 10_000;
@@ -283,53 +285,71 @@ function CommentItem({
   );
 }
 
-const POLL_MS = 2000;
-
-/** An agent asked in a comment, until its answer is in the thread or it says why not. */
-function AgentAnswering({
-  tableId,
-  recordId,
-  requestId,
-  agent,
-  onDone,
+/**
+ * An agent the reader asked, while it answers and then with its answer, which only
+ * the reader sees until they post it in the thread as the agent or dismiss it.
+ */
+function AgentAnswer({
+  answer,
+  pending,
+  onPost,
+  onDismiss,
 }: {
-  tableId: string;
-  recordId: string;
-  requestId: string;
-  agent: string;
-  onDone: () => void;
+  answer: RecordCommentAnswer;
+  pending: boolean;
+  onPost: () => void;
+  onDismiss: () => void;
 }) {
   const t = useTranslations("pages.tables.record.comments");
-  const queryClient = useQueryClient();
-  const { data } = useQuery({
-    queryKey: qk.tables.agentRun(tableId, recordId, requestId),
-    queryFn: () => getRunRequest(requestId),
-    refetchInterval: (query) =>
-      query.state.data && !["queued", "running"].includes(query.state.data.status)
-        ? false
-        : POLL_MS,
-  });
-  const answered = data?.status === "completed" && data.result?.status === "completed";
-  useEffect(() => {
-    if (!answered) return;
-    void queryClient
-      .invalidateQueries({ queryKey: qk.tables.comments(tableId, recordId) })
-      .then(onDone);
-  }, [answered, queryClient, tableId, recordId, onDone]);
-  if (answered) return null;
-  const waiting = !data || data.status === "queued" || data.status === "running";
-  return waiting ? (
-    <p role="status" className="text-muted-foreground flex items-center gap-2 text-sm">
-      <Loader2 className="size-3.5 animate-spin" aria-hidden />
-      {t("answering", { agent })}
-    </p>
-  ) : (
-    <p role="alert" className="text-destructive flex flex-wrap items-center gap-2 text-sm">
-      {t("notAnswered", { agent })} {data.error}
-      <Button variant="link" size="sm" className="h-auto p-0 text-xs" onClick={onDone}>
-        {t("dismiss")}
-      </Button>
-    </p>
+  const agent = answer.agent_name || t("anAgent");
+  const { request } = answer;
+  const output =
+    request.status === "completed" && request.result?.status === "completed"
+      ? request.result.output.trim()
+      : "";
+  if (request.status === "queued" || request.status === "running")
+    return (
+      <p role="status" className="text-muted-foreground flex items-center gap-2 text-sm">
+        <Loader2 className="size-3.5 animate-spin" aria-hidden />
+        {t("answering", { agent })}
+      </p>
+    );
+  if (!output)
+    return (
+      <p role="alert" className="text-destructive flex flex-wrap items-center gap-2 text-sm">
+        {t("notAnswered", { agent })} {request.error}
+        <Button
+          variant="link"
+          size="sm"
+          className="h-auto p-0 text-xs"
+          disabled={pending}
+          onClick={onDismiss}
+        >
+          {t("dismiss")}
+        </Button>
+      </p>
+    );
+  return (
+    <div
+      className="border-border space-y-1.5 rounded-md border border-dashed p-2"
+      data-agent-answer={request.id}
+    >
+      <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
+        <span className="font-medium">{agent}</span>
+        <span className="text-muted-foreground text-xs">{t("answerDraft")}</span>
+      </div>
+      <div className="text-sm">
+        <MarkdownContent content={output} inertImages />
+      </div>
+      <div className="flex gap-3">
+        <Button size="sm" disabled={pending} onClick={onPost}>
+          {t("postAnswer")}
+        </Button>
+        <Button variant="ghost" size="sm" disabled={pending} onClick={onDismiss}>
+          {t("discardAnswer")}
+        </Button>
+      </div>
+    </div>
   );
 }
 
@@ -347,17 +367,10 @@ export function RecordComments({ tableId, recordId }: { tableId: string; recordI
   const [replyingTo, setReplyingTo] = useState<string | null>(null);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [deleting, setDeleting] = useState<RecordComment | null>(null);
-  const [answering, setAnswering] = useState<{ id: string; agent: string }[]>([]);
-  const settle = useCallback(
-    (id: string) => setAnswering((current) => current.filter((ask) => ask.id !== id)),
-    [],
-  );
+  const { answers, post, dismiss } = useRecordCommentAnswers(tableId, recordId);
+  const deciding = post.isPending || dismiss.isPending;
   const send = (comment: RecordCommentCreate, agent?: CommentMention) =>
-    create.mutateAsync(agent ? { ...comment, ask_agent_id: agent.id } : comment).then((written) => {
-      const asked = written.asked;
-      if (agent && asked)
-        setAnswering((current) => [...current, { id: asked.id, agent: agent.name }]);
-    });
+    create.mutateAsync(agent ? { ...comment, ask_agent_id: agent.id } : comment);
   const threads = useMemo(() => {
     const replies = new Map<string, RecordComment[]>();
     for (const comment of comments) {
@@ -368,6 +381,17 @@ export function RecordComments({ tableId, recordId }: { tableId: string; recordI
       .filter((comment) => comment.parent_id === null)
       .map((root) => ({ root, replies: replies.get(root.id) ?? [] }));
   }, [comments]);
+  // An answer shows in its thread; one whose thread was deleted meanwhile, below them all.
+  const roots = new Set(threads.map(({ root }) => root.id));
+  const answerItem = (answer: RecordCommentAnswer) => (
+    <AgentAnswer
+      key={answer.request.id}
+      answer={answer}
+      pending={deciding}
+      onPost={() => post.mutate(answer.request.id)}
+      onDismiss={() => dismiss.mutate(answer.request.id)}
+    />
+  );
 
   useEffect(() => {
     if (!linked || isLoading) return;
@@ -404,42 +428,37 @@ export function RecordComments({ tableId, recordId }: { tableId: string; recordI
           <ListCardEmpty icon={MessageSquare} title={t("none")} description={t("noneHint")} />
         ) : (
           <ol className="space-y-3">
-            {threads.map(({ root, replies }) => (
-              <li key={root.id} className="space-y-1">
-                {item(root, () => setReplyingTo(root.id))}
-                {(replies.length > 0 || replyingTo === root.id) && (
-                  <div className="border-border ml-4 space-y-1 border-l pl-3">
-                    {replies.map((reply) => item(reply, () => setReplyingTo(root.id)))}
-                    {replyingTo === root.id && (
-                      <CommentBox
-                        submitLabel={t("reply")}
-                        focusOnMount
-                        pending={create.isPending}
-                        onCancel={() => setReplyingTo(null)}
-                        asks
-                        onSubmit={(body, mentions, agent) =>
-                          send({ body, mentions, parent_id: root.id }, agent).then(() =>
-                            setReplyingTo(null),
-                          )
-                        }
-                      />
-                    )}
-                  </div>
-                )}
-              </li>
-            ))}
+            {threads.map(({ root, replies }) => {
+              const waiting = answers.filter((answer) => answer.thread_id === root.id);
+              return (
+                <li key={root.id} className="space-y-1">
+                  {item(root, () => setReplyingTo(root.id))}
+                  {(replies.length > 0 || waiting.length > 0 || replyingTo === root.id) && (
+                    <div className="border-border ml-4 space-y-1 border-l pl-3">
+                      {replies.map((reply) => item(reply, () => setReplyingTo(root.id)))}
+                      {waiting.map(answerItem)}
+                      {replyingTo === root.id && (
+                        <CommentBox
+                          submitLabel={t("reply")}
+                          focusOnMount
+                          pending={create.isPending}
+                          onCancel={() => setReplyingTo(null)}
+                          asks
+                          onSubmit={(body, mentions, agent) =>
+                            send({ body, mentions, parent_id: root.id }, agent).then(() =>
+                              setReplyingTo(null),
+                            )
+                          }
+                        />
+                      )}
+                    </div>
+                  )}
+                </li>
+              );
+            })}
           </ol>
         )}
-        {answering.map((ask) => (
-          <AgentAnswering
-            key={ask.id}
-            tableId={tableId}
-            recordId={recordId}
-            requestId={ask.id}
-            agent={ask.agent}
-            onDone={() => settle(ask.id)}
-          />
-        ))}
+        {answers.filter((answer) => !roots.has(answer.thread_id)).map(answerItem)}
         <CommentBox
           submitLabel={t("send")}
           asks

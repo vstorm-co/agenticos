@@ -1,5 +1,5 @@
 ---
-source_sha: "90779d1697cd"
+source_sha: "f3bcc762ec70"
 ---
 
 # Virtual Tables { #virtual-tables }
@@ -517,11 +517,18 @@ zmienionymi komórkami, a **Przywróć** po potwierdzeniu przywraca wcześniejsz
 tabelę.
 
 **Wspomnij** podsuwa też sekcję **Agenci**: komentarz, który wskazuje agenta przez `@`, pyta
-go. Agent działa w Twoim imieniu, z Twoim budżetem i dostępem, czyta rekord i
-dotychczasowy wątek jako dane i odpowiada w tym wątku jako on sam. Do czasu odpowiedzi
-strona pokazuje, że agent odpowiada, a gdy uruchomienie się nie powiedzie, mówi dlaczego;
-w wątku nie pojawia się wtedy nic. Przez API to pole `ask_agent_id` w nowym komentarzu, a
-odpowiedź zawiera w `asked` żądanie uruchomienia do odpytywania.
+go. Agent działa w Twoim imieniu, z Twoim budżetem i dostępem, i czyta rekord oraz
+dotychczasowy wątek jako dane. Gdy pracuje, strona pokazuje, że odpowiada, a gdy
+uruchomienie się nie powiedzie, mówi dlaczego. Jego odpowiedź nie publikuje się sama:
+widzisz ją tylko Ty, w wątku, dopóki nie wybierzesz **Opublikuj odpowiedź**, co publikuje
+ją tam jako agenta, albo **Odrzuć**. Agent czytał to, co napisał każdy, kto może
+komentować, i działał z Twoimi uprawnieniami, więc czytasz jego odpowiedź, zanim przeczyta
+ją wątek.
+
+Przez API to pole `ask_agent_id` w nowym komentarzu, a `asked` to żądanie uruchomienia do
+odpytywania. `GET .../comments/answers` wymienia odpowiedzi czekające na Ciebie,
+`POST .../comments/answers/{request_id}` publikuje jedną jako agenta, a `DELETE` na tej
+samej ścieżce ją odrzuca. O każdej odpowiedzi decyduje się raz.
 
 ### Żywe bloki w dokumencie { #document-blocks }
 

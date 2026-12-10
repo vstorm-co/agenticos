@@ -3,10 +3,11 @@
 from typing import Any
 from uuid import UUID
 
-from sqlalchemy import or_, select
+from sqlalchemy import exists, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.db.models.record_comment import RecordComment
+from app.db.models.background_job import BackgroundJob
+from app.db.models.record_comment import AnswerDecision, RecordComment, RecordCommentAnswer
 
 
 async def list_for_record(
@@ -111,3 +112,63 @@ async def edit(
 async def delete(db: AsyncSession, comment: RecordComment) -> None:
     await db.delete(comment)
     await db.flush()
+
+
+async def waiting_asks(
+    db: AsyncSession,
+    *,
+    organization_id: UUID,
+    kind: str,
+    user_id: UUID,
+    record_id: UUID,
+    limit: int,
+) -> list[BackgroundJob]:
+    """The runs `user_id` asked from this record's comments and has not decided on, newest first.
+
+    `kind` is the run job's kind; its payload names the asker and the thread.
+    """
+    query = (
+        select(BackgroundJob)
+        .where(
+            BackgroundJob.organization_id == organization_id,
+            BackgroundJob.kind == kind,
+            BackgroundJob.payload[("reply", "record_id")].astext == str(record_id),
+            BackgroundJob.payload["user_id"].astext == str(user_id),
+            ~exists().where(RecordCommentAnswer.request_id == BackgroundJob.id),
+        )
+        .order_by(BackgroundJob.created_at.desc(), BackgroundJob.id.desc())
+        .limit(limit)
+    )
+    return list((await db.scalars(query)).all())
+
+
+async def lock_ask(db: AsyncSession, request_id: UUID) -> BackgroundJob | None:
+    """The run request, locked until the transaction ends, so one decision is made on it."""
+    return await db.scalar(
+        select(BackgroundJob).where(BackgroundJob.id == request_id).with_for_update()
+    )
+
+
+async def decision(db: AsyncSession, request_id: UUID) -> RecordCommentAnswer | None:
+    return await db.get(RecordCommentAnswer, request_id)
+
+
+async def decide(
+    db: AsyncSession,
+    *,
+    request_id: UUID,
+    organization_id: UUID,
+    record_id: UUID,
+    decision: AnswerDecision,
+    comment_id: UUID | None = None,
+) -> RecordCommentAnswer:
+    row = RecordCommentAnswer(
+        request_id=request_id,
+        organization_id=organization_id,
+        record_id=record_id,
+        decision=decision,
+        comment_id=comment_id,
+    )
+    db.add(row)
+    await db.flush()
+    return row

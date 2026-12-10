@@ -4484,7 +4484,11 @@
           "agents": "Ajanlar",
           "answering": "{agent} yanıtlıyor…",
           "notAnswered": "{agent} yanıt veremedi.",
-          "dismiss": "Kapat"
+          "dismiss": "Kapat",
+          "answerDraft": "Bu yanıtı yayımlayana kadar yalnızca siz görürsünüz.",
+          "postAnswer": "Yanıtı yayımla",
+          "discardAnswer": "Reddet",
+          "anAgent": "Bir ajan"
         },
         "linkedFrom": {
           "title": "Buraya bağlananlar",

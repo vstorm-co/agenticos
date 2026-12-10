@@ -1077,8 +1077,24 @@ class RecordCommentWrite(_Schema):
     )
     asked: RunRequestRead | None = Field(
         default=None,
-        description="The run answering the comment, for one that asked an agent: poll it",
+        description="The run answering the comment, for one that asked an agent: poll it. "
+        "Its answer is not posted until the caller posts it",
     )
+
+
+class RecordCommentAnswer(_Schema):
+    """An agent the caller asked in this record's comments, and its answer awaiting them."""
+
+    request: RunRequestRead = Field(description="The run request, as it stands")
+    agent_id: UUID = Field(description="The agent asked")
+    agent_name: str = Field(description="Its name now, or empty once it is deleted")
+    thread_id: UUID = Field(description="The thread its answer would be posted in")
+
+
+class RecordCommentAnswerList(_Schema):
+    """The caller's asks on a record they have neither posted nor dismissed, newest first."""
+
+    items: list[RecordCommentAnswer]
 
 
 class LinkedFromRecord(_Schema):

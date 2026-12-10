@@ -5,10 +5,13 @@ import {
   askForRecordDraft,
   createRecordComment,
   deleteRecordComment,
+  dismissRecordCommentAnswer,
   getRecordLinkedFrom,
   getRunRequest,
+  listRecordCommentAnswers,
   listRecordComments,
   listRecordRevisions,
+  postRecordCommentAnswer,
   restoreRecordRevision,
   updateRecordComment,
   getTableAssignees,
@@ -189,6 +192,18 @@ it("reads every page of a record's comments, not only the first 200", async () =
   expect(apiClient.get).toHaveBeenLastCalledWith(
     "/tables/t1/records/r1/comments?skip=200&limit=200",
   );
+});
+
+it("lists, posts and dismisses the answers of agents asked in the comments", async () => {
+  vi.mocked(apiClient.get).mockResolvedValue({ items: [] });
+  vi.mocked(apiClient.post).mockResolvedValue({});
+  vi.mocked(apiClient.delete).mockResolvedValue(undefined);
+  await listRecordCommentAnswers("t1", "r1");
+  await postRecordCommentAnswer("t1", "r1", "q1");
+  await dismissRecordCommentAnswer("t1", "r1", "q2");
+  expect(apiClient.get).toHaveBeenCalledWith("/tables/t1/records/r1/comments/answers");
+  expect(apiClient.post).toHaveBeenCalledWith("/tables/t1/records/r1/comments/answers/q1");
+  expect(apiClient.delete).toHaveBeenCalledWith("/tables/t1/records/r1/comments/answers/q2");
 });
 
 it("queues a draft, polls its run, and reads what links to a record", async () => {

@@ -4833,7 +4833,11 @@
           "agents": "Agenci",
           "answering": "{agent} odpowiada…",
           "notAnswered": "{agent} nie zdołał odpowiedzieć.",
-          "dismiss": "Zamknij"
+          "dismiss": "Zamknij",
+          "answerDraft": "Tę odpowiedź widzisz tylko ty, dopóki jej nie opublikujesz.",
+          "postAnswer": "Opublikuj odpowiedź",
+          "discardAnswer": "Odrzuć",
+          "anAgent": "Agent"
         },
         "linkedFrom": {
           "title": "Odwołania",

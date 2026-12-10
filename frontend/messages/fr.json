@@ -9692,7 +9692,11 @@
           "agents": "Agents",
           "answering": "{agent} répond…",
           "notAnswered": "{agent} n'a pas pu répondre.",
-          "dismiss": "Fermer"
+          "dismiss": "Fermer",
+          "answerDraft": "Vous seul voyez cette réponse jusqu'à ce que vous la publiiez.",
+          "postAnswer": "Publier la réponse",
+          "discardAnswer": "Rejeter",
+          "anAgent": "Un agent"
         },
         "linkedFrom": {
           "title": "Lié depuis",
