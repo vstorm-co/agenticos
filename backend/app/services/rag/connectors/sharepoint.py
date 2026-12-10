@@ -31,7 +31,10 @@ the token and `graph.microsoft.com` is asked with it - a file's bytes included,
 through the item's `contentStream`. The pre-authenticated (`tempauth`)
 `*.sharepoint.com` URL that `@microsoft.graph.downloadUrl` and a `/content`
 redirect hand out is not used: a tenant can already refuse it with HTTP 401, and
-Microsoft retires it for every tenant on 1 April 2027. A `@odata.nextLink` or a
+Microsoft retires it for every tenant on 1 April 2027. Microsoft documents
+`contentStream` only under `beta`, though `v1.0` answers it and the retirement
+notice recommends it; a `v1.0` 404 or 400 on every file points here first. A
+`@odata.nextLink` or a
 delta link is followed only on Graph, and no redirect is followed at all, so the
 token never leaves it. Neither host is typed by a source's editor - the site URL
 only ever becomes part of a Graph path - so there is no address for a tenant to

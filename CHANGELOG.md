@@ -19,6 +19,17 @@ Two things are versioned separately from this file and worth knowing about:
 
 ## [Unreleased]
 
+### Fixed
+
+- **SharePoint and OneDrive sources download their files again on tenants that
+  refuse pre-authenticated URLs.** A sync listed the library and then failed every
+  file with *SharePoint answered HTTP 401*: it fetched each file from the
+  `tempauth` address Graph hands out, which a tenant can already refuse and
+  Microsoft retires for every tenant on 1 April 2027. Files now come from Graph's
+  `contentStream`, with the app's token, and the worker no longer connects to the
+  tenant's `*.sharepoint.com` hosts. The OneDrive / SharePoint **Read file** and
+  Word **Read document** tools read the same way.
+
 ## [1.119.0] - 2026-12-10
 
 ### Added
@@ -58,17 +69,6 @@ Two things are versioned separately from this file and worth knowing about:
 - Re-ingest a PyMuPDF collection to get headings, emphasis, lists, footnotes, Symbol-font characters and ligatures as letters in its text.
 - Re-ingest PyMuPDF and LiteParse collections to apply the new header and footer rule. A running header or footer now stays on the first page it appears on; switch **Remove headers and footers** off to keep every line.
 - Re-ingest a collection with links in its text to leave link addresses out of its embeddings, and a PyMuPDF or LiteParse collection to get its web links.
-
-### Fixed
-
-- **SharePoint and OneDrive sources download their files again on tenants that
-  refuse pre-authenticated URLs.** A sync listed the library and then failed every
-  file with *SharePoint answered HTTP 401*: it fetched each file from the
-  `tempauth` address Graph hands out, which a tenant can already refuse and
-  Microsoft retires for every tenant on 1 April 2027. Files now come from Graph's
-  `contentStream`, with the app's token, and the worker no longer connects to the
-  tenant's `*.sharepoint.com` hosts. The OneDrive / SharePoint **Read file** and
-  Word **Read document** tools read the same way.
 
 ## [1.118.1] - 2026-12-09
 
