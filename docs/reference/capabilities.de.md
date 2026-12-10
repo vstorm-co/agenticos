@@ -1,5 +1,5 @@
 ---
-source_sha: "4741fe90f048"
+source_sha: "fb61a128784c"
 ---
 
 # Der Capability-Katalog { #the-capability-catalog }
@@ -809,8 +809,9 @@ Eine solche Korrektur über `correct_memory` wartet zudem jedes Mal auf eine Per
   Gedächtnispflege beide einmal. Zeigt die Änderung eine dauerhafte Vorliebe -
   Ton, Länge, Anrede, Grußformel -, wird sie zu einem `preference`-Claim über
   ihren Schreibstil in der Beziehung Person-Agent; eine Änderung, die nur Fakten
-  dieses Entwurfs korrigiert, lehrt nichts. Der geänderte Text selbst wird nicht
-  behalten.
+  dieses Entwurfs korrigiert, lehrt nichts, ebenso wenig eine, die ein
+  Administrator macht, der als die Person angemeldet ist. Der geänderte Text
+  selbst wird nicht behalten, wie auch immer der Job endet, der ihn liest.
 - **Die Herkunft wird nach Zugriff gefiltert.** Ein ins Projekt geteilter Claim
   verrät niemandem, der ihn nicht lesen darf, den privaten Claim, aus dem er
   kopiert wurde.

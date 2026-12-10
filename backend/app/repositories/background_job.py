@@ -253,7 +253,8 @@ def _finished_payload(terminal: ColumnElement[bool]) -> ColumnElement[dict[str, 
     """Drop what a finished job must not keep.
 
     A reply keeps its delivery identity and fences but not the duplicate answer
-    bodies; a Dropbox grant retirement keeps its ids but not the sealed grant.
+    bodies; a Dropbox grant retirement keeps its ids but not the sealed grant; a
+    lesson from a person's edit keeps where the draft was but not their text.
     """
     return case(
         (
@@ -263,6 +264,10 @@ def _finished_payload(terminal: ColumnElement[bool]) -> ColumnElement[dict[str, 
         (
             (BackgroundJob.kind == "retire-dropbox-grant") & terminal,
             BackgroundJob.payload.op("||")({"sealed": ""}),
+        ),
+        (
+            (BackgroundJob.kind == "learn-from-correction") & terminal,
+            BackgroundJob.payload.op("||")({"text": ""}),
         ),
         else_=BackgroundJob.payload,
     )
@@ -447,6 +452,8 @@ _RESCUE = text(
         ) THEN payload || '{"output":"","tool_calls":[],"generated_files":[]}'::jsonb
         WHEN kind = 'retire-dropbox-grant' AND attempts >= max_attempts
             THEN payload || '{"sealed":""}'::jsonb
+        WHEN kind = 'learn-from-correction' AND attempts >= max_attempts
+            THEN payload || '{"text":""}'::jsonb
         ELSE payload END
     WHERE id IN (
         SELECT id FROM background_jobs

@@ -203,6 +203,13 @@ class TestAcceptingAnEdit:
         assert queued is False
         enqueue.assert_not_awaited()
 
+    async def test_an_impersonating_administrator_s_edit_teaches_nothing(self) -> None:
+        # Codex on #3959: the admin's rewrite would become the member's lasting preference.
+        with patch.object(module, "current_impersonator", return_value=uuid4()):
+            queued, enqueue = await self._accept(_ctx(), "Hi Anna, thanks!")
+        assert queued is False
+        enqueue.assert_not_awaited()
+
     async def test_a_duplicate_is_not_queued_twice(self) -> None:
         queued, _ = await self._accept(_ctx(), "Hi Anna, thanks!", job=False)
         assert queued is False

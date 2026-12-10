@@ -743,8 +743,9 @@ Such a correction through `correct_memory` also waits for a person every time, w
   [draft](#drafts) in their own chat, memory maintenance compares the two once.
   An edit that shows a lasting preference - tone, length, greeting, sign-off -
   becomes one `preference` claim about their writing style in the person-agent
-  relationship; an edit that only fixes this draft's facts teaches nothing. The
-  edited text itself is not kept.
+  relationship; an edit that only fixes this draft's facts teaches nothing, and
+  neither does one an administrator makes while impersonating the person. The
+  edited text itself is not kept, however the job that reads it ends.
 - **Ancestry is access-filtered.** A claim shared to the project does not reveal
   the private claim it was copied from to anybody who may not read it.
 

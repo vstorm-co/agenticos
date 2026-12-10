@@ -10,8 +10,9 @@ writes, read by that agent's later private conversations with them.
 The same limits as automatic memory hold, checked when the edit arrives and
 again when the job runs: a private web chat of the person's own, an agent with
 personal memory on, the maintenance role switched on with a model, nobody else
-reading the conversation, and no erasure since. Nothing of the edited text is
-kept beyond the job; only the preference is.
+reading the conversation, no erasure since, and no administrator impersonating
+the person. Nothing of the edited text is kept beyond the job, which blanks it
+however it ends; only the preference is.
 """
 
 import hashlib
@@ -26,6 +27,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.agents.audience import RunAudience
 from app.agents.capabilities.drafts._spec import DRAFTED, WRITE_DRAFT, DraftCard, parse_draft_card
 from app.agents.memory_scope import claim_write_scope
+from app.core.audit import current_impersonator
 from app.core.exceptions import BadRequestError, NotFoundError
 from app.core.permissions import AuthContext
 from app.db.locks import LockScope, hold_subject, hold_subject_shared
@@ -147,7 +149,9 @@ class DraftCorrectionService:
     ) -> bool:
         """Take the person's version of one draft part; queue reading it for a preference.
 
-        Returns whether a lesson was queued - not when the agent has no personal memory.
+        Returns whether a lesson was queued - not when the agent has no personal
+        memory, nor when an administrator impersonating the person made the edit,
+        which is the administrator's writing and not the person's lasting taste.
 
         Raises:
             NotFoundError: No such draft part in a conversation of the caller's own.
@@ -169,7 +173,7 @@ class DraftCorrectionService:
             )
         if _same(found.original, data.text):
             raise BadRequestError(message="This is the draft's own text", details={"field": "text"})
-        if not await _may_learn(self.db, found.run):
+        if current_impersonator() is not None or not await _may_learn(self.db, found.run):
             return False
         digest = hashlib.sha256(data.text.encode()).hexdigest()[:16]
         job = await enqueue(

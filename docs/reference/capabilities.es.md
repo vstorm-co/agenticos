@@ -1,5 +1,5 @@
 ---
-source_sha: "4741fe90f048"
+source_sha: "fb61a128784c"
 ---
 
 # El catálogo de capabilities { #the-capability-catalog }
@@ -789,7 +789,9 @@ Una corrección así mediante `correct_memory` además espera a una persona cada
   ambos una vez. Una edición que muestra una preferencia duradera - tono,
   longitud, saludo, despedida - se convierte en un claim `preference` sobre su
   estilo de escritura en la relación persona-agent; una edición que solo corrige
-  datos de este borrador no enseña nada. El texto editado en sí no se guarda.
+  datos de este borrador no enseña nada, como tampoco la que hace un administrador
+  suplantando a la persona. El texto editado en sí no se guarda, termine como
+  termine el trabajo que lo lee.
 - **La ascendencia se filtra por acceso.** Un claim compartido con el proyecto no
   revela el claim privado del que se copió a quien no pueda leerlo.
 

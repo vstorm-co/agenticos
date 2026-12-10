@@ -1,5 +1,5 @@
 ---
-source_sha: "4741fe90f048"
+source_sha: "fb61a128784c"
 ---
 
 # Katalog capability { #the-capability-catalog }
@@ -769,8 +769,9 @@ Taka poprawka przez `correct_memory` też za każdym razem czeka na osobę, niez
   [wersji roboczej](#drafts) w swoim czacie, utrzymanie pamięci raz porównuje obie wersje. Edycja, która
   pokazuje trwałą preferencję - ton, długość, powitanie, podpis - staje się
   jednym claimem `preference` o jej stylu pisania w relacji osoba-agent; edycja,
-  która tylko poprawia fakty tej wersji, niczego nie uczy. Sam poprawiony tekst
-  nie jest przechowywany.
+  która tylko poprawia fakty tej wersji, niczego nie uczy, podobnie jak edycja
+  administratora działającego jako ta osoba. Sam poprawiony tekst nie jest
+  przechowywany, niezależnie od tego, jak skończy się zadanie, które go czyta.
 - **Pochodzenie jest filtrowane dostępem.** Claim udostępniony projektowi nie
   ujawnia prywatnego claimu, z którego go skopiowano, nikomu, kto nie może go
   czytać.
