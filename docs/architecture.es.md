@@ -1,5 +1,5 @@
 ---
-source_sha: "7b0d98240610"
+source_sha: "14bc1fcf2e46"
 ---
 
 # Arquitectura { #architecture }
@@ -960,10 +960,12 @@ Upload (POST /files/upload)
 
 ### Elección del parser { #parser-selection }
 
-Los adjuntos del chat se leen con PyMuPDF y no son configurables: un adjunto no
-pertenece a ninguna colección, así que no hay configuración guardada de la que leer
-una elección de parser. La elección del parser aplica a las colecciones de
-conocimiento, donde es un ajuste por colección.
+Un adjunto del chat lo lee el lector que eligió su organización, salvo que la
+spec del agent indique otro: los lectores integrados, una conexión de parser de
+documentos (Docling Serve, un modelo de visión o un servidor Markdown) o ninguno.
+Una conexión lee en una tarea en segundo plano y el turno la espera. Una colección
+de conocimiento elige su parser en su propia configuración de ingesta. Ver
+[Quién lee un adjunto](file-processing.md#who-reads-an-attachment).
 
 ### Almacenamiento { #storage }
 

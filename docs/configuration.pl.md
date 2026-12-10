@@ -1,5 +1,5 @@
 ---
-source_sha: "9b6c098343da"
+source_sha: "c17fff35871a"
 ---
 
 # Konfiguracja { #configuration }
@@ -92,6 +92,10 @@ Konfiguracja odrzuca nieustawiony `VAULT_MASTER_KEY` poza `local`/`development`.
 | `WORKSPACE_ARCHIVE_MAX_MEMBER_BYTES` | `52428800` (50 MiB) | Najwięcej, do ilu może się rozpakować jeden plik w załączonym archiwum — tyle rozpakowywanie trzyma naraz w pamięci |
 | `CHAT_PARSED_TEXT_MAX_CHARS` | `1000000` | Limit przechowywanego wyciągniętego tekstu, żeby małe ZIP/OLE nie rozdęło wiersza |
 | `CHAT_PROMPT_TEXT_MAX_CHARS` | `200000` | Limit na plik dla sparsowanego tekstu wklejanego do promptu bez workspace'u |
+| `CHAT_ATTACHMENT_READ_WAIT_SECONDS` | `120` | Jak długo tura czeka na załącznik, który połączenie parsera dokumentów jeszcze czyta, od 0 do 900. Po tym czasie tura idzie dalej, a agent dowiaduje się, że tekst jest jeszcze czytany. Krótko, bo tura trzyma swoją transakcję bazy danych, gdy czeka; konsola wstrzymuje Wyślij do końca odczytu, więc to oczekiwanie dotyczy API, kanałów i widżetów |
+| `CHAT_ATTACHMENT_READ_MAX_PAGES` | `300` | Ile stron jednego załącznika czatu czyta połączenie parsera dokumentów |
+| `CHAT_ATTACHMENT_READ_TIMEOUT_SECONDS` | `1800` | Jak długo zadanie w tle czeka na połączenie parsera dokumentów przy jednym załączniku czatu |
+| `CHAT_EXTRA_UPLOAD_EXTENSIONS` | puste | Rozszerzenia oddzielone przecinkami, które czat przyjmuje oprócz wbudowanych, np. `parquet,bin`. Taki plik jest zapisywany bez tekstu: agent z workspace'em dostaje plik, a agent bez niego dowiaduje się, że nie może go przeczytać. Wbudowane rozszerzenie wymienione tutaj zachowuje swój czytnik |
 | `CHAT_TURN_TEXT_MAX_CHARS` | `500000` | Zbiorczy limit tekstu załączników w jednej turze |
 | `DEFAULT_ORG_MONTHLY_BUDGET_USD` | `100` | Miesięczny sufit wydatków, z którym startuje **nowa** organizacja, w USD, żeby nie była o jednego rozbieganego agenta od zaskakującego rachunku. Obowiązuje tylko przy tworzeniu; istniejące organizacje pozostają nietknięte i każdej organizacji można później wyczyścić limit. Musi być dodatni; zostaw **pusty**, aby organizacje startowały bez limitu (starsza postawa opt-in) |
 | `STAV_NOK_PER_USD` | puste | Kurs NOK za USD utrzymywany przez operatora do kosztów naliczonych przez Stav. Skończony i dodatni; np. `10` dzieli NOK przez 10 (przykład, nie bieżący kurs). Kwoty w USD i rachunki na kwotę zero nie wymagają kursu. Prawidłowa niezerowa kwota bez dostępnego kursu zachowuje pierwotną kwotę i walutę, pozostaje niewyceniona i blokuje kolejne żądania z limitem; nie zastępuje jej cena katalogowa |
@@ -827,8 +831,10 @@ organizacji albo — dla wszystkich organizacji — przez administratora wdroże
 `LITEPARSE_OCR_SERVER_URL` też zniknęła. Żadna z nich nie była widoczna dla
 tenanta, o którego dokumentach decydowała.
 
-Załączniki w czacie są czytane PyMuPDF-em i nie są konfigurowalne: załącznik nie
-należy do żadnej kolekcji, więc nie ma zapisanej konfiguracji do odczytania.
+Załączniki czatu czyta czytnik wybrany przez organizację w jej ustawieniach,
+który spec agenta może nadpisać: czytniki wbudowane, połączenie parsera
+dokumentów albo brak czytnika. Zob.
+[Kto czyta załącznik](file-processing.md#who-reads-an-attachment).
 
 ### Synchronizacja Google Drive { #google-drive-sync }
 

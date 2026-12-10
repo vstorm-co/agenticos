@@ -1,5 +1,5 @@
 ---
-source_sha: "7b0d98240610"
+source_sha: "14bc1fcf2e46"
 ---
 
 # Architektura { #architecture }
@@ -947,10 +947,11 @@ Upload (POST /files/upload)
 
 ### Wybór parsera { #parser-selection }
 
-Załączniki czatu są czytane przez PyMuPDF i nie da się tego skonfigurować:
-załącznik nie należy do żadnej kolekcji, więc nie ma zapisanej konfiguracji,
-z której można by odczytać wybór parsera. Wybór parsera dotyczy kolekcji wiedzy,
-gdzie jest ustawieniem per kolekcja.
+Załącznik czatu czyta czytnik wybrany przez organizację, chyba że spec agenta
+wskazuje inny: czytniki wbudowane, połączenie parsera dokumentów (Docling Serve,
+model wizyjny albo serwer Markdown) albo brak. Połączenie czyta w zadaniu w tle,
+a tura na nie czeka. Kolekcja wiedzy wybiera parser we własnej konfiguracji
+ingestii. Zob. [Kto czyta załącznik](file-processing.md#who-reads-an-attachment).
 
 ### Przechowywanie { #storage }
 

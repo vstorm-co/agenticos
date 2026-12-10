@@ -28,6 +28,35 @@ Two things are versioned separately from this file and worth knowing about:
   version still in review or a rejection holds later releases in TestFlight, and a
   manual **App release** run with `app_store` submits anyway. The app now declares
   standard encryption only, so no export compliance question blocks a submission.
+- **Two more document parsers: a vision model and a Markdown server.** A collection can
+  read through a vision model behind an OpenAI-compatible API, such as dots.ocr,
+  olmOCR or a Qwen-VL on vLLM, which reads each page as a picture and suits scans,
+  handwriting and complex layouts, or through any server answering the documented
+  [Markdown contract](docs/file-processing.md#markdown-http), such as MinerU or Marker.
+  Both are *Document parser* service connections beside Docling Serve, with a Test
+  that checks the address, the key and, for a vision model, that the model is served.
+- **Organizations choose what reads chat attachments.** Under organization settings,
+  *Reading chat attachments* is the built-in reader, a document parser connection or
+  none, and an agent can choose its own under **Build**. A parser connection reads in
+  the background: the file's chip says it is being read and Send waits for it. An
+  agent with a workspace that opens originals gets the file without waiting for the
+  built-in reader. See [Who reads an attachment](docs/file-processing.md#who-reads-an-attachment).
+- Chats accept code, logs and other plain text (`.log`, `.jsonl`, `.go`, `.rs`,
+  `.java`, `.c`, `.cpp` and more), and operators can list further extensions in
+  `CHAT_EXTRA_UPLOAD_EXTENSIONS`, stored for agents with a workspace without being read.
+
+### Upgrading
+
+- Migration `backend/alembic/versions/0429_document_parser_readers.py` adds the
+  reading state to `chat_files`, the attachment reader to `organizations` and a
+  `model` column to `service_connections`, and renames `docling_connection_id` to
+  `parser_connection_id` in every stored ingestion configuration. A client that sends
+  `docling_connection_id` must send `parser_connection_id`. Downgrading moves
+  collections on a vision model or Markdown server back to PyMuPDF and deletes those
+  connections.
+- New settings: `CHAT_ATTACHMENT_READ_WAIT_SECONDS` (120), `CHAT_ATTACHMENT_READ_MAX_PAGES`
+  (300), `CHAT_ATTACHMENT_READ_TIMEOUT_SECONDS` (1800) and `CHAT_EXTRA_UPLOAD_EXTENSIONS`
+  (empty). The defaults need no change.
 
 ## [1.118.1] - 2026-12-09
 

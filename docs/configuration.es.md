@@ -1,5 +1,5 @@
 ---
-source_sha: "9b6c098343da"
+source_sha: "c17fff35871a"
 ---
 
 # Configuración { #configuration }
@@ -95,6 +95,10 @@ La configuración rechaza un `VAULT_MASTER_KEY` sin fijar fuera de
 | `WORKSPACE_ARCHIVE_MAX_MEMBER_BYTES` | `52428800` (50 MiB) | Máximo que puede ocupar un archivo dentro de un archivo comprimido adjunto una vez descomprimido; es lo que la descompresión mantiene en memoria a la vez |
 | `CHAT_PARSED_TEXT_MAX_CHARS` | `1000000` | Tope del texto extraído almacenado, para que un ZIP/OLE pequeño no infle la fila |
 | `CHAT_PROMPT_TEXT_MAX_CHARS` | `200000` | Tope por archivo del texto parseado que se pega en un prompt sin workspace |
+| `CHAT_ATTACHMENT_READ_WAIT_SECONDS` | `120` | Cuánto espera un turno a un adjunto que una conexión de parser de documentos aún está leyendo, de 0 a 900. Pasado ese tiempo el turno sigue y se le dice al agent que el texto aún se está leyendo. Es corto porque el turno mantiene su transacción de base de datos mientras espera; la consola retiene Enviar hasta que termina la lectura, así que esta espera es para la API, los canales y los widgets |
+| `CHAT_ATTACHMENT_READ_MAX_PAGES` | `300` | Páginas que una conexión de parser de documentos lee de un adjunto del chat |
+| `CHAT_ATTACHMENT_READ_TIMEOUT_SECONDS` | `1800` | Cuánto espera la tarea en segundo plano a una conexión de parser de documentos con un adjunto del chat |
+| `CHAT_EXTRA_UPLOAD_EXTENSIONS` | vacío | Extensiones separadas por comas que un chat acepta además de las integradas, como `parquet,bin`. Ese archivo se guarda sin texto: un agent con workspace recibe el archivo y a uno sin él se le dice que no puede leerlo. Una extensión integrada indicada aquí conserva su propio lector |
 | `CHAT_TURN_TEXT_MAX_CHARS` | `500000` | Tope agregado del texto de adjuntos en un turno |
 | `DEFAULT_ORG_MONTHLY_BUDGET_USD` | `100` | El techo de gasto mensual con el que arranca una organización **nueva**, en USD, para que no esté a un agent desbocado de una factura sorpresa. Se aplica solo en la creación; las organizaciones existentes no se tocan y a cualquier organización se le puede quitar el tope después. Tiene que ser positivo; déjalo **vacío** para que las organizaciones empiecen sin tope (la postura anterior, de adhesión voluntaria) |
 | `STAV_NOK_PER_USD` | vacío | NOK por USD mantenidas por el operador para los costes facturados por Stav. Finito y positivo; por ejemplo, `10` divide NOK entre 10 (ejemplo, no tipo actual). Los importes en USD y los importes de cero no requieren un tipo de cambio. Una factura válida distinta de cero sin tipo utilizable conserva su importe y moneda, queda sin precio y bloquea nuevas solicitudes con límite; no se sustituye por el catálogo |
@@ -852,8 +856,10 @@ administrador del deployment; `LITEPARSE_OCR_SERVER_URL` también ha
 desaparecido. Ninguna de las dos era visible para el tenant sobre cuyos
 documentos decidía.
 
-Los adjuntos del chat se leen con PyMuPDF y no son configurables: un adjunto no
-pertenece a ninguna colección, así que no hay configuración guardada que leer.
+Los adjuntos del chat los lee el lector que la organización elige en su
+configuración, y que la spec de un agent puede sustituir: los lectores
+integrados, una conexión de parser de documentos o ninguno. Ver
+[Quién lee un adjunto](file-processing.md#who-reads-an-attachment).
 
 ### Sincronización con Google Drive { #google-drive-sync }
 

@@ -1,5 +1,5 @@
 ---
-source_sha: "9b6c098343da"
+source_sha: "c17fff35871a"
 ---
 
 # Konfiguration { #configuration }
@@ -94,6 +94,10 @@ Die Konfiguration lehnt einen nicht gesetzten `VAULT_MASTER_KEY` außerhalb von 
 | `WORKSPACE_ARCHIVE_MAX_MEMBER_BYTES` | `52428800` (50 MiB) | Höchstens so viel darf eine Datei in einem angehängten Archiv entpackt ergeben — so viel hält das Entpacken auf einmal im Speicher |
 | `CHAT_PARSED_TEXT_MAX_CHARS` | `1000000` | Obergrenze für gespeicherten extrahierten Text, damit ein kleines ZIP/OLE die Zeile nicht aufbläht |
 | `CHAT_PROMPT_TEXT_MAX_CHARS` | `200000` | Obergrenze pro Datei für den in einen Prompt ohne Workspace eingefügten geparsten Text |
+| `CHAT_ATTACHMENT_READ_WAIT_SECONDS` | `120` | Wie lange ein Zug auf einen Anhang wartet, den eine Dokumentparser-Verbindung noch liest, von 0 bis 900. Danach geht der Zug weiter, und der Agent erfährt, dass der Text noch gelesen wird. Kurz gehalten, weil der Zug beim Warten seine Datenbanktransaktion hält; die Konsole hält Senden zurück, bis das Lesen fertig ist, also gilt dieses Warten für die API, Kanäle und Widgets |
+| `CHAT_ATTACHMENT_READ_MAX_PAGES` | `300` | Seiten, die eine Dokumentparser-Verbindung von einem Chat-Anhang liest |
+| `CHAT_ATTACHMENT_READ_TIMEOUT_SECONDS` | `1800` | Wie lange der Hintergrundjob bei einem Chat-Anhang auf eine Dokumentparser-Verbindung wartet |
+| `CHAT_EXTRA_UPLOAD_EXTENSIONS` | leer | Kommagetrennte Endungen, die ein Chat über die eingebauten hinaus annimmt, etwa `parquet,bin`. Eine solche Datei wird ohne Text gespeichert: Ein Agent mit Workspace bekommt die Datei, einer ohne erfährt, dass er sie nicht lesen kann. Eine hier gelistete eingebaute Endung behält ihren eigenen Leser |
 | `CHAT_TURN_TEXT_MAX_CHARS` | `500000` | Gesamtobergrenze für Anhangstext über eine Runde |
 | `DEFAULT_ORG_MONTHLY_BUDGET_USD` | `100` | Die monatliche Ausgabenobergrenze, mit der eine **neue** Organisation startet, in USD, damit sie nicht einen entlaufenen Agent von einer überraschenden Rechnung entfernt ist. Gilt nur bei der Erstellung; bestehende Organisationen bleiben unberührt, und jede Organisation lässt sich danach wieder auf kein Cap zurücksetzen. Muss positiv sein; lassen Sie den Wert **leer**, damit Organisationen ohne Cap starten (die ältere Opt-in-Haltung) |
 | `STAV_NOK_PER_USD` | leer | Vom Betreiber gepflegte NOK pro USD für von Stav berechnete Kosten. Endlich und positiv; etwa `10` teilt NOK durch 10 (nur ein Beispiel, kein aktueller Kurs). USD-Beträge und Rechnungsbeträge von null benötigen keinen Kurs. Eine gültige Rechnung ungleich null ohne verwendbaren Kurs behält Betrag und Währung, bleibt unbepreist und blockiert weitere gedeckelte Anfragen; der Katalog ersetzt sie nicht |
@@ -869,9 +873,10 @@ Administrator des Deployments; `LITEPARSE_OCR_SERVER_URL` ist ebenfalls weg.
 Keine von beiden war für den Tenant sichtbar, über dessen Dokumente sie
 entschied.
 
-Chat-Anhänge werden mit PyMuPDF gelesen und sind nicht konfigurierbar: Ein Anhang
-gehört zu keiner Collection, es gibt also keine gespeicherte Konfiguration zu
-lesen.
+Chat-Anhänge liest der Leser, den die Organisation in ihren Einstellungen
+wählt und den die Spec eines Agenten überschreiben kann: die eingebauten Leser,
+eine Dokumentparser-Verbindung oder keiner. Siehe
+[Wer einen Anhang liest](file-processing.md#who-reads-an-attachment).
 
 ### Google-Drive-Sync { #google-drive-sync }
 

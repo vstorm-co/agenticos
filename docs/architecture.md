@@ -894,10 +894,12 @@ Upload (POST /files/upload)
 | Text | .txt, .md | UTF-8 decoded directly |
 
 ### Parser selection
-Chat attachments are read with PyMuPDF and are not configurable: an attachment
-belongs to no collection, so there is no stored configuration to read a parser
-choice from. Parser selection applies to knowledge collections, where it is a
-per-collection setting.
+A chat attachment is read by the reader its organization chose, unless the
+agent's spec names another: the built-in readers, a document parser connection
+(Docling Serve, a vision model or a Markdown server) or none. A connection reads
+in a background job, and the turn waits for it. A knowledge collection chooses
+its parser in its own ingestion configuration. See
+[Who reads an attachment](file-processing.md#who-reads-an-attachment).
 
 ### Storage
 

@@ -88,6 +88,10 @@ The config refuses an unset `VAULT_MASTER_KEY` outside `local`/`development`.
 | `WORKSPACE_ARCHIVE_MAX_MEMBER_BYTES` | `52428800` (50 MiB) | Most one file in an attached archive may unpack to — what an unpack holds in memory at once |
 | `CHAT_PARSED_TEXT_MAX_CHARS` | `1000000` | Cap on stored extracted text, so a small ZIP/OLE cannot expand the row |
 | `CHAT_PROMPT_TEXT_MAX_CHARS` | `200000` | Per-file cap on the parsed text pasted into a no-workspace prompt |
+| `CHAT_ATTACHMENT_READ_WAIT_SECONDS` | `120` | How long a turn waits for an attachment a document parser connection is still reading, from 0 to 900. Past it the turn goes on and the agent is told the text is still being read. Kept short because the turn holds its database transaction while it waits; the composer holds Send until the read has finished, so this wait is for the API, channels and widgets |
+| `CHAT_ATTACHMENT_READ_MAX_PAGES` | `300` | Pages a document parser connection reads of one chat attachment |
+| `CHAT_ATTACHMENT_READ_TIMEOUT_SECONDS` | `1800` | How long the background job waits for a document parser connection on one chat attachment |
+| `CHAT_EXTRA_UPLOAD_EXTENSIONS` | empty | Comma-separated extensions a chat also accepts beyond the built-in ones, such as `parquet,bin`. Such a file is stored with no text: an agent with a workspace gets the file, and one without is told it cannot read it. A built-in extension listed here keeps its own reader |
 | `CHAT_TURN_TEXT_MAX_CHARS` | `500000` | Aggregate cap on attachment text across one turn |
 | `DEFAULT_ORG_MONTHLY_BUDGET_USD` | `100` | The monthly spend ceiling a **new** organization starts with, in USD, so it is not one runaway agent away from a surprise bill. Applies at creation only; existing organizations are untouched and any organization can be cleared back to no cap afterwards. Must be positive; leave **empty** to start organizations uncapped (the older opt-in posture) |
 | `STAV_NOK_PER_USD` | empty | Operator-maintained NOK per USD for Stav billed costs. Finite and positive; for example, `10` divides NOK by 10 (illustrative, not a current rate). USD and zero-value bills need no rate. A valid nonzero bill without a usable rate retains its original amount and currency, remains unpriced and blocks further capped requests; it does not fall back to catalog pricing |
@@ -817,8 +821,10 @@ collection (`ocr_endpoint_id`), registered by an organization operator or, for
 every organization, by the deployment's administrator - `LITEPARSE_OCR_SERVER_URL`
 is gone too. Neither was visible to the tenant whose documents it decided about.
 
-Chat attachments are read with PyMuPDF and are not configurable: an attachment
-belongs to no collection, so there is no stored configuration to read.
+Chat attachments are read by the reader the organization chooses under its
+settings, which an agent's spec may override: the built-in readers, a document
+parser connection, or none. See
+[Who reads an attachment](file-processing.md#who-reads-an-attachment).
 
 ### Google Drive sync
 

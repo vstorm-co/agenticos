@@ -1,5 +1,5 @@
 ---
-source_sha: "7b0d98240610"
+source_sha: "14bc1fcf2e46"
 ---
 
 # Architektur { #architecture }
@@ -976,10 +976,13 @@ Upload (POST /files/upload)
 
 ### Wahl des Parsers { #parser-selection }
 
-Chat-Anhänge werden mit PyMuPDF gelesen und sind nicht konfigurierbar: Ein Anhang
-gehört zu keiner Collection, es gibt also keine gespeicherte Konfiguration, aus der
-sich eine Parser-Wahl lesen ließe. Die Wahl des Parsers gilt für
-Knowledge-Collections, wo sie eine Einstellung je Collection ist.
+Einen Chat-Anhang liest der Leser, den seine Organisation gewählt hat, es sei
+denn, die Spec des Agenten nennt einen anderen: die eingebauten Leser, eine
+Dokumentparser-Verbindung (Docling Serve, ein Vision-Modell oder ein
+Markdown-Server) oder keiner. Eine Verbindung liest in einem Hintergrundjob, und
+der Zug wartet darauf. Eine Wissens-Collection wählt ihren Parser in ihrer
+eigenen Ingestion-Konfiguration. Siehe
+[Wer einen Anhang liest](file-processing.md#who-reads-an-attachment).
 
 ### Ablage { #storage }
 
