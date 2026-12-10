@@ -4986,7 +4986,8 @@
       "usedBy": "{count, plural, =1 {1 agent ativo a vincula. Ele mantém o vínculo e ignora esta base:} other {# agents ativos a vinculam. Eles mantêm o vínculo e ignoram esta base:}}",
       "hiddenAgents": "{count, plural, =1 {e 1 agent que você não vê} other {e # agents que você não vê}}",
       "impactFailed": "Não foi possível ler que agents vinculam esta base. Feche isto e tente novamente."
-    }
+    },
+    "failedResumeSource": "Falha ao retomar a fonte"
   },
   "layout": {
     "breadcrumb": "Trilha de navegação",
@@ -8608,7 +8609,7 @@
       "syncSources": "Fontes de sincronização",
       "syncSourcesFailedDescription": "A solicitação das fontes de sincronização desta base falhou, por isso não é possível saber se ela tem alguma.",
       "syncSourcesFailedTitle": "Não foi possível carregar as fontes de sincronização",
-      "sourcePaused": "Esta fonte está pausada. Ative-a para sincronizar.",
+      "sourcePaused": "Esta fonte está pausada. Retome-a para sincronizar.",
       "triggerSyncNow": "Iniciar sincronização agora",
       "triggerSyncNow2": "Iniciar sincronização agora",
       "typeSize": "Tipo / tamanho",
@@ -8645,7 +8646,10 @@
       "viewFilterArchived": "Arquivadas",
       "credentialRefused": "A credencial ··{hint} foi recusada em {date}. Corrija-a no cofre.",
       "credentialRefusedNoHint": "A credencial foi recusada em {date}. Corrija-a no cofre.",
-      "credentialRefusedVault": "Abrir o cofre"
+      "credentialRefusedVault": "Abrir o cofre",
+      "paused": "Pausada",
+      "pausedSince": "Pausada desde {date}",
+      "resumeSource": "Retomar"
     },
     "mcp-servers": {
       "integrations": "Integrações",

@@ -8,6 +8,7 @@ import KBDetailPage from "./page";
 import { apiClient } from "@/lib/api-client";
 import { DEFAULT_INGESTION_CONFIG } from "@/lib/ingestion-config";
 import { useOrgStore } from "@/stores";
+import { toast } from "sonner";
 import type { KBDocument, KnowledgeBase } from "@/types";
 
 vi.mock("@/lib/api-client", () => ({
@@ -395,6 +396,59 @@ describe("editing a sync source", () => {
 
     expect(await screen.findByText("Drive folder")).toBeVisible();
     expect(screen.getAllByText("housekeeping.autoPause.pausedBy")).toHaveLength(1);
+    expect(screen.getAllByText("pages.kb.paused")).toHaveLength(1);
+  });
+
+  it("says since when a source is paused, and resumes it for an editor", async () => {
+    mockApi({
+      canEdit: true,
+      syncSources: [
+        {
+          id: "src-1",
+          name: "Drive folder",
+          is_active: false,
+          paused_at: "2026-11-20T09:00:00Z",
+        },
+        { id: "src-2", name: "Bucket", is_active: true },
+      ],
+    });
+    vi.mocked(apiClient.patch).mockResolvedValue({
+      id: "src-1",
+      name: "Drive folder",
+      is_active: true,
+      paused_at: null,
+    });
+
+    await renderPage();
+    await openTab("pages.kb.syncSources");
+
+    expect(await screen.findByText("pages.kb.pausedSince")).toBeVisible();
+    const resume = screen.getAllByRole("button", { name: "pages.kb.resumeSource" });
+    expect(resume).toHaveLength(1);
+    await userEvent.click(resume[0]!);
+
+    expect(apiClient.patch).toHaveBeenCalledWith(`/kb/${KB_ID}/sync-sources/src-1`, {
+      is_active: true,
+    });
+    await waitFor(() =>
+      expect(screen.queryByRole("button", { name: "pages.kb.resumeSource" })).toBeNull(),
+    );
+    expect(screen.queryByText("pages.kb.pausedSince")).toBeNull();
+  });
+
+  it("says so when resuming a source is refused, and keeps it paused", async () => {
+    mockApi({
+      canEdit: true,
+      syncSources: [{ id: "src-1", name: "Drive folder", is_active: false }],
+    });
+    vi.mocked(apiClient.patch).mockRejectedValue(new Error("Source not found"));
+
+    await renderPage();
+    await openTab("pages.kb.syncSources");
+    await userEvent.click(await screen.findByRole("button", { name: "pages.kb.resumeSource" }));
+
+    await waitFor(() => expect(toast.error).toHaveBeenCalledWith("Source not found"));
+    expect(screen.getByRole("button", { name: "pages.kb.resumeSource" })).toBeVisible();
   });
 
   it("is not offered to a reader who cannot change the collection", async () => {

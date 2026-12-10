@@ -4986,7 +4986,8 @@
       "usedBy": "{count, plural, =1 {1 live agent binds it. It keeps the binding and skips this base:} other {# live agents bind it. They keep the binding and skip this base:}}",
       "hiddenAgents": "{count, plural, =1 {and 1 agent you cannot see} other {and # agents you cannot see}}",
       "impactFailed": "Could not read which agents bind this base. Close this and try again."
-    }
+    },
+    "failedResumeSource": "Failed to resume the source"
   },
   "layout": {
     "breadcrumb": "Breadcrumb",
@@ -8724,7 +8725,7 @@
       "syncSources": "Sync sources",
       "syncSourcesFailedDescription": "The request for this base's sync sources failed, so whether it has any is unknown.",
       "syncSourcesFailedTitle": "Couldn't load the sync sources",
-      "sourcePaused": "This source is paused. Activate it to sync.",
+      "sourcePaused": "This source is paused. Resume it to sync.",
       "triggerSyncNow": "Trigger sync now",
       "triggerSyncNow2": "Trigger sync now",
       "typeSize": "Type / size",
@@ -8761,7 +8762,10 @@
       "viewFilterArchived": "Archived",
       "credentialRefused": "The credential ··{hint} was refused on {date}. Fix it in the Vault.",
       "credentialRefusedNoHint": "The credential was refused on {date}. Fix it in the Vault.",
-      "credentialRefusedVault": "Open the Vault"
+      "credentialRefusedVault": "Open the Vault",
+      "paused": "Paused",
+      "pausedSince": "Paused since {date}",
+      "resumeSource": "Resume"
     },
     "mcp-servers": {
       "integrations": "Integrations",

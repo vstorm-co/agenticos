@@ -4921,7 +4921,8 @@
       "usedBy": "{count, plural, =1 {1 aktiver Agent bindet sie. Er behält die Bindung und überspringt diese Datenbank:} other {# aktive Agents binden sie. Sie behalten die Bindung und überspringen diese Datenbank:}}",
       "hiddenAgents": "{count, plural, =1 {und 1 Agent, den Sie nicht sehen} other {und # Agents, die Sie nicht sehen}}",
       "impactFailed": "Welche Agents diese Datenbank binden, ließ sich nicht lesen. Schließe dies und versuche es erneut."
-    }
+    },
+    "failedResumeSource": "Quelle konnte nicht fortgesetzt werden"
   },
   "layout": {
     "breadcrumb": "Brotkrumenpfad",
@@ -7921,7 +7922,7 @@
       "syncSources": "Sync-Quellen",
       "syncSourcesFailedDescription": "Die Anfrage nach den Sync-Quellen dieser Datenbank ist fehlgeschlagen, ob sie welche hat, ist also unbekannt.",
       "syncSourcesFailedTitle": "Die Sync-Quellen konnten nicht geladen werden",
-      "sourcePaused": "Diese Quelle ist pausiert. Aktivieren Sie sie, um zu synchronisieren.",
+      "sourcePaused": "Diese Quelle ist pausiert. Setzen Sie sie fort, um zu synchronisieren.",
       "triggerSyncNow": "Sync jetzt auslösen",
       "triggerSyncNow2": "Sync jetzt auslösen",
       "typeSize": "Typ / Größe",
@@ -7955,7 +7956,10 @@
       "viewFilterLabel": "Anzeigen",
       "viewFilterAll": "Alle",
       "viewFilterReview": "Zu prüfen",
-      "viewFilterArchived": "Archiviert"
+      "viewFilterArchived": "Archiviert",
+      "paused": "Pausiert",
+      "pausedSince": "Pausiert seit {date}",
+      "resumeSource": "Fortsetzen"
     },
     "mcp-servers": {
       "integrations": "Integrationen",

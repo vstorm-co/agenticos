@@ -4807,7 +4807,8 @@
       "usedBy": "{count, plural, =1 {1 agent actif la lie. Il garde la liaison et ignore cette base :} other {# agents actifs la lient. Ils gardent la liaison et ignorent cette base :}}",
       "hiddenAgents": "{count, plural, =1 {et 1 agent que vous ne voyez pas} other {et # agents que vous ne voyez pas}}",
       "impactFailed": "Impossible de lire quels agents lient cette base. Fermez cette fenêtre et réessayez."
-    }
+    },
+    "failedResumeSource": "Impossible de reprendre la source"
   },
   "layout": {
     "breadcrumb": "Fil d’Ariane",
@@ -8279,7 +8280,7 @@
       "syncSources": "Sources de synchronisation",
       "syncSourcesFailedDescription": "La requête des sources de synchronisation de cette base a échoué, on ignore donc si elle en a.",
       "syncSourcesFailedTitle": "Impossible de charger les sources de synchronisation",
-      "sourcePaused": "Cette source est en pause. Activez-la pour synchroniser.",
+      "sourcePaused": "Cette source est en pause. Reprenez-la pour synchroniser.",
       "triggerSyncNow": "Lancer la synchro maintenant",
       "triggerSyncNow2": "Lancer la synchro maintenant",
       "typeSize": "Type / taille",
@@ -8313,7 +8314,10 @@
       "viewFilterLabel": "Afficher",
       "viewFilterAll": "Toutes",
       "viewFilterReview": "À examiner",
-      "viewFilterArchived": "Archivées"
+      "viewFilterArchived": "Archivées",
+      "paused": "En pause",
+      "pausedSince": "En pause depuis le {date}",
+      "resumeSource": "Reprendre"
     },
     "mcp-servers": {
       "integrations": "Intégrations",

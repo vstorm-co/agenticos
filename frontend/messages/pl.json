@@ -2220,7 +2220,8 @@
       "usedBy": "{count, plural, =1 {Wiąże ją 1 aktywny agent. Zachowuje powiązanie i pomija tę bazę:} few {Wiążą ją # aktywne agenty. Zachowują powiązanie i pomijają tę bazę:} many {Wiąże ją # aktywnych agentów. Zachowują powiązanie i pomijają tę bazę:} other {Wiąże ją # aktywnego agenta. Zachowują powiązanie i pomijają tę bazę:}}",
       "hiddenAgents": "{count, plural, =1 {oraz 1 agent, którego nie widzisz} few {oraz # agenty, których nie widzisz} many {oraz # agentów, których nie widzisz} other {oraz # agenta, których nie widzisz}}",
       "impactFailed": "Nie udało się odczytać, które agenty wiążą tę bazę. Zamknij to okno i spróbuj ponownie."
-    }
+    },
+    "failedResumeSource": "Nie udało się wznowić źródła"
   },
   "billing": {
     "title": "Rozliczenia",
@@ -3481,7 +3482,7 @@
       "syncSources": "Źródła synchronizacji",
       "syncSourcesFailedDescription": "Żądanie o źródła synchronizacji tej bazy nie powiodło się, więc nie wiadomo, czy jakieś ma.",
       "syncSourcesFailedTitle": "Nie udało się wczytać źródeł synchronizacji",
-      "sourcePaused": "To źródło jest wstrzymane. Aktywuj je, aby rozpocząć synchronizację.",
+      "sourcePaused": "To źródło jest wstrzymane. Wznów je, aby rozpocząć synchronizację.",
       "triggerSyncNow": "Synchronizuj teraz",
       "triggerSyncNow2": "Synchronizuj teraz",
       "typeSize": "Typ / rozmiar",
@@ -3515,7 +3516,10 @@
       "viewFilterLabel": "Pokaż",
       "viewFilterAll": "Wszystkie",
       "viewFilterReview": "Do przejrzenia",
-      "viewFilterArchived": "Zarchiwizowane"
+      "viewFilterArchived": "Zarchiwizowane",
+      "paused": "Wstrzymane",
+      "pausedSince": "Wstrzymane od {date}",
+      "resumeSource": "Wznów"
     },
     "mcp-servers": {
       "integrations": "Integracje",

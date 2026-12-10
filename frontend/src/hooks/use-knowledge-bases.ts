@@ -723,6 +723,18 @@ export function useKBDetail(id: string | null) {
     [id, activeOrgId, stillSameTenant, queryClient, t],
   );
 
+  /** Resume a paused source; a refusal is toasted, as nothing else reads it. */
+  const resumeSyncSource = useCallback(
+    async (sourceId: string) => {
+      try {
+        await updateSyncSource(sourceId, { is_active: true });
+      } catch (e) {
+        toast.error(getErrorMessage(e, tErrors, t("failedResumeSource")));
+      }
+    },
+    [updateSyncSource, t, tErrors],
+  );
+
   const cloneSyncSource = useCallback(
     async (sourceId: string, collectionName: string, name: string) => {
       if (!id) return;
@@ -833,6 +845,7 @@ export function useKBDetail(id: string | null) {
     createSyncSource,
     checkSyncSource,
     updateSyncSource,
+    resumeSyncSource,
     cloneSyncSource,
     triggerSyncSource,
     deleteSyncSource,

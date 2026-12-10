@@ -736,7 +736,8 @@
       "usedBy": "{count, plural, =1 {1 etkin agent onu bağlıyor. Bağlantıyı korur ve bu tabanı atlar:} other {# etkin agent onu bağlıyor. Bağlantıyı korurlar ve bu tabanı atlarlar:}}",
       "hiddenAgents": "{count, plural, =1 {ve göremediğiniz 1 agent} other {ve göremediğiniz # agent}}",
       "impactFailed": "Bu tabanı hangi agent'ların bağladığı okunamadı. Bunu kapatıp yeniden deneyin."
-    }
+    },
+    "failedResumeSource": "Kaynak sürdürülemedi"
   },
   "members": {
     "emailPlaceholder": "colleague@example.com",
@@ -3219,7 +3220,7 @@
       "syncSources": "Kaynakları eşitle",
       "syncSourcesFailedDescription": "Bu bilgi tabanının eşitleme kaynakları isteği başarısız oldu; bu nedenle kaynak olup olmadığı bilinmiyor.",
       "syncSourcesFailedTitle": "Eşitleme kaynakları yüklenemedi",
-      "sourcePaused": "Bu kaynak duraklatıldı. Eşitlemek için etkinleştirin.",
+      "sourcePaused": "Bu kaynak duraklatıldı. Eşitlemek için sürdürün.",
       "triggerSyncNow": "Eşitlemeyi şimdi başlat",
       "triggerSyncNow2": "Eşitlemeyi şimdi başlat",
       "typeSize": "Tür / boyut",
@@ -3253,7 +3254,10 @@
       "viewFilterLabel": "Göster",
       "viewFilterAll": "Tümü",
       "viewFilterReview": "İncelenecekler",
-      "viewFilterArchived": "Arşivlenenler"
+      "viewFilterArchived": "Arşivlenenler",
+      "paused": "Duraklatıldı",
+      "pausedSince": "{date} tarihinden beri duraklatıldı",
+      "resumeSource": "Sürdür"
     },
     "orgs": {
       "memberDetails": "{name} kişisinin ayrıntıları",

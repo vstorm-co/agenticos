@@ -173,6 +173,8 @@ export interface SyncSourceRead {
   sync_mode: string;
   schedule_minutes: number | null;
   is_active: boolean;
+  /** Since when it has been paused; null while it is active. */
+  paused_at?: string | null;
   last_sync_at: string | null;
   last_sync_status: string | null;
   last_error: string | null;

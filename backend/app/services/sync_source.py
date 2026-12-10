@@ -199,6 +199,7 @@ class SyncSourceService:
             sync_mode=s.sync_mode,
             schedule_minutes=s.schedule_minutes,
             is_active=s.is_active,
+            paused_at=s.paused_at.isoformat() if s.paused_at else None,
             last_sync_at=s.last_sync_at.isoformat() if s.last_sync_at else None,
             last_sync_status=s.last_sync_status,
             last_error=s.last_error,

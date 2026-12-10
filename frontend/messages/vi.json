@@ -4947,7 +4947,8 @@
       "usedBy": "{count, plural, =1 {1 agent đang hoạt động liên kết với nó. Agent giữ liên kết và bỏ qua kho này:} other {# agent đang hoạt động liên kết với nó. Chúng giữ liên kết và bỏ qua kho này:}}",
       "hiddenAgents": "{count, plural, =1 {và 1 agent bạn không xem được} other {và # agent bạn không xem được}}",
       "impactFailed": "Không đọc được những agent nào liên kết với kho này. Hãy đóng cửa sổ này và thử lại."
-    }
+    },
+    "failedResumeSource": "Không tiếp tục được nguồn"
   },
   "layout": {
     "breadcrumb": "Đường dẫn điều hướng",
@@ -8685,7 +8686,7 @@
       "syncSources": "Nguồn đồng bộ",
       "syncSourcesFailedDescription": "Yêu cầu lấy các nguồn đồng bộ của kho này thất bại, nên chưa biết kho có nguồn nào hay không.",
       "syncSourcesFailedTitle": "Không thể tải các nguồn đồng bộ",
-      "sourcePaused": "Nguồn này đang tạm dừng. Hãy kích hoạt để đồng bộ.",
+      "sourcePaused": "Nguồn này đang tạm dừng. Hãy tiếp tục để đồng bộ.",
       "triggerSyncNow": "Đồng bộ ngay",
       "triggerSyncNow2": "Đồng bộ ngay",
       "typeSize": "Loại / kích thước",
@@ -8722,7 +8723,10 @@
       "viewFilterArchived": "Đã lưu trữ",
       "credentialRefused": "Thông tin xác thực ··{hint} đã bị từ chối vào {date}. Hãy sửa trong Vault.",
       "credentialRefusedNoHint": "Thông tin xác thực đã bị từ chối vào {date}. Hãy sửa trong Vault.",
-      "credentialRefusedVault": "Mở Vault"
+      "credentialRefusedVault": "Mở Vault",
+      "paused": "Đã tạm dừng",
+      "pausedSince": "Tạm dừng từ {date}",
+      "resumeSource": "Tiếp tục"
     },
     "mcp-servers": {
       "integrations": "Tích hợp",

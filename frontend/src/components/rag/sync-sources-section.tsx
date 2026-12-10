@@ -34,6 +34,7 @@ export function SyncSourcesSection({
   onConnect,
   onEdit,
   onTrigger,
+  onResume,
   onDisconnect,
   onRetry,
 }: {
@@ -48,6 +49,7 @@ export function SyncSourcesSection({
   onConnect: () => void;
   onEdit: (source: SyncSourceRead) => void;
   onTrigger: (sourceId: string) => void;
+  onResume: (sourceId: string) => void;
   onDisconnect: (source: SyncSourceRead) => void;
   onRetry: () => void;
 }) {
@@ -101,6 +103,7 @@ export function SyncSourcesSection({
                 kbId={kbId}
                 onEdit={mayEdit ? () => onEdit(source) : undefined}
                 onTrigger={mayEdit ? () => onTrigger(source.id) : undefined}
+                onResume={mayEdit ? () => onResume(source.id) : undefined}
                 onDelete={mayEdit ? () => onDisconnect(source) : undefined}
                 pausedByHousekeepingAt={
                   pause?.done_at && !source.is_active && pause.source_ids.includes(source.id)

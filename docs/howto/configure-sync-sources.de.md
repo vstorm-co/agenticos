@@ -1,5 +1,5 @@
 ---
-source_sha: "5597a28f4410"
+source_sha: "1da387a2c64d"
 ---
 
 # Sync-Quellen einrichten { #configure-sync-sources }
@@ -1027,7 +1027,9 @@ Name für Ihre Organisation aufgelöst wird und auf die Sie Schreibrechte haben 
 
 Setzen Sie `is_active` auf `false`, um eine Quelle anzuhalten, ohne sie zu
 löschen. Eine pausierte Quelle kann weder nach Zeitplan noch über API oder CLI
-synchronisiert werden. Die Konsole deaktiviert die Sync-Schaltfläche. Ein Job
+synchronisiert werden. Die Konsole kennzeichnet sie als **Pausiert** mit dem Tag
+der Pause, deaktiviert die Sync-Schaltfläche und bietet **Fortsetzen** an, das
+`is_active` wieder auf `true` setzt; die API liefert diesen Tag als `paused_at`. Ein Job
 in der Warteschlange prüft den Zustand vor dem Herunterladen erneut und endet
 mit einem Fehler, wenn die Quelle während der Wartezeit pausiert wurde. Eine
 bereits gestartete Synchronisierung wird nicht unterbrochen. Setzen Sie

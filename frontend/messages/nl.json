@@ -4986,7 +4986,8 @@
       "usedBy": "{count, plural, =1 {1 actieve agent koppelt haar. Die houdt de koppeling en slaat deze kennisbank over:} other {# actieve agents koppelen haar. Ze houden de koppeling en slaan deze kennisbank over:}}",
       "hiddenAgents": "{count, plural, =1 {en 1 agent die je niet ziet} other {en # agents die je niet ziet}}",
       "impactFailed": "Kon niet lezen welke agents deze kennisbank koppelen. Sluit dit en probeer het opnieuw."
-    }
+    },
+    "failedResumeSource": "Bron hervatten mislukt"
   },
   "layout": {
     "breadcrumb": "Kruimelpad",
@@ -8608,7 +8609,7 @@
       "syncSources": "Synchronisatiebronnen",
       "syncSourcesFailedDescription": "Het verzoek om de synchronisatiebronnen van deze kennisbank is mislukt, dus het is onbekend of ze er heeft.",
       "syncSourcesFailedTitle": "Kon de synchronisatiebronnen niet laden",
-      "sourcePaused": "Deze bron is gepauzeerd. Activeer hem om te synchroniseren.",
+      "sourcePaused": "Deze bron is gepauzeerd. Hervat hem om te synchroniseren.",
       "triggerSyncNow": "Nu synchroniseren",
       "triggerSyncNow2": "Nu synchroniseren",
       "typeSize": "Type / grootte",
@@ -8645,7 +8646,10 @@
       "viewFilterArchived": "Gearchiveerd",
       "credentialRefused": "De inloggegevens ··{hint} zijn op {date} geweigerd. Herstel dit in de Vault.",
       "credentialRefusedNoHint": "De inloggegevens zijn op {date} geweigerd. Herstel dit in de Vault.",
-      "credentialRefusedVault": "Open de Vault"
+      "credentialRefusedVault": "Open de Vault",
+      "paused": "Gepauzeerd",
+      "pausedSince": "Gepauzeerd sinds {date}",
+      "resumeSource": "Hervatten"
     },
     "mcp-servers": {
       "integrations": "Integraties",
