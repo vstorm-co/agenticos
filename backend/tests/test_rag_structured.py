@@ -595,7 +595,16 @@ class TestWiring:
         expected: str,
         content: str,
     ):
-        page = SimpleNamespace(page_num=1, markdown=markdown, text="plain layout text")
+        page = SimpleNamespace(
+            page_num=1,
+            markdown=markdown,
+            text="plain layout text",
+            blocks=None,
+            annotations=None,
+            text_items=[],
+            page_label=None,
+            height=800.0,
+        )
         engine = SimpleNamespace(parse=lambda _path: SimpleNamespace(pages=[page]))
         monkeypatch.setattr(LiteParseParser, "_build", lambda _self, *, ocr: engine)
         path = tmp_path / "a.pdf"
