@@ -1,5 +1,5 @@
 ---
-source_sha: "5fd394311f6c"
+source_sha: "9eb9edb49bfa"
 ---
 
 # Governance { #governance }
@@ -2712,6 +2712,14 @@ na podaną datę. Podpowiedź, która przestała mieć zastosowanie, zamyka się
 następnym przebiegu. Do tego czasu podpowiedź o zasobie, który ktoś w międzyczasie
 zarchiwizował, nie jest już pokazywana, chyba że proponuje usunięcie
 zarchiwizowanego zasobu.
+
+Niektóre zmiany zamykają podpowiedź od razu, bo na miejscu oceniają ponownie
+otwarte podpowiedzi zmienionego zasobu: publikacja, wycofanie albo promocja
+agenta, edycja, wstrzymanie lub wznowienie rutyny, edycja źródła synchronizacji
+bazy wiedzy oraz unieważnienie klucza API. Wyłączenie bota kanału, wstrzymanie
+zestawu ewaluacji albo wskazanie profilu modelu lub klucza w vaulcie w dowolnym
+miejscu od razu ukrywa podpowiedź, a następny przebieg ją zamyka. Zmiana nigdy
+nie otwiera nowej podpowiedzi; to też czeka na następny przebieg.
 
 ### Progi { #housekeeping-thresholds }
 

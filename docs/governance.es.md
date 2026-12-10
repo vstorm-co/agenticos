@@ -1,5 +1,5 @@
 ---
-source_sha: "5fd394311f6c"
+source_sha: "9eb9edb49bfa"
 ---
 
 # Governance { #governance }
@@ -2732,6 +2732,15 @@ de cada recurso, sobre el uso que esa copia cubre, así que cada sugerencia vale
 a una fecha indicada. Una sugerencia que ya no aplica se cierra en la siguiente
 pasada. Hasta entonces, una sugerencia sobre un recurso que alguien ha archivado
 entretanto deja de mostrarse, salvo que proponga borrar el recurso archivado.
+
+Algunos cambios cierran una sugerencia al momento, porque vuelven a juzgar en el
+acto las sugerencias abiertas del recurso cambiado: publicar, revertir o
+promover un agent, editar, pausar o reanudar una rutina, editar la fuente de
+sincronización de una base de conocimiento y revocar una clave de API.
+Desactivar un bot de canal, pausar una suite de evaluación o nombrar un perfil
+de modelo o una clave del vault en algún sitio oculta su sugerencia al momento,
+y la siguiente pasada la cierra. Un cambio nunca abre una sugerencia nueva; eso
+también espera a la siguiente pasada.
 
 ### Umbrales { #housekeeping-thresholds }
 
