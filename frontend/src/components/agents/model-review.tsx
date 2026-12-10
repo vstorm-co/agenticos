@@ -8,13 +8,14 @@ import { useTranslations } from "next-intl";
 import {
   FindingActions,
   FindingBadge,
+  HiddenByYou,
   HousekeepingBanner,
   HousekeepingNotice,
   HousekeepingNoticeRow,
 } from "@/components/housekeeping";
 import { EmptyState } from "@/components/states";
 import { ConfirmDialog } from "@/components/ui";
-import { useHousekeepingFindings } from "@/hooks/use-housekeeping-findings";
+import { useHiddenByYou, useHousekeepingFindings } from "@/hooks/use-housekeeping-findings";
 import { useModelProviders } from "@/hooks";
 import { useTenantId } from "@/hooks/use-organizations";
 import type { HousekeepingFinding, HousekeepingResourceType } from "@/lib/housekeeping-api";
@@ -100,15 +101,17 @@ export function UnusedModelsCard({ findings }: { findings: HousekeepingFinding[]
 }
 
 /**
- * The models nothing uses, on AI & services: how many wait since when, then a row per model.
- * `alone` where nothing else is on the tab, so an empty review says so rather than leaving
- * the tab blank.
+ * The models nothing uses, on AI & services: how many wait since when, then a row per model,
+ * then the ones the caller hid, once they have hidden any. `alone` where nothing else is on
+ * the tab, so an empty review says so rather than leaving the tab blank.
  */
 export function ModelsToReview({ alone = false }: { alone?: boolean }) {
   const t = useTranslations("pages.agents");
   const { findings, isLoading, error } = useUnusedModels(true);
+  const hidden = useHiddenByYou(MODEL_TYPES);
   const rows = useRef<HTMLDivElement>(null);
-  if (alone && !isLoading && error === null && findings.length === 0)
+  const hiding = hidden.snoozed.length > 0 || hidden.muted.length > 0;
+  if (alone && !isLoading && error === null && findings.length === 0 && !hiding)
     return <EmptyState icon={Broom} title={t("nothingToReview")} />;
   return (
     <>
@@ -120,6 +123,7 @@ export function ModelsToReview({ alone = false }: { alone?: boolean }) {
       <div ref={rows}>
         <UnusedModelsCard findings={findings} />
       </div>
+      {hiding && <HiddenByYou resourceTypes={MODEL_TYPES} />}
     </>
   );
 }

@@ -471,6 +471,16 @@ describe("housekeeping on the agents gallery", () => {
       expect(scrolled).toHaveBeenCalled();
     });
 
+    it("shows a model the caller hid instead of saying nothing is left to review", async () => {
+      answer({ model_profile: [{ ...unusedModel, snoozed_until: "2027-01-09T12:00:00Z" }] });
+      render(<ModelsToReview alone />, { wrapper });
+
+      const hidden = await screen.findByRole("region", { name: "Hidden by you" });
+      expect(within(hidden).getByText("Old GPT")).toBeVisible();
+      expect(within(hidden).getByRole("button", { name: "Remind me now" })).toBeVisible();
+      expect(screen.queryByText("Nothing to review")).toBeNull();
+    });
+
     it("opens the model settings, not Archive, for an agent on a costly model", async () => {
       answer({
         agent: [
