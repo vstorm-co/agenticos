@@ -185,10 +185,17 @@ MUTATIONS = [
             "    raise PrincipalRevokedError()\n    user_id = run.execution_principal_user_id\n",
         ),
     ),
-    # Survives by design at M0: `user.is_active` is checked just before (plan §6, M1).
+    # Both deactivation checks at once: `get_active` alone repeats `user.is_active`
+    # just before it, so breaking either one changes nothing.
     Mutation(
-        "_principal_context.stale",
-        Site(DISPATCHER, DISPATCH_READ, DISPATCH_READ.replace("get_active", "get")),
+        "_principal_context.deactivated",
+        Site(
+            DISPATCHER,
+            "    if user is None or not user.is_active:\n        raise PrincipalRevokedError()\n"
+            + DISPATCH_READ,
+            "    if user is None:\n        raise PrincipalRevokedError()\n"
+            + DISPATCH_READ.replace("get_active", "get"),
+        ),
     ),
     Mutation(
         "_caller.admin_without_scope",
@@ -303,7 +310,12 @@ def classify(outcome: Outcome, baseline_tests: int) -> str:
     return "caught" if outcome.failed or outcome.errored else "survived"
 
 
-def run(stage: str, out: Path, only: list[str]) -> int:
+def run(stage: str, out: Path, only: list[str], update: bool) -> int:
+    if update and not (only and out.exists()):
+        print(
+            "--update needs an existing results file and the mutations to re-run", file=sys.stderr
+        )
+        return 1
     problems = check_sites(stage)
     if problems:
         print("\n".join(problems), file=sys.stderr)
@@ -322,6 +334,7 @@ def run(stage: str, out: Path, only: list[str]) -> int:
         print(f"baseline is not green: {baseline}", file=sys.stderr)
         return 1
     print(f"baseline: {baseline.tests} passed", flush=True)
+    commit = git("rev-parse", "HEAD").stdout.strip()
     results = []
     status = 0
     for mutation in MUTATIONS:
@@ -346,6 +359,7 @@ def run(stage: str, out: Path, only: list[str]) -> int:
         results.append(
             {
                 "name": mutation.name,
+                "commit": commit,
                 "file": site.file,
                 "outcome": verdict,
                 "tests": outcome.tests,
@@ -354,14 +368,33 @@ def run(stage: str, out: Path, only: list[str]) -> int:
                 "collection_errors": outcome.collection_errors,
             }
         )
-    record = {
-        "stage": stage,
-        "commit": git("rev-parse", "HEAD").stdout.strip(),
-        "date": datetime.now(UTC).date().isoformat(),
-        "pytest": ["pytest", MATRIX_TESTS, *PYTEST_ARGS],
-        "baseline_tests": baseline.tests,
-        "mutations": results,
-    }
+    if update:
+        record = json.loads(out.read_text())
+        if record["stage"] != stage or record["baseline_tests"] != baseline.tests:
+            print(
+                f"{out} is a {record['stage']} run of {record['baseline_tests']} tests; "
+                f"this run is {stage} with {baseline.tests}: run the whole sweep instead",
+                file=sys.stderr,
+            )
+            return 1
+        rerun = {entry["name"]: entry for entry in results}
+        kept = {
+            entry["name"]: entry
+            for entry in record["mutations"]
+            if entry["name"] not in rerun and any(m.name == entry["name"] for m in MUTATIONS)
+        }
+        merged = kept | rerun
+        record["mutations"] = [merged[m.name] for m in MUTATIONS if m.name in merged]
+        record["updated"] = datetime.now(UTC).date().isoformat()
+    else:
+        record = {
+            "stage": stage,
+            "commit": commit,
+            "date": datetime.now(UTC).date().isoformat(),
+            "pytest": ["pytest", MATRIX_TESTS, *PYTEST_ARGS],
+            "baseline_tests": baseline.tests,
+            "mutations": results,
+        }
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(record, indent=2) + "\n")
     print(f"wrote {out}")
@@ -405,6 +438,12 @@ def main() -> int:
     run_cmd.add_argument(
         "--out", type=Path, required=True, help="results file, relative to the repository root"
     )
+    run_cmd.add_argument(
+        "--update",
+        action="store_true",
+        help="replace only the named mutations' entries in the existing --out file; "
+        "entries for mutations no longer in the list are dropped",
+    )
     run_cmd.add_argument("only", nargs="*", help="run only these mutations")
     compare_cmd = commands.add_parser("compare", help="diff two results files")
     compare_cmd.add_argument(
@@ -419,7 +458,7 @@ def main() -> int:
         print("\n".join(problems) if problems else f"{len(MUTATIONS)} locations match exactly once")
         return 1 if problems else 0
     if args.command == "run":
-        return run(args.stage, from_root(args.out), args.only)
+        return run(args.stage, from_root(args.out), args.only, args.update)
     return compare(from_root(args.first), from_root(args.second))
 
 
