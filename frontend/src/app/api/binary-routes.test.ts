@@ -42,7 +42,11 @@ function serve(
 
 function request(
   url: string,
-  { signedIn = true, form }: { signedIn?: boolean; form?: FormData } = {},
+  {
+    signedIn = true,
+    form,
+    organization,
+  }: { signedIn?: boolean; form?: FormData; organization?: string } = {},
 ): NextRequest {
   if (!form) {
     return new NextRequest(url, {
@@ -54,6 +58,7 @@ function request(
   const withBody = new Request(url, { method: "POST", body: form });
   const headers = new Headers(withBody.headers);
   if (signedIn) headers.set("cookie", "agenticos_access_token=at");
+  if (organization) headers.set("x-organization-id", organization);
   return new NextRequest(new Request(withBody, { headers }));
 }
 
@@ -93,6 +98,20 @@ describe("uploading a file to a conversation", () => {
     expect(url).toBe("http://localhost:8000/api/v1/files/upload");
     expect((init.headers as Record<string, string>).Authorization).toBe("Bearer at");
     expect(init.body).toBeInstanceOf(FormData);
+  });
+
+  it("names the caller's selected organization, as the browser sent it", async () => {
+    // A member of several organizations is refused without it (#3989).
+    await uploadFile(
+      request("http://localhost:3000/api/files/upload", { form: file(), organization: "org-b" }),
+    );
+    await uploadFile(request("http://localhost:3000/api/files/upload", { form: file() }));
+
+    const [named, unnamed] = fetchMock.mock.calls.map(
+      ([, init]) => init.headers as Record<string, string>,
+    );
+    expect(named!["X-Organization-Id"]).toBe("org-b");
+    expect(unnamed).not.toHaveProperty("X-Organization-Id");
   });
 
   it("refuses an upload from somebody with no session", async () => {

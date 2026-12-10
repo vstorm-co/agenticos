@@ -29,6 +29,12 @@ Two things are versioned separately from this file and worth knowing about:
   manual **App release** run with `app_store` submits anyway. The app now declares
   standard encryption only, so no export compliance question blocks a submission.
 
+### Fixed
+
+- **A member of several organizations can attach files in chat again.** The
+  console's upload proxy dropped the selected organization, so with no personal or
+  default organization every attachment was refused with 400 (#3989).
+
 ## [1.118.1] - 2026-12-09
 
 ### Changed
