@@ -4103,24 +4103,8 @@
         "trendCaption": "Offene Vorschläge am Ende jeder Woche",
         "trendCaptionAmount": "Mögliche monatliche Ersparnis am Ende jeder Woche",
         "first": "Zuerst ansehen",
-        "reviewAll": {
-          "open": "Alle prüfen",
-          "title": "Vorschläge zur Prüfung",
-          "description": "Jeder Vorschlag, auf den Sie reagieren können, die größte Ersparnis zuerst.",
-          "tabs": {
-            "suggestions": "Vorschläge",
-            "history": "Verlauf"
-          },
-          "seeAll": "Den ganzen Verlauf der Organisation ansehen"
-        },
-        "table": {
-          "resource": "Ressource",
-          "type": "Typ",
-          "suggestion": "Vorschlag",
-          "saving": "Ersparnis pro Monat",
-          "since": "Seit",
-          "review": "Prüfen"
-        },
+        "reviewAll": "Alle prüfen",
+        "history": "Verlauf",
         "off": "Aufräumen ist ausgeschaltet.",
         "switchOn": "Einschalten"
       }

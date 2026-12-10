@@ -34,7 +34,6 @@ const state = vi.hoisted(() => ({
   refetchFindings: vi.fn(),
   types: [] as unknown[],
   maySetUp: true,
-  historyArgs: [] as unknown[],
   recentHistory: false,
   recentArgs: [] as unknown[],
 }));
@@ -43,7 +42,6 @@ vi.mock("@/hooks/use-permissions", () => ({
 }));
 vi.mock("@/hooks/use-organizations", () => ({ useTenantId: () => "org-1" }));
 vi.mock("@/hooks/use-housekeeping-findings", () => ({
-  HISTORY_PAGE_SIZE: 20,
   useRecentOwnHistory: (...args: unknown[]) => {
     state.recentArgs = args;
     return { recent: state.recentHistory, isLoading: false };
@@ -59,34 +57,6 @@ vi.mock("@/hooks/use-housekeeping-findings", () => ({
     };
   },
   useHousekeepingDecisions: () => ({ snooze: { mutateAsync: vi.fn() } }),
-  useHousekeepingHistory: (...args: unknown[]) => {
-    state.historyArgs = args;
-    return {
-      isLoading: false,
-      isFetching: false,
-      error: null,
-      data: {
-        total: 1,
-        items: [
-          {
-            id: "h1",
-            at: new Date().toISOString(),
-            kind: "kept",
-            actor_user_id: null,
-            actor_name: null,
-            resource_type: "routine",
-            resource_id: "r1",
-            resource_name: "Daily digest",
-            reason: null,
-            days: null,
-            params: {},
-            fields: [],
-          },
-        ],
-      },
-      refetch: vi.fn(),
-    };
-  },
 }));
 vi.mock("@/hooks/use-console-experience", () => ({
   useConsoleExperience: () => ({
@@ -260,20 +230,12 @@ describe("the housekeeping card", () => {
     expect(container.querySelector("[data-widget-empty]")).toBeNull();
   });
 
-  it("opens the caller's history from its empty state", async () => {
+  it("links its empty state to the caller's history on the Housekeeping page", () => {
     show();
 
-    await userEvent.click(screen.getByRole("button", { name: "History" }));
-    const dialog = screen.getByRole("dialog", { name: "Suggestions to review" });
-    expect(within(dialog).getByRole("tab", { name: "History" })).toHaveAttribute(
-      "aria-selected",
-      "true",
-    );
-    expect(within(dialog).getByText("Daily digest")).toBeInTheDocument();
-
-    await userEvent.keyboard("{Escape}");
-    await waitFor(() =>
-      expect(screen.queryByRole("dialog", { name: "Suggestions to review" })).toBeNull(),
+    expect(screen.getByRole("link", { name: "History" })).toHaveAttribute(
+      "href",
+      "/housekeeping?tab=history",
     );
   });
 
@@ -296,7 +258,7 @@ describe("the housekeeping card", () => {
     const { container } = show(true);
     expect(container.querySelector("[data-widget-empty]")).toBeNull();
     expect(screen.getByText("Nothing to review.")).toBeVisible();
-    expect(screen.getByRole("button", { name: "History" })).toBeVisible();
+    expect(screen.getByRole("link", { name: "History" })).toBeVisible();
   });
 
   it("reads no history to decide on a card the person placed", () => {
@@ -624,76 +586,22 @@ describe("the housekeeping card", () => {
     expect(refetch).toHaveBeenCalledOnce();
   });
 
-  it("lists every suggestion in one table, each with its own Review", async () => {
-    summarize([item({ count: 3 })]);
-    state.findings = [
-      finding({ id: "a", resource_id: "a", resource_name: "Cheap", estimated_monthly_usd: "2" }),
-      finding({ id: "b", resource_id: "b", resource_name: "", estimated_monthly_usd: "40" }),
-      finding({ id: "c", resource_id: "c", resource_name: "Free", estimated_monthly_usd: null }),
-    ];
+  it("opens the Housekeeping page from Review all", () => {
+    summarize([item()]);
+    state.findings = [finding()];
     show();
 
-    await userEvent.click(screen.getByRole("button", { name: "Review all" }));
-
-    const dialog = screen.getByRole("dialog", { name: "Suggestions to review" });
-    const body = within(dialog).getAllByRole("row").slice(1);
-    expect(body.map((row) => within(row).getAllByRole("cell")[0]!.textContent)).toEqual([
-      "Unnamed routine",
-      "Cheap",
-      "Free",
-    ]);
-    expect(within(body[0]!).getByText("$40.00")).toBeInTheDocument();
-    expect(within(body[0]!).getByText("Routines")).toBeInTheDocument();
-    expect(within(body[2]!).getByText("—")).toBeInTheDocument();
-    expect(within(body[0]!).getByRole("link", { name: "Unnamed routine" })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: "Review all" })).toHaveAttribute(
       "href",
-      "/routines?routine=b",
+      "/housekeeping",
     );
-    expect(within(dialog).getAllByRole("button", { name: "Review" })).toHaveLength(3);
   });
 
-  it.each([
-    [true, 1],
-    [false, 0],
-  ])(
-    "lists the reader's own history beside the suggestions (may change settings: %s)",
-    async (maySetUp, links) => {
-      state.maySetUp = maySetUp;
-      summarize([item()]);
-      state.findings = [finding()];
-      show();
-
-      await userEvent.click(screen.getByRole("button", { name: "Review all" }));
-      const dialog = screen.getByRole("dialog", { name: "Suggestions to review" });
-      await userEvent.click(within(dialog).getByRole("tab", { name: "History" }));
-
-      expect(within(dialog).getByText("Daily digest")).toBeInTheDocument();
-      expect(state.historyArgs).toEqual([0, 20, true]);
-      const all = within(dialog).queryAllByRole("link", {
-        name: "See the organization's whole history",
-      });
-      expect(all).toHaveLength(links);
-      if (links) expect(all[0]).toHaveAttribute("href", "/orgs/org-1/members?tab=governance");
-    },
-  );
-
-  it("leaves the saving column out of the table for somebody who may not see spending", async () => {
-    summarize([item({ estimated_monthly_usd: null })], false);
-    state.findings = [finding({ estimated_monthly_usd: null })];
-    show();
-
-    await userEvent.click(screen.getByRole("button", { name: "Review all" }));
-
-    const dialog = screen.getByRole("dialog", { name: "Suggestions to review" });
-    expect(within(dialog).queryByRole("columnheader", { name: "Saving a month" })).toBeNull();
-  });
-
-  it("shows failed suggestions in place of the short list and keeps the table closed", async () => {
+  it("shows failed suggestions in place of the short list", async () => {
     summarize([item()]);
     state.findingsError = new Error("502");
     show();
 
-    expect(screen.getByRole("button", { name: "Review all" })).toBeDisabled();
     await userEvent.click(screen.getByRole("button", { name: /retry/i }));
     expect(state.refetchFindings).toHaveBeenCalledOnce();
   });

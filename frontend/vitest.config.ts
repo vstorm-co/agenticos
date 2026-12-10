@@ -130,7 +130,6 @@ export default defineConfig({
         "src/components/dashboard/widgets/housekeeping.tsx",
         "src/components/dashboard/widgets/housekeeping-charts.tsx",
         "src/components/dashboard/widgets/housekeeping-links.ts",
-        "src/components/dashboard/widgets/housekeeping-review-dialog.tsx",
         "src/components/dashboard/widgets/housekeeping-row-actions.tsx",
         "src/components/dashboard/widgets/improvements-waiting.tsx",
         "src/components/knowledge-gaps/**/*.tsx",

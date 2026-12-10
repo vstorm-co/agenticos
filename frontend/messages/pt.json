@@ -4117,24 +4117,8 @@
         "trendCaption": "Sugestões abertas no fim de cada semana",
         "trendCaptionAmount": "Economia mensal possível no fim de cada semana",
         "first": "Vale a pena ver primeiro",
-        "reviewAll": {
-          "open": "Revisar todas",
-          "title": "Sugestões para revisar",
-          "description": "Cada sugestão sobre a qual você pode agir, a maior economia primeiro.",
-          "tabs": {
-            "suggestions": "Sugestões",
-            "history": "Histórico"
-          },
-          "seeAll": "Ver todo o histórico da organização"
-        },
-        "table": {
-          "resource": "Recurso",
-          "type": "Tipo",
-          "suggestion": "Sugestão",
-          "saving": "Economia por mês",
-          "since": "Desde",
-          "review": "Revisar"
-        },
+        "reviewAll": "Revisar todas",
+        "history": "Histórico",
         "off": "A arrumação está desligada.",
         "switchOn": "Ligar"
       }

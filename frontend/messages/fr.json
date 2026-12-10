@@ -4016,24 +4016,8 @@
         "trendCaption": "Suggestions ouvertes à la fin de chaque semaine",
         "trendCaptionAmount": "Économie mensuelle possible à la fin de chaque semaine",
         "first": "À examiner en premier",
-        "reviewAll": {
-          "open": "Tout examiner",
-          "title": "Suggestions à examiner",
-          "description": "Chaque suggestion sur laquelle vous pouvez agir, la plus grande économie d'abord.",
-          "tabs": {
-            "suggestions": "Suggestions",
-            "history": "Historique"
-          },
-          "seeAll": "Voir tout l'historique de l'organisation"
-        },
-        "table": {
-          "resource": "Ressource",
-          "type": "Type",
-          "suggestion": "Suggestion",
-          "saving": "Économie par mois",
-          "since": "Depuis",
-          "review": "Examiner"
-        },
+        "reviewAll": "Tout examiner",
+        "history": "Historique",
         "off": "Le rangement est désactivé.",
         "switchOn": "L'activer"
       }

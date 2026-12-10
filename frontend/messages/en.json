@@ -4117,24 +4117,8 @@
         "trendCaption": "Open suggestions at the end of each week",
         "trendCaptionAmount": "Possible monthly saving at the end of each week",
         "first": "Worth looking at first",
-        "reviewAll": {
-          "open": "Review all",
-          "title": "Suggestions to review",
-          "description": "Every suggestion you may act on, the largest saving first.",
-          "tabs": {
-            "suggestions": "Suggestions",
-            "history": "History"
-          },
-          "seeAll": "See the organization's whole history"
-        },
-        "table": {
-          "resource": "Resource",
-          "type": "Type",
-          "suggestion": "Suggestion",
-          "saving": "Saving a month",
-          "since": "Since",
-          "review": "Review"
-        },
+        "reviewAll": "Review all",
+        "history": "History",
         "off": "Housekeeping is off.",
         "switchOn": "Switch it on"
       }

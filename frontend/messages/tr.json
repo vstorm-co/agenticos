@@ -9545,24 +9545,8 @@
         "trendCaption": "Her haftanın sonunda açık öneriler",
         "trendCaptionAmount": "Her haftanın sonunda olası aylık tasarruf",
         "first": "Önce bakılmaya değer",
-        "reviewAll": {
-          "open": "Tümünü incele",
-          "title": "İncelenecek öneriler",
-          "description": "Üzerinde işlem yapabileceğiniz her öneri, en büyük tasarruf önce.",
-          "tabs": {
-            "suggestions": "Öneriler",
-            "history": "Geçmiş"
-          },
-          "seeAll": "Kuruluşun tüm geçmişini görün"
-        },
-        "table": {
-          "resource": "Kaynak",
-          "type": "Tür",
-          "suggestion": "Öneri",
-          "saving": "Aylık tasarruf",
-          "since": "Başlangıç",
-          "review": "İncele"
-        },
+        "reviewAll": "Tümünü incele",
+        "history": "Geçmiş",
         "off": "Temizlik kapalı.",
         "switchOn": "Aç"
       }

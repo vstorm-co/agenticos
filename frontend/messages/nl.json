@@ -4117,24 +4117,8 @@
         "trendCaption": "Open suggesties aan het einde van elke week",
         "trendCaptionAmount": "Mogelijke maandelijkse besparing aan het einde van elke week",
         "first": "Eerst bekijken",
-        "reviewAll": {
-          "open": "Alles bekijken",
-          "title": "Suggesties om te bekijken",
-          "description": "Elke suggestie waarop u kunt reageren, de grootste besparing eerst.",
-          "tabs": {
-            "suggestions": "Voorstellen",
-            "history": "Geschiedenis"
-          },
-          "seeAll": "Bekijk de hele geschiedenis van de organisatie"
-        },
-        "table": {
-          "resource": "Resource",
-          "type": "Type",
-          "suggestion": "Suggestie",
-          "saving": "Besparing per maand",
-          "since": "Sinds",
-          "review": "Bekijken"
-        },
+        "reviewAll": "Alles bekijken",
+        "history": "Geschiedenis",
         "off": "Opruimen staat uit.",
         "switchOn": "Inschakelen"
       }

@@ -6492,24 +6492,8 @@
         "trendCaption": "Otwarte sugestie na koniec każdego tygodnia",
         "trendCaptionAmount": "Możliwa miesięczna oszczędność na koniec każdego tygodnia",
         "first": "Warto przejrzeć najpierw",
-        "reviewAll": {
-          "open": "Przejrzyj wszystkie",
-          "title": "Sugestie do przejrzenia",
-          "description": "Każda sugestia, na którą możesz zareagować, od największej oszczędności.",
-          "tabs": {
-            "suggestions": "Sugestie",
-            "history": "Historia"
-          },
-          "seeAll": "Zobacz całą historię organizacji"
-        },
-        "table": {
-          "resource": "Zasób",
-          "type": "Typ",
-          "suggestion": "Sugestia",
-          "saving": "Oszczędność miesięcznie",
-          "since": "Od",
-          "review": "Przejrzyj"
-        },
+        "reviewAll": "Przejrzyj wszystkie",
+        "history": "Historia",
         "off": "Porządki są wyłączone.",
         "switchOn": "Włącz"
       }

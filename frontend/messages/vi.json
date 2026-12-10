@@ -4078,24 +4078,8 @@
         "trendCaption": "Đề xuất còn mở vào cuối mỗi tuần",
         "trendCaptionAmount": "Mức tiết kiệm hằng tháng có thể đạt được vào cuối mỗi tuần",
         "first": "Nên xem trước",
-        "reviewAll": {
-          "open": "Xem xét tất cả",
-          "title": "Đề xuất cần xem xét",
-          "description": "Mọi đề xuất bạn có thể xử lý, khoản tiết kiệm lớn nhất trước.",
-          "tabs": {
-            "suggestions": "Gợi ý",
-            "history": "Lịch sử"
-          },
-          "seeAll": "Xem toàn bộ lịch sử của tổ chức"
-        },
-        "table": {
-          "resource": "Tài nguyên",
-          "type": "Loại",
-          "suggestion": "Đề xuất",
-          "saving": "Tiết kiệm mỗi tháng",
-          "since": "Từ",
-          "review": "Xem xét"
-        },
+        "reviewAll": "Xem xét tất cả",
+        "history": "Lịch sử",
         "off": "Dọn dẹp đang tắt.",
         "switchOn": "Bật lên"
       }
