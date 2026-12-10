@@ -30882,15 +30882,14 @@
       "dismiss": "Sluiten",
       "hint": "Suggesties komen uit een nachtelijke blik op wat gebruikt en gelezen wordt. Er verandert niets tot jij iets doet; Behouden of Herinner me later verbergt er een.",
       "hintDismiss": "Begrepen",
-      "agentsToReview": "{count, plural, one {# agent} other {# agents}} te bekijken sinds {since}",
-      "skillsToReview": "{count, plural, one {# skill of fork} other {# skills en forks}} te bekijken sinds {since}",
+      "agentsToReview": "{shape, select, second {{models, plural, one {# model} other {# modellen}}} both {{agents, plural, one {# agent} other {# agents}} en {models, plural, one {# model} other {# modellen}}} other {{agents, plural, one {# agent} other {# agents}}}} te bekijken sinds {since}",
+      "skillsToReview": "{shape, select, second {{forks, plural, one {# fork} other {# forks}}} both {{skills, plural, one {# skill} other {# skills}} en {forks, plural, one {# fork} other {# forks}}} other {{skills, plural, one {# skill} other {# skills}}}} te bekijken sinds {since}",
       "serversToReview": "{count, plural, one {# MCP-server} other {# MCP-servers}} te bekijken sinds {since}",
       "botsToReview": "{count, plural, one {# kanaalbot} other {# kanaalbots}} te bekijken sinds {since}",
       "keysToReview": "{count, plural, one {# API-sleutel} other {# API-sleutels}} te bekijken sinds {since}",
       "secretsToReview": "{count, plural, one {# sleutel} other {# sleutels}} te bekijken sinds {since}",
       "suitesToReview": "{count, plural, one {# eval-suite} other {# eval-suites}} te bekijken sinds {since}",
-      "workflowsToReview": "{count, plural, one {# workflow} other {# workflows}} te bekijken sinds {since}",
-      "agentsAndModelsToReview": "{count, plural, one {# agent of model} other {# agents en modellen}} te beoordelen sinds {since}"
+      "workflowsToReview": "{count, plural, one {# workflow} other {# workflows}} te bekijken sinds {since}"
     },
     "autoPause": {
       "planned": "Opruimen pauzeert dit op {date}. Behouden voorkomt dit; Herinner me later niet.",

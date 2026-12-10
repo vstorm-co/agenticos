@@ -30998,15 +30998,14 @@
       "dismiss": "Đóng",
       "hint": "Gợi ý đến từ một lượt xem hằng đêm về những gì được dùng và được đọc. Không có gì thay đổi cho đến khi bạn quyết định; Giữ lại hoặc Nhắc tôi sau sẽ ẩn một gợi ý.",
       "hintDismiss": "Đã hiểu",
-      "agentsToReview": "{count, plural, other {# agent}} cần xem lại từ {since}",
-      "skillsToReview": "{count, plural, other {# skill và fork}} cần xem lại từ {since}",
+      "agentsToReview": "{shape, select, second {{models, plural, other {# mô hình}}} both {{agents, plural, other {# agent}} và {models, plural, other {# mô hình}}} other {{agents, plural, other {# agent}}}} cần xem lại từ {since}",
+      "skillsToReview": "{shape, select, second {{forks, plural, other {# fork}}} both {{skills, plural, other {# skill}} và {forks, plural, other {# fork}}} other {{skills, plural, other {# skill}}}} cần xem lại từ {since}",
       "serversToReview": "{count, plural, other {# server MCP}} cần xem lại từ {since}",
       "botsToReview": "{count, plural, other {# bot kênh}} cần xem lại từ {since}",
       "keysToReview": "{count, plural, other {# khóa API}} cần xem lại từ {since}",
       "secretsToReview": "{count, plural, other {# khóa}} cần xem lại từ {since}",
       "suitesToReview": "{count, plural, other {# bộ kiểm thử}} cần xem lại từ {since}",
-      "workflowsToReview": "{count, plural, other {# quy trình}} cần xem lại từ {since}",
-      "agentsAndModelsToReview": "{count, plural, other {# agent và mô hình}} cần xem lại từ {since}"
+      "workflowsToReview": "{count, plural, other {# quy trình}} cần xem lại từ {since}"
     },
     "autoPause": {
       "planned": "Dọn dẹp sẽ tạm dừng mục này vào {date}. Chọn Giữ lại để ngăn việc này; Nhắc tôi sau thì không.",

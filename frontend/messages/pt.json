@@ -30882,15 +30882,14 @@
       "dismiss": "Fechar",
       "hint": "As sugestões vêm de uma análise noturna do que é usado e lido. Nada muda até você agir; Manter ou Lembrar mais tarde oculta uma.",
       "hintDismiss": "Entendi",
-      "agentsToReview": "{count, plural, one {# agente} other {# agentes}} para revisar desde {since}",
-      "skillsToReview": "{count, plural, one {# skill ou fork} other {# skills e forks}} para revisar desde {since}",
+      "agentsToReview": "{shape, select, second {{models, plural, one {# modelo} other {# modelos}}} both {{agents, plural, one {# agente} other {# agentes}} e {models, plural, one {# modelo} other {# modelos}}} other {{agents, plural, one {# agente} other {# agentes}}}} para revisar desde {since}",
+      "skillsToReview": "{shape, select, second {{forks, plural, one {# fork} other {# forks}}} both {{skills, plural, one {# skill} other {# skills}} e {forks, plural, one {# fork} other {# forks}}} other {{skills, plural, one {# skill} other {# skills}}}} para revisar desde {since}",
       "serversToReview": "{count, plural, one {# servidor MCP} other {# servidores MCP}} para revisar desde {since}",
       "botsToReview": "{count, plural, one {# bot de canal} other {# bots de canal}} para revisar desde {since}",
       "keysToReview": "{count, plural, one {# chave de API} other {# chaves de API}} para revisar desde {since}",
       "secretsToReview": "{count, plural, one {# chave} other {# chaves}} para revisar desde {since}",
       "suitesToReview": "{count, plural, one {# suíte de avaliação} other {# suítes de avaliação}} para revisar desde {since}",
-      "workflowsToReview": "{count, plural, one {# workflow} other {# workflows}} para revisar desde {since}",
-      "agentsAndModelsToReview": "{count, plural, one {# agent ou modelo} other {# agents e modelos}} para revisar desde {since}"
+      "workflowsToReview": "{count, plural, one {# workflow} other {# workflows}} para revisar desde {since}"
     },
     "autoPause": {
       "planned": "A arrumação vai pausar isto em {date}. Manter impede isto; Lembrar mais tarde não.",

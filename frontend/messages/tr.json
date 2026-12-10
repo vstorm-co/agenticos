@@ -27837,15 +27837,14 @@
       "dismiss": "Kapat",
       "hint": "Öneriler, neyin kullanıldığına ve okunduğuna gece yapılan bir bakıştan gelir. Siz bir şey yapana kadar hiçbir şey değişmez; Sakla veya Daha sonra hatırlat birini gizler.",
       "hintDismiss": "Anladım",
-      "agentsToReview": "{since} tarihinden beri incelenecek {count, plural, other {# agent}}",
-      "skillsToReview": "{since} tarihinden beri incelenecek {count, plural, other {# skill ve fork}}",
+      "agentsToReview": "{since} tarihinden beri incelenecek {shape, select, second {{models, plural, other {# model}}} both {{agents, plural, other {# agent}} ve {models, plural, other {# model}}} other {{agents, plural, other {# agent}}}}",
+      "skillsToReview": "{since} tarihinden beri incelenecek {shape, select, second {{forks, plural, other {# fork}}} both {{skills, plural, other {# skill}} ve {forks, plural, other {# fork}}} other {{skills, plural, other {# skill}}}}",
       "serversToReview": "{since} tarihinden beri incelenecek {count, plural, other {# MCP sunucusu}}",
       "botsToReview": "{since} tarihinden beri incelenecek {count, plural, other {# kanal botu}}",
       "keysToReview": "{since} tarihinden beri incelenecek {count, plural, other {# API anahtarı}}",
       "secretsToReview": "{since} tarihinden beri incelenecek {count, plural, other {# anahtar}}",
       "suitesToReview": "{since} tarihinden beri incelenecek {count, plural, other {# test paketi}}",
-      "workflowsToReview": "{since} tarihinden beri incelenecek {count, plural, other {# workflow}}",
-      "agentsAndModelsToReview": "{since} tarihinden beri incelenecek {count, plural, one {# agent veya model} other {# agent ve model}}"
+      "workflowsToReview": "{since} tarihinden beri incelenecek {count, plural, other {# workflow}}"
     },
     "autoPause": {
       "planned": "Temizlik bunu {date} tarihinde duraklatacak. Bunu durdurmak için Sakla'yı kullanın; Daha sonra hatırlat durdurmaz.",

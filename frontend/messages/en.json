@@ -30998,15 +30998,14 @@
       "dismiss": "Dismiss",
       "hint": "Suggestions come from a nightly look at what is used and read. Nothing changes until you act; Keep it or Remind me later hides one.",
       "hintDismiss": "Got it",
-      "agentsToReview": "{count, plural, one {# agent} other {# agents}} to review since {since}",
-      "skillsToReview": "{count, plural, one {# skill or fork} other {# skills and forks}} to review since {since}",
+      "agentsToReview": "{shape, select, second {{models, plural, one {# model} other {# models}}} both {{agents, plural, one {# agent} other {# agents}} and {models, plural, one {# model} other {# models}}} other {{agents, plural, one {# agent} other {# agents}}}} to review since {since}",
+      "skillsToReview": "{shape, select, second {{forks, plural, one {# fork} other {# forks}}} both {{skills, plural, one {# skill} other {# skills}} and {forks, plural, one {# fork} other {# forks}}} other {{skills, plural, one {# skill} other {# skills}}}} to review since {since}",
       "serversToReview": "{count, plural, one {# MCP server} other {# MCP servers}} to review since {since}",
       "botsToReview": "{count, plural, one {# channel bot} other {# channel bots}} to review since {since}",
       "keysToReview": "{count, plural, one {# API key} other {# API keys}} to review since {since}",
       "secretsToReview": "{count, plural, one {# key} other {# keys}} to review since {since}",
       "suitesToReview": "{count, plural, one {# eval suite} other {# eval suites}} to review since {since}",
-      "workflowsToReview": "{count, plural, one {# workflow} other {# workflows}} to review since {since}",
-      "agentsAndModelsToReview": "{count, plural, one {# agent or model} other {# agents and models}} to review since {since}"
+      "workflowsToReview": "{count, plural, one {# workflow} other {# workflows}} to review since {since}"
     },
     "autoPause": {
       "planned": "Housekeeping will pause this on {date}. Keep it to stop this; Remind me later doesn't.",

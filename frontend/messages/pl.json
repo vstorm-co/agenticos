@@ -30765,15 +30765,14 @@
       "dismiss": "Zamknij",
       "hint": "Sugestie pochodzą z nocnego przeglądu tego, co jest używane i czytane. Nic się nie zmienia, dopóki nie zdecydujesz; Zachowaj albo Przypomnij później ukrywa sugestię.",
       "hintDismiss": "Rozumiem",
-      "agentsToReview": "{count, plural, one {# agent} few {# agenty} many {# agentów} other {# agenta}} do przejrzenia od {since}",
-      "skillsToReview": "{count, plural, one {# skill lub fork} few {# skille i forki} many {# skilli i forków} other {# skilla lub forka}} do przejrzenia od {since}",
+      "agentsToReview": "{shape, select, second {{models, plural, one {# model} few {# modele} many {# modeli} other {# modelu}}} both {{agents, plural, one {# agent} few {# agenty} many {# agentów} other {# agenta}} i {models, plural, one {# model} few {# modele} many {# modeli} other {# modelu}}} other {{agents, plural, one {# agent} few {# agenty} many {# agentów} other {# agenta}}}} do przejrzenia od {since}",
+      "skillsToReview": "{shape, select, second {{forks, plural, one {# fork} few {# forki} many {# forków} other {# forka}}} both {{skills, plural, one {# skill} few {# skille} many {# skilli} other {# skilla}} i {forks, plural, one {# fork} few {# forki} many {# forków} other {# forka}}} other {{skills, plural, one {# skill} few {# skille} many {# skilli} other {# skilla}}}} do przejrzenia od {since}",
       "serversToReview": "{count, plural, one {# serwer MCP} few {# serwery MCP} many {# serwerów MCP} other {# serwera MCP}} do przejrzenia od {since}",
       "botsToReview": "{count, plural, one {# bot} few {# boty} many {# botów} other {# bota}} do przejrzenia od {since}",
       "keysToReview": "{count, plural, one {# klucz API} few {# klucze API} many {# kluczy API} other {# klucza API}} do przejrzenia od {since}",
       "secretsToReview": "{count, plural, one {# klucz} few {# klucze} many {# kluczy} other {# klucza}} do przejrzenia od {since}",
       "suitesToReview": "{count, plural, one {# suita} few {# suity} many {# suit} other {# suity}} do przejrzenia od {since}",
-      "workflowsToReview": "{count, plural, one {# workflow} few {# workflowy} many {# workflowów} other {# workflowu}} do przejrzenia od {since}",
-      "agentsAndModelsToReview": "{count, plural, one {# agent lub model} few {# agenty i modele} many {# agentów i modeli} other {# agenta i modelu}} do przejrzenia od {since}"
+      "workflowsToReview": "{count, plural, one {# workflow} few {# workflowy} many {# workflowów} other {# workflowu}} do przejrzenia od {since}"
     },
     "autoPause": {
       "planned": "Porządki wstrzymają to {date}. Zachowaj, aby temu zapobiec; Przypomnij później tego nie zatrzyma.",

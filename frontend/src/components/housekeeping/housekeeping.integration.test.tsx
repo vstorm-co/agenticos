@@ -963,8 +963,36 @@ describe("the review banner", () => {
       { wrapper },
     );
 
-    const text = await screen.findByText(/2 skills and forks to review since Nov 12, 2026/);
+    const text = await screen.findByText(/1 skill and 1 fork to review since Nov 12, 2026/);
     expect(text.closest("[data-tour]")).toHaveAttribute("data-tour", "skills-review-banner");
+  });
+
+  it.each([
+    [{ skill: 3 }, "3 skills to review"],
+    [{ skill_fork: 2 }, "2 forks to review"],
+    [{ skill: 2, skill_fork: 1 }, "2 skills and 1 fork to review"],
+  ])("names only the kinds a split list holds: %o", async (counts, words) => {
+    routes["/housekeeping/summary"] = {
+      as_of: "2026-12-01T00:00:00Z",
+      money_visible: false,
+      items: Object.entries(counts).map(([resource_type, count]) => ({
+        resource_type,
+        count,
+        oldest_since: "2026-11-12T00:00:00Z",
+        newest_since: "2026-11-12T00:00:00Z",
+        estimated_monthly_usd: null,
+      })),
+    };
+    render(
+      <HousekeepingBanner
+        list="skills"
+        resourceTypes={["skill", "skill_fork"]}
+        onReview={vi.fn()}
+      />,
+      { wrapper },
+    );
+
+    expect(await screen.findByText(new RegExp(`^${words} since`))).toBeVisible();
   });
 
   it.each([

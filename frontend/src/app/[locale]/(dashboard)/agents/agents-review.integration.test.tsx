@@ -364,12 +364,12 @@ describe("housekeeping on the agents gallery", () => {
       expect(screen.queryByText("Nothing to review")).toBeNull();
     });
 
-    it("counts agents and models together in the banner", async () => {
+    it("names how many agents and how many models the banner counts", async () => {
       answer({ agent: [finding(IDLE, "no_real_run")], model_profile: [unusedModel] }, true);
       render(<AgentsPage />, { wrapper });
 
       expect(
-        await screen.findByText(/2 agents and models to review since Nov 1, 2026/),
+        await screen.findByText(/1 agent and 1 model to review since Nov 1, 2026/),
       ).toBeVisible();
       expect(screen.queryByRole("region", { name: "Models nothing uses" })).toBeNull();
     });

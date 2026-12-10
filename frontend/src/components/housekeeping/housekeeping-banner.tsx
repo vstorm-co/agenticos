@@ -71,6 +71,42 @@ const SUMMARY = {
   workflows: "workflowsToReview",
 } as const;
 
+/**
+ * The lists that hold two kinds of resource, and what each kind is counted as: the
+ * banner names both counts ("3 agents and 1 model") rather than one count of either.
+ */
+const SPLIT: Partial<
+  Record<
+    keyof typeof SUMMARY,
+    [[HousekeepingResourceType, string], [HousekeepingResourceType, string]]
+  >
+> = {
+  agents: [
+    ["agent", "agents"],
+    ["model_profile", "models"],
+  ],
+  skills: [
+    ["skill", "skills"],
+    ["skill_fork", "forks"],
+  ],
+};
+
+/** The values a split list's message selects on: each kind's count and which are present. */
+function splitValues(
+  list: keyof typeof SUMMARY,
+  counted: (type: HousekeepingResourceType) => number,
+): Record<string, string | number> {
+  const split = SPLIT[list];
+  if (!split) return {};
+  const [[firstType, first], [secondType, second]] = split;
+  const firstCount = counted(firstType);
+  const secondCount = counted(secondType);
+  let shape = "first";
+  if (firstCount === 0) shape = "second";
+  else if (secondCount > 0) shape = "both";
+  return { shape, [first]: firstCount, [second]: secondCount };
+}
+
 interface HousekeepingBannerProps {
   /** Which list this banner sits on: its dismissal is kept apart from other lists'. */
   list: keyof typeof SUMMARY;
@@ -136,15 +172,15 @@ export function HousekeepingBanner({ list, resourceTypes, onReview }: Housekeepi
       }
     >
       <p>
-        {t(
-          list === "agents" && items.some((item) => item.resource_type === "model_profile")
-            ? "agentsAndModelsToReview"
-            : SUMMARY[list],
-          {
-            count,
-            since: new Intl.DateTimeFormat(locale, { dateStyle: "medium" }).format(new Date(since)),
-          },
-        )}
+        {t(SUMMARY[list], {
+          count,
+          ...splitValues(list, (type) =>
+            items
+              .filter((item) => item.resource_type === type)
+              .reduce((total, item) => total + item.count, 0),
+          ),
+          since: new Intl.DateTimeFormat(locale, { dateStyle: "medium" }).format(new Date(since)),
+        })}
         {amount !== null && <> · {t("amount", { amount })}</>}
       </p>
       <HousekeepingHint />
