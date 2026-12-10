@@ -136,7 +136,7 @@ from app.services.agent_registry import AgentRegistryService
 from app.services.background_jobs import enqueue
 from app.services.channels.teams_post import post_to_teams
 from app.services.conversation import ConversationService
-from app.services.housekeeping import answer_fingerprint
+from app.services.housekeeping import HousekeepingService, answer_fingerprint
 from app.services.mcp_connection import McpConnectionService
 from app.services.monetary import MonetaryService
 from app.services.notifications import NotificationService
@@ -1782,6 +1782,9 @@ class AgentTriggerService:
             target_type="agent",
             target_id=str(agent_id),
             details={"trigger_id": str(trigger.id), "changes": _audit_changes(changes)},
+        )
+        await HousekeepingService(self.db).reconsider(
+            ctx.organization_id, resource_type="routine", resource_id=updated.id
         )
         # `_owned` let this caller through, so they manage it - say so on the read.
         setattr(updated, "can_manage", True)  # noqa: B010

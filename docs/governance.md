@@ -2570,6 +2570,14 @@ suggestion that no longer applies closes on the next pass. Until then, a
 suggestion about a resource somebody has archived since is no longer listed,
 unless it suggests deleting the archived resource.
 
+Some changes close a suggestion at once instead, because they judge the changed
+resource's open suggestions again on the spot: publishing, rolling back or
+promoting an agent, editing, pausing or resuming a routine, editing a knowledge
+base's sync source, and revoking an API key. Switching off a channel bot,
+pausing an eval suite, or naming a model profile or a vault key somewhere hides
+its suggestion at once, and the next pass closes it. A change never opens a new
+suggestion; that waits for the next pass too.
+
 ### Thresholds { #housekeeping-thresholds }
 
 Set them in **Organization settings → Budget and approvals → Housekeeping**,

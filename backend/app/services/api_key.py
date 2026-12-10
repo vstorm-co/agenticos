@@ -366,6 +366,11 @@ class ApiKeyService:
         if key.revoked_at is None:
             key = await api_key_repo.update(self.db, key=key, update_data={"revoked_at": now})
             await self._audit_revoked(key, actor_user_id=ctx.subject_id)
+            from app.services.housekeeping import HousekeepingService
+
+            await HousekeepingService(self.db).reconsider(
+                ctx.organization_id, resource_type="api_key", resource_id=key.id
+            )
         issuer = await user_repo.get_by_id(self.db, key.user_id)
         return _read(key, issuer.email if issuer is not None else "", now)
 

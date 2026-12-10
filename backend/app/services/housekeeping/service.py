@@ -2,6 +2,7 @@
 
 import logging
 from collections import defaultdict
+from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import UTC, datetime, time, timedelta, tzinfo
 from decimal import Decimal
@@ -69,7 +70,7 @@ from app.services.housekeeping.policy import (
     source_ids,
 )
 from app.services.housekeeping.registry import RULES, RULES_BY_KEY
-from app.services.housekeeping.rules import ArchivedLong, Candidate, RuleInput
+from app.services.housekeeping.rules import ArchivedLong, Candidate, Rule, RuleInput
 from app.services.housekeeping.visibility import actionable_ids, may_see_money
 from app.services.resource_usage import agents_binding, agents_binding_mcp
 from app.services.usage import UsageService
@@ -245,47 +246,17 @@ class HousekeepingService:
             settings=resolve_settings(organization.housekeeping_settings),
             now=at,
         )
-        kept = {
-            (keep.resource_type, keep.resource_id)
-            for keep in await housekeeping_repo.active_keeps(
-                self.db, organization_id=organization_id, now=at
-            )
-        }
-        wanted: dict[tuple[str, UUID, str], Candidate] = {}
-        for rule in RULES:
-            for candidate in await rule.candidates(rule_input):
-                if (candidate.resource_type, candidate.resource_id) not in kept:
-                    wanted[(candidate.resource_type, candidate.resource_id, rule.key)] = candidate
-        flagged = {(resource_type, resource_id) for resource_type, resource_id, _ in wanted}
-        wanted = {
-            key: candidate
-            for key, candidate in wanted.items()
-            if not any(served in flagged for served in candidate.belongs_to)
-        }
+        wanted = await self._wanted(rule_input, RULES, flagged_elsewhere=set())
         opened = refreshed = closed = 0
         for finding in await housekeeping_repo.open_findings(
             self.db, organization_id=organization_id
         ):
             candidate = wanted.pop((finding.resource_type, finding.resource_id, finding.rule), None)
+            await self._settle(finding, candidate, at=at, evidence_as_of=evidence_as_of)
             if candidate is None:
-                await housekeeping_repo.update_finding(
-                    self.db, finding=finding, update_data={"closed_at": at}
-                )
                 closed += 1
-                continue
-            await housekeeping_repo.update_finding(
-                self.db,
-                finding=finding,
-                update_data={
-                    "reason_key": candidate.reason_key,
-                    "params": candidate.params,
-                    "estimated_monthly_usd": candidate.estimated_monthly_usd,
-                    "owner_user_id": candidate.owner_user_id,
-                    "evidence_as_of": evidence_as_of,
-                    "computed_at": at,
-                },
-            )
-            refreshed += 1
+            else:
+                refreshed += 1
         for (resource_type, resource_id, rule_key), candidate in wanted.items():
             await housekeeping_repo.add_finding(
                 self.db,
@@ -309,6 +280,120 @@ class HousekeepingService:
             now=clock or datetime.now(UTC),
         ).apply()
         return ComputeResult(opened=opened, refreshed=refreshed, closed=closed)
+
+    async def reconsider(
+        self, organization_id: UUID, *, resource_type: str, resource_id: UUID
+    ) -> int:
+        """Judge one changed resource's open findings again, at once, and return how many closed.
+
+        For a change made outside the Review menu - a publish, a retimed routine, a
+        sync source run less often, a revoked key. Only the rules with an open
+        finding on the resource run, and they are judged as the nightly pass judges
+        them: one no rule raises any more, or whose resource is kept or now serves
+        a flagged one, is closed, the rest refreshed. A finding the change newly
+        deserves waits for the nightly pass, which judges every rule at once.
+        """
+        changed = (resource_type, resource_id)
+        if not await housekeeping_repo.open_findings(
+            self.db,
+            organization_id=organization_id,
+            resource_type=resource_type,
+            resource_id=resource_id,
+        ):
+            return 0
+        organization = await organization_repo.get_by_id(self.db, organization_id)
+        if organization is None:
+            return 0
+        await hold_subject(self.db, LockScope.HOUSEKEEPING_PER_ORGANIZATION, organization_id)
+        at = datetime.now(UTC)
+        evidence_as_of = await UsageService(self.db).as_of() or at
+        rule_input = RuleInput(
+            db=self.db,
+            organization_id=organization_id,
+            settings=resolve_settings(organization.housekeeping_settings),
+            now=at,
+        )
+        open_now = await housekeeping_repo.open_findings(self.db, organization_id=organization_id)
+        findings = [
+            finding
+            for finding in open_now
+            if (finding.resource_type, finding.resource_id) == changed
+        ]
+        rules = [
+            RULES_BY_KEY[key]
+            for key in sorted({finding.rule for finding in findings})
+            if key in RULES_BY_KEY
+        ]
+        wanted = await self._wanted(
+            rule_input,
+            rules,
+            flagged_elsewhere={(finding.resource_type, finding.resource_id) for finding in open_now}
+            - {changed},
+        )
+        closed = 0
+        for finding in findings:
+            candidate = wanted.get((resource_type, resource_id, finding.rule))
+            await self._settle(finding, candidate, at=at, evidence_as_of=evidence_as_of)
+            if candidate is None:
+                closed += 1
+        return closed
+
+    async def _wanted(
+        self,
+        rule_input: RuleInput,
+        rules: Sequence[Rule],
+        *,
+        flagged_elsewhere: set[tuple[str, UUID]],
+    ) -> dict[tuple[str, UUID, str], Candidate]:
+        """What `rules` raise, less kept resources and those serving a flagged resource.
+
+        `flagged_elsewhere` names resources flagged by rules not run here.
+        """
+        kept = {
+            (keep.resource_type, keep.resource_id)
+            for keep in await housekeeping_repo.active_keeps(
+                self.db, organization_id=rule_input.organization_id, now=rule_input.now
+            )
+        }
+        wanted: dict[tuple[str, UUID, str], Candidate] = {}
+        for rule in rules:
+            for candidate in await rule.candidates(rule_input):
+                if (candidate.resource_type, candidate.resource_id) not in kept:
+                    wanted[(candidate.resource_type, candidate.resource_id, rule.key)] = candidate
+        flagged = {(resource_type, resource_id) for resource_type, resource_id, _ in wanted}
+        flagged |= flagged_elsewhere
+        return {
+            key: candidate
+            for key, candidate in wanted.items()
+            if not any(served in flagged for served in candidate.belongs_to)
+        }
+
+    async def _settle(
+        self,
+        finding: HousekeepingFinding,
+        candidate: Candidate | None,
+        *,
+        at: datetime,
+        evidence_as_of: datetime,
+    ) -> None:
+        """Close an open finding no rule raises any more, or refresh it from its candidate."""
+        if candidate is None:
+            await housekeeping_repo.update_finding(
+                self.db, finding=finding, update_data={"closed_at": at}
+            )
+            return
+        await housekeeping_repo.update_finding(
+            self.db,
+            finding=finding,
+            update_data={
+                "reason_key": candidate.reason_key,
+                "params": candidate.params,
+                "estimated_monthly_usd": candidate.estimated_monthly_usd,
+                "owner_user_id": candidate.owner_user_id,
+                "evidence_as_of": evidence_as_of,
+                "computed_at": at,
+            },
+        )
 
     async def findings(
         self,

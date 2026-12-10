@@ -52,6 +52,7 @@ from app.schemas.promotion_gate import (
     PromotionOverrideRead,
 )
 from app.services import change_feed
+from app.services.housekeeping import HousekeepingService
 
 if TYPE_CHECKING:
     from app.db.models.promotion_gate import PromotionOverride
@@ -541,6 +542,9 @@ class PromotionGateService:
         if environment.is_default:
             await agent_repo.update(
                 self.db, agent=agent, update_data={"current_version_id": version.id}
+            )
+            await HousekeepingService(self.db).reconsider(
+                agent.organization_id, resource_type="agent", resource_id=agent.id
             )
         await EvalSuiteService(self.db).environment_promoted(
             agent=agent,

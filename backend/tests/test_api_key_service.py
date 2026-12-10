@@ -44,6 +44,14 @@ def _key(ctx: AuthContext, **overrides: Any) -> ApiKey:
     return ApiKey(**values)
 
 
+@pytest.fixture(autouse=True)
+def _no_housekeeping(monkeypatch: pytest.MonkeyPatch) -> AsyncMock:
+    """No open housekeeping suggestion to judge again; `integration/test_housekeeping_reconsider` covers that."""
+    reconsider = AsyncMock(return_value=0)
+    monkeypatch.setattr("app.services.housekeeping.HousekeepingService.reconsider", reconsider)
+    return reconsider
+
+
 class TestPresets:
     def test_a_member_s_presets_hold_only_what_a_member_holds(self) -> None:
         catalog = ApiKeyService(MagicMock()).scope_catalog(_ctx(OrgRoleName.MEMBER))
@@ -119,7 +127,7 @@ class TestRevoking:
             await ApiKeyService(MagicMock()).revoke(_ctx(), uuid.uuid4())
 
     async def test_a_manager_revokes_anybody_s_and_a_second_revoke_records_nothing(
-        self,
+        self, _no_housekeeping: AsyncMock
     ) -> None:
         ctx = _ctx(OrgRoleName.ADMIN)
         revoked = _key(_ctx(), organization_id=ctx.organization_id)
@@ -144,6 +152,9 @@ class TestRevoking:
         assert first.issuer_email == "ada@example.com"
         assert second.issuer_email == ""
         audit.assert_awaited_once()
+        _no_housekeeping.assert_awaited_once_with(
+            ctx.organization_id, resource_type="api_key", resource_id=revoked.id
+        )
 
 
 class TestDrawingAPrefix:

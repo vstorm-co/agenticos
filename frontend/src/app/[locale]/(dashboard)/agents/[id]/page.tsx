@@ -177,6 +177,7 @@ import {
   useAgent,
   useAgentEnvironments,
   useAgents,
+  useAgentVersion,
   useAgentVersions,
   useDraftBase,
   useCapabilityCatalog,
@@ -365,6 +366,7 @@ function AgentBuilderPage({ params }: PageProps) {
   // list nothing on it renders.
   const { versions } = useAgentVersions(id, { limit: 1 });
   const { base: draftBase } = useDraftBase(id);
+  const { version: served } = useAgentVersion(id, agent?.current_version_id ?? null);
   const { can, isLoaded: permissionsLoaded } = usePermissions();
   const unusedModels = useUnusedModels(can(Perm.connectionsManage)).findings;
   // The organization's servers, never the author's own: a personal connection
@@ -2039,6 +2041,7 @@ function AgentBuilderPage({ params }: PageProps) {
                     <ExpensiveModelNotice
                       agentId={id}
                       draftProfileId={spec.model_profile_id ?? null}
+                      servedProfileId={served?.spec.model_profile_id ?? null}
                       profiles={profiles}
                       canAddModel={can(Perm.connectionsManage)}
                       canCompare={canViewRuns && couldStartEvals}

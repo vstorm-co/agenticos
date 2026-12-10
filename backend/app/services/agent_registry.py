@@ -4589,6 +4589,11 @@ class AgentRegistryService:
             served_before=served_before,
         )
         await self.withdraw_creator_consent(ctx, agent, environment_ids=headed)
+        from app.services.housekeeping import HousekeepingService
+
+        await HousekeepingService(self.db).reconsider(
+            agent.organization_id, resource_type="agent", resource_id=agent.id
+        )
         if notify_evals:
             from app.services.eval_suite import EvalSuiteService
 
@@ -4815,6 +4820,11 @@ class AgentRegistryService:
             served_before=served_before,
         )
         await self.withdraw_creator_consent(ctx, agent, environment_ids=headed)
+        from app.services.housekeeping import HousekeepingService
+
+        await HousekeepingService(self.db).reconsider(
+            agent.organization_id, resource_type="agent", resource_id=agent.id
+        )
         await record_audit(
             self.db,
             actor_user_id=ctx.subject_id,

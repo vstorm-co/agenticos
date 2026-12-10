@@ -221,7 +221,7 @@ class TestUnusedKeys:
             assert (await HousekeepingService(db).findings(other)).items == []
             assert (await HousekeepingService(db).summary(other)).items == []
 
-    async def test_a_revoked_key_drops_out_at_once_and_closes_on_the_next_pass(
+    async def test_revoking_a_key_by_hand_closes_its_suggestion_at_once(
         self, db: AsyncSession, tenant: Tenant
     ) -> None:
         key = await _key(tenant, used_days=120)
@@ -230,8 +230,9 @@ class TestUnusedKeys:
         await ApiKeyService(db).revoke(tenant.owner, key.id)
 
         assert (await HousekeepingService(db).findings(tenant.owner)).items == []
+        assert await _open(db, tenant.org) == set()
         result = await HousekeepingService(db).compute(tenant.org.id, now=NOW)
-        assert result.closed == 1
+        assert result.closed == 0
 
     async def test_a_kept_key_is_not_offered(self, db: AsyncSession, tenant: Tenant) -> None:
         key = await _key(tenant, used_days=120)

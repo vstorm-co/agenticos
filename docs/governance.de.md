@@ -1,5 +1,5 @@
 ---
-source_sha: "5d5a42a9bd08"
+source_sha: "ae1e51aeab3b"
 ---
 
 # Governance { #governance }
@@ -2884,6 +2884,17 @@ abdeckt. Jeder Vorschlag gilt daher zu einem genannten Datum. Ein Vorschlag,
 der nicht mehr zutrifft, schließt sich beim nächsten Durchlauf. Bis dahin wird
 ein Vorschlag zu einer Ressource, die inzwischen jemand archiviert hat, nicht
 mehr angezeigt, es sei denn, er schlägt vor, die archivierte Ressource zu löschen.
+
+Manche Änderungen schließen einen Vorschlag stattdessen sofort, weil sie die
+offenen Vorschläge der geänderten Ressource auf der Stelle neu beurteilen: das
+Veröffentlichen, Zurücksetzen oder Hochstufen eines Agents, das Bearbeiten,
+Pausieren oder Fortsetzen einer Routine, das Bearbeiten der
+Synchronisationsquelle einer Wissensdatenbank und das Widerrufen eines
+API-Schlüssels. Das Ausschalten eines Kanal-Bots, das Pausieren einer Eval-Suite
+oder das Nennen eines Modellprofils oder eines Vault-Schlüssels an irgendeiner
+Stelle blendet den Vorschlag sofort aus, und der nächste Durchlauf schließt ihn.
+Eine Änderung öffnet nie einen neuen Vorschlag; das wartet ebenfalls auf den
+nächsten Durchlauf.
 
 ### Schwellen { #housekeeping-thresholds }
 

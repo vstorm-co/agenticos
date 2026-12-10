@@ -25,6 +25,8 @@ interface ExpensiveModelNoticeProps {
   agentId: string;
   /** The model the draft names now. */
   draftProfileId: string | null;
+  /** The model the version people are served names. */
+  servedProfileId: string | null;
   profiles: ModelProfile[];
   /** Whether the reader may add a model, which a model of the provider not added yet needs. */
   canAddModel: boolean;
@@ -51,6 +53,7 @@ function param(finding: HousekeepingFinding, key: string): string | null {
 export function ExpensiveModelNotice({
   agentId,
   draftProfileId,
+  servedProfileId,
   profiles,
   canAddModel,
   canCompare,
@@ -74,6 +77,8 @@ export function ExpensiveModelNotice({
     (profile) =>
       profile.id === profileId || (profile.model === toAdd && profile.provider === provider),
   );
+  // Until the suggestion is judged again, a version already serving the cheaper model still has it.
+  if (cheaper !== undefined && cheaper.id === servedProfileId) return null;
   const switched = cheaper !== undefined && cheaper.id === draftProfileId;
   // The served model's key is the one the rule offered the model on.
   const served = profiles.find((profile) => profile.label === param(finding, "profile"));
