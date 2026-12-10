@@ -1,5 +1,5 @@
 ---
-source_sha: "78ff7df27b0e"
+source_sha: "90779d1697cd"
 ---
 
 # Virtual Tables { #virtual-tables }
@@ -641,6 +641,8 @@ die Notiz des Agenten, seine Quellen und einen Link zum Lauf. Die Bearbeitung ei
 gewinnt immer: Sie entfernt die Markierung, und nur ein erneutes Füllen überschreibt sie.
 Warten Zellen auf Prüfung, erhält das Mitglied, als das das Füllen läuft, pro Spalte und
 Tag eine Benachrichtigung **Cells to review**.
+
+Eine Antwort wird nicht geschrieben, wenn sich eine Zelle, aus der sie ermittelt wurde, geändert hat, während der Agent antwortete: Der Datensatz wird mit seinem jetzigen Inhalt erneut gefragt. Eine Änderung am Füllen der Spalte stoppt das laufende Füllen, sodass nichts nach der alten Anweisung geschrieben wird.
 
 Ein Füllen schreibt höchstens 500 Zellen, die in den letzten 24 Stunden gestarteten
 Füllvorgänge einer Tabelle zusammen höchstens 2.000; der Rest wartet auf ein späteres

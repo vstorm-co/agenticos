@@ -501,6 +501,8 @@ class _Cell:
     before: JsonValue
     prompt: str
     review_when_unsure: bool
+    inputs: dict[str, JsonValue]
+    """The cells the prompt was built from, by column id, as they were when it was asked."""
 
 
 @dataclass(frozen=True)
@@ -589,6 +591,7 @@ class ColumnFiller(RecordOperations):
             before=record.values.get(key),
             prompt=fill_prompt(settings.instruction, column, shown, reads),
             review_when_unsure=settings.review_when_unsure,
+            inputs={str(read.id): record.values.get(str(read.id)) for read in reads},
         )
 
     async def settle(self, cell: _Cell, answered: _Answered) -> None:
@@ -596,7 +599,9 @@ class ColumnFiller(RecordOperations):
 
         A fill stopped meanwhile writes nothing and keeps the cell queued; a run its
         budget refused stops the fill the same way. A cell a person changed while
-        the agent worked is left as they wrote it.
+        the agent worked is left as they wrote it, and a record whose read cells
+        changed meanwhile stays first in the queue, to be asked again from what it
+        holds now: the change's own refill finds it already queued (Codex on #3959).
         """
         fill = await fill_repo.get(
             self.db, cell.fill_id, organization_id=cell.ctx.organization_id, for_update=True
@@ -612,8 +617,10 @@ class ColumnFiller(RecordOperations):
         pending = fill_repo.pending_ids(fill)
         if not pending or pending[0] != cell.record_id:
             return
-        fill.pending = [str(item) for item in pending[1:]]
         state = await self._write_cell(cell, answered)
+        if state == "inputs_changed":
+            return
+        fill.pending = [str(item) for item in pending[1:]]
         if state is None:
             fill.skipped += 1
         elif state == "filled":
@@ -625,8 +632,12 @@ class ColumnFiller(RecordOperations):
 
     async def _write_cell(
         self, cell: _Cell, answered: _Answered
-    ) -> Literal["filled", "needs_review", "failed"] | None:
-        """The cell's new state, written with its value; `None` when a person got there first."""
+    ) -> Literal["filled", "needs_review", "failed", "inputs_changed"] | None:
+        """The cell's new state, written with its value; `None` when a person got there first.
+
+        `inputs_changed`, writing nothing, when a cell the answer was worked out from
+        holds something else now.
+        """
         # Storage before the record, the order an ordinary edit takes them in, so a
         # fill settling while a person edits the same record cannot deadlock with it.
         await quotas.lock_storage(self.db, cell.ctx)
@@ -640,6 +651,8 @@ class ColumnFiller(RecordOperations):
         key = str(cell.column.id)
         if record is None or record.values.get(key) != cell.before:
             return None
+        if any(record.values.get(read) != value for read, value in cell.inputs.items()):
+            return "inputs_changed"
         note: str | None = answered.failure
         value: Scalar = None
         sources: list[CellSource] = []

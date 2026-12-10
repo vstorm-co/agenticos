@@ -520,6 +520,7 @@ async def test_the_next_cell_is_asked_for_as_the_member_with_the_record_as_data(
     assert isinstance(cell, module._Cell)
     assert cell.record_id == record.id and cell.before is None
     assert "Company: Acme" in cell.prompt and cell.review_when_unsure
+    assert cell.inputs == {str(COMPANY): "Acme"}
 
 
 @pytest.mark.parametrize(
@@ -605,6 +606,7 @@ def _cell(fill, record_id, **rest) -> module._Cell:
             "before": None,
             "prompt": "?",
             "review_when_unsure": True,
+            "inputs": {},
             **rest,
         }
     )
@@ -693,6 +695,21 @@ async def test_a_cell_a_person_changed_meanwhile_is_kept(monkeypatch):
     await filler.settle(_cell(fill, record.id), _answered(12))
 
     assert (fill.skipped, record.cell_meta) == (1, None)
+
+
+async def test_a_record_whose_read_cells_changed_meanwhile_is_asked_again(monkeypatch):
+    """Codex on #3959: Company A's answer must not land on a record that now says B."""
+    record = _record({str(COMPANY): "Company B"})
+    fill = _fill(pending=[str(record.id)])
+    filler = _filler(monkeypatch, fill, record=record)
+    update = AsyncMock()
+    monkeypatch.setattr(filler, "update_record_cells", update)
+
+    await filler.settle(_cell(fill, record.id, inputs={str(COMPANY): "Company A"}), _answered(12))
+
+    update.assert_not_awaited()
+    assert fill.pending == [str(record.id)] and record.cell_meta is None
+    assert (fill.filled, fill.skipped, fill.failed, fill.review) == (0, 0, 0, 0)
 
 
 async def test_a_record_gone_after_the_write_gets_no_provenance(monkeypatch):

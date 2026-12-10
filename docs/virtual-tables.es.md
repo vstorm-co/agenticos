@@ -1,5 +1,5 @@
 ---
-source_sha: "78ff7df27b0e"
+source_sha: "90779d1697cd"
 ---
 
 # Virtual Tables { #virtual-tables }
@@ -607,6 +607,8 @@ sus fuentes y un enlace a la ejecución. La edición de una persona siempre gana
 marca, y solo un nuevo relleno la sobrescribe. Cuando hay celdas por revisar, el miembro
 como el que se ejecuta el relleno recibe una notificación **Cells to review** al día por
 columna.
+
+Una respuesta no se escribe cuando una celda de la que se dedujo cambió mientras el agente respondía: se vuelve a preguntar por el registro con lo que contiene ahora. Cambiar el relleno de la columna detiene el relleno en curso, de modo que nada se escribe con la instrucción anterior.
 
 Un relleno escribe como mucho 500 celdas, y los rellenos de una tabla iniciados en las
 últimas 24 horas, 2.000 entre todos; el resto espera a un relleno posterior. Cuando se agota el presupuesto, el relleno

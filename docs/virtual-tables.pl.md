@@ -1,5 +1,5 @@
 ---
-source_sha: "78ff7df27b0e"
+source_sha: "90779d1697cd"
 ---
 
 # Virtual Tables { #virtual-tables }
@@ -600,6 +600,8 @@ jego źródła i link do przebiegu. Edycja człowieka zawsze wygrywa: usuwa znac
 nadpisuje ją tylko ponowne wypełnienie. Gdy komórki czekają na sprawdzenie, członek, jako
 który działa wypełnianie, dostaje jedno powiadomienie **Cells to review** dziennie na
 kolumnę.
+
+Odpowiedź nie jest zapisywana, gdy komórka, z której ją wyliczono, zmieniła się w czasie odpowiadania agenta: rekord jest pytany ponownie o to, co zawiera teraz. Zmiana wypełniania kolumny zatrzymuje trwające wypełnianie, więc nic nie zostaje zapisane według starej instrukcji.
 
 Jedno wypełnianie zapisuje najwyżej 500 komórek, a wypełniania tabeli rozpoczęte w ciągu
 ostatnich 24 godzin razem najwyżej 2000; reszta czeka na kolejne wypełnianie. Gdy kończy się budżet,
