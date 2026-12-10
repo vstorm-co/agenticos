@@ -270,6 +270,7 @@ class PdfParser(BaseModel):
     pymupdf_output_format: str = "markdown"
     pymupdf_remove_headers_footers: bool = True
     liteparse_output_format: str = "markdown"
+    liteparse_remove_headers_footers: bool = True
     liteparse_dpi: float = 150.0
     liteparse_max_pages: int = 1000
     # The document parser connection Docling, the vision parser and the Markdown
@@ -340,5 +341,6 @@ class RAGSettings(BaseModel):
     pdf_parser: PdfParser = Field(default_factory=PdfParser)
     enable_image_description: bool = True
     min_image_area_percent: float = Field(default=0.5, ge=0.0, le=100.0)
+    max_image_area_percent: float = Field(default=90.0, ge=0.0, le=100.0)
     image_description_model: str = ""
     gdrive_ingestion: bool = True

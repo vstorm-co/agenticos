@@ -19,10 +19,10 @@ function item(key: string) {
   return found;
 }
 
-function show(percent: number) {
+function show(percent: number, bound: "min" | "max" = "min") {
   render(
     <NextIntlClientProvider locale="en" messages={en}>
-      <ImageSizePreview percent={percent} />
+      <ImageSizePreview percent={percent} bound={bound} />
     </NextIntlClientProvider>,
   );
 }
@@ -91,5 +91,24 @@ describe("ImageSizePreview", () => {
   it("says every picture is described at zero", () => {
     show(0);
     expect(screen.getByText("every picture is described")).toBeInTheDocument();
+  });
+});
+
+describe("ImageSizePreview for the maximum", () => {
+  it("draws the large references behind the small items and marks what the maximum skips", () => {
+    show(40, "max");
+
+    expect(screen.getByTestId("shape-large-halfPage")).toHaveAttribute("data-kept", "true");
+    expect(screen.getByTestId("shape-large-fullPage")).toHaveAttribute("data-kept", "false");
+    expect(screen.getByTestId("shape-large-background")).toHaveAttribute("data-kept", "false");
+    expect(screen.getByTestId("shape-bullet")).toHaveAttribute("data-kept", "true");
+    expect(screen.getByTestId("reference-photo")).toHaveTextContent("described");
+    expect(screen.getByTestId("reference-fullPage")).toHaveTextContent("skipped");
+  });
+
+  it("says every large picture is described at 100", () => {
+    show(100, "max");
+
+    expect(screen.getByText("every large picture is described")).toBeInTheDocument();
   });
 });

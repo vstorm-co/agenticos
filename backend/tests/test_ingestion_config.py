@@ -358,6 +358,19 @@ class TestWhatTheDeploymentSeedsANewCollectionWith:
         off = IngestionConfig(pymupdf_remove_headers_footers=False)
         assert not rag_settings_for(off).pdf_parser.pymupdf_remove_headers_footers
 
+    def test_liteparse_removes_headers_and_footers_unless_switched_off(self) -> None:
+        stored = IngestionConfig().model_dump(
+            mode="json", exclude={"liteparse_remove_headers_footers"}
+        )
+
+        assert IngestionConfig.model_validate(stored).liteparse_remove_headers_footers is True
+        assert rag_settings_for(IngestionConfig()).pdf_parser.liteparse_remove_headers_footers
+        off = IngestionConfig(liteparse_remove_headers_footers=False)
+        assert not rag_settings_for(off).pdf_parser.liteparse_remove_headers_footers
+        override = parse_override('{"liteparse_remove_headers_footers": false}')
+        assert override is not None
+        assert override.applied_to(IngestionConfig()).liteparse_remove_headers_footers is False
+
     def test_an_override_can_keep_headers_and_footers_and_inherits_otherwise(self) -> None:
         override = parse_override('{"pymupdf_remove_headers_footers": false}')
 
@@ -382,6 +395,21 @@ class TestWhatTheDeploymentSeedsANewCollectionWith:
     @pytest.mark.parametrize("value", [0, 100])
     def test_the_bounds_are_allowed(self, value: float) -> None:
         assert ImageDescription(min_image_area_percent=value).min_image_area_percent == value
+
+    def test_the_maximum_starts_at_90_reaches_the_parser_and_an_upload_can_change_it(self) -> None:
+        stored = IngestionConfig().model_dump(mode="json")
+        del stored["image_description"]["max_image_area_percent"]
+
+        assert IngestionConfig.model_validate(stored).image_description.max_image_area_percent == 90
+        assert rag_settings_for(IngestionConfig()).max_image_area_percent == 90
+        changed = IngestionOverride(
+            image_description=ImageDescriptionOverride(max_image_area_percent=100)
+        ).applied_to(IngestionConfig())
+        assert changed.image_description.max_image_area_percent == 100
+
+    def test_a_stored_minimum_above_the_default_maximum_still_loads(self) -> None:
+        """No cross-field rule: a collection saved before the maximum existed keeps loading."""
+        assert ImageDescription(min_image_area_percent=95).max_image_area_percent == 90
 
     def test_an_upload_can_change_the_minimum_and_otherwise_inherits_it(self) -> None:
         base = IngestionConfig(image_description=ImageDescription(min_image_area_percent=3))

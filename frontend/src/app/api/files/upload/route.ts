@@ -14,8 +14,9 @@ export async function POST(request: NextRequest) {
 
     const formData = await request.formData();
 
-    // The query names the agent the file is for, which decides how it is read; the
-    // organization header says in which organization that agent and reader are found.
+    // The query names the agent the file is for, which decides how it is read. The
+    // organization header names the organization that agent and reader are found in;
+    // a member of several organizations without it is refused rather than guessed (#3989).
     const organizationId = request.headers.get(ORG_HEADER);
     const response = await fetch(`${BACKEND_URL}/api/v1/files/upload${request.nextUrl.search}`, {
       method: "POST",

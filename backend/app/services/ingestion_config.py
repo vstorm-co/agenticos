@@ -246,6 +246,16 @@ class ImageDescription(BaseModel):
             "0 describes every picture."
         ),
     )
+    max_image_area_percent: float = Field(
+        default=90.0,
+        ge=0.0,
+        le=100.0,
+        description=(
+            "Pictures drawn over more than this share of their page are not described: "
+            "a full-page background or a scanned page behind its own text costs a model "
+            "call and repeats what the page already says. 100 describes every picture."
+        ),
+    )
 
     def model_settings(self) -> ModelSettings:
         """The provider parameters this configuration asks for, and no others.
@@ -335,8 +345,9 @@ class IngestionConfig(BaseModel):
         default=True,
         description=(
             "Let PyMuPDF drop running headers and footers: text at the top or bottom "
-            "of at least 70% of the pages, its numbers ignored so a footer carrying "
-            "the page number counts. Turn this off to keep every line of a page."
+            "of at least 70% of the pages (or of the odd or even ones), the same or "
+            "differing only in the page number. The first page each one is on keeps "
+            "it. Turn this off to keep every line of a page."
         ),
     )
     liteparse_output_format: LiteParseOutputFormat = Field(
@@ -345,6 +356,15 @@ class IngestionConfig(BaseModel):
             "What LiteParse returns. Markdown reconstructs headings, tables and "
             "lists from the layout, which is what the markdown chunking strategy "
             "splits on; text keeps the spatial grid instead."
+        ),
+    )
+    liteparse_remove_headers_footers: bool = Field(
+        default=True,
+        description=(
+            "Let LiteParse drop running headers and footers by the same rule as "
+            "PyMuPDF: text at the top or bottom of at least 70% of the pages (or of "
+            "the odd or even ones), the same or differing only in the page number. "
+            "The first page each one is on keeps it. Turn this off to keep every line."
         ),
     )
     liteparse_dpi: float = Field(
@@ -471,8 +491,9 @@ class ImageDescriptionOverride(BaseModel):
     temperature: float | None = Field(default=None, ge=0.0, le=2.0)
     thinking: ThinkingEffort | None = None
     min_image_area_percent: float | None = Field(default=None, ge=0.0, le=100.0)
+    max_image_area_percent: float | None = Field(default=None, ge=0.0, le=100.0)
 
-    @field_validator("min_image_area_percent")
+    @field_validator("min_image_area_percent", "max_image_area_percent")
     @classmethod
     def _not_null(cls, value: float | None, info: ValidationInfo) -> float:
         if value is None:
@@ -504,6 +525,7 @@ class IngestionOverride(BaseModel):
     pymupdf_output_format: PyMuPDFOutputFormat | None = None
     pymupdf_remove_headers_footers: bool | None = None
     liteparse_output_format: LiteParseOutputFormat | None = None
+    liteparse_remove_headers_footers: bool | None = None
     liteparse_dpi: float | None = Field(default=None, ge=72.0, le=600.0)
     max_pages: int | None = Field(default=None, ge=1, le=10000)
     parse_timeout_seconds: float | None = Field(default=None, gt=0.0, le=3600.0)
@@ -677,6 +699,7 @@ def rag_settings_for(
             pymupdf_output_format=config.pymupdf_output_format.value,
             pymupdf_remove_headers_footers=config.pymupdf_remove_headers_footers,
             liteparse_output_format=config.liteparse_output_format.value,
+            liteparse_remove_headers_footers=config.liteparse_remove_headers_footers,
             liteparse_dpi=config.liteparse_dpi,
             liteparse_max_pages=config.max_pages,
             parser_connection_id=parser.connection_id if parser else None,
@@ -690,6 +713,7 @@ def rag_settings_for(
         ),
         enable_image_description=config.describe_images,
         min_image_area_percent=config.image_description.min_image_area_percent,
+        max_image_area_percent=config.image_description.max_image_area_percent,
     )
 
 

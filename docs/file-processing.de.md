@@ -1,5 +1,5 @@
 ---
-source_sha: "21291f1ecc58"
+source_sha: "821a563608ce"
 ---
 
 # Dateiverarbeitung { #file-processing }
@@ -420,7 +420,9 @@ Liest der Agent eines späteren Zuges anders als der, für den die Datei
 hochgeladen wurde, wird sie für diesen Zug mit dem neuen Leser erneut gelesen.
 
 NUL-Zeichen werden vor dem Speichern aus dem extrahierten Text entfernt, damit
-PostgreSQL den Upload annehmen kann. Die Originalbytes bleiben erhalten.
+PostgreSQL den Upload annehmen kann. Die Originalbytes bleiben erhalten. Der eingebaute Leser liest gesetzte Ligaturen als ihre Buchstaben (`ﬂoor` als
+`floor`), wie eine Wissensdatenbank, eine Datei aus einem verbundenen Konto und der
+Dokumentschritt eines Workflows.
 
 Die Variable `CHAT_PDF_PARSER`, die früher zwischen drei Parsern wählte, gibt es
 nicht mehr. Beide Alternativen waren in `except Exception: return
@@ -764,23 +766,95 @@ Umgebungsvariable. Gespeichert auf `knowledge_bases.ingestion_config`.
 | Einstellung | Vorgabe | Anmerkungen |
 |---------|---------|-------|
 | `pymupdf_output_format` | `markdown` | `markdown` schreibt jede Tabelle dort als Markdown-Tabelle, wo sie auf der Seite steht, mit der ersten Zeile als Kopfzeile und den Zeilen innerhalb einer Zelle durch `<br>` verbunden; eine Zeile einfachen Texts, die wie Markdown gelesen würde (`# 3`, `1. Step`, `- note`, ein führendes `\|`), wird mit einem Backslash maskiert. `text` behält die frühere Ausgabe: nur Textblöcke, keine Tabellen. |
-| `pymupdf_remove_headers_footers` | `true` | Entfernt wiederkehrende Kopf- und Fußzeilen: Text in den oberen oder unteren 15 % von mindestens 70 % der Seiten, wobei Zahlen beim Vergleich der Seiten ignoriert werden, sodass auch eine Fußzeile mit der Seitenzahl zählt. Entfernt wird nur solcher Text, zwischen dem und dem Seitenrand kein anderer Text steht: Eine Abschnittszeile, die unter einer von Seite zu Seite wechselnden Überschrift wiederkehrt, bleibt. Gilt für Dokumente ab drei Seiten. `false` behält jede Zeile. |
+| `pymupdf_remove_headers_footers` | `true` | Entfernt wiederkehrende Kopf- und Fußzeilen nach der Regel unten. `false` behält jede Zeile. |
 
 Eine Collection, die vor dieser Einstellung angelegt wurde, liest beim nächsten
 Einlesen `markdown`. Wählen Sie `text`, um die bisherige Ausgabe zu behalten.
 PyMuPDF findet nur Tabellen mit Linien; eine Tabelle ohne Rahmen bleibt Text, und
 sein Tabellenfinder kann eine Kopfzeile oder eine umbrochene Zeile zu einer Zelle
-verschmelzen.
+verschmelzen. Eine Zelle, die zweimal mit derselben Farbe gefüllt ist, wie Word eine
+schattierte Zelle exportiert, wird als eine Zelle gesucht, ihre Füllung fügt also
+keine Spalten hinzu. Eine Tabelle schreibt jedes Zeichen ihrer Zellen einmal: Ein
+Textblock, der über zwei Tabellen läuft, behält nur seine Zeilen außerhalb ihrer
+Zellen, vor der ersten Tabelle unter ihnen, sonst nach der letzten.
+
+PyMuPDF und LiteParse finden wiederkehrende Kopf- und Fußzeilen auf dieselbe Weise,
+Zeile für Zeile, in Dokumenten ab drei Seiten. Eine Zeile ist ein Kandidat, wenn sie
+in den oberen oder unteren 15 % ihrer Seite beginnt. Zeilen sind dieselbe
+wiederkehrende Zeile, wenn ihr Text gleich ist oder sich nur in der Nummer der
+eigenen Seite unterscheidet: dem Seitenlabel, das das PDF angibt, sonst der Position
+der Seite plus einem festen Versatz.
+
+So wiederholt sich `Spring Forum 2026 – page 3`, `Day 1 – 13 May` über `Day 2 – 14
+May` aber nicht, weil sich zwei Zahlen ändern. Eine Zeile wiederholt sich, wenn sie
+auf mindestens 70 % der Seiten mit Text steht oder der ungeraden oder geraden
+Seiten, für die wechselnden Kopfzeilen eines Buchs.
+
+Auf jeder Seite werden wiederkehrende Zeilen vom Rand nach innen abgenommen, und die
+erste Zeile, die zur Seite selbst gehört, beendet das; eine Abschnittszeile, die
+unter einer von Seite zu Seite wechselnden Überschrift wiederkehrt, bleibt also. Die
+erste Seite, auf der eine wiederkehrende Zeile steht, behält sie, sodass ein Name,
+den nur eine Kopfzeile trägt, einmal im Dokument bleibt; eine Zeile, die nur aus der
+Seitenzahl besteht, verschwindet von allen Seiten. Eine gedrehte Seite bleibt, wie
+sie ist. Eine LiteParse-Zeile wird nur entfernt, wo sie Wort für Wort zum Anfang
+oder Ende ihrer Seite passt; sonst bleibt sie.
+
+#### Was PyMuPDF aus dem Text einer Seite liest { #what-pymupdf-reads-from-a-pages-text }
+
+PyMuPDF schreibt die Struktur, die ein PDF über seinen Text angibt, nie eine aus dem
+Aussehen des Texts geratene Struktur:
+
+- **Überschriften** (nur `markdown`) stammen aus der Gliederung des PDFs, seinen
+  Lesezeichen. Ein Gliederungseintrag wird auf seiner Ebene zu einer
+  `#`-Überschrift auf der Zeile, auf die er zeigt, wenn diese Zeile seinen Titel
+  enthält. Ein PDF ohne Gliederung bekommt keine Überschriften; Schriftgrößen
+  werden nicht zum Raten benutzt.
+- **Hervorhebungen** (nur `markdown`): fetter und kursiver Text wird als `**fett**`
+  und `*kursiv*` geschrieben, Text unter einer Hervorhebungsannotation als
+  `==hervorgehoben==`.
+- **Listen**: eine Zeile, die mit einem Aufzählungszeichen beginnt, ist ein
+  Listenelement, `- ` in `markdown` und `• ` in `text`. Listen werden nicht
+  verschachtelt.
+- **Fußnoten**: eine Fußnote, auf die ihr Verweis verlinkt, rückt direkt hinter
+  den Absatz, der sie zitiert, als `[^1]` und `[^1]: Notiz` in `markdown` und `[1]`
+  in `text`. Word-Exporte enthalten solche Links nicht, ihre Fußnoten bleiben also
+  an ihrem Platz.
+- **Symbol-Schriften**: Text in Symbol oder OpenSymbol, etwa griechische Buchstaben
+  und µ aus Word oder LibreOffice, liest sich als die Zeichen, die die Seite zeigt,
+  statt als lateinische Buchstaben oder unlesbare Codes.
+- **Ligaturen** werden als ihre Buchstaben gelesen: `ﬂoor` ist `floor` und
+  `Konﬁguration` ist `Konfiguration`, sodass eine Suche nach dem Wort sie findet.
+  `ß`, Umlaute und `œ` sind Buchstaben, keine Ligaturen, und bleiben.
+- **Weblinks** (nur `markdown`) werden als `[Text](URL)` auf die Zeichen
+  geschrieben, deren Mitte im Bereich des Links liegt, und ein über zwei Zeilen
+  umbrochener Link ist ein Link. Nur Adressen mit `http`, `https` und `mailto`
+  werden geschrieben; jeder andere Link behält seinen Text. Ein Link in einer
+  Tabelle oder einer Überschrift behält nur seinen Text. Die Ausgabe `text` behält
+  die Wörter ohne die Adresse.
 
 ### LiteParse-Optionen { #liteparse-options }
 
 | Einstellung | Vorgabe | Anmerkungen |
 |---------|---------|-------|
-| `liteparse_output_format` | `markdown` | Rekonstruiert Überschriften, Tabellen und Listen — genau das, woran die Chunking-Strategie `markdown` trennt. `text` behält das räumliche Raster. |
+| `liteparse_output_format` | `markdown` | Rekonstruiert Überschriften, Tabellen und Listen — genau das, woran die Chunking-Strategie `markdown` trennt. Eine Tabellenzelle, die auf mehreren Zeilen steht, behält diese, mit `<br>` verbunden, wenn ihre Zeilen genau den Text der Zelle enthalten; eine Zelle ohne Rahmen, deren Box eine umbrochene Zeile verfehlt, behält die eine Zeile von LiteParse. `text` behält das räumliche Raster. |
+| `liteparse_remove_headers_footers` | `true` | Entfernt wiederkehrende Kopf- und Fußzeilen nach derselben Regel. Die eigene Entfernung von LiteParse wird nie genutzt: Sie entfernt auch Textzeilen nahe dem oberen Seitenrand. `false` behält jede Zeile. |
 | `auto_ocr` | `true` | Führt LiteParse' günstige Prüfung der Textebene je Dokument aus und setzt OCR nur dort ein, wo es nötig ist. OCR dominiert die Kosten eines Parsevorgangs. |
 | `ocr_language` | `eng` | Tesseract-Codes — drei Buchstaben, mit `+` verbunden für mehrere (`eng+pol`). Eine Sprache ohne installiertes Paket liest nichts; fügen Sie `tesseract-ocr-<lang>` in das Dockerfile ein. |
 | `liteparse_dpi` | `150` | Höher liest blasse Scans, ist aber langsamer. |
 | `max_pages` | `1000` | Die Einstellung, die die Kosten eines Dokuments begrenzt; `parse_timeout_seconds` begrenzt nur die Wartezeit. |
+
+In der Ausgabe `markdown` werden die Weblinks eines PDFs als `[Text](URL)` auf die
+Wörter geschrieben, die sie abdecken. Die eigene Link-Ausgabe von LiteParse wird
+nicht verwendet: Sie verliert manche Links und setzt andere auf die Zeile über der,
+die sie abdecken. Die Links kommen stattdessen aus den Link-Annotationen der Seite,
+nach derselben Regel wie bei PyMuPDF: Ein Wort gehört zu einem Link, wenn seine
+Mitte im Bereich des Links liegt.
+
+Ein Absatz wird nur dort geändert, wo seine Wörter genau zu seinem Text passen; einer,
+der sich nicht zuordnen lässt, behält seinen Text ohne Links. Ein Punkt oder Komma
+nach einem Link bleibt außerhalb, so wie GitHub einen Autolink beendet. Nur Adressen
+mit `http`, `https` und `mailto` werden geschrieben. Links in Tabellen werden nicht
+geschrieben.
 
 ### Docling-Optionen { #docling-options }
 
@@ -1039,6 +1113,29 @@ Alle drei werden **pro Collection** entschieden, nicht pro Deployment, von
 | **Modell und Breite** | Bei der Erstellung auf der Wissensdatenbank festgehalten (`embedding_model`, `embedding_dim`) und danach nie geändert — `PgVectorStore` schreibt `embedding vector(N)` ein einziges Mal, ein zweites Modell lässt sich also entweder nicht schreiben oder wird still gegen Vektoren aus einem anderen Raum verglichen. Eine neue Collection wählt eines der Models, die ihr Provider bereitstellt; einen Deployment-Standard gibt es nicht. |
 | **Provider** | Welcher Anbieter dieses Modell bereitstellt (`embedding_provider`). **Änderbar**, anders als das Modell: dasselbe Modell in derselben Breite erzeugt Vektoren im selben Raum, von wo aus es auch bedient wird, `PATCH /kb/{id}` verschiebt eine Collection also zwischen Providern und lässt alles bereits Indexierte gültig. |
 | **Zugangsdaten** | Der auf der Collection gewählte Vault-Schlüssel (`embedding_secret_id`), der der Organisation in Rechnung gestellt wird und der ein Schlüssel **für diesen Provider** sein muss. Einen deploymentweiten Embedding-Schlüssel gibt es nicht: Eine neue persönliche oder Organisations-Collection muss einen benennen, und eine Collection ohne brauchbaren Schlüssel verweigert Indexierung und Suche, bis sie einen hat. Der Provider `ollama` ist **schlüssellos** — ein Ollama im Netz des Deployments selbst — eine Collection auf ihm benennt also keinen Schlüssel und wird abgelehnt, wenn sie es versucht; sie benennt stattdessen eine **Dienstverbindung** (`embedding_endpoint_id`), eine Zeile unter Knowledge → Integrations, die die Adresse trägt, die eigene der Organisation oder eine deploymentweite, die der App-Administrator registriert hat. Der eigene Provider `openai_compatible` wird genauso erreicht, und sein Schlüssel liegt an der Verbindung ([unten](#a-custom-openai-compatible-endpoint-and-the-test)). Eine **app-scoped** Collection gehört zu keiner Organisation und hat damit keinen Vault, aus dem sie einen Schlüssel benennen könnte; sie darf nur über einen schlüssellosen Provider an einer deploymentweiten Verbindung einbetten, und die Wahl eines Providers mit Schlüssel wird für sie dort abgelehnt, wo der Provider gewählt wurde. |
+
+#### Was eingebettet und nach Schlüsselwörtern bewertet wird { #what-is-embedded-and-keyword-scored }
+
+Ein Chunk wird mit seinen Links gespeichert, damit ein Agent dem Nutzer die Adresse
+nennen kann und ein Zitat sie zeigt. Die Adresse eines Links sagt aber nichts
+darüber, was die Passage bedeutet, daher wird der Chunk ohne Adressen eingebettet:
+
+- `[die Preisseite](https://example.com/p?utm_source=mail)` wird als `die Preisseite` eingebettet;
+- ein Autolink wie `<https://docs.example.com>` verliert seine spitzen Klammern und behält die Adresse, den einzigen Text, den er zeigt;
+- ein Markdown-Escape verliert seinen Backslash, sodass `1\. Schritt` als `1. Schritt` eingebettet wird.
+
+Bilder, Inline-HTML, Code sowie Referenzlinks und ihre Definitionen werden so
+eingebettet, wie sie geschrieben sind. Ein Chunk aus einer `text`-Seite wird so
+eingebettet, wie er gespeichert ist. Ein Link, den die Strategie `recursive` oder
+`fixed` in zwei Teile schneidet, wird nicht erkannt und bleibt im eingebetteten Text.
+
+Ein neuer Chunk vermerkt diese Regeln in seinen Metadaten (`embedding_text`, derzeit
+`2`). Ein früher gespeicherter Chunk hat keinen Vermerk und wurde als sein
+gespeicherter Text eingebettet, daher bettet der **Test** der Einbettungen ihn so ein,
+wie er gespeichert ist, und er besteht weiter; lesen Sie die Wissensdatenbank neu
+ein, um die Link-Adressen aus ihren Einbettungen zu entfernen. Die hybride Suche
+bewertet jeden Chunk sofort auf demselben Text ohne Adressen, da kein gespeicherter
+Wert mit ihm übereinstimmen muss.
 
 #### Ein eigener OpenAI-kompatibler Endpunkt und der Test { #a-custom-openai-compatible-endpoint-and-the-test }
 
@@ -2446,13 +2543,42 @@ listen auf jeder Seite jedes Bild des Dokuments auf. LiteParse und Docling liefe
 die gefundenen Bilder mit ihrem eigenen Ergebnis. Identische Bildbytes werden pro
 Dokument nur einmal beschrieben.
 
-Eine Abbildung, die eine
-Seite aus Linien und Formen zeichnet, etwa ein Schaltplan oder ein Flussdiagramm,
-rendert PyMuPDF ebenfalls als Bild: Die kurzen Beschriftungen darin und direkt
-daneben gehören zur Abbildung und verlassen den Text, und eine Tabelle, die PyMuPDF
-darin findet, gilt als Linien der Abbildung. Die Linien einer Tabelle und ein
-Rahmen um ein Bild sind keine Abbildungen. Auf einer gedrehten Seite wird nicht nach
-gezeichneten Abbildungen gesucht.
+Eine Abbildung, die eine Seite aus Linien und Formen zeichnet, etwa ein Schaltplan
+oder ein Flussdiagramm, rendert PyMuPDF ebenfalls als Bild. Eine Textzeile in der
+Abbildung, die allein in ihrer Form steht, etwa der Name eines Kastens, gehört zur
+Abbildung und verlässt den Text; ein Absatz darin und Text direkt daneben werden mit
+der Abbildung gerendert und bleiben Text.
+
+Eine Tabelle, die PyMuPDF dort findet, gilt nur dann als Linien der Abbildung, wenn
+gekrümmte oder schräge Linien ihre Zellen kreuzen, wie die Klemmen eines
+Schaltplans; eine Tabelle mit einem Häkchen oder einem abgerundeten Rahmen bleibt
+eine Tabelle. Die Linien einer Tabelle und ein Rahmen um ein Bild sind keine
+Abbildungen, ebenso wenig ein Rahmen um einen Textabschnitt, auch einer, der so in
+Zeilen geteilt ist, wie ein Textverarbeitungsprogramm einen umrandeten Kasten
+exportiert: Seine Überschrift und seine Absätze bleiben Text. Teile einer Zeichnung,
+deren Flächen sich überschneiden, sind eine Abbildung und werden einmal gerendert.
+Auf einer gedrehten Seite wird nicht nach gezeichneten Abbildungen gesucht.
+
+#### Was PyMuPDF für ein Bild beschreibt { #what-pymupdf-describes-for-a-picture }
+
+Ein Bild in einer PDF ist oft nicht das, was die Seite zeigt: ein Foto, das über
+einen Teil eines Schaubilds geklebt ist, ein Pfeil oder eine Beschriftung auf einem
+Screenshot, ein weißes Feld, das einen Teil verdeckt, oder ein Beschneidungspfad,
+der es zuschneidet. PyMuPDF entscheidet für jedes Bild, das eine Seite zeichnet:
+
+| Was die Seite mit dem Bild macht | Was beschrieben wird |
+|----------------------------------|----------------------|
+| Nichts darüber gezeichnet | Das gespeicherte Bild, seine Transparenz auf Weiß angewendet. Eine Strichzeichnung, gespeichert als schwarze Farbe mit Transparenzmaske, geht nicht mehr als schwarzes Rechteck an das Modell |
+| Etwas darüber gezeichnet oder geschrieben, oder ein Beschneidungspfad schneidet es zu | Ein Rendering der Seite über dem sichtbaren Teil, in der eigenen Auflösung des Bildes, begrenzt wie eine Seitenvorschau |
+| Bilder, die sich überlappen, mit den Zeichnungen darauf (ein Screenshot mit eingesetzter Vergrößerung) | Ein gemeinsames Rendering; jedes davon wird als **grouped** übersprungen |
+| Von einem späteren Bild verdeckt, in einem gerenderten Bild zu sehen, an derselben Stelle erneut platziert oder ganz weggeschnitten | Nichts: übersprungen als **hidden**, **folded**, **duplicate** oder **clipped** |
+| Fließtext darüber gedruckt (ein Hintergrund), oder eine Gruppe über der Maximalgröße | Die Bilder einzeln, wie oben |
+
+Eine gedrehte Seite, ein gedrehtes oder geschertes Bild und ein Bild, das sich nicht
+dem zuordnen lässt, was die Seite zeichnet, werden so beschrieben, wie sie
+gespeichert sind. Ein Farbverlaufsbalken zählt als Bild, da PyMuPDF ihn unter den
+Bildern aufführt. Die Upload-Vorschau zeigt jedes Bild, das nicht für sich
+beschrieben wird, mit dem Grund und dem Bild, das es beschreibt.
 
 #### Wo eine Beschreibung landet { #where-a-description-goes }
 
@@ -2524,16 +2650,24 @@ und die Dokument-API liefert `ingestion_warnings.image_description` mit `failed`
 und `total`. Ein erneuter Versuch setzt das zurück. Ein Bild, das ein Parser nennt,
 aber nicht extrahieren konnte, zählt als nicht beschrieben.
 
-#### Minimale Bildgröße { #minimum-picture-size }
+#### Minimale und maximale Bildgröße { #minimum-and-maximum-picture-size }
 
 `image_description.min_image_area_percent` (Vorgabe `0.5`, von `0` bis `100`)
-überspringt Bilder, die kleiner als dieser Anteil ihrer Seite gezeichnet sind,
-bevor sie beschrieben werden: Aufzählungszeichen, Icons und Linien. `0`
-beschreibt alles. Ein großes Bild wird auch dann beschrieben, wenn es fast leer
-ist, etwa ein Hintergrund, was einen Modellaufruf kostet. Die Einstellung gilt für
-PyMuPDF, LiteParse und Docling, die alle melden, wo ein Bild sitzt; die Konsole
-zeigt eine Seite mit bekannten Bildern als beschrieben oder übersprungen beim
-gewählten Wert.
+überspringt Bilder, die kleiner als dieser Anteil ihrer Seite gezeichnet sind, bevor
+sie beschrieben werden: Aufzählungszeichen, Icons und Linien. `0` beschreibt alles.
+
+`image_description.max_image_area_percent` (Vorgabe `90`, von `0` bis `100`)
+überspringt Bilder, die über mehr als diesen Anteil ihrer Seite gezeichnet sind: Ein
+ganzseitiger Hintergrund oder eine gescannte Seite hinter ihrem eigenen Text kostet
+einen Modellaufruf und wiederholt, was die Seite schon sagt. Eine Seite ohne eigenen
+Text behält ein solches Bild, denn es ist alles, was sie sagt: ein Export mit einem
+Bild pro Seite oder ein Scan, der ohne OCR gelesen wird. `100` beschreibt jedes
+Bild.
+
+Beide gelten für PyMuPDF, LiteParse und Docling, die alle melden, wo ein Bild sitzt;
+die Konsole zeigt eine Seite mit bekannten Bildern als beschrieben oder übersprungen
+bei den gewählten Werten, und die Upload-Vorschau führt die übersprungenen als zu
+klein oder zu groß auf.
 
 #### Behaltene Beschreibungen und Bilder { #kept-descriptions-and-pictures }
 
