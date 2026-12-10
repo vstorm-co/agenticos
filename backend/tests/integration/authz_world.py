@@ -58,6 +58,7 @@ from app.db.models.user import User
 from app.main import app
 from app.repositories import conversation_repo, organization_assistant_repo, resource_grant_repo
 from app.schemas.api_key import ApiKeyCreate
+from app.schemas.user import UserUpdate
 from app.services import web_chat_continuation
 from app.services.agent_runner import AgentRunnerService
 from app.services.api_key import ApiKeyService
@@ -65,6 +66,7 @@ from app.services.approvals import ApprovalService
 from app.services.impersonation import ImpersonationService
 from app.services.member import MemberService
 from app.services.session import SessionService
+from app.services.user import UserService
 from app.worker.jobs import CONTINUE_WEB_CHAT
 from tests.integration._keys import provider_key
 
@@ -483,6 +485,17 @@ class World:
         """P-OWNER removes `principal` from org A through `MemberService.remove`."""
         await MemberService(self.db).remove(
             self.org_a.id, self.users[principal].id, self.users["P-OWNER"].id
+        )
+
+    async def deactivate(self, principal: str) -> None:
+        """P-APP-ADMIN-MEMBER deactivates `principal`'s account through `UserService.admin_update`.
+
+        The admin route's own call; the membership row stays.
+        """
+        await UserService(self.db).admin_update(
+            self.users[principal].id,
+            UserUpdate(is_active=False),
+            acting_admin_id=self.users["P-APP-ADMIN-MEMBER"].id,
         )
 
     async def parked(

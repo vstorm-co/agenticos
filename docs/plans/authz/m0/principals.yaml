@@ -58,6 +58,10 @@ entries:
     description: "A member who starts long-running work and is then removed from the org"
     setup: "Starts as member; membership removed after the run, routine or workflow starts"
     fixture: "tests/integration/test_authz_matrix_workflows.py _midrun_principal (a member in org A, run started via WorkflowExecutionService.start, then authz_world.World.remove, through MemberService.remove by P-OWNER); tests/integration/test_authz_matrix_routines.py (routine created by P-MEMBER, then World.remove after the fire is queued or after RoutineAuthority.capture); tests/integration/test_authz_matrix_runs.py _removed_midrun (a fresh org A member removed through World.remove)"
+  - id: P-DEACTIVATED-MIDRUN
+    description: "A member who starts long-running work and whose account is then deactivated; the membership row stays"
+    setup: "Starts as member; account deactivated (users.is_active = false) after the workflow run starts, membership row kept"
+    fixture: "tests/integration/test_authz_matrix_workflows.py _midrun_principal (a member in org A, run started via WorkflowExecutionService.start, then authz_world.World.deactivate, through UserService.admin_update by P-APP-ADMIN-MEMBER)"
   - id: P-KEY-FULL
     description: "P-MEMBER acting through their own API key with every scope their role allows"
     setup: "API key issued by P-MEMBER with the console's full_access preset: every grantable permission the role holds, except personal:consent and mcp:personal_use"

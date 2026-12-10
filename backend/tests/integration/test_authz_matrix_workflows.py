@@ -141,7 +141,7 @@ async def _run_started_by(w: World, principal: str, workflow: Workflow) -> UUID:
 
 
 async def _midrun_principal(w: World, principal: str, role: OrgRoleName) -> None:
-    """The person behind P-DEMOTED-MIDRUN or P-REMOVED-MIDRUN: a fresh org A account."""
+    """The person behind a P-*-MIDRUN principal: a fresh org A account."""
     user = User(
         id=uuid.uuid4(),
         email=f"{uuid.uuid4().hex}@example.com",
@@ -490,6 +490,17 @@ async def _(w: World) -> Outcome:
     run = await WorkflowExecutionService(w.db).start(ctx, workflow.id)
     second = await _run_one_step(w, run.id, await _entry_node_run(w, run.id))
     await w.remove("P-REMOVED-MIDRUN")
+    return await _dispatched(w, run.id, second)
+
+
+@case("M-WF-065")
+async def _(w: World) -> Outcome:
+    await _midrun_principal(w, "P-DEACTIVATED-MIDRUN", OrgRoleName.MEMBER)
+    workflow = await _workflow(w, "P-OWNER", ORG, steps=2)
+    ctx = await _midrun_context(w, "P-DEACTIVATED-MIDRUN")
+    run = await WorkflowExecutionService(w.db).start(ctx, workflow.id)
+    second = await _run_one_step(w, run.id, await _entry_node_run(w, run.id))
+    await w.deactivate("P-DEACTIVATED-MIDRUN")
     return await _dispatched(w, run.id, second)
 
 
