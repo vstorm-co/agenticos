@@ -10,12 +10,14 @@ import uuid
 from datetime import UTC, datetime, timedelta
 
 import pytest
+from sqlalchemy import select
 
 from app.agents.spec import AgentSpec
 from app.db.models.agent import Agent
 from app.db.models.agent_run import AgentRun
 from app.db.models.app_task import AppTask, AppTaskEvent
 from app.db.models.artifact import Artifact
+from app.db.models.background_job import BackgroundJob
 from app.db.models.conversation import Conversation, Message, ToolCall
 from app.db.models.organization import Organization
 from app.db.models.resource_grant import Visibility
@@ -286,6 +288,70 @@ async def test_a_task_follows_its_agent_run_only_while_that_was_its_latest(db) -
     assert await task_repo.agent_statuses(db, ids) == {agent_last.id: "completed"}
     assert agent_last.id in await listed("completed")
     assert await listed("waiting_for_answers") == []
+
+
+async def test_an_earlier_action_s_run_is_not_the_one_queued_behind_it(db) -> None:
+    """Two actions queued together: the first one's run is created after the second
+    submission, but before the worker took the second request (Codex on #3991)."""
+    conversation, earlier = await _run(db)
+    earlier.created_at = NOW - timedelta(hours=1)
+    task = await _task(db, conversation, "agent", "agent", linked=True)
+    task.status = "queued"
+    request = BackgroundJob(
+        kind="run-agent",
+        pool="agent",
+        status="queued",
+        max_attempts=2,
+        organization_id=conversation.organization_id,
+        payload={},
+    )
+    db.add(request)
+    await db.flush()
+    latest = (
+        await db.execute(
+            select(AppTaskEvent)
+            .where(AppTaskEvent.task_id == task.id)
+            .order_by(AppTaskEvent.created_at.desc())
+            .limit(1)
+        )
+    ).scalar_one()
+    latest.details = {**latest.details, "run_request_id": str(request.id)}
+    first = AgentRun(
+        id=uuid.uuid4(),
+        organization_id=conversation.organization_id,
+        agent_id=earlier.agent_id,
+        conversation_id=conversation.id,
+        status="completed",
+        started_at=NOW,
+        created_at=NOW + timedelta(seconds=5),
+    )
+    db.add(first)
+    await db.flush()
+
+    # Not taken yet: the first action's run is not this request's.
+    assert await task_repo.agent_statuses(db, [task.id]) == {task.id: "queued"}
+
+    # Taken after the first run, it failed before it made one of its own.
+    request.started_at = NOW + timedelta(seconds=10)
+    request.status = "dead"
+    task.status = "failed"
+    await db.flush()
+    assert await task_repo.agent_statuses(db, [task.id]) == {task.id: "failed"}
+
+    # A run it did make is the one that counts.
+    db.add(
+        AgentRun(
+            id=uuid.uuid4(),
+            organization_id=conversation.organization_id,
+            agent_id=earlier.agent_id,
+            conversation_id=conversation.id,
+            status="awaiting_answer",
+            started_at=NOW,
+            created_at=NOW + timedelta(seconds=11),
+        )
+    )
+    await db.flush()
+    assert await task_repo.agent_statuses(db, [task.id]) == {task.id: "waiting_for_answers"}
 
 
 async def test_only_the_latest_submission_names_the_run_that_sets_the_status(db) -> None:

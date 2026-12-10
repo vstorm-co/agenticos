@@ -5,7 +5,8 @@ from datetime import UTC, datetime
 from typing import Any
 from uuid import UUID
 
-from sqlalchemy import ColumnElement, and_, case, func, or_, select, update
+from sqlalchemy import ColumnElement, and_, case, cast, exists, func, or_, select, update
+from sqlalchemy.dialects.postgresql import UUID as PG_UUID
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.models.agent_run import AgentRun, RunSurface
@@ -20,6 +21,7 @@ from app.db.models.app_task import (
     AppTaskStatus,
 )
 from app.db.models.artifact import Artifact
+from app.db.models.background_job import BackgroundJob
 from app.db.models.conversation import Message, ToolCall
 from app.db.models.workflow import Workflow
 from app.db.models.workflow_run import WorkflowRun
@@ -329,22 +331,41 @@ def _agent_status() -> ColumnElement[str]:
 
     The stored one until that run exists: `queued` while the worker has not started it,
     or the failure of a request that never got one.
+
+    "Since then" is since the worker took the submission's request. A conversation runs
+    one request at a time, so an earlier action's run - created after this submission
+    when both were queued together - is always older than that (Codex on #3991). Once
+    the request's job has been pruned, the submission's own time is all there is.
     """
-    submitted_at = (
-        select(AppTaskEvent.created_at)
-        .where(
-            AppTaskEvent.task_id == AppTask.id,
-            AppTaskEvent.kind == AppTaskEventKind.SUBMITTED.value,
+
+    def latest(column: Any) -> Any:
+        return (
+            select(column)
+            .where(
+                AppTaskEvent.task_id == AppTask.id,
+                AppTaskEvent.kind == AppTaskEventKind.SUBMITTED.value,
+            )
+            .order_by(AppTaskEvent.created_at.desc(), AppTaskEvent.id.desc())
+            .limit(1)
+            .correlate(AppTask)
+            .scalar_subquery()
         )
-        .order_by(AppTaskEvent.created_at.desc(), AppTaskEvent.id.desc())
-        .limit(1)
-        .scalar_subquery()
+
+    request_id = cast(latest(AppTaskEvent.details["run_request_id"].astext), PG_UUID)
+    since = case(
+        (
+            exists().where(BackgroundJob.id == request_id),
+            select(BackgroundJob.started_at)
+            .where(BackgroundJob.id == request_id)
+            .scalar_subquery(),
+        ),
+        else_=latest(AppTaskEvent.created_at),
     )
     run = (
         select(AgentRun.status)
         .where(
             AgentRun.conversation_id == AppTask.conversation_id,
-            AgentRun.created_at >= submitted_at,
+            AgentRun.created_at >= since,
             # A delegate is recorded in its parent's conversation, later than the
             # parent, and a follow-up is not the task's answer (Codex on #3991).
             AgentRun.parent_run_id.is_(None),
