@@ -27,12 +27,14 @@ from app.core.exceptions import AppException, BadRequestError
 from app.services.rag.config import RAGSettings
 from app.services.rag.documents import DocumentProcessor
 from app.services.rag.image_describer import (
+    ALT_TEXT_LIMIT,
     BaseImageDescriber,
     DeferredDescriber,
     DescriptionDeferred,
     ImageDescriptionFailed,
     ImageModelUnusable,
     PydanticAIImageDescriber,
+    hinted_prompt,
 )
 from app.services.rag.ingestion import IngestionService
 from app.services.rag.models import (
@@ -436,3 +438,37 @@ async def test_ocr_leaves_a_scan_to_the_index() -> None:
 
     with pytest.raises(DescriptionDeferred):
         await parser._ocr_page(page, DeferredDescriber())
+
+
+async def test_alt_text_reaches_the_model_as_data_after_the_prompt() -> None:
+    describer = PydanticAIImageDescriber(
+        MagicMock(model_name="gpt-4.1", system="openai"), prompt="Describe."
+    )
+    with patch("pydantic_ai.Agent") as agent_cls:
+        run = AsyncMock(return_value=MagicMock(output="A timetable.", usage=MagicMock()))
+        agent_cls.return_value.run = run
+        with patch("app.services.rag.image_describer.record_ambient_usage"):
+            said = await describer.describe_with_hint(b"png", "image/png", "Shuttle\n  times")
+
+    assert said == "A timetable."
+    asked = run.call_args.args[0][1]
+    assert asked.startswith("Describe.\n\n")
+    assert "<alt_text>Shuttle times</alt_text>" in asked
+
+
+def test_a_hint_is_one_line_cut_to_its_limit() -> None:
+    asked = hinted_prompt("Describe.", "word " * ALT_TEXT_LIMIT)
+    quoted = asked.split("<alt_text>")[1].split("</alt_text>")[0]
+
+    assert len(quoted) == ALT_TEXT_LIMIT
+    assert "\n" not in quoted
+
+
+async def test_a_describer_without_hints_describes_the_picture_alone() -> None:
+    class Plain(BaseImageDescriber):
+        async def describe(self, image_bytes: bytes, mime_type: str = "image/png") -> str:
+            return f"{len(image_bytes)} bytes of {mime_type}"
+
+    assert await Plain().describe_with_hint(b"png", "image/jpeg", "ignored") == (
+        "3 bytes of image/jpeg"
+    )

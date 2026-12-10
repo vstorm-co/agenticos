@@ -7,6 +7,7 @@ engine block, `find_tables` with its cells, and the page's raster pictures.
 
 import itertools
 from collections.abc import Callable
+from typing import Any
 
 import pymupdf
 import pytest
@@ -774,3 +775,63 @@ def test_overlapping_parts_join_but_text_in_none_of_them_stays_page_text() -> No
     assert groups == [parts[:2], [parts[2]]]
     assert joined.box == (100.0, 100.0, 450.0, 300.0)
     assert joined.labels == (0,)
+
+
+def test_pdf_frame_filled_as_a_ring_is_box_like_and_two_boxes_in_one_path_are_not() -> None:
+    doc = pymupdf.open()
+    page = doc.new_page(width=595, height=842)
+    ring = page.new_shape()
+    ring.draw_rect((50, 100, 545, 400), radius=0.02)
+    ring.draw_rect((51, 101, 544, 399), radius=0.02)
+    ring.finish(color=None, fill=(0.8, 0.8, 0.8), even_odd=True)
+    apart = page.new_shape()
+    apart.draw_rect((50, 500, 200, 600))
+    apart.draw_rect((300, 500, 450, 600))
+    apart.finish(color=None, fill=(0.8, 0.8, 0.8))
+    ring.commit()
+    apart.commit()
+
+    assert [p.boxlike for p in _figure_paths(page.get_drawings())] == [True, False]
+
+
+def _rounded(x0: float, y0: float, x1: float, y1: float, r: float) -> list[tuple[Any, ...]]:
+    """A rounded rectangle's outline as Chrome writes it: each corner in two curves."""
+
+    def point(x: float, y: float) -> pymupdf.Point:
+        return pymupdf.Point(x, y)
+
+    def corner(
+        a: tuple[float, float], mid: tuple[float, float], b: tuple[float, float]
+    ) -> list[Any]:
+        return [
+            ("c", point(*a), point(*a), point(*mid), point(*mid)),
+            ("c", point(*mid), point(*mid), point(*b), point(*b)),
+        ]
+
+    k = r * 0.3
+    return [
+        ("l", point(x0, y1 - r), point(x0, y0 + r)),
+        *corner((x0, y0 + r), (x0 + k, y0 + k), (x0 + r, y0)),
+        ("l", point(x0 + r, y0), point(x1 - r, y0)),
+        *corner((x1 - r, y0), (x1 - k, y0 + k), (x1, y0 + r)),
+        ("l", point(x1, y0 + r), point(x1, y1 - r)),
+        *corner((x1, y1 - r), (x1 - k, y1 - k), (x1 - r, y1)),
+        ("l", point(x1 - r, y1), point(x0 + r, y1)),
+        *corner((x0 + r, y1), (x0 + k, y1 - k), (x0, y1 - r)),
+    ]
+
+
+def test_pdf_corner_drawn_in_several_curves_is_one_arc() -> None:
+    def path(*items: tuple[Any, ...]) -> dict[str, Any]:
+        return {
+            "type": "f",
+            "fill": (0.9, 0.9, 0.9),
+            "color": None,
+            "rect": pymupdf.Rect(10, 10, 100, 40),
+            "items": list(items),
+        }
+
+    chip = path(*_rounded(10, 10, 100, 40, 2))
+    unknown = path(*_rounded(10, 10, 100, 40, 2), ("x", pymupdf.Point(50, 20)))
+
+    assert [p.boxlike for p in _figure_paths([chip, unknown])] == [True, False]

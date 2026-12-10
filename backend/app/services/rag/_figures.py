@@ -423,12 +423,19 @@ def ruling_tables(tables: Sequence[Table], paths: Sequence[Path]) -> list[int]:
     Only a cell holding no other cell counts: the cells of a table do not overlap, so
     a "cell" around other cells is a drawing's frame the engine read with its title
     block, and what lies in it is not one cell's content.
+
+    A straight line that starts on the table's frame or inside it and runs out of it
+    (a connector or an arrow from a floor plan's room) also makes it a drawing: no
+    rule of a table reaches past its frame.
     """
     ink = _ink(paths)
     curved = [p.box for p in paths if not p.boxlike]
+    rules = [p.box for p in paths if p.boxlike and min(_w(p.box), _h(p.box)) <= 2 * ink]
     accepted: list[int] = []
     for k, t in enumerate(tables):
         cells = [c for c in t.cells if not any(d != c and _inside(d, c, ink) for d in t.cells)]
+        if any(_leaves(b, t.box, ink) for b in rules):
+            continue
         if all(
             any(_inside(b, c, ink) for c in cells) or _spans(b, t.box, ink)
             for b in curved
@@ -436,6 +443,27 @@ def ruling_tables(tables: Sequence[Table], paths: Sequence[Path]) -> list[int]:
         ):
             accepted.append(k)
     return accepted
+
+
+_LEAVING = 10.0
+"""Points a line must run past a table's frame to be a connector rather than a rule's overshoot."""
+
+
+def _leaves(rule: Box, table: Box, d: float) -> bool:
+    """Whether a thin straight line starts on or inside `table` and runs out across its frame."""
+    if _h(rule) >= _w(rule):
+        middle = (rule[0] + rule[2]) / 2
+        if not table[0] + d < middle < table[2] - d:
+            return False
+        down = table[1] - d <= rule[1] <= table[3] + d and rule[3] > table[3] + _LEAVING
+        up = table[1] - d <= rule[3] <= table[3] + d and rule[1] < table[1] - _LEAVING
+        return down or up
+    middle = (rule[1] + rule[3]) / 2
+    if not table[1] + d < middle < table[3] - d:
+        return False
+    right = table[0] - d <= rule[0] <= table[2] + d and rule[2] > table[2] + _LEAVING
+    left = table[0] - d <= rule[2] <= table[2] + d and rule[0] < table[0] - _LEAVING
+    return right or left
 
 
 def _text_between(lines: _Grid, boxes: Sequence[Box], a: Box, b: Box) -> bool:

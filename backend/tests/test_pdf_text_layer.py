@@ -1,4 +1,4 @@
-"""PyMuPDF's text layer: Symbol fonts, outline headings, emphasis, bullets and footnotes.
+"""PyMuPDF's text layer: Symbol fonts, headings, emphasis, colour, bullets and footnotes.
 
 The renderer (`_text_layer`) is driven with hand-built `rawdict` lines, so each
 case names the geometry it depends on; the parser cases build their PDFs with
@@ -15,6 +15,8 @@ from markdown_it import MarkdownIt
 
 from app.services.rag import _text_layer
 from app.services.rag._blocks import BlockKind, read_blocks
+from app.services.rag._links import safe_url
+from app.services.rag._structure import Heading
 from app.services.rag._text_layer import (
     SYMBOL_ENCODING,
     SYMBOL_TABLE_SHA256,
@@ -25,9 +27,11 @@ from app.services.rag._text_layer import (
     RawLine,
     RawSpan,
     WebLink,
+    highlight_colour,
     render_blocks,
     symbol_char,
     symbol_text,
+    warning_colour,
 )
 from app.services.rag.documents import PyMuPDFParser
 
@@ -72,6 +76,11 @@ def block(*lines: RawLine) -> RawBlock:
         ),
         "lines": list(lines),
     }
+
+
+def line_box(raw: RawLine) -> tuple[float, float, float, float]:
+    x0, y0, x1, y1 = raw["bbox"]
+    return (x0, y0, x1, y1)
 
 
 def char_box(raw: RawLine, index: int) -> tuple[float, float, float, float]:
@@ -305,7 +314,132 @@ class TestBullets:
 
     def test_text_left_of_the_glyph_is_not_its_item(self) -> None:
         raw = block(line("•", x=75, top=100), line("x", x=60, top=100))
-        assert text(raw) == ["•\nx"]
+        # One baseline reads left to right, so the text comes first and no item follows it.
+        assert text(raw) == ["x\n•"]
+
+
+class TestNestedLists:
+    def test_a_deeper_glyph_is_a_nested_item_and_a_shallower_one_returns(self) -> None:
+        raw = block(
+            line("•", x=75, top=100),
+            line("Clothing", x=90, top=100),
+            line(span("o", font="CourierNewPSMT"), x=95, top=112),
+            line("Rain jacket", x=110, top=112),
+            line("\uf0a7", x=115, top=124),
+            line("Copy of the booking", x=130, top=124),
+            line("•", x=75, top=136),
+            line("Water bottle", x=90, top=136),
+        )
+        raw["lines"][4]["spans"][0]["font"] = "Wingdings"
+        assert markdown(raw) == [
+            "- Clothing\n  - Rain jacket\n    - Copy of the booking\n- Water bottle"
+        ]
+        assert text(raw) == [
+            "• Clothing\n  • Rain jacket\n    • Copy of the booking\n• Water bottle"
+        ]
+
+    def test_lists_in_separate_blocks_keep_their_levels(self) -> None:
+        first = block(line("•", x=75, top=100), line("Clothing", x=90, top=100))
+        second = block(
+            line(span("o", font="Courier"), x=95, top=112), line("Rain jacket", x=110, top=112)
+        )
+        assert markdown(first, second) == ["- Clothing", "  - Rain jacket"]
+
+    def test_text_between_lists_starts_the_levels_again(self) -> None:
+        first = block(line("•", x=95, top=100), line("Indented", x=110, top=100))
+        prose = block(line("Some text.", x=72, top=112))
+        second = block(line("•", x=115, top=124), line("Deeper", x=130, top=124))
+        assert markdown(first, prose, second) == ["- Indented", "Some text.", "- Deeper"]
+
+    def test_an_o_in_a_text_font_or_a_dingbat_in_a_text_font_is_text(self) -> None:
+        assert text(block(*bullet("o", "Rain jacket", 100))) == ["o\nRain jacket"]
+        assert text(block(*bullet("\uf0a7", "Copy", 100))) == ["\uf0a7\nCopy"]
+
+
+def _coloured(item: str, rgb: int) -> RawSpan:
+    found = span(item)
+    found["color"] = rgb
+    return found
+
+
+class TestColour:
+    @pytest.mark.parametrize(
+        ("rgb", "warns"),
+        [
+            *((rgb, True) for rgb in (0xFF0000, 0xC00000, 0xED7D31, 0xFF4500)),
+            *((rgb, False) for rgb in (0x2F5496, 0x000000, 0x7F7F7F, 0xFFD7D7, 0x00B050, 0x3C0000)),
+        ],
+    )
+    def test_strong_red_and_orange_warn_and_other_colours_do_not(
+        self, rgb: int, warns: bool
+    ) -> None:
+        assert warning_colour(rgb) is warns
+
+    @pytest.mark.parametrize(
+        ("rgb", "lit"),
+        [
+            (0xFFFF00, True),
+            (0x00FF00, True),
+            (0xFFF200, True),
+            (0xF2F2F2, False),
+            (0x404000, False),
+        ],
+    )
+    def test_a_highlighter_is_light_and_coloured(self, rgb: int, lit: bool) -> None:
+        assert highlight_colour(rgb) is lit
+
+    def test_warning_text_is_bold_and_signed_once(self) -> None:
+        raw = block(
+            line("Whisk it. ", _coloured("Do not leave", 0xFF0000), x=72, top=100),
+            line(_coloured("the pan.", 0xFF0000), " Done.", x=72, top=112),
+        )
+        assert markdown(raw) == ["Whisk it. **⚠ Do not leave\nthe pan.** Done."]
+        assert text(raw) == ["Whisk it. Do not leave\nthe pan. Done."]
+
+    def test_a_coloured_space_alone_is_not_a_warning(self) -> None:
+        assert markdown(block(line("a", _coloured(" ", 0xFF0000), "b"))) == ["a b"]
+
+    def test_a_fill_behind_text_is_a_highlight(self) -> None:
+        raw = line("Store it for one day.")
+        marks = PageMarks(highlights=[area(raw, 13, 20)])
+        assert markdown(block(raw), marks=marks) == ["Store it for ==one day==."]
+
+
+class TestTaggedHeadings:
+    def test_the_trees_headings_replace_the_outline(self) -> None:
+        title = line("Recipe", top=88)
+        wrapped = [line("Method for", top=112), line("the dressing", top=124)]
+        raw = block(title, line("Serves four.", top=100), *wrapped)
+        marks = PageMarks(
+            outline=[OutlineEntry(1, "Serves four.", None)],
+            headings=[
+                Heading(1, (line_box(title),)),
+                Heading(9, tuple(line_box(ln) for ln in wrapped)),
+            ],
+        )
+        assert markdown(raw, marks=marks) == [
+            "# Recipe\n\nServes four.\n\n###### Method for the dressing"
+        ]
+
+    def test_two_headings_in_one_block_stay_two(self) -> None:
+        first, second = line("One", top=100), line("Two", top=124)
+        marks = PageMarks(
+            headings=[Heading(2, (line_box(first),)), Heading(2, (line_box(second),))]
+        )
+        assert markdown(block(first, second), marks=marks) == ["## One\n\n## Two"]
+
+    def test_an_empty_tree_turns_the_outline_off(self) -> None:
+        raw = line("Serves four.")
+        marks = PageMarks(outline=[OutlineEntry(1, "Serves four.", None)], headings=[])
+        assert markdown(block(raw), marks=marks) == ["Serves four."]
+
+
+class TestReadingOrder:
+    def test_lines_on_one_baseline_read_left_to_right(self) -> None:
+        assert text(block(line("right", x=200), line("left", x=72))) == ["left\nright"]
+
+    def test_an_object_placeholder_is_dropped(self) -> None:
+        assert text(block(line("see\ufffc the map"))) == ["see the map"]
 
 
 def footnote_page(
@@ -529,7 +663,7 @@ class TestWebLinks:
         ],
     )
     def test_only_web_and_mail_addresses_are_written(self, uri: str, written: str | None) -> None:
-        assert _text_layer.safe_url(uri) == written
+        assert safe_url(uri) == written
 
 
 def _save(tmp_path: Path, build: Callable[[pymupdf.Document], None]) -> Path:

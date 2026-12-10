@@ -1,4 +1,4 @@
-"""Web links in LiteParse's markdown, placed from the page's link annotations.
+"""Web links, warnings and highlights in LiteParse's markdown, from the page's own records.
 
 The PDFs are made here; PyMuPDF only authors them, LiteParse reads them.
 """
@@ -13,10 +13,12 @@ from liteparse.types import (
     LayoutBlock,
     ParsedPage,
     TextItem,
+    VectorGraphics,
+    VectorShape,
     WordBox,
 )
 
-from app.services.rag._liteparse_links import markdown_with_links
+from app.services.rag._liteparse_marks import markdown_with_marks
 from app.services.rag.documents import LiteParseParser
 
 pytestmark = pytest.mark.anyio
@@ -85,7 +87,11 @@ def test_liteparse_links_are_off_and_annotations_on_for_markdown_alone() -> None
 
     assert markdown._options["extract_links"] is False
     assert markdown._options["extract_annotations"] is True
+    assert markdown._options["extract_vector_graphics"] is True
+    assert markdown._options["extract_structure_tree"] is True
+    assert markdown._options["extract_text_metadata"] is True
     assert "extract_annotations" not in text._options
+    assert "extract_structure_tree" not in text._options
 
 
 def _item(words: list[tuple[str, float]], y: float, *, rotation: float = 0.0) -> TextItem:
@@ -136,7 +142,7 @@ def _paragraph(text: str, kind: str = "paragraph") -> LayoutBlock:
 def test_inline_tags_around_the_words_stay_outside_the_label() -> None:
     page = _page("see the <u>map</u>", [_paragraph("see the <u>map</u>")], _LINE, [_MAP])
 
-    assert markdown_with_links(page.markdown or "", page) == (
+    assert markdown_with_marks(page.markdown or "", page) == (
         "see the <u>[map](https://museum.example/map)</u>"
     )
 
@@ -145,21 +151,21 @@ def test_a_block_whose_words_its_text_does_not_hold_is_left_as_is() -> None:
     for text in ("see the \\*map", "see the map today"):
         page = _page(text, [_paragraph(text)], _LINE, [_MAP])
 
-        assert markdown_with_links(text, page) == text
+        assert markdown_with_marks(text, page) == text
 
 
 def test_a_rotated_line_is_left_as_is() -> None:
     items = [_item([("see", 0), ("the", 40), ("map", 80)], 10, rotation=90.0)]
     page = _page("see the map", [_paragraph("see the map")], items, [_MAP])
 
-    assert markdown_with_links("see the map", page) == "see the map"
+    assert markdown_with_marks("see the map", page) == "see the map"
 
 
 def test_an_unbalanced_bracket_keeps_the_words_unlinked() -> None:
     items = [_item([("see", 0), ("the", 40), ("map]", 80)], 10)]
     page = _page("see the map]", [_paragraph("see the map]")], items, [_MAP])
 
-    assert markdown_with_links("see the map]", page) == "see the map]"
+    assert markdown_with_marks("see the map]", page) == "see the map]"
 
 
 def test_only_web_addresses_are_written() -> None:
@@ -167,7 +173,7 @@ def test_only_web_addresses_are_written() -> None:
     note = DocumentAnnotation(subtype="text", rect=_MAP.rect, uri=None)
     page = _page("see the map", [_paragraph("see the map")], _LINE, [script, note])
 
-    assert markdown_with_links("see the map", page) == "see the map"
+    assert markdown_with_marks("see the map", page) == "see the map"
 
 
 def test_tables_code_and_unfound_blocks_are_skipped() -> None:
@@ -179,7 +185,7 @@ def test_tables_code_and_unfound_blocks_are_skipped() -> None:
     ]
     page = _page("see the map", blocks, _LINE, [_MAP])
 
-    assert markdown_with_links("see the map", page) == "see the [map](https://museum.example/map)"
+    assert markdown_with_marks("see the map", page) == "see the [map](https://museum.example/map)"
 
 
 def test_a_block_is_found_where_a_line_starts_not_inside_an_earlier_table_or_word() -> None:
@@ -190,7 +196,7 @@ def test_a_block_is_found_where_a_line_starts_not_inside_an_earlier_table_or_wor
     ]
     page = _page(markdown, blocks, _LINE, [_MAP])
 
-    assert markdown_with_links(markdown, page) == (
+    assert markdown_with_marks(markdown, page) == (
         "| 1 | see the map |\n\nroadsee the map\n\n- see the [map](https://museum.example/map)"
     )
 
@@ -199,7 +205,7 @@ def test_a_block_with_no_linked_word_is_unchanged() -> None:
     elsewhere = _link((300, 300, 10, 10), "https://museum.example/map")
     page = _page("see the map", [_paragraph("see the map")], _LINE, [elsewhere])
 
-    assert markdown_with_links("see the map", page) == "see the map"
+    assert markdown_with_marks("see the map", page) == "see the map"
 
 
 def test_two_blocks_with_the_same_text_are_each_rewritten_in_place() -> None:
@@ -211,7 +217,7 @@ def test_two_blocks_with_the_same_text_are_each_rewritten_in_place() -> None:
     other = _link((78, 195, 30, 20), "https://museum.example/other")
     page = _page("see the map\n\nsee the map", blocks, items, [_MAP, other])
 
-    assert markdown_with_links(page.markdown or "", page) == (
+    assert markdown_with_marks(page.markdown or "", page) == (
         "see the [map](https://museum.example/map)\n\nsee the [map](https://museum.example/other)"
     )
 
@@ -231,7 +237,7 @@ def test_punctuation_past_the_links_box_ends_the_sentence_not_the_link() -> None
         [_MAIL],
     )
 
-    assert markdown_with_links("write to info@ex.org.", page) == (
+    assert markdown_with_marks("write to info@ex.org.", page) == (
         "write to [info@ex.org](mailto:info@museum.example)."
     )
 
@@ -245,7 +251,7 @@ def test_punctuation_inside_the_links_box_stays_in_the_link() -> None:
         [wide],
     )
 
-    assert markdown_with_links("write to info@ex.org.", page) == (
+    assert markdown_with_marks("write to info@ex.org.", page) == (
         "write to [info@ex.org.](mailto:info@museum.example)"
     )
 
@@ -258,4 +264,92 @@ def test_a_closing_parenthesis_leaves_the_link_only_when_it_has_no_opening_one()
         text = f"write to {last}"
         page = _page(text, [_paragraph(text)], _sentence(last), [_MAIL])
 
-        assert markdown_with_links(text, page) == expected
+        assert markdown_with_marks(text, page) == expected
+
+
+def _coloured(item: TextItem, colour: str | None) -> TextItem:
+    item.fill_color = colour
+    return item
+
+
+def _fill(
+    box: tuple[float, float, float, float], colour: str | None, *, fill: bool = True
+) -> VectorShape:
+    """A shape at `(x, y, width, height)`, LiteParse's box."""
+    return VectorShape(
+        bbox=box, stroke=False, stroke_color=None, fill=fill, fill_color=colour, has_curve=False
+    )
+
+
+def _drawn(page: ParsedPage, *shapes: VectorShape) -> ParsedPage:
+    page.vector_graphics = VectorGraphics(shapes=list(shapes), lines=[])
+    return page
+
+
+_WHISK = "Whisk it do not leave"
+
+
+def _whisk(colours: tuple[str | None, str | None]) -> list[TextItem]:
+    first = _item([("Whisk", 0), ("it", 50)], 10)
+    second = _item([("do", 80), ("not", 105), ("leave", 140)], 10)
+    return [_coloured(first, colours[0]), _coloured(second, colours[1])]
+
+
+def _two_items(text: str) -> LayoutBlock:
+    return LayoutBlock(kind="paragraph", text=text, text_item_indices=[0, 1])
+
+
+def test_an_item_in_a_warning_colour_is_bold_and_signed() -> None:
+    page = _page(_WHISK, [_two_items(_WHISK)], _whisk(("ff000000", "ffff0000")), [])
+
+    assert markdown_with_marks(_WHISK, page) == "Whisk it **⚠ do not leave**"
+
+
+def test_a_bold_block_keeps_its_own_emphasis_and_gains_the_sign() -> None:
+    page = _page(f"**{_WHISK}**", [_two_items(_WHISK)], _whisk(("ffd00000", "ffd00000")), [])
+
+    assert markdown_with_marks(f"**{_WHISK}**", page) == f"**⚠ {_WHISK}**"
+
+
+@pytest.mark.parametrize("colour", ["ff2f5496", None, "red", "ffzzzzzz"])
+def test_other_colours_and_unreadable_ones_are_text(colour: str | None) -> None:
+    page = _page(_WHISK, [_two_items(_WHISK)], _whisk((colour, colour)), [])
+
+    assert markdown_with_marks(_WHISK, page) == _WHISK
+
+
+def test_words_on_a_highlighters_fill_are_highlighted() -> None:
+    page = _drawn(
+        _page(_WHISK, [_two_items(_WHISK)], _whisk((None, None)), []),
+        _fill((78, 8, 52, 14), "ffffff00"),
+    )
+
+    assert markdown_with_marks(_WHISK, page) == "Whisk it ==do not== leave"
+
+
+@pytest.mark.parametrize(
+    "shape",
+    [
+        _fill((78, 8, 52, 14), "fff2f2f2"),
+        _fill((78, 8, 52, 14), "ffffff00", fill=False),
+        _fill((78, 0, 52, 40), "ffffff00"),
+        _fill((78, 8, 52, 14), None),
+    ],
+    ids=["grey", "stroke-only", "taller-than-two-lines", "no-colour"],
+)
+def test_a_fill_that_is_no_highlight_marks_nothing(shape: VectorShape) -> None:
+    page = _drawn(_page(_WHISK, [_two_items(_WHISK)], _whisk((None, None)), []), shape)
+
+    assert markdown_with_marks(_WHISK, page) == _WHISK
+
+
+def test_a_highlighted_warning_link_carries_all_three() -> None:
+    link = _link((78, 5, 30, 20), "https://example.org/pan")
+    page = _drawn(
+        _page(_WHISK, [_two_items(_WHISK)], _whisk((None, "ffff0000")), [link]),
+        _fill((78, 8, 20, 14), "ffffff00"),
+    )
+
+    assert markdown_with_marks(_WHISK, page) == (
+        "Whisk it ==**⚠ [do](https://example.org/pan)**== **not leave**"
+    )

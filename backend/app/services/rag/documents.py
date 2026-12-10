@@ -2,6 +2,7 @@ import asyncio
 import bisect
 import copy
 import hashlib
+import itertools
 import logging
 import re
 import tempfile
@@ -18,8 +19,9 @@ from app.core.office_convert import (
     soffice_command,
 )
 from app.services.office_archive import safe_unzip
-from app.services.rag import _figures, _picture_regions, _text_layer
+from app.services.rag import _figures, _picture_regions, _structure, _text_layer
 from app.services.rag._blocks import PageDialect, escape_block_markup, strip_control_characters
+from app.services.rag._links import markdown_with_safe_links, safe_url
 from app.services.rag._liteparse_figures import (
     Region,
     crop,
@@ -28,9 +30,15 @@ from app.services.rag._liteparse_figures import (
     render_zoom,
     text_layout,
 )
-from app.services.rag._liteparse_links import markdown_with_links
+from app.services.rag._liteparse_marks import markdown_with_marks
 from app.services.rag._liteparse_pictures import markdown_with_tokens, text_with_tokens
 from app.services.rag._liteparse_tables import markdown_with_cell_breaks
+from app.services.rag._liteparse_tags import (
+    figure_alts,
+    has_headings,
+    markdown_with_headings,
+    page_headings,
+)
 from app.services.rag._pictures import (
     DESCRIPTION_LIMIT,
     PICTURE_LABELS,
@@ -210,8 +218,36 @@ def _markdown_table(table: Any) -> str:
     return "\n".join(lines)
 
 
+def _linked_text(paragraph: Any) -> str:
+    """A paragraph's text with each hyperlink to a web address as `[text](url)`.
+
+    A link to a bookmark in the document, or to an address `safe_url` refuses,
+    keeps its text alone; so does one whose text would close the label early.
+    """
+    from docx.text.hyperlink import Hyperlink
+
+    parts: list[str] = []
+    for inner in paragraph.iter_inner_content():
+        text = inner.text
+        if isinstance(inner, Hyperlink) and text.strip():
+            url = safe_url(inner.url) if inner.address else None
+            if url is not None and text.count("[") == text.count("]"):
+                lead, core, trail = _around(text)
+                parts.append(f"{lead}[{core}]({url}){trail}")
+                continue
+        parts.append(text)
+    return "".join(parts)
+
+
+def _around(text: str) -> tuple[str, str, str]:
+    """`text` split into its leading spaces, its words and its trailing spaces."""
+    core = text.strip()
+    start = text.index(core)
+    return text[:start], core, text[start + len(core) :]
+
+
 def _markdown_heading(paragraph: Any) -> str:
-    """A paragraph's text, as a markdown heading when its style is one."""
+    """A paragraph's text, as a markdown heading when its style is one; links kept in a body."""
     text = paragraph.text.strip()
     if not text:
         return ""
@@ -222,7 +258,7 @@ def _markdown_heading(paragraph: Any) -> str:
         level = style.removeprefix("Heading ")
         if level.isdigit():
             return f"{'#' * min(int(level), 6)} {text}"
-    return text
+    return _linked_text(paragraph).strip()
 
 
 class DocxDocumentParser(BaseDocumentParser):
@@ -233,7 +269,8 @@ class DocxDocumentParser(BaseDocumentParser):
     (`find_tables` finds nothing), and only the commercial PyMuPDF Pro reads
     Office layout faithfully. So a `.docx` under PyMuPDF comes here instead, and
     the body is read in document order: headings as markdown headings, tables
-    as markdown tables, every other paragraph as text. One page: Word has no
+    as markdown tables, every other paragraph as text with its web links as
+    markdown links. One page: Word has no
     pages until something lays it out, and citations treat `.docx` as unpaged.
     """
 
@@ -555,6 +592,10 @@ async def _describe(describer: BaseImageDescriber, image: DocumentImage) -> str 
         if attempt:
             await asyncio.sleep(DESCRIBE_BACKOFF_SECONDS[attempt - 1])
         try:
+            if image.alt_text:
+                return await describer.describe_with_hint(
+                    image.image_bytes, image.mime_type, image.alt_text
+                )
             return await describer.describe(image.image_bytes, image.mime_type)
         except ImageDescriptionFailed as exc:
             if (exc.details or {}).get("kind") != "temporary":
@@ -789,7 +830,9 @@ def _figure_path(drawing: _Drawing) -> _figures.Path | None:
     A fill in the page colour without a stroke, or a path with neither, paints
     nothing a reader sees. A path is box-like when it is its own box: rectangles and
     segments along its edges, and the arcs rounding its corners (`_corner_arc`);
-    nothing else curved or diagonal.
+    nothing else curved or diagonal. A path of several outlines, each inside the one
+    before, is a frame (Chrome fills a CSS border as the outline of its outer edge
+    and of its inner edge) and box-like when every outline is box-like in its own box.
     """
     stroked = drawing.get("color") is not None and "s" in drawing["type"]
     fill = drawing.get("fill")
@@ -798,11 +841,84 @@ def _figure_path(drawing: _Drawing) -> _figures.Path | None:
     width = float(drawing.get("width") or 0.0) if stroked else 0.0
     rect = drawing["rect"]
     reach = max(width, 1.0) / 2
-    boxlike = True
-    for item in drawing["items"]:
+    outlines = _outlines(drawing["items"], reach)
+    boxes = [_items_box(items) for items in outlines]
+    boxlike = all(
+        _boxlike(items, box, reach) for items, box in zip(outlines, boxes, strict=True)
+    ) and all(
+        inner[0] >= outer[0] - reach
+        and inner[1] >= outer[1] - reach
+        and inner[2] <= outer[2] + reach
+        and inner[3] <= outer[3] + reach
+        for outer, inner in itertools.pairwise(boxes)
+    )
+    return _figures.Path(_box(rect), width, boxlike)
+
+
+class _Edges(NamedTuple):
+    x0: float
+    y0: float
+    x1: float
+    y1: float
+
+    @property
+    def width(self) -> float:
+        return self.x1 - self.x0
+
+    @property
+    def height(self) -> float:
+        return self.y1 - self.y0
+
+
+def _arcs_joined(items: Sequence[Any]) -> list[Any]:
+    joined: list[Any] = []
+    for item in items:
+        if item[0] == "c" and joined and joined[-1][0] == "c":
+            joined[-1] = ("c", joined[-1][1], None, None, item[4])
+        else:
+            joined.append(item)
+    return joined
+
+
+def _outlines(items: Sequence[Any], reach: float) -> list[list[Any]]:
+    """A path's items split into its outlines: runs where each item starts at the last's end."""
+    outlines: list[list[Any]] = []
+    end: Any = None
+    for item in items:
+        start = item[1] if item[0] in ("l", "c") else None
+        if not outlines or start is None or end is None or abs(start - end) > reach:
+            outlines.append([])
+        outlines[-1].append(item)
+        end = item[-1] if item[0] in ("l", "c") else None
+    return outlines
+
+
+def _items_box(items: Sequence[Any]) -> _Box:
+    """The box of an outline's own geometry: its corners and control points."""
+    xs: list[float] = []
+    ys: list[float] = []
+    for item in items:
+        if item[0] in ("re", "qu"):
+            r = item[1].rect if item[0] == "qu" else item[1]
+            xs += [r.x0, r.x1]
+            ys += [r.y0, r.y1]
+        else:
+            xs += [point.x for point in item[1:]]
+            ys += [point.y for point in item[1:]]
+    return (min(xs), min(ys), max(xs), max(ys))
+
+
+def _boxlike(items: Sequence[Any], box: _Box, reach: float) -> bool:
+    """Whether an outline's items all lie along the edges of `box`, its own box.
+
+    Consecutive curves are one arc from the first one's start to the last one's end:
+    Chrome draws a rounded corner as several short curves.
+    """
+    rect = _Edges(*box)
+    for item in _arcs_joined(items):
         if item[0] == "re":
             q = item[1]
-            boxlike = (
+            fits = (
                 max(
                     abs(q.x0 - rect.x0),
                     abs(q.y0 - rect.y0),
@@ -812,20 +928,20 @@ def _figure_path(drawing: _Drawing) -> _figures.Path | None:
                 <= reach
             )
         elif item[0] == "qu":
-            boxlike = bool(item[1].is_rectangular)
+            fits = bool(item[1].is_rectangular)
         elif item[0] == "c":
-            boxlike = _corner_arc(item[1], item[4], rect, reach)
+            fits = _corner_arc(item[1], item[4], rect, reach)
         elif item[0] == "l":
             a, b = item[1], item[2]
             vertical, horizontal = abs(a.x - b.x) <= reach, abs(a.y - b.y) <= reach
-            boxlike = (
-                vertical and (abs(a.x - rect.x0) <= reach or abs(a.x - rect.x1) <= reach)
-            ) or (horizontal and (abs(a.y - rect.y0) <= reach or abs(a.y - rect.y1) <= reach))
+            fits = (vertical and (abs(a.x - rect.x0) <= reach or abs(a.x - rect.x1) <= reach)) or (
+                horizontal and (abs(a.y - rect.y0) <= reach or abs(a.y - rect.y1) <= reach)
+            )
         else:
-            boxlike = False
-        if not boxlike:
-            break
-    return _figures.Path(_box(rect), width, boxlike)
+            fits = False
+        if not fits:
+            return False
+    return True
 
 
 def _figure_paths(drawings: Sequence[_Drawing]) -> list[_figures.Path]:
@@ -914,12 +1030,62 @@ def _union_box(boxes: Sequence[_Box]) -> _Box:
     )
 
 
-def _page_marks(page: PDFPage, toc: Sequence[list[Any]]) -> _text_layer.PageMarks:
-    """What `page` records about its text: outline entries, links, web links and highlights.
+_HIGHLIGHT_REACH = 2.2
+"""How many times its line's height a highlighter's fill may be."""
+
+
+def _highlight_fills(
+    drawings: Sequence[_Drawing], lines: Sequence[_figures.Line], tables: Sequence[_Box]
+) -> list[_Box]:
+    """The filled rectangles the page draws behind a line of its text to highlight it.
+
+    A fill is a highlight when it is a highlighter's colour (`highlight_colour`),
+    lies behind a text line whose middle it covers, and is at most
+    `_HIGHLIGHT_REACH` times that line's height (Pages paints the line's leading
+    too): a shaded box behind a paragraph, a code block or a banner is taller, and
+    a table's shaded cells are left to the table (`tables`, their boxes).
+    """
+    found: list[_Box] = []
+    for drawing in drawings:
+        fill = drawing.get("fill")
+        if not fill or len(fill) < 3:
+            continue
+        red, green, blue = (round(min(max(c, 0.0), 1.0) * 255) for c in fill[:3])
+        if not _text_layer.highlight_colour(red << 16 | green << 8 | blue):
+            continue
+        if (drawing.get("fill_opacity") or 1.0) < 0.2:
+            continue
+        box = _box(tuple(drawing["rect"]))
+        height = box[3] - box[1]
+        if height <= 0 or any(_holds_centre(table, box) for table in tables):
+            continue
+        for line in lines:
+            middle = (line.box[1] + line.box[3]) / 2
+            if (
+                line.text.strip()
+                and box[1] <= middle <= box[3]
+                and box[0] < line.box[2]
+                and line.box[0] < box[2]
+                and line.size / 2 <= height <= line.size * _HIGHLIGHT_REACH
+            ):
+                found.append(box)
+                break
+    return found
+
+
+def _page_marks(
+    page: PDFPage,
+    toc: Sequence[list[Any]],
+    structure: _structure.PageTags | None = None,
+    fills: Sequence[_Box] = (),
+) -> _text_layer.PageMarks:
+    """What `page` records about its text: outline, links, web links, highlights, headings.
 
     `toc` is the document's `get_toc(simple=False)`. Outline and link points and
     boxes come in the page's displayed coordinates and are derotated into those of
-    its raw text; a highlight's quads already are in them.
+    its raw text; a highlight's quads already are in them, and so are `fills`, the
+    filled rectangles drawn behind lines (`_highlight_fills`), and the headings of
+    `structure`, the page's tags when the PDF is tagged.
     """
     import pymupdf
 
@@ -969,7 +1135,60 @@ def _page_marks(page: PDFPage, toc: Sequence[list[Any]]) -> _text_layer.PageMark
                     max(y for _, y in quad),
                 )
             )
-    return _text_layer.PageMarks(outline, links, highlights, web_links)
+    return _text_layer.PageMarks(
+        outline,
+        links,
+        [*highlights, *fills],
+        web_links,
+        None if structure is None else structure.headings,
+    )
+
+
+def _with_alt_text(images: Sequence[DocumentImage], structure: _structure.PageTags) -> None:
+    """Give each picture the alternative text of the tagged figure it sits in."""
+    for image in images:
+        if image.bbox is None:
+            continue
+        figure = next(
+            (
+                figure
+                for figure in structure.figures
+                if figure.alt and _holds_centre(_grown(figure.box, 2.0), image.bbox)
+            ),
+            None,
+        )
+        if figure is not None:
+            image.alt_text = figure.alt
+
+
+def _with_links(images: Sequence[DocumentImage], links: Sequence[_text_layer.WebLink]) -> None:
+    """Give each picture the web link drawn over it (`picture_link`)."""
+    areas = [(link.source, link.uri) for link in links]
+    for image in images:
+        if image.bbox is not None:
+            image.link = picture_link(image.bbox, areas)
+
+
+def picture_link(picture: _Box, links: Sequence[tuple[_Box, str]]) -> str | None:
+    """The safe address of the first link at least half of whose area lies on `picture`.
+
+    Half the link's area, not the picture's centre: a picture shown through a
+    smaller window (a web page's clipped chart) reports its whole box, and the link
+    covers only what is shown.
+    """
+    for box, uri in links:
+        area = (box[2] - box[0]) * (box[3] - box[1])
+        width = min(box[2], picture[2]) - max(box[0], picture[0])
+        height = min(box[3], picture[3]) - max(box[1], picture[1])
+        if area > 0 and width > 0 and height > 0 and width * height >= area / 2:
+            url = safe_url(uri)
+            if url is not None:
+                return url
+    return None
+
+
+def _grown(box: _Box, by: float) -> _Box:
+    return (box[0] - by, box[1] - by, box[2] + by, box[3] + by)
 
 
 class _Rendered(NamedTuple):
@@ -1598,6 +1817,7 @@ class PyMuPDFParser(BaseDocumentParser):
         with pymupdf.open(filepath) as doc:
             meta = doc.metadata or {}
             toc = doc.get_toc(simple=False)
+            tags = _structure.document_tags(doc)
 
             all_lines = self._page_lines(doc)
 
@@ -1622,10 +1842,26 @@ class PyMuPDFParser(BaseDocumentParser):
                 if tables is None and self.output_format != "text":
                     tables = self._detect_tables(page, drawings)
                 images = [image for _, image in found.numbered]
+                structure = (
+                    None
+                    if tags is None
+                    else _structure.page_tags(page, tags, _text_flags(pymupdf.TEXTFLAGS_BLOCKS))
+                )
+                if structure is not None:
+                    _with_alt_text(images, structure)
+                fills = (
+                    _highlight_fills(
+                        drawings, page_lines.lines, [_box(table.bbox) for table, _ in tables or []]
+                    )
+                    if self.output_format != "text"
+                    else []
+                )
+                marks = _page_marks(page, toc, structure, fills)
+                _with_links(images, marks.web_links)
                 tokens = {number: picture_token(image.image_id) for number, image in found.numbered}
                 page_lines = _PageLines(page_lines.lines, page_lines.dropped | found.labels)
                 text, measured = self._extract_text(
-                    page, page_lines, tokens, found.regions, tables, _page_marks(page, toc)
+                    page, page_lines, tokens, found.regions, tables, marks
                 )
 
                 bare = without_tokens(measured).strip()
@@ -1816,13 +2052,20 @@ class LiteParseParser(BaseDocumentParser):
             self._options["extract_images"] = True
             self._options["extract_blocks"] = True
             self._options["extract_vector_graphics"] = True
+        if output_format == "markdown" or pictures:
+            # A tagged PDF's tree: its headings, and its figures' alternative text; the
+            # text items' metadata says which element each item was drawn for.
+            self._options["extract_structure_tree"] = True
+            self._options["extract_text_metadata"] = True
         if output_format == "markdown":
             # The layout blocks say where each table cell sits, so its lines get `<br>`.
             self._options["extract_blocks"] = True
-            # LiteParse's own links drop some and misplace others; `_liteparse_links`
-            # writes them from the page's link annotations instead.
+            # LiteParse's own links drop some and misplace others; `_liteparse_marks`
+            # writes them from the page's link annotations instead, and writes the
+            # warnings (text colour) and highlights (filled shapes) LiteParse drops.
             self._options["extract_links"] = False
             self._options["extract_annotations"] = True
+            self._options["extract_vector_graphics"] = True
 
     @classmethod
     def libreoffice_available(cls) -> bool:
@@ -1984,6 +2227,7 @@ class LiteParseParser(BaseDocumentParser):
         )
         read = [liteparse_page(page) for page in result.pages]
         dropped = running_items(read) if self.remove_headers_footers else [set() for _ in read]
+        tagged = has_headings(result.pages)
         pages: list[DocumentPage] = []
         for page, text, drop in zip(result.pages, read, dropped, strict=True):
             on_page = found.get(page.page_num, [])
@@ -1991,6 +2235,7 @@ class LiteParseParser(BaseDocumentParser):
             grouped = {member: image for region, image in drawn for member in region.members}
             kept = [extracted for k, extracted in enumerate(on_page) if k not in grouped]
             images = [_liteparse_image(extracted) for extracted in kept]
+            _describe_by_tags(page, on_page, kept, images)
             tokens = {
                 extracted.id: picture_token(image.image_id)
                 for extracted, image in zip(kept, images, strict=True)
@@ -2010,10 +2255,11 @@ class LiteParseParser(BaseDocumentParser):
                 # a reference is a file name that means nothing to a reader. A grouped
                 # picture's reference has no token, so only its alt text stays.
                 shown = markdown_with_regions(page, placed, labels) if drawn else page
+                kept_text = markdown_without(shown, drop)
+                if tagged:
+                    kept_text = markdown_with_headings(kept_text, page_headings(page))
                 content, unmatched = markdown_with_tokens(
-                    markdown_with_links(
-                        markdown_with_cell_breaks(markdown_without(shown, drop), shown), shown
-                    ),
+                    markdown_with_marks(markdown_with_cell_breaks(kept_text, shown), shown),
                     on_page,
                     tokens,
                 )
@@ -2124,6 +2370,32 @@ class LiteParseParser(BaseDocumentParser):
         from liteparse import LiteParse
 
         return LiteParse(ocr_enabled=False, dpi=dpi, quiet=True)
+
+
+def _describe_by_tags(
+    page: Any, on_page: Sequence[Any], kept: Sequence[Any], images: Sequence[DocumentImage]
+) -> None:
+    """Give the page's pictures the alt text its tagged figures carry and the links over them.
+
+    The tree's figures are matched to the page's pictures in reading order, only when
+    there are as many of each (`figure_alts`); links as `picture_link` says.
+    """
+    alts = figure_alts(page)
+    ordered = sorted(range(len(on_page)), key=lambda k: (on_page[k].bbox.y, on_page[k].bbox.x))
+    alt_of = (
+        {id(on_page[k]): alt for k, alt in zip(ordered, alts, strict=True)}
+        if len(alts) == len(on_page)
+        else {}
+    )
+    links = [
+        ((rect.x, rect.y, rect.x + rect.width, rect.y + rect.height), annotation.uri)
+        for annotation in page.annotations or []
+        if annotation.subtype == "link" and (rect := annotation.rect) is not None and annotation.uri
+    ]
+    for extracted, image in zip(kept, images, strict=True):
+        image.alt_text = alt_of.get(id(extracted))
+        box = extracted.bbox
+        image.link = picture_link((box.x, box.y, box.x + box.width, box.y + box.height), links)
 
 
 def _liteparse_image(extracted: Any) -> DocumentImage:
@@ -2341,14 +2613,18 @@ class DocumentProcessor:
     def _mark_pictures(self, document: Document) -> tuple[set[str], dict[str, PictureRecord]]:
         """Leave a token, a paragraph of its own, where each kept picture sits.
 
-        Control characters leave the page text first, so the token spans found
-        here stay valid through chunking, where no chunker cuts them. A picture
+        Control characters leave the page text first, and so do the links of a
+        markdown page whose address is not one to index (`markdown_with_safe_links`,
+        for the parsers and files that write their own markdown), so the token spans
+        found here stay valid through chunking, where no chunker cuts them. A picture
         drawn too small or too large loses its token. Returns every id the parser issued (a
         token text of any other id is the document's own words) and a record of
         each picture dropped by its size.
         """
         for page in document.pages:
             page.content = strip_control_characters(page.content)
+            if page.dialect == "markdown":
+                page.content = markdown_with_safe_links(page.content)
         issued = {image.image_id for page in document.pages for image in page.images}
         unsized = self._drop_by_size(document)
         for page in document.pages:
@@ -2455,7 +2731,10 @@ class DocumentProcessor:
                             )
                         image.description = answer
                         lines[image.image_id] = description_tag(
-                            answer, picture_id=stored.get(sha), limit=self._description_limit
+                            answer,
+                            picture_id=stored.get(sha),
+                            limit=self._description_limit,
+                            link=image.link,
                         )
                         records[image.image_id] = _picture_record(
                             page, image, PictureFate.DESCRIBED

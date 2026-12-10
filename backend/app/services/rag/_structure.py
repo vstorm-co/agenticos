@@ -1,0 +1,209 @@
+"""What a tagged PDF's structure tree says about a page: its headings and its pictures' alt text.
+
+Word, LibreOffice and Chrome tag the PDFs they export: a structure tree names each
+part of the page (`H1`-`H6`, `P`, `L`, `Figure`, `Table`) and points at the text
+drawn for it. A heading tag is the author's own statement that a line is a
+heading, and of which level, so where the tree has headings they are read from it
+and the document outline is not used. A PDF without a tree, or with a tree that
+never names a heading, is read as before (`_text_layer`: the outline, never font
+sizes).
+
+PyMuPDF's structured text read (`TEXT_COLLECT_STRUCTURE`) gives each page's
+elements in reading order with the text blocks inside them, but not a figure's
+alternative text (`/Alt`). That is read from the tree's objects: each page's
+`Figure` elements in the tree's order, matched to the page's figures in reading
+order when there are as many of each.
+
+The tree is the uploader's: it is walked with a bound on the elements read and a
+guard against cycles, and a tree that cannot be read is treated as no tree.
+"""
+
+import logging
+import re
+from collections.abc import Iterator, Mapping
+from dataclasses import dataclass, field
+from typing import TYPE_CHECKING, Any
+
+if TYPE_CHECKING:
+    from pymupdf import Document as PDFDocument
+    from pymupdf import Page as PDFPage
+
+logger = logging.getLogger(__name__)
+
+Box = tuple[float, float, float, float]
+
+HEADING_LEVELS: Mapping[str, int] = {f"H{n}": n for n in range(1, 7)} | {"H": 1, "Title": 1}
+"""The standard structure types that are headings, and their markdown level."""
+
+_MAX_ELEMENTS = 50_000
+"""The most structure elements read from one document's tree."""
+
+_REFERENCE = re.compile(r"(\d+) 0 R")
+
+
+@dataclass(frozen=True)
+class Heading:
+    """A heading the tree names: its level and the boxes of the text lines drawn for it."""
+
+    level: int
+    lines: tuple[Box, ...]
+
+
+@dataclass(frozen=True)
+class Figure:
+    """A figure the tree names on the page, where it is drawn and its alternative text."""
+
+    box: Box
+    alt: str | None
+
+
+@dataclass(frozen=True)
+class PageTags:
+    """What the tree says about one page."""
+
+    headings: tuple[Heading, ...] | None = None
+    """None when the tree names no heading anywhere: the outline is read instead."""
+    figures: tuple[Figure, ...] = ()
+
+
+@dataclass
+class DocumentTags:
+    """What the tree says about the whole document, read once before its pages."""
+
+    has_headings: bool = False
+    """Whether any element of the tree is a heading; without one the outline is used."""
+    alts: dict[int, list[str | None]] = field(default_factory=dict)
+    """Each page's `Figure` elements' alternative text in the tree's order, by page xref."""
+
+
+def _name(value: tuple[str, str]) -> str | None:
+    kind, text = value
+    return text.lstrip("/") if kind == "name" else None
+
+
+def _references(value: tuple[str, str]) -> list[int]:
+    kind, text = value
+    if kind in ("xref", "array"):
+        return [int(found) for found in _REFERENCE.findall(text)]
+    return []
+
+
+def _role_map(doc: PDFDocument, root: int) -> dict[str, str]:
+    kind, text = doc.xref_get_key(root, "RoleMap")
+    if kind != "dict":
+        return {}
+    return dict(re.findall(r"/([^\s/<>\[\]()]+)\s*/([^\s/<>\[\]()]+)", text))
+
+
+def _standard(role: str, roles: Mapping[str, str]) -> str:
+    """The standard type a structure type maps to through the role map, followed a few steps."""
+    for _ in range(5):
+        if role in HEADING_LEVELS or role == "Figure" or role not in roles:
+            return role
+        role = roles[role]
+    return role
+
+
+def _elements(doc: PDFDocument, root: int) -> Iterator[tuple[int, int | None]]:
+    """Every structure element of the tree, depth first, with the page it inherits."""
+    stack: list[tuple[int, int | None]] = [
+        (xref, None) for xref in reversed(_references(doc.xref_get_key(root, "K")))
+    ]
+    seen: set[int] = set()
+    while stack and len(seen) < _MAX_ELEMENTS:
+        xref, page = stack.pop()
+        if xref in seen or not 0 < xref < doc.xref_length():
+            continue
+        seen.add(xref)
+        own = _references(doc.xref_get_key(xref, "Pg"))
+        page = own[0] if own else page
+        yield xref, page
+        children = _references(doc.xref_get_key(xref, "K"))
+        stack += [(child, page) for child in reversed(children)]
+
+
+def document_tags(doc: PDFDocument) -> DocumentTags | None:
+    """What the document's structure tree says, or None when it has none it can read."""
+    try:
+        kind, value = doc.xref_get_key(doc.pdf_catalog(), "StructTreeRoot")
+        roots = _references((kind, value))
+        if not roots:
+            return None
+        root = roots[0]
+        roles = _role_map(doc, root)
+        tags = DocumentTags()
+        for xref, page in _elements(doc, root):
+            role = _name(doc.xref_get_key(xref, "S"))
+            if role is None:
+                continue
+            standard = _standard(role, roles)
+            if standard in HEADING_LEVELS:
+                tags.has_headings = True
+            elif standard == "Figure" and page is not None:
+                alt_kind, alt = doc.xref_get_key(xref, "Alt")
+                text = " ".join(alt.split()) if alt_kind == "string" else ""
+                tags.alts.setdefault(page, []).append(text or None)
+    except Exception as exc:
+        # A broken tree is the uploader's; the document is read as an untagged one.
+        logger.warning("Reading the PDF's structure tree failed (%s)", type(exc).__name__)
+        return None
+    return tags
+
+
+def _line_boxes(blocks: list[dict[str, Any]]) -> Iterator[Box]:
+    for block in blocks:
+        if block.get("type") == 0:
+            for line in block.get("lines", []):
+                x0, y0, x1, y1 = line["bbox"]
+                yield (x0, y0, x1, y1)
+        elif block.get("type") == 2:
+            yield from _line_boxes(block.get("blocks", []))
+
+
+def _walk(blocks: list[dict[str, Any]], headings: list[Heading], figures: list[Box]) -> None:
+    for block in blocks:
+        if block.get("type") != 2:
+            continue
+        role = str(block.get("std") or "")
+        if role in HEADING_LEVELS:
+            lines = tuple(_line_boxes(block.get("blocks", [])))
+            if lines:
+                headings.append(Heading(HEADING_LEVELS[role], lines))
+            continue
+        if role == "Figure":
+            x0, y0, x1, y1 = block["bbox"]
+            figures.append((x0, y0, x1, y1))
+        _walk(block.get("blocks", []), headings, figures)
+
+
+def page_tags(page: PDFPage, tags: DocumentTags, flags: int) -> PageTags:
+    """What the tree says about `page`: its headings, and its figures with their alt text.
+
+    `flags` are the text flags the page's own read uses, so the lines found here are
+    the lines it finds. Figures get their alt text only when the page has as many
+    `Figure` elements in the tree as its structured text shows. The page's pictures
+    are read with it only when the tree gives one of them alt text: a `Figure` with
+    nothing but a picture inside is left out of a read without them, and with them
+    the read copies every picture's bytes.
+    """
+    import pymupdf
+
+    alts = tags.alts.get(page.xref, [])
+    flags |= pymupdf.TEXT_COLLECT_STRUCTURE
+    if any(alts):
+        flags |= pymupdf.TEXT_PRESERVE_IMAGES
+    try:
+        read = page.get_text("dict", flags=flags)
+    except Exception as exc:
+        logger.warning(
+            "Reading the structure of page %d failed (%s)",
+            (page.number or 0) + 1,
+            type(exc).__name__,
+        )
+        return PageTags()
+    headings: list[Heading] = []
+    boxes: list[Box] = []
+    _walk(read["blocks"], headings, boxes)
+    matched = len(alts) == len(boxes)
+    figures = [Figure(box, alts[k] if matched else None) for k, box in enumerate(boxes)]
+    return PageTags(tuple(headings) if tags.has_headings else None, tuple(figures))

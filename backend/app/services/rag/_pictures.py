@@ -19,6 +19,7 @@ from itertools import accumulate
 from typing import Protocol
 
 from app.services.rag._blocks import Span
+from app.services.rag._links import safe_url
 
 PICTURE_LABELS = {"picture": "Image"}
 """The label a preview's placeholder carries, by what the picture is."""
@@ -53,12 +54,18 @@ def without_tokens(text: str) -> str:
 
 
 def description_tag(
-    description: str, *, picture_id: str | None, limit: int = DESCRIPTION_LIMIT
+    description: str,
+    *,
+    picture_id: str | None,
+    limit: int = DESCRIPTION_LIMIT,
+    link: str | None = None,
 ) -> str:
     """The tag that carries a picture's description in indexed text, or `""` when it says nothing.
 
-    `<image_description id="...">...</image_description>` on one line, the id
-    naming the stored picture an agent can open. The text is collapsed to a single
+    `<image_description id="..." link="...">...</image_description>` on one line,
+    the id naming the stored picture an agent can open and the link the address the
+    picture links to in its document (a full-size file, the page it shows), written
+    only when `safe_url` allows it. The text is collapsed to a single
     line, stripped of control and invisible format characters (a direction
     override, a zero-width space), and `&`, `<` and `>` are escaped, so a
     description can neither close its tag nor write a token. A description longer
@@ -82,6 +89,9 @@ def description_tag(
     else:
         body = "".join(units)
     named = f' id="{picture_id}"' if picture_id else ""
+    url = safe_url(link) if link else None
+    if url is not None:
+        named += f' link="{html.escape(url, quote=True)}"'
     return f"<image_description{named}>{body}</image_description>"
 
 

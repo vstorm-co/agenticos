@@ -1,0 +1,137 @@
+"""One rule for the link addresses that reach a document's indexed text.
+
+`safe_url` is the rule; `markdown_with_safe_links` holds the markdown a parser or
+an uploaded file writes itself to it, a Word document's hyperlinks are written
+through it, and so is the link a picture carries in its description tag.
+"""
+
+from pathlib import Path
+
+import pytest
+
+from app.services.rag._links import markdown_with_safe_links
+from app.services.rag._pictures import description_tag
+from app.services.rag.config import RAGSettings
+from app.services.rag.documents import DocumentProcessor
+
+pytestmark = pytest.mark.anyio
+
+
+class TestMarkdownWithSafeLinks:
+    @pytest.mark.parametrize(
+        ("written", "indexed"),
+        [
+            ("see [the map](javascript:alert(1)) here", "see the map here"),
+            ("a ![chart](data:image/png;base64,AAAA) b", "a chart b"),
+            ("[top](#top) and [file](manual.html)", "top and file"),
+            ("[x](<file:///etc/passwd>)", "x"),
+            ('[x](vbscript:run "title")', "x"),
+        ],
+    )
+    def test_an_unsafe_address_keeps_its_label(self, written: str, indexed: str) -> None:
+        assert markdown_with_safe_links(written) == indexed
+
+    @pytest.mark.parametrize(
+        "written",
+        [
+            "[docs](https://example.org/a_(b)) and [mail](mailto:help@example.org)",
+            '[site](<https://example.org/a b> "Title")',
+            "![](https://example.org/chart.png)",
+            "no links [at all] here",
+        ],
+    )
+    def test_a_safe_address_or_plain_text_is_left_exactly(self, written: str) -> None:
+        assert markdown_with_safe_links(written) == written
+
+    def test_code_spans_and_fenced_code_are_code(self) -> None:
+        written = (
+            "`[a](javascript:x)` then [b](javascript:y)\n"
+            "```\n[c](javascript:z)\n~~~\n[d](javascript:w)\n```\n"
+            "~~~js\n[e](javascript:v)\n~~~\n"
+            "[f](javascript:u)"
+        )
+
+        assert markdown_with_safe_links(written) == (
+            "`[a](javascript:x)` then b\n"
+            "```\n[c](javascript:z)\n~~~\n[d](javascript:w)\n```\n"
+            "~~~js\n[e](javascript:v)\n~~~\n"
+            "f"
+        )
+
+    async def test_the_processor_holds_an_uploaded_markdown_file_to_it(
+        self, tmp_path: Path
+    ) -> None:
+        path = tmp_path / "notes.md"
+        path.write_text("Read [the guide](javascript:steal()) or [the site](https://example.org).")
+
+        read = await DocumentProcessor(RAGSettings()).process_file(path)
+
+        assert read.pages[0].content == "Read the guide or [the site](https://example.org)."
+
+    async def test_a_text_file_is_not_markdown_and_is_left_alone(self, tmp_path: Path) -> None:
+        path = tmp_path / "notes.txt"
+        path.write_text("[x](javascript:y)")
+
+        read = await DocumentProcessor(RAGSettings()).process_file(path)
+
+        assert read.pages[0].content == "[x](javascript:y)"
+
+
+def _docx_with_links(path: Path) -> Path:
+    from docx import Document
+    from docx.opc.constants import RELATIONSHIP_TYPE
+    from docx.oxml import OxmlElement
+    from docx.oxml.ns import qn
+    from docx.text.paragraph import Paragraph
+
+    document = Document()
+
+    def link(paragraph: Paragraph, text: str, *, url: str | None = None, anchor: str = "") -> None:
+        node = OxmlElement("w:hyperlink")
+        if url is not None:
+            rel = document.part.relate_to(url, RELATIONSHIP_TYPE.HYPERLINK, is_external=True)
+            node.set(qn("r:id"), rel)
+        if anchor:
+            node.set(qn("w:anchor"), anchor)
+        run = OxmlElement("w:r")
+        text_node = OxmlElement("w:t")
+        text_node.text = text
+        text_node.set(qn("xml:space"), "preserve")
+        run.append(text_node)
+        node.append(run)
+        # python-docx has no API that adds a hyperlink.
+        paragraph._p.append(node)
+
+    body = document.add_paragraph("Times change, so ")
+    link(body, " see the timetable ", url="https://example.org/timetable")
+    body.add_run("before you leave.")
+    other = document.add_paragraph("Also ")
+    link(other, "this", url="javascript:alert(1)")
+    link(other, " and [that", url="https://example.org/that")
+    link(other, " and the index", anchor="index")
+    document.add_heading("Linked heading", level=1)
+    document.save(str(path))
+    return path
+
+
+async def test_a_word_hyperlink_to_a_web_address_is_a_markdown_link(tmp_path: Path) -> None:
+    read = await DocumentProcessor(RAGSettings()).process_file(
+        _docx_with_links(tmp_path / "a.docx")
+    )
+    content = read.pages[0].content
+
+    assert (
+        "Times change, so  [see the timetable](https://example.org/timetable) before you leave."
+        in content
+    )
+    assert "Also this and [that and the index" in content
+    assert "# Linked heading" in content
+
+
+def test_a_picture_link_is_written_safe_and_escaped_on_its_tag() -> None:
+    assert description_tag("A chart.", picture_id=None, link='https://example.org/a"b<c>') == (
+        '<image_description link="https://example.org/a&quot;b%3Cc%3E">A chart.</image_description>'
+    )
+    assert description_tag("A chart.", picture_id=None, link="javascript:alert(1)") == (
+        "<image_description>A chart.</image_description>"
+    )

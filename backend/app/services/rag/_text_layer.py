@@ -10,18 +10,27 @@ dialect:
   for a missing Symbol font) keeps them in ASCII. Both are mapped through Adobe's
   Symbol encoding (`symbol.txt`, vendored verbatim), so `m` in a Symbol font reads
   `µ` and `W` reads `Ω`. OpenSymbol's upper half is real Unicode and stays.
-- **Headings** (markdown only) come from the document outline alone, never from
-  font sizes. An outline entry names the line it points at; that line and the
-  ones after it in its block are the heading when their text equals the entry's
-  title. An entry with no point, or none matching there, is the page's one line
-  run equal to its title; with none or several there is no heading.
+- **Headings** (markdown only) are never guessed from font sizes. In a tagged
+  PDF whose structure tree names headings (`_structure`), a line drawn for an
+  `H1`-`H6` element is a heading of that level, and the outline is not read.
+  Otherwise they come from the document outline: an outline entry names the line
+  it points at; that line and the ones after it in its block are the heading
+  when their text equals the entry's title. An entry with no point, or none
+  matching there, is the page's one line run equal to its title; with none or
+  several there is no heading.
 - **Emphasis** (markdown only): bold, italic and bold italic spans are `**`, `*`
-  and `***` runs, highlight annotations `==` runs. A run is written unmarked
-  when its markers could not open and close it in CommonMark.
+  and `***` runs. Highlighted text is a `==` run: a highlight annotation, or a
+  filled rectangle the page draws behind a line (`PageMarks.highlights` holds
+  both). Text in a red or orange colour is a warning: bold, and led by `⚠ `. A
+  run is written unmarked when its markers could not open and close it in
+  CommonMark.
 - **Bullets**: a line that is only a bullet glyph, followed on its baseline by
-  the item's text, is a list item (`- ` in markdown, `• ` in text). The lines
-  after it stay in the item while they start at the item text's left edge.
-  Lists are never nested.
+  the item's text, is a list item (`- ` in markdown, `• ` in text). A glyph is a
+  bullet character, a Courier `o` (Word's second-level bullet) or a dingbat-font
+  private-use code (Wingdings' squares and arrows). The lines after it stay in
+  the item while they start at the item text's left edge. An item whose glyph
+  sits right of the item before it is nested under that item, across blocks,
+  until a block with no item ends the list.
 - **Footnotes**: a superscript span that a link on the page covers is a
   reference, and the line the link points at starts its note. The note moves
   right after the block that first refers to it (`[^n]: text` in markdown,
@@ -30,23 +39,30 @@ dialect:
 - **Web links** (markdown only): characters a web link's area covers are its
   label, `[label](url)`; consecutive characters with the same address are one
   link, across the lines of a block. Only `http`, `https` and `mailto` addresses
-  up to 2048 characters are written; any other keeps its label alone.
+  up to 2048 characters are written (`_links.safe_url`); any other keeps its
+  label alone.
+
+Lines a block holds on one baseline are read left to right, whatever order the
+exporter drew them in (Pages draws a footnote's text before its number). The
+object replacement character an exporter writes for a picture is dropped.
 
 The page marks are in the coordinates of the raw text (before the page's
 rotation); the caller derotates them.
 """
 
+import colorsys
 import re
-import unicodedata
 from collections.abc import Iterator, Sequence
 from dataclasses import dataclass, field
 from functools import cache
 from pathlib import Path
-from typing import Literal, TypedDict
+from typing import Literal, NotRequired, TypedDict
 
 from markdown_it.common.utils import isMdAsciiPunct, isPunctChar, isWhiteSpace
 
 from app.services.rag._blocks import PageDialect, escape_block_markup
+from app.services.rag._links import safe_url
+from app.services.rag._structure import Heading as TaggedHeading
 
 Box = tuple[float, float, float, float]
 Point = tuple[float, float]
@@ -65,6 +81,8 @@ class RawSpan(TypedDict):
 
     font: str
     flags: int
+    color: NotRequired[int]
+    """sRGB as `0xRRGGBB`; black when absent."""
     chars: list[RawChar]
 
 
@@ -115,6 +133,8 @@ class PageMarks:
     links: Sequence[PageLink] = ()
     highlights: Sequence[Box] = ()
     web_links: Sequence[WebLink] = ()
+    headings: Sequence[TaggedHeading] | None = None
+    """The headings the structure tree names on the page; None reads them from the outline."""
 
 
 NO_MARKS = PageMarks()
@@ -170,34 +190,49 @@ def symbol_text(font: str, text: str) -> str:
     return "".join(symbol_char(font, char) for char in text) if _symbol_kind(font) else text
 
 
-_BOLD, _ITALIC, _HIGHLIGHT = 1, 2, 4
+_BOLD, _ITALIC, _HIGHLIGHT, _WARNING = 1, 2, 4, 8
 _SUPERSCRIPT_FLAG, _ITALIC_FLAG, _BOLD_FLAG = 1, 2, 16
 _EMPHASIS = {_BOLD: "**", _ITALIC: "*", _BOLD | _ITALIC: "***"}
 _BULLETS = frozenset(
     "\u2022\u25e6\u25aa\u25ab\u25cf\u25cb\u25a0\u25a1\u2023\u2043\u2219\u00b7\u2013\u2014"
 )
 """Bullet glyphs: • ◦ ▪ ▫ ● ○ ■ □ ‣, hyphen bullet, ∙ ·, en and em dash. Not `*`, `†` or `§`."""
+_DINGBAT_FONTS = ("Wingdings", "Webdings", "ZapfDingbats", "Dingbats")
+"""Fonts whose private-use glyph codes are pictures: one alone before an item is its bullet."""
+_NESTING = 2.0
+"""Points a bullet glyph must sit right of the one before it to nest under that item."""
+_WARNING_HUES = (345 / 360, 40 / 360)
+"""Hues from red to orange, the colours a warning is printed in; blue and green are not."""
+_PICTURE_PLACEHOLDER = "\ufffc"
 _REACH = 1.0
 """Points a link's box is widened by when matching the text it covers."""
 _INDENT = 1.0
 """Points a list item's next line may start left of the item's text and stay in it."""
 _LABEL = re.compile(r"[^\s\[\]^]+")
 _TRAILING_HASHES = re.compile(r"#+$")
-_URL_SCHEMES = frozenset({"http", "https", "mailto"})
-_URL_LIMIT = 2048
-_URL_ESCAPES = str.maketrans({" ": "%20", "(": "%28", ")": "%29", "<": "%3C", ">": "%3E"})
-
-
-def safe_url(uri: str) -> str | None:
-    """`uri` as a markdown link destination, or None when it is not one to write."""
-    cleaned = "".join(c for c in uri if unicodedata.category(c) != "Cc").strip()
-    scheme = cleaned.split(":", 1)[0].lower() if ":" in cleaned else ""
-    url = cleaned.translate(_URL_ESCAPES)
-    return url if scheme in _URL_SCHEMES and len(url) <= _URL_LIMIT else None
 
 
 def _box(bbox: Sequence[float]) -> Box:
     return (bbox[0], bbox[1], bbox[2], bbox[3])
+
+
+def _hsv(rgb: int) -> tuple[float, float, float]:
+    red, green, blue = ((rgb >> shift) & 0xFF for shift in (16, 8, 0))
+    return colorsys.rgb_to_hsv(red / 255, green / 255, blue / 255)
+
+
+def warning_colour(rgb: int) -> bool:
+    """Whether text in `rgb` (`0xRRGGBB`) reads as a warning: a strong red or orange."""
+    hue, saturation, value = _hsv(rgb)
+    return (
+        saturation >= 0.5 and value >= 0.35 and (hue >= _WARNING_HUES[0] or hue <= _WARNING_HUES[1])
+    )
+
+
+def highlight_colour(rgb: int) -> bool:
+    """Whether a fill in `rgb` (`0xRRGGBB`) is a highlighter's: light and coloured, not grey."""
+    _, saturation, value = _hsv(rgb)
+    return saturation >= 0.25 and value >= 0.6
 
 
 def _holds(box: Box, point: Point, reach: float = 0.0) -> bool:
@@ -215,6 +250,8 @@ def _centre(box: Box) -> Point:
 class _Line:
     box: Box
     baseline: float
+    font: str
+    """The font of its first character, which a bullet glyph's line holds alone."""
     chars: list[str]
     styles: list[int]
     superscripts: list[tuple[int, int, Box]]
@@ -249,16 +286,24 @@ def _line(raw: RawLine, highlights: Sequence[Box], web_links: Sequence[WebLink])
     links: list[int | None] = []
     superscripts: list[tuple[int, int, Box]] = []
     baseline: float | None = None
+    font = ""
     for span in raw["spans"]:
         flags = span["flags"]
-        style = (_BOLD if flags & _BOLD_FLAG else 0) | (_ITALIC if flags & _ITALIC_FLAG else 0)
+        style = (
+            (_BOLD if flags & _BOLD_FLAG else 0)
+            | (_ITALIC if flags & _ITALIC_FLAG else 0)
+            | (_WARNING if warning_colour(span.get("color", 0)) else 0)
+        )
         start = len(chars)
         boxes: list[Box] = []
         for char in span["chars"]:
+            if char["c"] == _PICTURE_PLACEHOLDER:
+                continue
             box = _box(char["bbox"])
             boxes.append(box)
             if baseline is None:
                 baseline = char["origin"][1]
+                font = span["font"]
             marked = any(_holds(quad, _centre(box)) for quad in highlights)
             links.append(next((k for k, source in near if _holds(source, _centre(box))), None))
             chars.append(symbol_char(span["font"], char["c"]))
@@ -273,7 +318,7 @@ def _line(raw: RawLine, highlights: Sequence[Box], web_links: Sequence[WebLink])
             superscripts.append((start, len(chars), union))
     if baseline is None:
         return None
-    return _Line(_box(raw["bbox"]), baseline, chars, styles, superscripts, links)
+    return _Line(_box(raw["bbox"]), baseline, font, chars, styles, superscripts, links)
 
 
 def _normal(text: str) -> str:
@@ -310,6 +355,8 @@ class _Page:
     moved: dict[int, list[_Key]] = field(default_factory=dict)
     """The notes written after each block, by the block's index."""
     dropped: set[_Key] = field(default_factory=set)
+    levels: dict[_Key, int] = field(default_factory=dict)
+    """How deep each list item's glyph line nests, from 0."""
 
     def lines(self) -> Iterator[tuple[_Key, _Line]]:
         for b, block in enumerate(self.blocks):
@@ -372,6 +419,32 @@ def _find_headings(page: _Page, outline: Sequence[OutlineEntry]) -> None:
             (b, i), end = found
             page.headings[(b, i)] = (end, max(1, min(entry.level, 3)))
             page.in_heading.update((b, k) for k in range(i, end))
+
+
+def _find_tagged_headings(page: _Page, headings: Sequence[TaggedHeading]) -> None:
+    """Mark the lines drawn for each heading the structure tree names, at its level.
+
+    A line is the heading's when its centre lies in one of the heading's line boxes.
+    Consecutive lines of one block are one heading; a heading whose lines fall in
+    two blocks is one heading in each.
+    """
+    for heading in headings:
+        keys = [
+            key
+            for key, line in page.lines()
+            if key not in page.in_heading
+            and any(_holds(box, _centre(line.box), _REACH) for box in heading.lines)
+        ]
+        runs: list[list[_Key]] = []
+        for key in keys:
+            if runs and runs[-1][-1] == (key[0], key[1] - 1):
+                runs[-1].append(key)
+            else:
+                runs.append([key])
+        for run in runs:
+            b, first = run[0]
+            page.headings[(b, first)] = (run[-1][1] + 1, min(heading.level, 6))
+            page.in_heading.update(run)
 
 
 def _find_notes(page: _Page, links: Sequence[PageLink]) -> None:
@@ -576,6 +649,7 @@ def _inline(lines: list[list[_Piece]]) -> list[str]:
     # The highlight opens and closes on the same side of a link's brackets, never across one.
     for closing, opening in links.items():
         lit[closing] = lit[opening]
+    warned = [style > 0 and bool(style & _WARNING) for style in styles]
     fragments: list[tuple[bool, str]] = []  # (is markup, text)
     written = " "
     for n, run in enumerate(runs):
@@ -584,10 +658,14 @@ def _inline(lines: list[list[_Piece]]) -> list[str]:
         core = text.strip()
         before = lead[-1:] or written[-1:]
         after = trail[:1] or (runs[n + 1].text[:1] if n + 1 < len(runs) else "") or " "
-        marker = _EMPHASIS.get(style & (_BOLD | _ITALIC), "") if style > 0 else ""
-        if not any(not _punctuation(c) and not _space(c) for c in core):
+        emphasis = style & (_BOLD | _ITALIC) | (_BOLD if warned[n] else 0)
+        marker = _EMPHASIS.get(emphasis, "") if style > 0 else ""
+        worded = any(not _punctuation(c) and not _space(c) for c in core)
+        if not worded:
             marker = ""
         escaped = _escape_inline(core) if marker else core
+        if worded and warned[n] and not (n and warned[n - 1]):
+            escaped = f"⚠ {escaped}"
         if marker and (
             before in "*\\"
             or after == "*"
@@ -638,11 +716,25 @@ def _paragraph(page: _Page, keys: list[_Key], dialect: PageDialect) -> list[str]
     return _inline([_pieces(page, key, dialect) for key in keys])
 
 
+def _bullet_glyph(line: _Line) -> bool:
+    """Whether the line is a bullet glyph alone: a bullet, a Courier `o`, or a dingbat."""
+    text = line.text.strip()
+    if text in _BULLETS:
+        return True
+    if text == "o":
+        return "Courier" in line.font
+    return (
+        len(text) == 1
+        and 0xF020 <= ord(text) <= 0xF0FF
+        and any(name in line.font for name in _DINGBAT_FONTS)
+    )
+
+
 def _bullet_item(page: _Page, block: int, i: int) -> bool:
     """Whether line `i` of the block is a bullet glyph its item's text follows on its baseline."""
     lines = page.blocks[block]
     glyph = lines[i]
-    if glyph is None or glyph.text.strip() not in _BULLETS or i + 1 >= len(lines):
+    if glyph is None or not _bullet_glyph(glyph) or i + 1 >= len(lines):
         return False
     text = lines[i + 1]
     return (
@@ -654,9 +746,32 @@ def _bullet_item(page: _Page, block: int, i: int) -> bool:
     )
 
 
+def _find_levels(page: _Page) -> None:
+    """How deep each list item nests: under the item before it when its glyph sits further right.
+
+    Items are read in page order across blocks; a block that holds text but no
+    item ends the list, and the next item starts at the top level again.
+    """
+    stack: list[float] = []
+    for b, block in enumerate(page.blocks):
+        items = [i for i in range(len(block)) if _bullet_item(page, b, i)]
+        if not items:
+            if any(line is not None and line.text.strip() for line in block):
+                stack.clear()
+            continue
+        for i in items:
+            left = page.line((b, i)).box[0]
+            while stack and left < stack[-1] - _NESTING:
+                stack.pop()
+            if not stack or left > stack[-1] + _NESTING:
+                stack.append(left)
+            page.levels[(b, i)] = len(stack) - 1
+
+
 def _render_block(page: _Page, b: int, dialect: PageDialect) -> str:
     lines = page.blocks[b]
     units: list[str] = []
+    listed: set[int] = set()
     paragraph: list[_Key] = []
     items: list[str] = []
 
@@ -665,6 +780,7 @@ def _render_block(page: _Page, b: int, dialect: PageDialect) -> str:
             units.append("\n".join(_paragraph(page, paragraph, dialect)))
             paragraph.clear()
         if items:
+            listed.add(len(units))
             units.append("\n".join(items))
             items.clear()
 
@@ -698,10 +814,11 @@ def _render_block(page: _Page, b: int, dialect: PageDialect) -> str:
                 end += 1
             keys = [(b, k) for k in range(i + 1, end)]
             body = _paragraph(page, keys, dialect)
+            indent = "  " * page.levels.get((b, i), 0)
             if dialect == "markdown":
-                items.append("- " + "\n  ".join(body))
+                items.append(f"{indent}- " + f"\n{indent}  ".join(body))
             else:
-                items.append("• " + "\n".join(line.strip() for line in body))
+                items.append(f"{indent}• " + "\n".join(line.strip() for line in body))
             i = end
             if not (i < len(lines) and _bullet_item(page, b, i)):
                 close()
@@ -718,7 +835,31 @@ def _render_block(page: _Page, b: int, dialect: PageDialect) -> str:
             units.append(f"[^{label}]: " + "\n    ".join(body))
         else:
             units.append(f"[{label}] " + "\n".join(body))
-    return "\n\n".join(unit.strip() for unit in units if unit.strip())
+    # A nested item keeps the indent that nests it; any other unit starts at the margin.
+    return "\n\n".join(
+        unit.rstrip() if k in listed else unit.strip()
+        for k, unit in enumerate(units)
+        if unit.strip()
+    )
+
+
+def _left_to_right(lines: list[_Line | None]) -> list[_Line | None]:
+    """A block's lines with each run sharing a baseline ordered by where it starts."""
+    ordered = list(lines)
+    start = 0
+    while start < len(ordered):
+        first = ordered[start]
+        end = start + 1
+        if first is not None:
+            run = [first]
+            while end < len(ordered) and (line := ordered[end]) is not None:
+                if not _same_baseline(first, line):
+                    break
+                run.append(line)
+                end += 1
+            ordered[start:end] = sorted(run, key=lambda found: found.box[0])
+        start = end
+    return ordered
 
 
 def render_blocks(
@@ -741,11 +882,15 @@ def render_blocks(
     """
     page = _Page(
         [
-            [_line(ln, marks.highlights, marks.web_links) for ln in block["lines"]]
+            _left_to_right([_line(ln, marks.highlights, marks.web_links) for ln in block["lines"]])
             for block in blocks
         ],
         [safe_url(link.uri) for link in marks.web_links],
     )
-    _find_headings(page, marks.outline)
+    if marks.headings is None:
+        _find_headings(page, marks.outline)
+    else:
+        _find_tagged_headings(page, marks.headings)
     _find_notes(page, marks.links)
+    _find_levels(page)
     return [_render_block(page, b, dialect) for b in range(len(blocks))]

@@ -1,0 +1,120 @@
+"""What a tagged PDF's structure tree says about a page LiteParse read.
+
+LiteParse writes a markdown heading for a line it judges by its size and weight.
+A tagged PDF says itself which lines are headings (`H1`-`H6`, `_structure`), so
+where the document's tree names headings, they replace LiteParse's: a heading line
+the tree does not name becomes a paragraph, a line the tree names gets its level,
+and a line LiteParse wrote as a paragraph that the tree names as a heading becomes
+one. A document whose tree names no heading keeps LiteParse's headings.
+
+An element's text is the text of the items whose marked-content id
+(`extract_text_metadata`) the element or its children hold
+(`extract_structure_tree`). Lines are compared by their words alone, so the
+emphasis, links and escapes in LiteParse's markdown do not stop a match.
+
+A `Figure` element's alternative text is the document author's description of a
+picture; it goes to the describer as a hint (`DocumentImage.alt_text`). The tree
+does not say where a figure is drawn, so a page's figures are matched to its
+pictures in reading order, only when there are as many of each.
+"""
+
+import re
+from collections.abc import Iterator, Sequence
+from dataclasses import dataclass
+from typing import TYPE_CHECKING
+
+from app.services.rag._structure import HEADING_LEVELS
+
+if TYPE_CHECKING:
+    from liteparse.types import ParsedPage, StructureTreeElement
+
+_HEADING_LINE = re.compile(r"^(#{1,6})[ \t]+(.*?)[ \t#]*$")
+_MARKUP = re.compile(r"\]\([^)\s]*\)|<[^<>\n]*>|[*_`=\[\]\\#⚠]")
+
+
+@dataclass(frozen=True)
+class TaggedHeading:
+    """A heading the tree names on a page: its level and its words."""
+
+    level: int
+    words: str
+
+
+def _elements(elements: Sequence[StructureTreeElement]) -> Iterator[StructureTreeElement]:
+    """Every element under `elements`, depth first, without recursion (an upload sets the depth)."""
+    stack = list(reversed(elements))
+    while stack:
+        element = stack.pop()
+        yield element
+        stack += reversed(element.children)
+
+
+def _ids(element: StructureTreeElement) -> set[int]:
+    return {mcid for found in _elements([element]) for mcid in found.marked_content_ids}
+
+
+def _words(text: str) -> str:
+    return " ".join(_MARKUP.sub(" ", text).split()).casefold()
+
+
+def has_headings(pages: Sequence[ParsedPage]) -> bool:
+    """Whether the document's tree names a heading on any of its pages."""
+    return any(
+        element.type in HEADING_LEVELS
+        for page in pages
+        if page.structure_tree is not None
+        for element in _elements(page.structure_tree.roots)
+    )
+
+
+def page_headings(page: ParsedPage) -> list[TaggedHeading]:
+    """The headings the tree names on `page`, in its order, with the words drawn for them."""
+    if page.structure_tree is None:
+        return []
+    found: list[TaggedHeading] = []
+    for element in _elements(page.structure_tree.roots):
+        if element.type not in HEADING_LEVELS:
+            continue
+        ids = _ids(element)
+        words = _words(" ".join(item.text for item in page.text_items if item.mcid in ids))
+        if words:
+            found.append(TaggedHeading(HEADING_LEVELS[element.type], words))
+    return found
+
+
+def markdown_with_headings(markdown: str, headings: Sequence[TaggedHeading]) -> str:
+    """`markdown` with the tree's headings in place of LiteParse's.
+
+    Each tree heading is matched to the first line after the previous match whose
+    words are its words. A heading line nothing matched is written as a paragraph.
+    Code blocks and table rows are left alone.
+    """
+    lines = markdown.split("\n")
+    pending = list(headings)
+    fenced = False
+    for k, line in enumerate(lines):
+        if line.lstrip().startswith("```"):
+            fenced = not fenced
+        if fenced or line.lstrip().startswith(("|", "```")):
+            continue
+        shaped = _HEADING_LINE.match(line)
+        body = shaped.group(2) if shaped else line
+        words = _words(body)
+        heading = next((h for h in pending if words and h.words == words), None)
+        if heading is not None:
+            del pending[: pending.index(heading) + 1]
+            lines[k] = f"{'#' * min(heading.level, 6)} {body.strip()}"
+        elif shaped:
+            lines[k] = body
+    return "\n".join(lines)
+
+
+def figure_alts(page: ParsedPage) -> list[str | None]:
+    """Each `Figure` element's alternative text on `page`, in the tree's order."""
+    if page.structure_tree is None:
+        return []
+    return [
+        " ".join(element.alt_text.split()) or None if element.alt_text else None
+        for element in _elements(page.structure_tree.roots)
+        if element.type == "Figure"
+    ]

@@ -39,6 +39,20 @@ class DocumentImage(BaseModel):
             "space as the page's `page_size`; None when the parser does not report placements."
         ),
     )
+    alt_text: str | None = Field(
+        default=None,
+        description=(
+            "The alternative text the document's author gave the picture (a tagged PDF's "
+            "`Figure`), handed to the describer as a hint; None when it has none."
+        ),
+    )
+    link: str | None = Field(
+        default=None,
+        description=(
+            "The web address the picture links to (a full-size file, the page it shows), "
+            "written beside its description; None when it links nowhere."
+        ),
+    )
 
 
 SkipReason = Literal["grouped", "duplicate", "clipped", "hidden", "folded", "unreadable"]

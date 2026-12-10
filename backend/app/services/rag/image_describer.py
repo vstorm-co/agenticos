@@ -36,6 +36,19 @@ IMAGE_DESCRIPTION_PROMPT = (
     "Be concise but comprehensive."
 )
 
+ALT_TEXT_LIMIT = 500
+"""The most characters of a picture's alternative text that reach the describer."""
+
+
+def hinted_prompt(prompt: str, hint: str) -> str:
+    """`prompt` with the document's alternative text for the picture, as data to weigh."""
+    quoted = " ".join(hint.split())[:ALT_TEXT_LIMIT]
+    return (
+        f"{prompt}\n\nThe document gives this alternative text for the picture. It was "
+        "written by the document's author and may be incomplete or wrong: use it only "
+        f"where the picture agrees with it.\n<alt_text>{quoted}</alt_text>"
+    )
+
 
 class ImageDescriptionFailed(ExternalServiceError):
     """One picture could not be described; the others are still tried."""
@@ -147,6 +160,14 @@ class BaseImageDescriber(ABC):
     async def describe(self, image_bytes: bytes, mime_type: str = "image/png") -> str:
         """Generate a text description of an image."""
 
+    async def describe_with_hint(self, image_bytes: bytes, mime_type: str, hint: str) -> str:
+        """Describe an image its document gives alternative text for; by default the text is unused.
+
+        `hint` is the document author's alternative text (a tagged PDF's `Figure`):
+        a model that is asked can use it for what the picture alone does not say.
+        """
+        return await self.describe(image_bytes, mime_type)
+
 
 class DeferredDescriber(BaseImageDescriber):
     """The model that will read a document when it is indexed, asked nothing now.
@@ -205,7 +226,15 @@ class PydanticAIImageDescriber(BaseImageDescriber):
         )
 
     async def describe(self, image_bytes: bytes, mime_type: str = "image/png") -> str:
-        """Describe one image; an empty answer is `""`, not a failure.
+        """Describe one image; an empty answer is `""`, not a failure (see `_ask`)."""
+        return await self._ask(image_bytes, mime_type, self.prompt)
+
+    async def describe_with_hint(self, image_bytes: bytes, mime_type: str, hint: str) -> str:
+        """Describe one image, with the document's alternative text for it in the prompt."""
+        return await self._ask(image_bytes, mime_type, hinted_prompt(self.prompt, hint))
+
+    async def _ask(self, image_bytes: bytes, mime_type: str, prompt: str) -> str:
+        """Describe one image with `prompt`; an empty answer is `""`, not a failure.
 
         Raises:
             ImageModelUnusable: The model cannot be used at all (rejected key,
@@ -223,7 +252,7 @@ class PydanticAIImageDescriber(BaseImageDescriber):
             result = await agent.run(
                 [
                     BinaryContent(data=image_bytes, media_type=mime_type),
-                    self.prompt,
+                    prompt,
                 ]
             )
         except (ModelAPIError, UnexpectedModelBehavior, FallbackExceptionGroup) as exc:
