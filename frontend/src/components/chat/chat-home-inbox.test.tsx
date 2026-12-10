@@ -211,3 +211,26 @@ it("moves the counter as the track is scrolled to the next item", () => {
   fireEvent.scroll(list);
   expect(screen.getByText("2 / 2")).toBeVisible();
 });
+
+it("turns the track one whole item with the arrows, each disabled at its end", async () => {
+  state.items = [suggestion("a"), suggestion("b")];
+  render(<ChatHomeInbox agentId={null} onDiscuss={vi.fn()} />);
+  const list = track();
+  Object.defineProperty(list, "clientWidth", { value: 300 });
+  const scrollBy = vi.fn();
+  list.scrollBy = scrollBy;
+  expect(screen.getByRole("button", { name: "Previous item" })).toBeDisabled();
+  await userEvent.click(screen.getByRole("button", { name: "Next item" }));
+  expect(scrollBy).toHaveBeenCalledExactlyOnceWith({ left: 300 });
+  list.scrollLeft = 300;
+  fireEvent.scroll(list);
+  expect(screen.getByRole("button", { name: "Next item" })).toBeDisabled();
+  await userEvent.click(screen.getByRole("button", { name: "Previous item" }));
+  expect(scrollBy).toHaveBeenLastCalledWith({ left: -300 });
+});
+
+it("offers no arrows for a single item", () => {
+  state.items = [suggestion("only")];
+  render(<ChatHomeInbox agentId={null} onDiscuss={vi.fn()} />);
+  expect(screen.queryByRole("button", { name: "Next item" })).not.toBeInTheDocument();
+});

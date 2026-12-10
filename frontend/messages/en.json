@@ -3002,7 +3002,9 @@
       "failed": "Your inbox could not be loaded.",
       "refreshFailed": "Could not refresh your inbox. Showing the last loaded items.",
       "position": "Item {index} of {total}",
-      "counter": "{index} / {total}"
+      "counter": "{index} / {total}",
+      "previous": "Previous item",
+      "next": "Next item"
     },
     "queuedPaused": "Queue paused",
     "resumeQueue": "Resume queue",

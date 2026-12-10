@@ -2991,7 +2991,9 @@
       "failed": "Je inbox kon niet worden geladen.",
       "refreshFailed": "Kon je inbox niet vernieuwen. De laatst geladen items worden getoond.",
       "position": "Item {index} van {total}",
-      "counter": "{index} / {total}"
+      "counter": "{index} / {total}",
+      "previous": "Vorig item",
+      "next": "Volgend item"
     },
     "queuedPaused": "Wachtrij gepauzeerd",
     "resumeQueue": "Wachtrij hervatten",

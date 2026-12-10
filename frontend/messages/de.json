@@ -2988,7 +2988,9 @@
       "failed": "Dein Posteingang konnte nicht geladen werden.",
       "refreshFailed": "Dein Posteingang konnte nicht aktualisiert werden. Die zuletzt geladenen Einträge werden angezeigt.",
       "position": "Eintrag {index} von {total}",
-      "counter": "{index} / {total}"
+      "counter": "{index} / {total}",
+      "previous": "Vorheriger Eintrag",
+      "next": "Nächster Eintrag"
     },
     "queuedPaused": "Warteschlange pausiert",
     "resumeQueue": "Warteschlange fortsetzen",

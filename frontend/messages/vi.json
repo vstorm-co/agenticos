@@ -2963,7 +2963,9 @@
       "failed": "Không thể tải hộp thư của bạn.",
       "refreshFailed": "Không thể làm mới hộp thư của bạn. Đang hiển thị các mục đã tải gần nhất.",
       "position": "Mục {index} trên {total}",
-      "counter": "{index} / {total}"
+      "counter": "{index} / {total}",
+      "previous": "Mục trước",
+      "next": "Mục tiếp theo"
     },
     "approvalAgentSays": "Agent cho biết:",
     "workspace": {

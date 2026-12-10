@@ -2929,7 +2929,9 @@
       "failed": "Impossible de charger votre boîte de réception.",
       "refreshFailed": "Impossible d’actualiser votre boîte de réception. Affichage des derniers éléments chargés.",
       "position": "Élément {index} sur {total}",
-      "counter": "{index} / {total}"
+      "counter": "{index} / {total}",
+      "previous": "Élément précédent",
+      "next": "Élément suivant"
     },
     "approvalOthersWait": "Votre réponse ne concerne que vos propres appels à la plateforme. Les autres attendent une personne habilitée à décider des approbations.",
     "approvalNeedsItsPerson": "Seule la personne pour qui ce run agit peut approuver ceci. Vous pouvez le rejeter.",

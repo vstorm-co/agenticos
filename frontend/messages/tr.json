@@ -12582,7 +12582,9 @@
       "failed": "Gelen kutun yüklenemedi.",
       "refreshFailed": "Gelen kutunuz yenilenemedi. Son yüklenen öğeler gösteriliyor.",
       "position": "{total} öğeden {index}.",
-      "counter": "{index} / {total}"
+      "counter": "{index} / {total}",
+      "previous": "Önceki öğe",
+      "next": "Sonraki öğe"
     },
     "questions": {},
     "queuedPaused": "Kuyruk duraklatıldı",

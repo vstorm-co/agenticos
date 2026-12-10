@@ -1927,7 +1927,9 @@
       "failed": "Nie udało się wczytać Inboxa.",
       "refreshFailed": "Nie udało się odświeżyć skrzynki. Wyświetlamy ostatnio pobrane elementy.",
       "position": "Sprawa {index} z {total}",
-      "counter": "{index} / {total}"
+      "counter": "{index} / {total}",
+      "previous": "Poprzednia sprawa",
+      "next": "Następna sprawa"
     },
     "queuedPaused": "Kolejka wstrzymana",
     "resumeQueue": "Wznów kolejkę",

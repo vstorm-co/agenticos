@@ -1,8 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useState, type ReactNode } from "react";
-import { ShieldCheck } from "lucide-react";
+import { useRef, useState, type ReactNode } from "react";
+import { ChevronLeft, ChevronRight, ShieldCheck } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 
 import { Button } from "@/components/ui";
@@ -12,7 +12,7 @@ import { usePendingApprovals } from "@/hooks/use-pending-approvals";
 import { useSuggestions } from "@/hooks/use-suggestions";
 import { ROUTES } from "@/lib/constants";
 import { suggestionChatPrompt } from "@/lib/suggestion-chat-prompt";
-import { timeAgo } from "@/lib/utils";
+import { cn, timeAgo } from "@/lib/utils";
 import {
   SuggestionMark,
   urgentFirst,
@@ -84,6 +84,7 @@ export function ChatHomeInbox({
   const { sourceOf } = useSuggestionSource();
   const { take, notNow, dialog } = useSuggestionActions(agentId);
   const [position, setPosition] = useState(0);
+  const trackRef = useRef<HTMLUListElement>(null);
   const failed = suggested.error || pending.error;
   if (!count && !failed) return dialog;
 
@@ -162,6 +163,15 @@ export function ChatHomeInbox({
     })),
   ];
   const shown = Math.min(position, Math.max(entries.length - 1, 0));
+  // A mouse has no swipe: the arrows turn the track a whole item at a time.
+  const turn = (step: 1 | -1) => {
+    const track = trackRef.current;
+    if (!track) return;
+    const rtl = getComputedStyle(track).direction === "rtl";
+    track.scrollBy({ left: step * (rtl ? -1 : 1) * track.clientWidth });
+  };
+  const arrow =
+    "text-muted-foreground hover:text-foreground hover:bg-muted flex size-6 items-center justify-center rounded-full opacity-0 transition-opacity group-hover/inbox:opacity-100 focus-visible:opacity-100 disabled:pointer-events-none disabled:group-hover/inbox:opacity-40 touch:hidden";
 
   return (
     <section data-chat-home-inbox aria-label={nav("inbox")} aria-busy={suggested.isLoading}>
@@ -185,8 +195,9 @@ export function ChatHomeInbox({
           </div>
         )}
         {entries.length > 0 && (
-          <div className="relative">
+          <div className="group/inbox relative">
             <ul
+              ref={trackRef}
               className="chat-home-inbox-track"
               onScroll={(event) => {
                 const track = event.currentTarget;
@@ -199,7 +210,12 @@ export function ChatHomeInbox({
                   aria-label={t("position", { index: index + 1, total: entries.length })}
                   className="min-w-0 px-1"
                 >
-                  <p className="flex h-6 min-w-0 items-center gap-2 pe-12 text-xs font-medium">
+                  <p
+                    className={cn(
+                      "flex h-6 min-w-0 items-center gap-2 text-xs font-medium",
+                      entries.length > 1 ? "touch:pe-12 pe-24" : "pe-1",
+                    )}
+                  >
                     <span className="flex size-5 shrink-0 items-center justify-center">
                       {entry.mark}
                     </span>
@@ -211,12 +227,31 @@ export function ChatHomeInbox({
               ))}
             </ul>
             {entries.length > 1 && (
-              <span
-                aria-hidden
-                className="text-muted-foreground absolute end-1 top-0.5 text-xs tabular-nums"
-              >
-                {t("counter", { index: shown + 1, total: entries.length })}
-              </span>
+              <div className="absolute end-0 top-0 flex h-6 items-center gap-0.5">
+                <button
+                  type="button"
+                  aria-label={t("previous")}
+                  title={t("previous")}
+                  disabled={shown === 0}
+                  onClick={() => turn(-1)}
+                  className={arrow}
+                >
+                  <ChevronLeft className="size-3.5 rtl:rotate-180" aria-hidden />
+                </button>
+                <span aria-hidden className="text-muted-foreground px-0.5 text-xs tabular-nums">
+                  {t("counter", { index: shown + 1, total: entries.length })}
+                </span>
+                <button
+                  type="button"
+                  aria-label={t("next")}
+                  title={t("next")}
+                  disabled={shown === entries.length - 1}
+                  onClick={() => turn(1)}
+                  className={arrow}
+                >
+                  <ChevronRight className="size-3.5 rtl:rotate-180" aria-hidden />
+                </button>
+              </div>
             )}
           </div>
         )}

@@ -2991,7 +2991,9 @@
       "failed": "Não foi possível carregar sua caixa de entrada.",
       "refreshFailed": "Não foi possível atualizar sua caixa de entrada. Mostrando os últimos itens carregados.",
       "position": "Item {index} de {total}",
-      "counter": "{index} / {total}"
+      "counter": "{index} / {total}",
+      "previous": "Item anterior",
+      "next": "Próximo item"
     },
     "queuedPaused": "Fila pausada",
     "resumeQueue": "Retomar fila",
