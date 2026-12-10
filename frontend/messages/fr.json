@@ -6837,6 +6837,10 @@
       "skill-archived-forks": {
         "title": "Forks archivés",
         "body": "Un fork que personne n'utilise peut être archivé. Ouvrez cette liste pour voir les forks archivés et en restaurer un : il accepte à nouveau de nouvelles versions et les agents peuvent y être replacés."
+      },
+      "models-review-banner": {
+        "title": "Modèles que rien n'utilise",
+        "body": "Le rangement liste les modèles qu'aucun agent, workflow ni run n'a utilisés depuis leur création. Supprimez-en un en saisissant son nom, gardez-le ou revenez-y plus tard."
       }
     },
     "chooseLanguage": "Langue",
@@ -7961,8 +7965,7 @@
       "nothingToReview": "Rien à examiner",
       "nothingToReviewDescription": "Le rangement ne suggère pour l’instant d’archiver ou de supprimer aucun agent.",
       "deleteDraftDescription": "Cela supprime le brouillon, qui n’a jamais été publié, et chaque partage qui pointe vers lui. Ses runs de test sont conservés pour mémoire.",
-      "unusedModels": "Modèles que rien n'utilise",
-      "noAgentToReview": "Aucun agent à examiner"
+      "unusedModels": "Modèles que rien n'utilise"
     },
     "auth": {
       "backSign": "Retour à la connexion",
@@ -29113,14 +29116,15 @@
       "dismiss": "Fermer",
       "hint": "Les suggestions viennent d’un passage nocturne sur ce qui est utilisé et lu. Rien ne change tant que vous n’agissez pas ; Conserver ou Me le rappeler plus tard en masque une.",
       "hintDismiss": "Compris",
-      "agentsToReview": "{shape, select, second {{models, plural, one {# modèle} other {# modèles}}} both {{agents, plural, one {# agent} other {# agents}} et {models, plural, one {# modèle} other {# modèles}}} other {{agents, plural, one {# agent} other {# agents}}}} à examiner depuis le {since}",
+      "agentsToReview": "{count, plural, one {# agent} other {# agents}} à examiner depuis le {since}",
       "skillsToReview": "{shape, select, second {{forks, plural, one {# fork} other {# forks}}} both {{skills, plural, one {# skill} other {# skills}} et {forks, plural, one {# fork} other {# forks}}} other {{skills, plural, one {# skill} other {# skills}}}} à examiner depuis le {since}",
       "serversToReview": "{count, plural, one {# serveur MCP} other {# serveurs MCP}} à examiner depuis le {since}",
       "botsToReview": "{count, plural, one {# bot de canal} other {# bots de canal}} à examiner depuis le {since}",
       "keysToReview": "{count, plural, one {# clé API} other {# clés API}} à examiner depuis le {since}",
       "secretsToReview": "{count, plural, one {# clé} other {# clés}} à examiner depuis le {since}",
       "suitesToReview": "{count, plural, one {# suite d'évaluation} other {# suites d'évaluation}} à examiner depuis le {since}",
-      "workflowsToReview": "{count, plural, one {# workflow} other {# workflows}} à examiner depuis le {since}"
+      "workflowsToReview": "{count, plural, one {# workflow} other {# workflows}} à examiner depuis le {since}",
+      "modelsToReview": "{count, plural, one {# modèle} other {# modèles}} à examiner depuis le {since}"
     },
     "autoPause": {
       "planned": "Le rangement mettra ceci en pause le {date}. Conserver l'empêche ; Me le rappeler plus tard, non.",

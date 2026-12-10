@@ -56,6 +56,7 @@ import {
 import { Perm } from "@/types/permissions";
 import type { OrganizationMember } from "@/types";
 import { formatDate } from "@/lib/utils";
+import { ModelsToReview } from "@/components/agents/model-review";
 import { OrgChatHomeSettings } from "@/components/teams/org-chat-home-settings";
 import { OrgCurrency } from "@/components/teams/org-currency";
 import { MfaStatusBadge } from "@/components/settings/mfa-status-badge";
@@ -440,6 +441,7 @@ export default function OrgMembersPage({ params }: PageProps) {
         aria-label={t("tabAssistant")}
         className="flex flex-1 flex-col gap-4"
       >
+        {can(Perm.connectionsManage) && <ModelsToReview />}
         <SettingsDrafts>
           <div className="space-y-4">
             <h2 className={GROUP_HEADING}>{t("assistantServices")}</h2>

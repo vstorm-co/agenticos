@@ -7136,6 +7136,10 @@
       "skill-archived-forks": {
         "title": "Các fork đã lưu trữ",
         "body": "Một fork không ai dùng có thể được lưu trữ. Mở danh sách này để xem các fork đã lưu trữ và khôi phục một fork: nó lại nhận phiên bản mới và các agent có thể được chuyển trở lại."
+      },
+      "models-review-banner": {
+        "title": "Mô hình không gì dùng",
+        "body": "Dọn dẹp liệt kê các mô hình chưa agent, workflow hay run nào dùng kể từ khi tạo. Xóa một mô hình sau khi gõ tên của nó, giữ lại hoặc quay lại sau."
       }
     },
     "chooseLanguage": "Ngôn ngữ",
@@ -8258,8 +8262,7 @@
       "nothingToReview": "Không có gì cần xem lại",
       "nothingToReviewDescription": "Dọn dẹp hiện không đề xuất lưu trữ hay xoá agent nào.",
       "deleteDraftDescription": "Thao tác này xoá bản nháp chưa từng được xuất bản và mọi chia sẻ trỏ tới nó. Các run kiểm thử của nó vẫn được giữ để lưu hồ sơ.",
-      "unusedModels": "Mô hình không có gì dùng",
-      "noAgentToReview": "Không có agent nào cần xem lại"
+      "unusedModels": "Mô hình không có gì dùng"
     },
     "auth": {
       "backSign": "Quay lại đăng nhập",
@@ -31006,14 +31009,15 @@
       "dismiss": "Đóng",
       "hint": "Gợi ý đến từ một lượt xem hằng đêm về những gì được dùng và được đọc. Không có gì thay đổi cho đến khi bạn quyết định; Giữ lại hoặc Nhắc tôi sau sẽ ẩn một gợi ý.",
       "hintDismiss": "Đã hiểu",
-      "agentsToReview": "{shape, select, second {{models, plural, other {# mô hình}}} both {{agents, plural, other {# agent}} và {models, plural, other {# mô hình}}} other {{agents, plural, other {# agent}}}} cần xem lại từ {since}",
+      "agentsToReview": "{count, plural, other {# agent}} cần xem lại từ {since}",
       "skillsToReview": "{shape, select, second {{forks, plural, other {# fork}}} both {{skills, plural, other {# skill}} và {forks, plural, other {# fork}}} other {{skills, plural, other {# skill}}}} cần xem lại từ {since}",
       "serversToReview": "{count, plural, other {# server MCP}} cần xem lại từ {since}",
       "botsToReview": "{count, plural, other {# bot kênh}} cần xem lại từ {since}",
       "keysToReview": "{count, plural, other {# khóa API}} cần xem lại từ {since}",
       "secretsToReview": "{count, plural, other {# khóa}} cần xem lại từ {since}",
       "suitesToReview": "{count, plural, other {# bộ kiểm thử}} cần xem lại từ {since}",
-      "workflowsToReview": "{count, plural, other {# quy trình}} cần xem lại từ {since}"
+      "workflowsToReview": "{count, plural, other {# quy trình}} cần xem lại từ {since}",
+      "modelsToReview": "{count, plural, other {# mô hình}} cần xem lại từ {since}"
     },
     "autoPause": {
       "planned": "Dọn dẹp sẽ tạm dừng mục này vào {date}. Chọn Giữ lại để ngăn việc này; Nhắc tôi sau thì không.",

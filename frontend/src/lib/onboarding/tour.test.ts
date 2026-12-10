@@ -104,6 +104,7 @@ const ORG_STEPS = [
   "org-key-auto-revoke",
   "org-voice",
   "org-assistant",
+  "models-review-banner",
   "org-system-agents",
   "org-members",
   "org-roles",

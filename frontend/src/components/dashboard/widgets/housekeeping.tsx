@@ -121,6 +121,7 @@ export function HousekeepingWidget({ title, hint, options }: DashboardWidgetProp
 /** The three worth acting on first, drawn only when the card is tall enough to hold them. */
 function TopThree({ findings }: { findings: HousekeepingFinding[] }) {
   const t = useTranslations("dashboard.widgets.housekeeping");
+  const orgId = useTenantId();
   return (
     <section className="hidden flex-col gap-1 [@container(min-height:30rem)]:flex">
       <h4 className="text-muted-foreground text-xs font-medium">{t("first")}</h4>
@@ -128,14 +129,14 @@ function TopThree({ findings }: { findings: HousekeepingFinding[] }) {
         {topFindings(findings, SHOWN).map((finding) => (
           <li key={finding.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
             <span className="flex min-w-0 items-center gap-2">
-              <Link href={resourceHref(finding)} className="truncate font-medium">
+              <Link href={resourceHref(finding, orgId)} className="truncate font-medium">
                 {finding.resource_name || t("unnamed")}
               </Link>
               <FindingBadge finding={finding} />
             </span>
             <HousekeepingRowActions
               finding={finding}
-              open={{ key: "open", label: t("open"), href: resourceHref(finding) }}
+              open={{ key: "open", label: t("open"), href: resourceHref(finding, orgId) }}
             />
           </li>
         ))}

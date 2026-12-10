@@ -1602,6 +1602,15 @@ export const TOUR_STEPS: readonly TourStep[] = [
     permission: Perm.orgSettings,
     optional: true,
   },
+  // Only while housekeeping has a model nothing uses and the banner was not dismissed.
+  {
+    id: "models-review-banner",
+    page: ORG_MEMBERS,
+    target: "models-review-banner",
+    activate: "org-tab-assistant",
+    permission: Perm.connectionsManage,
+    optional: true,
+  },
   {
     id: "org-system-agents",
     page: ORG_MEMBERS,

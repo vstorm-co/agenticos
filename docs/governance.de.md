@@ -1,5 +1,5 @@
 ---
-source_sha: "5de758e28c99"
+source_sha: "d50284500d2b"
 ---
 
 # Governance { #governance }
@@ -3149,9 +3149,10 @@ wurde, und markiert das eigene Konto des Lesers, das einen Vorschlag hat. Auf de
 Bot-Liste auf die Bots mit einem Vorschlag ein, und die Einstellungen eines Bots
 sagen, wann er zuletzt eine Nachricht bekam und in wie vielen Chats in 30 Tagen.
 
-Auf der Seite **Agents** zeigt **Zu prüfen** auch die Modelle, die nichts genutzt
-hat, in einer eigenen Karte, mit **Löschen…** hinter dem Namen des Modells.
-Derselbe Vorschlag markiert das Modell im Model-Panel eines Agents. Ein Agent auf
+Die Modelle, die nichts genutzt hat, stehen im Reiter **KI und Dienste** der
+Organisation, unter einem Banner, der sie zählt, mit **Löschen…** hinter dem
+Namen des Modells; Banner und **Zu prüfen** der Seite **Agents** zählen nur
+Agents. Derselbe Vorschlag markiert das Modell im Model-Panel eines Agents. Ein Agent auf
 einem teuren Modell ist dort ebenfalls markiert, mit **Modelleinstellungen
 öffnen** statt **Archivieren**; sein Model-Panel zeigt beide Modelle und was ein
 Run auf jedem kostet.

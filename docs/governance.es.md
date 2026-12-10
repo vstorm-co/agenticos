@@ -1,5 +1,5 @@
 ---
-source_sha: "5de758e28c99"
+source_sha: "d50284500d2b"
 ---
 
 # Governance { #governance }
@@ -2977,9 +2977,10 @@ que tiene una sugerencia. En la página **Channels**, **To review** reduce la li
 tienen una sugerencia, y los ajustes de un bot dicen cuándo recibió el último
 mensaje y en cuántos chats en 30 días.
 
-En la página **Agents**, **To review** muestra también los modelos que nada ha
-usado, en una tarjeta propia, con **Delete** tras escribir el nombre del
-modelo. La misma sugerencia marca el modelo en el panel Model de un agent. Un
+Los modelos que nada ha usado aparecen en la pestaña **AI & services** de la
+organización, bajo un banner que los cuenta, con **Delete** tras escribir el
+nombre del modelo; el banner y **To review** de la página **Agents** cuentan
+solo agents. La misma sugerencia marca el modelo en el panel Model de un agent. Un
 agent en un modelo caro también se marca ahí, con **Open the model settings**
 en lugar de **Archive**; su panel Model muestra ambos modelos y lo que cuesta un
 run en cada uno.

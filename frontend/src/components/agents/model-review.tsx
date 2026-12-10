@@ -1,12 +1,13 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 
 import {
   FindingActions,
   FindingBadge,
+  HousekeepingBanner,
   HousekeepingNotice,
   HousekeepingNoticeRow,
 } from "@/components/housekeeping";
@@ -71,10 +72,7 @@ export function ModelFindingActions({ finding }: { finding: HousekeepingFinding 
   );
 }
 
-/**
- * The agents list's review view of models nothing used: only the suggested ones,
- * since the console has no list of every model.
- */
+/** A row per model nothing used: only the suggested ones, since the console has no list of every model. */
 export function UnusedModelsCard({ findings }: { findings: HousekeepingFinding[] }) {
   const t = useTranslations("pages.agents");
   if (findings.length === 0) return null;
@@ -96,5 +94,23 @@ export function UnusedModelsCard({ findings }: { findings: HousekeepingFinding[]
         ))}
       </ul>
     </HousekeepingNotice>
+  );
+}
+
+/** The models nothing uses, on AI & services: how many wait since when, then a row per model. */
+export function ModelsToReview() {
+  const { findings } = useUnusedModels(true);
+  const rows = useRef<HTMLDivElement>(null);
+  return (
+    <>
+      <HousekeepingBanner
+        list="models"
+        resourceTypes={MODEL_TYPES}
+        onReview={() => rows.current?.scrollIntoView?.({ block: "start", behavior: "smooth" })}
+      />
+      <div ref={rows}>
+        <UnusedModelsCard findings={findings} />
+      </div>
+    </>
   );
 }

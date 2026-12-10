@@ -1,5 +1,5 @@
 ---
-source_sha: "d3e62126fc57"
+source_sha: "f0c58ef73e6c"
 ---
 
 # Modele i providery { #models-and-providers }
@@ -237,8 +237,8 @@ tylko klucz, edytuj profil.
 
 Profil, którego nic nie użyło przez 30 dni od utworzenia, jest podpowiadany do
 usunięcia osobom z `connections:manage`. Podpowiedź widać na liście zapisanych
-modeli w panelu Model agenta i w widoku **Do przejrzenia** na stronie
-**Agenci**, a usunięcie z niej wymaga wpisania nazwy profilu. Porządki
+modeli w panelu Model agenta i w zakładce **AI i usługi** organizacji, a
+usunięcie z niej wymaga wpisania nazwy profilu. Porządki
 podpowiadają też tańszy model dla agenta, który rzadko działa na drogim, i nigdy
 go nie przełączają. Zobacz [Porządki](governance.md#housekeeping).
 

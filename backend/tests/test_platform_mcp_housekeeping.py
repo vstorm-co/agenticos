@@ -469,7 +469,7 @@ async def test_a_type_or_reason_this_side_does_not_know_still_lists(api: MagicMo
         "resource_type": "routine",
     }
     [item] = _items(result)
-    assert (item["reason"], item["actions"], item["link"]) == ("new_reason", [], None)
+    assert (item["reason"], item["actions"], item["link"]) == ("new_reason", [], "/dashboard")
     assert result["next_skip"] == 1
 
 

@@ -15,7 +15,7 @@ from fastmcp.exceptions import ToolError
 from pydantic import Field, JsonValue, TypeAdapter
 
 from app.schemas.housekeeping import HousekeepingResourceType, KeepDuration, KeepReason
-from app.services.housekeeping.digest import TYPE_PATHS
+from app.services.housekeeping.digest import type_path
 from app.services.platform_mcp._api import PlatformApi
 
 type Operation = tuple[str, Callable[..., Awaitable[dict[str, JsonValue]]], bool]
@@ -132,7 +132,7 @@ def _suggestion(finding: dict[str, JsonValue]) -> dict[str, JsonValue]:
         "since": finding["first_seen_at"],
         "snoozed_until": finding.get("snoozed_until"),
         "actions": actions,
-        "link": TYPE_PATHS.get(resource_type),
+        "link": type_path(resource_type, None),
     }
     if deletes:
         suggestion["delete_in_console"] = True

@@ -6917,6 +6917,10 @@
       "skill-archived-forks": {
         "title": "Заархівовані відгалуження",
         "body": "Відгалуження, яким ніхто не користується, можна архівувати. Відкрийте цей список, щоб побачити архівовані й відновити одне з них: воно знову приймає нові версії, і агентів можна повернути на нього."
+      },
+      "models-review-banner": {
+        "title": "Моделі, яких ніщо не використовує",
+        "body": "Прибирання показує моделі, якими від створення не скористався жоден агент, workflow чи запуск. Видаліть модель, ввівши її назву, залиште її або поверніться пізніше."
       }
     },
     "chooseLanguage": "Мова",
@@ -8039,8 +8043,7 @@
       "nothingToReview": "Нічого переглядати",
       "nothingToReviewDescription": "Прибирання зараз не пропонує архівувати чи видалити жодного агента.",
       "deleteDraftDescription": "Буде видалено чернетку, яку ніколи не публікували, і всі надання доступу до неї. Тестові запуски залишаться в історії.",
-      "unusedModels": "Моделі, яких ніщо не використовує",
-      "noAgentToReview": "Немає агентів для перегляду"
+      "unusedModels": "Моделі, яких ніщо не використовує"
     },
     "auth": {
       "backSign": "Повернутися до входу",
@@ -30775,14 +30778,15 @@
       "dismiss": "Закрити",
       "hint": "Пропозиції з’являються після нічного перегляду того, що використовують і читають. Нічого не змінюється, доки ви не вирішите; Залишити або Нагадати пізніше приховує пропозицію.",
       "hintDismiss": "Зрозуміло",
-      "agentsToReview": "{shape, select, second {{models, plural, one {# модель} few {# моделі} many {# моделей} other {# моделі}}} both {{agents, plural, one {# агент} few {# агенти} many {# агентів} other {# агента}} і {models, plural, one {# модель} few {# моделі} many {# моделей} other {# моделі}}} other {{agents, plural, one {# агент} few {# агенти} many {# агентів} other {# агента}}}} на перегляд із {since}",
+      "agentsToReview": "{count, plural, one {# агент} few {# агенти} many {# агентів} other {# агента}} на перегляд із {since}",
       "skillsToReview": "{shape, select, second {{forks, plural, one {# відгалуження} few {# відгалуження} many {# відгалужень} other {# відгалуження}}} both {{skills, plural, one {# навичка} few {# навички} many {# навичок} other {# навички}} і {forks, plural, one {# відгалуження} few {# відгалуження} many {# відгалужень} other {# відгалуження}}} other {{skills, plural, one {# навичка} few {# навички} many {# навичок} other {# навички}}}} на перегляд із {since}",
       "serversToReview": "{count, plural, one {# MCP-сервер} few {# MCP-сервери} many {# MCP-серверів} other {# MCP-сервера}} на перегляд з {since}",
       "botsToReview": "{count, plural, one {# бот каналу} few {# боти каналів} many {# ботів каналів} other {# бота каналу}} на перегляд з {since}",
       "keysToReview": "{count, plural, one {# ключ API} few {# ключі API} many {# ключів API} other {# ключа API}} на перегляд із {since}",
       "secretsToReview": "{count, plural, one {# ключ} few {# ключі} many {# ключів} other {# ключа}} на перегляд із {since}",
       "suitesToReview": "{count, plural, one {# набір перевірок} few {# набори перевірок} many {# наборів перевірок} other {# набору перевірок}} на перегляд з {since}",
-      "workflowsToReview": "{count, plural, one {# робочий процес} few {# робочі процеси} many {# робочих процесів} other {# робочого процесу}} на перегляд з {since}"
+      "workflowsToReview": "{count, plural, one {# робочий процес} few {# робочі процеси} many {# робочих процесів} other {# робочого процесу}} на перегляд з {since}",
+      "modelsToReview": "{count, plural, one {# модель} few {# моделі} many {# моделей} other {# моделі}} на перегляд із {since}"
     },
     "autoPause": {
       "planned": "Прибирання призупинить це {date}. Залишити — це зупинить; Нагадати пізніше — ні.",

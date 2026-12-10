@@ -9,6 +9,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { toast } from "sonner";
 
 import AgentsPage from "./page";
+import { ModelsToReview } from "@/components/agents/model-review";
 import { apiClient } from "@/lib/api-client";
 import type { HousekeepingFinding } from "@/lib/housekeeping-api";
 import { useAuthStore } from "@/stores/auth-store";
@@ -424,10 +425,26 @@ describe("housekeeping on the agents gallery", () => {
       });
     }
 
-    it("lists the models nothing uses, and says no agent waits when only models do", async () => {
+    it("leaves the models nothing uses to AI & services", async () => {
       search.params = new URLSearchParams("show=review");
       answer({ model_profile: [unusedModel] });
       render(<AgentsPage />, { wrapper });
+
+      expect(await screen.findByText("Nothing to review")).toBeVisible();
+      expect(screen.queryByRole("region", { name: "Models nothing uses" })).toBeNull();
+    });
+
+    it("counts only the agents on its banner, so it matches the cards To review shows", async () => {
+      answer({ agent: [finding(IDLE, "no_real_run")], model_profile: [unusedModel] }, true);
+      render(<AgentsPage />, { wrapper });
+
+      expect(await screen.findByText(/^1 agent to review since Nov 1, 2026/)).toBeVisible();
+      expect(screen.queryByText(/model/)).toBeNull();
+    });
+
+    it("lists the models nothing uses on AI & services, under a banner counting them", async () => {
+      answer({ model_profile: [unusedModel] }, true);
+      render(<ModelsToReview />, { wrapper });
 
       const models = await screen.findByRole("region", { name: "Models nothing uses" });
       expect(
@@ -435,18 +452,14 @@ describe("housekeeping on the agents gallery", () => {
       ).toBeVisible();
       expect(within(models).getByText("Old GPT")).toBeVisible();
       expect(within(models).getByText("Never used")).toBeVisible();
-      expect(await screen.findByText("No agent to review")).toBeVisible();
-      expect(screen.queryByText("Nothing to review")).toBeNull();
-    });
+      expect(within(models).getByRole("button", { name: "Review" })).toBeVisible();
+      expect(await screen.findByText(/^1 model to review since Nov 1, 2026/)).toBeVisible();
 
-    it("names how many agents and how many models the banner counts", async () => {
-      answer({ agent: [finding(IDLE, "no_real_run")], model_profile: [unusedModel] }, true);
-      render(<AgentsPage />, { wrapper });
-
-      expect(
-        await screen.findByText(/1 agent and 1 model to review since Nov 1, 2026/),
-      ).toBeVisible();
-      expect(screen.queryByRole("region", { name: "Models nothing uses" })).toBeNull();
+      const scrolled = vi.fn();
+      models.parentElement!.scrollIntoView = scrolled;
+      const banner = screen.getByRole("status");
+      await userEvent.click(within(banner).getByRole("button", { name: "Review" }));
+      expect(scrolled).toHaveBeenCalled();
     });
 
     it("opens the model settings, not Archive, for an agent on a costly model", async () => {

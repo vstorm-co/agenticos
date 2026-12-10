@@ -3841,8 +3841,7 @@
       "nothingToReview": "İncelenecek bir şey yok",
       "nothingToReviewDescription": "Temizlik şu anda arşivlenecek ya da silinecek bir agent önermiyor.",
       "deleteDraftDescription": "Bu işlem hiç yayımlanmamış taslağı ve ona yönlendiren bütün paylaşımları kaldırır. Test runları kayıt olarak saklanır.",
-      "unusedModels": "Hiçbir şeyin kullanmadığı modeller",
-      "noAgentToReview": "İncelenecek agent yok"
+      "unusedModels": "Hiçbir şeyin kullanmadığı modeller"
     },
     "tables": {
       "title": "Tablolar",
@@ -10727,6 +10726,10 @@
       "skill-archived-forks": {
         "title": "Arşivlenen forklar",
         "body": "Kimsenin kullanmadığı bir fork arşivlenebilir. Arşivlenenleri görmek ve birini geri yüklemek için bu listeyi açın: yeniden yeni sürümler alır ve agent'lar tekrar ona taşınabilir."
+      },
+      "models-review-banner": {
+        "title": "Hiçbir şeyin kullanmadığı modeller",
+        "body": "Temizlik, oluşturulduğundan beri hiçbir agent, workflow veya run'ın kullanmadığı modelleri listeler. Birini adını yazarak silin, saklayın veya sonra dönün."
       }
     }
   },
@@ -27845,14 +27848,15 @@
       "dismiss": "Kapat",
       "hint": "Öneriler, neyin kullanıldığına ve okunduğuna gece yapılan bir bakıştan gelir. Siz bir şey yapana kadar hiçbir şey değişmez; Sakla veya Daha sonra hatırlat birini gizler.",
       "hintDismiss": "Anladım",
-      "agentsToReview": "{since} tarihinden beri incelenecek {shape, select, second {{models, plural, other {# model}}} both {{agents, plural, other {# agent}} ve {models, plural, other {# model}}} other {{agents, plural, other {# agent}}}}",
+      "agentsToReview": "{since} tarihinden beri incelenecek {count, plural, other {# agent}}",
       "skillsToReview": "{since} tarihinden beri incelenecek {shape, select, second {{forks, plural, other {# fork}}} both {{skills, plural, other {# skill}} ve {forks, plural, other {# fork}}} other {{skills, plural, other {# skill}}}}",
       "serversToReview": "{since} tarihinden beri incelenecek {count, plural, other {# MCP sunucusu}}",
       "botsToReview": "{since} tarihinden beri incelenecek {count, plural, other {# kanal botu}}",
       "keysToReview": "{since} tarihinden beri incelenecek {count, plural, other {# API anahtarı}}",
       "secretsToReview": "{since} tarihinden beri incelenecek {count, plural, other {# anahtar}}",
       "suitesToReview": "{since} tarihinden beri incelenecek {count, plural, other {# test paketi}}",
-      "workflowsToReview": "{since} tarihinden beri incelenecek {count, plural, other {# workflow}}"
+      "workflowsToReview": "{since} tarihinden beri incelenecek {count, plural, other {# workflow}}",
+      "modelsToReview": "{since} tarihinden beri incelenecek {count, plural, other {# model}}"
     },
     "autoPause": {
       "planned": "Temizlik bunu {date} tarihinde duraklatacak. Bunu durdurmak için Sakla'yı kullanın; Daha sonra hatırlat durdurmaz.",

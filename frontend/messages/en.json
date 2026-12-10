@@ -7175,6 +7175,10 @@
       "skill-archived-forks": {
         "title": "Forks you archived",
         "body": "A fork nobody uses can be archived. Open this list to see the archived ones and Restore one: it takes new versions again and agents can be moved back onto it."
+      },
+      "models-review-banner": {
+        "title": "Models nothing uses",
+        "body": "Housekeeping lists the models no agent, workflow or run has used since they were created. Delete one behind its typed name, keep it, or come back later."
       }
     },
     "chooseLanguage": "Language",
@@ -8297,8 +8301,7 @@
       "nothingToReview": "Nothing to review",
       "nothingToReviewDescription": "Housekeeping suggests no agent to archive or delete right now.",
       "deleteDraftDescription": "This removes the draft, which was never published, and every share pointing at it. Its test runs are kept for the record.",
-      "unusedModels": "Models nothing uses",
-      "noAgentToReview": "No agent to review"
+      "unusedModels": "Models nothing uses"
     },
     "auth": {
       "backSign": "Back to sign in",
@@ -31006,14 +31009,15 @@
       "dismiss": "Dismiss",
       "hint": "Suggestions come from a nightly look at what is used and read. Nothing changes until you act; Keep it or Remind me later hides one.",
       "hintDismiss": "Got it",
-      "agentsToReview": "{shape, select, second {{models, plural, one {# model} other {# models}}} both {{agents, plural, one {# agent} other {# agents}} and {models, plural, one {# model} other {# models}}} other {{agents, plural, one {# agent} other {# agents}}}} to review since {since}",
+      "agentsToReview": "{count, plural, one {# agent} other {# agents}} to review since {since}",
       "skillsToReview": "{shape, select, second {{forks, plural, one {# fork} other {# forks}}} both {{skills, plural, one {# skill} other {# skills}} and {forks, plural, one {# fork} other {# forks}}} other {{skills, plural, one {# skill} other {# skills}}}} to review since {since}",
       "serversToReview": "{count, plural, one {# MCP server} other {# MCP servers}} to review since {since}",
       "botsToReview": "{count, plural, one {# channel bot} other {# channel bots}} to review since {since}",
       "keysToReview": "{count, plural, one {# API key} other {# API keys}} to review since {since}",
       "secretsToReview": "{count, plural, one {# key} other {# keys}} to review since {since}",
       "suitesToReview": "{count, plural, one {# eval suite} other {# eval suites}} to review since {since}",
-      "workflowsToReview": "{count, plural, one {# workflow} other {# workflows}} to review since {since}"
+      "workflowsToReview": "{count, plural, one {# workflow} other {# workflows}} to review since {since}",
+      "modelsToReview": "{count, plural, one {# model} other {# models}} to review since {since}"
     },
     "autoPause": {
       "planned": "Housekeeping will pause this on {date}. Keep it to stop this; Remind me later doesn't.",

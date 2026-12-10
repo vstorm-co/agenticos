@@ -1,5 +1,5 @@
 ---
-source_sha: "5de758e28c99"
+source_sha: "d50284500d2b"
 ---
 
 # Governance { #governance }
@@ -2948,9 +2948,10 @@ ostatnio wywołane, i oznacza własne konto czytającego, które ma podpowiedź.
 przejrzenia** zawęża listę botów do tych z podpowiedzią, a ustawienia bota mówią,
 kiedy dostał ostatnią wiadomość i w ilu czatach w ciągu 30 dni.
 
-Na stronie **Agenci** filtr **Do przejrzenia** pokazuje też modele, których nic
-nie użyło, we własnej karcie, z **Usuń…** po wpisaniu nazwy modelu. Ta sama
-podpowiedź oznacza model w panelu Model agenta. Agent na drogim modelu jest tam
+Modele, których nic nie użyło, są wymienione w zakładce **AI i usługi**
+organizacji, pod banerem, który je liczy, z **Usuń…** po wpisaniu nazwy modelu;
+baner i filtr **Do przejrzenia** na stronie **Agenci** liczą tylko agentów. Ta
+sama podpowiedź oznacza model w panelu Model agenta. Agent na drogim modelu jest tam
 oznaczony również, z **Otwórz ustawienia modelu** zamiast **Archiwizuj**; jego
 panel Model pokazuje oba modele i koszt runu na każdym z nich.
 

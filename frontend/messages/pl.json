@@ -3057,8 +3057,7 @@
       "nothingToReview": "Nic do przejrzenia",
       "nothingToReviewDescription": "Porządki nie proponują teraz archiwizacji ani usunięcia żadnego agenta.",
       "deleteDraftDescription": "To usuwa wersję roboczą, która nigdy nie została opublikowana, i każde udostępnienie, które na nią wskazuje. Jej testowe runy zostają w zapisie.",
-      "unusedModels": "Modele, których nic nie używa",
-      "noAgentToReview": "Żadnego agenta do przejrzenia"
+      "unusedModels": "Modele, których nic nie używa"
     },
     "auth": {
       "backSign": "Wróć do logowania",
@@ -9025,6 +9024,10 @@
       "skill-archived-forks": {
         "title": "Zarchiwizowane forki",
         "body": "Fork, którego nikt nie używa, można zarchiwizować. Otwórz tę listę, by zobaczyć zarchiwizowane i przywrócić jeden z nich: znów przyjmuje nowe wersje, a agenty można na niego z powrotem przenieść."
+      },
+      "models-review-banner": {
+        "title": "Modele, których nic nie używa",
+        "body": "Porządki wymieniają modele, których od utworzenia nie użył żaden agent, workflow ani run. Usuń model po wpisaniu jego nazwy, zachowaj go albo wróć do niego później."
       }
     },
     "chooseLanguage": "Język",
@@ -30773,14 +30776,15 @@
       "dismiss": "Zamknij",
       "hint": "Sugestie pochodzą z nocnego przeglądu tego, co jest używane i czytane. Nic się nie zmienia, dopóki nie zdecydujesz; Zachowaj albo Przypomnij później ukrywa sugestię.",
       "hintDismiss": "Rozumiem",
-      "agentsToReview": "{shape, select, second {{models, plural, one {# model} few {# modele} many {# modeli} other {# modelu}}} both {{agents, plural, one {# agent} few {# agenty} many {# agentów} other {# agenta}} i {models, plural, one {# model} few {# modele} many {# modeli} other {# modelu}}} other {{agents, plural, one {# agent} few {# agenty} many {# agentów} other {# agenta}}}} do przejrzenia od {since}",
+      "agentsToReview": "{count, plural, one {# agent} few {# agenty} many {# agentów} other {# agenta}} do przejrzenia od {since}",
       "skillsToReview": "{shape, select, second {{forks, plural, one {# fork} few {# forki} many {# forków} other {# forka}}} both {{skills, plural, one {# skill} few {# skille} many {# skilli} other {# skilla}} i {forks, plural, one {# fork} few {# forki} many {# forków} other {# forka}}} other {{skills, plural, one {# skill} few {# skille} many {# skilli} other {# skilla}}}} do przejrzenia od {since}",
       "serversToReview": "{count, plural, one {# serwer MCP} few {# serwery MCP} many {# serwerów MCP} other {# serwera MCP}} do przejrzenia od {since}",
       "botsToReview": "{count, plural, one {# bot} few {# boty} many {# botów} other {# bota}} do przejrzenia od {since}",
       "keysToReview": "{count, plural, one {# klucz API} few {# klucze API} many {# kluczy API} other {# klucza API}} do przejrzenia od {since}",
       "secretsToReview": "{count, plural, one {# klucz} few {# klucze} many {# kluczy} other {# klucza}} do przejrzenia od {since}",
       "suitesToReview": "{count, plural, one {# suita} few {# suity} many {# suit} other {# suity}} do przejrzenia od {since}",
-      "workflowsToReview": "{count, plural, one {# workflow} few {# workflowy} many {# workflowów} other {# workflowu}} do przejrzenia od {since}"
+      "workflowsToReview": "{count, plural, one {# workflow} few {# workflowy} many {# workflowów} other {# workflowu}} do przejrzenia od {since}",
+      "modelsToReview": "{count, plural, one {# model} few {# modele} many {# modeli} other {# modelu}} do przejrzenia od {since}"
     },
     "autoPause": {
       "planned": "Porządki wstrzymają to {date}. Zachowaj, aby temu zapobiec; Przypomnij później tego nie zatrzyma.",

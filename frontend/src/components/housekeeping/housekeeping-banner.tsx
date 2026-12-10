@@ -62,6 +62,7 @@ const SUMMARY = {
   routines: "toReview",
   knowledge: "basesToReview",
   agents: "agentsToReview",
+  models: "modelsToReview",
   skills: "skillsToReview",
   mcp: "serversToReview",
   channels: "botsToReview",
@@ -73,7 +74,7 @@ const SUMMARY = {
 
 /**
  * The lists that hold two kinds of resource, and what each kind is counted as: the
- * banner names both counts ("3 agents and 1 model") rather than one count of either.
+ * banner names both counts ("3 skills and 1 fork") rather than one count of either.
  */
 const SPLIT: Partial<
   Record<
@@ -81,10 +82,6 @@ const SPLIT: Partial<
     [[HousekeepingResourceType, string], [HousekeepingResourceType, string]]
   >
 > = {
-  agents: [
-    ["agent", "agents"],
-    ["model_profile", "models"],
-  ],
   skills: [
     ["skill", "skills"],
     ["skill_fork", "forks"],

@@ -7059,6 +7059,10 @@
       "skill-archived-forks": {
         "title": "Forks arquivados",
         "body": "Um fork que ninguém usa pode ser arquivado. Abra esta lista para ver os arquivados e restaurar um: ele volta a receber novas versões e os agents podem ser movidos de volta para ele."
+      },
+      "models-review-banner": {
+        "title": "Modelos que nada usa",
+        "body": "A arrumação lista os modelos que nenhum agente, workflow ou run usou desde que foram criados. Exclua um digitando o nome dele, mantenha-o ou volte a ele depois."
       }
     },
     "chooseLanguage": "Idioma",
@@ -8181,8 +8185,7 @@
       "nothingToReview": "Nada para revisar",
       "nothingToReviewDescription": "A arrumação não sugere arquivar nem excluir nenhum agente agora.",
       "deleteDraftDescription": "Isso remove o rascunho, que nunca foi publicado, e todos os compartilhamentos que apontam para ele. As execuções de teste são mantidas no registro.",
-      "unusedModels": "Modelos que nada usa",
-      "noAgentToReview": "Nenhum agent para revisar"
+      "unusedModels": "Modelos que nada usa"
     },
     "auth": {
       "backSign": "Voltar para entrar",
@@ -30890,14 +30893,15 @@
       "dismiss": "Fechar",
       "hint": "As sugestões vêm de uma análise noturna do que é usado e lido. Nada muda até você agir; Manter ou Lembrar mais tarde oculta uma.",
       "hintDismiss": "Entendi",
-      "agentsToReview": "{shape, select, second {{models, plural, one {# modelo} other {# modelos}}} both {{agents, plural, one {# agente} other {# agentes}} e {models, plural, one {# modelo} other {# modelos}}} other {{agents, plural, one {# agente} other {# agentes}}}} para revisar desde {since}",
+      "agentsToReview": "{count, plural, one {# agente} other {# agentes}} para revisar desde {since}",
       "skillsToReview": "{shape, select, second {{forks, plural, one {# fork} other {# forks}}} both {{skills, plural, one {# skill} other {# skills}} e {forks, plural, one {# fork} other {# forks}}} other {{skills, plural, one {# skill} other {# skills}}}} para revisar desde {since}",
       "serversToReview": "{count, plural, one {# servidor MCP} other {# servidores MCP}} para revisar desde {since}",
       "botsToReview": "{count, plural, one {# bot de canal} other {# bots de canal}} para revisar desde {since}",
       "keysToReview": "{count, plural, one {# chave de API} other {# chaves de API}} para revisar desde {since}",
       "secretsToReview": "{count, plural, one {# chave} other {# chaves}} para revisar desde {since}",
       "suitesToReview": "{count, plural, one {# suíte de avaliação} other {# suítes de avaliação}} para revisar desde {since}",
-      "workflowsToReview": "{count, plural, one {# workflow} other {# workflows}} para revisar desde {since}"
+      "workflowsToReview": "{count, plural, one {# workflow} other {# workflows}} para revisar desde {since}",
+      "modelsToReview": "{count, plural, one {# modelo} other {# modelos}} para revisar desde {since}"
     },
     "autoPause": {
       "planned": "A arrumação vai pausar isto em {date}. Manter impede isto; Lembrar mais tarde não.",

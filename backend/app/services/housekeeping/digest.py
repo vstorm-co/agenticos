@@ -52,15 +52,27 @@ TYPE_PATHS: dict[str, str] = {
     "api_key": "/settings/api-keys?show=review",
     "secret": "/vault?show=review",
     "eval_suite": "/evals?show=review",
-    "model_profile": "/agents?show=review",
 }
 """The tab whose To review filter lists a type, as the dashboard's Housekeeping card links it."""
+
+
+def type_path(resource_type: str, organization_id: UUID | None) -> str:
+    """Where a type's suggestions are listed for review.
+
+    Models have no list of their own: the organization's AI & services tab lists
+    the ones nothing uses, and without the organization the organizations list
+    is as close as a link gets.
+    """
+    if resource_type == "model_profile":
+        return f"/orgs/{organization_id}/members?tab=assistant" if organization_id else "/orgs"
+    return TYPE_PATHS.get(resource_type, "/dashboard")
+
 
 OVERVIEW_PATH = "/dashboard?view=org"
 """The dashboard tab holding the Housekeeping card, for whoever may open it."""
 
 
-def landing(role: str, top: list[HousekeepingFinding]) -> str:
+def landing(role: str, top: list[HousekeepingFinding], organization_id: UUID) -> str:
     """Where the digest leads its reader: the card its counts come from, or their first list.
 
     The Organization tab is open to those who may read runs; anyone else lands on
@@ -68,7 +80,7 @@ def landing(role: str, top: list[HousekeepingFinding]) -> str:
     """
     if role_has(role, Perm.RUNS_VIEW) or not top:
         return OVERVIEW_PATH
-    return TYPE_PATHS.get(top[0].resource_type, "/dashboard")
+    return type_path(top[0].resource_type, organization_id)
 
 
 def due_week(now: datetime, time_zone: str | None) -> str | None:
@@ -138,14 +150,16 @@ def _one_per_resource(findings: list[HousekeepingFinding]) -> list[HousekeepingF
     return list(best.values())
 
 
-def _types(findings: list[HousekeepingFinding], locale: str) -> list[HousekeepingDigestType]:
+def _types(
+    findings: list[HousekeepingFinding], locale: str, organization_id: UUID
+) -> list[HousekeepingDigestType]:
     counts = Counter(finding.resource_type for finding in findings)
     return [
         HousekeepingDigestType(
             resource_type=resource_type,
             label=type_line(locale, resource_type, count),
             count=count,
-            path=TYPE_PATHS.get(resource_type, "/dashboard"),
+            path=type_path(resource_type, organization_id),
         )
         for resource_type, count in sorted(counts.items())
     ]
@@ -242,7 +256,7 @@ class Digest:
             locale=locale,
             organization_name=member.organization_name,
             as_of=self.now.astimezone(zone_of(member.time_zone)),
-            path=landing(member.role, top),
+            path=landing(member.role, top, self.organization_id),
             count=len(resources),
             estimated_monthly_usd=_total(resources) if money else None,
             items=[
@@ -258,7 +272,7 @@ class Digest:
                 )
                 for finding in top
             ],
-            types=_types(resources, locale),
+            types=_types(resources, locale, self.organization_id),
             organization=part,
         )
 
@@ -287,6 +301,6 @@ class Digest:
         return HousekeepingDigestOrganization(
             count=len(resources),
             estimated_monthly_usd=_total(resources),
-            types=_types(resources, "en"),
+            types=_types(resources, "en", self.organization_id),
             keeps_expiring=expiring,
         )

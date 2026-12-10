@@ -6989,6 +6989,10 @@
       "skill-archived-forks": {
         "title": "Archivierte Forks",
         "body": "Einen Fork, den niemand nutzt, können Sie archivieren. Öffnen Sie diese Liste, um die archivierten zu sehen und einen wiederherzustellen: Er nimmt wieder neue Versionen an, und Agents lassen sich wieder auf ihn verschieben."
+      },
+      "models-review-banner": {
+        "title": "Modelle, die nichts nutzt",
+        "body": "Aufräumen listet die Modelle, die seit ihrer Anlage kein Agent, kein Workflow und kein Run genutzt hat. Lösche eines nach Eingabe seines Namens, behalte es oder schau später wieder rein."
       }
     },
     "chooseLanguage": "Sprache",
@@ -7493,8 +7497,7 @@
       "nothingToReview": "Nichts zu prüfen",
       "nothingToReviewDescription": "Aufräumen schlägt gerade keinen Agent zum Archivieren oder Löschen vor.",
       "deleteDraftDescription": "Das entfernt den nie veröffentlichten Entwurf und jede Freigabe, die auf ihn zeigt. Seine Test-Runs bleiben fürs Protokoll erhalten.",
-      "unusedModels": "Modelle, die nichts nutzt",
-      "noAgentToReview": "Kein Agent zu prüfen"
+      "unusedModels": "Modelle, die nichts nutzt"
     },
     "auth": {
       "backSign": "Zurück zur Anmeldung",
@@ -30392,14 +30395,15 @@
       "dismiss": "Schließen",
       "hint": "Vorschläge kommen aus einem nächtlichen Blick darauf, was genutzt und gelesen wird. Nichts ändert sich, bis du handelst; Behalten oder Später erinnern blendet einen aus.",
       "hintDismiss": "Verstanden",
-      "agentsToReview": "{shape, select, second {{models, plural, one {# Modell} other {# Modelle}}} both {{agents, plural, one {# Agent} other {# Agents}} und {models, plural, one {# Modell} other {# Modelle}}} other {{agents, plural, one {# Agent} other {# Agents}}}} zu prüfen seit {since}",
+      "agentsToReview": "{count, plural, one {# Agent} other {# Agents}} zu prüfen seit {since}",
       "skillsToReview": "{shape, select, second {{forks, plural, one {# Fork} other {# Forks}}} both {{skills, plural, one {# Skill} other {# Skills}} und {forks, plural, one {# Fork} other {# Forks}}} other {{skills, plural, one {# Skill} other {# Skills}}}} zu prüfen seit {since}",
       "serversToReview": "{count, plural, one {# MCP-Server} other {# MCP-Server}} zu prüfen seit {since}",
       "botsToReview": "{count, plural, one {# Kanal-Bot} other {# Kanal-Bots}} zu prüfen seit {since}",
       "keysToReview": "{count, plural, one {# API-Schlüssel} other {# API-Schlüssel}} zu prüfen seit {since}",
       "secretsToReview": "{count, plural, one {# Schlüssel} other {# Schlüssel}} zu prüfen seit {since}",
       "suitesToReview": "{count, plural, one {# Eval-Suite} other {# Eval-Suites}} zu prüfen seit {since}",
-      "workflowsToReview": "{count, plural, one {# Workflow} other {# Workflows}} zu prüfen seit {since}"
+      "workflowsToReview": "{count, plural, one {# Workflow} other {# Workflows}} zu prüfen seit {since}",
+      "modelsToReview": "{count, plural, one {# Modell} other {# Modelle}} zu prüfen seit {since}"
     },
     "autoPause": {
       "planned": "Das Aufräumen pausiert dies am {date}. Behalten verhindert das; Später erinnern nicht.",

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { HousekeepingFinding, HousekeepingResourceType } from "@/lib/housekeeping-api";
-import { TYPES, TYPE_HREF, resourceHref } from "./housekeeping-links";
+import { TYPES, resourceHref, typeHref } from "./housekeeping-links";
 
 function finding(
   resource_type: HousekeepingResourceType,
@@ -32,17 +32,27 @@ describe("where a Review all row leads", () => {
   it.each(TYPES)("opens a %s on the page whose To review lists it", (type) => {
     const href = resourceHref(
       finding(type, { skill_id: "s1", server_key: "wiki", agent_id: "a1" }),
+      "org1",
     );
 
     // A suite is reviewed on its agent's Evals tab, which lists the agent's suites.
-    expect(page(href)).toBe(type === "eval_suite" ? "/agents" : page(TYPE_HREF[type]));
+    expect(page(href)).toBe(type === "eval_suite" ? "/agents" : page(typeHref(type, "org1")));
     expect(href).not.toContain("undefined");
   });
 
   it.each(["mcp_connection", "eval_suite"] as const)(
     "falls back to the To review list when a %s row names no resource page",
     (type) => {
-      expect(resourceHref(finding(type))).toBe(TYPE_HREF[type]);
+      expect(resourceHref(finding(type), "org1")).toBe(typeHref(type, "org1"));
     },
   );
+
+  it("leads a model to its organization's AI & services tab", () => {
+    expect(resourceHref(finding("model_profile"), "org1")).toBe("/orgs/org1/members?tab=assistant");
+    expect(typeHref("model_profile", "org1")).toBe("/orgs/org1/members?tab=assistant");
+  });
+
+  it("leads a model to the organizations list before one is chosen", () => {
+    expect(typeHref("model_profile", null)).toBe("/orgs");
+  });
 });

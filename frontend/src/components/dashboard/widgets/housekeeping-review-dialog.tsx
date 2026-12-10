@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
 
+import { useTenantId } from "@/hooks/use-organizations";
+
 import { FindingBadge } from "@/components/housekeeping";
 import { useMoney } from "@/components/providers/currency-provider";
 import {
@@ -32,6 +34,7 @@ export function ReviewAllDialog({
   moneyVisible: boolean;
 }) {
   const t = useTranslations("dashboard.widgets.housekeeping");
+  const orgId = useTenantId();
   const locale = useLocale();
   const money = useMoney();
   const day = new Intl.DateTimeFormat(locale, { dateStyle: "medium" });
@@ -40,7 +43,7 @@ export function ReviewAllDialog({
       key: "resource",
       header: t("table.resource"),
       cell: (finding) => (
-        <Link href={resourceHref(finding)} className="font-medium hover:underline">
+        <Link href={resourceHref(finding, orgId)} className="font-medium hover:underline">
           {finding.resource_name || t("unnamed")}
         </Link>
       ),
@@ -82,7 +85,7 @@ export function ReviewAllDialog({
       cell: (finding) => (
         <HousekeepingRowActions
           finding={finding}
-          open={{ key: "open", label: t("open"), href: resourceHref(finding) }}
+          open={{ key: "open", label: t("open"), href: resourceHref(finding, orgId) }}
         />
       ),
     },

@@ -3,11 +3,12 @@
 import { useLocale, useTranslations } from "next-intl";
 
 import { useMoney } from "@/components/providers/currency-provider";
+import { useTenantId } from "@/hooks/use-organizations";
 import type { HousekeepingSummaryItem, HousekeepingWeek } from "@/lib/housekeeping-api";
 import { BarList, type BarListItem } from "../primitives/bar-list";
 import { TrendChart } from "../primitives/trend-chart";
 import { SEGMENTED_CLASS, segment } from "../segmented";
-import { TYPE_HREF } from "./housekeeping-links";
+import { typeHref } from "./housekeeping-links";
 
 /** What both charts plot: how many resources wait, or what reviewing them would save. */
 export type Measure = "count" | "amount";
@@ -61,6 +62,7 @@ export function TypeBars({
   const t = useTranslations("dashboard.widgets.housekeeping");
   const locale = useLocale();
   const money = useMoney();
+  const orgId = useTenantId();
   const display = (amount: string | null) =>
     measure === "count"
       ? undefined
@@ -76,7 +78,7 @@ export function TypeBars({
   const rest = sorted.slice(named.length);
   const rows: BarListItem[] = named.map((item) => ({
     label: t(`typeNames.${item.resource_type}`),
-    href: TYPE_HREF[item.resource_type],
+    href: typeHref(item.resource_type, orgId),
     value: measure === "count" ? item.count : amountOf(item.estimated_monthly_usd),
     display: display(item.estimated_monthly_usd),
   }));

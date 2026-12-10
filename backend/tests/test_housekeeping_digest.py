@@ -10,7 +10,7 @@ from pydantic import JsonValue
 from app.db.models.housekeeping import HousekeepingFinding
 from app.repositories import housekeeping_repo
 from app.services.housekeeping import digest
-from app.services.housekeeping.digest import TYPE_PATHS, due_week
+from app.services.housekeeping.digest import TYPE_PATHS, due_week, landing, type_path
 from app.services.housekeeping.digest_i18n import REASONS, TYPES, reason
 
 MONDAY = datetime(2026, 12, 7, 8, 0, tzinfo=UTC)
@@ -30,7 +30,16 @@ def _finding(
 
 def test_every_resource_type_has_a_label_and_a_review_link() -> None:
     assert set(TYPES) == set(housekeeping_repo.RESOURCE_MODELS)
-    assert set(TYPE_PATHS) == set(housekeeping_repo.RESOURCE_MODELS)
+    assert set(TYPE_PATHS) | {"model_profile"} == set(housekeeping_repo.RESOURCE_MODELS)
+
+
+def test_models_link_the_organizations_ai_and_services_tab() -> None:
+    org = uuid4()
+    top = [_finding("never_used", {}, resource_type="model_profile")]
+
+    assert type_path("model_profile", org) == f"/orgs/{org}/members?tab=assistant"
+    assert landing("viewer", top, org) == f"/orgs/{org}/members?tab=assistant"
+    assert type_path("model_profile", None) == "/orgs"
 
 
 @pytest.mark.parametrize(
@@ -82,7 +91,7 @@ def test_a_member_is_due_from_eight_on_their_own_monday(
 
 
 def test_a_type_without_a_tab_is_counted_under_its_own_name_and_links_the_dashboard() -> None:
-    [counted] = digest._types([_finding("other", {}, resource_type="new_kind")], "en")
+    [counted] = digest._types([_finding("other", {}, resource_type="new_kind")], "en", uuid4())
 
     assert (counted.label, counted.count, counted.path) == ("New kind 1", 1, "/dashboard")
 
@@ -94,6 +103,7 @@ def test_unused_keys_link_their_own_review_lists() -> None:
             _finding("unreferenced", {}, resource_type="secret"),
         ],
         "en",
+        uuid4(),
     )
 
     assert [(kind.label, kind.path) for kind in counted] == [
@@ -103,6 +113,6 @@ def test_unused_keys_link_their_own_review_lists() -> None:
 
 
 def test_type_lines_read_in_the_readers_language() -> None:
-    counted = digest._types([_finding("not_called", {}), _finding("not_called", {})], "pl")
+    counted = digest._types([_finding("not_called", {}), _finding("not_called", {})], "pl", uuid4())
 
     assert [kind.label for kind in counted] == ["Agenci 2"]

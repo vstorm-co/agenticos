@@ -2792,8 +2792,9 @@ that has a suggestion. On the **Channels** page, **To review** narrows the bot l
 with a suggestion, and a bot's settings say when it last had a message and in
 how many chats in 30 days.
 
-On the **Agents** page, **To review** also lists the models nothing has used,
-in a card of their own, with **Delete** behind the model's name. The same
+The models nothing has used are listed on the organization's **AI & services**
+tab, under a banner counting them, with **Delete** behind the model's name; the
+**Agents** page's banner and **To review** count agents alone. The same
 suggestion marks the model in an agent's Model panel. An agent on a costly
 model is marked there too, with **Open the model settings** in place of
 **Archive**; its Model panel shows both models and what a run costs on each.

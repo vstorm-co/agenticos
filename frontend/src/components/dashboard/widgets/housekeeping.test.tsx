@@ -291,7 +291,7 @@ describe("the housekeeping card", () => {
     ["secret", "Vault keys", "/vault?show=review"],
     ["eval_suite", "Eval suites", "/evals?show=review"],
     ["workflow", "Workflows", "/workflows?show=review"],
-    ["model_profile", "Models", "/agents?show=review"],
+    ["model_profile", "Models", "/orgs/org-1/members?tab=assistant"],
   ] as const)("links the %s bar to its review", (type, name, href) => {
     summarize([item({ resource_type: type })]);
     show();
@@ -426,7 +426,10 @@ describe("the housekeeping card", () => {
       "/agents/a3?tab=evals",
     ],
     [finding({ resource_type: "eval_suite", resource_id: "e2" }), "/evals?show=review"],
-    [finding({ resource_type: "model_profile", resource_id: "m9" }), "/agents?show=review"],
+    [
+      finding({ resource_type: "model_profile", resource_id: "m9" }),
+      "/orgs/org-1/members?tab=assistant",
+    ],
     [
       finding({
         resource_type: "agent",

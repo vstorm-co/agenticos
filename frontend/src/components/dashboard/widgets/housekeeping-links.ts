@@ -17,8 +17,8 @@ export const TYPES: readonly HousekeepingResourceType[] = [
   "model_profile",
 ];
 
-/** The tab whose To review filter lists a type, for the types that have one. */
-export const TYPE_HREF: Record<HousekeepingResourceType, string> = {
+/** The tab whose To review filter lists a type; models are reviewed in AI & services. */
+const TYPE_HREF: Record<Exclude<HousekeepingResourceType, "model_profile">, string> = {
   agent: `${ROUTES.AGENTS}?show=review`,
   workflow: `${ROUTES.WORKFLOWS}?show=review`,
   routine: `${ROUTES.ROUTINES}?show=review`,
@@ -31,10 +31,20 @@ export const TYPE_HREF: Record<HousekeepingResourceType, string> = {
   api_key: `${ROUTES.SETTINGS_API_KEYS}?show=review`,
   secret: `${ROUTES.VAULT}?show=review`,
   eval_suite: `${ROUTES.EVALS}?show=review`,
-  model_profile: `${ROUTES.AGENTS}?show=review`,
 };
 
-export function resourceHref(finding: HousekeepingFinding): string {
+/** The organization's AI & services tab, where the models nothing uses are listed. */
+function modelsHref(orgId: string | null): string {
+  return orgId ? `${ROUTES.ORG_MEMBERS(orgId)}?tab=assistant` : ROUTES.ORGS;
+}
+
+/** Where a type's suggestions are listed for review, in the organization `orgId`. */
+export function typeHref(type: HousekeepingResourceType, orgId: string | null): string {
+  return type === "model_profile" ? modelsHref(orgId) : TYPE_HREF[type];
+}
+
+/** Where one suggestion's resource is reviewed, in the organization `orgId`. */
+export function resourceHref(finding: HousekeepingFinding, orgId: string | null): string {
   switch (finding.resource_type) {
     case "agent":
       return finding.rule === "agent_expensive_model"
@@ -67,7 +77,7 @@ export function resourceHref(finding: HousekeepingFinding): string {
         ? `${ROUTES.AGENT_DETAIL(finding.params.agent_id)}?tab=evals`
         : `${ROUTES.EVALS}?show=review`;
     case "model_profile":
-      return `${ROUTES.AGENTS}?show=review`;
+      return modelsHref(orgId);
   }
 }
 
