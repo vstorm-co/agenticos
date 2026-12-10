@@ -1,5 +1,5 @@
 ---
-source_sha: "8f9a1cfd2e58"
+source_sha: "47bcbd810812"
 ---
 
 # Virtual Tables { #virtual-tables }
@@ -562,7 +562,9 @@ lesen Sie seine Antwort, bevor der Thread sie liest.
 Über die API ist das das Feld `ask_agent_id` eines neuen Kommentars, und `asked` ist die
 abzufragende Laufanfrage. `GET .../comments/answers` listet die Antworten, die auf Sie
 warten, `POST .../comments/answers/{request_id}` veröffentlicht eine als den Agenten, und
-`DELETE` auf demselben Pfad verwirft sie. Über jede Antwort wird einmal entschieden.
+`DELETE` auf demselben Pfad verwirft sie. Über jede Antwort wird einmal entschieden. Ein
+API-Schlüssel erreicht diese drei nur, wenn er für `agents:run` ausgestellt wurde, wie beim
+Lesen einer Laufanfrage.
 
 ### Lebende Blöcke in einem Dokument { #document-blocks }
 

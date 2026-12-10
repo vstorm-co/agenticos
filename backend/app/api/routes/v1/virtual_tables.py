@@ -53,6 +53,7 @@ from app.api.deps import (
     StreamingVirtualTableSvc,
     TableTemplateSvc,
     VirtualTableSvc,
+    key_needs,
     limit_table_write,
     require,
 )
@@ -791,6 +792,7 @@ _ANSWER_REFUSALS: dict[int | str, dict[str, Any]] = {
     "/{table_id}/records/{record_id}/comments/answers",
     response_model=RecordCommentAnswerList,
     responses=_REFUSALS,
+    dependencies=[Depends(key_needs(Perm.AGENTS_RUN))],
 )
 async def list_record_comment_answers(
     table_id: UUID, record_id: UUID, service: VirtualTableSvc, ctx: Auth
@@ -798,7 +800,9 @@ async def list_record_comment_answers(
     """The agents the caller asked in the record's comments whose answers wait for them.
 
     Newest first, at most 20, each with its run request as `GET /run-requests/{id}`
-    reads it: still running, failed, or completed with the answer to post.
+    reads it: still running, failed, or completed with the answer to post. A key
+    needs `agents:run`, as `GET /run-requests/{id}` does: an answer not yet posted
+    holds what the agent read with the caller's whole authority.
     """
     return await service.comment_answers(ctx, table_id, record_id)
 
@@ -808,7 +812,7 @@ async def list_record_comment_answers(
     response_model=RecordCommentWrite,
     status_code=status.HTTP_201_CREATED,
     responses=_ANSWER_REFUSALS,
-    dependencies=[Depends(limit_table_write)],
+    dependencies=[Depends(key_needs(Perm.AGENTS_RUN)), Depends(limit_table_write)],
 )
 async def post_record_comment_answer(
     table_id: UUID, record_id: UUID, request_id: UUID, service: VirtualTableSvc, ctx: Auth
@@ -822,7 +826,7 @@ async def post_record_comment_answer(
     status_code=status.HTTP_204_NO_CONTENT,
     response_model=None,
     responses=_ANSWER_REFUSALS,
-    dependencies=[Depends(limit_table_write)],
+    dependencies=[Depends(key_needs(Perm.AGENTS_RUN)), Depends(limit_table_write)],
 )
 async def dismiss_record_comment_answer(
     table_id: UUID, record_id: UUID, request_id: UUID, service: VirtualTableSvc, ctx: Auth

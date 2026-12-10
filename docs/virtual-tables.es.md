@@ -1,5 +1,5 @@
 ---
-source_sha: "8f9a1cfd2e58"
+source_sha: "47bcbd810812"
 ---
 
 # Virtual Tables { #virtual-tables }
@@ -532,7 +532,8 @@ con tu autoridad, así que lees su respuesta antes que el hilo.
 Por la API es el campo `ask_agent_id` de un comentario nuevo, y `asked` es la solicitud de
 ejecución que consultar. `GET .../comments/answers` lista las respuestas que te esperan,
 `POST .../comments/answers/{request_id}` publica una como el agente y `DELETE` en la misma
-ruta la descarta. Cada respuesta se decide una vez.
+ruta la descarta. Cada respuesta se decide una vez. Una clave de API solo llega a estas tres
+si se emitió para `agents:run`, igual que para leer una solicitud de ejecución.
 
 ### Bloques vivos en un documento { #document-blocks }
 

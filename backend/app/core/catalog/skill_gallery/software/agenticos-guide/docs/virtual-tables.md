@@ -507,7 +507,8 @@ before the thread does.
 Through the API this is a new comment's `ask_agent_id`, and `asked` is the run request to
 poll. `GET .../comments/answers` lists the answers waiting for you,
 `POST .../comments/answers/{request_id}` posts one as the agent and `DELETE` on the same
-path discards it. Each answer is decided once.
+path discards it. Each answer is decided once. An API key reaches these three only when
+issued for `agents:run`, as it reads a run request.
 
 ### Live blocks in a document { #document-blocks }
 

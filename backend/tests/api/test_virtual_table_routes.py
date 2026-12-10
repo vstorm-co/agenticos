@@ -20,7 +20,7 @@ from httpx import ASGITransport, AsyncClient
 from app.api import deps
 from app.core.config import settings
 from app.core.exceptions import BadRequestError, NotFoundError
-from app.core.permissions import AuthContext, OrgRoleName
+from app.core.permissions import AuthContext, OrgRoleName, Perm
 from app.main import app
 from app.schemas.agent import RunRequestRead
 from app.schemas.virtual_table import (
@@ -331,6 +331,31 @@ async def test_an_asked_agent_s_answer_is_listed_posted_and_discarded_by_its_ask
     assert service.comment_answers.await_args.args[1:] == (_TABLE, _RECORD)
     assert service.post_answer.await_args.args[1:] == (_TABLE, _RECORD, request_id)
     assert service.dismiss_answer.await_args.args[1:] == (_TABLE, _RECORD, request_id)
+
+
+@pytest.mark.security
+async def test_a_key_not_issued_for_runs_reaches_no_waiting_answer(client, service):
+    """Codex on #3959: an answer not yet posted is run output, which a key reads only
+    when issued for `agents:run`, as `GET /run-requests/{id}` asks."""
+    narrow = AuthContext(
+        user_id=uuid.uuid4(),
+        organization_id=_ORG,
+        role=OrgRoleName.OWNER,
+        api_key_id=uuid.uuid4(),
+        key_scopes=frozenset({Perm.TABLES_VIEW, Perm.TABLES_EDIT}),
+    )
+    app.dependency_overrides[deps.get_auth_context] = lambda: narrow
+    base = f"/{_TABLE}/records/{_RECORD}/comments/answers"
+    async with client() as http:
+        refused = [
+            await http.get(_url(base)),
+            await http.post(_url(f"{base}/{uuid.uuid4()}")),
+            await http.delete(_url(f"{base}/{uuid.uuid4()}")),
+        ]
+
+    assert [answer.status_code for answer in refused] == [403, 403, 403]
+    assert refused[0].json()["error"]["details"] == {"permission": "agents:run"}
+    service.comment_answers.assert_not_called()
 
 
 async def test_what_links_to_a_record_is_read_from_the_service(client, service):
