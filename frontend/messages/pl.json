@@ -7170,8 +7170,7 @@
         "eval_schedule_unchanged": "Zaplanowana suita, której runy nie sprawdzają niczego, co się zmieniło",
         "model_profile": "Model nieużyty od dodania",
         "agent_expensive_model": "Rzadko używany agent na jednym z najdroższych modeli",
-        "auto_pause": "Automatycznie wstrzymuj nieczytane rutyny i nieprzeszukiwane synchronizacje",
-        "enabled": "Porządki"
+        "auto_pause": "Automatycznie wstrzymuj nieczytane rutyny i nieprzeszukiwane synchronizacje"
       },
       "autoPauseHint": "Wyłączone, dopóki ktoś tego nie włączy. Gdy nikt nie czytał wyników rutyny ani nie przeszukiwał bazy wiedzy przez jej próg, osoba odpowiedzialna dostaje ostrzeżenie, a tydzień później zasób zostaje wstrzymany, chyba że ktoś wcześniej go zachowa lub użyje. Porządki nigdy niczego nie archiwizują ani nie usuwają, a zwykły przełącznik wznawia działanie.",
       "keyAutoRevokeHint": "Wyłączone, dopóki ktoś tego nie włączy. Unieważnionego klucza nie można przywrócić. Zachowaj, aby temu zapobiec; Przypomnij później tego nie zatrzyma.",

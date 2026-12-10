@@ -11295,8 +11295,7 @@
         "eval_schedule_unchanged": "Scheduled eval suite whose runs check nothing that changed",
         "model_profile": "Model never used since it was added",
         "agent_expensive_model": "Rarely used agent on one of the costliest models",
-        "auto_pause": "Pause unread routines and unsearched syncs automatically",
-        "enabled": "Housekeeping"
+        "auto_pause": "Pause unread routines and unsearched syncs automatically"
       },
       "autoPauseHint": "Off unless switched on. When nobody has read a routine's output, or searched a knowledge base, for its threshold, whoever answers for it is warned and it is paused a week later, unless somebody keeps it or uses it first. Housekeeping never archives or deletes anything, and the ordinary switch resumes it.",
       "keyAutoRevokeHint": "Off unless switched on. A revoked key cannot be restored. Keep it to stop this; Remind me later doesn't.",

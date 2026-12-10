@@ -28,7 +28,7 @@ import type { Organization } from "@/types";
 import { Perm } from "@/types/permissions";
 
 type Draft = Record<HousekeepingRuleKey, { enabled: boolean; days: string }> &
-  Record<HousekeepingSwitchKey, { enabled: boolean }> & { enabled: boolean };
+  Record<HousekeepingSwitchKey, { enabled: boolean }>;
 
 const FIELDS = HOUSEKEEPING_RULES.map((key) => `${key}.days`);
 
@@ -42,7 +42,6 @@ const RULES_OF: Record<Scope, readonly HousekeepingRuleKey[]> = {
 
 function draftOf(settings: HousekeepingSettings): Draft {
   return Object.fromEntries([
-    ["enabled", settings.enabled],
     ...HOUSEKEEPING_RULES.map((key) => [
       key,
       { enabled: settings[key].enabled, days: String(settings[key].days) },
@@ -51,9 +50,13 @@ function draftOf(settings: HousekeepingSettings): Draft {
   ]) as Draft;
 }
 
-function changesOf(settings: HousekeepingSettings, draft: Draft): HousekeepingSettingsUpdate {
+function changesOf(
+  settings: HousekeepingSettings,
+  draft: Draft,
+  enabled: boolean,
+): HousekeepingSettingsUpdate {
   const update: HousekeepingSettingsUpdate = {};
-  if (draft.enabled !== settings.enabled) update.enabled = draft.enabled;
+  if (enabled !== settings.enabled) update.enabled = enabled;
   for (const key of HOUSEKEEPING_RULES) {
     const change: { enabled?: boolean; days?: number } = {};
     if (draft[key].enabled !== settings[key].enabled) change.enabled = draft[key].enabled;
@@ -94,8 +97,10 @@ function HousekeepingCard({ org, scope }: { org: Organization; scope: Scope }) {
   const t = useTranslations("teams.housekeeping");
   const tc = useTranslations("common");
   const { can } = usePermissions();
-  const { settings, isLoading, error, refetch } = useHousekeepingSettings(org.id);
+  const { settings, isLoading, error, refetch, isSaving } = useHousekeepingSettings(org.id);
   const editable = can(Perm.orgSettings);
+  const [master, setMaster] = useState<boolean | null>(null);
+  if (useChanged(JSON.stringify(settings))) setMaster(null);
 
   let body;
   if (isLoading) body = <LoadingState variant="pending" />;
@@ -106,13 +111,33 @@ function HousekeepingCard({ org, scope }: { org: Organization; scope: Scope }) {
         cta={{ label: tc("retry"), onClick: () => void refetch() }}
       />
     );
-  else body = <HousekeepingForm org={org} scope={scope} settings={settings} editable={editable} />;
+  else
+    body = (
+      <HousekeepingForm
+        org={org}
+        scope={scope}
+        settings={settings}
+        editable={editable}
+        enabled={master ?? settings.enabled}
+        onDiscardEnabled={() => setMaster(null)}
+      />
+    );
 
   const keys = scope === "keys";
   return (
     <div data-tour={keys ? "org-key-auto-revoke" : "org-housekeeping"}>
       <ServiceCard
-        action={null}
+        action={
+          !keys &&
+          settings && (
+            <Switch
+              checked={master ?? settings.enabled}
+              disabled={!editable || isSaving}
+              onCheckedChange={(next) => setMaster(next === settings.enabled ? null : next)}
+              aria-label={t("title")}
+            />
+          )
+        }
         title={t(keys ? "keysTitle" : "title")}
         description={t(keys ? "keysDescription" : "description")}
       >
@@ -128,11 +153,16 @@ function HousekeepingForm({
   scope,
   settings,
   editable,
+  enabled,
+  onDiscardEnabled,
 }: {
   org: Organization;
   scope: Scope;
   settings: HousekeepingSettings;
   editable: boolean;
+  /** The master switch, drawn in the card's header and saved with the rest. */
+  enabled: boolean;
+  onDiscardEnabled: () => void;
 }) {
   const t = useTranslations("teams.housekeeping");
   const tc = useTranslations("common");
@@ -147,7 +177,7 @@ function HousekeepingForm({
     setErrors({});
   }
 
-  const update = changesOf(settings, draft);
+  const update = changesOf(settings, draft, enabled);
   const dirty = editable && Object.keys(update).length > 0;
 
   const handleSave = async (): Promise<boolean> => {
@@ -187,6 +217,7 @@ function HousekeepingForm({
     discard: () => {
       setDraft(draftOf(settings));
       setErrors({});
+      onDiscardEnabled();
     },
   });
 
@@ -238,15 +269,7 @@ function HousekeepingForm({
         </>
       ) : (
         <>
-          <ul>
-            <SwitchRow
-              rule="enabled"
-              enabled={draft.enabled}
-              disabled={!editable || isSaving}
-              onChange={(enabled) => setDraft((current) => ({ ...current, enabled }))}
-            />
-          </ul>
-          {draft.enabled ? (
+          {enabled ? (
             <NativeDisclosure
               open={customising}
               onToggle={(event) => setCustomising(event.currentTarget.open)}
@@ -288,7 +311,7 @@ function SwitchRow({
   disabled,
   onChange,
 }: {
-  rule: HousekeepingSwitchKey | "enabled";
+  rule: HousekeepingSwitchKey;
   enabled: boolean;
   disabled: boolean;
   onChange: (enabled: boolean) => void;

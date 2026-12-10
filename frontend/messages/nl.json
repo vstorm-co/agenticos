@@ -11179,8 +11179,7 @@
         "eval_schedule_unchanged": "Geplande eval-suite waarvan de runs niets gewijzigds controleren",
         "model_profile": "Model nooit gebruikt sinds het werd toegevoegd",
         "agent_expensive_model": "Weinig gebruikte agent op een van de duurste modellen",
-        "auto_pause": "Ongelezen routines en niet-doorzochte synchronisaties automatisch pauzeren",
-        "enabled": "Opruimen"
+        "auto_pause": "Ongelezen routines en niet-doorzochte synchronisaties automatisch pauzeren"
       },
       "autoPauseHint": "Uit tot iemand het aanzet. Als niemand de uitvoer van een routine heeft gelezen, of een kennisbank heeft doorzocht, gedurende de drempel, krijgt de verantwoordelijke een waarschuwing en wordt het een week later gepauzeerd, tenzij iemand het eerst behoudt of gebruikt. Opruimen archiveert of verwijdert nooit iets, en de gewone schakelaar hervat het.",
       "keyAutoRevokeHint": "Uit tot iemand het aanzet. Een ingetrokken sleutel kan niet worden hersteld. Behouden voorkomt dit; Herinner me later niet.",

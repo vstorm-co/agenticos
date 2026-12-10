@@ -10717,8 +10717,7 @@
         "eval_schedule_unchanged": "Suite d'évaluation planifiée dont les runs ne vérifient rien de changé",
         "model_profile": "Modèle jamais utilisé depuis son ajout",
         "agent_expensive_model": "Agent peu utilisé sur l'un des modèles les plus coûteux",
-        "auto_pause": "Mettre en pause automatiquement les routines non lues et les synchronisations non consultées",
-        "enabled": "Rangement"
+        "auto_pause": "Mettre en pause automatiquement les routines non lues et les synchronisations non consultées"
       },
       "autoPauseHint": "Désactivé tant que personne ne l'active. Quand personne n'a lu les résultats d'une routine, ou interrogé une base de connaissances, pendant son seuil, la personne responsable est prévenue et la ressource est mise en pause une semaine plus tard, sauf si quelqu'un la conserve ou l'utilise avant. Le rangement n'archive ni ne supprime jamais rien, et l'interrupteur habituel la relance.",
       "keyAutoRevokeHint": "Désactivé tant que personne ne l'active. Une clé révoquée ne peut pas être restaurée. Conserver l'empêche ; Me le rappeler plus tard, non.",

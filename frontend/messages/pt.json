@@ -11179,8 +11179,7 @@
         "eval_schedule_unchanged": "Suíte de avaliação agendada cujas execuções não verificam nada que mudou",
         "model_profile": "Modelo nunca usado desde que foi adicionado",
         "agent_expensive_model": "Agent pouco usado em um dos modelos mais caros",
-        "auto_pause": "Pausar automaticamente rotinas não lidas e sincronizações não pesquisadas",
-        "enabled": "Arrumação"
+        "auto_pause": "Pausar automaticamente rotinas não lidas e sincronizações não pesquisadas"
       },
       "autoPauseHint": "Desligado até alguém o ligar. Quando ninguém leu os resultados de uma rotina, ou pesquisou uma base de conhecimento, durante o seu limite, quem responde por ela é avisado e ela é pausada uma semana depois, a menos que alguém a mantenha ou a use antes. A arrumação nunca arquiva nem apaga nada, e o interruptor habitual retoma-a.",
       "keyAutoRevokeHint": "Desligado até alguém o ligar. Uma chave revogada não pode ser restaurada. Manter impede isto; Lembrar mais tarde não.",

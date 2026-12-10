@@ -374,12 +374,14 @@ describe("the housekeeping thresholds card", () => {
     expect(await screen.findAllByRole("switch")).toHaveLength(21);
   });
 
-  it("puts the Housekeeping switch first and the rules behind a closed Customise rules", async () => {
+  it("puts the Housekeeping switch in the card header and the rules behind a closed Customise rules", async () => {
     render(<OrgHousekeeping org={ORG} />, { wrapper });
     const master = (await screen.findAllByRole("switch"))[0]!;
 
     expect(master).toHaveAccessibleName("Housekeeping");
     expect(master).toBeChecked();
+    expect(master.closest("header")).toHaveTextContent(/^Housekeeping/);
+    expect(screen.getAllByText("Housekeeping")).toHaveLength(1);
     const disclosure = screen.getByText("Customise rules").closest("details") as HTMLElement;
     expect(disclosure).not.toHaveAttribute("open");
     expect(within(disclosure).getByText("Agent with no runs")).toBeInTheDocument();
