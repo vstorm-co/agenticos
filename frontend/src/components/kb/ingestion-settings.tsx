@@ -1081,8 +1081,16 @@ function Toggle({
 }
 
 const PICTURE_SIZE_COPY = {
-  min_image_area_percent: { label: "minimumPictureSize", hint: "minimumPictureSizeHint" },
-  max_image_area_percent: { label: "maximumPictureSize", hint: "maximumPictureSizeHint" },
+  min_image_area_percent: {
+    label: "minimumPictureSize",
+    hint: "minimumPictureSizeHint",
+    limits: INGESTION_LIMITS.minImageAreaPercent,
+  },
+  max_image_area_percent: {
+    label: "maximumPictureSize",
+    hint: "maximumPictureSizeHint",
+    limits: INGESTION_LIMITS.maxImageAreaPercent,
+  },
 } as const;
 
 /** One bound on the share of its page a picture covers, with the A4 preview of that size. */
@@ -1118,8 +1126,8 @@ function PictureSizeField({
             type="number"
             className="w-28"
             step="any"
-            min={INGESTION_LIMITS.minImageAreaPercent.min}
-            max={INGESTION_LIMITS.minImageAreaPercent.max}
+            min={copy.limits.min}
+            max={copy.limits.max}
             value={Number.isNaN(value) ? "" : value}
             disabled={disabled}
             aria-invalid={error !== undefined}
