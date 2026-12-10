@@ -721,7 +721,8 @@ async def test_agent_runs_expand_routine_fires_in_range_with_what_the_viewer_may
     assert run.expected_seconds == 120
     assert run.can_run is True and run.can_move is False and run.task_id is None
     ending = [item for item in layer.items if item.run and item.run.trigger_id != weekly.id]
-    assert [item.start[:10] for item in ending] == ["2026-12-30", "2026-12-31"]
+    # It ends at noon on the 30th, so the 31st's fire never happens.
+    assert [item.start[:10] for item in ending] == ["2026-12-30"]
     assert ending[0].title == "Scout"
     assert ending[0].run is not None and ending[0].run.expected_seconds is None
 

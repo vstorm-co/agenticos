@@ -184,6 +184,8 @@ async def test_new_records_join_one_running_fill_and_a_member_who_left_stops_it(
         FillColumn(organization_id=ctx.organization_id, fill_id=fill.id)
     )
     assert turn is _Turn.ENDED
+    # The worker's context commits the stop; flushed here so the refresh reads it back.
+    await db.flush()
     await db.refresh(fill)
     assert (fill.state, fill.stop_reason, len(fill.pending)) == ("stopped", "access", 2)
 

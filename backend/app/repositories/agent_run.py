@@ -2760,7 +2760,11 @@ class Overnight:
     """Runs that refused a gated call nobody could approve and left it in their answer."""
 
 
-_FAILED = (RunStatus.FAILED.value, RunStatus.GUARDRAIL_BLOCKED.value, RunStatus.LOOP_STOPPED.value)
+_NIGHT_FAILED = (
+    RunStatus.FAILED.value,
+    RunStatus.GUARDRAIL_BLOCKED.value,
+    RunStatus.LOOP_STOPPED.value,
+)
 
 
 async def overnight(
@@ -2778,7 +2782,7 @@ async def overnight(
         await db.execute(
             select(
                 func.count().filter(unattended, AgentRun.status == RunStatus.COMPLETED.value),
-                func.count().filter(unattended, AgentRun.status.in_(_FAILED)),
+                func.count().filter(unattended, AgentRun.status.in_(_NIGHT_FAILED)),
                 func.count().filter(unattended, AgentRun.status == RunStatus.BUDGET_EXCEEDED.value),
                 func.count().filter(AgentRun.held_back_calls > 0),
             ).where(
