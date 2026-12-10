@@ -197,3 +197,34 @@ describe("retrying a failed document", () => {
     expect(screen.queryByRole("button", { name: /^Retry/ })).toBeNull();
   });
 });
+
+describe("picture description warning", () => {
+  const done: KBDocument = { ...stored, status: "done", completed_at: "2026-11-25T10:01:00Z" };
+  const warned = (failed: number, total: number, status = "done"): KBDocument => ({
+    ...done,
+    status,
+    ingestion_warnings: { image_description: { failed, total } },
+  });
+
+  it.each([
+    [1, 4, "Pictures not described: 1 of 4"],
+    [3, 4, "Pictures not described: 3 of 4"],
+  ])("tells how many pictures failed (%i of %i)", (failed, total, text) => {
+    show({ documents: [warned(failed, total)] });
+    expect(screen.getByText(text)).toBeInTheDocument();
+  });
+
+  it("is silent without a warning, with none failed, or when the document is not done", () => {
+    show({
+      documents: [
+        { ...done, id: "a", filename: "a.pdf" },
+        { ...done, id: "b", filename: "b.pdf", ingestion_warnings: null },
+        { ...warned(0, 4), id: "c", filename: "c.pdf" },
+        { ...warned(2, 4, "error"), id: "d", filename: "d.pdf" },
+        { ...warned(2, 4, "processing"), id: "e", filename: "e.pdf" },
+      ],
+      documentsTotal: 5,
+    });
+    expect(screen.queryByText(/Pictures not described/)).toBeNull();
+  });
+});

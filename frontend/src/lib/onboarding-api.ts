@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 import { apiClient } from "@/lib/api-client";
+import { clientUuid } from "@/lib/ids";
 
 export const START_GOALS = ["meeting", "document", "compare"] as const;
 export type StartGoal = (typeof START_GOALS)[number];
@@ -130,20 +131,19 @@ export const prepareStarter = async (modelId: string, organizationId?: string) =
       : await apiClient.post<unknown>("/me/onboarding/starter", { model_profile_id: modelId }),
   );
 
-export function exampleChat(agentId: string | undefined, goal: StartGoal): string {
-  // Without an agent the chat opens on its default, the starter, which a turn
-  // bringing its own model publishes for that model.
+/**
+ * A new chat at the end of setup: with the agent the organization chose for
+ * newcomers when it chose one, and otherwise with AgenticOS, which every
+ * organization has - named by its slug, so the chat picks it even before the
+ * agent list says which id it has.
+ */
+export function firstChat(agentId?: string): string {
   const query = new URLSearchParams({
-    ...(agentId ? { with: agentId } : {}),
-    new: crypto.randomUUID(),
-    example: goal,
+    new: clientUuid(),
+    ...(agentId ? { with: agentId } : { answerer: "agenticos" }),
   });
   return `/chat?${query}`;
 }
-export function startGoal(value: string | null): StartGoal | null {
-  return START_GOALS.find((goal) => goal === value) ?? null;
-}
-
 export async function previewMemberStart(userId: string): Promise<{ has_common_agent: boolean }> {
   return z
     .object({ has_common_agent: z.boolean() })

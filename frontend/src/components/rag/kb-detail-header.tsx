@@ -38,7 +38,7 @@ export function KBDetailHeader({
   isLoading,
   isUploading,
   onRefresh,
-  onEditDetails,
+  onEdit,
   onUploadWithSettings,
   onChooseFiles,
   onDelete,
@@ -48,8 +48,8 @@ export function KBDetailHeader({
   isLoading: boolean;
   isUploading: boolean;
   onRefresh: () => void;
-  /** Opens the name and description; the page owns the dialog and the call. */
-  onEditDetails: () => void;
+  /** Opens the edit dialog; the page owns the dialog and the call. */
+  onEdit: () => void;
   /** Opens the departures for the next uploads only; the collection is unchanged. */
   onUploadWithSettings: () => void;
   onChooseFiles: () => void;
@@ -57,6 +57,7 @@ export function KBDetailHeader({
   onDelete: () => void;
 }) {
   const t = useTranslations("pages.kb");
+  const tCommon = useTranslations("common");
   return (
     <PageHeader
       className="mb-4"
@@ -66,6 +67,12 @@ export function KBDetailHeader({
       descriptionMode="summary"
       secondaryActions={
         <>
+          {mayEdit && (
+            <Button variant="outline" onClick={onEdit} data-tour="kb-edit">
+              <Pencil className="h-4 w-4" />
+              {tCommon("edit")}
+            </Button>
+          )}
           <AddToAgent resource={{ kind: "collection", id: kb.id }} name={kb.name} size="default" />
           <ShareResourceButton
             resourceType="collection"
@@ -84,12 +91,6 @@ export function KBDetailHeader({
           icon: RefreshCw,
           onSelect: onRefresh,
           disabled: isLoading,
-        },
-        mayEdit && {
-          kind: "item",
-          label: t("editDetails"),
-          icon: Pencil,
-          onSelect: onEditDetails,
         },
         // Not offered for the default collection, which
         // `KnowledgeBaseService.delete` refuses outright - it could only answer 400.

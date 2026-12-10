@@ -2,7 +2,9 @@ import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
-import { MarkdownContent } from "./markdown-content.impl";
+import { MediaSurfaceContext } from "@/lib/generated-media";
+import { useOrgStore } from "@/stores/org-store";
+import { MarkdownContent, pictureAddress } from "./markdown-content.impl";
 
 function markdown(content: string, onCiteClick?: (index: number) => void) {
   return render(<MarkdownContent content={content} onCiteClick={onCiteClick} />);
@@ -472,6 +474,64 @@ describe("images, and who is reading them", () => {
     render(<MarkdownContent content="![](https://attacker.test/px.png)" inertImages />);
 
     expect(screen.getByRole("link", { name: /not loaded/i })).toBeInTheDocument();
+  });
+});
+
+describe("document pictures", () => {
+  const id = "0b9c3a52-6f0e-4c1d-9a7b-2f1e0d3c4b5a";
+
+  it("draws a picture reference from the organization's knowledge base", () => {
+    useOrgStore.setState({ activeOrgId: "org-1" });
+    const { container } = render(<MarkdownContent content={`![The pump](picture:${id})`} />);
+
+    expect(container.querySelector("img")).toHaveAttribute(
+      "src",
+      `/api/rag/pictures/${id}?organization_id=org-1`,
+    );
+  });
+
+  it("shows a hosted visitor the caption, since they cannot read the knowledge base", () => {
+    const { container } = render(
+      <MediaSurfaceContext.Provider value={{ kind: "hosted", publicKey: "pk" }}>
+        <MarkdownContent content={`![The pump](picture:${id})`} />
+      </MediaSurfaceContext.Provider>,
+    );
+
+    expect(container.querySelector("img")).toBeNull();
+    expect(screen.getByText("The pump")).toBeInTheDocument();
+  });
+
+  it("names an uncaptioned picture to a hosted visitor as an image not loaded", () => {
+    const { container } = render(
+      <MediaSurfaceContext.Provider value={{ kind: "hosted", publicKey: "pk" }}>
+        <MarkdownContent content={`![](picture:${id})`} />
+      </MediaSurfaceContext.Provider>,
+    );
+
+    expect(container.querySelector("img")).toBeNull();
+    expect(container.textContent).not.toContain("picture:");
+  });
+
+  it("writes an image out as its caption and address where links are inert", () => {
+    const { container } = render(
+      <MarkdownContent content="![a chart](https://example.test/chart.png)" inertLinks />,
+    );
+
+    expect(container.querySelector("img")).toBeNull();
+    expect(container.textContent).toContain("a chart (https://example.test/chart.png)");
+  });
+
+  it("leaves other addresses and a missing organization alone", () => {
+    expect(pictureAddress("https://example.test/a.png", "org-1")).toBe(
+      "https://example.test/a.png",
+    );
+    expect(pictureAddress(`picture:${id}`, null)).toBe(`/api/rag/pictures/${id}`);
+  });
+
+  it("still sanitizes a script address", () => {
+    const { container } = render(<MarkdownContent content="[x](javascript:alert(1))" />);
+
+    expect(container.querySelector("a")?.getAttribute("href") ?? "").not.toContain("javascript");
   });
 });
 

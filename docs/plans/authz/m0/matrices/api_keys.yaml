@@ -45,7 +45,7 @@ entries:
         shows: POST /api-keys requires api_keys:create and a recent sign-in.
       - ref: backend/app/core/permissions.py:458
         shows: The Viewer role holds no api_keys:create, runs:view or agents:edit.
-      - ref: backend/app/api/deps.py:1618
+      - ref: backend/app/api/deps.py:1628
         shows: A permission missing from the context raises AuthorizationError (Insufficient permissions).
   - id: M-KEY-003
     principal: P-KEY-FULL
@@ -192,7 +192,7 @@ entries:
         shows: The Viewer role holds no api_keys:create, runs:view or agents:edit.
       - ref: backend/app/api/routes/v1/runs.py:64
         shows: GET /runs requires runs:view.
-      - ref: backend/app/api/deps.py:1618
+      - ref: backend/app/api/deps.py:1628
         shows: A permission missing from the context raises AuthorizationError (Insufficient permissions).
   - id: M-KEY-010
     principal: P-MEMBER
@@ -427,7 +427,7 @@ entries:
     status: verified
     verified_by: agent:api_keys-matrix-verifier
     evidence:
-      - ref: backend/app/api/deps.py:1591
+      - ref: backend/app/api/deps.py:1601
         shows: A key whose organization is not the path's organization is answered as not found.
   - id: M-KEY-023
     principal: P-KEY-FULL
@@ -480,7 +480,7 @@ entries:
         shows: A key's permissions are the issuer's role permissions narrowed to the key's scopes.
       - ref: backend/app/api/routes/v1/runs.py:64
         shows: GET /runs requires runs:view.
-      - ref: backend/app/api/deps.py:1618
+      - ref: backend/app/api/deps.py:1628
         shows: A permission missing from the context raises AuthorizationError (Insufficient permissions).
       - ref: backend/app/core/permissions.py:421
         shows: The Member role, the issuer's at issue time, holds no runs:view, so the full-access preset leaves it out.
@@ -729,9 +729,9 @@ entries:
     status: verified
     verified_by: agent:api_keys-matrix-verifier
     evidence:
-      - ref: backend/app/services/agent_runner.py:3478
+      - ref: backend/app/services/agent_runner.py:3485
         shows: Role and app-admin flag equal the run's, so the check goes on.
-      - ref: backend/app/services/agent_runner.py:3486
+      - ref: backend/app/services/agent_runner.py:3493
         shows: agents:run on the delegate resolves for its owner and it is published.
   - id: M-KEY-037
     principal: P-MEMBER
@@ -748,9 +748,9 @@ entries:
     status: verified
     verified_by: agent:api_keys-matrix-verifier
     evidence:
-      - ref: backend/app/services/agent_runner.py:3478
+      - ref: backend/app/services/agent_runner.py:3485
         shows: A role different from the run's refuses, in either direction; Admin would pass the later agents:run check.
-      - ref: backend/app/services/agent_runner.py:3479
+      - ref: backend/app/services/agent_runner.py:3486
         shows: The refusal is 'Delegation authority changed'.
   - id: M-KEY-038
     principal: P-MEMBER
@@ -766,9 +766,9 @@ entries:
     status: verified
     verified_by: agent:api_keys-matrix-verifier
     evidence:
-      - ref: backend/app/services/agent_runner.py:3476
+      - ref: backend/app/services/agent_runner.py:3483
         shows: member_context is None for a departed member and the delegate is refused.
-      - ref: backend/app/services/agent_runner.py:3477
+      - ref: backend/app/services/agent_runner.py:3484
         shows: The refusal is 'no longer active'.
   - id: M-KEY-039
     principal: P-MEMBER
@@ -784,9 +784,9 @@ entries:
     status: verified
     verified_by: agent:api_keys-matrix-verifier
     evidence:
-      - ref: backend/app/services/agent_runner.py:3487
+      - ref: backend/app/services/agent_runner.py:3494
         shows: A delegate that is not published is refused after access resolves.
-      - ref: backend/app/services/agent_runner.py:3488
+      - ref: backend/app/services/agent_runner.py:3495
         shows: The refusal is 'no longer published'.
   - id: M-KEY-040
     principal: P-KEY-FULL
@@ -803,9 +803,9 @@ entries:
     status: verified
     verified_by: agent:api_keys-matrix-verifier
     evidence:
-      - ref: backend/app/services/agent_runner.py:3478
+      - ref: backend/app/services/agent_runner.py:3485
         shows: A non-app-admin key run has the same role and is_app_admin false as member_context.
-      - ref: backend/app/services/agent_runner.py:3482
+      - ref: backend/app/services/agent_runner.py:3489
         shows: The key's scopes and id are carried onto the re-read context.
       - ref: backend/app/services/api_key.py:481
         shows: The key context's is_app_admin is false without an OAuth deployment:admin grant, equal to the member's flag.
@@ -825,11 +825,11 @@ entries:
     status: verified
     verified_by: agent:main-merge-verifier
     evidence:
-      - ref: backend/app/services/agent_runner.py:3672
+      - ref: backend/app/services/agent_runner.py:3679
         shows: Only a loss refuses; the run's is_app_admin false does not differ in a way that loses authority.
-      - ref: backend/app/services/agent_runner.py:3676
+      - ref: backend/app/services/agent_runner.py:3683
         shows: The member context is given the run's own is_app_admin, so the delegate lookup runs without the user row's flag.
-      - ref: backend/app/services/agent_runner.py:3681
+      - ref: backend/app/services/agent_runner.py:3688
         shows: The agent lookup refuses a private agent of another member the key's authority does not reach, as not found.
       - ref: backend/app/services/api_key.py:486
         shows: The key context is app admin only with an OAuth deployment:admin grant.
@@ -847,9 +847,9 @@ entries:
     status: verified
     verified_by: agent:api_keys-matrix-verifier
     evidence:
-      - ref: backend/app/services/agent_runner.py:3483
+      - ref: backend/app/services/agent_runner.py:3490
         shows: The re-read context takes the run's key_scopes.
-      - ref: backend/app/services/agent_runner.py:3486
+      - ref: backend/app/services/agent_runner.py:3493
         shows: agents:run is resolved on the delegate, narrowed to those scopes, so a read-only key cannot reach it.
   - id: M-KEY-043
     principal: P-MEMBER
@@ -1177,9 +1177,9 @@ entries:
     verified_by: agent:pltv-matrix-verifier
     disagreements: []
     evidence:
-      - ref: backend/app/api/deps.py:1763
+      - ref: backend/app/api/deps.py:1773
         shows: "A key not issued for agents:run is refused on a person's own settings."
-      - ref: backend/app/api/routes/v1/users.py:236
+      - ref: backend/app/api/routes/v1/users.py:266
         shows: "The route is public and gated by personal_key_needs(agents:run)."
   - id: M-KEY-061
     principal: P-KEY-FULL
@@ -1196,7 +1196,7 @@ entries:
     verified_by: agent:pltv-matrix-verifier
     disagreements: []
     evidence:
-      - ref: backend/app/api/deps.py:1763
+      - ref: backend/app/api/deps.py:1773
         shows: "A key issued for agents:run passes."
   - id: M-KEY-062
     principal: P-VIEWER
@@ -1214,7 +1214,7 @@ entries:
     verified_by: agent:pltv-matrix-verifier
     disagreements: []
     evidence:
-      - ref: backend/app/api/deps.py:1762
+      - ref: backend/app/api/deps.py:1772
         shows: "Without a key caller nothing more is checked, so a session reaches its own settings whatever its role."
   - id: M-KEY-063
     principal: P-KEY-APP-ADMIN
@@ -1231,9 +1231,9 @@ entries:
     verified_by: agent:pltv-matrix-verifier
     disagreements: []
     evidence:
-      - ref: backend/app/api/deps.py:1741
+      - ref: backend/app/api/deps.py:1751
         shows: "key_needs refuses a key not issued for agents:run."
-      - ref: backend/app/api/routes/v1/users.py:285
+      - ref: backend/app/api/routes/v1/users.py:315
         shows: "The route is public and gated by key_needs(agents:run)."
   - id: M-KEY-064
     principal: P-KEY-FULL
@@ -1251,5 +1251,5 @@ entries:
     verified_by: agent:pltv-matrix-verifier
     disagreements: []
     evidence:
-      - ref: backend/app/api/deps.py:1741
+      - ref: backend/app/api/deps.py:1751
         shows: "A key issued for agents:run passes."

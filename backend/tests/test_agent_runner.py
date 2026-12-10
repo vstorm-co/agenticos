@@ -24,7 +24,12 @@ from unittest.mock import AsyncMock, MagicMock, patch
 import pytest
 from pydantic import SecretStr
 from pydantic_ai import Agent
-from pydantic_ai.exceptions import ModelHTTPError, UsageLimitExceeded, UserError
+from pydantic_ai.exceptions import (
+    ModelHTTPError,
+    UnexpectedModelBehavior,
+    UsageLimitExceeded,
+    UserError,
+)
 from pydantic_ai.messages import (
     ModelMessage,
     ModelMessagesTypeAdapter,
@@ -71,6 +76,7 @@ from app.agents.code_checkpoint import CodeContinuations
 from app.agents.computer_on_use import RequestComputerOnUse
 from app.agents.connect_on_use import ConnectionRequest, ConnectOnUse
 from app.agents.deps import AgentDeps
+from app.agents.failures import OUTPUT_RETRIES, OutputSchemaRetry
 from app.agents.isolation import InterceptedCall, RecordedCall, RunIsolation, ToolRecording
 from app.agents.loop_guard import ToolLoopStopped
 from app.agents.memory_scope import may_inject_memory, memory_owner_key
@@ -3726,6 +3732,35 @@ class TestWhatAFailedRunIsAllowedToSay:
 
         assert "max_steps" in summary
         assert "retry it" not in summary
+
+    def test_spent_output_retries_name_the_broken_rule_and_never_the_answer(self):
+        from app.agents.factory import _fits_schema
+
+        with pytest.raises(OutputSchemaRetry) as refused:
+            _fits_schema({"type": "object", "properties": {"tier": {"enum": ["hot"]}}})(
+                {"tier": "PRIVATE_VALUE"}
+            )
+        exhausted = UnexpectedModelBehavior(f"Exceeded maximum output retries ({OUTPUT_RETRIES})")
+        exhausted.__cause__ = refused.value
+
+        summary = run_failure_summary(exhausted)
+
+        assert "properties/tier/enum" in summary
+        assert "PRIVATE_VALUE" not in summary
+
+    def test_spent_output_retries_with_no_schema_refusal_say_the_form_was_wrong(self):
+        """A model that kept answering in prose where an object was asked for."""
+        summary = run_failure_summary(
+            UnexpectedModelBehavior(f"Exceeded maximum output retries ({OUTPUT_RETRIES})")
+        )
+
+        assert summary.startswith("The model did not give its answer in the form asked for")
+
+    def test_another_unexpected_behaviour_is_still_only_named(self):
+        summary = run_failure_summary(UnexpectedModelBehavior("Received empty model response"))
+
+        assert "(UnexpectedModelBehavior)" in summary
+        assert "empty model response" not in summary
 
     def test_a_provider_out_of_credit_is_not_told_to_retry(self):
         """A 402 is refused again until somebody adds credit; the body, which
@@ -13977,3 +14012,74 @@ async def test_chat_model_selection_preserves_the_published_model_for_members(
     assert prepared.spec.model_profile_id == inherited
     assert spec.model_profile_id == (parent_profile if named_parent else None)
     assert prepared.run is not None
+
+
+class TestARunRefusedWhilePreparing:
+    """A new run's row is never left `running` by a refusal before it starts (#3934)."""
+
+    @staticmethod
+    async def _prepare(
+        refusal: Exception, *, created: bool = True, broken_session: bool = False
+    ) -> tuple[MagicMock, AsyncMock]:
+        from app.db.models.agent_run import AgentRun
+
+        db = _db()
+        db.is_active = not broken_session
+        service = AgentRunnerService(db)
+        agent = MagicMock(
+            id=uuid.uuid4(), current_version_id=uuid.uuid4(), system_key=None, kind="agent"
+        )
+        spec = AgentSpec(name="Ops")
+        run = AgentRun(status=RunStatus.RUNNING.value)
+
+        async def assemble(*args: object, **kwargs: Any) -> None:
+            if created:
+                kwargs["new_run"].row = run
+            raise refusal
+
+        with (
+            patch.object(
+                service.registry,
+                "get_runnable_spec",
+                new=AsyncMock(return_value=(agent, spec, agent.current_version_id)),
+            ),
+            patch.object(service, "_assemble", new=assemble),
+            patch.object(
+                service, "_with_environment_observability", new=AsyncMock(return_value=spec)
+            ),
+            patch("app.services.agent_runner.agent_run_repo.finish_run", AsyncMock()) as finish,
+            pytest.raises(type(refusal)),
+        ):
+            await service.prepare(_ctx(), agent.id, surface=RunSurface.MATTERMOST)
+        return run, finish
+
+    @pytest.mark.anyio
+    async def test_a_busy_workspace_ends_the_new_run_as_failed_with_its_reason(self):
+        from app.core.exceptions import AlreadyExistsError
+
+        busy = "This conversation's workspace has an active writer or an unresolved revert."
+        run, finish = await self._prepare(AlreadyExistsError(message=busy))
+
+        finish.assert_awaited_once()
+        assert finish.await_args.kwargs["run"] is run
+        assert finish.await_args.kwargs["status"] == RunStatus.FAILED.value
+        assert finish.await_args.kwargs["error"] == busy
+        assert finish.await_args.kwargs["ended_at"] is not None
+
+    @pytest.mark.anyio
+    async def test_an_unexpected_failure_is_recorded_without_its_text(self):
+        _run, finish = await self._prepare(RuntimeError("secret detail"))
+
+        assert finish.await_args.kwargs["error"] == "The run could not be prepared."
+
+    @pytest.mark.anyio
+    async def test_a_refusal_before_the_row_writes_nothing(self):
+        _run, finish = await self._prepare(BadRequestError(message="no"), created=False)
+
+        finish.assert_not_awaited()
+
+    @pytest.mark.anyio
+    async def test_a_broken_transaction_is_left_to_roll_the_row_back(self):
+        _run, finish = await self._prepare(RuntimeError("db gone"), broken_session=True)
+
+        finish.assert_not_awaited()

@@ -82,7 +82,7 @@ entries:
           without key_scopes is access.py:347-352. Every summary claim holds.
         resolved: true
     evidence:
-      - ref: "backend/app/services/agent_runner.py:5464"
+      - ref: "backend/app/services/agent_runner.py:5506"
         shows: "A key-started run is admitted with via_api_key, which leaves the audience person empty."
       - ref: "backend/app/agents/memory_scope.py:119"
         shows: "With no audience person and no room, no claim scope is readable."
@@ -769,7 +769,7 @@ entries:
           is latent, like F-201; summary reworded and the evidence replaced.
         resolved: true
     evidence:
-      - ref: "backend/app/services/notification_center.py:1570"
+      - ref: "backend/app/services/notification_center.py:1572"
         shows: "The deleted-collection fallback reads role names."
       - ref: "backend/app/services/notification_center.py:1498"
         shows: "The DEGRADE gate uses ctx.has, which applies key scopes."
@@ -827,7 +827,7 @@ entries:
         shows: "_membership raises NotFoundError when the caller has no membership row, whatever the app admin flag."
       - ref: "backend/app/services/group.py:283"
         shows: "delete checks members:manage on membership.role, not on ctx."
-      - ref: "backend/app/api/deps.py:1653"
+      - ref: "backend/app/api/deps.py:1663"
         shows: "The path context admits a non-member app admin with is_app_admin=True."
       - ref: "backend/app/services/access.py:419"
         shows: "decider_context accepts a non-member app admin, as a console request does."
@@ -898,9 +898,9 @@ entries:
         note: "Verified fixed. Old agent_runner.py:3469 (ec18eab3cf): refused when current.is_app_admin != ctx.is_app_admin, so a key run (flag false) of an app admin (user row true) was refused. New :3663 refuses only ctx.is_app_admin and not current.is_app_admin, and :3667 replaces the flag with the run's own. Tests: test_subagent_resolution.py::test_discovered_delegate_authorization_only_refuses_a_lost_app_admin_flag."
         resolved: true
     evidence:
-      - ref: "backend/app/services/agent_runner.py:3672"
+      - ref: "backend/app/services/agent_runner.py:3679"
         shows: "Only a loss of the app admin flag refuses; a differing role still refuses."
-      - ref: "backend/app/services/agent_runner.py:3676"
+      - ref: "backend/app/services/agent_runner.py:3683"
         shows: "The context handed to the delegate lookup takes is_app_admin from the run, not the user row."
       - ref: "backend/app/services/access.py:399"
         shows: "member_context still reads the user's flag, which the run's own value now replaces."
@@ -1135,13 +1135,13 @@ entries:
     evidence:
       - ref: "backend/app/services/api_key.py:540"
         shows: "job_context's session branch builds the context without is_app_admin."
-      - ref: "backend/app/services/agent_runner.py:4236"
+      - ref: "backend/app/services/agent_runner.py:4243"
         shows: "Resuming a run as its owner builds the context without is_app_admin."
       - ref: "backend/app/services/eval_suite.py:2077"
         shows: "A scheduled eval check builds the suite owner's context without is_app_admin."
       - ref: "backend/app/services/channels/mentions.py:843"
         shows: "A linked chat sender's context is built without is_app_admin."
-      - ref: "backend/app/services/channels/prompts.py:169"
+      - ref: "backend/app/services/channels/prompts.py:173"
         shows: "The person pressing a chat approval button gets a context without is_app_admin."
       - ref: "backend/app/services/proactive/_nightly.py:468"
         shows: "The nightly look builds the person's context without is_app_admin."
@@ -1230,17 +1230,17 @@ entries:
     verified_by: agent:knowledge_bases-matrix-verifier
     disagreements: []
     evidence:
-      - ref: "backend/app/api/routes/v1/rag.py:380"
+      - ref: "backend/app/api/routes/v1/rag.py:396"
         shows: "DELETE /rag/collections/{name}/documents/{id} was gated by require(collections:edit); the gate is gone and the service decides."
-      - ref: "backend/app/api/routes/v1/rag.py:217"
+      - ref: "backend/app/api/routes/v1/rag.py:233"
         shows: "DELETE /rag/collections/{name} was gated by require(collections:edit); the gate is gone and the service decides."
-      - ref: "backend/app/api/routes/v1/rag.py:404"
+      - ref: "backend/app/api/routes/v1/rag.py:420"
         shows: "POST /rag/collections/{name}/ingest was gated by require(collections:edit); the gate is gone and the service decides."
-      - ref: "backend/app/api/deps.py:1674"
+      - ref: "backend/app/api/deps.py:1684"
         shows: "require raises AuthorizationError when the role holds the permission at no scope; it does not read grants."
       - ref: "backend/app/services/collection_access.py:107"
         shows: "writable_kb decides an org base with resolve_access, which an edit grant satisfies."
-      - ref: "backend/app/api/routes/v1/knowledge_bases.py:288"
+      - ref: "backend/app/api/routes/v1/knowledge_bases.py:298"
         shows: "The /kb upload route has no require(...) and resolves through get_for_write, which honours the grant."
   - id: F-901
     summary: >-
@@ -1302,7 +1302,7 @@ entries:
         shows: "transfer-ownership depends on RecentSignIn."
       - ref: "backend/app/services/session.py:343"
         shows: "require_recent_sign_in refuses any token carrying act."
-      - ref: "backend/app/api/routes/v1/users.py:224"
+      - ref: "backend/app/api/routes/v1/users.py:226"
         shows: "Revoking all acting credentials refuses an active impersonation."
       - ref: "backend/app/services/member.py:29"
         shows: "end_membership, which leave calls, revokes the member's keys and grants and deletes their MCP and coding accounts in the org."
@@ -1441,15 +1441,15 @@ entries:
     verified_by: agent:routines-matrix-verifier
     disagreements: []
     evidence:
-      - ref: "backend/app/services/agent_trigger.py:3467"
+      - ref: "backend/app/services/agent_trigger.py:3490"
         shows: "The fire re-reads the source review as the creator before its run check."
       - ref: "backend/app/services/routine_sources.py:444"
         shows: "_review fetches the runnable spec as the creator, which checks agents:run and raises NotFoundError when it is lost."
-      - ref: "backend/app/services/agent_trigger.py:3468"
+      - ref: "backend/app/services/agent_trigger.py:3491"
         shows: "The fire catches that NotFoundError as a source-review refusal."
-      - ref: "backend/app/services/agent_trigger.py:3478"
+      - ref: "backend/app/services/agent_trigger.py:3501"
         shows: "It records a blocked attempt with reason source_review_required and returns without disabling the routine."
-      - ref: "backend/app/services/agent_trigger.py:3454"
+      - ref: "backend/app/services/agent_trigger.py:3477"
         shows: "The grants-aware run check, and the creator_cannot_run_agent disable after it, came later and were not reached; they now run before the source review."
   - id: F-952
     summary: >-
@@ -1470,11 +1470,11 @@ entries:
     verified_by: agent:routines-matrix-verifier
     disagreements: []
     evidence:
-      - ref: "backend/app/services/agent_trigger.py:1045"
+      - ref: "backend/app/services/agent_trigger.py:1049"
         shows: "create checks agents:run on the agent with the request context."
       - ref: "backend/app/core/permissions.py:791"
         shows: "An app admin context holds every permission at ALL."
-      - ref: "backend/app/services/agent_trigger.py:4063"
+      - ref: "backend/app/services/agent_trigger.py:4087"
         shows: "_creator_context builds the fire's context from the membership role, without is_app_admin."
       - ref: "backend/app/core/permissions.py:458"
         shows: "The Viewer role holds no agents:run."
@@ -1551,7 +1551,7 @@ entries:
         shows: "list_visible selects every personal task of the caller, with no scope test."
       - ref: "backend/app/services/access.py:260"
         shows: "The task's runs are refused to any key that did not start a public-origin run."
-      - ref: "backend/app/api/deps.py:1763"
+      - ref: "backend/app/api/deps.py:1773"
         shows: "personal_key_needs is how a person's own settings are held to what a key was issued for."
   - id: F-971
     summary: >-
@@ -1578,7 +1578,7 @@ entries:
         shows: "binding_account authorizes an organization account only here, at save time."
       - ref: "backend/app/services/integrations/service.py:357"
         shows: "source_token checks the product's read scope and no one's right to the account."
-      - ref: "backend/app/worker/tasks/rag_tasks.py:1041"
+      - ref: "backend/app/worker/tasks/rag_tasks.py:1248"
         shows: "The worker mints the token, and renews it, by organization and connection id alone."
       - ref: "backend/app/services/integrations/authority.py:16"
         shows: "authorize is the mcp:manage check a run repeats at use and a source does not."
@@ -1629,7 +1629,7 @@ entries:
     evidence:
       - ref: "backend/app/services/parked_runs.py:200"
         shows: "The continuation job is queued only when a person decided."
-      - ref: "backend/app/services/agent_runner.py:9178"
+      - ref: "backend/app/services/agent_runner.py:9222"
         shows: "resume refuses an API key for a run a person started."
       - ref: "backend/app/services/approvals.py:1003"
         shows: "The stranded sweep skips a web run whose decision queued no continuation."

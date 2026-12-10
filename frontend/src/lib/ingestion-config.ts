@@ -25,6 +25,7 @@ import type {
   LiteParseOutputFormat,
   LlamaParseTier,
   PdfParser,
+  PyMuPDFOutputFormat,
   ThinkingEffort,
 } from "@/types";
 
@@ -69,6 +70,8 @@ export const DEFAULT_INGESTION_CONFIG: IngestionConfig = {
   auto_ocr: true,
   ocr_language: "eng",
   liteparse_output_format: "markdown",
+  pymupdf_output_format: "markdown",
+  pymupdf_remove_headers_footers: true,
   liteparse_dpi: 150,
   max_pages: 1000,
   parse_timeout_seconds: 600,
@@ -81,6 +84,7 @@ export const DEFAULT_INGESTION_CONFIG: IngestionConfig = {
     prompt: DEFAULT_IMAGE_PROMPT,
     temperature: null,
     thinking: null,
+    min_image_area_percent: 0.5,
   },
 };
 
@@ -163,6 +167,19 @@ export const LITEPARSE_OUTPUT_FORMATS: readonly Choice<LiteParseOutputFormat>[] 
   },
 ];
 
+export const PYMUPDF_OUTPUT_FORMATS: readonly Choice<PyMuPDFOutputFormat>[] = [
+  {
+    value: "markdown",
+    labelKey: "pymupdfFormatMarkdown",
+    hintKey: "pymupdfFormatMarkdownHint",
+  },
+  {
+    value: "text",
+    labelKey: "pymupdfFormatText",
+    hintKey: "pymupdfFormatTextHint",
+  },
+];
+
 export const LLAMAPARSE_TIERS: readonly Choice<LlamaParseTier>[] = [
   { value: "fast", labelKey: "tierFast", hintKey: "tierFastHint" },
   { value: "cost_effective", labelKey: "tierCostEffective", hintKey: "tierCostEffectiveHint" },
@@ -180,6 +197,11 @@ export const CHUNKING_STRATEGIES: readonly Choice<ChunkingStrategy>[] = [
     value: "markdown",
     labelKey: "chunkingMarkdown",
     hintKey: "chunkingMarkdownHint",
+  },
+  {
+    value: "structured",
+    labelKey: "chunkingStructured",
+    hintKey: "chunkingStructuredHint",
   },
   { value: "fixed", labelKey: "chunkingFixed", hintKey: "chunkingFixedHint" },
 ];
@@ -210,6 +232,7 @@ export const INGESTION_LIMITS = {
   prompt: { maxLength: 4000 },
   doclingLanguages: { max: 8 },
   temperature: { min: 0, max: 2 },
+  minImageAreaPercent: { min: 0, max: 100 },
 } as const;
 
 /**
@@ -253,6 +276,8 @@ export const INGESTION_FORM_FIELDS: readonly string[] = [
   "docling_table_mode",
   "parse_timeout_seconds",
   "liteparse_dpi",
+  "pymupdf_output_format",
+  "min_image_area_percent",
   "max_pages",
   "chunk_size",
   "chunk_overlap",
@@ -320,6 +345,17 @@ export function ingestionProblems(
   if (!DOCLING_PRESET_PATTERN.test(config.docling_ocr_preset)) {
     problems.docling_ocr_preset = t("problemDoclingPreset");
   }
+  const minArea = config.image_description.min_image_area_percent;
+  if (
+    !Number.isFinite(minArea) ||
+    minArea < INGESTION_LIMITS.minImageAreaPercent.min ||
+    minArea > INGESTION_LIMITS.minImageAreaPercent.max
+  ) {
+    problems.min_image_area_percent = t("problemPercentBetween", {
+      min: INGESTION_LIMITS.minImageAreaPercent.min,
+      max: INGESTION_LIMITS.minImageAreaPercent.max,
+    });
+  }
   const text = config.image_description.prompt;
   if (text.length === 0 || text.length > prompt.maxLength) {
     problems.prompt = t("problemPromptLength", { max: prompt.maxLength });
@@ -335,7 +371,8 @@ type HideableField =
   | "ocr_language"
   | "docling_ocr_languages"
   | "docling_ocr_preset"
-  | "prompt";
+  | "prompt"
+  | "min_image_area_percent";
 
 /**
  * The fields `IngestionSettings` does not render for this config.
@@ -357,8 +394,11 @@ function hiddenFields(config: IngestionConfig): HideableField[] {
   if (config.pdf_parser !== "liteparse" || !config.ocr) {
     hidden.push("liteparse_dpi", "ocr_language");
   }
-  if (!config.describe_images) {
+  if (!readsWithModel(config)) {
     hidden.push("prompt");
+  }
+  if (!config.describe_images || config.pdf_parser === "llamaparse") {
+    hidden.push("min_image_area_percent");
   }
   return hidden;
 }
@@ -372,6 +412,17 @@ function resetToDefault<K extends keyof IngestionConfig>(config: IngestionConfig
  * scanned pages itself and is never handed the setting, so under it the switch
  * is shown off and locked rather than offered as a choice that changes nothing.
  */
+/**
+ * Whether a model reads part of each document: its pictures, or its scans.
+ *
+ * PyMuPDF reads a scanned page by sending it to the image model, so its OCR
+ * needs that model as much as describing pictures does; the other parsers OCR
+ * on their own. The server's `IngestionConfig.reads_with_model`.
+ */
+export function readsWithModel(config: IngestionConfig): boolean {
+  return config.describe_images || (config.ocr && config.pdf_parser === "pymupdf");
+}
+
 export const OCR_APPLIES = {
   pymupdf: true,
   liteparse: true,
@@ -398,10 +449,10 @@ export function settleHiddenFields(config: IngestionConfig, t: Translate): Inges
   }
   const settled: IngestionConfig = { ...config };
   for (const field of stale) {
-    if (field === "prompt") {
+    if (field === "prompt" || field === "min_image_area_percent") {
       settled.image_description = {
-        ...config.image_description,
-        prompt: DEFAULT_INGESTION_CONFIG.image_description.prompt,
+        ...settled.image_description,
+        [field]: DEFAULT_INGESTION_CONFIG.image_description[field],
       };
     } else {
       resetToDefault(settled, field);
@@ -444,7 +495,8 @@ function sameImageDescription(a: ImageDescriptionConfig, b: ImageDescriptionConf
     a.model_profile_id === b.model_profile_id &&
     a.prompt === b.prompt &&
     a.temperature === b.temperature &&
-    a.thinking === b.thinking
+    a.thinking === b.thinking &&
+    a.min_image_area_percent === b.min_image_area_percent
   );
 }
 
@@ -488,6 +540,9 @@ function imageDescriptionOverride(
   if (edited.prompt !== base.prompt) override.prompt = edited.prompt;
   if (edited.temperature !== base.temperature) override.temperature = edited.temperature;
   if (edited.thinking !== base.thinking) override.thinking = edited.thinking;
+  if (edited.min_image_area_percent !== base.min_image_area_percent) {
+    override.min_image_area_percent = edited.min_image_area_percent;
+  }
   return Object.keys(override).length === 0 ? null : override;
 }
 
@@ -525,14 +580,4 @@ export function hintOf<T extends string>(
 ): string {
   const key = choices.find((choice) => choice.value === value)?.hintKey;
   return key === undefined ? "" : t(key);
-}
-
-/** A choice's label, or the raw value for one this build does not know. */
-export function labelOf<T extends string>(
-  choices: readonly Choice<T>[],
-  value: string,
-  t: Translate,
-): string {
-  const key = choices.find((choice) => choice.value === value)?.labelKey;
-  return key === undefined ? value : t(key);
 }

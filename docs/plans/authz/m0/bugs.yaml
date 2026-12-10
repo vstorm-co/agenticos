@@ -52,7 +52,7 @@ entries:
     disagreements:
       - by: agent:bugs-verifier
         field: regression_test
-        note: "backend/tests/test_agent_runner.py::TestResume::test_the_audience_is_the_runs_own_not_the_approvers. Its docstring at backend/tests/test_agent_runner.py:5475 names exactly this defect: a resume re-derived the memory identity off the approver and wrote the member's notes under the approver's account (#788)."
+        note: "backend/tests/test_agent_runner.py::TestResume::test_the_audience_is_the_runs_own_not_the_approvers. Its docstring at backend/tests/test_agent_runner.py:5510 names exactly this defect: a resume re-derived the memory identity off the approver and wrote the member's notes under the approver's account (#788)."
         resolved: true
       - by: agent:catchup-fixer
         field: evidence
@@ -186,7 +186,7 @@ entries:
     status: verified
     verified_by: agent:bugs-verifier
     evidence:
-      - ref: "backend/app/api/deps.py:1636"
+      - ref: "backend/app/api/deps.py:1646"
         shows: "The organization in the URL is now the tenant the membership is read for (#1032); the defect was the console's choice of organization."
   - id: B-010
     ref: "#1015"
@@ -451,7 +451,7 @@ entries:
     status: verified
     verified_by: agent:bugs-verifier
     evidence:
-      - ref: "backend/app/services/agent_runner.py:4211"
+      - ref: "backend/app/services/agent_runner.py:4218"
         shows: "An existing run with no person now resumes with no person's context instead of the resumer's."
   - id: B-025
     ref: "#2899"
@@ -521,7 +521,7 @@ entries:
     status: verified
     verified_by: agent:bugs-verifier
     evidence:
-      - ref: "backend/app/services/agent_runner.py:5215"
+      - ref: "backend/app/services/agent_runner.py:5257"
         shows: "The runner now records that the run is on behalf of an anonymous guest, so the publisher's MCP is not lent (#1469)."
   - id: B-029
     ref: "#2235"
@@ -574,7 +574,7 @@ entries:
     status: verified
     verified_by: agent:bugs-verifier
     evidence:
-      - ref: "backend/app/services/agent_runner.py:6095"
+      - ref: "backend/app/services/agent_runner.py:6139"
         shows: "The runner now marks a project or edit-shared chat as a shared transcript, which has no personal store."
   - id: B-032
     ref: "#2421"
@@ -1035,7 +1035,7 @@ entries:
     status: verified
     verified_by: agent:bugs-verifier
     evidence:
-      - ref: "backend/app/services/system_agent_runner.py:331"
+      - ref: "backend/app/services/system_agent_runner.py:317"
         shows: "Choosing a helper agent now resolves agents:view on it."
   - id: B-055
     ref: "#2546"
@@ -1132,7 +1132,7 @@ entries:
     status: verified
     verified_by: agent:bugs-verifier
     evidence:
-      - ref: "backend/app/worker/tasks/rag_tasks.py:96"
+      - ref: "backend/app/worker/tasks/rag_tasks.py:105"
         shows: "Resolution now uses the right base's key rather than whichever base the database ordered first (#913)."
   - id: B-060
     ref: "#1684"
@@ -1155,7 +1155,7 @@ entries:
         note: "backend/tests/integration/test_rag_ingest_tenant_scope.py::test_org_a_cannot_delete_org_bs_document (line 152). That file was added by the fix itself (PR #1688, commit 114bbe8849) and tests the replace/delete across tenants that #1684 describes. The cited test_it_stamps_the_rows_with_the_authorized_bases_scope was given its current name in commit 43022c91b0 (2026-10-30) and tests row stamping, not the cross-tenant delete."
         resolved: true
     evidence:
-      - ref: "backend/app/worker/tasks/rag_tasks.py:548"
+      - ref: "backend/app/worker/tasks/rag_tasks.py:745"
         shows: "Ingestion now scopes its rows to the tenant because the rows are deployment-wide (#1684)."
   - id: B-061
     ref: "#1362"
@@ -1211,7 +1211,7 @@ entries:
         note: "backend/tests/test_rag_ingest_tenant_scope.py::TestKnowledgeBaseVectorTenant::test_a_personal_base_in_an_organization_names_itself. Its docstring at backend/tests/test_rag_ingest_tenant_scope.py:287 says only the base id keeps an organization's search from returning a member's personal chunks (#2537), the case-2 leak of the issue."
         resolved: true
     evidence:
-      - ref: "backend/app/worker/tasks/rag_tasks.py:545"
+      - ref: "backend/app/worker/tasks/rag_tasks.py:742"
         shows: "Every chunk is now filed under its own base as well as its tenant (#2537)."
   - id: B-064
     ref: "#2747"
@@ -1280,7 +1280,7 @@ entries:
     status: verified
     verified_by: agent:bugs-verifier
     evidence:
-      - ref: "backend/app/worker/tasks/rag_tasks.py:226"
+      - ref: "backend/app/worker/tasks/rag_tasks.py:235"
         shows: "A sync now writes to the base the source records, not one resolved by name (#2551)."
   - id: B-068
     ref: "#3243"
@@ -1336,7 +1336,7 @@ entries:
     status: verified
     verified_by: agent:bugs-verifier
     evidence:
-      - ref: "backend/app/commands/rag.py:763"
+      - ref: "backend/app/commands/rag.py:764"
         shows: "The command now limits the collection to one the organization may claim."
   - id: B-071
     ref: "#2832"
@@ -1372,12 +1372,12 @@ entries:
     disagreements:
       - by: agent:bugs-verifier
         field: evidence
-        note: "backend/app/services/collection_access.py:277 is about sync run logs and cites #2745, a later issue. The #2519 fix (issue #2486) is the per-base document scope: backend/app/repositories/rag_document.py:84 records that on (name, organization) alone the app base, readable by every organization, held the person's documents (#2486), and :124 that listing, counts and per-document checks now share one definition. Values agreed; replace the ref."
+        note: "backend/app/services/collection_access.py:277 is about sync run logs and cites #2745, a later issue. The #2519 fix (issue #2486) is the per-base document scope: backend/app/repositories/rag_document.py:85 records that on (name, organization) alone the app base, readable by every organization, held the person's documents (#2486), and :124 that listing, counts and per-document checks now share one definition. Values agreed; replace the ref."
         resolved: true
     evidence:
-      - ref: "backend/app/repositories/rag_document.py:125"
+      - ref: "backend/app/repositories/rag_document.py:126"
         shows: "Listing, counts and per-document checks share one definition."
-      - ref: "backend/app/repositories/rag_document.py:84"
+      - ref: "backend/app/repositories/rag_document.py:85"
         shows: "Documents are scoped per base, because on name and organization alone the app base held a person's documents (#2486)."
   - id: B-073
     ref: "#3277"
@@ -1679,7 +1679,7 @@ entries:
     verified_by: agent:catchup-bugs-verifier
     disagreements: []
     evidence:
-      - ref: "backend/app/services/agent_runner.py:3672"
+      - ref: "backend/app/services/agent_runner.py:3679"
         shows: "Only a role change or a lost app admin flag refuses; the flag the run never held changes nothing."
-      - ref: "backend/app/services/agent_runner.py:3676"
+      - ref: "backend/app/services/agent_runner.py:3683"
         shows: "The delegate's context keeps the run's own is_app_admin instead of the user row's."

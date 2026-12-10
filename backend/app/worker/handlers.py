@@ -38,6 +38,7 @@ def ingest() -> Handlers:
             Handler(jobs.PORTABLE_TRANSFER, portability_tasks.portable_transfer),
             Handler(jobs.MOVE_PROJECT_WORKSPACE, project_tasks.move_project_workspace),
             Handler(jobs.INGEST_DOCUMENT, rag_tasks.ingest_document),
+            Handler(jobs.PARSE_DOCUMENT, rag_tasks.parse_document),
             Handler(jobs.SYNC_COLLECTION, rag_tasks.sync_collection),
             Handler(jobs.SYNC_SOURCE, rag_tasks.sync_source),
         ]
@@ -93,6 +94,7 @@ def production() -> Handlers:
             *ingest().values(),
             Handler(jobs.PROCESS_CHANNEL_CONTROL, channel_tasks.process_channel_message),
             Handler(jobs.PROCESS_CHANNEL_MESSAGE, channel_tasks.process_channel_message),
+            Handler(jobs.PROCESS_CHANNEL_PRESS, channel_tasks.process_channel_press),
             Handler(jobs.PROCESS_CHANNEL_DELIVERY, channel_tasks.process_channel_delivery),
             Handler(jobs.PROCESS_EMAIL_DELIVERY, channel_tasks.process_email_delivery),
             Handler(jobs.PROCESS_WHATSAPP_DELIVERY, channel_tasks.process_whatsapp_delivery),
@@ -287,6 +289,7 @@ def _settlers() -> dict[str, Settler]:
             jobs.MOVE_PROJECT_WORKSPACE, project_tasks.settle_project_copies
         ),
         jobs.INGEST_DOCUMENT.kind: _settler(jobs.INGEST_DOCUMENT, rag_tasks.settle_lost_ingest),
+        jobs.PARSE_DOCUMENT.kind: _settler(jobs.PARSE_DOCUMENT, rag_tasks.settle_lost_parse),
         jobs.SYNC_COLLECTION.kind: _settler(
             jobs.SYNC_COLLECTION, rag_tasks.settle_lost_collection_sync
         ),

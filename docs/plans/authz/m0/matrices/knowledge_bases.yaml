@@ -173,7 +173,7 @@ entries:
     status: verified
     verified_by: agent:knowledge_bases-matrix-verifier
     evidence:
-      - ref: backend/app/api/routes/v1/knowledge_bases.py:137
+      - ref: backend/app/api/routes/v1/knowledge_bases.py:139
         shows: GET /kb/{id} has no require(...) and resolves the base through KnowledgeBaseService.get.
       - ref: backend/app/services/knowledge_base.py:625
         shows: get answers not found for a base readable_kb refuses, as for an absent one.
@@ -196,7 +196,7 @@ entries:
     status: verified
     verified_by: agent:knowledge_bases-matrix-verifier
     evidence:
-      - ref: backend/app/api/routes/v1/knowledge_bases.py:158
+      - ref: backend/app/api/routes/v1/knowledge_bases.py:160
         shows: PATCH /kb/{id} has no require(...) and calls KnowledgeBaseService.update.
       - ref: backend/app/services/knowledge_base.py:1064
         shows: update resolves the base through get_for_write before reading the body.
@@ -223,7 +223,7 @@ entries:
     status: verified
     verified_by: agent:knowledge_bases-matrix-verifier
     evidence:
-      - ref: backend/app/api/routes/v1/knowledge_bases.py:158
+      - ref: backend/app/api/routes/v1/knowledge_bases.py:160
         shows: PATCH /kb/{id} has no require(...) and calls KnowledgeBaseService.update.
       - ref: backend/app/services/knowledge_base.py:1064
         shows: update resolves the base through get_for_write before reading the body.
@@ -653,9 +653,9 @@ entries:
     status: verified
     verified_by: agent:knowledge_bases-matrix-verifier
     evidence:
-      - ref: backend/app/api/routes/v1/rag.py:385
+      - ref: backend/app/api/routes/v1/rag.py:401
         shows: DELETE /rag/collections/{name}/documents/{id} carries no role gate.
-      - ref: backend/app/api/routes/v1/rag.py:393
+      - ref: backend/app/api/routes/v1/rag.py:409
         shows: The handler asks CollectionAccessService.writable, which reads the grant.
       - ref: backend/app/services/collection_access.py:107
         shows: writable_kb decides an org base with resolve_access, so an edit grant reaches it.
@@ -678,7 +678,7 @@ entries:
         shows: get_for_write returns the base when writable_kb allows.
       - ref: backend/app/services/collection_access.py:107
         shows: writable_kb decides an org base with resolve_access for collections:edit.
-      - ref: backend/app/api/deps.py:1554
+      - ref: backend/app/api/deps.py:1564
         shows: get_auth_context carries the user's is_app_admin flag.
       - ref: backend/app/core/permissions.py:762
         shows: An app admin context holds every permission at ALL.
@@ -699,7 +699,7 @@ entries:
     status: verified
     verified_by: agent:knowledge_bases-matrix-verifier
     evidence:
-      - ref: backend/app/api/routes/v1/knowledge_bases.py:158
+      - ref: backend/app/api/routes/v1/knowledge_bases.py:160
         shows: PATCH /kb/{id} has no require(...) and calls KnowledgeBaseService.update.
       - ref: backend/app/services/knowledge_base.py:1064
         shows: update resolves the base through get_for_write before reading the body.
@@ -730,7 +730,7 @@ entries:
     status: verified
     verified_by: agent:knowledge_bases-matrix-verifier
     evidence:
-      - ref: backend/app/api/routes/v1/knowledge_bases.py:158
+      - ref: backend/app/api/routes/v1/knowledge_bases.py:160
         shows: PATCH /kb/{id} has no require(...) and calls KnowledgeBaseService.update.
       - ref: backend/app/services/knowledge_base.py:1064
         shows: update resolves the base through get_for_write before reading the body.
@@ -912,7 +912,7 @@ entries:
         shows: get_for_write returns the base when writable_kb allows.
       - ref: backend/app/services/collection_access.py:100
         shows: writable_kb admits only an app admin to an app-scoped base.
-      - ref: backend/app/api/deps.py:1554
+      - ref: backend/app/api/deps.py:1564
         shows: get_auth_context carries the user's is_app_admin flag.
   - id: M-KB-040
     principal: P-OWNER

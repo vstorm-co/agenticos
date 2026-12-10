@@ -4,10 +4,14 @@ import { describe, expect, it } from "vitest";
 import {
   DEFAULT_IMAGE_PROMPT,
   DEFAULT_INGESTION_CONFIG,
+  hintOf,
+  INGESTION_FORM_FIELDS,
   ingestionOverride,
   ingestionProblems,
   overrideSize,
   PDF_PARSERS,
+  PYMUPDF_OUTPUT_FORMATS,
+  readsWithModel,
   sameIngestion,
   settleHiddenFields,
   toNumber,
@@ -260,8 +264,34 @@ describe("settleHiddenFields", () => {
     expect(settled.image_description.prompt).toBe(DEFAULT_IMAGE_PROMPT);
   });
 
+  it("keeps a refused image prompt in view while PyMuPDF's OCR still reads with it", () => {
+    const settled = settleHiddenFields(
+      config({
+        pdf_parser: "pymupdf",
+        ocr: true,
+        describe_images: false,
+        image_description: { ...DEFAULT_INGESTION_CONFIG.image_description, prompt: "" },
+      }),
+      t,
+    );
+
+    expect(settled.image_description.prompt).toBe("");
+  });
+
   it("returns the same object when nothing hidden is refused", () => {
     expect(settleHiddenFields(DEFAULT_INGESTION_CONFIG, t)).toBe(DEFAULT_INGESTION_CONFIG);
+  });
+});
+
+describe("readsWithModel", () => {
+  it.each([
+    [{ describe_images: true }, true],
+    [{ pdf_parser: "pymupdf", ocr: true }, true],
+    [{ pdf_parser: "liteparse", ocr: true }, false],
+    [{ pdf_parser: "docling", ocr: true }, false],
+    [{ pdf_parser: "pymupdf", ocr: false }, false],
+  ] as const)("%o reads with a model: %s", (changes, expected) => {
+    expect(readsWithModel(config(changes))).toBe(expected);
   });
 });
 
@@ -365,5 +395,151 @@ describe("the OCR switch under a parser that ignores it", () => {
       );
       expect(settled.ocr).toBe(true);
     }
+  });
+});
+
+describe("PyMuPDF header and footer removal", () => {
+  it("is on by default, as in the API", () => {
+    expect(DEFAULT_INGESTION_CONFIG.pymupdf_remove_headers_footers).toBe(true);
+  });
+
+  it("switched off, is a change an override carries", () => {
+    const off = config({ pymupdf_remove_headers_footers: false });
+
+    expect(ingestionOverride(DEFAULT_INGESTION_CONFIG, off)).toEqual({
+      pymupdf_remove_headers_footers: false,
+    });
+    expect(sameIngestion(DEFAULT_INGESTION_CONFIG, off)).toBe(false);
+  });
+});
+
+describe("PyMuPDF output format and minimum picture size", () => {
+  it("starts with the API's defaults", () => {
+    expect(DEFAULT_INGESTION_CONFIG.pymupdf_output_format).toBe("markdown");
+    expect(DEFAULT_INGESTION_CONFIG.image_description.min_image_area_percent).toBe(0.5);
+  });
+
+  it("carries a changed output format and a changed minimum into an override", () => {
+    expect(
+      ingestionOverride(DEFAULT_INGESTION_CONFIG, config({ pymupdf_output_format: "text" })),
+    ).toEqual({ pymupdf_output_format: "text" });
+    expect(
+      ingestionOverride(
+        DEFAULT_INGESTION_CONFIG,
+        config({
+          image_description: {
+            ...DEFAULT_INGESTION_CONFIG.image_description,
+            min_image_area_percent: 2,
+          },
+        }),
+      ),
+    ).toEqual({ image_description: { min_image_area_percent: 2 } });
+  });
+
+  it("sees both as changes", () => {
+    expect(sameIngestion(DEFAULT_INGESTION_CONFIG, config({ pymupdf_output_format: "text" }))).toBe(
+      false,
+    );
+    expect(
+      sameIngestion(
+        DEFAULT_INGESTION_CONFIG,
+        config({
+          image_description: {
+            ...DEFAULT_INGESTION_CONFIG.image_description,
+            min_image_area_percent: 0,
+          },
+        }),
+      ),
+    ).toBe(false);
+  });
+
+  it.each([-1, 100.5, Number.NaN])("refuses a minimum of %s", (min_image_area_percent) => {
+    const problems = ingestionProblems(
+      config({
+        describe_images: true,
+        image_description: {
+          ...DEFAULT_INGESTION_CONFIG.image_description,
+          min_image_area_percent,
+        },
+      }),
+      t,
+    );
+    expect(problems).toHaveProperty("min_image_area_percent");
+  });
+
+  it.each([0, 0.5, 100])("accepts a minimum of %s", (min_image_area_percent) => {
+    expect(
+      ingestionProblems(
+        config({
+          image_description: {
+            ...DEFAULT_INGESTION_CONFIG.image_description,
+            min_image_area_percent,
+          },
+        }),
+        t,
+      ),
+    ).toEqual({});
+  });
+
+  it("settles a refused minimum when it is no longer shown", () => {
+    const refused = {
+      ...DEFAULT_INGESTION_CONFIG.image_description,
+      min_image_area_percent: 500,
+    };
+    for (const changes of [
+      { describe_images: false },
+      { describe_images: true, pdf_parser: "llamaparse" as const },
+    ]) {
+      const settled = settleHiddenFields(config({ ...changes, image_description: refused }), t);
+      expect(settled.image_description.min_image_area_percent).toBe(0.5);
+    }
+  });
+
+  it("leaves a refused minimum alone while PyMuPDF shows it", () => {
+    const settled = settleHiddenFields(
+      config({
+        describe_images: true,
+        image_description: {
+          ...DEFAULT_INGESTION_CONFIG.image_description,
+          min_image_area_percent: 500,
+        },
+      }),
+      t,
+    );
+    expect(settled.image_description.min_image_area_percent).toBe(500);
+  });
+
+  it("routes a server refusal to the input", () => {
+    expect(INGESTION_FORM_FIELDS).toContain("min_image_area_percent");
+    expect(INGESTION_FORM_FIELDS).toContain("pymupdf_output_format");
+  });
+});
+
+describe("settling a hidden minimum picture size", () => {
+  it.each([
+    ["pymupdf", "min_image_area_percent", false],
+    ["liteparse", "min_image_area_percent", false],
+    ["docling", "min_image_area_percent", false],
+    ["llamaparse", "min_image_area_percent", true],
+  ] as const)(
+    "settles a refused minimum under %s only when hidden",
+    (pdf_parser, field, hidden) => {
+      const settled = settleHiddenFields(
+        config({
+          pdf_parser,
+          describe_images: true,
+          image_description: { ...DEFAULT_INGESTION_CONFIG.image_description, [field]: 500 },
+        }),
+        t,
+      );
+      expect(settled.image_description[field]).toBe(hidden ? 0.5 : 500);
+    },
+  );
+});
+
+describe("a choice's hint", () => {
+  it("is the translated hint of a known choice, and nothing for one this build does not know", () => {
+    expect(hintOf(PYMUPDF_OUTPUT_FORMATS, "text", t)).toBe(t("pymupdfFormatTextHint"));
+    expect(hintOf(PYMUPDF_OUTPUT_FORMATS, "html", t)).toBe("");
   });
 });

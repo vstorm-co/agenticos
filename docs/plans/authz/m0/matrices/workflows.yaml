@@ -721,7 +721,7 @@ entries:
     status: verified
     verified_by: agent:workflows-matrix-verifier
     evidence:
-      - ref: backend/app/api/deps.py:1554
+      - ref: backend/app/api/deps.py:1564
         shows: get_auth_context carries the user's is_app_admin flag.
       - ref: backend/app/services/workflow_execution/facade.py:374
         shows: start authorizes the workflow with workflows:run through _authorize.
@@ -750,7 +750,7 @@ entries:
     evidence:
       - ref: backend/app/services/workflow_registry.py:1110
         shows: update loads the workflow through _load with workflows:edit.
-      - ref: backend/app/api/deps.py:1554
+      - ref: backend/app/api/deps.py:1564
         shows: get_auth_context carries the user's is_app_admin flag.
       - ref: backend/app/core/permissions.py:762
         shows: An app admin context holds every permission at ALL.
@@ -979,9 +979,9 @@ entries:
     verified_by: agent:workflows-matrix-verifier
     disagreements: []
     evidence:
-      - ref: backend/app/services/workflow_execution/approvals.py:216
+      - ref: backend/app/services/workflow_execution/approvals.py:219
         shows: "Without approvals:decide only a personal session passes; the Member's own session is one."
-      - ref: backend/app/services/workflow_execution/approvals.py:182
+      - ref: backend/app/services/workflow_execution/approvals.py:185
         shows: "_eligible: a named approver in a personal session may decide."
   - id: M-WF-044
     principal: P-MEMBER
@@ -1001,7 +1001,7 @@ entries:
     verified_by: agent:workflows-matrix-verifier
     disagreements: []
     evidence:
-      - ref: backend/app/services/workflow_execution/approvals.py:222
+      - ref: backend/app/services/workflow_execution/approvals.py:225
         shows: "A caller without approvals:decide who is not named is told the request does not exist."
   - id: M-WF-045
     principal: P-OPERATOR
@@ -1021,9 +1021,9 @@ entries:
     verified_by: agent:workflows-matrix-verifier
     disagreements: []
     evidence:
-      - ref: backend/app/services/workflow_execution/approvals.py:229
+      - ref: backend/app/services/workflow_execution/approvals.py:232
         shows: "A queue operator who is not a named approver (or in a named group) is refused."
-      - ref: backend/app/services/workflow_execution/approvals.py:182
+      - ref: backend/app/services/workflow_execution/approvals.py:185
         shows: "_eligible: with approvers named, the caller must be among them whatever the role."
   - id: M-WF-046
     principal: P-OPERATOR
@@ -1043,7 +1043,7 @@ entries:
     verified_by: agent:workflows-matrix-verifier
     disagreements: []
     evidence:
-      - ref: backend/app/services/workflow_execution/approvals.py:182
+      - ref: backend/app/services/workflow_execution/approvals.py:185
         shows: "_eligible: a request naming no approver or group is open to every holder of approvals:decide."
   - id: M-WF-047
     principal: P-OPERATOR
@@ -1062,7 +1062,7 @@ entries:
     verified_by: agent:workflows-matrix-verifier
     disagreements: []
     evidence:
-      - ref: backend/app/services/workflow_execution/approvals.py:182
+      - ref: backend/app/services/workflow_execution/approvals.py:185
         shows: "_eligible: a member of a named group who holds approvals:decide is an approver."
   - id: M-WF-048
     principal: P-MEMBER
@@ -1082,9 +1082,9 @@ entries:
     verified_by: agent:workflows-matrix-verifier
     disagreements: []
     evidence:
-      - ref: backend/app/services/workflow_execution/approvals.py:156
+      - ref: backend/app/services/workflow_execution/approvals.py:158
         shows: "Without approvals:decide the queue is narrowed to the requests that name the caller."
-      - ref: backend/app/services/workflow_execution/approvals.py:140
+      - ref: backend/app/services/workflow_execution/approvals.py:142
         shows: "The queue is open to a personal session without approvals:decide."
   - id: M-WF-049
     principal: P-KEY-CONSENT
@@ -1108,7 +1108,7 @@ entries:
         shows: "Any API key is refused as a personal session, even one that acts in person through personal:consent."
       - ref: backend/app/services/workflow_execution/approvals.py:61
         shows: "A context carrying key scopes is refused as well, which covers a key by itself."
-      - ref: backend/app/services/workflow_execution/approvals.py:217
+      - ref: backend/app/services/workflow_execution/approvals.py:220
         shows: "The decide gate refuses this credential too, but _eligible (line 182) repeats the refusal, so no case pins the gate alone."
   - id: M-WF-050
     principal: P-IMPERSONATED
@@ -1130,7 +1130,7 @@ entries:
     evidence:
       - ref: backend/app/services/workflow_execution/approvals.py:63
         shows: "An impersonated session is refused as a personal session."
-      - ref: backend/app/services/workflow_execution/approvals.py:217
+      - ref: backend/app/services/workflow_execution/approvals.py:220
         shows: "The decide gate refuses this credential too, but _eligible (line 182) repeats the refusal, so no case pins the gate alone."
   - id: M-WF-051
     principal: P-MEMBER
@@ -1337,7 +1337,7 @@ entries:
     verified_by: agent:workflows-matrix-verifier
     disagreements: []
     evidence:
-      - ref: backend/app/services/workflow_execution/approvals.py:140
+      - ref: backend/app/services/workflow_execution/approvals.py:142
         shows: "Without approvals:decide the queue is open only to a personal session, and a key never is one."
       - ref: backend/app/services/workflow_execution/approvals.py:60
         shows: "Any API key is refused as a personal session."

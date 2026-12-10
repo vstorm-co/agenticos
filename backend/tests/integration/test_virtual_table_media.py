@@ -97,3 +97,42 @@ async def test_abandoned_images_release_quota_but_record_history_keeps_its_image
     other_org = await make_org(db, owner=outsider)
     with pytest.raises(NotFoundError):
         await service.discard_image(ctx_for(outsider, other_org), table.id, kept.id)
+
+
+async def test_an_image_is_found_by_its_bytes_only_in_its_own_table(db: AsyncSession):
+    owner = await make_user(db)
+    org = await make_org(db, owner=owner)
+    ctx = ctx_for(owner, org)
+    service = VirtualTableService(db)
+    table = await service.create_table(ctx, TableCreate(name="Replies"))
+    other = await service.create_table(ctx, TableCreate(name="Drafts"))
+    image = await service.upload_image(ctx, table.id, PNG)
+
+    found = await virtual_table_repo.find_media(
+        db, organization_id=org.id, table_id=table.id, data=PNG
+    )
+    assert found is not None and found.id == image.id
+    for table_id, data in [(other.id, PNG), (table.id, PNG + b"x")]:
+        assert (
+            await virtual_table_repo.find_media(
+                db, organization_id=org.id, table_id=table_id, data=data
+            )
+            is None
+        )
+
+
+async def test_an_image_exists_only_in_its_own_table(db: AsyncSession):
+    owner = await make_user(db)
+    org = await make_org(db, owner=owner)
+    ctx = ctx_for(owner, org)
+    service = VirtualTableService(db)
+    table = await service.create_table(ctx, TableCreate(name="Replies"))
+    other = await service.create_table(ctx, TableCreate(name="Drafts"))
+    image = await service.upload_image(ctx, table.id, PNG)
+
+    assert await virtual_table_repo.media_exists(
+        db, organization_id=org.id, table_id=table.id, media_id=image.id
+    )
+    assert not await virtual_table_repo.media_exists(
+        db, organization_id=org.id, table_id=other.id, media_id=image.id
+    )

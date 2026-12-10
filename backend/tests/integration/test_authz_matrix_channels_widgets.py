@@ -46,6 +46,7 @@ from app.db.models.agent import Agent
 from app.db.models.agent_embed import AgentEmbed
 from app.db.models.agent_exposure import AgentExposure
 from app.db.models.agent_run import AgentRun, ApprovalStatus, RunStatus, RunSurface, ToolApproval
+from app.db.models.background_job import BackgroundJob
 from app.db.models.channel_binding_request import BindingRequestKind
 from app.db.models.channel_bot import ChannelBot
 from app.db.models.channel_identity import ChannelIdentity
@@ -94,7 +95,7 @@ from app.services.session import SessionService
 from app.services.user import UserService
 from app.services.voice.session import still_allowed
 from app.services.voice.starter import VoiceCaller
-from app.worker.jobs import AnalyzeChannel
+from app.worker.jobs import PROCESS_CHANNEL_PRESS, AnalyzeChannel, ChannelPress
 from tests.integration import authz_matrix
 from tests.integration.authz_world import (
     FILTERED_OUT,
@@ -395,7 +396,9 @@ async def _press_approve(w: World, principal: str, parked: _Parked, *, presser: 
 
     The platform adapter is replaced and the run's resume is stopped, so no model
     and no network is reached; what the chat was told is read from the adapter.
-    Refused with the rule's own words is `authorization_error`.
+    Refused with the rule's own words is `authorization_error`. The press queues
+    its decision in the chat's queue (#3934), so the queued job is then taken as
+    the worker takes it, through `ChannelPrompts.continue_press`.
     """
     w.acted_as.add(principal)
     identity = parked.identity if presser == "run" else await _linked(w, parked.bot, presser)
@@ -417,6 +420,12 @@ async def _press_approve(w: World, principal: str, parked: _Parked, *, presser: 
         patch.object(AgentRunnerService, "resume", resume),
     ):
         await ChannelPrompts(w.db).press(press)
+        queued = (
+            await w.db.execute(
+                select(BackgroundJob).where(BackgroundJob.kind == PROCESS_CHANNEL_PRESS.kind)
+            )
+        ).scalar_one()
+        await ChannelPrompts(w.db).continue_press(ChannelPress.model_validate(queued.payload))
     said = [call.args[1].text for call in adapter.send_message.await_args_list]
     if said == [NOT_YOURS]:
         return "authorization_error"

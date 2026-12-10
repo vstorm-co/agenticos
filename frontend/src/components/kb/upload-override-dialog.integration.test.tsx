@@ -29,7 +29,11 @@ function Wrapper({ children }: { children: ReactNode }) {
 }
 
 beforeEach(() => {
-  vi.mocked(apiClient.get).mockResolvedValue({ items: [], total: 0 });
+  // PyMuPDF's OCR is read by a model, so `ocr: true` brings the model picker,
+  // which reads the caller's permissions.
+  vi.mocked(apiClient.get).mockImplementation(async (url: string) =>
+    url === "/me/permissions" ? { permissions: [] } : { items: [], total: 0 },
+  );
 });
 
 function open(props: Partial<Parameters<typeof UploadOverrideDialog>[0]> = {}) {
