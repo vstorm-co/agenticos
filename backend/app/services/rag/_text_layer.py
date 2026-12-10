@@ -188,7 +188,7 @@ _URL_LIMIT = 2048
 _URL_ESCAPES = str.maketrans({" ": "%20", "(": "%28", ")": "%29", "<": "%3C", ">": "%3E"})
 
 
-def _safe_url(uri: str) -> str | None:
+def safe_url(uri: str) -> str | None:
     """`uri` as a markdown link destination, or None when it is not one to write."""
     cleaned = "".join(c for c in uri if unicodedata.category(c) != "Cc").strip()
     scheme = cleaned.split(":", 1)[0].lower() if ":" in cleaned else ""
@@ -728,7 +728,7 @@ def render_blocks(
             [_line(ln, marks.highlights, marks.web_links) for ln in block["lines"]]
             for block in blocks
         ],
-        [_safe_url(link.uri) for link in marks.web_links],
+        [safe_url(link.uri) for link in marks.web_links],
     )
     _find_headings(page, marks.outline)
     _find_notes(page, marks.links)

@@ -514,7 +514,7 @@ class TestWebLinks:
         ],
     )
     def test_only_web_and_mail_addresses_are_written(self, uri: str, written: str | None) -> None:
-        assert _text_layer._safe_url(uri) == written
+        assert _text_layer.safe_url(uri) == written
 
 
 def _save(tmp_path: Path, build: Callable[[pymupdf.Document], None]) -> Path:

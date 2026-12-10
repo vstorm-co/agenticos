@@ -1044,6 +1044,8 @@ include = [
     "app/services/rag/_pictures.py",
     # Where LiteParse's and Docling's pictures sit in a page, as tokens.
     "app/services/rag/_liteparse_pictures.py",
+    # The web links in a page LiteParse wrote as markdown.
+    "app/services/rag/_liteparse_links.py",
     # The line breaks in the table cells of a page LiteParse wrote as markdown.
     "app/services/rag/_liteparse_tables.py",
     # Running headers and footers: the shared rule, and LiteParse's side of it.
@@ -2185,6 +2187,8 @@ include = [
     "app/services/rag/_pictures.py",
     # Where LiteParse's and Docling's pictures sit in a page, as tokens.
     "app/services/rag/_liteparse_pictures.py",
+    # The web links in a page LiteParse wrote as markdown.
+    "app/services/rag/_liteparse_links.py",
     # The line breaks in the table cells of a page LiteParse wrote as markdown.
     "app/services/rag/_liteparse_tables.py",
     # Running headers and footers: the shared rule, and LiteParse's side of it.

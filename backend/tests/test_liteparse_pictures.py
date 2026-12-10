@@ -122,6 +122,7 @@ def _engine(markdown: str, images: list[Any], *, text: str = "body") -> SimpleNa
         text=text,
         text_items=[],
         blocks=None,
+        annotations=None,
         page_label=None,
         vector_graphics=None,
     )

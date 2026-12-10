@@ -600,6 +600,7 @@ class TestWiring:
             markdown=markdown,
             text="plain layout text",
             blocks=None,
+            annotations=None,
             text_items=[],
             page_label=None,
             height=800.0,

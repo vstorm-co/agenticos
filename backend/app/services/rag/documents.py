@@ -28,6 +28,7 @@ from app.services.rag._liteparse_figures import (
     render_zoom,
     text_layout,
 )
+from app.services.rag._liteparse_links import markdown_with_links
 from app.services.rag._liteparse_pictures import markdown_with_tokens, text_with_tokens
 from app.services.rag._liteparse_tables import markdown_with_cell_breaks
 from app.services.rag._pictures import (
@@ -1799,6 +1800,10 @@ class LiteParseParser(BaseDocumentParser):
         if output_format == "markdown":
             # The layout blocks say where each table cell sits, so its lines get `<br>`.
             self._options["extract_blocks"] = True
+            # LiteParse's own links drop some and misplace others; `_liteparse_links`
+            # writes them from the page's link annotations instead.
+            self._options["extract_links"] = False
+            self._options["extract_annotations"] = True
 
     @classmethod
     def libreoffice_available(cls) -> bool:
@@ -1987,7 +1992,9 @@ class LiteParseParser(BaseDocumentParser):
                 # picture's reference has no token, so only its alt text stays.
                 shown = markdown_with_regions(page, placed, labels) if drawn else page
                 content, unmatched = markdown_with_tokens(
-                    markdown_with_cell_breaks(markdown_without(shown, drop), shown),
+                    markdown_with_links(
+                        markdown_with_cell_breaks(markdown_without(shown, drop), shown), shown
+                    ),
                     on_page,
                     tokens,
                 )
