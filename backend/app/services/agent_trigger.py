@@ -2000,6 +2000,9 @@ class AgentTriggerService:
             routine_id=trigger.id,
             routine_kind="trigger",
         )
+        await HousekeepingService(self.db).reconsider(
+            trigger.organization_id, resource_type="routine", resource_id=trigger.id
+        )
 
     async def unarchive(self, ctx: AuthContext, agent_id: UUID, trigger_id: UUID) -> TriggerRead:
         """Bring an archived routine back paused, for a person to switch on deliberately.

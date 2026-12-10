@@ -1274,6 +1274,11 @@ class WorkflowRegistryService:
             },
         )
         await self._audit(ctx, workflow, "workflow.archived")
+        from app.services.housekeeping import HousekeepingService
+
+        await HousekeepingService(self.db).reconsider(
+            ctx.organization_id, resource_type="workflow", resource_id=workflow.id
+        )
         return await self._detail(updated, can_edit=False)
 
     async def unarchive(self, ctx: AuthContext, workflow_id: UUID) -> WorkflowDetail:

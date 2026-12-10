@@ -436,6 +436,7 @@ class WatchService:
                 routine_kind="watch",
             )
             await self._audit(ctx, watch, "watch.archived")
+            await self._reconsider(watch)
         return watch_read(watch, organization=organization, connection=connection)
 
     async def unarchive(self, ctx: AuthContext, watch_id: UUID) -> WatchRead:
@@ -485,6 +486,14 @@ class WatchService:
             routine_kind="watch",
         )
         await self._audit(ctx, watch, "watch.archived", reason="agent_archived")
+        await self._reconsider(watch)
+
+    async def _reconsider(self, watch: Watch) -> None:
+        from app.services.housekeeping import HousekeepingService
+
+        await HousekeepingService(self.db).reconsider(
+            watch.organization_id, resource_type="watch", resource_id=watch.id
+        )
 
     async def restore_with_agent(self, ctx: AuthContext, watch: Watch) -> bool:
         """Bring a watch back paused with its restored agent, unless its person is at the limit.

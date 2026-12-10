@@ -340,6 +340,18 @@ class SkillService:
             "skill.archived",
             {"sessions_cancelled": sessions, "checks_cancelled": checks},
         )
+        from app.services.housekeeping import HousekeepingService
+
+        housekeeping = HousekeepingService(self.db)
+        await housekeeping.reconsider(
+            ctx.organization_id, resource_type="skill", resource_id=skill.id
+        )
+        for fork in await skill_version_repo.list_forks(
+            self.db, organization_id=ctx.organization_id, skill_id=skill.id, archived=False
+        ):
+            await housekeeping.reconsider(
+                ctx.organization_id, resource_type="skill_fork", resource_id=fork.id
+            )
         return skill
 
     async def unarchive(self, ctx: AuthContext, skill_id: UUID) -> Skill:

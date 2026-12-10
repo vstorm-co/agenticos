@@ -3973,7 +3973,25 @@ class McpConnectionService:
             target_id=str(connection.id),
             details={"name": connection.name},
         )
+        await self._reconsider(connection, actor_user_id=actor_user_id)
         return connection
+
+    async def _reconsider(self, connection: McpConnection, *, actor_user_id: UUID) -> None:
+        from app.repositories import member_repo
+        from app.services.housekeeping import HousekeepingService
+
+        # A member's own connection belongs to no organization, and only its owner
+        # archives it; one of the owner's organizations judges it.
+        organizations = (
+            [connection.organization_id]
+            if connection.organization_id is not None
+            else await member_repo.list_organization_ids(self.db, user_id=actor_user_id)
+        )
+        housekeeping = HousekeepingService(self.db)
+        for organization_id in organizations:
+            await housekeeping.reconsider(
+                organization_id, resource_type="mcp_connection", resource_id=connection.id
+            )
 
     async def _unarchive(
         self, connection: McpConnection, *, actor_user_id: UUID

@@ -1566,6 +1566,12 @@ class KnowledgeBaseService:
                 self.db, db_kb=kb, archived_at=datetime.now(UTC)
             )
             await self._audit_archive(kb, ctx=ctx, action="knowledge_base.archived")
+            if kb.organization_id is not None:
+                from app.services.housekeeping import HousekeepingService
+
+                await HousekeepingService(self.db).reconsider(
+                    kb.organization_id, resource_type="knowledge_base", resource_id=kb.id
+                )
         return kb
 
     async def unarchive(self, kb_id: UUID, *, ctx: AuthContext) -> KnowledgeBase:

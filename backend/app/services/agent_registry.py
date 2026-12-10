@@ -4871,6 +4871,11 @@ class AgentRegistryService:
             target_id=str(agent.id),
             details={"stopped": stopped} if stopped else None,
         )
+        from app.services.housekeeping import HousekeepingService
+
+        await HousekeepingService(self.db).reconsider(
+            ctx.organization_id, resource_type="agent", resource_id=agent.id
+        )
         return updated
 
     async def _refuse_retiring_system_agent(
