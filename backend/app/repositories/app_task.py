@@ -8,7 +8,7 @@ from uuid import UUID
 from sqlalchemy import ColumnElement, and_, case, func, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.db.models.agent_run import AgentRun
+from app.db.models.agent_run import AgentRun, RunSurface
 from app.db.models.app_task import (
     TASK_STATUS_OF_AGENT_RUN,
     TASK_STATUS_OF_RUN,
@@ -345,6 +345,10 @@ def _agent_status() -> ColumnElement[str]:
         .where(
             AgentRun.conversation_id == AppTask.conversation_id,
             AgentRun.created_at >= submitted_at,
+            # A delegate is recorded in its parent's conversation, later than the
+            # parent, and a follow-up is not the task's answer (Codex on #3991).
+            AgentRun.parent_run_id.is_(None),
+            AgentRun.surface != RunSurface.FOLLOW_UPS.value,
         )
         .order_by(AgentRun.created_at.desc(), AgentRun.id.desc())
         .limit(1)

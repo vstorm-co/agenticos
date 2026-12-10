@@ -382,3 +382,42 @@ async def test_the_worker_parks_an_app_run_s_questions_and_settles_its_task(task
         )
     else:
         settle.assert_not_awaited()
+
+
+@pytest.mark.parametrize("task", [True, False])
+async def test_an_app_run_the_queue_gave_up_on_fails_its_task(task: bool) -> None:
+    """Refused before its run existed - its agent archived since - the task said
+    `queued` with nobody polling it (Codex on #3991)."""
+    from app.worker.handlers import settle_ended
+    from app.worker.tasks import run_tasks
+
+    task_id, submission_id = uuid.uuid4(), uuid.uuid4()
+    job = RunAgent(
+        agent_id=uuid.uuid4(),
+        organization_id=uuid.uuid4(),
+        user_id=uuid.uuid4(),
+        api_key_id=None,
+        prompt="Check",
+        conversation_id=uuid.uuid4(),
+        environment_id=None,
+        file_ids=[],
+        digest="d",
+        app_task_id=task_id if task else None,
+        app_submission_id=submission_id if task else None,
+    )
+    db = MagicMock()
+
+    @asynccontextmanager
+    async def worker_db():
+        yield db
+
+    with (
+        patch.object(run_tasks, "get_worker_db_context", worker_db),
+        patch.object(run_tasks, "settle_task", new=AsyncMock()) as settle,
+    ):
+        await settle_ended(RUN_AGENT.kind, RUN_AGENT.dump(job), "NotFoundError: Agent not found")
+
+    if task:
+        settle.assert_awaited_once_with(db, job.organization_id, task_id, "failed", submission_id)
+    else:
+        settle.assert_not_awaited()

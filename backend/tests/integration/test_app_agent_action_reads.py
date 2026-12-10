@@ -252,18 +252,36 @@ async def test_a_task_follows_its_agent_run_only_while_that_was_its_latest(db) -
 
     assert await listed("waiting_for_answers") == [agent_last.id]
 
-    # Answered in its conversation, the run ends without the App open (Codex on #3991).
+    # Its run waits on a question; the delegate it called, recorded later in the same
+    # conversation, is not the task's run (Codex on #3991).
+    parent = AgentRun(
+        id=uuid.uuid4(),
+        organization_id=conversation.organization_id,
+        agent_id=earlier.agent_id,
+        conversation_id=conversation.id,
+        status="awaiting_answer",
+        started_at=NOW,
+        created_at=NOW + timedelta(seconds=10),
+    )
+    db.add(parent)
+    await db.flush()
     db.add(
         AgentRun(
             id=uuid.uuid4(),
             organization_id=conversation.organization_id,
             agent_id=earlier.agent_id,
             conversation_id=conversation.id,
+            parent_run_id=parent.id,
             status="completed",
             started_at=NOW,
-            created_at=NOW + timedelta(seconds=10),
+            created_at=NOW + timedelta(seconds=11),
         )
     )
+    await db.flush()
+    assert await task_repo.agent_statuses(db, ids) == {agent_last.id: "waiting_for_answers"}
+
+    # Answered in its conversation, the run ends without the App open.
+    parent.status = "completed"
     await db.flush()
     assert await task_repo.agent_statuses(db, ids) == {agent_last.id: "completed"}
     assert agent_last.id in await listed("completed")
