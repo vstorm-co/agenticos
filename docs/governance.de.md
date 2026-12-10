@@ -1,5 +1,5 @@
 ---
-source_sha: "49c3cd8d84aa"
+source_sha: "90ebdce20fc0"
 ---
 
 # Governance { #governance }
@@ -3317,8 +3317,8 @@ anderen ändert sich nichts, und das Löschen ihres Kontos entfernt die Wahl.
 **Von dir ausgeblendet**, die letzte Ansicht im Prüfungsfilter einer Liste,
 sammelt, was diese Person dort ausgeblendet hat: jeden zurückgestellten Vorschlag
 mit dem Tag seiner Rückkehr und **Jetzt erinnern**, und jede Ressource, für die
-sie **Nie** gewählt hat, mit **Rückgängig**. Sie deckt auch die Arten ohne Karte
-Nutzung ab, etwa API-Schlüssel und Secrets.
+sie **Nie** gewählt hat, mit **Rückgängig**. Organisation → **KI und Dienste**
+zeigt die Modelle, die eine Person ausgeblendet hat, auf dieselbe Weise.
 
 Eine geänderte Schwelle zeichnet `housekeeping.settings_updated` mit den Namen
 der geänderten Arten auf. Die Routen liegen unter `/api/v1/housekeeping`.

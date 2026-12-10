@@ -960,7 +960,7 @@ class HousekeepingService:
                     muted_at=mute.created_at,
                 )
                 for mute in mutes
-                if mute.resource_id in allowed and mute.resource_id in names
+                if mute.resource_id in allowed
             ]
         )
 

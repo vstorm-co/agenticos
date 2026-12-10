@@ -1,5 +1,5 @@
 ---
-source_sha: "49c3cd8d84aa"
+source_sha: "90ebdce20fc0"
 ---
 
 # Governance { #governance }
@@ -3099,8 +3099,8 @@ jej konta usuwa ten wybór.
 **Ukryte przez Ciebie**, ostatni widok w kontrolce przeglądu listy, zbiera to,
 co ta osoba tam ukryła: każdą odłożoną podpowiedź z dniem jej powrotu i
 przyciskiem **Przypomnij teraz** oraz każdy zasób, dla którego wybrała **Nigdy**,
-z przyciskiem **Cofnij**. Obejmuje też rodzaje bez karty Użycie, takie jak klucze
-API i sekrety.
+z przyciskiem **Cofnij**. Organizacja → **AI i usługi** pokazuje w ten sam sposób
+modele ukryte przez tę osobę.
 
 Zmiana progu zapisuje `housekeeping.settings_updated` z nazwami zmienionych
 rodzajów. Trasy są pod `/api/v1/housekeeping`.
