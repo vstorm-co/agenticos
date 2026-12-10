@@ -2149,8 +2149,9 @@ class NotificationService:
         )
         if not warnings:
             return
+        now = datetime.now(UTC)
         await notification_repo.set_resolved(
-            self.db, notifications=warnings, outcome=outcome, at=datetime.now(UTC)
+            self.db, notifications=warnings, outcome=outcome, at=now
         )
         context = warnings[0].render_context or {}
         kind = "routine" if context.get("resource_kind") == "routine" else "knowledge_base"
@@ -2163,7 +2164,10 @@ class NotificationService:
         await self._center.write(
             recipients=sorted({warning.recipient_user_id for warning in warnings}),
             event_type=NotificationEventType.HOUSEKEEPING_PAUSE_PLANNED,
-            occurrence_id=f"housekeeping_pause:{action_id}:{outcome}",
+            # A pause given back by undoing a keep can be called off again.
+            occurrence_id=f"housekeeping_pause:{action_id}:done"
+            if outcome == "done"
+            else f"housekeeping_pause:{action_id}:called_off:{now.isoformat()}",
             summary=summary,
             context_url=self._link("/routines" if kind == "routine" else "/rag", organization_id),
             render_context={
@@ -2190,7 +2194,8 @@ class NotificationService:
         notes = await notification_repo.by_occurrence(
             self.db,
             event_type=NotificationEventType.HOUSEKEEPING_PAUSE_PLANNED,
-            occurrence_id=f"housekeeping_pause:{action_id}:called_off",
+            occurrence_id=f"housekeeping_pause:{action_id}:called_off:",
+            prefix=True,
         )
         await notification_repo.dismiss_ids(
             self.db, ids=[note.id for note in notes], dismissed_at=datetime.now(UTC)
@@ -3355,14 +3360,19 @@ class NotificationService:
                 "Create a new key if you still need one."
             )
             render_context = {"wording": "api_key_revoked"}
+            warnings = await notification_repo.by_occurrence(
+                self.db,
+                event_type=NotificationEventType.API_KEY_REVOCATION,
+                occurrence_id=f"{key.id}:warning:",
+                prefix=True,
+            )
             await notification_repo.set_resolved(
                 self.db,
-                notifications=await notification_repo.by_occurrence(
-                    self.db,
-                    event_type=NotificationEventType.API_KEY_REVOCATION,
-                    occurrence_id=f"{key.id}:warning:",
-                    prefix=True,
-                ),
+                notifications=[
+                    warning
+                    for warning in warnings
+                    if "resolved" not in (warning.render_context or {})
+                ],
                 outcome="done",
                 at=datetime.now(UTC),
             )

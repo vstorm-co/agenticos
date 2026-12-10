@@ -507,6 +507,13 @@ class TestRevocationPolicy:
         [warning] = _worded(notices, "api_key_revocation_warning")
         assert warning["resolved"] == "called_off"
 
+        await policy.apply(tenant.org.id, now=NOW + timedelta(days=86))
+        await policy.apply(tenant.org.id, now=NOW + timedelta(days=200))
+        await db.refresh(key)
+        assert key.revoked_at is not None
+        warnings = _worded(await _notices(db, key), "api_key_revocation_warning")
+        assert sorted(str(warning["resolved"]) for warning in warnings) == ["called_off", "done"]
+
     async def test_a_keep_or_switching_the_policy_off_withdraws_the_warning(
         self, db: AsyncSession, tenant: Tenant
     ) -> None:

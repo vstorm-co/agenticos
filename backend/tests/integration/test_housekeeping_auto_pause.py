@@ -505,6 +505,10 @@ class TestCalledOffAtOnce:
         [note] = await _warnings(db, tenant.owner.user_id, "housekeeping_pause_called_off")
         assert note.dismissed_at is not None
 
+        await service.record_keep(tenant.owner, _keeping(routine))
+        notes = await _warnings(db, tenant.owner.user_id, "housekeeping_pause_called_off")
+        assert [note.dismissed_at is None for note in notes] == [False, True]
+
     @pytest.mark.parametrize(
         "switched_off", [{"auto_pause": {"enabled": False}}, {"enabled": False}]
     )
@@ -651,7 +655,11 @@ class TestCalledOffAtOnce:
         assert closed.closed_reason == "paused"
         assert planned.closed_at is None
         assert planned.due_at == NOW + timedelta(days=2) + WEEK
-        first, again = await _warnings(db, tenant.owner.user_id)
+        warnings = {
+            warning.occurrence_id: warning for warning in await _warnings(db, tenant.owner.user_id)
+        }
+        first = warnings[f"housekeeping_pause:{closed.id}"]
+        again = warnings[f"housekeeping_pause:{planned.id}"]
         assert (first.render_context or {})["resolved"] == "called_off"
         assert first.read_at is not None
         assert "resolved" not in (again.render_context or {})
