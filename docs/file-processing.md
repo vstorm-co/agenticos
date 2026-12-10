@@ -688,6 +688,8 @@ guessed from how the text looks:
 - **Ligatures** read as their letters: `ﬂoor` is `floor` and `Konﬁguration` is
   `Konfiguration`, so a search for the word finds them. `ß`, umlauts and `œ` are
   letters, not ligatures, and stay.
+- **Text drawn twice** over itself, as some tools fake bold or a shadow, is read
+  once. The same words elsewhere on the page stay.
 - **Web links** (`markdown` only) are written `[label](url)` on the characters
   whose centre lies in the link's area, and a link wrapped over two lines is one
   link. Only addresses the [link rule](#links-in-indexed-text) allows are

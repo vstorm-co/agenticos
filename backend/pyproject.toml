@@ -500,7 +500,7 @@ ignore = [
 "../loadtest/**" = ["T201"]
 # The retrieval evaluation is the same kind of console tool: it prints its progress
 # and the report a run produces, and nothing under `app/` imports it.
-"../evals/**" = ["T201", "S311"]  # print reports; seeded random builds synthetic data
+"../evals/**" = ["T201", "S311", "RUF001"]  # reports print; synthetic data: seeded random, any script
 # Postgres cannot parameterise an identifier, so a table name must be
 # interpolated. `_validate_collection_name` rejects anything but
 # [a-zA-Z0-9_] before it reaches a query, and every *value* is bound. This is

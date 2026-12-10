@@ -771,6 +771,50 @@ def _page_block(raw: dict[str, Any]) -> _PageBlock:
     return _PageBlock(x0, y0, x1, y1, text, raw["number"], 0, cast("_text_layer.RawBlock", raw))
 
 
+_OVERPRINT = 2.0
+"""Points a line may sit from an earlier one with its text and still be that line again."""
+
+
+def _without_overprint(blocks: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """`rawdict` blocks without a line drawn again over an earlier one.
+
+    Some tools fake bold, or a shadow, by drawing the same text twice a fraction of
+    a point apart; MuPDF reads the copy as another line of the block, or a block of
+    its own, and every word was indexed twice. A line goes when its text equals an
+    earlier line's and each edge of its box is within `_OVERPRINT` of that line's;
+    a block left with no line goes, and one that lost a line is boxed to the rest.
+    """
+    seen: dict[str, list[Sequence[float]]] = {}
+    kept: list[dict[str, Any]] = []
+    for block in blocks:
+        if block["type"] != 0:
+            kept.append(block)
+            continue
+        lines = []
+        for line in block["lines"]:
+            text = "".join(char["c"] for span in line["spans"] for char in span["chars"])
+            earlier = seen.setdefault(text, [])
+            if text.strip() and any(
+                all(abs(a - b) <= _OVERPRINT for a, b in zip(line["bbox"], box, strict=True))
+                for box in earlier
+            ):
+                continue
+            earlier.append(line["bbox"])
+            lines.append(line)
+        if len(lines) == len(block["lines"]):
+            kept.append(block)
+        elif lines:
+            boxes = [line["bbox"] for line in lines]
+            bbox = (
+                min(b[0] for b in boxes),
+                min(b[1] for b in boxes),
+                max(b[2] for b in boxes),
+                max(b[3] for b in boxes),
+            )
+            kept.append(block | {"lines": lines, "bbox": bbox})
+    return kept
+
+
 def _without_lines(blocks: list[_PageBlock], page_lines: _PageLines) -> list[_PageBlock]:
     """`blocks` without the page's dropped lines.
 
@@ -1211,6 +1255,33 @@ class _PagePictures(NamedTuple):
     tables: list[tuple[PDFTable, str]] | None
 
 
+def _open_pdf(filepath: Path) -> PDFDocument:
+    """`filepath` opened as a PDF, or a `ValueError` saying why it cannot be read.
+
+    MuPDF picks a format from the content, so an HTML page or a picture saved as
+    `.pdf` used to open as that format and fail later on a PDF-only call with a
+    bare `AssertionError`. The library's own messages name the file by its path
+    on this machine; these name it by its file name.
+    """
+    import pymupdf
+
+    unreadable = (
+        f"{filepath.name} is not a PDF that can be read: it is empty, damaged or another format"
+    )
+    try:
+        # `filetype` is a hint MuPDF follows only when the content does not name another.
+        doc = pymupdf.open(filepath, filetype="pdf")
+    except pymupdf.FileDataError as exc:
+        raise ValueError(unreadable) from exc
+    if not doc.is_pdf:
+        doc.close()
+        raise ValueError(unreadable)
+    if doc.needs_pass:
+        doc.close()
+        raise ValueError(f"{filepath.name} is protected by a password; upload a copy without one")
+    return doc
+
+
 class PyMuPDFParser(BaseDocumentParser):
     """Smart PDF parser using PyMuPDF.
 
@@ -1353,7 +1424,7 @@ class PyMuPDFParser(BaseDocumentParser):
         if pictures:
             flags |= pymupdf.TEXT_PRESERVE_IMAGES
         raw = page.get_text("rawdict", flags=flags)["blocks"]
-        kept = _without_lines([_page_block(block) for block in raw], page_lines)
+        kept = _without_lines([_page_block(block) for block in _without_overprint(raw)], page_lines)
         if not pictures:
             return kept
         drawn = [
@@ -1815,7 +1886,7 @@ class PyMuPDFParser(BaseDocumentParser):
         # `find_tables` otherwise prints a nudge to install a package we do not use.
         pymupdf.no_recommend_layout()
         dialect: PageDialect = "text" if self.output_format == "text" else "markdown"
-        with pymupdf.open(filepath) as doc:
+        with _open_pdf(filepath) as doc:
             meta = doc.metadata or {}
             toc = doc.get_toc(simple=False)
             tags = _structure.document_tags(doc)

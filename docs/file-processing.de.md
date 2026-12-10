@@ -1,5 +1,5 @@
 ---
-source_sha: "b533811c4c44"
+source_sha: "c22368ea43b8"
 ---
 
 # Dateiverarbeitung { #file-processing }
@@ -766,6 +766,9 @@ Aussehen des Texts geratene Struktur:
 - **Ligaturen** werden als ihre Buchstaben gelesen: `ﬂoor` ist `floor` und
   `Konﬁguration` ist `Konfiguration`, sodass eine Suche nach dem Wort sie findet.
   `ß`, Umlaute und `œ` sind Buchstaben, keine Ligaturen, und bleiben.
+- **Zweimal gezeichneter Text** an derselben Stelle, wie manche Werkzeuge Fettdruck
+  oder einen Schatten vortäuschen, wird einmal gelesen. Dieselben Wörter an anderer
+  Stelle der Seite bleiben.
 - **Weblinks** (nur `markdown`) werden als `[Text](URL)` auf die Zeichen
   geschrieben, deren Mitte im Bereich des Links liegt, und ein über zwei Zeilen
   umbrochener Link ist ein Link. Nur Adressen, die die

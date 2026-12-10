@@ -1,5 +1,5 @@
 ---
-source_sha: "b533811c4c44"
+source_sha: "c22368ea43b8"
 ---
 
 # Procesamiento de archivos { #file-processing }
@@ -739,6 +739,9 @@ adivinada por el aspecto del texto:
 - **Las ligaduras** se leen como sus letras: `ﬂoor` es `floor` y `Konﬁguration` es
   `Konfiguration`, así que una búsqueda de la palabra las encuentra. `ß`, las
   diéresis y `œ` son letras, no ligaduras, y se quedan.
+- **El texto dibujado dos veces** en el mismo sitio, como algunas herramientas
+  simulan la negrita o una sombra, se lee una vez. Las mismas palabras en otro
+  lugar de la página se quedan.
 - **Los enlaces web** (solo `markdown`) se escriben `[texto](url)` sobre los
   caracteres cuyo centro cae en el área del enlace, y un enlace partido en dos
   líneas es un solo enlace. Solo se escriben las direcciones que permite la

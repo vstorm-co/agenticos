@@ -1,5 +1,5 @@
 ---
-source_sha: "b533811c4c44"
+source_sha: "c22368ea43b8"
 ---
 
 # Przetwarzanie plików { #file-processing }
@@ -718,6 +718,9 @@ zgadywaną z wyglądu tekstu:
 - **Ligatury** czyta się jako ich litery: `ﬂoor` to `floor`, a `Konﬁguration` to
   `Konfiguration`, więc wyszukiwanie słowa je znajduje. `ß`, umlauty i `œ` są
   literami, nie ligaturami, i zostają.
+- **Tekst narysowany dwa razy** w tym samym miejscu, jak niektóre narzędzia
+  udają pogrubienie albo cień, czyta się raz. Te same słowa w innym miejscu strony
+  zostają.
 - **Linki internetowe** (tylko `markdown`) są zapisywane jako `[etykieta](url)` na
   znakach, których środek leży w obszarze linku, a link zawinięty na dwie linie
   jest jednym linkiem. Zapisywane są tylko adresy, na które pozwala
