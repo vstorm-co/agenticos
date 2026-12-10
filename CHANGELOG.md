@@ -66,6 +66,23 @@ Two things are versioned separately from this file and worth knowing about:
 
 ### Upgrading
 
+- Migration `backend/alembic/versions/0429_calendar_timeline_views.py` lets a saved table view be a calendar or a timeline. Downgrading is refused while such a view exists: remove those views first.
+- Migration `backend/alembic/versions/0430_tool_approval_plan.py` records a tool call that ran under an approved plan (`tool_approvals.decided_via = 'plan'` and `plan_approval_id`). Downgrading is refused while such a row exists.
+- Migration `backend/alembic/versions/0431_table_pins.py` adds `table_pins`, each person's pinned tables. Downgrading drops the pins.
+- Migration `backend/alembic/versions/0432_record_last_change_index.py` indexes each table's records by their latest change, for the Tables home. It is built inside the upgrade's transaction, so writes to table records wait for it on a large deployment.
+- Migration `backend/alembic/versions/0433_record_history_source.py` adds `virtual_table_record_history.source`, what made each change. Earlier rows stay empty; downgrading drops the column.
+- Migration `backend/alembic/versions/0434_record_comments.py` adds `record_comments`, comments and replies on table records. Downgrading drops every comment.
+- Migration `backend/alembic/versions/0435_table_number_counters.py` adds `virtual_table_counters` for automatic number columns. Downgrading is refused while such a column exists.
+- Migration `backend/alembic/versions/0436_table_column_fills.py` adds `virtual_table_records.cell_meta`, `table_column_fills` and the `table_cells_review` notification type. Downgrading drops fills and filled-cell marks and deletes those notifications.
+- Migration `backend/alembic/versions/0437_memory_objects_and_history.py` adds audience-scoped memory identities, shared notes, claim revisions and evidence. Downgrading drops them.
+- Migration `backend/alembic/versions/0438_memory_source_agreement.py` tracks agreement on a memory claim apart from the Gmail event it first came from. Downgrading drops those columns.
+- Migration `backend/alembic/versions/0439_memory_workflow_sources.py` binds memory evidence to workflow deliveries. Downgrading deletes evidence that came from a workflow delivery.
+- Migration `backend/alembic/versions/0440_memory_note_revisions.py` adds `memory_note_revisions` and per-note opt-in to maintenance. Downgrading drops the revisions.
+- Migration `backend/alembic/versions/0441_memory_inbox_and_objects.py` adds memory aliases, backfill checkpoints and memory Inbox rules and decisions. Downgrading drops them.
+- Migration `backend/alembic/versions/0442_memory_consolidation_cursor.py` adds a consolidation checkpoint per memory scope. Downgrading drops it, and the next sweep starts from the beginning.
+- Migration `backend/alembic/versions/0443_memory_policy.py` stores dated relations, workflow authority and memory Inbox shadow outcomes. Downgrading drops them.
+- Migration `backend/alembic/versions/0444_memory_claim_supersedes_idx.py` indexes memory claim corrections so erasing a claim finds what references it.
+- Migration `backend/alembic/versions/0445_manual_shared_memory_notes.py` marks personal notes people wrote themselves and allows organization notes with no personal original. Downgrading drops the mark, and is refused while an organization note with no personal original exists.
 - Migration `backend/alembic/versions/0446_run_outcome_reports.py` adds `run_outcome_reports`, the outcomes reported for runs. Downgrading it drops the reports.
 - Migration `backend/alembic/versions/0447_morning_briefing.py` adds `organization_members.briefed_at` (nullable) and `agent_runs.held_back_calls` (default 0). Existing members read as never briefed, so the first morning after the upgrade covers the last 20 hours. Downgrading drops both columns.
 - Migration `backend/alembic/versions/0448_memory_claim_confirmed_at.py` adds `memory_claims.confirmed_at` (nullable): the latest time a source repeated a claim's value, so a delivery dated before it that arrives late becomes a dispute instead of replacing the value. Existing claims read as never repeated. Downgrading drops the column.
