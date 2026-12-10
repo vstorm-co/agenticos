@@ -1,6 +1,6 @@
 {
   "stage": "before",
-  "commit": "3b85f207f6d12f465fa347f0f3af2e6a40890cae",
+  "commit": "5aaa5aab65852765c91ca7797ed8c51f553b35ae",
   "date": "2026-12-10",
   "pytest": [
     "pytest",
@@ -18,7 +18,7 @@
   "mutations": [
     {
       "name": "member_context.refuse",
-      "commit": "3b85f207f6d12f465fa347f0f3af2e6a40890cae",
+      "commit": "5aaa5aab65852765c91ca7797ed8c51f553b35ae",
       "file": "app/services/access.py",
       "outcome": "caught",
       "tests": 1006,
@@ -55,7 +55,7 @@
     },
     {
       "name": "member_context.stale",
-      "commit": "3b85f207f6d12f465fa347f0f3af2e6a40890cae",
+      "commit": "5aaa5aab65852765c91ca7797ed8c51f553b35ae",
       "file": "app/services/access.py",
       "outcome": "caught",
       "tests": 1006,
@@ -67,7 +67,7 @@
     },
     {
       "name": "member_context.noadmin",
-      "commit": "3b85f207f6d12f465fa347f0f3af2e6a40890cae",
+      "commit": "5aaa5aab65852765c91ca7797ed8c51f553b35ae",
       "file": "app/services/access.py",
       "outcome": "caught",
       "tests": 1006,
@@ -80,7 +80,7 @@
     },
     {
       "name": "acting_member.refuse",
-      "commit": "3b85f207f6d12f465fa347f0f3af2e6a40890cae",
+      "commit": "5aaa5aab65852765c91ca7797ed8c51f553b35ae",
       "file": "app/services/access.py",
       "outcome": "caught",
       "tests": 1006,
@@ -94,7 +94,7 @@
     },
     {
       "name": "decider_context.refuse",
-      "commit": "3b85f207f6d12f465fa347f0f3af2e6a40890cae",
+      "commit": "5aaa5aab65852765c91ca7797ed8c51f553b35ae",
       "file": "app/services/access.py",
       "outcome": "caught",
       "tests": 1006,
@@ -117,7 +117,7 @@
     },
     {
       "name": "publisher_context.viewer",
-      "commit": "3b85f207f6d12f465fa347f0f3af2e6a40890cae",
+      "commit": "5aaa5aab65852765c91ca7797ed8c51f553b35ae",
       "file": "app/services/access.py",
       "outcome": "caught",
       "tests": 1006,
@@ -132,7 +132,7 @@
     },
     {
       "name": "publisher_context.widen",
-      "commit": "3b85f207f6d12f465fa347f0f3af2e6a40890cae",
+      "commit": "5aaa5aab65852765c91ca7797ed8c51f553b35ae",
       "file": "app/services/access.py",
       "outcome": "caught",
       "tests": 1006,
@@ -148,7 +148,7 @@
     },
     {
       "name": "agent_context.no_own_use",
-      "commit": "3b85f207f6d12f465fa347f0f3af2e6a40890cae",
+      "commit": "5aaa5aab65852765c91ca7797ed8c51f553b35ae",
       "file": "app/services/access.py",
       "outcome": "caught",
       "tests": 1006,
@@ -165,7 +165,7 @@
     },
     {
       "name": "agent_context.no_grants",
-      "commit": "3b85f207f6d12f465fa347f0f3af2e6a40890cae",
+      "commit": "5aaa5aab65852765c91ca7797ed8c51f553b35ae",
       "file": "app/services/access.py",
       "outcome": "survived",
       "tests": 1006,
@@ -175,7 +175,7 @@
     },
     {
       "name": "job_context.session_refuse",
-      "commit": "3b85f207f6d12f465fa347f0f3af2e6a40890cae",
+      "commit": "5aaa5aab65852765c91ca7797ed8c51f553b35ae",
       "file": "app/services/api_key.py",
       "outcome": "caught",
       "tests": 1006,
@@ -190,7 +190,7 @@
     },
     {
       "name": "job_context.key_refuse",
-      "commit": "3b85f207f6d12f465fa347f0f3af2e6a40890cae",
+      "commit": "5aaa5aab65852765c91ca7797ed8c51f553b35ae",
       "file": "app/services/api_key.py",
       "outcome": "caught",
       "tests": 1006,
@@ -202,7 +202,7 @@
     },
     {
       "name": "_creator_context.refuse",
-      "commit": "3b85f207f6d12f465fa347f0f3af2e6a40890cae",
+      "commit": "5aaa5aab65852765c91ca7797ed8c51f553b35ae",
       "file": "app/services/agent_trigger.py",
       "outcome": "caught",
       "tests": 1006,
@@ -237,7 +237,7 @@
     },
     {
       "name": "_principal_context.refuse",
-      "commit": "3b85f207f6d12f465fa347f0f3af2e6a40890cae",
+      "commit": "5aaa5aab65852765c91ca7797ed8c51f553b35ae",
       "file": "app/services/workflow_execution/dispatcher.py",
       "outcome": "caught",
       "tests": 1006,
@@ -253,7 +253,7 @@
     },
     {
       "name": "_principal_context.deactivated",
-      "commit": "3b85f207f6d12f465fa347f0f3af2e6a40890cae",
+      "commit": "5aaa5aab65852765c91ca7797ed8c51f553b35ae",
       "file": "app/services/workflow_execution/dispatcher.py",
       "outcome": "caught",
       "tests": 1006,
@@ -265,7 +265,7 @@
     },
     {
       "name": "_caller.admin_without_scope",
-      "commit": "3b85f207f6d12f465fa347f0f3af2e6a40890cae",
+      "commit": "5aaa5aab65852765c91ca7797ed8c51f553b35ae",
       "file": "app/services/api_key.py",
       "outcome": "caught",
       "tests": 1006,
@@ -279,7 +279,7 @@
     },
     {
       "name": "_caller.never_admin",
-      "commit": "3b85f207f6d12f465fa347f0f3af2e6a40890cae",
+      "commit": "5aaa5aab65852765c91ca7797ed8c51f553b35ae",
       "file": "app/services/api_key.py",
       "outcome": "caught",
       "tests": 1006,
@@ -291,7 +291,7 @@
     },
     {
       "name": "_caller.no_narrowing",
-      "commit": "3b85f207f6d12f465fa347f0f3af2e6a40890cae",
+      "commit": "5aaa5aab65852765c91ca7797ed8c51f553b35ae",
       "file": "app/services/api_key.py",
       "outcome": "caught",
       "tests": 1006,
@@ -336,7 +336,7 @@
     },
     {
       "name": "context_for_key.refuse",
-      "commit": "3b85f207f6d12f465fa347f0f3af2e6a40890cae",
+      "commit": "5aaa5aab65852765c91ca7797ed8c51f553b35ae",
       "file": "app/services/api_key.py",
       "outcome": "caught",
       "tests": 1006,
