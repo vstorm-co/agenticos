@@ -570,7 +570,7 @@ class TestTheBackgroundRead:
 
         assert settle.await_args.kwargs["parsed_content"] is None
 
-    async def test_text_past_the_budget_is_cut_and_says_so(
+    async def test_text_past_the_character_limit_is_cut_and_says_so(
         self, monkeypatch: pytest.MonkeyPatch
     ) -> None:
         monkeypatch.setattr(settings, "CHAT_PARSED_TEXT_MAX_CHARS", 5)
