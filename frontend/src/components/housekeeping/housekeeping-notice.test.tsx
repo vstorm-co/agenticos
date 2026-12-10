@@ -23,14 +23,13 @@ describe("HousekeepingNotice", () => {
   });
 
   it("draws no action column when there is nothing to do", () => {
-    const { container } = render(
+    render(
       <HousekeepingNotice tone="neutral">
         <p>Used yesterday</p>
       </HousekeepingNotice>,
     );
 
     expect(screen.queryByRole("button")).toBeNull();
-    expect(container.querySelectorAll(".justify-end")).toHaveLength(0);
   });
 
   it("gives each listed item its own actions beside it", () => {

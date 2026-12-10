@@ -82,6 +82,7 @@ export function UnusedModelsCard({ findings }: { findings: HousekeepingFinding[]
     <HousekeepingNotice
       role="region"
       aria-labelledby="unused-models-title"
+      titleAs="h2"
       title={<span id="unused-models-title">{t("unusedModels")}</span>}
     >
       <ul className="space-y-1">

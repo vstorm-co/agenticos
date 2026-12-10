@@ -32,6 +32,8 @@ interface HousekeepingNoticeProps extends Omit<HTMLAttributes<HTMLDivElement>, "
   /** Something to review is `warning`; what is only reported, such as usage, is `neutral`. */
   tone?: keyof typeof TONES;
   title?: ReactNode;
+  /** The title's element: a heading where the notice opens a section of the page. */
+  titleAs?: "p" | "h2" | "h3";
   /** Kept in a column of their own on the right, which the text never runs into. */
   actions?: ReactNode;
 }
@@ -45,6 +47,7 @@ export function HousekeepingNotice({
   icon: Icon = Broom,
   tone = "warning",
   title,
+  titleAs: Title = "p",
   actions,
   className,
   children,
@@ -60,7 +63,7 @@ export function HousekeepingNotice({
         <div className="flex min-w-0 flex-1 items-center gap-3">
           <Icon aria-hidden className={cn("h-4 w-4 shrink-0", TONES[tone].icon)} />
           <div className="min-w-0 flex-1 space-y-1">
-            {title !== undefined && <p className="font-medium">{title}</p>}
+            {title !== undefined && <Title className="font-medium">{title}</Title>}
             {children}
           </div>
         </div>

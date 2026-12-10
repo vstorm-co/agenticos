@@ -363,7 +363,6 @@ function KBCard({ kb, finding }: { kb: KnowledgeBase; finding?: HousekeepingFind
         </span>
         <div className="min-w-0 flex-1 space-y-1.5">
           <h3 className="text-foreground line-clamp-2 font-semibold break-words">{kb.name}</h3>
-          {/* Beside who may see it, as on a workflow's card, so the footer is the same on every card. */}
           <div className="flex min-w-0 flex-wrap items-center gap-1.5">
             <AudienceChip visibility={kb.visibility ?? "private"} groups={kb.shared_groups} />
             {finding && <FindingBadge finding={finding} />}

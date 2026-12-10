@@ -355,6 +355,9 @@ describe("housekeeping on the agents gallery", () => {
       render(<AgentsPage />, { wrapper });
 
       const models = await screen.findByRole("region", { name: "Models nothing uses" });
+      expect(
+        within(models).getByRole("heading", { level: 2, name: "Models nothing uses" }),
+      ).toBeVisible();
       expect(within(models).getByText("Old GPT")).toBeVisible();
       expect(within(models).getByText("Never used")).toBeVisible();
       expect(await screen.findByText("No agent to review")).toBeVisible();
