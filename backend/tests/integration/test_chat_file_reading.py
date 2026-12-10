@@ -227,3 +227,11 @@ async def test_a_late_read_drops_the_checkpoint_over_its_message(db) -> None:
     await db.refresh(conversation)
     assert (conversation.summary_messages, conversation.summary_ordinal) == (None, None)
     assert conversation.guardrail_revision == revision + 1
+
+    # An API turn links its files only with its transcript, after the model answered.
+    conversation.summary_messages = {"messages": []}
+    conversation.summary_ordinal = sent.ordinal
+    await db.flush()
+    await conversation_repo.forget_history_from_message(db, sent.id)
+    await db.refresh(conversation)
+    assert (conversation.summary_ordinal, conversation.guardrail_revision) == (None, revision + 2)

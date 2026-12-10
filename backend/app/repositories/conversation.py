@@ -2962,13 +2962,21 @@ async def forget_history_from_file(db: AsyncSession, file_id: UUID) -> None:
     adds what the read came to. The revision moves too, so a run in flight cannot
     store a checkpoint built before the read settled (Codex on #3991).
     """
+    await _forget_history_from(
+        db,
+        Message.id == select(ChatFile.message_id).where(ChatFile.id == file_id).scalar_subquery(),
+    )
+
+
+async def forget_history_from_message(db: AsyncSession, message_id: UUID) -> None:
+    """`forget_history_from_file` for a message whose files are linked only now: an
+    API or channel turn records them with its transcript, after the model answered."""
+    await _forget_history_from(db, Message.id == message_id)
+
+
+async def _forget_history_from(db: AsyncSession, sent_as: ColumnElement[bool]) -> None:
     sent = (
-        await db.execute(
-            select(Message.conversation_id, Message.ordinal).where(
-                Message.id
-                == select(ChatFile.message_id).where(ChatFile.id == file_id).scalar_subquery()
-            )
-        )
+        await db.execute(select(Message.conversation_id, Message.ordinal).where(sent_as))
     ).one_or_none()
     if sent is not None:
         await _invalidate_history_from(db, sent.conversation_id, sent.ordinal)
