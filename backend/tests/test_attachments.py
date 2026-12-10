@@ -1779,7 +1779,7 @@ class TestTextReadAfterItsTurn:
         assert not was_still_being_read(context, "a.pdf")
         assert not was_still_being_read(context, "other.pdf")
 
-    def test_late_text_stays_within_the_turn_s_budget(
+    def test_late_text_stays_within_the_turn_s_text_limit(
         self, monkeypatch: pytest.MonkeyPatch
     ) -> None:
         """A prompt grown past the history's bound would be dropped whole (Codex on #3991)."""
