@@ -1229,7 +1229,7 @@ class TestTheParseStopsAtItsLimit:
 
         page_text = ["f\x00irst\n", "\x00\n", "second\x00\n"]
 
-        def extract(page: pymupdf.Page, _format: str) -> str:
+        def extract(page: pymupdf.Page, _format: str, **_options: object) -> str:
             return page_text[page.number]
 
         monkeypatch.setattr(pymupdf.Page, "get_text", extract)
@@ -1238,6 +1238,20 @@ class TestTheParseStopsAtItsLimit:
         )
 
         assert text == "first\n\nsecond"
+
+    async def test_a_pdf_ligature_reads_as_its_letters(self) -> None:
+        """A typeset `ﬂ` reads as `fl`, so the model and a search see `floor`."""
+        import pymupdf
+
+        with pymupdf.open() as doc:
+            doc.new_page().insert_htmlbox(
+                pymupdf.Rect(72, 72, 400, 200), "<p>Lifts on every floor.</p>"
+            )
+            data = doc.tobytes()
+
+        text = await fu.DocumentText().parse_content(data, "pdf", max_chars=1_000)
+
+        assert text == "Lifts on every floor."
 
     async def test_a_pdf_past_the_page_cap_says_where_it_stopped(
         self, monkeypatch: pytest.MonkeyPatch, pages_read

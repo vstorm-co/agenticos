@@ -124,3 +124,23 @@ async def test_a_draft_ranked_out_of_the_final_response_is_not_credited(engine):
         )
         assert "Existing relevant handbook" in response and doc.content not in response
         assert overlay.returned_topic_ids == set()
+
+
+async def test_a_draft_is_embedded_without_its_link_addresses(engine):
+    store, collection, org, _ = await _world(engine)
+    embedder, _ = await store._for_collection("unused")
+    doc = OverlayDocument(
+        topic_id=uuid4(),
+        organization_id=org,
+        collection_name=collection,
+        title="Proposed returns policy",
+        content="Returns follow [the returns policy](https://example.com/returns).",
+    )
+    with with_overlay(KnowledgeOverlay((doc,))):
+        await store.search(
+            collection, "returns", RetrievalQuery(scope=TenantScope(organization_id=org))
+        )
+
+    assert embedder.embed_query_and_chunks.call_args.args[1] == [
+        "Returns follow the returns policy."
+    ]
