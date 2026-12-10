@@ -258,6 +258,15 @@ export default function KBDetailPage({ params }: KBDetailPageProps) {
         />
       </div>
 
+      <KBStatsStrip
+        scope={kb.scope}
+        isDefault={kb.is_default}
+        documentsTotal={documentsTotal}
+        loadedVectors={loadedVectors}
+        hasMoreDocuments={hasMoreDocuments}
+        ingestion={ingestion}
+      />
+
       {archived && (
         <Alert className="mb-6">
           <Archive className="h-4 w-4" aria-hidden />
@@ -266,6 +275,7 @@ export default function KBDetailPage({ params }: KBDetailPageProps) {
         </Alert>
       )}
       <ArchiveKBDialog kb={kb} open={archiving} onOpenChange={setArchiving} />
+
       {mayManage && (
         <KBReview
           kb={kb}
@@ -275,15 +285,6 @@ export default function KBDetailPage({ params }: KBDetailPageProps) {
           onUpdateSource={updateSyncSource}
         />
       )}
-
-      <KBStatsStrip
-        scope={kb.scope}
-        isDefault={kb.is_default}
-        documentsTotal={documentsTotal}
-        loadedVectors={loadedVectors}
-        hasMoreDocuments={hasMoreDocuments}
-        ingestion={ingestion}
-      />
 
       {/* Reached only with a `kb` in hand, so this is a refresh that failed, with
           the sections below still showing the last good answer. */}
