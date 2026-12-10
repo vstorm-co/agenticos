@@ -257,6 +257,10 @@ class RoutineUnchanged:
         return found
 
 
+ACTIVE_ONLY = frozenset({RoutineUnread.key, RoutineCadence.key, RoutineUnchanged.key})
+"""The rules about how a running routine or watch fires, which a paused one has settled."""
+
+
 def _cadence_params(
     spent: RoutineFires, current: Decimal, proposed: int, *, read_every: int | None = None
 ) -> dict[str, JsonValue]:

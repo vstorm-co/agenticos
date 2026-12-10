@@ -1,5 +1,5 @@
 ---
-source_sha: "c44f5db85959"
+source_sha: "fa83b80592c5"
 ---
 
 # Governance { #governance }
@@ -2884,6 +2884,8 @@ abdeckt. Jeder Vorschlag gilt daher zu einem genannten Datum. Ein Vorschlag,
 der nicht mehr zutrifft, schließt sich beim nächsten Durchlauf. Bis dahin wird
 ein Vorschlag zu einer Ressource, die inzwischen jemand archiviert hat, nicht
 mehr angezeigt, es sei denn, er schlägt vor, die archivierte Ressource zu löschen.
+Ebenso wenig ein Vorschlag dazu, wie oft eine Routine oder eine Beobachtung läuft oder
+ob ihre Ergebnisse gelesen werden, sobald sie pausiert ist.
 
 Manche Änderungen schließen einen Vorschlag stattdessen sofort, weil sie die
 offenen Vorschläge der geänderten Ressource auf der Stelle neu beurteilen: das

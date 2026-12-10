@@ -188,6 +188,29 @@ class TestUnread:
 
         assert ("routine", routine.id, "routine_unread") not in await _open(db, tenant.org)
 
+    async def test_pausing_a_flagged_routine_settles_its_unread_suggestion_at_once(
+        self, db: AsyncSession, tenant: Tenant
+    ) -> None:
+        agent = await tenant.agent(published=True)
+        routine = await _live(tenant, agent)
+        service = HousekeepingService(db)
+        await service.compute(tenant.org.id, now=NOW)
+        assert [item.resource_type for item in (await service.summary(tenant.owner)).items] == [
+            "routine"
+        ]
+
+        await db.execute(
+            update(AgentTrigger).where(AgentTrigger.id == routine.id).values(is_active=False)
+        )
+
+        assert (await service.summary(tenant.owner)).items == []
+        assert (await service.findings(tenant.owner, resource_type="routine")).total == 0
+        closed = await service.reconsider(
+            tenant.org.id, resource_type="routine", resource_id=routine.id
+        )
+        assert closed == 1
+        assert ("routine", routine.id, "routine_unread") not in await _open(db, tenant.org)
+
     async def test_an_unread_watch_is_its_owners_alone(
         self, db: AsyncSession, tenant: Tenant
     ) -> None:

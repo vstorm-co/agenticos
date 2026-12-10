@@ -1,5 +1,5 @@
 ---
-source_sha: "c44f5db85959"
+source_sha: "fa83b80592c5"
 ---
 
 # Governance { #governance }
@@ -2731,7 +2731,9 @@ La pasada se ejecuta después de que se confirme la copia diaria del último uso
 de cada recurso, sobre el uso que esa copia cubre, así que cada sugerencia vale
 a una fecha indicada. Una sugerencia que ya no aplica se cierra en la siguiente
 pasada. Hasta entonces, una sugerencia sobre un recurso que alguien ha archivado
-entretanto deja de mostrarse, salvo que proponga borrar el recurso archivado.
+entretanto deja de mostrarse, salvo que proponga borrar el recurso archivado, y
+tampoco se muestra una sobre la frecuencia con que se ejecuta una rutina o una
+vigilancia, o sobre si alguien lee sus resultados, una vez en pausa.
 
 Algunos cambios cierran una sugerencia al momento, porque vuelven a juzgar en el
 acto las sugerencias abiertas del recurso cambiado: publicar, revertir o

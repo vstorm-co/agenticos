@@ -18,6 +18,7 @@ from app.core.exceptions import AlreadyExistsError, NotFoundError
 from app.core.permissions import AuthContext, Perm
 from app.db.locks import LockScope, hold_subject
 from app.db.models.agent import Agent
+from app.db.models.agent_trigger import AgentTrigger
 from app.db.models.eval_suite import EvalSuite
 from app.db.models.housekeeping import (
     READ_DAY_TYPES,
@@ -26,6 +27,7 @@ from app.db.models.housekeeping import (
     HousekeepingSnooze,
 )
 from app.db.models.mcp_connection import McpConnection
+from app.db.models.watch import Watch
 from app.db.models.workflow import Workflow
 from app.repositories import (
     eval_suite_repo,
@@ -71,6 +73,7 @@ from app.services.housekeeping.policy import (
     source_ids,
 )
 from app.services.housekeeping.registry import RULES, RULES_BY_KEY
+from app.services.housekeeping.routine_rules import ACTIVE_ONLY
 from app.services.housekeeping.rules import ArchivedLong, Candidate, Rule, RuleInput
 from app.services.housekeeping.visibility import actionable_ids, may_see_money
 from app.services.resource_usage import agents_binding, agents_binding_mcp
@@ -1146,7 +1149,8 @@ class HousekeepingService:
 
         Only the delete suggestion is about an archived resource, so it stops
         applying once the resource is restored; any other stops applying once its
-        resource is archived, for a key once it is revoked, for a vault secret
+        resource is archived, one about how a routine or watch fires once it is
+        paused, for a key once it is revoked, for a vault secret
         once something refers to it, for a draft never published once it is
         published, and for a model profile once anything names it or runs on
         it. None applies once its resource is gone. The next pass closes them.
@@ -1162,6 +1166,7 @@ class HousekeepingService:
         }
         existing: set[tuple[str, UUID]] = set()
         published: set[tuple[str, UUID]] = set()
+        paused: set[tuple[str, UUID]] = set()
         for resource_type, ids in by_type.items():
             for row in await housekeeping_repo.resources(
                 self.db, organization_id=organization_id, resource_type=resource_type, ids=ids
@@ -1171,6 +1176,8 @@ class HousekeepingService:
                     ended.add((resource_type, row.id))
                 elif housekeeping_repo.published(row):
                     published.add((resource_type, row.id))
+                elif isinstance(row, AgentTrigger | Watch) and not row.is_active:
+                    paused.add((resource_type, row.id))
         unused_profiles = await housekeeping_repo.still_untraced_profiles(
             self.db,
             organization_id=organization_id,
@@ -1187,6 +1194,10 @@ class HousekeepingService:
                 and (finding.resource_type, finding.resource_id) in published
             )
             and (finding.resource_type != "model_profile" or finding.resource_id in unused_profiles)
+            and not (
+                finding.rule in ACTIVE_ONLY
+                and (finding.resource_type, finding.resource_id) in paused
+            )
         ]
 
     async def _visible_finding(self, ctx: AuthContext, finding_id: UUID) -> HousekeepingFinding:

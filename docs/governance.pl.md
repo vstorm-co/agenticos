@@ -1,5 +1,5 @@
 ---
-source_sha: "c44f5db85959"
+source_sha: "fa83b80592c5"
 ---
 
 # Governance { #governance }
@@ -2711,7 +2711,9 @@ i liczy na danych, które ta kopia obejmuje, więc każda podpowiedź jest aktua
 na podaną datę. Podpowiedź, która przestała mieć zastosowanie, zamyka się przy
 następnym przebiegu. Do tego czasu podpowiedź o zasobie, który ktoś w międzyczasie
 zarchiwizował, nie jest już pokazywana, chyba że proponuje usunięcie
-zarchiwizowanego zasobu.
+zarchiwizowanego zasobu. Nie jest też pokazywana podpowiedź o tym, jak często
+uruchamia się rutyna lub obserwacja albo czy ktoś czyta jej wyniki, gdy jest
+wstrzymana.
 
 Niektóre zmiany zamykają podpowiedź od razu, bo na miejscu oceniają ponownie
 otwarte podpowiedzi zmienionego zasobu: publikacja, wycofanie albo promocja

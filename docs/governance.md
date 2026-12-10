@@ -2568,7 +2568,8 @@ The pass runs after the daily copy of each resource's last use has committed,
 over the usage that copy covers, so every suggestion is as of a stated date. A
 suggestion that no longer applies closes on the next pass. Until then, a
 suggestion about a resource somebody has archived since is no longer listed,
-unless it suggests deleting the archived resource.
+unless it suggests deleting the archived resource, and neither is one about how
+often a routine or watch runs, or whether its output is read, once it is paused.
 
 Some changes close a suggestion at once instead, because they judge the changed
 resource's open suggestions again on the spot: publishing, rolling back or
