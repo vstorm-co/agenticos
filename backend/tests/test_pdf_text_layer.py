@@ -673,3 +673,31 @@ def _grid(page: pymupdf.Page, rows: list[list[str]]) -> None:
         for c, cell in enumerate(row):
             x, y = 72 + 120 * c, 72 + 30 * r
             page.insert_htmlbox(pymupdf.Rect(x + 4, y + 4, x + 116, y + 28), f"<p>{cell}</p>")
+
+
+@pytest.mark.parametrize("output", ["markdown", "text"])
+async def test_a_ligature_reads_as_its_letters(tmp_path: Path, output: str) -> None:
+    """A typeset `ﬂ` reads as `fl`, so the text matches a search for `floor`."""
+
+    def build(doc: pymupdf.Document) -> None:
+        page = doc.new_page()
+        page.insert_htmlbox(pymupdf.Rect(72, 72, 400, 200), "<p>Lifts on every floor.</p>")
+
+    path = _save(tmp_path, build)
+    with pymupdf.open(path) as doc:
+        assert "ﬂ" in doc[0].get_text()
+
+    text = await _parse(path, output)
+
+    assert "floor" in text
+    assert "ﬂ" not in text
+
+
+async def test_a_ligature_in_a_table_cell_reads_as_its_letters(tmp_path: Path) -> None:
+    path = _save(
+        tmp_path, lambda doc: _grid(doc.new_page(), [["Day", "Room"], ["Monday", "Office floor"]])
+    )
+
+    text = await _parse(path)
+
+    assert "| Monday | Office floor |" in text

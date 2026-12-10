@@ -147,6 +147,18 @@ async def test_pdf_reading_and_parse_failure_are_explicit():
         files.file_text(b"invalid", "application/pdf", word=False)
 
 
+async def test_a_pdf_ligature_reads_as_its_letters():
+    import pymupdf
+
+    with pymupdf.open() as doc:
+        doc.new_page().insert_htmlbox(
+            pymupdf.Rect(72, 72, 400, 200), "<p>Lifts on every floor.</p>"
+        )
+        data = doc.tobytes()
+
+    assert "Lifts on every floor." in files.file_text(data, "application/pdf", word=False)["text"]
+
+
 @pytest.mark.parametrize("pages", [100, 101])
 async def test_pdf_reports_truncation_at_the_page_limit(pages: int):
     import pymupdf

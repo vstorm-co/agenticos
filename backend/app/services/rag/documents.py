@@ -369,14 +369,24 @@ _BlockLine = tuple[float, list[tuple[float, float, str]]]
 """A raw text line of a block: its top, and each character's centre and text."""
 
 
+def _text_flags(base: int) -> int:
+    """`base` with ligatures expanded: a page's `ﬂoor` reads as `floor`, as it is searched for."""
+    import pymupdf
+
+    return base & ~pymupdf.TEXT_PRESERVE_LIGATURES
+
+
 def _block_lines(page: PDFPage, block: _Box) -> list[_BlockLine]:
     """The raw lines of a text block, keeping the characters whose centre is in the block.
 
     PyMuPDF can group a caption or a paragraph with the cell text beside it into
     one block, even across several tables.
     """
+    import pymupdf
+
     lines: list[_BlockLine] = []
-    for raw in page.get_text("rawdict", clip=block)["blocks"]:
+    flags = _text_flags(pymupdf.TEXTFLAGS_RAWDICT)
+    for raw in page.get_text("rawdict", clip=block, flags=flags)["blocks"]:
         if raw["type"] != 0:
             continue
         for line in raw["lines"]:
@@ -416,11 +426,14 @@ def _table_rows(page: PDFPage, table: PDFTable) -> list[list[str]]:
     character that overhangs it and misread a value too wide for its cell. A
     merged cell's covered positions come back empty.
     """
+    import pymupdf
+
     cells = _table_cells(table)
     index = _CellIndex(cells)
     width = max((len(row) for row in cells), default=0)
     found: dict[tuple[int, int], list[_CellLine]] = {}
-    for block in page.get_text("rawdict", clip=table.bbox)["blocks"]:
+    flags = _text_flags(pymupdf.TEXTFLAGS_RAWDICT)
+    for block in page.get_text("rawdict", clip=table.bbox, flags=flags)["blocks"]:
         if block["type"] != 0:
             continue
         for line in block["lines"]:
@@ -1044,7 +1057,7 @@ class PyMuPDFParser(BaseDocumentParser):
                     number,
                 )
                 for number, block in enumerate(
-                    page.get_text("dict", flags=pymupdf.TEXTFLAGS_BLOCKS)["blocks"]
+                    page.get_text("dict", flags=_text_flags(pymupdf.TEXTFLAGS_BLOCKS))["blocks"]
                 )
                 if block["type"] == 0
                 for line in block["lines"]
@@ -1116,7 +1129,7 @@ class PyMuPDFParser(BaseDocumentParser):
         """
         import pymupdf
 
-        flags = pymupdf.TEXTFLAGS_BLOCKS
+        flags = _text_flags(pymupdf.TEXTFLAGS_BLOCKS)
         if pictures:
             flags |= pymupdf.TEXT_PRESERVE_IMAGES
         raw = page.get_text("rawdict", flags=flags)["blocks"]

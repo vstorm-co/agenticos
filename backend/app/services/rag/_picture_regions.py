@@ -513,7 +513,9 @@ class _Page:
             self._lines = [
                 Line(box, "".join(span["text"] for span in line["spans"]), box[3] - box[1], number)
                 for number, block in enumerate(
-                    self.page.get_text("dict", flags=pymupdf.TEXTFLAGS_TEXT)["blocks"]
+                    self.page.get_text(
+                        "dict", flags=pymupdf.TEXTFLAGS_TEXT & ~pymupdf.TEXT_PRESERVE_LIGATURES
+                    )["blocks"]
                 )
                 for line in block.get("lines", ())
                 for box in (_box(line["bbox"]),)
