@@ -6,9 +6,11 @@ address or the key.
 """
 
 import json
+from collections.abc import AsyncIterator
 from pathlib import Path
 from typing import Any
 
+import anyio
 import httpx
 import pytest
 
@@ -172,6 +174,24 @@ class TestWhenTheServerWillNotRead:
         async with _client(lambda request: httpx.Response(200, content=b"x" * 64)) as client:
             with pytest.raises(ParserRefused, match="too large"):
                 await _parser(client).parse(_file(tmp_path))
+
+    async def test_an_answer_that_keeps_trickling_is_cut_at_the_document_deadline(
+        self, tmp_path: Path
+    ) -> None:
+        """httpx times each wait, not the whole answer (Codex on #3991)."""
+
+        class Trickle(httpx.AsyncByteStream):
+            async def __aiter__(self) -> AsyncIterator[bytes]:
+                while True:
+                    await anyio.sleep(0.01)
+                    yield b" "
+
+        def handle(request: httpx.Request) -> httpx.Response:
+            return httpx.Response(200, stream=Trickle())
+
+        async with _client(handle) as client:
+            with pytest.raises(ParserUnavailable, match="did not answer within"):
+                await _parser(client, timeout_seconds=0.1).parse(_file(tmp_path))
 
     @pytest.mark.parametrize(
         ("raised", "says"),

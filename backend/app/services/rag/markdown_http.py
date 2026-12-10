@@ -18,6 +18,7 @@ Everything the server answers is untrusted text that may quote the document, so 
 response body, address or key goes into a message, a log line or an audit entry.
 """
 
+import asyncio
 import json
 import logging
 import mimetypes
@@ -138,14 +139,19 @@ class MarkdownHttpParser(BaseDocumentParser):
         content_type = mimetypes.guess_type(filepath.name)[0] or "application/octet-stream"
         started = time.monotonic()
         try:
-            async with client.stream(
-                "POST",
-                f"{self.endpoint.base_url}/parse",
-                headers=_headers(self.endpoint),
-                files={"file": (filepath.name, filepath.read_bytes(), content_type)},
-                data={"options": self.options.form()},
-                timeout=self.options.timeout_seconds,
-            ) as response:
+            # httpx's timeout bounds each wait, not the answer: a server that keeps
+            # sending can run past it (Codex on #3991).
+            async with (
+                asyncio.timeout(self.options.timeout_seconds),
+                client.stream(
+                    "POST",
+                    f"{self.endpoint.base_url}/parse",
+                    headers=_headers(self.endpoint),
+                    files={"file": (filepath.name, filepath.read_bytes(), content_type)},
+                    data={"options": self.options.form()},
+                    timeout=self.options.timeout_seconds,
+                ) as response,
+            ):
                 status = response.status_code
                 if status in (401, 403):
                     message = (
@@ -175,7 +181,7 @@ class MarkdownHttpParser(BaseDocumentParser):
                         raise _refused(
                             "too_large", "The document parser's answer was too large to read."
                         )
-        except httpx.TimeoutException:
+        except httpx.TimeoutException, TimeoutError:
             raise _unavailable(
                 "timeout",
                 f"The document parser did not answer within {int(time.monotonic() - started)} seconds.",
