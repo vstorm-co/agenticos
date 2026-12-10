@@ -10,6 +10,7 @@ import { apiClient } from "@/lib/api-client";
 import { ApiError } from "@/lib/api-error";
 import { qk } from "@/lib/query-keys";
 import type { RoutineBlocker } from "@/lib/routine-readiness-api";
+import type { HousekeepingFinding } from "@/lib/housekeeping-api";
 import { useAuthStore } from "@/stores";
 import type { Trigger } from "@/types/triggers";
 
@@ -323,6 +324,31 @@ it("reads a whole screen at once, a hundred routines per request", async () => {
     .mocked(apiClient.post)
     .mock.calls.map(([, body]) => (body as { trigger_ids: string[] }).trigger_ids.length);
   expect(sizes.sort((a, b) => a - b)).toEqual([1, 100]);
+});
+
+it("leads the row's actions with Review, so a narrow row wraps them together", () => {
+  serve([]);
+  const finding: HousekeepingFinding = {
+    id: "f1",
+    resource_type: "routine",
+    resource_id: "t1",
+    resource_name: "Daily digest",
+    rule: "routine_unchanged",
+    reason_key: "same_answer",
+    params: { count: 5 },
+    estimated_monthly_usd: null,
+    personal: false,
+    evidence_as_of: "2026-12-06T03:00:00Z",
+    first_seen_at: "2026-12-06T03:00:00Z",
+    snoozed_until: null,
+  };
+  render(<TriggerRow trigger={trigger()} blockers={[]} finding={finding} />, { wrapper });
+
+  const actions = row().querySelector<HTMLElement>("[data-row-actions]")!;
+  const buttons = within(actions).getAllByRole("button");
+  expect(buttons[0]).toHaveTextContent("Review");
+  expect(within(actions).getByRole("button", RUN_NOW)).toBeVisible();
+  expect(within(actions).getByRole("button", { name: "Archive" })).toBeVisible();
 });
 
 it("shows only what the listing proves when a row is rendered without a readiness read", () => {
