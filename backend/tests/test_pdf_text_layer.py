@@ -24,6 +24,7 @@ from app.services.rag._text_layer import (
     RawBlock,
     RawLine,
     RawSpan,
+    WebLink,
     render_blocks,
     symbol_char,
     symbol_text,
@@ -433,6 +434,89 @@ class TestFootnotes:
         assert text(raw) == ["Kept."]
 
 
+def area(raw: RawLine, start: int, end: int) -> tuple[float, float, float, float]:
+    """The box over characters `start` to `end` (exclusive) of `raw`, as a link's area."""
+    first, last = char_box(raw, start), char_box(raw, end - 1)
+    return (first[0], first[1], last[2], last[3])
+
+
+MANUAL = "https://example.com/manual"
+
+
+class TestWebLinks:
+    def test_a_link_on_one_line_is_written_with_its_address(self) -> None:
+        raw = line("Read the manual now.")
+        marks = PageMarks(web_links=[WebLink(area(raw, 9, 15), MANUAL)])
+        assert markdown(block(raw), marks=marks) == [f"Read the [manual]({MANUAL}) now."]
+        assert text(block(raw), marks=marks) == ["Read the manual now."]
+
+    def test_a_link_wrapped_over_two_lines_is_one_link(self) -> None:
+        first = line("See the user", top=100)
+        second = line("guide for setup.", top=112)
+        marks = PageMarks(
+            web_links=[WebLink(area(first, 8, 12), MANUAL), WebLink(area(second, 0, 5), MANUAL)]
+        )
+        page = markdown(block(first, second), marks=marks)[0]
+        assert page == f"See the [user\nguide]({MANUAL}) for setup."
+        assert f'<a href="{MANUAL}">user\nguide</a>' in html(page)
+        assert text(block(first, second), marks=marks) == ["See the user\nguide for setup."]
+
+    def test_a_bold_label_keeps_its_emphasis_and_escapes_its_brackets(self) -> None:
+        raw = line("Open ", span("item [2]", BOLD), " first.")
+        marks = PageMarks(web_links=[WebLink(area(raw, 5, 13), MANUAL)])
+        page = markdown(block(raw), marks=marks)[0]
+        assert page == f"Open [**item \\[2\\]**]({MANUAL}) first."
+        assert f'<a href="{MANUAL}"><strong>item [2]</strong></a>' in html(page)
+
+    def test_a_highlight_around_a_link_stays_outside_its_brackets(self) -> None:
+        raw = line("Read the manual now.")
+        marks = PageMarks(
+            highlights=[area(raw, 5, 16)], web_links=[WebLink(area(raw, 9, 15), MANUAL)]
+        )
+        assert markdown(block(raw), marks=marks) == [f"Read ==the [manual]({MANUAL})== now."]
+
+    def test_a_highlight_on_the_label_alone_stays_inside_its_brackets(self) -> None:
+        raw = line("Read the manual now.")
+        marks = PageMarks(
+            highlights=[area(raw, 9, 15)], web_links=[WebLink(area(raw, 9, 15), MANUAL)]
+        )
+        assert markdown(block(raw), marks=marks) == [f"Read the [==manual==]({MANUAL}) now."]
+
+    def test_a_link_closes_before_a_footnote_reference(self) -> None:
+        raw = line("See the manual", span("1", SUPER), ".")
+        marks = PageMarks(
+            links=[PageLink(char_box(raw, 14), None)],
+            web_links=[WebLink(area(raw, 8, 15), MANUAL)],
+        )
+        assert markdown(block(raw), marks=marks) == [f"See the [manual]({MANUAL})[1]."]
+
+    def test_a_link_ending_the_paragraph_is_closed(self) -> None:
+        raw = line("Write to support")
+        marks = PageMarks(web_links=[WebLink(area(raw, 9, 16), "mailto:support@example.com")])
+        assert markdown(block(raw), marks=marks) == [
+            "Write to [support](mailto:support@example.com)"
+        ]
+
+    def test_an_unsafe_address_keeps_the_label_alone(self) -> None:
+        raw = line("Click here to start.")
+        links = [WebLink(area(raw, 6, 10), "javascript:alert(1)")]
+        assert markdown(block(raw), marks=PageMarks(web_links=links)) == ["Click here to start."]
+
+    @pytest.mark.parametrize(
+        ("uri", "written"),
+        [
+            ("https://example.com/a b(1)<x>", "https://example.com/a%20b%281%29%3Cx%3E"),
+            ("mailto:help@example.com\n", "mailto:help@example.com"),
+            ("HTTP://EXAMPLE.COM", "HTTP://EXAMPLE.COM"),
+            ("https://example.com/" + "a" * 2048, None),
+            ("file:///etc/passwd", None),
+            ("manual.html", None),
+        ],
+    )
+    def test_only_web_and_mail_addresses_are_written(self, uri: str, written: str | None) -> None:
+        assert _text_layer._safe_url(uri) == written
+
+
 def _save(tmp_path: Path, build: Callable[[pymupdf.Document], None]) -> Path:
     path = tmp_path / "doc.pdf"
     with pymupdf.open() as doc:
@@ -519,6 +603,19 @@ class TestParser:
         assert await _parse(_save(tmp_path, _document(90))) == await _parse(
             _save(tmp_path, _document(0))
         )
+
+    @pytest.mark.parametrize("rotation", [0, 90])
+    async def test_a_web_link_keeps_its_address(self, tmp_path: Path, rotation: int) -> None:
+        def build(doc: pymupdf.Document) -> None:
+            page = doc.new_page()
+            page.insert_htmlbox(pymupdf.Rect(72, 72, 500, 100), "<p>Read the manual now.</p>")
+            word = page.search_for("manual")[0]
+            page.set_rotation(rotation)
+            page.insert_link({"kind": pymupdf.LINK_URI, "from": word, "uri": MANUAL})
+
+        path = _save(tmp_path, build)
+        assert await _parse(path) == f"Read the [manual]({MANUAL}) now."
+        assert await _parse(path, "text") == "Read the manual now."
 
     async def test_text_output_has_no_markup(self, tmp_path: Path) -> None:
         page = await _parse(_save(tmp_path, _document(0)), "text")

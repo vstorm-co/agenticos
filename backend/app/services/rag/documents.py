@@ -901,7 +901,7 @@ def _union_box(boxes: Sequence[_Box]) -> _Box:
 
 
 def _page_marks(page: PDFPage, toc: Sequence[list[Any]]) -> _text_layer.PageMarks:
-    """What `page` records about its text: outline entries, links and highlights.
+    """What `page` records about its text: outline entries, links, web links and highlights.
 
     `toc` is the document's `get_toc(simple=False)`. Outline and link points and
     boxes come in the page's displayed coordinates and are derotated into those of
@@ -937,6 +937,11 @@ def _page_marks(page: PDFPage, toc: Sequence[list[Any]]) -> _text_layer.PageMark
         for link in page.get_links()
         if link.get("kind") == pymupdf.LINK_GOTO and link.get("to") is not None
     ]
+    web_links = [
+        _text_layer.WebLink(rect(link["from"]), link["uri"])
+        for link in page.get_links()
+        if link.get("kind") == pymupdf.LINK_URI and link.get("uri")
+    ]
     highlights: list[_Box] = []
     for annot in page.annots(types=[pymupdf.mupdf.PDF_ANNOT_HIGHLIGHT]):
         vertices = annot.vertices or []
@@ -950,7 +955,7 @@ def _page_marks(page: PDFPage, toc: Sequence[list[Any]]) -> _text_layer.PageMark
                     max(y for _, y in quad),
                 )
             )
-    return _text_layer.PageMarks(outline, links, highlights)
+    return _text_layer.PageMarks(outline, links, highlights, web_links)
 
 
 class _Rendered(NamedTuple):

@@ -27,12 +27,17 @@ dialect:
   right after the block that first refers to it (`[^n]: text` in markdown,
   `[n] text` in text) and its number lines are dropped. A note the page's blocks
   do not hold stays where it is; its references still read `[n]`.
+- **Web links** (markdown only): characters a web link's area covers are its
+  label, `[label](url)`; consecutive characters with the same address are one
+  link, across the lines of a block. Only `http`, `https` and `mailto` addresses
+  up to 2048 characters are written; any other keeps its label alone.
 
 The page marks are in the coordinates of the raw text (before the page's
 rotation); the caller derotates them.
 """
 
 import re
+import unicodedata
 from collections.abc import Iterator, Sequence
 from dataclasses import dataclass, field
 from functools import cache
@@ -95,12 +100,21 @@ class PageLink:
 
 
 @dataclass(frozen=True)
+class WebLink:
+    """A link on the page to an address outside the document."""
+
+    source: Box
+    uri: str
+
+
+@dataclass(frozen=True)
 class PageMarks:
     """What a page records about its text besides the text itself."""
 
     outline: Sequence[OutlineEntry] = ()
     links: Sequence[PageLink] = ()
     highlights: Sequence[Box] = ()
+    web_links: Sequence[WebLink] = ()
 
 
 NO_MARKS = PageMarks()
@@ -169,6 +183,17 @@ _INDENT = 1.0
 """Points a list item's next line may start left of the item's text and stay in it."""
 _LABEL = re.compile(r"[^\s\[\]^]+")
 _TRAILING_HASHES = re.compile(r"#+$")
+_URL_SCHEMES = frozenset({"http", "https", "mailto"})
+_URL_LIMIT = 2048
+_URL_ESCAPES = str.maketrans({" ": "%20", "(": "%28", ")": "%29", "<": "%3C", ">": "%3E"})
+
+
+def _safe_url(uri: str) -> str | None:
+    """`uri` as a markdown link destination, or None when it is not one to write."""
+    cleaned = "".join(c for c in uri if unicodedata.category(c) != "Cc").strip()
+    scheme = cleaned.split(":", 1)[0].lower() if ":" in cleaned else ""
+    url = cleaned.translate(_URL_ESCAPES)
+    return url if scheme in _URL_SCHEMES and len(url) <= _URL_LIMIT else None
 
 
 def _box(bbox: Sequence[float]) -> Box:
@@ -193,6 +218,8 @@ class _Line:
     chars: list[str]
     styles: list[int]
     superscripts: list[tuple[int, int, Box]]
+    links: list[int | None]
+    """Per character, the index of the web link covering it."""
 
     @property
     def text(self) -> str:
@@ -207,9 +234,10 @@ _Key = tuple[int, int]
 """A line of the page: its block's index and its index in the block."""
 
 
-def _line(raw: RawLine, highlights: Sequence[Box]) -> _Line | None:
+def _line(raw: RawLine, highlights: Sequence[Box], web_links: Sequence[WebLink]) -> _Line | None:
     chars: list[str] = []
     styles: list[int] = []
+    links: list[int | None] = []
     superscripts: list[tuple[int, int, Box]] = []
     baseline: float | None = None
     for span in raw["spans"]:
@@ -223,6 +251,9 @@ def _line(raw: RawLine, highlights: Sequence[Box]) -> _Line | None:
             if baseline is None:
                 baseline = char["origin"][1]
             marked = any(_holds(quad, _centre(box)) for quad in highlights)
+            links.append(
+                next((k for k, w in enumerate(web_links) if _holds(w.source, _centre(box))), None)
+            )
             chars.append(symbol_char(span["font"], char["c"]))
             styles.append(style | (_HIGHLIGHT if marked else 0))
         if flags & _SUPERSCRIPT_FLAG and boxes:
@@ -235,7 +266,7 @@ def _line(raw: RawLine, highlights: Sequence[Box]) -> _Line | None:
             superscripts.append((start, len(chars), union))
     if baseline is None:
         return None
-    return _Line(_box(raw["bbox"]), baseline, chars, styles, superscripts)
+    return _Line(_box(raw["bbox"]), baseline, chars, styles, superscripts, links)
 
 
 def _normal(text: str) -> str:
@@ -261,6 +292,8 @@ class _Page:
     """The page's lines and what the marks made of them, decided before any block is written."""
 
     blocks: list[list[_Line | None]]
+    urls: list[str | None] = field(default_factory=list)
+    """Each web link's address as written, None when it is not written."""
     headings: dict[_Key, tuple[int, int]] = field(default_factory=dict)
     """A heading's first line, with the index past its last and its level."""
     in_heading: set[_Key] = field(default_factory=set)
@@ -436,8 +469,15 @@ def _can_close(last: str, after: str) -> bool:
     return not (_space(last) or (_punctuation(last) and not (_space(after) or _punctuation(after))))
 
 
-_Piece = tuple[int, str]
-"""Text and its style bits; style -1 is markup written as it is (a footnote reference)."""
+_Piece = tuple[int, str, str | None]
+"""Text, its style bits and its link's address; style -1 is markup written as it is."""
+
+
+@dataclass
+class _Run:
+    style: int
+    text: str
+    url: str | None = None
 
 
 def _pieces(page: _Page, key: _Key, dialect: PageDialect) -> list[_Piece]:
@@ -446,54 +486,88 @@ def _pieces(page: _Page, key: _Key, dialect: PageDialect) -> list[_Piece]:
     refs = {ref.start: ref for ref in page.references.get(key, [])}
     pieces: list[_Piece] = []
     style = 0
+    link: int | None = None
     i = 0
     while i < len(line.chars):
         if i in refs:
             ref = refs[i]
             label = page.notes[ref.note][0] if ref.note in page.notes else ref.label
             moved = ref.note in page.notes and dialect == "markdown"
-            pieces.append((-1, f"[^{label}]" if moved else f"[{label}]"))
+            pieces.append((-1, f"[^{label}]" if moved else f"[{label}]", None))
+            link = None
             i = ref.end
             continue
         char = line.chars[i]
-        # A space takes the style before it, so it never splits a run.
-        style = style if char.isspace() and i else line.styles[i]
-        if pieces and pieces[-1][0] == style:
-            pieces[-1] = (style, pieces[-1][1] + char)
+        # A space takes the style and link before it, so it never splits a run.
+        if not (char.isspace() and i):
+            style, link = line.styles[i], line.links[i]
+        url = None if link is None else page.urls[link]
+        if pieces and pieces[-1][0] == style and pieces[-1][2] == url:
+            pieces[-1] = (style, pieces[-1][1] + char, url)
         else:
-            pieces.append((style, char))
+            pieces.append((style, char, url))
         i += 1
     return pieces
 
 
 def _inline(lines: list[list[_Piece]]) -> list[str]:
     """Lines of styled pieces as markdown lines, emphasis carried across line breaks."""
-    runs: list[list[int | str]] = []
+    runs: list[_Run] = []
+    current: str | None = None
+    opened = 0
+    tail = ""
+    # A link's closing run index to its opening one.
+    links: dict[int, int] = {}
+
+    def close_link(url: str) -> str:
+        # A space takes the link before it, so the label's trailing space moves past the link.
+        label = runs[-1]
+        core = label.text.rstrip()
+        moved = label.text[len(core) :]
+        label.text = core
+        links[len(runs)] = opened
+        runs.append(_Run(-1, f"]({url})"))
+        return moved
+
     for n, pieces in enumerate(lines):
         if n:
-            if runs and int(runs[-1][0]) >= 0:
-                runs[-1][1] = f"{runs[-1][1]}\n"
+            if runs and runs[-1].style >= 0:
+                runs[-1].text += "\n"
             else:
-                runs.append([0, "\n"])
-        for style, text in pieces:
-            if style >= 0 and runs and runs[-1][0] == style:
-                runs[-1][1] = f"{runs[-1][1]}{text}"
+                runs.append(_Run(0, "\n"))
+        for style, text, url in pieces:
+            if url != current:
+                if current is not None:
+                    tail = close_link(current)
+                if url is not None:
+                    opened = len(runs)
+                    runs.append(_Run(-1, "["))
+                current = url
+            text, tail = tail + text, ""
+            if style >= 0 and runs and runs[-1].style == style and runs[-1].url == url:
+                runs[-1].text += text
             else:
-                runs.append([style, text])
-    styles = [int(style) for style, _ in runs]
-    # A footnote reference inside highlighted text keeps the highlight open over it.
+                runs.append(_Run(style, text, url))
+    if current is not None:
+        close_link(current)
+    styles = [run.style for run in runs]
+    # A footnote reference or a link's bracket inside highlighted text keeps the highlight open.
     marked = [style > 0 and bool(style & _HIGHLIGHT) for style in styles]
     lit = [
         marked[n] or (styles[n] < 0 and 0 < n < len(runs) - 1 and marked[n - 1] and marked[n + 1])
         for n in range(len(runs))
     ]
+    # The highlight opens and closes on the same side of a link's brackets, never across one.
+    for closing, opening in links.items():
+        lit[closing] = lit[opening]
     fragments: list[tuple[bool, str]] = []  # (is markup, text)
     written = " "
-    for n, (style, text) in enumerate(zip(styles, (str(t) for _, t in runs), strict=True)):
+    for n, run in enumerate(runs):
+        style, text = run.style, run.text
         lead, trail = text[: len(text) - len(text.lstrip())], text[len(text.rstrip()) :]
         core = text.strip()
         before = lead[-1:] or written[-1:]
-        after = trail[:1] or (str(runs[n + 1][1])[:1] if n + 1 < len(runs) else "") or " "
+        after = trail[:1] or (runs[n + 1].text[:1] if n + 1 < len(runs) else "") or " "
         marker = _EMPHASIS.get(style & (_BOLD | _ITALIC), "") if style > 0 else ""
         if not any(not _punctuation(c) and not _space(c) for c in core):
             marker = ""
@@ -505,6 +579,10 @@ def _inline(lines: list[list[_Piece]]) -> list[str]:
             or not _can_close(escaped[-1], after)
         ):
             marker, escaped = "", core
+        if run.url is not None:
+            # A bracket would end the label; backslashes are escaped first so none pairs with one.
+            plain = escaped if marker else core.replace("\\", "\\\\")
+            escaped = re.sub(r"([\[\]])", r"\\\1", plain)
         opens = lit[n] and (n == 0 or not lit[n - 1])
         closes = lit[n] and (n == len(runs) - 1 or not lit[n + 1])
         parts = [
@@ -535,7 +613,7 @@ def _inline(lines: list[list[_Piece]]) -> list[str]:
 
 
 def _plain(page: _Page, keys: list[_Key]) -> list[str]:
-    return ["".join(text for _, text in _pieces(page, key, "text")) for key in keys]
+    return ["".join(text for _, text, _ in _pieces(page, key, "text")) for key in keys]
 
 
 def _paragraph(page: _Page, keys: list[_Key], dialect: PageDialect) -> list[str]:
@@ -636,7 +714,7 @@ def render_blocks(
         blocks: The page's text blocks the caller writes, in its reading order. A
             footnote is moved only between these blocks: a note or a reference in
             text the caller writes some other way (a table's cells) stays put.
-        marks: The page's outline entries, links and highlights, derotated.
+        marks: The page's outline entries, links, web links and highlights, derotated.
         dialect: `markdown` writes headings, emphasis, list items and footnotes
             as CommonMark, with every line that would open other structure
             escaped; `text` writes list bullets and footnotes as plain text.
@@ -645,7 +723,13 @@ def render_blocks(
         One string per block, `""` for a block left with no text; a moved note
         is in the string of the block that first refers to it.
     """
-    page = _Page([[_line(line, marks.highlights) for line in block["lines"]] for block in blocks])
+    page = _Page(
+        [
+            [_line(ln, marks.highlights, marks.web_links) for ln in block["lines"]]
+            for block in blocks
+        ],
+        [_safe_url(link.uri) for link in marks.web_links],
+    )
     _find_headings(page, marks.outline)
     _find_notes(page, marks.links)
     return [_render_block(page, b, dialect) for b in range(len(blocks))]
