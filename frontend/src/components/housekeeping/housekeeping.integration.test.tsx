@@ -912,7 +912,7 @@ describe("the review banner", () => {
     expect(text.closest("[data-tour]")).toHaveAttribute("data-tour", "knowledge-review-banner");
   });
 
-  it("counts MCP servers on the MCP list, anchored for its tour stop", async () => {
+  it("counts integrations on the Integrations list, anchored for its tour stop", async () => {
     routes[SUMMARY] = {
       as_of: "2026-12-01T00:00:00Z",
       money_visible: true,
@@ -931,7 +931,7 @@ describe("the review banner", () => {
       { wrapper },
     );
 
-    const text = await screen.findByText(/3 MCP servers to review since Nov 12, 2026/);
+    const text = await screen.findByText(/3 integrations to review since Nov 12, 2026/);
     expect(text.closest("[data-tour]")).toHaveAttribute("data-tour", "mcp-review-banner");
   });
 

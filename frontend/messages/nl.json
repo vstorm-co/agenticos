@@ -30895,7 +30895,7 @@
       "hintDismiss": "Begrepen",
       "agentsToReview": "{count, plural, one {# agent} other {# agents}} te bekijken sinds {since}",
       "skillsToReview": "{shape, select, second {{forks, plural, one {# fork} other {# forks}}} both {{skills, plural, one {# skill} other {# skills}} en {forks, plural, one {# fork} other {# forks}}} other {{skills, plural, one {# skill} other {# skills}}}} te bekijken sinds {since}",
-      "serversToReview": "{count, plural, one {# MCP-server} other {# MCP-servers}} te bekijken sinds {since}",
+      "serversToReview": "{count, plural, one {# integratie} other {# integraties}} te bekijken sinds {since}",
       "botsToReview": "{count, plural, one {# kanaalbot} other {# kanaalbots}} te bekijken sinds {since}",
       "keysToReview": "{count, plural, one {# API-sleutel} other {# API-sleutels}} te bekijken sinds {since}",
       "secretsToReview": "{count, plural, one {# sleutel} other {# sleutels}} te bekijken sinds {since}",

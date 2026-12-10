@@ -2041,7 +2041,7 @@ describe("the servers to review", () => {
   it("opens the review from the banner and keeps it in the address", async () => {
     await mount({ org: [connection()] });
 
-    const banner = (await screen.findByText(/1 MCP server to review since/)).closest(
+    const banner = (await screen.findByText(/1 integration to review since/)).closest(
       "[data-tour]",
     ) as HTMLElement;
     await userEvent.click(within(banner).getByRole("button", { name: "Review" }));
@@ -2205,7 +2205,7 @@ describe("the servers to review", () => {
         "Not called by you in 75 days",
       ),
     ).toBeVisible();
-    expect(screen.getByText(/1 MCP server to review since/)).toBeVisible();
+    expect(screen.getByText(/1 integration to review since/)).toBeVisible();
     await userEvent.click(screen.getByLabelText("Connection state"));
     expect(screen.getByRole("option", { name: "To review" })).toBeVisible();
   });

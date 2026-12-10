@@ -29118,7 +29118,7 @@
       "hintDismiss": "Compris",
       "agentsToReview": "{count, plural, one {# agent} other {# agents}} à examiner depuis le {since}",
       "skillsToReview": "{shape, select, second {{forks, plural, one {# fork} other {# forks}}} both {{skills, plural, one {# skill} other {# skills}} et {forks, plural, one {# fork} other {# forks}}} other {{skills, plural, one {# skill} other {# skills}}}} à examiner depuis le {since}",
-      "serversToReview": "{count, plural, one {# serveur MCP} other {# serveurs MCP}} à examiner depuis le {since}",
+      "serversToReview": "{count, plural, one {# intégration} other {# intégrations}} à examiner depuis le {since}",
       "botsToReview": "{count, plural, one {# bot de canal} other {# bots de canal}} à examiner depuis le {since}",
       "keysToReview": "{count, plural, one {# clé API} other {# clés API}} à examiner depuis le {since}",
       "secretsToReview": "{count, plural, one {# clé} other {# clés}} à examiner depuis le {since}",

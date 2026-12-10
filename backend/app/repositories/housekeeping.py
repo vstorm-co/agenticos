@@ -228,7 +228,7 @@ async def archived_bindable(
         ),
         (
             "mcp_connection",
-            select(McpConnection.id, McpConnection.name).where(
+            select(McpConnection.id, func.coalesce(McpConnection.label, McpConnection.name)).where(
                 _organization_server(organization_id), McpConnection.archived_at.is_not(None)
             ),
         ),

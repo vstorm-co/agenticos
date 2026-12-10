@@ -30778,7 +30778,7 @@
       "hintDismiss": "Rozumiem",
       "agentsToReview": "{count, plural, one {# agent} few {# agenty} many {# agentów} other {# agenta}} do przejrzenia od {since}",
       "skillsToReview": "{shape, select, second {{forks, plural, one {# fork} few {# forki} many {# forków} other {# forka}}} both {{skills, plural, one {# skill} few {# skille} many {# skilli} other {# skilla}} i {forks, plural, one {# fork} few {# forki} many {# forków} other {# forka}}} other {{skills, plural, one {# skill} few {# skille} many {# skilli} other {# skilla}}}} do przejrzenia od {since}",
-      "serversToReview": "{count, plural, one {# serwer MCP} few {# serwery MCP} many {# serwerów MCP} other {# serwera MCP}} do przejrzenia od {since}",
+      "serversToReview": "{count, plural, one {# integracja} few {# integracje} many {# integracji} other {# integracji}} do przejrzenia od {since}",
       "botsToReview": "{count, plural, one {# bot} few {# boty} many {# botów} other {# bota}} do przejrzenia od {since}",
       "keysToReview": "{count, plural, one {# klucz API} few {# klucze API} many {# kluczy API} other {# klucza API}} do przejrzenia od {since}",
       "secretsToReview": "{count, plural, one {# klucz} few {# klucze} many {# kluczy} other {# klucza}} do przejrzenia od {since}",

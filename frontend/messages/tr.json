@@ -27850,7 +27850,7 @@
       "hintDismiss": "Anladım",
       "agentsToReview": "{since} tarihinden beri incelenecek {count, plural, other {# agent}}",
       "skillsToReview": "{since} tarihinden beri incelenecek {shape, select, second {{forks, plural, other {# fork}}} both {{skills, plural, other {# skill}} ve {forks, plural, other {# fork}}} other {{skills, plural, other {# skill}}}}",
-      "serversToReview": "{since} tarihinden beri incelenecek {count, plural, other {# MCP sunucusu}}",
+      "serversToReview": "{since} tarihinden beri incelenecek {count, plural, other {# entegrasyon}}",
       "botsToReview": "{since} tarihinden beri incelenecek {count, plural, other {# kanal botu}}",
       "keysToReview": "{since} tarihinden beri incelenecek {count, plural, other {# API anahtarı}}",
       "secretsToReview": "{since} tarihinden beri incelenecek {count, plural, other {# anahtar}}",

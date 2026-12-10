@@ -30397,7 +30397,7 @@
       "hintDismiss": "Verstanden",
       "agentsToReview": "{count, plural, one {# Agent} other {# Agents}} zu prüfen seit {since}",
       "skillsToReview": "{shape, select, second {{forks, plural, one {# Fork} other {# Forks}}} both {{skills, plural, one {# Skill} other {# Skills}} und {forks, plural, one {# Fork} other {# Forks}}} other {{skills, plural, one {# Skill} other {# Skills}}}} zu prüfen seit {since}",
-      "serversToReview": "{count, plural, one {# MCP-Server} other {# MCP-Server}} zu prüfen seit {since}",
+      "serversToReview": "{count, plural, one {# Integration} other {# Integrationen}} zu prüfen seit {since}",
       "botsToReview": "{count, plural, one {# Kanal-Bot} other {# Kanal-Bots}} zu prüfen seit {since}",
       "keysToReview": "{count, plural, one {# API-Schlüssel} other {# API-Schlüssel}} zu prüfen seit {since}",
       "secretsToReview": "{count, plural, one {# Schlüssel} other {# Schlüssel}} zu prüfen seit {since}",

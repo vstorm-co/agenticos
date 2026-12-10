@@ -31011,7 +31011,7 @@
       "hintDismiss": "Got it",
       "agentsToReview": "{count, plural, one {# agent} other {# agents}} to review since {since}",
       "skillsToReview": "{shape, select, second {{forks, plural, one {# fork} other {# forks}}} both {{skills, plural, one {# skill} other {# skills}} and {forks, plural, one {# fork} other {# forks}}} other {{skills, plural, one {# skill} other {# skills}}}} to review since {since}",
-      "serversToReview": "{count, plural, one {# MCP server} other {# MCP servers}} to review since {since}",
+      "serversToReview": "{count, plural, one {# integration} other {# integrations}} to review since {since}",
       "botsToReview": "{count, plural, one {# channel bot} other {# channel bots}} to review since {since}",
       "keysToReview": "{count, plural, one {# API key} other {# API keys}} to review since {since}",
       "secretsToReview": "{count, plural, one {# key} other {# keys}} to review since {since}",

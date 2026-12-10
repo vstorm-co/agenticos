@@ -31011,7 +31011,7 @@
       "hintDismiss": "Đã hiểu",
       "agentsToReview": "{count, plural, other {# agent}} cần xem lại từ {since}",
       "skillsToReview": "{shape, select, second {{forks, plural, other {# fork}}} both {{skills, plural, other {# skill}} và {forks, plural, other {# fork}}} other {{skills, plural, other {# skill}}}} cần xem lại từ {since}",
-      "serversToReview": "{count, plural, other {# server MCP}} cần xem lại từ {since}",
+      "serversToReview": "{count, plural, other {# tích hợp}} cần xem lại từ {since}",
       "botsToReview": "{count, plural, other {# bot kênh}} cần xem lại từ {since}",
       "keysToReview": "{count, plural, other {# khóa API}} cần xem lại từ {since}",
       "secretsToReview": "{count, plural, other {# khóa}} cần xem lại từ {since}",

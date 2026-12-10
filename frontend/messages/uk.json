@@ -30780,7 +30780,7 @@
       "hintDismiss": "Зрозуміло",
       "agentsToReview": "{count, plural, one {# агент} few {# агенти} many {# агентів} other {# агента}} на перегляд із {since}",
       "skillsToReview": "{shape, select, second {{forks, plural, one {# відгалуження} few {# відгалуження} many {# відгалужень} other {# відгалуження}}} both {{skills, plural, one {# навичка} few {# навички} many {# навичок} other {# навички}} і {forks, plural, one {# відгалуження} few {# відгалуження} many {# відгалужень} other {# відгалуження}}} other {{skills, plural, one {# навичка} few {# навички} many {# навичок} other {# навички}}}} на перегляд із {since}",
-      "serversToReview": "{count, plural, one {# MCP-сервер} few {# MCP-сервери} many {# MCP-серверів} other {# MCP-сервера}} на перегляд з {since}",
+      "serversToReview": "{count, plural, one {# інтеграція} few {# інтеграції} many {# інтеграцій} other {# інтеграції}} на перегляд з {since}",
       "botsToReview": "{count, plural, one {# бот каналу} few {# боти каналів} many {# ботів каналів} other {# бота каналу}} на перегляд з {since}",
       "keysToReview": "{count, plural, one {# ключ API} few {# ключі API} many {# ключів API} other {# ключа API}} на перегляд із {since}",
       "secretsToReview": "{count, plural, one {# ключ} few {# ключі} many {# ключів} other {# ключа}} на перегляд із {since}",
