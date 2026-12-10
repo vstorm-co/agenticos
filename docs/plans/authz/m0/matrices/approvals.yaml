@@ -70,7 +70,7 @@ entries:
     status: verified
     verified_by: agent:approvals-matrix-verifier
     evidence:
-      - ref: backend/app/api/routes/v1/runs.py:723
+      - ref: backend/app/api/routes/v1/runs.py:728
         shows: POST /approvals/{approval_id} hands the decision to ParkedRunService.decide.
       - ref: backend/app/services/parked_runs.py:101
         shows: ParkedRunService.decide goes straight to ApprovalService.decide for a run that is not a channel run.
@@ -99,7 +99,7 @@ entries:
     status: verified
     verified_by: agent:approvals-matrix-verifier
     evidence:
-      - ref: backend/app/api/routes/v1/runs.py:723
+      - ref: backend/app/api/routes/v1/runs.py:728
         shows: POST /approvals/{approval_id} hands the decision to ParkedRunService.decide.
       - ref: backend/app/core/permissions.py:766
         shows: A key's permissions are the issuer's role narrowed to the key's scopes.
@@ -177,7 +177,7 @@ entries:
         shows: verify sets the impersonator for the request, which current_impersonator() reads.
       - ref: backend/app/services/approvals.py:143
         shows: answers_for is false while an impersonator is set on the request.
-      - ref: backend/app/api/deps.py:1554
+      - ref: backend/app/api/deps.py:1564
         shows: get_auth_context carries the signed-in user's own is_app_admin flag.
       - ref: backend/app/core/permissions.py:421
         shows: Member's permissions do not include approvals:decide.
@@ -204,7 +204,7 @@ entries:
         shows: An impersonation token is verified and the impersonator set on the request before the subject is loaded.
       - ref: backend/app/services/approvals.py:143
         shows: answers_for is false while an impersonator is set on the request.
-      - ref: backend/app/api/deps.py:1554
+      - ref: backend/app/api/deps.py:1564
         shows: get_auth_context carries the signed-in user's own is_app_admin flag.
       - ref: backend/app/core/permissions.py:421
         shows: Member's permissions do not include approvals:decide.
@@ -295,7 +295,7 @@ entries:
     evidence:
       - ref: backend/app/core/permissions.py:762
         shows: An app admin context holds every permission at ALL, approvals:decide among them.
-      - ref: backend/app/api/deps.py:1554
+      - ref: backend/app/api/deps.py:1564
         shows: get_auth_context carries the signed-in user's own is_app_admin flag.
       - ref: backend/app/services/approvals.py:155
         shows: may_decide admits approvals:decide, or the run's own person answering their own platform call that always asks.
@@ -475,7 +475,7 @@ entries:
     evidence:
       - ref: backend/app/core/permissions.py:762
         shows: An app admin context holds every permission at ALL, approvals:decide among them.
-      - ref: backend/app/api/deps.py:1554
+      - ref: backend/app/api/deps.py:1564
         shows: get_auth_context carries the signed-in user's own is_app_admin flag.
       - ref: backend/app/services/approvals.py:155
         shows: may_decide admits approvals:decide, or the run's own person answering their own platform call that always asks.
@@ -585,7 +585,7 @@ entries:
     status: verified
     verified_by: agent:approvals-matrix-verifier
     evidence:
-      - ref: backend/app/api/routes/v1/runs.py:723
+      - ref: backend/app/api/routes/v1/runs.py:728
         shows: POST /approvals/{approval_id} hands the decision to ParkedRunService.decide.
       - ref: backend/app/core/permissions.py:766
         shows: A key's permissions are the issuer's role narrowed to the key's scopes.
@@ -609,7 +609,7 @@ entries:
     evidence:
       - ref: backend/app/services/approvals.py:563
         shows: Approving agenticos_change_deployment is refused unless ctx.is_app_admin, before the person check.
-      - ref: backend/app/api/deps.py:1554
+      - ref: backend/app/api/deps.py:1564
         shows: get_auth_context carries the signed-in user's own is_app_admin flag.
       - ref: backend/app/services/approvals.py:572
         shows: Approving a platform call that always asks is refused unless answers_for the run's person.
@@ -700,7 +700,7 @@ entries:
         shows: list_approvals narrows the queue for a caller without approvals:decide.
       - ref: backend/app/services/approvals.py:369
         shows: Otherwise the queue is narrowed to calls answerable by the caller.
-      - ref: backend/app/repositories/agent_run.py:2928
+      - ref: backend/app/repositories/agent_run.py:2930
         shows: answerable_by keeps only the caller's own runs' platform calls that always ask.
   - id: M-APPR-032
     principal: P-MEMBER
@@ -722,7 +722,7 @@ entries:
         shows: list_approvals narrows the queue for a caller without approvals:decide.
       - ref: backend/app/services/approvals.py:369
         shows: Otherwise the queue is narrowed to calls answerable by the caller.
-      - ref: backend/app/repositories/agent_run.py:2928
+      - ref: backend/app/repositories/agent_run.py:2930
         shows: answerable_by keeps only the caller's own runs' platform calls that always ask.
   - id: M-APPR-033
     principal: P-OPERATOR
@@ -771,7 +771,7 @@ entries:
         shows: list_approvals narrows the queue for a caller without approvals:decide.
       - ref: backend/app/services/approvals.py:369
         shows: Otherwise the queue is narrowed to calls answerable by the caller.
-      - ref: backend/app/repositories/agent_run.py:2928
+      - ref: backend/app/repositories/agent_run.py:2930
         shows: answerable_by keeps only the caller's own runs' platform calls that always ask.
   - id: M-APPR-035
     principal: P-KEY-FULL
@@ -790,7 +790,7 @@ entries:
     status: verified
     verified_by: agent:approvals-matrix-verifier
     evidence:
-      - ref: backend/app/api/routes/v1/runs.py:652
+      - ref: backend/app/api/routes/v1/runs.py:656
         shows: GET /approvals hands the listing to ApprovalService.list_approvals.
       - ref: backend/app/core/permissions.py:766
         shows: A key's permissions are the issuer's role narrowed to the key's scopes.
@@ -817,7 +817,7 @@ entries:
     status: verified
     verified_by: agent:approvals-matrix-verifier
     evidence:
-      - ref: backend/app/api/routes/v1/runs.py:652
+      - ref: backend/app/api/routes/v1/runs.py:656
         shows: GET /approvals hands the listing to ApprovalService.list_approvals.
       - ref: backend/app/api/deps.py:697
         shows: An impersonation token is verified and the impersonator set on the request before the subject is loaded.

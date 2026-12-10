@@ -12,6 +12,7 @@ import { GeneratedImageResult, parseGeneratedImage } from "./tool-results/genera
 import { GeneratedSpeechResult, parseGeneratedSpeech } from "./tool-results/generated-speech";
 import { GeneratedVideoResult, parseGeneratedVideo } from "./tool-results/generated-video";
 import { DesktopScreenshotResult, parseDesktopScreenshot } from "./tool-results/desktop-screenshot";
+import { DocumentPictureResult, parseDocumentPicture } from "./tool-results/document-picture";
 import { WorkspaceFileCard } from "./tool-results/workspace";
 import { PresentedFileCard } from "@/components/files";
 import { parsePresentedFile } from "@/lib/presented-file";
@@ -21,6 +22,7 @@ const OUTPUT_TOOLS = new Set([
   "generate_speech",
   "generate_video",
   "computer_save_screenshot",
+  "view_picture",
   "run_coding_agent",
   "write_file",
   "edit_file",
@@ -114,6 +116,10 @@ const ProducedOutput = memo(function ProducedOutput({
   if (name === "computer_save_screenshot") {
     const data = parseDesktopScreenshot(result, surface, organizationId);
     return data && <DesktopScreenshotResult key={call.id} data={data} />;
+  }
+  if (name === "view_picture") {
+    const data = parseDocumentPicture(result, surface, organizationId);
+    return data && <DocumentPictureResult key={call.id} data={data} />;
   }
   return parseCodingReport(result) === null ? null : (
     <CodingAgentResult toolCall={call} resultText={result} fileSource={fileSource} />

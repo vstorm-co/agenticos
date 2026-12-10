@@ -789,6 +789,19 @@ class TestNarrowingTheQueue:
 
         assert ([row.id for row in rows], total) == ([recent.id], 1)
 
+    async def test_one_runs_calls_for_a_workflow_steps_run_view(self, db) -> None:
+        org, owner = await _org(db)
+        agent = await _agent(db, org)
+        step_run = await _run(db, org, agent, started_by=owner)
+        own = await _approval(db, org, step_run)
+        await _approval(db, org, await _run(db, org, agent, started_by=owner))
+
+        rows, total = await ApprovalService(db).list_approvals(
+            _ctx(org, owner), filters=ApprovalFilters(run_ids=[step_run.id])
+        )
+
+        assert ([row.id for row in rows], total) == ([own.id], 1)
+
     async def test_a_call_a_live_voice_call_decides_is_left_out_when_asked(self, db) -> None:
         org, owner = await _org(db)
         agent = await _agent(db, org)

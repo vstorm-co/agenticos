@@ -207,7 +207,7 @@ entries:
     status: verified
     verified_by: agent:platform-matrix-verifier
     evidence:
-      - ref: backend/app/api/deps.py:1597
+      - ref: backend/app/api/deps.py:1607
         shows: get_path_org_context admits a non-member app admin with the app admin flag set.
       - ref: backend/app/api/routes/v1/groups.py:45
         shows: The route gate require_in_path_org(members:manage) reads the context, where app admin holds everything.
@@ -270,7 +270,7 @@ entries:
     status: verified
     verified_by: agent:platform-matrix-verifier
     evidence:
-      - ref: backend/app/api/deps.py:1597
+      - ref: backend/app/api/deps.py:1607
         shows: get_path_org_context admits a non-member app admin with the app admin flag set.
       - ref: backend/app/services/group.py:74
         shows: _membership raises NotFound for a caller with no membership row, app admin or not.
@@ -1099,7 +1099,7 @@ entries:
     status: verified
     verified_by: agent:platform-matrix-verifier
     evidence:
-      - ref: backend/app/services/notification_center.py:1610
+      - ref: backend/app/services/notification_center.py:1612
         shows: Without the app admin flag the cached workflow visibility decides.
   - id: M-PLT-064
     principal: P-APP-ADMIN-MEMBER
@@ -1116,7 +1116,7 @@ entries:
     status: verified
     verified_by: agent:platform-matrix-verifier
     evidence:
-      - ref: backend/app/services/notification_center.py:1610
+      - ref: backend/app/services/notification_center.py:1612
         shows: An app admin passes without a workflow check, which is the only way a workflow with no row is shown.
   - id: M-PLT-065
     principal: P-KEY-NARROW
@@ -1170,7 +1170,7 @@ entries:
     status: verified
     verified_by: agent:platform-matrix-verifier
     evidence:
-      - ref: backend/app/services/notifications.py:1969
+      - ref: backend/app/services/notifications.py:2000
         shows: 'Private and owned by someone else: the notice does not name it.'
   - id: M-PLT-068
     principal: P-MEMBER
@@ -1186,7 +1186,7 @@ entries:
     status: verified
     verified_by: agent:platform-matrix-verifier
     evidence:
-      - ref: backend/app/services/notifications.py:1967
+      - ref: backend/app/services/notifications.py:1998
         shows: An organization-visible resource is named.
   - id: M-PLT-069
     principal: P-MEMBER
@@ -1202,7 +1202,7 @@ entries:
     status: verified
     verified_by: agent:platform-matrix-verifier
     evidence:
-      - ref: backend/app/services/notifications.py:1969
+      - ref: backend/app/services/notifications.py:2000
         shows: A resource owned by the agent owner is named.
   - id: M-PLT-070
     principal: P-BUILDER
@@ -1872,9 +1872,9 @@ entries:
     verified_by: agent:pltv-matrix-verifier
     disagreements: []
     evidence:
-      - ref: backend/app/api/deps.py:1761
+      - ref: backend/app/api/deps.py:1771
         shows: "personal_key_needs depends on the person only, so the organization's policy is not read for a session."
-      - ref: backend/app/api/deps.py:1763
+      - ref: backend/app/api/deps.py:1773
         shows: "Only a key is held to what it was issued for."
   - id: M-PLT-105
     principal: P-MEMBER
@@ -1892,9 +1892,9 @@ entries:
     verified_by: agent:pltv-matrix-verifier
     disagreements: []
     evidence:
-      - ref: backend/app/api/deps.py:1738
+      - ref: backend/app/api/deps.py:1748
         shows: "key_needs resolves the whole organization context."
-      - ref: backend/app/api/deps.py:1741
+      - ref: backend/app/api/deps.py:1751
         shows: "The context carries the organization's two-step policy, so the unverified session is refused before the key check."
   - id: M-PLT-106
     principal: P-KEY-NARROW
@@ -2136,7 +2136,7 @@ entries:
     evidence:
       - ref: backend/app/api/routes/v1/admin_users.py:141
         shows: "The route takes CurrentAppAdmin."
-      - ref: backend/app/api/deps.py:2238
+      - ref: backend/app/api/deps.py:2248
         shows: "An application administrator passes the flag check."
   - id: M-PLT-119
     principal: P-OWNER
@@ -2154,5 +2154,5 @@ entries:
     verified_by: agent:pltv-matrix-verifier
     disagreements: []
     evidence:
-      - ref: backend/app/api/deps.py:2238
+      - ref: backend/app/api/deps.py:2248
         shows: "An organization Owner is not an application administrator."

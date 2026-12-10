@@ -706,7 +706,7 @@ entries:
     evidence:
       - ref: backend/app/services/agent_registry.py:4548
         shows: set_metadata fetches the agent through get with agents:edit.
-      - ref: backend/app/api/deps.py:1554
+      - ref: backend/app/api/deps.py:1564
         shows: get_auth_context carries the user's is_app_admin flag.
       - ref: backend/app/core/permissions.py:762
         shows: An app admin context holds every permission at ALL.
@@ -953,7 +953,7 @@ entries:
     evidence:
       - ref: backend/app/services/agent_registry.py:5324
         shows: get_runnable_spec (through _runnable) fetches the agent with agents:run.
-      - ref: backend/app/api/deps.py:1554
+      - ref: backend/app/api/deps.py:1564
         shows: get_auth_context carries the user's is_app_admin flag.
       - ref: backend/app/core/permissions.py:762
         shows: An app admin context holds every permission at ALL.
@@ -1174,11 +1174,11 @@ entries:
     status: verified
     verified_by: agent:agents-matrix-verifier
     evidence:
-      - ref: backend/app/services/agent_runner.py:6016
+      - ref: backend/app/services/agent_runner.py:6060
         shows: The audience is P-MEMBER's own private one.
-      - ref: backend/app/services/agent_runner.py:6022
+      - ref: backend/app/services/agent_runner.py:6066
         shows: No impersonation is active.
-      - ref: backend/app/services/agent_runner.py:6079
+      - ref: backend/app/services/agent_runner.py:6123
         shows: The conversation browser and desktop are put in the run's resources.
   - id: M-AGT-053
     principal: P-IMPERSONATED
@@ -1194,11 +1194,11 @@ entries:
     status: verified
     verified_by: agent:agents-matrix-verifier
     evidence:
-      - ref: backend/app/services/agent_runner.py:6022
+      - ref: backend/app/services/agent_runner.py:6066
         shows: A live impersonation excludes the conversation environment; every other condition holds.
-      - ref: backend/app/services/agent_runner.py:6016
+      - ref: backend/app/services/agent_runner.py:6060
         shows: The audience is the caller's own, so impersonation is what refuses.
-      - ref: backend/app/services/agent_runner.py:5817
+      - ref: backend/app/services/agent_runner.py:5861
         shows: "`impersonated` already carries current_impersonator(), and the gate at line 6006 refuses on it, so line 6007 is redundant: deleting only one of the two leaves the case passing, deleting both fails it."
   - id: M-AGT-054
     principal: P-VIEWER
@@ -1453,9 +1453,9 @@ entries:
     status: verified
     verified_by: agent:agents-round2-verifier-b
     evidence:
-      - ref: backend/app/services/agent_runner.py:4995
+      - ref: backend/app/services/agent_runner.py:5037
         shows: A run carrying a delegated personal MCP key is refused while an impersonation is bound.
-      - ref: backend/app/services/agent_runner.py:8911
+      - ref: backend/app/services/agent_runner.py:8955
         shows: A resume passes the parked run's stored key id back into assembly.
   - id: M-AGT-069
     principal: P-MEMBER
@@ -1472,7 +1472,7 @@ entries:
     status: verified
     verified_by: agent:agents-round2-verifier-b
     evidence:
-      - ref: backend/app/services/agent_runner.py:4995
+      - ref: backend/app/services/agent_runner.py:5037
         shows: With no impersonation, an API run by a person who is not a publisher stand-in passes this check.
   - id: M-AGT-070
     principal: P-BUILDER

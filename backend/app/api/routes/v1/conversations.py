@@ -9,6 +9,7 @@ from app.api.deps import (
     Auth,
     ChatCostVisibilitySvc,
     CodingTaskChangeSvc,
+    ContentReportSvc,
     ConversationMentionSvc,
     ConversationShareSvc,
     ConversationSvc,
@@ -32,6 +33,7 @@ from app.api.routes.v1._workspace_bytes import file_response
 from app.core.exceptions import NotFoundError
 from app.core.permissions import Perm
 from app.schemas.coding_task_change import CodingTaskChangeRead
+from app.schemas.content_report import ContentReportCreate, ContentReportFiled
 from app.schemas.conversation import (
     ConversationCreate,
     ConversationForkCreate,
@@ -832,6 +834,26 @@ async def remove_rating(
         user_id=current_user.id,
         organization_id=active_org.id,
     )
+
+
+@router.post(
+    "/{conversation_id}/messages/{message_id}/report",
+    response_model=ContentReportFiled,
+    status_code=status.HTTP_201_CREATED,
+)
+async def report_message(
+    conversation_id: UUID,
+    message_id: UUID,
+    data: ContentReportCreate,
+    service: ContentReportSvc,
+    ctx: Auth,
+) -> Any:
+    """Report a message you can read to the people who manage members.
+
+    `block_author` also blocks the member who wrote it: their messages are hidden from
+    you, and the people told of the report are told of the block.
+    """
+    return await service.report_message(ctx, conversation_id, message_id, data)
 
 
 @router.post(

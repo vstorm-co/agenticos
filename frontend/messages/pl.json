@@ -175,7 +175,8 @@
     "developerAccess": "API i MCP",
     "subscriptions": "Subskrypcje",
     "eventSources": "Źródła zdarzeń",
-    "more": "Więcej"
+    "more": "Więcej",
+    "reports": "Zgłoszenia"
   },
   "auth": {
     "mfa": {
@@ -1324,7 +1325,10 @@
       "passingTheTurn": "Przekazuje turę",
       "passedTheTurn": "Przekazał turę",
       "presentingFile": "Pokazywanie pliku…",
-      "presentedFile": "Pokazano plik"
+      "presentedFile": "Pokazano plik",
+      "openingPicture": "Otwieranie obrazu",
+      "documentPicture": "Obraz z dokumentu",
+      "documentPictureFrom": "{document}, strona {page}"
     },
     "turnWasStopped": "zatrzymano",
     "unfavourite": "Usuń z ulubionych",
@@ -2072,6 +2076,43 @@
       "diagram": "Diagram",
       "showSource": "Pokaż źródło",
       "openSource": "Otwórz w źródłach"
+    },
+    "moderation": {
+      "report": "Zgłoś",
+      "titleMember": "Zgłoś tę wiadomość",
+      "titleAgent": "Zgłoś tę odpowiedź",
+      "description": "Sprawdzą to osoby zarządzające członkami tej organizacji. Zgłaszana osoba nie dowie się, kto ją zgłosił.",
+      "reasonLabel": "Co jest nie tak?",
+      "reasons": {
+        "offensive": "Obraźliwe",
+        "harassment": "Nękanie",
+        "harmful": "Szkodliwe lub niebezpieczne",
+        "spam": "Spam",
+        "other": "Coś innego"
+      },
+      "noteLabel": "Szczegóły",
+      "blockAuthor": "Zablokuj: {name}",
+      "submit": "Wyślij zgłoszenie",
+      "reported": "Zgłoszono. Dziękujemy.",
+      "reportedAndBlocked": "Zgłoszono i zablokowano: {name}.",
+      "reportFailed": "Nie udało się wysłać zgłoszenia.",
+      "hiddenBlocked": "Wiadomość od zablokowanej przez ciebie osoby.",
+      "showAnyway": "Pokaż",
+      "reasonPlaceholder": "Wybierz powód",
+      "noteHint": "Opcjonalnie. Widzą to tylko osoby rozpatrujące zgłoszenia.",
+      "blockHint": "Wiadomości tej osoby zostaną przed tobą ukryte w tej organizacji. Nie zostanie o tym poinformowana."
+    },
+    "aiConsent": {
+      "title": "Twoje wiadomości przetwarza AI",
+      "body": "To, co piszesz w czatach, i załączane pliki trafiają do tych dostawców AI, żeby agenty mogły odpowiedzieć:",
+      "noProviders": "Ta organizacja nie skonfigurowała jeszcze dostawcy AI.",
+      "notSold": "Przetwarzają je tylko po to, żeby ci odpowiedzieć. Tymi danymi zarządza twoja organizacja; czaty i konto usuniesz w Ustawieniach.",
+      "agree": "Zgadzam się i przechodzę dalej",
+      "failed": "Nie udało się zapisać odpowiedzi.",
+      "checking": "Sprawdzanie zgody na przetwarzanie przez AI…",
+      "loadFailed": "Nie udało się sprawdzić, czy zgodzono się na przetwarzanie przez AI.",
+      "retry": "Spróbuj ponownie",
+      "required": "Przed wysłaniem zaakceptuj poniżej przetwarzanie przez AI."
     }
   },
   "errors": {
@@ -2246,7 +2287,6 @@
     "updated": "Baza wiedzy zaktualizowana",
     "deleted": "Baza wiedzy usunięta",
     "documentRemoved": "Dokument usunięty",
-    "embeddingsSaved": "Provider embeddingów zaktualizowany",
     "failedCloneIntegration": "Nie udało się skopiować integracji",
     "failedDelete": "Nie udało się usunąć bazy wiedzy",
     "failedDeleteDocument": "Nie udało się usunąć dokumentu",
@@ -2255,7 +2295,6 @@
     "failedRemoveSyncSource": "Nie udało się usunąć źródła synchronizacji",
     "failedTriggerSync": "Nie udało się uruchomić synchronizacji",
     "failedUpdate": "Nie udało się zaktualizować bazy wiedzy",
-    "ingestionSaved": "Ustawienia ingestii zapisane",
     "integrationCloned": "Integracja skopiowana do tej bazy wiedzy",
     "syncSourceConnected": "Źródło synchronizacji podłączone",
     "syncSourceRemoved": "Źródło synchronizacji usunięte",
@@ -2341,7 +2380,6 @@
     "cancel": "Anuluj",
     "cancel2": "Anuluj",
     "cancel3": "Anuluj",
-    "changeProvider": "Zmień providera",
     "characterCount": "{count, plural, one {1 znak} few {# znaki} many {# znaków} other {# znaku}}",
     "characters": "Znaki",
     "charactersEachPieceRepeats": "Znaki, które każdy fragment powtarza z poprzedniego, żeby zdanie rozcięte na granicy dało się nadal znaleźć.",
@@ -2355,18 +2393,17 @@
     "chunkingMarkdownHint": "Dzieli na nagłówkach, więc chunk zostaje w jednej sekcji.",
     "chunkingRecursive": "Rekurencyjny",
     "chunkingRecursiveHint": "Dzieli na akapitach, potem zdaniach, potem słowach - co się zmieści.",
-    "chunkingSummary": "{size, plural, one {1 znak} few {# znaki} many {# znaków} other {# znaku}}, {overlap, number} wspólnych · {strategy}",
+    "chunkingStructured": "Według struktury dokumentu",
+    "chunkingStructuredHint": "Zachowuje w całości nagłówki, tabele, listy i kod, a długi fragment dzieli według jego wierszy, punktów lub linii.",
     "chunks": "Chunki",
     "create": "Utwórz",
     "createKnowledgeBase": "Utwórz bazę wiedzy",
     "creating": "Tworzenie...",
     "chooseKey": "Wybierz klucz",
     "describeImages": "Opisuj obrazy",
-    "describedByModelIndexed": "Opisane przez model i zaindeksowane",
     "descriptionOptional": "Opis (opcjonalny)",
     "dimensions": "{count, plural, one {1 wymiar} few {# wymiary} many {# wymiarów} other {# wymiaru}}",
     "edit": "Edytuj",
-    "embeddingDimensions": "· {count, plural, one {1 wymiar} few {# wymiary} many {# wymiarów} other {# wymiaru}}",
     "embeddingProvider": "Provider embeddingów",
     "embeddings": "Embeddingi",
     "embeddingsKeyName": "{provider} (embeddingi)",
@@ -2383,15 +2420,10 @@
     "formatTextHint": "Zachowuje przestrzenną siatkę strony, więc tabela zostaje wyrównana, ale bez struktury.",
     "frozenAtCreationCollection": "Ustalane przy tworzeniu: wektory kolekcji tworzy ten model i nie da się ich później przeindeksować innym. Klucz decyduje, czyje konto płaci za embeddingi.",
     "howDocumentsAreParsed": "Jak dokumenty są parsowane",
-    "howDocumentsAreRead": "Jak dokumenty są czytane",
     "howFinelyPageRendered": "Jak dokładnie strona jest renderowana, zanim przeczyta ją OCR. Wyżej odzyskuje blade skany kosztem czasu.",
     "howHardModelThinks": "Jak intensywnie model myśli, zanim opisze obraz. Poziom, którego provider nie ma, jest mapowany na najbliższy.",
     "howLongLiteparseMay": "Ile czasu LiteParse może poświęcić na jeden dokument, zanim go porzuci.",
     "howVariedEachDescription": "Jak zróżnicowany jest każdy opis. Pozostawiony bez zmian parametr w ogóle nie jest wysyłany, co nie jest tym samym co wysłanie zera - modele rozumujące odrzucają go od razu.",
-    "images": "Obrazy",
-    "ingestionRecordedNote": "Czym ta kolekcja była indeksowana, zapisane przy jej tworzeniu. Nie da się tego zmienić - wektory dwóch różnych modeli nie są porównywalne, więc kolekcja, która potrzebuje innego, to nowa kolekcja.",
-    "ingestionSettings": "Ustawienia ingestii",
-    "ingestionSettingsDescription": "Jak od teraz czytane są dokumenty dodawane do <mono>{name}</mono>. Nic już zaindeksowanego nie jest parsowane ponownie.",
     "integrationAddedTo": "Dodano do {name}",
     "integrationRemoved": "Integracja usunięta",
     "integrationSaved": "Integracja zapisana - użyj jej w bazie wiedzy, aby zacząć synchronizację",
@@ -2417,8 +2449,6 @@
     "name": "Nazwa",
     "nameCopy": "Nazwa kopii",
     "noParsedContentShow": "Brak sparsowanej treści do pokazania",
-    "notDescribedPictureTable": "Nieopisane - zdjęcia tabeli nie da się przeszukać",
-    "notRead": "Nieczytane",
     "notRequested": "Nie zlecono",
     "applyUploadSettings": "Zastosuj",
     "nothingHereYetAdd": "Na razie nic. Dodaj integrację, aby podłączyć źródło, zanim będziesz wiedzieć, które bazy wiedzy jej potrzebują.",
@@ -2460,8 +2490,6 @@
     "problemWholeBetween": "Liczba całkowita od {min} do {max}.",
     "productDocs": "Dokumentacja produktu",
     "prompt": "Prompt",
-    "providerMoveKeepsTheIndex": "Zmiana jest testowana na zapisanych już fragmentach: jeśli nowy dostawca zwraca te same wektory, nic z już zaindeksowanych danych się nie zmienia – kolejne żądanie po prostu trafia do nowego dostawcy.",
-    "readAsImages": "Czytaj jako obrazy",
     "readScannedPages": "Czytaj zeskanowane strony (OCR)",
     "reasoning": "Rozumowanie",
     "remove": "Usuń",
@@ -2474,10 +2502,8 @@
     "reusableIntegrations": "Integracje",
     "save": "Zapisz",
     "saving": "Zapisywanie…",
-    "scannedPages": "Zeskanowane strony",
     "selectKnowledgeBase": "Wybierz bazę wiedzy…",
     "sendPicturesInsideDocument": "Wysyłaj obrazy z dokumentu do modelu i indeksuj to, co o nich powie. Wymaga profilu modelu z działającym kluczem, co jest sprawdzane przy zapisie.",
-    "servedBy": "serwowany przez {provider}",
     "strategy": "Strategia",
     "temperature": "Temperatura",
     "tierAgentic": "Agentic",
@@ -2526,7 +2552,10 @@
     "builtInTesseract": "Wbudowany Tesseract",
     "createKbDescription": "Agenci przeszukują ją, gdy zostanie do nich dodana albo wybrana w czacie.",
     "whoCanSearchIt": "Kto może ją przeszukiwać",
-    "parsingDetails": "Dzielenie na fragmenty, OCR i obrazy",
+    "parsingDetails": "Dzielenie na fragmenty i szczegóły parsowania",
+    "readByModel": "Czytane przez model",
+    "readByModelHint": "Obrazy i zeskanowane strony trafiają do tego modelu. Każdy z nich to jedno wywołanie modelu, rozliczane na jego klucz.",
+    "modelSettings": "Ustawienia modelu",
     "moreOptions": "Więcej opcji",
     "citedFileGone": "Tego pliku nie ma już w bazie wiedzy - został usunięty albo zastąpiony po tym, jak go zacytowano.",
     "embeddingEndpoint": "Endpoint",
@@ -2601,10 +2630,79 @@
     "blockedRunTest": "Najpierw uruchom test; zapis odblokuje się, gdy test przejdzie.",
     "deploymentWideCollection": "Każda organizacja (całe wdrożenie)",
     "deploymentWideCollectionHint": "Należy do wdrożenia, nie do organizacji: każda organizacja może ją przeszukiwać. Może używać tylko połączeń całego wdrożenia i providerów bez klucza, bez kluczy z Vaulta.",
-    "editDetails": "Edytuj szczegóły",
     "editDetailsBody": "Zmień nazwę bazy wiedzy lub jej opis. Nic, co już zaindeksowano, się nie zmienia.",
     "endpointPrice": "Cena (USD za 1 mln tokenów)",
-    "endpointPriceHint": "Ile ten punkt końcowy pobiera za model, jeśli nikt nie publikuje jego ceny - model hostowany samodzielnie lub własna nazwa bramy. 0, jeśli jest bezpłatny. Bez ceny organizacja z miesięcznym budżetem w dolarach nie może tworzyć osadzeń przez model bez opublikowanej ceny."
+    "endpointPriceHint": "Ile ten punkt końcowy pobiera za model, jeśli nikt nie publikuje jego ceny - model hostowany samodzielnie lub własna nazwa bramy. 0, jeśli jest bezpłatny. Bez ceny organizacja z miesięcznym budżetem w dolarach nie może tworzyć osadzeń przez model bez opublikowanej ceny.",
+    "pymupdfOutputFormat": "Wynik",
+    "pymupdfFormatMarkdown": "Markdown",
+    "pymupdfFormatMarkdownHint": "Tabele i tekst, którego nie da się omyłkowo odczytać jako formatowania.",
+    "pymupdfFormatText": "Zwykły tekst",
+    "pymupdfFormatTextHint": "Sam tekst, taki jak w poprzednich wersjach. Do prostych dokumentów.",
+    "pymupdfRemoveHeadersFooters": "Usuwaj nagłówki i stopki",
+    "pymupdfRemoveHeadersFootersHint": "Pomija tekst powtarzany u góry lub u dołu większości stron, także z numerem strony.",
+    "minimumPictureSize": "Minimalny rozmiar obrazu",
+    "minimumPictureSizeHint": "Obrazy mniejsze niż ta część strony nie są opisywane. Duże obrazy są opisywane nawet wtedy, gdy są prawie puste, np. tła – to kosztuje wywołania modelu.",
+    "minimumPictureSizeUnit": "% strony",
+    "problemPercentBetween": "Liczba od {min} do {max}.",
+    "imageSizePreviewTitle": "Strona A4 ze znanymi obrazami w skali",
+    "imageSizeEveryKept": "każdy obraz jest opisywany",
+    "imageSizeAbout": "ok. {cm} × {cm} cm na A4 ({pt} pt)",
+    "imageSizeKept": "opisany",
+    "imageSizeSkipped": "pominięty",
+    "imageSizeItem_bullet": "Punktor ({width} × {height} pt)",
+    "imageSizeItem_icon": "Ikona ({width} × {height} pt)",
+    "imageSizeItem_warning": "Znak ostrzegawczy ({width} × {height} pt)",
+    "imageSizeItem_photo": "Zdjęcie ({width} × {height} pt)",
+    "previewTitle": "Dodaj dokumenty do {name}",
+    "previewDescription": "Pliki są zapisane, ale jeszcze niewyszukiwalne. Sparsuj je, żeby zobaczyć, jak każdy się czyta i dzieli na chunki, a potem je zaindeksuj.",
+    "previewFiles": "Pliki w tym przesłaniu",
+    "previewOriginal": "Oryginał",
+    "previewParsedTitle": "Po parsowaniu i podziale",
+    "previewUploading": "Przesyłanie…",
+    "previewUploadFailed": "Przesyłanie nie powiodło się",
+    "previewNotParsed": "Jeszcze nie sparsowano",
+    "previewNotParsedHint": "Sparsuj plik, żeby zobaczyć tekst i chunki, które trafiłyby do indeksu.",
+    "previewParsing": "Parsowanie…",
+    "previewParsingHint": "Duże PDF-y, OCR i opisy obrazów mogą zająć kilka minut.",
+    "previewParseFailed": "Parsowanie nie powiodło się",
+    "previewParse": "Parsuj",
+    "previewParseAgain": "Parsuj ponownie",
+    "previewParseAll": "Parsuj wszystkie",
+    "previewIndex": "{count, plural, =1 {Indeksuj 1 plik} few {Indeksuj # pliki} many {Indeksuj # plików} other {Indeksuj # pliku}}",
+    "previewIndexQueued": "{count, plural, =1 {Indeksowanie 1 pliku} other {Indeksowanie # plików}}",
+    "previewCloseHint": "Zamknięcie zostawia pliki zapisane. Możesz je zaindeksować później z listy dokumentów.",
+    "previewPageImage": "Strona {number} oryginału",
+    "previewPicture_described": "Opisany przez model",
+    "previewPicture_failed": "Model nie zdołał go opisać",
+    "previewPicture_too_small": "Za mały, by go opisać",
+    "previewDescribedByModel": "Opisane przez model",
+    "previewDescribedBy": "Opisane przez {model}",
+    "previewUnreadPictures": "Nieprzeczytane obrazy",
+    "previewPicturesOff": "Obrazy w tym pliku nie są czytane: opisywanie obrazów jest wyłączone w tej bazie wiedzy. Włącz je w ustawieniach, a potem sparsuj ponownie.",
+    "previewOpenSettings": "Otwórz ustawienia",
+    "previewPicturesDescribedBy": "Opisane obrazy: {described} z {total}, model {model}",
+    "previewPicturesDescribed": "Opisane obrazy: {described} z {total}",
+    "documentSideBySide": "Oryginał i parsowanie",
+    "previewPageOf": "strona {page} / {total}",
+    "previewPicturePending": "Obraz {number} · opis przy indeksowaniu",
+    "previewPicturesWaiting": "{count, plural, =1 {1 obraz czeka na indeksowanie} few {# obrazy czekają na indeksowanie} other {# obrazów czeka na indeksowanie}}",
+    "previewPicturesWaitingHint": "Model opisze je przy indeksowaniu. Parsowanie nic nie wysyła do modelu.",
+    "previewPicturesWaitingHintBy": "{model} opisze je przy indeksowaniu. Parsowanie nic nie wysyła do modelu.",
+    "previewTooSmall": "Za małe: {count}",
+    "previewPicturesSkipped_too_small": "{count, plural, =1 {1 obraz pominięty, za mały} few {# obrazy pominięte, za małe} other {# obrazów pominiętych, za małe}}",
+    "previewPicturesSkipped_failed": "{count, plural, =1 {1 obraz, którego model nie opisał} few {# obrazy, których model nie opisał} other {# obrazów, których model nie opisał}}",
+    "previewPicture_pending": "Zostanie opisany przy indeksowaniu dokumentu",
+    "previewScanPending": "Skan strony, odczytany przy indeksowaniu dokumentu",
+    "previewScansPending": "Zeskanowane strony: {count}. Model odczyta je przy indeksowaniu dokumentu.",
+    "previewScansPendingBy": "Zeskanowane strony: {count}. {model} odczyta je przy indeksowaniu dokumentu.",
+    "previewNoPictures": "Opisywanie obrazów jest włączone. Parser nie znalazł w tym pliku żadnych obrazów.",
+    "previewClose": "Zamknij",
+    "previewRemove": "Usuń {name}",
+    "chunkNumber": "Chunk {number}",
+    "editKnowledgeBase": "Edytuj bazę wiedzy",
+    "whoCanSearchItLocked": "Ustalone przy tworzeniu bazy wiedzy. Użyj Udostępnij, żeby dać dostęp osobom lub grupom.",
+    "parsingAppliesFromNow": "Dotyczy dokumentów dodanych od teraz. Nic już zaindeksowanego nie jest parsowane ponownie.",
+    "previewStoredPicture": "Obraz, który opisuje ten fragment"
   },
   "legal": {
     "functional": "Funkcjonalne",
@@ -3466,7 +3564,6 @@
       "filedUnder": "Przypisane do {unit}",
       "filedUnderNext": "Kolejne dodane pliki zostaną przypisane do <strong>{unit}</strong>.",
       "groupRelatedDocumentsInto": "Dokumenty, na podstawie których odpowiada agent. Utwórz bazę, wgraj do niej pliki, a potem dodaj ją do agenta - ze strony bazy albo w Builderze agenta.",
-      "howDocumentsAreRead": "Jak dokumenty są czytane",
       "images": "+ obrazy",
       "imagesDescribedBy": "Obrazy opisywane przez {model}",
       "integrations": "Integracje",
@@ -3537,8 +3634,7 @@
       "revertPendingChanges": "Cofnij",
       "uploadOptions": "Opcje przesyłania",
       "uploadWithDifferentSettings": "Prześlij z innymi ustawieniami…",
-      "retryDocumentHint": "Ponawia z bieżącymi ustawieniami bazy wiedzy i oczekującymi zmianami przesyłania. Mogą wystąpić koszty providera.",
-      "editDetails": "Edytuj szczegóły"
+      "retryDocumentHint": "Ponawia z bieżącymi ustawieniami bazy wiedzy i oczekującymi zmianami przesyłania. Mogą wystąpić koszty providera."
     },
     "mcp-servers": {
       "integrations": "Integracje",
@@ -4067,6 +4163,8 @@
     "settings": {
       "prefWorkflowNotification": "Powiadomienia z workflow",
       "prefWorkflowNotificationTrigger": "Workflow, który widzisz, wysyła Ci wiadomość z jednego ze swoich kroków.",
+      "prefWorkflowInputRequested": "Zatwierdzenia i pytania w przepływach",
+      "prefWorkflowInputRequestedTrigger": "Przepływ czeka na Twoją decyzję albo agent w kroku zadaje Ci pytanie.",
       "prefWorkflowLogAlert": "Alerty z dziennika workflow",
       "prefWorkflowLogAlertTrigger": "Dziennik workflow, który widzisz, przekracza próg alertu.",
       "prefArtifactOwnerChanged": "Zmiana właściciela strony",
@@ -4274,7 +4372,9 @@
       "prefChannelBindingRequested": "Prośby o powiązanie",
       "prefChannelBindingRequestedTrigger": "Ktoś prosi o powiązanie agenta z publiczną linią WhatsApp, zmianę jego środowiska albo zdjęcie wstrzymania. Trafia do osób zarządzających kanałami.",
       "prefChannelBindingDecided": "Decyzje o powiązaniach",
-      "prefChannelBindingDecidedTrigger": "Administrator zatwierdził lub odrzucił Twoją prośbę dotyczącą linii publicznej."
+      "prefChannelBindingDecidedTrigger": "Administrator zatwierdził lub odrzucił Twoją prośbę dotyczącą linii publicznej.",
+      "prefContentReported": "Zgłoszone wiadomości",
+      "prefContentReportedTrigger": "Członek zgłasza wiadomość jako niestosowną. Wysyłane do osób zarządzających członkami."
     },
     "tables": {
       "title": "Tabele",
@@ -4871,6 +4971,8 @@
       "stepFailRun": "Zakończ run błędem",
       "stepResolved": "Krok rozstrzygnięty",
       "runStepFinishedLate": "Zakończył się po zatrzymaniu runa.",
+      "runStepWaitingApproval": "Czeka na decyzję",
+      "runStepWaitingQuestion": "Czeka na odpowiedź",
       "runRetryOf": "Ponowienie <run>{id}</run>",
       "runCopyId": "Skopiuj pełne ID runu {id}",
       "runStartedBy": "Uruchomione przez {trigger}",
@@ -5045,6 +5147,8 @@
       "replySharedMailbox": "Współdzielona skrzynka Outlook (opcjonalnie)",
       "startRunListHint": "Jeden element w wierszu. Puste wiersze są pomijane.",
       "runQuestionsTitle": "Twój agent potrzebuje odpowiedzi, aby kontynuować",
+      "runApprovalsTitle": "Czeka na Twoją decyzję",
+      "runApprovalsFailed": "Nie udało się wczytać zatwierdzeń.",
       "runQuestionsFailed": "Nie udało się wczytać pytań.",
       "runQuestionsRetry": "Spróbuj ponownie",
       "startRunSchema": "Oczekiwany schemat wejścia",
@@ -7172,7 +7276,8 @@
     "done": "Gotowe",
     "error": "Niepowodzenie",
     "cancelled": "Anulowano",
-    "stored": "Zapisany · bez indeksu"
+    "stored": "Zapisany · bez indeksu",
+    "picturesNotDescribed": "Nieopisane obrazy: {failed} z {total}"
   },
   "sandboxes": {
     "activityLogUnreadable": "Nie udało się odczytać tego logu aktywności",
@@ -7828,8 +7933,8 @@
         "body": "Nazwa kolekcji, zakres i sterowanie są na górze - odśwież ją, wrzuć pliki, zmień sposób ich czytania albo usuń ją."
       },
       "kb-ingestion": {
-        "title": "Jak czytane są dokumenty",
-        "body": "Parser, dzielenie na fragmenty i model embeddingów za tą kolekcją - to, co zamienia Twoje pliki w coś przeszukiwalnego. Zmień to, a nowe wgrania pójdą za nowymi ustawieniami."
+        "title": "Edytuj bazę wiedzy",
+        "body": "Nazwa, provider embeddingów, klucz i adres oraz sposób parsowania dokumentów. Model zostaje taki jak przy tworzeniu; zmiany parsowania dotyczą nowych plików."
       },
       "kb-sync": {
         "title": "Trzymaj w synchronizacji",
@@ -8748,6 +8853,10 @@
         "title": "Identyfikacja runu",
         "body": "Skopiuj pełne ID runu, aby znaleźć go w logach lub udostępnić zespołowi."
       },
+      "workflow-run-approvals": {
+        "title": "Zdecyduj, na co czeka run",
+        "body": "Zatwierdzenia, na które czekają kroki tego runu i jego agenci, a o których możesz zdecydować. Decyzja tutaj pozwala runowi iść dalej."
+      },
       "workflow-run-questions": {
         "title": "Odpowiedz agentowi",
         "body": "Agent w tym workflow może poprosić o wyjaśnienie. Odpowiedz tutaj, aby wznowić zapisaną rozmowę i kontynuować workflow."
@@ -8879,6 +8988,10 @@
       "channels-mattermost-setup": {
         "title": "Wybierz sposób połączenia z Mattermostem",
         "body": "Podaj token istniejącego bota lub zainstaluj plugin Mattermost, aby utworzyć i podłączyć bota z własnego serwera."
+      },
+      "org-reports": {
+        "title": "Zgłoszone wiadomości",
+        "body": "Wiadomości zgłoszone przez członków w czatach. Odrzuć zgłoszenie albo usuń wiadomość u wszystkich."
       }
     },
     "chooseLanguage": "Język",
@@ -9976,8 +10089,8 @@
     },
     "runAsMe": "Uruchamiaj jako ja",
     "runAsCreator": "Działa jako osoba, która go utworzyła",
-    "runAsMeScheduleHint": "Każdy run korzysta z twojej pamięci i twoich własnych połączeń - skrzynki, kalendarza - jak twój czat. Może zapisywać dla ciebie notatki; nigdy nie przeszukuje twoich rozmów.",
-    "runAsMeEventHint": "Każdy run korzysta z twojej pamięci i twoich własnych połączeń, jak twój czat. Czyta notatki, ale niczego nie zapisuje, bo treść zdarzenia przychodzi z zewnątrz; nigdy nie przeszukuje twoich rozmów.",
+    "runAsMeScheduleHint": "Każdy run korzysta z twojej pamięci i twoich własnych połączeń - skrzynki, kalendarza - jak twój czat. Może zapisywać dla ciebie notatki; nigdy nie przeszukuje twoich rozmów. Po wyłączeniu działa jako agent: tylko z dostępem samego agenta, bez niczego Twojego.",
+    "runAsMeEventHint": "Każdy run korzysta z twojej pamięci i twoich własnych połączeń, jak twój czat. Czyta notatki, ale niczego nie zapisuje, bo treść zdarzenia przychodzi z zewnątrz; nigdy nie przeszukuje twoich rozmów. Po wyłączeniu działa jako agent: tylko z dostępem samego agenta, bez niczego Twojego.",
     "runAsCreatorOthersHint": "Każdy run korzysta z pamięci i własnych połączeń tej osoby. Włączyć może tylko ona, a zmiana wiadomości, środowiska, filtra albo kanału Teams to wyłącza.",
     "limitsCreatorOnly": "Dopóki ta rutyna działa jako osoba, która ją utworzyła, tylko ta osoba może ją wznowić, zmienić jej datę końca albo podnieść jej limity. Żeby to zrobić, najpierw odznacz „Działa jako osoba, która go utworzyła”.",
     "actsAsCreator": "Jako twórca",
@@ -10122,8 +10235,10 @@
     "environmentFollows": "podąża za publikacjami",
     "environmentBehind": "{count, plural, =1 {1 wersję za najnowszą} few {# wersje za najnowszą} other {# wersji za najnowszą}}",
     "teamsPost": "Publikuj odpowiedź także w Teams",
-    "teamsPostHint": "Odpowiedź z każdego uruchomienia trafia do tego kanału lub czatu grupowego jako nowa wiadomość.",
+    "teamsPostHint": "Odpowiedź z każdego uruchomienia publikuje bot agenta jako nową wiadomość: na kanale, w którym jest, albo w czacie grupowym, w którym jesteście oboje.",
+    "teamsPostRunsAsYou": "Bot publikuje każdą odpowiedź jako nową wiadomość. Rutyna działa jako Ty, więc odpowiedź może zawierać Twoją pamięć i to, co zwracają Twoje połączenia; wyłącz Uruchamiaj jako ja, aby publikować tylko to, do czego sięga agent.",
     "teamsPostNowhere": "Nie publikuj",
+    "teamsPostCurrent": "Rozmowa wybrana wcześniej",
     "teamsPostUnnamedChannel": "Kanał w Teams",
     "teamsPostUnnamedGroup": "Czat grupowy w Teams",
     "environmentCaptionDefault": "Odpalenia używają tego, na co w danej chwili wskazuje środowisko domyślne.",
@@ -13388,9 +13503,11 @@
     },
     "kind": {
       "approvalRequested": "Agent {agent} czeka na Twoje zatwierdzenie",
+      "approvalRequestedInWorkflow": "Agent {agent} czeka na Twoje zatwierdzenie w workflow {workflow}",
       "budgetExceeded": "Agent {agent} zatrzymał się: wyczerpał się {scope, select, agent {jego miesięczny budget} group {miesięczny budget działu} department {miesięczny budget działu {department}} organization {miesięczny budget organizacji} other {limit wydatków}} (wydano {spent} z {limit})",
       "budgetWarning": "Dział {group} wykorzystał {share}% miesięcznego budgetu {limit}.",
       "workflowApproval": "Potrzebne zatwierdzenie: {title}",
+      "workflowQuestion": "{agent} zadaje Ci pytanie w przepływie {workflow}",
       "runCompleted": "Agent {agent} zakończył run.",
       "routineFinished": "Rutyna {routine} zakończyła się.",
       "routineFinishedExcerpt": "{routine}: {excerpt}",
@@ -20299,13 +20416,8 @@
     "organizations": "Twoje organizacje",
     "agent": "Kto odpowie",
     "tryExample": "Wypróbuj zadanie",
-    "exampleHint": "To fikcyjne materiały. Możesz je zmienić, a następnie uruchomić zadanie.",
-    "demoHint": "To zapis demonstracyjny. Połączenie AI pozwoli wykonać zadanie na własnym materiale.",
     "material": "Materiał i pytanie",
-    "recordedExample": "Zapisany przykładowy wynik",
-    "demoNotRun": "Ten przykład przygotowano wcześniej. Nie wywołano AI, Twoje zmiany nie zostały przetworzone i nie zapisano udanego wykonania.",
     "run": "Uruchom zadanie",
-    "runNotice": "Uruchomienie wyśle materiał do modelu skonfigurowanego dla wybranego agenta i może wiązać się z opłatą dostawcy. Obowiązują limity agenta i organizacji.",
     "back": "Wróć do pierwszych kroków",
     "connectTitle": "Połącz AI i przygotuj pierwsze zadanie",
     "connectHint": "Wybierz wspólny model tekstowy albo dodaj dostępnego dostawcę. Abonament aplikacji konsumenckiej nie musi obejmować API. Cenę ustala dostawca.",
@@ -20498,9 +20610,7 @@
     },
     "preferences": {
       "languageTitle": "W jakim języku chcesz pracować?",
-      "languageHint": "Wybierz język swojej przestrzeni. Możesz go zmienić w każdej chwili.",
       "appearanceTitle": "Nadaj aplikacji swój styl.",
-      "appearanceHint": "Wybierz styl i tryb kolorów. Efekt zobaczysz od razu.",
       "position": "{current} z {total}",
       "continue": "Dalej",
       "finish": "Przejdź do konfiguracji"
@@ -20566,31 +20676,55 @@
       "keys": "Naciśnij 1–{last}, aby wybrać",
       "saveFailed": "Nie udało się tego zapisać ({reason}). Spróbujemy jeszcze raz?",
       "steps": {
+        "usage": "Dla kogo",
         "company": "Firma",
         "language": "Język",
-        "role": "Rola",
+        "role": "Zakres",
         "ai": "AI",
         "tools": "Narzędzia",
-        "task": "Pierwsze zadanie",
+        "task": "Czat",
         "access": "Rejestracja",
         "mfa": "Logowanie dwuetapowe",
         "landing": "Nowe osoby",
-        "team": "Zespół"
+        "team": "Zespół",
+        "name": "Imię",
+        "job": "Twoja rola",
+        "work": "Twoja praca",
+        "hours": "Godziny pracy"
       },
       "chat": {
         "agent": "AgenticOS",
-        "company": "Cześć! Skonfigurujemy to razem w kilku krótkich pytaniach. Najpierw: jak nazywa się Twoja firma?",
-        "language": "Teraz kilka rzeczy o Tobie. W jakim języku rozmawiamy?",
-        "role": "Jasne. Czym będziesz się tu głównie zajmować?",
-        "ai": "Teraz najważniejsze: jak Twoi agenci mają łączyć się z modelem?",
+        "company": "Teraz Twoja firma: jak się nazywa?",
+        "language": "Najpierw: w jakim języku rozmawiamy?",
+        "role": "Ostatnie pytanie: czym będziesz się tu głównie zajmować?",
+        "ai": "Teraz najważniejsze: jak Twoje agenty mają łączyć się z modelem?",
         "tools": "Czy Twoi agenci mają sięgać do jakichś narzędzi, np. GitHub, Linear albo Notion? To pytanie jest opcjonalne.",
-        "task": "Gotowe. Spróbujemy razem pierwszego zadania?",
+        "task": "To wszystko, dziękuję. AgenticOS czeka na Ciebie w czacie.",
         "skipped": "Na razie pominięte",
         "typing": "AgenticOS pisze",
         "access": "Dzięki. Kto może tu założyć konto?",
         "mfa": "Czy każdy ma się logować z drugim krokiem, np. aplikacją uwierzytelniającą?",
         "landing": "Gdzie mają zaczynać nowe osoby, które dołączą?",
-        "team": "Chcesz teraz zaprosić zespół?"
+        "team": "Chcesz teraz zaprosić zespół?",
+        "greeting": "Cześć! Skonfigurujemy to razem w kilku krótkich pytaniach.",
+        "greetingNamed": "Cześć, {name}! Skonfigurujemy to razem w kilku krótkich pytaniach.",
+        "name": "Jak mają się do Ciebie zwracać współpracownicy i agenty?",
+        "job": "Opowiedz mi trochę o sobie. Jaka jest Twoja rola?",
+        "work": "Nad czym teraz pracujesz? Wystarczy zdanie lub dwa.",
+        "hours": "A kiedy zwykle pracujesz?",
+        "usage": "Dla kogo to ustawiamy: dla firmy czy tylko dla Ciebie?"
+      },
+      "composer": {
+        "choose": "Wybierz odpowiedź powyżej",
+        "waiting": "AgenticOS pisze…"
+      },
+      "usage": {
+        "hint": "Tylko dla siebie pomija nazwę firmy, zasady rejestracji i zaproszenia. Firmę możesz dodać później.",
+        "label": "Dla kogo",
+        "company": "Dla firmy",
+        "companyHint": "Nazwa, zaproszenia i zasady logowania",
+        "personal": "Tylko dla mnie",
+        "personalHint": "Bez firmy i zaproszeń. Nikt inny się nie zarejestruje"
       },
       "company": {
         "hint": "To nazwa przestrzeni, do której dołączy Twój zespół. Możesz ją później zmienić.",
@@ -20652,16 +20786,15 @@
         "continue": "Dalej z {count, plural, one {# narzędziem} other {# narzędziami}}"
       },
       "task": {
-        "hint": "Wybierz przykład, a otworzę go w czacie.",
-        "label": "Przykładowe pierwsze zadania",
-        "later": "Kto może dołączyć, weryfikacja dwuetapowa, budżet i branding czekają na liście „Dokończ konfigurację” na dashboardzie. Nowe konta dołączają przez zaproszenie, dopóki tego tam nie zmienisz.",
-        "dashboard": "Przejdź do dashboardu",
-        "open": "Wypróbuj",
-        "preparing": "Przygotowuję agenta…",
-        "noModel": "Nie ma jeszcze modelu, więc agent nie odpowie. Podłącz go, a spróbujemy razem pierwszego zadania.",
-        "ownModel": "Subskrypcja {model} odpowiada w Twoich czatach, więc wybierz przykład i wypróbuj ją. Agenci zespołu potrzebują wspólnego modelu; dodasz go z listy Dokończ konfigurację na pulpicie.",
-        "connect": "Podłącz AI",
-        "failed": "Coś poszło nie tak: {reason}"
+        "hint": "Zapytaj o cokolwiek albo powiedz, co chcesz załatwić. Wie już, kim jesteś i kiedy pracujesz.",
+        "later": "Kto może dołączyć, weryfikacja dwuetapowa, budżet i branding czekają na liście „Dokończ konfigurację” na dashboardzie.",
+        "laterTeam": "Weryfikacja dwuetapowa i budżet czekają na liście „Dokończ konfigurację” na dashboardzie.",
+        "invitationOnly": "Nowe konta dołączają przez zaproszenie, dopóki tego tam nie zmienisz.",
+        "preparing": "Przygotowuję AgenticOS…",
+        "noModel": "Brakuje jednego: nie ma jeszcze podłączonego modelu AI, więc AgenticOS nie może odpowiadać. Czat pokaże, jak go podłączyć: własną subskrypcją, kluczem dostawcy albo lokalnym modelem.",
+        "ownModel": "Twoja subskrypcja {model} odpowiada w Twoich czatach. Agenty współpracowników potrzebują wspólnego modelu; dodasz go w sekcji Dokończ konfigurację na pulpicie.",
+        "failed": "Coś poszło nie tak: {reason}",
+        "openChat": "Przejdź do czatu"
       },
       "chapters": {
         "deployment": "Wdrożenie",
@@ -20718,30 +20851,8 @@
         "noAi": "Został jeszcze jeden krok: nie podłączono żadnego modelu, więc agenci nie odpowiedzą. Zmień AI poniżej, aby użyć własnej subskrypcji, klucza dostawcy albo modelu lokalnego.",
         "waitForAi": "Tak to ustawiliśmy. Żaden agent nie może Ci jeszcze odpowiedzieć: administrator musi najpierw podłączyć model AI. W międzyczasie możesz się rozejrzeć.",
         "back": "Wróć do podsumowania"
-      }
-    },
-    "member": {
-      "title": "Pierwsze kroki w {workspace}",
-      "steps": {
-        "name": "Imię",
-        "language": "Język",
-        "role": "Rola",
-        "ai": "AI",
-        "task": "Pierwsze zadanie"
-      },
-      "greeting": "Cześć! Witaj w {workspace}. Kilka krótkich pytań i możesz zaczynać.",
-      "greetingNamed": "Cześć, {name}! Witaj w {workspace}. Kilka krótkich pytań i możesz zaczynać.",
-      "chat": {
-        "name": "Najpierw: jak mają się do Ciebie zwracać współpracownicy?",
-        "language": "W jakim języku rozmawiamy?",
-        "role": "Jasne. Czym będziesz się tu głównie zajmować?",
-        "ai": "Zanim zaczniesz: żaden agent nie może Ci tu jeszcze odpowiedzieć. Model AI podłącza administrator, który decyduje też, z których agentów możesz korzystać.",
-        "aiConnect": "Zanim zaczniesz: żaden agent nie może tu jeszcze odpowiedzieć, bo nie podłączono modelu AI.",
-        "task": "Gotowe. Spróbujesz pierwszego zadania?",
-        "taskWaiting": "To wszystko, czego potrzebowałem. Gdy agent będzie mógł Ci odpowiedzieć, znajdziesz go w czacie."
       },
       "name": {
-        "hint": "Widzą je współpracownicy i agenci. Możesz je później zmienić w profilu.",
         "label": "Twoje imię i nazwisko",
         "placeholder": "Anna Kowalska",
         "send": "Wyślij",
@@ -20754,7 +20865,74 @@
           "email": "To wygląda na adres e-mail. Potrzebuję Twojego imienia, np. Anna Kowalska. Jak mamy się do Ciebie zwracać?",
           "url": "To wygląda na adres strony. Potrzebuję Twojego imienia. Jak mamy się do Ciebie zwracać?",
           "server": "Nie udało mi się zapisać tego imienia. Serwer odpowiedział: „{reason}”. Spróbujesz jeszcze raz?"
+        },
+        "hint": "Widzą je współpracownicy i agenty. Możesz je później zmienić w profilu."
+      },
+      "skipQuestion": "Pomiń to pytanie",
+      "job": {
+        "hint": "Każdy agent czyta to na początku rozmowy, więc nie musisz tego więcej tłumaczyć.",
+        "label": "Twoja rola",
+        "placeholder": "Szefowa sprzedaży w Northwind",
+        "send": "Wyślij",
+        "enter": "Naciśnij Enter, aby wysłać",
+        "count": "{count} / {max}",
+        "problems": {
+          "empty": "Nie złapałem tego. Jaka jest Twoja rola? Możesz też pominąć to pytanie.",
+          "long": "To {count} znaków, a to pole mieści najwyżej {max}. Jak brzmi krótsza wersja?",
+          "server": "Nie udało mi się tego zapisać. Serwer odpowiedział: „{reason}”. Spróbujesz jeszcze raz?"
         }
+      },
+      "work": {
+        "hint": "Projekty, klienci, tematy: wszystko, co inaczej tłumaczyłbyś na początku każdego czatu.",
+        "label": "Nad czym pracujesz",
+        "placeholder": "Duże kontrakty w krajach nordyckich; cotygodniowy przegląd lejka z CFO.",
+        "send": "Wyślij",
+        "enter": "Enter wysyła, Shift+Enter zaczyna nową linię",
+        "count": "{count} / {max}",
+        "problems": {
+          "empty": "Nie złapałem tego. Nad czym pracujesz? Możesz też pominąć to pytanie.",
+          "long": "To {count} znaków, a to pole mieści najwyżej {max}. Możesz to trochę skrócić?",
+          "server": "Nie udało mi się tego zapisać. Serwer odpowiedział: „{reason}”. Spróbujesz jeszcze raz?"
+        }
+      },
+      "hours": {
+        "hint": "Agenty planują z myślą o Twoich godzinach i strefie czasowej; nic nie jest wstrzymywane ani przesuwane.",
+        "label": "Godziny pracy",
+        "zone": "Twoja strefa czasowa",
+        "usualHint": "Zwykły tydzień pracy",
+        "own": "Ustawię własne dni i godziny",
+        "ownHint": "Wybierz dni, a potem kiedy zaczynasz i kończysz",
+        "varies": "To się zmienia",
+        "variesHint": "Agenty nie będą zakładać grafiku",
+        "back": "Wstecz",
+        "save": "Zapisz godziny"
+      }
+    },
+    "member": {
+      "title": "Pierwsze kroki w {workspace}",
+      "steps": {
+        "name": "Imię",
+        "language": "Język",
+        "role": "Zakres",
+        "ai": "AI",
+        "task": "Czat",
+        "job": "Twoja rola",
+        "work": "Twoja praca",
+        "hours": "Godziny pracy"
+      },
+      "greeting": "Cześć! Witaj w {workspace}. Kilka krótkich pytań i możesz zaczynać.",
+      "greetingNamed": "Cześć, {name}! Witaj w {workspace}. Kilka krótkich pytań i możesz zaczynać.",
+      "chat": {
+        "name": "Jak mają się do Ciebie zwracać współpracownicy?",
+        "language": "W jakim języku rozmawiamy?",
+        "role": "Jasne. Czym będziesz się tu głównie zajmować?",
+        "ai": "Zanim zaczniesz: żaden agent nie może Ci tu jeszcze odpowiedzieć. Model AI podłącza administrator, który decyduje też, z których agentów możesz korzystać.",
+        "aiConnect": "Zanim zaczniesz: żaden agent nie może tu jeszcze odpowiedzieć, bo nie podłączono modelu AI.",
+        "task": "To wszystko, dziękuję. Twoje agenty czekają w czacie.",
+        "taskWaiting": "To wszystko, czego potrzebowałem. Gdy agent będzie mógł Ci odpowiedzieć, znajdziesz go w czacie."
+      },
+      "name": {
+        "hint": "Widzą je współpracownicy i agenci. Możesz je później zmienić w profilu."
       },
       "role": {
         "hint": "To ustawia menu boczne. Możesz je zmienić w każdej chwili z poziomu menu bocznego."
@@ -20768,12 +20946,10 @@
         "continue": "Dalej"
       },
       "task": {
-        "hint": "Wybierz przykład, a otworzę go w czacie.",
-        "hintWaiting": "Do tego czasu na dashboardzie zobaczysz, co Ci udostępniono.",
+        "hint": "Zapytaj o cokolwiek albo powiedz, co chcesz załatwić. Wie już, kim jesteś i kiedy pracujesz.",
+        "hintWaiting": "Czat powie, czego jeszcze brakuje, a w międzyczasie możesz się rozejrzeć.",
         "hintConnect": "Model podłączysz w czacie; agenci odpowiedzą, gdy będzie dostępny.",
         "chat": "Przejdź do czatu",
-        "connect": "Podłącz AI w czacie",
-        "dashboard": "Przejdź do dashboardu",
         "failed": "Coś poszło nie tak: {reason}"
       }
     }
@@ -21182,6 +21358,10 @@
       "convert_json_to_csv": {
         "name": "JSON na CSV",
         "description": "Przekonwertuj listę płaskich obiektów JSON na plik CSV."
+      },
+      "convert_markdown_to_email": {
+        "name": "Markdown na e-mail",
+        "description": "Zamień Markdown na treść e-maila, z obrazami z tabel i dokumentów dołączonymi w treści."
       },
       "convert_pdf_to_png": {
         "name": "Strony PDF na obrazy",
@@ -22396,6 +22576,13 @@
           },
           "file__byte_size": {
             "title": "Rozmiar w bajtach"
+          }
+        }
+      },
+      "convert_markdown_to_email": {
+        "input": {
+          "markdown": {
+            "title": "Markdown"
           }
         }
       },
@@ -30398,5 +30585,51 @@
       "watchFailing": "Obserwacja {name} nie powiodła się przy ostatnim sprawdzeniu",
       "runsFailed": "{count, plural, one {# uruchomienie rutyny zakończyło się} few {# uruchomienia rutyn zakończyły się} many {# uruchomień rutyn zakończyło się} other {# uruchomienia rutyn zakończyło się}} problemem w tym tygodniu"
     }
+  },
+  "moderation": {
+    "reportsTitle": "Zgłoszone wiadomości",
+    "reportsDescription": "Wiadomości zgłoszone przez członków jako niestosowne. Usuń wiadomość, żeby zniknęła u wszystkich, albo odrzuć zgłoszenie.",
+    "statusLabel": "Status",
+    "status": {
+      "open": "Otwarte",
+      "dismissed": "Odrzucone",
+      "content_removed": "Usunięte"
+    },
+    "failedLoad": "Nie udało się wczytać listy.",
+    "empty": {
+      "open": "Brak otwartych zgłoszeń.",
+      "dismissed": "Brak odrzuconych zgłoszeń.",
+      "content_removed": "Brak usuniętych wiadomości."
+    },
+    "anAgent": "Agent",
+    "formerMember": "Były członek",
+    "authorBlocked": "Autor zablokowany",
+    "reportedBy": "Zgłoszenie od {name} · {ago}",
+    "dismiss": "Odrzuć",
+    "removeMessage": "Usuń wiadomość",
+    "removeTitle": "Usunąć tę wiadomość?",
+    "removeDescription": "Zniknie z czatu u wszystkich, a wszystkie otwarte zgłoszenia jej dotyczące zostaną zamknięte. Tego nie można cofnąć.",
+    "dismissed": "Zgłoszenie odrzucone.",
+    "removed": "Wiadomość usunięta.",
+    "decideFailed": "Nie udało się zapisać decyzji.",
+    "blockedTitle": "Zablokowane osoby",
+    "blockedDescription": "Nie widzisz wiadomości od osób zablokowanych przez ciebie w tej organizacji. Nie są o tym informowane.",
+    "noBlocked": "Nikogo nie blokujesz.",
+    "blockedOn": "{email} · zablokowano {ago}",
+    "unblock": "Odblokuj",
+    "unblocked": "Odblokowano: {name}.",
+    "unblockFailed": "Nie udało się odblokować tej osoby.",
+    "reasons": {
+      "offensive": "Obraźliwe",
+      "harassment": "Nękanie",
+      "harmful": "Szkodliwe lub niebezpieczne",
+      "spam": "Spam",
+      "other": "Coś innego"
+    },
+    "reportCount": "{count, plural, one {# zgłoszenie} few {# zgłoszenia} many {# zgłoszeń} other {# zgłoszenia}}",
+    "emptyHint": "Gdy ktoś zgłosi wiadomość, pojawi się tutaj.",
+    "retry": "Spróbuj ponownie",
+    "noteQuoted": "„{note}”",
+    "loadMore": "Wczytaj więcej"
   }
 }

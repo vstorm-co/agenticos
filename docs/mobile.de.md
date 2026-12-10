@@ -1,5 +1,5 @@
 ---
-source_sha: "665543487a42"
+source_sha: "13443307b29e"
 ---
 
 # Die Telefon-App { #the-phone-app }
@@ -22,14 +22,12 @@ Swift für iOS, Kotlin für Android - unter `mobile/src-tauri/`.
 
 ## Verfügbarkeit und eigene Installation { #availability-and-self-installation }
 
-!!! info "Mobile Builds dienen der Entwicklung, nicht der öffentlichen Verteilung"
+!!! info "iPhone im App Store, Android für die Entwicklung"
 
-    Wir bauen die mobile App in CI, veröffentlichen sie derzeit aber weder über
-    TestFlight noch im App Store oder bei Google Play und bieten keinen unterstützten
-    mobilen Release zum Download an. Wer die native App jetzt nutzen möchte, muss
-    sie selbst bauen und installieren und mit einem eigenen oder vom Unternehmen
-    betriebenen AgenticOS-Deployment verbinden. Ein gehosteter AgenticOS-Server
-    oder Apple-Konten zum Signieren werden nicht mitgeliefert.
+    Die iPhone-App ist im [App Store](https://apps.apple.com/app/agenticos-by-vstorm/id6841941462). Sie verbindet sich mit einem
+    eigenen oder vom Unternehmen betriebenen AgenticOS-Deployment; ein gehosteter
+    AgenticOS-Server wird nicht mitgeliefert. Android gibt es weder bei Google Play
+    noch als unterstützten Release-Download: selbst bauen und installieren, wie unten beschrieben.
 
 Der Workflow **Apps** baut eine Android-Debug-APK und eine unsignierte iOS-Simulator-App.
 Das sind Entwicklungsprüfungen, keine Store-Releases. Ein iOS-Simulator-Build lässt
@@ -66,7 +64,9 @@ nicht verbinden.
 Im Release-Workflow lässt sich die Verteilung für jede Plattform einzeln aktivieren.
 Für Android gilt `AGENTICOS_MOBILE_RELEASES_ENABLED=true`. iOS verwendet
 `AGENTICOS_TESTFLIGHT_ENABLED=true` und die Signaturkonfiguration unter
-[App-Releases](desktop.md#installers-and-updates). Die regulären CI-Builds bleiben aktiv.
+[App-Releases](desktop.md#installers-and-updates). Mit
+`AGENTICOS_APP_STORE_SUBMISSION_ENABLED=true` geht ein Release, das die App geändert
+hat, auch zur App-Store-Prüfung. Die regulären CI-Builds bleiben aktiv.
 
 ## Anmelden { #signing-in }
 
@@ -227,6 +227,15 @@ Solange die App gesperrt ist, wird nichts angehängt.
   nach der Hälfte los oder wische schnell, und es führt die Bewegung zu Ende.
   Der Workflow-Canvas und alles, was seitlich gescrollt ist, behalten ihr
   eigenes Ziehen.
+- **Zustimmung vor der ersten Nachricht.** Die Telefon-App fragt einmal pro
+  Konto, bevor etwas an ein Modell geht. Die Frage nennt die KI-Provider und
+  Modelle, die in Ihrer Organisation eingerichtet sind. Das Eingabefeld öffnet
+  sich nach der Zustimmung, und die Zustimmung wird am Konto gespeichert, sodass
+  eine Neuinstallation oder ein zweites Telefon nicht erneut fragt. Siehe
+  [Datenschutz](data-protection.md#what-leaves-the-deployment).
+- **Melden und blockieren.** Die Flagge unter einer Nachricht
+  [meldet sie](governance.md#reported-messages) und kann ein Teammitglied
+  blockieren.
 - **Runde Schaltflächen und Sheets.** Die Schaltflächen der oberen Leiste sind
   rund und schweben über der Seite; ihre Kante erscheint erst, wenn die Seite
   darunter läuft. Ein Sheet hat die Schließen-Schaltfläche links und den Titel in

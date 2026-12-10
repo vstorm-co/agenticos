@@ -26,8 +26,16 @@ export type LlamaParseTier = "fast" | "cost_effective" | "agentic" | "agentic_pl
  */
 export type LiteParseOutputFormat = "markdown" | "text";
 
+/**
+ * What PyMuPDF renders a page as. Ignored by the other parsers.
+ *
+ * `markdown` keeps tables and escapes text that could be misread as formatting;
+ * `text` is the plain text earlier versions produced.
+ */
+export type PyMuPDFOutputFormat = "markdown" | "text";
+
 /** How a parsed document is cut into the pieces that get embedded. */
-export type ChunkingStrategy = "recursive" | "markdown" | "fixed";
+export type ChunkingStrategy = "recursive" | "markdown" | "structured" | "fixed";
 
 /** Pydantic AI's reasoning ladder. A level a provider lacks maps to its closest. */
 export type ThinkingEffort = "minimal" | "low" | "medium" | "high" | "xhigh";
@@ -45,6 +53,11 @@ export interface ImageDescriptionConfig {
   prompt: string;
   temperature: number | null;
   thinking: ThinkingEffort | null;
+  /**
+   * Pictures covering less than this share of the page (0-100) are not described.
+   * LlamaParse reports no pictures to describe, so it has no use for it.
+   */
+  min_image_area_percent: number;
 }
 
 /**
@@ -90,6 +103,9 @@ export interface IngestionConfig {
   /** Tesseract code - three letters, `+`-joined for several ("eng+pol"). */
   ocr_language: string;
   liteparse_output_format: LiteParseOutputFormat;
+  pymupdf_output_format: PyMuPDFOutputFormat;
+  /** Whether PyMuPDF drops running headers and footers, page numbers ignored when matching. */
+  pymupdf_remove_headers_footers: boolean;
   liteparse_dpi: number;
   /** Pages LiteParse or Docling reads before it stops - what actually bounds the cost. */
   max_pages: number;
@@ -243,6 +259,16 @@ export interface EmbeddingProviderInput {
   unverified?: boolean;
 }
 
+/**
+ * A change to a knowledge base, as `PATCH /kb/{id}` takes it: any of its parts,
+ * saved together. An embedding change needs `probe_token` or `unverified`.
+ */
+export interface KnowledgeBaseUpdateInput extends EmbeddingProviderInput {
+  name?: string;
+  description?: string;
+  ingestion_config?: IngestionConfig;
+}
+
 /** One provider a collection can embed through, from `GET /rag/embedding-models`. */
 export interface EmbeddingProvider {
   provider: string;
@@ -297,11 +323,18 @@ export interface KBDocument {
    */
   status: string;
   error_message: string | null;
+  /** Pictures the model could not describe, once ingestion finished; `null` when none failed. */
+  ingestion_warnings?: { image_description: { failed: number; total: number } } | null;
   vector_document_id: string | null;
   chunk_count: number;
   has_file: boolean;
   /** A stored parsed snapshot or completed indexed content is available. */
   has_parsed_content: boolean;
+  /**
+   * A stored original's preview parse: `parsing`, `parsed` or `failed`; `null`
+   * when nobody has asked for one. Indexing is a separate step (`status`).
+   */
+  parse_state?: "parsing" | "parsed" | "failed" | null;
   created_at: string;
   completed_at: string | null;
   /**
@@ -364,6 +397,24 @@ export interface KBParsedPage {
   has_text: boolean;
 }
 
+/**
+ * A picture a preview parse found, and what became of it.
+ *
+ * `bbox` is where it is drawn, in points from the top left of a page of
+ * `page_size`; both are null when the parser does not report placements.
+ */
+export interface KBParsedPicture {
+  page_num: number;
+  /** `pending`: a preview sends nothing to a model; it is read when indexed. */
+  fate: "described" | "failed" | "too_small" | "pending";
+  bbox: [number, number, number, number] | null;
+  page_size: [number, number] | null;
+  /** The whole page, a scan with no text layer, rather than a picture on it. */
+  scan?: boolean;
+  /** What the model said, for a described picture only. */
+  description: string;
+}
+
 /** How a document parsed: the stored chunks, reconstructed in page order. */
 export interface KBParsedContent {
   id: string;
@@ -372,4 +423,17 @@ export interface KBParsedContent {
   chunk_count: number;
   has_text: boolean;
   pages: KBParsedPage[];
+  /** Whether the settings it was parsed with send pictures to a model. */
+  describes_pictures?: boolean;
+  /** The `provider:model` that read its pictures or scans, if one did. */
+  image_model?: string | null;
+  /** The pictures a preview parse found; empty for an indexed document. */
+  pictures?: KBParsedPicture[];
+}
+
+/** One page of a PDF original, in points. */
+export interface KBDocumentPage {
+  page_num: number;
+  width: number;
+  height: number;
 }

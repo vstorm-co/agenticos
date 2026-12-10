@@ -594,7 +594,7 @@ entries:
         shows: The route requires channels:manage.
       - ref: backend/app/core/permissions.py:336
         shows: The builder block holds no channels:manage (a global permission only owner and admin hold).
-      - ref: backend/app/api/deps.py:1618
+      - ref: backend/app/api/deps.py:1628
         shows: require refuses a missing permission with AuthorizationError.
   - id: M-CHN-025
     principal: P-ADMIN
@@ -1182,11 +1182,11 @@ entries:
     status: verified
     verified_by: agent:channels_widgets-matrix-verifier
     evidence:
-      - ref: backend/app/services/channels/prompts.py:760
+      - ref: backend/app/services/channels/prompts.py:869
         shows: "Without approvals:decide the press goes on to the run's-person rule."
       - ref: backend/app/services/approvals.py:109
         shows: "The presser is not the run's person."
-      - ref: backend/app/services/channels/prompts.py:747
+      - ref: backend/app/services/channels/prompts.py:856
         shows: "The press is answered with NOT_YOURS before ApprovalService.decide is called."
   - id: M-CHN-050
     principal: P-CHANNEL-IDENTITY
@@ -1203,11 +1203,11 @@ entries:
     status: verified
     verified_by: agent:channels_widgets-matrix-verifier
     evidence:
-      - ref: backend/app/services/channels/prompts.py:760
+      - ref: backend/app/services/channels/prompts.py:869
         shows: "A Member holds no approvals:decide."
       - ref: backend/app/services/approvals.py:123
         shows: "runs_as_its_person is false for a call that is not a platform call that always asks."
-      - ref: backend/app/services/channels/prompts.py:747
+      - ref: backend/app/services/channels/prompts.py:856
         shows: "The run's own person is refused for an ordinary call."
   - id: M-CHN-051
     principal: P-CHANNEL-IDENTITY
@@ -1225,7 +1225,7 @@ entries:
     status: verified
     verified_by: agent:channels_widgets-matrix-verifier
     evidence:
-      - ref: backend/app/services/channels/prompts.py:760
+      - ref: backend/app/services/channels/prompts.py:869
         shows: "A Member holds no approvals:decide, so the run's-person rule decides."
       - ref: backend/app/services/approvals.py:155
         shows: "may_decide admits the run's own person on a platform call that always asks."
@@ -1247,9 +1247,9 @@ entries:
     status: verified
     verified_by: agent:channels_widgets-matrix-verifier
     evidence:
-      - ref: backend/app/services/channels/prompts.py:760
+      - ref: backend/app/services/channels/prompts.py:869
         shows: "An Owner holds approvals:decide, which passes at once."
-      - ref: backend/app/services/channels/prompts.py:746
+      - ref: backend/app/services/channels/prompts.py:855
         shows: "_may_decide is true, so the decision is written and the run resumed."
   - id: M-CHN-053
     principal: P-OPERATOR
@@ -1760,9 +1760,9 @@ entries:
     verified_by: agent:channels_widgets-matrix-verifier
     disagreements: []
     evidence:
-      - ref: backend/app/services/agent_runner.py:5025
+      - ref: backend/app/services/agent_runner.py:5067
         shows: "A run with no member behind it with neither cap is refused."
-      - ref: backend/app/services/agent_runner.py:5029
+      - ref: backend/app/services/agent_runner.py:5071
         shows: "The refusal is NoSpendingLimitError."
   - id: M-CHN-077
     principal: P-STRANGER-ON-PUBLIC-LINE
@@ -1781,7 +1781,7 @@ entries:
     verified_by: agent:channels_widgets-matrix-verifier
     disagreements: []
     evidence:
-      - ref: backend/app/services/agent_runner.py:5026
+      - ref: backend/app/services/agent_runner.py:5068
         shows: "The organization cap alone lifts the refusal."
   - id: M-CHN-078
     principal: P-CHANNEL-UNLINKED

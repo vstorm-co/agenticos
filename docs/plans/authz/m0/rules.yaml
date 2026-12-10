@@ -918,7 +918,7 @@ entries:
     name: _guard_shared_mailbox
     location:
       file: backend/app/services/agent_trigger.py
-      line: 458
+      line: 462
       symbol: _guard_shared_mailbox
       anchor: "if not ctx.has(Perm.MCP_MANAGE):"
     area: routines
@@ -947,13 +947,13 @@ entries:
         shows: "An app admin holds every permission at ALL."
       - ref: "backend/app/core/permissions.py:795"
         shows: "A key context drops every permission the key was not issued for."
-      - ref: "backend/app/services/agent_trigger.py:447"
+      - ref: "backend/app/services/agent_trigger.py:451"
         shows: "A changed SharePoint site without mcp:manage raises AuthorizationError."
-      - ref: "backend/app/services/agent_trigger.py:458"
+      - ref: "backend/app/services/agent_trigger.py:462"
         shows: "A changed Outlook mailbox without mcp:manage raises AuthorizationError."
-      - ref: "backend/app/services/agent_trigger.py:1219"
+      - ref: "backend/app/services/agent_trigger.py:1225"
         shows: "AgentTriggerService.create applies the guard with no previous config."
-      - ref: "backend/app/services/agent_trigger.py:1635"
+      - ref: "backend/app/services/agent_trigger.py:1641"
         shows: "AgentTriggerService.update applies it against the stored event_config."
       - ref: "backend/app/api/routes/v1/agent_triggers.py:3"
         shows: "The per-agent trigger routes carry no require(...) gate, so this check is not a duplicate."
@@ -1001,11 +1001,11 @@ entries:
         shows: acts_in_person is false for publisher fallbacks, fired routines and keys without personal:consent.
       - ref: backend/app/services/agent_trigger.py:380
         shows: An impersonated request is refused.
-      - ref: backend/app/services/agent_trigger.py:1079
+      - ref: backend/app/services/agent_trigger.py:1085
         shows: create raises AuthorizationError when runs_as_creator is asked for by anyone not acting as themselves.
-      - ref: backend/app/services/agent_trigger.py:1804
+      - ref: backend/app/services/agent_trigger.py:1827
         shows: _guard_acting_as_creator uses it to refuse resuming or extending a routine that acts as its creator.
-      - ref: backend/app/services/agent_trigger.py:1862
+      - ref: backend/app/services/agent_trigger.py:1885
         shows: _guard_local_target refuses naming a local folder to anyone but the creator in person.
       - ref: backend/app/services/routine_access.py:382
         shows: RoutineAccessService._human applies the same acts_in_person test to a routine access review (R-023); the per-routine action_mode edit it used to guard no longer exists.
@@ -1401,7 +1401,7 @@ entries:
     name: "ChannelBotService._refuse_unless_mappings_removable"
     location:
       file: backend/app/services/channel_bot.py
-      line: 1552
+      line: 1559
       symbol: ChannelBotService._refuse_unless_mappings_removable
       anchor: "if not ctx.has(Perm.MEMBERS_MANAGE) or ("
     area: channels_voice
@@ -1432,22 +1432,22 @@ entries:
     status: verified
     verified_by: agent:channels_voice-verifier
     evidence:
-      - ref: "backend/app/services/channel_bot.py:1552"
+      - ref: "backend/app/services/channel_bot.py:1559"
         shows: "Any mapping needs members:manage; a role-carrying one also needs roles:manage."
-      - ref: "backend/app/services/channel_bot.py:1555"
+      - ref: "backend/app/services/channel_bot.py:1562"
         shows: "The mapped role must be in assignable_roles of the caller's org role, which app admin does not widen."
-      - ref: "backend/app/services/channel_bot.py:1531"
+      - ref: "backend/app/services/channel_bot.py:1538"
         shows: "delete calls the check before the bot and its mappings are deleted."
-      - ref: "backend/app/services/channel_bot.py:1452"
+      - ref: "backend/app/services/channel_bot.py:1459"
         shows: "update calls the check when a new token is set."
-      - ref: "backend/app/api/routes/v1/channels.py:261"
+      - ref: "backend/app/api/routes/v1/channels.py:266"
         shows: "DELETE /bots/{bot_id} is gated only by require(channels:manage)."
       - ref: "backend/app/services/discord_role_mapping.py:88"
         shows: "Deleting one mapping applies the same role ceiling."
     disagreements:
       - by: agent:coordinator
         field: monotonic
-        note: "true -> false. Rechecked under the maintainer's 2026-12-04 definition (a condition that refuses even an owner or an app admin, including a key, impersonation, missing subject or non-member refused whatever the role); the refusing line is backend/app/services/channel_bot.py:1555."
+        note: "true -> false. Rechecked under the maintainer's 2026-12-04 definition (a condition that refuses even an owner or an app admin, including a key, impersonation, missing subject or non-member refused whatever the role); the refusing line is backend/app/services/channel_bot.py:1562."
         resolved: true
   - id: R-033
     name: "channels.continuation._refusal"
@@ -1576,7 +1576,7 @@ entries:
     name: "ChannelPrompts._may_decide"
     location:
       file: backend/app/services/channels/prompts.py
-      line: 871
+      line: 980
       symbol: ChannelPrompts._may_decide
       anchor: "if ctx.has(Perm.APPROVALS_DECIDE):"
     area: channels_voice
@@ -1598,9 +1598,9 @@ entries:
     status: verified
     verified_by: agent:channels_voice-verifier
     evidence:
-      - ref: "backend/app/services/channels/prompts.py:871"
+      - ref: "backend/app/services/channels/prompts.py:980"
         shows: "approvals:decide passes at once."
-      - ref: "backend/app/services/channels/prompts.py:857"
+      - ref: "backend/app/services/channels/prompts.py:966"
         shows: "A false answer raises AuthorizationError before the decision is written."
       - ref: "backend/app/services/approvals.py:155"
         shows: "may_decide admits approvals:decide, or the call's own person on an always-asking platform call."
@@ -1765,7 +1765,7 @@ entries:
     name: "NotificationCenterService._collections_visible"
     location:
       file: backend/app/services/notification_center.py
-      line: 1534
+      line: 1536
       symbol: NotificationCenterService._collections_visible
       anchor: "if ctx.is_app_admin:"
     area: channels_voice
@@ -1790,17 +1790,17 @@ entries:
     status: verified
     verified_by: agent:channels_voice-verifier
     evidence:
-      - ref: "backend/app/services/notification_center.py:1534"
+      - ref: "backend/app/services/notification_center.py:1536"
         shows: "An app admin sees every ingestion notice addressed to them."
-      - ref: "backend/app/services/notification_center.py:1570"
+      - ref: "backend/app/services/notification_center.py:1572"
         shows: "For a deleted collection only an app admin or an owner/admin role name passes."
-      - ref: "backend/app/services/notification_center.py:1589"
+      - ref: "backend/app/services/notification_center.py:1591"
         shows: "A live collection uses readable_kb's cached answer."
   - id: R-043
     name: "NotificationCenterService._workflow_visible"
     location:
       file: backend/app/services/notification_center.py
-      line: 1612
+      line: 1614
       symbol: NotificationCenterService._workflow_visible
       anchor: "if ctx.is_app_admin:"
     area: channels_voice
@@ -1820,9 +1820,9 @@ entries:
     status: verified
     verified_by: agent:channels_voice-verifier
     evidence:
-      - ref: "backend/app/services/notification_center.py:1612"
+      - ref: "backend/app/services/notification_center.py:1614"
         shows: "An app admin passes without a workflow check."
-      - ref: "backend/app/services/notification_center.py:1618"
+      - ref: "backend/app/services/notification_center.py:1620"
         shows: "Otherwise the cached workflow visibility decides."
   - id: R-044
     name: "NotificationDeliveryService._current_role"
@@ -1902,7 +1902,7 @@ entries:
     name: "NotificationService.shared_change_applied (resource name)"
     location:
       file: backend/app/services/notifications.py
-      line: 2374
+      line: 2405
       symbol: NotificationService.shared_change_applied
       anchor: "or resource.owner_user_id == agent.owner_user_id"
     area: channels_voice
@@ -1924,9 +1924,9 @@ entries:
     status: verified
     verified_by: agent:channels_voice-verifier
     evidence:
-      - ref: "backend/app/services/notifications.py:2372"
+      - ref: "backend/app/services/notifications.py:2403"
         shows: "named is visibility org or the resource's owner equals the agent's owner."
-      - ref: "backend/app/services/notifications.py:2383"
+      - ref: "backend/app/services/notifications.py:2414"
         shows: "Without named the summary omits the resource name."
   - id: R-047
     name: "NotificationRouteService._human"
@@ -2432,7 +2432,7 @@ entries:
     name: get_auth_context (organization entry)
     location:
       file: backend/app/api/deps.py
-      line: 1601
+      line: 1611
       symbol: get_auth_context
       anchor: "if membership is None and not user.is_app_admin:"
     area: request
@@ -2455,13 +2455,13 @@ entries:
     status: verified
     verified_by: agent:request-verifier
     evidence:
-      - ref: "backend/app/api/deps.py:1601"
+      - ref: "backend/app/api/deps.py:1611"
         shows: "No membership and no app admin flag raises NotFoundError for the active organization."
-      - ref: "backend/app/api/deps.py:1653"
+      - ref: "backend/app/api/deps.py:1663"
         shows: "get_path_org_context applies the same check for the organization in the path."
-      - ref: "backend/app/api/deps.py:1647"
+      - ref: "backend/app/api/deps.py:1657"
         shows: "A key whose organization is not the path's is answered as not found."
-      - ref: "backend/app/api/deps.py:1610"
+      - ref: "backend/app/api/deps.py:1620"
         shows: "An app admin without a membership gets role \"\" and is_app_admin=True, which holds every permission."
   - id: R-062
     name: list_members (MFA columns)
@@ -2564,7 +2564,7 @@ entries:
           My value: true (and forbid_condition then not needed). The missing membership
           row refuses every non-member alike (backend/app/services/group.py:73); a
           non-member without the app admin flag is already refused one step earlier
-          (backend/app/api/deps.py:1653), so adding the flag never turns an allowed
+          (backend/app/api/deps.py:1663), so adding the flag never turns an allowed
           caller into a refused one. It is a precondition that ignores the flag, an
           inconsistency already recorded as F-208, not more authority giving less access.
         resolved: true
@@ -2579,7 +2579,7 @@ entries:
         shows: "Otherwise only the group's lead passes."
       - ref: "backend/app/services/group.py:479"
         shows: "Removing a lead needs members:manage, whoever leads the group."
-      - ref: "backend/app/api/deps.py:1653"
+      - ref: "backend/app/api/deps.py:1663"
         shows: "The path context admits an app admin who is not a member, so the refusal comes from the service."
   - id: R-065
     name: GroupService.delete (mapping guard)
@@ -2877,7 +2877,7 @@ entries:
     name: _require_app_admin (CurrentAppAdmin)
     location:
       file: backend/app/api/deps.py
-      line: 2238
+      line: 2248
       symbol: _require_app_admin
       anchor: "if not user.is_app_admin:"
     area: request
@@ -2899,7 +2899,7 @@ entries:
     status: verified
     verified_by: agent:request-verifier
     evidence:
-      - ref: "backend/app/api/deps.py:2238"
+      - ref: "backend/app/api/deps.py:2248"
         shows: "A user without is_app_admin is refused with AuthorizationError."
       - ref: "backend/app/api/deps.py:769"
         shows: "The comment names CurrentAppAdmin as the one global privilege for the deployment's own administration."
@@ -2907,7 +2907,7 @@ entries:
     name: require_deployment_mcp_scope
     location:
       file: backend/app/api/deps.py
-      line: 2252
+      line: 2262
       symbol: require_deployment_mcp_scope
       anchor: "if caller is not None and (caller.surface != \"mcp\" or not caller.context.is_app_admin):"
     area: request
@@ -2934,16 +2934,16 @@ entries:
     status: verified
     verified_by: agent:request-verifier
     evidence:
-      - ref: "backend/app/api/deps.py:2250"
+      - ref: "backend/app/api/deps.py:2260"
         shows: "A key whose issuer is not an app admin is refused."
-      - ref: "backend/app/api/deps.py:2252"
+      - ref: "backend/app/api/deps.py:2262"
         shows: "A key that is not an MCP grant, or whose context lacks the app admin flag, is refused."
       - ref: "backend/app/api/routes/v1/admin_stats.py:16"
         shows: "The admin stats router applies it to every route."
     disagreements:
       - by: agent:coordinator
         field: monotonic
-        note: "true -> false. Rechecked under the maintainer's 2026-12-04 definition (a condition that refuses even an owner or an app admin, including a key, impersonation, missing subject or non-member refused whatever the role); the refusing line is backend/app/api/deps.py:2252."
+        note: "true -> false. Rechecked under the maintainer's 2026-12-04 definition (a condition that refuses even an owner or an app admin, including a key, impersonation, missing subject or non-member refused whatever the role); the refusing line is backend/app/api/deps.py:2262."
         resolved: true
   - id: R-075
     name: OrganizationService.update (public_live_data under impersonation)
@@ -3276,7 +3276,7 @@ entries:
     name: _catalog_delegate_access
     location:
       file: backend/app/services/agent_runner.py
-      line: 3672
+      line: 3679
       symbol: _catalog_delegate_access.check
       anchor: 'if current.role != ctx.role or (ctx.is_app_admin and not current.is_app_admin):'
     area: agents
@@ -3303,17 +3303,17 @@ entries:
     status: verified
     verified_by: agent:repin-verifier
     evidence:
-      - ref: backend/app/services/agent_runner.py:3661
+      - ref: backend/app/services/agent_runner.py:3668
         shows: A context with no user, or one that does not run for a member (runs_for_member - a person at the keyboard or a fired routine's author, not a publisher standing in for a visitor), is refused; the gate itself is R-272 (condition at :3652, the raise at :3653).
-      - ref: backend/app/services/agent_runner.py:3666
+      - ref: backend/app/services/agent_runner.py:3673
         shows: A departed member is refused (member_context is None).
-      - ref: backend/app/services/agent_runner.py:3672
+      - ref: backend/app/services/agent_runner.py:3679
         shows: A changed role refuses in either direction; a lost app-admin flag refuses; a gained one does not.
       - ref: backend/app/services/access.py:399
         shows: member_context sets is_app_admin from the user row, not from the key.
-      - ref: backend/app/services/agent_runner.py:3681
+      - ref: backend/app/services/agent_runner.py:3688
         shows: Then agents:run on the delegate is resolved and an unpublished delegate is refused.
-      - ref: backend/app/services/agent_runner.py:3676
+      - ref: backend/app/services/agent_runner.py:3683
         shows: The rebuilt context carries the run's own app-admin flag, key and scopes, not the user row's.
     disagreements:
       - by: agent:repin-inventory
@@ -3332,7 +3332,7 @@ entries:
     name: _key_may_continue (answer a run's question)
     location:
       file: backend/app/services/agent_runner.py
-      line: 4051
+      line: 4058
       symbol: _key_may_continue
       anchor: "return ctx.api_key_id is None or (ctx.has(Perm.AGENTS_RUN) and not started_by_a_person(run))"
     area: agents
@@ -3357,19 +3357,19 @@ entries:
     status: verified
     verified_by: agent:agents-verifier
     evidence:
-      - ref: "backend/app/services/agent_runner.py:9884"
+      - ref: "backend/app/services/agent_runner.py:9928"
         shows: "Answering is refused to anyone but run.user_id."
-      - ref: "backend/app/services/agent_runner.py:9886"
+      - ref: "backend/app/services/agent_runner.py:9930"
         shows: "A key cannot answer a run a person started."
-      - ref: "backend/app/services/agent_runner.py:4051"
+      - ref: "backend/app/services/agent_runner.py:4058"
         shows: "A key needs agents:run and a key-started run."
-      - ref: "backend/app/services/agent_runner.py:9933"
+      - ref: "backend/app/services/agent_runner.py:9977"
         shows: "parked_questions returns [] for anyone who fails the same conditions."
   - id: R-085
     name: AgentRunnerService._allowed_approval_mode
     location:
       file: backend/app/services/agent_runner.py
-      line: 4713
+      line: 4754
       symbol: AgentRunnerService._allowed_approval_mode
       anchor: "if not ctx.has(Perm.APPROVALS_DECIDE):"
     area: agents
@@ -3393,22 +3393,22 @@ entries:
     status: verified
     verified_by: agent:agents-verifier
     evidence:
-      - ref: "backend/app/services/agent_runner.py:4708"
+      - ref: "backend/app/services/agent_runner.py:4749"
         shows: "A surface other than web is refused."
-      - ref: "backend/app/services/agent_runner.py:4713"
+      - ref: "backend/app/services/agent_runner.py:4754"
         shows: "Without approvals:decide the waiver is refused."
-      - ref: "backend/app/services/agent_runner.py:4719"
+      - ref: "backend/app/services/agent_runner.py:4760"
         shows: "The organization must allow waiving."
     disagreements:
       - by: agent:coordinator
         field: monotonic
-        note: "true -> false. Rechecked under the maintainer's 2026-12-04 definition (a condition that refuses even an owner or an app admin, including a key, impersonation, missing subject or non-member refused whatever the role); the refusing line is backend/app/services/agent_runner.py:4708."
+        note: "true -> false. Rechecked under the maintainer's 2026-12-04 definition (a condition that refuses even an owner or an app admin, including a key, impersonation, missing subject or non-member refused whatever the role); the refusing line is backend/app/services/agent_runner.py:4749."
         resolved: true
   - id: R-086
     name: AgentRunnerService.parked_calls (for_decision)
     location:
       file: backend/app/services/agent_runner.py
-      line: 8937
+      line: 8981
       symbol: AgentRunnerService.parked_calls
       anchor: "and not ctx.has(Perm.APPROVALS_DECIDE)"
     area: agents
@@ -3429,7 +3429,7 @@ entries:
     status: verified
     verified_by: agent:agents-verifier
     evidence:
-      - ref: "backend/app/services/agent_runner.py:8936"
+      - ref: "backend/app/services/agent_runner.py:8980"
         shows: "for_decision without approvals:decide and not answers_for refuses."
       - ref: "backend/app/services/approvals.py:140"
         shows: "answers_for needs the run's person, no publisher fallback and no impersonator."
@@ -3439,7 +3439,7 @@ entries:
     name: AgentRunnerService.cancel_parked
     location:
       file: backend/app/services/agent_runner.py
-      line: 9530
+      line: 9574
       symbol: AgentRunnerService.cancel_parked
       anchor: "decider = ctx.has(Perm.APPROVALS_DECIDE) and run.status in ("
     area: agents
@@ -3465,24 +3465,24 @@ entries:
     status: verified
     verified_by: agent:agents-verifier
     evidence:
-      - ref: "backend/app/services/agent_runner.py:9521"
+      - ref: "backend/app/services/agent_runner.py:9565"
         shows: "Any key is refused."
-      - ref: "backend/app/services/agent_runner.py:9530"
+      - ref: "backend/app/services/agent_runner.py:9574"
         shows: "A decider is approvals:decide on a run awaiting approval (or already cancelled)."
-      - ref: "backend/app/services/agent_runner.py:9534"
+      - ref: "backend/app/services/agent_runner.py:9578"
         shows: "Anyone else but run.user_id is refused."
-      - ref: "backend/app/services/agent_runner.py:9508"
+      - ref: "backend/app/services/agent_runner.py:9552"
         shows: "can_stop_parked mirrors it, returning false."
     disagreements:
       - by: agent:coordinator
         field: monotonic
-        note: "true -> false. Rechecked under the maintainer's 2026-12-04 definition (a condition that refuses even an owner or an app admin, including a key, impersonation, missing subject or non-member refused whatever the role); the refusing line is backend/app/services/agent_runner.py:9521."
+        note: "true -> false. Rechecked under the maintainer's 2026-12-04 definition (a condition that refuses even an owner or an app admin, including a key, impersonation, missing subject or non-member refused whatever the role); the refusing line is backend/app/services/agent_runner.py:9565."
         resolved: true
   - id: R-088
     name: run review reads (transcript, attachment, manifest)
     location:
       file: backend/app/services/agent_runner.py
-      line: 10762
+      line: 10806
       symbol: AgentRunnerService.get_run_transcript
       anchor: "if not ctx.has(Perm.RUNS_VIEW):"
     area: agents
@@ -3504,11 +3504,11 @@ entries:
     status: verified
     verified_by: agent:agents-verifier
     evidence:
-      - ref: "backend/app/services/agent_runner.py:10762"
+      - ref: "backend/app/services/agent_runner.py:10806"
         shows: "Transcript read needs runs:view, after the tenant-scoped existence check."
-      - ref: "backend/app/services/agent_runner.py:10824"
+      - ref: "backend/app/services/agent_runner.py:10868"
         shows: "The attachment read applies the same check."
-      - ref: "backend/app/services/agent_runner.py:10874"
+      - ref: "backend/app/services/agent_runner.py:10918"
         shows: "The manifest read applies the same check."
       - ref: "backend/app/api/routes/v1/runs.py:374"
         shows: "The route docstring says there is no require(...) gate on purpose."
@@ -3516,7 +3516,7 @@ entries:
     name: AgentRunnerService.get_run_manifest redaction
     location:
       file: backend/app/services/agent_runner.py
-      line: 10888
+      line: 10932
       symbol: AgentRunnerService.get_run_manifest
       anchor: "else ctx.user_id is not None and ctx.scope_for(Perm.AGENTS_CONFIGURATION) is Scope.ALL"
     area: agents
@@ -3539,17 +3539,17 @@ entries:
     status: verified
     verified_by: agent:agents-verifier
     evidence:
-      - ref: "backend/app/services/agent_runner.py:10886"
+      - ref: "backend/app/services/agent_runner.py:10930"
         shows: "Configuration needs may_view_configuration on the agent."
-      - ref: "backend/app/services/agent_runner.py:10888"
+      - ref: "backend/app/services/agent_runner.py:10932"
         shows: "A missing agent needs agents:configuration at Scope.ALL."
-      - ref: "backend/app/services/agent_runner.py:10944"
+      - ref: "backend/app/services/agent_runner.py:10988"
         shows: "Dataset text needs datasets:view at Scope.ALL; otherwise it is emptied."
   - id: R-090
     name: personal MCP delegation admission
     location:
       file: backend/app/services/agent_runner.py
-      line: 5254
+      line: 5296
       symbol: AgentRunnerService._assemble
       anchor: "or current_impersonator() is not None"
     area: agents
@@ -3576,22 +3576,22 @@ entries:
     status: verified
     verified_by: agent:agents-verifier
     evidence:
-      - ref: "backend/app/services/agent_runner.py:5254"
+      - ref: "backend/app/services/agent_runner.py:5296"
         shows: "An impersonated request refuses personal MCP delegation."
-      - ref: "backend/app/services/agent_runner.py:5255"
+      - ref: "backend/app/services/agent_runner.py:5297"
         shows: "A new run needs the key to allow mcp:personal_use."
-      - ref: "backend/app/services/agent_runner.py:3643"
+      - ref: "backend/app/services/agent_runner.py:3650"
         shows: "Each tool call re-reads the key's context and needs agents:run on the root agent."
     disagreements:
       - by: agent:coordinator
         field: monotonic
-        note: "true -> false. Rechecked under the maintainer's 2026-12-04 definition (a condition that refuses even an owner or an app admin, including a key, impersonation, missing subject or non-member refused whatever the role); the refusing line is backend/app/services/agent_runner.py:5254."
+        note: "true -> false. Rechecked under the maintainer's 2026-12-04 definition (a condition that refuses even an owner or an app admin, including a key, impersonation, missing subject or non-member refused whatever the role); the refusing line is backend/app/services/agent_runner.py:5296."
         resolved: true
   - id: R-091
     name: _routine_source
     location:
       file: backend/app/services/agent_runner.py
-      line: 2897
+      line: 2904
       symbol: _routine_source
       anchor: "or impersonated"
     area: agents
@@ -3620,22 +3620,22 @@ entries:
     status: verified
     verified_by: agent:agents-verifier
     evidence:
-      - ref: "backend/app/services/agent_runner.py:2897"
+      - ref: "backend/app/services/agent_runner.py:2904"
         shows: "An impersonated run gets no routine source."
-      - ref: "backend/app/services/agent_runner.py:2902"
+      - ref: "backend/app/services/agent_runner.py:2909"
         shows: "A key context gets none either."
-      - ref: "backend/app/services/agent_runner.py:5326"
+      - ref: "backend/app/services/agent_runner.py:5368"
         shows: "The caller passes the run's stored flag or a live impersonation."
     disagreements:
       - by: agent:coordinator
         field: monotonic
-        note: "true -> false. Rechecked under the maintainer's 2026-12-04 definition (a condition that refuses even an owner or an app admin, including a key, impersonation, missing subject or non-member refused whatever the role); the refusing line is backend/app/services/agent_runner.py:2897."
+        note: "true -> false. Rechecked under the maintainer's 2026-12-04 definition (a condition that refuses even an owner or an app admin, including a key, impersonation, missing subject or non-member refused whatever the role); the refusing line is backend/app/services/agent_runner.py:2904."
         resolved: true
   - id: R-092
     name: conversation environment admission
     location:
       file: backend/app/services/agent_runner.py
-      line: 6318
+      line: 6362
       symbol: AgentRunnerService._assemble
       anchor: "and current_impersonator() is None"
     area: agents
@@ -3660,16 +3660,16 @@ entries:
     status: verified
     verified_by: agent:agents-verifier
     evidence:
-      - ref: "backend/app/services/agent_runner.py:6312"
+      - ref: "backend/app/services/agent_runner.py:6356"
         shows: "The audience must be the caller themselves."
-      - ref: "backend/app/services/agent_runner.py:6318"
+      - ref: "backend/app/services/agent_runner.py:6362"
         shows: "A live impersonation excludes the environment."
-      - ref: "backend/app/services/agent_runner.py:6314"
+      - ref: "backend/app/services/agent_runner.py:6358"
         shows: "A key context excludes it."
     disagreements:
       - by: agent:coordinator
         field: monotonic
-        note: "true -> false. Rechecked under the maintainer's 2026-12-04 definition (a condition that refuses even an owner or an app admin, including a key, impersonation, missing subject or non-member refused whatever the role); the refusing line is backend/app/services/agent_runner.py:6314."
+        note: "true -> false. Rechecked under the maintainer's 2026-12-04 definition (a condition that refuses even an owner or an app admin, including a key, impersonation, missing subject or non-member refused whatever the role); the refusing line is backend/app/services/agent_runner.py:6358."
         resolved: true
   - id: R-201
     name: writable_kb
@@ -3831,7 +3831,7 @@ entries:
         shows: "The run's exact base must still be writable."
       - ref: "backend/app/services/collection_access.py:298"
         shows: "The run-history listing scope covers every organization for an app admin."
-      - ref: "backend/app/api/routes/v1/rag.py:606"
+      - ref: "backend/app/api/routes/v1/rag.py:647"
         shows: "DELETE /rag/sync/{sync_id} has no require(...); sync_log is the whole gate."
   - id: R-205
     name: readable_sync_sources
@@ -3865,7 +3865,7 @@ entries:
         shows: "connections:manage returns the whole organization list."
       - ref: "backend/app/services/collection_access.py:319"
         shows: "Otherwise only sources feeding a readable base are kept."
-      - ref: "backend/app/api/routes/v1/rag.py:625"
+      - ref: "backend/app/api/routes/v1/rag.py:666"
         shows: "GET /rag/sync/sources requires collections:view, not connections:manage, so the has() widens rather than repeats the gate."
   - id: R-206
     name: writable_sync_source
@@ -3905,7 +3905,7 @@ entries:
         shows: "A source naming a collection but recording no base also needs connections:manage."
       - ref: "backend/app/services/collection_access.py:696"
         shows: "A source feeding a base needs writable_kb on it, so a personal base of another person refuses everyone."
-      - ref: "backend/app/api/routes/v1/rag.py:703"
+      - ref: "backend/app/api/routes/v1/rag.py:744"
         shows: "PATCH /rag/sync/sources/{id} has no require(...), so the has() is not a duplicate there."
   - id: R-207
     name: collection claim unowned content
@@ -4352,7 +4352,7 @@ entries:
         shows: "Changing the URL on update needs connections:manage."
       - ref: "backend/app/services/knowledge_base.py:1171"
         shows: "The comment says the URL lends the retained key to that host."
-      - ref: "backend/app/api/routes/v1/knowledge_bases.py:89"
+      - ref: "backend/app/api/routes/v1/knowledge_bases.py:91"
         shows: "POST /kb requires collections:edit, not connections:manage."
   - id: R-211
     name: app-scoped knowledge base creation
@@ -5432,9 +5432,9 @@ entries:
         shows: "revoke_all is the only caller of deactivate_owned_by."
       - ref: "backend/app/services/credential_revocation.py:188"
         shows: "The docstring draws the ownership line on purpose: a source somebody else owns is left as it is."
-      - ref: "backend/app/api/routes/v1/users.py:148"
+      - ref: "backend/app/api/routes/v1/users.py:150"
         shows: "GET /users/me/credentials lists them for the signed-in person's own id."
-      - ref: "backend/app/api/routes/v1/users.py:224"
+      - ref: "backend/app/api/routes/v1/users.py:226"
         shows: "POST /users/me/credentials/revoke refuses an impersonated session."
     disagreements:
       - by: agent:authz-verifier
@@ -5446,7 +5446,7 @@ entries:
           a ResourceType with visibilities (backend/app/services/access.py:78) and
           the row has owner_user_id and visibility
           (backend/app/db/models/event_source.py:49, :56). The impersonation half
-          (backend/app/api/routes/v1/users.py:224) is M5 material, so composite
+          (backend/app/api/routes/v1/users.py:226) is M5 material, so composite
           could split; no evidence is cited for M5. All other fields match my own
           reading: kind composite, inputs [ownership, impersonation], monotonic
           false with that forbid_condition, on_refusal filtered_out at the
@@ -5719,7 +5719,7 @@ entries:
     evidence:
       - ref: "backend/app/services/discord_role_mapping.py:64"
         shows: "Without members:manage the call raises AuthorizationError."
-      - ref: "backend/app/api/routes/v1/channels.py:370"
+      - ref: "backend/app/api/routes/v1/channels.py:375"
         shows: "The role-mapping routes require channels:manage, a different permission."
   - id: R-318
     name: DiscordRoleMappingService._may_assign
@@ -5917,7 +5917,7 @@ entries:
         shows: "A connection-change Test re-checks connections:manage on the refreshed context."
       - ref: "backend/app/services/embedding_probe_call.py:85"
         shows: "run_probe_call refreshes the context and calls authorize before any spend."
-      - ref: "backend/app/api/routes/v1/knowledge_bases.py:114"
+      - ref: "backend/app/api/routes/v1/knowledge_bases.py:116"
         shows: "The route admitted the caller with require(collections:edit) at request time."
   - id: R-214
     name: current_probe_context
@@ -6122,7 +6122,7 @@ entries:
         shows: "The answer is runs:view at any scope."
       - ref: "backend/app/services/ml/facade.py:667"
         shows: "An attribution filter without it raises AuthorizationError."
-      - ref: "backend/app/api/routes/v1/ml.py:258"
+      - ref: "backend/app/api/routes/v1/ml.py:261"
         shows: "The call log route reads the flag to strip attribution."
   - id: R-325
     name: ModelProfileService.custom_pricing
@@ -7460,7 +7460,7 @@ entries:
     name: a member's own model choice needs connections:manage
     location:
       file: backend/app/services/agent_runner.py
-      line: 4567
+      line: 4574
       symbol: AgentRunnerService.prepare
       anchor: and not ctx.has(Perm.CONNECTIONS_MANAGE)
     area: agents
@@ -7482,7 +7482,7 @@ entries:
     status: verified
     verified_by: agent:repin-verifier
     evidence:
-      - ref: backend/app/services/agent_runner.py:4567
+      - ref: backend/app/services/agent_runner.py:4574
         shows: A web run without connections:manage drops the request's model profile.
       - ref: backend/app/services/onboarding.py:82
         shows: The onboarding state offers the member starter only to a caller without connections:manage.
@@ -7679,7 +7679,7 @@ entries:
     name: WorkflowApprovalService queue, _eligible and decide
     location:
       file: backend/app/services/workflow_execution/approvals.py
-      line: 171
+      line: 174
       symbol: WorkflowApprovalService._eligible
       anchor: 'if not ctx.has(Perm.APPROVALS_DECIDE):'
     area: workflows
@@ -7709,13 +7709,13 @@ entries:
         note: "Added R-355: default approvers are named when the step asks, so a request with no approver exists only when no owner fallback is available (_handler.py:296-310). The other sentences are unchanged."
         resolved: true
     evidence:
-      - ref: backend/app/services/workflow_execution/approvals.py:139
+      - ref: backend/app/services/workflow_execution/approvals.py:141
         shows: 'queue: without approvals:decide the caller must be a personal session, else the credential cannot read approvals.'
-      - ref: backend/app/services/workflow_execution/approvals.py:171
+      - ref: backend/app/services/workflow_execution/approvals.py:174
         shows: '_eligible: without approvals:decide only a named approver in a personal session is eligible.'
-      - ref: backend/app/services/workflow_execution/approvals.py:215
+      - ref: backend/app/services/workflow_execution/approvals.py:218
         shows: 'decide: without approvals:decide the request is hidden (not found) unless it names the caller.'
-      - ref: backend/app/services/workflow_execution/approvals.py:222
+      - ref: backend/app/services/workflow_execution/approvals.py:225
         shows: 'decide: an operator who is not a named approver is refused.'
       - ref: backend/app/workflows/nodes/human_approval/_handler.py:296
         shows: A step that names nobody is given the starter or the owner before the queue rule applies.
@@ -7985,7 +7985,7 @@ entries:
         shows: "A mismatch raises RoutineSourcesRequired."
       - ref: backend/app/services/routine_sources.py:75
         shows: "_NON_SOURCE_FIELDS lists the spec fields the fingerprint ignores, with the comment that publishing instructions or model settings alone may still follow."
-      - ref: backend/app/services/agent_runner.py:4850
+      - ref: backend/app/services/agent_runner.py:4892
         shows: "The run applies require_spec to the spec it is about to execute."
   - id: R-253
     name: RoutineSourceService.require_behavior (skills and context fingerprints)
@@ -8097,7 +8097,7 @@ entries:
     name: moving a routine to another event source drops its allow settings
     location:
       file: backend/app/services/agent_trigger.py
-      line: 1618
+      line: 1624
       symbol: AgentTriggerService.update
       anchor: 'if source.id != trigger.source_id:'
     area: routines
@@ -8118,11 +8118,11 @@ entries:
     status: verified
     verified_by: agent:routines-matrix-verifier
     evidence:
-      - ref: backend/app/services/agent_trigger.py:1618
+      - ref: backend/app/services/agent_trigger.py:1624
         shows: "A source other than the current one triggers the consent reset."
-      - ref: backend/app/services/agent_trigger.py:1620
+      - ref: backend/app/services/agent_trigger.py:1626
         shows: "The routine is paused."
-      - ref: backend/app/services/agent_trigger.py:1623
+      - ref: backend/app/services/agent_trigger.py:1629
         shows: "The saved review becomes a pending review that keeps off and ask settings only."
       - ref: backend/app/services/routine_access.py:117
         shows: "pending_review keeps the restrictions of the old review and no allow."
@@ -9079,7 +9079,7 @@ entries:
     name: 'personal_key_needs (own settings: a session passes as itself, a key needs the permission)'
     location:
       file: backend/app/api/deps.py
-      line: 1763
+      line: 1773
       symbol: personal_key_needs.dependency
       anchor: 'if caller is not None and not caller.context.key_allows(perm):'
     area: request
@@ -9100,21 +9100,21 @@ entries:
     status: verified
     verified_by: agent:platform-matrix-verifier
     evidence:
-      - ref: backend/app/api/deps.py:1761
+      - ref: backend/app/api/deps.py:1771
         shows: The dependency takes only the request and the current user, not the organization context.
-      - ref: backend/app/api/deps.py:1763
+      - ref: backend/app/api/deps.py:1773
         shows: Only a key caller is refused when it was not issued for the permission.
-      - ref: backend/app/api/routes/v1/users.py:236
+      - ref: backend/app/api/routes/v1/users.py:266
         shows: GET /me/preferences uses it with agents:run.
-      - ref: backend/app/api/routes/v1/users.py:246
+      - ref: backend/app/api/routes/v1/users.py:276
         shows: PATCH /me/preferences.
-      - ref: backend/app/api/routes/v1/users.py:265
+      - ref: backend/app/api/routes/v1/users.py:295
         shows: PUT /me/locale.
   - id: R-346
     name: key_needs (a key must be issued for the permission; a session passes with the organization context)
     location:
       file: backend/app/api/deps.py
-      line: 1741
+      line: 1751
       symbol: key_needs.dependency
       anchor: 'if not ctx.key_allows(perm):'
     area: request
@@ -9135,11 +9135,11 @@ entries:
     status: verified
     verified_by: agent:platform-matrix-verifier
     evidence:
-      - ref: backend/app/api/deps.py:1738
+      - ref: backend/app/api/deps.py:1748
         shows: The dependency takes the resolved Auth context.
-      - ref: backend/app/api/deps.py:1741
+      - ref: backend/app/api/deps.py:1751
         shows: A key not issued for the permission is refused.
-      - ref: backend/app/api/routes/v1/users.py:285
+      - ref: backend/app/api/routes/v1/users.py:315
         shows: PATCH /me/agent-context uses key_needs(agents:run).
   - id: R-347
     name: 'get_current_user (two-step policy session: the recovery path list)'
@@ -9478,7 +9478,7 @@ entries:
     name: "_catalog_delegate_access (identified member gate)"
     location:
       file: backend/app/services/agent_runner.py
-      line: 3660
+      line: 3667
       symbol: _catalog_delegate_access.check
       anchor: "if ctx.user_id is None or not ctx.runs_for_member:"
     area: agents
@@ -9502,7 +9502,7 @@ entries:
     verified_by: agent:runs-matrix-verifier
     disagreements: []
     evidence:
-      - ref: backend/app/services/agent_runner.py:3660
+      - ref: backend/app/services/agent_runner.py:3667
         shows: "A missing user or a context that does not run for a member raises AuthorizationError."
       - ref: backend/app/core/permissions.py:681
         shows: "runs_for_member admits a person and a routine's author, not a publisher stand-in."
@@ -9510,7 +9510,7 @@ entries:
     name: "AgentRunnerService._resolve_delegates (catalog discovery gate)"
     location:
       file: backend/app/services/agent_runner.py
-      line: 6900
+      line: 6944
       symbol: AgentRunnerService._resolve_delegates
       anchor: "and delegation.ctx.runs_for_member"
     area: agents
@@ -9536,13 +9536,13 @@ entries:
     verified_by: agent:runs-matrix-verifier
     disagreements: []
     evidence:
-      - ref: backend/app/services/agent_runner.py:6899
+      - ref: backend/app/services/agent_runner.py:6943
         shows: "The spec must set allow_any_agent."
-      - ref: backend/app/services/agent_runner.py:6900
+      - ref: backend/app/services/agent_runner.py:6944
         shows: "The context must run for a member."
-      - ref: backend/app/services/agent_runner.py:6901
+      - ref: backend/app/services/agent_runner.py:6945
         shows: "A routine run (routine_check set) never discovers."
-      - ref: backend/app/services/agent_runner.py:6913
+      - ref: backend/app/services/agent_runner.py:6957
         shows: "Each discovered delegate is authorized with registry.get at agents:run for this person."
   - id: R-274
     name: "AgentRegistryService.accessible_delegates"
@@ -9920,7 +9920,7 @@ entries:
     name: AgentRunnerService spending ceiling of a run with no member
     location:
       file: backend/app/services/agent_runner.py
-      line: 5029
+      line: 5071
       symbol: AgentRunnerService.prepare
       anchor: 'raise NoSpendingLimitError(details={"agent_id": str(agent.id)})'
     area: agents
@@ -9944,11 +9944,11 @@ entries:
     verified_by: agent:channels_widgets-matrix-verifier
     disagreements: []
     evidence:
-      - ref: backend/app/services/agent_runner.py:5017
+      - ref: backend/app/services/agent_runner.py:5059
         shows: runs_as_agent comes from the context or, on a resume, the parked terms.
-      - ref: backend/app/services/agent_runner.py:5025
+      - ref: backend/app/services/agent_runner.py:5067
         shows: Only a run with no member is held to the ceiling.
-      - ref: backend/app/services/agent_runner.py:5029
+      - ref: backend/app/services/agent_runner.py:5071
         shows: Neither cap set raises NoSpendingLimitError.
       - ref: backend/app/services/channels/public_line.py:62
         shows: Ceiling.exists is the same pair of caps, used when a line is turned on.
@@ -10033,7 +10033,7 @@ entries:
         shows: A run's continuation is refused for such an identity.
       - ref: backend/app/services/channels/router.py:758
         shows: Commands and turns are stopped for it.
-      - ref: backend/app/services/channels/prompts.py:161
+      - ref: backend/app/services/channels/prompts.py:165
         shows: A press from it is treated as unlinked.
   - id: R-265
     name: me_channel_link read_link_request (code withheld under impersonation)

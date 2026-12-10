@@ -38,6 +38,8 @@ vi.mock("@/hooks/use-organizations", () => ({
   useOrganizationList: () => ({ data: [{ id: "org", name: "Acme" }] }),
 }));
 vi.mock("@/hooks/use-permissions", () => ({ usePermissions: () => ({ can: () => true }) }));
+// The conversation opens on the language, whose choice reloads the page.
+vi.mock("@/hooks/use-choose-locale", () => ({ useChooseLocale: () => vi.fn() }));
 vi.mock("@/hooks/use-model-providers", () => ({
   useModelProfiles: () => ({
     profiles: Array.from({ length: env.models }, (_, index) => ({ id: `model-${index}` })),

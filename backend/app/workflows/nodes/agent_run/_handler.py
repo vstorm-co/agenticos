@@ -49,6 +49,7 @@ from pydantic_ai.messages import BinaryContent
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.agents.capabilities.guardrails import GuardrailBlocked
+from app.agents.failures import run_failure_summary
 from app.agents.spec import AgentSpec, checked_output_schema
 from app.core.exceptions import AppException, BadRequestError
 from app.core.permissions import AuthContext
@@ -72,6 +73,7 @@ from app.workflows.contracts.results import (
     Waiting,
     WorkflowError,
 )
+from app.workflows.nodes._approvals import notify_question
 from app.workflows.nodes._model_step import outcome
 
 logger = logging.getLogger(__name__)
@@ -411,21 +413,22 @@ async def handle(config: BaseModel | None, node_input: BaseModel | None) -> Node
                     check_model_request=source_guard.check_request,
                 )
                 answer = answers[0] if answers else None
+            if run.status == RunStatus.AWAITING_ANSWER.value:
+                await notify_question(db, run)
     except GuardrailBlocked as exc:
         return Failed(
             error=WorkflowError(code="AGENT_GUARDRAIL_BLOCKED", message=str(exc), bypassable=False)
         )
     except AppException as exc:
         return Failed(error=workflow_error(exc))
-    except Exception:
-        # A model provider's own text can carry a request URL with a key in it.
+    except Exception as exc:
+        # A model provider's own text can carry a request URL with a key in it,
+        # so the step says what `run_failure_summary` lets a run row say.
         logger.exception(
             "workflow_agent_run_failed", extra={"node_run_id": str(current.node_run_id)}
         )
         return Failed(
-            error=WorkflowError(
-                code="AGENT_RUN_FAILED", message="The agent run stopped with an error"
-            )
+            error=WorkflowError(code="AGENT_RUN_FAILED", message=run_failure_summary(exc))
         )
     spent = run.cost_usd - before
     if spent > 0 or run.cost_is_partial:

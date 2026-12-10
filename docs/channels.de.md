@@ -1,5 +1,5 @@
 ---
-source_sha: "52c1394aaf4f"
+source_sha: "e5d9efddd8d8"
 ---
 
 # Einen Agent dorthin bringen, wo die Menschen schon sind { #putting-an-agent-where-people-already-are }
@@ -1861,11 +1861,26 @@ Zustimmungskarte von Teams; in einem Gruppenchat oder Channel nennt die Antwort 
 stattdessen, weil Teams dort keine Datei von einem Bot annimmt. Ein Diagramm wird in
 die Nachricht gezeichnet.
 
-**Ein Trigger kann seine Antwort in Teams posten.** Jede Unterhaltung, in der der Bot
-ist, wird gemerkt, und ein Trigger kann einen der Team-Channels oder Gruppenchats der
-Organisation nennen: Die Antwort jeder Ausführung wird dann dort als neue Nachricht
-gepostet, unter dem Namen des Triggers. Ein persönlicher Chat wird nie angeboten — er
-gehört jemandem.
+**Eine Routine kann ihre Antwort in Teams posten.** Jede Unterhaltung, in der der
+Bot ist, wird gemerkt. Unter **Also post the answer to Teams** nennt eine Routine
+einen Team-Channel, in dem der eigene Bot ihres Agents ist, oder einen Gruppenchat,
+in dem dieser Bot ist und in dem Teams Sie führt. Die Antwort jeder Ausführung postet der Bot
+dann dort als neue Nachricht, unter dem Namen der Routine, ohne dass jemand ihn
+erwähnt. Ein persönlicher Chat wird nie angeboten — er gehört jemandem.
+
+Ein Gruppenchat ist privat für die Menschen darin, daher gelten diese Regeln:
+
+- Nur die Person, die die Routine erstellt hat, kann einen Gruppenchat wählen, und
+  nur einen, in dem Teams ihr verknüpftes Konto führt.
+- Ändert jemand anderes etwas anderes als das Pausieren der Routine, etwa ihre
+  Nachricht, ihren Namen oder ihren Zeitplan, endet das Posten.
+- Vor jedem Post wird Teams erneut gefragt. Hat die Person den Chat verlassen oder
+  ihr Konto getrennt, oder antwortet Teams nicht, wird nichts gepostet.
+
+Das Run-Protokoll behält jede Antwort in jedem Fall. Um Ihr Gedächtnis und Ihre
+Verbindungen aus einem gemeinsamen Chat herauszuhalten, schalten Sie **Als ich
+ausführen** (Run as me) aus: Die Routine läuft dann als der Agent, nur mit dessen
+eigenem Zugriff.
 
 ## Google Chat { #google-chat }
 
@@ -2843,6 +2858,8 @@ Englisch.
     Discord-Slash- und Nachrichtenkontextbefehle nutzen ebenfalls die dauerhafte Aufnahme. Zugangsdaten für verzögerte Antworten sind im Organisations-Vault verschlüsselt, werden mit Anhang-Handles rotiert und nur während des Routings wiederhergestellt. Angeforderte Antwortdateien werden vor dem Abschluss-Snapshot unter Quote und Aufbewahrung der generierten Organisationsdateien gespeichert; die Wiederherstellung wiederholt keine Tools. Leere Abschlussantworten verwenden einen Statushinweis statt interner Fehler. Eine Stoppanforderung wird vor ihrer Bestätigung bestätigt und bevorzugt die laufende Hauptaufgabe des Absenders gegenüber einer neueren abgeschlossenen Nebenfrage. Der Thread-Import schließt `/btw`-Fragen aus.
 
 - **Der Absender kann während eines Laufs Kontext ergänzen.** Vor der nächsten Modellanfrage übernimmt der Worker bis zu acht wartende Textergänzungen derselben Person im selben Thread. Zugriff und Eingabe-Guardrails werden erneut geprüft. Andere Personen, Dateien, andere Befehle und zu spät eingegangene Ergänzungen bleiben für eine eigene Runde in der Warteschlange. Nur an den Bot gerichtete Nachrichten werden übernommen, auch über Worker-Grenzen hinweg. `/status` und `/stop` (auch `status` und `stop`) betreffen nur den letzten eigenen Hauptlauf in diesem Thread. Stop wirkt vor der nächsten Modellanfrage; eine laufende Aktion kann noch enden. `/btw` verwendet einen unabhängigen Job und läuft immer ohne Werkzeuge, auch wenn ein anderer Worker die Hauptrunde ausführt.
+
+- **Ein Button, der einen Lauf fortsetzt, wartet, bis er an der Reihe ist.** Ein Druck auf Approve, Reject oder eine Antwort wird sofort bestätigt; der Lauf setzt dann in derselben Warteschlange wie die Nachrichten des Threads fort: nach einem dort bereits laufenden Zug und vor Nachrichten, die während der Fortsetzung gesendet werden. Diese warten, statt abgelehnt zu werden, weil der Workspace der Unterhaltung belegt ist. Eine Auswahl bei einer Mehrfachauswahlfrage setzt nichts fort und wird sofort übernommen. Ein Lauf, der während der Vorbereitung abgelehnt wird, wird sofort als fehlgeschlagen erfasst und blockiert den nächsten Zug des Threads nicht.
 
 - **Fehlende persönliche Dienste nennen konkrete Voraussetzungen.** Benötigt der Agent einen nicht verfügbaren persönlichen MCP-Dienst, liefert `check_service_access` Grund, fehlende Schritte und gegebenenfalls einen Einstellungslink. Kanalidentität verknüpfen und Dienst verbinden sind getrennte Schritte. Es startet keine externe Operation, und weder das Konto des Veröffentlichers noch das der Organisation ersetzt das persönliche Konto des Absenders. Antworten aus persönlichen Quellen bleiben für die Teilnehmer des aktuellen Threads sichtbar.
 

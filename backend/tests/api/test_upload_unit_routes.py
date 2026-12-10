@@ -221,3 +221,16 @@ async def test_an_app_collection_checks_its_docling_connection_as_the_collection
 
     assert response.status_code == 400
     assert lookup.await_args.kwargs["organization_id"] is None
+
+
+async def test_a_kb_upload_can_ask_not_to_be_indexed(
+    client: AsyncClient, documents: MagicMock
+) -> None:
+    path = next(path for path in _PATHS if "/kb/" in path)
+
+    indexed = await client.post(path, files=_upload())
+    stored = await client.post(f"{path}?index=false", files=_upload())
+
+    assert (indexed.status_code, stored.status_code) == (202, 202)
+    flags = [call.kwargs["index"] for call in documents.dispatch_upload.await_args_list]
+    assert flags == [True, False]

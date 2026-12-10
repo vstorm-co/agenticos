@@ -11,6 +11,7 @@ chat, a Slack mention or the public API - which is what makes "the Builder is
 just another client" true rather than aspirational.
 """
 
+import copy
 import json
 import logging
 from collections.abc import Callable, Mapping, Sequence
@@ -23,7 +24,7 @@ from uuid import UUID
 
 from jsonschema import validators
 from pydantic_ai import Agent as PydanticAgent
-from pydantic_ai import ModelRetry, StructuredDict, ToolOutput
+from pydantic_ai import StructuredDict, ToolOutput
 from pydantic_ai.capabilities import (
     AbstractCapability,
     HandleDeferredToolCalls,
@@ -96,6 +97,7 @@ from app.agents.code_mode import CodeCallArguments, CodeCalls, code_mode
 from app.agents.computer_on_use import REQUEST_COMPUTER_ACCESS, RequestComputerOnUse
 from app.agents.connect_on_use import CONNECT_ACCOUNT, ConnectOnUse
 from app.agents.deps import AgentDeps, ApprovalCallback
+from app.agents.failures import OUTPUT_RETRIES, OutputSchemaRetry
 from app.agents.isolation import IsolationGuard, RunIsolation, capability_tools, kept_local
 from app.agents.loop_guard import LoopGuard, carried_loop
 from app.agents.manifest import RecordedToolSearch, RecordingModel, RunRecorder
@@ -170,19 +172,6 @@ def answer_text(answer: AgentAnswer) -> str:
     if isinstance(answer, str):
         return answer
     return "```json\n" + json.dumps(answer, ensure_ascii=False, indent=2) + "\n```"
-
-
-# How often the model may be sent back to fix an answer that does not fit the
-# spec's `output_schema` before the run fails on it.
-OUTPUT_RETRIES = 2
-
-
-class OutputSchemaRetry(ModelRetry):
-    """Schema feedback whose stored diagnosis never includes the model's values."""
-
-    def __init__(self, message: str, *, schema_path: str) -> None:
-        super().__init__(message)
-        self.diagnosis = f"The answer did not match its output schema at {schema_path}"
 
 
 @dataclass
@@ -950,23 +939,34 @@ def _spend_limits(
 
 
 def _output_type(schema: dict[str, Any] | None) -> OutputSpec[AgentOutput]:
-    """Text, or an object of `schema` handed back as one tool call's arguments.
+    """Text, or an object of `schema`.
 
-    A schema a strict grammar can express keeps the provider's default, so Gemini
-    still validates every call in the request. Any other is sent non-strict:
-    Anthropic compiles a strict tool into a grammar and rejects the whole request
-    over a node it cannot express. The schema is enforced either way, because
-    `_fits_schema` sends a misshapen answer back.
+    A schema a strict grammar can express is left unmarked, so Pydantic AI picks
+    the output mode per request: a call to the forced `answer` tool, or - where
+    forcing that call would stop the model thinking, as on every Claude model
+    that thinks by default, directly, on Bedrock or through OpenRouter - the
+    provider's native JSON schema output. Pinned to a tool, such a model is
+    offered `answer` unforced, may end its turn in prose, and spends the output
+    retries on it; Bedrock refuses the request outright.
+
+    Any other schema is pinned to a non-strict tool: Anthropic compiles a strict
+    tool into a grammar and rejects the whole request over a node it cannot
+    express, and its native output, always strict, would drop such a node from
+    the schema it enforces. A thinking model may answer one of these in prose
+    and be sent back for the tool call. The schema is enforced either way,
+    because `_fits_schema` sends a misshapen answer back.
     """
     if schema is None:
         return [str, DeferredToolRequests]
-    return [
-        ToolOutput(
-            StructuredDict(schema, name="answer", description="The answer, in the shape asked for"),
-            strict=None if _grammar_expresses(schema) else False,
-        ),
-        DeferredToolRequests,
-    ]
+    # StructuredDict writes its name and description into the dict it is given. The
+    # spec's own schema is what a parked run's history provenance digests, so it
+    # must reach the resume byte for byte as it was when the run paused.
+    answer = StructuredDict(
+        copy.deepcopy(schema), name="answer", description="The answer, in the shape asked for"
+    )
+    if _grammar_expresses(schema):
+        return [answer, DeferredToolRequests]
+    return [ToolOutput(answer, strict=False), DeferredToolRequests]
 
 
 _TYPED = frozenset({"type", "$ref", "enum", "const", "anyOf", "oneOf", "allOf"})
