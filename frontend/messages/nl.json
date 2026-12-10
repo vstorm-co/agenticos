@@ -5387,7 +5387,7 @@
     },
     "reviewFilter": "Te bekijken",
     "nothingToReview": "Niets te bekijken",
-    "nothingToReviewDescription": "Opruimen stelt servers van de organisatie voor waarvan geen agent de tools al een tijd heeft aangeroepen. Er wacht nu niets."
+    "nothingToReviewDescription": "Opruimen stelt MCP-servers voor waarvan geen agent de tools al een tijd heeft aangeroepen, van de organisatie en je eigen. Er wacht nu niets."
   },
   "members": {
     "emailPlaceholder": "collega@example.com",
@@ -30792,7 +30792,12 @@
       "note": "Notitie (optioneel)",
       "notePlaceholder": "Wat de volgende persoon moet weten",
       "save": "Behouden",
-      "saved": "Behouden"
+      "saved": "Behouden",
+      "descriptionPersonal": "Je krijgt er geen suggestie meer over zolang het behouden blijft.",
+      "notePlaceholderPersonal": "Wat je erover wilt onthouden",
+      "durationsPersonal": {
+        "never": "Tot jij het stopt"
+      }
     },
     "delete": {
       "title": "{name} verwijderen?",

@@ -5589,7 +5589,7 @@
     },
     "reviewFilter": "İncelenecek",
     "nothingToReview": "İncelenecek bir şey yok",
-    "nothingToReviewDescription": "Temizlik, araçlarını bir süredir hiçbir agent'ın çağırmadığı kuruluş sunucularını önerir. Şu anda bekleyen yok."
+    "nothingToReviewDescription": "Temizlik, araçlarını bir süredir hiçbir agent'ın çağırmadığı MCP sunucularını önerir; kuruluşunkileri ve sizinkileri. Şu anda bekleyen yok."
   },
   "sandboxes": {
     "activityLogUnreadable": "Etkinlik günlüğü okunamadı",
@@ -27747,7 +27747,12 @@
       "note": "Not (isteğe bağlı)",
       "notePlaceholder": "Sonraki kişinin bilmesi gerekenler",
       "save": "Sakla",
-      "saved": "Saklandı"
+      "saved": "Saklandı",
+      "descriptionPersonal": "Saklama sürdükçe size bununla ilgili yeniden öneri gelmez.",
+      "notePlaceholderPersonal": "Bununla ilgili hatırlamak istedikleriniz",
+      "durationsPersonal": {
+        "never": "Siz durdurana kadar"
+      }
     },
     "delete": {
       "title": "{name} silinsin mi?",

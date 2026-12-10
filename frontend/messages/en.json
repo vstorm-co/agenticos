@@ -5503,7 +5503,7 @@
     },
     "reviewFilter": "To review",
     "nothingToReview": "Nothing to review",
-    "nothingToReviewDescription": "Housekeeping suggests the organization's servers whose tools no agent has called for a while. None wait for review now."
+    "nothingToReviewDescription": "Housekeeping suggests MCP servers whose tools no agent has called for a while, the organization's and your own. None wait for review now."
   },
   "members": {
     "emailPlaceholder": "colleague@example.com",
@@ -30908,7 +30908,12 @@
       "note": "Note (optional)",
       "notePlaceholder": "What the next person should know",
       "save": "Keep",
-      "saved": "Kept"
+      "saved": "Kept",
+      "descriptionPersonal": "You aren't asked about it again until the keep ends.",
+      "notePlaceholderPersonal": "What you want to remember about it",
+      "durationsPersonal": {
+        "never": "Until you stop it"
+      }
     },
     "delete": {
       "title": "Delete {name}?",

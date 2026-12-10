@@ -136,6 +136,7 @@ export function FindingActions({ finding, actions, plannedPause }: FindingAction
         <KeepDialog
           resourceType={finding.resource_type}
           resourceId={finding.resource_id}
+          personal={finding.personal}
           onClose={() => setKeeping(false)}
         />
       )}

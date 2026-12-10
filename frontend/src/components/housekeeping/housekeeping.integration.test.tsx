@@ -428,6 +428,22 @@ describe("the review menu", () => {
     await waitFor(() => expect(toast.error).toHaveBeenCalled());
   });
 
+  it("speaks to the owner when keeping their own resource", async () => {
+    await open(finding({ personal: true }));
+    await userEvent.click(screen.getByRole("menuitem", { name: "Keep it…" }));
+
+    expect(
+      await screen.findByText("You aren't asked about it again until the keep ends."),
+    ).toBeVisible();
+    expect(screen.getByRole("textbox", { name: "Note (optional)" })).toHaveAttribute(
+      "placeholder",
+      "What you want to remember about it",
+    );
+    await userEvent.click(screen.getByRole("combobox", { name: "For how long" }));
+    expect(await screen.findByRole("option", { name: "Until you stop it" })).toBeVisible();
+    expect(screen.queryByText(/Nobody in the organization/)).toBeNull();
+  });
+
   it("leaves the keep dialog open on a refusal, and closes it on cancel", async () => {
     vi.mocked(apiClient.post).mockRejectedValueOnce(new Error("nope"));
     await open();

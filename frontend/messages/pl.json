@@ -9352,7 +9352,7 @@
     },
     "reviewFilter": "Do przejrzenia",
     "nothingToReview": "Nic do przejrzenia",
-    "nothingToReviewDescription": "Porządki podpowiadają serwery organizacji, których narzędzi żaden agent dawno nie wywołał. Teraz nic nie czeka."
+    "nothingToReviewDescription": "Porządki podpowiadają serwery MCP, których narzędzi żaden agent dawno nie wywołał, organizacji i Twoje własne. Teraz nic nie czeka."
   },
   "skills": {
     "addFile": "Dodaj plik",
@@ -30675,7 +30675,12 @@
       "note": "Notatka (opcjonalnie)",
       "notePlaceholder": "Co powinna wiedzieć następna osoba",
       "save": "Zachowaj",
-      "saved": "Zachowano"
+      "saved": "Zachowano",
+      "descriptionPersonal": "Nie dostaniesz o tym sugestii, dopóki zachowanie trwa.",
+      "notePlaceholderPersonal": "Co chcesz o tym pamiętać",
+      "durationsPersonal": {
+        "never": "Dopóki tego nie wyłączysz"
+      }
     },
     "delete": {
       "title": "Usunąć {name}?",

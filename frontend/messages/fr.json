@@ -5202,7 +5202,7 @@
     },
     "reviewFilter": "À examiner",
     "nothingToReview": "Rien à examiner",
-    "nothingToReviewDescription": "Le rangement suggère les serveurs de l’organisation dont aucun agent n’a appelé les outils depuis longtemps. Rien n’attend pour l’instant."
+    "nothingToReviewDescription": "Le rangement suggère les serveurs MCP dont aucun agent n’a appelé les outils depuis longtemps, ceux de l’organisation et les vôtres. Rien n’attend pour l’instant."
   },
   "members": {
     "emailPlaceholder": "collegue@example.com",
@@ -29015,7 +29015,12 @@
       "note": "Note (facultative)",
       "notePlaceholder": "Ce que la prochaine personne doit savoir",
       "save": "Conserver",
-      "saved": "Conservé"
+      "saved": "Conservé",
+      "descriptionPersonal": "Vous ne serez plus relancé à ce sujet tant que la conservation dure.",
+      "notePlaceholderPersonal": "Ce que vous voulez en retenir",
+      "durationsPersonal": {
+        "never": "Jusqu’à ce que vous l’arrêtiez"
+      }
     },
     "delete": {
       "title": "Supprimer {name} ?",

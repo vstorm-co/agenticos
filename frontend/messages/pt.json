@@ -5387,7 +5387,7 @@
     },
     "reviewFilter": "Para revisar",
     "nothingToReview": "Nada para revisar",
-    "nothingToReviewDescription": "A arrumação sugere os servidores cujas ferramentas nenhum agente chamou há algum tempo. Nada aguarda revisão agora."
+    "nothingToReviewDescription": "A arrumação sugere servidores MCP cujas ferramentas nenhum agente chamou há algum tempo, da organização e os seus. Nada aguarda revisão agora."
   },
   "members": {
     "emailPlaceholder": "colega@example.com",
@@ -30792,7 +30792,12 @@
       "note": "Nota (opcional)",
       "notePlaceholder": "O que a próxima pessoa deve saber",
       "save": "Manter",
-      "saved": "Mantido"
+      "saved": "Mantido",
+      "descriptionPersonal": "Você não recebe outra sugestão sobre isso enquanto for mantido.",
+      "notePlaceholderPersonal": "O que você quer lembrar sobre isso",
+      "durationsPersonal": {
+        "never": "Até você interromper"
+      }
     },
     "delete": {
       "title": "Excluir {name}?",

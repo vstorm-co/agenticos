@@ -102,6 +102,7 @@ export function PlannedActionMenu({
         <KeepDialog
           resourceType={pause.resource_type}
           resourceId={pause.resource_id}
+          personal={pause.kind === "revoke"}
           onClose={() => setKeeping(false)}
         />
       )}

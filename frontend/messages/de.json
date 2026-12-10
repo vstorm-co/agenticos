@@ -5320,7 +5320,7 @@
     },
     "reviewFilter": "Zu prüfen",
     "nothingToReview": "Nichts zu prüfen",
-    "nothingToReviewDescription": "Aufräumen schlägt Server der Organisation vor, deren Tools lange kein Agent aufgerufen hat. Gerade wartet nichts."
+    "nothingToReviewDescription": "Aufräumen schlägt MCP-Server vor, deren Tools lange kein Agent aufgerufen hat, die der Organisation und deine eigenen. Gerade wartet nichts."
   },
   "members": {
     "emailPlaceholder": "kollege@example.com",
@@ -30294,7 +30294,12 @@
       "note": "Notiz (optional)",
       "notePlaceholder": "Was die nächste Person wissen sollte",
       "save": "Behalten",
-      "saved": "Behalten"
+      "saved": "Behalten",
+      "descriptionPersonal": "Du wirst nicht erneut danach gefragt, solange es behalten wird.",
+      "notePlaceholderPersonal": "Was du dir dazu merken willst",
+      "durationsPersonal": {
+        "never": "Bis du es beendest"
+      }
     },
     "delete": {
       "title": "{name} löschen?",

@@ -5464,7 +5464,7 @@
     },
     "reviewFilter": "Cần xem lại",
     "nothingToReview": "Không có gì cần xem lại",
-    "nothingToReviewDescription": "Dọn dẹp gợi ý các server của tổ chức mà lâu rồi không agent nào gọi công cụ. Hiện không có gì đang chờ."
+    "nothingToReviewDescription": "Dọn dẹp gợi ý các server MCP mà lâu rồi không agent nào gọi công cụ, của tổ chức và của riêng bạn. Hiện không có gì đang chờ."
   },
   "members": {
     "emailPlaceholder": "colleague@example.com",
@@ -30908,7 +30908,12 @@
       "note": "Ghi chú (không bắt buộc)",
       "notePlaceholder": "Điều người tiếp theo nên biết",
       "save": "Giữ lại",
-      "saved": "Đã giữ lại"
+      "saved": "Đã giữ lại",
+      "descriptionPersonal": "Trong thời gian giữ lại, bạn không nhận thêm gợi ý về mục này.",
+      "notePlaceholderPersonal": "Điều bạn muốn ghi nhớ về mục này",
+      "durationsPersonal": {
+        "never": "Cho đến khi bạn dừng"
+      }
     },
     "delete": {
       "title": "Xóa {name}?",
