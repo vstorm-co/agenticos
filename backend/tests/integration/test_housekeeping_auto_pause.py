@@ -412,6 +412,21 @@ class TestCancelled:
 
 
 class TestCalledOffAtOnce:
+    async def test_the_suggestion_carries_its_planned_pause(
+        self, db: AsyncSession, tenant: Tenant
+    ) -> None:
+        routine = await _unread(tenant)
+        await _switch(tenant)
+        await _pass(tenant)
+
+        [action] = await _actions(db, routine.id)
+        [finding] = (
+            await HousekeepingService(db).findings(tenant.owner, resource_type="routine")
+        ).items
+        assert finding.planned_action is not None
+        assert finding.planned_action.kind == "pause"
+        assert finding.planned_action.due_at == action.due_at
+
     async def test_keeping_it_takes_the_planned_pause_off_the_list(
         self, db: AsyncSession, tenant: Tenant
     ) -> None:

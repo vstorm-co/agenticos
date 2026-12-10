@@ -239,6 +239,21 @@ class HousekeepingSettingsUpdate(BaseModel):
     auto_pause: _SwitchUpdate | None = None
 
 
+PlannedActionKind = Literal["pause", "revoke"]
+
+
+class HousekeepingPlanned(BaseModel):
+    """An automatic action housekeeping announced on a resource and has not carried out yet.
+
+    A pause comes from the auto-pause policy, a revocation from the unused API key
+    policy. Keeping the resource stops either; Remind me later does not.
+    """
+
+    kind: PlannedActionKind
+    warned_at: datetime
+    due_at: datetime
+
+
 class HousekeepingFindingRead(BaseModel):
     """One suggestion as the caller may see it.
 
@@ -264,6 +279,8 @@ class HousekeepingFindingRead(BaseModel):
     evidence_as_of: datetime
     first_seen_at: datetime
     snoozed_until: datetime | None = None
+    planned_action: HousekeepingPlanned | None = None
+    """What housekeeping will do to the resource by itself, and when, unless somebody acts."""
 
 
 class HousekeepingFindingList(BaseModel):
@@ -345,18 +362,20 @@ class HousekeepingSnoozeRead(BaseModel):
     until: datetime
 
 
-PlannedActionResourceType = Literal["routine", "knowledge_base"]
+PlannedActionResourceType = Literal["routine", "knowledge_base", "api_key"]
 
 
 class HousekeepingPlannedActionRead(BaseModel):
-    """A pause the housekeeping policy announced.
+    """A pause or a revocation the housekeeping policy announced.
 
-    Pending until `done_at`, and from then in effect until somebody switches the
-    resource back on, which the next nightly pass notices. `source_ids` are the
-    scheduled sources a knowledge base's pause switched off.
+    A pause is pending until `done_at`, and from then in effect until somebody
+    switches the resource back on, which the next nightly pass notices.
+    `source_ids` are the scheduled sources a knowledge base's pause switched off.
+    A revocation is listed only while pending: once done, the key is revoked.
     """
 
     id: UUID
+    kind: PlannedActionKind = "pause"
     resource_type: str
     resource_id: UUID
     warned_at: datetime
@@ -415,6 +434,8 @@ class ResourceUsageRead(BaseModel):
     """When idleness is counted from: the last use, or when tracking started."""
     as_of: datetime | None
     keep: HousekeepingKeepRead | None
+    planned_action: HousekeepingPlanned | None = None
+    """What housekeeping will do to the resource by itself, and when, unless somebody acts."""
     muted: bool = False
     """The caller chose never to be reminded about the resource; nobody else's view changes."""
     cost_30d_usd: Decimal | None

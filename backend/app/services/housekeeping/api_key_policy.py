@@ -17,6 +17,17 @@ WARNING = timedelta(days=7)
 """How long before a revocation its owner is told, at the least."""
 
 
+def revokes_on(key: ApiKey, *, days: int) -> datetime | None:
+    """When a warned key is revoked unless it is used or kept first; None for one not warned."""
+    if key.auto_revoke_warned_at is None or key.revoked_at is not None:
+        return None
+    return _due(key.last_used_at or key.created_at, key.auto_revoke_warned_at, days=days)
+
+
+def _due(unused_since: datetime, warned_at: datetime, *, days: int) -> datetime:
+    return max(unused_since + timedelta(days=days), warned_at + WARNING)
+
+
 @dataclass(frozen=True)
 class RevocationResult:
     warned: int
@@ -106,7 +117,7 @@ class ApiKeyRevocationPolicy:
                         revoke_on=max(revoke_at, now + WARNING),
                     )
                     warned += 1
-            elif now >= max(revoke_at, warned_at + WARNING):
+            elif now >= _due(unused_since, warned_at, days=policy.days):
                 due.append(key)
         revoked = await ApiKeyService(self.db).revoke_unused(due, days=policy.days)
         for key in revoked:

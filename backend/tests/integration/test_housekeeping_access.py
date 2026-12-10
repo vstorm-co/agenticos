@@ -297,6 +297,22 @@ class TestUnusedKeys:
 
 
 class TestRevocationPolicy:
+    async def test_a_warned_key_lists_its_revocation_day_for_its_owner_alone(
+        self, db: AsyncSession, tenant: Tenant
+    ) -> None:
+        await _policy(tenant, days=90)
+        key = await _key(tenant, used_days=85)
+        colleague = await tenant.person("admin")
+        await ApiKeyRevocationPolicy(db).apply(tenant.org.id, now=NOW)
+        service = HousekeepingService(db)
+
+        [planned] = (await service.planned_actions(tenant.owner, resource_type="api_key")).items
+        assert (planned.kind, planned.resource_id) == ("revoke", key.id)
+        assert planned.warned_at == NOW
+        assert planned.due_at == NOW + timedelta(days=7)
+        assert (await service.planned_actions(colleague, resource_type="api_key")).items == []
+        assert (await service.planned_actions(tenant.owner, resource_type="routine")).items == []
+
     async def test_the_policy_is_off_by_default(self, db: AsyncSession, tenant: Tenant) -> None:
         key = await _key(tenant, used_days=400)
 

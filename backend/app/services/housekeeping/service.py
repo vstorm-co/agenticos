@@ -19,6 +19,7 @@ from app.core.permissions import AuthContext, Perm
 from app.db.locks import LockScope, hold_subject
 from app.db.models.agent import Agent
 from app.db.models.agent_trigger import AgentTrigger
+from app.db.models.api_key import ApiKey
 from app.db.models.eval_suite import EvalSuite
 from app.db.models.housekeeping import (
     READ_DAY_TYPES,
@@ -30,6 +31,7 @@ from app.db.models.mcp_connection import McpConnection
 from app.db.models.watch import Watch
 from app.db.models.workflow import Workflow
 from app.repositories import (
+    api_key_repo,
     eval_suite_repo,
     housekeeping_repo,
     organization_repo,
@@ -47,6 +49,7 @@ from app.schemas.housekeeping import (
     HousekeepingFindingRead,
     HousekeepingKeepCreate,
     HousekeepingKeepRead,
+    HousekeepingPlanned,
     HousekeepingPlannedActionList,
     HousekeepingPlannedActionRead,
     HousekeepingSettingsRead,
@@ -65,6 +68,7 @@ from app.schemas.housekeeping import (
 from app.services.access import AGENT, TABLE, WORKFLOW, accessible_ids
 from app.services.agent_archive import AgentArchiveService
 from app.services.background_jobs import enqueue
+from app.services.housekeeping.api_key_policy import revokes_on
 from app.services.housekeeping.mcp_rules import OUTAGE_WINDOW, checks_per_day
 from app.services.housekeeping.policy import (
     AutoPause,
@@ -465,10 +469,14 @@ class HousekeepingService:
         page = visible[skip : skip + limit]
         snoozed = await self._snoozes(ctx, page)
         names = await self.names(ctx, page)
+        planned = await self._planned(
+            ctx.organization_id, [(finding.resource_type, finding.resource_id) for finding in page]
+        )
         money = may_see_money(ctx)
         return HousekeepingFindingList(
             items=[
-                self._read(finding, money=money, snoozed=snoozed, names=names) for finding in page
+                self._read(finding, money=money, snoozed=snoozed, names=names, planned=planned)
+                for finding in page
             ],
             total=len(visible),
             as_of=await UsageService(self.db).as_of(),
@@ -477,15 +485,21 @@ class HousekeepingService:
     async def planned_actions(
         self, ctx: AuthContext, *, resource_type: str | None = None
     ) -> HousekeepingPlannedActionList:
-        """The pauses the policy announced or made that the caller may act on, oldest first.
+        """The pauses the policy announced or made, then the key revocations it announced,
+        that the caller may act on, each oldest first.
 
         None while housekeeping is switched off.
         """
         if not await self.enabled(ctx.organization_id):
             return HousekeepingPlannedActionList(items=[])
-        actions = await housekeeping_repo.open_planned_actions(
-            self.db, organization_id=ctx.organization_id, resource_type=resource_type
+        actions = (
+            []
+            if resource_type == "api_key"
+            else await housekeeping_repo.open_planned_actions(
+                self.db, organization_id=ctx.organization_id, resource_type=resource_type
+            )
         )
+        revocations = await self._revocations(ctx) if resource_type in (None, "api_key") else []
         allowed: set[tuple[str, UUID]] = set()
         for kind in sorted({action.resource_type for action in actions}):
             ids = [action.resource_id for action in actions if action.resource_type == kind]
@@ -506,7 +520,76 @@ class HousekeepingService:
                 for action in actions
                 if (action.resource_type, action.resource_id) in allowed
             ]
+            + revocations
         )
+
+    async def _revocations(self, ctx: AuthContext) -> list[HousekeepingPlannedActionRead]:
+        """The warned API keys the caller may act on, with the day each is revoked."""
+        settings = await self._resolved(ctx.organization_id)
+        if settings is None or not settings.key_auto_revoke_policy.enabled:
+            return []
+        days = settings.key_auto_revoke_policy.days
+        warned = [
+            key
+            for key in await api_key_repo.live_issued(
+                self.db, organization_id=ctx.organization_id, now=datetime.now(UTC)
+            )
+            if key.auto_revoke_warned_at is not None
+        ]
+        allowed = set(await actionable_ids(self.db, ctx, "api_key", [key.id for key in warned]))
+        reads: list[HousekeepingPlannedActionRead] = []
+        for key in warned:
+            due = revokes_on(key, days=days)
+            if key.id in allowed and due is not None and key.auto_revoke_warned_at is not None:
+                reads.append(
+                    HousekeepingPlannedActionRead(
+                        id=key.id,
+                        kind="revoke",
+                        resource_type="api_key",
+                        resource_id=key.id,
+                        warned_at=key.auto_revoke_warned_at,
+                        due_at=due,
+                        done_at=None,
+                        source_ids=[],
+                    )
+                )
+        return reads
+
+    async def _resolved(self, organization_id: UUID) -> HousekeepingSettingsRead | None:
+        organization = await organization_repo.get_by_id(self.db, organization_id)
+        return (
+            None if organization is None else resolve_settings(organization.housekeeping_settings)
+        )
+
+    async def _planned(
+        self, organization_id: UUID, resources: list[tuple[str, UUID]]
+    ) -> dict[tuple[str, UUID], HousekeepingPlanned]:
+        """The pending automatic action on each of these resources that has one."""
+        wanted = set(resources)
+        planned: dict[tuple[str, UUID], HousekeepingPlanned] = {
+            (action.resource_type, action.resource_id): HousekeepingPlanned(
+                kind="pause", warned_at=action.warned_at, due_at=action.due_at
+            )
+            for action in await housekeeping_repo.open_planned_actions(
+                self.db, organization_id=organization_id
+            )
+            if action.done_at is None and (action.resource_type, action.resource_id) in wanted
+        }
+        key_ids = [resource_id for kind, resource_id in wanted if kind == "api_key"]
+        settings = await self._resolved(organization_id) if key_ids else None
+        if settings is not None and settings.key_auto_revoke_policy.enabled:
+            rows = await housekeeping_repo.resources(
+                self.db, organization_id=organization_id, resource_type="api_key", ids=key_ids
+            )
+            for key in rows:
+                if not isinstance(key, ApiKey) or key.auto_revoke_warned_at is None:
+                    continue
+                due = revokes_on(key, days=settings.key_auto_revoke_policy.days)
+                if due is not None:
+                    planned[("api_key", key.id)] = HousekeepingPlanned(
+                        kind="revoke", warned_at=key.auto_revoke_warned_at, due_at=due
+                    )
+        return planned
 
     async def actionable(self, ctx: AuthContext, *, now: datetime) -> list[HousekeepingFinding]:
         """The open findings the caller may act on at `now`, less the ones they snoozed."""
@@ -884,6 +967,9 @@ class HousekeepingService:
             unused_since=unused_since,
             as_of=await usage.as_of(),
             keep=keep_read,
+            planned_action=(
+                await self._planned(ctx.organization_id, [(resource_type, resource_id)])
+            ).get((resource_type, resource_id)),
             muted=(resource_type, resource_id) in await self._mutes(ctx),
             cost_30d_usd=cost,
             fires_30d=fires,
@@ -1254,6 +1340,7 @@ class HousekeepingService:
         money: bool,
         snoozed: dict[UUID, datetime],
         names: dict[tuple[str, UUID], tuple[str, UUID | None]],
+        planned: dict[tuple[str, UUID], HousekeepingPlanned] | None = None,
     ) -> HousekeepingFindingRead:
         rule = RULES_BY_KEY.get(finding.rule)
         hidden = () if money or rule is None else rule.money_params
@@ -1272,6 +1359,7 @@ class HousekeepingService:
             evidence_as_of=finding.evidence_as_of,
             first_seen_at=finding.first_seen_at,
             snoozed_until=snoozed.get(finding.id),
+            planned_action=(planned or {}).get((finding.resource_type, finding.resource_id)),
         )
 
 
