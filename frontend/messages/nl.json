@@ -30850,6 +30850,7 @@
     },
     "autoPause": {
       "planned": "Opruimen pauzeert dit op {date}. Behouden voorkomt dit; Herinner me later niet.",
+      "badge": "Pauzeert op {date}",
       "pauseNow": "Nu pauzeren",
       "pausedBy": "Gepauzeerd door opruimen op {date}"
     }

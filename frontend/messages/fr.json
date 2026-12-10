@@ -29073,6 +29073,7 @@
     },
     "autoPause": {
       "planned": "Le rangement mettra ceci en pause le {date}. Conserver l'empêche ; Me le rappeler plus tard, non.",
+      "badge": "En pause le {date}",
       "pauseNow": "Mettre en pause maintenant",
       "pausedBy": "Mis en pause par le rangement le {date}"
     }

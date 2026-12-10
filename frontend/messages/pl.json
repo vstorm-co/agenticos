@@ -30733,6 +30733,7 @@
     },
     "autoPause": {
       "planned": "Porządki wstrzymają to {date}. Zachowaj, aby temu zapobiec; Przypomnij później tego nie zatrzyma.",
+      "badge": "Wstrzymanie {date}",
       "pauseNow": "Wstrzymaj teraz",
       "pausedBy": "Wstrzymane przez porządki {date}"
     }

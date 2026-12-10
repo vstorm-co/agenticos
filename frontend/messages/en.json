@@ -30966,6 +30966,7 @@
     },
     "autoPause": {
       "planned": "Housekeeping will pause this on {date}. Keep it to stop this; Remind me later doesn't.",
+      "badge": "Pauses {date}",
       "pauseNow": "Pause now",
       "pausedBy": "Paused by housekeeping on {date}"
     }

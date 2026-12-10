@@ -19,7 +19,8 @@ import {
   FindingActions,
   FindingBadge,
   PausedByHousekeeping,
-  PlannedPauseNotice,
+  PlannedPauseBadge,
+  PlannedPauseMenu,
   type FindingAction,
 } from "@/components/housekeeping";
 import { BrandIcon, isBrandName } from "@/components/icons/brand-icon";
@@ -181,7 +182,8 @@ export function TriggerRow({
           },
         ]
       : [];
-  const reviewActions: FindingAction[] = !trigger.can_manage
+  const pending = trigger.is_active && plannedPause?.done_at === null ? plannedPause : undefined;
+  const suggested: FindingAction[] = !trigger.can_manage
     ? []
     : finding?.reason_key === "archived_long"
       ? [
@@ -215,6 +217,10 @@ export function TriggerRow({
                   : []),
               ]
             : [...(trigger.is_active ? [pause] : []), archiveAction];
+  const reviewActions =
+    pending && trigger.can_manage && !suggested.some((action) => action.key === "pause")
+      ? [pause, ...suggested]
+      : suggested;
   const watchMinutes = finding?.params.watch_interval_minutes;
 
   return (
@@ -324,14 +330,15 @@ export function TriggerRow({
           <PausedByHousekeeping at={plannedPause.done_at} />
         )}
         {finding && <FindingBadge finding={finding} />}
-        {finding && <FindingActions finding={finding} actions={reviewActions} />}
-        {trigger.is_active && plannedPause?.done_at === null && (
-          <div className="basis-full">
-            <PlannedPauseNotice
-              pause={plannedPause}
-              onPauseNow={trigger.can_manage ? pause.onSelect : undefined}
-            />
-          </div>
+        {finding && pending && <PlannedPauseBadge pause={pending} />}
+        {finding && (
+          <FindingActions finding={finding} actions={reviewActions} plannedPause={pending} />
+        )}
+        {!finding && pending && (
+          <PlannedPauseMenu
+            pause={pending}
+            onPauseNow={trigger.can_manage ? pause.onSelect : undefined}
+          />
         )}
         {trigger.can_manage && archived && (
           <TooltipProvider>

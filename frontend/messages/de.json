@@ -30352,6 +30352,7 @@
     },
     "autoPause": {
       "planned": "Das Aufräumen pausiert dies am {date}. Behalten verhindert das; Später erinnern nicht.",
+      "badge": "Pausiert am {date}",
       "pauseNow": "Jetzt pausieren",
       "pausedBy": "Vom Aufräumen pausiert am {date}"
     }

@@ -4,21 +4,58 @@ import { useState } from "react";
 import { CalendarClock } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 
-import { Badge, Button } from "@/components/ui";
+import {
+  Badge,
+  badgeVariants,
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui";
 import type { PlannedPause } from "@/lib/housekeeping-api";
+import { cn } from "@/lib/utils";
 import { KeepDialog } from "./keep-dialog";
 
-function useDay() {
+function useDay(options: Intl.DateTimeFormatOptions = { dateStyle: "medium" }) {
   const locale = useLocale();
-  const format = new Intl.DateTimeFormat(locale, { dateStyle: "medium" });
+  const format = new Intl.DateTimeFormat(locale, options);
   return (iso: string) => format.format(new Date(iso));
 }
 
+const SHORT_DAY: Intl.DateTimeFormatOptions = { month: "short", day: "numeric" };
+
+/** The day housekeeping will pause the resource, beside the suggestion's own badge. */
+export function PlannedPauseBadge({ pause }: { pause: PlannedPause }) {
+  const t = useTranslations("housekeeping.autoPause");
+  const day = useDay(SHORT_DAY);
+  return (
+    <Badge variant="warning" className="gap-1" data-testid="planned-pause">
+      <CalendarClock aria-hidden className="h-3 w-3" />
+      {t("badge", { date: day(pause.due_at) })}
+    </Badge>
+  );
+}
+
+/** The whole planned-pause sentence, as the first line of a review menu. */
+export function PlannedPauseLabel({ pause }: { pause: PlannedPause }) {
+  const t = useTranslations("housekeeping.autoPause");
+  const day = useDay();
+  return (
+    <DropdownMenuLabel className="text-muted-foreground flex max-w-xs gap-2 text-xs font-normal">
+      <CalendarClock aria-hidden className="text-warning mt-0.5 h-3.5 w-3.5 shrink-0" />
+      <span>{t("planned", { date: day(pause.due_at) })}</span>
+    </DropdownMenuLabel>
+  );
+}
+
 /**
- * The day housekeeping will pause the resource, with Keep it and, where the row
- * may pause it, Pause now. Keeping it closes the suggestion and with it the pause.
+ * The planned pause on a row with no suggestion of the caller's to review, such as
+ * one they snoozed: the badge opens the sentence, Keep it and, where the row may
+ * pause it, Pause now. Keeping it closes the suggestion and with it the pause.
  */
-export function PlannedPauseNotice({
+export function PlannedPauseMenu({
   pause,
   onPauseNow,
 }: {
@@ -27,20 +64,30 @@ export function PlannedPauseNotice({
 }) {
   const t = useTranslations("housekeeping.autoPause");
   const th = useTranslations("housekeeping");
-  const day = useDay();
+  const day = useDay(SHORT_DAY);
   const [keeping, setKeeping] = useState(false);
   return (
-    <div className="flex flex-wrap items-center gap-2 text-xs" data-testid="planned-pause">
-      <CalendarClock aria-hidden className="text-warning h-3.5 w-3.5" />
-      <span>{t("planned", { date: day(pause.due_at) })}</span>
-      <Button variant="outline" size="sm" className="h-7" onClick={() => setKeeping(true)}>
-        {th("actions.keep")}
-      </Button>
-      {onPauseNow && (
-        <Button variant="outline" size="sm" className="h-7" onClick={onPauseNow}>
-          {t("pauseNow")}
-        </Button>
-      )}
+    <>
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <button
+            type="button"
+            className={cn(badgeVariants({ variant: "warning" }), "gap-1")}
+            data-testid="planned-pause"
+          >
+            <CalendarClock aria-hidden className="h-3 w-3" />
+            {t("badge", { date: day(pause.due_at) })}
+          </button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end">
+          <PlannedPauseLabel pause={pause} />
+          <DropdownMenuSeparator />
+          <DropdownMenuItem onSelect={() => setKeeping(true)}>
+            {th("actions.keep")}
+          </DropdownMenuItem>
+          {onPauseNow && <DropdownMenuItem onSelect={onPauseNow}>{t("pauseNow")}</DropdownMenuItem>}
+        </DropdownMenuContent>
+      </DropdownMenu>
       {keeping && (
         <KeepDialog
           resourceType={pause.resource_type}
@@ -48,7 +95,7 @@ export function PlannedPauseNotice({
           onClose={() => setKeeping(false)}
         />
       )}
-    </div>
+    </>
   );
 }
 

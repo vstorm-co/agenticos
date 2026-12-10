@@ -20,9 +20,10 @@ import {
 } from "@/components/ui";
 import { useHousekeepingDecisions } from "@/hooks/use-housekeeping-findings";
 import { getErrorMessage } from "@/lib/api-error";
-import type { HousekeepingFinding, SnoozeDuration } from "@/lib/housekeeping-api";
+import type { HousekeepingFinding, PlannedPause, SnoozeDuration } from "@/lib/housekeeping-api";
 import { FindingDetail } from "./finding-badge";
 import { KeepDialog } from "./keep-dialog";
+import { PlannedPauseLabel } from "./planned-pause";
 
 /** One thing the resource's own controls can do about a suggestion, or a page to open. */
 export type FindingAction = {
@@ -35,13 +36,15 @@ interface FindingActionsProps {
   finding: HousekeepingFinding;
   /** What the row can do, offered only where the row's own control would be. */
   actions: FindingAction[];
+  /** A pause housekeeping has planned for the resource, said above the actions. */
+  plannedPause?: PlannedPause;
 }
 
 /**
  * The review menu of one suggestion: the row's own actions, then Keep it and
  * Remind me later, which every suggestion has.
  */
-export function FindingActions({ finding, actions }: FindingActionsProps) {
+export function FindingActions({ finding, actions, plannedPause }: FindingActionsProps) {
   const t = useTranslations("housekeeping");
   const tErrors = useTranslations("errors");
   const { snooze } = useHousekeepingDecisions();
@@ -69,6 +72,7 @@ export function FindingActions({ finding, actions }: FindingActionsProps) {
           <DropdownMenuLabel>
             <FindingDetail finding={finding} />
           </DropdownMenuLabel>
+          {plannedPause && <PlannedPauseLabel pause={plannedPause} />}
           <DropdownMenuSeparator />
           {actions.map((action) =>
             action.href !== undefined ? (

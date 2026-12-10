@@ -10,7 +10,7 @@ import {
   FindingActions,
   FindingBadge,
   HousekeepingBanner,
-  PlannedPauseNotice,
+  PlannedPauseMenu,
   UsageCard,
 } from "@/components/housekeeping";
 import { useHousekeepingFindings, useRowFindings } from "@/hooks/use-housekeeping-findings";
@@ -1031,7 +1031,7 @@ describe("reading suggestions for a list", () => {
   });
 });
 
-describe("the planned pause notice", () => {
+describe("the planned pause menu", () => {
   const pause: PlannedPause = {
     id: "p1",
     resource_type: "knowledge_base",
@@ -1042,17 +1042,18 @@ describe("the planned pause notice", () => {
     source_ids: [],
   };
 
-  it("keeps the resource from the notice, which calls the pause off", async () => {
+  it("keeps the resource from the badge's menu, which calls the pause off", async () => {
     vi.mocked(apiClient.post).mockResolvedValueOnce({});
-    render(<PlannedPauseNotice pause={pause} />, { wrapper });
+    render(<PlannedPauseMenu pause={pause} />, { wrapper });
 
+    await userEvent.click(screen.getByRole("button", { name: "Pauses Dec 8" }));
     expect(
-      screen.getByText(
+      await screen.findByText(
         "Housekeeping will pause this on Dec 8, 2026. Keep it to stop this; Remind me later doesn't.",
       ),
     ).toBeVisible();
-    expect(screen.queryByRole("button", { name: "Pause now" })).toBeNull();
-    await userEvent.click(screen.getByRole("button", { name: "Keep it…" }));
+    expect(screen.queryByRole("menuitem", { name: "Pause now" })).toBeNull();
+    await userEvent.click(screen.getByRole("menuitem", { name: "Keep it…" }));
     await userEvent.click(await screen.findByRole("button", { name: "Keep" }));
 
     await waitFor(() =>

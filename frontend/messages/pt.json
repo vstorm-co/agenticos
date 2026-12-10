@@ -30850,6 +30850,7 @@
     },
     "autoPause": {
       "planned": "A arrumação vai pausar isto em {date}. Manter impede isto; Lembrar mais tarde não.",
+      "badge": "Pausa em {date}",
       "pauseNow": "Pausar agora",
       "pausedBy": "Pausado pela arrumação em {date}"
     }
