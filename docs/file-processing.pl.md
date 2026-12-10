@@ -1,5 +1,5 @@
 ---
-source_sha: "a49789aca54e"
+source_sha: "be38a6ccdf40"
 ---
 
 # Przetwarzanie plików { #file-processing }
@@ -355,7 +355,9 @@ który je nazywa.
 
 **Czekanie na odczyt.** Odpowiedź przesłania i `GET /files/{id}/info` niosą
 `read_status`: `ready`, `pending` w trakcie zadania, `failed` z powodem w
-`read_error` albo `unread` dla czytnika *brak*. Konsola pokazuje *Czytam…* na
+`read_error` albo `unread` dla czytnika *brak*. Klucz API odpytuje go z
+uprawnieniem `agents:run`, tym samym co przy przesłaniu, i widzi tylko własne
+pliki. Konsola pokazuje *Czytam…* na
 kafelku pliku i wstrzymuje Wyślij, aż wszystkie pliki zostaną przeczytane. Tura,
 która przychodzi, gdy plik jest jeszcze `pending` (z API, kanału albo widżetu),
 czeka na niego do `CHAT_ATTACHMENT_READ_WAIT_SECONDS`, a potem idzie dalej: model

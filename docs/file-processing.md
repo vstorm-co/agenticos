@@ -336,7 +336,8 @@ changed to another kind is not replaced silently: the read fails and names it.
 
 **Waiting for the read.** The upload response and `GET /files/{id}/info` carry
 `read_status`: `ready`, `pending` while the job runs, `failed` with a reason in
-`read_error`, or `unread` for the reader *none*. The composer shows *Reading…* on
+`read_error`, or `unread` for the reader *none*. An API key polls it with `agents:run`, the
+scope the upload takes, and sees only its own uploads. The composer shows *Reading…* on
 the file's chip and holds Send until every file has been read. A turn that
 arrives while a file is still `pending` (from the API, a channel or a widget)
 waits for it up to `CHAT_ATTACHMENT_READ_WAIT_SECONDS`, then goes on: the model is

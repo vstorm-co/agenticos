@@ -1,5 +1,5 @@
 ---
-source_sha: "a49789aca54e"
+source_sha: "be38a6ccdf40"
 ---
 
 # Dateiverarbeitung { #file-processing }
@@ -380,7 +380,9 @@ ersetzt: Das Lesen schlägt fehl und nennt sie.
 
 **Auf das Lesen warten.** Die Antwort des Hochladens und `GET /files/{id}/info`
 tragen `read_status`: `ready`, `pending` während der Job läuft, `failed` mit einem
-Grund in `read_error` oder `unread` für den Leser *keiner*. Die Konsole zeigt
+Grund in `read_error` oder `unread` für den Leser *keiner*. Ein API-Schlüssel
+fragt ihn mit `agents:run` ab, dem Bereich des Hochladens, und sieht nur seine
+eigenen Dateien. Die Konsole zeigt
 *Wird gelesen…* auf der Kachel der Datei und hält Senden zurück, bis jede Datei
 gelesen ist. Ein Zug, der eintrifft, während eine Datei noch `pending` ist (über
 die API, einen Kanal oder ein Widget), wartet bis zu

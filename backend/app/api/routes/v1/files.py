@@ -88,13 +88,22 @@ async def download_file(
     return await chat_file_response(chat_file, disposition=disposition)
 
 
-@router.get("/{file_id}/info", response_model=FileInfo)
+@router.get(
+    "/{file_id}/info",
+    response_model=FileInfo,
+    # Public beside the upload: a document a parser connection reads comes back
+    # `pending`, and this is where an integration learns it is ready or failed.
+    dependencies=[PUBLIC, Depends(key_needs(Perm.AGENTS_RUN))],
+)
 async def get_file_info(
     file_id: UUID,
     file_upload_svc: FileUploadSvc,
     current_user: CurrentUser,
 ) -> Any:
-    """Get file metadata, under the same rule as the file itself."""
+    """Get file metadata, under the same rule as the file itself.
+
+    With an API key, needs `agents:run`, as the upload does.
+    """
     try:
         chat_file = await file_upload_svc.get_readable_file(file_id, user_id=current_user.id)
     except NotFoundError:

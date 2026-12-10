@@ -640,6 +640,16 @@ class TestAdministration:
         assert accepted.json()["filename"] == "notes.txt"
         assert refused.status_code == 403
 
+        # The upload's state is read back the same way, by the same keys (#3986).
+        file_id = accepted.json()["id"]
+        async with client() as http:
+            polled = await http.get(_url(f"/files/{file_id}/info"), headers=_bearer(runner))
+            unpolled = await http.get(_url(f"/files/{file_id}/info"), headers=_bearer(reader))
+
+        assert polled.status_code == 200
+        assert polled.json()["read_status"] == "ready"
+        assert unpolled.status_code == 403
+
     @pytest.mark.security
     async def test_a_key_changes_roles_only_when_issued_for_roles_manage(
         self, db: AsyncSession, client: Client

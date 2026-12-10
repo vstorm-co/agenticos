@@ -1,5 +1,5 @@
 ---
-source_sha: "a49789aca54e"
+source_sha: "be38a6ccdf40"
 ---
 
 # Procesamiento de archivos { #file-processing }
@@ -364,7 +364,9 @@ otro tipo no se sustituye en silencio: la lectura falla y la nombra.
 
 **Esperar la lectura.** La respuesta de la subida y `GET /files/{id}/info` llevan
 `read_status`: `ready`, `pending` mientras corre la tarea, `failed` con el motivo
-en `read_error`, o `unread` para el lector *ninguno*. La consola muestra
+en `read_error`, o `unread` para el lector *ninguno*. Una clave de API lo consulta
+con `agents:run`, el permiso de la subida, y solo ve sus propios archivos. La
+consola muestra
 *Leyendo…* en la ficha del archivo y retiene Enviar hasta que todos los archivos
 estén leídos. Un turno que llega cuando un archivo sigue `pending` (desde la API,
 un canal o un widget) lo espera hasta `CHAT_ATTACHMENT_READ_WAIT_SECONDS` y luego
