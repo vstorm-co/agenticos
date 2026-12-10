@@ -97,6 +97,8 @@ class RawLine(TypedDict):
 
     bbox: Sequence[float]
     spans: list[RawSpan]
+    fragments: NotRequired[list[Sequence[float]]]
+    """The boxes of the pieces `_stream_order` joined into this line, when it did."""
 
 
 class RawBlock(TypedDict):
@@ -300,7 +302,10 @@ class _Line:
     links: list[int | None]
     """Per character, the index of the web link covering it."""
     drawn: tuple[Box, ...] = ()
-    """The boxes of the lines `_dehyphenated` joined into this one; empty for a line drawn whole."""
+    """The boxes of the pieces joined into this one, by `_stream_order` or `_dehyphenated`.
+
+    Empty for a line drawn whole.
+    """
 
     @property
     def text(self) -> str:
@@ -372,7 +377,8 @@ def _line(raw: RawLine, highlights: Sequence[Box], web_links: Sequence[WebLink])
             superscripts.append((start, len(chars), union))
     if baseline is None:
         return None
-    line = _Line(_box(raw["bbox"]), baseline, font, chars, styles, superscripts, links)
+    drawn = tuple(_box(piece) for piece in raw.get("fragments", ()))
+    line = _Line(_box(raw["bbox"]), baseline, font, chars, styles, superscripts, links, drawn)
     gone = _soft_hyphens(chars) | _tracking(chars, edges) | _unadvanced(chars, origins, edges)
     return _without(line, gone)
 

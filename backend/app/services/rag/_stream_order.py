@@ -114,7 +114,13 @@ def _joined(fragments: list[_Line]) -> _Line:
                     }
                 )
         spans.extend(copied)
-    return fragments[0] | {"spans": spans, "bbox": _union([f["bbox"] for f in fragments])}
+    # The pieces' boxes stay with the line: the structure tree names them, not the union.
+    pieces = [box for f in fragments for box in f.get("fragments", [f["bbox"]])]
+    return fragments[0] | {
+        "spans": spans,
+        "bbox": _union([f["bbox"] for f in fragments]),
+        "fragments": pieces,
+    }
 
 
 def _ends_spaced(spans: list[dict[str, Any]]) -> bool:

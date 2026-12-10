@@ -13,6 +13,8 @@ import pymupdf
 import pytest
 
 from app.services.rag._stream_order import in_reading_order
+from app.services.rag._structure import Heading
+from app.services.rag._text_layer import PageMarks, render_blocks
 from app.services.rag.documents import PyMuPDFParser
 
 pytestmark = pytest.mark.anyio
@@ -66,6 +68,15 @@ class TestFragments:
         words = [("boathouse", 140.0), ("at the", 105.0), ("Open day", 60.0)]
         blocks = [block(line(w, x, 100), number=k) for k, (w, x) in enumerate(words)]
         assert texts(in_reading_order(blocks)) == ["Open day at the boathouse"]
+
+    def test_a_joined_tagged_heading_is_matched_by_its_pieces(self) -> None:
+        # Pieces at 50-70 and 75-95: the joined line's middle, 72.5, lies in neither
+        # box the structure tree names; each piece's own middle does.
+        first, second = line("Club", 50, 100), line("News", 75, 100)
+        joined = in_reading_order([block(second, number=0), block(first, number=1)])
+        marks = PageMarks(headings=[Heading(1, (first["bbox"], second["bbox"]))])
+
+        assert render_blocks(joined, marks, "markdown") == ["# Club News"]
 
     def test_a_fragment_already_ending_in_a_space_gets_no_second_one(self) -> None:
         blocks = [block(line("Open ", 60, 100)), block(line("day", 87, 100))]
