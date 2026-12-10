@@ -8,7 +8,9 @@ from uuid import UUID
 from sqlalchemy import ColumnElement, and_, case, func, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.db.models.agent_run import AgentRun
 from app.db.models.app_task import (
+    TASK_STATUS_OF_AGENT_RUN,
     TASK_STATUS_OF_RUN,
     AppTask,
     AppTaskEvent,
@@ -321,19 +323,54 @@ async def latest_submission_id(db: AsyncSession, task_id: UUID) -> str | None:
     return result.scalar_one_or_none()
 
 
-async def agent_ran_last(db: AsyncSession, task_ids: Sequence[UUID]) -> set[UUID]:
-    """Those of `task_ids` whose latest submission started an agent run."""
-    if not task_ids:
-        return set()
-    result = await db.execute(
-        select(AppTask.id).where(AppTask.id.in_(list(task_ids)), _agent_ran_last())
+def _agent_status() -> ColumnElement[str]:
+    """The status of a task whose latest submission is an agent's: its latest run in
+    the task's conversation started since then, wherever it was answered or resumed.
+
+    The stored one until that run exists: `queued` while the worker has not started it,
+    or the failure of a request that never got one.
+    """
+    submitted_at = (
+        select(AppTaskEvent.created_at)
+        .where(
+            AppTaskEvent.task_id == AppTask.id,
+            AppTaskEvent.kind == AppTaskEventKind.SUBMITTED.value,
+        )
+        .order_by(AppTaskEvent.created_at.desc(), AppTaskEvent.id.desc())
+        .limit(1)
+        .scalar_subquery()
     )
-    return set(result.scalars().all())
+    run = (
+        select(AgentRun.status)
+        .where(
+            AgentRun.conversation_id == AppTask.conversation_id,
+            AgentRun.created_at >= submitted_at,
+        )
+        .order_by(AgentRun.created_at.desc(), AgentRun.id.desc())
+        .limit(1)
+        .scalar_subquery()
+    )
+    return case(
+        *((run == status, task.value) for status, task in TASK_STATUS_OF_AGENT_RUN.items()),
+        (run.is_(None), AppTask.status),
+        else_=AppTaskStatus.FAILED.value,
+    )
+
+
+async def agent_statuses(db: AsyncSession, task_ids: Sequence[UUID]) -> dict[UUID, str]:
+    """The current status of those of `task_ids` whose latest submission started an
+    agent run, by task; the others are left out."""
+    if not task_ids:
+        return {}
+    result = await db.execute(
+        select(AppTask.id, _agent_status()).where(AppTask.id.in_(list(task_ids)), _agent_ran_last())
+    )
+    return dict(result.tuples().all())
 
 
 def _current_status() -> ColumnElement[str]:
     """A task's status as its latest kept run says, as `AppTaskService` reads it; the
-    stored one while it has none, or while its latest run is an agent's."""
+    stored one while it has none. An agent's run when the latest submission was one."""
     latest = (
         select(WorkflowRun.status)
         .where(WorkflowRun.app_task_id == AppTask.id)
@@ -342,7 +379,7 @@ def _current_status() -> ColumnElement[str]:
         .scalar_subquery()
     )
     return case(
-        (_agent_ran_last(), AppTask.status),
+        (_agent_ran_last(), _agent_status()),
         *((latest == run, task.value) for run, task in TASK_STATUS_OF_RUN.items()),
         (latest.is_(None), AppTask.status),
         else_=AppTaskStatus.RUNNING.value,

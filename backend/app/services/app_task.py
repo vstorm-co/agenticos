@@ -342,11 +342,11 @@ class AppTaskService:
         counts = await task_repo.counts(self.db, [row.id for row in rows])
         names = await self._names([row.created_by_user_id for row in rows])
         titles = await self._app_titles(ctx, [row.artifact_id for row in rows])
-        agents_last = await task_repo.agent_ran_last(self.db, [row.id for row in rows])
+        agent_statuses = await task_repo.agent_statuses(self.db, [row.id for row in rows])
         items = []
         for row in rows:
             runs = await task_repo.runs(self.db, row.id, organization_id=ctx.organization_id)
-            row = await self._synced(row, runs, agent_last=row.id in agents_last)
+            row = await self._synced(row, runs, agent_status=agent_statuses.get(row.id))
             items.append(await self._summary(row, titles, names, counts.get(row.id, (0, 0)), runs))
         return AppTaskList(items=items, total=total)
 
@@ -359,9 +359,7 @@ class AppTaskService:
         task, project = await self._task(ctx, task_id, act=False)
         runs = await task_repo.runs(self.db, task.id, organization_id=ctx.organization_id)
         events = await task_repo.events(self.db, task.id)
-        task = await self._synced(
-            task, runs, agent_last=bool(await task_repo.agent_ran_last(self.db, [task.id]))
-        )
+        task = await self._synced(task, runs, agent_status=await self._agent_status(task))
         files = await task_repo.files(self.db, task.id)
         names = await self._names(
             [task.created_by_user_id]
@@ -440,21 +438,27 @@ class AppTaskService:
             ],
         )
 
+    async def _agent_status(self, task: AppTask) -> str | None:
+        return (await task_repo.agent_statuses(self.db, [task.id])).get(task.id)
+
     async def _synced(
         self,
         task: AppTask,
         runs: Sequence[WorkflowRun],
         *,
-        agent_last: bool,
+        agent_status: str | None,
     ) -> AppTask:
         """The task with the status its latest run now has; kept once that run expires.
 
-        A task whose latest run is an agent's (#3898, `agent_last`) keeps the status that
-        run gave it.
+        When its latest submission was an agent's (#3898), `agent_status` is the status
+        that run has now, however it was answered or resumed since.
         """
-        if not runs or agent_last:
+        if agent_status is not None:
+            status = agent_status
+        elif runs:
+            status = task_status_of(runs[-1].status).value
+        else:
             return task
-        status = task_status_of(runs[-1].status).value
         if status != task.status:
             task.status = status
             await self.db.flush()
@@ -910,9 +914,7 @@ class AppTaskService:
         ):
             return 0
         runs = await task_repo.runs(self.db, task.id, organization_id=organization_id)
-        await self._synced(
-            task, runs, agent_last=bool(await task_repo.agent_ran_last(self.db, [task.id]))
-        )
+        await self._synced(task, runs, agent_status=await self._agent_status(task))
         if run.status != WorkflowRunStatus.SUCCEEDED.value or any(
             event.workflow_run_id == run.id
             and event.kind

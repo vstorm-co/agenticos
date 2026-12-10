@@ -278,10 +278,15 @@ async def test_a_restore_re_reads_its_agent_actions_against_the_agent_s_subagent
         await service._recheck_actions(_ctx(), page, stored)
 
 
-async def test_a_task_whose_agent_ran_last_is_not_resynced_from_its_workflow_runs():
+async def test_a_task_whose_agent_ran_last_follows_that_run_not_its_workflow_runs():
+    """Answered in its conversation, the agent's run finishes without the App open, and
+    the task still follows it (Codex on #3991)."""
     task = AppTask(id=uuid.uuid4(), status="waiting_for_answers")
-    finished = SimpleNamespace(status="succeeded")
-    service = AppTaskService(MagicMock())
-    assert (await service._synced(task, [finished], agent_last=True)).status == (
-        "waiting_for_answers"
+    finished = SimpleNamespace(status="failed")
+    db = MagicMock(flush=AsyncMock())
+    service = AppTaskService(db)
+    assert (await service._synced(task, [finished], agent_status="completed")).status == (
+        "completed"
     )
+    db.flush.assert_awaited_once()
+    assert (await service._synced(task, [], agent_status=None)).status == "completed"

@@ -40,7 +40,13 @@ from app.core.exceptions import AuthorizationError, BadRequestError, NotFoundErr
 from app.core.permissions import AuthContext
 from app.db.models.agent import Agent
 from app.db.models.agent_run import AgentRun, RunStatus
-from app.db.models.app_task import AppTask, AppTaskEventKind, AppTaskFile, AppTaskStatus
+from app.db.models.app_task import (
+    TASK_STATUS_OF_AGENT_RUN,
+    AppTask,
+    AppTaskEventKind,
+    AppTaskFile,
+    AppTaskStatus,
+)
 from app.db.models.artifact import Artifact, ArtifactVersion
 from app.db.models.chat_file import ChatFile
 from app.repositories import agent_run_repo
@@ -94,15 +100,6 @@ NOT_OPENER = (
 _PAUSED = frozenset({RunStatus.AWAITING_ANSWER.value, RunStatus.AWAITING_APPROVAL.value})
 _GOING = frozenset({RunStatus.RUNNING.value, *_PAUSED})
 
-_TASK_STATUS: dict[str, AppTaskStatus] = {
-    RunStatus.RUNNING.value: AppTaskStatus.RUNNING,
-    RunStatus.AWAITING_ANSWER.value: AppTaskStatus.WAITING_FOR_ANSWERS,
-    RunStatus.AWAITING_APPROVAL.value: AppTaskStatus.WAITING_FOR_ANSWERS,
-    RunStatus.COMPLETED.value: AppTaskStatus.COMPLETED,
-    RunStatus.CANCELLED.value: AppTaskStatus.CANCELLED,
-}
-"""A task's status as its agent run's says; any other ended run failed the task."""
-
 
 def subagent_ids(spec: AgentSpec) -> frozenset[UUID]:
     """The agents `spec` may delegate to: the agents a page it publishes may run."""
@@ -111,7 +108,7 @@ def subagent_ids(spec: AgentSpec) -> frozenset[UUID]:
 
 def task_status_of(run_status: str) -> AppTaskStatus:
     """The task status an agent run's status gives its task."""
-    return _TASK_STATUS.get(run_status, AppTaskStatus.FAILED)
+    return TASK_STATUS_OF_AGENT_RUN.get(run_status, AppTaskStatus.FAILED)
 
 
 async def runnable_agent(db: AsyncSession, ctx: AuthContext, agent_id: UUID) -> Agent | None:

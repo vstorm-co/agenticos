@@ -154,7 +154,7 @@ async def test_a_run_s_results_are_its_completed_present_file_answers(db) -> Non
     ]
 
 
-async def _task(db, conversation: Conversation, *submitted: str) -> AppTask:
+async def _task(db, conversation: Conversation, *submitted: str, linked: bool = False) -> AppTask:
     """A task waiting on its agent's question, behind a succeeded workflow run, that
     submitted runs of the kinds named, in that order."""
     organization_id, user_id = conversation.organization_id, conversation.user_id
@@ -184,6 +184,7 @@ async def _task(db, conversation: Conversation, *submitted: str) -> AppTask:
         created_by_user_id=user_id,
         title="Task",
         status="waiting_for_answers",
+        conversation_id=conversation.id if linked else None,
     )
     db.add(task)
     await db.flush()
@@ -225,23 +226,48 @@ async def _task(db, conversation: Conversation, *submitted: str) -> AppTask:
 
 
 async def test_a_task_follows_its_agent_run_only_while_that_was_its_latest(db) -> None:
-    conversation, _run_row = await _run(db)
-    agent_last = await _task(db, conversation, "workflow", "agent")
-    workflow_last = await _task(db, conversation, "agent", "workflow")
+    conversation, earlier = await _run(db)
+    # A run from before the latest submission is not that submission's.
+    earlier.created_at = NOW - timedelta(hours=1)
+    earlier.status = "failed"
+    agent_last = await _task(db, conversation, "workflow", "agent", linked=True)
+    workflow_last = await _task(db, conversation, "agent", "workflow", linked=True)
     never_agent = await _task(db, conversation, "workflow")
+    await db.flush()
 
     ids = [agent_last.id, workflow_last.id, never_agent.id]
-    assert await task_repo.agent_ran_last(db, ids) == {agent_last.id}
-    assert await task_repo.agent_ran_last(db, []) == set()
-    # The status filter reads the task as the service does: an agent's task keeps its own.
-    waiting, _total = await task_repo.list_visible(
-        db,
-        organization_id=conversation.organization_id,
-        user_id=conversation.user_id,
-        project_ids=[],
-        statuses=["waiting_for_answers"],
+    # No run since: the status the request gave it stands.
+    assert await task_repo.agent_statuses(db, ids) == {agent_last.id: "waiting_for_answers"}
+    assert await task_repo.agent_statuses(db, []) == {}
+
+    async def listed(status: str) -> list[uuid.UUID]:
+        found, _total = await task_repo.list_visible(
+            db,
+            organization_id=conversation.organization_id,
+            user_id=conversation.user_id,
+            project_ids=[],
+            statuses=[status],
+        )
+        return [task.id for task in found]
+
+    assert await listed("waiting_for_answers") == [agent_last.id]
+
+    # Answered in its conversation, the run ends without the App open (Codex on #3991).
+    db.add(
+        AgentRun(
+            id=uuid.uuid4(),
+            organization_id=conversation.organization_id,
+            agent_id=earlier.agent_id,
+            conversation_id=conversation.id,
+            status="completed",
+            started_at=NOW,
+            created_at=NOW + timedelta(seconds=10),
+        )
     )
-    assert [task.id for task in waiting] == [agent_last.id]
+    await db.flush()
+    assert await task_repo.agent_statuses(db, ids) == {agent_last.id: "completed"}
+    assert agent_last.id in await listed("completed")
+    assert await listed("waiting_for_answers") == []
 
 
 async def test_only_the_latest_submission_names_the_run_that_sets_the_status(db) -> None:

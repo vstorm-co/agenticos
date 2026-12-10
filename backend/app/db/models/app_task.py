@@ -31,6 +31,7 @@ from sqlalchemy.dialects.postgresql import UUID as PG_UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db.base import Base, TimestampMixin
+from app.db.models.agent_run import RunStatus
 from app.db.models.workflow_run import WorkflowRunStatus
 
 
@@ -59,6 +60,15 @@ TASK_STATUS_OF_RUN: dict[str, AppTaskStatus] = {
     WorkflowRunStatus.BUDGET_EXCEEDED.value: AppTaskStatus.FAILED,
     WorkflowRunStatus.CANCELLED.value: AppTaskStatus.CANCELLED,
 }
+
+TASK_STATUS_OF_AGENT_RUN: dict[str, AppTaskStatus] = {
+    RunStatus.RUNNING.value: AppTaskStatus.RUNNING,
+    RunStatus.AWAITING_ANSWER.value: AppTaskStatus.WAITING_FOR_ANSWERS,
+    RunStatus.AWAITING_APPROVAL.value: AppTaskStatus.WAITING_FOR_ANSWERS,
+    RunStatus.COMPLETED.value: AppTaskStatus.COMPLETED,
+    RunStatus.CANCELLED.value: AppTaskStatus.CANCELLED,
+}
+"""A task's status as its agent run's says (#3898); any other ended run failed the task."""
 
 
 class AppTaskFileRole(StrEnum):

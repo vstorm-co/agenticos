@@ -39,6 +39,7 @@ from app.agents.system_agents import refuse_system_agent
 from app.core.audit import record_audit
 from app.core.config import settings
 from app.core.exceptions import (
+    AuthorizationError,
     BadRequestError,
     NotFoundError,
     RateLimitError,
@@ -65,7 +66,9 @@ from app.schemas.agent_embed import (
     WidgetConfig,
 )
 from app.services import rate_limit
+from app.services.access import publisher_context
 from app.services.agent_registry import AgentRegistryService
+from app.services.attachment_reading import AttachmentReadingService
 from app.services.file_storage import IMAGE_MIME_TYPES, MAX_AVATAR_SIZE, get_file_storage
 from app.services.file_upload import FileUploadService
 from app.services.ml import MLService
@@ -520,12 +523,24 @@ class AgentEmbedService:
                 ),
                 details={"limit_mb": settings.EMBED_MAX_UPLOAD_SIZE_MB},
             )
+        # Read the way the page's agent reads, as the turn will: an upload commits on
+        # its own, so a reader chosen later could not undo a parser already called.
+        ctx = await publisher_context(
+            self.db,
+            organization_id=embed.organization_id,
+            publisher_user_id=embed.owner_user_id,
+        )
+        try:
+            reader = await AttachmentReadingService(self.db).reader_for(ctx, embed.agent_id)
+        except NotFoundError, AuthorizationError:
+            raise EmbedDenied("nothing published here reads files") from None
         return await FileUploadService(self.db).upload(
             user_id=embed.owner_user_id,
             file_data=data,
             filename=filename,
             content_type=content_type,
             organization_id=embed.organization_id,
+            reader=reader,
         )
 
     async def page_logo_path(self, public_key: str) -> str | None:
