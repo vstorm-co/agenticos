@@ -1,5 +1,5 @@
 ---
-source_sha: "c4b3d4096c79"
+source_sha: "83b46772482f"
 ---
 
 # Governance { #governance }
@@ -2783,7 +2783,7 @@ Dziś pojawiają się te podpowiedzi:
   wiąże żywy agent albo na którym testuje, albo którego używa aktywna rutyna,
   aktywna obserwacja lub opublikowany workflow.
 - **Usuń** bota kanału wyłączonego dłużej niż ten sam ostatni próg. Bot nie ma
-  stanu archiwum, więc podpowiedź brzmi „Dezaktywowany od N dni” i liczy od
+  stanu archiwum, więc podpowiedź brzmi „Wstrzymany od N dni” i liczy od
   chwili, gdy bota ostatnio wyłączono. Usunięcie kasuje bota, jego czaty i
   powiązanie z agentem; jego rozmowy zostają tak długo, jak pozwala retencja,
   a log audytu zachowuje swoje wpisy.
@@ -2875,7 +2875,7 @@ Dziś pojawiają się te podpowiedzi:
   osobista, potem ta, do której dołączył najwcześniej. Gdy połączenie jest w
   archiwum dłużej niż ostatni próg, ta sama organizacja podpowiada jego
   usunięcie, również tylko właścicielowi. Kwoty nie ma.
-- **Dezaktywuj** włączonego bota kanału, do którego nikt nie napisał przez próg
+- **Wstrzymaj** włączonego bota kanału, do którego nikt nie napisał przez próg
   dla botów kanałów. Liczy się wiadomość w dowolnym z jego czatów, a bot, do
   którego nikt nigdy nie napisał, liczy od utworzenia. Dopóki agent, jako który
   bot odpowiada, sam czeka na przejrzenie, bot czeka za nim; archiwizacja
@@ -3185,7 +3185,7 @@ samym potwierdzeniem co na stronie zasobu:
   których nikt nie używa.
 - **Wstrzymaj** albo **Archiwizuj** routine lub obserwację, których wyników nikt
   nie czyta.
-- **Dezaktywuj** bota kanału, do którego nikt nie pisze.
+- **Wstrzymaj** bota kanału, do którego nikt nie pisze.
 - **Wstrzymaj** suitę ewaluacji, której wyniki się nie zmieniają.
 
 **Otwórz** prowadzi do zasobu, gdzie decyduje się o usunięciu, unieważnieniu

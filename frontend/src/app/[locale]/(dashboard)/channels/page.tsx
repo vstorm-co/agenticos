@@ -28,7 +28,7 @@ import {
   SelectValue,
 } from "@/components/ui";
 import { useAgents, useBotBindings, useChannelBots, usePermissions } from "@/hooks";
-import { useHousekeepingFindings } from "@/hooks/use-housekeeping-findings";
+import { useHousekeepingFindings, useHousekeepingSummary } from "@/hooks/use-housekeeping-findings";
 import { useUrlState } from "@/hooks/use-url-state";
 import { getErrorMessage } from "@/lib/api-error";
 import { stillApplies } from "@/lib/housekeeping-api";
@@ -125,6 +125,7 @@ export default function ChannelsPage() {
   const reviewing = canManage && shownParam === "review";
   const setShown = (next: Shown) => setShownParam(next === "all" ? null : next);
   const suggestions = useHousekeepingFindings(canManage ? BOT_TYPES : NO_TYPES);
+  const summary = useHousekeepingSummary();
   const findingOf = (bot: ChannelBot) => {
     const finding = suggestions.findingFor("channel_bot", bot.id);
     return finding && stillApplies(finding, { active: bot.is_active, archived: !bot.is_active })
@@ -133,7 +134,9 @@ export default function ChannelsPage() {
   };
   const shownBots = reviewing ? bots.filter((bot) => findingOf(bot) !== undefined) : bots;
   const listError = error ?? (reviewing ? suggestions.error : null);
-  const listLoading = isLoading || (reviewing && suggestions.isLoading);
+  // The banner above the table waits for the list, so it never pushes the rows down.
+  const listLoading =
+    isLoading || (canManage && summary.isLoading) || (reviewing && suggestions.isLoading);
   const review = (bot: ChannelBot) => {
     const finding = findingOf(bot);
     return finding ? (
@@ -192,7 +195,7 @@ export default function ChannelsPage() {
         }
       />
 
-      {canManage && (
+      {canManage && !listLoading && (
         <HousekeepingBanner
           list="channels"
           resourceTypes={BOT_TYPES}

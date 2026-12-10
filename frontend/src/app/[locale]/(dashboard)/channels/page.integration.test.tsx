@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -894,6 +894,28 @@ describe("reviewing bots", () => {
     await userEvent.click(screen.getByRole("menuitem", { name: action }));
   }
 
+  it("shows the banner together with the list rather than above a list still loading", async () => {
+    findings = [finding()];
+    serve([idle]);
+    const answered = vi.mocked(apiClient.get).getMockImplementation()!;
+    let listBots: (value: unknown) => void = () => {};
+    vi.mocked(apiClient.get).mockImplementation((path: string) =>
+      path === "/channels/bots"
+        ? new Promise((resolve) => {
+            listBots = resolve;
+          })
+        : answered(path),
+    );
+    await mount();
+
+    await waitFor(() => expect(apiClient.get).toHaveBeenCalledWith("/housekeeping/summary"));
+    expect(screen.queryByText(/1 channel bot to review/)).toBeNull();
+    await act(async () => listBots({ items: [idle], total: 1 }));
+
+    expect(await screen.findByText(/1 channel bot to review/)).toBeVisible();
+    expect(screen.getByText("Acme Support")).toBeVisible();
+  });
+
   it("narrows the list to the bots waiting for review from the banner", async () => {
     findings = [finding()];
     serve([idle, bot({ id: "b3", name: "Busy desk" })]);
@@ -909,13 +931,13 @@ describe("reviewing bots", () => {
     expect(screen.queryByText("Busy desk")).toBeNull();
   });
 
-  it("deactivates a bot nobody messages", async () => {
+  it("pauses a bot nobody messages", async () => {
     findings = [finding()];
     serve([idle]);
     vi.mocked(apiClient.post).mockResolvedValue({ ...idle, is_active: false });
     await mount();
 
-    await review("Acme Support", "Deactivate");
+    await review("Acme Support", "Pause");
 
     await waitFor(() =>
       expect(apiClient.post).toHaveBeenCalledWith("/channels/bots/b1/deactivate", {}),
@@ -928,7 +950,7 @@ describe("reviewing bots", () => {
     vi.mocked(apiClient.delete).mockResolvedValue(undefined);
     await mount();
 
-    expect(await screen.findByText("Deactivated 200 days")).toBeVisible();
+    expect(await screen.findByText("Paused 200 days")).toBeVisible();
     await review("Old desk", "Delete…");
 
     const dialog = await screen.findByRole("dialog", { name: "Delete Old desk?" });
@@ -962,7 +984,7 @@ describe("reviewing bots", () => {
 
     await screen.findByText("Back on");
     expect(screen.queryByText("No message in 74 days")).toBeNull();
-    expect(screen.queryByText("Deactivated 200 days")).toBeNull();
+    expect(screen.queryByText("Paused 200 days")).toBeNull();
   });
 
   it("says when nothing waits, and goes back to every bot", async () => {

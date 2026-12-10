@@ -1,5 +1,5 @@
 ---
-source_sha: "c4b3d4096c79"
+source_sha: "83b46772482f"
 ---
 
 # Governance { #governance }
@@ -2804,8 +2804,8 @@ Hoy se generan estas sugerencias:
   MCP que un agent activo vincula o con el que prueba, o que usa una rutina
   activa, una vigilancia activa o un workflow publicado.
 - **Borrar** un bot de canal apagado durante más que ese mismo último umbral.
-  Un bot no tiene estado archivado, así que la sugerencia dice «Desactivado
-  hace N días» y cuenta desde la última vez que se apagó. Borrarlo elimina el
+  Un bot no tiene estado archivado, así que la sugerencia dice «Paused N
+  days» y cuenta desde la última vez que se apagó. Borrarlo elimina el
   bot, sus chats y su vínculo con el agent; sus conversaciones se quedan
   mientras la retención las conserve, y el registro de auditoría guarda sus
   entradas.
@@ -2899,7 +2899,7 @@ Hoy se generan estas sugerencias:
   organización personal y luego la primera a la que se unió. Cuando lleva
   archivada más que el último umbral, la misma organización sugiere eliminarla,
   también solo a su propietario. No hay importe.
-- **Desactivar** un bot de canal encendido al que nadie ha escrito durante el
+- **Pause** un bot de canal encendido al que nadie ha escrito durante el
   umbral de los bots de canal. Cuenta un mensaje en cualquiera de sus chats, y
   un bot al que nunca se escribió cuenta desde su creación. Mientras el agent
   con el que responde el bot está sugerido, el bot espera detrás de él;
@@ -3217,7 +3217,7 @@ confirmación que la página del recurso:
 - **Archive** para un agent, workflow, base de conocimiento, skill, fork o
   servidor MCP que nadie usa.
 - **Pause** o **Archive** para una rutina o vigilancia cuyos resultados nadie lee.
-- **Deactivate** para un bot de canal al que nadie escribe.
+- **Pause** para un bot de canal al que nadie escribe.
 - **Pause** para una suite de evaluación cuyos resultados nunca cambian.
 
 **Open** lleva al recurso, donde se decide eliminar, revocar una clave

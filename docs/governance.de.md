@@ -1,5 +1,5 @@
 ---
-source_sha: "c4b3d4096c79"
+source_sha: "83b46772482f"
 ---
 
 # Governance { #governance }
@@ -2961,7 +2961,7 @@ Heute entstehen diese Vorschläge:
   Workflow nutzt.
 - **Löschen** eines Kanal-Bots, der länger als dieselbe letzte Schwelle
   ausgeschaltet ist. Ein Bot hat keinen archivierten Zustand, daher lautet der
-  Vorschlag „Seit N Tagen deaktiviert“ und zählt ab dem letzten Ausschalten.
+  Vorschlag „Seit N Tagen pausiert“ und zählt ab dem letzten Ausschalten.
   Das Löschen entfernt den Bot, seine Chats und seine Agent-Bindung; seine
   Unterhaltungen bleiben, solange die Aufbewahrung sie hält, und das Audit-Log
   behält seine Einträge.
@@ -3068,7 +3068,7 @@ Heute entstehen diese Vorschläge:
   zuerst beigetreten ist. Ist sie länger als die letzte Schwelle archiviert,
   schlägt dieselbe Organisation vor, sie zu löschen, ebenfalls nur dem
   Eigentümer. Einen Betrag gibt es nicht.
-- **Deaktivieren** eines eingeschalteten Kanal-Bots, dem während der Schwelle
+- **Pausieren** eines eingeschalteten Kanal-Bots, dem während der Schwelle
   für Kanal-Bots niemand geschrieben hat. Eine Nachricht in irgendeinem seiner
   Chats zählt, und ein Bot, dem nie jemand schrieb, zählt ab seiner Anlage.
   Solange der Agent, als der der Bot antwortet, selbst vorgeschlagen ist, wartet
@@ -3406,7 +3406,7 @@ Bestätigung wie auf der Seite der Ressource:
   Skill, einen Fork oder einen MCP-Server, den niemand nutzt.
 - **Pausieren** oder **Archivieren** für eine Routine oder Beobachtung, deren
   Ergebnisse niemand liest.
-- **Deaktivieren** für einen Kanal-Bot, dem niemand schreibt.
+- **Pausieren** für einen Kanal-Bot, dem niemand schreibt.
 - **Pausieren** für eine Eval-Suite, deren Ergebnisse sich nie ändern.
 
 **Öffnen** führt zur Ressource, wo über Löschen, das
