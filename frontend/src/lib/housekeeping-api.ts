@@ -306,6 +306,55 @@ export async function listPlannedPauses(
   return page.items;
 }
 
+export type HousekeepingHistoryKind =
+  | "settings_updated"
+  | "kept"
+  | "keep_withdrawn"
+  | "paused_by_policy"
+  | "revoked_by_policy"
+  | "pause_called_off"
+  | "archived"
+  | "deleted"
+  | "paused"
+  | "deactivated"
+  | "revoked"
+  | "changed";
+
+/** One thing decided or done about housekeeping, as the organization's history lists it. */
+export interface HousekeepingHistoryItem {
+  id: string;
+  at: string;
+  kind: HousekeepingHistoryKind;
+  /** Null when the policy did it on its own. */
+  actor_user_id: string | null;
+  /** Null when the person was erased, or has no name on record. */
+  actor_name: string | null;
+  resource_type: HousekeepingResourceType | null;
+  resource_id: string | null;
+  resource_name: string | null;
+  /** A keep's reason, why a pause was called off, or the suggestion's reason. */
+  reason: string | null;
+  days: number | null;
+  /** The suggestion's own figures, which its reason is worded with. */
+  params: Record<string, HousekeepingParam>;
+  fields: string[];
+}
+
+export interface HousekeepingHistoryPage {
+  items: HousekeepingHistoryItem[];
+  total: number;
+}
+
+export async function listHousekeepingHistory(
+  skip: number,
+  limit: number,
+  own: boolean,
+): Promise<HousekeepingHistoryPage> {
+  return apiClient.get<HousekeepingHistoryPage>("/housekeeping/history", {
+    params: { skip: String(skip), limit: String(limit), own: String(own) },
+  });
+}
+
 export async function getHousekeepingSummary(): Promise<HousekeepingSummary> {
   return apiClient.get<HousekeepingSummary>("/housekeeping/summary");
 }

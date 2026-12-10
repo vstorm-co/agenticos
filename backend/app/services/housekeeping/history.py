@@ -1,0 +1,247 @@
+"""Housekeeping's history: what was decided and done about it, read from the audit log.
+
+Nothing is stored for it. The decisions housekeeping records itself (settings, keeps,
+the policy's pauses and the pauses it called off) are its own entries; a key the
+policy revoked is the key's own entry, written by nobody. An archive, a delete, a
+pause or a revocation is the resource's own entry, and it counts as acting on a
+suggestion only when the resource had one open at that moment, whichever button
+was used.
+"""
+
+from collections import defaultdict
+from dataclasses import dataclass, field
+from datetime import datetime
+from uuid import UUID
+
+from pydantic import JsonValue
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.core.permissions import AuthContext, Perm
+from app.db.models.audit_log import AppAdminAuditLog
+from app.db.models.housekeeping import HousekeepingFinding
+from app.repositories import housekeeping_repo, user_repo
+from app.repositories.housekeeping import CLOSED_WITH_THE_ACTION, AuditTarget
+from app.schemas.housekeeping import (
+    HousekeepingHistoryItem,
+    HousekeepingHistoryKind,
+    HousekeepingHistoryList,
+)
+from app.services.housekeeping.registry import RULES_BY_KEY
+from app.services.housekeeping.visibility import may_see_money
+
+HOUSEKEEPING_ACTIONS: dict[str, HousekeepingHistoryKind] = {
+    "housekeeping.settings_updated": "settings_updated",
+    "housekeeping.keep_recorded": "kept",
+    "housekeeping.keep_revoked": "keep_withdrawn",
+    "housekeeping.policy_paused": "paused_by_policy",
+    "housekeeping.pause_called_off": "pause_called_off",
+}
+
+AUTO_REVOKE = ("policy", "housekeeping.key_auto_revoke_policy")
+"""The `details` key and value the key policy leaves on a revocation nobody made."""
+
+
+@dataclass(frozen=True)
+class ResourceAction:
+    target: AuditTarget
+    kind: HousekeepingHistoryKind
+
+
+RESOURCE_ACTIONS: dict[str, ResourceAction] = {
+    "agent.archived": ResourceAction(AuditTarget("agent"), "archived"),
+    "agent.deleted": ResourceAction(AuditTarget("agent"), "deleted"),
+    "workflow.archived": ResourceAction(AuditTarget("workflow"), "archived"),
+    "workflow.deleted": ResourceAction(AuditTarget("workflow"), "deleted"),
+    "agent.trigger_archived": ResourceAction(AuditTarget("routine", "trigger_id"), "archived"),
+    "agent.trigger_paused": ResourceAction(AuditTarget("routine", "trigger_id"), "paused"),
+    "agent.trigger_deleted": ResourceAction(AuditTarget("routine", "trigger_id"), "deleted"),
+    "watch.archived": ResourceAction(AuditTarget("watch"), "archived"),
+    "knowledge_base.archived": ResourceAction(AuditTarget("knowledge_base"), "archived"),
+    "sync_source.updated": ResourceAction(
+        AuditTarget("knowledge_base", "knowledge_base_id", only_if=("is_active", "false")),
+        "paused",
+    ),
+    "skill.archived": ResourceAction(AuditTarget("skill"), "archived"),
+    "skill.deleted": ResourceAction(AuditTarget("skill"), "deleted"),
+    "skill.fork_archived": ResourceAction(AuditTarget("skill_fork", "fork_id"), "archived"),
+    "mcp_connection.archived": ResourceAction(AuditTarget("mcp_connection"), "archived"),
+    "mcp_connection.deleted": ResourceAction(AuditTarget("mcp_connection"), "deleted"),
+    "channel.bot.deactivated": ResourceAction(AuditTarget("channel_bot"), "deactivated"),
+    "channel.bot.deleted": ResourceAction(AuditTarget("channel_bot"), "deleted"),
+    "api_key.revoked": ResourceAction(AuditTarget("api_key"), "revoked"),
+    "secret.deleted": ResourceAction(AuditTarget("secret"), "deleted"),
+    "eval_suite.paused": ResourceAction(AuditTarget("eval_suite", "suite_id"), "paused"),
+    "eval_suite.updated": ResourceAction(AuditTarget("eval_suite", "suite_id"), "changed"),
+    "eval_suite.deleted": ResourceAction(AuditTarget("eval_suite", "suite_id"), "deleted"),
+    "model_profile.deleted": ResourceAction(AuditTarget("model_profile"), "deleted"),
+}
+
+
+@dataclass(frozen=True)
+class _Entry:
+    row: AppAdminAuditLog
+    kind: HousekeepingHistoryKind
+    resource_type: str | None
+    resource_id: UUID | None
+
+
+def _uuid(value: object) -> UUID | None:
+    if not isinstance(value, str):
+        return None
+    try:
+        return UUID(value)
+    except ValueError:
+        return None
+
+
+def _details(row: AppAdminAuditLog) -> dict[str, object]:
+    return dict(row.details or {})
+
+
+def entry(row: AppAdminAuditLog) -> _Entry:
+    """What one counted audit entry says happened, and to which resource."""
+    details = _details(row)
+    if row.action in HOUSEKEEPING_ACTIONS:
+        kind = HOUSEKEEPING_ACTIONS[row.action]
+        if kind == "settings_updated":
+            return _Entry(row, kind, None, None)
+        return _Entry(row, kind, row.target_type, _uuid(row.target_id))
+    action = RESOURCE_ACTIONS[row.action]
+    target = action.target
+    resource_id = _uuid(row.target_id if target.id_key is None else details.get(target.id_key))
+    automatic = row.actor_user_id is None and details.get(AUTO_REVOKE[0]) == AUTO_REVOKE[1]
+    kind = "revoked_by_policy" if automatic else action.kind
+    return _Entry(row, kind, target.resource_type, resource_id)
+
+
+def _days(value: object) -> int | None:
+    return value if isinstance(value, int) and not isinstance(value, bool) else None
+
+
+def _suggested_then(
+    findings: list[HousekeepingFinding], at: datetime
+) -> HousekeepingFinding | None:
+    """The suggestion open on the resource at that moment, the latest raised if several."""
+    open_then = [
+        finding
+        for finding in findings
+        if finding.first_seen_at <= at
+        and (finding.closed_at is None or finding.closed_at >= at - CLOSED_WITH_THE_ACTION)
+    ]
+    return open_then[-1] if open_then else None
+
+
+@dataclass(frozen=True)
+class _Why:
+    reason: str | None = None
+    days: int | None = None
+    params: dict[str, JsonValue] = field(default_factory=dict)
+
+
+def _why(item: _Entry, finding: HousekeepingFinding | None, *, money: bool) -> _Why:
+    details = _details(item.row)
+    if item.kind in ("kept", "keep_withdrawn", "pause_called_off"):
+        reason = details.get("reason")
+        return _Why(reason=reason if isinstance(reason, str) else None)
+    if item.kind == "paused_by_policy":
+        return _Why(days=_days(details.get("days")))
+    if item.kind == "revoked_by_policy":
+        return _Why(days=_days(details.get("unused_days")))
+    if item.kind == "settings_updated" or finding is None:
+        return _Why()
+    rule = RULES_BY_KEY.get(finding.rule)
+    hidden = () if money or rule is None else rule.money_params
+    return _Why(
+        reason=finding.reason_key,
+        days=_days(finding.params.get("days")),
+        params={key: value for key, value in finding.params.items() if key not in hidden},
+    )
+
+
+async def read_history(
+    db: AsyncSession, ctx: AuthContext, *, skip: int, limit: int, own: bool = False
+) -> HousekeepingHistoryList:
+    """The organization's housekeeping history, newest first.
+
+    Whoever manages the organization's settings reads all of it unless `own` asks for
+    their part; anyone else reads the entries they made, and what the policy did on its
+    own to a key, routine or knowledge base of theirs.
+    """
+    everything = ctx.has(Perm.ORG_SETTINGS) and not own
+    if not everything and ctx.user_id is None:
+        return HousekeepingHistoryList(items=[], total=0)
+    rows, total = await housekeeping_repo.history(
+        db,
+        organization_id=ctx.organization_id,
+        own_user_id=None if everything else ctx.user_id,
+        housekeeping_actions=list(HOUSEKEEPING_ACTIONS),
+        automatic={"api_key.revoked": AUTO_REVOKE},
+        resource_actions={action: spec.target for action, spec in RESOURCE_ACTIONS.items()},
+        skip=skip,
+        limit=limit,
+    )
+    entries = [entry(row) for row in rows]
+    keys = sorted(
+        {
+            (item.resource_type, item.resource_id)
+            for item in entries
+            if item.resource_type is not None and item.resource_id is not None
+        },
+        key=str,
+    )
+    findings: dict[tuple[str, UUID], list[HousekeepingFinding]] = defaultdict(list)
+    for finding in await housekeeping_repo.findings_on(
+        db, organization_id=ctx.organization_id, keys=keys
+    ):
+        findings[(finding.resource_type, finding.resource_id)].append(finding)
+    names: dict[tuple[str, UUID], str | None] = {}
+    for resource_type in sorted({resource_type for resource_type, _ in keys}):
+        for row in await housekeeping_repo.resources(
+            db,
+            organization_id=ctx.organization_id,
+            resource_type=resource_type,
+            ids=[resource_id for kind, resource_id in keys if kind == resource_type],
+        ):
+            names[(resource_type, row.id)] = getattr(row, "name", None)
+    actors = await user_repo.get_many(
+        db, sorted({row.actor_user_id for row in rows if row.actor_user_id}, key=str)
+    )
+    money = may_see_money(ctx)
+    items = []
+    for item in entries:
+        row, details = item.row, _details(item.row)
+        key = (
+            (item.resource_type, item.resource_id)
+            if item.resource_type is not None and item.resource_id is not None
+            else None
+        )
+        recorded = details.get("name")
+        why = _why(
+            item,
+            _suggested_then(findings.get(key, []), row.created_at) if key else None,
+            money=money,
+        )
+        fields = details.get("fields")
+        actor = actors.get(row.actor_user_id) if row.actor_user_id else None
+        items.append(
+            HousekeepingHistoryItem(
+                id=row.id,
+                at=row.created_at,
+                kind=item.kind,
+                actor_user_id=row.actor_user_id,
+                actor_name=None if actor is None else actor.full_name,
+                resource_type=item.resource_type,
+                resource_id=item.resource_id,
+                resource_name=(names.get(key) if key else None)
+                or (recorded if isinstance(recorded, str) else None),
+                reason=why.reason,
+                days=why.days,
+                params=why.params,
+                fields=(
+                    [name for name in fields if isinstance(name, str)]
+                    if item.kind == "settings_updated" and isinstance(fields, list)
+                    else []
+                ),
+            )
+        )
+    return HousekeepingHistoryList(items=items, total=total)

@@ -8,6 +8,7 @@ import {
   getHousekeepingSummary,
   getHousekeepingWeekly,
   getResourceUsage,
+  listHousekeepingHistory,
   keepResource,
   listHousekeepingFindings,
   listKeeps,
@@ -272,5 +273,19 @@ export function useRemoveFromDraft() {
     mutationFn: ({ agentId, resource }: { agentId: string; resource: BoundResource }) =>
       removeFromDraft(agentId, resource),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: qk.agents.all() }),
+  });
+}
+
+/**
+ * One page of the organization's housekeeping history, as far as the caller may read it,
+ * or only their own part of it with `own`.
+ */
+export function useHousekeepingHistory(page: number, pageSize: number, own: boolean) {
+  const orgId = useTenantId();
+  return useQuery({
+    queryKey: qk.housekeeping.history(orgId, page, own),
+    queryFn: () => listHousekeepingHistory(page * pageSize, pageSize, own),
+    enabled: orgId !== null,
+    placeholderData: (previous) => previous,
   });
 }

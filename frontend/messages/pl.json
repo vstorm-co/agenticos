@@ -6495,7 +6495,12 @@
         "reviewAll": {
           "open": "Przejrzyj wszystkie",
           "title": "Sugestie do przejrzenia",
-          "description": "Każda sugestia, na którą możesz zareagować, od największej oszczędności."
+          "description": "Każda sugestia, na którą możesz zareagować, od największej oszczędności.",
+          "tabs": {
+            "suggestions": "Sugestie",
+            "history": "Historia"
+          },
+          "seeAll": "Zobacz całą historię organizacji"
         },
         "table": {
           "resource": "Zasób",
@@ -7176,7 +7181,53 @@
       "keyAutoRevokeHint": "Wyłączone, dopóki ktoś tego nie włączy. Unieważnionego klucza nie można przywrócić. Zachowaj, aby temu zapobiec; Przypomnij później tego nie zatrzyma.",
       "customise": "Dostosuj reguły",
       "offHint": "Gdy jest wyłączone, nic nie jest sugerowane ani wstrzymywane, a żaden klucz API nie jest unieważniany. Otwarte sugestie wrócą po ponownym włączeniu.",
-      "keysSuspended": "Porządki są wyłączone w tej organizacji, więc żaden klucz nie zostanie zgłoszony ani unieważniony, dopóki nie zostaną włączone ponownie."
+      "keysSuspended": "Porządki są wyłączone w tej organizacji, więc żaden klucz nie zostanie zgłoszony ani unieważniony, dopóki nie zostaną włączone ponownie.",
+      "history": {
+        "title": "Historia",
+        "description": "Co postanowiono i zrobiono w porządkach: ustawienia, zachowania, co porządki wstrzymały, unieważniły lub odwołały, oraz każda archiwizacja, usunięcie lub wstrzymanie wykonane, gdy porządki coś podpowiadały.",
+        "descriptionOwn": "Twoje decyzje i działania w porządkach oraz to, co porządki same zrobiły z twoimi kluczami, rutynami i bazami wiedzy.",
+        "none": "Na razie nic się nie wydarzyło.",
+        "loadFailed": "Nie udało się wczytać historii.",
+        "count": "{count, plural, one {# wpis} few {# wpisy} many {# wpisów} other {# wpisu}}",
+        "by": "Przez: {name}",
+        "byYou": "Przez ciebie",
+        "byPolicy": "Przez porządki",
+        "byFormer": "Przez byłego członka",
+        "kinds": {
+          "settings_updated": "Zmieniono ustawienia",
+          "kept": "Zachowano",
+          "keep_withdrawn": "Przestano zachowywać",
+          "paused_by_policy": "Wstrzymane przez porządki",
+          "revoked_by_policy": "Unieważnione przez porządki",
+          "pause_called_off": "Odwołano wstrzymanie",
+          "archived": "Zarchiwizowano",
+          "deleted": "Usunięto",
+          "paused": "Wstrzymano",
+          "deactivated": "Wyłączono",
+          "revoked": "Unieważniono",
+          "changed": "Zmieniono"
+        },
+        "types": {
+          "agent": "Agent",
+          "workflow": "Workflow",
+          "routine": "Rutyna",
+          "watch": "Obserwacja",
+          "knowledge_base": "Baza wiedzy",
+          "skill": "Skill",
+          "skill_fork": "Fork skilla",
+          "mcp_connection": "Serwer MCP",
+          "channel_bot": "Bot kanału",
+          "api_key": "Klucz API",
+          "secret": "Klucz w vaulcie",
+          "eval_suite": "Suita ewaluacji",
+          "model_profile": "Model"
+        },
+        "calledOff": {
+          "kept": "Zostało zachowane",
+          "paused": "Wstrzymano ręcznie",
+          "policy_off": "Wyłączono automatyczne wstrzymywanie"
+        }
+      }
     },
     "routineTrust": "Rutyny mogą ufać swojemu agentowi",
     "routineTrustDescription": "Czy rutyna może używać przyszłych narzędzi i źródeł swojego agenta bez ponownego przeglądu przez jej twórcę.",
@@ -8454,6 +8505,10 @@
         "title": "Warto zerknąć",
         "body": "Porządki liczą zaplanowane suity, których runy zwykle nie poprzedziła żadna zmiana agenta ani tego, co czyta. Przegląd je pokazuje; nic się nie zmienia, dopóki nie zdecydujesz."
       },
+      "evals-suites": {
+        "title": "Suity do przejrzenia",
+        "body": "Zaplanowane suity, które porządki proponują uruchamiać tylko po zmianie. Każda otwiera się w zakładce Ewaluacje swojego agenta, a Przegląd działa na niej tutaj."
+      },
       "routines-watches": {
         "title": "Co obserwuje twoje konta",
         "body": "Obserwacje czytają twoje własne połączone konta według harmonogramu - przeglądy czekające na ciebie, przypisane ci issues - i wrzucają to, co nowe, do twojego inboksu. Każdy wiersz mówi, kiedy ostatnio sprawdzała i ile z tego, co znalazła, wciąż czeka."
@@ -8953,6 +9008,10 @@
       "org-housekeeping": {
         "title": "Porządki",
         "body": "Po ilu dniach bez użycia konsola podpowiada archiwizację i jak długo coś leży w archiwum, zanim podpowie usunięcie. Wyłącz rodzaj, którego nie chcesz podpowiadać."
+      },
+      "org-housekeeping-history": {
+        "title": "Historia porządków",
+        "body": "Kto zmienił ustawienia, coś zachował albo zarchiwizował, usunął lub wstrzymał, gdy porządki to podpowiadały, oraz co porządki zrobiły same. Bez uprawnień do ustawień organizacji widzisz swoją część."
       },
       "org-key-auto-revoke": {
         "title": "Nieużywane klucze API",
@@ -18788,7 +18847,10 @@
       "showRunsOption": "Runy",
       "nothingToReview": "Nic do przejrzenia",
       "nothingToReviewDescription": "Porządki podpowiadają zaplanowane suity, których runy zwykle nie sprawdzają niczego nowego. Teraz żadna nie czeka.",
-      "showRuns": "Pokaż runy"
+      "showRuns": "Pokaż runy",
+      "suitesTitle": "Suity do przejrzenia",
+      "suitesDescription": "Zaplanowane suity ewaluacji ze wszystkich agentów, których runy zwykle nie sprawdzają niczego nowego. Każda otwiera się w zakładce Ewaluacje swojego agenta.",
+      "suiteCount": "{count, plural, one {# suita} few {# suity} many {# suit} other {# suity}}"
     },
     "changedSinceBaseline": "{count, plural, one {# przypadek zmienił się} few {# przypadki zmieniły się} many {# przypadków zmieniło się} other {# przypadku zmieniło się}} od odpowiedzi baseline'u, więc nie {count, plural, one {jest porównywany} other {są porównywane}}.",
     "baselineNotRerun": "Baseline nie dostał tych przypadków ponownie, więc zmiany nie są potwierdzone.",

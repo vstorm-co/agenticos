@@ -2,7 +2,7 @@
 
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, replace
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from decimal import Decimal
 from uuid import UUID
 
@@ -2104,3 +2104,162 @@ async def labelled_run_tokens(
         )
         for agent_id, runs, input_tokens, output_tokens, cache_read, cache_write in rows.all()
     }
+
+
+@dataclass(frozen=True)
+class AuditTarget:
+    """Where one audit action names the housekeeping resource it acted on.
+
+    Attributes:
+        resource_type: The housekeeping type of that resource.
+        id_key: The `details` key holding its id, or `None` when `target_id` does.
+        only_if: A `details` key and the text it must hold for the entry to count.
+    """
+
+    resource_type: str
+    id_key: str | None = None
+    only_if: tuple[str, str] | None = None
+
+
+# An archive or a revocation closes the resource's suggestion in the same request,
+# sometimes a moment before its own audit entry is written.
+CLOSED_WITH_THE_ACTION = timedelta(minutes=1)
+
+
+def _audit_resource_id(target: AuditTarget) -> ColumnElement[str | None]:
+    if target.id_key is None:
+        return AppAdminAuditLog.__table__.c.target_id
+    return AppAdminAuditLog.details[target.id_key].astext
+
+
+def _acted_on_a_suggestion(action: str, target: AuditTarget) -> ColumnElement[bool]:
+    """An entry of this action on a resource with a suggestion open when it was written."""
+    clauses: list[ColumnElement[bool]] = [
+        AppAdminAuditLog.action == action,
+        exists().where(
+            HousekeepingFinding.organization_id == AppAdminAuditLog.organization_id,
+            HousekeepingFinding.resource_type == target.resource_type,
+            cast(HousekeepingFinding.resource_id, String) == _audit_resource_id(target),
+            HousekeepingFinding.first_seen_at <= AppAdminAuditLog.created_at,
+            or_(
+                HousekeepingFinding.closed_at.is_(None),
+                HousekeepingFinding.closed_at
+                >= AppAdminAuditLog.created_at - CLOSED_WITH_THE_ACTION,
+            ),
+        ),
+    ]
+    if target.only_if is not None:
+        key, value = target.only_if
+        clauses.append(AppAdminAuditLog.details[key].astext == value)
+    return and_(*clauses)
+
+
+def _owned_by(organization_id: UUID, user_id: UUID) -> ColumnElement[bool]:
+    """An entry about a key, routine or base the person owns: what the policy acts on alone."""
+    owned = (
+        ("api_key", ApiKey.id, ApiKey.organization_id, ApiKey.user_id),
+        (
+            "routine",
+            AgentTrigger.id,
+            AgentTrigger.organization_id,
+            AgentTrigger.created_by_user_id,
+        ),
+        (
+            "knowledge_base",
+            KnowledgeBase.id,
+            KnowledgeBase.organization_id,
+            KnowledgeBase.owner_user_id,
+        ),
+    )
+    return or_(
+        *(
+            and_(
+                AppAdminAuditLog.target_type == resource_type,
+                AppAdminAuditLog.target_id.in_(
+                    select(cast(id_column, String)).where(
+                        organization_column == organization_id, owner_column == user_id
+                    )
+                ),
+            )
+            for resource_type, id_column, organization_column, owner_column in owned
+        )
+    )
+
+
+async def history(
+    db: AsyncSession,
+    *,
+    organization_id: UUID,
+    own_user_id: UUID | None,
+    housekeeping_actions: Sequence[str],
+    automatic: Mapping[str, tuple[str, str]],
+    resource_actions: Mapping[str, AuditTarget],
+    skip: int,
+    limit: int,
+) -> tuple[list[AppAdminAuditLog], int]:
+    """An organization's housekeeping entries in its audit log, newest first, and their total.
+
+    An entry counts when housekeeping wrote it, when it is one of `automatic` (an
+    action written by nobody, with a `details` key holding the given text), or when
+    it is one of `resource_actions` on a resource that had an open suggestion then.
+    With `own_user_id`, only the entries that person wrote, and the ones written by
+    nobody about a key, routine or base they own.
+    """
+    counted = or_(
+        AppAdminAuditLog.action.in_(housekeeping_actions),
+        *(
+            and_(
+                AppAdminAuditLog.action == action,
+                AppAdminAuditLog.actor_user_id.is_(None),
+                AppAdminAuditLog.details[key].astext == value,
+            )
+            for action, (key, value) in automatic.items()
+        ),
+        *(_acted_on_a_suggestion(action, target) for action, target in resource_actions.items()),
+    )
+    where: list[ColumnElement[bool]] = [
+        AppAdminAuditLog.organization_id == organization_id,
+        AppAdminAuditLog.action.in_(
+            [*housekeeping_actions, *automatic, *resource_actions],
+        ),
+        counted,
+    ]
+    if own_user_id is not None:
+        where.append(
+            or_(
+                AppAdminAuditLog.actor_user_id == own_user_id,
+                and_(
+                    AppAdminAuditLog.actor_user_id.is_(None),
+                    _owned_by(organization_id, own_user_id),
+                ),
+            )
+        )
+    result = await db.execute(
+        select(AppAdminAuditLog, func.count().over().label("total"))
+        .where(*where)
+        .order_by(AppAdminAuditLog.created_at.desc(), AppAdminAuditLog.seq.desc())
+        .offset(skip)
+        .limit(limit)
+    )
+    rows = result.all()
+    if rows:
+        return [row[0] for row in rows], rows[0].total
+    total = await db.scalar(select(func.count()).select_from(AppAdminAuditLog).where(*where))
+    return [], total or 0
+
+
+async def findings_on(
+    db: AsyncSession, *, organization_id: UUID, keys: Sequence[tuple[str, UUID]]
+) -> list[HousekeepingFinding]:
+    """Every finding, open or closed, on these resources, for what was suggested at a moment."""
+    if not keys:
+        return []
+    result = await db.execute(
+        select(HousekeepingFinding)
+        .where(
+            HousekeepingFinding.organization_id == organization_id,
+            tuple_(HousekeepingFinding.resource_type, HousekeepingFinding.resource_id).in_(keys),
+        )
+        .order_by(HousekeepingFinding.first_seen_at)
+    )
+    return list(result.scalars().all())

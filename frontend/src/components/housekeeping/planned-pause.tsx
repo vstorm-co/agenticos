@@ -79,13 +79,16 @@ export function PlannedActionLabel({ planned }: { planned: Planned }) {
  * The planned action on a row with no suggestion of the caller's to review, such as
  * one they snoozed: the badge opens the sentence, Keep it and, where the row may
  * pause it, Pause now. Keeping it closes the suggestion and with it the action.
+ * A revocation is of the reader's own key unless `personal` says otherwise.
  */
 export function PlannedActionMenu({
   planned: pause,
   onPauseNow,
+  personal = pause.kind === "revoke",
 }: {
   planned: PlannedPause;
   onPauseNow?: () => void;
+  personal?: boolean;
 }) {
   const t = useTranslations("housekeeping.autoPause");
   const th = useTranslations("housekeeping");
@@ -117,7 +120,7 @@ export function PlannedActionMenu({
         <KeepDialog
           resourceType={pause.resource_type}
           resourceId={pause.resource_id}
-          personal={pause.kind === "revoke"}
+          personal={personal}
           onClose={() => setKeeping(false)}
         />
       )}

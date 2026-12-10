@@ -7,10 +7,11 @@ import {
   FindingActions,
   FindingBadge,
   PlannedActionBadge,
+  PlannedActionMenu,
   type FindingAction,
 } from "@/components/housekeeping";
 import { Badge, Button } from "@/components/ui";
-import type { HousekeepingFinding } from "@/lib/housekeeping-api";
+import type { HousekeepingFinding, PlannedPause } from "@/lib/housekeeping-api";
 import { formatDate } from "@/lib/utils";
 import type { ApiKey, ApiKeyStatus } from "@/types/api-keys";
 
@@ -62,12 +63,15 @@ export function ApiKeyCard({
   manages,
   onRevoke,
   review,
+  planned,
 }: {
   apiKey: ApiKey;
   manages: boolean;
   onRevoke: (key: ApiKey) => void;
   /** The open housekeeping suggestion about the key, and what its review menu offers. */
   review?: { finding: HousekeepingFinding; actions: FindingAction[] };
+  /** The revocation housekeeping announced for a key with no suggestion of the reader's. */
+  planned?: { revocation: PlannedPause; mine: boolean };
 }) {
   const t = useTranslations("apiKeys");
   const locale = useLocale();
@@ -81,6 +85,11 @@ export function ApiKeyCard({
           <h3 className="text-sm font-semibold [overflow-wrap:anywhere]">{key.name}</h3>
           <p className="text-muted-foreground mt-1 font-mono text-xs">{key.prefix}…</p>
           {review && <KeyReviewNote apiKey={key} finding={review.finding} />}
+          {!review && planned && (
+            <div className="mt-1.5">
+              <PlannedActionMenu planned={planned.revocation} personal={planned.mine} />
+            </div>
+          )}
         </div>
       </div>
       <div className="mt-3 flex flex-wrap items-center gap-2">

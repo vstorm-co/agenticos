@@ -25,7 +25,7 @@ from uuid import UUID
 from pydantic import JsonValue
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.audit import record_audit
+from app.core.audit import hold_housekeeping_then_audit, record_audit
 from app.db.models.agent import Agent
 from app.db.models.agent_trigger import AgentTrigger
 from app.db.models.housekeeping import HousekeepingFinding, HousekeepingPlannedAction
@@ -343,27 +343,70 @@ class AutoPause:
         return next(row.name for row in rows if isinstance(row, Agent))
 
 
+async def _call_off(
+    db: AsyncSession,
+    organization_id: UUID,
+    actions: Sequence[HousekeepingPlannedAction],
+    *,
+    reason: str,
+    actor_user_id: UUID | None,
+    now: datetime,
+) -> None:
+    """Close pauses not made yet, each with an audit entry saying why it will not happen
+    and a notice to whoever was warned of it."""
+    if not actions:
+        return
+    await hold_housekeeping_then_audit(
+        db, organizations=[organization_id], audit_organization_id=organization_id
+    )
+    for action in actions:
+        await housekeeping_repo.update_planned_action(
+            db, action=action, update_data={"closed_at": now, "closed_reason": reason}
+        )
+        await record_audit(
+            db,
+            actor_user_id=actor_user_id,
+            organization_id=organization_id,
+            action="housekeeping.pause_called_off",
+            target_type=action.resource_type,
+            target_id=str(action.resource_id),
+            details={
+                "rule": action.rule,
+                "reason": reason,
+                "resource_type": action.resource_type,
+                "resource_id": str(action.resource_id),
+            },
+        )
+        await NotificationService(db).housekeeping_pause_settled(
+            action.id, organization_id=organization_id, outcome="called_off", reason=reason
+        )
+
+
 async def call_off_kept(
     db: AsyncSession,
     organization_id: UUID,
     *,
     resource_type: str,
     resource_id: UUID,
+    actor_user_id: UUID,
     now: datetime,
 ) -> None:
     """Close a pause not made yet for a resource somebody has just kept."""
     actions = await housekeeping_repo.open_planned_actions(
         db, organization_id=organization_id, resource_type=resource_type
     )
-    for action in [
-        action for action in actions if action.resource_id == resource_id and action.done_at is None
-    ]:
-        await housekeeping_repo.update_planned_action(
-            db, action=action, update_data={"closed_at": now, "closed_reason": "kept"}
-        )
-        await NotificationService(db).housekeeping_pause_settled(
-            action.id, organization_id=organization_id, outcome="called_off", reason="kept"
-        )
+    await _call_off(
+        db,
+        organization_id,
+        [
+            action
+            for action in actions
+            if action.resource_id == resource_id and action.done_at is None
+        ],
+        reason="kept",
+        actor_user_id=actor_user_id,
+        now=now,
+    )
 
 
 async def call_off_paused(
@@ -397,13 +440,7 @@ async def call_off_paused(
     )
     if _running(row, sources):
         return
-    for action in actions:
-        await housekeeping_repo.update_planned_action(
-            db, action=action, update_data={"closed_at": now, "closed_reason": "paused"}
-        )
-        await NotificationService(db).housekeeping_pause_settled(
-            action.id, organization_id=organization_id, outcome="called_off", reason="paused"
-        )
+    await _call_off(db, organization_id, actions, reason="paused", actor_user_id=None, now=now)
 
 
 async def stopped_by_hand(
@@ -451,21 +488,23 @@ async def call_off_disallowed(
     organization_id: UUID,
     *,
     settings: HousekeepingSettingsRead,
+    actor_user_id: UUID,
     now: datetime,
 ) -> None:
     """Close the pauses not made yet that the organization's settings no longer allow."""
     actions = await housekeeping_repo.open_planned_actions(db, organization_id=organization_id)
-    for action in [
-        action
-        for action in actions
-        if action.done_at is None and not pause_allowed(settings, action.resource_type)
-    ]:
-        await housekeeping_repo.update_planned_action(
-            db, action=action, update_data={"closed_at": now, "closed_reason": "policy_off"}
-        )
-        await NotificationService(db).housekeeping_pause_settled(
-            action.id, organization_id=organization_id, outcome="called_off", reason="policy_off"
-        )
+    await _call_off(
+        db,
+        organization_id,
+        [
+            action
+            for action in actions
+            if action.done_at is None and not pause_allowed(settings, action.resource_type)
+        ],
+        reason="policy_off",
+        actor_user_id=actor_user_id,
+        now=now,
+    )
 
 
 def source_ids(action: HousekeepingPlannedAction) -> list[JsonValue]:

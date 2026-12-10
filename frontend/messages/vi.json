@@ -4081,7 +4081,12 @@
         "reviewAll": {
           "open": "Xem xét tất cả",
           "title": "Đề xuất cần xem xét",
-          "description": "Mọi đề xuất bạn có thể xử lý, khoản tiết kiệm lớn nhất trước."
+          "description": "Mọi đề xuất bạn có thể xử lý, khoản tiết kiệm lớn nhất trước.",
+          "tabs": {
+            "suggestions": "Gợi ý",
+            "history": "Lịch sử"
+          },
+          "seeAll": "Xem toàn bộ lịch sử của tổ chức"
         },
         "table": {
           "resource": "Tài nguyên",
@@ -6543,6 +6548,10 @@
         "title": "Đáng xem qua",
         "body": "Dọn dẹp đếm các bộ kiểm thử theo lịch có run hầu như không đi sau thay đổi nào của agent hay những gì nó đọc. Xem lại sẽ hiện chúng; không có gì thay đổi cho đến khi bạn hành động."
       },
+      "evals-suites": {
+        "title": "Bộ kiểm thử cần xem lại",
+        "body": "Các bộ theo lịch mà Dọn dẹp gợi ý chỉ chạy khi có thay đổi. Mỗi bộ mở trong tab Evals của agent đó, và Xem lại thao tác ngay tại đây."
+      },
       "routines-watches": {
         "title": "Những gì theo dõi tài khoản của bạn",
         "body": "Các trình theo dõi đọc tài khoản đã kết nối của bạn theo lịch - các xem xét đang chờ bạn, issue giao cho bạn - và đưa những gì mới vào hộp thư của bạn. Mỗi dòng cho biết lần xem gần nhất và còn bao nhiêu trong số tìm thấy đang chờ."
@@ -7078,6 +7087,10 @@
       "org-housekeeping": {
         "title": "Dọn dẹp",
         "body": "Sau bao nhiêu ngày không dùng thì bảng điều khiển gợi ý lưu trữ, và một mục nằm trong lưu trữ bao lâu trước khi được gợi ý xóa. Tắt loại mà bạn không muốn được gợi ý."
+      },
+      "org-housekeeping-history": {
+        "title": "Lịch sử dọn dẹp",
+        "body": "Ai đã đổi cài đặt, giữ lại, lưu trữ, xóa hay tạm dừng thứ gì trong khi dọn dẹp gợi ý, và dọn dẹp đã tự làm gì. Không có quyền cài đặt tổ chức, bạn thấy phần của mình."
       },
       "org-key-auto-revoke": {
         "title": "Khóa API không dùng",
@@ -11265,7 +11278,53 @@
       "keyAutoRevokeHint": "Tắt cho đến khi được bật. Khóa đã thu hồi không thể khôi phục. Chọn Giữ lại để ngăn việc này; Nhắc tôi sau thì không.",
       "customise": "Tùy chỉnh quy tắc",
       "offHint": "Khi tắt, không có gợi ý nào, không có gì bị tạm dừng và không khóa API nào bị thu hồi. Các gợi ý đang mở sẽ quay lại khi bạn bật lại.",
-      "keysSuspended": "Dọn dẹp đang tắt cho tổ chức này, nên không khóa nào bị cảnh báo hay thu hồi cho đến khi bật lại."
+      "keysSuspended": "Dọn dẹp đang tắt cho tổ chức này, nên không khóa nào bị cảnh báo hay thu hồi cho đến khi bật lại.",
+      "history": {
+        "title": "Lịch sử",
+        "description": "Những gì đã được quyết định và thực hiện về dọn dẹp: cài đặt, mục được giữ lại, những gì nó đã tạm dừng, thu hồi hoặc hủy, và mỗi lần lưu trữ, xóa hay tạm dừng trong khi nó đang gợi ý.",
+        "descriptionOwn": "Những gì bạn đã quyết định và thực hiện về dọn dẹp, và những gì dọn dẹp tự làm với khóa, tác vụ định kỳ và kho tri thức của bạn.",
+        "none": "Chưa có gì xảy ra.",
+        "loadFailed": "Không tải được lịch sử.",
+        "count": "{count, plural, other {# mục}}",
+        "by": "Bởi {name}",
+        "byYou": "Bởi bạn",
+        "byPolicy": "Bởi dọn dẹp",
+        "byFormer": "Bởi một cựu thành viên",
+        "kinds": {
+          "settings_updated": "Đã đổi cài đặt",
+          "kept": "Đã giữ lại",
+          "keep_withdrawn": "Thôi giữ lại",
+          "paused_by_policy": "Dọn dẹp đã tạm dừng",
+          "revoked_by_policy": "Dọn dẹp đã thu hồi",
+          "pause_called_off": "Đã hủy tạm dừng",
+          "archived": "Đã lưu trữ",
+          "deleted": "Đã xóa",
+          "paused": "Đã tạm dừng",
+          "deactivated": "Đã tắt",
+          "revoked": "Đã thu hồi",
+          "changed": "Đã thay đổi"
+        },
+        "types": {
+          "agent": "Agent",
+          "workflow": "Workflow",
+          "routine": "Tác vụ định kỳ",
+          "watch": "Theo dõi",
+          "knowledge_base": "Kho tri thức",
+          "skill": "Skill",
+          "skill_fork": "Fork của skill",
+          "mcp_connection": "Server MCP",
+          "channel_bot": "Bot kênh",
+          "api_key": "Khóa API",
+          "secret": "Khóa trong vault",
+          "eval_suite": "Bộ kiểm thử",
+          "model_profile": "Mô hình"
+        },
+        "calledOff": {
+          "kept": "Mục đã được giữ lại",
+          "paused": "Mục đã bị tạm dừng thủ công",
+          "policy_off": "Tự động tạm dừng đã bị tắt"
+        }
+      }
     },
     "routineTrust": "Routine có thể tin cậy agent của mình",
     "routineTrustDescription": "Một routine có được dùng các công cụ và nguồn mà agent của nó có thêm sau này mà không cần người tạo xem xét lại hay không.",
@@ -18972,7 +19031,10 @@
       "showRunsOption": "Run",
       "nothingToReview": "Không có gì cần xem lại",
       "nothingToReviewDescription": "Dọn dẹp gợi ý các bộ kiểm thử theo lịch có run hầu như không kiểm tra gì mới. Hiện không có bộ nào chờ.",
-      "showRuns": "Hiển thị run"
+      "showRuns": "Hiển thị run",
+      "suitesTitle": "Bộ kiểm thử cần xem lại",
+      "suitesDescription": "Các bộ kiểm thử đánh giá theo lịch của mọi agent có run hầu như không kiểm tra gì mới. Mỗi bộ mở trong tab Evals của agent đó.",
+      "suiteCount": "{count, plural, other {# bộ}}"
     },
     "changedSinceBaseline": "{count, plural, =1 {1 trường hợp đã thay đổi} other {# trường hợp đã thay đổi}} kể từ khi đường cơ sở trả lời, nên {count, plural, =1 {nó không được so sánh} other {chúng không được so sánh}}.",
     "baselineNotRerun": "Đường cơ sở không được hỏi lại các trường hợp này, nên các thay đổi chưa được xác nhận.",

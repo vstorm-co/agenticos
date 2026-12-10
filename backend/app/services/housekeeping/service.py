@@ -47,6 +47,7 @@ from app.schemas.housekeeping import (
     HousekeepingDependant,
     HousekeepingFindingList,
     HousekeepingFindingRead,
+    HousekeepingHistoryList,
     HousekeepingKeepCreate,
     HousekeepingKeepList,
     HousekeepingKeepRead,
@@ -72,6 +73,7 @@ from app.services.access import AGENT, TABLE, WORKFLOW, accessible_ids
 from app.services.agent_archive import AgentArchiveService
 from app.services.background_jobs import enqueue
 from app.services.housekeeping.api_key_policy import revocation
+from app.services.housekeeping.history import read_history
 from app.services.housekeeping.mcp_rules import OUTAGE_WINDOW, checks_per_day
 from app.services.housekeeping.policy import (
     RULE_TYPES,
@@ -86,7 +88,7 @@ from app.services.housekeeping.policy import (
 from app.services.housekeeping.registry import RULES, RULES_BY_KEY
 from app.services.housekeeping.routine_rules import ACTIVE_ONLY
 from app.services.housekeeping.rules import ArchivedLong, Candidate, Rule, RuleInput
-from app.services.housekeeping.visibility import actionable_ids, may_see_money
+from app.services.housekeeping.visibility import actionable_ids, keepable_ids, may_see_money
 from app.services.notifications import NotificationService
 from app.services.resource_usage import agents_binding, agents_binding_mcp
 from app.services.usage import UsageService
@@ -222,7 +224,11 @@ class HousekeepingService:
                 self.db, organization, settings=stored
             )
             await call_off_disallowed(
-                self.db, ctx.organization_id, settings=resolved, now=datetime.now(UTC)
+                self.db,
+                ctx.organization_id,
+                settings=resolved,
+                actor_user_id=ctx.subject_id,
+                now=datetime.now(UTC),
             )
             details: dict[str, JsonValue] = {"fields": list(changed)}
             if "enabled" in changed:
@@ -590,7 +596,7 @@ class HousekeepingService:
         )
 
     async def _revocations(self, ctx: AuthContext) -> list[HousekeepingPlannedActionRead]:
-        """The warned API keys the caller may act on, with the day each is revoked."""
+        """The warned API keys the caller may keep, with the day each is revoked."""
         settings = await self._resolved(ctx.organization_id)
         if settings is None or not settings.key_auto_revoke_policy.enabled:
             return []
@@ -603,7 +609,7 @@ class HousekeepingService:
             )
             if (dates := revocation(key, days=days, kept=kept)) is not None
         ]
-        allowed = set(await actionable_ids(self.db, ctx, "api_key", [key.id for *_, key in warned]))
+        allowed = await keepable_ids(self.db, ctx, "api_key", [key.id for *_, key in warned])
         return [
             HousekeepingPlannedActionRead(
                 id=key.id,
@@ -764,7 +770,7 @@ class HousekeepingService:
             NotFoundError: The caller may not act on the resource, or it does not exist.
             AlreadyExistsError: The resource is already kept.
         """
-        if data.resource_id not in await actionable_ids(
+        if data.resource_id not in await keepable_ids(
             self.db, ctx, data.resource_type, [data.resource_id]
         ):
             raise _not_found(data.resource_type, data.resource_id)
@@ -810,6 +816,7 @@ class HousekeepingService:
             ctx.organization_id,
             resource_type=data.resource_type,
             resource_id=data.resource_id,
+            actor_user_id=ctx.subject_id,
             now=keep.created_at,
         )
         await record_audit(
@@ -844,7 +851,7 @@ class HousekeepingService:
         )
         if keep is None or keep.revoked_at is not None:
             raise NotFoundError(message="Keep not found", details={"keep_id": keep_id})
-        if keep.decided_by_user_id != ctx.user_id and keep.resource_id not in await actionable_ids(
+        if keep.decided_by_user_id != ctx.user_id and keep.resource_id not in await keepable_ids(
             self.db, ctx, keep.resource_type, [keep.resource_id]
         ):
             raise NotFoundError(message="Keep not found", details={"keep_id": keep_id})
@@ -981,11 +988,19 @@ class HousekeepingService:
             now=datetime.now(UTC),
             resource_type=resource_type,
         )
-        allowed = await actionable_ids(
+        allowed = await keepable_ids(
             self.db, ctx, resource_type, [keep.resource_id for keep in keeps]
         )
         keeps = [keep for keep in keeps if keep.resource_id in allowed]
         return HousekeepingKeepList(items=await self._keep_reads(keeps))
+
+    async def history(
+        self, ctx: AuthContext, *, skip: int = 0, limit: int = 50, own: bool = False
+    ) -> HousekeepingHistoryList:
+        """What was decided and done about housekeeping, newest first, as far as the caller
+        may read it: all of it for whoever manages the organization's settings, unless
+        `own` asks for their part alone."""
+        return await read_history(self.db, ctx, skip=skip, limit=limit, own=own)
 
     async def _keep_reads(self, keeps: list[HousekeepingKeep]) -> list[HousekeepingKeepRead]:
         authors = await user_repo.get_many(

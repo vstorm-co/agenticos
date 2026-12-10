@@ -51,7 +51,7 @@ TYPE_PATHS: dict[str, str] = {
     "channel_bot": "/channels?show=review",
     "api_key": "/settings/api-keys?show=review",
     "secret": "/vault?show=review",
-    "eval_suite": "/evals?show=review",
+    "eval_suite": "/evals/suites",
 }
 """The tab whose To review filter lists a type, as the dashboard's Housekeeping card links it."""
 

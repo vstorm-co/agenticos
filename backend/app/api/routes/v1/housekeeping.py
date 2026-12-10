@@ -16,6 +16,7 @@ from app.api.public_api import ASSISTANT
 from app.core.permissions import Perm
 from app.schemas.housekeeping import (
     HousekeepingFindingList,
+    HousekeepingHistoryList,
     HousekeepingKeepCreate,
     HousekeepingKeepList,
     HousekeepingKeepRead,
@@ -117,6 +118,25 @@ async def list_housekeeping_keeps(
     """The keeps in effect on one type's resources that the caller may act on, and who decided
     each, so a list can say which rows are kept and until when."""
     return await service.keeps(ctx, resource_type=resource_type)
+
+
+@router.get("/history", response_model=HousekeepingHistoryList)
+async def list_housekeeping_history(
+    service: HousekeepingSvc,
+    ctx: Auth,
+    skip: int = Query(0, ge=0),
+    limit: int = Query(50, ge=1, le=100),
+    own: bool = Query(False),
+) -> Any:
+    """What was decided and done about housekeeping, newest first: settings changed, keeps
+    and their withdrawal, what the policy paused, revoked or called off, and every archive,
+    delete, pause or revocation of a resource while it had a suggestion open.
+
+    Whoever holds `org:settings` reads all of it; anyone else reads what they did, and
+    what the policy did on its own to a key, routine or knowledge base of theirs. `own`
+    asks for that part alone, whoever the caller is.
+    """
+    return await service.history(ctx, skip=skip, limit=limit, own=own)
 
 
 @router.delete("/keeps/{keep_id}", status_code=status.HTTP_204_NO_CONTENT, response_model=None)

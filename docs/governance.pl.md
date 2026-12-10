@@ -1,5 +1,5 @@
 ---
-source_sha: "90ebdce20fc0"
+source_sha: "e17548e1b624"
 ---
 
 # Governance { #governance }
@@ -2965,9 +2965,11 @@ przebiegów w 30 dni, co uruchomiło ostatni i których agentów oraz tabel uży
 jego opublikowana wersja, nazywając tylko te, które możesz zobaczyć.
 
 Na stronie
-**Runy ewaluacji** filtr **Do przejrzenia** pokazuje suity z podpowiedzią, każdą
-z linkiem do zakładki Evals jej agenta; tam wiersz suity niesie podpowiedź, a
-jej wyniki mówią, ile zaplanowanych runów w 30 dni poprzedziła zmiana.
+**Runy ewaluacji** **Przejrzyj** w banerze i **Do przejrzenia** otwierają
+**Suity do przejrzenia**, osobną stronę pod `/evals/suites`, więc strona runów
+dalej pokazuje runy. Wymienia suity z podpowiedzią, każdą z linkiem do zakładki
+Evals jej agenta; tam wiersz suity niesie podpowiedź, a jej wyniki mówią, ile
+zaplanowanych runów w 30 dni poprzedziła zmiana.
 
 Wyniki rutyny liczą się jako przeczytane, gdy ktoś otworzy rozmowę, która je
 zawiera. Każdy nocny przebieg zapisuje dzień ostatniego odczytu, najwyżej jeden
@@ -3028,7 +3030,10 @@ Do przejrzenia** niezależnie od progów podpowiedzi, więc osoba, która go
 wydała, może go zachować albo od razu unieważnić. Powiadomienie podaje, jak
 długo klucz nie był używany, i datę unieważnienia; tę samą datę pokazują menu
 **Przejrzyj** klucza i jego plakietka. Unieważnionego klucza nie
-można przywrócić, a **Przypomnij później** nie zatrzymuje unieważnienia.
+można przywrócić, a **Przypomnij później** nie zatrzymuje unieważnienia. Kto ma
+`api_keys:manage`, widzi tę samą datę w wierszu klucza na stronie kluczy API i
+może z niego zachować klucz, a sama sugestia pozostaje sugestią osoby, która go
+wydała.
 
 Użycie po ostrzeżeniu, **Zachowaj** na
 kluczu, wyłączenie zasady albo dłuższy limit, który odsuwa unieważnienie o
@@ -3147,6 +3152,32 @@ wstrzymany ręcznie przed tym dniem nie należy do porządków: włączony ponow
 gdy sugestia nadal obowiązuje, dostaje nowe ostrzeżenie przy następnym przebiegu.
 Obserwacje i osobiste bazy wiedzy nigdy nie są wstrzymywane: zmieniać je może
 tylko ich właściciel.
+
+### Historia { #housekeeping-history }
+
+**Ustawienia organizacji → Budżet i zgody → Porządki**, w sekcji **Historia**, pokazuje, co postanowiono i zrobiono w porządkach, od najnowszych: kto,
+co, z jakim zasobem, kiedy i dlaczego. Nic nie jest dla niej zapisywane osobno;
+czyta dziennik audytu.
+
+- Zmiana ustawień porządków, zachowanie i zakończenie zachowania.
+- Co polityka zrobiła sama, bez wskazania osoby: wstrzymana rutyna lub baza
+  (`housekeeping.policy_paused`) i unieważniony klucz.
+- Odwołane wstrzymanie i powód: zachowanie, ręczne wstrzymanie albo wyłączenie
+  polityki. Każde zapisuje `housekeeping.pause_called_off`.
+- Archiwizacja, usunięcie, wstrzymanie, wyłączenie, unieważnienie lub zmiana
+  harmonogramu zasobu, który miał wtedy otwartą podpowiedź, niezależnie od
+  przycisku. Pokazuje powód podpowiedzi. Przypomnij później jest osobiste i nie
+  trafia na listę.
+
+Kto ma `org:settings`, widzi całość. Każdy inny, kto otworzy tę kartę, widzi
+swoje działania oraz to, co polityka sama zrobiła z jego kluczami, rutynami i
+bazami wiedzy. Ta sama lista to `GET /api/v1/housekeeping/history`.
+
+Każdy znajduje też swoją część w widżecie Porządki, nawet gdy nie ma już nic do
+przejrzenia: w zakładce **Historia** okna **Przejrzyj wszystkie** albo przez
+link **Historia**, który karta pokazuje, gdy nic nie jest otwarte. Kto ma
+`org:settings`, dostaje też link do tej sekcji. Widżet pyta API z `own=true`,
+które zwraca część wywołującego, kimkolwiek jest.
 
 ### Porządki z Architektem { #housekeeping-architect }
 

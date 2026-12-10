@@ -4106,7 +4106,12 @@
         "reviewAll": {
           "open": "Alle prüfen",
           "title": "Vorschläge zur Prüfung",
-          "description": "Jeder Vorschlag, auf den Sie reagieren können, die größte Ersparnis zuerst."
+          "description": "Jeder Vorschlag, auf den Sie reagieren können, die größte Ersparnis zuerst.",
+          "tabs": {
+            "suggestions": "Vorschläge",
+            "history": "Verlauf"
+          },
+          "seeAll": "Den ganzen Verlauf der Organisation ansehen"
         },
         "table": {
           "resource": "Ressource",
@@ -6420,6 +6425,10 @@
         "title": "Einen Blick wert",
         "body": "Die Aufräumhilfe zählt geplante Suites, deren Runs meist auf keine Änderung am Agent oder an dem, was er liest, folgten. Prüfen zeigt sie; nichts ändert sich, bevor du handelst."
       },
+      "evals-suites": {
+        "title": "Suites zum Prüfen",
+        "body": "Die geplanten Suites, die die Aufräumhilfe nur bei Änderungen laufen lassen möchte. Jede öffnet sich im Evals-Tab ihres Agents, und Prüfen handelt hier."
+      },
       "routines-watches": {
         "title": "Was Ihre Konten beobachtet",
         "body": "Beobachtungen lesen Ihre eigenen verbundenen Konten nach Zeitplan - Prüfungen, die auf Sie warten, Ihnen zugewiesene Issues - und legen Neues in Ihren Posteingang. Jede Zeile sagt, wann zuletzt geprüft wurde und wie viel vom Gefundenen noch wartet."
@@ -6919,6 +6928,10 @@
       "org-housekeeping": {
         "title": "Aufräumen",
         "body": "Nach wie vielen Tagen ohne Nutzung die Konsole das Archivieren vorschlägt und wie lange etwas archiviert bleibt, bevor sie das Löschen vorschlägt. Schalte eine Art ab, die nicht vorgeschlagen werden soll."
+      },
+      "org-housekeeping-history": {
+        "title": "Verlauf des Aufräumens",
+        "body": "Wer die Einstellungen geändert, etwas behalten oder archiviert, gelöscht oder pausiert hat, während das Aufräumen es vorschlug, und was das Aufräumen selbst getan hat. Ohne die Einstellungen der Organisation siehst du deinen Teil."
       },
       "org-key-auto-revoke": {
         "title": "Ungenutzte API-Schlüssel",
@@ -11104,7 +11117,53 @@
       "keyAutoRevokeHint": "Aus, bis es eingeschaltet wird. Ein widerrufener Schlüssel kann nicht wiederhergestellt werden. Behalten verhindert das; Später erinnern nicht.",
       "customise": "Regeln anpassen",
       "offHint": "Ausgeschaltet wird nichts vorgeschlagen, nichts pausiert und kein API-Schlüssel widerrufen. Offene Vorschläge kommen zurück, wenn Sie es wieder einschalten.",
-      "keysSuspended": "Aufräumen ist für diese Organisation ausgeschaltet, daher wird bis zum erneuten Einschalten kein Schlüssel gewarnt oder widerrufen."
+      "keysSuspended": "Aufräumen ist für diese Organisation ausgeschaltet, daher wird bis zum erneuten Einschalten kein Schlüssel gewarnt oder widerrufen.",
+      "history": {
+        "title": "Verlauf",
+        "description": "Was beim Aufräumen entschieden und getan wurde: Einstellungen, Behaltenes, was es pausiert, widerrufen oder abgesagt hat, und jedes Archivieren, Löschen oder Pausieren, während es etwas vorschlug.",
+        "descriptionOwn": "Was du beim Aufräumen entschieden und getan hast, und was das Aufräumen selbst mit deinen Schlüsseln, Routinen und Wissensdatenbanken getan hat.",
+        "none": "Bisher ist nichts passiert.",
+        "loadFailed": "Der Verlauf konnte nicht geladen werden.",
+        "count": "{count, plural, one {# Eintrag} other {# Einträge}}",
+        "by": "Von {name}",
+        "byYou": "Von dir",
+        "byPolicy": "Vom Aufräumen",
+        "byFormer": "Von einem ehemaligen Mitglied",
+        "kinds": {
+          "settings_updated": "Einstellungen geändert",
+          "kept": "Behalten",
+          "keep_withdrawn": "Nicht mehr behalten",
+          "paused_by_policy": "Vom Aufräumen pausiert",
+          "revoked_by_policy": "Vom Aufräumen widerrufen",
+          "pause_called_off": "Pause abgesagt",
+          "archived": "Archiviert",
+          "deleted": "Gelöscht",
+          "paused": "Pausiert",
+          "deactivated": "Ausgeschaltet",
+          "revoked": "Widerrufen",
+          "changed": "Geändert"
+        },
+        "types": {
+          "agent": "Agent",
+          "workflow": "Workflow",
+          "routine": "Routine",
+          "watch": "Beobachtung",
+          "knowledge_base": "Wissensdatenbank",
+          "skill": "Skill",
+          "skill_fork": "Skill-Fork",
+          "mcp_connection": "MCP-Server",
+          "channel_bot": "Kanal-Bot",
+          "api_key": "API-Schlüssel",
+          "secret": "Vault-Schlüssel",
+          "eval_suite": "Eval-Suite",
+          "model_profile": "Modell"
+        },
+        "calledOff": {
+          "kept": "Es wurde behalten",
+          "paused": "Es wurde von Hand pausiert",
+          "policy_off": "Das automatische Pausieren wurde ausgeschaltet"
+        }
+      }
     },
     "routineTrust": "Routinen dürfen ihrem Agenten vertrauen",
     "routineTrustDescription": "Ob eine Routine künftige Tools und Quellen ihres Agenten nutzen darf, ohne dass ihr Ersteller sie erneut prüft.",
@@ -18621,7 +18680,10 @@
       "showRunsOption": "Runs",
       "nothingToReview": "Nichts zu prüfen",
       "nothingToReviewDescription": "Die Aufräumhilfe schlägt geplante Suites vor, deren Runs meist nichts Neues prüfen. Gerade wartet keine.",
-      "showRuns": "Runs anzeigen"
+      "showRuns": "Runs anzeigen",
+      "suitesTitle": "Suites zum Prüfen",
+      "suitesDescription": "Geplante Eval-Suites aller Agents, deren Runs meist nichts Neues prüfen. Jede öffnet sich im Evals-Tab ihres Agents.",
+      "suiteCount": "{count, plural, one {# Suite} other {# Suites}}"
     },
     "changedSinceBaseline": "{count, plural, =1 {1 Fall hat sich} other {# Fälle haben sich}} geändert, seit die Baseline geantwortet hat, daher {count, plural, =1 {wird er} other {werden sie}} nicht verglichen.",
     "baselineNotRerun": "Die Baseline wurde zu diesen Fällen nicht erneut befragt, daher sind die Änderungen nicht bestätigt.",

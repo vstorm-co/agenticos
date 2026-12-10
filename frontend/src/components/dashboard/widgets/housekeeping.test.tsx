@@ -34,6 +34,7 @@ const state = vi.hoisted(() => ({
   refetchFindings: vi.fn(),
   types: [] as unknown[],
   maySetUp: true,
+  historyArgs: [] as unknown[],
 }));
 vi.mock("@/hooks/use-permissions", () => ({
   usePermissions: () => ({ can: (perm: string) => perm === "org:settings" && state.maySetUp }),
@@ -51,6 +52,34 @@ vi.mock("@/hooks/use-housekeeping-findings", () => ({
     };
   },
   useHousekeepingDecisions: () => ({ snooze: { mutateAsync: vi.fn() } }),
+  useHousekeepingHistory: (...args: unknown[]) => {
+    state.historyArgs = args;
+    return {
+      isLoading: false,
+      isFetching: false,
+      error: null,
+      data: {
+        total: 1,
+        items: [
+          {
+            id: "h1",
+            at: new Date().toISOString(),
+            kind: "kept",
+            actor_user_id: null,
+            actor_name: null,
+            resource_type: "routine",
+            resource_id: "r1",
+            resource_name: "Daily digest",
+            reason: null,
+            days: null,
+            params: {},
+            fields: [],
+          },
+        ],
+      },
+      refetch: vi.fn(),
+    };
+  },
 }));
 vi.mock("@/hooks/use-console-experience", () => ({
   useConsoleExperience: () => ({
@@ -289,7 +318,7 @@ describe("the housekeeping card", () => {
     ["channel_bot", "Channel bots", "/channels?show=review"],
     ["api_key", "API keys", "/settings/api-keys?show=review"],
     ["secret", "Vault keys", "/vault?show=review"],
-    ["eval_suite", "Eval suites", "/evals?show=review"],
+    ["eval_suite", "Eval suites", "/evals/suites"],
     ["workflow", "Workflows", "/workflows?show=review"],
     ["model_profile", "Models", "/orgs/org-1/members?tab=assistant"],
   ] as const)("links the %s bar to its review", (type, name, href) => {
@@ -425,7 +454,7 @@ describe("the housekeeping card", () => {
       finding({ resource_type: "eval_suite", resource_id: "e1", params: { agent_id: "a3" } }),
       "/agents/a3?tab=evals",
     ],
-    [finding({ resource_type: "eval_suite", resource_id: "e2" }), "/evals?show=review"],
+    [finding({ resource_type: "eval_suite", resource_id: "e2" }), "/evals/suites"],
     [
       finding({ resource_type: "model_profile", resource_id: "m9" }),
       "/orgs/org-1/members?tab=assistant",
@@ -567,6 +596,31 @@ describe("the housekeeping card", () => {
     );
     expect(within(dialog).getAllByRole("button", { name: "Review" })).toHaveLength(3);
   });
+
+  it.each([
+    [true, 1],
+    [false, 0],
+  ])(
+    "lists the reader's own history beside the suggestions (may change settings: %s)",
+    async (maySetUp, links) => {
+      state.maySetUp = maySetUp;
+      summarize([item()]);
+      state.findings = [finding()];
+      show();
+
+      await userEvent.click(screen.getByRole("button", { name: "Review all" }));
+      const dialog = screen.getByRole("dialog", { name: "Suggestions to review" });
+      await userEvent.click(within(dialog).getByRole("tab", { name: "History" }));
+
+      expect(within(dialog).getByText("Daily digest")).toBeInTheDocument();
+      expect(state.historyArgs).toEqual([0, 20, true]);
+      const all = within(dialog).queryAllByRole("link", {
+        name: "See the organization's whole history",
+      });
+      expect(all).toHaveLength(links);
+      if (links) expect(all[0]).toHaveAttribute("href", "/orgs/org-1/members?tab=governance");
+    },
+  );
 
   it("leaves the saving column out of the table for somebody who may not see spending", async () => {
     summarize([item({ estimated_monthly_usd: null })], false);

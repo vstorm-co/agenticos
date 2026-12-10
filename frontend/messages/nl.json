@@ -4120,7 +4120,12 @@
         "reviewAll": {
           "open": "Alles bekijken",
           "title": "Suggesties om te bekijken",
-          "description": "Elke suggestie waarop u kunt reageren, de grootste besparing eerst."
+          "description": "Elke suggestie waarop u kunt reageren, de grootste besparing eerst.",
+          "tabs": {
+            "suggestions": "Voorstellen",
+            "history": "Geschiedenis"
+          },
+          "seeAll": "Bekijk de hele geschiedenis van de organisatie"
         },
         "table": {
           "resource": "Resource",
@@ -6478,6 +6483,10 @@
         "title": "Het bekijken waard",
         "body": "Opruimen telt geplande suites waarvan de runs meestal op geen wijziging aan de agent of wat die leest volgden. Bekijken toont ze; er verandert niets tot je iets doet."
       },
+      "evals-suites": {
+        "title": "Suites om te bekijken",
+        "body": "De geplande suites die Opruimen alleen bij een wijziging wil laten draaien. Elke suite opent op het Evals-tabblad van zijn agent, en Bekijken handelt hier."
+      },
       "routines-watches": {
         "title": "Wat je accounts bewaakt",
         "body": "Bewakingen lezen je eigen gekoppelde accounts volgens een planning - reviews die op je wachten, issues die aan je zijn toegewezen - en zetten wat nieuw is in je inbox. Elke rij zegt wanneer er het laatst is gekeken en hoeveel van wat er werd gevonden nog wacht."
@@ -6989,6 +6998,10 @@
       "org-housekeeping": {
         "title": "Opruimen",
         "body": "Na hoeveel dagen zonder gebruik de console voorstelt iets te archiveren, en hoelang het gearchiveerd blijft voordat ze verwijderen voorstelt. Schakel een soort uit die je niet voorgesteld wilt zien."
+      },
+      "org-housekeeping-history": {
+        "title": "Geschiedenis van opruimen",
+        "body": "Wie de instellingen wijzigde, iets behield of het archiveerde, verwijderde of pauzeerde terwijl Opruimen het voorstelde, en wat Opruimen zelf deed. Zonder de instellingen van de organisatie zie je jouw deel."
       },
       "org-key-auto-revoke": {
         "title": "Ongebruikte API-sleutels",
@@ -11188,7 +11201,53 @@
       "keyAutoRevokeHint": "Uit tot iemand het aanzet. Een ingetrokken sleutel kan niet worden hersteld. Behouden voorkomt dit; Herinner me later niet.",
       "customise": "Regels aanpassen",
       "offHint": "Uitgeschakeld wordt er niets voorgesteld, niets gepauzeerd en geen API-sleutel ingetrokken. Openstaande voorstellen komen terug zodra u het weer inschakelt.",
-      "keysSuspended": "Opruimen staat uit voor deze organisatie, dus geen enkele sleutel wordt gemeld of ingetrokken tot het weer aanstaat."
+      "keysSuspended": "Opruimen staat uit voor deze organisatie, dus geen enkele sleutel wordt gemeld of ingetrokken tot het weer aanstaat.",
+      "history": {
+        "title": "Geschiedenis",
+        "description": "Wat er bij Opruimen is besloten en gedaan: instellingen, behouden items, wat het pauzeerde, introk of afblies, en elk archiveren, verwijderen of pauzeren terwijl het iets voorstelde.",
+        "descriptionOwn": "Wat jij bij Opruimen hebt besloten en gedaan, en wat Opruimen zelf met jouw sleutels, routines en kennisbanken deed.",
+        "none": "Er is nog niets gebeurd.",
+        "loadFailed": "De geschiedenis kon niet worden geladen.",
+        "count": "{count, plural, one {# item} other {# items}}",
+        "by": "Door {name}",
+        "byYou": "Door jou",
+        "byPolicy": "Door opruimen",
+        "byFormer": "Door een voormalig lid",
+        "kinds": {
+          "settings_updated": "Instellingen gewijzigd",
+          "kept": "Behouden",
+          "keep_withdrawn": "Niet meer behouden",
+          "paused_by_policy": "Gepauzeerd door opruimen",
+          "revoked_by_policy": "Ingetrokken door opruimen",
+          "pause_called_off": "Pauze afgeblazen",
+          "archived": "Gearchiveerd",
+          "deleted": "Verwijderd",
+          "paused": "Gepauzeerd",
+          "deactivated": "Uitgeschakeld",
+          "revoked": "Ingetrokken",
+          "changed": "Gewijzigd"
+        },
+        "types": {
+          "agent": "Agent",
+          "workflow": "Workflow",
+          "routine": "Routine",
+          "watch": "Bewaking",
+          "knowledge_base": "Kennisbank",
+          "skill": "Skill",
+          "skill_fork": "Skill-fork",
+          "mcp_connection": "MCP-server",
+          "channel_bot": "Kanaalbot",
+          "api_key": "API-sleutel",
+          "secret": "Vault-sleutel",
+          "eval_suite": "Eval-suite",
+          "model_profile": "Model"
+        },
+        "calledOff": {
+          "kept": "Het werd behouden",
+          "paused": "Het werd met de hand gepauzeerd",
+          "policy_off": "Automatisch pauzeren werd uitgeschakeld"
+        }
+      }
     },
     "routineTrust": "Routines mogen hun agent vertrouwen",
     "routineTrustDescription": "Of een routine toekomstige tools en bronnen van haar agent mag gebruiken zonder dat haar maker ze opnieuw controleert.",
@@ -18905,7 +18964,10 @@
       "showRunsOption": "Runs",
       "nothingToReview": "Niets te bekijken",
       "nothingToReviewDescription": "Opruimen stelt geplande suites voor waarvan de runs meestal niets nieuws controleren. Er wacht er nu geen.",
-      "showRuns": "Runs tonen"
+      "showRuns": "Runs tonen",
+      "suitesTitle": "Suites om te bekijken",
+      "suitesDescription": "Geplande eval-suites van alle agents waarvan de runs meestal niets nieuws controleren. Elke suite opent op het Evals-tabblad van zijn agent.",
+      "suiteCount": "{count, plural, one {# suite} other {# suites}}"
     },
     "changedSinceBaseline": "{count, plural, =1 {1 testgeval is veranderd} other {# testgevallen zijn veranderd}} sinds de basislijn antwoordde, dus {count, plural, =1 {het wordt} other {ze worden}} niet vergeleken.",
     "baselineNotRerun": "Deze testgevallen zijn niet opnieuw aan de basislijn gevraagd, dus de veranderingen zijn niet bevestigd.",

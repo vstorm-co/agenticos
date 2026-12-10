@@ -842,6 +842,7 @@ class SkillVersionService:
             details={
                 "name": skill.name,
                 "fork": None if fork is None else fork.name,
+                "fork_id": None if fork is None else str(fork.id),
                 "version": None if version is None else version.number,
             },
         )

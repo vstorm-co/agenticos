@@ -1,5 +1,5 @@
 ---
-source_sha: "90ebdce20fc0"
+source_sha: "e17548e1b624"
 ---
 
 # Governance { #governance }
@@ -2995,10 +2995,12 @@ sugerencia, y eliminar uno desde su menú **Review** pide su nombre. La
 ejecuciones tuvo en 30 días, qué inició la última y qué agents y tablas usa su
 versión publicada, nombrando solo los que puedes ver.
 
-En la página **Eval runs**, **To review**
-muestra las suites con una sugerencia, cada una enlazada a la pestaña Evals de
-su agent; allí la fila de la suite lleva la sugerencia, y sus resultados dicen
-cuántos de sus runs programados en 30 días siguieron a un cambio.
+En la página **Eval runs**, **Review** del banner y **To review** abren
+**Suites to review**, una página propia en `/evals/suites`, así que la página de
+runs sigue mostrando runs. Muestra las suites con una sugerencia, cada una
+enlazada a la pestaña Evals de su agent; allí la fila de la suite lleva la
+sugerencia, y sus resultados dicen cuántos de sus runs programados en 30 días
+siguieron a un cambio.
 
 Los resultados de una rutina cuentan como leídos cuando alguien abre una
 conversación que los contiene. Cada pasada nocturna registra el día de la
@@ -3060,7 +3062,9 @@ sugerencias, así que quien la emitió puede conservarla o revocarla en el acto.
 La notificación dice cuánto tiempo lleva la clave sin usarse y la fecha de la
 revocación; el menú **Review** de la clave y su insignia muestran esa misma
 fecha. Una clave revocada no se puede restaurar, y **Recordar más tarde**
-no detiene la revocación.
+no detiene la revocación. Quien tiene `api_keys:manage` ve esa misma fecha en la
+fila de la clave en la página de claves de API y puede conservarla desde ahí,
+mientras la sugerencia sigue siendo solo de quien la emitió.
 
 Un uso después del aviso,
 **Conservar** en la clave, desactivar la política o un límite más largo que
@@ -3177,6 +3181,33 @@ hasta que pasa un umbral completo. Un recurso que alguien pausó a mano antes de
 ese día no es asunto de la limpieza: si se reactiva mientras la sugerencia sigue
 en pie, recibe un aviso nuevo en la siguiente pasada. Las vigilancias y las bases de conocimiento
 personales nunca se pausan: solo quien las posee puede cambiarlas.
+
+### Historial { #housekeeping-history }
+
+**Organization settings → Budget and approvals → Housekeeping**, en
+**Historial**, muestra lo que se decidió e hizo en la limpieza, lo
+más reciente primero: quién, qué, sobre qué recurso, cuándo y por qué. No se
+guarda nada aparte para él; lee el registro de auditoría.
+
+- Un cambio en la configuración de la limpieza, un conservar y su fin.
+- Lo que la política hizo por su cuenta, sin nombrar a nadie: una rutina o base
+  que pausó (`housekeeping.policy_paused`) y una clave que revocó.
+- Una pausa que se canceló, y por qué: se conservó, se pausó a mano o se apagó la
+  política. Cada una escribe `housekeeping.pause_called_off`.
+- Un archivado, borrado, pausa, apagado, revocación o cambio de horario de un
+  recurso que tenía una sugerencia abierta en ese momento, con el botón que sea.
+  Muestra el motivo de la sugerencia. Recordar más tarde es personal y no aparece.
+
+Quien tiene `org:settings` lo lee todo. Cualquier otra persona que abra la
+pestaña lee lo que hizo y lo que la política hizo por su cuenta con sus propias
+claves, rutinas y bases de conocimiento. La misma lista es
+`GET /api/v1/housekeeping/history`.
+
+Cada persona encuentra además su parte en el widget Housekeeping, aunque no le
+quede nada por revisar: en **History**, dentro del diálogo **Review all**, o con
+el enlace **History** que la tarjeta muestra cuando no hay nada abierto. Quien
+tiene `org:settings` recibe además un enlace aquí. El widget consulta la API con
+`own=true`, que devuelve la parte de quien llama, sea quien sea.
 
 ### Limpiar con el Architect { #housekeeping-architect }
 

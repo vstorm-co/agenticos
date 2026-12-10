@@ -21,6 +21,8 @@ from app.core.permissions import AuthContext, OrgRoleName
 from app.main import app
 from app.schemas.housekeeping import (
     HousekeepingFindingList,
+    HousekeepingHistoryItem,
+    HousekeepingHistoryList,
     HousekeepingKeepList,
     HousekeepingKeepRead,
     HousekeepingMuteList,
@@ -198,6 +200,28 @@ async def test_keeps_are_listed_for_the_type_asked() -> None:
     assert listed.await_args is not None
     assert listed.await_args.kwargs == {"resource_type": "agent"}
     assert missing.status_code == 422
+
+
+async def test_the_history_is_read_by_any_member_a_page_at_a_time() -> None:
+    item = HousekeepingHistoryItem(
+        id=uuid4(), at=NOW, kind="paused_by_policy", actor_user_id=None, days=40
+    )
+    listed = AsyncMock(return_value=HousekeepingHistoryList(items=[item], total=41))
+    with patch(f"{SERVICE}.history", new=listed):
+        async with _client(OrgRoleName.MEMBER) as client:
+            response = await client.get(f"{BASE}/history", params={"skip": 40, "limit": 20})
+            own = await client.get(f"{BASE}/history", params={"own": "true"})
+            too_many = await client.get(f"{BASE}/history", params={"limit": 101})
+
+    assert response.status_code == 200
+    assert response.json()["total"] == 41
+    assert response.json()["items"][0]["kind"] == "paused_by_policy"
+    assert [call.kwargs for call in listed.await_args_list] == [
+        {"skip": 40, "limit": 20, "own": False},
+        {"skip": 0, "limit": 50, "own": True},
+    ]
+    assert own.status_code == 200
+    assert too_many.status_code == 422
 
 
 async def test_planned_pauses_of_a_watch_are_refused_before_the_service() -> None:

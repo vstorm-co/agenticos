@@ -392,6 +392,38 @@ it("describes the runs button with the routine's name and its chip", () => {
   expect(runs).toHaveAccessibleDescription(/Morning digest.*Paused 40 days/);
 });
 
+it("marks an archived routine once, by its chip or its badge, and does not grey it", () => {
+  serve([]);
+  const archived = { is_active: false, archived_at: "2026-05-01T00:00:00Z" };
+  const finding: HousekeepingFinding = {
+    id: "f2",
+    resource_type: "routine",
+    resource_id: "t1",
+    resource_name: "Morning digest",
+    rule: "archived_long",
+    reason_key: "archived_long",
+    params: { days: 200 },
+    estimated_monthly_usd: null,
+    personal: false,
+    evidence_as_of: "2026-12-06T03:00:00Z",
+    first_seen_at: "2026-12-06T03:00:00Z",
+    snoozed_until: null,
+  };
+  const { unmount } = render(
+    <TriggerRow trigger={trigger(archived)} blockers={[]} finding={finding} />,
+    { wrapper },
+  );
+
+  expect(screen.getByText("Archived 200 days")).toBeVisible();
+  expect(screen.queryByText("Archived")).toBeNull();
+  expect(document.querySelector(".opacity-60")).toBeNull();
+  unmount();
+
+  render(<TriggerRow trigger={trigger({ id: "t2", ...archived })} blockers={[]} />, { wrapper });
+  expect(screen.getByText("Archived")).toBeVisible();
+  expect(document.querySelector(".opacity-60")).toBeNull();
+});
+
 it("shows only what the listing proves when a row is rendered without a readiness read", () => {
   render(<TriggerRow trigger={trigger({ setup_required: true })} />, { wrapper });
   expect(screen.getByText("Its sources have not been reviewed yet.")).toBeVisible();

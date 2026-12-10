@@ -9548,7 +9548,12 @@
         "reviewAll": {
           "open": "Tümünü incele",
           "title": "İncelenecek öneriler",
-          "description": "Üzerinde işlem yapabileceğiniz her öneri, en büyük tasarruf önce."
+          "description": "Üzerinde işlem yapabileceğiniz her öneri, en büyük tasarruf önce.",
+          "tabs": {
+            "suggestions": "Öneriler",
+            "history": "Geçmiş"
+          },
+          "seeAll": "Kuruluşun tüm geçmişini görün"
         },
         "table": {
           "resource": "Kaynak",
@@ -10659,6 +10664,10 @@
         "title": "Temizlik",
         "body": "Konsolun arşivlemeyi önermesi için kaç gün kullanılmaması gerektiği ve silmeyi önermeden önce bir şeyin ne kadar arşivde kalacağı. Önerilmesini istemediğiniz türü kapatın."
       },
+      "org-housekeeping-history": {
+        "title": "Temizlik geçmişi",
+        "body": "Ayarları kimin değiştirdiği, temizlik önerirken neyi kimin sakladığı, arşivlediği, sildiği ya da duraklattığı ve temizliğin kendiliğinden ne yaptığı. Kuruluş ayarları yetkiniz yoksa kendi payınızı görürsünüz."
+      },
       "org-key-auto-revoke": {
         "title": "Kullanılmayan API anahtarları",
         "body": "Bu kadar gün kimsenin kullanmadığı API anahtarlarını iptal eder. Siz açana kadar kapalıdır, anahtarı oluşturan kişi bir hafta önceden uyarılır ve iptal edilen bir anahtar geri getirilemez."
@@ -10722,6 +10731,10 @@
       "evals-review-banner": {
         "title": "Göz atmaya değer",
         "body": "Temizlik, run'ları çoğunlukla agent'ta ya da okuduklarında hiçbir değişiklikten sonra gelmeyen zamanlanmış test paketlerini sayar. İncele onları gösterir; siz bir şey yapana kadar hiçbir şey değişmez."
+      },
+      "evals-suites": {
+        "title": "İncelenecek test paketleri",
+        "body": "Temizliğin yalnızca bir değişiklikten sonra çalıştırmayı önerdiği zamanlanmış test paketleri. Her biri kendi agent'ının Evals sekmesinde açılır; İncele burada işlem yapar."
       },
       "workflows-review-banner": {
         "title": "Göz atmaya değer",
@@ -13615,7 +13628,53 @@
       "keyAutoRevokeHint": "Açılana kadar kapalıdır. İptal edilen bir anahtar geri yüklenemez. Bunu durdurmak için Sakla'yı kullanın; Daha sonra hatırlat durdurmaz.",
       "customise": "Kuralları özelleştir",
       "offHint": "Kapalıyken hiçbir şey önerilmez, hiçbir şey duraklatılmaz ve hiçbir API anahtarı iptal edilmez. Açık öneriler yeniden açtığınızda geri gelir.",
-      "keysSuspended": "Bu kuruluşta temizlik kapalı; yeniden açılana kadar hiçbir anahtar için uyarı verilmez veya iptal edilmez."
+      "keysSuspended": "Bu kuruluşta temizlik kapalı; yeniden açılana kadar hiçbir anahtar için uyarı verilmez veya iptal edilmez.",
+      "history": {
+        "title": "Geçmiş",
+        "description": "Temizlik için neyin kararlaştırılıp yapıldığı: ayarlar, saklananlar, temizliğin duraklattığı, iptal ettiği ya da vazgeçtiği şeyler ve bir öneri varken yapılan her arşivleme, silme ya da duraklatma.",
+        "descriptionOwn": "Temizlik için sizin kararlaştırıp yaptıklarınız ve temizliğin anahtarlarınıza, rutinlerinize ve bilgi tabanlarınıza kendiliğinden yaptıkları.",
+        "none": "Henüz bir şey olmadı.",
+        "loadFailed": "Geçmiş yüklenemedi.",
+        "count": "{count, plural, one {# kayıt} other {# kayıt}}",
+        "by": "Yapan: {name}",
+        "byYou": "Yapan: siz",
+        "byPolicy": "Yapan: temizlik",
+        "byFormer": "Yapan: eski bir üye",
+        "kinds": {
+          "settings_updated": "Ayarlar değiştirildi",
+          "kept": "Saklandı",
+          "keep_withdrawn": "Saklama bırakıldı",
+          "paused_by_policy": "Temizlik tarafından duraklatıldı",
+          "revoked_by_policy": "Temizlik tarafından iptal edildi",
+          "pause_called_off": "Duraklatmadan vazgeçildi",
+          "archived": "Arşivlendi",
+          "deleted": "Silindi",
+          "paused": "Duraklatıldı",
+          "deactivated": "Kapatıldı",
+          "revoked": "İptal edildi",
+          "changed": "Değiştirildi"
+        },
+        "types": {
+          "agent": "Agent",
+          "workflow": "Workflow",
+          "routine": "Rutin",
+          "watch": "İzleme",
+          "knowledge_base": "Bilgi tabanı",
+          "skill": "Skill",
+          "skill_fork": "Skill fork'u",
+          "mcp_connection": "MCP sunucusu",
+          "channel_bot": "Kanal botu",
+          "api_key": "API anahtarı",
+          "secret": "Vault anahtarı",
+          "eval_suite": "Test paketi",
+          "model_profile": "Model"
+        },
+        "calledOff": {
+          "kept": "Saklandı",
+          "paused": "Elle duraklatıldı",
+          "policy_off": "Otomatik duraklatma kapatıldı"
+        }
+      }
     },
     "routineTrust": "Rutinler agent'larına güvenebilir",
     "routineTrustDescription": "Bir rutinin, oluşturan kişi yeniden incelemeden agent'ının gelecekteki araç ve kaynaklarını kullanıp kullanamayacağı.",
@@ -27016,7 +27075,10 @@
       "showRunsOption": "Run'lar",
       "nothingToReview": "İncelenecek bir şey yok",
       "nothingToReviewDescription": "Temizlik, run'ları çoğunlukla yeni bir şey kontrol etmeyen zamanlanmış test paketlerini önerir. Şu an bekleyen yok.",
-      "showRuns": "Run'ları göster"
+      "showRuns": "Run'ları göster",
+      "suitesTitle": "İncelenecek test paketleri",
+      "suitesDescription": "Tüm agent'ların run'ları çoğunlukla yeni bir şey kontrol etmeyen zamanlanmış eval test paketleri. Her biri kendi agent'ının Evals sekmesinde açılır.",
+      "suiteCount": "{count, plural, one {# test paketi} other {# test paketi}}"
     },
     "changedSinceBaseline": "Temel ölçüm yanıtlandıktan sonra {count, plural, =1 {1 vaka değişti} other {# vaka değişti}}, bu yüzden {count, plural, =1 {karşılaştırılmadı} other {karşılaştırılmadılar}}.",
     "baselineNotRerun": "Temel ölçüme bu vakalar yeniden sorulmadı, bu yüzden değişiklikler doğrulanmadı.",

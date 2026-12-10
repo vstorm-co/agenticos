@@ -8,10 +8,22 @@ import { ErrorState, LoadingState } from "@/components/states";
 import { ListCardEmpty } from "@/components/ui";
 import { useHousekeepingFindings } from "@/hooks/use-housekeeping-findings";
 import { getErrorMessage } from "@/lib/api-error";
+import type { HousekeepingFinding } from "@/lib/housekeeping-api";
 import { ROUTES } from "@/lib/constants";
 import { SuiteReview } from "./suite-review";
 
 export const SUITE_TYPES = ["eval_suite"] as const;
+
+/** The suggestions about suites that name their agent, each with it. */
+export function suitesToReview(
+  findings: readonly HousekeepingFinding[],
+): { finding: HousekeepingFinding; agentId: string }[] {
+  return findings.flatMap((finding) =>
+    typeof finding.params.agent_id === "string"
+      ? [{ finding, agentId: finding.params.agent_id }]
+      : [],
+  );
+}
 
 /**
  * The scheduled eval suites housekeeping suggests running on change only, read
@@ -38,11 +50,7 @@ export function SuitesReview({
       />
     );
   }
-  const listed = suggestions.findings.flatMap((finding) =>
-    typeof finding.params.agent_id === "string"
-      ? [{ finding, agentId: finding.params.agent_id }]
-      : [],
-  );
+  const listed = suitesToReview(suggestions.findings);
   if (listed.length === 0) {
     return (
       <ListCardEmpty

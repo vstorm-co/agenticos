@@ -1098,6 +1098,13 @@ export const TOUR_STEPS: readonly TourStep[] = [
     permission: Perm.runsView,
     optional: true,
   },
+  // The suites housekeeping suggests running on change only, a page of their own.
+  {
+    id: "evals-suites",
+    page: ROUTES.EVALS_SUITES,
+    target: "evals-suites",
+    permission: Perm.runsView,
+  },
   // One dataset: writing a case, having the generator draft some, and the drafts
   // waiting for a decision - the last only while some wait.
   {
@@ -1573,6 +1580,14 @@ export const TOUR_STEPS: readonly TourStep[] = [
     target: "org-housekeeping",
     activate: "org-tab-governance",
     permission: Perm.orgSettings,
+    optional: true,
+  },
+  {
+    id: "org-housekeeping-history",
+    page: ORG_MEMBERS,
+    target: "org-housekeeping-history",
+    activate: "org-tab-governance",
+    anyPermission: [Perm.budgetsManage, Perm.approvalsDecide, Perm.orgSettings],
     optional: true,
   },
   {

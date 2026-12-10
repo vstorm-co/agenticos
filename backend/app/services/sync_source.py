@@ -802,8 +802,12 @@ class SyncSourceService:
         )
         # The field names, never their values: one of them is `config`, and a
         # patch is a place a credential has been posted before (#937, #412).
+        switched = {"is_active": updates["is_active"]} if "is_active" in updates else {}
         await self._record(
-            source, "updated", ctx=ctx, extra={"fields": sorted(updates), **repointed}
+            source,
+            "updated",
+            ctx=ctx,
+            extra={"fields": sorted(updates), **switched, **repointed},
         )
         for base_id in {b for b in (previous_base, source.knowledge_base_id) if b is not None}:
             await HousekeepingService(self.db).reconsider(

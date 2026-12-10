@@ -301,21 +301,71 @@ class TestUnusedKeys:
 
 
 class TestRevocationPolicy:
-    async def test_a_warned_key_lists_its_revocation_day_for_its_owner_alone(
+    async def test_a_warned_key_lists_its_revocation_day_for_its_owner_and_key_managers(
         self, db: AsyncSession, tenant: Tenant
     ) -> None:
         await _policy(tenant, days=90)
-        key = await _key(tenant, used_days=85)
-        colleague = await tenant.person("admin")
+        member = await tenant.person("member")
+        key = await _key(tenant, owner=member, used_days=85)
+        admin = await tenant.person("admin")
+        colleague = await tenant.person("member")
         await ApiKeyRevocationPolicy(db).apply(tenant.org.id, now=NOW)
         service = HousekeepingService(db)
 
-        [planned] = (await service.planned_actions(tenant.owner, resource_type="api_key")).items
-        assert (planned.kind, planned.resource_id) == ("revoke", key.id)
-        assert planned.warned_at == NOW
-        assert planned.due_at == NOW + timedelta(days=7)
+        for reader in (member, admin, tenant.owner):
+            [planned] = (await service.planned_actions(reader, resource_type="api_key")).items
+            assert (planned.kind, planned.resource_id) == ("revoke", key.id)
+            assert planned.warned_at == NOW
+            assert planned.due_at == NOW + timedelta(days=7)
         assert (await service.planned_actions(colleague, resource_type="api_key")).items == []
-        assert (await service.planned_actions(tenant.owner, resource_type="routine")).items == []
+        assert (await service.planned_actions(member, resource_type="routine")).items == []
+
+    async def test_a_key_manager_keeps_a_members_warned_key_without_seeing_its_suggestion(
+        self, db: AsyncSession, tenant: Tenant
+    ) -> None:
+        await _policy(tenant, days=90)
+        member = await tenant.person("member")
+        key = await _key(tenant, owner=member, used_days=95)
+        admin = await tenant.person("admin")
+        service = HousekeepingService(db)
+        await ApiKeyRevocationPolicy(db).apply(tenant.org.id, now=NOW)
+        await service.compute(tenant.org.id, now=NOW)
+        assert (await service.findings(admin, resource_type="api_key")).items == []
+
+        keep = await service.record_keep(
+            admin,
+            HousekeepingKeepCreate(
+                resource_type="api_key", resource_id=key.id, reason="other", duration="3m"
+            ),
+        )
+
+        assert (await service.planned_actions(member, resource_type="api_key")).items == []
+        assert [
+            item.id for item in (await service.keeps(admin, resource_type="api_key")).items
+        ] == [keep.id]
+        await service.revoke_keep(admin, keep.id)
+
+    @pytest.mark.security
+    async def test_a_member_cannot_keep_or_see_the_revocation_of_someone_elses_key(
+        self, db: AsyncSession, tenant: Tenant
+    ) -> None:
+        await _policy(tenant, days=90)
+        owner = await tenant.person("member")
+        key = await _key(tenant, owner=owner, used_days=95)
+        colleague = await tenant.person("editor")
+        service = HousekeepingService(db)
+        await ApiKeyRevocationPolicy(db).apply(tenant.org.id, now=NOW)
+        through_key = replace(tenant.owner, api_key_id=uuid.uuid4(), key_scopes=frozenset(Perm))
+
+        for reader in (colleague, through_key):
+            assert (await service.planned_actions(reader, resource_type="api_key")).items == []
+            with pytest.raises(NotFoundError):
+                await service.record_keep(
+                    reader,
+                    HousekeepingKeepCreate(
+                        resource_type="api_key", resource_id=key.id, reason="other", duration="3m"
+                    ),
+                )
 
     async def test_a_warned_key_kept_or_used_since_lists_no_revocation(
         self, db: AsyncSession, tenant: Tenant

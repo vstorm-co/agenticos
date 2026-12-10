@@ -1,5 +1,5 @@
 ---
-source_sha: "90ebdce20fc0"
+source_sha: "e17548e1b624"
 ---
 
 # Governance { #governance }
@@ -3168,10 +3168,12 @@ wie viele Läufe er in 30 Tagen hatte, was den letzten gestartet hat und welche
 Agents und Tabellen seine veröffentlichte Version nutzt; genannt werden nur
 die, die du sehen darfst.
 
-Auf der Seite **Eval-Runs** zeigt **Zu prüfen** die Suites mit einem Vorschlag,
-jede mit einem Link auf den Evals-Tab ihres Agents; dort trägt die Zeile der
-Suite den Vorschlag, und ihre Ergebnisse sagen, wie viele ihrer geplanten Runs
-in 30 Tagen auf eine Änderung folgten.
+Auf der Seite **Eval-Runs** öffnen **Prüfen** im Banner und **Zu prüfen**
+**Suites zum Prüfen**, eine eigene Seite unter `/evals/suites`, sodass die Seite
+der Runs weiter Runs zeigt. Sie listet die Suites mit einem Vorschlag, jede mit
+einem Link auf den Evals-Tab ihres Agents; dort trägt die Zeile der Suite den
+Vorschlag, und ihre Ergebnisse sagen, wie viele ihrer geplanten Runs in 30 Tagen
+auf eine Änderung folgten.
 
 Die Ergebnisse einer Routine gelten als gelesen, wenn jemand eine Unterhaltung
 öffnet, die sie enthält. Jeder nächtliche Durchlauf hält den Tag des letzten
@@ -3239,7 +3241,9 @@ sofort widerrufen kann. Die Benachrichtigung nennt, wie lange der Schlüssel
 ungenutzt ist, und das Datum des Widerrufs; dasselbe Datum zeigen das Menü
 **Prüfen** des Schlüssels und sein Badge. Ein widerrufener Schlüssel kann
 nicht wiederhergestellt werden, und **Später erinnern** hält den Widerruf nicht
-auf.
+auf. Wer `api_keys:manage` hat, sieht dasselbe Datum in der Zeile des Schlüssels
+auf der Seite der API-Schlüssel und kann ihn dort behalten; der Vorschlag selbst
+bleibt der Person, die ihn ausgestellt hat.
 
 Eine Nutzung nach
 der Warnung, **Behalten** für den Schlüssel, das Abschalten der Regel oder eine
@@ -3366,6 +3370,35 @@ wieder eingeschaltet, solange der Vorschlag noch gilt, kommt beim nächsten Lauf
 neue Warnung.
 Beobachtungen und persönliche Wissensdatenbanken werden nie pausiert: Nur wem
 sie gehören, darf sie ändern.
+
+### Verlauf { #housekeeping-history }
+
+**Organisationseinstellungen → Budget und Freigaben → Aufräumen**, unter
+**Verlauf**, listet, was beim Aufräumen entschieden und getan wurde, das Neueste
+zuerst: wer, was, an welcher Ressource, wann und warum. Dafür wird nichts eigens
+gespeichert; der Verlauf liest das Audit-Log.
+
+- Eine Änderung der Einstellungen, ein Behalten und dessen Ende.
+- Was die Richtlinie selbst getan hat, ohne dass jemand genannt wird: eine
+  pausierte Routine oder Datenbank (`housekeeping.policy_paused`) und ein
+  widerrufener Schlüssel.
+- Eine abgesagte Pause und warum: behalten, von Hand pausiert oder die Richtlinie
+  ausgeschaltet. Jede schreibt `housekeeping.pause_called_off`.
+- Ein Archivieren, Löschen, Pausieren, Ausschalten, Widerrufen oder ein geänderter
+  Zeitplan an einer Ressource, die da einen offenen Vorschlag hatte, gleich über
+  welche Schaltfläche. Der Eintrag zeigt den Grund des Vorschlags. Später erinnern
+  ist persönlich und erscheint nicht.
+
+Wer `org:settings` hat, liest alles. Alle anderen, die den Tab öffnen, lesen, was
+sie selbst getan haben, und was die Richtlinie selbst mit ihren eigenen
+Schlüsseln, Routinen und Wissensdatenbanken getan hat. Dieselbe Liste liefert
+`GET /api/v1/housekeeping/history`.
+
+Jede Person findet ihren eigenen Teil auch im Aufräumen-Widget, selbst wenn
+nichts mehr zu prüfen ist: unter **Verlauf** im Dialog **Alle prüfen** oder
+über den Link **Verlauf**, den die Karte zeigt, sobald nichts offen ist. Wer
+`org:settings` hat, bekommt zusätzlich einen Link hierher. Das Widget fragt die
+API mit `own=true`, das den Teil der aufrufenden Person liefert, wer sie auch ist.
 
 ### Aufräumen mit dem Architect { #housekeeping-architect }
 
