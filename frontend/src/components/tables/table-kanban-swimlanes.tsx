@@ -127,18 +127,28 @@ export function KanbanSwimlanes({
   const tc = useTranslations("common");
   const tErrors = useTranslations("errors");
   const query = { filters: baseFilters, search, sort, limit: PAGE };
-  const { data, isLoading, error, refetch, hasNextPage, fetchNextPage, isFetchingNextPage } =
-    useInfiniteQuery({
-      queryKey: qk.tables.recordsInfinite(tableId, query),
-      queryFn: ({ pageParam }) => queryRecords(tableId, { ...query, skip: pageParam }),
-      initialPageParam: 0,
-      getNextPageParam: (last) =>
-        last.has_more && last.skip + PAGE < MAX_SWIMLANE_RECORDS ? last.skip + PAGE : undefined,
-    });
+  const {
+    data,
+    isLoading,
+    error,
+    refetch,
+    hasNextPage,
+    fetchNextPage,
+    isFetchingNextPage,
+    isFetchNextPageError,
+  } = useInfiniteQuery({
+    queryKey: qk.tables.recordsInfinite(tableId, query),
+    queryFn: ({ pageParam }) => queryRecords(tableId, { ...query, skip: pageParam }),
+    initialPageParam: 0,
+    getNextPageParam: (last) =>
+      last.has_more && last.skip + PAGE < MAX_SWIMLANE_RECORDS ? last.skip + PAGE : undefined,
+  });
   const loaded = data?.pages.length ?? 0;
+  // A page that failed stops the walk: the board says what it holds and offers
+  // the rest again, rather than asking for it after every exhausted retry.
   useEffect(() => {
-    if (hasNextPage && !isFetchingNextPage) void fetchNextPage();
-  }, [hasNextPage, isFetchingNextPage, fetchNextPage, loaded]);
+    if (hasNextPage && !isFetchingNextPage && !isFetchNextPageError) void fetchNextPage();
+  }, [hasNextPage, isFetchingNextPage, isFetchNextPageError, fetchNextPage, loaded]);
   const deleting = useTableViewStore((state) => state.deleting);
   const conflicts = useTableViewStore((state) => state.conflicts);
   const records = (data?.pages ?? [])
@@ -295,6 +305,16 @@ export function KanbanSwimlanes({
         <p className="text-muted-foreground mt-3 px-1 text-xs">
           {t("rowsTruncated", { count: MAX_SWIMLANE_RECORDS })}
         </p>
+      )}
+      {isFetchNextPageError && records.length > 0 && (
+        <div className="mt-3 flex flex-wrap items-center gap-2 px-1">
+          <p role="alert" className="text-destructive text-xs">
+            {t("rowsPartial", { count: records.length })}
+          </p>
+          <Button variant="outline" size="sm" onClick={() => void fetchNextPage()}>
+            {tc("retry")}
+          </Button>
+        </div>
       )}
     </div>
   );

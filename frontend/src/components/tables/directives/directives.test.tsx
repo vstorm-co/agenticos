@@ -416,6 +416,33 @@ describe("asking an agent to write into a record", () => {
     expect(draftTarget.onAccept).not.toHaveBeenCalled();
   });
 
+  it("says when the run's status cannot be read and reads it again, not asking twice", async () => {
+    answering({
+      status: "completed",
+      result: { run_id: "run1", output: "- [ ] Call Acme\n", status: "completed" },
+    });
+    const answered = vi.mocked(apiClient.get).getMockImplementation()!;
+    let unreadable = true;
+    vi.mocked(apiClient.get).mockImplementation(((url: string, ...rest: unknown[]) =>
+      url === "/run-requests/q1" && unreadable
+        ? Promise.reject(new Error("Not found"))
+        : (answered as (...args: unknown[]) => unknown)(url, ...rest)) as never);
+    render(<Editor draft={draftTarget} />, { wrapper });
+    await userEvent.type(screen.getByRole("textbox", { name: "Document" }), "{End}/ask");
+    await userEvent.click(screen.getByRole("button", { name: "Ask an agent to write here" }));
+    await userEvent.type(await screen.findByLabelText("What should it write?"), "Go");
+    await userEvent.click(screen.getByRole("button", { name: "Ask" }));
+
+    expect(await screen.findByRole("alert")).toBeInTheDocument();
+    expect(screen.queryByRole("status")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Ask" })).toBeNull();
+
+    unreadable = false;
+    await userEvent.click(screen.getByRole("button", { name: "Retry" }));
+    expect(await screen.findByText("Call Acme")).toBeInTheDocument();
+    expect(apiClient.post).toHaveBeenCalledOnce();
+  });
+
   it("offers nothing to insert from a run its budget stopped", async () => {
     answering({
       status: "completed",

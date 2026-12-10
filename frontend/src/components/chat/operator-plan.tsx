@@ -3,9 +3,11 @@
 import { useLocale, useTranslations } from "next-intl";
 
 import { useMoney } from "@/components/providers/currency-provider";
+import { ApprovalDetails } from "@/components/runs/approval-request";
 import { Button } from "@/components/ui";
 import { useTable } from "@/hooks/use-tables";
 import {
+  PLATFORM_PREFIX,
   planProgress,
   turnPlan,
   type OperatorPlan,
@@ -36,7 +38,9 @@ function WeeklyCost({ usd }: { usd: number | null }) {
  * Each object with what happens to it, and - from the server, never worked out
  * here - whether approving the plan stands in for its call or the step asks
  * again when it runs: a delete, a publish, a role or a visibility change, and a
- * step whose ids wait on an earlier one always do.
+ * step whose ids wait on an earlier one always do. A covered step shows the exact
+ * call approving runs unasked, as a single call's approval would: the names and
+ * summaries are the model's words, the tool and its arguments are what happens.
  */
 export function OperatorPlanProposal({ plan }: { plan: OperatorPlan }) {
   const t = useTranslations("chat.operatorPlan");
@@ -69,6 +73,13 @@ export function OperatorPlanProposal({ plan }: { plan: OperatorPlan }) {
                 >
                   {t(step.covered ? "covered" : "asksAgain")}
                 </p>
+              )}
+              {step.covered === true && step.tool !== null && step.arguments !== null && (
+                <ApprovalDetails
+                  toolName={PLATFORM_PREFIX + step.tool}
+                  args={step.arguments}
+                  platformCall
+                />
               )}
             </div>
           </li>

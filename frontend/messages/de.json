@@ -14240,6 +14240,7 @@
       "sum": "{sum} {column}",
       "moveToCell": "{lane} · {row}",
       "rowsTruncated": "Das Board zeigt die ersten {count} Datensätze. Grenzen Sie es mit einem Filter ein, um den Rest zu sehen.",
+      "rowsPartial": "{count} Datensätze werden angezeigt: Der Rest konnte nicht geladen werden.",
       "settings": {
         "rows": "Zeilen",
         "sum": "Summe",

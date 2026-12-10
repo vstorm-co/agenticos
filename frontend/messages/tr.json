@@ -2041,6 +2041,7 @@
       "sum": "{sum} {column}",
       "moveToCell": "{lane} · {row}",
       "rowsTruncated": "Pano ilk {count} kaydı gösteriyor. Geri kalanını görmek için bir filtreyle daraltın.",
+      "rowsPartial": "{count} kayıt gösteriliyor: geri kalanı yüklenemedi.",
       "settings": {
         "rows": "Satırlar",
         "sum": "Toplam",

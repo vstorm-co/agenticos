@@ -92,16 +92,19 @@ export function SprintHeader({
   viewId,
   read,
   failed,
+  onRetry,
   canEdit,
 }: {
   tableId: string;
   viewId: string;
   read: SprintRead | undefined;
   failed: boolean;
+  onRetry: () => void;
   canEdit: boolean;
 }) {
   const t = useTranslations("tables.kanban.sprint");
   const tErrors = useTranslations("errors");
+  const tCommon = useTranslations("common");
   const locale = useLocale();
   const [completing, setCompleting] = useState(false);
   const [destination, setDestination] = useState<string | null>(null);
@@ -115,9 +118,17 @@ export function SprintHeader({
 
   if (failed) {
     return (
-      <p data-sprint-header className="text-muted-foreground border-b px-4 py-3 text-sm">
-        {t("loadFailed")}
-      </p>
+      <div
+        data-sprint-header
+        className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b px-4 py-3 text-sm"
+      >
+        <p role="alert" className="text-muted-foreground">
+          {t("loadFailed")}
+        </p>
+        <Button size="sm" variant="outline" onClick={onRetry}>
+          {tCommon("retry")}
+        </Button>
+      </div>
     );
   }
   if (read === undefined) {

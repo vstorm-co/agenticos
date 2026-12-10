@@ -75,8 +75,14 @@ function wrapper({ children }: { children: ReactNode }) {
   return <QueryClientProvider client={client}>{children}</QueryClientProvider>;
 }
 
-function board(kanban: KanbanConfig, records = ITEMS, columns = COLUMNS) {
+function board(
+  kanban: KanbanConfig,
+  records = ITEMS,
+  columns = COLUMNS,
+  page?: (skip: number) => Promise<unknown>,
+) {
   vi.mocked(apiClient.post).mockImplementation(async (url: string, body?: unknown) => {
+    if (url.endsWith("/records/query") && page) return page((body as { skip: number }).skip);
     if (url.endsWith("/records/query")) {
       const { filters } = body as { filters: { column_id: string; value?: unknown }[] };
       const lane = filters.find((filter) => filter.column_id === "status");
@@ -131,6 +137,26 @@ describe("TableKanbanView with rows", () => {
     ).toBeVisible();
     // The Doing lane's header totals every row: 5 + 8 + 1.
     expect(screen.getByText("14 Points")).toBeInTheDocument();
+  });
+
+  it("stops at a page that failed and offers the rest again", async () => {
+    let failures = 1;
+    const page = vi.fn(async (skip: number) => {
+      if (skip === 0) return { items: ITEMS.slice(0, 2), skip: 0, limit: 100, has_more: true };
+      if (failures-- > 0) throw new Error("boom");
+      return { items: ITEMS.slice(2), skip, limit: 100, has_more: false };
+    });
+    board({ swimlane_by: "epic" }, ITEMS, COLUMNS, page);
+
+    const alert = await screen.findByText("Showing 2 records: the rest could not be loaded.");
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(page.mock.calls.filter(([skip]) => skip !== 0)).toHaveLength(1);
+
+    await userEvent.click(within(alert.parentElement!).getByRole("button", { name: "Retry" }));
+    expect(await screen.findByText("Item d")).toBeInTheDocument();
+    expect(
+      screen.queryByText("Showing 2 records: the rest could not be loaded."),
+    ).not.toBeInTheDocument();
   });
 
   it("moves a card to another lane and row in one write", async () => {

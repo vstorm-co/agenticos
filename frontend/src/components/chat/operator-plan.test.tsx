@@ -53,6 +53,16 @@ describe("OperatorPlanProposal", () => {
     expect(screen.getByText("Reuse")).toBeInTheDocument();
   });
 
+  it("shows the exact call a covered step runs unasked", () => {
+    render(<OperatorPlanProposal plan={readOperatorPlan({ plan: PLAN }, "2")!} />);
+    const details = screen.getAllByRole("button", { name: "Details" });
+    expect(details).toHaveLength(1);
+    fireEvent.click(details[0]!);
+    expect(screen.getByText("agenticos_create_routine")).toBeInTheDocument();
+    expect(screen.getByText("d")).toBeInTheDocument();
+    expect(screen.queryByText("agenticos_publish_agent")).not.toBeInTheDocument();
+  });
+
   it("claims nothing about coverage the server did not state", () => {
     render(<OperatorPlanProposal plan={readOperatorPlan({ plan: PLAN })!} />);
     expect(screen.queryByText("Asks again when it runs")).not.toBeInTheDocument();

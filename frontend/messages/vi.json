@@ -14595,6 +14595,7 @@
       "sum": "{sum} {column}",
       "moveToCell": "{lane} · {row}",
       "rowsTruncated": "Bảng hiển thị {count} bản ghi đầu tiên. Thu hẹp bằng bộ lọc để xem phần còn lại.",
+      "rowsPartial": "Đang hiển thị {count} bản ghi: không tải được phần còn lại.",
       "settings": {
         "rows": "Hàng",
         "sum": "Tổng",

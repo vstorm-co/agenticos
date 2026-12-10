@@ -22,7 +22,7 @@ import {
   type TableListQuery,
 } from "@/lib/tables-api";
 import { MAX_TABLE_PINS } from "@/types/tables";
-import type { SchemaUpdate, TableCreate, TableUpdate } from "@/types/tables";
+import type { SchemaUpdate, TableCreate, TablePins, TableUpdate } from "@/types/tables";
 
 /**
  * The tables catalog: searched and paged on the server, like `useSkills`.
@@ -97,8 +97,20 @@ export function useTablePins() {
     queryFn: listTablePins,
   });
   const pinned = useMemo(() => data?.items ?? [], [data]);
+  // The write replaces the whole list, so each change is applied to the list as
+  // the previous one left it: one at a time, in the order clicked, reading the
+  // cache when its turn comes rather than when it was clicked. Unpinning A and
+  // then B before either lands removes both instead of B's write restoring A.
   const replace = useMutation({
-    mutationFn: replaceTablePins,
+    mutationFn: (edit: (ids: string[]) => string[]) =>
+      replaceTablePins(
+        edit(
+          (queryClient.getQueryData<TablePins>(qk.tables.pins())?.items ?? []).map(
+            (table) => table.id,
+          ),
+        ),
+      ),
+    scope: { id: "table-pins" },
     onSuccess: (next) => queryClient.setQueryData(qk.tables.pins(), next),
     onError: (failure) => toast.error(getErrorMessage(failure, tErrors)),
   });
@@ -108,8 +120,9 @@ export function useTablePins() {
     isLoading,
     error,
     isPinned: (tableId: string) => ids.includes(tableId),
-    pin: (tableId: string) => replace.mutate([...ids.filter((id) => id !== tableId), tableId]),
-    unpin: (tableId: string) => replace.mutate(ids.filter((id) => id !== tableId)),
+    pin: (tableId: string) =>
+      replace.mutate((current) => [...current.filter((id) => id !== tableId), tableId]),
+    unpin: (tableId: string) => replace.mutate((current) => current.filter((id) => id !== tableId)),
     isFull: ids.length >= MAX_TABLE_PINS,
     isSaving: replace.isPending,
   };

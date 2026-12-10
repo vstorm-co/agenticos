@@ -32,6 +32,13 @@ describe("timelineWindow", () => {
 });
 
 describe("stepTimeline", () => {
+  it("steps months from a month's end without overflowing into the next", () => {
+    const end = new Date(2026, 0, 31);
+    expect(stepTimeline("month", end, 1)).toEqual(new Date(2026, 3, 30));
+    expect(stepTimeline("quarter", end, -1)).toEqual(new Date(2025, 9, 31));
+    expect(timelineWindow("month", stepTimeline("month", end, 1)).first).toBe("2026-03-01");
+  });
+
   it("steps four weeks on the week scale and three months otherwise", () => {
     expect(stepTimeline("week", ANCHOR, 1)).toEqual(new Date(2027, 0, 6, 10));
     expect(stepTimeline("month", ANCHOR, -1)).toEqual(new Date(2026, 8, 9));

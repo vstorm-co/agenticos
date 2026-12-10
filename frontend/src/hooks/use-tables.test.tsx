@@ -357,6 +357,23 @@ describe("useTablePins", () => {
     await waitFor(() => expect(toastError).toHaveBeenCalled());
   });
 
+  it("applies two quick unpins one after the other, so neither restores the other", async () => {
+    vi.mocked(apiClient.get).mockResolvedValue(pinned(["a", "b"]));
+    const { result } = renderHook(() => useTablePins(), { wrapper });
+    await waitFor(() => expect(result.current.pinned).toHaveLength(2));
+
+    vi.mocked(apiClient.put).mockImplementation(async (_url, body) =>
+      pinned((body as { table_ids: string[] }).table_ids),
+    );
+    result.current.unpin("a");
+    result.current.unpin("b");
+    await waitFor(() => expect(result.current.pinned).toHaveLength(0));
+    expect(vi.mocked(apiClient.put).mock.calls.map(([, body]) => body)).toEqual([
+      { table_ids: ["b"] },
+      { table_ids: [] },
+    ]);
+  });
+
   it("is full at the server's limit", async () => {
     vi.mocked(apiClient.get).mockResolvedValue(
       pinned(Array.from({ length: 12 }, (_, index) => `t${index}`)),

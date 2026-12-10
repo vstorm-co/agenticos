@@ -14634,6 +14634,7 @@
       "sum": "{sum} {column}",
       "moveToCell": "{lane} · {row}",
       "rowsTruncated": "The board shows the first {count} records. Narrow it with a filter to see the rest.",
+      "rowsPartial": "Showing {count} records: the rest could not be loaded.",
       "settings": {
         "rows": "Rows",
         "sum": "Sum",

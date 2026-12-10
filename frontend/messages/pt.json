@@ -14518,6 +14518,7 @@
       "sum": "{sum} {column}",
       "moveToCell": "{lane} · {row}",
       "rowsTruncated": "O quadro mostra os primeiros {count} registros. Use um filtro para ver o restante.",
+      "rowsPartial": "A mostrar {count} registos: não foi possível carregar o resto.",
       "settings": {
         "rows": "Linhas",
         "sum": "Soma",

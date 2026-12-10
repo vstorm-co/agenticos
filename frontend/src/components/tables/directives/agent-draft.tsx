@@ -58,6 +58,7 @@ export function AgentDraftDialog({
 }) {
   const t = useTranslations("tables.directives.draft");
   const tErrors = useTranslations("errors");
+  const tCommon = useTranslations("common");
   const id = useId();
   const { agents, isLoading } = useAgents();
   const runnable = agents.filter(
@@ -80,10 +81,16 @@ export function AgentDraftDialog({
     queryFn: () => getRunRequest(requestId ?? ""),
     enabled: requestId !== null,
     refetchInterval: (query) =>
-      query.state.data && !PENDING.has(query.state.data.status) ? false : POLL_MS,
+      query.state.status === "error" || (query.state.data && !PENDING.has(query.state.data.status))
+        ? false
+        : POLL_MS,
   });
   const answer = run.data;
-  const pending = ask.isPending || (requestId !== null && (!answer || PENDING.has(answer.status)));
+  // The request was taken but its status could not be read: not a run still
+  // writing, and not one that failed - the read is offered again, the ask is not.
+  const readFailed = requestId !== null && run.isError;
+  const pending =
+    ask.isPending || (requestId !== null && !readFailed && (!answer || PENDING.has(answer.status)));
   // A run stopped by its budget or a guardrail completes its request, not its answer.
   const output =
     answer?.status === "completed" && answer.result?.status === "completed"
@@ -126,6 +133,10 @@ export function AgentDraftDialog({
           <p role="status" className="text-muted-foreground flex items-center gap-2 py-6 text-sm">
             <Loader2 className="size-4 animate-spin" aria-hidden />
             {t("writing", { agent: chosen?.name ?? "" })}
+          </p>
+        ) : readFailed ? (
+          <p role="alert" className="text-destructive py-6 text-sm">
+            {problem}
           </p>
         ) : (
           <div className="space-y-4">
@@ -181,6 +192,10 @@ export function AgentDraftDialog({
                 {t("accept")}
               </Button>
             </>
+          ) : readFailed ? (
+            <Button disabled={run.isFetching} onClick={() => void run.refetch()}>
+              {tCommon("retry")}
+            </Button>
           ) : (
             !pending && (
               <Button

@@ -312,7 +312,10 @@ export function TableKanbanView({
           { column_id: sprintConfig.link_field, op: "contains", value: running.record_id },
         ]
       : baseFilters;
-  const waitingForSprint = sprintConfig !== null && viewId !== null && sprint.isPending;
+  // Until the running sprint is known the board reads nothing: a lookup that
+  // failed has not shown that none runs, and the unfiltered records would pass
+  // for the sprint's.
+  const waitingForSprint = sprintConfig !== null && viewId !== null && sprint.data === undefined;
   const { commit, fetchRecord, invalidate } = useRecordMutation(tableId);
   const setConflict = useTableViewStore((state) => state.setConflict);
   const clearConflict = useTableViewStore((state) => state.clearConflict);
@@ -443,7 +446,8 @@ export function TableKanbanView({
             tableId={tableId}
             viewId={viewId}
             read={sprint.data}
-            failed={sprint.isError}
+            failed={sprint.isError && sprint.data === undefined}
+            onRetry={() => void sprint.refetch()}
             canEdit={canEdit}
           />
         )}

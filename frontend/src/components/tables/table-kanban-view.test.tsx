@@ -130,6 +130,52 @@ beforeEach(() => {
 });
 
 describe("TableKanbanView", () => {
+  it("reads no records while the running sprint is unknown, and offers the lookup again", async () => {
+    mockLanes({ o1: [record("r1", "o1")] });
+    vi.mocked(apiClient.get).mockImplementation(async (url: string) => {
+      if (url.endsWith("/sprint")) throw new Error("down");
+      return { items: [], total: 0 };
+    });
+    render(
+      <TableKanbanView
+        tableId="t1"
+        viewId="v1"
+        columns={COLUMNS}
+        groupByColumnId="status"
+        kanban={{
+          sprint: { link_field: "sprint", start_field: "s", end_field: "e", done_lanes: [] },
+        }}
+        baseFilters={[]}
+        sort={{ by: "created_at", direction: "asc" }}
+        onOpenRecord={vi.fn()}
+        canEdit
+      />,
+      { wrapper },
+    );
+
+    expect(await screen.findByText(/could not be read/)).toBeInTheDocument();
+    expect(apiClient.post).not.toHaveBeenCalled();
+    expect(screen.queryByText("Record r1")).not.toBeInTheDocument();
+
+    vi.mocked(apiClient.get).mockResolvedValue({
+      view_id: "v1",
+      sprint: null,
+      next_sprint: null,
+      day: null,
+      days: null,
+      unit: "records",
+      total: 0,
+      done: 0,
+      records: 0,
+      open_records: [],
+      burndown: [],
+      assignees: [],
+      capped: false,
+    });
+    await userEvent.click(screen.getByRole("button", { name: "Retry" }));
+    await waitFor(() => expect(apiClient.post).toHaveBeenCalled());
+  });
+
   it("lists a card's other fields under its title, the empty ones left out", async () => {
     const NOTE: ColumnDef = { ...TITLE, id: "note", label: "Note" };
     const extra = (n: number): ColumnDef => ({ ...TITLE, id: `x${n}`, label: `Extra ${n}` });

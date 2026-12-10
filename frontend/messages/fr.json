@@ -13922,6 +13922,7 @@
       "sum": "{sum} {column}",
       "moveToCell": "{lane} · {row}",
       "rowsTruncated": "Le tableau affiche les {count} premiers enregistrements. Filtrez-le pour voir les autres.",
+      "rowsPartial": "{count} enregistrements affichés : le reste n'a pas pu être chargé.",
       "settings": {
         "rows": "Lignes",
         "sum": "Somme",

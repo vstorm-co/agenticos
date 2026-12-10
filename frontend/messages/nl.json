@@ -14518,6 +14518,7 @@
       "sum": "{sum} {column}",
       "moveToCell": "{lane} · {row}",
       "rowsTruncated": "Het bord toont de eerste {count} records. Verfijn het met een filter om de rest te zien.",
+      "rowsPartial": "{count} records zichtbaar: de rest kon niet worden geladen.",
       "settings": {
         "rows": "Rijen",
         "sum": "Som",

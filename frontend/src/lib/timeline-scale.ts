@@ -54,10 +54,18 @@ export function timelineWindow(scale: TimelineScale, anchor: Date): TimelineWind
   return { first: dayKey(first), count: daysBetween(dayKey(first), dayKey(after)) };
 }
 
-/** `anchor` one step earlier or later: four weeks, or three months. */
+/**
+ * `anchor` one step earlier or later: four weeks, or three months.
+ *
+ * A month step keeps the day where the target month has it and its last day
+ * where it does not, so January 31 steps to April 30 rather than overflowing to
+ * May 1, and back again to January.
+ */
 export function stepTimeline(scale: TimelineScale, anchor: Date, step: -1 | 1): Date {
   if (scale === "week") return addDays(anchor, 28 * step);
-  return new Date(anchor.getFullYear(), anchor.getMonth() + 3 * step, anchor.getDate());
+  const month = anchor.getMonth() + 3 * step;
+  const lastDay = new Date(anchor.getFullYear(), month + 1, 0).getDate();
+  return new Date(anchor.getFullYear(), month, Math.min(anchor.getDate(), lastDay));
 }
 
 /** The window's days as keys, first to last. */

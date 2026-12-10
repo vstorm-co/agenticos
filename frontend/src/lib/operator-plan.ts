@@ -9,7 +9,7 @@ import type { ToolCall } from "@/types";
  * `backend/app/agents/mcp.py`) and `propose_plan` the tool.
  */
 export const OPERATOR_PLAN_TOOL = "agenticos_propose_plan";
-const PLATFORM_PREFIX = "agenticos_";
+export const PLATFORM_PREFIX = "agenticos_";
 
 export type PlanOperation = "new" | "change" | "reuse" | "remove";
 

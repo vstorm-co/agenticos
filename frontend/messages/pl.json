@@ -15419,6 +15419,7 @@
       "sum": "{sum} {column}",
       "moveToCell": "{lane} · {row}",
       "rowsTruncated": "Tablica pokazuje pierwsze {count} rekordów. Zawęź ją filtrem, żeby zobaczyć resztę.",
+      "rowsPartial": "Widać {count} rekordów: reszty nie udało się wczytać.",
       "settings": {
         "rows": "Wiersze",
         "sum": "Suma",
