@@ -21,6 +21,7 @@ from app.core.permissions import AuthContext, OrgRoleName
 from app.main import app
 from app.schemas.housekeeping import (
     HousekeepingFindingList,
+    HousekeepingHidden,
     HousekeepingHistoryItem,
     HousekeepingHistoryList,
     HousekeepingKeepList,
@@ -402,3 +403,14 @@ async def test_usage_is_returned_for_a_resource_the_caller_reaches() -> None:
 
     assert response.status_code == 200
     assert UUID(response.json()["resource_id"]) == resource_id
+
+
+async def test_what_is_hidden_or_kept_is_read_by_any_member_across_types() -> None:
+    hidden = AsyncMock(return_value=HousekeepingHidden(snoozed=[], muted=[], kept=[]))
+    with patch(f"{SERVICE}.hidden", new=hidden):
+        async with _client(OrgRoleName.MEMBER) as client:
+            response = await client.get(f"{BASE}/hidden")
+
+    assert response.status_code == 200
+    assert response.json() == {"snoozed": [], "muted": [], "kept": []}
+    assert hidden.await_count == 1

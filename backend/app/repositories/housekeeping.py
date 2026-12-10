@@ -692,6 +692,38 @@ def resource_name(row: HousekeepingResource) -> str:
     return row.name or ""
 
 
+def resource_owner(row: HousekeepingResource) -> UUID | None:
+    """The person a flagged resource belongs to; none for a bot, a model or a skill fork."""
+    if isinstance(row, AgentTrigger | McpConnection):
+        return row.created_by_user_id
+    if isinstance(row, Watch | ApiKey):
+        return row.user_id
+    if isinstance(row, Agent | Workflow | KnowledgeBase | Skill | EvalSuite | OrganizationSecret):
+        return row.owner_user_id
+    return None
+
+
+async def first_source_types(
+    db: AsyncSession, *, organization_id: UUID, knowledge_base_ids: Sequence[UUID]
+) -> dict[UUID, str]:
+    """The connector of each knowledge base's earliest sync source, for those that have one."""
+    if not knowledge_base_ids:
+        return {}
+    result = await db.execute(
+        select(SyncSource.knowledge_base_id, SyncSource.connector_type)
+        .where(
+            SyncSource.organization_id == organization_id,
+            SyncSource.knowledge_base_id.in_(knowledge_base_ids),
+        )
+        .order_by(SyncSource.created_at, SyncSource.id)
+    )
+    first: dict[UUID, str] = {}
+    for kb_id, connector in result.all():
+        if kb_id is not None:
+            first.setdefault(kb_id, connector)
+    return first
+
+
 def resource_parent(row: HousekeepingResource) -> UUID | None:
     """The resource a routine, an eval suite or a skill fork is addressed under."""
     if isinstance(row, AgentTrigger | EvalSuite):
@@ -1315,17 +1347,17 @@ async def mutes(db: AsyncSession, *, user_id: UUID, organization_id: UUID) -> se
 
 
 async def mutes_of_type(
-    db: AsyncSession, *, user_id: UUID, organization_id: UUID, resource_type: str
+    db: AsyncSession, *, user_id: UUID, organization_id: UUID, resource_type: str | None
 ) -> list[HousekeepingMute]:
-    """One person's mutes on one type of resource, the latest first."""
+    """One person's mutes on one type of resource, or on every type, the latest first."""
+    statement = select(HousekeepingMute).where(
+        HousekeepingMute.user_id == user_id,
+        HousekeepingMute.organization_id == organization_id,
+    )
+    if resource_type is not None:
+        statement = statement.where(HousekeepingMute.resource_type == resource_type)
     result = await db.execute(
-        select(HousekeepingMute)
-        .where(
-            HousekeepingMute.user_id == user_id,
-            HousekeepingMute.organization_id == organization_id,
-            HousekeepingMute.resource_type == resource_type,
-        )
-        .order_by(HousekeepingMute.created_at.desc(), HousekeepingMute.resource_id)
+        statement.order_by(HousekeepingMute.created_at.desc(), HousekeepingMute.resource_id)
     )
     return list(result.scalars().all())
 

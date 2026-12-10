@@ -24,6 +24,7 @@ from app.schemas.housekeeping import (
     HousekeepingDigestOrganization,
     HousekeepingDigestType,
 )
+from app.services.housekeeping.describe import Description, describe
 from app.services.housekeeping.digest_i18n import locale_of, phrase, reason, type_line
 from app.services.housekeeping.service import HousekeepingService, zone_of
 from app.services.housekeeping.visibility import may_see_money
@@ -251,7 +252,11 @@ class Digest:
             resources,
             key=lambda finding: (-(_saving(finding) if money else 0), finding.first_seen_at),
         )[:TOP]
-        names = await self._service.names(ctx, top)
+        described = await describe(
+            self._service.db,
+            organization_id=ctx.organization_id,
+            resources=[(finding.resource_type, finding.resource_id) for finding in top],
+        )
         return HousekeepingDigest(
             locale=locale,
             organization_name=member.organization_name,
@@ -263,7 +268,9 @@ class Digest:
                 HousekeepingDigestItem(
                     resource_type=finding.resource_type,
                     resource_id=finding.resource_id,
-                    name=names.get((finding.resource_type, finding.resource_id), ("", None))[0]
+                    name=described.get(
+                        (finding.resource_type, finding.resource_id), Description()
+                    ).name
                     or phrase(locale, "unnamed"),
                     reason=reason(locale, finding.reason_key, finding.params),
                     estimated_monthly_usd=(finding.estimated_monthly_usd or None)

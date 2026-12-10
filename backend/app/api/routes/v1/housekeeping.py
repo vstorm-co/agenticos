@@ -16,6 +16,7 @@ from app.api.public_api import ASSISTANT
 from app.core.permissions import Perm
 from app.schemas.housekeeping import (
     HousekeepingFindingList,
+    HousekeepingHidden,
     HousekeepingHistoryList,
     HousekeepingKeepCreate,
     HousekeepingKeepList,
@@ -109,6 +110,13 @@ async def record_housekeeping_keep(
 ) -> Any:
     """Keep a resource for the whole organization; its suggestions close."""
     return await service.record_keep(ctx, data)
+
+
+@router.get("/hidden", response_model=HousekeepingHidden)
+async def list_housekeeping_hidden(service: HousekeepingSvc, ctx: Auth) -> Any:
+    """Across every type: the suggestions the caller snoozed, the resources they muted, and
+    the keeps in effect on resources they may act on, each named."""
+    return await service.hidden(ctx)
 
 
 @router.get("/keeps", response_model=HousekeepingKeepList)
