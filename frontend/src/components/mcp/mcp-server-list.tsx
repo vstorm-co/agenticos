@@ -33,7 +33,7 @@ import type { RingTone } from "@/components/ui/status-ring";
 import { McpConnectionDialog } from "@/components/mcp/mcp-connection-dialog";
 import { ArchivedMcpConnections } from "@/components/mcp/archived-mcp-connections";
 import { serverKeyOf, useMcpFindingActions } from "@/components/mcp/mcp-review";
-import { FindingActions, FindingBadge, HousekeepingBanner } from "@/components/housekeeping";
+import { FindingActions, FindingSlot, HousekeepingBanner } from "@/components/housekeeping";
 import { useHousekeepingFindings } from "@/hooks/use-housekeeping-findings";
 import { ServerConnectionsDialog } from "@/components/mcp/server-connections-dialog";
 import { McpToolPickerDialog } from "@/components/mcp/mcp-tool-picker-dialog";
@@ -1103,19 +1103,17 @@ export function McpServerList({
                         // publisher's and there is no token hint, which is worth knowing
                         // before pasting a credential into it.
                         badge={
-                          <>
-                            {isReviewed(row) ? null : (
-                              <Badge
-                                variant="secondary"
-                                className="shrink-0"
-                                title={t("fromRegistryHint")}
-                              >
-                                {t("fromRegistry")}
-                              </Badge>
-                            )}
-                            {finding && <FindingBadge finding={finding} />}
-                          </>
+                          isReviewed(row) ? null : (
+                            <Badge
+                              variant="secondary"
+                              className="shrink-0"
+                              title={t("fromRegistryHint")}
+                            >
+                              {t("fromRegistry")}
+                            </Badge>
+                          )
                         }
+                        suggestion={finding && <FindingSlot finding={finding} />}
                         description={rowDescription(row, t)}
                         dataTour={index === 0 ? "mcp-connect" : undefined}
                         ring={rowRing(row, t)}
@@ -1175,17 +1173,19 @@ export function McpServerList({
                               >
                                 <Settings2 aria-hidden />
                               </Button>
-                              <Button
-                                size="sm"
-                                variant="outline"
-                                onClick={() =>
-                                  connect(defaultScope(row, canManageOrganization), row)
-                                }
-                                disabled={busyId === row.key}
-                              >
-                                <Plug className="mr-1 h-3.5 w-3.5" />
-                                {busyId === row.key ? t("redirecting") : t("connectAction")}
-                              </Button>
+                              {connectionCount(row) === 0 && (
+                                <Button
+                                  size="sm"
+                                  variant="outline"
+                                  onClick={() =>
+                                    connect(defaultScope(row, canManageOrganization), row)
+                                  }
+                                  disabled={busyId === row.key}
+                                >
+                                  <Plug className="mr-1 h-3.5 w-3.5" />
+                                  {busyId === row.key ? t("redirecting") : t("connectAction")}
+                                </Button>
+                              )}
                             </>
                           )
                         }

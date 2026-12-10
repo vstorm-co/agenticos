@@ -9,7 +9,7 @@ import { ArchiveRestore, ArrowUpRight, Database, Plus, Sparkles, Search, Plug } 
 import { CreateKBDialog, KnowledgeIntegrations } from "@/components/kb";
 import {
   FindingActions,
-  FindingBadge,
+  FindingSlot,
   HousekeepingBanner,
   PlannedActionBadge,
 } from "@/components/housekeeping";
@@ -365,9 +365,9 @@ function KBCard({ kb, finding }: { kb: KnowledgeBase; finding?: HousekeepingFind
           <h3 className="text-foreground line-clamp-2 font-semibold break-words">{kb.name}</h3>
           <div className="flex min-w-0 flex-wrap items-center gap-1.5">
             <AudienceChip visibility={kb.visibility ?? "private"} groups={kb.shared_groups} />
-            {finding && <FindingBadge finding={finding} />}
             {pausing && <PlannedActionBadge planned={pausing} />}
           </div>
+          {finding && <FindingSlot finding={finding} />}
         </div>
       </ResourceCardHeader>
       {kb.description && (

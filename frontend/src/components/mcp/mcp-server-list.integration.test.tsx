@@ -591,7 +591,8 @@ describe("McpServerList", () => {
     await mount({ org: [connection()], own: [] });
 
     const row = within(githubRow());
-    expect(row.getByRole("button", { name: "Connect" })).toBeInTheDocument();
+    // A connected server adds accounts from Manage, so the foot holds no Connect.
+    expect(row.queryByRole("button", { name: "Connect" })).toBeNull();
     expect(row.getByRole("button", { name: "Configure GitHub before connecting" })).toBeVisible();
     // Its accounts behind one verb; the name says what it opens.
     expect(row.getByRole("button", { name: "Manage 1 connection on GitHub" })).toHaveTextContent(
@@ -1217,13 +1218,14 @@ describe("several accounts on one server", () => {
    * it under its own entry, and once both scopes were filled the Connect button
    * disappeared entirely.
    */
-  it("offers to connect from the card however many accounts exist", async () => {
+  it("offers another account however many accounts exist", async () => {
     await mount({
       org: [connection({ id: "o1", name: "github" })],
       own: [connection({ id: "p1", name: "github" })],
     });
 
-    expect(within(githubRow()).getByRole("button", { name: "Connect" })).toBeInTheDocument();
+    const dialog = await openConnections();
+    expect(dialog.getAllByRole("button", { name: "Add account" }).length).toBeGreaterThan(0);
   });
 
   it("names every account, so two are never one", async () => {

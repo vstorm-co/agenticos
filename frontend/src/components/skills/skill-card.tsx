@@ -8,7 +8,7 @@ import { Badge, BlankPeek, ResourceCard, DocPeek, TextPeek } from "@/components/
 import { AddToAgent } from "@/components/agents/add-to-agent";
 import { UsedBy } from "@/components/agents/used-by";
 import { AudienceChip } from "@/components/sharing/audience-chip";
-import { FindingActions, FindingBadge, type FindingAction } from "@/components/housekeeping";
+import { FindingActions, FindingSlot, type FindingAction } from "@/components/housekeeping";
 import type { HousekeepingFinding } from "@/lib/housekeeping-api";
 import type { SkillSummary } from "@/types/providers";
 import { categoryLabel } from "@/components/skills/category-input";
@@ -44,7 +44,6 @@ export function SkillCard({ skill, finding, actions, onOpen }: SkillCardProps) {
             {skill.name}
           </span>
           {skill.archived_at && <Badge variant="secondary">{t("archivedBadge")}</Badge>}
-          {finding && <FindingBadge finding={finding} />}
           {skill.built_in && <Badge variant="secondary">built-in</Badge>}
           {skill.architect && (
             <Badge variant="outline" title={t("architectHint")}>
@@ -52,6 +51,7 @@ export function SkillCard({ skill, finding, actions, onOpen }: SkillCardProps) {
             </Badge>
           )}
         </span>
+        {finding && <FindingSlot finding={finding} />}
         <span className="text-foreground/85 line-clamp-3 min-h-16 text-sm leading-relaxed">
           {skill.description}
         </span>
