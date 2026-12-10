@@ -280,7 +280,8 @@ export function ListCardFootRow({
   return (
     <div
       className={cn(
-        "border-border bg-card sticky bottom-0 z-20 mt-auto shrink-0 rounded-b-xl border-t px-4 py-3 sm:px-5",
+        // Empty when its pager has one page to show and draws nothing.
+        "border-border bg-card sticky bottom-0 z-20 mt-auto shrink-0 rounded-b-xl border-t px-4 py-3 empty:hidden sm:px-5",
         className,
       )}
     >

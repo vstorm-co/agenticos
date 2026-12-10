@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Search } from "lucide-react";
 
 import { ErrorState } from "@/components/states";
+import { ListFilters } from "@/components/ui/list-filters";
 import {
   Badge,
   DataTable,
@@ -167,24 +168,38 @@ export default function AdminOrganizationsPage() {
         title={t("organizations2")}
         counted={isLoading && organizations.length === 0 ? null : t("totalCount", { count: total })}
         controls={
-          <div className="flex flex-wrap items-center gap-2">
-            <Select value={kind} onValueChange={(value) => setKind(value as AdminOrgKind)}>
-              <SelectTrigger className="w-44" aria-label={t("filterByKind")}>
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {KINDS.map((entry) => (
-                  <SelectItem key={entry.value} value={entry.value}>
-                    {t(entry.labelKey)}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+          // On a phone the kind is a filter beside search, not a second "All
+          // organizations" select under the page's own section picker.
+          <div className="flex min-w-0 flex-1 items-center gap-2 sm:flex-wrap">
             <SearchInput
               value={search}
               onChange={setSearch}
               placeholder={t("searchOrganizations")}
+              className="min-w-0 max-sm:flex-1"
             />
+            <ListFilters
+              mobilePopover
+              active={0}
+              desktopInline={{
+                active: kind === "all" ? 0 : 1,
+                controls: (
+                  <Select value={kind} onValueChange={(value) => setKind(value as AdminOrgKind)}>
+                    <SelectTrigger className="w-44" aria-label={t("filterByKind")}>
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {KINDS.map((entry) => (
+                        <SelectItem key={entry.value} value={entry.value}>
+                          {t(entry.labelKey)}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                ),
+              }}
+            >
+              {null}
+            </ListFilters>
           </div>
         }
         contentClassName="p-0"
