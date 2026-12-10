@@ -451,6 +451,39 @@ class TestPinnedDataAndAStepTest:
         assert snapshot.node_by_id[entry.id].pinned_output == {"payload": {}}
         assert snapshot.node_by_id[step.id].pinned_output is None
 
+    async def test_a_step_test_going_onward_records_the_steps_it_handed_data_to(self, db, tenant):
+        ctx, workflow = tenant
+        graph, entry, step = _pinned_line()
+        workflow.draft_graph = graph.model_dump(mode="json")
+        await db.flush()
+        service = WorkflowExecutionService(db)
+        known = {entry.id: {"payload": {}}}
+
+        onward = await service.start(
+            ctx,
+            workflow.id,
+            mode=WorkflowRunMode.TEST,
+            step=WorkflowStepTest(node_id=step.id, outputs=known, onward=True),
+        )
+        stopped = await service.start(
+            ctx,
+            workflow.id,
+            mode=WorkflowRunMode.TEST,
+            step=WorkflowStepTest(node_id=step.id, outputs=known),
+        )
+
+        onward_run = await db.get(WorkflowRun, onward.id)
+        stopped_run = await db.get(WorkflowRun, stopped.id)
+        assert onward_run is not None and stopped_run is not None
+        assert onward_run.reused_node_ids == [str(entry.id)]
+        assert stopped_run.reused_node_ids is None
+        await workflow_run_repo.update_run(
+            db, run=onward_run, update_data={"status": WorkflowRunStatus.FAILED.value}
+        )
+        retried = await service.retry(ctx, onward.id)
+        retried_run = await db.get(WorkflowRun, retried.id)
+        assert retried_run is not None and retried_run.reused_node_ids == [str(entry.id)]
+
     async def test_a_step_test_is_listed_apart_from_a_test_of_the_whole_draft(self, db, tenant):
         ctx, workflow = tenant
         graph, entry, step = _pinned_line()
@@ -469,8 +502,17 @@ class TestPinnedDataAndAStepTest:
             step=WorkflowStepTest(node_id=step.id, outputs={entry.id: {"payload": {}}}),
         )
         whole = await service.start(ctx, workflow.id, mode=WorkflowRunMode.TEST)
+        continued = await service.start(
+            ctx,
+            workflow.id,
+            mode=WorkflowRunMode.TEST,
+            step=WorkflowStepTest(
+                node_id=step.id, outputs={entry.id: {"payload": {}}}, onward=True
+            ),
+        )
 
-        assert stepped.tested_step is not None
+        assert continued.tested_step is not None and continued.tested_step.continued
+        assert stepped.tested_step is not None and not stepped.tested_step.continued
         assert (stepped.tested_step.node_id, stepped.tested_step.label) == (
             step.id,
             "Shape the answer",
@@ -486,8 +528,9 @@ class TestPinnedDataAndAStepTest:
             workflow_id=workflow.id,
             filters=WorkflowRunFilters(mode=WorkflowRunMode.TEST, step_test=False),
         )
+        # A run continued from a step is a test of the draft, not a step test.
         assert [run.id for run in step_tests.items] == [stepped.id]
-        assert [run.id for run in draft_tests.items] == [whole.id]
+        assert {run.id for run in draft_tests.items} == {whole.id, continued.id}
 
         await workflow_run_repo.update_run(
             db,

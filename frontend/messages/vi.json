@@ -7621,7 +7621,6 @@
         "other": "{trigger} · <run>{name}</run>"
       },
       "runOpenCalled": "Mở run {id}",
-      "liveRunStale": "Đồ thị đã thay đổi kể từ run kiểm thử cuối.",
       "moreActions": "Thêm",
       "statusArchived": "Đã lưu trữ",
       "statusNeverPublished": "Bản nháp, chưa xuất bản",

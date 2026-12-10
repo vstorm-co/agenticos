@@ -957,15 +957,23 @@ class TestBeginAttemptHappyPath:
 
     @pytest.mark.parametrize(
         ("kind", "recorded"),
-        [("normal", None), ("pinned", "pinned"), ("reused", "reused"), ("disabled", None)],
+        [
+            ("normal", None),
+            ("pinned", "pinned"),
+            ("reused", "reused"),
+            ("continued", "reused"),
+            ("disabled", None),
+        ],
     )
     async def test_the_attempt_records_a_stored_output_that_stood_in_for_the_step(
         self, repo, event_log, test_node, kind, recorded
     ):
         """Written when the attempt is created, so a poll while it runs already shows it."""
         run, node = _test_mode_run(test_node)
-        if kind == "pinned":
+        if kind in ("pinned", "continued"):
             node = node.model_copy(update={"pinned_output": {"echoed": "kept"}})
+        if kind == "continued":
+            run.reused_node_ids = [str(node.id)]
         if kind == "disabled":
             node = node.model_copy(update={"disabled": True})
         run.draft_graph_snapshot = _graph(node).model_dump(mode="json")
@@ -991,7 +999,7 @@ class TestBeginAttemptHappyPath:
 
         kwargs = repo.create_attempt.await_args.kwargs
         assert kwargs["stand_in"] == recorded
-        assert kwargs["receipt_only"] is (kind == "reused")
+        assert kwargs["receipt_only"] is (recorded == "reused")
 
     async def test_a_dispatch_resumed_after_waiting_returns_the_run_to_running(
         self, repo, event_log, test_node

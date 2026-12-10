@@ -216,6 +216,11 @@ export interface RunOverlay {
    * the wire into a running step moves. A run opened after it ended stays still.
    */
   watched: boolean;
+  /**
+   * Steps the run no longer describes - edited since, or added since. They show no
+   * state, and no wire into or out of them does.
+   */
+  hidden?: ReadonlySet<string>;
 }
 
 const NodeRunOverlayContext = createContext<RunOverlay | null>(null);
@@ -225,7 +230,9 @@ export const NodeRunOverlayProvider = NodeRunOverlayContext.Provider;
 
 /** This node's summary on a run's canvas, or null on the editor's. */
 export function useNodeRunSummary(nodeId: string): NodeRunSummary | null {
-  return useContext(NodeRunOverlayContext)?.summaries.get(nodeId) ?? null;
+  const overlay = useContext(NodeRunOverlayContext);
+  if (overlay?.hidden?.has(nodeId) === true) return null;
+  return overlay?.summaries.get(nodeId) ?? null;
 }
 
 /** Whether this canvas shows a run - where a node with no summary was never reached. */
@@ -239,7 +246,7 @@ export function useNodeRunState(
 ): { state: NodeRunState; summary: NodeRunSummary | null; watched: boolean } | null {
   const overlay = useContext(NodeRunOverlayContext);
   const off = useSwitchedOff();
-  if (overlay === null) return null;
+  if (overlay === null || overlay.hidden?.has(nodeId) === true) return null;
   const summary = overlay.summaries.get(nodeId) ?? null;
   return {
     state: nodeRunState(summary, overlay.live, off.has(nodeId)),
@@ -255,7 +262,13 @@ export function useNodeRunState(
  */
 export function useWireRunState(from: string, into: string): WireRunState | null {
   const overlay = useContext(NodeRunOverlayContext);
-  if (overlay === null) return null;
+  if (
+    overlay === null ||
+    overlay.hidden?.has(from) === true ||
+    overlay.hidden?.has(into) === true
+  ) {
+    return null;
+  }
   const state = (id: string) => nodeRunState(overlay.summaries.get(id) ?? null, overlay.live);
   return wireRunState(state(from), state(into));
 }

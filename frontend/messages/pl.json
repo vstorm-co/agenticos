@@ -5024,7 +5024,6 @@
         "other": "{trigger} · <run>{name}</run>"
       },
       "runOpenCalled": "Otwórz run {id}",
-      "liveRunStale": "Graf zmienił się od ostatniego runa testowego.",
       "moreActions": "Więcej",
       "statusArchived": "Zarchiwizowany",
       "statusNeverPublished": "Szkic, nieopublikowany",

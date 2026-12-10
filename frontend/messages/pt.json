@@ -7544,7 +7544,6 @@
         "other": "{trigger} · <run>{name}</run>"
       },
       "runOpenCalled": "Abrir execução {id}",
-      "liveRunStale": "O grafo mudou desde o último teste.",
       "moreActions": "Mais",
       "statusArchived": "Arquivado",
       "statusNeverPublished": "Rascunho, não publicado",

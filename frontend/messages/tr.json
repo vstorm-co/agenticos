@@ -4882,7 +4882,6 @@
         "other": "{trigger} · <run>{name}</run>"
       },
       "runOpenCalled": "{id} runını aç",
-      "liveRunStale": "Son test runından bu yana grafik değişti.",
       "moreActions": "Diğer işlemler",
       "statusArchived": "Arşivlendi",
       "statusNeverPublished": "Taslak, yayımlanmadı",

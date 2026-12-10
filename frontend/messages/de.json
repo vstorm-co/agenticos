@@ -9600,7 +9600,6 @@
         "other": "{trigger} · <run>{name}</run>"
       },
       "runOpenCalled": "Run {id} öffnen",
-      "liveRunStale": "Der Graph hat sich seit dem letzten Testlauf geändert.",
       "moreActions": "Mehr",
       "statusArchived": "Archiviert",
       "statusNeverPublished": "Entwurf, nicht veröffentlicht",

@@ -418,3 +418,38 @@ describe("a step's state on a run's canvas", () => {
     useWorkflowEditorStore.setState({ graph: before });
   });
 });
+
+describe("a hidden step", () => {
+  it("shows no state, no summary and no wire, while its neighbours keep theirs", () => {
+    function Look() {
+      return (
+        <span>
+          {[
+            useNodeRunState("A")?.state ?? "none",
+            useNodeRunSummary("A")?.status ?? "none",
+            useWireRunState("A", "B") ?? "none",
+            useWireRunState("B", "C") ?? "none",
+            useNodeRunState("B")?.state ?? "none",
+          ].join(":")}
+        </span>
+      );
+    }
+    render(
+      <NodeRunOverlayProvider
+        value={{
+          summaries: summarizeNodeRuns([
+            row({ node_instance_id: "A" }),
+            row({ node_instance_id: "B" }),
+          ]),
+          live: false,
+          watched: true,
+          hidden: new Set(["A"]),
+        }}
+      >
+        <Look />
+      </NodeRunOverlayProvider>,
+    );
+
+    expect(screen.getByText("none:none:none:faded:done")).toBeTruthy();
+  });
+});

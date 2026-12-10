@@ -7316,7 +7316,6 @@
         "other": "{trigger} · <run>{name}</run>"
       },
       "runOpenCalled": "Ouvrir le run {id}",
-      "liveRunStale": "Le graphe a changé depuis le dernier run de test.",
       "moreActions": "Plus",
       "statusArchived": "Archivé",
       "statusNeverPublished": "Brouillon, non publié",

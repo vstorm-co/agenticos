@@ -7404,7 +7404,6 @@
         "other": "{trigger} · <run>{name}</run>"
       },
       "runOpenCalled": "Відкрити запуск {id}",
-      "liveRunStale": "Схема змінилася після останнього тестового запуску.",
       "moreActions": "Більше",
       "statusArchived": "Архівні",
       "statusNeverPublished": "Чернетка, не оприлюднена",

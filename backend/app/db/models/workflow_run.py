@@ -238,7 +238,12 @@ class WorkflowRun(Base, TimestampMixin):
     tested_step_node_id: Mapped[uuid.UUID | None] = mapped_column(
         PG_UUID(as_uuid=True), nullable=True
     )
-    """The step a step test ran up to; null for a whole-draft test and a real run."""
+    """The step a step test ran up to, or from when it went onward; null for a whole-draft
+    test and a real run."""
+    reused_node_ids: Mapped[list[str] | None] = mapped_column(
+        JSONB(none_as_null=True), nullable=True
+    )
+    """The steps a step test that went onward handed known data to, as ids; null otherwise."""
     draft_graph_snapshot: Mapped[dict[str, Any] | None] = mapped_column(
         JSONB(none_as_null=True), nullable=True
     )
@@ -590,7 +595,8 @@ class NodeAttempt(Base, TimestampMixin):
     )
     # What stood in for the step's own handler, written with the attempt so a read
     # while it runs already has it: `reused` (a retry handed on the original run's
-    # output) or `pinned` (a test run handed on the step's pinned output). Null for
+    # output, or a continued test run handed on the failed run's) or `pinned` (a test
+    # run handed on the step's pinned output). Null for
     # a step that ran, and for the stand-ins with a presentation of their own.
     stand_in: Mapped[str | None] = mapped_column(String(16), nullable=True)
     retry_guarantee: Mapped[str | None] = mapped_column(String(20), nullable=True)

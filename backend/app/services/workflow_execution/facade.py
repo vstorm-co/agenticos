@@ -291,6 +291,7 @@ def _tested_step(run: WorkflowRun) -> WorkflowTestedStep | None:
         node_id=run.tested_step_node_id,
         label=node.get("label"),
         definition_id=node.get("definition_id"),
+        continued=run.reused_node_ids is not None,
     )
 
 
@@ -342,7 +343,9 @@ class WorkflowExecutionService:
 
         `step` narrows a test run to one step of the draft: the snapshot keeps
         the step and what leads to it, with the known outputs pinned
-        (`app.workflows.graph.step.step_subgraph`), so nothing after it runs.
+        (`app.workflows.graph.step.step_subgraph`), so nothing after it runs. With
+        `step.onward` the steps after it run too, and the run records which steps
+        were handed known data.
 
         `impersonated` says the caller's run started under impersonation, which the run
         stores when the request that started it cannot say so itself (an agent run).
@@ -455,8 +458,9 @@ class WorkflowExecutionService:
             graph = entry_graph(graph, selected.id)
             if mode is WorkflowRunMode.TEST:
                 draft_snapshot = graph.model_dump(mode="json")
+        reused: frozenset[UUID] = frozenset()
         if step is not None:
-            graph = step_subgraph(graph, step.node_id, step.outputs)
+            graph, reused = step_subgraph(graph, step.node_id, step.outputs, onward=step.onward)
             draft_snapshot = graph.model_dump(mode="json")
         if (
             mode is WorkflowRunMode.TEST
@@ -493,6 +497,11 @@ class WorkflowExecutionService:
             source_version_number=source_version_number,
             impersonated=impersonated,
             tested_step_node_id=None if step is None else step.node_id,
+            reused_node_ids=(
+                sorted(str(node_id) for node_id in reused)
+                if step is not None and step.onward
+                else None
+            ),
             project_id=project_id,
             app_task_id=app_task_id,
         )
@@ -675,6 +684,7 @@ class WorkflowExecutionService:
         source_artifact_id: UUID | None = None,
         source_version_number: int | None = None,
         tested_step_node_id: UUID | None = None,
+        reused_node_ids: Sequence[str] | None = None,
         project_id: UUID | None = None,
         app_task_id: UUID | None = None,
         for_app_task: bool = False,
@@ -747,6 +757,7 @@ class WorkflowExecutionService:
             draft_graph_snapshot=draft_snapshot,
             entry_node_id=graph.entry_node_id,
             tested_step_node_id=tested_step_node_id,
+            reused_node_ids=reused_node_ids,
             mode=mode.value,
             triggered_by=triggered_by.value,
             source_artifact_id=source_artifact_id,
@@ -1317,6 +1328,7 @@ class WorkflowExecutionService:
             source_artifact_id=original.source_artifact_id,
             source_version_number=original.source_version_number,
             tested_step_node_id=original.tested_step_node_id,
+            reused_node_ids=original.reused_node_ids,
             project_id=original.project_id,
             app_task_id=original.app_task_id,
             for_app_task=original.for_app_task,

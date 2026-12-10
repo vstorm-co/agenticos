@@ -7544,7 +7544,6 @@
         "other": "{trigger} · <run>{name}</run>"
       },
       "runOpenCalled": "Run {id} openen",
-      "liveRunStale": "De workflow is gewijzigd sinds de laatste testrun.",
       "moreActions": "Meer",
       "statusArchived": "Gearchiveerd",
       "statusNeverPublished": "Concept, niet gepubliceerd",

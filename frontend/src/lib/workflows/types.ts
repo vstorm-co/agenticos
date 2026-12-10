@@ -641,6 +641,8 @@ export interface WorkflowTestedStep {
   node_id: Uuid;
   label: string | null;
   definition_id: string | null;
+  /** The run went on past the step: a failed test run continued from it, not a step test. */
+  continued?: boolean;
 }
 
 export interface WorkflowRunList {
@@ -805,8 +807,11 @@ export interface WorkflowRunStart {
   workflow_id: Uuid;
   mode?: "real" | "test";
   input?: Record<string, unknown>;
-  /** Test only this step of the draft, with what earlier steps are known to hand on. */
-  step?: { node_id: Uuid; outputs: Record<Uuid, Record<string, unknown>> };
+  /**
+   * Test only this step of the draft, with what earlier steps are known to hand on;
+   * `onward` also runs every step after it.
+   */
+  step?: { node_id: Uuid; outputs: Record<Uuid, Record<string, unknown>>; onward?: boolean };
 }
 
 /** What a run history is narrowed to, and which page of it. */

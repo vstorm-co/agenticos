@@ -856,7 +856,7 @@ async def _resolve_call(
             stands_in = "reused"
         if known is None and run.mode == WorkflowRunMode.TEST.value:
             known = node.pinned_output
-            stands_in = "pinned"
+            stands_in = "reused" if str(node.id) in (run.reused_node_ids or ()) else "pinned"
     if known is not None:
         return _ResolvedCall(
             graph=graph,
