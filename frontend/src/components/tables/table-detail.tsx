@@ -681,33 +681,37 @@ export function TableDetail({ id, embedded = false }: { id: string; embedded?: b
     }),
   };
 
-  // Inside a project tab on a phone the actions share one row with New task.
-  const compactLabel = embedded ? "max-sm:sr-only" : undefined;
+  const openColumns = () => {
+    // The last save's refusal is not about this editing session.
+    changeSchema.reset();
+    setSchemaOpen(true);
+  };
+  // Inside a project tab on a phone, Columns and Triggers are rows of "…" and
+  // New task is the one button: four in a row was a toolbar over a toolbar.
+  const foldedOnPhone = embedded ? "max-sm:hidden" : undefined;
   const secondaryActions = (
     <>
       {canManage && (
         <Button
           variant="outline"
           size="sm"
+          className={foldedOnPhone}
           data-tour="table-columns"
-          onClick={() => {
-            // The last save's refusal is not about this editing session.
-            changeSchema.reset();
-            setSchemaOpen(true);
-          }}
+          onClick={openColumns}
         >
           <Settings2 className="h-4 w-4" aria-hidden />
-          <span className={compactLabel}>{t("columns")}</span>
+          {t("columns")}
         </Button>
       )}
       <Button
         variant="outline"
         size="sm"
+        className={foldedOnPhone}
         data-tour="table-triggers"
         onClick={() => setTriggersOpen(true)}
       >
         <Zap className="h-4 w-4" aria-hidden />
-        <span className={compactLabel}>{tTriggers("button")}</span>
+        {tTriggers("button")}
       </Button>
       {/* On a phone the header already folds these under its own "…", so
           they are rows of that menu rather than a second menu inside it. */}
@@ -745,6 +749,19 @@ export function TableDetail({ id, embedded = false }: { id: string; embedded?: b
             titleField.current.focus();
           }}
         >
+          {embedded && (
+            <>
+              {canManage && (
+                <DropdownMenuItem className="sm:hidden" onSelect={openColumns}>
+                  <Settings2 className="h-4 w-4" /> {t("columns")}
+                </DropdownMenuItem>
+              )}
+              <DropdownMenuItem className="sm:hidden" onSelect={() => setTriggersOpen(true)}>
+                <Zap className="h-4 w-4" /> {tTriggers("button")}
+              </DropdownMenuItem>
+              <DropdownMenuSeparator className="sm:hidden" />
+            </>
+          )}
           {menuActions.map(({ key, icon: Icon, label, onSelect, disabled }) => (
             <Fragment key={key}>
               {key === "archive" && <DropdownMenuSeparator />}
@@ -899,7 +916,10 @@ export function TableDetail({ id, embedded = false }: { id: string; embedded?: b
                 </TabsList>
               </Tabs>
             </div>
-            <div className="order-last ml-auto">
+            {/* On a phone the format and the saved view are the first row and
+                search sits with its filter, sort and settings on the second -
+                where search alone took a row and the icons a third. */}
+            <div className="order-last ml-auto max-sm:order-none max-sm:flex max-sm:min-w-0 max-sm:flex-1 max-sm:basis-[calc(100%-6.5rem)] max-sm:justify-end">
               <ViewSelect
                 kind={tab}
                 views={views}
@@ -956,7 +976,7 @@ export function TableDetail({ id, embedded = false }: { id: string; embedded?: b
               value={searchDraft}
               onChange={setSearchDraft}
               placeholder={t("search")}
-              className="min-w-0 max-sm:basis-full sm:w-40 sm:flex-none max-sm:[&>input]:h-11"
+              className="min-w-0 max-sm:flex-1 max-sm:basis-40 sm:w-40 sm:flex-none max-sm:[&>input]:h-11"
             />
             <RecordFiltersPopover
               columns={liveColumns.filter(filterable)}

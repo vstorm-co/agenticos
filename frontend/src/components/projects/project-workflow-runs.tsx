@@ -87,9 +87,12 @@ export function ProjectWorkflowRuns({ project }: { project: Project }) {
     setExpanded(null);
   };
 
+  // Four filters over "No workflow runs yet" narrowed nothing and pushed the one
+  // sentence that mattered below a phone's fold.
+  const nothingToFilter = !filtered && !isLoading && !error && total === 0;
   return (
-    <div className="space-y-4">
-      <div className="@container flex flex-wrap items-end gap-3">
+    <div className="flex min-h-0 flex-1 flex-col gap-4">
+      <div hidden={nothingToFilter} className="@container flex flex-wrap items-end gap-3">
         <div className="grid w-full max-w-[44rem] grid-cols-1 gap-3 @min-[21rem]:grid-cols-2 @min-[42rem]:grid-cols-4">
           <div className="min-w-0 space-y-1">
             <Label htmlFor="runs-status">{t("status")}</Label>

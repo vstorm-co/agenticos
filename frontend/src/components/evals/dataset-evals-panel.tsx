@@ -119,7 +119,6 @@ export function DatasetEvalsPanel({
       )}
       {!isLoading && !error && (
         <Pager
-          showSinglePage
           page={page}
           pageCount={Math.ceil(total / RUN_PAGE)}
           matched={total}

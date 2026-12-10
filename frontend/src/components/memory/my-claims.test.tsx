@@ -266,12 +266,11 @@ it("keeps a refused memory retraction open for another decision", async () => {
   expect(confirm).toBeInTheDocument();
 });
 
-it("keeps memories scrollable above a persistent one-page footer", () => {
+it("keeps memories scrollable, with no pager over one page", () => {
   mount();
   expect(screen.getByRole("list")).toHaveClass("min-h-0", "flex-1", "overflow-auto");
-  expect(screen.getByText("1 / 1")).toBeVisible();
-  expect(screen.getByRole("button", { name: "previousPage" })).toBeDisabled();
-  expect(screen.getByRole("button", { name: "nextPage" })).toBeDisabled();
+  expect(screen.queryByText("1 / 1")).not.toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: "nextPage" })).not.toBeInTheDocument();
 });
 
 it.each([

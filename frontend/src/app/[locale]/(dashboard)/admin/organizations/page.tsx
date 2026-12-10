@@ -223,7 +223,6 @@ export default function AdminOrganizationsPage() {
         {!error && (
           <ListCardFootRow>
             <PaginationBar
-              showSinglePage
               page={page}
               pageSize={PAGE_SIZE}
               total={total}

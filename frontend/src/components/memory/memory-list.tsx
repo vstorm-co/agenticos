@@ -62,6 +62,7 @@ export function MemoryPager({
   onPage: (skip: number) => void;
 }) {
   const t = useTranslations("pages.memory");
+  if (total <= size && skip === 0) return null;
   return (
     <ListCardFootRow>
       <PaginationFooter

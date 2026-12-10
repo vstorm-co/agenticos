@@ -7,6 +7,18 @@ const SIZES = {
   lg: "size-10 rounded-xl text-base",
 };
 
+/**
+ * A name that opens with an emoji ("🎯 Sales") is drawn with that emoji as its
+ * avatar; beside the avatar the name reads on without it, not "🎯 🎯 Sales".
+ */
+export function splitLeadingEmoji(name: string): { emoji: string | null; rest: string } {
+  const match = /^(\p{Extended_Pictographic}(?:\uFE0F|\u200D\p{Extended_Pictographic})*)\s*/u.exec(
+    name.trim(),
+  );
+  if (!match || match[0].length === name.trim().length) return { emoji: null, rest: name };
+  return { emoji: match[1] ?? null, rest: name.trim().slice(match[0].length) };
+}
+
 /** The same project identity beside its name on every surface. */
 export function ProjectAvatar({
   name,
@@ -17,7 +29,7 @@ export function ProjectAvatar({
   size?: keyof typeof SIZES;
   className?: string;
 }) {
-  const initial = Array.from(name.trim())[0]?.toUpperCase() ?? "·";
+  const initial = splitLeadingEmoji(name).emoji ?? Array.from(name.trim())[0]?.toUpperCase() ?? "·";
   return (
     <span
       aria-hidden

@@ -197,6 +197,8 @@ export function RunHistory({ workflowId }: { workflowId?: string }) {
       namedByPage
       title={t("runsTitle")}
       counted={isLoading ? null : error ? "" : t("runsCount", { count: total })}
+      // No runs and no filter: the empty state says so without a filter button over it.
+      empty={!isLoading && !error && total === 0 && !filtered}
       data-tour={workflowId === undefined ? "workflows-runs" : "workflow-run-history"}
       controls={
         <div className="flex flex-wrap items-center gap-2">
@@ -269,7 +271,6 @@ export function RunHistory({ workflowId }: { workflowId?: string }) {
       />
       <div className="mt-auto shrink-0 pt-4">
         <PaginationBar
-          showSinglePage
           page={page}
           pageSize={RUN_HISTORY_PAGE}
           total={total}

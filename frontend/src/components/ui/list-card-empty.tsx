@@ -74,6 +74,7 @@ export function ListCardEmpty(props: ListCardEmptyProps) {
     return (
       <Frame
         role="alert"
+        state="failed"
         className={cn("flex-1", props.className)}
         icon={CircleAlert}
         title={props.title ?? t("couldNotLoad")}
@@ -85,6 +86,7 @@ export function ListCardEmpty(props: ListCardEmptyProps) {
   const filtered = props.onClearFilters;
   return (
     <Frame
+      state={filtered ? "filtered" : "none"}
       // A filtered list stays near the toolbar that filtered it.
       className={cn(!filtered && "flex-1", props.className)}
       icon={filtered ? Search : props.icon}
@@ -102,7 +104,10 @@ function Frame({
   action,
   className,
   role,
+  state,
 }: {
+  /** Read by `ListCard`, which drops its "0 …" count over a list with nothing yet. */
+  state: "none" | "filtered" | "failed";
   icon: LucideIcon;
   title: string;
   description?: ReactNode;
@@ -113,6 +118,7 @@ function Frame({
   return (
     <div
       data-slot="list-empty"
+      data-empty={state}
       role={role}
       className={cn(
         "flex min-h-56 shrink-0 flex-col items-center justify-center px-5 py-8 text-center",

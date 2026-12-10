@@ -1,6 +1,6 @@
 "use client";
 
-import { ProjectAvatar } from "@/components/projects/project-avatar";
+import { ProjectAvatar, splitLeadingEmoji } from "@/components/projects/project-avatar";
 
 import { use, useId } from "react";
 import Link from "next/link";
@@ -47,6 +47,8 @@ export default function ProjectPage({ params }: { params: Promise<{ id: string }
   const tTasks = useTranslations("durableTasks");
   const { project, isLoading, error } = useProject(id);
   const chatCount = useProjectChatCount(id) ?? project?.chat_count;
+  // "Chats 0" over "No chats yet" said it twice.
+  const chatsCounted = project !== undefined && (chatCount ?? 0) > 0;
   const [tabParam, setTabParam] = useUrlState("tab");
   const tab: Tab = TABS.find((entry) => entry === tabParam) ?? "chats";
 
@@ -76,7 +78,7 @@ export default function ProjectPage({ params }: { params: Promise<{ id: string }
             ) : (
               <Skeleton className="size-10 rounded-xl" />
             )}
-            {project?.name ?? (
+            {(project && splitLeadingEmoji(project.name).rest) ?? (
               <span
                 aria-hidden
                 className="bg-muted inline-block h-7 w-48 animate-pulse rounded-md"
@@ -95,6 +97,12 @@ export default function ProjectPage({ params }: { params: Promise<{ id: string }
         secondaryActions={
           project && (
             <>
+              {/* Beside Share rather than New chat: on a phone it is a row of
+                  the "…" menu, and New chat is the header's one button. */}
+              {project.can_use &&
+                !["queued", "running"].includes(project.workspace_move?.status ?? "") && (
+                  <ProjectTrackingControl project={project} />
+                )}
               <ShareResourceButton
                 resourceType="project"
                 resourceId={project.id}
@@ -107,10 +115,6 @@ export default function ProjectPage({ params }: { params: Promise<{ id: string }
         actions={
           project ? (
             <>
-              {project.can_use &&
-                !["queued", "running"].includes(project.workspace_move?.status ?? "") && (
-                  <ProjectTrackingControl project={project} />
-                )}
               {project.can_use &&
                 !["queued", "running"].includes(project.workspace_move?.status ?? "") && (
                   <Button asChild>
@@ -137,16 +141,18 @@ export default function ProjectPage({ params }: { params: Promise<{ id: string }
         }}
         className="flex min-h-0 flex-1 flex-col"
       >
-        <TabsList data-tour="project-tabs" className="shrink-0">
+        {/* Seven tabs and their icons ran past a phone's edge; the names alone
+            fit more of them before the strip scrolls. */}
+        <TabsList data-tour="project-tabs" className="shrink-0 max-sm:[&_svg]:hidden">
           <TabsTrigger
             disabled={isLoading}
             value="chats"
             aria-label={t("chats")}
-            aria-describedby={project ? chatCountId : undefined}
+            aria-describedby={chatsCounted ? chatCountId : undefined}
           >
             <MessageSquare className="size-4 shrink-0" aria-hidden />
             {t("chats")}
-            {project && (
+            {chatsCounted && (
               <>
                 <span
                   className="bg-muted text-muted-foreground rounded-md px-1.5 py-0.5 text-xs tabular-nums"

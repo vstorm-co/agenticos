@@ -381,7 +381,6 @@ export default function DatasetPage({ params }: PageProps) {
                       onRemove={editable ? (item) => cases.remove.mutate(item.case_id) : undefined}
                     />
                     <Pager
-                      showSinglePage
                       page={page}
                       pageCount={pageCount}
                       matched={cases.total}
