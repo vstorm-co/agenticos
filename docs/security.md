@@ -266,6 +266,11 @@ can do is bounded by controls the page cannot change:
   bound in the agent's Workflows capability, live, started by hand and runnable by the
   person behind the publishing run. A run with nobody behind it cannot declare or change
   them. A restore checks them again.
+- **An agent is one the person could run.** An action may instead name one of the
+  publishing agent's subagents. It runs as the viewer, with their permissions, approvals
+  and budget, in a conversation that is theirs; its questions are answered in the
+  console, and the files it presented open under the viewer's own access. See
+  [an agent as an action](artifacts.md#agent-actions).
 - **The page's wording decides nothing.** The label is plain text without hidden
   characters; the console titles its dialog with the workflow's own name and quotes the
   label.

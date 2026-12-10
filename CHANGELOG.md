@@ -44,6 +44,12 @@ Two things are versioned separately from this file and worth knowing about:
 - Chats accept code, logs and other plain text (`.log`, `.jsonl`, `.go`, `.rs`,
   `.java`, `.c`, `.cpp` and more), and operators can list further extensions in
   `CHAT_EXTRA_UPLOAD_EXTENSIONS`, stored for agents with a workspace without being read.
+- **An App can ask an existing agent to do something.** A page may declare one of its
+  agent's subagents as an action; the person confirms, and the agent runs as them with
+  the request and the App task's files. Every agent run of a task continues one
+  conversation in the task's Project. The agent's questions appear above the page and
+  answering them continues the same run, and the files it presented open or download
+  from where they are kept. See [an agent as an action](docs/artifacts.md#agent-actions).
 
 ### Upgrading
 
@@ -57,6 +63,8 @@ Two things are versioned separately from this file and worth knowing about:
 - New settings: `CHAT_ATTACHMENT_READ_WAIT_SECONDS` (120), `CHAT_ATTACHMENT_READ_MAX_PAGES`
   (300), `CHAT_ATTACHMENT_READ_TIMEOUT_SECONDS` (1800) and `CHAT_EXTRA_UPLOAD_EXTENSIONS`
   (empty). The defaults need no change.
+- Migration `backend/alembic/versions/0430_app_task_conversation.py` adds
+  `conversation_id` to `app_tasks`, the conversation an App task's agent runs continue.
 
 ## [1.118.1] - 2026-12-09
 
