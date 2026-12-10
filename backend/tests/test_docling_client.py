@@ -1129,6 +1129,8 @@ async def test_a_control_answer_is_bounded_in_size_and_time(
         with pytest.raises(DoclingUnavailable, match="too large"):
             await submit(client, _target(), pdf, _options())
 
+    # Only time stops a trickle: the size bound would race it.
+    monkeypatch.setattr(docling, "ANSWER_MAX_BYTES", 1 << 20)
     monkeypatch.setattr(docling, "TRANSFER_TIMEOUT_SECONDS", 0.1)
     trickle = httpx.MockTransport(lambda request: httpx.Response(200, stream=_Trickle()))
     async with _client(trickle) as client:

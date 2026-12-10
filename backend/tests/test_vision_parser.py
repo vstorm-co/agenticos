@@ -325,6 +325,8 @@ class TestWhenTheModelWillNotRead:
                     await anyio.sleep(0.01)
                     yield b" "
 
+        # Only time stops a trickle: the size bound would race it.
+        monkeypatch.setattr(vision, "ANSWER_MAX_BYTES", 1 << 20)
         monkeypatch.setattr(vision, "PAGE_TIMEOUT_SECONDS", 0.1)
         async with _client(lambda request: httpx.Response(200, stream=Trickle())) as client:
             with pytest.raises(ParserUnavailable, match="did not answer page 1 in time"):
