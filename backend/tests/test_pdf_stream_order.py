@@ -274,3 +274,33 @@ class TestParser:
         parser = PyMuPDFParser(output_format=output_format)
         document = await parser.parse(draw(tmp_path))
         assert document.pages[0].content.split("\n\n") == _PARAGRAPHS
+
+
+def _header_in_pieces(tmp_path: Path) -> Path:
+    """A running header drawn right half first on every page, as design tools write it.
+
+    The halves are as wide as each other and 5 pt apart, so the middle of the line
+    they join into lies between them, in neither half's box.
+    """
+    doc = pymupdf.open()
+    width = pymupdf.get_text_length("Rowing", fontname="helv", fontsize=10)
+    for k in range(4):
+        page = doc.new_page()
+        page.insert_text((56 + width + 5, 40), "Results", fontsize=10)
+        page.insert_text((56, 40), "Rowing", fontsize=10)
+        page.insert_text((56, 120), f"Page {k + 1} lists {_PARAGRAPHS[k % 3]}", fontsize=11)
+    path = tmp_path / "header-in-pieces.pdf"
+    doc.save(path)
+    return path
+
+
+class TestRunningText:
+    async def test_a_running_header_drawn_in_pieces_still_leaves_every_page(
+        self, tmp_path: Path
+    ) -> None:
+        document = await PyMuPDFParser().parse(_header_in_pieces(tmp_path))
+        pages = [page.content for page in document.pages]
+        # The first page a running line is on keeps it, once.
+        assert pages[0].startswith("Rowing Results\n\n")
+        assert not [page for page in pages[1:] if "Rowing" in page or "Results" in page]
+        assert all(_PARAGRAPHS[k % 3] in page for k, page in enumerate(pages))

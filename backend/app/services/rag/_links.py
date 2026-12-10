@@ -24,7 +24,7 @@ _LINK = (
     r"(?:\s+(?:\"[^\"\n]*\"|'[^'\n]*'|\([^()\n]*\)))?\s*\)"
 )
 _INLINE = re.compile(f"{_CODE}|{_LINK}")
-_FENCE = re.compile(r"^[ \t]{0,3}(```|~~~)", re.M)
+_FENCE = re.compile(r"^[ \t]{0,3}(`{3,}|~{3,})", re.M)
 _INDENTED = re.compile(r"^(?: {4}|\t)")
 _LIST_ITEM = re.compile(r"^[ \t]{0,3}(?:[-*+]|\d{1,9}[.)])(?:[ \t]|$)")
 
@@ -85,6 +85,16 @@ def _outside_indented_code(text: str) -> str:
     return "".join(out)
 
 
+def _closes(opening: str, marker: str, after: str) -> bool:
+    """Whether `marker`, followed on its line by `after`, closes the fence `opening` opened.
+
+    As CommonMark has it: the same character, at least as many of them, and nothing
+    but spaces after it, so a four-backtick fence can show a three-backtick one.
+    """
+    rest = after.split("\n", 1)[0]
+    return marker[0] == opening[0] and len(marker) >= len(opening) and not rest.strip()
+
+
 def markdown_with_safe_links(text: str) -> str:
     """`text` with each inline link and picture reference to an unsafe address cut to its label.
 
@@ -101,7 +111,7 @@ def markdown_with_safe_links(text: str) -> str:
         if k % 2:
             if fenced is None:
                 fenced = part
-            elif part == fenced:
+            elif _closes(fenced, part, parts[k + 1]):
                 fenced = None
             out.append(part)
         elif fenced is None:

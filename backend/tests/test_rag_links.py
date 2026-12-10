@@ -58,6 +58,21 @@ class TestMarkdownWithSafeLinks:
             "f"
         )
 
+    def test_a_longer_fence_shows_a_shorter_one_as_code(self) -> None:
+        written = (
+            '````markdown\n```python\nprint("[docs](manual.html)")\n```\n````\n'
+            "[after](javascript:x)"
+        )
+
+        assert markdown_with_safe_links(written) == (
+            '````markdown\n```python\nprint("[docs](manual.html)")\n```\n````\nafter'
+        )
+
+    def test_a_fence_with_an_info_string_opens_rather_than_closes(self) -> None:
+        written = "```\n```js\n[c](javascript:z)\n```\n[d](javascript:w)"
+
+        assert markdown_with_safe_links(written) == "```\n```js\n[c](javascript:z)\n```\nd"
+
     def test_an_indented_code_block_is_code_and_a_list_items_continuation_is_not(
         self,
     ) -> None:

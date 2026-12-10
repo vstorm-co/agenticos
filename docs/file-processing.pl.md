@@ -1,5 +1,5 @@
 ---
-source_sha: "3e9241e2a1ee"
+source_sha: "a96d908e9d31"
 ---
 
 # Przetwarzanie plików { #file-processing }
@@ -2606,8 +2606,8 @@ na nim, z co najmniej połową obszaru linku na obrazie, tak jak strona internet
 trafia do modelu razem z obrazem jako opis autora, który może być błędny; opisem
 nadal jest odpowiedź modelu. PyMuPDF dopasowuje tekst alternatywny do obrazu po
 położeniu, LiteParse po kolejności, gdy strona ma tyle samo otagowanych figur co
-obrazów. Pamięć podręczna opisów nie uwzględnia tekstu alternatywnego, więc ten sam
-obraz w innym dokumencie używa pierwszego opisu.
+obrazów. Opis jest zapamiętywany dla obrazu razem z jego tekstem alternatywnym,
+więc ten sam obraz z innym tekstem alternatywnym jest opisywany od nowa.
 
 #### Gdy obrazu nie da się opisać { #when-a-picture-cannot-be-described }
 

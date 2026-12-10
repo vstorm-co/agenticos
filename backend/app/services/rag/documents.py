@@ -579,6 +579,18 @@ def _skipped_record(
     )
 
 
+def _answer_id(sha: str, alt_text: str | None) -> str:
+    """What identifies a picture's description: its bytes, and the hint it was asked with.
+
+    A tagged PDF's alternative text goes to the model with the picture
+    (`describe_with_hint`), so the same picture under other alternative text is
+    another question, with an answer of its own in the cache.
+    """
+    if not alt_text:
+        return sha
+    return hashlib.sha256(f"{sha}\n{alt_text}".encode()).hexdigest()
+
+
 DESCRIBE_ATTEMPTS = 3
 """How many times one picture is sent to the model before it is left undescribed."""
 
@@ -823,41 +835,41 @@ def _without_overprint(blocks: list[dict[str, Any]]) -> list[dict[str, Any]]:
     return kept
 
 
-def _without_lines(blocks: list[_PageBlock], page_lines: _PageLines) -> list[_PageBlock]:
-    """`blocks` without the page's dropped lines.
+def _without_lines(blocks: list[dict[str, Any]], page_lines: _PageLines) -> list[dict[str, Any]]:
+    """`rawdict` blocks without the page's dropped lines.
 
     A text block holds the page lines whose centre lies in its box. One that holds
-    a dropped line loses the raw lines that dropped line covers, its text and box
-    rebuilt from the rest; one left with none goes. Every other block is returned
-    as it was read.
+    a dropped line loses the raw lines that dropped line covers, boxed to the rest;
+    one left with none goes. Every other block is returned as it was read. This
+    runs on the lines as drawn, before `_stream_order` joins a line's fragments,
+    whose joined box need not hold the centre of any one of them.
     """
     if not page_lines.dropped:
         return blocks
-    kept: list[_PageBlock] = []
+    kept: list[dict[str, Any]] = []
     for block in blocks:
         own = (
             [
                 i
                 for i, line in enumerate(page_lines.lines)
-                if _holds_centre(_box(block[:4]), line.box)
+                if _holds_centre(_box(tuple(block["bbox"])), line.box)
             ]
-            if block.raw is not None
+            if block["type"] == 0
             else []
         )
         gone = [page_lines.lines[i].box for i in page_lines.dropped.intersection(own)]
-        if block.raw is None or not gone:
+        if not gone:
             kept.append(block)
             continue
         rest = [
             line
-            for line in block.raw["lines"]
+            for line in block["lines"]
             if not any(_holds_centre(box, _box(line["bbox"])) for box in gone)
         ]
         if rest:
             x0, y0 = min(ln["bbox"][0] for ln in rest), min(ln["bbox"][1] for ln in rest)
             x1, y1 = max(ln["bbox"][2] for ln in rest), max(ln["bbox"][3] for ln in rest)
-            raw = {"type": 0, "number": block.number, "bbox": (x0, y0, x1, y1), "lines": rest}
-            kept.append(_page_block(raw))
+            kept.append(block | {"bbox": (x0, y0, x1, y1), "lines": rest})
     return kept
 
 
@@ -1448,7 +1460,7 @@ class PyMuPDFParser(BaseDocumentParser):
         region (a drawn figure, a picture group) has no block of its own, so one is
         made for it, typed as an image, and goes last when its column holds no text.
         The dropped lines (running headers and footers, figure labels) leave their
-        blocks first.
+        blocks first, before a line's fragments are joined.
 
         Blocks are read as `rawdict`, with the flags a `blocks` read takes, so their
         numbers and lines are the same and `_text_layer` sees fonts and styles.
@@ -1459,8 +1471,8 @@ class PyMuPDFParser(BaseDocumentParser):
         if pictures:
             flags |= pymupdf.TEXT_PRESERVE_IMAGES
         raw = page.get_text("rawdict", flags=flags)["blocks"]
-        ordered = _stream_order.in_reading_order(_without_overprint(raw))
-        kept = _without_lines([_page_block(block) for block in ordered], page_lines)
+        drawn_lines = _without_lines(_without_overprint(raw), page_lines)
+        kept = [_page_block(block) for block in _stream_order.in_reading_order(drawn_lines)]
         if not pictures:
             return kept
         drawn = [
@@ -2925,11 +2937,16 @@ class DocumentProcessor:
                 for page in document.pages
                 for image in page.images
             }
+            asked = {
+                _answer_id(digests[image.image_bytes], image.alt_text)
+                for page in document.pages
+                for image in page.images
+            }
             key = describer.cache_key
             cache = self.description_cache if key is not None and digests else None
             answers: dict[str, str | None] = {}
             if cache is not None and key is not None:
-                answers.update(await cache.load(key, set(digests.values())))
+                answers.update(await cache.load(key, asked))
             stored: dict[str, str | None] = {}
             deferred: set[str] = set()
             # Pictures the parser saw named but could not extract are lost to the reader.
@@ -2939,16 +2956,17 @@ class DocumentProcessor:
                 for page in document.pages:
                     for image in page.images:
                         sha = image.sha256 = digests[image.image_bytes]
-                        if sha not in answers and sha not in deferred:
+                        question = _answer_id(sha, image.alt_text)
+                        if question not in answers and question not in deferred:
                             try:
                                 answer = await _describe(describer, image)
                             except DescriptionDeferred:
-                                deferred.add(sha)
+                                deferred.add(question)
                             else:
-                                answers[sha] = answer
+                                answers[question] = answer
                                 if answer and answer.strip() and cache is not None and key:
-                                    await cache.save(key, {sha: answer}, set(digests.values()))
-                        if sha in deferred:
+                                    await cache.save(key, {question: answer}, asked)
+                        if question in deferred:
                             # Numbered by its place in `document.pictures`, which a
                             # preview lists every picture in: a chunk overlap repeats
                             # the line, so its order among the lines says nothing.
@@ -2959,7 +2977,7 @@ class DocumentProcessor:
                             )
                             continue
                         total += 1
-                        answer = answers[sha]
+                        answer = answers[question]
                         if answer is None or not description_tag(answer, picture_id=None):
                             # An empty answer is not a failure, but it says nothing.
                             failed += answer is None
@@ -2984,7 +3002,7 @@ class DocumentProcessor:
             finally:
                 if cache is not None and key is not None:
                     # Drops what an earlier parse kept for a picture no longer here.
-                    await cache.save(key, {}, set(digests.values()))
+                    await cache.save(key, {}, asked)
             if self.picture_store is not None and not deferred:
                 # Not for a preview, which keeps nothing and must not drop what is kept.
                 await self.picture_store.retain(set(digests.values()))

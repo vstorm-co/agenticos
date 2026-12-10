@@ -2462,8 +2462,8 @@ A tagged PDF's **alternative text** for a figure (`/Alt`, at most 500 characters
 is sent to the model with the picture as the author's description, which may be
 wrong; the model's answer is still the description. PyMuPDF matches the alt text
 to the picture by place, LiteParse by order when a page has as many tagged figures
-as pictures. The description cache does not include the alt text, so the same
-picture in another document reuses the first description.
+as pictures. A description is kept for the picture and its alt text together, so
+the same picture under other alt text is described again.
 
 #### When a picture cannot be described
 
