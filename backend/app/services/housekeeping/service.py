@@ -1051,12 +1051,27 @@ class HousekeepingService:
         return [resource for resource in resources if resource in admitted]
 
     async def history(
-        self, ctx: AuthContext, *, skip: int = 0, limit: int = 50, own: bool = False
+        self,
+        ctx: AuthContext,
+        *,
+        skip: int = 0,
+        limit: int = 50,
+        own: bool = False,
+        actor_user_id: UUID | None = None,
+        resource_type: str | None = None,
     ) -> HousekeepingHistoryList:
         """What was decided and done about housekeeping, newest first, as far as the caller
         may read it: all of it for whoever manages the organization's settings, unless
-        `own` asks for their part alone."""
-        return await read_history(self.db, ctx, skip=skip, limit=limit, own=own)
+        `own` asks for their part alone; `actor_user_id` and `resource_type` narrow it."""
+        return await read_history(
+            self.db,
+            ctx,
+            skip=skip,
+            limit=limit,
+            own=own,
+            actor_user_id=actor_user_id,
+            resource_type=resource_type,
+        )
 
     async def _keep_reads(
         self, ctx: AuthContext, keeps: list[HousekeepingKeep]

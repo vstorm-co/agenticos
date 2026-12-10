@@ -159,13 +159,21 @@ def _why(item: _Entry, finding: HousekeepingFinding | None, *, money: bool) -> _
 
 
 async def read_history(
-    db: AsyncSession, ctx: AuthContext, *, skip: int, limit: int, own: bool = False
+    db: AsyncSession,
+    ctx: AuthContext,
+    *,
+    skip: int,
+    limit: int,
+    own: bool = False,
+    actor_user_id: UUID | None = None,
+    resource_type: str | None = None,
 ) -> HousekeepingHistoryList:
     """The organization's housekeeping history, newest first.
 
     Whoever manages the organization's settings reads all of it unless `own` asks for
     their part; anyone else reads the entries they made, and what the policy did on its
-    own to a key, routine or knowledge base of theirs.
+    own to a key, routine or knowledge base of theirs. `actor_user_id` and
+    `resource_type` narrow what the caller may read, never widen it.
     """
     everything = ctx.has(Perm.ORG_SETTINGS) and not own
     if not everything and ctx.user_id is None:
@@ -174,9 +182,15 @@ async def read_history(
         db,
         organization_id=ctx.organization_id,
         own_user_id=None if everything else ctx.user_id,
+        actor_user_id=actor_user_id,
+        resource_type=resource_type,
         housekeeping_actions=list(HOUSEKEEPING_ACTIONS),
-        automatic={"api_key.revoked": AUTO_REVOKE},
-        resource_actions={action: spec.target for action, spec in RESOURCE_ACTIONS.items()},
+        automatic={"api_key.revoked": AUTO_REVOKE} if resource_type in (None, "api_key") else {},
+        resource_actions={
+            action: spec.target
+            for action, spec in RESOURCE_ACTIONS.items()
+            if resource_type in (None, spec.target.resource_type)
+        },
         skip=skip,
         limit=limit,
     )

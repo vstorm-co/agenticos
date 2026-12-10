@@ -4,7 +4,7 @@ import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { HousekeepingHistory } from "./housekeeping-history";
+import { HousekeepingHistoryList } from "./history-list";
 import { apiClient } from "@/lib/api-client";
 import type { HousekeepingHistoryItem } from "@/lib/housekeeping-api";
 import { useAuthStore } from "@/stores/auth-store";
@@ -14,11 +14,22 @@ vi.mock("@/lib/api-client", async () => {
   return { ...actual, apiClient: { get: vi.fn() } };
 });
 
-const state = vi.hoisted(() => ({ settings: true }));
+const state = vi.hoisted(() => ({ settings: true, tenant: "org-1" as string | null }));
 vi.mock("@/hooks/use-permissions", () => ({
   usePermissions: () => ({ can: (perm: string) => perm === "org:settings" && state.settings }),
 }));
-vi.mock("@/hooks/use-organizations", () => ({ useTenantId: () => "org-1" }));
+vi.mock("@/hooks/use-organizations", () => ({ useTenantId: () => state.tenant }));
+vi.mock("@/hooks/use-members", () => ({
+  useMembers: (orgId: string) => ({
+    members:
+      orgId === "org-1"
+        ? [
+            { user_id: "user-olivia", full_name: "Olivia Park", email: "olivia@example.com" },
+            { user_id: "user-sam", full_name: null, email: "sam@example.com" },
+          ]
+        : [],
+  }),
+}));
 
 function wrapper({ children }: { children: ReactNode }) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -26,7 +37,7 @@ function wrapper({ children }: { children: ReactNode }) {
 }
 
 const ME = "user-me";
-const MORE = "More information";
+const PLAIN = { skip: "0", limit: "20", own: "false" };
 
 function item(overrides: Partial<HousekeepingHistoryItem> = {}): HousekeepingHistoryItem {
   return {
@@ -57,6 +68,7 @@ function entry(text: string): HTMLElement {
 beforeEach(() => {
   vi.clearAllMocks();
   state.settings = true;
+  state.tenant = "org-1";
   useAuthStore.setState({ user: { id: ME } as never });
 });
 
@@ -105,7 +117,7 @@ describe("the housekeeping history", () => {
       }),
     ]);
 
-    render(<HousekeepingHistory />, { wrapper });
+    render(<HousekeepingHistoryList />, { wrapper });
 
     const archived = (await screen.findByText("Refund desk")).closest("li") as HTMLElement;
     expect(within(archived).getByText("Archived")).toBeInTheDocument();
@@ -129,16 +141,12 @@ describe("the housekeeping history", () => {
     expect(within(kept).getByText("It is needed at certain times")).toBeInTheDocument();
 
     expect(within(entry("Settings changed")).getByText("By Olivia Park")).toBeInTheDocument();
-    await userEvent.click(screen.getByRole("button", { name: MORE }));
-    expect(await screen.findByText(/settings, keeps, what it paused/)).toBeInTheDocument();
-    expect(apiClient.get).toHaveBeenCalledWith("/housekeeping/history", {
-      params: { skip: "0", limit: "20", own: "false" },
-    });
+    expect(apiClient.get).toHaveBeenCalledWith("/housekeeping/history", { params: PLAIN });
   });
 
   it("pages through the entries", async () => {
     answer([item()], 45);
-    render(<HousekeepingHistory />, { wrapper });
+    render(<HousekeepingHistoryList />, { wrapper });
 
     expect(await screen.findByText("45 entries")).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Next page" }));
@@ -148,21 +156,55 @@ describe("the housekeeping history", () => {
     });
   });
 
-  it("tells a member it lists their own part", async () => {
+  it("narrows to one type and one person, from the first page again", async () => {
+    answer([item()], 45);
+    render(<HousekeepingHistoryList />, { wrapper });
+    await screen.findByText("45 entries");
+    await userEvent.click(screen.getByRole("button", { name: "Next page" }));
+
+    await userEvent.click(screen.getByRole("combobox", { name: "Type" }));
+    await userEvent.click(await screen.findByRole("option", { name: "Routine" }));
+    await userEvent.click(screen.getByRole("combobox", { name: "Person" }));
+    expect(await screen.findByRole("option", { name: "sam@example.com" })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("option", { name: "Olivia Park" }));
+
+    expect(apiClient.get).toHaveBeenLastCalledWith("/housekeeping/history", {
+      params: { ...PLAIN, actor_user_id: "user-olivia", resource_type: "routine" },
+    });
+    await userEvent.click(screen.getByRole("combobox", { name: "Type" }));
+    await userEvent.click(await screen.findByRole("option", { name: "Any type" }));
+    await userEvent.click(screen.getByRole("combobox", { name: "Person" }));
+    await userEvent.click(await screen.findByRole("option", { name: "Anyone" }));
+    expect(apiClient.get).toHaveBeenLastCalledWith("/housekeeping/history", { params: PLAIN });
+  });
+
+  it("offers no one to filter by before an organization is chosen", async () => {
+    state.tenant = null;
+    render(<HousekeepingHistoryList />, { wrapper });
+
+    await userEvent.click(screen.getByRole("combobox", { name: "Person" }));
+    expect(await screen.findAllByRole("option")).toHaveLength(1);
+  });
+
+  it("offers a member, or anyone reading their own part, no one else to filter by", async () => {
     state.settings = false;
     answer([]);
-    render(<HousekeepingHistory />, { wrapper });
+    const { unmount } = render(<HousekeepingHistoryList />, { wrapper });
 
     expect(await screen.findByText("Nothing has happened yet.")).toBeInTheDocument();
-    await userEvent.click(screen.getByRole("button", { name: MORE }));
-    expect(
-      await screen.findByText(/What you decided and did about housekeeping/),
-    ).toBeInTheDocument();
+    expect(screen.getByRole("combobox", { name: "Type" })).toBeInTheDocument();
+    expect(screen.queryByRole("combobox", { name: "Person" })).toBeNull();
+    unmount();
+
+    state.settings = true;
+    render(<HousekeepingHistoryList own />, { wrapper });
+    await screen.findByText("Nothing has happened yet.");
+    expect(screen.queryByRole("combobox", { name: "Person" })).toBeNull();
   });
 
   it("says when the history could not be read, and reads it again", async () => {
     vi.mocked(apiClient.get).mockRejectedValueOnce(new Error("down"));
-    render(<HousekeepingHistory />, { wrapper });
+    render(<HousekeepingHistoryList />, { wrapper });
 
     const retry = await screen.findByRole("button", { name: "Retry" });
     answer([item()]);
@@ -178,7 +220,7 @@ describe("the housekeeping history", () => {
       item({ kind: "revoked_by_policy", resource_name: "CI key", days: null }),
       item({ kind: "deleted", resource_name: "Gone agent", reason: null }),
     ]);
-    render(<HousekeepingHistory />, { wrapper });
+    render(<HousekeepingHistoryList />, { wrapper });
 
     for (const name of ["Old key", "Old base", "CI key", "Gone agent"]) {
       const row = (await screen.findByText(name)).closest("li") as HTMLElement;

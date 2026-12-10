@@ -69,15 +69,15 @@ def type_path(resource_type: str, organization_id: UUID | None) -> str:
     return TYPE_PATHS.get(resource_type, "/dashboard")
 
 
-OVERVIEW_PATH = "/dashboard?view=org"
-"""The dashboard tab holding the Housekeeping card, for whoever may open it."""
+OVERVIEW_PATH = "/housekeeping"
+"""The Housekeeping page, listing every type's suggestions at once."""
 
 
 def landing(role: str, top: list[HousekeepingFinding], organization_id: UUID) -> str:
-    """Where the digest leads its reader: the card its counts come from, or their first list.
+    """Where the digest leads its reader: the Housekeeping page, or their first list.
 
-    The Organization tab is open to those who may read runs; anyone else lands on
-    the list holding the suggestion worth looking at first.
+    The page leads those who may read runs; anyone else lands on the list holding
+    the suggestion worth looking at first.
     """
     if role_has(role, Perm.RUNS_VIEW) or not top:
         return OVERVIEW_PATH

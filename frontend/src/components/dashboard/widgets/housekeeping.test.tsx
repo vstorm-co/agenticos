@@ -668,7 +668,7 @@ describe("the housekeeping card", () => {
       await userEvent.click(within(dialog).getByRole("tab", { name: "History" }));
 
       expect(within(dialog).getByText("Daily digest")).toBeInTheDocument();
-      expect(state.historyArgs).toEqual([0, 20, true]);
+      expect(state.historyArgs).toEqual([0, 20, true, { actor: null, type: null }]);
       const all = within(dialog).queryAllByRole("link", {
         name: "See the organization's whole history",
       });

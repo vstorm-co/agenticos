@@ -345,13 +345,28 @@ export interface HousekeepingHistoryPage {
   total: number;
 }
 
+/** Narrows the history to what one person did, or to one type of resource; null for any. */
+export interface HousekeepingHistoryFilters {
+  actor: string | null;
+  type: HousekeepingResourceType | null;
+}
+
+export const ANY_HISTORY: HousekeepingHistoryFilters = { actor: null, type: null };
+
 export async function listHousekeepingHistory(
   skip: number,
   limit: number,
   own: boolean,
+  filters: HousekeepingHistoryFilters,
 ): Promise<HousekeepingHistoryPage> {
   return apiClient.get<HousekeepingHistoryPage>("/housekeeping/history", {
-    params: { skip: String(skip), limit: String(limit), own: String(own) },
+    params: {
+      skip: String(skip),
+      limit: String(limit),
+      own: String(own),
+      ...(filters.actor === null ? {} : { actor_user_id: filters.actor }),
+      ...(filters.type === null ? {} : { resource_type: filters.type }),
+    },
   });
 }
 

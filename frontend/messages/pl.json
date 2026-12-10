@@ -7192,6 +7192,11 @@
         "byYou": "Przez ciebie",
         "byPolicy": "Przez porządki",
         "byFormer": "Przez byłego członka",
+        "open": "Otwórz historię",
+        "filterType": "Typ",
+        "anyType": "Dowolny typ",
+        "filterPerson": "Osoba",
+        "anyone": "Ktokolwiek",
         "kinds": {
           "settings_updated": "Zmieniono ustawienia",
           "kept": "Zachowano",
@@ -9010,7 +9015,7 @@
       },
       "org-housekeeping-history": {
         "title": "Historia porządków",
-        "body": "Kto zmienił ustawienia, coś zachował albo zarchiwizował, usunął lub wstrzymał, gdy porządki to podpowiadały, oraz co porządki zrobiły same. Bez uprawnień do ustawień organizacji widzisz swoją część."
+        "body": "Kto zmienił ustawienia, coś zachował albo zarchiwizował, usunął lub wstrzymał, gdy porządki to podpowiadały, oraz co porządki zrobiły same. Bez uprawnień do ustawień organizacji widzisz swoją część. Otwórz historię pokazuje ją na stronie Porządki."
       },
       "org-key-auto-revoke": {
         "title": "Nieużywane klucze API",

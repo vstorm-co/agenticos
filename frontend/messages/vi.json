@@ -7090,7 +7090,7 @@
       },
       "org-housekeeping-history": {
         "title": "Lịch sử dọn dẹp",
-        "body": "Ai đã đổi cài đặt, giữ lại, lưu trữ, xóa hay tạm dừng thứ gì trong khi dọn dẹp gợi ý, và dọn dẹp đã tự làm gì. Không có quyền cài đặt tổ chức, bạn thấy phần của mình."
+        "body": "Ai đã đổi cài đặt, giữ lại, lưu trữ, xóa hay tạm dừng thứ gì trong khi dọn dẹp gợi ý, và dọn dẹp đã tự làm gì. Không có quyền cài đặt tổ chức, bạn thấy phần của mình. Mở lịch sử sẽ hiển thị nó trên trang Dọn dẹp."
       },
       "org-key-auto-revoke": {
         "title": "Khóa API không dùng",
@@ -11289,6 +11289,11 @@
         "byYou": "Bởi bạn",
         "byPolicy": "Bởi dọn dẹp",
         "byFormer": "Bởi một cựu thành viên",
+        "open": "Mở lịch sử",
+        "filterType": "Loại",
+        "anyType": "Mọi loại",
+        "filterPerson": "Người",
+        "anyone": "Bất kỳ ai",
         "kinds": {
           "settings_updated": "Đã đổi cài đặt",
           "kept": "Đã giữ lại",

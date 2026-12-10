@@ -10665,7 +10665,7 @@
       },
       "org-housekeeping-history": {
         "title": "Temizlik geçmişi",
-        "body": "Ayarları kimin değiştirdiği, temizlik önerirken neyi kimin sakladığı, arşivlediği, sildiği ya da duraklattığı ve temizliğin kendiliğinden ne yaptığı. Kuruluş ayarları yetkiniz yoksa kendi payınızı görürsünüz."
+        "body": "Ayarları kimin değiştirdiği, temizlik önerirken neyi kimin sakladığı, arşivlediği, sildiği ya da duraklattığı ve temizliğin kendiliğinden ne yaptığı. Kuruluş ayarları yetkiniz yoksa kendi payınızı görürsünüz. Geçmişi aç, onu Temizlik sayfasında gösterir."
       },
       "org-key-auto-revoke": {
         "title": "Kullanılmayan API anahtarları",
@@ -13639,6 +13639,11 @@
         "byYou": "Yapan: siz",
         "byPolicy": "Yapan: temizlik",
         "byFormer": "Yapan: eski bir üye",
+        "open": "Geçmişi aç",
+        "filterType": "Tür",
+        "anyType": "Her tür",
+        "filterPerson": "Kişi",
+        "anyone": "Herkes",
         "kinds": {
           "settings_updated": "Ayarlar değiştirildi",
           "kept": "Saklandı",

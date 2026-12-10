@@ -1,5 +1,5 @@
 ---
-source_sha: "2428f1063adf"
+source_sha: "159b38dc61f8"
 ---
 
 # Governance { #governance }
@@ -3157,9 +3157,11 @@ tylko ich właściciel.
 
 ### Historia { #housekeeping-history }
 
-**Ustawienia organizacji → Budżet i zgody → Porządki**, w sekcji **Historia**, pokazuje, co postanowiono i zrobiono w porządkach, od najnowszych: kto,
-co, z jakim zasobem, kiedy i dlaczego. Nic nie jest dla niej zapisywane osobno;
-czyta dziennik audytu.
+Zakładka **Historia** na stronie **Porządki** pokazuje, co postanowiono i zrobiono
+w porządkach, od najnowszych: kto, co, z jakim zasobem, kiedy i dlaczego. Nic nie
+jest dla niej zapisywane osobno; czyta dziennik audytu. **Ustawienia organizacji →
+Budżet i zgody → Porządki** zawierają już tylko kartę **Historia** z odnośnikiem do
+niej.
 
 - Zmiana ustawień porządków, zachowanie i zakończenie zachowania.
 - Co polityka zrobiła sama, bez wskazania osoby: wstrzymana rutyna lub baza
@@ -3174,6 +3176,10 @@ czyta dziennik audytu.
 Kto ma `org:settings`, widzi całość. Każdy inny, kto otworzy tę kartę, widzi
 swoje działania oraz to, co polityka sama zrobiła z jego kluczami, rutynami i
 bazami wiedzy. Ta sama lista to `GET /api/v1/housekeeping/history`.
+
+Zakładka zawęża listę do jednego typu zasobu, a temu, kto czyta całość, także do
+jednej osoby: w API to `resource_type` i `actor_user_id`. Żaden z tych filtrów nie
+poszerza tego, co czyta członek.
 
 Każdy znajduje też swoją część w widżecie Porządki. Dopóki coś czeka na
 przegląd, jest w zakładce **Historia** okna **Przejrzyj wszystkie** na karcie.
@@ -3269,9 +3275,8 @@ filtra **Do przejrzenia** na swojej karcie. Pomija to, dla czego wybrał
 
 Jego liczby to karta **Porządki** członka na pulpicie w chwili wysłania, a
 podsumowanie podaje dzień, z którego pochodzą: karta pokazuje już to, co od tego
-czasu zachowano, odłożono albo uporządkowano. Jego link otwiera kartę
-**Organizacja** pulpitu, na której jest ta karta, gdy członek może czytać runy;
-każdy inny trafia na listę z podpowiedzią, którą warto zająć się najpierw.
+czasu zachowano, odłożono albo uporządkowano. Jego link otwiera stronę
+**Porządki**, gdy członek może czytać runy; każdy inny trafia na listę z podpowiedzią, którą warto zająć się najpierw.
 Członek bez karty Organizacja znajduje tę kartę na swojej karcie **Ja**, dopóki
 coś czeka na jego przegląd albo jego historia ma wpis z ostatnich siedmiu dni.
 Gdy porządki są wyłączone, ta karta nie zajmuje miejsca.

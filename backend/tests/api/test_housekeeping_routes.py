@@ -40,6 +40,7 @@ from app.schemas.housekeeping import (
 pytestmark = pytest.mark.anyio
 
 ORG = uuid4()
+ACTOR = uuid4()
 BASE = f"{settings.API_V1_STR}/housekeeping"
 SERVICE = "app.services.housekeeping.service.HousekeepingService"
 NOW = datetime(2026, 12, 2, tzinfo=UTC)
@@ -212,17 +213,23 @@ async def test_the_history_is_read_by_any_member_a_page_at_a_time() -> None:
         async with _client(OrgRoleName.MEMBER) as client:
             response = await client.get(f"{BASE}/history", params={"skip": 40, "limit": 20})
             own = await client.get(f"{BASE}/history", params={"own": "true"})
+            narrowed = await client.get(
+                f"{BASE}/history", params={"actor_user_id": str(ACTOR), "resource_type": "routine"}
+            )
             too_many = await client.get(f"{BASE}/history", params={"limit": 101})
+            unknown_type = await client.get(f"{BASE}/history", params={"resource_type": "user"})
 
     assert response.status_code == 200
     assert response.json()["total"] == 41
     assert response.json()["items"][0]["kind"] == "paused_by_policy"
+    plain = {"actor_user_id": None, "resource_type": None}
     assert [call.kwargs for call in listed.await_args_list] == [
-        {"skip": 40, "limit": 20, "own": False},
-        {"skip": 0, "limit": 50, "own": True},
+        {"skip": 40, "limit": 20, "own": False, **plain},
+        {"skip": 0, "limit": 50, "own": True, **plain},
+        {"skip": 0, "limit": 50, "own": False, "actor_user_id": ACTOR, "resource_type": "routine"},
     ]
-    assert own.status_code == 200
-    assert too_many.status_code == 422
+    assert (own.status_code, narrowed.status_code) == (200, 200)
+    assert (too_many.status_code, unknown_type.status_code) == (422, 422)
 
 
 async def test_planned_pauses_of_a_watch_are_refused_before_the_service() -> None:

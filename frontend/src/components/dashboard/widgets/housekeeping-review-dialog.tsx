@@ -6,9 +6,8 @@ import { useLocale, useTranslations } from "next-intl";
 import { usePermissions } from "@/hooks";
 import { useTenantId } from "@/hooks/use-organizations";
 
-import { FindingBadge } from "@/components/housekeeping";
+import { FindingBadge, HousekeepingHistoryList } from "@/components/housekeeping";
 import { useMoney } from "@/components/providers/currency-provider";
-import { HousekeepingHistoryList } from "@/components/teams/housekeeping-history";
 import {
   Dialog,
   DialogContent,

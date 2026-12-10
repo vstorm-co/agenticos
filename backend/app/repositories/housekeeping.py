@@ -2223,6 +2223,8 @@ async def history(
     *,
     organization_id: UUID,
     own_user_id: UUID | None,
+    actor_user_id: UUID | None,
+    resource_type: str | None,
     housekeeping_actions: Sequence[str],
     automatic: Mapping[str, tuple[str, str]],
     resource_actions: Mapping[str, AuditTarget],
@@ -2235,10 +2237,15 @@ async def history(
     action written by nobody, with a `details` key holding the given text), or when
     it is one of `resource_actions` on a resource that had an open suggestion then.
     With `own_user_id`, only the entries that person wrote, and the ones written by
-    nobody about a key, routine or base they own.
+    nobody about a key, routine or base they own. `actor_user_id` keeps the entries one
+    person wrote, and `resource_type` those about one type; the caller passes only the
+    `automatic` and `resource_actions` of that type.
     """
     counted = or_(
-        AppAdminAuditLog.action.in_(housekeeping_actions),
+        and_(
+            AppAdminAuditLog.action.in_(housekeeping_actions),
+            true() if resource_type is None else AppAdminAuditLog.target_type == resource_type,
+        ),
         *(
             and_(
                 AppAdminAuditLog.action == action,
@@ -2256,6 +2263,8 @@ async def history(
         ),
         counted,
     ]
+    if actor_user_id is not None:
+        where.append(AppAdminAuditLog.actor_user_id == actor_user_id)
     if own_user_id is not None:
         where.append(
             or_(

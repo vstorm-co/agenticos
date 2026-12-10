@@ -168,7 +168,7 @@ class TestWhen:
                 "locale": "en",
                 "organization_name": "Acme",
                 "as_of": MONDAY,
-                "path": "/dashboard?view=org",
+                "path": "/housekeeping",
                 "count": 1,
                 "estimated_monthly_usd": None,
                 "items": [],
@@ -245,8 +245,8 @@ class TestWhatAMemberIsTold:
         items = context["items"]
         assert isinstance(items, list)
         assert items[0]["url"].endswith(f"/agents?show=review&org={tenant.org.id}")
-        assert str(context["dashboard_url"]).endswith(f"/dashboard?view=org&org={tenant.org.id}")
-        assert row.context_url == f"/dashboard?view=org&org={tenant.org.id}"
+        assert str(context["dashboard_url"]).endswith(f"/housekeeping?org={tenant.org.id}")
+        assert row.context_url == f"/housekeeping?org={tenant.org.id}"
         _, html, text = render_email("housekeeping_digest", context)
         assert f"/agents?show=review&amp;org={tenant.org.id}" in html
         assert f"/agents?show=review&org={tenant.org.id}" in text

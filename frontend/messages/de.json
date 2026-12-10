@@ -6931,7 +6931,7 @@
       },
       "org-housekeeping-history": {
         "title": "Verlauf des Aufräumens",
-        "body": "Wer die Einstellungen geändert, etwas behalten oder archiviert, gelöscht oder pausiert hat, während das Aufräumen es vorschlug, und was das Aufräumen selbst getan hat. Ohne die Einstellungen der Organisation siehst du deinen Teil."
+        "body": "Wer die Einstellungen geändert, etwas behalten oder archiviert, gelöscht oder pausiert hat, während das Aufräumen es vorschlug, und was das Aufräumen selbst getan hat. Ohne die Einstellungen der Organisation siehst du deinen Teil. Verlauf öffnen zeigt ihn auf der Seite Aufräumen."
       },
       "org-key-auto-revoke": {
         "title": "Ungenutzte API-Schlüssel",
@@ -11128,6 +11128,11 @@
         "byYou": "Von dir",
         "byPolicy": "Vom Aufräumen",
         "byFormer": "Von einem ehemaligen Mitglied",
+        "open": "Verlauf öffnen",
+        "filterType": "Typ",
+        "anyType": "Jeder Typ",
+        "filterPerson": "Person",
+        "anyone": "Alle",
         "kinds": {
           "settings_updated": "Einstellungen geändert",
           "kept": "Behalten",
