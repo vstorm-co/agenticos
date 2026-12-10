@@ -97,6 +97,24 @@ describe("useRecordMutation", () => {
     expect(fills()).toBe(2);
   });
 
+  it("reads an edited record's history again, so its activity shows the edit", async () => {
+    // Codex on #3959: the record page's activity kept the history from before the edit.
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const invalidated = vi.spyOn(client, "invalidateQueries");
+    vi.mocked(apiClient.patch).mockResolvedValue({ id: "r1", revision: 2 });
+    const { result } = renderHook(() => useRecordMutation("t1"), {
+      wrapper: ({ children }: { children: ReactNode }) => (
+        <QueryClientProvider client={client}>{children}</QueryClientProvider>
+      ),
+    });
+
+    await result.current.commit({ id: "r1", revision: 1 }, { c1: "Grace" });
+
+    expect(invalidated.mock.calls.map(([filters]) => filters?.queryKey)).toContainEqual(
+      qk.tables.revisions("t1", "r1"),
+    );
+  });
+
   it("updates a record successfully", async () => {
     vi.mocked(apiClient.patch).mockResolvedValue({ id: "r1", revision: 2 });
     const { result } = renderHook(() => useRecordMutation("t1"), { wrapper });

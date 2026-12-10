@@ -97,7 +97,12 @@ export function useRecordMutation(tableId: string) {
   const update = useMutation({
     mutationFn: ({ recordId, data }: { recordId: string; data: RecordUpdate }) =>
       updateRecord(tableId, recordId, data),
-    onSuccess: () => written(),
+    // The record page's activity reads the record's history, which this write added to.
+    onSuccess: (_written, { recordId }) =>
+      Promise.all([
+        written(),
+        queryClient.invalidateQueries({ queryKey: qk.tables.revisions(tableId, recordId) }),
+      ]),
   });
 
   const remove = useMutation({
