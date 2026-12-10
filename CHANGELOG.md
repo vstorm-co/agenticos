@@ -19,6 +19,8 @@ Two things are versioned separately from this file and worth knowing about:
 
 ## [Unreleased]
 
+## [1.119.0] - 2026-12-10
+
 ### Added
 
 - **Releases can submit the iPhone app to App Store review.** With the repository
@@ -24441,7 +24443,8 @@ installed hook did nothing.
   codebase has diverged from the generator past the point where a 3-way merge
   helps.
 
-[Unreleased]: https://github.com/vstorm-co/agenticos/compare/v1.118.1...HEAD
+[Unreleased]: https://github.com/vstorm-co/agenticos/compare/v1.119.0...HEAD
+[1.119.0]: https://github.com/vstorm-co/agenticos/compare/v1.118.1...v1.119.0
 [1.118.1]: https://github.com/vstorm-co/agenticos/compare/v1.118.0...v1.118.1
 [1.118.0]: https://github.com/vstorm-co/agenticos/compare/v1.117.0...v1.118.0
 [1.117.0]: https://github.com/vstorm-co/agenticos/compare/v1.116.0...v1.117.0
