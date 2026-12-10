@@ -1,5 +1,5 @@
 ---
-source_sha: "9179bd327c4a"
+source_sha: "97609440df90"
 ---
 
 # Governance { #governance }
@@ -2911,10 +2911,19 @@ Hoy se generan estas sugerencias:
   días que tuvo de 1 a 20 runs reales en su propio modelo en los últimos 30
   días, cuando el precio de salida de ese modelo está en el cuarto más caro de
   los modelos de chat con precio y clave de la organización. La sugerencia
-  nombra el modelo más barato de ese tipo en el que funciona otro agent
-  publicado, y lo que costó un run en cada uno con los recuentos de tokens del
-  agent. Solo se hace cuando ese modelo es más barato. El importe es la
-  diferencia en 30 días. Nunca cambia el modelo. Un run registra sus tokens
+  nombra un modelo más barato que la organización puede ejecutar, y lo que
+  costó un run en cada uno con los recuentos de tokens del agent. Busca primero
+  entre los otros modelos de la organización del proveedor del agent, después
+  entre los modelos actuales de ese proveedor que nadie ha añadido todavía, que
+  funcionarían con la clave del agent, y por último entre los modelos de otro
+  proveedor para el que la organización tiene clave. Del primero de estos
+  grupos con un modelo más barato toma el más caro que sigue siendo más barato:
+  el paso más pequeño hacia abajo. El importe es la diferencia en 30 días. En el
+  panel Model del agent, **Review** ofrece **Compare on an eval**, que ejecuta
+  la versión publicada en ambos modelos lado a lado, y **Switch to** el modelo,
+  que lo pone en el borrador; nada cambia hasta que publiques. Un modelo que
+  nadie ha añadido todavía lo añade primero, con la clave del agent, alguien que
+  gestiona las conexiones. Un run registra sus tokens
   como un solo total, así que se deja fuera un agent cuya versión nombra
   también otro modelo, para un revisor, un especialista o una capability.
 
@@ -3114,6 +3123,10 @@ cambios sin preguntar. La tarjeta de un agent nombra lo que su archivado
 también detiene; la de una base de conocimiento, una skill o un servidor MCP
 nombra los agents que lo omitirán.
 
+El Architect también pone un modelo más barato en el borrador de un agent caro,
+añadiendo antes ese modelo cuando nadie lo ha añadido todavía; el cambio en el
+borrador solo entra en vigor cuando publicas.
+
 El Architect nunca borra. A una sugerencia de borrar, o a una petición de
 borrar mientras se limpia, responde con el filtro Archivadas de la lista del
 recurso. Los clientes de IA conectados reciben las mismas herramientas
@@ -3141,7 +3154,7 @@ página del recurso:
 
 **Open** lleva al recurso, donde se decide eliminar, revocar una clave
 y cambiar un horario o un modelo. **Open** en un agent en un modelo caro lleva a
-su panel Model. Sin nada que revisar, la tarjeta no
+su panel Model, donde **Review** compara los dos modelos y cambia. Sin nada que revisar, la tarjeta no
 ocupa espacio en la página; **Customize** y el catálogo la siguen mostrando.
 
 La primera sugerencia que le llega trae una explicación de una línea. Se
