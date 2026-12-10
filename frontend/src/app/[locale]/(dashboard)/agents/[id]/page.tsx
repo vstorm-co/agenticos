@@ -111,6 +111,7 @@ import { McpServerPicker } from "@/components/agents/mcp-server-picker";
 import { McpToolLoadNotice } from "@/components/agents/mcp-tool-load-notice";
 import { StaleReferences } from "@/components/agents/stale-references";
 import { ArchivedBindingsNote, ArchivedReferences } from "@/components/agents/archived-references";
+import { withoutArchived } from "@/lib/agent-unbind";
 import { McpServerList } from "@/components/mcp/mcp-server-list";
 import { MetadataEditor } from "@/components/agents/metadata-editor";
 import { ModelProfilePicker } from "@/components/agents/model-profile-picker";
@@ -1918,6 +1919,7 @@ function AgentBuilderPage({ params }: PageProps) {
             finding={finding}
             onArchive={() => setConfirming("archive")}
             onDelete={() => setConfirming("delete")}
+            onRemove={(resource) => update(withoutArchived(spec, resource))}
           />
         )}
         <Tabs value={tab} onValueChange={setTab} className="flex flex-1 flex-col">

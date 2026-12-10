@@ -1,6 +1,6 @@
 import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { Suspense } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -40,6 +40,9 @@ const refetchProfiles = vi.hoisted(() => vi.fn().mockResolvedValue(undefined));
 const validate = vi.hoisted(() => vi.fn());
 const refetchAgent = vi.hoisted(() => vi.fn());
 const createProfile = vi.hoisted(() => vi.fn());
+const saveDraft = vi.hoisted(() =>
+  vi.fn(async ({ spec }: AgentDraftUpdate) => ({ draft_spec: spec, draft_revision: "saved" })),
+);
 
 const state = {
   canEdit: true,
@@ -55,6 +58,7 @@ const state = {
   runsADataset: false,
   servedProfileId: null as string | null,
   status: "draft" as "draft" | "archived",
+  skillIds: [] as string[],
 };
 
 const nav = vi.hoisted(() => ({ params: "" }));
@@ -133,7 +137,7 @@ vi.mock("@/hooks", async () => {
               model_settings: {},
               capabilities: [],
               collection_ids: [],
-              skill_ids: [],
+              skill_ids: state.skillIds,
               context_ids: [],
               mcp_servers: [],
               subagents: [],
@@ -142,13 +146,7 @@ vi.mock("@/hooks", async () => {
       isLoading: false,
       error: state.agentError,
       refetch: refetchAgent,
-      saveDraft: {
-        mutateAsync: vi.fn(async ({ spec }: AgentDraftUpdate) => ({
-          draft_spec: spec,
-          draft_revision: "saved",
-        })),
-        isPending: false,
-      },
+      saveDraft: { mutateAsync: saveDraft, isPending: false },
       validate,
       publish: { mutateAsync: vi.fn(), isPending: false },
       rollback: { mutateAsync: vi.fn() },
@@ -287,6 +285,8 @@ beforeEach(() => {
   state.canRun = false;
   state.runsADataset = false;
   state.servedProfileId = null;
+  state.skillIds = [];
+  saveDraft.mockClear();
 });
 
 describe("the Builder's model panel", () => {
@@ -765,6 +765,29 @@ describe("a rarely used agent on a costly model", () => {
     await userEvent.click(await screen.findByRole("menuitem", { name: "Archive" }));
 
     expect(await screen.findByRole("dialog")).toHaveTextContent("Archive Support");
+  });
+
+  it("takes an archived skill out of the draft from the agent's suggestion", async () => {
+    state.skillIds = ["s-1"];
+    housekeeping.findings = [
+      {
+        ...costly(),
+        rule: "agent_archived_bindings",
+        reason_key: "archived_bindings",
+        params: { bindings: [{ type: "skill", id: "s-1", name: "Refunds" }] },
+      },
+    ];
+    await mount();
+
+    const usage = await screen.findByRole("region", { name: "Usage" });
+    await userEvent.click(within(usage).getByRole("button", { name: "Review" }));
+    expect(screen.queryByRole("menuitem", { name: "Archive" })).toBeNull();
+    await userEvent.click(
+      await screen.findByRole("menuitem", { name: "Remove Refunds from the agent" }),
+    );
+
+    await waitFor(() => expect(saveDraft).toHaveBeenCalled(), { timeout: 4000 });
+    expect(saveDraft.mock.lastCall?.[0].spec.skill_ids).toEqual([]);
   });
 
   it("reports the usage once on Availability while the suggestion is open", async () => {

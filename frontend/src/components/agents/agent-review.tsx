@@ -4,7 +4,9 @@ import { useTranslations } from "next-intl";
 
 import { type FindingAction, UsageCard } from "@/components/housekeeping";
 import { useHousekeepingFindings } from "@/hooks/use-housekeeping-findings";
+import type { BoundResource } from "@/lib/agent-unbind";
 import {
+  archivedBindingsOf,
   stillApplies,
   type HousekeepingFinding,
   type HousekeepingResourceType,
@@ -46,17 +48,25 @@ interface AgentReviewProps {
   finding: HousekeepingFinding;
   onArchive: () => void;
   onDelete: () => void;
+  onRemove: (resource: BoundResource) => void;
 }
 
 /** The agent's suggestion in the Usage card, with the Review menu its page can act on. */
-export function AgentReview({ agent, finding, onArchive, onDelete }: AgentReviewProps) {
+export function AgentReview({ agent, finding, onArchive, onDelete, onRemove }: AgentReviewProps) {
   const t = useTranslations("housekeeping.actions");
   const me = useAuthStore((state) => state.user?.id);
   const deletes =
     finding.reason_key === "archived_long" ||
     (finding.reason_key === "never_published" && agent.owner_user_id === me);
-  const actions: FindingAction[] = deletes
-    ? [{ key: "delete", label: t("delete"), destructive: true, onSelect: onDelete }]
-    : [{ key: "archive", label: t("archive"), onSelect: onArchive }];
+  const actions: FindingAction[] =
+    finding.reason_key === "archived_bindings"
+      ? archivedBindingsOf(finding).map((resource) => ({
+          key: `unbind-${resource.id}`,
+          label: t("removeFromAgent", { name: resource.name }),
+          onSelect: () => onRemove(resource),
+        }))
+      : deletes
+        ? [{ key: "delete", label: t("delete"), destructive: true, onSelect: onDelete }]
+        : [{ key: "archive", label: t("archive"), onSelect: onArchive }];
   return <UsageCard resourceType="agent" resourceId={agent.id} review={{ finding, actions }} />;
 }

@@ -1,4 +1,4 @@
-import { render, renderHook, screen } from "@testing-library/react";
+import { fireEvent, render, renderHook, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { AgentReview, useAgentFinding } from "./agent-review";
@@ -23,7 +23,11 @@ vi.mock("@/components/housekeeping", () => ({
   UsageCard: ({ review }: { review: { actions: FindingAction[] } }) => (
     <ul>
       {review.actions.map((action) => (
-        <li key={action.key}>{action.label}</li>
+        <li key={action.key}>
+          <button type="button" onClick={action.onSelect}>
+            {action.label}
+          </button>
+        </li>
       ))}
     </ul>
   ),
@@ -97,13 +101,14 @@ describe("useAgentFinding", () => {
 });
 
 describe("AgentReview", () => {
-  function mount(review: HousekeepingFinding) {
+  function mount(review: HousekeepingFinding, onRemove = vi.fn()) {
     render(
       <AgentReview
         agent={{ ...AGENT, current_version_id: null }}
         finding={review}
         onArchive={vi.fn()}
         onDelete={vi.fn()}
+        onRemove={onRemove}
       />,
     );
   }
@@ -131,5 +136,29 @@ describe("AgentReview", () => {
     mount(finding({ rule: "archived_long", reason_key: "archived_long" }));
 
     expect(screen.getByRole("listitem")).toHaveTextContent("Delete…");
+  });
+
+  it("offers to take each archived item out of an agent that uses them", () => {
+    const onRemove = vi.fn();
+    mount(
+      finding({
+        rule: "agent_archived_bindings",
+        reason_key: "archived_bindings",
+        params: {
+          bindings: [
+            { type: "skill", id: "s-1", name: "Refunds" },
+            { type: "mcp_connection", id: "c-1", name: "Linear" },
+          ],
+        },
+      }),
+      onRemove,
+    );
+
+    expect(screen.getAllByRole("listitem").map((item) => item.textContent)).toEqual([
+      "Remove Refunds from the agent",
+      "Remove Linear from the agent",
+    ]);
+    fireEvent.click(screen.getByRole("button", { name: "Remove Linear from the agent" }));
+    expect(onRemove).toHaveBeenCalledWith({ type: "mcp_connection", id: "c-1", name: "Linear" });
   });
 });
