@@ -512,6 +512,7 @@ from app.services.skill_workspace import materialise as materialise_skills
 from app.services.skills import SkillService
 from app.services.spend import (
     budget_window,
+    hour_start,
     month_start,
     organization_monthly_spend,
     organization_spend_since,
@@ -5885,6 +5886,17 @@ class AgentRunnerService:
                     exclude_run_id=run.id,
                 )
 
+        async def agent_hour_spend() -> Decimal:
+            async with spend_session("hour")() as db:
+                return await agent_run_repo.sum_cost_since(
+                    db,
+                    organization_id=ctx.organization_id,
+                    since=hour_start(),
+                    agent_id=agent.id,
+                    include_delegations=True,
+                    exclude_run_id=run.id,
+                )
+
         async def org_period_spend() -> Decimal:
             async with spend_session("organization")() as db:
                 return await organization_spend_since(
@@ -6711,6 +6723,12 @@ class AgentRunnerService:
                 *(() if routine is None else routine.tools_off(spec)),
             ),
             agent_period_spend=agent_period_spend,
+            # The hourly breaker binds only work nobody is following (#3959).
+            agent_hour_spend=(
+                agent_hour_spend
+                if _unattended(ctx, surface=surface, routine=routine is not None)
+                else None
+            ),
             org_period_spend=org_period_spend,
             org_monthly_budget_usd=organization.monthly_budget_usd,
             run_limit_usd=run_limit_usd,

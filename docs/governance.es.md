@@ -1,5 +1,5 @@
 ---
-source_sha: "2512ab1a5e5a"
+source_sha: "4512e0f8f367"
 ---
 
 # Governance { #governance }
@@ -187,6 +187,21 @@ El responsable del departamento y los administradores reciben un aviso cuando
 supera el 80% de su mes, y otro cuando su tope detiene un run. Un run que no
 inició nadie - una programación, un visitante en un canal - no pertenece a
 ningún departamento y no se cuenta.
+
+### Un cortacircuitos por hora { #hourly-breaker }
+
+Un agent con tope mensual tiene también uno por hora para el trabajo que nadie
+sigue: sus rutinas, watches, disparadores de eventos, programaciones y celdas de
+tabla. Cuando el agent ha gastado en la hora en curso su `budget.hourly_percent`
+del mes - 10 % salvo que la spec diga otra cosa, es decir 10 USD por hora con
+100 USD al mes -, esas ejecuciones se detienen con _Agent hourly budget exhausted_
+hasta que acaba la hora, y el siguiente disparo vuelve a ejecutarse.
+
+El
+propietario y quien nombre la alerta de budget del agent lo saben una vez en esa
+hora, no una vez por ejecución rechazada. No detiene los chats, los canales, la
+API ni los pasos de workflow; todo gasto cuenta igualmente. La parte se ajusta en
+**Parte horaria del presupuesto mensual** del Builder.
 
 ### Se aplica antes de la petición { #enforcement-is-before-the-request }
 

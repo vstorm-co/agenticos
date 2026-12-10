@@ -3259,6 +3259,8 @@
       "modelSettings": "Ustawienia modelu",
       "monthlyUsd": "Miesięcznie ({currency})",
       "monthlyUsdHint": "Runy zatrzymują się, gdy ten agent wyda tyle w miesiącu kalendarzowym. Puste zostawia tylko limit organizacji.",
+      "hourlyPercent": "Godzinowa część budżetu miesięcznego (%)",
+      "hourlyPercentHint": "Przebiegi bez nadzoru - rutyny, obserwacje, wyzwalacze, harmonogramy - zatrzymują się do końca godziny, gdy agent wyda w niej tę część budżetu miesięcznego, a właściciel dostaje powiadomienie. Czaty działają dalej.",
       "namedMissing": "{name} (brak)",
       "agentUnavailable": "Agent niedostępny",
       "backToAgents": "Powrót do agentów",
@@ -13838,7 +13840,7 @@
     "kind": {
       "approvalRequested": "Agent {agent} czeka na Twoje zatwierdzenie",
       "approvalRequestedInWorkflow": "Agent {agent} czeka na Twoje zatwierdzenie w workflow {workflow}",
-      "budgetExceeded": "Agent {agent} zatrzymał się: wyczerpał się {scope, select, agent {jego miesięczny budget} group {miesięczny budget działu} department {miesięczny budget działu {department}} organization {miesięczny budget organizacji} other {limit wydatków}} (wydano {spent} z {limit})",
+      "budgetExceeded": "Agent {agent} zatrzymał się: wyczerpał się {scope, select, agent {jego miesięczny budget} hour {jego godzinowy budget} group {miesięczny budget działu} department {miesięczny budget działu {department}} organization {miesięczny budget organizacji} other {limit wydatków}} (wydano {spent} z {limit})",
       "budgetWarning": "Dział {group} wykorzystał {share}% miesięcznego budgetu {limit}.",
       "workflowApproval": "Potrzebne zatwierdzenie: {title}",
       "workflowQuestion": "{agent} zadaje Ci pytanie w przepływie {workflow}",

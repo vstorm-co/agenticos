@@ -8307,6 +8307,8 @@
       "modelSettings": "Cài đặt mô hình",
       "monthlyUsd": "Hằng tháng ({currency})",
       "monthlyUsdHint": "Các run dừng khi agent này chi đến mức này trong một tháng dương lịch. Để trống thì chỉ còn giới hạn của tổ chức.",
+      "hourlyPercent": "Phần ngân sách tháng theo giờ (%)",
+      "hourlyPercentHint": "Các lượt chạy không giám sát - routine, theo dõi, trình kích hoạt, lịch chạy - dừng đến hết giờ khi agent đã tiêu phần này của ngân sách tháng trong giờ đó, và chủ sở hữu được thông báo. Trò chuyện vẫn hoạt động.",
       "namedMissing": "{name} (bị thiếu)",
       "agentUnavailable": "Agent không khả dụng",
       "backToAgents": "Quay lại các agent",
@@ -13014,7 +13016,7 @@
     "kind": {
       "approvalRequested": "{agent} đang chờ phê duyệt của bạn",
       "approvalRequestedInWorkflow": "{agent} đang chờ bạn phê duyệt trong {workflow}",
-      "budgetExceeded": "{agent} đã dừng: {scope, select, agent {budget hằng tháng của nó} group {budget hằng tháng của một phòng ban} department {budget hằng tháng của phòng ban {department}} organization {budget hằng tháng của tổ chức} other {một giới hạn chi tiêu}} đã dùng hết (đã chi {spent} trên {limit})",
+      "budgetExceeded": "{agent} đã dừng: {scope, select, agent {budget hằng tháng của nó} hour {budget theo giờ của nó} group {budget hằng tháng của một phòng ban} department {budget hằng tháng của phòng ban {department}} organization {budget hằng tháng của tổ chức} other {một giới hạn chi tiêu}} đã dùng hết (đã chi {spent} trên {limit})",
       "budgetWarning": "{group} đã dùng {share}% budget hằng tháng {limit}.",
       "workflowApproval": "Cần phê duyệt: {title}",
       "workflowQuestion": "{agent} hỏi bạn một câu trong {workflow}",

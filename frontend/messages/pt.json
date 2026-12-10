@@ -8230,6 +8230,8 @@
       "modelSettings": "Configurações do modelo",
       "monthlyUsd": "Mensal ({currency})",
       "monthlyUsdHint": "As execuções são interrompidas quando este agente gasta esse valor em um mês do calendário. Deixar em branco mantém apenas o limite da organização.",
+      "hourlyPercent": "Parte horária do orçamento mensal (%)",
+      "hourlyPercentHint": "Execuções sem supervisão - rotinas, monitoramentos, gatilhos, agendamentos - param até o fim da hora quando o agente gasta nela esta parte do orçamento mensal, e o proprietário é avisado. Os chats continuam funcionando.",
       "namedMissing": "{name} (ausente)",
       "agentUnavailable": "Agente indisponível",
       "backToAgents": "Voltar para agentes",
@@ -12937,7 +12939,7 @@
     "kind": {
       "approvalRequested": "{agent} está aguardando sua aprovação",
       "approvalRequestedInWorkflow": "{agent} está aguardando sua aprovação em {workflow}",
-      "budgetExceeded": "{agent} parou: {scope, select, agent {o orçamento mensal dele} group {o orçamento mensal de um departamento} department {o orçamento mensal do departamento {department}} organization {o orçamento mensal da organização} other {um limite de gastos}} foi esgotado ({spent} gastos de {limit})",
+      "budgetExceeded": "{agent} parou: {scope, select, agent {o orçamento mensal dele} hour {o orçamento por hora dele} group {o orçamento mensal de um departamento} department {o orçamento mensal do departamento {department}} organization {o orçamento mensal da organização} other {um limite de gastos}} foi esgotado ({spent} gastos de {limit})",
       "budgetWarning": "{group} já usou {share}% do seu orçamento mensal de {limit}.",
       "workflowApproval": "Aprovação necessária: {title}",
       "workflowQuestion": "{agent} faz-lhe uma pergunta em {workflow}",

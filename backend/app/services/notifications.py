@@ -113,7 +113,7 @@ from app.services.notification_center import (
     absolute_context_url,
 )
 from app.services.outcome import OutcomeService, routine_failure_cause
-from app.services.spend import month_start, organization_spend_since
+from app.services.spend import hour_start, month_start, organization_spend_since
 
 logger = logging.getLogger(__name__)
 
@@ -716,7 +716,13 @@ class NotificationService:
         written = await self._center.write(
             recipients=list(recipients),
             event_type=NotificationEventType.BUDGET_EXCEEDED,
-            occurrence_id=str(run.id),
+            # The hourly breaker refuses every unattended run until the hour ends,
+            # and the owner hears once an hour, not once a refused fire.
+            occurrence_id=(
+                f"{agent.id}:hour:{hour_start(clock):%Y-%m-%dT%H}"
+                if scope is BudgetScope.HOUR
+                else str(run.id)
+            ),
             summary=budget_summary,
             context_url=run_path,
             render_context=render_context,

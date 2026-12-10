@@ -361,3 +361,16 @@ it("formats a budget notice from its own frozen quote while preserving legacy US
   expect(notificationSummary(routine, t, stop, "pl")).toContain("100,00");
   expect(notificationSummary(routine, t, stop, "pl")).toContain("104,00");
 });
+
+it("words the hourly breaker in the reader's language", async () => {
+  const { createTranslator } = await import("next-intl");
+  const en = (await import("../../messages/en.json")).default;
+  const pl = (await import("../../messages/pl.json")).default;
+  const values = { agent: "Probe", scope: "hour", department: "", spent: "$1.02", limit: "$1.00" };
+
+  const english = createTranslator({ locale: "en", messages: en, namespace: "notifications" });
+  const polish = createTranslator({ locale: "pl", messages: pl, namespace: "notifications" });
+
+  expect(english("kind.budgetExceeded", values)).toContain("its hourly budget");
+  expect(polish("kind.budgetExceeded", values)).toContain("godzinowy");
+});

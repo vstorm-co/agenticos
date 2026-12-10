@@ -141,6 +141,7 @@ from app.services.agent_runner import (
     _with_personal_service_gaps,
     _with_test_secrets,
     budget_window,
+    hour_start,
     month_start,
     run_failure_summary,
 )
@@ -1520,7 +1521,7 @@ class TestPrepare:
         assert build.call_args.args[0].capabilities == []
 
     @staticmethod
-    async def _period_lookups(ctx) -> dict[str, object]:
+    async def _period_lookups(ctx, surface: RunSurface = RunSurface.API) -> dict[str, object]:
         """The two spend lookups the runner hands the factory, by argument name."""
         service = AgentRunnerService(_db())
         agent = MagicMock(
@@ -1546,9 +1547,26 @@ class TestPrepare:
             ),
             patch("app.services.agent_runner.build_agent") as build,
         ):
-            await service.prepare(ctx, agent.id)
+            await service.prepare(ctx, agent.id, surface=surface)
 
         return {"agent_id": agent.id, "run_id": run.id, **build.call_args.kwargs}
+
+    @pytest.mark.anyio
+    async def test_the_hourly_breaker_meters_only_a_run_nobody_follows(self):
+        """Chats keep working past the hour's share; a schedule stops at it (#3959)."""
+        attended = await self._period_lookups(_ctx())
+        unattended = await self._period_lookups(_ctx(), RunSurface.SCHEDULE)
+
+        assert attended["agent_hour_spend"] is None
+        with patch(
+            "app.services.agent_runner.agent_run_repo.sum_cost_since",
+            new=AsyncMock(return_value=Decimal("1.25")),
+        ) as total:
+            assert await unattended["agent_hour_spend"]() == Decimal("1.25")
+
+        assert total.call_args.kwargs["agent_id"] == unattended["agent_id"]
+        assert total.call_args.kwargs["since"] == hour_start()
+        assert total.call_args.kwargs["exclude_run_id"] == unattended["run_id"]
 
     @pytest.mark.security
     @pytest.mark.anyio

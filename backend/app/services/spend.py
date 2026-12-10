@@ -51,6 +51,12 @@ def month_start(now: datetime | None = None) -> datetime:
     return moment.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
 
 
+def hour_start(now: datetime | None = None) -> datetime:
+    """The start of the current clock hour, in UTC: the hourly breaker's window (#3959)."""
+    moment = now or datetime.now(UTC)
+    return moment.replace(minute=0, second=0, microsecond=0)
+
+
 def budget_window(started_at: datetime | None) -> tuple[datetime, datetime]:
     """The month a run's spend is checked against: the one it started in, `None` being now.
 

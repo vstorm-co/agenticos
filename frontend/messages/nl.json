@@ -8230,6 +8230,8 @@
       "modelSettings": "Modelinstellingen",
       "monthlyUsd": "Maandelijks ({currency})",
       "monthlyUsdHint": "Runs stoppen zodra deze agent zoveel uitgeeft in een kalendermaand. Leeg laat alleen de limiet van de organisatie over.",
+      "hourlyPercent": "Uurdeel van het maandbudget (%)",
+      "hourlyPercentHint": "Runs zonder toezicht - routines, watches, triggers, planningen - stoppen voor de rest van het uur zodra de agent daarin dit deel van zijn maandbudget heeft uitgegeven, en de eigenaar krijgt bericht. Chats blijven werken.",
       "namedMissing": "{name} (ontbreekt)",
       "agentUnavailable": "Agent niet beschikbaar",
       "backToAgents": "Terug naar agents",
@@ -12937,7 +12939,7 @@
     "kind": {
       "approvalRequested": "{agent} wacht op je goedkeuring",
       "approvalRequestedInWorkflow": "{agent} wacht op je goedkeuring in {workflow}",
-      "budgetExceeded": "{agent} is gestopt: {scope, select, agent {zijn maandbudget} group {het maandbudget van een afdeling} department {het maandbudget van de afdeling {department}} organization {het maandbudget van de organisatie} other {een uitgavenlimiet}} is op ({spent} uitgegeven van {limit})",
+      "budgetExceeded": "{agent} is gestopt: {scope, select, agent {zijn maandbudget} hour {zijn uurbudget} group {het maandbudget van een afdeling} department {het maandbudget van de afdeling {department}} organization {het maandbudget van de organisatie} other {een uitgavenlimiet}} is op ({spent} uitgegeven van {limit})",
       "budgetWarning": "{group} heeft {share}% van zijn maandbudget van {limit} gebruikt.",
       "workflowApproval": "Goedkeuring nodig: {title}",
       "workflowQuestion": "{agent} stelt je een vraag in {workflow}",

@@ -461,6 +461,18 @@ class BudgetSpec(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     monthly_usd: float | None = Field(default=None, gt=0)
+    hourly_percent: float = Field(
+        default=10,
+        gt=0,
+        le=100,
+        # A budget that keeps the default stores as it did before the field existed.
+        exclude_if=lambda value: value == 10,
+        description=(
+            "How much of `monthly_usd` the agent may spend in one clock hour before "
+            "its unattended runs - routines, watches, triggers, schedules - stop until "
+            "the hour ends. Chats keep working. Read only with a monthly cap."
+        ),
+    )
     monetary_inputs: dict[str, CurrencyAmount] = Field(default_factory=dict, exclude=True)
     monetary_terms: dict[Literal["monthly_usd"], MonetaryTerm] = Field(
         default_factory=dict, exclude_if=lambda value: not value

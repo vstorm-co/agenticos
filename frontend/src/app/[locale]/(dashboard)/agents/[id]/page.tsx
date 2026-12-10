@@ -2292,6 +2292,9 @@ function AgentBuilderPage({ params }: PageProps) {
                           ? {
                               monthly_usd: Number(value),
                               monetary_inputs: input ? { monthly_usd: input } : {},
+                              ...(spec.budget?.hourly_percent == null
+                                ? {}
+                                : { hourly_percent: spec.budget.hourly_percent }),
                             }
                           : clearedBudget,
                       })
@@ -2299,6 +2302,31 @@ function AgentBuilderPage({ params }: PageProps) {
                     placeholder={t("noLimit")}
                   />
                 </div>
+                {spec.budget?.monthly_usd != null && (
+                  <div className="space-y-2">
+                    <div className="flex items-center gap-1">
+                      <Label htmlFor="hourly-percent">{t("hourlyPercent")}</Label>
+                      <ContextHelp>{t("hourlyPercentHint")}</ContextHelp>
+                    </div>
+                    <Input
+                      id="hourly-percent"
+                      type="number"
+                      step="1"
+                      min="1"
+                      max="100"
+                      value={spec.budget.hourly_percent ?? 10}
+                      disabled={!canEdit}
+                      onChange={(event) =>
+                        update({
+                          budget: {
+                            ...spec.budget,
+                            hourly_percent: Number(event.target.value) || 10,
+                          },
+                        })
+                      }
+                    />
+                  </div>
+                )}
                 {/* A system agent calls no tool but its knowledge search, whose
                   steps are set in that capability's panel, so loops and scripts
                   are not limits it can reach. */}

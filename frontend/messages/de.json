@@ -7535,6 +7535,8 @@
       "modelSettings": "Modelleinstellungen",
       "monthlyUsd": "Monatlich ({currency})",
       "monthlyUsdHint": "Runs stoppen, sobald dieser Agent in einem Kalendermonat so viel ausgegeben hat. Leer lässt nur das Limit der Organisation gelten.",
+      "hourlyPercent": "Stündlicher Anteil des Monatsbudgets (%)",
+      "hourlyPercentHint": "Unbeaufsichtigte Läufe - Routinen, Watches, Trigger, Zeitpläne - stoppen für den Rest der Stunde, sobald der Agent in ihr diesen Anteil seines Monatsbudgets ausgegeben hat, und der Owner wird benachrichtigt. Chats laufen weiter.",
       "namedMissing": "{name} (fehlt)",
       "agentUnavailable": "Agent nicht verfügbar",
       "backToAgents": "Zurück zu den Agents",
@@ -12659,7 +12661,7 @@
     "kind": {
       "approvalRequested": "{agent} wartet auf Ihre Freigabe",
       "approvalRequestedInWorkflow": "{agent} wartet in {workflow} auf Ihre Freigabe",
-      "budgetExceeded": "{agent} wurde gestoppt: {scope, select, agent {sein Monatsbudget} group {das Monatsbudget einer Abteilung} department {das Monatsbudget der Abteilung {department}} organization {das Monatsbudget der Organisation} other {ein Ausgabenlimit}} ist aufgebraucht ({spent} von {limit} ausgegeben)",
+      "budgetExceeded": "{agent} wurde gestoppt: {scope, select, agent {sein Monatsbudget} hour {sein Stundenbudget} group {das Monatsbudget einer Abteilung} department {das Monatsbudget der Abteilung {department}} organization {das Monatsbudget der Organisation} other {ein Ausgabenlimit}} ist aufgebraucht ({spent} von {limit} ausgegeben)",
       "budgetWarning": "{group} hat {share} % des Monatsbudgets von {limit} verbraucht.",
       "workflowApproval": "Freigabe nötig: {title}",
       "workflowQuestion": "{agent} stellt Ihnen eine Frage in {workflow}",

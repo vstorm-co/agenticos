@@ -175,6 +175,20 @@ The department's lead and the administrators hear when it passes 80% of its
 month, once, and again when its cap stops a run. A run nobody started - a
 schedule, a channel visitor - belongs to no department and is not counted.
 
+### An hourly breaker { #hourly-breaker }
+
+An agent with a monthly cap also has an hourly one for the work nobody follows:
+its routines, watches, event triggers, schedules and table cells. Once the agent
+has spent its `budget.hourly_percent` of the month in the current clock hour - 10%
+unless the spec says otherwise, so $10 an hour on a $100 month - those runs stop
+with _Agent hourly budget exhausted_ until the hour ends, and the next fire runs
+again.
+
+The owner and whoever the agent's budget alert names hear once that hour,
+not once per refused run. Chats, channels, the API and workflow steps are not
+held by it; every spend still counts towards it. The Builder's **Hourly share of
+the monthly budget** sets the share.
+
 ### Enforcement is before the request
 
 !!! danger "Before, not after"

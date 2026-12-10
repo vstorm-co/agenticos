@@ -8088,6 +8088,8 @@
       "modelSettings": "Параметри моделі",
       "monthlyUsd": "Щомісяця ({currency})",
       "monthlyUsdHint": "Запуски зупиняються, щойно агент витратить цю суму за календарний місяць. Якщо поле порожнє, діє лише ліміт організації.",
+      "hourlyPercent": "Погодинна частка місячного бюджету (%)",
+      "hourlyPercentHint": "Запуски без нагляду - рутини, спостереження, тригери, розклади - зупиняються до кінця години, щойно агент витратить у ній цю частку місячного бюджету, і власник отримує сповіщення. Чати й далі працюють.",
       "namedMissing": "{name} (відсутня)",
       "agentUnavailable": "Агент недоступний",
       "backToAgents": "Назад до агентів",
@@ -12795,7 +12797,7 @@
     "kind": {
       "approvalRequested": "{agent} чекає на ваше схвалення",
       "approvalRequestedInWorkflow": "{agent} чекає на ваше схвалення у {workflow}",
-      "budgetExceeded": "{agent} зупинено: {scope, select, agent {місячний бюджет агента} group {місячний бюджет відділу} department {місячний бюджет відділу {department}} organization {місячний бюджет організації} other {ліміт витрат}} вичерпано (витрачено {spent} із {limit})",
+      "budgetExceeded": "{agent} зупинено: {scope, select, agent {місячний бюджет агента} hour {погодинний бюджет агента} group {місячний бюджет відділу} department {місячний бюджет відділу {department}} organization {місячний бюджет організації} other {ліміт витрат}} вичерпано (витрачено {spent} із {limit})",
       "budgetWarning": "{group}: використано {share}% місячного бюджету в розмірі {limit}.",
       "workflowApproval": "Потрібне підтвердження: {title}",
       "workflowQuestion": "{agent} ставить вам запитання в {workflow}",

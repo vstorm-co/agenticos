@@ -403,6 +403,25 @@ class TestBudgetExceeded:
 
         assert written.calls[0]["occurrence_id"] == str(run.id)
 
+    @pytest.mark.anyio
+    async def test_the_hourly_breaker_is_reported_once_an_hour(self, written):
+        """Every unattended run is refused until the hour ends; the owner hears once (#3959)."""
+        from app.services.spend import hour_start
+
+        agent = _agent()
+        run = _run()
+        run.ended_at = datetime(2026, 12, 10, 14, 37, tzinfo=UTC)
+        with (
+            patch(f"{MODULE}.member_repo.list_member_ids_by_role", new=_roles(uuid.uuid4())),
+            patch(f"{MODULE}.organization_repo.get_by_id", new=AsyncMock(return_value=None)),
+        ):
+            await NotificationService(MagicMock()).budget_exceeded(
+                run, agent=agent, spec=_spec(), reason="cap", scope=BudgetScope.HOUR
+            )
+
+        assert hour_start(run.ended_at) == datetime(2026, 12, 10, 14, tzinfo=UTC)
+        assert written.calls[0]["occurrence_id"] == f"{agent.id}:hour:2026-12-10T14"
+
 
 class TestAnApprovalAskedInAWorkflow:
     """An agent step parked on a call: the notice names the workflow waiting on it (#3938)."""

@@ -197,6 +197,8 @@ export interface BudgetSpec {
   monetary_inputs?: Record<string, import("@/lib/money").CurrencyAmount>;
   monetary_terms?: Record<string, import("@/lib/money").MonetaryTerm>;
   monthly_usd?: number | null;
+  /** The share of `monthly_usd` one clock hour of unattended runs may spend; 10 server side. */
+  hourly_percent?: number;
 }
 
 /**

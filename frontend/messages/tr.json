@@ -517,7 +517,7 @@
     "kind": {
       "approvalRequested": "{agent} onayınızı bekliyor",
       "approvalRequestedInWorkflow": "{agent}, {workflow} içinde onayınızı bekliyor",
-      "budgetExceeded": "{agent} durduruldu: {scope, select, agent {aylık budget'ı} group {bir departmanın aylık budget'ı} department {{department} departmanının aylık budget'ı} organization {organizasyonun aylık budget'ı} other {bir harcama sınırı}} tükendi ({limit} sınırın {spent} kadarı harcandı)",
+      "budgetExceeded": "{agent} durduruldu: {scope, select, agent {aylık budget'ı} hour {saatlik budget'ı} group {bir departmanın aylık budget'ı} department {{department} departmanının aylık budget'ı} organization {organizasyonun aylık budget'ı} other {bir harcama sınırı}} tükendi ({limit} sınırın {spent} kadarı harcandı)",
       "budgetWarning": "{group}, {limit} aylık budget'ının %{share} kadarını kullandı.",
       "workflowApproval": "Onay gerekiyor: {title}",
       "workflowQuestion": "{agent}, {workflow} içinde size bir soru soruyor",
@@ -4107,6 +4107,8 @@
       "modelSettings": "Model ayarları",
       "monthlyUsd": "Aylık ({currency})",
       "monthlyUsdHint": "Agent bir takvim ayında bu tutarı harcadığında runlar durur. Boş bırakırsanız yalnızca kuruluş sınırı uygulanır.",
+      "hourlyPercent": "Aylık bütçenin saatlik payı (%)",
+      "hourlyPercentHint": "Gözetimsiz çalışmalar - rutinler, izlemeler, tetikleyiciler, zamanlamalar - ajan o saat içinde aylık bütçesinin bu payını harcadığında saatin sonuna kadar durur ve sahibine bildirilir. Sohbetler çalışmaya devam eder.",
       "namedMissing": "{name} (eksik)",
       "eachPersonsOwnNamed": "{name} (her kişinin kendi hesabı)",
       "namedPointersAtPublished": "Yayımlama bir sürüm oluşturur; bu sürümün nereye alınacağı ayrı bir karardır. Ortam, yeni sürümün kendisine yükseltilmesini bekleyebilir veya her yayımlamayı izleyebilir. Tek ortam varken Production her yayımlamayı izler; yanına dev ya da staging eklendiğinde sabitleyin. Ortama bağlı bot, o ortamın sürümünü sunar.",

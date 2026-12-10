@@ -1,5 +1,5 @@
 ---
-source_sha: "2512ab1a5e5a"
+source_sha: "4512e0f8f367"
 ---
 
 # Governance { #governance }
@@ -194,6 +194,21 @@ Die Leitung der Abteilung und die Administratoren werden einmal benachrichtigt,
 wenn sie 80 % ihres Monats überschreitet, und erneut, wenn ihr Cap einen Run
 stoppt. Ein Run, den niemand gestartet hat - ein Zeitplan, ein Besucher in einem
 Kanal - gehört zu keiner Abteilung und wird nicht gezählt.
+
+### Ein stündlicher Schutzschalter { #hourly-breaker }
+
+Ein Agent mit Monats-Cap hat auch ein stündliches für die Arbeit, die niemand
+verfolgt: seine Routinen, Watches, Ereignis-Trigger, Zeitpläne und Tabellenzellen.
+Hat der Agent in der laufenden vollen Stunde `budget.hourly_percent` seines Monats
+ausgegeben - 10 %, sofern die Spec nichts anderes sagt, also 10 USD pro Stunde bei
+100 USD im Monat -, stoppen diese Läufe mit _Agent hourly budget exhausted_, bis
+die Stunde endet; der nächste Aufruf läuft wieder.
+
+Der Owner und wen der
+Budget-Alarm des Agenten nennt, erfahren es einmal in dieser Stunde, nicht einmal
+pro abgelehntem Lauf. Chats, Kanäle, die API und Workflow-Schritte hält er nicht
+an; jede Ausgabe zählt trotzdem dazu. Der Anteil steht im Builder unter
+**Stündlicher Anteil des Monatsbudgets**.
 
 ### Durchgesetzt wird vor der Anfrage { #enforcement-is-before-the-request }
 

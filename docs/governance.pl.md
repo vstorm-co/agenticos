@@ -1,5 +1,5 @@
 ---
-source_sha: "2512ab1a5e5a"
+source_sha: "4512e0f8f367"
 ---
 
 # Governance { #governance }
@@ -185,6 +185,21 @@ Lider działu i administratorzy dostają jedno powiadomienie, gdy dział przekro
 80% miesiąca, i kolejne, gdy limit zatrzyma run. Run, którego nikt nie
 uruchomił - harmonogram, gość na kanale - nie należy do żadnego działu i nie
 jest liczony.
+
+### Bezpiecznik godzinowy { #hourly-breaker }
+
+Agent z limitem miesięcznym ma też limit godzinowy dla pracy, której nikt nie
+śledzi: jego rutyn, obserwacji, wyzwalaczy zdarzeń, harmonogramów i komórek tabel.
+Gdy agent wyda w bieżącej pełnej godzinie `budget.hourly_percent` miesiąca - 10%,
+chyba że specyfikacja mówi inaczej, czyli 10 USD na godzinę przy 100 USD na
+miesiąc - te przebiegi zatrzymują się z komunikatem _Agent hourly budget
+exhausted_ do końca godziny, a kolejne wywołanie znów działa.
+
+Właściciel i osoby
+wskazane w alercie budżetu agenta dostają jedno powiadomienie na godzinę, a nie
+jedno na każdy odrzucony przebieg. Czaty, kanały, API i kroki workflowu nie są
+przez niego wstrzymywane; każdy wydatek wciąż się do niego wlicza. Część ustawia
+pole Buildera **Godzinowa część budżetu miesięcznego**.
 
 ### Egzekwowanie odbywa się przed żądaniem { #enforcement-is-before-the-request }
 

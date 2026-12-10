@@ -68,6 +68,8 @@ class BudgetScope(StrEnum):
     """
 
     AGENT = "agent"
+    HOUR = "hour"
+    """The agent's share of its month in one clock hour, binding unattended runs (#3959)."""
     GROUP = "group"
     """A department's month, across every agent its members run (#2072)."""
     ORGANIZATION = "organization"
@@ -83,6 +85,7 @@ class BudgetScope(StrEnum):
 
 _SCOPE_LABELS = {
     BudgetScope.AGENT: "Agent monthly",
+    BudgetScope.HOUR: "Agent hourly",
     BudgetScope.GROUP: "Department monthly",
     BudgetScope.ORGANIZATION: "Organization monthly",
     BudgetScope.RUN: "This run's",

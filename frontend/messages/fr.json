@@ -8002,6 +8002,8 @@
       "modelSettings": "Paramètres du modèle",
       "monthlyUsd": "Mensuel ({currency})",
       "monthlyUsdHint": "Les runs s’arrêtent dès que cet agent dépense ce montant sur un mois calendaire. Vide, seule la limite de l’organisation s’applique.",
+      "hourlyPercent": "Part horaire du budget mensuel (%)",
+      "hourlyPercentHint": "Les exécutions sans surveillance - routines, veilles, déclencheurs, planifications - s'arrêtent jusqu'à la fin de l'heure dès que l'agent y a dépensé cette part de son budget mensuel, et le propriétaire est prévenu. Les chats continuent de fonctionner.",
       "namedMissing": "{name} (manquant)",
       "agentUnavailable": "Agent indisponible",
       "backToAgents": "Retour aux agents",
@@ -12352,7 +12354,7 @@
     "kind": {
       "approvalRequested": "{agent} attend votre approbation",
       "approvalRequestedInWorkflow": "{agent} attend votre approbation dans {workflow}",
-      "budgetExceeded": "{agent} s’est arrêté : {scope, select, agent {son budget mensuel} group {le budget mensuel d’un département} department {le budget mensuel du département {department}} organization {le budget mensuel de l’organisation} other {une limite de dépense}} est épuisé ({spent} dépensés sur {limit})",
+      "budgetExceeded": "{agent} s’est arrêté : {scope, select, agent {son budget mensuel} hour {son budget horaire} group {le budget mensuel d’un département} department {le budget mensuel du département {department}} organization {le budget mensuel de l’organisation} other {une limite de dépense}} est épuisé ({spent} dépensés sur {limit})",
       "budgetWarning": "{group} a utilisé {share} % de son budget mensuel de {limit}.",
       "workflowApproval": "Approbation requise : {title}",
       "workflowQuestion": "{agent} vous pose une question dans {workflow}",
