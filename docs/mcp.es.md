@@ -1,5 +1,5 @@
 ---
-source_sha: "a3cab9e4f7de"
+source_sha: "6a13e2085fe5"
 ---
 
 # MCP — las herramientas que aquí nadie tiene que escribir { #mcp-the-tools-nobody-here-has-to-write }
@@ -1061,7 +1061,8 @@ puede hacer esa promesa.
 ### El registro está en la misma lista, y en la base de datos { #the-registry-is-in-the-same-list-and-in-the-database }
 
 Así que el espejo también se envía, y **/mcp es una sola lista con todos ellos** —
-el catálogo curado primero, y luego el registro replicado, paginados: más de
+el catálogo curado primero, luego los servidores propios de la organización, y
+luego el registro replicado, paginados: más de
 4.700 servidores, la cifra que muestra la galería. No una
 rejilla curada con una búsqueda que llega más lejos: una lista, un paginador, un
 recuento.

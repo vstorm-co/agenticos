@@ -1,5 +1,5 @@
 ---
-source_sha: "a3cab9e4f7de"
+source_sha: "6a13e2085fe5"
 ---
 
 # MCP — narzędzia, których nikt tutaj nie musi pisać { #mcp-the-tools-nobody-here-has-to-write }
@@ -1023,7 +1023,8 @@ działa, że opis jest uczciwy — a odbity rejestr takiej obietnicy złożyć n
 ### Rejestr jest na tej samej liście i w bazie danych { #the-registry-is-in-the-same-list-and-in-the-database }
 
 Lustro jest więc dostarczane razem z nim, a **/mcp to jedna lista ich
-wszystkich** — najpierw wyselekcjonowany katalog, potem odbity rejestr, stronicowane:
+wszystkich** — najpierw wyselekcjonowany katalog, potem własne serwery organizacji, potem
+odbity rejestr, stronicowane:
 ponad 4700 serwerów, tyle, ile pokazuje galeria. Nie wyselekcjonowana siatka z wyszukiwarką sięgającą dalej: jedna
 lista, jeden pager, jeden licznik.
 

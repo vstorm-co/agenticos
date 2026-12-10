@@ -975,7 +975,8 @@ Each scheduled check takes at most 64 enabled organization servers, oldest check
 ### The registry is in the same list, and in the database
 
 So the mirror is shipped too, and **/mcp is one list of all of them** — the
-curated catalog first, then the mirrored registry, paged: 4,700+ servers, the
+curated catalog first, then the organization's own servers, then the mirrored
+registry, paged: 4,700+ servers, the
 count the gallery shows. Not a curated grid
 with a search that reaches further: one list, one pager, one count.
 

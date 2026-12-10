@@ -1,5 +1,5 @@
 ---
-source_sha: "a3cab9e4f7de"
+source_sha: "6a13e2085fe5"
 ---
 
 # MCP — die Tools, die hier niemand schreiben muss { #mcp-the-tools-nobody-here-has-to-write }
@@ -1077,7 +1077,8 @@ angesehen hat, dass der Auth-Flow funktioniert, dass die Beschreibung ehrlich is
 ### Die Registry steht in derselben Liste, und in der Datenbank { #the-registry-is-in-the-same-list-and-in-the-database }
 
 Der Spiegel wird also mitgeliefert, und **/mcp ist eine Liste über alle** — die
-kuratierte Katalog zuerst, dann das gespiegelte Register, seitenweise: über 4.700
+kuratierte Katalog zuerst, dann die eigenen Server der Organisation, dann das
+gespiegelte Register, seitenweise: über 4.700
 Server, die Zahl, die die Galerie zeigt. Kein
 kuratiertes Raster mit einer Suche, die weiter reicht: eine Liste, ein Pager, eine
 Zählung.
