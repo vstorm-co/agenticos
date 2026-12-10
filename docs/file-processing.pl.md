@@ -1,5 +1,5 @@
 ---
-source_sha: "ba229413e23c"
+source_sha: "110f630ef476"
 ---
 
 # Przetwarzanie plików { #file-processing }
@@ -733,7 +733,9 @@ zgadywaną z wyglądu tekstu:
 - **Znaki niewidoczne**: spacje o zerowej szerokości, łączniki słów, znaczniki
   kolejności bajtów i miękkie dywizy wewnątrz słowa są pomijane, więc słowo
   znajduje się tak, jak się je wpisuje. Łączniki i rozłączniki zerowej szerokości
-  zostają, bo zapisuje się nimi perski i emoji.
+  zostają, bo zapisuje się nimi perski i emoji. Spacja, która nie przesuwa pozycji
+  pisania, tak jak niektóre programy rysują w PDF spację zerowej szerokości,
+  również nie rozdziela słowa.
 - **Przenoszenie wyrazów**: słowo, które skład podzielił na końcu linii dywizem
   (U+2010, jak drukują Chrome i Word) albo miękkim dywizem, znów jest jednym
   słowem, gdy następna linia zaczyna się małą literą. Zwykły `-` w tym miejscu

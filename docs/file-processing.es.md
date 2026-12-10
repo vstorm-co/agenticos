@@ -1,5 +1,5 @@
 ---
-source_sha: "ba229413e23c"
+source_sha: "110f630ef476"
 ---
 
 # Procesamiento de archivos { #file-processing }
@@ -754,7 +754,8 @@ adivinada por el aspecto del texto:
   las marcas de orden de bytes y los guiones suaves dentro de una palabra se
   omiten, así que la palabra se encuentra tal como se escribe. Los unidores y no
   unidores de ancho cero se quedan, porque el persa y los emoji se escriben con
-  ellos.
+  ellos. Un espacio que no avanza la posición de escritura, como algunos
+  generadores de PDF dibujan un espacio de ancho cero, tampoco separa la palabra.
 - **Separación silábica**: una palabra que la composición partió al final de una
   línea con un guion (U+2010, como lo imprimen Chrome y Word) o un guion suave
   vuelve a ser una palabra cuando la línea siguiente empieza en minúscula. Un `-`

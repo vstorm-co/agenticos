@@ -53,6 +53,7 @@ rotation); the caller derotates them.
 import bisect
 import colorsys
 import itertools
+import math
 import re
 import statistics
 from collections.abc import Iterator, Sequence
@@ -239,6 +240,8 @@ An ASCII `-` there is as often a compound's own (`self-` / `service`), so it sta
 """
 _TRACKED = 0.6
 """Ems of space between letters at most, for single letters in a row to be one spaced-out word."""
+_NO_ADVANCE = 0.05
+"""The share of the font's size a space moves the pen at most to be no word break."""
 _TRACKED_RUN = 4
 """Single letters in a row before their spaces are read as letter spacing."""
 _WORD_GAP = 1.5
@@ -326,6 +329,7 @@ def _line(raw: RawLine, highlights: Sequence[Box], web_links: Sequence[WebLink])
     superscripts: list[tuple[int, int, Box]] = []
     edges: list[tuple[float, float, float]] = []
     """Per character, its left and right edge and its font's size."""
+    origins: list[tuple[float, float]] = []
     baseline: float | None = None
     font = ""
     for span in raw["spans"]:
@@ -343,6 +347,7 @@ def _line(raw: RawLine, highlights: Sequence[Box], web_links: Sequence[WebLink])
             box = _box(char["bbox"])
             boxes.append(box)
             edges.append((box[0], box[2], span.get("size", 0.0)))
+            origins.append((char["origin"][0], char["origin"][1]))
             if baseline is None:
                 baseline = char["origin"][1]
                 font = span["font"]
@@ -361,7 +366,25 @@ def _line(raw: RawLine, highlights: Sequence[Box], web_links: Sequence[WebLink])
     if baseline is None:
         return None
     line = _Line(_box(raw["bbox"]), baseline, font, chars, styles, superscripts, links)
-    return _without(line, _soft_hyphens(chars) | _tracking(chars, edges))
+    gone = _soft_hyphens(chars) | _tracking(chars, edges) | _unadvanced(chars, origins, edges)
+    return _without(line, gone)
+
+
+def _unadvanced(
+    chars: list[str], origins: list[tuple[float, float]], edges: list[tuple[float, float, float]]
+) -> set[int]:
+    """The spaces that do not move the pen: a zero-width space a writer drew as a space.
+
+    PyMuPDF's own HTML writer sets U+200B, which its fonts lack, as a space glyph
+    with no advance, so `pass​word` is drawn whole and extracted as `pass word`.
+    """
+    return {
+        i
+        for i in range(len(chars) - 1)
+        if chars[i] == " "
+        and chars[i + 1] != " "
+        and math.dist(origins[i], origins[i + 1]) <= _NO_ADVANCE * edges[i][2]
+    }
 
 
 def _soft_hyphens(chars: list[str]) -> set[int]:

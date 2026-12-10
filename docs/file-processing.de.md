@@ -1,5 +1,5 @@
 ---
-source_sha: "ba229413e23c"
+source_sha: "110f630ef476"
 ---
 
 # Dateiverarbeitung { #file-processing }
@@ -781,7 +781,9 @@ Aussehen des Texts geratene Struktur:
 - **Unsichtbare Zeichen**: Leerzeichen ohne Breite, Wortverbinder,
   Byte-Order-Marks und weiche Trennstriche innerhalb eines Wortes entfallen, sodass
   das Wort so gefunden wird, wie man es tippt. Verbinder und Nichtverbinder ohne
-  Breite bleiben, denn Persisch und Emoji werden mit ihnen geschrieben.
+  Breite bleiben, denn Persisch und Emoji werden mit ihnen geschrieben. Ein
+  Leerzeichen, das die Schreibposition nicht weiterrückt, wie manche PDF-Erzeuger
+  ein Leerzeichen ohne Breite zeichnen, trennt das Wort ebenfalls nicht.
 - **Silbentrennung**: Ein Wort, das der Satz am Zeilenende mit einem Trennstrich
   (U+2010, wie Chrome und Word ihn drucken) oder einem weichen Trennstrich
   geteilt hat, ist wieder ein Wort, wenn die nächste Zeile klein beginnt. Ein

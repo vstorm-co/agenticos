@@ -701,7 +701,8 @@ guessed from how the text looks:
 - **Invisible characters**: zero-width spaces, word joiners, byte order marks and
   soft hyphens inside a word are dropped, so the word is found as it is typed.
   Zero-width joiners and non-joiners stay, because Persian and emoji are spelled
-  with them.
+  with them. A space that does not move the pen, as a PDF writer may draw a
+  zero-width space, joins the word too.
 - **Hyphenation**: a word a typesetter broke at a line's end with a hyphen
   (U+2010, as Chrome and Word print it) or a soft hyphen is one word again when
   the next line starts in lower case. A plain `-` there is often part of the word

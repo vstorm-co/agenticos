@@ -588,6 +588,16 @@ class TestInvisibleCharacters:
             "password number invoice"
         ]
 
+    def test_a_space_that_does_not_move_the_pen_is_no_word_break(self) -> None:
+        # PyMuPDF's HTML writer draws a zero-width space as a space with no advance.
+        raw = line("pass word now")
+        raw["spans"][0]["size"] = SIZE
+        chars = raw["spans"][0]["chars"]
+        for char in chars[5:]:
+            x, y = char["origin"]
+            char["origin"] = (x - WIDTH, y)
+        assert text(block(raw)) == ["password now"]
+
     def test_a_soft_hyphen_inside_a_line_is_dropped(self) -> None:
         assert text(block(line("boat\u00adhouse"))) == ["boathouse"]
 
