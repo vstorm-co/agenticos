@@ -20,7 +20,7 @@ import { useHousekeepingDecisions } from "@/hooks/use-housekeeping-findings";
 import { getErrorMessage } from "@/lib/api-error";
 import type { HousekeepingFinding, PlannedPause, SnoozeDuration } from "@/lib/housekeeping-api";
 import { FindingDetail } from "./finding-badge";
-import { ReviewButton } from "./housekeeping-notice";
+import { ReviewButton, stayInReview } from "./housekeeping-notice";
 import { KeepDialog } from "./keep-dialog";
 import { PlannedActionLabel } from "./planned-pause";
 
@@ -90,7 +90,7 @@ export function FindingActions({ finding, actions, plannedPause }: FindingAction
         <DropdownMenuTrigger asChild>
           <ReviewButton>{t("review")}</ReviewButton>
         </DropdownMenuTrigger>
-        <DropdownMenuContent align="end">
+        <DropdownMenuContent align="start" {...stayInReview}>
           <DropdownMenuLabel>
             <FindingDetail finding={finding} />
           </DropdownMenuLabel>

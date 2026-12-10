@@ -1,6 +1,12 @@
 "use client";
 
-import { forwardRef, type ComponentProps, type HTMLAttributes, type ReactNode } from "react";
+import {
+  forwardRef,
+  type ComponentProps,
+  type HTMLAttributes,
+  type ReactNode,
+  type SyntheticEvent,
+} from "react";
 import { Broom, type LucideIcon } from "lucide-react";
 
 import { Button } from "@/components/ui";
@@ -11,11 +17,35 @@ import { cn } from "@/lib/utils";
  * footer, a notice, the dashboard card. It forwards its ref so a menu can open
  * from it.
  */
+/**
+ * Keeps a click or key press on a review control to that control. A Review menu and
+ * its dialogs render in portals, but React still bubbles their events through the
+ * row that holds them, and a row that opens on click would open as well.
+ */
+export const stayInReview = {
+  onClick: (event: SyntheticEvent) => event.stopPropagation(),
+  onKeyDown: (event: SyntheticEvent) => event.stopPropagation(),
+};
+
 export const ReviewButton = forwardRef<
   HTMLButtonElement,
   Omit<ComponentProps<typeof Button>, "variant" | "size">
->(({ className, children, ...props }, ref) => (
-  <Button ref={ref} variant="outline" size="sm" className={cn("h-8 gap-1.5", className)} {...props}>
+>(({ className, children, onClick, onKeyDown, ...props }, ref) => (
+  <Button
+    ref={ref}
+    variant="outline"
+    size="sm"
+    className={cn("h-8 gap-1.5", className)}
+    onClick={(event) => {
+      stayInReview.onClick(event);
+      onClick?.(event);
+    }}
+    onKeyDown={(event) => {
+      stayInReview.onKeyDown(event);
+      onKeyDown?.(event);
+    }}
+    {...props}
+  >
     <Broom aria-hidden className="h-3.5 w-3.5" />
     {children}
   </Button>

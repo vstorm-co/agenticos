@@ -16,6 +16,7 @@ import {
 } from "@/components/ui";
 import type { HousekeepingPlanned, PlannedPause } from "@/lib/housekeeping-api";
 import { cn } from "@/lib/utils";
+import { stayInReview } from "./housekeeping-notice";
 import { KeepDialog } from "./keep-dialog";
 
 function useDay(options: Intl.DateTimeFormatOptions = { dateStyle: "medium" }) {
@@ -82,12 +83,13 @@ export function PlannedActionMenu({
             type="button"
             className={cn(badgeVariants({ variant: "warning" }), "gap-1")}
             data-testid="planned-pause"
+            {...stayInReview}
           >
             <CalendarClock aria-hidden className="h-3 w-3" />
             {t(COPY[pause.kind ?? "pause"].badge, { date: day(pause.due_at) })}
           </button>
         </DropdownMenuTrigger>
-        <DropdownMenuContent align="end">
+        <DropdownMenuContent align="start" {...stayInReview}>
           <PlannedActionLabel planned={pause} />
           <DropdownMenuSeparator />
           <DropdownMenuItem onSelect={() => setKeeping(true)}>

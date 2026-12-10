@@ -175,6 +175,49 @@ describe("the review menu", () => {
     expect(onSelect).toHaveBeenCalledOnce();
   });
 
+  it("never opens the row it sits on, through its menu or its dialog", async () => {
+    const opened = vi.fn();
+    render(
+      <div role="button" tabIndex={0} onClick={opened} onKeyDown={opened}>
+        <FindingActions
+          finding={finding()}
+          actions={[]}
+          plannedPause={{
+            id: "p1",
+            resource_type: "routine",
+            resource_id: "r1",
+            warned_at: "2026-12-01T00:00:00Z",
+            due_at: "2026-12-08T12:00:00Z",
+            done_at: null,
+            source_ids: [],
+          }}
+        />
+        <PlannedActionMenu
+          planned={{
+            id: "p2",
+            resource_type: "knowledge_base",
+            resource_id: "kb1",
+            warned_at: "2026-12-01T00:00:00Z",
+            due_at: "2026-12-08T12:00:00Z",
+            done_at: null,
+            source_ids: [],
+          }}
+        />
+      </div>,
+      { wrapper },
+    );
+
+    await userEvent.click(screen.getByRole("button", { name: "Review" }));
+    expect(screen.getByRole("menu")).toHaveAttribute("data-align", "start");
+    await userEvent.click(screen.getByRole("menuitem", { name: "Keep it…" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Keep" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    await userEvent.click(screen.getByRole("button", { name: "Pauses Dec 8" }));
+    await userEvent.keyboard("{Escape}");
+
+    expect(opened).not.toHaveBeenCalled();
+  });
+
   it("says when housekeeping revokes a key, from the suggestion itself", async () => {
     await open(
       finding({
