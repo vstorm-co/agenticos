@@ -269,15 +269,16 @@ class TestLearning:
 
     async def test_a_preference_is_remembered_for_the_person_and_agent(self) -> None:
         learned, remember, think = await self._learn(
-            lesson=module._Lesson(preference="  Open emails with 'Hi' and keep them short. ")
+            lesson=module._Lesson(preference="  Open emails with 'Hi'. ", aspect="greeting")
         )
 
         assert learned is True
         kwargs = remember.await_args.kwargs
-        assert kwargs["statement"] == "Open emails with 'Hi' and keep them short."
+        assert kwargs["statement"] == "Open emails with 'Hi'."
+        # One subject per aspect: a greeting learned does not dispute a length.
         assert (kwargs["kind"], kwargs["subject"], kwargs["origin"]) == (
             "preference",
-            "writing style",
+            "writing style: greeting",
             "agent",
         )
         assert '"edited": "Hi Anna, thanks!"' in think.await_args.kwargs["prompt"]

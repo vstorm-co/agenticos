@@ -12999,6 +12999,7 @@
       "morning": "Briefing da manhã: {parts}.",
       "morningFindings": "encontrado pelos monitoramentos: {count}",
       "morningWaiting": "à sua espera: {count}",
+      "morningFinished": "concluído durante a noite: {count}",
       "morningProblems": "falhou ou parou durante a noite: {count}",
       "morningLearned": "novo na sua memória: {count}",
       "ingestionFailed": "Falha ao ingerir “{file}”: {error}",

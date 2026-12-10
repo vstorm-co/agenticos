@@ -13115,6 +13115,7 @@
       "morning": "Morning briefing: {parts}.",
       "morningFindings": "found by watches: {count}",
       "morningWaiting": "waiting for you: {count}",
+      "morningFinished": "finished overnight: {count}",
       "morningProblems": "failed or stopped overnight: {count}",
       "morningLearned": "new in your memory: {count}",
       "ingestionFailed": "“{file}” failed to ingest: {error}",

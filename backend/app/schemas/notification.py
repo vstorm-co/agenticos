@@ -144,6 +144,7 @@ _WORDINGS: dict[str, tuple[tuple[str, ...], tuple[str, ...]]] = {
     ),
     "suggestions_ready": (("count",), ()),
     "briefing": (("count",), ()),
+    "morning": ((), ("findings", "finished", "waiting", "problems", "learned")),
     "ingestion_failed": (("filename", "error_message"), ()),
     "sync_completed": (
         ("collection_name", "ingested", "updated", "skipped", "removed", "failed"),

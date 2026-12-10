@@ -13076,6 +13076,7 @@
       "morning": "Bản tin buổi sáng: {parts}.",
       "morningFindings": "mục theo dõi tìm thấy: {count}",
       "morningWaiting": "đang chờ bạn: {count}",
+      "morningFinished": "hoàn thành qua đêm: {count}",
       "morningProblems": "thất bại hoặc dừng qua đêm: {count}",
       "morningLearned": "mới trong bộ nhớ của bạn: {count}",
       "ingestionFailed": "Không thể nạp “{file}”: {error}",

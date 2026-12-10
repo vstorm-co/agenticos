@@ -555,6 +555,7 @@
       "morning": "Sabah özeti: {parts}.",
       "morningFindings": "watch'ların bulduğu: {count}",
       "morningWaiting": "sizi bekleyen: {count}",
+      "morningFinished": "gece tamamlanan: {count}",
       "morningProblems": "gece başarısız olan veya duran: {count}",
       "morningLearned": "hafızanızda yeni: {count}",
       "ingestionFailed": "“{file}” dizine eklenemedi: {error}",

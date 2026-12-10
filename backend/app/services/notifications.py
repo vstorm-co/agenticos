@@ -1629,6 +1629,7 @@ class NotificationService:
         user_id: UUID,
         count: int,
         now: datetime,
+        finished: int = 0,
         waiting: int = 0,
         problems: int = 0,
         learned: int = 0,
@@ -1636,9 +1637,9 @@ class NotificationService:
         """A person's morning briefing (#2301, #3959).
 
         `count` is what their watches found; the rest is the day's part, when
-        Daily briefing & suggestions is on: what waits for them, how many of
-        their unattended runs failed or hit a budget, and how many things their
-        agents newly remembered. Without the day's part it reads as before.
+        Daily briefing & suggestions is on: how many of their unattended runs
+        finished overnight, what waits for them, how many failed or hit a budget,
+        and how many things their agents newly remembered. Without the day's part it reads as before.
 
         The same event as an urgent finding - one switch for everything watches
         say - and one row a day: the occurrence is the person and the date.
@@ -1648,9 +1649,10 @@ class NotificationService:
         )
         if not recipients:
             return
-        if waiting or problems or learned:
+        if finished or waiting or problems or learned:
             parts = (
                 ("found by watches", count),
+                ("finished overnight", finished),
                 ("waiting for you", waiting),
                 ("failed or stopped overnight", problems),
                 ("new in your memory", learned),
@@ -1661,6 +1663,7 @@ class NotificationService:
             render_context: dict[str, object] = {
                 "wording": "morning",
                 "findings": count,
+                "finished": finished,
                 "waiting": waiting,
                 "problems": problems,
                 "learned": learned,

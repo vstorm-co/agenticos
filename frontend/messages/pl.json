@@ -13900,6 +13900,7 @@
       "morning": "Poranny briefing: {parts}.",
       "morningFindings": "znalezione przez obserwacje: {count}",
       "morningWaiting": "czeka na ciebie: {count}",
+      "morningFinished": "zakończone w nocy: {count}",
       "morningProblems": "nieudane lub zatrzymane w nocy: {count}",
       "morningLearned": "nowe w twojej pamięci: {count}",
       "ingestionFailed": "Nie udało się zaindeksować pliku „{file}”: {error}",

@@ -12857,6 +12857,7 @@
       "morning": "Ранковий брифінг: {parts}.",
       "morningFindings": "знайдено спостереженнями: {count}",
       "morningWaiting": "чекає на вас: {count}",
+      "morningFinished": "завершено за ніч: {count}",
       "morningProblems": "невдало або зупинено за ніч: {count}",
       "morningLearned": "нове у вашій пам'яті: {count}",
       "ingestionFailed": "Не вдалося завантажити й обробити «{file}»: {error}",

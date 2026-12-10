@@ -12999,6 +12999,7 @@
       "morning": "Ochtendbriefing: {parts}.",
       "morningFindings": "gevonden door bewakingen: {count}",
       "morningWaiting": "wacht op jou: {count}",
+      "morningFinished": "vannacht afgerond: {count}",
       "morningProblems": "vannacht mislukt of gestopt: {count}",
       "morningLearned": "nieuw in je geheugen: {count}",
       "ingestionFailed": "“{file}” kon niet worden ingelezen: {error}",

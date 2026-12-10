@@ -12721,6 +12721,7 @@
       "morning": "Morgen-Briefing: {parts}.",
       "morningFindings": "von Beobachtungen gefunden: {count}",
       "morningWaiting": "wartet auf Sie: {count}",
+      "morningFinished": "über Nacht abgeschlossen: {count}",
       "morningProblems": "über Nacht fehlgeschlagen oder gestoppt: {count}",
       "morningLearned": "neu in Ihrem Gedächtnis: {count}",
       "ingestionFailed": "„{file}“ konnte nicht indexiert werden: {error}",

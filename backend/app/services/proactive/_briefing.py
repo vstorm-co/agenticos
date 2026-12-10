@@ -309,6 +309,7 @@ async def brief(db: AsyncSession, organization_id: UUID, user_id: UUID, *, now: 
         user_id=user_id,
         count=len(findings),
         now=now,
+        finished=0 if day is None else day.night.finished,
         waiting=0 if day is None else day.waiting,
         problems=0 if day is None else day.problems,
         learned=0 if day is None else day.learned,

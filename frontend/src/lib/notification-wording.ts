@@ -203,6 +203,7 @@ export function wordedSummary(
       // Only what the briefing holds, as `label: count` pairs the way its chat message reads.
       const parts = [
         [v("findings"), t("kind.morningFindings", { count: Number(v("findings")) })],
+        [v("finished"), t("kind.morningFinished", { count: Number(v("finished")) })],
         [v("waiting"), t("kind.morningWaiting", { count: Number(v("waiting")) })],
         [v("problems"), t("kind.morningProblems", { count: Number(v("problems")) })],
         [v("learned"), t("kind.morningLearned", { count: Number(v("learned")) })],

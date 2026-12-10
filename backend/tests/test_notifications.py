@@ -2866,10 +2866,28 @@ class TestTheMorningBriefing:
         assert call["render_context"] == {
             "wording": "morning",
             "findings": 0,
+            "finished": 0,
             "waiting": 2,
             "problems": 0,
             "learned": 3,
         }
+
+    @pytest.mark.anyio
+    async def test_a_night_of_only_finished_work_says_so(self, written):
+        """Completed overnight runs alone make a briefing, and it names them."""
+        person = uuid.uuid4()
+        with patch(f"{MODULE}.member_repo.list_member_ids_for", new=_members(person)):
+            await NotificationService(MagicMock()).briefing(
+                organization_id=uuid.uuid4(),
+                user_id=person,
+                count=0,
+                now=datetime(2026, 12, 10, 6, tzinfo=UTC),
+                finished=4,
+            )
+
+        (call,) = written.calls
+        assert call["summary"] == "Morning briefing - finished overnight: 4"
+        assert call["render_context"]["finished"] == 4
 
     @pytest.mark.anyio
     async def test_somebody_who_left_hears_nothing(self, written):
