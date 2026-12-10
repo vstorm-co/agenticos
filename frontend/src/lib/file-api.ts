@@ -26,10 +26,9 @@ export interface FileUploadResponse {
 /**
  * Upload a chat attachment.
  *
- * Through `apiClient.upload` rather than a bare `fetch`: not for the
- * organization header - `/files` is scoped to the user, not the tenant - but
- * for the one-shot 401 refresh and a single `ApiError` shape. This had its own
- * copy of the error handling, which is one copy too many.
+ * `apiClient.upload` supplies the active organization, the one-shot 401 refresh
+ * and the shared `ApiError` shape. The file belongs to the caller, but the
+ * backend still resolves the active organization when authorizing the upload.
  */
 export function uploadFile(file: File): Promise<FileUploadResponse> {
   return apiClient.upload<FileUploadResponse>("/files/upload", file);

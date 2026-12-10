@@ -29,6 +29,11 @@ Two things are versioned separately from this file and worth knowing about:
   manual **App release** run with `app_store` submits anyway. The app now declares
   standard encryption only, so no export compliance question blocks a submission.
 
+### Fixed
+
+- Chat attachment uploads use the selected organization when a member belongs to
+  multiple organizations and has no personal or default organization to fall back to.
+
 ## [1.118.1] - 2026-12-09
 
 ### Changed

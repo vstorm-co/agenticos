@@ -12,11 +12,13 @@ export async function POST(request: NextRequest) {
     }
 
     const formData = await request.formData();
+    const organizationId = request.headers.get("x-organization-id");
 
     const response = await fetch(`${BACKEND_URL}/api/v1/files/upload`, {
       method: "POST",
       headers: {
         Authorization: `Bearer ${accessToken}`,
+        ...(organizationId ? { "X-Organization-Id": organizationId } : {}),
       },
       body: formData,
     });

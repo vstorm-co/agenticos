@@ -91,8 +91,21 @@ describe("uploading a file to a conversation", () => {
     expect(response.status).toBe(201);
     const [url, init] = fetchMock.mock.calls[0]!;
     expect(url).toBe("http://localhost:8000/api/v1/files/upload");
-    expect((init.headers as Record<string, string>).Authorization).toBe("Bearer at");
+    const headers = new Headers(init.headers);
+    expect(headers.get("authorization")).toBe("Bearer at");
+    expect(headers.has("x-organization-id")).toBe(false);
     expect(init.body).toBeInstanceOf(FormData);
+  });
+
+  it("forwards the active organization with the multipart upload", async () => {
+    const upload = request("http://localhost:3000/api/files/upload", { form: file() });
+    upload.headers.set("x-organization-id", "org-a");
+
+    const response = await uploadFile(upload);
+
+    expect(response.status).toBe(201);
+    const [, init] = fetchMock.mock.calls[0]!;
+    expect(new Headers(init.headers).get("x-organization-id")).toBe("org-a");
   });
 
   it("refuses an upload from somebody with no session", async () => {
