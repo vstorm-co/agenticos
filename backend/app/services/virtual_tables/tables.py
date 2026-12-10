@@ -939,10 +939,12 @@ class TableOperations(Operations):
 
 
 def _refilled(previous: list[ColumnDef], built: list[ColumnDef]) -> list[UUID]:
-    """Columns that had a fill and now have another, none, or are archived.
+    """Columns that had a fill and now have another, none, a new type, or are archived.
 
     `build_columns` keeps an unchanged fill as it was, stamped, and leaves a changed
-    one unstamped, so an unstamped fill on a column that had one is a changed fill.
+    one unstamped, so an unstamped fill on a column that had one is a changed fill. A
+    new type changes what an answer asked for under the old one is written as - a
+    choice's option id would land as text (Codex on #3959) - with the fill unchanged.
     """
     now = {column.id: column for column in built}
     changed = []
@@ -950,7 +952,13 @@ def _refilled(previous: list[ColumnDef], built: list[ColumnDef]) -> list[UUID]:
         if old.fill is None:
             continue
         new = now.get(old.id)
-        if new is None or new.archived or new.fill is None or new.fill.configured_by is None:
+        if (
+            new is None
+            or new.archived
+            or new.type != old.type
+            or new.fill is None
+            or new.fill.configured_by is None
+        ):
             changed.append(old.id)
     return changed
 

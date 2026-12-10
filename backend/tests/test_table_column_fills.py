@@ -366,6 +366,29 @@ async def test_a_change_to_what_a_column_reads_refills_it_unless_a_person_wrote_
     queued.assert_not_awaited()
 
 
+async def test_a_change_behind_a_formula_the_column_reads_refills_it(queued):
+    """Codex on #3959: an edit changes the formula's inputs, never the formula's cell."""
+    table = SimpleNamespace(id=uuid.uuid4(), organization_id=ORG)
+    price, total = uuid.uuid4(), uuid.uuid4()
+    columns = [
+        ColumnDef(id=price, label="Price", type="number"),
+        ColumnDef(id=total, label="Total", type="formula", formula="{Price} * 2"),
+        ColumnDef(
+            id=SIZE,
+            label="Size",
+            type="integer",
+            fill=_settings(reads=[total], when_inputs_change=True),
+        ),
+    ]
+    key = str(SIZE)
+
+    await module.react_to_write(
+        MagicMock(), _person(), table, columns, _record({key: 3}, {key: {}}), changed={str(price)}
+    )
+
+    assert queued.await_args.kwargs["trigger"] is FillTrigger.CHANGED
+
+
 async def test_a_write_queues_the_cell_as_its_writer_or_not_at_all(queued):
     """Codex Security on #3959: a cell the fill reads cannot steer someone else's agent."""
     table = SimpleNamespace(id=uuid.uuid4(), organization_id=ORG)
@@ -1090,6 +1113,8 @@ class TestAChangedFillStopsTheRunningOne:
         assert tables_module._refilled(previous, [previous[0]]) == [SIZE]
         archived = [previous[0], previous[1].model_copy(update={"archived": True})]
         assert tables_module._refilled(previous, archived) == [SIZE]
+        retyped = [previous[0], previous[1].model_copy(update={"type": "text"})]
+        assert tables_module._refilled(previous, retyped) == [SIZE]
         assert tables_module._refilled(
             previous, [previous[0], previous[1].model_copy(update={"fill": None})]
         ) == [SIZE]

@@ -578,10 +578,28 @@ def _owns(ctx: AuthContext, board: TaskBoard) -> bool:
 
 
 def _fires(trigger: AgentTrigger, window: _Range) -> list[datetime]:
-    """When `trigger` fires inside `window`, from its next fire on, at most `MAX_FIRES_PER_ROUTINE`."""
+    """When `trigger` fires inside `window`, from its next fire on, at most `MAX_FIRES_PER_ROUTINE`.
+
+    A window later than the next fire starts at its own first fire: walking there one
+    occurrence at a time would take an every-minute routine 43,200 steps to reach a
+    month ahead, none of them shown (Codex on #3959).
+    """
     from app.core.cron import schedule_next
 
     fire = trigger.next_fire_at
+    if fire is not None and fire < window.start and not trigger.one_shot:
+        if trigger.schedule_kind == "interval" and trigger.interval_seconds:
+            step = timedelta(seconds=trigger.interval_seconds)
+            fire += -((fire - window.start) // step) * step
+        else:
+            # The first fire strictly after the instant before the window starts.
+            fire = schedule_next(
+                schedule_kind=trigger.schedule_kind,
+                interval_seconds=trigger.interval_seconds,
+                cron_expression=trigger.cron_expression,
+                now=window.start - timedelta(microseconds=1),
+                time_zone=trigger.time_zone,
+            )
     fires: list[datetime] = []
     while fire is not None and fire < window.end and len(fires) < MAX_FIRES_PER_ROUTINE:
         # A routine has ended once `ends_at` has come, so a fire from then on never happens.

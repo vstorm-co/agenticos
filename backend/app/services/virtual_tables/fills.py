@@ -75,6 +75,7 @@ from app.services.access import member_context
 from app.services.background_jobs import enqueue
 from app.services.virtual_tables import quotas
 from app.services.virtual_tables._base import Operations
+from app.services.virtual_tables.computed import reach
 from app.services.virtual_tables.drafts import property_line
 from app.services.virtual_tables.record_sources import filling, filling_now, from_agent
 from app.services.virtual_tables.records import RecordOperations
@@ -365,8 +366,8 @@ async def react_to_write(
 
     `changed` is `None` for a new record, which a column filling new records takes
     when its cell is empty; otherwise the columns the update changed, which a column
-    refilling on change takes when one it reads is among them and its own cell is
-    not. It is asked as the writer, who must be able to run the agent; otherwise the
+    refilling on change takes when one it reads, or one a formula or lookup it reads
+    is worked out from, is among them and its own cell is not (Codex on #3959). It is asked as the writer, who must be able to run the agent; otherwise the
     record waits for a Start. A fill's own write starts nothing (`filling`).
     """
     runner = _runner(ctx)
@@ -384,7 +385,7 @@ async def react_to_write(
             wanted = (
                 settings.when_inputs_change
                 and key not in changed
-                and any(str(read) in changed for read in settings.reads)
+                and any(str(read) in changed for read in reach(columns, settings.reads).columns)
                 and takes(record, key, refill=False)
             )
             trigger = FillTrigger.CHANGED

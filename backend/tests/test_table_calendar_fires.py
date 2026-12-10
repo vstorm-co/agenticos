@@ -50,6 +50,26 @@ def test_a_one_shot_fires_once() -> None:
     assert _fires(_trigger(one_shot=True), WINDOW) == [START]
 
 
+def test_a_window_ahead_starts_at_its_own_first_fire_without_walking_there(monkeypatch) -> None:
+    """Codex on #3959: an every-minute routine walked 43,200 fires to reach a month ahead."""
+    from app.core import cron
+
+    later = _Range(start=START + timedelta(days=30, minutes=30), end=START + timedelta(days=31))
+    walked = MagicMock(wraps=cron.schedule_next)
+    monkeypatch.setattr(cron, "schedule_next", walked)
+
+    every_minute = _fires(
+        _trigger(schedule_kind="cron", cron_expression="* * * * *", interval_seconds=None), later
+    )
+    assert every_minute[0] == later.start
+    assert walked.call_count <= len(every_minute) + 1
+    week_ahead = _Range(start=START + timedelta(days=30, hours=1), end=START + timedelta(days=33))
+    assert _fires(_trigger(), week_ahead) == [START + timedelta(days=day) for day in (31, 32)]
+    assert _fires(_trigger(), _Range(start=START + timedelta(days=3), end=WINDOW.end)) == [
+        START + timedelta(days=day) for day in range(3, 10)
+    ]
+
+
 async def test_a_key_without_agents_view_reads_no_agent_runs_layer() -> None:
     """Codex on #3959: `tables:view` alone must not reveal agents through a calendar."""
     ctx = AuthContext(
