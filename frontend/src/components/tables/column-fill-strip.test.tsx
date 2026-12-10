@@ -108,7 +108,7 @@ describe("ColumnFillStrip", () => {
   it.each([
     ["budget", "the budget ran out"],
     ["limit", "the daily cell limit was reached"],
-    ["access", "the member it runs as lost access"],
+    ["access", "it lost access to the table or the agent"],
     ["changed", "its settings changed"],
   ] as const)("says a fill stopped by itself for %s, for a day", (reason, words) => {
     state.fill = fill({

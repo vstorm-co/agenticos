@@ -844,9 +844,10 @@ export function TableDetail({ id, embedded = false }: { id: string; embedded?: b
           "bg-card border-border flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl border",
         )}
       >
-        <div className="bg-background/40 flex shrink-0 flex-col items-start gap-2 border-b px-3 py-3 sm:gap-3 sm:px-5 sm:py-4">
-          {/* What the records are laid out as, and which saved view of them - one group. */}
-          <div className="flex w-full min-w-0 items-center gap-2 sm:justify-between sm:gap-3">
+        {/* One bar: the format, then search, filter, sort and settings, and the
+            saved view at its end - where three stacked bands used to be. */}
+        <div className="bg-background/40 flex shrink-0 flex-wrap items-center gap-2 border-b px-3 py-2.5 sm:px-4">
+          <div className="contents">
             <div className="flex flex-col gap-1" data-tour="table-view-tabs">
               <span id="table-format-label" className="sr-only">
                 {t("formatLabel")}
@@ -875,80 +876,82 @@ export function TableDetail({ id, embedded = false }: { id: string; embedded?: b
               >
                 <TabsList
                   aria-labelledby="table-format-label"
-                  className="bg-foreground/[0.04] gap-1 rounded-lg p-1 shadow-none"
+                  className="bg-foreground/[0.04] h-9 gap-0.5 rounded-lg p-0.5 shadow-none"
                 >
                   {VIEW_TABS.map(({ kind, icon: Icon }) => (
                     <TabsTrigger
                       key={kind}
                       value={kind}
-                      className="data-[state=active]:bg-card gap-1.5 rounded-md border-0 px-3 py-2 text-xs data-[state=active]:border-transparent data-[state=active]:shadow-sm"
+                      title={t(`tabs.${kind}`)}
+                      className="data-[state=active]:bg-card h-8 gap-1.5 rounded-md border-0 px-2.5 py-0 text-xs data-[state=active]:border-transparent data-[state=active]:shadow-sm"
                     >
                       <Icon aria-hidden="true" className="size-3.5" />
-                      {t(`tabs.${kind}`)}
+                      {/* Only the open format is named; the rest are icons with
+                          their name on hover and for a screen reader. */}
+                      <span className="[[data-state=inactive]_&]:sr-only">{t(`tabs.${kind}`)}</span>
                     </TabsTrigger>
                   ))}
                 </TabsList>
               </Tabs>
             </div>
-            <ViewSelect
-              kind={tab}
-              views={views}
-              activeViewId={activeView?.id ?? null}
-              onSelect={(value) => {
-                const next = views.find((view) => view.id === value)?.kind ?? tab;
-                if (next !== tab) {
-                  setFormatSelection({
-                    tableId: id,
-                    views: { ...formatViews, [tab]: activeView?.id ?? ALL_RECORDS_VIEW_ID },
+            <div className="order-last ml-auto">
+              <ViewSelect
+                kind={tab}
+                views={views}
+                activeViewId={activeView?.id ?? null}
+                onSelect={(value) => {
+                  const next = views.find((view) => view.id === value)?.kind ?? tab;
+                  if (next !== tab) {
+                    setFormatSelection({
+                      tableId: id,
+                      views: { ...formatViews, [tab]: activeView?.id ?? ALL_RECORDS_VIEW_ID },
+                    });
+                  }
+                  setViewIdParam(value ?? ALL_RECORDS_VIEW_ID);
+                  setTab(next);
+                }}
+                canCreate={canEdit}
+                matching={matching}
+                onCreate={async (name, visibility) => {
+                  const created = await createView.mutateAsync({
+                    name,
+                    kind: tab,
+                    visibility,
+                    // A new view keeps what the screen is narrowed by now, and a
+                    // board the column it is grouped by.
+                    config: {
+                      ...emptyViewConfig(),
+                      ...working,
+                      group_by: tab === "kanban" ? groupBy : null,
+                      ...calendarPart,
+                    },
                   });
+                  setViewIdParam(created.id);
+                }}
+                onRename={(viewId, name) => updateView.mutateAsync({ viewId, data: { name } })}
+                meId={meId}
+                onSetVisibility={(viewId, visibility) =>
+                  updateView.mutateAsync({ viewId, data: { visibility } })
                 }
-                setViewIdParam(value ?? ALL_RECORDS_VIEW_ID);
-                setTab(next);
-              }}
-              canCreate={canEdit}
-              matching={matching}
-              onCreate={async (name, visibility) => {
-                const created = await createView.mutateAsync({
-                  name,
-                  kind: tab,
-                  visibility,
-                  // A new view keeps what the screen is narrowed by now, and a
-                  // board the column it is grouped by.
-                  config: {
-                    ...emptyViewConfig(),
-                    ...working,
-                    group_by: tab === "kanban" ? groupBy : null,
-                    ...calendarPart,
-                  },
-                });
-                setViewIdParam(created.id);
-              }}
-              onRename={(viewId, name) => updateView.mutateAsync({ viewId, data: { name } })}
-              meId={meId}
-              onSetVisibility={(viewId, visibility) =>
-                updateView.mutateAsync({ viewId, data: { visibility } })
-              }
-              onDelete={(viewId) =>
-                // Deselected only once it is gone: a refused delete (toasted by the
-                // hook) leaves the view in place and still selected.
-                removeView.mutateAsync(viewId).then(
-                  () => {
-                    if (viewId === viewIdParam) setViewIdParam(null);
-                  },
-                  () => undefined,
-                )
-              }
-            />
+                onDelete={(viewId) =>
+                  // Deselected only once it is gone: a refused delete (toasted by the
+                  // hook) leaves the view in place and still selected.
+                  removeView.mutateAsync(viewId).then(
+                    () => {
+                      if (viewId === viewIdParam) setViewIdParam(null);
+                    },
+                    () => undefined,
+                  )
+                }
+              />
+            </div>
           </div>
-          <div
-            data-table-view-toolbar
-            className="flex w-full flex-wrap items-center gap-2 [&>button]:min-h-9"
-          >
+          <div data-table-view-toolbar className="contents [&>button]:min-h-9">
             <SearchInput
               value={searchDraft}
               onChange={setSearchDraft}
               placeholder={t("search")}
-              className="min-w-0 max-sm:basis-full sm:w-56 sm:flex-none max-sm:[&>input]:h-11"
+              className="min-w-0 max-sm:basis-full sm:w-48 sm:flex-none max-sm:[&>input]:h-11"
             />
             <RecordFiltersPopover
               columns={liveColumns.filter(filterable)}

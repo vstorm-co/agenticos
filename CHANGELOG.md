@@ -71,6 +71,7 @@ Two things are versioned separately from this file and worth knowing about:
 - Kanban cards drop their column of field labels: options show as their coloured chips, a number beside its column's name ("5 Points"), a date behind a calendar and text as a muted line. A board keyed by a generated number leads each card with its first text, under the key in small type.
 - Dragging a kanban card is smooth: the lifted card follows the pointer without re-rendering the board, a card held at the board's edge keeps scrolling it, faster nearer the edge, and in the phone app a tick marks each lane it enters and the drop.
 - **Tables** no longer opens on a row of templates: **New table** asks first whether to start blank, from your task board or from a template. The list of tables uses the console's list table, with each row opening its table.
+- A table's views have one bar: the format, search, filter, sort and view settings, with the saved view at its end. Only the open format is named, the others are icons. A column fill's progress is a quiet line over the records instead of a framed banner.
 
 ### Fixed
 

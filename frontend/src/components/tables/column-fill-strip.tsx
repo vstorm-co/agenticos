@@ -47,9 +47,14 @@ export function ColumnFillStrip({
   return (
     <div
       role="status"
-      className="bg-muted/50 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-md border px-3 py-2 text-sm"
+      // A quiet line over the records, not a banner: what the fill did and
+      // what it cost, with Stop while it runs.
+      className="text-muted-foreground flex flex-wrap items-center gap-x-2 gap-y-1 px-4 pt-2.5 text-xs"
     >
-      <Sparkles className="text-muted-foreground size-4 shrink-0" aria-hidden />
+      <Sparkles
+        className={running ? "size-3.5 shrink-0 animate-pulse" : "size-3.5 shrink-0"}
+        aria-hidden
+      />
       <span className="min-w-0 flex-1">
         {running
           ? t("running", { column: column.label, written, total: fill.total })
@@ -68,7 +73,7 @@ export function ColumnFillStrip({
             {t("failed", { count: fill.failed })}
           </span>
         )}
-        <span className="text-muted-foreground">
+        <span>
           {" · "}
           {money.cost(fill.cost_usd, locale)}
         </span>
@@ -77,7 +82,13 @@ export function ColumnFillStrip({
         <span className="text-destructive text-xs">{getErrorMessage(stop.error, tErrors)}</span>
       )}
       {running && canEdit && (
-        <Button size="sm" variant="outline" disabled={stop.isPending} onClick={() => stop.mutate()}>
+        <Button
+          size="sm"
+          variant="ghost"
+          className="h-6 px-2 text-xs"
+          disabled={stop.isPending}
+          onClick={() => stop.mutate()}
+        >
           {t("stop")}
         </Button>
       )}
