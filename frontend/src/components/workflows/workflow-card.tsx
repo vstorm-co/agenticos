@@ -85,11 +85,7 @@ export function WorkflowCard({
   return (
     <div className="h-full rounded-xl">
       <ResourceCard
-        className={cn(
-          "max-sm:min-h-0 max-sm:p-3.5",
-          archived && "opacity-70",
-          busy && "pointer-events-none opacity-50",
-        )}
+        className={cn("max-sm:min-h-0 max-sm:p-3.5", busy && "pointer-events-none opacity-50")}
       >
         <Link
           href={ROUTES.WORKFLOW_DETAIL(workflow.id)}

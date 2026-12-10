@@ -43,7 +43,7 @@ export function SkillCard({ skill, finding, actions, onOpen }: SkillCardProps) {
           >
             {skill.name}
           </span>
-          {skill.archived_at && <Badge variant="secondary">{t("archivedBadge")}</Badge>}
+          {skill.archived_at && !finding && <Badge variant="secondary">{t("archivedBadge")}</Badge>}
           {skill.built_in && <Badge variant="secondary">built-in</Badge>}
           {skill.architect && (
             <Badge variant="outline" title={t("architectHint")}>

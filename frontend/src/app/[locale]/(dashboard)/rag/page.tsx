@@ -378,7 +378,7 @@ function KBCard({ kb, finding }: { kb: KnowledgeBase; finding?: HousekeepingFind
               {t("default")}
             </Badge>
           )}
-          {archived && (
+          {archived && !finding && (
             <Badge variant="secondary" className="font-normal">
               {t("archivedBadge")}
             </Badge>
@@ -396,7 +396,7 @@ function KBCard({ kb, finding }: { kb: KnowledgeBase; finding?: HousekeepingFind
               <span className="pointer-events-auto relative z-10">
                 <FindingActions
                   finding={finding}
-                  plannedPause={pausing}
+                  plannedPause={pausing ?? null}
                   actions={[
                     {
                       key: "open",
