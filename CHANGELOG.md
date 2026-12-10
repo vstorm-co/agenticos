@@ -19,6 +19,13 @@ Two things are versioned separately from this file and worth knowing about:
 
 ## [Unreleased]
 
+### Fixed
+
+- **The Mac disk images are notarized too.** The app inside was notarized, but the
+  `.dmg` around it was only signed, so Gatekeeper rejected the download itself as
+  "Unnotarized Developer ID". Releases now notarize and staple each disk image before
+  publishing it.
+
 ## [1.119.0] - 2026-12-10
 
 ### Added
@@ -58,13 +65,6 @@ Two things are versioned separately from this file and worth knowing about:
 - Re-ingest a PyMuPDF collection to get headings, emphasis, lists, footnotes, Symbol-font characters and ligatures as letters in its text.
 - Re-ingest PyMuPDF and LiteParse collections to apply the new header and footer rule. A running header or footer now stays on the first page it appears on; switch **Remove headers and footers** off to keep every line.
 - Re-ingest a collection with links in its text to leave link addresses out of its embeddings, and a PyMuPDF or LiteParse collection to get its web links.
-
-### Fixed
-
-- **The Mac disk images are notarized too.** The app inside was notarized, but the
-  `.dmg` around it was only signed, so Gatekeeper rejected the download itself as
-  "Unnotarized Developer ID". Releases now notarize and staple each disk image before
-  publishing it.
 
 ## [1.118.1] - 2026-12-09
 
