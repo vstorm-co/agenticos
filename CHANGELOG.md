@@ -25,14 +25,6 @@ Two things are versioned separately from this file and worth knowing about:
   `.dmg` around it was only signed, so Gatekeeper rejected the download itself as
   "Unnotarized Developer ID". Releases now notarize and staple each disk image before
   publishing it.
-- **SharePoint and OneDrive sources download their files again on tenants that
-  refuse pre-authenticated URLs.** A sync listed the library and then failed every
-  file with *SharePoint answered HTTP 401*: it fetched each file from the
-  `tempauth` address Graph hands out, which a tenant can already refuse and
-  Microsoft retires for every tenant on 1 April 2027. Files now come from Graph's
-  `contentStream`, with the app's token, and the worker no longer connects to the
-  tenant's `*.sharepoint.com` hosts. The OneDrive / SharePoint **Read file** and
-  Word **Read document** tools read the same way.
 
 ## [1.119.0] - 2026-12-10
 
