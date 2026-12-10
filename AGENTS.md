@@ -73,7 +73,8 @@ template-inherited subsystems have different coverage gates, described below.
   `PersonalCodingSessionFactory` commits private workspace ownership and initial source
   before credential-bearing work, and retention or queued teardown in shielded cleanup;
   `ChannelMessageRouter._route_inner` commits admitted channel identity/session/conversation
-  state before prompt resumption or independent platform MCP credential creation;
+  state before prompt resumption or independent platform MCP credential creation, and
+  the stored attachments before the turn reads them in its own sessions;
   `VoiceCallStarter.start` commits a call's row and its run before the call
   connects and `VoiceCallSession` commits again in its teardown (per-turn
   messages, heartbeats and approval writes use their own `get_db_context()`

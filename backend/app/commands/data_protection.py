@@ -412,10 +412,12 @@ async def _collections(db: AsyncSession) -> Section:
         parser = str(config.get("pdf_parser", "pymupdf"))
         # LlamaParse sends the whole document to LlamaCloud, and only a
         # collection naming its own vault key can: there is no deployment key.
-        # Docling sends it to the collection's own connection, which may be
-        # inside the network but is still another service holding the text.
+        # Docling, a vision model and a Markdown server get it from the collection's
+        # own connection, which may be inside the network but is still another
+        # service holding the text.
         off_site = (parser == "llamaparse" and config.get("llamaparse_secret_id") is not None) or (
-            parser == "docling" and config.get("docling_connection_id") is not None
+            parser in ("docling", "openai_vision", "markdown_http")
+            and config.get("parser_connection_id") is not None
         )
         rows.append(
             [

@@ -31,6 +31,7 @@ from pydantic_ai_backends import StateBackend
 from app.core.config import settings
 from app.core.exceptions import BadRequestError, NotFoundError
 from app.db.models.chat_file import ChatFile
+from app.services.attachment_reading import AttachmentReader
 from app.services.channels.attachments import (
     MAX_OUTBOUND_BYTES,
     MAX_OUTBOUND_FILES,
@@ -56,10 +57,17 @@ pytestmark = pytest.mark.anyio
 
 @pytest.fixture(autouse=True)
 def _no_question_waiting() -> Iterator[None]:
-    """No run in these chats is parked on a question, so every message is a turn."""
+    """No run in these chats is parked on a question, so every message is a turn.
+
+    And the organization reads attachments with the built-in reader.
+    """
     with (
         patch("app.services.channels.router.ChannelPrompts.reply", AsyncMock(return_value=False)),
         patch("app.services.channels.observation.observe", AsyncMock()),
+        patch(
+            "app.services.attachment_reading.AttachmentReadingService.organization_reader",
+            AsyncMock(return_value=AttachmentReader.builtin()),
+        ),
     ):
         yield
 
@@ -174,6 +182,7 @@ def _channel(agent_router: Any, rows: list[Any]) -> Iterator[None]:
             attachments: list[Any],
             *,
             user_id: uuid.UUID,
+            organization_id: uuid.UUID | None = None,
             max_bytes: int | None = None,
         ) -> tuple[list[Any], list[str]]:
             stored = [
@@ -259,6 +268,37 @@ class TestReceivingWhatSomebodySent:
         assert len(stored) == 1
         assert refused == []
         assert service.uploads.upload.await_args.kwargs["filename"] == "report.csv"
+
+    @pytest.mark.parametrize(
+        ("organization", "stored_as"),
+        [
+            (AttachmentReader.builtin(), AttachmentReader.builtin()),
+            (
+                AttachmentReader(kind="connection", connection_id=uuid.uuid4()),
+                AttachmentReader(kind="none"),
+            ),
+        ],
+        ids=["built-in-now", "connection-at-the-turn"],
+    )
+    async def test_a_parser_connection_waits_for_the_agent_the_turn_resolves(
+        self, organization: AttachmentReader, stored_as: AttachmentReader
+    ):
+        """The agent is named after the files are stored, and may not read with the
+        organization's outside parser (Codex on #3991)."""
+        service = _service()
+        with patch(
+            "app.services.attachment_reading.AttachmentReadingService.organization_reader",
+            AsyncMock(return_value=organization),
+        ):
+            await service.receive(
+                _adapter(),
+                "t",
+                [_attachment()],
+                user_id=uuid.uuid4(),
+                organization_id=uuid.uuid4(),
+            )
+
+        assert service.uploads.upload.await_args.kwargs["reader"] == stored_as
 
     async def test_the_bot_token_is_what_fetches_it(self):
         """Slack's file URLs are private; an unauthenticated GET answers with a
@@ -1191,6 +1231,48 @@ class TestADeactivatedLinkedSenderIsRefusedEarly:
 
         router._transcribe.assert_awaited_once()
         assert router._transcribe.await_args.kwargs["requested_by"] is None
+
+
+class TestStoredFilesAreCommittedBeforeTheTurn:
+    """A turn reads its attachments in sessions of its own, while a document parser
+    reads them in the background (#3986): those see only committed rows."""
+
+    async def _route(self, files: list[Any]) -> AsyncMock:
+        router, _replies, _rows = _router()
+        router._receive_files = AsyncMock(return_value=(files, []))  # type: ignore[method-assign]
+        router._transcribe = AsyncMock(return_value=([], []))  # type: ignore[method-assign]
+        router._answer_mention = AsyncMock(return_value=False)  # type: ignore[method-assign]
+        router._load_history = AsyncMock(return_value=ModelHistory([], revision=None))  # type: ignore[method-assign]
+        router._deliver = AsyncMock()  # type: ignore[method-assign]
+        commit = AsyncMock()
+        incoming = IncomingMessage(
+            platform="slack",
+            bot_id=str(uuid.uuid4()),
+            platform_user_id="U1",
+            platform_chat_id="C1",
+            chat_type="private",
+            text="read this",
+            attachments=[_attachment()],
+        )
+        with (
+            _channel(_agent_router(answer_default=None), []),
+            patch(
+                "app.services.channels.router.member_repo.get_active",
+                AsyncMock(return_value=MagicMock()),
+            ),
+        ):
+            await router._route_inner(incoming, MagicMock(commit=commit))
+        return commit
+
+    async def test_a_message_with_stored_files_commits_them_before_the_run(self):
+        commit = await self._route([MagicMock(id=uuid.uuid4())])
+
+        assert commit.await_count == 2
+
+    async def test_a_message_with_no_stored_file_commits_only_its_admission(self):
+        commit = await self._route([])
+
+        assert commit.await_count == 1
 
 
 class TestATypedAnswerIsNotATurn:

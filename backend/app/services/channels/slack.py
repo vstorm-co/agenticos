@@ -56,6 +56,7 @@ from app.services.channels.base import (
     thread_key,
 )
 from app.services.channels.exceptions import ChannelNotConfigured
+from app.services.channels.i18n import phrase
 from app.services.channels.notification_send import NotificationRateLimited, retry_after_seconds
 from app.services.channels.slack_answer import SlackNativeAnswer, feedback_block
 
@@ -181,7 +182,7 @@ class SlackAdapter(ChannelAdapter):
         kwargs: dict[str, Any] = {"channel": channel, "text": msg.text}
         if thread_ts:
             kwargs["thread_ts"] = thread_ts
-            await self._working(bot_token, channel, thread_ts)
+            await self._working(bot_token, channel, thread_ts, msg.locale)
         response = await self._web(bot_token).chat_postMessage(**kwargs)
         posted = response.get("ts")
         return str(posted) if posted else None
@@ -199,7 +200,7 @@ class SlackAdapter(ChannelAdapter):
         if not thread_ts:
             return None
         client = self._web(bot_token)
-        await self._working(bot_token, channel, thread_ts)
+        await self._working(bot_token, channel, thread_ts, incoming.locale)
         try:
             response = await client.chat_startStream(
                 channel=channel,
@@ -285,16 +286,17 @@ class SlackAdapter(ChannelAdapter):
             channel=channel, timestamp=incoming.message_id, name=reaction
         )
 
-    async def _working(self, bot_token: str, channel: str, thread_ts: str) -> None:
+    async def _working(self, bot_token: str, channel: str, thread_ts: str, locale: str) -> None:
         """Say "is thinking…" in Slack's assistant pane while the agent works (#2067).
 
         Only an assistant thread has that status, and Slack clears it when the
         answer is posted; anywhere else the call is refused, which is the
-        ordinary case and not worth a log line beyond debug.
+        ordinary case and not worth a log line beyond debug. Slack puts the bot's
+        name before it, so the phrase is a predicate in the sender's language.
         """
         try:
             await self._web(bot_token).assistant_threads_setStatus(
-                channel_id=channel, thread_ts=thread_ts, status="is thinking…"
+                channel_id=channel, thread_ts=thread_ts, status=phrase("status.thinking", locale)
             )
         except Exception:
             logger.debug("No assistant status for %s:%s", channel, thread_ts, exc_info=True)

@@ -45,6 +45,10 @@ Two things are versioned separately from this file and worth knowing about:
 - LiteParse no longer writes `<u>` around text over a table cell's border or a ruling under a line.
 - LiteParse's OCR reads the Tesseract language packs the image installs. It used to ignore them and download `tessdata_best` from GitHub on first use, so a deployment without internet access failed to OCR every scan, and one with access fetched a model other than the one installed.
 - A code chip or a highlight drawn behind words of running text, as a web page's PDF has many, is no longer described as a picture. LiteParse sent each one to the image model and PyMuPDF dropped their words; a 112-page export of our capability reference went from 163 (LiteParse) and 231 (PyMuPDF) pictures to 11 and 7.
+- **The Mac disk images are notarized too.** The app inside was notarized, but the
+  `.dmg` around it was only signed, so Gatekeeper rejected the download itself as
+  "Unnotarized Developer ID". Releases now notarize and staple each disk image before
+  publishing it.
 
 ## [1.119.0] - 2026-12-10
 

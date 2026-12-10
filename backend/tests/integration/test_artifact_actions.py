@@ -402,6 +402,87 @@ class TestDeclaring:
         assert "Pay it back" not in json.dumps(details)
 
 
+class TestAnAgentAction:
+    """A subagent of the publishing agent as an action (#3898)."""
+
+    async def _subagent(self, world: _World, name: str = "Reviewer") -> Agent:
+        sub = Agent(
+            organization_id=world.org.id,
+            name=name,
+            created_by_user_id=world.olga.user_id,
+            slug=f"s-{uuid.uuid4().hex[:8]}",
+            status=AgentStatus.PUBLISHED.value,
+            visibility=Visibility.ORG.value,
+            draft_spec={"name": name},
+        )
+        world.db.add(sub)
+        await world.db.flush()
+        version = AgentVersion(
+            id=uuid.uuid4(),
+            agent_id=sub.id,
+            organization_id=world.org.id,
+            version=1,
+            spec=AgentSpec(name=name).model_dump(mode="json"),
+        )
+        world.db.add(version)
+        await world.db.flush()
+        sub.current_version_id = version.id
+        await world.db.flush()
+        return sub
+
+    async def _publish(
+        self, world: _World, *agents: Agent, ask: str
+    ) -> artifacts.PublishedArtifact:
+        published = await artifacts.publish_with(
+            world.db,
+            organization_id=world.org.id,
+            agent_id=world.agent.id,
+            owner_user_id=world.olga.user_id,
+            run_id=None,
+            name="tool",
+            title="Tool",
+            media_type=ArtifactMediaType.HTML,
+            data=b"<p>v1</p>",
+            run_person=world.olga.user_id,
+            actions=[ActionRequest(agent=ask, label="Review it")],
+            agent_ids=frozenset(agent.id for agent in agents),
+        )
+        world.page_id = published.artifact_id
+        return published
+
+    async def test_a_subagent_is_stored_by_id_and_audited_apart_from_workflows(
+        self, db: AsyncSession, storage: LocalFileStorage
+    ) -> None:
+        world = await _world(db)
+        reviewer = await self._subagent(world)
+
+        published = await self._publish(world, reviewer, ask="Reviewer")
+
+        assert published.actions[0].model_dump() == {"agent": "Reviewer", "label": "Review it"}
+        assert await world.stored(1) == [{"agent_id": str(reviewer.id), "label": "Review it"}]
+        rows = await db.execute(
+            select(AppAdminAuditLog.details).where(
+                AppAdminAuditLog.target_id == str(published.artifact_id),
+                AppAdminAuditLog.action == "artifact.published",
+            )
+        )
+        details = rows.scalar_one()
+        assert details["actions"] == []
+        assert details["agent_actions"] == [str(reviewer.id)]
+        assert "Review it" not in json.dumps(details)
+
+    async def test_an_agent_that_is_not_a_subagent_is_refused(
+        self, db: AsyncSession, storage: LocalFileStorage
+    ) -> None:
+        world = await _world(db)
+        await self._subagent(world)
+
+        with pytest.raises(BadRequestError) as refused:
+            await self._publish(world, ask="Reviewer")
+
+        assert "is not one of this agent's subagents" in refused.value.message
+
+
 class TestACarriedDeclaration:
     async def test_omitted_actions_are_kept_and_the_result_says_so(
         self, db: AsyncSession, storage: LocalFileStorage
@@ -587,7 +668,8 @@ class TestRestoring:
                 world.olga, first.artifact_id, first.version_id
             )
         assert refused.value.message == (
-            "This version runs workflows, but the page's agent is gone, so it can't be restored."
+            "This version runs workflows or agents, but the page's agent is gone, so it can't be "
+            "restored."
         )
 
     async def test_a_restore_with_an_agent_that_has_no_published_spec_is_refused(

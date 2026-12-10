@@ -738,6 +738,16 @@ async def set_currency(
     return org
 
 
+async def set_attachment_reader(
+    db: AsyncSession, org: Organization, *, reader: str, connection_id: UUID | None
+) -> Organization:
+    org.attachment_reader = reader
+    org.attachment_reader_connection_id = connection_id
+    await db.flush()
+    await db.refresh(org)
+    return org
+
+
 async def set_chat_cost_visibility(
     db: AsyncSession, org: Organization, *, policy: ChatCostVisibility | None
 ) -> Organization:

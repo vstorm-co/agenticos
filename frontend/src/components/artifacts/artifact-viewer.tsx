@@ -12,6 +12,7 @@ import {
 } from "@/components/artifacts/artifact-archive";
 import { AppTaskBar } from "@/components/app-tasks/app-task-bar";
 import { ArtifactFrame, type DataBridge } from "@/components/artifacts/artifact-frame";
+import { AgentRunCards } from "@/components/artifacts/agent-run-cards";
 import { PausedRuns } from "@/components/artifacts/artifact-run-dialog";
 import { ChangeOwnerDialog } from "@/components/artifacts/change-owner-dialog";
 import { DataChangeReview } from "@/components/artifacts/data-change-review";
@@ -392,6 +393,13 @@ export function ArtifactViewer({
       )}
       {live && bridge !== null && <LiveDataNotice artifact={artifact} status={bridge.status} />}
       {bridge !== null && <PausedRuns runs={bridge.paused} />}
+      {bridge !== null && (
+        <AgentRunCards
+          runs={bridge.agentRuns}
+          onAnswered={bridge.answered}
+          onDismiss={bridge.dismiss}
+        />
+      )}
       {showTaskBar && (
         <AppTaskBar
           artifactId={artifact.id}

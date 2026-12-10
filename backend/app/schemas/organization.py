@@ -3,7 +3,7 @@
 import re
 from datetime import datetime
 from decimal import Decimal
-from typing import Annotated
+from typing import Annotated, Literal
 from uuid import UUID
 
 from pydantic import AfterValidator, EmailStr, Field, JsonValue, field_validator
@@ -72,6 +72,18 @@ class OrganizationUpdate(MonetaryInputSchema):
     console_role_defaults: RoleConsoleChanges | None = None
     console_notices: ConsoleNotices | None = None
     chat_cost_visibility: ChatCostVisibility | None = None
+    attachment_reader: Literal["builtin", "connection", "none"] | None = Field(
+        default=None,
+        description=(
+            "What reads the text of PDFs, office documents and emails attached to chats: "
+            "`builtin`, the document parser connection `attachment_reader_connection_id` "
+            "names, or `none` (agents get the file only). An agent may choose its own."
+        ),
+    )
+    attachment_reader_connection_id: UUID | None = Field(
+        default=None,
+        description="The document parser connection, when `attachment_reader` is `connection`",
+    )
     currency: CurrencyCode | None = Field(
         default=None,
         description="Preferred reporting currency; null inherits the deployment default. Existing prices and limits keep their original units.",
@@ -253,6 +265,8 @@ class OrganizationRead(BaseSchema, TimestampSchema):
     console_role_defaults: dict[str, StoredRoleConsole] = Field(default_factory=dict)
     console_notices: ConsoleNotices = Field(default_factory=ConsoleNotices)
     chat_cost_visibility: ChatCostVisibility = ChatCostVisibility.EVERYONE
+    attachment_reader: Literal["builtin", "connection", "none"] = "builtin"
+    attachment_reader_connection_id: UUID | None = None
     currency: CurrencyCode | None = None
     chat_home_defaults: ChatHomeOverrides | None = None
     onboarding_reminders: OnboardingReminderOverrides | None = None

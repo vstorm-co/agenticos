@@ -177,6 +177,14 @@ export interface Organization {
    * and those brought in with `@`. Absent on older servers, which allow one.
    */
   max_agents_per_chat?: number;
+  /**
+   * What reads the documents attached to the organization's chats: the built-in
+   * reader, a document parser connection, or nothing (an agent gets the file
+   * alone). An agent's spec may choose otherwise. Absent on older servers: built-in.
+   */
+  attachment_reader?: AttachmentReaderKind;
+  /** The document parser connection, while `attachment_reader` is `connection`. */
+  attachment_reader_connection_id?: string | null;
   created_at: string;
   updated_at: string | null;
 }
@@ -315,3 +323,6 @@ export interface InviteMemberInput {
   email: string;
   role: OrgRole;
 }
+
+/** What reads a chat attachment's text: the built-in reader, a parser connection, or nothing. */
+export type AttachmentReaderKind = "builtin" | "connection" | "none";
