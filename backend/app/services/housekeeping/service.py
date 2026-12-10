@@ -228,7 +228,7 @@ class HousekeepingService:
         return resolved
 
     async def _judge_again(self, organization_id: UUID) -> None:
-        """Queue a pass at once, so suggestions frozen while housekeeping was off come back current."""
+        """Queue a pass at once, so suggestions frozen while housekeeping was off are current."""
         payload = ComputeHousekeeping(
             organization_id=organization_id,
             as_of=await UsageService(self.db).as_of() or datetime.now(UTC),
