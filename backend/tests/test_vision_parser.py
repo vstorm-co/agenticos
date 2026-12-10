@@ -8,10 +8,11 @@ the server's body, its address or the key.
 import base64
 import io
 import json
-from collections.abc import Iterator
+from collections.abc import AsyncIterator, Iterator
 from pathlib import Path
 from typing import Any
 
+import anyio
 import httpx
 import pymupdf
 import pytest
@@ -308,6 +309,26 @@ class TestWhenTheModelWillNotRead:
     )
     def test_only_a_length_finish_is_cut_short(self, body: object, cut: bool) -> None:
         assert vision._cut_short(body) is cut
+
+    async def test_a_page_answer_is_bounded_in_size_and_time(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """Codex on #3991: httpx times each wait, and a body is held whole otherwise."""
+        monkeypatch.setattr(vision, "ANSWER_MAX_BYTES", 8)
+        async with _client(lambda request: httpx.Response(200, json=_answer("long"))) as client:
+            with pytest.raises(ParserRefused, match="page 1 was too large"):
+                await _parser(client).parse(_pdf(tmp_path / "doc.pdf", 1))
+
+        class Trickle(httpx.AsyncByteStream):
+            async def __aiter__(self) -> AsyncIterator[bytes]:
+                while True:
+                    await anyio.sleep(0.01)
+                    yield b" "
+
+        monkeypatch.setattr(vision, "PAGE_TIMEOUT_SECONDS", 0.1)
+        async with _client(lambda request: httpx.Response(200, stream=Trickle())) as client:
+            with pytest.raises(ParserUnavailable, match="did not answer page 1 in time"):
+                await _parser(client).parse(_pdf(tmp_path / "doc.pdf", 1))
 
     async def test_a_server_that_cannot_be_reached_is_an_outage(self, tmp_path: Path) -> None:
         def handle(request: httpx.Request) -> httpx.Response:

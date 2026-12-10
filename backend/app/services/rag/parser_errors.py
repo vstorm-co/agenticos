@@ -11,7 +11,9 @@ response body, its address or its key - goes into one, because what a document
 parser says may quote the document.
 """
 
+import asyncio
 import json
+from collections.abc import Mapping
 from dataclasses import dataclass, field
 from uuid import UUID
 
@@ -23,6 +25,10 @@ PROBE_MAX_BYTES = 8 * 1024 * 1024
 """The most a connection's Test reads of the server's answer. It runs in the API
 process, at an address the tester chose; an OpenAI-compatible `/models` list is the
 largest honest answer, well under this."""
+ANSWER_MAX_BYTES = 8 * 1024 * 1024
+"""The most read of a parser server's answer to one page or one control request: a
+page's text is capped at a fraction of this, and a task id or a state is a few bytes.
+A server that keeps sending must not fill an ingest worker's memory (Codex on #3991)."""
 
 
 class ParserRefused(ExternalServiceError):
@@ -55,9 +61,9 @@ class ParserEndpoint:
 
 
 @dataclass(frozen=True)
-class ProbeAnswer:
-    """A server's answer to one Test request: its status, and its body unless that ran
-    past `PROBE_MAX_BYTES`."""
+class BoundedAnswer:
+    """A server's answer read up to a byte limit: its status, and its body unless that
+    ran past the limit."""
 
     status: int
     body: bytes | None
@@ -72,18 +78,50 @@ class ProbeAnswer:
             return None
 
 
+async def bounded_request(
+    client: httpx.AsyncClient,
+    method: str,
+    url: str,
+    *,
+    headers: dict[str, str],
+    max_bytes: int,
+    timeout: float,
+    json_body: object | None = None,
+    files: Mapping[str, tuple[str, bytes, str]] | None = None,
+    data: Mapping[str, str | list[str]] | None = None,
+) -> BoundedAnswer:
+    """One request, its answer read at most `max_bytes` and within `timeout` seconds in all.
+
+    httpx applies its timeout to each wait, so a server that keeps sending could run
+    past it; the whole exchange is bounded here.
+
+    Raises:
+        httpx.HTTPError: The server could not be reached or stopped answering.
+        TimeoutError: The whole answer took longer than `timeout`.
+    """
+    async with (
+        asyncio.timeout(timeout),
+        client.stream(
+            method, url, headers=headers, timeout=timeout, json=json_body, files=files, data=data
+        ) as response,
+    ):
+        body = bytearray()
+        async for chunk in response.aiter_bytes():
+            body.extend(chunk)
+            if len(body) > max_bytes:
+                return BoundedAnswer(response.status_code, None)
+        return BoundedAnswer(response.status_code, bytes(body))
+
+
 async def probe_get(
     client: httpx.AsyncClient, url: str, *, headers: dict[str, str], timeout: float
-) -> ProbeAnswer:
+) -> BoundedAnswer:
     """GET `url` for a connection's Test, reading at most `PROBE_MAX_BYTES` of it.
 
     Raises:
         httpx.HTTPError: The server could not be reached or stopped answering.
+        TimeoutError: The whole answer took longer than `timeout`.
     """
-    async with client.stream("GET", url, headers=headers, timeout=timeout) as response:
-        body = bytearray()
-        async for chunk in response.aiter_bytes():
-            body.extend(chunk)
-            if len(body) > PROBE_MAX_BYTES:
-                return ProbeAnswer(response.status_code, None)
-        return ProbeAnswer(response.status_code, bytes(body))
+    return await bounded_request(
+        client, "GET", url, headers=headers, max_bytes=PROBE_MAX_BYTES, timeout=timeout
+    )

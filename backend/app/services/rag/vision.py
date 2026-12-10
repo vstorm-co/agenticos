@@ -38,9 +38,11 @@ from app.services.rag.config import VISION_IMAGE_FORMATS, VISION_PDF_FORMATS
 from app.services.rag.documents import BaseDocumentParser
 from app.services.rag.models import Document, DocumentPage
 from app.services.rag.parser_errors import (
+    ANSWER_MAX_BYTES,
     ParserEndpoint,
     ParserRefused,
     ParserUnavailable,
+    bounded_request,
     probe_get,
 )
 
@@ -360,17 +362,24 @@ class VisionParser(BaseDocumentParser):
             ],
         }
         try:
-            response = await client.post(
+            answer = await bounded_request(
+                client,
+                "POST",
                 f"{self.endpoint.base_url}/chat/completions",
-                json=body,
                 headers=_headers(self.endpoint),
+                json_body=body,
+                max_bytes=ANSWER_MAX_BYTES,
                 timeout=min(remaining, PAGE_TIMEOUT_SECONDS),
             )
+        except TimeoutError:
+            raise _unavailable(
+                "timeout", f"The vision model did not answer page {number} in time."
+            ) from None
         except httpx.HTTPError as exc:
             raise _unavailable(
                 type(exc).__name__.lower(), "The vision model could not be reached."
             ) from None
-        status = response.status_code
+        status = answer.status
         if status in (401, 403):
             message = (
                 "The vision model refused the connection's key. Check it, or replace it on the connection."
@@ -392,10 +401,11 @@ class VisionParser(BaseDocumentParser):
             raise _refused(
                 "page_refused", f"The vision model refused page {number} (HTTP {status}).", status
             )
-        try:
-            body = response.json()
-        except ValueError:
-            body = None
+        if answer.body is None:
+            raise _refused(
+                "too_large", f"The vision model's answer for page {number} was too large to read."
+            )
+        body = answer.json()
         if _cut_short(body):
             # A page longer than the server's output limit is the same length on a
             # retry: refused rather than stored with its end missing (Codex on #3991).
@@ -434,7 +444,7 @@ async def _probe(endpoint: ParserEndpoint, client: httpx.AsyncClient) -> VisionP
             headers=_headers(endpoint),
             timeout=PROBE_TIMEOUT_SECONDS,
         )
-    except httpx.HTTPError:
+    except httpx.HTTPError, TimeoutError:
         return VisionProbe(outcome="unreachable")
     if answer.status in (401, 403):
         return VisionProbe(outcome="key_refused" if endpoint.api_key else "key_required")

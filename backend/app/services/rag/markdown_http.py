@@ -217,7 +217,7 @@ async def _probe(endpoint: ParserEndpoint, client: httpx.AsyncClient) -> Markdow
             headers=_headers(endpoint),
             timeout=PROBE_TIMEOUT_SECONDS,
         )
-    except httpx.HTTPError:
+    except httpx.HTTPError, TimeoutError:
         return MarkdownProbe(outcome="unreachable")
     if answer.status in (401, 403):
         return MarkdownProbe(outcome="key_refused" if endpoint.api_key else "key_required")
