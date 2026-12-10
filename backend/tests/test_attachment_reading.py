@@ -179,6 +179,41 @@ class TestChoosingAReader:
         assert drafted.await_args.args == (ctx, agent_id)
         runnable.assert_not_awaited()
 
+    async def test_a_draft_newly_naming_a_keyed_parser_is_refused_without_the_right(
+        self,
+    ) -> None:
+        """A draft is not checked as it is saved; testing it must not use a key its
+        editor may not name (Codex on #3991)."""
+        ctx = AuthContext(user_id=uuid.uuid4(), organization_id=ORG, role="member")
+        spec = AgentSpec(
+            name="Clerk",
+            attachment_reader=AttachmentReaderSpec(kind="connection", connection_id=CONNECTION),
+        )
+        org = SimpleNamespace(attachment_reader="builtin")
+        refusal = AsyncMock(return_value="Naming a keyed document parser connection requires x")
+        with (
+            patch.object(reading.organization_repo, "get_by_id", new=AsyncMock(return_value=org)),
+            patch(
+                "app.services.agent_registry.AgentRegistryService.get_draft_spec",
+                new=AsyncMock(return_value=(MagicMock(), spec)),
+            ),
+            patch.object(
+                reading.service_connection_repo,
+                "get_visible",
+                new=AsyncMock(side_effect=[None, _connection()]),
+            ),
+            patch(
+                "app.services.agent_registry.AgentRegistryService.keyed_reader_refusal",
+                new=refusal,
+            ),
+        ):
+            service = AttachmentReadingService(MagicMock())
+            # A connection gone from view is left for the read to fail by name.
+            assert (await service.reader_for(ctx, uuid.uuid4(), draft=True)).kind == "connection"
+            with pytest.raises(BadRequestError, match="requires x"):
+                await service.reader_for(ctx, uuid.uuid4(), draft=True)
+        refusal.assert_awaited_once()
+
 
 class TestWhatReadsAFile:
     async def _for(self, chat_file: ChatFile, reader: AttachmentReader, row: Any) -> Any:

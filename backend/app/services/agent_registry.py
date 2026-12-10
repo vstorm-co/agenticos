@@ -100,6 +100,7 @@ from app.db.models.authoring import BatchStatus
 from app.db.models.credential import ModelProfile
 from app.db.models.resource_grant import GrantLevel, Visibility
 from app.db.models.sandbox_connection import SandboxConnection
+from app.db.models.service_connection import ServiceConnection
 from app.db.models.skill import Skill
 from app.repositories import (
     agent_environment_repo,
@@ -2612,7 +2613,7 @@ class AgentRegistryService:
         )
 
     async def _attachment_reader_problems(
-        self, ctx: AuthContext, connection_id: UUID
+        self, ctx: AuthContext, connection_id: UUID, *, agent_id: UUID | None
     ) -> _SpecProblems:
         """The document parser an agent reads its attachments with, refused while publishing.
 
@@ -2620,12 +2621,45 @@ class AgentRegistryService:
         person's file with a reason only the agent's author can fix.
         """
         try:
-            await IngestionConfigService(self.db).document_parser_service(
+            connection = await IngestionConfigService(self.db).document_parser_service(
                 ctx.organization_id, connection_id, name_field=False
             )
         except BadRequestError as refused:
             return _SpecProblems.at("attachment_reader.connection_id", refused.message)
+        refusal = await self.keyed_reader_refusal(ctx, agent_id, connection)
+        if refusal is not None:
+            return _SpecProblems.at("attachment_reader.connection_id", refusal)
         return _SpecProblems()
+
+    async def keyed_reader_refusal(
+        self, ctx: AuthContext, agent_id: UUID | None, connection: ServiceConnection
+    ) -> str | None:
+        """Why `ctx` may not name this parser connection as the agent's reader, if not.
+
+        A connection that carries a key is named only with `connections:view`, as a
+        collection names one (Codex on #3991): the reads use its key. One the agent's
+        published version already reads with stays usable by whoever edits it.
+        """
+        if ctx.has(Perm.CONNECTIONS_VIEW) or connection.secret_id is None:
+            return None
+        if connection.id == await self._published_reader(ctx, agent_id):
+            return None
+        return "Naming a keyed document parser connection requires connections:view"
+
+    async def _published_reader(self, ctx: AuthContext, agent_id: UUID | None) -> UUID | None:
+        """The parser connection the agent's published version reads attachments with."""
+        if agent_id is None:
+            return None
+        agent = await agent_repo.get(self.db, agent_id, organization_id=ctx.organization_id)
+        if agent is None or agent.current_version_id is None:
+            return None
+        version = await agent_repo.get_version(
+            self.db, agent.current_version_id, organization_id=ctx.organization_id
+        )
+        if version is None:
+            return None
+        reader = AgentSpec.model_validate(version.spec).attachment_reader
+        return None if reader is None else reader.connection_id
 
     async def validate_spec(
         self,
@@ -2707,7 +2741,9 @@ class AgentRegistryService:
 
         if spec.attachment_reader is not None and spec.attachment_reader.connection_id is not None:
             problems.merge(
-                await self._attachment_reader_problems(ctx, spec.attachment_reader.connection_id)
+                await self._attachment_reader_problems(
+                    ctx, spec.attachment_reader.connection_id, agent_id=agent_id
+                )
             )
 
         for binding in spec.capabilities:

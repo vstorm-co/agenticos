@@ -42,7 +42,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.agents.spec import AgentSpec
 from app.core.config import settings
-from app.core.exceptions import AppException
+from app.core.exceptions import AppException, BadRequestError
 from app.core.permissions import AuthContext
 from app.db.models.chat_file import ChatFile
 from app.db.models.organization import Organization
@@ -193,11 +193,28 @@ class AttachmentReadingService:
         from app.services.agent_registry import AgentRegistryService
 
         registry = AgentRegistryService(self.db)
-        if draft:
-            _, spec = await registry.get_draft_spec(ctx, agent_id)
-        else:
+        if not draft:
             _, spec, _ = await registry.get_runnable_spec(ctx, agent_id)
-        return spec_reader(organization, spec)
+            return spec_reader(organization, spec)
+        # A draft is not checked as it is saved, so a connection it newly names is
+        # checked here, as publishing it would be (Codex on #3991).
+        _, spec = await registry.get_draft_spec(ctx, agent_id)
+        reader = spec_reader(organization, spec)
+        named = spec.attachment_reader
+        if named is not None and named.connection_id is not None:
+            connection = await service_connection_repo.get_visible(
+                self.db, named.connection_id, organization_id=ctx.organization_id
+            )
+            refusal = (
+                None
+                if connection is None
+                else await registry.keyed_reader_refusal(ctx, agent_id, connection)
+            )
+            if refusal is not None:
+                raise BadRequestError(
+                    message=refusal, details={"connection_id": str(named.connection_id)}
+                )
+        return reader
 
     async def for_file(
         self, chat_file: ChatFile, reader: AttachmentReader, organization_id: UUID | None
