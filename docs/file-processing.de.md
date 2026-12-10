@@ -1,5 +1,5 @@
 ---
-source_sha: "069e4d307532"
+source_sha: "430f2a69c6e6"
 ---
 
 # Dateiverarbeitung { #file-processing }
@@ -2833,6 +2833,13 @@ und `total`. Ein erneuter Versuch setzt das zurück. Ein Bild, das ein Parser ne
 aber nicht extrahieren konnte, zählt als nicht beschrieben.
 
 #### Minimale und maximale Bildgröße { #minimum-and-maximum-picture-size }
+
+`image_description.prompt` ist die Frage, die das Modell zu jedem Bild bekommt. Der
+eingebaute Prompt verlangt alles, was das Bild zeigt, auch kleine Details: seine
+Art, seinen ganzen Text Wort für Wort, jeden Wert eines Diagramms oder einer Tabelle
+mit Beschriftung und Einheit, wie die Teile eines Schaubilds verbunden sind, und was
+ein Foto zeigt. Er verlangt das Wichtigste zuerst, in einfachen Sätzen, weil die
+Beschreibung als eine Zeile indexiert wird, die nach 1.500 Zeichen endet.
 
 `image_description.min_image_area_percent` (Vorgabe `0.5`, von `0` bis `100`)
 überspringt Bilder, die kleiner als dieser Anteil ihrer Seite gezeichnet sind, bevor

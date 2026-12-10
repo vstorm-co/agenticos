@@ -1,5 +1,5 @@
 ---
-source_sha: "069e4d307532"
+source_sha: "430f2a69c6e6"
 ---
 
 # Przetwarzanie plików { #file-processing }
@@ -2655,6 +2655,13 @@ to czyści. Obraz, który parser wskazuje, ale nie zdołał go wyciągnąć, lic
 nieopisany.
 
 #### Minimalny i maksymalny rozmiar obrazu { #minimum-and-maximum-picture-size }
+
+`image_description.prompt` to pytanie, które model dostaje przy każdym obrazie.
+Wbudowany prompt prosi o wszystko, co obraz pokazuje, łącznie z drobnymi
+szczegółami: jego rodzaj, cały tekst słowo w słowo, każdą wartość wykresu lub
+tabeli z etykietą i jednostką, połączenia części diagramu i to, co pokazuje
+zdjęcie. Prosi o najważniejsze na początku, zwykłymi zdaniami, bo opis trafia do
+indeksu jako jeden wiersz ucięty po 1500 znakach.
 
 `image_description.min_image_area_percent` (domyślnie `0.5`, od `0` do `100`) pomija
 obrazy narysowane mniejsze niż ten ułamek strony, zanim zostaną opisane: punktory,

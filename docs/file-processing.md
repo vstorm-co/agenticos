@@ -2508,6 +2508,13 @@ described.
 
 #### Minimum and maximum picture size
 
+`image_description.prompt` is what the model is asked about each picture. The
+built-in prompt asks for everything the picture shows, small details included: its
+kind, all its text word for word, every value of a chart or table with its label
+and unit, how a diagram's parts connect, and what a photo shows. It asks for the
+most important first, in plain sentences, because the description is indexed as one
+line cut at 1,500 characters.
+
 `image_description.min_image_area_percent` (default `0.5`, from `0` to `100`) skips
 pictures drawn smaller than that share of their page before they are described:
 bullets, icons and rules. `0` describes everything.

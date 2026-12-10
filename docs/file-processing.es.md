@@ -1,5 +1,5 @@
 ---
-source_sha: "069e4d307532"
+source_sha: "430f2a69c6e6"
 ---
 
 # Procesamiento de archivos { #file-processing }
@@ -2727,6 +2727,13 @@ y `total`. Un reintento lo borra. Una imagen que un parser nombra pero no pudo
 extraer cuenta como no descrita.
 
 #### Tamaño mínimo y máximo de imagen { #minimum-and-maximum-picture-size }
+
+`image_description.prompt` es lo que se pregunta al modelo sobre cada imagen. El
+prompt integrado pide todo lo que muestra la imagen, incluidos los detalles
+pequeños: su tipo, todo su texto palabra por palabra, cada valor de un gráfico o
+una tabla con su etiqueta y unidad, cómo se conectan las partes de un diagrama y lo
+que muestra una foto. Pide lo más importante primero, en frases simples, porque la
+descripción se indexa como una sola línea cortada a los 1.500 caracteres.
 
 `image_description.min_image_area_percent` (por defecto `0.5`, de `0` a `100`)
 omite, antes de describirlas, las imágenes dibujadas más pequeñas que esa proporción

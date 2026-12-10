@@ -31,10 +31,35 @@ from app.core.exceptions import ExternalServiceError
 logger = logging.getLogger(__name__)
 
 IMAGE_DESCRIPTION_PROMPT = (
-    "Describe this image in detail. Focus on any text, data, charts, diagrams, "
-    "or visual information that would be useful for document search and retrieval. "
-    "Be concise but comprehensive."
+    "Describe this image for a search index, so that someone who cannot see it learns"
+    " everything it shows. Describe every detail you can see, and leave nothing out "
+    "because it looks minor.\n"
+    "1. Say what kind of image it is (photo, chart, table, diagram, schematic, "
+    "screenshot, map, drawing, logo) and what it shows as a whole.\n"
+    "2. Transcribe all visible text exactly as written, in its original language: "
+    "titles, labels, legends, axis names and ticks, units, numbers, footnotes, codes,"
+    " part numbers and the text of screenshots.\n"
+    "3. For a chart or table, give every value you can read with its label and unit, "
+    "then the trends, highest and lowest values it shows. Write a table row by row as"
+    " column: value pairs separated by semicolons.\n"
+    "4. For a diagram, schematic or flow, name every element and say how the elements"
+    " connect: what leads to what, in which direction, and with which label or value.\n"
+    "5. For a photo or drawing, describe the objects, people, setting, positions, "
+    "colours, quantities and any visible condition or defect.\n"
+    "Write only what is visible. Where something cannot be read, say so instead of "
+    "guessing. Put the most important information first and keep the rest dense, "
+    "because a long description is cut at its end. Start directly with the "
+    "description, without a preamble or a comment on image quality unless it hides "
+    "content. Write plain sentences without Markdown, headings or lists: the "
+    "description is stored as one line of text. Write in the language of the text in "
+    "the image, or in English when it has none."
 )
+"""What the model is asked about each picture unless a collection says otherwise.
+
+Exhaustive rather than brief, as a detail left out cannot be searched for; most
+important first, without Markdown, because `_pictures.description_tag` flattens a
+description to one line and cuts it at `DESCRIPTION_LIMIT` in the indexed text.
+"""
 
 ALT_TEXT_LIMIT = 500
 """The most characters of a picture's alternative text that reach the describer."""
