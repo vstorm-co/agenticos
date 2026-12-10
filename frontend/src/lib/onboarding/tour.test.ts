@@ -586,6 +586,7 @@ describe("stepsForPage", () => {
       "org-governance",
       "org-proactivity",
       "org-proactivity-model",
+      "models-review-banner",
       "org-system-agents",
       "org-members",
       "org-roles",
