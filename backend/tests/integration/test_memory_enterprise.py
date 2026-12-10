@@ -1137,6 +1137,45 @@ async def test_crm_fixture_through_shared_memory_contract(db: AsyncSession) -> N
     assert {row.value for row in detail.conflicts} == {"2026-12-01", "2026-12-03"}
 
 
+async def test_a_late_delivery_from_before_a_repeat_cannot_replace_the_repeated_value(
+    db: AsyncSession,
+) -> None:
+    """Codex on #3959: A on the 1st, A again on the 10th, then B dated the 5th arrives."""
+    org, _, _ = await _org(db)
+    start = datetime(2026, 1, 1, tzinfo=UTC)
+
+    async def observe(value: str, day: int):
+        return await apply_observation(
+            db,
+            organization_id=org.id,
+            observation=SourceObservation(
+                source_key="crm:acme/renewal",
+                delivery_id=f"crm:acme/renewal/{day}",
+                quote=f"stage={value}",
+                object=MemoryObjectRef(
+                    kind="commitment", name="Acme renewal", external_key="acme-renewal"
+                ),
+                subject="stage",
+                statement=f"Acme renewal stage: {value}",
+                value=value,
+                effective_at=start + timedelta(days=day - 1),
+            ),
+        )
+
+    first = await observe("A", 1)
+    repeat = await observe("A", 10)
+    claim = first.memory.claim
+    assert repeat.memory.claim.id == claim.id and not repeat.memory.created
+    assert claim.confirmed_at == start + timedelta(days=9)
+    assert (await observe("A", 3)).memory.claim.confirmed_at == start + timedelta(days=9)
+
+    late = await observe("B", 5)
+
+    assert late.late and late.previous is None and late.memory.disputed
+    await db.refresh(claim)
+    assert (claim.status, claim.effective_to) == ("current", None)
+
+
 async def test_source_contract_refuses_a_mismatched_admitted_proof(db: AsyncSession) -> None:
     org, _, _, ctx, grant = await _mail(db)
     await _admit(db, grant, _delivery("original", "Deadline: 2026-12-01"))

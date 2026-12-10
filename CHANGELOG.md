@@ -75,6 +75,7 @@ Two things are versioned separately from this file and worth knowing about:
 
 - Migration `backend/alembic/versions/0446_run_outcome_reports.py` adds `run_outcome_reports`, the outcomes reported for runs. Downgrading it drops the reports.
 - Migration `backend/alembic/versions/0447_morning_briefing.py` adds `organization_members.briefed_at` (nullable) and `agent_runs.held_back_calls` (default 0). Existing members read as never briefed, so the first morning after the upgrade covers the last 20 hours. Downgrading drops both columns.
+- Migration `backend/alembic/versions/0448_memory_claim_confirmed_at.py` adds `memory_claims.confirmed_at` (nullable): the latest time a source repeated a claim's value, so a delivery dated before it that arrives late becomes a dispute instead of replacing the value. Existing claims read as never repeated. Downgrading drops the column.
 
 ## [1.118.1] - 2026-12-09
 

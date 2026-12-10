@@ -98,16 +98,30 @@ async def apply_observation(
             and claim.episode is None
             and _claims.same_observation(claim, observation.value, observation.statement)
         ):
+            if (
+                claim.effective_from is not None
+                and claim.effective_from < effective
+                and (claim.confirmed_at is None or claim.confirmed_at < effective)
+            ):
+                claim.confirmed_at = effective
             _attach(mail_event, claim, observation)
             return AppliedObservation(
                 _claims.Remembered(claim, created=False, disputed=claim.status == "disputed")
             )
 
     late = any(
-        claim.effective_from is not None and claim.effective_from > effective for claim in previous
+        (claim.effective_from is not None and claim.effective_from > effective)
+        or (claim.confirmed_at is not None and claim.confirmed_at > effective)
+        for claim in previous
     )
     live = [claim for claim in candidates if claim.status in ("current", "disputed")]
     active = live[0] if len(live) == 1 and live[0].status == "current" else None
+    # A claim covering this time was repeated after it: what this says may have held
+    # in between, but it cannot replace or cut short the value known since, so it
+    # goes through the dispute rules rather than revising the stream (Codex on #3959).
+    confirmed_after = any(
+        claim.confirmed_at is not None and claim.confirmed_at > effective for claim in candidates
+    )
     authority = (
         await memory_claim.authoritative_workflow(
             db, organization_id=organization_id, object_kind=ref.kind, subject=topic
@@ -131,7 +145,7 @@ async def apply_observation(
             )
         )
 
-    preserve = (
+    preserve = confirmed_after or (
         authority is not None
         and not trusted
         and active is not None
@@ -157,7 +171,7 @@ async def apply_observation(
     )
     # A source allowed to revise its stream can split an existing historical interval.
     # Independent and tied observations must go through the normal dispute rules.
-    if late:
+    if late and not confirmed_after:
         for claim in candidates:
             if (
                 can_revise_stream(claim)

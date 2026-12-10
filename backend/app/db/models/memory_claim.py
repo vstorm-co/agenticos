@@ -183,6 +183,9 @@ class MemoryClaim(Base, TimestampMixin):
     )
     effective_from: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     effective_to: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    # The latest effective time a source repeated this value: a late delivery from
+    # before it cannot replace what is known to hold after it.
+    confirmed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
     supersedes_id: Mapped[uuid.UUID | None] = mapped_column(
         PG_UUID(as_uuid=True), ForeignKey("memory_claims.id", ondelete="SET NULL"), nullable=True
