@@ -16,7 +16,7 @@ import { SkillDetailDialog } from "@/components/skills/skill-detail-dialog";
 import { ArrangeMenu, parseArrangement } from "@/components/skills/arrange-menu";
 import { SkillGrid } from "@/components/skills/skill-grid";
 import { SkillSections } from "@/components/skills/skill-sections";
-import { SkillsReview } from "@/components/skills/skills-review";
+import { SkillsReview, useSkillsReview } from "@/components/skills/skills-review";
 import { HousekeepingBanner } from "@/components/housekeeping";
 import { categoryLabel } from "@/components/skills/category-input";
 import { CatalogLoading } from "@/components/states/catalog-loading";
@@ -111,6 +111,7 @@ export default function SkillsPage() {
   const viewParam = showParam ?? legacyView;
   const showArchived = viewParam === "archived";
   const reviewing = viewParam === "review";
+  const review = useSkillsReview(search, reviewing);
   const arrange = parseArrangement(arrangeParam);
   const arranged = arrange !== "none" && !showArchived && !reviewing;
   // Suggestions carry no group or category, so the review takes neither filter.
@@ -388,12 +389,20 @@ export default function SkillsPage() {
         title={t("skills")}
         // The count is a claim about the organization, and a failed request has
         // made none - so an error draws the skeleton, not "0 skills".
-        counted={isBusy || error || reviewing ? null : t("skillCount", { count: total })}
+        counted={
+          reviewing
+            ? review.reading || review.error
+              ? null
+              : t("skillCount", { count: review.cards.length })
+            : isBusy || error
+              ? null
+              : t("skillCount", { count: total })
+        }
         controls={controls}
       >
         <div className="space-y-4">
           {reviewing ? (
-            <SkillsReview search={search} onOpen={skillView.open} />
+            <SkillsReview review={review} search={search} onOpen={skillView.open} />
           ) : isBusy ? (
             <CatalogLoading kind="document" />
           ) : error ? (

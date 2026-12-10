@@ -7,7 +7,11 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { apiClient } from "@/lib/api-client";
 import type { HousekeepingFinding } from "@/lib/housekeeping-api";
 import type { SkillSummary } from "@/types/providers";
-import { SkillsReview, skillOf } from "./skills-review";
+import { SkillsReview, useSkillsReview, skillOf } from "./skills-review";
+
+function Review({ search, onOpen }: { search: string; onOpen: (id: string) => void }) {
+  return <SkillsReview review={useSkillsReview(search, true)} search={search} onOpen={onOpen} />;
+}
 
 /**
  * The skills To review view: the catalog's own cards, asked for by the ids the
@@ -143,7 +147,7 @@ describe("the skills to review", () => {
     );
     catalog = many.map((id) => summary(id, id));
     suggestions = many.map((id) => finding({ resource_id: id, resource_name: id }));
-    render(<SkillsReview search="" onOpen={vi.fn()} />, { wrapper });
+    render(<Review search="" onOpen={vi.fn()} />, { wrapper });
 
     expect(await screen.findByText("skill-149")).toBeVisible();
     expect(screen.getByText("skill-000")).toBeVisible();
@@ -152,7 +156,7 @@ describe("the skills to review", () => {
 
   it("shows each skill's own card with why, a fork's on its skill, and opens one", async () => {
     const onOpen = vi.fn();
-    render(<SkillsReview search="" onOpen={onOpen} />, { wrapper });
+    render(<Review search="" onOpen={onOpen} />, { wrapper });
 
     expect(within(await row("refunds")).getByText("Not loaded in 61 days")).toBeVisible();
     expect(within(await row("tone")).getByText("Fork unused for 30 days")).toBeVisible();
@@ -165,19 +169,19 @@ describe("the skills to review", () => {
   });
 
   it("asks the catalog for the skills the suggestions name, narrowed by the search", async () => {
-    const { rerender } = render(<SkillsReview search="ton" onOpen={vi.fn()} />, { wrapper });
+    const { rerender } = render(<Review search="ton" onOpen={vi.fn()} />, { wrapper });
 
     expect(await row("tone")).toBeVisible();
     expect(screen.queryByText("refunds")).toBeNull();
     expect(apiClient.get).toHaveBeenCalledWith(expect.stringMatching(/id=s1&id=s2/));
 
-    rerender(<SkillsReview search="nothing like it" onOpen={vi.fn()} />);
+    rerender(<Review search="nothing like it" onOpen={vi.fn()} />);
     expect(await screen.findByText("No skill matches")).toBeVisible();
   });
 
   it("says when the cards could not be read", async () => {
     listFails = new Error("Skills unavailable");
-    render(<SkillsReview search="" onOpen={vi.fn()} />, { wrapper });
+    render(<Review search="" onOpen={vi.fn()} />, { wrapper });
 
     expect(await screen.findByText("Skills unavailable")).toBeVisible();
     listFails = null;
@@ -187,14 +191,14 @@ describe("the skills to review", () => {
 
   it("says when nothing waits", async () => {
     suggestions = [];
-    render(<SkillsReview search="" onOpen={vi.fn()} />, { wrapper });
+    render(<Review search="" onOpen={vi.fn()} />, { wrapper });
 
     expect(await screen.findByText("Nothing to review")).toBeVisible();
   });
 
   it("says when the suggestions could not be read, and reads them again", async () => {
     suggestions = new Error("Suggestions unavailable");
-    render(<SkillsReview search="" onOpen={vi.fn()} />, { wrapper });
+    render(<Review search="" onOpen={vi.fn()} />, { wrapper });
 
     expect(await screen.findByText("Suggestions unavailable")).toBeVisible();
     suggestions = [UNUSED];
@@ -203,7 +207,7 @@ describe("the skills to review", () => {
   });
 
   it("archives an unused skill through what archiving reaches", async () => {
-    render(<SkillsReview search="" onOpen={vi.fn()} />, { wrapper });
+    render(<Review search="" onOpen={vi.fn()} />, { wrapper });
     await review("refunds", "Archive");
 
     const dialog = await screen.findByRole("dialog", { name: "Archive refunds?" });
@@ -214,7 +218,7 @@ describe("the skills to review", () => {
   });
 
   it("archives a fork nobody reads", async () => {
-    render(<SkillsReview search="" onOpen={vi.fn()} />, { wrapper });
+    render(<Review search="" onOpen={vi.fn()} />, { wrapper });
     await review("tone", "Archive fork");
 
     expect(apiClient.post).toHaveBeenCalledWith("/skills/s2/forks/k1/archive");
@@ -222,7 +226,7 @@ describe("the skills to review", () => {
   });
 
   it("deletes a skill archived long only once its name is typed", async () => {
-    render(<SkillsReview search="" onOpen={vi.fn()} />, { wrapper });
+    render(<Review search="" onOpen={vi.fn()} />, { wrapper });
     await review("legacy", "Delete…");
 
     const dialog = await screen.findByRole("dialog", { name: "Delete legacy?" });
@@ -238,7 +242,7 @@ describe("the skills to review", () => {
 
   it("keeps the delete open and says why when it is refused", async () => {
     vi.mocked(apiClient.delete).mockRejectedValueOnce(new Error("Agents use this skill"));
-    render(<SkillsReview search="" onOpen={vi.fn()} />, { wrapper });
+    render(<Review search="" onOpen={vi.fn()} />, { wrapper });
     await review("legacy", "Delete…");
 
     const dialog = await screen.findByRole("dialog", { name: "Delete legacy?" });

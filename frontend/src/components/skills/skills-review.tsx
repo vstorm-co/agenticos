@@ -13,11 +13,12 @@ import { useHousekeepingFindings } from "@/hooks/use-housekeeping-findings";
 import { useSkillForkArchive } from "@/hooks/use-skill-archive";
 import { useSkill, useSkillsByIds } from "@/hooks/use-skills";
 import { getErrorMessage } from "@/lib/api-error";
-import type { HousekeepingFinding } from "@/lib/housekeeping-api";
+import type { HousekeepingFinding, HousekeepingResourceType } from "@/lib/housekeeping-api";
 import { ArchiveSkillDialog } from "./archive-skill-dialog";
 import { SkillCard } from "./skill-card";
 
 const SKILL_TYPES = ["skill", "skill_fork"] as const;
+const NO_TYPES: readonly HousekeepingResourceType[] = [];
 
 /** The skill a suggestion is about: the skill itself, or the one a fork belongs to. */
 export function skillOf(finding: HousekeepingFinding): string {
@@ -112,13 +113,10 @@ export function useSkillFindingActions(): {
  * The skills and forks housekeeping suggests reviewing, as the catalog's own cards.
  * The skill list is paged by the server, so the cards are asked for by the ids the
  * suggestions name; a fork's suggestion sits on the card of the skill it belongs to.
+ * Read once by the page, which counts the cards, and handed to `SkillsReview`.
  */
-export function SkillsReview({ search, onOpen }: { search: string; onOpen: (id: string) => void }) {
-  const tPage = useTranslations("pages.skills");
-  const tc = useTranslations("common");
-  const tErrors = useTranslations("errors");
-  const suggestions = useHousekeepingFindings(SKILL_TYPES);
-  const { actionsFor, dialogs } = useSkillFindingActions();
+export function useSkillsReview(search: string, enabled: boolean) {
+  const suggestions = useHousekeepingFindings(enabled ? SKILL_TYPES : NO_TYPES);
   const bySkill = new Map<string, HousekeepingFinding>();
   for (const finding of suggestions.findings) {
     const skillId = skillOf(finding);
@@ -133,25 +131,41 @@ export function SkillsReview({ search, onOpen }: { search: string; onOpen: (id: 
   const liveCards = useSkillsByIds({ search, ids: live });
   const archivedCards = useSkillsByIds({ search, ids: archived, archived: true });
 
-  const reading = suggestions.isLoading || liveCards.isLoading || archivedCards.isLoading;
+  return {
+    bySkill,
+    cards: [...liveCards.skills, ...archivedCards.skills],
+    reading: suggestions.isLoading || liveCards.isLoading || archivedCards.isLoading,
+    error: suggestions.error ?? liveCards.error ?? archivedCards.error,
+    refetch: () => {
+      suggestions.refetch();
+      liveCards.refetch();
+      archivedCards.refetch();
+    },
+  };
+}
+
+export function SkillsReview({
+  review: { bySkill, cards, reading, error, refetch },
+  search,
+  onOpen,
+}: {
+  review: ReturnType<typeof useSkillsReview>;
+  search: string;
+  onOpen: (id: string) => void;
+}) {
+  const tPage = useTranslations("pages.skills");
+  const tc = useTranslations("common");
+  const tErrors = useTranslations("errors");
+  const { actionsFor, dialogs } = useSkillFindingActions();
   if (reading) return <CatalogLoading kind="document" />;
-  const error = suggestions.error ?? liveCards.error ?? archivedCards.error;
   if (error) {
     return (
       <ErrorState
         description={getErrorMessage(error, tErrors)}
-        cta={{
-          label: tc("retry"),
-          onClick: () => {
-            suggestions.refetch();
-            liveCards.refetch();
-            archivedCards.refetch();
-          },
-        }}
+        cta={{ label: tc("retry"), onClick: refetch }}
       />
     );
   }
-  const cards = [...liveCards.skills, ...archivedCards.skills];
   if (cards.length === 0) {
     const searching = search.trim() !== "";
     return (
