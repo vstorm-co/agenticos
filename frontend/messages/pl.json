@@ -30792,6 +30792,11 @@
     "filter": {
       "toReview": "Do przejrzenia",
       "toReviewCount": "Do przejrzenia ({count})"
+    },
+    "kept": {
+      "label": "{until, select, never {Zachowane} other {Zachowane do {until}}}{who, select, you { przez ciebie} nobody {} other { przez {name}}}",
+      "stop": "Przestań zachowywać",
+      "stopped": "Już nie jest zachowane"
     }
   },
   "accountActivity": {

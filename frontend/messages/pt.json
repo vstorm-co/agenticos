@@ -30909,6 +30909,11 @@
     "filter": {
       "toReview": "Para revisar",
       "toReviewCount": "Para revisar ({count})"
+    },
+    "kept": {
+      "label": "{until, select, never {Mantido} other {Mantido até {until}}}{who, select, you { por você} nobody {} other { por {name}}}",
+      "stop": "Parar de manter",
+      "stopped": "Não é mais mantido"
     }
   },
   "accountActivity": {

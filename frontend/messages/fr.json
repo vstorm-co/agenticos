@@ -29132,6 +29132,11 @@
     "filter": {
       "toReview": "À examiner",
       "toReviewCount": "À examiner ({count})"
+    },
+    "kept": {
+      "label": "{until, select, never {Conservé} other {Conservé jusqu’au {until}}}{who, select, you { par vous} nobody {} other { par {name}}}",
+      "stop": "Ne plus conserver",
+      "stopped": "N’est plus conservé"
     }
   },
   "accountActivity": {

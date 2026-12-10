@@ -187,8 +187,18 @@ export interface HousekeepingKeep {
   expires_at: string | null;
   created_at: string;
   decided_by_user_id: string | null;
-  /** Set on a resource's usage; null when its author was erased or elsewhere. */
+  /** Set where a keep is read back; null when its author was erased or elsewhere. */
   decided_by_name: string | null;
+}
+
+/** The keeps in effect on one type's resources that the caller may act on. */
+export async function listKeeps(
+  resourceType: HousekeepingResourceType,
+): Promise<HousekeepingKeep[]> {
+  const page = await apiClient.get<{ items: HousekeepingKeep[] }>("/housekeeping/keeps", {
+    params: { resource_type: resourceType },
+  });
+  return page.items;
 }
 
 export interface HousekeepingKeepCreate {

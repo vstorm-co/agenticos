@@ -27864,6 +27864,11 @@
     "filter": {
       "toReview": "İncelenecek",
       "toReviewCount": "İncelenecek ({count})"
+    },
+    "kept": {
+      "label": "{until, select, never {Saklanıyor} other {{until} tarihine kadar saklanıyor}}{who, select, you { (siz)} nobody {} other { ({name})}}",
+      "stop": "Saklamayı bırak",
+      "stopped": "Artık saklanmıyor"
     }
   },
   "accountActivity": {

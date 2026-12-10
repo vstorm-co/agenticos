@@ -30794,6 +30794,11 @@
     "filter": {
       "toReview": "На перегляд",
       "toReviewCount": "На перегляд ({count})"
+    },
+    "kept": {
+      "label": "{until, select, never {Залишено} other {Залишено до {until}}}{who, select, you { вами} nobody {} other { ({name})}}",
+      "stop": "Скасувати",
+      "stopped": "Більше не залишено"
     }
   },
   "accountActivity": {

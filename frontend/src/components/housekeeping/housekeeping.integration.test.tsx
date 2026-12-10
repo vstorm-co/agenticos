@@ -17,6 +17,7 @@ import {
   useHousekeepingFindings,
   useHousekeepingWeekly,
   useRowFindings,
+  useRowKeeps,
 } from "@/hooks/use-housekeeping-findings";
 import { apiClient } from "@/lib/api-client";
 import type { HousekeepingFinding, PlannedPause, ResourceUsage } from "@/lib/housekeeping-api";
@@ -1093,6 +1094,28 @@ describe("reading suggestions for a list", () => {
     const { result } = renderHook(() => useHousekeepingWeekly(), { wrapper });
 
     await waitFor(() => expect(result.current.data).toEqual({ weeks: [], money_visible: false }));
+  });
+
+  it("finds the keep on each row of a type", async () => {
+    routes["/housekeeping/keeps?agent"] = {
+      items: [
+        {
+          id: "k1",
+          resource_type: "agent",
+          resource_id: "a1",
+          reason: "seasonal",
+          note: null,
+          expires_at: null,
+          created_at: "2026-12-01T00:00:00Z",
+          decided_by_user_id: null,
+          decided_by_name: null,
+        },
+      ],
+    };
+    const { result } = renderHook(() => useRowKeeps("agent"), { wrapper });
+
+    await waitFor(() => expect(result.current("a1")?.id).toBe("k1"));
+    expect(result.current("a2")).toBeUndefined();
   });
 
   it("reads nothing without an active organization", () => {

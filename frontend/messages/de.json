@@ -30411,6 +30411,11 @@
     "filter": {
       "toReview": "Zu prüfen",
       "toReviewCount": "Zu prüfen ({count})"
+    },
+    "kept": {
+      "label": "{until, select, never {Behalten} other {Behalten bis {until}}}{who, select, you { von dir} nobody {} other { von {name}}}",
+      "stop": "Nicht mehr behalten",
+      "stopped": "Wird nicht mehr behalten"
     }
   },
   "accountActivity": {

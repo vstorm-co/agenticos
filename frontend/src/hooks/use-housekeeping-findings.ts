@@ -9,6 +9,7 @@ import {
   getResourceUsage,
   keepResource,
   listHousekeepingFindings,
+  listKeeps,
   listPlannedPauses,
   muteResource,
   revokeKeep,
@@ -104,6 +105,17 @@ export function usePlannedPauses(resourceType: PlannedPause["resource_type"]) {
     enabled: orgId !== null,
   });
   return (resourceId: string) => data?.find((pause) => pause.resource_id === resourceId);
+}
+
+/** The keep in effect on each resource of a type, for the row that shows it. */
+export function useRowKeeps(resourceType: HousekeepingResourceType) {
+  const orgId = useTenantId();
+  const { data } = useQuery({
+    queryKey: qk.housekeeping.keeps(orgId, resourceType),
+    queryFn: () => listKeeps(resourceType),
+    enabled: orgId !== null,
+  });
+  return (resourceId: string) => data?.find((keep) => keep.resource_id === resourceId);
 }
 
 export function useHousekeepingSummary() {

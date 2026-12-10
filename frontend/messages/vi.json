@@ -31025,6 +31025,11 @@
     "filter": {
       "toReview": "Cần xem lại",
       "toReviewCount": "Cần xem lại ({count})"
+    },
+    "kept": {
+      "label": "{until, select, never {Giữ lại} other {Giữ lại đến {until}}}{who, select, you { bởi bạn} nobody {} other { bởi {name}}}",
+      "stop": "Thôi giữ lại",
+      "stopped": "Không còn giữ lại"
     }
   },
   "accountActivity": {
