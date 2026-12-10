@@ -40,6 +40,7 @@ Two things are versioned separately from this file and worth knowing about:
 
 ### Fixed
 
+- A knowledge base's documents scroll inside their card, as Activity's and the user list's do: the tabs above and the pager below stay in view, instead of the whole page scrolling away from them.
 - Matching a PDF page's pictures to the links drawn over them stops at the page's million-comparison bound, as its text marks already did: a file of a thousand pictures under two hundred thousand links no longer holds an ingest worker for minutes.
 - LiteParse's borderless tables lose the empty columns it guessed and get a header it set apart from its values back over them, so a members column no longer reads as a header over nothing beside a column of unnamed numbers. The parsing benchmark now scores each table cell in its column, an empty one holding its place.
 - LiteParse gives a tagged PDF's figure alt text to pictures only when they stand in one column or one row. Pictures in a grid got it in row order, though the tree may list them column by column, so two of them could be described with each other's hint.
