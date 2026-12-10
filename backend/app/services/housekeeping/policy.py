@@ -356,7 +356,11 @@ async def call_off_disallowed(
         action
         for action in actions
         if action.done_at is None
-        and not (settings.auto_pause.enabled and _threshold(settings, action.resource_type).enabled)
+        and not (
+            settings.enabled
+            and settings.auto_pause.enabled
+            and _threshold(settings, action.resource_type).enabled
+        )
     ]:
         await housekeeping_repo.update_planned_action(
             db, action=action, update_data={"closed_at": now, "closed_reason": "policy_off"}

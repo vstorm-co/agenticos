@@ -74,6 +74,8 @@ class HousekeepingSwitch(BaseModel):
 class HousekeepingSettingsRead(BaseModel):
     """Every suggestion type, each resolved against its default."""
 
+    enabled: bool = True
+    """Housekeeping as a whole; off, nothing is judged, suggested, paused or revoked."""
     routine_unread: HousekeepingRule
     routine_paused: HousekeepingRule
     agent: HousekeepingRule
@@ -175,7 +177,10 @@ def resolve_settings(stored: Mapping[str, JsonValue] | None) -> HousekeepingSett
     auto_pause = stored.get("auto_pause")
     enabled = auto_pause.get("enabled") if isinstance(auto_pause, dict) else None
     switches["auto_pause"] = HousekeepingSwitch(enabled=enabled is True)
-    return HousekeepingSettingsRead.model_validate({**resolved, **switches})
+    master = stored.get("enabled")
+    return HousekeepingSettingsRead.model_validate(
+        {"enabled": master if isinstance(master, bool) else True, **resolved, **switches}
+    )
 
 
 class _RuleUpdate(BaseModel):
@@ -210,6 +215,7 @@ class HousekeepingSettingsUpdate(BaseModel):
 
     model_config = ConfigDict(extra="forbid")
 
+    enabled: bool | None = None
     routine_unread: _RuleUpdate | None = None
     routine_paused: _RuleUpdate | None = None
     agent: _RuleUpdate | None = None
@@ -265,6 +271,8 @@ class HousekeepingFindingList(BaseModel):
     total: int
     as_of: datetime | None
     """Up to when usage was aggregated; null before the first aggregation."""
+    enabled: bool = True
+    """False while the organization has housekeeping switched off; nothing is listed then."""
 
 
 class HousekeepingSummaryItem(BaseModel):
@@ -283,6 +291,8 @@ class HousekeepingSummary(BaseModel):
     items: list[HousekeepingSummaryItem]
     as_of: datetime | None
     money_visible: bool
+    enabled: bool = True
+    """False while the organization has housekeeping switched off; nothing is counted then."""
 
 
 class HousekeepingWeek(BaseModel):

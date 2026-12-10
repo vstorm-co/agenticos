@@ -171,6 +171,27 @@ describe("useTriggers", () => {
     }
   });
 
+  it("refreshes housekeeping after a pause or a retime, which judged the routine again", async () => {
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const { result } = renderHook(() => useTriggers("a1"), {
+      wrapper: ({ children }) => (
+        <QueryClientProvider client={client}>{children}</QueryClientProvider>
+      ),
+    });
+    vi.mocked(apiClient.patch).mockResolvedValue(trigger({ is_active: false }));
+    const summary = qk.housekeeping.summary("org1");
+
+    for (const mutate of [
+      () => result.current.setActive.mutateAsync({ triggerId: "t1", isActive: false }),
+      () =>
+        result.current.update.mutateAsync({ triggerId: "t1", patch: { interval_seconds: 3600 } }),
+    ]) {
+      client.setQueryData(summary, { items: [] });
+      await mutate();
+      expect(client.getQueryState(summary)?.isInvalidated).toBe(true);
+    }
+  });
+
   it("sends only is_active when pausing, and names the act", async () => {
     const { toast } = await import("sonner");
     vi.mocked(apiClient.patch).mockResolvedValue(trigger({ is_active: false }));

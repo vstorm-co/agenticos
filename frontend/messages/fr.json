@@ -4025,7 +4025,9 @@
           "saving": "Économie par mois",
           "since": "Depuis",
           "review": "Examiner"
-        }
+        },
+        "off": "Le rangement est désactivé.",
+        "switchOn": "L'activer"
       }
     },
     "edit": {
@@ -10715,10 +10717,14 @@
         "eval_schedule_unchanged": "Suite d'évaluation planifiée dont les runs ne vérifient rien de changé",
         "model_profile": "Modèle jamais utilisé depuis son ajout",
         "agent_expensive_model": "Agent peu utilisé sur l'un des modèles les plus coûteux",
-        "auto_pause": "Mettre en pause automatiquement les routines non lues et les synchronisations non consultées"
+        "auto_pause": "Mettre en pause automatiquement les routines non lues et les synchronisations non consultées",
+        "enabled": "Rangement"
       },
       "autoPauseHint": "Désactivé tant que personne ne l'active. Quand personne n'a lu les résultats d'une routine, ou interrogé une base de connaissances, pendant son seuil, la personne responsable est prévenue et la ressource est mise en pause une semaine plus tard, sauf si quelqu'un la conserve ou l'utilise avant. Le rangement n'archive ni ne supprime jamais rien, et l'interrupteur habituel la relance.",
-      "keyAutoRevokeHint": "Désactivé tant que personne ne l'active. Une clé révoquée ne peut pas être restaurée. Conserver l'empêche ; Me le rappeler plus tard, non."
+      "keyAutoRevokeHint": "Désactivé tant que personne ne l'active. Une clé révoquée ne peut pas être restaurée. Conserver l'empêche ; Me le rappeler plus tard, non.",
+      "customise": "Personnaliser les règles",
+      "offHint": "Désactivé, rien n'est suggéré, rien n'est mis en pause et aucune clé API n'est révoquée. Les suggestions déjà ouvertes reviennent quand vous le réactivez.",
+      "keysSuspended": "Le rangement est désactivé pour cette organisation : aucune clé n'est signalée ni révoquée tant qu'il n'est pas réactivé."
     },
     "routineTrust": "Les routines peuvent faire confiance à leur agent",
     "routineTrustDescription": "Indique si une routine peut utiliser les futurs outils et sources de son agent sans que son créateur les vérifie à nouveau.",

@@ -156,7 +156,8 @@ def housekeeping_operations(api: PlatformApi) -> tuple[Operation, ...]:
         `reason`, the numbers behind it in `params`, its estimated monthly saving
         when this person may see spending, the `actions` (tools) that act on it,
         and the console `link`. A suggestion with `delete_in_console` is only
-        deleted there. Listing changes nothing.
+        deleted there. Listing changes nothing. `enabled` false means the
+        organization has housekeeping switched off, so nothing is suggested at all.
         """
         params: dict[str, str | int] = {"limit": limit, "skip": skip}
         if resource_type is not None:
@@ -168,6 +169,7 @@ def housekeeping_operations(api: PlatformApi) -> tuple[Operation, ...]:
         answer: dict[str, JsonValue] = {
             "as_of": summary["as_of"],
             "money_visible": summary["money_visible"],
+            "enabled": summary["enabled"],
             "by_type": summary["items"],
             "total": total,
             "items": list(items),

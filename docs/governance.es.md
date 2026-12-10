@@ -1,5 +1,5 @@
 ---
-source_sha: "bf2e1d7fe225"
+source_sha: "c44f5db85959"
 ---
 
 # Governance { #governance }
@@ -2733,12 +2733,35 @@ a una fecha indicada. Una sugerencia que ya no aplica se cierra en la siguiente
 pasada. Hasta entonces, una sugerencia sobre un recurso que alguien ha archivado
 entretanto deja de mostrarse, salvo que proponga borrar el recurso archivado.
 
+Algunos cambios cierran una sugerencia al momento, porque vuelven a juzgar en el
+acto las sugerencias abiertas del recurso cambiado: publicar, revertir o
+promover un agent, editar, pausar o reanudar una rutina, editar la fuente de
+sincronización de una base de conocimiento y revocar una clave de API.
+Desactivar un bot de canal, pausar una suite de evaluación o nombrar un perfil
+de modelo o una clave del vault en algún sitio oculta su sugerencia al momento,
+y la siguiente pasada la cierra. Un cambio nunca abre una sugerencia nueva; eso
+también espera a la siguiente pasada.
+
 ### Umbrales { #housekeeping-thresholds }
 
 Se configuran en **Organization settings → Budget and approvals →
 Housekeeping**, con `org:settings`. Cualquier otra persona que abra la pestaña
 los ve en solo lectura. Cada tipo tiene su propio número de días y se puede
-desactivar.
+desactivar. Están bajo **Customise rules**, cerrado hasta que lo abras.
+
+Un interruptor **Housekeeping** encima de ellos activa o desactiva toda la
+función para la organización; está activado salvo que alguien lo desactive.
+Desactivado, la pasada nocturna no evalúa nada, no se muestra ninguna sugerencia
+en ningún sitio (la tarjeta del panel, los avisos y las insignias de cada
+página, la tarjeta de uso de un recurso, el resumen semanal y el Architect), no
+se hace ninguna pausa automática y ninguna clave de API recibe aviso ni se
+revoca. Las pausas anunciadas y aún no hechas se cancelan.
+
+Las sugerencias ya abiertas se ocultan en lugar de cerrarse, con sus
+aplazamientos y su historial, y vuelven cuando se activa de nuevo el
+interruptor, lo que además pone una pasada en cola al momento. La tarjeta del
+panel dice que housekeeping está desactivado, con un enlace al ajuste para quien
+pueda cambiarlo. El registro de auditoría anota cada cambio.
 
 | Tipo | Por defecto | Permitido |
 |---|---|---|

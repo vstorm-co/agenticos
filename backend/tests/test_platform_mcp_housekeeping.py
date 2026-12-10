@@ -208,11 +208,14 @@ def _items(result: dict[str, JsonValue]) -> list[dict[str, JsonValue]]:
     return TypeAdapter(list[dict[str, JsonValue]]).validate_python(result["items"])
 
 
-def _listing(api: MagicMock, findings: list[dict[str, Any]], total: int) -> None:
+def _listing(
+    api: MagicMock, findings: list[dict[str, Any]], total: int, *, enabled: bool = True
+) -> None:
     summary = {
-        "items": [{"resource_type": "routine", "count": total}],
+        "items": [{"resource_type": "routine", "count": total}] if total else [],
         "as_of": "2026-12-08T03:00:00Z",
         "money_visible": True,
+        "enabled": enabled,
     }
 
     async def answer(method: str, path: str, **_: object) -> dict[str, Any]:
@@ -232,6 +235,7 @@ async def test_a_suggestion_says_why_and_which_tools_act_on_it(api: MagicMock) -
     assert api.request.await_args_list[1].kwargs["params"] == {"limit": 10, "skip": 0}
     assert result["by_type"] == [{"resource_type": "routine", "count": 1}]
     assert result["money_visible"] is True
+    assert result["enabled"] is True
     assert "next_skip" not in result
     [item] = _items(result)
     assert item["reason"] == "Nobody reads what it produces."
@@ -240,6 +244,18 @@ async def test_a_suggestion_says_why_and_which_tools_act_on_it(api: MagicMock) -
     assert item["actions"] == ["update_routine", "archive_routine", "keep_resource"]
     assert item["link"] == "/routines?show=review"
     assert "delete_in_console" not in item
+
+
+async def test_housekeeping_switched_off_is_told_apart_from_nothing_to_clean(
+    api: MagicMock,
+) -> None:
+    _listing(api, [], total=0, enabled=False)
+    tools = {name: function for name, function, _ in housekeeping_operations(api)}
+
+    result = await tools["list_housekeeping_suggestions"]()
+
+    assert result["enabled"] is False
+    assert (result["total"], result["items"], result["by_type"]) == (0, [], [])
 
 
 async def test_a_delete_suggestion_offers_no_tool_and_points_to_the_console(

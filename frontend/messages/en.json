@@ -4128,7 +4128,9 @@
           "saving": "Saving a month",
           "since": "Since",
           "review": "Review"
-        }
+        },
+        "off": "Housekeeping is off.",
+        "switchOn": "Switch it on"
       }
     },
     "edit": {
@@ -11293,10 +11295,14 @@
         "eval_schedule_unchanged": "Scheduled eval suite whose runs check nothing that changed",
         "model_profile": "Model never used since it was added",
         "agent_expensive_model": "Rarely used agent on one of the costliest models",
-        "auto_pause": "Pause unread routines and unsearched syncs automatically"
+        "auto_pause": "Pause unread routines and unsearched syncs automatically",
+        "enabled": "Housekeeping"
       },
       "autoPauseHint": "Off unless switched on. When nobody has read a routine's output, or searched a knowledge base, for its threshold, whoever answers for it is warned and it is paused a week later, unless somebody keeps it or uses it first. Housekeeping never archives or deletes anything, and the ordinary switch resumes it.",
-      "keyAutoRevokeHint": "Off unless switched on. A revoked key cannot be restored. Keep it to stop this; Remind me later doesn't."
+      "keyAutoRevokeHint": "Off unless switched on. A revoked key cannot be restored. Keep it to stop this; Remind me later doesn't.",
+      "customise": "Customise rules",
+      "offHint": "Off, nothing is suggested, nothing is paused and no API key is revoked. Suggestions already open come back when you switch it on again.",
+      "keysSuspended": "Housekeeping is off for this organization, so no key is warned about or revoked until it is switched on again."
     },
     "routineTrust": "Routines may trust their agent",
     "routineTrustDescription": "Whether a routine may use its agent's future tools and sources without its creator reviewing them again.",

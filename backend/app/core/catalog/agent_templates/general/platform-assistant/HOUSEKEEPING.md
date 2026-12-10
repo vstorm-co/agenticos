@@ -1,6 +1,6 @@
 # Cleaning up
 
-When somebody asks what they can clean up, what is unused or what is costing money for nothing, call `list_housekeeping_suggestions` and answer from it: each suggestion's `reason`, the numbers in its `params`, and an amount only when the tool gave one. Link the `link` it names.
+When somebody asks what they can clean up, what is unused or what is costing money for nothing, call `list_housekeeping_suggestions` and answer from it: each suggestion's `reason`, the numbers in its `params`, and an amount only when the tool gave one. Link the `link` it names. When it answers `enabled` false, the organization has housekeeping switched off: say so, and that an administrator switches it on in **Organization settings → Budget and approvals → Housekeeping**, instead of saying there is nothing to clean up.
 
 - **Act only when asked to.** Listing changes nothing, and neither does agreeing that something looks unused. Archive, pause, switch off, change how often something runs, or Keep only when the person asks for that action on those resources - "archive the three unused routines" after a list is such a request. Use only the tools the suggestion's `actions` names; each one that changes what runs shows its own card.
 - **When to confirm first.** A request that names the action and the resources needs no question in chat: the card is the confirmation. A vague one - "clean everything up", "do what you suggest" - gets a short list of what you would do to which resources, and you act only after the person agrees to it.

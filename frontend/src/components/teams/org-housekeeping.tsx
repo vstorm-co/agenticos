@@ -7,7 +7,7 @@ import { useTranslations } from "next-intl";
 
 import { ServiceCard } from "@/components/settings/service-card";
 import { ErrorState, LoadingState } from "@/components/states";
-import { Button, Input, Switch } from "@/components/ui";
+import { Button, Input, NativeDisclosure, Switch } from "@/components/ui";
 import { usePermissions } from "@/hooks";
 import { useChanged } from "@/hooks/use-changed";
 import { useHousekeepingSettings } from "@/hooks/use-housekeeping-settings";
@@ -28,7 +28,7 @@ import type { Organization } from "@/types";
 import { Perm } from "@/types/permissions";
 
 type Draft = Record<HousekeepingRuleKey, { enabled: boolean; days: string }> &
-  Record<HousekeepingSwitchKey, { enabled: boolean }>;
+  Record<HousekeepingSwitchKey, { enabled: boolean }> & { enabled: boolean };
 
 const FIELDS = HOUSEKEEPING_RULES.map((key) => `${key}.days`);
 
@@ -42,6 +42,7 @@ const RULES_OF: Record<Scope, readonly HousekeepingRuleKey[]> = {
 
 function draftOf(settings: HousekeepingSettings): Draft {
   return Object.fromEntries([
+    ["enabled", settings.enabled],
     ...HOUSEKEEPING_RULES.map((key) => [
       key,
       { enabled: settings[key].enabled, days: String(settings[key].days) },
@@ -52,6 +53,7 @@ function draftOf(settings: HousekeepingSettings): Draft {
 
 function changesOf(settings: HousekeepingSettings, draft: Draft): HousekeepingSettingsUpdate {
   const update: HousekeepingSettingsUpdate = {};
+  if (draft.enabled !== settings.enabled) update.enabled = draft.enabled;
   for (const key of HOUSEKEEPING_RULES) {
     const change: { enabled?: boolean; days?: number } = {};
     if (draft[key].enabled !== settings[key].enabled) change.enabled = draft[key].enabled;
@@ -138,6 +140,7 @@ function HousekeepingForm({
   const { save, isSaving } = useHousekeepingSettings(org.id);
   const [draft, setDraft] = useState<Draft>(() => draftOf(settings));
   const [errors, setErrors] = useState<Record<string, string>>({});
+  const [customising, setCustomising] = useState(false);
 
   if (useChanged(JSON.stringify(settings))) {
     setDraft(draftOf(settings));
@@ -161,6 +164,7 @@ function HousekeepingForm({
     }
     if (Object.keys(invalid).length > 0) {
       setErrors(invalid);
+      setCustomising(true);
       return false;
     }
     try {
@@ -171,6 +175,7 @@ function HousekeepingForm({
     } catch (failure) {
       const problem = submitFailure(failure, { fields: FIELDS }, tErrors);
       setErrors(problem.fields);
+      if (Object.keys(problem.fields).length > 0) setCustomising(true);
       if (problem.toast) toast.error(problem.toast);
       return false;
     }
@@ -197,42 +202,75 @@ function HousekeepingForm({
     });
   };
 
+  const rules = (
+    <ul className="divide-border divide-y">
+      {RULES_OF[scope].map((key) => (
+        <Fragment key={key}>
+          <RuleRow
+            rule={key}
+            value={draft[key]}
+            error={errors[`${key}.days`] ?? null}
+            disabled={!editable || isSaving}
+            onChange={(next) => change(key, next)}
+          />
+          {SWITCHES_AFTER[key]?.map((pattern) => (
+            <SwitchRow
+              key={pattern}
+              rule={pattern}
+              enabled={draft[pattern].enabled}
+              disabled={!editable || isSaving}
+              onChange={(enabled) => change(pattern, { enabled })}
+            />
+          ))}
+        </Fragment>
+      ))}
+    </ul>
+  );
+
   return (
     <div className="space-y-3">
-      <ul className="divide-border divide-y">
-        {RULES_OF[scope].map((key) => (
-          <Fragment key={key}>
-            <RuleRow
-              rule={key}
-              value={draft[key]}
-              error={errors[`${key}.days`] ?? null}
-              disabled={!editable || isSaving}
-              onChange={(next) => change(key, next)}
-            />
-            {SWITCHES_AFTER[key]?.map((pattern) => (
-              <SwitchRow
-                key={pattern}
-                rule={pattern}
-                enabled={draft[pattern].enabled}
-                disabled={!editable || isSaving}
-                onChange={(enabled) => change(pattern, { enabled })}
-              />
-            ))}
-          </Fragment>
-        ))}
-      </ul>
-      {scope === "suggestions" && (
-        <div className="border-border border-t pt-2">
+      {scope === "keys" ? (
+        <>
+          {!settings.enabled && (
+            <p className="text-muted-foreground text-xs">{t("keysSuspended")}</p>
+          )}
+          {rules}
+        </>
+      ) : (
+        <>
           <ul>
             <SwitchRow
-              rule="auto_pause"
-              enabled={draft.auto_pause.enabled}
+              rule="enabled"
+              enabled={draft.enabled}
               disabled={!editable || isSaving}
-              onChange={(enabled) => change("auto_pause", { enabled })}
+              onChange={(enabled) => setDraft((current) => ({ ...current, enabled }))}
             />
           </ul>
-          <p className="text-muted-foreground text-xs">{t("autoPauseHint")}</p>
-        </div>
+          {draft.enabled ? (
+            <NativeDisclosure
+              open={customising}
+              onToggle={(event) => setCustomising(event.currentTarget.open)}
+            >
+              <summary className="text-sm">{t("customise")}</summary>
+              <div className="space-y-3 pt-2">
+                {rules}
+                <div className="border-border border-t pt-2">
+                  <ul>
+                    <SwitchRow
+                      rule="auto_pause"
+                      enabled={draft.auto_pause.enabled}
+                      disabled={!editable || isSaving}
+                      onChange={(enabled) => change("auto_pause", { enabled })}
+                    />
+                  </ul>
+                  <p className="text-muted-foreground text-xs">{t("autoPauseHint")}</p>
+                </div>
+              </div>
+            </NativeDisclosure>
+          ) : (
+            <p className="text-muted-foreground text-xs">{t("offHint")}</p>
+          )}
+        </>
       )}
       {dirty && (
         <Button onClick={() => void handleSave()} disabled={isSaving}>
@@ -250,7 +288,7 @@ function SwitchRow({
   disabled,
   onChange,
 }: {
-  rule: HousekeepingSwitchKey;
+  rule: HousekeepingSwitchKey | "enabled";
   enabled: boolean;
   disabled: boolean;
   onChange: (enabled: boolean) => void;

@@ -9554,7 +9554,9 @@
           "saving": "Aylık tasarruf",
           "since": "Başlangıç",
           "review": "İncele"
-        }
+        },
+        "off": "Temizlik kapalı.",
+        "switchOn": "Aç"
       }
     },
     "actions": {
@@ -13602,10 +13604,14 @@
         "eval_schedule_unchanged": "Run'ları değişen hiçbir şeyi kontrol etmeyen zamanlanmış test paketi",
         "model_profile": "Eklendiğinden beri hiç kullanılmamış model",
         "agent_expensive_model": "En pahalı modellerden birinde nadiren kullanılan agent",
-        "auto_pause": "Okunmayan rutinleri ve aranmayan eşitlemeleri otomatik olarak duraklat"
+        "auto_pause": "Okunmayan rutinleri ve aranmayan eşitlemeleri otomatik olarak duraklat",
+        "enabled": "Temizlik"
       },
       "autoPauseHint": "Açılana kadar kapalıdır. Bir rutinin çıktısını eşiği boyunca kimse okumadığında veya bir bilgi tabanında kimse arama yapmadığında, sorumlu kişi uyarılır ve biri daha önce saklamaz ya da kullanmazsa bir hafta sonra duraklatılır. Temizlik hiçbir şeyi arşivlemez veya silmez; olağan anahtar onu yeniden başlatır.",
-      "keyAutoRevokeHint": "Açılana kadar kapalıdır. İptal edilen bir anahtar geri yüklenemez. Bunu durdurmak için Sakla'yı kullanın; Daha sonra hatırlat durdurmaz."
+      "keyAutoRevokeHint": "Açılana kadar kapalıdır. İptal edilen bir anahtar geri yüklenemez. Bunu durdurmak için Sakla'yı kullanın; Daha sonra hatırlat durdurmaz.",
+      "customise": "Kuralları özelleştir",
+      "offHint": "Kapalıyken hiçbir şey önerilmez, hiçbir şey duraklatılmaz ve hiçbir API anahtarı iptal edilmez. Açık öneriler yeniden açtığınızda geri gelir.",
+      "keysSuspended": "Bu kuruluşta temizlik kapalı; yeniden açılana kadar hiçbir anahtar için uyarı verilmez veya iptal edilmez."
     },
     "routineTrust": "Rutinler agent'larına güvenebilir",
     "routineTrustDescription": "Bir rutinin, oluşturan kişi yeniden incelemeden agent'ının gelecekteki araç ve kaynaklarını kullanıp kullanamayacağı.",

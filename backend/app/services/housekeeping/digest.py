@@ -174,9 +174,13 @@ class Digest:
     async def send(self) -> int:
         """Write the digest to every member due it who has something to review.
 
+        Nobody is written to while the organization has housekeeping switched off.
+
         Returns:
             How many members it was written to.
         """
+        if not await self._service.enabled(self.organization_id):
+            return 0
         due = await due_members(self.db, now=self.now, organization_id=self.organization_id)
         organization = (
             await self._organization()

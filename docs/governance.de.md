@@ -1,5 +1,5 @@
 ---
-source_sha: "bf2e1d7fe225"
+source_sha: "c44f5db85959"
 ---
 
 # Governance { #governance }
@@ -2885,12 +2885,37 @@ der nicht mehr zutrifft, schließt sich beim nächsten Durchlauf. Bis dahin wird
 ein Vorschlag zu einer Ressource, die inzwischen jemand archiviert hat, nicht
 mehr angezeigt, es sei denn, er schlägt vor, die archivierte Ressource zu löschen.
 
+Manche Änderungen schließen einen Vorschlag stattdessen sofort, weil sie die
+offenen Vorschläge der geänderten Ressource auf der Stelle neu beurteilen: das
+Veröffentlichen, Zurücksetzen oder Hochstufen eines Agents, das Bearbeiten,
+Pausieren oder Fortsetzen einer Routine, das Bearbeiten der
+Synchronisationsquelle einer Wissensdatenbank und das Widerrufen eines
+API-Schlüssels. Das Ausschalten eines Kanal-Bots, das Pausieren einer Eval-Suite
+oder das Nennen eines Modellprofils oder eines Vault-Schlüssels an irgendeiner
+Stelle blendet den Vorschlag sofort aus, und der nächste Durchlauf schließt ihn.
+Eine Änderung öffnet nie einen neuen Vorschlag; das wartet ebenfalls auf den
+nächsten Durchlauf.
+
 ### Schwellen { #housekeeping-thresholds }
 
 Sie werden unter **Organisationseinstellungen → Budget und Freigaben →
 Aufräumen** gesetzt, mit `org:settings`. Wer den Tab sonst öffnet, sieht sie
 schreibgeschützt. Jede Art hat ihre eigene Zahl von Tagen und lässt sich
-abschalten.
+abschalten. Sie liegen unter **Regeln anpassen**, zugeklappt, bis Sie es öffnen.
+
+Ein Schalter **Aufräumen** darüber schaltet die ganze Funktion für die
+Organisation ein oder aus; er ist an, bis ihn jemand ausschaltet. Ausgeschaltet
+bewertet der nächtliche Durchlauf nichts, kein Vorschlag wird irgendwo gezeigt
+(die Karte im Dashboard, die Banner und Abzeichen auf den Seiten, die
+Nutzungskarte einer Ressource, die wöchentliche Zusammenfassung und der
+Architect), nichts wird automatisch pausiert, und kein API-Schlüssel wird gewarnt
+oder widerrufen. Angekündigte, noch nicht ausgeführte Pausen werden abgesagt.
+
+Offene Vorschläge werden ausgeblendet statt geschlossen, mit ihren
+Zurückstellungen und ihrem Verlauf, und kommen zurück, wenn der Schalter wieder
+eingeschaltet wird; das stellt zugleich einen Durchlauf in die Warteschlange. Die
+Karte im Dashboard sagt, dass Aufräumen aus ist, mit einem Link zur Einstellung
+für alle, die sie ändern dürfen. Das Audit-Log hält jedes Umschalten fest.
 
 | Art | Standard | Erlaubt |
 |---|---|---|

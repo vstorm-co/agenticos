@@ -79,7 +79,10 @@ export function useTriggers(agentId: string | null) {
     mutationFn: ({ triggerId, patch }: { triggerId: string; patch: TriggerUpdate }) =>
       apiClient.patch<Trigger>(`${base}/${triggerId}`, patch),
     onSuccess: (trigger, { patch }) =>
-      invalidateSubscribers("source_id" in patch ? undefined : (trigger.source_id ?? null)),
+      Promise.all([
+        invalidateSubscribers("source_id" in patch ? undefined : (trigger.source_id ?? null)),
+        queryClient.invalidateQueries({ queryKey: qk.housekeeping.everywhere() }),
+      ]),
     onError: (error) => toast.error(getErrorMessage(error, tErrors)),
   });
 
@@ -90,7 +93,10 @@ export function useTriggers(agentId: string | null) {
       // environment somebody rebound in between.
       apiClient.patch<Trigger>(`${base}/${triggerId}`, { is_active: isActive }),
     onSuccess: async (trigger) => {
-      await invalidateSubscribers(trigger.source_id ?? null);
+      await Promise.all([
+        invalidateSubscribers(trigger.source_id ?? null),
+        queryClient.invalidateQueries({ queryKey: qk.housekeeping.everywhere() }),
+      ]);
       toast.success(trigger.is_active ? t("resumedToast") : t("pausedToast"));
     },
     onError: (error) => toast.error(getErrorMessage(error, tErrors)),

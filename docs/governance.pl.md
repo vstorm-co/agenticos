@@ -1,5 +1,5 @@
 ---
-source_sha: "bf2e1d7fe225"
+source_sha: "c44f5db85959"
 ---
 
 # Governance { #governance }
@@ -2713,11 +2713,34 @@ następnym przebiegu. Do tego czasu podpowiedź o zasobie, który ktoś w międz
 zarchiwizował, nie jest już pokazywana, chyba że proponuje usunięcie
 zarchiwizowanego zasobu.
 
+Niektóre zmiany zamykają podpowiedź od razu, bo na miejscu oceniają ponownie
+otwarte podpowiedzi zmienionego zasobu: publikacja, wycofanie albo promocja
+agenta, edycja, wstrzymanie lub wznowienie rutyny, edycja źródła synchronizacji
+bazy wiedzy oraz unieważnienie klucza API. Wyłączenie bota kanału, wstrzymanie
+zestawu ewaluacji albo wskazanie profilu modelu lub klucza w vaulcie w dowolnym
+miejscu od razu ukrywa podpowiedź, a następny przebieg ją zamyka. Zmiana nigdy
+nie otwiera nowej podpowiedzi; to też czeka na następny przebieg.
+
 ### Progi { #housekeeping-thresholds }
 
 Ustawia się je w **Ustawienia organizacji → Budżet i zgody → Porządki**, z
 uprawnieniem `org:settings`. Każdy inny, kto otworzy tę zakładkę, widzi je
 tylko do odczytu. Każdy rodzaj ma własną liczbę dni i można go wyłączyć.
+Znajdują się pod **Dostosuj reguły**, zwiniętym, dopóki go nie rozwiniesz.
+
+Przełącznik **Porządki** nad nimi włącza lub wyłącza całą funkcję dla
+organizacji; jest włączony, dopóki ktoś go nie wyłączy. Gdy jest wyłączony,
+nocne przejście niczego nie ocenia, żadna sugestia nie jest nigdzie pokazywana
+(karta na dashboardzie, banery i plakietki na stronach, karta użycia zasobu,
+cotygodniowe podsumowanie i Architect), nic nie jest automatycznie wstrzymywane,
+a żaden klucz API nie jest zgłaszany ani unieważniany. Zapowiedziane, a jeszcze
+niewykonane wstrzymania zostają odwołane.
+
+Otwarte sugestie są ukrywane, a nie zamykane, razem z odłożeniami i historią, i
+wracają po ponownym włączeniu przełącznika, które od razu kolejkuje też
+przejście. Karta na dashboardzie mówi, że porządki są wyłączone, a temu, kto może
+to zmienić, daje link do ustawienia. Każde przełączenie trafia do dziennika
+audytu.
 
 | Rodzaj | Domyślnie | Dozwolone |
 |---|---|---|

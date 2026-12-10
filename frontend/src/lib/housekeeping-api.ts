@@ -64,12 +64,15 @@ export interface HousekeepingSwitch {
 }
 
 export type HousekeepingSettings = Record<HousekeepingRuleKey, HousekeepingRule> &
-  Record<HousekeepingSwitchKey, HousekeepingSwitch>;
+  Record<HousekeepingSwitchKey, HousekeepingSwitch> & {
+    /** Housekeeping as a whole; off, nothing is judged, suggested, paused or revoked. */
+    enabled: boolean;
+  };
 
 /** The types to change; a type or a field left out keeps its current value. */
 export type HousekeepingSettingsUpdate = Partial<
   Record<HousekeepingRuleKey, Partial<HousekeepingRule>> &
-    Record<HousekeepingSwitchKey, Partial<HousekeepingSwitch>>
+    Record<HousekeepingSwitchKey, Partial<HousekeepingSwitch>> & { enabled: boolean }
 >;
 
 /** The smallest and largest threshold a type accepts, as the server checks it. */
@@ -133,6 +136,8 @@ interface HousekeepingFindingList {
   items: HousekeepingFinding[];
   total: number;
   as_of: string | null;
+  /** False while the organization has housekeeping switched off; nothing is listed then. */
+  enabled: boolean;
 }
 
 export interface HousekeepingSummaryItem {
@@ -147,6 +152,8 @@ export interface HousekeepingSummary {
   items: HousekeepingSummaryItem[];
   as_of: string | null;
   money_visible: boolean;
+  /** False while the organization has housekeeping switched off; nothing is counted then. */
+  enabled: boolean;
 }
 
 export interface HousekeepingWeek {

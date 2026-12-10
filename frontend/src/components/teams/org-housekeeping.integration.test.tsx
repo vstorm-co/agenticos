@@ -37,6 +37,7 @@ const ORG = { id: "org-1", name: "Acme" } as Organization;
 function settings(overrides: Partial<HousekeepingSettings> = {}): HousekeepingSettings {
   const rule = (days: number) => ({ enabled: true, days });
   return {
+    enabled: true,
     agent: rule(60),
     workflow: rule(60),
     routine_unread: rule(30),
@@ -84,7 +85,7 @@ describe("the housekeeping thresholds card", () => {
     expect(await screen.findByRole("spinbutton", { name: "Agent with no runs days" })).toHaveValue(
       60,
     );
-    expect(screen.getAllByRole("switch")).toHaveLength(20);
+    expect(screen.getAllByRole("switch")).toHaveLength(21);
     expect(
       within(row("Archived, before suggesting to delete it")).getByRole("spinbutton"),
     ).toHaveValue(180);
@@ -370,7 +371,69 @@ describe("the housekeeping thresholds card", () => {
     ).toBeVisible();
     await userEvent.click(screen.getByRole("button", { name: "Retry" }));
 
-    expect(await screen.findAllByRole("switch")).toHaveLength(20);
+    expect(await screen.findAllByRole("switch")).toHaveLength(21);
+  });
+
+  it("puts the Housekeeping switch first and the rules behind a closed Customise rules", async () => {
+    render(<OrgHousekeeping org={ORG} />, { wrapper });
+    const master = (await screen.findAllByRole("switch"))[0]!;
+
+    expect(master).toHaveAccessibleName("Housekeeping");
+    expect(master).toBeChecked();
+    const disclosure = screen.getByText("Customise rules").closest("details") as HTMLElement;
+    expect(disclosure).not.toHaveAttribute("open");
+    expect(within(disclosure).getByText("Agent with no runs")).toBeInTheDocument();
+    await userEvent.click(screen.getByText("Customise rules"));
+    expect(disclosure).toHaveAttribute("open");
+  });
+
+  it("opens Customise rules on a threshold it refuses", async () => {
+    render(<OrgHousekeeping org={ORG} />, { wrapper });
+    await screen.findAllByRole("switch");
+    const days = within(row("Skill no agent loads")).getByRole("spinbutton");
+
+    await userEvent.clear(days);
+    await userEvent.type(days, "0");
+    await userEvent.click(screen.getByRole("button", { name: "Save" }));
+
+    expect(screen.getByText("Customise rules").closest("details")).toHaveAttribute("open");
+  });
+
+  it("switches housekeeping off, hiding the rules, and sends only that", async () => {
+    vi.mocked(apiClient.patch).mockResolvedValue(settings({ enabled: false }));
+    render(<OrgHousekeeping org={ORG} />, { wrapper });
+    const master = (await screen.findAllByRole("switch"))[0]!;
+
+    await userEvent.click(master);
+
+    expect(screen.queryByText("Customise rules")).toBeNull();
+    expect(screen.queryByText("Agent with no runs")).toBeNull();
+    expect(screen.getByText(/Suggestions already open come back/)).toBeVisible();
+    await userEvent.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() =>
+      expect(apiClient.patch).toHaveBeenCalledWith("/housekeeping/settings", { enabled: false }),
+    );
+  });
+
+  it("shows only the switch, read-only, when housekeeping is off and may not be changed", async () => {
+    state.mayChange = false;
+    vi.mocked(apiClient.get).mockResolvedValue(settings({ enabled: false }));
+    render(<OrgHousekeeping org={ORG} />, { wrapper });
+
+    const master = (await screen.findAllByRole("switch"))[0]!;
+    expect(screen.getAllByRole("switch")).toHaveLength(1);
+    expect(master).not.toBeChecked();
+    expect(master).toBeDisabled();
+  });
+
+  it("says on the key card that revocation waits while housekeeping is off", async () => {
+    vi.mocked(apiClient.get).mockResolvedValue(settings({ enabled: false }));
+    render(<OrgKeyAutoRevoke org={ORG} />, { wrapper });
+
+    expect(
+      await screen.findByText(/no key is warned about or revoked until it is switched on again/),
+    ).toBeVisible();
+    expect(screen.getAllByRole("switch")).toHaveLength(1);
   });
 
   it("is not drawn on another organization's page", () => {
