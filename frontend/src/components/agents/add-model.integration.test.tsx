@@ -158,6 +158,13 @@ vi.mock("@/components/vault/chatgpt-sign-in", () => ({
   ),
 }));
 
+/** Pricing is folded until custom prices are set; open it, then flip its switch. */
+async function toggleCustomPrices(user: ReturnType<typeof userEvent.setup>) {
+  const fold = screen.getByRole("button", { name: "Pricing" });
+  if (fold.getAttribute("aria-expanded") !== "true") await user.click(fold);
+  await user.click(screen.getByRole("switch"));
+}
+
 function purpose(id: string, label: string): SecretPurpose {
   return {
     id,
@@ -2494,7 +2501,7 @@ it("saves negotiated pricing on the current profile and can restore automatic pr
     fallback_profile_ids: [],
   };
   const view = render(<AddModel selected={selected} onCreated={vi.fn()} />);
-  await user.click(screen.getByRole("switch"));
+  await toggleCustomPrices(user);
   await user.type(screen.getByLabelText("Input tokens"), "0");
   await user.type(screen.getByLabelText("Output tokens"), "5");
   await user.click(screen.getByRole("button", { name: "Update model" }));
@@ -2513,7 +2520,7 @@ it("saves negotiated pricing on the current profile and can restore automatic pr
       onCreated={vi.fn()}
     />,
   );
-  await user.click(screen.getByRole("switch"));
+  await toggleCustomPrices(user);
   await user.click(screen.getByRole("button", { name: "Update model" }));
   expect(state.updateProfile.mutateAsync).toHaveBeenLastCalledWith(
     expect.objectContaining({ changes: expect.objectContaining({ custom_pricing: null }) }),
@@ -2527,7 +2534,7 @@ it("creates a model with custom rates only after both required prices are filled
   await pickProvider("OpenAI");
   await user.click(screen.getByLabelText("Model"));
   await user.click(screen.getByRole("option", { name: /gpt-5/i }));
-  await user.click(screen.getByRole("switch"));
+  await toggleCustomPrices(user);
   expect(screen.getByRole("button", { name: "Add model" })).toBeDisabled();
   await user.type(screen.getByLabelText("Input tokens"), "0");
   await user.type(screen.getByLabelText("Output tokens"), "7.25");
@@ -2546,7 +2553,7 @@ it("starts a different model with automatic pricing", async () => {
   await pickProvider("OpenAI");
   await user.click(screen.getByLabelText("Model"));
   await user.click(screen.getByRole("option", { name: /gpt-5/i }));
-  await user.click(screen.getByRole("switch"));
+  await toggleCustomPrices(user);
   await user.type(screen.getByLabelText("Input tokens"), "2");
   await user.type(screen.getByLabelText("Output tokens"), "5");
   await user.click(screen.getByLabelText("Model"));
@@ -2594,7 +2601,7 @@ it("uses configured currencies when editing and restoring subscription pricing",
     changes: { custom_pricing: { input: "2", output: "5", currency: "EUR" } },
   });
 
-  await user.click(screen.getByRole("switch"));
+  await toggleCustomPrices(user);
   await user.click(screen.getByRole("button", { name: "Update model" }));
   expect(state.updateProfile.mutateAsync).toHaveBeenNthCalledWith(2, {
     id: "sub",
@@ -2621,7 +2628,7 @@ it("shows a failed subscription price update and allows retrying it", async () =
   const pending = vi.fn();
   state.updateProfile.mutateAsync.mockRejectedValueOnce(new Error("pricing unavailable"));
   mount({ selected, onCreated, onCreationPendingChange: pending });
-  await user.click(screen.getByRole("switch"));
+  await toggleCustomPrices(user);
   await user.click(screen.getByRole("button", { name: "Update model" }));
   expect(await screen.findByText("pricing unavailable")).toBeVisible();
   expect(onCreated).not.toHaveBeenCalled();
