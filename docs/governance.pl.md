@@ -1,5 +1,5 @@
 ---
-source_sha: "d50284500d2b"
+source_sha: "c4b3d4096c79"
 ---
 
 # Governance { #governance }
@@ -2730,7 +2730,7 @@ uprawnieniem `org:settings`. Każdy inny, kto otworzy tę zakładkę, widzi je
 tylko do odczytu. Każdy rodzaj ma własną liczbę dni i można go wyłączyć.
 Znajdują się pod **Dostosuj reguły**, zwiniętym, dopóki go nie rozwiniesz.
 
-Przełącznik **Porządki** nad nimi włącza lub wyłącza całą funkcję dla
+Przełącznik **Porządki** w nagłówku karty włącza lub wyłącza całą funkcję dla
 organizacji; jest włączony, dopóki ktoś go nie wyłączy. Gdy jest wyłączony,
 nocne przejście niczego nie ocenia, żadna sugestia nie jest nigdzie pokazywana
 (karta na dashboardzie, banery i plakietki na stronach, karta użycia zasobu,
@@ -2746,7 +2746,7 @@ audytu.
 
 | Rodzaj | Domyślnie | Dozwolone |
 |---|---|---|
-| Agent bez runów | 60 dni | 7–730 |
+| Agent bez prawdziwych runów | 60 dni | 7–730 |
 | Workflow bez uruchomień | 60 dni | 7–730 |
 | Rutyna, której wyników nikt nie czyta | 30 dni | 7–730 |
 | Wstrzymana rutyna | 30 dni | 7–730 |

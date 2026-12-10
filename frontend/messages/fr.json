@@ -10690,7 +10690,7 @@
     },
     "housekeeping": {
       "title": "Rangement",
-      "description": "Suggère d'archiver ce que personne n'utilise depuis un moment et de supprimer ce qui reste archivé longtemps. Chaque type de suggestion a son propre seuil en jours et peut être désactivé.",
+      "description": "Suggère quoi ranger : archiver ce que personne n'utilise depuis un moment, supprimer ce qui reste archivé longtemps, mettre en pause les routines et synchronisations dont personne ne lit les résultats, et les exécuter moins souvent. Avec la pause automatique, le rangement en met certaines en pause lui-même après un préavis d'une semaine. Chaque règle a son propre seuil et peut être désactivée.",
       "readOnly": "Seule une personne autorisée à modifier les paramètres de l'organisation peut changer ces seuils.",
       "loadFailed": "Impossible de charger les seuils de rangement.",
       "days": "jours",
@@ -10700,7 +10700,7 @@
       "keysDescription": "Révoque les clés d'API que personne n'utilise depuis un moment. Leurs émetteurs sont prévenus une semaine avant, et une clé révoquée ne peut pas être restaurée.",
       "keysSaved": "Révocation des clés inutilisées enregistrée",
       "rules": {
-        "agent": "Agent sans runs",
+        "agent": "Agent sans vrais runs",
         "workflow": "Workflow sans exécutions",
         "routine_unread": "Routine dont personne ne lit les résultats",
         "routine_paused": "Routine en pause",

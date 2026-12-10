@@ -1,5 +1,5 @@
 ---
-source_sha: "d50284500d2b"
+source_sha: "c4b3d4096c79"
 ---
 
 # Governance { #governance }
@@ -2751,7 +2751,7 @@ Housekeeping**, con `org:settings`. Cualquier otra persona que abra la pestaña
 los ve en solo lectura. Cada tipo tiene su propio número de días y se puede
 desactivar. Están bajo **Customise rules**, cerrado hasta que lo abras.
 
-Un interruptor **Housekeeping** encima de ellos activa o desactiva toda la
+Un interruptor **Housekeeping** en la cabecera de la tarjeta activa o desactiva toda la
 función para la organización; está activado salvo que alguien lo desactive.
 Desactivado, la pasada nocturna no evalúa nada, no se muestra ninguna sugerencia
 en ningún sitio (la tarjeta del panel, los avisos y las insignias de cada
@@ -2767,7 +2767,7 @@ pueda cambiarlo. El registro de auditoría anota cada cambio.
 
 | Tipo | Por defecto | Permitido |
 |---|---|---|
-| Agent sin runs | 60 días | 7–730 |
+| Agent sin runs reales | 60 días | 7–730 |
 | Workflow sin ejecuciones | 60 días | 7–730 |
 | Rutina cuyos resultados nadie lee | 30 días | 7–730 |
 | Rutina en pausa | 30 días | 7–730 |

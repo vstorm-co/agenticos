@@ -11268,7 +11268,7 @@
     },
     "housekeeping": {
       "title": "Housekeeping",
-      "description": "Suggests archiving what nobody has used for a while, and deleting what has stayed archived. Each suggestion type has its own threshold in days and can be switched off.",
+      "description": "Suggests what to clean up: archiving what nobody has used for a while, deleting what has stayed archived, pausing routines and syncs whose results nobody reads, and running them less often. With automatic pause on, housekeeping pauses some of them itself after a week's notice. Each rule has its own threshold and can be switched off.",
       "readOnly": "Only somebody who may change the organization's settings can change these thresholds.",
       "loadFailed": "The housekeeping thresholds could not be loaded.",
       "days": "days",
@@ -11278,7 +11278,7 @@
       "keysDescription": "Revokes API keys nobody has used for a while. Their issuers are warned a week before, and a revoked key cannot be restored.",
       "keysSaved": "Unused key revocation saved",
       "rules": {
-        "agent": "Agent with no runs",
+        "agent": "Agent with no real runs",
         "workflow": "Workflow with no runs",
         "routine_unread": "Routine whose results nobody reads",
         "routine_paused": "Routine paused",

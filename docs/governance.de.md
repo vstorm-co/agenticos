@@ -1,5 +1,5 @@
 ---
-source_sha: "d50284500d2b"
+source_sha: "c4b3d4096c79"
 ---
 
 # Governance { #governance }
@@ -2905,7 +2905,7 @@ Aufräumen** gesetzt, mit `org:settings`. Wer den Tab sonst öffnet, sieht sie
 schreibgeschützt. Jede Art hat ihre eigene Zahl von Tagen und lässt sich
 abschalten. Sie liegen unter **Regeln anpassen**, zugeklappt, bis Sie es öffnen.
 
-Ein Schalter **Aufräumen** darüber schaltet die ganze Funktion für die
+Ein Schalter **Aufräumen** im Kopf der Karte schaltet die ganze Funktion für die
 Organisation ein oder aus; er ist an, bis ihn jemand ausschaltet. Ausgeschaltet
 bewertet der nächtliche Durchlauf nichts, kein Vorschlag wird irgendwo gezeigt
 (die Karte im Dashboard, die Banner und Abzeichen auf den Seiten, die
@@ -2921,7 +2921,7 @@ für alle, die sie ändern dürfen. Das Audit-Log hält jedes Umschalten fest.
 
 | Art | Standard | Erlaubt |
 |---|---|---|
-| Agent ohne Runs | 60 Tage | 7–730 |
+| Agent ohne echte Runs | 60 Tage | 7–730 |
 | Workflow ohne Ausführungen | 60 Tage | 7–730 |
 | Routine, deren Ergebnisse niemand liest | 30 Tage | 7–730 |
 | Pausierte Routine | 30 Tage | 7–730 |

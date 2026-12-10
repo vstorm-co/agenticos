@@ -7139,7 +7139,7 @@
     },
     "housekeeping": {
       "title": "Porządki",
-      "description": "Podpowiada archiwizację tego, czego nikt od dawna nie używa, i usunięcie tego, co długo leży w archiwum. Każdy rodzaj podpowiedzi ma własny próg w dniach i można go wyłączyć.",
+      "description": "Podpowiada, co uporządkować: archiwizację tego, czego nikt od dawna nie używa, usunięcie tego, co długo leży w archiwum, wstrzymanie rutyn i synchronizacji, których wyników nikt nie czyta, oraz rzadsze ich uruchamianie. Gdy automatyczne wstrzymywanie jest włączone, porządki same wstrzymują część z nich po tygodniowym uprzedzeniu. Każda reguła ma własny próg i można ją wyłączyć.",
       "readOnly": "Progi może zmienić tylko osoba z uprawnieniem do zmiany ustawień organizacji.",
       "loadFailed": "Nie udało się wczytać progów porządków.",
       "days": "dni",
@@ -7149,7 +7149,7 @@
       "keysDescription": "Unieważnia klucze API, których nikt od dawna nie używa. Ich wystawcy dostają ostrzeżenie tydzień wcześniej, a unieważnionego klucza nie da się przywrócić.",
       "keysSaved": "Zapisano unieważnianie nieużywanych kluczy",
       "rules": {
-        "agent": "Agent bez runów",
+        "agent": "Agent bez prawdziwych runów",
         "workflow": "Workflow bez uruchomień",
         "routine_unread": "Rutyna, której wyników nikt nie czyta",
         "routine_paused": "Wstrzymana rutyna",

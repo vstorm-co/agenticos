@@ -13577,7 +13577,7 @@
     },
     "housekeeping": {
       "title": "Temizlik",
-      "description": "Bir süredir kimsenin kullanmadığı şeyleri arşivlemeyi ve uzun süre arşivde kalanları silmeyi önerir. Her öneri türünün gün cinsinden kendi eşiği vardır ve kapatılabilir.",
+      "description": "Neyin temizlenebileceğini önerir: bir süredir kimsenin kullanmadığı şeyleri arşivlemek, uzun süre arşivde kalanları silmek, sonuçlarını kimsenin okumadığı rutinleri ve eşitlemeleri duraklatmak ve onları daha seyrek çalıştırmak. Otomatik duraklatma açıkken temizlik, bir hafta önceden haber vererek bazılarını kendisi duraklatır. Her kuralın kendi eşiği vardır ve kapatılabilir.",
       "readOnly": "Bu eşikleri yalnızca kuruluş ayarlarını değiştirebilen kişiler değiştirebilir.",
       "loadFailed": "Temizlik eşikleri yüklenemedi.",
       "days": "gün",
@@ -13587,7 +13587,7 @@
       "keysDescription": "Bir süredir kimsenin kullanmadığı API anahtarlarını iptal eder. Anahtarı verenler bir hafta önceden uyarılır ve iptal edilen bir anahtar geri getirilemez.",
       "keysSaved": "Kullanılmayan anahtar iptali kaydedildi",
       "rules": {
-        "agent": "Run'ı olmayan agent",
+        "agent": "Gerçek run'ı olmayan agent",
         "workflow": "Çalıştırılmamış iş akışı",
         "routine_unread": "Sonuçlarını kimsenin okumadığı rutin",
         "routine_paused": "Duraklatılmış rutin",

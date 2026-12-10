@@ -11229,7 +11229,7 @@
     },
     "housekeeping": {
       "title": "Dọn dẹp",
-      "description": "Gợi ý lưu trữ những gì đã lâu không ai dùng, và xóa những gì đã nằm trong lưu trữ lâu. Mỗi loại gợi ý có ngưỡng riêng tính bằng ngày và có thể tắt.",
+      "description": "Gợi ý những gì cần dọn dẹp: lưu trữ những gì đã lâu không ai dùng, xóa những gì nằm trong lưu trữ lâu, tạm dừng các routine và lần đồng bộ mà không ai đọc kết quả, và chạy chúng thưa hơn. Khi bật tạm dừng tự động, Dọn dẹp sẽ tự tạm dừng một số trong đó sau một tuần báo trước. Mỗi quy tắc có ngưỡng riêng và có thể tắt.",
       "readOnly": "Chỉ người có quyền thay đổi cài đặt của tổ chức mới có thể thay đổi các ngưỡng này.",
       "loadFailed": "Không thể tải các ngưỡng dọn dẹp.",
       "days": "ngày",
@@ -11239,7 +11239,7 @@
       "keysDescription": "Thu hồi các khóa API lâu rồi không ai dùng. Người cấp khóa được báo trước một tuần, và khóa đã thu hồi không thể khôi phục.",
       "keysSaved": "Đã lưu việc thu hồi khóa không dùng",
       "rules": {
-        "agent": "Agent không có run nào",
+        "agent": "Agent không có run thật nào",
         "workflow": "Quy trình không được chạy",
         "routine_unread": "Tác vụ định kỳ không ai đọc kết quả",
         "routine_paused": "Tác vụ định kỳ đang tạm dừng",

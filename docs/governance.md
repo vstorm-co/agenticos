@@ -2586,7 +2586,7 @@ gated on `org:settings`. Anybody else who opens the tab sees
 them read-only. Each type has its own number of days and can be switched off.
 They sit under **Customise rules**, closed until you open it.
 
-A **Housekeeping** switch above them turns the whole feature on or off for the
+A **Housekeeping** switch in the card's header turns the whole feature on or off for the
 organization; it is on unless somebody switches it off. Off, the nightly pass
 judges nothing, no suggestion is shown anywhere (the dashboard card, the
 banners and badges on each page, a resource's usage card, the weekly digest and
@@ -2600,7 +2600,7 @@ setting for whoever may change it. The audit log records each switch.
 
 | Type | Default | Allowed |
 |---|---|---|
-| Agent with no runs | 60 days | 7–730 |
+| Agent with no real runs | 60 days | 7–730 |
 | Workflow with no runs | 60 days | 7–730 |
 | Routine whose results nobody reads | 30 days | 7–730 |
 | Routine paused | 30 days | 7–730 |

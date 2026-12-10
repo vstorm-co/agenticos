@@ -32,6 +32,9 @@ type Draft = Record<HousekeepingRuleKey, { enabled: boolean; days: string }> &
 
 const FIELDS = HOUSEKEEPING_RULES.map((key) => `${key}.days`);
 
+/** Every row is as tall as one holding a days field, with its switch at the end under the header's. */
+const ROW = "flex min-h-13 flex-wrap items-center gap-3 py-2";
+
 /** The suggestion thresholds on the Governance tab, or the key revocation on Security. */
 type Scope = "suggestions" | "keys";
 
@@ -99,8 +102,10 @@ function HousekeepingCard({ org, scope }: { org: Organization; scope: Scope }) {
   const { can } = usePermissions();
   const { settings, isLoading, error, refetch, isSaving } = useHousekeepingSettings(org.id);
   const editable = can(Perm.orgSettings);
-  const [master, setMaster] = useState<boolean | null>(null);
-  if (useChanged(JSON.stringify(settings))) setMaster(null);
+  const keys = scope === "keys";
+  const [header, setHeader] = useState<boolean | null>(null);
+  if (useChanged(JSON.stringify(settings))) setHeader(null);
+  const stored = settings && (keys ? settings.key_auto_revoke_policy.enabled : settings.enabled);
 
   let body;
   if (isLoading) body = <LoadingState variant="pending" />;
@@ -118,23 +123,21 @@ function HousekeepingCard({ org, scope }: { org: Organization; scope: Scope }) {
         scope={scope}
         settings={settings}
         editable={editable}
-        enabled={master ?? settings.enabled}
-        onDiscardEnabled={() => setMaster(null)}
+        on={header ?? stored ?? false}
+        onDiscardHeader={() => setHeader(null)}
       />
     );
 
-  const keys = scope === "keys";
   return (
     <div data-tour={keys ? "org-key-auto-revoke" : "org-housekeeping"}>
       <ServiceCard
         action={
-          !keys &&
           settings && (
             <Switch
-              checked={master ?? settings.enabled}
+              checked={header ?? stored ?? false}
               disabled={!editable || isSaving}
-              onCheckedChange={(next) => setMaster(next === settings.enabled ? null : next)}
-              aria-label={t("title")}
+              onCheckedChange={(next) => setHeader(next === stored ? null : next)}
+              aria-label={t(keys ? "keysTitle" : "title")}
             />
           )
         }
@@ -153,16 +156,19 @@ function HousekeepingForm({
   scope,
   settings,
   editable,
-  enabled,
-  onDiscardEnabled,
+  on,
+  onDiscardHeader,
 }: {
   org: Organization;
   scope: Scope;
   settings: HousekeepingSettings;
   editable: boolean;
-  /** The master switch, drawn in the card's header and saved with the rest. */
-  enabled: boolean;
-  onDiscardEnabled: () => void;
+  /**
+   * The switch in the card's header, saved with the rest: housekeeping as a whole on the
+   * suggestions card, the unused key revocation on the keys card.
+   */
+  on: boolean;
+  onDiscardHeader: () => void;
 }) {
   const t = useTranslations("teams.housekeeping");
   const tc = useTranslations("common");
@@ -177,7 +183,15 @@ function HousekeepingForm({
     setErrors({});
   }
 
-  const update = changesOf(settings, draft, enabled);
+  const keys = scope === "keys";
+  const enabled = keys ? settings.enabled : on;
+  const update = changesOf(
+    settings,
+    keys
+      ? { ...draft, key_auto_revoke_policy: { ...draft.key_auto_revoke_policy, enabled: on } }
+      : draft,
+    enabled,
+  );
   const dirty = editable && Object.keys(update).length > 0;
 
   const handleSave = async (): Promise<boolean> => {
@@ -217,7 +231,7 @@ function HousekeepingForm({
     discard: () => {
       setDraft(draftOf(settings));
       setErrors({});
-      onDiscardEnabled();
+      onDiscardHeader();
     },
   });
 
@@ -239,10 +253,11 @@ function HousekeepingForm({
         <Fragment key={key}>
           <RuleRow
             rule={key}
-            value={draft[key]}
+            value={keys ? { ...draft[key], enabled: on } : draft[key]}
             error={errors[`${key}.days`] ?? null}
             disabled={!editable || isSaving}
             onChange={(next) => change(key, next)}
+            switchable={!keys}
           />
           {SWITCHES_AFTER[key]?.map((pattern) => (
             <SwitchRow
@@ -260,7 +275,7 @@ function HousekeepingForm({
 
   return (
     <div className="space-y-3">
-      {scope === "keys" ? (
+      {keys ? (
         <>
           {!settings.enabled && (
             <p className="text-muted-foreground text-xs">{t("keysSuspended")}</p>
@@ -319,16 +334,16 @@ function SwitchRow({
   const t = useTranslations("teams.housekeeping");
   const id = useId();
   return (
-    <li className="flex flex-wrap items-center gap-3 py-2">
+    <li className={ROW}>
+      <span id={`${id}-label`} className="min-w-0 flex-1 text-sm">
+        {t(`rules.${rule}`)}
+      </span>
       <Switch
         checked={enabled}
         disabled={disabled}
         onCheckedChange={onChange}
         aria-labelledby={`${id}-label`}
       />
-      <span id={`${id}-label`} className="min-w-0 flex-1 text-sm">
-        {t(`rules.${rule}`)}
-      </span>
     </li>
   );
 }
@@ -339,24 +354,21 @@ function RuleRow({
   error,
   disabled,
   onChange,
+  switchable,
 }: {
   rule: HousekeepingRuleKey;
   value: { enabled: boolean; days: string };
   error: string | null;
   disabled: boolean;
   onChange: (next: Partial<{ enabled: boolean; days: string }>) => void;
+  /** False where the card's header switch turns the rule on and off instead. */
+  switchable: boolean;
 }) {
   const t = useTranslations("teams.housekeeping");
   const id = useId();
   const { min, max } = dayBounds(rule);
   return (
-    <li className="flex flex-wrap items-center gap-3 py-2">
-      <Switch
-        checked={value.enabled}
-        disabled={disabled}
-        onCheckedChange={(enabled) => onChange({ enabled })}
-        aria-labelledby={`${id}-label`}
-      />
+    <li className={ROW}>
       <span id={`${id}-label`} className="min-w-0 flex-1 text-sm">
         {t(`rules.${rule}`)}
       </span>
@@ -386,6 +398,14 @@ function RuleRow({
           </p>
         )}
       </div>
+      {switchable && (
+        <Switch
+          checked={value.enabled}
+          disabled={disabled}
+          onCheckedChange={(enabled) => onChange({ enabled })}
+          aria-labelledby={`${id}-label`}
+        />
+      )}
       {rule === "key_auto_revoke_policy" && (
         <p className="text-muted-foreground w-full text-xs">{t("keyAutoRevokeHint")}</p>
       )}

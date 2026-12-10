@@ -11152,7 +11152,7 @@
     },
     "housekeeping": {
       "title": "Arrumação",
-      "description": "Sugere arquivar o que ninguém usa há algum tempo e excluir o que fica arquivado por muito tempo. Cada tipo de sugestão tem o próprio limite em dias e pode ser desativado.",
+      "description": "Sugere o que arrumar: arquivar o que ninguém usa há algum tempo, excluir o que fica arquivado por muito tempo, pausar rotinas e sincronizações cujos resultados ninguém lê e executá-las com menos frequência. Com a pausa automática ligada, a arrumação pausa algumas delas sozinha após um aviso de uma semana. Cada regra tem o próprio limite e pode ser desativada.",
       "readOnly": "Somente quem pode alterar as configurações da organização pode mudar esses limites.",
       "loadFailed": "Não foi possível carregar os limites de arrumação.",
       "days": "dias",
@@ -11162,7 +11162,7 @@
       "keysDescription": "Revoga chaves de API que ninguém usa há algum tempo. Quem as emitiu é avisado uma semana antes, e uma chave revogada não pode ser restaurada.",
       "keysSaved": "Revogação de chaves não usadas salva",
       "rules": {
-        "agent": "Agent sem runs",
+        "agent": "Agent sem runs reais",
         "workflow": "Workflow sem execuções",
         "routine_unread": "Rotina cujos resultados ninguém lê",
         "routine_paused": "Rotina pausada",

@@ -11068,7 +11068,7 @@
     },
     "housekeeping": {
       "title": "Aufräumen",
-      "description": "Schlägt vor, zu archivieren, was länger niemand genutzt hat, und zu löschen, was lange archiviert bleibt. Jede Vorschlagsart hat eine eigene Schwelle in Tagen und lässt sich abschalten.",
+      "description": "Schlägt vor, was aufgeräumt werden kann: archivieren, was länger niemand genutzt hat, löschen, was lange archiviert bleibt, Routinen und Synchronisierungen pausieren, deren Ergebnisse niemand liest, und sie seltener ausführen. Mit automatischer Pause pausiert Aufräumen einige davon selbst, nach einer Woche Vorankündigung. Jede Regel hat ihre eigene Schwelle und lässt sich abschalten.",
       "readOnly": "Nur wer die Einstellungen der Organisation ändern darf, kann diese Schwellen ändern.",
       "loadFailed": "Die Schwellen für das Aufräumen konnten nicht geladen werden.",
       "days": "Tage",
@@ -11078,7 +11078,7 @@
       "keysDescription": "Widerruft API-Schlüssel, die eine Weile niemand genutzt hat. Wer sie ausgestellt hat, wird eine Woche vorher gewarnt, und ein widerrufener Schlüssel lässt sich nicht wiederherstellen.",
       "keysSaved": "Widerruf ungenutzter Schlüssel gespeichert",
       "rules": {
-        "agent": "Agent ohne Runs",
+        "agent": "Agent ohne echte Runs",
         "workflow": "Workflow ohne Ausführungen",
         "routine_unread": "Routine, deren Ergebnisse niemand liest",
         "routine_paused": "Pausierte Routine",
