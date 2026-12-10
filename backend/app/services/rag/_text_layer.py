@@ -140,6 +140,8 @@ class PageMarks:
     web_links: Sequence[WebLink] = ()
     headings: Sequence[TaggedHeading] | None = None
     """The headings the structure tree names on the page; None reads them from the outline."""
+    bullets: Sequence[Box] = ()
+    """Small shapes the page draws, any of which may be a list item's bullet (`_drawn_bullet`)."""
 
 
 NO_MARKS = PageMarks()
@@ -206,6 +208,21 @@ _DINGBAT_FONTS = ("Wingdings", "Webdings", "ZapfDingbats", "Dingbats")
 """Fonts whose private-use glyph codes are pictures: one alone before an item is its bullet."""
 _NESTING = 2.0
 """Points a bullet glyph must sit right of the one before it to nest under that item."""
+_ORDERED = re.compile(r"\s*(\d{1,3})([.)])(?:[ \t]+(?=\S)|\s*$)")
+"""A numbered item's marker, `1.` or `1)`, and the space after it; or the marker alone."""
+_INLINE_BULLET = re.compile(
+    r"\s*[\u2022\u25e6\u25aa\u25ab\u25cf\u25cb\u25a0\u25a1\u2023\u2219][ \t]+(?=\S)"
+)
+"""A round or square bullet set in the line before its text, and the space after it.
+
+Dashes and the middle dot are bullets only alone on their line: a wrapped line of
+running text can start with them."""
+_MARK_HEIGHT = 0.6
+"""The share of its line's height a drawn bullet is at most."""
+_MARK_CENTRE = 0.25
+"""The share of its line's height a drawn bullet's middle may sit from the line's middle."""
+_MARK_GAP = 2.5
+"""Times its line's height a drawn bullet may end left of where the line starts."""
 _WARNING_HUES = (345 / 360, 40 / 360)
 """Hues from red to orange, the colours a warning is printed in; blue and green are not."""
 _PICTURE_PLACEHOLDER = "\ufffc"
@@ -495,7 +512,12 @@ class _Page:
     """The notes written after each block, by the block's index."""
     dropped: set[_Key] = field(default_factory=set)
     levels: dict[_Key, int] = field(default_factory=dict)
-    """How deep each list item's glyph line nests, from 0."""
+    """How deep each list item nests, from 0, by the item's first line (`_item`)."""
+    indents: dict[_Key, int] = field(default_factory=dict)
+    """The spaces each item's markdown marker is indented by: its parents' marker widths."""
+    bullets: Sequence[Box] = ()
+    numbered: dict[_Key, tuple[int, float]] = field(default_factory=dict)
+    """Each line that starts with a number: the number and where the line starts."""
 
     def lines(self) -> Iterator[tuple[_Key, _Line]]:
         for b, block in enumerate(self.blocks):
@@ -708,14 +730,14 @@ class _Run:
     url: str | None = None
 
 
-def _pieces(page: _Page, key: _Key, dialect: PageDialect) -> list[_Piece]:
-    """A line as styled text, its footnote references written in `dialect`."""
+def _pieces(page: _Page, key: _Key, dialect: PageDialect, start: int = 0) -> list[_Piece]:
+    """A line from character `start` as styled text, its footnote references in `dialect`."""
     line = page.line(key)
     refs = {ref.start: ref for ref in page.references.get(key, [])}
     pieces: list[_Piece] = []
     style = 0
     link: int | None = None
-    i = 0
+    i = start
     while i < len(line.chars):
         if i in refs:
             ref = refs[i]
@@ -845,14 +867,20 @@ def _inline(lines: list[list[_Piece]]) -> list[str]:
     return [line.rstrip() for line in out if line.strip()]
 
 
-def _plain(page: _Page, keys: list[_Key]) -> list[str]:
-    return ["".join(text for _, text, _ in _pieces(page, key, "text")) for key in keys]
+def _plain(page: _Page, keys: list[_Key], start: int = 0) -> list[str]:
+    return [
+        "".join(text for _, text, _ in _pieces(page, key, "text", start if k == 0 else 0))
+        for k, key in enumerate(keys)
+    ]
 
 
-def _paragraph(page: _Page, keys: list[_Key], dialect: PageDialect) -> list[str]:
+def _paragraph(page: _Page, keys: list[_Key], dialect: PageDialect, start: int = 0) -> list[str]:
+    """The lines at `keys` written in `dialect`, the first from its character `start`."""
     if dialect == "text":
-        return _plain(page, keys)
-    return _inline([_pieces(page, key, dialect) for key in keys])
+        return _plain(page, keys, start)
+    return _inline(
+        [_pieces(page, key, dialect, start if k == 0 else 0) for k, key in enumerate(keys)]
+    )
 
 
 def _bullet_glyph(line: _Line) -> bool:
@@ -869,42 +897,137 @@ def _bullet_glyph(line: _Line) -> bool:
     )
 
 
-def _bullet_item(page: _Page, block: int, i: int) -> bool:
-    """Whether line `i` of the block is a bullet glyph its item's text follows on its baseline."""
+@dataclass(frozen=True)
+class _Item:
+    """A list item starting at a line: where its text starts and how it is marked."""
+
+    first: int
+    """The block's index of the item's first line of text."""
+    left: float
+    """Where its bullet or number starts, which says how deep it nests."""
+    marker: str = ""
+    """The number as written (`3.`, `3)`); a bullet's is empty."""
+    skip: int = 0
+    """Characters of the first line that are the number and the space after it."""
+
+
+def _glyph_item(page: _Page, block: int, i: int) -> _Item | None:
+    """A bullet glyph or a number alone on line `i`, its item's text following on its baseline.
+
+    Word and LibreOffice set a list's bullet or number apart from the item's text.
+    A number needs a neighbour like any numbered item (`_continued`).
+    """
     lines = page.blocks[block]
     glyph = lines[i]
-    if glyph is None or not _bullet_glyph(glyph) or i + 1 >= len(lines):
-        return False
+    if glyph is None or i + 1 >= len(lines):
+        return None
+    number = _numbered(glyph)
+    alone = number is not None and number[2] == len(glyph.text)
+    if not (_bullet_glyph(glyph) or (alone and _continued(page, (block, i)))):
+        return None
     text = lines[i + 1]
-    return (
+    if (
         text is not None
         and (block, i + 1) not in page.dropped
         and (block, i + 1) not in page.in_heading
         and _same_baseline(glyph, text)
         and text.box[0] >= glyph.box[2] - _INDENT
+    ):
+        return _Item(i + 1, glyph.box[0], number[1] if number is not None and alone else "")
+    return None
+
+
+def _drawn_bullet(page: _Page, line: _Line) -> Box | None:
+    """A shape the page draws as the line's bullet: small, just left of it, on its middle.
+
+    Chrome draws a list's discs, circles and squares as paths, not as characters.
+    """
+    middle = (line.box[1] + line.box[3]) / 2
+    for mark in page.bullets:
+        if (
+            mark[3] - mark[1] <= _MARK_HEIGHT * line.height
+            and abs((mark[1] + mark[3]) / 2 - middle) <= _MARK_CENTRE * line.height
+            and line.box[0] - _MARK_GAP * line.height <= mark[2] <= line.box[0]
+        ):
+            return mark
+    return None
+
+
+def _numbered(line: _Line) -> tuple[int, str, int] | None:
+    """A line's number, its marker and the characters they take, when it starts with one."""
+    found = _ORDERED.match(line.text)
+    if found is None:
+        return None
+    return int(found.group(1)), found.group(1) + found.group(2), found.end()
+
+
+def _continued(page: _Page, key: _Key) -> bool:
+    """Whether the numbered line at `key` has a line numbered one before or after it in its column.
+
+    A line that merely starts with a number (`12. The next`, wrapped from the line
+    above) has none, so it stays text.
+    """
+    number, left = page.numbered[key]
+    return any(
+        other != key and abs(near - number) == 1 and abs(start - left) <= _NESTING
+        for other, (near, start) in page.numbered.items()
     )
 
 
+def _numbered_item(page: _Page, block: int, i: int) -> _Item | None:
+    """Line `i` when it starts with a number, then its text, and the page continues the count."""
+    line = page.line((block, i))
+    found = _numbered(line)
+    if found is None or found[2] == len(line.text) or not _continued(page, (block, i)):
+        return None
+    return _Item(i, line.box[0], found[1], found[2])
+
+
+def _inline_bullet(line: _Line, i: int) -> _Item | None:
+    """Line `i` when it starts with a round or square bullet and then its text."""
+    found = _INLINE_BULLET.match(line.text)
+    return None if found is None else _Item(i, line.box[0], "", found.end())
+
+
+def _item(page: _Page, block: int, i: int) -> _Item | None:
+    """The list item starting at line `i` of the block, if one does.
+
+    A bullet glyph or a number with the text after it on its baseline, a line that
+    starts with a bullet, a line with a drawn bullet before it, or a numbered line;
+    never a dropped line or a heading's.
+    """
+    line = page.blocks[block][i]
+    if line is None or (block, i) in page.dropped or (block, i) in page.in_heading:
+        return None
+    found = _glyph_item(page, block, i) or _inline_bullet(line, i)
+    if found is None and (mark := _drawn_bullet(page, line)) is not None:
+        found = _Item(i, mark[0])
+    return found or _numbered_item(page, block, i)
+
+
 def _find_levels(page: _Page) -> None:
-    """How deep each list item nests: under the item before it when its glyph sits further right.
+    """How deep each list item nests: under the item before it when its bullet sits further right.
 
     Items are read in page order across blocks; a block that holds text but no
-    item ends the list, and the next item starts at the top level again.
+    item ends the list, and the next item starts at the top level again. A nested
+    item's markdown indent is the width of its parents' markers, `- ` or `12. `,
+    as CommonMark nests a list item under the text of its parent.
     """
-    stack: list[float] = []
+    stack: list[tuple[float, int]] = []
     for b, block in enumerate(page.blocks):
-        items = [i for i in range(len(block)) if _bullet_item(page, b, i)]
+        items = [(i, item) for i in range(len(block)) if (item := _item(page, b, i)) is not None]
         if not items:
             if any(line is not None and line.text.strip() for line in block):
                 stack.clear()
             continue
-        for i in items:
-            left = page.line((b, i)).box[0]
-            while stack and left < stack[-1] - _NESTING:
+        for i, item in items:
+            while stack and item.left < stack[-1][0] - _NESTING:
                 stack.pop()
-            if not stack or left > stack[-1] + _NESTING:
-                stack.append(left)
+            if stack and item.left <= stack[-1][0] + _NESTING:
+                stack.pop()
+            stack.append((item.left, len(item.marker or "-") + 1))
             page.levels[(b, i)] = len(stack) - 1
+            page.indents[(b, i)] = sum(width for _, width in stack[:-1])
 
 
 def _render_block(page: _Page, b: int, dialect: PageDialect) -> str:
@@ -937,29 +1060,33 @@ def _render_block(page: _Page, b: int, dialect: PageDialect) -> str:
                 f"{'#' * level} {_TRAILING_HASHES.sub(lambda m: m.group(0)[:-1] + '\\#', text)}"
             )
             i = end
-        elif _bullet_item(page, b, i):
+        elif (item := _item(page, b, i)) is not None:
             if paragraph:
                 close()
-            left = page.line((b, i + 1)).box[0]
-            end = i + 2
+            left = page.line((b, item.first)).box[0] + (_NESTING if item.marker else 0.0)
+            end = item.first + 1
             while (
                 end < len(lines)
                 and (line := lines[end]) is not None
                 and (b, end) not in page.dropped
                 and (b, end) not in page.in_heading
-                and not _bullet_item(page, b, end)
+                and _item(page, b, end) is None
                 and line.box[0] >= left - _INDENT
             ):
                 end += 1
-            keys = [(b, k) for k in range(i + 1, end)]
-            body = _paragraph(page, keys, dialect)
-            indent = "  " * page.levels.get((b, i), 0)
+            keys = [(b, k) for k in range(item.first, end)]
+            body = _paragraph(page, keys, dialect, item.skip)
             if dialect == "markdown":
-                items.append(f"{indent}- " + f"\n{indent}  ".join(body))
+                marker = item.marker or "-"
+                indent = " " * page.indents.get((b, i), 0)
+                hang = " " * (len(marker) + 1)
+                items.append(f"{indent}{marker} " + f"\n{indent}{hang}".join(body))
             else:
-                items.append(f"{indent}• " + "\n".join(line.strip() for line in body))
+                indent = "  " * page.levels.get((b, i), 0)
+                marker = item.marker or "•"
+                items.append(f"{indent}{marker} " + "\n".join(line.strip() for line in body))
             i = end
-            if not (i < len(lines) and _bullet_item(page, b, i)):
+            if not (i < len(lines) and _item(page, b, i) is not None):
                 close()
         else:
             paragraph.append(key)
@@ -1029,11 +1156,15 @@ def render_blocks(
             for block in blocks
         ],
         [safe_url(link.uri) for link in marks.web_links],
+        bullets=marks.bullets,
     )
     if marks.headings is None:
         _find_headings(page, marks.outline)
     else:
         _find_tagged_headings(page, marks.headings)
     _find_notes(page, marks.links)
+    for key, line in page.lines():
+        if (found := _numbered(line)) is not None:
+            page.numbered[key] = (found[0], line.box[0])
     _find_levels(page)
     return [_render_block(page, b, dialect) for b in range(len(blocks))]

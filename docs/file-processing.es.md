@@ -1,5 +1,5 @@
 ---
-source_sha: "1ec3b17a5332"
+source_sha: "ba229413e23c"
 ---
 
 # Procesamiento de archivos { #file-processing }
@@ -725,12 +725,18 @@ adivinada por el aspecto del texto:
   de una página web, es `==resaltado==`; un párrafo o un bloque de código
   sombreado es más alto que una línea y no lo es, y las celdas sombreadas de una
   tabla se quedan en la tabla.
-- **Listas**: una línea que empieza con un símbolo de viñeta es un elemento de
-  lista, `- ` en `markdown` y `• ` en `text`, incluida la `o` en Courier con la que
-  Word marca el segundo nivel y las viñetas Wingdings y Symbol que usa por debajo.
-  Un elemento cuya viñeta está más a la derecha que la del elemento de arriba se
-  anida bajo él, dos espacios por nivel; una línea de otro texto entre dos listas
-  empieza los niveles de nuevo.
+- **Listas**: una línea que empieza con un símbolo de viñeta, o con un pequeño
+  disco, círculo o cuadrado dibujado justo antes, como Chrome imprime una lista, es
+  un elemento de lista, `- ` en `markdown` y `• ` en `text`. Incluye la `o` en
+  Courier con la que Word marca el segundo nivel y las viñetas Wingdings y Symbol
+  que usa por debajo, esté la viñeta separada del texto o en la misma línea. Las
+  líneas numeradas `1.` o `1)` son una lista numerada cuando la página numera una
+  línea uno antes o uno después en la misma columna; una sola línea que solo empieza
+  con un número se queda como texto. Un elemento cuya viñeta o número está más a la
+  derecha que el del elemento de arriba se anida bajo él, con la sangría del ancho
+  del marcador de su padre; una línea de otro texto entre dos listas empieza los
+  niveles de nuevo. Las viñetas dibujadas se leen donde se leen los dibujos de la
+  página: en la salida `markdown` o con las imágenes activadas.
 - **Notas al pie**: una nota a la que enlaza su referencia pasa justo después del
   párrafo que la cita, como `[^1]` y `[^1]: nota` en `markdown` y `[1]` en `text`.
   Las exportaciones de Word no llevan esos enlaces, así que sus notas se quedan

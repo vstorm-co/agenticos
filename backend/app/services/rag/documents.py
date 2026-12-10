@@ -1125,19 +1125,45 @@ def _highlight_fills(
     return found
 
 
+_BULLET_MARK = (1.5, 8.0)
+"""Points a drawn bullet's sides measure, at least and at most."""
+_BULLET_RATIO = 1.6
+"""How many times its other side a drawn bullet's longer side is, at most."""
+
+
+def _bullet_marks(drawings: Sequence[_Drawing]) -> list[_Box]:
+    """The small round or square shapes, filled or outlined, a list may draw as bullets.
+
+    Whether one is a bullet is the text layer's to say, by where it sits beside a line.
+    """
+    found: list[_Box] = []
+    for drawing in drawings:
+        box = _box(tuple(drawing["rect"]))
+        width, height = box[2] - box[0], box[3] - box[1]
+        if (
+            _BULLET_MARK[0] <= width <= _BULLET_MARK[1]
+            and _BULLET_MARK[0] <= height <= _BULLET_MARK[1]
+            and max(width, height) <= _BULLET_RATIO * min(width, height)
+        ):
+            found.append(box)
+    return found
+
+
 def _page_marks(
     page: PDFPage,
     toc: Sequence[list[Any]],
     structure: _structure.PageTags | None = None,
     fills: Sequence[_Box] = (),
+    bullets: Sequence[_Box] = (),
 ) -> _text_layer.PageMarks:
     """What `page` records about its text: outline, links, web links, highlights, headings.
 
     `toc` is the document's `get_toc(simple=False)`. Outline and link points and
     boxes come in the page's displayed coordinates and are derotated into those of
     its raw text; a highlight's quads already are in them, and so are `fills`, the
-    filled rectangles drawn behind lines (`_highlight_fills`), and the headings of
-    `structure`, the page's tags when the PDF is tagged.
+    filled rectangles drawn behind lines (`_highlight_fills`), `bullets`, the small
+    shapes a list may draw (`_bullet_marks`), and the headings of `structure`, the
+    page's tags when the PDF is tagged.
     """
     import pymupdf
 
@@ -1193,6 +1219,7 @@ def _page_marks(
         [*highlights, *fills],
         web_links,
         None if structure is None else structure.headings,
+        bullets,
     )
 
 
@@ -1941,7 +1968,7 @@ class PyMuPDFParser(BaseDocumentParser):
                     if self.output_format != "text"
                     else []
                 )
-                marks = _page_marks(page, toc, structure, fills)
+                marks = _page_marks(page, toc, structure, fills, _bullet_marks(drawings))
                 _with_links(images, marks.web_links)
                 tokens = {number: picture_token(image.image_id) for number, image in found.numbered}
                 page_lines = _PageLines(page_lines.lines, page_lines.dropped | found.labels)

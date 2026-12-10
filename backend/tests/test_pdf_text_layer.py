@@ -20,6 +20,7 @@ from app.services.rag._structure import Heading
 from app.services.rag._text_layer import (
     SYMBOL_ENCODING,
     SYMBOL_TABLE_SHA256,
+    Box,
     OutlineEntry,
     PageLink,
     PageMarks,
@@ -355,6 +356,122 @@ class TestNestedLists:
     def test_an_o_in_a_text_font_or_a_dingbat_in_a_text_font_is_text(self) -> None:
         assert text(block(*bullet("o", "Rain jacket", 100))) == ["o\nRain jacket"]
         assert text(block(*bullet("\uf0a7", "Copy", 100))) == ["\uf0a7\nCopy"]
+
+
+def disc(x: float, top: float, *, size: float = 3.0, gap: float = 8.0) -> Box:
+    """A drawn bullet `gap` left of a line starting at `x`, on the middle of its `top` line."""
+    middle = top + SIZE / 2
+    return (x - gap - size, middle - size / 2, x - gap, middle + size / 2)
+
+
+class TestDrawnBullets:
+    def test_a_shape_beside_the_line_is_its_bullet(self) -> None:
+        raw = block(line("Book the launch", x=90, top=100), line("Fill the tank", x=90, top=112))
+        marks = PageMarks(bullets=[disc(90, 100), disc(90, 112)])
+        assert markdown(raw, marks=marks) == ["- Book the launch\n- Fill the tank"]
+        assert text(raw, marks=marks) == ["• Book the launch\n• Fill the tank"]
+
+    def test_a_shape_further_right_nests_its_item(self) -> None:
+        raw = block(line("Launch", x=90, top=100), line("Driver", x=120, top=112))
+        marks = PageMarks(bullets=[disc(90, 100), disc(120, 112)])
+        assert markdown(raw, marks=marks) == ["- Launch\n  - Driver"]
+
+    def test_an_items_next_line_starting_under_its_text_continues_it(self) -> None:
+        raw = block(line("Order the lunch", x=90, top=100), line("for every crew", x=90, top=112))
+        marks = PageMarks(bullets=[disc(90, 100)])
+        assert markdown(raw, marks=marks) == ["- Order the lunch\n  for every crew"]
+
+    @pytest.mark.parametrize(
+        "mark",
+        [
+            disc(90, 100, size=7.0),  # taller than most of the line: a picture, a box
+            disc(90, 100, gap=40.0),  # far from where the line starts
+            (79.0, 100.0, 82.0, 103.0),  # level with the line's top, not its middle
+            (95.0, 103.5, 98.0, 106.5),  # inside the line, not before it
+        ],
+    )
+    def test_a_shape_elsewhere_is_no_bullet(self, mark: Box) -> None:
+        raw = block(line("Book the launch", x=90, top=100))
+        assert markdown(raw, marks=PageMarks(bullets=[mark])) == ["Book the launch"]
+
+
+class TestNumberedLists:
+    def test_lines_numbered_in_order_are_an_ordered_list(self) -> None:
+        raw = block(line("1. Open the boathouse", top=100), line("2. Brief the marshals", top=112))
+        assert markdown(raw) == ["1. Open the boathouse\n2. Brief the marshals"]
+        assert text(raw) == ["1. Open the boathouse\n2. Brief the marshals"]
+
+    def test_a_list_numbered_with_parentheses_keeps_them(self) -> None:
+        raw = block(line("1) Open", top=100), line("2) Brief", top=112))
+        assert markdown(raw) == ["1) Open\n2) Brief"]
+
+    def test_a_nested_ordered_list_is_indented_under_its_parents_text(self) -> None:
+        raw = block(
+            line("1. Open", x=72, top=100),
+            line("2. Brief", x=72, top=112),
+            line("1. Radios", x=100, top=124),
+            line("2. Signals", x=100, top=136),
+            line("3. Start", x=72, top=148),
+        )
+        assert markdown(raw) == ["1. Open\n2. Brief\n   1. Radios\n   2. Signals\n3. Start"]
+        assert text(raw) == ["1. Open\n2. Brief\n  1. Radios\n  2. Signals\n3. Start"]
+
+    def test_bullets_under_a_numbered_item_take_its_width(self) -> None:
+        raw = block(
+            line("9. Ninth", x=72, top=100),
+            line("10. Tenth", x=72, top=112),
+            line("•", x=95, top=124),
+            line("Detail", x=110, top=124),
+        )
+        assert markdown(raw) == ["9. Ninth\n10. Tenth\n    - Detail"]
+
+    def test_a_hanging_line_continues_its_item_and_a_line_under_the_number_does_not(
+        self,
+    ) -> None:
+        raw = block(
+            line("1. Order the lunch", x=72, top=100),
+            line("for every crew", x=87, top=112),
+            line("2. Fill the tank", x=72, top=124),
+            line("Then the race starts.", x=72, top=136),
+        )
+        assert markdown(raw) == [
+            "1. Order the lunch\n   for every crew\n2. Fill the tank\n\nThen the race starts."
+        ]
+
+    def test_one_line_that_starts_with_a_number_stays_text(self) -> None:
+        assert markdown(block(line("12. The next meeting is in May."))) == [
+            "12\\. The next meeting is in May."
+        ]
+
+    def test_numbers_in_other_columns_do_not_continue_each_other(self) -> None:
+        raw = block(line("1. Left", x=72, top=100), line("2. Right", x=300, top=112))
+        assert markdown(raw) == ["1\\. Left\n2\\. Right"]
+
+    def test_a_number_set_apart_from_its_text_is_the_items_marker(self) -> None:
+        raw = block(
+            line("1.", x=75, top=100),
+            line("Open the boathouse", x=90, top=100),
+            line("2.", x=75, top=112),
+            line("Brief the marshals", x=90, top=112),
+        )
+        assert markdown(raw) == ["1. Open the boathouse\n2. Brief the marshals"]
+
+    def test_a_number_set_apart_without_a_neighbour_is_text(self) -> None:
+        raw = block(line("4.", x=75, top=100), line("Introduction", x=90, top=100))
+        assert markdown(raw) == ["4\\.\nIntroduction"]
+
+
+class TestInlineBullets:
+    def test_a_line_starting_with_a_bullet_is_an_item(self) -> None:
+        raw = block(
+            line("\u2022  Book the launch", top=100), line("\u25cb  Driver", x=100, top=112)
+        )
+        assert markdown(raw) == ["- Book the launch\n  - Driver"]
+        assert text(raw) == ["• Book the launch\n  • Driver"]
+
+    def test_a_line_starting_with_a_dash_stays_text(self) -> None:
+        raw = block(line("the result"), line("\u2013 as expected \u2013 held", top=112))
+        assert text(raw) == ["the result\n\u2013 as expected \u2013 held"]
 
 
 def _coloured(item: str, rgb: int) -> RawSpan:
@@ -869,6 +986,31 @@ class TestParser:
         assert "20 mA[^1]. Keep it short.==\n\n[^1]: Measured at 25 °C." in page
         assert kinds(page)[0] == BlockKind.HEADING
         assert BlockKind.FOOTNOTE in kinds(page)
+
+    async def test_a_list_whose_bullets_are_drawn_reads_as_a_list(self, tmp_path: Path) -> None:
+        # Chrome prints a list's discs, circles and squares as paths.
+        def build(doc: pymupdf.Document) -> None:
+            page = doc.new_page()
+            rows = [(90, "Book the launch", "disc"), (120, "Confirm the driver", "circle")]
+            rows.append((150, "Check the spare can", "square"))
+            for k, (x, item, shape) in enumerate(rows):
+                baseline = 100 + 14 * k
+                page.insert_text((x, baseline), item, fontsize=10.5)
+                centre = pymupdf.Point(x - 9.5, baseline - 3.5)
+                if shape == "square":
+                    square = (centre.x - 1.5, centre.y - 1.5, centre.x + 1.5, centre.y + 1.5)
+                    page.draw_rect(pymupdf.Rect(square), fill=(0, 0, 0))
+                else:
+                    page.draw_circle(centre, 1.5, fill=(0, 0, 0) if shape == "disc" else None)
+            page.insert_text((72, 160), "Parking is limited to members.", fontsize=10.5)
+            page.draw_rect(pymupdf.Rect(300, 300, 400, 380), fill=(0.8, 0.8, 0.8))
+
+        page = await _parse(_save(tmp_path, build))
+        # Each item is a block of its own, so the list is a loose one.
+        assert page == (
+            "- Book the launch\n\n  - Confirm the driver\n\n    - Check the spare can"
+            "\n\nParking is limited to members."
+        )
 
     async def test_a_rotated_page_derotates_its_marks(self, tmp_path: Path) -> None:
         assert await _parse(_save(tmp_path, _document(90))) == await _parse(

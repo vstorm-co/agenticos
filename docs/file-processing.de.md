@@ -1,5 +1,5 @@
 ---
-source_sha: "1ec3b17a5332"
+source_sha: "ba229413e23c"
 ---
 
 # Dateiverarbeitung { #file-processing }
@@ -751,13 +751,20 @@ Aussehen des Texts geratene Struktur:
   `<mark>` einer Webseite eine Hervorhebung zeichnen, ist `==hervorgehoben==`; ein
   schattierter Absatz oder Codeblock ist höher als eine Zeile und ist es nicht, und
   die schattierten Zellen einer Tabelle bleiben bei der Tabelle.
-- **Listen**: eine Zeile, die mit einem Aufzählungszeichen beginnt, ist ein
-  Listenelement, `- ` in `markdown` und `• ` in `text`, einschließlich des `o` in
-  Courier, mit dem Word die zweite Ebene markiert, und der Wingdings- und
-  Symbol-Zeichen, die es darunter verwendet. Ein Element, dessen Zeichen weiter
-  rechts steht als das Element darüber, wird darunter verschachtelt, zwei
-  Leerzeichen je Ebene; eine Zeile anderen Texts zwischen zwei Listen beginnt die
-  Ebenen neu.
+- **Listen**: eine Zeile, die mit einem Aufzählungszeichen beginnt oder vor der ein
+  kleiner Punkt, Kreis oder ein kleines Quadrat gezeichnet ist, wie Chrome eine
+  Liste druckt, ist ein Listenelement, `- ` in `markdown` und `• ` in `text`. Das
+  gilt auch für das `o` in Courier, mit dem Word die zweite Ebene markiert, und die
+  Wingdings- und Symbol-Zeichen, die es darunter verwendet, ob das Zeichen vom Text
+  abgesetzt oder in derselben Zeile steht. Mit `1.` oder `1)` nummerierte Zeilen
+  sind eine nummerierte Liste, wenn die Seite eine Zeile in derselben Spalte eins
+  davor oder danach nummeriert; eine einzelne Zeile, die nur mit einer Zahl beginnt,
+  bleibt Text. Ein Element, dessen Zeichen oder Nummer weiter rechts steht als das
+  Element darüber, wird darunter verschachtelt, eingerückt um die Breite der
+  Markierung seines Elternelements; eine Zeile anderen Texts zwischen zwei Listen
+  beginnt die Ebenen neu. Gezeichnete Aufzählungszeichen werden gelesen, wo die
+  Zeichnungen der Seite gelesen werden: in der `markdown`-Ausgabe oder mit
+  eingeschalteten Bildern.
 - **Fußnoten**: eine Fußnote, auf die ihr Verweis verlinkt, rückt direkt hinter
   den Absatz, der sie zitiert, als `[^1]` und `[^1]: Notiz` in `markdown` und `[1]`
   in `text`. Word-Exporte enthalten solche Links nicht, ihre Fußnoten bleiben also

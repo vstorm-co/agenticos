@@ -676,11 +676,17 @@ guessed from how the text looks:
   behind a line, as Pages and a web page's `<mark>` draw a highlight, is
   `==highlighted==`; a shaded paragraph or code block is taller than a line and is
   not, and a table's shaded cells are left to the table.
-- **Lists**: a line that starts with a bullet glyph is a list item, `- ` in
-  `markdown` and `• ` in `text`, including Word's second-level Courier `o` and the
-  Wingdings and Symbol bullets it uses below that. An item whose bullet is further
-  right than the item above is nested under it, two spaces a level; a line of
-  other text between two lists starts the levels again.
+- **Lists**: a line that starts with a bullet glyph, or with a small disc, circle or
+  square drawn just before it as Chrome prints a list, is a list item, `- ` in
+  `markdown` and `• ` in `text`. That includes Word's second-level Courier `o` and
+  the Wingdings and Symbol bullets it uses below that, whether the bullet is set
+  apart from the item's text or in the same line. Lines numbered `1.` or `1)` are an
+  ordered list when the page numbers a line one before or after in the same column;
+  one line that merely starts with a number stays text. An item whose bullet or
+  number is further right than the item above is nested under it, indented by the
+  width of its parent's marker; a line of other text between two lists starts the
+  levels again. Drawn bullets are read where the page's drawings are, in `markdown`
+  output or with pictures on.
 - **Footnotes**: a footnote whose reference links to it moves right after the
   paragraph that cites it, as `[^1]` and `[^1]: note` in `markdown` and `[1]` in
   `text`. Word exports carry no such links, so their notes stay where they are.

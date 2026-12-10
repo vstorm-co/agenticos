@@ -1,5 +1,5 @@
 ---
-source_sha: "1ec3b17a5332"
+source_sha: "ba229413e23c"
 ---
 
 # Przetwarzanie plików { #file-processing }
@@ -705,12 +705,18 @@ zgadywaną z wyglądu tekstu:
   znacznik `<mark>` strony internetowej, to `==wyróżnienie==`; zacieniony akapit
   lub blok kodu jest wyższy niż linia i nim nie jest, a zacienione komórki tabeli
   zostają przy tabeli.
-- **Listy**: linia zaczynająca się od znaku punktora jest elementem listy, `- ` w
-  `markdown` i `• ` w `text`, łącznie z literą `o` w czcionce Courier, którą Word
-  oznacza drugi poziom, oraz punktorami Wingdings i Symbol, których używa niżej.
-  Element, którego punktor stoi dalej w prawo niż element powyżej, jest pod nim
-  zagnieżdżony, po dwie spacje na poziom; linia innego tekstu między dwiema
-  listami zaczyna poziomy od nowa.
+- **Listy**: linia zaczynająca się od znaku punktora albo z małym kołem, okręgiem
+  lub kwadratem narysowanym tuż przed nią, jak listę drukuje Chrome, jest elementem
+  listy, `- ` w `markdown` i `• ` w `text`. Dotyczy to też litery `o` w czcionce
+  Courier, którą Word oznacza drugi poziom, oraz punktorów Wingdings i Symbol,
+  których używa niżej, niezależnie od tego, czy punktor stoi osobno, czy w tej samej
+  linii co tekst. Linie numerowane `1.` albo `1)` są listą numerowaną, gdy strona
+  numeruje linię o jeden wcześniej albo później w tej samej kolumnie; pojedyncza
+  linia, która tylko zaczyna się od liczby, zostaje tekstem. Element, którego
+  punktor albo numer stoi dalej w prawo niż element powyżej, jest pod nim
+  zagnieżdżony, z wcięciem równym szerokości znacznika rodzica; linia innego tekstu
+  między dwiema listami zaczyna poziomy od nowa. Narysowane punktory są czytane tam,
+  gdzie czytane są rysunki strony: w wyjściu `markdown` albo z włączonymi obrazami.
 - **Przypisy**: przypis, do którego prowadzi link z odwołania, trafia zaraz za
   akapit, który go cytuje, jako `[^1]` i `[^1]: treść` w `markdown` oraz `[1]` w
   `text`. Eksporty z Worda nie mają takich linków, więc ich przypisy zostają na
