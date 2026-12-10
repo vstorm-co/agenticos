@@ -1142,7 +1142,8 @@ async def publish_with(
             "version": version.number,
             "agent_id": str(agent_id),
             "query_fingerprint": digest,
-            "actions": [a["workflow_id"] for a in canonical_actions],
+            "actions": [a["workflow_id"] for a in canonical_actions if "workflow_id" in a],
+            **_agent_actions_audited(canonical_actions),
         },
     )
     await _audit_automatic_consent(
@@ -2341,6 +2342,13 @@ iframe {{ border: 0; width: 100%; height: 100%; display: block; }}
 }})();</script>
 </body></html>
 """.encode()
+
+
+def _agent_actions_audited(actions: Sequence[dict[str, str]]) -> dict[str, list[str]]:
+    """The agents a published version may run (#3898), when it declares any: kept apart
+    from `actions`, which has only ever listed workflow ids."""
+    agents = [a["agent_id"] for a in actions if "agent_id" in a]
+    return {"agent_actions": agents} if agents else {}
 
 
 def _refuse_key(ctx: AuthContext) -> None:
