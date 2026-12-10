@@ -1,5 +1,5 @@
 ---
-source_sha: "62fa271f81ba"
+source_sha: "351c0b423002"
 ---
 
 # Governance { #governance }
@@ -3394,11 +3394,12 @@ sie selbst getan haben, und was die Richtlinie selbst mit ihren eigenen
 Schlüsseln, Routinen und Wissensdatenbanken getan hat. Dieselbe Liste liefert
 `GET /api/v1/housekeeping/history`.
 
-Jede Person findet ihren eigenen Teil auch im Aufräumen-Widget, selbst wenn
-nichts mehr zu prüfen ist: unter **Verlauf** im Dialog **Alle prüfen** oder
-über den Link **Verlauf**, den die Karte zeigt, sobald nichts offen ist. Wer
-`org:settings` hat, bekommt zusätzlich einen Link hierher. Das Widget fragt die
-API mit `own=true`, das den Teil der aufrufenden Person liefert, wer sie auch ist.
+Jede Person findet ihren eigenen Teil auch im Aufräumen-Widget: unter
+**Verlauf** im Dialog **Alle prüfen** oder, wenn nichts mehr zu prüfen ist, über
+den Link **Verlauf** auf der Karte. Auf **Ich** bleibt die Karte nur, solange es
+Verlauf aus den letzten sieben Tagen gibt. Wer `org:settings` hat, bekommt
+zusätzlich einen Link hierher. Das Widget fragt die API mit `own=true`, das den
+ganzen Teil der aufrufenden Person liefert, wer sie auch ist.
 
 ### Aufräumen mit dem Architect { #housekeeping-architect }
 

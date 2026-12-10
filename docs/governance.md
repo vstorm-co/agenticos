@@ -3003,11 +3003,12 @@ Whoever holds `org:settings` reads all of it. Anyone else who opens the tab read
 what they did, and what the policy did on its own to their own keys, routines and
 knowledge bases. The same list is `GET /api/v1/housekeeping/history`.
 
-Everyone also finds their own part in the Housekeeping widget, even with
-nothing left to review: under **History** in its **Review all** dialog, or
-through the **History** link the card shows once nothing is open. Whoever holds
-`org:settings` gets a link here as well. The widget asks the API with
-`own=true`, which lists the caller's part whoever they are.
+Everyone also finds their own part in the Housekeeping widget: under
+**History** in its **Review all** dialog, or, with nothing left to review,
+through the **History** link on the card. On **Me** the card stays only while
+there is history from the last seven days. Whoever holds `org:settings` gets a
+link here as well. The widget asks the API with `own=true`, which lists the
+caller's whole part whoever they are.
 
 ### Cleaning up with the Architect { #housekeeping-architect }
 
