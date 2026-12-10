@@ -151,7 +151,9 @@ async def test_a_deleted_account_stops_being_named_on_what_it_wrote(db: AsyncSes
     assert (reread.created_source.name, reread.created_source.id) == ("Former member", None)
     [created] = (await service.list_revisions(ctx, table.id, record.record.id)).items
     assert created.actor is not None and created.actor.name == "Former member"
-    first, second = (await service.list_comments(ctx, table.id, record.record.id)).items
+    # Written in one transaction, both share a timestamp; tell them apart by what they say.
+    listed = (await service.list_comments(ctx, table.id, record.record.id)).items
+    first, second = sorted(listed, key=lambda comment: comment.body != "Mine")
     assert (first.author.name, [item.name for item in first.mentions]) == (
         "Former member",
         ["Bo Other"],
