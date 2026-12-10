@@ -11668,7 +11668,7 @@
     "fireCount": "{count, plural, =0 {geen runs} =1 {1 run} other {# runs}}",
     "fireStarting": "Starten…",
     "fireNotStarted": "Dit verzoek eindigde zonder run in de geschiedenis.",
-    "fireSummary": "{status} · ${cost}",
+    "fireSummary": "{status} · {cost}",
     "openRun": "Run openen",
     "fireStatus": {
       "completed": "geslaagd",

@@ -11188,7 +11188,7 @@
     "fireCount": "{count, plural, =0 {aucun run} =1 {1 run} other {# runs}}",
     "fireStarting": "Démarrage…",
     "fireNotStarted": "Cette requête s’est terminée sans run disponible dans l’historique.",
-    "fireSummary": "{status} · {cost} $",
+    "fireSummary": "{status} · {cost}",
     "openRun": "Ouvrir le run",
     "fireStatus": {
       "completed": "réussi",

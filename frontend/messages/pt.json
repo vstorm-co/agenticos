@@ -11668,7 +11668,7 @@
     "fireCount": "{count, plural, =0 {nenhuma execução} =1 {1 execução} other {# execuções}}",
     "fireStarting": "Iniciando…",
     "fireNotStarted": "Esta solicitação terminou sem uma execução disponível no histórico.",
-    "fireSummary": "{status} · ${cost}",
+    "fireSummary": "{status} · {cost}",
     "openRun": "Abrir execução",
     "fireStatus": {
       "completed": "concluída",

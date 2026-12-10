@@ -557,6 +557,16 @@ export function TriggerRow({
         activationId={activationId}
         jobId={jobId}
         open={viewing}
+        review={
+          finding || pending
+            ? {
+                finding,
+                plannedPause: pending,
+                actions: reviewActions,
+                onPauseNow: trigger.can_manage ? pause.onSelect : undefined,
+              }
+            : undefined
+        }
         onOpenChange={(next) => {
           setViewing(next);
           if (!next) {

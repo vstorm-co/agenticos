@@ -11527,7 +11527,7 @@
     "fireCount": "{count, plural, =0 {запусків немає} =1 {1 запуск} one {# запуск} few {# запуски} many {# запусків} other {# запуску}}",
     "fireStarting": "Запуск...",
     "fireNotStarted": "Запит завершився без запуску, доступного в історії.",
-    "fireSummary": "{status} · ${cost}",
+    "fireSummary": "{status} · {cost}",
     "openRun": "Відкрити запуск",
     "fireStatus": {
       "completed": "успішне",
