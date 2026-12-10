@@ -16,7 +16,7 @@ import {
   type Column,
 } from "@/components/ui";
 import type { HousekeepingFinding } from "@/lib/housekeeping-api";
-import type { Secret, SecretPurpose } from "@/types/secrets";
+import type { Secret, SecretPurpose, SecretUsage } from "@/types/secrets";
 import type { ConnectedAccount } from "@/types/mirage";
 
 type VaultEntry =
@@ -63,6 +63,28 @@ function RowAction({
       <Button variant={variant} size="icon" aria-label={label} onClick={onClick}>
         {children}
       </Button>
+    </ActionTooltip>
+  );
+}
+
+/** The first user on one line, the rest counted, and every one of them in the tooltip. */
+function SecretUsers({ first, rest }: { first: SecretUsage; rest: SecretUsage[] }) {
+  const t = useTranslations("vault");
+  const all = [first, ...rest]
+    .map((use) => t("usedByEntry", { kind: use.kind, name: use.name }))
+    .join(", ");
+  return (
+    <ActionTooltip label={all}>
+      <button
+        type="button"
+        aria-label={all}
+        className="flex max-w-full min-w-0 items-center gap-1 text-left"
+      >
+        <span className="truncate">{first.name}</span>
+        {rest.length > 0 && (
+          <span className="shrink-0">{t("usedByMore", { count: rest.length })}</span>
+        )}
+      </button>
     </ActionTooltip>
   );
 }
@@ -245,11 +267,11 @@ export function VaultTable({
       header: t("usedBy"),
       hideBelow: "lg",
       cell: (row) => (
-        <span className="text-muted-foreground text-xs">
+        <span className="text-muted-foreground block text-xs whitespace-nowrap">
           {row.kind === "account" ? (
             <span aria-label={t("notRecorded")}>—</span>
-          ) : row.secret.used_by?.length ? (
-            row.secret.used_by.map((use) => use.name).join(", ")
+          ) : row.secret.used_by?.[0] ? (
+            <SecretUsers first={row.secret.used_by[0]} rest={row.secret.used_by.slice(1)} />
           ) : (
             t("notUsedYet")
           )}

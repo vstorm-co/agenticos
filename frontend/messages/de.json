@@ -11343,7 +11343,9 @@
     "dropboxUnreachable": "Dropbox war nicht erreichbar, um die Autorisierung abzuschließen. Beginnen Sie erneut.",
     "dropboxPreviousKept": "Die frühere Dropbox-Autorisierung blieb gültig, weil ein anderes Credential hier sie verwendet.",
     "dropboxPreviousRevoking": "AgenticOS bittet Dropbox, die frühere Autorisierung zu widerrufen. Bestätigt Dropbox das nicht, werden die Admins dieser Organisation benachrichtigt, sie bei Dropbox zu beenden.",
-    "secretDeletedDropbox": "Secret gelöscht. Jeder Agent, der es verwendet, scheitert beim nächsten Run. AgenticOS bittet Dropbox, diese Autorisierung zu widerrufen, außer ein anderes Credential hier verwendet sie."
+    "secretDeletedDropbox": "Secret gelöscht. Jeder Agent, der es verwendet, scheitert beim nächsten Run. AgenticOS bittet Dropbox, diese Autorisierung zu widerrufen, außer ein anderes Credential hier verwendet sie.",
+    "usedByEntry": "{name} ({kind, select, agent {Agent} mcp_connection {MCP-Verbindung} channel_bot {Kanal-Bot} other {}})",
+    "usedByMore": "+{count}"
   },
   "context": {
     "created": "{name} erstellt",

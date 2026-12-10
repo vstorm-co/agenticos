@@ -303,6 +303,36 @@ it("sorts the combined inventory and preserves shared-key and usage metadata", a
   expect(screen.getByText("Legacy key")).toBeInTheDocument();
 });
 
+it("names the first user of a key on one line and every one of them in its tooltip", async () => {
+  render(
+    <VaultTable
+      secrets={[
+        secret({
+          name: "OpenAI",
+          used_by: [
+            { kind: "agent", id: "agent-1", name: "Support" },
+            { kind: "mcp_connection", id: "mcp-1", name: "Linear" },
+            { kind: "channel_bot", id: "bot-1", name: "Helpdesk" },
+          ],
+        }),
+        secret({ id: "s-2", name: "Spare key" }),
+      ]}
+      purposes={[]}
+      onShare={noop}
+      onRotate={noop}
+      onDelete={noop}
+    />,
+  );
+  const everyone = "Support (agent), Linear (MCP connection), Helpdesk (channel bot)";
+
+  expect(screen.getByText("Support")).toBeVisible();
+  expect(screen.getByText("+2")).toBeVisible();
+  expect(screen.queryByText("Linear")).toBeNull();
+  expect(screen.getByText("not used yet")).toBeVisible();
+  await userEvent.hover(screen.getByLabelText(everyone));
+  expect(await screen.findByRole("tooltip")).toHaveTextContent(everyone);
+});
+
 describe("authorizing a Dropbox credential again", () => {
   function renderWith(secrets: Secret[], onAuthorizeAgain?: (secret: Secret) => void) {
     return render(

@@ -11429,7 +11429,9 @@
     "dropboxUnreachable": "Não foi possível alcançar o Dropbox para concluir a autorização. Comece de novo.",
     "dropboxPreviousKept": "A autorização anterior do Dropbox foi mantida válida porque outra credencial aqui a usa.",
     "dropboxPreviousRevoking": "O AgenticOS está pedindo ao Dropbox que revogue a autorização anterior. Se o Dropbox não confirmar, os administradores desta organização serão avisados para encerrá-la no Dropbox.",
-    "secretDeletedDropbox": "Segredo excluído. Qualquer agente que o usar falhará na próxima execução. O AgenticOS pede ao Dropbox que revogue esta autorização, a menos que outra credencial aqui a use."
+    "secretDeletedDropbox": "Segredo excluído. Qualquer agente que o usar falhará na próxima execução. O AgenticOS pede ao Dropbox que revogue esta autorização, a menos que outra credencial aqui a use.",
+    "usedByEntry": "{name} ({kind, select, agent {agent} mcp_connection {conexão MCP} channel_bot {bot de canal} other {}})",
+    "usedByMore": "+{count}"
   },
   "context": {
     "created": "{name} criado",

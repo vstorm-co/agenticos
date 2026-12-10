@@ -224,6 +224,11 @@ class OrganizationSecretService:
             organization_id=ctx.organization_id,
             secret_ids=[secret.id for secret in secrets],
         )
+        other_users = await organization_secret_repo.other_users_of_secrets(
+            self.db,
+            organization_id=ctx.organization_id,
+            secret_ids=[secret.id for secret in secrets],
+        )
         editable = await accessible_ids(
             self.db, ctx, secrets, Perm.SECRETS_EDIT, resource_type=SECRET
         )
@@ -240,7 +245,7 @@ class OrganizationSecretService:
             author = people.get(secret.created_by_user_id) if secret.created_by_user_id else None
             owner = owner or member_repo.MemberIdentity(email=None, avatar_url=None)
             author = author or member_repo.MemberIdentity(email=None, avatar_url=None)
-            used = usage.get(secret.id, [])
+            used = _used_by(usage.get(secret.id, []), other_users.get(secret.id, []))
             rows.append(
                 SecretSummary(
                     id=secret.id,
@@ -261,9 +266,7 @@ class OrganizationSecretService:
                     created_by_email=author.email,
                     created_by_avatar_url=author.avatar_url,
                     shared_with=shared_counts.get(secret.id, 0),
-                    used_by=[
-                        SecretUsage(kind="agent", id=agent_id, name=name) for agent_id, name in used
-                    ],
+                    used_by=used,
                     created_at=secret.created_at,
                     updated_at=secret.updated_at,
                 )
@@ -1456,3 +1459,18 @@ def _distinct(endpoints: list[str] | None) -> list[str]:
 def _origins(endpoints: list[str]) -> list[str]:
     """Where a key may go, as hosts: an audit entry names servers, not tenant paths."""
     return sorted({endpoint_origin(endpoint) for endpoint in endpoints})
+
+
+def _used_by(
+    bound: list[tuple[UUID, str]], others: list[organization_secret_repo.SecretUser]
+) -> list[SecretUsage]:
+    """Agents first, each once and by name, then connections and channel bots."""
+    agents = dict(bound)
+    agents.update((user_id, name) for kind, user_id, name in others if kind == "agent")
+    ordered = sorted(agents.items(), key=lambda agent: agent[1].casefold())
+    return [SecretUsage(kind="agent", id=agent_id, name=name) for agent_id, name in ordered] + [
+        SecretUsage(kind=kind, id=user_id, name=name)
+        for kind in ("mcp_connection", "channel_bot")
+        for user_kind, user_id, name in others
+        if user_kind == kind
+    ]

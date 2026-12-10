@@ -10098,7 +10098,9 @@
     "dropboxUnreachable": "Nie udało się połączyć z Dropbox, aby dokończyć autoryzację. Zacznij od nowa.",
     "dropboxPreviousKept": "Wcześniejsza autoryzacja Dropbox pozostała ważna, ponieważ korzysta z niej inne poświadczenie tutaj.",
     "dropboxPreviousRevoking": "AgenticOS prosi Dropbox o unieważnienie wcześniejszej autoryzacji. Jeśli Dropbox tego nie potwierdzi, administratorzy tej organizacji dostaną powiadomienie, by zakończyć ją w Dropbox.",
-    "secretDeletedDropbox": "Sekret usunięty. Każdy agent, który go używa, padnie przy następnym runie. AgenticOS prosi Dropbox o unieważnienie tej autoryzacji, chyba że korzysta z niej inne poświadczenie tutaj."
+    "secretDeletedDropbox": "Sekret usunięty. Każdy agent, który go używa, padnie przy następnym runie. AgenticOS prosi Dropbox o unieważnienie tej autoryzacji, chyba że korzysta z niej inne poświadczenie tutaj.",
+    "usedByEntry": "{name} ({kind, select, agent {agent} mcp_connection {połączenie MCP} channel_bot {bot kanału} other {}})",
+    "usedByMore": "+{count}"
   },
   "context": {
     "created": "Utworzono {name}",

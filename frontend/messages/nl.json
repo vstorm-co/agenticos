@@ -11429,7 +11429,9 @@
     "dropboxUnreachable": "Dropbox was niet bereikbaar om de autorisatie af te ronden. Begin opnieuw.",
     "dropboxPreviousKept": "De eerdere Dropbox-autorisatie is geldig gelaten omdat een andere inloggegevens hier haar gebruiken.",
     "dropboxPreviousRevoking": "AgenticOS vraagt Dropbox de eerdere autorisatie in te trekken. Bevestigt Dropbox dit niet, dan krijgen de beheerders van deze organisatie bericht om haar in Dropbox te beëindigen.",
-    "secretDeletedDropbox": "Geheim verwijderd. Elke agent die het gebruikt, faalt bij zijn volgende run. AgenticOS vraagt Dropbox deze autorisatie in te trekken, tenzij andere inloggegevens hier haar gebruiken."
+    "secretDeletedDropbox": "Geheim verwijderd. Elke agent die het gebruikt, faalt bij zijn volgende run. AgenticOS vraagt Dropbox deze autorisatie in te trekken, tenzij andere inloggegevens hier haar gebruiken.",
+    "usedByEntry": "{name} ({kind, select, agent {agent} mcp_connection {MCP-verbinding} channel_bot {kanaalbot} other {}})",
+    "usedByMore": "+{count}"
   },
   "context": {
     "created": "{name} aangemaakt",

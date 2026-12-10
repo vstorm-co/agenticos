@@ -178,7 +178,7 @@ export interface SecretKindList {
 /** A stored secret, identified by everything except what it holds. */
 /** One place a secret is bound, so "can I delete this" has an answer. */
 export interface SecretUsage {
-  kind: "agent";
+  kind: "agent" | "mcp_connection" | "channel_bot";
   id: string;
   name: string;
 }

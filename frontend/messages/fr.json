@@ -10950,7 +10950,9 @@
     "endpointsHelp": "Uniquement pour une adresse saisie à côté de la clé : une passerelle, un serveur auto-hébergé, un service de sandbox. Une par ligne, chemin compris. L'API propre d'un fournisseur n'en demande aucune.",
     "endpointsLine": "Ligne {line} : {message}",
     "sentTo": "Envoyée à {endpoints}",
-    "storedForEndpoint": "Enregistrée pour {endpoint}, l'adresse à laquelle ce formulaire l'envoie."
+    "storedForEndpoint": "Enregistrée pour {endpoint}, l'adresse à laquelle ce formulaire l'envoie.",
+    "usedByEntry": "{name} ({kind, select, agent {agent} mcp_connection {connexion MCP} channel_bot {bot de canal} other {}})",
+    "usedByMore": "+{count}"
   },
   "context": {
     "created": "{name} créé",

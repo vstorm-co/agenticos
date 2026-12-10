@@ -14837,7 +14837,9 @@
     "dropboxUnreachable": "Yetkilendirmeyi tamamlamak için Dropbox’a ulaşılamadı. Baştan başlayın.",
     "dropboxPreviousKept": "Önceki Dropbox yetkilendirmesi geçerli bırakıldı, çünkü buradaki başka bir kimlik bilgisi onu kullanıyor.",
     "dropboxPreviousRevoking": "AgenticOS, Dropbox’tan önceki yetkilendirmeyi iptal etmesini istiyor. Dropbox bunu onaylamazsa bu kuruluşun yöneticilerine, yetkilendirmeyi Dropbox’ta sonlandırmaları bildirilir.",
-    "secretDeletedDropbox": "Secret silindi. Onu kullanan her agent bir sonraki run’ında başarısız olur. AgenticOS, buradaki başka bir kimlik bilgisi kullanmıyorsa Dropbox’tan bu yetkilendirmeyi iptal etmesini ister."
+    "secretDeletedDropbox": "Secret silindi. Onu kullanan her agent bir sonraki run’ında başarısız olur. AgenticOS, buradaki başka bir kimlik bilgisi kullanmıyorsa Dropbox’tan bu yetkilendirmeyi iptal etmesini ister.",
+    "usedByEntry": "{name} ({kind, select, agent {agent} mcp_connection {MCP bağlantısı} channel_bot {kanal botu} other {}})",
+    "usedByMore": "+{count}"
   },
   "portals": {
     "backToServices": "Hizmetlere dön",

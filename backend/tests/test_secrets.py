@@ -410,6 +410,10 @@ class TestStoringASecret:
                 "app.services.organization_secret.organization_secret_repo.agents_using_for_secrets",
                 new=AsyncMock(return_value={}),
             ),
+            patch(
+                "app.services.organization_secret.organization_secret_repo.other_users_of_secrets",
+                new=AsyncMock(return_value={}),
+            ),
         ):
             rows = await OrganizationSecretService(_db()).list_secrets(ctx)
 
@@ -418,6 +422,66 @@ class TestStoringASecret:
         assert rows[0].endpoints == endpoints
         assert rows[0].can_edit is (not managed)
         assert rows[0].can_rotate is (not managed)
+
+    @pytest.mark.anyio
+    async def test_used_by_lists_each_agent_once_then_connections_and_channel_bots(self) -> None:
+        ctx = _ctx()
+        secret = _row(ctx, ApiKeySecret(api_key="sk-live-4242"))
+        secret.name = "OpenAI"
+        secret.description = None
+        secret.purpose = "openai"
+        secret.visibility = "org"
+        secret.owner_user_id = None
+        secret.created_by_user_id = None
+        secret.created_at = datetime.now(UTC)
+        secret.updated_at = None
+        secret.endpoints = []
+        both, bound, profiled = uuid.uuid4(), uuid.uuid4(), uuid.uuid4()
+        bot, server = uuid.uuid4(), uuid.uuid4()
+        with (
+            patch(
+                "app.services.organization_secret.visible_resource_ids",
+                new=AsyncMock(return_value=None),
+            ),
+            patch(
+                "app.services.organization_secret.organization_secret_repo.list_secrets",
+                new=AsyncMock(return_value=[secret]),
+            ),
+            patch(
+                "app.services.organization_secret.member_repo.get_identities_for_users",
+                new=AsyncMock(return_value={}),
+            ),
+            patch(
+                "app.services.organization_secret.resource_grant_repo.count_for_resources",
+                new=AsyncMock(return_value={}),
+            ),
+            patch(
+                "app.services.organization_secret.organization_secret_repo.agents_using_for_secrets",
+                new=AsyncMock(return_value={secret.id: [(both, "Support"), (bound, "billing")]}),
+            ),
+            patch(
+                "app.services.organization_secret.organization_secret_repo.other_users_of_secrets",
+                new=AsyncMock(
+                    return_value={
+                        secret.id: [
+                            ("agent", both, "Support"),
+                            ("agent", profiled, "Analyst"),
+                            ("channel_bot", bot, "Helpdesk"),
+                            ("mcp_connection", server, "Linear"),
+                        ]
+                    }
+                ),
+            ),
+        ):
+            rows = await OrganizationSecretService(_db()).list_secrets(ctx)
+
+        assert [(use.kind, use.id, use.name) for use in rows[0].used_by] == [
+            ("agent", profiled, "Analyst"),
+            ("agent", bound, "billing"),
+            ("agent", both, "Support"),
+            ("mcp_connection", server, "Linear"),
+            ("channel_bot", bot, "Helpdesk"),
+        ]
 
 
 class TestRotatingASecret:
