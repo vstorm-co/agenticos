@@ -36,27 +36,52 @@ Strategy = Literal["auto", "keywords", "local_bm25", "bm25", "regex"]
 
 SEARCH_TEXT = ToolText(
     summary=(
-        "Search for a deferred tool when the tools you already have, and the "
-        "capability catalog, do not name the operation you need."
+        "Find a tool you cannot see yet by describing the action it performs, "
+        "such as 'search documents' or 'send email'."
     ),
     usage=(
-        "Search can find deferred tools from enabled capabilities and connected MCP servers. "
-        "For a skill in the capability catalog, load the capability by id instead. "
-        "Search cannot enable a capability or connect a server."
+        "This searches tool names and descriptions only, never documents, records, "
+        "messages or any other data. When the user asks you to look something up or "
+        "do something and no tool you can see does it, first search here for the "
+        "action, then call the tool you found with the user's actual question or "
+        "details. For example, to answer 'what is our refund policy?', search "
+        "'search documents', not 'refund policy'. Search covers hidden tools from "
+        "enabled capabilities and connected MCP servers. A listed skill's tools "
+        "appear only after you open the skill with `read_skill`. Search cannot "
+        "enable a capability or connect a server."
     ),
     returns=(
-        "The matching tools with their descriptions, which become callable once "
-        "found. An empty answer means no such tool is deferred here, not that "
-        "the query was wrong, so do not search again for the same thing."
+        "The names of the matching tools. Each becomes callable, with its full "
+        "description and arguments, on your next step. An empty answer means no "
+        "hidden tool matched those words. If your query named data or a topic "
+        "rather than an action, search once more for the action; otherwise the "
+        "tool is not available here, so do not keep searching for it."
     ),
 )
 """What the model reads about `search_tools`.
 
 The library's own text is prose with no return shape - and this is the tool a
 model reaches for when it is already lost, which is the worst moment to leave it
-guessing what an empty answer means. `parameter_description` is left to the
-library: its default already says what a query is and that queries are unioned.
+guessing what an empty answer means. Told only to "search the knowledge base",
+a model reads `search_tools` as that search and sends it the user's question
+(#3962), so the text says what is searched and that the tool found is called next.
+
+It reaches the model only where `search_tools` runs locally: `keywords` and
+`local_bm25` on every provider, and `auto` on a model with no native tool search
+(for example Bedrock Converse, Chat Completions, or an OpenAI Responses model
+before gpt-5.4). Native search replaces the
+tool with the provider's own, and `bm25`/`regex` never emit it. No claim here may
+depend on the strategy: `auto` and `keywords` pool every query's words into one
+set, while `local_bm25` ranks each query on its own.
 """
+
+SEARCH_QUERIES = (
+    "Short descriptions of the actions you need a tool for, one action per query, "
+    "in words a tool name or description would use, such as 'search documents', "
+    "'send email' or 'create calendar event'. Never the user's question, a topic "
+    "or the data you are looking for."
+)
+"""What the model reads about `search_tools`' `queries`, on the same paths as `SEARCH_TEXT`."""
 
 
 @dataclass
@@ -143,6 +168,7 @@ def build_tool_search(
         strategy=named,
         max_results=max_results,
         tool_description=SEARCH_TEXT.render(),
+        parameter_description=SEARCH_QUERIES,
         defer_capabilities=defer_capabilities,
         defer_mcp_servers=defer_mcp_servers,
         exclude_capabilities=exclude_capabilities,
