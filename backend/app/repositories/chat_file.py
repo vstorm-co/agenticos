@@ -365,8 +365,13 @@ async def start_reading(
     read_status: str,
     parsed_content: str | None,
     read_error: str | None = None,
+    read_id: UUID | None = None,
 ) -> ChatFile:
-    """Record which reader a file's text is now about, and where that read stands."""
+    """Record which reader a file's text is now about, and where that read stands.
+
+    `read_id` names the background read a `pending` row waits for; anything else
+    clears it, so no earlier read settles the row."""
+    db_file.read_id = read_id
     db_file.read_by = read_by
     db_file.read_status = read_status
     db_file.parsed_content = parsed_content
@@ -380,22 +385,23 @@ async def settle_reading(
     db: AsyncSession,
     file_id: UUID,
     *,
-    read_by: str,
+    read_id: UUID,
     read_status: str,
     parsed_content: str | None,
     read_error: str | None,
 ) -> bool:
-    """Settle a pending read, if it is still this reader's to settle.
+    """Settle a pending read, if the row still waits for this one.
 
-    Fenced on the reader and on `pending`: a turn that switched the file to another
-    reader meanwhile owns it now, and a background read finishing late must not
-    overwrite what that turn wrote. Returns whether the row was settled.
+    Fenced on the read and on `pending`: a turn that switched the file to another
+    reader, or queued another read of it, owns it now, and a background read
+    finishing late - or its lost-job settler - must not overwrite what that turn
+    wrote. Returns whether the row was settled.
     """
     result = await db.execute(
         sql_update(ChatFile)
         .where(
             ChatFile.id == file_id,
-            ChatFile.read_by == read_by,
+            ChatFile.read_id == read_id,
             ChatFile.read_status == "pending",
         )
         .values(read_status=read_status, parsed_content=parsed_content, read_error=read_error)

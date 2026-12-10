@@ -95,6 +95,7 @@ def upgrade() -> None:
     )
     op.add_column("chat_files", sa.Column("read_by", sa.String(length=64), nullable=True))
     op.add_column("chat_files", sa.Column("read_error", sa.String(length=500), nullable=True))
+    op.add_column("chat_files", sa.Column("read_id", postgresql.UUID(as_uuid=True), nullable=True))
     op.create_check_constraint(
         "read_status", "chat_files", "read_status IN ('ready', 'pending', 'failed', 'unread')"
     )
@@ -121,6 +122,7 @@ def downgrade() -> None:
     _rename_key("parser_connection_id", "docling_connection_id")
 
     op.drop_constraint(op.f("chat_files_read_status_check"), "chat_files", type_="check")
+    op.drop_column("chat_files", "read_id")
     op.drop_column("chat_files", "read_error")
     op.drop_column("chat_files", "read_by")
     op.drop_column("chat_files", "read_status")

@@ -61,6 +61,10 @@ class ChatFile(Base, TimestampMixin):
     again, so one file can serve two agents that read differently."""
     read_error: Mapped[str | None] = mapped_column(String(500), nullable=True)
     """Why the reader failed, in our own words: never what the server answered."""
+    read_id: Mapped[uuid.UUID | None] = mapped_column(PG_UUID(as_uuid=True), nullable=True)
+    """The background read a `pending` row waits for. Only that read settles it: an
+    earlier one finishing, or its lost-job settler running late, after a turn queued
+    another, settles nothing (Codex on #3991)."""
 
     def __repr__(self) -> str:
         return f"<ChatFile(id={self.id}, filename={self.filename}, type={self.file_type})>"

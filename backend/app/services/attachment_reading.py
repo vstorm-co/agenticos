@@ -34,7 +34,7 @@ from dataclasses import dataclass, replace
 from datetime import UTC, datetime, timedelta
 from pathlib import Path, PurePosixPath
 from typing import Literal
-from uuid import UUID
+from uuid import UUID, uuid4
 
 import anyio
 from sqlalchemy import inspect as sa_inspect
@@ -294,21 +294,27 @@ class AttachmentReadingService:
                     "message about this file in a minute and it is read then."
                 ),
             )
+        read_id = uuid4()
         row = await chat_file_repo.start_reading(
             self.db,
             db_file=chat_file,
             read_by=actual.key,
             read_status="pending",
             parsed_content=None,
+            read_id=read_id,
         )
+        # Not deduplicated: an earlier read of the file is fenced off by `read_id`, and
+        # one dropped here in its favour would leave the row waiting on nothing.
         await enqueue(
             self.db,
             READ_CHAT_FILE,
-            ReadChatFile(file_id=row.id, organization_id=organization_id, read_by=actual.key),
+            ReadChatFile(
+                file_id=row.id,
+                organization_id=organization_id,
+                read_by=actual.key,
+                read_id=read_id,
+            ),
             organization_id=organization_id,
-            # A queued copy only: one still running has settled the row already (a
-            # failure is the one a turn reads again), so a retry must not wait on it.
-            dedupe_key=f"read-chat-file:{row.id}:{actual.key}",
         )
         return row
 
@@ -496,7 +502,7 @@ async def read_chat_file(job: ReadChatFile, *, final: bool) -> str:
 
     async with get_worker_db_context() as db:
         row = await chat_file_repo.get_by_id(db, job.file_id)
-        if row is None or row.read_by != job.read_by or row.read_status != "pending":
+        if row is None or row.read_id != job.read_id or row.read_status != "pending":
             return "superseded"
         connection_id = UUID(job.read_by.removeprefix(_CONNECTION_PREFIX))
         filename, storage_path = row.filename, row.storage_path
@@ -568,7 +574,7 @@ async def _settle(
         await chat_file_repo.settle_reading(
             db,
             job.file_id,
-            read_by=job.read_by,
+            read_id=job.read_id,
             read_status=status,
             parsed_content=text,
             read_error=error,

@@ -38,17 +38,23 @@ async def _pending(db, read_by: str) -> ChatFile:
         file_type="pdf",
     )
     return await chat_file_repo.start_reading(
-        db, db_file=chat_file, read_by=read_by, read_status="pending", parsed_content=None
+        db,
+        db_file=chat_file,
+        read_by=read_by,
+        read_status="pending",
+        parsed_content=None,
+        read_id=uuid.uuid4(),
     )
 
 
 async def test_a_read_settles_the_file_it_was_queued_for(db) -> None:
     chat_file = await _pending(db, "connection:one")
+    assert chat_file.read_id is not None
 
     settled = await chat_file_repo.settle_reading(
         db,
         chat_file.id,
-        read_by="connection:one",
+        read_id=chat_file.read_id,
         read_status="ready",
         parsed_content="# Contract",
         read_error=None,
@@ -61,6 +67,8 @@ async def test_a_read_settles_the_file_it_was_queued_for(db) -> None:
 
 async def test_a_read_a_turn_took_over_settles_nothing(db) -> None:
     chat_file = await _pending(db, "connection:one")
+    queued = chat_file.read_id
+    assert queued is not None
     await chat_file_repo.start_reading(
         db, db_file=chat_file, read_by="builtin", read_status="ready", parsed_content="built-in"
     )
@@ -68,7 +76,7 @@ async def test_a_read_a_turn_took_over_settles_nothing(db) -> None:
     settled = await chat_file_repo.settle_reading(
         db,
         chat_file.id,
-        read_by="connection:one",
+        read_id=queued,
         read_status="ready",
         parsed_content="late answer",
         read_error=None,
@@ -77,6 +85,35 @@ async def test_a_read_a_turn_took_over_settles_nothing(db) -> None:
 
     assert settled is False
     assert (chat_file.read_by, chat_file.parsed_content) == ("builtin", "built-in")
+    assert chat_file.read_id is None
+
+
+async def test_an_earlier_read_of_the_same_reader_settles_nothing(db) -> None:
+    """A lost read's settler running after a turn queued another read (Codex on #3991)."""
+    chat_file = await _pending(db, "connection:one")
+    earlier = chat_file.read_id
+    assert earlier is not None
+    again = await chat_file_repo.start_reading(
+        db,
+        db_file=chat_file,
+        read_by="connection:one",
+        read_status="pending",
+        parsed_content=None,
+        read_id=uuid.uuid4(),
+    )
+
+    lost = await chat_file_repo.settle_reading(
+        db,
+        chat_file.id,
+        read_id=earlier,
+        read_status="failed",
+        parsed_content=None,
+        read_error="lost",
+    )
+    await db.refresh(chat_file)
+
+    assert lost is False
+    assert chat_file.read_status == "pending" and chat_file.read_id == again.read_id
 
 
 async def test_a_new_row_is_ready_and_a_status_outside_the_four_is_refused(db) -> None:

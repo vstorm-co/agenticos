@@ -296,13 +296,15 @@ class IngestDocument(Payload):
 class ReadChatFile(Payload):
     """Read a chat attachment's text with its organization's (or agent's) document parser.
 
-    `read_by` is the reader the file was set to when this was queued; a turn that
-    switched it to another reader meanwhile owns the row, and this read settles nothing.
+    `read_by` is the reader the file was set to when this was queued and `read_id` this
+    read's own name on the row; a turn that switched the file to another reader, or
+    queued another read, meanwhile owns the row, and this read settles nothing.
     """
 
     file_id: UUID
     organization_id: UUID
     read_by: str
+    read_id: UUID
 
 
 class ParseDocument(Payload):

@@ -326,12 +326,15 @@ class TestStartingARead:
 
         assert started.await_args.kwargs["read_status"] == "pending"
         assert started.await_args.kwargs["read_by"] == VIA.key
+        read_id = started.await_args.kwargs["read_id"]
         task, payload = queued.await_args.args[1:]
         assert task is READ_CHAT_FILE
-        assert payload == ReadChatFile(file_id=chat_file.id, organization_id=ORG, read_by=VIA.key)
-        assert queued.await_args.kwargs["dedupe_key"] == f"read-chat-file:{chat_file.id}:{VIA.key}"
-        # A read still finishing must not swallow a retry (Codex on #3991).
-        assert "dedupe_active" not in queued.await_args.kwargs
+        assert payload == ReadChatFile(
+            file_id=chat_file.id, organization_id=ORG, read_by=VIA.key, read_id=read_id
+        )
+        # An earlier read is fenced off by its id, never deduplicated against: a copy
+        # dropped in its favour would leave the row waiting on nothing (Codex on #3991).
+        assert not {"dedupe_key", "dedupe_active"} & set(queued.await_args.kwargs)
 
     async def test_a_person_past_the_read_limit_is_told_and_nothing_is_queued(self) -> None:
         """Codex on #3991: a read is queued at upload, before a run admits it."""
@@ -563,7 +566,9 @@ class TestTheTurnsCopies:
 
 
 def _job() -> ReadChatFile:
-    return ReadChatFile(file_id=uuid.uuid4(), organization_id=ORG, read_by=VIA.key)
+    return ReadChatFile(
+        file_id=uuid.uuid4(), organization_id=ORG, read_by=VIA.key, read_id=uuid.uuid4()
+    )
 
 
 class _Parser:
@@ -629,7 +634,11 @@ class TestTheBackgroundRead:
 
     def _pending(self, job: ReadChatFile) -> ChatFile:
         return _file(
-            id=job.file_id, read_status="pending", read_by=job.read_by, parsed_content=None
+            id=job.file_id,
+            read_status="pending",
+            read_by=job.read_by,
+            read_id=job.read_id,
+            parsed_content=None,
         )
 
     @pytest.mark.parametrize(
@@ -637,9 +646,11 @@ class TestTheBackgroundRead:
         [
             None,
             _file(read_status="pending", read_by="builtin"),
+            # The same reader, read again by a later turn: this read is not its.
+            _file(read_status="pending", read_by=VIA.key, read_id=uuid.uuid4()),
             _file(read_by=f"connection:{CONNECTION}"),
         ],
-        ids=["gone", "another-reader", "already-settled"],
+        ids=["gone", "another-reader", "another-read", "already-settled"],
     )
     async def test_a_read_some_turn_took_over_settles_nothing(self, row: Any) -> None:
         job = _job()
@@ -666,7 +677,7 @@ class TestTheBackgroundRead:
         )
         assert settle.await_args.args[1] == job.file_id
         assert settle.await_args.kwargs == {
-            "read_by": job.read_by,
+            "read_id": job.read_id,
             "read_status": "ready",
             "parsed_content": "# Page one\n\nPage three",
             "read_error": None,
@@ -741,7 +752,7 @@ class TestTheBackgroundRead:
 
         assert settled == [
             {
-                "read_by": job.read_by,
+                "read_id": job.read_id,
                 "read_status": "failed",
                 "parsed_content": None,
                 "read_error": "The document parser could not read this file.",
