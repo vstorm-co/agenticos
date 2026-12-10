@@ -14,6 +14,7 @@ export function TrendChart({
   data,
   variant = "area",
   money = false,
+  seriesName,
   className,
 }: {
   data: TrendPoint[];
@@ -25,11 +26,13 @@ export function TrendChart({
   variant?: "area" | "bars";
   /** Values are dollars: the axis and the tooltip say so, with cents. */
   money?: boolean;
+  /** What the tooltip calls the series; a run count or its cost when left out. */
+  seriesName?: string;
   className?: string;
 }) {
   return (
     <div className={className ?? "h-40"}>
-      <TrendChartImpl data={data} variant={variant} money={money} />
+      <TrendChartImpl data={data} variant={variant} money={money} seriesName={seriesName} />
     </div>
   );
 }

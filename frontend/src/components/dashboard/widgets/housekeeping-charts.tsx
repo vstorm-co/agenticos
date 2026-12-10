@@ -116,17 +116,18 @@ export function WeeklyTrend({ weeks, measure }: { weeks: HousekeepingWeek[]; mea
     label: day.format(new Date(`${week.week_start}T12:00:00Z`)),
     value: measure === "count" ? week.count : amountOf(week.estimated_monthly_usd),
   }));
+  const caption = t(measure === "count" ? "trendCaption" : "trendCaptionAmount");
   return (
     <section className="flex min-w-0 flex-col gap-1">
       <h4 className="text-muted-foreground text-xs font-medium">{t("trend")}</h4>
-      {/* Side by side, the chart takes the row's height, which the card or the type bars set. */}
       <TrendChart
         data={points}
         money={measure === "amount"}
+        seriesName={t(`measure.${measure}`)}
         className="h-36 @2xl/widget:h-auto @2xl/widget:min-h-28 @2xl/widget:flex-1"
       />
       <table className="sr-only">
-        <caption>{t("trendCaption")}</caption>
+        <caption>{caption}</caption>
         <tbody>
           {points.map((point) => (
             <tr key={point.label}>
@@ -141,7 +142,7 @@ export function WeeklyTrend({ weeks, measure }: { weeks: HousekeepingWeek[]; mea
         </tbody>
       </table>
       <p aria-hidden className="text-muted-foreground text-xs">
-        {t("trendCaption")}
+        {caption}
       </p>
     </section>
   );

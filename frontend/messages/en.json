@@ -4114,9 +4114,10 @@
         "otherTypes": "{count, plural, one {# other type} other {# other types}}",
         "trend": "Last 8 weeks",
         "trendCaption": "Open suggestions at the end of each week",
+        "trendCaptionAmount": "Possible monthly saving at the end of each week",
         "first": "Worth looking at first",
         "reviewAll": {
-          "open": "Review all ({count})",
+          "open": "Review all",
           "title": "Suggestions to review",
           "description": "Every suggestion you may act on, the largest saving first."
         },

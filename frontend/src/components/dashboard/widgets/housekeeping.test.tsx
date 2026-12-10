@@ -54,8 +54,16 @@ vi.mock("@/hooks/use-console-experience", () => ({
   }),
 }));
 vi.mock("../primitives/trend-chart", () => ({
-  TrendChart: ({ data, money }: { data: { label: string; value: number }[]; money: boolean }) => (
-    <ol aria-label={money ? "trend in dollars" : "trend in counts"}>
+  TrendChart: ({
+    data,
+    money,
+    seriesName,
+  }: {
+    data: { label: string; value: number }[];
+    money: boolean;
+    seriesName: string;
+  }) => (
+    <ol aria-label={`${seriesName} trend in ${money ? "dollars" : "counts"}`}>
       {data.map((point) => (
         <li key={point.label}>{`${point.label}: ${point.value}`}</li>
       ))}
@@ -448,7 +456,7 @@ describe("the housekeeping card", () => {
     show();
 
     expect(screen.queryByRole("group", { name: "Show" })).toBeNull();
-    expect(screen.getByRole("list", { name: "trend in counts" })).toBeInTheDocument();
+    expect(screen.getByRole("list", { name: "Count trend in counts" })).toBeInTheDocument();
   });
 
   it("draws the last eight weeks in the measure chosen, with a table to read them from", async () => {
@@ -466,7 +474,7 @@ describe("the housekeeping card", () => {
     };
     show();
 
-    const counts = screen.getByRole("list", { name: "trend in counts" });
+    const counts = screen.getByRole("list", { name: "Count trend in counts" });
     expect(
       within(counts)
         .getAllByRole("listitem")
@@ -478,15 +486,18 @@ describe("the housekeeping card", () => {
 
     await userEvent.click(screen.getByRole("button", { name: "Saving" }));
 
-    const dollars = screen.getByRole("list", { name: "trend in dollars" });
+    const dollars = screen.getByRole("list", { name: "Saving trend in dollars" });
     expect(
       within(dollars)
         .getAllByRole("listitem")
         .map((point) => point.textContent),
     ).toEqual(["Nov 30: 12.5", "Dec 7: 0"]);
     expect(
-      screen.getByRole("table", { name: "Open suggestions at the end of each week" }),
+      screen.getByRole("table", { name: "Possible monthly saving at the end of each week" }),
     ).toHaveTextContent("Nov 30$12.50Dec 7$0.00");
+    expect(
+      screen.getByText("Possible monthly saving at the end of each week", { selector: "p" }),
+    ).toBeInTheDocument();
   });
 
   it("shows a failed trend read in its place and retries it", async () => {
@@ -508,7 +519,7 @@ describe("the housekeeping card", () => {
     ];
     show();
 
-    await userEvent.click(screen.getByRole("button", { name: "Review all (3)" }));
+    await userEvent.click(screen.getByRole("button", { name: "Review all" }));
 
     const dialog = screen.getByRole("dialog", { name: "Suggestions to review" });
     const body = within(dialog).getAllByRole("row").slice(1);
@@ -532,7 +543,7 @@ describe("the housekeeping card", () => {
     state.findings = [finding({ estimated_monthly_usd: null })];
     show();
 
-    await userEvent.click(screen.getByRole("button", { name: "Review all (3)" }));
+    await userEvent.click(screen.getByRole("button", { name: "Review all" }));
 
     const dialog = screen.getByRole("dialog", { name: "Suggestions to review" });
     expect(within(dialog).queryByRole("columnheader", { name: "Saving a month" })).toBeNull();
@@ -543,7 +554,7 @@ describe("the housekeeping card", () => {
     state.findingsError = new Error("502");
     show();
 
-    expect(screen.getByRole("button", { name: "Review all (3)" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Review all" })).toBeDisabled();
     await userEvent.click(screen.getByRole("button", { name: /retry/i }));
     expect(state.refetchFindings).toHaveBeenCalledOnce();
   });

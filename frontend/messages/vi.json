@@ -4075,9 +4075,10 @@
         "otherTypes": "{count, plural, other {# loại khác}}",
         "trend": "8 tuần qua",
         "trendCaption": "Đề xuất còn mở vào cuối mỗi tuần",
+        "trendCaptionAmount": "Mức tiết kiệm hằng tháng có thể đạt được vào cuối mỗi tuần",
         "first": "Nên xem trước",
         "reviewAll": {
-          "open": "Xem xét tất cả ({count})",
+          "open": "Xem xét tất cả",
           "title": "Đề xuất cần xem xét",
           "description": "Mọi đề xuất bạn có thể xử lý, khoản tiết kiệm lớn nhất trước."
         },

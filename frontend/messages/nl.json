@@ -4114,9 +4114,10 @@
         "otherTypes": "{count, plural, one {# ander type} other {# andere types}}",
         "trend": "Laatste 8 weken",
         "trendCaption": "Open suggesties aan het einde van elke week",
+        "trendCaptionAmount": "Mogelijke maandelijkse besparing aan het einde van elke week",
         "first": "Eerst bekijken",
         "reviewAll": {
-          "open": "Alles bekijken ({count})",
+          "open": "Alles bekijken",
           "title": "Suggesties om te bekijken",
           "description": "Elke suggestie waarop u kunt reageren, de grootste besparing eerst."
         },

@@ -83,7 +83,7 @@ export function HousekeepingWidget({ title, hint, options }: DashboardWidgetProp
                   disabled={suggestions.error !== null}
                   onClick={() => setReviewing(true)}
                 >
-                  {t("reviewAll.open", { count })}
+                  {t("reviewAll.open")}
                 </Button>
               </div>
             </div>

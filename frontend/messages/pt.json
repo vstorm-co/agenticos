@@ -4114,9 +4114,10 @@
         "otherTypes": "{count, plural, one {# outro tipo} other {# outros tipos}}",
         "trend": "Últimas 8 semanas",
         "trendCaption": "Sugestões abertas no fim de cada semana",
+        "trendCaptionAmount": "Economia mensal possível no fim de cada semana",
         "first": "Vale a pena ver primeiro",
         "reviewAll": {
-          "open": "Revisar todas ({count})",
+          "open": "Revisar todas",
           "title": "Sugestões para revisar",
           "description": "Cada sugestão sobre a qual você pode agir, a maior economia primeiro."
         },
