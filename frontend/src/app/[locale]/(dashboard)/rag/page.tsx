@@ -98,12 +98,14 @@ export default function RAGPage() {
     findingFor("knowledge_base", { id: kb.id, is_active: true, archived_at: kb.archived_at });
   const reviewing = view === "review";
   const live = kbs.filter(notArchived);
+  // All keeps an archived base that a suggestion names, so the banner never counts
+  // a base that All hides.
   const listed =
     view === "archived"
       ? kbs.filter((kb) => !notArchived(kb))
       : reviewing
         ? kbs.filter((kb) => findingOf(kb) !== undefined)
-        : live;
+        : kbs.filter((kb) => notArchived(kb) || findingOf(kb) !== undefined);
 
   // Default KB first, then newest first.
   const byDefaultThenNewest = (a: KnowledgeBase, b: KnowledgeBase) => {

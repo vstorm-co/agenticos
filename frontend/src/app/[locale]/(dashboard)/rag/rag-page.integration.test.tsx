@@ -217,8 +217,11 @@ describe("knowledge bases housekeeping suggests reviewing", () => {
     snoozed_until: null,
   };
 
-  function withSuggestions(findings: unknown[] | Error) {
-    mockApi([kb("kb-1", "Handbook", "handbook"), kb("kb-2", "Old policies", "old_policies")]);
+  function withSuggestions(
+    findings: unknown[] | Error,
+    bases = [kb("kb-1", "Handbook", "handbook"), kb("kb-2", "Old policies", "old_policies")],
+  ) {
+    mockApi(bases);
     const listed = vi.mocked(apiClient.get).getMockImplementation();
     vi.mocked(apiClient.get).mockImplementation(((endpoint: string, options?: unknown) => {
       if (endpoint === "/housekeeping/findings") {
@@ -244,6 +247,22 @@ describe("knowledge bases housekeeping suggests reviewing", () => {
       return listed?.(endpoint, options as never);
     }) as typeof apiClient.get);
   }
+
+  it("keeps an archived base a suggestion names in All, as the banner counts it", async () => {
+    withSuggestions(
+      [{ ...SUGGESTION, rule: "knowledge_archived_long", reason_key: "archived_long" }],
+      [
+        kb("kb-1", "Handbook", "handbook"),
+        { ...kb("kb-2", "Old policies", "old_policies"), archived_at: "2026-06-30T00:00:00Z" },
+        { ...kb("kb-3", "Older drafts", "older_drafts"), archived_at: "2026-11-30T00:00:00Z" },
+      ],
+    );
+    render(<RAGPage />, { wrapper });
+
+    expect(await screen.findByText("Old policies")).toBeInTheDocument();
+    expect(screen.getByText("Handbook")).toBeInTheDocument();
+    expect(screen.queryByText("Older drafts")).toBeNull();
+  });
 
   it("lists only the bases to review, from the banner, and opens one to review it", async () => {
     withSuggestions([SUGGESTION]);
