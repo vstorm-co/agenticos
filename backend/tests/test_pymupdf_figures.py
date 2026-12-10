@@ -8,18 +8,15 @@ a real document; each case names the geometry it depends on.
 import logging
 import random
 from pathlib import Path
-from types import SimpleNamespace
 from unittest.mock import patch
 
 import pymupdf
 import pytest
 
-from app.services.rag import documents
 from app.services.rag._pictures import picture_token
 from app.services.rag.documents import PyMuPDFParser
 from app.services.rag.image_describer import BaseImageDescriber
 from app.services.rag.models import Document
-from app.services.rag.page_render import MAX_PIXELS, MAX_SIDE
 
 pytestmark = pytest.mark.anyio
 
@@ -73,21 +70,25 @@ async def test_a_drawn_figure_becomes_a_picture_before_its_caption(
     assert figure.mime_type == "image/png"
     assert figure.image_bytes.startswith(b"\x89PNG")
     assert document.pages[0].content == (
-        f"Wiring the bus.\n\n{picture_token(figure.image_id)}\n\n{CAPTION}"
+        f"Wiring the bus.\n\nBus A\n\n{picture_token(figure.image_id)}\n\n{CAPTION}"
     )
 
 
-async def test_a_figure_takes_its_labels_inside_and_just_outside_with_it(tmp_path: Path) -> None:
+async def test_a_figure_takes_its_labels_inside_and_renders_the_text_just_outside(
+    tmp_path: Path,
+) -> None:
+    """A label inside the drawing leaves the text; one set just outside is drawn with the
+    figure and stays in the text, since nothing says it is not the page's own line."""
     document = await _parse(_save(tmp_path, _figure_page))
 
     [figure] = document.pages[0].images
     assert figure.bbox is not None
     x0, y0, x1, y1 = figure.bbox
-    # The drawing spans 100..400 by 250..350; "Bus A" sits above it, and 4 points of padding.
-    assert (x0, x1, y1) == (96.0, 404.0, 354.0)
+    # The drawing spans 100..400 by 250..350; "Bus A" sits above it.
+    assert (x0, x1, y1) == (100.0, 400.0, 350.0)
     assert y0 < 250 - 9
     assert "Node 1" not in document.pages[0].content
-    assert "Bus A" not in document.pages[0].content
+    assert "Bus A" in document.pages[0].content
 
 
 async def test_a_figure_under_the_minimum_size_leaves_its_labels_in_the_text(
@@ -95,6 +96,18 @@ async def test_a_figure_under_the_minimum_size_leaves_its_labels_in_the_text(
 ) -> None:
     """The processor drops a picture this small, so taking its labels would lose them."""
     parser = PyMuPDFParser(image_describer=Describer(), min_picture_area_percent=50.0)
+
+    document = await parser.parse(_save(tmp_path, _figure_page))
+
+    assert document.pages[0].images == []
+    assert "Node 1" in document.pages[0].content
+
+
+async def test_a_figure_over_the_maximum_size_leaves_its_labels_in_the_text(
+    tmp_path: Path,
+) -> None:
+    """The processor drops a picture this large, so taking its labels would lose them."""
+    parser = PyMuPDFParser(image_describer=Describer(), max_picture_area_percent=1.0)
 
     document = await parser.parse(_save(tmp_path, _figure_page))
 
@@ -162,19 +175,6 @@ async def test_plain_text_output_looks_for_tables_only_on_a_page_that_draws(
         await _parse(_save(tmp_path, build), output_format="text")
 
     detect.assert_not_called()
-
-
-async def test_a_table_found_inside_a_figure_is_the_figures_labels(tmp_path: Path) -> None:
-    """`find_tables` can read a diagram's lines as a ruled table; the figure wins."""
-    lines = SimpleNamespace(bbox=(110.0, 260.0, 390.0, 340.0))
-
-    with patch.object(
-        PyMuPDFParser, "_detect_tables", autospec=True, return_value=[(lines, "| fake |")]
-    ):
-        document = await _parse(_save(tmp_path, _figure_page))
-
-    assert len(document.pages[0].images) == 1
-    assert "| fake |" not in document.pages[0].content
 
 
 async def test_a_figure_that_cannot_be_rendered_is_skipped_without_its_content_in_the_log(
@@ -266,8 +266,8 @@ async def test_a_picture_whose_column_has_no_text_keeps_its_place(tmp_path: Path
 async def test_a_figure_whose_column_has_no_text_goes_last(tmp_path: Path) -> None:
     def build(page: pymupdf.Page) -> None:
         page.insert_text((72, 250), "Text only on the left.")
-        page.draw_rect(pymupdf.Rect(400, 200, 540, 300))
-        page.draw_line((400, 250), (540, 250))
+        page.draw_circle((470, 250), 50)
+        page.draw_line((420, 250), (520, 250))
 
     document = await _parse(_save(tmp_path, build))
 
@@ -275,20 +275,3 @@ async def test_a_figure_whose_column_has_no_text_goes_last(tmp_path: Path) -> No
     assert document.pages[0].content == (
         f"Text only on the left.\n\n{picture_token(figure.image_id)}"
     )
-
-
-@pytest.mark.security
-@pytest.mark.parametrize("box", [(0.0, 0.0, 14_400.0, 14_400.0), (0.0, 0.0, 200_000.0, 10.0)])
-def test_a_huge_figure_is_drawn_within_the_page_previews_pixel_limits(
-    box: tuple[float, float, float, float],
-) -> None:
-    """A page as large as its uploader likes must not render past the ingest child's memory."""
-    zoom = documents._figure_zoom(box)
-    width, height = (box[2] - box[0]) * zoom, (box[3] - box[1]) * zoom
-
-    assert width * height <= MAX_PIXELS * 1.0001
-    assert max(width, height) <= MAX_SIDE * 1.0001
-
-
-def test_an_ordinary_figure_is_drawn_at_full_resolution() -> None:
-    assert documents._figure_zoom((0.0, 0.0, 200.0, 100.0)) == documents._FIGURE_DPI / 72

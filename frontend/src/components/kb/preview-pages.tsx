@@ -116,6 +116,7 @@ function OriginalPage({
   pictures: KBParsedPicture[];
 }) {
   const t = useTranslations("kb");
+  const skippedReason = useSkippedReason();
   const ref = useRef<HTMLElement>(null);
   const url = usePageImage(kbId, docId, page.page_num, useNear(ref));
 
@@ -144,7 +145,13 @@ function OriginalPage({
           return (
             <span
               key={index}
-              title={picture.scan ? t("previewScanPending") : t(`previewPicture_${picture.fate}`)}
+              title={
+                picture.scan
+                  ? t("previewScanPending")
+                  : picture.fate === "skipped"
+                    ? skippedReason(picture)
+                    : t(`previewPicture_${picture.fate}`)
+              }
               style={style}
               className={cn(
                 "absolute border-2",
@@ -174,6 +181,13 @@ function OriginalPage({
       </figcaption>
     </figure>
   );
+}
+
+/** Why a `skipped` picture is not described on its own, naming the picture that is. */
+function useSkippedReason(): (picture: KBParsedPicture) => string {
+  const t = useTranslations("kb");
+  return (picture) =>
+    t(`previewPictureSkipped_${picture.reason!}`, { number: picture.refers_to ?? 0 });
 }
 
 /** A picture cut out of its drawn page; an icon where the parser said not where it sits. */
@@ -416,7 +430,8 @@ export function PreviewChunk({
 /**
  * Pictures on a page that no chunk holds a word about, one line per reason.
  *
- * Pending ones are not here: they have a place in the chunk that holds them.
+ * Pending ones are not here: they have a place in the chunk that holds them. A
+ * skipped picture gets a line of its own, naming the picture that describes it.
  */
 export function UnreadPictures({
   kbId,
@@ -428,11 +443,13 @@ export function UnreadPictures({
   pictures: KBParsedPicture[];
 }) {
   const t = useTranslations("kb");
-  const byFate = new Map<"failed" | "too_small", KBParsedPicture[]>();
+  const skippedReason = useSkippedReason();
+  const byFate = new Map<"failed" | "too_small" | "too_large", KBParsedPicture[]>();
   for (const picture of pictures)
-    if (picture.fate === "failed" || picture.fate === "too_small")
+    if (picture.fate === "failed" || picture.fate === "too_small" || picture.fate === "too_large")
       byFate.set(picture.fate, [...(byFate.get(picture.fate) ?? []), picture]);
-  if (byFate.size === 0) return null;
+  const skipped = pictures.filter((picture) => picture.fate === "skipped");
+  if (byFate.size === 0 && skipped.length === 0) return null;
   return (
     <ul className="mb-3 space-y-1" aria-label={t("previewUnreadPictures")}>
       {[...byFate].map(([fate, unread]) => (
@@ -449,6 +466,22 @@ export function UnreadPictures({
             ))}
           </span>
           {t(`previewPicturesSkipped_${fate}`, { count: unread.length })}
+        </li>
+      ))}
+      {skipped.map((picture, index) => (
+        <li
+          key={`skipped-${index}`}
+          className="text-muted-foreground flex items-center gap-2 text-xs"
+        >
+          <span className="flex shrink-0 gap-1">
+            <PictureCrop
+              kbId={kbId}
+              docId={docId}
+              picture={picture}
+              className="h-5 w-auto max-w-10 rounded-sm"
+            />
+          </span>
+          {skippedReason(picture)}
         </li>
       ))}
     </ul>
