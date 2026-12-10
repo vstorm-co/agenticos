@@ -4,8 +4,9 @@ What a mock cannot show: which stored references keep a profile from counting as
 never used - an archived agent's old version, a workflow step, the organization's
 grading model - and that a run carrying its label does too, unless the profile was
 renamed; and, for a rarely used agent on a costly model, which runs are counted,
-where the top quarter of prices falls, and that only a model another published
-agent runs on is offered as the cheaper one.
+where the top quarter of prices falls, and which model is offered as the cheaper
+one: its own provider's first, then a current model of that provider to add on its
+key, then another provider's - only ever one the organization can run.
 """
 
 import uuid
@@ -25,6 +26,7 @@ from app.db.models.workflow import WorkflowVersion
 from app.repositories import agent_run_repo
 from app.schemas.housekeeping import HousekeepingSettingsUpdate
 from app.services.housekeeping import HousekeepingService
+from tests.integration._keys import provider_key
 from tests.integration.test_housekeeping import NOW, Tenant, _days_ago, _open
 
 pytestmark = pytest.mark.anyio
@@ -54,6 +56,20 @@ async def _profile(
         if output is None
         else {"currency": "USD", "input": input_price, "output": output},
         created_at=_days_ago(days),
+    )
+    tenant.db.add(profile)
+    await tenant.db.flush()
+    return profile
+
+
+async def _keyed(tenant: Tenant, *, provider: str, model: str) -> ModelProfile:
+    profile = ModelProfile(
+        organization_id=tenant.org.id,
+        label=f"Model {uuid.uuid4().hex[:6]}",
+        provider=provider,
+        model=model,
+        secret_id=await provider_key(tenant.db, tenant.org.id, purpose=provider),
+        created_at=_days_ago(200),
     )
     tenant.db.add(profile)
     await tenant.db.flush()
@@ -273,17 +289,17 @@ class TestNeverUsed:
 
 class TestExpensiveModel:
     async def _organization(self, tenant: Tenant) -> tuple[ModelProfile, ModelProfile]:
+        """The costly model, and the next one down, which is the one offered."""
         costly = await _profile(tenant, output="15", input_price="3")
-        cheap = await _profile(tenant, output="1", input_price="0.25")
-        await _profile(tenant, output="4", input_price="1")
+        await _profile(tenant, output="1", input_price="0.25")
+        step = await _profile(tenant, output="4", input_price="1")
         await _profile(tenant, output="2", input_price="0.5")
-        await _serving(tenant, cheap)
-        return costly, cheap
+        return costly, step
 
     async def test_a_rarely_used_agent_on_the_costliest_model_is_named_with_the_numbers(
         self, db: AsyncSession, tenant: Tenant
     ) -> None:
-        costly, cheap = await self._organization(tenant)
+        costly, step = await self._organization(tenant)
         agent = await _serving(tenant, costly)
         await _runs(tenant, agent, costly, 12)
 
@@ -297,22 +313,24 @@ class TestExpensiveModel:
             "runs": 12,
             "days": 30,
             "profile": costly.label,
-            "cheaper_profile": cheap.label,
+            "cheaper_profile": step.label,
+            "cheaper_profile_id": str(step.id),
+            "same_provider": True,
             "per_run_usd": "0.018000",
-            "cheaper_per_run_usd": "0.001250",
+            "cheaper_per_run_usd": "0.005000",
         }
-        assert flagged.estimated_monthly_usd == Decimal("0.201000")
+        assert flagged.estimated_monthly_usd == Decimal("0.156000")
 
     async def test_an_agent_whose_version_names_another_model_is_not_judged(
         self, db: AsyncSession, tenant: Tenant
     ) -> None:
-        costly, cheap = await self._organization(tenant)
+        costly, step = await self._organization(tenant)
         reviewed = await _serving(tenant, costly)
         version = await db.get(AgentVersion, reviewed.current_version_id)
         assert version is not None
         version.spec = {
             "model_profile_id": str(costly.id),
-            "reviewers": [{"model_profile_id": str(cheap.id)}],
+            "reviewers": [{"model_profile_id": str(step.id)}],
         }
         await _runs(tenant, reviewed, costly, 12)
 
@@ -369,11 +387,91 @@ class TestExpensiveModel:
 
         assert await _finding(db, agent.id, COSTLY) is None
 
-    async def test_only_a_model_another_published_agent_runs_on_is_offered(
+    async def test_a_model_no_agent_runs_on_is_offered_too(
         self, db: AsyncSession, tenant: Tenant
     ) -> None:
         costly = await _profile(tenant, output="15", input_price="3")
+        idle = await _profile(tenant, output="1", input_price="0.25")
+        agent = await _serving(tenant, costly)
+        await _runs(tenant, agent, costly, 3)
+
+        await HousekeepingService(db).compute(tenant.org.id, now=NOW)
+
+        flagged = await _finding(db, agent.id, COSTLY)
+        assert flagged is not None
+        assert flagged.params["cheaper_profile_id"] == str(idle.id)
+
+    async def test_its_own_providers_model_is_offered_before_a_dearer_one_elsewhere(
+        self, db: AsyncSession, tenant: Tenant
+    ) -> None:
+        costly = await _profile(tenant, output="15", input_price="3")
+        own = await _profile(tenant, output="1", input_price="0.25")
+        await _keyed(tenant, provider="anthropic", model="claude-haiku-4-5")
+        agent = await _serving(tenant, costly)
+        await _runs(tenant, agent, costly, 3)
+
+        await HousekeepingService(db).compute(tenant.org.id, now=NOW)
+
+        flagged = await _finding(db, agent.id, COSTLY)
+        assert flagged is not None
+        assert flagged.params["cheaper_profile_id"] == str(own.id)
+        assert flagged.params["same_provider"] is True
+
+    async def test_another_providers_model_is_offered_when_its_own_has_none_cheaper(
+        self, db: AsyncSession, tenant: Tenant
+    ) -> None:
+        costly = await _profile(tenant, output="15", input_price="3")
+        await _profile(tenant, output="14", input_price="10")
+        elsewhere = await _keyed(tenant, provider="anthropic", model="claude-haiku-4-5")
+        agent = await _serving(tenant, costly)
+        await _runs(tenant, agent, costly, 3)
+
+        await HousekeepingService(db).compute(tenant.org.id, now=NOW)
+
+        flagged = await _finding(db, agent.id, COSTLY)
+        assert flagged is not None
+        assert flagged.params["cheaper_profile_id"] == str(elsewhere.id)
+        assert flagged.params["same_provider"] is False
+
+    async def test_a_current_model_of_its_provider_is_offered_to_add_on_its_key(
+        self, db: AsyncSession, tenant: Tenant
+    ) -> None:
+        costly = await _keyed(tenant, provider="anthropic", model="claude-opus-5")
         await _profile(tenant, output="1", input_price="0.25")
+        agent = await _serving(tenant, costly)
+        await _runs(tenant, agent, costly, 3)
+
+        await HousekeepingService(db).compute(tenant.org.id, now=NOW)
+
+        flagged = await _finding(db, agent.id, COSTLY)
+        assert flagged is not None
+        assert "cheaper_profile_id" not in flagged.params
+        assert flagged.params["cheaper_model"] == "claude-sonnet-5"
+        assert flagged.params["cheaper_provider"] == "anthropic"
+        assert flagged.params["cheaper_profile"] == "Claude Sonnet 5"
+        assert flagged.params["same_provider"] is True
+
+    async def test_a_model_a_profile_already_names_is_not_offered_to_add(
+        self, db: AsyncSession, tenant: Tenant
+    ) -> None:
+        costly = await _keyed(tenant, provider="anthropic", model="claude-opus-5")
+        await _profile(tenant, output="1", input_price="0.25")
+        unkeyed = await _keyed(tenant, provider="anthropic", model="claude-sonnet-5")
+        unkeyed.secret_id = None
+        agent = await _serving(tenant, costly)
+        await _runs(tenant, agent, costly, 3)
+
+        await HousekeepingService(db).compute(tenant.org.id, now=NOW)
+
+        flagged = await _finding(db, agent.id, COSTLY)
+        assert flagged is not None
+        assert flagged.params["cheaper_model"] == "claude-haiku-4-5"
+
+    async def test_nothing_is_offered_to_add_behind_a_custom_endpoint(
+        self, db: AsyncSession, tenant: Tenant
+    ) -> None:
+        costly = await _profile(tenant, output="15", input_price="3", model="gpt-5.6-sol")
+        await _profile(tenant, output="14", input_price="10")
         agent = await _serving(tenant, costly)
         await _runs(tenant, agent, costly, 3)
 
@@ -449,7 +547,7 @@ class TestExpensiveModel:
     async def test_the_amounts_are_left_out_for_a_reader_who_may_not_see_spending(
         self, db: AsyncSession, tenant: Tenant
     ) -> None:
-        costly, cheap = await self._organization(tenant)
+        costly, step = await self._organization(tenant)
         member = await tenant.person("member")
         agent = await _serving(tenant, costly, owner=member)
         await _runs(tenant, agent, costly, 3)
@@ -460,11 +558,13 @@ class TestExpensiveModel:
         member_view = (await service.findings(member, rule=COSTLY)).items[0]
 
         assert owner_view.params["per_run_usd"] == "0.018000"
-        assert owner_view.estimated_monthly_usd == Decimal("0.050250")
+        assert owner_view.estimated_monthly_usd == Decimal("0.039000")
         assert member_view.params == {
             "runs": 3,
             "days": 30,
             "profile": costly.label,
-            "cheaper_profile": cheap.label,
+            "cheaper_profile": step.label,
+            "cheaper_profile_id": str(step.id),
+            "same_provider": True,
         }
         assert member_view.estimated_monthly_usd is None

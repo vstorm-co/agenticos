@@ -6,6 +6,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { useMoney } from "@/components/providers/currency-provider";
 import { Badge } from "@/components/ui";
 import type { HousekeepingFinding } from "@/lib/housekeeping-api";
+import { cn } from "@/lib/utils";
 
 const REASONS = [
   "output_unread",
@@ -49,6 +50,14 @@ function text(value: unknown): string {
   return typeof value === "string" ? value : "";
 }
 
+/** Where the costly-model suggestion's cheaper model comes from, as the copy selects on. */
+function modelSource(params: HousekeepingFinding["params"]): string {
+  if (typeof params.cheaper_model === "string") return "add";
+  if (params.same_provider === true) return "own";
+  if (params.same_provider === false) return "elsewhere";
+  return "unknown";
+}
+
 /** The schedules the sync form offers, as the copy names them. */
 const SCHEDULES: Record<number, string> = {
   60: "hourly",
@@ -81,7 +90,14 @@ export function FindingBadge({ finding }: { finding: HousekeepingFinding }) {
 }
 
 /** The evidence behind a suggestion and what acting on it would save, for the review menu. */
-export function FindingDetail({ finding }: { finding: HousekeepingFinding }) {
+export function FindingDetail({
+  finding,
+  wide = false,
+}: {
+  finding: HousekeepingFinding;
+  /** Fill the container, for a notice with room, rather than the review menu's narrow column. */
+  wide?: boolean;
+}) {
   const t = useTranslations("housekeeping.details");
   const tHousekeeping = useTranslations("housekeeping");
   const money = useMoney();
@@ -92,7 +108,9 @@ export function FindingDetail({ finding }: { finding: HousekeepingFinding }) {
   const amount = (value: unknown) =>
     typeof value === "string" ? money.format(value, locale) : "none";
   return (
-    <span className="flex max-w-72 flex-col gap-0.5 text-xs font-normal">
+    <span
+      className={cn("flex flex-col gap-0.5 font-normal", wide ? "text-sm" : "max-w-72 text-xs")}
+    >
       {reason !== null && (
         <span>
           {t(reason, {
@@ -110,6 +128,7 @@ export function FindingDetail({ finding }: { finding: HousekeepingFinding }) {
             changed: count(params.changed),
             profile: text(params.profile),
             cheaper: text(params.cheaper_profile),
+            source: modelSource(params),
             perRun: amount(params.per_run_usd),
             cheaperPerRun: amount(params.cheaper_per_run_usd),
           })}

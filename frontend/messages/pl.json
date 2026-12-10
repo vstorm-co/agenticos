@@ -18867,7 +18867,8 @@
       "details": "Jak przeprowadzono test · kryteria, koszt i szczegóły",
       "answers": "Sprawdź odpowiedzi",
       "answersHint": "Otwórz pytanie, aby przeczytać odpowiedź i dowiedzieć się, dlaczego jest poprawna lub wymaga uwagi."
-    }
+    },
+    "comparingModels": "Uruchamia go na {models} obok siebie, każdy z własnym odsetkiem zaliczonych, kosztem i opóźnieniem."
   },
   "authoring": {
     "strip": {
@@ -30623,7 +30624,7 @@
       "schedule_unchanged": "{unchanged} z {runs, plural, one {# zaplanowanego runu} other {# zaplanowanych runów}} w {days} dni nie poprzedziła żadna zmiana agenta ani tego, co czyta. Uruchamianie tylko po zmianie sprawdza każdą zmianę raz.",
       "no_run": "Nic go nie uruchomiło od {days, plural, one {# dnia} other {# dni}}. Testowe runy z edytora się nie liczą. Archiwizacja wstrzymuje jego wyzwalacze.",
       "model_never_used": "Nic nie użyło tego modelu przez {days, plural, one {# dzień} other {# dni}} od jego dodania: nie wskazuje go żaden agent, workflow, baza wiedzy ani run.",
-      "expensive_model": "{runs, plural, one {# run} few {# runy} many {# runów} other {# runu}} w {days} dni na {profile}{perRun, select, none {} other { (około {perRun} za run)}}. {cheaper}, na którym działa inny agent, {cheaperPerRun, select, none {kosztuje mniej} other {kosztuje około {cheaperPerRun} za run}} przy tej samej liczbie tokenów. Nic się nie zmienia, dopóki nie przełączysz modelu."
+      "expensive_model": "{runs, plural, one {# run} few {# runy} many {# runów} other {# runu}} w {days} dni na {profile}{perRun, select, none {} other { (około {perRun} za run)}}. {cheaper}{source, select, own {, od tego samego dostawcy,} add {, od tego samego dostawcy i jeszcze niedodany,} elsewhere {, od innego dostawcy, do którego organizacja ma klucz,} other {}} {cheaperPerRun, select, none {kosztuje mniej} other {kosztuje około {cheaperPerRun} za run}} przy tej samej liczbie tokenów. Nic się nie zmienia, dopóki nie przełączysz modelu."
     },
     "saving": "Oszczędza około {amount} miesięcznie",
     "spends": "Kosztuje około {amount} miesięcznie",
@@ -30760,6 +30761,14 @@
       "badge": "Wstrzymanie {date}",
       "pauseNow": "Wstrzymaj teraz",
       "pausedBy": "Wstrzymane przez porządki {date}"
+    },
+    "modelSwitch": {
+      "switchTo": "Przełącz na {model}",
+      "addAndSwitch": "Dodaj {model} i przełącz na niego",
+      "switched": "{model} jest ustawiony w szkicu. Opublikuj, żeby zaczął działać.",
+      "askToAdd": "{model} nie jest jeszcze dodany do organizacji. Poproś osobę zarządzającą modelami, żeby go dodała, a potem przełącz na niego tutaj.",
+      "compare": "Porównaj w ewaluacji",
+      "noDataset": "Żeby porównać oba modele w ewaluacji, ten agent potrzebuje najpierw datasetu. <link>Utwórz dataset</link>."
     }
   },
   "accountActivity": {

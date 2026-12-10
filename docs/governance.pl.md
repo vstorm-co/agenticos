@@ -1,5 +1,5 @@
 ---
-source_sha: "58b633d22517"
+source_sha: "5fd394311f6c"
 ---
 
 # Governance { #governance }
@@ -2884,10 +2884,18 @@ Dziś pojawiają się te podpowiedzi:
   najmniej 30 dni temu, który miał od 1 do 20 prawdziwych runów na własnym
   modelu w ostatnich 30 dniach, gdy cena wyjściowa tego modelu należy do
   najdroższej ćwiartki wycenionych modeli czatu organizacji z kluczem.
-  Podpowiedź wskazuje najtańszy taki model, na którym działa inny opublikowany
-  agent, oraz koszt jednego runu na każdym z nich przy liczbie tokenów tego
-  agenta. Powstaje tylko wtedy, gdy ten model jest tańszy. Kwota to różnica w
-  30 dniach. Podpowiedź nigdy nie przełącza modelu. Run zapisuje swoje tokeny
+  Podpowiedź wskazuje tańszy model, który organizacja może uruchomić, oraz
+  koszt jednego runu na każdym z nich przy liczbie tokenów tego agenta. Najpierw
+  szuka wśród innych modeli organizacji od dostawcy tego agenta, potem wśród
+  aktualnych modeli tego dostawcy, których nikt jeszcze nie dodał, a które
+  działałyby na kluczu agenta, a na końcu wśród modeli innego dostawcy, do
+  którego organizacja ma klucz. Z pierwszej z tych grup, w której jest tańszy
+  model, bierze najdroższy, który wciąż jest tańszy: najmniejszy krok w dół.
+  Kwota to różnica w 30 dniach. W panelu Model agenta **Przejrzyj** oferuje
+  **Porównaj w ewaluacji**, która uruchamia opublikowaną wersję na obu modelach
+  obok siebie, oraz **Przełącz na** model, które wpisuje go do szkicu; nic się
+  nie zmienia, dopóki nie opublikujesz. Model, którego nikt jeszcze nie dodał,
+  najpierw dodaje na kluczu agenta osoba zarządzająca połączeniami. Run zapisuje swoje tokeny
   jako jedną sumę, więc agent, którego wersja wskazuje też inny model, dla
   recenzenta, specjalisty lub capability, jest pomijany.
 
@@ -3084,6 +3092,10 @@ wprowadzać zmiany bez pytania. Karta agenta wymienia, co jego archiwizacja
 jeszcze zatrzyma; karta bazy wiedzy, skilla albo serwera MCP wymienia agentów,
 którzy będą go pomijać.
 
+Architekt wpisuje też tańszy model do szkicu drogiego agenta, najpierw dodając
+ten model, gdy nikt go jeszcze nie dodał; zmiana w szkicu zaczyna działać
+dopiero po publikacji.
+
 Architekt nigdy nie usuwa. Na podpowiedź usunięcia albo prośbę o usunięcie
 podczas porządków odpowiada filtrem Zarchiwizowane na liście zasobu. Podłączeni
 klienci AI dostają te same narzędzia ([MCP](mcp.md#agenticos-as-an-mcp-server)).
@@ -3130,7 +3142,8 @@ samym potwierdzeniem co na stronie zasobu:
 
 **Otwórz** prowadzi do zasobu, gdzie decyduje się o usunięciu, unieważnieniu
 klucza oraz zmianie harmonogramu lub modelu. **Otwórz** przy agencie na drogim
-modelu prowadzi do jego panelu Model. Gdy nie ma
+modelu prowadzi do jego panelu Model, gdzie **Przejrzyj** porównuje oba modele
+i przełącza. Gdy nie ma
 nic do przejrzenia, karta nie zajmuje miejsca na stronie; **Customize** i
 katalog nadal ją pokazują.
 

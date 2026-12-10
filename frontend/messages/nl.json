@@ -18984,7 +18984,8 @@
       "details": "Hoe dit werd getest · criteria, kosten en rundetails",
       "answers": "De antwoorden reviewen",
       "answersHint": "Open een vraag om het antwoord te lezen en te zien waarom het slaagde of aandacht vraagt."
-    }
+    },
+    "comparingModels": "Draait het naast elkaar op {models}, elk met een eigen slagingspercentage, kosten en latentie."
   },
   "authoring": {
     "strip": {
@@ -30740,7 +30741,7 @@
       "schedule_unchanged": "{unchanged} van {runs, plural, one {# geplande run} other {# geplande runs}} in {days} dagen volgden op geen wijziging aan de agent of wat die leest. Alleen bij wijziging controleert elke wijziging één keer.",
       "no_run": "Niets heeft hem gestart in {days, plural, one {# dag} other {# dagen}}. Testruns uit de editor tellen niet. Archiveren pauzeert zijn triggers.",
       "model_never_used": "Niets heeft dit model gebruikt in de {days, plural, one {# dag} other {# dagen}} sinds het werd toegevoegd: geen agent, workflow, kennisbank of run noemt het.",
-      "expensive_model": "{runs, plural, one {# run} other {# runs}} in {days} dagen op {profile}{perRun, select, none {} other { (ongeveer {perRun} per run)}}. {cheaper}, waarop een andere agent draait, {cheaperPerRun, select, none {kost minder} other {kost ongeveer {cheaperPerRun} per run}} bij dezelfde aantallen tokens. Er verandert niets tot je van model wisselt."
+      "expensive_model": "{runs, plural, one {# run} other {# runs}} in {days} dagen op {profile}{perRun, select, none {} other { (ongeveer {perRun} per run)}}. {cheaper}{source, select, own {, van dezelfde aanbieder,} add {, van dezelfde aanbieder en nog niet toegevoegd,} elsewhere {, van een andere aanbieder waarvoor je organisatie een sleutel heeft,} other {}} {cheaperPerRun, select, none {kost minder} other {kost ongeveer {cheaperPerRun} per run}} bij dezelfde aantallen tokens. Er verandert niets tot je van model wisselt."
     },
     "saving": "Bespaart ongeveer {amount} per maand",
     "spends": "Kost ongeveer {amount} per maand",
@@ -30877,6 +30878,14 @@
       "badge": "Pauzeert op {date}",
       "pauseNow": "Nu pauzeren",
       "pausedBy": "Gepauzeerd door opruimen op {date}"
+    },
+    "modelSwitch": {
+      "switchTo": "Overschakelen naar {model}",
+      "addAndSwitch": "{model} toevoegen en ernaar overschakelen",
+      "switched": "{model} staat in het concept. Publiceer om het live te zetten.",
+      "askToAdd": "{model} is nog niet aan je organisatie toegevoegd. Vraag iemand die modellen beheert om het toe te voegen en schakel er dan hier naar over.",
+      "compare": "Vergelijken in een eval",
+      "noDataset": "Om beide modellen in een eval te vergelijken, heeft deze agent eerst een dataset nodig. <link>Een dataset maken</link>."
     }
   },
   "accountActivity": {

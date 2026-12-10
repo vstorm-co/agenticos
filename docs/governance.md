@@ -2732,10 +2732,18 @@ These suggestions are raised today:
 - **Look at the model** of a published agent first published at least 30 days
   ago that had 1 to 20 real runs on its own model in the last 30 days, when
   that model's output price is in the most expensive quarter of the
-  organization's priced chat models with a key. The suggestion names the
-  cheapest such model another published agent runs on, and what one run cost
-  on each at the agent's own token counts. It is made only when that model is
-  cheaper. The amount is the 30-day difference. It never switches the model.
+  organization's priced chat models with a key. The suggestion names a cheaper
+  model the organization can run, and what one run cost on each at the agent's
+  own token counts. It looks first at the organization's other models from the
+  agent's own provider, then at that provider's current models nobody has added
+  yet, which would run on the agent's own key, then at the models of another
+  provider the organization has a key for. From the first of these with a
+  cheaper model it takes the most expensive one that is still cheaper, the
+  smallest step down. The amount is the 30-day difference. In the agent's Model
+  panel, **Review** offers **Compare on an eval**, which runs the published
+  version on both models side by side, and **Switch to** the model, which puts
+  it in the draft; nothing changes until you publish. A model nobody has added
+  yet is added first, on the agent's key, by somebody who manages connections.
   A run records its tokens as one total, so an agent whose version also names
   another model, for a reviewer, a specialist or a capability, is left out.
 
@@ -2923,6 +2931,10 @@ without asking. The card for an agent names what its archive also stops; the
 card for a knowledge base, skill or MCP server names the agents that will skip
 it.
 
+The Architect also puts a cheaper model in a costly agent's draft, adding that
+model first when nobody has added it yet; the draft change goes live only when
+you publish.
+
 The Architect never deletes. It answers a suggestion to delete, or a request to
 delete while cleaning up, with the Archived filter of the resource's list.
 Connected AI clients get the same tools ([MCP](mcp.md#agenticos-as-an-mcp-server)).
@@ -2967,7 +2979,7 @@ as the resource's own page:
 
 **Open** goes to the resource, where deleting, revoking a key and changing a
 schedule or a model are decided. **Open** on an agent on a costly model goes to
-its Model panel. With nothing to review the card takes no space on the page; **Customize**
+its Model panel, where **Review** compares the two models and switches. With nothing to review the card takes no space on the page; **Customize**
 and the catalog still show it.
 
 The first suggestion that reaches you comes with a one-line explanation. It

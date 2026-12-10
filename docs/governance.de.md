@@ -1,5 +1,5 @@
 ---
-source_sha: "58b633d22517"
+source_sha: "5fd394311f6c"
 ---
 
 # Governance { #governance }
@@ -3079,10 +3079,20 @@ Heute entstehen diese Vorschläge:
   Tagen zuerst veröffentlicht wurde und in den letzten 30 Tagen 1 bis 20 echte
   Runs auf seinem eigenen Modell hatte, wenn der Ausgabepreis dieses Modells im
   teuersten Viertel der bepreisten Chat-Modelle der Organisation mit Schlüssel
-  liegt. Der Vorschlag nennt das günstigste solche Modell, auf dem ein anderer
-  veröffentlichter Agent läuft, und was ein Run auf jedem bei den Token-Zahlen
-  des Agents gekostet hat. Er entsteht nur, wenn dieses Modell günstiger ist.
-  Der Betrag ist der Unterschied über 30 Tage. Das Modell wird nie gewechselt.
+  liegt. Der Vorschlag nennt ein günstigeres Modell, das die Organisation
+  ausführen kann, und was ein Run auf jedem bei den Token-Zahlen des Agents
+  gekostet hat. Er sucht zuerst unter den anderen Modellen der Organisation vom
+  Anbieter des Agents, dann unter den aktuellen Modellen dieses Anbieters, die
+  noch niemand hinzugefügt hat und die mit dem Schlüssel des Agents liefen, und
+  zuletzt unter den Modellen eines anderen Anbieters, für den die Organisation
+  einen Schlüssel hat. Aus der ersten dieser Gruppen mit einem günstigeren
+  Modell nimmt er das teuerste, das noch günstiger ist: den kleinsten Schritt
+  nach unten. Der Betrag ist der Unterschied über 30 Tage. Im Model-Panel des
+  Agents bietet **Prüfen** **In einem Eval vergleichen**, das die
+  veröffentlichte Version auf beiden Modellen nebeneinander ausführt, und
+  **Zu … wechseln**, das das Modell in den Entwurf setzt; nichts ändert sich,
+  bis Sie veröffentlichen. Ein Modell, das noch niemand hinzugefügt hat, fügt
+  zuerst jemand, der Verbindungen verwaltet, mit dem Schlüssel des Agents hinzu.
   Ein Run speichert seine Tokens als eine Summe, deshalb bleibt ein Agent außen
   vor, dessen Version noch ein anderes Modell nennt, für einen Reviewer, einen
   Spezialisten oder eine Capability.
@@ -3299,6 +3309,10 @@ eines Agents nennt, was sein Archivieren außerdem stoppt; die Karte einer
 Wissensdatenbank, eines Skills oder eines MCP-Servers nennt die Agents, die ihn
 überspringen werden.
 
+Außerdem setzt der Architect ein günstigeres Modell in den Entwurf eines teuren
+Agents und fügt das Modell zuerst hinzu, wenn es noch niemand hinzugefügt hat;
+die Änderung am Entwurf wird erst mit dem Veröffentlichen wirksam.
+
 Der Architect löscht nie. Auf einen Vorschlag zum Löschen oder eine Bitte zu
 löschen antwortet er mit dem Filter Archiviert in der Liste der Ressource.
 Verbundene KI-Clients bekommen dieselben Tools ([MCP](mcp.md#agenticos-as-an-mcp-server)).
@@ -3346,7 +3360,7 @@ Bestätigung wie auf der Seite der Ressource:
 **Öffnen** führt zur Ressource, wo über Löschen, das
 Widerrufen eines Schlüssels und Änderungen an Zeitplan oder Modell entschieden
 wird. **Öffnen** bei einem Agent auf einem teuren Modell führt zu seinem
-Model-Panel. Gibt es nichts zu prüfen, nimmt die Karte keinen
+Model-Panel, wo **Prüfen** die beiden Modelle vergleicht und wechselt. Gibt es nichts zu prüfen, nimmt die Karte keinen
 Platz auf der Seite ein; **Customize** und der Katalog zeigen sie weiterhin.
 
 Der erste Vorschlag, der Sie erreicht, kommt mit einer einzeiligen Erklärung.

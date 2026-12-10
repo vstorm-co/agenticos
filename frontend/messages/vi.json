@@ -19061,7 +19061,8 @@
       "details": "Cách kiểm thử · tiêu chí, chi phí và chi tiết run",
       "answers": "Xem lại câu trả lời",
       "answersHint": "Mở câu hỏi để đọc phản hồi và xem vì sao đạt hoặc cần xem xét."
-    }
+    },
+    "comparingModels": "Chạy nó trên {models} song song, mỗi mô hình có tỷ lệ đạt, chi phí và độ trễ riêng."
   },
   "authoring": {
     "strip": {
@@ -30856,7 +30857,7 @@
       "schedule_unchanged": "{unchanged} trong {runs, plural, other {# run theo lịch}} trong {days} ngày không đi sau thay đổi nào của agent hay những gì nó đọc. Chỉ chạy khi có thay đổi sẽ kiểm tra mỗi thay đổi một lần.",
       "no_run": "Không có gì khởi chạy nó trong {days, plural, other {# ngày}}. Các run thử từ trình soạn thảo không được tính. Lưu trữ sẽ tạm dừng các trình kích hoạt của nó.",
       "model_never_used": "Không có gì dùng mô hình này trong {days, plural, other {# ngày}} kể từ khi được thêm: không agent, quy trình, cơ sở tri thức hay run nào nhắc đến nó.",
-      "expensive_model": "{runs, plural, other {# run}} trong {days} ngày trên {profile}{perRun, select, none {} other { (khoảng {perRun} mỗi run)}}. {cheaper}, mô hình mà một agent khác đang chạy, {cheaperPerRun, select, none {rẻ hơn} other {tốn khoảng {cheaperPerRun} mỗi run}} với cùng số token. Không có gì thay đổi cho đến khi bạn đổi mô hình."
+      "expensive_model": "{runs, plural, other {# run}} trong {days} ngày trên {profile}{perRun, select, none {} other { (khoảng {perRun} mỗi run)}}. {cheaper}{source, select, own {, cùng nhà cung cấp,} add {, cùng nhà cung cấp và chưa được thêm,} elsewhere {, của nhà cung cấp khác mà tổ chức bạn có khóa,} other {}} {cheaperPerRun, select, none {rẻ hơn} other {tốn khoảng {cheaperPerRun} mỗi run}} với cùng số token. Không có gì thay đổi cho đến khi bạn đổi mô hình."
     },
     "saving": "Tiết kiệm khoảng {amount} mỗi tháng",
     "spends": "Tốn khoảng {amount} mỗi tháng",
@@ -30993,6 +30994,14 @@
       "badge": "Tạm dừng vào {date}",
       "pauseNow": "Tạm dừng ngay",
       "pausedBy": "Đã bị dọn dẹp tạm dừng vào {date}"
+    },
+    "modelSwitch": {
+      "switchTo": "Chuyển sang {model}",
+      "addAndSwitch": "Thêm {model} và chuyển sang mô hình đó",
+      "switched": "{model} đã được đặt trong bản nháp. Hãy xuất bản để áp dụng.",
+      "askToAdd": "{model} chưa được thêm vào tổ chức của bạn. Hãy nhờ người quản lý mô hình thêm nó, sau đó chuyển sang nó tại đây.",
+      "compare": "So sánh bằng một eval",
+      "noDataset": "Để so sánh hai mô hình bằng một eval, agent này cần có dataset trước. <link>Tạo dataset</link>."
     }
   },
   "accountActivity": {

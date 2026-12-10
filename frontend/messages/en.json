@@ -19100,7 +19100,8 @@
       "details": "How this was tested · criteria, cost and run details",
       "answers": "Review the answers",
       "answersHint": "Open a question to read the response and see why it passed or needs attention."
-    }
+    },
+    "comparingModels": "Runs it on {models} side by side, each with its own pass rate, cost and latency."
   },
   "authoring": {
     "strip": {
@@ -30856,7 +30857,7 @@
       "schedule_unchanged": "{unchanged} of {runs, plural, one {# scheduled run} other {# scheduled runs}} in {days} days followed no change to the agent or what it reads. Run on change only checks each change once.",
       "no_run": "Nothing has started it for {days, plural, one {# day} other {# days}}. Test runs from the editor do not count. Archiving it pauses its triggers.",
       "model_never_used": "Nothing has used this model in the {days, plural, one {# day} other {# days}} since it was added: no agent, workflow, knowledge base or run names it.",
-      "expensive_model": "{runs, plural, one {# run} other {# runs}} in {days} days on {profile}{perRun, select, none {} other { (about {perRun} per run)}}. {cheaper}, which another agent runs on, {cheaperPerRun, select, none {costs less} other {costs about {cheaperPerRun} per run}} at the same token counts. Nothing changes until you switch the model."
+      "expensive_model": "{runs, plural, one {# run} other {# runs}} in {days} days on {profile}{perRun, select, none {} other { (about {perRun} per run)}}. {cheaper}{source, select, own {, from the same provider,} add {, from the same provider and not added yet,} elsewhere {, from another provider your organization has a key for,} other {}} {cheaperPerRun, select, none {costs less} other {costs about {cheaperPerRun} per run}} at the same token counts. Nothing changes until you switch the model."
     },
     "saving": "Saves about {amount} a month",
     "spends": "Costs about {amount} a month",
@@ -30993,6 +30994,14 @@
       "badge": "Pauses {date}",
       "pauseNow": "Pause now",
       "pausedBy": "Paused by housekeeping on {date}"
+    },
+    "modelSwitch": {
+      "switchTo": "Switch to {model}",
+      "addAndSwitch": "Add {model} and switch to it",
+      "switched": "{model} is set in the draft. Publish to make it live.",
+      "askToAdd": "{model} is not added to your organization yet. Ask someone who manages models to add it, then switch to it here.",
+      "compare": "Compare on an eval",
+      "noDataset": "To compare the two models on an eval, this agent needs a dataset first. <link>Create a dataset</link>."
     }
   },
   "accountActivity": {
