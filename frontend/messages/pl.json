@@ -2215,7 +2215,7 @@
     "restored": "Baza wiedzy przywrócona",
     "archive": {
       "title": "Zarchiwizować {name}?",
-      "description": "Nic nie zostanie usunięte. Dokumenty, pliki i źródła synchronizacji zostają, baza staje się tylko do odczytu, zaplanowane synchronizacje się zatrzymują, a agenty ją pomijają, dopóki nie zostanie przywrócona. Przywrócisz ją w Wiedza → Zarchiwizowane.",
+      "description": "Nic nie zostanie usunięte. Dokumenty, pliki i źródła synchronizacji zostają, baza staje się tylko do odczytu, zaplanowane synchronizacje się zatrzymują, a agenty ją pomijają, dopóki nie zostanie przywrócona. Przywrócisz ją w Bazy wiedzy → Zarchiwizowane.",
       "confirm": "Archiwizuj",
       "usedBy": "{count, plural, =1 {Wiąże ją 1 aktywny agent. Zachowuje powiązanie i pomija tę bazę:} few {Wiążą ją # aktywne agenty. Zachowują powiązanie i pomijają tę bazę:} many {Wiąże ją # aktywnych agentów. Zachowują powiązanie i pomijają tę bazę:} other {Wiąże ją # aktywnego agenta. Zachowują powiązanie i pomijają tę bazę:}}",
       "hiddenAgents": "{count, plural, =1 {oraz 1 agent, którego nie widzisz} few {oraz # agenty, których nie widzisz} many {oraz # agentów, których nie widzisz} other {oraz # agenta, których nie widzisz}}",
