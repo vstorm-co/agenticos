@@ -481,6 +481,24 @@ class TestCalledOffAtOnce:
         assert (action.closed_reason, action.done_at) == ("paused", None)
         assert await _audits(db, base.id) == []
 
+    async def test_a_base_still_syncing_from_another_source_keeps_its_planned_pause(
+        self, db: AsyncSession, tenant: Tenant
+    ) -> None:
+        base = await _base(tenant)
+        first = await _source(tenant, base)
+        await _source(tenant, base)
+        await _switch(tenant)
+        await _pass(tenant)
+
+        first.is_active = False
+        await db.flush()
+        await HousekeepingService(db).reconsider(
+            tenant.org.id, resource_type="knowledge_base", resource_id=base.id
+        )
+
+        [action] = await _actions(db, base.id)
+        assert (action.closed_at, action.done_at) == (None, None)
+
     async def test_resumed_after_a_hand_pause_it_is_warned_about_again(
         self, db: AsyncSession, tenant: Tenant
     ) -> None:

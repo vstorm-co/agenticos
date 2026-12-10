@@ -373,9 +373,7 @@ async def call_off_paused(
     rows = await housekeeping_repo.resources(
         db, organization_id=organization_id, resource_type=resource_type, ids=[resource_id]
     )
-    row = next((row for row in rows if isinstance(row, AgentTrigger | KnowledgeBase)), None)
-    if row is None:
-        return
+    row = next(row for row in rows if isinstance(row, AgentTrigger | KnowledgeBase))
     sources = (
         await housekeeping_repo.sources_of_bases(
             db, organization_id=organization_id, knowledge_base_ids=[row.id]
