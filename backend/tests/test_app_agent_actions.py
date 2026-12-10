@@ -414,6 +414,7 @@ async def test_a_task_s_run_carries_its_files_and_conversation_and_records_the_s
         patch.object(actions, "runnable_agent", AsyncMock(return_value=agent)),
         patch.object(actions, "_conversation", AsyncMock(return_value=conversation_id)),
         patch.object(actions, "_attachments", AsyncMock(return_value=[(chat_file, "ledger.xlsx")])),
+        patch("app.services.api_runs.ApiRunService.replayed", AsyncMock(return_value=None)),
         patch("app.services.api_runs.ApiRunService.queue", AsyncMock(return_value=queued)) as queue,
         patch.object(actions.task_repo, "add_event", AsyncMock()) as event,
         patch.object(actions.task_repo, "touch", AsyncMock()) as touch,
@@ -446,6 +447,54 @@ async def test_a_task_s_run_carries_its_files_and_conversation_and_records_the_s
     }
     assert touch.await_args.kwargs["status"] == "queued"
     assert audit.await_args.kwargs["details"]["app_task_id"] == str(task.id)
+    assert queue.await_args.kwargs["fingerprint"] == actions._fingerprint(
+        agent.id, "Check", ["one"]
+    )
+
+
+async def test_a_retried_task_action_is_answered_before_its_files_are_copied_again():
+    """Each attempt copies the task's files afresh, so a retry is recognised by the
+    files the person named rather than by the copies (Codex on #3991)."""
+    agent, artifact, task = _agent(), _artifact(), _task()
+    earlier = _queued()
+    replayed = AsyncMock(return_value=earlier)
+    with (
+        patch.object(artifact_actions, "require_member", AsyncMock()),
+        patch.object(artifact_actions, "admit", AsyncMock()) as admit,
+        patch.object(actions, "runnable_agent", AsyncMock(return_value=agent)),
+        patch.object(actions, "_attachments", AsyncMock()) as attachments,
+        patch("app.services.api_runs.ApiRunService.replayed", replayed),
+        patch("app.services.api_runs.ApiRunService.queue", AsyncMock()) as queue,
+        patch.object(actions.task_repo, "add_event", AsyncMock()) as event,
+    ):
+        started = await actions.start(
+            _db(),
+            _ctx(),
+            artifact,
+            _version(agent.id),
+            agent.id,
+            {"prompt": "Check", "files": ["one"]},
+            task=task,
+            idempotency_key="k1",
+        )
+
+    assert (started.run_id, started.status) == (earlier.id, "queued")
+    assert replayed.await_args.args[1:] == (
+        f"app:{artifact.id}:{task.id}:k1",
+        actions._fingerprint(agent.id, "Check", ["one"]),
+    )
+    admit.assert_not_awaited()
+    attachments.assert_not_awaited()
+    queue.assert_not_awaited()
+    event.assert_not_awaited()
+
+
+def test_an_action_s_fingerprint_is_its_agent_prompt_and_named_files():
+    agent_id = uuid.uuid4()
+    same = actions._fingerprint(agent_id, "Check", ["one"])
+    assert same == actions._fingerprint(agent_id, "Check", ["one"])
+    assert same != actions._fingerprint(agent_id, "Check", ["two"])
+    assert same != actions._fingerprint(agent_id, "Check again", ["one"])
 
 
 # How it stands ------------------------------------------------------------------------

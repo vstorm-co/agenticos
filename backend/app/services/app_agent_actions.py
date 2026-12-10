@@ -24,6 +24,8 @@ or downloads them through their origin's own routes, which check the reader's ac
 the page is told only their names, and nothing is copied or made again.
 """
 
+import hashlib
+import json
 from collections.abc import Collection
 from datetime import UTC, datetime
 from typing import Any
@@ -206,10 +208,21 @@ async def start(
             message=artifact_actions.NOT_FOUND, details={"artifact_id": str(artifact.id)}
         )
     prompt, file_ids = _input(run_input, task)
+    runs = ApiRunService(db)
+    key = (
+        None
+        if idempotency_key is None
+        else f"app:{artifact.id}:{task.id if task else '-'}:{idempotency_key}"
+    )
+    # Over the task's own file ids: the run is handed fresh copies of them each attempt,
+    # so a retry is recognised before any copy is made.
+    fingerprint = _fingerprint(agent_id, prompt, file_ids)
+    if key is not None and (replayed := await runs.replayed(ctx, key, fingerprint)) is not None:
+        return ArtifactActionRunStarted(run_id=replayed.id, status=replayed.status)
     await artifact_actions.admit(ctx, artifact)
     conversation_id = await _conversation(db, ctx, task)
     attached = await _attachments(db, ctx, task, file_ids, agent_id) if task is not None else []
-    queued = await ApiRunService(db).queue(
+    queued = await runs.queue(
         ctx,
         agent_id,
         AgentRunRequest(
@@ -217,12 +230,9 @@ async def start(
             conversation_id=conversation_id,
             file_ids=[file_id for file_id, _name in attached],
         ),
-        idempotency_key=(
-            None
-            if idempotency_key is None
-            else f"app:{artifact.id}:{task.id if task else '-'}:{idempotency_key}"
-        ),
+        idempotency_key=key,
         app=AppRunOrigin(artifact_id=artifact.id, task_id=None if task is None else task.id),
+        fingerprint=fingerprint,
     )
     if task is not None:
         await task_repo.add_event(
@@ -258,6 +268,12 @@ async def start(
         },
     )
     return ArtifactActionRunStarted(run_id=queued.id, status=queued.status)
+
+
+def _fingerprint(agent_id: UUID, prompt: str, file_ids: list[str]) -> str:
+    """An agent action's request as the person sent it, the same on every retry."""
+    body = {"agent_id": str(agent_id), "prompt": prompt, "files": file_ids}
+    return hashlib.sha256(json.dumps(body, sort_keys=True).encode()).hexdigest()
 
 
 def _input(run_input: dict[str, Any], task: AppTask | None) -> tuple[str, list[str]]:

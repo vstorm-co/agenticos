@@ -106,11 +106,14 @@ class ApiRunService:
         *,
         idempotency_key: str | None,
         app: AppRunOrigin | None = None,
+        fingerprint: str | None = None,
     ) -> RunRequestRead:
         """Check what can be checked now, queue the run, and answer the request to poll.
 
         `app` is set by an App's agent action (#3898): the run parks on its questions
         rather than asking nobody, and is recorded as the App's and its task's.
+        `fingerprint` replaces the request's own, for a caller whose request carries
+        per-attempt copies (`replayed`).
 
         Raises:
             AlreadyExistsError: `idempotency_key` was used for a different request.
@@ -120,14 +123,12 @@ class ApiRunService:
             BadRequestError: The agent is archived or unpublished, or the
                 conversation was not opened over the API.
         """
-        fingerprint = digest(agent_id, request)
+        fingerprint = fingerprint or digest(agent_id, request)
         stored_key = None if idempotency_key is None else scoped_key(ctx, idempotency_key)
-        if stored_key is not None:
-            existing = await background_job_repo.get_by_idempotency_key(
-                self.db, organization_id=ctx.organization_id, idempotency_key=stored_key
-            )
-            if existing is not None:
-                return self._replay(existing, fingerprint)
+        if idempotency_key is not None:
+            replayed = await self.replayed(ctx, idempotency_key, fingerprint)
+            if replayed is not None:
+                return replayed
         # The agent before anything is queued: a run of an agent the caller may
         # not run, or that is archived or unpublished, is a refusal now rather than
         # a job that sits in the queue until a worker refuses it.
@@ -318,6 +319,21 @@ class ApiRunService:
             role=membership.role,
             is_app_admin=user.is_app_admin,
         )
+
+    async def replayed(
+        self, ctx: AuthContext, idempotency_key: str, fingerprint: str
+    ) -> RunRequestRead | None:
+        """The request `idempotency_key` already queued for `ctx`, if any.
+
+        Raises:
+            AlreadyExistsError: The key was used for a request of another fingerprint.
+        """
+        existing = await background_job_repo.get_by_idempotency_key(
+            self.db,
+            organization_id=ctx.organization_id,
+            idempotency_key=scoped_key(ctx, idempotency_key),
+        )
+        return None if existing is None else self._replay(existing, fingerprint)
 
     def _replay(self, job: BackgroundJob, fingerprint: str) -> RunRequestRead:
         if job.kind != RUN_AGENT.kind or RUN_AGENT.load(job.payload).digest != fingerprint:
