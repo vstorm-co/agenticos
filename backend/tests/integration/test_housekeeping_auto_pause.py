@@ -462,6 +462,19 @@ class TestCalledOffAtOnce:
         assert action.done_at is None
         assert (await service.planned_actions(tenant.owner)).items == []
 
+    async def test_a_routine_switched_off_elsewhere_announces_no_pause(
+        self, db: AsyncSession, tenant: Tenant
+    ) -> None:
+        routine = await _unread(tenant)
+        await _switch(tenant)
+        await _pass(tenant)
+        service = HousekeepingService(db)
+
+        routine.is_active = False
+        await db.flush()
+
+        assert (await service.planned_actions(tenant.owner)).items == []
+
     async def test_a_base_whose_syncs_are_paused_by_hand_is_never_paused_again(
         self, db: AsyncSession, tenant: Tenant
     ) -> None:

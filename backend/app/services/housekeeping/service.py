@@ -69,7 +69,7 @@ from app.schemas.housekeeping import (
 from app.services.access import AGENT, TABLE, WORKFLOW, accessible_ids
 from app.services.agent_archive import AgentArchiveService
 from app.services.background_jobs import enqueue
-from app.services.housekeeping.api_key_policy import revokes_on
+from app.services.housekeeping.api_key_policy import revocation
 from app.services.housekeeping.mcp_rules import OUTAGE_WINDOW, checks_per_day
 from app.services.housekeeping.policy import (
     RULE_TYPES,
@@ -78,6 +78,7 @@ from app.services.housekeeping.policy import (
     call_off_kept,
     call_off_paused,
     source_ids,
+    stopped_by_hand,
 )
 from app.services.housekeeping.registry import RULES, RULES_BY_KEY
 from app.services.housekeeping.routine_rules import ACTIVE_ONLY
@@ -353,11 +354,8 @@ class HousekeepingService:
             resource_id=resource_id,
         ):
             return 0
-        organization = await organization_repo.get_by_id(self.db, organization_id)
-        if organization is None:
-            return 0
-        settings = resolve_settings(organization.housekeeping_settings)
-        if not settings.enabled:
+        settings = await self._resolved(organization_id)
+        if settings is None or not settings.enabled:
             return 0
         await hold_subject(self.db, LockScope.HOUSEKEEPING_PER_ORGANIZATION, organization_id)
         at = datetime.now(UTC)
@@ -562,6 +560,7 @@ class HousekeepingService:
             )
         )
         revocations = await self._revocations(ctx) if resource_type in (None, "api_key") else []
+        stopped = await stopped_by_hand(self.db, ctx.organization_id, actions)
         allowed: set[tuple[str, UUID]] = set()
         for kind in sorted({action.resource_type for action in actions}):
             ids = [action.resource_id for action in actions if action.resource_type == kind]
@@ -581,6 +580,7 @@ class HousekeepingService:
                 )
                 for action in actions
                 if (action.resource_type, action.resource_id) in allowed
+                and (action.resource_type, action.resource_id) not in stopped
             ]
             + revocations
         )
@@ -591,31 +591,38 @@ class HousekeepingService:
         if settings is None or not settings.key_auto_revoke_policy.enabled:
             return []
         days = settings.key_auto_revoke_policy.days
+        kept = await self._kept_keys(ctx.organization_id)
         warned = [
-            key
+            (*dates, key)
             for key in await api_key_repo.live_issued(
                 self.db, organization_id=ctx.organization_id, now=datetime.now(UTC)
             )
-            if key.auto_revoke_warned_at is not None
+            if (dates := revocation(key, days=days, kept=kept)) is not None
         ]
-        allowed = set(await actionable_ids(self.db, ctx, "api_key", [key.id for key in warned]))
-        reads: list[HousekeepingPlannedActionRead] = []
-        for key in warned:
-            due = revokes_on(key, days=days)
-            if key.id in allowed and due is not None and key.auto_revoke_warned_at is not None:
-                reads.append(
-                    HousekeepingPlannedActionRead(
-                        id=key.id,
-                        kind="revoke",
-                        resource_type="api_key",
-                        resource_id=key.id,
-                        warned_at=key.auto_revoke_warned_at,
-                        due_at=due,
-                        done_at=None,
-                        source_ids=[],
-                    )
-                )
-        return reads
+        allowed = set(await actionable_ids(self.db, ctx, "api_key", [key.id for *_, key in warned]))
+        return [
+            HousekeepingPlannedActionRead(
+                id=key.id,
+                kind="revoke",
+                resource_type="api_key",
+                resource_id=key.id,
+                warned_at=warned_at,
+                due_at=due,
+                done_at=None,
+                source_ids=[],
+            )
+            for warned_at, due, key in sorted(warned, key=lambda row: (row[0], row[2].id))
+            if key.id in allowed
+        ]
+
+    async def _kept_keys(self, organization_id: UUID) -> set[UUID]:
+        return {
+            keep.resource_id
+            for keep in await housekeeping_repo.active_keeps(
+                self.db, organization_id=organization_id, now=datetime.now(UTC)
+            )
+            if keep.resource_type == "api_key"
+        }
 
     async def _resolved(self, organization_id: UUID) -> HousekeepingSettingsRead | None:
         organization = await organization_repo.get_by_id(self.db, organization_id)
@@ -628,14 +635,20 @@ class HousekeepingService:
     ) -> dict[tuple[str, UUID], HousekeepingPlanned]:
         """The pending automatic action on each of these resources that has one."""
         wanted = set(resources)
-        planned: dict[tuple[str, UUID], HousekeepingPlanned] = {
-            (action.resource_type, action.resource_id): HousekeepingPlanned(
-                kind="pause", warned_at=action.warned_at, due_at=action.due_at
-            )
+        pending = [
+            action
             for action in await housekeeping_repo.open_planned_actions(
                 self.db, organization_id=organization_id
             )
             if action.done_at is None and (action.resource_type, action.resource_id) in wanted
+        ]
+        stopped = await stopped_by_hand(self.db, organization_id, pending)
+        planned: dict[tuple[str, UUID], HousekeepingPlanned] = {
+            (action.resource_type, action.resource_id): HousekeepingPlanned(
+                kind="pause", warned_at=action.warned_at, due_at=action.due_at
+            )
+            for action in pending
+            if (action.resource_type, action.resource_id) not in stopped
         }
         key_ids = [resource_id for kind, resource_id in wanted if kind == "api_key"]
         settings = await self._resolved(organization_id) if key_ids else None
@@ -643,13 +656,12 @@ class HousekeepingService:
             rows = await housekeeping_repo.resources(
                 self.db, organization_id=organization_id, resource_type="api_key", ids=key_ids
             )
-            for key in rows:
-                if not isinstance(key, ApiKey) or key.auto_revoke_warned_at is None:
-                    continue
-                due = revokes_on(key, days=settings.key_auto_revoke_policy.days)
-                if due is not None:
+            kept = await self._kept_keys(organization_id)
+            for key in (row for row in rows if isinstance(row, ApiKey)):
+                dates = revocation(key, days=settings.key_auto_revoke_policy.days, kept=kept)
+                if dates is not None:
                     planned[("api_key", key.id)] = HousekeepingPlanned(
-                        kind="revoke", warned_at=key.auto_revoke_warned_at, due_at=due
+                        kind="revoke", warned_at=dates[0], due_at=dates[1]
                     )
         return planned
 

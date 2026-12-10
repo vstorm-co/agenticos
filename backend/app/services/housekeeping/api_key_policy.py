@@ -1,5 +1,6 @@
 """The organization's opt-in policy that revokes API keys nobody uses."""
 
+from collections.abc import Collection
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 from uuid import UUID
@@ -17,11 +18,26 @@ WARNING = timedelta(days=7)
 """How long before a revocation its owner is told, at the least."""
 
 
-def revokes_on(key: ApiKey, *, days: int) -> datetime | None:
-    """When a warned key is revoked unless it is used or kept first; None for one not warned."""
-    if key.auto_revoke_warned_at is None or key.revoked_at is not None:
+def warning_stands(key: ApiKey, *, kept: Collection[UUID]) -> bool:
+    """Whether a key's warning still ends in its revocation: warned, not revoked, not
+    kept, and not used since. The nightly pass withdraws any other warning."""
+    warned_at = key.auto_revoke_warned_at
+    return (
+        warned_at is not None
+        and key.revoked_at is None
+        and key.id not in kept
+        and (key.last_used_at is None or key.last_used_at <= warned_at)
+    )
+
+
+def revocation(
+    key: ApiKey, *, days: int, kept: Collection[UUID]
+) -> tuple[datetime, datetime] | None:
+    """When a key was warned and when it is revoked; None for one whose warning no longer stands."""
+    warned_at = key.auto_revoke_warned_at
+    if warned_at is None or not warning_stands(key, kept=kept):
         return None
-    return _due(key.last_used_at or key.created_at, key.auto_revoke_warned_at, days=days)
+    return warned_at, _due(key.last_used_at or key.created_at, warned_at, days=days)
 
 
 def _due(unused_since: datetime, warned_at: datetime, *, days: int) -> datetime:
@@ -96,8 +112,8 @@ class ApiKeyRevocationPolicy:
             revoke_at = unused_since + timedelta(days=policy.days)
             warned_at = key.auto_revoke_warned_at
             if warned_at is not None and (
-                not applies
-                or (key.last_used_at is not None and key.last_used_at > warned_at)
+                not policy.enabled
+                or not warning_stands(key, kept=kept)
                 or now < revoke_at - WARNING
             ):
                 key = await api_key_repo.update(

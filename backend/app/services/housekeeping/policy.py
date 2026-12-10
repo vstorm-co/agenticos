@@ -17,6 +17,7 @@ touched. Once somebody switches it back on, the next warning waits a full thresh
 """
 
 import logging
+from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 from uuid import UUID
@@ -387,6 +388,37 @@ async def call_off_paused(
         await housekeeping_repo.update_planned_action(
             db, action=action, update_data={"closed_at": now, "closed_reason": "paused"}
         )
+
+
+async def stopped_by_hand(
+    db: AsyncSession, organization_id: UUID, actions: Sequence[HousekeepingPlannedAction]
+) -> set[Key]:
+    """The resources of these pauses, not made yet, that no longer run: switched off by a
+    path that does not reconsider, so the pause will not happen and is not announced."""
+    pending = [action for action in actions if action.done_at is None]
+    stopped: set[Key] = set()
+    for resource_type in sorted({action.resource_type for action in pending}):
+        rows = [
+            row
+            for row in await housekeeping_repo.resources(
+                db,
+                organization_id=organization_id,
+                resource_type=resource_type,
+                ids=[a.resource_id for a in pending if a.resource_type == resource_type],
+            )
+            if isinstance(row, AgentTrigger | KnowledgeBase)
+        ]
+        sources: dict[UUID | None, list[SyncSource]] = {}
+        for source in await housekeeping_repo.sources_of_bases(
+            db,
+            organization_id=organization_id,
+            knowledge_base_ids=[row.id for row in rows if isinstance(row, KnowledgeBase)],
+        ):
+            sources.setdefault(source.knowledge_base_id, []).append(source)
+        stopped |= {
+            (resource_type, row.id) for row in rows if not _running(row, sources.get(row.id, []))
+        }
+    return stopped
 
 
 async def call_off_disallowed(

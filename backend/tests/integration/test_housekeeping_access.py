@@ -313,6 +313,45 @@ class TestRevocationPolicy:
         assert (await service.planned_actions(colleague, resource_type="api_key")).items == []
         assert (await service.planned_actions(tenant.owner, resource_type="routine")).items == []
 
+    async def test_a_warned_key_kept_or_used_since_lists_no_revocation(
+        self, db: AsyncSession, tenant: Tenant
+    ) -> None:
+        await _policy(tenant, days=90)
+        kept = await _key(tenant, used_days=95)
+        used = await _key(tenant, used_days=96)
+        await ApiKeyRevocationPolicy(db).apply(tenant.org.id, now=NOW)
+        service = HousekeepingService(db)
+        await service.compute(tenant.org.id, now=NOW)
+
+        await service.record_keep(
+            tenant.owner,
+            HousekeepingKeepCreate(
+                resource_type="api_key", resource_id=kept.id, reason="other", duration="3m"
+            ),
+        )
+        used.last_used_at = NOW + timedelta(hours=1)
+        await db.flush()
+
+        assert (await service.planned_actions(tenant.owner, resource_type="api_key")).items == []
+        cards = (await service.findings(tenant.owner, resource_type="api_key")).items
+        assert [card.planned_action for card in cards if card.resource_id == used.id] == [None]
+
+    async def test_warned_keys_are_listed_oldest_warning_first(
+        self, db: AsyncSession, tenant: Tenant
+    ) -> None:
+        await _policy(tenant, days=90)
+        later = await _key(tenant, used_days=85)
+        earlier = await _key(tenant, used_days=86)
+        await ApiKeyRevocationPolicy(db).apply(tenant.org.id, now=NOW)
+        later.auto_revoke_warned_at = NOW
+        earlier.auto_revoke_warned_at = NOW - timedelta(days=1)
+        await db.flush()
+
+        items = (
+            await HousekeepingService(db).planned_actions(tenant.owner, resource_type="api_key")
+        ).items
+        assert [item.resource_id for item in items] == [earlier.id, later.id]
+
     async def test_the_policy_is_off_by_default(self, db: AsyncSession, tenant: Tenant) -> None:
         key = await _key(tenant, used_days=400)
 
