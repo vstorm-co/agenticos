@@ -8,13 +8,14 @@ the server's body, its address or the key.
 import base64
 import io
 import json
+from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
 
 import httpx
 import pymupdf
 import pytest
-from PIL import Image
+from PIL import Image, ImageSequence
 
 from app.services.rag import vision
 from app.services.rag.parser_errors import ParserEndpoint, ParserRefused, ParserUnavailable
@@ -123,6 +124,24 @@ class TestReadingADocument:
         assert [page.page_num for page in single.pages] == [1]
         assert [page.page_num for page in framed.pages] == [1, 2, 3]
         assert len(capped.pages) == 2
+
+    def test_frames_past_the_page_limit_are_never_decoded(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """A long scanned TIFF with `max_pages=1` reads one frame, not all of them."""
+        real = ImageSequence.Iterator
+        reached: list[int] = []
+
+        def counting(picture: Image.Image) -> Iterator[Image.Image]:
+            for frame in real(picture):
+                reached.append(frame.tell())
+                yield frame
+
+        monkeypatch.setattr(ImageSequence, "Iterator", counting)
+        data = _picture(tmp_path / "long.tiff", frames=5).read_bytes()
+
+        assert len(vision._png(data, 1)) == 1
+        assert reached == [0]
 
     async def test_a_huge_picture_is_sent_smaller(
         self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch

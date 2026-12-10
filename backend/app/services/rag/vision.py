@@ -128,13 +128,16 @@ def _answer_text(body: object) -> str | None:
     return text.strip()[:MAX_ANSWER_CHARS]
 
 
-def _png(image: bytes) -> list[bytes]:
-    """A picture's frames as PNG, one per page: a multi-page TIFF is several pages."""
+def _png(image: bytes, limit: int) -> list[bytes]:
+    """A picture's first `limit` frames as PNG, one per page: a multi-page TIFF is
+    several pages. Frames past the limit are never decoded."""
+    from itertools import islice
+
     from PIL import Image, ImageSequence
 
     frames: list[bytes] = []
     with Image.open(io.BytesIO(image)) as picture:
-        for frame in ImageSequence.Iterator(picture):
+        for frame in islice(ImageSequence.Iterator(picture), limit):
             rgb = frame.convert("RGB")
             pixels = rgb.width * rgb.height
             if pixels > MAX_PAGE_PIXELS:
@@ -216,8 +219,10 @@ class VisionParser(BaseDocumentParser):
         async with self._session() as client:
             suffix = filepath.suffix.lower()
             if suffix in VISION_IMAGE_FORMATS:
-                frames = await anyio.to_thread.run_sync(_png, filepath.read_bytes())
-                pages = await self._read_images(client, frames[: self.options.max_pages], deadline)
+                frames = await anyio.to_thread.run_sync(
+                    _png, filepath.read_bytes(), self.options.max_pages
+                )
+                pages = await self._read_images(client, frames, deadline)
             elif suffix == ".pdf":
                 pages = await self._read_pdf(client, filepath, deadline)
             else:
