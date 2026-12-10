@@ -96,7 +96,9 @@ async def test_a_mention_reaches_only_a_reader_and_leaves_the_inbox_with_the_acc
     assert [item for item in inbox if item.event_type == NotificationEventType.MENTIONED] == []
 
     listed = await service.list_comments(ctx, table.id, record.record.id)
-    assert [item.id for item in listed.items] == [unseen.comment.id, told.comment.id]
+    # Both were written in this one transaction, at the same instant: the reply sorts last.
+    threaded = sorted(listed.items, key=lambda item: item.parent_id is not None)
+    assert [item.id for item in threaded] == [unseen.comment.id, told.comment.id]
 
     await service.delete_comment(ctx, table.id, record.record.id, unseen.comment.id)
     left = await db.scalar(
