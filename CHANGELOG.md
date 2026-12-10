@@ -54,6 +54,12 @@ Two things are versioned separately from this file and worth knowing about:
 - Re-ingest PyMuPDF and LiteParse collections to apply the new header and footer rule. A running header or footer now stays on the first page it appears on; switch **Remove headers and footers** off to keep every line.
 - Re-ingest a collection with links in its text to leave link addresses out of its embeddings, and a PyMuPDF or LiteParse collection to get its web links.
 
+### Fixed
+
+- **A member of several organizations can attach files in chat again.** The
+  console's upload proxy dropped the selected organization, so with no personal or
+  default organization every attachment was refused with 400 (#3989).
+
 ## [1.118.1] - 2026-12-09
 
 ### Changed
