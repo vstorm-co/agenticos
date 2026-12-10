@@ -2087,6 +2087,23 @@ describe("the servers to review", () => {
     expect(screen.queryByRole("group", { name: "GitHub" })).toBeNull();
   });
 
+  it("finds a flagged server past the first hundred connected ones", async () => {
+    const customs = Array.from({ length: 120 }, (_, index) =>
+      connection({
+        id: `c${index}`,
+        name: `tools-${index}`,
+        url: `https://tools-${index}.example.com/mcp`,
+        catalog_key: null,
+      }),
+    );
+    reviewFindings = [{ ...unused, resource_id: "c119", resource_name: "tools-119" }];
+    await mount({ org: [connection(), ...customs] });
+    await filterBy("Connection state", "To review");
+
+    const card = await screen.findByRole("group", { name: "tools-119" });
+    expect(within(card).getByText("Not called in 61 days")).toBeVisible();
+  });
+
   it("lists a server archived long among the archived rows", async () => {
     archivedOwn = [
       connection({ id: "gone", name: "old-github", archived_at: "2026-06-01T10:00:00Z" }),

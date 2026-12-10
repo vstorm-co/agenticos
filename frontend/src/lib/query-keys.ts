@@ -1111,6 +1111,9 @@ export const qk = {
       limit: number,
       state = "all",
     ) => ["mcp-servers", "list", query, category, auth, skip, limit, state] as const,
+    // Every page of one query, read one after another - what a review has to see whole.
+    listEvery: (query: string, category: string, auth: string, state: string) =>
+      ["mcp-servers", "list", query, category, auth, "every", state] as const,
     // One server by its key, curated or mirrored - what a chat's connection card shows.
     entries: () => ["mcp-servers", "entry"] as const,
     entry: (key: string) => ["mcp-servers", "entry", key] as const,

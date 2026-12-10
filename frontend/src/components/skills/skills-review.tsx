@@ -11,7 +11,7 @@ import { CatalogLoading } from "@/components/states/catalog-loading";
 import { ConfirmDialog, ListCardEmpty } from "@/components/ui";
 import { useHousekeepingFindings } from "@/hooks/use-housekeeping-findings";
 import { useSkillForkArchive } from "@/hooks/use-skill-archive";
-import { useSkill, useSkills } from "@/hooks/use-skills";
+import { useSkill, useSkillsByIds } from "@/hooks/use-skills";
 import { getErrorMessage } from "@/lib/api-error";
 import type { HousekeepingFinding } from "@/lib/housekeeping-api";
 import { ArchiveSkillDialog } from "./archive-skill-dialog";
@@ -130,19 +130,10 @@ export function SkillsReview({ search, onOpen }: { search: string; onOpen: (id: 
       .map(([skillId]) => skillId);
   const live = named(false);
   const archived = named(true);
-  const liveCards = useSkills({ search, ids: live, limit: 100, enabled: live.length > 0 });
-  const archivedCards = useSkills({
-    search,
-    ids: archived,
-    archived: true,
-    limit: 100,
-    enabled: archived.length > 0,
-  });
+  const liveCards = useSkillsByIds({ search, ids: live });
+  const archivedCards = useSkillsByIds({ search, ids: archived, archived: true });
 
-  const reading =
-    suggestions.isLoading ||
-    (live.length > 0 && liveCards.isLoading) ||
-    (archived.length > 0 && archivedCards.isLoading);
+  const reading = suggestions.isLoading || liveCards.isLoading || archivedCards.isLoading;
   if (reading) return <CatalogLoading kind="document" />;
   const error = suggestions.error ?? liveCards.error ?? archivedCards.error;
   if (error) {
@@ -153,17 +144,14 @@ export function SkillsReview({ search, onOpen }: { search: string; onOpen: (id: 
           label: tc("retry"),
           onClick: () => {
             suggestions.refetch();
-            if (live.length > 0) void liveCards.refetch();
-            if (archived.length > 0) void archivedCards.refetch();
+            liveCards.refetch();
+            archivedCards.refetch();
           },
         }}
       />
     );
   }
-  const cards = [
-    ...(live.length > 0 ? liveCards.skills : []),
-    ...(archived.length > 0 ? archivedCards.skills : []),
-  ];
+  const cards = [...liveCards.skills, ...archivedCards.skills];
   if (cards.length === 0) {
     const searching = search.trim() !== "";
     return (

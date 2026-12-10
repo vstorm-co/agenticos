@@ -48,6 +48,7 @@ import { useCreatedToast } from "@/hooks/use-created-toast";
 import {
   MCP_PAGE_SIZE,
   useMcpCatalog,
+  useMcpCatalogEvery,
   useMcpCatalogPage,
   useMcpServerEntry,
 } from "@/hooks/use-mcp-servers";
@@ -115,7 +116,6 @@ const NO_TYPES = [] as const;
 type ListState = McpServerStateFilter | "archived" | "review";
 const SERVER_REVIEW_TYPES = ["mcp_connection"] as const;
 /** The most connected servers one request returns: what the To review view lists. */
-const REVIEW_PAGE_SIZE = 100;
 const LIST_STATES: readonly ListState[] = [
   "all",
   "connected",
@@ -292,20 +292,26 @@ export function McpServerList({
   // Built-ins take the first slots on the first page, so the server offset on
   // later pages excludes those slots.
   const visibleBuiltIn = page === 0 ? builtIn.entries : [];
-  const listing = useMcpCatalogPage(
+  const paged = useMcpCatalogPage(
     query,
     category === "all" ? "" : category,
     auth === "all" ? "" : auth,
     page,
-    showMcp && !featured && !loadingBuiltIn && !archivedView,
+    showMcp && !featured && !loadingBuiltIn && !archivedView && !reviewView,
     catalogState,
-    reviewView
-      ? { skip: 0, limit: REVIEW_PAGE_SIZE }
-      : {
-          skip: Math.max(0, page * MCP_PAGE_SIZE - builtIn.entries.length),
-          limit: MCP_PAGE_SIZE - visibleBuiltIn.length,
-        },
+    {
+      skip: Math.max(0, page * MCP_PAGE_SIZE - builtIn.entries.length),
+      limit: MCP_PAGE_SIZE - visibleBuiltIn.length,
+    },
   );
+  const every = useMcpCatalogEvery(
+    query,
+    category === "all" ? "" : category,
+    auth === "all" ? "" : auth,
+    showMcp && reviewView,
+    catalogState,
+  );
+  const listing = reviewView ? every : paged;
 
   // The API groups accessible accounts and applies every filter before paging,
   // including saved custom servers and connected entries outside this page.

@@ -86,21 +86,24 @@ function summary(id: string, name: string, archived = false): SkillSummary {
 
 const CATALOG = [summary("s1", "refunds"), summary("s2", "tone"), summary("s3", "legacy", true)];
 
+let catalog: SkillSummary[];
 let suggestions: HousekeepingFinding[] | Error;
 let listFails: Error | null;
 
 beforeEach(() => {
   vi.clearAllMocks();
   suggestions = [UNUSED, FORK, OLD];
+  catalog = CATALOG;
   listFails = null;
   vi.mocked(apiClient.get).mockImplementation(async (path: string, options?: unknown) => {
     if (path.startsWith("/skills?")) {
       if (listFails) throw listFails;
       const params = new URLSearchParams(path.split("?")[1]);
       const ids = params.getAll("id");
+      if (ids.length > 100) throw new Error("422: at most 100 ids");
       const archived = params.get("archived") === "true";
       const needle = (params.get("q") ?? "").toLowerCase();
-      const items = CATALOG.filter(
+      const items = catalog.filter(
         (skill) =>
           ids.includes(skill.id) &&
           (skill.archived_at !== null) === archived &&
@@ -133,6 +136,20 @@ async function review(name: string, action: string) {
 }
 
 describe("the skills to review", () => {
+  it("reads the cards of more suggestions than one request may name", async () => {
+    const many = Array.from(
+      { length: 150 },
+      (_, index) => `skill-${String(index).padStart(3, "0")}`,
+    );
+    catalog = many.map((id) => summary(id, id));
+    suggestions = many.map((id) => finding({ resource_id: id, resource_name: id }));
+    render(<SkillsReview search="" onOpen={vi.fn()} />, { wrapper });
+
+    expect(await screen.findByText("skill-149")).toBeVisible();
+    expect(screen.getByText("skill-000")).toBeVisible();
+    expect(document.querySelectorAll("[data-slot=resource-card]")).toHaveLength(150);
+  });
+
   it("shows each skill's own card with why, a fork's on its skill, and opens one", async () => {
     const onOpen = vi.fn();
     render(<SkillsReview search="" onOpen={onOpen} />, { wrapper });
