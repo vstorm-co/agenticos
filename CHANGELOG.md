@@ -69,6 +69,7 @@ Two things are versioned separately from this file and worth knowing about:
 - In the phone app, the sign-in page's server switch is a chip naming the server with a chevron, and a saved server on the start screen is a row with its initial, name, address and a chevron, so it reads as the way back in.
 - A sprint board's header reads at a glance: the sprint's days as ticks, the points done as a large figure with a bar, a burndown against the plan that says how far ahead or behind it is, and each person's share with a bar.
 - Kanban cards drop their column of field labels: options show as their coloured chips, a number beside its column's name ("5 Points"), a date behind a calendar and text as a muted line. A board keyed by a generated number leads each card with its first text, under the key in small type.
+- Dragging a kanban card is smooth: the lifted card follows the pointer without re-rendering the board, a card held at the board's edge keeps scrolling it, faster nearer the edge, and in the phone app a tick marks each lane it enters and the drop.
 
 ### Fixed
 

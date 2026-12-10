@@ -320,9 +320,8 @@ export function TableKanbanView({
 
   const [pendingMoves, setPendingMoves] = useState<ReadonlyMap<string, PendingMove>>(new Map());
   const reducedMotion = useReducedMotion();
-  const { cardProps, laneProps, draggingItem, position, preview } = useKanbanDrag<RecordRead>(
-    (record, key) => moveTo(record, key ?? NONE),
-  );
+  const { cardProps, laneProps, draggingItem, position, preview, previewRef } =
+    useKanbanDrag<RecordRead>((record, key) => moveTo(record, key ?? NONE));
 
   const laneOf = (record: RecordRead) => record.values[groupByColumnId] ?? null;
 
@@ -515,16 +514,24 @@ export function TableKanbanView({
           preview !== null &&
           createPortal(
             <div
+              ref={previewRef}
               data-kanban-drag-preview
               aria-hidden
               inert
-              className={cn(KANBAN_CARD, "pointer-events-none fixed z-[100] shadow-xl")}
+              className={cn(
+                KANBAN_CARD,
+                "ring-foreground/10 pointer-events-none fixed z-[100] shadow-2xl ring-1 will-change-transform",
+              )}
               style={{
                 left: position.x - preview.offsetX,
                 top: position.y - preview.offsetY,
                 width: preview.width,
                 minHeight: preview.height,
-                transform: reducedMotion ? undefined : "rotate(2deg)",
+                // The hook moves the card through --drag-x/--drag-y; lifted
+                // with a tilt and a little scale, unless motion is reduced.
+                transform: reducedMotion
+                  ? "translate3d(var(--drag-x, 0), var(--drag-y, 0), 0)"
+                  : "translate3d(var(--drag-x, 0), var(--drag-y, 0), 0) rotate(2deg) scale(1.03)",
               }}
             >
               <DragPreviewBody

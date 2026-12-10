@@ -201,22 +201,59 @@ describe("useKanbanDrag with a pointer", () => {
     board.remove();
   });
 
-  it("scrolls the board while a card is held near either edge", () => {
-    const { result } = renderHook(() => useKanbanDrag<{ id: string }>(vi.fn()));
-    const board = boardAt(0, 1000);
-    board.scrollLeft = 100;
-    const item = { id: "r1" };
-    act(() => result.current.cardProps(item).onPointerDown(pointerDown()));
+  it("keeps scrolling the board while a card is held near either edge, faster nearer it", () => {
+    vi.useFakeTimers({ toFake: ["requestAnimationFrame", "cancelAnimationFrame"] });
+    try {
+      const { result } = renderHook(() => useKanbanDrag<{ id: string }>(vi.fn()));
+      const board = boardAt(0, 1000);
+      board.scrollLeft = 100;
+      const item = { id: "r1" };
+      act(() => result.current.cardProps(item).onPointerDown(pointerDown()));
 
-    act(() => result.current.cardProps(item).onPointerMove(pointerMove(board, 980)));
-    expect(board.scrollLeft).toBe(118);
+      act(() => result.current.cardProps(item).onPointerMove(pointerMove(board, 980)));
+      expect(board.scrollLeft).toBe(116);
+      // Held still, the board goes on scrolling frame by frame.
+      act(() => vi.advanceTimersToNextFrame());
+      expect(board.scrollLeft).toBe(132);
 
-    act(() => result.current.cardProps(item).onPointerMove(pointerMove(board, 20)));
-    expect(board.scrollLeft).toBe(100);
+      act(() => result.current.cardProps(item).onPointerMove(pointerMove(board, 1000)));
+      act(() => vi.advanceTimersToNextFrame());
+      expect(board.scrollLeft).toBe(154);
 
-    act(() => result.current.cardProps(item).onPointerMove(pointerMove(board, 500)));
-    expect(board.scrollLeft).toBe(100);
-    board.remove();
+      act(() => result.current.cardProps(item).onPointerMove(pointerMove(board, 20)));
+      act(() => vi.advanceTimersToNextFrame());
+      expect(board.scrollLeft).toBeLessThan(154);
+
+      act(() => result.current.cardProps(item).onPointerMove(pointerMove(board, 500)));
+      act(() => vi.advanceTimersToNextFrame());
+      const settled = board.scrollLeft;
+      act(() => vi.advanceTimersToNextFrame());
+      expect(board.scrollLeft).toBe(settled);
+      board.remove();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("moves the preview through CSS variables, not a render per move", () => {
+    vi.useFakeTimers({ toFake: ["requestAnimationFrame", "cancelAnimationFrame"] });
+    try {
+      const { result } = renderHook(() => useKanbanDrag<{ id: string }>(vi.fn()));
+      const board = boardAt(0, 1000);
+      const item = { id: "r1" };
+      const element = document.createElement("div");
+      result.current.previewRef.current = element;
+      act(() => result.current.cardProps(item).onPointerDown(pointerDown()));
+      act(() => result.current.cardProps(item).onPointerMove(pointerMove(board, 500)));
+      const started = result.current.position;
+      act(() => result.current.cardProps(item).onPointerMove(pointerMove(board, 540)));
+      act(() => vi.advanceTimersToNextFrame());
+      expect(result.current.position).toBe(started);
+      expect(element.style.getPropertyValue("--drag-x")).toBe("40px");
+      board.remove();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("swallows the click that ends a drag, and only that one", () => {
