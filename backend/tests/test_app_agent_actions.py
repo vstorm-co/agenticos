@@ -268,13 +268,16 @@ async def test_a_gone_conversation_is_opened_again(found: str | None):
 # A task's files become the person's attachments ---------------------------------------
 
 
-def _input_row(field: str | None = "files", path: str | None = "app-tasks/t/a") -> Any:
+def _input_row(
+    field: str | None = "files", path: str | None = "app-tasks/t/a", size: int = 5
+) -> Any:
     return SimpleNamespace(
         id=uuid.uuid4(),
         field=field,
         storage_path=path,
         filename="ledger.xlsx",
-        content_type="application/vnd.ms-excel",
+        content_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        byte_size=size,
     )
 
 
@@ -296,7 +299,7 @@ async def test_each_named_input_is_uploaded_as_the_agent_reads_attachments():
         "user_id": PERSON,
         "file_data": b"bytes",
         "filename": "ledger.xlsx",
-        "content_type": "application/vnd.ms-excel",
+        "content_type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
         "agent_id": agent_id,
     }
 
@@ -307,6 +310,7 @@ async def test_each_named_input_is_uploaded_as_the_agent_reads_attachments():
         (None, "missing", "not one of the task's inputs"),
         ("other field", None, "not one of the task's inputs"),
         ("no copy", None, "no longer kept"),
+        ("too large", None, "too large"),
     ],
 )
 async def test_a_file_that_is_not_a_kept_input_for_files_is_refused(
@@ -315,12 +319,47 @@ async def test_a_file_that_is_not_a_kept_input_for_files_is_refused(
     found = _input_row(
         field="contract" if row == "other field" else "files",
         path=None if row == "no copy" else "app-tasks/t/a",
+        size=10**10 if row == "too large" else 5,
     )
     with (
         patch.object(actions.task_repo, "active_inputs", AsyncMock(return_value=[found])),
         pytest.raises(BadRequestError, match=message),
     ):
         await actions._attachments(_db(), _ctx(), _task(), [named or str(found.id)], uuid.uuid4())
+
+
+async def test_no_file_is_copied_until_every_named_one_may_be_attached():
+    """Codex on #3991: a refusal part-way left the earlier copies stored with no row."""
+    kept, too_large = _input_row(), _input_row(size=10**10)
+    with (
+        patch.object(actions.task_repo, "active_inputs", AsyncMock(return_value=[kept, too_large])),
+        patch("app.services.file_upload.FileUploadService.upload_for", AsyncMock()) as upload,
+        pytest.raises(BadRequestError),
+    ):
+        await actions._attachments(
+            _db(), _ctx(), _task(), [str(kept.id), str(too_large.id)], uuid.uuid4()
+        )
+    upload.assert_not_awaited()
+
+
+async def test_the_copies_made_before_a_refused_one_are_removed():
+    first, second = _input_row(), _input_row()
+    copied = SimpleNamespace(id=uuid.uuid4(), storage_path="u/1/ledger.xlsx")
+    storage = SimpleNamespace(load=AsyncMock(return_value=b"bytes"))
+    with (
+        patch.object(actions.task_repo, "active_inputs", AsyncMock(return_value=[first, second])),
+        patch.object(actions, "get_file_storage", return_value=storage),
+        patch(
+            "app.services.file_upload.FileUploadService.upload_for",
+            AsyncMock(side_effect=[copied, BadRequestError(message="Not a spreadsheet")]),
+        ),
+        patch.object(actions, "delete_files_best_effort", AsyncMock()) as removed,
+        pytest.raises(BadRequestError, match="Not a spreadsheet"),
+    ):
+        await actions._attachments(
+            _db(), _ctx(), _task(), [str(first.id), str(second.id)], uuid.uuid4()
+        )
+    removed.assert_awaited_once_with(["u/1/ledger.xlsx"])
 
 
 # Starting one -------------------------------------------------------------------------

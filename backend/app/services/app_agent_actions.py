@@ -40,8 +40,9 @@ from app.core.exceptions import AuthorizationError, BadRequestError, NotFoundErr
 from app.core.permissions import AuthContext
 from app.db.models.agent import Agent
 from app.db.models.agent_run import AgentRun, RunStatus
-from app.db.models.app_task import AppTask, AppTaskEventKind, AppTaskStatus
+from app.db.models.app_task import AppTask, AppTaskEventKind, AppTaskFile, AppTaskStatus
 from app.db.models.artifact import Artifact, ArtifactVersion
+from app.db.models.chat_file import ChatFile
 from app.repositories import agent_run_repo
 from app.repositories import app_task as task_repo
 from app.repositories import background_job as background_job_repo
@@ -55,7 +56,7 @@ from app.schemas.artifact import (
 )
 from app.schemas.presented_file import PresentedFile, PresentedFileResult
 from app.services import artifact_actions
-from app.services.file_storage import get_file_storage
+from app.services.file_storage import delete_files_best_effort, get_file_storage
 from app.worker.jobs import RUN_AGENT
 
 SUBAGENT_IDS_RESOURCE = "subagent_ids"
@@ -346,25 +347,39 @@ async def _attachments(
 
     inputs = {str(row.id): row for row in await task_repo.active_inputs(db, task.id)}
     uploads = FileUploadService(db)
-    storage = get_file_storage()
-    attached: list[tuple[UUID, str]] = []
+    rows: list[tuple[AppTaskFile, str]] = []
+    # Every file is checked before any is copied: a refusal part-way left the
+    # copies already stored with no row to find them by (Codex on #3991).
     for file_id in file_ids:
         row = inputs.get(file_id)
         if row is None or row.field != FILES:
             raise _invalid(FILES, "This file is not one of the task's inputs for it")
         if row.storage_path is None:
             raise _invalid(FILES, "This file is no longer kept by the task; add it again")
-        assert ctx.user_id is not None, "require_member has checked a person"
-        chat_file = await uploads.upload_for(
-            ctx,
-            user_id=ctx.user_id,
-            file_data=await storage.load(row.storage_path),
-            filename=row.filename,
-            content_type=row.content_type,
-            agent_id=agent_id,
-        )
-        attached.append((chat_file.id, row.filename))
-    return attached
+        allowed, refusal = uploads.validate_upload(row.content_type, row.byte_size, row.filename)
+        if not allowed:
+            raise _invalid(FILES, refusal or "This file cannot be attached to a chat")
+        rows.append((row, row.storage_path))
+    assert ctx.user_id is not None, "require_member has checked a person"
+    storage = get_file_storage()
+    copies: list[ChatFile] = []
+    try:
+        for row, storage_path in rows:
+            copies.append(
+                await uploads.upload_for(
+                    ctx,
+                    user_id=ctx.user_id,
+                    file_data=await storage.load(storage_path),
+                    filename=row.filename,
+                    content_type=row.content_type,
+                    agent_id=agent_id,
+                )
+            )
+    except Exception:
+        # The rows roll back with the request; the bytes would not.
+        await delete_files_best_effort([copy.storage_path for copy in copies])
+        raise
+    return [(copy.id, row.filename) for copy, (row, _path) in zip(copies, rows, strict=True)]
 
 
 async def state(
