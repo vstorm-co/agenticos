@@ -234,7 +234,7 @@ async def test_the_queued_prompt_and_its_conversation_are_kept_as_the_guardrail_
         ),
         patch("app.services.api_runs.enqueue", new=AsyncMock(return_value=uuid.uuid4())) as queued,
         patch("app.services.api_runs.background_job_repo.get", new=AsyncMock()),
-        patch.object(ApiRunService, "_read"),
+        patch.object(ApiRunService, "read_request"),
     ):
         await ApiRunService(db).queue(
             ctx,
@@ -264,3 +264,105 @@ def test_explicit_executor_participates_in_idempotency_identity() -> None:
     project = ordinary.model_copy(update={"project_execution_target": "project"})
     assert len({digest(agent_id, request) for request in (ordinary, own, project)}) == 3
     assert "project_execution_target" not in ordinary.model_dump(mode="json")
+
+
+async def test_an_app_s_run_is_queued_as_the_app_s_and_parks_its_questions() -> None:
+    ctx = AuthContext(user_id=uuid.uuid4(), organization_id=uuid.uuid4(), role="member")
+    artifact_id, task_id = uuid.uuid4(), uuid.uuid4()
+
+    @asynccontextmanager
+    async def savepoint():
+        yield
+
+    db = MagicMock(begin_nested=savepoint, refresh=AsyncMock())
+    with (
+        patch(
+            "app.services.api_runs.ConversationService.for_api_run",
+            new=AsyncMock(return_value=(uuid.uuid4(), None)),
+        ),
+        patch("app.services.api_runs.load_attached_files", new=AsyncMock(return_value=[])),
+        patch(
+            "app.services.api_runs.AgentRegistryService.get_runnable_spec",
+            new=AsyncMock(return_value=(None, AgentSpec(name="Ops"), None)),
+        ),
+        patch("app.services.api_runs.enqueue", new=AsyncMock(return_value=uuid.uuid4())) as queued,
+        patch("app.services.api_runs.background_job_repo.get", new=AsyncMock()),
+        patch.object(ApiRunService, "read_request"),
+    ):
+        await ApiRunService(db).queue(
+            ctx,
+            uuid.uuid4(),
+            AgentRunRequest(prompt="Check"),
+            idempotency_key=None,
+            app=api_runs.AppRunOrigin(artifact_id=artifact_id, task_id=task_id),
+        )
+    payload = queued.await_args.args[2]
+    assert (payload.artifact_id, payload.app_task_id, payload.parks_questions) == (
+        artifact_id,
+        task_id,
+        True,
+    )
+    # An ordinary API run's stored job keeps its earlier shape.
+    plain = payload.model_copy(
+        update={"artifact_id": None, "app_task_id": None, "parks_questions": False}
+    )
+    assert {"artifact_id", "app_task_id", "parks_questions"}.isdisjoint(plain.model_dump())
+
+
+@pytest.mark.parametrize("task", [True, False])
+async def test_the_worker_parks_an_app_run_s_questions_and_settles_its_task(task: bool) -> None:
+    organization_id, task_id = uuid.uuid4(), uuid.uuid4()
+    job = RunAgent(
+        agent_id=uuid.uuid4(),
+        organization_id=organization_id,
+        user_id=uuid.uuid4(),
+        api_key_id=None,
+        prompt="Check",
+        conversation_id=uuid.uuid4(),
+        environment_id=None,
+        file_ids=[],
+        digest="d",
+        artifact_id=uuid.uuid4(),
+        app_task_id=task_id if task else None,
+        parks_questions=True,
+    )
+    ctx = AuthContext(user_id=job.user_id, organization_id=organization_id, role="member")
+    run = SimpleNamespace(
+        id=uuid.uuid4(),
+        status="awaiting_answer",
+        cost_usd=0,
+        cost_is_partial=False,
+        partial_reason=None,
+        input_tokens=1,
+        output_tokens=1,
+        cache_read_tokens=0,
+        cache_write_tokens=0,
+    )
+    with (
+        patch.object(ApiRunService, "_context", new=AsyncMock(return_value=ctx)),
+        patch(
+            "app.services.api_runs.ConversationService.for_api_run",
+            new=AsyncMock(return_value=(job.conversation_id, None)),
+        ),
+        patch("app.services.api_runs.load_attached_files", new=AsyncMock(return_value=[])),
+        patch(
+            "app.services.api_runs.AgentRunnerService.execute",
+            new=AsyncMock(return_value=("", run)),
+        ) as execute,
+        patch(
+            "app.services.api_runs.AgentRunnerService.parked_calls", new=AsyncMock(return_value=[])
+        ),
+        patch(
+            "app.services.api_runs.AgentRunnerService.parked_questions",
+            new=AsyncMock(return_value=[]),
+        ) as parked,
+        patch("app.services.app_agent_actions.settle_task", new=AsyncMock()) as settle,
+    ):
+        result = await ApiRunService(MagicMock()).run(job)
+    assert execute.await_args.kwargs["parks_questions"] is True
+    parked.assert_awaited_once()
+    assert result.status == "awaiting_answer"
+    if task:
+        assert settle.await_args.args[1:] == (organization_id, task_id, "awaiting_answer")
+    else:
+        settle.assert_not_awaited()

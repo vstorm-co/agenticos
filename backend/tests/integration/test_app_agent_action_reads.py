@@ -1,0 +1,132 @@
+"""What a page reads of an App's agent run, on real rows (#3898).
+
+The run's latest answer is its last assistant message, and its results are what its
+completed `present_file` calls answered - another run's, another tool's and a call that
+did not complete are left out.
+"""
+
+import uuid
+from datetime import UTC, datetime, timedelta
+
+import pytest
+
+from app.agents.spec import AgentSpec
+from app.db.models.agent import Agent
+from app.db.models.agent_run import AgentRun
+from app.db.models.conversation import Conversation, Message, ToolCall
+from app.db.models.organization import Organization
+from app.db.models.resource_grant import Visibility
+from app.db.models.user import User
+from app.repositories import app_task as task_repo
+
+pytestmark = pytest.mark.anyio
+
+NOW = datetime.now(UTC)
+
+
+async def _run(db) -> tuple[Conversation, AgentRun]:
+    user = User(
+        id=uuid.uuid4(),
+        email=f"{uuid.uuid4().hex}@example.com",
+        hashed_password="x",
+        is_active=True,
+    )
+    db.add(user)
+    await db.flush()
+    organization = Organization(
+        id=uuid.uuid4(),
+        name="Acme",
+        slug=f"acme-{uuid.uuid4().hex[:8]}",
+        created_by_user_id=user.id,
+    )
+    db.add(organization)
+    await db.flush()
+    conversation = Conversation(
+        id=uuid.uuid4(), user_id=user.id, organization_id=organization.id, title="Task"
+    )
+    agent = Agent(
+        id=uuid.uuid4(),
+        organization_id=organization.id,
+        owner_user_id=user.id,
+        name="Reviewer",
+        slug=f"reviewer-{uuid.uuid4().hex[:8]}",
+        draft_spec=AgentSpec(name="Reviewer").model_dump(mode="json"),
+        visibility=Visibility.PRIVATE.value,
+    )
+    db.add_all([conversation, agent])
+    await db.flush()
+    run = AgentRun(
+        id=uuid.uuid4(),
+        organization_id=organization.id,
+        agent_id=agent.id,
+        conversation_id=conversation.id,
+        status="completed",
+        started_at=NOW,
+    )
+    db.add(run)
+    await db.flush()
+    return conversation, run
+
+
+async def _message(
+    db,
+    conversation: Conversation,
+    run: AgentRun | None,
+    content: str,
+    at: datetime,
+    role="assistant",
+) -> Message:
+    message = Message(
+        id=uuid.uuid4(),
+        conversation_id=conversation.id,
+        role=role,
+        content=content,
+        run_id=None if run is None else run.id,
+        created_at=at,
+    )
+    db.add(message)
+    await db.flush()
+    return message
+
+
+async def _call(db, message: Message, name: str, result: str | None, status="completed") -> None:
+    db.add(
+        ToolCall(
+            id=uuid.uuid4(),
+            message_id=message.id,
+            tool_call_id=f"call-{uuid.uuid4().hex[:6]}",
+            tool_name=name,
+            args={},
+            result=result,
+            status=status,
+            started_at=message.created_at,
+        )
+    )
+    await db.flush()
+
+
+async def test_the_latest_answer_is_the_run_s_last_assistant_message(db) -> None:
+    conversation, run = await _run(db)
+    _other_conversation, other = await _run(db)
+    assert await task_repo.last_answer_of_run(db, run.id) is None
+    await _message(db, conversation, run, "Which quarter?", NOW)
+    await _message(db, conversation, run, "Q1", NOW + timedelta(seconds=1), role="user")
+    await _message(db, conversation, run, "Done: three invoices", NOW + timedelta(seconds=2))
+    await _message(db, conversation, None, "Unrelated", NOW + timedelta(seconds=3))
+    assert other.id != run.id
+    assert await task_repo.last_answer_of_run(db, run.id) == "Done: three invoices"
+
+
+async def test_a_run_s_results_are_its_completed_present_file_answers(db) -> None:
+    conversation, run = await _run(db)
+    other_conversation, other = await _run(db)
+    said = await _message(db, conversation, run, "Here it is", NOW)
+    await _call(db, said, "present_file", '{"first": true}')
+    await _call(db, said, "present_file", None)
+    await _call(db, said, "present_file", '{"failed": true}', status="failed")
+    await _call(db, said, "read_file", '{"not": "a card"}')
+    later = await _message(db, conversation, run, "And this", NOW + timedelta(seconds=1))
+    await _call(db, later, "present_file", '{"second": true}')
+    elsewhere = await _message(db, other_conversation, other, "Theirs", NOW)
+    await _call(db, elsewhere, "present_file", '{"theirs": true}')
+    assert await task_repo.presented_by_run(db, run.id) == ['{"first": true}', '{"second": true}']

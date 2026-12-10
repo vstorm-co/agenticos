@@ -117,6 +117,14 @@ class AppTask(Base, TimestampMixin):
         index=True,
     )
     title: Mapped[str] = mapped_column(String(200), nullable=False)
+    conversation_id: Mapped[uuid.UUID | None] = mapped_column(
+        PG_UUID(as_uuid=True),
+        ForeignKey("conversations.id", ondelete="SET NULL"),
+        nullable=True,
+        index=True,
+    )
+    """The conversation the App's agent actions continue for this task (#3898): one per
+    task, opened by its first agent run; null until then, or once the conversation is gone."""
     status: Mapped[str] = mapped_column(
         String(32), nullable=False, default=AppTaskStatus.DRAFT.value
     )

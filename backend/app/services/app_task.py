@@ -131,6 +131,13 @@ def _digest(workflow_id: UUID, revision: int, run_input: dict[str, Any]) -> str:
     return hashlib.sha256(canonical.encode()).hexdigest()
 
 
+def _agent_was_last(events: Sequence[AppTaskEvent]) -> bool:
+    """Whether the task's latest run is an agent run, whose status it follows instead
+    of its workflow runs' (#3898)."""
+    submitted = [e for e in events if e.kind == AppTaskEventKind.SUBMITTED.value]
+    return bool(submitted) and "agent_id" in submitted[-1].details
+
+
 def _invalid(field: str, message: str) -> BadRequestError:
     return BadRequestError(message=message, details={"field": field})
 
@@ -357,8 +364,8 @@ class AppTaskService:
         """
         task, project = await self._task(ctx, task_id, act=False)
         runs = await task_repo.runs(self.db, task.id, organization_id=ctx.organization_id)
-        task = await self._synced(task, runs)
         events = await task_repo.events(self.db, task.id)
+        task = await self._synced(task, runs, events)
         files = await task_repo.files(self.db, task.id)
         names = await self._names(
             [task.created_by_user_id]
@@ -437,9 +444,17 @@ class AppTaskService:
             ],
         )
 
-    async def _synced(self, task: AppTask, runs: Sequence[WorkflowRun]) -> AppTask:
-        """The task with the status its latest run now has; kept once that run expires."""
-        if not runs:
+    async def _synced(
+        self,
+        task: AppTask,
+        runs: Sequence[WorkflowRun],
+        events: Sequence[AppTaskEvent] = (),
+    ) -> AppTask:
+        """The task with the status its latest run now has; kept once that run expires.
+
+        A task whose latest run is an agent's (#3898) keeps the status that run gave it.
+        """
+        if not runs or _agent_was_last(events):
             return task
         status = task_status_of(runs[-1].status).value
         if status != task.status:
@@ -472,6 +487,7 @@ class AppTaskService:
             created_by_name=names.get(task.created_by_user_id),
             workflow_ids=workflow_ids,
             workflow_names=[workflow_names[w] for w in workflow_ids if w in workflow_names],
+            conversation_id=task.conversation_id,
             run_count=counts[0],
             deliverable_count=counts[1],
             created_at=task.created_at,
@@ -720,6 +736,20 @@ class AppTaskService:
         return task
 
     # Runs ---------------------------------------------------------------------
+
+    async def for_agent_action(
+        self, ctx: AuthContext, task_id: UUID, artifact: Artifact
+    ) -> AppTask:
+        """The task an App's agent action runs for, when the caller may continue it (#3898).
+
+        Raises:
+            NotFoundError: No such task in this App, or not the caller's to read.
+            AuthorizationError: The caller may read the task but not continue it.
+        """
+        task, _project = await self._task(ctx, task_id, act=True)
+        if task.artifact_id != artifact.id:
+            raise NotFoundError(message=NOT_FOUND, details={"task_id": str(task_id)})
+        return task
 
     async def submit(
         self,

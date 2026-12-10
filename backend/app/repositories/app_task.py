@@ -18,6 +18,7 @@ from app.db.models.app_task import (
     AppTaskStatus,
 )
 from app.db.models.artifact import Artifact
+from app.db.models.conversation import Message, ToolCall
 from app.db.models.workflow import Workflow
 from app.db.models.workflow_run import WorkflowRun
 
@@ -421,3 +422,30 @@ async def workflow_names(
         )
     )
     return dict(result.tuples().all())
+
+
+async def presented_by_run(db: AsyncSession, run_id: UUID) -> list[str]:
+    """What each `present_file` call of an agent run answered, oldest first (#3898)."""
+    result = await db.execute(
+        select(ToolCall.result)
+        .join(Message, Message.id == ToolCall.message_id)
+        .where(
+            Message.run_id == run_id,
+            ToolCall.tool_name == "present_file",
+            ToolCall.status == "completed",
+            ToolCall.result.is_not(None),
+        )
+        .order_by(ToolCall.started_at, ToolCall.id)
+    )
+    return [row for row in result.scalars().all() if row is not None]
+
+
+async def last_answer_of_run(db: AsyncSession, run_id: UUID) -> str | None:
+    """The agent run's latest answer to the person, as its conversation holds it (#3898)."""
+    result = await db.execute(
+        select(Message.content)
+        .where(Message.run_id == run_id, Message.role == "assistant")
+        .order_by(Message.created_at.desc(), Message.id.desc())
+        .limit(1)
+    )
+    return result.scalar_one_or_none()

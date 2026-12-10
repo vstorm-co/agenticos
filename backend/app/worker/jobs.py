@@ -408,6 +408,12 @@ class RunAgent(Payload):
     """Transient claim metadata, never stored: a worker may steer only its own live attempt."""
     steer_target: UUID | None = Field(default=None, exclude_if=lambda target: target is None)
     """The compatible attempt running when this message arrived. Otherwise a normal turn."""
+    app_task_id: UUID | None = Field(default=None, exclude_if=lambda task: task is None)
+    """The App task an App's agent action ran for (#3898); its status follows the run."""
+    artifact_id: UUID | None = Field(default=None, exclude_if=lambda artifact: artifact is None)
+    """The App whose agent action asked for this run: the only page that may read it."""
+    parks_questions: bool = Field(default=False, exclude_if=lambda parks: not parks)
+    """Park on an `ask_user` question for the person to answer later, as an App's run does."""
 
 
 class AdvanceImprovement(Payload):

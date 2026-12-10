@@ -1,5 +1,8 @@
 """The workflows a published page may start (#1976): what a version declares, and the checks.
 
+A page may also run one of its publishing agent's subagents (#3898); that path is
+`app.services.app_agent_actions`, and the declaration of both is checked here.
+
 A page cannot act on its own: it names workflows, and a member viewing it starts one as
 themselves. What it may name is part of what its publisher reviewed - the workflows bound
 in the publishing agent's Workflows capability - so the declaration is checked here, at
@@ -38,7 +41,7 @@ from app.schemas.artifact import (
     ArtifactActionView,
 )
 from app.schemas.workflow_run import WorkflowRunRead
-from app.services import rate_limit
+from app.services import app_agent_actions, rate_limit
 from app.services.access import WORKFLOW, resolve_access
 from app.services.artifact_consent import as_themselves
 from app.services.workflow_execution import WorkflowExecutionService
@@ -91,7 +94,12 @@ def clean_label(label: str | None, fallback: str, limit: int = MAX_LABEL) -> str
 
 def stored(actions: Sequence[ArtifactAction]) -> list[dict[str, str]]:
     """Actions as a version column holds them."""
-    return [{"workflow_id": str(a.workflow_id), "label": a.label} for a in actions]
+    return [
+        {"agent_id": str(a.agent_id), "label": a.label}
+        if a.agent_id is not None
+        else {"workflow_id": str(a.workflow_id), "label": a.label}
+        for a in actions
+    ]
 
 
 def actions_of(rows: Sequence[dict[str, object]]) -> list[ArtifactAction]:
@@ -106,13 +114,16 @@ async def check_actions(
     requested: Sequence[ActionRequest],
     person: AuthContext,
     allowed: Collection[UUID],
+    allowed_agents: Collection[UUID] = (),
 ) -> ActionsChecked:
-    """Resolve and check the workflows a publish asks to declare.
+    """Resolve and check the workflows and agents a publish asks to declare.
 
-    Each is named by id or exact name and must be one of `allowed` - what the agent's
-    Workflows capability binds - in this organization, live, starting from Manual or API,
-    and viewable and runnable by `person`. One `person` cannot reach is answered like an
-    unbound one, so a refusal never names it.
+    A workflow is named by id or exact name and must be one of `allowed` - what the
+    agent's Workflows capability binds - in this organization, live, starting from Manual
+    or API, and viewable and runnable by `person`. An agent must be one of
+    `allowed_agents` - the publishing agent's subagents - published, not archived, and
+    runnable by `person`. One `person` cannot reach is answered like an unbound one, so a
+    refusal never names it.
     """
     if len(requested) > MAX_ACTIONS:
         return ActionsChecked(
@@ -121,10 +132,28 @@ async def check_actions(
             ]
         )
     bound = await _bound(db, organization_id, allowed, person)
+    agents = (
+        await app_agent_actions.bound_agents(db, allowed_agents, person)
+        if any(request.agent is not None for request in requested)
+        else {}
+    )
     actions: list[ArtifactAction] = []
     disclosures: list[ActionDisclosure] = []
     problems: list[str] = []
     for request in requested:
+        if request.agent is not None:
+            agent = app_agent_actions.find_agent(agents, request.agent)
+            if isinstance(agent, str):
+                problems.append(agent)
+                continue
+            if any(a.agent_id == agent.id for a in actions):
+                problems.append(f"Agent {agent.name!r} is declared twice.")
+                continue
+            label = clean_label(request.label, agent.name)
+            actions.append(ArtifactAction(agent_id=agent.id, label=label))
+            disclosures.append(ActionDisclosure(agent=agent.name, label=label))
+            continue
+        assert request.workflow is not None, "an action names a workflow or an agent"
         found = _find(bound, request.workflow)
         if isinstance(found, str):
             problems.append(found)
@@ -153,12 +182,31 @@ async def reresolve_actions(
     organization_id: UUID,
     person: AuthContext,
     allowed: Collection[UUID],
+    allowed_agents: Collection[UUID] = (),
 ) -> list[str]:
     """Why a restored version's actions no longer stand, one sentence each; empty when
-    every one is still allowed - bound, live, by hand, and viewable and runnable by `person`."""
+    every one is still allowed - bound, live, by hand, and viewable and runnable by `person`;
+    for an agent, still a subagent of the page's agent and runnable by `person`."""
     bound = await _bound(db, organization_id, allowed, person)
+    agents = await app_agent_actions.bound_agents(
+        db,
+        [
+            a.agent_id
+            for a in stored_actions
+            if a.agent_id is not None and a.agent_id in allowed_agents
+        ],
+        person,
+    )
     problems: list[str] = []
     for action in stored_actions:
+        if action.agent_id is not None:
+            if action.agent_id not in agents:
+                problems.append(
+                    f"Action {action.label!r} runs an agent that is no longer a subagent of "
+                    "the page's agent, that is gone, or that you may not run."
+                )
+            continue
+        assert action.workflow_id is not None, "an action names a workflow or an agent"
         workflow = bound.get(action.workflow_id)
         if workflow is None:
             problems.append(
@@ -271,6 +319,12 @@ async def viewer_actions(
     archived, no longer started by hand, or beyond their access - is left out, not named."""
     shown: list[ArtifactActionView] = []
     for action in actions_of(version.actions):
+        if action.agent_id is not None:
+            agent = await app_agent_actions.runnable_agent(db, ctx, action.agent_id)
+            if agent is not None:
+                shown.append(app_agent_actions.view_of(agent, action.label))
+            continue
+        assert action.workflow_id is not None, "an action names a workflow or an agent"
         workflow = await _runnable(db, ctx, action.workflow_id)
         if workflow is None or workflow.current_version_id is None:
             continue
@@ -315,29 +369,12 @@ async def start_action(
             now; the two are told alike.
         RateLimitError: `ctx` started too many runs from this page in the last minute.
     """
-    if (
-        not as_themselves(ctx)
-        or ctx.user_id is None
-        or await member_repo.get_active(
-            db, organization_id=ctx.organization_id, user_id=ctx.user_id
-        )
-        is None
-    ):
-        raise AuthorizationError(message=AS_THEMSELVES, details={"artifact_id": str(artifact.id)})
+    await require_member(db, ctx, artifact)
     if all(a.workflow_id != workflow_id for a in actions_of(version.actions)):
         raise NotFoundError(message=NOT_FOUND, details={"artifact_id": str(artifact.id)})
     if await _runnable(db, ctx, workflow_id) is None:
         raise NotFoundError(message=NOT_FOUND, details={"artifact_id": str(artifact.id)})
-    decision = await rate_limit.consume_with_local_floor(
-        surface="artifact_action",
-        caller=f"org:{ctx.organization_id}:user:{ctx.subject_id}:artifact:{artifact.id}",
-        limit=rate_limit.artifact_action_limit(),
-    )
-    if not decision.allowed:
-        raise RateLimitError(
-            message="This page started too many runs in the last minute. Wait and try again.",
-            details={"retry_after_seconds": decision.retry_after_seconds},
-        )
+    await admit(ctx, artifact)
     run = await WorkflowExecutionService(db).start(
         ctx,
         workflow_id,
@@ -366,6 +403,41 @@ async def start_action(
         },
     )
     return ArtifactActionRunStarted(run_id=run.id, status=run.status.value)
+
+
+async def require_member(db: AsyncSession, ctx: AuthContext, artifact: Artifact) -> None:
+    """Refuse anyone but a member acting as themselves: only they start a page's action.
+
+    Raises:
+        AuthorizationError: An impersonated session, a key, or someone no longer a member.
+    """
+    if (
+        not as_themselves(ctx)
+        or ctx.user_id is None
+        or await member_repo.get_active(
+            db, organization_id=ctx.organization_id, user_id=ctx.user_id
+        )
+        is None
+    ):
+        raise AuthorizationError(message=AS_THEMSELVES, details={"artifact_id": str(artifact.id)})
+
+
+async def admit(ctx: AuthContext, artifact: Artifact) -> None:
+    """Count one start from `artifact` by `ctx` against the page's per-minute allowance.
+
+    Raises:
+        RateLimitError: `ctx` started too many runs from this page in the last minute.
+    """
+    decision = await rate_limit.consume_with_local_floor(
+        surface="artifact_action",
+        caller=f"org:{ctx.organization_id}:user:{ctx.subject_id}:artifact:{artifact.id}",
+        limit=rate_limit.artifact_action_limit(),
+    )
+    if not decision.allowed:
+        raise RateLimitError(
+            message="This page started too many runs in the last minute. Wait and try again.",
+            details={"retry_after_seconds": decision.retry_after_seconds},
+        )
 
 
 def short_error(message: object) -> str | None:
