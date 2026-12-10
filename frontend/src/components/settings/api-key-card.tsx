@@ -16,7 +16,7 @@ export const STATUS_VARIANT: Record<ApiKeyStatus, "success" | "warning" | "destr
 };
 
 /** How long a key has gone unused and who created it, under its review badge. */
-function KeyUsage({ apiKey: key }: { apiKey: ApiKey }) {
+export function KeyUsage({ apiKey: key }: { apiKey: ApiKey }) {
   const t = useTranslations("apiKeys");
   const locale = useLocale();
   const created = formatDate(key.created_at, locale);

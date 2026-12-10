@@ -7,6 +7,7 @@ import { LogIn, RotateCw, Trash2, Users } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { ProviderIcon } from "./provider-icon";
 import { FindingActions, FindingBadge, type FindingAction } from "@/components/housekeeping";
+import { ReviewSlot } from "@/components/housekeeping/review-slot";
 import {
   ActionTooltip,
   Badge,
@@ -150,9 +151,12 @@ export function VaultTable({
             }
           />
           <div className="min-w-0 space-y-0.5">
-            <p title={row.name} className="truncate text-sm font-medium">
-              {row.name}
-            </p>
+            <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+              <p title={row.name} className="truncate text-sm font-medium">
+                {row.name}
+              </p>
+              {row.kind === "key" && <ReviewBadge reviewing={review?.(row.secret)} />}
+            </div>
             {row.kind === "account" &&
               row.account.label &&
               row.account.label !== row.account.email && (
@@ -161,7 +165,6 @@ export function VaultTable({
             {row.kind === "key" ? (
               <>
                 <p className="text-muted-foreground font-mono text-xs">····{row.secret.hint}</p>
-                <ReviewBadge reviewing={review?.(row.secret)} />
                 {!!row.secret.endpoints?.length && (
                   <p
                     title={row.secret.endpoints.join("\n")}
@@ -287,7 +290,7 @@ export function VaultTable({
         row.kind === "key"
           ? row.secret.can_edit === true && (
               <div className="flex items-center justify-end gap-1">
-                <ReviewMenu reviewing={review?.(row.secret)} />
+                {review && <ReviewSlot>{reviewMenu(review(row.secret))}</ReviewSlot>}
                 <RowAction
                   label={t("manageAccessTo", { name: row.name })}
                   onClick={() => onShare(row.secret)}
@@ -370,8 +373,6 @@ function ReviewBadge({ reviewing }: { reviewing: Reviewing }) {
   return reviewing ? <FindingBadge finding={reviewing.finding} /> : null;
 }
 
-function ReviewMenu({ reviewing }: { reviewing: Reviewing }) {
-  return reviewing ? (
-    <FindingActions finding={reviewing.finding} actions={reviewing.actions} />
-  ) : null;
+function reviewMenu(reviewing: Reviewing) {
+  return reviewing && <FindingActions finding={reviewing.finding} actions={reviewing.actions} />;
 }

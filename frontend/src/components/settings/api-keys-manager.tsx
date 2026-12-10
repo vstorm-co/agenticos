@@ -7,11 +7,12 @@ import { useLocale, useTranslations } from "next-intl";
 import {
   type FindingAction,
   FindingActions,
+  FindingBadge,
   HousekeepingBanner,
   REVIEW,
   ReviewFilter,
 } from "@/components/housekeeping";
-import { ApiKeyCard, KeyReviewNote, STATUS_VARIANT } from "@/components/settings/api-key-card";
+import { ApiKeyCard, KeyUsage, STATUS_VARIANT } from "@/components/settings/api-key-card";
 import { CreateApiKeyDialog } from "@/components/settings/create-api-key-dialog";
 import { EmptyState, ErrorState } from "@/components/states";
 import {
@@ -91,11 +92,18 @@ export function ApiKeysManager() {
         const finding = findingOf(key);
         return (
           <div className="min-w-0">
-            <p className="text-foreground text-sm font-medium [overflow-wrap:anywhere]">
-              {key.name}
-            </p>
+            <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+              <p className="text-foreground text-sm font-medium [overflow-wrap:anywhere]">
+                {key.name}
+              </p>
+              {finding && <FindingBadge finding={finding} />}
+            </div>
             <p className="text-muted-foreground font-mono text-xs">{key.prefix}…</p>
-            {finding && <KeyReviewNote apiKey={key} finding={finding} />}
+            {finding && (
+              <div className="mt-1.5">
+                <KeyUsage apiKey={key} />
+              </div>
+            )}
           </div>
         );
       },

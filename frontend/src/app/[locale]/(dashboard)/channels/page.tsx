@@ -12,7 +12,7 @@ import { ChannelBotsTable } from "@/components/channels/channel-bots-table";
 import { DiscordRoleMappingsDialog } from "@/components/channels/discord-role-mappings-dialog";
 import type { PublishAnswer } from "@/components/channels/unbind-slot";
 import { BindAgentDialog } from "@/components/channels/bind-agent-dialog";
-import { BotReview, DeleteBotDialog } from "@/components/channels/bot-review";
+import { DeleteBotDialog, useBotReviewActions } from "@/components/channels/bot-review";
 import { EditChannelDialog } from "@/components/channels/edit-channel-dialog";
 import { HousekeepingBanner, REVIEW, ReviewFilter } from "@/components/housekeeping";
 import { ErrorState } from "@/components/states";
@@ -127,16 +127,13 @@ export default function ChannelsPage() {
   // The banner above the table waits for the list, so it never pushes the rows down.
   const listLoading =
     isLoading || (canManage && summary.isLoading) || (reviewing && suggestions.isLoading);
+  const reviewActions = useBotReviewActions({
+    onDeactivate: (target) => setActive.mutate({ botId: target.id, isActive: false }),
+    onDelete: setPurging,
+  });
   const review = (bot: ChannelBot) => {
     const finding = findingOf(bot);
-    return finding ? (
-      <BotReview
-        bot={bot}
-        finding={finding}
-        onDeactivate={(target) => setActive.mutate({ botId: target.id, isActive: false })}
-        onDelete={setPurging}
-      />
-    ) : null;
+    return finding && { finding, actions: reviewActions(bot, finding) };
   };
   const mayPublish = useMemo<PublishAnswer>(() => {
     if (agentsLoading) return "pending";

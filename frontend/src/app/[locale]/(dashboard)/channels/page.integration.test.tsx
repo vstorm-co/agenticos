@@ -894,6 +894,29 @@ describe("reviewing bots", () => {
     await userEvent.click(screen.getByRole("menuitem", { name: action }));
   }
 
+  it("puts the chip by the bot's name and Review first among its actions", async () => {
+    findings = [finding()];
+    serve([idle, off]);
+    await mount();
+
+    const row = (await screen.findByText("Acme Support")).closest("tr") as HTMLElement;
+    const [name, ...rest] = within(row).getAllByRole("cell");
+    expect(name).toHaveTextContent("No message in 74 days");
+    expect(within(name!).queryByRole("button", { name: "Review" })).toBeNull();
+    const actions = within(rest.at(-1)!).getAllByRole("button");
+    expect(actions[0]).toHaveAccessibleName("Review");
+  });
+
+  it("holds Review's width on a row with nothing to review, out of reach", async () => {
+    findings = [finding()];
+    serve([idle, off]);
+    await mount();
+
+    const row = (await screen.findByText("Old desk")).closest("tr") as HTMLElement;
+    expect(within(row).queryByRole("button", { name: "Review" })).toBeNull();
+    expect(row.querySelector("[data-slot='review-placeholder']")).toHaveAttribute("inert");
+  });
+
   it("shows the banner together with the list rather than above a list still loading", async () => {
     findings = [finding()];
     serve([idle]);

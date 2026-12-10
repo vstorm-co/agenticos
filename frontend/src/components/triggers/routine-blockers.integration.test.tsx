@@ -174,8 +174,10 @@ it("greys out a paused routine and says what resuming would meet", async () => {
   expect(row()).toHaveAttribute("data-state", "paused");
   expect(row().className).not.toContain("border-destructive");
   expect(
-    screen.getByRole("button", { name: "See what this trigger has done" }).className,
-  ).toContain("opacity-60");
+    screen
+      .getByRole("button", { name: "See what this trigger has done" })
+      .querySelector(".opacity-60"),
+  ).not.toBeNull();
 });
 
 it("greys out a paused routine with nothing in its way, without a resume warning", async () => {
@@ -349,6 +351,33 @@ it("leads the row's actions with Review, so a narrow row wraps them together", (
   expect(buttons[0]).toHaveTextContent("Review");
   expect(within(actions).getByRole("button", RUN_NOW)).toBeVisible();
   expect(within(actions).getByRole("button", { name: "Archive" })).toBeVisible();
+});
+
+it("puts the chip by a paused routine's name, without greying it", () => {
+  serve([]);
+  const finding: HousekeepingFinding = {
+    id: "f1",
+    resource_type: "routine",
+    resource_id: "t1",
+    resource_name: "Morning digest",
+    rule: "routine_paused",
+    reason_key: "paused_long",
+    params: { days: 40 },
+    estimated_monthly_usd: null,
+    personal: false,
+    evidence_as_of: "2026-12-06T03:00:00Z",
+    first_seen_at: "2026-12-06T03:00:00Z",
+    snoozed_until: null,
+  };
+  render(<TriggerRow trigger={trigger({ is_active: false })} blockers={[]} finding={finding} />, {
+    wrapper,
+  });
+
+  const name = screen.getByText("Morning digest");
+  expect(name.className).toContain("opacity-60");
+  const line = name.parentElement!;
+  expect(line).toHaveTextContent("Paused 40 days");
+  expect(line.closest(".opacity-60")).toBeNull();
 });
 
 it("shows only what the listing proves when a row is rendered without a readiness read", () => {

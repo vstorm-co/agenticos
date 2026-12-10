@@ -1,5 +1,6 @@
 import { TooltipProvider } from "@radix-ui/react-tooltip";
-import { render as baseRender, screen } from "@testing-library/react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { render as baseRender, screen, within } from "@testing-library/react";
 import type { ReactElement } from "react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
@@ -445,5 +446,61 @@ describe("naming the row actions on hover", () => {
     await userEvent.click(screen.getByRole("button", { name: "Delete Old" }));
 
     expect(onDelete).toHaveBeenCalledWith(key);
+  });
+});
+
+describe("a key's suggestion", () => {
+  const flagged = secret({ name: "old-key", can_edit: true });
+  const plain = secret({ name: "live-key", can_edit: true });
+  const finding = {
+    id: "f-1",
+    resource_type: "secret",
+    resource_id: flagged.id,
+    resource_name: "old-key",
+    rule: "secret_unused",
+    reason_key: "no_use",
+    params: { days: 120 },
+    estimated_monthly_usd: null,
+    personal: false,
+    evidence_as_of: "2026-12-01T00:00:00Z",
+    first_seen_at: "2026-11-01T00:00:00Z",
+    snoozed_until: null,
+  } as const;
+
+  function renderReviewed() {
+    return render(
+      <QueryClientProvider client={new QueryClient()}>
+        <VaultTable
+          secrets={[flagged, plain]}
+          purposes={PURPOSES}
+          onShare={noop}
+          onRotate={noop}
+          onDelete={noop}
+          review={(row) => (row.id === flagged.id ? { finding, actions: [] } : undefined)}
+        />
+      </QueryClientProvider>,
+    );
+  }
+
+  it("puts Review first among the key's actions", () => {
+    renderReviewed();
+
+    const row = screen.getByText("old-key").closest("tr") as HTMLElement;
+    const actions = within(row).getAllByRole("cell").at(-1) as HTMLElement;
+    expect(within(actions).getAllByRole("button")[0]).toHaveAccessibleName("Review");
+  });
+
+  it("holds Review's width on a key with nothing to review", () => {
+    renderReviewed();
+
+    const row = screen.getByText("live-key").closest("tr") as HTMLElement;
+    expect(within(row).queryByRole("button", { name: "Review" })).toBeNull();
+    expect(row.querySelector("[data-slot='review-placeholder']")).not.toBeNull();
+  });
+
+  it("reserves nothing for a reader given no review", () => {
+    renderTable([plain]);
+
+    expect(document.querySelector("[data-slot='review-placeholder']")).toBeNull();
   });
 });

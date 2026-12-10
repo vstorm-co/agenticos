@@ -183,6 +183,8 @@ export function TriggerRow({
         ]
       : [];
   const pending = trigger.is_active && plannedPause?.done_at === null ? plannedPause : undefined;
+  // A paused routine reads as paused; its chip is still something to act on.
+  const dim = !trigger.is_active && "opacity-60 grayscale";
   const suggested: FindingAction[] = !trigger.can_manage
     ? []
     : finding?.reason_key === "archived_long"
@@ -258,12 +260,16 @@ export function TriggerRow({
         aria-label={t("viewRuns")}
         className={cn(
           "hover:bg-muted/40 -m-1 flex w-full min-w-0 flex-1 basis-full items-center gap-3 rounded-lg p-1 text-left transition-colors @min-[48rem]/routine:basis-0",
-          !trigger.is_active && "opacity-60 grayscale",
         )}
       >
         {/* The kind of routine in a tile, with the agent that runs it tucked into
             its corner - one mark to scan down the list rather than two loose icons. */}
-        <span className="bg-muted relative flex h-10 w-10 shrink-0 items-center justify-center rounded-lg">
+        <span
+          className={cn(
+            "bg-muted relative flex h-10 w-10 shrink-0 items-center justify-center rounded-lg",
+            dim,
+          )}
+        >
           <TriggerMark trigger={trigger} className="text-muted-foreground h-5 w-5" />
           {showAgent && trigger.agent_name && (
             <AgentAvatar
@@ -279,12 +285,23 @@ export function TriggerRow({
         <div className="min-w-0 flex-1 space-y-0.5">
           {/* The routine's own name leads - it was the smallest text in the row,
               under the cadence it is only a property of. */}
-          {(trigger.name || (showAgent && trigger.agent_name)) && (
-            <p className="text-sm font-medium [overflow-wrap:anywhere]">
-              {trigger.name ?? trigger.agent_name}
-            </p>
+          {(trigger.name || (showAgent && trigger.agent_name) || finding) && (
+            <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+              {(trigger.name || (showAgent && trigger.agent_name)) && (
+                <p className={cn("text-sm font-medium [overflow-wrap:anywhere]", dim)}>
+                  {trigger.name ?? trigger.agent_name}
+                </p>
+              )}
+              {finding && <FindingBadge finding={finding} />}
+              {finding && pending && <PlannedActionBadge planned={pending} />}
+            </div>
           )}
-          <p className="text-muted-foreground flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs">
+          <p
+            className={cn(
+              "text-muted-foreground flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs",
+              dim,
+            )}
+          >
             {trigger.name && showAgent && trigger.agent_name && (
               <>
                 <span className="text-foreground/80 truncate">{trigger.agent_name}</span>
@@ -295,7 +312,12 @@ export function TriggerRow({
               <TriggerSummary trigger={trigger} />
             </span>
           </p>
-          <p className="text-muted-foreground/80 line-clamp-2 text-xs [overflow-wrap:anywhere]">
+          <p
+            className={cn(
+              "text-muted-foreground/80 line-clamp-2 text-xs [overflow-wrap:anywhere]",
+              dim,
+            )}
+          >
             {trigger.prompt}
           </p>
         </div>
@@ -329,8 +351,6 @@ export function TriggerRow({
         {!archived && !trigger.is_active && plannedPause?.done_at && (
           <PausedByHousekeeping at={plannedPause.done_at} />
         )}
-        {finding && <FindingBadge finding={finding} />}
-        {finding && pending && <PlannedActionBadge planned={pending} />}
         {/* Review leads the row's actions, so a narrow row wraps them together. */}
         <div
           data-row-actions
