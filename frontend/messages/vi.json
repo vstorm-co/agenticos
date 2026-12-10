@@ -5711,6 +5711,10 @@
       "create-event-source": {
         "title": "Tạo nguồn mới",
         "body": "Mỗi nguồn sự kiện có một URL webhook. Các quy trình và tác vụ định kỳ đăng ký nhận sự kiện từ nguồn đó."
+      },
+      "create-memory": {
+        "title": "Thêm mục ghi nhớ",
+        "body": "Lưu một dữ kiện, sở thích hoặc quyết định vào thư viện đang mở."
       }
     },
     "steps": {
@@ -7134,6 +7138,19 @@
       "table-record-activity": {
         "title": "Mọi thay đổi, và đường quay lại",
         "body": "Ai hoặc cái gì đã thay đổi bản ghi, những trường nào và từ giá trị nào. Khôi phục bất kỳ phiên bản trước nào: việc khôi phục là một thay đổi riêng."
+      },
+      "memory-create-claim": {
+        "title": "Thêm mục ghi nhớ",
+        "body": "Lưu một dữ kiện, sở thích hoặc quyết định vào thư viện đang mở."
+      },
+      "memory-create-note": {
+        "title": "Thêm ghi chú",
+        "body": "Viết ghi chú Markdown. Với ghi chú cá nhân, hãy chọn tác tử sẽ sử dụng ghi chú."
+      },
+      "flow-memory-open": {
+        "title": "Mở biểu mẫu ghi nhớ",
+        "body": "Mô tả dữ kiện và thêm giá trị có kiểu hoặc ngày hiệu lực nếu cần.",
+        "absent": "Mở danh sách dữ kiện cá nhân hoặc chuyển sang thư viện tổ chức mà bạn có quyền chỉnh sửa."
       }
     },
     "chooseLanguage": "Ngôn ngữ",
@@ -7872,7 +7889,8 @@
           "reference": "Câu trả lời mong đợi",
           "consent": "Tôi đã xem lại các trường này và đồng ý thêm chúng vào dataset này.",
           "add": "Thêm trường hợp đã xem lại"
-        }
+        },
+        "typedValue": "Giá trị đã ghi"
       },
       "browser": {
         "memories": "Ký ức",
@@ -7915,7 +7933,129 @@
           "other": "Bộ nhớ"
         },
         "editNoteHint": "Sửa những gì agent nhớ về bạn. Các chỉnh sửa của bạn được ghi riêng với bản ghi gốc của agent.",
-        "noteDetails": "Chi tiết bộ nhớ"
+        "noteDetails": "Chi tiết bộ nhớ",
+        "addMemory": "Thêm mục bộ nhớ",
+        "addNote": "Thêm ghi chú",
+        "editSharedNote": "Sửa ghi chú đã chia sẻ",
+        "memorySubject": "Thuộc tính (không bắt buộc)",
+        "valueType": "Kiểu giá trị",
+        "noteAutoUpdate": "Tự động cập nhật",
+        "noteAutoUpdateHint": "Cho phép tác vụ bảo trì bộ nhớ cập nhật ghi chú này dựa trên các cuộc trò chuyện riêng tư sau này. Bạn vẫn có thể xem các phiên bản trước.",
+        "noteHistory": "Lịch sử phiên bản",
+        "noteHistoryEmpty": "Ghi chú này chưa có phiên bản trước.",
+        "noteHistoryError": "Không tải được các phiên bản.",
+        "noteNewerVersions": "Phiên bản mới hơn",
+        "noteOlderVersions": "Phiên bản cũ hơn",
+        "noteOpenObject": "Mở đối tượng được liên kết",
+        "noteRestoreVersion": "Khôi phục phiên bản này",
+        "noteRevisionAgent": "sửa bởi agent",
+        "noteRevisionIdentical": "Lần cập nhật này không thay đổi nội dung.",
+        "noteRevisionLabel": "Trước khi thay đổi ({origin}) · {when}",
+        "noteRevisionMaintenance": "cập nhật tự động",
+        "noteRevisionPerson": "bạn chỉnh sửa",
+        "noteRevisionRestore": "khôi phục",
+        "noteRevisionSource": "Mở cuộc trò chuyện nguồn",
+        "noteRevisionTooLong": "Phiên bản này quá dài để so sánh từng dòng."
+      },
+      "library": {
+        "audience": "Đối tượng được cấp quyền",
+        "back": "Quay lại danh sách đối tượng",
+        "claims": "Tất cả mục bộ nhớ",
+        "close": "Đóng",
+        "confirmShare": "Xác nhận chia sẻ",
+        "conflictChanged": "Dữ liệu trong xung đột này đã thay đổi. Hãy xem lại các giá trị đã cập nhật.",
+        "conflictConfirm": "Xác nhận giá trị",
+        "conflictPending": "Chờ xem xét",
+        "conflictPick": "Bộ nhớ của tổ chức nên dùng giá trị nào?",
+        "conflictResolved": "Đã giải quyết xung đột trong bộ nhớ",
+        "conflictsOnly": "Chỉ hiện xung đột",
+        "effectiveDate": "Ngày có hiệu lực",
+        "emptyClaims": "Chưa có mục bộ nhớ nào được chia sẻ",
+        "emptyNotes": "Chưa có ghi chú nào được chia sẻ",
+        "emptyObjects": "Không tìm thấy đối tượng nào",
+        "emptyTimeline": "Không có mục bộ nhớ nào khớp với ngày này",
+        "evidence": "Bằng chứng",
+        "evidenceUnavailable": "Không có bằng chứng để hiển thị",
+        "firstPage": "Trang đầu",
+        "gmailSource": "Gmail",
+        "historical": "Kết quả trong quá khứ",
+        "kind": {
+          "all": "Tất cả",
+          "commitment": "Cam kết",
+          "company": "Công ty và khách hàng",
+          "person": "Mọi người",
+          "project": "Dự án"
+        },
+        "knowledgeDate": "Thông tin tính đến ngày",
+        "loadingEvidence": "Đang tải bằng chứng…",
+        "memoriesView": "Chế độ xem bộ nhớ",
+        "nextPage": "Trang tiếp theo",
+        "objects": "Đối tượng",
+        "organization": "Tổ chức",
+        "personal": "Cá nhân",
+        "previous": "Mục trước đó: {statement}",
+        "published": "Đã chia sẻ",
+        "scopeLabel": "Phạm vi bộ nhớ",
+        "searchObjects": "Tìm đối tượng",
+        "searchShared": "Tìm mục bộ nhớ đã chia sẻ",
+        "share": "Chia sẻ",
+        "shareFailure": "Không thể chia sẻ mục này.",
+        "shareHint": "Kiểm tra những người được cấp quyền. Thao tác này sẽ chia sẻ một bản sao của mục.",
+        "sharedClaims": "Mục bộ nhớ đã chia sẻ",
+        "sharedNotes": "Ghi chú đã chia sẻ",
+        "timeline": "Dòng thời gian",
+        "unknown": "Không rõ",
+        "validity": "Từ {start} đến {end}",
+        "webhookSource": "Webhook đã ký",
+        "wholeOrganization": "Toàn bộ tổ chức",
+        "withheld": "Một số nguồn bị hạn chế quyền truy cập."
+      },
+      "operations": {
+        "aliases": "Bí danh của đối tượng",
+        "backfill": "Gắn đối tượng cho các mục cũ",
+        "backfillFailed": "Không thể bắt đầu hoặc kiểm tra tiến trình gắn đối tượng.",
+        "backfillHint": "Liên kết các mục bộ nhớ cũ bằng đúng định danh bên ngoài của nguồn đã ghi.",
+        "chooseAlias": "Chọn đối tượng",
+        "completed": "Hoàn tất",
+        "findAlias": "Tìm bí danh",
+        "firstPage": "Trang đầu",
+        "gmail": "Gmail",
+        "inbox": "Quy tắc hộp thư bộ nhớ",
+        "inboxHint": "Gửi thông tin thay đổi hạn chót của cam kết đã chia sẻ đến các thành viên được chọn có quyền truy cập.",
+        "includeReview": "Bao gồm các thay đổi cần xem xét",
+        "live": "Bật",
+        "loadFailed": "Không tải được dữ liệu.",
+        "loading": "Đang tải…",
+        "merge": "Hợp nhất đối tượng",
+        "mergeFailed": "Không thể đổi bí danh. Hãy tải lại đối tượng rồi thử lại.",
+        "mergeHint": "Cả hai lịch sử đều hiện ở đây. Khi hoàn tác, mỗi mục bộ nhớ sẽ trở về đối tượng ban đầu.",
+        "mergeWith": "Hợp nhất vào {name}",
+        "modeLabel": "Chế độ",
+        "modelComparison": "Quy tắc: {baseline, select, notify {thông báo} other {bỏ qua}} · mô hình: {recommendation, select, notify {thông báo} digest {bản tổng hợp} review {xem xét} other {bỏ qua}} · {count}",
+        "moreAliases": "Thêm bí danh",
+        "moreCandidates": "Thêm đối tượng",
+        "noOutcomes": "Chưa có quyết định nào cho phiên bản này.",
+        "off": "Tắt",
+        "outcome": "{change, select, changed {Đã thay đổi} cancelled {Đã huỷ} other {Cần xem xét}} · {outcome, select, shadow {Chạy thử} delivered {Đã gửi} other {Đã tắt thông báo}} · {count}",
+        "outcomes": "Kết quả của quy tắc",
+        "progress": "Đã quét {scanned} · đã liên kết {linked}",
+        "recipients": "Người nhận ({count}/50)",
+        "reload": "Làm mới",
+        "restart": "Bắt đầu lượt quét mới",
+        "resume": "Tiếp tục gắn đối tượng",
+        "reviewed": "Mục bộ nhớ đã duyệt",
+        "ruleRequired": "Chọn ít nhất một nguồn và một người nhận.",
+        "save": "Lưu quy tắc",
+        "saveFailed": "Không lưu được quy tắc. Hãy làm mới rồi thử lại.",
+        "shadow": "Chạy thử",
+        "shadowModel": "So sánh đề xuất của mô hình bằng ngân sách bảo trì bộ nhớ",
+        "sources": "Nguồn",
+        "start": "Bắt đầu gắn đối tượng",
+        "title": "Hộp thư và gắn đối tượng",
+        "undo": "Hoàn tác hợp nhất",
+        "undoNamed": "Hoàn tác hợp nhất với {name}",
+        "version": "Phiên bản quy tắc",
+        "webhook": "Webhook đã ký"
       }
     },
     "admin": {
@@ -9439,7 +9579,9 @@
       "prefContentReported": "Tin nhắn bị báo cáo",
       "prefContentReportedTrigger": "Một thành viên báo cáo tin nhắn là không phù hợp. Gửi tới những người quản lý thành viên.",
       "prefTableCellsReview": "Ô cần xem lại",
-      "prefTableCellsReviewTrigger": "Một tác tử đang điền cột bảng không chắc về một số ô. Gửi tối đa một lần mỗi ngày cho mỗi cột, tới thành viên mà việc điền chạy thay."
+      "prefTableCellsReviewTrigger": "Một tác tử đang điền cột bảng không chắc về một số ô. Gửi tối đa một lần mỗi ngày cho mỗi cột, tới thành viên mà việc điền chạy thay.",
+      "prefMemoryDeadlineChange": "Thay đổi hạn chót trong bộ nhớ",
+      "prefMemoryDeadlineChangeTrigger": "Một cam kết được chia sẻ mà bạn có quyền xem đã đổi hạn chót, bị huỷ hoặc cần xem xét."
     },
     "skills": {
       "allCategories": "Tất cả danh mục",
@@ -12968,7 +13110,8 @@
         "configurationChanged": "Cài đặt của hệ thống triển khai bị thay đổi nhiều lần trong một phút hơn mức hộp thư này liệt kê riêng lẻ. Mọi thay đổi đều có trong nhật ký kiểm toán.",
         "backgroundTaskPaused": "Trong một phút có nhiều loại tác vụ nền bị tạm dừng hơn mức hộp thư này liệt kê riêng lẻ. Tất cả đều có ở trang Tác vụ nền."
       },
-      "routineAccessExpanded": "{named, select, yes {{routine}} other {Routine của bạn}} tin cậy agent của nó và giờ còn truy cập: {sources}"
+      "routineAccessExpanded": "{named, select, yes {{routine}} other {Routine của bạn}} tin cậy agent của nó và giờ còn truy cập: {sources}",
+      "memoryDeadlineChange": "{name} · {change, select, changed {Đã đổi hạn chót} cancelled {Đã huỷ hạn chót} other {Cần xem xét hạn chót}} · {before} → {after} · {source, select, gmail {Gmail} webhook {Webhook đã ký} other {Mục bộ nhớ đã duyệt}}"
     },
     "needsAttention": "Cần chú ý",
     "repeated": "Lặp lại {count} lần"
@@ -22810,6 +22953,10 @@
       "integration_odoo_projects_update_tasks": {
         "name": "Dự án Odoo: Cập nhật nhiệm vụ",
         "description": "dự án.task: việc cập nhật cơ thể (d, giá trị); với số lượng nhất 100 đĩa. Giá trị là trường vô hướng hoặc liên kết/set/ clear connection IDs. Cập nhật hồ sơ liên quan với công cụ riêng."
+      },
+      "memory_observe": {
+        "description": "Ghi nhận việc bàn giao đã xác minh vào bộ nhớ tổ chức, kèm ngày và bằng chứng.",
+        "name": "Ghi quan sát vào bộ nhớ"
       }
     },
     "port": {
@@ -30521,6 +30668,27 @@
           },
           "parameters": {
             "title": "Nhận diện"
+          }
+        }
+      },
+      "memory_observe": {
+        "config": {
+          "object_key": {
+            "title": "Khoá đối tượng nghiệp vụ"
+          },
+          "object_kind": {
+            "title": "Loại đối tượng"
+          },
+          "object_name": {
+            "title": "Tên đối tượng"
+          },
+          "subject": {
+            "description": "Dùng deadline cho Gmail.",
+            "title": "Thuộc tính"
+          },
+          "use_key_prefix": {
+            "description": "Dùng khoá đối tượng nghiệp vụ làm không gian tên kết thúc bằng '/', ví dụ crm:deals/.",
+            "title": "Cho phép không gian tên của webhook đã ký"
           }
         }
       }

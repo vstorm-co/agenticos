@@ -71,6 +71,7 @@ class NotificationEventType(enum.StrEnum):
     CASE_GENERATION_FINISHED = "case_generation_finished"
     # A workflow's log crossed an alert rule's threshold in its window.
     WORKFLOW_LOG_ALERT = "workflow_log_alert"
+    MEMORY_DEADLINE_CHANGE = "memory_deadline_change"
     # Somebody named the recipient with `@` in a chat they can open (#3746).
     MENTIONED = "mentioned"
     # Somebody asked to put an agent behind a bot that answers people with no account:
@@ -215,7 +216,8 @@ class Notification(Base, TimestampMixin):
             "'capability_requested', 'suggestion', 'finding', 'improvement_finished', "
             "'eval_suite_reevaluated', 'eval_run_finished', 'case_generation_finished', "
             "'workflow_log_alert', 'mentioned', 'channel_binding_requested', 'channel_binding_decided', "
-            "'content_reported', 'workflow_input_requested', 'table_cells_review')",
+            "'content_reported', 'workflow_input_requested', 'table_cells_review', "
+            "'memory_deadline_change')",
             name="ck_notifications_event_type",
         ),
         # The dedup guarantee (Decision 2): a retried trigger for the same fact,

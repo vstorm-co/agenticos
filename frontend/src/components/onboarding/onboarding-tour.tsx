@@ -158,7 +158,9 @@ export function OnboardingTour() {
     if (mode === "tour") {
       openOffer("create-agent");
     } else if (mode === "page") {
-      const flow = flowForPage(pageKey(stripLocale(tourPath)), systemAgentPage);
+      const path = stripLocale(tourPath);
+      const page = path === ROUTES.SETTINGS_MEMORY ? path : pageKey(path);
+      const flow = flowForPage(page, systemAgentPage);
       if (flow) openOffer(flow);
     }
   }, [closeWalk, mode, openOffer, tourPath, systemAgentPage]);

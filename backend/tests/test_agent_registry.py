@@ -4737,7 +4737,7 @@ class TestWhatANewAgentOpensWith:
     An agent with no instructions still answers - as whatever the underlying model
     is by default, which is a different product on every provider and changes when
     the model is upgraded. So a new one opens with AgenticOS's prompt, and one made
-    with the console's New agent starts as AgenticOS does, settings and all.
+    with the console's New agent uses the common settings from AgenticOS.
     """
 
     @staticmethod
@@ -4777,13 +4777,9 @@ class TestWhatANewAgentOpensWith:
 
         assert written["name"] == "Support"
         assert written["instructions"] == starter.instructions
-        assert [binding["id"] for binding in written["capabilities"]] == [
-            binding["id"]
-            for binding in agent_templates.for_this_deployment(
-                starter.capabilities, container_workspace=True
-            )
-            if binding["id"] not in {"computer_use", "browser_use", "coding_agent"}
-        ]
+        assert [binding["id"] for binding in written["capabilities"]] == list(
+            agent_templates.starter_capabilities(container_workspace=True)
+        )
         assert written["mcp_servers"] == [
             {"account": "platform", "allowed_tools": None, "approval": "writes"}
         ]
@@ -4799,7 +4795,7 @@ class TestWhatANewAgentOpensWith:
             _spec(
                 "Support",
                 instructions="Answer refunds.",
-                capabilities=[{"id": "clock"}],
+                capabilities=[{"id": "clock"}, {"id": "conversation_search"}],
                 budget={"monthly_usd": 5},
                 mcp_servers=[{"account": "platform", "approval": "all"}],
                 skill_ids=[skill_id],
@@ -4809,7 +4805,10 @@ class TestWhatANewAgentOpensWith:
         )
 
         assert written["instructions"] == "Answer refunds."
-        assert [binding["id"] for binding in written["capabilities"]] == ["clock"]
+        assert [binding["id"] for binding in written["capabilities"]] == [
+            "clock",
+            "conversation_search",
+        ]
         assert written["budget"]["monthly_usd"] == 5
         assert written["mcp_servers"][0]["approval"] == "all"
         assert written["skill_ids"] == [str(skill_id)]

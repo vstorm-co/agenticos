@@ -5634,6 +5634,10 @@
       "create-event-source": {
         "title": "Nieuwe bron maken",
         "body": "Elke gebeurtenisbron heeft één webhook-URL. Workflows en routines abonneren zich op de bron."
+      },
+      "create-memory": {
+        "title": "Geheugenitem toevoegen",
+        "body": "Leg een feit, voorkeur of beslissing vast in de geopende bibliotheek."
       }
     },
     "steps": {
@@ -7057,6 +7061,19 @@
       "table-record-activity": {
         "title": "Elke wijziging, en een weg terug",
         "body": "Wie of wat het record wijzigde, welke velden en van welke waarde. Herstel elke eerdere revisie: het herstel is zelf een wijziging."
+      },
+      "memory-create-claim": {
+        "title": "Geheugenitem toevoegen",
+        "body": "Leg een feit, voorkeur of beslissing vast in de geopende bibliotheek."
+      },
+      "memory-create-note": {
+        "title": "Notitie toevoegen",
+        "body": "Schrijf een Markdown-notitie. Kies bij een persoonlijke notitie welke agent die gebruikt."
+      },
+      "flow-memory-open": {
+        "title": "Open het geheugenformulier",
+        "body": "Beschrijf het feit en voeg zo nodig een getypeerde waarde of ingangsdatum toe.",
+        "absent": "Open de feiten in je persoonlijke bibliotheek of ga naar een organisatiebibliotheek die je kunt bewerken."
       }
     },
     "chooseLanguage": "Taal",
@@ -7795,7 +7812,8 @@
           "reference": "Verwacht antwoord",
           "consent": "Ik heb deze velden gecontroleerd en keur goed dat ze aan deze dataset worden toegevoegd.",
           "add": "Gecontroleerd testgeval toevoegen"
-        }
+        },
+        "typedValue": "Opgeslagen waarde"
       },
       "browser": {
         "memories": "Herinneringen",
@@ -7838,7 +7856,129 @@
           "other": "Herinnering"
         },
         "editNoteHint": "Corrigeer wat de agent over je onthoudt. Je bewerkingen worden apart vastgelegd van wat de agent oorspronkelijk schreef.",
-        "noteDetails": "Details"
+        "noteDetails": "Details",
+        "addMemory": "Geheugenitem toevoegen",
+        "addNote": "Notitie toevoegen",
+        "editSharedNote": "Gedeelde notitie bewerken",
+        "memorySubject": "Eigenschap (optioneel)",
+        "valueType": "Waardetype",
+        "noteAutoUpdate": "Automatische updates",
+        "noteAutoUpdateHint": "Sta Memory Maintenance toe deze notitie bij te werken op basis van toekomstige privégesprekken. Eerdere versies blijven beschikbaar.",
+        "noteOpenObject": "Gekoppeld object openen",
+        "noteHistory": "Versiegeschiedenis",
+        "noteHistoryError": "Kan versies niet laden.",
+        "noteHistoryEmpty": "Deze notitie heeft geen eerdere versies.",
+        "noteRevisionAgent": "bewerking door de agent",
+        "noteRevisionPerson": "jouw bewerking",
+        "noteRevisionMaintenance": "automatische update",
+        "noteRevisionRestore": "herstel",
+        "noteRevisionIdentical": "Bij deze wijziging is de tekst gelijk gebleven.",
+        "noteRevisionTooLong": "Deze versie is te lang om regel voor regel te vergelijken.",
+        "noteRevisionSource": "Bronconversatie openen",
+        "noteRevisionLabel": "Vóór {origin} · {when}",
+        "noteRestoreVersion": "Deze versie herstellen",
+        "noteNewerVersions": "Nieuwere versies",
+        "noteOlderVersions": "Oudere versies"
+      },
+      "operations": {
+        "title": "Inbox en aanvulling",
+        "inbox": "Inboxregel voor geheugen",
+        "loading": "Laden…",
+        "loadFailed": "De gegevens konden niet worden geladen.",
+        "inboxHint": "Stuur wijzigingen in deadlines van gedeelde toezeggingen naar geselecteerde leden met toegang.",
+        "modeLabel": "Modus",
+        "off": "Uit",
+        "shadow": "Proefmodus",
+        "live": "Aan",
+        "sources": "Bronnen",
+        "gmail": "Gmail",
+        "webhook": "Ondertekende webhook",
+        "reviewed": "Beoordeeld geheugen",
+        "recipients": "Ontvangers ({count}/50)",
+        "shadowModel": "Modelaanbevelingen vergelijken met het onderhoudsbudget",
+        "modelComparison": "Regel {baseline, select, notify {melden} other {overslaan}} · model {recommendation, select, notify {melden} digest {overzicht} review {beoordelen} other {overslaan}} · {count}",
+        "includeReview": "Neem wijzigingen op die beoordeeld moeten worden",
+        "ruleRequired": "Selecteer minstens één bron en één ontvanger.",
+        "save": "Regel opslaan",
+        "reload": "Vernieuwen",
+        "saveFailed": "De regel kon niet worden opgeslagen. Vernieuw en probeer het opnieuw.",
+        "outcomes": "Resultaten van de regel",
+        "version": "Regelversie",
+        "noOutcomes": "Nog geen beslissingen voor deze versie.",
+        "outcome": "{change, select, changed {Gewijzigd} cancelled {Geannuleerd} other {Te beoordelen}} · {outcome, select, shadow {Proefmodus} delivered {Bezorgd} other {Gedempt}} · {count}",
+        "backfill": "Objecten aanvullen",
+        "backfillHint": "Koppel oudere herinneringen via de exacte externe identiteit van hun opgeslagen bronnen.",
+        "progress": "{scanned} gecontroleerd · {linked} gekoppeld",
+        "completed": "Voltooid",
+        "start": "Aanvulling starten",
+        "restart": "Nieuwe scan starten",
+        "resume": "Aanvulling hervatten",
+        "backfillFailed": "De aanvulling kon niet worden gestart of gecontroleerd.",
+        "aliases": "Objectaliassen",
+        "undo": "Samenvoeging ongedaan maken",
+        "undoNamed": "Samenvoeging met {name} ongedaan maken",
+        "moreAliases": "Meer aliassen",
+        "firstPage": "Eerste pagina",
+        "mergeWith": "Samenvoegen met {name}",
+        "mergeHint": "Beide geschiedenissen verschijnen hier. Na het ongedaan maken keert elke herinnering terug naar het oorspronkelijke object.",
+        "findAlias": "Zoek een alias",
+        "chooseAlias": "Kies een object",
+        "moreCandidates": "Meer objecten",
+        "merge": "Objecten samenvoegen",
+        "mergeFailed": "De aliassen konden niet worden gewijzigd. Vernieuw het object en probeer het opnieuw."
+      },
+      "library": {
+        "scopeLabel": "Geheugenbereik",
+        "personal": "Persoonlijk",
+        "organization": "Organisatie",
+        "memoriesView": "Geheugenweergave",
+        "claims": "Alle items",
+        "objects": "Objecten",
+        "searchObjects": "Objecten zoeken",
+        "emptyObjects": "Geen objecten gevonden",
+        "timeline": "Tijdlijn",
+        "back": "Terug naar objecten",
+        "effectiveDate": "Geldigheidsdatum",
+        "knowledgeDate": "Kennis beschikbaar op",
+        "emptyTimeline": "Geen items voor deze datum",
+        "unknown": "Onbekend",
+        "historical": "Historisch resultaat",
+        "firstPage": "Eerste pagina",
+        "nextPage": "Volgende pagina",
+        "evidence": "Bewijs",
+        "loadingEvidence": "Bewijs laden…",
+        "evidenceUnavailable": "Bewijs niet beschikbaar",
+        "withheld": "Sommige bronnen zijn afgeschermd.",
+        "sharedClaims": "Gedeelde items",
+        "searchShared": "Gedeelde items zoeken",
+        "emptyClaims": "Geen gedeelde items",
+        "sharedNotes": "Gedeelde notities",
+        "emptyNotes": "Geen gedeelde notities",
+        "share": "Delen",
+        "audience": "Ontvangers",
+        "wholeOrganization": "Hele organisatie",
+        "confirmShare": "Delen bevestigen",
+        "shareFailure": "Dit item kon niet worden gedeeld.",
+        "published": "Gedeeld",
+        "close": "Sluiten",
+        "conflictsOnly": "Alleen conflicten",
+        "conflictPending": "Wacht op beoordeling",
+        "conflictPick": "Welke waarde moet het bedrijfsgeheugen gebruiken?",
+        "conflictConfirm": "Waarde bevestigen",
+        "conflictResolved": "Geheugenconflict opgelost",
+        "conflictChanged": "Dit conflict is gewijzigd. Controleer de bijgewerkte waarden.",
+        "gmailSource": "Gmail",
+        "webhookSource": "Ondertekende webhook",
+        "previous": "Vorige: {statement}",
+        "validity": "Van {start} tot {end}",
+        "shareHint": "Controleer de ontvangers. Je deelt een kopie van dit item.",
+        "kind": {
+          "all": "Alle",
+          "person": "Personen",
+          "company": "Bedrijven en klanten",
+          "project": "Projecten",
+          "commitment": "Toezeggingen"
+        }
       }
     },
     "admin": {
@@ -9362,7 +9502,9 @@
       "prefContentReported": "Gemelde berichten",
       "prefContentReportedTrigger": "Een lid meldt een bericht als aanstootgevend. Verstuurd naar mensen die leden beheren.",
       "prefTableCellsReview": "Te controleren cellen",
-      "prefTableCellsReviewTrigger": "Een agent die een tabelkolom vult, twijfelde over sommige cellen. Hooguit één keer per dag per kolom verzonden, aan het lid waarvoor het vullen draait."
+      "prefTableCellsReviewTrigger": "Een agent die een tabelkolom vult, twijfelde over sommige cellen. Hooguit één keer per dag per kolom verzonden, aan het lid waarvoor het vullen draait.",
+      "prefMemoryDeadlineChange": "Deadlinewijzigingen in geheugen",
+      "prefMemoryDeadlineChangeTrigger": "De deadline van een gedeelde toezegging die je kunt lezen, wijzigt, vervalt of moet worden beoordeeld."
     },
     "skills": {
       "allCategories": "Alle categorieën",
@@ -12891,7 +13033,8 @@
         "configurationChanged": "De instellingen van de installatie zijn in één minuut vaker gewijzigd dan deze inbox afzonderlijk toont. Elke wijziging staat in het auditlog.",
         "backgroundTaskPaused": "Er zijn in één minuut meer soorten achtergrondtaken gepauzeerd dan deze inbox afzonderlijk toont. Ze staan allemaal op de pagina Achtergrondtaken."
       },
-      "routineAccessExpanded": "{named, select, yes {{routine}} other {Je routine}} vertrouwt haar agent en bereikt nu ook: {sources}"
+      "routineAccessExpanded": "{named, select, yes {{routine}} other {Je routine}} vertrouwt haar agent en bereikt nu ook: {sources}",
+      "memoryDeadlineChange": "{name} · {change, select, changed {Deadline gewijzigd} cancelled {Deadline geannuleerd} other {Deadline beoordelen}} · {before} → {after} · {source, select, gmail {Gmail} webhook {Ondertekende webhook} other {Beoordeeld geheugen}}"
     },
     "needsAttention": "Vraagt aandacht",
     "repeated": "{count} keer herhaald"
@@ -22774,6 +22917,10 @@
       "integration_word_write_document": {
         "description": "Maak of vervang een Word-document met title en paragraphs. De bestandsnaam moet eindigen op .docx.",
         "name": "Word: document schrijven"
+      },
+      "memory_observe": {
+        "name": "Waarneming opslaan",
+        "description": "Sla een geverifieerde levering met datum en bewijs op in het organisatiegeheugen."
       }
     },
     "port": {
@@ -30485,6 +30632,27 @@
           },
           "query": {
             "title": "Query"
+          }
+        }
+      },
+      "memory_observe": {
+        "config": {
+          "object_kind": {
+            "title": "Objecttype"
+          },
+          "object_name": {
+            "title": "Objectnaam"
+          },
+          "object_key": {
+            "title": "Sleutel bedrijfsobject"
+          },
+          "use_key_prefix": {
+            "title": "Naamruimte voor ondertekende webhook toestaan",
+            "description": "Gebruik de sleutel van het bedrijfsobject als naamruimte die eindigt op '/', bijvoorbeeld crm:deals/."
+          },
+          "subject": {
+            "title": "Eigenschap",
+            "description": "Gebruik deadline voor Gmail."
           }
         }
       }

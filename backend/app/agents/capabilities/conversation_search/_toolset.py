@@ -24,10 +24,8 @@ from app.services import conversation_search as search
 # Refusals the model reads as results, not retries: neither is a mistake it can
 # correct by calling again with different arguments.
 _IN_A_ROOM = (
-    "Searching past conversations is off in a group chat. The conversations reachable "
-    "from here are one person's own, and quoting one would read it out to everyone in "
-    "this channel. It works in a direct message or in the web chat, where that person "
-    "is the only one listening."
+    "Searching past conversations is off when others can read this chat. "
+    "Use a private chat to search the conversations you can access."
 )
 _NO_CORPUS = (
     "Nobody is identified in this conversation, so there are no past conversations to "
@@ -89,7 +87,7 @@ class ConversationSearchToolset(FunctionToolset[AgentDeps]):
         self.add_function(self.search_conversations, name="search_conversations")
         self.add_function(self.read_conversation, name="read_conversation")
 
-    def _corpus(self, ctx: RunContext[AgentDeps]) -> tuple[UUID, UUID] | str:
+    async def _corpus(self, ctx: RunContext[AgentDeps]) -> tuple[UUID, UUID] | str:
         """(organization_id, user_id), or the refusal to answer with.
 
         One resolver for both tools, so a search that finds a thread and a read
@@ -108,12 +106,16 @@ class ConversationSearchToolset(FunctionToolset[AgentDeps]):
         audience = deps.audience or RunAudience()
         if deps.organization_id is None:
             return _NO_CORPUS
-        if not audience.private:
+        if not audience.private or audience.shared_transcript:
             return _IN_A_ROOM
         if audience.user_id is None:
             return _NO_CORPUS
         if not audience.searches_conversations:
             return _UNATTENDED
+        if deps.conversation_id is not None and await search.destination_is_shared(
+            organization_id=deps.organization_id, conversation_id=deps.conversation_id
+        ):
+            return _IN_A_ROOM
         return deps.organization_id, audience.user_id
 
     async def search_conversations(
@@ -150,7 +152,7 @@ class ConversationSearchToolset(FunctionToolset[AgentDeps]):
             matched when nothing did, and a refusal in a group chat, where searching
             is off.
         """
-        corpus = self._corpus(ctx)
+        corpus = await self._corpus(ctx)
         if isinstance(corpus, str):
             return corpus
         organization_id, user_id = corpus
@@ -211,7 +213,7 @@ class ConversationSearchToolset(FunctionToolset[AgentDeps]):
             got and what to pass as `skip` for the next one. A single very long turn
             is cut and marked.
         """
-        corpus = self._corpus(ctx)
+        corpus = await self._corpus(ctx)
         if isinstance(corpus, str):
             return corpus
         organization_id, user_id = corpus

@@ -161,7 +161,11 @@ export function NotificationEventPreferences() {
                     </div>
                     <div className={cn(MATRIX, "self-end sm:self-auto")}>
                       {[...FIXED_CHANNELS, chatChannel].map((channel) =>
-                        channel === chatChannel || event.channels.includes(channel) ? (
+                        (
+                          channel === chatChannel
+                            ? event.chat !== false
+                            : event.channels.includes(channel)
+                        ) ? (
                           <span key={channel} className="flex justify-center">
                             <Switch
                               aria-label={`${t(event.words)} - ${t(CHANNEL_LABEL[channel])}`}

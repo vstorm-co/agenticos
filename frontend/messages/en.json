@@ -5750,6 +5750,10 @@
       "create-event-source": {
         "title": "Create new source",
         "body": "Each event source has one webhook URL. Workflows and routines subscribe to the source."
+      },
+      "create-memory": {
+        "title": "Add a memory",
+        "body": "Add a fact, preference or decision to the library you’re viewing."
       }
     },
     "steps": {
@@ -7173,6 +7177,19 @@
       "table-record-activity": {
         "title": "Every change, and a way back",
         "body": "Who or what changed the record, which fields and from what. Restore any earlier revision: the restore is a change of its own."
+      },
+      "memory-create-claim": {
+        "title": "Add a memory",
+        "body": "Add a fact, preference or decision to the library you’re viewing."
+      },
+      "memory-create-note": {
+        "title": "Add a note",
+        "body": "Write a Markdown note. For personal notes, choose which agent will use it."
+      },
+      "flow-memory-open": {
+        "title": "Open the memory form",
+        "body": "Describe the fact and add a typed value or effective date if needed.",
+        "absent": "Open the Claims view in Personal or switch to an organization library you can edit."
       }
     },
     "chooseLanguage": "Language",
@@ -7911,7 +7928,8 @@
           "reference": "Expected answer",
           "consent": "I have reviewed these fields and approve adding them to this dataset.",
           "add": "Add reviewed case"
-        }
+        },
+        "typedValue": "Recorded value"
       },
       "browser": {
         "memories": "Memories",
@@ -7954,7 +7972,129 @@
           "other": "Memory"
         },
         "editNoteHint": "Correct what the agent remembers about you. Your edits are recorded separately from the original agent write.",
-        "noteDetails": "Memory details"
+        "noteDetails": "Memory details",
+        "addMemory": "Add memory",
+        "addNote": "Add note",
+        "editSharedNote": "Edit shared note",
+        "memorySubject": "Property (optional)",
+        "valueType": "Value type",
+        "noteAutoUpdate": "Automatic updates",
+        "noteAutoUpdateHint": "Allow Memory Maintenance to update this note from future private conversations. Earlier versions remain available.",
+        "noteOpenObject": "Open linked object",
+        "noteHistory": "Version history",
+        "noteHistoryError": "Could not load versions.",
+        "noteHistoryEmpty": "This note has no earlier versions.",
+        "noteRevisionAgent": "agent edit",
+        "noteRevisionPerson": "your edit",
+        "noteRevisionMaintenance": "automatic update",
+        "noteRevisionRestore": "restore",
+        "noteRevisionIdentical": "This update left the text identical.",
+        "noteRevisionTooLong": "This version is too long for a line comparison.",
+        "noteRevisionSource": "Open source conversation",
+        "noteRevisionLabel": "Before {origin} · {when}",
+        "noteRestoreVersion": "Restore this version",
+        "noteNewerVersions": "Newer versions",
+        "noteOlderVersions": "Older versions"
+      },
+      "operations": {
+        "title": "Inbox & backfill",
+        "inbox": "Memory Inbox rule",
+        "loading": "Loading…",
+        "loadFailed": "Could not load the data.",
+        "inboxHint": "Route changes to shared commitment deadlines to selected members with access.",
+        "modeLabel": "Mode",
+        "off": "Off",
+        "shadow": "Shadow",
+        "live": "On",
+        "sources": "Sources",
+        "gmail": "Gmail",
+        "webhook": "Signed webhook",
+        "reviewed": "Reviewed memory",
+        "recipients": "Recipients ({count}/50)",
+        "shadowModel": "Compare model recommendations using the maintenance budget",
+        "modelComparison": "Rule {baseline, select, notify {notify} other {ignore}} · model {recommendation, select, notify {notify} digest {digest} review {review} other {ignore}} · {count}",
+        "includeReview": "Include changes that need review",
+        "ruleRequired": "Select at least one source and one recipient.",
+        "save": "Save rule",
+        "reload": "Refresh",
+        "saveFailed": "Could not save the rule. Refresh and try again.",
+        "outcomes": "Rule outcomes",
+        "version": "Rule version",
+        "noOutcomes": "No decisions for this version yet.",
+        "outcome": "{change, select, changed {Changed} cancelled {Cancelled} other {Needs review}} · {outcome, select, shadow {Shadow} delivered {Delivered} other {Muted}} · {count}",
+        "backfill": "Object backfill",
+        "backfillHint": "Connect older memories using the exact external identity of their recorded sources.",
+        "progress": "Scanned {scanned} · linked {linked}",
+        "completed": "Complete",
+        "start": "Start backfill",
+        "restart": "Start a new scan",
+        "resume": "Resume backfill",
+        "backfillFailed": "Could not start or check the backfill.",
+        "aliases": "Object aliases",
+        "undo": "Undo merge",
+        "undoNamed": "Undo merge with {name}",
+        "moreAliases": "More aliases",
+        "firstPage": "First page",
+        "mergeWith": "Merge into {name}",
+        "mergeHint": "Both histories appear here. Undo restores each memory to its original object.",
+        "findAlias": "Search for an alias",
+        "chooseAlias": "Choose an object",
+        "moreCandidates": "More objects",
+        "merge": "Merge objects",
+        "mergeFailed": "Could not change aliases. Refresh the object and try again."
+      },
+      "library": {
+        "scopeLabel": "Memory scope",
+        "personal": "Personal",
+        "organization": "Organization",
+        "memoriesView": "Memory view",
+        "claims": "All memories",
+        "objects": "Objects",
+        "searchObjects": "Search objects",
+        "emptyObjects": "No objects found",
+        "timeline": "Timeline",
+        "back": "Back to objects",
+        "effectiveDate": "Effective date",
+        "knowledgeDate": "Knowledge cutoff",
+        "emptyTimeline": "No memories match this date",
+        "unknown": "Unknown",
+        "historical": "Historical result",
+        "firstPage": "First page",
+        "nextPage": "Next page",
+        "evidence": "Evidence",
+        "loadingEvidence": "Loading evidence…",
+        "evidenceUnavailable": "Evidence unavailable",
+        "withheld": "Some sources are restricted.",
+        "sharedClaims": "Shared memories",
+        "searchShared": "Search shared memories",
+        "emptyClaims": "No shared memories",
+        "sharedNotes": "Shared notes",
+        "emptyNotes": "No shared notes",
+        "share": "Share",
+        "audience": "Audience",
+        "wholeOrganization": "Entire organization",
+        "confirmShare": "Confirm sharing",
+        "shareFailure": "Could not share this item.",
+        "published": "Shared",
+        "close": "Close",
+        "conflictsOnly": "Conflicts only",
+        "conflictPending": "Awaiting review",
+        "conflictPick": "Which value should company memory use?",
+        "conflictConfirm": "Confirm value",
+        "conflictResolved": "Memory conflict resolved",
+        "conflictChanged": "This conflict changed. Review the updated values.",
+        "gmailSource": "Gmail",
+        "webhookSource": "Signed webhook",
+        "previous": "Previous: {statement}",
+        "validity": "From {start} until {end}",
+        "shareHint": "Review the audience. This publishes a copy of this item.",
+        "kind": {
+          "all": "All",
+          "person": "People",
+          "company": "Companies / Clients",
+          "project": "Projects",
+          "commitment": "Commitments"
+        }
       }
     },
     "admin": {
@@ -9478,7 +9618,9 @@
       "prefContentReported": "Reported messages",
       "prefContentReportedTrigger": "A member reports a message as objectionable. Sent to people who manage members.",
       "prefTableCellsReview": "Cells to review",
-      "prefTableCellsReviewTrigger": "An agent filling a table column was unsure of some cells. Sent at most once a day per column, to the member the fill runs as."
+      "prefTableCellsReviewTrigger": "An agent filling a table column was unsure of some cells. Sent at most once a day per column, to the member the fill runs as.",
+      "prefMemoryDeadlineChange": "Memory deadline changes",
+      "prefMemoryDeadlineChangeTrigger": "A shared commitment you can read changes deadline, is cancelled or needs review."
     },
     "skills": {
       "allCategories": "All categories",
@@ -13007,7 +13149,8 @@
         "configurationChanged": "The deployment's settings were changed more times in one minute than this inbox lists individually. Every change is in the audit log.",
         "backgroundTaskPaused": "More kinds of background job were paused in one minute than this inbox lists individually. Every one is on the Background jobs page."
       },
-      "routineAccessExpanded": "{named, select, yes {{routine}} other {Your routine}} trusts its agent and now also reaches: {sources}"
+      "routineAccessExpanded": "{named, select, yes {{routine}} other {Your routine}} trusts its agent and now also reaches: {sources}",
+      "memoryDeadlineChange": "{name} · {change, select, changed {Deadline changed} cancelled {Deadline cancelled} other {Deadline needs review}} · {before} → {after} · {source, select, gmail {Gmail} webhook {Signed webhook} other {Reviewed memory}}"
     },
     "needsAttention": "Needs attention",
     "repeated": "Repeated {count} times"
@@ -22890,6 +23033,10 @@
       "integration_odoo_projects_update_tasks": {
         "name": "Odoo Projects: update tasks",
         "description": "project.task: Update body (ids, values); at most 100 records. Values are scalar fields or link/set/clear relation IDs. Update related records with their own tools."
+      },
+      "memory_observe": {
+        "name": "Record memory observation",
+        "description": "Record a verified delivery in organization memory, with its date and evidence."
       }
     },
     "port": {
@@ -30601,6 +30748,27 @@
           },
           "body": {
             "title": "Request body"
+          }
+        }
+      },
+      "memory_observe": {
+        "config": {
+          "object_kind": {
+            "title": "Object type"
+          },
+          "object_name": {
+            "title": "Object name"
+          },
+          "object_key": {
+            "title": "Business object key"
+          },
+          "use_key_prefix": {
+            "title": "Allow a signed webhook namespace",
+            "description": "Use the business object key as a namespace ending in '/', such as crm:deals/."
+          },
+          "subject": {
+            "title": "Property",
+            "description": "Use deadline for Gmail."
           }
         }
       }

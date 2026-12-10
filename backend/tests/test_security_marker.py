@@ -42,6 +42,7 @@ KEYWORDS = ("tenant", "permission", "budget", "approval", "secret", "plaintext")
 # no longer matches the net.
 EXEMPT: dict[str, str] = {
     "tests/test_parked_runs.py::TestDecidingInTheWebChat::test_a_run_no_longer_parked_at_the_claim_is_left_to_the_approval_service": "routing a decision on a run that moved on, not a refusal - the keyword is coincidental",
+    "tests/test_bootstrap.py::TestMemoryMaintenance::test_configures_a_separate_model_and_preserves_the_role_budget": "preserves an existing configuration value, not a budget refusal",
     "tests/test_completion_check.py::TestWhatTheJudgeReads::test_an_answer_within_the_budget_is_read_whole": "a judge's input size limit, not spend enforcement",
     "tests/test_budget_cutoff.py::test_a_provider_error_books_nothing": "spend booking after a cut-off request, not spend enforcement",
     "tests/test_budget_cutoff.py::test_a_normal_request_books_as_before": "spend booking after a cut-off request, not spend enforcement",

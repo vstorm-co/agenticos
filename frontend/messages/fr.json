@@ -5442,6 +5442,10 @@
       "create-event-source": {
         "title": "Créer une source",
         "body": "Chaque source d’événements a une seule URL de webhook. Les workflows et les routines s’abonnent à la source."
+      },
+      "create-memory": {
+        "title": "Ajouter un souvenir",
+        "body": "Enregistrez un fait, une préférence ou une décision dans la bibliothèque ouverte."
       }
     },
     "steps": {
@@ -6829,6 +6833,19 @@
       "table-record-activity": {
         "title": "Chaque modification, et un retour possible",
         "body": "Qui ou quoi a modifié l’enregistrement, quels champs et depuis quelle valeur. Restaurez n’importe quelle révision antérieure : la restauration est une modification à part entière."
+      },
+      "memory-create-claim": {
+        "title": "Ajouter un souvenir",
+        "body": "Enregistrez un fait, une préférence ou une décision dans la bibliothèque ouverte."
+      },
+      "memory-create-note": {
+        "title": "Ajouter une note",
+        "body": "Rédigez une note en Markdown. Pour une note personnelle, choisissez l’agent qui l’utilisera."
+      },
+      "flow-memory-open": {
+        "title": "Ouvrir le formulaire",
+        "body": "Décrivez le fait et, si nécessaire, ajoutez une valeur typée ou une date d’effet.",
+        "absent": "Ouvrez la liste des faits personnels ou accédez à une bibliothèque d’organisation que vous pouvez modifier."
       }
     },
     "chooseLanguage": "Langue",
@@ -7567,7 +7584,8 @@
           "reference": "Réponse attendue",
           "consent": "J’ai relu ces champs et j’approuve leur ajout à ce dataset.",
           "add": "Ajouter le cas relu"
-        }
+        },
+        "typedValue": "Valeur enregistrée"
       },
       "browser": {
         "memories": "Mémoires",
@@ -7610,7 +7628,129 @@
           "other": "Mémoire"
         },
         "editNoteHint": "Corrigez ce que l’agent retient à votre sujet. Vos modifications sont consignées séparément de l’écriture d’origine de l’agent.",
-        "noteDetails": "Détails de la mémoire"
+        "noteDetails": "Détails de la mémoire",
+        "addMemory": "Ajouter un souvenir",
+        "addNote": "Ajouter une note",
+        "editSharedNote": "Modifier la note partagée",
+        "memorySubject": "Propriété (facultative)",
+        "valueType": "Type de valeur",
+        "noteAutoUpdate": "Mises à jour automatiques",
+        "noteAutoUpdateHint": "Autorisez Memory Maintenance à actualiser cette note à partir de futures conversations privées. Les versions précédentes restent disponibles.",
+        "noteOpenObject": "Ouvrir l’objet associé",
+        "noteHistory": "Historique des versions",
+        "noteHistoryError": "Impossible de charger les versions.",
+        "noteHistoryEmpty": "Cette note n’a pas de version antérieure.",
+        "noteRevisionAgent": "modification par l’agent",
+        "noteRevisionPerson": "votre modification",
+        "noteRevisionMaintenance": "mise à jour automatique",
+        "noteRevisionRestore": "restauration",
+        "noteRevisionIdentical": "La modification a laissé le texte identique.",
+        "noteRevisionTooLong": "Cette version est trop longue pour une comparaison ligne par ligne.",
+        "noteRevisionSource": "Ouvrir la conversation source",
+        "noteRevisionLabel": "Avant {origin} · {when}",
+        "noteRestoreVersion": "Restaurer cette version",
+        "noteNewerVersions": "Versions plus récentes",
+        "noteOlderVersions": "Versions plus anciennes"
+      },
+      "operations": {
+        "title": "Boîte de réception et reprise",
+        "inbox": "Règle de notification de la mémoire",
+        "loading": "Chargement…",
+        "loadFailed": "Impossible de charger les données.",
+        "inboxHint": "Signaler les changements d’échéance des engagements partagés aux membres sélectionnés qui y ont accès.",
+        "modeLabel": "Mode",
+        "off": "Désactivé",
+        "shadow": "Simulation",
+        "live": "Activé",
+        "sources": "Sources",
+        "gmail": "Gmail",
+        "webhook": "Webhook signé",
+        "reviewed": "Mémoire validée",
+        "recipients": "Destinataires ({count}/50)",
+        "shadowModel": "Comparer les recommandations du modèle avec le budget de maintenance",
+        "modelComparison": "Règle {baseline, select, notify {notifier} other {ignorer}} · modèle {recommendation, select, notify {notifier} digest {résumé} review {vérifier} other {ignorer}} · {count}",
+        "includeReview": "Inclure les changements à vérifier",
+        "ruleRequired": "Sélectionnez au moins une source et un destinataire.",
+        "save": "Enregistrer la règle",
+        "reload": "Actualiser",
+        "saveFailed": "Impossible d’enregistrer la règle. Actualisez et réessayez.",
+        "outcomes": "Résultats de la règle",
+        "version": "Version de la règle",
+        "noOutcomes": "Aucune décision pour cette version.",
+        "outcome": "{change, select, changed {Modifié} cancelled {Annulé} other {À vérifier}} · {outcome, select, shadow {Simulé} delivered {Envoyé} other {Désactivé}} · {count}",
+        "backfill": "Rattachement des objets",
+        "backfillHint": "Rattachez les anciens souvenirs d’après l’identifiant externe exact de leurs sources enregistrées.",
+        "progress": "{scanned} vérifiés · {linked} associés",
+        "completed": "Terminé",
+        "start": "Lancer le rattachement",
+        "restart": "Lancer une nouvelle analyse",
+        "resume": "Reprendre le rattachement",
+        "backfillFailed": "Impossible de lancer ou de vérifier le rattachement.",
+        "aliases": "Alias de l’objet",
+        "undo": "Annuler la fusion",
+        "undoNamed": "Annuler la fusion avec {name}",
+        "moreAliases": "Autres alias",
+        "firstPage": "Première page",
+        "mergeWith": "Fusionner dans {name}",
+        "mergeHint": "Les deux historiques s’affichent ici. Annuler rend chaque souvenir à son objet d’origine.",
+        "findAlias": "Rechercher un alias",
+        "chooseAlias": "Choisir un objet",
+        "moreCandidates": "Autres objets",
+        "merge": "Fusionner les objets",
+        "mergeFailed": "Impossible de modifier les alias. Actualisez l’objet et réessayez."
+      },
+      "library": {
+        "scopeLabel": "Périmètre de mémoire",
+        "personal": "Personnelle",
+        "organization": "Organisation",
+        "memoriesView": "Vue de la mémoire",
+        "claims": "Tous les éléments",
+        "objects": "Objets",
+        "searchObjects": "Rechercher des objets",
+        "emptyObjects": "Aucun objet trouvé",
+        "timeline": "Historique",
+        "back": "Retour aux objets",
+        "effectiveDate": "Date de validité",
+        "knowledgeDate": "État des connaissances au",
+        "emptyTimeline": "Aucun élément à cette date",
+        "unknown": "Inconnu",
+        "historical": "Résultat historique",
+        "firstPage": "Première page",
+        "nextPage": "Page suivante",
+        "evidence": "Preuves",
+        "loadingEvidence": "Chargement des preuves…",
+        "evidenceUnavailable": "Preuves indisponibles",
+        "withheld": "Certaines sources ont un accès restreint.",
+        "sharedClaims": "Éléments partagés",
+        "searchShared": "Rechercher dans les éléments partagés",
+        "emptyClaims": "Aucun élément partagé",
+        "sharedNotes": "Notes partagées",
+        "emptyNotes": "Aucune note partagée",
+        "share": "Partager",
+        "audience": "Destinataires",
+        "wholeOrganization": "Toute l’organisation",
+        "confirmShare": "Confirmer le partage",
+        "shareFailure": "Impossible de partager cet élément.",
+        "published": "Partagé",
+        "close": "Fermer",
+        "conflictsOnly": "Conflits uniquement",
+        "conflictPending": "En attente de vérification",
+        "conflictPick": "Quelle valeur la mémoire de l’entreprise doit-elle utiliser ?",
+        "conflictConfirm": "Confirmer la valeur",
+        "conflictResolved": "Conflit de mémoire résolu",
+        "conflictChanged": "Ce conflit a changé. Vérifiez les valeurs actualisées.",
+        "gmailSource": "Gmail",
+        "webhookSource": "Webhook signé",
+        "previous": "Précédemment : {statement}",
+        "validity": "Du {start} au {end}",
+        "shareHint": "Vérifiez les destinataires. Une copie sera publiée.",
+        "kind": {
+          "all": "Tous",
+          "person": "Personnes",
+          "company": "Entreprises et clients",
+          "project": "Projets",
+          "commitment": "Engagements"
+        }
       }
     },
     "admin": {
@@ -9012,7 +9152,9 @@
       "prefContentReported": "Messages signalés",
       "prefContentReportedTrigger": "Un membre signale un message comme choquant. Envoyé aux personnes qui gèrent les membres.",
       "prefTableCellsReview": "Cellules à vérifier",
-      "prefTableCellsReviewTrigger": "Un agent qui remplit une colonne de table n’était pas sûr de certaines cellules. Envoyé au plus une fois par jour et par colonne, au membre au nom duquel le remplissage s’exécute."
+      "prefTableCellsReviewTrigger": "Un agent qui remplit une colonne de table n’était pas sûr de certaines cellules. Envoyé au plus une fois par jour et par colonne, au membre au nom duquel le remplissage s’exécute.",
+      "prefMemoryDeadlineChange": "Changements d’échéance en mémoire",
+      "prefMemoryDeadlineChangeTrigger": "L’échéance d’un engagement partagé auquel vous avez accès change, est annulée ou requiert une vérification."
     },
     "skills": {
       "allCategories": "Toutes les catégories",
@@ -12306,7 +12448,8 @@
         "configurationChanged": "Les paramètres du déploiement ont été modifiés plus de fois en une minute que cette boîte de réception n’en liste individuellement. Chaque modification figure dans le journal d’audit.",
         "backgroundTaskPaused": "Plus de types de tâches d’arrière-plan ont été mis en pause en une minute que cette boîte de réception n’en liste individuellement. Chacun figure sur la page Tâches d’arrière-plan."
       },
-      "routineAccessExpanded": "{named, select, yes {{routine}} other {Votre routine}} fait confiance à son agent et accède désormais aussi à : {sources}"
+      "routineAccessExpanded": "{named, select, yes {{routine}} other {Votre routine}} fait confiance à son agent et accède désormais aussi à : {sources}",
+      "memoryDeadlineChange": "{name} · {change, select, changed {Échéance modifiée} cancelled {Échéance annulée} other {Échéance à vérifier}} · {before} → {after} · {source, select, gmail {Gmail} webhook {Webhook signé} other {Mémoire validée}}"
     },
     "needsAttention": "Requiert votre attention",
     "repeated": "Répété {count} fois"
@@ -20987,6 +21130,10 @@
       "integration_odoo_projects_update_tasks": {
         "name": "Odoo Projets : mettre à jour des tâches",
         "description": "project.task : Met à jour jusqu’à 100 enregistrements avec ids et values dans body. Les valeurs sont des champs scalaires ou des identifiants de relation pour link/set/clear. Utilisez les outils propres aux enregistrements associés pour les modifier."
+      },
+      "memory_observe": {
+        "name": "Enregistrer une observation",
+        "description": "Enregistrez un événement vérifié avec sa date et sa preuve dans la mémoire de l’organisation."
       }
     },
     "port": {
@@ -28698,6 +28845,27 @@
           },
           "body": {
             "title": "Corps de la requête"
+          }
+        }
+      },
+      "memory_observe": {
+        "config": {
+          "object_kind": {
+            "title": "Type d’objet"
+          },
+          "object_name": {
+            "title": "Nom de l’objet"
+          },
+          "object_key": {
+            "title": "Clé de l’objet métier"
+          },
+          "use_key_prefix": {
+            "title": "Autoriser un espace de noms pour le webhook signé",
+            "description": "Utilisez la clé de l’objet métier comme espace de noms terminé par '/', par exemple crm:deals/."
+          },
+          "subject": {
+            "title": "Propriété",
+            "description": "Utilisez deadline pour Gmail."
           }
         }
       }

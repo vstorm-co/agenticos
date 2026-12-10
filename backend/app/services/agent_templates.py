@@ -133,8 +133,9 @@ def get(key: str) -> AgentTemplate | None:
 
 
 def starter_capabilities(*, container_workspace: bool | None = None) -> dict[str, dict[str, Any]]:
-    """The starter template's capability bindings, keyed by capability id.
+    """The common capability bindings inherited from the starter template, keyed by ID.
 
+    New console agents can opt into conversation search.
     Empty where the template is missing from this image, which recommends
     nothing rather than failing the catalog that asks. `container_workspace` is
     whether the organization asking can run one; omitted, use the deployment
@@ -148,7 +149,7 @@ def starter_capabilities(*, container_workspace: bool | None = None) -> dict[str
         for binding in for_this_deployment(
             starter.capabilities, container_workspace=container_workspace
         )
-        if binding["id"] not in AGENTICOS_ONLY
+        if binding["id"] not in AGENTICOS_ONLY and binding["id"] != "conversation_search"
     }
     # Ordinary new agents do not inherit Computer use, so keep their lighter
     # default workspace instead of provisioning a desktop they cannot drive.

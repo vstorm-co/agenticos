@@ -10,7 +10,6 @@ import { useMcpOAuthOutcome } from "@/hooks";
 import { useSuggestions } from "@/hooks/use-suggestions";
 import { suggestionChatPrompt } from "@/lib/suggestion-chat-prompt";
 import { useChatWith } from "@/hooks/use-chat-with";
-import { useLinkedMessage } from "@/hooks/use-linked-message";
 import { useModelPickerPrefetch } from "@/hooks/use-model-picker-prefetch";
 import { SAFE_AREA_CLEARANCE } from "@/lib/page-clearance";
 import { cn, setUrlParam } from "@/lib/utils";
@@ -35,8 +34,6 @@ export default function ChatPage() {
   useMcpOAuthOutcome();
   // Projects, desktop New Chat, and pinned-agent links start a fresh conversation.
   useChatWith();
-  // A mention's notice opens the chat at the message that named the reader.
-  useLinkedMessage(params.get("message"));
   // The model picker opens on what it would otherwise wait for.
   useModelPickerPrefetch();
   // The ?id= query param is read by useConversations.fetchConversations on mount;
@@ -54,6 +51,7 @@ export default function ChatPage() {
             <ChatContainer
               composerDraft={composerDraft}
               requestedConversationId={requestedConversationId}
+              requestedMessageId={params.get("message")}
               requestedQuestionRunId={
                 questionConversationId === requestedConversationId ? questionRunId : null
               }
