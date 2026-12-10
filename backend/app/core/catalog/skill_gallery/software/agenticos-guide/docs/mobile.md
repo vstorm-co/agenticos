@@ -18,13 +18,12 @@ Swift for iOS, Kotlin for Android - under `mobile/src-tauri/`.
 
 ## Availability and self-installation
 
-!!! info "Mobile builds are available for development, not public distribution"
+!!! info "iPhone on the App Store, Android for development"
 
-    We build the mobile app in CI, but do not currently publish it through TestFlight,
-    the App Store or Google Play, or provide a supported mobile release download.
-    To use the native app now, build and install it yourself and connect it to an
-    AgenticOS deployment operated by you or your organization. We do not provide
-    a hosted AgenticOS server or Apple signing accounts with the app.
+    The iPhone app is on the [App Store](https://apps.apple.com/app/agenticos-by-vstorm/id6841941462). It connects to an AgenticOS
+    deployment operated by you or your organization; we do not provide a hosted
+    AgenticOS server. Android is not on Google Play and has no supported release
+    download: build and install it yourself, as described below.
 
 The **Apps** workflow builds an Android debug APK and an unsigned iOS simulator
 app. These are development checks, not store releases. An iOS simulator build
@@ -59,7 +58,9 @@ reach; the phone cannot connect to the local workspace.
 The release workflow opts in to each platform separately. Android uses
 `AGENTICOS_MOBILE_RELEASES_ENABLED=true`. iOS uses
 `AGENTICOS_TESTFLIGHT_ENABLED=true` and the signing configuration in
-[app releases](desktop.md#installers-and-updates). Regular CI builds remain enabled.
+[app releases](desktop.md#installers-and-updates). With
+`AGENTICOS_APP_STORE_SUBMISSION_ENABLED=true`, a release that changed the app also goes
+to App Store review. Regular CI builds remain enabled.
 
 ## Signing in
 

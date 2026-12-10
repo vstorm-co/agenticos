@@ -1,2 +1,2 @@
-# Stable AgenticOS release code-signing certificate; private material stays in apps-release.
-351ec21dde69acfb29f5d2661b27c0f6a517035a
+# AgenticOS Developer ID Application certificate (VSTORM SP Z O O, team 7Z3Z7JXBRJ); private material stays in apps-release.
+96957fba5eab6fae99e0581eaf681241b311bc2a
