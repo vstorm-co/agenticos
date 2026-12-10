@@ -19,7 +19,7 @@ them are this module's.
 """
 
 from collections.abc import Callable, Coroutine, Iterable
-from datetime import datetime
+from datetime import datetime, time, timedelta
 from uuid import UUID
 from zoneinfo import ZoneInfo
 
@@ -45,8 +45,6 @@ LIMIT = 10
 
 _BOARDS = 20
 """Task boards read for due tasks, the person's private board first."""
-
-_CLOSED_TASKS = frozenset(("done", "cancelled"))
 
 
 class RunStateService:
@@ -114,38 +112,47 @@ class RunStateService:
                     f"- {'[urgent] ' if item.urgent else ''}{flattened(item.title)} ({item.kind})"
                     for item in inbox.items[:LIMIT]
                 ]
-        due = await self._due_tasks(ctx, now, zone)
+        due, uncounted = await self._due_tasks(ctx, now, zone)
         if due:
             lines.append("Tasks due:")
-            lines += due[:LIMIT] + _more(len(due), "tasks")
+            lines += due[:LIMIT]
+            # A board read only `LIMIT + 1` deep cannot say how many more it holds.
+            lines += ["- and more tasks"] if uncounted else _more(len(due), "tasks")
         return "\n".join(lines) or "Nothing is waiting for the person."
 
-    async def _due_tasks(self, ctx: AuthContext, now: datetime, zone: ZoneInfo) -> list[str]:
-        """The person's open tasks due today or earlier, in their own day."""
+    async def _due_tasks(
+        self, ctx: AuthContext, now: datetime, zone: ZoneInfo
+    ) -> tuple[list[str], bool]:
+        """The person's open tasks due today or earlier, in their own day, soonest
+        first; and whether a board held more than was read."""
         today = now.astimezone(zone).date()
         tasks = TaskService(self.db)
         boards = await tasks.boards(ctx)
         boards.sort(key=lambda board: board.scope_kind != "private")
+        tomorrow = datetime.combine(today + timedelta(days=1), time(), zone)
         due: list[tuple[datetime, str]] = []
+        uncounted = False
         for board in boards[:_BOARDS]:
             mine = board.scope_kind == "private" and board.scope_id == ctx.user_id
-            page = await tasks.list_tasks(ctx, board.table_id, skip=0, limit=100)
+            # Filtered in the query: a board's older closed tasks never crowd the due ones out.
+            page = await tasks.due_before(
+                ctx,
+                board.table_id,
+                tomorrow,
+                assignee_user_id=None if mine else ctx.user_id,
+                limit=LIMIT + 1,
+            )
+            uncounted = uncounted or page.has_more
             for task in page.items:
-                if (
-                    task.due_at is None
-                    or task.status in _CLOSED_TASKS
-                    or not (mine or task.assignee_user_id == ctx.user_id)
-                ):
-                    continue
+                assert task.due_at is not None
                 local = task.due_at.astimezone(zone)
-                if local.date() < today:
-                    when = f"overdue since {local:%Y-%m-%d}"
-                elif local.date() == today:
-                    when = f"due today at {local:%H:%M}"
-                else:
-                    continue
+                when = (
+                    f"overdue since {local:%Y-%m-%d}"
+                    if local.date() < today
+                    else f"due today at {local:%H:%M}"
+                )
                 due.append((task.due_at, f'- "{flattened(task.title)}" {when}'))
-        return [line for _, line in sorted(due)]
+        return [line for _, line in sorted(due)], uncounted
 
     async def _connections(self, ctx: AuthContext) -> str:
         assert ctx.user_id is not None

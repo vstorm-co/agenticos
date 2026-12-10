@@ -1,6 +1,7 @@
 """Durable tasks backed by scoped Virtual Tables, with transactional lifecycle hooks."""
 
 from contextvars import ContextVar
+from datetime import UTC, datetime
 from typing import Literal
 from uuid import UUID, uuid5
 
@@ -39,6 +40,7 @@ from app.schemas.virtual_table import (
     RecordCreate,
     RecordFilter,
     RecordQuery,
+    RecordSort,
     RecordSource,
     RecordUpdate,
     TableCreate,
@@ -493,6 +495,51 @@ class TaskService:
         if board is None:
             raise NotFoundError(message="Task board not found")
         records = await self.tables.list_records(ctx, table_id, RecordQuery(skip=skip, limit=limit))
+        return TaskList(
+            items=[await self.get(ctx, row.id) for row in records.items], has_more=records.has_more
+        )
+
+    async def due_before(
+        self,
+        ctx: AuthContext,
+        table_id: UUID,
+        before: datetime,
+        *,
+        assignee_user_id: UUID | None = None,
+        limit: int,
+    ) -> TaskList:
+        """A board's open tasks due before `before`, soonest first.
+
+        Filtered in the query, so a board's older closed tasks cannot fill the
+        page ahead of the due ones; `assignee_user_id` narrows it to one person's.
+        """
+        board = await task_repo.for_table(self.db, table_id, ctx.organization_id)
+        if board is None:
+            raise NotFoundError(message="Task board not found")
+        due = UUID(board.column_ids["due_at"])
+        status = UUID(board.column_ids["status"])
+        filters = [
+            RecordFilter(
+                column_id=due, op="lt", value=before.astimezone(UTC).isoformat(timespec="seconds")
+            ),
+            *(
+                RecordFilter(column_id=status, op="ne", value=board.status_ids[closed])
+                for closed in ("done", "cancelled")
+            ),
+        ]
+        if assignee_user_id is not None:
+            filters.append(
+                RecordFilter(
+                    column_id=UUID(board.column_ids["assignee_user_id"]),
+                    op="eq",
+                    value=str(assignee_user_id),
+                )
+            )
+        records = await self.tables.list_records(
+            ctx,
+            table_id,
+            RecordQuery(filters=filters, sort=RecordSort(by=str(due)), limit=limit),
+        )
         return TaskList(
             items=[await self.get(ctx, row.id) for row in records.items], has_more=records.has_more
         )

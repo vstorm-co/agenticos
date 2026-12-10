@@ -205,14 +205,33 @@ def _board(kind: str, scope_id: UUID) -> TaskBoardRead:
 def _tasks(monkeypatch: pytest.MonkeyPatch, pages: Sequence[tuple[TaskBoardRead, list[TaskRead]]]):
     by_table = {board.table_id: tasks for board, tasks in pages}
 
-    async def list_tasks(_ctx: AuthContext, table_id: UUID, **_: object) -> TaskList:
-        return TaskList.model_construct(items=by_table[table_id], has_more=False)
+    # What the query's filters keep, as `TaskService.due_before` asks the table for.
+    async def due_before(
+        _ctx: AuthContext,
+        table_id: UUID,
+        before: datetime,
+        *,
+        assignee_user_id: UUID | None,
+        limit: int,
+    ) -> TaskList:
+        kept = sorted(
+            (
+                task
+                for task in by_table[table_id]
+                if task.due_at is not None
+                and task.due_at < before
+                and task.status not in ("done", "cancelled")
+                and (assignee_user_id is None or task.assignee_user_id == assignee_user_id)
+            ),
+            key=lambda task: task.due_at or before,
+        )
+        return TaskList.model_construct(items=kept[:limit], has_more=len(kept) > limit)
 
     _service(
         monkeypatch,
         "TaskService",
         boards=AsyncMock(return_value=[board for board, _ in pages]),
-        list_tasks=list_tasks,
+        due_before=due_before,
     )
 
 
@@ -276,6 +295,21 @@ class TestWaitingForTheUser:
             # 22:30 UTC is 23:30 in Warsaw: still today there.
             '- "Mine, tonight" due today at 23:30',
         ]
+
+    async def test_a_board_with_more_due_than_read_says_there_are_more(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        empty = InboxItems(items=[], total=0, pending_approvals=0)
+        _service(monkeypatch, "OutcomeService", inbox_items=AsyncMock(return_value=empty))
+        late = [_task(f"Late {n:02}", NOW - timedelta(days=30 - n)) for n in range(15)]
+        _tasks(monkeypatch, [(_board("private", PERSON), late)])
+
+        lines = (await _values("waiting_for_user"))["waiting_for_user"].splitlines()
+
+        assert lines[0] == "Tasks due:"
+        assert lines[1].startswith('- "Late 00" overdue since')
+        assert len(lines) == 12
+        assert lines[-1] == "- and more tasks"
 
     async def test_a_run_that_may_not_read_the_inbox_says_so_rather_than_empty(
         self, monkeypatch: pytest.MonkeyPatch

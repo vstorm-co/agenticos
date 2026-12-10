@@ -2019,3 +2019,51 @@ async def test_approval_preflight_cannot_release_a_write_after_the_record_change
             RecordUpdate(expected_revision=task.revision, values=values),
         )
     assert (await service.get(data.contexts[0], task.id)).description != "Edited notes"
+
+
+async def test_due_tasks_are_filtered_in_the_query_past_older_closed_ones(
+    db: AsyncSession,
+) -> None:
+    data = await world(db)
+    me = data.contexts[0]
+    service = TaskService(db)
+    now = datetime.now(UTC)
+    # Older closed tasks first: a page read before filtering would hold only these.
+    for n in range(3):
+        await service.create(
+            me, TaskCreate(title=f"Closed {n}", status="done", due_at=now - timedelta(days=9))
+        )
+    await service.create(
+        me, TaskCreate(title="Dropped", status="cancelled", due_at=now - timedelta(days=8))
+    )
+    await service.create(me, TaskCreate(title="Next week", due_at=now + timedelta(days=7)))
+    await service.create(me, TaskCreate(title="Undated"))
+    await service.create(me, TaskCreate(title="Today", due_at=now - timedelta(hours=1)))
+    await service.create(me, TaskCreate(title="Overdue", due_at=now - timedelta(days=2)))
+    board = await service.ensure_board(me, BoardEnsure())
+    tomorrow = now + timedelta(days=1)
+
+    soon = await service.due_before(me, board.table_id, tomorrow, limit=1)
+    assert [task.title for task in soon.items] == ["Overdue"]
+    assert soon.has_more
+
+    everything = await service.due_before(me, board.table_id, tomorrow, limit=10)
+    assert [task.title for task in everything.items] == ["Overdue", "Today"]
+    assert not everything.has_more
+
+    # On a shared board, only the tasks given to the person.
+    for title, person in (("Theirs", data.users[1]), ("Mine", data.users[0])):
+        await service.create(
+            me,
+            TaskCreate(
+                title=title,
+                scope="organization",
+                due_at=now - timedelta(hours=2),
+                assignee_user_id=person.id,
+            ),
+        )
+    shared = await service.ensure_board(me, BoardEnsure(scope="organization"))
+    assigned = await service.due_before(
+        me, shared.table_id, tomorrow, assignee_user_id=me.user_id, limit=10
+    )
+    assert [task.title for task in assigned.items] == ["Mine"]
