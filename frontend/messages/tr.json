@@ -4463,8 +4463,6 @@
         "comments": {
           "title": "Yorumlar",
           "count": "{count, plural, one {# yorum} other {# yorum}}",
-          "none": "Henüz yorum yok",
-          "noneHint": "Bir soru sorun ya da not bırakın. Haberdar etmek için birinden @ ile bahsedin.",
           "label": "Yorum",
           "placeholder": "Bir yorum yazın. Markdown çalışır.",
           "mention": "Bahset",
@@ -4491,7 +4489,6 @@
         },
         "linkedFrom": {
           "title": "Buraya bağlananlar",
-          "none": "Henüz buraya bağlanan bir şey yok",
           "through": "{table} · {column}",
           "project": "Proje",
           "more": "Buraya gösterilenden daha fazla bağlantı var."

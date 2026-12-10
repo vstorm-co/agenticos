@@ -10213,8 +10213,6 @@
         "comments": {
           "title": "Bình luận",
           "count": "{count, plural, other {# bình luận}}",
-          "none": "Chưa có bình luận",
-          "noneHint": "Đặt câu hỏi hoặc để lại ghi chú. Nhắc ai đó bằng @ để báo cho họ.",
           "label": "Bình luận",
           "placeholder": "Viết bình luận. Có hỗ trợ Markdown.",
           "mention": "Nhắc đến",
@@ -10241,7 +10239,6 @@
         },
         "linkedFrom": {
           "title": "Được liên kết từ",
-          "none": "Chưa có gì liên kết đến đây",
           "through": "{table} · {column}",
           "project": "Dự án",
           "more": "Có nhiều liên kết đến đây hơn số được hiển thị."

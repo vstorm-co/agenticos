@@ -9439,8 +9439,6 @@
         "comments": {
           "title": "Kommentare",
           "count": "{count, plural, one {# Kommentar} other {# Kommentare}}",
-          "none": "Noch keine Kommentare",
-          "noneHint": "Stellen Sie eine Frage oder hinterlassen Sie eine Notiz. Erwähnen Sie jemanden mit @, um ihn zu benachrichtigen.",
           "label": "Kommentar",
           "placeholder": "Kommentar schreiben. Markdown funktioniert.",
           "mention": "Erwähnen",
@@ -9467,7 +9465,6 @@
         },
         "linkedFrom": {
           "title": "Verlinkt von",
-          "none": "Noch verlinkt nichts hierher",
           "through": "{table} · {column}",
           "project": "Projekt",
           "more": "Es verlinken mehr hierher, als angezeigt werden."

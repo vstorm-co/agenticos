@@ -54,3 +54,48 @@ export function DocumentProperties({ metadata }: { metadata?: DocumentMetadata }
     </div>
   );
 }
+
+/**
+ * Who made the record and who changed it last, with when, as two more rows of a
+ * record page's properties: the same facts as `DocumentProperties`, read as
+ * properties rather than a block of their own.
+ */
+export function RecordMetaRows({
+  metadata,
+  rowClassName,
+  labelClassName,
+}: {
+  metadata: DocumentMetadata;
+  rowClassName: string;
+  labelClassName: string;
+}) {
+  const t = useTranslations("tables.markdown");
+  const locale = useLocale();
+  const rows = [
+    {
+      label: t("createdAt"),
+      source: metadata.created_source,
+      principal: metadata.created_by,
+      at: metadata.created_at,
+    },
+    {
+      label: t("updatedAt"),
+      source: metadata.updated_source ?? metadata.created_source,
+      principal: metadata.updated_by ?? metadata.created_by,
+      at: metadata.updated_at ?? metadata.created_at,
+    },
+  ];
+  return rows.map((row) => (
+    <div key={row.label} className={rowClassName}>
+      <span className={labelClassName}>{row.label}</span>
+      <span className="flex min-h-9 min-w-0 flex-wrap items-center gap-x-2 px-3 text-sm">
+        <RecordSourceBadge
+          source={row.source}
+          principalId={row.principal}
+          fallback={t("automatic")}
+        />
+        <span className="text-muted-foreground text-xs">{formatDateTime(row.at, locale)}</span>
+      </span>
+    </div>
+  ));
+}

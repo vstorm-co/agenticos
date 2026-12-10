@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { AtSign, Loader2, MessageSquare } from "lucide-react";
+import { AtSign, Loader2 } from "lucide-react";
 import { MarkdownContent } from "@/components/chat/markdown-content";
 import {
   Button,
@@ -417,16 +417,16 @@ export function RecordComments({ tableId, recordId }: { tableId: string; recordI
 
   return (
     <ListCard
+      bare
       title={t("title")}
       counted={isLoading ? null : t("count", { count: comments.length })}
       data-tour="record-comments"
     >
-      <div className="space-y-4 p-4">
+      <div className="space-y-4 p-4 sm:px-6">
+        {/* No threads draw nothing: the comment box below says what to do. */}
         {error ? (
           <ListCardEmpty error={error} onRetry={() => void refetch()} />
-        ) : !isLoading && threads.length === 0 ? (
-          <ListCardEmpty icon={MessageSquare} title={t("none")} description={t("noneHint")} />
-        ) : (
+        ) : threads.length === 0 ? null : (
           <ol className="space-y-3">
             {threads.map(({ root, replies }) => {
               const waiting = answers.filter((answer) => answer.thread_id === root.id);

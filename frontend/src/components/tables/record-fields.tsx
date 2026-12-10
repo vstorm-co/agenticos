@@ -19,7 +19,7 @@ import type { CellValue, ColumnDef, RecordRead } from "@/types/tables";
 import { ColumnTypeIcon } from "./column-type-icon";
 import { TableDirectiveFences } from "./directives/directive-fences";
 import { RecordDraftTarget } from "./directives/agent-draft";
-import { DocumentProperties } from "./document-properties";
+import { DocumentProperties, RecordMetaRows } from "./document-properties";
 import { RecordCellEditor } from "./record-cell-editor";
 import { RecordConflictNow } from "./record-conflict-now";
 
@@ -186,6 +186,29 @@ export function useRecordEditing({
 
 export type RecordEditing = ReturnType<typeof useRecordEditing>;
 
+/**
+ * A record page's property rows: a quiet label beside a value that reads as text
+ * until it is hovered or focused, as a document's properties do - not a form's
+ * boxed fields under labels.
+ */
+const PROPERTY_ROW =
+  "grid grid-cols-[7rem_minmax(0,1fr)] items-start gap-x-2 sm:grid-cols-[10rem_minmax(0,1fr)] sm:gap-x-4";
+const PROPERTY_LABEL =
+  "text-muted-foreground flex min-h-9 items-center gap-1.5 text-sm font-normal";
+const QUIET_FIELDS = cn(
+  "[&_:is(input,textarea,[role=combobox],[aria-haspopup])]:border-transparent",
+  "[&_:is(input,textarea,[role=combobox],[aria-haspopup])]:bg-transparent",
+  "[&_:is(input,textarea,[role=combobox],[aria-haspopup])]:shadow-none",
+  "[&_:is(input,textarea,[role=combobox],[aria-haspopup])]:hover:bg-muted/60",
+  "[&_:is(input,textarea,[role=combobox],[aria-haspopup])]:focus:border-input",
+  "[&_:is(input,textarea,[role=combobox],[aria-haspopup])]:focus:bg-field",
+  // A choice sits where its value ends, its chevron shown only on the row's hover.
+  "[&_[role=combobox]]:w-fit [&_[role=combobox]]:max-w-full [&_[role=combobox]]:gap-2",
+  "[&_[role=combobox]>svg:last-child]:opacity-0 hover:[&_[role=combobox]>svg:last-child]:opacity-60",
+  // A read-only value lines up with the editable ones' text.
+  "[&_p[id]]:px-3",
+);
+
 /** One editor per live column, the document last, with each field's refusal and conflict. */
 export function RecordFieldList({
   tableId,
@@ -193,13 +216,17 @@ export function RecordFieldList({
   record,
   canEdit,
   editing,
+  layout = "form",
 }: {
   tableId: string;
   columns: ColumnDef[];
   record: RecordRead;
   canEdit: boolean;
   editing: RecordEditing;
+  /** `properties` lays the fields out as a page's quiet property rows. */
+  layout?: "form" | "properties";
 }) {
+  const properties = layout === "properties";
   const t = useTranslations("tables.sheet");
   const { comparison, conflicts, refused, commitField, reloadAndReapply, discardConflict } =
     editing;
@@ -227,16 +254,32 @@ export function RecordFieldList({
             : (record.values[column.id] ?? null);
           return (
             <Fragment key={column.id}>
-              {index === documentIndex && <DocumentProperties metadata={record} />}
+              {index === documentIndex &&
+                (properties ? (
+                  <RecordMetaRows
+                    metadata={record}
+                    rowClassName={PROPERTY_ROW}
+                    labelClassName={PROPERTY_LABEL}
+                  />
+                ) : (
+                  <DocumentProperties metadata={record} />
+                ))}
               <div
                 className={cn(
-                  "space-y-2",
                   column.type === "rich_text"
-                    ? "border-t pt-6"
-                    : "grid gap-3 sm:grid-cols-[10rem_minmax(0,1fr)] sm:items-start",
+                    ? cn("space-y-2 border-t pt-6", properties && "mt-5")
+                    : properties
+                      ? cn(PROPERTY_ROW, QUIET_FIELDS)
+                      : "grid gap-3 space-y-2 sm:grid-cols-[10rem_minmax(0,1fr)] sm:items-start",
                 )}
               >
-                <Label htmlFor={`cell-${column.id}`} className="flex items-center gap-1.5">
+                <Label
+                  htmlFor={`cell-${column.id}`}
+                  className={cn(
+                    "flex items-center gap-1.5",
+                    properties && column.type !== "rich_text" && PROPERTY_LABEL,
+                  )}
+                >
                   <ColumnTypeIcon type={column.type} className="text-muted-foreground" />
                   {column.label}
                 </Label>
@@ -290,7 +333,16 @@ export function RecordFieldList({
             </Fragment>
           );
         })}
-        {documentIndex < 0 && <DocumentProperties metadata={record} />}
+        {documentIndex < 0 &&
+          (properties ? (
+            <RecordMetaRows
+              metadata={record}
+              rowClassName={PROPERTY_ROW}
+              labelClassName={PROPERTY_LABEL}
+            />
+          ) : (
+            <DocumentProperties metadata={record} />
+          ))}
       </RecordDraftTarget.Provider>
     </TableDirectiveFences>
   );

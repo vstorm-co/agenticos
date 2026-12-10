@@ -27,6 +27,7 @@ export function ListCard({
   controls,
   action,
   namedByPage = false,
+  bare = false,
   layout = "panel",
   fill = false,
   className,
@@ -62,6 +63,12 @@ export function ListCard({
    * and the title is kept for a screen reader only.
    */
   namedByPage?: boolean;
+  /**
+   * A section of a larger surface, such as a record page's comments under its
+   * fields: the same header and content with no frame of its own, so the page
+   * stays one card instead of a stack of them.
+   */
+  bare?: boolean;
   /** Grid content has gallery padding; flush tables can set contentClassName. */
   layout?: "panel" | "grid";
   /** Fill the remaining page area, including an empty list. */
@@ -130,6 +137,31 @@ export function ListCard({
       </Frame>
     );
   }
+  if (bare)
+    return (
+      <div className={cn("min-w-0", fill && FILL, className)} {...rest}>
+        <div
+          data-tour={headerTour}
+          className="flex flex-wrap items-baseline gap-x-3 gap-y-2 px-4 pt-5 pb-1 sm:px-6"
+        >
+          <h2 className="console-section-title leading-6">{title}</h2>
+          {counted !== undefined && (
+            <span className="text-muted-foreground text-xs tabular-nums">
+              {counted === null ? <Skeleton className="h-3 w-16" /> : counted}
+            </span>
+          )}
+          {(controls || action) && (
+            <div className="ml-auto flex flex-wrap items-center gap-2">
+              {controls}
+              {action}
+            </div>
+          )}
+        </div>
+        <div data-list-layout={layout} className={cn("list-card-content", contentClassName)}>
+          {children}
+        </div>
+      </div>
+    );
   return (
     <Card className={cn(fill && FILL, className)} {...rest}>
       {/* A column on a phone: beside a search box and three filters the title

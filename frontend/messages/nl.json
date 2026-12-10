@@ -10136,8 +10136,6 @@
         "comments": {
           "title": "Opmerkingen",
           "count": "{count, plural, one {# opmerking} other {# opmerkingen}}",
-          "none": "Nog geen opmerkingen",
-          "noneHint": "Stel een vraag of laat een notitie achter. Noem iemand met @ om diegene te laten weten.",
           "label": "Opmerking",
           "placeholder": "Schrijf een opmerking. Markdown werkt.",
           "mention": "Noemen",
@@ -10164,7 +10162,6 @@
         },
         "linkedFrom": {
           "title": "Gelinkt vanuit",
-          "none": "Nog niets linkt hierheen",
           "through": "{table} · {column}",
           "project": "Project",
           "more": "Er linken meer records hierheen dan er worden getoond."

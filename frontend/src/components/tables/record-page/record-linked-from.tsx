@@ -2,7 +2,6 @@
 
 import Link from "next/link";
 import { useTranslations } from "next-intl";
-import { Link2 } from "lucide-react";
 import { ListCard, ListCardEmpty } from "@/components/ui";
 import { useRecordLinkedFrom } from "@/hooks/use-record-page";
 import { ROUTES } from "@/lib/constants";
@@ -13,17 +12,16 @@ export function RecordLinkedFrom({ tableId, recordId }: { tableId: string; recor
   const { linkedFrom, isLoading, error, refetch } = useRecordLinkedFrom(tableId, recordId);
   const records = linkedFrom?.records ?? [];
   const projects = linkedFrom?.projects ?? [];
-  const nothing = !isLoading && !error && records.length === 0 && projects.length === 0;
+  // Most records are linked from nowhere: an empty section would only say so.
+  if (isLoading || (!error && records.length === 0 && projects.length === 0)) return null;
   return (
-    <ListCard title={t("title")} empty={nothing || !!error}>
+    <ListCard bare title={t("title")}>
       {error ? (
         <ListCardEmpty error={error} onRetry={() => void refetch()} />
-      ) : nothing ? (
-        <ListCardEmpty icon={Link2} title={t("none")} />
       ) : (
         <ul className="divide-border divide-y text-sm">
           {records.map((linked) => (
-            <li key={`${linked.table_id}:${linked.record_id}`} className="px-4 py-2.5">
+            <li key={`${linked.table_id}:${linked.record_id}`} className="px-4 py-2.5 sm:px-6">
               <Link
                 href={ROUTES.TABLE_RECORD(linked.table_id, linked.record_id)}
                 className="hover:text-primary block truncate font-medium"
@@ -36,7 +34,7 @@ export function RecordLinkedFrom({ tableId, recordId }: { tableId: string; recor
             </li>
           ))}
           {projects.map((project) => (
-            <li key={project.id} className="px-4 py-2.5">
+            <li key={project.id} className="px-4 py-2.5 sm:px-6">
               <Link
                 href={ROUTES.PROJECT_DETAIL(project.id)}
                 className="hover:text-primary block truncate font-medium"
@@ -47,7 +45,7 @@ export function RecordLinkedFrom({ tableId, recordId }: { tableId: string; recor
             </li>
           ))}
           {linkedFrom?.has_more && (
-            <li className="text-muted-foreground px-4 py-2.5 text-xs">{t("more")}</li>
+            <li className="text-muted-foreground px-4 py-2.5 text-xs sm:px-6">{t("more")}</li>
           )}
         </ul>
       )}

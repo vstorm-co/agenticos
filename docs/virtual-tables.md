@@ -485,17 +485,21 @@ Reading the comparison keeps unsaved edits in other fields and their original re
 
 **Open as page** at the top of the record panel opens the record at
 `/tables/{table_id}/records/{record_id}`, a page with an address of its own to bookmark
-or send. Its fields come first, with a rich text column last as the record's document.
+or send. It reads as a document: the record's name as its title (a numbered record's
+first text, with the key in the breadcrumb), its fields as quiet rows of properties
+that show a field only when you point at it, and a rich text column last as the
+record's document.
 Each field saves on its own against the record's revision, as in the panel, so a change
 someone made meanwhile is shown beside your edit rather than overwritten. **Open as
 row** goes back to the table with the panel open.
 
-Beside the fields, **Comments** holds the conversation about the record: **Reply** keeps
+Under the document, **Comments** holds the conversation about the record: **Reply** keeps
 a thread together, and **Mention** names a member, who is told if they can open the
 table. A notification links to its comment, which the page scrolls to and marks.
 **Activity** lists each change with who or what made it and the cells it changed, and
 **Restore** puts an earlier revision back after asking. **Linked from** lists the
-records of other tables that link here and the projects that hold the table.
+records of other tables that link here and the projects that hold the table, and is
+left out when there are none.
 
 **Mention** offers **Agents** too: a comment that names an agent with `@` asks it. The
 agent runs as you, against your budget and with your access, and reads the record and the

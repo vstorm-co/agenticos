@@ -9685,8 +9685,6 @@
         "comments": {
           "title": "Commentaires",
           "count": "{count, plural, one {# commentaire} other {# commentaires}}",
-          "none": "Aucun commentaire",
-          "noneHint": "Posez une question ou laissez une note. Mentionnez quelqu’un avec @ pour le prévenir.",
           "label": "Commentaire",
           "placeholder": "Écrivez un commentaire. Le Markdown fonctionne.",
           "mention": "Mentionner",
@@ -9713,7 +9711,6 @@
         },
         "linkedFrom": {
           "title": "Lié depuis",
-          "none": "Rien ne pointe encore ici",
           "through": "{table} · {column}",
           "project": "Projet",
           "more": "D’autres liens pointent ici que ceux affichés."

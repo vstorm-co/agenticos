@@ -10252,8 +10252,6 @@
         "comments": {
           "title": "Comments",
           "count": "{count, plural, one {# comment} other {# comments}}",
-          "none": "No comments yet",
-          "noneHint": "Ask a question or leave a note. Mention someone with @ to let them know.",
           "label": "Comment",
           "placeholder": "Write a comment. Markdown works.",
           "mention": "Mention",
@@ -10280,7 +10278,6 @@
         },
         "linkedFrom": {
           "title": "Linked from",
-          "none": "Nothing links here yet",
           "through": "{table} · {column}",
           "project": "Project",
           "more": "More link here than are shown."

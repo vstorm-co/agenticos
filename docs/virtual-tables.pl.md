@@ -1,5 +1,5 @@
 ---
-source_sha: "9d81541a0517"
+source_sha: "2270d204718a"
 ---
 
 # Virtual Tables { #virtual-tables }
@@ -504,18 +504,20 @@ Odczyt porównania zachowuje niezapisane edycje innych pól i ich pierwotną rew
 
 **Otwórz jako stronę** u góry panelu rekordu otwiera rekord pod adresem
 `/tables/{table_id}/records/{record_id}`: stronę z własnym adresem, którą można dodać do
-zakładek albo wysłać. Najpierw są pola, a kolumna tekstu sformatowanego na końcu jako
-dokument rekordu. Każde pole zapisuje się osobno względem wersji rekordu, tak jak w
+zakładek albo wysłać. Czyta się ją jak dokument: nazwa rekordu jest tytułem (w rekordzie
+numerowanym jego pierwszy tekst, a klucz w okruszkach), pola to ciche wiersze
+właściwości, które pokazują pole dopiero po wskazaniu go, a kolumna tekstu
+sformatowanego na końcu jest dokumentem rekordu. Każde pole zapisuje się osobno względem wersji rekordu, tak jak w
 panelu, więc zmiana, którą ktoś zrobił w międzyczasie, pojawia się obok twojej edycji
 zamiast zostać nadpisana. **Otwórz jako wiersz** wraca do tabeli z otwartym panelem.
 
-Obok pól **Komentarze** mieszczą rozmowę o rekordzie: **Odpowiedz** trzyma wątek
+Pod dokumentem **Komentarze** mieszczą rozmowę o rekordzie: **Odpowiedz** trzyma wątek
 razem, a **Wspomnij** wskazuje członka, który dostaje powiadomienie, jeśli może otworzyć
 tabelę. Powiadomienie prowadzi do swojego komentarza, do którego strona przewija i
 który wyróżnia. **Aktywność** wymienia każdą zmianę z tym, kto lub co ją zrobiło, i
 zmienionymi komórkami, a **Przywróć** po potwierdzeniu przywraca wcześniejszą wersję.
 **Odwołania** wymieniają rekordy innych tabel linkujące tutaj i projekty zawierające
-tabelę.
+tabelę, a gdy takich nie ma, sekcji nie ma.
 
 **Wspomnij** podsuwa też sekcję **Agenci**: komentarz, który wskazuje agenta przez `@`, pyta
 go. Agent działa w Twoim imieniu, z Twoim budżetem i dostępem, i czyta rekord oraz

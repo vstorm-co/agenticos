@@ -199,6 +199,31 @@ describe("RecordPage", () => {
     expect(await screen.findByText("Q1 renewal")).toBeTruthy();
   });
 
+  it("names a numbered record by its first text, its key in the breadcrumb", async () => {
+    const key: ColumnDef = {
+      ...columns[0]!,
+      id: "c0",
+      label: "Key",
+      type: "autonumber",
+      prefix: "TASK",
+    } as ColumnDef;
+    const numbered = { ...table, columns: [key, ...columns] } as TableRead;
+    vi.mocked(apiClient.get).mockImplementation(
+      (url: string) =>
+        (url === "/tables/t1"
+          ? Promise.resolve(numbered)
+          : url === "/tables/t1/records/r1"
+            ? Promise.resolve({ ...record, values: { ...record.values, c0: 2 } })
+            : serve(url)) as never,
+    );
+    render(<RecordPage tableId="t1" recordId="r1" />, { wrapper });
+
+    expect(await screen.findByRole("heading", { name: "Northwind" })).toBeTruthy();
+    expect(screen.getByRole("navigation", { name: /breadcrumb/i })).toHaveTextContent(/TASK-2/);
+    // No comments yet draws no empty state: the comment box says what to do.
+    expect(screen.queryByText(/no comments yet/i)).toBeNull();
+  });
+
   it("says why when the record cannot be read", async () => {
     vi.mocked(apiClient.get).mockImplementation(((url: string) =>
       url === "/tables/t1/records/r1"
@@ -473,9 +498,10 @@ describe("RecordLinkedFrom", () => {
     expect(screen.getByRole("link", { name: "Sales" }).getAttribute("href")).toBe("/projects/p1");
   });
 
-  it("says when nothing links here", async () => {
+  it("draws no section when nothing links here", async () => {
     vi.mocked(apiClient.get).mockResolvedValue({ records: [], projects: [], has_more: false });
-    render(<LinkedFromCard tableId="t1" recordId="r1" />, { wrapper });
-    expect(await screen.findByText(/nothing links here yet/i)).toBeTruthy();
+    const { container } = render(<LinkedFromCard tableId="t1" recordId="r1" />, { wrapper });
+    await waitFor(() => expect(apiClient.get).toHaveBeenCalled());
+    await waitFor(() => expect(container).toBeEmptyDOMElement());
   });
 });

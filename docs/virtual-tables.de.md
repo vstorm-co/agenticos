@@ -1,5 +1,5 @@
 ---
-source_sha: "9d81541a0517"
+source_sha: "2270d204718a"
 ---
 
 # Virtual Tables { #virtual-tables }
@@ -537,19 +537,23 @@ Das Lesen des Vergleichs erhält ungespeicherte Änderungen anderer Felder und d
 
 **Als Seite öffnen** oben im Datensatzbereich öffnet den Datensatz unter
 `/tables/{table_id}/records/{record_id}`, einer Seite mit eigener Adresse, die Sie als
-Lesezeichen speichern oder versenden können. Zuerst stehen die Felder, eine
-Rich-Text-Spalte zuletzt als Dokument des Datensatzes. Jedes Feld speichert einzeln
+Lesezeichen speichern oder versenden können. Sie liest sich wie ein Dokument: Der
+Name des Datensatzes ist ihr Titel (bei einem nummerierten Datensatz sein erster Text,
+der Schlüssel in der Brotkrumenleiste), die Felder sind ruhige Eigenschaftszeilen, die
+ein Feld erst zeigen, wenn Sie darauf zeigen, und eine Rich-Text-Spalte steht zuletzt
+als Dokument des Datensatzes. Jedes Feld speichert einzeln
 gegen die Revision des Datensatzes, wie im Bereich, sodass eine zwischenzeitliche
 Änderung neben Ihrer Bearbeitung erscheint, statt überschrieben zu werden. **Als Zeile
 öffnen** führt mit geöffnetem Bereich zurück zur Tabelle.
 
-Neben den Feldern enthält **Kommentare** das Gespräch über den Datensatz: **Antworten**
+Unter dem Dokument enthält **Kommentare** das Gespräch über den Datensatz: **Antworten**
 hält einen Thread zusammen, und **Erwähnen** nennt ein Mitglied, das benachrichtigt wird,
 wenn es die Tabelle öffnen kann. Eine Benachrichtigung verlinkt ihren Kommentar, zu dem
 die Seite scrollt und den sie markiert. **Aktivität** listet jede Änderung mit dem, wer
 oder was sie vorgenommen hat, und den geänderten Zellen, und **Wiederherstellen** setzt
 nach Rückfrage eine frühere Revision zurück. **Verlinkt von** listet die Datensätze
-anderer Tabellen, die hierher verlinken, und die Projekte, die die Tabelle enthalten.
+anderer Tabellen, die hierher verlinken, und die Projekte, die die Tabelle enthalten,
+und fehlt, wenn es keine gibt.
 
 **Erwähnen** bietet auch **Agenten** an: Ein Kommentar, der einen Agenten mit `@` nennt,
 fragt ihn. Der Agent läuft in Ihrem Namen, mit Ihrem Budget und Ihrem Zugriff, und liest

@@ -1,5 +1,5 @@
 ---
-source_sha: "9d81541a0517"
+source_sha: "2270d204718a"
 ---
 
 # Virtual Tables { #virtual-tables }
@@ -508,19 +508,21 @@ Leer la comparación conserva las ediciones sin guardar de otros campos y su rev
 
 **Open as page**, arriba en el panel del registro, abre el registro en
 `/tables/{table_id}/records/{record_id}`, una página con dirección propia para guardar
-en marcadores o enviar. Primero van sus campos, con una columna de texto enriquecido al
-final como documento del registro. Cada campo se guarda por separado contra la revisión
+en marcadores o enviar. Se lee como un documento: el nombre del registro es su título
+(en un registro numerado, su primer texto, con la clave en la ruta de navegación), sus
+campos son filas tranquilas de propiedades que muestran un campo solo al señalarlo, y
+una columna de texto enriquecido va al final como documento del registro. Cada campo se guarda por separado contra la revisión
 del registro, como en el panel, así que un cambio que otra persona hizo entretanto se
 muestra junto a tu edición en lugar de sobrescribirse. **Open as row** vuelve a la
 tabla con el panel abierto.
 
-Junto a los campos, **Comments** reúne la conversación sobre el registro:
+Bajo el documento, **Comments** reúne la conversación sobre el registro:
 **Reply** mantiene unido un hilo, y **Mention** nombra a un miembro, que recibe
 aviso si puede abrir la tabla. Una notificación enlaza a su comentario, al que la página
 se desplaza y que marca. **Activity** lista cada cambio con quién o qué lo hizo y las
 celdas que cambió, y **Restore** devuelve una revisión anterior tras preguntar.
 **Linked from** lista los registros de otras tablas que enlazan aquí y los proyectos
-que contienen la tabla.
+que contienen la tabla, y no aparece cuando no hay ninguno.
 
 **Mention** también ofrece **Agents**: un comentario que nombra a un agente con `@` le
 pregunta. El agente se ejecuta en tu nombre, con tu presupuesto y tu acceso, y lee el

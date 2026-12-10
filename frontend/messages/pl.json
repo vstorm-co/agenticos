@@ -4826,8 +4826,6 @@
         "comments": {
           "title": "Komentarze",
           "count": "{count, plural, one {# komentarz} few {# komentarze} many {# komentarzy} other {# komentarze}}",
-          "none": "Brak komentarzy",
-          "noneHint": "Zadaj pytanie albo zostaw notatkę. Wspomnij kogoś przez @, żeby dać mu znać.",
           "label": "Komentarz",
           "placeholder": "Napisz komentarz. Działa Markdown.",
           "mention": "Wspomnij",
@@ -4854,7 +4852,6 @@
         },
         "linkedFrom": {
           "title": "Odwołania",
-          "none": "Nic tu jeszcze nie linkuje",
           "through": "{table} · {column}",
           "project": "Projekt",
           "more": "Linkuje tu więcej rekordów, niż widać."

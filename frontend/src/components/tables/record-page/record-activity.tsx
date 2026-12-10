@@ -59,6 +59,7 @@ export function RecordActivity({
 
   return (
     <ListCard
+      bare
       title={t("title")}
       counted={isLoading ? null : t("count", { count: revisions.length })}
       empty={!!error || (!isLoading && revisions.length === 0)}
@@ -74,7 +75,7 @@ export function RecordActivity({
               .map((key) => byId.get(key))
               .filter((column): column is ColumnDef => column !== undefined);
             return (
-              <li key={revision.revision} className="space-y-1.5 px-4 py-3 text-sm">
+              <li key={revision.revision} className="space-y-1.5 px-4 py-3 text-sm sm:px-6">
                 <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
                   <RecordSourceBadge source={revision.actor} fallback={t("unknown")} />
                   {revision.actor?.drafted_by_name && (
@@ -122,7 +123,9 @@ export function RecordActivity({
               </li>
             );
           })}
-          {hasMore && <li className="text-muted-foreground px-4 py-3 text-xs">{t("older")}</li>}
+          {hasMore && (
+            <li className="text-muted-foreground px-4 py-3 text-xs sm:px-6">{t("older")}</li>
+          )}
         </ol>
       )}
       <ConfirmDialog

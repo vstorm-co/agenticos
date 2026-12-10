@@ -7,13 +7,14 @@ import { useLocale, useTranslations } from "next-intl";
 import { Rows3 } from "lucide-react";
 import { PageHeader } from "@/components/dashboard/page-header";
 import { ErrorState, LoadingState } from "@/components/states";
-import { Button, Card, CardContent } from "@/components/ui";
+import { Button, Card } from "@/components/ui";
 import { ResourceIcon } from "@/components/ui/resource-icon";
 import { useTable, useTableRecord } from "@/hooks/use-tables";
 import { getErrorMessage } from "@/lib/api-error";
 import { ROUTES } from "@/lib/constants";
 import { recordCellText } from "@/lib/format-cell-value";
 import type { RecordRead } from "@/types/tables";
+import { cardHeading } from "../kanban-card";
 import { RecordFieldList, useRecordEditing } from "../record-fields";
 import { RecordActivity } from "./record-activity";
 import { RecordComments } from "./record-comments";
@@ -73,11 +74,16 @@ export function RecordPage({ tableId, recordId }: { tableId: string; recordId: s
     );
 
   const boolLabel = (value: boolean) => (value ? tCells("true") : tCells("false"));
-  const first = table.columns.find((column) => !column.archived);
-  const title = (first && recordCellText(first, record, boolLabel, locale)) || t("untitled");
+  const live = table.columns.filter((column) => !column.archived);
+  // Named as a card names it: a numbered record by its first text, its key aside.
+  const heading = live[0] ? cardHeading(record, live[0], live.slice(1)) : null;
+  const text = (column: (typeof live)[number] | null | undefined) =>
+    column ? recordCellText(column, record, boolLabel, locale) : "";
+  const title = text(heading?.headline) || t("untitled");
+  const key = text(heading?.keyColumn);
 
   return (
-    <div className="mx-auto w-full max-w-6xl">
+    <div className="mx-auto w-full max-w-4xl">
       <PageHeader
         className="mb-4"
         title={title}
@@ -85,7 +91,7 @@ export function RecordPage({ tableId, recordId }: { tableId: string; recordId: s
         breadcrumbs={[
           { label: tp("title"), href: ROUTES.TABLES },
           { label: table.name, href: tableHref },
-          { label: title },
+          { label: key || title },
         ]}
         actions={
           <Button variant="outline" size="sm" asChild>
@@ -95,33 +101,30 @@ export function RecordPage({ tableId, recordId }: { tableId: string; recordId: s
           </Button>
         }
       />
-      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_22rem]">
-        <div className="min-w-0 space-y-4">
-          <Card>
-            <CardContent className="space-y-5 p-5 sm:p-6">
-              <RecordFieldList
-                tableId={tableId}
-                columns={table.columns}
-                record={record}
-                canEdit={table.can_edit}
-                editing={editing}
-              />
-            </CardContent>
-          </Card>
-          <RecordComments tableId={tableId} recordId={record.id} />
+      {/* One surface, as a document is: the properties, the document, then the
+          conversation, the history and what links here as its sections. */}
+      <Card className="divide-y overflow-hidden">
+        <div className="space-y-1 p-4 sm:p-6">
+          <RecordFieldList
+            tableId={tableId}
+            columns={table.columns}
+            record={record}
+            canEdit={table.can_edit}
+            editing={editing}
+            layout="properties"
+          />
         </div>
-        <div className="min-w-0 space-y-4">
-          <div data-tour="record-activity">
-            <RecordActivity
-              tableId={tableId}
-              record={record}
-              columns={table.columns}
-              canEdit={table.can_edit}
-            />
-          </div>
-          <RecordLinkedFrom tableId={tableId} recordId={record.id} />
+        <RecordComments tableId={tableId} recordId={record.id} />
+        <div data-tour="record-activity">
+          <RecordActivity
+            tableId={tableId}
+            record={record}
+            columns={table.columns}
+            canEdit={table.can_edit}
+          />
         </div>
-      </div>
+        <RecordLinkedFrom tableId={tableId} recordId={record.id} />
+      </Card>
     </div>
   );
 }
