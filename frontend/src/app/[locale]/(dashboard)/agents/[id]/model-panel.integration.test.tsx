@@ -8,7 +8,7 @@ import AgentBuilderPage from "./page";
 import type { AgentSpec, AgentDraftUpdate } from "@/types/agents";
 import type { ProfilesStatus } from "@/hooks/use-model-providers";
 import { ApiError } from "@/lib/api-error";
-import type { HousekeepingFinding } from "@/lib/housekeeping-api";
+import type { HousekeepingFinding, HousekeepingKeep } from "@/lib/housekeeping-api";
 import { Perm } from "@/types/permissions";
 import type { Permission } from "@/types/permissions";
 
@@ -65,7 +65,10 @@ vi.mock("next/navigation", async (importOriginal) => ({
   useSearchParams: () => new URLSearchParams(nav.params),
 }));
 
-const housekeeping = vi.hoisted(() => ({ findings: [] as HousekeepingFinding[] }));
+const housekeeping = vi.hoisted(() => ({
+  findings: [] as HousekeepingFinding[],
+  keep: null as HousekeepingKeep | null,
+}));
 vi.mock("@/hooks/use-housekeeping-findings", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/hooks/use-housekeeping-findings")>()),
   useHousekeepingFindings: () => ({
@@ -86,7 +89,7 @@ vi.mock("@/hooks/use-housekeeping-findings", async (importOriginal) => ({
       last_used_by_user_id: null,
       unused_since: null,
       as_of: null,
-      keep: null,
+      keep: housekeeping.keep,
       cost_30d_usd: null,
       fires_30d: null,
       read_days_60d: null,
@@ -271,6 +274,7 @@ async function mount() {
 beforeEach(() => {
   nav.params = "";
   housekeeping.findings = [];
+  housekeeping.keep = null;
   state.canEdit = true;
   state.agentError = null;
   refetchAgent.mockReset();
@@ -804,6 +808,29 @@ describe("a rarely used agent on a costly model", () => {
     const usage = await screen.findByRole("region", { name: "Usage" });
     expect(within(usage).queryByRole("button", { name: "Review" })).toBeNull();
     expect(usage).toHaveAttribute("data-tone", "neutral");
+  });
+
+  it("says on Availability who keeps the agent and until when", async () => {
+    nav.params = "tab=availability";
+    housekeeping.keep = {
+      id: "k-1",
+      resource_type: "agent",
+      resource_id: "a-1",
+      reason: "seasonal",
+      note: "Runs again before the yearly price review",
+      expires_at: "2026-12-15T10:00:00Z",
+      created_at: "2026-09-16T10:00:00Z",
+      decided_by_user_id: "u-adam",
+      decided_by_name: "Adam Admin",
+    };
+    await mount();
+
+    const usage = await screen.findByRole("region", { name: "Usage" });
+    expect(usage).toHaveAttribute("data-tone", "warning");
+    expect(usage).toHaveTextContent("Kept until");
+    expect(usage).toHaveTextContent("Adam Admin");
+    expect(usage).toHaveTextContent("Runs again before the yearly price review");
+    expect(within(usage).getByRole("button", { name: "Stop keeping" })).toBeEnabled();
   });
 
   it("scrolls to the Model card when its link asks for it", async () => {
