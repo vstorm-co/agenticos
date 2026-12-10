@@ -1,5 +1,5 @@
 ---
-source_sha: "ae1e51aeab3b"
+source_sha: "a08b22bd401e"
 ---
 
 # Governance { #governance }
@@ -2726,6 +2726,21 @@ nie otwiera nowej podpowiedzi; to też czeka na następny przebieg.
 Ustawia się je w **Ustawienia organizacji → Budżet i zgody → Porządki**, z
 uprawnieniem `org:settings`. Każdy inny, kto otworzy tę zakładkę, widzi je
 tylko do odczytu. Każdy rodzaj ma własną liczbę dni i można go wyłączyć.
+Znajdują się pod **Dostosuj reguły**, zwiniętym, dopóki go nie rozwiniesz.
+
+Przełącznik **Porządki** nad nimi włącza lub wyłącza całą funkcję dla
+organizacji; jest włączony, dopóki ktoś go nie wyłączy. Gdy jest wyłączony,
+nocne przejście niczego nie ocenia, żadna sugestia nie jest nigdzie pokazywana
+(karta na dashboardzie, banery i plakietki na stronach, karta użycia zasobu,
+cotygodniowe podsumowanie i Architect), nic nie jest automatycznie wstrzymywane,
+a żaden klucz API nie jest zgłaszany ani unieważniany. Zapowiedziane, a jeszcze
+niewykonane wstrzymania zostają odwołane.
+
+Otwarte sugestie są ukrywane, a nie zamykane, razem z odłożeniami i historią, i
+wracają po ponownym włączeniu przełącznika, które od razu kolejkuje też
+przejście. Karta na dashboardzie mówi, że porządki są wyłączone, a temu, kto może
+to zmienić, daje link do ustawienia. Każde przełączenie trafia do dziennika
+audytu.
 
 | Rodzaj | Domyślnie | Dozwolone |
 |---|---|---|

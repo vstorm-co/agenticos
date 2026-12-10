@@ -1,5 +1,5 @@
 ---
-source_sha: "ae1e51aeab3b"
+source_sha: "a08b22bd401e"
 ---
 
 # Governance { #governance }
@@ -2747,7 +2747,21 @@ también espera a la siguiente pasada.
 Se configuran en **Organization settings → Budget and approvals →
 Housekeeping**, con `org:settings`. Cualquier otra persona que abra la pestaña
 los ve en solo lectura. Cada tipo tiene su propio número de días y se puede
-desactivar.
+desactivar. Están bajo **Customise rules**, cerrado hasta que lo abras.
+
+Un interruptor **Housekeeping** encima de ellos activa o desactiva toda la
+función para la organización; está activado salvo que alguien lo desactive.
+Desactivado, la pasada nocturna no evalúa nada, no se muestra ninguna sugerencia
+en ningún sitio (la tarjeta del panel, los avisos y las insignias de cada
+página, la tarjeta de uso de un recurso, el resumen semanal y el Architect), no
+se hace ninguna pausa automática y ninguna clave de API recibe aviso ni se
+revoca. Las pausas anunciadas y aún no hechas se cancelan.
+
+Las sugerencias ya abiertas se ocultan en lugar de cerrarse, con sus
+aplazamientos y su historial, y vuelven cuando se activa de nuevo el
+interruptor, lo que además pone una pasada en cola al momento. La tarjeta del
+panel dice que housekeeping está desactivado, con un enlace al ajuste para quien
+pueda cambiarlo. El registro de auditoría anota cada cambio.
 
 | Tipo | Por defecto | Permitido |
 |---|---|---|

@@ -2583,6 +2583,19 @@ suggestion; that waits for the next pass too.
 Set them in **Organization settings → Budget and approvals → Housekeeping**,
 gated on `org:settings`. Anybody else who opens the tab sees
 them read-only. Each type has its own number of days and can be switched off.
+They sit under **Customise rules**, closed until you open it.
+
+A **Housekeeping** switch above them turns the whole feature on or off for the
+organization; it is on unless somebody switches it off. Off, the nightly pass
+judges nothing, no suggestion is shown anywhere (the dashboard card, the
+banners and badges on each page, a resource's usage card, the weekly digest and
+the Architect), no automatic pause is made and no API key is warned about or
+revoked. Pauses announced but not made yet are called off.
+
+Suggestions already open are hidden rather than closed, with their snoozes and
+history, and come back when the switch is turned on again, which also queues a
+pass at once. The dashboard card says housekeeping is off, with a link to the
+setting for whoever may change it. The audit log records each switch.
 
 | Type | Default | Allowed |
 |---|---|---|

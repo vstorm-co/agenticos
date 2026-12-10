@@ -1,5 +1,5 @@
 ---
-source_sha: "ae1e51aeab3b"
+source_sha: "a08b22bd401e"
 ---
 
 # Governance { #governance }
@@ -2901,7 +2901,21 @@ nächsten Durchlauf.
 Sie werden unter **Organisationseinstellungen → Budget und Freigaben →
 Aufräumen** gesetzt, mit `org:settings`. Wer den Tab sonst öffnet, sieht sie
 schreibgeschützt. Jede Art hat ihre eigene Zahl von Tagen und lässt sich
-abschalten.
+abschalten. Sie liegen unter **Regeln anpassen**, zugeklappt, bis Sie es öffnen.
+
+Ein Schalter **Aufräumen** darüber schaltet die ganze Funktion für die
+Organisation ein oder aus; er ist an, bis ihn jemand ausschaltet. Ausgeschaltet
+bewertet der nächtliche Durchlauf nichts, kein Vorschlag wird irgendwo gezeigt
+(die Karte im Dashboard, die Banner und Abzeichen auf den Seiten, die
+Nutzungskarte einer Ressource, die wöchentliche Zusammenfassung und der
+Architect), nichts wird automatisch pausiert, und kein API-Schlüssel wird gewarnt
+oder widerrufen. Angekündigte, noch nicht ausgeführte Pausen werden abgesagt.
+
+Offene Vorschläge werden ausgeblendet statt geschlossen, mit ihren
+Zurückstellungen und ihrem Verlauf, und kommen zurück, wenn der Schalter wieder
+eingeschaltet wird; das stellt zugleich einen Durchlauf in die Warteschlange. Die
+Karte im Dashboard sagt, dass Aufräumen aus ist, mit einem Link zur Einstellung
+für alle, die sie ändern dürfen. Das Audit-Log hält jedes Umschalten fest.
 
 | Art | Standard | Erlaubt |
 |---|---|---|
