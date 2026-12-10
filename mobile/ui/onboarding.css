@@ -287,24 +287,66 @@ input:focus {
 .saved-servers > div:last-child {
   border-bottom: 0;
 }
+/* A saved server is the way back in, so it reads as a row you tap: an
+   initial, the name and address, and a chevron, with a pressed state. */
 .saved-server {
   flex: 1;
   min-width: 0;
-  padding: 1rem;
+  display: flex;
+  align-items: center;
+  gap: 0.875rem;
+  padding: 0.875rem 1rem;
   text-align: start;
   background: transparent;
   color: var(--label);
+  transition: background-color 120ms ease;
+}
+.saved-server:active {
+  background: var(--fill);
+}
+.saved-server .initial {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  background: #c8d6ff;
+  color: #1b1b22;
+  font-weight: 700;
+  font-size: 17px;
+}
+.saved-server .text {
+  flex: 1;
+  min-width: 0;
 }
 .saved-server strong,
-.saved-server span {
+.saved-server .text span {
   display: block;
   overflow: hidden;
+  white-space: nowrap;
   text-overflow: ellipsis;
 }
-.saved-server span {
+.saved-server .text span {
   color: var(--secondary);
   font-size: 13px;
-  margin-top: 0.25rem;
+  margin-top: 0.125rem;
+}
+.saved-server .chevron {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-top: 2px solid var(--secondary);
+  border-right: 2px solid var(--secondary);
+  transform: rotate(45deg);
+  margin-right: 4px;
+}
+.saved-servers-label {
+  margin: 0 0 0.5rem 1rem;
+  color: var(--secondary);
+  font-size: 13px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
 }
 .remove-server {
   padding: 0.75rem;

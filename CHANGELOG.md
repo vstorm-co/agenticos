@@ -66,6 +66,7 @@ Two things are versioned separately from this file and worth knowing about:
 - Fewer toasts. Signing in, creating an account and signing out no longer say so, nor do pausing or resuming a trigger or an eval suite, sharing a table view or making it private, following an app, dismissing or reopening a knowledge-gap topic, or deciding an approval or a workflow approval: each shows on screen already.
 - The model card on an agent's **Build** tab folds its pricing until custom prices are set, and its header no longer repeats the name of the model shown under it. **Limits** puts the budget and step figures in one row and its switches in a list beside their labels.
 - **Settings → Memory** has one row of tabs, **Memories**, **Objects** and **Notes**, with the personal or organization scope and the add button beside them. Scope, view and the memories' own sub-view were three stacked rows.
+- In the phone app, the sign-in page's server switch is a chip naming the server with a chevron, and a saved server on the start screen is a row with its initial, name, address and a chevron, so it reads as the way back in.
 
 ### Fixed
 
