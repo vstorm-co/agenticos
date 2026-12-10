@@ -539,9 +539,13 @@ async def presented_by_run(db: AsyncSession, run_id: UUID) -> list[str]:
     A presentation a `run_code` script made is no row of its own but an entry of its
     parent's `script_calls` (Codex on #3991). An entry keeps only the name the script
     called, so one under a name `tool_overrides` gave it is not found.
+
+    A row's own answer counts only when it completed, here as in the query: a call
+    without a script may hold JSON `null` rather than SQL `NULL` in `script_calls`,
+    which the query's second arm admits.
     """
     result = await db.execute(
-        select(ToolCall.tool_id, ToolCall.result, ToolCall.script_calls)
+        select(ToolCall.tool_id, ToolCall.status, ToolCall.result, ToolCall.script_calls)
         .join(Message, Message.id == ToolCall.message_id)
         .where(
             Message.run_id == run_id,
@@ -557,8 +561,8 @@ async def presented_by_run(db: AsyncSession, run_id: UUID) -> list[str]:
         .order_by(ToolCall.started_at, ToolCall.id)
     )
     answers: list[str] = []
-    for tool_id, answer, script in result.tuples().all():
-        if tool_id in PRESENTING_TOOLS and answer is not None:
+    for tool_id, status, answer, script in result.tuples().all():
+        if tool_id in PRESENTING_TOOLS and status == "completed" and answer is not None:
             answers.append(answer)
         for call in [] if script is None else script["calls"]:
             if call["tool_name"] in PRESENTING_TOOLS and call["outcome"] == "success":
