@@ -1,5 +1,6 @@
 "use client";
 
+import { Activity } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { toast } from "sonner";
 
@@ -12,6 +13,7 @@ import { useHousekeepingDecisions, useResourceUsage } from "@/hooks/use-housekee
 import { getErrorMessage } from "@/lib/api-error";
 import type { HousekeepingKeep, HousekeepingResourceType } from "@/lib/housekeeping-api";
 import { timeAgo } from "@/lib/utils";
+import { HousekeepingNotice } from "./housekeeping-notice";
 import { useAuthStore } from "@/stores";
 
 /** How the card words a use, by what using the resource means. */
@@ -82,11 +84,26 @@ export function UsageCard({ resourceType, resourceId }: UsageCardProps) {
   }
 
   return (
-    <section
+    <HousekeepingNotice
+      role="region"
       aria-label={t("title")}
-      className="border-foreground/8 bg-muted/30 space-y-1 rounded-lg border p-3 text-xs"
+      tone="neutral"
+      icon={Activity}
+      title={t("title")}
+      actions={
+        keep ? (
+          <Button
+            variant="outline"
+            size="sm"
+            className="h-8"
+            disabled={revoke.isPending}
+            onClick={() => void stopKeeping(keep.id)}
+          >
+            {t("revoke")}
+          </Button>
+        ) : undefined
+      }
     >
-      <p className="text-sm font-medium">{t("title")}</p>
       <p>
         {usage.last_used_at === null
           ? t(copy.never, {
@@ -193,25 +210,14 @@ export function UsageCard({ resourceType, resourceId }: UsageCardProps) {
         </p>
       )}
       {keep && (
-        <p className="flex flex-wrap items-center gap-2">
-          <span>
-            {keep.expires_at === null
-              ? t("keptForever")
-              : t("kept", { until: dateFormat.format(new Date(keep.expires_at)) })}
-          </span>
-          <Button
-            variant="link"
-            size="sm"
-            className="h-auto p-0 text-xs"
-            disabled={revoke.isPending}
-            onClick={() => void stopKeeping(keep.id)}
-          >
-            {t("revoke")}
-          </Button>
+        <p>
+          {keep.expires_at === null
+            ? t("keptForever")
+            : t("kept", { until: dateFormat.format(new Date(keep.expires_at)) })}
         </p>
       )}
       {keep && <KeepDetail keep={keep} me={me} dateFormat={dateFormat} />}
-    </section>
+    </HousekeepingNotice>
   );
 }
 

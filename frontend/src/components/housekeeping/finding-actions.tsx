@@ -2,12 +2,10 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { Broom } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 
 import {
-  Button,
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
@@ -22,6 +20,7 @@ import { useHousekeepingDecisions } from "@/hooks/use-housekeeping-findings";
 import { getErrorMessage } from "@/lib/api-error";
 import type { HousekeepingFinding, PlannedPause, SnoozeDuration } from "@/lib/housekeeping-api";
 import { FindingDetail } from "./finding-badge";
+import { ReviewButton } from "./housekeeping-notice";
 import { KeepDialog } from "./keep-dialog";
 import { PlannedPauseLabel } from "./planned-pause";
 
@@ -63,10 +62,7 @@ export function FindingActions({ finding, actions, plannedPause }: FindingAction
     <>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <Button variant="outline" size="sm" className="h-8 gap-1.5">
-            <Broom aria-hidden className="h-3.5 w-3.5" />
-            {t("review")}
-          </Button>
+          <ReviewButton>{t("review")}</ReviewButton>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end">
           <DropdownMenuLabel>

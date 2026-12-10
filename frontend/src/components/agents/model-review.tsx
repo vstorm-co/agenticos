@@ -4,7 +4,12 @@ import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 
-import { FindingActions, FindingBadge } from "@/components/housekeeping";
+import {
+  FindingActions,
+  FindingBadge,
+  HousekeepingNotice,
+  HousekeepingNoticeRow,
+} from "@/components/housekeeping";
 import { ConfirmDialog } from "@/components/ui";
 import { useHousekeepingFindings } from "@/hooks/use-housekeeping-findings";
 import { useModelProviders } from "@/hooks";
@@ -74,24 +79,21 @@ export function UnusedModelsCard({ findings }: { findings: HousekeepingFinding[]
   const t = useTranslations("pages.agents");
   if (findings.length === 0) return null;
   return (
-    <section
+    <HousekeepingNotice
+      role="region"
       aria-labelledby="unused-models-title"
-      className="border-warning/40 bg-warning/5 space-y-2 rounded-xl border p-3"
+      title={<span id="unused-models-title">{t("unusedModels")}</span>}
     >
-      <h2 id="unused-models-title" className="text-sm font-medium">
-        {t("unusedModels")}
-      </h2>
       <ul className="space-y-1">
         {findings.map((finding) => (
-          <li key={finding.id} className="flex flex-wrap items-center gap-2 text-sm">
-            <span className="min-w-0 truncate font-medium">{finding.resource_name}</span>
-            <FindingBadge finding={finding} />
-            <span className="ml-auto">
-              <ModelFindingActions finding={finding} />
-            </span>
+          <li key={finding.id}>
+            <HousekeepingNoticeRow actions={<ModelFindingActions finding={finding} />}>
+              <span className="min-w-0 truncate">{finding.resource_name}</span>
+              <FindingBadge finding={finding} />
+            </HousekeepingNoticeRow>
           </li>
         ))}
       </ul>
-    </section>
+    </HousekeepingNotice>
   );
 }

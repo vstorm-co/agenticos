@@ -2,12 +2,16 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { Broom } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 
 import { StartEvalDialog } from "@/components/evals/start-eval-dialog";
-import { type FindingAction, FindingActions, FindingDetail } from "@/components/housekeeping";
+import {
+  type FindingAction,
+  FindingActions,
+  FindingDetail,
+  HousekeepingNotice,
+} from "@/components/housekeeping";
 import { useModelProviders } from "@/hooks";
 import { useHousekeepingFindings } from "@/hooks/use-housekeeping-findings";
 import { getErrorMessage } from "@/lib/api-error";
@@ -113,32 +117,24 @@ export function ExpensiveModelNotice({
   const askToAdd = cheaper === undefined && toAdd !== null && !canAddModel;
 
   return (
-    <div
+    <HousekeepingNotice
       role="note"
-      className="border-warning/40 bg-warning/5 space-y-2 rounded-lg border p-3 text-sm"
+      actions={<FindingActions finding={finding} actions={actions} />}
     >
-      <div className="flex items-start gap-3">
-        <Broom aria-hidden className="text-warning mt-0.5 h-4 w-4 shrink-0" />
-        <div className="min-w-0 flex-1 space-y-1">
-          <FindingDetail finding={finding} wide />
-          {switched && <p className="font-medium">{t("switched", { model: name })}</p>}
-          {askToAdd && <p className="text-muted-foreground">{t("askToAdd", { model: name })}</p>}
-          {canCompare && !hasDataset && (
-            <p className="text-muted-foreground">
-              {t.rich("noDataset", {
-                link: (chunks) => (
-                  <Link href={ROUTES.DATASETS} className="underline">
-                    {chunks}
-                  </Link>
-                ),
-              })}
-            </p>
-          )}
-        </div>
-      </div>
-      <div className="flex justify-end">
-        <FindingActions finding={finding} actions={actions} />
-      </div>
+      <FindingDetail finding={finding} wide />
+      {switched && <p className="font-medium">{t("switched", { model: name })}</p>}
+      {askToAdd && <p className="text-muted-foreground">{t("askToAdd", { model: name })}</p>}
+      {canCompare && !hasDataset && (
+        <p className="text-muted-foreground">
+          {t.rich("noDataset", {
+            link: (chunks) => (
+              <Link href={ROUTES.DATASETS} className="underline">
+                {chunks}
+              </Link>
+            ),
+          })}
+        </p>
+      )}
       {comparing && served !== undefined && cheaper !== undefined && (
         <StartEvalDialog
           agentId={agentId}
@@ -150,6 +146,6 @@ export function ExpensiveModelNotice({
           onOpenChange={setComparing}
         />
       )}
-    </div>
+    </HousekeepingNotice>
   );
 }

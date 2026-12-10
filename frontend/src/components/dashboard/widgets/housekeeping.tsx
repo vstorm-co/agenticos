@@ -5,9 +5,8 @@ import Link from "next/link";
 import { Broom } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 
-import { FindingBadge, HousekeepingHint } from "@/components/housekeeping";
+import { FindingBadge, HousekeepingHint, ReviewButton } from "@/components/housekeeping";
 import { useMoney } from "@/components/providers/currency-provider";
-import { Button } from "@/components/ui";
 import {
   useHousekeepingFindings,
   useHousekeepingSummary,
@@ -77,14 +76,12 @@ export function HousekeepingWidget({ title, hint, options }: DashboardWidgetProp
               </p>
               <div className="flex flex-wrap items-center gap-2">
                 {moneyVisible && <MeasureSwitch measure={measure} onChange={setMeasure} />}
-                <Button
-                  variant="outline"
-                  size="sm"
+                <ReviewButton
                   disabled={suggestions.error !== null}
                   onClick={() => setReviewing(true)}
                 >
                   {t("reviewAll.open")}
-                </Button>
+                </ReviewButton>
               </div>
             </div>
             <HousekeepingHint />

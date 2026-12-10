@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useSyncExternalStore } from "react";
-import { Broom, X } from "lucide-react";
+import { X } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 
 import { useMoney } from "@/components/providers/currency-provider";
@@ -10,6 +10,7 @@ import { useHousekeepingSummary } from "@/hooks/use-housekeeping-findings";
 import { useTenantId } from "@/hooks/use-organizations";
 import type { HousekeepingResourceType } from "@/lib/housekeeping-api";
 import { HousekeepingHint, useHousekeepingHint } from "./housekeeping-hint";
+import { HousekeepingNotice, ReviewButton } from "./housekeeping-notice";
 
 /**
  * Dismissals live in this browser, keyed by organization and list, and hold when
@@ -107,45 +108,41 @@ export function HousekeepingBanner({ list, resourceTypes, onReview }: Housekeepi
       : null;
 
   return (
-    <div
+    <HousekeepingNotice
       role="status"
       data-tour={`${list}-review-banner`}
-      className="border-warning/40 bg-warning/5 flex flex-wrap items-start gap-3 rounded-xl border p-3 text-sm"
+      actions={
+        <>
+          <ReviewButton onClick={onReview}>{t("review")}</ReviewButton>
+          <Button
+            variant="ghost"
+            size="icon"
+            className="h-8 w-8"
+            aria-label={t("dismiss")}
+            onClick={() => {
+              setClosed(newest);
+              write(dismissKey, newest);
+              if (hint.visible) hint.dismiss();
+            }}
+          >
+            <X className="h-4 w-4" />
+          </Button>
+        </>
+      }
     >
-      <Broom aria-hidden className="text-warning mt-0.5 h-4 w-4 shrink-0" />
-      <div className="min-w-0 flex-1 space-y-1">
-        <p>
-          {t(
-            list === "agents" && items.some((item) => item.resource_type === "model_profile")
-              ? "agentsAndModelsToReview"
-              : SUMMARY[list],
-            {
-              count,
-              since: new Intl.DateTimeFormat(locale, { dateStyle: "medium" }).format(
-                new Date(since),
-              ),
-            },
-          )}
-          {amount !== null && <> · {t("amount", { amount })}</>}
-        </p>
-        <HousekeepingHint />
-      </div>
-      <Button variant="outline" size="sm" onClick={onReview}>
-        {t("review")}
-      </Button>
-      <Button
-        variant="ghost"
-        size="icon"
-        className="h-8 w-8"
-        aria-label={t("dismiss")}
-        onClick={() => {
-          setClosed(newest);
-          write(dismissKey, newest);
-          if (hint.visible) hint.dismiss();
-        }}
-      >
-        <X className="h-4 w-4" />
-      </Button>
-    </div>
+      <p>
+        {t(
+          list === "agents" && items.some((item) => item.resource_type === "model_profile")
+            ? "agentsAndModelsToReview"
+            : SUMMARY[list],
+          {
+            count,
+            since: new Intl.DateTimeFormat(locale, { dateStyle: "medium" }).format(new Date(since)),
+          },
+        )}
+        {amount !== null && <> · {t("amount", { amount })}</>}
+      </p>
+      <HousekeepingHint />
+    </HousekeepingNotice>
   );
 }

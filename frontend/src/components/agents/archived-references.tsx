@@ -3,6 +3,7 @@
 import { Archive } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 
+import { HousekeepingNotice, HousekeepingNoticeRow } from "@/components/housekeeping";
 import { Button } from "@/components/ui";
 import { SUBAGENTS_ID } from "@/lib/agent-spec";
 import type { AgentSpec, SkillBindingSpec } from "@/types/agents";
@@ -130,89 +131,88 @@ export function ArchivedReferences({
   const archivedConnectionRows = archivedConnections(spec, connections);
   if (bases.length + archivedSkillRows.length + archivedConnectionRows.length === 0) return null;
   return (
-    <div
-      role="status"
-      className="space-y-2 rounded-xl border border-amber-500/40 bg-amber-500/5 px-4 py-3 text-sm"
-    >
-      {bases.map((kb) => (
-        <ArchivedBinding
-          key={kb.id}
-          kb={kb}
-          onUnbind={
-            canUnbind
-              ? () =>
-                  onUnbind({
-                    collection_ids: spec.collection_ids.filter((id) => id !== kb.id),
-                    ...unbindFromSpecialists(
-                      spec,
-                      (specialist) => (specialist.collection_ids ?? []).includes(kb.id),
-                      (specialist) => ({
-                        ...specialist,
-                        collection_ids: (specialist.collection_ids ?? []).filter(
-                          (id) => id !== kb.id,
-                        ),
-                      }),
-                    ),
-                  })
-              : undefined
-          }
-        />
-      ))}
-      {archivedSkillRows.map((skill) => (
-        <ArchivedSkill
-          key={skill.id}
-          skill={skill}
-          onUnbind={
-            canUnbind
-              ? () =>
-                  onUnbind({
-                    skill_ids: spec.skill_ids.filter((id) => id !== skill.id),
-                    skill_bindings: (spec.skill_bindings ?? []).filter(
-                      (binding) => binding.skill_id !== skill.id,
-                    ),
-                    ...unbindFromSpecialists(
-                      spec,
-                      (specialist) =>
-                        (specialist.skill_ids ?? []).includes(skill.id) ||
-                        (specialist.skill_bindings ?? []).some(
-                          (binding) => binding.skill_id === skill.id,
-                        ),
-                      (specialist) => ({
-                        ...specialist,
-                        skill_ids: (specialist.skill_ids ?? []).filter((id) => id !== skill.id),
-                        ...(specialist.skill_bindings
-                          ? {
-                              skill_bindings: specialist.skill_bindings.filter(
-                                (binding) => binding.skill_id !== skill.id,
-                              ),
-                            }
-                          : {}),
-                      }),
-                    ),
-                  })
-              : undefined
-          }
-        />
-      ))}
-      {archivedConnectionRows.map((connection) => (
-        <ArchivedConnection
-          key={connection.id}
-          connection={connection}
-          canRestore={canRestoreConnections}
-          onUnbind={
-            canUnbind
-              ? () =>
-                  onUnbind({
-                    mcp_servers: spec.mcp_servers.filter(
-                      (ref) =>
-                        ref.account !== "organization" || ref.connection_id !== connection.id,
-                    ),
-                  })
-              : undefined
-          }
-        />
-      ))}
-    </div>
+    <HousekeepingNotice role="status" icon={Archive}>
+      <div className="space-y-2">
+        {bases.map((kb) => (
+          <ArchivedBinding
+            key={kb.id}
+            kb={kb}
+            onUnbind={
+              canUnbind
+                ? () =>
+                    onUnbind({
+                      collection_ids: spec.collection_ids.filter((id) => id !== kb.id),
+                      ...unbindFromSpecialists(
+                        spec,
+                        (specialist) => (specialist.collection_ids ?? []).includes(kb.id),
+                        (specialist) => ({
+                          ...specialist,
+                          collection_ids: (specialist.collection_ids ?? []).filter(
+                            (id) => id !== kb.id,
+                          ),
+                        }),
+                      ),
+                    })
+                : undefined
+            }
+          />
+        ))}
+        {archivedSkillRows.map((skill) => (
+          <ArchivedSkill
+            key={skill.id}
+            skill={skill}
+            onUnbind={
+              canUnbind
+                ? () =>
+                    onUnbind({
+                      skill_ids: spec.skill_ids.filter((id) => id !== skill.id),
+                      skill_bindings: (spec.skill_bindings ?? []).filter(
+                        (binding) => binding.skill_id !== skill.id,
+                      ),
+                      ...unbindFromSpecialists(
+                        spec,
+                        (specialist) =>
+                          (specialist.skill_ids ?? []).includes(skill.id) ||
+                          (specialist.skill_bindings ?? []).some(
+                            (binding) => binding.skill_id === skill.id,
+                          ),
+                        (specialist) => ({
+                          ...specialist,
+                          skill_ids: (specialist.skill_ids ?? []).filter((id) => id !== skill.id),
+                          ...(specialist.skill_bindings
+                            ? {
+                                skill_bindings: specialist.skill_bindings.filter(
+                                  (binding) => binding.skill_id !== skill.id,
+                                ),
+                              }
+                            : {}),
+                        }),
+                      ),
+                    })
+                : undefined
+            }
+          />
+        ))}
+        {archivedConnectionRows.map((connection) => (
+          <ArchivedConnection
+            key={connection.id}
+            connection={connection}
+            canRestore={canRestoreConnections}
+            onUnbind={
+              canUnbind
+                ? () =>
+                    onUnbind({
+                      mcp_servers: spec.mcp_servers.filter(
+                        (ref) =>
+                          ref.account !== "organization" || ref.connection_id !== connection.id,
+                      ),
+                    })
+                : undefined
+            }
+          />
+        ))}
+      </div>
+    </HousekeepingNotice>
   );
 }
 
@@ -277,20 +277,33 @@ function ArchivedRow({
 }) {
   const t = useTranslations("agents.archivedBinding");
   return (
-    <div className="flex flex-wrap items-center gap-3">
-      <Archive className="h-4 w-4 shrink-0 text-amber-600" aria-hidden />
-      <span className="min-w-0 flex-1">{notice}</span>
-      {onRestore && (
-        <Button type="button" size="sm" variant="outline" disabled={restoring} onClick={onRestore}>
-          {t("restore")}
-        </Button>
-      )}
-      {onUnbind && (
-        <Button type="button" size="sm" variant="outline" onClick={onUnbind}>
-          {t("unbind")}
-        </Button>
-      )}
-    </div>
+    <HousekeepingNoticeRow
+      actions={
+        onRestore || onUnbind ? (
+          <>
+            {onRestore && (
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                className="h-8"
+                disabled={restoring}
+                onClick={onRestore}
+              >
+                {t("restore")}
+              </Button>
+            )}
+            {onUnbind && (
+              <Button type="button" size="sm" variant="outline" className="h-8" onClick={onUnbind}>
+                {t("unbind")}
+              </Button>
+            )}
+          </>
+        ) : undefined
+      }
+    >
+      <span className="min-w-0">{notice}</span>
+    </HousekeepingNoticeRow>
   );
 }
 
