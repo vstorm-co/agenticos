@@ -115,7 +115,6 @@ const SHOW_PARAM = "show";
 const NO_TYPES = [] as const;
 type ListState = McpServerStateFilter | "archived" | "review";
 const SERVER_REVIEW_TYPES = ["mcp_connection"] as const;
-/** The most connected servers one request returns: what the To review view lists. */
 const LIST_STATES: readonly ListState[] = [
   "all",
   "connected",

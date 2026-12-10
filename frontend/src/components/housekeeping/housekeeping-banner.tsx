@@ -15,10 +15,10 @@ import { HousekeepingNotice, ReviewButton } from "./housekeeping-notice";
 /**
  * Dismissals live in this browser, keyed by organization and list, and hold when
  * the newest suggestion on the list was first raised: only a suggestion first
- * raised after it brings the banner back, not one resolved since. The one-time hint is the member's own and is
- * kept on the server, see `HousekeepingHint`. Storage that throws
- * (blocked site data, a private window) reads as nothing stored, and a dismissal
- * there lasts until the page is left.
+ * raised after it brings the banner back, not one resolved since. The one-time
+ * hint is the member's own and is kept on the server, see `HousekeepingHint`.
+ * Storage that throws (blocked site data, a private window) reads as nothing
+ * stored, and a dismissal there lasts until the page is left.
  */
 const listeners = new Set<() => void>();
 

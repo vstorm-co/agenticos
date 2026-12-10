@@ -46,17 +46,6 @@ export interface SkillQuery {
   enabled?: boolean;
 }
 
-/**
- * An organization's reusable know-how.
- *
- * The list returns names and descriptions only - the bodies can be long, and
- * the picker never needs them.
- *
- * Searching and paging happen on the server: an organization's skills grow
- * without bound, so the client cannot assume it holds them all. `total` is the
- * count before paging, which is what a pager needs and what tells a caller
- * whether the slice it got is the whole set.
- */
 /** How many ids the listing takes in one request. */
 const ID_PAGE = 100;
 
@@ -113,6 +102,17 @@ export function useSkillsByIds({
   };
 }
 
+/**
+ * An organization's reusable know-how.
+ *
+ * The list returns names and descriptions only - the bodies can be long, and
+ * the picker never needs them.
+ *
+ * Searching and paging happen on the server: an organization's skills grow
+ * without bound, so the client cannot assume it holds them all. `total` is the
+ * count before paging, which is what a pager needs and what tells a caller
+ * whether the slice it got is the whole set.
+ */
 export function useSkills({
   search = "",
   categories,
