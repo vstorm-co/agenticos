@@ -8,14 +8,7 @@ import type {
   TimelineItem,
 } from "@/types/tables";
 
-import {
-  ROW_HEIGHT,
-  dependencyArrows,
-  groupItems,
-  place,
-  spanDays,
-  type Placed,
-} from "./timeline-layout";
+import { ROW_HEIGHT, dependencyArrows, groupItems, place, type Placed } from "./timeline-layout";
 
 const column = (
   id: string,
@@ -123,7 +116,6 @@ describe("place", () => {
       progress: 43,
       line: false,
     });
-    expect(spanDays(placed)).toBe(2);
   });
 
   it("clamps progress to 0..100 and keeps a bar ending before it starts one day wide", () => {
@@ -164,7 +156,6 @@ describe("place", () => {
       line: true,
       progress: null,
     });
-    expect(spanDays(placed)).toBe(0);
   });
 
   it("reads no risk, progress or line without those columns", () => {

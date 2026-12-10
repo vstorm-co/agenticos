@@ -164,7 +164,7 @@ it("reads and restores a record's history", async () => {
 });
 
 it("lists, writes, edits and deletes a record's comments", async () => {
-  vi.mocked(apiClient.get).mockResolvedValue({ items: [] });
+  vi.mocked(apiClient.get).mockResolvedValue({ items: [], has_more: false });
   vi.mocked(apiClient.post).mockResolvedValue({});
   vi.mocked(apiClient.patch).mockResolvedValue({});
   vi.mocked(apiClient.delete).mockResolvedValue(undefined);
@@ -173,10 +173,22 @@ it("lists, writes, edits and deletes a record's comments", async () => {
   await createRecordComment("t1", "r1", body);
   await updateRecordComment("t1", "r1", "c1", body);
   await deleteRecordComment("t1", "r1", "c1");
-  expect(apiClient.get).toHaveBeenCalledWith("/tables/t1/records/r1/comments?limit=200");
+  expect(apiClient.get).toHaveBeenCalledWith("/tables/t1/records/r1/comments?skip=0&limit=200");
   expect(apiClient.post).toHaveBeenCalledWith("/tables/t1/records/r1/comments", body);
   expect(apiClient.patch).toHaveBeenCalledWith("/tables/t1/records/r1/comments/c1", body);
   expect(apiClient.delete).toHaveBeenCalledWith("/tables/t1/records/r1/comments/c1");
+});
+
+it("reads every page of a record's comments, not only the first 200", async () => {
+  // Codex on #3959: a long thread lost its newest comments.
+  vi.mocked(apiClient.get)
+    .mockResolvedValueOnce({ items: [{ id: "c1" }], has_more: true })
+    .mockResolvedValueOnce({ items: [{ id: "c2" }], has_more: false });
+  const read = await listRecordComments("t1", "r1");
+  expect(read).toEqual({ items: [{ id: "c1" }, { id: "c2" }], has_more: false });
+  expect(apiClient.get).toHaveBeenLastCalledWith(
+    "/tables/t1/records/r1/comments?skip=200&limit=200",
+  );
 });
 
 it("queues a draft, polls its run, and reads what links to a record", async () => {

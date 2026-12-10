@@ -46,17 +46,27 @@ export function chartRows(
   label: (value: CellValue) => string,
   other: string,
 ): { group: string; value: number }[] {
+  const dated = group.type === "date" || group.type === "datetime";
   const totals = new Map<string, number>();
+  // When each label's day or instant is, for dates: the labels are localized words.
+  const when = new Map<string, number>();
   for (const record of records) {
     const amount = value ? Number(record.values[value.id] ?? 0) : 1;
     if (!Number.isFinite(amount)) continue;
-    for (const key of groupsOf(record.values[group.id], label))
+    const cell = record.values[group.id];
+    for (const key of groupsOf(cell, label)) {
       totals.set(key, (totals.get(key) ?? 0) + amount);
+      if (dated && typeof cell === "string" && !when.has(key)) when.set(key, Date.parse(cell));
+    }
   }
   const ordered = [...totals].map(([key, total]) => ({ group: key, value: total }));
-  // Dates read in their own order; anything else largest first.
-  if (group.type === "date" || group.type === "datetime")
-    ordered.sort((a, b) => a.group.localeCompare(b.group));
+  // Dates in time order, the empty group last; anything else largest first.
+  if (dated)
+    ordered.sort(
+      (a, b) =>
+        (when.get(a.group) ?? Number.POSITIVE_INFINITY) -
+        (when.get(b.group) ?? Number.POSITIVE_INFINITY),
+    );
   else ordered.sort((a, b) => b.value - a.value);
   if (ordered.length <= MAX_GROUPS) return ordered;
   const rest = ordered.slice(MAX_GROUPS - 1).reduce((sum, row) => sum + row.value, 0);

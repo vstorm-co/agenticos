@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { useTableViews } from "./use-table-views";
 import { apiClient, ApiError } from "@/lib/api-client";
+import { qk } from "@/lib/query-keys";
 
 vi.mock("@/lib/api-client", async () => {
   const actual = await vi.importActual<typeof import("@/lib/api-client")>("@/lib/api-client");
@@ -99,6 +100,35 @@ describe("useTableViews", () => {
     result.current.update.mutate({ viewId: "v1", data: { name: "Renamed" } });
 
     await waitFor(() => expect(result.current.update.isSuccess).toBe(true));
+  });
+
+  it("drops the changed view's cached calendar and timeline ranges, not another view's", async () => {
+    // Codex on #3959: a new date column left the old range's records on screen.
+    vi.mocked(apiClient.get).mockResolvedValue({ items: [], total: 0 });
+    vi.mocked(apiClient.patch).mockResolvedValue({ id: "v1", name: "Plan", kind: "calendar" });
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const range = { from: "2026-12-01", to: "2026-12-31" };
+    const keys = [
+      qk.tables.calendar("t1", "v1", range),
+      qk.tables.timeline("t1", "v1", range),
+      qk.tables.calendar("t1", "v2", range),
+    ];
+    for (const key of keys) client.setQueryData(key, { items: [] });
+    const { result } = renderHook(() => useTableViews("t1"), {
+      wrapper: ({ children }: { children: ReactNode }) => (
+        <QueryClientProvider client={client}>{children}</QueryClientProvider>
+      ),
+    });
+    await waitFor(() => expect(result.current.isLoading).toBe(false));
+
+    result.current.update.mutate({ viewId: "v1", data: { config: {} } as never });
+
+    await waitFor(() => expect(result.current.update.isSuccess).toBe(true));
+    expect(keys.map((key) => client.getQueryState(key)?.isInvalidated)).toEqual([
+      true,
+      true,
+      false,
+    ]);
   });
 
   it("leaves a refused update to the rename dialog, which shows it - no toast", async () => {

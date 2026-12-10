@@ -4,7 +4,7 @@
  * what it blocks. Pure, so the view only draws what this works out.
  */
 
-import { cellDay, daysBetween, type DateKind } from "@/lib/calendar-dates";
+import { cellDay, type DateKind } from "@/lib/calendar-dates";
 import { dayOffset, type TimelineWindow } from "@/lib/timeline-scale";
 import type { ColumnDef, TimelineConfig, TimelineItem } from "@/types/tables";
 
@@ -123,10 +123,6 @@ export function place(
 }
 
 /** Whole days a bar spans after its start: how far its start may move right, or its end left. */
-export function spanDays(placed: Placed): number {
-  return placed.startDay === null ? 0 : daysBetween(placed.startDay, placed.endDay);
-}
-
 export interface Arrow {
   key: string;
   from: { x: number; y: number };
@@ -136,7 +132,7 @@ export interface Arrow {
 }
 
 /** `a` comes before `b`: day keys as written, instants as instants. */
-function earlier(a: string, b: string, kind: DateKind): boolean {
+export function earlier(a: string, b: string, kind: DateKind): boolean {
   return kind === "date" ? a.slice(0, 10) < b.slice(0, 10) : Date.parse(a) < Date.parse(b);
 }
 

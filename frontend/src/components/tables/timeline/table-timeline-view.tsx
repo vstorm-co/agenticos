@@ -35,7 +35,7 @@ import {
   dependencyArrows,
   groupItems,
   place,
-  spanDays,
+  earlier,
   type Placed,
 } from "./timeline-layout";
 import { TimelineToolbar } from "./timeline-toolbar";
@@ -141,15 +141,17 @@ export function TableTimelineView({
     );
   const edit = (placed: Placed, change: BarEdit, days: number) => {
     const record = placed.item.record;
-    const span = spanDays(placed);
-    // An end never moves before its start, nor a start past its end.
-    if ((change === "start" && days > span) || (change === "end" && -days > span)) return;
-    const values: Record<string, CellValue> = {};
     const start = record.values[config.start_field];
-    if (change !== "end" && typeof start === "string")
-      values[config.start_field] = shiftCell(start, days, kind);
-    if (change !== "start")
-      values[config.end_field] = shiftCell(record.values[config.end_field] as string, days, kind);
+    const end = record.values[config.end_field] as string;
+    const nextStart =
+      change !== "end" && typeof start === "string" ? shiftCell(start, days, kind) : start;
+    const nextEnd = change !== "start" ? shiftCell(end, days, kind) : end;
+    // An end never moves before its start, nor a start past its end - compared as the
+    // values written, since a day apart on screen can be hours apart in time.
+    if (typeof nextStart === "string" && earlier(nextEnd, nextStart, kind)) return;
+    const values: Record<string, CellValue> = {};
+    if (nextStart !== start) values[config.start_field] = nextStart as string;
+    if (nextEnd !== end) values[config.end_field] = nextEnd;
     write({ id: record.id, revision: record.revision, title: placed.item.title, record }, values);
   };
   const label = (item: TimelineItem) => {

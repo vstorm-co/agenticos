@@ -75,7 +75,7 @@ function wrapper({ children }: { children: ReactNode }) {
   return <QueryClientProvider client={client}>{children}</QueryClientProvider>;
 }
 
-function board(kanban: KanbanConfig, records = ITEMS) {
+function board(kanban: KanbanConfig, records = ITEMS, columns = COLUMNS) {
   vi.mocked(apiClient.post).mockImplementation(async (url: string, body?: unknown) => {
     if (url.endsWith("/records/query")) {
       const { filters } = body as { filters: { column_id: string; value?: unknown }[] };
@@ -91,7 +91,7 @@ function board(kanban: KanbanConfig, records = ITEMS) {
   return render(
     <TableKanbanView
       tableId="t1"
-      columns={COLUMNS}
+      columns={columns}
       groupByColumnId="status"
       kanban={kanban}
       baseFilters={[]}
@@ -149,6 +149,34 @@ describe("TableKanbanView with rows", () => {
         values: { status: "doing", epic: "search" },
       }),
     );
+  });
+});
+
+describe("TableKanbanView rows and archived options", () => {
+  it("keeps a card holding an archived option, in a lane nothing can be dropped into", async () => {
+    // Codex on #3959: with rows on, such a card had no lane to show in.
+    const retired: ColumnDef = {
+      ...STATUS,
+      options: [...STATUS.options, { id: "old", label: "Old", archived: true }],
+    };
+    board(
+      { swimlane_by: "epic" },
+      [...ITEMS, item("e", { status: "old", epic: "billing" })],
+      [TITLE, retired, EPIC, POINTS, AGENT],
+    );
+
+    const billing = await screen.findByRole("region", { name: "Billing" });
+    expect(within(billing).getByText("Item e")).toBeInTheDocument();
+    expect(screen.getByText("Archived")).toBeInTheDocument();
+    const archivedCells = document.querySelectorAll("[data-kanban-archived]");
+    expect(archivedCells.length).toBeGreaterThan(0);
+    expect(within(billing).getByText("Item e").closest("[data-kanban-archived]")).not.toBeNull();
+  });
+
+  it("shows no archived lane while no card holds an archived option", async () => {
+    board({ swimlane_by: "epic" });
+    await screen.findByRole("region", { name: "Billing" });
+    expect(screen.queryByText("Archived")).toBeNull();
   });
 });
 

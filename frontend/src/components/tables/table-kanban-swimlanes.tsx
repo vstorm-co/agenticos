@@ -19,6 +19,8 @@ import { OptionChip, selectChips } from "./option-chip";
 export const MAX_SWIMLANE_RECORDS = 500;
 const PAGE = 100;
 const NONE = "__none__";
+/** Where a record holding an archived option shows: seen, never dropped into. */
+const ARCHIVED = "__archived__";
 const SEPARATOR = "\u001f";
 
 /** The drop key of one cell: a lane's option and a row's value, `null` for "no value". */
@@ -33,9 +35,15 @@ export function parseCellKey(key: string): { lane: string | null; row: string | 
 }
 
 export interface BoardLane {
-  /** A live option's id; `null` for "no value". */
+  /** A live option's id; `null` for "no value" and for the archived lane. */
   optionId: string | null;
   label: string;
+  /** The read-only lane every archived option's records show in. */
+  archived?: boolean;
+}
+
+function laneKey(lane: BoardLane): string | null {
+  return lane.archived ? ARCHIVED : lane.optionId;
 }
 
 /** A row's value: one choice, person or agent, the first a multi-value cell names. */
@@ -69,7 +77,7 @@ export function KanbanSwimlanes({
   tableId,
   groupColumn,
   swimColumn,
-  lanes,
+  lanes: offered,
   baseFilters,
   search,
   sort,
@@ -141,10 +149,18 @@ export function KanbanSwimlanes({
       return moved ? { ...record, values: { ...record.values, ...moved } } : record;
     });
   const truncated = data?.pages.at(-1)?.has_more === true && !hasNextPage;
+  const archivedIds = new Set(
+    groupColumn.options.filter((option) => option.archived).map((option) => option.id),
+  );
   const laneOf = (record: RecordRead) => {
     const value = record.values[groupColumn.id];
-    return typeof value === "string" ? value : null;
+    if (typeof value !== "string") return null;
+    return archivedIds.has(value) ? ARCHIVED : value;
   };
+  // The archived lane shows only while a record is in it, as the board without rows does.
+  const lanes = offered.filter(
+    (lane) => !lane.archived || records.some((record) => laneOf(record) === ARCHIVED),
+  );
   const rows = rowsOf(records, swimColumn);
   const { items: principals } = useTablePrincipals(
     swimColumn.type === "agent" ? "agent" : "user",
@@ -157,7 +173,11 @@ export function KanbanSwimlanes({
   const moveTargets = (record: RecordRead): MoveTarget[] =>
     rows.flatMap((row) =>
       lanes
-        .filter((lane) => lane.optionId !== laneOf(record) || row !== rowOf(record, swimColumn))
+        .filter(
+          (lane) =>
+            !lane.archived &&
+            (lane.optionId !== laneOf(record) || row !== rowOf(record, swimColumn)),
+        )
         .map((lane) => ({
           key: cellKey(lane.optionId, row),
           label: t("moveToCell", {
@@ -189,14 +209,14 @@ export function KanbanSwimlanes({
         style={{ gridTemplateColumns: `repeat(${lanes.length}, minmax(18rem, 20rem))` }}
       >
         {lanes.map((lane) => {
-          const inLane = records.filter((record) => laneOf(record) === lane.optionId);
+          const inLane = records.filter((record) => laneOf(record) === laneKey(lane));
           return (
             <div
-              key={lane.optionId ?? NONE}
+              key={laneKey(lane) ?? NONE}
               className="bg-background sticky top-0 z-10 flex items-center justify-between gap-3 px-1 py-1.5"
               data-kanban-lane-header
             >
-              {lane.optionId !== null ? (
+              {lane.optionId !== null && !lane.archived ? (
                 <OptionChip column={groupColumn} optionId={lane.optionId} />
               ) : (
                 <span className="text-muted-foreground text-xs font-medium">{lane.label}</span>
@@ -205,7 +225,9 @@ export function KanbanSwimlanes({
                 {sumColumn && <LaneSum records={inLane} column={sumColumn} />}
                 <LaneCount
                   count={inLane.length}
-                  limit={lane.optionId === null ? undefined : limits[lane.optionId]}
+                  limit={
+                    lane.optionId === null || lane.archived ? undefined : limits[lane.optionId]
+                  }
                 />
               </span>
             </div>
@@ -232,13 +254,14 @@ export function KanbanSwimlanes({
                 {sumColumn && <LaneSum records={inRow} column={sumColumn} />}
               </div>
               {lanes.map((lane) => {
-                const key = cellKey(lane.optionId, row);
-                const cell = inRow.filter((record) => laneOf(record) === lane.optionId);
+                const key = cellKey(laneKey(lane), row);
+                const cell = inRow.filter((record) => laneOf(record) === laneKey(lane));
                 return (
                   <div
                     key={key}
                     className="bg-foreground/[0.025] data-[drag-over=true]:bg-accent/70 data-[drag-over=true]:ring-ring/40 min-h-20 space-y-2.5 rounded-2xl p-2.5 transition-colors data-[drag-over=true]:ring-2 data-[drag-over=true]:ring-inset"
-                    {...cellProps(key)}
+                    data-kanban-archived={lane.archived || undefined}
+                    {...(lane.archived ? {} : cellProps(key))}
                   >
                     {cell.map((record) => (
                       <KanbanCard
@@ -247,7 +270,9 @@ export function KanbanSwimlanes({
                         titleColumn={titleColumn}
                         properties={properties}
                         boolLabel={boolLabel}
-                        dragProps={canEdit ? cardProps(record) : { draggable: false }}
+                        dragProps={
+                          canEdit && !lane.archived ? cardProps(record) : { draggable: false }
+                        }
                         onOpen={() => onOpenRecord(record)}
                         conflict={conflicts[record.id]?.[groupColumn.id] !== undefined}
                         onReload={() => onReload(record.id)}

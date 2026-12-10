@@ -145,6 +145,29 @@ describe("chartRows", () => {
     expect(rows.at(-1)).toEqual({ group: "Other", value: 4 });
   });
 
+  it("orders localized date labels by the dates under them, the empty group last", () => {
+    // Codex on #3959: "Feb 1, 2026" sorts before "Jan 10, 2026" as text.
+    const due = column(STAGE, "Due", "date");
+    const shown = (value: unknown) =>
+      typeof value === "string"
+        ? new Date(`${value}T00:00:00Z`).toLocaleDateString("en-US", {
+            month: "short",
+            day: "numeric",
+            timeZone: "UTC",
+          })
+        : "No date";
+    const dated = ["2026-02-01", "2026-01-10", null, "2026-01-02"].map((day, index) => ({
+      ...deal(`d${index}`, "x", "won", 1),
+      values: { [STAGE]: day },
+    }));
+    expect(chartRows(dated, due, null, shown, "Other").map((row) => row.group)).toEqual([
+      "Jan 2",
+      "Jan 10",
+      "Feb 1",
+      "No date",
+    ]);
+  });
+
   it("orders dates by their own order", () => {
     const due = column(STAGE, "Due", "date");
     const dated = ["2026-03-01", "2026-01-01", "2026-03-01"].map((day, index) => ({
@@ -169,6 +192,34 @@ describe("a record document's blocks", () => {
       search: null,
       limit: 10,
     });
+  });
+
+  it("lists a narrowed calendar's rows, since the calendar itself cannot be narrowed", async () => {
+    // Codex on #3959: the calendar read every record of its view, not those linking here.
+    const VIEW = "66666666-7777-4888-8999-aaaaaaaaaaaa";
+    const calendarView = {
+      id: VIEW,
+      name: "Due",
+      kind: "calendar",
+      config: { filters: [], calendar: { start_field: NAME, mode: "month" } },
+    };
+    vi.mocked(apiClient.get).mockImplementation(((url: string) => {
+      if (url === `/tables/${DEALS}`) return Promise.resolve(deals);
+      if (url === `/tables/${DEALS}/views`)
+        return Promise.resolve({ items: [calendarView], total: 1 });
+      return Promise.reject(new Error(`unexpected GET ${url}`));
+    }) as never);
+    document(
+      `\`\`\`table-view\ntable: ${DEALS}\nview: ${VIEW}\nlayout: calendar\nlinks-here: ${COMPANY}\n\`\`\`\n`,
+    );
+    expect(await screen.findByText("Renewal")).toBeTruthy();
+    expect(screen.getByText("Deals · Due")).toBeTruthy();
+    expect(apiClient.post).toHaveBeenCalledWith(
+      `/tables/${DEALS}/records/query`,
+      expect.objectContaining({
+        filters: [{ column_id: COMPANY, op: "contains", value: "r1" }],
+      }),
+    );
   });
 
   it("shows a placeholder, not the table, to a reader who may not open it", async () => {

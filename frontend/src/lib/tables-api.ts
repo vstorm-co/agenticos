@@ -252,10 +252,21 @@ export function restoreRecordRevision(
   );
 }
 
-export function listRecordComments(tableId: string, recordId: string): Promise<RecordCommentList> {
-  return apiClient.get<RecordCommentList>(
-    `/tables/${tableId}/records/${recordId}/comments?limit=200`,
-  );
+const COMMENT_PAGE = 200;
+
+/** Every comment on a record, oldest first: read a page at a time until none follow. */
+export async function listRecordComments(
+  tableId: string,
+  recordId: string,
+): Promise<RecordCommentList> {
+  const items: RecordCommentList["items"] = [];
+  for (let skip = 0; ; skip += COMMENT_PAGE) {
+    const page = await apiClient.get<RecordCommentList>(
+      `/tables/${tableId}/records/${recordId}/comments?skip=${skip}&limit=${COMMENT_PAGE}`,
+    );
+    items.push(...page.items);
+    if (!page.has_more) return { items, has_more: false };
+  }
 }
 
 export function createRecordComment(

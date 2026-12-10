@@ -179,9 +179,12 @@ export function LinkedTableView({
     view?.config.group_by ?? live.find((column) => column.type === "single_select")?.id ?? null;
   const calendar = view?.kind === "calendar" ? (view.config.calendar ?? null) : null;
   // A board needs a single-select to group by and a calendar its saved view;
-  // without one the rows are still worth showing, as a list.
+  // without one the rows are still worth showing, as a list. A calendar reads its
+  // view on the server, which cannot narrow it to the records linking here, so a
+  // narrowed calendar is a list too rather than showing every record (Codex on #3959).
   const layout =
-    (directive.layout === "board" && !groupBy) || (directive.layout === "calendar" && !calendar)
+    (directive.layout === "board" && !groupBy) ||
+    (directive.layout === "calendar" && (!calendar || linked.length > 0))
       ? "list"
       : directive.layout;
   const query = { filters, sort, search, limit: directive.limit };

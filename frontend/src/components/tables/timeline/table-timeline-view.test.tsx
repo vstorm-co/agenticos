@@ -256,6 +256,35 @@ describe("TableTimelineView", () => {
     );
   });
 
+  it("never resizes a timed bar to end before it starts, hours apart included", async () => {
+    // Codex on #3959: a day apart on screen, 17 hours apart in time.
+    mockRead({
+      items: [item("a", { start: "2026-12-07T16:00:00Z", end: "2026-12-08T09:00:00Z" })],
+    });
+    vi.mocked(apiClient.patch).mockResolvedValue(record("a", {}, {}, 2));
+    const timed = COLUMNS.map((each) =>
+      each.id === "start" || each.id === "end" ? { ...each, type: "datetime" as const } : each,
+    );
+    renderTimeline({ columns: timed });
+    await screen.findByRole("button", { name: /Item a,/ });
+    const [startEdge, endEdge] = [
+      bar("a").querySelector<HTMLElement>('[data-edge="start"]')!,
+      bar("a").querySelector<HTMLElement>('[data-edge="end"]')!,
+    ];
+
+    drag(bar("a"), -32, endEdge);
+    drag(bar("a"), 32, startEdge);
+    expect(apiClient.patch).not.toHaveBeenCalled();
+
+    drag(bar("a"), 32, endEdge);
+    await waitFor(() =>
+      expect(apiClient.patch).toHaveBeenLastCalledWith("/tables/t1/records/a", {
+        expected_revision: 1,
+        values: { end: expect.stringMatching(/^2026-12-09T09:00/) },
+      }),
+    );
+  });
+
   it("moves a focused bar by the scale's unit with the arrow keys, its end with Shift", async () => {
     mockRead({
       items: [

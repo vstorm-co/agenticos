@@ -454,7 +454,7 @@ export function TableKanbanView({
             tableId={tableId}
             groupColumn={groupByColumn}
             swimColumn={swimColumn}
-            lanes={lanes.filter((lane) => !lane.archived)}
+            lanes={lanes}
             baseFilters={boardFilters}
             search={search}
             sort={sort}
