@@ -3,6 +3,7 @@
 import { useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { useTenantId } from "@/hooks/use-organizations";
+import { removeFromDraft, type BoundResource } from "@/lib/agent-unbind";
 import {
   getHousekeepingSummary,
   getHousekeepingWeekly,
@@ -182,4 +183,14 @@ export function useHousekeepingDecisions() {
 interface ResourceRef {
   resourceType: HousekeepingResourceType;
   resourceId: string;
+}
+
+/** Take an archived resource out of an agent's draft, from a suggestion that names it. */
+export function useRemoveFromDraft() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ agentId, resource }: { agentId: string; resource: BoundResource }) =>
+      removeFromDraft(agentId, resource),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: qk.agents.all() }),
+  });
 }

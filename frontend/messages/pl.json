@@ -30657,7 +30657,8 @@
       "archiveFork": "Archiwizuj fork",
       "deactivate": "Dezaktywuj",
       "runOnChangeOnly": "Uruchamiaj tylko po zmianie",
-      "openModelSettings": "Otwórz ustawienia modelu"
+      "openModelSettings": "Otwórz ustawienia modelu",
+      "removeFromAgent": "Usuń {name} z agenta"
     },
     "keep": {
       "title": "Zachowaj",
@@ -30806,7 +30807,9 @@
       "stop": "Przestań zachowywać",
       "stopped": "Już nie jest zachowane"
     },
-    "undo": "Cofnij"
+    "undo": "Cofnij",
+    "removedFromDraft": "Usunięto z wersji roboczej. Opublikuj agenta, aby jego runy przestały tego używać.",
+    "openAgent": "Otwórz agenta"
   },
   "accountActivity": {
     "title": "Ostatnia aktywność bezpieczeństwa",

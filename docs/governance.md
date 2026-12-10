@@ -2751,6 +2751,13 @@ These suggestions are raised today:
   model's fallbacks. No run may carry its label since it was created, and it must never have been renamed, because old
   runs carry the old label. There is no amount: a model nothing used cost
   nothing.
+- **Remove the archived resources** a live agent still binds: an archived
+  skill, knowledge base or organization MCP server named in its draft or in a
+  version it serves. Its runs skip them, and nothing bound is offered for
+  deletion. One suggestion per agent names each binding, and on the **Agents**
+  page **Review** offers **Remove from the agent** for each, which takes it out
+  of the draft, its inline specialists' included; publish to apply it. It
+  follows the agent threshold's switch and has no amount.
 - **Look at the model** of a published agent first published at least 30 days
   ago that had 1 to 20 real runs on its own model in the last 30 days, when
   that model's output price is in the most expensive quarter of the

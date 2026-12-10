@@ -30774,7 +30774,8 @@
       "archiveFork": "Fork archiveren",
       "deactivate": "Deactiveren",
       "runOnChangeOnly": "Alleen bij wijziging uitvoeren",
-      "openModelSettings": "Modelinstellingen openen"
+      "openModelSettings": "Modelinstellingen openen",
+      "removeFromAgent": "{name} uit de agent halen"
     },
     "keep": {
       "title": "Behouden",
@@ -30923,7 +30924,9 @@
       "stop": "Niet meer behouden",
       "stopped": "Wordt niet meer behouden"
     },
-    "undo": "Ongedaan maken"
+    "undo": "Ongedaan maken",
+    "removedFromDraft": "Uit het concept gehaald. Publiceer de agent zodat zijn runs het niet meer gebruiken.",
+    "openAgent": "Agent openen"
   },
   "accountActivity": {
     "title": "Recente beveiligingsactiviteit",

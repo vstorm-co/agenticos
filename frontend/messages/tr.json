@@ -27729,7 +27729,8 @@
       "archiveFork": "Fork'u arşivle",
       "deactivate": "Devre dışı bırak",
       "runOnChangeOnly": "Yalnızca değişiklikte çalıştır",
-      "openModelSettings": "Model ayarlarını aç"
+      "openModelSettings": "Model ayarlarını aç",
+      "removeFromAgent": "{name} öğesini agent'tan kaldır"
     },
     "keep": {
       "title": "Sakla",
@@ -27878,7 +27879,9 @@
       "stop": "Saklamayı bırak",
       "stopped": "Artık saklanmıyor"
     },
-    "undo": "Geri al"
+    "undo": "Geri al",
+    "removedFromDraft": "Taslaktan kaldırıldı. Run'ların bunu kullanmayı bırakması için agent'ı yayımlayın.",
+    "openAgent": "Agent'ı aç"
   },
   "accountActivity": {
     "title": "Son güvenlik etkinliği",

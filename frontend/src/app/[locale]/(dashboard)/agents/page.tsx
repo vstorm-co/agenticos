@@ -44,8 +44,9 @@ import {
   SearchInput,
 } from "@/components/ui";
 import { useAgentAttention, useAgentCeiling, useAgents, usePermissions } from "@/hooks";
-import { useHousekeepingFindings } from "@/hooks/use-housekeeping-findings";
-import { stillApplies, type HousekeepingFinding } from "@/lib/housekeeping-api";
+import { useHousekeepingFindings, useRemoveFromDraft } from "@/hooks/use-housekeeping-findings";
+import type { BoundResource } from "@/lib/agent-unbind";
+import { archivedBindingsOf, stillApplies, type HousekeepingFinding } from "@/lib/housekeeping-api";
 import { useAuthStore } from "@/stores/auth-store";
 import { ROUTES } from "@/lib/constants";
 import { qk } from "@/lib/query-keys";
@@ -54,6 +55,7 @@ import { resolvePreset } from "@/lib/dashboard/period";
 import { Perm } from "@/types/permissions";
 import type { Agent, AgentStatus } from "@/types/agents";
 import { useTranslations } from "next-intl";
+import { toast } from "sonner";
 import { MAX_AGENT_CATEGORIES, MAX_AGENT_TAGS } from "@/lib/agent-labels";
 
 /** A status, or what housekeeping suggests reviewing - the one kept in the URL, `?show=review`. */
@@ -129,6 +131,21 @@ export default function AgentsPage() {
   const me = useAuthStore((state) => state.user?.id);
   const th = useTranslations("housekeeping");
   const suggestions = useHousekeepingFindings(AGENT_TYPES);
+  const unbind = useRemoveFromDraft();
+
+  async function removeBinding(agent: Agent, resource: BoundResource) {
+    try {
+      await unbind.mutateAsync({ agentId: agent.id, resource });
+      toast.success(th("removedFromDraft"), {
+        action: {
+          label: th("openAgent"),
+          onClick: () => router.push(ROUTES.AGENT_DETAIL(agent.id)),
+        },
+      });
+    } catch (error) {
+      toast.error(getErrorMessage(error, tErrors));
+    }
+  }
   // An agent is never paused, only archived.
   const findingOf = (agent: Agent) => {
     const finding = suggestions.findingFor("agent", agent.id);
@@ -234,6 +251,13 @@ export default function AgentsPage() {
     if (finding.reason_key === "archived_long") return [deleteAction(false)];
     if (finding.reason_key === "never_published" && agent.owner_user_id === me) {
       return [deleteAction(true)];
+    }
+    if (finding.reason_key === "archived_bindings") {
+      return archivedBindingsOf(finding).map((resource) => ({
+        key: `unbind-${resource.id}`,
+        label: th("actions.removeFromAgent", { name: resource.name }),
+        onSelect: () => void removeBinding(agent, resource),
+      }));
     }
     if (finding.reason_key === "expensive_model") {
       return [

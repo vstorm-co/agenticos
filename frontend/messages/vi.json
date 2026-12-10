@@ -30890,7 +30890,8 @@
       "archiveFork": "Lưu trữ fork",
       "deactivate": "Vô hiệu hoá",
       "runOnChangeOnly": "Chỉ chạy khi có thay đổi",
-      "openModelSettings": "Mở cài đặt mô hình"
+      "openModelSettings": "Mở cài đặt mô hình",
+      "removeFromAgent": "Gỡ {name} khỏi agent"
     },
     "keep": {
       "title": "Giữ lại",
@@ -31039,7 +31040,9 @@
       "stop": "Thôi giữ lại",
       "stopped": "Không còn giữ lại"
     },
-    "undo": "Hoàn tác"
+    "undo": "Hoàn tác",
+    "removedFromDraft": "Đã gỡ khỏi bản nháp. Hãy xuất bản agent để các run ngừng dùng mục này.",
+    "openAgent": "Mở agent"
   },
   "accountActivity": {
     "title": "Hoạt động bảo mật gần đây",

@@ -6,6 +6,8 @@ import { NextIntlClientProvider } from "next-intl";
 import en from "../../../../../messages/en.json";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { toast } from "sonner";
+
 import AgentsPage from "./page";
 import { apiClient } from "@/lib/api-client";
 import type { HousekeepingFinding } from "@/lib/housekeeping-api";
@@ -26,7 +28,7 @@ vi.mock("@/lib/api-client", async () => {
   const actual = await vi.importActual<typeof import("@/lib/api-client")>("@/lib/api-client");
   return {
     ...actual,
-    apiClient: { get: vi.fn(), post: vi.fn(), patch: vi.fn(), delete: vi.fn() },
+    apiClient: { get: vi.fn(), post: vi.fn(), patch: vi.fn(), put: vi.fn(), delete: vi.fn() },
   };
 });
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
@@ -244,6 +246,79 @@ describe("housekeeping on the agents gallery", () => {
 
     expect(await screen.findByText("Old")).toBeInTheDocument();
     expect(screen.queryByText("Live")).toBeNull();
+  });
+
+  it("removes an archived binding the suggestion names from the agent's draft", async () => {
+    const bound = {
+      ...finding(LIVE, "archived_bindings"),
+      rule: "agent_archived_bindings",
+      params: {
+        count: 2,
+        bindings: [
+          { type: "skill", id: "s1", name: "Refund policy" },
+          { type: "mcp_connection", id: "m1", name: "Old wiki" },
+          { type: "unknown", id: "x" },
+        ],
+      },
+    };
+    const spec = {
+      name: "Live",
+      skill_ids: ["s1", "s2"],
+      skill_bindings: [],
+      collection_ids: [],
+      capabilities: [],
+      mcp_servers: [{ account: "organization", connection_id: "m1" }],
+    };
+    const listed = vi.mocked(apiClient.get).getMockImplementation()!;
+    vi.mocked(apiClient.get).mockImplementation((path, options) => {
+      if (path === "/housekeeping/findings") return Promise.resolve({ items: [bound], total: 1 });
+      if (path === "/agents/Live-id") {
+        return Promise.resolve({ ...LIVE, draft_spec: spec, draft_revision: "r".repeat(64) });
+      }
+      return listed(path, options);
+    });
+    vi.mocked(apiClient.put).mockReset().mockResolvedValue({});
+    render(<AgentsPage />, { wrapper });
+
+    expect(await within(await card("Live")).findByText("Uses 2 archived items")).toBeVisible();
+    await openReview("Live");
+    expect(screen.getByRole("menuitem", { name: "Remove Old wiki from the agent" })).toBeVisible();
+    expect(screen.queryByRole("menuitem", { name: "Archive" })).toBeNull();
+    await userEvent.click(
+      screen.getByRole("menuitem", { name: "Remove Refund policy from the agent" }),
+    );
+
+    await waitFor(() =>
+      expect(apiClient.put).toHaveBeenCalledWith("/agents/Live-id/draft", {
+        spec: { ...spec, skill_ids: ["s2"], skill_bindings: [] },
+        expected_revision: "r".repeat(64),
+      }),
+    );
+    expect(toast.success).toHaveBeenCalledWith(
+      "Removed from the draft. Publish the agent for its runs to stop using it.",
+      expect.objectContaining({ action: expect.objectContaining({ label: "Open agent" }) }),
+    );
+  });
+
+  it("says so when removing an archived binding is refused", async () => {
+    const bound = {
+      ...finding(LIVE, "archived_bindings"),
+      params: { count: 1, bindings: [{ type: "knowledge_base", id: "k1", name: "Handbook" }] },
+    };
+    const listed = vi.mocked(apiClient.get).getMockImplementation()!;
+    vi.mocked(apiClient.get).mockImplementation((path, options) =>
+      path === "/housekeeping/findings"
+        ? Promise.resolve({ items: [bound], total: 1 })
+        : path === "/agents/Live-id"
+          ? Promise.reject(new Error("Agent unavailable"))
+          : listed(path, options),
+    );
+    render(<AgentsPage />, { wrapper });
+
+    await openReview("Live");
+    await userEvent.click(screen.getByRole("menuitem", { name: "Remove Handbook from the agent" }));
+
+    await waitFor(() => expect(toast.error).toHaveBeenCalledWith("Agent unavailable"));
   });
 
   it("badges an unused agent and offers to archive it", async () => {

@@ -1,5 +1,5 @@
 ---
-source_sha: "9ee35e16335f"
+source_sha: "5de758e28c99"
 ---
 
 # Governance { #governance }
@@ -2905,6 +2905,14 @@ Dziś pojawiają się te podpowiedzi:
   ustawienie organizacji ani lista modeli zapasowych innego modelu. Żaden run nie może nosić jego etykiety od chwili
   utworzenia, a sam profil nie może mieć zmienionej nazwy, bo stare runy noszą
   starą etykietę. Kwoty nie ma: model, którego nic nie użyło, nic nie kosztował.
+- **Usuń zarchiwizowane zasoby**, które działający agent wciąż wiąże:
+  zarchiwizowany skill, bazę wiedzy albo serwer MCP organizacji wskazany w jego
+  wersji roboczej lub w serwowanej wersji. Jego runy je pomijają, a niczego
+  związanego porządki nie proponują do usunięcia. Jedna podpowiedź na agenta
+  wymienia każde powiązanie, a na stronie **Agenci** **Przejrzyj** oferuje
+  przy każdym **Usuń z agenta**, co usuwa je z wersji roboczej, także z
+  wbudowanych specjalistów; zmiana działa po publikacji. Podlega przełącznikowi
+  progu dla agentów i nie ma kwoty.
 - **Sprawdź model** opublikowanego agenta, opublikowanego po raz pierwszy co
   najmniej 30 dni temu, który miał od 1 do 20 prawdziwych runów na własnym
   modelu w ostatnich 30 dniach, gdy cena wyjściowa tego modelu należy do

@@ -8,6 +8,7 @@
  * types have fixed parameters and are only switched on or off.
  */
 
+import type { BoundResource } from "./agent-unbind";
 import { apiClient } from "./api-client";
 
 /**
@@ -124,7 +125,7 @@ export interface HousekeepingFinding {
   rule: string;
   reason_key: string;
   /** What the reason's copy interpolates; money values only when the caller may see spending. */
-  params: Record<string, string | number | boolean | null>;
+  params: Record<string, HousekeepingParam>;
   estimated_monthly_usd: string | null;
   personal: boolean;
   evidence_as_of: string;
@@ -346,6 +347,27 @@ export async function getResourceUsage(
   return apiClient.get<ResourceUsage>(
     `/housekeeping/resources/${resourceType}/${resourceId}/usage`,
   );
+}
+
+/** One value of a suggestion's `params`: JSON, as the server stored it. */
+export type HousekeepingParam =
+  string | number | boolean | null | HousekeepingParam[] | { [key: string]: HousekeepingParam };
+
+/** The archived resources an agent's suggestion names, in the order it names them. */
+export function archivedBindingsOf(
+  finding: HousekeepingFinding,
+): (BoundResource & { name: string })[] {
+  const bindings = finding.params.bindings;
+  if (!Array.isArray(bindings)) return [];
+  return bindings.flatMap((binding) => {
+    if (typeof binding !== "object" || binding === null || Array.isArray(binding)) return [];
+    const { type, id, name } = binding;
+    return (type === "skill" || type === "knowledge_base" || type === "mcp_connection") &&
+      typeof id === "string" &&
+      typeof name === "string"
+      ? [{ type, id, name }]
+      : [];
+  });
 }
 
 /**

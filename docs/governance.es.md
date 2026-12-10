@@ -1,5 +1,5 @@
 ---
-source_sha: "9ee35e16335f"
+source_sha: "5de758e28c99"
 ---
 
 # Governance { #governance }
@@ -2932,6 +2932,14 @@ Hoy se generan estas sugerencias:
   puede llevar su etiqueta desde que se creó, y nunca debe haberse renombrado,
   porque los runs antiguos llevan la etiqueta antigua. No hay importe: un modelo
   que nada usó no costó nada.
+- **Quitar los recursos archivados** que un agent activo todavía vincula: un
+  skill, una base de conocimiento o un servidor MCP de la organización
+  archivado que nombra su borrador o una versión que sirve. Sus runs los
+  omiten, y nada vinculado se ofrece para borrar. Una sugerencia por agent
+  nombra cada vínculo, y en la página **Agents** **Review** ofrece **Remove
+  from the agent** para cada uno, que lo quita del borrador, también de sus
+  especialistas en línea; se aplica al publicar. Sigue el interruptor del
+  umbral de agents y no tiene importe.
 - **Revisar el modelo** de un agent publicado por primera vez hace al menos 30
   días que tuvo de 1 a 20 runs reales en su propio modelo en los últimos 30
   días, cuando el precio de salida de ese modelo está en el cuarto más caro de

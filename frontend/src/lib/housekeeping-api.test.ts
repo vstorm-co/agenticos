@@ -9,6 +9,7 @@ import {
   listHousekeepingFindings,
   revokeKeep,
   snoozeFinding,
+  archivedBindingsOf,
   stillApplies,
   unsnoozeFinding,
   type HousekeepingFinding,
@@ -115,5 +116,28 @@ describe("whether a suggestion still fits the row", () => {
     ["never_published", { active: true, archived: false }, true],
   ])("%s on %o is %s", (reason, state, expected) => {
     expect(stillApplies(finding(reason), state)).toBe(expected);
+  });
+});
+
+describe("archivedBindingsOf", () => {
+  it("reads the bindings a suggestion names and drops any it cannot", () => {
+    const named: HousekeepingFinding = {
+      ...finding("archived_bindings"),
+      params: {
+        bindings: [
+          { type: "knowledge_base", id: "k1", name: "Handbook" },
+          { type: "skill", id: "s1" },
+          { type: "workflow", id: "w1", name: "Flow" },
+          ["skill", "s2"],
+          null,
+          "skill",
+        ],
+      },
+    };
+
+    expect(archivedBindingsOf(named)).toEqual([
+      { type: "knowledge_base", id: "k1", name: "Handbook" },
+    ]);
+    expect(archivedBindingsOf(finding("archived_bindings"))).toEqual([]);
   });
 });

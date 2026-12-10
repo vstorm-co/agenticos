@@ -1,5 +1,5 @@
 ---
-source_sha: "9ee35e16335f"
+source_sha: "5de758e28c99"
 ---
 
 # Governance { #governance }
@@ -3102,6 +3102,14 @@ Heute entstehen diese Vorschläge:
   Organisation und keine Fallback-Liste eines anderen Modells. Kein Run darf seit seiner Erstellung sein Label tragen, und es
   darf nie umbenannt worden sein, denn alte Runs tragen das alte Label. Es gibt
   keinen Betrag: Ein Modell, das nichts genutzt hat, hat nichts gekostet.
+- **Archivierte Ressourcen entfernen**, die ein laufender Agent noch bindet:
+  einen archivierten Skill, eine Wissensdatenbank oder einen MCP-Server der
+  Organisation, den sein Entwurf oder eine ausgelieferte Version nennt. Seine
+  Runs überspringen sie, und nichts Gebundenes wird zum Löschen vorgeschlagen.
+  Ein Vorschlag je Agent nennt jede Bindung, und auf der Seite **Agents** bietet
+  **Prüfen** für jede **Aus dem Agent entfernen** an, das sie aus dem Entwurf
+  nimmt, auch aus seinen eingebetteten Spezialisten; wirksam wird es mit dem
+  Veröffentlichen. Er folgt dem Schalter der Agent-Schwelle und hat keinen Betrag.
 - **Modell prüfen** bei einem veröffentlichten Agent, der vor mindestens 30
   Tagen zuerst veröffentlicht wurde und in den letzten 30 Tagen 1 bis 20 echte
   Runs auf seinem eigenen Modell hatte, wenn der Ausgabepreis dieses Modells im

@@ -5,55 +5,14 @@ import { useLocale, useTranslations } from "next-intl";
 
 import { HousekeepingNotice, HousekeepingNoticeRow } from "@/components/housekeeping";
 import { Button } from "@/components/ui";
-import { SUBAGENTS_ID } from "@/lib/agent-spec";
-import type { AgentSpec, SkillBindingSpec } from "@/types/agents";
+import { specialistsOf, withoutArchived, type WithSpecialists } from "@/lib/agent-unbind";
+import type { AgentSpec } from "@/types/agents";
 import { useKBArchive, useKBCanRestore } from "@/hooks/use-kb-archive";
 import { useMcpConnectionArchive } from "@/hooks/use-mcp-connection-archive";
 import { useSkillArchive } from "@/hooks/use-skill-archive";
 
 type Base = { id: string; name: string; archived_at?: string | null };
 type SkillRow = Base & { can_edit?: boolean };
-
-/** What an inline specialist binds, as stored: a draft may hold only some of the fields. */
-type SpecialistBindings = {
-  collection_ids?: string[];
-  skill_ids?: string[];
-  skill_bindings?: SkillBindingSpec[];
-};
-type WithSpecialists = Partial<Pick<AgentSpec, "capabilities">>;
-
-function specialistsOf(spec: WithSpecialists): SpecialistBindings[] {
-  const binding = spec.capabilities?.find((capability) => capability.id === SUBAGENTS_ID);
-  const inline = binding?.config.inline;
-  return Array.isArray(inline) ? (inline as SpecialistBindings[]) : [];
-}
-
-/**
- * The change that drops a reference from every inline specialist holding it, or
- * nothing when none does; specialists that do not hold it are left as stored.
- */
-function unbindFromSpecialists(
-  spec: AgentSpec,
-  holds: (specialist: SpecialistBindings) => boolean,
-  drop: (specialist: SpecialistBindings) => SpecialistBindings,
-): Partial<AgentSpec> {
-  if (!specialistsOf(spec).some(holds)) return {};
-  return {
-    capabilities: spec.capabilities.map((binding) =>
-      binding.id === SUBAGENTS_ID
-        ? {
-            ...binding,
-            config: {
-              ...binding.config,
-              inline: specialistsOf(spec).map((specialist) =>
-                holds(specialist) ? drop(specialist) : specialist,
-              ),
-            },
-          }
-        : binding,
-    ),
-  };
-}
 
 /** The rows `ids` names that are archived, in the order the spec names them. */
 function archivedAmong<T extends Base>(ids: string[], rows: T[]): T[] {
@@ -139,20 +98,7 @@ export function ArchivedReferences({
             kb={kb}
             onUnbind={
               canUnbind
-                ? () =>
-                    onUnbind({
-                      collection_ids: spec.collection_ids.filter((id) => id !== kb.id),
-                      ...unbindFromSpecialists(
-                        spec,
-                        (specialist) => (specialist.collection_ids ?? []).includes(kb.id),
-                        (specialist) => ({
-                          ...specialist,
-                          collection_ids: (specialist.collection_ids ?? []).filter(
-                            (id) => id !== kb.id,
-                          ),
-                        }),
-                      ),
-                    })
+                ? () => onUnbind(withoutArchived(spec, { type: "knowledge_base", id: kb.id }))
                 : undefined
             }
           />
@@ -163,32 +109,7 @@ export function ArchivedReferences({
             skill={skill}
             onUnbind={
               canUnbind
-                ? () =>
-                    onUnbind({
-                      skill_ids: spec.skill_ids.filter((id) => id !== skill.id),
-                      skill_bindings: (spec.skill_bindings ?? []).filter(
-                        (binding) => binding.skill_id !== skill.id,
-                      ),
-                      ...unbindFromSpecialists(
-                        spec,
-                        (specialist) =>
-                          (specialist.skill_ids ?? []).includes(skill.id) ||
-                          (specialist.skill_bindings ?? []).some(
-                            (binding) => binding.skill_id === skill.id,
-                          ),
-                        (specialist) => ({
-                          ...specialist,
-                          skill_ids: (specialist.skill_ids ?? []).filter((id) => id !== skill.id),
-                          ...(specialist.skill_bindings
-                            ? {
-                                skill_bindings: specialist.skill_bindings.filter(
-                                  (binding) => binding.skill_id !== skill.id,
-                                ),
-                              }
-                            : {}),
-                        }),
-                      ),
-                    })
+                ? () => onUnbind(withoutArchived(spec, { type: "skill", id: skill.id }))
                 : undefined
             }
           />
@@ -201,12 +122,7 @@ export function ArchivedReferences({
             onUnbind={
               canUnbind
                 ? () =>
-                    onUnbind({
-                      mcp_servers: spec.mcp_servers.filter(
-                        (ref) =>
-                          ref.account !== "organization" || ref.connection_id !== connection.id,
-                      ),
-                    })
+                    onUnbind(withoutArchived(spec, { type: "mcp_connection", id: connection.id }))
                 : undefined
             }
           />

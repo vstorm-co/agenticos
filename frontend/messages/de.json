@@ -30276,7 +30276,8 @@
       "archiveFork": "Fork archivieren",
       "deactivate": "Deaktivieren",
       "runOnChangeOnly": "Nur bei Änderung ausführen",
-      "openModelSettings": "Modelleinstellungen öffnen"
+      "openModelSettings": "Modelleinstellungen öffnen",
+      "removeFromAgent": "{name} aus dem Agent entfernen"
     },
     "keep": {
       "title": "Behalten",
@@ -30425,7 +30426,9 @@
       "stop": "Nicht mehr behalten",
       "stopped": "Wird nicht mehr behalten"
     },
-    "undo": "Rückgängig"
+    "undo": "Rückgängig",
+    "removedFromDraft": "Aus dem Entwurf entfernt. Veröffentliche den Agent, damit seine Runs es nicht mehr nutzen.",
+    "openAgent": "Agent öffnen"
   },
   "accountActivity": {
     "title": "Letzte Sicherheitsaktivität",

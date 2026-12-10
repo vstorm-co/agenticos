@@ -30890,7 +30890,8 @@
       "archiveFork": "Archive fork",
       "deactivate": "Deactivate",
       "runOnChangeOnly": "Run on change only",
-      "openModelSettings": "Open the model settings"
+      "openModelSettings": "Open the model settings",
+      "removeFromAgent": "Remove {name} from the agent"
     },
     "keep": {
       "title": "Keep it",
@@ -31039,7 +31040,9 @@
       "stop": "Stop keeping",
       "stopped": "No longer kept"
     },
-    "undo": "Undo"
+    "undo": "Undo",
+    "removedFromDraft": "Removed from the draft. Publish the agent for its runs to stop using it.",
+    "openAgent": "Open agent"
   },
   "accountActivity": {
     "title": "Recent security activity",

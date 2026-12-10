@@ -28997,7 +28997,8 @@
       "archiveFork": "Archiver le fork",
       "deactivate": "Désactiver",
       "runOnChangeOnly": "Lancer seulement après un changement",
-      "openModelSettings": "Ouvrir les réglages du modèle"
+      "openModelSettings": "Ouvrir les réglages du modèle",
+      "removeFromAgent": "Retirer {name} de l’agent"
     },
     "keep": {
       "title": "Conserver",
@@ -29146,7 +29147,9 @@
       "stop": "Ne plus conserver",
       "stopped": "N’est plus conservé"
     },
-    "undo": "Annuler"
+    "undo": "Annuler",
+    "removedFromDraft": "Retiré du brouillon. Publiez l’agent pour que ses runs cessent de l’utiliser.",
+    "openAgent": "Ouvrir l’agent"
   },
   "accountActivity": {
     "title": "Activité de sécurité récente",
