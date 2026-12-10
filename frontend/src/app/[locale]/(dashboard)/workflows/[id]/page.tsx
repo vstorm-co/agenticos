@@ -481,7 +481,20 @@ export default function WorkflowEditorPage({ params }: PageProps) {
             </section>
             {settingsOpen && (
               <>
-                {canEdit && <UsageCard resourceType="workflow" resourceId={workflow.id} />}
+                {canEdit && (
+                  <UsageCard
+                    resourceType="workflow"
+                    resourceId={workflow.id}
+                    actions={
+                      review
+                        ? reviewActions(review, {
+                            onArchive: () => actions.archive.mutate(workflow.id),
+                            onDelete: () => setDeleting(true),
+                          })
+                        : undefined
+                    }
+                  />
+                )}
                 <section
                   aria-labelledby="workflow-access-heading"
                   className="space-y-3 border-b pb-6"

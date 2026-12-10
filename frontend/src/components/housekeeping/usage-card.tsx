@@ -9,11 +9,19 @@ import { AgentLinkList } from "@/components/agents/agent-link-list";
 import { Button } from "@/components/ui";
 import { useMembers } from "@/hooks/use-members";
 import { useTenantId } from "@/hooks/use-organizations";
-import { useHousekeepingDecisions, useResourceUsage } from "@/hooks/use-housekeeping-findings";
+import {
+  useHousekeepingDecisions,
+  useHousekeepingFindings,
+  usePlannedPauses,
+  useResourceUsage,
+} from "@/hooks/use-housekeeping-findings";
 import { getErrorMessage } from "@/lib/api-error";
 import type { HousekeepingKeep, HousekeepingResourceType } from "@/lib/housekeeping-api";
 import { timeAgo } from "@/lib/utils";
+import { FindingActions, type FindingAction } from "./finding-actions";
+import { FindingBadge } from "./finding-badge";
 import { HousekeepingNotice } from "./housekeeping-notice";
+import { PlannedPauseBadge, PlannedPauseMenu } from "./planned-pause";
 import { useAuthStore } from "@/stores";
 
 /** How the card words a use, by what using the resource means. */
@@ -33,6 +41,10 @@ const USE_COPY: Partial<
 interface UsageCardProps {
   resourceType: HousekeepingResourceType;
   resourceId: string;
+  /** What the resource's own controls can do about a suggestion, offered in its Review menu. */
+  actions?: FindingAction[];
+  /** Pauses the resource now, offered beside a pause housekeeping has planned. */
+  onPauseNow?: () => void;
 }
 
 /**
@@ -42,8 +54,11 @@ interface UsageCardProps {
  * ran or synced and cost in 30 days; what a workflow uses; and the keep that
  * holds back its suggestions. Nothing renders until the usage has loaded, and nothing on a
  * failed read: what it sits in stands without it.
+ *
+ * It takes the warning tone, with the Review menu in its action column, while a keep,
+ * a suggestion or a planned pause concerns the resource, and the neutral one otherwise.
  */
-export function UsageCard({ resourceType, resourceId }: UsageCardProps) {
+export function UsageCard({ resourceType, resourceId, actions = [], onPauseNow }: UsageCardProps) {
   const t = useTranslations("housekeeping.usage");
   const tTime = useTranslations("time");
   const tErrors = useTranslations("errors");
@@ -56,7 +71,35 @@ export function UsageCard({ resourceType, resourceId }: UsageCardProps) {
   const readerId = usage?.last_used_by_user_id ?? null;
   const { members } = useMembers(readerId !== null && readerId !== me ? (orgId ?? "") : "");
   const { revoke } = useHousekeepingDecisions();
-  if (!usage) return null;
+  const finding = useHousekeepingFindings([resourceType]).findingFor(resourceType, resourceId);
+  const pausable = resourceType === "routine" || resourceType === "knowledge_base";
+  const planned = usePlannedPauses(pausable ? resourceType : "routine", pausable)(resourceId);
+  const pausing = planned?.done_at === null ? planned : undefined;
+  const review = finding ? (
+    <FindingActions finding={finding} actions={actions} plannedPause={pausing} />
+  ) : (
+    pausing && <PlannedPauseMenu pause={pausing} onPauseNow={onPauseNow} />
+  );
+  const badges = finding && (
+    <div className="flex flex-wrap items-center gap-2">
+      <FindingBadge finding={finding} />
+      {pausing && <PlannedPauseBadge pause={pausing} />}
+    </div>
+  );
+  // The suggestion and its menu stand without the usage: a failed read leaves them.
+  if (!usage) {
+    return finding || pausing ? (
+      <HousekeepingNotice
+        role="region"
+        aria-label={t("title")}
+        icon={Activity}
+        title={t("title")}
+        actions={review}
+      >
+        {badges}
+      </HousekeepingNotice>
+    ) : null;
+  }
   const keep = usage.keep;
 
   const searched = resourceType === "knowledge_base";
@@ -87,23 +130,29 @@ export function UsageCard({ resourceType, resourceId }: UsageCardProps) {
     <HousekeepingNotice
       role="region"
       aria-label={t("title")}
-      tone="neutral"
+      tone={keep || finding || pausing ? "warning" : "neutral"}
       icon={Activity}
       title={t("title")}
       actions={
-        keep ? (
-          <Button
-            variant="outline"
-            size="sm"
-            className="h-8"
-            disabled={revoke.isPending}
-            onClick={() => void stopKeeping(keep.id)}
-          >
-            {t("revoke")}
-          </Button>
+        finding || pausing || keep ? (
+          <>
+            {review}
+            {keep && (
+              <Button
+                variant="outline"
+                size="sm"
+                className="h-8"
+                disabled={revoke.isPending}
+                onClick={() => void stopKeeping(keep.id)}
+              >
+                {t("revoke")}
+              </Button>
+            )}
+          </>
         ) : undefined
       }
     >
+      {badges}
       <p>
         {usage.last_used_at === null
           ? t(copy.never, {
@@ -206,7 +255,9 @@ export function UsageCard({ resourceType, resourceId }: UsageCardProps) {
       )}
       {usage.cost_30d_usd !== null && (
         <p className="text-muted-foreground">
-          {t("cost", { amount: money.format(usage.cost_30d_usd, locale) })}
+          {Number(usage.cost_30d_usd) === 0
+            ? t("noCost")
+            : t("cost", { amount: money.format(usage.cost_30d_usd, locale) })}
         </p>
       )}
       {keep && (

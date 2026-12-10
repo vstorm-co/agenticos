@@ -30698,6 +30698,7 @@
       "fires": "{count, plural, one {# uruchomienie} few {# uruchomienia} many {# uruchomień} other {# uruchomienia}} w 30 dni",
       "readDays": "czytane w {count, plural, one {# dniu} other {# dniach}} z 60",
       "cost": "{amount} wydane w 30 dni",
+      "noCost": "Brak wydatków w 30 dni",
       "kept": "Zachowane do {until}",
       "keptForever": "Zachowane, dopóki ktoś tego nie wyłączy",
       "keptBy": "{reason}. Zachowane przez: {name}, {date}.",

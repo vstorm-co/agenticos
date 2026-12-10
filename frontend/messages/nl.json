@@ -30815,6 +30815,7 @@
       "fires": "{count, plural, one {# uitvoering} other {# uitvoeringen}} in 30 dagen",
       "readDays": "gelezen op {count, plural, one {# dag} other {# dagen}} van 60",
       "cost": "{amount} uitgegeven in 30 dagen",
+      "noCost": "Geen uitgaven in 30 dagen",
       "kept": "Behouden tot {until}",
       "keptForever": "Behouden tot iemand het stopt",
       "keptBy": "{reason}. Behouden door {name} op {date}.",

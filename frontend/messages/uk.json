@@ -30700,6 +30700,7 @@
       "fires": "{count, plural, one {# запуск} few {# запуски} many {# запусків} other {# запуску}} за 30 днів",
       "readDays": "читали {count, plural, one {# дня} other {# днів}} із 60",
       "cost": "{amount} витрачено за 30 днів",
+      "noCost": "Без витрат за 30 днів",
       "kept": "Залишено до {until}",
       "keptForever": "Залишено, поки хтось не скасує",
       "keptBy": "{reason}. Залишено: {name}, {date}.",

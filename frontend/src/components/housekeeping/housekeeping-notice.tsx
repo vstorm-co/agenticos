@@ -53,6 +53,7 @@ export function HousekeepingNotice({
   return (
     <div
       className={cn("@container/notice rounded-xl border text-sm", TONES[tone].frame, className)}
+      data-tone={tone}
       {...props}
     >
       <div className="flex flex-col gap-3 p-3 @md/notice:flex-row @md/notice:items-center">

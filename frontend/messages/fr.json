@@ -29038,6 +29038,7 @@
       "fires": "{count, plural, one {# exécution} other {# exécutions}} en 30 jours",
       "readDays": "lus {count, plural, one {# jour} other {# jours}} sur 60",
       "cost": "{amount} dépensés en 30 jours",
+      "noCost": "Aucune dépense en 30 jours",
       "kept": "Conservé jusqu’au {until}",
       "keptForever": "Conservé jusqu’à ce que quelqu’un l’arrête",
       "keptBy": "{reason}. Conservé par {name} le {date}.",

@@ -30815,6 +30815,7 @@
       "fires": "{count, plural, one {# execução} other {# execuções}} em 30 dias",
       "readDays": "lidos em {count, plural, one {# dia} other {# dias}} de 60",
       "cost": "{amount} gastos em 30 dias",
+      "noCost": "Sem gastos em 30 dias",
       "kept": "Mantido até {until}",
       "keptForever": "Mantido até alguém interromper",
       "keptBy": "{reason}. Mantido por {name} em {date}.",

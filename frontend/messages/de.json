@@ -30317,6 +30317,7 @@
       "fires": "{count, plural, one {# Ausführung} other {# Ausführungen}} in 30 Tagen",
       "readDays": "an {count, plural, one {# Tag} other {# Tagen}} von 60 gelesen",
       "cost": "{amount} in 30 Tagen ausgegeben",
+      "noCost": "Keine Ausgaben in 30 Tagen",
       "kept": "Behalten bis {until}",
       "keptForever": "Behalten, bis jemand es beendet",
       "keptBy": "{reason}. Behalten von {name} am {date}.",

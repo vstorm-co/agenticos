@@ -27770,6 +27770,7 @@
       "fires": "30 günde {count, plural, other {# çalıştırma}}",
       "readDays": "60 günün {count, plural, other {# gününde}} okundu",
       "cost": "30 günde {amount} harcandı",
+      "noCost": "30 günde harcama yok",
       "kept": "{until} tarihine kadar saklanıyor",
       "keptForever": "Biri durdurana kadar saklanıyor",
       "keptBy": "{reason}. {name} tarafından {date} tarihinde saklandı.",

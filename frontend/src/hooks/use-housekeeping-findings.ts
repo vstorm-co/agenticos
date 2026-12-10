@@ -94,12 +94,12 @@ export function useRowFindings(resourceTypes: readonly HousekeepingResourceType[
  * One per resource: pending while `done_at` is null, then in effect. A resume is
  * noticed the next night, so a row shows a pause made only while it is still paused.
  */
-export function usePlannedPauses(resourceType: PlannedPause["resource_type"]) {
+export function usePlannedPauses(resourceType: PlannedPause["resource_type"], enabled = true) {
   const orgId = useTenantId();
   const { data } = useQuery({
     queryKey: qk.housekeeping.planned(orgId, resourceType),
     queryFn: () => listPlannedPauses(resourceType),
-    enabled: orgId !== null,
+    enabled: enabled && orgId !== null,
   });
   return (resourceId: string) => data?.find((pause) => pause.resource_id === resourceId);
 }

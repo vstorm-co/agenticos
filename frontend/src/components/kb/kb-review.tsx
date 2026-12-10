@@ -4,14 +4,7 @@ import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 
-import {
-  FindingActions,
-  FindingBadge,
-  PlannedPauseBadge,
-  PlannedPauseMenu,
-  UsageCard,
-  type FindingAction,
-} from "@/components/housekeeping";
+import { UsageCard, type FindingAction } from "@/components/housekeeping";
 import { scheduleName } from "@/components/housekeeping/finding-badge";
 import { ConfirmDialog } from "@/components/ui";
 import { usePlannedPauses, useRowFindings } from "@/hooks/use-housekeeping-findings";
@@ -96,17 +89,12 @@ export function KBReview({ kb, sources, onArchive, onDelete, onUpdateSource }: K
 
   return (
     <div className="mb-4 flex max-w-xl flex-col gap-2">
-      {(finding || pending) && (
-        <div className="flex flex-wrap items-center gap-2">
-          {finding && <FindingBadge finding={finding} />}
-          {finding && pending && <PlannedPauseBadge pause={pending} />}
-          {finding && <FindingActions finding={finding} actions={actions} plannedPause={pending} />}
-          {!finding && pending && (
-            <PlannedPauseMenu pause={pending} onPauseNow={() => setConfirming("pause")} />
-          )}
-        </div>
-      )}
-      <UsageCard resourceType="knowledge_base" resourceId={kb.id} />
+      <UsageCard
+        resourceType="knowledge_base"
+        resourceId={kb.id}
+        actions={actions}
+        onPauseNow={() => setConfirming("pause")}
+      />
       {source && typeof proposed === "number" && (
         <ConfirmDialog
           open={confirming === "schedule"}

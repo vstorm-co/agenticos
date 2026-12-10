@@ -30931,6 +30931,7 @@
       "fires": "{count, plural, one {# run} other {# runs}} in 30 days",
       "readDays": "read on {count, plural, one {# day} other {# days}} in 60 days",
       "cost": "{amount} spent in 30 days",
+      "noCost": "No spend in 30 days",
       "kept": "Kept until {until}",
       "keptForever": "Kept until somebody stops it",
       "keptBy": "{reason}. Kept by {name} on {date}.",
