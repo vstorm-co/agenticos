@@ -1,5 +1,5 @@
 ---
-source_sha: "3965259495a8"
+source_sha: "178efd7a70f5"
 ---
 
 **Refresh models** im Anbieterkatalog lädt die Liste erneut und behält Suche und Auswahl bei. Bei gespeicherten Organisationsmodellen werden stattdessen die gespeicherten Profile neu geladen. Aktualisieren speichert kein Modell und startet keinen Agenten. Endpoint, Vault-Schlüssel, API-Typ und Region erscheinen entsprechend den Fähigkeiten des Anbieters; persönliche Abonnements verwenden die Einstellungen ihres verbundenen Kontos.
@@ -52,7 +52,11 @@ Files wählt den vom Server vorgegebenen Standardort automatisch aus, sobald er 
 
 Meldet Dateien einen noch nicht erstellten oder nicht mehr aufbewahrten Arbeitsbereich, ist das von einem Verbindungsfehler getrennt und beweist nicht, dass dort nie Dateien lagen. Gesprächsanhänge bleiben verfügbar. Hängen Sie eine Datei im Eingabefeld an und senden Sie sie, oder bitten Sie den Agenten, eine Datei zu erstellen. Echte Verbindungs- und Archivfehler bleiben ausdrücklich sichtbar. Im Chat öffnet ein Dateilink mit passendem erfolgreichem Werkzeugbeleg die Arbeitsbereichsvorschau. Unbestätigte Pfade bleiben gewöhnliche Links; ein nicht verfügbarer privater Dateiursprung wird nicht verlinkt.
 
-Beim Chatstart zeigt der Posteingang höchstens zwei Prioritäten ohne Datum oder zusätzliches Chatsymbol. Die Auswahl einer Zeile fügt ihre Handlungsanfrage zum Bearbeiten ins Eingabefeld ein, ohne sie zu senden. **Posteingang öffnen** führt zur vollständigen Liste. Wer nur eigene Plattformaufrufe genehmigen kann, erreicht sie über den Posteingang. Posteingang und Genehmigungen verwenden bei der Navigation sofort zwischengespeicherte Daten. Diese gelten 30 Sekunden als aktuell; ungenutzte Einträge bleiben 30 Minuten gespeichert. Bei Aktualisierungsfehlern bleiben vorhandene Einträge mit einem Hinweis sichtbar. Konto- und Organisationswechsel leeren weiterhin den Cache. **Workspace — projects** ist das Standardlayout der Gesprächsliste; `?sidebar=compact` und `?sidebar=comfortable` bleiben zum Vergleichen verfügbar.
+Beim Chatstart ist der Posteingang eine Zeile im Eingabefeld, über dem Text: zuerst offene Genehmigungen, dann bis zu drei Vorschläge, dringende zuerst. Die Zeile lässt sich seitlich zum nächsten Eintrag wischen oder scrollen; am Desktop erscheinen beim Überfahren Pfeile neben dem Zähler. Ein Vorschlag wird direkt angenommen oder abgelehnt, und ein Klick auf seinen Titel fügt die Handlungsanfrage zum Bearbeiten ins Eingabefeld ein, ohne sie zu senden. **Review** bei einer Genehmigung öffnet die Ansicht mit ihren Argumenten.
+
+Auf dem Smartphone treten Zeile und Startvorschläge zurück, solange die Tastatur offen ist, und Startvorschläge erscheinen nur bei leerem Posteingang; am Desktop bleiben sie unter dem Eingabefeld und verschwinden beim Tippen. Nach dem Senden einer Nachricht ist die Zeile in diesem Chat verschwunden.
+
+Wer nur eigene Plattformaufrufe genehmigen kann, erreicht sie über den Posteingang. Posteingang und Genehmigungen verwenden bei der Navigation sofort zwischengespeicherte Daten. Diese gelten 30 Sekunden als aktuell; ungenutzte Einträge bleiben 30 Minuten gespeichert. Bei Aktualisierungsfehlern bleiben vorhandene Einträge in der Zeile des neuen Chats mit einem Symbol zum erneuten Laden sichtbar. Konto- und Organisationswechsel leeren weiterhin den Cache. **Workspace — projects** ist das Standardlayout der Gesprächsliste; `?sidebar=compact` und `?sidebar=comfortable` bleiben zum Vergleichen verfügbar.
 
 Öffentlicher Chat und eingebettetes Widget unterstützen mehrzeilige Nachrichten: Enter sendet, Umschalt+Enter fügt eine Zeile ein, und eine laufende IME-Eingabe sendet nicht vorzeitig. Im Hauptchat, öffentlichen Chat und Widget pausiert das Lesen älterer Nachrichten das automatische Folgen. Streaming und Größenänderungen erhalten diese Position. Die Rückkehr zum Ende oder das bewusste Senden einer neuen Nachricht setzt das Folgen fort. Wiederverbinden und Laden des Verlaufs ziehen die Ansicht nicht nach unten.
 
@@ -164,7 +168,7 @@ Auf dem Smartphone öffnen sich Dialoge als Sheets vom unteren Rand über die vo
 
 Kontextbezogenes Teilen öffnet sich am unteren Rand des Smartphones und bleibt innerhalb des verfügbaren Platzes oberhalb der Tastatur. Der Kopf bleibt sichtbar, während der Inhalt scrollt. In der mobilen Gesprächsliste werden Titel direkt bearbeitet; Teilen ersetzt den Listeninhalt. **Zurück** stellt die Liste wieder her. Die Suche ersetzt die Liste vorübergehend. Escape bricht zuerst die Titelbearbeitung ab, bevor es die Liste schließt. Schaltflächen behalten auf dem Smartphone ihre Desktopgröße, und ein unsichtbarer 44-px-Ring um jede nimmt die Berührung auf; Formularfelder und Auswahlfelder sind 40 px hoch, Texteingaben verwenden 16 px Schrift. Die Befehlssuche hält Suchfeld und Schließen sichtbar, während Ergebnisse scrollen.
 
-Die Suchfelder der Kataloge bleiben sichtbar und bedienbar, während die Listen laden; eingegebene Filter bleiben erhalten. Eine leere Inbox-Vorschau auf der Seite für einen neuen Chat zeigt weder Nachricht noch Link und behält ihren reservierten Platz oberhalb des Eingabefelds.
+Die Suchfelder der Kataloge bleiben sichtbar und bedienbar, während die Listen laden; eingegebene Filter bleiben erhalten. Während Posteingang und Startvorschläge auf der Seite für einen neuen Chat laden, zeigen beide Platzhalter in ihrer endgültigen Größe, und ein leerer oder ausgeblendeter Posteingang behält den Platz seiner Zeile über dem Eingabefeld, sodass Begrüßung und Eingabefeld nicht springen.
 
 Auf dem Smartphone bleiben die Hauptaktionen sichtbar; weitere Befehle öffnet **Weitere Seitenaktionen**, die letzte Schaltfläche der Zeile. Lange Seitenbeschreibungen werden auf zwei Zeilen gekürzt, der Zeitraum des Dashboards wird zu einer Kalenderschaltfläche in der Tab-Zeile, und Tabellenzeilen verlieren die Spalte für die Mehrfachauswahl, behalten aber die Schaltfläche, die einen Datensatz öffnet. Inbox-Filter und Tabellenformat werden über Auswahllisten gewählt. Persönliche Einstellungen und Instanzverwaltung bieten auf dem Smartphone ein Menü mit kurzen Abschnittsbeschreibungen. Projekt- und Workspace-Dateien öffnen sich im Vollbildleser; der Zurück-Pfeil führt zu den Ordnern. Im Workflow-Schritteditor wählst du Einstellungen, Eingabe oder Ausgabe. Beim Wechsel bleiben Änderungen erhalten; auf dem Desktop stehen die Bereiche weiterhin nebeneinander.
 
@@ -224,7 +228,7 @@ Anhänge bleiben innerhalb des Eingabefelds in einer horizontal scrollbaren Zeil
 
 Neue Chats zeigen bis zu vier Einstiege des aktiven Agenten unter dem Eingabefeld, auf dem Telefon zwei darüber. Ein Klick fügt den Einstieg zum bearbeitbaren Entwurf hinzu. Beim Schreiben verschwinden die Vorschläge, ohne das Eingabefeld zu verschieben; ein leerer Entwurf stellt sie wieder her. Der statische Hinweis auf `/`-Befehle und `@`-Ressourcen bleibt beim Fokussieren des leeren Feldes sichtbar. Die Bestätigung eines IME-Zeichens sendet keine Nachricht.
 
-Das Posteingangsjournal erscheint unter der Begrüßung, wenn Einträge vorliegen. Es zeigt die nächste offene Genehmigung und bis zu drei Posteingangseinträge mit Quelle und relativer Zeit. Ein Klick auf einen Eintrag füllt den bearbeitbaren Entwurf. **Posteingang öffnen** führt zur vollständigen Liste.
+Die Posteingangszeile erscheint im Eingabefeld eines neuen Chats, wenn Einträge vorliegen, und zeigt sie einzeln.
 
 Der Hauptchat bietet ein breites Eingabefeld. Die Modellbibliothek zeigt verbundene Anbieter zuerst, mit Logos und großgeschriebenen Namen, mit einer gemeinsamen Liste Models und einem separaten Tab für Konto oder Schlüssel. Ein Klick wählt das Modell direkt aus. Fehlende Zugangsdaten lassen sich über die bestehenden Vault-Formulare im Auswahlfenster hinzufügen, auch mehrteilige Anbieterzugangsdaten. Berechtigungen und Modellvalidierung bleiben wirksam. Mikrofon und Senden wechseln beim Schreiben fließend.
 
@@ -435,7 +439,7 @@ Dashboard-Karten verwenden einheitliche kompakte Zeilen, Dienstsymbole und Statu
 
 Ein neuer Chat begrüßt nach lokaler Tageszeit und zeigt ein kompaktes Eingabefeld. Files schwebt bei jeder Chatbreite über dem Gesprächsverlauf. In schmalen Chats stehen die Einstellungen neben Files; in breiteren Chats bleiben Einstellungen und Berechtigungsschild neben dem Modell. Die Kontextnutzung bleibt bis zum Öffnen ein Symbol.
 
-Die Zeitleiste über dem Eingabefeld zeigt Einträge mit Priorität zuerst. Innerhalb jeder Gruppe stehen die neuesten Einträge oben. Jede Zeile zeigt die Quelle, ohne Datum. Ein Klick bereitet eine bearbeitbare Handlungsanfrage im Eingabefeld vor; Inbox öffnen führt zur vollständigen Liste. Der Genehmigungszähler führt zur Entscheidungswarteschlange oder, für eine Person, deren einzige Genehmigungen ihre eigenen Plattform-Aufrufe sind, zum Posteingang. Laden, Fehler und leere Listen bleiben getrennte Zustände. Diktat und Anrufe verwenden dieselbe leichte Oberfläche wie das Eingabefeld. Beim Architect-Widget stehen dieselbe Hauptaktion und dieselben Diktierfunktionen zur Verfügung.
+Die Posteingangszeile im neuen Chat hält Laden, Fehler und leere Listen als getrennte Zustände auseinander. Diktat und Anrufe verwenden dieselbe leichte Oberfläche wie das Eingabefeld. Beim Architect-Widget stehen dieselbe Hauptaktion und dieselben Diktierfunktionen zur Verfügung.
 
 Vor der ersten Nachricht bleiben Dateien und Kontextnutzung sichtbar, aber deaktiviert. Das Anhangsmenü zeigt verfügbare Aktionen direkt. Die Chat-Einstellungen verwenden kompakte Abschnitte für Verbindungen und gespeicherte Freigaben; die Inbox-Vorschau zeigt Quelle und Priorität.
 
@@ -467,7 +471,7 @@ Filtern Sie nach Herkunft, oder öffnen Sie **Erledigt** für das, was Sie schon
 angenommen oder abgelehnt haben, und holen Sie Abgelehntes zurück. **Was sie
 gefunden haben** auf der Karte Beobachtungen unter Routinen öffnet ihn auf
 Beobachtungen eingegrenzt. Kürzere Zeilen stehen oben auf Ihrem Dashboard als
-**Briefing**. Das Posteingangsjournal im neuen Chat verlinkt auf die vollständige Liste.
+**Briefing**. Die Posteingangszeile im neuen Chat bietet die ersten davon einzeln an.
 
 Was eine Beobachtung findet und nicht sofort gemeldet werden muss, wartet auf
 Ihren Morgen: zu der Stunde, die die Proaktivität der Organisation hält, nennen

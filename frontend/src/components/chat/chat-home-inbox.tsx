@@ -2,17 +2,17 @@
 
 import Link from "next/link";
 import { useRef, useState, type ReactNode } from "react";
-import { ChevronLeft, ChevronRight, ShieldCheck } from "lucide-react";
+import { ChevronLeft, ChevronRight, RefreshCw, ShieldCheck } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 
-import { Button } from "@/components/ui";
+import { Button, Skeleton } from "@/components/ui";
 import { SuggestionPriority } from "./suggestion-priority";
 import { useActionPhrase } from "@/hooks/use-approval-action";
 import { usePendingApprovals } from "@/hooks/use-pending-approvals";
 import { useSuggestions } from "@/hooks/use-suggestions";
 import { ROUTES } from "@/lib/constants";
 import { suggestionChatPrompt } from "@/lib/suggestion-chat-prompt";
-import { cn, timeAgo } from "@/lib/utils";
+import { timeAgo } from "@/lib/utils";
 import {
   SuggestionMark,
   urgentFirst,
@@ -48,16 +48,21 @@ function useHomeInbox() {
 interface Entry {
   key: string;
   mark: ReactNode;
-  from: ReactNode;
+  /** Who or what it is from, and when - the row's tooltip, since the line has no room. */
+  from: string;
   title: ReactNode;
   actions: ReactNode;
 }
 
 /**
- * The Inbox inside the composer on a new chat (#3959): one thing at a time,
- * swiped or scrolled sideways, each decided where it stands. It belongs to the
+ * The Inbox inside the composer on a new chat (#3959): one line over the text,
+ * one thing at a time, swiped or scrolled sideways and decided where it stands. It belongs to the
  * start of a chat only - the page stops drawing it once a message is sent - and
  * on a phone it steps aside while the keyboard is up (`data-typing`).
+ *
+ * The line keeps its height while the queues load (a skeleton) and when they are
+ * empty (the page reserves it, `data-empty`), so the greeting and the composer
+ * never move when something arrives.
  *
  * An approval opens where its arguments are shown: approving a tool by its name
  * alone is a rubber stamp, and a line in the composer has no room for them.
@@ -86,11 +91,19 @@ export function ChatHomeInbox({
   const [position, setPosition] = useState(0);
   const trackRef = useRef<HTMLUListElement>(null);
   const failed = suggested.error || pending.error;
-  if (!count && !failed) return dialog;
+  const loading = suggested.isLoading || pending.isLoading;
+
+  if (!count && !failed)
+    return (
+      <>
+        {loading ? <ChatHomeInboxSkeleton /> : <ChatHomeInboxReserve />}
+        {dialog}
+      </>
+    );
 
   const shield = <ShieldCheck className="text-warning size-4" aria-hidden />;
   const reviewLink = (href: string) => (
-    <Button asChild size="sm" className="h-8 rounded-full">
+    <Button asChild size="sm" className="rounded-full">
       <Link href={href}>{review("review")}</Link>
     </Button>
   );
@@ -103,12 +116,11 @@ export function ChatHomeInbox({
       actions: reviewLink(ROUTES.INBOX),
     })),
     ...tools.map((request) => {
-      const actor = request.subagent_name ?? request.agent_name ?? runs("anAgent");
       const detail = action(request.tool_id);
       return {
         key: `tool-${request.id}`,
         mark: shield,
-        from: actor,
+        from: request.subagent_name ?? request.agent_name ?? runs("anAgent"),
         title: detail.charAt(0).toUpperCase() + detail.slice(1),
         actions: reviewLink(
           pending.decidesAll
@@ -120,40 +132,38 @@ export function ChatHomeInbox({
     ...suggestions.map((item) => ({
       key: item.id,
       mark: <SuggestionMark suggestion={item} className="size-5 rounded-md [&>svg]:size-3.5" />,
-      from: (
-        <>
-          {sourceOf(item)?.name ?? inbox(`source.${item.kind}`)}{" "}
-          <span className="text-muted-foreground font-normal">
-            · <time dateTime={item.created_at}>{timeAgo(item.created_at, tTime, locale)}</time>
-          </span>
-        </>
-      ),
+      from: `${sourceOf(item)?.name ?? inbox(`source.${item.kind}`)} · ${timeAgo(item.created_at, tTime, locale)}`,
       // The title asks about it in this chat, as the Inbox's own rows do.
       title: (
         <button
           type="button"
-          className="hover:text-foreground/80 max-w-full truncate text-start"
+          className="hover:text-foreground/80 flex max-w-full min-w-0 items-center text-start"
           onClick={() => onDiscuss(suggestionChatPrompt(item, draft))}
         >
-          {item.urgent && <SuggestionPriority className="me-1.5 align-middle" />}
-          {item.title}
+          {item.urgent && (
+            <>
+              <SuggestionPriority className="me-1.5 max-sm:hidden" />
+              <span
+                data-urgent-dot
+                className="bg-warning me-2 size-1.5 shrink-0 rounded-full sm:hidden"
+                aria-hidden
+              />
+            </>
+          )}
+          <span className="truncate">{item.title}</span>
         </button>
       ),
       actions: (
         <>
-          <Button
-            type="button"
-            size="sm"
-            className="h-8 rounded-full"
-            onClick={() => void take(item)}
-          >
+          <Button type="button" size="sm" className="rounded-full" onClick={() => void take(item)}>
             {ts(`take.${item.kind}`)}
           </Button>
+          {/* A phone's line keeps the title readable: Not now is in the Inbox. */}
           <Button
             type="button"
             size="sm"
             variant="outline"
-            className="h-8 rounded-full"
+            className="rounded-full max-sm:hidden"
             onClick={() => void notNow(item)}
           >
             {ts("notNow")}
@@ -170,93 +180,121 @@ export function ChatHomeInbox({
     const rtl = getComputedStyle(track).direction === "rtl";
     track.scrollBy({ left: step * (rtl ? -1 : 1) * track.clientWidth });
   };
+  const retry = () => {
+    void suggested.refetch();
+    void pending.refetch();
+  };
   const arrow =
     "text-muted-foreground hover:text-foreground hover:bg-muted flex size-6 items-center justify-center rounded-full opacity-0 transition-opacity group-hover/inbox:opacity-100 focus-visible:opacity-100 disabled:pointer-events-none disabled:group-hover/inbox:opacity-40 touch:hidden";
 
   return (
-    <section data-chat-home-inbox aria-label={nav("inbox")} aria-busy={suggested.isLoading}>
-      <div className="chat-home-inbox-body">
-        {failed && (
-          <div
-            className="text-muted-foreground flex flex-wrap items-center gap-2 px-1 pb-2 text-xs"
-            role="status"
+    <section data-chat-home-inbox aria-label={nav("inbox")} aria-busy={loading}>
+      {failed && !count ? (
+        <div
+          className="text-muted-foreground flex h-9 items-center gap-2 px-1 text-xs"
+          role="status"
+        >
+          <p className="truncate">{t("failed")}</p>
+          <button
+            type="button"
+            className="text-foreground touch:min-h-11 shrink-0 underline"
+            onClick={retry}
           >
-            <p>{t(count ? "refreshFailed" : "failed")}</p>
+            {common("retry")}
+          </button>
+        </div>
+      ) : (
+        <div className="group/inbox flex items-center gap-1">
+          <ul
+            ref={trackRef}
+            className="chat-home-inbox-track min-w-0 flex-1"
+            onScroll={(event) => {
+              const track = event.currentTarget;
+              setPosition(Math.round(Math.abs(track.scrollLeft) / track.clientWidth));
+            }}
+          >
+            {entries.map((entry, index) => (
+              <li
+                key={entry.key}
+                aria-label={t("position", { index: index + 1, total: entries.length })}
+                title={entry.from}
+                className="flex h-9 min-w-0 items-center gap-2 px-1"
+              >
+                <span className="flex size-5 shrink-0 items-center justify-center">
+                  {entry.mark}
+                </span>
+                <div className="min-w-0 flex-1 text-sm font-medium">{entry.title}</div>
+                <div className="flex shrink-0 items-center gap-1.5 [&_a,&_button]:h-7 [&_a,&_button]:px-2.5 [&_a,&_button]:text-xs">
+                  {entry.actions}
+                </div>
+              </li>
+            ))}
+          </ul>
+          {/* What is shown was loaded earlier: say so where it is, and retry. */}
+          {failed && (
             <button
               type="button"
-              className="text-foreground touch:min-h-11 underline"
-              onClick={() => {
-                void suggested.refetch();
-                void pending.refetch();
-              }}
+              aria-label={`${t("refreshFailed")} ${common("retry")}`}
+              title={t("refreshFailed")}
+              onClick={retry}
+              className="text-warning hover:bg-muted flex size-6 shrink-0 items-center justify-center rounded-full"
             >
-              {common("retry")}
+              <RefreshCw className="size-3.5" aria-hidden />
             </button>
-          </div>
-        )}
-        {entries.length > 0 && (
-          <div className="group/inbox relative">
-            <ul
-              ref={trackRef}
-              className="chat-home-inbox-track"
-              onScroll={(event) => {
-                const track = event.currentTarget;
-                setPosition(Math.round(Math.abs(track.scrollLeft) / track.clientWidth));
-              }}
-            >
-              {entries.map((entry, index) => (
-                <li
-                  key={entry.key}
-                  aria-label={t("position", { index: index + 1, total: entries.length })}
-                  className="min-w-0 px-1"
-                >
-                  <p
-                    className={cn(
-                      "flex h-6 min-w-0 items-center gap-2 text-xs font-medium",
-                      entries.length > 1 ? "touch:pe-12 pe-24" : "pe-1",
-                    )}
-                  >
-                    <span className="flex size-5 shrink-0 items-center justify-center">
-                      {entry.mark}
-                    </span>
-                    <span className="truncate">{entry.from}</span>
-                  </p>
-                  <div className="mt-1.5 truncate text-sm font-medium">{entry.title}</div>
-                  <div className="mt-2.5 flex items-center gap-2">{entry.actions}</div>
-                </li>
-              ))}
-            </ul>
-            {entries.length > 1 && (
-              <div className="absolute end-0 top-0 flex h-6 items-center gap-0.5">
-                <button
-                  type="button"
-                  aria-label={t("previous")}
-                  title={t("previous")}
-                  disabled={shown === 0}
-                  onClick={() => turn(-1)}
-                  className={arrow}
-                >
-                  <ChevronLeft className="size-3.5 rtl:rotate-180" aria-hidden />
-                </button>
-                <span aria-hidden className="text-muted-foreground px-0.5 text-xs tabular-nums">
-                  {t("counter", { index: shown + 1, total: entries.length })}
-                </span>
-                <button
-                  type="button"
-                  aria-label={t("next")}
-                  title={t("next")}
-                  disabled={shown === entries.length - 1}
-                  onClick={() => turn(1)}
-                  className={arrow}
-                >
-                  <ChevronRight className="size-3.5 rtl:rotate-180" aria-hidden />
-                </button>
-              </div>
-            )}
-          </div>
-        )}
-      </div>
+          )}
+          {entries.length > 1 && (
+            <div className="flex h-6 shrink-0 items-center gap-0.5">
+              <button
+                type="button"
+                aria-label={t("previous")}
+                title={t("previous")}
+                disabled={shown === 0}
+                onClick={() => turn(-1)}
+                className={arrow}
+              >
+                <ChevronLeft className="size-3.5 rtl:rotate-180" aria-hidden />
+              </button>
+              <span aria-hidden className="text-muted-foreground px-0.5 text-xs tabular-nums">
+                {t("counter", { index: shown + 1, total: entries.length })}
+              </span>
+              <button
+                type="button"
+                aria-label={t("next")}
+                title={t("next")}
+                disabled={shown === entries.length - 1}
+                onClick={() => turn(1)}
+                className={arrow}
+              >
+                <ChevronRight className="size-3.5 rtl:rotate-180" aria-hidden />
+              </button>
+            </div>
+          )}
+        </div>
+      )}
       {dialog}
     </section>
   );
+}
+
+/** The line while what is waiting - or whether the person shows it at all - loads. */
+export function ChatHomeInboxSkeleton() {
+  const nav = useTranslations("nav");
+  return (
+    <section data-chat-home-inbox aria-label={nav("inbox")} aria-busy>
+      <div className="flex h-9 items-center gap-2 px-1" aria-hidden>
+        <Skeleton className="size-5 rounded-md" />
+        <Skeleton className="h-3.5 max-w-64 flex-1" />
+        <Skeleton className="ms-auto h-7 w-16 rounded-full" />
+      </div>
+    </section>
+  );
+}
+
+/**
+ * Nothing waiting, or the Inbox turned off: no line, but its height stays
+ * above the box (`data-empty` in chat-layout.css) so the composer is where
+ * it would be with one.
+ */
+export function ChatHomeInboxReserve() {
+  return <section data-chat-home-inbox data-empty aria-hidden />;
 }

@@ -46,7 +46,9 @@ Files automatically selects the server's default location when it first becomes 
 
 When Files reports a workspace that has not been created yet or is no longer retained, this is distinct from a connection failure and does not prove that no files ever existed. Conversation attachments remain available. Attach and send a file through the composer, or ask the agent to create one, to use the workspace; genuine connection and archive failures remain explicit. In chat, a file link with a matching successful tool receipt opens the workspace viewer. Unverified paths remain ordinary links; an unavailable private file origin does not become a link.
 
-At the start of chat, Inbox shows up to two priorities without dates or a separate chat icon. Selecting a row puts its action request into the composer for editing; it does not send it. **Open Inbox** opens the complete list. **Workspace — projects** is the default conversation-list layout; `?sidebar=compact` and `?sidebar=comfortable` remain available for comparison.
+At the start of a chat, Inbox is one line inside the composer, above the text: pending approvals first, then up to three proposals with the urgent ones first. Swipe or scroll the line sideways to the next item; on a desktop, arrows beside the counter appear on hover. A proposal is taken or declined in place, and selecting its title puts its action request into the composer for editing without sending it. An approval's **Review** opens where its arguments are shown.
+
+On a phone, the line and the starter prompts step aside while the keyboard is open, and starters appear only when Inbox is empty; on a desktop, starters stay under the composer and hide while you type. Once a message is sent, the line is gone from that chat. **Workspace — projects** is the default conversation-list layout; `?sidebar=compact` and `?sidebar=comfortable` remain available for comparison.
 
 Hosted public chat and the embedded widget accept multiline messages: Enter sends, Shift+Enter adds a line, and IME composition never sends early. In the main chat, hosted chat and widget, reading earlier messages pauses automatic following. Streaming and content resizing preserve that position; returning to the bottom or deliberately sending a new message resumes following. Reconnecting or loading history does not pull the reader down.
 
@@ -156,7 +158,7 @@ On phones, dialogs open as bottom sheets across the full width, with a grabber a
 
 Contextual sharing opens near the bottom of a phone screen, within the available height above the keyboard. Headers remain fixed while the contents scroll. The mobile conversation list edits titles in place and replaces its contents with sharing; **Back** restores the list. Search replaces the list temporarily. Escape cancels an inline title edit before closing the list. Buttons keep their desktop size on phones and an invisible 44px ring around each one takes the touch; form inputs and selects are 40px high and text inputs use 16px type. Command search keeps its search field and close control visible while results scroll.
 
-Catalog search fields remain visible and editable while their rows load; loading does not discard a typed filter. An empty Inbox preview on the new-chat page renders no message or link and retains its reserved space above the composer.
+Catalog search fields remain visible and editable while their rows load; loading does not discard a typed filter. While Inbox and the starter prompts load on the new-chat page, both show skeletons of their final size, and an empty or hidden Inbox keeps its line's room above the composer, so the greeting and the composer do not move.
 
 On phones, primary page actions stay visible and secondary commands fold behind **More page actions**, the last button in the row. Long page summaries are clamped to two lines, the dashboard's period becomes a calendar button on its tab row, and table rows drop the bulk-selection column while keeping the control that opens a record.
 
@@ -411,7 +413,7 @@ Dashboard cards use the same compact rows, service marks and status labels. Coun
 
 A new chat greets you by local time and shows a compact composer. Files float above the transcript at every chat width. Narrow chats place settings beside Files; wider chats keep settings and the permission shield beside the model. Context usage stays an icon until opened.
 
-Above the composer, an Inbox timeline shows priority items first and sorts each group newest first, with source marks and no dates. Selecting a row prepares an editable action request in the composer; Open Inbox leads to the full list. Approval counts link to the approval queue, or to the Inbox for a person whose only approvals are their own platform calls. Loading, failure and empty states remain distinct. Dictation and calls use the same light surface as the composer. The Architect widget shares the primary action and dictation controls.
+The new-chat Inbox line keeps loading, failure and empty states distinct. Dictation and calls use the same light surface as the composer. The Architect widget shares the primary action and dictation controls.
 
 Before the first message, Files and context usage remain visible but disabled. The attachment menu shows its available actions directly. Chat controls use compact sections for connections and remembered approvals; Inbox previews show source and priority.
 
@@ -419,7 +421,7 @@ Attachments stay inside the composer on one scrolling row. Safe images show a lo
 
 New chats show up to four opening prompts from the active agent below the composer, or two above it on a phone. Selecting one adds it to an editable draft. Typing hides these prompts without moving the composer; clearing the draft restores them. Focusing the empty field keeps its static `/` command and `@` resource hint visible. IME confirmation does not send a message.
 
-The Inbox journal appears under the welcome greeting when there are items to review. It shows the next pending approval and up to three Inbox topics, with their sources and relative times. Selecting a topic fills an editable draft. **Open inbox** leads to the full list. People who can decide only their own platform calls reach those approvals through Inbox. Inbox and approval reads reuse cached data immediately across navigation, treat reads as fresh for 30 seconds and retain unused entries for 30 minutes. Refresh failures keep cached items visible with a warning. Account and organization switches retain the existing cache-clearing behavior.
+People who can decide only their own platform calls reach those approvals through Inbox. Inbox and approval reads reuse cached data immediately across navigation, treat reads as fresh for 30 seconds and retain unused entries for 30 minutes. A refresh failure keeps cached items in the new-chat line with a retry mark. Account and organization switches retain the existing cache-clearing behavior.
 
 Shared console fields, menu rows, pickers, tabs and settings sections use the same compact presentation. An open select with nothing to choose says **Nothing to choose from yet**, and a vault key picker with no keys says **No keys yet**, instead of opening as an empty panel. Folding an optional form preserves its draft; a required invalid field can reopen its section. Native disclosures share trigger spacing and animate where intrinsic sizing is supported, with ordinary native opening elsewhere. Reduced motion and larger touch targets remain available.
 
@@ -439,7 +441,7 @@ arguments from the request itself, with **Approve** and **Reject** level with it
 Filter by where they came from, or open
 **Done** for what you already took or declined, and bring a declined one back.
 **What they found** on the Watches card under Routines opens it narrowed to
-watches. Shorter rows head your dashboard as **Briefing**. The new-chat Inbox journal links to the full list.
+watches. Shorter rows head your dashboard as **Briefing**. The new-chat Inbox line offers the first few, one at a time.
 
 **Questions waiting for you** appears under **All** and **Urgent** when a web-chat agent is waiting for your answer. The row shows the chat, agent and expiry time. Open it to answer in the original chat; opening it alone does not clear it. The item counts as waiting until the run continues, is cancelled or the question expires. Only the person the agent asked sees it in Inbox, independently of approval permissions.
 

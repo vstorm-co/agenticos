@@ -649,6 +649,29 @@
   padding: 0.5rem 0.625rem;
   border-radius: 9999px;
 }
+/* One row, loading or loaded, however long an agent's starters are: a starter
+   that would wrap stays out of sight rather than pushing the greeting and the
+   composer, and the skeleton is drawn chip-sized so it does not wrap either. */
+.chat-layout .chat-home-timeline .chat-home-starters [data-chat-welcome-hints] {
+  block-size: 2.75rem;
+  overflow: hidden;
+}
+.chat-layout
+  .chat-home-timeline
+  .chat-home-starters
+  [data-chat-welcome-hints][aria-busy="true"]
+  > div {
+  gap: 0.5rem;
+  padding-inline: 0.625rem;
+}
+.chat-layout
+  .chat-home-timeline
+  .chat-home-starters
+  [data-chat-welcome-hints][aria-busy="true"]
+  > div
+  > :last-child {
+  inline-size: 6.5rem;
+}
 /* A phone's new chat keeps its composer at the bottom from the start, where
    the first message leaves it, rather than under the greeting. */
 @media (max-width: 767px) {
@@ -848,12 +871,26 @@
   background: var(--color-warning);
 }
 
-/* What a new chat has waiting, inside the composer over the text (#3959): one
-   item at a time, swiped sideways and settling on the next. */
+/* What a new chat has waiting, one line inside the composer over the text
+   (#3959): one item at a time, swiped sideways and settling on the next.
+   The line is as tall loading, loaded and failed, and an empty inbox leaves
+   its height above the box, so the greeting and the composer stay put. */
+.chat-layout {
+  --chat-home-inbox-lead: 0rem;
+  --chat-home-inbox-block: calc(var(--chat-home-inbox-lead) + 2.75rem + 1px);
+}
 .chat-layout [data-chat-home-inbox] {
-  margin-block-end: 0.75rem;
-  padding-block-end: 0.75rem;
+  box-sizing: border-box;
+  block-size: var(--chat-home-inbox-block);
+  margin-block-end: 0.5rem;
+  padding-block: var(--chat-home-inbox-lead) 0.5rem;
   border-block-end: 1px solid var(--color-border);
+}
+.chat-layout [data-chat-home-inbox][data-empty] {
+  display: none;
+}
+.chat-layout .composer-box:has([data-chat-home-inbox][data-empty]) {
+  margin-block-start: calc(var(--chat-home-inbox-block) + 0.5rem);
 }
 .chat-home-inbox-track {
   display: grid;
@@ -882,13 +919,22 @@
 }
 /* A phone's keyboard leaves room for the message alone: the item and the
    starters step aside while it is up, and the box keeps a gap above it. The
-   starters wait for an empty inbox there - one thing to decide at a time. */
+   starters wait until the inbox is known to be empty - one thing to decide at
+   a time - and keep their room meanwhile, so nothing above them moves. */
 @media (max-width: 767px) {
+  .chat-layout {
+    --chat-home-inbox-lead: 0.625rem;
+  }
   :root[data-typing] .chat-layout :is([data-chat-home-inbox], [data-chat-home-secondary]) {
     display: none;
   }
-  .chat-layout:has([data-chat-home-inbox] li) [data-chat-home-secondary] {
-    display: none;
+  :root[data-typing] .chat-layout .composer-box {
+    margin-block-start: 0;
+  }
+  .chat-layout:has([data-chat-home-inbox]:not([data-empty]))
+    [data-chat-home-secondary]
+    .chat-welcome-suggestions {
+    visibility: hidden;
   }
   /* With the dock's own 0.5rem under the box, 1rem between it and the keys. */
   :root[data-typing] .chat-layout [data-chat-composer-region] {

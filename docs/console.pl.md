@@ -1,5 +1,5 @@
 ---
-source_sha: "3965259495a8"
+source_sha: "178efd7a70f5"
 ---
 
 Selektor modeli utrzymuje nagłówek, karty dostawcy i wyszukiwarkę na miejscu, a listy modeli i dostawców przewijają się niezależnie. Zmiana karty dashboardu zachowuje krótkie przejście; wejście na dashboard ani przywrócenie historii przeglądarki nie animuje całego panelu. Karuzela avatarów pozostaje dostępna także obok wgranego zdjęcia, z wyjaśnieniem, że wybór koloru dotyczy avatara pokazywanego, gdy zdjęcie jest niedostępne.
@@ -50,7 +50,9 @@ Files automatycznie wybiera domyślną lokalizację wskazaną przez serwer, gdy 
 
 Komunikat Plików o obszarze roboczym, który jeszcze nie powstał lub nie jest już przechowywany, różni się od błędu połączenia i nie dowodzi, że pliki nigdy nie istniały. Załączniki rozmowy pozostają dostępne. Dołącz i wyślij plik przez pole wiadomości albo poproś agenta o utworzenie pliku, aby użyć obszaru roboczego; rzeczywiste błędy połączenia i archiwum pozostają jawne. W czacie link do pliku zgodnego z potwierdzonym zapisem narzędzia otwiera podgląd obszaru roboczego. Niezweryfikowane ścieżki pozostają zwykłymi linkami; niedostępne prywatne źródło pliku nie staje się linkiem.
 
-Na początku czatu Inbox pokazuje najwyżej dwa priorytety, bez dat i osobnej ikony czatu. Kliknięcie wiersza wstawia propozycję działania do pola wiadomości do edycji; nie wysyła go. **Otwórz Inbox** prowadzi do pełnej listy. Domyślny układ listy rozmów to **Workspace — projects**; `?sidebar=compact` i `?sidebar=comfortable` pozostają dostępne do porównania.
+Na początku czatu Inbox to jedna linijka w polu wiadomości, nad tekstem: najpierw zgody, na które coś czeka, potem do trzech propozycji, pilne pierwsze. Linijkę przesuwa się w bok do kolejnej sprawy; na komputerze przy liczniku pojawiają się po najechaniu strzałki. Propozycję przyjmuje się lub odrzuca na miejscu, a kliknięcie jej tytułu wstawia propozycję działania do pola wiadomości do edycji, bez wysyłania. **Review** przy zgodzie otwiera miejsce, w którym widać jej argumenty.
+
+Na telefonie linijka i podpowiedzi znikają, gdy otwarta jest klawiatura, a podpowiedzi pojawiają się tylko przy pustym Inboxie; na komputerze podpowiedzi zostają pod polem i znikają podczas pisania. Po wysłaniu wiadomości linijki w tym czacie już nie ma. Domyślny układ listy rozmów to **Workspace — projects**; `?sidebar=compact` i `?sidebar=comfortable` pozostają dostępne do porównania.
 
 Publiczny czat i osadzony widget obsługują wiadomości wielowierszowe: Enter wysyła, Shift+Enter dodaje wiersz, a składanie znaku przez IME nie wysyła przedwcześnie. W głównym czacie, publicznym czacie i widgecie czytanie wcześniejszych wiadomości wstrzymuje automatyczne przewijanie. Streaming i zmiana rozmiaru treści zachowują tę pozycję; powrót na dół lub świadome wysłanie nowej wiadomości wznawia podążanie. Ponowne połączenie i wczytanie historii nie przewijają czytelnika na dół.
 
@@ -160,7 +162,7 @@ Na telefonie okna dialogowe otwierają się jako arkusze od dołu na całą szer
 
 Kontekstowe udostępnianie otwiera się przy dolnej krawędzi telefonu i mieści nad klawiaturą. Nagłówek pozostaje widoczny podczas przewijania treści. Mobilna lista rozmów pozwala zmienić tytuł w miejscu, a udostępnianie zastępuje zawartość listy; **Wstecz** ją przywraca. Wyszukiwanie tymczasowo zastępuje listę. Escape anuluje zmianę tytułu, zanim zamknie listę. Przyciski na telefonie mają rozmiar z desktopu, a dotyk przejmuje niewidoczny pierścień 44 px wokół każdego z nich; pola i selecty mają 40 px wysokości, a tekst w polach ma 16 px. Wyszukiwarka poleceń zachowuje widoczne pole i przycisk zamknięcia podczas przewijania wyników.
 
-Pola wyszukiwania w katalogach pozostają widoczne i dostępne podczas ładowania list; odczyt nie usuwa wpisanego filtra. Pusty podgląd Inboxa na stronie nowego czatu nie pokazuje komunikatu ani linku i zachowuje zarezerwowane miejsce nad polem wiadomości.
+Pola wyszukiwania w katalogach pozostają widoczne i dostępne podczas ładowania list; odczyt nie usuwa wpisanego filtra. Gdy na stronie nowego czatu ładują się Inbox i podpowiedzi, oba pokazują szkielety w docelowym rozmiarze, a pusty lub ukryty Inbox zostawia miejsce swojej linijki nad polem wiadomości, więc powitanie i pole wiadomości się nie przesuwają.
 
 Na telefonie główne akcje strony pozostają widoczne, a drugorzędne polecenia rozwija przycisk **Więcej akcji strony**, ostatni w wierszu. Długie opisy stron są przycinane do dwóch linii, okres dashboardu staje się przyciskiem kalendarza w wierszu zakładek, a wiersze tabel tracą kolumnę zaznaczania, zachowując przycisk otwierania rekordu. Filtry Inbox i format tabeli wybiera się selectem. Ustawienia osobiste i administracja wdrożeniem otwierają na telefonie menu sekcji z krótkimi opisami. Plik projektu lub workspace otwiera czytnik na pełnym ekranie, a strzałka wstecz wraca do folderów. Edytor kroku workflow pokazuje jeden wybrany panel: ustawienia, wejście albo wynik. Przełączanie zachowuje edycję; desktop nadal pokazuje panele obok siebie.
 
@@ -220,7 +222,7 @@ Załączniki pozostają wewnątrz pola wiadomości w jednym przewijanym wierszu.
 
 Nowy czat pokazuje do czterech promptów bieżącego agenta pod polem wiadomości lub dwa nad nim na telefonie. Kliknięcie dodaje prompt do edytowalnego szkicu. Pisanie ukrywa propozycje bez przesuwania pola wiadomości; wyczyszczenie szkicu je przywraca. Fokus w pustym polu pozostawia widoczną stałą wskazówkę o komendach `/` i zasobach `@`. Zatwierdzenie znaku za pomocą IME nie wysyła wiadomości.
 
-Dziennik Inboxa pojawia się pod powitaniem, gdy skrzynka zawiera wpisy. Pokazuje kolejną sprawę do akceptacji i do trzech wpisów ze skrzynki wraz ze źródłami i czasem dodania. Wybranie wpisu uzupełnia edytowalny szkic. **Otwórz skrzynkę** prowadzi do pełnej listy. Osoby, które mogą decydować wyłącznie o własnych wywołaniach platformy, przechodzą do nich przez Inbox. Skrzynka i kolejki zatwierdzeń od razu korzystają z pamięci podręcznej podczas nawigacji; dane pozostają świeże przez 30 sekund, a nieużywane wpisy są przechowywane przez 30 minut. Błąd odświeżania pozostawia widoczne zapisane elementy wraz z ostrzeżeniem. Zmiana konta lub organizacji nadal czyści pamięć podręczną.
+Osoby, które mogą decydować wyłącznie o własnych wywołaniach platformy, przechodzą do nich przez Inbox. Skrzynka i kolejki zatwierdzeń od razu korzystają z pamięci podręcznej podczas nawigacji; dane pozostają świeże przez 30 sekund, a nieużywane wpisy są przechowywane przez 30 minut. Błąd odświeżania zostawia zapisane elementy w linijce nowego czatu, ze znakiem ponowienia. Zmiana konta lub organizacji nadal czyści pamięć podręczną.
 
 Główny czat ma szerokie pole wiadomości. Biblioteka modeli pokazuje najpierw podłączonych dostawców, z logotypami i nazwami od wielkiej litery, z jedną listą Models i osobną zakładką konta lub klucza. Kliknięcie modelu od razu go wybiera. Brakujące poświadczenia można dodać w formularzach Vaulta z poziomu wyboru modelu, również dla dostawców wymagających kilku pól; nadal obowiązują dotychczasowe uprawnienia i walidacja modeli. Mikrofon i przycisk wysyłania płynnie zmieniają stan podczas pisania.
 
@@ -424,7 +426,7 @@ Karty dashboardu korzystają ze spójnych, zwartych wierszy, oznaczeń usług i 
 
 Nowy chat wita zależnie od lokalnej pory dnia i pokazuje zwarte pole wiadomości. Files unosi się nad historią rozmowy przy każdej szerokości czatu. W wąskim czacie ustawienia znajdują się obok Files; w szerszym ustawienia i tarcza uprawnień pozostają obok modelu. Zużycie kontekstu pozostaje ikoną do chwili otwarcia szczegółów.
 
-Oś czasu nad polem wiadomości pokazuje najpierw pozycje priorytetowe z Inboxa, a w każdej grupie zaczyna od najnowszych. Przy każdej pozycji widać źródło, bez daty. Kliknięcie wiersza przygotowuje pytanie do edycji w polu wiadomości; Otwórz Inbox prowadzi do pełnej listy. Licznik zgód prowadzi do kolejki decyzji. Ładowanie, błąd i pusta lista mają osobne stany. Dyktowanie i połączenia korzystają z tej samej lekkiej powierzchni co pole wiadomości. Widget Architecta korzysta z tego samego przycisku głównego i kontrolek dyktowania.
+Linijka Inboxa w nowym czacie ma osobne stany ładowania, błędu i pustej listy. Dyktowanie i połączenia korzystają z tej samej lekkiej powierzchni co pole wiadomości. Widget Architecta korzysta z tego samego przycisku głównego i kontrolek dyktowania.
 
 Przed pierwszą wiadomością pliki i użycie kontekstu pozostają widoczne, ale nieaktywne. Menu załączników pokazuje dostępne akcje od razu. Ustawienia czatu mają zwarte sekcje połączeń i zapamiętanych zgód; podgląd Inbox pokazuje źródło i priorytet.
 
@@ -445,7 +447,7 @@ Filtruj po źródle albo
 otwórz **Załatwione**, żeby zobaczyć, co już przyjąłeś lub odrzuciłeś, i
 przywrócić odrzucone. **Co znalazły** na karcie Obserwacje w Rutynach otwiera go
 zawężonego do obserwacji. Krótsze wiersze otwierają twój dashboard jako
-**Briefing**. Dziennik Inboxa w nowym czacie prowadzi do pełnej listy.
+**Briefing**. Linijka Inboxa w nowym czacie podaje pierwsze z nich, po jednym.
 
 **Pytania czekające na odpowiedź** pojawiają się w widokach **Wszystkie** i **Pilne**, gdy agent w czacie internetowym czeka na Twoją odpowiedź. Wiersz pokazuje czat, agenta i termin wygaśnięcia. Otwórz go, aby odpowiedzieć w pierwotnym czacie; samo otwarcie nie usuwa wpisu. Pytanie liczy się jako oczekujące, dopóki wykonanie nie zostanie wznowione lub anulowane albo pytanie nie wygaśnie. Wpis w Inbox widzi tylko osoba, do której skierowano pytanie, niezależnie od uprawnień do zatwierdzania.
 

@@ -96,9 +96,9 @@ it("lines up approvals before suggestions in one sideways track with a counter",
     "Item 4 of 4",
   ]);
   const [step, call, urgent, regular] = entries();
-  expect(step).toHaveTextContent("Publishing");
+  expect(step).toHaveAttribute("title", "Publishing");
   expect(step).toHaveTextContent("Check the summary");
-  expect(call).toHaveTextContent("QA agent");
+  expect(call).toHaveAttribute("title", "QA agent");
   expect(call).toHaveTextContent("Send channel message");
   expect(urgent).toHaveTextContent("Topic urgent");
   expect(within(urgent!).getByText("Urgent")).toBeVisible();
@@ -143,8 +143,7 @@ it("decides a suggestion in place and asks about it in the chat from its title",
   const discuss = vi.fn();
   render(<ChatHomeInbox agentId={null} onDiscuss={discuss} />);
   const [entry] = entries();
-  expect(entry!.querySelector("time")).toHaveAttribute("datetime", "2026-11-20T10:15:00Z");
-  expect(entry).toHaveTextContent("Notion ·");
+  expect(entry).toHaveAttribute("title", expect.stringMatching(/^Notion · /));
   await userEvent.click(within(entry!).getByRole("button", { name: "Done" }));
   expect(state.take).toHaveBeenCalledExactlyOnceWith(state.items[0]);
   await userEvent.click(within(entry!).getByRole("button", { name: "Not now" }));
@@ -180,26 +179,33 @@ it("does not turn a failed read into an empty inbox and retries both reads", asy
   expect(state.refetchPending).toHaveBeenCalledOnce();
 });
 
-it("draws nothing while loading without content and when the inbox is empty", () => {
+it("holds the line with a skeleton while loading and reserves it when empty", () => {
   state.loading = true;
-  const { rerender } = render(<ChatHomeInbox agentId={null} onDiscuss={vi.fn()} />);
-  expect(screen.queryByRole("region", { name: "Inbox" })).not.toBeInTheDocument();
+  const { container, rerender } = render(<ChatHomeInbox agentId={null} onDiscuss={vi.fn()} />);
+  expect(screen.getByRole("region", { name: "Inbox" })).toHaveAttribute("aria-busy", "true");
+  expect(screen.queryByRole("list")).not.toBeInTheDocument();
   state.loading = false;
   rerender(<ChatHomeInbox agentId={null} onDiscuss={vi.fn()} />);
   expect(screen.queryByRole("region", { name: "Inbox" })).not.toBeInTheDocument();
+  expect(container.querySelector("[data-chat-home-inbox][data-empty]")).toBeInTheDocument();
   state.items = [suggestion("new")];
   rerender(<ChatHomeInbox agentId={null} onDiscuss={vi.fn()} />);
   expect(screen.getByRole("region", { name: "Inbox" })).toHaveAttribute("aria-busy", "false");
+  expect(container.querySelector("[data-empty]")).not.toBeInTheDocument();
 });
 
-it("keeps cached items visible when a background refresh fails", () => {
+it("keeps cached items visible when a background refresh fails, with a retry", async () => {
   state.items = [suggestion("cached")];
   state.error = new Error("offline");
   render(<ChatHomeInbox agentId={null} onDiscuss={vi.fn()} />);
-  expect(screen.getByRole("status")).toHaveTextContent(
-    "Could not refresh your inbox. Showing the last loaded items.",
-  );
   expect(screen.getByRole("button", { name: /Topic cached/ })).toBeVisible();
+  await userEvent.click(
+    screen.getByRole("button", {
+      name: "Could not refresh your inbox. Showing the last loaded items. Retry",
+    }),
+  );
+  expect(state.refetch).toHaveBeenCalledOnce();
+  expect(state.refetchPending).toHaveBeenCalledOnce();
 });
 
 it("moves the counter as the track is scrolled to the next item", () => {

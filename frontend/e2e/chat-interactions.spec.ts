@@ -484,13 +484,16 @@ for (const theme of ["light", "dark"] as const) {
     await expect(settings).toBeVisible();
     await settings.getByRole("button", { name: "Close", exact: true }).click();
     await expect(settings).toHaveCount(0);
-    const populated = await composer.boundingBox();
+    // The text the person writes in stays put; an empty inbox only leaves its
+    // line's room above the box.
+    const editor = page.locator(".chat-input-editor");
+    const populated = await editor.boundingBox();
     const input = page.getByRole("textbox", { name: /^Message / });
     await input.focus();
     await expect(input).toBeFocused();
     await expect(firstFinding).toBeVisible();
     await expect(secondFinding).not.toBeInViewport();
-    expect((await composer.boundingBox())?.y).toBeCloseTo(populated?.y ?? -1, 0);
+    expect((await editor.boundingBox())?.y).toBeCloseTo(populated?.y ?? -1, 0);
     showInbox = false;
     const suggestionsLoaded = page.waitForResponse(
       (response) => response.url().endsWith("/api/me/suggestions") && response.ok(),
@@ -498,9 +501,9 @@ for (const theme of ["light", "dark"] as const) {
     await page.reload();
     await suggestionsLoaded;
     await expect(inbox).toHaveCount(0);
-    await expect(page.locator("[data-chat-home-inbox]")).toHaveCount(0);
+    await expect(page.locator("[data-chat-home-inbox] li")).toHaveCount(0);
     await expect
-      .poll(async () => (await composer.boundingBox())?.y)
+      .poll(async () => (await editor.boundingBox())?.y)
       .toBeCloseTo(populated?.y ?? -1, 0);
     const before = await composer.boundingBox();
     await page.getByRole("textbox", { name: /^Message / }).fill("An editable draft");

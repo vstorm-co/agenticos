@@ -78,6 +78,8 @@ interface ChatEmptyStateProps {
   showSuggestions?: boolean;
   showGreeting?: boolean;
   showDiscoveryHints?: boolean;
+  /** Draw the starters as a skeleton - whether to show them is not known yet. */
+  startersPending?: boolean;
 }
 
 export function ChatEmptyState({
@@ -86,6 +88,7 @@ export function ChatEmptyState({
   showSuggestions = true,
   showGreeting = true,
   showDiscoveryHints = true,
+  startersPending = false,
 }: ChatEmptyStateProps) {
   // Whoever will answer, so the page opens on them rather than on a generic
   // sparkle and a line about streaming and tool calls. The list is the one the
@@ -108,7 +111,7 @@ export function ChatEmptyState({
     <Welcome
       agent={agent}
       starters={own.length ? own : agent?.slug === STARTER_SLUG ? (personal.data ?? []) : []}
-      loading={waiting}
+      loading={waiting || startersPending}
       suggestionsSlot={showStarters ? suggestionsSlot : null}
       // Without a model the chat still opens as the chat: whatever is sent,
       // a suggestion included, brings the agent's setup reply with the card.

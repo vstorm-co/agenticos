@@ -25,9 +25,12 @@ import { ChatApprovalSelector } from "./chat-approval-selector";
 import { useChatModelOverride, useSavedChatControls } from "@/hooks/use-saved-chat-controls";
 import { ChatControls } from "./chat-controls";
 import { useMainChat, useMinimalComposer } from "./main-chat-context";
-import { useChatHomeOptions } from "@/components/settings/console-experience-provider";
+import {
+  useChatHomeOptions,
+  useConsolePresentation,
+} from "@/components/settings/console-experience-provider";
 import { DEFAULT_CHAT_HOME } from "@/lib/console-experience-api";
-import { ChatHomeInbox } from "./chat-home-inbox";
+import { ChatHomeInbox, ChatHomeInboxReserve, ChatHomeInboxSkeleton } from "./chat-home-inbox";
 import { PersonalModelConnection } from "./personal-model-connection";
 import { ActionSheetRow } from "@/components/ui/action-sheet";
 import { ChatEmptyState } from "./chat-empty-state";
@@ -1628,6 +1631,9 @@ function ChatUIContent({
   );
   const configuredHome = useChatHomeOptions();
   const homeOptions = mainChat ? configuredHome : DEFAULT_CHAT_HOME;
+  // Until the person's home options load, the Inbox line is a skeleton rather
+  // than nothing: whichever way they turn out, the composer does not move.
+  const homePending = useConsolePresentation().pending;
   const showWorkspaceHome =
     !compact && messages.length === 0 && voice.call.phase === "idle" && !isLoadingConversation;
   const showDailyBriefing = showWorkspaceHome && mainChat && !emptyState && !conversationId;
@@ -1720,7 +1726,8 @@ function ChatUIContent({
                     emptyState((picked) => sendMessage(picked))
                   ) : (
                     <ChatEmptyState
-                      showSuggestions={!drafting && homeOptions.starters}
+                      showSuggestions={!drafting && (homePending || homeOptions.starters)}
+                      startersPending={homePending}
                       showGreeting={homeOptions.greeting}
                       showDiscoveryHints={homeOptions.feature_hints}
                       suggestionsSlot={!compact ? homeHintsSlot : undefined}
@@ -2136,12 +2143,16 @@ function ChatUIContent({
                                 onTyping={onTyping}
                                 onDraftChange={setDrafting}
                                 headerSlot={
-                                  showDailyBriefing && homeOptions.inbox ? (
+                                  !showDailyBriefing ? undefined : homePending ? (
+                                    <ChatHomeInboxSkeleton />
+                                  ) : homeOptions.inbox ? (
                                     <ChatHomeInbox
                                       agentId={selectedAgentId}
                                       onDiscuss={composeSuggestion}
                                     />
-                                  ) : undefined
+                                  ) : (
+                                    <ChatHomeInboxReserve />
+                                  )
                                 }
                                 offline={!isConnected}
                                 projects={projectMentions.items}

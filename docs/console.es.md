@@ -1,5 +1,5 @@
 ---
-source_sha: "3965259495a8"
+source_sha: "178efd7a70f5"
 ---
 
 **Refresh models** en el catálogo del proveedor vuelve a obtener la lista y conserva la búsqueda y la selección. Junto a los modelos guardados de la organización, vuelve a cargar los perfiles guardados. Actualizar no guarda un modelo ni inicia un agente. Endpoint, clave de Vault, tipo de API y región aparecen según las capacidades del proveedor; las suscripciones personales utilizan los ajustes de su cuenta conectada.
@@ -54,7 +54,9 @@ Files selecciona automáticamente la ubicación predeterminada del servidor cuan
 
 Si Archivos indica que el espacio de trabajo aún no se ha creado o ya no se conserva, lo distingue de un fallo de conexión y no demuestra que nunca hubiera archivos. Los adjuntos de la conversación siguen disponibles. Adjunte y envíe un archivo desde el cuadro de mensaje, o pida al agente que cree uno, para usar el espacio de trabajo; los fallos reales de conexión y archivo siguen siendo explícitos. En el chat, un enlace de archivo con un resultado satisfactorio coincidente de la herramienta abre el visor del espacio de trabajo. Las rutas no verificadas siguen como enlaces normales; un origen privado no disponible no se convierte en enlace.
 
-Al empezar el chat, Inbox muestra hasta dos prioridades sin fechas ni otro icono de chat. Al seleccionar una fila, su solicitud de acción pasa al cuadro de mensaje para editarla; no se envía. **Abrir Inbox** lleva a la lista completa. **Workspace — projects** es el diseño predeterminado de la lista de conversaciones; `?sidebar=compact` y `?sidebar=comfortable` siguen disponibles para compararlos.
+Al empezar un chat, Inbox es una línea dentro del cuadro de mensaje, encima del texto: primero las aprobaciones pendientes y después hasta tres propuestas, con las urgentes primero. La línea se desliza o desplaza de lado hasta el siguiente elemento; en un ordenador, unas flechas junto al contador aparecen al pasar el puntero. Una propuesta se acepta o se descarta en el sitio, y al seleccionar su título su solicitud de acción pasa al cuadro de mensaje para editarla, sin enviarse. **Review** en una aprobación abre la vista donde se muestran sus argumentos.
+
+En el teléfono, la línea y las sugerencias se apartan mientras el teclado está abierto, y las sugerencias solo aparecen con Inbox vacío; en un ordenador, las sugerencias quedan debajo del cuadro de mensaje y se ocultan al escribir. Tras enviar un mensaje, la línea desaparece de ese chat. **Workspace — projects** es el diseño predeterminado de la lista de conversaciones; `?sidebar=compact` y `?sidebar=comfortable` siguen disponibles para compararlos.
 
 El chat público y el widget integrado aceptan mensajes multilínea: Enter envía, Mayús+Enter añade una línea y la composición IME no envía antes de tiempo. En el chat principal, el público y el widget, leer mensajes anteriores pausa el seguimiento automático. El streaming y los cambios de tamaño conservan esa posición; volver al final o enviar deliberadamente otro mensaje reanuda el seguimiento. Reconectar o cargar el historial no desplaza al lector hacia abajo.
 
@@ -172,7 +174,7 @@ La opción de compartir se abre junto al borde inferior del teléfono y se ajust
 
 Los botones mantienen en el teléfono su tamaño de escritorio y un anillo invisible de 44 px alrededor de cada uno recibe el toque; los campos y selectores miden 40 px de alto y el texto de entrada usa 16 px. La búsqueda de comandos mantiene visibles el campo y el botón de cierre al desplazar los resultados.
 
-Los campos de búsqueda de los catálogos siguen visibles y editables mientras cargan las listas; los filtros escritos se conservan. Una vista previa vacía de Inbox en el chat nuevo no muestra mensaje ni enlace y mantiene el espacio reservado encima del cuadro de mensaje.
+Los campos de búsqueda de los catálogos siguen visibles y editables mientras cargan las listas; los filtros escritos se conservan. Mientras Inbox y las sugerencias cargan en un chat nuevo, ambos muestran esqueletos de su tamaño final, y un Inbox vacío u oculto conserva el espacio de su línea encima del cuadro de mensaje, de modo que el saludo y el cuadro de mensaje no se mueven.
 
 En el teléfono, las acciones principales siguen visibles y los comandos secundarios se despliegan con **Más acciones de la página**, el último botón de la fila. Las descripciones largas de página se recortan a dos líneas, el período del dashboard pasa a ser un botón de calendario en la fila de pestañas y las filas de tabla pierden la columna de selección múltiple, pero conservan el control que abre un registro.
 
@@ -236,7 +238,7 @@ Los adjuntos permanecen dentro del cuadro de mensaje en una fila desplazable. La
 
 Los chats nuevos muestran hasta cuatro sugerencias del agente activo debajo del editor, o dos por encima en el teléfono. Al seleccionar una, se añade al borrador editable. Al escribir se ocultan sin mover el editor; borrar el borrador las restaura. La indicación fija de comandos `/` y recursos `@` sigue visible al enfocar el campo vacío. Confirmar un carácter con IME no envía el mensaje.
 
-El diario de la bandeja aparece debajo del saludo cuando hay elementos que revisar. Muestra la siguiente aprobación pendiente y hasta tres elementos de la bandeja con su origen y su tiempo relativo. Al seleccionar un elemento, se añade al borrador editable. **Abrir bandeja** lleva a la lista completa. Quienes solo pueden decidir sobre sus propias llamadas de la plataforma acceden a ellas desde la bandeja. La bandeja y las aprobaciones reutilizan inmediatamente los datos almacenados en caché al navegar: se consideran recientes durante 30 segundos y se conservan durante 30 minutos sin uso. Si falla la actualización, los elementos guardados siguen visibles con un aviso. Cambiar de cuenta u organización sigue vaciando la caché.
+Quienes solo pueden decidir sobre sus propias llamadas de la plataforma acceden a ellas desde la bandeja. La bandeja y las aprobaciones reutilizan inmediatamente los datos almacenados en caché al navegar: se consideran recientes durante 30 segundos y se conservan durante 30 minutos sin uso. Si falla la actualización, los elementos guardados siguen en la línea del chat nuevo con una marca para reintentar. Cambiar de cuenta u organización sigue vaciando la caché.
 
 El chat principal tiene un cuadro de mensaje ancho. La biblioteca muestra primero los proveedores conectados, con logotipos y nombres que empiezan en mayúscula, con una única lista Models y una pestaña separada para la cuenta o clave. Pulsar un modelo lo selecciona directamente. Las credenciales que falten se añaden mediante los formularios existentes de Vault dentro del selector, incluidas las credenciales de varios campos. Se conservan los permisos y la validación de modelos. El micrófono y el envío cambian suavemente al escribir.
 
@@ -448,7 +450,7 @@ Las tarjetas del panel usan filas compactas coherentes, símbolos de servicios y
 
 Un chat nuevo saluda según la hora local y muestra un editor compacto. Files flota sobre el historial en cualquier ancho del chat. En chats estrechos, los ajustes aparecen junto a Files; en chats más anchos, los ajustes y el escudo de permisos permanecen junto al modelo. El uso de contexto permanece como icono hasta abrirlo.
 
-La cronología encima del editor muestra primero las entradas prioritarias de Inbox. Dentro de cada grupo, las más recientes aparecen primero. Cada entrada muestra su origen, sin fecha. Al seleccionar una fila se prepara una solicitud de acción editable en el cuadro de mensaje; Abrir Inbox lleva a la lista completa. El contador de aprobaciones enlaza a su cola. La carga, los errores y la lista vacía tienen estados distintos. El dictado y las llamadas usan la misma superficie ligera que el editor. El widget de Architect comparte el botón principal y los controles de dictado.
+La línea de Inbox del chat nuevo mantiene distintos los estados de carga, error y lista vacía. El dictado y las llamadas usan la misma superficie ligera que el editor. El widget de Architect comparte el botón principal y los controles de dictado.
 
 Antes del primer mensaje, Archivos y uso de contexto permanecen visibles pero desactivados. El menú de adjuntos muestra directamente sus acciones disponibles. Los ajustes del chat usan secciones compactas para conexiones y aprobaciones recordadas; la vista previa de Inbox muestra origen y prioridad.
 
@@ -478,7 +480,7 @@ el run.
 Filtra por su origen, o abre **Hecho** para ver lo que ya aceptaste o
 descartaste y recuperar algo descartado. **What they found** en la tarjeta de
 vigilancias de Rutinas la abre filtrada a las vigilancias. Filas más cortas
-encabezan tu dashboard como **Briefing**. El diario de la bandeja en un chat nuevo enlaza con la lista completa.
+encabezan tu dashboard como **Briefing**. La línea de la bandeja en un chat nuevo ofrece los primeros, uno a uno.
 
 Lo que una vigilancia encuentra y no hace falta avisar al momento espera a tu
 mañana: a la hora que mantiene la proactividad de la organización, una
