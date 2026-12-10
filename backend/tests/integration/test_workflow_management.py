@@ -484,6 +484,57 @@ class TestPinnedDataAndAStepTest:
         retried_run = await db.get(WorkflowRun, retried.id)
         assert retried_run is not None and retried_run.reused_node_ids == [str(entry.id)]
 
+    async def test_a_continued_run_makes_its_own_resume_link(self, db, tenant):
+        """A link names the run that made it; the earlier run's would resume nothing."""
+        ctx, workflow = tenant
+        entry, link, wait, out = (
+            NodeInstance(
+                id=uuid.uuid4(),
+                definition_id=definition_id,
+                definition_version=1,
+                config=config,
+                layout=NodePosition(x=0, y=0),
+            )
+            for definition_id, config in (
+                ("core.input", {}),
+                ("flow.resume_link", {}),
+                ("flow.wait", {"until_called": True, "seconds": 3600}),
+                ("core.output", {}),
+            )
+        )
+        graph = WorkflowGraph(
+            entry_node_id=entry.id,
+            nodes=(entry, link, wait, out),
+            edges=tuple(
+                Edge(
+                    id=uuid.uuid4(),
+                    source_node_id=source.id,
+                    source_port="out",
+                    target_node_id=target.id,
+                    target_port="in",
+                )
+                for source, target in ((entry, link), (link, wait), (wait, out))
+            ),
+        )
+        workflow.draft_graph = graph.model_dump(mode="json")
+        await db.flush()
+
+        started = await WorkflowExecutionService(db).start(
+            ctx,
+            workflow.id,
+            mode=WorkflowRunMode.TEST,
+            step=WorkflowStepTest(
+                node_id=wait.id,
+                outputs={entry.id: {"payload": {}}, link.id: {"url": "https://old.example/r"}},
+                onward=True,
+            ),
+        )
+
+        run = await db.get(WorkflowRun, started.id)
+        assert run is not None and run.reused_node_ids == [str(entry.id)]
+        snapshot = WorkflowGraph.model_validate(run.draft_graph_snapshot)
+        assert snapshot.node_by_id[link.id].pinned_output is None
+
     async def test_a_step_test_is_listed_apart_from_a_test_of_the_whole_draft(self, db, tenant):
         ctx, workflow = tenant
         graph, entry, step = _pinned_line()

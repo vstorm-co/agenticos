@@ -120,6 +120,8 @@ export const TemplateBox = forwardRef<HTMLInputElement & HTMLTextAreaElement, Te
       const at = caret as number;
       const start = (writing as { start: number }).start;
       const next = completePlaceholder(value, at, start, suggestion.text);
+      // The box's own limit refuses typing past it; a pick past it is refused alike.
+      if (maxLength !== undefined && next.text.length > maxLength) return;
       // Text that does not change renders nothing to place the caret after.
       if (next.text === value) own.current?.setSelectionRange(next.caret, next.caret);
       else placeCaret.current = next.caret;

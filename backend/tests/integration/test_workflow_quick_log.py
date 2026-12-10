@@ -521,6 +521,7 @@ class TestReading:
         public_origin: bool = False,
         lines: int = 1,
         organization_id: uuid.UUID | None = None,
+        for_app_task: bool = False,
     ) -> uuid.UUID:
         """A newer run of the seeded workflow, with `lines` log lines of its own."""
         async with seeded.factory() as db:
@@ -544,6 +545,7 @@ class TestReading:
                 started_at=datetime.now(UTC),
                 run_input=None,
             )
+            run.for_app_task = for_app_task
             for _ in range(lines):
                 await workflow_log_repo.create(
                     db,
@@ -562,7 +564,12 @@ class TestReading:
             return run.id
 
     async def _last(
-        self, seeded: SeededRun, *, include_test: bool, public_only: bool = False
+        self,
+        seeded: SeededRun,
+        *,
+        include_test: bool,
+        public_only: bool = False,
+        task_reader: workflow_run_repo.TaskWorkReader | None = None,
     ) -> set[uuid.UUID]:
         async with seeded.factory() as db:
             rows, _total = await workflow_log_repo.list_for_workflow(
@@ -570,7 +577,7 @@ class TestReading:
                 organization_id=seeded.org.id,
                 workflow_id=seeded.run.workflow_id,
                 filters=LogFilters(include_test=include_test, run="last"),
-                task_reader=workflow_run_repo.TaskWorkReader(every=True),
+                task_reader=task_reader or workflow_run_repo.TaskWorkReader(every=True),
                 public_only=public_only,
             )
         return {row.run_id for row in rows}
@@ -611,6 +618,16 @@ class TestReading:
             )
         assert (rows, total) == ([], 0)
         assert outsider is not None
+
+    @pytest.mark.security
+    async def test_last_is_the_newest_run_the_caller_may_read_not_a_hidden_newer_one(
+        self, engine: AsyncEngine, kinds: dict[str, str]
+    ):
+        """Another member's private App task run is newer; the reader's last is the one before."""
+        seeded = await self._logged(engine, kinds)
+        await self._later_run(seeded, mode=WorkflowRunMode.REAL.value, for_app_task=True)
+        reader = workflow_run_repo.TaskWorkReader(user_id=uuid.uuid4())
+        assert await self._last(seeded, include_test=True, task_reader=reader) == {seeded.run.id}
 
     @pytest.mark.security
     async def test_a_run_of_another_workflow_never_returns_that_workflows_lines(
@@ -918,6 +935,7 @@ class TestSummary:
                 since=datetime.now(UTC) - timedelta(days=7),
                 until=datetime.now(UTC) + timedelta(days=1),
                 tz="UTC",
+                task_reader=workflow_run_repo.TaskWorkReader(every=True),
             )
         assert rows == []
 

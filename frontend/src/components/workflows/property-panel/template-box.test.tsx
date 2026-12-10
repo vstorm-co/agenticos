@@ -140,10 +140,12 @@ function Owned({
   start = "",
   multiline = true,
   disabled = false,
+  maxLength,
 }: {
   start?: string;
   multiline?: boolean;
   disabled?: boolean;
+  maxLength?: number;
 }) {
   const [text, setText] = useState(start);
   return (
@@ -154,6 +156,7 @@ function Owned({
       unknown={null}
       stepNames={["Triage the ticket", "Manual"]}
       suggestions={OFFERED}
+      maxLength={maxLength}
       disabled={disabled}
       invalid={false}
       onChange={setText}
@@ -190,6 +193,15 @@ describe("TemplateBox suggestions", () => {
     expect(box).toHaveValue("Why: {{Triage the ticket.text}}");
     expect(box.selectionStart).toBe(box.value.length);
     expect(screen.queryByRole("listbox")).toBeNull();
+  });
+
+  it("refuses a pick that would run the text past the box's limit, as typing past it is", async () => {
+    render(<Owned start={"x".repeat(20)} maxLength={30} />);
+    const box = screen.getByRole("textbox");
+    await userEvent.type(box, "{{{{tri");
+    await userEvent.keyboard("{Enter}");
+
+    expect(box).toHaveValue(`${"x".repeat(20)}{{tri`);
   });
 
   it("takes Tab and a click as well, and wraps the arrows round the list", async () => {

@@ -466,7 +466,14 @@ class WorkflowExecutionService:
                 draft_snapshot = graph.model_dump(mode="json")
         reused: frozenset[UUID] = frozenset()
         if step is not None:
-            graph, reused = step_subgraph(graph, step.node_id, step.outputs, onward=step.onward)
+            # A resume link names the run that made it, so a new run makes its own.
+            known = {
+                node_id: output
+                for node_id, output in step.outputs.items()
+                if (node := graph.node_by_id.get(node_id)) is None
+                or not script_calls.produces_resume_link(node)
+            }
+            graph, reused = step_subgraph(graph, step.node_id, known, onward=step.onward)
             draft_snapshot = graph.model_dump(mode="json")
         if (
             mode is WorkflowRunMode.TEST
@@ -1490,7 +1497,8 @@ class WorkflowExecutionService:
     ) -> WorkflowLogSummary:
         """A workflow's log counted per day of time zone `tz` (an IANA name) and outcome over
         the last `days` days, today included, for a caller who may view the workflow.
-        `filters` narrows it as it narrows the listing; its time window is left to `days`.
+        `filters` narrows it as it narrows the listing, the App task runs the caller may
+        not read left out alike; its time window is left to `days`.
 
         Raises:
             NotFoundError: No such workflow, or this caller may not see it.
@@ -1508,6 +1516,7 @@ class WorkflowExecutionService:
             # Local midnight ending today: a row dated ahead of the clock is outside the window.
             until=datetime.combine(today + timedelta(days=1), time.min, tzinfo=zone),
             tz=tz,
+            task_reader=await self._task_reader(ctx),
             public_only=ctx.api_key_id is not None,
         )
         by_day = {

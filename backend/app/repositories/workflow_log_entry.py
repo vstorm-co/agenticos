@@ -111,15 +111,24 @@ def _readable_runs_only(task_reader: TaskWorkReader) -> ColumnElement[bool]:
 
 
 def _scope(
-    organization_id: UUID, workflow_id: UUID, filters: LogFilters, *, public_only: bool = False
+    organization_id: UUID,
+    workflow_id: UUID,
+    filters: LogFilters,
+    *,
+    task_reader: TaskWorkReader,
+    public_only: bool = False,
 ) -> list[ColumnElement[bool]]:
-    """The conditions a listing and a summary of one workflow's log share."""
+    """The conditions a listing and a summary of one workflow's log share, leaving out
+    the lines of App task runs `task_reader` may not read."""
     where = [
         WorkflowLogEntry.organization_id == organization_id,
         WorkflowLogEntry.workflow_id == workflow_id,
     ]
     if public_only:
         where.append(_public_runs_only())
+    if not task_reader.every:
+        # Before the newest run is picked, so `last` is the newest run the caller can read.
+        where.append(_readable_runs_only(task_reader))
     if not filters.include_test:
         where.append(WorkflowLogEntry.is_test.is_(False))
     if filters.run == LAST_RUN:
@@ -154,9 +163,9 @@ async def list_for_workflow(
 ) -> tuple[list[WorkflowLogEntry], int]:
     """One workflow's entries, newest first, narrowed by `filters`, leaving out the lines
     of App task runs `task_reader` may not read."""
-    where = _scope(organization_id, workflow_id, filters, public_only=public_only)
-    if not task_reader.every:
-        where.append(_readable_runs_only(task_reader))
+    where = _scope(
+        organization_id, workflow_id, filters, task_reader=task_reader, public_only=public_only
+    )
     total = await db.scalar(select(func.count()).select_from(WorkflowLogEntry).where(*where)) or 0
     result = await db.execute(
         select(WorkflowLogEntry)
@@ -196,15 +205,23 @@ async def count_by_day(
     since: datetime,
     until: datetime,
     tz: str,
+    task_reader: TaskWorkReader,
     public_only: bool = False,
 ) -> list[LogDayCount]:
     """One workflow's entries written from `since` up to `until`, narrowed by `filters`,
-    counted by the day in time zone `tz` and by outcome, in one grouped query."""
+    counted by the day in time zone `tz` and by outcome, in one grouped query. Lines of
+    App task runs `task_reader` may not read are not counted, as the listing leaves them out."""
     day = func.date(func.timezone(tz, WorkflowLogEntry.created_at)).label("day")
     result = await db.execute(
         select(day, WorkflowLogEntry.outcome, func.count().label("lines"))
         .where(
-            *_scope(organization_id, workflow_id, filters, public_only=public_only),
+            *_scope(
+                organization_id,
+                workflow_id,
+                filters,
+                task_reader=task_reader,
+                public_only=public_only,
+            ),
             WorkflowLogEntry.created_at >= since,
             WorkflowLogEntry.created_at < until,
         )

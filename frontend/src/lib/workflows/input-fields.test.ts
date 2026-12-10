@@ -367,4 +367,10 @@ describe("formValuesFrom", () => {
     });
     expect(values).toEqual({});
   });
+
+  it("leaves out a list its lines would give back changed, so a run never sends it altered", () => {
+    for (const devices of [["rack\nslot"], ["leaf-01", ""], [" leaf-01"]]) {
+      expect(formValuesFrom(fields, { devices })).toEqual({});
+    }
+  });
 });
