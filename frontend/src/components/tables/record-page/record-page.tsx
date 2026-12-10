@@ -47,6 +47,7 @@ export function RecordPage({ tableId, recordId }: { tableId: string; recordId: s
     record: read,
     isLoading: recordLoading,
     error: recordError,
+    refetch: refetchRecord,
   } = useTableRecord(tableId, recordId);
   const [written, setWritten] = useState<RecordRead | null>(null);
   const record = newest(read, written);
@@ -69,7 +70,11 @@ export function RecordPage({ tableId, recordId }: { tableId: string; recordId: s
     return (
       <ErrorState
         description={getErrorMessage(tableError ?? recordError, tErrors)}
-        cta={{ label: tc("retry"), onClick: () => void invalidate() }}
+        // Either read can be the one that failed: retry both.
+        cta={{
+          label: tc("retry"),
+          onClick: () => void Promise.all([invalidate(), refetchRecord()]),
+        }}
       />
     );
 

@@ -41,6 +41,11 @@ import { CalendarGrid } from "./calendar-grid";
 import { CalendarToolbar } from "./calendar-toolbar";
 
 interface Placed extends CalendarEntryModel {
+  /**
+   * When it starts, to order a day by: the instant, or before every timed entry
+   * for a day-long one. Never the shown time, which a 12-hour clock sorts wrong.
+   */
+  at?: number;
   record?: CalendarRecord;
   target?: { tableId: string; recordId: string };
 }
@@ -125,6 +130,7 @@ export function TableCalendarView({
         const list = byDay.get(day) ?? [];
         list.push({
           ...entry,
+          at: entryKind === "date" ? Number.NEGATIVE_INFINITY : Date.parse(start),
           key: `${entry.key}:${day}`,
           continued: index > 0 || cellDay(start, entryKind) < day,
         });
@@ -182,7 +188,8 @@ export function TableCalendarView({
         );
       }
     }
-    for (const list of byDay.values()) list.sort((a, b) => a.time.localeCompare(b.time));
+    for (const list of byDay.values())
+      list.sort((a, b) => (a.at as number) - (b.at as number) || a.title.localeCompare(b.title));
     return byDay;
   }, [data, days, layers, shown, kind, locale, tableId]);
 

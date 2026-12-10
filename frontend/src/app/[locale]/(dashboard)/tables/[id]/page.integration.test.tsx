@@ -2481,6 +2481,26 @@ describe("the calendar tab", () => {
     );
     expect(window.location.search).not.toContain("record=");
   });
+
+  it("opens the same linked record again when its link is followed a second time", async () => {
+    serve();
+    arriveAt("record=r1");
+    const { rerender } = renderPage();
+    await screen.findByRole("dialog", { name: "record-sheet" });
+    act(() => sheetProps!.onOpenChange(false));
+    await waitFor(() =>
+      expect(screen.queryByRole("dialog", { name: "record-sheet" })).not.toBeInTheDocument(),
+    );
+    // The address catches up with the close, then the same link is followed again.
+    arriveAt("");
+    rerender(<TableDetailPage params={PARAMS} />);
+    arriveAt("record=r1");
+    rerender(<TableDetailPage params={PARAMS} />);
+    expect(await screen.findByRole("dialog", { name: "record-sheet" })).toHaveAttribute(
+      "data-record-id",
+      "r1",
+    );
+  });
 });
 
 describe("the timeline tab", () => {

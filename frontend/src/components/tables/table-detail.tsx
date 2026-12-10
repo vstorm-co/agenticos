@@ -289,6 +289,8 @@ export function TableDetail({ id, embedded = false }: { id: string; embedded?: b
     setSeenLink(recordParam);
     setOpenRecord(linkedRecord.record);
   }
+  // Once the link has cleared, the same record linked again opens again.
+  if (recordParam === null && seenLink !== null) setSeenLink(null);
   const [page, setPage] = useState(0);
   const DEFAULT_SORT: RecordSort = { by: "created_at", direction: "asc" };
   const defaultView = useTableDefaultView(id);

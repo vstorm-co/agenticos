@@ -172,6 +172,22 @@ describe("TableCalendarView", () => {
     expect(within(popover).getAllByRole("button", { name: /^Record / })).toHaveLength(5);
   });
 
+  it("orders a day's timed entries by when they start, not by how the time reads", async () => {
+    const at = (hour: number) => new Date(2026, 11, 3, hour).toISOString();
+    mockRead({ records: [entry("pm", at(13)), entry("am", at(9)), entry("late", at(23))] });
+    renderCalendar({
+      columns: [column("name", "text"), column("due", "datetime")],
+      config: { ...CONFIG, end_field: null },
+    });
+    await screen.findByRole("button", { name: /Record pm/ });
+
+    expect(textsOn("2026-12-03").map((text) => text.replace(/^.*Record /, ""))).toEqual([
+      "am",
+      "pm",
+      "late",
+    ]);
+  });
+
   it("says how many records have no date and when the range was capped", async () => {
     mockRead({ undated: 4, capped: true });
     renderCalendar();

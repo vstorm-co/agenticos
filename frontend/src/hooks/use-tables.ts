@@ -220,10 +220,10 @@ export function useTable(tableId: string | null) {
  * Disabled until both ids are known.
  */
 export function useTableRecord(tableId: string | null, recordId: string | null) {
-  const { data, isLoading, error } = useQuery({
+  const { data, isLoading, error, refetch } = useQuery({
     queryKey: qk.tables.record(tableId ?? "", recordId ?? ""),
     queryFn: () => getRecord(tableId as string, recordId as string),
     enabled: !!tableId && !!recordId,
   });
-  return { record: data, isLoading, error };
+  return { record: data, isLoading, error, refetch };
 }

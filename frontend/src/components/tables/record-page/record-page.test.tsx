@@ -199,6 +199,22 @@ describe("RecordPage", () => {
     expect(await screen.findByText("Q1 renewal")).toBeTruthy();
   });
 
+  it("reads the record again on Retry when it was the read that failed", async () => {
+    let failing = true;
+    vi.mocked(apiClient.get).mockImplementation(
+      (url: string) =>
+        (url === "/tables/t1/records/r1" && failing
+          ? Promise.reject(new Error("offline"))
+          : serve(url)) as never,
+    );
+    render(<RecordPage tableId="t1" recordId="r1" />, { wrapper });
+    const retry = await screen.findByRole("button", { name: /retry/i });
+    failing = false;
+    await userEvent.click(retry);
+
+    expect(await screen.findByRole("heading", { name: "Northwind" })).toBeTruthy();
+  });
+
   it("names a numbered record by its first text, its key in the breadcrumb", async () => {
     const key: ColumnDef = {
       ...columns[0]!,
