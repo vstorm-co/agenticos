@@ -26,7 +26,7 @@ export default function DashboardError({
           // The console's own blob, as the 404 page draws it: slumped and
           // looking down, but alive - it blinks, watches the pointer and hops
           // when poked, so a broken view still feels like the same product.
-          <span className="mb-4 block size-20">
+          <span className="mb-5 block size-24">
             <AvatarFace seed="agenticos" mood="stopped" background={false} alive />
           </span>
         }
