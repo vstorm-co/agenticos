@@ -1,5 +1,5 @@
 ---
-source_sha: "735add40b839"
+source_sha: "21291f1ecc58"
 ---
 
 # Procesamiento de archivos { #file-processing }
@@ -839,7 +839,8 @@ el nombre no está.
 Una página que el modelo rechaza hace fallar el documento y se nombra por su
 número, igual que una página que el modelo cortó en su límite de salida
 (`finish_reason: length`), porque su texto quedaría incompleto. Una imagen de
-más de 50 millones de píxeles se rechaza antes de decodificarla. Una caída, un servidor ocupado o una respuesta que no es un chat
+más de 50 millones de píxeles se rechaza antes de decodificarla, igual que una
+imagen de varias páginas que suman más de 200 millones. Una caída, un servidor ocupado o una respuesta que no es un chat
 completion se reintentan en la cola. Si el modelo responde una página con nada,
 queda vacía. La respuesta del modelo es texto no fiable: nunca llega a una línea
 de registro ni a un mensaje de error.

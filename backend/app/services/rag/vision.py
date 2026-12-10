@@ -71,6 +71,10 @@ MAX_SOURCE_PIXELS = 50_000_000
 """The largest picture decoded at all. Decoding happens before `MAX_PAGE_PIXELS`
 scales a page down, and a few kilobytes of PNG can describe a frame whose decoded
 copies alone would kill an ingest worker (Codex on #3991)."""
+MAX_SOURCE_PIXELS_TOTAL = 200_000_000
+"""The most pixels decoded from all of one picture's frames: each frame within
+`MAX_SOURCE_PIXELS` still adds up, a page limit's worth of them past what a worker
+holds (Codex on #3991)."""
 
 _FENCE = re.compile(r"^\s*```(?:markdown|md)?\s*\n(?P<body>.*?)\n?```\s*$", re.DOTALL)
 _PROVIDER = {"provider": "openai_vision"}
@@ -150,21 +154,32 @@ def _answer_text(body: object) -> str | None:
     return text.strip()[:MAX_ANSWER_CHARS]
 
 
-def _png(image: bytes, limit: int) -> list[bytes]:
+def _png(image: bytes, limit: int, deadline: float) -> list[bytes]:
     """A picture's first `limit` frames as PNG, one per page: a multi-page TIFF is
-    several pages. Frames past the limit are never decoded."""
+    several pages. Frames past the limit are never decoded, nor past the document's
+    `deadline` or `MAX_SOURCE_PIXELS_TOTAL`."""
     from itertools import islice
 
     from PIL import Image, ImageSequence
 
     frames: list[bytes] = []
+    decoded = 0
     with Image.open(io.BytesIO(image)) as picture:
         for number, frame in enumerate(islice(ImageSequence.Iterator(picture), limit), 1):
+            if time.monotonic() > deadline:
+                raise _unavailable("deadline", "The vision model did not read every page in time.")
             if frame.width * frame.height > MAX_SOURCE_PIXELS:
                 raise _refused(
                     "picture_too_large",
                     f"Page {number} is {frame.width} by {frame.height} pixels, more than the "
                     f"vision reader decodes ({MAX_SOURCE_PIXELS:,} pixels).",
+                )
+            decoded += frame.width * frame.height
+            if decoded > MAX_SOURCE_PIXELS_TOTAL:
+                raise _refused(
+                    "picture_too_large",
+                    f"The picture's first {number} pages are more pixels in all than the "
+                    f"vision reader decodes ({MAX_SOURCE_PIXELS_TOTAL:,} pixels).",
                 )
             # Onto white, as a page is: dropping the alpha turns black text on a
             # transparent background into one black square.
@@ -252,7 +267,7 @@ class VisionParser(BaseDocumentParser):
             suffix = filepath.suffix.lower()
             if suffix in VISION_IMAGE_FORMATS:
                 frames = await anyio.to_thread.run_sync(
-                    _png, filepath.read_bytes(), self.options.max_pages
+                    _png, filepath.read_bytes(), self.options.max_pages, deadline
                 )
                 pages = await self._read_images(client, frames, deadline)
             elif suffix == ".pdf":

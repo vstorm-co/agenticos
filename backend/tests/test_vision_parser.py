@@ -8,6 +8,7 @@ the server's body, its address or the key.
 import base64
 import io
 import json
+import math
 from collections.abc import AsyncIterator, Iterator
 from pathlib import Path
 from typing import Any
@@ -141,7 +142,7 @@ class TestReadingADocument:
         monkeypatch.setattr(ImageSequence, "Iterator", counting)
         data = _picture(tmp_path / "long.tiff", frames=5).read_bytes()
 
-        assert len(vision._png(data, 1)) == 1
+        assert len(vision._png(data, 1, math.inf)) == 1
         assert reached == [0]
 
     def test_a_transparent_background_is_sent_white(self) -> None:
@@ -151,7 +152,7 @@ class TestReadingADocument:
         buffer = io.BytesIO()
         picture.save(buffer, format="PNG")
 
-        (page,) = vision._png(buffer.getvalue(), 1)
+        (page,) = vision._png(buffer.getvalue(), 1, math.inf)
 
         sent = Image.open(io.BytesIO(page))
         assert sent.getpixel((0, 0)) == (0, 0, 0)
@@ -179,6 +180,21 @@ class TestReadingADocument:
         async with _client(lambda request: pytest.fail("no call")) as client:
             with pytest.raises(ParserRefused, match="Page 1 is 40 by 40 pixels"):
                 await _parser(client).parse(_picture(tmp_path / "bomb.png", size=(40, 40)))
+
+    def test_frames_are_bounded_in_all_and_by_the_deadline(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """Codex on #3991: each frame within its own limit still adds up, and a
+        long picture is decoded within the document's deadline."""
+        data = _picture(tmp_path / "long.tiff", frames=5, size=(10, 10)).read_bytes()
+        monkeypatch.setattr(vision, "MAX_SOURCE_PIXELS_TOTAL", 250)
+
+        with pytest.raises(ParserRefused, match="first 3 pages are more pixels in all"):
+            vision._png(data, 5, math.inf)
+
+        monkeypatch.setattr(vision, "MAX_SOURCE_PIXELS_TOTAL", 10_000)
+        with pytest.raises(ParserUnavailable, match="in time"):
+            vision._png(data, 5, 0.0)
 
     async def test_an_office_document_is_read_through_a_pdf(
         self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch

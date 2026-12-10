@@ -1,5 +1,5 @@
 ---
-source_sha: "735add40b839"
+source_sha: "21291f1ecc58"
 ---
 
 # Dateiverarbeitung { #file-processing }
@@ -869,7 +869,8 @@ wenn der Name dort fehlt.
 Eine Seite, die das Modell ablehnt, lässt das Dokument scheitern und wird mit
 ihrer Nummer benannt, ebenso eine Seite, die das Modell an seinem Ausgabelimit
 abgebrochen hat (`finish_reason: length`), weil ihr Text unvollständig wäre. Ein
-Bild mit mehr als 50 Millionen Pixeln wird vor dem Dekodieren abgelehnt. Ein Ausfall, ein ausgelasteter Server oder eine Antwort,
+Bild mit mehr als 50 Millionen Pixeln wird vor dem Dekodieren abgelehnt, ebenso
+ein mehrseitiges Bild, dessen Seiten zusammen mehr als 200 Millionen ergeben. Ein Ausfall, ein ausgelasteter Server oder eine Antwort,
 die keine Chat Completion ist, wird von der Warteschlange wiederholt. Beantwortet
 das Modell eine Seite mit nichts, bleibt sie leer. Die Antwort des Modells ist
 nicht vertrauenswürdiger Text: Sie erreicht nie eine Logzeile oder
