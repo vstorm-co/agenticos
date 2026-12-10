@@ -274,6 +274,15 @@ class TestTidyColumns:
             "| a \\| b | or |",
         ]
 
+    def test_a_row_written_without_its_closing_pipe_keeps_its_last_cell(self) -> None:
+        written = "| Region |  | Boats\n|---|---|---\n| North |  | 12"
+
+        assert markdown_with_tidy_columns(written).split("\n") == [
+            "| Region | Boats |",
+            "|---|---|",
+            "| North | 12 |",
+        ]
+
     def test_a_table_with_rows_of_other_lengths_is_left_as_written(self) -> None:
         written = "| A |  | B |\n|---|---|---|\n| 1 | 2 |"
 

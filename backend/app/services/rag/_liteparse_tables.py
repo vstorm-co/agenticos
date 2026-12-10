@@ -22,7 +22,7 @@ if TYPE_CHECKING:
     from liteparse.types import LayoutCell, ParsedPage, TextItem
 
 _BREAK = "<br>"
-_SEPARATOR = re.compile(r"^\|(?:\s*:?-+:?\s*\|)+\s*$")
+_SEPARATOR = re.compile(r"^\|(?:\s*:?-+:?\s*\|)*\s*:?-+:?\s*\|?\s*$")
 
 
 def markdown_with_cell_breaks(markdown: str, page: ParsedPage) -> str:

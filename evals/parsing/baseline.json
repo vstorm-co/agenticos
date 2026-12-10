@@ -449,8 +449,8 @@
  },
  "liteparse map-labels/draw": {
   "metrics": {
-   "content_f1": 0.95,
-   "content_precision": 0.9048,
+   "content_f1": 0.9268,
+   "content_precision": 0.8636,
    "content_recall": 1.0,
    "order": 1.0,
    "picture_error": 0.0
@@ -2027,8 +2027,8 @@
  },
  "liteparse-ocr map-labels/draw": {
   "metrics": {
-   "content_f1": 0.95,
-   "content_precision": 0.9048,
+   "content_f1": 0.9268,
+   "content_precision": 0.8636,
    "content_recall": 1.0,
    "order": 1.0,
    "picture_error": 0.0
