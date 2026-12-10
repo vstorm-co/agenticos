@@ -1,5 +1,5 @@
 ---
-source_sha: "47bcbd810812"
+source_sha: "3a204f64cf2c"
 ---
 
 # Virtual Tables { #virtual-tables }
@@ -77,7 +77,8 @@ ha escrito un agente), **Proyectos** (tableros de tareas de proyectos y tablas
 vinculadas a un proyecto) y **Compartidas conmigo**. Una tabla puede contar en más de
 una pestaña. La pestaña se guarda en la dirección, así que un enlace la abre.
 
-**Empezar con** crea una tabla en un paso y la abre. **Nota**, **Calendario**,
+**Nueva tabla** pregunta primero por dónde empezar: **Tabla en blanco**, **Tablero de
+tareas** o una plantilla. Una plantilla crea una tabla en un paso y la abre. **Nota**, **Calendario**,
 **Hoja de ruta**, **CRM** y **Notas de reunión** traen sus columnas y vistas
 compartidas, la primera como predeterminada; un nombre ya usado recibe el siguiente
 número. El estado **At risk** de una hoja de ruta es amarillo, y la línea de tiempo

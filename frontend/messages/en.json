@@ -10154,7 +10154,6 @@
           "projects": "Projects",
           "shared": "Shared with me"
         },
-        "startWith": "Start with",
         "pinned": "Pinned",
         "recent": "Recent",
         "templates": {
@@ -10227,7 +10226,9 @@
         "pages": {
           "title": "Pages",
           "more": "More pages match; narrow the search."
-        }
+        },
+        "chooseTitle": "New table",
+        "chooseDescription": "Start from a blank table or a template."
       },
       "record": {
         "untitled": "Untitled record",

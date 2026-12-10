@@ -9341,7 +9341,6 @@
           "projects": "Projekte",
           "shared": "Mit mir geteilt"
         },
-        "startWith": "Beginnen mit",
         "pinned": "Angeheftet",
         "recent": "Zuletzt",
         "templates": {
@@ -9414,7 +9413,9 @@
         "pages": {
           "title": "Seiten",
           "more": "Weitere Seiten passen; grenzen Sie die Suche ein."
-        }
+        },
+        "chooseTitle": "Neue Tabelle",
+        "chooseDescription": "Beginne mit einer leeren Tabelle oder einer Vorlage."
       },
       "record": {
         "untitled": "Unbenannter Datensatz",

@@ -4728,7 +4728,6 @@
           "projects": "Projekty",
           "shared": "Udostępnione mi"
         },
-        "startWith": "Zacznij od",
         "pinned": "Przypięte",
         "recent": "Ostatnie",
         "templates": {
@@ -4801,7 +4800,9 @@
         "pages": {
           "title": "Strony",
           "more": "Pasuje więcej stron; zawęź wyszukiwanie."
-        }
+        },
+        "chooseTitle": "Nowa tabela",
+        "chooseDescription": "Zacznij od pustej tabeli albo od szablonu."
       },
       "record": {
         "untitled": "Rekord bez nazwy",

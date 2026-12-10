@@ -10038,7 +10038,6 @@
           "projects": "Projecten",
           "shared": "Met mij gedeeld"
         },
-        "startWith": "Begin met",
         "pinned": "Vastgezet",
         "recent": "Recent",
         "templates": {
@@ -10111,7 +10110,9 @@
         "pages": {
           "title": "Pagina's",
           "more": "Er passen meer pagina's; verfijn je zoekopdracht."
-        }
+        },
+        "chooseTitle": "Nieuwe tabel",
+        "chooseDescription": "Begin met een lege tabel of een sjabloon."
       },
       "record": {
         "untitled": "Record zonder titel",

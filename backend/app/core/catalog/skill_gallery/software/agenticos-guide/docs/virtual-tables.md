@@ -70,7 +70,8 @@ task boards and tables an agent has written to), **Projects** (project task boar
 and tables linked to a project) and **Shared with me**. A table can count in more
 than one tab. The tab is kept in the address, so a link opens it.
 
-**Start with** makes a table in one step and opens it. **Note**, **Calendar**,
+**New table** first asks what to start from: **Blank table**, **Task board** or a
+template. A template makes a table in one step and opens it. **Note**, **Calendar**,
 **Roadmap**, **CRM** and **Meeting notes** each bring their columns and shared views,
 the first one the default; a name already taken gets the next number. A roadmap's
 **At risk** status is yellow, which a timeline marks. **Task board** opens your own

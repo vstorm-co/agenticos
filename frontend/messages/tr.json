@@ -4365,7 +4365,6 @@
           "projects": "Projeler",
           "shared": "Benimle paylaşılanlar"
         },
-        "startWith": "Şununla başla",
         "pinned": "Sabitlenenler",
         "recent": "Son değişenler",
         "templates": {
@@ -4438,7 +4437,9 @@
         "pages": {
           "title": "Sayfalar",
           "more": "Daha fazla sayfa eşleşiyor; aramayı daraltın."
-        }
+        },
+        "chooseTitle": "Yeni tablo",
+        "chooseDescription": "Boş bir tabloyla ya da bir şablonla başlayın."
       },
       "record": {
         "untitled": "Adsız kayıt",

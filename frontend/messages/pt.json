@@ -10038,7 +10038,6 @@
           "projects": "Projetos",
           "shared": "Compartilhadas comigo"
         },
-        "startWith": "Começar com",
         "pinned": "Fixadas",
         "recent": "Recentes",
         "templates": {
@@ -10111,7 +10110,9 @@
         "pages": {
           "title": "Páginas",
           "more": "Mais páginas correspondem; refine a busca."
-        }
+        },
+        "chooseTitle": "Nova tabela",
+        "chooseDescription": "Comece com uma tabela em branco ou um modelo."
       },
       "record": {
         "untitled": "Registro sem título",

@@ -1,5 +1,5 @@
 ---
-source_sha: "47bcbd810812"
+source_sha: "3a204f64cf2c"
 ---
 
 # Virtual Tables { #virtual-tables }
@@ -77,7 +77,8 @@ ein Agent geschrieben hat), **Projekte** (Aufgabenboards von Projekten und mit e
 Projekt verknüpfte Tabellen) und **Mit mir geteilt**. Eine Tabelle kann in mehreren
 Tabs zählen. Der Tab steht in der Adresse, sodass ein Link ihn öffnet.
 
-**Beginnen mit** legt eine Tabelle in einem Schritt an und öffnet sie. **Notiz**,
+**Neue Tabelle** fragt zuerst, womit Sie beginnen: **Leere Tabelle**, **Aufgabenboard**
+oder eine Vorlage. Eine Vorlage legt eine Tabelle in einem Schritt an und öffnet sie. **Notiz**,
 **Kalender**, **Roadmap**, **CRM** und **Besprechungsnotizen** bringen ihre Spalten
 und geteilten Ansichten mit, die erste als Standard; ein bereits vergebener Name
 bekommt die nächste Nummer. Der Status **At risk** einer Roadmap ist gelb, was eine

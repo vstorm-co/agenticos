@@ -1,5 +1,5 @@
 ---
-source_sha: "47bcbd810812"
+source_sha: "3a204f64cf2c"
 ---
 
 # Virtual Tables { #virtual-tables }
@@ -75,7 +75,8 @@ których pisał agent), **Projekty** (tablice zadań projektów i tabele połąc
 projektem) oraz **Udostępnione mi**. Tabela może się liczyć w kilku zakładkach.
 Zakładka jest zapisana w adresie, więc link ją otwiera.
 
-**Zacznij od** tworzy tabelę w jednym kroku i ją otwiera. **Notatka**, **Kalendarz**,
+**Nowa tabela** najpierw pyta, od czego zacząć: **Pusta tabela**, **Tablica zadań**
+albo szablon. Szablon tworzy tabelę w jednym kroku i ją otwiera. **Notatka**, **Kalendarz**,
 **Roadmapa**, **CRM** i **Notatki ze spotkań** przynoszą swoje kolumny i wspólne
 widoki, z pierwszym jako domyślnym; zajęta nazwa dostaje kolejny numer. Status
 **At risk** roadmapy jest żółty, a oś czasu go oznacza. **Tablica zadań** otwiera

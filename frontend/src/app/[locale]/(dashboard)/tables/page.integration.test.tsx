@@ -216,7 +216,8 @@ describe("the tables home", () => {
     const row = within(leads as HTMLElement);
     expect(row.getByText("Agent: Scout")).toBeInTheDocument();
     expect(row.getByRole("img", { name: "Kanban" })).toBeInTheDocument();
-    expect(row.getByText("214 records")).toBeInTheDocument();
+    // In its column, and under the name for a phone, where the column is hidden.
+    expect(row.getAllByText("214 records")).toHaveLength(2);
     expect(row.getByText("Scout")).toBeInTheDocument();
     expect(row.getByText("· 2m ago")).toBeInTheDocument();
     expect(screen.getByText("Project: Product")).toBeInTheDocument();
@@ -250,14 +251,21 @@ describe("the tables home", () => {
     expect(apiClient.put).toHaveBeenLastCalledWith("/tables/pins", { table_ids: ["t-1"] });
   });
 
-  it("starts a table from a template in one step, numbering a taken name, and opens it", async () => {
+  it("starts a table from a template in New table, numbering a taken name, and opens it", async () => {
     serve();
     vi.mocked(apiClient.post)
       .mockRejectedValueOnce(new ApiError(409, "taken"))
       .mockResolvedValueOnce({ ...table(), id: "t-crm", name: "CRM 2" });
     render(<TablesPage />, { wrapper });
+    await screen.findByText("Orders");
+    // The templates are a step of New table, not a row above the list.
+    expect(screen.queryByRole("button", { name: /^CRM/ })).not.toBeInTheDocument();
 
-    await userEvent.click(await screen.findByRole("button", { name: /^CRM/ }));
+    await userEvent.click(screen.getByRole("button", { name: "New table" }));
+    // Only the templates the server offers, beside the task board and a blank table.
+    expect(await screen.findByRole("button", { name: /^Blank table/ })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /^Roadmap/ })).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: /^CRM/ }));
 
     await waitFor(() => expect(push).toHaveBeenCalledWith("/tables/t-crm"));
     expect(apiClient.post).toHaveBeenNthCalledWith(1, "/tables", { name: "CRM", template: "crm" });
@@ -265,9 +273,6 @@ describe("the tables home", () => {
       name: "CRM 2",
       template: "crm",
     });
-    // Only the templates the server offers, beside the task board and a blank table.
-    expect(screen.queryByRole("button", { name: /^Roadmap/ })).not.toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /^Blank table/ })).toBeInTheDocument();
   });
 
   it("opens the person's own task board rather than making another", async () => {
@@ -295,7 +300,8 @@ describe("the tables home", () => {
     render(<TablesPage />, { wrapper });
     await screen.findByText("Orders");
 
-    await userEvent.click(screen.getByRole("button", { name: /^Task board/ }));
+    await userEvent.click(screen.getByRole("button", { name: "New table" }));
+    await userEvent.click(await screen.findByRole("button", { name: /^Task board/ }));
 
     expect(push).toHaveBeenCalledWith("/tables/tasks");
     expect(apiClient.post).not.toHaveBeenCalled();
@@ -345,7 +351,7 @@ describe("the tables home", () => {
 
     await screen.findByText("Orders");
     expect(screen.queryByRole("button", { name: "New table" })).not.toBeInTheDocument();
-    expect(screen.queryByText("Start with")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /^Blank table/ })).not.toBeInTheDocument();
   });
 
   it("creates a table from the dialog and navigates to its detail page", async () => {
@@ -355,6 +361,7 @@ describe("the tables home", () => {
     await screen.findByText("You have no tables of your own yet");
 
     await userEvent.click(screen.getByRole("button", { name: "New table" }));
+    await userEvent.click(await screen.findByRole("button", { name: /^Blank table/ }));
     await userEvent.type(screen.getByLabelText("Name"), "Invoices");
     await userEvent.click(screen.getByRole("button", { name: "Create table" }));
 
@@ -392,6 +399,7 @@ describe("the tables home", () => {
     await screen.findByText("You have no tables of your own yet");
 
     await userEvent.click(screen.getByRole("button", { name: "New table" }));
+    await userEvent.click(await screen.findByRole("button", { name: /^Blank table/ }));
     await act(async () => {
       fireEvent.change(screen.getByLabelText("Start from a CSV file"), {
         target: { files: [new File(["Company,Seats\nAcme,3\n"], "Leads.csv")] },

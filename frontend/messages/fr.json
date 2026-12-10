@@ -9587,7 +9587,6 @@
           "projects": "Projets",
           "shared": "Partagées avec moi"
         },
-        "startWith": "Commencer par",
         "pinned": "Épinglées",
         "recent": "Récentes",
         "templates": {
@@ -9660,7 +9659,9 @@
         "pages": {
           "title": "Pages",
           "more": "D'autres pages correspondent ; affinez la recherche."
-        }
+        },
+        "chooseTitle": "Nouvelle table",
+        "chooseDescription": "Commencez par une table vide ou un modèle."
       },
       "record": {
         "untitled": "Enregistrement sans titre",

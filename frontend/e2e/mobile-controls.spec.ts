@@ -80,6 +80,10 @@ test("phone table controls fit, switch formats and persist a default view", asyn
   test.setTimeout(90_000);
   await page.goto("/tables");
   await page.getByRole("button", { name: "New table", exact: true }).first().click();
+  await page
+    .getByRole("dialog")
+    .getByRole("button", { name: /^Blank table/ })
+    .click();
   const dialog = page.getByRole("dialog");
   const name = `Phone controls ${Date.now().toString(36)}`;
   await dialog.getByRole("textbox", { name: /^Name/ }).fill(name);

@@ -15,6 +15,13 @@ import {
 import { toast } from "sonner";
 
 import { TableIcon } from "@/components/icons/product-icons";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui";
 import { ApiError, getErrorMessage } from "@/lib/api-error";
 import { createTable } from "@/lib/tables-api";
 import type { TableRead, TableTemplate, TableTemplateId } from "@/types/tables";
@@ -84,18 +91,22 @@ function Tile({
       type="button"
       disabled={disabled}
       onClick={onClick}
-      className="bg-card hover:bg-muted/50 focus-visible:ring-ring flex min-w-0 flex-col items-start gap-1 rounded-xl border p-4 text-left transition-colors outline-none focus-visible:ring-2 disabled:opacity-60"
+      className="bg-card hover:bg-muted/60 active:bg-muted focus-visible:ring-ring flex min-w-0 items-center gap-3 rounded-xl border p-3 text-left transition-colors outline-none focus-visible:ring-2 disabled:opacity-60"
     >
-      <Icon className="mb-2 size-5" aria-hidden />
-      <span className="w-full truncate font-semibold">{name}</span>
-      <span className="text-muted-foreground w-full truncate text-sm">{hint}</span>
+      <span className="bg-muted grid size-9 shrink-0 place-items-center rounded-lg">
+        <Icon className="size-4.5" aria-hidden />
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="block truncate text-sm font-semibold">{name}</span>
+        <span className="text-muted-foreground block truncate text-xs">{hint}</span>
+      </span>
     </button>
   );
 }
 
 /**
- * The row a new table starts from: each template, the person's task board, and a
- * blank table. A template is made in one step and opened; the task board is the one
+ * What a new table starts from: a blank table, the person's task board and each
+ * template. A template is made in one step and opened; the task board is the one
  * the person already has; a blank table opens the column dialog.
  */
 export function StartWith({
@@ -134,54 +145,68 @@ export function StartWith({
   };
 
   return (
-    <section
-      aria-labelledby="tables-start-with"
-      className="space-y-3"
-      data-tour="tables-start-with"
-    >
-      <h2
-        id="tables-start-with"
-        className="text-muted-foreground text-xs font-medium tracking-wide uppercase"
-      >
-        {t("startWith")}
-      </h2>
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 2xl:grid-cols-8">
-        {ORDER.map((id) => {
-          if (id === "task_board") {
-            return (
-              onTaskBoard && (
-                <Tile
-                  key={id}
-                  icon={ListTodo}
-                  name={t("templates.task_board.name")}
-                  hint={t("templates.task_board.hint")}
-                  disabled={busy}
-                  onClick={onTaskBoard}
-                />
-              )
-            );
-          }
+    <div className="grid gap-2 sm:grid-cols-2" data-tour="tables-start-with">
+      <Tile
+        icon={TableIcon}
+        name={t("templates.blank.name")}
+        hint={t("templates.blank.hint")}
+        disabled={busy}
+        onClick={onBlank}
+      />
+      {ORDER.map((id) => {
+        if (id === "task_board") {
           return (
-            offered.has(id) && (
+            onTaskBoard && (
               <Tile
                 key={id}
-                icon={TEMPLATE_ICON[id]}
-                name={t(`templates.${id}.name`)}
-                hint={t(`templates.${id}.hint`)}
+                icon={ListTodo}
+                name={t("templates.task_board.name")}
+                hint={t("templates.task_board.hint")}
                 disabled={busy}
-                onClick={() => void start(id)}
+                onClick={onTaskBoard}
               />
             )
           );
-        })}
-        <Tile
-          icon={TableIcon}
-          name={t("templates.blank.name")}
-          hint={t("templates.blank.hint")}
-          disabled={busy}
-          onClick={onBlank}
-        />
-      </div>
-    </section>
+        }
+        return (
+          offered.has(id) && (
+            <Tile
+              key={id}
+              icon={TEMPLATE_ICON[id]}
+              name={t(`templates.${id}.name`)}
+              hint={t(`templates.${id}.hint`)}
+              disabled={busy}
+              onClick={() => void start(id)}
+            />
+          )
+        );
+      })}
+    </div>
+  );
+}
+
+/**
+ * The first step of New table: blank, the task board or a template, in a
+ * dialog rather than a row of tiles above every visit's list of tables.
+ */
+export function NewTableDialog({
+  open,
+  onOpenChange,
+  ...choices
+}: {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+} & Parameters<typeof StartWith>[0]) {
+  const t = useTranslations("pages.tables.home");
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="sm:max-w-xl">
+        <DialogHeader>
+          <DialogTitle>{t("chooseTitle")}</DialogTitle>
+          <DialogDescription>{t("chooseDescription")}</DialogDescription>
+        </DialogHeader>
+        <StartWith {...choices} />
+      </DialogContent>
+    </Dialog>
   );
 }

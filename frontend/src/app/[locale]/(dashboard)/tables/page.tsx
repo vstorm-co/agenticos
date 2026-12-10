@@ -15,7 +15,7 @@ import { useTenantGuard, useTenantId } from "@/hooks/use-organizations";
 import { useDurableTasks } from "@/hooks/use-durable-tasks";
 import { PinnedTableCard } from "@/components/tables/home/pinned-table-card";
 import { RecentTables } from "@/components/tables/home/recent-tables";
-import { StartWith } from "@/components/tables/home/start-with";
+import { NewTableDialog } from "@/components/tables/home/start-with";
 import { PageHits } from "@/components/tables/home/page-hits";
 import { ErrorState } from "@/components/states";
 import { PageHeader } from "@/components/dashboard/page-header";
@@ -98,6 +98,7 @@ export default function TablesPage() {
   const myBoard = boards.data?.find(
     (board) => board.scope_kind === "private" && board.scope_id === userId,
   );
+  const [chooseOpen, setChooseOpen] = useState(false);
   const [createOpen, setCreateOpen] = useState(false);
   const [importing, setImporting] = useState<{ table: TableRead; preset: CsvPreset } | null>(null);
   const router = useRouter();
@@ -150,7 +151,7 @@ export default function TablesPage() {
         }
         actions={
           canCreate && (
-            <Button data-tour="tables-new" onClick={() => setCreateOpen(true)}>
+            <Button data-tour="tables-new" onClick={() => setChooseOpen(true)}>
               <Plus className="h-4 w-4" /> {t("newTable")}
             </Button>
           )
@@ -169,18 +170,6 @@ export default function TablesPage() {
           ))}
         </TabsList>
         <TabsContent value={scope} className="flex min-h-0 flex-1 flex-col gap-6 pt-4">
-          {canCreate && !search && (
-            <StartWith
-              templates={templates}
-              onCreated={(table) => {
-                void queryClient.invalidateQueries({ queryKey: qk.tables.lists() });
-                router.push(ROUTES.TABLE_DETAIL(table.id));
-              }}
-              onTaskBoard={canCreate || myBoard ? openTaskBoard : null}
-              onBlank={() => setCreateOpen(true)}
-            />
-          )}
-
           {pins.pinned.length > 0 && !search && (
             <section aria-labelledby="tables-pinned" className="space-y-3">
               <h2
@@ -273,6 +262,27 @@ export default function TablesPage() {
           </ListCard>
         </TabsContent>
       </Tabs>
+
+      {canCreate && (
+        <NewTableDialog
+          open={chooseOpen}
+          onOpenChange={setChooseOpen}
+          templates={templates}
+          onCreated={(table) => {
+            setChooseOpen(false);
+            void queryClient.invalidateQueries({ queryKey: qk.tables.lists() });
+            router.push(ROUTES.TABLE_DETAIL(table.id));
+          }}
+          onTaskBoard={() => {
+            setChooseOpen(false);
+            openTaskBoard();
+          }}
+          onBlank={() => {
+            setChooseOpen(false);
+            setCreateOpen(true);
+          }}
+        />
+      )}
 
       <CreateTableDialog
         open={createOpen}

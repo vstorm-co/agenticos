@@ -10115,7 +10115,6 @@
           "projects": "Dự án",
           "shared": "Được chia sẻ với tôi"
         },
-        "startWith": "Bắt đầu với",
         "pinned": "Đã ghim",
         "recent": "Gần đây",
         "templates": {
@@ -10188,7 +10187,9 @@
         "pages": {
           "title": "Trang",
           "more": "Còn nhiều trang khớp hơn; hãy thu hẹp tìm kiếm."
-        }
+        },
+        "chooseTitle": "Bảng mới",
+        "chooseDescription": "Bắt đầu với một bảng trống hoặc một mẫu."
       },
       "record": {
         "untitled": "Bản ghi chưa đặt tên",

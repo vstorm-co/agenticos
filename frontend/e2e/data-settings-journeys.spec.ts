@@ -11,6 +11,10 @@ test("CSV mapping preserves the chosen value across import, views and reload", a
   test.setTimeout(60_000);
   await page.goto("/tables");
   await page.getByRole("button", { name: "New table", exact: true }).first().click();
+  await page
+    .getByRole("dialog")
+    .getByRole("button", { name: /^Blank table/ })
+    .click();
   const create = page.getByRole("dialog");
   const name = `CSV journey ${Date.now().toString(36)}`;
   await create.getByRole("textbox", { name: /^Name/ }).fill(name);
