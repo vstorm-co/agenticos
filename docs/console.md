@@ -36,7 +36,7 @@ Browser, Desktop and Files share one workspace width: initially 55%, adjustable 
 
 Collapsed to its icon rail, the navigation keeps the bell, settings and your avatar at the foot and leaves the console version to the full column, where an update still shows as a green arrow; a folded group is a single ⋯ that opens it, an open one a plain rule.
 
-The /chat conversation list starts folded to its rail, with its expand control, New chat and search at the top. Expanding it is remembered for your account in this browser until you fold it again. As space narrows, the conversation list collapses before application navigation. Opening an automatically collapsed sidebar uses a drawer, keeping room for the chat and workspace. Widening the window restores the layout without changing saved preferences.
+The /chat conversation list starts open, with its fold control, New chat and search at the top. Folding it to its rail is remembered for your account in this browser until you open it again. As space narrows, the conversation list collapses before application navigation. Opening an automatically collapsed sidebar uses a drawer, keeping room for the chat and workspace. Widening the window restores the layout without changing saved preferences.
 
 /chat also starts the application navigation as icons, at any window width, leaving the width to the conversation. Widening it there is remembered for the chat alone; other pages keep their own setting.
 

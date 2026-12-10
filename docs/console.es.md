@@ -1,5 +1,5 @@
 ---
-source_sha: "bb27ce4f16a9"
+source_sha: "a78a11b02c77"
 ---
 
 **Refresh models** en el catálogo del proveedor vuelve a obtener la lista y conserva la búsqueda y la selección. Junto a los modelos guardados de la organización, vuelve a cargar los perfiles guardados. Actualizar no guarda un modelo ni inicia un agente. Endpoint, clave de Vault, tipo de API y región aparecen según las capacidades del proveedor; las suscripciones personales utilizan los ajustes de su cuenta conectada.
@@ -44,7 +44,7 @@ Browser, Desktop y Archivos comparten el ancho del workspace: inicialmente el 55
 
 Plegada a su barra de iconos, la navegación conserva abajo la campana, los ajustes y tu avatar y deja la versión de la consola a la columna completa; una actualización sigue apareciendo como una flecha verde. Un grupo plegado es un solo ⋯ que lo abre, y uno abierto, una simple línea.
 
-La lista de conversaciones de /chat empieza plegada en su barra, con el control para desplegarla, el chat nuevo y la búsqueda arriba. Desplegarla se recuerda para tu cuenta en este navegador hasta que vuelvas a plegarla. Al estrechar la ventana, primero se contrae la lista de conversaciones y después la navegación de la aplicación. Una barra contraída automáticamente se abre como panel superpuesto para conservar espacio para el chat y el workspace. Al ampliar la ventana se restaura la distribución sin cambiar las preferencias guardadas.
+La lista de conversaciones de /chat empieza desplegada, con el control para plegarla, el chat nuevo y la búsqueda arriba. Plegarla en su barra se recuerda para tu cuenta en este navegador hasta que vuelvas a desplegarla. Al estrechar la ventana, primero se contrae la lista de conversaciones y después la navegación de la aplicación. Una barra contraída automáticamente se abre como panel superpuesto para conservar espacio para el chat y el workspace. Al ampliar la ventana se restaura la distribución sin cambiar las preferencias guardadas.
 
 /chat también empieza con la navegación de la aplicación en iconos, con cualquier ancho de ventana, y deja el ancho a la conversación. Desplegarla ahí se recuerda solo para el chat; las demás páginas conservan su propio ajuste.
 

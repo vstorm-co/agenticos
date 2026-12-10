@@ -31,6 +31,7 @@ Two things are versioned separately from this file and worth knowing about:
 
 ### Changed
 
+- The conversation list in Chats starts open instead of folded to its rail; folding it is still remembered for each account.
 - One rule decides which link addresses reach indexed text (`http`, `https`, `mailto`, at most 2048 characters), and every Markdown page is held to it before chunking, including Docling's, LlamaParse's and an uploaded `.md` file's: a link to any other address keeps its label.
 
 ### Fixed

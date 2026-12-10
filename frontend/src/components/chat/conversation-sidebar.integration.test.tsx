@@ -1363,22 +1363,22 @@ describe("sidebar layout previews", () => {
 });
 
 describe("the list's default fold", () => {
-  it("opens on the rail until the reader opens the list, and remembers each choice", async () => {
+  it("opens on the list until the reader folds it, and remembers each choice", async () => {
     useChatListPreferencesStore.setState({ expandedByUser: {} });
     const view = mount();
-    const expand = await screen.findByRole("button", { name: "Expand conversations sidebar" });
-    expect(screen.queryByRole("button", { name: "Collapse conversations sidebar" })).toBeNull();
+    const collapse = await screen.findByRole("button", { name: "Collapse conversations sidebar" });
+    expect(screen.queryByRole("button", { name: "Expand conversations sidebar" })).toBeNull();
 
-    await userEvent.click(expand);
+    await userEvent.click(collapse);
     expect(
-      await screen.findByRole("button", { name: "Collapse conversations sidebar" }),
+      await screen.findByRole("button", { name: "Expand conversations sidebar" }),
     ).toBeVisible();
     view.unmount();
     mount();
-    await screen.findByRole("button", { name: "Collapse conversations sidebar" });
+    await screen.findByRole("button", { name: "Expand conversations sidebar" });
 
-    await userEvent.click(screen.getByRole("button", { name: "Collapse conversations sidebar" }));
-    expect(useChatListPreferencesStore.getState().expandedByUser[""]).toBe(false);
+    await userEvent.click(screen.getByRole("button", { name: "Expand conversations sidebar" }));
+    expect(useChatListPreferencesStore.getState().expandedByUser[""]).toBe(true);
   });
 });
 
