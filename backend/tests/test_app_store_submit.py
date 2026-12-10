@@ -236,6 +236,7 @@ def test_a_rerun_reuses_the_prepared_version_and_its_open_submission() -> None:
         items=[
             {
                 "id": "item-1",
+                "attributes": {"state": "READY_FOR_REVIEW"},
                 "relationships": {"appStoreVersion": {"data": {"id": "v-draft"}}},
             }
         ],
@@ -252,10 +253,57 @@ def test_a_rerun_reuses_the_prepared_version_and_its_open_submission() -> None:
     ]
 
 
-def test_the_first_store_version_needs_no_baseline() -> None:
+def test_the_first_store_version_needs_no_baseline_and_takes_no_release_notes() -> None:
     fake = FakeStore([])
 
     assert "submitted for review" in submit(fake, changed=False)
+    assert not any("Localizations" in path for _, path, _ in fake.writes)
+
+
+def test_a_draft_submission_left_by_a_failed_run_is_sent() -> None:
+    fake = FakeStore(
+        [
+            version("v-draft", "1.120.0", "READY_FOR_REVIEW", 10),
+            version("v-live", "1.118.1", "READY_FOR_DISTRIBUTION", 9),
+        ],
+        submissions=[{"id": "submission-open"}],
+        items=[
+            {
+                "id": "item-1",
+                "attributes": {"state": "READY_FOR_REVIEW"},
+                "relationships": {"appStoreVersion": {"data": {"id": "v-draft"}}},
+            }
+        ],
+    )
+
+    assert "submitted for review" in submit(fake)
+    assert fake.writes[-1][1] == "/v1/reviewSubmissions/submission-open"
+
+
+def test_a_forced_resubmission_resolves_the_rejected_item_first() -> None:
+    fake = FakeStore(
+        [
+            version("v-rejected", "1.119.0", "REJECTED", 10),
+            version("v-live", "1.118.1", "READY_FOR_DISTRIBUTION", 9),
+        ],
+        submissions=[{"id": "submission-unresolved"}],
+        items=[
+            {
+                "id": "item-rejected",
+                "attributes": {"state": "REJECTED"},
+                "relationships": {"appStoreVersion": {"data": {"id": "v-rejected"}}},
+            }
+        ],
+    )
+    forced = store.Release(**{**RELEASE.__dict__, "force": True})
+
+    submit(fake, forced)
+
+    assert [(method, path) for method, path, _ in fake.writes][-2:] == [
+        ("PATCH", "/v1/reviewSubmissionItems/item-rejected"),
+        ("PATCH", "/v1/reviewSubmissions/submission-unresolved"),
+    ]
+    assert attributes(fake.writes[-2][2]) == {"resolved": True}
 
 
 def test_submission_waits_for_apple_to_process_the_build() -> None:

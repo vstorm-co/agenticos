@@ -34,11 +34,15 @@ APP_PATHS = ("mobile", "desktop/core")
 DEFAULT_WHATS_NEW = "Bug fixes and improvements."
 
 LIVE = "READY_FOR_DISTRIBUTION"
-EDITABLE = frozenset({"PREPARE_FOR_SUBMISSION", "DEVELOPER_REJECTED", "INVALID_BINARY"})
+# A version that was ever on sale; the store refuses release notes on the first one.
+RELEASED = frozenset({LIVE, "REPLACED_WITH_NEW_VERSION"})
+# READY_FOR_REVIEW is a version in a draft submission nobody has sent yet.
+EDITABLE = frozenset(
+    {"PREPARE_FOR_SUBMISSION", "READY_FOR_REVIEW", "DEVELOPER_REJECTED", "INVALID_BINARY"}
+)
 REJECTED = frozenset({"REJECTED", "METADATA_REJECTED"})
 IN_FLIGHT = frozenset(
     {
-        "READY_FOR_REVIEW",
         "WAITING_FOR_REVIEW",
         "IN_REVIEW",
         "WAITING_FOR_EXPORT_COMPLIANCE",
@@ -88,12 +92,17 @@ class _Linkage(BaseModel):
     data: _Resource | None = None
 
 
+class _ItemAttributes(BaseModel):
+    state: str
+
+
 class _ItemRelationships(BaseModel):
     app_store_version: _Linkage = Field(alias="appStoreVersion", default_factory=_Linkage)
 
 
 class _ItemResource(BaseModel):
     id: str
+    attributes: _ItemAttributes
     relationships: _ItemRelationships
 
 
@@ -119,6 +128,7 @@ class Submit:
     """Submit the release, reusing a version the store still lets us edit."""
 
     editable: Version | None
+    first: bool
 
 
 @dataclass(frozen=True)
@@ -244,7 +254,7 @@ def decide(
         if not force and not app_changed_since(live.version_string):
             return Skip(f"the app has not changed since {live.version_string}, on the App Store")
     editable = next((v for v in versions if v.state in EDITABLE | REJECTED), None)
-    return Submit(editable)
+    return Submit(editable, first=not any(v.state in RELEASED for v in versions))
 
 
 def find_app(api: AppStoreConnect, bundle_id: str) -> str:
@@ -363,11 +373,23 @@ def submit_for_review(api: AppStoreConnect, app_id: str, version_id: str) -> Non
                 "data"
             ]
         )
-        included = any(
-            item.relationships.app_store_version.data is not None
-            and item.relationships.app_store_version.data.id == version_id
-            for item in items
+        item = next(
+            (
+                item
+                for item in items
+                if item.relationships.app_store_version.data is not None
+                and item.relationships.app_store_version.data.id == version_id
+            ),
+            None,
         )
+        # App Review answers a rejected item, so the corrected one is marked resolved
+        # before the submission goes back.
+        if item is not None and item.attributes.state == "REJECTED":
+            api.patch(
+                f"/v1/reviewSubmissionItems/{item.id}",
+                {"type": "reviewSubmissionItems", "id": item.id, "attributes": {"resolved": True}},
+            )
+        included = item is not None
     else:
         created = api.post(
             "/v1/reviewSubmissions",
@@ -442,7 +464,8 @@ def run(
         f"/v1/appStoreVersions/{version_id}/relationships/build",
         {"type": "builds", "id": build_id},
     )
-    set_whats_new(api, version_id, release.whats_new)
+    if not decision.first:
+        set_whats_new(api, version_id, release.whats_new)
     submit_for_review(api, app_id, version_id)
     return (
         f"App Store: {release.version} ({release.build_number}) submitted for review; "
