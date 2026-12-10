@@ -192,12 +192,17 @@ export interface HousekeepingKeep {
   decided_by_name: string | null;
 }
 
-/** The keeps in effect on one type's resources that the caller may act on. */
+/** The query naming one resource type, or none for every type. */
+function ofType(resourceType?: HousekeepingResourceType): Record<string, string> {
+  return resourceType === undefined ? {} : { resource_type: resourceType };
+}
+
+/** The keeps in effect on the resources the caller may act on, of one type or of all. */
 export async function listKeeps(
-  resourceType: HousekeepingResourceType,
+  resourceType?: HousekeepingResourceType,
 ): Promise<HousekeepingKeep[]> {
   const page = await apiClient.get<{ items: HousekeepingKeep[] }>("/housekeeping/keeps", {
-    params: { resource_type: resourceType },
+    params: ofType(resourceType),
   });
   return page.items;
 }
@@ -262,14 +267,14 @@ export interface ResourceUsage {
 
 const PAGE = 100;
 
-/** Every open suggestion of one resource type, all pages read. */
+/** Every open suggestion of one resource type, or of all of them, all pages read. */
 export async function listHousekeepingFindings(
-  resourceType: HousekeepingResourceType,
+  resourceType?: HousekeepingResourceType,
 ): Promise<HousekeepingFinding[]> {
   const items: HousekeepingFinding[] = [];
   for (let skip = 0; ; skip += PAGE) {
     const page = await apiClient.get<HousekeepingFindingList>("/housekeeping/findings", {
-      params: { resource_type: resourceType, skip: String(skip), limit: String(PAGE) },
+      params: { ...ofType(resourceType), skip: String(skip), limit: String(PAGE) },
     });
     items.push(...page.items);
     if (page.items.length < PAGE || items.length >= page.total) return items;
@@ -396,12 +401,12 @@ export interface HousekeepingMute {
   muted_at: string;
 }
 
-/** The caller's own Never choices on one type of resource, the latest first. */
+/** The caller's own Never choices on one type of resource or on all, the latest first. */
 export async function listMutes(
-  resourceType: HousekeepingResourceType,
+  resourceType?: HousekeepingResourceType,
 ): Promise<HousekeepingMute[]> {
   const page = await apiClient.get<{ items: HousekeepingMute[] }>("/housekeeping/mutes", {
-    params: { resource_type: resourceType },
+    params: ofType(resourceType),
   });
   return page.items;
 }

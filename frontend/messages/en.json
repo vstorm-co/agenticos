@@ -31117,6 +31117,26 @@
       "until": "Hidden until {date}",
       "remindNow": "Remind me now",
       "empty": "Nothing hidden by you"
+    },
+    "page": {
+      "title": "Housekeeping",
+      "subtitle": "What's unused across {organization}, and what happens next",
+      "asOf": "as of {date}",
+      "loadFailed": "Housekeeping could not be loaded.",
+      "off": "Housekeeping is off, so nothing is suggested or planned.",
+      "switchOn": "Switch it on",
+      "summary": {
+        "toReview": "To review",
+        "couldSave": "Could save / month",
+        "comingUp": "Coming up this week",
+        "hiddenAndKept": "Hidden and kept"
+      },
+      "tabs": {
+        "review": "To review",
+        "comingUp": "Coming up",
+        "hidden": "Hidden and kept",
+        "history": "History"
+      }
     }
   },
   "accountActivity": {

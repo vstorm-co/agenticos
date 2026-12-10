@@ -118,6 +118,44 @@ export function useHiddenByYou(resourceTypes: readonly HousekeepingResourceType[
   };
 }
 
+/** Every open suggestion the caller may act on, of every type, snoozed ones included. */
+export function useAllFindings() {
+  const orgId = useTenantId();
+  return useQuery({
+    queryKey: qk.housekeeping.findings(orgId, "all"),
+    queryFn: () => listHousekeepingFindings(),
+    enabled: orgId !== null,
+  });
+}
+
+/**
+ * What the caller set aside across every type: the suggestions they snoozed, the
+ * resources they chose never to be reminded about, and the keeps in effect on what
+ * they may act on.
+ */
+export function useHiddenAndKept() {
+  const orgId = useTenantId();
+  const findings = useAllFindings();
+  const mutes = useQuery({
+    queryKey: qk.housekeeping.mutes(orgId, "all"),
+    queryFn: () => listMutes(),
+    enabled: orgId !== null,
+  });
+  const keeps = useQuery({
+    queryKey: qk.housekeeping.keeps(orgId, "all"),
+    queryFn: () => listKeeps(),
+    enabled: orgId !== null,
+  });
+  const reads = [findings, mutes, keeps];
+  return {
+    snoozed: (findings.data ?? []).filter((finding) => finding.snoozed_until !== null),
+    muted: mutes.data ?? [],
+    kept: keeps.data ?? [],
+    isLoading: reads.some((read) => read.isLoading),
+    error: reads.find((read) => read.error !== null)?.error ?? null,
+  };
+}
+
 /** How far ahead a planned pause or revocation counts as waiting on the person who may stop it. */
 const DUE_SOON_MS = 7 * 24 * 60 * 60 * 1000;
 
