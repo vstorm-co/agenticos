@@ -65,6 +65,11 @@ function CommentBox({
   const activeOrgId = useOrgStore((state) => state.activeOrgId) ?? "";
   const { members } = useMembers(activeOrgId);
   const [body, setBody] = useState(initial);
+  // What the field holds when a slow send comes back, which may be more than was sent.
+  const latest = useRef(body);
+  useEffect(() => {
+    latest.current = body;
+  }, [body]);
   const field = useRef<HTMLTextAreaElement>(null);
   useEffect(() => {
     if (focusOnMount) field.current?.focus();
@@ -114,10 +119,16 @@ function CommentBox({
     if (!trimmed || pending) return;
     // An agent whose `@Name` was deleted from the text is not asked.
     const agent = asked && trimmed.includes(`@${asked.name}`) ? asked : undefined;
+    const sent = body;
     void onSubmit(trimmed, namedIn(trimmed, picked), agent).then(() => {
-      setBody("");
-      setPicked([]);
-      setAsked(null);
+      // Only what was sent is cleared: words typed while it was on its way stay.
+      const now = latest.current;
+      const rest = now.startsWith(sent) ? now.slice(sent.length).trimStart() : now;
+      setBody(rest);
+      if (rest === "") {
+        setPicked([]);
+        setAsked(null);
+      }
     });
   };
 

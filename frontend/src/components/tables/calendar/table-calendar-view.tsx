@@ -47,7 +47,19 @@ interface Placed extends CalendarEntryModel {
    */
   at?: number;
   record?: CalendarRecord;
+  /** The record as held from this day's copy of it, made once per placement. */
+  grab?: Grab;
   target?: { tableId: string; recordId: string };
+}
+
+/**
+ * A record picked up from one of the days it covers. A multi-day entry has a
+ * copy on each, and the move counts from the copy held: its last day dropped
+ * on the next moves it one day, not by its whole length.
+ */
+interface Grab {
+  record: CalendarRecord;
+  day: string;
 }
 
 /** A layer item's start written as a day rather than an instant. */
@@ -110,8 +122,8 @@ export function TableCalendarView({
   }, [data, onLayerNames]);
 
   // Every lane is a day, so a drop always names one; dropped on its own day it moves nothing.
-  const move = (record: CalendarRecord, day: string | null) => {
-    const delta = day === null ? 0 : daysBetween(cellDay(record.start, kind), day);
+  const move = ({ record, day: from }: Grab, day: string | null) => {
+    const delta = day === null ? 0 : daysBetween(from, day);
     if (delta === 0) return;
     const values: Record<string, CellValue> = {
       [config.date_field]: shiftCell(record.start, delta, kind),
@@ -120,7 +132,8 @@ export function TableCalendarView({
       values[config.end_field] = shiftCell(record.end, delta, kind);
     write(record, values);
   };
-  const drag = useKanbanDrag<CalendarRecord>(move);
+  const { cardProps, laneProps, draggingItem, position, preview, previewRef } =
+    useKanbanDrag<Grab>(move);
 
   const entriesByDay = useMemo(() => {
     const byDay = new Map<string, Placed[]>();
@@ -130,6 +143,7 @@ export function TableCalendarView({
         const list = byDay.get(day) ?? [];
         list.push({
           ...entry,
+          grab: entry.record ? { record: entry.record, day } : undefined,
           at: entryKind === "date" ? Number.NEGATIVE_INFINITY : Date.parse(start),
           key: `${entry.key}:${day}`,
           continued: index > 0 || cellDay(start, entryKind) < day,
@@ -253,33 +267,36 @@ export function TableCalendarView({
           onOpen: open,
           dragProps: (entry) => {
             const placed = entry as Placed;
-            return canEdit && placed.record ? drag.cardProps(placed.record) : undefined;
+            return canEdit && placed.grab ? cardProps(placed.grab) : undefined;
           },
-          laneProps: (day) => drag.laneProps(day, canEdit),
+          laneProps: (day) => laneProps(day, canEdit),
           onCreate: onAddRecord
             ? (day) => onAddRecord({ [config.date_field]: cellForDay(day, kind) })
             : undefined,
         }}
       />
-      {drag.draggingItem && drag.position && drag.preview && (
+      {draggingItem && position && preview && (
         <div
+          ref={previewRef}
           data-kanban-drag-preview
           inert
           aria-hidden="true"
-          className="pointer-events-none fixed z-50 opacity-90"
+          className="pointer-events-none fixed z-50 opacity-90 will-change-transform"
           style={{
-            left: drag.position.x - drag.preview.offsetX,
-            top: drag.position.y - drag.preview.offsetY,
-            width: drag.preview.width,
+            left: position.x - preview.offsetX,
+            top: position.y - preview.offsetY,
+            width: preview.width,
+            // The hook moves the preview through these, not through `position`.
+            transform: "translate3d(var(--drag-x, 0), var(--drag-y, 0), 0)",
           }}
         >
           <div
             className={cn(
               "truncate rounded-md px-1.5 py-0.5 text-xs shadow-md",
-              drag.draggingItem.color ? OPTION_TONES[drag.draggingItem.color] : "bg-muted",
+              draggingItem.record.color ? OPTION_TONES[draggingItem.record.color] : "bg-muted",
             )}
           >
-            {drag.draggingItem.title || t("untitled")}
+            {draggingItem.record.title || t("untitled")}
           </div>
         </div>
       )}

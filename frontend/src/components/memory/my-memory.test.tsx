@@ -83,6 +83,16 @@ it("opens a shared object deep link, switches libraries and discards the link on
   }
 });
 
+it("opens the object a link on the page points at, from whichever tab is open", async () => {
+  const user = userEvent.setup();
+  const { rerender } = render(<MyMemory initialLibrary="personal" />);
+  await user.click(screen.getByRole("tab", { name: "notes" }));
+  // "Open object" from a note changes only the query; the page renders again.
+  rerender(<MyMemory initialLibrary="personal" initialObject="object-2" />);
+  expect(screen.getByRole("tab", { name: "objects" })).toHaveAttribute("aria-selected", "true");
+  expect(screen.getByText("personal objects object-2")).toBeVisible();
+});
+
 it("reserves the Inbox rule and backfill controls for an organization owner", async () => {
   can.mockReturnValue(true);
   const { rerender } = render(<MyMemory initialLibrary="organization" />);

@@ -236,6 +236,9 @@ describe("TableCalendarView", () => {
     });
     renderCalendar();
     await screen.findByRole("button", { name: "Record a" });
+    const frames: FrameRequestCallback[] = [];
+    vi.spyOn(window, "requestAnimationFrame").mockImplementation((step) => frames.push(step));
+    const flush = () => frames.splice(0).forEach((step) => step(0));
     const pointerDrag = (title: string) => {
       const chip = screen.getByRole("button", { name: title }).closest("[data-calendar-entry]")!;
       vi.spyOn(chip, "getBoundingClientRect").mockReturnValue(new DOMRect(10, 10, 120, 20));
@@ -251,6 +254,16 @@ describe("TableCalendarView", () => {
     const coloured = pointerDrag("Record a");
     expect(coloured).toHaveTextContent("Record a");
     expect(coloured?.firstElementChild?.className).toMatch(/bg-table-green/);
+    // It follows the pointer past where the drag began, through the hook's variables.
+    const chip = screen.getByRole("button", { name: "Record a" }).closest("[data-calendar-entry]")!;
+    const further = new MouseEvent("pointermove", { bubbles: true, clientX: 100, clientY: 90 });
+    Object.defineProperty(further, "pointerId", { value: 1 });
+    flush();
+    fireEvent(chip, further);
+    flush();
+    expect((coloured as HTMLElement).style.getPropertyValue("--drag-x")).toBe("40px");
+    expect((coloured as HTMLElement).style.getPropertyValue("--drag-y")).toBe("30px");
+    expect((coloured as HTMLElement).style.transform).toContain("var(--drag-x");
     fireEvent.keyDown(document, { key: "Escape" });
     const untitled = pointerDrag("Untitled");
     expect(untitled).toHaveTextContent("Untitled");
@@ -333,6 +346,29 @@ describe("TableCalendarView", () => {
       expect(apiClient.patch).toHaveBeenCalledWith("/tables/t1/records/a", {
         expected_revision: 3,
         values: { due: "2026-12-08", ends: "2026-12-09" },
+      }),
+    );
+  });
+
+  it("moves a multi-day record from the day of the copy that was held", async () => {
+    mockRead({ records: [entry("a", "2026-12-07", { end: "2026-12-09", revision: 2 })] });
+    vi.mocked(apiClient.patch).mockResolvedValue(full("a", 3, "2026-12-08"));
+    renderCalendar({ config: { ...CONFIG, mode: "week" } });
+    await screen.findAllByRole("button", { name: "Record a" });
+    const lastDay = () => day("2026-12-09").querySelector("[data-calendar-entry]")!;
+    const hold = () =>
+      fireEvent.dragStart(lastDay(), {
+        dataTransfer: { setData: vi.fn(), effectAllowed: "none" },
+      });
+    hold();
+    fireEvent.drop(day("2026-12-09"));
+    expect(apiClient.patch).not.toHaveBeenCalled();
+    hold();
+    fireEvent.drop(day("2026-12-10"));
+    await waitFor(() =>
+      expect(apiClient.patch).toHaveBeenCalledWith("/tables/t1/records/a", {
+        expected_revision: 2,
+        values: { due: "2026-12-08", ends: "2026-12-10" },
       }),
     );
   });

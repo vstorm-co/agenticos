@@ -66,9 +66,10 @@ export function ConversationBoard() {
     if ((conversation.work_status ?? null) === status) return;
     setStatus.mutate({ id: conversation.id, status });
   };
-  const { cardProps, laneProps, draggingItem, position, preview } = useKanbanDrag<Conversation>(
-    (conversation, target) => move(conversation, (target ?? "none") as BoardColumn),
-  );
+  const { cardProps, laneProps, draggingItem, position, preview, previewRef } =
+    useKanbanDrag<Conversation>((conversation, target) =>
+      move(conversation, (target ?? "none") as BoardColumn),
+    );
   return (
     <>
       {phone && (
@@ -104,15 +105,21 @@ export function ConversationBoard() {
         preview !== null &&
         createPortal(
           <div
+            ref={previewRef}
             data-kanban-drag-preview
             aria-hidden
             inert
-            className={cn(CARD, "pointer-events-none fixed z-[100] shadow-xl")}
+            className={cn(
+              CARD,
+              "pointer-events-none fixed z-[100] shadow-xl will-change-transform",
+            )}
             style={{
               left: position.x - preview.offsetX,
               top: position.y - preview.offsetY,
               width: preview.width,
               minHeight: preview.height,
+              // The hook moves the preview through these, not through `position`.
+              transform: "translate3d(var(--drag-x, 0), var(--drag-y, 0), 0)",
             }}
           >
             <CardBody conversation={draggingItem} />

@@ -28,11 +28,15 @@ export function MyMemory({
 }) {
   const org = useOrgStore((state) => state.activeOrgId);
   const [entryOrg] = useState(org);
+  const object = entryOrg === org ? initialObject : undefined;
+  const objectLibrary = entryOrg === org ? initialLibrary : undefined;
   return (
     <MemoryWorkspace
-      key={org}
-      initialObject={entryOrg === org ? initialObject : undefined}
-      initialLibrary={entryOrg === org ? initialLibrary : undefined}
+      // A new target opens afresh: "Open object" from a note on this page
+      // changes only the query, and the workspace would keep showing Notes.
+      key={`${org}|${objectLibrary ?? ""}|${object ?? ""}`}
+      initialObject={object}
+      initialLibrary={objectLibrary}
     />
   );
 }

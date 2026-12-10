@@ -222,6 +222,26 @@ describe("a record document's blocks", () => {
     );
   });
 
+  it("draws a saved board with the view's lane limits, as opening the view does", async () => {
+    // Codex on #3959: the embed dropped the view's kanban block - sprint, swimlanes, limits.
+    const VIEW = "77777777-7777-4888-8999-aaaaaaaaaaaa";
+    const boardView = {
+      id: VIEW,
+      name: "Pipeline",
+      kind: "kanban",
+      config: { filters: [], group_by: STAGE, kanban: { column_limits: { won: 1 } } },
+    };
+    vi.mocked(apiClient.get).mockImplementation(((url: string) => {
+      if (url === `/tables/${DEALS}`) return Promise.resolve(deals);
+      if (url === `/tables/${DEALS}/views`)
+        return Promise.resolve({ items: [boardView], total: 1 });
+      return Promise.reject(new Error(`unexpected GET ${url}`));
+    }) as never);
+    document(`\`\`\`table-view\ntable: ${DEALS}\nview: ${VIEW}\nlayout: board\n\`\`\`\n`);
+    expect(await screen.findByText("Deals · Pipeline")).toBeTruthy();
+    await waitFor(() => expect(window.document.querySelector("[data-over-limit]")).not.toBeNull());
+  });
+
   it("shows a placeholder, not the table, to a reader who may not open it", async () => {
     vi.mocked(apiClient.get).mockRejectedValue(new ApiError(404, "Table not found", {}));
     document(`\`\`\`table-view\ntable: ${DEALS}\n\`\`\`\n`);

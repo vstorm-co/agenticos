@@ -229,6 +229,9 @@ export function LinkedTableView({
             baseFilters={filters}
             search={search}
             sort={sort}
+            // The saved view's sprint, swimlanes, lane limits and sums, as opening it shows.
+            kanban={view?.config.kanban ?? null}
+            viewId={view?.id ?? null}
             onOpenRecord={open}
             canEdit={false}
           />
