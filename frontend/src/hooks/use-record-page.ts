@@ -32,6 +32,8 @@ function useRefreshRecord(tableId: string, recordId: string) {
     await Promise.all([
       queryClient.invalidateQueries({ queryKey: qk.tables.record(tableId, recordId) }),
       queryClient.invalidateQueries({ queryKey: qk.tables.recordsAll(tableId) }),
+      // A restored value can start an agent column's fill, as any write can.
+      queryClient.invalidateQueries({ queryKey: qk.tables.fills(tableId) }),
     ]);
   }, [queryClient, tableId, recordId]);
 }

@@ -73,6 +73,30 @@ describe("useRecordMutation", () => {
     expect(toastError).not.toHaveBeenCalled();
   });
 
+  it("reads every agent column's fill again after a write that can start one", async () => {
+    // Codex on #3959: a fill the write started stayed hidden behind an idle status.
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const invalidated = vi.spyOn(client, "invalidateQueries");
+    vi.mocked(apiClient.post).mockResolvedValue({ id: "r1", revision: 1 });
+    vi.mocked(apiClient.patch).mockResolvedValue({ id: "r1", revision: 2 });
+    vi.mocked(apiClient.delete).mockResolvedValue(undefined);
+    const { result } = renderHook(() => useRecordMutation("t1"), {
+      wrapper: ({ children }: { children: ReactNode }) => (
+        <QueryClientProvider client={client}>{children}</QueryClientProvider>
+      ),
+    });
+    const fills = () =>
+      invalidated.mock.calls.filter(
+        ([filters]) => JSON.stringify(filters?.queryKey) === JSON.stringify(qk.tables.fills("t1")),
+      ).length;
+
+    await result.current.create.mutateAsync({ values: { c1: "Ada" } });
+    await result.current.commit({ id: "r1", revision: 1 }, { c1: "Grace" });
+    expect(fills()).toBe(2);
+    await result.current.remove.mutateAsync({ recordId: "r1", expectedRevision: 2 });
+    expect(fills()).toBe(2);
+  });
+
   it("updates a record successfully", async () => {
     vi.mocked(apiClient.patch).mockResolvedValue({ id: "r1", revision: 2 });
     const { result } = renderHook(() => useRecordMutation("t1"), { wrapper });

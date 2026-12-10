@@ -207,7 +207,11 @@ export function ImportCsvDialog({
           total: ready.length,
         });
       }
-      await queryClient.invalidateQueries({ queryKey: qk.tables.recordsAll(tableId) });
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: qk.tables.recordsAll(tableId) }),
+        // Imported records can start an agent column's fill.
+        queryClient.invalidateQueries({ queryKey: qk.tables.fills(tableId) }),
+      ]);
       failures.sort((a, b) => a.line - b.line);
       setStep({ name: "done", created, updated, failures });
     }

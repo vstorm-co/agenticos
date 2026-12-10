@@ -75,10 +75,20 @@ export function useRecordMutation(tableId: string) {
     await queryClient.cancelQueries({ queryKey });
     await queryClient.invalidateQueries({ queryKey });
   }, [queryClient, tableId]);
+  // A new record, or a changed cell an agent column reads, can start that column's
+  // fill on the server; its status stopped polling when the last fill ended.
+  const written = useCallback(
+    () =>
+      Promise.all([
+        invalidate(),
+        queryClient.invalidateQueries({ queryKey: qk.tables.fills(tableId) }),
+      ]),
+    [invalidate, queryClient, tableId],
+  );
 
   const create = useMutation({
     mutationFn: (data: RecordCreate) => createRecord(tableId, data),
-    onSuccess: () => invalidate(),
+    onSuccess: () => written(),
     onError: (error) => toast.error(getErrorMessage(error, tErrors)),
   });
 
@@ -87,7 +97,7 @@ export function useRecordMutation(tableId: string) {
   const update = useMutation({
     mutationFn: ({ recordId, data }: { recordId: string; data: RecordUpdate }) =>
       updateRecord(tableId, recordId, data),
-    onSuccess: () => invalidate(),
+    onSuccess: () => written(),
   });
 
   const remove = useMutation({
