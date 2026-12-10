@@ -9549,8 +9549,7 @@
       "noArchivedSkills": "No archived skills",
       "viewFilterReview": "To review",
       "nothingToReview": "Nothing to review",
-      "nothingToReviewDescription": "Housekeeping suggests skills no run loads and forks nobody reads. None wait for review now.",
-      "forkOf": "{fork} (fork of {skill})"
+      "nothingToReviewDescription": "Housekeeping suggests skills no run loads and forks nobody reads. None wait for review now."
     },
     "vault": {
       "accessTo": "Access to {name}",

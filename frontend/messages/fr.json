@@ -9089,8 +9089,7 @@
       "noArchivedSkills": "Aucun skill archivé",
       "viewFilterReview": "À examiner",
       "nothingToReview": "Rien à examiner",
-      "nothingToReviewDescription": "Le rangement suggère les skills qu’aucun run ne charge et les forks que personne ne lit. Rien n’attend pour l’instant.",
-      "forkOf": "{fork} (fork de {skill})"
+      "nothingToReviewDescription": "Le rangement suggère les skills qu’aucun run ne charge et les forks que personne ne lit. Rien n’attend pour l’instant."
     },
     "vault": {
       "accessTo": "Accès à {name}",

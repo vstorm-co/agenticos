@@ -8743,8 +8743,7 @@
       "noArchivedSkills": "Keine archivierten Skills",
       "viewFilterReview": "Zu prüfen",
       "nothingToReview": "Nichts zu prüfen",
-      "nothingToReviewDescription": "Aufräumen schlägt Skills vor, die kein Run lädt, und Forks, die niemand liest. Gerade wartet nichts.",
-      "forkOf": "{fork} (Fork von {skill})"
+      "nothingToReviewDescription": "Aufräumen schlägt Skills vor, die kein Run lädt, und Forks, die niemand liest. Gerade wartet nichts."
     },
     "vault": {
       "accessTo": "Zugriff auf {name}",

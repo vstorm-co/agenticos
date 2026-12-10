@@ -931,7 +931,7 @@ a while, and deleting one archived a long time. It suggests the same to a member
 about their own connections, to that member alone; see
 [Housekeeping](governance.md#housekeeping). The state filter's **To review**
 lists the organization's servers to members with `mcp:manage`, and each member's
-own connections, marked **Yours**, to that member. The page keeps the state
+own connections, each on its server's card, to that member. The page keeps the state
 filter in its address, as `?show=review` or `?show=archived`.
 
 In the server's connections dialog, an organization account says when an agent

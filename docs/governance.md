@@ -2756,8 +2756,7 @@ suggestion, and a skill's page says when a run last loaded it.
 
 On the **MCP
 servers** page, **To review** lists the organization's servers with a
-suggestion to whoever manages them, and a member's own connections, marked
-**Yours**, to that member whatever their role. A server's connections dialog
+suggestion to whoever manages them, and a member's own connections, each on its server's card, to that member whatever their role. A server's connections dialog
 says when each account was last called, and marks the reader's own account
 that has a suggestion. On the **Channels** page, **To review** narrows the bot list to the bots
 with a suggestion, and a bot's settings say when it last had a message and in

@@ -9510,8 +9510,7 @@
       "noArchivedSkills": "Không có skill nào đã lưu trữ",
       "viewFilterReview": "Cần xem lại",
       "nothingToReview": "Không có gì cần xem lại",
-      "nothingToReviewDescription": "Dọn dẹp gợi ý các skill không run nào tải và các fork không ai đọc. Hiện không có gì đang chờ.",
-      "forkOf": "{fork} (fork của {skill})"
+      "nothingToReviewDescription": "Dọn dẹp gợi ý các skill không run nào tải và các fork không ai đọc. Hiện không có gì đang chờ."
     },
     "vault": {
       "accessTo": "Quyền truy cập {name}",

@@ -5177,8 +5177,7 @@
       "noArchivedSkills": "Brak zarchiwizowanych skilli",
       "viewFilterReview": "Do przejrzenia",
       "nothingToReview": "Nic do przejrzenia",
-      "nothingToReviewDescription": "Porządki podpowiadają skille, których żaden run nie ładuje, i forki, których nikt nie czyta. Teraz nic nie czeka.",
-      "forkOf": "{fork} (fork skilla {skill})"
+      "nothingToReviewDescription": "Porządki podpowiadają skille, których żaden run nie ładuje, i forki, których nikt nie czyta. Teraz nic nie czeka."
     },
     "vault": {
       "accessTo": "Dostęp do {name}",

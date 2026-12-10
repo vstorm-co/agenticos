@@ -1,5 +1,5 @@
 ---
-source_sha: "21fe8cde2e62"
+source_sha: "a3cab9e4f7de"
 ---
 
 # MCP — narzędzia, których nikt tutaj nie musi pisać { #mcp-the-tools-nobody-here-has-to-write }
@@ -979,7 +979,7 @@ dawno nie wywołał, i usunięcie serwera długo leżącego w archiwum. To samo
 podpowiadają członkowi o jego własnych połączeniach, tylko jemu; zobacz
 [Porządki](governance.md#housekeeping). Stan **Do przejrzenia** w filtrze
 pokazuje serwery organizacji członkom z `mcp:manage`, a własne połączenia
-członka, oznaczone jako **Twoje**, temu członkowi. Strona trzyma filtr stanu w
+członka, każde na karcie swojego serwera, temu członkowi. Strona trzyma filtr stanu w
 swoim adresie, jako `?show=review` albo `?show=archived`.
 
 W oknie połączeń serwera konto organizacji mówi, kiedy agent ostatnio go

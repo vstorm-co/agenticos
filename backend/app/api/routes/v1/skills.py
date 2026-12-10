@@ -162,6 +162,12 @@ async def list_skills(
             "filters - how a section is paged through"
         ),
     ),
+    skill_ids: list[UUID] | None = Query(
+        None,
+        alias="id",
+        max_length=100,
+        description="Only these skills, by id - the cards a review lists",
+    ),
     archived: bool = Query(False, description="The archived skills instead of the ones in use"),
     skip: int = Query(0, ge=0),
     limit: int = Query(50, ge=1, le=100),
@@ -178,6 +184,7 @@ async def list_skills(
         categories=category,
         group_id=group_id,
         section=section,
+        ids=skill_ids,
         archived=archived,
         sort=sort,
         skip=skip,

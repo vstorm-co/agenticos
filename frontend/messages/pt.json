@@ -9433,8 +9433,7 @@
       "noArchivedSkills": "Nenhum skill arquivado",
       "viewFilterReview": "Para revisar",
       "nothingToReview": "Nada para revisar",
-      "nothingToReviewDescription": "A arrumação sugere skills que nenhuma execução carrega e forks que ninguém lê. Nada espera agora.",
-      "forkOf": "{fork} (fork de {skill})"
+      "nothingToReviewDescription": "A arrumação sugere skills que nenhuma execução carrega e forks que ninguém lê. Nada espera agora."
     },
     "vault": {
       "accessTo": "Acesso a {name}",

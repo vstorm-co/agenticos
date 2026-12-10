@@ -450,6 +450,7 @@ class SkillService:
         categories: Sequence[str] | None = None,
         group_id: UUID | None = None,
         section_ids: Sequence[UUID] | None = None,
+        ids: Sequence[UUID] | None = None,
         archived: bool = False,
         sort: SkillSort = "name",
         skip: int = 0,
@@ -464,7 +465,8 @@ class SkillService:
         narrows to what was deliberately shared with the caller - org-visible
         or explicitly granted, and not their own. `group_id` narrows to the
         skills shared with one group, and `section_ids` to one section of an
-        arranged listing, which was itself drawn from that narrowed set. `archived`
+        arranged listing, which was itself drawn from that narrowed set. `ids`
+        narrows to the named skills on top of every other filter. `archived`
         lists the archived skills instead of the ones in use.
         """
         scope = await self._listing_scope(
@@ -472,6 +474,7 @@ class SkillService:
             shared_with_me=shared_with_me,
             group_id=group_id,
             section_ids=section_ids,
+            ids=ids,
             archived=archived,
         )
         return await skill_repo.list_visible(
@@ -491,6 +494,7 @@ class SkillService:
         shared_with_me: bool,
         group_id: UUID | None,
         section_ids: Sequence[UUID] | None = None,
+        ids: Sequence[UUID] | None = None,
         archived: bool = False,
     ) -> _ListingScope:
         """Who the listing is for, as the repository's predicate takes it.
@@ -517,17 +521,20 @@ class SkillService:
                 subject_user_id=ctx.subject_id,
                 resource_type=SKILL.key,
             )
+        only_ids = (
+            section_ids
+            if section_ids is not None
+            else await shared_with_group(self.db, ctx, resource_type=SKILL, group_id=group_id)
+        )
+        if ids is not None:
+            only_ids = list(ids) if only_ids is None else [one for one in only_ids if one in ids]
         return _ListingScope(
             organization_id=ctx.organization_id,
             user_id=ctx.subject_id,
             see_all=shared is None,
             shared_ids=grant_ids,
             shared_with_me=shared_with_me,
-            only_ids=(
-                section_ids
-                if section_ids is not None
-                else await shared_with_group(self.db, ctx, resource_type=SKILL, group_id=group_id)
-            ),
+            only_ids=only_ids,
             archived=archived,
         )
 
@@ -540,6 +547,7 @@ class SkillService:
         categories: Sequence[str] | None = None,
         group_id: UUID | None = None,
         section: str | None = None,
+        ids: Sequence[UUID] | None = None,
         archived: bool = False,
         sort: SkillSort = "name",
         skip: int = 0,
@@ -560,6 +568,7 @@ class SkillService:
 
         `section` pages through one section of :meth:`list_sections` - same
         filters, same order - so a section's "show all" is an ordinary page.
+        `ids` lists just the named skills, as cards, under the same rules.
 
         The listing used to top itself up, copying in any bundled skill the
         organization did not have. That made a deleted one come back on the
@@ -598,6 +607,7 @@ class SkillService:
             categories=categories,
             group_id=group_id,
             section_ids=section_ids,
+            ids=ids,
             archived=archived,
             sort=sort,
             skip=skip,

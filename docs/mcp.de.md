@@ -1,5 +1,5 @@
 ---
-source_sha: "21fe8cde2e62"
+source_sha: "a3cab9e4f7de"
 ---
 
 # MCP — die Tools, die hier niemand schreiben muss { #mcp-the-tools-nobody-here-has-to-write }
@@ -1029,7 +1029,7 @@ kein Agent aufgerufen hat, und einen lange archivierten zu löschen. Dasselbe
 schlägt es einem Mitglied für seine eigenen Verbindungen vor, nur ihm; siehe
 [Aufräumen](governance.md#housekeeping). Der Zustand **Zu prüfen** im Filter
 listet die Server der Organisation für Mitglieder mit `mcp:manage` und die
-eigenen Verbindungen eines Mitglieds, als **Ihre** markiert, für dieses
+eigenen Verbindungen eines Mitglieds, jeweils auf der Karte ihres Servers, für dieses
 Mitglied. Die Seite hält den Zustandsfilter in ihrer Adresse, als
 `?show=review` oder `?show=archived`.
 

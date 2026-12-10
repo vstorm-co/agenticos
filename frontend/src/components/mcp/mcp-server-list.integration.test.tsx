@@ -2033,11 +2033,13 @@ describe("the servers to review", () => {
   it("opens the review from the banner and keeps it in the address", async () => {
     await mount({ org: [connection()] });
 
-    await screen.findByText(/1 MCP server to review since/);
-    await userEvent.click(screen.getByRole("button", { name: "Review" }));
+    const banner = (await screen.findByText(/1 MCP server to review since/)).closest(
+      "[data-tour]",
+    ) as HTMLElement;
+    await userEvent.click(within(banner).getByRole("button", { name: "Review" }));
 
-    expect(await screen.findByText("Not called in 61 days")).toBeVisible();
-    expect(screen.queryByRole("group", { name: "GitHub" })).toBeNull();
+    expect(await within(githubRow()).findByText("Not called in 61 days")).toBeVisible();
+    expect(screen.queryByRole("group", { name: "Linear" })).toBeNull();
     expect(window.location.search).toBe("?show=review");
   });
 
@@ -2050,14 +2052,72 @@ describe("the servers to review", () => {
     ).toBeNull();
   });
 
-  it("opens a server from its review row", async () => {
+  it("keeps the server's own card while reviewing, with its Review menu, and opens it", async () => {
     await mount({ org: [connection()] });
-    await userEvent.click(screen.getByLabelText("Connection state"));
-    await userEvent.click(screen.getByRole("option", { name: "To review" }));
+    await filterBy("Connection state", "To review");
 
-    await userEvent.click(await screen.findByRole("button", { name: "Team wiki" }));
+    const card = await screen.findByRole("group", { name: "GitHub" });
+    await userEvent.click(within(card).getByRole("button", { name: "Review" }));
+    expect(await screen.findByRole("menuitem", { name: "Archive" })).toBeVisible();
+    await userEvent.keyboard("{Escape}");
 
+    await userEvent.click(
+      within(card).getByRole("button", { name: "Manage 1 connection on GitHub" }),
+    );
     expect(new URL(window.location.href).searchParams.get("server")).toBe("github");
+  });
+
+  it("finds a custom server's card by the connection a suggestion names", async () => {
+    reviewFindings = [{ ...unused, resource_id: "o9", resource_name: "Internal tools" }];
+    await mount({
+      org: [
+        connection(),
+        connection({
+          id: "o9",
+          name: "internal-tools",
+          url: "https://tools.example.com/mcp",
+          catalog_key: null,
+        }),
+      ],
+    });
+    await filterBy("Connection state", "To review");
+
+    const card = await screen.findByRole("group", { name: "internal-tools" });
+    expect(within(card).getByText("Not called in 61 days")).toBeVisible();
+    expect(screen.queryByRole("group", { name: "GitHub" })).toBeNull();
+  });
+
+  it("lists a server archived long among the archived rows", async () => {
+    archivedOwn = [
+      connection({ id: "gone", name: "old-github", archived_at: "2026-06-01T10:00:00Z" }),
+    ];
+    reviewFindings = [
+      {
+        ...unused,
+        id: "f-gone",
+        resource_id: "gone",
+        resource_name: "old-github",
+        rule: "archived_long",
+        reason_key: "archived_long",
+        params: { days: 200 },
+        personal: true,
+      },
+    ];
+    await mount({ org: [connection()] });
+    await filterBy("Connection state", "To review");
+
+    const row = (await screen.findByText("old-github")).closest("li") as HTMLElement;
+    expect(within(row).getByText("Archived 200 days")).toBeVisible();
+    expect(within(row).getByRole("button", { name: "Review" })).toBeVisible();
+    expect(screen.queryByRole("group", { name: "GitHub" })).toBeNull();
+  });
+
+  it("says when nothing waits for review", async () => {
+    reviewFindings = [];
+    await mount({ org: [connection()] });
+    await filterBy("Connection state", "To review");
+
+    expect(await screen.findByText("Nothing to review")).toBeVisible();
   });
 
   it("clears and hides the category and sign-in filters while reviewing", async () => {
@@ -2112,10 +2172,14 @@ describe("the servers to review", () => {
       },
     ];
     window.history.replaceState({}, "", "/mcp-servers?show=review");
-    serve([], []);
+    serve([], [connection({ id: "p1" })]);
     render(<McpServerList canManageOrganization={false} />, { wrapper });
 
-    expect(await screen.findByText("Not called by you in 75 days")).toBeVisible();
+    expect(
+      await within(await screen.findByRole("group", { name: "GitHub" })).findByText(
+        "Not called by you in 75 days",
+      ),
+    ).toBeVisible();
     expect(screen.getByText(/1 MCP server to review since/)).toBeVisible();
     await userEvent.click(screen.getByLabelText("Connection state"));
     expect(screen.getByRole("option", { name: "To review" })).toBeVisible();

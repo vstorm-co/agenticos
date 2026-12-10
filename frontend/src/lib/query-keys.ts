@@ -606,6 +606,7 @@ export const qk = {
       groupId: string;
       section?: string;
       archived?: boolean;
+      ids?: string[];
     }) => ["skills", "list", query] as const,
     sections: (query: {
       arrange: string;

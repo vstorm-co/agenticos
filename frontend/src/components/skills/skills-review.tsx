@@ -1,20 +1,21 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { BookOpen } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 
-import { FindingActions, FindingBadge, type FindingAction } from "@/components/housekeeping";
+import type { FindingAction } from "@/components/housekeeping";
 import { ErrorState } from "@/components/states";
 import { CatalogLoading } from "@/components/states/catalog-loading";
-import { Button, ConfirmDialog, ListCardEmpty } from "@/components/ui";
+import { ConfirmDialog, ListCardEmpty } from "@/components/ui";
 import { useHousekeepingFindings } from "@/hooks/use-housekeeping-findings";
 import { useSkillForkArchive } from "@/hooks/use-skill-archive";
-import { useSkill } from "@/hooks/use-skills";
+import { useSkill, useSkills } from "@/hooks/use-skills";
 import { getErrorMessage } from "@/lib/api-error";
 import type { HousekeepingFinding } from "@/lib/housekeeping-api";
 import { ArchiveSkillDialog } from "./archive-skill-dialog";
+import { SkillCard } from "./skill-card";
 
 const SKILL_TYPES = ["skill", "skill_fork"] as const;
 
@@ -58,47 +59,17 @@ function DeleteArchivedSkill({
 }
 
 /**
- * The skills and forks housekeeping suggests reviewing, read from the suggestions
- * themselves: the skill list is paged by the server, so it cannot be filtered here.
+ * What a skill suggestion's Review menu offers, and the dialogs it opens: archive a
+ * skill no run loads or a fork nobody reads, delete a skill archived long ago.
  */
-export function SkillsReview({ search, onOpen }: { search: string; onOpen: (id: string) => void }) {
+export function useSkillFindingActions(): {
+  actionsFor: (finding: HousekeepingFinding) => FindingAction[];
+  dialogs: ReactNode;
+} {
   const t = useTranslations("housekeeping");
-  const tPage = useTranslations("pages.skills");
-  const tc = useTranslations("common");
-  const tErrors = useTranslations("errors");
-  const suggestions = useHousekeepingFindings(SKILL_TYPES);
   const archiveFork = useSkillForkArchive();
   const [archiving, setArchiving] = useState<HousekeepingFinding | null>(null);
   const [deleting, setDeleting] = useState<HousekeepingFinding | null>(null);
-
-  if (suggestions.isLoading) return <CatalogLoading kind="document" />;
-  if (suggestions.error) {
-    return (
-      <ErrorState
-        description={getErrorMessage(suggestions.error, tErrors)}
-        cta={{ label: tc("retry"), onClick: suggestions.refetch }}
-      />
-    );
-  }
-  const needle = search.trim().toLowerCase();
-  const listed = suggestions.findings.filter(
-    (finding) =>
-      !needle ||
-      finding.resource_name.toLowerCase().includes(needle) ||
-      String(finding.params.skill_name ?? "")
-        .toLowerCase()
-        .includes(needle),
-  );
-  if (listed.length === 0) {
-    return (
-      <ListCardEmpty
-        icon={BookOpen}
-        title={needle ? tPage("noSkillMatches") : tPage("nothingToReview")}
-        description={needle ? undefined : tPage("nothingToReviewDescription")}
-      />
-    );
-  }
-
   const actionsFor = (finding: HousekeepingFinding): FindingAction[] => {
     if (finding.resource_type === "skill_fork") {
       return [
@@ -122,31 +93,8 @@ export function SkillsReview({ search, onOpen }: { search: string; onOpen: (id: 
     }
     return [{ key: "archive", label: t("actions.archive"), onSelect: () => setArchiving(finding) }];
   };
-
-  return (
+  const dialogs = (
     <>
-      <ul className="divide-border divide-y">
-        {listed.map((finding) => (
-          <li key={finding.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
-            <span className="flex min-w-0 flex-wrap items-center gap-2">
-              <Button
-                variant="link"
-                className="h-auto truncate p-0 font-medium"
-                onClick={() => onOpen(skillOf(finding))}
-              >
-                {finding.resource_type === "skill_fork"
-                  ? tPage("forkOf", {
-                      fork: finding.resource_name,
-                      skill: String(finding.params.skill_name),
-                    })
-                  : finding.resource_name}
-              </Button>
-              <FindingBadge finding={finding} />
-            </span>
-            <FindingActions finding={finding} actions={actionsFor(finding)} />
-          </li>
-        ))}
-      </ul>
       {archiving && (
         <ArchiveSkillDialog
           skill={{ id: archiving.resource_id, name: archiving.resource_name }}
@@ -155,6 +103,95 @@ export function SkillsReview({ search, onOpen }: { search: string; onOpen: (id: 
         />
       )}
       {deleting && <DeleteArchivedSkill finding={deleting} onClose={() => setDeleting(null)} />}
+    </>
+  );
+  return { actionsFor, dialogs };
+}
+
+/**
+ * The skills and forks housekeeping suggests reviewing, as the catalog's own cards.
+ * The skill list is paged by the server, so the cards are asked for by the ids the
+ * suggestions name; a fork's suggestion sits on the card of the skill it belongs to.
+ */
+export function SkillsReview({ search, onOpen }: { search: string; onOpen: (id: string) => void }) {
+  const tPage = useTranslations("pages.skills");
+  const tc = useTranslations("common");
+  const tErrors = useTranslations("errors");
+  const suggestions = useHousekeepingFindings(SKILL_TYPES);
+  const { actionsFor, dialogs } = useSkillFindingActions();
+  const bySkill = new Map<string, HousekeepingFinding>();
+  for (const finding of suggestions.findings) {
+    const skillId = skillOf(finding);
+    if (!bySkill.has(skillId) || finding.resource_type === "skill") bySkill.set(skillId, finding);
+  }
+  const named = (archived: boolean) =>
+    [...bySkill]
+      .filter(([, finding]) => (finding.reason_key === "archived_long") === archived)
+      .map(([skillId]) => skillId);
+  const live = named(false);
+  const archived = named(true);
+  const liveCards = useSkills({ search, ids: live, limit: 100, enabled: live.length > 0 });
+  const archivedCards = useSkills({
+    search,
+    ids: archived,
+    archived: true,
+    limit: 100,
+    enabled: archived.length > 0,
+  });
+
+  const reading =
+    suggestions.isLoading ||
+    (live.length > 0 && liveCards.isLoading) ||
+    (archived.length > 0 && archivedCards.isLoading);
+  if (reading) return <CatalogLoading kind="document" />;
+  const error = suggestions.error ?? liveCards.error ?? archivedCards.error;
+  if (error) {
+    return (
+      <ErrorState
+        description={getErrorMessage(error, tErrors)}
+        cta={{
+          label: tc("retry"),
+          onClick: () => {
+            suggestions.refetch();
+            if (live.length > 0) void liveCards.refetch();
+            if (archived.length > 0) void archivedCards.refetch();
+          },
+        }}
+      />
+    );
+  }
+  const cards = [
+    ...(live.length > 0 ? liveCards.skills : []),
+    ...(archived.length > 0 ? archivedCards.skills : []),
+  ];
+  if (cards.length === 0) {
+    const searching = search.trim() !== "";
+    return (
+      <ListCardEmpty
+        icon={BookOpen}
+        title={searching ? tPage("noSkillMatches") : tPage("nothingToReview")}
+        description={searching ? undefined : tPage("nothingToReviewDescription")}
+      />
+    );
+  }
+
+  return (
+    <>
+      <div className="rise-in grid grid-cols-1 items-stretch gap-3 md:grid-cols-2 xl:grid-cols-3">
+        {cards.map((skill) => {
+          const finding = bySkill.get(skill.id);
+          return (
+            <SkillCard
+              key={skill.id}
+              skill={skill}
+              finding={finding}
+              actions={finding ? actionsFor(finding) : undefined}
+              onOpen={() => onOpen(skill.id)}
+            />
+          );
+        })}
+      </div>
+      {dialogs}
     </>
   );
 }

@@ -9433,8 +9433,7 @@
       "noArchivedSkills": "Geen gearchiveerde skills",
       "viewFilterReview": "Te bekijken",
       "nothingToReview": "Niets te bekijken",
-      "nothingToReviewDescription": "Opruimen stelt skills voor die geen run laadt en forks die niemand leest. Er wacht nu niets.",
-      "forkOf": "{fork} (fork van {skill})"
+      "nothingToReviewDescription": "Opruimen stelt skills voor die geen run laadt en forks die niemand leest. Er wacht nu niets."
     },
     "vault": {
       "accessTo": "Toegang tot {name}",

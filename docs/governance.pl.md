@@ -1,5 +1,5 @@
 ---
-source_sha: "5fd394311f6c"
+source_sha: "5d5a42a9bd08"
 ---
 
 # Governance { #governance }
@@ -2909,7 +2909,7 @@ kiedy run ostatnio go wczytał.
 
 Na stronie **Serwery MCP** filtr **Do
 przejrzenia** pokazuje serwery organizacji z podpowiedzią temu, kto nimi
-zarządza, a własne połączenia członka, oznaczone jako **Twoje**, temu członkowi,
+zarządza, a własne połączenia członka, każde na karcie swojego serwera, temu członkowi,
 niezależnie od jego roli. Okno połączeń serwera mówi, kiedy każde konto było
 ostatnio wywołane, i oznacza własne konto czytającego, które ma podpowiedź. Na stronie **Kanały** filtr **Do
 przejrzenia** zawęża listę botów do tych z podpowiedzią, a ustawienia bota mówią,

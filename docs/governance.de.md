@@ -1,5 +1,5 @@
 ---
-source_sha: "5fd394311f6c"
+source_sha: "5d5a42a9bd08"
 ---
 
 # Governance { #governance }
@@ -3108,7 +3108,7 @@ Seite eines Skills sagt, wann ein Run ihn zuletzt geladen hat.
 Auf der Seite
 **MCP-Server** zeigt **Zu prüfen** die Server der Organisation mit einem
 Vorschlag denen, die sie verwalten, und die eigenen Verbindungen eines
-Mitglieds, als **Ihre** markiert, diesem Mitglied, unabhängig von seiner Rolle.
+Mitglieds, jeweils auf der Karte ihres Servers, diesem Mitglied, unabhängig von seiner Rolle.
 Der Verbindungsdialog eines Servers sagt, wann jedes Konto zuletzt aufgerufen
 wurde, und markiert das eigene Konto des Lesers, das einen Vorschlag hat. Auf der Seite **Kanäle** grenzt **Zu prüfen** die
 Bot-Liste auf die Bots mit einem Vorschlag ein, und die Einstellungen eines Bots

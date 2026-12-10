@@ -6,13 +6,19 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { apiClient } from "@/lib/api-client";
 import type { HousekeepingFinding } from "@/lib/housekeeping-api";
+import type { SkillSummary } from "@/types/providers";
 import { SkillsReview, skillOf } from "./skills-review";
 
 /**
- * The skills To review view: built from the suggestions, since the skill list is
- * paged by the server. A skill in use is archived through its impact dialog, a
- * fork is archived at once, and a skill archived long is deleted by typing its name.
+ * The skills To review view: the catalog's own cards, asked for by the ids the
+ * suggestions name, since the skill list is paged by the server. A skill in use is
+ * archived through its impact dialog, a fork is archived at once, and a skill
+ * archived long is deleted by typing its name.
  */
+
+vi.mock("@/components/agents/add-to-agent", () => ({
+  AddToAgent: () => null,
+}));
 
 vi.mock("@/lib/api-client", async () => {
   const actual = await vi.importActual<typeof import("@/lib/api-client")>("@/lib/api-client");
@@ -64,12 +70,44 @@ const OLD = finding({
   params: { days: 200 },
 });
 
+function summary(id: string, name: string, archived = false): SkillSummary {
+  return {
+    id,
+    name,
+    description: `${name} described`,
+    category: null,
+    visibility: "org",
+    file_count: 0,
+    built_in: false,
+    excerpt: "",
+    archived_at: archived ? "2026-05-01T00:00:00Z" : null,
+  };
+}
+
+const CATALOG = [summary("s1", "refunds"), summary("s2", "tone"), summary("s3", "legacy", true)];
+
 let suggestions: HousekeepingFinding[] | Error;
+let listFails: Error | null;
 
 beforeEach(() => {
   vi.clearAllMocks();
   suggestions = [UNUSED, FORK, OLD];
+  listFails = null;
   vi.mocked(apiClient.get).mockImplementation(async (path: string, options?: unknown) => {
+    if (path.startsWith("/skills?")) {
+      if (listFails) throw listFails;
+      const params = new URLSearchParams(path.split("?")[1]);
+      const ids = params.getAll("id");
+      const archived = params.get("archived") === "true";
+      const needle = (params.get("q") ?? "").toLowerCase();
+      const items = CATALOG.filter(
+        (skill) =>
+          ids.includes(skill.id) &&
+          (skill.archived_at !== null) === archived &&
+          skill.name.includes(needle),
+      );
+      return { items, total: items.length, categories: [], suggested_categories: [] };
+    }
     if (path === "/housekeeping/findings") {
       if (suggestions instanceof Error) throw suggestions;
       const type = (options as { params: { resource_type: string } }).params.resource_type;
@@ -86,7 +124,7 @@ beforeEach(() => {
 });
 
 async function row(name: string) {
-  return (await screen.findByRole("button", { name })).closest("li") as HTMLElement;
+  return (await screen.findByText(name)).closest("[data-slot=resource-card]") as HTMLElement;
 }
 
 async function review(name: string, action: string) {
@@ -95,29 +133,39 @@ async function review(name: string, action: string) {
 }
 
 describe("the skills to review", () => {
-  it("lists each skill and fork with why, and opens the skill a row is about", async () => {
+  it("shows each skill's own card with why, a fork's on its skill, and opens one", async () => {
     const onOpen = vi.fn();
     render(<SkillsReview search="" onOpen={onOpen} />, { wrapper });
 
     expect(within(await row("refunds")).getByText("Not loaded in 61 days")).toBeVisible();
-    expect(
-      within(await row("formal (fork of tone)")).getByText("Fork unused for 30 days"),
-    ).toBeVisible();
+    expect(within(await row("tone")).getByText("Fork unused for 30 days")).toBeVisible();
     expect(within(await row("legacy")).getByText("Archived 200 days")).toBeVisible();
+    expect(screen.getAllByRole("button", { name: "Review" })).toHaveLength(3);
 
-    await userEvent.click(screen.getByRole("button", { name: "formal (fork of tone)" }));
+    await userEvent.click(screen.getByRole("button", { name: /^tone/ }));
     expect(onOpen).toHaveBeenCalledWith("s2");
-    expect(skillOf(UNUSED)).toBe("s1");
+    expect(skillOf(FORK)).toBe("s2");
   });
 
-  it("narrows to the search, by the skill's name or the fork's skill", async () => {
-    const { rerender } = render(<SkillsReview search="TONE" onOpen={vi.fn()} />, { wrapper });
+  it("asks the catalog for the skills the suggestions name, narrowed by the search", async () => {
+    const { rerender } = render(<SkillsReview search="ton" onOpen={vi.fn()} />, { wrapper });
 
-    expect(await screen.findByRole("button", { name: "formal (fork of tone)" })).toBeVisible();
-    expect(screen.queryByRole("button", { name: "refunds" })).toBeNull();
+    expect(await row("tone")).toBeVisible();
+    expect(screen.queryByText("refunds")).toBeNull();
+    expect(apiClient.get).toHaveBeenCalledWith(expect.stringMatching(/id=s1&id=s2/));
 
     rerender(<SkillsReview search="nothing like it" onOpen={vi.fn()} />);
     expect(await screen.findByText("No skill matches")).toBeVisible();
+  });
+
+  it("says when the cards could not be read", async () => {
+    listFails = new Error("Skills unavailable");
+    render(<SkillsReview search="" onOpen={vi.fn()} />, { wrapper });
+
+    expect(await screen.findByText("Skills unavailable")).toBeVisible();
+    listFails = null;
+    await userEvent.click(screen.getByRole("button", { name: "Retry" }));
+    expect(await row("refunds")).toBeVisible();
   });
 
   it("says when nothing waits", async () => {
@@ -134,7 +182,7 @@ describe("the skills to review", () => {
     expect(await screen.findByText("Suggestions unavailable")).toBeVisible();
     suggestions = [UNUSED];
     await userEvent.click(screen.getByRole("button", { name: "Retry" }));
-    expect(await screen.findByRole("button", { name: "refunds" })).toBeVisible();
+    expect(await row("refunds")).toBeVisible();
   });
 
   it("archives an unused skill through what archiving reaches", async () => {
@@ -150,7 +198,7 @@ describe("the skills to review", () => {
 
   it("archives a fork nobody reads", async () => {
     render(<SkillsReview search="" onOpen={vi.fn()} />, { wrapper });
-    await review("formal (fork of tone)", "Archive fork");
+    await review("tone", "Archive fork");
 
     expect(apiClient.post).toHaveBeenCalledWith("/skills/s2/forks/k1/archive");
     expect(screen.queryByRole("menuitem", { name: "Delete…" })).toBeNull();

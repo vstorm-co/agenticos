@@ -6,13 +6,12 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { apiClient } from "@/lib/api-client";
 import type { HousekeepingFinding } from "@/lib/housekeeping-api";
-import { McpReview, serverKeyOf } from "./mcp-review";
+import { FindingActions, FindingBadge } from "@/components/housekeeping";
+import { serverKeyOf, useMcpFindingActions } from "./mcp-review";
 
 /**
- * The MCP servers To review view: built from the suggestions, since the catalog
- * is paged by the server and an archived server has no catalog row. A server
- * nobody calls is archived through its impact dialog, and one archived long is
- * deleted by typing its name.
+ * What a server suggestion's Review menu does. A server nobody calls is archived
+ * through its impact dialog, and one archived long is deleted by typing its name.
  */
 
 vi.mock("@/lib/api-client", async () => {
@@ -83,6 +82,25 @@ beforeEach(() => {
   vi.mocked(apiClient.delete).mockResolvedValue(undefined);
 });
 
+function Suggestions() {
+  const { actionsFor, dialogs } = useMcpFindingActions();
+  const listed = suggestions instanceof Error ? [] : suggestions;
+  return (
+    <>
+      <ul>
+        {listed.map((each) => (
+          <li key={each.id}>
+            <span>{each.resource_name}</span>
+            <FindingBadge finding={each} />
+            <FindingActions finding={each} actions={actionsFor(each)} />
+          </li>
+        ))}
+      </ul>
+      {dialogs}
+    </>
+  );
+}
+
 async function row(name: string) {
   return (await screen.findByText(name)).closest("li") as HTMLElement;
 }
@@ -93,30 +111,14 @@ async function review(name: string, action: string) {
 }
 
 describe("the MCP servers to review", () => {
-  it("lists each server with why, and opens the one a row is about", async () => {
-    const onOpen = vi.fn();
-    render(<McpReview search="" onOpen={onOpen} />, { wrapper });
-
-    expect(within(await row("Team wiki")).getByText("Not called in 61 days")).toBeVisible();
-    expect(within(await row("Old tracker")).getByText("Archived 200 days")).toBeVisible();
-
-    await userEvent.click(screen.getByRole("button", { name: "Team wiki" }));
-    expect(onOpen).toHaveBeenCalledWith("notion");
-  });
-
-  it("opens a custom server by its connection, and nothing for one archived long", async () => {
-    const onOpen = vi.fn();
-    render(<McpReview search="" onOpen={onOpen} />, { wrapper });
-
-    await userEvent.click(await screen.findByRole("button", { name: "Internal tools" }));
-    expect(onOpen).toHaveBeenCalledWith("c2");
-    expect(screen.queryByRole("button", { name: "Old tracker" })).toBeNull();
+  it("keys a catalog server by its key, a custom one by its connection, and none archived", () => {
+    expect(serverKeyOf(UNUSED)).toBe("notion");
     expect(serverKeyOf(UNLISTED)).toBe("c2");
     expect(serverKeyOf(OLD)).toBeNull();
   });
 
   it("explains what archiving stops", async () => {
-    render(<McpReview search="" onOpen={vi.fn()} />, { wrapper });
+    render(<Suggestions />, { wrapper });
     await userEvent.click(within(await row("Team wiki")).getByRole("button", { name: "Review" }));
 
     expect(
@@ -127,7 +129,7 @@ describe("the MCP servers to review", () => {
   });
 
   it("says a switched-off server is not checked", async () => {
-    render(<McpReview search="" onOpen={vi.fn()} />, { wrapper });
+    render(<Suggestions />, { wrapper });
     await userEvent.click(
       within(await row("Internal tools")).getByRole("button", { name: "Review" }),
     );
@@ -135,35 +137,8 @@ describe("the MCP servers to review", () => {
     expect(screen.getByText(/It is switched off\./)).toBeVisible();
   });
 
-  it("narrows to the search by the server's name", async () => {
-    const { rerender } = render(<McpReview search="WIKI" onOpen={vi.fn()} />, { wrapper });
-
-    expect(await screen.findByRole("button", { name: "Team wiki" })).toBeVisible();
-    expect(screen.queryByText("Old tracker")).toBeNull();
-
-    rerender(<McpReview search="nothing like it" onOpen={vi.fn()} />);
-    expect(await screen.findByText("No servers found")).toBeVisible();
-  });
-
-  it("says when nothing waits", async () => {
-    suggestions = [];
-    render(<McpReview search="" onOpen={vi.fn()} />, { wrapper });
-
-    expect(await screen.findByText("Nothing to review")).toBeVisible();
-  });
-
-  it("says when the suggestions could not be read, and reads them again", async () => {
-    suggestions = new Error("Suggestions unavailable");
-    render(<McpReview search="" onOpen={vi.fn()} />, { wrapper });
-
-    expect(await screen.findByText("Suggestions unavailable")).toBeVisible();
-    suggestions = [UNUSED];
-    await userEvent.click(screen.getByRole("button", { name: "Retry" }));
-    expect(await screen.findByRole("button", { name: "Team wiki" })).toBeVisible();
-  });
-
   it("archives a server nobody calls through what archiving reaches", async () => {
-    render(<McpReview search="" onOpen={vi.fn()} />, { wrapper });
+    render(<Suggestions />, { wrapper });
     await review("Team wiki", "Archive");
 
     const dialog = await screen.findByRole("dialog", { name: "Archive Team wiki?" });
@@ -174,7 +149,7 @@ describe("the MCP servers to review", () => {
   });
 
   it("closes the archive dialog without archiving", async () => {
-    render(<McpReview search="" onOpen={vi.fn()} />, { wrapper });
+    render(<Suggestions />, { wrapper });
     await review("Team wiki", "Archive");
 
     const dialog = await screen.findByRole("dialog", { name: "Archive Team wiki?" });
@@ -185,7 +160,7 @@ describe("the MCP servers to review", () => {
   });
 
   it("deletes a server archived long only once its name is typed", async () => {
-    render(<McpReview search="" onOpen={vi.fn()} />, { wrapper });
+    render(<Suggestions />, { wrapper });
     await review("Old tracker", "Delete…");
 
     const dialog = await screen.findByRole("dialog", { name: "Delete Old tracker?" });
@@ -201,7 +176,7 @@ describe("the MCP servers to review", () => {
 
   it("keeps the delete open and says why when it is refused", async () => {
     vi.mocked(apiClient.delete).mockRejectedValueOnce(new Error("An agent binds this server"));
-    render(<McpReview search="" onOpen={vi.fn()} />, { wrapper });
+    render(<Suggestions />, { wrapper });
     await review("Old tracker", "Delete…");
 
     const dialog = await screen.findByRole("dialog", { name: "Delete Old tracker?" });
@@ -237,19 +212,17 @@ describe("one's own connections to review", () => {
     suggestions = [UNUSED, OWN, OWN_ARCHIVED];
   });
 
-  it("marks them as the reader's own and says why", async () => {
-    render(<McpReview search="" onOpen={vi.fn()} />, { wrapper });
+  it("says why one's own is suggested", async () => {
+    render(<Suggestions />, { wrapper });
 
     const own = await row("My notes");
-    expect(within(own).getByText("Yours")).toBeVisible();
     expect(within(own).getByText("Not called by you in 75 days")).toBeVisible();
-    expect(within(await row("Team wiki")).queryByText("Yours")).toBeNull();
     await userEvent.click(within(own).getByRole("button", { name: "Review" }));
     expect(screen.getByText(/You have not called its tools for 75 days/)).toBeVisible();
   });
 
   it("archives one through the reader's own connections", async () => {
-    render(<McpReview search="" onOpen={vi.fn()} />, { wrapper });
+    render(<Suggestions />, { wrapper });
     await review("My notes", "Archive");
 
     const dialog = await screen.findByRole("dialog", { name: "Archive My notes?" });
@@ -260,7 +233,7 @@ describe("one's own connections to review", () => {
   });
 
   it("deletes one archived long through the reader's own connections", async () => {
-    render(<McpReview search="" onOpen={vi.fn()} />, { wrapper });
+    render(<Suggestions />, { wrapper });
     await review("Old mail", "Delete…");
 
     const dialog = await screen.findByRole("dialog", { name: "Delete Old mail?" });

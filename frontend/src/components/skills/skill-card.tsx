@@ -8,7 +8,7 @@ import { Badge, BlankPeek, ResourceCard, DocPeek, TextPeek } from "@/components/
 import { AddToAgent } from "@/components/agents/add-to-agent";
 import { UsedBy } from "@/components/agents/used-by";
 import { AudienceChip } from "@/components/sharing/audience-chip";
-import { FindingBadge } from "@/components/housekeeping";
+import { FindingActions, FindingBadge, type FindingAction } from "@/components/housekeeping";
 import type { HousekeepingFinding } from "@/lib/housekeeping-api";
 import type { SkillSummary } from "@/types/providers";
 import { categoryLabel } from "@/components/skills/category-input";
@@ -18,11 +18,13 @@ interface SkillCardProps {
   skill: SkillSummary;
   /** The open housekeeping suggestion about this skill, if any. */
   finding?: HousekeepingFinding;
+  /** What the suggestion's Review menu offers; no menu without them. */
+  actions?: FindingAction[];
   onOpen?: () => void;
 }
 
 /** Preview, usage and the next action, with concise metadata beside the action. */
-export function SkillCard({ skill, finding, onOpen }: SkillCardProps) {
+export function SkillCard({ skill, finding, actions, onOpen }: SkillCardProps) {
   const t = useTranslations("skills");
   const preview = (
     <>
@@ -87,12 +89,15 @@ export function SkillCard({ skill, finding, onOpen }: SkillCardProps) {
           )}
           <AudienceChip visibility={skill.visibility} groups={skill.shared_groups} />{" "}
         </div>
-        <AddToAgent
-          resource={{ kind: "skill", id: skill.id }}
-          name={skill.name}
-          has={skill.used_by?.map((usage) => usage.id)}
-          className="relative z-10 ml-auto h-8 shrink-0"
-        />
+        <span className="relative z-10 ml-auto flex shrink-0 items-center gap-2">
+          {finding && actions && <FindingActions finding={finding} actions={actions} />}
+          <AddToAgent
+            resource={{ kind: "skill", id: skill.id }}
+            name={skill.name}
+            has={skill.used_by?.map((usage) => usage.id)}
+            className="h-8"
+          />
+        </span>
       </div>
     </ResourceCard>
   );

@@ -1,5 +1,5 @@
 ---
-source_sha: "5fd394311f6c"
+source_sha: "5d5a42a9bd08"
 ---
 
 # Governance { #governance }
@@ -2937,7 +2937,7 @@ cuándo lo cargó un run por última vez.
 
 En la página **MCP servers**, **To
 review** muestra los servidores de la organización con una sugerencia a quien
-los gestiona, y las conexiones propias de un miembro, marcadas como **Yours**, a
+los gestiona, y las conexiones propias de un miembro, cada una en la tarjeta de su servidor, a
 ese miembro, sea cual sea su rol. El diálogo de conexiones de un servidor dice
 cuándo se llamó cada cuenta por última vez y marca la cuenta propia del lector
 que tiene una sugerencia. En la página **Channels**, **To review** reduce la lista de bots a los que

@@ -4267,8 +4267,7 @@
       "noArchivedSkills": "Arşivlenmiş skill yok",
       "viewFilterReview": "İncelenecek",
       "nothingToReview": "İncelenecek bir şey yok",
-      "nothingToReviewDescription": "Temizlik, hiçbir run'ın yüklemediği skill'leri ve kimsenin okumadığı fork'ları önerir. Şu an bekleyen yok.",
-      "forkOf": "{fork} ({skill} fork'u)"
+      "nothingToReviewDescription": "Temizlik, hiçbir run'ın yüklemediği skill'leri ve kimsenin okumadığı fork'ları önerir. Şu an bekleyen yok."
     },
     "vault": {
       "accessTo": "{name} erişimi",
