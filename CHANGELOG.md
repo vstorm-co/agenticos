@@ -29,6 +29,13 @@ Two things are versioned separately from this file and worth knowing about:
   manual **App release** run with `app_store` submits anyway. The app now declares
   standard encryption only, so no export compliance question blocks a submission.
 
+### Fixed
+
+- **The Mac disk images are notarized too.** The app inside was notarized, but the
+  `.dmg` around it was only signed, so Gatekeeper rejected the download itself as
+  "Unnotarized Developer ID". Releases now notarize and staple each disk image before
+  publishing it.
+
 ## [1.118.1] - 2026-12-09
 
 ### Changed
