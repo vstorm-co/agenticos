@@ -2,7 +2,8 @@
 
 `record_audit` holds an organization's audit chain lock to the end of the
 transaction. `HousekeepingService.reconsider` takes the organization's
-housekeeping lock whenever the resource still has an open finding, and
+housekeeping lock whenever the resource still has an open finding, `freed`
+whenever it is handed resources, and
 `record_keep` writes its audit entry while it holds that lock. So a change that
 audits and then reconsiders closes an ABBA cycle against a keep in the same
 organization:
@@ -69,7 +70,12 @@ def _audits(node: ast.AST) -> list[int]:
 
 
 def _reconsiders(node: ast.AST) -> list[int]:
-    return [call.lineno for call in _calls(node) if "reconsider" in (_name(call) or "")]
+    """Calls that take the housekeeping lock: `reconsider` and its wrappers, and `freed`."""
+    return [
+        call.lineno
+        for call in _calls(node)
+        if "reconsider" in (name := _name(call) or "") or name == "freed"
+    ]
 
 
 def _holds(node: ast.AST) -> list[int]:
@@ -128,4 +134,21 @@ def test_archiving_an_agent_holds_housekeeping_before_its_cascade() -> None:
     cascade = min(call.lineno for call in _calls(archive) if _name(call) == "cascade")
     assert any(line < cascade for line in _holds(archive)), (
         f"{_where(path, archive.lineno)} archive() cascades before calling {HOLD}()."
+    )
+
+
+def test_publishing_holds_housekeeping_before_anything_it_audits() -> None:
+    """A publish withdraws creator consent, which writes an audit entry, before it
+    reconsiders the agent and frees what the old version bound."""
+    path = APP_ROOT / "services" / "agent_registry.py"
+    [freeze] = [
+        function for function in _functions(dict(_parsed())[path]) if function.name == "_freeze"
+    ]
+    first = min(
+        call.lineno
+        for call in _calls(freeze)
+        if _name(call) in {"withdraw_creator_consent", "record_audit"}
+    )
+    assert any(line < first for line in _holds(freeze)), (
+        f"{_where(path, freeze.lineno)} _freeze() audits before calling {HOLD}()."
     )

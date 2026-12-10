@@ -3439,6 +3439,7 @@ class TestPublish:
             patch(f"{REGISTRY_PATH}.authoring_repo") as authoring,
         ):
             environments.get_default_for_agent = AsyncMock(return_value=None)
+            environments.following_latest = AsyncMock(return_value=[])
             environments.create = AsyncMock(
                 return_value=MagicMock(id=uuid.uuid4(), version_id=version.id)
             )
@@ -3506,6 +3507,7 @@ class TestPublish:
             patch(f"{REGISTRY_PATH}.record_audit", new=AsyncMock()),
         ):
             environments.get_default_for_agent = AsyncMock(return_value=None)
+            environments.following_latest = AsyncMock(return_value=[])
             environments.create = AsyncMock(
                 return_value=MagicMock(id=uuid.uuid4(), version_id=version.id)
             )
@@ -3561,7 +3563,10 @@ class TestPublish:
             )
             environments.following_latest = AsyncMock(return_value=[following])
             environments.update = AsyncMock()
-            await AgentRegistryService(_db()).publish(ctx, agent.id)
+            with patch(
+                f"{REGISTRY_PATH}.agent_repo.get_versions_by_ids", new=AsyncMock(return_value={})
+            ):
+                await AgentRegistryService(_db()).publish(ctx, agent.id)
 
         assert environments.update.await_args.kwargs["update_data"] == {"version_id": version.id}
         assert [call.kwargs["update_data"] for call in update.await_args_list] == [
@@ -5317,6 +5322,7 @@ class TestASharedWorkspaceIsAnswerableAfterwards:
             patch.object(
                 service, "_move_environments_that_follow", new=AsyncMock(return_value=set())
             ),
+            patch.object(service, "_bound_by_followers", new=AsyncMock(return_value=set())),
             patch(f"{REGISTRY_PATH}.agent_repo.next_version_number", new=AsyncMock(return_value=3)),
             patch(
                 f"{REGISTRY_PATH}.agent_repo.create_version",
@@ -6890,3 +6896,41 @@ async def test_a2a_cannot_be_enabled_when_the_selected_version_cannot_be_read() 
     ):
         await service.set_a2a(ctx, row.id, enabled=True)
     update.assert_not_awaited()
+
+
+class TestWhatAPublishReplaces:
+    """A publish hands housekeeping what the versions it replaces bound, so a skill or
+    connection nothing binds any more is offered for deletion at once."""
+
+    @pytest.mark.anyio
+    async def test_the_versions_that_follow_name_their_skills_and_organization_connections(
+        self,
+    ):
+        skill_id, connection_id = uuid.uuid4(), uuid.uuid4()
+        bound = _spec(
+            skill_ids=[skill_id],
+            mcp_servers=[
+                {"account": "organization", "connection_id": str(connection_id)},
+                {"account": "personal", "catalog_key": "github"},
+            ],
+        )
+        agent = _agent(_ctx())
+        readable = _version(agent.id, spec=bound)
+        unreadable = _version(agent.id, number=2)
+        unreadable.spec = {"name": ""}
+        with (
+            patch(f"{REGISTRY_PATH}.agent_environment_repo") as environments,
+            patch(
+                f"{REGISTRY_PATH}.agent_repo.get_versions_by_ids",
+                new=AsyncMock(return_value={readable.id: readable, unreadable.id: unreadable}),
+            ),
+        ):
+            environments.following_latest = AsyncMock(
+                return_value=[
+                    MagicMock(version_id=readable.id),
+                    MagicMock(version_id=unreadable.id),
+                ]
+            )
+            replaced = await AgentRegistryService(_db())._bound_by_followers(agent)
+
+        assert replaced == {("skill", skill_id), ("mcp_connection", connection_id)}
