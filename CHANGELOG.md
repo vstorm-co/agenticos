@@ -25,46 +25,6 @@ Two things are versioned separately from this file and worth knowing about:
   `.dmg` around it was only signed, so Gatekeeper rejected the download itself as
   "Unnotarized Developer ID". Releases now notarize and staple each disk image before
   publishing it.
-### Added
-
-- **Two more document parsers: a vision model and a Markdown server.** A collection can
-  read through a vision model behind an OpenAI-compatible API, such as dots.ocr,
-  olmOCR or a Qwen-VL on vLLM, which reads each page as a picture and suits scans,
-  handwriting and complex layouts, or through any server answering the documented
-  [Markdown contract](docs/file-processing.md#markdown-http), such as MinerU or Marker.
-  Both are *Document parser* service connections beside Docling Serve, with a Test
-  that checks the address, the key and, for a vision model, that the model is served.
-- **Organizations choose what reads chat attachments.** Under organization settings,
-  *Reading chat attachments* is the built-in reader, a document parser connection or
-  none, and an agent can choose its own under **Build**. A parser connection reads in
-  the background: the file's chip says it is being read and Send waits for it. An
-  agent with a workspace that opens originals gets the file without waiting for the
-  built-in reader. See [Who reads an attachment](docs/file-processing.md#who-reads-an-attachment).
-- Chats accept code, logs and other plain text (`.log`, `.jsonl`, `.go`, `.rs`,
-  `.java`, `.c`, `.cpp` and more), and operators can list further extensions in
-  `CHAT_EXTRA_UPLOAD_EXTENSIONS`, stored for agents with a workspace without being read.
-- **An App can ask an existing agent to do something.** A page may declare one of its
-  agent's subagents as an action; the person confirms, and the agent runs as them with
-  the request and the App task's files. Every agent run of a task continues one
-  conversation in the task's Project. The agent's questions appear above the page and
-  answering them continues the same run, and the files it presented open or download
-  from where they are kept. See [an agent as an action](docs/artifacts.md#agent-actions).
-
-### Upgrading
-
-- Migration `backend/alembic/versions/0429_document_parser_readers.py` adds the
-  reading state to `chat_files`, the attachment reader to `organizations` and a
-  `model` column to `service_connections`, and renames `docling_connection_id` to
-  `parser_connection_id` in every stored ingestion configuration. A client that sends
-  `docling_connection_id` must send `parser_connection_id`. Downgrading moves
-  collections on a vision model or Markdown server back to PyMuPDF and deletes those
-  connections.
-- New settings: `CHAT_ATTACHMENT_READ_WAIT_SECONDS` (120), `CHAT_ATTACHMENT_READ_MAX_PAGES`
-  (300), `CHAT_ATTACHMENT_READ_TIMEOUT_SECONDS` (1800), `CHAT_ATTACHMENT_READS_PER_MINUTE`
-  (20), `CHAT_ATTACHMENT_ORG_READS_PER_MINUTE` (60) and `CHAT_EXTRA_UPLOAD_EXTENSIONS`
-  (empty). The defaults need no change.
-- Migration `backend/alembic/versions/0430_app_task_conversation.py` adds
-  `conversation_id` to `app_tasks`, the conversation an App task's agent runs continue.
 
 ## [1.119.0] - 2026-12-10
 
