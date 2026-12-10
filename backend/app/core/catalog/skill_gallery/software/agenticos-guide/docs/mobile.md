@@ -100,7 +100,7 @@ button; returning to the app rechecks the permission.
 **Settings → Mobile app → Switch server** opens saved connections. Give a server a
 name, scan another pairing code, or enter another address. Up to 20 servers are
 kept. Existing installations migrate their current address automatically. Returning
-to a saved server opens its dashboard and uses its persistent session. Cookies and
+to a saved server opens its chat and uses its persistent session. Cookies and
 offline storage are not copied between origins; signing out or changing account
 continues to clear that account's device cache. Different saved servers must use
 different hostnames: cookies are not isolated by port. Removing a saved entry does

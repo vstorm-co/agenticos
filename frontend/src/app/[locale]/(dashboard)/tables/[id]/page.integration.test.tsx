@@ -2120,10 +2120,11 @@ describe("the table's own controls", () => {
     // The view's own controls sit together beside its picker.
     const viewControls = screen.getByRole("button", { name: "Private" }).parentElement!;
     await user.click(within(viewControls).getByRole("button", { name: "Private" }));
-    await waitFor(() => expect(toast.success).toHaveBeenCalledWith("View shared"));
-    expect(apiClient.patch).toHaveBeenCalledWith("/tables/t1/views/v-table", {
-      visibility: "shared",
-    });
+    await waitFor(() =>
+      expect(apiClient.patch).toHaveBeenCalledWith("/tables/t1/views/v-table", {
+        visibility: "shared",
+      }),
+    );
 
     await user.click(within(viewControls).getByRole("button", { name: "Rename" }));
     const name = within(screen.getByRole("dialog")).getByRole("textbox");
@@ -2137,7 +2138,7 @@ describe("the table's own controls", () => {
     );
   });
 
-  it("says when a shared view is made private again", async () => {
+  it("makes a shared view private again, its button saying so instead of a toast", async () => {
     const fixture = views();
     fixture.items[1] = { ...fixture.items[1]!, visibility: "shared" };
     serve({ viewsFixture: fixture });
@@ -2149,7 +2150,12 @@ describe("the table's own controls", () => {
     await screen.findByTestId("grid-view");
 
     await user.click(screen.getByRole("button", { name: "Shared" }));
-    await waitFor(() => expect(toast.success).toHaveBeenCalledWith("View made private"));
+    await waitFor(() =>
+      expect(apiClient.patch).toHaveBeenCalledWith("/tables/t1/views/v-table", {
+        visibility: "private",
+      }),
+    );
+    expect(toast.success).not.toHaveBeenCalledWith("View made private");
   });
 
   it("names a new board apart from a view that already has its name", async () => {

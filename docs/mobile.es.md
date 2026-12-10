@@ -1,5 +1,5 @@
 ---
-source_sha: "13443307b29e"
+source_sha: "55245588693d"
 ---
 
 # La app del móvil { #the-phone-app }
@@ -107,7 +107,7 @@ notificaciones, un botón abre los ajustes del sistema; al volver se revisa el p
 **Ajustes → Aplicación móvil → Cambiar servidor** abre las conexiones guardadas.
 Asigna un nombre, escanea otro código o introduce una dirección. Se guardan hasta
 20 servidores. La dirección existente se migra automáticamente. Volver abre el
-panel con su sesión persistente. Las cookies y los datos sin conexión no se copian
+chat con su sesión persistente. Las cookies y los datos sin conexión no se copian
 entre orígenes; cerrar sesión o cambiar de cuenta sigue borrando su caché del
 dispositivo. Cada servidor debe tener un nombre de host diferente: los puertos no
 aíslan cookies. Quitar una entrada no borra los datos del navegador; cierra sesión

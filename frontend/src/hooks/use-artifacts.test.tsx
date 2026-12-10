@@ -518,15 +518,13 @@ describe("useArtifact follow", () => {
     vi.mocked(apiClient.put).mockResolvedValueOnce({ ...DETAIL, following: true });
     await act(() => result.current.follow.mutateAsync(true));
     expect(apiClient.put).toHaveBeenCalledWith("/apps/a1/follow");
-    expect(toastSuccess).toHaveBeenCalledWith(
-      "You will be notified when a new version is published",
-    );
     await waitFor(() => expect(result.current.artifact?.following).toBe(true));
 
     vi.mocked(apiClient.delete).mockResolvedValueOnce({ ...DETAIL, following: false });
     await act(() => result.current.follow.mutateAsync(false));
     expect(apiClient.delete).toHaveBeenCalledWith("/apps/a1/follow");
-    expect(toastSuccess).toHaveBeenCalledWith("You will no longer be notified about this app");
+    // The button's own label says whether you follow; no toast repeats it.
+    expect(toastSuccess).not.toHaveBeenCalled();
 
     vi.mocked(apiClient.put).mockRejectedValueOnce(new Error("gone"));
     await act(async () => {

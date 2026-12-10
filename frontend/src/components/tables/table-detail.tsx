@@ -926,11 +926,7 @@ export function TableDetail({ id, embedded = false }: { id: string; embedded?: b
               onRename={(viewId, name) => updateView.mutateAsync({ viewId, data: { name } })}
               meId={meId}
               onSetVisibility={(viewId, visibility) =>
-                updateView
-                  .mutateAsync({ viewId, data: { visibility } })
-                  .then(() =>
-                    toast.success(tViews(visibility === "shared" ? "nowShared" : "nowPrivate")),
-                  )
+                updateView.mutateAsync({ viewId, data: { visibility } })
               }
               onDelete={(viewId) =>
                 // Deselected only once it is gone: a refused delete (toasted by the

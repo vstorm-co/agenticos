@@ -63,6 +63,13 @@ Two things are versioned separately from this file and worth knowing about:
 ### Changed
 
 - The AI Architect is off by default. A new organization gets only **AgenticOS**, which has the same platform tools; no look at the console installs the Architect any more, and **Organization → AI & services → AI Architect** switches it on, which installs it. An organization that already has an Architect keeps it. **Create with AgenticOS** in the new-agent dialog, **Make an agent of this** and **Make a skill of this** under a chat turn, and the agent cards of suggestions and setup proposals now open a new AgenticOS chat with the request written into the message box, not sent. Slack's App Home button reads **Ask AgenticOS**. `POST /assistant/install` still installs the Architect explicitly; `GET /assistant` reads `disabled` with no agent until it is switched on, and `PATCH /assistant` with `enabled: true` installs it.
+- Fewer toasts. Signing in, creating an account and signing out no longer say so, nor do pausing or resuming a trigger or an eval suite, sharing a table view or making it private, following an app, dismissing or reopening a knowledge-gap topic, or deciding an approval or a workflow approval: each shows on screen already.
+- The model card on an agent's **Build** tab folds its pricing until custom prices are set, and its header no longer repeats the name of the model shown under it. **Limits** puts the budget and step figures in one row and its switches in a list beside their labels.
+
+### Fixed
+
+- Tables, and the other views that mint an id in the browser, load on a deployment served over plain HTTP from a host other than `localhost`, such as a LAN address. The browser offers `crypto.randomUUID` only on HTTPS and `localhost`, so the Tables page failed with **This section failed to load**; the console now falls back to `crypto.getRandomValues` everywhere, and a lint rule refuses a new direct call. That error page shows the console's own blob, which blinks and follows the pointer, instead of the desktop app's.
+- The phone and desktop apps open on the chat, as signing in on the web does, instead of the dashboard.
 
 ### Upgrading
 
@@ -107,7 +114,6 @@ Two things are versioned separately from this file and worth knowing about:
 
 ### Fixed
 
-- Tables, and the other views that mint an id in the browser, load on a deployment served over plain HTTP from a host other than `localhost`, such as a LAN address. The browser offers `crypto.randomUUID` only on HTTPS and `localhost`, so the Tables page failed with **This section failed to load**; the console now falls back to `crypto.getRandomValues` everywhere, and a lint rule refuses a new direct call. That error page shows the console's own blob, which blinks and follows the pointer, instead of the desktop app's.
 - LiteParse no longer loses body text near the top of a page. Its own header and footer removal also dropped lines such as "Hall B, doors open 08:30" under each day's heading, and the first lines of a page; it is no longer used.
 - Running headers and footers are found line by line for PyMuPDF and LiteParse, so a header that sits in one text block with the page's first heading is found too. A line counts when its text repeats, or differs only in the page number, on at least 70% of the pages or of the odd or even pages. The first page each one is on keeps it, so a name that only a running header carries, such as a hotel's in its handbook, stays in the document once. Before, a number anywhere in the line was ignored, so a top line such as "Day 1 - 13 May" could count as a header.
 - PyMuPDF reads a table exported from Word with its real columns. A shaded cell that Word paints twice, once inset by the cell margin, made a six-column table come out with eighteen. A text block that runs across two tables, or from one table into the next, no longer indexes the second table's values twice, once in the table and once as loose lines.

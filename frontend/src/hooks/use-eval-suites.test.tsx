@@ -97,10 +97,7 @@ describe("useEvalSuites", () => {
     expect(apiClient.patch).toHaveBeenCalledWith("/agents/agent-1/eval-suites/suite-1", {
       is_active: false,
     });
-    expect(vi.mocked(toast.success).mock.calls.map(([text]) => text)).toEqual([
-      "Suite paused",
-      "Suite resumed",
-    ]);
+    expect(toast.success).not.toHaveBeenCalled();
   });
 
   it("says why a run, a pause or a removal was refused", async () => {

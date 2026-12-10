@@ -1,5 +1,5 @@
 ---
-source_sha: "13443307b29e"
+source_sha: "55245588693d"
 ---
 
 # Die Telefon-App { #the-phone-app }
@@ -108,7 +108,7 @@ den Systemeinstellungen; bei der Rückkehr wird die Berechtigung neu geprüft.
 **Einstellungen → Mobile App → Server wechseln** öffnet gespeicherte Verbindungen.
 Benenne einen Server, scanne einen weiteren Code oder gib eine Adresse ein. Bis zu
 20 Server sind möglich. Vorhandene Adressen werden automatisch übernommen. Die
-Rückkehr öffnet das Dashboard mit der gespeicherten Sitzung. Cookies und
+Rückkehr öffnet den Chat mit der gespeicherten Sitzung. Cookies und
 Offline-Daten werden nicht zwischen Ursprüngen kopiert; Abmelden oder Kontowechsel
 löscht weiterhin den Kontocache. Server benötigen unterschiedliche Hostnamen:
 Ports isolieren Cookies nicht. Das Entfernen eines Eintrags löscht keine

@@ -1,5 +1,5 @@
 ---
-source_sha: "13443307b29e"
+source_sha: "55245588693d"
 ---
 
 # Aplikacja na telefon { #the-phone-app }
@@ -104,7 +104,7 @@ ponownie sprawdza zgodę.
 
 **Ustawienia → Aplikacja mobilna → Zmień serwer** otwiera zapisane połączenia.
 Nadaj serwerowi nazwę, zeskanuj kolejny kod lub wpisz adres. Limit wynosi 20
-serwerów. Obecny adres jest migrowany automatycznie. Powrót otwiera dashboard z
+serwerów. Obecny adres jest migrowany automatycznie. Powrót otwiera czat z
 zachowaną sesją. Cookies i dane offline nie są kopiowane między originami;
 wylogowanie lub zmiana konta nadal usuwa jego pamięć urządzenia. Serwery muszą mieć
 różne nazwy hostów: porty nie izolują cookies. Usunięcie wpisu nie usuwa danych
