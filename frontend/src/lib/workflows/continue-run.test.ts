@@ -315,6 +315,35 @@ describe("continuePoint", () => {
   });
 });
 
+describe("continuePoint with data pinned since the run", () => {
+  const withPin = (id: string, pin: Record<string, unknown>) => {
+    const graph = line("a", "b", "c", "d");
+    return {
+      ...graph,
+      nodes: graph.nodes.map((n) => (n.id === id ? { ...n, pinned_output: pin } : n)),
+    };
+  };
+  const rows = [ENTRY_ROW, row("b", "succeeded"), row("c", "failed")];
+
+  it("runs again what follows a trigger whose kept input is not the run's", () => {
+    const graph = withPin("a", { payload: { name: "Grace" }, triggered_by: "console" });
+    const point = continuePoint({ graph, runGraph: line("a", "b", "c", "d"), rows, kindOf });
+    expect(point?.outputs).toEqual({});
+  });
+
+  it("hands on as before when the kept input is the run's own", () => {
+    const graph = withPin("a", { payload: { name: "Ada" }, triggered_by: "console" });
+    const point = continuePoint({ graph, runGraph: line("a", "b", "c", "d"), rows, kindOf });
+    expect(Object.keys(point?.outputs ?? {})).toEqual(["a", "b"]);
+  });
+
+  it("runs again what follows a step pinned with other data than it gave", () => {
+    const graph = withPin("b", { out: "else" });
+    const point = continuePoint({ graph, runGraph: line("a", "b", "c", "d"), rows, kindOf });
+    expect(Object.keys(point?.outputs ?? {})).toEqual(["a"]);
+  });
+});
+
 describe("draftChanges", () => {
   it("names the steps whose settings, bindings or switch differ, never a pin", () => {
     const run = line("a", "b", "c", "d");

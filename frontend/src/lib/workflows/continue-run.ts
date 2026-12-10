@@ -7,7 +7,7 @@
  * so an edit - to a step or to anything before it - makes it run again.
  */
 
-import { holdsFileRef } from "./test-input";
+import { holdsFileRef, keptInput } from "./test-input";
 import type { NodeDefinition, Uuid, WorkflowGraph, WorkflowNodeRunRead } from "./types";
 import { stepSettingsKey } from "./step-settings";
 import { MAX_PINNED_BYTES, jsonBytes, pythonCallOf } from "./step-data";
@@ -25,7 +25,7 @@ export interface ContinuePoint {
 
 /** How a draft differs from the graph a run ran. */
 export interface DraftChanges {
-  /** Steps in both whose settings, inputs, switch or pinned data differ. */
+  /** Steps in both whose settings, inputs or switch differ. */
   changed: Set<Uuid>;
   /** Steps the draft has and the run's graph does not. */
   added: Set<Uuid>;
@@ -91,6 +91,42 @@ function outermostLoop(graph: WorkflowGraph, id: Uuid): Uuid {
   return current;
 }
 
+/** `value` as text with every object's keys in order, so equal data reads the same. */
+function canonical(value: unknown): string {
+  if (Array.isArray(value)) return `[${value.map(canonical).join(",")}]`;
+  if (value !== null && typeof value === "object") {
+    const entries = Object.entries(value as Record<string, unknown>).sort(([a], [b]) =>
+      a < b ? -1 : 1,
+    );
+    return `{${entries.map(([key, item]) => `${JSON.stringify(key)}:${canonical(item)}`).join(",")}}`;
+  }
+  return JSON.stringify(value) ?? "null";
+}
+
+/**
+ * Steps of the draft with data pinned on them that is not what they gave in the run.
+ * A pin stands in for its step in the continued run, so what follows it was made
+ * from other data. The trigger's pin is the input kept for test runs, compared as
+ * that input.
+ */
+function repinned(graph: WorkflowGraph, rows: WorkflowNodeRunRead[], entryId: Uuid): Uuid[] {
+  const gave = new Map(
+    rows
+      .filter((row) => row.scope_path.length === 0)
+      .map((row) => [row.node_instance_id, row.output]),
+  );
+  return graph.nodes
+    .filter((step) => {
+      const pin = step.pinned_output;
+      if (pin === null || pin === undefined) return false;
+      const output = gave.get(step.id) ?? null;
+      return step.id === entryId
+        ? canonical(keptInput(pin)) !== canonical(keptInput(output))
+        : canonical(pin) !== canonical(output);
+    })
+    .map((step) => step.id);
+}
+
 /** The step of the draft a failed row belongs to: the outermost loop around it, or itself. */
 function topStep(row: WorkflowNodeRunRead): Uuid {
   const loop = row.scope_path.find((scope) => "loop_node_id" in scope);
@@ -131,7 +167,9 @@ export function continuePoint({
   }
 
   const { changed, added } = draftChanges(runGraph, graph);
-  const edited = [...changed, ...added].map((id) => outermostLoop(graph, id));
+  const edited = [...changed, ...added, ...repinned(graph, own, entry.id)].map((id) =>
+    outermostLoop(graph, id),
+  );
   const stale = withDescendants(graph, edited);
   const running = withDescendants(graph, [chosen]);
   const switchedOff = new Set(runGraph.nodes.filter((step) => step.disabled).map((s) => s.id));
