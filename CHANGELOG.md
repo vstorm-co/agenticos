@@ -21,6 +21,10 @@ Two things are versioned separately from this file and worth knowing about:
 
 ### Fixed
 
+- **The Mac disk images are notarized too.** The app inside was notarized, but the
+  `.dmg` around it was only signed, so Gatekeeper rejected the download itself as
+  "Unnotarized Developer ID". Releases now notarize and staple each disk image before
+  publishing it.
 - **SharePoint and OneDrive sources download their files again on tenants that
   refuse pre-authenticated URLs.** A sync listed the library and then failed every
   file with *SharePoint answered HTTP 401*: it fetched each file from the
