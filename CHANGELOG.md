@@ -36,6 +36,7 @@ Two things are versioned separately from this file and worth knowing about:
 
 ### Fixed
 
+- A table cell's line breaks, which the parsers write as `<br>`, show as line breaks in the parse preview, chat and wherever else the console renders Markdown, instead of as the tag itself. Any other HTML still shows as text.
 - PyMuPDF no longer cuts text out of a table or a callout box that a web page draws with rounded corners. Chrome draws such a frame as a filled ring and each corner in several curves, so the box was read as a drawing and the text inside it was dropped as its labels.
 - LiteParse keeps a table whose cells are shaded, or merged across rows, as a table. Chrome prints both, and such a table was described as a picture, its text gone from the index.
 - PyMuPDF refuses a file that is not a PDF it can read (empty, damaged, an HTML page or a picture saved as `.pdf`) or one locked by a password with a message naming the file. An HTML page saved as `.pdf` used to crash ingestion with a bare `AssertionError`, and the library's messages named the file by its path on the worker.
