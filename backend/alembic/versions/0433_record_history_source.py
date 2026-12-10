@@ -32,7 +32,7 @@ def upgrade() -> None:
             postgresql.JSONB(astext_type=sa.Text()),
             nullable=True,
             comment="Who or what made the change, as `RecordSource.stored()`; empty on rows "
-            "written before 0431_record_history_source, which name only their member",
+            "written before 0433_record_history_source, which name only their member",
         ),
     )
 
