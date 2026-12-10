@@ -1420,6 +1420,7 @@ async def create_attempt(
     started_at: datetime,
     reserved_usd: Decimal | None = None,
     receipt_only: bool = False,
+    stand_in: str | None = None,
     agent_run_id: UUID | None = None,
 ) -> NodeAttempt:
     attempt = NodeAttempt(
@@ -1430,6 +1431,7 @@ async def create_attempt(
         idempotency_key=idempotency_key,
         retry_guarantee=retry_guarantee,
         receipt_only=receipt_only,
+        stand_in=stand_in,
         reserved_usd=reserved_usd,
         status=NodeAttemptStatus.IN_FLIGHT.value,
         started_at=started_at,

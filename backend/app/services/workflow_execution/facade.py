@@ -12,7 +12,7 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from datetime import UTC, datetime, time, timedelta
 from decimal import Decimal
-from typing import Any
+from typing import Any, Literal, cast
 from uuid import UUID
 from zoneinfo import ZoneInfo
 
@@ -40,6 +40,7 @@ from app.db.models.workflow_run import (
     WorkflowRunStatus,
     WorkflowRunTrigger,
 )
+from app.repositories import agent_run as agent_run_repo
 from app.repositories import app_task as app_task_repo
 from app.repositories import project as project_repo
 from app.repositories import workflow as workflow_repo
@@ -1401,9 +1402,18 @@ class WorkflowExecutionService:
                 node_run_ids=[row.id for row in rows],
             )
         }
+        versions = await agent_run_repo.version_numbers_of(
+            self.db,
+            organization_id=ctx.organization_id,
+            run_ids={
+                attempt.agent_run_id for attempt in attempts if attempt.agent_run_id is not None
+            },
+        )
         items = []
         for row in rows:
             read = node_run_read(row, by_run.get(row.id, []))
+            if read.agent_run_id is not None:
+                read.agent_version_number = versions.get(read.agent_run_id)
             if row.id in awaited and row.resume_payload is not None:
                 read.reply_expectation = ReplyExpectation.model_validate(row.resume_payload)
             decision = decisions.get(row.id)
@@ -1803,6 +1813,13 @@ def node_run_read(row: NodeRun, attempts: list[NodeAttempt]) -> WorkflowNodeRunR
         waiting_agent_run_id=row.waiting_agent_run_id
         if row.status == NodeRunStatus.WAITING.value
         else None,
+        stand_in=cast(Literal["reused", "pinned"] | None, last.stand_in)
+        if last is not None
+        else None,
+        agent_run_id=next(
+            (attempt.agent_run_id for attempt in reversed(attempts) if attempt.agent_run_id),
+            None,
+        ),
         attempts=len(tries),
         cost=float(sum((attempt.cost for attempt in attempts), Decimal(0))),
         error=latest_error,

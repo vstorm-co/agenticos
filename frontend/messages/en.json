@@ -21554,7 +21554,7 @@
     "node": {
       "agent_run": {
         "name": "Run an agent",
-        "description": "Run a published agent from the catalog at a pinned version and use its answer."
+        "description": "Run a published agent from the catalog - at a pinned version, or at whichever version is live when the step runs - and use its answer."
       },
       "ai_classify": {
         "name": "Classify",
@@ -22461,7 +22461,7 @@
       "agent_run": {
         "config": {
           "agent": {
-            "description": "An agent from the catalog, and the published version this step runs."
+            "description": "An agent from the catalog, and the version this step runs: a fixed one or always the live one."
           },
           "inline": {
             "description": "An agent configured in this step - model, instructions, capabilities, knowledge and MCP servers - versioned with the workflow."

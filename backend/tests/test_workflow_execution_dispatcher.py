@@ -955,6 +955,44 @@ class TestBeginAttemptHappyPath:
         repo.create_attempt.assert_awaited_once()
         assert repo.create_attempt.await_args.kwargs["retry_guarantee"] == "idempotent"
 
+    @pytest.mark.parametrize(
+        ("kind", "recorded"),
+        [("normal", None), ("pinned", "pinned"), ("reused", "reused"), ("disabled", None)],
+    )
+    async def test_the_attempt_records_a_stored_output_that_stood_in_for_the_step(
+        self, repo, event_log, test_node, kind, recorded
+    ):
+        """Written when the attempt is created, so a poll while it runs already shows it."""
+        run, node = _test_mode_run(test_node)
+        if kind == "pinned":
+            node = node.model_copy(update={"pinned_output": {"echoed": "kept"}})
+        if kind == "disabled":
+            node = node.model_copy(update={"disabled": True})
+        run.draft_graph_snapshot = _graph(node).model_dump(mode="json")
+        if kind == "reused":
+            run.mode = WorkflowRunMode.REAL.value
+            run.retry_of_run_id = uuid.uuid4()
+        node_run = _node_run(workflow_run_id=run.id, node_instance_id=node.id)
+        outbox = _outbox(node_run_id=node_run.id)
+        repo.get_run_by_id_for_update.return_value = run
+        repo.get_node_run_by_id_for_update.return_value = node_run
+        repo.get_outbox_for_node_run_for_update.return_value = outbox
+        repo.get_latest_attempt.return_value = None
+        repo.create_attempt.return_value = _attempt(node_run_id=node_run.id, attempt_no=1)
+        repo.update_node_run.side_effect = lambda _db, *, node_run, update_data: _apply(
+            node_run, update_data
+        )
+        with patch(
+            f"{DISPATCHER_PATH}._reused_output", new=AsyncMock(return_value={"echoed": "old"})
+        ):
+            await dispatcher.begin_attempt(
+                object(), workflow_run_id=run.id, node_run_id=node_run.id, token=outbox.claimed_by
+            )
+
+        kwargs = repo.create_attempt.await_args.kwargs
+        assert kwargs["stand_in"] == recorded
+        assert kwargs["receipt_only"] is (kind == "reused")
+
     async def test_a_dispatch_resumed_after_waiting_returns_the_run_to_running(
         self, repo, event_log, test_node
     ):

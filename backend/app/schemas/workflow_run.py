@@ -288,6 +288,25 @@ class WorkflowNodeRunRead(BaseSchema):
         description="The agent run an agent step waits on while it is parked on an approval "
         "or a question. Null for every other step and once the step moved on",
     )
+    stand_in: Literal["reused", "pinned"] | None = Field(
+        default=None,
+        description="Set when the step did not run: `reused` handed on the output of the run "
+        "this one retries, `pinned` handed on the output pinned on the step in a test run. "
+        "Present from the first read, while the step is still `running`. Null for a step that "
+        "ran, and for steps recorded before this field existed",
+    )
+    agent_run_id: UUID | None = Field(
+        default=None,
+        description="The agent run the step started, open at `/runs?run=<id>` in the console. "
+        "Set on agent and model steps from the first try that linked one, and kept after the "
+        "step ended, failed or not. Null for every other step",
+    )
+    agent_version_number: int | None = Field(
+        default=None,
+        description="The version number of the agent that answered, as that agent run "
+        "recorded it - the version a step that follows the live version resolved to. "
+        "Null when the step has no agent run or the run recorded no version",
+    )
 
 
 class WorkflowRunGraph(BaseSchema):

@@ -1183,6 +1183,8 @@ async def begin_attempt(
         started_at=now,
         reserved_usd=reserved,
         receipt_only=call.stands_in == "reused",
+        # `disabled` and `failure` have a presentation of their own.
+        stand_in=call.stands_in if call.stands_in in ("reused", "pinned") else None,
         agent_run_id=node_run.waiting_agent_run_id,
     )
     await workflow_run_repo.update_node_run(

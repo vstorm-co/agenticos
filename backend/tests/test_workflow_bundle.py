@@ -36,6 +36,24 @@ def test_catalog_agent_pin_keeps_its_owner_and_published_version() -> None:
     assert set(workflow_omissions(content).values()) == {("graph", "nodes", 0, "config", "agent")}
 
 
+def test_a_live_agent_pin_names_only_its_agent_and_keeps_following_live_on_export() -> None:
+    agent = uuid4()
+    step = node("agent.run", {"agent": {"agent_id": str(agent), "follow_live": True}})
+    content = WorkflowContent(
+        name="Review", graph=WorkflowGraph(entry_node_id=step.id, nodes=(step,))
+    )
+
+    pins = workflow_pins(content)
+
+    assert [(pin.kind, pin.source_id, pin.parent_id) for pin in pins] == [
+        (BundleResourceKind.AGENT, agent, None)
+    ]
+    # Only the agent is omitted from the exported graph; `follow_live` stays in it.
+    omitted = workflow_omissions(content)
+    assert set(omitted.values()) == {("graph", "nodes", 0, "config", "agent")}
+    assert all(path[-1] == "agent_id" for path in omitted)
+
+
 def test_inline_specs_and_table_bindings_have_owned_references() -> None:
     context, table = uuid4(), uuid4()
     step = node(

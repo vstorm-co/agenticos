@@ -25,7 +25,7 @@ from app.core.exceptions import BadRequestError, NotFoundError
 from app.core.permissions import AuthContext, OrgRoleName, Perm
 from app.db.models.resource_grant import Visibility
 from app.db.models.workflow import WorkflowStatus
-from app.db.models.workflow_run import WorkflowRunMode, WorkflowRunStatus
+from app.db.models.workflow_run import NodeAttempt, WorkflowRunMode, WorkflowRunStatus
 from app.main import app
 from app.repositories.workflow_approval import StepDecision
 from app.schemas.reply_expectation import ReplyExpectation
@@ -916,6 +916,75 @@ class TestNodesRoute:
         assert body["total"] == 1
         assert body["items"][0]["status"] == "succeeded" and body["items"][0]["attempts"] == 0
         assert body["items"][0]["approval"] is None
+
+    async def test_a_step_names_its_agent_run_and_the_version_that_answered(
+        self, owner_client: OpenClient
+    ):
+        """One query for the page's agent runs, scoped to the caller's organization."""
+        run = _run_row()
+        workflow = _workflow(id=run.workflow_id)
+        linked, orphan = uuid.uuid4(), uuid.uuid4()
+
+        def step(agent_run_id: uuid.UUID | None) -> MagicMock:
+            return MagicMock(
+                id=uuid.uuid4(),
+                node_instance_id=uuid.uuid4(),
+                scope_path=[],
+                status="succeeded",
+                waiting_reason=None,
+                started_at=datetime.now(UTC),
+                ended_at=datetime.now(UTC),
+            ), NodeAttempt(
+                node_run_id=None,
+                attempt_no=1,
+                status="completed",
+                retry_guarantee="idempotent",
+                result={"status": "completed"},
+                agent_run_id=agent_run_id,
+                cost=0,
+            )
+
+        (with_run, attempt_one), (gone, attempt_two), (plain, attempt_three) = (
+            step(linked),
+            step(orphan),
+            step(None),
+        )
+        attempt_one.node_run_id, attempt_two.node_run_id, attempt_three.node_run_id = (
+            with_run.id,
+            gone.id,
+            plain.id,
+        )
+        versions = AsyncMock(return_value={linked: 4})
+        with (
+            patch(f"{FACADE_PATH}.workflow_run_repo.get_run", new=AsyncMock(return_value=run)),
+            patch(f"{FACADE_PATH}.workflow_repo.get", new=AsyncMock(return_value=workflow)),
+            patch(f"{FACADE_PATH}.resolve_access", new=AsyncMock(return_value=True)),
+            patch(
+                f"{FACADE_PATH}.workflow_run_repo.list_node_runs_page",
+                new=AsyncMock(return_value=([with_run, gone, plain], 3)),
+            ),
+            patch(
+                f"{FACADE_PATH}.workflow_run_repo.list_attempts_of",
+                new=AsyncMock(return_value=[attempt_one, attempt_two, attempt_three]),
+            ),
+            patch(
+                f"{FACADE_PATH}.workflow_approval_repo.step_decisions",
+                new=AsyncMock(return_value=[]),
+            ),
+            patch(f"{FACADE_PATH}.agent_run_repo.version_numbers_of", new=versions),
+        ):
+            async with owner_client() as http:
+                response = await http.get(_url(f"/{run.id}/nodes"))
+        assert response.status_code == 200
+        items = response.json()["items"]
+        assert [(item["agent_run_id"], item["agent_version_number"]) for item in items] == [
+            (str(linked), 4),
+            (str(orphan), None),
+            (None, None),
+        ]
+        versions.assert_awaited_once()
+        assert versions.await_args.kwargs["organization_id"] == _ORGANIZATION_ID
+        assert set(versions.await_args.kwargs["run_ids"]) == {linked, orphan}
 
     async def test_an_approval_step_says_who_decided_and_when(self, owner_client: OpenClient):
         run = _run_row()
