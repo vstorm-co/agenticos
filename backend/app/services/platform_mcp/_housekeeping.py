@@ -62,8 +62,14 @@ DELETE_RULES = frozenset(
 )
 """Rules that suggest deleting, which only the console does."""
 
-KEEP_ONLY_RULES = frozenset({"agent_expensive_model", "api_key_unused"})
-"""Rules whose answer is a change made in the console: another model, a revoked key."""
+KEEP_ONLY_RULES = frozenset({"api_key_unused"})
+"""Rules whose answer is a change made in the console: a revoked key."""
+
+MODEL_SWITCH_ACTIONS = ("update_agent_draft", "keep_resource")
+"""What a costly-model suggestion offers: the cheaper model in the agent's draft, or Keep."""
+
+MODEL_TO_ADD_ACTIONS = ("create_model_profile", *MODEL_SWITCH_ACTIONS)
+"""The same, when the cheaper model is one of the provider's no profile names yet."""
 
 ACTIONS: dict[str, tuple[str, ...]] = {
     "agent": ("archive_agent", "keep_resource"),
@@ -92,6 +98,9 @@ def _suggestion(finding: dict[str, JsonValue]) -> dict[str, JsonValue]:
     actions: list[JsonValue] = []
     if rule in KEEP_ONLY_RULES:
         actions.append("keep_resource")
+    elif rule == "agent_expensive_model":
+        to_add = isinstance(params, dict) and params.get("cheaper_model") is not None
+        actions.extend(MODEL_TO_ADD_ACTIONS if to_add else MODEL_SWITCH_ACTIONS)
     elif not deletes:
         actions.extend(ACTIONS.get(resource_type, ()))
     if isinstance(params, dict) and params.get("is_default") is True:

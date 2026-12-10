@@ -371,18 +371,9 @@ async def test_the_newer_delete_suggestions_stay_in_the_console(
     assert item["link"] is not None
 
 
-@pytest.mark.parametrize(
-    ("resource_type", "rule", "reason_key"),
-    [
-        ("agent", "agent_expensive_model", "expensive_model"),
-        ("api_key", "api_key_unused", "unused"),
-    ],
-)
-async def test_a_change_only_the_console_makes_offers_only_a_keep(
-    api: MagicMock, resource_type: str, rule: str, reason_key: str
-) -> None:
+async def test_a_change_only_the_console_makes_offers_only_a_keep(api: MagicMock) -> None:
     finding = _finding(
-        resource_type=resource_type, parent_id=None, rule=rule, reason_key=reason_key
+        resource_type="api_key", parent_id=None, rule="api_key_unused", reason_key="unused"
     )
     _listing(api, [finding], total=1)
     tools = {name: function for name, function, _ in housekeeping_operations(api)}
@@ -391,6 +382,37 @@ async def test_a_change_only_the_console_makes_offers_only_a_keep(
 
     assert item["actions"] == ["keep_resource"]
     assert "delete_in_console" not in item
+
+
+@pytest.mark.parametrize(
+    ("params", "actions"),
+    [
+        (
+            {"cheaper_profile_id": str(uuid.uuid4())},
+            ["update_agent_draft", "keep_resource"],
+        ),
+        (
+            {"cheaper_model": "claude-sonnet-5", "cheaper_provider": "anthropic"},
+            ["create_model_profile", "update_agent_draft", "keep_resource"],
+        ),
+    ],
+)
+async def test_a_costly_model_is_switched_in_the_agents_draft(
+    api: MagicMock, params: dict[str, str], actions: list[str]
+) -> None:
+    finding = _finding(
+        resource_type="agent",
+        parent_id=None,
+        rule="agent_expensive_model",
+        reason_key="expensive_model",
+        params={"runs": 3, "profile": "Opus", "cheaper_profile": "Sonnet", **params},
+    )
+    _listing(api, [finding], total=1)
+    tools = {name: function for name, function, _ in housekeeping_operations(api)}
+
+    [item] = _items(await tools["list_housekeeping_suggestions"]())
+
+    assert item["actions"] == actions
 
 
 async def test_a_scheduled_eval_suite_is_answered_through_its_agent(api: MagicMock) -> None:
