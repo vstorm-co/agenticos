@@ -9542,7 +9542,12 @@
         "reviewAll": {
           "open": "Tümünü incele",
           "title": "İncelenecek öneriler",
-          "description": "Üzerinde işlem yapabileceğiniz her öneri, en büyük tasarruf önce."
+          "description": "Üzerinde işlem yapabileceğiniz her öneri, en büyük tasarruf önce.",
+          "tabs": {
+            "suggestions": "Öneriler",
+            "history": "Geçmiş"
+          },
+          "seeAll": "Kuruluşun tüm geçmişini görün"
         },
         "table": {
           "resource": "Kaynak",

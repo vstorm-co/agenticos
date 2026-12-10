@@ -42,8 +42,10 @@ async def tenant(db: AsyncSession) -> Tenant:
     return await Tenant(db).setup()
 
 
-async def _history(tenant: Tenant, caller: AuthContext) -> list[HousekeepingHistoryItem]:
-    return (await HousekeepingService(tenant.db).history(caller)).items
+async def _history(
+    tenant: Tenant, caller: AuthContext, *, own: bool = False
+) -> list[HousekeepingHistoryItem]:
+    return (await HousekeepingService(tenant.db).history(caller, own=own)).items
 
 
 async def _suggest(
@@ -336,6 +338,18 @@ class TestWhoReads:
             "revoked_by_policy",
             "settings_updated",
         }
+
+    async def test_an_admin_asking_for_their_own_part_reads_only_that(
+        self, db: AsyncSession, tenant: Tenant
+    ) -> None:
+        member = await tenant.person("member")
+        await _revoked_by_policy(tenant, await _key(tenant, owner=member))
+        await _revoked_by_policy(tenant, await _key(tenant, owner=tenant.owner))
+        await _switch(tenant)
+
+        own = await _history(tenant, tenant.owner, own=True)
+        assert [item.kind for item in own] == ["settings_updated", "revoked_by_policy"]
+        assert len(await _history(tenant, tenant.owner)) == 3
 
     async def test_a_revocation_by_a_person_is_not_the_policys(
         self, db: AsyncSession, tenant: Tenant

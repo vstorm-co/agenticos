@@ -132,7 +132,7 @@ describe("the housekeeping history", () => {
     await userEvent.click(screen.getByRole("button", { name: MORE }));
     expect(await screen.findByText(/settings, keeps, what it paused/)).toBeInTheDocument();
     expect(apiClient.get).toHaveBeenCalledWith("/housekeeping/history", {
-      params: { skip: "0", limit: "20" },
+      params: { skip: "0", limit: "20", own: "false" },
     });
   });
 
@@ -144,7 +144,7 @@ describe("the housekeeping history", () => {
     await userEvent.click(screen.getByRole("button", { name: "Next page" }));
 
     expect(apiClient.get).toHaveBeenLastCalledWith("/housekeeping/history", {
-      params: { skip: "20", limit: "20" },
+      params: { skip: "20", limit: "20", own: "false" },
     });
   });
 

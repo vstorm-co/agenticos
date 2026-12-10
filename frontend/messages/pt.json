@@ -4119,7 +4119,12 @@
         "reviewAll": {
           "open": "Revisar todas",
           "title": "Sugestões para revisar",
-          "description": "Cada sugestão sobre a qual você pode agir, a maior economia primeiro."
+          "description": "Cada sugestão sobre a qual você pode agir, a maior economia primeiro.",
+          "tabs": {
+            "suggestions": "Sugestões",
+            "history": "Histórico"
+          },
+          "seeAll": "Ver todo o histórico da organização"
         },
         "table": {
           "resource": "Recurso",

@@ -1,5 +1,5 @@
 ---
-source_sha: "ea53c5d966e9"
+source_sha: "06c18006d072"
 ---
 
 # Governance { #governance }
@@ -3181,6 +3181,11 @@ Quien tiene `org:settings` lo lee todo. Cualquier otra persona que abra la
 pestaña lee lo que hizo y lo que la política hizo por su cuenta con sus propias
 claves, rutinas y bases de conocimiento. La misma lista es
 `GET /api/v1/housekeeping/history`.
+
+Cada persona encuentra además su parte en **History**, dentro del diálogo
+**Review all** del widget Housekeeping, con un enlace aquí para quien tiene
+`org:settings`. Esa pestaña consulta la API con `own=true`, que devuelve la
+parte de quien llama, sea quien sea.
 
 ### Limpiar con el Architect { #housekeeping-architect }
 

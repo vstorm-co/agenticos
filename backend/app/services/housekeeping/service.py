@@ -912,11 +912,12 @@ class HousekeepingService:
         return HousekeepingKeepList(items=await self._keep_reads(keeps))
 
     async def history(
-        self, ctx: AuthContext, *, skip: int = 0, limit: int = 50
+        self, ctx: AuthContext, *, skip: int = 0, limit: int = 50, own: bool = False
     ) -> HousekeepingHistoryList:
         """What was decided and done about housekeeping, newest first, as far as the caller
-        may read it: all of it for whoever manages the organization's settings."""
-        return await read_history(self.db, ctx, skip=skip, limit=limit)
+        may read it: all of it for whoever manages the organization's settings, unless
+        `own` asks for their part alone."""
+        return await read_history(self.db, ctx, skip=skip, limit=limit, own=own)
 
     async def _keep_reads(self, keeps: list[HousekeepingKeep]) -> list[HousekeepingKeepRead]:
         authors = await user_repo.get_many(

@@ -4105,7 +4105,12 @@
         "reviewAll": {
           "open": "Alle prüfen",
           "title": "Vorschläge zur Prüfung",
-          "description": "Jeder Vorschlag, auf den Sie reagieren können, die größte Ersparnis zuerst."
+          "description": "Jeder Vorschlag, auf den Sie reagieren können, die größte Ersparnis zuerst.",
+          "tabs": {
+            "suggestions": "Vorschläge",
+            "history": "Verlauf"
+          },
+          "seeAll": "Den ganzen Verlauf der Organisation ansehen"
         },
         "table": {
           "resource": "Ressource",

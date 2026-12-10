@@ -209,13 +209,17 @@ async def test_the_history_is_read_by_any_member_a_page_at_a_time() -> None:
     with patch(f"{SERVICE}.history", new=listed):
         async with _client(OrgRoleName.MEMBER) as client:
             response = await client.get(f"{BASE}/history", params={"skip": 40, "limit": 20})
+            own = await client.get(f"{BASE}/history", params={"own": "true"})
             too_many = await client.get(f"{BASE}/history", params={"limit": 101})
 
     assert response.status_code == 200
     assert response.json()["total"] == 41
     assert response.json()["items"][0]["kind"] == "paused_by_policy"
-    assert listed.await_args is not None
-    assert listed.await_args.kwargs == {"skip": 40, "limit": 20}
+    assert [call.kwargs for call in listed.await_args_list] == [
+        {"skip": 40, "limit": 20, "own": False},
+        {"skip": 0, "limit": 50, "own": True},
+    ]
+    assert own.status_code == 200
     assert too_many.status_code == 422
 
 

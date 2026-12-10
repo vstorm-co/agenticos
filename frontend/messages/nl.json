@@ -4119,7 +4119,12 @@
         "reviewAll": {
           "open": "Alles bekijken",
           "title": "Suggesties om te bekijken",
-          "description": "Elke suggestie waarop u kunt reageren, de grootste besparing eerst."
+          "description": "Elke suggestie waarop u kunt reageren, de grootste besparing eerst.",
+          "tabs": {
+            "suggestions": "Voorstellen",
+            "history": "Geschiedenis"
+          },
+          "seeAll": "Bekijk de hele geschiedenis van de organisatie"
         },
         "table": {
           "resource": "Resource",

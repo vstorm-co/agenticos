@@ -27,43 +27,7 @@ const CALL_OFF_REASONS = ["kept", "paused", "policy_off"];
  */
 export function HousekeepingHistory() {
   const t = useTranslations("teams.housekeeping.history");
-  const tc = useTranslations("common");
   const { can } = usePermissions();
-  const [page, setPage] = useState(0);
-  const history = useHousekeepingHistory(page, PAGE);
-  const total = history.data?.total ?? 0;
-
-  let body;
-  if (history.isLoading) body = <LoadingState variant="pending" />;
-  else if (history.error || !history.data)
-    body = (
-      <ErrorState
-        description={t("loadFailed")}
-        cta={{ label: tc("retry"), onClick: () => void history.refetch() }}
-      />
-    );
-  else if (history.data.items.length === 0)
-    body = <p className="text-muted-foreground text-sm">{t("none")}</p>;
-  else
-    body = (
-      <div className="space-y-3">
-        <ul className="divide-border divide-y rounded-lg border text-sm">
-          {history.data.items.map((item) => (
-            <HistoryRow key={item.id} item={item} />
-          ))}
-        </ul>
-        <Pager
-          page={page}
-          pageCount={Math.max(1, Math.ceil(total / PAGE))}
-          matched={total}
-          total={total}
-          onPage={setPage}
-          counted={t("count", { count: total })}
-          isLoading={history.isFetching}
-        />
-      </div>
-    );
-
   return (
     <SectionCard
       icon={History}
@@ -71,8 +35,46 @@ export function HousekeepingHistory() {
       title={t("title")}
       description={t(can(Perm.orgSettings) ? "description" : "descriptionOwn")}
     >
-      {body}
+      <HousekeepingHistoryList />
     </SectionCard>
+  );
+}
+
+/** The history's entries a page at a time; `own` lists the reader's part whoever they are. */
+export function HousekeepingHistoryList({ own = false }: { own?: boolean }) {
+  const t = useTranslations("teams.housekeeping.history");
+  const tc = useTranslations("common");
+  const [page, setPage] = useState(0);
+  const history = useHousekeepingHistory(page, PAGE, own);
+  const total = history.data?.total ?? 0;
+
+  if (history.isLoading) return <LoadingState variant="pending" />;
+  if (history.error || !history.data)
+    return (
+      <ErrorState
+        description={t("loadFailed")}
+        cta={{ label: tc("retry"), onClick: () => void history.refetch() }}
+      />
+    );
+  if (history.data.items.length === 0)
+    return <p className="text-muted-foreground text-sm">{t("none")}</p>;
+  return (
+    <div className="space-y-3">
+      <ul className="divide-border divide-y rounded-lg border text-sm">
+        {history.data.items.map((item) => (
+          <HistoryRow key={item.id} item={item} />
+        ))}
+      </ul>
+      <Pager
+        page={page}
+        pageCount={Math.max(1, Math.ceil(total / PAGE))}
+        matched={total}
+        total={total}
+        onPage={setPage}
+        counted={t("count", { count: total })}
+        isLoading={history.isFetching}
+      />
+    </div>
   );
 }
 

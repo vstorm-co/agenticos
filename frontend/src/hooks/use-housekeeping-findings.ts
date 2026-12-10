@@ -196,12 +196,15 @@ export function useRemoveFromDraft() {
   });
 }
 
-/** One page of the organization's housekeeping history, as far as the caller may read it. */
-export function useHousekeepingHistory(page: number, pageSize: number) {
+/**
+ * One page of the organization's housekeeping history, as far as the caller may read it,
+ * or only their own part of it with `own`.
+ */
+export function useHousekeepingHistory(page: number, pageSize: number, own: boolean) {
   const orgId = useTenantId();
   return useQuery({
-    queryKey: qk.housekeeping.history(orgId, page),
-    queryFn: () => listHousekeepingHistory(page * pageSize, pageSize),
+    queryKey: qk.housekeeping.history(orgId, page, own),
+    queryFn: () => listHousekeepingHistory(page * pageSize, pageSize, own),
     enabled: orgId !== null,
     placeholderData: (previous) => previous,
   });

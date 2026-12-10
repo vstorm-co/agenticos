@@ -342,9 +342,10 @@ export interface HousekeepingHistoryPage {
 export async function listHousekeepingHistory(
   skip: number,
   limit: number,
+  own: boolean,
 ): Promise<HousekeepingHistoryPage> {
   return apiClient.get<HousekeepingHistoryPage>("/housekeeping/history", {
-    params: { skip: String(skip), limit: String(limit) },
+    params: { skip: String(skip), limit: String(limit), own: String(own) },
   });
 }
 

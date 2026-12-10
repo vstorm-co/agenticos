@@ -4016,7 +4016,12 @@
         "reviewAll": {
           "open": "Tout examiner",
           "title": "Suggestions à examiner",
-          "description": "Chaque suggestion sur laquelle vous pouvez agir, la plus grande économie d'abord."
+          "description": "Chaque suggestion sur laquelle vous pouvez agir, la plus grande économie d'abord.",
+          "tabs": {
+            "suggestions": "Suggestions",
+            "history": "Historique"
+          },
+          "seeAll": "Voir tout l'historique de l'organisation"
         },
         "table": {
           "resource": "Ressource",

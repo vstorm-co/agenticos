@@ -6494,7 +6494,12 @@
         "reviewAll": {
           "open": "Przejrzyj wszystkie",
           "title": "Sugestie do przejrzenia",
-          "description": "Każda sugestia, na którą możesz zareagować, od największej oszczędności."
+          "description": "Każda sugestia, na którą możesz zareagować, od największej oszczędności.",
+          "tabs": {
+            "suggestions": "Sugestie",
+            "history": "Historia"
+          },
+          "seeAll": "Zobacz całą historię organizacji"
         },
         "table": {
           "resource": "Zasób",

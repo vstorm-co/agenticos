@@ -153,20 +153,21 @@ def _why(item: _Entry, finding: HousekeepingFinding | None) -> _Why:
 
 
 async def read_history(
-    db: AsyncSession, ctx: AuthContext, *, skip: int, limit: int
+    db: AsyncSession, ctx: AuthContext, *, skip: int, limit: int, own: bool = False
 ) -> HousekeepingHistoryList:
     """The organization's housekeeping history, newest first.
 
-    Whoever manages the organization's settings reads all of it; anyone else reads
-    the entries they made, and what the policy did on its own to a key, routine or
-    knowledge base of theirs.
+    Whoever manages the organization's settings reads all of it unless `own` asks for
+    their part; anyone else reads the entries they made, and what the policy did on its
+    own to a key, routine or knowledge base of theirs.
     """
-    if not ctx.has(Perm.ORG_SETTINGS) and ctx.user_id is None:
+    everything = ctx.has(Perm.ORG_SETTINGS) and not own
+    if not everything and ctx.user_id is None:
         return HousekeepingHistoryList(items=[], total=0)
     rows, total = await housekeeping_repo.history(
         db,
         organization_id=ctx.organization_id,
-        own_user_id=None if ctx.has(Perm.ORG_SETTINGS) else ctx.user_id,
+        own_user_id=None if everything else ctx.user_id,
         housekeeping_actions=list(HOUSEKEEPING_ACTIONS),
         automatic={"api_key.revoked": AUTO_REVOKE},
         resource_actions={action: spec.target for action, spec in RESOURCE_ACTIONS.items()},

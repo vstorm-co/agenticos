@@ -1,5 +1,5 @@
 ---
-source_sha: "ea53c5d966e9"
+source_sha: "06c18006d072"
 ---
 
 # Governance { #governance }
@@ -3371,6 +3371,11 @@ Wer `org:settings` hat, liest alles. Alle anderen, die den Tab öffnen, lesen, w
 sie selbst getan haben, und was die Richtlinie selbst mit ihren eigenen
 Schlüsseln, Routinen und Wissensdatenbanken getan hat. Dieselbe Liste liefert
 `GET /api/v1/housekeeping/history`.
+
+Jede Person findet ihren eigenen Teil auch unter **Verlauf** im Dialog
+**Alle prüfen** des Aufräumen-Widgets, mit einem Link hierher für alle mit
+`org:settings`. Dieser Tab fragt die API mit `own=true`, das den Teil der
+aufrufenden Person liefert, wer sie auch ist.
 
 ### Aufräumen mit dem Architect { #housekeeping-architect }
 

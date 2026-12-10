@@ -4080,7 +4080,12 @@
         "reviewAll": {
           "open": "Xem xét tất cả",
           "title": "Đề xuất cần xem xét",
-          "description": "Mọi đề xuất bạn có thể xử lý, khoản tiết kiệm lớn nhất trước."
+          "description": "Mọi đề xuất bạn có thể xử lý, khoản tiết kiệm lớn nhất trước.",
+          "tabs": {
+            "suggestions": "Gợi ý",
+            "history": "Lịch sử"
+          },
+          "seeAll": "Xem toàn bộ lịch sử của tổ chức"
         },
         "table": {
           "resource": "Tài nguyên",

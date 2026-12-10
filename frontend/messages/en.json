@@ -4119,7 +4119,12 @@
         "reviewAll": {
           "open": "Review all",
           "title": "Suggestions to review",
-          "description": "Every suggestion you may act on, the largest saving first."
+          "description": "Every suggestion you may act on, the largest saving first.",
+          "tabs": {
+            "suggestions": "Suggestions",
+            "history": "History"
+          },
+          "seeAll": "See the organization's whole history"
         },
         "table": {
           "resource": "Resource",
