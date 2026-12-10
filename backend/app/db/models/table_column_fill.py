@@ -56,12 +56,15 @@ class FillTrigger(enum.StrEnum):
 class TableColumnFill(Base):
     """One fill of one column: the cells queued, how far it got, and what it cost.
 
-    It runs as `runs_as_user_id`, the member who configured the column's fill, with
-    their access to the table and the agent's own tools and budget. `pending` holds
-    the record ids still to fill, in order; the worker takes the first, writes its
-    cell, and removes it in the same transaction, so a restart neither loses a cell
-    nor fills one twice. Only one fill of a column runs at a time: a row added while
-    one runs joins its queue.
+    `pending` holds the records still to fill, in order, each as
+    `{"record", "user", "key"}`: the member it is asked as, with their access and
+    budget, and the API key they wrote with, if any, whose scopes bound it. That is
+    whoever's write or start queued it last, never the member who set the column up.
+    The worker takes the first, writes its cell, and removes it in the same
+    transaction, so a restart neither loses a cell nor fills one twice. Only one fill
+    of a column runs at a time: a record queued while one runs joins its queue.
+    `runs_as_user_id` is the member whose write or start began the fill, told when
+    its cells need review.
     """
 
     __tablename__ = "table_column_fills"

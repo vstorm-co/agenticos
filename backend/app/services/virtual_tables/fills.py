@@ -6,11 +6,16 @@ records or refills when what it reads changes (`react_to_write`). Either way the
 records go on the column's one running fill (`TableColumnFill.pending`), and a
 background job works through them (`fill_batch`).
 
-**It runs as the member who configured it**, with their access to the table and the
-agent's own tools and budget: the job rebuilds that member's context before every
-cell, so a member who left, lost the table or may no longer run the agent stops the
-fill at the next cell. The agent's budget is checked before every model call by the
-run itself; a run refused for its budget stops the fill and leaves the rest queued.
+**A cell is asked as whoever wanted it**: the member whose write queued the record,
+or who pressed Start, with their access, their budget, and the key they wrote with if
+any - never as the member who set the column up, so editing a cell the fill reads
+cannot steer somebody else's agent with their access (Codex on #3959). A write runs
+nothing for a person who may not run the agent, nor for anyone not acting as
+themselves (`_runner`): the record waits for someone who can to press Start. The job
+rebuilds the context before every cell, so a cell queued by someone who has since
+left, lost the table or the agent is skipped. The budget is checked before every
+model call by the run itself; a run refused for its budget stops the fill and leaves
+the rest queued.
 
 **A record is data, never instructions.** The cells the fill reads reach the model
 fenced under a line saying so, the only instruction is the column's own, and the
@@ -40,6 +45,7 @@ from app.agents.failures import run_failure_summary
 from app.agents.untrusted_text import as_data
 from app.core.exceptions import (
     AppException,
+    AuthenticationError,
     AuthorizationError,
     BadRequestError,
     NotFoundError,
@@ -51,6 +57,7 @@ from app.db.models.virtual_table import VirtualTable, VirtualTableRecord
 from app.db.session import get_worker_db_context
 from app.repositories import table_column_fill_repo as fill_repo
 from app.repositories import virtual_table_repo
+from app.repositories.table_column_fill import Runner
 from app.schemas.virtual_table import (
     MAX_CELL_SOURCES,
     CellMeta,
@@ -253,16 +260,15 @@ async def _queue(
     settings: ColumnFill,
     record_ids: Sequence[UUID],
     trigger: FillTrigger,
-    started_by: UUID | None,
+    runner: Runner,
     refill: bool = False,
 ) -> TableColumnFill:
-    """Put records on the column's running fill, starting one if none runs, and queue its job.
+    """Put records on the column's running fill as `runner`, starting one if none runs.
 
-    A running fill set up under other settings - another agent, another member - is
-    stopped first, so a fill never runs as anybody but whoever set the column now.
+    A running fill of another agent is stopped first, so a fill never asks an agent
+    the column no longer names.
     """
-    runs_as = settings.configured_by
-    if runs_as is None:
+    if settings.configured_by is None:
         raise BadRequestError(message="Nobody has set this column's fill up yet")
 
     async def running() -> TableColumnFill:
@@ -272,18 +278,18 @@ async def _queue(
             table_id=table_id,
             column_id=column.id,
             agent_id=settings.agent_id,
-            runs_as_user_id=runs_as,
-            started_by=started_by,
+            runs_as_user_id=runner.user_id,
+            started_by=runner.user_id,
             trigger=trigger.value,
         )
 
     fill = await running()
-    if fill.agent_id != settings.agent_id or fill.runs_as_user_id != runs_as:
+    if fill.agent_id != settings.agent_id:
         _end(fill, FillStop.CHANGED)
         await db.flush()
         fill = await running()
     fill.refill = fill.refill or refill
-    fill_repo.queue(fill, record_ids, cap=CELLS_PER_FILL)
+    fill_repo.queue(fill, record_ids, runner=runner, cap=CELLS_PER_FILL)
     await db.flush()
     key = f"fill-column:{fill.id}"
     await enqueue(
@@ -295,6 +301,34 @@ async def _queue(
         concurrency_key=key,
     )
     return fill
+
+
+def _runner(ctx: AuthContext) -> Runner | None:
+    """Who a fill `ctx` wants runs as: a member acting as themselves, or the key they hold.
+
+    Not an agent, a routine, a run's own credential or a visitor a publisher stands in
+    for: the worker rebuilds the context from the member and the key alone, which
+    would give such a write more than it had.
+    """
+    if (
+        ctx.user_id is None
+        or ctx.subject_is_publisher_fallback
+        or ctx.acts_as_agent
+        or ctx.routine_id is not None
+        or ctx.key_internal
+    ):
+        return None
+    return Runner(ctx.user_id, ctx.api_key_id)
+
+
+async def _may_run(db: AsyncSession, ctx: AuthContext, agent_id: UUID) -> bool:
+    from app.services.agent_registry import AgentRegistryService
+
+    try:
+        await AgentRegistryService(db).get_runnable_spec(ctx, agent_id)
+    except NotFoundError, AuthorizationError, BadRequestError:
+        return False
+    return True
 
 
 async def stop_changed(
@@ -332,9 +366,11 @@ async def react_to_write(
     `changed` is `None` for a new record, which a column filling new records takes
     when its cell is empty; otherwise the columns the update changed, which a column
     refilling on change takes when one it reads is among them and its own cell is
-    not. A fill's own write starts nothing (`filling`).
+    not. It is asked as the writer, who must be able to run the agent; otherwise the
+    record waits for a Start. A fill's own write starts nothing (`filling`).
     """
-    if filling_now() is not None:
+    runner = _runner(ctx)
+    if filling_now() is not None or runner is None:
         return
     for column in columns:
         settings = column.fill
@@ -352,7 +388,7 @@ async def react_to_write(
                 and takes(record, key, refill=False)
             )
             trigger = FillTrigger.CHANGED
-        if wanted:
+        if wanted and await _may_run(db, ctx, settings.agent_id):
             await _queue(
                 db,
                 organization_id=table.organization_id,
@@ -361,7 +397,7 @@ async def react_to_write(
                 settings=settings,
                 record_ids=[record.id],
                 trigger=trigger,
-                started_by=ctx.user_id,
+                runner=runner,
             )
 
 
@@ -423,11 +459,15 @@ class FillOperations(Operations):
 
         The cells are the empty ones, or with `refill` every one, oldest record first
         and at most `CELLS_PER_FILL`. A fill already running takes them on its queue.
-        It runs as the member who set the column's fill up, whoever starts it.
+        They are asked as the caller, with their access and budget.
 
         Raises:
-            NotFoundError: No such table for this caller, or no agent fills the column.
+            NotFoundError: No such table for this caller, or no agent fills the column,
+                or the caller may not see its agent.
             TableArchivedError: The table is archived.
+            AuthorizationError: The caller is not a member acting as themselves, or may
+                read the agent but not run it.
+            BadRequestError: The agent is archived or unpublished.
         """
         table, column, settings = await self._filled_column(
             ctx, table_id, column_id, Perm.TABLES_EDIT
@@ -436,6 +476,12 @@ class FillOperations(Operations):
         estimate, ids = await self._estimate(ctx, table, column, refill=data.refill)
         if data.dry_run or not ids:
             return FillOutcome(estimate=estimate)
+        runner = _runner(ctx)
+        if runner is None:
+            raise AuthorizationError(message="Only a member can start a fill: it runs as them")
+        from app.services.agent_registry import AgentRegistryService
+
+        await AgentRegistryService(self.db).get_runnable_spec(ctx, settings.agent_id)
         fill = await _queue(
             self.db,
             organization_id=ctx.organization_id,
@@ -444,7 +490,7 @@ class FillOperations(Operations):
             settings=settings,
             record_ids=ids,
             trigger=FillTrigger.MANUAL,
-            started_by=ctx.user_id,
+            runner=runner,
             refill=data.refill,
         )
         return FillOutcome(estimate=estimate, fill=_read(fill))
@@ -520,48 +566,30 @@ class ColumnFiller(RecordOperations):
     async def next_cell(self, payload: FillColumn) -> _Cell | _Turn:
         """The fill's next cell to ask the agent for, after checking it may still run.
 
-        Ends the fill - done, or stopped with its reason - when it may not, and skips
-        a record that is gone or whose cell a person has since written.
+        Ends the fill - done, or stopped with its reason - when the table, the column
+        or its agent changed, or the day's cells are spent. Skips a record that is
+        gone, whose cell a person has since written, or whose runner may no longer
+        reach the table or run the agent: one person losing access stops nobody else's
+        cells.
         """
         fill = await fill_repo.get(
             self.db, payload.fill_id, organization_id=payload.organization_id, for_update=True
         )
         if fill is None or fill.state != FillState.RUNNING.value:
             return _Turn.ENDED
-        ctx = (
-            None
-            if fill.runs_as_user_id is None
-            else await member_context(
-                self.db, organization_id=fill.organization_id, user_id=fill.runs_as_user_id
-            )
+        table = await virtual_table_repo.get_table(
+            self.db, fill.table_id, organization_id=fill.organization_id
         )
-        if ctx is None:
-            return self._stop(fill, FillStop.ACCESS)
-        try:
-            table = await self._load_table(ctx, fill.table_id, Perm.TABLES_EDIT)
-        except NotFoundError:
-            return self._stop(fill, FillStop.ACCESS)
-        if table.archived_at is not None:
+        if table is None or table.archived_at is not None:
             return self._stop(fill, FillStop.CHANGED)
         columns = await self._columns(table)
         by_id = {column.id: column for column in columns}
         column = by_id.get(fill.column_id)
         settings = None if column is None or column.archived else column.fill
-        if (
-            column is None
-            or settings is None
-            or settings.agent_id != fill.agent_id
-            or settings.configured_by != fill.runs_as_user_id
-        ):
+        if column is None or settings is None or settings.agent_id != fill.agent_id:
             return self._stop(fill, FillStop.CHANGED)
-        from app.services.agent_registry import AgentRegistryService
-
-        try:
-            await AgentRegistryService(self.db).get_runnable_spec(ctx, fill.agent_id)
-        except NotFoundError, AuthorizationError, BadRequestError:
-            return self._stop(fill, FillStop.ACCESS)
-        pending = fill_repo.pending_ids(fill)
-        if not pending:
+        queued = fill_repo.pending_cells(fill)
+        if not queued:
             return await self._finish(fill, table, column)
         used = await fill_repo.cells_since(
             self.db,
@@ -571,14 +599,16 @@ class ColumnFiller(RecordOperations):
         )
         if used >= CELLS_PER_DAY:
             return self._stop(fill, FillStop.LIMIT)
+        record_id, runner = queued[0]
+        ctx = None if runner is None else await self._context(fill.organization_id, runner)
+        if ctx is None or not await self._reaches(ctx, table.id, fill.agent_id):
+            return self._skip(fill)
         record = await virtual_table_repo.get_record(
-            self.db, pending[0], table_id=table.id, organization_id=fill.organization_id
+            self.db, record_id, table_id=table.id, organization_id=fill.organization_id
         )
         key = str(column.id)
         if record is None or not takes(record, key, refill=fill.refill):
-            fill.pending = [str(item) for item in pending[1:]]
-            fill.skipped += 1
-            return _Turn.SKIPPED
+            return self._skip(fill)
         shown = await self._read_through(ctx, table, RecordRead.model_validate(record))
         reads = [by_id[read] for read in settings.reads if read in by_id]
         return _Cell(
@@ -593,6 +623,35 @@ class ColumnFiller(RecordOperations):
             review_when_unsure=settings.review_when_unsure,
             inputs={str(read.id): record.values.get(str(read.id)) for read in reads},
         )
+
+    async def _context(self, organization_id: UUID, runner: Runner) -> AuthContext | None:
+        """The runner as they stand now, through their key's scopes; `None` once gone."""
+        if runner.api_key_id is None:
+            return await member_context(
+                self.db, organization_id=organization_id, user_id=runner.user_id
+            )
+        from app.services.api_key import ApiKeyService
+
+        try:
+            return await ApiKeyService(self.db).context_for_key(
+                runner.api_key_id, organization_id=organization_id
+            )
+        except AuthenticationError:
+            return None
+
+    async def _reaches(self, ctx: AuthContext, table_id: UUID, agent_id: UUID) -> bool:
+        """Whether `ctx` may still edit the table and run the agent."""
+        try:
+            await self._load_table(ctx, table_id, Perm.TABLES_EDIT)
+        except NotFoundError:
+            return False
+        return await _may_run(self.db, ctx, agent_id)
+
+    @staticmethod
+    def _skip(fill: TableColumnFill) -> _Turn:
+        fill_repo.drop_first(fill)
+        fill.skipped += 1
+        return _Turn.SKIPPED
 
     async def settle(self, cell: _Cell, answered: _Answered) -> None:
         """Write what the agent answered into the cell, and take it off the queue.
@@ -623,7 +682,7 @@ class ColumnFiller(RecordOperations):
         state = await self._write_cell(cell, answered)
         if state == "inputs_changed":
             return
-        fill.pending = [str(item) for item in pending[1:]]
+        fill_repo.drop_first(fill)
         if state is None:
             fill.skipped += 1
         elif state == "filled":
@@ -710,7 +769,7 @@ class ColumnFiller(RecordOperations):
         return _Turn.ENDED
 
     async def _finish(self, fill: TableColumnFill, table: VirtualTable, column: ColumnDef) -> _Turn:
-        """End a fill whose queue is empty, and tell the member it ran as what to review."""
+        """End a fill whose queue is empty, and tell the member who began it what to review."""
         _end(fill, None)
         if fill.review and fill.runs_as_user_id is not None:
             from app.services.notifications import NotificationService

@@ -565,11 +565,15 @@ at a time with a value of the column's type, how sure it is, and the web pages i
 An agent fills text, long text, numbers, whole numbers, ratings, a single choice, dates and
 links. A single choice needs its options first: the agent picks one of them.
 
-A fill runs as the member who last saved its settings, against their budget and with their
-access, like any run they start. If that member leaves, loses access to the table or may
-no longer run the agent, the fill stops. Saving changed settings makes you the member it
-runs as. Each answer is a run with the surface `table`, so it shows in **Runs** and in cost
-reports like any other.
+Each cell is asked as the person who wanted it: whoever pressed **Start**, or whose change
+queued the record, against their budget and with their access, like any run they start.
+It never runs as the member who set the column up, so editing a cell the fill reads cannot
+spend their budget or reach what they can. Each answer is a run with the surface `table`,
+so it shows in **Runs** and in cost reports like any other.
+
+A change by someone who may not run the agent, or by an agent, a routine or an API run,
+queues nothing: the record waits until someone who can presses **Start**. If the person a cell was queued for leaves, loses the table or
+may no longer run the agent, that cell is skipped and the rest go on.
 
 The dialog estimates a fill before it starts: how many cells, and what they would cost from
 what this column has cost so far, or from the agent's recent runs when it has never run.
@@ -581,8 +585,8 @@ changes, or both. A strip above the table shows its progress, what it has cost, 
 Each filled cell carries a mark: filled, **Needs review** when the agent was unsure and the
 column asks for review, or failed. Opening it shows the agent's note, its sources and a
 link to the run. A person's edit always wins: it clears the mark, and only a refill writes
-over it. When cells need review, the member the fill runs as gets one **Cells to review**
-notification a day for the column.
+over it. When cells need review, the member whose change or **Start** began the fill gets
+one **Cells to review** notification a day for the column.
 
 An answer is not written when a cell it was worked out from changed while the agent answered: the record is asked again from what it holds now. Changing the column's fill stops the fill that is running, so nothing is written under the old instruction.
 

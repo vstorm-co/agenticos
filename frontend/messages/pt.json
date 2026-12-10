@@ -9515,7 +9515,7 @@
       "prefContentReported": "Mensagens denunciadas",
       "prefContentReportedTrigger": "Um membro denuncia uma mensagem como imprópria. Enviado a quem gere os membros.",
       "prefTableCellsReview": "Células para revisar",
-      "prefTableCellsReviewTrigger": "Um agente preenchendo uma coluna de tabela não teve certeza de algumas células. Enviado no máximo uma vez por dia por coluna, ao membro em nome de quem o preenchimento roda.",
+      "prefTableCellsReviewTrigger": "Um agente preenchendo uma coluna de tabela não teve certeza de algumas células. Enviado no máximo uma vez por dia por coluna, ao membro cuja alteração ou Iniciar começou o preenchimento.",
       "prefMemoryDeadlineChange": "Alterações de prazos na memória",
       "prefMemoryDeadlineChangeTrigger": "Um compromisso partilhado a que tem acesso muda de prazo, é cancelado ou precisa de revisão."
     },
@@ -15058,7 +15058,7 @@
     "agentFill": {
       "dialog": {
         "title": "Preencher “{column}” com um agente",
-        "description": "Um agente escreve cada célula a partir das outras colunas do registro. Ele roda como quem salvar estas configurações, dentro do orçamento dessa pessoa.",
+        "description": "Um agente escreve cada célula a partir das outras colunas do registro. Cada célula roda como quem fez a alteração ou o Iniciar que a pediu, dentro do orçamento dessa pessoa; a alteração de alguém que não pode executar o agente espera um Iniciar.",
         "agent": "Agente",
         "agentPick": "Escolha um agente",
         "agentHint": "Um agente publicado que você pode executar. Ele responde uma célula por vez.",
@@ -15092,7 +15092,7 @@
         "stopped": {
           "budget": "Preenchimento de “{column}” parado: o orçamento acabou",
           "limit": "Preenchimento de “{column}” parado: o limite diário de células foi atingido",
-          "access": "Preenchimento de “{column}” parado: o membro em nome de quem roda perdeu o acesso",
+          "access": "Preenchimento de “{column}” parado: perdeu o acesso à tabela ou ao agente",
           "changed": "Preenchimento de “{column}” parado: as configurações mudaram"
         },
         "done": "“{column}” preenchida",

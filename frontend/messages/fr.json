@@ -9165,7 +9165,7 @@
       "prefContentReported": "Messages signalés",
       "prefContentReportedTrigger": "Un membre signale un message comme choquant. Envoyé aux personnes qui gèrent les membres.",
       "prefTableCellsReview": "Cellules à vérifier",
-      "prefTableCellsReviewTrigger": "Un agent qui remplit une colonne de table n’était pas sûr de certaines cellules. Envoyé au plus une fois par jour et par colonne, au membre au nom duquel le remplissage s’exécute.",
+      "prefTableCellsReviewTrigger": "Un agent qui remplit une colonne de table n’était pas sûr de certaines cellules. Envoyé au plus une fois par jour et par colonne, au membre dont la modification ou « Démarrer » a lancé le remplissage.",
       "prefMemoryDeadlineChange": "Changements d’échéance en mémoire",
       "prefMemoryDeadlineChangeTrigger": "L’échéance d’un engagement partagé auquel vous avez accès change, est annulée ou requiert une vérification."
     },
@@ -14462,7 +14462,7 @@
     "agentFill": {
       "dialog": {
         "title": "Remplir « {column} » avec un agent",
-        "description": "Un agent écrit chaque cellule à partir des autres colonnes de l’enregistrement. Il s’exécute au nom de la personne qui enregistre ces réglages, dans la limite de son budget.",
+        "description": "Un agent écrit chaque cellule à partir des autres colonnes de l’enregistrement. Une cellule s’exécute au nom de la personne dont la modification ou « Démarrer » l’a demandée, dans la limite de son budget ; la modification de quelqu’un qui ne peut pas exécuter l’agent attend « Démarrer ».",
         "agent": "Agent",
         "agentPick": "Choisir un agent",
         "agentHint": "Un agent publié que vous pouvez exécuter. Il répond une cellule à la fois.",
@@ -14496,7 +14496,7 @@
         "stopped": {
           "budget": "Remplissage de « {column} » arrêté : budget épuisé",
           "limit": "Remplissage de « {column} » arrêté : limite quotidienne de cellules atteinte",
-          "access": "Remplissage de « {column} » arrêté : le membre au nom duquel il s’exécute a perdu l’accès",
+          "access": "Remplissage de « {column} » arrêté : l’accès à la table ou à l’agent a été perdu",
           "changed": "Remplissage de « {column} » arrêté : ses réglages ont changé"
         },
         "done": "« {column} » remplie",

@@ -4531,7 +4531,7 @@
       "prefContentReported": "Zgłoszone wiadomości",
       "prefContentReportedTrigger": "Członek zgłasza wiadomość jako niestosowną. Wysyłane do osób zarządzających członkami.",
       "prefTableCellsReview": "Komórki do sprawdzenia",
-      "prefTableCellsReviewTrigger": "Agent wypełniający kolumnę tabeli nie był pewny niektórych komórek. Wysyłane najwyżej raz dziennie na kolumnę, do osoby, jako która działa wypełnianie.",
+      "prefTableCellsReviewTrigger": "Agent wypełniający kolumnę tabeli nie był pewny niektórych komórek. Wysyłane najwyżej raz dziennie na kolumnę, do osoby, której zmiana lub „Rozpocznij” rozpoczęły wypełnianie.",
       "prefMemoryDeadlineChange": "Zmiany terminów w pamięci",
       "prefMemoryDeadlineChangeTrigger": "Wspólne zobowiązanie, do którego masz dostęp, zmienia termin, zostaje anulowane lub wymaga sprawdzenia."
     },
@@ -15959,7 +15959,7 @@
     "agentFill": {
       "dialog": {
         "title": "Wypełniaj „{column}” agentem",
-        "description": "Agent wpisuje każdą komórkę na podstawie pozostałych kolumn rekordu. Działa jako osoba, która zapisze te ustawienia, w ramach jej budżetu.",
+        "description": "Agent wpisuje każdą komórkę na podstawie pozostałych kolumn rekordu. Komórkę wypełnia jako osoba, której zmiana lub „Rozpocznij” jej potrzebowały, w ramach jej budżetu; zmiana kogoś, kto nie może uruchomić agenta, czeka na „Rozpocznij”.",
         "agent": "Agent",
         "agentPick": "Wybierz agenta",
         "agentHint": "Opublikowany agent, którego możesz uruchomić. Odpowiada po jednej komórce.",
@@ -15993,7 +15993,7 @@
         "stopped": {
           "budget": "Wypełnianie „{column}” zatrzymane: skończył się budżet",
           "limit": "Wypełnianie „{column}” zatrzymane: osiągnięto dzienny limit komórek",
-          "access": "Wypełnianie „{column}” zatrzymane: osoba, jako która działa, straciła dostęp",
+          "access": "Wypełnianie „{column}” zatrzymane: straciło dostęp do tabeli lub agenta",
           "changed": "Wypełnianie „{column}” zatrzymane: zmieniono jego ustawienia"
         },
         "done": "Wypełniono „{column}”",

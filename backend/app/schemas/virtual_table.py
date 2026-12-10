@@ -188,9 +188,9 @@ FillInstruction = Annotated[
 class ColumnFill(_Schema):
     """An agent that fills a column's cells, and when (#3900).
 
-    The fill runs as `configured_by`, the member who last set it, with their access
-    to the table and the agent's own tools and budget. A record's cells are data for
-    the agent, never instructions.
+    Each cell is asked as whoever wanted it - the member whose write queued the record,
+    or who pressed Start - with their access and budget, never as the member who set
+    the column up. A record's cells are data for the agent, never instructions.
     """
 
     agent_id: UUID
@@ -210,7 +210,8 @@ class ColumnFill(_Schema):
     )
     configured_by: UUID | None = Field(
         default=None,
-        description="Read-only. The member the fill runs as: whoever last changed its settings.",
+        description="Read-only. Whoever last changed its settings; a fill runs as whoever "
+        "wants it, not as them.",
     )
 
 
@@ -864,7 +865,10 @@ class FillRead(_Schema):
     id: UUID
     column_id: UUID
     agent_id: UUID
-    runs_as_user_id: UUID | None
+    runs_as_user_id: UUID | None = Field(
+        description="The member whose write or start began the fill, told what to review. "
+        "Each cell is asked as whoever queued it last."
+    )
     started_by: UUID | None
     trigger: FillTrigger
     refill: bool
@@ -872,7 +876,7 @@ class FillRead(_Schema):
     stop_reason: FillStop | None = Field(
         description="Why it stopped early: `asked` (somebody pressed Stop), `budget` (the "
         "agent's or organization's budget is spent), `limit` (the table's cells for the day), "
-        "`access` (the member it runs as lost the table or the agent), `changed` (the "
+        "`access` (from before cells ran as whoever queued them), `changed` (the "
         "column's fill changed or went)."
     )
     total: int

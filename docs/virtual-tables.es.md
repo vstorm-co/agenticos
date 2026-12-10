@@ -1,5 +1,5 @@
 ---
-source_sha: "f3bcc762ec70"
+source_sha: "8f9a1cfd2e58"
 ---
 
 # Virtual Tables { #virtual-tables }
@@ -593,12 +593,17 @@ columna, lo seguro que está y las páginas web que usó. Un agente rellena text
 largo, números, enteros, valoraciones, una opción única, fechas y enlaces. Una opción única
 necesita antes sus opciones: el agente elige una de ellas.
 
-Un relleno se ejecuta como el miembro que guardó por última vez sus ajustes, con su
-presupuesto y su acceso, como cualquier ejecución que inicie. Si ese miembro se va, pierde
-el acceso a la tabla o ya no puede ejecutar el agente, el relleno se detiene. Guardar
-ajustes cambiados te convierte en el miembro como el que se ejecuta. Cada respuesta es una
-ejecución con la superficie `table`, así que aparece en **Runs** y en los informes
-de coste como cualquier otra.
+Cada celda se ejecuta como la persona que la quiso: quien pulsó **Start** o cuyo cambio
+puso el registro en la cola, con su presupuesto y su acceso, como cualquier ejecución que
+inicie. Nunca se ejecuta como el miembro que configuró la columna, así que editar una celda
+que lee el relleno no gasta su presupuesto ni alcanza lo que él puede alcanzar. Cada
+respuesta es una ejecución con la superficie `table`, así que aparece en **Runs** y en los
+informes de coste como cualquier otra.
+
+El cambio de alguien que no puede ejecutar el agente, o de un agente, una rutina o una
+ejecución por API, no pone nada en la cola: el registro espera a que alguien que pueda
+pulse **Start**. Si la persona para la que se puso una celda en la cola se va, pierde la
+tabla o ya no puede ejecutar el agente, esa celda se omite y las demás siguen.
 
 El diálogo estima un relleno antes de empezar: cuántas celdas y cuánto costarían, según lo
 que ha costado esta columna hasta ahora o, si nunca se ha rellenado, según las ejecuciones
@@ -611,8 +616,8 @@ Cada celda rellenada lleva una marca: rellenada, **Needs review** cuando el agen
 estaba seguro y la columna pide revisión, o fallida. Al abrirla se ven la nota del agente,
 sus fuentes y un enlace a la ejecución. La edición de una persona siempre gana: borra la
 marca, y solo un nuevo relleno la sobrescribe. Cuando hay celdas por revisar, el miembro
-como el que se ejecuta el relleno recibe una notificación **Cells to review** al día por
-columna.
+cuyo cambio o **Start** inició el relleno recibe una notificación **Cells to review** al día
+por columna.
 
 Una respuesta no se escribe cuando una celda de la que se dedujo cambió mientras el agente respondía: se vuelve a preguntar por el registro con lo que contiene ahora. Cambiar el relleno de la columna detiene el relleno en curso, de modo que nada se escribe con la instrucción anterior.
 

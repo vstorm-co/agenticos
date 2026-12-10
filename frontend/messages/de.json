@@ -8818,7 +8818,7 @@
       "prefContentReported": "Gemeldete Nachrichten",
       "prefContentReportedTrigger": "Ein Mitglied meldet eine Nachricht als anstößig. Geht an Personen, die Mitglieder verwalten.",
       "prefTableCellsReview": "Zu prüfende Zellen",
-      "prefTableCellsReviewTrigger": "Ein Agent, der eine Tabellenspalte füllt, war sich bei einigen Zellen unsicher. Höchstens einmal täglich pro Spalte an das Mitglied gesendet, als das das Füllen läuft.",
+      "prefTableCellsReviewTrigger": "Ein Agent, der eine Tabellenspalte füllt, war sich bei einigen Zellen unsicher. Höchstens einmal täglich pro Spalte an das Mitglied gesendet, dessen Änderung oder „Starten“ das Füllen begonnen hat.",
       "prefMemoryDeadlineChange": "Terminänderungen in Erinnerungen",
       "prefMemoryDeadlineChangeTrigger": "Eine zugängliche gemeinsame Verpflichtung ändert ihren Termin, wird abgesagt oder muss geprüft werden."
     },
@@ -14780,7 +14780,7 @@
     "agentFill": {
       "dialog": {
         "title": "„{column}“ mit einem Agenten füllen",
-        "description": "Ein Agent schreibt jede Zelle anhand der anderen Spalten des Datensatzes. Er läuft als die Person, die diese Einstellungen speichert, innerhalb ihres Budgets.",
+        "description": "Ein Agent schreibt jede Zelle anhand der anderen Spalten des Datensatzes. Eine Zelle läuft als die Person, deren Änderung oder „Starten“ sie angestoßen hat, innerhalb ihres Budgets; die Änderung von jemandem, der den Agenten nicht ausführen darf, wartet auf „Starten“.",
         "agent": "Agent",
         "agentPick": "Agenten wählen",
         "agentHint": "Ein veröffentlichter Agent, den Sie ausführen dürfen. Er beantwortet eine Zelle nach der anderen.",
@@ -14814,7 +14814,7 @@
         "stopped": {
           "budget": "Füllen von „{column}“ gestoppt: Das Budget ist aufgebraucht",
           "limit": "Füllen von „{column}“ gestoppt: Das tägliche Zellenlimit ist erreicht",
-          "access": "Füllen von „{column}“ gestoppt: Das Mitglied, als das es läuft, hat keinen Zugriff mehr",
+          "access": "Füllen von „{column}“ gestoppt: Der Zugriff auf die Tabelle oder den Agenten fehlt",
           "changed": "Füllen von „{column}“ gestoppt: Die Einstellungen wurden geändert"
         },
         "done": "„{column}“ gefüllt",

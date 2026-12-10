@@ -9592,7 +9592,7 @@
       "prefContentReported": "Tin nhắn bị báo cáo",
       "prefContentReportedTrigger": "Một thành viên báo cáo tin nhắn là không phù hợp. Gửi tới những người quản lý thành viên.",
       "prefTableCellsReview": "Ô cần xem lại",
-      "prefTableCellsReviewTrigger": "Một tác tử đang điền cột bảng không chắc về một số ô. Gửi tối đa một lần mỗi ngày cho mỗi cột, tới thành viên mà việc điền chạy thay.",
+      "prefTableCellsReviewTrigger": "Một tác tử đang điền cột bảng không chắc về một số ô. Gửi tối đa một lần mỗi ngày cho mỗi cột, tới thành viên có thay đổi hoặc lần Bắt đầu đã khởi động việc điền.",
       "prefMemoryDeadlineChange": "Thay đổi hạn chót trong bộ nhớ",
       "prefMemoryDeadlineChangeTrigger": "Một cam kết được chia sẻ mà bạn có quyền xem đã đổi hạn chót, bị huỷ hoặc cần xem xét."
     },
@@ -15135,7 +15135,7 @@
     "agentFill": {
       "dialog": {
         "title": "Điền “{column}” bằng tác tử",
-        "description": "Tác tử viết từng ô dựa trên các cột khác của bản ghi. Tác tử chạy với tư cách người lưu các cài đặt này, trong ngân sách của người đó.",
+        "description": "Tác tử viết từng ô dựa trên các cột khác của bản ghi. Mỗi ô chạy với tư cách người có thay đổi hoặc lần Bắt đầu đã yêu cầu nó, trong ngân sách của người đó; thay đổi của người không được chạy tác tử sẽ chờ một lần Bắt đầu.",
         "agent": "Tác tử",
         "agentPick": "Chọn tác tử",
         "agentHint": "Một tác tử đã xuất bản mà bạn được chạy. Tác tử trả lời từng ô một.",
@@ -15169,7 +15169,7 @@
         "stopped": {
           "budget": "Đã dừng điền “{column}”: hết ngân sách",
           "limit": "Đã dừng điền “{column}”: đạt giới hạn ô hằng ngày",
-          "access": "Đã dừng điền “{column}”: thành viên mà tác tử chạy thay đã mất quyền truy cập",
+          "access": "Đã dừng điền “{column}”: mất quyền truy cập bảng hoặc tác tử",
           "changed": "Đã dừng điền “{column}”: cài đặt đã thay đổi"
         },
         "done": "Đã điền “{column}”",

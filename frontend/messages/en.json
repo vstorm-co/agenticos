@@ -9631,7 +9631,7 @@
       "prefContentReported": "Reported messages",
       "prefContentReportedTrigger": "A member reports a message as objectionable. Sent to people who manage members.",
       "prefTableCellsReview": "Cells to review",
-      "prefTableCellsReviewTrigger": "An agent filling a table column was unsure of some cells. Sent at most once a day per column, to the member the fill runs as.",
+      "prefTableCellsReviewTrigger": "An agent filling a table column was unsure of some cells. Sent at most once a day per column, to the member whose change or Start began the fill.",
       "prefMemoryDeadlineChange": "Memory deadline changes",
       "prefMemoryDeadlineChangeTrigger": "A shared commitment you can read changes deadline, is cancelled or needs review."
     },
@@ -15174,7 +15174,7 @@
     "agentFill": {
       "dialog": {
         "title": "Fill “{column}” with an agent",
-        "description": "An agent writes each cell from the record's other columns. It runs as whoever saves these settings, within their budget.",
+        "description": "An agent writes each cell from the record's other columns. A cell is asked as whoever's change or Start wanted it, within their budget; a change by someone who may not run the agent waits for a Start.",
         "agent": "Agent",
         "agentPick": "Choose an agent",
         "agentHint": "A published agent you may run. It answers one cell at a time.",
@@ -15208,7 +15208,7 @@
         "stopped": {
           "budget": "Filling “{column}” stopped: the budget ran out",
           "limit": "Filling “{column}” stopped: the daily cell limit was reached",
-          "access": "Filling “{column}” stopped: the member it runs as lost access",
+          "access": "Filling “{column}” stopped: it lost access to the table or the agent",
           "changed": "Filling “{column}” stopped: its settings changed"
         },
         "done": "Filled “{column}”",

@@ -1,5 +1,5 @@
 ---
-source_sha: "f3bcc762ec70"
+source_sha: "8f9a1cfd2e58"
 ---
 
 # Virtual Tables { #virtual-tables }
@@ -627,12 +627,18 @@ Ein Agent füllt Text, langen Text, Zahlen, ganze Zahlen, Bewertungen, eine Einf
 Datumsangaben und Links. Eine Einfachauswahl braucht zuerst ihre Optionen: Der Agent
 wählt eine davon.
 
-Ein Füllen läuft als das Mitglied, das seine Einstellungen zuletzt gespeichert hat, mit
-dessen Budget und Zugriff, wie jeder Lauf, den es startet. Verlässt dieses Mitglied die
-Organisation, verliert es den Zugriff auf die Tabelle oder darf es den Agenten nicht mehr
-ausführen, stoppt das Füllen. Wer geänderte Einstellungen speichert, wird zum Mitglied,
-als das es läuft. Jede Antwort ist ein Lauf mit der Oberfläche `table` und erscheint wie
-jeder andere unter **Runs** und in Kostenberichten.
+Jede Zelle läuft als die Person, die sie wollte: wer **Start** gedrückt hat oder wessen
+Änderung den Datensatz eingereiht hat, mit deren Budget und Zugriff, wie jeder Lauf, den
+sie startet. Sie läuft nie als das Mitglied, das die Spalte eingerichtet hat, sodass das
+Bearbeiten einer gelesenen Zelle weder dessen Budget ausgibt noch erreicht, worauf es
+Zugriff hat. Jede Antwort ist ein Lauf mit der Oberfläche `table` und erscheint wie jeder
+andere unter **Runs** und in Kostenberichten.
+
+Die Änderung von jemandem, der den Agenten nicht ausführen darf, oder von einem Agenten,
+einer Routine oder einem API-Lauf reiht nichts ein: Der Datensatz wartet, bis jemand, der
+es darf, **Start** drückt. Verlässt die Person, für die eine Zelle eingereiht wurde, die
+Organisation, verliert sie die Tabelle oder darf sie den Agenten nicht mehr ausführen,
+wird diese Zelle übersprungen, und die übrigen laufen weiter.
 
 Der Dialog schätzt ein Füllen vor dem Start: wie viele Zellen und was sie kosten würden,
 nach den bisherigen Kosten dieser Spalte oder, falls sie nie gefüllt wurde, nach den
@@ -646,8 +652,8 @@ Jede gefüllte Zelle trägt eine Markierung: gefüllt, **Needs review**, wenn de
 unsicher war und die Spalte eine Prüfung verlangt, oder fehlgeschlagen. Geöffnet zeigt sie
 die Notiz des Agenten, seine Quellen und einen Link zum Lauf. Die Bearbeitung einer Person
 gewinnt immer: Sie entfernt die Markierung, und nur ein erneutes Füllen überschreibt sie.
-Warten Zellen auf Prüfung, erhält das Mitglied, als das das Füllen läuft, pro Spalte und
-Tag eine Benachrichtigung **Cells to review**.
+Warten Zellen auf Prüfung, erhält das Mitglied, dessen Änderung oder **Start** das Füllen
+begonnen hat, pro Spalte und Tag eine Benachrichtigung **Cells to review**.
 
 Eine Antwort wird nicht geschrieben, wenn sich eine Zelle, aus der sie ermittelt wurde, geändert hat, während der Agent antwortete: Der Datensatz wird mit seinem jetzigen Inhalt erneut gefragt. Eine Änderung am Füllen der Spalte stoppt das laufende Füllen, sodass nichts nach der alten Anweisung geschrieben wird.
 

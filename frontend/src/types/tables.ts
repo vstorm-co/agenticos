@@ -183,7 +183,7 @@ export interface ColumnFillInput {
 }
 
 export interface ColumnFill extends Required<ColumnFillInput> {
-  /** Read-only: the member the fill runs as, whoever last changed its settings. */
+  /** Read-only: whoever last changed its settings. A fill runs as whoever wants it. */
   configured_by: string | null;
 }
 

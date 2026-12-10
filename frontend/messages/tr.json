@@ -2587,7 +2587,7 @@
     "agentFill": {
       "dialog": {
         "title": "“{column}” sütununu bir ajanla doldur",
-        "description": "Bir ajan her hücreyi kaydın diğer sütunlarından yazar. Bu ayarları kaydeden kişi olarak, onun bütçesi içinde çalışır.",
+        "description": "Bir ajan her hücreyi kaydın diğer sütunlarından yazar. Bir hücre, onu isteyen değişikliği veya Başlat'ı yapan kişi olarak, onun bütçesi içinde çalışır; ajanı çalıştıramayan birinin değişikliği bir Başlat'ı bekler.",
         "agent": "Ajan",
         "agentPick": "Bir ajan seçin",
         "agentHint": "Çalıştırabileceğiniz yayımlanmış bir ajan. Her seferinde bir hücreyi yanıtlar.",
@@ -2621,7 +2621,7 @@
         "stopped": {
           "budget": "“{column}” doldurma durdu: bütçe bitti",
           "limit": "“{column}” doldurma durdu: günlük hücre sınırına ulaşıldı",
-          "access": "“{column}” doldurma durdu: adına çalıştığı üyenin erişimi kalmadı",
+          "access": "“{column}” doldurma durdu: tabloya veya ajana erişim kalmadı",
           "changed": "“{column}” doldurma durdu: ayarları değişti"
         },
         "done": "“{column}” dolduruldu",
@@ -4689,7 +4689,7 @@
       "prefContentReported": "Bildirilen mesajlar",
       "prefContentReportedTrigger": "Bir üye bir mesajı uygunsuz olarak bildirir. Üyeleri yöneten kişilere gönderilir.",
       "prefTableCellsReview": "İncelenecek hücreler",
-      "prefTableCellsReviewTrigger": "Bir tablo sütununu dolduran ajan bazı hücrelerden emin değildi. Sütun başına günde en fazla bir kez, doldurmanın adına çalıştığı üyeye gönderilir.",
+      "prefTableCellsReviewTrigger": "Bir tablo sütununu dolduran ajan bazı hücrelerden emin değildi. Sütun başına günde en fazla bir kez, doldurmayı değişikliği veya Başlat'ı ile başlatan üyeye gönderilir.",
       "prefMemoryDeadlineChange": "Bellekteki tarih değişiklikleri",
       "prefMemoryDeadlineChangeTrigger": "Erişebildiğiniz ortak bir taahhüdün tarihi değişti, iptal edildi veya incelenmeli."
     },

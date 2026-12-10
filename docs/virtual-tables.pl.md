@@ -1,5 +1,5 @@
 ---
-source_sha: "f3bcc762ec70"
+source_sha: "8f9a1cfd2e58"
 ---
 
 # Virtual Tables { #virtual-tables }
@@ -587,12 +587,17 @@ z których skorzystał. Agent wypełnia tekst, długi tekst, liczby, liczby cał
 pojedynczy wybór, daty i linki. Pojedynczy wybór potrzebuje najpierw opcji: agent wybiera
 jedną z nich.
 
-Wypełnianie działa jako członek, który ostatni zapisał jego ustawienia, w ramach jego
-budżetu i z jego dostępem, jak każdy uruchomiony przez niego przebieg. Jeśli ten członek
-odejdzie, straci dostęp do tabeli albo prawo do uruchamiania agenta, wypełnianie się
-zatrzymuje. Zapisanie zmienionych ustawień sprawia, że działa ono jako ty. Każda odpowiedź
-to przebieg ze źródłem `table`, więc widać go w **Runs** i w raportach kosztów jak każdy
-inny.
+Każda komórka jest wypełniana jako osoba, która jej chciała: ta, która nacisnęła
+**Start**, albo ta, której zmiana dodała rekord do kolejki, w ramach jej budżetu i z jej
+dostępem, jak każdy uruchomiony przez nią przebieg. Nigdy nie działa jako członek, który
+ustawił kolumnę, więc edycja czytanej komórki nie wyda jego budżetu ani nie sięgnie tam,
+gdzie on ma dostęp. Każda odpowiedź to przebieg ze źródłem `table`, więc widać go w
+**Runs** i w raportach kosztów jak każdy inny.
+
+Zmiana kogoś, kto nie może uruchamiać agenta, albo zmiana agenta, rutyny czy przebiegu
+API niczego nie dodaje do kolejki: rekord czeka, aż ktoś uprawniony naciśnie **Start**.
+Jeśli osoba, dla której komórkę dodano do kolejki, odejdzie, straci tabelę albo prawo do
+uruchamiania agenta, ta komórka zostaje pominięta, a pozostałe idą dalej.
 
 Okno szacuje wypełnianie przed startem: ile komórek i ile by kosztowały, na podstawie
 dotychczasowego kosztu tej kolumny albo ostatnich przebiegów agenta, gdy kolumna nie była
@@ -604,9 +609,9 @@ koszt i **Stop**.
 Każda wypełniona komórka ma znacznik: wypełniona, **Needs review**, gdy agent nie był
 pewny, a kolumna prosi o sprawdzenie, albo nieudana. Po otwarciu widać notatkę agenta,
 jego źródła i link do przebiegu. Edycja człowieka zawsze wygrywa: usuwa znacznik, a
-nadpisuje ją tylko ponowne wypełnienie. Gdy komórki czekają na sprawdzenie, członek, jako
-który działa wypełnianie, dostaje jedno powiadomienie **Cells to review** dziennie na
-kolumnę.
+nadpisuje ją tylko ponowne wypełnienie. Gdy komórki czekają na sprawdzenie, członek,
+którego zmiana lub **Start** rozpoczęły wypełnianie, dostaje jedno powiadomienie
+**Cells to review** dziennie na kolumnę.
 
 Odpowiedź nie jest zapisywana, gdy komórka, z której ją wyliczono, zmieniła się w czasie odpowiadania agenta: rekord jest pytany ponownie o to, co zawiera teraz. Zmiana wypełniania kolumny zatrzymuje trwające wypełnianie, więc nic nie zostaje zapisane według starej instrukcji.
 

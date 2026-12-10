@@ -9515,7 +9515,7 @@
       "prefContentReported": "Gemelde berichten",
       "prefContentReportedTrigger": "Een lid meldt een bericht als aanstootgevend. Verstuurd naar mensen die leden beheren.",
       "prefTableCellsReview": "Te controleren cellen",
-      "prefTableCellsReviewTrigger": "Een agent die een tabelkolom vult, twijfelde over sommige cellen. Hooguit één keer per dag per kolom verzonden, aan het lid waarvoor het vullen draait.",
+      "prefTableCellsReviewTrigger": "Een agent die een tabelkolom vult, twijfelde over sommige cellen. Hooguit één keer per dag per kolom verzonden, aan het lid wiens wijziging of „Starten” het vullen begon.",
       "prefMemoryDeadlineChange": "Deadlinewijzigingen in geheugen",
       "prefMemoryDeadlineChangeTrigger": "De deadline van een gedeelde toezegging die je kunt lezen, wijzigt, vervalt of moet worden beoordeeld."
     },
@@ -15058,7 +15058,7 @@
     "agentFill": {
       "dialog": {
         "title": "“{column}” vullen met een agent",
-        "description": "Een agent schrijft elke cel op basis van de andere kolommen van het record. Hij draait als degene die deze instellingen opslaat, binnen diens budget.",
+        "description": "Een agent schrijft elke cel op basis van de andere kolommen van het record. Een cel draait als degene wiens wijziging of „Starten” erom vroeg, binnen diens budget; een wijziging van iemand die de agent niet mag uitvoeren, wacht op „Starten”.",
         "agent": "Agent",
         "agentPick": "Kies een agent",
         "agentHint": "Een gepubliceerde agent die je mag uitvoeren. Hij beantwoordt één cel tegelijk.",
@@ -15092,7 +15092,7 @@
         "stopped": {
           "budget": "Vullen van “{column}” gestopt: het budget is op",
           "limit": "Vullen van “{column}” gestopt: de dagelijkse cellenlimiet is bereikt",
-          "access": "Vullen van “{column}” gestopt: het lid waarvoor het draait heeft geen toegang meer",
+          "access": "Vullen van “{column}” gestopt: de toegang tot de tabel of de agent is verloren",
           "changed": "Vullen van “{column}” gestopt: de instellingen zijn gewijzigd"
         },
         "done": "“{column}” gevuld",

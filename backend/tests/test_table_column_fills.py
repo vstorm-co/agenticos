@@ -15,9 +15,16 @@ from unittest.mock import AsyncMock, MagicMock
 import pytest
 
 from app.agents.spec import checked_output_schema
-from app.core.exceptions import AuthorizationError, BadRequestError, NotFoundError
+from app.core.exceptions import (
+    AuthenticationError,
+    AuthorizationError,
+    BadRequestError,
+    NotFoundError,
+)
+from app.core.permissions import AuthContext
 from app.db.models.agent_run import RunStatus, RunSurface
 from app.db.models.table_column_fill import FillState, FillStop, FillTrigger
+from app.repositories.table_column_fill import Runner
 from app.schemas.virtual_table import (
     ColumnDef,
     ColumnFill,
@@ -84,6 +91,22 @@ def _fill(**rest: object) -> SimpleNamespace:
             **rest,
         }
     )
+
+
+def _queued(*records: uuid.UUID, user: uuid.UUID | None = USER, key: uuid.UUID | None = None):
+    """A fill's queue as it is stored: each record with who it is asked as."""
+    return [
+        {
+            "record": str(record),
+            "user": None if user is None else str(user),
+            "key": None if key is None else str(key),
+        }
+        for record in records
+    ]
+
+
+def _person(**rest: object) -> AuthContext:
+    return AuthContext(user_id=USER, organization_id=ORG, role="member", **rest)
 
 
 def _record(values: dict[str, object], meta: dict[str, object] | None = None) -> SimpleNamespace:
@@ -287,17 +310,19 @@ async def test_a_new_fill_runs_as_whoever_saved_it_if_they_may_run_its_agent(mon
 def queued(monkeypatch) -> AsyncMock:
     mock = AsyncMock()
     monkeypatch.setattr(module, "_queue", mock)
+    monkeypatch.setattr(module, "_may_run", AsyncMock(return_value=True))
     return mock
 
 
 async def test_a_new_record_is_queued_for_a_column_filling_new_records(queued):
     table = SimpleNamespace(id=uuid.uuid4(), organization_id=ORG)
-    ctx = SimpleNamespace(user_id=USER)
+    ctx = _person()
 
     await module.react_to_write(
         MagicMock(), ctx, table, _columns(when_added=True), _record({}), changed=None
     )
     assert queued.await_args.kwargs["trigger"] is FillTrigger.ADDED
+    assert queued.await_args.kwargs["runner"] == Runner(USER)
 
     queued.reset_mock()
     for columns, record in (
@@ -322,7 +347,7 @@ async def test_a_new_record_is_queued_for_a_column_filling_new_records(queued):
 
 async def test_a_change_to_what_a_column_reads_refills_it_unless_a_person_wrote_it(queued):
     table = SimpleNamespace(id=uuid.uuid4(), organization_id=ORG)
-    ctx = SimpleNamespace(user_id=USER)
+    ctx = _person()
     columns = _columns(when_inputs_change=True)
     key = str(SIZE)
 
@@ -341,9 +366,76 @@ async def test_a_change_to_what_a_column_reads_refills_it_unless_a_person_wrote_
     queued.assert_not_awaited()
 
 
+async def test_a_write_queues_the_cell_as_its_writer_or_not_at_all(queued):
+    """Codex Security on #3959: a cell the fill reads cannot steer someone else's agent."""
+    table = SimpleNamespace(id=uuid.uuid4(), organization_id=ORG)
+    key = uuid.uuid4()
+
+    await module.react_to_write(
+        MagicMock(),
+        _person(api_key_id=key, key_scopes=frozenset()),
+        table,
+        _columns(when_added=True),
+        _record({}),
+        changed=None,
+    )
+    assert queued.await_args.kwargs["runner"] == Runner(USER, key)
+
+    queued.reset_mock()
+    for ctx in (
+        AuthContext(user_id=None, organization_id=ORG, role="member"),
+        _person(subject_is_publisher_fallback=True),
+        _person(principal_agent_id=uuid.uuid4()),
+        _person(routine_id=uuid.uuid4()),
+        _person(api_key_id=key, key_scopes=frozenset(), key_internal=True),
+    ):
+        await module.react_to_write(
+            MagicMock(), ctx, table, _columns(when_added=True), _record({}), changed=None
+        )
+    queued.assert_not_awaited()
+    module._may_run.return_value = False
+    await module.react_to_write(
+        MagicMock(), _person(), table, _columns(when_added=True), _record({}), changed=None
+    )
+    queued.assert_not_awaited()
+
+
+async def test_whether_a_person_may_run_the_agent_is_the_registry_s_answer(monkeypatch):
+    runnable = AsyncMock()
+    monkeypatch.setattr(
+        "app.services.agent_registry.AgentRegistryService.get_runnable_spec", runnable
+    )
+    assert await module._may_run(MagicMock(), _person(), AGENT) is True
+    for refusal in (
+        NotFoundError(message="gone"),
+        AuthorizationError(message="no"),
+        BadRequestError(message="archived"),
+    ):
+        runnable.side_effect = refusal
+        assert await module._may_run(MagicMock(), _person(), AGENT) is False
+
+
+def test_queueing_a_record_again_asks_it_as_whoever_wanted_it_last():
+    first, second, third = uuid.uuid4(), uuid.uuid4(), uuid.uuid4()
+    other, key = uuid.uuid4(), uuid.uuid4()
+    fill = _fill(pending=_queued(first, second), total=2)
+
+    added = module.fill_repo.queue(fill, [second, third], runner=Runner(other, key), cap=3)
+
+    assert added == 1 and fill.total == 3
+    assert fill.pending == [
+        *_queued(first),
+        *_queued(second, third, user=other, key=key),
+    ]
+    assert module.fill_repo.pending_cells(_fill(pending=_queued(first, user=None))) == [
+        (first, None)
+    ]
+    assert module.fill_repo.queue(fill, [uuid.uuid4()], runner=Runner(USER), cap=3) == 0
+
+
 async def test_queueing_joins_the_running_fill_and_replaces_one_set_up_otherwise(monkeypatch):
     stale = _fill(agent_id=uuid.uuid4(), pending=[])
-    fresh = _fill(pending=[str(uuid.uuid4())], total=1)
+    fresh = _fill(pending=_queued(uuid.uuid4()), total=1)
     running = AsyncMock(side_effect=[stale, fresh])
     enqueue = AsyncMock()
     monkeypatch.setattr(module.fill_repo, "running", running)
@@ -359,11 +451,12 @@ async def test_queueing_joins_the_running_fill_and_replaces_one_set_up_otherwise
         settings=_settings(),
         record_ids=[record],
         trigger=FillTrigger.MANUAL,
-        started_by=USER,
+        runner=Runner(USER),
         refill=True,
     )
 
     assert fill is fresh and fill.refill and fill.total == 2
+    assert fill.pending[-1] == _queued(record)[0]
     assert (stale.state, stale.stop_reason) == ("stopped", "changed")
     assert enqueue.await_args.kwargs["dedupe_key"] == f"fill-column:{fresh.id}"
     with pytest.raises(BadRequestError):
@@ -375,7 +468,7 @@ async def test_queueing_joins_the_running_fill_and_replaces_one_set_up_otherwise
             settings=_settings(configured_by=None),
             record_ids=[record],
             trigger=FillTrigger.MANUAL,
-            started_by=USER,
+            runner=Runner(USER),
         )
 
 
@@ -424,14 +517,29 @@ async def test_starting_queues_the_cells_and_nothing_starts_without_any(monkeypa
     ids = [uuid.uuid4()]
     to_fill = AsyncMock(return_value=(ids, 1))
     monkeypatch.setattr(module.fill_repo, "records_to_fill", to_fill)
-    queued.return_value = _fill(pending=[str(ids[0])], total=1)
-    ctx = SimpleNamespace(organization_id=ORG, user_id=USER)
+    queued.return_value = _fill(pending=_queued(ids[0]), total=1)
+    runnable = AsyncMock()
+    monkeypatch.setattr(
+        "app.services.agent_registry.AgentRegistryService.get_runnable_spec", runnable
+    )
+    ctx = _person()
 
     started = await service.start_fill(ctx, uuid.uuid4(), SIZE, FillStart(refill=True))
 
     assert started.fill is not None and started.fill.queued == 1
     assert queued.await_args.kwargs["refill"] is True
+    assert queued.await_args.kwargs["runner"] == Runner(USER)
+    assert runnable.await_args.args == (ctx, AGENT)
     assert to_fill.await_args.kwargs["refill"] is True
+    queued.reset_mock()
+    with pytest.raises(AuthorizationError, match="Only a member"):
+        await service.start_fill(
+            _person(principal_agent_id=uuid.uuid4()), uuid.uuid4(), SIZE, FillStart()
+        )
+    runnable.side_effect = AuthorizationError(message="You may not run this agent")
+    with pytest.raises(AuthorizationError, match="may not run"):
+        await service.start_fill(ctx, uuid.uuid4(), SIZE, FillStart())
+    queued.assert_not_awaited()
     to_fill.return_value = ([], 0)
     assert (await service.start_fill(ctx, uuid.uuid4(), SIZE, FillStart())).fill is None
 
@@ -448,7 +556,7 @@ async def test_a_column_no_agent_fills_has_no_fill_to_start(monkeypatch):
 
 async def test_stop_ends_the_running_fill_and_status_reads_the_latest(monkeypatch):
     service = _operations(monkeypatch, _columns())
-    running = _fill(pending=[str(uuid.uuid4())])
+    running = _fill(pending=_queued(uuid.uuid4()))
     latest = AsyncMock(return_value=running)
     monkeypatch.setattr(module.fill_repo, "latest", latest)
     monkeypatch.setattr(module.fill_repo, "get", AsyncMock(return_value=running))
@@ -482,6 +590,7 @@ def _filler(monkeypatch, fill, *, columns=None, record=None) -> module.ColumnFil
     monkeypatch.setattr(
         module, "member_context", AsyncMock(return_value=SimpleNamespace(organization_id=ORG))
     )
+    monkeypatch.setattr(module.virtual_table_repo, "get_table", AsyncMock(return_value=table))
     monkeypatch.setattr(filler, "_load_table", AsyncMock(return_value=table))
     monkeypatch.setattr(filler, "_columns", AsyncMock(return_value=columns or _columns()))
     monkeypatch.setattr(
@@ -511,13 +620,15 @@ async def test_the_next_cell_is_asked_for_as_the_member_with_the_record_as_data(
         updated_source=None,
         cell_meta=None,
     )
-    fill = _fill(pending=[str(record.id)])
+    fill = _fill(pending=_queued(record.id))
     filler = _filler(monkeypatch, fill, record=record)
     monkeypatch.setattr(filler, "_read_through", AsyncMock(side_effect=lambda _c, _t, r: r))
 
     cell = await filler.next_cell(PAYLOAD)
 
     assert isinstance(cell, module._Cell)
+    assert cell.ctx is module.member_context.return_value
+    assert module.member_context.await_args.kwargs["user_id"] == USER
     assert cell.record_id == record.id and cell.before is None
     assert "Company: Acme" in cell.prompt and cell.review_when_unsure
     assert cell.inputs == {str(COMPANY): "Acme"}
@@ -526,30 +637,21 @@ async def test_the_next_cell_is_asked_for_as_the_member_with_the_record_as_data(
 @pytest.mark.parametrize(
     ("setup", "reason"),
     [
-        ("no_member", "access"),
-        ("no_table", "access"),
+        ("no_table", "changed"),
         ("archived", "changed"),
         ("other_agent", "changed"),
-        ("unrunnable", "access"),
         ("daily_limit", "limit"),
     ],
 )
 async def test_a_fill_that_may_no_longer_run_stops_with_why(monkeypatch, setup, reason):
-    fill = _fill(pending=[str(uuid.uuid4())])
+    fill = _fill(pending=_queued(uuid.uuid4()))
     filler = _filler(monkeypatch, fill)
-    if setup == "no_member":
-        monkeypatch.setattr(module, "member_context", AsyncMock(return_value=None))
-    elif setup == "no_table":
-        filler._load_table.side_effect = NotFoundError(message="gone")
+    if setup == "no_table":
+        module.virtual_table_repo.get_table.return_value = None
     elif setup == "archived":
-        filler._load_table.return_value.archived_at = datetime.now(UTC)
+        module.virtual_table_repo.get_table.return_value.archived_at = datetime.now(UTC)
     elif setup == "other_agent":
         filler._columns.return_value = _columns(agent_id=uuid.uuid4())
-    elif setup == "unrunnable":
-        monkeypatch.setattr(
-            "app.services.agent_registry.AgentRegistryService.get_runnable_spec",
-            AsyncMock(side_effect=BadRequestError(message="archived")),
-        )
     else:
         module.fill_repo.cells_since.return_value = module.CELLS_PER_DAY
 
@@ -557,10 +659,46 @@ async def test_a_fill_that_may_no_longer_run_stops_with_why(monkeypatch, setup, 
     assert (fill.state, fill.stop_reason) == ("stopped", reason)
 
 
-async def test_a_fill_without_a_member_or_running_ends_without_a_look(monkeypatch):
-    filler = _filler(monkeypatch, _fill(runs_as_user_id=None))
+@pytest.mark.parametrize("setup", ["nobody", "no_member", "no_table", "unrunnable", "no_key"])
+async def test_a_cell_whose_runner_may_no_longer_ask_is_skipped_not_the_fill(monkeypatch, setup):
+    """One person losing the table or the agent stops nobody else's cells."""
+    fill = _fill(pending=[*_queued(uuid.uuid4(), user=None if setup == "nobody" else USER)])
+    filler = _filler(monkeypatch, fill)
+    if setup == "no_member":
+        monkeypatch.setattr(module, "member_context", AsyncMock(return_value=None))
+    elif setup == "no_table":
+        filler._load_table.side_effect = NotFoundError(message="gone")
+    elif setup == "unrunnable":
+        monkeypatch.setattr(
+            "app.services.agent_registry.AgentRegistryService.get_runnable_spec",
+            AsyncMock(side_effect=BadRequestError(message="archived")),
+        )
+    elif setup == "no_key":
+        fill.pending = _queued(uuid.uuid4(), key=uuid.uuid4())
+        monkeypatch.setattr(
+            "app.services.api_key.ApiKeyService.context_for_key",
+            AsyncMock(side_effect=AuthenticationError(message="revoked")),
+        )
+
+    assert await filler.next_cell(PAYLOAD) is module._Turn.SKIPPED
+    assert (fill.state, fill.pending, fill.skipped) == ("running", [], 1)
+
+
+async def test_a_cell_queued_with_a_key_is_asked_within_the_key_s_scopes(monkeypatch):
+    key = uuid.uuid4()
+    scoped = SimpleNamespace(organization_id=ORG)
+    for_key = AsyncMock(return_value=scoped)
+    monkeypatch.setattr("app.services.api_key.ApiKeyService.context_for_key", for_key)
+    filler = _filler(monkeypatch, _fill())
+
+    assert await filler._context(ORG, Runner(USER, key)) is scoped
+    assert for_key.await_args.args == (key,)
+    assert for_key.await_args.kwargs == {"organization_id": ORG}
+
+
+async def test_a_fill_no_longer_running_ends_without_a_look(monkeypatch):
+    filler = _filler(monkeypatch, _fill(state="done"))
     assert await filler.next_cell(PAYLOAD) is module._Turn.ENDED
-    module.fill_repo.get.return_value = _fill(state="done")
     assert await filler.next_cell(PAYLOAD) is module._Turn.ENDED
     module.fill_repo.get.return_value = None
     assert await filler.next_cell(PAYLOAD) is module._Turn.ENDED
@@ -568,7 +706,7 @@ async def test_a_fill_without_a_member_or_running_ends_without_a_look(monkeypatc
 
 async def test_a_gone_record_or_a_person_s_cell_is_skipped(monkeypatch):
     first, second = uuid.uuid4(), uuid.uuid4()
-    fill = _fill(pending=[str(first), str(second)])
+    fill = _fill(pending=_queued(first, second))
     filler = _filler(monkeypatch, fill)
 
     assert await filler.next_cell(PAYLOAD) is module._Turn.SKIPPED
@@ -646,7 +784,7 @@ async def test_the_answer_is_written_as_the_agent_with_where_it_came_from(
     monkeypatch, answered, review, state, counted, written
 ):
     record = _record({})
-    fill = _fill(pending=[str(record.id)])
+    fill = _fill(pending=_queued(record.id))
     filler = _filler(monkeypatch, fill, record=record)
     update = AsyncMock()
     if answered.answer and answered.answer["value"] == "lots":
@@ -677,7 +815,7 @@ async def test_settling_locks_storage_before_the_fill_and_the_record_as_an_edit_
     """Codex on #3959: an edit holds storage, then its refill waits on the fill and the
     record, so settling in another order deadlocks with it."""
     record = _record({str(SIZE): 40})
-    fill = _fill(pending=[str(record.id)])
+    fill = _fill(pending=_queued(record.id))
     filler = _filler(monkeypatch, fill, record=record)
     order: list[str] = []
     module.quotas.lock_storage.side_effect = lambda *_: order.append("storage")
@@ -693,7 +831,7 @@ async def test_settling_locks_storage_before_the_fill_and_the_record_as_an_edit_
 
 async def test_a_cell_a_person_changed_meanwhile_is_kept(monkeypatch):
     record = _record({str(SIZE): 40})
-    fill = _fill(pending=[str(record.id)])
+    fill = _fill(pending=_queued(record.id))
     filler = _filler(monkeypatch, fill, record=record)
 
     await filler.settle(_cell(fill, record.id), _answered(12))
@@ -704,7 +842,7 @@ async def test_a_cell_a_person_changed_meanwhile_is_kept(monkeypatch):
 async def test_a_record_whose_read_cells_changed_meanwhile_is_asked_again(monkeypatch):
     """Codex on #3959: Company A's answer must not land on a record that now says B."""
     record = _record({str(COMPANY): "Company B"})
-    fill = _fill(pending=[str(record.id)])
+    fill = _fill(pending=_queued(record.id))
     filler = _filler(monkeypatch, fill, record=record)
     update = AsyncMock()
     monkeypatch.setattr(filler, "update_record_cells", update)
@@ -712,13 +850,13 @@ async def test_a_record_whose_read_cells_changed_meanwhile_is_asked_again(monkey
     await filler.settle(_cell(fill, record.id, inputs={str(COMPANY): "Company A"}), _answered(12))
 
     update.assert_not_awaited()
-    assert fill.pending == [str(record.id)] and record.cell_meta is None
+    assert fill.pending == _queued(record.id) and record.cell_meta is None
     assert (fill.filled, fill.skipped, fill.failed, fill.review) == (0, 0, 0, 0)
 
 
 async def test_a_record_gone_after_the_write_gets_no_provenance(monkeypatch):
     record = _record({})
-    fill = _fill(pending=[str(record.id)])
+    fill = _fill(pending=_queued(record.id))
     filler = _filler(monkeypatch, fill)
     module.virtual_table_repo.get_record.side_effect = [record, None]
     monkeypatch.setattr(filler, "update_record_cells", AsyncMock())
@@ -735,13 +873,13 @@ async def test_a_stopped_fill_or_a_spent_budget_writes_nothing_and_keeps_the_cel
 ):
     record = uuid.uuid4()
     for fill, answered, state in (
-        (_fill(state="stopped", pending=[str(record)]), _answered(1), "stopped"),
+        (_fill(state="stopped", pending=_queued(record)), _answered(1), "stopped"),
         (
-            _fill(pending=[str(record)]),
+            _fill(pending=_queued(record)),
             _answered(1, status=RunStatus.BUDGET_EXCEEDED),
             "stopped",
         ),
-        (_fill(pending=[str(uuid.uuid4())]), _answered(1), "running"),
+        (_fill(pending=_queued(uuid.uuid4())), _answered(1), "running"),
         (_fill(pending=[]), _answered(1), "running"),
     ):
         filler = _filler(monkeypatch, fill)
@@ -820,7 +958,7 @@ async def test_a_batch_fills_its_cells_skips_ends_and_hands_on(monkeypatch):
     later.assert_awaited_once()
 
 
-async def test_queueing_onto_a_fill_set_up_the_same_way_keeps_it(monkeypatch):
+async def test_queueing_as_someone_else_joins_the_running_fill(monkeypatch):
     running = _fill(pending=[])
     monkeypatch.setattr(module.fill_repo, "running", AsyncMock(return_value=running))
     monkeypatch.setattr(module, "enqueue", AsyncMock())
@@ -833,7 +971,7 @@ async def test_queueing_onto_a_fill_set_up_the_same_way_keeps_it(monkeypatch):
         settings=_settings(),
         record_ids=[uuid.uuid4()],
         trigger=FillTrigger.ADDED,
-        started_by=None,
+        runner=Runner(uuid.uuid4()),
     )
 
     assert fill is running and fill.state == "running" and not fill.refill
@@ -852,7 +990,7 @@ async def test_an_answer_that_is_no_value_of_the_column_fails_the_cell(monkeypat
         ({"value": "Huge", "unsure": False, "sources": []}, "'Huge' is none of the column's"),
     ):
         record = _record({})
-        fill = _fill(pending=[str(record.id)])
+        fill = _fill(pending=_queued(record.id))
         filler = _filler(monkeypatch, fill, record=record)
 
         await filler.settle(

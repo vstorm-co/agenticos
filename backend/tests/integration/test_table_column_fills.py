@@ -1,9 +1,9 @@
 """An agent filling a table column on the real database (#3900).
 
 The model call is stood in for; everything around it is real: the schema stamping who
-the fill runs as, the queue on the fill row and its job, the cell written as the agent
-with its sources, a person's edit taking the cell back, and the fill stopping for a
-member who left.
+set the fill up, the queue on the fill row - each cell with who it is asked as - and
+its job, the cell written as the agent with its sources, a person's edit taking the
+cell back, and a cell skipped for a member who left.
 """
 
 import uuid
@@ -13,7 +13,7 @@ from unittest.mock import AsyncMock
 import pytest
 from sqlalchemy import delete, func, select
 
-from app.core.exceptions import NotFoundError
+from app.core.exceptions import AuthorizationError, NotFoundError
 from app.db.models.agent_run import RunStatus
 from app.db.models.background_job import BackgroundJob
 from app.db.models.organization import OrganizationMember
@@ -30,7 +30,13 @@ from app.schemas.virtual_table import (
 from app.services.virtual_tables import VirtualTableService
 from app.services.virtual_tables.fills import ColumnFiller, _Answered, _Cell, _Turn
 from app.worker.jobs import FillColumn
-from tests.integration.virtual_table_support import cid, ctx_for, make_org, make_user, orders_table
+from tests.integration.virtual_table_support import (
+    cid,
+    ctx_for,
+    make_org,
+    make_user,
+    orders_table,
+)
 
 pytestmark = pytest.mark.anyio
 
@@ -160,34 +166,62 @@ async def test_a_fill_runs_as_its_member_writes_as_the_agent_and_a_person_takes_
     assert edited.record.cell_meta == {}
 
 
-async def test_new_records_join_one_running_fill_and_a_member_who_left_stops_it(db):
+async def test_each_new_record_is_asked_as_its_writer_and_one_who_left_is_skipped(db):
+    """Codex Security on #3959: a fill never answers one member's write with another's access."""
     ctx, service, table = await _leads(db, when_added=True)
     quantity = uuid.UUID(cid(table, "Quantity"))
-    for name in ("Acme", "Globex"):
+    writer = await make_user(db)
+    db.add(OrganizationMember(organization_id=ctx.organization_id, user_id=writer.id, role="admin"))
+    await db.flush()
+    other = ctx.model_copy(update={"user_id": writer.id, "role": "admin"})
+    for who, name in ((ctx, "Acme"), (other, "Globex")):
         await service.create_record(
-            ctx, table.id, RecordCreate(values={cid(table, "Customer"): name})
+            who, table.id, RecordCreate(values={cid(table, "Customer"): name})
         )
 
     fill = await fill_repo.latest(
         db, organization_id=ctx.organization_id, table_id=table.id, column_id=quantity
     )
-    assert fill is not None and fill.trigger == "added" and len(fill.pending) == 2
+    assert fill is not None and fill.trigger == "added"
+    assert [runner.user_id for _, runner in fill_repo.pending_cells(fill) if runner] == [
+        ctx.user_id,
+        writer.id,
+    ]
     assert await _jobs(db, fill.id) == 1
 
     await db.execute(
         delete(OrganizationMember).where(
             OrganizationMember.organization_id == ctx.organization_id,
-            OrganizationMember.user_id == ctx.user_id,
+            OrganizationMember.user_id == writer.id,
         )
     )
-    turn = await ColumnFiller(db).next_cell(
-        FillColumn(organization_id=ctx.organization_id, fill_id=fill.id)
-    )
-    assert turn is _Turn.ENDED
-    # The worker's context commits the stop; flushed here so the refresh reads it back.
+    payload = FillColumn(organization_id=ctx.organization_id, fill_id=fill.id)
+    filler = ColumnFiller(db)
+    cell = await filler.next_cell(payload)
+    assert isinstance(cell, _Cell) and cell.ctx.user_id == ctx.user_id
+    await filler.settle(cell, _answer(12))
+    assert await filler.next_cell(payload) is _Turn.SKIPPED
+    assert await filler.next_cell(payload) is _Turn.ENDED
     await db.flush()
     await db.refresh(fill)
-    assert (fill.state, fill.stop_reason, len(fill.pending)) == ("stopped", "access", 2)
+    assert (fill.state, fill.filled, fill.skipped, fill.pending) == ("done", 1, 1, [])
+
+
+async def test_a_write_by_someone_who_may_not_run_the_agent_waits_for_a_start(db, runnable):
+    ctx, service, table = await _leads(db, when_added=True)
+    quantity = uuid.UUID(cid(table, "Quantity"))
+    runnable.side_effect = AuthorizationError(message="You may not run this agent")
+
+    await service.create_record(
+        ctx, table.id, RecordCreate(values={cid(table, "Customer"): "Acme"})
+    )
+
+    assert (await service.fill_status(ctx, table.id, quantity)).fill is None
+    with pytest.raises(AuthorizationError):
+        await service.start_fill(ctx, table.id, quantity, FillStart())
+    runnable.side_effect = None
+    started = await service.start_fill(ctx, table.id, quantity, FillStart())
+    assert started.fill is not None and started.fill.queued == 1
 
 
 async def test_a_changed_instruction_stops_the_fill_and_its_answer_is_not_written(db):

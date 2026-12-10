@@ -1,6 +1,7 @@
 """Fills of table columns by an agent (#3900): their queue, progress and cost."""
 
 from collections.abc import Sequence
+from dataclasses import dataclass
 from datetime import datetime
 from decimal import Decimal
 from uuid import UUID, uuid4
@@ -15,6 +16,14 @@ from app.db.models.virtual_table import VirtualTableRecord
 
 _AGENT_RUNS_SAMPLED = 50
 """How many of an agent's latest completed runs its average cost is taken over."""
+
+
+@dataclass(frozen=True)
+class Runner:
+    """Who a queued cell is asked as: the member, through the key they wrote with if any."""
+
+    user_id: UUID
+    api_key_id: UUID | None = None
 
 
 async def get(
@@ -196,17 +205,42 @@ async def records_to_fill(
 
 
 def pending_ids(fill: TableColumnFill) -> list[UUID]:
-    return [UUID(str(item)) for item in fill.pending]
+    return [UUID(entry["record"]) for entry in fill.pending]
 
 
-def queue(fill: TableColumnFill, record_ids: Sequence[UUID], *, cap: int) -> int:
-    """Add the records not yet queued, up to `cap` queued in all; how many were added."""
-    queued = [str(item) for item in fill.pending]
-    known = set(queued)
+def pending_cells(fill: TableColumnFill) -> list[tuple[UUID, Runner | None]]:
+    """The queued records in order, each with who it is asked as; `None` for nobody left."""
+    return [
+        (
+            UUID(entry["record"]),
+            None
+            if entry["user"] is None
+            else Runner(UUID(entry["user"]), None if entry["key"] is None else UUID(entry["key"])),
+        )
+        for entry in fill.pending
+    ]
+
+
+def drop_first(fill: TableColumnFill) -> None:
+    fill.pending = fill.pending[1:]
+
+
+def queue(fill: TableColumnFill, record_ids: Sequence[UUID], *, runner: Runner, cap: int) -> int:
+    """Add the records not yet queued, up to `cap` queued in all; how many were added.
+
+    A record already queued keeps its place and is now asked as `runner`: the latest
+    write or start that wanted it decides whose access answers it.
+    """
+    entry = {
+        "user": str(runner.user_id),
+        "key": None if runner.api_key_id is None else str(runner.api_key_id),
+    }
+    wanted = {str(item) for item in record_ids}
+    queued = [{**cell, **entry} if cell["record"] in wanted else cell for cell in fill.pending]
+    known = {cell["record"] for cell in queued}
     added = [str(item) for item in record_ids if str(item) not in known][
         : max(cap - len(queued), 0)
     ]
-    if added:
-        fill.pending = [*queued, *added]
-        fill.total += len(added)
+    fill.pending = [*queued, *({"record": record, **entry} for record in added)]
+    fill.total += len(added)
     return len(added)
