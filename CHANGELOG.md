@@ -51,13 +51,6 @@ Two things are versioned separately from this file and worth knowing about:
 - A column's type can be changed from its header menu, **Change type**, which offers only the types its values convert to and shows, before anything is saved, how many values are rewritten, a few examples and how many do not convert; **Columns** shows the same preview. Values that do not convert are emptied only when confirmed, each kept in its record's history, and a required column is never emptied. A date and time column can now become a date, the day each value falls on in the person's time zone. Over the API, `POST /tables/{id}/schema/preview` reads the same body as `PUT /tables/{id}/schema`, which gains `clear_unconvertible` and `time_zone`.
 
 - A table column can be filled by an agent. **Fill with an agent** in the column's header menu sets a published agent, an instruction and the columns it reads; the agent reads them as data and answers one cell at a time with a value of the column's type, how sure it is and its sources. It runs by hand or by itself when a record is added or a column it reads changes, and each cell is asked as whoever wanted it - the member who pressed **Start** or whose change queued the record - within their budget and access, never as the member who set the column up; a change by someone who may not run the agent waits for a **Start**. The dialog estimates the cost first, a strip shows progress and **Stop**, each filled cell carries a mark with the agent's note and sources, and a person's edit always wins. Cells the agent was unsure of are marked for review, and the member whose change or **Start** began the fill gets one **Cells to review** notification a day per column. A fill writes at most 500 cells, a table's fills 2,000 a day. API: `POST /tables/{id}/columns/{column_id}/fill` (with `dry_run` for the estimate), `POST .../fill/stop` and `GET .../fill`; records carry `cell_meta`. See [columns an agent fills](docs/virtual-tables.md#agent-columns).
-- **Releases can submit the iPhone app to App Store review.** With the repository
-  variable `AGENTICOS_APP_STORE_SUBMISSION_ENABLED=true`, a release whose app sources
-  changed since the version on the App Store is processed, attached to a new App Store
-  version with release notes and submitted; it goes live once Apple approves it. A
-  version still in review or a rejection holds later releases in TestFlight, and a
-  manual **App release** run with `app_store` submits anyway. The app now declares
-  standard encryption only, so no export compliance question blocks a submission.
 - Four system variables give an agent the person's current state in its instructions: `{{automations}}` (this agent's routines and watches the person set up, with schedule, next run, state and a last error), `{{waiting_for_user}}` (approvals, unread Inbox cards, tasks due today or overdue), `{{user_connections}}` (personal and organization accounts and MCP servers, with their state) and `{{user_role}}` (role and permissions). A run reads only those its own agent's instructions name, as the person and under their permissions, and only where the person alone reads the answer; a group chat, a shared or project chat, a visitor, an API key and an event trigger get a line saying the state is not shown there. The operator prompt candidate ends with all four.
 - What came of a run can be reported after it ended: `POST /runs/{run_id}/outcomes` takes a label, a verdict (`good`, `bad` or `neutral`), an optional value, note and time, and agents get the platform tool `report_run_outcome`. A label reported again replaces the earlier report. A `bad` outcome counts as a down-rating in Improve's evidence, its label and note read as the comment, and becomes the note of a case kept from that answer when nobody commented on it; a `good` one counts as an up-rating. The run's detail in Activity lists its outcomes, and a person's data export and erasure cover the notes they reported.
 - The morning briefing says more when **Daily briefing & suggestions** is on: once a day, even without watch findings, it counts how the person's routines, watches, triggers and schedules ended overnight (finished, failed, stopped by a budget), what waits for them (approvals, agent questions, runs that left a gated step in their answer for them to finish) and how many things their agents newly remembered about them, with a link to **Settings → Memory** to review or undo each. The chat-app message carries counts only; what was remembered stays in the console.
@@ -78,6 +71,46 @@ Two things are versioned separately from this file and worth knowing about:
 - Migration `backend/alembic/versions/0448_memory_claim_confirmed_at.py` adds `memory_claims.confirmed_at` (nullable): the latest time a source repeated a claim's value, so a delivery dated before it that arrives late becomes a dispute instead of replacing the value. Existing claims read as never repeated. Downgrading drops the column.
 - Migration `backend/alembic/versions/0449_record_comment_answers.py` adds `record_comment_answers`, whether the person who asked an agent in a record's comments posted or discarded its answer, and an index on the record a queued agent run was asked from. Nothing is backfilled. Downgrading drops both, so answers already decided appear again to their askers.
 - Migration `backend/alembic/versions/0450_fill_cells_run_as_writer.py` turns each queued cell of a running agent fill into `{"record", "user", "key"}`, naming who it is asked as; cells already queued keep the member their fill ran as. Downgrading keeps only the record ids, which then run as the fill's own member.
+
+## [1.119.0] - 2026-12-10
+
+### Added
+
+- **Releases can submit the iPhone app to App Store review.** With the repository
+  variable `AGENTICOS_APP_STORE_SUBMISSION_ENABLED=true`, a release whose app sources
+  changed since the version on the App Store is processed, attached to a new App Store
+  version with release notes and submitted; it goes live once Apple approves it. A
+  version still in review or a rejection holds later releases in TestFlight, and a
+  manual **App release** run with `app_store` submits anyway. The app now declares
+  standard encryption only, so no export compliance question blocks a submission.
+- **Remove headers and footers** for LiteParse, in a knowledge base's **Edit** dialog and as `liteparse_remove_headers_footers` in the collection's configuration and in an upload's override, on by default. It removes running headers and footers by the same rule as PyMuPDF; off, every line stays.
+- **Maximum picture size** is a new setting for a knowledge base, in a knowledge base's **Edit** dialog and as `image_description.max_image_area_percent` in the collection's configuration and in an upload's override. A picture drawn over more than this share of its page (90% by default; 100 keeps every picture), such as a full-page background or a scan behind its own text, is not described. A page with no text of its own keeps such a picture, so an export that is one image per page, or a scan read with OCR off, is still described. The upload preview lists such pictures as too large, and each picture PyMuPDF does not describe on its own with its reason.
+- PyMuPDF reads more of a PDF's structure. In Markdown output, headings come from the PDF's outline (bookmarks) as `#` headings, bold and italic text is `**bold**` and `*italic*`, and highlighted text is `==highlighted==`. In both outputs, a line that starts with a bullet glyph is a list item, and a footnote linked to its reference moves right after the paragraph that cites it, as `[^1]` and `[^1]: note` in Markdown and `[1]` in plain text. Text set in the Symbol font, such as Greek letters and µ written by Word or LibreOffice, reads as the characters the page shows instead of Latin letters or unreadable codes. A PDF without an outline gets no headings; font sizes are not used to guess them.
+- PyMuPDF keeps a PDF's web links in Markdown output as `[text](address)`, so an agent can give the address to the user. Only `http`, `https` and `mailto` addresses are written; a link inside a table or a heading keeps its text only.
+
+### Fixed
+
+- LiteParse no longer loses body text near the top of a page. Its own header and footer removal also dropped lines such as "Hall B, doors open 08:30" under each day's heading, and the first lines of a page; it is no longer used.
+- Running headers and footers are found line by line for PyMuPDF and LiteParse, so a header that sits in one text block with the page's first heading is found too. A line counts when its text repeats, or differs only in the page number, on at least 70% of the pages or of the odd or even pages. The first page each one is on keeps it, so a name that only a running header carries, such as a hotel's in its handbook, stays in the document once. Before, a number anywhere in the line was ignored, so a top line such as "Day 1 - 13 May" could count as a header.
+- PyMuPDF reads a table exported from Word with its real columns. A shaded cell that Word paints twice, once inset by the cell margin, made a six-column table come out with eighteen. A text block that runs across two tables, or from one table into the next, no longer indexes the second table's values twice, once in the table and once as loose lines.
+- LiteParse keeps the line breaks inside a table cell as `<br>`, so a cell holding a multi-line SQL statement or a wrapped address no longer reads as one run of words. A cell is changed only where its lines hold exactly the text LiteParse read for it; the text itself never changes.
+- PyMuPDF describes what a page shows rather than only a picture's stored bytes. A photo pasted over part of a diagram, an arrow or label drawn on a screenshot, a white box hiding part of a picture and a clip path cropping it are rendered as the page shows them; pictures overlapping one another, such as a screenshot with an inset zoom, are described once as one picture; a picture hidden under another, placed twice or cut away is not described. A line drawing stored as black ink with a transparency mask is no longer sent to the model as a black box, and a gradient bar with its title over it is described with the title.
+- PyMuPDF no longer takes a frame around a section of text for a drawn figure. A bordered box exported as a one-column table, a heading row over its paragraphs, was rendered as a picture and its heading and paragraphs left the text. Parts of one drawing whose areas overlap, such as boxes fanning out from an order code, are one figure instead of several overlapping ones.
+- LiteParse describes figures a page draws out of lines and shapes (wiring diagrams, flow charts, org charts, charts) as pictures, by the same rule as PyMuPDF: a box's name goes with its figure and leaves the text, while paragraphs and frames around text stay. Overlapping pictures, such as a screenshot with an inset zoom, are described once as one picture. LiteParse exposes no clip paths, so a picture covered or cropped by another is still described as stored.
+- LiteParse writes a PDF's web links in Markdown output on the words they cover. Its own link output dropped some links and put others on the line above, such as `[and lifts on every](…)` for a link on "step-free entrance plan"; links are now placed from the page's link annotations, and a paragraph whose words cannot be matched to its text keeps its text without links. A full stop or comma after a link stays outside it, as in GitHub's links. Only `http`, `https` and `mailto` addresses are written.
+- A PDF's typeset ligatures read as their letters, so `ﬂoor` and `Konﬁguration` read `floor` and `Konfiguration`: in a PyMuPDF knowledge base, where a search for them now finds the passage, and in the text of a PDF attached to a chat, read from a connected account's files or extracted by a workflow's document step. `ß`, umlauts and `œ` are letters, not ligatures, and stay as they are.
+- A link's address no longer goes into a chunk's embedding or its keyword score: `[the pricing page](https://…)` is embedded and scored as `the pricing page`, and Markdown backslash escapes such as `1\. Step` are dropped from the embedded text too. The stored chunk and its citation keep the address. Keyword scoring applies to every chunk at once; a chunk stored before keeps its embedding until the collection is re-ingested.
+- A member of several organizations can attach files in chat again. The console's
+  upload proxy dropped the selected organization, so with no personal or default
+  organization every attachment was refused with 400 (#3989).
+
+### Upgrading
+
+- Re-ingest a PyMuPDF collection with tables exported from Word, and a LiteParse collection with tables whose cells hold several lines, to get the fixed tables.
+- Re-ingest a PyMuPDF collection that describes pictures to get the pictures as the page shows them and the text of framed sections back. Full-page pictures are no longer described; set **Maximum picture size** to 100 to keep describing them.
+- Re-ingest a PyMuPDF collection to get headings, emphasis, lists, footnotes, Symbol-font characters and ligatures as letters in its text.
+- Re-ingest PyMuPDF and LiteParse collections to apply the new header and footer rule. A running header or footer now stays on the first page it appears on; switch **Remove headers and footers** off to keep every line.
+- Re-ingest a collection with links in its text to leave link addresses out of its embeddings, and a PyMuPDF or LiteParse collection to get its web links.
 
 ## [1.118.1] - 2026-12-09
 
@@ -125,12 +158,6 @@ Two things are versioned separately from this file and worth knowing about:
 ### Upgrading
 
 - Migration `backend/alembic/versions/0428_workflow_input_notices.py` allows the new notification type in `notifications` and `notification_preferences`. Downgrading deletes those notifications and preferences.
-- A migration widens the allowed view kinds to `calendar` and `timeline`. Downgrading it is refused while calendar or timeline views exist.
-- A migration links each tool approval decided with a plan to that plan's approval and allows `plan` as how a call was decided. Downgrading it is refused while such rows exist.
-- A migration adds `table_pins`, each person's pinned tables, and another indexes each table's records by when they last changed, which the Tables home orders by. The index build holds writes to table records until the upgrade commits.
-- A migration records the source of each new record change in `virtual_table_record_history.source`; older changes keep only their member. Another adds `record_comments`. Downgrading drops both, losing every comment.
-- A migration adds `virtual_table_counters`, the last number each automatic number column gave out. Downgrading it is refused while a table schema has such a column.
-- A migration adds `table_column_fills`, each agent column's fills, and `cell_meta` on table records, and allows the `table_cells_review` notification. Downgrading drops both, losing which cells an agent filled, and deletes those notifications and their preferences.
 
 ## [1.116.0] - 2026-12-09
 
@@ -478,35 +505,6 @@ Two things are versioned separately from this file and worth knowing about:
   integrations and released migration chains and preserves existing Google Chat and
   WhatsApp exposures and notification preferences. Databases from early drafts of
   #2805 with different migration IDs may require a backup from a released version.
-- Add and edit notes and claims directly in personal and organization memory.
-- Browse personal and organization memory, publish a reviewed claim or note to a group or organization, and inspect typed business objects with evidence and date-aware recall.
-- Record verified Gmail or signed webhook observations in organization memory through published Workflows. Compose approvals and notifications using the existing steps.
-- Link matching Gmail and reviewed chat evidence on a shared business object, and resolve conflicting values in the organization memory library.
-- Choose a separate Memory maintenance model during bootstrap with `--memory-maintenance-model`.
-- Browse previous versions of personal Notes, restore a version, and let Memory Maintenance update individual opted-in notes from private conversations.
-- Route shared commitment deadline changes to Inbox with a versioned rule, a shadow mode and recipient access checks.
-- Merge and restore business object aliases with an audit trail, and resume an exact-identity backfill from its last completed batch.
-
-- Find working Notes and typed facts from one recall tool, with accessible evidence on current matches. In private chats AgenticOS can follow the conversation history, and recall can link directly to a readable source message.
-- Use a signed, reviewed object-key namespace to record multiple CRM objects of one type and property from a workflow.
-- Record and recall dated relationships between projects, clients, responsible people and commitments.
-- Assign an authoritative Workflow per object property and compare Inbox recommendations with the deterministic rule in Shadow.
-
-### Changed
-
-- Refresh every comparison guide against 1.95: Microsoft Teams, Discord, Matrix, SMS, email, iMessage and telephone calls, evals, and the desktop and phone apps are no longer listed as gaps. Add guides for Kortix, LobeHub, Onyx, Open WebUI and LibreChat, Agno AgentOS, OpenAgents, OpenHuman, Langdock, Dust, Mistral, deepset and agents in Slack, plus a DIY stack comparison and a licence terms page, in all four languages.
-
-### Fixed
-
-- Keep typed memory values out of text-only consolidation, honor Workflow authority changes, and open the source conversation from note history.
-- Keep stored Gmail evidence under memory permissions after mailbox access ends, and open Inbox deadline links in the originating organization.
-- Rank historical memory by the status known at the requested time and resume consolidation by property after a worker interruption.
-- Preserve unrelated note content when maintenance replaces an exact block and verify literal typed values and dates against the source quote.
-- Keep memory erasure from scanning the ledger for every deleted claim by indexing references to superseded claims.
-
-- Preserve typed values in memory corrections, refresh external object labels, and extract the same property on distinct objects from one conversation.
-- Preserve validity dates when publishing memories and rank relevant memories before limiting the result set.
-- Save short cross-chat handoffs and other working notes through the Notes tool when the agent needs to refer to them later.
 
 ## [1.111.0] - 2026-12-06
 
@@ -24495,7 +24493,8 @@ installed hook did nothing.
   codebase has diverged from the generator past the point where a 3-way merge
   helps.
 
-[Unreleased]: https://github.com/vstorm-co/agenticos/compare/v1.118.1...HEAD
+[Unreleased]: https://github.com/vstorm-co/agenticos/compare/v1.119.0...HEAD
+[1.119.0]: https://github.com/vstorm-co/agenticos/compare/v1.118.1...v1.119.0
 [1.118.1]: https://github.com/vstorm-co/agenticos/compare/v1.118.0...v1.118.1
 [1.118.0]: https://github.com/vstorm-co/agenticos/compare/v1.117.0...v1.118.0
 [1.117.0]: https://github.com/vstorm-co/agenticos/compare/v1.116.0...v1.117.0

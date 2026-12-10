@@ -223,15 +223,21 @@ class RAGParsedPicture(BaseSchema):
     `description` is what the model said, for a `described` picture only. A
     preview sends nothing to the model, so what it finds is `pending`: read when
     the document is indexed. `scan` marks a whole page with no text layer, which
-    PyMuPDF's OCR hands to the same model.
+    PyMuPDF's OCR hands to the same model. A `skipped` picture is not described on
+    its own: `reason` says why, and `refers_to` is the place (from 1) in this list of
+    the picture that describes it, when there is one.
     """
 
     page_num: int
-    fate: Literal["described", "failed", "too_small", "pending"]
+    fate: Literal["described", "failed", "too_small", "too_large", "pending", "skipped"]
     bbox: tuple[float, float, float, float] | None = None
     page_size: tuple[float, float] | None = None
     description: str = ""
     scan: bool = False
+    reason: Literal["grouped", "duplicate", "clipped", "hidden", "folded", "unreadable"] | None = (
+        None
+    )
+    refers_to: int | None = None
 
 
 class RAGParsedContent(BaseSchema):
