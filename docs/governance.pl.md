@@ -1,5 +1,5 @@
 ---
-source_sha: "351c0b423002"
+source_sha: "0a9e31cf53a1"
 ---
 
 # Governance { #governance }
@@ -3173,12 +3173,13 @@ Kto ma `org:settings`, widzi całość. Każdy inny, kto otworzy tę kartę, wid
 swoje działania oraz to, co polityka sama zrobiła z jego kluczami, rutynami i
 bazami wiedzy. Ta sama lista to `GET /api/v1/housekeeping/history`.
 
-Każdy znajduje też swoją część w widżecie Porządki: w zakładce **Historia** okna
-**Przejrzyj wszystkie** albo, gdy nie ma już nic do przejrzenia, przez link
-**Historia** na karcie. Na stronie **Ja** karta zostaje tylko wtedy, gdy jest
-historia z ostatnich siedmiu dni. Kto ma `org:settings`, dostaje też link do tej
-sekcji. Widżet pyta API z `own=true`, które zwraca całą część wywołującego,
-kimkolwiek jest.
+Każdy znajduje też swoją część w widżecie Porządki. Dopóki coś czeka na
+przegląd, jest w zakładce **Historia** okna **Przejrzyj wszystkie** na karcie.
+Gdy nie ma już nic do przejrzenia, karta na stronie Organizacja nie zajmuje
+miejsca. Na stronie **Ja** własna karta członka zostaje, z linkiem **Historia**,
+dopóki jego historia ma wpis z ostatnich siedmiu dni. Kto ma `org:settings`,
+czyta całość tutaj w każdej chwili. Starsze wpisy są zawsze w API: `own=true`
+zwraca całą część wywołującego, kimkolwiek jest.
 
 ### Porządki z Architektem { #housekeeping-architect }
 
