@@ -246,6 +246,25 @@ async def test_the_views_filters_narrow_every_part_and_more_than_the_cap_is_flag
     assert read.unscheduled_total == 2
 
 
+async def test_the_filters_and_search_on_screen_narrow_the_timeline_before_they_are_saved(db):
+    tables, views, ctx, _org, table = await _setup(db)
+    for name in ("Keep", "Drop"):
+        await _add(tables, ctx, table, Name=name, Start="2026-10-02", End="2026-10-03")
+        await _add(tables, ctx, table, Name=name)
+    view = await _view(views, ctx, table)
+    starts = RecordFilter(column_id=_id(table, "Name"), op="starts_with", value="Keep")
+
+    filtered = await views.read_timeline(
+        ctx, table.id, view.id, start=_FROM, end=_TO, filters=f"[{starts.model_dump_json()}]"
+    )
+    searched = await views.read_timeline(
+        ctx, table.id, view.id, start=_FROM, end=_TO, search="drop"
+    )
+
+    assert (len(filtered.items), filtered.unscheduled_total) == (1, 1)
+    assert (len(searched.items), searched.unscheduled_total) == (1, 1)
+
+
 async def test_a_timeline_refuses_a_range_too_wide_or_a_view_of_another_kind(db):
     _tables, views, ctx, _org, table = await _setup(db)
     view = await _view(views, ctx, table)

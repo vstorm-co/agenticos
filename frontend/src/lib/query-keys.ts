@@ -7,6 +7,7 @@
  */
 import { canonicalFacet } from "@/lib/agent-facets";
 import type { LogQuery, RunHistoryQuery } from "@/lib/workflows/types";
+import type { WorkingQuery } from "@/lib/table-views-api";
 import type { SharingResourceType } from "@/types/sharing";
 
 export const qk = {
@@ -1265,6 +1266,8 @@ export const qk = {
     recordsAll: (tableId: string) => ["tables", tableId, "records"] as const,
     // An agent column's latest fill: its own key, polled while it runs.
     fill: (tableId: string, columnId: string) => ["tables", tableId, "fills", columnId] as const,
+    // Every agent column's fill: a record write can start one, so it reads them again.
+    fills: (tableId: string) => ["tables", tableId, "fills"] as const,
     // What filling it would cost now: under `recordsAll`, since it counts the empty cells.
     fillEstimate: (tableId: string, columnId: string, refill: boolean) =>
       ["tables", tableId, "records", "fill-estimate", columnId, refill] as const,
@@ -1278,10 +1281,19 @@ export const qk = {
     recordCount: (tableId: string, query: unknown) =>
       ["tables", tableId, "records", "count", query] as const,
     // A calendar view's visible range: under `recordsAll`, so moving a record refreshes it.
-    calendar: (tableId: string, viewId: string, range: { from: string; to: string }) =>
-      ["tables", tableId, "records", "calendar", viewId, range] as const,
-    timeline: (tableId: string, viewId: string, range: { from: string; to: string }) =>
-      ["tables", tableId, "records", "timeline", viewId, range] as const,
+    // The filters and search on screen are part of a read: changing them reads again.
+    calendar: (
+      tableId: string,
+      viewId: string,
+      range: { from: string; to: string },
+      working: WorkingQuery | null = null,
+    ) => ["tables", tableId, "records", "calendar", viewId, range, working] as const,
+    timeline: (
+      tableId: string,
+      viewId: string,
+      range: { from: string; to: string },
+      working: WorkingQuery | null = null,
+    ) => ["tables", tableId, "records", "timeline", viewId, range, working] as const,
     // A sprint board's summary: under `recordsAll`, so moving a card refreshes its burndown.
     sprint: (tableId: string, viewId: string, on: string) =>
       ["tables", tableId, "records", "sprint", viewId, on] as const,

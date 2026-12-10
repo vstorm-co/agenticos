@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import { AgentAvatar } from "@/components/agents/agent-avatar";
 import { ErrorState } from "@/components/states";
 import { useConsoleRouter } from "@/hooks/use-console-router";
+import type { WorkingQuery } from "@/lib/table-views-api";
 import { useTableCalendar } from "@/hooks/use-table-calendar";
 import { getErrorMessage } from "@/lib/api-error";
 import {
@@ -63,6 +64,7 @@ export function TableCalendarView({
   onOpenRecord,
   onAddRecord,
   onLayerNames,
+  working,
 }: {
   tableId: string;
   viewId: string;
@@ -73,6 +75,8 @@ export function TableCalendarView({
   onOpenRecord: (record: RecordRead) => void;
   onAddRecord?: (initial: Record<string, CellValue>) => void;
   onLayerNames?: (names: ReadonlyMap<string, string>) => void;
+  /** The filters and search on screen, read in place of the view's saved ones. */
+  working?: WorkingQuery;
 }) {
   const t = useTranslations("tables.calendar");
   const tErrors = useTranslations("errors");
@@ -81,7 +85,7 @@ export function TableCalendarView({
   const [anchor, setAnchor] = useState(() => new Date());
   const [hiddenLayers, setHiddenLayers] = useState<ReadonlySet<string>>(new Set());
   const days = useMemo(() => visibleDays(config.mode, anchor), [config.mode, anchor]);
-  const calendar = useTableCalendar(tableId, viewId, days);
+  const calendar = useTableCalendar(tableId, viewId, days, working);
   const { conflict, write, dismiss, fetchRecord } = useDatedWrite<CalendarRecord>(tableId);
   const startColumn = columns.find((column) => column.id === config.date_field);
   const kind: DateKind = startColumn?.type === "date" ? "date" : "datetime";

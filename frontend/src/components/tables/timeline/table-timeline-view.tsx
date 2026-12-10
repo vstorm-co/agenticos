@@ -6,6 +6,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { toast } from "sonner";
 
 import { ErrorState } from "@/components/states";
+import type { WorkingQuery } from "@/lib/table-views-api";
 import { useTableTimeline } from "@/hooks/use-table-timeline";
 import { getErrorMessage } from "@/lib/api-error";
 import { dayKey, fromDayKey, shiftCell, type DateKind } from "@/lib/calendar-dates";
@@ -66,6 +67,7 @@ export function TableTimelineView({
   canEdit,
   onScaleChange,
   onOpenRecord,
+  working,
 }: {
   tableId: string;
   viewId: string;
@@ -74,6 +76,8 @@ export function TableTimelineView({
   canEdit: boolean;
   onScaleChange: (scale: TimelineScale) => void;
   onOpenRecord: (record: RecordRead) => void;
+  /** The filters and search on screen, read in place of the view's saved ones. */
+  working?: WorkingQuery;
 }) {
   const t = useTranslations("tables.timeline");
   const tErrors = useTranslations("errors");
@@ -83,7 +87,7 @@ export function TableTimelineView({
   const scroller = useRef<HTMLDivElement>(null);
   const window = useMemo(() => timelineWindow(config.scale, anchor), [config.scale, anchor]);
   const { dayWidth, unit } = TIMELINE_SCALES[config.scale];
-  const timeline = useTableTimeline(tableId, viewId, window);
+  const timeline = useTableTimeline(tableId, viewId, window, working);
   const { conflict, write, dismiss, fetchRecord } = useDatedWrite<Moved>(tableId);
   const startColumn = columns.find((column) => column.id === config.start_field);
   const endName = columns.find((column) => column.id === config.end_field)?.label ?? "";

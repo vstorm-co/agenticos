@@ -15,7 +15,12 @@ from app.repositories import virtual_table_repo
 from app.repositories.virtual_table import FilterClause, SortClause
 from app.schemas.table_view import TimelineConfig, TimelineItem, TimelineRead
 from app.schemas.virtual_table import MAX_COUNT, ColumnDef, RecordRead
-from app.services.virtual_tables.calendar import CalendarOperations, _check_range, _title
+from app.services.virtual_tables.calendar import (
+    CalendarOperations,
+    _check_range,
+    _title,
+    working,
+)
 from app.services.virtual_tables.computed import read_through
 from app.services.virtual_tables.exceptions import InvalidQueryError
 from app.services.virtual_tables.records import _filters, _search
@@ -34,12 +39,20 @@ class TimelineOperations(CalendarOperations):
     """Reading a timeline view over a range."""
 
     async def read_timeline(
-        self, ctx: AuthContext, table_id: UUID, view_id: UUID, *, start: datetime, end: datetime
+        self,
+        ctx: AuthContext,
+        table_id: UUID,
+        view_id: UUID,
+        *,
+        start: datetime,
+        end: datetime,
+        filters: str | None = None,
+        search: str | None = None,
     ) -> TimelineRead:
         """The view's bars and markers touching `[start, end)`, and its records with no end.
 
-        The view's own filters and search narrow every part, as they do in every
-        other kind.
+        The view's filters and search narrow every part, as they do in every other
+        kind; `filters` (JSON) or `search`, given, replace the saved ones.
 
         Raises:
             NotFoundError: The table or view is not one `ctx` may see.
@@ -54,14 +67,14 @@ class TimelineOperations(CalendarOperations):
         if view.kind != "timeline":
             raise InvalidQueryError("view_id", "This view is not a timeline")
         columns = await self._columns(table)
-        config = _live_config(view, columns)
+        config = working(_live_config(view, columns), filters, search)
         timeline = config.timeline
         if timeline is None:
             raise InvalidQueryError("config.timeline", "Choose the start and end columns")
         kind = COLUMN_TYPES[self._column(columns, timeline.start_field).type].kind
         low, high, closing = window.bounds(kind)
         base = _filters(columns, config.filters)
-        search = _search(columns, config.search)
+        searching = _search(columns, config.search)
         starts, ends = timeline.start_field, timeline.end_field
         found, capped = await self._collect(
             ctx,
@@ -79,7 +92,7 @@ class TimelineOperations(CalendarOperations):
                     FilterClause(column_id=ends, kind=kind, op=closing, value=high),
                 ],
             ],
-            search=search,
+            search=searching,
             sort=SortClause(direction="asc", column_id=ends, kind=kind),
             cap=MAX_TIMELINE_RECORDS,
         )
@@ -88,7 +101,7 @@ class TimelineOperations(CalendarOperations):
             ctx,
             table_id,
             [no_end],
-            search=search,
+            search=searching,
             sort=SortClause(direction="asc"),
             cap=MAX_UNSCHEDULED,
         )
@@ -97,7 +110,7 @@ class TimelineOperations(CalendarOperations):
             table_id=table_id,
             organization_id=ctx.organization_id,
             filters=no_end,
-            search=search,
+            search=searching,
             cap=MAX_COUNT,
         )
         return TimelineRead(

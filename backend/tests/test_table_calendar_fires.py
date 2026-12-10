@@ -64,3 +64,22 @@ async def test_a_key_without_agents_view_reads_no_agent_runs_layer() -> None:
     layer = await operations._runs_layer(ctx, WINDOW)
 
     assert (layer.kind, layer.available, layer.items) == ("agent_runs", False, [])
+
+
+def test_what_is_on_screen_replaces_the_saved_filters_and_search() -> None:
+    from app.schemas.table_view import TableViewConfig
+    from app.services.virtual_tables.calendar import working
+    from app.services.virtual_tables.exceptions import InvalidQueryError
+
+    column = uuid.uuid4()
+    saved = TableViewConfig.model_validate(
+        {"filters": [{"column_id": str(column), "op": "is_null", "value": True}], "search": "acme"}
+    )
+    on_screen = f'[{{"column_id": "{column}", "op": "contains", "value": "x"}}]'
+
+    assert working(saved, None, None) == saved
+    narrowed = working(saved, on_screen, "")
+    assert ([item.op for item in narrowed.filters], narrowed.search) == (["contains"], None)
+    assert working(saved, "[]", "beta").filters == []
+    with pytest.raises(InvalidQueryError, match="Not a list of record filters"):
+        working(saved, '{"column_id": 1}', None)

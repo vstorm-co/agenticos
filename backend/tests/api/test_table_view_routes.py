@@ -6,6 +6,7 @@ client builds on, the same split `test_virtual_table_routes.py` documents for
 its own routes.
 """
 
+import json
 import uuid
 from collections.abc import AsyncIterator, Callable, Iterator
 from contextlib import AbstractAsyncContextManager, asynccontextmanager
@@ -255,6 +256,24 @@ async def test_a_calendar_reads_its_range_from_the_from_and_to_parameters(client
     kwargs = service.read_calendar.await_args.kwargs
     assert kwargs["start"].isoformat() == "2026-12-01T00:00:00+01:00"
     assert kwargs["end"].isoformat() == "2027-01-01T00:00:00+01:00"
+
+
+@pytest.mark.parametrize("read", ["calendar", "timeline"])
+async def test_the_filters_and_search_on_screen_are_passed_on_in_place_of_the_saved(
+    client, service, read
+):
+    working = json.dumps([{"column_id": str(uuid.uuid4()), "op": "contains", "value": "Acme"}])
+    span = {"from": "2026-12-01T00:00:00+01:00", "to": "2026-12-31T00:00:00+01:00"}
+    async with client() as http:
+        narrowed = await http.get(
+            _url(f"/{_VIEW}/{read}"), params={**span, "filters": working, "search": ""}
+        )
+        saved = await http.get(_url(f"/{_VIEW}/{read}"), params=span)
+
+    assert (narrowed.status_code, saved.status_code) == (200, 200)
+    first, second = (call.kwargs for call in getattr(service, f"read_{read}").await_args_list)
+    assert (first["filters"], first["search"]) == (working, "")
+    assert (second["filters"], second["search"]) == (None, None)
 
 
 async def test_a_calendar_without_its_range_is_a_422(client, service):

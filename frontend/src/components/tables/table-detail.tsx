@@ -1233,6 +1233,7 @@ export function TableDetail({ id, embedded = false }: { id: string; embedded?: b
                     onOpenRecord={setOpenRecord}
                     onAddRecord={canEdit ? addRecord : undefined}
                     onLayerNames={setLayerNames}
+                    working={{ filters: applied, search }}
                   />
                 ) : (
                   <div className="flex flex-col items-center gap-3 px-9 py-24 text-center sm:py-32">
@@ -1287,6 +1288,7 @@ export function TableDetail({ id, embedded = false }: { id: string; embedded?: b
                     canEdit={canEdit}
                     onScaleChange={(scale) => setScalePick({ viewId: activeView.id, scale })}
                     onOpenRecord={setOpenRecord}
+                    working={{ filters: applied, search }}
                   />
                 ) : (
                   <div className="flex flex-col items-center gap-3 px-9 py-24 text-center sm:py-32">

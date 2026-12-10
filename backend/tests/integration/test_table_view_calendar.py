@@ -219,6 +219,34 @@ async def test_a_date_calendar_reads_the_range_inclusively_and_counts_the_undate
     assert read.layers == []
 
 
+async def test_the_filters_and_search_on_screen_narrow_the_calendar_before_they_are_saved(db):
+    tables, views, ctx, _owner, _org, table = await _setup(db)
+    kept = await _add(tables, ctx, table, Name="Keep", Day="2026-12-02")
+    searched = await _add(tables, ctx, table, Name="Acme call", Day="2026-12-03")
+    await _add(tables, ctx, table, Name="Drop", Day="2026-12-04")
+    await _add(tables, ctx, table, Name="Keep undated")
+    view = await views.create_view(
+        ctx, table.id, TableViewCreate(name="Plan", kind="calendar", config=_config(table))
+    )
+    starts = RecordFilter(column_id=_id(table, "Name"), op="starts_with", value="Keep")
+
+    filtered = await views.read_calendar(
+        ctx, table.id, view.id, start=_MONTH, end=_NEXT, filters=f"[{starts.model_dump_json()}]"
+    )
+    found = await views.read_calendar(
+        ctx, table.id, view.id, start=_MONTH, end=_NEXT, search="acme"
+    )
+    cleared = await views.read_calendar(
+        ctx, table.id, view.id, start=_MONTH, end=_NEXT, filters="[]", search=""
+    )
+    with pytest.raises(InvalidQueryError, match="Not a list of record filters"):
+        await views.read_calendar(ctx, table.id, view.id, start=_MONTH, end=_NEXT, filters="{")
+
+    assert ([record.id for record in filtered.records], filtered.undated) == ([kept], 1)
+    assert [record.id for record in found.records] == [searched]
+    assert len(cleared.records) == 3
+
+
 async def test_a_multi_day_record_that_started_before_the_range_is_shown(db):
     tables, views, ctx, _owner, _org, table = await _setup(db)
     spanning = await _add(tables, ctx, table, Name="Offsite", Day="2026-11-28", Until="2026-12-02")

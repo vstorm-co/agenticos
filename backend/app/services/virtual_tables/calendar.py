@@ -16,8 +16,11 @@ import statistics
 from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
-from typing import Literal
+from typing import Annotated, Literal
 from uuid import UUID
+
+from pydantic import Field, TypeAdapter
+from pydantic import ValidationError as PydanticValidationError
 
 from app.core.exceptions import NotFoundError
 from app.core.permissions import AuthContext, Perm
@@ -39,7 +42,7 @@ from app.schemas.table_view import (
     CalendarTasksLayer,
     TableViewConfig,
 )
-from app.schemas.virtual_table import MAX_COUNT, ColumnDef, RecordRead
+from app.schemas.virtual_table import MAX_COUNT, MAX_FILTERS, ColumnDef, RecordFilter, RecordRead
 from app.services.access import AGENT, resolve_access, visible_resource_ids
 from app.services.virtual_tables.computed import read_through
 from app.services.virtual_tables.exceptions import InvalidQueryError, TableArchivedError
@@ -65,6 +68,31 @@ MAX_FIRES_PER_ROUTINE = 62
 """A routine firing every minute would otherwise fill the layer on its own."""
 _PAGE = 100
 _RECENT_RUNS = 5
+
+
+_WORKING_FILTERS = TypeAdapter(Annotated[list[RecordFilter], Field(max_length=MAX_FILTERS)])
+
+
+def working(config: TableViewConfig, filters: str | None, search: str | None) -> TableViewConfig:
+    """`config` narrowed by what is on screen: unsaved filters or search replace the saved.
+
+    `filters` is the JSON list a read's query parameter carries. An empty `search`
+    is no search, as an emptied search box is.
+
+    Raises:
+        InvalidQueryError: `filters` is not a JSON list of record filters.
+    """
+    update: dict[str, object] = {}
+    if filters is not None:
+        try:
+            update["filters"] = _WORKING_FILTERS.validate_json(filters)
+        except PydanticValidationError as problem:
+            raise InvalidQueryError(
+                "filters", f"Not a list of record filters: {problem.errors()[0]['msg']}"
+            ) from None
+    if search is not None:
+        update["search"] = search or None
+    return config.model_copy(update=update)
 
 
 @dataclass(frozen=True)
@@ -155,13 +183,22 @@ class CalendarOperations(TableViewOperations):
         )
 
     async def read_calendar(
-        self, ctx: AuthContext, table_id: UUID, view_id: UUID, *, start: datetime, end: datetime
+        self,
+        ctx: AuthContext,
+        table_id: UUID,
+        view_id: UUID,
+        *,
+        start: datetime,
+        end: datetime,
+        filters: str | None = None,
+        search: str | None = None,
     ) -> CalendarRead:
         """The view's records whose start or span falls in `[start, end)`, and its layers.
 
-        The view's own filters and search narrow the records, as they do in every other
-        kind. `undated` counts the records those filters match that have no start, so
-        the view can say how many it does not show.
+        The view's filters and search narrow the records, as they do in every other
+        kind; `filters` (JSON) or `search`, given, replace the saved ones (`working`).
+        `undated` counts the records those filters match that have no start, so the
+        view can say how many it does not show.
 
         Raises:
             NotFoundError: The table or view is not one `ctx` may see.
@@ -174,7 +211,7 @@ class CalendarOperations(TableViewOperations):
         if view.kind != "calendar":
             raise InvalidQueryError("view_id", "This view is not a calendar")
         columns = await self._columns(table)
-        config = _live_config(view, columns)
+        config = working(_live_config(view, columns), filters, search)
         calendar = config.calendar
         if calendar is None:
             raise InvalidQueryError("config.calendar", "Choose the date column the calendar uses")

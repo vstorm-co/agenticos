@@ -17,7 +17,7 @@ create without bound otherwise.
 """
 
 from datetime import date, datetime
-from typing import Any
+from typing import Annotated, Any
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Query, status
@@ -36,7 +36,7 @@ from app.schemas.table_view import (
     TimelineRead,
     ViewKind,
 )
-from app.schemas.virtual_table import ErrorEnvelope
+from app.schemas.virtual_table import ErrorEnvelope, SearchTerm
 
 router = APIRouter()
 
@@ -144,6 +144,20 @@ async def delete_view(table_id: UUID, view_id: UUID, service: TableViewSvc, ctx:
     await service.delete_view(ctx, table_id, view_id)
 
 
+WorkingFilters = Annotated[
+    str | None,
+    Query(
+        max_length=20_000,
+        description="The filters on screen, as a JSON list of `RecordQuery` filters. Given, "
+        "they replace the view's saved ones, so an unsaved change narrows the read too",
+    ),
+]
+WorkingSearch = Annotated[
+    SearchTerm | None,
+    Query(description="The search on screen; given, it replaces the view's, and empty is none"),
+]
+
+
 @router.get(
     "/{table_id}/views/{view_id}/calendar",
     response_model=CalendarRead,
@@ -161,6 +175,8 @@ async def read_calendar(
     end: datetime = Query(
         alias="to", description="Where it ends, exclusive; at most 62 days after `from`"
     ),
+    filters: WorkingFilters = None,
+    search: WorkingSearch = None,
 ) -> Any:
     """A calendar view's records in one visible range, and its layers.
 
@@ -171,7 +187,9 @@ async def read_calendar(
     read with the caller's own access; one the caller may not read comes back with
     `available: false` and no items.
     """
-    return await service.read_calendar(ctx, table_id, view_id, start=start, end=end)
+    return await service.read_calendar(
+        ctx, table_id, view_id, start=start, end=end, filters=filters, search=search
+    )
 
 
 @router.get(
@@ -191,6 +209,8 @@ async def read_timeline(
     end: datetime = Query(
         alias="to", description="Where it ends, exclusive; at most 400 days after `from`"
     ),
+    filters: WorkingFilters = None,
+    search: WorkingSearch = None,
 ) -> Any:
     """A timeline view's bars and markers in one visible range, and its records with no end.
 
@@ -200,7 +220,9 @@ async def read_timeline(
     `unscheduled`, up to 100, with `unscheduled_total` counting them all. Each record
     is read through its links with the caller's own access.
     """
-    return await service.read_timeline(ctx, table_id, view_id, start=start, end=end)
+    return await service.read_timeline(
+        ctx, table_id, view_id, start=start, end=end, filters=filters, search=search
+    )
 
 
 @router.get(

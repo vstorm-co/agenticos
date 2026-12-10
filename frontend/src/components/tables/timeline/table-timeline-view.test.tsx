@@ -160,6 +160,14 @@ describe("TableTimelineView", () => {
   });
   afterEach(() => vi.useRealTimers());
 
+  it("reads with the filters and search on screen in place of the view's saved ones", async () => {
+    mockRead({ items: [] });
+    renderTimeline({ working: { filters: [], search: "launch" } });
+    await waitFor(() => expect(apiClient.get).toHaveBeenCalled());
+    const params = (vi.mocked(apiClient.get).mock.calls[0]![1] as { params: object }).params;
+    expect(params).toMatchObject({ filters: "[]", search: "launch" });
+  });
+
   it("reads the window the scale shows and places bars, markers and today on it", async () => {
     mockRead({
       items: [

@@ -3,6 +3,7 @@
 import { apiClient } from "./api-client";
 import type {
   CalendarRead,
+  RecordFilter,
   SprintComplete,
   SprintCompleteResult,
   SprintRead,
@@ -44,15 +45,30 @@ export function deleteView(tableId: string, viewId: string): Promise<void> {
   return apiClient.delete<void>(`/tables/${tableId}/views/${viewId}`);
 }
 
+/**
+ * The filters and search on screen, which replace a view's saved ones in its read,
+ * so a change not yet saved to the view narrows what it shows too.
+ */
+export interface WorkingQuery {
+  filters: RecordFilter[];
+  search: string | null;
+}
+
+function workingParams(working?: WorkingQuery): Record<string, string> {
+  if (!working) return {};
+  return { filters: JSON.stringify(working.filters), search: working.search ?? "" };
+}
+
 /** A calendar view's records whose start or span falls in `[from, to)`, and its layers. */
 export function readCalendar(
   tableId: string,
   viewId: string,
   range: { from: string; to: string },
   signal?: AbortSignal,
+  working?: WorkingQuery,
 ): Promise<CalendarRead> {
   return apiClient.get<CalendarRead>(`/tables/${tableId}/views/${viewId}/calendar`, {
-    params: range,
+    params: { ...range, ...workingParams(working) },
     signal,
   });
 }
@@ -63,9 +79,10 @@ export function readTimeline(
   viewId: string,
   range: { from: string; to: string },
   signal?: AbortSignal,
+  working?: WorkingQuery,
 ): Promise<TimelineRead> {
   return apiClient.get<TimelineRead>(`/tables/${tableId}/views/${viewId}/timeline`, {
-    params: range,
+    params: { ...range, ...workingParams(working) },
     signal,
   });
 }

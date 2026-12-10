@@ -133,6 +133,15 @@ describe("TableCalendarView", () => {
     expect(params.to.startsWith("2027-01-11T00:00:00")).toBe(true);
   });
 
+  it("reads with the filters and search on screen in place of the view's saved ones", async () => {
+    mockRead({ records: [] });
+    const filters = [{ column_id: "c9", op: "contains" as const, value: "Acme" }];
+    renderCalendar({ working: { filters, search: null } });
+    await waitFor(() => expect(apiClient.get).toHaveBeenCalled());
+    const params = (vi.mocked(apiClient.get).mock.calls[0]![1] as { params: object }).params;
+    expect(params).toMatchObject({ filters: JSON.stringify(filters), search: "" });
+  });
+
   it("spreads a multi-day record over every day it covers", async () => {
     mockRead({ records: [entry("a", "2026-12-03", { end: "2026-12-05" })] });
     renderCalendar();
