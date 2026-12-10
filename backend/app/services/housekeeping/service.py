@@ -104,12 +104,15 @@ def _not_found(resource_type: str, resource_id: UUID) -> NotFoundError:
     )
 
 
-def _largest_saving_each(findings: list[HousekeepingFinding]) -> Decimal:
+def _largest_saving_each(findings: list[HousekeepingFinding]) -> Decimal | None:
+    """The largest saving per resource, added up; `None` when none of them names an amount."""
     largest: dict[UUID, Decimal] = {}
     for finding in findings:
-        saving = finding.estimated_monthly_usd or Decimal(0)
+        if finding.estimated_monthly_usd is None:
+            continue
+        saving = finding.estimated_monthly_usd
         largest[finding.resource_id] = max(largest.get(finding.resource_id, saving), saving)
-    return sum(largest.values(), Decimal(0))
+    return sum(largest.values(), Decimal(0)) if largest else None
 
 
 class HousekeepingService:

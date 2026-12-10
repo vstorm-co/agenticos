@@ -274,6 +274,7 @@ class HousekeepingSummaryItem(BaseModel):
     newest_since: datetime
     """When the most recent of these findings was first raised; moves only with a new one."""
     estimated_monthly_usd: Decimal | None
+    """Null for a caller who may not see spending, and when no finding of the type names one."""
 
 
 class HousekeepingSummary(BaseModel):

@@ -485,6 +485,26 @@ class TestVisibility:
         assert member_summary.items[0].estimated_monthly_usd is None
         assert (await service.findings(member)).items[0].estimated_monthly_usd is None
 
+    async def test_a_type_whose_suggestions_name_no_amount_has_none_in_the_summary(
+        self, db: AsyncSession, tenant: Tenant
+    ) -> None:
+        await tenant.agent(status=AgentStatus.ARCHIVED, archived_days=181)
+        await tenant.workflow(archived_days=181)
+        service = HousekeepingService(db)
+        await service.compute(tenant.org.id, now=NOW)
+        await db.execute(
+            HousekeepingFinding.__table__.update()
+            .where(HousekeepingFinding.resource_type == "agent")
+            .values(estimated_monthly_usd=Decimal("4.5"))
+        )
+
+        summary = await service.summary(tenant.owner)
+
+        assert [(i.resource_type, i.estimated_monthly_usd) for i in summary.items] == [
+            ("agent", Decimal("4.5")),
+            ("workflow", None),
+        ]
+
     async def test_a_suggestion_about_a_resource_archived_since_is_no_longer_listed(
         self, db: AsyncSession, tenant: Tenant
     ) -> None:
