@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, render, renderHook, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, render, renderHook, screen, waitFor } from "@testing-library/react";
 import { renderToString } from "react-dom/server";
 import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
@@ -913,6 +913,51 @@ describe("the review banner", () => {
     expect(await screen.findByText(/3 routines to review/)).toBeVisible();
     expect(screen.queryByText(/nightly look/)).toBeNull();
     expect(hint.save).not.toHaveBeenCalled();
+  });
+
+  it("stays dismissed when the newest suggestion is resolved and an older one leads", async () => {
+    hint.preferences = { housekeeping_hint_seen: true };
+    routes[SUMMARY] = summary();
+    banner();
+    await userEvent.click(await screen.findByRole("button", { name: "Dismiss" }));
+    cleanup();
+
+    routes[SUMMARY] = summary("2026-12-02T00:00:00Z", true, "2026-11-28T00:00:00Z");
+    banner();
+    await waitFor(() => expect(apiClient.get).toHaveBeenCalledTimes(2));
+    expect(screen.queryByRole("status")).toBeNull();
+  });
+
+  it("holds a dismissal for the visit the same way where storage is refused", async () => {
+    hint.preferences = { housekeeping_hint_seen: true };
+    const getItem = vi.spyOn(window.localStorage, "getItem").mockImplementation(() => {
+      throw new Error("blocked");
+    });
+    const setItem = vi.spyOn(window.localStorage, "setItem").mockImplementation(() => {
+      throw new Error("blocked");
+    });
+    routes[SUMMARY] = summary();
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(
+      <QueryClientProvider client={client}>
+        <HousekeepingBanner
+          list="routines"
+          resourceTypes={["routine", "watch"]}
+          onReview={vi.fn()}
+        />
+      </QueryClientProvider>,
+    );
+    await userEvent.click(await screen.findByRole("button", { name: "Dismiss" }));
+
+    routes[SUMMARY] = summary("2026-12-02T00:00:00Z", true, "2026-11-28T00:00:00Z");
+    await act(() => client.invalidateQueries());
+    expect(screen.queryByRole("status")).toBeNull();
+
+    routes[SUMMARY] = summary("2026-12-03T00:00:00Z", true, "2026-12-03T00:00:00Z");
+    await act(() => client.invalidateQueries());
+    expect(await screen.findByText(/3 routines to review/)).toBeVisible();
+    getItem.mockRestore();
+    setItem.mockRestore();
   });
 
   it("explains itself for one visit, recorded as seen on the server when it shows", async () => {

@@ -14,13 +14,18 @@ import { HousekeepingNotice, ReviewButton } from "./housekeeping-notice";
 
 /**
  * Dismissals live in this browser, keyed by organization and list, and hold when
- * the newest suggestion on the list was first raised: only a new suggestion moves
- * it, which brings the banner back. The one-time hint is the member's own and is
+ * the newest suggestion on the list was first raised: only a suggestion first
+ * raised after it brings the banner back, not one resolved since. The one-time hint is the member's own and is
  * kept on the server, see `HousekeepingHint`. Storage that throws
  * (blocked site data, a private window) reads as nothing stored, and a dismissal
  * there lasts until the page is left.
  */
 const listeners = new Set<() => void>();
+
+/** Whether a dismissal made at the newest suggestion `dismissed` still covers `newest`. */
+function heldBack(dismissed: string | null, newest: string): boolean {
+  return dismissed !== null && Date.parse(newest) <= Date.parse(dismissed);
+}
 
 function subscribe(listener: () => void): () => void {
   listeners.add(listener);
@@ -93,7 +98,7 @@ export function HousekeepingBanner({ list, resourceTypes, onReview }: Housekeepi
   const newest = items
     .map((item) => item.newest_since)
     .reduce((latest, value) => (value > latest ? value : latest));
-  if (dismissed === newest || closed === newest) {
+  if (heldBack(dismissed, newest) || heldBack(closed, newest)) {
     return null;
   }
   const since = items
