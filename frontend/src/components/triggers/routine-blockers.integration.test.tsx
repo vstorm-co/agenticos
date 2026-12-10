@@ -353,8 +353,7 @@ it("leads the row's actions with Review, so a narrow row wraps them together", (
   expect(within(actions).getByRole("button", { name: "Archive" })).toBeVisible();
 });
 
-it("puts the chip by a paused routine's name, without greying it", () => {
-  serve([]);
+function renderPausedWithChip() {
   const finding: HousekeepingFinding = {
     id: "f1",
     resource_type: "routine",
@@ -372,12 +371,25 @@ it("puts the chip by a paused routine's name, without greying it", () => {
   render(<TriggerRow trigger={trigger({ is_active: false })} blockers={[]} finding={finding} />, {
     wrapper,
   });
+}
+
+it("puts the chip by a paused routine's name, without greying it", () => {
+  serve([]);
+  renderPausedWithChip();
 
   const name = screen.getByText("Morning digest");
   expect(name.className).toContain("opacity-60");
   const line = name.parentElement!;
   expect(line).toHaveTextContent("Paused 40 days");
   expect(line.closest(".opacity-60")).toBeNull();
+});
+
+it("describes the runs button with the routine's name and its chip", () => {
+  serve([]);
+  renderPausedWithChip();
+
+  const runs = screen.getByRole("button", { name: "See what this trigger has done" });
+  expect(runs).toHaveAccessibleDescription(/Morning digest.*Paused 40 days/);
 });
 
 it("shows only what the listing proves when a row is rendered without a readiness read", () => {

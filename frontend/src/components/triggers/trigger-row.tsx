@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useId, useState } from "react";
 import {
   Archive,
   ArchiveRestore,
@@ -111,6 +111,7 @@ export function TriggerRow({
   const th = useTranslations("housekeeping");
   const me = useAuthStore((state) => state.user?.id);
   const [reviewing, setReviewing] = useState<RoutineAccessTab | null>(null);
+  const titleId = useId();
   const { setActive, runNow, remove, archive, unarchive } = useTriggers(trigger.agent_id);
   const archived = trigger.archived_at != null;
   const impersonating = useAuthStore((state) => Boolean(state.user?.impersonation));
@@ -185,6 +186,7 @@ export function TriggerRow({
   const pending = trigger.is_active && plannedPause?.done_at === null ? plannedPause : undefined;
   // A paused routine reads as paused; its chip is still something to act on.
   const dim = !trigger.is_active && "opacity-60 grayscale";
+  const hasTitle = Boolean(trigger.name || (showAgent && trigger.agent_name) || finding);
   const suggested: FindingAction[] = !trigger.can_manage
     ? []
     : finding?.reason_key === "archived_long"
@@ -258,6 +260,8 @@ export function TriggerRow({
         type="button"
         onClick={openRuns}
         aria-label={t("viewRuns")}
+        // The label replaces the content, so the name and its chips are read as the description.
+        aria-describedby={hasTitle ? titleId : undefined}
         className={cn(
           "hover:bg-muted/40 -m-1 flex w-full min-w-0 flex-1 basis-full items-center gap-3 rounded-lg p-1 text-left transition-colors @min-[48rem]/routine:basis-0",
         )}
@@ -285,8 +289,8 @@ export function TriggerRow({
         <div className="min-w-0 flex-1 space-y-0.5">
           {/* The routine's own name leads - it was the smallest text in the row,
               under the cadence it is only a property of. */}
-          {(trigger.name || (showAgent && trigger.agent_name) || finding) && (
-            <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+          {hasTitle && (
+            <div id={titleId} className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
               {(trigger.name || (showAgent && trigger.agent_name)) && (
                 <p className={cn("text-sm font-medium [overflow-wrap:anywhere]", dim)}>
                   {trigger.name ?? trigger.agent_name}
@@ -351,7 +355,6 @@ export function TriggerRow({
         {!archived && !trigger.is_active && plannedPause?.done_at && (
           <PausedByHousekeeping at={plannedPause.done_at} />
         )}
-        {/* Review leads the row's actions, so a narrow row wraps them together. */}
         <div
           data-row-actions
           className="ml-auto flex shrink-0 flex-wrap items-center justify-end gap-2 empty:hidden"
