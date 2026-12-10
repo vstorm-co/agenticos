@@ -260,14 +260,21 @@ STILL_BEING_READ = "Its text is still being read by the document parser and is n
 for it to add how the read ended since (`read_since_sent`)."""
 
 
-def was_still_being_read(context: str, filename: str) -> bool:
-    """Whether a stored briefing said this file's text was not ready yet."""
+_PENDING_READER = re.compile(r"\[read by ([^\]\s]+)\]")
+"""Which reader a stored briefing was waiting on, so a later turn adds only that
+reader's result: another run may have read the file since with a reader this
+conversation's agent does not use (Codex on #3991)."""
+
+
+def still_being_read_by(context: str, filename: str) -> str | None:
+    """The reader a stored briefing said was still reading this file, if it said so."""
     header = f"Attached file: {_named(filename)}"
     for block in context.split("\n---\n"):
         first = block.split("\n", 1)[0]
         if (first == header or first.startswith(header + " ")) and STILL_BEING_READ in block:
-            return True
-    return False
+            reader = _PENDING_READER.search(block)
+            return None if reader is None else reader.group(1)
+    return None
 
 
 def read_since_sent(chat_file: ChatFile) -> str:
@@ -293,7 +300,8 @@ def read_since_sent(chat_file: ChatFile) -> str:
 def read_since_its_turn(context: str, files: Sequence[ChatFile]) -> str:
     """What a stored prompt gains from the files of it a parser read after its turn.
 
-    Only a file its briefing (`context`) said was still being read, and within the
+    Only a file its briefing (`context`) said was still being read, by the reader that
+    read it since, and within the
     turn's text budget as `build_prompt` keeps it: the briefing already spent part of
     it, and a prompt grown past the history's own bound would be dropped whole, the
     person's message with it (Codex on #3991).
@@ -301,7 +309,8 @@ def read_since_its_turn(context: str, files: Sequence[ChatFile]) -> str:
     remaining = settings.CHAT_TURN_TEXT_MAX_CHARS - len(context)
     parts: list[str] = []
     for chat_file in files:
-        if not was_still_being_read(context, chat_file.filename):
+        reader = still_being_read_by(context, chat_file.filename)
+        if reader is None or reader != chat_file.read_by:
             continue
         block = read_since_sent(chat_file)
         if len(block) > remaining:
@@ -319,7 +328,10 @@ def _reading_note(chat_file: ChatFile) -> str:
     background: the turn waited for it as long as it may (see `attachment_reading`).
     """
     if chat_file.read_status == "pending":
-        return f"\n{STILL_BEING_READ} Say so if you need it, rather than guessing at what it holds."
+        return (
+            f"\n{STILL_BEING_READ} Say so if you need it, rather than guessing at what it "
+            f"holds. [read by {chat_file.read_by}]"
+        )
     if chat_file.read_status == "failed":
         reason = _read_error(chat_file)
         return "\nThe document parser could not read its text." + (f" {reason}" if reason else "")

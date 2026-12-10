@@ -2360,6 +2360,7 @@ class TestTheThreadAModelIsGivenBack:
         waited = self._row("user", "Summarise it")
         waited.attachment_context = (
             f"\n---\nAttached file: scan.pdf (1 KB, pdf)\n{STILL_BEING_READ}"
+            " [read by connection:one]"
             "\n---\nAttached file: memo.pdf\nIts text follows."
         )
         plain = self._row("user", "And this?")
@@ -2368,21 +2369,37 @@ class TestTheThreadAModelIsGivenBack:
             SimpleNamespace(
                 message_id=waited.id,
                 filename="scan.pdf",
+                read_by="connection:one",
                 read_status="ready",
                 parsed_content="# Lease",
+            ),
+            # Another run read it since with a reader this agent does not use
+            # (Codex on #3991).
+            SimpleNamespace(
+                message_id=waited.id,
+                filename="scan.pdf",
+                read_by="connection:two",
+                read_status="ready",
+                parsed_content="other reader",
             ),
             SimpleNamespace(
                 message_id=waited.id,
                 filename="memo.pdf",
+                read_by="connection:one",
                 read_status="ready",
                 parsed_content="twice",
             ),
             SimpleNamespace(
-                message_id=None, filename="scan.pdf", read_status="ready", parsed_content="lost"
+                message_id=None,
+                filename="scan.pdf",
+                read_by="connection:one",
+                read_status="ready",
+                parsed_content="lost",
             ),
             SimpleNamespace(
                 message_id=uuid4(),
                 filename="scan.pdf",
+                read_by="connection:one",
                 read_status="ready",
                 parsed_content="elsewhere",
             ),
@@ -2406,6 +2423,7 @@ class TestTheThreadAModelIsGivenBack:
         assert "The document parser has since read scan.pdf." in first
         assert "# Lease" in first
         assert "twice" not in first and "lost" not in first and "elsewhere" not in first
+        assert "other reader" not in first
         assert list(read.await_args.args[1]) == [waited.id]
 
     async def test_a_conversation_with_no_summary_is_read_from_its_transcript(self, monkeypatch):

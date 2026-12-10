@@ -1767,17 +1767,29 @@ async def test_unicode_attachment_staging_preserves_original_bytes_and_existing_
 class TestTextReadAfterItsTurn:
     """A later turn's history carries what a parser read after the turn (Codex on #3991)."""
 
-    def test_only_a_file_whose_block_said_it_was_pending_matches(self) -> None:
-        from app.services.attachments import STILL_BEING_READ, was_still_being_read
+    def test_only_a_file_whose_block_said_it_was_pending_names_its_reader(self) -> None:
+        from app.services.attachments import STILL_BEING_READ, still_being_read_by
 
         context = (
             f"\n---\nAttached file: data.pdf (1 KB, pdf) - in your workspace.\n{STILL_BEING_READ}"
+            " Say so. [read by connection:one]"
             "\n---\nAttached file: a.pdf\nIts text follows."
+            f"\n---\nAttached file: bare.pdf\n{STILL_BEING_READ}"
         )
 
-        assert was_still_being_read(context, "data.pdf")
-        assert not was_still_being_read(context, "a.pdf")
-        assert not was_still_being_read(context, "other.pdf")
+        assert still_being_read_by(context, "data.pdf") == "connection:one"
+        assert still_being_read_by(context, "a.pdf") is None
+        assert still_being_read_by(context, "other.pdf") is None
+        assert still_being_read_by(context, "bare.pdf") is None
+
+    def test_a_pending_note_names_the_reader_it_waits_on(self) -> None:
+        from app.services.attachments import _reading_note, still_being_read_by
+
+        note = _reading_note(MagicMock(read_status="pending", read_by="connection:one"))
+
+        assert still_being_read_by(f"\n---\nAttached file: x.pdf{note}", "x.pdf") == (
+            "connection:one"
+        )
 
     def test_late_text_stays_within_the_turn_s_text_limit(
         self, monkeypatch: pytest.MonkeyPatch
@@ -1787,12 +1799,13 @@ class TestTextReadAfterItsTurn:
         from app.services.attachments import STILL_BEING_READ, read_since_its_turn
 
         context = "".join(
-            f"\n---\nAttached file: {name}\n{STILL_BEING_READ}" for name in ("a.pdf", "b.pdf")
+            f"\n---\nAttached file: {name}\n{STILL_BEING_READ} [read by connection:one]"
+            for name in ("a.pdf", "b.pdf")
         )
         files = [
-            MagicMock(filename="memo.pdf", parsed_content="unasked"),
-            MagicMock(filename="a.pdf", parsed_content="x" * 50),
-            MagicMock(filename="b.pdf", parsed_content="y" * 50),
+            MagicMock(filename="memo.pdf", read_by="connection:one", parsed_content="unasked"),
+            MagicMock(filename="a.pdf", read_by="connection:one", parsed_content="x" * 50),
+            MagicMock(filename="b.pdf", read_by="connection:one", parsed_content="y" * 50),
         ]
         first = attachments.read_since_sent(files[1])
         monkeypatch.setattr(
