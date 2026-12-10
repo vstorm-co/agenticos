@@ -497,7 +497,9 @@ Under the document, **Comments** holds the conversation about the record: **Repl
 a thread together, and **Mention** names a member, who is told if they can open the
 table. A notification links to its comment, which the page scrolls to and marks.
 **Activity** lists each change with who or what made it and the cells it changed, and
-**Restore** puts an earlier revision back after asking. **Linked from** lists the
+**Restore** puts an earlier revision back after asking, unless a column it would put
+back changed type since: the values written before the change are in the old type.
+**Linked from** lists the
 records of other tables that link here and the projects that hold the table, and is
 left out when there are none.
 

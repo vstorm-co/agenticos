@@ -7,8 +7,14 @@ record's history.
 
 import pytest
 
-from app.core.exceptions import NotFoundError
-from app.schemas.virtual_table import ColumnInput, RecordCreate, SchemaUpdate, TableRead
+from app.core.exceptions import BadRequestError, NotFoundError
+from app.schemas.virtual_table import (
+    ColumnInput,
+    RecordCreate,
+    RecordRestore,
+    SchemaUpdate,
+    TableRead,
+)
 from app.services.virtual_tables import VirtualTableService
 from app.services.virtual_tables.exceptions import InvalidSchemaError
 from tests.integration.virtual_table_support import cid, ctx_for, make_org, make_user, orders_table
@@ -84,6 +90,12 @@ async def test_the_preview_counts_what_the_change_then_writes_and_writes_nothing
     assert history.items[0].before == {customer: "lots"} and history.items[0].after == {}
     blank = await service.get_record(ctx, table.id, written["  "].id)
     assert customer not in blank.values
+    # The rewrite is a type change in the history, and no restore reaches back across it.
+    assert history.items[0].operation == "update"
+    with pytest.raises(BadRequestError, match="changed type"):
+        await service.restore_revision(
+            ctx, table.id, three.id, 1, RecordRestore(expected_revision=three.revision)
+        )
 
 
 async def test_a_date_and_time_becomes_its_day_in_the_given_time_zone(db) -> None:

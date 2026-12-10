@@ -106,8 +106,9 @@ class RevisionOperations(RecordOperations):
 
         Raises:
             RevisionConflictError: The record moved past `expected_revision`.
-            BadRequestError: `revision` is not an earlier one, or the history no longer
-                holds every change since it.
+            BadRequestError: `revision` is not an earlier one, the history no longer
+                holds every change since it, or a column it would restore changed
+                type since.
         """
         table = await self._load_table(ctx, table_id, Perm.TABLES_EDIT)
         record = await self._record(ctx, table, record_id)
@@ -129,6 +130,29 @@ class RevisionOperations(RecordOperations):
                 message="The record's history no longer reaches that revision",
                 details={"revision": revision},
             )
+        columns = await self._columns(table)
+        restorable = {
+            str(column.id): column
+            for column in columns
+            if not column.archived and column.type not in READ_ONLY_TYPES
+        }
+        # A type change rewrote these cells, so what they held before it is in their
+        # old type, and an option's id put back into a text column reads as the id.
+        retyped = [
+            restorable[key].label
+            for key in dict.fromkeys(
+                key
+                for row in later
+                if row.operation == "retype"
+                for key in {*(row.before or {}), *(row.after or {})}
+            )
+            if key in restorable
+        ]
+        if retyped:
+            raise BadRequestError(
+                message="A column changed type since that revision, so it cannot be put back",
+                details={"revision": revision, "columns": retyped},
+            )
         values = dict(record.values)
         for row in later:
             before = row.before or {}
@@ -137,11 +161,6 @@ class RevisionOperations(RecordOperations):
                     values[key] = before[key]
                 else:
                     values.pop(key, None)
-        restorable = {
-            str(column.id)
-            for column in await self._columns(table)
-            if not column.archived and column.type not in READ_ONLY_TYPES
-        }
         changes = {
             key: values.get(key) for key in restorable if values.get(key) != record.values.get(key)
         }

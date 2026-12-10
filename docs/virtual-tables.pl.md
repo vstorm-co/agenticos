@@ -1,5 +1,5 @@
 ---
-source_sha: "ded9e26b6f32"
+source_sha: "d7b8e2665a48"
 ---
 
 # Virtual Tables { #virtual-tables }
@@ -515,7 +515,9 @@ Pod dokumentem **Komentarze** mieszczą rozmowę o rekordzie: **Odpowiedz** trzy
 razem, a **Wspomnij** wskazuje członka, który dostaje powiadomienie, jeśli może otworzyć
 tabelę. Powiadomienie prowadzi do swojego komentarza, do którego strona przewija i
 który wyróżnia. **Aktywność** wymienia każdą zmianę z tym, kto lub co ją zrobiło, i
-zmienionymi komórkami, a **Przywróć** po potwierdzeniu przywraca wcześniejszą wersję.
+zmienionymi komórkami, a **Przywróć** po potwierdzeniu przywraca wcześniejszą wersję,
+chyba że kolumna, którą by przywróciło, zmieniła od tamtej pory typ: wartości sprzed
+zmiany są zapisane w starym typie.
 **Odwołania** wymieniają rekordy innych tabel linkujące tutaj i projekty zawierające
 tabelę, a gdy takich nie ma, sekcji nie ma.
 

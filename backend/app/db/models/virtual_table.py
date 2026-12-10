@@ -302,7 +302,9 @@ class VirtualTableRecordHistory(Base):
         # What the retention sweep scans: one organization's rows older than a cutoff.
         Index("virtual_table_record_history_org_created_idx", "organization_id", "created_at"),
         CheckConstraint(
-            "operation IN ('create', 'update', 'delete')",
+            # `retype`: a column's type change rewrote the cell, so its `before` is
+            # in the old type and a restore must not replay it.
+            "operation IN ('create', 'update', 'delete', 'retype')",
             name="operation",
         ),
     )

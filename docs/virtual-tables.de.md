@@ -1,5 +1,5 @@
 ---
-source_sha: "ded9e26b6f32"
+source_sha: "d7b8e2665a48"
 ---
 
 # Virtual Tables { #virtual-tables }
@@ -551,7 +551,9 @@ hält einen Thread zusammen, und **Erwähnen** nennt ein Mitglied, das benachric
 wenn es die Tabelle öffnen kann. Eine Benachrichtigung verlinkt ihren Kommentar, zu dem
 die Seite scrollt und den sie markiert. **Aktivität** listet jede Änderung mit dem, wer
 oder was sie vorgenommen hat, und den geänderten Zellen, und **Wiederherstellen** setzt
-nach Rückfrage eine frühere Revision zurück. **Verlinkt von** listet die Datensätze
+nach Rückfrage eine frühere Revision zurück, außer eine Spalte, die es zurücksetzen
+würde, hat seitdem ihren Typ geändert: Die Werte von vor der Änderung sind im alten Typ
+gespeichert. **Verlinkt von** listet die Datensätze
 anderer Tabellen, die hierher verlinken, und die Projekte, die die Tabelle enthalten,
 und fehlt, wenn es keine gibt.
 

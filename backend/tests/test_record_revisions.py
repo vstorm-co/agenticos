@@ -150,3 +150,29 @@ async def test_restore_refuses_a_stale_read_a_current_revision_and_a_gap_in_hist
         await _restore(service, record, [], revision=4, expected=4)
     with pytest.raises(BadRequestError, match="no longer reaches"):
         await _restore(service, record, [_row(4), _row(2)], revision=1, expected=4)
+
+
+async def test_restore_refuses_to_reach_back_across_a_column_s_type_change(service):
+    # Codex on #3959: a select converted to text recorded the option's id before
+    # and its label after, and a restore put the id back into the text column.
+    record = _record(3, {TITLE: "Won"})
+    later = [
+        _row(3, "retype", before={TITLE: "8d0c-option-id"}, after={TITLE: "Won"}),
+        _row(2, before={NOTES: "a"}, after={NOTES: "b"}),
+    ]
+    with pytest.raises(BadRequestError, match="changed type") as refused:
+        await _restore(service, record, later, revision=1, expected=3)
+    assert refused.value.details == {"revision": 1, "columns": ["Title"]}
+    service.update_record.assert_not_called()
+
+
+async def test_a_type_change_of_a_column_a_restore_leaves_alone_does_not_stop_it(service):
+    record = _record(3, {TITLE: "now", OLD: "kept"})
+    later = [
+        _row(3, "retype", before={OLD: "8d0c-option-id"}, after={OLD: "kept"}),
+        _row(2, before={TITLE: "first"}, after={TITLE: "now"}),
+    ]
+    await _restore(service, record, later, revision=1, expected=3)
+    sent = service.update_record.await_args
+    assert sent is not None
+    assert sent.args[3].values == {TITLE: "first"}

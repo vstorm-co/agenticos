@@ -718,7 +718,7 @@ class TableOperations(Operations):
                 self.db,
                 organization_id=table.organization_id,
                 table_id=table.id,
-                operation="update",
+                operation="retype",
                 actor_user_id=ctx.subject_id,
                 source=source,
                 rows=[

@@ -1274,7 +1274,7 @@ async def cell_history(
             history.organization_id == organization_id,
             history.table_id == table_id,
             history.record_id.in_(record_ids),
-            history.operation.in_(("create", "update")),
+            history.operation.in_(("create", "update", "retype")),
             or_(history.after.has_key(column_key), history.before.has_key(column_key)),
         )
         .order_by(history.created_at, history.record_id, history.revision)

@@ -1,5 +1,5 @@
 ---
-source_sha: "ded9e26b6f32"
+source_sha: "d7b8e2665a48"
 ---
 
 # Virtual Tables { #virtual-tables }
@@ -520,7 +520,9 @@ Bajo el documento, **Comments** reúne la conversación sobre el registro:
 **Reply** mantiene unido un hilo, y **Mention** nombra a un miembro, que recibe
 aviso si puede abrir la tabla. Una notificación enlaza a su comentario, al que la página
 se desplaza y que marca. **Activity** lista cada cambio con quién o qué lo hizo y las
-celdas que cambió, y **Restore** devuelve una revisión anterior tras preguntar.
+celdas que cambió, y **Restore** devuelve una revisión anterior tras preguntar, salvo
+que una columna que devolvería haya cambiado de tipo desde entonces: los valores de antes
+del cambio están en el tipo antiguo.
 **Linked from** lista los registros de otras tablas que enlazan aquí y los proyectos
 que contienen la tabla, y no aparece cuando no hay ninguno.
 
