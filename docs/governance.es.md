@@ -1,5 +1,5 @@
 ---
-source_sha: "5d5a42a9bd08"
+source_sha: "51f208a54b44"
 ---
 
 # Governance { #governance }
@@ -3075,6 +3075,14 @@ un dato personal y se borra cuando se borra a su autor.
 **Recordar más tarde** oculta una sugerencia a la persona que hizo clic, durante
 una semana o un mes. La vista de nadie más cambia.
 
+Su opción **Never** oculta a esa persona para siempre cada sugerencia sobre el
+recurso, sea cual sea la regla que la plantea y por muchas veces que la pasada
+nocturna la vuelva a plantear. El recurso sale de su widget del panel, sus
+banners, sus recuentos, su tendencia semanal y su resumen, y de las sugerencias
+que el Architect le enumera. La tarjeta Usage del recurso le dice que lo eligió,
+con **Undo** para volver a recibir recordatorios. La vista de nadie más cambia,
+y eliminar su cuenta elimina la elección.
+
 Cambiar un umbral anota `housekeeping.settings_updated` con los nombres de los
 tipos que cambiaron. Las rutas están bajo `/api/v1/housekeeping`.
 
@@ -3189,8 +3197,8 @@ fijado ninguna, housekeeping le envía un resumen en el buzón y por correo. Dic
 cuántos recursos esperan su revisión y, cuando se le muestran importes, cuánto
 ahorraría eso al mes. Nombra los cinco que conviene atender primero, con el
 motivo de cada uno, y cuenta el resto por tipo. Cada tipo enlaza con el filtro
-**To review** de su pestaña. Lo que pospuso con **Remind me later** queda
-fuera.
+**To review** de su pestaña. Lo que pospuso con **Remind me later** u ocultó
+con **Never** queda fuera.
 
 Los propietarios y administradores reciben también la parte de la organización:
 sugerencias por tipo en toda la organización, el ahorro total posible y cuántos

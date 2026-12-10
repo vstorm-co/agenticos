@@ -4,7 +4,8 @@ A nightly pass (`app.services.housekeeping`) compares every organization's
 resources against its thresholds and writes one open finding per resource and
 rule. A person answers a finding by acting on the resource through its own page,
 by recording a Keep that hides every finding on that resource for the whole
-organization, or by snoozing it for themselves.
+organization, by snoozing it for themselves, or by choosing never to be reminded
+about the resource again.
 """
 
 import uuid
@@ -182,6 +183,38 @@ class HousekeepingSnooze(Base):
 
     def __repr__(self) -> str:
         return f"<HousekeepingSnooze(user={self.user_id}, finding={self.finding_id})>"
+
+
+class HousekeepingMute(Base):
+    """One person's choice never to be reminded about one resource, by any rule.
+
+    Keyed on the resource rather than a finding, so it outlives the nightly pass
+    closing and reopening findings. Nobody else's view changes. No foreign key to
+    the resource, which may live in any of a dozen tables.
+    """
+
+    __tablename__ = "housekeeping_mutes"
+
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        PG_UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), primary_key=True
+    )
+    resource_type: Mapped[str] = mapped_column(String(32), primary_key=True)
+    resource_id: Mapped[uuid.UUID] = mapped_column(PG_UUID(as_uuid=True), primary_key=True)
+    organization_id: Mapped[uuid.UUID] = mapped_column(
+        PG_UUID(as_uuid=True),
+        ForeignKey("organizations.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now()
+    )
+
+    def __repr__(self) -> str:
+        return (
+            f"<HousekeepingMute(user={self.user_id}, type={self.resource_type}, "
+            f"id={self.resource_id})>"
+        )
 
 
 class HousekeepingReadDay(Base):

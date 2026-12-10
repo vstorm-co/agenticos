@@ -1,5 +1,5 @@
 ---
-source_sha: "5d5a42a9bd08"
+source_sha: "51f208a54b44"
 ---
 
 # Governance { #governance }
@@ -3043,6 +3043,14 @@ jest danymi osobowymi i jest czyszczona, gdy autor zostanie wymazany.
 **Przypomnij później** ukrywa jedną podpowiedź przed osobą, która to kliknęła,
 na tydzień albo miesiąc. Nikomu innemu widok się nie zmienia.
 
+Jego opcja **Nigdy** ukrywa przed tą osobą na stałe każdą podpowiedź o zasobie,
+bez względu na to, która reguła ją zgłasza i ile razy nocny przebieg zgłosi ją
+ponownie. Zasób znika z jej widżetu na pulpicie, banerów, liczników,
+tygodniowego trendu i podsumowania oraz z podpowiedzi, które Architect jej
+wymienia. Karta Użycie zasobu mówi, że to wybrała, z przyciskiem **Cofnij**,
+który przywraca przypomnienia. Nikomu innemu widok się nie zmienia, a usunięcie
+jej konta usuwa ten wybór.
+
 Zmiana progu zapisuje `housekeeping.settings_updated` z nazwami zmienionych
 rodzajów. Trasy są pod `/api/v1/housekeeping`.
 
@@ -3159,7 +3167,7 @@ zasobów czeka na jego przegląd i, gdy kwoty są dla niego widoczne, ile by to
 oszczędziło miesięcznie. Wymienia pięć, którymi warto zająć się najpierw, z
 powodem przy każdym, a resztę liczy według rodzaju. Każdy rodzaj prowadzi do
 filtra **Do przejrzenia** na swojej karcie. Pomija to, dla czego wybrał
-**Przypomnij później**.
+**Przypomnij później** albo **Nigdy**.
 
 Właściciele i administratorzy dostają też część organizacji: podpowiedzi według
 rodzaju w całej organizacji, łączną możliwą oszczędność i liczbę decyzji

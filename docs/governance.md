@@ -2884,6 +2884,13 @@ which is personal data and is cleared when its author is erased.
 **Remind me later** hides one suggestion from the person who clicked it, for a
 week or a month. Nobody else's view changes.
 
+Its **Never** option hides every suggestion about the resource from that person
+for good, whichever rule raises it and however often the nightly pass raises it
+again. The resource leaves their dashboard widget, banners, counts, weekly trend
+and digest, and the suggestions the Architect lists for them. Its Usage card
+tells them they chose this, with **Undo** to be reminded again. Nobody else's
+view changes, and deleting their account removes the choice.
+
 Changing a threshold records `housekeeping.settings_updated` with the names of
 the types that changed. The routes are under `/api/v1/housekeeping`.
 
@@ -2992,8 +2999,8 @@ not set one, housekeeping sends them a digest in the inbox and by email. It
 says how many resources wait for their review and, when amounts are shown to
 them, what that would save each month. It names the five worth acting on
 first, with the reason for each, and counts the rest by type. Each type links
-to its tab's **To review** filter. What they chose **Remind me later** for is
-left out.
+to its tab's **To review** filter. What they chose **Remind me later** or
+**Never** for is left out.
 
 Owners and admins also get the organization's part: suggestions by type across
 the whole organization, the total possible saving, and how many Keeps end in

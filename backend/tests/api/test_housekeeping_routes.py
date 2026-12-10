@@ -279,6 +279,28 @@ async def test_a_finding_is_snoozed_and_shown_again() -> None:
     unsnoozed.assert_awaited_once()
 
 
+async def test_a_resource_is_muted_for_the_caller_and_unmuted() -> None:
+    resource_id = uuid4()
+    muted = AsyncMock()
+    unmuted = AsyncMock()
+    with (
+        patch(f"{SERVICE}.mute", new=muted),
+        patch(f"{SERVICE}.unmute", new=unmuted),
+    ):
+        async with _client(OrgRoleName.VIEWER) as client:
+            response = await client.put(f"{BASE}/resources/routine/{resource_id}/mute")
+            removed = await client.delete(f"{BASE}/resources/routine/{resource_id}/mute")
+            unknown = await client.put(f"{BASE}/resources/table/{resource_id}/mute")
+
+    assert response.status_code == 204
+    assert muted.await_args is not None
+    assert muted.await_args.args[1:] == ("routine", resource_id)
+    assert removed.status_code == 204
+    assert unmuted.await_args is not None
+    assert unmuted.await_args.args[1:] == ("routine", resource_id)
+    assert unknown.status_code == 422
+
+
 async def test_usage_of_a_resource_the_caller_cannot_reach_is_a_404() -> None:
     resource_id = uuid4()
     missing = AsyncMock(

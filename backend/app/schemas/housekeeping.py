@@ -405,6 +405,8 @@ class ResourceUsageRead(BaseModel):
     """When idleness is counted from: the last use, or when tracking started."""
     as_of: datetime | None
     keep: HousekeepingKeepRead | None
+    muted: bool = False
+    """The caller chose never to be reminded about the resource; nobody else's view changes."""
     cost_30d_usd: Decimal | None
     """Spent in the last 30 days; null when the caller may not see spending."""
     fires_30d: int | None = None

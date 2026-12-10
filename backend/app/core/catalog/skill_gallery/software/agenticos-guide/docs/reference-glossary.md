@@ -80,6 +80,7 @@ rename.
 | To review | The filter on each list that shows what housekeeping suggests | `?show=review` |
 | Keep | A record that a resource is needed, so housekeeping stops suggesting it until the Keep ends | `housekeeping_keep` |
 | Remind me later | Hides one suggestion from you alone, for a week or a month | `snoozed_until` |
+| Never | Hides every suggestion about one resource from you alone, until you undo it on its Usage card | `/housekeeping/resources/{type}/{id}/mute` |
 
 ## How it is tested
 

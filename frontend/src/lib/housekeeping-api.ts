@@ -192,6 +192,8 @@ export interface ResourceUsage {
   unused_since: string | null;
   as_of: string | null;
   keep: HousekeepingKeep | null;
+  /** The caller chose never to be reminded about it; nobody else's view changes. */
+  muted?: boolean;
   cost_30d_usd: string | null;
   fires_30d: number | null;
   read_days_60d: number | null;
@@ -280,6 +282,21 @@ export async function revokeKeep(keepId: string): Promise<void> {
 
 export async function snoozeFinding(findingId: string, duration: SnoozeDuration): Promise<void> {
   await apiClient.post(`/housekeeping/findings/${findingId}/snooze`, { duration });
+}
+
+/** Never remind the caller about a resource again, whatever flags it. */
+export async function muteResource(
+  resourceType: HousekeepingResourceType,
+  resourceId: string,
+): Promise<void> {
+  await apiClient.put(`/housekeeping/resources/${resourceType}/${resourceId}/mute`);
+}
+
+export async function unmuteResource(
+  resourceType: HousekeepingResourceType,
+  resourceId: string,
+): Promise<void> {
+  await apiClient.delete(`/housekeeping/resources/${resourceType}/${resourceId}/mute`);
 }
 
 export async function getResourceUsage(

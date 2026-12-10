@@ -24,7 +24,7 @@ from app.db.models.agent import Agent, AgentStatus, AgentVersion
 from app.db.models.agent_run import RunStatus
 from app.db.models.agent_trigger import AgentTrigger
 from app.db.models.audit_log import AppAdminAuditLog
-from app.db.models.housekeeping import HousekeepingFinding, HousekeepingKeep
+from app.db.models.housekeeping import HousekeepingFinding, HousekeepingKeep, HousekeepingMute
 from app.db.models.mcp_connection import McpConnection
 from app.db.models.organization import Organization, OrganizationMember
 from app.db.models.resource_grant import Visibility
@@ -738,6 +738,72 @@ class TestSnoozes:
             await service.snooze(viewer, finding.id, "1w")
         with pytest.raises(NotFoundError):
             await service.unsnooze(viewer, uuid.uuid4())
+
+
+class TestMutes:
+    async def test_never_hides_the_resource_from_one_person_across_every_count(
+        self, db: AsyncSession, tenant: Tenant
+    ) -> None:
+        admin = await tenant.person("admin")
+        agent = await tenant.agent(status=AgentStatus.ARCHIVED, archived_days=181)
+        service = HousekeepingService(db)
+        await service.compute(tenant.org.id, now=NOW)
+        await db.execute(HousekeepingFinding.__table__.update().values(first_seen_at=_days_ago(20)))
+
+        await service.mute(tenant.owner, "agent", agent.id)
+        await service.mute(tenant.owner, "agent", agent.id)
+
+        assert (await service.findings(tenant.owner)).items == []
+        assert (await service.summary(tenant.owner)).items == []
+        assert {week.count for week in (await service.weekly(tenant.owner)).weeks} == {0}
+        assert (await service.usage(tenant.owner, "agent", agent.id)).muted is True
+        assert (await service.findings(admin)).total == 1
+        assert (await service.weekly(admin)).weeks[-2].count == 1
+        assert (await service.usage(admin, "agent", agent.id)).muted is False
+
+        await service.unmute(tenant.owner, "agent", agent.id)
+        assert (await service.summary(tenant.owner)).items[0].count == 1
+        assert (await service.usage(tenant.owner, "agent", agent.id)).muted is False
+
+    async def test_never_outlives_the_finding_and_covers_every_rule(
+        self, db: AsyncSession, tenant: Tenant
+    ) -> None:
+        agent = await tenant.agent(status=AgentStatus.ARCHIVED, archived_days=181)
+        service = HousekeepingService(db)
+        await service.compute(tenant.org.id, now=NOW)
+        await service.mute(tenant.owner, "agent", agent.id)
+
+        await db.execute(delete(HousekeepingFinding))
+        await service.compute(tenant.org.id, now=NOW + timedelta(days=1))
+
+        assert await _open(db, tenant.org)
+        assert (await service.findings(tenant.owner)).items == []
+        assert (await service.summary(tenant.owner)).items == []
+
+    async def test_never_on_a_resource_the_caller_cannot_act_on_is_not_found(
+        self, db: AsyncSession, tenant: Tenant
+    ) -> None:
+        viewer = await tenant.person("viewer")
+        agent = await tenant.agent(status=AgentStatus.ARCHIVED, archived_days=181)
+        service = HousekeepingService(db)
+
+        with pytest.raises(NotFoundError):
+            await service.mute(viewer, "agent", agent.id)
+        assert await db.scalar(select(HousekeepingMute)) is None
+
+    async def test_a_persons_mutes_go_with_their_account(
+        self, db: AsyncSession, tenant: Tenant
+    ) -> None:
+        admin = await tenant.person("admin")
+        agent = await tenant.agent(status=AgentStatus.ARCHIVED, archived_days=181)
+        service = HousekeepingService(db)
+        await service.mute(admin, "agent", agent.id)
+        await service.mute(tenant.owner, "agent", agent.id)
+
+        await db.execute(delete(User).where(User.id == admin.user_id))
+
+        remaining = (await db.scalars(select(HousekeepingMute.user_id))).all()
+        assert remaining == [tenant.owner.user_id]
 
 
 class TestUsage:

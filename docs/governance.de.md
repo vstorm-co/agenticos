@@ -1,5 +1,5 @@
 ---
-source_sha: "5d5a42a9bd08"
+source_sha: "51f208a54b44"
 ---
 
 # Governance { #governance }
@@ -3257,6 +3257,14 @@ geleert wird, wenn ihr Autor gelöscht wird.
 **Später erinnern** blendet einen Vorschlag für die Person aus, die geklickt
 hat, für eine Woche oder einen Monat. Für alle anderen ändert sich nichts.
 
+Die Option **Nie** blendet für diese Person jeden Vorschlag zu der Ressource
+dauerhaft aus, gleich welche Regel ihn erhebt und wie oft der nächtliche Lauf
+ihn erneut erhebt. Die Ressource verschwindet aus ihrem Dashboard-Widget, den
+Bannern, den Zählern, dem Wochentrend und dem Digest sowie aus den Vorschlägen,
+die der Architect ihr auflistet. Die Karte Nutzung der Ressource sagt ihr, dass
+sie das gewählt hat, mit **Rückgängig**, um wieder erinnert zu werden. Für alle
+anderen ändert sich nichts, und das Löschen ihres Kontos entfernt die Wahl.
+
 Eine geänderte Schwelle zeichnet `housekeeping.settings_updated` mit den Namen
 der geänderten Arten auf. Die Routen liegen unter `/api/v1/housekeeping`.
 
@@ -3375,7 +3383,8 @@ Posteingang und per E-Mail. Sie sagt, wie viele Ressourcen auf seine Prüfung
 warten und, wenn ihm Beträge angezeigt werden, was das im Monat sparen würde.
 Sie nennt die fünf, die sich zuerst lohnen, mit dem Grund für jede, und zählt
 den Rest nach Art. Jede Art verlinkt den Filter **Zu prüfen** ihres Tabs. Was
-es mit **Später erinnern** zurückgestellt hat, fehlt.
+es mit **Später erinnern** zurückgestellt oder mit **Nie** ausgeblendet hat,
+fehlt.
 
 Besitzer und Admins bekommen auch den Teil der Organisation: Vorschläge nach Art
 in der ganzen Organisation, die mögliche Gesamtersparnis und wie viele

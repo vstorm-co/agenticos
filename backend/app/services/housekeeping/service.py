@@ -565,6 +565,28 @@ class HousekeepingService:
             until=datetime.now(UTC) + SNOOZE_DURATIONS[duration],
         )
 
+    async def mute(self, ctx: AuthContext, resource_type: str, resource_id: UUID) -> None:
+        """Never remind the caller about a resource again, by any rule; others still see it.
+
+        Raises:
+            NotFoundError: The caller may not act on the resource, or it does not exist.
+        """
+        if resource_id not in await actionable_ids(self.db, ctx, resource_type, [resource_id]):
+            raise _not_found(resource_type, resource_id)
+        await housekeeping_repo.set_mute(
+            self.db,
+            user_id=ctx.subject_id,
+            organization_id=ctx.organization_id,
+            resource_type=resource_type,
+            resource_id=resource_id,
+        )
+
+    async def unmute(self, ctx: AuthContext, resource_type: str, resource_id: UUID) -> None:
+        """Remind the caller about a resource again."""
+        await housekeeping_repo.delete_mute(
+            self.db, user_id=ctx.subject_id, resource_type=resource_type, resource_id=resource_id
+        )
+
     async def unsnooze(self, ctx: AuthContext, finding_id: UUID) -> None:
         finding = await self._visible_finding(ctx, finding_id)
         await housekeeping_repo.delete_snooze(
@@ -719,6 +741,7 @@ class HousekeepingService:
             unused_since=unused_since,
             as_of=await usage.as_of(),
             keep=keep_read,
+            muted=(resource_type, resource_id) in await self._mutes(ctx),
             cost_30d_usd=cost,
             fires_30d=fires,
             read_days_60d=read_days,
@@ -930,11 +953,13 @@ class HousekeepingService:
             resource_type: await actionable_ids(self.db, ctx, resource_type, ids)
             for resource_type, ids in by_type.items()
         }
+        muted = await self._mutes(ctx)
         return [
             finding
             for finding in findings
             if finding.resource_id in allowed.get(finding.resource_type, set())
             and finding.owner_user_id in (None, ctx.user_id)
+            and (finding.resource_type, finding.resource_id) not in muted
         ]
 
     async def _visible_in_history(
@@ -955,10 +980,12 @@ class HousekeepingService:
             ):
                 existing.add((resource_type, row.id))
         settings = ctx.has(Perm.ORG_SETTINGS)
+        muted = await self._mutes(ctx)
         gone = [
             finding
             for finding in findings
             if (finding.resource_type, finding.resource_id) not in existing
+            and (finding.resource_type, finding.resource_id) not in muted
             and (
                 finding.owner_user_id == ctx.user_id
                 if finding.owner_user_id is not None
@@ -1031,6 +1058,13 @@ class HousekeepingService:
         ):
             raise NotFoundError(message="Finding not found", details={"finding_id": finding_id})
         return finding
+
+    async def _mutes(self, ctx: AuthContext) -> set[tuple[str, UUID]]:
+        if ctx.user_id is None:
+            return set()
+        return await housekeeping_repo.mutes(
+            self.db, user_id=ctx.user_id, organization_id=ctx.organization_id
+        )
 
     async def _snoozes(
         self, ctx: AuthContext, findings: list[HousekeepingFinding], *, now: datetime | None = None

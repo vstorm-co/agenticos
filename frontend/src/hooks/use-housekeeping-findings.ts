@@ -10,9 +10,11 @@ import {
   keepResource,
   listHousekeepingFindings,
   listPlannedPauses,
+  muteResource,
   revokeKeep,
   snoozeFinding,
   stillApplies,
+  unmuteResource,
   type HousekeepingFinding,
   type HousekeepingKeepCreate,
   type HousekeepingResourceType,
@@ -150,5 +152,20 @@ export function useHousekeepingDecisions() {
       snoozeFinding(findingId, duration),
     onSuccess: refresh,
   });
-  return { keep, revoke, snooze };
+  const mute = useMutation({
+    mutationFn: ({ resourceType, resourceId }: ResourceRef) =>
+      muteResource(resourceType, resourceId),
+    onSuccess: refresh,
+  });
+  const unmute = useMutation({
+    mutationFn: ({ resourceType, resourceId }: ResourceRef) =>
+      unmuteResource(resourceType, resourceId),
+    onSuccess: refresh,
+  });
+  return { keep, revoke, snooze, mute, unmute };
+}
+
+interface ResourceRef {
+  resourceType: HousekeepingResourceType;
+  resourceId: string;
 }

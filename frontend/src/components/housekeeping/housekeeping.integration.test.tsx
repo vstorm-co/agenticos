@@ -23,7 +23,7 @@ import type { HousekeepingFinding, PlannedPause, ResourceUsage } from "@/lib/hou
 
 vi.mock("@/lib/api-client", async () => {
   const actual = await vi.importActual<typeof import("@/lib/api-client")>("@/lib/api-client");
-  return { ...actual, apiClient: { get: vi.fn(), post: vi.fn(), delete: vi.fn() } };
+  return { ...actual, apiClient: { get: vi.fn(), post: vi.fn(), put: vi.fn(), delete: vi.fn() } };
 });
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 const tenant = vi.hoisted(() => ({ id: "org-1" as string | null }));
@@ -269,6 +269,26 @@ describe("the review menu", () => {
     expect(apiClient.post).toHaveBeenCalledWith("/housekeeping/findings/f1/snooze", {
       duration: "1m",
     });
+  });
+
+  it("never reminds the caller about the resource again, whichever rule flags it", async () => {
+    await open();
+    await userEvent.click(screen.getByRole("menuitem", { name: "Remind me later" }));
+    await userEvent.click(await screen.findByRole("menuitem", { name: "Never" }));
+
+    await waitFor(() =>
+      expect(apiClient.put).toHaveBeenCalledWith("/housekeeping/resources/routine/r1/mute"),
+    );
+    expect(toast.success).toHaveBeenCalledWith("You won't be reminded about it again");
+  });
+
+  it("says so when never reminding is refused", async () => {
+    vi.mocked(apiClient.put).mockRejectedValueOnce(new Error("nope"));
+    await open();
+    await userEvent.click(screen.getByRole("menuitem", { name: "Remind me later" }));
+    await userEvent.click(await screen.findByRole("menuitem", { name: "Never" }));
+
+    await waitFor(() => expect(toast.error).toHaveBeenCalled());
   });
 
   it("keeps the resource for the organization with a reason, a duration and a note", async () => {

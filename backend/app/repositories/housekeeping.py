@@ -48,6 +48,7 @@ from app.db.models.housekeeping import (
     READ_DAYS_STARTED,
     HousekeepingFinding,
     HousekeepingKeep,
+    HousekeepingMute,
     HousekeepingPlannedAction,
     HousekeepingReadDay,
     HousekeepingSnooze,
@@ -1239,6 +1240,57 @@ async def delete_snooze(db: AsyncSession, *, user_id: UUID, finding_id: UUID) ->
     )
     await db.flush()
     return bool(getattr(result, "rowcount", 0))
+
+
+async def mutes(db: AsyncSession, *, user_id: UUID, organization_id: UUID) -> set[tuple[str, UUID]]:
+    """The resources this person chose never to be reminded about in the organization."""
+    result = await db.execute(
+        select(HousekeepingMute.resource_type, HousekeepingMute.resource_id).where(
+            HousekeepingMute.user_id == user_id,
+            HousekeepingMute.organization_id == organization_id,
+        )
+    )
+    return {(row[0], row[1]) for row in result.all()}
+
+
+async def set_mute(
+    db: AsyncSession,
+    *,
+    user_id: UUID,
+    organization_id: UUID,
+    resource_type: str,
+    resource_id: UUID,
+) -> None:
+    await db.execute(
+        insert(HousekeepingMute)
+        .values(
+            user_id=user_id,
+            organization_id=organization_id,
+            resource_type=resource_type,
+            resource_id=resource_id,
+        )
+        .on_conflict_do_nothing(
+            index_elements=[
+                HousekeepingMute.user_id,
+                HousekeepingMute.resource_type,
+                HousekeepingMute.resource_id,
+            ]
+        )
+    )
+    await db.flush()
+
+
+async def delete_mute(
+    db: AsyncSession, *, user_id: UUID, resource_type: str, resource_id: UUID
+) -> None:
+    await db.execute(
+        delete(HousekeepingMute).where(
+            HousekeepingMute.user_id == user_id,
+            HousekeepingMute.resource_type == resource_type,
+            HousekeepingMute.resource_id == resource_id,
+        )
+    )
+    await db.flush()
 
 
 async def record_read_days(db: AsyncSession, *, organization_id: UUID) -> None:

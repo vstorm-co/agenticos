@@ -46,13 +46,25 @@ interface FindingActionsProps {
 export function FindingActions({ finding, actions, plannedPause }: FindingActionsProps) {
   const t = useTranslations("housekeeping");
   const tErrors = useTranslations("errors");
-  const { snooze } = useHousekeepingDecisions();
+  const { snooze, mute } = useHousekeepingDecisions();
   const [keeping, setKeeping] = useState(false);
 
   async function remindLater(duration: SnoozeDuration) {
     try {
       await snooze.mutateAsync({ findingId: finding.id, duration });
       toast.success(t("snoozed"));
+    } catch (error) {
+      toast.error(getErrorMessage(error, tErrors));
+    }
+  }
+
+  async function neverRemind() {
+    try {
+      await mute.mutateAsync({
+        resourceType: finding.resource_type,
+        resourceId: finding.resource_id,
+      });
+      toast.success(t("muted"));
     } catch (error) {
       toast.error(getErrorMessage(error, tErrors));
     }
@@ -97,6 +109,10 @@ export function FindingActions({ finding, actions, plannedPause }: FindingAction
               </DropdownMenuItem>
               <DropdownMenuItem onSelect={() => void remindLater("1m")}>
                 {t("actions.remindMonth")}
+              </DropdownMenuItem>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem onSelect={() => void neverRemind()}>
+                {t("actions.remindNever")}
               </DropdownMenuItem>
             </DropdownMenuSubContent>
           </DropdownMenuSub>

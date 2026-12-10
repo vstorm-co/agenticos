@@ -1,5 +1,5 @@
 ---
-source_sha: "4fd7b3a8633c"
+source_sha: "6914d42ea33c"
 ---
 
 # Słownik { #glossary }
@@ -83,6 +83,7 @@ skrypt napisany pod nie nie przestał działać po zmianie nazwy.
 | Do przejrzenia | Filtr na każdej liście, który pokazuje podpowiedzi porządków | `?show=review` |
 | Zachowaj | Zapis, że zasób jest potrzebny, więc porządki nie podpowiadają go, dopóki ten zapis trwa | `housekeeping_keep` |
 | Przypomnij później | Ukrywa jedną podpowiedź tylko przed Tobą, na tydzień albo miesiąc | `snoozed_until` |
+| Nigdy | Ukrywa tylko przed Tobą każdą podpowiedź o jednym zasobie, dopóki nie cofniesz tego na jego karcie Użycie | `/housekeeping/resources/{type}/{id}/mute` |
 
 ## Jak to jest testowane { #how-it-is-tested }
 

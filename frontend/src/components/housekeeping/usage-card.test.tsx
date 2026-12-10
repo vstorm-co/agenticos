@@ -1,8 +1,10 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, within } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+
+import { toast } from "sonner";
 
 import { apiClient } from "@/lib/api-client";
 import type { HousekeepingFinding, ResourceUsage } from "@/lib/housekeeping-api";
@@ -16,7 +18,7 @@ import { UsageCard } from "./usage-card";
 
 vi.mock("@/lib/api-client", async () => {
   const actual = await vi.importActual<typeof import("@/lib/api-client")>("@/lib/api-client");
-  return { ...actual, apiClient: { get: vi.fn(), post: vi.fn(), delete: vi.fn() } };
+  return { ...actual, apiClient: { get: vi.fn(), post: vi.fn(), put: vi.fn(), delete: vi.fn() } };
 });
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 vi.mock("@/hooks/use-organizations", () => ({ useTenantId: () => "org-1" }));
@@ -150,5 +152,26 @@ describe("the Usage card", () => {
     expect(within(region).getByText("Back for the spring sale")).toBeVisible();
     await userEvent.click(within(region).getByRole("button", { name: "Stop keeping" }));
     expect(apiClient.delete).toHaveBeenCalledWith("/housekeeping/keeps/k1");
+  });
+
+  it("says the caller chose never to be reminded, and reminds them again on Undo", async () => {
+    served = usage({ muted: true });
+    render(<UsageCard resourceType="agent" resourceId="a1" />, { wrapper });
+
+    const region = await card();
+    expect(within(region).getByText("You chose never to be reminded about it")).toBeVisible();
+    expect(region).toHaveAttribute("data-tone", "neutral");
+    await userEvent.click(within(region).getByRole("button", { name: "Undo" }));
+    expect(apiClient.delete).toHaveBeenCalledWith("/housekeeping/resources/agent/a1/mute");
+    expect(toast.success).toHaveBeenCalledWith("You'll be reminded about it again");
+  });
+
+  it("says so when reminding again is refused", async () => {
+    served = usage({ muted: true });
+    vi.mocked(apiClient.delete).mockRejectedValueOnce(new Error("nope"));
+    render(<UsageCard resourceType="agent" resourceId="a1" />, { wrapper });
+
+    await userEvent.click(within(await card()).getByRole("button", { name: "Undo" }));
+    await waitFor(() => expect(toast.error).toHaveBeenCalled());
   });
 });

@@ -132,6 +132,36 @@ async def unsnooze_housekeeping_finding(
     await service.unsnooze(ctx, finding_id)
 
 
+@router.put(
+    "/resources/{resource_type}/{resource_id}/mute",
+    status_code=status.HTTP_204_NO_CONTENT,
+    response_model=None,
+)
+async def mute_housekeeping_resource(
+    resource_type: HousekeepingResourceType,
+    resource_id: UUID,
+    service: HousekeepingSvc,
+    ctx: Auth,
+) -> None:
+    """Never remind the caller about a resource again, whatever flags it; others still see it."""
+    await service.mute(ctx, resource_type, resource_id)
+
+
+@router.delete(
+    "/resources/{resource_type}/{resource_id}/mute",
+    status_code=status.HTTP_204_NO_CONTENT,
+    response_model=None,
+)
+async def unmute_housekeeping_resource(
+    resource_type: HousekeepingResourceType,
+    resource_id: UUID,
+    service: HousekeepingSvc,
+    ctx: Auth,
+) -> None:
+    """Remind the caller about a resource again."""
+    await service.unmute(ctx, resource_type, resource_id)
+
+
 @router.get("/resources/{resource_type}/{resource_id}/usage", response_model=ResourceUsageRead)
 async def get_resource_usage(
     resource_type: UsageResourceType,

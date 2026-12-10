@@ -60,6 +60,7 @@ interface UsageCardProps {
  */
 export function UsageCard({ resourceType, resourceId, actions = [], onPauseNow }: UsageCardProps) {
   const t = useTranslations("housekeeping.usage");
+  const tHousekeeping = useTranslations("housekeeping");
   const tTime = useTranslations("time");
   const tErrors = useTranslations("errors");
   const tWorkflows = useTranslations("pages.workflows");
@@ -70,7 +71,7 @@ export function UsageCard({ resourceType, resourceId, actions = [], onPauseNow }
   const { data: usage } = useResourceUsage(resourceType, resourceId);
   const readerId = usage?.last_used_by_user_id ?? null;
   const { members } = useMembers(readerId !== null && readerId !== me ? (orgId ?? "") : "");
-  const { revoke } = useHousekeepingDecisions();
+  const { revoke, unmute } = useHousekeepingDecisions();
   const finding = useHousekeepingFindings([resourceType]).findingFor(resourceType, resourceId);
   const pausable = resourceType === "routine" || resourceType === "knowledge_base";
   const planned = usePlannedPauses(pausable ? resourceType : "routine", pausable)(resourceId);
@@ -116,6 +117,15 @@ export function UsageCard({ resourceType, resourceId, actions = [], onPauseNow }
   const delegators = usage.dependants
     .filter((dependant) => dependant.resource_type === "agent")
     .map((dependant) => ({ id: dependant.resource_id, name: dependant.name }));
+
+  async function remindAgain() {
+    try {
+      await unmute.mutateAsync({ resourceType, resourceId });
+      toast.success(tHousekeeping("unmuted"));
+    } catch (error) {
+      toast.error(getErrorMessage(error, tErrors));
+    }
+  }
 
   async function stopKeeping(keepId: string) {
     try {
@@ -268,6 +278,20 @@ export function UsageCard({ resourceType, resourceId, actions = [], onPauseNow }
         </p>
       )}
       {keep && <KeepDetail keep={keep} me={me} dateFormat={dateFormat} />}
+      {usage.muted && (
+        <div className="text-muted-foreground flex flex-wrap items-center gap-x-2">
+          <span>{t("muted")}</span>
+          <Button
+            variant="link"
+            size="sm"
+            className="h-auto p-0"
+            disabled={unmute.isPending}
+            onClick={() => void remindAgain()}
+          >
+            {t("unmute")}
+          </Button>
+        </div>
+      )}
     </HousekeepingNotice>
   );
 }
