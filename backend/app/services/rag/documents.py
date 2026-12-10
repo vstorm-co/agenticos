@@ -1127,7 +1127,7 @@ def _highlight_fills(
     too): a shaded box behind a paragraph, a code block or a banner is taller, and
     a table's shaded cells are left to the table (`tables`, their boxes).
     """
-    found: list[_Box] = []
+    candidates: list[_Box] = []
     for drawing in drawings:
         fill = drawing.get("fill")
         if not fill or len(fill) < 3:
@@ -1139,8 +1139,14 @@ def _highlight_fills(
             continue
         box = _box(tuple(drawing["rect"]))
         height = box[3] - box[1]
-        if height <= 0 or any(_holds_centre(table, box) for table in tables):
-            continue
+        if height > 0 and not any(_holds_centre(table, box) for table in tables):
+            candidates.append(box)
+    # Each fill is held against every line; past the page's bound none is a highlight.
+    if len(candidates) * len(lines) > _text_layer.PAGE_WORK:
+        return []
+    found: list[_Box] = []
+    for box in candidates:
+        height = box[3] - box[1]
         for line in lines:
             middle = (line.box[1] + line.box[3]) / 2
             if (

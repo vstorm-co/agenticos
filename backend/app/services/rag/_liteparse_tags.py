@@ -18,6 +18,7 @@ does not say where a figure is drawn, so a page's figures are matched to its
 pictures in reading order, only when there are as many of each.
 """
 
+import bisect
 import re
 from collections.abc import Iterator, Sequence
 from dataclasses import dataclass
@@ -106,7 +107,12 @@ def markdown_with_headings(markdown: str, headings: Sequence[TaggedHeading]) -> 
     Code blocks and table rows are left alone.
     """
     lines = markdown.split("\n")
-    pending = list(headings)
+    # Each heading's place among `headings`, by its words, so a line looks its
+    # words up instead of reading every heading still pending.
+    places: dict[str, list[int]] = {}
+    for index, heading in enumerate(headings):
+        places.setdefault(heading.words, []).append(index)
+    start = 0
     fenced = False
     for k, line in enumerate(lines):
         if line.lstrip().startswith("```"):
@@ -116,9 +122,11 @@ def markdown_with_headings(markdown: str, headings: Sequence[TaggedHeading]) -> 
         shaped = _HEADING_LINE.match(line)
         body = shaped.group(2) if shaped else line
         words = _words(body)
-        heading = next((h for h in pending if words and h.words == words), None)
-        if heading is not None:
-            del pending[: pending.index(heading) + 1]
+        same = places.get(words, []) if words else []
+        later = bisect.bisect_left(same, start)
+        if later < len(same):
+            heading = headings[same[later]]
+            start = same[later] + 1
             lines[k] = f"{'#' * min(heading.level, 6)} {body.strip()}"
         elif shaped:
             lines[k] = body
