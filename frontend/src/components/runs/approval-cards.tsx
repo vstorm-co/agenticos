@@ -84,14 +84,8 @@ export function PendingApproval({
   onDecide,
   onOpenRun,
   className,
-  titleUnfolds = false,
 }: {
   className?: string;
-  /**
-   * The request itself unfolds the call's arguments, with no Details button:
-   * the inbox, where a row is read at a glance and opened for the rest.
-   */
-  titleUnfolds?: boolean;
   approval: ToolApproval;
   deciding: boolean;
   onDecide: (approved: boolean, note?: string) => void;
@@ -141,18 +135,17 @@ export function PendingApproval({
         <div className="grid min-w-0 flex-1 gap-3" data-approval-body>
           <div className="min-w-0 space-y-3">
             <div>
-              {titleUnfolds ? (
-                <button
-                  type="button"
-                  aria-expanded={unfolded}
-                  onClick={() => setUnfolded((shown) => !shown)}
-                  className="hover:decoration-muted-foreground focus-visible:ring-ring rounded-sm text-left text-sm decoration-transparent underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:outline-none"
-                >
-                  {request}
-                </button>
-              ) : (
-                <p className="text-sm">{request}</p>
-              )}
+              {/* The request itself unfolds the call's arguments, in the inbox
+                  and in Activity alike: a Details button beside it was one
+                  more control on every card. */}
+              <button
+                type="button"
+                aria-expanded={unfolded}
+                onClick={() => setUnfolded((shown) => !shown)}
+                className="hover:decoration-muted-foreground focus-visible:ring-ring rounded-sm text-left text-sm decoration-transparent underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:outline-none"
+              >
+                {request}
+              </button>
               <p className="text-muted-foreground mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
                 <AccountBadge account={approval.account} />
                 {askedLine && <span>{askedLine}</span>}
@@ -184,7 +177,7 @@ export function PendingApproval({
                 args={approval.tool_args}
                 platformCall={approval.platform_call}
                 channelMessage={channelMessage}
-                open={titleUnfolds ? unfolded : undefined}
+                open={unfolded}
                 fallback={
                   tableLine !== null && (
                     <p className="text-foreground/80 truncate text-sm" title={tableLine}>

@@ -51,7 +51,7 @@ function inIntl(node: React.ReactNode) {
 }
 
 describe("PendingApproval - a request a person reads", () => {
-  it("unfolds a channel message and its destination safely under Details", async () => {
+  it("unfolds a channel message and its destination safely from its request", async () => {
     const onDecide = vi.fn();
     inIntl(
       <PendingApproval
@@ -68,7 +68,8 @@ describe("PendingApproval - a request a person reads", () => {
       />,
     );
 
-    const details = screen.getByRole("button", { name: "Details" });
+    expect(screen.queryByRole("button", { name: "Details" })).not.toBeInTheDocument();
+    const details = screen.getByRole("button", { name: /wants to/ });
     expect(details).toHaveAttribute("aria-expanded", "false");
     expect(screen.queryByText(/Weekly report/)).not.toBeInTheDocument();
     expect(screen.queryByText(/channel-name/)).not.toBeInTheDocument();
@@ -79,8 +80,6 @@ describe("PendingApproval - a request a person reads", () => {
     await userEvent.keyboard("{Enter}");
 
     expect(details).toHaveAttribute("aria-expanded", "true");
-    const panel = document.getElementById(details.getAttribute("aria-controls") ?? "");
-    expect(panel).toBeVisible();
     expect(await screen.findByText("Weekly report", { selector: "strong" })).toBeVisible();
     expect(screen.getByText("ready", { selector: "code" })).toBeVisible();
     expect(screen.getByText("**channel-name**")).toBeVisible();
@@ -90,14 +89,13 @@ describe("PendingApproval - a request a person reads", () => {
     expect(screen.queryByRole("img")).not.toBeInTheDocument();
     await userEvent.click(details);
     expect(details).toHaveAttribute("aria-expanded", "false");
-    expect(panel).not.toBeVisible();
     expect(screen.queryByText(/Weekly report/)).not.toBeInTheDocument();
     expect(screen.queryByText(/channel-name/)).not.toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Approve" }));
     expect(onDecide).toHaveBeenCalledWith(true);
   });
 
-  it("keeps a channel message and its destination visible once when details are opened", async () => {
+  it("keeps a channel message and its destination visible once when unfolded", async () => {
     inIntl(
       <PendingApproval
         approval={approval({
@@ -116,16 +114,15 @@ describe("PendingApproval - a request a person reads", () => {
     expect(screen.queryByText(/Weekly report/)).not.toBeInTheDocument();
     expect(screen.queryByText("channel-name")).not.toBeInTheDocument();
     expect(screen.queryByText("thread-1")).not.toBeInTheDocument();
-    await userEvent.click(screen.getByRole("button", { name: "Details" }));
+    await userEvent.click(screen.getByRole("button", { name: /wants to/ }));
     expect(screen.getByText("thread-1")).toBeVisible();
     expect(screen.getAllByText("Weekly report")).toHaveLength(1);
     expect(screen.getAllByText("channel-name")).toHaveLength(1);
   });
 
-  it("unfolds a call from its request where the title unfolds it, with no Details button", async () => {
+  it("unfolds a call from its request, with no Details button", async () => {
     inIntl(
       <PendingApproval
-        titleUnfolds
         approval={approval({
           tool_id: "send_chat_message",
           tool_args: { channel_id: "channel-name", text: "Hi", thread_id: "thread-1" },
@@ -258,7 +255,7 @@ describe("PendingApproval - a call from an MCP server", () => {
     expect(screen.getByText("search in Notion")).toBeInTheDocument();
     expect(screen.getByText("what's new")).toBeInTheDocument();
     expect(screen.queryByText("Page Url")).toBeNull();
-    await userEvent.click(screen.getByRole("button", { name: "Details" }));
+    await userEvent.click(screen.getByRole("button", { name: /wants to/ }));
     expect(screen.getByText("Query")).toBeInTheDocument();
     expect(screen.queryByText("Page Url")).toBeNull();
   });

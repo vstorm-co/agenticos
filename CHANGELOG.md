@@ -79,6 +79,7 @@ Two things are versioned separately from this file and worth knowing about:
 - Lists say less when there is little to say. A list with nothing in it yet drops its "0 …" count, a list that fits on one page drops its "1–3 of 3" pager, and a short list on a phone reaches the bottom of the screen instead of ending halfway down. A project's page keeps one button beside its name, **New chat**, with **Automate task updates** and **Share** under "…" on a phone; a project named with an emoji shows it once, as its avatar; its tabs drop their icons on a phone; Workflow runs shows its filters only once there is a run to filter; and the task board puts Columns and Triggers under "…" on a phone, with search, filter, sort and view settings on one row.
 - On a phone each channel bot is one compact block: its name with its actions under "…", then how it receives messages and the agent answering, without the column labels and the row of five icons.
 - Deployment administration on a phone: Background jobs counts its five states in one row, a large count shortened (38.8K, exact on hover), and All organizations puts the kind filter behind a button beside search instead of a second "All organizations" select; a list's footer no longer leaves an empty strip when its pager has nothing to show.
+- A waiting approval in Activity and on a workflow run unfolds its arguments from the request itself, as in the inbox, instead of from a separate Details button.
 
 ### Fixed
 
