@@ -424,14 +424,19 @@ async def workflow_names(
     return dict(result.tuples().all())
 
 
+# The registry ids of the tools that present a file. An agent may rename either through
+# `tool_overrides`; the transcript keeps the id apart from the name the model saw.
+PRESENTING_TOOLS = ("present_file", "present_project_file")
+
+
 async def presented_by_run(db: AsyncSession, run_id: UUID) -> list[str]:
-    """What each `present_file` call of an agent run answered, oldest first (#3898)."""
+    """What each file presentation of an agent run answered, oldest first (#3898)."""
     result = await db.execute(
         select(ToolCall.result)
         .join(Message, Message.id == ToolCall.message_id)
         .where(
             Message.run_id == run_id,
-            ToolCall.tool_name == "present_file",
+            ToolCall.tool_id.in_(PRESENTING_TOOLS),
             ToolCall.status == "completed",
             ToolCall.result.is_not(None),
         )

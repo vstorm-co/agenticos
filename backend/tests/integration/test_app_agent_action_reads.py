@@ -1,8 +1,9 @@
 """What a page reads of an App's agent run, on real rows (#3898).
 
 The run's latest answer is its last assistant message, and its results are what its
-completed `present_file` calls answered - another run's, another tool's and a call that
-did not complete are left out.
+completed file presentations answered, found by the tool's registry id whatever name
+the agent gave it - another run's, another tool's (even one named `present_file`) and
+a call that did not complete are left out.
 """
 
 import uuid
@@ -89,13 +90,22 @@ async def _message(
     return message
 
 
-async def _call(db, message: Message, name: str, result: str | None, status="completed") -> None:
+async def _call(
+    db,
+    message: Message,
+    tool_id: str | None,
+    result: str | None,
+    status="completed",
+    *,
+    name: str | None = None,
+) -> None:
     db.add(
         ToolCall(
             id=uuid.uuid4(),
             message_id=message.id,
             tool_call_id=f"call-{uuid.uuid4().hex[:6]}",
-            tool_name=name,
+            tool_name=name or tool_id or "mcp_tool",
+            tool_id=tool_id,
             args={},
             result=result,
             status=status,
@@ -125,8 +135,16 @@ async def test_a_run_s_results_are_its_completed_present_file_answers(db) -> Non
     await _call(db, said, "present_file", None)
     await _call(db, said, "present_file", '{"failed": true}', status="failed")
     await _call(db, said, "read_file", '{"not": "a card"}')
+    # An MCP server's own `present_file` carries no registry id.
+    await _call(db, said, None, '{"mcp": true}', name="present_file")
     later = await _message(db, conversation, run, "And this", NOW + timedelta(seconds=1))
-    await _call(db, later, "present_file", '{"second": true}')
+    await _call(db, later, "present_file", '{"second": true}', name="show_result")
+    last = await _message(db, conversation, run, "And the sheet", NOW + timedelta(seconds=2))
+    await _call(db, last, "present_project_file", '{"third": true}')
     elsewhere = await _message(db, other_conversation, other, "Theirs", NOW)
     await _call(db, elsewhere, "present_file", '{"theirs": true}')
-    assert await task_repo.presented_by_run(db, run.id) == ['{"first": true}', '{"second": true}']
+    assert await task_repo.presented_by_run(db, run.id) == [
+        '{"first": true}',
+        '{"second": true}',
+        '{"third": true}',
+    ]
