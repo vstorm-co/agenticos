@@ -98,8 +98,11 @@ def file_text(content: bytes, content_type: str, *, word: bool) -> dict[str, Jso
         try:
             with pymupdf.open(stream=content, filetype="pdf") as document:
                 pages_truncated = len(document) > 100
+                # Ligatures expanded, so a typeset `ﬂoor` reads as `floor`.
+                flags = pymupdf.TEXTFLAGS_TEXT & ~pymupdf.TEXT_PRESERVE_LIGATURES
                 text = "\n".join(
-                    document[index].get_text() for index in range(min(len(document), 100))
+                    document[index].get_text("text", flags=flags)
+                    for index in range(min(len(document), 100))
                 )
         except pymupdf.FileDataError, RuntimeError:
             raise ExternalServiceError(message="The PDF could not be read") from None

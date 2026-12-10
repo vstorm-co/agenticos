@@ -3076,6 +3076,43 @@
       "screenOpen": "Son navigateur ou son écran est ouvert",
       "watchScreen": "Voir l’écran de {name}",
       "watch": "Voir l’écran"
+    },
+    "moderation": {
+      "report": "Signaler",
+      "titleMember": "Signaler ce message",
+      "titleAgent": "Signaler cette réponse",
+      "description": "Les personnes qui gèrent les membres de cette organisation l'examineront. La personne signalée ne saura pas qui l'a signalée.",
+      "reasonLabel": "Quel est le problème ?",
+      "reasons": {
+        "offensive": "Offensant",
+        "harassment": "Harcèlement",
+        "harmful": "Nuisible ou dangereux",
+        "spam": "Spam",
+        "other": "Autre chose"
+      },
+      "noteLabel": "Détails",
+      "blockAuthor": "Bloquer {name}",
+      "submit": "Envoyer le signalement",
+      "reported": "Signalé. Merci.",
+      "reportedAndBlocked": "Signalé, et {name} est bloqué.",
+      "reportFailed": "Impossible d'envoyer le signalement.",
+      "hiddenBlocked": "Un message d'un membre que vous avez bloqué.",
+      "showAnyway": "Afficher",
+      "reasonPlaceholder": "Choisir un motif",
+      "noteHint": "Facultatif. Seules les personnes qui examinent les signalements le voient.",
+      "blockHint": "Ses messages vous seront masqués dans cette organisation. La personne n'en est pas informée."
+    },
+    "aiConsent": {
+      "title": "Vos messages sont traités par l'IA",
+      "body": "Ce que vous écrivez dans les chats et les fichiers que vous joignez sont envoyés à ces fournisseurs d'IA pour que les agents puissent répondre :",
+      "noProviders": "Cette organisation n'a pas encore configuré de fournisseur d'IA.",
+      "notSold": "Ils les traitent uniquement pour vous répondre. Votre organisation contrôle ces données ; vous pouvez supprimer vos chats et votre compte dans les Paramètres.",
+      "agree": "Accepter et continuer",
+      "failed": "Impossible d'enregistrer votre réponse.",
+      "checking": "Vérification de votre consentement au traitement par l'IA…",
+      "loadFailed": "Impossible de vérifier si vous avez accepté le traitement par l'IA.",
+      "retry": "Réessayer",
+      "required": "Acceptez le traitement par l'IA ci-dessous avant d'envoyer."
     }
   },
   "common": {
@@ -4714,11 +4751,14 @@
     "pymupdfFormatMarkdownHint": "Les tableaux, et un texte qui ne peut pas être pris pour de la mise en forme.",
     "pymupdfFormatText": "Texte brut",
     "pymupdfFormatTextHint": "Le texte seul, comme le produisaient les versions précédentes. Pour les documents simples.",
-    "pymupdfRemoveHeadersFooters": "Retirer les en-têtes et pieds de page",
-    "pymupdfRemoveHeadersFootersHint": "Ignore le texte répété en haut ou en bas de la plupart des pages, numéros de page compris.",
+    "removeHeadersFooters": "Retirer les en-têtes et pieds de page",
+    "removeHeadersFootersHint": "Ignore le texte répété en haut ou en bas de la plupart des pages, numéros de page compris. La première page où il figure le conserve.",
     "minimumPictureSize": "Taille minimale des images",
-    "minimumPictureSizeHint": "Les images plus petites que cette part de la page ne sont pas décrites. Les grandes images sont décrites même presque vides, comme les arrière-plans, ce qui coûte des appels au modèle.",
+    "minimumPictureSizeHint": "Les images plus petites que cette part de la page ne sont pas décrites.",
     "minimumPictureSizeUnit": "% de la page",
+    "maximumPictureSize": "Taille maximale des images",
+    "maximumPictureSizeHint": "Les images couvrant plus que cette part d'une page qui a son propre texte ne sont pas décrites, comme les arrière-plans pleine page et les numérisations derrière leur texte. Une page qui n'est qu'une image la garde. 100 les décrit toutes.",
+    "problemMaxAboveMin": "Doit être supérieure à la taille minimale des images.",
     "problemPercentBetween": "Un nombre entre {min} et {max}.",
     "imageSizePreviewTitle": "Une page A4 avec des images courantes à l’échelle",
     "imageSizeEveryKept": "toutes les images sont décrites",
@@ -4729,6 +4769,11 @@
     "imageSizeItem_icon": "Icône ({width} × {height} pt)",
     "imageSizeItem_warning": "Panneau d’avertissement ({width} × {height} pt)",
     "imageSizeItem_photo": "Photo ({width} × {height} pt)",
+    "imageSizeEveryLargeKept": "toute grande image est décrite",
+    "imageSizeAboutShare": "environ {width} × {height} cm d'une page A4",
+    "imageSizeItem_halfPage": "Figure d'une demi-page ({width} × {height} pt)",
+    "imageSizeItem_fullPage": "Schéma pleine page ({width} × {height} pt)",
+    "imageSizeItem_background": "Arrière-plan à fond perdu ou numérisation ({width} × {height} pt)",
     "previewTitle": "Ajouter des documents à {name}",
     "previewDescription": "Les fichiers sont enregistrés mais pas encore consultables. Analysez-les pour voir comment chacun est lu et découpé en chunks, puis indexez-les.",
     "previewFiles": "Fichiers de cet envoi",
@@ -4751,6 +4796,7 @@
     "previewPicture_described": "Décrite par le modèle",
     "previewPicture_failed": "Le modèle n’a pas pu la décrire",
     "previewPicture_too_small": "Trop petite pour être décrite",
+    "previewPicture_too_large": "Trop grande pour être décrite",
     "previewDescribedByModel": "Décrit par un modèle",
     "previewDescribedBy": "Décrit par {model}",
     "previewUnreadPictures": "Images non lues",
@@ -4765,7 +4811,16 @@
     "previewPicturesWaitingHint": "Un modèle les décrit à l'indexation. L'analyse n'envoie rien à un modèle.",
     "previewPicturesWaitingHintBy": "{model} les décrit à l'indexation. L'analyse n'envoie rien à un modèle.",
     "previewTooSmall": "{count} trop petite(s)",
+    "previewTooLarge": "{count} trop grandes",
+    "previewSkipped": "{count, plural, =1 {1 non décrite à part} other {# non décrites à part}}",
+    "previewPictureSkipped_grouped": "{number, plural, =0 {Décrite avec les images qu'elle chevauche} other {Décrite avec l'image #, comme une seule image}}",
+    "previewPictureSkipped_duplicate": "{number, plural, =0 {La même image placée à nouveau} other {La même image que l'image #, décrite une fois}}",
+    "previewPictureSkipped_hidden": "{number, plural, =0 {Couverte par une image posée dessus} other {Couverte par l'image #, posée dessus}}",
+    "previewPictureSkipped_folded": "{number, plural, =0 {Visible dans une autre image, décrite là} other {Visible dans l'image #, décrite là}}",
+    "previewPictureSkipped_clipped": "Rognée : rien n'en apparaît sur la page",
+    "previewPictureSkipped_unreadable": "Impossible de la lire dans le fichier",
     "previewPicturesSkipped_too_small": "{count, plural, =1 {1 image ignorée, trop petite} other {# images ignorées, trop petites}}",
+    "previewPicturesSkipped_too_large": "{count, plural, =1 {1 image ignorée, trop grande} other {# images ignorées, trop grandes}}",
     "previewPicturesSkipped_failed": "{count, plural, =1 {1 image que le modèle n'a pas pu décrire} other {# images que le modèle n'a pas pu décrire}}",
     "previewPicture_pending": "Décrite lors de l'indexation du document",
     "previewScanPending": "Page numérisée, lue lors de l'indexation",
@@ -5294,7 +5349,8 @@
     "backgroundWork": "Travail d’arrière-plan",
     "developerAccess": "API et MCP",
     "eventSources": "Sources d’événements",
-    "more": "Plus"
+    "more": "Plus",
+    "reports": "Signalements"
   },
   "navigation": {
     "dashboard": "Tableau de bord",
@@ -6627,6 +6683,10 @@
         "title": "Identifier ce run",
         "body": "Copiez l’ID complet du run pour le retrouver dans les logs ou le communiquer à votre équipe."
       },
+      "workflow-run-approvals": {
+        "title": "Décider de ce qu'attend le run",
+        "body": "Les approbations qu'attendent les étapes de ce run et ses agents, et que vous pouvez décider. Une décision ici permet au run de continuer."
+      },
       "workflow-run-questions": {
         "title": "Répondre à l’agent",
         "body": "Un agent de ce workflow peut demander des précisions. Répondez ici pour poursuivre sa conversation enregistrée et laisser le workflow continuer."
@@ -6746,6 +6806,10 @@
       "skill-improvement-mode": {
         "title": "Étape par étape ou recherche",
         "body": "Étape par étape propose des modifications une fois par tentative. La recherche de variantes écrit de nombreuses versions du texte du skill, les note sur les questions d'entraînement d'un agent et amène la meilleure dans Modifications."
+      },
+      "org-reports": {
+        "title": "Messages signalés",
+        "body": "Messages signalés par les membres dans les chats. Rejetez un signalement ou supprimez le message pour tous."
       }
     },
     "chooseLanguage": "Langue",
@@ -7217,6 +7281,8 @@
       "stepFailRun": "Faire échouer le run",
       "stepResolved": "Étape résolue",
       "runStepFinishedLate": "Terminée après l’arrêt du run.",
+      "runStepWaitingApproval": "En attente d'une décision",
+      "runStepWaitingQuestion": "En attente d'une réponse",
       "runRetryOf": "Nouvelle tentative de <run>{id}</run>",
       "runCopyId": "Copier l’ID complet du run {id}",
       "runStartedBy": "Démarré par {trigger}",
@@ -7391,6 +7457,8 @@
       "replySharedMailbox": "Boîte Outlook partagée (facultatif)",
       "startRunListHint": "Un élément par ligne. Les lignes vides sont ignorées.",
       "runQuestionsTitle": "Votre agent a besoin d’une réponse pour continuer",
+      "runApprovalsTitle": "En attente de votre décision",
+      "runApprovalsFailed": "Les approbations n'ont pas pu être chargées.",
       "runQuestionsFailed": "Les questions n’ont pas pu être chargées.",
       "runQuestionsRetry": "Réessayer",
       "startRunSchema": "Schéma d’entrée attendu",
@@ -8772,6 +8840,8 @@
       "prefAnnouncementTrigger": "Un administrateur du déploiement envoie un message à des destinataires sélectionnés dans le déploiement.",
       "prefWorkflowNotification": "Notifications de workflow",
       "prefWorkflowNotificationTrigger": "Un workflow que vous pouvez voir vous envoie un message depuis l’une de ses étapes.",
+      "prefWorkflowInputRequested": "Approbations et questions des workflows",
+      "prefWorkflowInputRequestedTrigger": "Un workflow attend votre décision ou une étape d'agent vous pose une question.",
       "prefWorkflowLogAlert": "Alertes de journal de workflow",
       "prefWorkflowLogAlertTrigger": "Un workflow que vous pouvez voir franchit un seuil d’alerte dans son journal.",
       "prefArtifactOwnerChanged": "Changements de propriétaire de page",
@@ -8917,7 +8987,9 @@
       "notificationEventCount": "{count, plural, =1 {1 événement} other {# événements}}",
       "mobileAccountHint": "Utilisez AgenticOS sur votre téléphone avec le même compte.",
       "openMobileApp": "Configurer l’application mobile",
-      "help": "Les réglages qui n'appartiennent qu'à vous : votre profil et votre connexion, vos abonnements, la mémoire, les notifications, les clés API et le comportement de la console et des applications pour vous. Personne d'autre dans l'organisation ne les voit."
+      "help": "Les réglages qui n'appartiennent qu'à vous : votre profil et votre connexion, vos abonnements, la mémoire, les notifications, les clés API et le comportement de la console et des applications pour vous. Personne d'autre dans l'organisation ne les voit.",
+      "prefContentReported": "Messages signalés",
+      "prefContentReportedTrigger": "Un membre signale un message comme choquant. Envoyé aux personnes qui gèrent les membres."
     },
     "skills": {
       "allCategories": "Toutes les catégories",
@@ -10833,8 +10905,8 @@
     },
     "runAsMe": "Exécuter en mon nom",
     "runAsCreator": "S’exécute au nom de la personne qui l’a créée",
-    "runAsMeScheduleHint": "Chaque run utilise votre mémoire et vos propres connexions - votre boîte mail, votre agenda - comme le fait votre propre chat. Il peut enregistrer des notes pour vous ; il ne recherche jamais dans vos conversations passées.",
-    "runAsMeEventHint": "Chaque run utilise votre mémoire et vos propres connexions, comme le fait votre propre chat. Il lit vos notes mais n’en enregistre jamais, car ce que transporte un événement vient de l’extérieur ; il ne recherche jamais dans vos conversations passées.",
+    "runAsMeScheduleHint": "Chaque run utilise votre mémoire et vos propres connexions - votre boîte mail, votre agenda - comme le fait votre propre chat. Il peut enregistrer des notes pour vous ; il ne recherche jamais dans vos conversations passées. Désactivée, elle s'exécute en tant qu'agent : uniquement avec les accès de l'agent, rien de vous.",
+    "runAsMeEventHint": "Chaque run utilise votre mémoire et vos propres connexions, comme le fait votre propre chat. Il lit vos notes mais n’en enregistre jamais, car ce que transporte un événement vient de l’extérieur ; il ne recherche jamais dans vos conversations passées. Désactivée, elle s'exécute en tant qu'agent : uniquement avec les accès de l'agent, rien de vous.",
     "runAsCreatorOthersHint": "Chaque run utilise sa mémoire et ses propres connexions. Seule cette personne peut l’activer, et modifier le message, l’environnement, le filtre ou le canal Teams le désactive.",
     "limitsCreatorOnly": "Tant que cette routine s’exécute au nom de la personne qui l’a créée, elle seule peut la reprendre, changer sa date de fin ou relever ses limites. Décochez d’abord « S’exécute au nom de la personne qui l’a créée » pour le faire.",
     "actsAsCreator": "Comme son créateur",
@@ -10976,8 +11048,10 @@
     "environmentFollows": "suit les publications",
     "environmentBehind": "{count, plural, =1 {1 version de retard} other {# versions de retard}}",
     "teamsPost": "Publier aussi la réponse dans Teams",
-    "teamsPostHint": "La réponse de chaque déclenchement est envoyée à ce canal ou chat de groupe comme nouveau message.",
+    "teamsPostHint": "La réponse de chaque exécution est publiée comme nouveau message par le bot de l'agent, dans un canal où il se trouve ou une conversation de groupe où vous êtes tous les deux.",
+    "teamsPostRunsAsYou": "Le bot publie chaque réponse comme nouveau message. La routine s'exécute en votre nom : une réponse peut inclure votre mémoire et ce que renvoient vos connexions ; désactivez Exécuter en mon nom pour ne publier que ce que l'agent peut atteindre.",
     "teamsPostNowhere": "Ne pas publier",
+    "teamsPostCurrent": "La conversation choisie auparavant",
     "teamsPostUnnamedChannel": "Un canal Teams",
     "teamsPostUnnamedGroup": "Un chat de groupe Teams",
     "environmentCaptionDefault": "Les déclenchements exécutent ce que l’environnement par défaut désigne au moment où ils se produisent.",
@@ -11961,9 +12035,11 @@
     },
     "kind": {
       "approvalRequested": "{agent} attend votre approbation",
+      "approvalRequestedInWorkflow": "{agent} attend votre approbation dans {workflow}",
       "budgetExceeded": "{agent} s’est arrêté : {scope, select, agent {son budget mensuel} group {le budget mensuel d’un département} department {le budget mensuel du département {department}} organization {le budget mensuel de l’organisation} other {une limite de dépense}} est épuisé ({spent} dépensés sur {limit})",
       "budgetWarning": "{group} a utilisé {share} % de son budget mensuel de {limit}.",
       "workflowApproval": "Approbation requise : {title}",
+      "workflowQuestion": "{agent} vous pose une question dans {workflow}",
       "runCompleted": "{agent} a terminé un run.",
       "routineFinished": "{routine} est terminée.",
       "routineFinishedExcerpt": "{routine} : {excerpt}",
@@ -28797,5 +28873,51 @@
       "watchFailing": "La veille {name} a échoué à sa dernière vérification",
       "runsFailed": "{count, plural, one {# exécution de routine s'est terminée} other {# exécutions de routine se sont terminées}} sur un problème cette semaine"
     }
+  },
+  "moderation": {
+    "reportsTitle": "Messages signalés",
+    "reportsDescription": "Messages que des membres ont signalés comme choquants. Supprimez un message pour l'effacer pour tous, ou rejetez le signalement.",
+    "statusLabel": "Statut",
+    "status": {
+      "open": "Ouverts",
+      "dismissed": "Rejetés",
+      "content_removed": "Supprimés"
+    },
+    "failedLoad": "Impossible de charger cette liste.",
+    "empty": {
+      "open": "Aucun signalement ouvert.",
+      "dismissed": "Aucun signalement rejeté.",
+      "content_removed": "Aucun message supprimé."
+    },
+    "anAgent": "Un agent",
+    "formerMember": "Un ancien membre",
+    "authorBlocked": "Auteur bloqué",
+    "reportedBy": "Signalé par {name} · {ago}",
+    "dismiss": "Rejeter",
+    "removeMessage": "Supprimer le message",
+    "removeTitle": "Supprimer ce message ?",
+    "removeDescription": "Il est supprimé du chat pour tout le monde, et tous les signalements ouverts le concernant sont clos. Action irréversible.",
+    "dismissed": "Signalement rejeté.",
+    "removed": "Message supprimé.",
+    "decideFailed": "Impossible d'enregistrer la décision.",
+    "blockedTitle": "Membres bloqués",
+    "blockedDescription": "Vous ne voyez pas les messages des personnes que vous avez bloquées dans cette organisation. Elles n'en sont pas informées.",
+    "noBlocked": "Vous n'avez bloqué personne.",
+    "blockedOn": "{email} · bloqué {ago}",
+    "unblock": "Débloquer",
+    "unblocked": "{name} est débloqué.",
+    "unblockFailed": "Impossible de débloquer ce membre.",
+    "reasons": {
+      "offensive": "Offensant",
+      "harassment": "Harcèlement",
+      "harmful": "Nuisible ou dangereux",
+      "spam": "Spam",
+      "other": "Autre chose"
+    },
+    "reportCount": "{count, plural, one {# signalement} other {# signalements}}",
+    "emptyHint": "Quand un membre signale un message, il apparaît ici.",
+    "retry": "Réessayer",
+    "noteQuoted": "« {note} »",
+    "loadMore": "Charger plus"
   }
 }

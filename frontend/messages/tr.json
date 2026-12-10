@@ -388,7 +388,8 @@
     "whatsNewDone": "Anladım",
     "developerAccess": "API ve MCP",
     "eventSources": "Olay kaynakları",
-    "more": "Daha fazla"
+    "more": "Daha fazla",
+    "reports": "Bildirimler"
   },
   "layout": {
     "breadcrumb": "Gezinme yolu",
@@ -515,9 +516,11 @@
     "triggerLabel": "Bildirimler{count, plural, =0 {} other {, # okunmamış}}",
     "kind": {
       "approvalRequested": "{agent} onayınızı bekliyor",
+      "approvalRequestedInWorkflow": "{agent}, {workflow} içinde onayınızı bekliyor",
       "budgetExceeded": "{agent} durduruldu: {scope, select, agent {aylık budget'ı} group {bir departmanın aylık budget'ı} department {{department} departmanının aylık budget'ı} organization {organizasyonun aylık budget'ı} other {bir harcama sınırı}} tükendi ({limit} sınırın {spent} kadarı harcandı)",
       "budgetWarning": "{group}, {limit} aylık budget'ının %{share} kadarını kullandı.",
       "workflowApproval": "Onay gerekiyor: {title}",
+      "workflowQuestion": "{agent}, {workflow} içinde size bir soru soruyor",
       "runCompleted": "{agent} bir run'ı tamamladı.",
       "routineFinished": "{routine} tamamlandı.",
       "routineFinishedExcerpt": "{routine}: {excerpt}",
@@ -3998,6 +4001,8 @@
       "prefAnnouncementTrigger": "Bir dağıtım yöneticisi, dağıtım genelinde seçilen kitleye mesaj gönderir.",
       "prefWorkflowNotification": "Workflow bildirimleri",
       "prefWorkflowNotificationTrigger": "Görebildiğiniz bir workflow, adımlarından biri aracılığıyla size mesaj gönderir.",
+      "prefWorkflowInputRequested": "Workflow onayları ve soruları",
+      "prefWorkflowInputRequestedTrigger": "Bir workflow kararınızı bekliyor ya da bir agent adımı size soru soruyor.",
       "prefWorkflowLogAlert": "Workflow log uyarıları",
       "prefWorkflowLogAlertTrigger": "Görebildiğiniz bir workflowun logu, uyarı eşiğini aşar.",
       "prefArtifactOwnerChanged": "Sayfa sahipliği değişiklikleri",
@@ -4121,7 +4126,9 @@
       "notificationEventCount": "{count, plural, =1 {1 olay} other {# olay}}",
       "mobileAccountHint": "AgenticOS’u aynı hesapla telefonunuzda kullanın.",
       "openMobileApp": "Mobil uygulamayı kur",
-      "help": "Yalnızca size ait ayarlar: profiliniz ve oturum açma, abonelikler, bellek, bildirimler, API anahtarları ve konsolun ile uygulamaların sizin için nasıl davrandığı. Kuruluştaki başka kimse bunları görmez."
+      "help": "Yalnızca size ait ayarlar: profiliniz ve oturum açma, abonelikler, bellek, bildirimler, API anahtarları ve konsolun ile uygulamaların sizin için nasıl davrandığı. Kuruluştaki başka kimse bunları görmez.",
+      "prefContentReported": "Bildirilen mesajlar",
+      "prefContentReportedTrigger": "Bir üye bir mesajı uygunsuz olarak bildirir. Üyeleri yöneten kişilere gönderilir."
     },
     "rag": {
       "active": "Etkin",
@@ -4823,6 +4830,8 @@
       "stepFailRun": "Runı başarısız olarak bitir",
       "stepResolved": "Adım çözümlendi",
       "runStepFinishedLate": "Run durduktan sonra tamamlandı.",
+      "runStepWaitingApproval": "Karar bekliyor",
+      "runStepWaitingQuestion": "Yanıt bekliyor",
       "runRetryOf": "<run>{id}</run> yeniden denendi",
       "runCopyId": "{id} runının tam kimliğini kopyala",
       "runStartedBy": "Başlatan {trigger}",
@@ -4980,7 +4989,9 @@
       "startRunSchema": "Beklenen giriş şeması",
       "nameRequired": "Bu iş akışı için bir ad girin.",
       "startRunFileField": "Dosyalar bir App görevinden gelir: bu workflow'u çalıştıran App'i açın ve dosyaları orada ekleyin.",
-      "startRunFileUpload": "Belgeler, tablolar, metin ve görseller. Çalıştırma kendi kopyasını saklar."
+      "startRunFileUpload": "Belgeler, tablolar, metin ve görseller. Çalıştırma kendi kopyasını saklar.",
+      "runApprovalsTitle": "Kararınızı bekliyor",
+      "runApprovalsFailed": "Onaylar yüklenemedi."
     },
     "runs": {
       "aParkedRunIsStill": "Beklemeye alınmış run hâlâ beklemede. Hiçbir karar verilmedi ve hiçbir şeyin süresi dolmadı.",
@@ -10452,6 +10463,14 @@
       "channels-mattermost-setup": {
         "title": "Mattermost bağlantı yöntemini seçin",
         "body": "Mevcut bot belirtecini kullanın veya botu kendi sunucunuzda oluşturup bağlamak için Mattermost eklentisini kurun."
+      },
+      "org-reports": {
+        "title": "Bildirilen mesajlar",
+        "body": "Üyelerin sohbetlerde bildirdiği mesajlar. Bir bildirimi reddedin veya mesajı herkes için kaldırın."
+      },
+      "workflow-run-approvals": {
+        "title": "Run'ın beklediğine karar verin",
+        "body": "Bu run'ın adımlarının ve agent'larının beklediği, karar verebileceğiniz onaylar. Burada karar vermek run'ın devam etmesini sağlar."
       }
     }
   },
@@ -12107,6 +12126,43 @@
       "screenOpen": "Tarayıcısı veya ekranı açık",
       "watchScreen": "{name} ekranını izle",
       "watch": "Ekranı izle"
+    },
+    "moderation": {
+      "report": "Bildir",
+      "titleMember": "Bu mesajı bildir",
+      "titleAgent": "Bu yanıtı bildir",
+      "description": "Bu kuruluşta üyeleri yöneten kişiler bildirimi inceleyecek. Bildirilen kişi kimin bildirdiğini öğrenmez.",
+      "reasonLabel": "Sorun ne?",
+      "reasons": {
+        "offensive": "Saldırgan",
+        "harassment": "Taciz",
+        "harmful": "Zararlı veya tehlikeli",
+        "spam": "Spam",
+        "other": "Başka bir şey"
+      },
+      "noteLabel": "Ayrıntılar",
+      "blockAuthor": "{name} kişisini engelle",
+      "submit": "Bildirimi gönder",
+      "reported": "Bildirildi. Teşekkürler.",
+      "reportedAndBlocked": "Bildirildi ve {name} engellendi.",
+      "reportFailed": "Bildirim gönderilemedi.",
+      "hiddenBlocked": "Engellediğiniz bir üyeden gelen mesaj.",
+      "showAnyway": "Göster",
+      "reasonPlaceholder": "Bir neden seçin",
+      "noteHint": "İsteğe bağlı. Yalnızca bildirimleri inceleyenler görür.",
+      "blockHint": "Bu kişinin mesajları bu kuruluşta sizden gizlenir. Kendisine haber verilmez."
+    },
+    "aiConsent": {
+      "title": "Mesajlarınız yapay zekâ tarafından işlenir",
+      "body": "Sohbetlerde yazdıklarınız ve eklediğiniz dosyalar, agent'ların yanıt verebilmesi için şu yapay zekâ sağlayıcılarına gönderilir:",
+      "noProviders": "Bu kuruluş henüz bir yapay zekâ provider'ı yapılandırmadı.",
+      "notSold": "Bunları yalnızca size yanıt vermek için işlerler. Bu verileri kuruluşunuz yönetir; sohbetlerinizi ve hesabınızı Ayarlar'dan silebilirsiniz.",
+      "agree": "Kabul et ve devam et",
+      "failed": "Yanıtınız kaydedilemedi.",
+      "checking": "Yapay zekâ işleme onayınız kontrol ediliyor…",
+      "loadFailed": "Yapay zekâ işlemeyi onaylayıp onaylamadığınız kontrol edilemedi.",
+      "retry": "Tekrar dene",
+      "required": "Göndermeden önce aşağıda yapay zekâ işlemeyi onaylayın."
     }
   },
   "admin": {
@@ -12667,11 +12723,14 @@
     "pymupdfFormatMarkdownHint": "Tablolar ve biçimlendirme sanılamayacak metin.",
     "pymupdfFormatText": "Düz metin",
     "pymupdfFormatTextHint": "Yalnızca metin, önceki sürümlerin ürettiği gibi. Basit belgeler için.",
-    "pymupdfRemoveHeadersFooters": "Üst ve alt bilgileri kaldır",
-    "pymupdfRemoveHeadersFootersHint": "Sayfaların çoğunun üstünde veya altında tekrarlanan metni, sayfa numarası dahil, atlar.",
+    "removeHeadersFooters": "Üst ve alt bilgileri kaldır",
+    "removeHeadersFootersHint": "Sayfaların çoğunun üstünde veya altında tekrarlanan metni, sayfa numarası dahil, atlar. Göründüğü ilk sayfa onu korur.",
     "minimumPictureSize": "En küçük görsel boyutu",
-    "minimumPictureSizeHint": "Sayfanın bu oranından küçük görseller açıklanmaz. Büyük görseller, arka planlar gibi neredeyse boş olsalar da açıklanır; bu model çağrısına mal olur.",
+    "minimumPictureSizeHint": "Sayfanın bu payından küçük resimler açıklanmaz.",
     "minimumPictureSizeUnit": "sayfanın %'si",
+    "maximumPictureSize": "En büyük resim boyutu",
+    "maximumPictureSizeHint": "Kendi metni olan bir sayfanın bu payından fazlasını kaplayan resimler açıklanmaz; örneğin tam sayfa arka planlar ve metnin arkasındaki taramalar. Yalnızca bir resimden oluşan sayfa onu korur. 100 hepsini açıklar.",
+    "problemMaxAboveMin": "En küçük resim boyutundan büyük olmalıdır.",
     "problemPercentBetween": "{min} ile {max} arasında bir sayı.",
     "imageSizePreviewTitle": "Bilinen görsellerin ölçekli çizildiği bir A4 sayfası",
     "imageSizeEveryKept": "her görsel açıklanır",
@@ -12682,6 +12741,11 @@
     "imageSizeItem_icon": "Simge ({width} × {height} pt)",
     "imageSizeItem_warning": "Uyarı işareti ({width} × {height} pt)",
     "imageSizeItem_photo": "Fotoğraf ({width} × {height} pt)",
+    "imageSizeEveryLargeKept": "her büyük resim açıklanır",
+    "imageSizeAboutShare": "A4 sayfanın yaklaşık {width} × {height} cm'si",
+    "imageSizeItem_halfPage": "Yarım sayfa şekil ({width} × {height} pt)",
+    "imageSizeItem_fullPage": "Tam sayfa diyagram ({width} × {height} pt)",
+    "imageSizeItem_background": "Kenardan kenara arka plan veya tarama ({width} × {height} pt)",
     "previewTitle": "{name} bilgi tabanına belge ekle",
     "previewDescription": "Dosyalar kaydedildi ancak henüz aranabilir değil. Her birinin nasıl okunduğunu ve parçalara nasıl bölündüğünü görmek için ayrıştırın, sonra dizine ekleyin.",
     "previewFiles": "Bu yüklemedeki dosyalar",
@@ -12704,6 +12768,7 @@
     "previewPicture_described": "Model tarafından açıklandı",
     "previewPicture_failed": "Model bunu açıklayamadı",
     "previewPicture_too_small": "Açıklanamayacak kadar küçük",
+    "previewPicture_too_large": "Açıklanamayacak kadar büyük",
     "previewDescribedByModel": "Bir model tarafından açıklandı",
     "previewDescribedBy": "{model} tarafından açıklandı",
     "previewUnreadPictures": "Okunmayan görseller",
@@ -12718,7 +12783,16 @@
     "previewPicturesWaitingHint": "Bir model bunları dizinlerken açıklar. Ayrıştırma modele hiçbir şey göndermez.",
     "previewPicturesWaitingHintBy": "{model} bunları dizinlerken açıklar. Ayrıştırma modele hiçbir şey göndermez.",
     "previewTooSmall": "{count} çok küçük",
+    "previewTooLarge": "{count} çok büyük",
+    "previewSkipped": "{count, plural, =1 {1 tanesi ayrıca açıklanmadı} other {# tanesi ayrıca açıklanmadı}}",
+    "previewPictureSkipped_grouped": "{number, plural, =0 {Üst üste bindiği resimlerle birlikte açıklandı} other {Resim # ile birlikte tek resim olarak açıklandı}}",
+    "previewPictureSkipped_duplicate": "{number, plural, =0 {Aynı resim yeniden yerleştirilmiş} other {Resim # ile aynı resim, bir kez açıklandı}}",
+    "previewPictureSkipped_hidden": "{number, plural, =0 {Üzerine konan bir resim tarafından örtülüyor} other {Üzerine konan resim # tarafından örtülüyor}}",
+    "previewPictureSkipped_folded": "{number, plural, =0 {Başka bir resmin içinde görünüyor ve orada açıklandı} other {Resim # içinde görünüyor ve orada açıklandı}}",
+    "previewPictureSkipped_clipped": "Kırpılmış: sayfada hiçbir kısmı görünmüyor",
+    "previewPictureSkipped_unreadable": "Dosyadan okunamadı",
     "previewPicturesSkipped_too_small": "{count, plural, =1 {1 görsel atlandı, çok küçük} other {# görsel atlandı, çok küçük}}",
+    "previewPicturesSkipped_too_large": "{count, plural, =1 {1 resim atlandı, çok büyük} other {# resim atlandı, çok büyük}}",
     "previewPicturesSkipped_failed": "{count, plural, =1 {Modelin açıklayamadığı 1 görsel} other {Modelin açıklayamadığı # görsel}}",
     "previewPicture_pending": "Belge dizinlenirken açıklanacak",
     "previewScanPending": "Taranmış sayfa, belge dizinlenirken okunacak",
@@ -12855,8 +12929,8 @@
     },
     "runAsMe": "Run’ı benim adıma çalıştır",
     "runAsCreator": "Run’ı oluşturan kişi adına çalıştır",
-    "runAsMeScheduleHint": "Her run sizin belleğinizi ve kendi bağlantılarınızı (posta kutunuz, takviminiz gibi) kendi sohbetinizdeki gibi kullanır. Sizin için not kaydedebilir; geçmiş konuşmalarınızı asla aramaz.",
-    "runAsMeEventHint": "Her run belleğinizi ve kendi bağlantılarınızı kendi sohbetinizdeki gibi kullanır. Notlarınızı okur ama hiçbirini kaydetmez; çünkü olay dışarıdan gelir. Geçmiş konuşmalarınızı da asla aramaz.",
+    "runAsMeScheduleHint": "Her run sizin belleğinizi ve kendi bağlantılarınızı (posta kutunuz, takviminiz gibi) kendi sohbetinizdeki gibi kullanır. Sizin için not kaydedebilir; geçmiş konuşmalarınızı asla aramaz. Kapalıyken agent olarak çalışır: yalnızca agent'ın kendi erişimiyle, sizden hiçbir şey olmadan.",
+    "runAsMeEventHint": "Her run belleğinizi ve kendi bağlantılarınızı kendi sohbetinizdeki gibi kullanır. Notlarınızı okur ama hiçbirini kaydetmez; çünkü olay dışarıdan gelir. Geçmiş konuşmalarınızı da asla aramaz. Kapalıyken agent olarak çalışır: yalnızca agent'ın kendi erişimiyle, sizden hiçbir şey olmadan.",
     "runAsCreatorOthersHint": "Her run, oluşturan kişinin belleğini ve kendi bağlantılarını kullanır. Bunu yalnızca o kişi açabilir; mesajı, ortamı, filtreyi veya Teams kanalını değiştirmek bu seçeneği kapatır.",
     "actsAsCreator": "Oluşturan kişi adına",
     "personalReachHint": "Bu agent bellek, konuşma araması veya kişisel bağlantı kullanıyor. Schedule veya event, belleğe ve kişisel bağlantılara yalnızca oluşturan kişi adına çalışırken erişir; konuşmalarına hiçbir zaman erişmez.",
@@ -12998,8 +13072,10 @@
     "environmentFollows": "yayımları izler",
     "environmentBehind": "{count, plural, =1 {1 sürüm geride} other {# sürüm geride}}",
     "teamsPost": "Yanıtı Teams’e de gönder",
-    "teamsPostHint": "Her çalışmanın yanıtı bu kanal veya grup sohbetine yeni mesaj olarak gönderilir.",
+    "teamsPostHint": "Her çalıştırmanın yanıtını agent'ın botu yeni bir mesaj olarak gönderir: bulunduğu bir kanalda ya da ikinizin de bulunduğu bir grup sohbetinde.",
+    "teamsPostRunsAsYou": "Bot her yanıtı yeni bir mesaj olarak gönderir. Rutin sizin adınıza çalışır, bu yüzden yanıt hafızanızı ve kendi bağlantılarınızın döndürdüklerini içerebilir; yalnızca agent'ın erişebildiğini göndermek için “Run’ı benim adıma çalıştır” seçeneğini kapatın.",
     "teamsPostNowhere": "Gönderme",
+    "teamsPostCurrent": "Daha önce seçilen konuşma",
     "teamsPostUnnamedChannel": "Bir Teams kanalı",
     "teamsPostUnnamedGroup": "Bir Teams grup sohbeti",
     "environmentCaptionDefault": "Çalıştığında varsayılan ortamın işaret ettiği sürümle çalışır.",
@@ -27530,5 +27606,51 @@
       "watchFailing": "{name} izlemesi son kontrolünde başarısız oldu",
       "runsFailed": "Bu hafta {count, plural, other {# rutin çalıştırması}} bir sorunla bitti"
     }
+  },
+  "moderation": {
+    "reportsTitle": "Bildirilen mesajlar",
+    "reportsDescription": "Üyelerin uygunsuz olarak bildirdiği mesajlar. Herkes için silmek üzere mesajı kaldırın ya da bildirimi reddedin.",
+    "statusLabel": "Durum",
+    "status": {
+      "open": "Açık",
+      "dismissed": "Reddedildi",
+      "content_removed": "Kaldırıldı"
+    },
+    "failedLoad": "Bu liste yüklenemedi.",
+    "empty": {
+      "open": "Açık bildirim yok.",
+      "dismissed": "Reddedilen bildirim yok.",
+      "content_removed": "Kaldırılan mesaj yok."
+    },
+    "anAgent": "Bir agent",
+    "formerMember": "Eski bir üye",
+    "authorBlocked": "Yazar engellendi",
+    "reportedBy": "{name} bildirdi · {ago}",
+    "dismiss": "Reddet",
+    "removeMessage": "Mesajı kaldır",
+    "removeTitle": "Bu mesaj kaldırılsın mı?",
+    "removeDescription": "Sohbetten herkes için silinir ve onunla ilgili tüm açık bildirimler kapatılır. Bu işlem geri alınamaz.",
+    "dismissed": "Bildirim reddedildi.",
+    "removed": "Mesaj kaldırıldı.",
+    "decideFailed": "Karar kaydedilemedi.",
+    "blockedTitle": "Engellenen üyeler",
+    "blockedDescription": "Bu kuruluşta engellediğiniz kişilerin mesajlarını görmezsiniz. Onlara haber verilmez.",
+    "noBlocked": "Kimseyi engellemediniz.",
+    "blockedOn": "{email} · engellendi {ago}",
+    "unblock": "Engeli kaldır",
+    "unblocked": "{name} kişisinin engeli kaldırıldı.",
+    "unblockFailed": "Bu üyenin engeli kaldırılamadı.",
+    "reasons": {
+      "offensive": "Saldırgan",
+      "harassment": "Taciz",
+      "harmful": "Zararlı veya tehlikeli",
+      "spam": "Spam",
+      "other": "Başka bir şey"
+    },
+    "reportCount": "{count, plural, other {# bildirim}}",
+    "emptyHint": "Bir üye bir mesajı bildirdiğinde burada görünür.",
+    "retry": "Tekrar dene",
+    "noteQuoted": "“{note}”",
+    "loadMore": "Daha fazla yükle"
   }
 }

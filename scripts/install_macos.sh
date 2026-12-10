@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# Install the AgenticOS desktop app on macOS without the "Apple could not verify"
-# dialog. The releases are not notarized (no Apple Developer account), so a DMG
-# downloaded in a browser carries the quarantine flag and Gatekeeper refuses it.
-# This script downloads the same DMG, checks it against the SHA-256 published in
+# Install the AgenticOS desktop app on macOS from the command line. Releases are
+# signed with Vstorm's Developer ID and notarized by Apple; older self-signed
+# releases carried a quarantine flag Gatekeeper refused, which is why the script
+# clears it. This script downloads the DMG, checks it against the SHA-256 published in
 # the release's own `agenticos.rb`, copies the app to /Applications and clears the
 # flag from that one app. `AGENTICOS_INSTALL_DIR` installs somewhere other than
 # /Applications, for example `~/Applications`. Nothing else on the system is touched.

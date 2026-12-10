@@ -6,6 +6,7 @@ is guarded here is its contract: it round-trips, it refuses contradictions, and
 it never carries a secret.
 """
 
+import copy
 import uuid
 from dataclasses import replace
 from decimal import Decimal
@@ -15,7 +16,7 @@ from typing import Any
 from unittest.mock import AsyncMock, MagicMock
 
 import pytest
-from pydantic import ValidationError
+from pydantic import TypeAdapter, ValidationError
 from pydantic_ai import ToolOutput
 from pydantic_ai._run_context import RunContext
 from pydantic_ai.messages import ModelMessage, ModelResponse, TextPart, ToolCallPart
@@ -1565,6 +1566,25 @@ class TestAStructuredAnswer:
         else:
             assert isinstance(answer, ToolOutput)
             assert answer.strict is strict
+
+    def test_building_the_agent_leaves_the_specs_schema_untouched(self):
+        """A parked run digests the spec's schema; the resume must see the same bytes (#3946)."""
+        schema = {
+            "type": "object",
+            "required": ["score"],
+            "properties": {"score": {"type": "integer"}},
+            "additionalProperties": False,
+        }
+        spec = AgentSpec(name="Scorer", output_schema=schema)
+        before = copy.deepcopy(spec.model_dump(mode="json"))
+        built = build_agent(spec, _model_spec(), organization_id=uuid.uuid4())
+        assert spec.model_dump(mode="json") == before
+        assert spec.output_schema is not None
+        assert set(spec.output_schema) == {"type", "required", "properties", "additionalProperties"}
+        # The model is still offered the named, described answer.
+        offered = TypeAdapter(built.agent.output_type[0]).json_schema()
+        assert offered["title"] == "answer"
+        assert offered["properties"] == schema["properties"]
 
     @pytest.mark.anyio
     async def test_a_model_that_cannot_force_the_answer_tool_while_thinking_answers_natively(

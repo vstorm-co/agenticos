@@ -49,18 +49,20 @@ describe("the Teams app package (#1985)", () => {
 });
 
 describe("where a trigger can post", () => {
-  it("lists the Teams channels and group chats", async () => {
+  it("lists the agent's own bot's Teams channels and group chats", async () => {
     vi.mocked(apiClient.get).mockResolvedValue({
       items: [{ id: "c1", bot_id: "b1", name: "General", conversation_type: "channel" }],
     });
-    const { result } = renderHook(() => useTeamsConversations(), { wrapper });
+    const { result } = renderHook(() => useTeamsConversations("agent-1"), { wrapper });
 
     await waitFor(() => expect(result.current.data).toHaveLength(1));
-    expect(apiClient.get).toHaveBeenCalledWith("/channels/teams-conversations");
+    expect(apiClient.get).toHaveBeenCalledWith("/channels/teams-conversations", {
+      params: { agent_id: "agent-1" },
+    });
   });
 
   it("asks nothing until it is wanted", () => {
-    renderHook(() => useTeamsConversations(false), { wrapper });
+    renderHook(() => useTeamsConversations("agent-1", false), { wrapper });
     expect(apiClient.get).not.toHaveBeenCalled();
   });
 });

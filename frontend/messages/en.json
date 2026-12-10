@@ -3148,6 +3148,43 @@
       "diagram": "Diagram",
       "showSource": "Show source",
       "openSource": "Open in sources"
+    },
+    "moderation": {
+      "report": "Report",
+      "titleMember": "Report this message",
+      "titleAgent": "Report this answer",
+      "description": "People who manage members in this organization will review it. The person you report is not told who reported them.",
+      "reasonLabel": "What is wrong with it?",
+      "reasons": {
+        "offensive": "Offensive",
+        "harassment": "Harassment",
+        "harmful": "Harmful or dangerous",
+        "spam": "Spam",
+        "other": "Something else"
+      },
+      "noteLabel": "Details",
+      "blockAuthor": "Block {name}",
+      "submit": "Send report",
+      "reported": "Reported. Thank you.",
+      "reportedAndBlocked": "Reported, and {name} is blocked.",
+      "reportFailed": "Could not send the report.",
+      "hiddenBlocked": "A message from a member you blocked.",
+      "showAnyway": "Show",
+      "reasonPlaceholder": "Choose a reason",
+      "noteHint": "Optional. Only the people who review reports see it.",
+      "blockHint": "Their messages are hidden from you in this organization. They are not told."
+    },
+    "aiConsent": {
+      "title": "Your messages are processed by AI",
+      "body": "What you write in chats, and the files you attach, is sent to these AI providers so that the agents can answer:",
+      "noProviders": "This organization has not configured an AI provider yet.",
+      "notSold": "They process it only to answer you. Your organization controls this data; you can delete your chats and your account in Settings.",
+      "agree": "Agree and continue",
+      "failed": "Could not save your answer.",
+      "checking": "Checking your AI processing consent…",
+      "loadFailed": "Could not check whether you agreed to AI processing.",
+      "retry": "Try again",
+      "required": "Agree to AI processing below before sending."
     }
   },
   "approvalFeedback": {
@@ -4899,11 +4936,14 @@
     "pymupdfFormatMarkdownHint": "Tables, and text that cannot be misread as formatting.",
     "pymupdfFormatText": "Plain text",
     "pymupdfFormatTextHint": "Text only, as earlier versions produced it. For simple documents.",
-    "pymupdfRemoveHeadersFooters": "Remove headers and footers",
-    "pymupdfRemoveHeadersFootersHint": "Drops text repeated at the top or bottom of most pages, page numbers included.",
+    "removeHeadersFooters": "Remove headers and footers",
+    "removeHeadersFootersHint": "Drops text repeated at the top or bottom of most pages, page numbers included. The first page it is on keeps it.",
     "minimumPictureSize": "Minimum picture size",
-    "minimumPictureSizeHint": "Pictures smaller than this share of the page are not described. Large pictures are described even when nearly empty, such as backgrounds, which costs model calls.",
+    "minimumPictureSizeHint": "Pictures smaller than this share of the page are not described.",
     "minimumPictureSizeUnit": "% of the page",
+    "maximumPictureSize": "Maximum picture size",
+    "maximumPictureSizeHint": "Pictures covering more than this share of a page with its own text are not described, such as full-page backgrounds and scans behind their text. A page that is only a picture keeps it. 100 describes them all.",
+    "problemMaxAboveMin": "Must be greater than the minimum picture size.",
     "problemPercentBetween": "A number between {min} and {max}.",
     "imageSizePreviewTitle": "An A4 page with familiar pictures drawn to scale",
     "imageSizeEveryKept": "every picture is described",
@@ -4914,6 +4954,11 @@
     "imageSizeItem_icon": "Icon ({width} × {height} pt)",
     "imageSizeItem_warning": "Warning sign ({width} × {height} pt)",
     "imageSizeItem_photo": "Photo ({width} × {height} pt)",
+    "imageSizeEveryLargeKept": "every large picture is described",
+    "imageSizeAboutShare": "about {width} × {height} cm of an A4 page",
+    "imageSizeItem_halfPage": "Half-page figure ({width} × {height} pt)",
+    "imageSizeItem_fullPage": "Full-page diagram ({width} × {height} pt)",
+    "imageSizeItem_background": "Full-bleed background or scan ({width} × {height} pt)",
     "previewTitle": "Add documents to {name}",
     "previewDescription": "The files are stored but not searchable yet. Parse them to see how each one reads and splits into chunks, then index them.",
     "previewFiles": "Files in this upload",
@@ -4936,6 +4981,7 @@
     "previewPicture_described": "Described by the model",
     "previewPicture_failed": "The model could not describe it",
     "previewPicture_too_small": "Too small to describe",
+    "previewPicture_too_large": "Too large to describe",
     "previewDescribedByModel": "Described by a model",
     "previewDescribedBy": "Described by {model}",
     "previewUnreadPictures": "Pictures not read",
@@ -4950,7 +4996,16 @@
     "previewPicturesWaitingHint": "A model describes them when you index. Parsing sends nothing to a model.",
     "previewPicturesWaitingHintBy": "{model} describes them when you index. Parsing sends nothing to a model.",
     "previewTooSmall": "{count} too small",
+    "previewTooLarge": "{count} too large",
+    "previewSkipped": "{count, plural, =1 {1 not described on its own} other {# not described on their own}}",
+    "previewPictureSkipped_grouped": "{number, plural, =0 {Described together with the pictures it overlaps} other {Described together with picture #, as one picture}}",
+    "previewPictureSkipped_duplicate": "{number, plural, =0 {The same picture placed again} other {The same picture as picture #, described once}}",
+    "previewPictureSkipped_hidden": "{number, plural, =0 {Covered by a picture laid over it} other {Covered by picture #, laid over it}}",
+    "previewPictureSkipped_folded": "{number, plural, =0 {Shown inside another picture, described there} other {Shown inside picture #, described there}}",
+    "previewPictureSkipped_clipped": "Cut away: nothing of it shows on the page",
+    "previewPictureSkipped_unreadable": "Could not be read from the file",
     "previewPicturesSkipped_too_small": "{count, plural, =1 {1 picture skipped, too small} other {# pictures skipped, too small}}",
+    "previewPicturesSkipped_too_large": "{count, plural, =1 {1 picture skipped, too large} other {# pictures skipped, too large}}",
     "previewPicturesSkipped_failed": "{count, plural, =1 {1 picture the model could not describe} other {# pictures the model could not describe}}",
     "previewPicture_pending": "Described when the document is indexed",
     "previewScanPending": "Scanned page, read when the document is indexed",
@@ -5602,7 +5657,8 @@
     "developerAccess": "API & MCP",
     "subscriptions": "Subscriptions",
     "eventSources": "Event sources",
-    "more": "More"
+    "more": "More",
+    "reports": "Reports"
   },
   "navigation": {
     "dashboard": "Dashboard",
@@ -6959,6 +7015,10 @@
         "title": "Identify this run",
         "body": "Copy the full run ID to look up this run in logs or share it with someone on your team."
       },
+      "workflow-run-approvals": {
+        "title": "Decide what the run waits on",
+        "body": "The approvals this run's steps and its agents wait on that you may decide. Deciding one here lets the run go on."
+      },
       "workflow-run-questions": {
         "title": "Answer the agent",
         "body": "An agent in this workflow can ask for clarification. Answer here to continue its saved conversation and let the workflow proceed."
@@ -7090,6 +7150,10 @@
       "channels-mattermost-setup": {
         "title": "Choose how to connect Mattermost",
         "body": "Use an existing bot token or install the Mattermost plugin to create and connect the bot from your own server."
+      },
+      "org-reports": {
+        "title": "Reported messages",
+        "body": "Messages members reported in chats. Dismiss a report or remove the message for everyone."
       }
     },
     "chooseLanguage": "Language",
@@ -7563,6 +7627,8 @@
       "stepFailRun": "Fail the run",
       "stepResolved": "Step resolved",
       "runStepFinishedLate": "Finished after the run stopped.",
+      "runStepWaitingApproval": "Waiting for a decision",
+      "runStepWaitingQuestion": "Waiting for an answer",
       "runRetryOf": "Retry of <run>{id}</run>",
       "runCopyId": "Copy full ID for run {id}",
       "runStartedBy": "Started by {trigger}",
@@ -7737,6 +7803,8 @@
       "replySharedMailbox": "Shared Outlook mailbox (optional)",
       "startRunListHint": "One item per line. Blank lines are ignored.",
       "runQuestionsTitle": "Your agent needs an answer to continue",
+      "runApprovalsTitle": "Waiting on your decision",
+      "runApprovalsFailed": "The approvals could not be loaded.",
       "runQuestionsFailed": "The questions could not be loaded.",
       "runQuestionsRetry": "Try again",
       "startRunSchema": "Expected input schema",
@@ -9234,6 +9302,8 @@
       "prefAnnouncementTrigger": "A deployment admin sends a message to a chosen audience across the deployment.",
       "prefWorkflowNotification": "Workflow notifications",
       "prefWorkflowNotificationTrigger": "A workflow you can see sends you a message from one of its steps.",
+      "prefWorkflowInputRequested": "Workflow approvals and questions",
+      "prefWorkflowInputRequestedTrigger": "A workflow waits on your decision or an agent step asks you a question.",
       "prefWorkflowLogAlert": "Workflow log alerts",
       "prefWorkflowLogAlertTrigger": "A workflow you can see crosses an alert threshold on its log.",
       "prefArtifactOwnerChanged": "Page ownership changes",
@@ -9383,7 +9453,9 @@
       "prefChannelBindingRequested": "Binding requests",
       "prefChannelBindingRequestedTrigger": "Someone asks to bind an agent to a public WhatsApp line, change its environment or lift its pause. Sent to people who manage channels.",
       "prefChannelBindingDecided": "Binding decisions",
-      "prefChannelBindingDecidedTrigger": "An administrator approved or declined your request about a public line."
+      "prefChannelBindingDecidedTrigger": "An administrator approved or declined your request about a public line.",
+      "prefContentReported": "Reported messages",
+      "prefContentReportedTrigger": "A member reports a message as objectionable. Sent to people who manage members."
     },
     "skills": {
       "allCategories": "All categories",
@@ -11435,8 +11507,8 @@
     },
     "runAsMe": "Run as me",
     "runAsCreator": "Runs as the person who made it",
-    "runAsMeScheduleHint": "Each run uses your memory and your own connections - your mailbox, your calendar - as your own chat does. It can save notes for you; it never searches your past conversations.",
-    "runAsMeEventHint": "Each run uses your memory and your own connections, as your own chat does. It reads your notes but never saves any, because what an event carries came from outside; it never searches your past conversations.",
+    "runAsMeScheduleHint": "Each run uses your memory and your own connections - your mailbox, your calendar - as your own chat does. It can save notes for you; it never searches your past conversations. Turned off, it runs as the agent: only the agent's own access, nothing of yours.",
+    "runAsMeEventHint": "Each run uses your memory and your own connections, as your own chat does. It reads your notes but never saves any, because what an event carries came from outside; it never searches your past conversations. Turned off, it runs as the agent: only the agent's own access, nothing of yours.",
     "runAsCreatorOthersHint": "Each run uses their memory and their own connections. Only they can turn this on, and changing the message, the environment, the filter or the Teams channel turns it off.",
     "limitsCreatorOnly": "While this routine runs as the person who made it, only they can resume it, change its end date or raise its limits. Clear \"Runs as the person who made it\" first to do that.",
     "actsAsCreator": "As its creator",
@@ -11579,8 +11651,10 @@
     "environmentFollows": "follows publishes",
     "environmentBehind": "{count, plural, =1 {1 version behind} other {# versions behind}}",
     "teamsPost": "Also post the answer to Teams",
-    "teamsPostHint": "Each fire's answer goes to this channel or group chat as a new message.",
+    "teamsPostHint": "Each fire's answer is posted as a new message by the agent's bot, in a channel it is in or a group chat you are both in.",
+    "teamsPostRunsAsYou": "The bot posts each answer as a new message. The routine runs as you, so an answer can include your memory and results from your own connections. Turn off Run as me to post only what the agent can reach.",
     "teamsPostNowhere": "Don't post",
+    "teamsPostCurrent": "The conversation set before",
     "teamsPostUnnamedChannel": "A Teams channel",
     "teamsPostUnnamedGroup": "A Teams group chat",
     "environmentCaptionDefault": "Fires run whatever the default environment points at when they fire.",
@@ -12662,9 +12736,11 @@
     },
     "kind": {
       "approvalRequested": "{agent} is waiting on your approval",
+      "approvalRequestedInWorkflow": "{agent} is waiting on your approval in {workflow}",
       "budgetExceeded": "{agent} stopped: {scope, select, agent {its monthly budget} group {a department's monthly budget} department {the {department} department's monthly budget} organization {the organization's monthly budget} other {a spending limit}} is used up ({spent} spent of {limit})",
       "budgetWarning": "{group} has used {share}% of its {limit} monthly budget.",
       "workflowApproval": "Approval needed: {title}",
+      "workflowQuestion": "{agent} asks you a question in {workflow}",
       "runCompleted": "{agent} finished a run.",
       "routineFinished": "{routine} finished.",
       "routineFinishedExcerpt": "{routine}: {excerpt}",
@@ -30760,5 +30836,51 @@
       "watchFailing": "Watch {name} failed on its last check",
       "runsFailed": "{count, plural, one {# routine run} other {# routine runs}} ended on a problem this week"
     }
+  },
+  "moderation": {
+    "reportsTitle": "Reported messages",
+    "reportsDescription": "Messages members reported as objectionable. Remove a message to delete it for everyone, or dismiss the report.",
+    "statusLabel": "Status",
+    "status": {
+      "open": "Open",
+      "dismissed": "Dismissed",
+      "content_removed": "Removed"
+    },
+    "failedLoad": "Could not load this list.",
+    "empty": {
+      "open": "No open reports.",
+      "dismissed": "No dismissed reports.",
+      "content_removed": "No removed messages."
+    },
+    "anAgent": "An agent",
+    "formerMember": "A former member",
+    "authorBlocked": "Author blocked",
+    "reportedBy": "Reported by {name} · {ago}",
+    "dismiss": "Dismiss",
+    "removeMessage": "Remove message",
+    "removeTitle": "Remove this message?",
+    "removeDescription": "It is deleted from the chat for everyone, and every open report about it is closed. This cannot be undone.",
+    "dismissed": "Report dismissed.",
+    "removed": "Message removed.",
+    "decideFailed": "Could not save the decision.",
+    "blockedTitle": "Blocked members",
+    "blockedDescription": "You do not see messages from the people you blocked in this organization. They are not told.",
+    "noBlocked": "You have not blocked anyone.",
+    "blockedOn": "{email} · blocked {ago}",
+    "unblock": "Unblock",
+    "unblocked": "{name} is unblocked.",
+    "unblockFailed": "Could not unblock this member.",
+    "reasons": {
+      "offensive": "Offensive",
+      "harassment": "Harassment",
+      "harmful": "Harmful or dangerous",
+      "spam": "Spam",
+      "other": "Something else"
+    },
+    "reportCount": "{count, plural, one {# report} other {# reports}}",
+    "emptyHint": "When a member reports a message, it appears here.",
+    "retry": "Try again",
+    "noteQuoted": "“{note}”",
+    "loadMore": "Load more"
   }
 }

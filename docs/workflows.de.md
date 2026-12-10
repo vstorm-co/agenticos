@@ -1,5 +1,5 @@
 ---
-source_sha: "eefe45ff0d26"
+source_sha: "68fa8b5cb10e"
 ---
 
 # Workflows { #workflows }
@@ -996,7 +996,10 @@ Wenn ein Agent in einem Workflow Ihnen eine Frage stellt, wählen Sie unter
 **Alle** oder **Dringend** im [Posteingang](console.md#the-inbox) **Antworten**.
 Der Link öffnet den Run und setzt den Fokus auf das Antwortformular des
 wartenden Schritts. Wenn mehrere Schritte warten, hat jeder einen eigenen
-Eintrag.
+Eintrag. Sie werden auch benachrichtigt: Die Person, der eine Frage gestellt
+wird, erhält eine Benachrichtigung **Freigaben und Fragen in Workflows**
+(Workflow approvals and questions), die den Agent und den Workflow nennt und den
+Run öffnet.
 
 Ein Run, der auf einen Schritt [**Ask for approval**](reference/workflow-nodes.md#human-approval)
 wartet, erscheint im Posteingang der freigebenden Person und im Tab
@@ -1006,6 +1009,18 @@ formatierter Text. Wenn der Schritt Änderungen zulässt, wählen Sie **Bearbeit
 für Markdown oder bearbeiten Sie einen Vorschlag im Klartext direkt. Verwenden
 Sie **Original wiederherstellen (Restore original)** oder **Änderungen anzeigen
 (Show changes)**, bevor Sie Ihre Fassung freigeben.
+
+Während ein Run auf eine Person wartet, zeigt seine Seite das an. In der
+Schrittliste steht unter der Zeit eines wartenden Schritts **Wartet auf eine
+Entscheidung** (Waiting for a decision) oder **Wartet auf eine Antwort** (Waiting
+for an answer). **Wartet auf Ihre Entscheidung** (Waiting on your decision) über
+der Arbeitsfläche listet, was Sie dort entscheiden können: die Anfrage eines
+Schritts **Ask for approval** oder eines Schreibzugriffs über
+[**Call an MCP tool**](reference/workflow-nodes.md#mcp-call) und einen Tool-Aufruf,
+bei dem der Agent eines Agentenschritts angehalten hat. Letzterer ist die Freigabe
+des Agents selbst, entschieden von den Personen, die seine Freigabe-Einstellungen
+zulassen, und steht deshalb auch im Tab **Freigaben (Approvals)**. Fragen behalten
+ihr Antwortformular darunter.
 
 Der Schritt gibt dann `final`, `original` und `edited`
 weiter, sodass ein späterer Schritt sendet, was die Person freigegeben hat. Wer entscheiden darf, vom
