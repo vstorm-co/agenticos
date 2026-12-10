@@ -8198,8 +8198,7 @@
       "filterToReview": "Para revisar",
       "nothingToReview": "Nada para revisar",
       "nothingToReviewDescription": "A arrumação não sugere arquivar nem excluir nenhum agente agora.",
-      "deleteDraftDescription": "Isso remove o rascunho, que nunca foi publicado, e todos os compartilhamentos que apontam para ele. As execuções de teste são mantidas no registro.",
-      "unusedModels": "Modelos que nada usa"
+      "deleteDraftDescription": "Isso remove o rascunho, que nunca foi publicado, e todos os compartilhamentos que apontam para ele. As execuções de teste são mantidas no registro."
     },
     "auth": {
       "backSign": "Voltar para entrar",

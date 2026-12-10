@@ -7980,8 +7980,7 @@
       "filterToReview": "À examiner",
       "nothingToReview": "Rien à examiner",
       "nothingToReviewDescription": "Le rangement ne suggère pour l’instant d’archiver ou de supprimer aucun agent.",
-      "deleteDraftDescription": "Cela supprime le brouillon, qui n’a jamais été publié, et chaque partage qui pointe vers lui. Ses runs de test sont conservés pour mémoire.",
-      "unusedModels": "Modèles que rien n'utilise"
+      "deleteDraftDescription": "Cela supprime le brouillon, qui n’a jamais été publié, et chaque partage qui pointe vers lui. Ses runs de test sont conservés pour mémoire."
     },
     "auth": {
       "backSign": "Retour à la connexion",

@@ -7511,8 +7511,7 @@
       "filterToReview": "Zu prüfen",
       "nothingToReview": "Nichts zu prüfen",
       "nothingToReviewDescription": "Aufräumen schlägt gerade keinen Agent zum Archivieren oder Löschen vor.",
-      "deleteDraftDescription": "Das entfernt den nie veröffentlichten Entwurf und jede Freigabe, die auf ihn zeigt. Seine Test-Runs bleiben fürs Protokoll erhalten.",
-      "unusedModels": "Modelle, die nichts nutzt"
+      "deleteDraftDescription": "Das entfernt den nie veröffentlichten Entwurf und jede Freigabe, die auf ihn zeigt. Seine Test-Runs bleiben fürs Protokoll erhalten."
     },
     "auth": {
       "backSign": "Zurück zur Anmeldung",

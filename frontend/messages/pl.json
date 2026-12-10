@@ -3057,8 +3057,7 @@
       "filterToReview": "Do przejrzenia",
       "nothingToReview": "Nic do przejrzenia",
       "nothingToReviewDescription": "Porządki nie proponują teraz archiwizacji ani usunięcia żadnego agenta.",
-      "deleteDraftDescription": "To usuwa wersję roboczą, która nigdy nie została opublikowana, i każde udostępnienie, które na nią wskazuje. Jej testowe runy zostają w zapisie.",
-      "unusedModels": "Modele, których nic nie używa"
+      "deleteDraftDescription": "To usuwa wersję roboczą, która nigdy nie została opublikowana, i każde udostępnienie, które na nią wskazuje. Jej testowe runy zostają w zapisie."
     },
     "auth": {
       "backSign": "Wróć do logowania",

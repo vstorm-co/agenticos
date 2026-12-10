@@ -8275,8 +8275,7 @@
       "filterToReview": "Cần xem lại",
       "nothingToReview": "Không có gì cần xem lại",
       "nothingToReviewDescription": "Dọn dẹp hiện không đề xuất lưu trữ hay xoá agent nào.",
-      "deleteDraftDescription": "Thao tác này xoá bản nháp chưa từng được xuất bản và mọi chia sẻ trỏ tới nó. Các run kiểm thử của nó vẫn được giữ để lưu hồ sơ.",
-      "unusedModels": "Mô hình không có gì dùng"
+      "deleteDraftDescription": "Thao tác này xoá bản nháp chưa từng được xuất bản và mọi chia sẻ trỏ tới nó. Các run kiểm thử của nó vẫn được giữ để lưu hồ sơ."
     },
     "auth": {
       "backSign": "Quay lại đăng nhập",

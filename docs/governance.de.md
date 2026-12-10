@@ -1,5 +1,5 @@
 ---
-source_sha: "0a9e31cf53a1"
+source_sha: "2428f1063adf"
 ---
 
 # Governance { #governance }
@@ -3152,8 +3152,11 @@ Bot-Liste auf die Bots mit einem Vorschlag ein, und die Einstellungen eines Bots
 sagen, wann er zuletzt eine Nachricht bekam und in wie vielen Chats in 30 Tagen.
 
 Die Modelle, die nichts genutzt hat, stehen im Reiter **KI und Dienste** der
-Organisation, unter einem Banner, der sie zählt, mit **Löschen…** hinter dem
-Namen des Modells. Ein Mitglied, das Modelle mit `connections:manage` verwaltet,
+Organisation, im Banner, der sie zählt, mit **Löschen…** hinter dem
+Namen des Modells. Dieser Banner hat weder **Prüfen** noch Schließen, denn die
+Zeilen sind die Prüfung.
+
+Ein Mitglied, das Modelle mit `connections:manage` verwaltet,
 aber keine Einstellungen der Organisation, etwa ein Builder, sieht in diesem
 Reiter nur die Modelle. Banner und **Zu prüfen** der Seite **Agents** zählen nur
 Agents. Derselbe Vorschlag markiert das Modell im Model-Panel eines Agents. Ein Agent auf

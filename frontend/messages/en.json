@@ -8314,8 +8314,7 @@
       "filterToReview": "To review",
       "nothingToReview": "Nothing to review",
       "nothingToReviewDescription": "Housekeeping suggests no agent to archive or delete right now.",
-      "deleteDraftDescription": "This removes the draft, which was never published, and every share pointing at it. Its test runs are kept for the record.",
-      "unusedModels": "Models nothing uses"
+      "deleteDraftDescription": "This removes the draft, which was never published, and every share pointing at it. Its test runs are kept for the record."
     },
     "auth": {
       "backSign": "Back to sign in",

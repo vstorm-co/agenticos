@@ -1,5 +1,5 @@
 ---
-source_sha: "0a9e31cf53a1"
+source_sha: "2428f1063adf"
 ---
 
 # Governance { #governance }
@@ -2980,8 +2980,11 @@ tienen una sugerencia, y los ajustes de un bot dicen cuándo recibió el último
 mensaje y en cuántos chats en 30 días.
 
 Los modelos que nada ha usado aparecen en la pestaña **AI & services** de la
-organización, bajo un banner que los cuenta, con **Delete** tras escribir el
-nombre del modelo. Un miembro que gestiona modelos con `connections:manage` pero
+organización, dentro del banner que los cuenta, con **Delete** tras escribir el
+nombre del modelo. Ese banner no tiene **Review** ni botón para cerrarlo, porque
+las filas son la revisión.
+
+Un miembro que gestiona modelos con `connections:manage` pero
 ningún ajuste de la organización, como un Builder, ve esa pestaña solo con los
 modelos. El banner y **To review** de la página **Agents** cuentan
 solo agents. La misma sugerencia marca el modelo en el panel Model de un agent. Un

@@ -3846,8 +3846,7 @@
       "filterToReview": "İncelenecek",
       "nothingToReview": "İncelenecek bir şey yok",
       "nothingToReviewDescription": "Temizlik şu anda arşivlenecek ya da silinecek bir agent önermiyor.",
-      "deleteDraftDescription": "Bu işlem hiç yayımlanmamış taslağı ve ona yönlendiren bütün paylaşımları kaldırır. Test runları kayıt olarak saklanır.",
-      "unusedModels": "Hiçbir şeyin kullanmadığı modeller"
+      "deleteDraftDescription": "Bu işlem hiç yayımlanmamış taslağı ve ona yönlendiren bütün paylaşımları kaldırır. Test runları kayıt olarak saklanır."
     },
     "tables": {
       "title": "Tablolar",
