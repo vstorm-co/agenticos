@@ -8738,7 +8738,8 @@
         "approvals": "{count, plural, other {onay bekleyen # işlem}}",
         "review": "{count, plural, =1 {incelenecek 1 yanıt} other {incelenecek # yanıt}}",
         "suites": "{count, plural, =1 {başarısız 1 test paketi} other {başarısız # test paketi}}",
-        "suggestions": "{count, plural, other {Gelen Kutusunda # öneri}}"
+        "suggestions": "{count, plural, other {Gelen Kutusunda # öneri}}",
+        "deadlines": "{count, plural, other {bu hafta # planlı duraklatma veya iptal}}"
       },
       "summary": "Agentlarınız bu dönemde <b>{runs, plural, =0 {hiç çalışmadı} =1 {1 kez çalıştı} other {# kez çalıştı}}</b>. {waiting, plural, =0 {Sizden yanıt bekleyen yok.} =1 {Sizden yanıt bekleyen <b>1 çağrı</b> var.} other {Sizden yanıt bekleyen <b># çağrı</b> var.}}",
       "ran": "Agentlarınız bu dönemde <b>{runs, plural, =0 {hiç çalışmadı} =1 {1 kez çalıştı} other {# kez çalıştı}}</b>.",
@@ -9405,7 +9406,8 @@
         "waitingLabel": {
           "approvals": "Onay bekleyen işlemler",
           "questions": "Yanıt bekleyen sorular",
-          "suggestions": "Agent önerileri"
+          "suggestions": "Agent önerileri",
+          "deadlines": "Bu hafta"
         }
       },
       "projects": {

@@ -3877,7 +3877,8 @@
         "waitingLabel": {
           "approvals": "Acties om goed te keuren",
           "questions": "Vragen om te beantwoorden",
-          "suggestions": "Suggesties van agents"
+          "suggestions": "Suggesties van agents",
+          "deadlines": "Deze week gepland"
         },
         "review": "Verzoeken beoordelen"
       },
@@ -4312,7 +4313,8 @@
         "approvals": "{count, plural, one {# actie om goed te keuren} other {# acties om goed te keuren}}",
         "review": "{count, plural, =1 {1 antwoord om te reviewen} other {# antwoorden om te reviewen}}",
         "suites": "{count, plural, =1 {1 falende suite} other {# falende suites}}",
-        "suggestions": "{count, plural, one {# suggestie in Inbox} other {# suggesties in Inbox}}"
+        "suggestions": "{count, plural, one {# suggestie in Inbox} other {# suggesties in Inbox}}",
+        "deadlines": "{count, plural, one {# geplande pauze of intrekking deze week} other {# geplande pauzes of intrekkingen deze week}}"
       },
       "summary": "Je agents draaiden <b>{runs, plural, =0 {geen enkele keer} =1 {één keer} other {# keer}}</b> in deze periode. {waiting, plural, =0 {Er wacht niets op jou.} =1 {<b>Eén beslissing</b> wacht op jou.} other {<b># beslissingen</b> wachten op jou.}}",
       "help": "Je dag in één oogopslag: wat je agents deden, wat op je wacht en wat nog ingesteld moet worden. De tabbladen wisselen tussen je eigen werk, de organisatie en de deployment."

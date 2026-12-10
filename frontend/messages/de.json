@@ -3870,7 +3870,8 @@
         "waitingLabel": {
           "approvals": "Aktionen zur Freigabe",
           "questions": "Offene Fragen",
-          "suggestions": "Agentenvorschläge"
+          "suggestions": "Agentenvorschläge",
+          "deadlines": "Diese Woche fällig"
         },
         "review": "Ansehen"
       },
@@ -4298,7 +4299,8 @@
         "approvals": "{count, plural, one {# Aktion zur Freigabe} other {# Aktionen zur Freigabe}}",
         "review": "{count, plural, =1 {1 Antwort zur Prüfung} other {# Antworten zur Prüfung}}",
         "suites": "{count, plural, =1 {1 durchgefallene Suite} other {# durchgefallene Suites}}",
-        "suggestions": "{count, plural, one {# Vorschlag im Posteingang} other {# Vorschläge im Posteingang}}"
+        "suggestions": "{count, plural, one {# Vorschlag im Posteingang} other {# Vorschläge im Posteingang}}",
+        "deadlines": "{count, plural, one {# geplante Pause oder ein geplanter Widerruf diese Woche} other {# geplante Pausen oder Widerrufe diese Woche}}"
       },
       "summary": "Ihre Agents liefen in diesem Zeitraum <b>{runs, plural, =0 {gar nicht} =1 {einmal} other {#-mal}}</b>. {waiting, plural, =0 {Nichts wartet auf Sie.} =1 {<b>Ein Aufruf</b> wartet auf Sie.} other {<b># Aufrufe</b> warten auf Sie.}}",
       "help": "Dein Tag auf einen Blick: was deine Agenten getan haben, was auf dich wartet und was noch einzurichten ist. Die Tabs wechseln zwischen deiner eigenen Arbeit, der Organisation und dem Deployment."

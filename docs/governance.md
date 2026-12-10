@@ -2966,8 +2966,12 @@ stands. A routine is paused; for a base, each active source with a schedule is.
 Nothing is archived or deleted, and no other setting changes. The row then says
 **Paused by housekeeping** and on which day, and the audit log records
 `housekeeping.policy_paused` with the rule, the days unused, the threshold and
-the sources paused. Whoever was warned is told when the pause is made, or that it
+the sources paused.
+
+Whoever was warned is told when the pause is made, or that it
 was called off and why, and the warning is marked resolved.
+In its last week, a pause or a key revocation the reader may still stop counts as
+waiting on them in the Me tab's greeting and **Your period**, linked to its list.
 
 Resuming it by hand starts the count again: no new warning comes until a full
 threshold has passed. A resource somebody paused by hand before the day is not

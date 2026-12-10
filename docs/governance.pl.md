@@ -1,5 +1,5 @@
 ---
-source_sha: "b92559603752"
+source_sha: "28fd03e7b655"
 ---
 
 # Governance { #governance }
@@ -3131,9 +3131,14 @@ obowiązuje. Wstrzymywana jest rutyna; w bazie - każde aktywne źródło z
 harmonogramem. Nic nie zostaje zarchiwizowane ani usunięte i żadne inne
 ustawienie się nie zmienia. Wiersz podaje potem **Wstrzymane przez porządki** i
 dzień, a dziennik audytu zapisuje `housekeeping.policy_paused` z regułą, liczbą
-dni bez użycia, progiem i wstrzymanymi źródłami. Kto dostał ostrzeżenie, dowiaduje
+dni bez użycia, progiem i wstrzymanymi źródłami.
+
+Kto dostał ostrzeżenie, dowiaduje
 się, że wstrzymanie nastąpiło albo że je odwołano i dlaczego, a ostrzeżenie zostaje
 oznaczone jako rozwiązane.
+W ostatnim tygodniu wstrzymanie albo unieważnienie klucza, które czytelnik może
+jeszcze zatrzymać, liczy się na karcie Ja jako czekające na niego: w powitaniu i na
+karcie **Twój okres**, z linkiem do jego listy.
 
 Ręczne wznowienie zaczyna
 liczenie od nowa: nowe ostrzeżenie przychodzi dopiero po pełnym progu. Zasób

@@ -3776,7 +3776,10 @@
         "finished": "Terminés",
         "waiting": "À examiner",
         "spent": "Dépensé",
-        "spentLabel": "{amount} dépensés"
+        "spentLabel": "{amount} dépensés",
+        "waitingLabel": {
+          "deadlines": "Prévu cette semaine"
+        }
       },
       "eval-runs": {
         "title": "Runs d’éval",
@@ -4209,7 +4212,8 @@
         "approvals": "{count, plural, one {# action à approuver} other {# actions à approuver}}",
         "review": "{count, plural, =1 {1 réponse à revoir} other {# réponses à revoir}}",
         "suites": "{count, plural, =1 {1 suite en échec} other {# suites en échec}}",
-        "suggestions": "{count, plural, one {# suggestion dans la boîte de réception} other {# suggestions dans la boîte de réception}}"
+        "suggestions": "{count, plural, one {# suggestion dans la boîte de réception} other {# suggestions dans la boîte de réception}}",
+        "deadlines": "{count, plural, one {# mise en pause ou révocation prévue cette semaine} other {# mises en pause ou révocations prévues cette semaine}}"
       },
       "summary": "Vos agents se sont exécutés <b>{runs, plural, =0 {aucune fois} =1 {une fois} other {# fois}}</b> sur cette période. {waiting, plural, =0 {Rien ne vous attend.} =1 {<b>Un appel</b> vous attend.} other {<b># appels</b> vous attendent.}}",
       "help": "Votre journée en un coup d'œil : ce qu'ont fait vos agents, ce qui vous attend et ce qui reste à configurer. Les onglets passent de votre travail à l'organisation et au déploiement."

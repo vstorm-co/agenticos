@@ -16,6 +16,7 @@ import {
   UsageCard,
 } from "@/components/housekeeping";
 import {
+  useDueSoon,
   useHousekeepingFindings,
   useHousekeepingWeekly,
   useRowFindings,
@@ -1223,6 +1224,51 @@ describe("the review banner", () => {
     expect(screen.queryByText(/to review/)).toBeNull();
     getItem.mockRestore();
     setItem.mockRestore();
+  });
+});
+
+describe("what falls due this week", () => {
+  function planned(id: string, overrides: Partial<PlannedPause> = {}): PlannedPause {
+    return {
+      id,
+      kind: "pause",
+      resource_type: "routine",
+      resource_id: id,
+      warned_at: new Date(Date.now() - 86_400_000).toISOString(),
+      due_at: new Date(Date.now() + 2 * 86_400_000).toISOString(),
+      done_at: null,
+      source_ids: [],
+      ...overrides,
+    };
+  }
+
+  it("counts only what is not done yet and falls due within a week", async () => {
+    routes["/housekeeping/planned-actions"] = {
+      items: [
+        planned("soon"),
+        planned("made", { done_at: new Date().toISOString() }),
+        planned("later", { due_at: new Date(Date.now() + 9 * 86_400_000).toISOString() }),
+        planned("key", { kind: "revoke", resource_type: "api_key" }),
+      ],
+    };
+    const { result } = renderHook(() => useDueSoon(true), { wrapper });
+
+    await waitFor(() => expect(result.current.isLoading).toBe(false));
+    expect(result.current.due.map((action) => action.id)).toEqual(["soon", "key"]);
+    act(() => result.current.refetch());
+    await waitFor(() =>
+      expect(
+        vi
+          .mocked(apiClient.get)
+          .mock.calls.filter(([path]) => path === "/housekeeping/planned-actions"),
+      ).toHaveLength(2),
+    );
+  });
+
+  it("reads nothing until asked", () => {
+    const { result } = renderHook(() => useDueSoon(false), { wrapper });
+    expect(result.current.due).toEqual([]);
+    expect(apiClient.get).not.toHaveBeenCalled();
   });
 });
 

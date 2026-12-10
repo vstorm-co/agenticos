@@ -1,5 +1,5 @@
 ---
-source_sha: "b92559603752"
+source_sha: "28fd03e7b655"
 ---
 
 # Governance { #governance }
@@ -3163,8 +3163,13 @@ Se pausa la rutina; en una base, cada fuente activa con horario. No se archiva
 ni se borra nada, y ningún otro ajuste cambia. La fila dice entonces **Pausada
 por la limpieza** y qué día, y el registro de auditoría anota
 `housekeeping.policy_paused` con la regla, los días sin uso, el umbral y las
-fuentes pausadas. Quien recibió la advertencia sabe cuándo se pausa, o que la
+fuentes pausadas.
+
+Quien recibió la advertencia sabe cuándo se pausa, o que la
 pausa se canceló y por qué, y la advertencia queda marcada como resuelta.
+En su última semana, una pausa o una revocación de clave que el lector aún puede
+detener cuenta en la pestaña Me como pendiente de él, en el saludo y en **Your
+period**, con un enlace a su lista.
 
 Reanudarlo a mano reinicia la cuenta: no llega un aviso nuevo
 hasta que pasa un umbral completo. Un recurso que alguien pausó a mano antes de

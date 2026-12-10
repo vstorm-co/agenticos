@@ -3877,7 +3877,8 @@
         "waitingLabel": {
           "approvals": "Ações para aprovar",
           "questions": "Perguntas para responder",
-          "suggestions": "Sugestões do agente"
+          "suggestions": "Sugestões do agente",
+          "deadlines": "Previsto esta semana"
         },
         "review": "Revisar solicitações"
       },
@@ -4312,7 +4313,8 @@
         "approvals": "{count, plural, one {# ação para aprovar} other {# ações para aprovar}}",
         "review": "{count, plural, =1 {1 resposta para revisar} other {# respostas para revisar}}",
         "suites": "{count, plural, =1 {1 suíte com falha} other {# suítes com falha}}",
-        "suggestions": "{count, plural, one {# sugestão no Inbox} other {# sugestões no Inbox}}"
+        "suggestions": "{count, plural, one {# sugestão no Inbox} other {# sugestões no Inbox}}",
+        "deadlines": "{count, plural, one {# pausa ou revogação planeada esta semana} other {# pausas ou revogações planeadas esta semana}}"
       },
       "summary": "Seus agentes executaram <b>{runs, plural, =0 {nenhuma vez} =1 {uma vez} other {# vezes}}</b> neste período. {waiting, plural, =0 {Nada está esperando por você.} =1 {<b>Uma chamada</b> está esperando por você.} other {<b># chamadas</b> estão esperando por você.}}",
       "help": "O seu dia num relance: o que os seus agentes fizeram, o que espera por si e o que falta configurar. Os separadores alternam entre o seu trabalho, a organização e a implantação."

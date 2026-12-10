@@ -3838,7 +3838,8 @@
         "waitingLabel": {
           "approvals": "Hành động cần phê duyệt",
           "questions": "Câu hỏi cần trả lời",
-          "suggestions": "Đề xuất của agent"
+          "suggestions": "Đề xuất của agent",
+          "deadlines": "Trong tuần này"
         },
         "review": "Xem lại đi."
       },
@@ -4273,7 +4274,8 @@
         "approvals": "{count, plural, other {# hành động cần phê duyệt}}",
         "review": "{count, plural, =1 {1 câu trả lời cần xem xét} other {# câu trả lời cần xem xét}}",
         "suites": "{count, plural, =1 {1 bộ không đạt} other {# bộ không đạt}}",
-        "suggestions": "{count, plural, other {# đề xuất trong Hộp thư}}"
+        "suggestions": "{count, plural, other {# đề xuất trong Hộp thư}}",
+        "deadlines": "{count, plural, other {# lần tạm dừng hoặc thu hồi đã lên lịch trong tuần này}}"
       },
       "summary": "Các agent của bạn đã chạy <b>{runs, plural, =0 {0 lần} =1 {1 lần} other {# lần}}</b> trong kỳ này. {waiting, plural, =0 {Không có gì đang chờ bạn.} =1 {<b>Một lệnh gọi</b> đang chờ bạn.} other {<b># lệnh gọi</b> đang chờ bạn.}}",
       "help": "Ngày của bạn trong nháy mắt: các agent đã làm gì, việc gì đang chờ bạn và còn gì cần thiết lập. Các thẻ chuyển giữa công việc của bạn, tổ chức và bản triển khai."

@@ -291,6 +291,12 @@ export interface PlannedPause {
   source_ids: string[];
 }
 
+/** Every pause and revocation announced on what the caller may act on, whatever its type. */
+export async function listPlannedActions(): Promise<PlannedPause[]> {
+  const page = await apiClient.get<{ items: PlannedPause[] }>("/housekeeping/planned-actions");
+  return page.items;
+}
+
 export async function listPlannedPauses(
   resourceType: PlannedPause["resource_type"],
 ): Promise<PlannedPause[]> {

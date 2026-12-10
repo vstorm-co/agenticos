@@ -12,6 +12,7 @@ import {
   listHousekeepingFindings,
   listKeeps,
   listMutes,
+  listPlannedActions,
   listPlannedPauses,
   muteResource,
   revokeKeep,
@@ -113,6 +114,33 @@ export function useHiddenByYou(resourceTypes: readonly HousekeepingResourceType[
     refetch: () => {
       for (const result of results) void result.refetch();
     },
+  };
+}
+
+/** How far ahead a planned pause or revocation counts as waiting on the person who may stop it. */
+const DUE_SOON_MS = 7 * 24 * 60 * 60 * 1000;
+
+/**
+ * The pauses and key revocations not made yet, on what the caller may act on, that fall
+ * due within a week: the decisions a Keep still stops. Read only while `enabled`.
+ */
+export function useDueSoon(enabled: boolean) {
+  const orgId = useTenantId();
+  const query = useQuery({
+    queryKey: qk.housekeeping.planned(orgId, "due-soon"),
+    queryFn: async () => {
+      const horizon = Date.now() + DUE_SOON_MS;
+      return (await listPlannedActions()).filter(
+        (action) => action.done_at === null && new Date(action.due_at).getTime() <= horizon,
+      );
+    },
+    enabled: enabled && orgId !== null,
+  });
+  return {
+    due: query.data ?? [],
+    isLoading: query.isLoading,
+    error: query.error,
+    refetch: () => void query.refetch(),
   };
 }
 
