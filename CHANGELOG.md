@@ -35,6 +35,15 @@ Two things are versioned separately from this file and worth knowing about:
 
 ### Fixed
 
+- **Download** and **Open** on a file card in a chat no longer answer "No such file"
+  for a file that is there. The card named the file as the agent's sandbox saw it
+  (`/workspace/report.pdf`) and the workspace listing named it `report.pdf`; the
+  server now matches the two the way the console does, so cards in earlier
+  conversations download too. A file in a workspace too deep or too large for its
+  listing is read from the sandbox host instead of being called missing, a refused
+  download no longer stays on the card once the file can be read, and an agent can
+  no longer present a file outside the workspace's own folders, such as `/tmp`, as
+  a card that could never be opened.
 - LiteParse no longer loses body text near the top of a page. Its own header and footer removal also dropped lines such as "Hall B, doors open 08:30" under each day's heading, and the first lines of a page; it is no longer used.
 - Running headers and footers are found line by line for PyMuPDF and LiteParse, so a header that sits in one text block with the page's first heading is found too. A line counts when its text repeats, or differs only in the page number, on at least 70% of the pages or of the odd or even pages. The first page each one is on keeps it, so a name that only a running header carries, such as a hotel's in its handbook, stays in the document once. Before, a number anywhere in the line was ignored, so a top line such as "Day 1 - 13 May" could count as a header.
 - PyMuPDF reads a table exported from Word with its real columns. A shaded cell that Word paints twice, once inset by the cell margin, made a six-column table come out with eighteen. A text block that runs across two tables, or from one table into the next, no longer indexes the second table's values twice, once in the table and once as loose lines.

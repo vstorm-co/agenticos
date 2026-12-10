@@ -84,7 +84,14 @@ export function PresentedFileCard({ file, live = false }: { file: PresentedFile;
         </span>
       </span>
       {!unavailable && !missing && (
-        <PresentedFileActions access={access} name={file.name} onOpen={() => setOpened(true)} />
+        // Keyed by the path read: a refusal of the turn-time spelling is not the
+        // answer for the listing's, and would otherwise sit beside working buttons.
+        <PresentedFileActions
+          key={path}
+          access={access}
+          name={file.name}
+          onOpen={() => setOpened(true)}
+        />
       )}
       {opened && (
         <FileViewer

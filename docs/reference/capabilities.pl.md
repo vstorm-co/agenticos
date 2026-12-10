@@ -1,5 +1,5 @@
 ---
-source_sha: "b2d143bd163c"
+source_sha: "6e3af70703fc"
 ---
 
 # Katalog capability { #the-capability-catalog }
@@ -1395,7 +1395,10 @@ włączone narzędzia powłoki Sandbox. Nadal obowiązują zatwierdzenia, aktual
 `ls`, `read_file`, `glob`, `grep` — _odczyt._
 `write_file`, `edit_file`, `execute` — _zapis i uruchamianie._
 `present_file` — _pokazanie pliku zapisanego przez skrypt pod odpowiedzią jako karty z
-**Open** i **Download**, tam, gdzie już leży: nic nie jest kopiowane ani przepisywane._
+**Open** i **Download**, tam, gdzie już leży: nic nie jest kopiowane ani przepisywane.
+Plik musi leżeć we własnych folderach workspace'u, tych, które pokazuje przeglądarka
+plików; plik w `/tmp` albo w folderze narzędzi, takim jak `node_modules`, zostaje
+odrzucony z prośbą o skopiowanie go najpierw do workspace'u._
 
 Workspace, który przeżywa między turami. `code_execution` liczy i zapomina; ten
 pamięta, a na backendzie opartym na kontenerze ma prawdziwą powłokę. Agent, któremu

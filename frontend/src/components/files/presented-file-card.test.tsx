@@ -50,7 +50,7 @@ function show(file: PresentedFile = projectFile, live = false) {
     </QueryClientProvider>
   );
   const view = render(card(live));
-  return { settle: () => view.rerender(card(false)) };
+  return { client, settle: () => view.rerender(card(false)) };
 }
 
 beforeEach(() => {
@@ -101,6 +101,26 @@ it("reads the listing again when the turn ends, so a flushed file is not called 
   await waitFor(() => expect(apiClient.get).toHaveBeenCalledTimes(2));
   expect(screen.getByRole("button", { name: "Open" })).toBeInTheDocument();
   expect(screen.queryByText(/deleted or moved/)).not.toBeInTheDocument();
+});
+
+it("drops a download's refusal once the listing names the file another way", async () => {
+  const workspaceFile: PresentedFile = {
+    origin: { kind: "agent", workspace_id: "w-1" },
+    path: "/workspace/report.pdf",
+    name: "report.pdf",
+    size: 10,
+  };
+  vi.mocked(apiClient.get)
+    .mockResolvedValueOnce(listing([]))
+    .mockResolvedValue(listing(["report.pdf"]));
+  vi.mocked(apiClient.raw).mockRejectedValueOnce(new ApiError(404, "No such file"));
+  const { client } = show(workspaceFile, true);
+  await userEvent.click(await screen.findByRole("button", { name: /Download/ }));
+  expect(await screen.findByText("No such file")).toBeInTheDocument();
+  // Files, open beside the chat, reads the same listing while the turn still runs.
+  await client.invalidateQueries();
+  await waitFor(() => expect(screen.queryByText("No such file")).not.toBeInTheDocument());
+  expect(screen.getByRole("button", { name: /Download/ })).toBeInTheDocument();
 });
 
 it("parses only the server's reference, never a refusal sentence", () => {

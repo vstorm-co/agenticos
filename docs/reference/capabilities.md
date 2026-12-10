@@ -1346,7 +1346,10 @@ retain the selection; a later ordinary chat turn starts without it.
 `ls`, `read_file`, `glob`, `grep` — *reading.*
 `write_file`, `edit_file`, `execute` — *writing and running.*
 `present_file` — *showing a file a script saved under the answer as a card with
-**Open** and **Download**, where it already is: nothing is copied or rewritten.*
+**Open** and **Download**, where it already is: nothing is copied or rewritten.
+The file must sit in the workspace's own folders, the ones the file browser lists;
+one under `/tmp` or a toolchain folder such as `node_modules` is refused with a
+request to copy it into the workspace first.*
 
 A workspace that survives between turns. `code_execution` computes and forgets;
 this remembers, and on a container-backed backend it has a real shell. An agent
