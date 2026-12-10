@@ -1,5 +1,5 @@
 ---
-source_sha: "bb0c0196429b"
+source_sha: "c4eb6f6f1e15"
 ---
 
 # Pruebas { #testing }
@@ -660,6 +660,11 @@ cae la descripción de una imagen. Lo que LiteParse todavía no consigue está m
 que quitarse el día en que LiteParse la cierre. Un caso nuevo de análisis recibe
 aquí su fuente y su PDF, y una comprobación del texto del chunk que encontraría una
 búsqueda.
+
+El [benchmark de análisis](parsing-eval.md) mide muchos más PDF con números en
+lugar de chunks exactos: palabras, orden, títulos, listas y tablas de 126
+documentos inventados, desde prosa hasta escaneos y archivos rotos, frente a una
+línea base que el job de CI `parsing-eval` exige a cada cambio.
 
 ## Resumen { #recap }
 

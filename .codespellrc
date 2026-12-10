@@ -45,10 +45,12 @@
 #              Polish has to match.
 #   foto       German and Spanish, in the few words the iOS app draws itself
 #              (`AttachPlugin.swift`), translated inline beside the English.
+#   alle       German, in the parsing benchmark's multilingual case
+#              (`evals/parsing/cases.py`), which a parser has to read back whole.
 #   fo         The XSL-FO namespace prefix OpenDocument writes page and
 #              paragraph properties in (`fo:page-width`), in the drawing the
 #              PDF corpus exports (`backend/tests/fixtures/pdf_corpus`).
-ignore-words-list = dependant,nam,adres,ue,couldn,re-use,re-declaring,selectin,ans,oraz,jest,informacji,falied,instrucitons,ist,sie,unter,referenz,plattform,afterall,foto,fo,convertor,convertors,tekst,tabel,connexion
+ignore-words-list = alle,dependant,nam,adres,ue,couldn,re-use,re-declaring,selectin,ans,oraz,jest,informacji,falied,instrucitons,ist,sie,unter,referenz,plattform,afterall,foto,fo,convertor,convertors,tekst,tabel,connexion
 
 # Lockfiles, generated code, uploaded media, the third-party licence texts and
 # the translated message catalogs and documentation pages are not English prose.

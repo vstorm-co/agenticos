@@ -1,5 +1,5 @@
 ---
-source_sha: "bb0c0196429b"
+source_sha: "c4eb6f6f1e15"
 ---
 
 # Testowanie { #testing }
@@ -661,6 +661,11 @@ opis obrazu. To, czego LiteParse jeszcze nie potrafi, jest oznaczone
 `xfail(strict=True)` z luką silnika jako powodem, więc oznaczenie trzeba zdjąć w
 dniu, w którym LiteParse ją zamknie. Nowy przypadek parsowania dostaje tu swoje
 źródło i swój PDF oraz sprawdzenie tekstu chunka, który dopasowałoby wyszukiwanie.
+
+[Benchmark parsowania](parsing-eval.md) mierzy liczbami znacznie więcej PDF-ów
+zamiast dokładnych chunków: słowa, kolejność, nagłówki, listy i tabele 126
+zmyślonych dokumentów, od prozy po skany i uszkodzone pliki, względem baseline'u,
+którego job CI `parsing-eval` pilnuje przy każdej zmianie.
 
 ## Podsumowanie { #recap }
 

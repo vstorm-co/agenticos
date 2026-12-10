@@ -301,6 +301,7 @@ retranslated is how a stale translation stops being visible.
 | Test layers and what belongs in each | `docs/testing.md` |
 | The load suite: the workload, the thresholds, the measured runs | `docs/load-testing.md` |
 | The retrieval evaluation: the docs question set, hit@k and MRR, running it, its cost | `docs/retrieval-eval.md` |
+| The parsing benchmark: 126 PDFs, PyMuPDF and LiteParse, the measures, the baseline CI holds | `docs/parsing-eval.md` |
 | Why the job queue is Postgres: ten engines, the OOM test, the limits | `docs/task-queue-benchmark.md` |
 | The automated pull request reviewer | `docs/code-review.md` |
 | Branches, rulesets and what protects `main` | `docs/branching.md` |

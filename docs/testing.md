@@ -641,6 +641,11 @@ description lands. What LiteParse does not manage yet is marked
 off the day LiteParse closes it. A new parsing case gets its source and its PDF
 here, and a check on the chunk text a search would match.
 
+The [parsing benchmark](parsing-eval.md) measures many more PDFs with numbers
+rather than exact chunks: words, order, headings, lists and tables of 126 made-up
+documents, from prose to scans and broken files, against a baseline the
+`parsing-eval` CI job holds every change to.
+
 ## Recap
 
 - **Four layers**: unit, integration, API, E2E. Pick by what the test needs to be

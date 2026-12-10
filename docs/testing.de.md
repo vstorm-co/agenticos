@@ -1,5 +1,5 @@
 ---
-source_sha: "bb0c0196429b"
+source_sha: "c4eb6f6f1e15"
 ---
 
 # Tests { #testing }
@@ -696,6 +696,11 @@ ist mit `xfail(strict=True)` markiert, mit der Lücke der Engine als Grund, soda
 die Markierung an dem Tag entfernt werden muss, an dem LiteParse sie schließt. Ein
 neuer Parsing-Fall bekommt hier seine Quelle und sein PDF und eine Prüfung des
 Chunk-Texts, den eine Suche treffen würde.
+
+Der [Parsing-Benchmark](parsing-eval.md) misst viel mehr PDFs mit Zahlen statt
+mit exakten Chunks: Wörter, Reihenfolge, Überschriften, Listen und Tabellen von
+126 erfundenen Dokumenten, von Fließtext bis zu Scans und kaputten Dateien, gegen
+eine Baseline, an der der CI-Job `parsing-eval` jede Änderung misst.
 
 ## Zusammenfassung { #recap }
 

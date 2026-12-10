@@ -27,6 +27,7 @@ Two things are versioned separately from this file and worth knowing about:
 - PyMuPDF reads a list whose bullets the page draws, as Chrome prints discs, circles and squares, and one whose bullet shares the item's line, and writes numbered items as an ordered list (`1.`, `1)`), nested under their parent's text. Chrome's lists came out as plain paragraphs, and every numbered item as `1\.`.
 - A picture's description carries the link drawn over it, as `<image_description link="…">`, and a tagged PDF's alternative text for the picture goes to the describing model as a hint.
 - A Word document's hyperlinks to web addresses are kept as Markdown links.
+- A parsing benchmark in `evals/parsing/`: 126 made-up PDFs, from prose and tables to scans, broken files and hostile drawings, read by PyMuPDF and LiteParse with and without OCR and scored on their words, order, headings, lists and tables, without a model. `make eval-parsing` writes the report; the `parsing-eval` CI job fails a change on a crash or a score below `baseline.json`. See the parsing benchmark page.
 
 ### Changed
 

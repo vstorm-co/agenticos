@@ -404,6 +404,7 @@ nav:
           - testing.md
           - load-testing.md
           - retrieval-eval.md
+          - parsing-eval.md
           - task-queue-benchmark.md
           - code-review.md
           - branching.md

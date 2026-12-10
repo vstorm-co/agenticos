@@ -1,0 +1,4756 @@
+{
+ "liteparse active-content/draw": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "order": 1.0,
+   "picture_error": 0.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "liteparse annotations-forms/draw": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "order": 1.0,
+   "picture_error": 0.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "liteparse blank-pages-between/draw": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "order": 1.0,
+   "picture_error": 0.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "liteparse broken-xref/draw": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "order": 1.0,
+   "picture_error": 0.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "liteparse char-by-char/draw": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "order": 1.0,
+   "picture_error": 0.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "liteparse columns-with-table/chrome": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "heading_f1": 1.0,
+   "heading_level": 1.0,
+   "order": 0.5657,
+   "picture_error": 0.0,
+   "table_cell_f1": 1.0,
+   "table_rows": 1.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "liteparse columns-with-table/story": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "heading_f1": 1.0,
+   "heading_level": 1.0,
+   "order": 1.0,
+   "picture_error": 0.0,
+   "table_cell_f1": 1.0,
+   "table_rows": 1.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "liteparse crop-box/draw": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "order": 1.0,
+   "picture_error": 0.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "liteparse empty-page/draw": {
+  "metrics": {},
+  "outcome": "refused",
+  "passed": true
+ },
+ "liteparse encrypted-open/draw": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "order": 1.0,
+   "picture_error": 0.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "liteparse encrypted/draw": {
+  "metrics": {},
+  "outcome": "refused",
+  "passed": true
+ },
+ "liteparse garbage/raw": {
+  "metrics": {},
+  "outcome": "refused",
+  "passed": true
+ },
+ "liteparse heading-levels/chrome": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "heading_f1": 1.0,
+   "heading_level": 1.0,
+   "order": 1.0,
+   "picture_error": 0.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "liteparse heading-levels/story": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "heading_f1": 1.0,
+   "heading_level": 1.0,
+   "order": 1.0,
+   "picture_error": 0.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "liteparse heading-levels/writer": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "heading_f1": 1.0,
+   "heading_level": 1.0,
+   "order": 1.0,
+   "picture_error": 0.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "liteparse hyphenated/chrome": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "heading_f1": 1.0,
+   "heading_level": 1.0,
+   "order": 1.0,
+   "picture_error": 0.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "liteparse hyphenated/story": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "heading_f1": 1.0,
+   "heading_level": 1.0,
+   "order": 0.9863,
+   "picture_error": 0.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "liteparse incremental-update/draw": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "order": 1.0,
+   "picture_error": 0.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "liteparse invisible-characters/chrome": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "heading_f1": 1.0,
+   "heading_level": 1.0,
+   "order": 1.0,
+   "picture_error": 0.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "liteparse invisible-characters/story": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "heading_f1": 1.0,
+   "heading_level": 1.0,
+   "order": 1.0,
+   "picture_error": 0.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "liteparse invisible-characters/writer": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "heading_f1": 1.0,
+   "heading_level": 1.0,
+   "order": 1.0,
+   "picture_error": 0.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "liteparse invoice/chrome": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "heading_f1": 1.0,
+   "heading_level": 1.0,
+   "order": 1.0,
+   "picture_error": 0.0,
+   "table_cell_f1": 1.0,
+   "table_rows": 1.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "liteparse invoice/story": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "heading_f1": 1.0,
+   "heading_level": 1.0,
+   "order": 0.9706,
+   "picture_error": 0.0,
+   "table_cell_f1": 0.7857,
+   "table_rows": 0.5556
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "liteparse invoice/writer": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "heading_f1": 1.0,
+   "heading_level": 1.0,
+   "order": 1.0,
+   "picture_error": 0.0,
+   "table_cell_f1": 1.0,
+   "table_rows": 1.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "liteparse landscape-table/chrome": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "heading_f1": 1.0,
+   "heading_level": 1.0,
+   "order": 1.0,
+   "picture_error": 0.0,
+   "table_cell_f1": 1.0,
+   "table_rows": 1.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "liteparse landscape-table/story": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "heading_f1": 1.0,
+   "heading_level": 1.0,
+   "order": 1.0,
+   "picture_error": 0.0,
+   "table_cell_f1": 1.0,
+   "table_rows": 1.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "liteparse landscape-table/writer": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "heading_f1": 1.0,
+   "heading_level": 1.0,
+   "order": 1.0,
+   "picture_error": 0.0,
+   "table_cell_f1": 1.0,
+   "table_rows": 1.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "liteparse letter-spaced/chrome": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "heading_f1": 1.0,
+   "heading_level": 1.0,
+   "order": 1.0,
+   "picture_error": 0.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "liteparse letter-spaced/story": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "heading_f1": 1.0,
+   "heading_level": 1.0,
+   "order": 1.0,
+   "picture_error": 0.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "liteparse lists/chrome": {
+  "metrics": {
+   "content_f1": 0.9799,
+   "content_precision": 0.9606,
+   "content_recall": 1.0,
+   "heading_f1": 1.0,
+   "heading_level": 1.0,
+   "list_depth": 1.0,
+   "list_f1": 0.5,
+   "order": 1.0,
+   "picture_error": 0.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "liteparse lists/story": {
+  "metrics": {
+   "content_f1": 0.9799,
+   "content_precision": 0.9606,
+   "content_recall": 1.0,
+   "heading_f1": 1.0,
+   "heading_level": 1.0,
+   "list_depth": 1.0,
+   "list_f1": 0.8182,
+   "order": 1.0,
+   "picture_error": 0.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "liteparse lists/writer": {
+  "metrics": {
+   "content_f1": 0.9799,
+   "content_precision": 0.9606,
+   "content_recall": 1.0,
+   "heading_f1": 1.0,
+   "heading_level": 1.0,
+   "list_depth": 1.0,
+   "list_f1": 0.8182,
+   "order": 1.0,
+   "picture_error": 0.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "liteparse long-report/story": {
+  "metrics": {
+   "content_f1": 0.9995,
+   "content_precision": 0.999,
+   "content_recall": 1.0,
+   "heading_f1": 1.0,
+   "heading_level": 1.0,
+   "order": 0.9991,
+   "picture_error": 0.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "liteparse long-report/writer": {
+  "metrics": {
+   "content_f1": 0.9995,
+   "content_precision": 0.999,
+   "content_recall": 1.0,
+   "heading_f1": 1.0,
+   "heading_level": 1.0,
+   "order": 0.9991,
+   "picture_error": 0.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "liteparse lying-length/draw": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "order": 1.0,
+   "picture_error": 0.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "liteparse many-pages/story": {
+  "metrics": {
+   "content_f1": 0.9622,
+   "content_precision": 1.0,
+   "content_recall": 0.9271,
+   "heading_f1": 0.01,
+   "heading_level": 0.0,
+   "order": 0.9271,
+   "picture_error": 0.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "liteparse map-labels/draw": {
+  "metrics": {
+   "content_f1": 0.9268,
+   "content_precision": 0.8636,
+   "content_recall": 1.0,
+   "order": 1.0,
+   "picture_error": 0.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "liteparse marks/chrome": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "heading_f1": 1.0,
+   "heading_level": 1.0,
+   "order": 1.0,
+   "picture_error": 0.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "liteparse marks/story": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "heading_f1": 1.0,
+   "heading_level": 1.0,
+   "order": 1.0,
+   "picture_error": 0.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "liteparse marks/writer": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "heading_f1": 1.0,
+   "heading_level": 1.0,
+   "order": 1.0,
+   "picture_error": 0.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "liteparse monospace-report/draw": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "order": 1.0,
+   "picture_error": 0.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "liteparse multilingual/chrome": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "heading_f1": 1.0,
+   "heading_level": 1.0,
+   "order": 1.0,
+   "picture_error": 0.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "liteparse multilingual/story": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "heading_f1": 1.0,
+   "heading_level": 1.0,
+   "order": 1.0,
+   "picture_error": 0.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "liteparse multilingual/writer": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "heading_f1": 1.0,
+   "heading_level": 1.0,
+   "order": 1.0,
+   "picture_error": 0.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "liteparse nested-xobjects/draw": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "order": 1.0,
+   "picture_error": 0.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "liteparse not-a-pdf/raw": {
+  "metrics": {},
+  "outcome": "refused",
+  "passed": true
+ },
+ "liteparse ocr-over-digital/draw": {
+  "metrics": {
+   "content_f1": 0.6682,
+   "content_precision": 0.5017,
+   "content_recall": 1.0,
+   "order": 0.5017,
+   "picture_error": 0.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "liteparse overprinted/draw": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "order": 1.0,
+   "picture_error": 0.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "liteparse page-a0/draw": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "order": 1.0,
+   "picture_error": 0.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "liteparse page-card/draw": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "order": 1.0,
+   "picture_error": 0.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "liteparse picture-grid/chrome": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "heading_f1": 1.0,
+   "heading_level": 1.0,
+   "order": 1.0,
+   "picture_error": 0.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "liteparse picture-grid/story": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "heading_f1": 1.0,
+   "heading_level": 1.0,
+   "order": 1.0,
+   "picture_error": 0.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "liteparse pictures/chrome": {
+  "metrics": {
+   "content_f1": 0.9971,
+   "content_precision": 0.9941,
+   "content_recall": 1.0,
+   "heading_f1": 1.0,
+   "heading_level": 1.0,
+   "order": 1.0,
+   "picture_error": 0.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "liteparse pictures/story": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "heading_f1": 1.0,
+   "heading_level": 1.0,
+   "order": 1.0,
+   "picture_error": 0.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "liteparse pictures/writer": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "heading_f1": 1.0,
+   "heading_level": 1.0,
+   "order": 1.0,
+   "picture_error": 0.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "liteparse plain-prose/chrome": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "heading_f1": 1.0,
+   "heading_level": 1.0,
+   "order": 1.0,
+   "picture_error": 0.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "liteparse plain-prose/story": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "heading_f1": 1.0,
+   "heading_level": 1.0,
+   "order": 1.0,
+   "picture_error": 0.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "liteparse plain-prose/writer": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "heading_f1": 1.0,
+   "heading_level": 1.0,
+   "order": 1.0,
+   "picture_error": 0.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "liteparse reversed-stream/draw": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "order": 1.0,
+   "picture_error": 0.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "liteparse rotated-page/draw": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "order": 1.0,
+   "picture_error": 0.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "liteparse rotated-text/draw": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "order": 1.0,
+   "picture_error": 0.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "liteparse scan-clean/scan": {
+  "metrics": {},
+  "outcome": "refused",
+  "passed": true
+ },
+ "liteparse scan-mixed/scan": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "order": 1.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "liteparse scan-noisy/scan": {
+  "metrics": {},
+  "outcome": "refused",
+  "passed": true
+ },
+ "liteparse scan-table/scan": {
+  "metrics": {},
+  "outcome": "refused",
+  "passed": true
+ },
+ "liteparse scan-text-layer/scan": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "order": 1.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "liteparse scan-two-columns/scan": {
+  "metrics": {},
+  "outcome": "refused",
+  "passed": true
+ },
+ "liteparse scripts-cjk-rtl/chrome": {
+  "metrics": {
+   "content_f1": 0.9275,
+   "content_precision": 0.9275,
+   "content_recall": 0.9275,
+   "heading_f1": 1.0,
+   "heading_level": 1.0,
+   "order": 0.9275,
+   "picture_error": 0.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "liteparse sizes/chrome": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "heading_f1": 1.0,
+   "heading_level": 1.0,
+   "order": 1.0,
+   "picture_error": 0.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "liteparse sizes/story": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "heading_f1": 1.0,
+   "heading_level": 1.0,
+   "order": 1.0,
+   "picture_error": 0.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "liteparse sizes/writer": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "heading_f1": 1.0,
+   "heading_level": 1.0,
+   "order": 1.0,
+   "picture_error": 0.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "liteparse slides/chrome": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "heading_f1": 1.0,
+   "heading_level": 1.0,
+   "list_depth": 0.0,
+   "list_f1": 0.0,
+   "order": 1.0,
+   "picture_error": 0.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "liteparse sub-superscripts/chrome": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "heading_f1": 1.0,
+   "heading_level": 1.0,
+   "order": 1.0,
+   "picture_error": 0.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "liteparse sub-superscripts/story": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "heading_f1": 1.0,
+   "heading_level": 1.0,
+   "order": 1.0,
+   "picture_error": 0.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "liteparse sub-superscripts/writer": {
+  "metrics": {
+   "content_f1": 0.9455,
+   "content_precision": 0.9286,
+   "content_recall": 0.963,
+   "heading_f1": 1.0,
+   "heading_level": 1.0,
+   "order": 0.963,
+   "picture_error": 0.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "liteparse symbol-fonts/draw": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "order": 1.0,
+   "picture_error": 0.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "liteparse table-captions/chrome": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "heading_f1": 1.0,
+   "heading_level": 1.0,
+   "order": 1.0,
+   "picture_error": 0.0,
+   "table_cell_f1": 1.0,
+   "table_rows": 1.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "liteparse table-captions/story": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "heading_f1": 1.0,
+   "heading_level": 1.0,
+   "order": 0.8667,
+   "picture_error": 0.0,
+   "table_cell_f1": 1.0,
+   "table_rows": 1.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "liteparse table-captions/writer": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "heading_f1": 1.0,
+   "heading_level": 1.0,
+   "order": 1.0,
+   "picture_error": 0.0,
+   "table_cell_f1": 1.0,
+   "table_rows": 1.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "liteparse table-empty-cells/chrome": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "heading_f1": 1.0,
+   "heading_level": 1.0,
+   "order": 1.0,
+   "picture_error": 0.0,
+   "table_cell_f1": 1.0,
+   "table_rows": 1.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "liteparse table-empty-cells/story": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "heading_f1": 1.0,
+   "heading_level": 1.0,
+   "order": 1.0,
+   "picture_error": 0.0,
+   "table_cell_f1": 1.0,
+   "table_rows": 1.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "liteparse table-empty-cells/writer": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "heading_f1": 1.0,
+   "heading_level": 1.0,
+   "order": 1.0,
+   "picture_error": 0.0,
+   "table_cell_f1": 1.0,
+   "table_rows": 1.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "liteparse table-grid/chrome": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "heading_f1": 1.0,
+   "heading_level": 1.0,
+   "order": 1.0,
+   "picture_error": 0.0,
+   "table_cell_f1": 1.0,
+   "table_rows": 1.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "liteparse table-grid/story": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "heading_f1": 1.0,
+   "heading_level": 1.0,
+   "order": 1.0,
+   "picture_error": 0.0,
+   "table_cell_f1": 1.0,
+   "table_rows": 1.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "liteparse table-grid/writer": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "heading_f1": 1.0,
+   "heading_level": 1.0,
+   "order": 1.0,
+   "picture_error": 0.0,
+   "table_cell_f1": 1.0,
+   "table_rows": 1.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "liteparse table-long/chrome": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "heading_f1": 1.0,
+   "heading_level": 1.0,
+   "order": 1.0,
+   "picture_error": 0.0,
+   "table_cell_f1": 1.0,
+   "table_rows": 1.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "liteparse table-long/story": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "heading_f1": 1.0,
+   "heading_level": 1.0,
+   "order": 1.0,
+   "picture_error": 0.0,
+   "table_cell_f1": 0.9929,
+   "table_rows": 0.9859
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "liteparse table-long/writer": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "heading_f1": 1.0,
+   "heading_level": 1.0,
+   "order": 1.0,
+   "picture_error": 0.0,
+   "table_cell_f1": 1.0,
+   "table_rows": 1.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "liteparse table-merged/chrome": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "heading_f1": 1.0,
+   "heading_level": 1.0,
+   "order": 1.0,
+   "picture_error": 0.0,
+   "table_cell_f1": 0.9268,
+   "table_rows": 0.8
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "liteparse table-merged/story": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "heading_f1": 1.0,
+   "heading_level": 1.0,
+   "order": 0.9294,
+   "picture_error": 0.0,
+   "table_cell_f1": 0.5946,
+   "table_rows": 0.4
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "liteparse table-merged/writer": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "heading_f1": 1.0,
+   "heading_level": 1.0,
+   "order": 0.9294,
+   "picture_error": 0.0,
+   "table_cell_f1": 0.6667,
+   "table_rows": 0.6
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "liteparse table-multiline/chrome": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "heading_f1": 1.0,
+   "heading_level": 1.0,
+   "order": 1.0,
+   "picture_error": 0.0,
+   "table_cell_f1": 1.0,
+   "table_rows": 1.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "liteparse table-multiline/story": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "heading_f1": 1.0,
+   "heading_level": 1.0,
+   "order": 1.0,
+   "picture_error": 0.0,
+   "table_cell_f1": 1.0,
+   "table_rows": 1.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "liteparse table-multiline/writer": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "heading_f1": 1.0,
+   "heading_level": 1.0,
+   "order": 1.0,
+   "picture_error": 0.0,
+   "table_cell_f1": 1.0,
+   "table_rows": 1.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "liteparse table-none/chrome": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "heading_f1": 1.0,
+   "heading_level": 1.0,
+   "order": 1.0,
+   "picture_error": 0.0,
+   "table_cell_f1": 1.0,
+   "table_rows": 1.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "liteparse table-none/story": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "heading_f1": 1.0,
+   "heading_level": 1.0,
+   "order": 1.0,
+   "picture_error": 0.0,
+   "table_cell_f1": 1.0,
+   "table_rows": 1.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "liteparse table-none/writer": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "heading_f1": 1.0,
+   "heading_level": 1.0,
+   "order": 1.0,
+   "picture_error": 0.0,
+   "table_cell_f1": 0.9524,
+   "table_rows": 1.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "liteparse table-rules/chrome": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "heading_f1": 1.0,
+   "heading_level": 1.0,
+   "order": 1.0,
+   "picture_error": 0.0,
+   "table_cell_f1": 1.0,
+   "table_rows": 1.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "liteparse table-rules/story": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "heading_f1": 1.0,
+   "heading_level": 1.0,
+   "order": 1.0,
+   "picture_error": 0.0,
+   "table_cell_f1": 1.0,
+   "table_rows": 1.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "liteparse table-rules/writer": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "heading_f1": 1.0,
+   "heading_level": 1.0,
+   "order": 1.0,
+   "picture_error": 0.0,
+   "table_cell_f1": 0.9524,
+   "table_rows": 1.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "liteparse table-wide/chrome": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "heading_f1": 1.0,
+   "heading_level": 1.0,
+   "order": 1.0,
+   "picture_error": 0.0,
+   "table_cell_f1": 1.0,
+   "table_rows": 1.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "liteparse table-wide/story": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "heading_f1": 1.0,
+   "heading_level": 1.0,
+   "order": 1.0,
+   "picture_error": 0.0,
+   "table_cell_f1": 1.0,
+   "table_rows": 1.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "liteparse table-wide/writer": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "heading_f1": 1.0,
+   "heading_level": 1.0,
+   "order": 1.0,
+   "picture_error": 0.0,
+   "table_cell_f1": 1.0,
+   "table_rows": 1.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "liteparse table-zebra/chrome": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "heading_f1": 1.0,
+   "heading_level": 1.0,
+   "order": 1.0,
+   "picture_error": 0.0,
+   "table_cell_f1": 1.0,
+   "table_rows": 1.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "liteparse table-zebra/story": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "heading_f1": 1.0,
+   "heading_level": 1.0,
+   "order": 1.0,
+   "picture_error": 0.0,
+   "table_cell_f1": 1.0,
+   "table_rows": 1.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "liteparse table-zebra/writer": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "heading_f1": 1.0,
+   "heading_level": 1.0,
+   "order": 1.0,
+   "picture_error": 0.0,
+   "table_cell_f1": 1.0,
+   "table_rows": 1.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "liteparse text-on-photo/draw": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "order": 1.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "liteparse three-columns/chrome": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "heading_f1": 1.0,
+   "heading_level": 1.0,
+   "order": 1.0,
+   "picture_error": 0.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "liteparse three-columns/story": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "heading_f1": 1.0,
+   "heading_level": 0.0,
+   "order": 1.0,
+   "picture_error": 0.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "liteparse truncated/draw": {
+  "metrics": {},
+  "outcome": "refused",
+  "passed": true
+ },
+ "liteparse two-columns/chrome": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "heading_f1": 1.0,
+   "heading_level": 1.0,
+   "order": 1.0,
+   "picture_error": 0.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "liteparse two-columns/story": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "heading_f1": 1.0,
+   "heading_level": 1.0,
+   "order": 1.0,
+   "picture_error": 0.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "liteparse two-columns/writer": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "heading_f1": 1.0,
+   "heading_level": 1.0,
+   "order": 1.0,
+   "picture_error": 0.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "liteparse typography/chrome": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "heading_f1": 1.0,
+   "heading_level": 1.0,
+   "order": 1.0,
+   "picture_error": 0.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "liteparse typography/story": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "heading_f1": 1.0,
+   "heading_level": 1.0,
+   "order": 1.0,
+   "picture_error": 0.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "liteparse typography/writer": {
+  "metrics": {
+   "content_f1": 0.987,
+   "content_precision": 0.9828,
+   "content_recall": 0.9913,
+   "heading_f1": 0.0,
+   "heading_level": 0.0,
+   "order": 0.9913,
+   "picture_error": 0.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "liteparse upside-down/draw": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "order": 1.0,
+   "picture_error": 0.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "liteparse vector-bar-chart/draw": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "order": 0.9808,
+   "picture_error": 0.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "liteparse vector-decor/draw": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "order": 1.0,
+   "picture_error": 0.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "liteparse vector-flowchart/draw": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "order": 1.0,
+   "picture_error": 0.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "liteparse vector-many-paths/draw": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "order": 1.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "liteparse watermark/draw": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "order": 1.0,
+   "picture_error": 0.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "liteparse white-on-dark/chrome": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "heading_f1": 1.0,
+   "heading_level": 1.0,
+   "order": 1.0,
+   "picture_error": 0.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "liteparse white-on-dark/story": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "heading_f1": 1.0,
+   "heading_level": 1.0,
+   "order": 1.0,
+   "picture_error": 0.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "liteparse words-shuffled/draw": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "order": 1.0,
+   "picture_error": 0.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "liteparse zero-bytes/raw": {
+  "metrics": {},
+  "outcome": "refused",
+  "passed": true
+ },
+ "liteparse-ocr active-content/draw": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "order": 1.0,
+   "picture_error": 0.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "liteparse-ocr annotations-forms/draw": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "order": 1.0,
+   "picture_error": 0.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "liteparse-ocr blank-pages-between/draw": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "order": 1.0,
+   "picture_error": 0.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "liteparse-ocr broken-xref/draw": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "order": 1.0,
+   "picture_error": 0.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "liteparse-ocr char-by-char/draw": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "order": 1.0,
+   "picture_error": 0.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "liteparse-ocr columns-with-table/chrome": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "heading_f1": 1.0,
+   "heading_level": 1.0,
+   "order": 0.5657,
+   "picture_error": 0.0,
+   "table_cell_f1": 1.0,
+   "table_rows": 1.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "liteparse-ocr columns-with-table/story": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "heading_f1": 1.0,
+   "heading_level": 1.0,
+   "order": 1.0,
+   "picture_error": 0.0,
+   "table_cell_f1": 1.0,
+   "table_rows": 1.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "liteparse-ocr crop-box/draw": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "order": 1.0,
+   "picture_error": 0.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "liteparse-ocr empty-page/draw": {
+  "metrics": {},
+  "outcome": "refused",
+  "passed": true
+ },
+ "liteparse-ocr encrypted-open/draw": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "order": 1.0,
+   "picture_error": 0.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "liteparse-ocr encrypted/draw": {
+  "metrics": {},
+  "outcome": "refused",
+  "passed": true
+ },
+ "liteparse-ocr garbage/raw": {
+  "metrics": {},
+  "outcome": "refused",
+  "passed": true
+ },
+ "liteparse-ocr heading-levels/chrome": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "heading_f1": 1.0,
+   "heading_level": 1.0,
+   "order": 1.0,
+   "picture_error": 0.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "liteparse-ocr heading-levels/story": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "heading_f1": 1.0,
+   "heading_level": 1.0,
+   "order": 1.0,
+   "picture_error": 0.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "liteparse-ocr heading-levels/writer": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "heading_f1": 1.0,
+   "heading_level": 1.0,
+   "order": 1.0,
+   "picture_error": 0.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "liteparse-ocr hyphenated/chrome": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "heading_f1": 1.0,
+   "heading_level": 1.0,
+   "order": 1.0,
+   "picture_error": 0.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "liteparse-ocr hyphenated/story": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "heading_f1": 1.0,
+   "heading_level": 1.0,
+   "order": 0.9863,
+   "picture_error": 0.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "liteparse-ocr incremental-update/draw": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "order": 1.0,
+   "picture_error": 0.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "liteparse-ocr invisible-characters/chrome": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "heading_f1": 1.0,
+   "heading_level": 1.0,
+   "order": 1.0,
+   "picture_error": 0.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "liteparse-ocr invisible-characters/story": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "heading_f1": 1.0,
+   "heading_level": 1.0,
+   "order": 1.0,
+   "picture_error": 0.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "liteparse-ocr invisible-characters/writer": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "heading_f1": 1.0,
+   "heading_level": 1.0,
+   "order": 1.0,
+   "picture_error": 0.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "liteparse-ocr invoice/chrome": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "heading_f1": 1.0,
+   "heading_level": 1.0,
+   "order": 1.0,
+   "picture_error": 0.0,
+   "table_cell_f1": 1.0,
+   "table_rows": 1.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "liteparse-ocr invoice/story": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "heading_f1": 1.0,
+   "heading_level": 1.0,
+   "order": 0.9706,
+   "picture_error": 0.0,
+   "table_cell_f1": 0.7857,
+   "table_rows": 0.5556
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "liteparse-ocr invoice/writer": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "heading_f1": 1.0,
+   "heading_level": 1.0,
+   "order": 1.0,
+   "picture_error": 0.0,
+   "table_cell_f1": 1.0,
+   "table_rows": 1.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "liteparse-ocr landscape-table/chrome": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "heading_f1": 1.0,
+   "heading_level": 1.0,
+   "order": 1.0,
+   "picture_error": 0.0,
+   "table_cell_f1": 1.0,
+   "table_rows": 1.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "liteparse-ocr landscape-table/story": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "heading_f1": 1.0,
+   "heading_level": 1.0,
+   "order": 1.0,
+   "picture_error": 0.0,
+   "table_cell_f1": 1.0,
+   "table_rows": 1.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "liteparse-ocr landscape-table/writer": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "heading_f1": 1.0,
+   "heading_level": 1.0,
+   "order": 1.0,
+   "picture_error": 0.0,
+   "table_cell_f1": 1.0,
+   "table_rows": 1.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "liteparse-ocr letter-spaced/chrome": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "heading_f1": 1.0,
+   "heading_level": 1.0,
+   "order": 1.0,
+   "picture_error": 0.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "liteparse-ocr letter-spaced/story": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "heading_f1": 1.0,
+   "heading_level": 1.0,
+   "order": 1.0,
+   "picture_error": 0.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "liteparse-ocr lists/chrome": {
+  "metrics": {
+   "content_f1": 0.9799,
+   "content_precision": 0.9606,
+   "content_recall": 1.0,
+   "heading_f1": 1.0,
+   "heading_level": 1.0,
+   "list_depth": 1.0,
+   "list_f1": 0.5,
+   "order": 1.0,
+   "picture_error": 0.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "liteparse-ocr lists/story": {
+  "metrics": {
+   "content_f1": 0.9799,
+   "content_precision": 0.9606,
+   "content_recall": 1.0,
+   "heading_f1": 1.0,
+   "heading_level": 1.0,
+   "list_depth": 1.0,
+   "list_f1": 0.8182,
+   "order": 1.0,
+   "picture_error": 0.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "liteparse-ocr lists/writer": {
+  "metrics": {
+   "content_f1": 0.9799,
+   "content_precision": 0.9606,
+   "content_recall": 1.0,
+   "heading_f1": 1.0,
+   "heading_level": 1.0,
+   "list_depth": 1.0,
+   "list_f1": 0.8182,
+   "order": 1.0,
+   "picture_error": 0.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "liteparse-ocr long-report/story": {
+  "metrics": {
+   "content_f1": 0.9995,
+   "content_precision": 0.999,
+   "content_recall": 1.0,
+   "heading_f1": 1.0,
+   "heading_level": 1.0,
+   "order": 0.9991,
+   "picture_error": 0.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "liteparse-ocr long-report/writer": {
+  "metrics": {
+   "content_f1": 0.9995,
+   "content_precision": 0.999,
+   "content_recall": 1.0,
+   "heading_f1": 1.0,
+   "heading_level": 1.0,
+   "order": 0.9991,
+   "picture_error": 0.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "liteparse-ocr lying-length/draw": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "order": 1.0,
+   "picture_error": 0.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "liteparse-ocr many-pages/story": {
+  "metrics": {
+   "content_f1": 0.9622,
+   "content_precision": 1.0,
+   "content_recall": 0.9271,
+   "heading_f1": 0.01,
+   "heading_level": 0.0,
+   "order": 0.9271,
+   "picture_error": 0.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "liteparse-ocr map-labels/draw": {
+  "metrics": {
+   "content_f1": 0.9268,
+   "content_precision": 0.8636,
+   "content_recall": 1.0,
+   "order": 1.0,
+   "picture_error": 0.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "liteparse-ocr marks/chrome": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "heading_f1": 1.0,
+   "heading_level": 1.0,
+   "order": 1.0,
+   "picture_error": 0.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "liteparse-ocr marks/story": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "heading_f1": 1.0,
+   "heading_level": 1.0,
+   "order": 1.0,
+   "picture_error": 0.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "liteparse-ocr marks/writer": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "heading_f1": 1.0,
+   "heading_level": 1.0,
+   "order": 1.0,
+   "picture_error": 0.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "liteparse-ocr monospace-report/draw": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "order": 1.0,
+   "picture_error": 0.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "liteparse-ocr multilingual/chrome": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "heading_f1": 1.0,
+   "heading_level": 1.0,
+   "order": 1.0,
+   "picture_error": 0.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "liteparse-ocr multilingual/story": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "heading_f1": 1.0,
+   "heading_level": 1.0,
+   "order": 1.0,
+   "picture_error": 0.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "liteparse-ocr multilingual/writer": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "heading_f1": 1.0,
+   "heading_level": 1.0,
+   "order": 1.0,
+   "picture_error": 0.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "liteparse-ocr nested-xobjects/draw": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "order": 1.0,
+   "picture_error": 0.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "liteparse-ocr not-a-pdf/raw": {
+  "metrics": {},
+  "outcome": "refused",
+  "passed": true
+ },
+ "liteparse-ocr ocr-over-digital/draw": {
+  "metrics": {
+   "content_f1": 0.6682,
+   "content_precision": 0.5017,
+   "content_recall": 1.0,
+   "order": 0.5017,
+   "picture_error": 0.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "liteparse-ocr overprinted/draw": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "order": 1.0,
+   "picture_error": 0.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "liteparse-ocr page-a0/draw": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "order": 1.0,
+   "picture_error": 0.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "liteparse-ocr page-card/draw": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "order": 1.0,
+   "picture_error": 0.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "liteparse-ocr picture-grid/chrome": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "heading_f1": 1.0,
+   "heading_level": 1.0,
+   "order": 1.0,
+   "picture_error": 0.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "liteparse-ocr picture-grid/story": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "heading_f1": 1.0,
+   "heading_level": 1.0,
+   "order": 1.0,
+   "picture_error": 0.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "liteparse-ocr pictures/chrome": {
+  "metrics": {
+   "content_f1": 0.9657,
+   "content_precision": 0.9337,
+   "content_recall": 1.0,
+   "heading_f1": 1.0,
+   "heading_level": 1.0,
+   "order": 0.9941,
+   "picture_error": 0.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "liteparse-ocr pictures/story": {
+  "metrics": {
+   "content_f1": 0.9685,
+   "content_precision": 0.9389,
+   "content_recall": 1.0,
+   "heading_f1": 1.0,
+   "heading_level": 1.0,
+   "order": 0.9941,
+   "picture_error": 0.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "liteparse-ocr pictures/writer": {
+  "metrics": {
+   "content_f1": 0.9657,
+   "content_precision": 0.9337,
+   "content_recall": 1.0,
+   "heading_f1": 1.0,
+   "heading_level": 1.0,
+   "order": 0.9941,
+   "picture_error": 0.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "liteparse-ocr plain-prose/chrome": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "heading_f1": 1.0,
+   "heading_level": 1.0,
+   "order": 1.0,
+   "picture_error": 0.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "liteparse-ocr plain-prose/story": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "heading_f1": 1.0,
+   "heading_level": 1.0,
+   "order": 1.0,
+   "picture_error": 0.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "liteparse-ocr plain-prose/writer": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "heading_f1": 1.0,
+   "heading_level": 1.0,
+   "order": 1.0,
+   "picture_error": 0.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "liteparse-ocr reversed-stream/draw": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "order": 1.0,
+   "picture_error": 0.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "liteparse-ocr rotated-page/draw": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "order": 1.0,
+   "picture_error": 0.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "liteparse-ocr rotated-text/draw": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "order": 1.0,
+   "picture_error": 0.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "liteparse-ocr scan-clean/scan": {
+  "metrics": {
+   "content_f1": 0.9925,
+   "content_precision": 0.995,
+   "content_recall": 0.99,
+   "order": 0.96
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "liteparse-ocr scan-mixed/scan": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "order": 0.9811
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "liteparse-ocr scan-noisy/scan": {
+  "metrics": {
+   "content_f1": 0.9899,
+   "content_precision": 1.0,
+   "content_recall": 0.98,
+   "order": 0.51
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "liteparse-ocr scan-table/scan": {
+  "metrics": {
+   "content_f1": 0.9959,
+   "content_precision": 1.0,
+   "content_recall": 0.9919,
+   "order": 0.9919
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "liteparse-ocr scan-text-layer/scan": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "order": 1.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "liteparse-ocr scan-two-columns/scan": {
+  "metrics": {
+   "content_f1": 0.9981,
+   "content_precision": 0.9987,
+   "content_recall": 0.9975,
+   "order": 0.6459
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "liteparse-ocr scripts-cjk-rtl/chrome": {
+  "metrics": {
+   "content_f1": 0.9275,
+   "content_precision": 0.9275,
+   "content_recall": 0.9275,
+   "heading_f1": 1.0,
+   "heading_level": 1.0,
+   "order": 0.9275,
+   "picture_error": 0.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "liteparse-ocr sizes/chrome": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "heading_f1": 1.0,
+   "heading_level": 1.0,
+   "order": 1.0,
+   "picture_error": 0.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "liteparse-ocr sizes/story": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "heading_f1": 1.0,
+   "heading_level": 1.0,
+   "order": 1.0,
+   "picture_error": 0.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "liteparse-ocr sizes/writer": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "heading_f1": 1.0,
+   "heading_level": 1.0,
+   "order": 1.0,
+   "picture_error": 0.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "liteparse-ocr slides/chrome": {
+  "metrics": {
+   "content_f1": 0.961,
+   "content_precision": 0.925,
+   "content_recall": 1.0,
+   "heading_f1": 1.0,
+   "heading_level": 1.0,
+   "list_depth": 0.0,
+   "list_f1": 0.0,
+   "order": 0.9737,
+   "picture_error": 0.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "liteparse-ocr sub-superscripts/chrome": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "heading_f1": 1.0,
+   "heading_level": 1.0,
+   "order": 1.0,
+   "picture_error": 0.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "liteparse-ocr sub-superscripts/story": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "heading_f1": 1.0,
+   "heading_level": 1.0,
+   "order": 1.0,
+   "picture_error": 0.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "liteparse-ocr sub-superscripts/writer": {
+  "metrics": {
+   "content_f1": 0.9455,
+   "content_precision": 0.9286,
+   "content_recall": 0.963,
+   "heading_f1": 1.0,
+   "heading_level": 1.0,
+   "order": 0.963,
+   "picture_error": 0.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "liteparse-ocr symbol-fonts/draw": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "order": 1.0,
+   "picture_error": 0.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "liteparse-ocr table-captions/chrome": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "heading_f1": 1.0,
+   "heading_level": 1.0,
+   "order": 1.0,
+   "picture_error": 0.0,
+   "table_cell_f1": 1.0,
+   "table_rows": 1.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "liteparse-ocr table-captions/story": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "heading_f1": 1.0,
+   "heading_level": 1.0,
+   "order": 0.8667,
+   "picture_error": 0.0,
+   "table_cell_f1": 1.0,
+   "table_rows": 1.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "liteparse-ocr table-captions/writer": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "heading_f1": 1.0,
+   "heading_level": 1.0,
+   "order": 1.0,
+   "picture_error": 0.0,
+   "table_cell_f1": 1.0,
+   "table_rows": 1.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "liteparse-ocr table-empty-cells/chrome": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "heading_f1": 1.0,
+   "heading_level": 1.0,
+   "order": 1.0,
+   "picture_error": 0.0,
+   "table_cell_f1": 1.0,
+   "table_rows": 1.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "liteparse-ocr table-empty-cells/story": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "heading_f1": 1.0,
+   "heading_level": 1.0,
+   "order": 1.0,
+   "picture_error": 0.0,
+   "table_cell_f1": 1.0,
+   "table_rows": 1.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "liteparse-ocr table-empty-cells/writer": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "heading_f1": 1.0,
+   "heading_level": 1.0,
+   "order": 1.0,
+   "picture_error": 0.0,
+   "table_cell_f1": 1.0,
+   "table_rows": 1.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "liteparse-ocr table-grid/chrome": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "heading_f1": 1.0,
+   "heading_level": 1.0,
+   "order": 1.0,
+   "picture_error": 0.0,
+   "table_cell_f1": 1.0,
+   "table_rows": 1.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "liteparse-ocr table-grid/story": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "heading_f1": 1.0,
+   "heading_level": 1.0,
+   "order": 1.0,
+   "picture_error": 0.0,
+   "table_cell_f1": 1.0,
+   "table_rows": 1.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "liteparse-ocr table-grid/writer": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "heading_f1": 1.0,
+   "heading_level": 1.0,
+   "order": 1.0,
+   "picture_error": 0.0,
+   "table_cell_f1": 1.0,
+   "table_rows": 1.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "liteparse-ocr table-long/chrome": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "heading_f1": 1.0,
+   "heading_level": 1.0,
+   "order": 1.0,
+   "picture_error": 0.0,
+   "table_cell_f1": 1.0,
+   "table_rows": 1.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "liteparse-ocr table-long/story": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "heading_f1": 1.0,
+   "heading_level": 1.0,
+   "order": 1.0,
+   "picture_error": 0.0,
+   "table_cell_f1": 0.9929,
+   "table_rows": 0.9859
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "liteparse-ocr table-long/writer": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "heading_f1": 1.0,
+   "heading_level": 1.0,
+   "order": 1.0,
+   "picture_error": 0.0,
+   "table_cell_f1": 1.0,
+   "table_rows": 1.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "liteparse-ocr table-merged/chrome": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "heading_f1": 1.0,
+   "heading_level": 1.0,
+   "order": 1.0,
+   "picture_error": 0.0,
+   "table_cell_f1": 0.9268,
+   "table_rows": 0.8
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "liteparse-ocr table-merged/story": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "heading_f1": 1.0,
+   "heading_level": 1.0,
+   "order": 0.9294,
+   "picture_error": 0.0,
+   "table_cell_f1": 0.5946,
+   "table_rows": 0.4
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "liteparse-ocr table-merged/writer": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "heading_f1": 1.0,
+   "heading_level": 1.0,
+   "order": 0.9294,
+   "picture_error": 0.0,
+   "table_cell_f1": 0.6667,
+   "table_rows": 0.6
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "liteparse-ocr table-multiline/chrome": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "heading_f1": 1.0,
+   "heading_level": 1.0,
+   "order": 1.0,
+   "picture_error": 0.0,
+   "table_cell_f1": 1.0,
+   "table_rows": 1.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "liteparse-ocr table-multiline/story": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "heading_f1": 1.0,
+   "heading_level": 1.0,
+   "order": 1.0,
+   "picture_error": 0.0,
+   "table_cell_f1": 1.0,
+   "table_rows": 1.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "liteparse-ocr table-multiline/writer": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "heading_f1": 1.0,
+   "heading_level": 1.0,
+   "order": 1.0,
+   "picture_error": 0.0,
+   "table_cell_f1": 1.0,
+   "table_rows": 1.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "liteparse-ocr table-none/chrome": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "heading_f1": 1.0,
+   "heading_level": 1.0,
+   "order": 1.0,
+   "picture_error": 0.0,
+   "table_cell_f1": 1.0,
+   "table_rows": 1.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "liteparse-ocr table-none/story": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "heading_f1": 1.0,
+   "heading_level": 1.0,
+   "order": 1.0,
+   "picture_error": 0.0,
+   "table_cell_f1": 1.0,
+   "table_rows": 1.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "liteparse-ocr table-none/writer": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "heading_f1": 1.0,
+   "heading_level": 1.0,
+   "order": 1.0,
+   "picture_error": 0.0,
+   "table_cell_f1": 0.9524,
+   "table_rows": 1.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "liteparse-ocr table-rules/chrome": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "heading_f1": 1.0,
+   "heading_level": 1.0,
+   "order": 1.0,
+   "picture_error": 0.0,
+   "table_cell_f1": 1.0,
+   "table_rows": 1.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "liteparse-ocr table-rules/story": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "heading_f1": 1.0,
+   "heading_level": 1.0,
+   "order": 1.0,
+   "picture_error": 0.0,
+   "table_cell_f1": 1.0,
+   "table_rows": 1.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "liteparse-ocr table-rules/writer": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "heading_f1": 1.0,
+   "heading_level": 1.0,
+   "order": 1.0,
+   "picture_error": 0.0,
+   "table_cell_f1": 0.9524,
+   "table_rows": 1.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "liteparse-ocr table-wide/chrome": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "heading_f1": 1.0,
+   "heading_level": 1.0,
+   "order": 1.0,
+   "picture_error": 0.0,
+   "table_cell_f1": 1.0,
+   "table_rows": 1.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "liteparse-ocr table-wide/story": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "heading_f1": 1.0,
+   "heading_level": 1.0,
+   "order": 1.0,
+   "picture_error": 0.0,
+   "table_cell_f1": 1.0,
+   "table_rows": 1.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "liteparse-ocr table-wide/writer": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "heading_f1": 1.0,
+   "heading_level": 1.0,
+   "order": 1.0,
+   "picture_error": 0.0,
+   "table_cell_f1": 1.0,
+   "table_rows": 1.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "liteparse-ocr table-zebra/chrome": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "heading_f1": 1.0,
+   "heading_level": 1.0,
+   "order": 1.0,
+   "picture_error": 0.0,
+   "table_cell_f1": 1.0,
+   "table_rows": 1.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "liteparse-ocr table-zebra/story": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "heading_f1": 1.0,
+   "heading_level": 1.0,
+   "order": 1.0,
+   "picture_error": 0.0,
+   "table_cell_f1": 1.0,
+   "table_rows": 1.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "liteparse-ocr table-zebra/writer": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "heading_f1": 1.0,
+   "heading_level": 1.0,
+   "order": 1.0,
+   "picture_error": 0.0,
+   "table_cell_f1": 1.0,
+   "table_rows": 1.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "liteparse-ocr text-on-photo/draw": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "order": 1.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "liteparse-ocr three-columns/chrome": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "heading_f1": 1.0,
+   "heading_level": 1.0,
+   "order": 1.0,
+   "picture_error": 0.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "liteparse-ocr three-columns/story": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "heading_f1": 1.0,
+   "heading_level": 0.0,
+   "order": 1.0,
+   "picture_error": 0.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "liteparse-ocr truncated/draw": {
+  "metrics": {},
+  "outcome": "refused",
+  "passed": true
+ },
+ "liteparse-ocr two-columns/chrome": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "heading_f1": 1.0,
+   "heading_level": 1.0,
+   "order": 1.0,
+   "picture_error": 0.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "liteparse-ocr two-columns/story": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "heading_f1": 1.0,
+   "heading_level": 1.0,
+   "order": 1.0,
+   "picture_error": 0.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "liteparse-ocr two-columns/writer": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "heading_f1": 1.0,
+   "heading_level": 1.0,
+   "order": 1.0,
+   "picture_error": 0.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "liteparse-ocr typography/chrome": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "heading_f1": 1.0,
+   "heading_level": 1.0,
+   "order": 1.0,
+   "picture_error": 0.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "liteparse-ocr typography/story": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "heading_f1": 1.0,
+   "heading_level": 1.0,
+   "order": 1.0,
+   "picture_error": 0.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "liteparse-ocr typography/writer": {
+  "metrics": {
+   "content_f1": 0.987,
+   "content_precision": 0.9828,
+   "content_recall": 0.9913,
+   "heading_f1": 0.0,
+   "heading_level": 0.0,
+   "order": 0.9913,
+   "picture_error": 0.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "liteparse-ocr upside-down/draw": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "order": 1.0,
+   "picture_error": 0.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "liteparse-ocr vector-bar-chart/draw": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "order": 0.9808,
+   "picture_error": 0.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "liteparse-ocr vector-decor/draw": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "order": 1.0,
+   "picture_error": 0.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "liteparse-ocr vector-flowchart/draw": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "order": 1.0,
+   "picture_error": 0.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "liteparse-ocr vector-many-paths/draw": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "order": 1.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "liteparse-ocr watermark/draw": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "order": 1.0,
+   "picture_error": 0.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "liteparse-ocr white-on-dark/chrome": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "heading_f1": 1.0,
+   "heading_level": 1.0,
+   "order": 1.0,
+   "picture_error": 0.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "liteparse-ocr white-on-dark/story": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "heading_f1": 1.0,
+   "heading_level": 1.0,
+   "order": 1.0,
+   "picture_error": 0.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "liteparse-ocr words-shuffled/draw": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "order": 1.0,
+   "picture_error": 0.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "liteparse-ocr zero-bytes/raw": {
+  "metrics": {},
+  "outcome": "refused",
+  "passed": true
+ },
+ "pymupdf active-content/draw": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "order": 1.0,
+   "picture_error": 0.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "pymupdf annotations-forms/draw": {
+  "metrics": {
+   "content_f1": 0.9862,
+   "content_precision": 0.9795,
+   "content_recall": 0.9931,
+   "order": 0.9931,
+   "picture_error": 0.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "pymupdf blank-pages-between/draw": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "order": 1.0,
+   "picture_error": 0.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "pymupdf broken-xref/draw": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "order": 1.0,
+   "picture_error": 0.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "pymupdf char-by-char/draw": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "order": 1.0,
+   "picture_error": 0.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "pymupdf columns-with-table/chrome": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "heading_f1": 1.0,
+   "heading_level": 1.0,
+   "order": 1.0,
+   "picture_error": 0.0,
+   "table_cell_f1": 1.0,
+   "table_rows": 1.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "pymupdf columns-with-table/story": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "heading_f1": 0.0,
+   "heading_level": 0.0,
+   "order": 1.0,
+   "picture_error": 0.0,
+   "table_cell_f1": 1.0,
+   "table_rows": 1.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "pymupdf crop-box/draw": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "order": 1.0,
+   "picture_error": 0.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "pymupdf empty-page/draw": {
+  "metrics": {},
+  "outcome": "refused",
+  "passed": true
+ },
+ "pymupdf encrypted-open/draw": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "order": 1.0,
+   "picture_error": 0.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "pymupdf encrypted/draw": {
+  "metrics": {},
+  "outcome": "refused",
+  "passed": true
+ },
+ "pymupdf garbage/raw": {
+  "metrics": {},
+  "outcome": "refused",
+  "passed": true
+ },
+ "pymupdf heading-levels/chrome": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "heading_f1": 1.0,
+   "heading_level": 1.0,
+   "order": 1.0,
+   "picture_error": 0.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "pymupdf heading-levels/story": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "heading_f1": 0.0,
+   "heading_level": 0.0,
+   "order": 1.0,
+   "picture_error": 0.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "pymupdf heading-levels/writer": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "heading_f1": 1.0,
+   "heading_level": 1.0,
+   "order": 1.0,
+   "picture_error": 0.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "pymupdf hyphenated/chrome": {
+  "metrics": {
+   "content_f1": 0.9898,
+   "content_precision": 0.9864,
+   "content_recall": 0.9932,
+   "heading_f1": 1.0,
+   "heading_level": 1.0,
+   "order": 0.9932,
+   "picture_error": 0.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "pymupdf hyphenated/story": {
+  "metrics": {
+   "content_f1": 0.9932,
+   "content_precision": 0.9932,
+   "content_recall": 0.9932,
+   "heading_f1": 0.0,
+   "heading_level": 0.0,
+   "order": 0.9932,
+   "picture_error": 0.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "pymupdf incremental-update/draw": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "order": 1.0,
+   "picture_error": 0.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "pymupdf invisible-characters/chrome": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "heading_f1": 1.0,
+   "heading_level": 1.0,
+   "order": 1.0,
+   "picture_error": 0.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "pymupdf invisible-characters/story": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "heading_f1": 0.0,
+   "heading_level": 0.0,
+   "order": 1.0,
+   "picture_error": 0.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "pymupdf invisible-characters/writer": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "heading_f1": 1.0,
+   "heading_level": 1.0,
+   "order": 1.0,
+   "picture_error": 0.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "pymupdf invoice/chrome": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "heading_f1": 1.0,
+   "heading_level": 1.0,
+   "order": 1.0,
+   "picture_error": 0.0,
+   "table_cell_f1": 0.0,
+   "table_rows": 0.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "pymupdf invoice/story": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "heading_f1": 0.0,
+   "heading_level": 0.0,
+   "order": 1.0,
+   "picture_error": 0.0,
+   "table_cell_f1": 0.0,
+   "table_rows": 0.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "pymupdf invoice/writer": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "heading_f1": 1.0,
+   "heading_level": 1.0,
+   "order": 1.0,
+   "picture_error": 0.0,
+   "table_cell_f1": 0.0,
+   "table_rows": 0.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "pymupdf landscape-table/chrome": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "heading_f1": 1.0,
+   "heading_level": 1.0,
+   "order": 1.0,
+   "picture_error": 0.0,
+   "table_cell_f1": 1.0,
+   "table_rows": 1.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "pymupdf landscape-table/story": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "heading_f1": 0.0,
+   "heading_level": 0.0,
+   "order": 1.0,
+   "picture_error": 0.0,
+   "table_cell_f1": 1.0,
+   "table_rows": 1.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "pymupdf landscape-table/writer": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "heading_f1": 1.0,
+   "heading_level": 1.0,
+   "order": 1.0,
+   "picture_error": 0.0,
+   "table_cell_f1": 1.0,
+   "table_rows": 1.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "pymupdf letter-spaced/chrome": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "heading_f1": 1.0,
+   "heading_level": 1.0,
+   "order": 1.0,
+   "picture_error": 0.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "pymupdf letter-spaced/story": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "heading_f1": 0.0,
+   "heading_level": 0.0,
+   "order": 1.0,
+   "picture_error": 0.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "pymupdf lists/chrome": {
+  "metrics": {
+   "content_f1": 0.9799,
+   "content_precision": 0.9606,
+   "content_recall": 1.0,
+   "heading_f1": 1.0,
+   "heading_level": 1.0,
+   "list_depth": 1.0,
+   "list_f1": 0.9091,
+   "order": 1.0,
+   "picture_error": 0.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "pymupdf lists/story": {
+  "metrics": {
+   "content_f1": 0.9799,
+   "content_precision": 0.9606,
+   "content_recall": 1.0,
+   "heading_f1": 0.0,
+   "heading_level": 0.0,
+   "list_depth": 1.0,
+   "list_f1": 0.9091,
+   "order": 1.0,
+   "picture_error": 0.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "pymupdf lists/writer": {
+  "metrics": {
+   "content_f1": 0.9799,
+   "content_precision": 0.9606,
+   "content_recall": 1.0,
+   "heading_f1": 1.0,
+   "heading_level": 1.0,
+   "list_depth": 1.0,
+   "list_f1": 0.9091,
+   "order": 1.0,
+   "picture_error": 0.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "pymupdf long-report/story": {
+  "metrics": {
+   "content_f1": 0.9995,
+   "content_precision": 0.999,
+   "content_recall": 1.0,
+   "heading_f1": 0.0,
+   "heading_level": 0.0,
+   "order": 0.9991,
+   "picture_error": 0.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "pymupdf long-report/writer": {
+  "metrics": {
+   "content_f1": 0.9995,
+   "content_precision": 0.999,
+   "content_recall": 1.0,
+   "heading_f1": 1.0,
+   "heading_level": 1.0,
+   "order": 0.9991,
+   "picture_error": 0.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "pymupdf lying-length/draw": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "order": 1.0,
+   "picture_error": 0.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "pymupdf many-pages/story": {
+  "metrics": {
+   "content_f1": 0.9622,
+   "content_precision": 1.0,
+   "content_recall": 0.9271,
+   "heading_f1": 0.0,
+   "heading_level": 0.0,
+   "order": 0.9271,
+   "picture_error": 0.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "pymupdf map-labels/draw": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "order": 1.0,
+   "picture_error": 0.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "pymupdf marks/chrome": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "heading_f1": 1.0,
+   "heading_level": 1.0,
+   "order": 1.0,
+   "picture_error": 0.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "pymupdf marks/story": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "heading_f1": 0.0,
+   "heading_level": 0.0,
+   "order": 0.9038,
+   "picture_error": 0.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "pymupdf marks/writer": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "heading_f1": 1.0,
+   "heading_level": 1.0,
+   "order": 0.9423,
+   "picture_error": 0.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "pymupdf monospace-report/draw": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "order": 1.0,
+   "picture_error": 0.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "pymupdf multilingual/chrome": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "heading_f1": 1.0,
+   "heading_level": 1.0,
+   "order": 1.0,
+   "picture_error": 0.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "pymupdf multilingual/story": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "heading_f1": 0.0,
+   "heading_level": 0.0,
+   "order": 1.0,
+   "picture_error": 0.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "pymupdf multilingual/writer": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "heading_f1": 1.0,
+   "heading_level": 1.0,
+   "order": 1.0,
+   "picture_error": 0.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "pymupdf nested-xobjects/draw": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "order": 1.0,
+   "picture_error": 0.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "pymupdf not-a-pdf/raw": {
+  "metrics": {},
+  "outcome": "refused",
+  "passed": true
+ },
+ "pymupdf ocr-over-digital/draw": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "order": 1.0,
+   "picture_error": 0.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "pymupdf overprinted/draw": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "order": 1.0,
+   "picture_error": 0.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "pymupdf page-a0/draw": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "order": 1.0,
+   "picture_error": 0.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "pymupdf page-card/draw": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "order": 1.0,
+   "picture_error": 0.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "pymupdf picture-grid/chrome": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "heading_f1": 1.0,
+   "heading_level": 1.0,
+   "order": 1.0,
+   "picture_error": 0.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "pymupdf picture-grid/story": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "heading_f1": 0.0,
+   "heading_level": 0.0,
+   "order": 1.0,
+   "picture_error": 0.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "pymupdf pictures/chrome": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "heading_f1": 1.0,
+   "heading_level": 1.0,
+   "order": 1.0,
+   "picture_error": 0.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "pymupdf pictures/story": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "heading_f1": 0.0,
+   "heading_level": 0.0,
+   "order": 1.0,
+   "picture_error": 0.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "pymupdf pictures/writer": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "heading_f1": 1.0,
+   "heading_level": 1.0,
+   "order": 1.0,
+   "picture_error": 0.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "pymupdf plain-prose/chrome": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "heading_f1": 1.0,
+   "heading_level": 1.0,
+   "order": 1.0,
+   "picture_error": 0.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "pymupdf plain-prose/story": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "heading_f1": 0.0,
+   "heading_level": 0.0,
+   "order": 1.0,
+   "picture_error": 0.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "pymupdf plain-prose/writer": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "heading_f1": 1.0,
+   "heading_level": 1.0,
+   "order": 1.0,
+   "picture_error": 0.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "pymupdf reversed-stream/draw": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "order": 1.0,
+   "picture_error": 0.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "pymupdf rotated-page/draw": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "order": 1.0,
+   "picture_error": 0.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "pymupdf rotated-text/draw": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "order": 0.9722,
+   "picture_error": 0.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "pymupdf scan-clean/scan": {
+  "metrics": {},
+  "outcome": "ok",
+  "passed": true
+ },
+ "pymupdf scan-mixed/scan": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "order": 1.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "pymupdf scan-noisy/scan": {
+  "metrics": {},
+  "outcome": "ok",
+  "passed": true
+ },
+ "pymupdf scan-table/scan": {
+  "metrics": {},
+  "outcome": "ok",
+  "passed": true
+ },
+ "pymupdf scan-text-layer/scan": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "order": 1.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "pymupdf scan-two-columns/scan": {
+  "metrics": {},
+  "outcome": "ok",
+  "passed": true
+ },
+ "pymupdf scripts-cjk-rtl/chrome": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "heading_f1": 1.0,
+   "heading_level": 1.0,
+   "order": 0.7971,
+   "picture_error": 0.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "pymupdf sizes/chrome": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "heading_f1": 1.0,
+   "heading_level": 1.0,
+   "order": 1.0,
+   "picture_error": 0.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "pymupdf sizes/story": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "heading_f1": 0.0,
+   "heading_level": 0.0,
+   "order": 1.0,
+   "picture_error": 0.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "pymupdf sizes/writer": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "heading_f1": 1.0,
+   "heading_level": 1.0,
+   "order": 1.0,
+   "picture_error": 0.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "pymupdf slides/chrome": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "heading_f1": 1.0,
+   "heading_level": 1.0,
+   "list_depth": 1.0,
+   "list_f1": 1.0,
+   "order": 1.0,
+   "picture_error": 0.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "pymupdf sub-superscripts/chrome": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "heading_f1": 1.0,
+   "heading_level": 1.0,
+   "order": 1.0,
+   "picture_error": 0.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "pymupdf sub-superscripts/story": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "heading_f1": 0.0,
+   "heading_level": 0.0,
+   "order": 1.0,
+   "picture_error": 0.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "pymupdf sub-superscripts/writer": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "heading_f1": 1.0,
+   "heading_level": 1.0,
+   "order": 1.0,
+   "picture_error": 0.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "pymupdf symbol-fonts/draw": {
+  "metrics": {
+   "content_f1": 0.9965,
+   "content_precision": 0.9931,
+   "content_recall": 1.0,
+   "order": 1.0,
+   "picture_error": 0.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "pymupdf table-captions/chrome": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "heading_f1": 1.0,
+   "heading_level": 1.0,
+   "order": 1.0,
+   "picture_error": 0.0,
+   "table_cell_f1": 1.0,
+   "table_rows": 1.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "pymupdf table-captions/story": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "heading_f1": 0.0,
+   "heading_level": 0.0,
+   "order": 0.8667,
+   "picture_error": 0.0,
+   "table_cell_f1": 1.0,
+   "table_rows": 1.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "pymupdf table-captions/writer": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "heading_f1": 1.0,
+   "heading_level": 1.0,
+   "order": 1.0,
+   "picture_error": 0.0,
+   "table_cell_f1": 1.0,
+   "table_rows": 1.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "pymupdf table-empty-cells/chrome": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "heading_f1": 1.0,
+   "heading_level": 1.0,
+   "order": 1.0,
+   "picture_error": 0.0,
+   "table_cell_f1": 1.0,
+   "table_rows": 1.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "pymupdf table-empty-cells/story": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "heading_f1": 0.0,
+   "heading_level": 0.0,
+   "order": 1.0,
+   "picture_error": 0.0,
+   "table_cell_f1": 1.0,
+   "table_rows": 1.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "pymupdf table-empty-cells/writer": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "heading_f1": 1.0,
+   "heading_level": 1.0,
+   "order": 1.0,
+   "picture_error": 0.0,
+   "table_cell_f1": 1.0,
+   "table_rows": 1.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "pymupdf table-grid/chrome": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "heading_f1": 1.0,
+   "heading_level": 1.0,
+   "order": 1.0,
+   "picture_error": 0.0,
+   "table_cell_f1": 1.0,
+   "table_rows": 1.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "pymupdf table-grid/story": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "heading_f1": 0.0,
+   "heading_level": 0.0,
+   "order": 1.0,
+   "picture_error": 0.0,
+   "table_cell_f1": 1.0,
+   "table_rows": 1.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "pymupdf table-grid/writer": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "heading_f1": 1.0,
+   "heading_level": 1.0,
+   "order": 1.0,
+   "picture_error": 0.0,
+   "table_cell_f1": 1.0,
+   "table_rows": 1.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "pymupdf table-long/chrome": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "heading_f1": 1.0,
+   "heading_level": 1.0,
+   "order": 1.0,
+   "picture_error": 0.0,
+   "table_cell_f1": 1.0,
+   "table_rows": 1.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "pymupdf table-long/story": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "heading_f1": 0.0,
+   "heading_level": 0.0,
+   "order": 1.0,
+   "picture_error": 0.0,
+   "table_cell_f1": 0.9857,
+   "table_rows": 0.9718
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "pymupdf table-long/writer": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "heading_f1": 1.0,
+   "heading_level": 1.0,
+   "order": 1.0,
+   "picture_error": 0.0,
+   "table_cell_f1": 1.0,
+   "table_rows": 1.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "pymupdf table-merged/chrome": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "heading_f1": 1.0,
+   "heading_level": 1.0,
+   "order": 1.0,
+   "picture_error": 0.0,
+   "table_cell_f1": 1.0,
+   "table_rows": 1.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "pymupdf table-merged/story": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "heading_f1": 0.0,
+   "heading_level": 0.0,
+   "order": 1.0,
+   "picture_error": 0.0,
+   "table_cell_f1": 1.0,
+   "table_rows": 1.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "pymupdf table-merged/writer": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "heading_f1": 1.0,
+   "heading_level": 1.0,
+   "order": 1.0,
+   "picture_error": 0.0,
+   "table_cell_f1": 1.0,
+   "table_rows": 1.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "pymupdf table-multiline/chrome": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "heading_f1": 1.0,
+   "heading_level": 1.0,
+   "order": 1.0,
+   "picture_error": 0.0,
+   "table_cell_f1": 1.0,
+   "table_rows": 1.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "pymupdf table-multiline/story": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "heading_f1": 0.0,
+   "heading_level": 0.0,
+   "order": 1.0,
+   "picture_error": 0.0,
+   "table_cell_f1": 1.0,
+   "table_rows": 1.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "pymupdf table-multiline/writer": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "heading_f1": 1.0,
+   "heading_level": 1.0,
+   "order": 1.0,
+   "picture_error": 0.0,
+   "table_cell_f1": 1.0,
+   "table_rows": 1.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "pymupdf table-none/chrome": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "heading_f1": 1.0,
+   "heading_level": 1.0,
+   "order": 1.0,
+   "picture_error": 0.0,
+   "table_cell_f1": 0.0,
+   "table_rows": 0.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "pymupdf table-none/story": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "heading_f1": 0.0,
+   "heading_level": 0.0,
+   "order": 1.0,
+   "picture_error": 0.0,
+   "table_cell_f1": 0.0,
+   "table_rows": 0.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "pymupdf table-none/writer": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "heading_f1": 1.0,
+   "heading_level": 1.0,
+   "order": 1.0,
+   "picture_error": 0.0,
+   "table_cell_f1": 0.0,
+   "table_rows": 0.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "pymupdf table-rules/chrome": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "heading_f1": 1.0,
+   "heading_level": 1.0,
+   "order": 1.0,
+   "picture_error": 0.0,
+   "table_cell_f1": 0.0,
+   "table_rows": 0.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "pymupdf table-rules/story": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "heading_f1": 0.0,
+   "heading_level": 0.0,
+   "order": 1.0,
+   "picture_error": 0.0,
+   "table_cell_f1": 0.0,
+   "table_rows": 0.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "pymupdf table-rules/writer": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "heading_f1": 1.0,
+   "heading_level": 1.0,
+   "order": 1.0,
+   "picture_error": 0.0,
+   "table_cell_f1": 0.0,
+   "table_rows": 0.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "pymupdf table-wide/chrome": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "heading_f1": 1.0,
+   "heading_level": 1.0,
+   "order": 1.0,
+   "picture_error": 0.0,
+   "table_cell_f1": 1.0,
+   "table_rows": 1.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "pymupdf table-wide/story": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "heading_f1": 0.0,
+   "heading_level": 0.0,
+   "order": 1.0,
+   "picture_error": 0.0,
+   "table_cell_f1": 1.0,
+   "table_rows": 1.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "pymupdf table-wide/writer": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "heading_f1": 1.0,
+   "heading_level": 1.0,
+   "order": 1.0,
+   "picture_error": 0.0,
+   "table_cell_f1": 1.0,
+   "table_rows": 1.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "pymupdf table-zebra/chrome": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "heading_f1": 1.0,
+   "heading_level": 1.0,
+   "order": 1.0,
+   "picture_error": 0.0,
+   "table_cell_f1": 1.0,
+   "table_rows": 1.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "pymupdf table-zebra/story": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "heading_f1": 0.0,
+   "heading_level": 0.0,
+   "order": 1.0,
+   "picture_error": 0.0,
+   "table_cell_f1": 1.0,
+   "table_rows": 1.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "pymupdf table-zebra/writer": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "heading_f1": 1.0,
+   "heading_level": 1.0,
+   "order": 1.0,
+   "picture_error": 0.0,
+   "table_cell_f1": 1.0,
+   "table_rows": 1.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "pymupdf text-on-photo/draw": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "order": 1.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "pymupdf three-columns/chrome": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "heading_f1": 1.0,
+   "heading_level": 1.0,
+   "order": 1.0,
+   "picture_error": 0.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "pymupdf three-columns/story": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "heading_f1": 0.0,
+   "heading_level": 0.0,
+   "order": 1.0,
+   "picture_error": 0.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "pymupdf truncated/draw": {
+  "metrics": {},
+  "outcome": "ok",
+  "passed": true
+ },
+ "pymupdf two-columns/chrome": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "heading_f1": 1.0,
+   "heading_level": 1.0,
+   "order": 1.0,
+   "picture_error": 0.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "pymupdf two-columns/story": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "heading_f1": 0.0,
+   "heading_level": 0.0,
+   "order": 1.0,
+   "picture_error": 0.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "pymupdf two-columns/writer": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "heading_f1": 1.0,
+   "heading_level": 1.0,
+   "order": 1.0,
+   "picture_error": 0.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "pymupdf typography/chrome": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "heading_f1": 1.0,
+   "heading_level": 1.0,
+   "order": 1.0,
+   "picture_error": 0.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "pymupdf typography/story": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "heading_f1": 0.0,
+   "heading_level": 0.0,
+   "order": 1.0,
+   "picture_error": 0.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "pymupdf typography/writer": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "heading_f1": 1.0,
+   "heading_level": 1.0,
+   "order": 1.0,
+   "picture_error": 0.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "pymupdf upside-down/draw": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "order": 1.0,
+   "picture_error": 0.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "pymupdf vector-bar-chart/draw": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "order": 0.9808,
+   "picture_error": 0.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "pymupdf vector-decor/draw": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "order": 1.0,
+   "picture_error": 0.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "pymupdf vector-flowchart/draw": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "order": 1.0,
+   "picture_error": 0.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "pymupdf vector-many-paths/draw": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "order": 1.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "pymupdf watermark/draw": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "order": 1.0,
+   "picture_error": 0.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "pymupdf white-on-dark/chrome": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "heading_f1": 1.0,
+   "heading_level": 1.0,
+   "order": 1.0,
+   "picture_error": 0.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "pymupdf white-on-dark/story": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "heading_f1": 0.0,
+   "heading_level": 0.0,
+   "order": 1.0,
+   "picture_error": 0.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "pymupdf words-shuffled/draw": {
+  "metrics": {
+   "content_f1": 1.0,
+   "content_precision": 1.0,
+   "content_recall": 1.0,
+   "order": 1.0,
+   "picture_error": 0.0
+  },
+  "outcome": "ok",
+  "passed": true
+ },
+ "pymupdf zero-bytes/raw": {
+  "metrics": {},
+  "outcome": "refused",
+  "passed": true
+ }
+}
