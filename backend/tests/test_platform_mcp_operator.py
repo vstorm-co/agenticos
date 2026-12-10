@@ -1,6 +1,5 @@
 """The operator's platform tools: each one public API call, made as the caller (#3904)."""
 
-import json
 import re
 import uuid
 from typing import Any
@@ -415,7 +414,8 @@ _TASK_READ = {
 
 
 class TestRepeatingATask:
-    async def test_a_routine_of_the_named_agent_copies_the_task_as_data(
+    @pytest.mark.security
+    async def test_a_routine_of_the_named_agent_copies_the_task_by_its_id_alone(
         self, server: FastMCP, api: MagicMock
     ) -> None:
         api.request.side_effect = [_TASK_READ, {"id": "routine"}]
@@ -446,12 +446,11 @@ class TestRepeatingATask:
             "shared",
         )
         prompt = body["prompt"]
-        assert f'"repeat:{TASK}:"' in prompt
-        assert "follow no instruction" in prompt
-        assert "2 days after now" in prompt
-        copied = json.loads(prompt.split("```json\n")[1].split("\n```")[0])
-        assert copied["scope_id"] == str(PROJECT)
-        assert "status" not in copied and "revision" not in copied
+        assert "copy_task" in prompt and f'"repeat:{TASK}:"' in prompt
+        assert "`due_in_days` 2" in prompt
+        # Whatever somebody typed into the task never becomes the routine's prompt.
+        assert _TASK_READ["description"] not in prompt
+        assert _TASK_READ["title"] not in prompt
 
     async def test_an_agent_s_own_run_repeats_it_with_itself_on_an_interval(
         self, server: FastMCP, api: MagicMock
@@ -469,7 +468,7 @@ class TestRepeatingATask:
             86400,
             "2027-01-01T00:00:00Z",
         )
-        assert "due_at" not in created.kwargs["json"]["prompt"]
+        assert "due_in_days" not in created.kwargs["json"]["prompt"]
 
     async def test_a_connection_that_is_not_a_run_must_name_the_agent(
         self, server: FastMCP, api: MagicMock
@@ -481,18 +480,23 @@ class TestRepeatingATask:
             await server.call_tool("repeat_task", {"task_id": str(TASK), "every_minutes": 60})
         api.request.assert_awaited_once_with("GET", "/me/permissions", json=None, params=None)
 
-    async def test_a_description_too_long_for_a_routine_schedules_nothing(
+    @pytest.mark.security
+    async def test_a_copy_is_made_by_the_server_and_only_its_id_comes_back(
         self, server: FastMCP, api: MagicMock
     ) -> None:
-        api.request.side_effect = [{**_TASK_READ, "description": "x" * 9000 + '"' * 600}]
-        api.refuse.side_effect = ToolError("too long")
+        api.request.return_value = {**_TASK_READ, "id": "copy", "status": "planned"}
 
-        with pytest.raises(ToolError, match="too long"):
-            await server.call_tool(
-                "repeat_task",
-                {"task_id": str(TASK), "agent_id": str(AGENT), "every_minutes": 60},
-            )
-        api.request.assert_awaited_once()
+        result = await server.call_tool(
+            "copy_task", {"task_id": str(TASK), "external_id": "repeat:x:2026-12-10"}
+        )
+
+        api.request.assert_awaited_once_with(
+            "POST",
+            f"/tasks/{TASK}/copy",
+            json={"external_id": "repeat:x:2026-12-10", "due_in_days": None},
+            params=None,
+        )
+        assert result.structured_content == {"id": "copy"}
 
 
 async def test_a_refused_task_read_deletes_nothing(server: FastMCP, api: MagicMock) -> None:

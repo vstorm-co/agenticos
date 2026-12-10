@@ -451,6 +451,40 @@ async def test_generic_floor_uses_live_member_context_and_scoped_point_service(
 
 @pytest.mark.anyio
 @pytest.mark.security
+@pytest.mark.parametrize(("next_actor", "asks"), [("agent", True), ("user", False)])
+async def test_a_copy_asks_when_the_task_it_copies_hands_work_to_an_agent(
+    next_actor: str, asks: bool
+) -> None:
+    """`copy_task` names only a task: whether the copy starts agent work is read
+    from the task, as the run's person, not from arguments the model wrote."""
+    from unittest.mock import patch
+    from uuid import uuid4
+
+    from app.agents.deps import AgentDeps
+    from app.agents.platform_approval import may_schedule_agent_work
+    from app.schemas.task import TaskCreate
+
+    deps = AgentDeps(run_id=uuid4(), organization_id=uuid4(), run_person=uuid4())
+    task_id = uuid4()
+    copy = TaskCreate(title="Weekly report", assignee_agent_id=uuid4(), next_actor=next_actor)
+    service = MagicMock(copy_of=AsyncMock(return_value=copy))
+    ctx = MagicMock()
+    with (
+        patch("app.agents.platform_approval.get_db_context", return_value=MagicMock()),
+        patch("app.agents.platform_approval.member_context", new=AsyncMock(return_value=ctx)),
+        patch("app.agents.platform_approval.TaskService", return_value=service),
+    ):
+        assert (
+            await may_schedule_agent_work(
+                "copy_task", deps, {"task_id": str(task_id), "external_id": "repeat:x"}
+            )
+            is asks
+        )
+    assert service.copy_of.await_args.args[:2] == (ctx, task_id)
+
+
+@pytest.mark.anyio
+@pytest.mark.security
 async def test_conditional_floor_fails_closed_without_current_identity() -> None:
     from unittest.mock import patch
     from uuid import uuid4

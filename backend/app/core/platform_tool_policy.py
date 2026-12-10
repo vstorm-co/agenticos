@@ -165,6 +165,7 @@ DEFAULT_APPROVAL_FREE: frozenset[str] = frozenset(
         "create_project",
         "create_skill",
         "create_task",
+        "copy_task",
         "create_virtual_table",
         "create_workflow_draft",
         "ensure_task_board",
@@ -192,6 +193,7 @@ DEFAULT_APPROVAL_FREE: frozenset[str] = frozenset(
 CONDITIONAL_EXECUTION: frozenset[str] = frozenset(
     {
         "create_task",
+        "copy_task",
         "update_task",
         "add_virtual_table_record",
         "update_virtual_table_record",

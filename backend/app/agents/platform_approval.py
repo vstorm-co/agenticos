@@ -12,7 +12,7 @@ from app.agents.deps import AgentDeps
 from app.core.platform_tool_policy import CONDITIONAL_EXECUTION, WAIVED_FOR_OWN
 from app.db.session import get_db_context
 from app.repositories import agent_trigger_repo
-from app.schemas.task import TaskCreate, TaskUpdate
+from app.schemas.task import TaskCopy, TaskCreate, TaskUpdate
 from app.schemas.virtual_table import CellValue, RecordUpdate, RecordUpsert
 from app.services.access import member_context
 from app.services.tasks import TaskService, task_may_schedule_agent_work
@@ -48,7 +48,6 @@ async def may_schedule_agent_work(tool_name: str, deps: AgentDeps, args: dict[st
         return task_may_schedule_agent_work(TaskUpdate.model_validate(args.get("task")))
     if deps.organization_id is None or deps.run_person is None:
         return True
-    table_id = _UUID.validate_python(args.get("table_id"))
     async with get_db_context() as db:
         ctx = await member_context(
             db, organization_id=deps.organization_id, user_id=deps.run_person
@@ -56,6 +55,15 @@ async def may_schedule_agent_work(tool_name: str, deps: AgentDeps, args: dict[st
         if ctx is None:
             return True
         service = TaskService(db)
+        if tool_name == "copy_task":
+            # The copy keeps the task's agent and next step, read from the task itself.
+            copy = await service.copy_of(
+                ctx,
+                _UUID.validate_python(args.get("task_id")),
+                TaskCopy(external_id=str(args.get("external_id"))),
+            )
+            return task_may_schedule_agent_work(copy)
+        table_id = _UUID.validate_python(args.get("table_id"))
         if tool_name == "add_virtual_table_record":
             return await service.record_may_schedule_agent_work(
                 ctx, table_id, _CELLS.validate_python(args.get("values")), operation="add"

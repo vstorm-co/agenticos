@@ -61,6 +61,23 @@ class TaskUpdate(TaskFields):
     expected_revision: int = Field(ge=1)
 
 
+class TaskCopy(BaseModel):
+    """A fresh copy of a task, made on the server from the task itself."""
+
+    model_config = ConfigDict(extra="forbid")
+    external_id: str = Field(
+        min_length=1,
+        max_length=200,
+        description="Names the copy: a retry with the same one returns that copy.",
+    )
+    due_in_days: int | None = Field(
+        default=None,
+        ge=0,
+        le=365,
+        description="Days from now the copy is due; none for no due date.",
+    )
+
+
 class TaskRead(TaskFields):
     id: UUID
     table_id: UUID

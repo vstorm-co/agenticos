@@ -1,7 +1,7 @@
 """Durable tasks backed by scoped Virtual Tables, with transactional lifecycle hooks."""
 
 from contextvars import ContextVar
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from typing import Literal
 from uuid import UUID, uuid5
 
@@ -27,6 +27,7 @@ from app.schemas.table_view import TableViewConfig, TableViewCreate
 from app.schemas.task import (
     BoardEnsure,
     TaskBoardRead,
+    TaskCopy,
     TaskCreate,
     TaskFields,
     TaskList,
@@ -498,6 +499,32 @@ class TaskService:
         return TaskList(
             items=[await self.get(ctx, row.id) for row in records.items], has_more=records.has_more
         )
+
+    async def copy_of(self, ctx: AuthContext, task_id: UUID, data: TaskCopy) -> TaskCreate:
+        """What `copy` would create: the task's title, description, board and
+        assignees, `planned`, due `due_in_days` from now when given."""
+        source = await self.get(ctx, task_id)
+        return TaskCreate(
+            title=source.title,
+            description=source.description,
+            scope=source.scope,
+            scope_id=source.scope_id,
+            assignee_user_id=source.assignee_user_id,
+            assignee_agent_id=source.assignee_agent_id,
+            next_actor=source.next_actor,
+            due_at=None
+            if data.due_in_days is None
+            else datetime.now(UTC) + timedelta(days=data.due_in_days),
+            external_id=data.external_id,
+        )
+
+    async def copy(self, ctx: AuthContext, task_id: UUID, data: TaskCopy) -> TaskRead:
+        """A fresh copy of a task on its board, as a repeating task's routine makes one.
+
+        Copied here rather than by a model: the text is whatever somebody typed, and
+        a routine handed it would be a prompt anyone who may edit the task writes.
+        """
+        return await self.create(ctx, await self.copy_of(ctx, task_id, data))
 
     async def due_before(
         self,

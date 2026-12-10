@@ -8,7 +8,15 @@ from fastapi import APIRouter, Depends, Query
 from app.api.deps import Auth, DurableTaskSvc, key_needs, require
 from app.api.public_api import PUBLIC
 from app.core.permissions import Perm
-from app.schemas.task import BoardEnsure, TaskBoardRead, TaskCreate, TaskList, TaskRead, TaskUpdate
+from app.schemas.task import (
+    BoardEnsure,
+    TaskBoardRead,
+    TaskCopy,
+    TaskCreate,
+    TaskList,
+    TaskRead,
+    TaskUpdate,
+)
 
 router = APIRouter(dependencies=[PUBLIC, Depends(key_needs(Perm.TABLES_VIEW))])
 
@@ -43,6 +51,17 @@ async def list_tasks(
 async def create_task(data: TaskCreate, ctx: Auth, service: DurableTaskSvc) -> Any:
     """Persist a commitment; an assigned agent runs once at Start at or immediately."""
     return await service.create(ctx, data)
+
+
+@router.post("/{task_id}/copy", response_model=TaskRead, status_code=201)
+async def copy_task(task_id: UUID, data: TaskCopy, ctx: Auth, service: DurableTaskSvc) -> Any:
+    """Create a fresh `planned` copy of a task on its board, from the task itself.
+
+    The copy keeps the title, description, board and assignees, and is due
+    `due_in_days` from now when given. An `external_id` already used returns that
+    copy unchanged, so a retried repeat makes no second one.
+    """
+    return await service.copy(ctx, task_id, data)
 
 
 @router.get("/{task_id}", response_model=TaskRead)
