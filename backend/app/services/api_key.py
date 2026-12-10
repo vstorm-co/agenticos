@@ -12,7 +12,7 @@ logged, audited or returned again; refusals name the key by its prefix at most.
 
 import hashlib
 import secrets
-from dataclasses import dataclass, replace
+from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from uuid import UUID
 
@@ -46,6 +46,7 @@ from app.schemas.api_key import (
     ApiKeyStatus,
 )
 from app.schemas.change_event import ChangeSurface
+from app.services.authz import PrincipalService
 from app.services.email_confirmation import require_confirmed_address
 from app.services.security_notice import queue_security_notice
 
@@ -479,70 +480,17 @@ class ApiKeyService:
             name=key.name,
             surface="mcp" if key.oauth_grant_id else "assistant" if key.internal else "api_key",
             deployment_admin_granted=deployment_admin_granted,
-            context=AuthContext(
-                user_id=key.user_id,
-                organization_id=key.organization_id,
-                role=membership.role,
-                is_app_admin=bool(issuer.is_app_admin and deployment_admin_granted),
-                api_key_id=key.id,
-                key_scopes=frozenset(Perm(scope) for scope in key.scopes if scope in Perm),
-                key_internal=key.internal,
-                source_run_id=key.source_run_id if key.internal else None,
-                source_conversation_id=key.source_conversation_id if key.internal else None,
+            context=PrincipalService(self.db).for_api_key(
+                key,
+                issuer=issuer,
+                membership=membership,
+                deployment_admin_granted=deployment_admin_granted,
             ),
         )
 
 
 #: What a job's row says when the API key it was started with no longer stands.
 KEY_GONE = "The API key that started this was revoked or no longer exists, so it was stopped."
-
-
-async def job_context(
-    db: AsyncSession,
-    *,
-    organization_id: UUID,
-    user_id: UUID | None,
-    api_key_id: UUID | None,
-) -> AuthContext | None:
-    """The authority background work runs with, rebuilt when the work starts.
-
-    Work queued by a request runs later, under a context it rebuilds rather
-    than the request's: whoever started it may have lost their role, and a key
-    it was started with may have been narrowed or revoked. So it is the
-    starter's role as it is now, narrowed to the key's scopes as they are now
-    - a job does no more than the request that started it could do today. A
-    job is not the starter talking, so it reads and writes none of their
-    personal memory.
-
-    Returns:
-        The context, or `None` when the starter is no longer an active member.
-
-    Raises:
-        AuthenticationError: Started with a key that is now revoked, gone or in
-            another organization, with :data:`KEY_GONE` as the message the job's
-            row shows. A key that has only expired still stands for the job.
-    """
-    if api_key_id is not None:
-        try:
-            ctx = await ApiKeyService(db).context_for_key(
-                api_key_id, organization_id=organization_id
-            )
-        except AuthenticationError:
-            raise AuthenticationError(message=KEY_GONE) from None
-        return replace(ctx, subject_is_publisher_fallback=True)
-    membership = (
-        None
-        if user_id is None
-        else await member_repo.get_active(db, organization_id=organization_id, user_id=user_id)
-    )
-    if user_id is None or membership is None:
-        return None
-    return AuthContext(
-        user_id=user_id,
-        organization_id=organization_id,
-        role=membership.role,
-        subject_is_publisher_fallback=True,
-    )
 
 
 async def mint_for_run(

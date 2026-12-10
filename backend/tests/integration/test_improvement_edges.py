@@ -31,6 +31,7 @@ from app.schemas.improvement import (
     ImprovementSelection,
     ImprovementStart,
 )
+from app.services.authz import PrincipalService
 from app.services.improvement_pipeline import ImprovementPipelineService, KnowledgePlan
 from tests.integration.test_authoring import _environment as _environment
 from tests.integration.test_authoring import _rated, _setup
@@ -439,7 +440,7 @@ async def test_review_without_access_marks_only_the_reviewed_round_of_a_cancelle
     await improvement_repo.create_iteration(
         db, organization_id=ctx.organization_id, run_id=ready.id, number=2
     )
-    with patch("app.services.improvement_pipeline.job_context", new=AsyncMock(return_value=None)):
+    with patch.object(PrincipalService, "for_job", new=AsyncMock(return_value=None)):
         await service.recompute_after_review(ctx, [check_id])
     current = await service.read(ctx, agent.id, ready.id)
     assert (current.status, current.stop_reason) == ("cancelled", None)

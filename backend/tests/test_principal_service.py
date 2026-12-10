@@ -1,0 +1,455 @@
+"""`PrincipalService`: each identity origin's principal, and every way it refuses.
+
+The repositories are mocked; the M0 matrices (`tests/integration/test_authz_matrix_*`)
+pin the same rules against a real database. These cover the branches one method at a
+time: not a member, deactivated, departed publisher, revoked key, missing user, and an
+app admin's key with and without `deployment:admin`.
+"""
+
+from collections.abc import Iterator
+from contextlib import contextmanager
+from types import SimpleNamespace
+from typing import Any
+from unittest.mock import AsyncMock, MagicMock, patch
+from uuid import UUID, uuid4
+
+import pytest
+
+from app.core.exceptions import AuthenticationError, NotFoundError
+from app.core.permissions import OrgRoleName, Perm
+from app.db.models.resource_grant import GrantLevel
+from app.repositories import member as member_repo
+from app.repositories import user as user_repo
+from app.services.access import AGENT, TABLE
+from app.services.api_key import KEY_GONE, ApiKeyService
+from app.services.authz import PrincipalService
+from app.services.workflow_execution.exceptions import PrincipalRevokedError
+
+pytestmark = pytest.mark.anyio
+
+_ORG = uuid4()
+_USER = uuid4()
+
+
+def _service() -> PrincipalService:
+    return PrincipalService(MagicMock())
+
+
+def _user(*, active: bool = True, app_admin: bool = False) -> SimpleNamespace:
+    return SimpleNamespace(id=_USER, is_active=active, is_app_admin=app_admin)
+
+
+def _member(role: str = "builder") -> SimpleNamespace:
+    return SimpleNamespace(role=role)
+
+
+@contextmanager
+def _rows(
+    *, user: object = None, active: object = None, member: object = None
+) -> Iterator[dict[str, AsyncMock]]:
+    """Patch the three reads the service makes; `active` is `get_active`, `member` is `get`."""
+    mocks = {
+        "user": AsyncMock(return_value=user),
+        "get_active": AsyncMock(return_value=active),
+        "get": AsyncMock(return_value=member),
+    }
+    with (
+        patch.object(user_repo, "get_by_id", mocks["user"]),
+        patch.object(member_repo, "get_active", mocks["get_active"]),
+        patch.object(member_repo, "get", mocks["get"]),
+    ):
+        yield mocks
+
+
+class TestFromRequest:
+    def test_a_member_acts_with_their_role(self) -> None:
+        ctx = _service().from_request(
+            user=_user(), membership=_member("admin"), organization_id=_ORG
+        )
+
+        assert (ctx.user_id, ctx.organization_id, ctx.role, ctx.is_app_admin) == (
+            _USER,
+            _ORG,
+            "admin",
+            False,
+        )
+
+    def test_an_app_admin_outside_the_organization_is_admitted_with_no_role(self) -> None:
+        ctx = _service().from_request(
+            user=_user(app_admin=True), membership=None, organization_id=_ORG
+        )
+
+        assert (ctx.role, ctx.is_app_admin) == ("", True)
+
+    def test_anybody_else_outside_the_organization_is_told_it_does_not_exist(self) -> None:
+        with pytest.raises(NotFoundError) as refused:
+            _service().from_request(user=_user(), membership=None, organization_id=_ORG)
+
+        assert refused.value.details == {"org_id": _ORG}
+
+
+def _key(*, scopes: list[str], internal: bool = False) -> SimpleNamespace:
+    return SimpleNamespace(
+        id=uuid4(),
+        user_id=_USER,
+        organization_id=_ORG,
+        scopes=scopes,
+        internal=internal,
+        source_run_id=uuid4(),
+        source_conversation_id=uuid4(),
+    )
+
+
+class TestForApiKey:
+    def _context(self, key: SimpleNamespace, *, app_admin: bool, granted: bool) -> Any:
+        return _service().for_api_key(
+            key,
+            issuer=_user(app_admin=app_admin),
+            membership=_member("editor"),
+            deployment_admin_granted=granted,
+        )
+
+    def test_the_issuer_acts_narrowed_to_the_keys_scopes(self) -> None:
+        key = _key(scopes=["agents:view", "not-a-permission"])
+
+        ctx = self._context(key, app_admin=False, granted=False)
+
+        assert (ctx.user_id, ctx.organization_id, ctx.role, ctx.api_key_id) == (
+            _USER,
+            _ORG,
+            "editor",
+            key.id,
+        )
+        assert ctx.key_scopes == frozenset({Perm.AGENTS_VIEW})
+        assert (ctx.key_internal, ctx.source_run_id, ctx.source_conversation_id) == (
+            False,
+            None,
+            None,
+        )
+
+    def test_an_internal_key_carries_the_run_it_belongs_to(self) -> None:
+        key = _key(scopes=[], internal=True)
+
+        ctx = self._context(key, app_admin=False, granted=False)
+
+        assert (ctx.key_internal, ctx.source_run_id, ctx.source_conversation_id) == (
+            True,
+            key.source_run_id,
+            key.source_conversation_id,
+        )
+
+    @pytest.mark.parametrize(
+        ("app_admin", "granted", "bypass"),
+        [(True, True, True), (True, False, False), (False, True, False)],
+    )
+    def test_an_app_admins_key_bypasses_only_with_deployment_admin(
+        self, app_admin: bool, granted: bool, bypass: bool
+    ) -> None:
+        ctx = self._context(_key(scopes=[]), app_admin=app_admin, granted=granted)
+
+        assert ctx.is_app_admin is bypass
+
+
+class TestForMember:
+    async def test_an_active_member_acts_with_their_current_role_and_flag(self) -> None:
+        with _rows(user=_user(app_admin=True), active=_member("viewer")):
+            ctx = await _service().for_member(organization_id=_ORG, user_id=_USER)
+
+        assert ctx is not None
+        assert (ctx.user_id, ctx.role, ctx.is_app_admin) == (_USER, "viewer", True)
+
+    async def test_somebody_no_longer_an_active_member_is_nobody(self) -> None:
+        with _rows(user=_user(), active=None) as reads:
+            assert await _service().for_member(organization_id=_ORG, user_id=_USER) is None
+
+        reads["user"].assert_not_awaited()
+
+    async def test_a_member_whose_account_is_gone_is_nobody(self) -> None:
+        with _rows(user=None, active=_member()):
+            assert await _service().for_member(organization_id=_ORG, user_id=_USER) is None
+
+
+class TestForAgentTool:
+    @pytest.mark.parametrize(
+        ("org", "user"),
+        [(None, str(_USER)), (_ORG, None), (_ORG, "not-a-uuid")],
+        ids=["no-organization", "no-person", "not-a-uuid"],
+    )
+    async def test_a_run_acting_for_no_member_is_nobody(
+        self, org: UUID | None, user: str | None
+    ) -> None:
+        with _rows(user=_user(), active=_member()) as reads:
+            assert await _service().for_agent_tool(org, user) is None
+
+        reads["get_active"].assert_not_awaited()
+
+    async def test_the_runs_person_acts_as_the_member_they_are_now(self) -> None:
+        with _rows(user=_user(), active=_member("admin")):
+            ctx = await _service().for_agent_tool(_ORG, str(_USER))
+
+        assert ctx is not None
+        assert (ctx.user_id, ctx.role) == (_USER, "admin")
+
+    async def test_a_departed_person_stops_acting(self) -> None:
+        with _rows(user=_user(), active=None):
+            assert await _service().for_agent_tool(_ORG, str(_USER)) is None
+
+
+class TestForJob:
+    async def test_the_starter_acts_with_their_role_and_no_personal_memory(self) -> None:
+        with _rows(active=_member("builder")):
+            ctx = await _service().for_job(organization_id=_ORG, user_id=_USER, api_key_id=None)
+
+        assert ctx is not None
+        assert (ctx.user_id, ctx.role, ctx.is_app_admin, ctx.subject_is_publisher_fallback) == (
+            _USER,
+            "builder",
+            False,
+            True,
+        )
+
+    async def test_a_departed_starter_is_nobody(self) -> None:
+        with _rows(active=None):
+            assert (
+                await _service().for_job(organization_id=_ORG, user_id=_USER, api_key_id=None)
+                is None
+            )
+
+    async def test_work_nobody_started_is_nobody(self) -> None:
+        with _rows(active=_member()) as reads:
+            assert (
+                await _service().for_job(organization_id=_ORG, user_id=None, api_key_id=None)
+                is None
+            )
+
+        reads["get_active"].assert_not_awaited()
+
+    async def test_a_key_started_job_acts_as_the_key_does_now(self) -> None:
+        key_ctx = _service().for_api_key(
+            _key(scopes=["agents:view"]),
+            issuer=_user(),
+            membership=_member(),
+            deployment_admin_granted=False,
+        )
+        key_id = uuid4()
+        with patch.object(
+            ApiKeyService, "context_for_key", AsyncMock(return_value=key_ctx)
+        ) as rebuilt:
+            ctx = await _service().for_job(organization_id=_ORG, user_id=_USER, api_key_id=key_id)
+
+        rebuilt.assert_awaited_once_with(key_id, organization_id=_ORG)
+        assert ctx is not None
+        assert ctx.key_scopes == frozenset({Perm.AGENTS_VIEW})
+        assert ctx.subject_is_publisher_fallback is True
+
+    async def test_a_revoked_key_stops_the_job_with_the_rows_message(self) -> None:
+        refused = AsyncMock(side_effect=AuthenticationError(message="refused"))
+        with (
+            patch.object(ApiKeyService, "context_for_key", refused),
+            pytest.raises(AuthenticationError) as stopped,
+        ):
+            await _service().for_job(organization_id=_ORG, user_id=_USER, api_key_id=uuid4())
+
+        assert stopped.value.message == KEY_GONE
+
+
+def _trigger(*, creator: UUID | None = _USER, as_creator: bool = False) -> Any:
+    return SimpleNamespace(
+        id=uuid4(),
+        organization_id=_ORG,
+        created_by_user_id=creator,
+        runs_as_creator=as_creator,
+        trigger_type="schedule",
+    )
+
+
+class TestForTriggerFire:
+    async def test_a_fire_runs_under_the_creators_current_role(self) -> None:
+        trigger = _trigger()
+        with _rows(active=_member("editor")):
+            ctx = await _service().for_trigger_fire(trigger)
+
+        assert ctx is not None
+        assert (ctx.user_id, ctx.role, ctx.routine_id, ctx.is_app_admin) == (
+            _USER,
+            "editor",
+            trigger.id,
+            False,
+        )
+        assert (ctx.subject_is_publisher_fallback, ctx.fired_as_creator) == (True, None)
+
+    async def test_a_trigger_acting_as_its_creator_says_how_it_fired(self) -> None:
+        with _rows(active=_member()):
+            ctx = await _service().for_trigger_fire(_trigger(as_creator=True))
+
+        assert ctx is not None
+        assert (ctx.subject_is_publisher_fallback, ctx.fired_as_creator) == (False, "schedule")
+
+    async def test_a_departed_creator_is_nobody(self) -> None:
+        with _rows(active=None):
+            assert await _service().for_trigger_fire(_trigger()) is None
+
+    async def test_a_trigger_with_no_creator_is_nobody(self) -> None:
+        with _rows(active=_member()) as reads:
+            assert await _service().for_trigger_fire(_trigger(creator=None)) is None
+
+        reads["get_active"].assert_not_awaited()
+
+
+def _run(
+    *, principal: UUID | None = _USER, key: UUID | None = None, scopes: list[str] | None = None
+) -> Any:
+    return SimpleNamespace(
+        organization_id=_ORG,
+        execution_principal_user_id=principal,
+        execution_api_key_id=key,
+        key_scopes=scopes,
+    )
+
+
+class TestForWorkflowDispatch:
+    async def test_the_starter_acts_with_their_current_role_and_flag(self) -> None:
+        with _rows(user=_user(app_admin=True), active=_member("admin")):
+            ctx = await _service().for_workflow_dispatch(_run())
+
+        assert (ctx.user_id, ctx.role, ctx.is_app_admin, ctx.key_scopes) == (
+            _USER,
+            "admin",
+            True,
+            None,
+        )
+
+    @pytest.mark.parametrize(
+        ("principal", "user", "member"),
+        [
+            (None, _user(), _member()),
+            (_USER, None, _member()),
+            (_USER, _user(active=False), _member()),
+            (_USER, _user(), None),
+        ],
+        ids=["deleted-account", "missing-user", "deactivated", "departed"],
+    )
+    async def test_a_starter_who_no_longer_stands_is_revoked(
+        self, principal: UUID | None, user: object, member: object
+    ) -> None:
+        with _rows(user=user, active=member), pytest.raises(PrincipalRevokedError):
+            await _service().for_workflow_dispatch(_run(principal=principal))
+
+    async def test_a_key_started_run_is_narrowed_to_the_key_and_the_runs_ceiling(self) -> None:
+        key_ctx = _service().for_api_key(
+            _key(scopes=["agents:view", "workflows:run"]),
+            issuer=_user(),
+            membership=_member(),
+            deployment_admin_granted=False,
+        )
+        with (
+            _rows(user=_user(), active=_member()),
+            patch.object(ApiKeyService, "context_for_key", AsyncMock(return_value=key_ctx)),
+        ):
+            ctx = await _service().for_workflow_dispatch(
+                _run(key=uuid4(), scopes=["workflows:run", "x"])
+            )
+
+        assert ctx.key_scopes == frozenset({Perm.WORKFLOWS_RUN})
+
+    async def test_a_session_started_run_takes_the_runs_ceiling_alone(self) -> None:
+        with _rows(user=_user(), active=_member()):
+            ctx = await _service().for_workflow_dispatch(_run(scopes=["workflows:run"]))
+
+        assert ctx.key_scopes == frozenset({Perm.WORKFLOWS_RUN})
+
+    async def test_a_revoked_key_revokes_the_run(self) -> None:
+        refused = AsyncMock(side_effect=AuthenticationError(message="refused"))
+        with (
+            _rows(user=_user(), active=_member()),
+            patch.object(ApiKeyService, "context_for_key", refused),
+            pytest.raises(PrincipalRevokedError),
+        ):
+            await _service().for_workflow_dispatch(_run(key=uuid4()))
+
+    async def test_a_key_now_standing_for_somebody_else_revokes_the_run(self) -> None:
+        other = SimpleNamespace(user_id=uuid4())
+        with (
+            _rows(user=_user(), active=_member()),
+            patch.object(ApiKeyService, "context_for_key", AsyncMock(return_value=other)),
+            pytest.raises(PrincipalRevokedError),
+        ):
+            await _service().for_workflow_dispatch(_run(key=uuid4()))
+
+
+class TestForPublicSurface:
+    async def test_the_publisher_lends_their_current_role(self) -> None:
+        asker = uuid4()
+        with _rows(active=_member("editor")):
+            ctx = await _service().for_public_surface(
+                organization_id=_ORG, publisher_user_id=_USER, channel_identity_id=asker
+            )
+
+        assert (ctx.user_id, ctx.role, ctx.channel_identity_id) == (_USER, "editor", asker)
+        assert (ctx.subject_is_publisher_fallback, ctx.is_app_admin) == (True, False)
+
+    async def test_a_departed_or_deactivated_publisher_lends_only_viewer(self) -> None:
+        with _rows(active=None):
+            ctx = await _service().for_public_surface(organization_id=_ORG, publisher_user_id=_USER)
+
+        assert ctx.role == OrgRoleName.VIEWER.value
+
+    async def test_a_surface_with_no_publisher_recorded_runs_as_viewer(self) -> None:
+        with _rows(active=_member("owner")) as reads:
+            ctx = await _service().for_public_surface(organization_id=_ORG, publisher_user_id=None)
+
+        assert (ctx.user_id, ctx.role) == (None, OrgRoleName.VIEWER.value)
+        reads["get_active"].assert_not_awaited()
+
+
+class TestForContinuation:
+    async def test_a_member_decider_is_rebuilt_with_their_role(self) -> None:
+        with _rows(user=_user(), member=_member("admin")):
+            ctx = await _service().for_continuation(organization_id=_ORG, user_id=_USER)
+
+        assert ctx is not None
+        assert (ctx.user_id, ctx.role, ctx.is_app_admin) == (_USER, "admin", False)
+
+    async def test_an_app_admin_outside_the_organization_is_rebuilt_with_no_role(self) -> None:
+        with _rows(user=_user(app_admin=True), member=None):
+            ctx = await _service().for_continuation(organization_id=_ORG, user_id=_USER)
+
+        assert ctx is not None
+        assert (ctx.role, ctx.is_app_admin) == ("", True)
+
+    @pytest.mark.parametrize(
+        "user", [None, _user(active=False, app_admin=True)], ids=["missing", "deactivated"]
+    )
+    async def test_a_missing_or_deactivated_decider_is_nobody(self, user: object) -> None:
+        with _rows(user=user, member=_member("owner")):
+            assert await _service().for_continuation(organization_id=_ORG, user_id=_USER) is None
+
+    async def test_somebody_neither_a_member_nor_an_app_admin_is_nobody(self) -> None:
+        with _rows(user=_user(), member=None):
+            assert await _service().for_continuation(organization_id=_ORG, user_id=_USER) is None
+
+
+class TestForAgentIdentity:
+    def test_the_agent_reaches_its_own_use_and_the_grants_named_and_nothing_else(self) -> None:
+        agent, table, asker = uuid4(), uuid4(), uuid4()
+
+        ctx = _service().for_agent_identity(
+            organization_id=_ORG,
+            agent_id=agent,
+            channel_identity_id=asker,
+            grants=[(TABLE, table, GrantLevel.EDIT)],
+        )
+
+        assert ctx.agent_grants == frozenset(
+            {(AGENT.key, agent, GrantLevel.USE.value), (TABLE.key, table, GrantLevel.EDIT.value)}
+        )
+        assert (ctx.user_id, ctx.role, ctx.is_app_admin) == (None, "anonymous", False)
+        assert (
+            ctx.principal_agent_id,
+            ctx.channel_identity_id,
+            ctx.subject_is_publisher_fallback,
+        ) == (
+            agent,
+            asker,
+            True,
+        )

@@ -129,7 +129,7 @@ def _turns(answer: str = "hi", history: list[MagicMock] | None = None):
             ),
         ),
         patch(
-            "app.services.access.member_repo.get_active",
+            "app.repositories.member.get_active",
             new=AsyncMock(return_value=MagicMock(role="builder")),
         ),
     ):

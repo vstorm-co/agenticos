@@ -78,8 +78,8 @@ from app.db.models.agent_run import AgentRun, RunStatus, RunSurface
 from app.db.models.chat_file import ChatFile
 from app.repositories import chat_file_repo, conversation_repo, embed_visitor_repo
 from app.schemas.agent_embed import EmbedVariable, PageConfig, WidgetConfig
-from app.services.access import publisher_context
 from app.services.agent_runner import AgentIteration, AgentRunnerService
+from app.services.authz import PrincipalService
 from app.services.conversation import ConversationService
 from app.services.embed_generated_media import signed_media_result
 from app.services.run_stream import RunFrames
@@ -735,11 +735,10 @@ class EmbedSession:
         """The role this run carries: the member who published the widget.
 
         One line, because the rule and its `viewer` fallback are the same ones a
-        channel binding answers with - see `access.publisher_context`, which is
+        channel binding answers with - see `PrincipalService.for_public_surface`, which is
         where the reasoning lives so the two cannot drift apart (#640).
         """
-        return await publisher_context(
-            db,
+        return await PrincipalService(db).for_public_surface(
             organization_id=self.embed.organization_id,
             publisher_user_id=self.embed.owner_user_id,
         )

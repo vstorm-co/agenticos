@@ -1,7 +1,7 @@
 meta:
   kind: matrix
   schema_version: 1
-  commit: abd026c58d
+  commit: 498b1a3423
   scope: "API keys: key scopes intersected with the current role, issuing keys, internal run keys"
   prefix: KEY
 # Read README.md before adding a case.
@@ -25,7 +25,7 @@ entries:
         shows: POST /api-keys requires api_keys:create and a recent sign-in.
       - ref: backend/app/core/permissions.py:450
         shows: Member holds api_keys:create.
-      - ref: backend/app/services/api_key.py:179
+      - ref: backend/app/services/api_key.py:180
         shows: create refuses only scopes outside the caller's grantable permissions.
   - id: M-KEY-002
     principal: P-VIEWER
@@ -45,7 +45,7 @@ entries:
         shows: POST /api-keys requires api_keys:create and a recent sign-in.
       - ref: backend/app/core/permissions.py:458
         shows: The Viewer role holds no api_keys:create, runs:view or agents:edit.
-      - ref: backend/app/api/deps.py:1628
+      - ref: backend/app/api/deps.py:1621
         shows: A permission missing from the context raises AuthorizationError (Insufficient permissions).
   - id: M-KEY-003
     principal: P-KEY-FULL
@@ -160,11 +160,11 @@ entries:
         shows: POST /api-keys requires api_keys:create and a recent sign-in.
       - ref: backend/app/core/permissions.py:761
         shows: An app admin's session context holds every permission at Scope.ALL.
-      - ref: backend/app/services/api_key.py:143
+      - ref: backend/app/services/api_key.py:144
         shows: Grantable permissions are the caller's context permissions minus api_keys:create and api_keys:manage.
-      - ref: backend/app/services/api_key.py:179
+      - ref: backend/app/services/api_key.py:180
         shows: create refuses only scopes outside the caller's grantable permissions.
-      - ref: backend/app/services/api_key.py:481
+      - ref: backend/app/services/api_key.py:482
         shows: A key context carries is_app_admin only when the issuer is an app admin and the key is an OAuth grant carrying deployment:admin.
       - ref: backend/app/core/permissions.py:458
         shows: The Viewer role holds no api_keys:create, runs:view or agents:edit.
@@ -184,7 +184,7 @@ entries:
     status: verified
     verified_by: agent:api_keys-matrix-verifier
     evidence:
-      - ref: backend/app/services/api_key.py:481
+      - ref: backend/app/services/api_key.py:482
         shows: A key context carries is_app_admin only when the issuer is an app admin and the key is an OAuth grant carrying deployment:admin.
       - ref: backend/app/core/permissions.py:766
         shows: A key's permissions are the issuer's role permissions narrowed to the key's scopes.
@@ -192,7 +192,7 @@ entries:
         shows: The Viewer role holds no api_keys:create, runs:view or agents:edit.
       - ref: backend/app/api/routes/v1/runs.py:64
         shows: GET /runs requires runs:view.
-      - ref: backend/app/api/deps.py:1628
+      - ref: backend/app/api/deps.py:1621
         shows: A permission missing from the context raises AuthorizationError (Insufficient permissions).
   - id: M-KEY-010
     principal: P-MEMBER
@@ -208,7 +208,7 @@ entries:
     status: verified
     verified_by: agent:api_keys-matrix-verifier
     evidence:
-      - ref: backend/app/services/api_key.py:342
+      - ref: backend/app/services/api_key.py:343
         shows: Without api_keys:manage the listing is narrowed to the caller's own keys.
       - ref: backend/app/repositories/api_key.py:89
         shows: The listing filters on the issuing user when one is given.
@@ -228,7 +228,7 @@ entries:
     evidence:
       - ref: backend/app/core/permissions.py:302
         shows: Admin holds every global permission but org:delete, api_keys:manage included.
-      - ref: backend/app/services/api_key.py:342
+      - ref: backend/app/services/api_key.py:343
         shows: Without api_keys:manage the listing is narrowed to the caller's own keys.
   - id: M-KEY-012
     principal: P-OTHER-ORG-OWNER
@@ -244,7 +244,7 @@ entries:
     status: verified
     verified_by: agent:api_keys-matrix-verifier
     evidence:
-      - ref: backend/app/services/api_key.py:342
+      - ref: backend/app/services/api_key.py:343
         shows: Without api_keys:manage the listing is narrowed to the caller's own keys.
       - ref: backend/app/repositories/api_key.py:82
         shows: The listing reads only the caller's organization's keys.
@@ -298,7 +298,7 @@ entries:
     status: verified
     verified_by: agent:api_keys-matrix-verifier
     evidence:
-      - ref: backend/app/services/api_key.py:359
+      - ref: backend/app/services/api_key.py:360
         shows: Another issuer's key without api_keys:manage, or no key, raises NotFoundError.
   - id: M-KEY-016
     principal: P-MEMBER
@@ -314,7 +314,7 @@ entries:
     status: verified
     verified_by: agent:api_keys-matrix-verifier
     evidence:
-      - ref: backend/app/services/api_key.py:359
+      - ref: backend/app/services/api_key.py:360
         shows: Another issuer's key without api_keys:manage, or no key, raises NotFoundError.
   - id: M-KEY-017
     principal: P-ADMIN
@@ -332,7 +332,7 @@ entries:
     evidence:
       - ref: backend/app/core/permissions.py:302
         shows: Admin holds every global permission but org:delete, api_keys:manage included.
-      - ref: backend/app/services/api_key.py:359
+      - ref: backend/app/services/api_key.py:360
         shows: Another issuer's key without api_keys:manage, or no key, raises NotFoundError.
   - id: M-KEY-018
     principal: P-OTHER-ORG-OWNER
@@ -348,11 +348,11 @@ entries:
     status: verified
     verified_by: agent:api_keys-matrix-verifier
     evidence:
-      - ref: backend/app/services/api_key.py:358
+      - ref: backend/app/services/api_key.py:359
         shows: The key is looked up within the caller's organization only.
       - ref: backend/app/repositories/api_key.py:67
         shows: api_key_repo.get filters on organization_id.
-      - ref: backend/app/services/api_key.py:359
+      - ref: backend/app/services/api_key.py:360
         shows: Another issuer's key without api_keys:manage, or no key, raises NotFoundError.
   - id: M-KEY-019
     principal: P-KEY-FULL
@@ -388,7 +388,7 @@ entries:
     evidence:
       - ref: backend/app/core/permissions.py:761
         shows: An app admin's session context holds every permission at Scope.ALL.
-      - ref: backend/app/services/api_key.py:359
+      - ref: backend/app/services/api_key.py:360
         shows: Another issuer's key without api_keys:manage, or no key, raises NotFoundError.
   - id: M-KEY-021
     principal: P-KEY-READONLY
@@ -405,7 +405,7 @@ entries:
     status: verified
     verified_by: agent:api_keys-matrix-verifier
     evidence:
-      - ref: backend/app/services/api_key.py:77
+      - ref: backend/app/services/api_key.py:78
         shows: The read-only preset includes members:view.
       - ref: backend/app/core/permissions.py:453
         shows: Member holds members:view.
@@ -427,7 +427,7 @@ entries:
     status: verified
     verified_by: agent:api_keys-matrix-verifier
     evidence:
-      - ref: backend/app/api/deps.py:1601
+      - ref: backend/app/api/deps.py:1602
         shows: A key whose organization is not the path's organization is answered as not found.
   - id: M-KEY-023
     principal: P-KEY-FULL
@@ -445,7 +445,7 @@ entries:
     status: verified
     verified_by: agent:api_keys-matrix-verifier
     evidence:
-      - ref: backend/app/services/api_key.py:457
+      - ref: backend/app/services/api_key.py:458
         shows: The issuer's active membership, and so their role, is read again on every key authentication.
       - ref: backend/app/core/permissions.py:766
         shows: A key's permissions are the issuer's role permissions narrowed to the key's scopes.
@@ -474,13 +474,13 @@ entries:
     status: verified
     verified_by: agent:api_keys-matrix-verifier
     evidence:
-      - ref: backend/app/services/api_key.py:168
+      - ref: backend/app/services/api_key.py:169
         shows: The full-access preset holds the issuer's grantable permissions at issue time, minus personal consent and personal MCP use.
       - ref: backend/app/core/permissions.py:766
         shows: A key's permissions are the issuer's role permissions narrowed to the key's scopes.
       - ref: backend/app/api/routes/v1/runs.py:64
         shows: GET /runs requires runs:view.
-      - ref: backend/app/api/deps.py:1628
+      - ref: backend/app/api/deps.py:1621
         shows: A permission missing from the context raises AuthorizationError (Insufficient permissions).
       - ref: backend/app/core/permissions.py:421
         shows: The Member role, the issuer's at issue time, holds no runs:view, so the full-access preset leaves it out.
@@ -506,9 +506,9 @@ entries:
     status: verified
     verified_by: agent:api_keys-matrix-verifier
     evidence:
-      - ref: backend/app/services/api_key.py:457
+      - ref: backend/app/services/api_key.py:458
         shows: The issuer's active membership, and so their role, is read again on every key authentication.
-      - ref: backend/app/services/api_key.py:462
+      - ref: backend/app/services/api_key.py:463
         shows: No active membership, a missing or inactive issuer, or a missing organization refuses the key with AuthenticationError.
   - id: M-KEY-026
     principal: P-KEY-FULL
@@ -524,7 +524,7 @@ entries:
     status: verified
     verified_by: agent:api_keys-matrix-verifier
     evidence:
-      - ref: backend/app/services/api_key.py:462
+      - ref: backend/app/services/api_key.py:463
         shows: No active membership, a missing or inactive issuer, or a missing organization refuses the key with AuthenticationError.
   - id: M-KEY-027
     principal: P-KEY-FULL
@@ -540,9 +540,9 @@ entries:
     status: verified
     verified_by: agent:api_keys-matrix-verifier
     evidence:
-      - ref: backend/app/services/api_key.py:407
+      - ref: backend/app/services/api_key.py:408
         shows: authenticate builds the caller through _caller with started_earlier false.
-      - ref: backend/app/services/api_key.py:455
+      - ref: backend/app/services/api_key.py:456
         shows: A revoked key, or an expired one for anything but work started earlier, raises AuthenticationError.
   - id: M-KEY-028
     principal: P-KEY-FULL
@@ -558,9 +558,9 @@ entries:
     status: verified
     verified_by: agent:api_keys-matrix-verifier
     evidence:
-      - ref: backend/app/services/api_key.py:407
+      - ref: backend/app/services/api_key.py:408
         shows: authenticate builds the caller through _caller with started_earlier false.
-      - ref: backend/app/services/api_key.py:455
+      - ref: backend/app/services/api_key.py:456
         shows: A revoked key, or an expired one for anything but work started earlier, raises AuthenticationError.
   - id: M-KEY-029
     principal: P-KEY-FULL
@@ -578,7 +578,7 @@ entries:
     evidence:
       - ref: backend/app/api/routes/v1/agent_environments.py:33
         shows: GET /agents/{agent_id}/environments is an ASSISTANT route, not a public one.
-      - ref: backend/app/services/api_key.py:475
+      - ref: backend/app/services/api_key.py:476
         shows: A run credential's surface is assistant, a person-issued key's is api_key.
       - ref: backend/app/api/deps.py:641
         shows: On an assistant route, a key whose surface is not assistant or mcp is refused with AuthorizationError.
@@ -599,11 +599,11 @@ entries:
     evidence:
       - ref: backend/app/api/routes/v1/agent_environments.py:33
         shows: GET /agents/{agent_id}/environments is an ASSISTANT route, not a public one.
-      - ref: backend/app/services/api_key.py:475
+      - ref: backend/app/services/api_key.py:476
         shows: A run credential's surface is assistant, a person-issued key's is api_key.
       - ref: backend/app/api/deps.py:641
         shows: On an assistant route, a key whose surface is not assistant or mcp is refused with AuthorizationError.
-      - ref: backend/app/services/api_key.py:317
+      - ref: backend/app/services/api_key.py:318
         shows: A run credential holds every grantable permission of the run's context, or none when reporting_only.
       - ref: backend/app/services/agent_environment.py:103
         shows: list_for_agent fetches the agent through AgentRegistryService.get with its default agents:configuration.
@@ -623,7 +623,7 @@ entries:
     status: verified
     verified_by: agent:api_keys-matrix-verifier
     evidence:
-      - ref: backend/app/services/api_key.py:317
+      - ref: backend/app/services/api_key.py:318
         shows: A run credential holds every grantable permission of the run's context, or none when reporting_only.
       - ref: backend/app/core/permissions.py:766
         shows: A key's permissions are the issuer's role permissions narrowed to the key's scopes.
@@ -645,9 +645,9 @@ entries:
     status: verified
     verified_by: agent:api_keys-matrix-verifier
     evidence:
-      - ref: backend/app/services/api_key.py:317
+      - ref: backend/app/services/api_key.py:318
         shows: A run credential holds every grantable permission of the run's context, or none when reporting_only.
-      - ref: backend/app/services/api_key.py:457
+      - ref: backend/app/services/api_key.py:458
         shows: The issuer's active membership, and so their role, is read again on every key authentication.
       - ref: backend/app/core/permissions.py:766
         shows: A key's permissions are the issuer's role permissions narrowed to the key's scopes.
@@ -672,9 +672,9 @@ entries:
     status: verified
     verified_by: agent:api_keys-matrix-verifier
     evidence:
-      - ref: backend/app/services/api_key.py:433
+      - ref: backend/app/services/api_key.py:434
         shows: context_for_key rebuilds the context through _caller with started_earlier true.
-      - ref: backend/app/services/api_key.py:455
+      - ref: backend/app/services/api_key.py:456
         shows: A revoked key, or an expired one for anything but work started earlier, raises AuthenticationError.
   - id: M-KEY-034
     principal: P-KEY-INTERNAL
@@ -690,15 +690,15 @@ entries:
     status: verified
     verified_by: agent:api_keys-matrix-verifier
     evidence:
-      - ref: backend/app/services/api_key.py:407
+      - ref: backend/app/services/api_key.py:408
         shows: authenticate builds the caller through _caller with started_earlier false.
-      - ref: backend/app/services/api_key.py:455
+      - ref: backend/app/services/api_key.py:456
         shows: A revoked key, or an expired one for anything but work started earlier, raises AuthenticationError.
   - id: M-KEY-035
     principal: P-KEY-FULL
     resource: a background job started with the key, which was revoked before the job started
     action: rebuild the job's context
-    entry_point: app.services.api_key.job_context
+    entry_point: app.services.authz.PrincipalService.for_job
     expected: principal_revoked
     source:
       - CS-007
@@ -709,11 +709,11 @@ entries:
     status: verified
     verified_by: agent:api_keys-matrix-verifier
     evidence:
-      - ref: backend/app/services/api_key.py:526
+      - ref: backend/app/services/authz/principals.py:167
         shows: job_context turns a key that no longer stands into AuthenticationError (KEY_GONE).
-      - ref: backend/app/services/api_key.py:433
+      - ref: backend/app/services/api_key.py:434
         shows: context_for_key rebuilds the context through _caller with started_earlier true.
-      - ref: backend/app/services/api_key.py:455
+      - ref: backend/app/services/api_key.py:456
         shows: A revoked key, or an expired one for anything but work started earlier, raises AuthenticationError.
   - id: M-KEY-036
     principal: P-MEMBER
@@ -807,7 +807,7 @@ entries:
         shows: A non-app-admin key run has the same role and is_app_admin false as member_context.
       - ref: backend/app/services/agent_runner.py:3489
         shows: The key's scopes and id are carried onto the re-read context.
-      - ref: backend/app/services/api_key.py:481
+      - ref: backend/app/services/api_key.py:482
         shows: The key context's is_app_admin is false without an OAuth deployment:admin grant, equal to the member's flag.
   - id: M-KEY-041
     principal: P-KEY-APP-ADMIN
@@ -831,7 +831,7 @@ entries:
         shows: The member context is given the run's own is_app_admin, so the delegate lookup runs without the user row's flag.
       - ref: backend/app/services/agent_runner.py:3688
         shows: The agent lookup refuses a private agent of another member the key's authority does not reach, as not found.
-      - ref: backend/app/services/api_key.py:486
+      - ref: backend/app/services/authz/principals.py:84
         shows: The key context is app admin only with an OAuth deployment:admin grant.
   - id: M-KEY-042
     principal: P-KEY-READONLY
@@ -867,7 +867,7 @@ entries:
     evidence:
       - ref: backend/app/services/run_project_workspace.py:70
         shows: projects:read is among the run's granted scopes.
-      - ref: backend/app/services/run_project_workspace.py:101
+      - ref: backend/app/services/run_project_workspace.py:103
         shows: The context takes the member's current role and flag.
       - ref: backend/app/services/project_workspace_guard.py:37
         shows: projects:use on an owned project resolves.
@@ -888,7 +888,7 @@ entries:
     evidence:
       - ref: backend/app/services/run_project_workspace.py:77
         shows: A key run re-reads the key's context for the same issuer.
-      - ref: backend/app/services/run_project_workspace.py:101
+      - ref: backend/app/services/run_project_workspace.py:103
         shows: The member's own role and a false app-admin flag are kept.
       - ref: backend/app/services/project_workspace_guard.py:37
         shows: 'A private project of someone else does not resolve for a non-app-admin: not found.'
@@ -912,7 +912,7 @@ entries:
     evidence:
       - ref: backend/app/services/run_project_workspace.py:88
         shows: "The re-read key context has is_app_admin false."
-      - ref: backend/app/services/run_project_workspace.py:107
+      - ref: backend/app/services/run_project_workspace.py:109
         shows: "The rebuilt context keeps the flag only when both the run's context and the user row hold it."
       - ref: backend/app/services/project_workspace_guard.py:37
         shows: "A Viewer holds no projects:use on someone else's private project."
@@ -932,7 +932,7 @@ entries:
     evidence:
       - ref: backend/app/services/run_project_workspace.py:98
         shows: member_context is None for a departed member.
-      - ref: backend/app/services/run_project_workspace.py:100
+      - ref: backend/app/services/run_project_workspace.py:102
         shows: The refusal is 'no longer active'.
   - id: M-KEY-047
     principal: P-KEY-FULL
@@ -967,7 +967,7 @@ entries:
     evidence:
       - ref: backend/app/services/run_project_workspace.py:74
         shows: A publisher-fallback subject is refused whatever its role.
-      - ref: backend/app/services/access.py:452
+      - ref: backend/app/services/authz/principals.py:305
         shows: publisher_context marks the subject as the publisher fallback.
   - id: M-KEY-049
     principal: P-MEMBER
@@ -1157,7 +1157,7 @@ entries:
     evidence:
       - ref: backend/app/api/routes/v1/api_keys.py:22
         shows: require(api_keys:create) lets the app admin through although the Viewer role lacks it.
-      - ref: backend/app/services/api_key.py:143
+      - ref: backend/app/services/api_key.py:144
         shows: The catalog is built from ctx.permissions, which for an app admin is every permission.
       - ref: backend/app/core/permissions.py:761
         shows: An app admin's session context holds every permission.
@@ -1177,7 +1177,7 @@ entries:
     verified_by: agent:pltv-matrix-verifier
     disagreements: []
     evidence:
-      - ref: backend/app/api/deps.py:1773
+      - ref: backend/app/api/deps.py:1759
         shows: "A key not issued for agents:run is refused on a person's own settings."
       - ref: backend/app/api/routes/v1/users.py:266
         shows: "The route is public and gated by personal_key_needs(agents:run)."
@@ -1196,7 +1196,7 @@ entries:
     verified_by: agent:pltv-matrix-verifier
     disagreements: []
     evidence:
-      - ref: backend/app/api/deps.py:1773
+      - ref: backend/app/api/deps.py:1759
         shows: "A key issued for agents:run passes."
   - id: M-KEY-062
     principal: P-VIEWER
@@ -1214,7 +1214,7 @@ entries:
     verified_by: agent:pltv-matrix-verifier
     disagreements: []
     evidence:
-      - ref: backend/app/api/deps.py:1772
+      - ref: backend/app/api/deps.py:1758
         shows: "Without a key caller nothing more is checked, so a session reaches its own settings whatever its role."
   - id: M-KEY-063
     principal: P-KEY-APP-ADMIN
@@ -1231,7 +1231,7 @@ entries:
     verified_by: agent:pltv-matrix-verifier
     disagreements: []
     evidence:
-      - ref: backend/app/api/deps.py:1751
+      - ref: backend/app/api/deps.py:1737
         shows: "key_needs refuses a key not issued for agents:run."
       - ref: backend/app/api/routes/v1/users.py:315
         shows: "The route is public and gated by key_needs(agents:run)."
@@ -1251,5 +1251,5 @@ entries:
     verified_by: agent:pltv-matrix-verifier
     disagreements: []
     evidence:
-      - ref: backend/app/api/deps.py:1751
+      - ref: backend/app/api/deps.py:1737
         shows: "A key issued for agents:run passes."

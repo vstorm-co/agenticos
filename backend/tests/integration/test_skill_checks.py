@@ -64,6 +64,7 @@ from app.schemas.skill_check import (
 from app.schemas.skill_usage import SkillUseRecord
 from app.schemas.skill_version import SkillForkCreate
 from app.services import skill_check as skill_check_module
+from app.services.authz import PrincipalService
 from app.services.dataset import DatasetService
 from app.services.eval_run import EvalRunService
 from app.services.improvement_data import MIN_HOLDOUT_CASES
@@ -925,7 +926,7 @@ class TestAStageThatDoesNotFinish:
         async def ended(_db, run_id, *, organization_id, now):
             return False
 
-        monkeypatch.setattr(skill_check_module, "job_context", revoked)
+        monkeypatch.setattr(PrincipalService, "for_job", revoked)
         monkeypatch.setattr(eval_run_repo, "cancel_live", ended)
         await service.advance(check.id, lab.ctx.organization_id)
 
@@ -1102,7 +1103,7 @@ class TestAPersonsVerdict:
                 raise AuthenticationError(message="Key gone")
             return None
 
-        monkeypatch.setattr(skill_check_module, "job_context", job_context)
+        monkeypatch.setattr(PrincipalService, "for_job", job_context)
         await service.recompute_after_review(lab.ctx.organization_id, list(evals.runs))
 
         read = await service.read(lab.ctx, lab.skill.id, check.id)

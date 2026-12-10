@@ -448,7 +448,7 @@ async def _(w: World) -> Outcome:
 async def _queued_eval_by_key(w: World) -> Outcome:
     """The worker's run of an eval P-BUILDER started through their own full-access key.
 
-    The run records the key, so the worker rebuilds its context through job_context's
+    The run records the key, so the worker rebuilds its context through PrincipalService.for_job's
     key branch (context_for_key), not the starter's membership.
     """
     agent = await w.agent("P-OWNER", ORG)

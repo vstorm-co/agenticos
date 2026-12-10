@@ -21,6 +21,7 @@ from app.core.secret_kinds import GoogleOAuthAppSecret
 from app.core.vault import seal
 from app.db.models.mcp_connection import McpConnection
 from app.services import mcp_connection as service_module
+from app.services.authz import PrincipalService
 from app.services.mcp_connection import McpConnectionService, connection_scope
 from app.services.portals import google_oauth, microsoft_oauth
 
@@ -38,8 +39,8 @@ def live_source(monkeypatch):
     from app.repositories import member_repo, organization_secret_repo
 
     monkeypatch.setattr(
-        service_module,
-        "decider_context",
+        PrincipalService,
+        "for_continuation",
         AsyncMock(
             return_value=AuthContext(user_id=INITIATOR, organization_id=SOURCE_ORG, role="owner")
         ),
@@ -610,7 +611,7 @@ async def test_org_consent_rechecks_current_authority_before_exchanging_a_code(
         None if role is None else AuthContext(user_id=INITIATOR, organization_id=org, role=role)
     )
     authority = AsyncMock(return_value=context)
-    monkeypatch.setattr(service_module, "decider_context", authority)
+    monkeypatch.setattr(PrincipalService, "for_continuation", authority)
     exchange = AsyncMock(
         return_value=(_payload(account_source_organization_id=org), [google_oauth.DRIVE])
     )
@@ -2314,7 +2315,7 @@ async def test_bridge_source_still_requires_the_original_tenant_and_owner_member
         account_source_generation=None,
     )
     if change == "left_org":
-        monkeypatch.setattr(service_module, "decider_context", AsyncMock(return_value=None))
+        monkeypatch.setattr(PrincipalService, "for_continuation", AsyncMock(return_value=None))
     assert await McpConnectionService(AsyncMock())._account_source_current(
         row, payload, uuid4() if change == "wrong_org" else SOURCE_ORG
     ) is (change == "valid")

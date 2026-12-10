@@ -9,6 +9,7 @@ import pytest
 from app.core.exceptions import AuthorizationError
 from app.core.permissions import AuthContext
 from app.db.models.mcp_connection import McpConnection
+from app.services.authz import PrincipalService
 from app.services.integrations import authority
 
 pytestmark = [pytest.mark.anyio, pytest.mark.security]
@@ -49,7 +50,7 @@ async def test_runtime_resolves_the_frozen_versions_author_not_the_consumer(
     member = AsyncMock(
         return_value=AuthContext(user_id=author, organization_id=org, role="builder")
     )
-    monkeypatch.setattr(authority, "decider_context", member)
+    monkeypatch.setattr(PrincipalService, "for_continuation", member)
     result = await authority.run_author(
         AsyncMock(),
         organization_id=org,
@@ -82,7 +83,7 @@ async def test_removed_run_version_or_membership_cannot_keep_a_shared_credential
             else SimpleNamespace(published_by_user_id=uuid4())
         ),
     )
-    monkeypatch.setattr(authority, "decider_context", AsyncMock(return_value=None))
+    monkeypatch.setattr(PrincipalService, "for_continuation", AsyncMock(return_value=None))
     with pytest.raises(AuthorizationError):
         await authority.run_author(
             AsyncMock(),
@@ -96,7 +97,7 @@ async def test_removed_run_version_or_membership_cannot_keep_a_shared_credential
 async def test_a_direct_internal_call_still_requires_a_live_binding_author(monkeypatch):
     org, person = uuid4(), uuid4()
     member = AsyncMock(return_value=AuthContext(user_id=person, organization_id=org, role="owner"))
-    monkeypatch.setattr(authority, "decider_context", member)
+    monkeypatch.setattr(PrincipalService, "for_continuation", member)
     result = await authority.run_author(
         AsyncMock(), organization_id=org, person_id=person, agent_run_id=None, workflow_run_id=None
     )

@@ -23,7 +23,7 @@ from app.core.exceptions import AppException, AuthorizationError
 from app.core.permissions import AuthContext, Perm
 from app.db.session import get_db_context
 from app.schemas.base import BaseSchema
-from app.services.access import acting_member
+from app.services.authz import PrincipalService
 
 type PlatformDescriber = Callable[
     [AgentDeps, Mapping[str, object]], Awaitable[dict[str, str] | None]
@@ -155,7 +155,7 @@ def platform_describer(tool_name: str) -> PlatformDescriber | None:
     async def describe(deps: AgentDeps, args: Mapping[str, object]) -> dict[str, str] | None:
         person = None if deps.run_person is None else str(deps.run_person)
         async with get_db_context() as db:
-            ctx = await acting_member(db, deps.organization_id, person)
+            ctx = await PrincipalService(db).for_agent_tool(deps.organization_id, person)
             if ctx is None:
                 return None
             try:

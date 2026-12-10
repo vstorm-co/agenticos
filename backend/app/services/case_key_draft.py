@@ -25,7 +25,7 @@ from app.repositories import case_key_draft_repo, dataset_repo
 from app.schemas.case_key_draft import CaseKeyDraftRead, ExtractedKeys
 from app.schemas.dataset_helpers import DatasetHelpers
 from app.schemas.scoring import MAX_KEYS, DocumentKey
-from app.services.api_key import job_context
+from app.services.authz import PrincipalService
 from app.services.background_jobs import enqueue
 from app.services.dataset import DatasetService
 from app.services.scorers import carries
@@ -175,8 +175,7 @@ class CaseKeyDraftService:
         if draft is None or draft.status != KeyDraftStatus.RUNNING.value:
             return
         try:
-            ctx = await job_context(
-                self.db,
+            ctx = await PrincipalService(self.db).for_job(
                 organization_id=organization_id,
                 user_id=draft.requested_by_user_id,
                 api_key_id=draft.created_by_api_key_id,

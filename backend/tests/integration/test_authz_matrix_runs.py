@@ -1475,7 +1475,7 @@ async def _(w: World) -> Outcome:
     return await outcome(resumed)
 
 
-# CS-003 through acting_member: ConversationTaskService.authority, which the worker
+# CS-003 through PrincipalService.for_agent_tool: ConversationTaskService.authority, which the worker
 # calls before it runs a queued background topic, rebuilds the person who started it.
 
 

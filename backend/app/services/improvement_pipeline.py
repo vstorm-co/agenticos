@@ -148,12 +148,12 @@ from app.schemas.notification import CriterionSources
 from app.schemas.scoring import DatasetScoring
 from app.services import authoring_fields, authoring_hunks, change_feed
 from app.services import improvement_states as rules
-from app.services.access import DATASET, SKILL, accessible_ids, member_context
+from app.services.access import DATASET, SKILL, accessible_ids
 from app.services.agent_registry import AgentRegistryService
-from app.services.api_key import job_context
 from app.services.authoring import AuthoringService, refuse_never_accepted
 from app.services.authoring_config import published_spec
 from app.services.authoring_evidence import MAX_EVIDENCE_RUNS, EvidencePack, PackedRun
+from app.services.authz import PrincipalService
 from app.services.background_jobs import enqueue
 from app.services.collection_access import readable_kb, writable_kb
 from app.services.criterion_access import criterion_source_access
@@ -550,7 +550,9 @@ class ImprovementPipelineService:
                     run, rules.Transition(Status.STOPPED, Stage(run.stage), StopReason.BUDGET)
                 )
                 return
-            assert ctx.user_id is not None, "job_context resolved a key issuer or active member"
+            assert ctx.user_id is not None, (
+                "PrincipalService.for_job resolved a key issuer or active member"
+            )
             child = await enqueue(
                 self.db,
                 CLASSIFY_GAPS,
@@ -2481,8 +2483,8 @@ class ImprovementPipelineService:
             return
         user_id, api_key_id = self._acting_as(run)
         try:
-            ctx = await job_context(
-                self.db, organization_id=organization_id, user_id=user_id, api_key_id=api_key_id
+            ctx = await PrincipalService(self.db).for_job(
+                organization_id=organization_id, user_id=user_id, api_key_id=api_key_id
             )
             if ctx is None:
                 return
@@ -2757,8 +2759,8 @@ class ImprovementPipelineService:
         if criteria:
             parsed = [VerdictCriterion.model_validate(item) for item in criteria]
             ids = {item.skill_id for item in parsed if item.skill_id is not None}
-            reader = await member_context(
-                self.db, organization_id=run.organization_id, user_id=user_id
+            reader = await PrincipalService(self.db).for_member(
+                organization_id=run.organization_id, user_id=user_id
             )
             owners = None if reader is None else await self._criterion_access(reader, run, ids)
             if owners is None or any(
@@ -2867,8 +2869,8 @@ class ImprovementPipelineService:
             return
         user_id, api_key_id = self._acting_as(run)
         try:
-            ctx = await job_context(
-                self.db, organization_id=organization_id, user_id=user_id, api_key_id=api_key_id
+            ctx = await PrincipalService(self.db).for_job(
+                organization_id=organization_id, user_id=user_id, api_key_id=api_key_id
             )
         except AuthenticationError:
             ctx = None
@@ -3761,8 +3763,7 @@ class ImprovementPipelineService:
                 result: rules.CheckResult | None = None
                 try:
                     user_id, api_key_id = self._acting_as(run)
-                    reader = await job_context(
-                        self.db,
+                    reader = await PrincipalService(self.db).for_job(
                         organization_id=ctx.organization_id,
                         user_id=user_id,
                         api_key_id=api_key_id,

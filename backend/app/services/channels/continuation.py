@@ -25,9 +25,9 @@ from app.db.models.agent_run import AgentRun, ApprovalStatus, RunStatus
 from app.db.models.channel_bot import ChannelBot
 from app.db.session import get_db_context
 from app.repositories import agent_run_repo, channel_bot_repo, channel_prompt_repo
-from app.services.access import decider_context
 from app.services.agent_runner import AgentRunnerService, RunSegment
 from app.services.approvals import holds_approved_own_call, past_own_platform_call
+from app.services.authz import PrincipalService
 from app.services.channels.base import OutgoingAttachment
 from app.services.channels.handback import REFUSED_NOTICE, ChatNotice, chat_destination
 from app.services.channels.handback_jobs import queue_notices, queue_segment
@@ -133,7 +133,9 @@ async def _attempt(
         # batch last continues it as them, or the replay would refuse it.
         set_impersonator(None)
         decider_user_id = run.user_id
-    decider = await decider_context(db, organization_id=organization_id, user_id=decider_user_id)
+    decider = await PrincipalService(db).for_continuation(
+        organization_id=organization_id, user_id=decider_user_id
+    )
     # Network-bound, so it runs before the row lock is taken.
     refusal = await _refusal(db, run, bot, destination, decider)
     claimed = await agent_run_repo.claim_parked_run(db, run_id, organization_id=organization_id)

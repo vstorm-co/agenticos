@@ -78,6 +78,7 @@ from app.services import routine_authority as routine_authority_module
 from app.services.agent_runner import AgentRunnerService
 from app.services.agent_trigger import AgentTriggerService
 from app.services.api_key import ApiKeyService
+from app.services.authz import PrincipalService
 from app.services.event_sources import EventSourceService
 from app.services.routine_access import RoutineAccessService
 from app.services.routine_authority import RoutineAuthority
@@ -175,7 +176,7 @@ class _Trace:
 @contextmanager
 def _traced(trace: _Trace) -> Generator[None]:
     real_review = RoutineSourceService.require_current
-    real_context = AgentTriggerService._creator_context
+    real_context = PrincipalService.for_trigger_fire
 
     async def require_current(
         self: RoutineSourceService, ctx: AuthContext, trigger: AgentTrigger, **kwargs: Any
@@ -187,16 +188,14 @@ def _traced(trace: _Trace) -> Generator[None]:
             trace.review_refusal = type(refusal).__name__
             raise
 
-    async def creator_context(
-        self: AgentTriggerService, trigger: AgentTrigger
-    ) -> AuthContext | None:
+    async def creator_context(self: PrincipalService, trigger: AgentTrigger) -> AuthContext | None:
         ctx = await real_context(self, trigger)
         trace.creator_context_built = ctx is not None
         return ctx
 
     with ExitStack() as stack:
         stack.enter_context(patch.object(RoutineSourceService, "require_current", require_current))
-        stack.enter_context(patch.object(AgentTriggerService, "_creator_context", creator_context))
+        stack.enter_context(patch.object(PrincipalService, "for_trigger_fire", creator_context))
         yield
 
 

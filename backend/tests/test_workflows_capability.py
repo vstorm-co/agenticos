@@ -19,7 +19,7 @@ from app.agents.capabilities.workflows._toolset import (
 )
 from app.agents.deps import AgentDeps
 from app.db.models.workflow import Workflow, WorkflowStatus
-from app.services.access import acting_member
+from app.services.authz import PrincipalService
 
 
 def _built(config: WorkflowsConfig | None):
@@ -59,9 +59,9 @@ def test_a_config_outside_the_limits_is_refused(config):
 
 @pytest.mark.anyio
 async def test_the_acting_member_is_nobody_for_a_run_without_a_member_id():
-    assert await acting_member(MagicMock(), None, "x") is None
-    assert await acting_member(MagicMock(), uuid.uuid4(), None) is None
-    assert await acting_member(MagicMock(), uuid.uuid4(), "not-a-uuid") is None
+    assert await PrincipalService(MagicMock()).for_agent_tool(None, "x") is None
+    assert await PrincipalService(MagicMock()).for_agent_tool(uuid.uuid4(), None) is None
+    assert await PrincipalService(MagicMock()).for_agent_tool(uuid.uuid4(), "not-a-uuid") is None
 
 
 @pytest.mark.anyio
@@ -157,7 +157,7 @@ async def test_tool_discovery_refuses_oversized_contracts_without_partial_output
     discover = toolset.tools["list_workflows"].function
     with (
         patch.object(_toolset, "get_db_context", return_value=context),
-        patch.object(_toolset, "acting_member", new=AsyncMock(return_value=actor)),
+        patch.object(PrincipalService, "for_agent_tool", new=AsyncMock(return_value=actor)),
         patch.object(_toolset.workflow_repo, "get", new=get_workflow),
         patch.object(_toolset.workflow_repo, "get_version", new=AsyncMock(return_value=version)),
         patch.object(_toolset, "resolve_access", new=AsyncMock(return_value=True)),

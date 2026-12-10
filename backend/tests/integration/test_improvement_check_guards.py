@@ -11,6 +11,7 @@ from app.core.exceptions import BadRequestError, ConcurrentChangeError, NotFound
 from app.db.models.improvement import ImprovementRun
 from app.repositories import improvement_repo
 from app.schemas.improvement import AttributionConsent, ImprovementStart
+from app.services.authz import PrincipalService
 from app.services.improvement_pipeline import ImprovementPipelineService
 from tests.integration.test_authoring import _environment as _environment
 from tests.integration.test_improvement_pipeline import _ready_proposal
@@ -126,8 +127,9 @@ async def test_review_cannot_retain_a_green_result_after_the_requester_is_revoke
     service = ImprovementPipelineService(db)
     check_id = ready.iterations[0].eval_run_ids[-1]
     before = list(ready.iterations[0].eval_run_ids)
-    with patch(
-        "app.services.improvement_pipeline.job_context",
+    with patch.object(
+        PrincipalService,
+        "for_job",
         AsyncMock(side_effect=AuthenticationError(message="The key was revoked")),
     ):
         await service.recompute_after_review(ctx, [check_id])

@@ -1,7 +1,7 @@
 meta:
   kind: findings
   schema_version: 1
-  commit: abd026c58d
+  commit: 498b1a3423
   scope: "One suspicious behaviour, to be filed as a GitHub issue and fixed in a separate PR"
 # Read README.md before adding an entry.
 entries:
@@ -86,11 +86,11 @@ entries:
         shows: "A key-started run is admitted with via_api_key, which leaves the audience person empty."
       - ref: "backend/app/agents/memory_scope.py:119"
         shows: "With no audience person and no room, no claim scope is readable."
-      - ref: "backend/app/services/memory/_runtime.py:167"
+      - ref: "backend/app/services/memory/_runtime.py:169"
         shows: "The deciding context comes from acting_member(run_person), not from the run's own (key-narrowed) context."
-      - ref: "backend/app/services/access.py:447"
+      - ref: "backend/app/services/authz/principals.py:134"
         shows: "acting_member delegates to member_context."
-      - ref: "backend/app/services/access.py:395"
+      - ref: "backend/app/services/authz/principals.py:109"
         shows: "member_context builds the context with no key_scopes."
       - ref: "backend/app/services/memory/extraction.py:182"
         shows: "Elsewhere, a run with key_scopes is excluded from writing memory."
@@ -227,9 +227,9 @@ entries:
     evidence:
       - ref: "backend/app/api/deps.py:932"
         shows: "A request naming an organization the caller is not a member of is refused, app admin or not."
-      - ref: "backend/app/services/api_key.py:540"
+      - ref: "backend/app/services/authz/principals.py:184"
         shows: "job_context rebuilds a member's context with the member role and no is_app_admin."
-      - ref: "backend/app/worker/tasks/coding_tasks.py:66"
+      - ref: "backend/app/worker/tasks/coding_tasks.py:65"
         shows: "The revert reads the change with the member-role context, which refuses it."
       - ref: "backend/app/services/knowledge_gaps.py:1887"
         shows: "classify_batch requires runs:view of the member-role context."
@@ -282,7 +282,7 @@ entries:
         shows: The Codex credential check read the membership with member_repo.get; it now reads get_active.
       - ref: backend/app/services/personal_coding.py:67
         shows: The personal coding check read the membership with member_repo.get; it now reads get_active.
-      - ref: backend/app/services/access.py:391
+      - ref: backend/app/services/authz/principals.py:103
         shows: member_context reads get_active, which refuses a deactivated account.
       - ref: backend/app/repositories/member.py:73
         shows: >-
@@ -321,7 +321,7 @@ entries:
     evidence:
       - ref: "backend/app/core/permissions.py:568"
         shows: "The docstring says the flag is set in exactly three places, none of them job_context or the eval suite owner."
-      - ref: "backend/tests/integration/test_publisher_standing.py:158"
+      - ref: "backend/tests/integration/test_publisher_standing.py:162"
         shows: "The test pins four setter files, api_key.py and eval_suite.py included."
   - id: F-106
     summary: >-
@@ -354,7 +354,7 @@ entries:
         shows: "The session refresh before paid work carries no is_app_admin."
       - ref: "backend/app/services/chat_cost_visibility.py:126"
         shows: "The chat cost check on the same socket carries is_app_admin."
-      - ref: "backend/app/services/voice/session.py:222"
+      - ref: "backend/app/services/voice/session.py:223"
         shows: "The voice socket carries it on purpose, to match get_auth_context."
       - ref: "backend/app/core/permissions.py:790"
         shows: "The flag replaces the role with every permission."
@@ -422,13 +422,13 @@ entries:
     status: verified
     verified_by: agent:authz-verifier
     evidence:
-      - ref: "backend/app/services/channels/continuation.py:136"
+      - ref: "backend/app/services/channels/continuation.py:137"
         shows: "A resumed run continues under decider_context, which carries the flag."
-      - ref: "backend/app/services/access.py:395"
+      - ref: "backend/app/services/authz/principals.py:109"
         shows: "member_context carries is_app_admin, and agent tools, routines and workers call it."
-      - ref: "backend/app/services/workflow_execution/dispatcher.py:371"
+      - ref: "backend/app/services/authz/principals.py:281"
         shows: "Every workflow step is dispatched with the starter's is_app_admin."
-      - ref: "backend/app/services/api_key.py:540"
+      - ref: "backend/app/services/authz/principals.py:184"
         shows: "job_context, for the same kind of queued work, carries no is_app_admin."
       - ref: "backend/app/core/permissions.py:790"
         shows: "The flag replaces the role with every permission."
@@ -436,14 +436,14 @@ entries:
       - by: agent:authz-verifier
         field: source_ids
         note: >-
-          Missing CS-004 (decider_context, backend/app/services/access.py:421, flag
+          Missing CS-004 (decider_context, backend/app/services/authz/principals.py:377, flag
           at :377). It rebuilds the context a resumed run continues under: the
           approval request queues continue_in_chat with spawn_after_commit
           (backend/app/services/parked_runs.py:142), and the channel continuation
-          resumes the parked run as decider_context(...) (backend/app/services/channels/continuation.py:136).
+          resumes the parked run as decider_context(...) (backend/app/services/channels/continuation.py:137).
           Resumed runs are named in the second maintainer rule, and F-646 already
           counts CS-027 (resuming a run as its owner, without the flag) as such
-          work. CS-004 also serves live callers (e.g. backend/app/services/mcp_app.py:176),
+          work. CS-004 also serves live callers (e.g. backend/app/services/mcp_app.py:178),
           like CS-003. Not included and not excluded in the summary either: CS-055
           (backend/app/workflows/nodes/notification_send/_handler.py:127), a
           workflow step that carries each recipient's flag, and CS-048
@@ -459,7 +459,7 @@ entries:
           into work with no person acting, without saying that it is also called on
           live request paths, e.g. ApprovalService._may_remember for a person
           deciding an approval (backend/app/services/approvals.py:652) and artifact
-          readers (backend/app/services/artifact.py:1444). "Stop carrying the flag
+          readers (backend/app/services/artifact.py:1440). "Stop carrying the flag
           on these paths" at CS-003 itself would also drop it from those live
           callers, against the first maintainer rule; the summary should say the
           fix is per deferred caller (as it does for CS-021 "on its worker path"
@@ -503,17 +503,17 @@ entries:
         note: "The new personal_mcp_context sentence in summary has no evidence ref. The claim is right: api_key.py:449 rebuilds through _caller (no started_earlier) and api_key.py:486 sets the flag; add a ref to api_key.py:449. Everything else in the entry I agree with, and the existing refs show what they say."
         resolved: true
     evidence:
-      - ref: "backend/app/services/api_key.py:436"
+      - ref: "backend/app/services/api_key.py:437"
         shows: "context_for_key rebuilds the context through _caller with started_earlier=True."
-      - ref: "backend/app/services/api_key.py:486"
+      - ref: "backend/app/services/authz/principals.py:84"
         shows: "_caller carries is_app_admin whenever the grant holds deployment:admin, on every path."
-      - ref: "backend/app/services/workflow_execution/dispatcher.py:379"
+      - ref: "backend/app/services/authz/principals.py:289"
         shows: "Every workflow step of a key-started run takes the key's rebuilt context."
       - ref: "backend/app/services/api_runs.py:282"
         shows: "A queued API run started with a key takes the key's rebuilt context."
-      - ref: "backend/app/services/api_key.py:532"
+      - ref: "backend/app/services/authz/principals.py:173"
         shows: "job_context's key branch returns the key's rebuilt context, flag included."
-      - ref: "backend/app/services/api_key.py:449"
+      - ref: "backend/app/services/api_key.py:450"
         shows: "personal_mcp_context rebuilds the context mid-run through _caller, without started_earlier, so it carries the flag too."
       - ref: "backend/app/core/permissions.py:791"
         shows: "The flag replaces the role with every permission."
@@ -730,9 +730,9 @@ entries:
         shows: "Configuration checks ctx.has(CHANNELS_MANAGE) on the request context, which includes is_app_admin."
       - ref: "backend/app/core/permissions.py:790"
         shows: "An app admin context holds every permission at scope ALL."
-      - ref: "backend/app/services/access.py:492"
+      - ref: "backend/app/services/authz/principals.py:345"
         shows: "publisher_context takes the role from the active membership and sets no is_app_admin."
-      - ref: "backend/app/services/channels/observation.py:245"
+      - ref: "backend/app/services/channels/observation.py:244"
         shows: "The analysis re-checks channels:manage on that rebuilt context and refuses."
   - id: F-207
     summary: >-
@@ -827,9 +827,9 @@ entries:
         shows: "_membership raises NotFoundError when the caller has no membership row, whatever the app admin flag."
       - ref: "backend/app/services/group.py:283"
         shows: "delete checks members:manage on membership.role, not on ctx."
-      - ref: "backend/app/api/deps.py:1663"
+      - ref: "backend/app/services/authz/principals.py:52"
         shows: "The path context admits a non-member app admin with is_app_admin=True."
-      - ref: "backend/app/services/access.py:419"
+      - ref: "backend/app/services/authz/principals.py:375"
         shows: "decider_context accepts a non-member app admin, as a console request does."
   - id: F-209
     summary: >-
@@ -860,11 +860,11 @@ entries:
         shows: "project_for_workspace decides with resolve_access and Perm.PROJECTS_USE."
       - ref: "backend/app/services/run_project_workspace.py:89"
         shows: "The key branch keeps the key-derived is_app_admin."
-      - ref: "backend/app/services/run_project_workspace.py:107"
+      - ref: "backend/app/services/run_project_workspace.py:109"
         shows: "It was replaced with member.is_app_admin; it is now intersected with it."
-      - ref: "backend/app/services/access.py:399"
+      - ref: "backend/app/services/authz/principals.py:113"
         shows: "member_context takes is_app_admin from the user row."
-      - ref: "backend/app/services/api_key.py:486"
+      - ref: "backend/app/services/authz/principals.py:84"
         shows: "A key context is app admin only with the deployment-admin scope."
   - id: F-210
     summary: >-
@@ -902,9 +902,9 @@ entries:
         shows: "Only a loss of the app admin flag refuses; a differing role still refuses."
       - ref: "backend/app/services/agent_runner.py:3683"
         shows: "The context handed to the delegate lookup takes is_app_admin from the run, not the user row."
-      - ref: "backend/app/services/access.py:399"
+      - ref: "backend/app/services/authz/principals.py:113"
         shows: "member_context still reads the user's flag, which the run's own value now replaces."
-      - ref: "backend/app/services/api_key.py:486"
+      - ref: "backend/app/services/authz/principals.py:84"
         shows: "The key context's flag also needs the deployment-admin scope."
   - id: F-211
     summary: >-
@@ -980,7 +980,7 @@ entries:
         shows: "served requires reads_every_workflow for a log-reading page."
       - ref: "backend/app/services/artifact_consent.py:261"
         shows: "served_many gives the latest version on reads_every_table alone."
-      - ref: "backend/app/services/artifact.py:2663"
+      - ref: "backend/app/services/artifact.py:2666"
         shows: "The console listing uses served_many for each page's current version."
   - id: F-240
     summary: >-
@@ -1020,17 +1020,17 @@ entries:
           data through open_for_run (:1406). Both added.
         resolved: true
     evidence:
-      - ref: "backend/app/services/artifact.py:2047"
+      - ref: "backend/app/services/artifact.py:2050"
         shows: "owner_user_id == user_id returned True before any membership read; it now follows the read at line 2048."
-      - ref: "backend/app/services/artifact.py:2038"
+      - ref: "backend/app/services/artifact.py:2039"
         shows: "The docstring promises a departed or deactivated member's run keeps no reach."
-      - ref: "backend/app/services/artifact.py:1472"
+      - ref: "backend/app/services/artifact.py:1469"
         shows: "Followers are filtered by _may, so a departed owner still passes."
-      - ref: "backend/app/services/artifact.py:1447"
+      - ref: "backend/app/services/artifact.py:1444"
         shows: "_served_to served the page's owner the latest version with data=True before any membership read; the membership is now read first, at line 1444."
-      - ref: "backend/app/services/artifact.py:1931"
+      - ref: "backend/app/services/artifact.py:1932"
         shows: "A comment beside request_share_with's membership read called the owner shortcut in _may deliberate, member or not; the membership is now read first, before any page is shown."
-      - ref: "backend/tests/test_artifact_pages.py:370"
+      - ref: "backend/tests/test_artifact_pages.py:371"
         shows: "The departed-member test uses a stranger, not the owner."
   - id: F-616
     summary: >-
@@ -1086,9 +1086,9 @@ entries:
     status: verified
     verified_by: agent:findings-verifier-a
     evidence:
-      - ref: "backend/app/services/voice/session.py:156"
+      - ref: "backend/app/services/voice/session.py:157"
         shows: "is_app_admin is taken from caller.ctx and replaced only when the caller has an auth_token."
-      - ref: "backend/app/services/voice/session.py:153"
+      - ref: "backend/app/services/voice/session.py:154"
         shows: "The comment said a revoked app administrator loses the flag at the next heartbeat, which held only with a session; it now covers a call with none, read off the account."
       - ref: "backend/app/services/telephony/runtime.py:700"
         shows: "A telephone call's VoiceCaller has auth_token=None."
@@ -1133,7 +1133,7 @@ entries:
           channels/prompts.py:155.
         resolved: true
     evidence:
-      - ref: "backend/app/services/api_key.py:540"
+      - ref: "backend/app/services/authz/principals.py:184"
         shows: "job_context's session branch builds the context without is_app_admin."
       - ref: "backend/app/services/agent_runner.py:4243"
         shows: "Resuming a run as its owner builds the context without is_app_admin."
@@ -1147,7 +1147,7 @@ entries:
         shows: "The nightly look builds the person's context without is_app_admin."
       - ref: "backend/app/services/proactive/_role_pack.py:32"
         shows: "The role pack install builds the person's context without is_app_admin."
-      - ref: "backend/app/services/access.py:399"
+      - ref: "backend/app/services/authz/principals.py:113"
         shows: "member_context, the named constructor for acting as a member, carries is_app_admin."
   - id: F-851
     summary: >-
@@ -1236,7 +1236,7 @@ entries:
         shows: "DELETE /rag/collections/{name} was gated by require(collections:edit); the gate is gone and the service decides."
       - ref: "backend/app/api/routes/v1/rag.py:420"
         shows: "POST /rag/collections/{name}/ingest was gated by require(collections:edit); the gate is gone and the service decides."
-      - ref: "backend/app/api/deps.py:1684"
+      - ref: "backend/app/api/deps.py:1670"
         shows: "require raises AuthorizationError when the role holds the permission at no scope; it does not read grants."
       - ref: "backend/app/services/collection_access.py:107"
         shows: "writable_kb decides an org base with resolve_access, which an edit grant satisfies."
@@ -1262,13 +1262,13 @@ entries:
     verified_by: agent:api_keys-matrix-verifier
     disagreements: []
     evidence:
-      - ref: "backend/app/services/api_key.py:145"
+      - ref: "backend/app/services/api_key.py:146"
         shows: "Grantable scopes come from ctx.permissions, which include every permission for an app admin."
       - ref: "backend/app/core/permissions.py:790"
         shows: "An app admin's session context holds every permission at Scope.ALL."
-      - ref: "backend/app/services/api_key.py:181"
+      - ref: "backend/app/services/api_key.py:182"
         shows: "create refuses only scopes outside those grantable permissions."
-      - ref: "backend/app/services/api_key.py:486"
+      - ref: "backend/app/services/authz/principals.py:84"
         shows: "The key's context carries is_app_admin only for an OAuth grant with deployment:admin, so the key is narrowed to the issuer's role."
   - id: F-931
     summary: >-
@@ -1331,7 +1331,7 @@ entries:
         shows: "The only grant change on leaving lowers edit_data on the leaver's pages; direct grants stay."
       - ref: "backend/app/repositories/resource_grant.py:44"
         shows: "A direct grant reaches its subject by subject_user_id with no membership join."
-      - ref: "backend/app/services/access.py:486"
+      - ref: "backend/app/services/authz/principals.py:339"
         shows: "publisher_context falls back to viewer for a publisher with no active membership."
       - ref: "backend/app/services/access.py:239"
         shows: "With no role scope, resolve_access consults the subject's grant level on the row."
@@ -1391,7 +1391,7 @@ entries:
         shows: "create decides agents:publish on the caller's request context."
       - ref: "backend/app/core/permissions.py:791"
         shows: "An app admin's context holds every permission at ALL."
-      - ref: "backend/app/services/access.py:493"
+      - ref: "backend/app/services/authz/principals.py:347"
         shows: "publisher_context builds the turn's context from the membership role, without is_app_admin."
       - ref: "backend/app/core/permissions.py:458"
         shows: "The viewer role holds no agents:run."
@@ -1441,15 +1441,15 @@ entries:
     verified_by: agent:routines-matrix-verifier
     disagreements: []
     evidence:
-      - ref: "backend/app/services/agent_trigger.py:3490"
+      - ref: "backend/app/services/agent_trigger.py:3493"
         shows: "The fire re-reads the source review as the creator before its run check."
       - ref: "backend/app/services/routine_sources.py:444"
         shows: "_review fetches the runnable spec as the creator, which checks agents:run and raises NotFoundError when it is lost."
-      - ref: "backend/app/services/agent_trigger.py:3491"
+      - ref: "backend/app/services/agent_trigger.py:3494"
         shows: "The fire catches that NotFoundError as a source-review refusal."
-      - ref: "backend/app/services/agent_trigger.py:3501"
+      - ref: "backend/app/services/agent_trigger.py:3504"
         shows: "It records a blocked attempt with reason source_review_required and returns without disabling the routine."
-      - ref: "backend/app/services/agent_trigger.py:3477"
+      - ref: "backend/app/services/agent_trigger.py:3480"
         shows: "The grants-aware run check, and the creator_cannot_run_agent disable after it, came later and were not reached; they now run before the source review."
   - id: F-952
     summary: >-
@@ -1470,11 +1470,11 @@ entries:
     verified_by: agent:routines-matrix-verifier
     disagreements: []
     evidence:
-      - ref: "backend/app/services/agent_trigger.py:1049"
+      - ref: "backend/app/services/agent_trigger.py:1052"
         shows: "create checks agents:run on the agent with the request context."
       - ref: "backend/app/core/permissions.py:791"
         shows: "An app admin context holds every permission at ALL."
-      - ref: "backend/app/services/agent_trigger.py:4087"
+      - ref: "backend/app/services/authz/principals.py:218"
         shows: "_creator_context builds the fire's context from the membership role, without is_app_admin."
       - ref: "backend/app/core/permissions.py:458"
         shows: "The Viewer role holds no agents:run."
@@ -1543,15 +1543,15 @@ entries:
     evidence:
       - ref: "backend/app/api/routes/v1/app_tasks.py:27"
         shows: "The router is marked PUBLIC, so no route carries a require(...) gate."
-      - ref: "backend/app/services/app_task.py:169"
+      - ref: "backend/app/services/app_task.py:170"
         shows: "A personal task passes when the caller is its creator; the credential and its scopes are not read."
-      - ref: "backend/app/services/app_task.py:284"
+      - ref: "backend/app/services/app_task.py:285"
         shows: "list_for_app narrows Projects by the caller's view right and passes on; the personal tasks are added later by the repository."
       - ref: "backend/app/repositories/app_task.py:88"
         shows: "list_visible selects every personal task of the caller, with no scope test."
       - ref: "backend/app/services/access.py:260"
         shows: "The task's runs are refused to any key that did not start a public-origin run."
-      - ref: "backend/app/api/deps.py:1773"
+      - ref: "backend/app/api/deps.py:1759"
         shows: "personal_key_needs is how a person's own settings are held to what a key was issued for."
   - id: F-971
     summary: >-
@@ -1580,7 +1580,7 @@ entries:
         shows: "source_token checks the product's read scope and no one's right to the account."
       - ref: "backend/app/worker/tasks/rag_tasks.py:1248"
         shows: "The worker mints the token, and renews it, by organization and connection id alone."
-      - ref: "backend/app/services/integrations/authority.py:16"
+      - ref: "backend/app/services/integrations/authority.py:17"
         shows: "authorize is the mcp:manage check a run repeats at use and a source does not."
   - id: F-972
     summary: >-
@@ -1600,11 +1600,11 @@ entries:
     verified_by: agent:findings-verifier-d
     disagreements: []
     evidence:
-      - ref: "backend/app/services/mcp_connection.py:2412"
+      - ref: "backend/app/services/mcp_connection.py:2413"
         shows: "connect_application_account refuses impersonation and then goes straight to the credential lookup."
-      - ref: "backend/app/services/mcp_connection.py:2597"
+      - ref: "backend/app/services/mcp_connection.py:2598"
         shows: "connect_imap_account re-reads the active membership first."
-      - ref: "backend/app/services/mcp_connection.py:2316"
+      - ref: "backend/app/services/mcp_connection.py:2317"
         shows: "account_start re-reads it too."
   - id: F-981
     summary: >-

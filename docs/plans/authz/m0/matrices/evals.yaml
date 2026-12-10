@@ -2,7 +2,7 @@
 meta:
   kind: matrix
   schema_version: 1
-  commit: abd026c58d
+  commit: 498b1a3423
   scope: 'Evals and improvement: datasets, eval suites and runs, scoring, authoring requests, improvement and skill-improvement runs, knowledge gaps, promotion gates'
   prefix: EVL
   not_pinned:
@@ -262,9 +262,9 @@ entries:
     status: verified
     verified_by: agent:evals-matrix-verifier
     evidence:
-      - ref: backend/app/services/eval_run_worker.py:489
+      - ref: backend/app/services/eval_run_worker.py:488
         shows: runs:view is the first condition of _may_still_run and the demoted Member lacks it.
-      - ref: backend/app/services/eval_run_worker.py:421
+      - ref: backend/app/services/eval_run_worker.py:420
         shows: _begin ends the run as failed when _may_still_run is false.
   - id: M-EVL-016
     principal: P-BUILDER
@@ -280,7 +280,7 @@ entries:
     status: verified
     verified_by: agent:evals-matrix-verifier
     evidence:
-      - ref: backend/app/services/eval_run_worker.py:489
+      - ref: backend/app/services/eval_run_worker.py:488
         shows: Builder still holds runs:view, agents:run and datasets:run, so the run goes on and completes.
   - id: M-EVL-017
     principal: P-BUILDER
@@ -590,9 +590,9 @@ entries:
     status: verified
     verified_by: agent:evals-matrix-verifier
     evidence:
-      - ref: backend/app/services/skill_check.py:2623
+      - ref: backend/app/services/skill_check.py:2621
         shows: The skill must be editable first, which the grant satisfies.
-      - ref: backend/app/services/skill_check.py:2624
+      - ref: backend/app/services/skill_check.py:2622
         shows: Without datasets:edit the call raises AuthorizationError.
   - id: M-EVL-035
     principal: P-BUILDER
@@ -608,7 +608,7 @@ entries:
     status: verified
     verified_by: agent:evals-matrix-verifier
     evidence:
-      - ref: backend/app/services/skill_check.py:2624
+      - ref: backend/app/services/skill_check.py:2622
         shows: Builder holds datasets:edit, so the dataset is created.
   - id: M-EVL-036
     principal: P-MEMBER
@@ -625,9 +625,9 @@ entries:
     status: verified
     verified_by: agent:evals-matrix-verifier
     evidence:
-      - ref: backend/app/services/improvement_pipeline.py:1097
+      - ref: backend/app/services/improvement_pipeline.py:1099
         shows: read calls _require_runs after the agent is resolved.
-      - ref: backend/app/services/improvement_pipeline.py:1152
+      - ref: backend/app/services/improvement_pipeline.py:1154
         shows: Without runs:view _require_runs raises AuthorizationError.
   - id: M-EVL-037
     principal: P-BUILDER
@@ -643,7 +643,7 @@ entries:
     status: verified
     verified_by: agent:evals-matrix-verifier
     evidence:
-      - ref: backend/app/services/improvement_pipeline.py:1152
+      - ref: backend/app/services/improvement_pipeline.py:1154
         shows: Builder holds runs:view, so the session is read.
   - id: M-EVL-038
     principal: P-BUILDER
@@ -660,9 +660,9 @@ entries:
     status: verified
     verified_by: agent:evals-matrix-verifier
     evidence:
-      - ref: backend/app/services/improvement_pipeline.py:1803
+      - ref: backend/app/services/improvement_pipeline.py:1805
         shows: runs:view is held.
-      - ref: backend/app/services/improvement_pipeline.py:1804
+      - ref: backend/app/services/improvement_pipeline.py:1806
         shows: registry.may_edit holds for the agent's owner.
   - id: M-EVL-039
     principal: P-OPERATOR
@@ -679,7 +679,7 @@ entries:
     status: verified
     verified_by: agent:evals-matrix-verifier
     evidence:
-      - ref: backend/app/services/improvement_pipeline.py:1804
+      - ref: backend/app/services/improvement_pipeline.py:1806
         shows: registry.may_edit is false for an Operator, who holds no agents:edit.
   - id: M-EVL-040
     principal: P-BUILDER
@@ -696,7 +696,7 @@ entries:
     status: verified
     verified_by: agent:evals-matrix-verifier
     evidence:
-      - ref: backend/app/services/improvement_pipeline.py:1549
+      - ref: backend/app/services/improvement_pipeline.py:1551
         shows: Anyone but the creator without org:settings gets AuthorizationError.
   - id: M-EVL-041
     principal: P-ADMIN
@@ -712,7 +712,7 @@ entries:
     status: verified
     verified_by: agent:evals-matrix-verifier
     evidence:
-      - ref: backend/app/services/improvement_pipeline.py:1549
+      - ref: backend/app/services/improvement_pipeline.py:1551
         shows: Admin holds org:settings, so not being the creator is no refusal.
   - id: M-EVL-042
     principal: P-BUILDER
@@ -728,7 +728,7 @@ entries:
     status: verified
     verified_by: agent:evals-matrix-verifier
     evidence:
-      - ref: backend/app/services/improvement_pipeline.py:1549
+      - ref: backend/app/services/improvement_pipeline.py:1551
         shows: The creator may stop their own session.
   - id: M-EVL-043
     principal: P-MEMBER
@@ -745,7 +745,7 @@ entries:
     status: verified
     verified_by: agent:evals-matrix-verifier
     evidence:
-      - ref: backend/app/services/improvement_pipeline.py:1560
+      - ref: backend/app/services/improvement_pipeline.py:1562
         shows: Without runs:view the caller gets only id and status.
   - id: M-EVL-044
     principal: P-BUILDER
@@ -762,7 +762,7 @@ entries:
     status: verified
     verified_by: agent:evals-matrix-verifier
     evidence:
-      - ref: backend/app/services/skill_improvement.py:3061
+      - ref: backend/app/services/skill_improvement.py:3060
         shows: _may_discard is the creator or org:settings.
       - ref: backend/app/services/skill_improvement.py:1386
         shows: cancel refuses when _may_discard is false.
@@ -780,7 +780,7 @@ entries:
     status: verified
     verified_by: agent:evals-matrix-verifier
     evidence:
-      - ref: backend/app/services/skill_improvement.py:3061
+      - ref: backend/app/services/skill_improvement.py:3060
         shows: Admin holds org:settings.
   - id: M-EVL-046
     principal: P-BUILDER
@@ -796,7 +796,7 @@ entries:
     status: verified
     verified_by: agent:evals-matrix-verifier
     evidence:
-      - ref: backend/app/services/skill_improvement.py:3061
+      - ref: backend/app/services/skill_improvement.py:3060
         shows: The creator may stop their own session.
   - id: M-EVL-047
     principal: P-MEMBER
@@ -987,9 +987,9 @@ entries:
     status: verified
     verified_by: agent:evals-matrix-verifier
     evidence:
-      - ref: backend/app/services/key_coverage.py:511
+      - ref: backend/app/services/key_coverage.py:510
         shows: Without runs:view readable is the labels of the caller's unmasked cases.
-      - ref: backend/app/services/key_coverage.py:520
+      - ref: backend/app/services/key_coverage.py:519
         shows: An item whose key is not a readable label is skipped.
   - id: M-EVL-058
     principal: P-BUILDER
@@ -1005,7 +1005,7 @@ entries:
     status: verified
     verified_by: agent:evals-matrix-verifier
     evidence:
-      - ref: backend/app/services/key_coverage.py:511
+      - ref: backend/app/services/key_coverage.py:510
         shows: With runs:view readable is None and nothing is filtered.
   - id: M-EVL-059
     principal: P-KEY-OAUTH-SCOPED
@@ -1022,7 +1022,7 @@ entries:
     status: verified
     verified_by: agent:evals-matrix-verifier
     evidence:
-      - ref: backend/app/services/improvement_pipeline.py:1351
+      - ref: backend/app/services/improvement_pipeline.py:1353
         shows: Without members:view no user is fetched, so actor names stay empty.
   - id: M-EVL-060
     principal: P-KEY-OAUTH-SCOPED
@@ -1038,7 +1038,7 @@ entries:
     status: verified
     verified_by: agent:evals-matrix-verifier
     evidence:
-      - ref: backend/app/services/improvement_pipeline.py:1351
+      - ref: backend/app/services/improvement_pipeline.py:1353
         shows: With members:view the actors are looked up and named.
   - id: M-EVL-061
     principal: P-KEY-OAUTH-SCOPED
@@ -1055,7 +1055,7 @@ entries:
     status: verified
     verified_by: agent:evals-round2-verifier-b
     evidence:
-      - ref: backend/app/services/skill_improvement.py:2761
+      - ref: backend/app/services/skill_improvement.py:2760
         shows: Without datasets:view at scope ALL the runs that answered an eval case are dropped from the shown set.
   - id: M-EVL-062
     principal: P-KEY-OAUTH-SCOPED
@@ -1071,7 +1071,7 @@ entries:
     status: verified
     verified_by: agent:evals-round2-verifier-b
     evidence:
-      - ref: backend/app/services/skill_improvement.py:2761
+      - ref: backend/app/services/skill_improvement.py:2760
         shows: With datasets:view at scope ALL the eval answer stays among the shown runs.
   - id: M-EVL-063
     principal: P-OPERATOR
@@ -1093,7 +1093,7 @@ entries:
     evidence:
       - ref: backend/app/services/skill_search_access.py:66
         shows: "skills:edit through resolve_access is required to read the search's text; Operator holds runs:view and skills:view only."
-      - ref: backend/app/services/skill_check.py:1742
+      - ref: backend/app/services/skill_check.py:1740
         shows: "The read marks the text hidden and blanks the content when may_read_text refuses."
   - id: M-EVL-064
     principal: P-BUILDER
@@ -1188,7 +1188,7 @@ entries:
         shows: "start records the key the run was started with."
       - ref: backend/app/services/eval_run_worker.py:412
         shows: "The worker rebuilds the run's context through job_context with the recorded key."
-      - ref: backend/app/services/api_key.py:527
+      - ref: backend/app/services/authz/principals.py:168
         shows: "A job started with a key takes the key's context as it is now, through context_for_key."
-      - ref: backend/app/services/eval_run_worker.py:421
+      - ref: backend/app/services/eval_run_worker.py:420
         shows: "The rebuilt context must still hold runs:view, agents:run and datasets:run, which a Builder's full-access key keeps."

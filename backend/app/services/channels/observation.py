@@ -29,9 +29,9 @@ from app.schemas.channel_observer import (
     NativeChannelJoinDecision,
     ObservedChannelMessage,
 )
-from app.services.access import publisher_context
 from app.services.agent_registry import AgentRegistryService, UnpublishedCandidate
 from app.services.agent_runner import AgentRunnerService
+from app.services.authz import PrincipalService
 from app.services.background_jobs import enqueue
 from app.services.channel_bot import unseal_bot_token
 from app.services.channels import get_adapter
@@ -237,8 +237,7 @@ async def _authority(
         raise AuthorizationError(message="The bot or its execution account is no longer available")
     if admission_fingerprint(bot) != payload.admission_hash:
         raise AuthorizationError(message="The bot's identity or access policy changed")
-    ctx = await publisher_context(
-        db,
+    ctx = await PrincipalService(db).for_public_surface(
         publisher_user_id=exposure.observation_user_id,
         organization_id=payload.organization_id,
     )

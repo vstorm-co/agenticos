@@ -11,6 +11,7 @@ from pydantic import ValidationError
 
 from app.core.permissions import AuthContext, Perm
 from app.db.models.workflow_run import NodeAttempt, NodeRun, WorkflowRun
+from app.services.authz import PrincipalService
 from app.services.workflow_execution import dispatcher, script_calls
 from app.services.workflow_execution.exceptions import (
     InvalidBindingError,
@@ -95,7 +96,7 @@ async def test_direct_resource_access_checks_publisher_before_replaying_a_call(
             )
         ),
     )
-    monkeypatch.setattr(dispatcher, "member_context", AsyncMock(return_value=publisher))
+    monkeypatch.setattr(PrincipalService, "for_member", AsyncMock(return_value=publisher))
     monkeypatch.setattr(
         dispatcher.workflow_repo,
         "get_version",

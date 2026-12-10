@@ -61,7 +61,7 @@ async def test_boundary_failure_is_recorded_before_a_paid_child_can_start(
             "bad_request": BadRequestError(message="Archived resource"),
         }[boundary]
         target = (
-            "app.services.improvement_pipeline.job_context"
+            "app.services.authz.PrincipalService.for_job"
             if boundary == "authentication"
             else "app.services.improvement_pipeline.ImprovementPipelineService._inputs"
         )

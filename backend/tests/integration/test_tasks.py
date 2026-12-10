@@ -16,6 +16,7 @@ from app.db.models.task_board import TaskBoard, TaskLink
 from app.db.models.user import User
 from app.schemas.task import BoardEnsure, TaskCreate, TaskUpdate
 from app.schemas.virtual_table import ColumnInput, RecordUpdate, SchemaUpdate, TableUpdate
+from app.services.authz import PrincipalService
 from app.services.task_execution import TaskExecution
 from app.services.tasks import TaskLifecycle, TaskService
 from app.services.virtual_tables import VirtualTableService
@@ -1439,7 +1440,7 @@ async def test_assignee_picker_reads_every_page_and_refuses_a_noneditable_manage
 ):
     from unittest.mock import AsyncMock, MagicMock
 
-    from app.services import access, tasks
+    from app.services import tasks
 
     data = await world(db)
     ctx = data.contexts[0]
@@ -1451,7 +1452,7 @@ async def test_assignee_picker_reads_every_page_and_refuses_a_noneditable_manage
     ]
     listing = AsyncMock(side_effect=[members[:100], members[100:]])
     monkeypatch.setattr(tasks.member_repo, "list_for_org", listing)
-    monkeypatch.setattr(access, "member_context", AsyncMock(return_value=ctx))
+    monkeypatch.setattr(PrincipalService, "for_member", AsyncMock(return_value=ctx))
     assert len(await service.assignee_options(ctx, board.table_id)) == 101
     assert listing.await_args.kwargs["skip"] == 100
     monkeypatch.setattr(tasks, "board_allows", AsyncMock(return_value=False))

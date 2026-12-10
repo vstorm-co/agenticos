@@ -1,7 +1,7 @@
 meta:
   kind: matrix
   schema_version: 1
-  commit: abd026c58d
+  commit: 498b1a3423
   scope: "Knowledge bases: personal, org and app scope; read and write (plan section 4.1)"
   prefix: KB
 # Read README.md before adding a case.
@@ -179,7 +179,7 @@ entries:
         shows: get answers not found for a base readable_kb refuses, as for an absent one.
       - ref: backend/app/services/collection_access.py:81
         shows: readable_kb admits a personal base only to its owner, and through a key only one allowing collections:view; no role or grant is read.
-      - ref: backend/app/services/api_key.py:71
+      - ref: backend/app/services/api_key.py:72
         shows: The read-only preset holds collections:view, not collections:edit.
   - id: M-KB-009
     principal: P-KEY-READONLY
@@ -204,7 +204,7 @@ entries:
         shows: readable_kb admits a personal base only to its owner, and through a key only one allowing collections:view; no role or grant is read.
       - ref: backend/app/services/collection_access.py:103
         shows: writable_kb admits a personal base only to its owner while a member, and through a key only one allowing collections:edit; no role, grant or app admin flag is read.
-      - ref: backend/app/services/api_key.py:71
+      - ref: backend/app/services/api_key.py:72
         shows: The read-only preset holds collections:view, not collections:edit.
       - ref: backend/app/services/knowledge_base.py:667
         shows: A base the caller can read but not write is refused with AuthorizationError.
@@ -229,7 +229,7 @@ entries:
         shows: update resolves the base through get_for_write before reading the body.
       - ref: backend/app/services/collection_access.py:103
         shows: writable_kb admits a personal base only to its owner while a member, and through a key only one allowing collections:edit; no role, grant or app admin flag is read.
-      - ref: backend/app/services/api_key.py:168
+      - ref: backend/app/services/api_key.py:169
         shows: The full-access preset holds every grantable permission the issuer has but personal consent and personal MCP use.
       - ref: backend/app/core/permissions.py:427
         shows: Member holds collections:edit at OWN.
@@ -703,7 +703,7 @@ entries:
         shows: PATCH /kb/{id} has no require(...) and calls KnowledgeBaseService.update.
       - ref: backend/app/services/knowledge_base.py:1064
         shows: update resolves the base through get_for_write before reading the body.
-      - ref: backend/app/services/api_key.py:71
+      - ref: backend/app/services/api_key.py:72
         shows: The read-only preset holds collections:view, not collections:edit.
       - ref: backend/app/core/permissions.py:766
         shows: A key's permissions are the issuer's role narrowed to the key's scopes.
@@ -1092,9 +1092,9 @@ entries:
     evidence:
       - ref: backend/app/services/embedding_probe.py:184
         shows: At call time the refreshed context must still hold collections:edit.
-      - ref: backend/app/services/embedding_probe_call.py:87
+      - ref: backend/app/services/embedding_probe_call.py:88
         shows: run_probe_call asks authorize on the refreshed context before the provider is reached.
-      - ref: backend/app/services/embedding_probe_call.py:61
+      - ref: backend/app/services/embedding_probe_call.py:62
         shows: The refreshed context takes the role from the current membership.
   - id: M-KB-049
     principal: P-MEMBER
@@ -1114,9 +1114,9 @@ entries:
     evidence:
       - ref: backend/app/services/embedding_probe.py:184
         shows: At call time the refreshed context must still hold collections:edit.
-      - ref: backend/app/services/embedding_probe_call.py:87
+      - ref: backend/app/services/embedding_probe_call.py:88
         shows: run_probe_call asks authorize on the refreshed context before the provider is reached.
-      - ref: backend/app/services/embedding_probe_call.py:61
+      - ref: backend/app/services/embedding_probe_call.py:62
         shows: The refreshed context takes the role from the current membership.
   - id: M-KB-050
     principal: P-MEMBER

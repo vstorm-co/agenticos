@@ -150,9 +150,9 @@ from app.schemas.skill_version import PersonRef, ReturnToMain
 from app.services import authoring_hunks
 from app.services import improvement_states as rules
 from app.services.access import AGENT, DATASET, SKILL, accessible_ids, resolve_access
-from app.services.api_key import job_context
 from app.services.authoring import AuthoringService
 from app.services.authoring_evidence import EvidencePack
+from app.services.authz import PrincipalService
 from app.services.background_jobs import enqueue
 from app.services.dataset import redact_credentials
 from app.services.improvement_data import quotes_a_question
@@ -1805,8 +1805,7 @@ class SkillImprovementService:
             return
         stage = None if run.stage is None else Stage(run.stage)
         try:
-            ctx = await job_context(
-                self.db,
+            ctx = await PrincipalService(self.db).for_job(
                 organization_id=organization_id,
                 user_id=run.actor_user_id or run.created_by_user_id,
                 api_key_id=run.actor_api_key_id if run.actor_user_id else run.created_by_api_key_id,

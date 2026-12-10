@@ -37,7 +37,8 @@ from app.db.session import get_db_context
 from app.repositories import workflow as workflow_repo
 from app.schemas.workflow_run import WorkflowRunRead
 from app.services import rate_limit
-from app.services.access import WORKFLOW, acting_member, resolve_access
+from app.services.access import WORKFLOW, resolve_access
+from app.services.authz import PrincipalService
 from app.services.workflow_execution.facade import WorkflowExecutionService
 from app.workflows.contracts.input_schema import MAX_DISCOVERY_BYTES
 from app.workflows.nodes.core_input._handler import TriggerInputConfig, effective_input_schema
@@ -133,7 +134,9 @@ def build_workflows_toolset(
         refusal, as the text the model reads."""
         try:
             async with get_db_context() as db:
-                auth = await acting_member(db, ctx.deps.organization_id, ctx.deps.user_id)
+                auth = await PrincipalService(db).for_agent_tool(
+                    ctx.deps.organization_id, ctx.deps.user_id
+                )
                 if auth is None:
                     return "Workflows can only be started for a member of an organization."
                 return await work(db, auth)

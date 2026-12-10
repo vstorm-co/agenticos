@@ -32,8 +32,8 @@ from app.db.models.project import Project
 from app.db.models.resource_grant import Visibility
 from app.schemas.api_key import ApiKeyCreate
 from app.services import agent_runner
-from app.services.access import publisher_context
-from app.services.api_key import ApiKeyService, api_key_prefix, job_context
+from app.services.api_key import ApiKeyService, api_key_prefix
+from app.services.authz import PrincipalService
 from app.services.oauth_server import OAuthServerService
 from app.services.run_project_workspace import ProjectRunAuthority
 from tests.integration import authz_matrix
@@ -425,8 +425,8 @@ async def _(w: World) -> Outcome:
     await ApiKeyService(w.db).revoke(await w.setup_ctx("P-MEMBER"), key.id)
     w.acted_as.add("P-KEY-FULL")
     return await outcome(
-        lambda: job_context(
-            w.db, organization_id=w.org_a.id, user_id=key.user_id, api_key_id=key.id
+        lambda: PrincipalService(w.db).for_job(
+            organization_id=w.org_a.id, user_id=key.user_id, api_key_id=key.id
         )
     )
 
@@ -523,8 +523,8 @@ async def _(w: World) -> Outcome:
 async def _(w: World) -> Outcome:
     project = await _project(w, "P-BUILDER")
     w.acted_as.add("P-PUBLISHER")
-    ctx = await publisher_context(
-        w.db, organization_id=w.org_a.id, publisher_user_id=w.users["P-BUILDER"].id
+    ctx = await PrincipalService(w.db).for_public_surface(
+        organization_id=w.org_a.id, publisher_user_id=w.users["P-BUILDER"].id
     )
     return await _project_access(w, ctx, project, refused_text="connected organization member")
 

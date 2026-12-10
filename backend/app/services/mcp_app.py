@@ -72,8 +72,9 @@ from app.repositories import agent_run_repo
 from app.repositories import conversation as conversation_repo
 from app.repositories import mcp_connection as mcp_connection_repo
 from app.schemas.mcp_app import McpAppApprovalRead
-from app.services.access import AGENT, decider_context, resolve_access
+from app.services.access import AGENT, resolve_access
 from app.services.artifact import content_address
+from app.services.authz import PrincipalService
 from app.services.conversation import ConversationService
 from app.services.mcp_app_approval import approval_status, authorize_app_action
 from app.services.mcp_app_policy import page_policy
@@ -173,7 +174,9 @@ class McpAppService:
         record = stored_record(call.mcp_app) if call is not None else None
         if call is None or record is None:
             raise NotFoundError(message=_GONE)
-        context = await decider_context(self.db, organization_id=organization_id, user_id=user_id)
+        context = await PrincipalService(self.db).for_continuation(
+            organization_id=organization_id, user_id=user_id
+        )
         message = await conversation_repo.get_message_by_id(self.db, call.message_id)
         if context is None or message is None:
             raise NotFoundError(message=_GONE)

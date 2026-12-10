@@ -19,6 +19,7 @@ from app.db.models.organization import Organization, OrganizationMember
 from app.db.models.resource_grant import ResourceGrant
 from app.db.models.user import User
 from app.repositories import agent_run_repo
+from app.services.authz import PrincipalService
 from app.services.routine_authority import RoutineAuthority
 from tests.routine_source_support import reviewed_sources
 
@@ -766,7 +767,7 @@ async def test_resumed_routine_refuses_corrupt_or_removed_original_authority(
 async def test_one_shot_authority_requires_current_task_execution_access(db, monkeypatch, change):
     from unittest.mock import AsyncMock
 
-    from app.services import access, task_access
+    from app.services import task_access
 
     world = await _world(db)
     authority = await RoutineAuthority.capture(db, world.ctx, agent_id=world.agent.id, run=None)
@@ -774,8 +775,8 @@ async def test_one_shot_authority_requires_current_task_execution_access(db, mon
     world.trigger.one_shot = True
     await db.flush()
     monkeypatch.setattr(
-        access,
-        "member_context",
+        PrincipalService,
+        "for_member",
         AsyncMock(return_value=None if change == "no_member" else world.ctx),
     )
     monkeypatch.setattr(

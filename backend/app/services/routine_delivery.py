@@ -247,10 +247,12 @@ class RoutineFindingService:
             "routine_kind": origin_kind,
         }
         from app.core.permissions import Perm
-        from app.services.access import member_context
+        from app.services.authz import PrincipalService
         from app.services.tasks import TaskService
 
-        owner = await member_context(self.db, organization_id=run.organization_id, user_id=user_id)
+        owner = await PrincipalService(self.db).for_member(
+            organization_id=run.organization_id, user_id=user_id
+        )
         if owner is not None and owner.has(Perm.TABLES_CREATE):
             from app.services.virtual_tables.exceptions import QuotaExceededError
 

@@ -135,6 +135,7 @@ from app.services import (
 )
 from app.services.access import AGENT, resolve_access, visible_resource_ids
 from app.services.agent_registry import AgentRegistryService
+from app.services.authz import PrincipalService
 from app.services.background_jobs import enqueue
 from app.services.channels.teams_post import in_group_chat, post_to_teams
 from app.services.conversation import ConversationService
@@ -703,7 +704,9 @@ class AgentTriggerService:
         answers: list[TriggerReadiness] = []
         for read, trigger in zip(reads, rows, strict=True):
             if trigger.created_by_user_id not in creators:
-                creators[trigger.created_by_user_id] = await self._creator_context(trigger)
+                creators[trigger.created_by_user_id] = await PrincipalService(
+                    self.db
+                ).for_trigger_fire(trigger)
             answers.append(
                 TriggerReadiness(
                     trigger_id=trigger.id,
@@ -1782,7 +1785,7 @@ class AgentTriggerService:
         if changes.get("is_active") is True:
             # Admitted as the routine fires, as its creator: whoever resumes it
             # neither lends it their own trust nor narrows it to what they can see.
-            creator = await self._creator_context(updated)
+            creator = await PrincipalService(self.db).for_trigger_fire(updated)
             if creator is None:
                 raise RoutineSourcesRequired()
             await self.sources.require_current(
@@ -2583,7 +2586,7 @@ class AgentTriggerService:
         persist_refresh: bool = False,
     ) -> UUID | None:
         """Snapshot the review usable by the current creator for this event origin."""
-        ctx = await self._creator_context(trigger)
+        ctx = await PrincipalService(self.db).for_trigger_fire(trigger)
         if ctx is None:
             return None
         try:
@@ -2825,7 +2828,7 @@ class AgentTriggerService:
                     self.db, activation_id=wait.id, status="cancelled", reason="routine_changed"
                 )
                 continue
-            ctx = await self._creator_context(trigger)
+            ctx = await PrincipalService(self.db).for_trigger_fire(trigger)
             if ctx is None:
                 await self._disable(trigger, reason="creator_not_active")
                 continue
@@ -3463,7 +3466,7 @@ class AgentTriggerService:
         if await self._stop_for_monthly_budget(trigger):
             logger.info("trigger_fire_skipped_budget", extra={"trigger_id": str(trigger.id)})
             return
-        ctx = await self._creator_context(trigger)
+        ctx = await PrincipalService(self.db).for_trigger_fire(trigger)
         if ctx is None:
             # No *active* membership to take a role from - the creator left the
             # organization, was deactivated, or the user row itself is gone and
@@ -4059,47 +4062,6 @@ class AgentTriggerService:
                 answer=receipt.answer,
                 source_conversation_id=delivered.conversation_id,
             )
-
-    async def _creator_context(self, trigger: AgentTrigger) -> AuthContext | None:
-        """The creator's current authorization context, or None if they are gone.
-
-        Re-resolved every fire, never cached on the row: authority is whatever the
-        creator's membership says *now*, so a role changed yesterday takes effect
-        today. None means there is no membership to take a role from, and the
-        caller disables the trigger.
-
-        `get_active`, not `get`: deactivating a user leaves the membership row in
-        place, so a plain `get` would rebuild the disabled account's old role and
-        keep firing on the schedule (or on a signed delivery the deactivated
-        creator still holds the secret for) even though that account is refused
-        everywhere a person signs in. Only an account that can still sign in may
-        run an agent with nobody at the keyboard.
-        """
-        if trigger.created_by_user_id is None:
-            return None
-        membership = await member_repo.get_active(
-            self.db,
-            organization_id=trigger.organization_id,
-            user_id=trigger.created_by_user_id,
-        )
-        if membership is None:
-            return None
-        return AuthContext(
-            user_id=trigger.created_by_user_id,
-            routine_id=trigger.id,
-            organization_id=trigger.organization_id,
-            role=membership.role,
-            # The creator is the authority a fire runs under, not a memory end-user:
-            # an unattended run reaches no person's store or connections - unless the
-            # creator let this trigger act as them (#2027), and then on the terms
-            # `fired_as_creator` carries to the run.
-            subject_is_publisher_fallback=not trigger.runs_as_creator,
-            fired_as_creator=(
-                cast(Literal["schedule", "event"], trigger.trigger_type)
-                if trigger.runs_as_creator
-                else None
-            ),
-        )
 
     async def _run_chat(self, trigger: AgentTrigger, *, agent_name: str) -> UUID:
         """Give one activation its own private transcript, usable for follow-up work."""

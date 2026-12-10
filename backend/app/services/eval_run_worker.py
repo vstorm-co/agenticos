@@ -87,7 +87,7 @@ from app.schemas.scoring import DatasetScoring
 from app.services.access import AGENT, DATASET, resolve_access
 from app.services.agent_registry import Candidate, PublishedCandidate, UnpublishedCandidate
 from app.services.agent_runner import AgentRunnerService
-from app.services.api_key import job_context
+from app.services.authz import PrincipalService
 from app.services.eval_comparison import Flip, classify, family_flipped
 from app.services.eval_run import (
     EvalRunService,
@@ -409,8 +409,7 @@ class EvalRunWorker:
             if run is None or EvalRunStatus(run.status).terminal:
                 return None
             try:
-                ctx = await job_context(
-                    db,
+                ctx = await PrincipalService(db).for_job(
                     organization_id=run.organization_id,
                     user_id=run.created_by_user_id,
                     api_key_id=run.created_by_api_key_id,
@@ -578,8 +577,7 @@ class EvalRunWorker:
             # Each cascades to the attempt, so the attempt existing means they do.
             assert arm is not None and revision is not None and dataset is not None
             try:
-                fresh = await job_context(
-                    db,
+                fresh = await PrincipalService(db).for_job(
                     organization_id=org,
                     user_id=run.created_by_user_id,
                     api_key_id=run.created_by_api_key_id,
@@ -914,8 +912,7 @@ class EvalRunWorker:
             )
             if record is not None and record.knowledge is not None:
                 try:
-                    ctx = await job_context(
-                        db,
+                    ctx = await PrincipalService(db).for_job(
                         organization_id=run.organization_id,
                         user_id=run.created_by_user_id,
                         api_key_id=run.created_by_api_key_id,
@@ -1350,8 +1347,7 @@ class EvalRunWorker:
     async def _reader(self, db: AsyncSession, run: EvalRun) -> AuthContext | None:
         """The starter's context as it stands, or `None` when it no longer holds."""
         try:
-            return await job_context(
-                db,
+            return await PrincipalService(db).for_job(
                 organization_id=run.organization_id,
                 user_id=run.created_by_user_id,
                 api_key_id=run.created_by_api_key_id,

@@ -1,5 +1,5 @@
 ---
-source_sha: "74e013a04917"
+source_sha: "6396f7628bf8"
 ---
 
 # Berechtigungen { #permissions }
@@ -388,7 +388,7 @@ Subjekt wird abgelehnt, was seine Rolle auch sagt.
 
 ### Eine Oberfläche, vor der niemand steht { #a-surface-with-nobody-in-front-of-it }
 
-`publisher_context` beantwortet im selben Modul eine andere Frage: **Welche Rolle
+`PrincipalService.for_public_surface` (`app/services/authz/`) beantwortet eine andere Frage: **Welche Rolle
 nimmt ein Zug an, wenn die Person nicht benannt werden kann?** Ein Widget auf der
 Website von jemandem, eine gehostete Seite hinter einem Link, ein an einen
 Slack-Kanal gebundener Agent — der Besucher ist anonym oder ein Chat-Konto ohne

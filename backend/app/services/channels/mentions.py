@@ -63,8 +63,8 @@ from app.db.models.chat_file import ChatFile
 from app.db.models.organization import Organization
 from app.repositories import agent_exposure_repo, agent_repo, member_repo
 from app.services import generated_media, visual_render
-from app.services.access import agent_context, publisher_context
 from app.services.agent_runner import AgentRunnerService, RunSegment, RunStream
+from app.services.authz import PrincipalService
 from app.services.channels.attachments import MAX_OUTBOUND_BYTES
 from app.services.channels.base import (
     ROOM_HANDLES,
@@ -864,17 +864,16 @@ class ChannelAgentRouter:
         Anybody else nobody can name - a room's unlinked sender - runs as the
         binding creator, in one line, because the rule and its `viewer` fallback are
         the same ones a widget and a hosted page answer with - see
-        `access.publisher_context`, which is where the reasoning now lives so the
+        `PrincipalService.for_public_surface`, which is where the reasoning now lives so the
         two cannot drift apart (#640).
         """
         if as_agent:
-            return agent_context(
+            return PrincipalService(self.db).for_agent_identity(
                 organization_id=exposure.organization_id,
                 agent_id=exposure.agent_id,
                 channel_identity_id=channel_identity_id,
             )
-        return await publisher_context(
-            self.db,
+        return await PrincipalService(self.db).for_public_surface(
             organization_id=exposure.organization_id,
             publisher_user_id=exposure.created_by_user_id,
             channel_identity_id=channel_identity_id,

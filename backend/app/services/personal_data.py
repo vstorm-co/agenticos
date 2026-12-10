@@ -300,13 +300,13 @@ class PersonalDataService:
     async def _work_context(self, user_id: UUID) -> list[dict[str, JsonValue]]:
         from pydantic import TypeAdapter
 
-        from app.services.access import member_context
+        from app.services.authz import PrincipalService
         from app.services.conversation import ConversationService
 
         result: list[dict[str, JsonValue]] = []
         for row in await context_repo.for_user(self.db, user_id=user_id):
-            ctx = await member_context(
-                self.db, organization_id=row.organization_id, user_id=user_id
+            ctx = await PrincipalService(self.db).for_member(
+                organization_id=row.organization_id, user_id=user_id
             )
             if ctx is None:
                 continue

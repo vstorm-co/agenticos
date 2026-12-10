@@ -7,7 +7,7 @@ needs on the shared world and asks one public entry point, and
 
 The public surfaces' principals are built the way production builds them:
 
-- P-PUBLISHER and P-PUBLISHER-DEPARTED are `publisher_context` over the widget's
+- P-PUBLISHER and P-PUBLISHER-DEPARTED are `PrincipalService.for_public_surface` over the widget's
   stored `owner_user_id`, exactly as `EmbedSession._context` builds a visitor's
   turn; a departed publisher is removed through `MemberService.remove`.
 - P-CHANNEL-IDENTITY is a chat account linked through `ChannelLinkService`
@@ -73,12 +73,12 @@ from app.schemas.agent_embed import EmbedCreate, EmbedRead, EmbedUpdate
 from app.schemas.agent_exposure import ExposureCreate, ExposureUpdate
 from app.schemas.channel_binding_request import BindingDeferred
 from app.schemas.channel_observer import ChannelObservationConfig
-from app.services.access import agent_context, publisher_context
 from app.services.agent_embed import AgentEmbedService
 from app.services.agent_exposure import AgentExposureService
 from app.services.agent_registry import AgentRegistryService
 from app.services.agent_runner import AgentRunnerService
 from app.services.approvals import ApprovalService
+from app.services.authz import PrincipalService
 from app.services.channel_binding_requests import ChannelBindingRequestService, file_request
 from app.services.channel_link import ChannelLinkService
 from app.services.channels import continuation, observation
@@ -143,8 +143,8 @@ async def _widget(
 async def _publisher_ctx(w: World, principal: str, embed: AgentEmbed) -> AuthContext:
     """A visitor's turn on `embed`, built as `EmbedSession._context` builds it."""
     w.acted_as.add(principal)
-    return await publisher_context(
-        w.db, organization_id=embed.organization_id, publisher_user_id=embed.owner_user_id
+    return await PrincipalService(w.db).for_public_surface(
+        organization_id=embed.organization_id, publisher_user_id=embed.owner_user_id
     )
 
 
@@ -584,8 +584,8 @@ async def _(w: World) -> Outcome:
     got = await _widget_turn(w, "P-PUBLISHER", embed)
     # #788: the turn stands in for a visitor nobody can name, so it has no person
     # and no memory store, although its user_id is the publisher.
-    ctx = await publisher_context(
-        w.db, organization_id=embed.organization_id, publisher_user_id=embed.owner_user_id
+    ctx = await PrincipalService(w.db).for_public_surface(
+        organization_id=embed.organization_id, publisher_user_id=embed.owner_user_id
     )
     audience = derive_audience(
         user_id=ctx.user_id,
@@ -1426,7 +1426,9 @@ async def _prepare_as_agent(w: World, *, cap: Decimal | None) -> Outcome:
     agent = await w.agent("P-BUILDER", PRIVATE)
     w.org_a.monthly_budget_usd = cap
     await w.db.flush()
-    ctx = agent_context(organization_id=w.org_a.id, agent_id=agent.id)
+    ctx = PrincipalService(MagicMock()).for_agent_identity(
+        organization_id=w.org_a.id, agent_id=agent.id
+    )
     w.acted_as.add("P-STRANGER-ON-PUBLIC-LINE")
 
     async def prepared() -> object:

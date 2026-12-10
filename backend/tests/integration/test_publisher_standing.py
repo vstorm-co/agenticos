@@ -1,6 +1,6 @@
 """What role a public surface's turn takes, against real rows.
 
-`publisher_context` is the one answer to "who does an anonymous turn run as", and
+`PrincipalService.for_public_surface` is the one answer to "who does an anonymous turn run as", and
 what it reads has to be a *join*: a membership row survives its user being
 deactivated, so a role read off the membership alone is the authority of an account
 that is refused everywhere a person signs in. That is a two-table fact, so a mocked
@@ -21,7 +21,7 @@ import pytest
 from app.core.permissions import OrgRoleName
 from app.db.models.organization import Organization, OrganizationMember
 from app.db.models.user import User
-from app.services.access import publisher_context
+from app.services.authz import PrincipalService
 
 pytestmark = pytest.mark.anyio
 
@@ -66,8 +66,8 @@ class TestWhichRoleAnAnonymousTurnBorrows:
         publisher = await _user(db, is_active=True)
         await _member(db, organization, publisher, OrgRoleName.OWNER.value)
 
-        ctx = await publisher_context(
-            db, organization_id=organization.id, publisher_user_id=publisher.id
+        ctx = await PrincipalService(db).for_public_surface(
+            organization_id=organization.id, publisher_user_id=publisher.id
         )
 
         assert ctx.role == OrgRoleName.OWNER.value
@@ -85,8 +85,8 @@ class TestWhichRoleAnAnonymousTurnBorrows:
         publisher = await _user(db, is_active=False)
         await _member(db, organization, publisher, OrgRoleName.OWNER.value)
 
-        ctx = await publisher_context(
-            db, organization_id=organization.id, publisher_user_id=publisher.id
+        ctx = await PrincipalService(db).for_public_surface(
+            organization_id=organization.id, publisher_user_id=publisher.id
         )
 
         assert ctx.role == OrgRoleName.VIEWER.value
@@ -96,8 +96,8 @@ class TestWhichRoleAnAnonymousTurnBorrows:
         organization = await _org(db)
         publisher = await _user(db, is_active=True)
 
-        ctx = await publisher_context(
-            db, organization_id=organization.id, publisher_user_id=publisher.id
+        ctx = await PrincipalService(db).for_public_surface(
+            organization_id=organization.id, publisher_user_id=publisher.id
         )
 
         assert ctx.role == OrgRoleName.VIEWER.value
@@ -108,16 +108,20 @@ class TestWhichRoleAnAnonymousTurnBorrows:
         publisher = await _user(db, is_active=True)
         await _member(db, theirs, publisher, OrgRoleName.OWNER.value)
 
-        ctx = await publisher_context(db, organization_id=ours.id, publisher_user_id=publisher.id)
+        ctx = await PrincipalService(db).for_public_surface(
+            organization_id=ours.id, publisher_user_id=publisher.id
+        )
 
         assert ctx.role == OrgRoleName.VIEWER.value
 
 
-async def test_a_publisher_context_is_always_flagged_a_fallback() -> None:
+async def test_a_public_surface_context_is_always_flagged_a_fallback() -> None:
     """The flag is unconditional: with no publisher recorded the DB is never
     touched, and the context is still a fallback whose personal-memory writes must
     be refused."""
-    ctx = await publisher_context(MagicMock(), organization_id=uuid.uuid4(), publisher_user_id=None)
+    ctx = await PrincipalService(MagicMock()).for_public_surface(
+        organization_id=uuid.uuid4(), publisher_user_id=None
+    )
     assert ctx.subject_is_publisher_fallback is True
     assert ctx.role == OrgRoleName.VIEWER.value
 
@@ -127,7 +131,7 @@ async def test_a_publisher_context_is_always_flagged_a_fallback() -> None:
 _SETS_THE_FLAG = r"subject_is_publisher_fallback=(True|not [^,\n)]+)"
 
 
-def test_only_publisher_context_sets_the_fallback_flag() -> None:
+def test_only_named_principals_set_the_fallback_flag() -> None:
     """The N1 guarantee that per-user memory never leaks into the owner's store
     rests on `subject_is_publisher_fallback` being set `True` only where the id in
     hand is an authority rather than a person at the keyboard. A stand-in
@@ -137,15 +141,17 @@ def test_only_publisher_context_sets_the_fallback_flag() -> None:
     `AuthContext.anonymous` the sole subject-less constructor - so a new one has to
     be argued for in a diff rather than added quietly.
 
-    Four sites are legitimate: `services/access.py` mints the publisher-standing
-    context for a hosted/widget run, `services/agent_trigger.py` mints the
-    fired-run context whose `user_id` is the trigger *creator* (the authority an
-    unattended run executes under), which must not become a memory end-user (#788)
-    - unless the creator let that trigger act as them, which is why the trigger
-    site sets it from the row rather than to a constant (#2027).
-    `services/eval_suite.py` mints a suite owner's context for scheduled or
-    triggered checks, and `services/api_key.py` centralizes the queued requester context used by eval
-    and authoring workers, retaining the original API key restrictions.
+    Three files are legitimate. `services/authz/principals.py` holds the named
+    principals: the publisher-standing context for a hosted/widget run, the queued
+    requester context eval and authoring workers rebuild (keeping the original API
+    key's restrictions), the agent acting as itself, and the fired-run context whose
+    `user_id` is the trigger *creator* (the authority an unattended run executes
+    under), which must not become a memory end-user (#788) - unless the creator let
+    that trigger act as them, which is why that site sets it from the row rather
+    than to a constant (#2027). `services/agent_trigger.py` re-applies the same row-derived
+    setting when its readiness listing reuses one creator's context for each of
+    their triggers, and `services/eval_suite.py` mints a suite owner's
+    context for scheduled or triggered checks.
     """
     app_root = Path(__file__).resolve().parents[2] / "app"
     setters = {
@@ -156,14 +162,13 @@ def test_only_publisher_context_sets_the_fallback_flag() -> None:
         if re.search(_SETS_THE_FLAG, path.read_text(encoding="utf-8"))
     }
     assert setters == {
-        "services/access.py": ["True"],
         "services/agent_trigger.py": ["not trigger.runs_as_creator"],
-        "services/api_key.py": ["True"],
+        "services/authz/principals.py": ["True", "not trigger.runs_as_creator"],
         "services/eval_suite.py": ["True"],
     }, setters
 
 
-def test_only_agent_context_names_an_agent_principal() -> None:
+def test_only_for_agent_identity_names_an_agent_principal() -> None:
     """An agent principal reaches rows through its grants alone, so the one place
     that sets the principal or its grants stays greppable: a second writer would
     mint a subject-less context that passes `resolve_access`."""
@@ -173,4 +178,4 @@ def test_only_agent_context_names_an_agent_principal() -> None:
         for path in app_root.rglob("*.py")
         if re.search(r"\b(principal_agent_id|agent_grants)=", path.read_text(encoding="utf-8"))
     )
-    assert setters == ["services/access.py"], setters
+    assert setters == ["services/authz/principals.py"], setters

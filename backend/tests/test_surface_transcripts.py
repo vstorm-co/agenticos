@@ -256,7 +256,7 @@ def _the_widgets_rows() -> Iterator[MagicMock]:
         # because where a summary has run that is where the history starts.
         patch("app.services.embed_session.ConversationService") as reader,
         patch(
-            "app.services.access.member_repo.get_active",
+            "app.repositories.member.get_active",
             new=AsyncMock(return_value=MagicMock(role="builder")),
         ),
     ):

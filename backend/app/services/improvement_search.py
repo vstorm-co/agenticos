@@ -97,7 +97,7 @@ from app.schemas.improvement import (
 from app.schemas.scoring import DatasetScoring, ScorerResult
 from app.services.agent_registry import Candidate, UnpublishedCandidate
 from app.services.agent_runner import AgentRunnerService
-from app.services.api_key import job_context
+from app.services.authz import PrincipalService
 from app.services.background_jobs import enqueue
 from app.services.eval_run import EvalRunService, scoring_hash, spec_hash
 from app.services.eval_run_worker import held_back
@@ -956,8 +956,7 @@ class SearchLoop[
                 return None
             run, attempt, progress = found
             try:
-                ctx = await job_context(
-                    db,
+                ctx = await PrincipalService(db).for_job(
                     organization_id=self.organization_id,
                     user_id=run.actor_user_id or run.created_by_user_id,
                     api_key_id=run.actor_api_key_id

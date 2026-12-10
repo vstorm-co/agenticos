@@ -41,8 +41,8 @@ from app.db.models.project import Project
 from app.db.session import get_db_context
 from app.repositories import agent_workspace as workspace_repo
 from app.schemas.presented_file import PresentedFile, PresentedFileOrigin, PresentedFileResult
-from app.services.access import member_context
 from app.services.api_key import ApiKeyService
+from app.services.authz import PrincipalService
 from app.services.channels.attachments import workspace_snapshot
 from app.services.project_workspace_guard import project_for_workspace
 from app.services.sandbox_workspace import (
@@ -96,7 +96,9 @@ class ProjectRunAuthority:
                 ),
                 key_internal=original.key_internal and current.key_internal,
             )
-        member = await member_context(db, organization_id=original.organization_id, user_id=user_id)
+        member = await PrincipalService(db).for_member(
+            organization_id=original.organization_id, user_id=user_id
+        )
         if member is None:
             raise AuthorizationError(message="Your organization membership is no longer active")
         # The flag only narrows here: a key without the deployment-admin scope carries

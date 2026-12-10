@@ -7,8 +7,8 @@ from uuid import uuid4
 import pytest
 
 from app.core.permissions import Perm
-from app.services import access
-from app.services.access import decider_context
+from app.repositories import member_repo, user_repo
+from app.services.authz import PrincipalService
 
 pytestmark = pytest.mark.anyio
 
@@ -18,15 +18,17 @@ _USER = uuid4()
 
 def _rebuilt(*, user, membership):
     return (
-        patch.object(access.user_repo, "get_by_id", AsyncMock(return_value=user)),
-        patch.object(access.member_repo, "get", AsyncMock(return_value=membership)),
+        patch.object(user_repo, "get_by_id", AsyncMock(return_value=user)),
+        patch.object(member_repo, "get", AsyncMock(return_value=membership)),
     )
 
 
 async def _context(*, user, membership):
     users, members = _rebuilt(user=user, membership=membership)
     with users, members:
-        return await decider_context(AsyncMock(), organization_id=_ORG, user_id=_USER)
+        return await PrincipalService(AsyncMock()).for_continuation(
+            organization_id=_ORG, user_id=_USER
+        )
 
 
 async def test_a_member_decider_is_rebuilt_with_their_role() -> None:

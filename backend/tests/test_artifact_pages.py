@@ -36,6 +36,7 @@ from app.services.artifact import ArtifactService
 from app.services.artifact_bindings import Refused
 from app.services.artifact_consent import Served, VersionConsent
 from app.services.artifact_lint import KIT_CLASSES, lint_page
+from app.services.authz import PrincipalService
 
 pytestmark = pytest.mark.anyio
 
@@ -360,7 +361,7 @@ class TestLoadingForSharing:
 class TestMay:
     async def test_the_owner_may(self) -> None:
         ctx = _ctx()
-        with patch(f"{PATH}.member_context", new=AsyncMock(return_value=ctx)):
+        with patch.object(PrincipalService, "for_member", new=AsyncMock(return_value=ctx)):
             assert await artifacts._may(
                 MagicMock(), _artifact(ctx), ctx.user_id, Perm.ARTIFACTS_EDIT
             )
@@ -368,9 +369,9 @@ class TestMay:
     @pytest.mark.security
     @pytest.mark.parametrize("perm", [Perm.ARTIFACTS_VIEW, Perm.ARTIFACTS_EDIT])
     async def test_an_owner_who_left_or_was_deactivated_may_not(self, perm: Perm) -> None:
-        """`member_context` answers `None` for both; ownership lends nothing then (F-240)."""
+        """`for_member` answers `None` for both; ownership lends nothing then (F-240)."""
         ctx = _ctx()
-        with patch(f"{PATH}.member_context", new=AsyncMock(return_value=None)):
+        with patch.object(PrincipalService, "for_member", new=AsyncMock(return_value=None)):
             assert not await artifacts._may(MagicMock(), _artifact(ctx), ctx.user_id, perm)
 
     async def test_a_run_for_nobody_reaches_a_page_nobody_owns(self) -> None:
@@ -391,8 +392,9 @@ class TestMay:
     @pytest.mark.security
     async def test_a_member_is_decided_by_resolve_access_with_the_permission_asked(self) -> None:
         with (
-            patch(
-                f"{PATH}.member_context",
+            patch.object(
+                PrincipalService,
+                "for_member",
                 new=AsyncMock(return_value=_ctx(OrgRoleName.MEMBER)),
             ),
             patch(f"{PATH}.resolve_access", new=AsyncMock(return_value=True)) as access,
@@ -408,15 +410,15 @@ class TestMay:
         self, app_admin: bool
     ) -> None:
         """A deployment administrator who is only a Viewer here is served and may as ALL
-        everywhere else in the service (`member_context`); this answer must not differ."""
+        everywhere else in the service (`for_member`); this answer must not differ."""
         page = _artifact(_ctx())
         with (
             patch(
-                "app.services.access.member_repo.get_active",
+                "app.repositories.member.get_active",
                 new=AsyncMock(return_value=MagicMock(role=OrgRoleName.VIEWER)),
             ),
             patch(
-                "app.services.access.user_repo.get_by_id",
+                "app.repositories.user.get_by_id",
                 new=AsyncMock(return_value=MagicMock(is_app_admin=app_admin)),
             ),
             patch(
@@ -598,7 +600,9 @@ class TestRestoringBindings:
                 f"{PATH}.artifact_repo.latest_version",
                 new=AsyncMock(return_value=_version(artifact, number=8)),
             ),
-            patch(f"{PATH}.member_context", new=AsyncMock(return_value=owner)) as members,
+            patch.object(
+                PrincipalService, "for_member", new=AsyncMock(return_value=owner)
+            ) as members,
             patch(f"{PATH}.reresolve", new=reresolve),
             patch(f"{PATH}.artifact_repo.environment_names", new=AsyncMock(return_value={})),
             patch(f"{PATH}.consent_for", new=AsyncMock(return_value=_UNBOUND)),

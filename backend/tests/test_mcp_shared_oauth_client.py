@@ -16,6 +16,7 @@ from app.db.models.organization_secret import OrganizationSecret
 from app.db.models.resource_grant import Visibility
 from app.repositories import organization_secret_repo
 from app.services import mcp_connection as module
+from app.services.authz import PrincipalService
 from app.services.mcp_connection import McpConnectionService, resolve_auth_headers
 from app.services.organization_secret import OrganizationSecretService, SecretSharingGuard
 from tests.test_mcp_connections import (
@@ -141,7 +142,9 @@ async def test_grant_source_checks_current_org_membership_and_generation(ctx, mo
     if state == "no-source":
         payload.account_source_secret_id = None
     monkeypatch.setattr(
-        module, "decider_context", AsyncMock(return_value=None if state == "former-member" else ctx)
+        PrincipalService,
+        "for_continuation",
+        AsyncMock(return_value=None if state == "former-member" else ctx),
     )
     monkeypatch.setattr(
         organization_secret_repo,
@@ -171,7 +174,7 @@ async def test_even_fresh_access_token_is_refused_after_source_revocation(ctx, m
         yield AsyncMock()
 
     monkeypatch.setattr(module, "get_worker_db_context", transaction)
-    monkeypatch.setattr(module, "decider_context", AsyncMock(return_value=ctx))
+    monkeypatch.setattr(PrincipalService, "for_continuation", AsyncMock(return_value=ctx))
     revoked_client = AsyncMock(return_value=None)
     monkeypatch.setattr(organization_secret_repo, "mcp_oauth_client", revoked_client)
     assert await resolve_auth_headers(conn) is None

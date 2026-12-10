@@ -23,8 +23,8 @@ from app.core.exceptions import AuthorizationError
 from app.core.permissions import AuthContext, Perm
 from app.db.session import get_db_context
 from app.repositories import agent_run_repo
-from app.services.access import member_context
 from app.services.approvals import ApprovalService, answers_for, runs_as_its_person
+from app.services.authz import PrincipalService
 
 if TYPE_CHECKING:
     from sqlalchemy.ext.asyncio import AsyncSession
@@ -45,7 +45,9 @@ async def _decider(
 ) -> AuthContext:
     """The member deciding this action: `approvals:decide`, or the run's own person
     answering their own platform call, as the approvals queue decides it."""
-    ctx = await member_context(db, organization_id=channel.organization_id, user_id=user_id)
+    ctx = await PrincipalService(db).for_member(
+        organization_id=channel.organization_id, user_id=user_id
+    )
     if ctx is not None and ctx.has(Perm.APPROVALS_DECIDE):
         return ctx
     if ctx is not None and runs_as_its_person(

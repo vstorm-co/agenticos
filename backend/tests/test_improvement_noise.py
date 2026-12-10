@@ -16,6 +16,7 @@ from app.db.models.dataset import Dataset
 from app.db.models.improvement import ImprovementRun
 from app.db.models.skill import Skill
 from app.services import criterion_access, improvement_pipeline
+from app.services.authz import PrincipalService
 from app.services.improvement_pipeline import ImprovementPipelineService
 from app.services.improvement_states import (
     NOISE_EXAMPLES,
@@ -472,8 +473,8 @@ async def test_result_notifications_filter_criterion_evidence_for_the_current_re
     )
     reader = replace(OWNER, key_scopes=frozenset({Perm.AGENTS_VIEW})) if denied == "runs" else OWNER
     monkeypatch.setattr(
-        improvement_pipeline,
-        "member_context",
+        PrincipalService,
+        "for_member",
         AsyncMock(return_value=None if denied == "membership" else reader),
     )
     dataset = Dataset(id=run.dataset_id, organization_id=ORG, name="private")

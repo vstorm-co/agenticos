@@ -10,7 +10,8 @@ from app.db.models.mcp_connection import McpConnection
 from app.repositories import agent_repo, agent_run_repo
 from app.repositories import workflow as workflow_repo
 from app.repositories import workflow_run as workflow_run_repo
-from app.services.access import MCP_CONNECTION, decider_context, resolve_access
+from app.services.access import MCP_CONNECTION, resolve_access
+from app.services.authz import PrincipalService
 
 
 async def authorize(db: AsyncSession, account: McpConnection, ctx: AuthContext) -> None:
@@ -52,7 +53,7 @@ async def run_author(
         else:
             author = workflow_run.execution_principal_user_id
     context = (
-        await decider_context(db, organization_id=organization_id, user_id=author)
+        await PrincipalService(db).for_continuation(organization_id=organization_id, user_id=author)
         if author
         else None
     )

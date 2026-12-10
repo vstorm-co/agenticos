@@ -2,7 +2,7 @@
 
 A grant survived its subject's removal, so a widget, page or channel binding a
 departed publisher left behind went on lending the grant's level instead of the
-Viewer role `publisher_context` falls back to - and inviting the person back
+Viewer role `PrincipalService.for_public_surface` falls back to - and inviting the person back
 restored every old share.
 """
 

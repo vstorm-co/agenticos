@@ -22,6 +22,7 @@ from app.core.secret_kinds import ApiKeySecret
 from app.db.models.agent_run import RunStatus
 from app.db.models.voice_call import VoiceEndReason
 from app.schemas.voice import ApprovalUnavailableFrame
+from app.services.authz import PrincipalService
 from app.services.voice.session import NOTICES, VoiceCallSession
 from app.services.voice.starter import VoiceCaller
 
@@ -405,7 +406,7 @@ def _allowed_world(monkeypatch, broken: str | None):
     if broken == "embed_repointed":
         embed.agent_id = uuid4()
     monkeypatch.setattr(f"{_M}.agent_embed_repo.get", AsyncMock(return_value=embed))
-    monkeypatch.setattr(f"{_M}.publisher_context", AsyncMock(return_value=_PUBLISHER))
+    monkeypatch.setattr(PrincipalService, "for_public_surface", AsyncMock(return_value=_PUBLISHER))
     monkeypatch.setattr(f"{_M}.authenticate_socket_token", auth)
     monkeypatch.setattr(f"{_M}.member_repo.get", AsyncMock(return_value=member))
     monkeypatch.setattr(f"{_M}.agent_repo.get", AsyncMock(return_value=agent))

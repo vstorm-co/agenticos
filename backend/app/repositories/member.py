@@ -73,7 +73,7 @@ async def get_active(
     Deactivating a user leaves their membership row exactly where it was, so
     anything reading a role off `get` alone answers with the authority of an account
     that is refused everywhere a person signs in. That is only a difference on the
-    paths where nobody is signed in: `access.publisher_context`, the reason this
+    paths where nobody is signed in: `PrincipalService.for_public_surface`, the reason this
     exists, and the channel router's `_membership_context`, which reads a linked
     sender's own role off a chat account that stays linked after the deactivation.
 

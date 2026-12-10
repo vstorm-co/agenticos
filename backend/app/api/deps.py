@@ -1564,6 +1564,7 @@ WorkflowWebhookTestSvc = Annotated[
 ]
 
 from app.core.permissions import AuthContext, Perm
+from app.services.authz import PrincipalService
 from app.services.sharing import SharingService
 
 
@@ -1608,16 +1609,8 @@ async def get_auth_context(
     membership = _membership_read(request, org, user) or await _member_repo.get(
         db, organization_id=org.id, user_id=user.id
     )
-    if membership is None and not user.is_app_admin:
-        raise NotFoundError(
-            message="Organization not found or access denied",
-            details={"org_id": str(org.id)},
-        )
-    ctx = AuthContext(
-        user_id=user.id,
-        organization_id=org.id,
-        role=membership.role if membership else "",
-        is_app_admin=user.is_app_admin,
+    ctx = PrincipalService(db).from_request(
+        user=user, membership=membership, organization_id=org.id
     )
     return _attributed(request, user, ctx, "console")
 
@@ -1660,18 +1653,11 @@ async def get_path_org_context(
             )
         return _attributed(request, user, caller.context, caller.surface)
     membership = await _member_repo.get(db, organization_id=org_id, user_id=user.id)
-    if membership is None and not user.is_app_admin:
-        raise NotFoundError(
-            message="Organization not found or access denied", details={"org_id": org_id}
-        )
+    ctx = PrincipalService(db).from_request(
+        user=user, membership=membership, organization_id=org_id
+    )
     if hasattr(request.state, "mfa_verified"):
         await require_organization_session(db, org_id, verified=request.state.mfa_verified)
-    ctx = AuthContext(
-        user_id=user.id,
-        organization_id=org_id,
-        role=membership.role if membership else "",
-        is_app_admin=user.is_app_admin,
-    )
     return _attributed(request, user, ctx, "console")
 
 

@@ -1,5 +1,5 @@
 ---
-source_sha: "74e013a04917"
+source_sha: "6396f7628bf8"
 ---
 
 # Uprawnienia { #permissions }
@@ -367,7 +367,7 @@ podmiotu zostaje odrzucony, cokolwiek mówi jego rola.
 
 ### Powierzchnia, przed którą nikt nie stoi { #a-surface-with-nobody-in-front-of-it }
 
-`publisher_context` odpowiada w tym samym module na inne pytanie: **jaką rolę
+`PrincipalService.for_public_surface` (`app/services/authz/`) odpowiada na inne pytanie: **jaką rolę
 przyjmuje tura, kiedy osoby nie da się nazwać?** Widget na czyjejś stronie,
 hostowana strona za linkiem, agent podpięty do kanału na Slacku — odwiedzający
 jest anonimowy albo jest kontem czatowym bez użytkownika platformy za sobą, a run

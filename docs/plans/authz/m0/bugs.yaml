@@ -1,7 +1,7 @@
 meta:
   kind: bugs
   schema_version: 1
-  commit: abd026c58d
+  commit: 498b1a3423
   scope: "One past authorization bug, found with the history searches H-01 to H-04"
 # Read README.md before adding an entry.
 entries:
@@ -24,14 +24,14 @@ entries:
     disagreements:
       - by: agent:bugs-verifier
         field: regression_test
-        note: "backend/tests/test_resource_access.py::TestWhatAnAnonymousSurfaceRunsAs::test_a_publisher_who_left_drops_the_turn_to_viewer. The class docstring at backend/tests/test_resource_access.py:588 says the rule was written twice before #640 and that this class owns the merged rule; its tests pin the departed-publisher viewer fallback the issue asks to keep."
+        note: "backend/tests/test_resource_access.py::TestWhatAnAnonymousSurfaceRunsAs::test_a_publisher_who_left_drops_the_turn_to_viewer. The class docstring at backend/tests/test_resource_access.py:586 says the rule was written twice before #640 and that this class owns the merged rule; its tests pin the departed-publisher viewer fallback the issue asks to keep."
         resolved: true
       - by: agent:catchup-fixer
         field: evidence
         note: "Re-pinned: the docstring phrase is at access.py:471-472 (two copies of an authorization decision); publisher_context is no longer the only constructor of a stand-in context, agent_context builds the agent's own, so the evidence says so. The bug and its fix are unchanged."
         resolved: true
     evidence:
-      - ref: "backend/app/services/access.py:471"
+      - ref: "backend/app/services/authz/principals.py:324"
         shows: "publisher_context's docstring records that the two copies of an authorization decision were merged into one constructor (#640); agent_context (access.py:504) is a second, separate constructor, for a run that is the agent."
   - id: B-002
     ref: "#788"
@@ -186,7 +186,7 @@ entries:
     status: verified
     verified_by: agent:bugs-verifier
     evidence:
-      - ref: "backend/app/api/deps.py:1646"
+      - ref: "backend/app/api/deps.py:1639"
         shows: "The organization in the URL is now the tenant the membership is read for (#1032); the defect was the console's choice of organization."
   - id: B-010
     ref: "#1015"
@@ -312,7 +312,7 @@ entries:
     status: verified
     verified_by: agent:bugs-verifier
     evidence:
-      - ref: "backend/app/services/mcp_connection.py:1627"
+      - ref: "backend/app/services/mcp_connection.py:1628"
         shows: "The org OAuth start now refuses under an impersonation, because the admin's own grant would be bound as the member's (#1490)."
   - id: B-017
     ref: "#1492"
@@ -329,7 +329,7 @@ entries:
     status: verified
     verified_by: agent:bugs-verifier
     evidence:
-      - ref: "backend/app/services/mcp_connection.py:1031"
+      - ref: "backend/app/services/mcp_connection.py:1032"
         shows: "create now refuses a token under an impersonation, since it would stand recorded against the target (#1492)."
   - id: B-018
     ref: "#1521"
@@ -592,7 +592,7 @@ entries:
     status: verified
     verified_by: agent:bugs-verifier
     evidence:
-      - ref: "backend/app/services/api_key.py:500"
+      - ref: "backend/app/services/authz/principals.py:136"
         shows: "job_context is now the one way a worker rebuilds the starter's context, with the key's scopes when a key started it."
   - id: B-033
     ref: "#3377"
@@ -609,7 +609,7 @@ entries:
     status: verified
     verified_by: agent:bugs-verifier
     evidence:
-      - ref: "backend/app/services/eval_run_worker.py:589"
+      - ref: "backend/app/services/eval_run_worker.py:587"
         shows: "The worker now rebuilds the starter's context and stops the run when it may no longer run, not only for proposal checks."
   - id: B-034
     ref: "#3350"
@@ -628,7 +628,7 @@ entries:
     disagreements:
       - by: agent:bugs-verifier
         field: evidence
-        note: "backend/app/api/routes/v1/improvements.py:161 is PUT /{run_id}/selection (choose_improvement_changes), not the route #3350 names. The paid check is POST /{run_id}/rounds/{number}/selection at backend/app/api/routes/v1/improvements.py:240 (check_selection), and the fix is backend/app/services/improvement_pipeline.py:4356 (await self._take_over(ctx, run)), which records the confirming person as the actor."
+        note: "backend/app/api/routes/v1/improvements.py:161 is PUT /{run_id}/selection (choose_improvement_changes), not the route #3350 names. The paid check is POST /{run_id}/rounds/{number}/selection at backend/app/api/routes/v1/improvements.py:240 (check_selection), and the fix is backend/app/services/improvement_pipeline.py:4357 (await self._take_over(ctx, run)), which records the confirming person as the actor."
         resolved: true
       - by: agent:bugs-verifier
         field: preventable_by
@@ -637,7 +637,7 @@ entries:
     evidence:
       - ref: "backend/app/api/routes/v1/improvements.py:240"
         shows: "POST /rounds/{number}/selection is the paid check the issue names."
-      - ref: "backend/app/services/improvement_pipeline.py:4357"
+      - ref: "backend/app/services/improvement_pipeline.py:4358"
         shows: "check_selection now records the confirming person as the actor before the paid check."
   - id: B-035
     ref: "#2239"
@@ -822,10 +822,10 @@ entries:
     disagreements:
       - by: agent:bugs-verifier
         field: evidence
-        note: "backend/app/services/improvement_pipeline.py:354 is inside _inputs (line 352), the start path, whose runs:view refusal predates the fix (issue #3349 cites it as the existing start check at :354-361). The read path the fix gated is backend/app/services/improvement_pipeline.py:1085 (read: self._require_runs(ctx)), also :1107, :1119 and :1262 (list_for_agent). Values agreed; replace the ref."
+        note: "backend/app/services/improvement_pipeline.py:354 is inside _inputs (line 352), the start path, whose runs:view refusal predates the fix (issue #3349 cites it as the existing start check at :354-361). The read path the fix gated is backend/app/services/improvement_pipeline.py:1087 (read: self._require_runs(ctx)), also :1107, :1119 and :1262 (list_for_agent). Values agreed; replace the ref."
         resolved: true
     evidence:
-      - ref: "backend/app/services/improvement_pipeline.py:1085"
+      - ref: "backend/app/services/improvement_pipeline.py:1087"
         shows: "Reading an improve session now requires runs:view."
   - id: B-045
     ref: "#3358"
@@ -905,10 +905,10 @@ entries:
     disagreements:
       - by: agent:bugs-verifier
         field: evidence
-        note: "backend/app/services/improvement_pipeline.py:354 is the runs:view check in _inputs (the start path) and shows nothing about dataset access. The dataset check the fix added to Changes is backend/app/services/improvement_pipeline.py:1218 (await self.authoring.require_session_datasets(ctx, [run.id]) in changes, whose docstring at :1225 says it refuses a caller who may not view the session's dataset). Values agreed; replace the ref."
+        note: "backend/app/services/improvement_pipeline.py:354 is the runs:view check in _inputs (the start path) and shows nothing about dataset access. The dataset check the fix added to Changes is backend/app/services/improvement_pipeline.py:1220 (await self.authoring.require_session_datasets(ctx, [run.id]) in changes, whose docstring at :1225 says it refuses a caller who may not view the session's dataset). Values agreed; replace the ref."
         resolved: true
     evidence:
-      - ref: "backend/app/services/improvement_pipeline.py:1218"
+      - ref: "backend/app/services/improvement_pipeline.py:1220"
         shows: "Changes now refuses a caller who may not view the session's dataset."
   - id: B-049
     ref: "#3366"
@@ -927,10 +927,10 @@ entries:
     disagreements:
       - by: agent:bugs-verifier
         field: evidence
-        note: "backend/app/services/dataset.py:877 is source_privacy, the Add to dataset warning, which neither feature in #3366 uses. The fixes are backend/app/services/dataset.py:820 (masked = await self.masked_case_ids(ctx, matches) on the same_input twins lookup) and backend/app/services/key_coverage.py:424 (labels taken only from cases not in masked_case_ids). Values agreed; replace the ref."
+        note: "backend/app/services/dataset.py:877 is source_privacy, the Add to dataset warning, which neither feature in #3366 uses. The fixes are backend/app/services/dataset.py:820 (masked = await self.masked_case_ids(ctx, matches) on the same_input twins lookup) and backend/app/services/key_coverage.py:423 (labels taken only from cases not in masked_case_ids). Values agreed; replace the ref."
         resolved: true
     evidence:
-      - ref: "backend/app/services/key_coverage.py:424"
+      - ref: "backend/app/services/key_coverage.py:423"
         shows: "Key coverage takes labels only from cases the caller may see."
       - ref: "backend/app/services/dataset.py:820"
         shows: "The same-input twins lookup masks cases the caller may not see."
@@ -951,16 +951,16 @@ entries:
     disagreements:
       - by: agent:bugs-verifier
         field: preventable_by
-        note: "none. The leak was ids left in a read model after the access decision had been made (agent_id, dataset_id, eval_run_id on a visible check); the fix blanks them in the serializer, backend/app/services/skill_check.py:1751 (agent_id=check.agent_id if check.agent_id in shown_agents else None) and :1849 (dataset_id only if readable). M3's Decision and hide_existence decide how a refusal is reported, not which fields of an allowed response are masked."
+        note: "none. The leak was ids left in a read model after the access decision had been made (agent_id, dataset_id, eval_run_id on a visible check); the fix blanks them in the serializer, backend/app/services/skill_check.py:1749 (agent_id=check.agent_id if check.agent_id in shown_agents else None) and :1849 (dataset_id only if readable). M3's Decision and hide_existence decide how a refusal is reported, not which fields of an allowed response are masked."
         resolved: true
       - by: agent:bugs-verifier
         field: evidence
-        note: "backend/app/services/skill_check.py:833 is in the estimate path and shows the split, not the fixed fields. Use backend/app/services/skill_check.py:1751 and :1849."
+        note: "backend/app/services/skill_check.py:833 is in the estimate path and shows the split, not the fixed fields. Use backend/app/services/skill_check.py:1749 and :1849."
         resolved: true
     evidence:
-      - ref: "backend/app/services/skill_check.py:1922"
+      - ref: "backend/app/services/skill_check.py:1920"
         shows: "An unreadable dataset's id is blanked in the stage read."
-      - ref: "backend/app/services/skill_check.py:1751"
+      - ref: "backend/app/services/skill_check.py:1749"
         shows: "A hidden agent's id is blanked in the check read."
   - id: B-051
     ref: "#2372"
@@ -1542,7 +1542,7 @@ entries:
         note: "backend/tests/test_mcp_connections.py::TestOrganizationConnections::test_an_organizations_token_does_not_follow_its_connection_to_another_host. Issue #3539 names this test under Verification; it is at backend/tests/test_mcp_connections.py:4963."
         resolved: true
     evidence:
-      - ref: "backend/app/services/mcp_connection.py:155"
+      - ref: "backend/app/services/mcp_connection.py:156"
         shows: "A stored token no longer follows its connection to another host unless it is sent again."
   - id: B-083
     ref: "#2271"

@@ -1,7 +1,7 @@
 meta:
   kind: matrix
   schema_version: 1
-  commit: abd026c58d
+  commit: 498b1a3423
   scope: "Agents: view, configuration, edit, publish and run; use_only, read, use and edit grants; agents:run against read grants"
   prefix: AGT
 # Read README.md before adding a case.
@@ -763,7 +763,7 @@ entries:
     evidence:
       - ref: backend/app/services/agent_registry.py:4548
         shows: set_metadata fetches the agent through get with agents:edit.
-      - ref: backend/app/services/api_key.py:168
+      - ref: backend/app/services/api_key.py:169
         shows: The full-access preset holds every grantable permission the issuer has but personal consent and personal MCP use.
       - ref: backend/app/core/permissions.py:766
         shows: A key's permissions are the issuer's role narrowed to the key's scopes.
@@ -788,7 +788,7 @@ entries:
     evidence:
       - ref: backend/app/services/agent_registry.py:4548
         shows: set_metadata fetches the agent through get with agents:edit.
-      - ref: backend/app/services/api_key.py:67
+      - ref: backend/app/services/api_key.py:68
         shows: The read-only preset holds agents:view and agents:configuration, not agents:edit.
       - ref: backend/app/core/permissions.py:766
         shows: A key's permissions are the issuer's role narrowed to the key's scopes.
@@ -836,7 +836,7 @@ entries:
     evidence:
       - ref: backend/app/services/agent_registry.py:1421
         shows: card fetches the agent through get with agents:view.
-      - ref: backend/app/services/api_key.py:67
+      - ref: backend/app/services/api_key.py:68
         shows: The read-only preset holds agents:view and agents:configuration, not agents:edit.
       - ref: backend/app/core/permissions.py:766
         shows: A key's permissions are the issuer's role narrowed to the key's scopes.
@@ -1532,7 +1532,7 @@ entries:
     verified_by: agent:agents-matrix-verifier
     disagreements: []
     evidence:
-      - ref: backend/app/services/access.py:523
+      - ref: backend/app/services/authz/principals.py:404
         shows: "agent_context always grants use on the agent's own id."
       - ref: backend/app/services/access.py:178
         shows: "_agent_allows matches the grant on resource type and id and compares its level with what agents:run needs."

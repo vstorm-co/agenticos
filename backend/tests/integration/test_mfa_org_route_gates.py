@@ -462,10 +462,12 @@ async def test_self_export_refuses_entire_protected_content_until_session_proof(
             )
         elif content == "task-schema":
             from app.schemas.task import TaskCreate
-            from app.services.access import member_context
+            from app.services.authz import PrincipalService
             from app.services.tasks import TaskService
 
-            ctx = await member_context(db, organization_id=world.required, user_id=world.owner)
+            ctx = await PrincipalService(db).for_member(
+                organization_id=world.required, user_id=world.owner
+            )
             assert ctx is not None
             task = await TaskService(db).create(ctx, TaskCreate(title="Private task"))
             # Schema snapshots lack organization_id. Leave the real board and

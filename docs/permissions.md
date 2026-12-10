@@ -349,7 +349,7 @@ whatever its role says.
 
 ### A surface with nobody in front of it
 
-`publisher_context` answers a different question in the same module: **which role
+`PrincipalService.for_public_surface` (`app/services/authz/`) answers a different question: **which role
 does a turn take when the person cannot be named?** A widget on somebody's site, a
 hosted page behind a link, an agent bound to a Slack channel — the visitor is
 anonymous, or a chat account with no platform user behind it, and a run still needs

@@ -63,7 +63,8 @@ from app.schemas.voice import (
     ToolFrame,
     TurnSavedFrame,
 )
-from app.services.access import AGENT, publisher_context, resolve_access
+from app.services.access import AGENT, resolve_access
+from app.services.authz import PrincipalService
 from app.services.conversation import check_history_snapshot
 from app.services.embed_session import visible_frames
 from app.services.message_history import ModelHistory
@@ -148,7 +149,7 @@ async def still_allowed(
     the call can stop taking approvals from somebody who lost `approvals:decide`.
     A visitor's call from an embed also needs that embed still active with its
     voice switch on, and still on this agent - pausing the page, switching calls
-    off or pointing it at another agent ends calls on it - and runs under the publisher's role as it stands now (`publisher_context`).
+    off or pointing it at another agent ends calls on it - and runs under the publisher's role as it stands now (`PrincipalService.for_public_surface`).
     """
     # Read again, with the session when there is one and off the account when there
     # is not (a telephone call): an app administrator revoked mid-call loses every
@@ -194,8 +195,8 @@ async def still_allowed(
             return None
         # Re-derived as a text turn derives it, so a publisher deactivated or
         # demoted mid-call stops lending the call their role.
-        ctx = await publisher_context(
-            db, organization_id=organization_id, publisher_user_id=embed.owner_user_id
+        ctx = await PrincipalService(db).for_public_surface(
+            organization_id=organization_id, publisher_user_id=embed.owner_user_id
         )
     agent = await agent_repo.get(db, agent_id, organization_id=organization_id)
     if agent is None or not agent_takes_calls(agent):

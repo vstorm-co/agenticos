@@ -14,6 +14,7 @@ from app.agents.mcp import (
     approval_needed,
 )
 from app.agents.spec import ApprovalMode, McpApproval
+from app.services.authz import PrincipalService
 
 
 @pytest.mark.parametrize(
@@ -434,17 +435,13 @@ async def test_generic_floor_uses_live_member_context_and_scoped_point_service(
     service = MagicMock(record_may_schedule_agent_work=AsyncMock(return_value=True))
     with (
         patch("app.agents.platform_approval.get_db_context", return_value=manager),
-        patch(
-            "app.agents.platform_approval.member_context", new=AsyncMock(return_value=ctx)
-        ) as member,
+        patch.object(PrincipalService, "for_member", new=AsyncMock(return_value=ctx)) as member,
         patch("app.agents.platform_approval.TaskService", return_value=service) as factory,
     ):
         assert await may_schedule_agent_work(
             tool, deps, {**payload, "table_id": str(uuid4()), "record_id": str(uuid4())}
         )
-    member.assert_awaited_once_with(
-        db, organization_id=deps.organization_id, user_id=deps.run_person
-    )
+    member.assert_awaited_once_with(organization_id=deps.organization_id, user_id=deps.run_person)
     factory.assert_called_once_with(db)
     assert service.record_may_schedule_agent_work.await_args.kwargs["operation"] == operation
 
@@ -465,7 +462,7 @@ async def test_conditional_floor_fails_closed_without_current_identity() -> None
     manager = MagicMock()
     with (
         patch("app.agents.platform_approval.get_db_context", return_value=manager),
-        patch("app.agents.platform_approval.member_context", new=AsyncMock(return_value=None)),
+        patch.object(PrincipalService, "for_member", new=AsyncMock(return_value=None)),
         patch("app.agents.platform_approval.TaskService") as factory,
     ):
         assert await may_schedule_agent_work(
