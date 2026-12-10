@@ -31,6 +31,7 @@ Two things are versioned separately from this file and worth knowing about:
 
 ### Changed
 
+- The assistant's bubble is a small card: its name and × on top, the whole sentence across its width rather than clipped to a line between the buttons, and **Not now** beside its action underneath.
 - Search moved from the Knowledge page into each knowledge base, as a **Search** tab beside Documents: it searches that base the way an agent bound to it would, and a result opens its document. The Knowledge page keeps its bases and Integrations; an old `/rag?tab=search` link opens the bases.
 - A knowledge base's document list is numbered in pages of 20, with the same pager as the console's other server-paged lists, in place of Load more. The table's card counts the whole collection, and a deletion that empties the last page steps back to the one before.
 - Opening a knowledge base document from its list opens the window files are added through, for that one file: the original beside the chunks its index holds, with a JSON view of the records and its state in the header. A stored file can still be parsed and indexed there; parsed text imported without its file keeps a text-only view.

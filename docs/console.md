@@ -546,7 +546,8 @@ offers a tip. The bubbles that offer to build an agent with you - for an
 organization with no agents, and on the Agents page - show only to people who can
 edit and publish one, since anybody else's agent could never be published.
 
-Click the bubble to ask it; × silences that page, and the bell in
+The bubble is a small card under the assistant's name: its button asks it,
+**Not now** sets it aside until your next visit, × silences that page, and the bell in
 its window turns the bubbles off. Left unanswered, a bubble fades after a few
 seconds. Left alone for under a minute, the button tucks itself into the right
 edge of the screen, leaving a sliver to pull it out by - with a dot when

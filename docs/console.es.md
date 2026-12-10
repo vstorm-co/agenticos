@@ -1,5 +1,5 @@
 ---
-source_sha: "a78a11b02c77"
+source_sha: "7ff075638fc0"
 ---
 
 **Refresh models** en el catálogo del proveedor vuelve a obtener la lista y conserva la búsqueda y la selección. Junto a los modelos guardados de la organización, vuelve a cargar los perfiles guardados. Actualizar no guarda un modelo ni inicia un agente. Endpoint, clave de Vault, tipo de API y región aparecen según las capacidades del proveedor; las suscripciones personales utilizan los ajustes de su cuenta conectada.
@@ -584,7 +584,8 @@ consejo. Los bocadillos que ofrecen crear un agent contigo - para una organizaci
 sin agents y en la página Agents - solo los ven quienes pueden editar y publicar
 uno, porque el agent de cualquier otra persona nunca podría publicarse.
 
-Haz clic en el bocadillo para preguntarle; × silencia esa página, y la
+El bocadillo es una pequeña tarjeta con el nombre del asistente: su botón le
+pregunta, **Not now** lo aparta hasta tu próxima visita, × silencia esa página, y la
 campana de su ventana apaga los bocadillos. Un bocadillo sin respuesta desaparece
 a los pocos segundos. Si nadie lo toca durante menos de un minuto, el botón se
 esconde en el borde derecho de la pantalla y deja una franja para sacarlo - con

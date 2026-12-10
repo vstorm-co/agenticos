@@ -1,5 +1,5 @@
 ---
-source_sha: "a78a11b02c77"
+source_sha: "7ff075638fc0"
 ---
 
 **Refresh models** im Anbieterkatalog lädt die Liste erneut und behält Suche und Auswahl bei. Bei gespeicherten Organisationsmodellen werden stattdessen die gespeicherten Profile neu geladen. Aktualisieren speichert kein Modell und startet keinen Agenten. Endpoint, Vault-Schlüssel, API-Typ und Region erscheinen entsprechend den Fähigkeiten des Anbieters; persönliche Abonnements verwenden die Einstellungen ihres verbundenen Kontos.
@@ -583,7 +583,8 @@ für eine Organisation ohne Agents und auf der Seite Agents -, sehen nur Persone
 die Agents bearbeiten und veröffentlichen dürfen, denn der Agent eines anderen
 ließe sich ohnehin nicht veröffentlichen.
 
-Ein Klick auf die Sprechblase fragt ihn; × schaltet die Seite
+Die Sprechblase ist eine kleine Karte unter dem Namen des Assistenten: ihre
+Schaltfläche fragt ihn, **Nicht jetzt** legt sie bis zum nächsten Besuch beiseite, × schaltet die Seite
 stumm, und die Glocke in seinem Fenster schaltet die Sprechblasen ganz ab. Eine
 unbeantwortete Sprechblase verschwindet nach ein paar Sekunden. Bleibt die
 Schaltfläche knapp eine Minute unberührt, schiebt sie sich in den rechten

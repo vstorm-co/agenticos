@@ -1,5 +1,5 @@
 ---
-source_sha: "a78a11b02c77"
+source_sha: "7ff075638fc0"
 ---
 
 Selektor modeli utrzymuje nagłówek, karty dostawcy i wyszukiwarkę na miejscu, a listy modeli i dostawców przewijają się niezależnie. Zmiana karty dashboardu zachowuje krótkie przejście; wejście na dashboard ani przywrócenie historii przeglądarki nie animuje całego panelu. Karuzela avatarów pozostaje dostępna także obok wgranego zdjęcia, z wyjaśnieniem, że wybór koloru dotyczy avatara pokazywanego, gdy zdjęcie jest niedostępne.
@@ -559,7 +559,8 @@ Dymki, które proponują wspólne zbudowanie agenta - dla organizacji bez agent�
 na stronie Agents - widzi tylko ten, kto może edytować i publikować agentów, bo
 agenta nikogo innego i tak nie dałoby się opublikować.
 
-Kliknięcie dymka zadaje mu pytanie; × wycisza tę stronę, a dzwonek w jego oknie
+Dymek to mała karta podpisana nazwą asystenta: jej przycisk zadaje mu pytanie,
+**Nie teraz** odkłada go do następnej wizyty, × wycisza tę stronę, a dzwonek w jego oknie
 wyłącza dymki w ogóle. Dymek bez odpowiedzi znika po kilku sekundach. Pozostawiony
 w spokoju na niecałą minutę przycisk chowa się w prawą krawędź ekranu i zostawia
 wąski pasek, za który można go wyciągnąć - z kropką, gdy coś czeka - i zostaje
