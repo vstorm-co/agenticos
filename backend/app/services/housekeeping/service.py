@@ -71,9 +71,11 @@ from app.services.background_jobs import enqueue
 from app.services.housekeeping.api_key_policy import revokes_on
 from app.services.housekeeping.mcp_rules import OUTAGE_WINDOW, checks_per_day
 from app.services.housekeeping.policy import (
+    RULE_TYPES,
     AutoPause,
     call_off_disallowed,
     call_off_kept,
+    call_off_paused,
     source_ids,
 )
 from app.services.housekeeping.registry import RULES, RULES_BY_KEY
@@ -331,9 +333,18 @@ class HousekeepingService:
         finding on the resource run, and they are judged as the nightly pass judges
         them: one no rule raises any more, or whose resource is kept or now serves
         a flagged one, is closed, the rest refreshed. A finding the change newly
-        deserves waits for the nightly pass, which judges every rule at once.
+        deserves waits for the nightly pass, which judges every rule at once. A
+        routine or base switched off by hand also ends the pause planned for it.
         """
         changed = (resource_type, resource_id)
+        if resource_type in RULE_TYPES.values():
+            await call_off_paused(
+                self.db,
+                organization_id,
+                resource_type=resource_type,
+                resource_id=resource_id,
+                now=datetime.now(UTC),
+            )
         if not await housekeeping_repo.open_findings(
             self.db,
             organization_id=organization_id,

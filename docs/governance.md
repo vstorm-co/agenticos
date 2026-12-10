@@ -2940,8 +2940,12 @@ stands. A routine is paused; for a base, each active source with a schedule is.
 Nothing is archived or deleted, and no other setting changes. The row then says
 **Paused by housekeeping** and on which day, and the audit log records
 `housekeeping.policy_paused` with the rule, the days unused, the threshold and
-the sources paused. Resuming it by hand starts the count again: no new warning
-comes until a full threshold has passed. Watches and personal knowledge bases
+the sources paused.
+
+Resuming it by hand starts the count again: no new warning comes until a full
+threshold has passed. A resource somebody paused by hand before the day is not
+housekeeping's: switched back on while the suggestion still stands, it is warned
+about again on the next pass. Watches and personal knowledge bases
 are never paused: only their owner may change them.
 
 ### Cleaning up with the Architect { #housekeeping-architect }

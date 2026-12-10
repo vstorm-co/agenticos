@@ -1,5 +1,5 @@
 ---
-source_sha: "fa83b80592c5"
+source_sha: "23911b78b809"
 ---
 
 # Governance { #governance }
@@ -3136,8 +3136,12 @@ Se pausa la rutina; en una base, cada fuente activa con horario. No se archiva
 ni se borra nada, y ningún otro ajuste cambia. La fila dice entonces **Pausada
 por la limpieza** y qué día, y el registro de auditoría anota
 `housekeeping.policy_paused` con la regla, los días sin uso, el umbral y las
-fuentes pausadas. Reanudarlo a mano reinicia la cuenta: no llega un aviso nuevo
-hasta que pasa un umbral completo. Las vigilancias y las bases de conocimiento
+fuentes pausadas.
+
+Reanudarlo a mano reinicia la cuenta: no llega un aviso nuevo
+hasta que pasa un umbral completo. Un recurso que alguien pausó a mano antes de
+ese día no es asunto de la limpieza: si se reactiva mientras la sugerencia sigue
+en pie, recibe un aviso nuevo en la siguiente pasada. Las vigilancias y las bases de conocimiento
 personales nunca se pausan: solo quien las posee puede cambiarlas.
 
 ### Limpiar con el Architect { #housekeeping-architect }

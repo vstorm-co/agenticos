@@ -1,5 +1,5 @@
 ---
-source_sha: "fa83b80592c5"
+source_sha: "23911b78b809"
 ---
 
 # Governance { #governance }
@@ -3105,8 +3105,12 @@ obowiązuje. Wstrzymywana jest rutyna; w bazie - każde aktywne źródło z
 harmonogramem. Nic nie zostaje zarchiwizowane ani usunięte i żadne inne
 ustawienie się nie zmienia. Wiersz podaje potem **Wstrzymane przez porządki** i
 dzień, a dziennik audytu zapisuje `housekeeping.policy_paused` z regułą, liczbą
-dni bez użycia, progiem i wstrzymanymi źródłami. Ręczne wznowienie zaczyna
-liczenie od nowa: nowe ostrzeżenie przychodzi dopiero po pełnym progu.
+dni bez użycia, progiem i wstrzymanymi źródłami.
+
+Ręczne wznowienie zaczyna
+liczenie od nowa: nowe ostrzeżenie przychodzi dopiero po pełnym progu. Zasób
+wstrzymany ręcznie przed tym dniem nie należy do porządków: włączony ponownie,
+gdy sugestia nadal obowiązuje, dostaje nowe ostrzeżenie przy następnym przebiegu.
 Obserwacje i osobiste bazy wiedzy nigdy nie są wstrzymywane: zmieniać je może
 tylko ich właściciel.
 

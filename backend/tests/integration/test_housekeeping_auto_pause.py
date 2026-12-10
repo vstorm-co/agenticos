@@ -445,6 +445,64 @@ class TestCalledOffAtOnce:
         [action] = await _actions(db, routine.id)
         assert action.closed_reason == "kept"
 
+    async def test_pausing_the_routine_by_hand_calls_off_its_planned_pause(
+        self, db: AsyncSession, tenant: Tenant
+    ) -> None:
+        routine = await _unread(tenant)
+        await _switch(tenant)
+        await _pass(tenant)
+        service = HousekeepingService(db)
+
+        routine.is_active = False
+        await db.flush()
+        await service.reconsider(tenant.org.id, resource_type="routine", resource_id=routine.id)
+
+        [action] = await _actions(db, routine.id)
+        assert action.closed_reason == "paused"
+        assert action.done_at is None
+        assert (await service.planned_actions(tenant.owner)).items == []
+
+    async def test_a_base_whose_syncs_are_paused_by_hand_is_never_paused_again(
+        self, db: AsyncSession, tenant: Tenant
+    ) -> None:
+        base = await _base(tenant)
+        source = await _source(tenant, base)
+        await _switch(tenant)
+        await _pass(tenant)
+
+        source.is_active = False
+        await db.flush()
+        await HousekeepingService(db).reconsider(
+            tenant.org.id, resource_type="knowledge_base", resource_id=base.id
+        )
+        await _pass(tenant, 7)
+
+        [action] = await _actions(db, base.id)
+        assert (action.closed_reason, action.done_at) == ("paused", None)
+        assert await _audits(db, base.id) == []
+
+    async def test_resumed_after_a_hand_pause_it_is_warned_about_again(
+        self, db: AsyncSession, tenant: Tenant
+    ) -> None:
+        routine = await _unread(tenant)
+        await _switch(tenant)
+        await _pass(tenant)
+        routine.is_active = False
+        await db.flush()
+        await HousekeepingService(db).reconsider(
+            tenant.org.id, resource_type="routine", resource_id=routine.id
+        )
+
+        routine.is_active = True
+        await db.flush()
+        await _pass(tenant, 2)
+
+        closed, planned = await _actions(db, routine.id)
+        assert closed.closed_reason == "paused"
+        assert planned.closed_at is None
+        assert planned.due_at == NOW + timedelta(days=2) + WEEK
+        assert len(await _warnings(db, tenant.owner.user_id)) == 2
+
     async def test_switching_the_policy_off_calls_off_what_is_not_paused_yet(
         self, db: AsyncSession, tenant: Tenant
     ) -> None:

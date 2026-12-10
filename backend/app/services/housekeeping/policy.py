@@ -7,7 +7,9 @@ them. Nor is a routine whose suggestion waits behind its agent's, which stores n
 The first pass that sees such a suggestion warns whoever answers for the resource
 and plans the pause a week later; the pass on or after that day pauses it only if
 the suggestion still stands, and otherwise records why not.
-A Keep, or a settings change that no longer allows the pause, closes it at once.
+A Keep, a pause somebody made by hand, or a settings change that no longer allows
+the pause closes it at once. If the resource is switched back on and the suggestion
+still stands, the next pass warns again and plans a new week.
 
 A pause writes `is_active = false` on the routine or on each of the base's active
 scheduled sources, and nothing else: nothing is archived or deleted, and no key is
@@ -61,6 +63,12 @@ def _threshold(settings: HousekeepingSettingsRead, resource_type: str) -> Housek
 
 def _scheduled(source: SyncSource) -> bool:
     return source.is_active and source.schedule_minutes is not None
+
+
+def _running(row: Resource, sources: list[SyncSource]) -> bool:
+    if isinstance(row, AgentTrigger):
+        return row.is_active
+    return any(_scheduled(source) for source in sources)
 
 
 class AutoPause:
@@ -185,17 +193,18 @@ class AutoPause:
             ]
         return None if action.done_at in still else "resumed"
 
+    def _running(self, action: HousekeepingPlannedAction) -> bool:
+        """Whether the routine is on, or the base still syncs on a schedule."""
+        row = self.rows.get((action.resource_type, action.resource_id))
+        return row is not None and _running(row, self.sources.get(row.id, []))
+
     async def _why_not(self, action: HousekeepingPlannedAction) -> str:
         """Why a planned pause will not happen, now that its suggestion is gone."""
         row = self.rows.get((action.resource_type, action.resource_id))
         threshold = _threshold(self.settings, action.resource_type)
         if row is None or row.archived_at is not None:
             return "gone"
-        if isinstance(row, AgentTrigger):
-            running = row.is_active
-        else:
-            running = any(_scheduled(source) for source in self.sources.get(row.id, []))
-        if not running:
+        if not self._running(action):
             return "paused"
         if not threshold.enabled:
             return "policy_off"
@@ -340,6 +349,45 @@ async def call_off_kept(
     ]:
         await housekeeping_repo.update_planned_action(
             db, action=action, update_data={"closed_at": now, "closed_reason": "kept"}
+        )
+
+
+async def call_off_paused(
+    db: AsyncSession,
+    organization_id: UUID,
+    *,
+    resource_type: str,
+    resource_id: UUID,
+    now: datetime,
+) -> None:
+    """Close a pause not made yet for a routine or base somebody has just paused by hand."""
+    actions = [
+        action
+        for action in await housekeeping_repo.open_planned_actions(
+            db, organization_id=organization_id, resource_type=resource_type
+        )
+        if action.resource_id == resource_id and action.done_at is None
+    ]
+    if not actions:
+        return
+    rows = await housekeeping_repo.resources(
+        db, organization_id=organization_id, resource_type=resource_type, ids=[resource_id]
+    )
+    row = next((row for row in rows if isinstance(row, AgentTrigger | KnowledgeBase)), None)
+    if row is None:
+        return
+    sources = (
+        await housekeeping_repo.sources_of_bases(
+            db, organization_id=organization_id, knowledge_base_ids=[row.id]
+        )
+        if isinstance(row, KnowledgeBase)
+        else []
+    )
+    if _running(row, sources):
+        return
+    for action in actions:
+        await housekeeping_repo.update_planned_action(
+            db, action=action, update_data={"closed_at": now, "closed_reason": "paused"}
         )
 
 

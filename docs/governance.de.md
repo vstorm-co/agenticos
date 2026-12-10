@@ -1,5 +1,5 @@
 ---
-source_sha: "fa83b80592c5"
+source_sha: "23911b78b809"
 ---
 
 # Governance { #governance }
@@ -3321,8 +3321,13 @@ noch besteht. Pausiert wird eine Routine; bei einer Datenbank jede aktive Quelle
 mit Zeitplan. Nichts wird archiviert oder gelöscht, und keine andere Einstellung
 ändert sich. Die Zeile sagt dann **Vom Aufräumen pausiert** und an welchem Tag,
 und das Audit-Log zeichnet `housekeeping.policy_paused` mit der Regel, den Tagen
-ohne Nutzung, der Schwelle und den pausierten Quellen auf. Von Hand fortsetzen
+ohne Nutzung, der Schwelle und den pausierten Quellen auf.
+
+Von Hand fortsetzen
 beginnt die Zählung neu: Eine neue Warnung kommt erst nach einer vollen Schwelle.
+Was jemand vor dem Tag von Hand pausiert hat, ist nicht Sache des Aufräumens: Wird es
+wieder eingeschaltet, solange der Vorschlag noch gilt, kommt beim nächsten Lauf eine
+neue Warnung.
 Beobachtungen und persönliche Wissensdatenbanken werden nie pausiert: Nur wem
 sie gehören, darf sie ändern.
 
