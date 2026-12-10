@@ -156,6 +156,12 @@ def binding_omissions(resource: BundleResource) -> dict[BundlePath, BundlePath]:
     omit: dict[BundlePath, BundlePath] = {}
     for ref in resource.references:
         path = ref.path
+        if "attachment_reader" in path:
+            # A reader without its connection is no reader: skipping the connection
+            # drops the override, and the agent reads as its organization does
+            # (Codex on #3991).
+            omit[path] = path[: path.index("attachment_reader") + 1]
+            continue
         for field in (
             "mcp_servers",
             "skill_bindings",
