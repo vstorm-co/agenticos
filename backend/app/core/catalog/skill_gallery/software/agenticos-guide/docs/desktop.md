@@ -689,6 +689,19 @@ Signed Android releases require the repository variable
 configuration below. To upload only iOS, run **App release** manually for a published
 stable tag with `ios_only` enabled. Regular CI builds run regardless of either flag.
 
+With `AGENTICOS_APP_STORE_SUBMISSION_ENABLED=true`, the release also sends the iOS
+build to App Store review. The `app-store` job waits for Apple to process the build,
+creates the App Store version or reuses the one still being prepared, attaches the
+build, writes the release notes in every listing language and submits it. An approved
+version goes live without a further click.
+
+Only a release that changed `mobile/` or
+`desktop/core/` since the version on the App Store is submitted. While a version is in
+review, or after a rejection, a release stays in TestFlight. To submit anyway, for
+example after answering App Review, run **App release** manually with `app_store`
+enabled; `whats_new` replaces the default notes, "Bug fixes and improvements." The
+App Store Connect key needs the App Manager or Admin role.
+
 Configure the `apps-release` GitHub environment before running a release:
 
 - Self-signed macOS fallback: secrets `MACOS_SELF_SIGNED_P12`, `MACOS_SELF_SIGNED_P12_PASSWORD` and variable `MACOS_SELF_SIGNED_IDENTITY`, used only while Developer ID signing is off.

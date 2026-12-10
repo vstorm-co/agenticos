@@ -1,5 +1,5 @@
 ---
-source_sha: "0c73d8ecf331"
+source_sha: "13443307b29e"
 ---
 
 # Die Telefon-App { #the-phone-app }
@@ -64,7 +64,9 @@ nicht verbinden.
 Im Release-Workflow lässt sich die Verteilung für jede Plattform einzeln aktivieren.
 Für Android gilt `AGENTICOS_MOBILE_RELEASES_ENABLED=true`. iOS verwendet
 `AGENTICOS_TESTFLIGHT_ENABLED=true` und die Signaturkonfiguration unter
-[App-Releases](desktop.md#installers-and-updates). Die regulären CI-Builds bleiben aktiv.
+[App-Releases](desktop.md#installers-and-updates). Mit
+`AGENTICOS_APP_STORE_SUBMISSION_ENABLED=true` geht ein Release, das die App geändert
+hat, auch zur App-Store-Prüfung. Die regulären CI-Builds bleiben aktiv.
 
 ## Anmelden { #signing-in }
 

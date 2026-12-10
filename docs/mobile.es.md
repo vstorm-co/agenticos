@@ -1,5 +1,5 @@
 ---
-source_sha: "0c73d8ecf331"
+source_sha: "13443307b29e"
 ---
 
 # La app del móvil { #the-phone-app }
@@ -64,7 +64,9 @@ al workspace local.
 El workflow de versiones activa la distribución por separado para cada plataforma.
 Android usa `AGENTICOS_MOBILE_RELEASES_ENABLED=true`. iOS usa
 `AGENTICOS_TESTFLIGHT_ENABLED=true` y la configuración de firma descrita en
-[versiones de aplicaciones](desktop.md#installers-and-updates). Los builds normales de CI siguen activos.
+[versiones de aplicaciones](desktop.md#installers-and-updates). Con
+`AGENTICOS_APP_STORE_SUBMISSION_ENABLED=true`, una versión que haya cambiado la app
+también va a la revisión de la App Store. Los builds normales de CI siguen activos.
 
 ## Iniciar sesión { #signing-in }
 

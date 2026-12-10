@@ -19,6 +19,16 @@ Two things are versioned separately from this file and worth knowing about:
 
 ## [Unreleased]
 
+### Added
+
+- **Releases can submit the iPhone app to App Store review.** With the repository
+  variable `AGENTICOS_APP_STORE_SUBMISSION_ENABLED=true`, a release whose app sources
+  changed since the version on the App Store is processed, attached to a new App Store
+  version with release notes and submitted; it goes live once Apple approves it. A
+  version still in review or a rejection holds later releases in TestFlight, and a
+  manual **App release** run with `app_store` submits anyway. The app now declares
+  standard encryption only, so no export compliance question blocks a submission.
+
 ## [1.118.1] - 2026-12-09
 
 ### Changed

@@ -1,5 +1,5 @@
 ---
-source_sha: "0c73d8ecf331"
+source_sha: "13443307b29e"
 ---
 
 # Aplikacja na telefon { #the-phone-app }
@@ -62,7 +62,8 @@ serwera, do którego może dotrzeć; z lokalnym workspace'em telefon się nie po
 Workflow wydawniczy włącza dystrybucję osobno dla każdej platformy. Android używa
 `AGENTICOS_MOBILE_RELEASES_ENABLED=true`. iOS używa `AGENTICOS_TESTFLIGHT_ENABLED=true`
 i konfiguracji podpisywania opisanej w [wydaniach aplikacji](desktop.md#installers-and-updates).
-Zwykłe buildy CI pozostają aktywne.
+Przy `AGENTICOS_APP_STORE_SUBMISSION_ENABLED=true` wydanie, które zmieniło aplikację,
+trafia też do review w App Store. Zwykłe buildy CI pozostają aktywne.
 
 ## Logowanie { #signing-in }
 

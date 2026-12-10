@@ -1,5 +1,5 @@
 ---
-source_sha: "e773fdfefbbf"
+source_sha: "858eb18f25bc"
 ---
 
 # Die Desktop-App { #the-desktop-app }
@@ -743,6 +743,20 @@ Signierte Android-Releases benötigen die Repository-Variable
 und die unten beschriebene Signaturkonfiguration. Um nur den iOS-Build hochzuladen,
 starte **App release** für einen veröffentlichten stabilen Tag manuell mit aktiviertem
 `ios_only`. Die regulären CI-Builds laufen unabhängig von beiden Schaltern.
+
+Mit `AGENTICOS_APP_STORE_SUBMISSION_ENABLED=true` reicht das Release den iOS-Build
+außerdem zur App-Store-Prüfung ein. Der Job `app-store` wartet, bis Apple den Build
+verarbeitet hat, legt die App-Store-Version an oder verwendet die noch in Vorbereitung
+befindliche, hängt den Build an, schreibt die Versionshinweise in jeder Sprache des
+Eintrags und reicht die Version ein. Eine freigegebene Version erscheint ohne weiteren
+Klick im Store.
+
+Eingereicht wird nur ein Release, das `mobile/` oder `desktop/core/`
+seit der Version im App Store geändert hat. Solange eine Version in Prüfung ist oder
+nach einer Ablehnung bleibt ein Release in TestFlight. Um trotzdem einzureichen, etwa
+nach einer Antwort an App Review, starte **App release** manuell mit aktiviertem
+`app_store`; `whats_new` ersetzt die Standardhinweise "Bug fixes and improvements."
+Der App-Store-Connect-Schlüssel braucht die Rolle App Manager oder Admin.
 
 Vor einem Release die GitHub-Umgebung `apps-release` konfigurieren:
 

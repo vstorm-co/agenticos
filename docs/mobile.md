@@ -58,7 +58,9 @@ reach; the phone cannot connect to the local workspace.
 The release workflow opts in to each platform separately. Android uses
 `AGENTICOS_MOBILE_RELEASES_ENABLED=true`. iOS uses
 `AGENTICOS_TESTFLIGHT_ENABLED=true` and the signing configuration in
-[app releases](desktop.md#installers-and-updates). Regular CI builds remain enabled.
+[app releases](desktop.md#installers-and-updates). With
+`AGENTICOS_APP_STORE_SUBMISSION_ENABLED=true`, a release that changed the app also goes
+to App Store review. Regular CI builds remain enabled.
 
 ## Signing in
 
