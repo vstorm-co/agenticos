@@ -1,5 +1,5 @@
 ---
-source_sha: "9179bd327c4a"
+source_sha: "58b633d22517"
 ---
 
 # Governance { #governance }
@@ -3307,14 +3307,34 @@ Verbundene KI-Clients bekommen dieselben Tools ([MCP](mcp.md#agenticos-as-an-mcp
 
 Die Karte **Aufräumen**, im Band Needs attention des Dashboards und für jedes
 Mitglied verfügbar, zählt die Vorschläge zu Agents, Workflows, Routinen,
-Beobachtungen, Wissensdatenbanken, Skills, Forks, MCP-Servern, Kanal-Bots, API-Schlüsseln, Vault-Schlüsseln, Eval-Suites und Modellen, die Sie sehen dürfen, nach Art, mit dem
-monatlichen Betrag, den sie sparen würden, wenn Ihnen Beträge angezeigt werden.
-Sie nennt die drei, die sich zuerst lohnen: einen je Ressource, die größte
-Ersparnis zuerst und den ältesten, wo Beträge verborgen oder gleich sind.
+Beobachtungen, Wissensdatenbanken, Skills, Forks, MCP-Servern, Kanal-Bots,
+API-Schlüsseln, Vault-Schlüsseln, Eval-Suites und Modellen, die Sie sehen dürfen,
+mit dem monatlichen Betrag, den sie sparen würden, wenn Ihnen Beträge angezeigt
+werden. Unter der Summe stehen zwei Diagramme:
 
-Jede Zeile bietet **Behalten…** und **Später erinnern** und, wo der Vorschlag
-eine rückgängig zu machende Aktion hat, diese Aktion, mit derselben Bestätigung
-wie auf der Seite der Ressource:
+- **Nach Typ**, ein Balken je Art, der größte zuerst. Jeder Balken öffnet den
+  Filter Zu prüfen dieser Art. Ab der fünften Art teilen sich die kleinsten
+  einen Balken, und **Alle prüfen** listet sie auf.
+- **Letzte 8 Wochen**, wie viele Ressourcen am Ende jeder Woche warteten. Wochen
+  beginnen am Montag in Ihrer eigenen Zeitzone. Die aktuelle Woche ist die Summe
+  darüber. Eine frühere Woche zählt, was an ihrem Ende offen war, auch
+  zurückgestellte Vorschläge. Ein Vorschlag zu einer inzwischen gelöschten
+  Ressource zählt für ihren persönlichen Eigentümer oder, wenn sie keinen hatte,
+  für Mitglieder, die die Einstellungen der Organisation verwalten.
+
+Ein Mitglied, das Beträge sehen darf, schaltet beide Diagramme gemeinsam
+zwischen **Anzahl** und **Ersparnis** um. Unter **Ersparnis** sagt eine Art,
+deren Vorschläge keinen Betrag nennen, das.
+
+**Alle prüfen** öffnet eine Tabelle aller Vorschläge, auf die Sie reagieren
+können, die größte Ersparnis zuerst und den ältesten, wo Beträge verborgen oder
+gleich sind, mit Ressource, Art, Vorschlag, Ersparnis, seit wann und einem Menü
+**Prüfen** je Zeile. Ist die Karte hoch genug, nennt sie außerdem die drei, die
+sich zuerst lohnen, einen je Ressource.
+
+Jedes Menü **Prüfen** bietet **Behalten…** und **Später erinnern** und, wo der
+Vorschlag eine rückgängig zu machende Aktion hat, diese Aktion, mit derselben
+Bestätigung wie auf der Seite der Ressource:
 
 - **Archivieren** für einen Agent, einen Workflow, eine Wissensdatenbank, einen
   Skill, einen Fork oder einen MCP-Server, den niemand nutzt.

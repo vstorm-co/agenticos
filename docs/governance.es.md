@@ -1,5 +1,5 @@
 ---
-source_sha: "9179bd327c4a"
+source_sha: "58b633d22517"
 ---
 
 # Governance { #governance }
@@ -3122,16 +3122,36 @@ recurso. Los clientes de IA conectados reciben las mismas herramientas
 ### En el dashboard { #housekeeping-dashboard }
 
 La tarjeta **Housekeeping**, en la banda Needs attention del dashboard y
-disponible para todo miembro, cuenta por tipo las sugerencias sobre agents,
-workflows, rutinas, vigilancias, bases de conocimiento, skills, forks,
-servidores MCP, bots de canal, claves de API, claves del vault, suites de evaluación y modelos que puede ver, con el
-importe mensual que ahorrarían cuando se le muestran importes. Lista las tres
-que conviene atender primero: una por recurso, el mayor ahorro primero y la más
-antigua donde los importes están ocultos o empatan.
+disponible para todo miembro, cuenta las sugerencias sobre agents, workflows,
+rutinas, vigilancias, bases de conocimiento, skills, forks, servidores MCP, bots
+de canal, claves de API, claves del vault, suites de evaluación y modelos que
+puede ver, con el importe mensual que ahorrarían cuando se le muestran importes.
+Bajo el total hay dos gráficos:
 
-Cada fila ofrece **Keep it** y **Remind me later** y, donde la sugerencia tiene
-una acción que se puede deshacer, esa acción, con la misma confirmación que la
-página del recurso:
+- **By type**, una barra por tipo, la mayor primero. Cada barra abre el filtro
+  To review de ese tipo. A partir del quinto tipo, los más pequeños comparten
+  una barra, y **Review all** los enumera.
+- **Last 8 weeks**, cuántos recursos esperaban al final de cada semana. Las
+  semanas empiezan el lunes en su propia zona horaria. La semana actual es el
+  total de arriba. Una semana anterior cuenta lo que estaba abierto al final de
+  ella, también las sugerencias que había pospuesto. Una sugerencia sobre un
+  recurso eliminado desde entonces cuenta para su propietario personal o, si no
+  lo tenía, para los miembros que gestionan la configuración de la
+  organización.
+
+Un miembro que puede ver importes cambia ambos gráficos a la vez entre **Count**
+y **Saving**. En **Saving**, un tipo cuyas sugerencias no indican importe lo
+dice.
+
+**Review all** abre una tabla con todas las sugerencias sobre las que puede
+actuar, el mayor ahorro primero y la más antigua donde los importes están
+ocultos o empatan, con el recurso, su tipo, la sugerencia, el ahorro, desde
+cuándo y un menú **Review** por fila. Cuando la tarjeta es lo bastante alta,
+también lista las tres que conviene atender primero, una por recurso.
+
+Cada menú **Review** ofrece **Keep it** y **Remind me later** y, donde la
+sugerencia tiene una acción que se puede deshacer, esa acción, con la misma
+confirmación que la página del recurso:
 
 - **Archive** para un agent, workflow, base de conocimiento, skill, fork o
   servidor MCP que nadie usa.

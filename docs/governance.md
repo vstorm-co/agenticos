@@ -2931,14 +2931,33 @@ Connected AI clients get the same tools ([MCP](mcp.md#agenticos-as-an-mcp-server
 
 The **Housekeeping** card, in the dashboard's Needs attention band and open to
 every member, counts the agent, workflow, routine, watch, knowledge base, skill,
-fork, MCP server, channel bot, API key, vault key, eval suite and model suggestions you may see, by type, with the monthly amount they would
-save when amounts are shown to you. It lists the three worth acting on first:
-one per resource, the largest saving first and the oldest where amounts are
-hidden or equal.
+fork, MCP server, channel bot, API key, vault key, eval suite and model
+suggestions you may see, with the monthly amount they would save when amounts
+are shown to you. Two charts sit under the total:
 
-Each row offers **Keep it** and **Remind me later**, and an action that can be
-undone where the suggestion has one, through the same confirmation as the
-resource's own page:
+- **By type**, one bar per type, the largest first. Each bar opens that type's
+  To review filter. Past four types, the smallest share one bar, and
+  **Review all** lists them.
+- **Last 8 weeks**, how many resources were waiting at the end of each week.
+  Weeks start on Monday in your own time zone. This week is the total above.
+  An earlier week counts what was open at its end, including suggestions you
+  had snoozed. A suggestion about a resource deleted since counts for its
+  personal owner, or, when it had none, for members who manage the
+  organization's settings.
+
+A member who may see amounts switches both charts between **Count** and
+**Saving** together. In **Saving**, a type whose suggestions name no amount
+says so.
+
+**Review all** opens a table of every suggestion you may act on, the largest
+saving first and the oldest where amounts are hidden or equal, with the
+resource, its type, the suggestion, the saving, since when and a **Review**
+menu per row. When the card is tall enough, it also lists the three worth
+acting on first, one per resource.
+
+Each **Review** menu offers **Keep it** and **Remind me later**, and an action
+that can be undone where the suggestion has one, through the same confirmation
+as the resource's own page:
 
 - **Archive** an agent, workflow, knowledge base, skill, fork or MCP server
   nobody uses.

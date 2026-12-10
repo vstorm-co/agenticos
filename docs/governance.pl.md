@@ -1,5 +1,5 @@
 ---
-source_sha: "9179bd327c4a"
+source_sha: "58b633d22517"
 ---
 
 # Governance { #governance }
@@ -3091,15 +3091,35 @@ klienci AI dostają te same narzędzia ([MCP](mcp.md#agenticos-as-an-mcp-server)
 ### Na dashboardzie { #housekeeping-dashboard }
 
 Karta **Porządki**, w pasie Needs attention dashboardu i dostępna dla każdego
-członka, liczy według rodzaju podpowiedzi dotyczące agentów, workflowów,
-routine'ów, obserwacji, baz wiedzy, skilli, forków, serwerów MCP, botów kanałów, kluczy API, kluczy vaulta, suit ewaluacji i modeli, które możesz zobaczyć, z miesięczną kwotą,
-jaką by oszczędziły, gdy kwoty są dla Ciebie widoczne. Wymienia trzy, którymi
-warto zająć się najpierw: jedną na zasób, największą oszczędność najpierw, a
-najstarszą, gdy kwoty są ukryte lub równe.
+członka, liczy podpowiedzi dotyczące agentów, workflowów, routine'ów,
+obserwacji, baz wiedzy, skilli, forków, serwerów MCP, botów kanałów, kluczy API,
+kluczy vaulta, suit ewaluacji i modeli, które możesz zobaczyć, z miesięczną
+kwotą, jaką by oszczędziły, gdy kwoty są dla Ciebie widoczne. Pod sumą są dwa
+wykresy:
 
-Każdy wiersz oferuje **Zachowaj…** i **Przypomnij później**, a tam, gdzie
-podpowiedź ma działanie, które da się cofnąć, także to działanie, z tym samym
-potwierdzeniem co na stronie zasobu:
+- **Według typu**, jeden pasek na rodzaj, największy najpierw. Każdy pasek
+  otwiera filtr Do przejrzenia tego rodzaju. Powyżej czterech rodzajów
+  najmniejsze dzielą jeden pasek, a **Przejrzyj wszystkie** je wymienia.
+- **Ostatnie 8 tygodni**, ile zasobów czekało na koniec każdego tygodnia.
+  Tygodnie zaczynają się w poniedziałek w Twojej strefie czasowej. Bieżący
+  tydzień to suma powyżej. Wcześniejszy tydzień liczy to, co było otwarte na
+  jego koniec, także podpowiedzi, które odłożyłeś. Podpowiedź o zasobie
+  usuniętym od tamtej pory liczy się dla jej osobistego właściciela, a gdy go
+  nie miała, dla członków zarządzających ustawieniami organizacji.
+
+Członek, który może widzieć kwoty, przełącza oba wykresy naraz między
+**Liczba** i **Oszczędność**. W **Oszczędność** rodzaj, którego podpowiedzi nie
+podają kwoty, mówi o tym.
+
+**Przejrzyj wszystkie** otwiera tabelę wszystkich podpowiedzi, z którymi możesz
+coś zrobić, największą oszczędność najpierw, a najstarszą, gdy kwoty są ukryte
+lub równe, z zasobem, jego rodzajem, podpowiedzią, oszczędnością, datą od kiedy
+i menu **Przejrzyj** w każdym wierszu. Gdy karta jest dość wysoka, wymienia też
+trzy, którymi warto zająć się najpierw, po jednej na zasób.
+
+Każde menu **Przejrzyj** oferuje **Zachowaj…** i **Przypomnij później**, a tam,
+gdzie podpowiedź ma działanie, które da się cofnąć, także to działanie, z tym
+samym potwierdzeniem co na stronie zasobu:
 
 - **Archiwizuj** agenta, workflow, bazę wiedzy, skill, fork albo serwer MCP,
   których nikt nie używa.
