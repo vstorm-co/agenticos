@@ -257,7 +257,7 @@ def _read_by_connection(chat_file: ChatFile) -> bool:
 
 STILL_BEING_READ = "Its text is still being read by the document parser and is not ready yet."
 """The note a turn's briefing carries for a file it could not wait for; history looks
-for it to add the text that arrived since (`read_since_sent`)."""
+for it to add how the read ended since (`read_since_sent`)."""
 
 
 def was_still_being_read(context: str, filename: str) -> bool:
@@ -271,12 +271,18 @@ def was_still_being_read(context: str, filename: str) -> bool:
 
 
 def read_since_sent(chat_file: ChatFile) -> str:
-    """What a later turn's history adds for a file whose text arrived after its turn.
+    """What a later turn's history adds for a file whose read ended after its turn.
 
     The briefing stored with that turn says the text was not ready, and a message
     about the file without attaching it again carries no file to read: without this,
-    an agent with no workspace never sees the text (Codex on #3991).
+    an agent with no workspace never sees the text, nor why there is none (Codex on
+    #3991).
     """
+    if chat_file.read_status == "failed":
+        reason = _read_error(chat_file)
+        return f"\n---\nThe document parser could not read {_named(chat_file.filename)}." + (
+            f" {reason}" if reason else ""
+        )
     body = cap_text(chat_file.parsed_content, settings.CHAT_PROMPT_TEXT_MAX_CHARS)
     return (
         f"\n---\nThe document parser has since read {_named(chat_file.filename)}.\n"
@@ -315,9 +321,14 @@ def _reading_note(chat_file: ChatFile) -> str:
     if chat_file.read_status == "pending":
         return f"\n{STILL_BEING_READ} Say so if you need it, rather than guessing at what it holds."
     if chat_file.read_status == "failed":
-        reason = " ".join((chat_file.read_error or "").split())[:300]
+        reason = _read_error(chat_file)
         return "\nThe document parser could not read its text." + (f" {reason}" if reason else "")
     return ""
+
+
+def _read_error(chat_file: ChatFile) -> str:
+    """Why the read failed, on one line and bounded: our own words (`read_error`)."""
+    return " ".join((chat_file.read_error or "").split())[:300]
 
 
 def _skips_sibling(file_type: str, *, can_parse: bool) -> bool:

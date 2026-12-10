@@ -1,5 +1,5 @@
 ---
-source_sha: "ca3a951f7eaa"
+source_sha: "22bbb4047e2a"
 ---
 
 # Dateiverarbeitung { #file-processing }
@@ -398,8 +398,8 @@ gelesen ist. Ein Zug, der eintrifft, während eine Datei noch `pending` ist (üb
 die API, einen Kanal oder ein Widget), wartet bis zu
 `CHAT_ATTACHMENT_READ_WAIT_SECONDS` darauf und geht dann weiter: Das Modell erfährt,
 dass der Text noch gelesen wird. Endet das Lesen später, trägt der Verlauf der
-folgenden Züge seinen Text bei dieser Nachricht mit, sodass die Datei nicht erneut
-gesendet werden muss. Ein fehlgeschlagenes Lesen wird ebenso gesagt,
+folgenden Züge bei dieser Nachricht seinen Text mit oder den Grund, warum er nicht
+gelesen werden konnte, sodass die Datei nicht erneut gesendet werden muss. Ein fehlgeschlagenes Lesen wird ebenso gesagt,
 mit dem Grund, und eine Datei, die nichts gelesen hat, wird als ungelesen
 benannt. Eine Verbindung liest höchstens `CHAT_ATTACHMENT_READ_MAX_PAGES` Seiten
 innerhalb von `CHAT_ATTACHMENT_READ_TIMEOUT_SECONDS`; ein Ausfall wird einmal

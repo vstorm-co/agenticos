@@ -350,8 +350,8 @@ the file's chip and holds Send until every file has been read. A turn that
 arrives while a file is still `pending` (from the API, a channel or a widget)
 waits for it up to `CHAT_ATTACHMENT_READ_WAIT_SECONDS`, then goes on: the model is
 told the text is still being read. When the read finishes later, the history of
-the turns that follow carries its text with that message, so the file need not be
-sent again. A failed read is said the same way, with the
+the turns that follow carries its text with that message, or why it could not be
+read, so the file need not be sent again. A failed read is said the same way, with the
 reason, and a file nothing read is named as not read. A connection reads at most
 `CHAT_ATTACHMENT_READ_MAX_PAGES` pages within
 `CHAT_ATTACHMENT_READ_TIMEOUT_SECONDS`; an outage is retried once, a refusal of the

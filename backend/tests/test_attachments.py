@@ -1813,3 +1813,15 @@ class TestTextReadAfterItsTurn:
 
         assert "The document parser has since read scan.pdf." in added
         assert "# Contract" in added
+
+    def test_a_read_that_failed_after_its_turn_says_why(self) -> None:
+        """Otherwise the turn's "still being read" is the last word (Codex on #3991)."""
+        from app.services.attachments import read_since_sent
+
+        failed = MagicMock(filename="scan.pdf", read_status="failed", read_error="Too  large.\n")
+        unexplained = MagicMock(filename="scan.pdf", read_status="failed", read_error=None)
+
+        assert read_since_sent(failed) == (
+            "\n---\nThe document parser could not read scan.pdf. Too large."
+        )
+        assert read_since_sent(unexplained) == "\n---\nThe document parser could not read scan.pdf."

@@ -2365,10 +2365,27 @@ class TestTheThreadAModelIsGivenBack:
         plain = self._row("user", "And this?")
         plain.attachment_context = "\n---\nAttached file: memo.pdf\nIts text follows."
         late = [
-            SimpleNamespace(message_id=waited.id, filename="scan.pdf", parsed_content="# Lease"),
-            SimpleNamespace(message_id=waited.id, filename="memo.pdf", parsed_content="twice"),
-            SimpleNamespace(message_id=None, filename="scan.pdf", parsed_content="lost"),
-            SimpleNamespace(message_id=uuid4(), filename="scan.pdf", parsed_content="elsewhere"),
+            SimpleNamespace(
+                message_id=waited.id,
+                filename="scan.pdf",
+                read_status="ready",
+                parsed_content="# Lease",
+            ),
+            SimpleNamespace(
+                message_id=waited.id,
+                filename="memo.pdf",
+                read_status="ready",
+                parsed_content="twice",
+            ),
+            SimpleNamespace(
+                message_id=None, filename="scan.pdf", read_status="ready", parsed_content="lost"
+            ),
+            SimpleNamespace(
+                message_id=uuid4(),
+                filename="scan.pdf",
+                read_status="ready",
+                parsed_content="elsewhere",
+            ),
         ]
         read = AsyncMock(return_value=late)
         monkeypatch.setattr(
@@ -2380,7 +2397,7 @@ class TestTheThreadAModelIsGivenBack:
             AsyncMock(return_value=[waited, self._row("assistant", "Not ready yet."), plain]),
         )
 
-        with patch("app.services.conversation.chat_file_repo.read_since_sent", new=read):
+        with patch("app.services.conversation.chat_file_repo.settled_since_sent", new=read):
             history = await ConversationService(AsyncMock()).model_history(
                 conversation.id, limit=50
             )

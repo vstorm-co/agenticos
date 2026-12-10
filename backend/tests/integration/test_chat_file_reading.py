@@ -175,10 +175,12 @@ async def test_a_later_turn_finds_only_what_a_connection_read_since(db) -> None:
 
     read = await attached(sent, "lease.pdf", "connection:one", "ready")
     await attached(sent, "pending.pdf", "connection:one", "pending")
+    failed = await attached(sent, "failed.pdf", "connection:one", "failed")
     await attached(sent, "builtin.pdf", "builtin", "ready")
     await attached(other, "other.pdf", "connection:one", "ready")
 
-    found = await chat_file_repo.read_since_sent(db, [sent.id])
+    found = await chat_file_repo.settled_since_sent(db, [sent.id])
 
-    assert [chat_file.id for chat_file in found] == [read.id]
-    assert await chat_file_repo.read_since_sent(db, []) == []
+    # A failure is how the read ended too, and later turns are told so (Codex on #3991).
+    assert {chat_file.id for chat_file in found} == {read.id, failed.id}
+    assert await chat_file_repo.settled_since_sent(db, []) == []

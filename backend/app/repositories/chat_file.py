@@ -4,7 +4,7 @@ from collections.abc import Iterable
 from typing import NamedTuple
 from uuid import UUID
 
-from sqlalchemy import Select, func, select
+from sqlalchemy import Select, and_, func, or_, select
 from sqlalchemy import update as sql_update
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import aliased
@@ -84,9 +84,9 @@ async def get_in_conversation(
     return result.scalar_one_or_none()
 
 
-async def read_since_sent(db: AsyncSession, message_ids: Iterable[UUID]) -> list[ChatFile]:
-    """The files of these messages a document parser connection has read since, in
-    the order they were attached (#3986)."""
+async def settled_since_sent(db: AsyncSession, message_ids: Iterable[UUID]) -> list[ChatFile]:
+    """The files of these messages whose document parser connection has finished with
+    them - read, or failed - in the order they were attached (#3986)."""
     ids = list(message_ids)
     if not ids:
         return []
@@ -94,9 +94,11 @@ async def read_since_sent(db: AsyncSession, message_ids: Iterable[UUID]) -> list
         select(ChatFile)
         .where(
             ChatFile.message_id.in_(ids),
-            ChatFile.read_status == "ready",
             ChatFile.read_by.startswith("connection:"),
-            ChatFile.parsed_content.is_not(None),
+            or_(
+                and_(ChatFile.read_status == "ready", ChatFile.parsed_content.is_not(None)),
+                ChatFile.read_status == "failed",
+            ),
         )
         .order_by(ChatFile.created_at, ChatFile.id)
     )

@@ -1,5 +1,5 @@
 ---
-source_sha: "ca3a951f7eaa"
+source_sha: "22bbb4047e2a"
 ---
 
 # Procesamiento de archivos { #file-processing }
@@ -380,8 +380,9 @@ consola muestra
 estén leídos. Un turno que llega cuando un archivo sigue `pending` (desde la API,
 un canal o un widget) lo espera hasta `CHAT_ATTACHMENT_READ_WAIT_SECONDS` y luego
 sigue: se le dice al modelo que el texto aún se está leyendo. Cuando la lectura
-termina después, el historial de los turnos siguientes lleva su texto con ese
-mensaje, así que no hace falta volver a enviar el archivo. Una lectura fallida
+termina después, el historial de los turnos siguientes lleva con ese mensaje su
+texto, o el motivo por el que no se pudo leer, así que no hace falta volver a
+enviar el archivo. Una lectura fallida
 se dice igual, con el motivo, y un archivo que nada leyó se nombra como no leído.
 Una conexión lee como mucho `CHAT_ATTACHMENT_READ_MAX_PAGES` páginas dentro de
 `CHAT_ATTACHMENT_READ_TIMEOUT_SECONDS`; una caída se reintenta una vez y el

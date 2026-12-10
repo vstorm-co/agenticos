@@ -678,7 +678,7 @@ class ConversationService:
             and STILL_BEING_READ in row.attachment_context
         }
         read: dict[UUID, list[ChatFile]] = {}
-        for chat_file in await chat_file_repo.read_since_sent(self.db, waited):
+        for chat_file in await chat_file_repo.settled_since_sent(self.db, waited):
             message_id = chat_file.message_id
             if message_id is not None and message_id in waited:
                 read.setdefault(message_id, []).append(chat_file)

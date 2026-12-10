@@ -1,5 +1,5 @@
 ---
-source_sha: "ca3a951f7eaa"
+source_sha: "22bbb4047e2a"
 ---
 
 # Przetwarzanie plików { #file-processing }
@@ -370,8 +370,8 @@ kafelku pliku i wstrzymuje Wyślij, aż wszystkie pliki zostaną przeczytane. Tu
 która przychodzi, gdy plik jest jeszcze `pending` (z API, kanału albo widżetu),
 czeka na niego do `CHAT_ATTACHMENT_READ_WAIT_SECONDS`, a potem idzie dalej: model
 dowiaduje się, że tekst jest jeszcze czytany. Gdy odczyt skończy się później,
-historia kolejnych tur niesie jego tekst przy tamtej wiadomości, więc pliku nie
-trzeba wysyłać ponownie. Nieudany odczyt jest opisany tak
+historia kolejnych tur niesie przy tamtej wiadomości jego tekst albo powód, dla
+którego go nie odczytano, więc pliku nie trzeba wysyłać ponownie. Nieudany odczyt jest opisany tak
 samo, z powodem, a plik, którego nic nie czytało, jest nazwany jako
 nieprzeczytany. Połączenie czyta najwyżej `CHAT_ATTACHMENT_READ_MAX_PAGES` stron w
 czasie `CHAT_ATTACHMENT_READ_TIMEOUT_SECONDS`; awaria jest ponawiana raz, odmowa
