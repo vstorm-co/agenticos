@@ -119,7 +119,12 @@ export function WeeklyTrend({ weeks, measure }: { weeks: HousekeepingWeek[]; mea
   return (
     <section className="flex min-w-0 flex-col gap-1">
       <h4 className="text-muted-foreground text-xs font-medium">{t("trend")}</h4>
-      <TrendChart data={points} money={measure === "amount"} className="h-36" />
+      {/* Side by side, the chart takes the row's height, which the card or the type bars set. */}
+      <TrendChart
+        data={points}
+        money={measure === "amount"}
+        className="h-36 @2xl/widget:h-auto @2xl/widget:min-h-28 @2xl/widget:flex-1"
+      />
       <table className="sr-only">
         <caption>{t("trendCaption")}</caption>
         <tbody>

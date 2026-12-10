@@ -88,7 +88,7 @@ export function HousekeepingWidget({ title, hint, options }: DashboardWidgetProp
               </div>
             </div>
             <HousekeepingHint />
-            <div className="grid gap-6 @2xl/widget:grid-cols-2">
+            <div className="grid gap-6 @2xl/widget:flex-1 @2xl/widget:grid-cols-2">
               <TypeBars items={items} measure={shown} />
               {weekly.error ? (
                 <WidgetErrorBody onRetry={() => void weekly.refetch()} />
