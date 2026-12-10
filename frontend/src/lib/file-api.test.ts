@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import {
   attachmentAccess,
+  getFileInfo,
   getFileUrl,
   getRunFileUrl,
   runAttachmentAccess,
@@ -81,6 +82,22 @@ describe("uploadFile", () => {
     respond({ ok: false, status: 500, json: () => Promise.resolve({}) });
 
     await expect(uploadFile(new File(["x"], "a.pdf"))).rejects.toThrow("Request failed");
+  });
+});
+
+describe("getFileInfo", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("reads the attachment's state again through the app's own route", async () => {
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      status: 200,
+      text: () => Promise.resolve(JSON.stringify({ id: "f-1", read_status: "ready" })),
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    expect(await getFileInfo("f-1")).toMatchObject({ read_status: "ready" });
+    expect(fetchMock.mock.calls[0]![0]).toBe("/api/files/f-1/info");
   });
 });
 

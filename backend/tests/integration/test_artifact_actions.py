@@ -668,7 +668,8 @@ class TestRestoring:
                 world.olga, first.artifact_id, first.version_id
             )
         assert refused.value.message == (
-            "This version runs workflows, but the page's agent is gone, so it can't be restored."
+            "This version runs workflows or agents, but the page's agent is gone, so it can't be "
+            "restored."
         )
 
     async def test_a_restore_with_an_agent_that_has_no_published_spec_is_refused(

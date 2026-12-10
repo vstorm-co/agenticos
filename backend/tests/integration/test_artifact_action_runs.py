@@ -563,6 +563,11 @@ class TestReadingARun:
             "files": [],
             "delivering": False,
             "delivery_error": None,
+            # What only an agent action's run has (#3898).
+            "questions": [],
+            "agent_run_id": None,
+            "conversation_id": None,
+            "results": [],
         }
 
     async def test_a_structured_output_that_is_itself_a_file_is_not_shown(

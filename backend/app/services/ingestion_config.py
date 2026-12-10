@@ -375,10 +375,9 @@ class IngestionConfig(BaseModel):
         default=None,
         json_schema_extra={"x-resource": "local_service"},
         description=(
-            "The server the parser sends documents to: a service connection of kind "
-            "`document_parser`, the organization's own or the deployment's, whose provider "
-            "is the parser (`docling`, `openai_vision` or `markdown_http`). Required for "
-            "those three parsers. Ignored by the others."
+            "The `document_parser` service connection the parser sends documents to, "
+            "whose provider is the parser. Required for `docling`, `openai_vision` and "
+            "`markdown_http`; ignored by the others."
         ),
     )
     vision_prompt: str | None = Field(
@@ -386,10 +385,8 @@ class IngestionConfig(BaseModel):
         min_length=1,
         max_length=4000,
         description=(
-            "What the vision model is asked for each page. Empty uses the built-in prompt, "
-            "which asks for Markdown with tables, formulas as LaTeX and no running headers. "
-            "A model trained on a prompt of its own (dots.ocr, olmOCR) reads best with it. "
-            "Ignored by the other parsers."
+            "What the vision model is asked for each page; empty uses the built-in "
+            "Markdown prompt. Ignored by the other parsers."
         ),
     )
     docling_ocr_languages: list[Annotated[str, StringConstraints(pattern=r"^[a-z]{2}$")]] = Field(

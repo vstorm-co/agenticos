@@ -1629,6 +1629,8 @@ class AttachmentReaderSpec(BaseModel):
     )
     connection_id: UUID | None = Field(
         default=None,
+        # An exported agent carries the connection as a reference the import maps.
+        json_schema_extra={"x-resource": "local_service"},
         description="The `document_parser` service connection, when `kind` is `connection`",
     )
 

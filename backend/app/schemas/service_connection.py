@@ -45,42 +45,35 @@ class ServiceConnectionCreate(BaseSchema):
     kind: ServiceConnectionKindLiteral = Field(
         description=(
             "`embedding` for an embedding endpoint, `ocr` for LiteParse OCR, "
-            "or `document_parser` for a server that parses documents."
+            "`document_parser` for a document parser."
         )
     )
     provider: str = Field(
         max_length=32,
         description=(
             "Fixed API style. Embedding uses `ollama` or `openai_compatible` from "
-            "`GET /rag/embedding-models`. OCR uses `liteparse`. A document parser uses "
-            "`docling` (Docling Serve), `openai_vision` (a vision model behind an "
-            "OpenAI-compatible API) or `markdown_http` (a server answering the Markdown contract)."
+            "`GET /rag/embedding-models`. OCR uses `liteparse`. Parsing uses `docling`, "
+            "`openai_vision` or `markdown_http`."
         ),
     )
     base_url: ConnectionAddress = Field(
         max_length=512,
         description=(
-            "Where it answers - an OpenAI-compatible root such as "
-            "`http://ollama:11434/v1`, the OCR server's root, a Docling Serve's root, the "
-            "vision server's OpenAI root (`http://vllm:8000/v1`) or the Markdown server's root."
+            "The server's root; an OpenAI-compatible one such as `http://ollama:11434/v1`."
         ),
     )
     model: str | None = Field(
         default=None,
         min_length=1,
         max_length=128,
-        description=(
-            "The model an `openai_vision` connection asks to read each page, as its server "
-            "names it (`rednote-hilab/dots.ocr`). Required for that provider, refused for the others."
-        ),
+        description=("The model `openai_vision` reads pages with; required for it only."),
     )
     secret_id: UUID | None = Field(
         default=None,
         description=(
-            "The organization's vault key the endpoint wants: for an `openai_compatible` "
-            "or `openai_vision` connection a secret whose purpose is `openai_compatible`, for a "
-            "`docling` one `docling`, for a `markdown_http` one `document_parser`. Only an "
-            "organization's own connection may carry one."
+            "The organization's vault key, of the purpose its provider takes "
+            "(`openai_vision`: `openai_compatible`; `markdown_http`: `document_parser`). "
+            "Only an organization's own connection may carry one."
         ),
     )
     deployment_wide: bool = Field(
