@@ -1086,7 +1086,7 @@ class OrganizationSecretService:
         """
         from app.agents.pi_keys import NativeRuntimeKey
 
-        membership = await member_repo.get(
+        membership = await member_repo.get_active(
             self.db, organization_id=organization_id, user_id=user_id
         )
         if membership is None:

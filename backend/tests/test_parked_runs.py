@@ -426,6 +426,30 @@ class TestDecidingInTheWebChat:
         assert p.enqueued == []
         assert decided.continues_in_chat is False
 
+    @pytest.mark.security
+    @pytest.mark.parametrize("started_with_a_key", [False, True])
+    async def test_a_keys_last_decision_marks_a_person_started_run_for_the_sweep(
+        self, started_with_a_key: bool
+    ) -> None:
+        """The key cannot resume a run a person started, so the sweep must end it (F-981);
+        a run the key's side started is still theirs to resume."""
+        run = _web_run()
+        run.key_scopes = ["approvals:decide"] if started_with_a_key else None
+        with _Patched(run) as p:
+            decided = await p.service.decide(_key(), APPROVAL, approved=True, note=None)
+        assert p.enqueued == []
+        assert decided.continues_in_chat is False
+        marked = p.run.paused_state.get("key_decided_approval_id")
+        assert marked == (None if started_with_a_key else str(APPROVAL))
+
+    async def test_a_keys_decision_with_another_call_pending_marks_nothing(self) -> None:
+        run = _web_run()
+        run.key_scopes = None
+        with _Patched(run) as p:
+            p.pending = [MagicMock(status=ApprovalStatus.PENDING.value)]
+            await p.service.decide(_key(), APPROVAL, approved=True, note=None)
+        assert "key_decided_approval_id" not in p.run.paused_state
+
     async def test_a_web_run_in_no_conversation_is_left_to_its_caller(self) -> None:
         with _Patched(_web_run(conversation=False)) as p:
             decided = await p.service.decide(_person(), APPROVAL, approved=True, note=None)

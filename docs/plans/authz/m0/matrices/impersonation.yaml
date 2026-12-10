@@ -795,7 +795,7 @@ entries:
     evidence:
       - ref: backend/app/api/deps.py:1606
         shows: The path-org context takes the role from P-MEMBER's membership.
-      - ref: backend/app/api/routes/v1/members.py:92
+      - ref: backend/app/api/routes/v1/members.py:94
         shows: The route requires roles:manage.
       - ref: backend/app/core/permissions.py:421
         shows: Member holds no roles:manage.
@@ -806,27 +806,24 @@ entries:
     resource: P-MEMBER's membership in org A
     action: leave the organization as P-MEMBER
     entry_point: POST /api/v1/orgs/{org_id}/leave
-    expected: allowed
+    expected: authorization_error
     source:
       - plan §6 M0 characterization tests (impersonation)
-    pinned_as: suspicious
+    pinned_as: current
     finding_ids:
       - F-931
     test: backend/tests/integration/test_authz_matrix_impersonation.py::test_impersonation_matrix[M-IMP-038]
     filled_by: agent:impersonation-matrix-filler
     status: verified
     verified_by: agent:impersonation-matrix-verifier
+    note: "F-931 fixed: the route refuses an impersonation token before the service runs, as revoking acting credentials does; the membership stays."
     evidence:
-      - ref: backend/app/api/routes/v1/members.py:145
+      - ref: backend/app/api/routes/v1/members.py:147
         shows: The route comment calls leaving a decision about the person themselves.
-      - ref: backend/app/api/routes/v1/members.py:152
-        shows: The route depends only on the path-org context, with no RecentSignIn and no impersonation check.
-      - ref: backend/app/api/routes/v1/members.py:160
-        shows: The leave runs for the request's user, the target.
-      - ref: backend/app/services/member.py:326
-        shows: leave ends P-MEMBER's membership.
-      - ref: backend/app/api/routes/v1/members.py:168
-        shows: Transferring ownership, the other decision the comment names, depends on RecentSignIn, which refuses impersonation.
+      - ref: backend/app/api/routes/v1/members.py:165
+        shows: The route refuses a request made under an impersonation, before the service runs.
+      - ref: backend/app/api/routes/v1/users.py:224
+        shows: Revoking acting credentials refuses an impersonation the same way.
   - id: M-IMP-039
     principal: P-IMPERSONATED
     resource: the deployment's user directory
@@ -912,7 +909,7 @@ entries:
     status: verified
     verified_by: agent:impersonation-matrix-verifier-2
     evidence:
-      - ref: backend/app/api/routes/v1/members.py:92
+      - ref: backend/app/api/routes/v1/members.py:94
         shows: "The route requires roles:manage."
       - ref: backend/app/core/permissions.py:421
         shows: "Member holds no roles:manage."
@@ -1026,7 +1023,7 @@ entries:
     verified_by: agent:impersonation-matrix-verifier
     disagreements: []
     evidence:
-      - ref: backend/app/services/parked_runs.py:219
+      - ref: backend/app/services/parked_runs.py:221
         shows: "The job's impersonator_id is current_impersonator() at the decision."
       - ref: backend/app/services/web_chat_continuation.py:81
         shows: "The continuation re-establishes the named impersonator for its own session."

@@ -68,7 +68,7 @@ class _Access:
                 AsyncMock(return_value=False),
             ),
             patch(
-                f"{MODULE}.member_repo.get",
+                f"{MODULE}.member_repo.get_active",
                 AsyncMock(
                     return_value=SimpleNamespace(role=OrgRoleName.MEMBER) if member else None
                 ),

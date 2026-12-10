@@ -42,6 +42,7 @@ from app.db.vector_tables import validate_collection_name
 from app.repositories import (
     collection_teardown_repo,
     knowledge_base_repo,
+    member_repo,
     organization_repo,
     rag_document_repo,
     sync_log_repo,
@@ -89,12 +90,37 @@ async def writable_kb(db: AsyncSession, ctx: AuthContext, kb: KnowledgeBase) -> 
     org base takes `collections:edit` reaching the row - the role's scope, or
     an explicit `edit` grant lifting a single base into reach without a
     promotion.
+
+    A personal base keeps the organization it was made in - its tenant and the
+    vault key it embeds on - so its owner writes to it only while an active
+    member there. After leaving they still read it; they no longer spend that
+    organization's credential on it.
     """
     if kb.scope == KBScope.APP.value:
         return ctx.is_app_admin
     if kb.scope == KBScope.PERSONAL.value:
-        return _owns(ctx, kb) and ctx.key_allows(Perm.COLLECTIONS_EDIT)
+        return (
+            _owns(ctx, kb)
+            and ctx.key_allows(Perm.COLLECTIONS_EDIT)
+            and await personal_owner_is_member(db, kb)
+        )
     return await resolve_access(db, ctx, kb, Perm.COLLECTIONS_EDIT, resource_type=COLLECTION)
+
+
+async def personal_owner_is_member(db: AsyncSession, kb: KnowledgeBase) -> bool:
+    """Whether a personal base's owner is still an active member of its organization.
+
+    A personal base made outside any organization has no organization's key to
+    spend, so it answers True.
+    """
+    if kb.organization_id is None:
+        return True
+    if kb.owner_user_id is None:
+        return False
+    member = await member_repo.get_active(
+        db, organization_id=kb.organization_id, user_id=kb.owner_user_id
+    )
+    return member is not None
 
 
 def _owns(ctx: AuthContext, kb: KnowledgeBase) -> bool:

@@ -153,7 +153,7 @@ class VaultCodexCredentials(OpenAICodexCredentialSource):
         runner could not have chosen.
         """
         async with get_db_context() as db:
-            membership = await member_repo.get(
+            membership = await member_repo.get_active(
                 db, organization_id=self.organization_id, user_id=user_id
             )
             if membership is None:

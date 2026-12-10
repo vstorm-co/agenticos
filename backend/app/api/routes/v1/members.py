@@ -14,6 +14,7 @@ from app.api.deps import (
     require_in_path_org,
 )
 from app.api.public_api import INTERNAL, PUBLIC
+from app.core.exceptions import AuthorizationError
 from app.core.permissions import Perm
 from app.schemas.organization import (
     OrganizationMemberList,
@@ -21,6 +22,7 @@ from app.schemas.organization import (
     OrganizationMemberUpdate,
     TransferOwnershipRequest,
 )
+from app.services.impersonation import current_impersonation
 
 router = APIRouter(dependencies=[PUBLIC])
 
@@ -156,7 +158,14 @@ async def leave_organization(
     service: MemberSvc,
     user: CurrentUser,
 ) -> None:
-    """Leave an organization. Owner must transfer ownership first if others remain."""
+    """Leave an organization. Owner must transfer ownership first if others remain.
+
+    An administrator impersonating the person cannot leave for them.
+    """
+    if current_impersonation() is not None:
+        raise AuthorizationError(
+            message="Only the person themselves can do this, not while impersonating them"
+        )
     await service.leave(org_id, requester_id=user.id)
 
 

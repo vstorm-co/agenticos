@@ -1,5 +1,5 @@
 ---
-source_sha: "57b7ce7f4204"
+source_sha: "e34d1bf59d8c"
 ---
 
 # Die HTTP-API { #the-http-api }
@@ -402,7 +402,7 @@ Einen im Web-Chat der Konsole gestellten Run setzt ebenfalls der Server fort, we
 Person seine letzte offene Freigabe entscheidet, und sein Fortschritt erreicht den Chat
 als laufender Turn. Sobald die Freigabe gespeichert ist, läuft der Worker
 bei einem Proxy-Timeout weiter. Wer den Chatlauf gestartet hat, kann ihn während der Fortsetzung stoppen. Andere Leser können ihre Live-Ansicht schließen. Einen Aufruf, den eine MCP-App angefordert hat, setzt
-weiterhin die App fort.
+weiterhin die App fort. Auch die Entscheidung eines Schlüssels über einen solchen Run setzt nichts fort; setzt die Person ihn nicht fort, wird der Run 15 Minuten nach dieser Entscheidung beendet.
 
 `continues_in_chat` sagt das: Es steht auf `ApprovalRead`, auf `AgentRunRead` (Einzelabruf) und im
 Ergebnis eines Fortsetzens und einer Antwort. Auf `POST /agents/{id}/run` ist es

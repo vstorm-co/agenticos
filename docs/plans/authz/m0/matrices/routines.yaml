@@ -286,11 +286,11 @@ entries:
     evidence:
       - ref: backend/app/services/agent_trigger.py:1497
         shows: "update fetches the routine through _owned."
-      - ref: backend/app/services/agent_trigger.py:4424
+      - ref: backend/app/services/agent_trigger.py:4426
         shows: "_owned fetches the agent through get with agents:run before it looks at the routine."
       - ref: backend/app/core/permissions.py:425
         shows: "Member holds agents:run at SHARED."
-      - ref: backend/app/services/agent_trigger.py:4436
+      - ref: backend/app/services/agent_trigger.py:4438
         shows: "The creator manages their own routine without agents:edit."
   - id: M-RTN-015
     principal: P-MEMBER
@@ -306,13 +306,13 @@ entries:
     status: verified
     verified_by: agent:routines-matrix-verifier
     evidence:
-      - ref: backend/app/services/agent_trigger.py:4424
+      - ref: backend/app/services/agent_trigger.py:4426
         shows: "_owned fetches the agent through get with agents:run before it looks at the routine."
-      - ref: backend/app/services/agent_trigger.py:4436
+      - ref: backend/app/services/agent_trigger.py:4438
         shows: "_owned lets anyone but the creator manage the routine only with agents:edit on the agent."
       - ref: backend/app/core/permissions.py:424
         shows: "Member holds agents:edit at OWN, which does not reach P-OWNER's agent."
-      - ref: backend/app/services/agent_trigger.py:4439
+      - ref: backend/app/services/agent_trigger.py:4441
         shows: "_owned reports that refusal as NotFoundError (Trigger not found)."
   - id: M-RTN-016
     principal: P-ADMIN
@@ -329,7 +329,7 @@ entries:
     status: verified
     verified_by: agent:routines-matrix-verifier
     evidence:
-      - ref: backend/app/services/agent_trigger.py:4436
+      - ref: backend/app/services/agent_trigger.py:4438
         shows: "_owned lets anyone but the creator manage the routine only with agents:edit on the agent."
       - ref: backend/app/core/permissions.py:307
         shows: "Admin holds agents:edit at ALL."
@@ -389,7 +389,7 @@ entries:
     status: verified
     verified_by: agent:routines-matrix-verifier
     evidence:
-      - ref: backend/app/services/agent_trigger.py:4436
+      - ref: backend/app/services/agent_trigger.py:4438
         shows: "_owned lets anyone but the creator manage the routine only with agents:edit on the agent."
       - ref: backend/app/core/permissions.py:339
         shows: "Builder holds agents:edit at SHARED."
@@ -411,9 +411,9 @@ entries:
     status: verified
     verified_by: agent:routines-matrix-verifier
     evidence:
-      - ref: backend/app/services/agent_trigger.py:4424
+      - ref: backend/app/services/agent_trigger.py:4426
         shows: "_owned fetches the agent through get with agents:run before it looks at the routine."
-      - ref: backend/app/services/agent_trigger.py:4436
+      - ref: backend/app/services/agent_trigger.py:4438
         shows: "_owned lets anyone but the creator manage the routine only with agents:edit on the agent."
       - ref: backend/app/core/permissions.py:762
         shows: "An app admin context holds every permission at ALL."
@@ -431,7 +431,7 @@ entries:
     status: verified
     verified_by: agent:routines-matrix-verifier
     evidence:
-      - ref: backend/app/services/agent_trigger.py:4424
+      - ref: backend/app/services/agent_trigger.py:4426
         shows: "_owned fetches the agent through get with agents:run before it looks at the routine."
       - ref: backend/app/services/api_key.py:67
         shows: "The read-only preset holds no agents:run."
@@ -453,7 +453,7 @@ entries:
     status: verified
     verified_by: agent:routines-matrix-verifier
     evidence:
-      - ref: backend/app/services/agent_trigger.py:4424
+      - ref: backend/app/services/agent_trigger.py:4426
         shows: "_owned fetches the agent through get with agents:run before it looks at the routine."
       - ref: backend/app/services/agent_trigger.py:558
         shows: "list_for_agent's docstring: agents:run is the floor _owned checks first, so a creator whose run grant was revoked gets 404."
@@ -477,9 +477,9 @@ entries:
     evidence:
       - ref: backend/app/services/agent_trigger.py:1855
         shows: "delete fetches the routine through _owned."
-      - ref: backend/app/services/agent_trigger.py:4424
+      - ref: backend/app/services/agent_trigger.py:4426
         shows: "_owned fetches the agent through get with agents:run before it looks at the routine."
-      - ref: backend/app/services/agent_trigger.py:4436
+      - ref: backend/app/services/agent_trigger.py:4438
         shows: "The creator manages their own routine without agents:edit."
   - id: M-RTN-024
     principal: P-OPERATOR
@@ -499,9 +499,9 @@ entries:
         shows: "delete fetches the routine through _owned."
       - ref: backend/app/core/permissions.py:394
         shows: "Operator holds agents:run at ALL but no agents:edit."
-      - ref: backend/app/services/agent_trigger.py:4436
+      - ref: backend/app/services/agent_trigger.py:4438
         shows: "_owned lets anyone but the creator manage the routine only with agents:edit on the agent."
-      - ref: backend/app/services/agent_trigger.py:4439
+      - ref: backend/app/services/agent_trigger.py:4441
         shows: "_owned reports that refusal as NotFoundError (Trigger not found)."
   - id: M-RTN-025
     principal: P-OWNER
@@ -519,7 +519,7 @@ entries:
     evidence:
       - ref: backend/app/services/agent_trigger.py:1855
         shows: "delete fetches the routine through _owned."
-      - ref: backend/app/services/agent_trigger.py:4436
+      - ref: backend/app/services/agent_trigger.py:4438
         shows: "_owned lets anyone but the creator manage the routine only with agents:edit on the agent."
       - ref: backend/app/core/permissions.py:273
         shows: "Owner holds agents:edit at ALL."
@@ -537,7 +537,7 @@ entries:
     status: verified
     verified_by: agent:routines-matrix-verifier
     evidence:
-      - ref: backend/app/services/agent_trigger.py:4424
+      - ref: backend/app/services/agent_trigger.py:4426
         shows: "_owned fetches the agent through get with agents:run before it looks at the routine."
       - ref: backend/app/services/agent_registry.py:1340
         shows: "get reads the agent filtered by the caller's organization."
@@ -559,11 +559,11 @@ entries:
     evidence:
       - ref: backend/app/services/agent_trigger.py:2153
         shows: "run_now fetches the routine through _owned."
-      - ref: backend/app/services/agent_trigger.py:4436
+      - ref: backend/app/services/agent_trigger.py:4438
         shows: "_owned lets anyone but the creator manage the routine only with agents:edit on the agent."
       - ref: backend/app/core/permissions.py:424
         shows: "Member holds agents:edit at OWN, which does not reach P-OWNER's agent."
-      - ref: backend/app/services/agent_trigger.py:4439
+      - ref: backend/app/services/agent_trigger.py:4441
         shows: "_owned reports that refusal as NotFoundError (Trigger not found)."
   - id: M-RTN-028
     principal: P-ROUTINE-CREATOR
@@ -583,15 +583,15 @@ entries:
     evidence:
       - ref: backend/app/services/agent_trigger.py:3339
         shows: "A fire rebuilds its context with _creator_context before anything else is decided."
-      - ref: backend/app/services/agent_trigger.py:3959
+      - ref: backend/app/services/agent_trigger.py:3961
         shows: "_creator_context reads the creator's membership with member_repo.get_active at fire time."
-      - ref: backend/app/services/agent_trigger.py:3975
+      - ref: backend/app/services/agent_trigger.py:3977
         shows: "The fire's context is a stand-in (subject_is_publisher_fallback) unless the routine acts as its creator."
       - ref: backend/app/services/agent_trigger.py:3381
         shows: "The fire checks agents:run on the agent as the creator's context before it opens a run."
       - ref: backend/app/core/permissions.py:425
         shows: "The creator, a Member, holds agents:run at SHARED."
-      - ref: backend/app/services/agent_trigger.py:3548
+      - ref: backend/app/services/agent_trigger.py:3550
         shows: "The fire then hands the creator's context to AgentRunnerService.execute, where the test stops it."
   - id: M-RTN-029
     principal: P-ROUTINE-CREATOR
@@ -610,15 +610,15 @@ entries:
     evidence:
       - ref: backend/app/services/agent_trigger.py:3339
         shows: "A fire rebuilds its context with _creator_context before anything else is decided."
-      - ref: backend/app/services/agent_trigger.py:3975
+      - ref: backend/app/services/agent_trigger.py:3977
         shows: "The fire's context is a stand-in (subject_is_publisher_fallback) unless the routine acts as its creator."
-      - ref: backend/app/services/agent_trigger.py:3976
+      - ref: backend/app/services/agent_trigger.py:3978
         shows: "fired_as_creator is the routine's trigger type (schedule or event) when it acts as its creator, else None."
       - ref: backend/app/services/agent_trigger.py:3381
         shows: "The fire checks agents:run on the agent as the creator's context before it opens a run."
-      - ref: backend/app/services/agent_trigger.py:3563
+      - ref: backend/app/services/agent_trigger.py:3565
         shows: "The run acts for the creator's own connections only when fired_as_creator is set."
-      - ref: backend/app/services/agent_trigger.py:3548
+      - ref: backend/app/services/agent_trigger.py:3550
         shows: "The fire then hands the creator's context to AgentRunnerService.execute, where the test stops it."
   - id: M-RTN-030
     principal: P-ROUTINE-CREATOR
@@ -638,13 +638,13 @@ entries:
     evidence:
       - ref: backend/app/services/agent_trigger.py:3339
         shows: "A fire rebuilds its context with _creator_context before anything else is decided."
-      - ref: backend/app/services/agent_trigger.py:3976
+      - ref: backend/app/services/agent_trigger.py:3978
         shows: "fired_as_creator is the routine's trigger type (schedule or event) when it acts as its creator, else None."
       - ref: backend/app/services/agent_trigger.py:3381
         shows: "The fire checks agents:run on the agent as the creator's context before it opens a run."
-      - ref: backend/app/services/agent_trigger.py:3560
+      - ref: backend/app/services/agent_trigger.py:3562
         shows: "An event fire is a public-origin run: nobody behind the delivered text."
-      - ref: backend/app/services/agent_trigger.py:3548
+      - ref: backend/app/services/agent_trigger.py:3550
         shows: "The fire then hands the creator's context to AgentRunnerService.execute, where the test stops it."
   - id: M-RTN-031
     principal: P-ROUTINE-CREATOR
@@ -661,9 +661,9 @@ entries:
     status: verified
     verified_by: agent:routines-matrix-verifier
     evidence:
-      - ref: backend/app/services/agent_runner.py:5791
+      - ref: backend/app/services/agent_runner.py:5799
         shows: "The run derives its memory audience from the fire's context with derive_audience."
-      - ref: backend/app/services/agent_trigger.py:3976
+      - ref: backend/app/services/agent_trigger.py:3978
         shows: "fired_as_creator is the routine's trigger type (schedule or event) when it acts as its creator, else None."
       - ref: backend/app/agents/audience.py:171
         shows: "An event-fired audience does not write memory."
@@ -684,9 +684,9 @@ entries:
     status: verified
     verified_by: agent:routines-matrix-verifier
     evidence:
-      - ref: backend/app/services/agent_runner.py:5791
+      - ref: backend/app/services/agent_runner.py:5799
         shows: "The run derives its memory audience from the fire's context with derive_audience."
-      - ref: backend/app/services/agent_trigger.py:3976
+      - ref: backend/app/services/agent_trigger.py:3978
         shows: "fired_as_creator is the routine's trigger type (schedule or event) when it acts as its creator, else None."
       - ref: backend/app/agents/audience.py:167
         shows: "A real subject (not a stand-in, not a key) is the audience's person."
@@ -706,9 +706,9 @@ entries:
     status: verified
     verified_by: agent:routines-matrix-verifier
     evidence:
-      - ref: backend/app/services/agent_runner.py:5791
+      - ref: backend/app/services/agent_runner.py:5799
         shows: "The run derives its memory audience from the fire's context with derive_audience."
-      - ref: backend/app/services/agent_trigger.py:3975
+      - ref: backend/app/services/agent_trigger.py:3977
         shows: "The fire's context is a stand-in (subject_is_publisher_fallback) unless the routine acts as its creator."
       - ref: backend/app/agents/audience.py:167
         shows: "A stand-in subject gives the audience no person."
@@ -724,33 +724,19 @@ entries:
     expected: authorization_error
     source:
       - "CS-037"
-    pinned_as: suspicious
+    pinned_as: current
     finding_ids:
       - F-951
     test: backend/tests/integration/test_authz_matrix_routines.py::test_routines_matrix[M-RTN-034]
-    note: "Refused at the source review: a blocked attempt (source_review_required), the routine stays active. Changed by routines-matrix-filler-2: the setup now also asserts WHERE it was blocked - the fire built the creator's context and its own re-read of the source review as the creator (require_current, agent_trigger.py:3267) refused it, not the queue-time check (agent_trigger.py:3013)."
+    note: "F-951 fixed: the fire checks the creator's run access before re-reading the source review, so the revoked grant disables the routine (creator_cannot_run_agent) instead of blocking every cadence at review. The setup asserts the review was never reached and the routine is off."
     filled_by: agent:routines-matrix-filler
     status: verified
     verified_by: agent:routines-matrix-verifier
     evidence:
-      - ref: backend/app/services/agent_trigger.py:3339
-        shows: "A fire rebuilds its context with _creator_context before anything else is decided."
-      - ref: backend/app/services/agent_trigger.py:3350
-        shows: "Before the run check, the fire re-reads the routine's source review as the creator (require_current)."
-      - ref: backend/app/services/routine_sources.py:1187
-        shows: "require_current rebuilds the review with _review as the creator's context."
-      - ref: backend/app/services/routine_sources.py:470
-        shows: "_review fetches the runnable spec as the creator, which checks agents:run (get_runnable_spec -> _runnable -> get)."
-      - ref: backend/app/services/agent_registry.py:5205
-        shows: "get_runnable_spec goes through _runnable, which fetches the agent with agents:run."
-      - ref: backend/app/services/agent_registry.py:1350
-        shows: "get raises NotFoundError (Agent not found) when resolve_access refuses the permission."
-      - ref: backend/app/services/agent_trigger.py:3351
-        shows: "The fire catches AuthorizationError, NotFoundError and BadRequestError from the source review."
-      - ref: backend/app/services/agent_trigger.py:3361
-        shows: "It records a blocked attempt at stage source_review (reason source_review_required) and returns without disabling the routine."
-      - ref: backend/app/services/agent_trigger.py:3381
-        shows: "The dedicated creator_cannot_run_agent disable after it is not reached."
+      - ref: backend/app/services/agent_trigger.py:3454
+        shows: "The creator's agents:run check comes before the source review."
+      - ref: backend/app/services/agent_trigger.py:3463
+        shows: "A refusal disables the routine with creator_cannot_run_agent."
   - id: M-RTN-035
     principal: P-ROUTINE-CREATOR
     resource: "schedule routine P-MEMBER created; P-MEMBER's account deactivated before the fire, membership row kept"
@@ -768,11 +754,11 @@ entries:
     evidence:
       - ref: backend/app/services/agent_trigger.py:3339
         shows: "A fire rebuilds its context with _creator_context before anything else is decided."
-      - ref: backend/app/services/agent_trigger.py:3959
+      - ref: backend/app/services/agent_trigger.py:3961
         shows: "_creator_context reads the creator's membership with member_repo.get_active at fire time."
-      - ref: backend/app/repositories/member.py:90
+      - ref: backend/app/repositories/member.py:94
         shows: "get_active joins only active user accounts."
-      - ref: backend/app/services/agent_trigger.py:3964
+      - ref: backend/app/services/agent_trigger.py:3966
         shows: "No active membership: _creator_context returns None."
       - ref: backend/app/services/agent_trigger.py:3345
         shows: "The fire disables the routine with reason creator_not_active."
@@ -790,14 +776,14 @@ entries:
       - F-952
       - F-951
     test: backend/tests/integration/test_authz_matrix_routines.py::test_routines_matrix[M-RTN-036]
-    note: "Creator is P-APP-ADMIN-MEMBER, not P-MEMBER. The fire without the bypass is the 2026-12-04 decision; the finding is the create accepting it. Changed by routines-matrix-filler-2: the setup now also asserts WHERE it was blocked - the fire built the creator's context and its own re-read of the source review as the creator (require_current, agent_trigger.py:3267) refused it, not the queue-time check (agent_trigger.py:3013)."
+    note: "Creator is P-APP-ADMIN-MEMBER, not P-MEMBER. The fire without the bypass is the 2026-12-04 decision; the finding still open is the create accepting it (F-952). Since F-951 the fire disables the routine at its run check (creator_cannot_run_agent) before re-reading the source review; the setup asserts that."
     filled_by: agent:routines-matrix-filler
     status: verified
     verified_by: agent:routines-matrix-verifier
     evidence:
       - ref: backend/app/services/agent_trigger.py:3339
         shows: "A fire rebuilds its context with _creator_context before anything else is decided."
-      - ref: backend/app/services/agent_trigger.py:3966
+      - ref: backend/app/services/agent_trigger.py:3968
         shows: "_creator_context builds the context with the member role only, no is_app_admin."
       - ref: backend/app/core/permissions.py:458
         shows: "The Viewer role holds no agents:run."
@@ -823,35 +809,19 @@ entries:
     expected: authorization_error
     source:
       - "CS-037"
-    pinned_as: suspicious
+    pinned_as: current
     finding_ids:
       - F-951
     test: backend/tests/integration/test_authz_matrix_routines.py::test_routines_matrix[M-RTN-037]
-    note: "Refused at the creator's source review after the demotion to Viewer. Changed by routines-matrix-filler-2: the setup now also asserts WHERE it was blocked - the fire built the creator's context and its own re-read of the source review as the creator (require_current, agent_trigger.py:3267) refused it, not the queue-time check (agent_trigger.py:3013)."
+    note: "F-951 fixed: after the demotion to Viewer the fire's run check refuses before the source review and disables the routine (creator_cannot_run_agent). The setup asserts the review was never reached and the routine is off."
     filled_by: agent:routines-matrix-filler
     status: verified
     verified_by: agent:routines-matrix-verifier
     evidence:
-      - ref: backend/app/services/member.py:219
-        shows: "change_role writes the new role on the membership row."
-      - ref: backend/app/services/agent_trigger.py:3959
-        shows: "_creator_context reads the creator's membership with member_repo.get_active at fire time."
-      - ref: backend/app/core/permissions.py:458
-        shows: "The Viewer role holds no agents:run."
-      - ref: backend/app/services/agent_trigger.py:3350
-        shows: "Before the run check, the fire re-reads the routine's source review as the creator (require_current)."
-      - ref: backend/app/services/routine_sources.py:1187
-        shows: "require_current rebuilds the review with _review as the creator's context."
-      - ref: backend/app/services/routine_sources.py:470
-        shows: "_review fetches the runnable spec as the creator, which checks agents:run (get_runnable_spec -> _runnable -> get)."
-      - ref: backend/app/services/agent_registry.py:5205
-        shows: "get_runnable_spec goes through _runnable, which fetches the agent with agents:run."
-      - ref: backend/app/services/agent_registry.py:1350
-        shows: "get raises NotFoundError (Agent not found) when resolve_access refuses the permission."
-      - ref: backend/app/services/agent_trigger.py:3351
-        shows: "The fire catches AuthorizationError, NotFoundError and BadRequestError from the source review."
-      - ref: backend/app/services/agent_trigger.py:3361
-        shows: "It records a blocked attempt at stage source_review (reason source_review_required) and returns without disabling the routine."
+      - ref: backend/app/services/agent_trigger.py:3454
+        shows: "The creator's agents:run check comes before the source review."
+      - ref: backend/app/services/agent_trigger.py:3463
+        shows: "A refusal disables the routine with creator_cannot_run_agent."
   - id: M-RTN-038
     principal: P-DEMOTED-MIDRUN
     resource: "schedule routine created as a Builder; fired and its authority captured; then demoted to Member, a role that still runs the agent"
@@ -873,7 +843,7 @@ entries:
         note: "P-DEMOTED-MIDRUN is defined in principals.yaml as a builder demoted to viewer (setup: 'role changed to viewer after the run, routine or workflow starts'), but this setup demotes P-BUILDER to Member (test_authz_matrix_routines.py:590-592), on purpose, to show a role change that keeps agents:run still stops the run (routine_authority.py:554 compares roles, not permissions). The code result (authorization_error) is right; either widen P-DEMOTED-MIDRUN's setup to 'demoted to a lower role' or give this case its own principal."
         resolved: true
     evidence:
-      - ref: backend/app/services/agent_runner.py:4595
+      - ref: backend/app/services/agent_runner.py:4603
         shows: "The run captures a RoutineAuthority from the fire's context before its first tool."
       - ref: backend/app/services/routine_authority.py:379
         shows: "capture freezes the creator's current active membership role, refusing when it differs from the fire's."
@@ -898,7 +868,7 @@ entries:
     status: verified
     verified_by: agent:routines-matrix-verifier
     evidence:
-      - ref: backend/app/services/member.py:57
+      - ref: backend/app/services/member.py:63
         shows: "Ending a membership revokes the person's routine authority."
       - ref: backend/app/repositories/agent_trigger.py:680
         shows: "revoke_member_authority pauses their routines and clears their source reviews and consents."
@@ -923,7 +893,7 @@ entries:
     status: verified
     verified_by: agent:routines-matrix-verifier
     evidence:
-      - ref: backend/app/services/agent_runner.py:4595
+      - ref: backend/app/services/agent_runner.py:4603
         shows: "The run captures a RoutineAuthority from the fire's context before its first tool."
       - ref: backend/app/services/routine_authority.py:413
         shows: "check_in, run before each routine tool, re-reads the routine, then the actor."
@@ -1279,7 +1249,7 @@ entries:
         shows: "Deactivation does not pause the routine, so _require_trigger passes."
       - ref: "backend/app/services/routine_authority.py:551"
         shows: "_actor_in reads the membership with member_repo.get_active."
-      - ref: "backend/app/repositories/member.py:90"
+      - ref: "backend/app/repositories/member.py:94"
         shows: "get_active joins only active user accounts, so a deactivated account has no membership."
       - ref: "backend/app/services/routine_authority.py:554"
         shows: "_actor_in refuses when there is no active member (the test asserts the refusal came from here)."

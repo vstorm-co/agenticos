@@ -27,15 +27,21 @@ from app.services.organization import OrganizationService
 
 
 async def end_membership(db: AsyncSession, membership: OrganizationMember) -> None:
-    """Remove a membership and every credential that acted through it.
+    """Remove a membership and every credential and share that acted through it.
 
     Keys and connected apps are revoked with it, in the same transaction. Left
     active, a missing membership only refused them for now - inviting the person
     back would have woken every old key, and any copy of one, under the new role.
+    Grants made to the person directly go too, as their group memberships do: a
+    widget, page or channel a departed publisher left behind lends only what a
+    Viewer has, and a grant still naming them would lend more.
     """
     at = datetime.now(UTC)
     organization_id, user_id = membership.organization_id, membership.user_id
     await group_repo.delete_memberships_in_org(db, organization_id=organization_id, user_id=user_id)
+    await resource_grant_repo.revoke_for_member(
+        db, organization_id=organization_id, user_id=user_id
+    )
     await oauth_repo.revoke_grants_for_member(
         db, organization_id=organization_id, user_id=user_id, at=at
     )

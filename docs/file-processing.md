@@ -1115,7 +1115,7 @@ Three scopes on the row, and no fourth:
 
 | Scope | May read | May write |
 |---|---|---|
-| `personal` | its owner | its owner |
+| `personal` | its owner | its owner, while a member of the organization it was made in |
 | `org` | `collections:view` reaching the row | `collections:edit` reaching the row |
 | `app` | anybody in the deployment | the deployment superadmin (`is_app_admin`) |
 
@@ -1311,6 +1311,11 @@ still shows the owner those, because the owner may read them. The agent's
 collection picker and a specialist's do not offer them. One an agent already
 lists stays ticked and marked so it can be removed. A workflow's Knowledge
 search step reads every base the caller may read and still offers them all.
+
+A personal base keeps the organization it was made in, and embeds on that
+organization's key. Once its owner leaves that organization they can still read
+it, but they cannot upload to it or delete from it, and nothing embeds on it any
+more: a queued upload or a sync into it stops without a key.
 
 **`GET /rag/collections/{name}/filter-values`** answers with the `organizational_unit`
 values actually present in the collection, under that same scope. It exists because

@@ -1432,3 +1432,28 @@ entries:
         shows: "context_for_key goes through _caller; started_earlier only relaxes expiry."
       - ref: backend/app/core/permissions.py:791
         shows: "An app admin context holds every permission at ALL."
+  - id: M-WF-065
+    principal: P-DEACTIVATED-MIDRUN
+    resource: two-step run (Echo, Echo) of an org-visible workflow owned by P-OWNER, started as Member; first step done, then the starter's account deactivated (membership row kept)
+    action: dispatch the next step as the starter
+    entry_point: dispatcher.begin_attempt
+    expected: principal_revoked
+    source:
+      - CS-051
+      - 'plan §5 [A] for_workflow_dispatch: the starter is re-checked every node'
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_workflows.py::test_workflows_matrix[M-WF-065]
+    note: 'Existing test: backend/tests/integration/test_workflow_run_dispatch.py::TestPrincipalRecheckedAtEveryDispatch::test_a_revoked_principal_stops_the_next_node[deactivated]. Deactivation keeps the membership row, so this is a different path from M-WF-029, where the row is gone.'
+    filled_by: agent:workflows-deactivated-filler
+    status: draft
+    evidence:
+      - ref: backend/app/services/workflow_execution/facade.py:769
+        shows: Admission pins the starter as the run's execution principal.
+      - ref: backend/app/services/workflow_execution/dispatcher.py:1117
+        shows: begin_attempt rebuilds the principal's context through _principal_context before every step.
+      - ref: backend/app/services/workflow_execution/dispatcher.py:366
+        shows: _principal_context raises PrincipalRevokedError when the starter's account is no longer active.
+      - ref: backend/app/services/workflow_execution/dispatcher.py:368
+        shows: The membership is read through get_active, which joins the account and requires it to be active (backend/app/repositories/member.py:94).
+      - ref: backend/app/services/workflow_execution/dispatcher.py:1129
+        shows: A refused dispatch fails the run with the refusal's code (PRINCIPAL_REVOKED).
