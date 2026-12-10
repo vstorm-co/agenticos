@@ -7985,7 +7985,6 @@
       "library": {
         "audience": "Đối tượng được cấp quyền",
         "back": "Quay lại danh sách đối tượng",
-        "claims": "Tất cả mục bộ nhớ",
         "close": "Đóng",
         "confirmShare": "Xác nhận chia sẻ",
         "conflictChanged": "Dữ liệu trong xung đột này đã thay đổi. Hãy xem lại các giá trị đã cập nhật.",
@@ -8013,7 +8012,6 @@
         },
         "knowledgeDate": "Thông tin tính đến ngày",
         "loadingEvidence": "Đang tải bằng chứng…",
-        "memoriesView": "Chế độ xem bộ nhớ",
         "nextPage": "Trang tiếp theo",
         "objects": "Đối tượng",
         "organization": "Tổ chức",

@@ -8072,8 +8072,6 @@
         "scopeLabel": "Memory scope",
         "personal": "Personal",
         "organization": "Organization",
-        "memoriesView": "Memory view",
-        "claims": "All memories",
         "objects": "Objects",
         "searchObjects": "Search objects",
         "emptyObjects": "No objects found",

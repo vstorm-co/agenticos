@@ -7728,8 +7728,6 @@
         "scopeLabel": "Périmètre de mémoire",
         "personal": "Personnelle",
         "organization": "Organisation",
-        "memoriesView": "Vue de la mémoire",
-        "claims": "Tous les éléments",
         "objects": "Objets",
         "searchObjects": "Rechercher des objets",
         "emptyObjects": "Aucun objet trouvé",

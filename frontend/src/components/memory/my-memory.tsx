@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Brain } from "lucide-react";
+import { Boxes, Brain } from "lucide-react";
 import { DocumentIcon as Files } from "@/components/icons/product-icons";
 import { useTranslations } from "next-intl";
 import { Button, Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui";
@@ -49,7 +49,7 @@ function MemoryWorkspace({
   const operationsText = useTranslations("pages.memory.operations");
   const [operations, setOperations] = useState(false);
   const [library, setLibrary] = useState<MemoryLibrary>(initialLibrary ?? "personal");
-  const [objects, setObjects] = useState(Boolean(initialObject));
+  const [view, setView] = useState<MemoryView>(initialObject ? "objects" : "memories");
   const [linkedObject, setLinkedObject] = useState(initialObject);
   const permissions = usePermissions();
   const canViewShared = permissions.can("context:view");
@@ -60,100 +60,96 @@ function MemoryWorkspace({
   const canViewAgents = can("agents:view");
   const { agents } = useAgents({ includeArchived: true, enabled: canViewAgents });
   const visibleAgents = canViewAgents ? agents : [];
+  const isOwner = activeLibrary === "organization" && permissions.role === "owner";
+  const pickLibrary = (next: MemoryLibrary) => {
+    setLibrary(next);
+    setLinkedObject(undefined);
+  };
   return (
-    <Tabs defaultValue="memories" className="flex min-h-0 flex-1 flex-col gap-4">
+    <Tabs
+      value={view}
+      onValueChange={(next) => setView(next as MemoryView)}
+      className="flex min-h-0 flex-1 flex-col gap-4"
+    >
+      {/* One row: what to look at on the left, whose and what to add on the
+          right. Scope, view and sub-view used to be three stacked rows of
+          tabs and pills, each a level to read before the list. */}
       <div className="flex flex-wrap items-center gap-2">
-        {canViewShared && (
-          <div role="group" aria-label={libraryText("scopeLabel")} className="flex gap-1">
-            <Button
-              size="sm"
-              variant={activeLibrary === "personal" ? "secondary" : "ghost"}
-              aria-pressed={activeLibrary === "personal"}
-              onClick={() => {
-                setLibrary("personal");
-                setLinkedObject(undefined);
-              }}
-            >
-              {libraryText("personal")}
-            </Button>
-            <Button
-              size="sm"
-              variant={activeLibrary === "organization" ? "secondary" : "ghost"}
-              aria-pressed={activeLibrary === "organization"}
-              onClick={() => {
-                setLibrary("organization");
-                setLinkedObject(undefined);
-              }}
-            >
-              {libraryText("organization")}
-            </Button>
-          </div>
-        )}
         <TabsList data-tour="memory-views" aria-label={t("viewLabel")} className="w-fit shrink-0">
           <TabsTrigger value="memories" data-tour="memory-claims-tab">
             <Brain className="size-4" aria-hidden />
             {t("memories")}
+          </TabsTrigger>
+          <TabsTrigger value="objects">
+            <Boxes className="size-4" aria-hidden />
+            {libraryText("objects")}
           </TabsTrigger>
           <TabsTrigger value="notes">
             <Files className="size-4" aria-hidden />
             {t("notes")}
           </TabsTrigger>
         </TabsList>
-        {activeLibrary === "organization" && permissions.role === "owner" && (
-          <Button
-            size="sm"
-            variant="outline"
-            aria-expanded={operations}
-            onClick={() => setOperations(!operations)}
-          >
-            {operationsText("title")}
-          </Button>
-        )}
-      </div>
-      {operations && activeLibrary === "organization" && permissions.role === "owner" && (
-        <MemoryOperations />
-      )}
-      <TabsContent value="memories" className="mt-0 flex min-h-0 flex-1 flex-col">
-        <div className="mb-2 flex gap-2" role="group" aria-label={libraryText("memoriesView")}>
-          <Button
-            size="sm"
-            variant={!objects ? "secondary" : "ghost"}
-            aria-pressed={!objects}
-            onClick={() => setObjects(false)}
-          >
-            {libraryText("claims")}
-          </Button>
-          <Button
-            size="sm"
-            variant={objects ? "secondary" : "ghost"}
-            aria-pressed={objects}
-            onClick={() => setObjects(true)}
-          >
-            {libraryText("objects")}
-          </Button>
-          {!objects && (activeLibrary === "personal" || canShare) && (
+        <div className="ml-auto flex flex-wrap items-center gap-2">
+          {canViewShared && (
+            <div
+              role="group"
+              aria-label={libraryText("scopeLabel")}
+              className="bg-muted flex rounded-lg p-0.5"
+            >
+              {(["personal", "organization"] as const).map((scope) => (
+                <Button
+                  key={scope}
+                  size="sm"
+                  variant="ghost"
+                  aria-pressed={activeLibrary === scope}
+                  className="aria-pressed:bg-background h-7 rounded-md px-2.5 aria-pressed:shadow-sm"
+                  onClick={() => pickLibrary(scope)}
+                >
+                  {libraryText(scope)}
+                </Button>
+              ))}
+            </div>
+          )}
+          {isOwner && (
+            <Button
+              size="sm"
+              variant="outline"
+              aria-expanded={operations}
+              onClick={() => setOperations(!operations)}
+            >
+              {operationsText("title")}
+            </Button>
+          )}
+          {view === "memories" && (activeLibrary === "personal" || canShare) && (
             <ManualClaimButton key={activeLibrary} library={activeLibrary} />
           )}
+          {view === "notes" &&
+            ((activeLibrary === "personal" && visibleAgents.length > 0) ||
+              (activeLibrary === "organization" && canShare)) && (
+              <ManualNoteButton
+                key={activeLibrary}
+                library={activeLibrary}
+                agents={visibleAgents}
+              />
+            )}
         </div>
-        {objects ? (
-          <MemoryObjectLibrary
-            key={activeLibrary}
-            library={activeLibrary}
-            initialObject={activeLibrary === initialLibrary ? linkedObject : undefined}
-          />
-        ) : activeLibrary === "personal" ? (
+      </div>
+      {operations && isOwner && <MemoryOperations />}
+      <TabsContent value="memories" className="mt-0 flex min-h-0 flex-1 flex-col">
+        {activeLibrary === "personal" ? (
           <MyClaims agents={visibleAgents} canShare={canShare} />
         ) : (
           <SharedMemoryClaims />
         )}
       </TabsContent>
+      <TabsContent value="objects" className="mt-0 flex min-h-0 flex-1 flex-col">
+        <MemoryObjectLibrary
+          key={activeLibrary}
+          library={activeLibrary}
+          initialObject={activeLibrary === initialLibrary ? linkedObject : undefined}
+        />
+      </TabsContent>
       <TabsContent value="notes" className="mt-0 flex min-h-0 flex-1 flex-col">
-        {((activeLibrary === "personal" && visibleAgents.length > 0) ||
-          (activeLibrary === "organization" && canShare)) && (
-          <div className="mb-2">
-            <ManualNoteButton key={activeLibrary} library={activeLibrary} agents={visibleAgents} />
-          </div>
-        )}
         {activeLibrary === "personal" ? (
           <MyNotes agents={visibleAgents} canShare={canShare} />
         ) : (
@@ -163,3 +159,5 @@ function MemoryWorkspace({
     </Tabs>
   );
 }
+
+type MemoryView = "memories" | "objects" | "notes";

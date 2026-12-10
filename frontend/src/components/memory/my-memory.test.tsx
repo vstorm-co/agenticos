@@ -38,7 +38,7 @@ vi.mock("@/hooks/use-permissions", () => ({
 vi.mock("next-intl", () => ({ useTranslations: () => (key: string) => key }));
 
 describe("memory workspace", () => {
-  it("shows one section at a time and switches to notes", async () => {
+  it("shows one section at a time, in one row of tabs, and switches to notes", async () => {
     const user = userEvent.setup();
     render(<MyMemory />);
     expect(useAgents).toHaveBeenCalledWith({ includeArchived: true, enabled: false });
@@ -65,10 +65,11 @@ it("opens a shared object deep link, switches libraries and discards the link on
     render(<MyMemory initialLibrary="organization" initialObject="object-1" />);
     expect(screen.getByText("organization objects object-1")).toBeVisible();
     expect(useAgents).toHaveBeenCalledWith({ includeArchived: true, enabled: true });
-    await user.click(screen.getByRole("button", { name: "claims" }));
+    expect(screen.getByRole("tab", { name: "objects" })).toHaveAttribute("aria-selected", "true");
+    await user.click(screen.getByRole("tab", { name: "memories" }));
     expect(screen.getByText("shared-claim-list")).toBeVisible();
     await user.click(screen.getByRole("button", { name: "personal" }));
-    await user.click(screen.getByRole("button", { name: "objects" }));
+    await user.click(screen.getByRole("tab", { name: "objects" }));
     expect(screen.getByText("personal objects")).toBeVisible();
     await user.click(screen.getByRole("button", { name: "organization" }));
     expect(screen.getByText("organization objects")).toBeVisible();
