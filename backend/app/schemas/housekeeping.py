@@ -7,7 +7,7 @@ defaults as they move.
 """
 
 from collections.abc import Mapping
-from datetime import datetime
+from datetime import date, datetime
 from decimal import Decimal
 from typing import Literal
 from uuid import UUID
@@ -282,6 +282,22 @@ class HousekeepingSummary(BaseModel):
 
     items: list[HousekeepingSummaryItem]
     as_of: datetime | None
+    money_visible: bool
+
+
+class HousekeepingWeek(BaseModel):
+    week_start: date
+    """The Monday the week starts on, in the caller's own time zone."""
+    count: int
+    """Resources with an open finding at the end of the week; for this week, now."""
+    estimated_monthly_usd: Decimal | None
+    """Null for a caller who may not see spending, and when no finding then names one."""
+
+
+class HousekeepingWeeklySeries(BaseModel):
+    """What the caller had to review at the end of each of the last eight weeks, oldest first."""
+
+    weeks: list[HousekeepingWeek]
     money_visible: bool
 
 

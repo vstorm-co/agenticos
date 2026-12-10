@@ -25,6 +25,7 @@ from app.schemas.housekeeping import (
     HousekeepingSnoozeCreate,
     HousekeepingSnoozeRead,
     HousekeepingSummary,
+    HousekeepingWeeklySeries,
     PlannedActionResourceType,
     ResourceUsageRead,
     UsageResourceType,
@@ -86,6 +87,12 @@ async def list_housekeeping_planned_actions(
 async def get_housekeeping_summary(service: HousekeepingSvc, ctx: Auth) -> Any:
     """How many suggestions the caller has to review per resource type, and since when."""
     return await service.summary(ctx)
+
+
+@router.get("/summary/weekly", response_model=HousekeepingWeeklySeries, dependencies=[ASSISTANT])
+async def get_housekeeping_weekly_summary(service: HousekeepingSvc, ctx: Auth) -> Any:
+    """How many resources the caller had to review at the end of each of the last eight weeks."""
+    return await service.weekly(ctx)
 
 
 @router.post(

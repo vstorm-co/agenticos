@@ -955,6 +955,19 @@ async def open_findings(
     return list(result.scalars().all())
 
 
+async def findings_open_since(
+    db: AsyncSession, *, organization_id: UUID, since: datetime
+) -> list[HousekeepingFinding]:
+    """Findings of an organization still open at `since` or raised after it."""
+    result = await db.execute(
+        select(HousekeepingFinding).where(
+            HousekeepingFinding.organization_id == organization_id,
+            or_(HousekeepingFinding.closed_at.is_(None), HousekeepingFinding.closed_at >= since),
+        )
+    )
+    return list(result.scalars().all())
+
+
 async def get_open_finding(
     db: AsyncSession, finding_id: UUID, *, organization_id: UUID
 ) -> HousekeepingFinding | None:

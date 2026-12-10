@@ -3,9 +3,11 @@
 import logging
 from collections import defaultdict
 from dataclasses import dataclass
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, datetime, time, timedelta, tzinfo
 from decimal import Decimal
+from itertools import pairwise
 from uuid import UUID
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from pydantic import JsonValue
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -48,6 +50,8 @@ from app.schemas.housekeeping import (
     HousekeepingSettingsUpdate,
     HousekeepingSummary,
     HousekeepingSummaryItem,
+    HousekeepingWeek,
+    HousekeepingWeeklySeries,
     KeepDuration,
     McpServerUsage,
     ResourceUsageRead,
@@ -113,6 +117,34 @@ def _largest_saving_each(findings: list[HousekeepingFinding]) -> Decimal | None:
         saving = finding.estimated_monthly_usd
         largest[finding.resource_id] = max(largest.get(finding.resource_id, saving), saving)
     return sum(largest.values(), Decimal(0)) if largest else None
+
+
+HISTORY_WEEKS = 8
+
+
+def zone_of(name: str | None) -> tzinfo:
+    """A member's own time zone; UTC when they set none or one that does not exist."""
+    if not name:
+        return UTC
+    try:
+        return ZoneInfo(name)
+    except ZoneInfoNotFoundError, ValueError:
+        return UTC
+
+
+def week_starts(now: datetime, zone: tzinfo) -> list[datetime]:
+    """The Mondays at midnight in `zone` that start the last `HISTORY_WEEKS` weeks, oldest first."""
+    local = now.astimezone(zone)
+    monday = datetime.combine(local.date() - timedelta(days=local.weekday()), time(), tzinfo=zone)
+    return [monday - timedelta(weeks=back) for back in range(HISTORY_WEEKS - 1, -1, -1)]
+
+
+def _week(start: datetime, findings: list[HousekeepingFinding], *, money: bool) -> HousekeepingWeek:
+    return HousekeepingWeek(
+        week_start=start.date(),
+        count=len({finding.resource_id for finding in findings}),
+        estimated_monthly_usd=_largest_saving_each(findings) if money else None,
+    )
 
 
 class HousekeepingService:
@@ -361,6 +393,41 @@ class HousekeepingService:
             organization_id,
             await housekeeping_repo.open_findings(self.db, organization_id=organization_id),
         )
+
+    async def weekly(
+        self, ctx: AuthContext, *, now: datetime | None = None
+    ) -> HousekeepingWeeklySeries:
+        """At the end of each of the last eight weeks, how many resources the caller had to review.
+
+        Weeks start on Monday in the caller's own time zone. The current week is what
+        `summary` counts now. An earlier one counts what was open at its end, snoozed
+        or not, since neither a snooze nor a resource's state then can be read back.
+        """
+        now = now or datetime.now(UTC)
+        money = may_see_money(ctx)
+        user = None if ctx.user_id is None else await user_repo.get_by_id(self.db, ctx.user_id)
+        starts = week_starts(now, zone_of(user.time_zone if user else None))
+        history = await self._visible_in_history(
+            ctx,
+            await housekeeping_repo.findings_open_since(
+                self.db, organization_id=ctx.organization_id, since=starts[1]
+            ),
+        )
+        weeks = [
+            _week(
+                start,
+                [
+                    finding
+                    for finding in history
+                    if finding.first_seen_at < end
+                    and (finding.closed_at is None or finding.closed_at >= end)
+                ],
+                money=money,
+            )
+            for start, end in pairwise(starts)
+        ]
+        weeks.append(_week(starts[-1], await self.actionable(ctx, now=now), money=money))
+        return HousekeepingWeeklySeries(weeks=weeks, money_visible=money)
 
     async def summary(self, ctx: AuthContext) -> HousekeepingSummary:
         """Per resource type, how many resources the caller has to review and since when.
@@ -869,6 +936,41 @@ class HousekeepingService:
             if finding.resource_id in allowed.get(finding.resource_type, set())
             and finding.owner_user_id in (None, ctx.user_id)
         ]
+
+    async def _visible_in_history(
+        self, ctx: AuthContext, findings: list[HousekeepingFinding]
+    ) -> list[HousekeepingFinding]:
+        """`_visible`, plus the findings about resources deleted since.
+
+        A deleted resource has no access rule left to ask, so its finding goes to its
+        personal owner, or, when it had none, to whoever holds the organization's settings.
+        """
+        by_type: dict[str, list[UUID]] = defaultdict(list)
+        for finding in findings:
+            by_type[finding.resource_type].append(finding.resource_id)
+        existing: set[tuple[str, UUID]] = set()
+        for resource_type, ids in by_type.items():
+            for row in await housekeeping_repo.resources(
+                self.db, organization_id=ctx.organization_id, resource_type=resource_type, ids=ids
+            ):
+                existing.add((resource_type, row.id))
+        settings = ctx.has(Perm.ORG_SETTINGS)
+        gone = [
+            finding
+            for finding in findings
+            if (finding.resource_type, finding.resource_id) not in existing
+            and (
+                finding.owner_user_id == ctx.user_id
+                if finding.owner_user_id is not None
+                else settings
+            )
+        ]
+        live = [
+            finding
+            for finding in findings
+            if (finding.resource_type, finding.resource_id) in existing
+        ]
+        return await self._visible(ctx, live) + gone
 
     async def _still_applying(
         self, organization_id: UUID, findings: list[HousekeepingFinding]

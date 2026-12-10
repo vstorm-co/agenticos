@@ -9,7 +9,7 @@ personal one only its owner - and that keeps and snoozes hide what they should.
 
 import uuid
 from dataclasses import replace
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
 
 import pytest
@@ -871,6 +871,135 @@ class TestArchiveTime:
         await db.refresh(workflow)
         assert agent.archived_at is None
         assert workflow.archived_at is None
+
+
+AT = datetime(2026, 12, 9, 12, tzinfo=UTC)
+"""A Wednesday; its week started on Monday, 7 December."""
+
+
+async def _seen(
+    db: AsyncSession, resource_id: uuid.UUID, *, first: datetime, closed: datetime | None = None
+) -> None:
+    await db.execute(
+        HousekeepingFinding.__table__.update()
+        .where(HousekeepingFinding.resource_id == resource_id)
+        .values(first_seen_at=first, closed_at=closed)
+    )
+
+
+class TestWeekly:
+    async def test_each_week_counts_what_was_open_at_its_end(
+        self, db: AsyncSession, tenant: Tenant
+    ) -> None:
+        kept = await tenant.agent(status=AgentStatus.ARCHIVED, archived_days=181)
+        cleared = await tenant.agent(status=AgentStatus.ARCHIVED, archived_days=181)
+        service = HousekeepingService(db)
+        await service.compute(tenant.org.id, now=NOW)
+        await _seen(db, kept.id, first=datetime(2026, 11, 4, tzinfo=UTC))
+        await _seen(
+            db,
+            cleared.id,
+            first=datetime(2026, 10, 1, tzinfo=UTC),
+            closed=datetime(2026, 11, 18, tzinfo=UTC),
+        )
+        await db.execute(
+            HousekeepingFinding.__table__.update()
+            .where(HousekeepingFinding.resource_id == kept.id)
+            .values(estimated_monthly_usd=Decimal("4.5"))
+        )
+
+        series = await service.weekly(tenant.owner, now=AT)
+
+        assert series.money_visible is True
+        assert [(w.week_start, w.count, w.estimated_monthly_usd) for w in series.weeks] == [
+            (date(2026, 10, 19), 1, None),
+            (date(2026, 10, 26), 1, None),
+            (date(2026, 11, 2), 2, Decimal("4.5")),
+            (date(2026, 11, 9), 2, Decimal("4.5")),
+            (date(2026, 11, 16), 1, Decimal("4.5")),
+            (date(2026, 11, 23), 1, Decimal("4.5")),
+            (date(2026, 11, 30), 1, Decimal("4.5")),
+            (date(2026, 12, 7), 1, Decimal("4.5")),
+        ]
+
+    async def test_this_week_is_what_the_summary_counts_now(
+        self, db: AsyncSession, tenant: Tenant
+    ) -> None:
+        await tenant.agent(status=AgentStatus.ARCHIVED, archived_days=181)
+        await tenant.workflow(archived_days=181)
+        service = HousekeepingService(db)
+        await service.compute(tenant.org.id, now=NOW)
+
+        series = await service.weekly(tenant.owner)
+        summary = await service.summary(tenant.owner)
+
+        assert series.weeks[-1].count == sum(item.count for item in summary.items) == 2
+
+    async def test_a_member_who_may_not_see_spending_gets_no_amounts(
+        self, db: AsyncSession, tenant: Tenant
+    ) -> None:
+        member = await tenant.person("member")
+        await tenant.agent(owner=member, status=AgentStatus.ARCHIVED, archived_days=181)
+        service = HousekeepingService(db)
+        await service.compute(tenant.org.id, now=NOW)
+        await db.execute(
+            HousekeepingFinding.__table__.update().values(estimated_monthly_usd=Decimal("4.5"))
+        )
+
+        series = await service.weekly(member)
+
+        assert series.money_visible is False
+        assert series.weeks[-1].count == 1
+        assert {week.estimated_monthly_usd for week in series.weeks} == {None}
+
+    async def test_a_deleted_resource_counts_for_its_owner_or_whoever_holds_the_settings(
+        self, db: AsyncSession, tenant: Tenant
+    ) -> None:
+        member = await tenant.person("member")
+        shared = await tenant.agent(status=AgentStatus.ARCHIVED, archived_days=181)
+        personal = await tenant.agent(status=AgentStatus.ARCHIVED, archived_days=181)
+        service = HousekeepingService(db)
+        await service.compute(tenant.org.id, now=NOW)
+        closed = datetime(2026, 12, 1, tzinfo=UTC)
+        await _seen(db, shared.id, first=datetime(2026, 11, 2, tzinfo=UTC), closed=closed)
+        await _seen(db, personal.id, first=datetime(2026, 11, 16, tzinfo=UTC), closed=closed)
+        await db.execute(
+            HousekeepingFinding.__table__.update()
+            .where(HousekeepingFinding.resource_id == personal.id)
+            .values(owner_user_id=member.user_id)
+        )
+        await db.execute(delete(Agent).where(Agent.id.in_([shared.id, personal.id])))
+
+        by_owner = await service.weekly(tenant.owner, now=AT)
+        by_member = await service.weekly(member, now=AT)
+
+        assert [week.count for week in by_owner.weeks] == [0, 0, 1, 1, 1, 1, 0, 0]
+        assert [week.count for week in by_member.weeks] == [0, 0, 0, 0, 1, 1, 0, 0]
+
+    async def test_weeks_start_on_monday_in_the_callers_own_zone(
+        self, db: AsyncSession, tenant: Tenant
+    ) -> None:
+        sunday_noon = datetime(2026, 12, 6, 12, tzinfo=UTC)
+        service = HousekeepingService(db)
+
+        in_utc = await service.weekly(tenant.owner, now=sunday_noon)
+        user = await db.get(User, tenant.owner.user_id)
+        assert user is not None
+        user.time_zone = "Pacific/Auckland"
+        await db.flush()
+        in_auckland = await service.weekly(tenant.owner, now=sunday_noon)
+
+        assert in_utc.weeks[-1].week_start == date(2026, 11, 30)
+        assert in_auckland.weeks[-1].week_start == date(2026, 12, 7)
+        assert len(in_auckland.weeks) == 8
+
+    async def test_a_context_with_no_subject_counts_in_utc(
+        self, db: AsyncSession, tenant: Tenant
+    ) -> None:
+        series = await HousekeepingService(db).weekly(AuthContext.anonymous(tenant.org.id), now=AT)
+
+        assert series.weeks[-1].week_start == date(2026, 12, 7)
+        assert {week.count for week in series.weeks} == {0}
 
 
 class TestNobodySignedIn:

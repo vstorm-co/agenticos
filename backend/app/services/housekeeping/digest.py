@@ -7,10 +7,9 @@ second tick in the same week, or a retried job, writes nothing twice.
 
 import logging
 from collections import Counter
-from datetime import UTC, datetime, timedelta, tzinfo
+from datetime import datetime, timedelta
 from decimal import Decimal
 from uuid import UUID
-from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -26,7 +25,7 @@ from app.schemas.housekeeping import (
     HousekeepingDigestType,
 )
 from app.services.housekeeping.digest_i18n import locale_of, phrase, reason, type_line
-from app.services.housekeeping.service import HousekeepingService
+from app.services.housekeeping.service import HousekeepingService, zone_of
 from app.services.housekeeping.visibility import may_see_money
 from app.services.notifications import NotificationService
 
@@ -58,18 +57,9 @@ TYPE_PATHS: dict[str, str] = {
 """The tab whose To review filter lists a type, as the dashboard's Housekeeping card links it."""
 
 
-def _zone(name: str | None) -> tzinfo:
-    if not name:
-        return UTC
-    try:
-        return ZoneInfo(name)
-    except ZoneInfoNotFoundError, ValueError:
-        return UTC
-
-
 def due_week(now: datetime, time_zone: str | None) -> str | None:
     """The ISO week a member at `time_zone` is due this week's digest for, or `None`."""
-    local = now.astimezone(_zone(time_zone))
+    local = now.astimezone(zone_of(time_zone))
     if local.weekday() != 0 or local.hour < DIGEST_HOUR:
         return None
     year, week, _ = local.isocalendar()

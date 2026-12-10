@@ -26,6 +26,8 @@ from app.schemas.housekeeping import (
     HousekeepingPlannedActionRead,
     HousekeepingSnoozeRead,
     HousekeepingSummary,
+    HousekeepingWeek,
+    HousekeepingWeeklySeries,
     ResourceUsageRead,
     resolve_settings,
 )
@@ -186,6 +188,22 @@ async def test_the_summary_is_returned_as_the_service_built_it() -> None:
 
     assert response.status_code == 200
     assert response.json() == {"items": [], "as_of": None, "money_visible": False}
+
+
+async def test_the_weekly_series_is_returned_as_the_service_built_it() -> None:
+    series = HousekeepingWeeklySeries(
+        weeks=[HousekeepingWeek(week_start=NOW.date(), count=2, estimated_monthly_usd=None)],
+        money_visible=False,
+    )
+    with patch(f"{SERVICE}.weekly", new=AsyncMock(return_value=series)):
+        async with _client(OrgRoleName.MEMBER) as client:
+            response = await client.get(f"{BASE}/summary/weekly")
+
+    assert response.status_code == 200
+    assert response.json() == {
+        "weeks": [{"week_start": "2026-12-02", "count": 2, "estimated_monthly_usd": None}],
+        "money_visible": False,
+    }
 
 
 async def test_a_keep_is_recorded_and_withdrawn() -> None:
