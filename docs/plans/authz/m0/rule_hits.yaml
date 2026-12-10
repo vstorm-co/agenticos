@@ -4065,7 +4065,7 @@ entries:
     verified_by: agent:other-verifier
   - search: S-12
     file: backend/app/services/embedding_probe.py
-    line: 171
+    line: 172
     disposition: rule
     rule_id: R-213
     note: >-
@@ -4075,11 +4075,11 @@ entries:
     status: verified
     verified_by: agent:knowledge-verifier
     evidence:
-      - ref: "backend/app/services/embedding_probe.py:171"
+      - ref: "backend/app/services/embedding_probe.py:172"
         shows: "An app-scoped Test needs app admin before anything is called."
   - search: S-10
     file: backend/app/services/embedding_probe.py
-    line: 191
+    line: 192
     disposition: rule
     rule_id: R-213
     note: null
@@ -4091,7 +4091,7 @@ entries:
         shows: "The check runs on a freshly rebuilt context, not the route's, so it is not a duplicate of require."
   - search: S-12
     file: backend/app/services/embedding_probe.py
-    line: 192
+    line: 193
     disposition: rule
     rule_id: R-213
     note: null
@@ -4099,11 +4099,11 @@ entries:
     status: verified
     verified_by: agent:knowledge-verifier
     evidence:
-      - ref: "backend/app/services/embedding_probe.py:192"
+      - ref: "backend/app/services/embedding_probe.py:193"
         shows: "An app-scoped Test still needs app admin at call time."
   - search: S-10
     file: backend/app/services/embedding_probe.py
-    line: 342
+    line: 343
     disposition: rule
     rule_id: R-213
     note: null
@@ -5141,7 +5141,7 @@ entries:
         shows: "The function takes a VectorScope, not an AuthContext."
   - search: S-11
     file: backend/app/services/rag/retrieval.py
-    line: 103
+    line: 104
     disposition: not_a_check
     rule_id: null
     note: >-
@@ -5151,7 +5151,7 @@ entries:
     status: verified
     verified_by: agent:knowledge-verifier
     evidence:
-      - ref: "backend/app/services/rag/retrieval.py:103"
+      - ref: "backend/app/services/rag/retrieval.py:104"
         shows: "The argument is the store's resolve_scope result, not a caller context."
   - search: S-10
     file: backend/app/services/access.py

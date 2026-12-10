@@ -5884,7 +5884,7 @@ entries:
     name: embedding probe re-authorization at call time
     location:
       file: backend/app/services/embedding_probe.py
-      line: 191
+      line: 192
       symbol: EmbeddingProbeService.measure_new.authorize
       anchor: "if not current.has(Perm.COLLECTIONS_EDIT) or ("
     area: knowledge
@@ -5907,13 +5907,13 @@ entries:
     status: verified
     verified_by: agent:knowledge-verifier
     evidence:
-      - ref: "backend/app/services/embedding_probe.py:171"
+      - ref: "backend/app/services/embedding_probe.py:172"
         shows: "At request time an app-scoped base needs ctx.is_app_admin, as _check_create_permission does."
-      - ref: "backend/app/services/embedding_probe.py:191"
-        shows: "At call time the refreshed context must still hold collections:edit."
       - ref: "backend/app/services/embedding_probe.py:192"
+        shows: "At call time the refreshed context must still hold collections:edit."
+      - ref: "backend/app/services/embedding_probe.py:193"
         shows: "At call time an app-scoped base still needs app admin on the refreshed context."
-      - ref: "backend/app/services/embedding_probe.py:342"
+      - ref: "backend/app/services/embedding_probe.py:343"
         shows: "A connection-change Test re-checks connections:manage on the refreshed context."
       - ref: "backend/app/services/embedding_probe_call.py:85"
         shows: "run_probe_call refreshes the context and calls authorize before any spend."

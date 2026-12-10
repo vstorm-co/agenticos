@@ -1090,7 +1090,7 @@ entries:
     status: verified
     verified_by: agent:knowledge_bases-matrix-verifier
     evidence:
-      - ref: backend/app/services/embedding_probe.py:184
+      - ref: backend/app/services/embedding_probe.py:185
         shows: At call time the refreshed context must still hold collections:edit.
       - ref: backend/app/services/embedding_probe_call.py:87
         shows: run_probe_call asks authorize on the refreshed context before the provider is reached.
@@ -1112,7 +1112,7 @@ entries:
     status: verified
     verified_by: agent:knowledge_bases-matrix-verifier
     evidence:
-      - ref: backend/app/services/embedding_probe.py:184
+      - ref: backend/app/services/embedding_probe.py:185
         shows: At call time the refreshed context must still hold collections:edit.
       - ref: backend/app/services/embedding_probe_call.py:87
         shows: run_probe_call asks authorize on the refreshed context before the provider is reached.

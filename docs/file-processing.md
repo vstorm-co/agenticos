@@ -311,6 +311,9 @@ Chat attachments are read with **PyMuPDF**, and that is not configurable. An
 attachment belongs to no collection, so there is no stored configuration to read
 a parser choice from. NUL characters are removed from the extracted text before
 it is stored so PostgreSQL can accept the upload. The original PDF bytes are kept.
+Typeset ligatures read as their letters (`ﬂoor` as `floor`), here as in a
+knowledge base, in a file read from a connected account and in a workflow's
+document step.
 
 The `CHAT_PDF_PARSER` variable that used to select between three parsers is
 gone. Both alternatives were wrapped in `except Exception: return
@@ -622,22 +625,84 @@ variable. Stored on `knowledge_bases.ingestion_config`.
 | Setting | Default | Notes |
 |---------|---------|-------|
 | `pymupdf_output_format` | `markdown` | `markdown` writes each table as a markdown table where it sits on the page, its first row as the header and the lines inside a cell joined with `<br>`; a line of plain text that would read as markdown (`# 3`, `1. Step`, `- note`, a leading `\|`) is escaped with a backslash. `text` keeps the earlier output: text blocks only, no tables. |
-| `pymupdf_remove_headers_footers` | `true` | Drops running headers and footers: text at the top or bottom 15% of at least 70% of the pages, its numbers ignored when the pages are compared, so a footer carrying the page number counts. Only such text with no other text between it and the page's edge is dropped: a section line repeated under a heading that changes per page stays. Applies to documents of three pages or more. `false` keeps every line. |
+| `pymupdf_remove_headers_footers` | `true` | Drops running headers and footers by the rule below. `false` keeps every line. |
 
 A collection created before this setting existed reads `markdown` on its next
 ingest. Choose `text` to keep the previous output. PyMuPDF finds ruled tables
 only; a table without borders stays text, and its table finder can merge a header
-row or a wrapped row into one cell.
+row or a wrapped row into one cell. A cell filled with the same colour twice, as
+Word exports a shaded cell, is searched as one cell, so its fill adds no columns.
+A table writes every character in its cells once: a text block that runs across
+two tables keeps only its lines outside their cells, placed before the first
+table below them, else after the last.
+
+Running headers and footers are found the same way for PyMuPDF and LiteParse, line
+by line in documents of three pages or more. A line is a candidate when it starts in
+the top or bottom 15% of its page. Lines are the same running line when their text
+is equal, or differs only in the page's own number: the page label the PDF declares,
+else the page's position plus one fixed offset.
+
+So `Spring Forum 2026 – page 3` runs, while `Day 1 – 13 May` above `Day 2 – 14 May`
+does not, because two numbers change. A line runs when it is on at least 70% of the
+pages with text, or of the odd or the even ones, for a book's alternating headers.
+
+On each page, running lines are taken from the edge inward and the first line that
+is the page's own stops it, so a section line repeated under a heading that changes
+per page stays. The first page a running line is on keeps it, so a name that only a
+running header carries stays in the document once; a line that is nothing but the
+page number goes from every page. A rotated page is left as it is. A LiteParse line
+is taken out only where it matches the start or end of its page word for word;
+otherwise it stays.
+
+#### What PyMuPDF reads from a page's text { #what-pymupdf-reads-from-a-pages-text }
+
+PyMuPDF writes the structure a PDF declares about its text, never structure
+guessed from how the text looks:
+
+- **Headings** (`markdown` only) come from the PDF's outline, its bookmarks. An
+  outline entry becomes a `#` heading at its outline level on the line it points
+  at, when that line holds the entry's title. A PDF without an outline gets no
+  headings; font sizes are not used to guess them.
+- **Emphasis** (`markdown` only): bold and italic text is written `**bold**` and
+  `*italic*`, and text under a highlight annotation `==highlighted==`.
+- **Lists**: a line that starts with a bullet glyph is a list item, `- ` in
+  `markdown` and `• ` in `text`. Lists are not nested.
+- **Footnotes**: a footnote whose reference links to it moves right after the
+  paragraph that cites it, as `[^1]` and `[^1]: note` in `markdown` and `[1]` in
+  `text`. Word exports carry no such links, so their notes stay where they are.
+- **Symbol fonts**: text set in Symbol or OpenSymbol, such as Greek letters and µ
+  written by Word or LibreOffice, reads as the characters the page shows instead of
+  Latin letters or unreadable codes.
+- **Ligatures** read as their letters: `ﬂoor` is `floor` and `Konﬁguration` is
+  `Konfiguration`, so a search for the word finds them. `ß`, umlauts and `œ` are
+  letters, not ligatures, and stay.
+- **Web links** (`markdown` only) are written `[label](url)` on the characters
+  whose centre lies in the link's area, and a link wrapped over two lines is one
+  link. Only `http`, `https` and `mailto` addresses are written; any other link
+  keeps its text. A link inside a table or a heading keeps its text only.
+  `text` output keeps the words without the address.
 
 ### LiteParse options
 
 | Setting | Default | Notes |
 |---------|---------|-------|
-| `liteparse_output_format` | `markdown` | Reconstructs headings, tables and lists — what the `markdown` chunking strategy splits on. `text` keeps the spatial grid. |
+| `liteparse_output_format` | `markdown` | Reconstructs headings, tables and lists — what the `markdown` chunking strategy splits on. A table cell written on several lines keeps them, joined with `<br>`, when its lines hold exactly the cell's text; a borderless cell whose box misses a wrapped line keeps LiteParse's single line. `text` keeps the spatial grid. |
+| `liteparse_remove_headers_footers` | `true` | Drops running headers and footers by the same rule. LiteParse's own removal is never used: it also drops body lines near the top of a page. `false` keeps every line. |
 | `auto_ocr` | `true` | Runs LiteParse's cheap text-layer check per document and OCRs only what needs it. OCR dominates the cost of a parse. |
 | `ocr_language` | `eng` | Tesseract codes — three letters, `+`-joined for several (`eng+pol`). A language with no pack installed reads nothing; add `tesseract-ocr-<lang>` to the Dockerfile. |
 | `liteparse_dpi` | `150` | Higher reads faint scans, slower. |
 | `max_pages` | `1000` | The setting that bounds the cost of one document; `parse_timeout_seconds` only bounds the wait. |
+
+In `markdown` output, a PDF's web links are written `[label](url)` on the words
+they cover. LiteParse's own link output is not used: it drops some links and puts
+others on the line above the one they cover. The links come from the page's link
+annotations instead, by the same rule as PyMuPDF: a word belongs to a link when its
+centre lies in the link's area.
+
+A paragraph is changed only where its words match its text exactly, so one that
+cannot be matched keeps its text without links. A full stop or comma after a link
+stays outside it, as GitHub ends an autolink. Only `http`, `https` and `mailto`
+addresses are written. Links in tables are not written.
 
 ### Docling options
 
@@ -815,6 +880,28 @@ All three are decided **per collection**, not per deployment, by
 | **Model and width** | Recorded on the knowledge base at creation (`embedding_model`, `embedding_dim`) and never changed afterwards — `PgVectorStore` writes `embedding vector(N)` once, so a second model either cannot be written or is silently compared against vectors from another space. A new collection chooses one of the models its provider serves; there is no deployment default. |
 | **Provider** | Which provider serves that model (`embedding_provider`). **Changeable**, unlike the model: the same model at the same width produces vectors in the same space wherever it is served from, so `PATCH /kb/{id}` moves a collection between providers and leaves everything already indexed valid. |
 | **Credential** | The vault key chosen on the collection (`embedding_secret_id`), which is what the organization is billed for, and which must be a key **for that provider**. There is no deployment-wide embedding key: a new personal or organization collection has to name one, and a collection without a usable key refuses to index or search until it has one. The `ollama` provider is **keyless** - an Ollama on the deployment's own network - so a collection on it names no key and is refused if it tries to; it names a **service connection** instead (`embedding_endpoint_id`), a row under Knowledge → Integrations that carries the address, the organization's own or a deployment-wide one the app admin registered. The custom `openai_compatible` provider is reached the same way, and its key lives on the connection ([below](#a-custom-openai-compatible-endpoint-and-the-test)). An **app-scoped** collection belongs to no organization and so has no vault to name a key from; it may embed only through a keyless provider at a deployment-wide connection, and choosing a keyed one for it is refused where the provider was chosen. |
+
+#### What is embedded and keyword-scored { #what-is-embedded-and-keyword-scored }
+
+A chunk is stored with its links, so an agent can give the address to the user
+and a citation shows it. A link's address says nothing about what the passage
+means, though, so the text that is embedded is the chunk without addresses:
+
+- `[the pricing page](https://example.com/p?utm_source=mail)` is embedded as `the pricing page`;
+- an autolink such as `<https://docs.example.com>` loses its brackets and keeps the address, which is the only text it shows;
+- a Markdown backslash escape loses its backslash, so `1\. Step` is embedded as `1. Step`.
+
+Images, inline HTML, code, and reference-style links and their definitions are
+embedded as written. A chunk from a `text` page is embedded as stored. A link cut in
+two by the `recursive` or `fixed` strategy is not recognised and stays in the
+embedded text.
+
+A new chunk records these rules in its metadata (`embedding_text`, now `2`). A
+chunk stored before has no record and was embedded as its stored text, so the
+embedding **Test** re-embeds it as stored and it keeps passing; re-ingest the
+collection to leave its link addresses out of its embeddings. Hybrid search scores
+every chunk on the same text without addresses at once, since no stored score has to
+agree with it.
 
 #### A custom OpenAI-compatible endpoint, and the Test { #a-custom-openai-compatible-endpoint-and-the-test }
 
@@ -2044,10 +2131,37 @@ LiteParse and Docling hand over the pictures they found with their own result.
 Identical picture bytes are described once per document.
 
 PyMuPDF also renders a figure a page draws out of lines and shapes, such as a wiring
-diagram or a flow chart, as a picture: the short labels printed in it and just
-around it go with the figure and leave the text, and a table PyMuPDF finds inside
-it is taken for the figure's lines. A table's own ruling and a frame around a
-picture are not figures. A rotated page is not searched for drawn figures.
+diagram or a flow chart, as a picture. A line of text inside the figure that is
+alone in its shape, such as a box's name, goes with the figure and leaves the text;
+a paragraph inside it, and text just around it, is drawn with the figure and stays
+text.
+
+A table PyMuPDF finds there is taken for the figure's lines only when curved or
+slanted lines cross its cells, as a wiring diagram's terminals do; a table with a
+tick or a rounded border stays a table. A table's own ruling and a frame around a
+picture are not figures, and neither is a frame around a section of text, also one
+split into rows the way a word processor exports a bordered box: its heading and
+paragraphs stay text. Parts of one drawing whose areas overlap are one figure,
+rendered once. A rotated page is not searched for drawn figures.
+
+#### What PyMuPDF describes for a picture
+
+A PDF picture is often not what the page shows: a photo pasted over part of a
+diagram, an arrow or a label drawn on a screenshot, a white box hiding part of it,
+or a clip path cropping it. PyMuPDF decides for each picture a page draws:
+
+| What the page does with it | What is described |
+|----------------------------|-------------------|
+| Nothing drawn over it | The stored picture, with its transparency applied on white. A line drawing stored as black ink and a transparency mask is no longer sent as a black box |
+| Something drawn or written over it, or a clip path crops it | A render of the page over the part that shows, at the picture's own resolution, bounded like a page preview |
+| Pictures overlapping one another, with the drawings on them (a screenshot with an inset zoom) | One render of them together; each member is skipped as **grouped** |
+| Covered by a later picture, shown inside a picture that is rendered, placed again at the same place, or cut away entirely | Nothing: skipped as **hidden**, **folded**, **duplicate** or **clipped** |
+| Body text printed over it (a background), or a group past the maximum size | The pictures one by one, as above |
+
+A rotated page, a rotated or skewed picture, and a picture that cannot be matched
+to what the page draws are described as stored. A gradient bar counts as a picture,
+as PyMuPDF lists it among them. The upload preview shows each picture that is not
+described on its own with its reason and the picture that describes it.
 
 #### Where a description goes
 
@@ -2114,15 +2228,23 @@ API returns `ingestion_warnings.image_description` with `failed` and `total`. A
 retry clears it. A picture a parser names but could not extract counts as not
 described.
 
-#### Minimum picture size
+#### Minimum and maximum picture size
 
-`image_description.min_image_area_percent` (default `0.5`, from `0` to `100`)
-skips pictures drawn smaller than that share of their page before they are
-described: bullets, icons and rules. `0` describes everything. A large picture is
-described even when it is nearly empty, such as a background, which costs a model
-call. It applies to PyMuPDF, LiteParse and Docling, which all report where a
-picture sits; the console shows a page with familiar pictures marked described or
-skipped at the chosen value.
+`image_description.min_image_area_percent` (default `0.5`, from `0` to `100`) skips
+pictures drawn smaller than that share of their page before they are described:
+bullets, icons and rules. `0` describes everything.
+
+`image_description.max_image_area_percent` (default `90`, from `0` to `100`) skips
+pictures drawn over more than that share of their page: a full-page background or a
+scanned page behind its own text costs a model call and repeats what the page
+already says. A page with no text of its own keeps such a picture, because it is all
+the page says: an export that is one image per page, or a scan read with OCR off.
+`100` describes every picture.
+
+Both apply to PyMuPDF, LiteParse and Docling, which all report where a picture sits;
+the console shows a page with familiar pictures marked described or skipped at the
+chosen values, and the upload preview lists the skipped ones as too small or too
+large.
 
 #### Kept descriptions and pictures
 
