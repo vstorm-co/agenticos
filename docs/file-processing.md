@@ -783,6 +783,11 @@ guessed from how the text looks:
   link. Only addresses the [link rule](#links-in-indexed-text) allows are
   written; any other link keeps its text. A link inside a table or a heading keeps
   its text only. `text` output keeps the words without the address.
+- **A bound on matching**: matching the marks above (headings, links, notes,
+  bullets, highlights) to a page's lines costs about their product, so a page
+  spends at most a million comparisons on it. A kind of mark that would take the
+  page past that, such as thousands of tagged headings on one page, is not matched
+  there, and its lines read as plain text.
 
 ### LiteParse options
 

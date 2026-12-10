@@ -1,5 +1,5 @@
 ---
-source_sha: "a96d908e9d31"
+source_sha: "d5254597e54c"
 ---
 
 # Przetwarzanie plików { #file-processing }
@@ -824,6 +824,12 @@ zgadywaną z wyglądu tekstu:
   [reguła linków](#links-in-indexed-text); każdy inny link zachowuje swój tekst.
   Link w tabeli lub nagłówku zachowuje tylko tekst. Wynik `text` zachowuje słowa
   bez adresu.
+- **Granica dopasowywania**: dopasowanie powyższych znaczników (nagłówków, linków,
+  przypisów, punktorów, podświetleń) do linii strony kosztuje mniej więcej ich
+  iloczyn, więc strona wydaje na nie najwyżej milion porównań. Rodzaj znacznika,
+  który przekroczyłby tę granicę, na przykład tysiące otagowanych nagłówków na
+  jednej stronie, nie jest tam dopasowywany, a jego linie czytają się jak zwykły
+  tekst.
 
 ### Opcje LiteParse { #liteparse-options }
 

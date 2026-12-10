@@ -552,6 +552,70 @@ class TestTaggedHeadings:
         assert markdown(block(raw), marks=marks) == ["Serves four."]
 
 
+class TestPageWork:
+    """A page's mark matching is bounded (`_PAGE_WORK`); a pass past it is skipped."""
+
+    def test_headings_are_matched_until_the_pages_work_runs_out(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        # Each heading costs the page's 100 lines; 1000 comparisons match ten of them.
+        monkeypatch.setattr(_text_layer, "_PAGE_WORK", 1000)
+        lines = [line(f"Part {k}", top=100 + 12 * k) for k in range(100)]
+        marks = PageMarks(headings=[Heading(2, (line_box(ln),)) for ln in lines])
+
+        rendered = markdown(*(block(ln) for ln in lines), marks=marks)
+
+        assert rendered[:10] == [f"## Part {k}" for k in range(10)]
+        assert rendered[10:] == [f"Part {k}" for k in range(10, 100)]
+
+    def test_an_outline_entry_past_the_pages_work_is_left_unmatched(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        raw = block(line("Recipe", top=88), line("Serves four.", top=100))
+        marks = PageMarks(outline=[OutlineEntry(1, "Recipe", None)])
+        assert markdown(raw, marks=marks) == ["# Recipe\n\nServes four."]
+
+        # Two lines, a one-word title: the anchor and the search cost two each.
+        monkeypatch.setattr(_text_layer, "_PAGE_WORK", 3)
+        assert markdown(raw, marks=marks) == ["Recipe\nServes four."]
+
+    def test_notes_past_the_pages_work_stay_where_they_are(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        blocks, marks = footnote_page()
+        monkeypatch.setattr(_text_layer, "_PAGE_WORK", 20)
+
+        assert markdown(*blocks, marks=marks) == markdown(*blocks)
+
+    def test_numbers_past_the_pages_work_are_no_list(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        raw = block(line("1. Open", top=100), line("2. Brief", top=112))
+        monkeypatch.setattr(_text_layer, "_PAGE_WORK", 3)
+
+        assert markdown(raw) == ["1\\. Open\n2\\. Brief"]
+
+    def test_marks_past_the_pages_work_leave_the_text_plain(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        raw = line("Read the manual")
+        link = WebLink(line_box(raw), "https://example.com/manual")
+        marks = PageMarks(highlights=[line_box(raw)], web_links=[link])
+        assert markdown(block(raw), marks=marks) != ["Read the manual"]
+
+        monkeypatch.setattr(_text_layer, "_PAGE_WORK", 1)
+        assert markdown(block(raw), marks=marks) == ["Read the manual"]
+
+    def test_drawn_bullets_past_the_pages_work_are_not_looked_for(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        first, second = line("Oars", x=84, top=100), line("Life jackets", x=84, top=112)
+        discs = [(76.0, 103.0, 80.0, 107.0), (76.0, 115.0, 80.0, 119.0)]
+        raw = block(first, second)
+        assert markdown(raw, marks=PageMarks(bullets=discs)) == ["- Oars\n- Life jackets"]
+
+        monkeypatch.setattr(_text_layer, "_PAGE_WORK", 3)
+        assert markdown(raw, marks=PageMarks(bullets=discs)) == ["Oars\nLife jackets"]
+
+
 class TestReadingOrder:
     def test_lines_on_one_baseline_read_left_to_right(self) -> None:
         assert text(block(line("right", x=200), line("left", x=72))) == ["left\nright"]

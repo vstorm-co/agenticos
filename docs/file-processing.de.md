@@ -1,5 +1,5 @@
 ---
-source_sha: "a96d908e9d31"
+source_sha: "d5254597e54c"
 ---
 
 # Dateiverarbeitung { #file-processing }
@@ -878,6 +878,12 @@ Aussehen des Texts geratene Struktur:
   [Link-Regel](#links-in-indexed-text) zulässt, werden geschrieben; jeder andere
   Link behält seinen Text. Ein Link in einer Tabelle oder einer Überschrift behält
   nur seinen Text. Die Ausgabe `text` behält die Wörter ohne die Adresse.
+- **Eine Grenze für das Zuordnen**: Die obigen Markierungen (Überschriften, Links,
+  Fußnoten, Aufzählungszeichen, Hervorhebungen) den Zeilen einer Seite zuzuordnen
+  kostet etwa ihr Produkt, deshalb wendet eine Seite dafür höchstens eine Million
+  Vergleiche auf. Eine Art von Markierung, die die Seite darüber hinaus brächte,
+  etwa Tausende getaggte Überschriften auf einer Seite, wird dort nicht
+  zugeordnet, und ihre Zeilen lesen sich als einfacher Text.
 
 ### LiteParse-Optionen { #liteparse-options }
 

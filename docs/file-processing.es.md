@@ -1,5 +1,5 @@
 ---
-source_sha: "a96d908e9d31"
+source_sha: "d5254597e54c"
 ---
 
 # Procesamiento de archivos { #file-processing }
@@ -846,6 +846,12 @@ adivinada por el aspecto del texto:
   [regla de enlaces](#links-in-indexed-text); cualquier otro enlace conserva su
   texto. Un enlace dentro de una tabla o un encabezado conserva solo su texto. La
   salida `text` conserva las palabras sin la dirección.
+- **Un límite al emparejar**: emparejar las marcas anteriores (encabezados,
+  enlaces, notas, viñetas, resaltados) con las líneas de una página cuesta más o
+  menos su producto, así que una página dedica a ello como mucho un millón de
+  comparaciones. Un tipo de marca que llevaría la página más allá, como miles de
+  encabezados etiquetados en una sola página, no se empareja allí, y sus líneas se
+  leen como texto normal.
 
 ### Opciones de LiteParse { #liteparse-options }
 

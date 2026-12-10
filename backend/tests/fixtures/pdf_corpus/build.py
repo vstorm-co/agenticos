@@ -55,7 +55,6 @@ _TAGGED = '"UseTaggedPDF":{"type":"boolean","value":"true"}'
 _NO_BOOKMARKS = '"ExportBookmarks":{"type":"boolean","value":"false"}'
 _FONT = "/System/Library/Fonts/Supplemental/Arial.ttf"
 TIMETABLE_ALT = "Shuttle timetable for the Fountain stop"
-_MONO = "/System/Library/Fonts/Supplemental/Courier New.ttf"
 
 
 @dataclass(frozen=True)

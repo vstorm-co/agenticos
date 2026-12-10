@@ -85,3 +85,32 @@ def test_a_block_that_is_only_a_copy_goes_whole() -> None:
     blocks = [block(0, 72.0, "Total due"), block(1, 72.4, "Total due"), image]
 
     assert [b["number"] for b in _without_overprint(blocks)] == [0, 2]
+
+
+def _line_block(number: int, x: float, y: float, text: str) -> dict[str, object]:
+    line = {
+        "bbox": (x, y, x + 200.0, y + 12.0),
+        "spans": [{"chars": [{"c": c} for c in text]}],
+    }
+    return {"type": 0, "number": number, "bbox": line["bbox"], "lines": [line]}
+
+
+def test_a_copy_across_a_cell_edge_is_still_a_copy() -> None:
+    # 1.9 and 3.8 fall in cells 0 and 1 of 2 pt; 1.9 apart is within `_OVERPRINT`.
+    blocks = [_line_block(0, 1.9, 100.0, "Total due"), _line_block(1, 3.8, 101.9, "Total due")]
+
+    assert [b["number"] for b in _without_overprint(blocks)] == [0]
+
+
+def test_a_copy_just_past_the_reach_is_kept() -> None:
+    blocks = [_line_block(0, 72.0, 100.0, "Total due"), _line_block(1, 74.1, 100.0, "Total due")]
+
+    assert [b["number"] for b in _without_overprint(blocks)] == [0, 1]
+
+
+def test_one_word_repeated_across_the_page_is_kept_everywhere() -> None:
+    # A copy is looked for in the cells around a line, never among every line with
+    # its text: ten thousand repeats cost ten thousand lookups.
+    blocks = [_line_block(k, 20.0 * (k % 25), 3.0 * (k // 25), "x") for k in range(10_000)]
+
+    assert len(_without_overprint(blocks)) == 10_000

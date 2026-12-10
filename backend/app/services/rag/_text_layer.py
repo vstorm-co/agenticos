@@ -518,6 +518,17 @@ class _Reference:
     source: Box
 
 
+_PAGE_WORK = 1_000_000
+"""Comparisons a page may spend matching its marks to its lines, in all.
+
+Matching marks (highlights and web links, outline entries, tagged headings, note
+links, drawn bullets, list numbers) to lines costs about their product, and an
+upload can draw thousands of each on one page. A pass that would take the page
+past this is skipped: its marks are not matched, and the text reads as it would
+without them.
+"""
+
+
 @dataclass
 class _Page:
     """The page's lines and what the marks made of them, decided before any block is written."""
@@ -541,6 +552,20 @@ class _Page:
     bullets: Sequence[Box] = ()
     numbered: dict[_Key, tuple[int, float]] = field(default_factory=dict)
     """Each line that starts with a number: the number and where the line starts."""
+    work: int = _PAGE_WORK
+    """The comparisons left of `_PAGE_WORK`."""
+
+    def afford(self, cost: int) -> bool:
+        """Whether a pass of `cost` comparisons fits in the page's work, taken from it if so."""
+        if cost > self.work:
+            return False
+        self.work -= cost
+        return True
+
+    @property
+    def size(self) -> int:
+        """How many lines the page holds."""
+        return sum(line is not None for block in self.blocks for line in block)
 
     def lines(self) -> Iterator[tuple[_Key, _Line]]:
         for b, block in enumerate(self.blocks):
@@ -588,9 +613,12 @@ def _title_run(page: _Page, key: _Key, title: str) -> int | None:
 
 
 def _find_headings(page: _Page, outline: Sequence[OutlineEntry]) -> None:
+    size = page.size
     for entry in outline:
         title = _normal(entry.title)
-        if not title:
+        # The anchor and the search each look at every line; a run from a line
+        # reads on while its words are the title's.
+        if not title or not page.afford(size * (2 + title.count(" "))):
             continue
         found: tuple[_Key, int] | None = None
         if entry.point is not None and (anchor := _anchor(page, entry.point)) is not None:
@@ -612,7 +640,10 @@ def _find_tagged_headings(page: _Page, headings: Sequence[TaggedHeading]) -> Non
     Consecutive lines of one block are one heading; a heading whose lines fall in
     two blocks is one heading in each.
     """
+    size = page.size
     for heading in headings:
+        if not page.afford(size * len(heading.lines)):
+            continue
         keys = [
             key
             for key, line in page.lines()
@@ -632,6 +663,14 @@ def _find_tagged_headings(page: _Page, headings: Sequence[TaggedHeading]) -> Non
 
 
 def _find_notes(page: _Page, links: Sequence[PageLink]) -> None:
+    size = page.size
+    raised = sum(len(line.superscripts) for _, line in page.lines())
+    # At most one note mark per raised text: each is held against the links, the
+    # other marks and the page's lines; each link, then, against the marks and lines.
+    if not page.afford(
+        raised * (len(links) + 2 * raised + 3 * size) + len(links) * (raised + size)
+    ):
+        return
     marks: list[tuple[_Key, int, int, str, PageLink]] = []
     for key, line in page.lines():
         for start, end, box in line.superscripts:
@@ -990,6 +1029,8 @@ def _continued(page: _Page, key: _Key) -> bool:
     A line that merely starts with a number (`12. The next`, wrapped from the line
     above) has none, so it stays text.
     """
+    if key not in page.numbered:
+        return False  # The page could not afford to look (`_PAGE_WORK`).
     number, left = page.numbered[key]
     return any(
         other != key and abs(near - number) == 1 and abs(start - left) <= _NESTING
@@ -1169,18 +1210,25 @@ def render_blocks(
         One string per block, `""` for a block left with no text; a moved note
         is in the string of the block that first refers to it.
     """
+    work = _PAGE_WORK
+    highlights, web_links = marks.highlights, marks.web_links
+    cost = sum(len(block["lines"]) for block in blocks) * (len(highlights) + len(web_links))
+    if cost > work:
+        highlights, web_links = (), ()
+    else:
+        work -= cost
     page = _Page(
         [
             _dehyphenated(
-                _left_to_right(
-                    [_line(ln, marks.highlights, marks.web_links) for ln in block["lines"]]
-                )
+                _left_to_right([_line(ln, highlights, web_links) for ln in block["lines"]])
             )
             for block in blocks
         ],
-        [safe_url(link.uri) for link in marks.web_links],
-        bullets=marks.bullets,
+        [safe_url(link.uri) for link in web_links],
+        work=work,
     )
+    if page.afford(page.size * len(marks.bullets)):
+        page.bullets = marks.bullets
     if marks.headings is None:
         _find_headings(page, marks.outline)
     else:
@@ -1189,5 +1237,8 @@ def render_blocks(
     for key, line in page.lines():
         if (found := _numbered(line)) is not None:
             page.numbered[key] = (found[0], line.box[0])
+    # Each numbered line looks for its neighbour among them all (`_continued`).
+    if not page.afford(len(page.numbered) ** 2):
+        page.numbered.clear()
     _find_levels(page)
     return [_render_block(page, b, dialect) for b in range(len(blocks))]

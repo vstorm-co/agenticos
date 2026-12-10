@@ -4,6 +4,7 @@ import copy
 import hashlib
 import itertools
 import logging
+import math
 import os
 import re
 import tempfile
@@ -794,6 +795,9 @@ def _page_block(raw: dict[str, Any]) -> _PageBlock:
 _OVERPRINT = 2.0
 """Points a line may sit from an earlier one with its text and still be that line again."""
 
+_NEIGHBOUR_CELLS = tuple(itertools.product((-1, 0, 1), repeat=4))
+"""The cells of `_OVERPRINT` points around a box's edges where a copy of it can lie."""
+
 
 def _without_overprint(blocks: list[dict[str, Any]]) -> list[dict[str, Any]]:
     """`rawdict` blocks without a line drawn again over an earlier one.
@@ -803,8 +807,14 @@ def _without_overprint(blocks: list[dict[str, Any]]) -> list[dict[str, Any]]:
     its own, and every word was indexed twice. A line goes when its text equals an
     earlier line's and each edge of its box is within `_OVERPRINT` of that line's;
     a block left with no line goes, and one that lost a line is boxed to the rest.
+
+    A kept line is filed by its text and the cell of `_OVERPRINT` points each edge
+    falls in, so a copy is looked for in the cells around its own, never among
+    every line with its text: an upload can repeat one word thousands of times.
+    No two kept lines share a cell, as the second would be a copy of the first.
     """
-    seen: dict[str, list[Sequence[float]]] = {}
+    seen: dict[tuple[str, int, int, int, int], Sequence[float]] = {}
+    texts: set[str] = set()
     kept: list[dict[str, Any]] = []
     for block in blocks:
         if block["type"] != 0:
@@ -813,13 +823,20 @@ def _without_overprint(blocks: list[dict[str, Any]]) -> list[dict[str, Any]]:
         lines = []
         for line in block["lines"]:
             text = "".join(char["c"] for span in line["spans"] for char in span["chars"])
-            earlier = seen.setdefault(text, [])
-            if text.strip() and any(
-                all(abs(a - b) <= _OVERPRINT for a, b in zip(line["bbox"], box, strict=True))
-                for box in earlier
+            box = line["bbox"]
+            x0, y0, x1, y1 = (math.floor(edge / _OVERPRINT) for edge in box)
+            if (
+                text.strip()
+                and text in texts
+                and any(
+                    (earlier := seen.get((text, x0 + a, y0 + b, x1 + c, y1 + d))) is not None
+                    and all(abs(e - f) <= _OVERPRINT for e, f in zip(box, earlier, strict=True))
+                    for a, b, c, d in _NEIGHBOUR_CELLS
+                )
             ):
                 continue
-            earlier.append(line["bbox"])
+            texts.add(text)
+            seen.setdefault((text, x0, y0, x1, y1), box)
             lines.append(line)
         if len(lines) == len(block["lines"]):
             kept.append(block)
