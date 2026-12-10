@@ -10,6 +10,7 @@ or `mailto` keeps its label alone. A `javascript:` or `data:` address is never
 indexed, nor is a relative one that means nothing outside the document.
 """
 
+import bisect
 import re
 import unicodedata
 
@@ -17,14 +18,13 @@ _URL_SCHEMES = frozenset({"http", "https", "mailto"})
 _URL_LIMIT = 2048
 _URL_ESCAPES = str.maketrans({" ": "%20", "(": "%28", ")": "%29", "<": "%3C", ">": "%3E"})
 
-_CODE = r"(?P<code>(?P<ticks>`+)[^`]*?(?P=ticks))"
-_LINK = (
+_TICKS = re.compile(r"`+")
+_LINK = re.compile(
     r"(?P<image>!?)\[(?P<label>(?:\\.|[^\[\]\\\n])*)\]"
     r"\(\s*(?P<target><[^<>\n]*>|(?:[^\s()\\]|\\.|\([^\s()]*\))*)"
     r"(?:\s+(?:\"[^\"\n]*\"|'[^'\n]*'|\([^()\n]*\)))?\s*\)"
 )
-_INLINE = re.compile(f"{_CODE}|{_LINK}")
-_FENCE = re.compile(r"^[ \t]{0,3}(`{3,}|~{3,})", re.M)
+_FENCE = re.compile(r"^([ \t]{0,3}(?:`{3,}|~{3,}))", re.M)
 _INDENTED = re.compile(r"^(?: {4}|\t)")
 _LIST_ITEM = re.compile(r"^[ \t]{0,3}(?:[-*+]|\d{1,9}[.)])(?:[ \t]|$)")
 
@@ -37,18 +37,63 @@ def safe_url(uri: str) -> str | None:
     return url if scheme in _URL_SCHEMES and len(url) <= _URL_LIMIT else None
 
 
-def _inline(text: str) -> str:
-    def keep(match: re.Match[str]) -> str:
-        if match.group("code") is not None:
-            return match.group(0)
-        target = match.group("target")
-        if target.startswith("<") and target.endswith(">"):
-            target = target[1:-1]
-        if safe_url(target) is not None:
-            return match.group(0)
-        return match.group("label")
+def _code_spans(text: str) -> list[tuple[int, int]]:
+    """Where `text`'s code spans start and end, in order.
 
-    return _INLINE.sub(keep, text)
+    As CommonMark reads them: a run of backticks opens a span that the next run of
+    exactly as many closes, so a span can hold shorter or longer runs, and a run no
+    later run matches is literal backticks. Runs are found once and matched by
+    length, never by searching on from each one.
+    """
+    runs = [(found.start(), found.end()) for found in _TICKS.finditer(text)]
+    by_length: dict[int, list[int]] = {}
+    for k, (start, end) in enumerate(runs):
+        by_length.setdefault(end - start, []).append(k)
+    spans: list[tuple[int, int]] = []
+    k = 0
+    while k < len(runs):
+        start, end = runs[k]
+        same = by_length[end - start]
+        later = bisect.bisect_right(same, k)
+        if later == len(same):
+            k += 1
+            continue
+        closing = same[later]
+        spans.append((start, runs[closing][1]))
+        k = closing + 1
+    return spans
+
+
+def _kept(link: re.Match[str]) -> str:
+    """A link as written when its address is safe, else its label alone."""
+    target = link.group("target")
+    if target.startswith("<") and target.endswith(">"):
+        target = target[1:-1]
+    return link.group(0) if safe_url(target) is not None else link.group("label")
+
+
+def _inline(text: str) -> str:
+    """`text` with its unsafe links cut to their labels, its code spans as written.
+
+    Whichever starts first wins, as when both were one pattern: a link whose label
+    holds a code span is a link, and a code span holding a link is code.
+    """
+    out: list[str] = []
+    pos = 0
+    link = _LINK.search(text)
+    for start, end in [*_code_spans(text), (len(text), len(text))]:
+        while link is not None and link.start() < start:
+            if link.start() < pos:
+                # A code span already written covered where it starts.
+                link = _LINK.search(text, pos)
+                continue
+            out += [text[pos : link.start()], _kept(link)]
+            pos = link.end()
+            link = _LINK.search(text, pos)
+        if start >= pos:
+            out.append(text[pos:end])
+            pos = end
+    return "".join(out)
 
 
 def _outside_indented_code(text: str) -> str:
@@ -92,6 +137,7 @@ def _closes(opening: str, marker: str, after: str) -> bool:
     but spaces after it, so a four-backtick fence can show a three-backtick one.
     """
     rest = after.split("\n", 1)[0]
+    marker, opening = marker.lstrip(" \t"), opening.lstrip(" \t")
     return marker[0] == opening[0] and len(marker) >= len(opening) and not rest.strip()
 
 
@@ -105,6 +151,7 @@ def markdown_with_safe_links(text: str) -> str:
         return text
     parts = _FENCE.split(text)
     # `split` with one group alternates text and fence markers: text, marker, text...
+    # A marker keeps the spaces before it, so a fence in a list item stays in it.
     out: list[str] = []
     fenced: str | None = None
     for k, part in enumerate(parts):

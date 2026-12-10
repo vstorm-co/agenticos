@@ -68,6 +68,46 @@ class TestMarkdownWithSafeLinks:
             '````markdown\n```python\nprint("[docs](manual.html)")\n```\n````\nafter'
         )
 
+    @pytest.mark.parametrize(
+        "written",
+        [
+            "``a `b` [docs](manual.html)``",
+            # A two-backtick run inside a three-backtick span.
+            "see ```a " + "`" * 2 + "b" + "`" * 2 + " [docs](manual.html) ````c```` d```",
+            "`` [docs](manual.html) ` ``",
+        ],
+    )
+    def test_a_code_span_may_hold_shorter_or_longer_backtick_runs(self, written: str) -> None:
+        assert markdown_with_safe_links(f"{written} [x](javascript:y)") == f"{written} x"
+
+    def test_a_backtick_run_with_no_match_is_literal(self) -> None:
+        written = "a ``lone run [x](javascript:y) then `code [z](javascript:w)`"
+
+        assert markdown_with_safe_links(written) == ("a ``lone run x then `code [z](javascript:w)`")
+
+    def test_a_link_whose_label_holds_code_is_still_a_link(self) -> None:
+        assert markdown_with_safe_links("[`run`](javascript:x) `[y](javascript:z)`") == (
+            "`run` `[y](javascript:z)`"
+        )
+
+    def test_a_fence_inside_a_list_item_keeps_its_indent(self) -> None:
+        written = (
+            "- Install it:\n\n"
+            "  ```python\n"
+            '  print("[docs](manual.html)")\n'
+            "  ```\n"
+            "- [Next](javascript:x)\n"
+        )
+
+        assert markdown_with_safe_links(written) == written.replace("[Next](javascript:x)", "Next")
+
+    def test_many_unmatched_backtick_runs_cost_one_pass(self) -> None:
+        # Runs of every length up to 400, none closed: each is looked up by its
+        # length, never searched for to the end of the text.
+        written = " ".join("`" * n for n in range(1, 400)) + " [x](javascript:y)"
+
+        assert markdown_with_safe_links(written).endswith(" x")
+
     def test_a_fence_with_an_info_string_opens_rather_than_closes(self) -> None:
         written = "```\n```js\n[c](javascript:z)\n```\n[d](javascript:w)"
 
