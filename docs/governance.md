@@ -2807,10 +2807,11 @@ and deleting one from its **Review** menu asks for its name. A workflow's
 started the last one, and which agents and tables its published version uses,
 naming only those you may view.
 
-On the **Eval runs** page, **To review** lists the
-suites with a suggestion, each linked to its agent's Evals tab; there, the
-suite's row carries the suggestion, and its results say how many of its
-scheduled runs in 30 days followed a change.
+On the **Eval runs** page, the banner's **Review** and **To review** open
+**Suites to review**, a page of its own at `/evals/suites`, so the runs page
+keeps listing runs. It lists the suites with a suggestion, each linked to its
+agent's Evals tab; there, the suite's row carries the suggestion, and its
+results say how many of its scheduled runs in 30 days followed a change.
 
 A routine's results count as read when somebody opens a conversation that
 holds them. Each nightly pass records the day of the latest read, at most one

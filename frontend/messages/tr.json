@@ -10717,6 +10717,10 @@
         "title": "Göz atmaya değer",
         "body": "Temizlik, run'ları çoğunlukla agent'ta ya da okuduklarında hiçbir değişiklikten sonra gelmeyen zamanlanmış test paketlerini sayar. İncele onları gösterir; siz bir şey yapana kadar hiçbir şey değişmez."
       },
+      "evals-suites": {
+        "title": "İncelenecek test paketleri",
+        "body": "Temizliğin yalnızca bir değişiklikten sonra çalıştırmayı önerdiği zamanlanmış test paketleri. Her biri kendi agent'ının Evals sekmesinde açılır; İncele burada işlem yapar."
+      },
       "workflows-review-banner": {
         "title": "Göz atmaya değer",
         "body": "Temizlik, bir süredir hiçbir şeyin başlatmadığı yayımlanmış workflow'ları ve kimsenin yayımlamadığı taslakları sayar. İncele onları gösterir; siz bir şey yapana kadar hiçbir şey değişmez."
@@ -27010,7 +27014,10 @@
       "showRunsOption": "Run'lar",
       "nothingToReview": "İncelenecek bir şey yok",
       "nothingToReviewDescription": "Temizlik, run'ları çoğunlukla yeni bir şey kontrol etmeyen zamanlanmış test paketlerini önerir. Şu an bekleyen yok.",
-      "showRuns": "Run'ları göster"
+      "showRuns": "Run'ları göster",
+      "suitesTitle": "İncelenecek test paketleri",
+      "suitesDescription": "Tüm agent'ların run'ları çoğunlukla yeni bir şey kontrol etmeyen zamanlanmış eval test paketleri. Her biri kendi agent'ının Evals sekmesinde açılır.",
+      "suiteCount": "{count, plural, one {# test paketi} other {# test paketi}}"
     },
     "changedSinceBaseline": "Temel ölçüm yanıtlandıktan sonra {count, plural, =1 {1 vaka değişti} other {# vaka değişti}}, bu yüzden {count, plural, =1 {karşılaştırılmadı} other {karşılaştırılmadılar}}.",
     "baselineNotRerun": "Temel ölçüme bu vakalar yeniden sorulmadı, bu yüzden değişiklikler doğrulanmadı.",

@@ -450,7 +450,7 @@ async def test_a_scheduled_eval_suite_is_answered_through_its_agent(api: MagicMo
     [item] = _items(await tools["list_housekeeping_suggestions"]())
 
     assert item["actions"] == ["update_eval_suite", "keep_resource"]
-    assert (item["parent_id"], item["link"]) == (str(AGENT), "/evals?show=review")
+    assert (item["parent_id"], item["link"]) == (str(AGENT), "/evals/suites")
 
 
 async def test_a_type_or_reason_this_side_does_not_know_still_lists(api: MagicMock) -> None:

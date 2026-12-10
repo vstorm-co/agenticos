@@ -6604,6 +6604,10 @@
         "title": "Worth a look",
         "body": "Housekeeping counts the scheduled suites whose runs mostly followed no change to the agent or what it reads. Review shows them; nothing changes until you act."
       },
+      "evals-suites": {
+        "title": "Suites to review",
+        "body": "The scheduled suites housekeeping suggests running on change only. Each opens on its agent's Evals tab, and Review acts on it here."
+      },
       "routines-watches": {
         "title": "What watches your accounts",
         "body": "Watches read your own connected accounts on a schedule - reviews waiting on you, issues assigned to you - and put what is new in your inbox. Each row says when it last looked and how much of what it found still waits."
@@ -19015,7 +19019,10 @@
       "showRunsOption": "Runs",
       "nothingToReview": "Nothing to review",
       "nothingToReviewDescription": "Housekeeping suggests scheduled suites whose runs mostly check nothing new. None wait for review now.",
-      "showRuns": "Show runs"
+      "showRuns": "Show runs",
+      "suitesTitle": "Suites to review",
+      "suitesDescription": "Scheduled eval suites whose runs mostly check nothing new, across agents. Each opens on its agent's Evals tab.",
+      "suiteCount": "{count, plural, one {# suite} other {# suites}}"
     },
     "changedSinceBaseline": "{count, plural, =1 {1 case changed} other {# cases changed}} since the baseline answered, so {count, plural, =1 {it is} other {they are}} not compared.",
     "baselineNotRerun": "The baseline was not asked these cases again, so the changes are not confirmed.",

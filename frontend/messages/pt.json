@@ -6476,6 +6476,10 @@
         "title": "Vale uma olhada",
         "body": "A limpeza conta as suítes agendadas cujas execuções quase sempre não seguiram nenhuma mudança no agente nem no que ele lê. Revisar mostra-as; nada muda até você agir."
       },
+      "evals-suites": {
+        "title": "Suítes para revisar",
+        "body": "As suítes agendadas que a limpeza sugere executar só após uma mudança. Cada uma abre na aba Evals do seu agente, e Revisar age aqui."
+      },
       "routines-watches": {
         "title": "O que monitora suas contas",
         "body": "Os monitores leem suas próprias contas conectadas em uma programação — revisões aguardando você, problemas atribuídos a você — e colocam o que é novo na sua caixa de entrada. Cada linha mostra quando foi a última verificação e quanto do que encontrou ainda aguarda."
@@ -18899,7 +18903,10 @@
       "showRunsOption": "Execuções",
       "nothingToReview": "Nada para revisar",
       "nothingToReviewDescription": "A limpeza sugere suítes agendadas cujas execuções quase nunca verificam algo novo. Nenhuma espera agora.",
-      "showRuns": "Mostrar execuções"
+      "showRuns": "Mostrar execuções",
+      "suitesTitle": "Suítes para revisar",
+      "suitesDescription": "Suítes de avaliação agendadas de todos os agentes cujas execuções quase nunca verificam algo novo. Cada uma abre na aba Evals do seu agente.",
+      "suiteCount": "{count, plural, one {# suíte} other {# suítes}}"
     },
     "changedSinceBaseline": "{count, plural, =1 {1 caso mudou} other {# casos mudaram}} desde que a linha de base respondeu, por isso {count, plural, =1 {ele não é comparado} other {eles não são comparados}}.",
     "baselineNotRerun": "A linha de base não foi perguntada novamente sobre estes casos, então as mudanças não são confirmadas.",

@@ -6290,6 +6290,10 @@
         "title": "À regarder",
         "body": "Le ménage compte les suites planifiées dont les runs n'ont le plus souvent suivi aucun changement de l'agent ni de ce qu'il lit. Examiner les affiche ; rien ne change tant que vous n'agissez pas."
       },
+      "evals-suites": {
+        "title": "Suites à examiner",
+        "body": "Les suites planifiées que le ménage suggère de lancer seulement après un changement. Chacune s'ouvre dans l'onglet Evals de son agent, et Examiner agit ici."
+      },
       "routines-watches": {
         "title": "Ce qui surveille vos comptes",
         "body": "Les veilles lisent vos propres comptes connectés selon un calendrier - revues qui vous attendent, tickets qui vous sont assignés - et déposent ce qui est nouveau dans votre boîte de réception. Chaque ligne indique quand elle a regardé pour la dernière fois et combien de ce qu’elle a trouvé attend encore."
@@ -17493,7 +17497,10 @@
       "showRunsOption": "Runs",
       "nothingToReview": "Rien à examiner",
       "nothingToReviewDescription": "Le ménage suggère les suites planifiées dont les runs ne vérifient le plus souvent rien de nouveau. Aucune n'attend pour l'instant.",
-      "showRuns": "Afficher les runs"
+      "showRuns": "Afficher les runs",
+      "suitesTitle": "Suites à examiner",
+      "suitesDescription": "Les suites d'éval planifiées de tous les agents dont les runs ne vérifient le plus souvent rien de nouveau. Chacune s'ouvre dans l'onglet Evals de son agent.",
+      "suiteCount": "{count, plural, one {# suite} other {# suites}}"
     },
     "changedSinceBaseline": "{count, plural, =1 {1 cas a changé} other {# cas ont changé}} depuis la réponse de la référence, {count, plural, =1 {il n’est donc pas comparé} other {ils ne sont donc pas comparés}}.",
     "baselineNotRerun": "La référence n’a pas reçu de nouveau ces cas, les changements ne sont donc pas confirmés.",

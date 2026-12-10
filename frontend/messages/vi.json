@@ -6541,6 +6541,10 @@
         "title": "Đáng xem qua",
         "body": "Dọn dẹp đếm các bộ kiểm thử theo lịch có run hầu như không đi sau thay đổi nào của agent hay những gì nó đọc. Xem lại sẽ hiện chúng; không có gì thay đổi cho đến khi bạn hành động."
       },
+      "evals-suites": {
+        "title": "Bộ kiểm thử cần xem lại",
+        "body": "Các bộ theo lịch mà Dọn dẹp gợi ý chỉ chạy khi có thay đổi. Mỗi bộ mở trong tab Evals của agent đó, và Xem lại thao tác ngay tại đây."
+      },
       "routines-watches": {
         "title": "Những gì theo dõi tài khoản của bạn",
         "body": "Các trình theo dõi đọc tài khoản đã kết nối của bạn theo lịch - các xem xét đang chờ bạn, issue giao cho bạn - và đưa những gì mới vào hộp thư của bạn. Mỗi dòng cho biết lần xem gần nhất và còn bao nhiêu trong số tìm thấy đang chờ."
@@ -18966,7 +18970,10 @@
       "showRunsOption": "Run",
       "nothingToReview": "Không có gì cần xem lại",
       "nothingToReviewDescription": "Dọn dẹp gợi ý các bộ kiểm thử theo lịch có run hầu như không kiểm tra gì mới. Hiện không có bộ nào chờ.",
-      "showRuns": "Hiển thị run"
+      "showRuns": "Hiển thị run",
+      "suitesTitle": "Bộ kiểm thử cần xem lại",
+      "suitesDescription": "Các bộ kiểm thử đánh giá theo lịch của mọi agent có run hầu như không kiểm tra gì mới. Mỗi bộ mở trong tab Evals của agent đó.",
+      "suiteCount": "{count, plural, other {# bộ}}"
     },
     "changedSinceBaseline": "{count, plural, =1 {1 trường hợp đã thay đổi} other {# trường hợp đã thay đổi}} kể từ khi đường cơ sở trả lời, nên {count, plural, =1 {nó không được so sánh} other {chúng không được so sánh}}.",
     "baselineNotRerun": "Đường cơ sở không được hỏi lại các trường hợp này, nên các thay đổi chưa được xác nhận.",

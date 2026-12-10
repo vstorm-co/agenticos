@@ -1,5 +1,5 @@
 ---
-source_sha: "5e056b6338df"
+source_sha: "8b9263e3054c"
 ---
 
 # Governance { #governance }
@@ -2993,10 +2993,12 @@ sugerencia, y eliminar uno desde su menú **Review** pide su nombre. La
 ejecuciones tuvo en 30 días, qué inició la última y qué agents y tablas usa su
 versión publicada, nombrando solo los que puedes ver.
 
-En la página **Eval runs**, **To review**
-muestra las suites con una sugerencia, cada una enlazada a la pestaña Evals de
-su agent; allí la fila de la suite lleva la sugerencia, y sus resultados dicen
-cuántos de sus runs programados en 30 días siguieron a un cambio.
+En la página **Eval runs**, **Review** del banner y **To review** abren
+**Suites to review**, una página propia en `/evals/suites`, así que la página de
+runs sigue mostrando runs. Muestra las suites con una sugerencia, cada una
+enlazada a la pestaña Evals de su agent; allí la fila de la suite lleva la
+sugerencia, y sus resultados dicen cuántos de sus runs programados en 30 días
+siguieron a un cambio.
 
 Los resultados de una rutina cuentan como leídos cuando alguien abre una
 conversación que los contiene. Cada pasada nocturna registra el día de la

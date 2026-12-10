@@ -289,7 +289,7 @@ describe("the housekeeping card", () => {
     ["channel_bot", "Channel bots", "/channels?show=review"],
     ["api_key", "API keys", "/settings/api-keys?show=review"],
     ["secret", "Vault keys", "/vault?show=review"],
-    ["eval_suite", "Eval suites", "/evals?show=review"],
+    ["eval_suite", "Eval suites", "/evals/suites"],
     ["workflow", "Workflows", "/workflows?show=review"],
     ["model_profile", "Models", "/orgs/org-1/members?tab=assistant"],
   ] as const)("links the %s bar to its review", (type, name, href) => {
@@ -425,7 +425,7 @@ describe("the housekeeping card", () => {
       finding({ resource_type: "eval_suite", resource_id: "e1", params: { agent_id: "a3" } }),
       "/agents/a3?tab=evals",
     ],
-    [finding({ resource_type: "eval_suite", resource_id: "e2" }), "/evals?show=review"],
+    [finding({ resource_type: "eval_suite", resource_id: "e2" }), "/evals/suites"],
     [
       finding({ resource_type: "model_profile", resource_id: "m9" }),
       "/orgs/org-1/members?tab=assistant",

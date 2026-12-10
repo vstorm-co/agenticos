@@ -75,6 +75,7 @@ export const ROUTES = {
   CONTEXT: "/context",
   DATASETS: "/datasets",
   EVALS: "/evals",
+  EVALS_SUITES: "/evals/suites",
   DATASET_DETAIL: (id: string) => `/datasets/${id}`,
   TABLES: "/tables",
   TABLE_DETAIL: (id: string) => `/tables/${id}`,

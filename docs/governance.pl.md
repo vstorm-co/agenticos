@@ -1,5 +1,5 @@
 ---
-source_sha: "5e056b6338df"
+source_sha: "8b9263e3054c"
 ---
 
 # Governance { #governance }
@@ -2964,9 +2964,11 @@ przebiegów w 30 dni, co uruchomiło ostatni i których agentów oraz tabel uży
 jego opublikowana wersja, nazywając tylko te, które możesz zobaczyć.
 
 Na stronie
-**Runy ewaluacji** filtr **Do przejrzenia** pokazuje suity z podpowiedzią, każdą
-z linkiem do zakładki Evals jej agenta; tam wiersz suity niesie podpowiedź, a
-jej wyniki mówią, ile zaplanowanych runów w 30 dni poprzedziła zmiana.
+**Runy ewaluacji** **Przejrzyj** w banerze i **Do przejrzenia** otwierają
+**Suity do przejrzenia**, osobną stronę pod `/evals/suites`, więc strona runów
+dalej pokazuje runy. Wymienia suity z podpowiedzią, każdą z linkiem do zakładki
+Evals jej agenta; tam wiersz suity niesie podpowiedź, a jej wyniki mówią, ile
+zaplanowanych runów w 30 dni poprzedziła zmiana.
 
 Wyniki rutyny liczą się jako przeczytane, gdy ktoś otworzy rozmowę, która je
 zawiera. Każdy nocny przebieg zapisuje dzień ostatniego odczytu, najwyżej jeden

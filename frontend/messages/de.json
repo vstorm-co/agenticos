@@ -6418,6 +6418,10 @@
         "title": "Einen Blick wert",
         "body": "Die Aufräumhilfe zählt geplante Suites, deren Runs meist auf keine Änderung am Agent oder an dem, was er liest, folgten. Prüfen zeigt sie; nichts ändert sich, bevor du handelst."
       },
+      "evals-suites": {
+        "title": "Suites zum Prüfen",
+        "body": "Die geplanten Suites, die die Aufräumhilfe nur bei Änderungen laufen lassen möchte. Jede öffnet sich im Evals-Tab ihres Agents, und Prüfen handelt hier."
+      },
       "routines-watches": {
         "title": "Was Ihre Konten beobachtet",
         "body": "Beobachtungen lesen Ihre eigenen verbundenen Konten nach Zeitplan - Prüfungen, die auf Sie warten, Ihnen zugewiesene Issues - und legen Neues in Ihren Posteingang. Jede Zeile sagt, wann zuletzt geprüft wurde und wie viel vom Gefundenen noch wartet."
@@ -18615,7 +18619,10 @@
       "showRunsOption": "Runs",
       "nothingToReview": "Nichts zu prüfen",
       "nothingToReviewDescription": "Die Aufräumhilfe schlägt geplante Suites vor, deren Runs meist nichts Neues prüfen. Gerade wartet keine.",
-      "showRuns": "Runs anzeigen"
+      "showRuns": "Runs anzeigen",
+      "suitesTitle": "Suites zum Prüfen",
+      "suitesDescription": "Geplante Eval-Suites aller Agents, deren Runs meist nichts Neues prüfen. Jede öffnet sich im Evals-Tab ihres Agents.",
+      "suiteCount": "{count, plural, one {# Suite} other {# Suites}}"
     },
     "changedSinceBaseline": "{count, plural, =1 {1 Fall hat sich} other {# Fälle haben sich}} geändert, seit die Baseline geantwortet hat, daher {count, plural, =1 {wird er} other {werden sie}} nicht verglichen.",
     "baselineNotRerun": "Die Baseline wurde zu diesen Fällen nicht erneut befragt, daher sind die Änderungen nicht bestätigt.",

@@ -30,7 +30,7 @@ const TYPE_HREF: Record<Exclude<HousekeepingResourceType, "model_profile">, stri
   channel_bot: `${ROUTES.CHANNELS}?show=review`,
   api_key: `${ROUTES.SETTINGS_API_KEYS}?show=review`,
   secret: `${ROUTES.VAULT}?show=review`,
-  eval_suite: `${ROUTES.EVALS}?show=review`,
+  eval_suite: ROUTES.EVALS_SUITES,
 };
 
 /** The organization's AI & services tab, where the models nothing uses are listed. */
@@ -75,7 +75,7 @@ export function resourceHref(finding: HousekeepingFinding, orgId: string | null)
     case "eval_suite":
       return typeof finding.params.agent_id === "string"
         ? `${ROUTES.AGENT_DETAIL(finding.params.agent_id)}?tab=evals`
-        : `${ROUTES.EVALS}?show=review`;
+        : ROUTES.EVALS_SUITES;
     case "model_profile":
       return modelsHref(orgId);
   }

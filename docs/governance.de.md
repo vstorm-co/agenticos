@@ -1,5 +1,5 @@
 ---
-source_sha: "5e056b6338df"
+source_sha: "8b9263e3054c"
 ---
 
 # Governance { #governance }
@@ -3166,10 +3166,12 @@ wie viele Läufe er in 30 Tagen hatte, was den letzten gestartet hat und welche
 Agents und Tabellen seine veröffentlichte Version nutzt; genannt werden nur
 die, die du sehen darfst.
 
-Auf der Seite **Eval-Runs** zeigt **Zu prüfen** die Suites mit einem Vorschlag,
-jede mit einem Link auf den Evals-Tab ihres Agents; dort trägt die Zeile der
-Suite den Vorschlag, und ihre Ergebnisse sagen, wie viele ihrer geplanten Runs
-in 30 Tagen auf eine Änderung folgten.
+Auf der Seite **Eval-Runs** öffnen **Prüfen** im Banner und **Zu prüfen**
+**Suites zum Prüfen**, eine eigene Seite unter `/evals/suites`, sodass die Seite
+der Runs weiter Runs zeigt. Sie listet die Suites mit einem Vorschlag, jede mit
+einem Link auf den Evals-Tab ihres Agents; dort trägt die Zeile der Suite den
+Vorschlag, und ihre Ergebnisse sagen, wie viele ihrer geplanten Runs in 30 Tagen
+auf eine Änderung folgten.
 
 Die Ergebnisse einer Routine gelten als gelesen, wenn jemand eine Unterhaltung
 öffnet, die sie enthält. Jeder nächtliche Durchlauf hält den Tag des letzten

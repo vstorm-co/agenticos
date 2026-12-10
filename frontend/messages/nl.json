@@ -6476,6 +6476,10 @@
         "title": "Het bekijken waard",
         "body": "Opruimen telt geplande suites waarvan de runs meestal op geen wijziging aan de agent of wat die leest volgden. Bekijken toont ze; er verandert niets tot je iets doet."
       },
+      "evals-suites": {
+        "title": "Suites om te bekijken",
+        "body": "De geplande suites die Opruimen alleen bij een wijziging wil laten draaien. Elke suite opent op het Evals-tabblad van zijn agent, en Bekijken handelt hier."
+      },
       "routines-watches": {
         "title": "Wat je accounts bewaakt",
         "body": "Bewakingen lezen je eigen gekoppelde accounts volgens een planning - reviews die op je wachten, issues die aan je zijn toegewezen - en zetten wat nieuw is in je inbox. Elke rij zegt wanneer er het laatst is gekeken en hoeveel van wat er werd gevonden nog wacht."
@@ -18899,7 +18903,10 @@
       "showRunsOption": "Runs",
       "nothingToReview": "Niets te bekijken",
       "nothingToReviewDescription": "Opruimen stelt geplande suites voor waarvan de runs meestal niets nieuws controleren. Er wacht er nu geen.",
-      "showRuns": "Runs tonen"
+      "showRuns": "Runs tonen",
+      "suitesTitle": "Suites om te bekijken",
+      "suitesDescription": "Geplande eval-suites van alle agents waarvan de runs meestal niets nieuws controleren. Elke suite opent op het Evals-tabblad van zijn agent.",
+      "suiteCount": "{count, plural, one {# suite} other {# suites}}"
     },
     "changedSinceBaseline": "{count, plural, =1 {1 testgeval is veranderd} other {# testgevallen zijn veranderd}} sinds de basislijn antwoordde, dus {count, plural, =1 {het wordt} other {ze worden}} niet vergeleken.",
     "baselineNotRerun": "Deze testgevallen zijn niet opnieuw aan de basislijn gevraagd, dus de veranderingen zijn niet bevestigd.",
