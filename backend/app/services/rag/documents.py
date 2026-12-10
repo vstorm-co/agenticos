@@ -85,6 +85,7 @@ from app.services.rag.models import (
     SkippedPicture,
     SkipReason,
 )
+from app.services.rag.parser_errors import ParserEndpoint
 
 if TYPE_CHECKING:
     from pymupdf import Document as PDFDocument
@@ -2147,6 +2148,17 @@ def _liteparse_image(extracted: Any) -> DocumentImage:
 _OOXML_FORMATS = frozenset({".docx", ".pptx", ".xlsx"})
 
 
+def _endpoint(pdf: PdfParser) -> ParserEndpoint:
+    """The resolved document parser connection a remote parser sends documents to."""
+    assert pdf.parser_base_url is not None  # each caller refuses a missing one first
+    return ParserEndpoint(
+        connection_id=pdf.parser_connection_id,
+        base_url=pdf.parser_base_url,
+        api_key=pdf.parser_api_key or None,
+        model=pdf.parser_model,
+    )
+
+
 class PdfParserFactory:
     """Builds the parser a collection's stored configuration asks for."""
 
@@ -2187,13 +2199,13 @@ class PdfParserFactory:
             from app.services.rag.docling import DoclingOptions, DoclingParser, DoclingTarget
 
             pdf = settings.pdf_parser if settings else PdfParser()
-            if settings is None or not pdf.docling_base_url:
+            if settings is None or not pdf.parser_base_url:
                 raise ValueError("Docling needs the collection's connection, and none was resolved")
             return DoclingParser(
                 target=DoclingTarget(
-                    connection_id=pdf.docling_connection_id,
-                    base_url=pdf.docling_base_url,
-                    api_key=pdf.docling_api_key or None,
+                    connection_id=pdf.parser_connection_id,
+                    base_url=pdf.parser_base_url,
+                    api_key=pdf.parser_api_key or None,
                 ),
                 options=DoclingOptions(
                     do_ocr=settings.enable_ocr,
@@ -2206,6 +2218,36 @@ class PdfParserFactory:
                     pictures=image_describer is not None,
                 ),
                 task_store=task_store,
+            )
+        if parser_name == "openai_vision":
+            from app.services.rag.vision import DEFAULT_PROMPT, VisionOptions, VisionParser
+
+            pdf = settings.pdf_parser if settings else PdfParser()
+            if settings is None or not pdf.parser_base_url or not pdf.parser_model:
+                raise ValueError("The vision parser needs its connection, and none was resolved")
+            return VisionParser(
+                endpoint=_endpoint(pdf),
+                options=VisionOptions(
+                    prompt=pdf.vision_prompt or DEFAULT_PROMPT,
+                    dpi=pdf.liteparse_dpi,
+                    max_pages=pdf.liteparse_max_pages,
+                    timeout_seconds=pdf.liteparse_timeout_seconds,
+                ),
+            )
+        if parser_name == "markdown_http":
+            from app.services.rag.markdown_http import MarkdownHttpParser, MarkdownOptions
+
+            pdf = settings.pdf_parser if settings else PdfParser()
+            if settings is None or not pdf.parser_base_url:
+                raise ValueError("The Markdown parser needs its connection, and none was resolved")
+            return MarkdownHttpParser(
+                endpoint=_endpoint(pdf),
+                options=MarkdownOptions(
+                    max_pages=pdf.liteparse_max_pages,
+                    ocr=settings.enable_ocr,
+                    language=pdf.liteparse_ocr_language,
+                    timeout_seconds=pdf.liteparse_timeout_seconds,
+                ),
             )
         if parser_name == "pymupdf":
             pdf = settings.pdf_parser if settings else PdfParser()
@@ -2231,7 +2273,8 @@ class DocumentProcessor:
     Supported file types:
     - TXT, MD: TextDocumentParser (built in)
     - everything else the chosen parser claims, DOCX included:
-      PdfParserFactory selects PyMuPDF, LlamaParse, LiteParse or Docling at runtime
+      PdfParserFactory selects PyMuPDF, LlamaParse, LiteParse, Docling, a vision
+      model or a Markdown server at runtime
     """
 
     def __init__(

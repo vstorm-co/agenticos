@@ -861,6 +861,10 @@ class ChannelMessageRouter:
         )
         files += earlier
         file_refusals += earlier_refusals
+        # A turn reads its files in sessions of its own - a document parser reads in
+        # the background while it waits - and those see only what is committed.
+        if files:
+            await db.commit()
 
         # Loaded before the run, so the turn being run is the prompt and
         # everything before it is the history. The turn itself is written by the
@@ -1780,6 +1784,7 @@ class ChannelMessageRouter:
             unseal_bot_token(bot),
             incoming.attachments,
             user_id=identity.user_id,
+            organization_id=bot.organization_id,
         )
 
     async def _receive_customer_files(
@@ -1804,6 +1809,7 @@ class ChannelMessageRouter:
             unseal_bot_token(bot),
             incoming.attachments,
             user_id=binding.created_by_user_id,
+            organization_id=bot.organization_id,
             max_bytes=settings.EMBED_MAX_UPLOAD_SIZE_MB * 1024 * 1024,
         )
 
@@ -2924,6 +2930,7 @@ class ChannelMessageRouter:
             token,
             wanted[-THREAD_BACKFILL_FILES:],
             user_id=identity.user_id,
+            organization_id=bot.organization_id,
         )
         return received, refusals, True
 

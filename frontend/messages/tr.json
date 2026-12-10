@@ -2366,7 +2366,9 @@
       "runsOf": "Bu workflow’ların run’ları",
       "task": "Görev",
       "savedInProject": "Dosyalar {project} içinde, {folder} klasörüne kaydedilir; üyeler orada görür.",
-      "savedPersonal": "Kişisel bir görev: dosyalarını yalnızca siz görürsünüz."
+      "savedPersonal": "Kişisel bir görev: dosyalarını yalnızca siz görürsünüz.",
+      "whyAgent": "“{page}” sayfası bu ajandan sizin adınıza, erişiminiz ve bütçenizle çalışmasını istiyor. Devam etmeden önce ne göndereceğini kontrol edin.",
+      "runsOfAgents": "Bu sayfanın çalıştırdığı ajanlar ve iş akışları"
     },
     "consent": {
       "confirmed": "Veriler onaylandı",
@@ -2731,7 +2733,27 @@
       "aWorkflow": "bir iş akışı",
       "notSaved": "{workflow} sonuçları kaydedilemedi",
       "saveAgain": "Yeniden kaydet",
-      "savingAgain": "Kaydediliyor…"
+      "savingAgain": "Kaydediliyor…",
+      "conversation": "Konuşma"
+    },
+    "agentRun": {
+      "title": "{name} çalıştırması",
+      "status": {
+        "queued": "Başlamayı bekliyor",
+        "running": "Çalışıyor",
+        "awaiting_answer": "Size bir sorusu var",
+        "awaiting_approval": "Onay bekliyor",
+        "completed": "Tamamlandı",
+        "failed": "Tamamlanmadı"
+      },
+      "openConversation": "Konuşmayı aç",
+      "close": "Kapat",
+      "answerFailed": "Yanıtınız gönderilmedi. Tekrar deneyin.",
+      "results": "Gösterdiği dosyalar",
+      "open": "Aç",
+      "download": "İndir",
+      "downloadNamed": "{name} indir",
+      "downloadFailed": "Dosya indirilemedi."
     }
   },
   "mcpOauth": {
@@ -8451,7 +8473,14 @@
     "keyNotStoredForEndpoint": "Bu anahtar bu uç nokta için kaydedilmedi, bu yüzden buraya hiç gönderilmez. Anahtarı vault'ta açıp bu adresi ekleyin ya da bu adres için kaydedilmiş bir anahtar seçin.",
     "endpointBeforeKey": "Önce uç noktayı girin: anahtar o adres için kaydedilir ve başka hiçbir yere gönderilmez.",
     "onePerLine": "Satır başına bir tane",
-    "enableIntegrationTool": "{tool} etkinleştir"
+    "enableIntegrationTool": "{tool} etkinleştir",
+    "attachmentReader": "Sohbet eklerini okuma",
+    "attachmentReaderBuiltin": "Yerleşik okuyucu",
+    "attachmentReaderNone": "Okuma: ajan yalnızca dosyayı alır",
+    "attachmentReaderConnection": "{name} · {style}",
+    "attachmentReaderMissing": "Artık kullanılamayan bir ayrıştırıcı sunucusu",
+    "attachmentReaderOrganization": "Kuruluştaki gibi",
+    "attachmentReaderHint": "Kuruluşun seçimi yerine bu ajanın sohbetlerine eklenen belgeleri okuyan şey. Ayrıştırıcı sunucusu ajan yayımlanırken denetlenir."
   },
   "dashboard": {
     "edit": {
@@ -10893,7 +10922,10 @@
       "modelAndApprovals": "Model ve onaylar",
       "contextUsed": "Kullanılan context",
       "reconnecting": "Yeniden bağlanıyor…",
-      "callOff": "Aramaları Voice kartından açın"
+      "callOff": "Aramaları Voice kartından açın",
+      "attachmentReading": "Okunuyor…",
+      "attachmentReadFailed": "Okunamadı",
+      "waitingForAttachments": "Eklerin okunması bekleniyor"
     },
     "knowledgeBase": "Bilgi tabanı",
     "link": "Bağlantı",
@@ -12653,17 +12685,10 @@
     "apiStyleLiteparse": "LiteParse",
     "apiStyleDocling": "Docling Serve",
     "doclingAddressExample": "http://docling:5001",
-    "documentParserServer": "Belge ayrıştırıcı (Docling)",
+    "documentParserServer": "Belge ayrıştırıcı",
     "testConnection": "Bağlantıyı sına",
-    "doclingTestOk": "Docling Serve {version} yanıt verdi.",
-    "doclingTestKeyRefused": "Docling Serve anahtarı reddetti.",
-    "doclingTestKeyRequired": "Bu Docling Serve bir anahtar istiyor. Yukarıdan bir tane seçin.",
-    "doclingTestUnreachable": "Bu adreste yanıt veren yok.",
-    "doclingTestNotDocling": "Bir şey yanıt verdi ama bu Docling Serve değil.",
     "parserDocling": "Docling",
     "parserDoclingHint": "Kendi Docling Serve’iniz. Düzeni, tabloları ve sayfaları korur.",
-    "doclingConnection": "Docling bağlantısı",
-    "doclingConnectionHint": "Bu koleksiyonun dönüştürme için kullandığı Docling Serve. Koleksiyona aittir: bir yükleme başka birini seçemez.",
     "doclingLanguages": "OCR dilleri",
     "doclingLanguagesHint": "“de” veya “en” gibi iki harfli kodlar, en çok {max}. Docling’in varsayılanı için boş bırakın. Eklemek için Enter’a basın.",
     "doclingLanguagePlaceholder": "de, en",
@@ -12805,7 +12830,42 @@
     "editKnowledgeBase": "Bilgi tabanını düzenle",
     "whoCanSearchItLocked": "Bilgi tabanı oluşturulurken belirlendi. Kişilere veya gruplara erişim vermek için Paylaş'ı kullanın.",
     "parsingAppliesFromNow": "Bundan sonra eklenen belgelere uygulanır. Zaten dizine eklenmiş hiçbir şey yeniden ayrıştırılmaz.",
-    "previewStoredPicture": "Burada anlatılan görsel"
+    "previewStoredPicture": "Burada anlatılan görsel",
+    "apiStyleVision": "Görsel model (OpenAI uyumlu)",
+    "apiStyleMarkdown": "Markdown sunucusu",
+    "visionAddressExample": "http://vllm:8000/v1",
+    "markdownAddressExample": "http://mineru:8000",
+    "visionModelExample": "rednote-hilab/dots.ocr",
+    "visionModel": "Model",
+    "visionModelHint": "Modelin sunucudaki adı. Test, sunucunun bu modeli sunup sunmadığını denetler.",
+    "parserTestOk": "Sunucu yanıt verdi.",
+    "parserTestOkVersion": "Sunucu yanıt verdi (sürüm {version}).",
+    "parserTestKeyRefused": "Sunucu anahtarı reddetti.",
+    "parserTestKeyRequired": "Bu sunucu bir anahtar gerektiriyor. Yukarıdan birini seçin.",
+    "parserTestUnreachable": "Bu adreste yanıt veren olmadı.",
+    "parserTestModelMissing": "Sunucu yanıt verdi, ancak bu modeli sunmuyor.",
+    "parserTestWrongServer": "Bir şey yanıt verdi, ancak bu bağlantının amaçlandığı sunucu değil.",
+    "parserTestNotDocling": "Bir şey yanıt verdi, ancak bu Docling Serve değil.",
+    "parserTestNotVision": "Bir şey yanıt verdi, ancak OpenAI uyumlu bir model sunucusu gibi değil.",
+    "parserTestNotMarkdown": "Bir şey yanıt verdi, ancak Markdown sözleşmesine uygun değil.",
+    "parserConnection": "Ayrıştırıcı sunucusu",
+    "parserConnectionHint": "Bu koleksiyonun ayrıştırıcısının dönüştürme için kullandığı sunucu. Koleksiyona aittir: bir yükleme başkasını seçemez.",
+    "parserVision": "Görsel model",
+    "parserVisionHint": "Kendi sunucunuzdaki bir görsel model (dots.ocr, olmOCR, Qwen-VL) her sayfayı bir resim olarak okur. Taramalar, el yazısı ve karmaşık düzenler için en iyisidir.",
+    "parserMarkdown": "Markdown sunucusu",
+    "parserMarkdownHint": "MinerU veya Marker gibi Markdown sözleşmesine uyan herhangi bir sunucu: dosyayı alır ve Markdown sayfaları döndürür.",
+    "scannedPagesVision": "Model her sayfayı taranmış olsun ya da olmasın resim olarak okur, bu yüzden açılacak bir şey yoktur.",
+    "scannedPagesMarkdown": "Sunucudan metin katmanı olmayan sayfalara OCR uygulamasını ister. Bunu yapıp yapamayacağı sunucuya bağlıdır.",
+    "markdownOcrLanguageHint": "Sunucuya OCR dili olarak gönderilir, örneğin “eng” veya “eng+tur”.",
+    "visionPrompt": "Sayfa istemi",
+    "visionPromptHint": "Modelden her sayfa için ne istendiği. Yerleşik istem için boş bırakın; kendi istemiyle eğitilmiş bir model (dots.ocr, olmOCR) en iyi onunla okur.",
+    "visionPromptPlaceholder": "Bu sayfayı Markdown’a dönüştür…",
+    "visionResolutionDpi": "Sayfa çözünürlüğü (DPI)",
+    "visionResolutionHint": "Her sayfanın model okumadan önce ne kadar ince çizildiği. Daha yüksek değer küçük yazıyı daha iyi okur ve daha fazla token harcar.",
+    "whereVisionStops": "Modelin durduğu yer. Her sayfa bir model çağrısıdır, bu yüzden bir belgenin maliyetini bu sınırlar.",
+    "howLongVisionMay": "Platformun bir belge için modeli ne kadar beklediği.",
+    "whereMarkdownStops": "Sunucunun durduğu yer. Bir belgenin maliyetini bu sınırlar.",
+    "howLongMarkdownMay": "Platformun bir belge için sunucuyu ne kadar beklediği."
   },
   "rag": {
     "addSyncSource": "Eşitleme kaynağı ekle",
@@ -13484,7 +13544,16 @@
     "routineTrustHint": "Bu açıkken onay kararı verebilen biri, zamanlanmış bir rutinin agent'ını izlemesine izin verebilir: agent'ın daha sonra kazandığı organizasyon hesapları, araçlar ve kaynaklar yeni bir inceleme olmadan kullanılır. Kişisel hesaplar yine de inceleme gerektirir ve erişim genişlediğinde oluşturan kişiye bildirim gider. Varsayılan olarak kapalı.",
     "routineTrustAllowed": "Rutinler artık agent'larına güvenebilir",
     "routineTrustForbidden": "Rutinler artık agent'larına güvenemez",
-    "routineTrustFailed": "Rutinlerin agent'larına güvenip güvenemeyeceği değiştirilemedi"
+    "routineTrustFailed": "Rutinlerin agent'larına güvenip güvenemeyeceği değiştirilemedi",
+    "attachmentReader": "Sohbet eklerini okuma",
+    "attachmentReaderBuiltin": "Yerleşik okuyucu",
+    "attachmentReaderNone": "Okuma: ajan yalnızca dosyayı alır",
+    "attachmentReaderConnection": "{name} · {style}",
+    "attachmentReaderMissing": "Artık kullanılamayan bir ayrıştırıcı sunucusu",
+    "attachmentReaderDescription": "Sohbete eklenen bir PDF’yi, Word dosyasını veya tabloyu ajanın okuduğu metne çeviren şey.",
+    "attachmentReaderHint": "Ayrıştırıcı sunucusu arka planda okur ve Gönder, dosya okunana kadar bekler. Bir ajan kendi okuyucusunu ayarlarından seçebilir.",
+    "attachmentReaderSaved": "Sohbet eki okuyucusu kaydedildi.",
+    "attachmentReaderFailed": "Sohbet eki okuyucusu kaydedilemedi."
   },
   "groups": {
     "title": "Gruplar",

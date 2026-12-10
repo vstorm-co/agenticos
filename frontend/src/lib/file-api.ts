@@ -21,7 +21,22 @@ export interface FileUploadResponse {
    * has parsed it and the client holds only an id once the upload has answered.
    */
   preview: string | null;
+  /**
+   * Whether its text has been read. `pending` while a document parser connection
+   * reads it in the background - Send waits for it; `failed` when that parser
+   * could not, with the reason in `read_error`; `unread` when the chosen reader
+   * is none, so an agent gets the file alone. Absent on older servers: ready.
+   */
+  read_status?: AttachmentReadStatus;
+  /** Why the parser could not read it, while `read_status` is `failed`. */
+  read_error?: string | null;
 }
+
+/** How far reading a chat attachment's text has got. */
+export type AttachmentReadStatus = "ready" | "pending" | "failed" | "unread";
+
+/** How often a file still being read is asked about. */
+export const READ_POLL_MS = 2000;
 
 /**
  * Upload a chat attachment.
@@ -31,8 +46,23 @@ export interface FileUploadResponse {
  * for the one-shot 401 refresh and a single `ApiError` shape. This had its own
  * copy of the error handling, which is one copy too many.
  */
-export function uploadFile(file: File): Promise<FileUploadResponse> {
-  return apiClient.upload<FileUploadResponse>("/files/upload", file);
+export function uploadFile(
+  file: File,
+  agentId?: string | null,
+  draft = false,
+): Promise<FileUploadResponse> {
+  // The agent decides how its documents are read: its own reader, or the organization's;
+  // the Builder's test panel runs the draft, so it reads the draft's way.
+  const params = new URLSearchParams();
+  if (agentId) params.set("agent_id", agentId);
+  if (agentId && draft) params.set("draft", "true");
+  const query = params.size > 0 ? `?${params}` : "";
+  return apiClient.upload<FileUploadResponse>(`/files/upload${query}`, file);
+}
+
+/** The attachment as it stands now: for a file still `pending`, whether it has been read. */
+export function getFileInfo(fileId: string): Promise<FileUploadResponse> {
+  return apiClient.get<FileUploadResponse>(`/files/${fileId}/info`);
 }
 
 export { getFileUrl };

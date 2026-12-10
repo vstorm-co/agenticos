@@ -64,6 +64,9 @@ vi.mock("@/hooks/use-artifact-actions", async (importActual) => {
   const idle = {
     pending: null,
     paused: [],
+    agentRuns: [],
+    answered: () => {},
+    dismiss: () => {},
     cancel: () => {},
     confirm: async () => {},
     onLoad: () => {},

@@ -1252,7 +1252,14 @@
     "waitingForAdministrator": "Wartet auf einen Administrator: {bot}",
     "noteForAdministrator": "Hinweis für den Administrator",
     "noteForAdministratorPlaceholder": "Warum {bot} Kunden mit diesem Agent antworten soll",
-    "sendRequest": "Anfrage senden"
+    "sendRequest": "Anfrage senden",
+    "attachmentReader": "Chat-Anhänge lesen",
+    "attachmentReaderBuiltin": "Eingebauter Leser",
+    "attachmentReaderNone": "Nicht lesen: Der Agent erhält nur die Datei",
+    "attachmentReaderConnection": "{name} · {style}",
+    "attachmentReaderMissing": "Ein Parser-Server, der nicht mehr verfügbar ist",
+    "attachmentReaderOrganization": "Wie in der Organisation",
+    "attachmentReaderHint": "Was die in den Chats dieses Agenten angehängten Dokumente liest, statt der Wahl der Organisation. Ein Parser-Server wird beim Veröffentlichen geprüft."
   },
   "auth": {
     "mfa": {
@@ -1859,7 +1866,10 @@
       "modelAndApprovals": "Modell und Freigaben",
       "contextUsed": "Genutzter Kontext",
       "reconnecting": "Verbindung wird wiederhergestellt…",
-      "callOff": "Anrufe auf seiner Voice-Karte einschalten"
+      "callOff": "Anrufe auf seiner Voice-Karte einschalten",
+      "attachmentReading": "Wird gelesen…",
+      "attachmentReadFailed": "Konnte nicht gelesen werden",
+      "waitingForAttachments": "Warten, bis die Anhänge gelesen sind"
     },
     "knowledgeBase": "Wissensdatenbank",
     "link": "Link",
@@ -4795,17 +4805,10 @@
     "apiStyleLiteparse": "LiteParse",
     "apiStyleDocling": "Docling Serve",
     "doclingAddressExample": "http://docling:5001",
-    "documentParserServer": "Dokumentenparser (Docling)",
+    "documentParserServer": "Dokumentenparser",
     "testConnection": "Verbindung testen",
-    "doclingTestOk": "Docling Serve {version} hat geantwortet.",
-    "doclingTestKeyRefused": "Docling Serve hat den Schlüssel abgelehnt.",
-    "doclingTestKeyRequired": "Dieser Docling Serve verlangt einen Schlüssel. Wählen Sie oben einen aus.",
-    "doclingTestUnreachable": "Unter dieser Adresse antwortet nichts.",
-    "doclingTestNotDocling": "Es hat etwas geantwortet, aber es ist kein Docling Serve.",
     "parserDocling": "Docling",
     "parserDoclingHint": "Ihr eigener Docling Serve. Behält Layout, Tabellen und Seiten.",
-    "doclingConnection": "Docling-Verbindung",
-    "doclingConnectionHint": "Der Docling Serve, über den diese Sammlung konvertiert. Er gehört der Sammlung: Ein Upload kann keinen anderen wählen.",
     "doclingLanguages": "OCR-Sprachen",
     "doclingLanguagesHint": "Zweibuchstabige Codes wie „de“ oder „en“, bis zu {max}. Leer lassen für den Standard von Docling. Mit Enter hinzufügen.",
     "doclingLanguagePlaceholder": "de, en",
@@ -4947,7 +4950,42 @@
     "editKnowledgeBase": "Wissensdatenbank bearbeiten",
     "whoCanSearchItLocked": "Beim Erstellen der Wissensdatenbank festgelegt. Mit Teilen geben Sie Personen oder Gruppen Zugriff.",
     "parsingAppliesFromNow": "Gilt für Dokumente, die ab jetzt hinzugefügt werden. Bereits Indexiertes wird nicht erneut geparst.",
-    "previewStoredPicture": "Das hier beschriebene Bild"
+    "previewStoredPicture": "Das hier beschriebene Bild",
+    "apiStyleVision": "Vision-Modell (OpenAI-kompatibel)",
+    "apiStyleMarkdown": "Markdown-Server",
+    "visionAddressExample": "http://vllm:8000/v1",
+    "markdownAddressExample": "http://mineru:8000",
+    "visionModelExample": "rednote-hilab/dots.ocr",
+    "visionModel": "Modell",
+    "visionModelHint": "Der Modellname, wie der Server ihn führt. Der Test prüft, ob der Server ihn bereitstellt.",
+    "parserTestOk": "Der Server hat geantwortet.",
+    "parserTestOkVersion": "Der Server hat geantwortet (Version {version}).",
+    "parserTestKeyRefused": "Der Server hat den Schlüssel abgelehnt.",
+    "parserTestKeyRequired": "Dieser Server verlangt einen Schlüssel. Wählen Sie oben einen aus.",
+    "parserTestUnreachable": "Unter dieser Adresse hat niemand geantwortet.",
+    "parserTestModelMissing": "Der Server hat geantwortet, stellt dieses Modell aber nicht bereit.",
+    "parserTestWrongServer": "Etwas hat geantwortet, aber nicht der Server, für den diese Verbindung gedacht ist.",
+    "parserTestNotDocling": "Etwas hat geantwortet, aber es ist kein Docling Serve.",
+    "parserTestNotVision": "Etwas hat geantwortet, aber nicht wie ein OpenAI-kompatibler Modellserver.",
+    "parserTestNotMarkdown": "Etwas hat geantwortet, aber nicht nach dem Markdown-Vertrag.",
+    "parserConnection": "Parser-Server",
+    "parserConnectionHint": "Der Server, über den der Parser dieser Sammlung konvertiert. Er gehört zur Sammlung: Ein Upload kann keinen anderen wählen.",
+    "parserVision": "Vision-Modell",
+    "parserVisionHint": "Ein Vision-Modell auf Ihrem eigenen Server (dots.ocr, olmOCR, Qwen-VL) liest jede Seite als Bild. Am besten für Scans, Handschrift und komplexe Layouts.",
+    "parserMarkdown": "Markdown-Server",
+    "parserMarkdownHint": "Jeder Server, der den Markdown-Vertrag erfüllt, etwa MinerU oder Marker: Er erhält die Datei und gibt Markdown-Seiten zurück.",
+    "scannedPagesVision": "Das Modell liest jede Seite als Bild, ob gescannt oder nicht, daher gibt es nichts einzuschalten.",
+    "scannedPagesMarkdown": "Bittet den Server, Seiten ohne Textebene per OCR zu lesen. Ob er das kann, hängt vom Server ab.",
+    "markdownOcrLanguageHint": "Wird dem Server als OCR-Sprache übergeben, etwa „eng“ oder „eng+deu“.",
+    "visionPrompt": "Seiten-Prompt",
+    "visionPromptHint": "Worum das Modell für jede Seite gebeten wird. Leer lassen für den eingebauten Prompt; ein Modell, das auf einen eigenen Prompt trainiert ist (dots.ocr, olmOCR), liest damit am besten.",
+    "visionPromptPlaceholder": "Wandle diese Seite in Markdown um…",
+    "visionResolutionDpi": "Seitenauflösung (DPI)",
+    "visionResolutionHint": "Wie fein jede Seite gezeichnet wird, bevor das Modell sie liest. Höher liest Kleingedrucktes besser und kostet mehr Tokens.",
+    "whereVisionStops": "Wo das Modell aufhört. Jede Seite ist ein Modellaufruf, daher begrenzt das die Kosten eines Dokuments.",
+    "howLongVisionMay": "Wie lange die Plattform bei einem Dokument auf das Modell wartet.",
+    "whereMarkdownStops": "Wo der Server aufhört. Das begrenzt die Kosten eines Dokuments.",
+    "howLongMarkdownMay": "Wie lange die Plattform bei einem Dokument auf den Server wartet."
   },
   "knowledgeBases": {
     "active": "Aktiv",
@@ -10983,7 +11021,16 @@
     "routineTrustHint": "Ist dies aktiv, kann jemand, der über Freigaben entscheiden darf, eine geplante Routine ihrem Agenten folgen lassen: Organisationskonten, Tools und Quellen, die der Agent später erhält, werden ohne neue Prüfung genutzt. Persönliche Konten müssen weiterhin geprüft werden, und der Ersteller wird benachrichtigt, wenn der Zugriff wächst. Standardmäßig aus.",
     "routineTrustAllowed": "Routinen dürfen ihrem Agenten jetzt vertrauen",
     "routineTrustForbidden": "Routinen dürfen ihrem Agenten nicht mehr vertrauen",
-    "routineTrustFailed": "Es ließ sich nicht ändern, ob Routinen ihrem Agenten vertrauen dürfen"
+    "routineTrustFailed": "Es ließ sich nicht ändern, ob Routinen ihrem Agenten vertrauen dürfen",
+    "attachmentReader": "Chat-Anhänge lesen",
+    "attachmentReaderBuiltin": "Eingebauter Leser",
+    "attachmentReaderNone": "Nicht lesen: Der Agent erhält nur die Datei",
+    "attachmentReaderConnection": "{name} · {style}",
+    "attachmentReaderMissing": "Ein Parser-Server, der nicht mehr verfügbar ist",
+    "attachmentReaderDescription": "Was ein im Chat angehängtes PDF, Word-Dokument oder eine Tabelle in Text verwandelt, den der Agent liest.",
+    "attachmentReaderHint": "Ein Parser-Server liest im Hintergrund, und Senden wartet, bis die Datei gelesen ist. Ein Agent kann in seinen Einstellungen einen eigenen Leser wählen.",
+    "attachmentReaderSaved": "Leser für Chat-Anhänge gespeichert.",
+    "attachmentReaderFailed": "Der Leser für Chat-Anhänge konnte nicht gespeichert werden."
   },
   "theme": {
     "darkMode": "Dunkler Modus",
@@ -13455,7 +13502,9 @@
       "runsOf": "Runs dieser Workflows",
       "task": "Aufgabe",
       "savedInProject": "Dateien werden in {project}, Ordner {folder}, gespeichert, wo die Mitglieder sie sehen.",
-      "savedPersonal": "Eine persönliche Aufgabe: Nur du siehst ihre Dateien."
+      "savedPersonal": "Eine persönliche Aufgabe: Nur du siehst ihre Dateien.",
+      "whyAgent": "Die Seite „{page}“ bittet diesen Agenten, in Ihrem Namen zu arbeiten, mit Ihrem Zugriff und Ihrem Budget. Prüfen Sie, was gesendet wird, bevor Sie fortfahren.",
+      "runsOfAgents": "Agenten und Workflows, die diese Seite startet"
     },
     "openLinkTitle": "Diesen Link öffnen?",
     "openLinkWhy": "Die App möchte eine andere Website in einem neuen Tab öffnen. Prüfen Sie die Adresse, bevor Sie fortfahren.",
@@ -13740,7 +13789,27 @@
       "aWorkflow": "eines Workflows",
       "notSaved": "Die Ergebnisse von {workflow} konnten nicht gespeichert werden",
       "saveAgain": "Erneut speichern",
-      "savingAgain": "Wird gespeichert…"
+      "savingAgain": "Wird gespeichert…",
+      "conversation": "Unterhaltung"
+    },
+    "agentRun": {
+      "title": "Lauf von {name}",
+      "status": {
+        "queued": "Wartet auf den Start",
+        "running": "Arbeitet",
+        "awaiting_answer": "Hat eine Frage an Sie",
+        "awaiting_approval": "Wartet auf eine Freigabe",
+        "completed": "Fertig",
+        "failed": "Nicht abgeschlossen"
+      },
+      "openConversation": "Unterhaltung öffnen",
+      "close": "Schließen",
+      "answerFailed": "Ihre Antwort wurde nicht gesendet. Versuchen Sie es erneut.",
+      "results": "Gezeigte Dateien",
+      "open": "Öffnen",
+      "download": "Herunterladen",
+      "downloadNamed": "{name} herunterladen",
+      "downloadFailed": "Die Datei konnte nicht heruntergeladen werden."
     }
   },
   "tables": {

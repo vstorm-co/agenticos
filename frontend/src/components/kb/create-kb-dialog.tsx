@@ -53,6 +53,7 @@ import {
   DEFAULT_INGESTION_CONFIG,
   INGESTION_FORM_FIELDS,
   ingestionProblems,
+  isConnectedParser,
   sameIngestion,
 } from "@/lib/ingestion-config";
 import { cn } from "@/lib/utils";
@@ -141,14 +142,15 @@ export function CreateKBDialog({ open, onOpenChange, onCreated }: CreateKBDialog
         ...(draftInvalid ? { docling_ocr_languages: t("doclingLanguageInvalid") } : {}),
       }
     : {};
-  // Docling converts through a server of the organization's own; without one
-  // there is nothing for the collection to read with.
-  const doclingUnconnected = ingestion.pdf_parser === "docling" && !ingestion.docling_connection_id;
+  // A connected parser converts through a server of the organization's own;
+  // without one there is nothing for the collection to read with.
+  const parserUnconnected =
+    isConnectedParser(ingestion.pdf_parser) && !ingestion.parser_connection_id;
   const canSubmit =
     name.trim().length > 0 &&
     provider !== "" &&
     model !== "" &&
-    !doclingUnconnected &&
+    !parserUnconnected &&
     Object.keys(localProblems).length === 0 &&
     (!custom || gate.token !== null);
   // What the disabled Create says on hover.
@@ -156,7 +158,7 @@ export function CreateKBDialog({ open, onOpenChange, onCreated }: CreateKBDialog
     name.trim().length === 0 ||
     provider === "" ||
     model === "" ||
-    doclingUnconnected ||
+    parserUnconnected ||
     Object.keys(localProblems).length > 0 ||
     (custom && (embeddingEndpointId === null || typedModel === ""));
   const createBlockedBy = settingsMissing
@@ -165,14 +167,14 @@ export function CreateKBDialog({ open, onOpenChange, onCreated }: CreateKBDialog
       ? t("blockedRunTest")
       : null;
   // The parsing details open themselves when something in them becomes owed -
-  // LlamaParse's key or Docling's connection still unchosen - or refused. They
+  // LlamaParse's key or a parser's connection still unchosen - or refused. They
   // open on that change only, so a person can fold them away again, and never
   // close themselves: a fold shutting the moment its last problem is fixed
   // takes the field being typed into with it.
   const [detailsOpen, setDetailsOpen] = useState(false);
   const parsingNeedsAttention =
     (ingestion.pdf_parser === "llamaparse" && !ingestion.llamaparse_secret_id) ||
-    (ingestion.pdf_parser === "docling" && !ingestion.docling_connection_id) ||
+    parserUnconnected ||
     Object.keys(localProblems).length > 0 ||
     INGESTION_FORM_FIELDS.some((field) => field !== "pdf_parser" && field in errors);
   const [attentionShown, setAttentionShown] = useState(false);
@@ -202,7 +204,7 @@ export function CreateKBDialog({ open, onOpenChange, onCreated }: CreateKBDialog
         pdf_parser: current.pdf_parser === "llamaparse" ? "pymupdf" : current.pdf_parser,
         llamaparse_secret_id: null,
         ocr_endpoint_id: null,
-        docling_connection_id: null,
+        parser_connection_id: null,
       }));
     }
   };

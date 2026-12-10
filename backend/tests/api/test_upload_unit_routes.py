@@ -134,7 +134,7 @@ async def test_upload_override_to_docling_without_connection_refused(
 ) -> None:
     """The uploader never sent a connection id, so the refusal names no field.
 
-    Naming `docling_connection_id` would mark a control the upload form does not
+    Naming `parser_connection_id` would mark a control the upload form does not
     have; the message says what is true of the collection instead.
     """
     service = RAGDocumentService(MagicMock())
@@ -167,7 +167,7 @@ async def test_upload_to_a_docling_collection_with_a_paused_connection_refused(
     """Checked on every upload, and named without a field the uploader never sent."""
     collection.ingestion_config = {
         "pdf_parser": "docling",
-        "docling_connection_id": str(uuid.uuid4()),
+        "parser_connection_id": str(uuid.uuid4()),
     }
     service = RAGDocumentService(MagicMock())
     app.dependency_overrides[deps.get_rag_document_service] = lambda: service
@@ -202,7 +202,7 @@ async def test_an_app_collection_checks_its_docling_connection_as_the_collection
     upload override that turns Docling on."""
     collection.scope = KBScope.APP.value
     collection.organization_id = None
-    collection.ingestion_config = {"docling_connection_id": str(uuid.uuid4())}
+    collection.ingestion_config = {"parser_connection_id": str(uuid.uuid4())}
     service = RAGDocumentService(MagicMock())
     app.dependency_overrides[deps.get_rag_document_service] = lambda: service
     lookup = AsyncMock(return_value=None)
