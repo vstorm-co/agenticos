@@ -48,11 +48,13 @@ export function TrendChartImpl({
   variant = "area",
   money = false,
   seriesName,
+  everyLabel = false,
 }: {
   data: TrendPoint[];
   variant?: "area" | "bars";
   money?: boolean;
   seriesName?: string;
+  everyLabel?: boolean;
 }) {
   const locale = useLocale();
   const { format: formatMoney } = useMoney();
@@ -82,9 +84,9 @@ export function TrendChartImpl({
           fontSize={12}
           tickLine={false}
           axisLine={false}
-          minTickGap={28}
+          minTickGap={everyLabel ? 0 : 28}
           tickMargin={8}
-          interval="preserveStartEnd"
+          interval={everyLabel ? 0 : "preserveStartEnd"}
           tick={{
             fontFamily: "var(--font-mono)",
             fill: "var(--color-muted-foreground)",

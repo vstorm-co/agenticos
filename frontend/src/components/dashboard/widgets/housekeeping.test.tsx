@@ -557,7 +557,7 @@ describe("the housekeeping card", () => {
     ]);
     expect(within(body[0]!).getByText("$40.00")).toBeInTheDocument();
     expect(within(body[0]!).getByText("Routines")).toBeInTheDocument();
-    expect(within(body[2]!).getByText("no amount")).toBeInTheDocument();
+    expect(within(body[2]!).getByText("—")).toBeInTheDocument();
     expect(within(body[0]!).getByRole("link", { name: "Unnamed routine" })).toHaveAttribute(
       "href",
       "/routines?routine=b",

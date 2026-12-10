@@ -64,7 +64,7 @@ export function ReviewAllDialog({
             align: "right" as const,
             cell: (finding: HousekeepingFinding) =>
               finding.estimated_monthly_usd === null
-                ? t("noAmount")
+                ? "—"
                 : money.format(finding.estimated_monthly_usd, locale),
           },
         ]

@@ -124,6 +124,7 @@ export function WeeklyTrend({ weeks, measure }: { weeks: HousekeepingWeek[]; mea
         data={points}
         money={measure === "amount"}
         seriesName={t(`measure.${measure}`)}
+        everyLabel
         className="h-36 @2xl/widget:h-auto @2xl/widget:min-h-28 @2xl/widget:flex-1"
       />
       <table className="sr-only">
