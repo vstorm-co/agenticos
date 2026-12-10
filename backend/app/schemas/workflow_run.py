@@ -46,11 +46,16 @@ class WorkflowStepTest(BaseSchema):
     """Test one step of the draft rather than the whole of it.
 
     The run keeps only the step and the steps leading to it. Each of those with
-    an entry in `outputs` - what it handed on in the last test run - hands that on
+    an entry in `outputs` - what it handed on in an earlier test run - hands that on
     again instead of running; the rest run, and nothing after the step does.
+    With `onward` the steps after it run too: the test continues from the step.
     """
 
     node_id: UUID
+    onward: bool = Field(
+        default=False,
+        description="Also run every step after this one: the test continues from it.",
+    )
     outputs: dict[UUID, dict[str, Any]] = Field(
         default_factory=dict,
         description="Known output of steps before this one, by step id: each at most "
@@ -102,7 +107,9 @@ class WorkflowRunStart(BaseSchema):
         ),
     )
     step: WorkflowStepTest | None = Field(
-        default=None, description="Test only this step of the draft; `test` mode only"
+        default=None,
+        description="Test only this step of the draft, or continue the draft from it "
+        "with `onward`; `test` mode only",
     )
 
     @model_validator(mode="after")
@@ -131,12 +138,18 @@ class WorkflowResumed(BaseSchema):
 
 
 class WorkflowTestedStep(BaseSchema):
-    """The one step a step test ran, as the run's own snapshot names it."""
+    """The step a step test ran, or a continued run started from, as the run's own
+    snapshot names it."""
 
     node_id: UUID
     label: str | None = Field(default=None, description="The step's name, if it was given one")
     definition_id: str | None = Field(
         default=None, description="The step's node type, for naming an unnamed step"
+    )
+    continued: bool = Field(
+        default=False,
+        description="The run went on past this step: it continued a failed test run from "
+        "it, so it is a test of the draft rather than a step test",
     )
 
 
@@ -287,6 +300,26 @@ class WorkflowNodeRunRead(BaseSchema):
         default=None,
         description="The agent run an agent step waits on while it is parked on an approval "
         "or a question. Null for every other step and once the step moved on",
+    )
+    stand_in: Literal["reused", "pinned"] | None = Field(
+        default=None,
+        description="Set when the step did not run: `reused` handed on the output of the run "
+        "this one retries or continues, `pinned` handed on the output pinned on the step in a "
+        "test run. "
+        "Present from the first read, while the step is still `running`. Null for a step that "
+        "ran, and for steps recorded before this field existed",
+    )
+    agent_run_id: UUID | None = Field(
+        default=None,
+        description="The agent run the step started, open at `/runs?run=<id>` in the console. "
+        "Set on agent and model steps from the first try that linked one, and kept after the "
+        "step ended, failed or not. Null for every other step",
+    )
+    agent_version_number: int | None = Field(
+        default=None,
+        description="The version number of the agent that answered, as that agent run "
+        "recorded it - the version a step that follows the live version resolved to. "
+        "Null when the step has no agent run or the run recorded no version",
     )
 
 

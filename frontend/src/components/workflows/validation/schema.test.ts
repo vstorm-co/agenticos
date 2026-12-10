@@ -21,6 +21,9 @@ import {
 import {
   UNKNOWN,
   fieldType,
+  inputFieldNames,
+  inputFieldType,
+  outputFieldDescription,
   outputFieldNames,
   portSchema,
   portShapesCompatible,
@@ -255,5 +258,32 @@ describe("typesCompatible", () => {
   it("is true for equal tokens and false for different ones", () => {
     expect(typesCompatible(STRING, STRING)).toBe(true);
     expect(typesCompatible(STRING, INTEGER)).toBe(false);
+  });
+});
+
+describe("a step's declared fields, where the schema does not declare them", () => {
+  const MAIL = makeDefinition({
+    id: "mail.send",
+    input_schema: { type: "object", properties: { subject: { type: "string" } } },
+    ports: [
+      port("out", "output", {
+        type: "object",
+        properties: { to: { type: "string", description: "Who it went to" } },
+      }),
+    ],
+  });
+
+  it("gives no description for an output field it does not declare", () => {
+    expect(outputFieldDescription(MAIL, "out", ["to"])).toBe("Who it went to");
+    expect(outputFieldDescription(MAIL, "out", ["cc"])).toBeNull();
+  });
+
+  it("offers no input names under a field it does not declare", () => {
+    expect(inputFieldNames(MAIL, [])).toEqual(["subject"]);
+    expect(inputFieldNames(MAIL, ["missing"])).toEqual([]);
+  });
+
+  it("types nothing of a step with no input schema", () => {
+    expect(inputFieldType({ ...MAIL, input_schema: null }, ["subject"])).toBe(UNKNOWN);
   });
 });

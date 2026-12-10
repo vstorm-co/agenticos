@@ -1926,7 +1926,10 @@ def _quick_log_problems(graph: WorkflowGraph, ports: PortMap) -> Problems:
 
     `outputs` names output ports of the step as this graph configures it - `error`
     among them when the step routes its errors. A message may read `{{step}}`,
-    `{{outcome}}`, the step's own output and `{{error.code}}` / `{{error.message}}`;
+    `{{outcome}}`, `{{output}}` / `{{input}}` (the whole output and the whole input;
+    `{{output.a}}` and `{{input.a}}` read a field of either, and they shadow a
+    top-level output field of the same name), the step's own output and
+    `{{error}}` (its message), `{{error.code}}` / `{{error.message}}`;
     `error.details` and the rest of the error are refused. A reference with no value
     on some run - an output field of a step that failed, an error of one that
     succeeded - is not a problem: the line renders it empty.

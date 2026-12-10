@@ -20,7 +20,7 @@ from sqlalchemy import func, select, text
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker
 
-from app.db.models.agent import Agent
+from app.db.models.agent import Agent, AgentVersion
 from app.db.models.agent_run import AgentRun, ApprovalStatus, RunStatus, ToolApproval
 from app.db.models.organization import Organization
 from app.db.models.resource_grant import Visibility
@@ -37,6 +37,7 @@ from app.db.models.workflow_run import (
     WorkflowRunMode,
     WorkflowRunStatus,
 )
+from app.repositories import agent_run as agent_run_repo
 from app.repositories import background_task_kind as kind_repo
 from app.repositories import workflow_run as workflow_run_repo
 from app.repositories.workflow_run import TaskWorkReader
@@ -1205,6 +1206,88 @@ class TestListRuns:
             db, organization_id=org.id, task_reader=TaskWorkReader(every=True)
         )
         assert total == 2
+
+
+class TestStandInAttempt:
+    async def test_an_attempt_keeps_the_stand_in_it_was_created_with(self, db: AsyncSession):
+        org = await _org(db)
+        node_run = await _node_run(db, await _run(db, org, await _workflow(db, org)))
+        kinds = []
+        for number, stand_in in enumerate(("reused", "pinned", None), start=1):
+            attempt = await workflow_run_repo.create_attempt(
+                db,
+                organization_id=org.id,
+                node_run_id=node_run.id,
+                attempt_no=number,
+                idempotency_key=f"k{number}",
+                retry_guarantee=RetryGuarantee.IDEMPOTENT.value,
+                started_at=datetime.now(UTC),
+                stand_in=stand_in,
+            )
+            kinds.append(attempt.stand_in)
+        assert kinds == ["reused", "pinned", None]
+
+
+class TestAgentVersionNumbers:
+    async def _run_of(
+        self, db: AsyncSession, org: Organization, agent: Agent, number: int | None
+    ) -> AgentRun:
+        version_id = None
+        if number is not None:
+            version = AgentVersion(
+                id=uuid.uuid4(), organization_id=org.id, agent_id=agent.id, version=number, spec={}
+            )
+            db.add(version)
+            await db.flush()
+            version_id = version.id
+        agent_run = AgentRun(
+            id=uuid.uuid4(),
+            organization_id=org.id,
+            agent_id=agent.id,
+            agent_version_id=version_id,
+            surface="workflow",
+            status=RunStatus.COMPLETED.value,
+            started_at=datetime.now(UTC),
+        )
+        db.add(agent_run)
+        await db.flush()
+        return agent_run
+
+    async def test_names_each_runs_version_in_one_query_and_skips_runs_without_one(
+        self, db: AsyncSession
+    ):
+        org = await _org(db)
+        agent = Agent(id=uuid.uuid4(), organization_id=org.id, slug="vn", name="A", draft_spec={})
+        db.add(agent)
+        await db.flush()
+        three = await self._run_of(db, org, agent, 3)
+        seven = await self._run_of(db, org, agent, 7)
+        unversioned = await self._run_of(db, org, agent, None)
+
+        found = await agent_run_repo.version_numbers_of(
+            db,
+            organization_id=org.id,
+            run_ids=[three.id, seven.id, unversioned.id, uuid.uuid4()],
+        )
+
+        assert found == {three.id: 3, seven.id: 7}
+        assert await agent_run_repo.version_numbers_of(db, organization_id=org.id, run_ids=[]) == {}
+
+    async def test_never_names_a_run_of_another_organization(self, db: AsyncSession):
+        org, other = await _org(db), await _org(db)
+        agent = Agent(
+            id=uuid.uuid4(), organization_id=other.id, slug="vn-x", name="A", draft_spec={}
+        )
+        db.add(agent)
+        await db.flush()
+        foreign = await self._run_of(db, other, agent, 2)
+
+        assert (
+            await agent_run_repo.version_numbers_of(
+                db, organization_id=org.id, run_ids=[foreign.id]
+            )
+            == {}
+        )
 
 
 class TestFindNodeRunWaitingOnAgentRun:

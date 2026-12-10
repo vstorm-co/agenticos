@@ -52,6 +52,7 @@ import { RunFiles } from "@/components/workflows/runs/run-files";
 import {
   RunIdentity,
   RunRetryReference,
+  RunReusedReference,
   RunSource,
   shortRunId,
 } from "@/components/workflows/runs/run-reference";
@@ -63,12 +64,13 @@ import {
   useNodeCatalog,
   usePermissions,
   useWorkflow,
+  useReusedOrigins,
   useWorkflowRun,
 } from "@/hooks";
 import { ErrorState } from "@/components/states";
 import { getErrorMessage } from "@/lib/api-error";
 import { ROUTES } from "@/lib/constants";
-import { formatDateTime, formatRunDuration } from "@/lib/utils";
+import { formatDateTime, formatElapsed, formatRunDuration } from "@/lib/utils";
 import { routesErrors } from "@/lib/workflows/ports";
 import { NativeDisclosure } from "@/components/ui/native-disclosure";
 import { JsonView } from "@/components/ui/json-view";
@@ -168,7 +170,29 @@ export default function WorkflowRunPage({ params }: PageProps) {
     setIterationData(iterationDataOf(runId, nodes));
   }, [graph, runId, nodes, mergeStepData, setIterationData]);
 
-  const summaries = useMemo(() => summarizeNodeRuns(nodes), [nodes]);
+  const retryOf = run?.retry_of_run_id ?? null;
+  const ownSummaries = useMemo(() => summarizeNodeRuns(nodes), [nodes]);
+  const reusedIds = useMemo(
+    () =>
+      [...ownSummaries].filter(([, step]) => step.standIn === "reused").map(([nodeId]) => nodeId),
+    [ownSummaries],
+  );
+  // On a retry, a reused step shows the time of the run that really ran it.
+  const origins = useReusedOrigins(retryOf, reusedIds);
+  const summaries = useMemo(
+    () => (retryOf === null ? ownSummaries : summarizeNodeRuns(nodes, origins)),
+    [retryOf, ownSummaries, nodes, origins],
+  );
+  // A retry opens on the first step that really runs, past the ones it reused.
+  const focusNode = useWorkflowEditorStore((state) => state.focusNode);
+  const focused = useRef<string | null>(null);
+  useEffect(() => {
+    if (retryOf === null || graph === null || focused.current === runId) return;
+    const first = stepsTaken(nodes).find((row) => pythonCallOf(row) === null && !row.stand_in);
+    if (first === undefined) return;
+    focused.current = runId;
+    focusNode(first.node_instance_id);
+  }, [retryOf, graph, nodes, runId, focusNode]);
   const live = run !== null && !isRunTerminal(run.status);
   // Watched while it went: its failure shakes and its wires move. A run opened
   // once it had ended is drawn still.
@@ -249,6 +273,7 @@ export default function WorkflowRunPage({ params }: PageProps) {
       callsByStep.set(key, calls);
     }
   }
+  const reusedCount = [...summaries.values()].filter((step) => step.standIn === "reused").length;
   const stepsRun = listed.filter((node) => node.status === "succeeded").length;
   const resolvingNode = nodes.find((node) => node.id === resolving) ?? null;
   const resolvingInstance = graph?.nodes.find(
@@ -404,6 +429,7 @@ export default function WorkflowRunPage({ params }: PageProps) {
               done: stepsRun,
               count: listed.length,
             }),
+            caption: reusedCount > 0 ? t("runStepsReused", { count: reusedCount }) : undefined,
           },
         ].map(({ icon: Icon, label, value, caption }) => (
           <div key={label} className="flex min-w-0 items-center gap-3 px-3 py-3 sm:px-5 sm:py-4">
@@ -497,8 +523,20 @@ export default function WorkflowRunPage({ params }: PageProps) {
                         {nameOf(node.node_instance_id)}
                       </span>
                       <span className="text-muted-foreground mt-1 block text-xs tabular-nums">
-                        {formatRunDuration(node.started_at, node.ended_at, locale)}
+                        {node.stand_in === "reused"
+                          ? (origins.get(node.node_instance_id)?.durationMs ?? null) === null
+                            ? null
+                            : formatElapsed(origins.get(node.node_instance_id)?.durationMs ?? 0)
+                          : formatRunDuration(node.started_at, node.ended_at, locale)}
                       </span>
+                      {node.stand_in === "reused" && origins.has(node.node_instance_id) && (
+                        <span className="text-muted-foreground mt-1 block text-xs">
+                          <RunReusedReference
+                            workflowId={id}
+                            runId={origins.get(node.node_instance_id)?.runId ?? ""}
+                          />
+                        </span>
+                      )}
                       {node.status === "waiting" &&
                         (node.waiting_reason === "approval" ||
                           node.waiting_reason === "question") && (
@@ -510,6 +548,7 @@ export default function WorkflowRunPage({ params }: PageProps) {
                         )}
                     </span>
                     <NodeRunStatusLabel
+                      standIn={node.stand_in ?? null}
                       status={
                         callsByStep
                           .get(stepKey(node))

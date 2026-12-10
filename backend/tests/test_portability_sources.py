@@ -481,6 +481,7 @@ async def test_workflow_source_removes_only_run_data_and_unsafe_column_bindings(
         config={"message": "Keep"},
         layout=NodePosition(x=0, y=0),
         pinned_output={"text": "Run data"},
+        pin_digest="1f2e3d4c",
     )
     graph = WorkflowGraph(
         entry_node_id=node.id,
@@ -529,6 +530,7 @@ async def test_workflow_source_removes_only_run_data_and_unsafe_column_bindings(
     source = await BundleSources(mock_db_session).read(ctx, resource)
     assert isinstance(source.content, WorkflowContent) and source.content.graph is not None
     assert source.content.graph.nodes[0].pinned_output is None
+    assert source.content.graph.nodes[0].pin_digest is None
     assert source.content.graph.nodes[0].config == {"message": "Keep"}
     assert source.content.graph.bindings == graph.bindings[2:]
     assert len(source.content.omitted) == 2
