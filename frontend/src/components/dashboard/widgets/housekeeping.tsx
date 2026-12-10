@@ -1,135 +1,58 @@
 "use client";
 
+import { useState } from "react";
 import Link from "next/link";
 import { Broom } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 
 import { FindingBadge, HousekeepingHint } from "@/components/housekeeping";
 import { useMoney } from "@/components/providers/currency-provider";
-import { useHousekeepingFindings, useHousekeepingSummary } from "@/hooks/use-housekeeping-findings";
-import { ROUTES } from "@/lib/constants";
-import type { HousekeepingFinding, HousekeepingResourceType } from "@/lib/housekeeping-api";
+import { Button } from "@/components/ui";
+import {
+  useHousekeepingFindings,
+  useHousekeepingSummary,
+  useHousekeepingWeekly,
+} from "@/hooks/use-housekeeping-findings";
 import { WidgetFrame } from "../widget-frame";
 import { WidgetErrorBody, WidgetSkeleton } from "../widget-states";
+import { MeasureSwitch, TypeBars, WeeklyTrend, type Measure } from "./housekeeping-charts";
+import { TYPES, resourceHref, topFindings } from "./housekeeping-links";
+import { ReviewAllDialog } from "./housekeeping-review-dialog";
 import { HousekeepingRowActions } from "./housekeeping-row-actions";
+import type { HousekeepingFinding } from "@/lib/housekeeping-api";
 import type { DashboardWidgetProps } from "./types";
 
-const TYPES: readonly HousekeepingResourceType[] = [
-  "agent",
-  "workflow",
-  "routine",
-  "watch",
-  "knowledge_base",
-  "skill",
-  "skill_fork",
-  "mcp_connection",
-  "channel_bot",
-  "api_key",
-  "secret",
-  "eval_suite",
-  "model_profile",
-];
-
-/** How many suggestions the card lists; the rest wait on their tabs. */
+/** How many suggestions the card lists when it has the height for them. */
 const SHOWN = 3;
-
-/** The tab whose To review filter lists a type, for the types that have one. */
-const TYPE_HREF: Record<HousekeepingResourceType, string> = {
-  agent: `${ROUTES.AGENTS}?show=review`,
-  workflow: `${ROUTES.WORKFLOWS}?show=review`,
-  routine: `${ROUTES.ROUTINES}?show=review`,
-  watch: `${ROUTES.ROUTINES}?show=review`,
-  knowledge_base: `${ROUTES.RAG}?show=review`,
-  skill: `${ROUTES.SKILLS}?show=review`,
-  skill_fork: `${ROUTES.SKILLS}?show=review`,
-  mcp_connection: `${ROUTES.MCP_SERVERS}?show=review`,
-  channel_bot: `${ROUTES.CHANNELS}?show=review`,
-  api_key: `${ROUTES.SETTINGS_API_KEYS}?show=review`,
-  secret: `${ROUTES.VAULT}?show=review`,
-  eval_suite: `${ROUTES.EVALS}?show=review`,
-  model_profile: `${ROUTES.AGENTS}?show=review`,
-};
-
-function resourceHref(finding: HousekeepingFinding): string {
-  switch (finding.resource_type) {
-    case "agent":
-      return finding.rule === "agent_expensive_model"
-        ? `${ROUTES.AGENT_DETAIL(finding.resource_id)}?focus=model`
-        : ROUTES.AGENT_DETAIL(finding.resource_id);
-    case "workflow":
-      return ROUTES.WORKFLOW_DETAIL(finding.resource_id);
-    case "routine":
-      return `${ROUTES.ROUTINES}?routine=${finding.resource_id}`;
-    case "watch":
-      return `${ROUTES.ROUTINES}?watch=${finding.resource_id}`;
-    case "knowledge_base":
-      return ROUTES.RAG_DETAIL(finding.resource_id);
-    case "skill":
-      return `${ROUTES.SKILLS}?skill=${finding.resource_id}`;
-    case "skill_fork":
-      return `${ROUTES.SKILLS}?skill=${String(finding.params.skill_id)}`;
-    case "mcp_connection":
-      return typeof finding.params.server_key === "string"
-        ? `${ROUTES.MCP_SERVERS}?server=${encodeURIComponent(finding.params.server_key)}`
-        : `${ROUTES.MCP_SERVERS}?show=review`;
-    case "channel_bot":
-      return `${ROUTES.CHANNELS}?show=review`;
-    case "api_key":
-      return `${ROUTES.SETTINGS_API_KEYS}?show=review`;
-    case "secret":
-      return `${ROUTES.VAULT}?show=review`;
-    case "eval_suite":
-      return typeof finding.params.agent_id === "string"
-        ? `${ROUTES.AGENT_DETAIL(finding.params.agent_id)}?tab=evals`
-        : `${ROUTES.EVALS}?show=review`;
-    case "model_profile":
-      return `${ROUTES.AGENTS}?show=review`;
-  }
-}
-
-function saving(finding: HousekeepingFinding): number {
-  return finding.estimated_monthly_usd === null ? 0 : Number(finding.estimated_monthly_usd);
-}
-
-/**
- * One suggestion per resource - a resource's suggestions are alternatives - the
- * largest saving first, and the oldest first where amounts are hidden or equal.
- */
-function topFindings(findings: HousekeepingFinding[], count: number): HousekeepingFinding[] {
-  const best = new Map<string, HousekeepingFinding>();
-  for (const finding of findings) {
-    const key = `${finding.resource_type}:${finding.resource_id}`;
-    const held = best.get(key);
-    if (held === undefined || saving(finding) > saving(held)) best.set(key, finding);
-  }
-  return [...best.values()]
-    .sort((a, b) => saving(b) - saving(a) || a.first_seen_at.localeCompare(b.first_seen_at))
-    .slice(0, count);
-}
 
 /**
  * What the caller could clean up: how many resources wait for review and what
- * that would save, by type, and the three worth acting on first. It takes no
- * space on the page when there is nothing to review.
+ * that would save, by type and over the last eight weeks, with every
+ * suggestion one button away. It takes no space on the page when there is
+ * nothing to review.
  */
 export function HousekeepingWidget({ title, hint, options }: DashboardWidgetProps) {
   const t = useTranslations("dashboard.widgets.housekeeping");
   const locale = useLocale();
   const money = useMoney();
   const summary = useHousekeepingSummary();
+  const weekly = useHousekeepingWeekly();
   const suggestions = useHousekeepingFindings(TYPES);
+  const [measure, setMeasure] = useState<Measure>("count");
+  const [reviewing, setReviewing] = useState(false);
 
   const items = summary.data?.items ?? [];
   const count = items.reduce((total, item) => total + item.count, 0);
   const empty = summary.isLoading || (!summary.error && summary.data !== undefined && count === 0);
+  const moneyVisible = summary.data?.money_visible === true;
   const amounts = items.flatMap((item) =>
     item.estimated_monthly_usd === null ? [] : [Number(item.estimated_monthly_usd)],
   );
   const amount =
-    summary.data?.money_visible && amounts.length > 0
+    moneyVisible && amounts.length > 0
       ? money.format(String(amounts.reduce((total, value) => total + value, 0)), locale)
       : null;
-  const top = topFindings(suggestions.findings, SHOWN);
+  const shown: Measure = moneyVisible ? measure : "count";
 
   return (
     <div className="h-full" data-widget-empty={empty || undefined}>
@@ -144,53 +67,75 @@ export function HousekeepingWidget({ title, hint, options }: DashboardWidgetProp
             {t("empty")}
           </p>
         ) : (
-          <div className="flex flex-col gap-3 text-sm">
-            <p className="font-medium">
-              {t("toReview", { count })}
-              {amount !== null && <> · {t("amount", { amount })}</>}
-            </p>
-            <ul className="flex flex-wrap gap-x-3 gap-y-1 text-xs">
-              {items.map((item) => {
-                const label = t(`types.${item.resource_type}`, { count: item.count });
-                return (
-                  <li key={item.resource_type}>
-                    <Link
-                      href={TYPE_HREF[item.resource_type]}
-                      className="text-muted-foreground hover:text-foreground"
-                    >
-                      {label}
-                    </Link>
-                  </li>
-                );
-              })}
-            </ul>
+          // Sized as a container so the short list below can ask whether the
+          // card has the height left for it.
+          <div className="[container-type:size] flex min-h-0 flex-1 flex-col gap-4 text-sm">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p className="font-medium">
+                {t("toReview", { count })}
+                {amount !== null && <> · {t("amount", { amount })}</>}
+              </p>
+              <div className="flex flex-wrap items-center gap-2">
+                {moneyVisible && <MeasureSwitch measure={measure} onChange={setMeasure} />}
+                <Button
+                  variant="outline"
+                  size="sm"
+                  disabled={suggestions.error !== null}
+                  onClick={() => setReviewing(true)}
+                >
+                  {t("reviewAll.open", { count })}
+                </Button>
+              </div>
+            </div>
             <HousekeepingHint />
+            <div className="grid gap-6 @2xl/widget:grid-cols-2">
+              <TypeBars items={items} measure={shown} />
+              {weekly.error ? (
+                <WidgetErrorBody onRetry={() => void weekly.refetch()} />
+              ) : (
+                <WeeklyTrend weeks={weekly.data?.weeks ?? []} measure={shown} />
+              )}
+            </div>
             {suggestions.error ? (
               <WidgetErrorBody onRetry={suggestions.refetch} />
             ) : (
-              <ul className="divide-border divide-y">
-                {top.map((finding) => (
-                  <li
-                    key={finding.id}
-                    className="flex flex-wrap items-center justify-between gap-2 py-2"
-                  >
-                    <span className="flex min-w-0 items-center gap-2">
-                      <Link href={resourceHref(finding)} className="truncate font-medium">
-                        {finding.resource_name || t("unnamed")}
-                      </Link>
-                      <FindingBadge finding={finding} />
-                    </span>
-                    <HousekeepingRowActions
-                      finding={finding}
-                      open={{ key: "open", label: t("open"), href: resourceHref(finding) }}
-                    />
-                  </li>
-                ))}
-              </ul>
+              <TopThree findings={suggestions.findings} />
             )}
+            <ReviewAllDialog
+              open={reviewing}
+              onOpenChange={setReviewing}
+              findings={suggestions.findings}
+              moneyVisible={moneyVisible}
+            />
           </div>
         )}
       </WidgetFrame>
     </div>
+  );
+}
+
+/** The three worth acting on first, drawn only when the card is tall enough to hold them. */
+function TopThree({ findings }: { findings: HousekeepingFinding[] }) {
+  const t = useTranslations("dashboard.widgets.housekeeping");
+  return (
+    <section className="hidden flex-col gap-1 [@container(min-height:30rem)]:flex">
+      <h4 className="text-muted-foreground text-xs font-medium">{t("first")}</h4>
+      <ul className="divide-border divide-y">
+        {topFindings(findings, SHOWN).map((finding) => (
+          <li key={finding.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
+            <span className="flex min-w-0 items-center gap-2">
+              <Link href={resourceHref(finding)} className="truncate font-medium">
+                {finding.resource_name || t("unnamed")}
+              </Link>
+              <FindingBadge finding={finding} />
+            </span>
+            <HousekeepingRowActions
+              finding={finding}
+              open={{ key: "open", label: t("open"), href: resourceHref(finding) }}
+            />
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }

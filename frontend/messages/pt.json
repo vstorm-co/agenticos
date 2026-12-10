@@ -4083,27 +4083,51 @@
       },
       "housekeeping": {
         "title": "Arrumação",
-        "description": "O que você poderia arquivar ou executar com menos frequência porque ninguém usa, quanto isso economizaria e os três itens para ver primeiro.",
+        "description": "O que você poderia arquivar ou desacelerar porque ninguém usa, quanto isso economizaria por tipo e nas últimas oito semanas, e cada sugestão para revisar.",
         "empty": "Nada para revisar.",
         "toReview": "{count, plural, one {# item para revisar} other {# itens para revisar}}",
         "amount": "cerca de {amount} por mês",
-        "types": {
-          "agent": "Agents {count}",
-          "workflow": "Workflows {count}",
-          "routine": "Rotinas {count}",
-          "watch": "Monitoramentos {count}",
-          "knowledge_base": "Bases de conhecimento {count}",
-          "skill": "Skills {count}",
-          "skill_fork": "Forks de skills {count}",
-          "mcp_connection": "Servidores MCP {count}",
-          "channel_bot": "Bots de canal {count}",
-          "api_key": "Chaves de API {count}",
-          "secret": "Chaves do cofre {count}",
-          "eval_suite": "Suítes de avaliação {count}",
-          "model_profile": "Modelos {count}"
+        "typeNames": {
+          "agent": "Agents",
+          "workflow": "Workflows",
+          "routine": "Rotinas",
+          "watch": "Monitoramentos",
+          "knowledge_base": "Bases de conhecimento",
+          "skill": "Skills",
+          "skill_fork": "Forks de skills",
+          "mcp_connection": "Servidores MCP",
+          "channel_bot": "Bots de canal",
+          "api_key": "Chaves de API",
+          "secret": "Chaves do cofre",
+          "eval_suite": "Suítes de avaliação",
+          "model_profile": "Modelos"
         },
         "open": "Abrir",
-        "unnamed": "Rotina sem nome"
+        "unnamed": "Rotina sem nome",
+        "measure": {
+          "label": "Mostrar",
+          "count": "Quantidade",
+          "amount": "Economia"
+        },
+        "noAmount": "sem valor",
+        "byType": "Por tipo",
+        "otherTypes": "{count, plural, one {# outro tipo} other {# outros tipos}}",
+        "trend": "Últimas 8 semanas",
+        "trendCaption": "Sugestões abertas no fim de cada semana",
+        "first": "Vale a pena ver primeiro",
+        "reviewAll": {
+          "open": "Revisar todas ({count})",
+          "title": "Sugestões para revisar",
+          "description": "Cada sugestão sobre a qual você pode agir, a maior economia primeiro."
+        },
+        "table": {
+          "resource": "Recurso",
+          "type": "Tipo",
+          "suggestion": "Sugestão",
+          "saving": "Economia por mês",
+          "since": "Desde",
+          "review": "Revisar"
+        }
       }
     },
     "edit": {

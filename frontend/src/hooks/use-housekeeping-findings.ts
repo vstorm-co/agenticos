@@ -5,6 +5,7 @@ import { useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/rea
 import { useTenantId } from "@/hooks/use-organizations";
 import {
   getHousekeepingSummary,
+  getHousekeepingWeekly,
   getResourceUsage,
   keepResource,
   listHousekeepingFindings,
@@ -108,6 +109,15 @@ export function useHousekeepingSummary() {
   return useQuery({
     queryKey: qk.housekeeping.summary(orgId),
     queryFn: getHousekeepingSummary,
+    enabled: orgId !== null,
+  });
+}
+
+export function useHousekeepingWeekly() {
+  const orgId = useTenantId();
+  return useQuery({
+    queryKey: qk.housekeeping.weekly(orgId),
+    queryFn: getHousekeepingWeekly,
     enabled: orgId !== null,
   });
 }

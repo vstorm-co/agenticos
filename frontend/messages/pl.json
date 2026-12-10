@@ -6461,27 +6461,51 @@
       },
       "housekeeping": {
         "title": "Porządki",
-        "description": "Co możesz zarchiwizować albo uruchamiać rzadziej, bo nikt tego nie używa, ile to zaoszczędzi i trzy rzeczy do przejrzenia w pierwszej kolejności.",
+        "description": "Co możesz zarchiwizować albo uruchamiać rzadziej, bo nikt tego nie używa, ile to zaoszczędzi według typu i w ostatnich ośmiu tygodniach, oraz każda sugestia do przejrzenia.",
         "empty": "Nie ma nic do przejrzenia.",
         "toReview": "{count, plural, one {# rzecz do przejrzenia} few {# rzeczy do przejrzenia} many {# rzeczy do przejrzenia} other {# rzeczy do przejrzenia}}",
         "amount": "około {amount} miesięcznie",
-        "types": {
-          "agent": "Agenci {count}",
-          "workflow": "Workflowy {count}",
-          "routine": "Rutyny {count}",
-          "watch": "Obserwacje {count}",
-          "knowledge_base": "Bazy wiedzy {count}",
-          "skill": "Skille {count}",
-          "skill_fork": "Forki skilli {count}",
-          "mcp_connection": "Serwery MCP {count}",
-          "channel_bot": "Boty kanałów {count}",
-          "api_key": "Klucze API {count}",
-          "secret": "Klucze w vaulcie {count}",
-          "eval_suite": "Suity ewaluacji {count}",
-          "model_profile": "Modele {count}"
+        "typeNames": {
+          "agent": "Agenci",
+          "workflow": "Workflowy",
+          "routine": "Rutyny",
+          "watch": "Obserwacje",
+          "knowledge_base": "Bazy wiedzy",
+          "skill": "Skille",
+          "skill_fork": "Forki skilli",
+          "mcp_connection": "Serwery MCP",
+          "channel_bot": "Boty kanałów",
+          "api_key": "Klucze API",
+          "secret": "Klucze w vaulcie",
+          "eval_suite": "Suity ewaluacji",
+          "model_profile": "Modele"
         },
         "open": "Otwórz",
-        "unnamed": "Rutyna bez nazwy"
+        "unnamed": "Rutyna bez nazwy",
+        "measure": {
+          "label": "Pokaż",
+          "count": "Liczba",
+          "amount": "Oszczędność"
+        },
+        "noAmount": "brak kwoty",
+        "byType": "Według typu",
+        "otherTypes": "{count, plural, one {# inny typ} few {# inne typy} many {# innych typów} other {# innych typów}}",
+        "trend": "Ostatnie 8 tygodni",
+        "trendCaption": "Otwarte sugestie na koniec każdego tygodnia",
+        "first": "Warto przejrzeć najpierw",
+        "reviewAll": {
+          "open": "Przejrzyj wszystkie ({count})",
+          "title": "Sugestie do przejrzenia",
+          "description": "Każda sugestia, na którą możesz zareagować, od największej oszczędności."
+        },
+        "table": {
+          "resource": "Zasób",
+          "type": "Typ",
+          "suggestion": "Sugestia",
+          "saving": "Oszczędność miesięcznie",
+          "since": "Od",
+          "review": "Przejrzyj"
+        }
       }
     },
     "edit": {

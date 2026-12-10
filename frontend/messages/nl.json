@@ -4083,27 +4083,51 @@
       },
       "housekeeping": {
         "title": "Opruimen",
-        "description": "Wat u kunt archiveren of minder vaak kunt laten draaien omdat niemand het gebruikt, wat dat bespaart, en de drie dingen om eerst te bekijken.",
+        "description": "Wat u kunt archiveren of minder vaak laten draaien omdat niemand het gebruikt, wat dat per type en over de laatste acht weken bespaart, en elke suggestie om te bekijken.",
         "empty": "Niets te beoordelen.",
         "toReview": "{count, plural, one {# item te beoordelen} other {# items te beoordelen}}",
         "amount": "ongeveer {amount} per maand",
-        "types": {
-          "agent": "Agents {count}",
-          "workflow": "Workflows {count}",
-          "routine": "Routines {count}",
-          "watch": "Bewakingen {count}",
-          "knowledge_base": "Kennisbanken {count}",
-          "skill": "Skills {count}",
-          "skill_fork": "Skill-forks {count}",
-          "mcp_connection": "MCP-servers {count}",
-          "channel_bot": "Kanaalbots {count}",
-          "api_key": "API-sleutels {count}",
-          "secret": "Vault-sleutels {count}",
-          "eval_suite": "Eval-suites {count}",
-          "model_profile": "Modellen {count}"
+        "typeNames": {
+          "agent": "Agents",
+          "workflow": "Workflows",
+          "routine": "Routines",
+          "watch": "Bewakingen",
+          "knowledge_base": "Kennisbanken",
+          "skill": "Skills",
+          "skill_fork": "Skill-forks",
+          "mcp_connection": "MCP-servers",
+          "channel_bot": "Kanaalbots",
+          "api_key": "API-sleutels",
+          "secret": "Vault-sleutels",
+          "eval_suite": "Eval-suites",
+          "model_profile": "Modellen"
         },
         "open": "Openen",
-        "unnamed": "Naamloze routine"
+        "unnamed": "Naamloze routine",
+        "measure": {
+          "label": "Tonen",
+          "count": "Aantal",
+          "amount": "Besparing"
+        },
+        "noAmount": "geen bedrag",
+        "byType": "Per type",
+        "otherTypes": "{count, plural, one {# ander type} other {# andere types}}",
+        "trend": "Laatste 8 weken",
+        "trendCaption": "Open suggesties aan het einde van elke week",
+        "first": "Eerst bekijken",
+        "reviewAll": {
+          "open": "Alles bekijken ({count})",
+          "title": "Suggesties om te bekijken",
+          "description": "Elke suggestie waarop u kunt reageren, de grootste besparing eerst."
+        },
+        "table": {
+          "resource": "Resource",
+          "type": "Type",
+          "suggestion": "Suggestie",
+          "saving": "Besparing per maand",
+          "since": "Sinds",
+          "review": "Bekijken"
+        }
       }
     },
     "edit": {

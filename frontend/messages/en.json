@@ -4083,27 +4083,51 @@
       },
       "housekeeping": {
         "title": "Housekeeping",
-        "description": "What you could archive or slow down because nobody uses it, what that would save, and the three to look at first.",
+        "description": "What you could archive or slow down because nobody uses it, what that would save by type and over the last eight weeks, and every suggestion to review.",
         "empty": "Nothing to review.",
         "toReview": "{count, plural, one {# thing to review} other {# things to review}}",
         "amount": "about {amount} a month",
-        "types": {
-          "agent": "Agents {count}",
-          "workflow": "Workflows {count}",
-          "routine": "Routines {count}",
-          "watch": "Watches {count}",
-          "knowledge_base": "Knowledge bases {count}",
-          "skill": "Skills {count}",
-          "skill_fork": "Skill forks {count}",
-          "mcp_connection": "MCP servers {count}",
-          "channel_bot": "Channel bots {count}",
-          "api_key": "API keys {count}",
-          "secret": "Vault keys {count}",
-          "eval_suite": "Eval suites {count}",
-          "model_profile": "Models {count}"
+        "typeNames": {
+          "agent": "Agents",
+          "workflow": "Workflows",
+          "routine": "Routines",
+          "watch": "Watches",
+          "knowledge_base": "Knowledge bases",
+          "skill": "Skills",
+          "skill_fork": "Skill forks",
+          "mcp_connection": "MCP servers",
+          "channel_bot": "Channel bots",
+          "api_key": "API keys",
+          "secret": "Vault keys",
+          "eval_suite": "Eval suites",
+          "model_profile": "Models"
         },
         "open": "Open",
-        "unnamed": "Unnamed routine"
+        "unnamed": "Unnamed routine",
+        "measure": {
+          "label": "Show",
+          "count": "Count",
+          "amount": "Saving"
+        },
+        "noAmount": "no amount",
+        "byType": "By type",
+        "otherTypes": "{count, plural, one {# other type} other {# other types}}",
+        "trend": "Last 8 weeks",
+        "trendCaption": "Open suggestions at the end of each week",
+        "first": "Worth looking at first",
+        "reviewAll": {
+          "open": "Review all ({count})",
+          "title": "Suggestions to review",
+          "description": "Every suggestion you may act on, the largest saving first."
+        },
+        "table": {
+          "resource": "Resource",
+          "type": "Type",
+          "suggestion": "Suggestion",
+          "saving": "Saving a month",
+          "since": "Since",
+          "review": "Review"
+        }
       }
     },
     "edit": {

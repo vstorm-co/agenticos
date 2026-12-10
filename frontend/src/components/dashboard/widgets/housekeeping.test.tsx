@@ -7,11 +7,13 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import messages from "../../../../messages/en.json";
 import { toast } from "sonner";
 
+import { TooltipProvider } from "@/components/ui";
 import { apiClient } from "@/lib/api-client";
 import type {
   HousekeepingFinding,
   HousekeepingSummary,
   HousekeepingSummaryItem,
+  HousekeepingWeeklySeries,
 } from "@/lib/housekeeping-api";
 import { HousekeepingWidget } from "./housekeeping";
 
@@ -22,6 +24,11 @@ const state = vi.hoisted(() => ({
     error: Error | null;
     refetch: () => void;
   },
+  weekly: { data: undefined, error: null, refetch: vi.fn() } as {
+    data: HousekeepingWeeklySeries | undefined;
+    error: Error | null;
+    refetch: () => void;
+  },
   findings: [] as HousekeepingFinding[],
   findingsError: null as Error | null,
   refetchFindings: vi.fn(),
@@ -29,6 +36,7 @@ const state = vi.hoisted(() => ({
 }));
 vi.mock("@/hooks/use-housekeeping-findings", () => ({
   useHousekeepingSummary: () => state.summary,
+  useHousekeepingWeekly: () => state.weekly,
   useHousekeepingFindings: (types: unknown) => {
     state.types = types as unknown[];
     return {
@@ -44,6 +52,15 @@ vi.mock("@/hooks/use-console-experience", () => ({
     data: { presentation: { preferences: { housekeeping_hint_seen: true } } },
     save: { mutate: vi.fn() },
   }),
+}));
+vi.mock("../primitives/trend-chart", () => ({
+  TrendChart: ({ data, money }: { data: { label: string; value: number }[]; money: boolean }) => (
+    <ol aria-label={money ? "trend in dollars" : "trend in counts"}>
+      {data.map((point) => (
+        <li key={point.label}>{`${point.label}: ${point.value}`}</li>
+      ))}
+    </ol>
+  ),
 }));
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 vi.mock("@/lib/api-client", () => ({
@@ -131,18 +148,21 @@ function show() {
   return render(
     <QueryClientProvider client={queryClient}>
       <NextIntlClientProvider locale="en" messages={messages}>
-        <HousekeepingWidget
-          title="Housekeeping"
-          hint=""
-          period={{ preset: "30d", from: "", to: "" }}
-        />
+        <TooltipProvider>
+          <HousekeepingWidget
+            title="Housekeeping"
+            hint=""
+            period={{ preset: "30d", from: "", to: "" }}
+          />
+        </TooltipProvider>
       </NextIntlClientProvider>
     </QueryClientProvider>,
   );
 }
 
 function rows() {
-  return within(screen.getAllByRole("list")[1]!).getAllByRole("listitem");
+  const first = screen.getByRole("heading", { name: "Worth looking at first" }).parentElement!;
+  return within(first).getAllByRole("listitem");
 }
 
 let queryClient: QueryClient;
@@ -157,6 +177,7 @@ beforeEach(() => {
   vi.mocked(apiClient.post).mockClear();
   vi.mocked(apiClient.patch).mockClear();
   state.findings = [];
+  state.weekly = { data: undefined, error: null, refetch: vi.fn() };
   state.findingsError = null;
   state.refetchFindings.mockReset();
   summarize([]);
@@ -198,69 +219,13 @@ describe("the housekeeping card", () => {
     expect(screen.getByRole("button", { name: /retry/i })).toBeVisible();
   });
 
-  it("counts what waits, what it saves and each type, linking each to its review", () => {
-    summarize([
-      item(),
-      item({ resource_type: "agent", count: 2, estimated_monthly_usd: "16" }),
-      item({ resource_type: "watch", count: 1, estimated_monthly_usd: null }),
-      item({ resource_type: "knowledge_base", count: 2, estimated_monthly_usd: null }),
-      item({ resource_type: "workflow", count: 1, estimated_monthly_usd: null }),
-      item({ resource_type: "skill", count: 1, estimated_monthly_usd: null }),
-      item({ resource_type: "skill_fork", count: 1, estimated_monthly_usd: null }),
-      item({ resource_type: "mcp_connection", count: 2, estimated_monthly_usd: null }),
-      item({ resource_type: "channel_bot", count: 1, estimated_monthly_usd: null }),
-      item({ resource_type: "api_key", count: 1, estimated_monthly_usd: null }),
-      item({ resource_type: "secret", count: 2, estimated_monthly_usd: null }),
-      item({ resource_type: "eval_suite", count: 1, estimated_monthly_usd: null }),
-    ]);
+  it("counts what waits and what it saves, and reads every type", () => {
+    summarize([item(), item({ resource_type: "agent", count: 2, estimated_monthly_usd: "16" })]);
     const { container } = show();
 
     expect(container.querySelector("[data-widget-empty]")).toBeNull();
-    expect(screen.getByText(/18 things to review/)).toBeVisible();
+    expect(screen.getByText(/5 things to review/)).toBeVisible();
     expect(screen.getByText(/about \$46\.00 a month/)).toBeVisible();
-    expect(screen.getByRole("link", { name: "Routines 3" })).toHaveAttribute(
-      "href",
-      "/routines?show=review",
-    );
-    expect(screen.getByRole("link", { name: "Watches 1" })).toHaveAttribute(
-      "href",
-      "/routines?show=review",
-    );
-    expect(screen.getByRole("link", { name: "Knowledge bases 2" })).toHaveAttribute(
-      "href",
-      "/rag?show=review",
-    );
-    expect(screen.getByRole("link", { name: "Agents 2" })).toHaveAttribute(
-      "href",
-      "/agents?show=review",
-    );
-    for (const name of ["Skills 1", "Skill forks 1"]) {
-      expect(screen.getByRole("link", { name })).toHaveAttribute("href", "/skills?show=review");
-    }
-    expect(screen.getByRole("link", { name: "MCP servers 2" })).toHaveAttribute(
-      "href",
-      "/mcp-servers?show=review",
-    );
-    expect(screen.getByRole("link", { name: "Channel bots 1" })).toHaveAttribute(
-      "href",
-      "/channels?show=review",
-    );
-    expect(screen.getByRole("link", { name: "API keys 1" })).toHaveAttribute(
-      "href",
-      "/settings/api-keys?show=review",
-    );
-    expect(screen.getByRole("link", { name: "Vault keys 2" })).toHaveAttribute(
-      "href",
-      "/vault?show=review",
-    );
-    expect(screen.getByRole("link", { name: "Eval suites 1" })).toHaveAttribute(
-      "href",
-      "/evals?show=review",
-    );
-    expect(screen.getByRole("link", { name: "Workflows 1" })).toHaveAttribute(
-      "href",
-      "/workflows?show=review",
-    );
     expect(state.types).toEqual([
       "agent",
       "workflow",
@@ -276,6 +241,64 @@ describe("the housekeeping card", () => {
       "eval_suite",
       "model_profile",
     ]);
+  });
+
+  it.each([
+    ["routine", "Routines", "/routines?show=review"],
+    ["watch", "Watches", "/routines?show=review"],
+    ["knowledge_base", "Knowledge bases", "/rag?show=review"],
+    ["agent", "Agents", "/agents?show=review"],
+    ["skill", "Skills", "/skills?show=review"],
+    ["skill_fork", "Skill forks", "/skills?show=review"],
+    ["mcp_connection", "MCP servers", "/mcp-servers?show=review"],
+    ["channel_bot", "Channel bots", "/channels?show=review"],
+    ["api_key", "API keys", "/settings/api-keys?show=review"],
+    ["secret", "Vault keys", "/vault?show=review"],
+    ["eval_suite", "Eval suites", "/evals?show=review"],
+    ["workflow", "Workflows", "/workflows?show=review"],
+    ["model_profile", "Models", "/agents?show=review"],
+  ] as const)("links the %s bar to its review", (type, name, href) => {
+    summarize([item({ resource_type: type })]);
+    show();
+
+    expect(screen.getByRole("link", { name })).toHaveAttribute("href", href);
+  });
+
+  it("folds the smallest types into one bar past four, ranked by the measure shown", async () => {
+    summarize([
+      item({ resource_type: "routine", count: 6, estimated_monthly_usd: "1" }),
+      item({ resource_type: "agent", count: 5, estimated_monthly_usd: "2" }),
+      item({ resource_type: "workflow", count: 4, estimated_monthly_usd: null }),
+      item({ resource_type: "secret", count: 2, estimated_monthly_usd: null }),
+      item({ resource_type: "api_key", count: 1, estimated_monthly_usd: "4" }),
+      item({ resource_type: "watch", count: 1, estimated_monthly_usd: null }),
+    ]);
+    show();
+
+    expect(screen.queryByRole("link", { name: "API keys" })).toBeNull();
+    expect(screen.getByText("2 other types").closest("div")).toHaveTextContent("2");
+
+    await userEvent.click(screen.getByRole("button", { name: "Saving" }));
+
+    expect(screen.getByRole("link", { name: "API keys" })).toHaveTextContent("$4.00");
+    expect(screen.queryByRole("link", { name: "Vault keys" })).toBeNull();
+    expect(screen.getByText("2 other types").closest("div")).toHaveTextContent("no amount");
+  });
+
+  it("adds up the amounts the folded types name", async () => {
+    summarize([
+      item({ resource_type: "routine", count: 6 }),
+      item({ resource_type: "agent", count: 5 }),
+      item({ resource_type: "workflow", count: 4 }),
+      item({ resource_type: "secret", count: 2 }),
+      item({ resource_type: "api_key", count: 1, estimated_monthly_usd: "0.5" }),
+      item({ resource_type: "watch", count: 1, estimated_monthly_usd: "0.25" }),
+    ]);
+    show();
+
+    await userEvent.click(screen.getByRole("button", { name: "Saving" }));
+
+    expect(screen.getByText("2 other types").closest("div")).toHaveTextContent("$0.75");
   });
 
   it("leaves the amount out for somebody who may not see spending", () => {
@@ -394,6 +417,135 @@ describe("the housekeeping card", () => {
     expect(within(rows()[0]!).getByRole("link")).toHaveAttribute("href", href);
     await userEvent.click(screen.getByRole("button", { name: "Review" }));
     expect(screen.getByRole("menuitem", { name: "Open" })).toHaveAttribute("href", href);
+  });
+
+  it("draws one bar per type, largest first, by count or by saving", async () => {
+    summarize([
+      item({ resource_type: "agent", count: 2, estimated_monthly_usd: "16" }),
+      item({ resource_type: "routine", count: 3, estimated_monthly_usd: "30" }),
+      item({ resource_type: "watch", count: 1, estimated_monthly_usd: null }),
+    ]);
+    show();
+
+    const names = () =>
+      screen
+        .getAllByRole("link")
+        .map((link) => link.getAttribute("aria-label"))
+        .filter((label) => ["Agents", "Routines", "Watches"].includes(label ?? ""));
+    expect(names()).toEqual(["Routines", "Agents", "Watches"]);
+    expect(screen.getByRole("link", { name: "Routines" })).toHaveTextContent("3");
+
+    await userEvent.click(screen.getByRole("button", { name: "Saving" }));
+
+    expect(screen.getByRole("button", { name: "Saving" })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("link", { name: "Routines" })).toHaveTextContent("$30.00");
+    expect(screen.getByRole("link", { name: "Watches" })).toHaveTextContent("no amount");
+    expect(names()).toEqual(["Routines", "Agents", "Watches"]);
+  });
+
+  it("offers no saving to somebody who may not see spending", () => {
+    summarize([item({ estimated_monthly_usd: null })], false);
+    show();
+
+    expect(screen.queryByRole("group", { name: "Show" })).toBeNull();
+    expect(screen.getByRole("list", { name: "trend in counts" })).toBeInTheDocument();
+  });
+
+  it("draws the last eight weeks in the measure chosen, with a table to read them from", async () => {
+    summarize([item()]);
+    state.weekly = {
+      data: {
+        weeks: [
+          { week_start: "2026-11-30", count: 4, estimated_monthly_usd: "12.5" },
+          { week_start: "2026-12-07", count: 3, estimated_monthly_usd: null },
+        ],
+        money_visible: true,
+      },
+      error: null,
+      refetch: vi.fn(),
+    };
+    show();
+
+    const counts = screen.getByRole("list", { name: "trend in counts" });
+    expect(
+      within(counts)
+        .getAllByRole("listitem")
+        .map((point) => point.textContent),
+    ).toEqual(["Nov 30: 4", "Dec 7: 3"]);
+    expect(
+      screen.getByRole("table", { name: "Open suggestions at the end of each week" }),
+    ).toHaveTextContent("Nov 304Dec 73");
+
+    await userEvent.click(screen.getByRole("button", { name: "Saving" }));
+
+    const dollars = screen.getByRole("list", { name: "trend in dollars" });
+    expect(
+      within(dollars)
+        .getAllByRole("listitem")
+        .map((point) => point.textContent),
+    ).toEqual(["Nov 30: 12.5", "Dec 7: 0"]);
+    expect(
+      screen.getByRole("table", { name: "Open suggestions at the end of each week" }),
+    ).toHaveTextContent("Nov 30$12.50Dec 7$0.00");
+  });
+
+  it("shows a failed trend read in its place and retries it", async () => {
+    summarize([item()]);
+    const refetch = vi.fn();
+    state.weekly = { data: undefined, error: new Error("502"), refetch };
+    show();
+
+    await userEvent.click(screen.getByRole("button", { name: /retry/i }));
+    expect(refetch).toHaveBeenCalledOnce();
+  });
+
+  it("lists every suggestion in one table, each with its own Review", async () => {
+    summarize([item({ count: 3 })]);
+    state.findings = [
+      finding({ id: "a", resource_id: "a", resource_name: "Cheap", estimated_monthly_usd: "2" }),
+      finding({ id: "b", resource_id: "b", resource_name: "", estimated_monthly_usd: "40" }),
+      finding({ id: "c", resource_id: "c", resource_name: "Free", estimated_monthly_usd: null }),
+    ];
+    show();
+
+    await userEvent.click(screen.getByRole("button", { name: "Review all (3)" }));
+
+    const dialog = screen.getByRole("dialog", { name: "Suggestions to review" });
+    const body = within(dialog).getAllByRole("row").slice(1);
+    expect(body.map((row) => within(row).getAllByRole("cell")[0]!.textContent)).toEqual([
+      "Unnamed routine",
+      "Cheap",
+      "Free",
+    ]);
+    expect(within(body[0]!).getByText("$40.00")).toBeInTheDocument();
+    expect(within(body[0]!).getByText("Routines")).toBeInTheDocument();
+    expect(within(body[2]!).getByText("no amount")).toBeInTheDocument();
+    expect(within(body[0]!).getByRole("link", { name: "Unnamed routine" })).toHaveAttribute(
+      "href",
+      "/routines?routine=b",
+    );
+    expect(within(dialog).getAllByRole("button", { name: "Review" })).toHaveLength(3);
+  });
+
+  it("leaves the saving column out of the table for somebody who may not see spending", async () => {
+    summarize([item({ estimated_monthly_usd: null })], false);
+    state.findings = [finding({ estimated_monthly_usd: null })];
+    show();
+
+    await userEvent.click(screen.getByRole("button", { name: "Review all (3)" }));
+
+    const dialog = screen.getByRole("dialog", { name: "Suggestions to review" });
+    expect(within(dialog).queryByRole("columnheader", { name: "Saving a month" })).toBeNull();
+  });
+
+  it("shows failed suggestions in place of the short list and keeps the table closed", async () => {
+    summarize([item()]);
+    state.findingsError = new Error("502");
+    show();
+
+    expect(screen.getByRole("button", { name: "Review all (3)" })).toBeDisabled();
+    await userEvent.click(screen.getByRole("button", { name: /retry/i }));
+    expect(state.refetchFindings).toHaveBeenCalledOnce();
   });
 
   it("names a routine nobody named", () => {

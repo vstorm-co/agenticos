@@ -4069,27 +4069,51 @@
       },
       "housekeeping": {
         "title": "Aufräumen",
-        "description": "Was Sie archivieren oder seltener ausführen könnten, weil es niemand nutzt, was das spart, und die drei Punkte, die Sie zuerst ansehen sollten.",
+        "description": "Was Sie archivieren oder seltener ausführen könnten, weil es niemand nutzt, was das nach Typ und über die letzten acht Wochen spart, und jeder Vorschlag zur Prüfung.",
         "empty": "Nichts zu prüfen.",
         "toReview": "{count, plural, one {# Eintrag zu prüfen} other {# Einträge zu prüfen}}",
         "amount": "etwa {amount} pro Monat",
-        "types": {
-          "agent": "Agents {count}",
-          "workflow": "Workflows {count}",
-          "routine": "Routinen {count}",
-          "watch": "Beobachtungen {count}",
-          "knowledge_base": "Wissensdatenbanken {count}",
-          "skill": "Skills {count}",
-          "skill_fork": "Skill-Forks {count}",
-          "mcp_connection": "MCP-Server {count}",
-          "channel_bot": "Kanal-Bots {count}",
-          "api_key": "API-Schlüssel {count}",
-          "secret": "Vault-Schlüssel {count}",
-          "eval_suite": "Eval-Suites {count}",
-          "model_profile": "Modelle {count}"
+        "typeNames": {
+          "agent": "Agents",
+          "workflow": "Workflows",
+          "routine": "Routinen",
+          "watch": "Beobachtungen",
+          "knowledge_base": "Wissensdatenbanken",
+          "skill": "Skills",
+          "skill_fork": "Skill-Forks",
+          "mcp_connection": "MCP-Server",
+          "channel_bot": "Kanal-Bots",
+          "api_key": "API-Schlüssel",
+          "secret": "Vault-Schlüssel",
+          "eval_suite": "Eval-Suites",
+          "model_profile": "Modelle"
         },
         "open": "Öffnen",
-        "unnamed": "Unbenannte Routine"
+        "unnamed": "Unbenannte Routine",
+        "measure": {
+          "label": "Anzeigen",
+          "count": "Anzahl",
+          "amount": "Ersparnis"
+        },
+        "noAmount": "kein Betrag",
+        "byType": "Nach Typ",
+        "otherTypes": "{count, plural, one {# weiterer Typ} other {# weitere Typen}}",
+        "trend": "Letzte 8 Wochen",
+        "trendCaption": "Offene Vorschläge am Ende jeder Woche",
+        "first": "Zuerst ansehen",
+        "reviewAll": {
+          "open": "Alle prüfen ({count})",
+          "title": "Vorschläge zur Prüfung",
+          "description": "Jeder Vorschlag, auf den Sie reagieren können, die größte Ersparnis zuerst."
+        },
+        "table": {
+          "resource": "Ressource",
+          "type": "Typ",
+          "suggestion": "Vorschlag",
+          "saving": "Ersparnis pro Monat",
+          "since": "Seit",
+          "review": "Prüfen"
+        }
       }
     },
     "edit": {

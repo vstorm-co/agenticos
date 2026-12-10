@@ -4044,27 +4044,51 @@
       },
       "housekeeping": {
         "title": "Dọn dẹp",
-        "description": "Những gì bạn có thể lưu trữ hoặc chạy ít hơn vì không ai dùng, mức tiết kiệm có được, và ba mục nên xem trước.",
+        "description": "Những gì bạn có thể lưu trữ hoặc chạy thưa hơn vì không ai dùng, khoản tiết kiệm theo loại và trong tám tuần qua, cùng mọi đề xuất cần xem xét.",
         "empty": "Không có gì cần xem lại.",
         "toReview": "{count, plural, other {# mục cần xem lại}}",
         "amount": "khoảng {amount} mỗi tháng",
-        "types": {
-          "agent": "Agent {count}",
-          "workflow": "Workflow {count}",
-          "routine": "Tác vụ định kỳ {count}",
-          "watch": "Theo dõi {count}",
-          "knowledge_base": "Kho tri thức {count}",
-          "skill": "Skill {count}",
-          "skill_fork": "Fork của skill {count}",
-          "mcp_connection": "Server MCP {count}",
-          "channel_bot": "Bot kênh {count}",
-          "api_key": "Khóa API {count}",
-          "secret": "Khóa trong vault {count}",
-          "eval_suite": "Bộ kiểm thử {count}",
-          "model_profile": "Mô hình {count}"
+        "typeNames": {
+          "agent": "Agent",
+          "workflow": "Workflow",
+          "routine": "Tác vụ định kỳ",
+          "watch": "Theo dõi",
+          "knowledge_base": "Kho tri thức",
+          "skill": "Skill",
+          "skill_fork": "Fork của skill",
+          "mcp_connection": "Server MCP",
+          "channel_bot": "Bot kênh",
+          "api_key": "Khóa API",
+          "secret": "Khóa trong vault",
+          "eval_suite": "Bộ kiểm thử",
+          "model_profile": "Mô hình"
         },
         "open": "Mở",
-        "unnamed": "Tác vụ định kỳ chưa đặt tên"
+        "unnamed": "Tác vụ định kỳ chưa đặt tên",
+        "measure": {
+          "label": "Hiển thị",
+          "count": "Số lượng",
+          "amount": "Tiết kiệm"
+        },
+        "noAmount": "không có số tiền",
+        "byType": "Theo loại",
+        "otherTypes": "{count, plural, other {# loại khác}}",
+        "trend": "8 tuần qua",
+        "trendCaption": "Đề xuất còn mở vào cuối mỗi tuần",
+        "first": "Nên xem trước",
+        "reviewAll": {
+          "open": "Xem xét tất cả ({count})",
+          "title": "Đề xuất cần xem xét",
+          "description": "Mọi đề xuất bạn có thể xử lý, khoản tiết kiệm lớn nhất trước."
+        },
+        "table": {
+          "resource": "Tài nguyên",
+          "type": "Loại",
+          "suggestion": "Đề xuất",
+          "saving": "Tiết kiệm mỗi tháng",
+          "since": "Từ",
+          "review": "Xem xét"
+        }
       }
     },
     "edit": {

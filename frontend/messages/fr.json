@@ -3980,27 +3980,51 @@
       },
       "housekeeping": {
         "title": "Rangement",
-        "description": "Ce que vous pourriez archiver ou exécuter moins souvent parce que personne ne s'en sert, ce que cela économiserait, et les trois éléments à regarder en premier.",
+        "description": "Ce que vous pourriez archiver ou ralentir parce que personne ne l'utilise, ce que cela économiserait par type et sur les huit dernières semaines, et chaque suggestion à examiner.",
         "empty": "Rien à examiner.",
         "toReview": "{count, plural, one {# élément à examiner} other {# éléments à examiner}}",
         "amount": "environ {amount} par mois",
-        "types": {
-          "agent": "Agents {count}",
-          "workflow": "Workflows {count}",
-          "routine": "Routines {count}",
-          "watch": "Surveillances {count}",
-          "knowledge_base": "Bases de connaissances {count}",
-          "skill": "Skills {count}",
-          "skill_fork": "Forks de skills {count}",
-          "mcp_connection": "Serveurs MCP {count}",
-          "channel_bot": "Bots de canal {count}",
-          "api_key": "Clés API {count}",
-          "secret": "Clés du vault {count}",
-          "eval_suite": "Suites d'évaluation {count}",
-          "model_profile": "Modèles {count}"
+        "typeNames": {
+          "agent": "Agents",
+          "workflow": "Workflows",
+          "routine": "Routines",
+          "watch": "Surveillances",
+          "knowledge_base": "Bases de connaissances",
+          "skill": "Skills",
+          "skill_fork": "Forks de skills",
+          "mcp_connection": "Serveurs MCP",
+          "channel_bot": "Bots de canal",
+          "api_key": "Clés API",
+          "secret": "Clés du vault",
+          "eval_suite": "Suites d'évaluation",
+          "model_profile": "Modèles"
         },
         "open": "Ouvrir",
-        "unnamed": "Routine sans nom"
+        "unnamed": "Routine sans nom",
+        "measure": {
+          "label": "Afficher",
+          "count": "Nombre",
+          "amount": "Économie"
+        },
+        "noAmount": "aucun montant",
+        "byType": "Par type",
+        "otherTypes": "{count, plural, one {# autre type} other {# autres types}}",
+        "trend": "8 dernières semaines",
+        "trendCaption": "Suggestions ouvertes à la fin de chaque semaine",
+        "first": "À examiner en premier",
+        "reviewAll": {
+          "open": "Tout examiner ({count})",
+          "title": "Suggestions à examiner",
+          "description": "Chaque suggestion sur laquelle vous pouvez agir, la plus grande économie d'abord."
+        },
+        "table": {
+          "resource": "Ressource",
+          "type": "Type",
+          "suggestion": "Suggestion",
+          "saving": "Économie par mois",
+          "since": "Depuis",
+          "review": "Examiner"
+        }
       }
     },
     "edit": {

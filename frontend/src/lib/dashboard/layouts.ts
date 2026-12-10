@@ -286,7 +286,7 @@ const DEFAULT_SECTIONS: SectionDef[] = [
       { widget: "approvals", span: "s4", rows: "r3" },
       { widget: "recent-failures", span: "s4", rows: "r3" },
       { widget: "budget-headroom", span: "s4", rows: "r3" },
-      { widget: "housekeeping", span: "s12", rows: "r3" },
+      { widget: "housekeeping", span: "s12", rows: "r4" },
     ],
   },
   {

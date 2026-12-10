@@ -1,0 +1,105 @@
+"use client";
+
+import Link from "next/link";
+import { useLocale, useTranslations } from "next-intl";
+
+import { FindingBadge } from "@/components/housekeeping";
+import { useMoney } from "@/components/providers/currency-provider";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui";
+import { DataTable, type Column } from "@/components/ui/data-table";
+import { DIALOG_BROAD, DIALOG_SCROLL } from "@/lib/dialog-sizes";
+import type { HousekeepingFinding } from "@/lib/housekeeping-api";
+import { cn } from "@/lib/utils";
+import { byPriority, resourceHref } from "./housekeeping-links";
+import { HousekeepingRowActions } from "./housekeeping-row-actions";
+
+/** Every suggestion the caller may act on, one row each, with its own Review. */
+export function ReviewAllDialog({
+  open,
+  onOpenChange,
+  findings,
+  moneyVisible,
+}: {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  findings: HousekeepingFinding[];
+  moneyVisible: boolean;
+}) {
+  const t = useTranslations("dashboard.widgets.housekeeping");
+  const locale = useLocale();
+  const money = useMoney();
+  const day = new Intl.DateTimeFormat(locale, { dateStyle: "medium" });
+  const columns: Column<HousekeepingFinding>[] = [
+    {
+      key: "resource",
+      header: t("table.resource"),
+      cell: (finding) => (
+        <Link href={resourceHref(finding)} className="font-medium hover:underline">
+          {finding.resource_name || t("unnamed")}
+        </Link>
+      ),
+    },
+    {
+      key: "type",
+      header: t("table.type"),
+      hideBelow: "md",
+      cell: (finding) => t(`typeNames.${finding.resource_type}`),
+    },
+    {
+      key: "suggestion",
+      header: t("table.suggestion"),
+      cell: (finding) => <FindingBadge finding={finding} />,
+    },
+    ...(moneyVisible
+      ? [
+          {
+            key: "saving",
+            header: t("table.saving"),
+            align: "right" as const,
+            cell: (finding: HousekeepingFinding) =>
+              finding.estimated_monthly_usd === null
+                ? t("noAmount")
+                : money.format(finding.estimated_monthly_usd, locale),
+          },
+        ]
+      : []),
+    {
+      key: "since",
+      header: t("table.since"),
+      hideBelow: "sm",
+      cell: (finding) => day.format(new Date(finding.first_seen_at)),
+    },
+    {
+      key: "review",
+      header: <span className="sr-only">{t("table.review")}</span>,
+      align: "right",
+      cell: (finding) => (
+        <HousekeepingRowActions
+          finding={finding}
+          open={{ key: "open", label: t("open"), href: resourceHref(finding) }}
+        />
+      ),
+    },
+  ];
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className={cn(DIALOG_BROAD, DIALOG_SCROLL)}>
+        <DialogHeader>
+          <DialogTitle>{t("reviewAll.title")}</DialogTitle>
+          <DialogDescription>{t("reviewAll.description")}</DialogDescription>
+        </DialogHeader>
+        <DataTable
+          columns={columns}
+          rows={byPriority(findings)}
+          getRowKey={(finding) => finding.id}
+        />
+      </DialogContent>
+    </Dialog>
+  );
+}

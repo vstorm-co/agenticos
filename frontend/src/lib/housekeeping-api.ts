@@ -149,6 +149,19 @@ export interface HousekeepingSummary {
   money_visible: boolean;
 }
 
+export interface HousekeepingWeek {
+  /** The Monday the week starts on, in the caller's own time zone. */
+  week_start: string;
+  count: number;
+  estimated_monthly_usd: string | null;
+}
+
+/** What the caller had to review at the end of each of the last eight weeks, oldest first. */
+export interface HousekeepingWeeklySeries {
+  weeks: HousekeepingWeek[];
+  money_visible: boolean;
+}
+
 export interface HousekeepingKeep {
   id: string;
   resource_type: HousekeepingResourceType;
@@ -251,6 +264,10 @@ export async function listPlannedPauses(
 
 export async function getHousekeepingSummary(): Promise<HousekeepingSummary> {
   return apiClient.get<HousekeepingSummary>("/housekeeping/summary");
+}
+
+export async function getHousekeepingWeekly(): Promise<HousekeepingWeeklySeries> {
+  return apiClient.get<HousekeepingWeeklySeries>("/housekeeping/summary/weekly");
 }
 
 export async function keepResource(keep: HousekeepingKeepCreate): Promise<HousekeepingKeep> {

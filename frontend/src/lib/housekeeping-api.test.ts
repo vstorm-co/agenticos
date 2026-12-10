@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { apiClient } from "@/lib/api-client";
 import {
   getHousekeepingSummary,
+  getHousekeepingWeekly,
   getResourceUsage,
   keepResource,
   listHousekeepingFindings,
@@ -65,6 +66,7 @@ describe("deciding about a suggestion", () => {
     vi.mocked(apiClient.post).mockResolvedValue({});
 
     await getHousekeepingSummary();
+    await getHousekeepingWeekly();
     await getResourceUsage("watch", "w1");
     await keepResource({
       resource_type: "routine",
@@ -76,6 +78,7 @@ describe("deciding about a suggestion", () => {
     await snoozeFinding("f1", "1w");
 
     expect(apiClient.get).toHaveBeenCalledWith("/housekeeping/summary");
+    expect(apiClient.get).toHaveBeenCalledWith("/housekeeping/summary/weekly");
     expect(apiClient.get).toHaveBeenCalledWith("/housekeeping/resources/watch/w1/usage");
     expect(apiClient.post).toHaveBeenCalledWith("/housekeeping/keeps", {
       resource_type: "routine",

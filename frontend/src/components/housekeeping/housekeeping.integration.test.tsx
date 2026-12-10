@@ -13,7 +13,11 @@ import {
   PlannedPauseMenu,
   UsageCard,
 } from "@/components/housekeeping";
-import { useHousekeepingFindings, useRowFindings } from "@/hooks/use-housekeeping-findings";
+import {
+  useHousekeepingFindings,
+  useHousekeepingWeekly,
+  useRowFindings,
+} from "@/hooks/use-housekeeping-findings";
 import { apiClient } from "@/lib/api-client";
 import type { HousekeepingFinding, PlannedPause, ResourceUsage } from "@/lib/housekeeping-api";
 
@@ -1020,6 +1024,13 @@ describe("reading suggestions for a list", () => {
     result.current.refetch();
     await waitFor(() => expect(result.current.error).toBeNull());
     expect(result.current.findings.map((item) => item.id)).toEqual(["f1"]);
+  });
+
+  it("reads the weekly series for the active organization", async () => {
+    routes["/housekeeping/summary/weekly"] = { weeks: [], money_visible: false };
+    const { result } = renderHook(() => useHousekeepingWeekly(), { wrapper });
+
+    await waitFor(() => expect(result.current.data).toEqual({ weeks: [], money_visible: false }));
   });
 
   it("reads nothing without an active organization", () => {

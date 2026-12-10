@@ -9510,27 +9510,51 @@
       },
       "housekeeping": {
         "title": "Temizlik",
-        "description": "Kimse kullanmadığı için arşivleyebileceğiniz veya daha seyrek çalıştırabileceğiniz şeyler, bunun ne kadar tasarruf sağlayacağı ve önce bakmanız gereken üç öğe.",
+        "description": "Kimse kullanmadığı için arşivleyebileceğiniz veya yavaşlatabileceğiniz şeyler, bunun türe göre ve son sekiz haftada ne kadar tasarruf sağlayacağı ve incelenecek her öneri.",
         "empty": "İncelenecek bir şey yok.",
         "toReview": "{count, plural, one {İncelenecek # öğe} other {İncelenecek # öğe}}",
         "amount": "ayda yaklaşık {amount}",
-        "types": {
-          "agent": "Agent'lar {count}",
-          "workflow": "Workflow'lar {count}",
-          "routine": "Rutinler {count}",
-          "watch": "İzlemeler {count}",
-          "knowledge_base": "Bilgi tabanları {count}",
-          "skill": "Skill'ler {count}",
-          "skill_fork": "Skill fork'ları {count}",
-          "mcp_connection": "MCP sunucuları {count}",
-          "channel_bot": "Kanal botları {count}",
-          "api_key": "API anahtarları {count}",
-          "secret": "Vault anahtarları {count}",
-          "eval_suite": "Test paketleri {count}",
-          "model_profile": "Modeller {count}"
+        "typeNames": {
+          "agent": "Agent'lar",
+          "workflow": "Workflow'lar",
+          "routine": "Rutinler",
+          "watch": "İzlemeler",
+          "knowledge_base": "Bilgi tabanları",
+          "skill": "Skill'ler",
+          "skill_fork": "Skill fork'ları",
+          "mcp_connection": "MCP sunucuları",
+          "channel_bot": "Kanal botları",
+          "api_key": "API anahtarları",
+          "secret": "Vault anahtarları",
+          "eval_suite": "Test paketleri",
+          "model_profile": "Modeller"
         },
         "open": "Aç",
-        "unnamed": "Adsız rutin"
+        "unnamed": "Adsız rutin",
+        "measure": {
+          "label": "Göster",
+          "count": "Sayı",
+          "amount": "Tasarruf"
+        },
+        "noAmount": "tutar yok",
+        "byType": "Türe göre",
+        "otherTypes": "{count, plural, other {# diğer tür}}",
+        "trend": "Son 8 hafta",
+        "trendCaption": "Her haftanın sonunda açık öneriler",
+        "first": "Önce bakılmaya değer",
+        "reviewAll": {
+          "open": "Tümünü incele ({count})",
+          "title": "İncelenecek öneriler",
+          "description": "Üzerinde işlem yapabileceğiniz her öneri, en büyük tasarruf önce."
+        },
+        "table": {
+          "resource": "Kaynak",
+          "type": "Tür",
+          "suggestion": "Öneri",
+          "saving": "Aylık tasarruf",
+          "since": "Başlangıç",
+          "review": "İncele"
+        }
       }
     },
     "actions": {
