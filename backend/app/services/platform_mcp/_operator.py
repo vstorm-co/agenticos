@@ -24,6 +24,7 @@ from app.schemas.project_resource import ProjectResourceRef
 from app.schemas.resource_grant import GrantLevelLiteral, VisibilityLiteral
 from app.schemas.table_view import TableViewConfig, ViewKind, ViewName, ViewVisibility
 from app.schemas.virtual_table import MAX_BATCH, MAX_COMMENT_MENTIONS, RecordCreate
+from app.services.agent_trigger import OCCURRENCE_ID
 from app.services.operator_plan import read_plan
 from app.services.platform_mcp._api import PlatformApi
 
@@ -66,14 +67,16 @@ def repeat_task_prompt(task_id: UUID, due_in_days: int | None) -> str:
 
     The task's title and description are whatever somebody typed, so they never
     reach the routine: the server copies the task (`copy_task`), and the run sees
-    neither. The external id names the task and the day, so a retried occurrence
-    finds its copy instead of making a second one.
+    neither. The external id names the task and the occurrence, filled in as the
+    routine fires (`OCCURRENCE_ID`), so each occurrence makes its own copy - an
+    hourly one included - and a retried occurrence finds its copy instead of
+    making a second one.
     """
     due = f" and `due_in_days` {due_in_days}" if due_in_days is not None else ""
     return (
         f'Call the copy_task tool once with `task_id` "{task_id}", `external_id` '
-        f"\"repeat:{task_id}:\" followed by today's date as YYYY-MM-DD in this routine's "
-        f"time zone{due}, and do nothing else. Reply with the new task's id."
+        f'"repeat:{task_id}:{OCCURRENCE_ID}"{due}, and do nothing else. '
+        "Reply with the new task's id."
     )
 
 

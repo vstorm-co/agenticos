@@ -446,7 +446,9 @@ class TestRepeatingATask:
             "shared",
         )
         prompt = body["prompt"]
-        assert "copy_task" in prompt and f'"repeat:{TASK}:"' in prompt
+        # Keyed by the occurrence the fire fills in, never by a day the model works out.
+        assert "copy_task" in prompt and f'"repeat:{TASK}:{{{{occurrence_id}}}}"' in prompt
+        assert "date" not in prompt
         assert "`due_in_days` 2" in prompt
         # Whatever somebody typed into the task never becomes the routine's prompt.
         assert _TASK_READ["description"] not in prompt

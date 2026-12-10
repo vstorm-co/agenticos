@@ -290,6 +290,10 @@ class TriggerDispatch:
     job_id: UUID | None
 
 
+OCCURRENCE_ID = "{{occurrence_id}}"
+"""Replaced in a routine's prompt, as it fires, by the id of that one occurrence."""
+
+
 def _next_fire_from(trigger: AgentTrigger, *, now: datetime) -> datetime | None:
     """When this trigger should next fire, measured from `now` - either kind."""
     if trigger.one_shot is True:
@@ -3636,12 +3640,15 @@ class AgentTriggerService:
 
         from app.services.agent_runner import AgentRunnerService
 
-        message = trigger.prompt
+        # The occurrence a fire is, stable across the job's retries of it: what a
+        # repeating task's copy is keyed by, so each occurrence makes one copy.
+        prompt = trigger.prompt.replace(OCCURRENCE_ID, str(activation_id))
+        message = prompt
         if event_context is not None:
             message = (
                 event_context
                 if trigger.event_prompt_template
-                else _with_event(trigger.prompt, event_context)
+                else _with_event(prompt, event_context)
             )
         # This trigger's tail before the fire opens a run of its own. Every fire ends
         # by stamping `last_run_id` against the run it created, so the run named here

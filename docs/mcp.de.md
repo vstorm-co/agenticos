@@ -1,5 +1,5 @@
 ---
-source_sha: "a33d33177669"
+source_sha: "63479cba0a7f"
 ---
 
 # MCP — die Tools, die hier niemand schreiben muss { #mcp-the-tools-nobody-here-has-to-write }
@@ -1593,7 +1593,7 @@ Verbindungsprüfungen aktualisieren erkannte Tools und den Status. Deshalb warte
 | `set_default_virtual_table_view`, `archive_virtual_table`, `restore_virtual_table`, `import_virtual_table_records` | `tables:edit` auf der Tabelle |
 | `list_record_comments`, `comment_on_record` | `tables:view` auf der Tabelle; Erwähnungen in einem Kommentar benachrichtigen nur Personen, die sie öffnen können |
 | `delete_task` | Bearbeitungsrecht am Board der Aufgabe |
-| `repeat_task` | Zugriff auf die Aufgabe und `agents:run` auf dem Agenten, dessen Routine jede Kopie anlegt; fragt immer. Die Routine nennt die Aufgabe nur über ihre ID und ruft `copy_task` auf, sodass der Text der Aufgabe nie ihr Prompt wird |
+| `repeat_task` | Zugriff auf die Aufgabe und `agents:run` auf dem Agenten, dessen Routine jede Kopie anlegt; fragt immer. Die Routine nennt die Aufgabe nur über ihre ID und ruft `copy_task` auf, sodass der Text der Aufgabe nie ihr Prompt wird. Jedes Vorkommen legt eine Kopie an, auch ein stündliches, und ein wiederholtes Vorkommen findet die Kopie, die es angelegt hat |
 | `copy_task` | Bearbeitungszugriff auf das Board der Aufgabe; der Server kopiert die Aufgabe und gibt nur die ID der Kopie zurück; fragt, wenn die Kopie einem Agenten Arbeit übergibt |
 | `list_project_files`, `read_project_file` | Zugriff auf das Projekt. Nicht angeboten in einem Gruppenchat, einem Projektchat, einem zum Bearbeiten geteilten Chat oder einem Datensatz-Thread. |
 | `list_project_resources` | Zugriff auf das Projekt |

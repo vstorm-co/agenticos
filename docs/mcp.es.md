@@ -1,5 +1,5 @@
 ---
-source_sha: "a33d33177669"
+source_sha: "63479cba0a7f"
 ---
 
 # MCP — las herramientas que aquí nadie tiene que escribir { #mcp-the-tools-nobody-here-has-to-write }
@@ -1572,7 +1572,7 @@ Las comprobaciones de conexión actualizan las herramientas descubiertas y el es
 | `set_default_virtual_table_view`, `archive_virtual_table`, `restore_virtual_table`, `import_virtual_table_records` | `tables:edit` sobre la tabla |
 | `list_record_comments`, `comment_on_record` | `tables:view` sobre la tabla; las menciones de un comentario solo notifican a quien puede abrirla |
 | `delete_task` | acceso de edición al tablero de la tarea |
-| `repeat_task` | acceso a la tarea y `agents:run` sobre el agente cuya rutina crea cada copia; siempre pregunta. La rutina nombra la tarea solo por su id y llama a `copy_task`, así que el texto de la tarea nunca se convierte en su prompt |
+| `repeat_task` | acceso a la tarea y `agents:run` sobre el agente cuya rutina crea cada copia; siempre pregunta. La rutina nombra la tarea solo por su id y llama a `copy_task`, así que el texto de la tarea nunca se convierte en su prompt. Cada ocurrencia crea una copia, también cada hora, y una ocurrencia reintentada encuentra la copia que hizo |
 | `copy_task` | acceso de edición al tablero de la tarea; el servidor copia la tarea y devuelve solo el id de la copia; pregunta cuando la copia entrega trabajo a un agente |
 | `list_project_files`, `read_project_file` | acceso al proyecto. No se ofrecen en un chat de grupo, un chat de proyecto, un chat compartido para editar ni un hilo de registro. |
 | `list_project_resources` | acceso al proyecto |

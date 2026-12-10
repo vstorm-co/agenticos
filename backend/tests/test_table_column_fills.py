@@ -662,6 +662,41 @@ async def test_the_next_cell_is_asked_for_as_the_member_with_the_record_as_data(
     assert cell.inputs == {str(COMPANY): "Acme"}
 
 
+async def test_a_formula_read_is_compared_through_the_cells_it_is_worked_out_from(monkeypatch):
+    """Codex on #3959: `Total = Price * Quantity` is never stored; a Quantity edit
+    while the agent answers must still keep the old answer out."""
+    price, quantity, total = uuid.uuid4(), uuid.uuid4(), uuid.uuid4()
+    columns = [
+        ColumnDef(id=price, label="Price", type="number"),
+        ColumnDef(id=quantity, label="Quantity", type="integer"),
+        ColumnDef(id=total, label="Total", type="formula", formula="{Price} * {Quantity}"),
+        ColumnDef(id=SIZE, label="Size", type="integer", fill=_settings(reads=[total])),
+    ]
+    record = SimpleNamespace(
+        id=uuid.uuid4(),
+        table_id=uuid.uuid4(),
+        external_id=None,
+        schema_version=1,
+        values={str(price): 2, str(quantity): 3},
+        revision=1,
+        created_at=datetime.now(UTC),
+        updated_at=None,
+        created_by=None,
+        updated_by=None,
+        created_source=None,
+        updated_source=None,
+        cell_meta=None,
+    )
+    fill = _fill(pending=_queued(record.id))
+    filler = _filler(monkeypatch, fill, columns=columns, record=record)
+    monkeypatch.setattr(filler, "_read_through", AsyncMock(side_effect=lambda _c, _t, r: r))
+
+    cell = await filler.next_cell(PAYLOAD)
+
+    assert isinstance(cell, module._Cell)
+    assert cell.inputs == {str(price): 2, str(quantity): 3, str(total): None}
+
+
 @pytest.mark.parametrize(
     ("setup", "reason"),
     [

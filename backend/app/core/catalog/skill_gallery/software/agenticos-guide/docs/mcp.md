@@ -1469,7 +1469,7 @@ Connection checks update discovered tools and status. `test_my_connection` there
 | `set_default_virtual_table_view`, `archive_virtual_table`, `restore_virtual_table`, `import_virtual_table_records` | `tables:edit` on the table |
 | `list_record_comments`, `comment_on_record` | `tables:view` on the table; a comment's mentions notify only people who can open it |
 | `delete_task` | edit access to the task's board |
-| `repeat_task` | access to the task and `agents:run` on the agent whose routine makes each copy; always asks. The routine names the task by its id alone and calls `copy_task`, so the task's text never becomes its prompt |
+| `repeat_task` | access to the task and `agents:run` on the agent whose routine makes each copy; always asks. The routine names the task by its id alone and calls `copy_task`, so the task's text never becomes its prompt. Each occurrence makes one copy, an hourly one included, and a retried occurrence finds the copy it made |
 | `copy_task` | edit access to the task's board; the server copies the task and returns only the copy's id; asks when the copy hands work to an agent |
 | `list_project_files`, `read_project_file` | access to the project. Not offered in a group chat, a project chat, a chat shared for editing or a record thread. |
 | `list_project_resources` | access to the project |

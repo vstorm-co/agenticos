@@ -625,7 +625,13 @@ class ColumnFiller(RecordOperations):
             before=record.values.get(key),
             prompt=fill_prompt(settings.instruction, column, shown, reads),
             review_when_unsure=settings.review_when_unsure,
-            inputs={str(read.id): record.values.get(str(read.id)) for read in reads},
+            # Every stored cell the read columns are worked out from, as the refill
+            # on change follows them: a formula's value is never stored, so its
+            # own cell would compare equal however its inputs changed.
+            inputs={
+                str(read): record.values.get(str(read))
+                for read in reach(columns, settings.reads).columns
+            },
         )
 
     async def _context(self, organization_id: UUID, runner: Runner) -> AuthContext | None:
