@@ -50,8 +50,12 @@ async def project_filter(
 ) -> Callable[[table_home_repo.Belonging], bool]:
     """Whether the caller may see a project a table is linked to, by its name.
 
-    `needed` is whether any link is to be judged; without one no grant is read.
+    `needed` is whether any link is to be judged; without one no grant is read. A
+    caller without `projects:view`, held and allowed to the key, sees none, their
+    own private projects included (Codex on #3959).
     """
+    if not (ctx.has(Perm.PROJECTS_VIEW) and ctx.key_allows(Perm.PROJECTS_VIEW)):
+        return lambda _project: False
     me = ctx.subject_id
     granted = (
         await visible_resource_ids(db, ctx, resource_type=PROJECT, perm=Perm.PROJECTS_VIEW)

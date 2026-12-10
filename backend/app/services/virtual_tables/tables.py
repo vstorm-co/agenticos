@@ -63,6 +63,7 @@ from app.services.virtual_tables.exceptions import (
     SchemaDependencyError,
     SchemaVersionConflictError,
 )
+from app.services.virtual_tables.fills import stop_changed
 from app.services.virtual_tables.home import home_facts
 from app.services.virtual_tables.principals import principal_problems
 from app.services.virtual_tables.quotas import enforce_storage, enforce_table_count, lock_storage
@@ -553,7 +554,8 @@ class TableOperations(Operations):
                 expected_version=data.expected_version, current_version=table.schema_version
             )
         previous = await self._columns(table)
-        columns = await self._stamp_fills(ctx, build_columns(data.columns, previous))
+        built = build_columns(data.columns, previous)
+        columns = await self._stamp_fills(ctx, built)
         from app.services.tasks import TaskLifecycle
 
         await TaskLifecycle(self.db).protect_schema(ctx, table_id, columns)
@@ -585,6 +587,12 @@ class TableOperations(Operations):
                     await self._number_records(ctx, table, column_id)
                 await enforce_storage(self.db, ctx, table)
         await self._refuse_empty_required(table, columns, change.required)
+        await stop_changed(
+            self.db,
+            organization_id=ctx.organization_id,
+            table_id=table.id,
+            column_ids=_refilled(previous, built),
+        )
         version = table.schema_version + 1
         await virtual_table_repo.add_schema_version(
             self.db,
@@ -928,6 +936,23 @@ class TableOperations(Operations):
                     for dependent in dependents
                 ]
             )
+
+
+def _refilled(previous: list[ColumnDef], built: list[ColumnDef]) -> list[UUID]:
+    """Columns that had a fill and now have another, none, or are archived.
+
+    `build_columns` keeps an unchanged fill as it was, stamped, and leaves a changed
+    one unstamped, so an unstamped fill on a column that had one is a changed fill.
+    """
+    now = {column.id: column for column in built}
+    changed = []
+    for old in previous:
+        if old.fill is None:
+            continue
+        new = now.get(old.id)
+        if new is None or new.archived or new.fill is None or new.fill.configured_by is None:
+            changed.append(old.id)
+    return changed
 
 
 def _newly_numbered(previous: Sequence[ColumnDef], columns: Sequence[ColumnDef]) -> list[UUID]:

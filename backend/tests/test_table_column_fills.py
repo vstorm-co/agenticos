@@ -488,6 +488,7 @@ def _filler(monkeypatch, fill, *, columns=None, record=None) -> module.ColumnFil
         "app.services.agent_registry.AgentRegistryService.get_runnable_spec", AsyncMock()
     )
     monkeypatch.setattr(module.virtual_table_repo, "get_record", AsyncMock(return_value=record))
+    monkeypatch.setattr(module.quotas, "lock_storage", AsyncMock())
     return filler
 
 
@@ -666,6 +667,22 @@ async def test_the_answer_is_written_as_the_agent_with_where_it_came_from(
 @asynccontextmanager
 async def _nested():
     yield
+
+
+async def test_settling_locks_storage_before_the_record_as_an_edit_does(monkeypatch):
+    """Codex on #3959: the reverse order deadlocks with a person editing the record."""
+    record = _record({str(SIZE): 40})
+    fill = _fill(pending=[str(record.id)])
+    filler = _filler(monkeypatch, fill, record=record)
+    order: list[str] = []
+    module.quotas.lock_storage.side_effect = lambda *_: order.append("storage")
+    module.virtual_table_repo.get_record.side_effect = lambda *_, **__: (
+        order.append("record") or record
+    )
+
+    await filler.settle(_cell(fill, record.id), _answered(12))
+
+    assert order == ["storage", "record"]
 
 
 async def test_a_cell_a_person_changed_meanwhile_is_kept(monkeypatch):
@@ -888,3 +905,43 @@ async def test_cells_to_review_are_one_item_a_column_a_day_linking_the_table():
         "column_label": "Size",
         "count": "2",
     }
+
+
+class TestAChangedFillStopsTheRunningOne:
+    """Codex on #3959: settling checks only that its fill runs, so a change must stop it."""
+
+    def test_a_changed_removed_or_archived_fill_is_named_and_a_kept_one_is_not(self):
+        previous = _columns()
+        kept = build_columns(
+            [ColumnInput.model_validate(c.model_dump(exclude={"revision"})) for c in previous],
+            previous,
+        )
+        assert tables_module._refilled(previous, kept) == []
+        reworded = [
+            previous[0],
+            previous[1].model_copy(
+                update={"fill": _settings(instruction="Revenue?", configured_by=None)}
+            ),
+        ]
+        assert tables_module._refilled(previous, reworded) == [SIZE]
+        assert tables_module._refilled(previous, [previous[0]]) == [SIZE]
+        archived = [previous[0], previous[1].model_copy(update={"archived": True})]
+        assert tables_module._refilled(previous, archived) == [SIZE]
+        assert tables_module._refilled(
+            previous, [previous[0], previous[1].model_copy(update={"fill": None})]
+        ) == [SIZE]
+
+    async def test_only_a_running_fill_is_stopped(self, monkeypatch):
+        running, done = _fill(), _fill(state="done")
+        latest = AsyncMock(side_effect=[running, done, None])
+        monkeypatch.setattr(module.fill_repo, "latest", latest)
+        monkeypatch.setattr(module.fill_repo, "get", AsyncMock(return_value=running))
+        db = MagicMock(flush=AsyncMock())
+
+        await module.stop_changed(
+            db, organization_id=ORG, table_id=uuid.uuid4(), column_ids=[SIZE, COMPANY, uuid.uuid4()]
+        )
+
+        assert (running.state, running.stop_reason) == ("stopped", "changed")
+        assert done.state == "done"
+        module.fill_repo.get.assert_awaited_once()

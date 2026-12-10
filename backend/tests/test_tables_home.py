@@ -7,7 +7,7 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 
-from app.core.permissions import AuthContext
+from app.core.permissions import AuthContext, Perm
 from app.repositories.table_home import Belonging, LastChange
 from app.services.virtual_tables.home import home_facts
 from app.services.virtual_tables.templates import _TEMPLATES, list_templates
@@ -22,9 +22,11 @@ def _table(owner: uuid.UUID | None) -> SimpleNamespace:
     return SimpleNamespace(id=uuid.uuid4(), owner_user_id=owner)
 
 
-async def _facts(tables, *, boards=None, projects=None, changes=None, granted=None):
+async def _facts(
+    tables, *, boards=None, projects=None, changes=None, granted=None, key_scopes=None
+):
     repo = "app.services.virtual_tables.home.table_home_repo"
-    ctx = AuthContext(user_id=ME, organization_id=uuid.uuid4(), role="owner")
+    ctx = AuthContext(user_id=ME, organization_id=uuid.uuid4(), role="owner", key_scopes=key_scopes)
     with (
         patch(f"{repo}.belongings", AsyncMock(return_value=(boards or {}, projects or {}))),
         patch(f"{repo}.view_kinds", AsyncMock(return_value={})),
@@ -60,6 +62,19 @@ async def test_a_role_that_sees_every_project_is_told_any_project_s_name():
     link = Belonging("project", PROJECT, "Launch", "private", SOMEONE)
     facts, _ = await _facts([table], projects={table.id: [link]}, granted=None)
     assert facts[table.id].belongs_to.name == "Launch"
+
+
+async def test_a_key_without_projects_view_is_told_no_project_not_even_its_own():
+    """Codex on #3959: `tables:view` alone does not reveal the issuer's private project."""
+    table = _table(ME)
+    link = Belonging("project", PROJECT, "Launch", "private", ME)
+    facts, _ = await _facts(
+        [table],
+        projects={table.id: [link]},
+        granted=None,
+        key_scopes=frozenset({Perm.TABLES_VIEW}),
+    )
+    assert facts[table.id].belongs_to.name != "Launch"
 
 
 async def test_a_granted_private_project_is_named_and_a_broken_source_names_nobody():

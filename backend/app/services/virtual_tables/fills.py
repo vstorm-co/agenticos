@@ -24,7 +24,7 @@ changes a cell while the agent works on it keeps their value.
 
 import enum
 import logging
-from collections.abc import Collection, Sequence
+from collections.abc import Collection, Iterable, Sequence
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
@@ -66,6 +66,7 @@ from app.schemas.virtual_table import (
 )
 from app.services.access import member_context
 from app.services.background_jobs import enqueue
+from app.services.virtual_tables import quotas
 from app.services.virtual_tables._base import Operations
 from app.services.virtual_tables.drafts import property_line
 from app.services.virtual_tables.record_sources import filling, filling_now, from_agent
@@ -294,6 +295,27 @@ async def _queue(
         concurrency_key=key,
     )
     return fill
+
+
+async def stop_changed(
+    db: AsyncSession, *, organization_id: UUID, table_id: UUID, column_ids: Iterable[UUID]
+) -> None:
+    """Stop the running fill of each column whose fill a schema change altered or removed.
+
+    Settling checks only that its fill still runs, so this is what keeps an answer
+    asked for under the old instruction or reads out of a column that now means
+    something else; the next fill runs on the new settings (Codex on #3959).
+    """
+    for column_id in column_ids:
+        latest = await fill_repo.latest(
+            db, organization_id=organization_id, table_id=table_id, column_id=column_id
+        )
+        if latest is None or latest.state != FillState.RUNNING.value:
+            continue
+        fill = await fill_repo.get(db, latest.id, organization_id=organization_id, for_update=True)
+        if fill is not None and fill.state == FillState.RUNNING.value:
+            _end(fill, FillStop.CHANGED)
+    await db.flush()
 
 
 async def react_to_write(
@@ -605,6 +627,9 @@ class ColumnFiller(RecordOperations):
         self, cell: _Cell, answered: _Answered
     ) -> Literal["filled", "needs_review", "failed"] | None:
         """The cell's new state, written with its value; `None` when a person got there first."""
+        # Storage before the record, the order an ordinary edit takes them in, so a
+        # fill settling while a person edits the same record cannot deadlock with it.
+        await quotas.lock_storage(self.db, cell.ctx)
         record = await virtual_table_repo.get_record(
             self.db,
             cell.record_id,

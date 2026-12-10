@@ -57,6 +57,8 @@ MAX_AGENDA_SPAN = timedelta(days=7)
 """The widest range one agenda read covers: a day, or a working week."""
 MAX_TASK_BOARDS = 20
 """The task boards a *My tasks* layer reads, the person's own first."""
+MAX_TASK_ROWS = 2000
+"""The due rows a *My tasks* layer looks through on one board for the viewer's open tasks."""
 MAX_ROUTINES = 200
 """The routines an *Agent runs* layer expands into fires."""
 MAX_FIRES_PER_ROUTINE = 62
@@ -387,40 +389,53 @@ class CalendarOperations(TableViewOperations):
                 continue
             read += 1
             due = UUID(board.column_ids["due_at"])
-            rows = await virtual_table_repo.list_records(
-                self.db,
-                table_id=table.id,
-                organization_id=ctx.organization_id,
-                filters=[
-                    FilterClause(column_id=due, kind=SqlKind.DATETIME, op="gte", value=low),
-                    FilterClause(column_id=due, kind=SqlKind.DATETIME, op="lt", value=high),
-                ],
-                search=None,
-                sort=SortClause(direction="asc", column_id=due, kind=SqlKind.DATETIME),
-                skip=0,
-                limit=MAX_LAYER_ITEMS - len(items) + 1,
-            )
             mine = _owns(ctx, board)
             person = board.column_ids["assignee_user_id"]
             title = board.column_ids["title"]
             status = board.column_ids["status"]
             closed = {board.status_ids["done"], board.status_ids["cancelled"]}
-            for row in rows[: MAX_LAYER_ITEMS - len(items)]:
-                values = row.values
-                if values.get(status) in closed:
-                    continue
-                if not mine and values.get(person) != str(ctx.subject_id):
-                    continue
-                items.append(
-                    CalendarLayerItem(
-                        id=str(row.id),
-                        title=str(values.get(title) or ""),
-                        start=str(values[str(due)]),
-                        table_id=table.id,
-                        record_id=row.id,
-                    )
+            # Paged rather than limited once: closed tasks and other people's take rows
+            # the SQL limit would count, and would hide open ones due later (Codex on #3959).
+            skip = 0
+            full = False
+            while skip < MAX_TASK_ROWS:
+                rows = await virtual_table_repo.list_records(
+                    self.db,
+                    table_id=table.id,
+                    organization_id=ctx.organization_id,
+                    filters=[
+                        FilterClause(column_id=due, kind=SqlKind.DATETIME, op="gte", value=low),
+                        FilterClause(column_id=due, kind=SqlKind.DATETIME, op="lt", value=high),
+                    ],
+                    search=None,
+                    sort=SortClause(direction="asc", column_id=due, kind=SqlKind.DATETIME),
+                    skip=skip,
+                    limit=_PAGE,
                 )
-            capped = capped or len(rows) > MAX_LAYER_ITEMS - len(items)
+                for row in rows:
+                    values = row.values
+                    if values.get(status) in closed:
+                        continue
+                    if not mine and values.get(person) != str(ctx.subject_id):
+                        continue
+                    if len(items) >= MAX_LAYER_ITEMS:
+                        full = True
+                        break
+                    items.append(
+                        CalendarLayerItem(
+                            id=str(row.id),
+                            title=str(values.get(title) or ""),
+                            start=str(values[str(due)]),
+                            table_id=table.id,
+                            record_id=row.id,
+                        )
+                    )
+                if full or len(rows) < _PAGE:
+                    break
+                skip += _PAGE
+            else:
+                full = True
+            capped = capped or full
         return CalendarLayerRead(
             key="my_tasks", kind="my_tasks", label="", available=True, capped=capped, items=items
         )
@@ -525,11 +540,12 @@ def _fires(trigger: AgentTrigger, window: _Range) -> list[datetime]:
     fire = trigger.next_fire_at
     fires: list[datetime] = []
     while fire is not None and fire < window.end and len(fires) < MAX_FIRES_PER_ROUTINE:
+        # A routine has ended once `ends_at` has come, so a fire from then on never happens.
+        if trigger.ends_at is not None and fire >= trigger.ends_at:
+            break
         if fire >= window.start:
             fires.append(fire)
         if trigger.one_shot:
-            break
-        if trigger.ends_at is not None and fire >= trigger.ends_at:
             break
         fire = schedule_next(
             schedule_kind=trigger.schedule_kind,

@@ -188,6 +188,39 @@ async def test_new_records_join_one_running_fill_and_a_member_who_left_stops_it(
     assert (fill.state, fill.stop_reason, len(fill.pending)) == ("stopped", "access", 2)
 
 
+async def test_a_changed_instruction_stops_the_fill_and_its_answer_is_not_written(db):
+    """Codex on #3959: the same member rewording a fill must not take an old answer."""
+    ctx, service, table = await _leads(db)
+    quantity = cid(table, "Quantity")
+    record = (
+        await service.create_record(
+            ctx, table.id, RecordCreate(values={cid(table, "Customer"): "Acme"})
+        )
+    ).record
+    started = await service.start_fill(ctx, table.id, uuid.UUID(quantity), FillStart())
+    assert started.fill is not None
+    filler = ColumnFiller(db)
+    cell = await filler.next_cell(
+        FillColumn(organization_id=ctx.organization_id, fill_id=started.fill.id)
+    )
+    assert isinstance(cell, _Cell)
+
+    current = await service.describe_table(ctx, table.id)
+    await service.update_schema(
+        ctx,
+        table.id,
+        SchemaUpdate(
+            expected_version=current.schema_version,
+            columns=_with_fill(current, instruction="How many people work there?"),
+        ),
+    )
+    await filler.settle(cell, _answer(12))
+
+    fill = await fill_repo.get(db, started.fill.id, organization_id=ctx.organization_id)
+    assert fill is not None and (fill.state, fill.stop_reason) == ("stopped", "changed")
+    assert quantity not in (await service.get_record(ctx, table.id, record.id)).values
+
+
 async def test_another_organization_reaches_no_fill(db):
     ctx, service, table = await _leads(db)
     stranger = await make_user(db)

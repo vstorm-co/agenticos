@@ -562,6 +562,46 @@ async def test_my_tasks_skips_archived_boards_and_stops_at_its_limits(db, monkey
     assert read.layers[0].items == []
 
 
+async def test_my_tasks_reads_past_earlier_tasks_it_does_not_show(db, monkeypatch):
+    """Codex on #3959: closed and other people's tasks due first no longer use up the read."""
+    _tables, views, ctx, _owner, org, table = await _setup(db)
+    tasks = TaskService(db)
+    colleague = await _member(db, org.id, role="owner")
+    early = datetime(2026, 12, 2, 9, tzinfo=UTC)
+    for index in range(3):
+        await tasks.create(
+            colleague,
+            TaskCreate(title=f"Not yours {index}", due_at=early, scope="organization"),
+        )
+    mine = await tasks.create(
+        colleague,
+        TaskCreate(
+            title="For you",
+            due_at=datetime(2026, 12, 20, 9, tzinfo=UTC),
+            scope="organization",
+            assignee_user_id=ctx.user_id,
+        ),
+    )
+    view = await views.create_view(
+        ctx,
+        table.id,
+        TableViewCreate(
+            name="Plan", kind="calendar", config=_config(table, layers=[CalendarTasksLayer()])
+        ),
+    )
+    monkeypatch.setattr(calendar_module, "_PAGE", 1)
+    monkeypatch.setattr(calendar_module, "MAX_LAYER_ITEMS", 1)
+
+    read = await views.read_calendar(ctx, table.id, view.id, start=_MONTH, end=_NEXT)
+
+    assert [item.record_id for item in read.layers[0].items] == [mine.id]
+    assert read.layers[0].capped is False
+
+    monkeypatch.setattr(calendar_module, "MAX_TASK_ROWS", 2)
+    read = await views.read_calendar(ctx, table.id, view.id, start=_MONTH, end=_NEXT)
+    assert (read.layers[0].items, read.layers[0].capped) == ([], True)
+
+
 async def test_my_tasks_leaves_out_a_board_the_viewer_cannot_see(db):
     _tables, views, ctx, _owner, org, table = await _setup(db)
     colleague = await _member(db, org.id, role="owner")
