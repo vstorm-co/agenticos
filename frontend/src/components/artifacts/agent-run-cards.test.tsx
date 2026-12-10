@@ -23,34 +23,42 @@ vi.mock("@/components/files/file-viewer", () => ({
     </div>
   ),
 }));
-// The carousel has its own tests: here it answers every question it is given at once.
-vi.mock("@/components/ui", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@/components/ui")>()),
-  QuestionPrompt: ({
-    questions,
-    disabled,
-    onComplete,
-  }: {
-    questions: { question: string }[];
-    disabled: boolean;
-    onComplete: (answers: { answer: string; selected?: string[]; skipped: boolean }[]) => void;
-  }) => (
-    <button
-      disabled={disabled}
-      onClick={() =>
-        onComplete(
-          questions.map((asked, index) =>
-            index === 0
-              ? { answer: "", selected: ["Q1"], skipped: false }
-              : { answer: `about ${asked.question}`, skipped: false },
-          ),
-        )
-      }
-    >
-      Answer {questions.length}
-    </button>
-  ),
-}));
+// The carousel has its own tests: here it answers every question it is given at once,
+// and counts how often a fresh one was mounted.
+const prompts = { mounted: 0 };
+vi.mock("@/components/ui", async (importOriginal) => {
+  const { useState } = await import("react");
+  return {
+    ...(await importOriginal<typeof import("@/components/ui")>()),
+    QuestionPrompt: function Prompt({
+      questions,
+      disabled,
+      onComplete,
+    }: {
+      questions: { question: string }[];
+      disabled: boolean;
+      onComplete: (answers: { answer: string; selected?: string[]; skipped: boolean }[]) => void;
+    }) {
+      useState(() => ++prompts.mounted);
+      return (
+        <button
+          disabled={disabled}
+          onClick={() =>
+            onComplete(
+              questions.map((asked, index) =>
+                index === 0
+                  ? { answer: "", selected: ["Q1"], skipped: false }
+                  : { answer: `about ${asked.question}`, skipped: false },
+              ),
+            )
+          }
+        >
+          Answer {questions.length}
+        </button>
+      );
+    },
+  };
+});
 const toastError = vi.fn();
 vi.mock("sonner", () => ({ toast: { error: (...args: unknown[]) => toastError(...args) } }));
 
@@ -87,12 +95,15 @@ const ASKING: ArtifactActionRun = {
 function cards(run: ArtifactActionRun, handlers = { onAnswered: vi.fn(), onDismiss: vi.fn() }) {
   const runs: AgentRunView[] = [{ runId: "req1", name: "Reviewer", run }];
   const client = new QueryClient({ defaultOptions: { mutations: { retry: false } } });
-  render(
+  const tree = (shown: AgentRunView[]) => (
     <QueryClientProvider client={client}>
-      <AgentRunCards runs={runs} {...handlers} />
-    </QueryClientProvider>,
+      <AgentRunCards runs={shown} {...handlers} />
+    </QueryClientProvider>
   );
-  return handlers;
+  const { rerender } = render(tree(runs));
+  const show = (next: ArtifactActionRun) =>
+    rerender(tree([{ runId: "req1", name: "Reviewer", run: next }]));
+  return { ...handlers, show };
 }
 
 describe("an App's agent run, above the page", () => {
@@ -124,6 +135,22 @@ describe("an App's agent run, above the page", () => {
     });
     expect(onAnswered).toHaveBeenCalledOnce();
     expect(onDismiss).not.toHaveBeenCalled();
+  });
+
+  it("starts a fresh form for the next round of questions on the same run", () => {
+    const { show } = cards(ASKING);
+    const before = prompts.mounted;
+
+    show({ ...ASKING });
+    expect(prompts.mounted).toBe(before);
+
+    show({
+      ...ASKING,
+      questions: [
+        { tool_call_id: "c", questions: [{ question: "Which month?", allow_custom: true }] },
+      ],
+    });
+    expect(prompts.mounted).toBe(before + 1);
   });
 
   it("says when an answer was not sent", async () => {

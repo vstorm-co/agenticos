@@ -115,6 +115,8 @@ function AgentRunCard({
       {run.error_message && <p className="text-destructive text-xs">{run.error_message}</p>}
       {asking && run.agent_run_id && (
         <QuestionPrompt
+          // A new round of questions on the same run is a new form, not the last one's answers.
+          key={(run.questions ?? []).map((call) => call.tool_call_id).join("-")}
           embedded
           // A question arriving while the person works in the page must not take their keyboard.
           {...NO_FOCUS}
