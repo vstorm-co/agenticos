@@ -2156,8 +2156,11 @@ def installed_tessdata(roots: Sequence[Path] = _TESSDATA_ROOTS) -> str | None:
     return None
 
 
-def turned_pages(path: Path) -> list[tuple[int, int]]:
-    """Each turned page of the PDF at `path`, by its number from 1, with its `/Rotate`.
+def turned_pages(path: Path, max_pages: int) -> list[tuple[int, int]]:
+    """Each turned page among the first `max_pages` of the PDF at `path`, with its `/Rotate`.
+
+    Pages are numbered from 1, and only the ones LiteParse reads are looked at: a
+    file's page tree can hold far more pages than its bytes suggest.
 
     LiteParse reads a page as it is stored, not as it is shown: a page turned a
     quarter or half way comes out with its lines in reverse or its words in
@@ -2171,7 +2174,11 @@ def turned_pages(path: Path) -> list[tuple[int, int]]:
         with pymupdf.open(path) as doc:
             if not doc.is_pdf or doc.needs_pass:
                 return []
-            return [(page.number + 1, page.rotation) for page in doc if page.rotation]
+            return [
+                (number + 1, rotation)
+                for number in range(min(doc.page_count, max_pages))
+                if (rotation := doc[number].rotation)
+            ]
     except RuntimeError, ValueError:
         return []
 
@@ -2413,10 +2420,13 @@ class LiteParseParser(BaseDocumentParser):
         ocr = self.enable_ocr
         if ocr and self.auto_ocr:
             ocr = await self._needs_ocr(parse_target, deadline=deadline)
-        budget = max(deadline - loop.time(), 0.0)
-        turned = turned_pages(parse_target)
-
         try:
+            # Reading the page tree for turned pages is synchronous work too.
+            turned = await asyncio.wait_for(
+                asyncio.to_thread(turned_pages, parse_target, self._options["max_pages"]),
+                timeout=max(deadline - loop.time(), 0.0),
+            )
+            budget = max(deadline - loop.time(), 0.0)
             # The Python binding is synchronous, and a parse is CPU-bound work
             # measured in seconds -- doing it on the event loop stalls every
             # other request on this worker.

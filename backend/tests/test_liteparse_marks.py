@@ -369,16 +369,23 @@ class TestPageWork:
         monkeypatch.setattr(_liteparse_marks, "PAGE_WORK", 2)
         assert markdown_with_marks("see the map", page) == "see the map"
 
-    def test_a_block_with_nothing_to_mark_is_not_looked_for(
-        self, monkeypatch: pytest.MonkeyPatch
-    ) -> None:
-        plain = [_paragraph(f"block {k}") for k in range(50)]
-        page = _page("see the map", [*plain, _paragraph("see the map")], _LINE, [_MAP])
-        # Only the marked block is looked for: the search reads 11 characters once.
-        monkeypatch.setattr(_liteparse_marks, "_SEARCH_WORK", 11)
+    def test_an_unmarked_block_still_moves_the_search_on(self) -> None:
+        # Two paragraphs alike, the link only over the second's "map": the first is
+        # found and passed, so the link lands on the second.
+        items = [*_LINE, _item([("see", 0), ("the", 40), ("map", 80)], 40)]
+        blocks = [
+            _paragraph("see the map"),
+            LayoutBlock(kind="paragraph", text="see the map", text_item_indices=[1]),
+        ]
+        page = _page(
+            "see the map\n\nsee the map",
+            blocks,
+            items,
+            [_link((78, 35, 30, 20), "https://museum.example/map")],
+        )
 
-        assert markdown_with_marks("see the map", page) == (
-            "see the [map](https://museum.example/map)"
+        assert markdown_with_marks("see the map\n\nsee the map", page) == (
+            "see the map\n\nsee the [map](https://museum.example/map)"
         )
 
     def test_the_search_stops_once_it_has_read_its_share(

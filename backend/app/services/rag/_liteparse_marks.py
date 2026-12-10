@@ -129,8 +129,7 @@ def markdown_with_marks(markdown: str, page: ParsedPage) -> str:
     """`markdown`, LiteParse's for `page`, with its links, warnings and highlights written.
 
     Blocks are looked for in reading order, each after the last one found, so two
-    blocks with the same text are each rewritten in their own place; only a block
-    with a mark to write is looked for. Without link annotations, coloured text or
+    blocks with the same text are each rewritten in their own place. Without link annotations, coloured text or
     filled shapes (the extraction options off) or layout blocks the markdown is
     returned as is. Links and highlights are left out when matching the page's
     words to them would cost more than `PAGE_WORK` comparisons, and the search
@@ -151,9 +150,6 @@ def markdown_with_marks(markdown: str, page: ParsedPage) -> str:
     cursor = searched = 0
     for block in blocks:
         text = block.text or ""
-        found_words = _words(block, page.text_items, marks, text)
-        if found_words is None or not any(w.url or w.warning or w.lit for w in found_words):
-            continue
         searched += len(markdown) - cursor
         if searched > _SEARCH_WORK:
             break
@@ -162,8 +158,14 @@ def markdown_with_marks(markdown: str, page: ParsedPage) -> str:
         )
         if found is None:
             continue
+        # Every block found moves the search on, marked or not, so a later block
+        # with the same text is never taken for an earlier one.
         at = found.start(2)
-        out += [markdown[cursor:at], _marked(text, found_words, bold=found.group(1) is not None)]
+        words = _words(block, page.text_items, marks, text)
+        if words is not None and any(w.url or w.warning or w.lit for w in words):
+            out += [markdown[cursor:at], _marked(text, words, bold=found.group(1) is not None)]
+        else:
+            out.append(markdown[cursor : at + len(text)])
         cursor = at + len(text)
     out.append(markdown[cursor:])
     return "".join(out)
