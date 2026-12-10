@@ -1,4 +1,4 @@
-import { act, cleanup, render, screen, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -64,6 +64,17 @@ const CATALOG = [
       properties: {
         subject: { type: "string", description: "The subject line" },
         body: { type: "string" },
+        meta: {
+          type: "object",
+          properties: {
+            a: {
+              type: "object",
+              properties: {
+                b: { type: "object", properties: { c: { type: "string" } } },
+              },
+            },
+          },
+        },
       },
     },
     ports: [
@@ -427,6 +438,31 @@ describe("the quick log message editor", () => {
     ]);
   });
 
+  it("lists an output field the step's data holds and its output does not declare", async () => {
+    const user = userEvent.setup();
+    act(() =>
+      store.setState({
+        stepData: { m: { output: { queued_at: "now" }, error: null, runId: "run-1" } },
+      }),
+    );
+    const message = await openMailLog(user);
+    await user.clear(message);
+    await user.type(message, "{{{{output.que");
+    expect(screen.getAllByRole("option").map((option) => option.textContent)).toEqual([
+      "output.queued_atOutput",
+    ]);
+  });
+
+  it("lists nested input three deep", async () => {
+    const user = userEvent.setup();
+    const message = await openMailLog(user);
+    await user.clear(message);
+    await user.type(message, "{{{{input.meta.a.b");
+    expect(
+      screen.getAllByRole("option").map((option) => option.textContent?.split("Input")[0]),
+    ).toEqual(["input.meta.a.b"]);
+  });
+
   it("writes the picked value over the {{ being typed", async () => {
     const user = userEvent.setup();
     const message = await openMailLog(user);
@@ -504,6 +540,16 @@ describe("the quick log message editor", () => {
       await user.click(screen.getByRole("button", { name: "Insert a value" }));
       await user.click(screen.getByRole("button", { name: /Step name/ }));
       expect(message).toHaveValue("{{step}}");
+    });
+
+    it("inserts nothing that would run the message past its limit", async () => {
+      const user = userEvent.setup();
+      const message = await openMailLog(user);
+      const full = "x".repeat(495);
+      fireEvent.change(message, { target: { value: full } });
+      await user.click(screen.getByRole("button", { name: "Insert a value" }));
+      await user.click(screen.getByRole("button", { name: /Whole output/ }));
+      expect(message).toHaveValue(full);
     });
 
     it("is reachable and pickable from the keyboard", async () => {

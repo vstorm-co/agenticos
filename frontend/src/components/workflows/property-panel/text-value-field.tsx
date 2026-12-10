@@ -41,8 +41,8 @@ function ValuePreview({ text, label }: { text: string; label: string }) {
   // wraps past the clamp is caught by measuring.
   const long = overflows || text.split("\n").length > PREVIEW_LINES;
   useLayoutEffect(() => {
-    const element = body.current;
-    if (element === null) return;
+    // The paragraph renders with the preview, so it is there once layout runs.
+    const element = body.current as HTMLParagraphElement;
     const measure = () => setOverflows(!open && element.scrollHeight > element.clientHeight + 1);
     measure();
     const observer = new ResizeObserver(measure);

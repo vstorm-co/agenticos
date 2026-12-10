@@ -278,8 +278,8 @@ function QuickLogForm({
             )[key],
           ),
         (token, input) => {
-          if (token === null)
-            return t(input ? "quickLogInputFieldUntyped" : "quickLogFieldUntyped");
+          // Only an output field seen in the step's data, not declared, has no type.
+          if (token === null) return t("quickLogFieldUntyped");
           const type = t(`dataType.${plainType(token)}`);
           return input ? t("quickLogInputField", { type }) : t("quickLogField", { type });
         },

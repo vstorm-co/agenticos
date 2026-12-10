@@ -1703,7 +1703,6 @@
     "quickLogInputField": "Girdi · {type}",
     "quickLogField": "Çıktı · {type}",
     "quickLogFieldUntyped": "Çıktı",
-    "quickLogInputFieldUntyped": "Girdi",
     "menuSwitchOff": "Kapat",
     "menuResetSize": "Boyutu sıfırla",
     "menuSwitchOn": "Aç",

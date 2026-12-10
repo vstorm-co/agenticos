@@ -46,7 +46,6 @@ export function ContinueRunButton({
   const graph = useWorkflowEditorStore((state) => state.graph);
   const isDirty = useWorkflowEditorStore((state) => state.isDirty);
   const tableDrift = useWorkflowEditorStore((state) => state.tableDrift);
-  const revealProblems = useWorkflowEditorStore((state) => state.revealProblems);
   const watchRun = useWorkflowEditorStore((state) => state.watchRun);
   const { start } = useWorkflowRuns(workflowId, false, { startFeedback: "inline" });
   const point = useMemo(
@@ -75,9 +74,8 @@ export function ContinueRunButton({
   if (run.mode !== "test" || run.status !== "failed" || point === null) return null;
 
   const blocked = problems.length > 0 || isDirty || start.isPending;
-  const go = () => {
-    revealProblems();
-    if (blocked) return;
+  // Disabled while blocked, so a click always starts.
+  const go = () =>
     start.mutate(
       {
         workflow_id: workflowId,
@@ -93,7 +91,6 @@ export function ContinueRunButton({
         },
       },
     );
-  };
   return (
     <Button
       size="sm"

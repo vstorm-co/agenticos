@@ -39,9 +39,8 @@ export interface DraftChanges {
  * test data is pinned on it decide nothing.
  */
 function fingerprint(graph: WorkflowGraph, nodeId: Uuid): string {
-  const step = graph.nodes.find((candidate) => candidate.id === nodeId);
-  if (step === undefined) return "";
-  return JSON.stringify([stepSettingsKey(graph, nodeId), step.disabled === true]);
+  const disabled = graph.nodes.find((candidate) => candidate.id === nodeId)?.disabled === true;
+  return JSON.stringify([stepSettingsKey(graph, nodeId), disabled]);
 }
 
 /** How the draft `graph` differs from the graph a run ran. */

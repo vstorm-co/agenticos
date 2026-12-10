@@ -337,6 +337,18 @@ describe("continuePoint with data pinned since the run", () => {
     expect(Object.keys(point?.outputs ?? {})).toEqual(["a", "b"]);
   });
 
+  it("reads a pin of the same data in another key order as what the step gave", () => {
+    const graph = withPin("b", { tags: ["x", "y"], out: "b" });
+    const ran = [ENTRY_ROW, row("b", "succeeded", { output: { out: "b", tags: ["x", "y"] } })];
+    const point = continuePoint({
+      graph,
+      runGraph: line("a", "b", "c", "d"),
+      rows: [...ran, row("c", "failed")],
+      kindOf,
+    });
+    expect(Object.keys(point?.outputs ?? {})).toEqual(["a", "b"]);
+  });
+
   it("runs again what follows a step pinned with other data than it gave", () => {
     const graph = withPin("b", { out: "else" });
     const point = continuePoint({ graph, runGraph: line("a", "b", "c", "d"), rows, kindOf });

@@ -322,8 +322,13 @@ describe("keeping the input for test runs", () => {
     expect(mutate).not.toHaveBeenCalled();
     expect(screen.getByRole("status")).toHaveTextContent("Saving the draft");
 
+    mutate.mockImplementation((_body, options) => {
+      options?.onSuccess?.({ id: "run-1" });
+      options?.onSettled?.();
+    });
     saved();
     expect(mutate).toHaveBeenCalledTimes(1);
+    expect(screen.queryByText("Saving the draft")).toBeNull();
     expect(mutate).toHaveBeenCalledWith(
       { workflow_id: "wf", mode: "test", input: { email: "ada@example.com" }, files: {} },
       expect.anything(),

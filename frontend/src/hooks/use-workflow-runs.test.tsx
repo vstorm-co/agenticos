@@ -113,6 +113,56 @@ describe("useWorkflowRuns", () => {
       "nodes.start.config.input_schema: Invalid trigger schema",
     );
   });
+  it("names a refused step by its catalog name when it has no label of its own", async () => {
+    const id = "6f1c1b7e-0a4c-4a39-9a51-3d6e5c2b7a10";
+    const other = "0b5e6f2c-8f0e-4d0a-9a7c-7d1e2f3a4b5c";
+    useWorkflowEditorStore.getState().seedGraph({
+      entry_node_id: id,
+      nodes: [
+        {
+          id,
+          definition_id: "core.input",
+          definition_version: 1,
+          config: {},
+          layout: { x: 0, y: 0 },
+        },
+        {
+          id: other,
+          definition_id: "x.custom",
+          definition_version: 1,
+          config: {},
+          layout: { x: 0, y: 0 },
+        },
+      ],
+      edges: [],
+      bindings: [],
+      scopes: [],
+    });
+    vi.mocked(api.listWorkflowRuns).mockResolvedValue({ items: [], total: 0 });
+    vi.mocked(api.startWorkflowRun).mockRejectedValue(
+      new ApiError(422, "Graph invalid", {
+        error: {
+          code: "GRAPH_INVALID",
+          message: "Graph invalid",
+          details: {
+            fields: [
+              { field: `nodes.${id}.config`, message: "Invalid schema" },
+              { field: `nodes.${other}.config`, message: "Missing value" },
+            ],
+          },
+        },
+      }),
+    );
+    const { result } = renderHook(() => useWorkflowRuns("wf", true), { wrapper });
+    await act(async () => {
+      await result.current.start.mutateAsync({ workflow_id: "wf" }).catch(() => undefined);
+    });
+    expect(toast.error).toHaveBeenCalledWith(
+      "API request: Invalid schema\nx.custom: Missing value",
+    );
+    useWorkflowEditorStore.setState({ graph: null });
+  });
+
   it.each([
     "This table's schema has changed",
     "Table not found",

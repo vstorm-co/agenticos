@@ -77,6 +77,13 @@ describe("buildSourceTree", () => {
     expect(group.children[0]).toMatchObject({ kind: "field", candidate: expect.anything() });
   });
 
+  it("makes a group a field once its own candidate comes after one below it", () => {
+    const parent = candidate("a", ["address"], { typeToken: "object" });
+    const tree = buildSourceTree([candidate("a", ["address", "city"]), parent], NAMES);
+    expect(tree[0]!.children).toHaveLength(1);
+    expect(tree[0]!.children[0]).toMatchObject({ kind: "field", candidate: parent });
+  });
+
   it("names a step the graph has no name for from its candidate, and keeps graph order", () => {
     const tree = buildSourceTree(
       [candidate("z", [], { nodeLabel: "Z step" }), candidate("a")],

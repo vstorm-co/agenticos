@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
@@ -207,6 +207,17 @@ describe("DataSourceMenu", () => {
         "aria-expanded",
         "true",
       );
+    });
+
+    it("unfolds a field from the keyboard without picking it", async () => {
+      const onPick = mount({ candidates: nested, current: at(["payload"]) });
+      await openMenu();
+      const toggle = screen.getByRole("button", { name: "Fields of payload" });
+      fireEvent.keyDown(toggle, { key: "a" });
+      expect(toggle).toHaveAttribute("aria-expanded", "false");
+      fireEvent.keyDown(toggle, { key: "Enter" });
+      expect(onPick).not.toHaveBeenCalled();
+      expect(screen.getByRole("option", { name: /^email/ })).toBeInTheDocument();
     });
 
     it("still picks the parent field itself", async () => {

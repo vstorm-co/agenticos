@@ -263,7 +263,8 @@ describe("Continue", () => {
     failed();
     watched.start.mutate.mockImplementation((_body, options) => options.onSuccess({ id: "run-2" }));
     const onContinued = vi.fn();
-    render(<LiveRun {...props({ onContinued })}>{null}</LiveRun>);
+    const catalog = [{ id: "data.map", kind: "action" }] as NodeDefinition[];
+    render(<LiveRun {...props({ onContinued, catalog })}>{null}</LiveRun>);
 
     await userEvent.click(screen.getByRole("button", { name: "Continue" }));
 
