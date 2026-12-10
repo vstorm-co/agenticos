@@ -30801,7 +30801,8 @@
       "label": "{until, select, never {Залишено} other {Залишено до {until}}}{who, select, you { вами} nobody {} other { ({name})}}",
       "stop": "Скасувати",
       "stopped": "Більше не залишено"
-    }
+    },
+    "undo": "Вернути"
   },
   "accountActivity": {
     "title": "Остання активність безпеки",

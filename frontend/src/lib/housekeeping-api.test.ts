@@ -10,6 +10,7 @@ import {
   revokeKeep,
   snoozeFinding,
   stillApplies,
+  unsnoozeFinding,
   type HousekeepingFinding,
 } from "./housekeeping-api";
 
@@ -76,6 +77,7 @@ describe("deciding about a suggestion", () => {
     });
     await revokeKeep("k1");
     await snoozeFinding("f1", "1w");
+    await unsnoozeFinding("f1");
 
     expect(apiClient.get).toHaveBeenCalledWith("/housekeeping/summary");
     expect(apiClient.get).toHaveBeenCalledWith("/housekeeping/summary/weekly");
@@ -90,6 +92,7 @@ describe("deciding about a suggestion", () => {
     expect(apiClient.post).toHaveBeenCalledWith("/housekeeping/findings/f1/snooze", {
       duration: "1w",
     });
+    expect(apiClient.delete).toHaveBeenCalledWith("/housekeeping/findings/f1/snooze");
   });
 });
 

@@ -31032,7 +31032,8 @@
       "label": "{until, select, never {Kept} other {Kept until {until}}}{who, select, you { by you} nobody {} other { by {name}}}",
       "stop": "Stop keeping",
       "stopped": "No longer kept"
-    }
+    },
+    "undo": "Undo"
   },
   "accountActivity": {
     "title": "Recent security activity",

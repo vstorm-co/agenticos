@@ -16,6 +16,7 @@ import {
   snoozeFinding,
   stillApplies,
   unmuteResource,
+  unsnoozeFinding,
   type HousekeepingFinding,
   type HousekeepingKeepCreate,
   type HousekeepingResourceType,
@@ -149,7 +150,7 @@ export function useResourceUsage(
   });
 }
 
-/** Keep, revoke and snooze: each refreshes every housekeeping read of the organization. */
+/** Keep, snooze, mute and their undoing: each refreshes every housekeeping read of the organization. */
 export function useHousekeepingDecisions() {
   const orgId = useTenantId();
   const queryClient = useQueryClient();
@@ -164,6 +165,7 @@ export function useHousekeepingDecisions() {
       snoozeFinding(findingId, duration),
     onSuccess: refresh,
   });
+  const unsnooze = useMutation({ mutationFn: unsnoozeFinding, onSuccess: refresh });
   const mute = useMutation({
     mutationFn: ({ resourceType, resourceId }: ResourceRef) =>
       muteResource(resourceType, resourceId),
@@ -174,7 +176,7 @@ export function useHousekeepingDecisions() {
       unmuteResource(resourceType, resourceId),
     onSuccess: refresh,
   });
-  return { keep, revoke, snooze, mute, unmute };
+  return { keep, revoke, snooze, unsnooze, mute, unmute };
 }
 
 interface ResourceRef {

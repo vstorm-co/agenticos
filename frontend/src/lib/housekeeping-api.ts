@@ -319,6 +319,11 @@ export async function snoozeFinding(findingId: string, duration: SnoozeDuration)
   await apiClient.post(`/housekeeping/findings/${findingId}/snooze`, { duration });
 }
 
+/** Show a snoozed suggestion to the caller again at once. */
+export async function unsnoozeFinding(findingId: string): Promise<void> {
+  await apiClient.delete(`/housekeeping/findings/${findingId}/snooze`);
+}
+
 /** Never remind the caller about a resource again, whatever flags it. */
 export async function muteResource(
   resourceType: HousekeepingResourceType,

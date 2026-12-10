@@ -1,5 +1,5 @@
 ---
-source_sha: "bf4d0be14ef8"
+source_sha: "f957202fa81a"
 ---
 
 # Governance { #governance }
@@ -3283,7 +3283,9 @@ tun darf. Das Audit-Log zeichnet `housekeeping.keep_recorded` und
 geleert wird, wenn ihr Autor gelöscht wird.
 
 **Später erinnern** blendet einen Vorschlag für die Person aus, die geklickt
-hat, für eine Woche oder einen Monat. Für alle anderen ändert sich nichts.
+hat, für eine Woche oder einen Monat. Für alle anderen ändert sich nichts. Die
+Meldung, die **Behalten…**, **Später erinnern** oder **Nie** bestätigt, bietet
+**Rückgängig**.
 
 Die Option **Nie** blendet für diese Person jeden Vorschlag zu der Ressource
 dauerhaft aus, gleich welche Regel ihn erhebt und wie oft der nächtliche Lauf

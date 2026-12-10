@@ -1,5 +1,5 @@
 ---
-source_sha: "bf4d0be14ef8"
+source_sha: "f957202fa81a"
 ---
 
 # Governance { #governance }
@@ -3099,7 +3099,8 @@ pueda actuar sobre el recurso. El registro de auditoría anota
 un dato personal y se borra cuando se borra a su autor.
 
 **Recordar más tarde** oculta una sugerencia a la persona que hizo clic, durante
-una semana o un mes. La vista de nadie más cambia.
+una semana o un mes. La vista de nadie más cambia. El mensaje que confirma
+**Keep it**, **Remind me later** o **Never** ofrece **Undo**.
 
 Su opción **Never** oculta a esa persona para siempre cada sugerencia sobre el
 recurso, sea cual sea la regla que la plantea y por muchas veces que la pasada

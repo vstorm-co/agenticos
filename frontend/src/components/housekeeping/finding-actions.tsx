@@ -49,14 +49,24 @@ interface FindingActionsProps {
 export function FindingActions({ finding, actions, plannedPause }: FindingActionsProps) {
   const t = useTranslations("housekeeping");
   const tErrors = useTranslations("errors");
-  const { snooze, mute } = useHousekeepingDecisions();
+  const { snooze, unsnooze, mute, unmute } = useHousekeepingDecisions();
   const [keeping, setKeeping] = useState(false);
   const planned = plannedPause ?? finding.planned_action ?? undefined;
+
+  async function undo(undoing: Promise<void>) {
+    try {
+      await undoing;
+    } catch (error) {
+      toast.error(getErrorMessage(error, tErrors));
+    }
+  }
 
   async function remindLater(duration: SnoozeDuration) {
     try {
       await snooze.mutateAsync({ findingId: finding.id, duration });
-      toast.success(t("snoozed"));
+      toast.success(t("snoozed"), {
+        action: { label: t("undo"), onClick: () => void undo(unsnooze.mutateAsync(finding.id)) },
+      });
     } catch (error) {
       toast.error(getErrorMessage(error, tErrors));
     }
@@ -64,11 +74,11 @@ export function FindingActions({ finding, actions, plannedPause }: FindingAction
 
   async function neverRemind() {
     try {
-      await mute.mutateAsync({
-        resourceType: finding.resource_type,
-        resourceId: finding.resource_id,
+      const resource = { resourceType: finding.resource_type, resourceId: finding.resource_id };
+      await mute.mutateAsync(resource);
+      toast.success(t("muted"), {
+        action: { label: t("undo"), onClick: () => void undo(unmute.mutateAsync(resource)) },
       });
-      toast.success(t("muted"));
     } catch (error) {
       toast.error(getErrorMessage(error, tErrors));
     }

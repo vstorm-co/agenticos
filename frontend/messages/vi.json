@@ -31032,7 +31032,8 @@
       "label": "{until, select, never {Giữ lại} other {Giữ lại đến {until}}}{who, select, you { bởi bạn} nobody {} other { bởi {name}}}",
       "stop": "Thôi giữ lại",
       "stopped": "Không còn giữ lại"
-    }
+    },
+    "undo": "Hoàn tác"
   },
   "accountActivity": {
     "title": "Hoạt động bảo mật gần đây",

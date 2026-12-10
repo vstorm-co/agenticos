@@ -1,5 +1,5 @@
 ---
-source_sha: "bf4d0be14ef8"
+source_sha: "f957202fa81a"
 ---
 
 # Governance { #governance }
@@ -3067,7 +3067,8 @@ albo każdy, kto może coś zrobić z zasobem. Dziennik audytu zapisuje
 jest danymi osobowymi i jest czyszczona, gdy autor zostanie wymazany.
 
 **Przypomnij później** ukrywa jedną podpowiedź przed osobą, która to kliknęła,
-na tydzień albo miesiąc. Nikomu innemu widok się nie zmienia.
+na tydzień albo miesiąc. Nikomu innemu widok się nie zmienia. Komunikat, który
+potwierdza **Zachowaj…**, **Przypomnij później** albo **Nigdy**, ma **Cofnij**.
 
 Jego opcja **Nigdy** ukrywa przed tą osobą na stałe każdą podpowiedź o zasobie,
 bez względu na to, która reguła ją zgłasza i ile razy nocny przebieg zgłosi ją

@@ -114,6 +114,14 @@ beforeEach(() => {
 
 afterEach(() => window.localStorage.clear());
 
+/** Clicks Undo on the last success toast, as a person would on the toast itself. */
+function undoLastToast() {
+  const options = vi.mocked(toast.success).mock.lastCall?.[1] as
+    { action: { label: string; onClick: () => void } } | undefined;
+  expect(options?.action.label).toBe("Undo");
+  act(() => options?.action.onClick());
+}
+
 describe("the finding badge", () => {
   it.each([
     [{ reason_key: "output_unread" }, "Nobody reads the output"],
@@ -278,7 +286,11 @@ describe("the review menu", () => {
         duration: "1w",
       }),
     );
-    expect(toast.success).toHaveBeenCalledWith("Hidden for you until then");
+    expect(toast.success).toHaveBeenCalledWith("Hidden for you until then", expect.anything());
+    undoLastToast();
+    await waitFor(() =>
+      expect(apiClient.delete).toHaveBeenCalledWith("/housekeeping/findings/f1/snooze"),
+    );
   });
 
   it("says so when a snooze is refused", async () => {
@@ -301,7 +313,26 @@ describe("the review menu", () => {
     await waitFor(() =>
       expect(apiClient.put).toHaveBeenCalledWith("/housekeeping/resources/routine/r1/mute"),
     );
-    expect(toast.success).toHaveBeenCalledWith("You won't be reminded about it again");
+    expect(toast.success).toHaveBeenCalledWith(
+      "You won't be reminded about it again",
+      expect.anything(),
+    );
+    undoLastToast();
+    await waitFor(() =>
+      expect(apiClient.delete).toHaveBeenCalledWith("/housekeeping/resources/routine/r1/mute"),
+    );
+  });
+
+  it("says so when an undo is refused", async () => {
+    vi.mocked(apiClient.delete).mockRejectedValueOnce(new Error("nope"));
+    await open();
+    await userEvent.click(screen.getByRole("menuitem", { name: "Remind me later" }));
+    await userEvent.click(await screen.findByRole("menuitem", { name: "Never" }));
+    await waitFor(() => expect(toast.success).toHaveBeenCalled());
+
+    undoLastToast();
+
+    await waitFor(() => expect(toast.error).toHaveBeenCalled());
   });
 
   it("says so when never reminding is refused", async () => {
@@ -314,6 +345,7 @@ describe("the review menu", () => {
   });
 
   it("keeps the resource for the organization with a reason, a duration and a note", async () => {
+    vi.mocked(apiClient.post).mockResolvedValueOnce({ id: "k9" });
     await open();
     await userEvent.click(screen.getByRole("menuitem", { name: "Keep it…" }));
     await userEvent.click(await screen.findByRole("combobox", { name: "Why" }));
@@ -334,8 +366,23 @@ describe("the review menu", () => {
         note: "Quarterly",
       }),
     );
-    expect(toast.success).toHaveBeenCalledWith("Kept");
+    expect(toast.success).toHaveBeenCalledWith("Kept", expect.anything());
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    undoLastToast();
+    await waitFor(() => expect(apiClient.delete).toHaveBeenCalledWith("/housekeeping/keeps/k9"));
+  });
+
+  it("says so when undoing a keep is refused", async () => {
+    vi.mocked(apiClient.post).mockResolvedValueOnce({ id: "k9" });
+    vi.mocked(apiClient.delete).mockRejectedValueOnce(new Error("nope"));
+    await open();
+    await userEvent.click(screen.getByRole("menuitem", { name: "Keep it…" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Keep" }));
+    await waitFor(() => expect(toast.success).toHaveBeenCalled());
+
+    undoLastToast();
+
+    await waitFor(() => expect(toast.error).toHaveBeenCalled());
   });
 
   it("leaves the keep dialog open on a refusal, and closes it on cancel", async () => {

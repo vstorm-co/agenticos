@@ -2906,7 +2906,8 @@ may act on the resource, can revoke it. The audit log records
 which is personal data and is cleared when its author is erased.
 
 **Remind me later** hides one suggestion from the person who clicked it, for a
-week or a month. Nobody else's view changes.
+week or a month. Nobody else's view changes. The message that confirms
+**Keep it**, **Remind me later** or **Never** has **Undo**.
 
 Its **Never** option hides every suggestion about the resource from that person
 for good, whichever rule raises it and however often the nightly pass raises it

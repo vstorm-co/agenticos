@@ -30916,7 +30916,8 @@
       "label": "{until, select, never {Behouden} other {Behouden tot {until}}}{who, select, you { door jou} nobody {} other { door {name}}}",
       "stop": "Niet meer behouden",
       "stopped": "Wordt niet meer behouden"
-    }
+    },
+    "undo": "Ongedaan maken"
   },
   "accountActivity": {
     "title": "Recente beveiligingsactiviteit",

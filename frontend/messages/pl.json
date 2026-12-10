@@ -30799,7 +30799,8 @@
       "label": "{until, select, never {Zachowane} other {Zachowane do {until}}}{who, select, you { przez ciebie} nobody {} other { przez {name}}}",
       "stop": "Przestań zachowywać",
       "stopped": "Już nie jest zachowane"
-    }
+    },
+    "undo": "Cofnij"
   },
   "accountActivity": {
     "title": "Ostatnia aktywność bezpieczeństwa",

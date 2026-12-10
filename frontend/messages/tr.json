@@ -27871,7 +27871,8 @@
       "label": "{until, select, never {Saklanıyor} other {{until} tarihine kadar saklanıyor}}{who, select, you { (siz)} nobody {} other { ({name})}}",
       "stop": "Saklamayı bırak",
       "stopped": "Artık saklanmıyor"
-    }
+    },
+    "undo": "Geri al"
   },
   "accountActivity": {
     "title": "Son güvenlik etkinliği",

@@ -30916,7 +30916,8 @@
       "label": "{until, select, never {Mantido} other {Mantido até {until}}}{who, select, you { por você} nobody {} other { por {name}}}",
       "stop": "Parar de manter",
       "stopped": "Não é mais mantido"
-    }
+    },
+    "undo": "Desfazer"
   },
   "accountActivity": {
     "title": "Atividade de segurança recente",

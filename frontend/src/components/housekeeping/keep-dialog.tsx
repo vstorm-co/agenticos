@@ -38,21 +38,32 @@ export function KeepDialog({ resourceType, resourceId, onClose }: KeepDialogProp
   const t = useTranslations("housekeeping.keep");
   const tErrors = useTranslations("errors");
   const tc = useTranslations("common");
-  const { keep } = useHousekeepingDecisions();
+  const tHousekeeping = useTranslations("housekeeping");
+  const { keep, revoke } = useHousekeepingDecisions();
   const [reason, setReason] = useState<KeepReason>("seasonal");
   const [duration, setDuration] = useState<KeepDuration>("3m");
   const [note, setNote] = useState("");
 
+  async function unkeep(keepId: string) {
+    try {
+      await revoke.mutateAsync(keepId);
+    } catch (error) {
+      toast.error(getErrorMessage(error, tErrors));
+    }
+  }
+
   async function save() {
     try {
-      await keep.mutateAsync({
+      const kept = await keep.mutateAsync({
         resource_type: resourceType,
         resource_id: resourceId,
         reason,
         duration,
         note: note.trim() || null,
       });
-      toast.success(t("saved"));
+      toast.success(t("saved"), {
+        action: { label: tHousekeeping("undo"), onClick: () => void unkeep(kept.id) },
+      });
       onClose();
     } catch (error) {
       toast.error(getErrorMessage(error, tErrors));

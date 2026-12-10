@@ -30418,7 +30418,8 @@
       "label": "{until, select, never {Behalten} other {Behalten bis {until}}}{who, select, you { von dir} nobody {} other { von {name}}}",
       "stop": "Nicht mehr behalten",
       "stopped": "Wird nicht mehr behalten"
-    }
+    },
+    "undo": "Rückgängig"
   },
   "accountActivity": {
     "title": "Letzte Sicherheitsaktivität",
