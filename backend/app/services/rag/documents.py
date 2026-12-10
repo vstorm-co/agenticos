@@ -2310,8 +2310,11 @@ class DocumentProcessor:
         """Remove pictures drawn below the minimum or above the maximum share of their page.
 
         A picture without a placement or a page size is kept: only parsers that
-        report where a picture sits can be measured. Returns a record of each
-        picture removed, by its id.
+        report where a picture sits can be measured. The maximum applies only on a
+        page with text of its own, OCR's included: there a page-sized picture is a
+        background or a scan behind its text, while on a page without any it is all
+        the page says (an export that is one image per page, a scan read with OCR
+        off). Returns a record of each picture removed, by its id.
         """
         minimum = self.settings.min_image_area_percent
         maximum = self.settings.max_image_area_percent
@@ -2322,12 +2325,13 @@ class DocumentProcessor:
             page_area = page.page_size[0] * page.page_size[1]
             if page_area <= 0:
                 continue
+            worded = has_indexable_text(without_tokens(page.content))
             kept: list[DocumentImage] = []
             for image in page.images:
                 share = None if image.bbox is None else _box_area(image.bbox) / page_area * 100
                 if share is not None and share < minimum:
                     dropped[image.image_id] = _picture_record(page, image, PictureFate.TOO_SMALL)
-                elif share is not None and share > maximum:
+                elif share is not None and share > maximum and worded:
                     dropped[image.image_id] = _picture_record(page, image, PictureFate.TOO_LARGE)
                 else:
                     kept.append(image)

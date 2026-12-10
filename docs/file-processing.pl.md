@@ -1,5 +1,5 @@
 ---
-source_sha: "13170eb4a456"
+source_sha: "a0eb3883c690"
 ---
 
 # Przetwarzanie plików { #file-processing }
@@ -2351,16 +2351,21 @@ nieopisany.
 
 #### Minimalny i maksymalny rozmiar obrazu { #minimum-and-maximum-picture-size }
 
-`image_description.min_image_area_percent` (domyślnie `0.5`, od `0` do `100`)
-pomija obrazy narysowane mniejsze niż ten ułamek strony, zanim zostaną opisane:
-punktory, ikony i linie. `0` opisuje wszystko.
+`image_description.min_image_area_percent` (domyślnie `0.5`, od `0` do `100`) pomija
+obrazy narysowane mniejsze niż ten ułamek strony, zanim zostaną opisane: punktory,
+ikony i linie. `0` opisuje wszystko.
+
 `image_description.max_image_area_percent` (domyślnie `90`, od `0` do `100`) pomija
 obrazy narysowane na większym ułamku strony: tło na całą stronę albo zeskanowana
 strona pod własnym tekstem kosztuje wywołanie modelu i powtarza to, co strona już
-mówi. `100` opisuje każdy obraz. Oba ustawienia dotyczą PyMuPDF, LiteParse i
-Doclinga, które podają, gdzie leży obraz; konsola pokazuje stronę ze znajomymi
-obrazami oznaczonymi jako opisane albo pominięte przy wybranych wartościach, a
-podgląd uploadu wymienia pominięte jako za małe albo za duże.
+mówi. Strona bez własnego tekstu zachowuje taki obraz, bo to wszystko, co mówi:
+eksport z jednym obrazem na stronę albo skan czytany z wyłączonym OCR. `100` opisuje
+każdy obraz.
+
+Oba ustawienia dotyczą PyMuPDF, LiteParse i Doclinga, które podają, gdzie leży
+obraz; konsola pokazuje stronę ze znajomymi obrazami oznaczonymi jako opisane albo
+pominięte przy wybranych wartościach, a podgląd uploadu wymienia pominięte jako za
+małe albo za duże.
 
 #### Zachowane opisy i obrazy { #kept-descriptions-and-pictures }
 

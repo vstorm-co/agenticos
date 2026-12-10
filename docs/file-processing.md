@@ -2232,10 +2232,14 @@ bullets, icons and rules. `0` describes everything.
 `image_description.max_image_area_percent` (default `90`, from `0` to `100`) skips
 pictures drawn over more than that share of their page: a full-page background or a
 scanned page behind its own text costs a model call and repeats what the page
-already says. `100` describes every picture. Both apply to PyMuPDF, LiteParse and
-Docling, which all report where a picture sits; the console shows a page with
-familiar pictures marked described or skipped at the chosen values, and the upload
-preview lists the skipped ones as too small or too large.
+already says. A page with no text of its own keeps such a picture, because it is all
+the page says: an export that is one image per page, or a scan read with OCR off.
+`100` describes every picture.
+
+Both apply to PyMuPDF, LiteParse and Docling, which all report where a picture sits;
+the console shows a page with familiar pictures marked described or skipped at the
+chosen values, and the upload preview lists the skipped ones as too small or too
+large.
 
 #### Kept descriptions and pictures
 

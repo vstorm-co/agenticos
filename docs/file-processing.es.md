@@ -1,5 +1,5 @@
 ---
-source_sha: "13170eb4a456"
+source_sha: "a0eb3883c690"
 ---
 
 # Procesamiento de archivos { #file-processing }
@@ -2420,11 +2420,14 @@ de su página: viñetas, iconos y filetes. `0` describe todo.
 `image_description.max_image_area_percent` (por defecto `90`, de `0` a `100`) omite
 las imágenes dibujadas sobre más de esa proporción de su página: un fondo de página
 completa o una página escaneada detrás de su propio texto cuesta una llamada al
-modelo y repite lo que la página ya dice. `100` describe todas las imágenes. Ambos
-se aplican a PyMuPDF, LiteParse y Docling, que informan de dónde está una imagen; la
-consola muestra una página con imágenes conocidas marcadas como descritas u omitidas
-con los valores elegidos, y la vista previa de la subida lista las omitidas como
-demasiado pequeñas o demasiado grandes.
+modelo y repite lo que la página ya dice. Una página sin texto propio conserva esa
+imagen, porque es todo lo que dice: una exportación con una imagen por página o un
+escaneo leído con el OCR desactivado. `100` describe todas las imágenes.
+
+Ambos se aplican a PyMuPDF, LiteParse y Docling, que informan de dónde está una
+imagen; la consola muestra una página con imágenes conocidas marcadas como descritas
+u omitidas con los valores elegidos, y la vista previa de la subida lista las
+omitidas como demasiado pequeñas o demasiado grandes.
 
 #### Descripciones e imágenes guardadas { #kept-descriptions-and-pictures }
 

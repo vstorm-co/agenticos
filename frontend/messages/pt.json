@@ -4942,7 +4942,7 @@
     "minimumPictureSizeHint": "Imagens menores do que esta parte da página não são descritas.",
     "minimumPictureSizeUnit": "% da página",
     "maximumPictureSize": "Tamanho máximo da imagem",
-    "maximumPictureSizeHint": "Imagens que cobrem mais do que esta parte da página não são descritas, como fundos de página inteira e digitalizações. 100 descreve todas.",
+    "maximumPictureSizeHint": "Imagens que cobrem mais do que esta parte de uma página com texto próprio não são descritas, como fundos de página inteira e digitalizações por trás do texto. Uma página que é só uma imagem a mantém. 100 descreve todas.",
     "problemMaxAboveMin": "Tem de ser maior do que o tamanho mínimo da imagem.",
     "problemPercentBetween": "Um número entre {min} e {max}.",
     "imageSizePreviewTitle": "Uma página A4 com imagens comuns em escala",

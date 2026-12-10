@@ -4871,7 +4871,7 @@
     "minimumPictureSizeHint": "Bilder, die kleiner als dieser Anteil der Seite sind, werden nicht beschrieben.",
     "minimumPictureSizeUnit": "% der Seite",
     "maximumPictureSize": "Maximale Bildgröße",
-    "maximumPictureSizeHint": "Bilder, die mehr als diesen Anteil der Seite bedecken, werden nicht beschrieben, etwa ganzseitige Hintergründe und Scans. 100 beschreibt alle.",
+    "maximumPictureSizeHint": "Bilder, die mehr als diesen Anteil einer Seite mit eigenem Text bedecken, werden nicht beschrieben, etwa ganzseitige Hintergründe und Scans hinter ihrem Text. Eine Seite, die nur aus einem Bild besteht, behält es. 100 beschreibt alle.",
     "problemMaxAboveMin": "Muss größer als die minimale Bildgröße sein.",
     "problemPercentBetween": "Eine Zahl zwischen {min} und {max}.",
     "imageSizePreviewTitle": "Eine A4-Seite mit vertrauten Bildern, maßstabsgetreu",

@@ -4942,7 +4942,7 @@
     "minimumPictureSizeHint": "Afbeeldingen kleiner dan dit deel van de pagina worden niet beschreven.",
     "minimumPictureSizeUnit": "% van de pagina",
     "maximumPictureSize": "Maximale afbeeldingsgrootte",
-    "maximumPictureSizeHint": "Afbeeldingen die meer dan dit deel van de pagina beslaan worden niet beschreven, zoals achtergronden over de hele pagina en scans. 100 beschrijft ze allemaal.",
+    "maximumPictureSizeHint": "Afbeeldingen die meer dan dit deel van een pagina met eigen tekst beslaan worden niet beschreven, zoals achtergronden over de hele pagina en scans achter hun tekst. Een pagina die alleen een afbeelding is, houdt die. 100 beschrijft ze allemaal.",
     "problemMaxAboveMin": "Moet groter zijn dan de minimale afbeeldingsgrootte.",
     "problemPercentBetween": "Een getal tussen {min} en {max}.",
     "imageSizePreviewTitle": "Een A4-pagina met bekende afbeeldingen op schaal",

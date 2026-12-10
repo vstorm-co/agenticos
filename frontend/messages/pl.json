@@ -2644,7 +2644,7 @@
     "minimumPictureSizeHint": "Obrazy mniejsze niż ten udział strony nie są opisywane.",
     "minimumPictureSizeUnit": "% strony",
     "maximumPictureSize": "Maksymalny rozmiar obrazu",
-    "maximumPictureSizeHint": "Obrazy zajmujące więcej niż ten udział strony nie są opisywane, np. tła na całą stronę i skany. 100 opisuje wszystkie.",
+    "maximumPictureSizeHint": "Obrazy zajmujące więcej niż ten udział strony z własnym tekstem nie są opisywane, np. tła na całą stronę i skany pod tekstem. Strona, która jest tylko obrazem, go zachowuje. 100 opisuje wszystkie.",
     "problemMaxAboveMin": "Musi być większy niż minimalny rozmiar obrazu.",
     "problemPercentBetween": "Liczba od {min} do {max}.",
     "imageSizePreviewTitle": "Strona A4 ze znanymi obrazami w skali",

@@ -4903,7 +4903,7 @@
     "minimumPictureSizeHint": "Hình nhỏ hơn tỷ lệ này của trang sẽ không được mô tả.",
     "minimumPictureSizeUnit": "% trang",
     "maximumPictureSize": "Kích thước hình tối đa",
-    "maximumPictureSizeHint": "Hình chiếm nhiều hơn tỷ lệ này của trang sẽ không được mô tả, chẳng hạn hình nền toàn trang và bản quét. 100 mô tả tất cả.",
+    "maximumPictureSizeHint": "Hình chiếm nhiều hơn tỷ lệ này của một trang có chữ riêng sẽ không được mô tả, chẳng hạn hình nền toàn trang và bản quét nằm dưới chữ. Trang chỉ là một hình thì giữ lại hình đó. 100 mô tả tất cả.",
     "problemMaxAboveMin": "Phải lớn hơn kích thước hình tối thiểu.",
     "problemPercentBetween": "Một số từ {min} đến {max}.",
     "imageSizePreviewTitle": "Một trang A4 với các hình ảnh quen thuộc vẽ theo tỉ lệ",

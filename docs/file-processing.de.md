@@ -1,5 +1,5 @@
 ---
-source_sha: "13170eb4a456"
+source_sha: "a0eb3883c690"
 ---
 
 # Dateiverarbeitung { #file-processing }
@@ -2516,15 +2516,19 @@ aber nicht extrahieren konnte, zählt als nicht beschrieben.
 `image_description.min_image_area_percent` (Vorgabe `0.5`, von `0` bis `100`)
 überspringt Bilder, die kleiner als dieser Anteil ihrer Seite gezeichnet sind, bevor
 sie beschrieben werden: Aufzählungszeichen, Icons und Linien. `0` beschreibt alles.
-`image_description.max_image_area_percent` (Vorgabe `90`, von `0` bis `100`)
-überspringt Bilder, die über mehr als diesen Anteil ihrer Seite gezeichnet sind:
 
-Ein ganzseitiger Hintergrund oder eine gescannte Seite hinter ihrem eigenen Text
-kostet einen Modellaufruf und wiederholt, was die Seite schon sagt. `100` beschreibt
-jedes Bild. Beide gelten für PyMuPDF, LiteParse und Docling, die alle melden, wo ein
-Bild sitzt; die Konsole zeigt eine Seite mit bekannten Bildern als beschrieben oder
-übersprungen bei den gewählten Werten, und die Upload-Vorschau führt die
-übersprungenen als zu klein oder zu groß auf.
+`image_description.max_image_area_percent` (Vorgabe `90`, von `0` bis `100`)
+überspringt Bilder, die über mehr als diesen Anteil ihrer Seite gezeichnet sind: Ein
+ganzseitiger Hintergrund oder eine gescannte Seite hinter ihrem eigenen Text kostet
+einen Modellaufruf und wiederholt, was die Seite schon sagt. Eine Seite ohne eigenen
+Text behält ein solches Bild, denn es ist alles, was sie sagt: ein Export mit einem
+Bild pro Seite oder ein Scan, der ohne OCR gelesen wird. `100` beschreibt jedes
+Bild.
+
+Beide gelten für PyMuPDF, LiteParse und Docling, die alle melden, wo ein Bild sitzt;
+die Konsole zeigt eine Seite mit bekannten Bildern als beschrieben oder übersprungen
+bei den gewählten Werten, und die Upload-Vorschau führt die übersprungenen als zu
+klein oder zu groß auf.
 
 #### Behaltene Beschreibungen und Bilder { #kept-descriptions-and-pictures }
 

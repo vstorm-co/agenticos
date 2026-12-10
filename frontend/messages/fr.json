@@ -4757,7 +4757,7 @@
     "minimumPictureSizeHint": "Les images plus petites que cette part de la page ne sont pas décrites.",
     "minimumPictureSizeUnit": "% de la page",
     "maximumPictureSize": "Taille maximale des images",
-    "maximumPictureSizeHint": "Les images couvrant plus que cette part de la page ne sont pas décrites, comme les arrière-plans pleine page et les numérisations. 100 les décrit toutes.",
+    "maximumPictureSizeHint": "Les images couvrant plus que cette part d'une page qui a son propre texte ne sont pas décrites, comme les arrière-plans pleine page et les numérisations derrière leur texte. Une page qui n'est qu'une image la garde. 100 les décrit toutes.",
     "problemMaxAboveMin": "Doit être supérieure à la taille minimale des images.",
     "problemPercentBetween": "Un nombre entre {min} et {max}.",
     "imageSizePreviewTitle": "Une page A4 avec des images courantes à l’échelle",

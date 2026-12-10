@@ -4942,7 +4942,7 @@
     "minimumPictureSizeHint": "Pictures smaller than this share of the page are not described.",
     "minimumPictureSizeUnit": "% of the page",
     "maximumPictureSize": "Maximum picture size",
-    "maximumPictureSizeHint": "Pictures covering more than this share of the page are not described, such as full-page backgrounds and scans. 100 describes them all.",
+    "maximumPictureSizeHint": "Pictures covering more than this share of a page with its own text are not described, such as full-page backgrounds and scans behind their text. A page that is only a picture keeps it. 100 describes them all.",
     "problemMaxAboveMin": "Must be greater than the minimum picture size.",
     "problemPercentBetween": "A number between {min} and {max}.",
     "imageSizePreviewTitle": "An A4 page with familiar pictures drawn to scale",

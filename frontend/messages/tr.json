@@ -12729,7 +12729,7 @@
     "minimumPictureSizeHint": "Sayfanın bu payından küçük resimler açıklanmaz.",
     "minimumPictureSizeUnit": "sayfanın %'si",
     "maximumPictureSize": "En büyük resim boyutu",
-    "maximumPictureSizeHint": "Sayfanın bu payından fazlasını kaplayan resimler açıklanmaz; örneğin tam sayfa arka planlar ve taramalar. 100 hepsini açıklar.",
+    "maximumPictureSizeHint": "Kendi metni olan bir sayfanın bu payından fazlasını kaplayan resimler açıklanmaz; örneğin tam sayfa arka planlar ve metnin arkasındaki taramalar. Yalnızca bir resimden oluşan sayfa onu korur. 100 hepsini açıklar.",
     "problemMaxAboveMin": "En küçük resim boyutundan büyük olmalıdır.",
     "problemPercentBetween": "{min} ile {max} arasında bir sayı.",
     "imageSizePreviewTitle": "Bilinen görsellerin ölçekli çizildiği bir A4 sayfası",
