@@ -67,6 +67,7 @@ export function ApprovalsWaiting({
         {tools.slice(0, SHOWN - shownSteps.length).map((approval) => (
           <PendingApproval
             className={styles.approvalRow}
+            titleUnfolds
             key={approval.id}
             approval={approval}
             deciding={deciding}

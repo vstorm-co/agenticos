@@ -177,6 +177,7 @@ export function ApprovalDetails({
   platformCall,
   channelMessage = false,
   folded = false,
+  open: shownFromOutside,
 }: {
   toolName: string;
   args: Record<string, unknown>;
@@ -188,12 +189,19 @@ export function ApprovalDetails({
   channelMessage?: boolean;
   /** Keep destinations under Details in a decided record. */
   folded?: boolean;
+  /**
+   * Set where something else unfolds the arguments - the inbox's row title -
+   * so the card draws no Details button of its own.
+   */
+  open?: boolean;
 }) {
   const t = useTranslations("pages.runs");
   const locale = useLocale();
   const money = useMoney();
   const id = useId();
-  const [open, setOpen] = useState(false);
+  const [openHere, setOpen] = useState(false);
+  const controlled = shownFromOutside !== undefined;
+  const open = controlled ? shownFromOutside : openHere;
   const fields = spokenArgs(args);
   const destinations = folded || channelMessage ? [] : destinationArgs(fields);
   const price = quotedPrice(toolName, args, platformCall);
@@ -222,6 +230,7 @@ export function ApprovalDetails({
       <TableCallReadout toolName={toolName} args={args} fallback={fallback} />
       <button
         type="button"
+        hidden={controlled}
         onClick={() => setOpen((shown) => !shown)}
         aria-expanded={open}
         aria-controls={id}

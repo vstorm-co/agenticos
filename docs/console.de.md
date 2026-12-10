@@ -1,5 +1,5 @@
 ---
-source_sha: "bc407a49e247"
+source_sha: "3965259495a8"
 ---
 
 **Refresh models** im Anbieterkatalog lädt die Liste erneut und behält Suche und Auswahl bei. Bei gespeicherten Organisationsmodellen werden stattdessen die gespeicherten Profile neu geladen. Aktualisieren speichert kein Modell und startet keinen Agenten. Endpoint, Vault-Schlüssel, API-Typ und Region erscheinen entsprechend den Fähigkeiten des Anbieters; persönliche Abonnements verwenden die Einstellungen ihres verbundenen Kontos.
@@ -450,7 +450,10 @@ Ihnen aus eigener Initiative gebracht hat: was Ihre
 [Beobachtungen](governance.md#proactive-work) in Ihren Verbindungen gefunden und
 was der nächtliche Blick vorgeschlagen hat. Die Zahl daneben sagt, wie viel
 wartet. Er liest sich wie ein Postfach: eine Zeile je Eintrag, Dringendes
-zuerst, woher und wann, und die Antworten in der Zeile.
+zuerst, woher und wann, und die Antworten in der Zeile. Eine Zeile zeigt eine
+Zeile Beschreibung, und ein Druck darauf klappt den Rest auf; eine
+Freigabeanfrage klappt die Argumente des Aufrufs über die Anfrage selbst auf, mit
+**Approve** und **Reject** auf ihrer Höhe.
 
 **Offene Fragen an Sie** erscheint unter **Alle** und **Dringend**, wenn ein Agent im Webchat auf Ihre Antwort wartet. Der Eintrag zeigt den Chat, den Agenten und den Ablaufzeitpunkt. Öffnen Sie den Eintrag, um im ursprünglichen Chat zu antworten; durch das Öffnen allein verschwindet er nicht. Die Frage zählt als offen, bis der Lauf fortgesetzt oder abgebrochen wird oder die Frage abläuft. Nur die gefragte Person sieht den Eintrag im Posteingang, unabhängig von ihren Freigaberechten.
 

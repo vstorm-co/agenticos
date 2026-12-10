@@ -28,6 +28,8 @@ vi.mock("@/hooks", () => ({
     isLoading: state.catalogLoading,
   }),
 }));
+// Discussing a proposal opens AgenticOS through the locale-aware router.
+vi.mock("@/lib/locale-navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
 vi.mock("@/components/triggers/trigger-form-dialog", () => ({
   TriggerFormDialog: ({ onCreated }: { onCreated?: () => void }) => {
     state.dialogs += 1;
@@ -74,10 +76,9 @@ describe("SuggestionRows", () => {
     expect(state.dismiss).not.toHaveBeenCalled();
   });
 
-  it("keeps full Inbox content and its actions available", async () => {
+  it("shows one line of a suggestion, unfolds it when pressed and keeps its actions", async () => {
     render(
       <SuggestionRows
-        expandedDetails
         items={[
           item("selected", {
             kind: "finding",
@@ -86,9 +87,14 @@ describe("SuggestionRows", () => {
         ]}
       />,
     );
-    expect(screen.getByText("Full context and the requested next step.")).not.toHaveClass(
-      "line-clamp-2",
-    );
+    const detail = screen.getByRole("button", {
+      name: "Full context and the requested next step.",
+    });
+    expect(detail).toHaveClass("line-clamp-1");
+    expect(detail).toHaveAttribute("aria-expanded", "false");
+    await userEvent.click(detail);
+    expect(detail).not.toHaveClass("line-clamp-1");
+    expect(detail).toHaveAttribute("aria-expanded", "true");
     expect(screen.queryByRole("button", { name: "Done" })).not.toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "More actions for Title selected" }));
     await userEvent.click(screen.getByRole("menuitem", { name: "Done" }));
@@ -159,7 +165,7 @@ describe("SuggestionRows", () => {
       "https://linear.app/x/ENG-1",
     );
     expect(rows[1]).toHaveTextContent("Routine idea · just now");
-    expect(screen.getByText("You asked for it four times")).toHaveClass("line-clamp-2");
+    expect(screen.getByText("You asked for it four times")).toHaveClass("line-clamp-1");
     // A watch on a server the catalog does not know is still a watch.
     expect(rows[2]).toHaveTextContent("Routine · just now");
     expect(within(rows[2]!).queryByRole("link", { name: /Title/ })).toBeNull();

@@ -122,6 +122,27 @@ describe("PendingApproval - a request a person reads", () => {
     expect(screen.getAllByText("channel-name")).toHaveLength(1);
   });
 
+  it("unfolds a call from its request where the title unfolds it, with no Details button", async () => {
+    inIntl(
+      <PendingApproval
+        titleUnfolds
+        approval={approval({
+          tool_id: "send_chat_message",
+          tool_args: { channel_id: "channel-name", text: "Hi", thread_id: "thread-1" },
+        })}
+        deciding={false}
+        onDecide={vi.fn()}
+      />,
+    );
+
+    expect(screen.queryByRole("button", { name: "Details" })).not.toBeInTheDocument();
+    expect(screen.queryByText("thread-1")).not.toBeInTheDocument();
+    const request = screen.getByRole("button", { name: /wants to/ });
+    await userEvent.click(request);
+    expect(request).toHaveAttribute("aria-expanded", "true");
+    expect(screen.getByText("thread-1")).toBeVisible();
+  });
+
   it("shows an operator's plan in the queue as its steps, and a call it covered as such", () => {
     inIntl(
       <PendingApproval

@@ -1,5 +1,5 @@
 ---
-source_sha: "bc407a49e247"
+source_sha: "3965259495a8"
 ---
 
 Selektor modeli utrzymuje nagłówek, karty dostawcy i wyszukiwarkę na miejscu, a listy modeli i dostawców przewijają się niezależnie. Zmiana karty dashboardu zachowuje krótkie przejście; wejście na dashboard ani przywrócenie historii przeglądarki nie animuje całego panelu. Karuzela avatarów pozostaje dostępna także obok wgranego zdjęcia, z wyjaśnieniem, że wybór koloru dotyczy avatara pokazywanego, gdy zdjęcie jest niedostępne.
@@ -438,7 +438,10 @@ Zapisana rozmowa od razu pokazuje placeholdery historii, bez migania powitania; 
 własnej inicjatywy: co twoje [obserwacje](governance.md#proactive-work) znalazły
 na twoich połączeniach i co zaproponował nocny przegląd. Liczba obok mówi, ile
 czeka. Czyta się go jak skrzynkę pocztową: jeden wiersz na rzecz, pilne
-pierwsze, skąd i kiedy przyszła, a odpowiedzi w wierszu. Filtruj po źródle albo
+pierwsze, skąd i kiedy przyszła, a odpowiedzi w wierszu. Wiersz pokazuje jedną
+linię opisu, a naciśnięcie jej rozwija resztę; prośba o zatwierdzenie rozwija
+argumenty wywołania z samej prośby, z **Approve** i **Reject** na jej wysokości.
+Filtruj po źródle albo
 otwórz **Załatwione**, żeby zobaczyć, co już przyjąłeś lub odrzuciłeś, i
 przywrócić odrzucone. **Co znalazły** na karcie Obserwacje w Rutynach otwiera go
 zawężonego do obserwacji. Krótsze wiersze otwierają twój dashboard jako

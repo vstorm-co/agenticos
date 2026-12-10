@@ -1,6 +1,8 @@
+/* One row per entry at every width: its actions keep to the top right corner,
+   level with the title, rather than taking a line of their own on a phone. */
 .row {
   display: grid;
-  grid-template-columns: 2.25rem minmax(0, 1fr);
+  grid-template-columns: 2.25rem minmax(0, 1fr) auto;
   align-items: start;
   gap: 0.5rem 0.75rem;
   padding: 1rem;
@@ -35,7 +37,10 @@
   overflow-wrap: anywhere;
 }
 .actions {
-  grid-column-start: 2;
+  grid-column-start: 3;
+  grid-row-start: 1;
+  align-self: start;
+  margin-top: -0.375rem;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -46,7 +51,12 @@
   padding: 1rem;
 }
 .approvalRow [data-approval-actions] {
-  justify-content: flex-end;
+  justify-content: flex-start;
+}
+/* A phone keeps the decision small and under what it decides, not a row of
+   full-height buttons pushed to the right. */
+.approvalRow [data-approval-actions] > button {
+  min-block-size: 2.25rem;
 }
 @media (min-width: 640px) {
   .row,
@@ -55,21 +65,15 @@
   }
 }
 @container inbox (min-width: 42rem) {
-  .row {
-    grid-template-columns: 2.25rem minmax(0, 1fr) auto;
-  }
   .approvalRow [data-approval-body] {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
   }
+  /* The actions sit level with the title, where the eye starts the row. */
   .approvalRow [data-approval-actions] {
-    align-self: center;
+    align-self: start;
+    justify-content: flex-end;
     max-inline-size: 19rem;
-  }
-  .actions {
-    grid-column-start: 3;
-    grid-row-start: 1;
-    align-self: center;
   }
 }
 @media (prefers-reduced-motion: reduce) {

@@ -433,7 +433,10 @@ The main chat uses a wide composer. Its model library groups connected providers
 own: what your [watches](governance.md#proactive-work) found in your connections
 and what the nightly look proposed. The number beside it is how many wait. It
 reads like a mailbox: one row each, urgent ones first, where it came from and
-when, and the answers in the row. Filter by where they came from, or open
+when, and the answers in the row. A row shows one line of what it is about, and
+pressing that line unfolds the rest; an approval request unfolds the call's
+arguments from the request itself, with **Approve** and **Reject** level with it.
+Filter by where they came from, or open
 **Done** for what you already took or declined, and bring a declined one back.
 **What they found** on the Watches card under Routines opens it narrowed to
 watches. Shorter rows head your dashboard as **Briefing**. The new-chat Inbox journal links to the full list.

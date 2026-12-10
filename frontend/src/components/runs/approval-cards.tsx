@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { CheckCircle2, XCircle } from "lucide-react";
 
@@ -83,8 +84,14 @@ export function PendingApproval({
   onDecide,
   onOpenRun,
   className,
+  titleUnfolds = false,
 }: {
   className?: string;
+  /**
+   * The request itself unfolds the call's arguments, with no Details button:
+   * the inbox, where a row is read at a glance and opened for the rest.
+   */
+  titleUnfolds?: boolean;
   approval: ToolApproval;
   deciding: boolean;
   onDecide: (approved: boolean, note?: string) => void;
@@ -112,6 +119,12 @@ export function PendingApproval({
   const askedLine = useAskedLine(approval);
   const hiddenFromThem = Boolean(approval.always_asks && approval.content_hidden);
   const mayApprove = approval.may_approve ?? !hiddenFromThem;
+  const [unfolded, setUnfolded] = useState(false);
+  const request = t.rich("wantsTo", {
+    actor,
+    tool: lowerFirst(phrase(approval.tool_id)),
+    strong: (chunks) => <span className="text-foreground font-medium">{chunks}</span>,
+  });
 
   return (
     <li>
@@ -128,13 +141,18 @@ export function PendingApproval({
         <div className="grid min-w-0 flex-1 gap-3" data-approval-body>
           <div className="min-w-0 space-y-3">
             <div>
-              <p className="text-sm">
-                {t.rich("wantsTo", {
-                  actor,
-                  tool: lowerFirst(phrase(approval.tool_id)),
-                  strong: (chunks) => <span className="text-foreground font-medium">{chunks}</span>,
-                })}
-              </p>
+              {titleUnfolds ? (
+                <button
+                  type="button"
+                  aria-expanded={unfolded}
+                  onClick={() => setUnfolded((shown) => !shown)}
+                  className="hover:decoration-muted-foreground focus-visible:ring-ring rounded-sm text-left text-sm decoration-transparent underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:outline-none"
+                >
+                  {request}
+                </button>
+              ) : (
+                <p className="text-sm">{request}</p>
+              )}
               <p className="text-muted-foreground mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
                 <AccountBadge account={approval.account} />
                 {askedLine && <span>{askedLine}</span>}
@@ -166,6 +184,7 @@ export function PendingApproval({
                 args={approval.tool_args}
                 platformCall={approval.platform_call}
                 channelMessage={channelMessage}
+                open={titleUnfolds ? unfolded : undefined}
                 fallback={
                   tableLine !== null && (
                     <p className="text-foreground/80 truncate text-sm" title={tableLine}>
