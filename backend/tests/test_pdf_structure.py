@@ -30,7 +30,7 @@ def test_a_tagged_document_names_its_headings_and_each_page_reads_them() -> None
     with _open("recipe-card") as doc:
         tags = document_tags(doc)
         assert tags is not None and tags.has_headings
-        found = page_tags(doc[0], tags, _FLAGS)
+        found = page_tags(doc[0], tags, _FLAGS, figures=True)
 
     assert found.headings is not None
     assert [heading.level for heading in found.headings] == [1, 2]
@@ -41,7 +41,11 @@ def test_figures_take_the_alt_text_of_the_trees_figures_in_order() -> None:
     with _open("museum-guide") as doc:
         tags = document_tags(doc)
         assert tags is not None
-        alts = [figure.alt for page in doc for figure in page_tags(page, tags, _FLAGS).figures]
+        alts = [
+            figure.alt
+            for page in doc
+            for figure in page_tags(page, tags, _FLAGS, figures=True).figures
+        ]
 
     assert alts == [
         "Main hall",
@@ -58,7 +62,7 @@ def test_an_untagged_document_has_no_tree() -> None:
 
 def test_a_tree_without_headings_leaves_the_outline_on() -> None:
     with _open("recipe-card") as doc:
-        tags = page_tags(doc[0], DocumentTags(has_headings=False), _FLAGS)
+        tags = page_tags(doc[0], DocumentTags(has_headings=False), _FLAGS, figures=True)
 
     assert tags.headings is None
 
@@ -76,7 +80,7 @@ def test_a_role_map_is_followed_and_a_cycle_in_it_ends(tmp_path: Path) -> None:
                 doc.xref_set_key(xref, "S", "/Loop")
         tags = document_tags(doc)
         assert tags is not None
-        headings = page_tags(doc[0], tags, _FLAGS).headings
+        headings = page_tags(doc[0], tags, _FLAGS, figures=False).headings
 
     # MuPDF maps `Chapter` to `H2` itself; `Loop` never reaches a standard type.
     assert headings is not None
@@ -96,25 +100,54 @@ def test_a_tree_that_cannot_be_read_is_no_tree(monkeypatch: pytest.MonkeyPatch) 
         assert document_tags(doc) is None
 
 
-def _page_reading(monkeypatch: pytest.MonkeyPatch, read: Any) -> pymupdf.Page:
-    """A real page whose structured text read gives `read`, or raises it."""
+class _TextPage:
+    def __init__(self, xml: str) -> None:
+        self.xml = xml
+
+    def extractXML(self) -> str:
+        return self.xml
+
+
+def _page_reading(
+    monkeypatch: pytest.MonkeyPatch, read: Any = None, xml: str | Exception | None = None
+) -> pymupdf.Page:
+    """A real page whose structured read gives `read` and whose XML is `xml`, or raises them.
+
+    A read that is not given fails the test when it is made.
+    """
     page = pymupdf.open().new_page()
 
     def get_text(*_args: Any, **_kwargs: Any) -> Any:
+        assert read is not None, "the structured text was read"
         if isinstance(read, Exception):
             raise read
         return read
 
+    def get_textpage(*_args: Any, **_kwargs: Any) -> _TextPage:
+        assert xml is not None, "the page's XML was read"
+        if isinstance(xml, Exception):
+            raise xml
+        return _TextPage(xml)
+
     monkeypatch.setattr(page, "get_text", get_text)
+    monkeypatch.setattr(page, "get_textpage", get_textpage)
     return page
 
 
-def test_a_page_whose_structure_cannot_be_read_falls_back_to_the_outline(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    page = _page_reading(monkeypatch, RuntimeError("damaged page"))
+def _figure(box: str = "0 0 5 5", raw: str = "Figure") -> str:
+    return f'<struct idx="0" bbox="{box}" raw="{raw}" std="Figure">\n<image bbox="{box}" />\n'
 
-    assert page_tags(page, DocumentTags(has_headings=True), _FLAGS) == _structure.PageTags()
+
+@pytest.mark.parametrize(
+    "read", [RuntimeError("damaged page"), {"blocks": [{"type": 2, "std": "H1"}]}]
+)
+def test_a_page_whose_structure_cannot_be_read_falls_back_to_the_outline(
+    monkeypatch: pytest.MonkeyPatch, read: Any
+) -> None:
+    page = _page_reading(monkeypatch, read, xml=RuntimeError("damaged page"))
+    tags = DocumentTags(has_headings=True, alts={page.xref: ["A map"]})
+
+    assert page_tags(page, tags, _FLAGS, figures=True) == _structure.PageTags()
 
 
 def test_a_heading_with_no_text_and_blocks_other_than_text_are_skipped(
@@ -129,15 +162,42 @@ def test_a_heading_with_no_text_and_blocks_other_than_text_are_skipped(
         ]
     }
 
-    tags = page_tags(_page_reading(monkeypatch, read), DocumentTags(has_headings=True), _FLAGS)
+    tags = page_tags(
+        _page_reading(monkeypatch, read), DocumentTags(has_headings=True), _FLAGS, figures=True
+    )
 
     assert tags.headings == (Heading(2, ((10.0, 20.0, 30.0, 40.0),)),)
 
 
-def test_figures_without_as_many_alts_get_none(monkeypatch: pytest.MonkeyPatch) -> None:
-    figure = {"type": 2, "std": "Figure", "bbox": (0.0, 0.0, 5.0, 5.0), "blocks": []}
-    page = _page_reading(monkeypatch, {"blocks": [figure, figure]})
+def test_figures_are_found_in_the_pages_xml_by_their_box(monkeypatch: pytest.MonkeyPatch) -> None:
+    xml = '<struct idx="0" bbox="0 0 600 800" raw="Document" std="Document">\n'
+    xml += _figure("82.5 70.5 529.5 350.25", raw="Bild") + _figure("1e+01 2 3 4") + "</struct>\n"
+    page = _page_reading(monkeypatch, xml=xml)
 
-    tags = page_tags(page, DocumentTags(alts={page.xref: ["only one"]}), _FLAGS)
+    tags = page_tags(page, DocumentTags(alts={page.xref: ["Hall", None]}), _FLAGS, figures=True)
+
+    assert tags.headings is None
+    assert tags.figures == (
+        _structure.Figure((82.5, 70.5, 529.5, 350.25), "Hall"),
+        _structure.Figure((10.0, 2.0, 3.0, 4.0), None),
+    )
+
+
+def test_figures_without_as_many_alts_get_none(monkeypatch: pytest.MonkeyPatch) -> None:
+    page = _page_reading(monkeypatch, xml=_figure() + _figure())
+
+    tags = page_tags(page, DocumentTags(alts={page.xref: ["only one"]}), _FLAGS, figures=True)
 
     assert [found.alt for found in tags.figures] == [None, None]
+
+
+@pytest.mark.parametrize(("alts", "figures"), [(["A map"], False), ([None, None], True)])
+def test_figures_are_not_read_unless_a_picture_is_described_with_alt_text(
+    monkeypatch: pytest.MonkeyPatch, alts: list[str | None], figures: bool
+) -> None:
+    # The page refuses both reads: neither is needed without headings and alt text.
+    page = _page_reading(monkeypatch)
+
+    tags = page_tags(page, DocumentTags(alts={page.xref: alts}), _FLAGS, figures=figures)
+
+    assert tags == _structure.PageTags()

@@ -424,6 +424,42 @@ def test_a_figure_beside_a_table_is_found_and_the_table_is_not() -> None:
     assert [f.box for f in found] == [(320, 300, 550, 500)]
 
 
+def test_code_chips_on_neighbouring_lines_of_a_sentence_are_not_a_figure() -> None:
+    # A web page's code chips: one has a sentence run through it, the other holds a
+    # word of its own font with the sentence going on beside it. Each is lower than a
+    # line; together they would be a drawing taller than one.
+    lines = [
+        *prose(50),
+        text(50, 300, "The page calls agenticos.onData(render), which runs", 1),
+        text(50, 316, "with the first data and on every refresh;", 1),
+        text(300, 316, "agenticos.data", 1),
+        text(390, 316, "is a Promise", 1),
+    ]
+    chips = [rect(130, 299, 290, 313, 0.0), rect(298, 315, 386, 329, 0.0)]
+
+    assert find(paths=chips, lines=lines) == []
+
+
+def test_boxes_holding_their_labels_and_a_legend_swatch_stay_a_figure() -> None:
+    # A diagram's box holds its label with no sentence running on beside it; a
+    # legend's swatch has its label beside it but holds no text.
+    lines = [*prose(50), text(105, 301, "Load", 1), text(195, 309, "Store", 2)]
+    lines.append(text(268, 300, "legend", 3))
+    load, store = rect(100, 300, 160, 314, 0.0), rect(190, 300, 250, 330, 0.0)
+    wire, swatch = curve(160, 306, 190, 308), rect(256, 302, 264, 310, 0.0)
+
+    found = find(paths=[load, store, wire, swatch], lines=lines)
+
+    assert [f.box for f in found] == [(100, 300, 264, 330)]
+
+
+def test_a_shape_that_is_not_a_box_is_never_a_text_background() -> None:
+    lines = [*prose(50), text(50, 300, "a sentence that runs through a curve", 1)]
+    marks = [curve(130, 299, 190, 313), curve(130, 315, 190, 329)]
+
+    assert [f.box for f in find(paths=marks, lines=lines)] == [(130, 299, 190, 329)]
+
+
 def test_touching_reports_the_drawings_whose_ink_reaches_a_box() -> None:
     picture = (100.0, 100.0, 300.0, 200.0)
     leader = [curve(300, 150, 360, 150.5), curve(360, 140, 380, 160)]

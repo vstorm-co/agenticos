@@ -26,6 +26,9 @@ The steps:
 1. Tables. An engine table is ruling only when the ink inside it is ruling or the
    table's own content; otherwise the engine took a drawing for a grid
    (`ruling_tables`). Paths inside an accepted table are its own and leave the page.
+   Text backgrounds leave it too: a box-like path that a line of text runs into and
+   on out of, with no room for a second line of it, is the background of words in
+   running text - a code chip, a highlight - and not a drawing (`_text_backgrounds`).
 2. Contact components: paths whose ink touches. A rectangle never touches what lies
    strictly inside it, so a panel does not swallow the boxes drawn on it.
 3. Proximity groups: components less than a body line apart with no text between
@@ -550,6 +553,42 @@ def _held_alone(paths: Sequence[Path], lines: Sequence[Line], ink: float) -> lis
     return [count[key] for key in keys]
 
 
+def _text_backgrounds(paths: Sequence[Path], lines: Sequence[Line], ink: float) -> set[int]:
+    """The box-like paths that are the background of words inside a line of running text.
+
+    The path holds text - a line whose middle is inside it - with no room for a second
+    line of it (less than two of that line's heights tall), and its row of text runs on
+    past one of its sides: a line in the same row reaches out of it, or starts or ends
+    closer to it than its own height. An engine may give the words on the background
+    a line of their own, as LiteParse does for a change of font. A diagram's box holds
+    its label without a sentence running on beside it; a legend's swatch holds no text.
+    """
+    grid = _Grid([ln.box for ln in lines], ink)
+
+    def row(b: Box, i: int) -> bool:
+        ln = lines[i].box
+        return b[1] <= (ln[1] + ln[3]) / 2 <= b[3]
+
+    found: set[int] = set()
+    for k, path in enumerate(paths):
+        b = path.box
+        if not path.boxlike:
+            continue
+        near = [i for i in grid.near(_grow(b, max(_h(b), ink))) if row(b, i)]
+        held = [
+            i
+            for i in near
+            if min(lines[i].box[2], b[2]) > max(lines[i].box[0], b[0]) and _h(b) < 2 * lines[i].size
+        ]
+        if held and any(
+            (ln.box[0] < b[0] - ink or ln.box[2] > b[2] + ink)
+            and max(ln.box[0] - b[2], b[0] - ln.box[2]) < ln.size
+            for ln in (lines[i] for i in near)
+        ):
+            found.add(k)
+    return found
+
+
 def figures(
     page: Box,
     paths: Sequence[Path],
@@ -565,7 +604,12 @@ def figures(
     """
     ink = _ink(paths)
     accepted = [tables[k].box for k in ruling_tables(tables, paths)]
-    paths = [p for p in paths if not any(_inside(p.box, t, ink) for t in accepted)]
+    backgrounds = _text_backgrounds(paths, lines, ink)
+    paths = [
+        p
+        for k, p in enumerate(paths)
+        if k not in backgrounds and not any(_inside(p.box, t, ink) for t in accepted)
+    ]
     if not paths:
         return []
     line = body_line_height(lines, paths) or 0.0

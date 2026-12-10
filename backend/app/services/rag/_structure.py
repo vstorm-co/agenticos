@@ -14,6 +14,11 @@ alternative text (`/Alt`). That is read from the tree's objects: each page's
 `Figure` elements in the tree's order, matched to the page's figures in reading
 order when there are as many of each.
 
+A figure that holds only a picture is in the structured read only when pictures
+are kept in it, and the `dict` read then copies every picture's bytes as a PNG:
+80 pages of screenshots took 12 s that way against 0.2 s without. So figures are
+found in MuPDF's XML of the same read, which names a picture by its box alone.
+
 The tree is the uploader's: it is walked with a bound on the elements read and a
 guard against cycles, and a tree that cannot be read is treated as no tree.
 """
@@ -39,6 +44,11 @@ _MAX_ELEMENTS = 50_000
 """The most structure elements read from one document's tree."""
 
 _REFERENCE = re.compile(r"(\d+) 0 R")
+
+_FIGURE = re.compile(
+    r'^<struct idx="\d+" bbox="(\S+) (\S+) (\S+) (\S+)" .* std="Figure">$', re.MULTILINE
+)
+"""A `Figure` element's opening tag in MuPDF's XML of a page, one tag a line, `std` last."""
 
 
 @dataclass(frozen=True)
@@ -160,7 +170,7 @@ def _line_boxes(blocks: list[dict[str, Any]]) -> Iterator[Box]:
             yield from _line_boxes(block.get("blocks", []))
 
 
-def _walk(blocks: list[dict[str, Any]], headings: list[Heading], figures: list[Box]) -> None:
+def _walk(blocks: list[dict[str, Any]], headings: list[Heading]) -> None:
     for block in blocks:
         if block.get("type") != 2:
             continue
@@ -170,30 +180,32 @@ def _walk(blocks: list[dict[str, Any]], headings: list[Heading], figures: list[B
             if lines:
                 headings.append(Heading(HEADING_LEVELS[role], lines))
             continue
-        if role == "Figure":
-            x0, y0, x1, y1 = block["bbox"]
-            figures.append((x0, y0, x1, y1))
-        _walk(block.get("blocks", []), headings, figures)
+        _walk(block.get("blocks", []), headings)
 
 
-def page_tags(page: PDFPage, tags: DocumentTags, flags: int) -> PageTags:
+def page_tags(page: PDFPage, tags: DocumentTags, flags: int, *, figures: bool) -> PageTags:
     """What the tree says about `page`: its headings, and its figures with their alt text.
 
     `flags` are the text flags the page's own read uses, so the lines found here are
-    the lines it finds. Figures get their alt text only when the page has as many
-    `Figure` elements in the tree as its structured text shows. The page's pictures
-    are read with it only when the tree gives one of them alt text: a `Figure` with
-    nothing but a picture inside is left out of a read without them, and with them
-    the read copies every picture's bytes.
+    the lines it finds. Figures are read only when `figures` is asked for and the
+    tree gives one of the page's figures alt text, and they get it only when the page
+    has as many `Figure` elements in the tree as its structured text shows.
     """
     import pymupdf
 
     alts = tags.alts.get(page.xref, [])
     flags |= pymupdf.TEXT_COLLECT_STRUCTURE
-    if any(alts):
-        flags |= pymupdf.TEXT_PRESERVE_IMAGES
+    headings: list[Heading] = []
+    boxes: list[Box] = []
     try:
-        read = page.get_text("dict", flags=flags)
+        if tags.has_headings:
+            _walk(page.get_text("dict", flags=flags)["blocks"], headings)
+        if figures and any(alts):
+            xml = page.get_textpage(flags=flags | pymupdf.TEXT_PRESERVE_IMAGES).extractXML()
+            boxes = [
+                (float(x0), float(y0), float(x1), float(y1))
+                for x0, y0, x1, y1 in _FIGURE.findall(xml)
+            ]
     except Exception as exc:
         logger.warning(
             "Reading the structure of page %d failed (%s)",
@@ -201,9 +213,6 @@ def page_tags(page: PDFPage, tags: DocumentTags, flags: int) -> PageTags:
             type(exc).__name__,
         )
         return PageTags()
-    headings: list[Heading] = []
-    boxes: list[Box] = []
-    _walk(read["blocks"], headings, boxes)
     matched = len(alts) == len(boxes)
-    figures = [Figure(box, alts[k] if matched else None) for k, box in enumerate(boxes)]
-    return PageTags(tuple(headings) if tags.has_headings else None, tuple(figures))
+    found = [Figure(box, alts[k] if matched else None) for k, box in enumerate(boxes)]
+    return PageTags(tuple(headings) if tags.has_headings else None, tuple(found))

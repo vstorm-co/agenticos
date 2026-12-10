@@ -1845,7 +1845,12 @@ class PyMuPDFParser(BaseDocumentParser):
                 structure = (
                     None
                     if tags is None
-                    else _structure.page_tags(page, tags, _text_flags(pymupdf.TEXTFLAGS_BLOCKS))
+                    else _structure.page_tags(
+                        page,
+                        tags,
+                        _text_flags(pymupdf.TEXTFLAGS_BLOCKS),
+                        figures=self._pictures,
+                    )
                 )
                 if structure is not None:
                     _with_alt_text(images, structure)

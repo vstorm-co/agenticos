@@ -123,6 +123,11 @@ def _path(shape: VectorShape, graphics: VectorGraphics) -> _figures.Path | None:
     the axes, so a shape is box-like when it has no curve and is either one segment
     thin (no thicker than two strokes) or a rectangle whose four edges are such
     segments: a diagonal, a diamond or an arrowhead has no segment along its edges.
+
+    A curved shape is box-like when it is a rounded rectangle, as a web page draws a
+    code chip or a callout: its four edges are straight segments that stop short of
+    each corner by the corner's radius, less than half its shorter side (as
+    PyMuPDF's `_corner_arc`). A circle's or a pill's sides have no straight part.
     """
     colour = (shape.fill_color or "").lower()
     if not shape.stroke and (not shape.fill or colour == _NO_INK or colour.startswith("00")):
@@ -154,28 +159,34 @@ def _path(shape: VectorShape, graphics: VectorGraphics) -> _figures.Path | None:
     )
     stroke = max(width, 1.0)
     t = stroke + PRINT_TOLERANCE
-    boxlike = False
-    if not shape.has_curve:
-        if min(w, h) <= 2 * stroke + PRINT_TOLERANCE:
-            boxlike = True
-        else:
-            flat = [
-                ((ln.y1 + ln.y2) / 2, min(ln.x1, ln.x2), max(ln.x1, ln.x2))
-                for ln in graphics.lines
-                if abs(ln.y1 - ln.y2) <= PRINT_TOLERANCE
-            ]
-            upright = [
-                ((ln.x1 + ln.x2) / 2, min(ln.y1, ln.y2), max(ln.y1, ln.y2))
-                for ln in graphics.lines
-                if abs(ln.x1 - ln.x2) <= PRINT_TOLERANCE
-            ]
-            # A segment's geometry lies up to one stroke inside the ink box.
-            boxlike = all(
-                _covered(edge, box[0] + t, box[2] - t, flat, t) for edge in (box[1], box[3])
-            ) and all(
-                _covered(edge, box[1] + t, box[3] - t, upright, t) for edge in (box[0], box[2])
-            )
+    if shape.has_curve:
+        corner = min(w, h) / 2 - t
+        boxlike = corner > 0 and _edged(box, graphics, corner, t)
+    else:
+        boxlike = min(w, h) <= 2 * stroke + PRINT_TOLERANCE or _edged(box, graphics, t, t)
     return _figures.Path(box, width, boxlike)
+
+
+def _edged(box: Box, graphics: VectorGraphics, inset: float, t: float) -> bool:
+    """Whether each edge of `box` is a straight segment from `inset` of one end to the other.
+
+    A segment's geometry lies up to one stroke (`t`) inside the ink box.
+    """
+    flat = [
+        ((ln.y1 + ln.y2) / 2, min(ln.x1, ln.x2), max(ln.x1, ln.x2))
+        for ln in graphics.lines
+        if abs(ln.y1 - ln.y2) <= PRINT_TOLERANCE
+    ]
+    upright = [
+        ((ln.x1 + ln.x2) / 2, min(ln.y1, ln.y2), max(ln.y1, ln.y2))
+        for ln in graphics.lines
+        if abs(ln.x1 - ln.x2) <= PRINT_TOLERANCE
+    ]
+    return all(
+        _covered(edge, box[0] + inset, box[2] - inset, flat, t) for edge in (box[1], box[3])
+    ) and all(
+        _covered(edge, box[1] + inset, box[3] - inset, upright, t) for edge in (box[0], box[2])
+    )
 
 
 def _picture_zoom(image: ExtractedImage) -> float:
