@@ -1800,6 +1800,96 @@ class TestReadingPastATruncatedListing:
             )
 
 
+class TestAListingThatKnowsNothingHidesNothing:
+    """The listing is what keeps the platform's folders out of reach of a read. When
+    it is cut short or empty it cannot say a path is absent, so a hidden path is
+    refused before the host is asked - in every spelling the host resolves to it."""
+
+    @pytest.mark.parametrize(
+        "path",
+        [
+            "skills/p/SKILL.md",
+            "./skills/p/SKILL.md",
+            "/workspace/skills/p/SKILL.md",
+            "/workspace/./skills/p/SKILL.md",
+            "//workspace//skills/p/SKILL.md",
+            ".agenticos/coding-agent/t.events",
+            "/workspace/.agenticos/coding-agent/t.events",
+            ".git/config",
+            "app/node_modules/x/index.js",
+        ],
+    )
+    @pytest.mark.parametrize("listed", [["notes.md"], []])
+    async def test_a_hidden_path_is_refused_without_asking_the_host(
+        self, monkeypatch, mock_db_session, path, listed
+    ):
+        reads = _hosted(monkeypatch, listed, truncated=True, holds={path: b"secret"})
+        row = _row(backend="service", session_id="dc-1", connection_id=uuid4())
+        monkeypatch.setattr(workspace_repo, "get", AsyncMock(return_value=row))
+
+        with pytest.raises(NotFoundError):
+            await SandboxWorkspaceService(mock_db_session).read_bytes_of(_ctx(), row.id, path=path)
+
+        assert reads == []
+
+    async def test_a_projects_hidden_folder_is_refused_too(self, monkeypatch, mock_db_session):
+        reads = _hosted(monkeypatch, ["notes.md"], truncated=True)
+        row = _row(
+            backend="service",
+            session_id="dc-1",
+            connection_id=uuid4(),
+            scope="project",
+            project_id=uuid4(),
+        )
+        monkeypatch.setattr(workspace_repo, "get_for_project", AsyncMock(return_value=row))
+
+        with pytest.raises(NotFoundError):
+            await SandboxWorkspaceService(mock_db_session).project_bytes(
+                _ctx(), SimpleNamespace(id=row.project_id), path="/.agenticos/spill/out.txt"
+            )
+
+        assert reads == []
+
+
+class TestAnAgentsMountPathReadsTheRootFile:
+    """`present_file` stores `/workspace/q3.xlsx`, which the sandbox reads as `q3.xlsx`.
+    A folder the agent named `workspace` holding its own `q3.xlsx` is another file."""
+
+    async def test_the_mount_path_is_the_root_file(self, monkeypatch, mock_db_session):
+        reads = _hosted(
+            monkeypatch,
+            ["workspace/q3.xlsx", "q3.xlsx"],
+            holds={"q3.xlsx": b"root", "workspace/q3.xlsx": b"nested"},
+        )
+        row = _row(backend="service", session_id="dc-1", connection_id=uuid4())
+        monkeypatch.setattr(workspace_repo, "get", AsyncMock(return_value=row))
+
+        data = await SandboxWorkspaceService(mock_db_session).read_bytes_of(
+            _ctx(), row.id, path="/workspace/q3.xlsx"
+        )
+
+        assert data == b"root"
+        assert reads == ["q3.xlsx"]
+
+    async def test_the_nested_file_is_reached_under_the_mount_twice(
+        self, monkeypatch, mock_db_session
+    ):
+        reads = _hosted(
+            monkeypatch,
+            ["q3.xlsx", "workspace/q3.xlsx"],
+            holds={"q3.xlsx": b"root", "workspace/q3.xlsx": b"nested"},
+        )
+        row = _row(backend="service", session_id="dc-1", connection_id=uuid4())
+        monkeypatch.setattr(workspace_repo, "get", AsyncMock(return_value=row))
+
+        data = await SandboxWorkspaceService(mock_db_session).read_bytes_of(
+            _ctx(), row.id, path="/workspace/workspace/q3.xlsx"
+        )
+
+        assert data == b"nested"
+        assert reads == ["workspace/q3.xlsx"]
+
+
 class TestServingAConversationsFileAsBytes:
     """The same bytes, addressed through the chat rather than the workspace row.
 

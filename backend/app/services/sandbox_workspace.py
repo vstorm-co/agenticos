@@ -3452,16 +3452,26 @@ def _locate(row: AgentWorkspace, contents: WorkspaceContents, path: str) -> _Loc
     nothing, and a "no such file" built on it would be a confident wrong answer;
     nor does a truncated one, which stops at a depth or a count the file may lie
     past, so a path it lacks is left for the host to answer.
+
+    A path the listing would hide is refused before either. The listing is what
+    keeps `skills/`, `.agenticos/` and the tooling folders out of reach of these
+    reads, so a listing that knows nothing must not hand them to the host - in
+    whichever spelling the host would resolve to them.
+
+    An agent's `/workspace/q3.xlsx` is the host's `q3.xlsx`, so that file is
+    matched before a `workspace/q3.xlsx` the agent made in a folder of that name.
     """
     if row.backend == "state":
         return _Located(path=path, unlisted=False)
+    if any(hidden_from_browser(spelling) for spelling in _host_spellings(row, path)):
+        return None
     if contents.unreadable_reason is not None or not contents.entries:
         return _Located(path=path, unlisted=False)
     listed = [str(entry.get("path")) for entry in contents.entries]
     if path in listed:
         return _Located(path=path, unlisted=False)
     spellings: tuple[Callable[[str], str], ...] = (
-        (_bare_path,) if row.project_id is not None else (_bare_path, _below_mount)
+        (_bare_path,) if row.project_id is not None else (_as_host_reads, _bare_path, _below_mount)
     )
     for spelling in spellings:
         wanted = spelling(path)
@@ -3479,6 +3489,30 @@ def _bare_path(path: str) -> str:
 def _below_mount(path: str) -> str:
     """A bare path without the `workspace/` an agent's container mounts it under."""
     return _bare_path(path).removeprefix("workspace/")
+
+
+def _as_host_reads(path: str) -> str:
+    """An agent's path as its host resolves it: `/workspace/x` is `x`.
+
+    Only an absolute path is taken below the mount. A relative `workspace/x` is a
+    folder the agent named `workspace`, and stays one.
+    """
+    bare = _bare_path(path)
+    return bare.removeprefix("workspace/") if path.startswith("/workspace/") else bare
+
+
+def _host_spellings(row: AgentWorkspace, path: str) -> set[str]:
+    """The workspace-relative paths a host could resolve `path` to.
+
+    `.` segments and repeated slashes are dropped as the host drops them; a climb
+    with `..` stays in, for the host to refuse. An absolute path under an agent's
+    `/workspace` mount resolves below it, and is also checked as spelled.
+    """
+    parts = [part for part in PurePosixPath(path).parts if part not in (".", "/")]
+    spellings = {"/".join(parts)}
+    if row.project_id is None and path.startswith("/") and parts[:1] == ["workspace"]:
+        spellings.add("/".join(parts[1:]))
+    return spellings
 
 
 def stored_entries(files: dict[str, FileData], directories: Sequence[str] = ()) -> list[FileInfo]:
