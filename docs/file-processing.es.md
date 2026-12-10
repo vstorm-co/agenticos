@@ -1,5 +1,5 @@
 ---
-source_sha: "c22368ea43b8"
+source_sha: "979dccea9b5f"
 ---
 
 # Procesamiento de archivos { #file-processing }
@@ -2409,7 +2409,10 @@ una tabla.
 El reglado de una tabla y el marco de una imagen no son figuras, ni lo es
 el marco de una sección de texto, tampoco uno dividido en filas como exporta un
 procesador de textos un cuadro con borde: su encabezado y sus párrafos siguen siendo
-texto. Las partes de un mismo dibujo cuyas áreas se solapan son una sola figura y se
+texto. Una tabla que lee LiteParse sigue siendo una tabla aunque sus celdas estén
+sombreadas o combinadas entre filas.
+
+Las partes de un mismo dibujo cuyas áreas se solapan son una sola figura y se
 representan una vez. En una página girada no se buscan figuras dibujadas.
 
 Una forma dibujada detrás de palabras de un texto corrido, como dibuja una página web

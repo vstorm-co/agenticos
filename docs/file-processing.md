@@ -2215,7 +2215,10 @@ slanted lines cross its cells, as a wiring diagram's terminals do; a table with 
 tick or a rounded border stays a table. A table's own ruling and a frame around a
 picture are not figures, and neither is a frame around a section of text, also one
 split into rows the way a word processor exports a bordered box: its heading and
-paragraphs stay text. Parts of one drawing whose areas overlap are one figure,
+paragraphs stay text. A table LiteParse reads stays a table when its cells are
+shaded or merged across rows.
+
+Parts of one drawing whose areas overlap are one figure,
 rendered once. A rotated page is not searched for drawn figures.
 
 A shape drawn behind words of running text, as a web page draws a code chip or a

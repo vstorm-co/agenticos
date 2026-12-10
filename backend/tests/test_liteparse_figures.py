@@ -732,3 +732,41 @@ def test_a_cut_is_clipped_to_the_screenshot() -> None:
 
     with Image.open(io.BytesIO(crop(shot.getvalue(), page, (-10.0, 10.0, 60.0, 80.0)))) as cut:
         assert (cut.mode, cut.size) == ("RGB", (120, 80))
+
+
+def test_a_shaded_cell_inside_its_ruling_is_the_cell_not_a_box_in_it() -> None:
+    """Chrome shades a cell inside its 0.75 pt ruling; LiteParse boxes the cell over it."""
+    cells = [
+        [
+            LayoutCell(text="North", bbox=rect((100, 300, 160, 317))),
+            LayoutCell(text="12", bbox=rect((160, 300, 200, 317))),
+        ],
+        [
+            LayoutCell(text="South", bbox=rect((100, 317, 160, 334))),
+            LayoutCell(text="9", bbox=rect((160, 317, 200, 334))),
+        ],
+    ]
+    grid = LayoutBlock(kind="table", rows=cells)
+    lines = [_figures.Line((104, 320, 140, 330), "South", 10.0, 0)]
+    rule = _figures.Path((100, 316.6, 200, 317.4), 0.0, True)
+    shading = _figures.Path((100.75, 317.4, 159.25, 334), 0.0, True)
+    box_in_cell = _figures.Path((102, 318.5, 150, 333), 1.0, True)
+
+    assert _table(grid, [rule, shading], lines) is not None
+    assert _table(grid, [rule, box_in_cell], lines) is None
+
+
+def test_a_cell_merged_across_two_rows_needs_no_rule_between_them() -> None:
+    upper = [
+        LayoutCell(text="Crew", bbox=rect((100, 300, 160, 312))),
+        LayoutCell(text="Spring", bbox=rect((160, 300, 220, 312))),
+    ]
+    lower = [
+        LayoutCell(text="", bbox=rect((100, 312, 160, 324))),
+        LayoutCell(text="4:51", bbox=rect((160, 312, 220, 324))),
+    ]
+    grid = LayoutBlock(kind="table", rows=[upper, lower])
+    beside = _figures.Path((160, 311.6, 220, 312.4), 1.0, True)
+
+    assert _table(grid, [beside], []) is not None
+    assert _table(grid, [_figures.Path((100, 311.6, 150, 312.4), 1.0, True)], []) is None

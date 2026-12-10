@@ -1,5 +1,5 @@
 ---
-source_sha: "c22368ea43b8"
+source_sha: "979dccea9b5f"
 ---
 
 # Dateiverarbeitung { #file-processing }
@@ -2506,7 +2506,11 @@ Schaltplans; eine Tabelle mit einem Häkchen oder einem abgerundeten Rahmen blei
 eine Tabelle. Die Linien einer Tabelle und ein Rahmen um ein Bild sind keine
 Abbildungen, ebenso wenig ein Rahmen um einen Textabschnitt, auch einer, der so in
 Zeilen geteilt ist, wie ein Textverarbeitungsprogramm einen umrandeten Kasten
-exportiert: Seine Überschrift und seine Absätze bleiben Text. Teile einer Zeichnung,
+exportiert: Seine Überschrift und seine Absätze bleiben Text. Eine von LiteParse gelesene
+Tabelle bleibt eine Tabelle, auch mit schattierten oder über Zeilen verbundenen
+Zellen.
+
+Teile einer Zeichnung,
 deren Flächen sich überschneiden, sind eine Abbildung und werden einmal gerendert.
 Auf einer gedrehten Seite wird nicht nach gezeichneten Abbildungen gesucht.
 

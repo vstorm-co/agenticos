@@ -79,6 +79,18 @@ def _block_box(block: LayoutBlock | LayoutCell) -> Box | None:
     return None if b is None else (b.x, b.y, b.x + b.width, b.y + b.height)
 
 
+_RULE = 1.0
+"""Points of ruling a cell's box may reach past the shading drawn inside it.
+
+LiteParse measures a ruled cell over its ruling, and a shaded cell's fill sits inside
+that ruling: within the width of a rule, which counts as at least a point wide.
+"""
+
+
+def _grow(box: Box, d: float) -> Box:
+    return (box[0] - d, box[1] - d, box[2] + d, box[3] + d)
+
+
 def _area(box: Box) -> float:
     return max(box[2] - box[0], 0.0) * max(box[3] - box[1], 0.0)
 
@@ -216,9 +228,12 @@ def _table(
     and the shading around the cells, which are the table's own.
 
     None for a block with neither, and for a page layout LiteParse read as a grid:
-    one whose cell holds a shape that holds a line of text without being the cell
-    (the boxes of a flowchart), which no table cell does, or whose rows no drawn
-    edge separates across their text (the two lines of an org chart's box). A
+    one whose cell holds a shape that holds a line of text without being the cell or
+    its shading (the boxes of a flowchart), which no table cell does, or whose rows no drawn
+    edge separates across their text (the two lines of an org chart's box). The
+    rows are compared column by column, and a column whose cell in one of the two
+    rows holds no text is skipped: that is a cell merged across them, its text in
+    the other row. A
     borderless table draws nothing the rule could take for a figure, so leaving
     it out changes nothing.
     """
@@ -234,26 +249,30 @@ def _table(
     for path in paths:
         b = path.box
         if any(
-            _inside(b, cell) and not _inside(cell, b) and any(_inside(ln.box, b) for ln in lines)
+            _inside(b, cell)
+            and not _inside(cell, _grow(b, _RULE))
+            and any(_inside(ln.box, b) for ln in lines)
             for cell in cells
         ):
             return None
     rows = [
-        [b for cell in row if (b := _block_box(cell)) is not None]
+        [(b, bool(cell.text.strip())) for cell in row if (b := _block_box(cell)) is not None]
         for row in ([block.header] if block.header else []) + (block.rows or [])
     ]
     rows = [row for row in rows if row]
     edges = _horizontal_edges(paths)
     for upper, lower in pairwise(rows):
-        a, b = max(c[3] for c in upper), min(c[1] for c in lower)
-        held = [
-            ln.box
-            for ln in lines
-            if any(_inside(_middle(ln.box), cell) for cell in (*upper, *lower))
-        ]
-        span = _union(held or [*upper, *lower])
-        if not _ruled(edges, min(a, b), max(a, b), span[0], span[2]):
-            return None
+        a, b = max(c[3] for c, _ in upper), min(c[1] for c, _ in lower)
+        for cell, written in lower:
+            above = [c for c, full in upper if full and min(c[2], cell[2]) > max(c[0], cell[0])]
+            if not written or not above:
+                # One row of a merged cell: its text sits in the other.
+                continue
+            pair = [*above, cell]
+            held = [ln.box for ln in lines if any(_inside(_middle(ln.box), c) for c in pair)]
+            span = _union(held or pair)
+            if not _ruled(edges, min(a, b), max(a, b), span[0], span[2]):
+                return None
     return _figures.Table(_union([text, *_figures.touching(paths, [text])]), cells)
 
 

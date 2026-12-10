@@ -1,5 +1,5 @@
 ---
-source_sha: "c22368ea43b8"
+source_sha: "979dccea9b5f"
 ---
 
 # Przetwarzanie plików { #file-processing }
@@ -2347,7 +2347,10 @@ jej komórki przecinają linie krzywe lub ukośne, jak zaciski na schemacie poł
 tabela z haczykiem albo zaokrąglonym obramowaniem zostaje tabelą. Obramowanie tabeli
 i ramka wokół obrazu nie są rysunkami, podobnie jak ramka wokół sekcji tekstu, także
 podzielona na wiersze tak, jak edytor tekstu eksportuje obramowane pole: jej
-nagłówek i akapity zostają tekstem. Części jednego rysunku, których obszary na
+nagłówek i akapity zostają tekstem. Tabela odczytana przez LiteParse zostaje
+tabelą, także gdy jej komórki są cieniowane lub scalone w pionie.
+
+Części jednego rysunku, których obszary na
 siebie nachodzą, są jednym rysunkiem, renderowanym raz. Obrócona strona nie jest
 przeszukiwana pod kątem rysunków.
 
