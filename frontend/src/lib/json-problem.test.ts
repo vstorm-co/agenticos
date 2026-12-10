@@ -80,7 +80,7 @@ describe("jsonProblem", () => {
       "[1,]",
       '{"a":1,"b":[1,{"c":null}]}',
       "{'a':1}",
-      "tru",
+      "nul",
       "true",
       "-",
       "-1e",

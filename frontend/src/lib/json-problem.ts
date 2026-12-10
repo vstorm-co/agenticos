@@ -31,7 +31,7 @@ function startsValue(char: string): boolean {
   return /["'{[\-\d A-Za-z_$]/.test(char) && char !== " ";
 }
 
-function positionOf(text: string, index: number): { line: number; column: number } {
+function lineAndColumn(text: string, index: number): { line: number; column: number } {
   let line = 1;
   let lineStart = 0;
   for (let i = 0; i < index; i++) {
@@ -88,7 +88,7 @@ export function jsonProblem(text: string): JsonProblem | null {
   let comma: number | null = null;
 
   const fail = (index: number, kind: JsonProblemKind): JsonProblem => ({
-    ...positionOf(text, index),
+    ...lineAndColumn(text, index),
     kind,
   });
 
