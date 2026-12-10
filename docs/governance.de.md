@@ -1,5 +1,5 @@
 ---
-source_sha: "c4652e70afb5"
+source_sha: "167d124ed141"
 ---
 
 # Governance { #governance }
@@ -3291,7 +3291,11 @@ optionale Notiz und wie lange es gilt - 3 Monate, 6 Monate oder bis zum
 Widerruf. Es schließt die offenen Vorschläge der Ressource, und nach Ablauf
 schlägt der nächste Durchlauf sie nur dann erneut vor, wenn der Vorschlag noch
 zutrifft. Widerrufen kann es sein Autor oder jeder, der mit der Ressource etwas
-tun darf. Das Audit-Log zeichnet `housekeeping.keep_recorded` und
+tun darf, mit **Nicht mehr behalten** oder dem **Rückgängig** der Meldung, die es
+bestätigt hat. Der Widerruf gibt sofort zurück, was das Behalten geschlossen hat:
+Die Vorschläge öffnen sich mit ihren ursprünglichen Daten wieder, sofern sie noch
+zutreffen, und eine geplante Pause kehrt mit ihrem Tag und ihrer Warnung zurück,
+solange dieser Tag noch bevorsteht. Das Audit-Log zeichnet `housekeeping.keep_recorded` und
 `housekeeping.keep_revoked` ohne die Notiz auf, die personenbezogen ist und
 geleert wird, wenn ihr Autor gelöscht wird.
 

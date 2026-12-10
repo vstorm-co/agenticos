@@ -1060,6 +1060,31 @@ async def update_finding(
     return finding
 
 
+async def closed_by_keep(
+    db: AsyncSession, *, keep: HousekeepingKeep
+) -> tuple[list[HousekeepingFinding], list[HousekeepingPlannedAction]]:
+    """The findings and planned pauses a keep closed: those of its resource closed at the
+    instant it was recorded, which is when recording it closes them."""
+    findings = await db.execute(
+        select(HousekeepingFinding).where(
+            HousekeepingFinding.organization_id == keep.organization_id,
+            HousekeepingFinding.resource_type == keep.resource_type,
+            HousekeepingFinding.resource_id == keep.resource_id,
+            HousekeepingFinding.closed_at == keep.created_at,
+        )
+    )
+    actions = await db.execute(
+        select(HousekeepingPlannedAction).where(
+            HousekeepingPlannedAction.organization_id == keep.organization_id,
+            HousekeepingPlannedAction.resource_type == keep.resource_type,
+            HousekeepingPlannedAction.resource_id == keep.resource_id,
+            HousekeepingPlannedAction.closed_reason == "kept",
+            HousekeepingPlannedAction.closed_at == keep.created_at,
+        )
+    )
+    return list(findings.scalars().all()), list(actions.scalars().all())
+
+
 async def open_planned_actions(
     db: AsyncSession,
     *,

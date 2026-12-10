@@ -799,14 +799,14 @@ class HousekeepingService:
             resource_id=data.resource_id,
         ):
             await housekeeping_repo.update_finding(
-                self.db, finding=finding, update_data={"closed_at": now}
+                self.db, finding=finding, update_data={"closed_at": keep.created_at}
             )
         await call_off_kept(
             self.db,
             ctx.organization_id,
             resource_type=data.resource_type,
             resource_id=data.resource_id,
-            now=now,
+            now=keep.created_at,
         )
         await record_audit(
             self.db,
@@ -823,9 +823,14 @@ class HousekeepingService:
         return keep
 
     async def revoke_keep(self, ctx: AuthContext, keep_id: UUID) -> None:
-        """Withdraw a keep; the next nightly pass may raise the resource's findings again.
+        """Withdraw a keep, and give back at once what recording it closed.
 
         Its author may withdraw it, and so may anyone who may act on the resource.
+        The findings it closed reopen with their first-seen dates, unless the rule has
+        raised the same one again since, and are judged again at once: one that no
+        longer holds closes. A pause it called off returns with its date and its
+        original warning, while that date is still ahead; one already past waits for
+        the nightly pass to warn afresh.
 
         Raises:
             NotFoundError: No such active keep the caller may withdraw.
@@ -839,9 +844,12 @@ class HousekeepingService:
             self.db, ctx, keep.resource_type, [keep.resource_id]
         ):
             raise NotFoundError(message="Keep not found", details={"keep_id": keep_id})
+        await hold_subject(self.db, LockScope.HOUSEKEEPING_PER_ORGANIZATION, ctx.organization_id)
+        now = datetime.now(UTC)
         await housekeeping_repo.revoke_keep(
-            self.db, keep=keep, revoked_by_user_id=ctx.subject_id, now=datetime.now(UTC)
+            self.db, keep=keep, revoked_by_user_id=ctx.subject_id, now=now
         )
+        await self._restore(keep, now=now)
         await record_audit(
             self.db,
             actor_user_id=ctx.subject_id,
@@ -850,6 +858,36 @@ class HousekeepingService:
             target_type=keep.resource_type,
             target_id=str(keep.resource_id),
             details={"keep_id": str(keep.id), "reason": keep.reason},
+        )
+
+    async def _restore(self, keep: HousekeepingKeep, *, now: datetime) -> None:
+        findings, actions = await housekeeping_repo.closed_by_keep(self.db, keep=keep)
+        raised = {
+            finding.rule
+            for finding in await housekeeping_repo.open_findings(
+                self.db,
+                organization_id=keep.organization_id,
+                resource_type=keep.resource_type,
+                resource_id=keep.resource_id,
+            )
+        }
+        for finding in findings:
+            if finding.rule not in raised:
+                await housekeeping_repo.update_finding(
+                    self.db, finding=finding, update_data={"closed_at": None}
+                )
+        pending = await housekeeping_repo.open_planned_actions(
+            self.db, organization_id=keep.organization_id, resource_type=keep.resource_type
+        )
+        for action in actions:
+            if action.due_at > now and not any(
+                open_action.resource_id == keep.resource_id for open_action in pending
+            ):
+                await housekeeping_repo.update_planned_action(
+                    self.db, action=action, update_data={"closed_at": None, "closed_reason": None}
+                )
+        await self.reconsider(
+            keep.organization_id, resource_type=keep.resource_type, resource_id=keep.resource_id
         )
 
     async def snooze(

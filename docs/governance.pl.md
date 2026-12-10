@@ -1,5 +1,5 @@
 ---
-source_sha: "c4652e70afb5"
+source_sha: "167d124ed141"
 ---
 
 # Governance { #governance }
@@ -3074,7 +3074,11 @@ Klucz API sięga podpowiedzi o obserwacji tylko wtedy, gdy wydano go zarówno na
 obowiązywania - 3 miesiące, 6 miesięcy albo do odwołania. Zamyka otwarte
 podpowiedzi zasobu, a po wygaśnięciu następny przebieg podpowie zasób ponownie
 tylko wtedy, gdy podpowiedź nadal ma zastosowanie. Odwołać ją może jej autor
-albo każdy, kto może coś zrobić z zasobem. Dziennik audytu zapisuje
+albo każdy, kto może coś zrobić z zasobem, przez **Przestań zachowywać** albo
+**Cofnij** w komunikacie, który ją potwierdził. Odwołanie od razu przywraca to,
+co zamknęła: podpowiedzi wracają z pierwotnymi datami, jeśli nadal mają
+zastosowanie, a zaplanowana pauza wraca ze swoim dniem i ostrzeżeniem, dopóki
+ten dzień jeszcze nie minął. Dziennik audytu zapisuje
 `housekeeping.keep_recorded` i `housekeeping.keep_revoked` bez notatki, która
 jest danymi osobowymi i jest czyszczona, gdy autor zostanie wymazany.
 

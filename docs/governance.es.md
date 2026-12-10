@@ -1,5 +1,5 @@
 ---
-source_sha: "c4652e70afb5"
+source_sha: "167d124ed141"
 ---
 
 # Governance { #governance }
@@ -3107,7 +3107,11 @@ motivo (estacional, usado fuera de la plataforma u otro), una nota opcional y
 cuánto dura - 3 meses, 6 meses o hasta que se revoque. Cierra las sugerencias
 abiertas del recurso y, cuando caduca, la siguiente pasada vuelve a sugerirlo
 solo si la sugerencia sigue aplicando. Puede revocarlo su autor o cualquiera que
-pueda actuar sobre el recurso. El registro de auditoría anota
+pueda actuar sobre el recurso, con **Dejar de conservar** o el **Deshacer** del
+mensaje que lo confirmó. Revocarlo devuelve en el acto lo que cerró: las
+sugerencias se reabren con sus fechas originales, si siguen aplicando, y una
+pausa planificada vuelve con su día y su aviso mientras ese día no haya
+pasado. El registro de auditoría anota
 `housekeeping.keep_recorded` y `housekeeping.keep_revoked` sin la nota, que es
 un dato personal y se borra cuando se borra a su autor.
 
