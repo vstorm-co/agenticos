@@ -16,6 +16,7 @@ import {
   UsageCard,
 } from "@/components/housekeeping";
 import {
+  useRecentOwnHistory,
   useDueSoon,
   useHousekeepingFindings,
   useHousekeepingWeekly,
@@ -1224,6 +1225,45 @@ describe("the review banner", () => {
     expect(screen.queryByText(/to review/)).toBeNull();
     getItem.mockRestore();
     setItem.mockRestore();
+  });
+});
+
+describe("the caller's own history of the last week", () => {
+  function entry(daysAgo: number) {
+    return {
+      id: `h${daysAgo}`,
+      at: new Date(Date.now() - daysAgo * 86_400_000).toISOString(),
+      kind: "revoked_by_policy",
+      actor_user_id: null,
+      actor_name: null,
+      resource_type: "api_key",
+      resource_id: "k1",
+      resource_name: "CI key",
+      reason: null,
+      days: 90,
+      params: {},
+      fields: [],
+    };
+  }
+
+  it.each([
+    [2, true],
+    [9, false],
+  ])("counts an entry %i days old as recent: %s", async (daysAgo, recent) => {
+    routes["/housekeeping/history"] = { items: [entry(daysAgo)], total: 1 };
+    const { result } = renderHook(() => useRecentOwnHistory(true), { wrapper });
+
+    await waitFor(() => expect(result.current.isLoading).toBe(false));
+    expect(result.current.recent).toBe(recent);
+    expect(vi.mocked(apiClient.get)).toHaveBeenCalledWith("/housekeeping/history", {
+      params: { skip: "0", limit: "20", own: "true" },
+    });
+  });
+
+  it("reads nothing until asked", () => {
+    const { result } = renderHook(() => useRecentOwnHistory(false), { wrapper });
+    expect(result.current.recent).toBe(false);
+    expect(apiClient.get).not.toHaveBeenCalled();
   });
 });
 

@@ -3096,7 +3096,8 @@ what was kept, snoozed or cleaned up since. Its link opens the dashboard's
 **Organization** tab, where the card is, for a member who may read runs;
 anyone else lands on the list holding the suggestion worth acting on first.
 A member with no Organization tab finds the card on their **Me** tab instead,
-once something is theirs to review.
+while something is theirs to review or their history has an entry from the last
+seven days. While housekeeping is off, that card takes no space.
 
 Owners and admins also get the organization's part: suggestions by type across
 the whole organization, the total possible saving, and how many Keeps end in

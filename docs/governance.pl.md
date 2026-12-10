@@ -1,5 +1,5 @@
 ---
-source_sha: "e17548e1b624"
+source_sha: "62fa271f81ba"
 ---
 
 # Governance { #governance }
@@ -3268,8 +3268,9 @@ podsumowanie podaje dzień, z którego pochodzą: karta pokazuje już to, co od 
 czasu zachowano, odłożono albo uporządkowano. Jego link otwiera kartę
 **Organizacja** pulpitu, na której jest ta karta, gdy członek może czytać runy;
 każdy inny trafia na listę z podpowiedzią, którą warto zająć się najpierw.
-Członek bez karty Organizacja znajduje tę kartę na swojej karcie **Ja**, gdy
-coś czeka na jego przegląd.
+Członek bez karty Organizacja znajduje tę kartę na swojej karcie **Ja**, dopóki
+coś czeka na jego przegląd albo jego historia ma wpis z ostatnich siedmiu dni.
+Gdy porządki są wyłączone, ta karta nie zajmuje miejsca.
 
 Właściciele i administratorzy dostają też część organizacji: podpowiedzi według
 rodzaju w całej organizacji, łączną możliwą oszczędność i liczbę decyzji

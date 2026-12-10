@@ -1,5 +1,5 @@
 ---
-source_sha: "e17548e1b624"
+source_sha: "62fa271f81ba"
 ---
 
 # Governance { #governance }
@@ -3493,7 +3493,9 @@ zeigt schon, was seitdem behalten, zurückgestellt oder aufgeräumt wurde. Ihr
 Link öffnet den Tab **Organisation** des Dashboards, auf dem die Karte liegt,
 wenn das Mitglied Runs lesen darf; alle anderen landen auf der Liste mit dem
 Vorschlag, der sich zuerst lohnt. Ein Mitglied ohne den Tab Organisation findet
-die Karte auf seinem Tab **Ich**, sobald etwas auf seine Prüfung wartet.
+die Karte auf seinem Tab **Ich**, solange etwas auf seine Prüfung wartet oder
+seine Historie einen Eintrag aus den letzten sieben Tagen hat. Solange das
+Aufräumen aus ist, nimmt diese Karte keinen Platz ein.
 
 Besitzer und Admins bekommen auch den Teil der Organisation: Vorschläge nach Art
 in der ganzen Organisation, die mögliche Gesamtersparnis und wie viele

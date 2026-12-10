@@ -45,6 +45,12 @@ export interface WidgetOptions {
    * options are sanitized, so no widget declares it.
    */
   groupId?: string;
+  /**
+   * The Me tab's own Housekeeping card, which the page mounts for a reader with no
+   * Organization tab. Never stored: only `viewLayout` sets it, so the card may take no
+   * space where a card the person placed would say why it is empty.
+   */
+  personal?: boolean;
 }
 
 export interface LayoutEntry {
@@ -422,7 +428,15 @@ function withHousekeeping(sections: SectionDef[]): SectionDef[] {
     ...section,
     entries: section.entries.flatMap((entry) =>
       entry.widget === "my-summary"
-        ? [entry, { widget: "housekeeping" as const, span: "s12" as const, rows: "r4" as const }]
+        ? [
+            entry,
+            {
+              widget: "housekeeping" as const,
+              span: "s12" as const,
+              rows: "r4" as const,
+              options: { personal: true },
+            },
+          ]
         : [entry],
     ),
   }));

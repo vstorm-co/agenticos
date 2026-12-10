@@ -35,12 +35,19 @@ const state = vi.hoisted(() => ({
   types: [] as unknown[],
   maySetUp: true,
   historyArgs: [] as unknown[],
+  recentHistory: false,
+  recentArgs: [] as unknown[],
 }));
 vi.mock("@/hooks/use-permissions", () => ({
   usePermissions: () => ({ can: (perm: string) => perm === "org:settings" && state.maySetUp }),
 }));
 vi.mock("@/hooks/use-organizations", () => ({ useTenantId: () => "org-1" }));
 vi.mock("@/hooks/use-housekeeping-findings", () => ({
+  HISTORY_PAGE_SIZE: 20,
+  useRecentOwnHistory: (...args: unknown[]) => {
+    state.recentArgs = args;
+    return { recent: state.recentHistory, isLoading: false };
+  },
   useHousekeepingSummary: () => state.summary,
   useHousekeepingWeekly: () => state.weekly,
   useHousekeepingFindings: (types: unknown) => {
@@ -186,7 +193,7 @@ function summarize(items: HousekeepingSummaryItem[], moneyVisible = true, enable
   };
 }
 
-function show() {
+function show(personal = false) {
   return render(
     <QueryClientProvider client={queryClient}>
       <NextIntlClientProvider locale="en" messages={messages}>
@@ -195,6 +202,7 @@ function show() {
             title="Housekeeping"
             hint=""
             period={{ preset: "30d", from: "", to: "" }}
+            options={personal ? { personal: true } : undefined}
           />
         </TooltipProvider>
       </NextIntlClientProvider>
@@ -223,6 +231,7 @@ beforeEach(() => {
   state.findingsError = null;
   state.refetchFindings.mockReset();
   state.maySetUp = true;
+  state.recentHistory = false;
   summarize([]);
 });
 
@@ -249,6 +258,52 @@ describe("the housekeeping card", () => {
       "/orgs/org-1/members?tab=governance",
     );
     expect(container.querySelector("[data-widget-empty]")).toBeNull();
+  });
+
+  it("opens the caller's history from its empty state", async () => {
+    show();
+
+    await userEvent.click(screen.getByRole("button", { name: "History" }));
+    const dialog = screen.getByRole("dialog", { name: "Suggestions to review" });
+    expect(within(dialog).getByRole("tab", { name: "History" })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
+    expect(within(dialog).getByText("Daily digest")).toBeInTheDocument();
+
+    await userEvent.keyboard("{Escape}");
+    await waitFor(() =>
+      expect(screen.queryByRole("dialog", { name: "Suggestions to review" })).toBeNull(),
+    );
+  });
+
+  it("puts the Me tab's own card away while housekeeping is off", () => {
+    state.maySetUp = false;
+    summarize([], true, false);
+    const { container } = show(true);
+
+    expect(container.querySelector("[data-widget-empty]")).not.toBeNull();
+    expect(screen.queryByText("Housekeeping is off.")).toBeNull();
+  });
+
+  it("keeps the Me tab's own card in view with nothing to review while last week left history", () => {
+    const quiet = show(true);
+    expect(quiet.container.querySelector("[data-widget-empty]")).not.toBeNull();
+    expect(state.recentArgs).toEqual([true]);
+    quiet.unmount();
+
+    state.recentHistory = true;
+    const { container } = show(true);
+    expect(container.querySelector("[data-widget-empty]")).toBeNull();
+    expect(screen.getByText("Nothing to review.")).toBeVisible();
+    expect(screen.getByRole("button", { name: "History" })).toBeVisible();
+  });
+
+  it("reads no history to decide on a card the person placed", () => {
+    state.recentHistory = true;
+    const { container } = show();
+    expect(state.recentArgs).toEqual([false]);
+    expect(container.querySelector("[data-widget-empty]")).not.toBeNull();
   });
 
   it("tells a member housekeeping is off without a link they could not use", () => {

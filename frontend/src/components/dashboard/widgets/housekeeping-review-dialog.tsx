@@ -38,11 +38,14 @@ export function ReviewAllDialog({
   onOpenChange,
   findings,
   moneyVisible,
+  tab = "suggestions",
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   findings: HousekeepingFinding[];
   moneyVisible: boolean;
+  /** The tab it opens on. */
+  tab?: "suggestions" | "history";
 }) {
   const t = useTranslations("dashboard.widgets.housekeeping");
   const orgId = useTenantId();
@@ -109,7 +112,7 @@ export function ReviewAllDialog({
           <DialogTitle>{t("reviewAll.title")}</DialogTitle>
           <DialogDescription>{t("reviewAll.description")}</DialogDescription>
         </DialogHeader>
-        <Tabs defaultValue="suggestions">
+        <Tabs defaultValue={tab}>
           <TabsList>
             <TabsTrigger value="suggestions">{t("reviewAll.tabs.suggestions")}</TabsTrigger>
             <TabsTrigger value="history">{t("reviewAll.tabs.history")}</TabsTrigger>

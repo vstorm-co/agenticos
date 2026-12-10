@@ -1,5 +1,5 @@
 ---
-source_sha: "e17548e1b624"
+source_sha: "62fa271f81ba"
 ---
 
 # Governance { #governance }
@@ -3300,7 +3300,9 @@ se ha conservado, pospuesto o limpiado desde entonces. Su enlace abre la pestañ
 **Organization** del panel, donde está la tarjeta, si el miembro puede leer
 runs; cualquier otro llega a la lista con la sugerencia que conviene atender
 primero. Un miembro sin la pestaña Organization encuentra la tarjeta en su
-pestaña **Me**, en cuanto algo espera su revisión.
+pestaña **Me** mientras algo espera su revisión o su historial tiene una entrada
+de los últimos siete días. Con housekeeping desactivado, esa tarjeta no ocupa
+espacio.
 
 Los propietarios y administradores reciben también la parte de la organización:
 sugerencias por tipo en toda la organización, el ahorro total posible y cuántos

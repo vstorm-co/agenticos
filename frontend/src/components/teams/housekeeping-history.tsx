@@ -9,13 +9,11 @@ import { SectionCard } from "@/components/settings/settings-section";
 import { ErrorState, LoadingState } from "@/components/states";
 import { Pager } from "@/components/ui";
 import { usePermissions } from "@/hooks";
-import { useHousekeepingHistory } from "@/hooks/use-housekeeping-findings";
+import { HISTORY_PAGE_SIZE, useHousekeepingHistory } from "@/hooks/use-housekeeping-findings";
 import type { HousekeepingHistoryItem } from "@/lib/housekeeping-api";
 import { timeAgo } from "@/lib/utils";
 import { useAuthStore } from "@/stores/auth-store";
 import { Perm } from "@/types/permissions";
-
-const PAGE = 20;
 
 const KEEP_REASONS = ["seasonal", "used_outside_platform", "other"];
 const CALL_OFF_REASONS = ["kept", "paused", "policy_off"];
@@ -45,7 +43,7 @@ export function HousekeepingHistoryList({ own = false }: { own?: boolean }) {
   const t = useTranslations("teams.housekeeping.history");
   const tc = useTranslations("common");
   const [page, setPage] = useState(0);
-  const history = useHousekeepingHistory(page, PAGE, own);
+  const history = useHousekeepingHistory(page, HISTORY_PAGE_SIZE, own);
   const total = history.data?.total ?? 0;
 
   if (history.isLoading) return <LoadingState variant="pending" />;
@@ -67,7 +65,7 @@ export function HousekeepingHistoryList({ own = false }: { own?: boolean }) {
       </ul>
       <Pager
         page={page}
-        pageCount={Math.max(1, Math.ceil(total / PAGE))}
+        pageCount={Math.max(1, Math.ceil(total / HISTORY_PAGE_SIZE))}
         matched={total}
         total={total}
         onPage={setPage}

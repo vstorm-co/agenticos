@@ -12,6 +12,7 @@ import {
   useHousekeepingFindings,
   useHousekeepingSummary,
   useHousekeepingWeekly,
+  useRecentOwnHistory,
 } from "@/hooks/use-housekeeping-findings";
 import { useTenantId } from "@/hooks/use-organizations";
 import { Perm } from "@/types/permissions";
@@ -32,6 +33,11 @@ const SHOWN = 3;
  * that would save, by type and over the last eight weeks, with every
  * suggestion one button away. It takes no space on the page when there is
  * nothing to review, and says so when the organization has housekeeping off.
+ * Its empty state links to the caller's history.
+ *
+ * The Me tab's own card (`options.personal`) also takes no space while housekeeping is
+ * off, and stays in view with nothing to review while the caller's own history has
+ * something from the last week.
  */
 export function HousekeepingWidget({ title, hint, options }: DashboardWidgetProps) {
   const t = useTranslations("dashboard.widgets.housekeeping");
@@ -41,13 +47,18 @@ export function HousekeepingWidget({ title, hint, options }: DashboardWidgetProp
   const weekly = useHousekeepingWeekly();
   const suggestions = useHousekeepingFindings(TYPES);
   const [measure, setMeasure] = useState<Measure>("count");
-  const [reviewing, setReviewing] = useState(false);
+  const [reviewing, setReviewing] = useState<"suggestions" | "history" | null>(null);
+  const personal = options?.personal === true;
+  const history = useRecentOwnHistory(personal);
 
   const items = summary.data?.items ?? [];
   const count = items.reduce((total, item) => total + item.count, 0);
   const off = summary.data?.enabled === false;
   const empty =
-    summary.isLoading || (!summary.error && summary.data !== undefined && !off && count === 0);
+    summary.isLoading ||
+    (!summary.error &&
+      summary.data !== undefined &&
+      (off ? personal : count === 0 && !(personal && history.recent)));
   const moneyVisible = summary.data?.money_visible === true;
   const amounts = items.flatMap((item) =>
     item.estimated_monthly_usd === null ? [] : [Number(item.estimated_monthly_usd)],
@@ -66,11 +77,18 @@ export function HousekeepingWidget({ title, hint, options }: DashboardWidgetProp
         ) : summary.error ? (
           <WidgetErrorBody onRetry={() => void summary.refetch()} />
         ) : off ? (
-          <SwitchedOff />
+          !personal && <SwitchedOff />
         ) : count === 0 ? (
-          <p className="text-muted-foreground flex items-center gap-2 py-4 text-sm">
+          <p className="text-muted-foreground flex flex-wrap items-center gap-2 py-4 text-sm">
             <Broom aria-hidden className="h-4 w-4" />
             {t("empty")}
+            <button
+              type="button"
+              className="text-primary underline"
+              onClick={() => setReviewing("history")}
+            >
+              {t("reviewAll.tabs.history")}
+            </button>
           </p>
         ) : (
           // Sized as a container so the short list below can ask whether the
@@ -85,7 +103,7 @@ export function HousekeepingWidget({ title, hint, options }: DashboardWidgetProp
                 {moneyVisible && <MeasureSwitch measure={measure} onChange={setMeasure} />}
                 <ReviewButton
                   disabled={suggestions.error !== null}
-                  onClick={() => setReviewing(true)}
+                  onClick={() => setReviewing("suggestions")}
                 >
                   {t("reviewAll.open")}
                 </ReviewButton>
@@ -105,14 +123,16 @@ export function HousekeepingWidget({ title, hint, options }: DashboardWidgetProp
             ) : (
               <TopThree findings={suggestions.findings} />
             )}
-            <ReviewAllDialog
-              open={reviewing}
-              onOpenChange={setReviewing}
-              findings={suggestions.findings}
-              moneyVisible={moneyVisible}
-            />
           </div>
         )}
+        <ReviewAllDialog
+          open={reviewing !== null}
+          // Only ever asks to close: the dialog is opened from the card, not from a trigger.
+          onOpenChange={() => setReviewing(null)}
+          findings={suggestions.findings}
+          moneyVisible={moneyVisible}
+          tab={reviewing ?? "suggestions"}
+        />
       </WidgetFrame>
     </div>
   );

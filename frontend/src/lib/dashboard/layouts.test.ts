@@ -63,6 +63,11 @@ describe("the layouts", () => {
       expect(widgets.slice(0, 2)).toEqual(["my-summary", "housekeeping"]);
     }
     expect(
+      viewLayout("me", "member", false)
+        .flatMap((section) => section.entries)
+        .find((entry) => entry.widget === "housekeeping")?.options,
+    ).toEqual({ personal: true });
+    expect(
       viewLayout("me", "viewer", false)
         .flatMap((section) => section.entries)
         .find((entry) => entry.widget === "my-agents")?.titleKey,

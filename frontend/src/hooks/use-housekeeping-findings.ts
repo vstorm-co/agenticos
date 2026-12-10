@@ -276,6 +276,31 @@ export function useRemoveFromDraft() {
   });
 }
 
+/** How many history entries one page holds, wherever the history is listed. */
+export const HISTORY_PAGE_SIZE = 20;
+
+/** How far back the caller's own history keeps their Me tab's Housekeeping card in view. */
+const RECENT_HISTORY_MS = 7 * 24 * 60 * 60 * 1000;
+
+/**
+ * Whether anything happened about the caller's own resources in the last week - a key
+ * revoked, a pause called off - which they may want to read after the suggestions are
+ * gone. Reads the first page of their history, shared with the list that shows it.
+ */
+export function useRecentOwnHistory(enabled: boolean) {
+  const orgId = useTenantId();
+  const query = useQuery({
+    queryKey: qk.housekeeping.history(orgId, 0, true),
+    queryFn: () => listHousekeepingHistory(0, HISTORY_PAGE_SIZE, true),
+    enabled: enabled && orgId !== null,
+    select: (page) => {
+      const since = Date.now() - RECENT_HISTORY_MS;
+      return page.items.some((item) => new Date(item.at).getTime() >= since);
+    },
+  });
+  return { recent: query.data === true, isLoading: query.isLoading };
+}
+
 /**
  * One page of the organization's housekeeping history, as far as the caller may read it,
  * or only their own part of it with `own`.
