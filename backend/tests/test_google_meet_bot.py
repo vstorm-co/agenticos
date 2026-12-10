@@ -1027,6 +1027,44 @@ class TestChatNotice:
         assert page.typed == [NOTICE]
         assert page.clicks[-1] == p(gm._CHAT_OPEN)
 
+    async def test_a_send_pressed_before_the_page_took_the_words_is_pressed_again(self):
+        """Seen live: the notice stayed in the field after the first press of Send."""
+        page = chat_page(shows_posted=False)
+        presses = iter([lambda: None, reveal(page, POSTED)])
+        page.on_click[p(gm._SEND)] = lambda: next(presses)()
+        sink = FakeSink()
+
+        await bot(page, sink, Clock(), max_seconds=60).run()
+
+        assert sink.notices == [True]
+        assert page.typed == [NOTICE]
+        assert page.clicks.count(p(gm._SEND)) == 2
+
+    async def test_a_chat_slow_to_show_a_sent_notice_is_not_sent_it_again(self):
+        page = chat_page(shows_posted=False)
+        page.on_click[p(gm._SEND)] = hide(page, gm._SEND)
+        sink = FakeSink()
+
+        await bot(page, sink, Clock(), max_seconds=60).run()
+
+        assert sink.notices == [False]
+        assert page.clicks.count(p(gm._SEND)) == 1
+
+    async def test_a_send_button_that_never_turns_on_reports_the_notice_unsent(self):
+        page = chat_page()
+        page.on_click[p(gm._CHAT_PANEL)] = reveal(page, gm._CHAT_BOX, gm._CHAT_OPEN)
+        sink = FakeSink()
+
+        await bot(page, sink, Clock(), max_seconds=30).run()
+
+        assert sink.notices == [False]
+        assert page.typed == [NOTICE]
+        assert p(gm._SEND) not in page.clicks
+
+    async def test_send_is_looked_for_only_while_it_is_enabled(self):
+        assert ":not([disabled])" in gm._SEND.css
+        assert ':not([aria-disabled="true"])' in gm._SEND.css
+
     async def test_a_notice_already_in_the_chat_does_not_count_as_this_one(self):
         """Sent into the same call again: its earlier notice is still in the chat."""
         page = chat_page(shows_posted=False)

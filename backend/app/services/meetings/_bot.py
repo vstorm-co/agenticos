@@ -170,6 +170,14 @@ def button(label: str) -> Target:
     return Target(css=BUTTON, pattern=label)
 
 
+def enabled_button(label: str) -> Target:
+    """A button named `label` that a press would reach: not disabled, as a chat's Send is while its field is empty."""
+    return Target(
+        css='button:not([disabled]):not([aria-disabled="true"]), [role="button"]:not([aria-disabled="true"])',
+        pattern=label,
+    )
+
+
 ALONE_GRACE_SECONDS = 120.0
 """Everyone else gone this long ends the meeting for the bot; a brief drop-out does not."""
 
@@ -655,9 +663,24 @@ class MeetingBot:
         # before, or another one with the same name - so only one more counts.
         earlier = await self._count(posted)
         await self.page.replace_text(*box, notice)
-        sent = await self._press(chat.send) and await self._wait_for_more(posted, earlier)
+        sent = await self._send(posted, earlier)
         await self._press(chat.opened)
         return sent
+
+    async def _send(self, posted: Target, earlier: int) -> bool:
+        """Press Send until the chat shows the notice, at most twice.
+
+        The page enables Send, and grows the field to fit the words, only once it has
+        handled them, so a first press can come before the button works or land where
+        it was. Send is disabled again once the field is emptied by a send, so a chat
+        slow to show the notice is never sent it twice.
+        """
+        for _ in range(2):
+            if not await self._wait_for(self.chat.send) or not await self._press(self.chat.send):
+                return False
+            if await self._wait_for_more(posted, earlier):
+                return True
+        return False
 
     async def _wait_for(self, target: Target, seconds: float = 2.0) -> bool:
         until = self.clock() + seconds

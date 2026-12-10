@@ -38,7 +38,7 @@ import re
 from dataclasses import dataclass
 from urllib.parse import urlsplit, urlunsplit
 
-from app.services.meetings._bot import BUTTON, Chat, MeetingBot, Target, button
+from app.services.meetings._bot import Chat, MeetingBot, Target, button, enabled_button
 
 _TEAMS_HOSTS = ("teams.microsoft.com", "teams.live.com")
 _MEETUP_JOIN = re.compile(
@@ -254,7 +254,7 @@ _CHAT = Chat(
     box=Target(
         css='[data-tid="ckeditor"][contenteditable="true"], [role="textbox"][contenteditable="true"]'
     ),
-    send=Target(css=BUTTON, pattern="^Send\\b"),
+    send=enabled_button("^Send\\b"),
 )
 
 

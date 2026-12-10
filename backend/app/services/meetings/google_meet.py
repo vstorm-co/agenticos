@@ -40,7 +40,7 @@ import re
 from dataclasses import dataclass
 from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
-from app.services.meetings._bot import Chat, MeetingBot, Target, button
+from app.services.meetings._bot import Chat, MeetingBot, Target, button, enabled_button
 
 _MEET_HOST = "meet.google.com"
 _MEET_PATH = re.compile(
@@ -234,7 +234,7 @@ _CHAT_PANEL = button("^Chat with everyone")
 _CHAT_OPEN = Target(css='button[aria-pressed="true"]', pattern="^Chat with everyone")
 _CHAT_BOX = Target(css="textarea")
 """The chat's message field: Meet shows it disabled, or not at all, when the host turned chat off."""
-_SEND = button("^Send (?:a )?message")
+_SEND = enabled_button("^Send (?:a )?message")
 _CAPTION_SETTINGS = button("Open caption settings")
 _LANGUAGE_BOX = Target(css='[role="combobox"]', pattern="Meeting language")
 
