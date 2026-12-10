@@ -187,7 +187,12 @@ async def test_the_summary_is_returned_as_the_service_built_it() -> None:
             response = await client.get(f"{BASE}/summary")
 
     assert response.status_code == 200
-    assert response.json() == {"items": [], "as_of": None, "money_visible": False}
+    assert response.json() == {
+        "items": [],
+        "as_of": None,
+        "money_visible": False,
+        "enabled": True,
+    }
 
 
 async def test_the_weekly_series_is_returned_as_the_service_built_it() -> None:
