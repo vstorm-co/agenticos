@@ -369,7 +369,7 @@ def page_regions(
     render scales are one group, with the drawn figures overlapping one of them that
     body text does not lie on, and the drawings whose ink touches one of them. A
     group (of one picture and a figure, or more) is a region unless body text lies
-    inside its union or the union is past `max_area_percent` of the page; then its
+    inside its union or the union is outside `min_area_percent` to `max_area_percent` of the page; then its
     pictures stay pictures of their own. A figure in no group is a region when its
     render is at least `min_area_percent` and at most `max_area_percent` of the page,
     so its labels never leave with a picture the processor would drop.
@@ -432,9 +432,8 @@ def page_regions(
         union = _union(
             [*held, *(figures[k].render for k in overlapping), *_figures.touching(paths, held)]
         )
-        if (
-            _under_body_text(union, prose, body)
-            or _area(union) > page_area * max_area_percent / 100
+        if _under_body_text(union, prose, body) or not (
+            page_area * min_area_percent / 100 <= _area(union) <= page_area * max_area_percent / 100
         ):
             continue
         joined.update(overlapping)

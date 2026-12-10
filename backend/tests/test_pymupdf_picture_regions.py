@@ -859,6 +859,23 @@ def test_line_drawing_with_an_opaque_alpha_and_a_soft_mask_is_lines_on_white() -
     assert described.getpixel((5, 5)) == 255
 
 
+def test_soft_mask_too_large_to_flatten_keeps_the_stored_bytes_undecoded(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A stored picture or mask past the preview's pixels is not flattened."""
+    doc = pymupdf.open()
+    page = new_page(doc)
+    xref = page.insert_image(pymupdf.Rect(100, 100, 400, 250), stream=ink_drawing(600, 300))
+    stored = doc.extract_image(xref)["image"]
+    flattened = decisions(doc)[0].image_bytes
+    monkeypatch.setattr(_picture_regions, "MAX_PIXELS", 600 * 300 - 1)
+
+    [only] = decisions(doc)
+
+    assert flattened != stored, "the case: below the bound the picture is flattened"
+    assert only.image_bytes == stored
+
+
 def test_soft_mask_that_cannot_be_applied_keeps_the_stored_bytes(
     monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
 ) -> None:

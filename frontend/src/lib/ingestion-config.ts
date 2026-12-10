@@ -466,6 +466,12 @@ export function settleHiddenFields(config: IngestionConfig, t: Translate): Inges
     return config;
   }
   const settled: IngestionConfig = { ...config };
+  // The picture sizes are checked as a pair, so a hidden pair that fails goes back
+  // whole: a minimum kept at 95 would still refuse the maximum's default of 90.
+  const sizes = ["min_image_area_percent", "max_image_area_percent"] as const;
+  if (stale.some((field) => (sizes as readonly string[]).includes(field))) {
+    stale.push(...sizes.filter((field) => !stale.includes(field)));
+  }
   for (const field of stale) {
     if (
       field === "prompt" ||

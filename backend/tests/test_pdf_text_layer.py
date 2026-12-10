@@ -397,6 +397,21 @@ class TestFootnotes:
             "9\nUnreferenced note.",
         ]
 
+    def test_a_note_number_linking_back_to_its_reference_stays_the_notes_label(self) -> None:
+        """A note set on one line with its superscript number, which links back to the mark."""
+        cited = line("Draws 20 mA", span("1", SUPER), ". Keep it short.", top=100)
+        sup = char_box(cited, len("Draws 20 mA"))
+        note = line(span("1", SUPER), " Measured at 25 °C.", x=56.8, top=760)
+        number = char_box(note, 0)
+        links = [
+            PageLink(sup, (number[0] + 0.5, number[1] + 0.5)),
+            PageLink(number, (sup[0] + 0.01, sup[1])),
+        ]
+        assert markdown(block(cited), block(note), marks=PageMarks(links=links)) == [
+            "Draws 20 mA[^1]. Keep it short.\n\n[^1]: Measured at 25 °C.",
+            "",
+        ]
+
     def test_a_note_in_a_heading_is_not_moved(self) -> None:
         blocks, marks = footnote_page()
         outline = [OutlineEntry(1, "Measured at 25 °C.", None)]

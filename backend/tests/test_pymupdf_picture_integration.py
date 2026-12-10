@@ -227,26 +227,29 @@ def solid(colour: tuple[int, int, int]) -> bytes:
     return out.getvalue()
 
 
+def _shadowed_org_chart(page: pymupdf.Page) -> None:
+    """An org chart whose boxes each have a shadow stored as a picture under them."""
+    page.insert_text((50, 120), "The team, as of this quarter.", fontsize=10)
+    places = [(240, 200), (120, 300), (360, 300)]
+    for k, ((x, y), name) in enumerate(zip(places, ["Director", "Finance", "Operations"])):
+        page.insert_image(
+            pymupdf.Rect(x + 3, y + 3, x + 123, y + 48), stream=solid((200, 220, 240 - 20 * k))
+        )
+        page.draw_rect((x, y, x + 120, y + 45), color=(0, 0, 0), fill=(1, 1, 1), width=1)
+        page.insert_text((x + 10, y + 26), name, fontsize=10)
+    page.draw_line((300, 243), (300, 272), color=(0, 0, 0), width=1)
+    page.draw_line((180, 272), (420, 272), color=(0, 0, 0), width=1)
+    page.draw_line((180, 272), (180, 302), color=(0, 0, 0), width=1)
+    page.draw_line((420, 272), (420, 302), color=(0, 0, 0), width=1)
+
+
 async def test_an_org_chart_whose_boxes_are_pictures_is_one_picture(tmp_path: Path) -> None:
     """Exports write a shape's shadow as a picture under its outline; the names in the
     boxes are the chart's labels, not text printed over a background, so the chart and
     the pictures it overlaps are one."""
+    path = save(tmp_path, _shadowed_org_chart)
 
-    def draw(page: pymupdf.Page) -> None:
-        page.insert_text((50, 120), "The team, as of this quarter.", fontsize=10)
-        places = [(240, 200), (120, 300), (360, 300)]
-        for k, ((x, y), name) in enumerate(zip(places, ["Director", "Finance", "Operations"])):
-            page.insert_image(
-                pymupdf.Rect(x + 3, y + 3, x + 123, y + 48), stream=solid((200, 220, 240 - 20 * k))
-            )
-            page.draw_rect((x, y, x + 120, y + 45), color=(0, 0, 0), fill=(1, 1, 1), width=1)
-            page.insert_text((x + 10, y + 26), name, fontsize=10)
-        page.draw_line((300, 243), (300, 272), color=(0, 0, 0), width=1)
-        page.draw_line((180, 272), (420, 272), color=(0, 0, 0), width=1)
-        page.draw_line((180, 272), (180, 302), color=(0, 0, 0), width=1)
-        page.draw_line((420, 272), (420, 302), color=(0, 0, 0), width=1)
-
-    document = await PyMuPDFParser(image_describer=Recording()).parse(save(tmp_path, draw))
+    document = await PyMuPDFParser(image_describer=Recording()).parse(path)
 
     [page] = document.pages
     [chart] = page.images
@@ -254,6 +257,17 @@ async def test_an_org_chart_whose_boxes_are_pictures_is_one_picture(tmp_path: Pa
     assert [s.reason for s in page.skipped_pictures] == ["grouped"] * 3
     assert "Director" not in page.content
     assert "The team" in page.content
+
+
+async def test_a_picture_group_below_the_minimum_keeps_its_labels(tmp_path: Path) -> None:
+    """The chart is about a tenth of its page: under a 20% minimum it is not described, so
+    its names stay in the text rather than leave with a picture that is dropped."""
+    parser = PyMuPDFParser(image_describer=Recording(), min_picture_area_percent=20.0)
+
+    [page] = (await parser.parse(save(tmp_path, _shadowed_org_chart))).pages
+
+    assert [image.bbox for image in page.images if image.bbox[2] - image.bbox[0] > 200] == []
+    assert "Director" in page.content and "Operations" in page.content
 
 
 async def test_a_logo_on_a_full_page_cover_background_is_still_described(tmp_path: Path) -> None:

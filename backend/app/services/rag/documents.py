@@ -1491,10 +1491,16 @@ class PyMuPDFParser(BaseDocumentParser):
             if _picture_regions.under_body_text(union, prose, body):
                 continue
             width, height = _unrotated_size(page)
-            if _box_area(union) > width * height * self.max_picture_area_percent / 100:
-                # Past the collection's maximum (a cover background with a logo on it):
-                # the group would not be described at all, so its pictures are decided
-                # one by one and a small one on it can still be.
+            area = _box_area(union)
+            if not (
+                width * height * self.min_picture_area_percent / 100
+                <= area
+                <= width * height * self.max_picture_area_percent / 100
+            ):
+                # Outside the collection's bounds (a cover background with a logo on it,
+                # or a small chart): the group would not be described at all, so its
+                # pictures and figures are decided one by one and its labels stay in the
+                # text unless one of those is described.
                 continue
             zoom = max(_picture_regions.picture_zoom(p) for p in group)
             image = self._render_region(page, union, zoom, "a picture group")

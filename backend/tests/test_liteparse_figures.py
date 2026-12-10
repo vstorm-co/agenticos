@@ -377,6 +377,23 @@ async def test_a_figure_above_the_maximum_keeps_its_labels(tmp_path: Path) -> No
     assert "Intake" in page.content
 
 
+def shadowed_org_chart(page: pymupdf.Page) -> None:
+    """An org chart whose boxes each have a shadow stored as a picture under them."""
+    body(page, 60)
+    places = [(240, 200), (120, 300), (360, 300)]
+    for k, ((x, y), name) in enumerate(zip(places, ["Director", "Finance", "Operations"])):
+        page.insert_image(pymupdf.Rect(x + 3, y + 3, x + 123, y + 48), stream=png(k, 120, 45))
+        box(page, (x, y, x + 120, y + 45), name)
+    arrow(page, (300, 245), (300, 300))
+
+
+async def test_a_picture_group_below_the_minimum_keeps_its_labels(tmp_path: Path) -> None:
+    [page] = (await parse(tmp_path, shadowed_org_chart, min_picture_area_percent=20.0)).pages
+
+    assert not any(s.reason == "grouped" for s in page.skipped_pictures)
+    assert "Director" in page.content and "Operations" in page.content
+
+
 async def test_a_group_past_the_maximum_leaves_its_pictures_their_own(tmp_path: Path) -> None:
     """Each screenshot is a picture again, and the zoom lines between them, a drawing of
     their own, are rendered as a figure, as the PyMuPDF parser does."""

@@ -435,10 +435,16 @@ def _on_white(doc: PDFDocument, xref: int, smask: int) -> bytes:
     first, as only RGB takes the mask here. A picture that carries an alpha of its own
     besides the soft mask (a JPEG 2000 one, opaque everywhere) has it dropped first: a
     mask is applied only to a picture without one. A picture that cannot take its mask
-    this way raises, and the caller keeps the stored bytes.
+    this way raises, and the caller keeps the stored bytes; so does one whose stored
+    picture or mask holds more pixels than a page preview may, before either is
+    decoded, since their size is the uploader's to choose.
     """
     import pymupdf
 
+    for ref in (xref, smask):
+        width, height = (int(doc.xref_get_key(ref, key)[1]) for key in ("Width", "Height"))
+        if width * height > MAX_PIXELS:
+            raise ValueError("The picture or its soft mask is too large to flatten")
     pix = pymupdf.Pixmap(doc, xref)
     if pix.alpha:
         pix = pymupdf.Pixmap(pix, 0)

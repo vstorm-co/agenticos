@@ -234,7 +234,16 @@ _Key = tuple[int, int]
 """A line of the page: its block's index and its index in the block."""
 
 
+def _overlaps(a: Box, b: Box) -> bool:
+    return a[0] <= b[2] and b[0] <= a[2] and a[1] <= b[3] and b[1] <= a[3]
+
+
 def _line(raw: RawLine, highlights: Sequence[Box], web_links: Sequence[WebLink]) -> _Line | None:
+    # A character's centre is inside a mark only when the mark overlaps its line, so
+    # each line looks at those alone: a page's marks are the uploader's to multiply.
+    area = _box(raw["bbox"])
+    highlights = [quad for quad in highlights if _overlaps(quad, area)]
+    near = [(k, w.source) for k, w in enumerate(web_links) if _overlaps(w.source, area)]
     chars: list[str] = []
     styles: list[int] = []
     links: list[int | None] = []
@@ -251,9 +260,7 @@ def _line(raw: RawLine, highlights: Sequence[Box], web_links: Sequence[WebLink])
             if baseline is None:
                 baseline = char["origin"][1]
             marked = any(_holds(quad, _centre(box)) for quad in highlights)
-            links.append(
-                next((k for k, w in enumerate(web_links) if _holds(w.source, _centre(box))), None)
-            )
+            links.append(next((k for k, source in near if _holds(source, _centre(box))), None))
             chars.append(symbol_char(span["font"], char["c"]))
             styles.append(style | (_HIGHLIGHT if marked else 0))
         if flags & _SUPERSCRIPT_FLAG and boxes:
@@ -368,20 +375,29 @@ def _find_headings(page: _Page, outline: Sequence[OutlineEntry]) -> None:
 
 
 def _find_notes(page: _Page, links: Sequence[PageLink]) -> None:
+    marks: list[tuple[_Key, int, int, str, PageLink]] = []
     for key, line in page.lines():
         for start, end, box in line.superscripts:
             link = next((k for k in links if _holds(k.source, _centre(box), _REACH)), None)
             label = line.text[start:end].strip()
-            if link is None or not _LABEL.fullmatch(label):
-                continue
-            note = None if link.target is None else _anchor(page, link.target)
-            if note is not None:
-                note = _note_text(page, note)
-                if note == key or note in page.in_heading:
-                    note = None
-            page.references.setdefault(key, []).append(
-                _Reference(key, start, end, label, note, link.source)
-            )
+            if link is not None and _LABEL.fullmatch(label):
+                marks.append((key, start, end, label, link))
+    for key, start, end, label, link in marks:
+        # A note's own number linking back to the earlier mark that cites it is no
+        # reference: it stays the note's text, whose label is taken off when it moves.
+        if link.target is not None and any(
+            (other_key, other_start) < (key, start) and _holds(other.source, link.target, _REACH)
+            for other_key, other_start, _, _, other in marks
+        ):
+            continue
+        note = None if link.target is None else _anchor(page, link.target)
+        if note is not None:
+            note = _note_text(page, note)
+            if note == key or note in page.in_heading:
+                note = None
+        page.references.setdefault(key, []).append(
+            _Reference(key, start, end, label, note, link.source)
+        )
     targets = {ref.note for refs in page.references.values() for ref in refs if ref.note}
     starts = {target: _number_start(page, target) for target in targets}
     for refs in page.references.values():

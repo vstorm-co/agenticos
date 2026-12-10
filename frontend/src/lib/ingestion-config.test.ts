@@ -252,6 +252,29 @@ describe("settleHiddenFields", () => {
     expect(settled.parse_timeout_seconds).toBe(DEFAULT_INGESTION_CONFIG.parse_timeout_seconds);
   });
 
+  it("puts a hidden picture-size pair back together when the minimum blocks the maximum", () => {
+    // A collection saved before the maximum existed may keep a minimum of 95; the
+    // maximum's default of 90 alone would still sit below it.
+    const settled = settleHiddenFields(
+      config({
+        describe_images: false,
+        image_description: {
+          ...DEFAULT_INGESTION_CONFIG.image_description,
+          min_image_area_percent: 95,
+        },
+      }),
+      t,
+    );
+
+    expect(settled.image_description.min_image_area_percent).toBe(
+      DEFAULT_INGESTION_CONFIG.image_description.min_image_area_percent,
+    );
+    expect(settled.image_description.max_image_area_percent).toBe(
+      DEFAULT_INGESTION_CONFIG.image_description.max_image_area_percent,
+    );
+    expect(ingestionProblems(settled, t)).toEqual({});
+  });
+
   it("settles an emptied image prompt once images are no longer described", () => {
     const settled = settleHiddenFields(
       config({
