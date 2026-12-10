@@ -31,6 +31,7 @@ from pydantic_ai_backends import StateBackend
 from app.core.config import settings
 from app.core.exceptions import BadRequestError, NotFoundError
 from app.db.models.chat_file import ChatFile
+from app.services.attachment_reading import AttachmentReader
 from app.services.channels.attachments import (
     MAX_OUTBOUND_BYTES,
     MAX_OUTBOUND_FILES,
@@ -56,10 +57,17 @@ pytestmark = pytest.mark.anyio
 
 @pytest.fixture(autouse=True)
 def _no_question_waiting() -> Iterator[None]:
-    """No run in these chats is parked on a question, so every message is a turn."""
+    """No run in these chats is parked on a question, so every message is a turn.
+
+    And the organization reads attachments with the built-in reader.
+    """
     with (
         patch("app.services.channels.router.ChannelPrompts.reply", AsyncMock(return_value=False)),
         patch("app.services.channels.observation.observe", AsyncMock()),
+        patch(
+            "app.services.attachment_reading.AttachmentReadingService.organization_reader",
+            AsyncMock(return_value=AttachmentReader.builtin()),
+        ),
     ):
         yield
 
@@ -260,6 +268,37 @@ class TestReceivingWhatSomebodySent:
         assert len(stored) == 1
         assert refused == []
         assert service.uploads.upload.await_args.kwargs["filename"] == "report.csv"
+
+    @pytest.mark.parametrize(
+        ("organization", "stored_as"),
+        [
+            (AttachmentReader.builtin(), AttachmentReader.builtin()),
+            (
+                AttachmentReader(kind="connection", connection_id=uuid.uuid4()),
+                AttachmentReader(kind="none"),
+            ),
+        ],
+        ids=["built-in-now", "connection-at-the-turn"],
+    )
+    async def test_a_parser_connection_waits_for_the_agent_the_turn_resolves(
+        self, organization: AttachmentReader, stored_as: AttachmentReader
+    ):
+        """The agent is named after the files are stored, and may not read with the
+        organization's outside parser (Codex on #3991)."""
+        service = _service()
+        with patch(
+            "app.services.attachment_reading.AttachmentReadingService.organization_reader",
+            AsyncMock(return_value=organization),
+        ):
+            await service.receive(
+                _adapter(),
+                "t",
+                [_attachment()],
+                user_id=uuid.uuid4(),
+                organization_id=uuid.uuid4(),
+            )
+
+        assert service.uploads.upload.await_args.kwargs["reader"] == stored_as
 
     async def test_the_bot_token_is_what_fetches_it(self):
         """Slack's file URLs are private; an unauthenticated GET answers with a
