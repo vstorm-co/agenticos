@@ -783,7 +783,8 @@ there.
 
 A page the model refuses fails the document and is named by its number, and so
 does a page the model stopped at its output limit (`finish_reason: length`),
-whose text would be incomplete. An
+whose text would be incomplete. A picture larger than 50 million pixels is
+refused before it is decoded. An
 outage, a busy server or an answer that is not a chat completion is retried by
 the queue. A model that answers a page with nothing leaves that page empty. The
 model's answer is untrusted text: it never reaches a log line or an error

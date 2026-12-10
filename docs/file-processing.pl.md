@@ -1,5 +1,5 @@
 ---
-source_sha: "d3f05eebe8e9"
+source_sha: "ca3a951f7eaa"
 ---
 
 # Przetwarzanie plików { #file-processing }
@@ -811,7 +811,8 @@ udostępnia tego modelu”, gdy nazwy tam nie ma.
 
 Strona, którą model odrzuci, kończy dokument błędem i jest wskazana numerem;
 tak samo strona, którą model przerwał na limicie wyjścia (`finish_reason:
-length`), bo jej tekst byłby niepełny.
+length`), bo jej tekst byłby niepełny. Obraz większy niż 50 milionów pikseli
+jest odrzucany przed dekodowaniem.
 Awaria, zajęty serwer albo odpowiedź, która nie jest chat completion, są
 ponawiane przez kolejkę. Model, który odpowie na stronę niczym, zostawia ją pustą.
 Odpowiedź modelu to niezaufany tekst: nigdy nie trafia do logu ani komunikatu o

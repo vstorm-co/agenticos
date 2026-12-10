@@ -171,6 +171,14 @@ class TestReadingADocument:
 
         assert sizes == [(10, 10)]
 
+    async def test_a_picture_too_large_to_decode_is_refused_before_decoding(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        monkeypatch.setattr(vision, "MAX_SOURCE_PIXELS", 1_000)
+        async with _client(lambda request: pytest.fail("no call")) as client:
+            with pytest.raises(ParserRefused, match="Page 1 is 40 by 40 pixels"):
+                await _parser(client).parse(_picture(tmp_path / "bomb.png", size=(40, 40)))
+
     async def test_an_office_document_is_read_through_a_pdf(
         self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
     ) -> None:

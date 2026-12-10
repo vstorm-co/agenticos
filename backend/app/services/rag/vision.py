@@ -65,6 +65,11 @@ MAX_PAGE_PIXELS = 12_000_000
 MAX_ANSWER_CHARS = 200_000
 """The most text taken from one page's answer."""
 
+MAX_SOURCE_PIXELS = 50_000_000
+"""The largest picture decoded at all. Decoding happens before `MAX_PAGE_PIXELS`
+scales a page down, and a few kilobytes of PNG can describe a frame whose decoded
+copies alone would kill an ingest worker (Codex on #3991)."""
+
 _FENCE = re.compile(r"^\s*```(?:markdown|md)?\s*\n(?P<body>.*?)\n?```\s*$", re.DOTALL)
 _PROVIDER = {"provider": "openai_vision"}
 
@@ -152,7 +157,13 @@ def _png(image: bytes, limit: int) -> list[bytes]:
 
     frames: list[bytes] = []
     with Image.open(io.BytesIO(image)) as picture:
-        for frame in islice(ImageSequence.Iterator(picture), limit):
+        for number, frame in enumerate(islice(ImageSequence.Iterator(picture), limit), 1):
+            if frame.width * frame.height > MAX_SOURCE_PIXELS:
+                raise _refused(
+                    "picture_too_large",
+                    f"Page {number} is {frame.width} by {frame.height} pixels, more than the "
+                    f"vision reader decodes ({MAX_SOURCE_PIXELS:,} pixels).",
+                )
             # Onto white, as a page is: dropping the alpha turns black text on a
             # transparent background into one black square.
             rgba = frame.convert("RGBA")
