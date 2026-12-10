@@ -171,10 +171,13 @@ function PicturesNote({
   const model = parsed.image_model ?? null;
   const all = parsed.pictures ?? [];
   const scans = all.filter((picture) => picture.scan).length;
-  const pictures = all.filter((picture) => !picture.scan);
+  // A skipped picture is described with another or not at all: not one of the total.
+  const pictures = all.filter((picture) => !picture.scan && picture.fate !== "skipped");
+  const skipped = all.filter((picture) => picture.fate === "skipped").length;
   const pending = pictures.filter((picture) => picture.fate === "pending").length;
   const described = pictures.filter((picture) => picture.fate === "described").length;
   const tooSmall = pictures.filter((picture) => picture.fate === "too_small").length;
+  const tooLarge = pictures.filter((picture) => picture.fate === "too_large").length;
   const scanLine =
     scans > 0
       ? model === null
@@ -211,7 +214,9 @@ function PicturesNote({
       <p className="text-muted-foreground mt-3 text-xs">
         {tooSmall > 0
           ? t("previewPicturesSkipped_too_small", { count: tooSmall })
-          : t("previewNoPictures")}
+          : tooLarge > 0
+            ? t("previewPicturesSkipped_too_large", { count: tooLarge })
+            : t("previewNoPictures")}
       </p>
     );
   return (
@@ -228,6 +233,8 @@ function PicturesNote({
         ...(pending > 0 && scanLine !== null ? [scanLine] : []),
       ]}
       tooSmall={tooSmall}
+      tooLarge={tooLarge}
+      skipped={skipped}
     />
   );
 }
@@ -237,10 +244,14 @@ function WaitingNote({
   title,
   lines = [],
   tooSmall = 0,
+  tooLarge = 0,
+  skipped = 0,
 }: {
   title: string;
   lines?: string[];
   tooSmall?: number;
+  tooLarge?: number;
+  skipped?: number;
 }) {
   const t = useTranslations("kb");
   return (
@@ -254,12 +265,19 @@ function WaitingNote({
           </p>
         ))}
       </div>
-      {tooSmall > 0 && (
-        <span className="border-border text-muted-foreground inline-flex h-6 shrink-0 items-center rounded-full border px-2 text-xs">
-          {t("previewTooSmall", { count: tooSmall })}
-        </span>
-      )}
+      {tooSmall > 0 && <SkippedChip label={t("previewTooSmall", { count: tooSmall })} />}
+      {tooLarge > 0 && <SkippedChip label={t("previewTooLarge", { count: tooLarge })} />}
+      {skipped > 0 && <SkippedChip label={t("previewSkipped", { count: skipped })} />}
     </div>
+  );
+}
+
+/** How many pictures a size bound left out, or were not described on their own, beside the waiting note. */
+function SkippedChip({ label }: { label: string }) {
+  return (
+    <span className="border-border text-muted-foreground inline-flex h-6 shrink-0 items-center rounded-full border px-2 text-xs">
+      {label}
+    </span>
   );
 }
 

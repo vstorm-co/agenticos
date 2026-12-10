@@ -1,5 +1,5 @@
 ---
-source_sha: "3d189d643fad"
+source_sha: "a0eb3883c690"
 ---
 
 # Procesamiento de archivos { #file-processing }
@@ -338,7 +338,7 @@ Los adjuntos del chat se leen con **PyMuPDF**, y eso no es configurable. Un
 adjunto no pertenece a ninguna colección, así que no hay configuración guardada
 de la que leer una elección de parser. Los caracteres NUL se eliminan del texto
 extraído antes de guardarlo para que PostgreSQL acepte la subida. Se conservan
-los bytes originales del PDF.
+los bytes originales del PDF. Las ligaduras tipográficas se leen como sus letras (`ﬂoor` como `floor`), aquí igual que en una base de conocimiento, en un archivo leído desde una cuenta conectada y en el paso de documento de un workflow.
 
 La variable `CHAT_PDF_PARSER` que antes elegía entre tres parsers ya no existe.
 Las dos alternativas estaban envueltas en `except Exception: return
@@ -666,22 +666,93 @@ de entorno. Se guarda en `knowledge_bases.ingestion_config`.
 | Ajuste | Por defecto | Notas |
 |---------|---------|-------|
 | `pymupdf_output_format` | `markdown` | `markdown` escribe cada tabla como tabla markdown en el lugar donde está en la página, con su primera fila como encabezado y las líneas dentro de una celda unidas con `<br>`; una línea de texto plano que se leería como markdown (`# 3`, `1. Step`, `- note`, un `\|` inicial) se escapa con una barra invertida. `text` conserva la salida anterior: solo bloques de texto, sin tablas. |
-| `pymupdf_remove_headers_footers` | `true` | Elimina los encabezados y pies de página repetidos: texto en el 15 % superior o inferior de al menos el 70 % de las páginas, ignorando los números al comparar las páginas, de modo que también cuenta un pie que lleva el número de página. Solo se elimina ese texto cuando no hay otro texto entre él y el borde de la página: una línea de sección repetida bajo un encabezado que cambia en cada página se conserva. Se aplica a documentos de tres páginas o más. `false` conserva todas las líneas. |
+| `pymupdf_remove_headers_footers` | `true` | Elimina los encabezados y pies de página repetidos según la regla de abajo. `false` conserva todas las líneas. |
 
 Una colección creada antes de este ajuste lee `markdown` en su próxima ingesta.
 Elige `text` para conservar la salida anterior. PyMuPDF solo encuentra tablas con
 líneas de borde; una tabla sin bordes sigue siendo texto, y su buscador de tablas
 puede fundir una fila de encabezado o una fila partida en una sola celda.
 
+Una celda rellenada dos veces con el mismo color, como Word exporta una celda
+sombreada, se busca como una sola celda, así que su relleno no añade columnas. Una
+tabla escribe cada carácter de sus celdas una sola vez: un bloque de texto que cruza
+dos tablas conserva solo sus líneas fuera de sus celdas, colocadas antes de la
+primera tabla que quede por debajo de ellas o, si no, después de la última.
+
+PyMuPDF y LiteParse encuentran los encabezados y pies de página repetidos de la
+misma manera, línea a línea, en documentos de tres páginas o más. Una línea es
+candidata cuando empieza en el 15 % superior o inferior de su página. Varias líneas
+son la misma línea repetida cuando su texto es igual o solo difiere en el número de
+su propia página: la etiqueta de página que declara el PDF o, si no, la posición de
+la página más un desplazamiento fijo.
+
+Así, `Spring Forum 2026 – page 3` se repite, pero `Day 1 – 13 May` sobre `Day 2 – 14
+May` no, porque cambian dos números. Una línea se repite cuando está en al menos el
+70 % de las páginas con texto, o de las impares o las pares, para los encabezados
+alternos de un libro.
+
+En cada página, las líneas repetidas se quitan desde el borde hacia dentro y la
+primera línea propia de la página detiene el proceso, así que una línea de sección
+repetida bajo un encabezado que cambia en cada página se conserva. La primera página
+en la que está una línea repetida la conserva, de modo que un nombre que solo lleva
+un encabezado queda una vez en el documento; una línea que solo es el número de
+página desaparece de todas las páginas. Una página girada se deja como está. Una
+línea de LiteParse solo se quita donde coincide palabra por palabra con el principio
+o el final de su página; si no, se queda.
+
+#### Qué lee PyMuPDF del texto de una página { #what-pymupdf-reads-from-a-pages-text }
+
+PyMuPDF escribe la estructura que un PDF declara sobre su texto, nunca una estructura
+adivinada por el aspecto del texto:
+
+- **Encabezados** (solo `markdown`): vienen del esquema del PDF, sus marcadores.
+  Una entrada del esquema se convierte en un encabezado `#` de su nivel en la línea
+  a la que apunta, cuando esa línea contiene su título. Un PDF sin esquema no tiene
+  encabezados; los tamaños de letra no se usan para adivinarlos.
+- **Énfasis** (solo `markdown`): el texto en negrita y cursiva se escribe
+  `**negrita**` y `*cursiva*`, y el texto bajo una anotación de resaltado
+  `==resaltado==`.
+- **Listas**: una línea que empieza con un símbolo de viñeta es un elemento de
+  lista, `- ` en `markdown` y `• ` en `text`. Las listas no se anidan.
+- **Notas al pie**: una nota a la que enlaza su referencia pasa justo después del
+  párrafo que la cita, como `[^1]` y `[^1]: nota` en `markdown` y `[1]` en `text`.
+  Las exportaciones de Word no llevan esos enlaces, así que sus notas se quedan
+  donde están.
+- **Fuentes Symbol**: el texto en Symbol u OpenSymbol, como letras griegas y µ
+  escritas por Word o LibreOffice, se lee como los caracteres que muestra la página
+  en lugar de letras latinas o códigos ilegibles.
+- **Las ligaduras** se leen como sus letras: `ﬂoor` es `floor` y `Konﬁguration` es
+  `Konfiguration`, así que una búsqueda de la palabra las encuentra. `ß`, las
+  diéresis y `œ` son letras, no ligaduras, y se quedan.
+- **Los enlaces web** (solo `markdown`) se escriben `[texto](url)` sobre los
+  caracteres cuyo centro cae en el área del enlace, y un enlace partido en dos
+  líneas es un solo enlace. Solo se escriben direcciones `http`, `https` y `mailto`;
+  cualquier otro enlace conserva su texto. Un enlace dentro de una tabla o un
+  encabezado conserva solo su texto. La salida `text` conserva las palabras sin la
+  dirección.
+
 ### Opciones de LiteParse { #liteparse-options }
 
 | Ajuste | Por defecto | Notas |
 |---------|---------|-------|
-| `liteparse_output_format` | `markdown` | Reconstruye encabezados, tablas y listas — aquello por lo que corta la estrategia de fragmentación `markdown`. `text` conserva la rejilla espacial. |
+| `liteparse_output_format` | `markdown` | Reconstruye encabezados, tablas y listas — aquello por lo que corta la estrategia de fragmentación `markdown`. Una celda de tabla escrita en varias líneas las conserva, unidas con `<br>`, cuando sus líneas contienen exactamente el texto de la celda; una celda sin bordes cuyo recuadro no alcanza una línea partida conserva la única línea de LiteParse. `text` conserva la rejilla espacial. |
+| `liteparse_remove_headers_footers` | `true` | Elimina los encabezados y pies de página repetidos según la misma regla. Nunca se usa la eliminación propia de LiteParse: también quita líneas del cuerpo cerca de la parte superior de la página. `false` conserva todas las líneas. |
 | `auto_ocr` | `true` | Ejecuta la comprobación barata de capa de texto de LiteParse por documento y aplica OCR solo a lo que lo necesita. El OCR domina el coste de un parseo. |
 | `ocr_language` | `eng` | Códigos de Tesseract — tres letras, unidos con `+` para varios (`eng+pol`). Un idioma sin su paquete instalado no lee nada; añade `tesseract-ocr-<lang>` al Dockerfile. |
 | `liteparse_dpi` | `150` | Más alto lee escaneos tenues, más lento. |
 | `max_pages` | `1000` | El ajuste que acota el coste de un documento; `parse_timeout_seconds` solo acota la espera. |
+
+En la salida `markdown`, los enlaces web de un PDF se escriben `[texto](url)` sobre
+las palabras que cubren. No se usa la salida de enlaces propia de LiteParse: pierde
+algunos enlaces y pone otros en la línea de encima de la que cubren. Los enlaces
+salen en cambio de las anotaciones de enlace de la página, con la misma regla que
+PyMuPDF: una palabra pertenece a un enlace cuando su centro cae en el área del enlace.
+
+Un párrafo solo cambia donde sus palabras coinciden exactamente con su texto, así que
+uno que no se puede emparejar conserva su texto sin enlaces. Un punto o una coma
+después de un enlace quedan fuera de él, como GitHub termina un autoenlace. Solo se
+escriben direcciones `http`, `https` y `mailto`. Los enlaces en tablas no se
+escriben.
 
 ### Opciones de Docling { #docling-options }
 
@@ -871,6 +942,30 @@ Los tres se deciden **por colección**, no por deployment, en
 | **Modelo y anchura** | Se registran en la base de conocimiento al crearla (`embedding_model`, `embedding_dim`) y no cambian nunca después — `PgVectorStore` escribe `embedding vector(N)` una sola vez, así que un segundo modelo o no se puede escribir o se compara en silencio con vectores de otro espacio. Una colección nueva elige uno de los modelos que sirve su provider; no hay valor por defecto del deployment. |
 | **Provider** | Qué proveedor sirve ese modelo (`embedding_provider`). **Es modificable**, a diferencia del modelo: el mismo modelo con la misma anchura produce vectores del mismo espacio se sirva desde donde se sirva, así que `PATCH /kb/{id}` mueve una colección entre providers y deja válido todo lo ya indexado. |
 | **Credencial** | La clave del vault elegida en la colección (`embedding_secret_id`), que es lo que se le factura a la organización y que tiene que ser una clave **de ese provider**. No hay clave de embeddings a nivel de deployment: una colección nueva personal o de organización tiene que nombrar una, y una colección sin clave utilizable rechaza indexar y buscar hasta que tenga una. El provider `ollama` es **sin clave** — un Ollama en la red del propio deployment — así que una colección en él no nombra ninguna clave y se rechaza si lo intenta; nombra en su lugar una **conexión de servicio** (`embedding_endpoint_id`), una fila bajo Knowledge → Integrations que lleva la dirección, la propia de la organización o una de todo el deployment que haya registrado el administrador de la aplicación. El provider propio `openai_compatible` se alcanza igual, y su clave vive en la conexión ([más abajo](#a-custom-openai-compatible-endpoint-and-the-test)). Una colección **app-scoped** no pertenece a ninguna organización y por tanto no tiene vault del que nombrar una clave; solo puede generar embeddings a través de un provider sin clave en una conexión de todo el deployment, y elegir uno con clave se rechaza donde se eligió el provider. |
+
+#### Qué se incrusta y se puntúa por palabras clave { #what-is-embedded-and-keyword-scored }
+
+Un fragmento se guarda con sus enlaces, para que un agente pueda dar la dirección al
+usuario y una cita la muestre. Pero la dirección de un enlace no dice nada de lo que
+significa el pasaje, así que el texto que se incrusta es el fragmento sin
+direcciones:
+
+- `[la página de precios](https://example.com/p?utm_source=mail)` se incrusta como `la página de precios`;
+- un autoenlace como `<https://docs.example.com>` pierde los corchetes angulares y conserva la dirección, que es el único texto que muestra;
+- un escape de Markdown pierde su barra invertida, así que `1\. Paso` se incrusta como `1. Paso`.
+
+Las imágenes, el HTML en línea, el código y los enlaces de referencia y sus
+definiciones se incrustan como están escritos. Un fragmento de una página `text` se
+incrusta como está guardado. Un enlace que la estrategia `recursive` o `fixed` corta
+en dos no se reconoce y queda en el texto incrustado.
+
+Un fragmento nuevo anota estas reglas en sus metadatos (`embedding_text`, ahora `2`).
+Un fragmento guardado antes no tiene la anotación y se incrustó como su texto
+guardado, así que el **Test** de incrustaciones lo vuelve a incrustar tal como está
+guardado y sigue pasando; vuelva a ingerir la base de conocimiento para quitar las
+direcciones de enlace de sus incrustaciones. La búsqueda híbrida puntúa cada
+fragmento sobre el mismo texto sin direcciones desde ya, porque ningún valor guardado
+tiene que coincidir con él.
 
 #### Un endpoint propio compatible con OpenAI y el Test { #a-custom-openai-compatible-endpoint-and-the-test }
 
@@ -2209,12 +2304,43 @@ las imágenes del documento en cada página. LiteParse y Docling entregan las
 imágenes que encontraron junto con su propio resultado. Los bytes de imagen
 idénticos se describen una sola vez por documento.
 
-PyMuPDF también representa como imagen una
-figura que la página dibuja con líneas y formas, como un esquema de cableado o un
-diagrama de flujo: las etiquetas cortas impresas en ella y justo a su alrededor van
-con la figura y salen del texto, y una tabla que PyMuPDF encuentre dentro se toma
-por las líneas de la figura. El reglado de una tabla y el marco de una imagen no
-son figuras. En una página girada no se buscan figuras dibujadas.
+PyMuPDF también representa como imagen una figura que la página dibuja con líneas y
+formas, como un esquema de cableado o un diagrama de flujo. Una línea de texto
+dentro de la figura que está sola en su forma, como el nombre de un recuadro, va con
+la figura y sale del texto; un párrafo dentro de ella y el texto justo a su
+alrededor se representan con la figura y siguen siendo texto.
+
+Una tabla que PyMuPDF encuentre ahí solo se toma por las líneas de la figura cuando
+líneas curvas o inclinadas cruzan sus celdas, como los bornes de un esquema de
+cableado; una tabla con una marca de verificación o un borde redondeado sigue siendo
+una tabla.
+
+El reglado de una tabla y el marco de una imagen no son figuras, ni lo es
+el marco de una sección de texto, tampoco uno dividido en filas como exporta un
+procesador de textos un cuadro con borde: su encabezado y sus párrafos siguen siendo
+texto. Las partes de un mismo dibujo cuyas áreas se solapan son una sola figura y se
+representan una vez. En una página girada no se buscan figuras dibujadas.
+
+#### Qué describe PyMuPDF por una imagen { #what-pymupdf-describes-for-a-picture }
+
+Una imagen de un PDF a menudo no es lo que muestra la página: una foto pegada sobre
+parte de un esquema, una flecha o una etiqueta dibujadas sobre una captura de
+pantalla, un recuadro blanco que oculta parte de ella o un trazado de recorte que la
+recorta. PyMuPDF decide para cada imagen que dibuja una página:
+
+| Qué hace la página con ella | Qué se describe |
+|-----------------------------|-----------------|
+| Nada dibujado encima | La imagen guardada, con su transparencia aplicada sobre blanco. Un dibujo de líneas guardado como tinta negra y una máscara de transparencia ya no se envía como un recuadro negro |
+| Algo dibujado o escrito encima, o un trazado de recorte la recorta | Una representación de la página sobre la parte visible, con la resolución propia de la imagen, limitada como una vista previa de página |
+| Imágenes que se solapan, con los dibujos sobre ellas (una captura con un detalle ampliado) | Una sola representación conjunta; cada una se omite como **grouped** |
+| Tapada por una imagen posterior, visible dentro de una imagen representada, colocada de nuevo en el mismo sitio o recortada por completo | Nada: se omite como **hidden**, **folded**, **duplicate** o **clipped** |
+| Texto principal impreso encima (un fondo), o un grupo mayor que el tamaño máximo | Las imágenes una a una, como arriba |
+
+Una página girada, una imagen girada o inclinada y una imagen que no se puede
+emparejar con lo que dibuja la página se describen tal como están guardadas. Una
+barra con degradado cuenta como imagen, ya que PyMuPDF la lista entre ellas. La
+vista previa de la subida muestra cada imagen que no se describe por sí sola, con el
+motivo y la imagen que la describe.
 
 #### Dónde va una descripción { #where-a-description-goes }
 
@@ -2285,15 +2411,23 @@ la API de documentos devuelve `ingestion_warnings.image_description` con `failed
 y `total`. Un reintento lo borra. Una imagen que un parser nombra pero no pudo
 extraer cuenta como no descrita.
 
-#### Tamaño mínimo de imagen { #minimum-picture-size }
+#### Tamaño mínimo y máximo de imagen { #minimum-and-maximum-picture-size }
 
 `image_description.min_image_area_percent` (por defecto `0.5`, de `0` a `100`)
-omite, antes de describirlas, las imágenes dibujadas más pequeñas que esa
-proporción de su página: viñetas, iconos y filetes. `0` describe todo. Una imagen
-grande se describe aunque esté casi vacía, como un fondo, lo que cuesta una
-llamada al modelo. El ajuste se aplica a PyMuPDF, LiteParse y Docling, que informan
-de dónde está una imagen; la consola muestra una página con imágenes conocidas
-marcadas como descritas u omitidas con el valor elegido.
+omite, antes de describirlas, las imágenes dibujadas más pequeñas que esa proporción
+de su página: viñetas, iconos y filetes. `0` describe todo.
+
+`image_description.max_image_area_percent` (por defecto `90`, de `0` a `100`) omite
+las imágenes dibujadas sobre más de esa proporción de su página: un fondo de página
+completa o una página escaneada detrás de su propio texto cuesta una llamada al
+modelo y repite lo que la página ya dice. Una página sin texto propio conserva esa
+imagen, porque es todo lo que dice: una exportación con una imagen por página o un
+escaneo leído con el OCR desactivado. `100` describe todas las imágenes.
+
+Ambos se aplican a PyMuPDF, LiteParse y Docling, que informan de dónde está una
+imagen; la consola muestra una página con imágenes conocidas marcadas como descritas
+u omitidas con los valores elegidos, y la vista previa de la subida lista las
+omitidas como demasiado pequeñas o demasiado grandes.
 
 #### Descripciones e imágenes guardadas { #kept-descriptions-and-pictures }
 

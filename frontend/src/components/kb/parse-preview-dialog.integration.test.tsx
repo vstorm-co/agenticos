@@ -261,10 +261,20 @@ describe("what a model read", () => {
       pictures: [
         { page_num: 1, fate: "described", bbox: null, page_size: null, description: "A chart" },
         { page_num: 1, fate: "too_small", bbox: null, page_size: null, description: "" },
+        {
+          page_num: 1,
+          fate: "skipped",
+          bbox: null,
+          page_size: null,
+          description: "",
+          reason: "duplicate",
+          refers_to: 1,
+        },
       ],
     };
     show([STORED]);
 
+    // The duplicate is described as picture 1: not counted a second time.
     expect(await screen.findByText("Pictures described: 1 of 2, by openai:gpt-4o")).toBeVisible();
     expect(screen.queryByRole("button", { name: "Open settings" })).toBeNull();
   });
@@ -278,7 +288,17 @@ describe("what a model read", () => {
       pictures: [
         { page_num: 1, fate: "pending", bbox: null, page_size: null, description: "" },
         { page_num: 1, fate: "too_small", bbox: null, page_size: null, description: "" },
+        { page_num: 1, fate: "too_large", bbox: null, page_size: null, description: "" },
         { page_num: 2, fate: "pending", bbox: null, page_size: null, description: "", scan: true },
+        {
+          page_num: 1,
+          fate: "skipped",
+          bbox: null,
+          page_size: null,
+          description: "",
+          reason: "grouped",
+          refers_to: 1,
+        },
       ],
     };
     show([STORED]);
@@ -291,6 +311,9 @@ describe("what a model read", () => {
       screen.getByText("Scanned pages: 1. gpt-4o reads them when the document is indexed."),
     ).toBeVisible();
     expect(screen.getByText("1 too small")).toBeVisible();
+    expect(screen.getByText("1 too large")).toBeVisible();
+    // Described with picture 1, so it is neither waiting nor one of the total.
+    expect(screen.getByText("1 not described on its own")).toBeVisible();
   });
 
   it("names the scans waiting for the index while describing pictures is off", async () => {

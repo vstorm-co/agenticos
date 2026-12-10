@@ -32,6 +32,7 @@ from app.core.exceptions import ConfigurationError, EmbeddingBudgetError, Extern
 from app.core.secret_kinds import AwsCredentialsSecret
 from app.schemas.token_pricing import TokenPricing
 from app.services.rag import bedrock_embedding_models, embedding_providers
+from app.services.rag._embedding_text import EMBEDDING_TEXT_VERSION, embedding_text
 from app.services.rag.bedrock_embedding_models import BedrockEmbeddingAnswer, BedrockEmbeddingFormat
 from app.services.rag.config import RAGSettings
 from app.services.rag.models import Document
@@ -244,8 +245,12 @@ def _probe_failure(outcome: str, error: Exception) -> EmbeddingProbeError:
 
 
 def _chunk_texts(document: Document) -> list[str]:
+    """What each chunk is embedded as: a markdown chunk without its link addresses."""
     return [
-        doc.chunk_content if doc.chunk_content else "" for doc in (document.chunked_pages or [])
+        embedding_text(doc.chunk_content, EMBEDDING_TEXT_VERSION)
+        if doc.dialect == "markdown"
+        else doc.chunk_content
+        for doc in (document.chunked_pages or [])
     ]
 
 

@@ -122,6 +122,9 @@ def _engine(markdown: str, images: list[Any], *, text: str = "body") -> SimpleNa
         text=text,
         text_items=[],
         blocks=None,
+        annotations=None,
+        page_label=None,
+        vector_graphics=None,
     )
     return SimpleNamespace(parse=lambda _path: SimpleNamespace(pages=[page], images=images))
 
@@ -347,8 +350,13 @@ def _text_page(text: str, items: list[str], blocks: list[Any] | None) -> SimpleN
         height=800.0,
         text=text,
         markdown="",
-        text_items=[SimpleNamespace(text=item) for item in items],
+        text_items=[
+            SimpleNamespace(text=item, x=0.0, y=0.0, width=0.0, height=0.0, rotation=0.0)
+            for item in items
+        ],
         blocks=blocks,
+        page_label=None,
+        vector_graphics=None,
     )
 
 
@@ -419,9 +427,9 @@ async def test_a_picture_never_cuts_a_block_that_spans_lines() -> None:
 
 async def test_a_table_block_takes_the_items_inside_its_box() -> None:
     items = [
-        SimpleNamespace(text="head", x=10.0, y=10.0, width=20.0, height=10.0),
-        SimpleNamespace(text="cell", x=10.0, y=30.0, width=20.0, height=10.0),
-        SimpleNamespace(text="tail", x=10.0, y=90.0, width=20.0, height=10.0),
+        SimpleNamespace(text="head", rotation=0.0, x=10.0, y=10.0, width=20.0, height=10.0),
+        SimpleNamespace(text="cell", rotation=0.0, x=10.0, y=30.0, width=20.0, height=10.0),
+        SimpleNamespace(text="tail", rotation=0.0, x=10.0, y=90.0, width=20.0, height=10.0),
     ]
     table = SimpleNamespace(
         kind="table",
@@ -435,11 +443,22 @@ async def test_a_table_block_takes_the_items_inside_its_box() -> None:
         height=800.0,
         text="head\ncell\ntail",
         markdown="",
+        page_label=None,
         text_items=items,
         blocks=[table, _block("figure", [], block_id="p1_1"), _block("paragraph", [2])],
     )
 
     assert text_with_tokens(page, [_image("p1_1")], {"p1_1": "<T>"}) == "head\ncell\n\n<T>\n\ntail"
+
+
+async def test_more_tokens_go_after_their_lines_and_gone_lines_leave() -> None:
+    page = _text_page("label\nkept\nlabel two\nlast", ["label", "kept", "label two", "last"], None)
+
+    text = text_with_tokens(
+        page, [], {}, placed={-1: ["<A>"], 0: ["<B>"], 2: ["<C>"], None: ["<D>"]}, gone={0, 2}
+    )
+
+    assert text == "<A>\n\n<B>\n\nkept\n\n<C>\n\nlast\n\n<D>"
 
 
 async def test_a_page_with_no_blocks_sends_pictures_to_the_end() -> None:
