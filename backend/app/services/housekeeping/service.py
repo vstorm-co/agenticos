@@ -62,6 +62,7 @@ from app.schemas.housekeeping import (
 )
 from app.services.access import AGENT, TABLE, WORKFLOW, accessible_ids
 from app.services.agent_archive import AgentArchiveService
+from app.services.background_jobs import enqueue
 from app.services.housekeeping.mcp_rules import OUTAGE_WINDOW, checks_per_day
 from app.services.housekeeping.policy import (
     AutoPause,
@@ -74,6 +75,7 @@ from app.services.housekeeping.rules import ArchivedLong, Candidate, Rule, RuleI
 from app.services.housekeeping.visibility import actionable_ids, may_see_money
 from app.services.resource_usage import agents_binding, agents_binding_mcp
 from app.services.usage import UsageService
+from app.worker.jobs import COMPUTE_HOUSEKEEPING, ComputeHousekeeping
 
 logger = logging.getLogger(__name__)
 
@@ -182,8 +184,12 @@ class HousekeepingService:
                 message="Organization not found", details={"organization_id": ctx.organization_id}
             )
         stored: dict[str, JsonValue] = dict(organization.housekeeping_settings or {})
+        was_on = resolve_settings(stored).enabled
         changed: list[str] = []
-        for key in sorted(data.model_fields_set):
+        if data.enabled is not None and data.enabled != was_on:
+            stored["enabled"] = data.enabled
+            changed.append("enabled")
+        for key in sorted(data.model_fields_set - {"enabled"}):
             change = getattr(data, key)
             if change is None:
                 continue
@@ -204,6 +210,10 @@ class HousekeepingService:
                 self.db, ctx.organization_id, settings=resolved, now=datetime.now(UTC)
             )
             details: dict[str, JsonValue] = {"fields": list(changed)}
+            if "enabled" in changed:
+                details["enabled"] = resolved.enabled
+            if resolved.enabled and not was_on:
+                await self._judge_again(ctx.organization_id)
             if AUTO_REVOKE_KEY in changed:
                 details[AUTO_REVOKE_KEY] = resolved.key_auto_revoke_policy.model_dump()
             await record_audit(
@@ -217,6 +227,28 @@ class HousekeepingService:
             )
         return resolved
 
+    async def _judge_again(self, organization_id: UUID) -> None:
+        """Queue a pass at once, so suggestions frozen while housekeeping was off come back current."""
+        payload = ComputeHousekeeping(
+            organization_id=organization_id,
+            as_of=await UsageService(self.db).as_of() or datetime.now(UTC),
+        )
+        await enqueue(
+            self.db,
+            COMPUTE_HOUSEKEEPING,
+            payload,
+            organization_id=organization_id,
+            dedupe_key=f"housekeeping:{organization_id}:switched-on",
+        )
+
+    async def enabled(self, organization_id: UUID) -> bool:
+        """Whether the organization has housekeeping switched on."""
+        organization = await organization_repo.get_by_id(self.db, organization_id)
+        return (
+            organization is not None
+            and resolve_settings(organization.housekeeping_settings).enabled
+        )
+
     async def compute(
         self, organization_id: UUID, *, now: datetime | None = None, clock: datetime | None = None
     ) -> ComputeResult:
@@ -224,7 +256,8 @@ class HousekeepingService:
 
         A candidate already open is refreshed, a new one opened, and an open
         finding no rule raises any more - its resource changed, was deleted or
-        was kept - is closed. `now` is the moment the evidence is judged at;
+        was kept - is closed. With housekeeping switched off nothing is judged and
+        open findings are left as they are, unserved. `now` is the moment the evidence is judged at;
         `clock`, the time it really is (by default), dates the automatic pause's
         warning and deadline, so a pass that runs late never shortens the notice.
         """
@@ -240,11 +273,11 @@ class HousekeepingService:
             organization_id=organization_id,
             before=(at - timedelta(days=READ_DAYS_KEPT)).date(),
         )
+        settings = resolve_settings(organization.housekeeping_settings)
+        if not settings.enabled:
+            return ComputeResult(opened=0, refreshed=0, closed=0)
         rule_input = RuleInput(
-            db=self.db,
-            organization_id=organization_id,
-            settings=resolve_settings(organization.housekeeping_settings),
-            now=at,
+            db=self.db, organization_id=organization_id, settings=settings, now=at
         )
         wanted = await self._wanted(rule_input, RULES, flagged_elsewhere=set())
         opened = refreshed = closed = 0
@@ -304,14 +337,14 @@ class HousekeepingService:
         organization = await organization_repo.get_by_id(self.db, organization_id)
         if organization is None:
             return 0
+        settings = resolve_settings(organization.housekeeping_settings)
+        if not settings.enabled:
+            return 0
         await hold_subject(self.db, LockScope.HOUSEKEEPING_PER_ORGANIZATION, organization_id)
         at = datetime.now(UTC)
         evidence_as_of = await UsageService(self.db).as_of() or at
         rule_input = RuleInput(
-            db=self.db,
-            organization_id=organization_id,
-            settings=resolve_settings(organization.housekeeping_settings),
-            now=at,
+            db=self.db, organization_id=organization_id, settings=settings, now=at
         )
         open_now = await housekeeping_repo.open_findings(self.db, organization_id=organization_id)
         findings = [
@@ -405,7 +438,14 @@ class HousekeepingService:
         skip: int = 0,
         limit: int = 50,
     ) -> HousekeepingFindingList:
-        """The open findings the caller may act on, snoozed ones marked rather than hidden."""
+        """The open findings the caller may act on, snoozed ones marked rather than hidden.
+
+        None while housekeeping is switched off, which `enabled` says.
+        """
+        if not await self.enabled(ctx.organization_id):
+            return HousekeepingFindingList(
+                items=[], total=0, as_of=await UsageService(self.db).as_of(), enabled=False
+            )
         visible = await self._still_applying(
             ctx.organization_id,
             await self._visible(
@@ -434,7 +474,12 @@ class HousekeepingService:
     async def planned_actions(
         self, ctx: AuthContext, *, resource_type: str | None = None
     ) -> HousekeepingPlannedActionList:
-        """The pauses the policy announced or made that the caller may act on, oldest first."""
+        """The pauses the policy announced or made that the caller may act on, oldest first.
+
+        None while housekeeping is switched off.
+        """
+        if not await self.enabled(ctx.organization_id):
+            return HousekeepingPlannedActionList(items=[])
         actions = await housekeeping_repo.open_planned_actions(
             self.db, organization_id=ctx.organization_id, resource_type=resource_type
         )
@@ -462,6 +507,8 @@ class HousekeepingService:
 
     async def actionable(self, ctx: AuthContext, *, now: datetime) -> list[HousekeepingFinding]:
         """The open findings the caller may act on at `now`, less the ones they snoozed."""
+        if not await self.enabled(ctx.organization_id):
+            return []
         visible = await self._still_applying(
             ctx.organization_id,
             await self._visible(
@@ -474,6 +521,8 @@ class HousekeepingService:
 
     async def organization_wide(self, organization_id: UUID) -> list[HousekeepingFinding]:
         """Every open finding of the organization that still applies, whoever may act on it."""
+        if not await self.enabled(organization_id):
+            return []
         return await self._still_applying(
             organization_id,
             await housekeeping_repo.open_findings(self.db, organization_id=organization_id),
@@ -490,6 +539,8 @@ class HousekeepingService:
         """
         now = now or datetime.now(UTC)
         money = may_see_money(ctx)
+        if not await self.enabled(ctx.organization_id):
+            return HousekeepingWeeklySeries(weeks=[], money_visible=money)
         user = None if ctx.user_id is None else await user_repo.get_by_id(self.db, ctx.user_id)
         starts = week_starts(now, zone_of(user.time_zone if user else None))
         history = await self._visible_in_history(
@@ -521,6 +572,7 @@ class HousekeepingService:
         of theirs: the suggestions are alternatives, so their savings do not add up.
         """
         money = may_see_money(ctx)
+        enabled = await self.enabled(ctx.organization_id)
         grouped: dict[str, list[HousekeepingFinding]] = defaultdict(list)
         for finding in await self.actionable(ctx, now=datetime.now(UTC)):
             grouped[finding.resource_type].append(finding)
@@ -535,7 +587,10 @@ class HousekeepingService:
             for resource_type, findings in sorted(grouped.items())
         ]
         return HousekeepingSummary(
-            items=items, as_of=await UsageService(self.db).as_of(), money_visible=money
+            items=items,
+            as_of=await UsageService(self.db).as_of(),
+            money_visible=money,
+            enabled=enabled,
         )
 
     async def record_keep(self, ctx: AuthContext, data: HousekeepingKeepCreate) -> HousekeepingKeep:
