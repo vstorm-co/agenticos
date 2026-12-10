@@ -1,5 +1,5 @@
 ---
-source_sha: "06c18006d072"
+source_sha: "48dd3d383d19"
 ---
 
 # Governance { #governance }
@@ -3182,8 +3182,9 @@ pestaña lee lo que hizo y lo que la política hizo por su cuenta con sus propia
 claves, rutinas y bases de conocimiento. La misma lista es
 `GET /api/v1/housekeeping/history`.
 
-Cada persona encuentra además su parte en **History**, dentro del diálogo
-**Review all** del widget Housekeeping, con un enlace aquí para quien tiene
+Mientras tiene una sugerencia por revisar, cada persona encuentra además su
+parte en **History**, dentro del diálogo **Review all** del widget
+Housekeeping, con un enlace aquí para quien tiene
 `org:settings`. Esa pestaña consulta la API con `own=true`, que devuelve la
 parte de quien llama, sea quien sea.
 
