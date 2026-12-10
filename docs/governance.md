@@ -2795,7 +2795,10 @@ with a suggestion, and a bot's settings say when it last had a message and in
 how many chats in 30 days.
 
 The models nothing has used are listed on the organization's **AI & services**
-tab, under a banner counting them, with **Delete** behind the model's name; the
+tab, under a banner counting them, with **Delete** behind the model's name. A
+member who manages models with `connections:manage` but none of the
+organization's settings, such as a Builder, sees that tab with the models
+alone. The
 **Agents** page's banner and **To review** count agents alone. The same
 suggestion marks the model in an agent's Model panel. An agent on a costly
 model is marked there too, with **Open the model settings** in place of

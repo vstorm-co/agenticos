@@ -1,5 +1,5 @@
 ---
-source_sha: "cda243858db1"
+source_sha: "c4652e70afb5"
 ---
 
 # Governance { #governance }
@@ -2951,8 +2951,9 @@ przejrzenia** zawęża listę botów do tych z podpowiedzią, a ustawienia bota 
 kiedy dostał ostatnią wiadomość i w ilu czatach w ciągu 30 dni.
 
 Modele, których nic nie użyło, są wymienione w zakładce **AI i usługi**
-organizacji, pod banerem, który je liczy, z **Usuń…** po wpisaniu nazwy modelu;
-baner i filtr **Do przejrzenia** na stronie **Agenci** liczą tylko agentów. Ta
+organizacji, pod banerem, który je liczy, z **Usuń…** po wpisaniu nazwy modelu.
+Członek, który zarządza modelami przez `connections:manage`, ale nie ustawieniami
+organizacji, na przykład Builder, widzi w tej zakładce tylko modele. Baner i filtr **Do przejrzenia** na stronie **Agenci** liczą tylko agentów. Ta
 sama podpowiedź oznacza model w panelu Model agenta. Agent na drogim modelu jest tam
 oznaczony również, z **Otwórz ustawienia modelu** zamiast **Archiwizuj**; jego
 panel Model pokazuje oba modele i koszt runu na każdym z nich.

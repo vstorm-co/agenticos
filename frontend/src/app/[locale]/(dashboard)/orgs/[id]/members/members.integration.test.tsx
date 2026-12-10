@@ -18,6 +18,7 @@ import { assignableRoles } from "@/lib/assignable-roles";
 import {
   HOUSEKEEPING_RULES,
   HOUSEKEEPING_SWITCHES,
+  type HousekeepingFinding,
   type HousekeepingSettings,
 } from "@/lib/housekeeping-api";
 import type { MyPermissions } from "@/types/permissions";
@@ -695,6 +696,63 @@ describe("organization settings tabs", () => {
     ).toBeVisible();
     const governance = document.querySelector<HTMLElement>('[data-tour="org-housekeeping"]');
     expect(within(governance!).queryByText(/Revoke an API key/)).toBeNull();
+  });
+
+  describe("for a Builder who manages models but not the organization's settings", () => {
+    const UNUSED_MODEL: HousekeepingFinding = {
+      id: "f-model",
+      resource_type: "model_profile",
+      resource_id: "m1",
+      resource_name: "Old GPT",
+      rule: "model_profile_no_history",
+      reason_key: "model_never_used",
+      params: { days: 40 },
+      estimated_monthly_usd: null,
+      personal: false,
+      evidence_as_of: "2026-12-01T00:00:00Z",
+      first_seen_at: "2026-11-01T00:00:00Z",
+      snoozed_until: null,
+    };
+
+    function serveBuilder(models: HousekeepingFinding[]) {
+      serve("builder", [{ permission: Perm.connectionsManage, scope: "all" }]);
+      const original = vi.mocked(apiClient.get).getMockImplementation()!;
+      vi.mocked(apiClient.get).mockImplementation((url, options) => {
+        const params = options?.params;
+        const type = Array.isArray(params) ? undefined : params?.resource_type;
+        if (url === "/housekeeping/findings" && type === "model_profile")
+          return Promise.resolve({
+            items: models,
+            total: models.length,
+            as_of: null,
+            enabled: true,
+          });
+        return original(url, options);
+      });
+      query.mockReturnValue(new URLSearchParams("tab=assistant"));
+    }
+
+    it("opens AI & services on the models to review, and on nothing else", async () => {
+      serveBuilder([UNUSED_MODEL]);
+      await mount();
+
+      expect(await screen.findByRole("link", { name: "AI & services" })).toHaveAttribute(
+        "aria-current",
+        "page",
+      );
+      const services = screen.getByRole("region", { name: "AI & services" });
+      expect(await within(services).findByText("Old GPT")).toBeInTheDocument();
+      expect(within(services).queryByText("Assistant and conversations")).toBeNull();
+      expect(within(services).queryByText("Background services")).toBeNull();
+    });
+
+    it("says there is nothing to review rather than showing an empty tab", async () => {
+      serveBuilder([]);
+      await mount();
+
+      const services = await screen.findByRole("region", { name: "AI & services" });
+      expect(await within(services).findByText("Nothing to review")).toBeInTheDocument();
+    });
   });
 
   it("clears the old section anchor when opening a different organization tab", async () => {

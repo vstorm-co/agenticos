@@ -111,7 +111,7 @@ export default function OrgMembersPage({ params }: PageProps) {
   const canSettings = can(Perm.orgSettings);
   const tenantId = useTenantId();
   const canSeeMemberActivity = tenantId === id && can(Perm.auditRead);
-  const { org, tab, tabParam, canConfigureAssistant, canSystemServices } =
+  const { org, tab, tabParam, canConfigureAssistant, canSystemServices, canAssistantSettings } =
     useOrganizationSettings();
   const visibleMembers = members.filter((member) => {
     const needle = memberQuery.trim().toLocaleLowerCase(locale);
@@ -441,28 +441,30 @@ export default function OrgMembersPage({ params }: PageProps) {
         aria-label={t("tabAssistant")}
         className="flex flex-1 flex-col gap-4"
       >
-        {can(Perm.connectionsManage) && <ModelsToReview />}
-        <SettingsDrafts>
-          <div className="space-y-4">
-            <h2 className={GROUP_HEADING}>{t("assistantServices")}</h2>
-            {canConfigureAssistant && <OrgAssistant orgId={id} />}
-            <div data-tour="org-proactivity">
-              {org && (
-                <OrgProactivity org={org} collapsible defaultOpen={tabParam === "proactivity"} />
+        {can(Perm.connectionsManage) && <ModelsToReview alone={!canAssistantSettings} />}
+        {canAssistantSettings && (
+          <SettingsDrafts>
+            <div className="space-y-4">
+              <h2 className={GROUP_HEADING}>{t("assistantServices")}</h2>
+              {canConfigureAssistant && <OrgAssistant orgId={id} />}
+              <div data-tour="org-proactivity">
+                {org && (
+                  <OrgProactivity org={org} collapsible defaultOpen={tabParam === "proactivity"} />
+                )}
+              </div>
+              {org && canSettings && (
+                <OrgVoiceSettings org={org} collapsible={tabParam !== "voice"} />
               )}
             </div>
-            {org && canSettings && (
-              <OrgVoiceSettings org={org} collapsible={tabParam !== "voice"} />
+            {org && canSystemServices && (
+              <section className="space-y-4" aria-label={t("backgroundServices")}>
+                <h2 className={GROUP_HEADING}>{t("backgroundServices")}</h2>
+                <OrgSystemAgents org={org} excludeBriefing />
+              </section>
             )}
-          </div>
-          {org && canSystemServices && (
-            <section className="space-y-4" aria-label={t("backgroundServices")}>
-              <h2 className={GROUP_HEADING}>{t("backgroundServices")}</h2>
-              <OrgSystemAgents org={org} excludeBriefing />
-            </section>
-          )}
-          {org && canSettings && <OrgChatHomeSettings org={org} />}
-        </SettingsDrafts>
+            {org && canSettings && <OrgChatHomeSettings org={org} />}
+          </SettingsDrafts>
+        )}
       </section>
       {tab === "members" && memberDetails && (
         <MemberDetails

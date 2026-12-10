@@ -1,5 +1,5 @@
 ---
-source_sha: "cda243858db1"
+source_sha: "c4652e70afb5"
 ---
 
 # Governance { #governance }
@@ -2981,7 +2981,9 @@ mensaje y en cuántos chats en 30 días.
 
 Los modelos que nada ha usado aparecen en la pestaña **AI & services** de la
 organización, bajo un banner que los cuenta, con **Delete** tras escribir el
-nombre del modelo; el banner y **To review** de la página **Agents** cuentan
+nombre del modelo. Un miembro que gestiona modelos con `connections:manage` pero
+ningún ajuste de la organización, como un Builder, ve esa pestaña solo con los
+modelos. El banner y **To review** de la página **Agents** cuentan
 solo agents. La misma sugerencia marca el modelo en el panel Model de un agent. Un
 agent en un modelo caro también se marca ahí, con **Open the model settings**
 en lugar de **Archive**; su panel Model muestra ambos modelos y lo que cuesta un

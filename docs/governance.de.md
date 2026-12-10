@@ -1,5 +1,5 @@
 ---
-source_sha: "cda243858db1"
+source_sha: "c4652e70afb5"
 ---
 
 # Governance { #governance }
@@ -3153,7 +3153,9 @@ sagen, wann er zuletzt eine Nachricht bekam und in wie vielen Chats in 30 Tagen.
 
 Die Modelle, die nichts genutzt hat, stehen im Reiter **KI und Dienste** der
 Organisation, unter einem Banner, der sie zählt, mit **Löschen…** hinter dem
-Namen des Modells; Banner und **Zu prüfen** der Seite **Agents** zählen nur
+Namen des Modells. Ein Mitglied, das Modelle mit `connections:manage` verwaltet,
+aber keine Einstellungen der Organisation, etwa ein Builder, sieht in diesem
+Reiter nur die Modelle. Banner und **Zu prüfen** der Seite **Agents** zählen nur
 Agents. Derselbe Vorschlag markiert das Modell im Model-Panel eines Agents. Ein Agent auf
 einem teuren Modell ist dort ebenfalls markiert, mit **Modelleinstellungen
 öffnen** statt **Archivieren**; sein Model-Panel zeigt beide Modelle und was ein

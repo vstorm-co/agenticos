@@ -2,6 +2,7 @@
 
 import { useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
+import { Broom } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import {
@@ -11,6 +12,7 @@ import {
   HousekeepingNotice,
   HousekeepingNoticeRow,
 } from "@/components/housekeeping";
+import { EmptyState } from "@/components/states";
 import { ConfirmDialog } from "@/components/ui";
 import { useHousekeepingFindings } from "@/hooks/use-housekeeping-findings";
 import { useModelProviders } from "@/hooks";
@@ -97,10 +99,17 @@ export function UnusedModelsCard({ findings }: { findings: HousekeepingFinding[]
   );
 }
 
-/** The models nothing uses, on AI & services: how many wait since when, then a row per model. */
-export function ModelsToReview() {
-  const { findings } = useUnusedModels(true);
+/**
+ * The models nothing uses, on AI & services: how many wait since when, then a row per model.
+ * `alone` where nothing else is on the tab, so an empty review says so rather than leaving
+ * the tab blank.
+ */
+export function ModelsToReview({ alone = false }: { alone?: boolean }) {
+  const t = useTranslations("pages.agents");
+  const { findings, isLoading, error } = useUnusedModels(true);
   const rows = useRef<HTMLDivElement>(null);
+  if (alone && !isLoading && error === null && findings.length === 0)
+    return <EmptyState icon={Broom} title={t("nothingToReview")} />;
   return (
     <>
       <HousekeepingBanner
