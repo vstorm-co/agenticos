@@ -137,12 +137,14 @@ async def test_a_deleted_account_stops_being_named_on_what_it_wrote(db: AsyncSes
         RecordCommentCreate(body="@Ada Owner yours", mentions=[owner.id]),
     )
 
+    theirs = ctx_for(other, org)
     forgotten = await personal_data_repo.forget_table_authorship_of(db, owner.id)
 
     assert forgotten == 5
-    # The update bypasses the session, as the erasure's own commit would.
+    # The update bypasses the session, as the erasure's own commit would. The
+    # contexts are built before, since an expired row cannot load lazily here.
     db.expire_all()
-    reread = await service.get_record(ctx_for(other, org), table.id, record.record.id)
+    reread = await service.get_record(theirs, table.id, record.record.id)
     assert reread.created_source is not None
     assert (reread.created_source.name, reread.created_source.id) == ("Former member", None)
     [created] = (await service.list_revisions(ctx, table.id, record.record.id)).items

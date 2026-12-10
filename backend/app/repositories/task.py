@@ -42,6 +42,20 @@ async def for_table(db: AsyncSession, table_id: UUID, organization_id: UUID) -> 
     return found.scalar_one_or_none()
 
 
+async def for_tables(
+    db: AsyncSession, table_ids: Sequence[UUID], organization_id: UUID
+) -> dict[UUID, TaskBoard]:
+    """The task boards among `table_ids`, by table, in one query."""
+    if not table_ids:
+        return {}
+    found = await db.scalars(
+        select(TaskBoard).where(
+            TaskBoard.table_id.in_(table_ids), TaskBoard.organization_id == organization_id
+        )
+    )
+    return {board.table_id: board for board in found}
+
+
 async def add_board(db: AsyncSession, board: TaskBoard) -> TaskBoard:
     db.add(board)
     await db.flush()

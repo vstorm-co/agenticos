@@ -106,7 +106,9 @@ async def test_its_draft_is_not_held_to_the_only_model_it_was_installed_beside(
     ctx = AuthContext(user_id=owner.id, organization_id=organization.id, role=OrgRoleName.OWNER)
     first = await _model(db, organization)
     service = AssistantService(db)
-    # Installed switched off: nothing publishes it yet.
+    # Installed switched off, as an organization from before it was off by default
+    # can have it: nothing publishes it yet.
+    await service._installed(organization.id)
     await service.update(ctx, AssistantUpdate(enabled=False))
     first.secret_id = None
     await db.flush()
@@ -343,6 +345,7 @@ async def test_a_sign_in_picked_while_it_looked_is_not_published_from_a_stale_re
     organization, owner = await _organization(db)
     ctx = AuthContext(user_id=owner.id, organization_id=organization.id, role=OrgRoleName.OWNER)
     service = AssistantService(db)
+    await service._installed(organization.id)
     installed = await service.update(ctx, AssistantUpdate(enabled=False))
     agent = (await db.execute(select(Agent).where(Agent.id == installed.agent_id))).scalar_one()
     stale = Agent(
@@ -927,12 +930,13 @@ async def test_an_unexpected_install_failure_keeps_its_traceback(
     assert all(r.exc_info is not None for r in failures)
 
 
-async def test_a_new_organization_opens_with_the_architect_and_agenticos(
+async def test_a_new_organization_opens_with_agenticos_alone(
     db: AsyncSession,
 ) -> None:
-    """Created with both, as drafts until a model arrives - not on somebody's first look."""
+    """Created with AgenticOS as a draft until a model arrives; the Architect is off
+    by default, so it is neither installed nor set up as the assistant."""
     from app.schemas.organization import OrganizationCreate
-    from app.services.agent_defaults import ARCHITECT, STARTER
+    from app.services.agent_defaults import STARTER
     from app.services.organization import OrganizationService
 
     owner = await _person(db)
@@ -944,11 +948,10 @@ async def test_a_new_organization_opens_with_the_architect_and_agenticos(
         .all()
     )
     shipped = {agent.shipped_template["key"]: agent for agent in agents if agent.shipped_template}
-    assert set(shipped) == {ARCHITECT, STARTER}
-    assert all(agent.status == "draft" for agent in shipped.values())
-    assert all(agent.owner_user_id == owner.id for agent in shipped.values())
-    row = await organization_assistant_repo.get(db, organization.id)
-    assert row is not None and row.agent_id == shipped[ARCHITECT].id
+    assert set(shipped) == {STARTER}
+    assert shipped[STARTER].status == "draft"
+    assert shipped[STARTER].owner_user_id == owner.id
+    assert await organization_assistant_repo.get(db, organization.id) is None
 
 
 async def test_a_shipped_agent_that_cannot_install_never_refuses_the_organization(
@@ -972,5 +975,5 @@ async def test_a_shipped_agent_that_cannot_install_never_refuses_the_organizatio
             OrganizationCreate(name="Acme"), owner.id
         )
 
-    assert await organization_assistant_repo.get(db, organization.id) is not None
+    assert organization.id is not None
     assert any("general/agenticos" in record.getMessage() for record in caplog.records)

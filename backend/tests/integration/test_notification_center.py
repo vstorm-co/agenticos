@@ -1293,7 +1293,7 @@ class TestReadGateTablesView:
                 organization_id=org.id,
             )
 
-        shown, _, _ = await service.list_inbox(_ctx(owner, org), after=None, limit=10)
+        shown, _, _ = await service.list_inbox(_ctx(owner, org, role="owner"), after=None, limit=10)
         hidden, _, _ = await service.list_inbox(
             _ctx(member, org, role="member"), after=None, limit=10
         )
