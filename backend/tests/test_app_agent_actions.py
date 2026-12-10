@@ -598,6 +598,7 @@ async def test_a_run_waiting_on_its_person_is_paused_with_its_questions():
         [question],
     )
     assert read.error_message is None
+    assert read.run_path == f"/chat?id={read.conversation_id}"
 
 
 async def test_an_ended_run_reads_its_answer_and_a_failed_one_its_first_error_line():
@@ -609,6 +610,7 @@ async def test_an_ended_run_reads_its_answer_and_a_failed_one_its_first_error_li
         None,
     )
     failed = await _read_run(_run("failed", "Budget gone\nTraceback"), [])
+    assert done.run_path is None
     assert (failed.finished, failed.error_message) == (True, "Budget gone")
 
 

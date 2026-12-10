@@ -13484,7 +13484,9 @@
       "runsOf": "Runs dieser Workflows",
       "task": "Aufgabe",
       "savedInProject": "Dateien werden in {project}, Ordner {folder}, gespeichert, wo die Mitglieder sie sehen.",
-      "savedPersonal": "Eine persönliche Aufgabe: Nur du siehst ihre Dateien."
+      "savedPersonal": "Eine persönliche Aufgabe: Nur du siehst ihre Dateien.",
+      "whyAgent": "Die Seite „{page}“ bittet diesen Agenten, in Ihrem Namen zu arbeiten, mit Ihrem Zugriff und Ihrem Budget. Prüfen Sie, was gesendet wird, bevor Sie fortfahren.",
+      "runsOfAgents": "Agenten und Workflows, die diese Seite startet"
     },
     "openLinkTitle": "Diesen Link öffnen?",
     "openLinkWhy": "Die App möchte eine andere Website in einem neuen Tab öffnen. Prüfen Sie die Adresse, bevor Sie fortfahren.",
@@ -13769,7 +13771,27 @@
       "aWorkflow": "eines Workflows",
       "notSaved": "Die Ergebnisse von {workflow} konnten nicht gespeichert werden",
       "saveAgain": "Erneut speichern",
-      "savingAgain": "Wird gespeichert…"
+      "savingAgain": "Wird gespeichert…",
+      "conversation": "Unterhaltung"
+    },
+    "agentRun": {
+      "title": "Lauf von {name}",
+      "status": {
+        "queued": "Wartet auf den Start",
+        "running": "Arbeitet",
+        "awaiting_answer": "Hat eine Frage an Sie",
+        "awaiting_approval": "Wartet auf eine Freigabe",
+        "completed": "Fertig",
+        "failed": "Nicht abgeschlossen"
+      },
+      "openConversation": "Unterhaltung öffnen",
+      "close": "Schließen",
+      "answerFailed": "Ihre Antwort wurde nicht gesendet. Versuchen Sie es erneut.",
+      "results": "Gezeigte Dateien",
+      "open": "Öffnen",
+      "download": "Herunterladen",
+      "downloadNamed": "{name} herunterladen",
+      "downloadFailed": "Die Datei konnte nicht heruntergeladen werden."
     }
   },
   "tables": {

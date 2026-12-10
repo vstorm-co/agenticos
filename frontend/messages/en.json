@@ -13878,7 +13878,9 @@
       "runsOf": "Runs of these workflows",
       "task": "Task",
       "savedInProject": "Files are saved in {project}, folder {folder}, where its members see them.",
-      "savedPersonal": "A personal task: only you see its files."
+      "savedPersonal": "A personal task: only you see its files.",
+      "whyAgent": "The page “{page}” asks this agent to work as you, with your access and your budget. Check what it will send before you go on.",
+      "runsOfAgents": "Agents and workflows this page runs"
     },
     "openLinkTitle": "Open this link?",
     "openLinkWhy": "The app wants to open another site in a new tab. Check the address before you go on.",
@@ -14163,7 +14165,27 @@
       "aWorkflow": "a workflow",
       "notSaved": "The results of {workflow} could not be saved",
       "saveAgain": "Save again",
-      "savingAgain": "Saving…"
+      "savingAgain": "Saving…",
+      "conversation": "Conversation"
+    },
+    "agentRun": {
+      "title": "Run of {name}",
+      "status": {
+        "queued": "Waiting to start",
+        "running": "Working",
+        "awaiting_answer": "Has a question for you",
+        "awaiting_approval": "Waiting for an approval",
+        "completed": "Done",
+        "failed": "Did not finish"
+      },
+      "openConversation": "Open conversation",
+      "close": "Close",
+      "answerFailed": "Your answer was not sent. Try again.",
+      "results": "Files it presented",
+      "open": "Open",
+      "download": "Download",
+      "downloadNamed": "Download {name}",
+      "downloadFailed": "The file could not be downloaded."
     }
   },
   "tables": {

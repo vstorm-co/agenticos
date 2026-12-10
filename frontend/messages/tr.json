@@ -2366,7 +2366,9 @@
       "runsOf": "Bu workflow’ların run’ları",
       "task": "Görev",
       "savedInProject": "Dosyalar {project} içinde, {folder} klasörüne kaydedilir; üyeler orada görür.",
-      "savedPersonal": "Kişisel bir görev: dosyalarını yalnızca siz görürsünüz."
+      "savedPersonal": "Kişisel bir görev: dosyalarını yalnızca siz görürsünüz.",
+      "whyAgent": "“{page}” sayfası bu ajandan sizin adınıza, erişiminiz ve bütçenizle çalışmasını istiyor. Devam etmeden önce ne göndereceğini kontrol edin.",
+      "runsOfAgents": "Bu sayfanın çalıştırdığı ajanlar ve iş akışları"
     },
     "consent": {
       "confirmed": "Veriler onaylandı",
@@ -2731,7 +2733,27 @@
       "aWorkflow": "bir iş akışı",
       "notSaved": "{workflow} sonuçları kaydedilemedi",
       "saveAgain": "Yeniden kaydet",
-      "savingAgain": "Kaydediliyor…"
+      "savingAgain": "Kaydediliyor…",
+      "conversation": "Konuşma"
+    },
+    "agentRun": {
+      "title": "{name} çalıştırması",
+      "status": {
+        "queued": "Başlamayı bekliyor",
+        "running": "Çalışıyor",
+        "awaiting_answer": "Size bir sorusu var",
+        "awaiting_approval": "Onay bekliyor",
+        "completed": "Tamamlandı",
+        "failed": "Tamamlanmadı"
+      },
+      "openConversation": "Konuşmayı aç",
+      "close": "Kapat",
+      "answerFailed": "Yanıtınız gönderilmedi. Tekrar deneyin.",
+      "results": "Gösterdiği dosyalar",
+      "open": "Aç",
+      "download": "İndir",
+      "downloadNamed": "{name} indir",
+      "downloadFailed": "Dosya indirilemedi."
     }
   },
   "mcpOauth": {

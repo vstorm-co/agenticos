@@ -13762,7 +13762,9 @@
       "runsOf": "Execuções destes workflows",
       "task": "Tarefa",
       "savedInProject": "Os arquivos são salvos em {project}, pasta {folder}, onde os membros os veem.",
-      "savedPersonal": "Uma tarefa pessoal: só você vê os arquivos dela."
+      "savedPersonal": "Uma tarefa pessoal: só você vê os arquivos dela.",
+      "whyAgent": "A página “{page}” pede a este agente que trabalhe em seu nome, com o seu acesso e o seu orçamento. Verifique o que será enviado antes de continuar.",
+      "runsOfAgents": "Agentes e workflows que esta página executa"
     },
     "openLinkTitle": "Abrir este link?",
     "openLinkWhy": "O app quer abrir outro site em uma nova aba. Confira o endereço antes de continuar.",
@@ -14047,7 +14049,27 @@
       "aWorkflow": "um workflow",
       "notSaved": "Não foi possível guardar os resultados de {workflow}",
       "saveAgain": "Guardar novamente",
-      "savingAgain": "A guardar…"
+      "savingAgain": "A guardar…",
+      "conversation": "Conversa"
+    },
+    "agentRun": {
+      "title": "Execução de {name}",
+      "status": {
+        "queued": "Aguardando início",
+        "running": "Trabalhando",
+        "awaiting_answer": "Tem uma pergunta para você",
+        "awaiting_approval": "Aguardando aprovação",
+        "completed": "Concluído",
+        "failed": "Não terminou"
+      },
+      "openConversation": "Abrir conversa",
+      "close": "Fechar",
+      "answerFailed": "Sua resposta não foi enviada. Tente novamente.",
+      "results": "Arquivos apresentados",
+      "open": "Abrir",
+      "download": "Baixar",
+      "downloadNamed": "Baixar {name}",
+      "downloadFailed": "Não foi possível baixar o arquivo."
     }
   },
   "tables": {

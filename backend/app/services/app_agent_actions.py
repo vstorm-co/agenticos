@@ -398,7 +398,8 @@ async def state(
         results=await presented(db, run.id),
         task_id=payload.app_task_id,
         conversation_id=payload.conversation_id,
-        run_path=None,
+        # A run waiting on its person is answered, or approved, in its conversation.
+        run_path=f"/chat?id={payload.conversation_id}" if run.status in _PAUSED else None,
     )
 
 

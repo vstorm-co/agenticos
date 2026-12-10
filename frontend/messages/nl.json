@@ -13762,7 +13762,9 @@
       "runsOf": "Runs van deze workflows",
       "task": "Taak",
       "savedInProject": "Bestanden worden opgeslagen in {project}, map {folder}, waar de leden ze zien.",
-      "savedPersonal": "Een persoonlijke taak: alleen jij ziet de bestanden."
+      "savedPersonal": "Een persoonlijke taak: alleen jij ziet de bestanden.",
+      "whyAgent": "De pagina ‘{page}’ vraagt deze agent namens jou te werken, met jouw toegang en budget. Controleer wat er wordt verstuurd voordat je verdergaat.",
+      "runsOfAgents": "Agents en workflows die deze pagina start"
     },
     "openLinkTitle": "Deze link openen?",
     "openLinkWhy": "De app wil een andere site openen in een nieuw tabblad. Controleer het adres voordat je verdergaat.",
@@ -14047,7 +14049,27 @@
       "aWorkflow": "een workflow",
       "notSaved": "De resultaten van {workflow} konden niet worden opgeslagen",
       "saveAgain": "Opnieuw opslaan",
-      "savingAgain": "Opslaan…"
+      "savingAgain": "Opslaan…",
+      "conversation": "Gesprek"
+    },
+    "agentRun": {
+      "title": "Run van {name}",
+      "status": {
+        "queued": "Wacht op start",
+        "running": "Bezig",
+        "awaiting_answer": "Heeft een vraag voor je",
+        "awaiting_approval": "Wacht op goedkeuring",
+        "completed": "Klaar",
+        "failed": "Niet afgerond"
+      },
+      "openConversation": "Gesprek openen",
+      "close": "Sluiten",
+      "answerFailed": "Je antwoord is niet verstuurd. Probeer het opnieuw.",
+      "results": "Getoonde bestanden",
+      "open": "Openen",
+      "download": "Downloaden",
+      "downloadNamed": "{name} downloaden",
+      "downloadFailed": "Het bestand kon niet worden gedownload."
     }
   },
   "tables": {

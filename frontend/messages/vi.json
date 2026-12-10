@@ -13839,7 +13839,9 @@
       "runsOf": "Các run của những quy trình này",
       "task": "Nhiệm vụ",
       "savedInProject": "Tệp được lưu trong {project}, thư mục {folder}, nơi các thành viên thấy chúng.",
-      "savedPersonal": "Nhiệm vụ cá nhân: chỉ bạn thấy các tệp của nó."
+      "savedPersonal": "Nhiệm vụ cá nhân: chỉ bạn thấy các tệp của nó.",
+      "whyAgent": "Trang “{page}” yêu cầu tác tử này làm việc thay bạn, với quyền truy cập và ngân sách của bạn. Hãy kiểm tra những gì sẽ được gửi trước khi tiếp tục.",
+      "runsOfAgents": "Các tác tử và quy trình mà trang này chạy"
     },
     "openLinkTitle": "Mở liên kết này?",
     "openLinkWhy": "App muốn mở một trang web khác trong tab mới. Hãy kiểm tra địa chỉ trước khi tiếp tục.",
@@ -14124,7 +14126,27 @@
       "aWorkflow": "một quy trình",
       "notSaved": "Không thể lưu kết quả của {workflow}",
       "saveAgain": "Lưu lại",
-      "savingAgain": "Đang lưu…"
+      "savingAgain": "Đang lưu…",
+      "conversation": "Cuộc trò chuyện"
+    },
+    "agentRun": {
+      "title": "Lượt chạy của {name}",
+      "status": {
+        "queued": "Đang chờ bắt đầu",
+        "running": "Đang làm việc",
+        "awaiting_answer": "Có câu hỏi cho bạn",
+        "awaiting_approval": "Đang chờ phê duyệt",
+        "completed": "Xong",
+        "failed": "Chưa hoàn tất"
+      },
+      "openConversation": "Mở cuộc trò chuyện",
+      "close": "Đóng",
+      "answerFailed": "Câu trả lời của bạn chưa được gửi. Hãy thử lại.",
+      "results": "Tệp đã trình bày",
+      "open": "Mở",
+      "download": "Tải xuống",
+      "downloadNamed": "Tải xuống {name}",
+      "downloadFailed": "Không thể tải xuống tệp."
     }
   },
   "tables": {
