@@ -248,8 +248,8 @@ upsert asks unless its values explicitly select Person or a terminal/waiting sta
 because it can recreate a concurrently deleted record. Ordinary table writes do
 not ask again merely because an already approved automation listens to them.
 
-Every schema update, deletion, publication, active-version change, promotion, public
-App link, Inbox settlement, execution or paid operation requires a fresh answer.
+Every schema update, deletion, publication, restore of an archived agent, App or
+workflow, active-version change, promotion, public App link, Inbox settlement, execution or paid operation requires a fresh answer.
 This includes tests, evaluations and improvement steps, ingestion/sync, connection
 tests, automation definitions and immediate routine runs, agent environments,
 profile/model/embedding changes, invitations and administrative/proactivity settings.

@@ -1,5 +1,5 @@
 ---
-source_sha: "18bea67799ff"
+source_sha: "7167f8dbe3a0"
 ---
 
 # Governance { #governance }
@@ -2115,7 +2115,8 @@ genau der Aufruf, den der Plan nennt, und einmal je genanntem Schritt. Alles and
 fragt wie gewohnt: ein Aufruf mit geändertem Argument, ein Schritt, dessen IDs auf
 einen früheren Schritt warten, ein zweiter Lauf, ein Delegierter, ein anderes
 Mitglied, ein API-Schlüssel oder eine übernommene Sitzung. Löschen, Verwerfen,
-Veröffentlichen, Entfernen, beendete Sitzungen und jede Änderung an Befugnissen,
+Veröffentlichen, Entfernen, beendete Sitzungen, das Wiederherstellen eines archivierten
+Agenten, einer App oder eines Workflows und jede Änderung an Befugnissen,
 Freigabe nach außen, Zugangsdaten oder Ausgaben sind nie abgedeckt.
 
 Jeder

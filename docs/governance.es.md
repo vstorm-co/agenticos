@@ -1,5 +1,5 @@
 ---
-source_sha: "18bea67799ff"
+source_sha: "7167f8dbe3a0"
 ---
 
 # Governance { #governance }
@@ -2013,7 +2013,8 @@ la llamada exacta que lista el plan, y una vez por paso listado. Todo lo demás
 pregunta como siempre: una llamada con un argumento cambiado, un paso cuyos ids
 esperan a un paso anterior, una segunda ejecución, un delegado, otro miembro, una
 clave de API o una sesión suplantada. Borrados, descartes, publicaciones,
-eliminaciones, sesiones terminadas y todo cambio de autoridad, exposición,
+eliminaciones, sesiones terminadas, la restauración de un agente, una App o un
+workflow archivados y todo cambio de autoridad, exposición,
 credenciales o gasto nunca quedan cubiertos.
 
 Cada llamada cubierta queda registrada

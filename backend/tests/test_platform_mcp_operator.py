@@ -881,8 +881,21 @@ class TestTheirPlaceAndApprovals:
             "delete_task",
             "delete_virtual_table_view",
             "repeat_task",
+            "restore_agent",
+            "restore_app",
+            "restore_workflow",
         ):
             assert name in ALWAYS_ASKS, name
+
+    def test_restoring_what_answers_outside_asks_every_time_and_no_plan_covers_it(self) -> None:
+        """Codex Security on #3959: a restored agent is published again and its channels
+        answer again, an effect a draft answer reviewed afterwards cannot undo."""
+        from app.core.platform_tool_policy import WAIVABLE, plan_may_cover
+
+        for name in ("restore_agent", "restore_app", "restore_workflow"):
+            assert name in ALWAYS_ASKS and name not in WAIVABLE, name
+            assert not plan_may_cover(name), name
+        assert plan_may_cover("restore_virtual_table")
 
     def test_a_private_view_is_saved_like_a_draft(self) -> None:
         assert {"create_virtual_table_view", "update_virtual_table_view"} <= DEFAULT_APPROVAL_FREE

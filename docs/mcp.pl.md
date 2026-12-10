@@ -1,5 +1,5 @@
 ---
-source_sha: "e8a65bb19602"
+source_sha: "4cb78ffa6a1f"
 ---
 
 # MCP — narzędzia, których nikt tutaj nie musi pisać { #mcp-the-tools-nobody-here-has-to-write }
@@ -266,7 +266,8 @@ rewizji. Upsert pyta, chyba że jawnie wybiera Person albo stan końcowy/oczekuj
 ponieważ może odtworzyć równolegle usunięty rekord. Zwykły zapis tabeli nie pyta
 ponownie tylko dlatego, że nasłuchuje go wcześniej zatwierdzona automatyzacja.
 
-Każda zmiana schematu, usunięcie, publikacja, zmiana aktywnej wersji, promocja,
+Każda zmiana schematu, usunięcie, publikacja, przywrócenie zarchiwizowanego agenta,
+App lub workflow, zmiana aktywnej wersji, promocja,
 publiczny link App, rozstrzygnięcie Inboxa, wykonanie lub płatna operacja wymaga
 nowej odpowiedzi. Dotyczy to testów, ewaluacji i kroków ulepszania, ingestii/sync,
 testów połączeń, definicji automatyzacji i uruchamiania rutyn, środowisk agentów,

@@ -1,5 +1,5 @@
 ---
-source_sha: "e8a65bb19602"
+source_sha: "4cb78ffa6a1f"
 ---
 
 # MCP — die Tools, die hier niemand schreiben muss { #mcp-the-tools-nobody-here-has-to-write }
@@ -274,7 +274,8 @@ fragt, sofern seine Werte nicht ausdrücklich Person oder einen End-/Wartestatus
 setzen, da er einen gleichzeitig gelöschten Datensatz neu anlegen kann. Gewöhnliche
 Tabellenschreibzugriffe fragen nicht erneut wegen bereits genehmigter Automationen.
 
-Jede Schemaänderung, Löschung, Veröffentlichung, Änderung aktiver Versionen,
+Jede Schemaänderung, Löschung, Veröffentlichung, Wiederherstellung eines archivierten
+Agenten, einer App oder eines Workflows, Änderung aktiver Versionen,
 Promotion, öffentlicher App-Link, Inbox-Abschluss, Ausführung oder kostenpflichtige
 Operation verlangt eine neue Antwort. Dazu gehören Tests, Evaluationen und
 Verbesserungsschritte, Ingestion/Sync, Verbindungstests, Automationsdefinitionen,

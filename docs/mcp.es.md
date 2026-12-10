@@ -1,5 +1,5 @@
 ---
-source_sha: "e8a65bb19602"
+source_sha: "4cb78ffa6a1f"
 ---
 
 # MCP — las herramientas que aquí nadie tiene que escribir { #mcp-the-tools-nobody-here-has-to-write }
@@ -272,7 +272,8 @@ valores seleccionen expresamente Person o un estado final/de espera, porque pued
 recrear un registro eliminado simultáneamente. Una escritura normal de tabla no
 vuelve a preguntar solo porque la observe una automatización ya aprobada.
 
-Cada cambio de esquema, eliminación, publicación, cambio de versión activa,
+Cada cambio de esquema, eliminación, publicación, restauración de un agente, una App o
+un workflow archivados, cambio de versión activa,
 promoción, enlace público de App, resolución de Inbox, ejecución u operación de
 pago exige una respuesta nueva. Incluye pruebas, evaluaciones y pasos de mejora,
 ingestión/sync, pruebas de conexión, definiciones de automatización y ejecuciones

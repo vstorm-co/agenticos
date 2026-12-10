@@ -1879,8 +1879,8 @@ covered runs in that same run without asking again, but only as the exact call
 the plan lists, and once per listed step. Anything else asks as usual: a call
 with a changed argument, a step whose ids wait on an earlier step, a second run,
 a delegate, another member, an API key or an impersonated session. Deletions,
-discards, publishes, removals, ended sessions and every change to authority,
-exposure, credentials or spend are never covered.
+discards, publishes, removals, ended sessions, restoring an archived agent, App or
+workflow, and every change to authority, exposure, credentials or spend are never covered.
 
 Each covered call is recorded
 approved by that person, decided via `plan`, with the plan's approval id, and

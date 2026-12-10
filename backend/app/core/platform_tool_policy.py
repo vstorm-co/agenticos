@@ -57,6 +57,11 @@ ALWAYS_ASKS: frozenset[str] = frozenset(
         "remove_knowledge_document",
         "remove_knowledge_source",
         "repeat_task",
+        # Restoring publishes again what archiving withdrew, and its channels and
+        # public links answer again: the reverse of an always-asking archive.
+        "restore_agent",
+        "restore_app",
+        "restore_workflow",
         "retry_skill_improvement_step",
         "return_skill_fork_to_main",
         "run_agent",
@@ -174,9 +179,6 @@ DEFAULT_APPROVAL_FREE: frozenset[str] = frozenset(
         "set_default_virtual_table_view",
         "link_project_resources",
         "unlink_project_resource",
-        "restore_app",
-        "restore_agent",
-        "restore_workflow",
         "set_agent_budget",
         "create_group",
     }
@@ -223,6 +225,9 @@ PLAN_ASKS_AGAIN: frozenset[str] = frozenset(
         "install_solution",
         "invite_member",
         "propose_plan",
+        "restore_agent",
+        "restore_app",
+        "restore_workflow",
         "run_agent",
         "set_resource_visibility",
     }

@@ -1,5 +1,5 @@
 ---
-source_sha: "18bea67799ff"
+source_sha: "7167f8dbe3a0"
 ---
 
 # Governance { #governance }
@@ -1993,7 +1993,8 @@ dokładnie to wywołanie, które plan wymienia, i raz na każdy wymieniony krok.
 Wszystko inne pyta jak zwykle: wywołanie ze zmienionym argumentem, krok, którego
 identyfikatory czekają na wcześniejszy krok, drugi przebieg, delegat, inny członek,
 klucz API albo sesja w cudzym imieniu. Usunięcia, odrzucenia szkiców, publikacje,
-zdjęcia, zakończenia sesji i każda zmiana uprawnień, ekspozycji, poświadczeń lub
+zdjęcia, zakończenia sesji, przywrócenie zarchiwizowanego agenta, App lub workflow
+i każda zmiana uprawnień, ekspozycji, poświadczeń lub
 wydatków nigdy nie są objęte.
 
 Każde objęte wywołanie jest zapisane jako zatwierdzone
