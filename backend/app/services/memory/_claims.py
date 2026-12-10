@@ -14,11 +14,14 @@ The rules that matter, in the order a reviewer will look for them:
   of the model as established.
 - **Two agents' contradiction is a dispute, not a coin toss.** Both stay visible
   until a person settles it.
-- **Consolidation only folds agreement.** Identical statements about one subject
-  become one derived claim naming its sources; differing statements are marked
-  disputed. It is idempotent: the derived claim's key is a hash of its sources, so
-  a second pass finds it and does nothing, and a derived claim a person retracted
-  is not recreated.
+- **Consolidation folds agreement and settles a sourced change.** Identical
+  statements about one subject become one derived claim naming its sources. Among
+  agents' differing statements, the newest wins when it names where it came from - a
+  run, a conversation, a message - and is strictly newer than the rest: the others
+  are kept as `superseded`, closed at its time (#3959). Otherwise they stay
+  disputed. A person's word is never overruled here. It is idempotent: the derived
+  claim's key is a hash of its sources, so a second pass finds it and does nothing,
+  and a derived claim a person retracted is not recreated.
 - **Ancestry is access-filtered.** `provenance` returns only sources in scopes the
   asker may read, and says how many it withheld.
 """
@@ -706,6 +709,24 @@ class Consolidation:
     ran: bool
     merged: int = 0
     disputed: int = 0
+    superseded: int = 0
+
+
+def _sourced(claim: MemoryClaim) -> bool:
+    """Whether a claim says where it came from, which is what lets it settle a dispute."""
+    return any(
+        source is not None
+        for source in (
+            claim.source_run_id,
+            claim.source_conversation_id,
+            claim.observation_source,
+            claim.mail_event_id,
+        )
+    )
+
+
+def _settles(newest: MemoryClaim, older: Sequence[MemoryClaim]) -> bool:
+    return _sourced(newest) and all(claim.observed_at < newest.observed_at for claim in older)
 
 
 def _key(scope_key: str, agent_id: UUID | None, subject: str, ids: Sequence[UUID]) -> str:
@@ -735,7 +756,7 @@ async def consolidate(db: AsyncSession, *, organization_id: UUID, scope_key: str
         limit=CONSOLIDATION_SUBJECTS_PER_BATCH + 1,
     )
     page = subjects[:CONSOLIDATION_SUBJECTS_PER_BATCH]
-    merged = disputed = 0
+    merged = disputed = superseded = 0
     groups: dict[tuple[UUID | None, str], list[MemoryClaim]] = {}
     for claim in await claim_repo.consolidation_claims(
         db, organization_id=organization_id, scope_key=scope_key, subjects=page
@@ -752,7 +773,17 @@ async def consolidate(db: AsyncSession, *, organization_id: UUID, scope_key: str
                     disputed += 1
             continue
         distinct = {" ".join(claim.statement.casefold().split()) for claim in inferred}
-        if len(distinct) > 1:
+        # Newest first, as the repository orders them.
+        newest, older = (inferred[0], inferred[1:]) if inferred else (None, [])
+        if len(distinct) > 1 and newest is not None and _settles(newest, older):
+            for claim in older:
+                await claim_repo.set_status(
+                    db, claim, "superseded", effective_to=newest.observed_at
+                )
+                superseded += 1
+            if newest.status != "current":
+                await claim_repo.set_status(db, newest, "current")
+        elif len(distinct) > 1:
             for claim in inferred:
                 if claim.status != "disputed":
                     await claim_repo.set_status(db, claim, "disputed")
@@ -783,4 +814,4 @@ async def consolidate(db: AsyncSession, *, organization_id: UUID, scope_key: str
     # Writes between batches keep a higher revision pending for a fresh pass.
     cursor = page[-1] if len(subjects) > len(page) else None
     await claim_repo.advance_consolidation(db, state, revision=revision, cursor=cursor)
-    return Consolidation(ran=True, merged=merged, disputed=disputed)
+    return Consolidation(ran=True, merged=merged, disputed=disputed, superseded=superseded)

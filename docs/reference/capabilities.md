@@ -726,12 +726,19 @@ Such a correction through `correct_memory` also waits for a person every time, w
 - **A person's word outranks an inference.** An agent claim that contradicts what
   a person said is kept aside as *disputed* and is never offered as established.
   Two agents disagreeing is a dispute too, until somebody settles it.
-- **Consolidation folds agreement only.** Every fifteen minutes the claims of each
-  scope that *changed* are merged: identical statements become one derived claim
-  that names its sources, disagreement is marked disputed. It is deterministic -
-  no model call - so an unchanged scope costs nothing, and a second pass changes
-  nothing. Retracting a derived claim returns its sources and it is not drawn
-  again.
+- **Consolidation folds agreement and settles a sourced change.** Every fifteen
+  minutes the claims of each scope that *changed* are merged: identical statements
+  become one derived claim that names its sources. When agents' claims about one
+  subject disagree, the newest wins if it names the run, conversation or message
+  it came from and is strictly newer than the rest; the older ones stay in history
+  as *superseded*, closed at its time. Otherwise they are marked disputed. A
+  person's word is never overruled. It is deterministic - no model call - so an
+  unchanged scope costs nothing, and a second pass changes nothing. Retracting a
+  derived claim returns its sources and it is not drawn again.
+- **A fact with a last day expires.** Automatic memory records the last day a
+  quote states - a deadline, a dated event, "closed until 2026-12-24" - and stops
+  reading the fact after it. A fact whose last day has already passed is not
+  recorded.
 - **Ancestry is access-filtered.** A claim shared to the project does not reveal
   the private claim it was copied from to anybody who may not read it.
 

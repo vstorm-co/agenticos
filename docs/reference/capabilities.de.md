@@ -1,5 +1,5 @@
 ---
-source_sha: "4d38f767e8a6"
+source_sha: "824043e41d73"
 ---
 
 # Der Capability-Katalog { #the-capability-catalog }
@@ -789,13 +789,21 @@ Eine solche Korrektur über `correct_memory` wartet zudem jedes Mal auf eine Per
   dem widerspricht, was eine Person gesagt hat, wird als _strittig_ beiseitegelegt
   und nie als gesichert angeboten. Auch zwei Agents, die sich widersprechen, sind
   ein Streit, bis jemand ihn entscheidet.
-- **Die Konsolidierung faltet nur Übereinstimmung.** Alle fünfzehn Minuten werden
-  die Claims jedes Scopes, der sich _geändert_ hat, zusammengeführt: gleiche Sätze
-  werden zu einem abgeleiteten Claim, der seine Quellen nennt, Widerspruch wird
-  als strittig markiert. Sie ist deterministisch - ohne Modellaufruf -, ein
-  unveränderter Scope kostet also nichts, und ein zweiter Durchlauf ändert nichts.
-  Wird ein abgeleiteter Claim zurückgezogen, kommen seine Quellen zurück und er
-  wird nicht erneut gezogen.
+- **Die Konsolidierung faltet Übereinstimmung und entscheidet eine belegte
+  Änderung.** Alle fünfzehn Minuten werden die Claims jedes Scopes, der sich
+  _geändert_ hat, zusammengeführt: gleiche Sätze werden zu einem abgeleiteten
+  Claim, der seine Quellen nennt. Widersprechen sich Claims von Agenten zu einem
+  Thema, gewinnt der neueste, wenn er den Run, das Gespräch oder die Nachricht
+  nennt, aus der er stammt, und strikt neuer ist als die übrigen; die älteren
+  bleiben als _ersetzt_ in der Historie, zu seinem Zeitpunkt geschlossen. Sonst
+  werden sie als strittig markiert. Das Wort einer Person wird nie überstimmt. Sie
+  ist deterministisch - ohne Modellaufruf -, ein unveränderter Scope kostet also
+  nichts, und ein zweiter Durchlauf ändert nichts. Wird ein abgeleiteter Claim
+  zurückgezogen, kommen seine Quellen zurück und er wird nicht erneut gezogen.
+- **Ein Fakt mit letztem Tag läuft ab.** Das automatische Gedächtnis hält den
+  letzten Tag fest, den ein Zitat nennt - eine Frist, ein datiertes Ereignis,
+  „geschlossen bis 2026-12-24“ - und liest den Fakt danach nicht mehr. Ein Fakt,
+  dessen letzter Tag schon vorbei ist, wird nicht festgehalten.
 - **Die Herkunft wird nach Zugriff gefiltert.** Ein ins Projekt geteilter Claim
   verrät niemandem, der ihn nicht lesen darf, den privaten Claim, aus dem er
   kopiert wurde.

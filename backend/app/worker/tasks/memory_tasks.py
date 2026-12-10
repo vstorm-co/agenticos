@@ -2,9 +2,10 @@
 
 Memory is consolidated only where it changed: every write bumps its scope's
 revision, and this sweep folds the scopes whose revision is ahead of the last
-consolidation. The pass is deterministic - it merges agreement and flags
-disagreement, it does not call a model - so an unchanged scope costs nothing and a
-retry or a second worker finds the work already done.
+consolidation. The pass is deterministic - it merges agreement, lets a newer
+sourced claim supersede the agents' older ones and flags the rest of disagreement,
+it does not call a model - so an unchanged scope costs nothing and a retry or a
+second worker finds the work already done.
 """
 
 import logging

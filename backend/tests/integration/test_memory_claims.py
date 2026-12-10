@@ -1100,3 +1100,46 @@ async def test_share_retries_if_a_second_person_is_added_to_its_ancestry_during_
                 to=ClaimScope(organization_owner_key(org.id), None),
                 author_user_id=user.id,
             )
+
+
+async def test_consolidation_lets_a_newer_sourced_claim_settle_an_agents_dispute(
+    db: AsyncSession,
+) -> None:
+    """The newest claim that names its run supersedes the older ones (#3959)."""
+    org, user, finance, _ = await _tenant(db)
+    key = person_owner_key(user.id)
+    older = await claim_repo.create(
+        db,
+        organization_id=org.id,
+        scope_key=key,
+        agent_id=finance.id,
+        subject="channel",
+        statement="Email",
+        kind="fact",
+        origin="agent",
+        status="disputed",
+        source_run_id=uuid.uuid4(),
+        observed_at=datetime.now(UTC) - timedelta(days=2),
+    )
+    newer = await claim_repo.create(
+        db,
+        organization_id=org.id,
+        scope_key=key,
+        agent_id=finance.id,
+        subject="channel",
+        statement="Phone",
+        kind="fact",
+        origin="agent",
+        status="disputed",
+        source_run_id=uuid.uuid4(),
+        observed_at=datetime.now(UTC),
+    )
+    await claim_repo.bump_revision(db, organization_id=org.id, scope_key=key)
+
+    result = await claims.consolidate(db, organization_id=org.id, scope_key=key)
+
+    await db.refresh(older)
+    await db.refresh(newer)
+    assert result.superseded == 1
+    assert newer.status == "current"
+    assert older.status == "superseded" and older.effective_to == newer.observed_at

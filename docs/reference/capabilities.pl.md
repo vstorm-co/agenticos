@@ -1,5 +1,5 @@
 ---
-source_sha: "4d38f767e8a6"
+source_sha: "824043e41d73"
 ---
 
 # Katalog capability { #the-capability-catalog }
@@ -751,12 +751,20 @@ Taka poprawka przez `correct_memory` też za każdym razem czeka na osobę, niez
   co powiedziała osoba, jest odkładany jako _sporny_ i nigdy nie jest podawany
   jako ustalony. Dwóch agentów, którzy się nie zgadzają, to też spór, dopóki ktoś
   go nie rozstrzygnie.
-- **Konsolidacja scala tylko zgodność.** Co piętnaście minut claimy każdego
-  zakresu, który _się zmienił_, są scalane: identyczne zdania stają się jednym
-  claimem pochodnym ze wskazanymi źródłami, niezgodność jest oznaczana jako
-  spór. Jest deterministyczna — bez wywołania modelu — więc niezmieniony zakres
-  nic nie kosztuje, a drugi przebieg niczego nie zmienia. Wycofanie claimu
-  pochodnego zwraca jego źródła i nie jest on wyciągany ponownie.
+- **Konsolidacja scala zgodność i rozstrzyga zmianę ze źródłem.** Co piętnaście
+  minut claimy każdego zakresu, który _się zmienił_, są scalane: identyczne zdania
+  stają się jednym claimem pochodnym ze wskazanymi źródłami. Gdy claimy agentów o
+  jednym temacie się różnią, wygrywa najnowszy, jeśli wskazuje run, rozmowę lub
+  wiadomość, z której pochodzi, i jest ściśle nowszy od reszty; starsze zostają w
+  historii jako _zastąpione_, zamknięte w jego chwili. W przeciwnym razie są
+  oznaczane jako spór. Słowo osoby nigdy nie jest uchylane. Jest deterministyczna —
+  bez wywołania modelu — więc niezmieniony zakres nic nie kosztuje, a drugi
+  przebieg niczego nie zmienia. Wycofanie claimu pochodnego zwraca jego źródła i nie
+  jest on wyciągany ponownie.
+- **Fakt z ostatnim dniem wygasa.** Pamięć automatyczna zapisuje ostatni dzień,
+  który podaje cytat - termin, datowane wydarzenie, „zamknięte do 2026-12-24” - i
+  po nim przestaje czytać fakt. Fakt, którego ostatni dzień już minął, nie jest
+  zapisywany.
 - **Pochodzenie jest filtrowane dostępem.** Claim udostępniony projektowi nie
   ujawnia prywatnego claimu, z którego go skopiowano, nikomu, kto nie może go
   czytać.

@@ -26,7 +26,7 @@ import logging
 import re
 from collections.abc import Iterable
 from dataclasses import dataclass
-from datetime import UTC, date, datetime, time
+from datetime import UTC, date, datetime, time, timedelta
 from typing import Literal, Self
 from uuid import UUID
 
@@ -118,7 +118,9 @@ Return an empty list when no claim qualifies.
    external key or merge similar names. Use a separate subject for each property.
    You may set value to an exact scalar shown in the quote and effective_date
    to a stated ISO date when the quote says when this property begins to hold.
-   Do not infer typed values or effective dates from wording outside the quote.
+   Set until_date to a stated ISO date when the quote says the fact holds only
+   until then: a deadline, a dated event, a temporary arrangement.
+   Do not infer typed values or dates from wording outside the quote.
 5. Mark profile true for general facts and preferences useful across agents. Keep
    project details and episodes in the source relationship or room. Add episode fields
    only when directly supported. Exclude tentative and superseded statements.
@@ -145,6 +147,8 @@ class _Extracted(BaseModel):
     object_ref: MemoryObjectRef | None = None
     value: MemoryValue | None = None
     effective_date: date | None = None
+    until_date: date | None = None
+    """The last day the fact holds, as the quote states it; it expires after that (#3959)."""
 
 
 class _NoteChange(BaseModel):
@@ -183,6 +187,27 @@ class _Extraction(BaseModel):
         return self
 
 
+def _validity(
+    item: _Extracted, read_at: datetime
+) -> tuple[datetime | None, datetime | None] | None:
+    """When a claim holds, or `None` for one that has already expired.
+
+    A stated last day closes it at the start of the next, so a dated event or a
+    temporary arrangement stops being read once it is over. A fact whose last day
+    has passed by the time it is read is not remembered at all (#3959).
+    """
+    start = (
+        datetime.combine(item.effective_date, time.min, UTC)
+        if item.effective_date is not None
+        else None
+    )
+    if item.until_date is None:
+        return start, None
+    end = datetime.combine(item.until_date + timedelta(days=1), time.min, UTC)
+    start = start or read_at
+    return (start, end) if start < end and read_at < end else None
+
+
 def quote_supported(evidence: str, utterances: list[str]) -> bool:
     quote = evidence.strip()
     return len(quote) >= 4 and any(quote in text for text in utterances)
@@ -207,6 +232,8 @@ def require_grounded_claims(found: _Extraction, utterances: list[str]) -> _Extra
             raise ModelRetry("Use an exact scalar from evidence, or omit value.")
         if item.effective_date and item.effective_date.isoformat() not in item.evidence:
             raise ModelRetry("Use an explicit ISO date from evidence, or omit effective_date.")
+        if item.until_date and item.until_date.isoformat() not in item.evidence:
+            raise ModelRetry("Use an explicit ISO date from evidence, or omit until_date.")
     if found.note is not None and not quote_supported(found.note.evidence, utterances):
         raise ModelRetry("Copy the note evidence exactly from one user message.")
     return found
@@ -653,6 +680,9 @@ async def extract(
         quote = item.evidence.strip()
         if len(quote) < 4:
             continue
+        validity = _validity(item, read_at)
+        if validity is None:
+            continue
         proof = next(
             (turn for turn in reversed(turns) if turn["role"] == "user" and quote in turn["text"]),
             None,
@@ -687,11 +717,8 @@ async def extract(
             episode=item.episode,
             object_ref=entity,
             value=item.value,
-            effective_from=(
-                datetime.combine(item.effective_date, time.min, UTC)
-                if item.effective_date is not None
-                else None
-            ),
+            effective_from=validity[0],
+            effective_to=validity[1],
         )
         source_id = proof.get("source_id", "")
         if source_id.startswith("message:"):

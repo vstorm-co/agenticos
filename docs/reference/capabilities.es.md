@@ -1,5 +1,5 @@
 ---
-source_sha: "4d38f767e8a6"
+source_sha: "824043e41d73"
 ---
 
 # El catálogo de capabilities { #the-capability-catalog }
@@ -770,12 +770,20 @@ Una corrección así mediante `correct_memory` además espera a una persona cada
   que contradice lo que dijo una persona se aparta como _en disputa_ y nunca se
   ofrece como establecido. Dos agents que discrepan también son una disputa, hasta
   que alguien la resuelva.
-- **La consolidación solo pliega el acuerdo.** Cada quince minutos se fusionan los
-  claims de cada scope que _cambió_: las frases idénticas pasan a ser un claim
-  derivado que nombra sus fuentes, el desacuerdo se marca en disputa. Es
-  determinista —sin llamada al modelo—, así que un scope sin cambios no cuesta
+- **La consolidación pliega el acuerdo y resuelve un cambio con fuente.** Cada
+  quince minutos se fusionan los claims de cada scope que _cambió_: las frases
+  idénticas pasan a ser un claim derivado que nombra sus fuentes. Cuando los claims
+  de agents sobre un tema discrepan, gana el más reciente si nombra el run, la
+  conversación o el mensaje del que viene y es estrictamente más nuevo que el
+  resto; los anteriores quedan en el historial como _reemplazados_, cerrados en su
+  momento. Si no, se marcan en disputa. La palabra de una persona nunca se anula.
+  Es determinista —sin llamada al modelo—, así que un scope sin cambios no cuesta
   nada y una segunda pasada no cambia nada. Retirar un claim derivado devuelve sus
   fuentes y no se vuelve a extraer.
+- **Un hecho con último día caduca.** La memoria automática guarda el último día
+  que indica una cita - un plazo, un evento con fecha, «cerrado hasta el
+  2026-12-24» - y deja de leer el hecho después. Un hecho cuyo último día ya pasó
+  no se guarda.
 - **La ascendencia se filtra por acceso.** Un claim compartido con el proyecto no
   revela el claim privado del que se copió a quien no pueda leerlo.
 
