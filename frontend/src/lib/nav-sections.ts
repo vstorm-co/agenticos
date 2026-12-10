@@ -1,5 +1,6 @@
 import { BackgroundIcon } from "@/components/icons/product-icons";
 import {
+  Broom,
   FlaskConical,
   MessagesSquare,
   Activity,
@@ -191,6 +192,7 @@ export const NAV_GROUPS: NavGroup[] = [
     items: [
       { labelKey: "activity", href: ROUTES.RUNS, icon: Activity, permission: Perm.runsView },
       { labelKey: "backgroundWork", href: ROUTES.WORK, icon: BackgroundIcon },
+      { labelKey: "housekeeping", href: ROUTES.HOUSEKEEPING, icon: Broom },
     ],
   },
   // What the organization is connected to. Set up once, revisited rarely, so

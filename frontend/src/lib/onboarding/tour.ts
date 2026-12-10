@@ -435,6 +435,8 @@ export const TOUR_STEPS: readonly TourStep[] = [
   },
 
   { id: "workspace-background", page: ROUTES.WORK, target: "workspace-background" },
+  { id: "housekeeping-summary", page: ROUTES.HOUSEKEEPING, target: "housekeeping-summary" },
+  { id: "housekeeping-tabs", page: ROUTES.HOUSEKEEPING, target: "housekeeping-tabs" },
   { id: "chat-start", page: ROUTES.CHAT, target: "chat-start", inTour: true },
   { id: "chat-agent-picker", page: ROUTES.CHAT, target: "chat-agent-picker", inTour: true },
   { id: "chat-composer", page: ROUTES.CHAT, target: "chat-composer" },

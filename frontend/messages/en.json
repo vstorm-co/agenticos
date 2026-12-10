@@ -5618,7 +5618,8 @@
     "developerAccess": "API & MCP",
     "subscriptions": "Subscriptions",
     "eventSources": "Event sources",
-    "more": "More"
+    "more": "More",
+    "housekeeping": "Housekeeping"
   },
   "navigation": {
     "dashboard": "Dashboard",
@@ -6850,6 +6851,14 @@
       "workspace-background": {
         "title": "Background work",
         "body": "Follow the topics your agents are working on, and return to their results."
+      },
+      "housekeeping-summary": {
+        "title": "What housekeeping found",
+        "body": "What waits for your review, what it would save, what housekeeping will pause or revoke this week, and what you set aside. Each figure opens its tab."
+      },
+      "housekeeping-tabs": {
+        "title": "Review, plan and look back",
+        "body": "To review groups the suggestions by type. Coming up lists what housekeeping will do and when, Hidden and kept what you snoozed, muted or kept, and History what was done."
       },
       "org-system-agents": {
         "title": "Background services",
