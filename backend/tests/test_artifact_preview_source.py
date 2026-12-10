@@ -16,6 +16,7 @@ from app.core.permissions import AuthContext, OrgRoleName
 from app.db.models.artifact import Artifact, ArtifactMediaType, ArtifactVersion
 from app.schemas.artifact import ArtifactData, BindingData
 from app.services import artifact as artifacts
+from app.services.authz import PrincipalService
 
 pytestmark = pytest.mark.anyio
 
@@ -76,7 +77,7 @@ async def _preview(
     with (
         patch(f"{PATH}.get_db_context", return_value=_opened(MagicMock())),
         patch(f"{PATH}._open_current", new=AsyncMock(return_value=(artifact, version, PAGE))),
-        patch(f"{PATH}.member_context", new=member),
+        patch.object(PrincipalService, "for_member", new=member),
         patch.object(artifacts.ArtifactService, "data", new=reads),
         patch(
             f"{PATH}.rate_limit.consume_with_local_floor",

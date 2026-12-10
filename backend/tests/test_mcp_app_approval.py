@@ -14,6 +14,7 @@ from app.core.permissions import AuthContext, OrgRoleName
 from app.db.models.agent_run import AgentRun, ApprovalStatus, ToolApproval
 from app.db.models.conversation import Message, ToolCall
 from app.services import mcp_app_approval as module
+from app.services.authz import PrincipalService
 
 pytestmark = [pytest.mark.anyio, pytest.mark.security]
 
@@ -132,8 +133,8 @@ async def test_a_different_or_unusable_decision_never_dispatches(
         approval.mcp_app_consumed_at = datetime.now(UTC)
     monkeypatch.setattr(module.agent_run_repo, "get_approval", AsyncMock(return_value=approval))
     monkeypatch.setattr(
-        module,
-        "decider_context",
+        PrincipalService,
+        "for_continuation",
         AsyncMock(return_value=None if mismatch == "decider" else context),
     )
     consume = AsyncMock()
@@ -155,7 +156,7 @@ async def test_an_approved_action_is_claimed_before_returning(
     monkeypatch: pytest.MonkeyPatch, context: AuthContext, call: ToolCall, approval: ToolApproval
 ) -> None:
     monkeypatch.setattr(module.agent_run_repo, "get_approval", AsyncMock(return_value=approval))
-    monkeypatch.setattr(module, "decider_context", AsyncMock(return_value=context))
+    monkeypatch.setattr(PrincipalService, "for_continuation", AsyncMock(return_value=context))
     consume = AsyncMock()
     monkeypatch.setattr(module.agent_run_repo, "consume_mcp_app_approval", consume)
     await module.authorize_app_action(
@@ -270,8 +271,8 @@ async def test_status_reveals_only_its_own_decision(
         AsyncMock(return_value=None if state == "missing" else approval),
     )
     monkeypatch.setattr(
-        module,
-        "decider_context",
+        PrincipalService,
+        "for_continuation",
         AsyncMock(return_value=None if state == "no_decider" else context),
     )
     if state in ["missing", "other_call"]:
@@ -307,8 +308,8 @@ async def test_additional_approval_boundaries(
         AsyncMock(return_value=None if cause == "missing" else approval),
     )
     monkeypatch.setattr(
-        module,
-        "decider_context",
+        PrincipalService,
+        "for_continuation",
         AsyncMock(
             return_value=AuthContext(
                 user_id=context.user_id,

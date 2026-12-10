@@ -29,9 +29,9 @@ from app.db.models.agent_run import AgentRun, ApprovalStatus, RunStatus
 from app.db.session import get_db_context
 from app.repositories import agent_repo, agent_run_repo
 from app.services import chat_room
-from app.services.access import decider_context
 from app.services.agent_runner import AgentRunnerService, RunSegment
 from app.services.approvals import holds_approved_own_call, past_own_platform_call
+from app.services.authz import PrincipalService
 from app.services.background_jobs import enqueue
 from app.services.notifications import NotificationService
 from app.worker.jobs import NOTIFY_WEB_CHAT_COMPLETION, NotifyWebChatCompletion
@@ -107,7 +107,9 @@ async def _attempt(
         # batch last continues it as them, or the replay would refuse it.
         set_impersonator(None)
         decider_user_id = run.user_id
-    decider = await decider_context(db, organization_id=organization_id, user_id=decider_user_id)
+    decider = await PrincipalService(db).for_continuation(
+        organization_id=organization_id, user_id=decider_user_id
+    )
     if decider is None or (
         not decider.has(Perm.APPROVALS_DECIDE)
         and not await past_own_platform_call(db, decider, run)

@@ -207,7 +207,7 @@ entries:
     status: verified
     verified_by: agent:platform-matrix-verifier
     evidence:
-      - ref: backend/app/api/deps.py:1607
+      - ref: backend/app/api/deps.py:1608
         shows: get_path_org_context admits a non-member app admin with the app admin flag set.
       - ref: backend/app/api/routes/v1/groups.py:45
         shows: The route gate require_in_path_org(members:manage) reads the context, where app admin holds everything.
@@ -270,7 +270,7 @@ entries:
     status: verified
     verified_by: agent:platform-matrix-verifier
     evidence:
-      - ref: backend/app/api/deps.py:1607
+      - ref: backend/app/api/deps.py:1608
         shows: get_path_org_context admits a non-member app admin with the app admin flag set.
       - ref: backend/app/services/group.py:74
         shows: _membership raises NotFound for a caller with no membership row, app admin or not.
@@ -1634,9 +1634,9 @@ entries:
     verified_by: agent:pltv-matrix-verifier
     disagreements: []
     evidence:
-      - ref: backend/app/services/api_key.py:467
-        shows: "A key that is not internal is checked against its issuer's address."
       - ref: backend/app/services/api_key.py:468
+        shows: "A key that is not internal is checked against its issuer's address."
+      - ref: backend/app/services/api_key.py:469
         shows: "The issuer's unconfirmed address refuses the key."
   - id: M-PLT-093
     principal: P-KEY-INTERNAL
@@ -1654,9 +1654,9 @@ entries:
     verified_by: agent:pltv-matrix-verifier
     disagreements: []
     evidence:
-      - ref: backend/app/services/api_key.py:467
-        shows: "An internal key skips the confirmed-address check."
       - ref: backend/app/services/api_key.py:468
+        shows: "An internal key skips the confirmed-address check."
+      - ref: backend/app/services/api_key.py:469
         shows: "Only ordinary keys reach the check."
   - id: M-PLT-094
     principal: P-MEMBER
@@ -1872,9 +1872,9 @@ entries:
     verified_by: agent:pltv-matrix-verifier
     disagreements: []
     evidence:
-      - ref: backend/app/api/deps.py:1771
+      - ref: backend/app/api/deps.py:1757
         shows: "personal_key_needs depends on the person only, so the organization's policy is not read for a session."
-      - ref: backend/app/api/deps.py:1773
+      - ref: backend/app/api/deps.py:1759
         shows: "Only a key is held to what it was issued for."
   - id: M-PLT-105
     principal: P-MEMBER
@@ -1892,9 +1892,9 @@ entries:
     verified_by: agent:pltv-matrix-verifier
     disagreements: []
     evidence:
-      - ref: backend/app/api/deps.py:1748
+      - ref: backend/app/api/deps.py:1734
         shows: "key_needs resolves the whole organization context."
-      - ref: backend/app/api/deps.py:1751
+      - ref: backend/app/api/deps.py:1737
         shows: "The context carries the organization's two-step policy, so the unverified session is refused before the key check."
   - id: M-PLT-106
     principal: P-KEY-NARROW
@@ -2136,7 +2136,7 @@ entries:
     evidence:
       - ref: backend/app/api/routes/v1/admin_users.py:141
         shows: "The route takes CurrentAppAdmin."
-      - ref: backend/app/api/deps.py:2248
+      - ref: backend/app/api/deps.py:2234
         shows: "An application administrator passes the flag check."
   - id: M-PLT-119
     principal: P-OWNER
@@ -2154,5 +2154,5 @@ entries:
     verified_by: agent:pltv-matrix-verifier
     disagreements: []
     evidence:
-      - ref: backend/app/api/deps.py:2248
+      - ref: backend/app/api/deps.py:2234
         shows: "An organization Owner is not an application administrator."

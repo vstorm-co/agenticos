@@ -33,6 +33,7 @@ from app.repositories.authoring import EvidenceInputs
 from app.repositories.knowledge_gap import CandidateRow, DraftingRow
 from app.schemas.knowledge_gap import ClassifiedAnswer, KnowledgeGapReport
 from app.services import change_feed
+from app.services.authz import PrincipalService
 from app.services.embedding_resolution import EmbeddingKeySource
 from app.services.knowledge_gaps import (
     KnowledgeGapService,
@@ -774,7 +775,7 @@ class TestTheDraftingJob:
         asker = MagicMock()
         job = _draft_job()
         with (
-            patch(f"{_TASKS}.job_context", new=AsyncMock(return_value=asker)),
+            patch.object(PrincipalService, "for_job", new=AsyncMock(return_value=asker)),
             patch.object(KnowledgeGapService, "draft", new=AsyncMock()) as draft,
         ):
             assert await draft_knowledge_gap(job)
@@ -786,7 +787,7 @@ class TestTheDraftingJob:
     async def test_a_refused_draft_fails_the_job_and_the_page_still_hears_of_it(self, worker):
         spent = BadRequestError(message="budget", details={"agent": "drafter"})
         with (
-            patch(f"{_TASKS}.job_context", new=AsyncMock(return_value=MagicMock())),
+            patch.object(PrincipalService, "for_job", new=AsyncMock(return_value=MagicMock())),
             patch.object(KnowledgeGapService, "draft", new=AsyncMock(side_effect=spent)),
             pytest.raises(BadRequestError),
         ):
@@ -796,7 +797,7 @@ class TestTheDraftingJob:
 
     async def test_nothing_is_drafted_for_somebody_who_left(self, worker):
         with (
-            patch(f"{_TASKS}.job_context", new=AsyncMock(return_value=None)),
+            patch.object(PrincipalService, "for_job", new=AsyncMock(return_value=None)),
             patch.object(KnowledgeGapService, "draft", new=AsyncMock()) as draft,
         ):
             assert not await draft_knowledge_gap(_draft_job())
@@ -1016,7 +1017,7 @@ async def test_draft_worker_keeps_the_approved_quote(monkeypatch: pytest.MonkeyP
     monkeypatch.setattr(f"{_TASKS}.get_worker_db_context", _Context)
     monkeypatch.setattr(f"{_TASKS}.change_feed.connect_in_worker", AsyncMock())
     monkeypatch.setattr(f"{_TASKS}.change_feed.publish_knowledge_gaps_grouped", AsyncMock())
-    monkeypatch.setattr(f"{_TASKS}.job_context", AsyncMock(return_value=MagicMock()))
+    monkeypatch.setattr(PrincipalService, "for_job", AsyncMock(return_value=MagicMock()))
     monkeypatch.setattr(KnowledgeGapService, "draft", draft)
     assert await draft_knowledge_gap(quoted)
     assert draft.await_args.kwargs == {"quoted_usd": Decimal("0.40")}

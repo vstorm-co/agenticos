@@ -35,8 +35,8 @@ from app.db.models.knowledge_base import KBScope, KnowledgeBase
 from app.db.models.virtual_table import VirtualTableRecord
 from app.repositories import agent_run as agent_run_repo
 from app.schemas.virtual_table import ColumnInput, TableCreate
-from app.services.access import agent_context, publisher_context
 from app.services.agent_runner import AgentRunnerService
+from app.services.authz import PrincipalService
 from app.services.channel_bot import seal_bot_token
 from app.services.channels.continuation import continue_in_chat
 from app.services.channels.handback import REFUSED_NOTICE
@@ -60,7 +60,9 @@ async def _agent_under(db, tenant: Tenant, *, spec: AgentSpec):
     await _keyed_model_profile(db, tenant)
     agent = await _published_agent(db, tenant, spec=spec)
     await db.commit()
-    ctx = agent_context(organization_id=tenant.organization.id, agent_id=agent.id)
+    ctx = PrincipalService(MagicMock()).for_agent_identity(
+        organization_id=tenant.organization.id, agent_id=agent.id
+    )
     return agent, ctx
 
 
@@ -187,8 +189,8 @@ class TestARunAsTheAgent:
         keyed on `initiated_by_publisher_fallback` would get wrong."""
         tenant = await _tenant(db, name="Binding")
         agent, _ctx = await _agent_under(db, tenant, spec=AgentSpec(name="Support"))
-        group = await publisher_context(
-            db, organization_id=tenant.organization.id, publisher_user_id=tenant.user.id
+        group = await PrincipalService(db).for_public_surface(
+            organization_id=tenant.organization.id, publisher_user_id=tenant.user.id
         )
 
         under_the_binding = await AgentRunnerService(db).prepare(
@@ -356,8 +358,9 @@ class TestAContinuationInChatWithNoLimitLeft:
 
         with (
             patch(f"{module}.get_db_context", new=lambda: _context_on(engine)),
-            patch(
-                f"{module}.decider_context",
+            patch.object(
+                PrincipalService,
+                "for_continuation",
                 new=AsyncMock(return_value=tenant.ctx),
             ),
             patch(f"{module}.incoming_for_run", new=AsyncMock(return_value=MagicMock())),

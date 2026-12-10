@@ -131,13 +131,7 @@ from app.schemas.artifact import (
     stored_binding,
 )
 from app.services import artifact_actions, rate_limit
-from app.services.access import (
-    ARTIFACT,
-    accessible_ids,
-    member_context,
-    resolve_access,
-    visible_resource_ids,
-)
+from app.services.access import ARTIFACT, accessible_ids, resolve_access, visible_resource_ids
 from app.services.app_task import AppTaskService
 from app.services.artifact_bindings import (
     KEPT,
@@ -204,6 +198,7 @@ from app.services.artifact_requests import (
     void_all,
     widens,
 )
+from app.services.authz import PrincipalService
 from app.services.file_storage import delete_files_best_effort, get_file_storage
 from app.services.notifications import NotificationService
 from app.services.project import ProjectService
@@ -1022,7 +1017,7 @@ async def publish_with(
             details={"name": name, "version": latest.number if latest is not None else None},
         )
     person = (
-        await member_context(db, organization_id=organization_id, user_id=run_person)
+        await PrincipalService(db).for_member(organization_id=organization_id, user_id=run_person)
         if run_person is not None
         else None
     )
@@ -1215,8 +1210,8 @@ async def _owner(db: AsyncSession, artifact: Artifact, person: AuthContext) -> A
         return person
     if artifact.owner_user_id is None:
         return None
-    return await member_context(
-        db, organization_id=artifact.organization_id, user_id=artifact.owner_user_id
+    return await PrincipalService(db).for_member(
+        organization_id=artifact.organization_id, user_id=artifact.owner_user_id
     )
 
 
@@ -1441,7 +1436,9 @@ async def _served_to(
     """
     if room or user_id is None:
         return await served(db, None, artifact, can_edit=False)
-    reader = await member_context(db, organization_id=artifact.organization_id, user_id=user_id)
+    reader = await PrincipalService(db).for_member(
+        organization_id=artifact.organization_id, user_id=user_id
+    )
     if reader is None:
         return await served(db, None, artifact, can_edit=False)
     if user_id == artifact.owner_user_id:
@@ -1634,8 +1631,8 @@ async def _preview_data(
         return {}, _PREVIEW_IN_A_ROOM
     if not has_person:
         return {}, _PREVIEW_NOBODY
-    person = await member_context(
-        db, organization_id=artifact.organization_id, user_id=reader_user_id
+    person = await PrincipalService(db).for_member(
+        organization_id=artifact.organization_id, user_id=reader_user_id
     )
     if person is None:
         return {}, _PREVIEW_NOBODY
@@ -1738,7 +1735,9 @@ async def list_for_run_with(
     environment_id = await _environment_of_run(
         db, run_id=run_id, organization_id=organization_id, agent_id=agent_id
     )
-    reader = await member_context(db, organization_id=organization_id, user_id=reader_user_id)
+    reader = await PrincipalService(db).for_member(
+        organization_id=organization_id, user_id=reader_user_id
+    )
     if reader is None:
         return ArtifactListing(items=[], total=0)
     see_all, shared_ids = False, []
@@ -1761,7 +1760,9 @@ async def list_for_run_with(
     # A room is read by everyone in it, so it is served what the audience is.
     current = await served_many(db, None if room else reader, items)
     editor = (
-        await member_context(db, organization_id=organization_id, user_id=editor_user_id)
+        await PrincipalService(db).for_member(
+            organization_id=organization_id, user_id=editor_user_id
+        )
         if editor_user_id is not None
         else None
     )
@@ -1928,7 +1929,7 @@ async def request_share_with(
         environment_id=environment_id,
         name=name,
     )
-    ctx = await member_context(db, organization_id=organization_id, user_id=run_person)
+    ctx = await PrincipalService(db).for_member(organization_id=organization_id, user_id=run_person)
     if (
         artifact is None
         or ctx is None
@@ -2041,7 +2042,9 @@ async def _may(db: AsyncSession, artifact: Artifact, user_id: UUID | None, perm:
     """
     if user_id is None:
         return artifact.owner_user_id is None
-    ctx = await member_context(db, organization_id=artifact.organization_id, user_id=user_id)
+    ctx = await PrincipalService(db).for_member(
+        organization_id=artifact.organization_id, user_id=user_id
+    )
     if ctx is None:
         return False
     if artifact.owner_user_id == user_id:
@@ -3259,8 +3262,8 @@ class ArtifactService:
         owner may view it - or, for what the owner no longer may, as `ctx` does. One neither
         may view is left out: its name is not for them."""
         owner = (
-            await member_context(
-                self.db, organization_id=artifact.organization_id, user_id=artifact.owner_user_id
+            await PrincipalService(self.db).for_member(
+                organization_id=artifact.organization_id, user_id=artifact.owner_user_id
             )
             if artifact.owner_user_id is not None
             else None
@@ -3286,8 +3289,8 @@ class ArtifactService:
         The first part is why it cannot be confirmed: the owner is gone or can't read a table.
         """
         owner = (
-            await member_context(
-                self.db, organization_id=artifact.organization_id, user_id=artifact.owner_user_id
+            await PrincipalService(self.db).for_member(
+                organization_id=artifact.organization_id, user_id=artifact.owner_user_id
             )
             if artifact.owner_user_id is not None
             else None
@@ -3372,8 +3375,8 @@ class ArtifactService:
                 details={"artifact_id": artifact.id, "version_id": version.id},
             )
         owner = (
-            await member_context(
-                self.db, organization_id=artifact.organization_id, user_id=artifact.owner_user_id
+            await PrincipalService(self.db).for_member(
+                organization_id=artifact.organization_id, user_id=artifact.owner_user_id
             )
             if artifact.owner_user_id is not None
             else None
@@ -3651,8 +3654,8 @@ class ArtifactService:
             live
             and data
             and ctx.user_id is not None
-            and await member_context(
-                self.db, organization_id=artifact.organization_id, user_id=ctx.user_id
+            and await PrincipalService(self.db).for_member(
+                organization_id=artifact.organization_id, user_id=ctx.user_id
             )
             is not None
         )
@@ -3664,8 +3667,8 @@ class ArtifactService:
             if data
             and ctx.user_id is not None
             and as_themselves(ctx)
-            and await member_context(
-                self.db, organization_id=artifact.organization_id, user_id=ctx.user_id
+            and await PrincipalService(self.db).for_member(
+                organization_id=artifact.organization_id, user_id=ctx.user_id
             )
             is not None
             else []
@@ -3867,8 +3870,8 @@ class ArtifactService:
         )
         bindings = sorted(_bindings_of(version), key=lambda item: item.name)
         owner = (
-            await member_context(
-                self.db, organization_id=artifact.organization_id, user_id=artifact.owner_user_id
+            await PrincipalService(self.db).for_member(
+                organization_id=artifact.organization_id, user_id=artifact.owner_user_id
             )
             if bindings and artifact.owner_user_id is not None
             else None
@@ -4378,7 +4381,9 @@ class ArtifactService:
         user_id = read_uuid_claim(claims, "uid")
         organization_id = read_uuid_claim(claims, "org")
         reader = (
-            await member_context(self.db, organization_id=artifact.organization_id, user_id=user_id)
+            await PrincipalService(self.db).for_member(
+                organization_id=artifact.organization_id, user_id=user_id
+            )
             if user_id is not None and organization_id == artifact.organization_id
             else None
         )

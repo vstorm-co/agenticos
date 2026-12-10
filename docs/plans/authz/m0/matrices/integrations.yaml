@@ -25,7 +25,7 @@ entries:
     verified_by: agent:integrations-matrix-verifier
     disagreements: []
     evidence:
-      - ref: backend/app/services/integrations/authority.py:17
+      - ref: backend/app/services/integrations/authority.py:18
         shows: authorize asks resolve_access for mcp:manage on the account row.
       - ref: backend/app/core/permissions.py:295
         shows: Admin holds mcp:manage at scope ALL, so the role reaches any row.
@@ -45,7 +45,7 @@ entries:
     verified_by: agent:integrations-matrix-verifier
     disagreements: []
     evidence:
-      - ref: backend/app/services/integrations/authority.py:18
+      - ref: backend/app/services/integrations/authority.py:19
         shows: A false resolve_access raises AuthorizationError.
       - ref: backend/app/core/permissions.py:369
         shows: 'Builder holds mcp:manage only at SHARED: own rows and org-visible rows.'
@@ -65,7 +65,7 @@ entries:
     verified_by: agent:integrations-matrix-verifier
     disagreements: []
     evidence:
-      - ref: backend/app/services/integrations/authority.py:17
+      - ref: backend/app/services/integrations/authority.py:18
         shows: authorize asks resolve_access for mcp:manage on the row.
       - ref: backend/app/services/access.py:145
         shows: SHARED scope reaches rows with org visibility.
@@ -85,7 +85,7 @@ entries:
     verified_by: agent:integrations-matrix-verifier
     disagreements: []
     evidence:
-      - ref: backend/app/services/integrations/authority.py:17
+      - ref: backend/app/services/integrations/authority.py:18
         shows: authorize asks resolve_access for mcp:manage on the row.
       - ref: backend/app/services/access.py:131
         shows: mcp:manage needs a USE grant at least.
@@ -107,7 +107,7 @@ entries:
     verified_by: agent:integrations-matrix-verifier
     disagreements: []
     evidence:
-      - ref: backend/app/services/integrations/authority.py:18
+      - ref: backend/app/services/integrations/authority.py:19
         shows: A false resolve_access raises AuthorizationError.
       - ref: backend/app/core/permissions.py:421
         shows: The Member role holds no mcp:manage, so no scope reaches even an org-visible row.
@@ -127,9 +127,9 @@ entries:
     verified_by: agent:integrations-matrix-verifier
     disagreements: []
     evidence:
-      - ref: backend/app/services/integrations/authority.py:38
+      - ref: backend/app/services/integrations/authority.py:39
         shows: A run with an agent version takes the version's publisher as the author.
-      - ref: backend/app/services/integrations/authority.py:55
+      - ref: backend/app/services/integrations/authority.py:56
         shows: The context is rebuilt through decider_context for that author.
   - id: M-INT-007
     principal: P-BUILDER
@@ -147,9 +147,9 @@ entries:
     verified_by: agent:integrations-matrix-verifier
     disagreements: []
     evidence:
-      - ref: backend/app/services/integrations/authority.py:59
+      - ref: backend/app/services/integrations/authority.py:60
         shows: No context for the author refuses.
-      - ref: backend/app/services/integrations/authority.py:55
+      - ref: backend/app/services/integrations/authority.py:56
         shows: decider_context returns None for a non-member who is not app admin.
   - id: M-INT-008
     principal: P-MEMBER
@@ -166,9 +166,9 @@ entries:
     verified_by: agent:integrations-matrix-verifier
     disagreements: []
     evidence:
-      - ref: backend/app/services/integrations/authority.py:40
+      - ref: backend/app/services/integrations/authority.py:41
         shows: A run without a version uses the run's own user.
-      - ref: backend/app/services/integrations/authority.py:55
+      - ref: backend/app/services/integrations/authority.py:56
         shows: The context is rebuilt through decider_context.
   - id: M-INT-009
     principal: P-DEACTIVATED
@@ -186,9 +186,9 @@ entries:
     verified_by: agent:integrations-matrix-verifier
     disagreements: []
     evidence:
-      - ref: backend/app/services/integrations/authority.py:59
+      - ref: backend/app/services/integrations/authority.py:60
         shows: No context for the author refuses.
-      - ref: backend/app/services/integrations/authority.py:55
+      - ref: backend/app/services/integrations/authority.py:56
         shows: decider_context returns None for an inactive user even with a membership row.
   - id: M-INT-010
     principal: P-BUILDER
@@ -205,9 +205,9 @@ entries:
     verified_by: agent:integrations-matrix-verifier
     disagreements: []
     evidence:
-      - ref: backend/app/services/integrations/authority.py:51
+      - ref: backend/app/services/integrations/authority.py:52
         shows: A workflow run with a version takes the version's publisher as the author.
-      - ref: backend/app/services/integrations/authority.py:55
+      - ref: backend/app/services/integrations/authority.py:56
         shows: The context is rebuilt through decider_context.
   - id: M-INT-011
     principal: P-BUILDER
@@ -225,7 +225,7 @@ entries:
     verified_by: agent:integrations-matrix-verifier
     disagreements: []
     evidence:
-      - ref: backend/app/services/integrations/authority.py:59
+      - ref: backend/app/services/integrations/authority.py:60
         shows: No context for the author refuses.
   - id: M-INT-012
     principal: P-BUILDER
@@ -242,9 +242,9 @@ entries:
     verified_by: agent:integrations-matrix-verifier-2
     disagreements: []
     evidence:
-      - ref: backend/app/services/integrations/authority.py:53
+      - ref: backend/app/services/integrations/authority.py:54
         shows: A workflow run without a version uses its execution principal.
-      - ref: backend/app/services/integrations/authority.py:55
+      - ref: backend/app/services/integrations/authority.py:56
         shows: The context is rebuilt through decider_context.
   - id: M-INT-013
     principal: P-BUILDER
@@ -262,7 +262,7 @@ entries:
     verified_by: agent:integrations-matrix-verifier-2
     disagreements: []
     evidence:
-      - ref: backend/app/services/integrations/authority.py:59
+      - ref: backend/app/services/integrations/authority.py:60
         shows: No context for the author refuses.
   - id: M-INT-014
     principal: P-MEMBER
@@ -279,9 +279,9 @@ entries:
     verified_by: agent:integrations-matrix-verifier
     disagreements: []
     evidence:
-      - ref: backend/app/services/integrations/authority.py:86
-        shows: The review's mirage_accounts entry is compared with the account's authorization generation.
       - ref: backend/app/services/integrations/authority.py:87
+        shows: The review's mirage_accounts entry is compared with the account's authorization generation.
+      - ref: backend/app/services/integrations/authority.py:88
         shows: Equal generations pass.
   - id: M-INT-015
     principal: P-MEMBER
@@ -299,9 +299,9 @@ entries:
     verified_by: agent:integrations-matrix-verifier
     disagreements: []
     evidence:
-      - ref: backend/app/services/integrations/authority.py:87
+      - ref: backend/app/services/integrations/authority.py:88
         shows: A missing entry compares unequal.
-      - ref: backend/app/services/integrations/authority.py:90
+      - ref: backend/app/services/integrations/authority.py:91
         shows: The refusal asks for a new review of the routine's sources.
   - id: M-INT-016
     principal: P-MEMBER
@@ -319,9 +319,9 @@ entries:
     verified_by: agent:integrations-matrix-verifier
     disagreements: []
     evidence:
-      - ref: backend/app/services/integrations/authority.py:87
+      - ref: backend/app/services/integrations/authority.py:88
         shows: A different generation compares unequal.
-      - ref: backend/app/services/integrations/authority.py:90
+      - ref: backend/app/services/integrations/authority.py:91
         shows: The refusal asks for a new review of the routine's sources.
   - id: M-INT-017
     principal: P-MEMBER
@@ -339,7 +339,7 @@ entries:
     verified_by: agent:integrations-matrix-verifier
     disagreements: []
     evidence:
-      - ref: backend/app/services/integrations/authority.py:81
+      - ref: backend/app/services/integrations/authority.py:82
         shows: A run without routine provenance returns before the policy is read.
   - id: M-INT-018
     principal: P-MEMBER
@@ -394,7 +394,7 @@ entries:
     evidence:
       - ref: backend/app/services/integrations/service.py:165
         shows: An organization account is matched on scope and organization only; the selection itself checks no mcp:manage.
-      - ref: backend/app/services/integrations/authority.py:17
+      - ref: backend/app/services/integrations/authority.py:18
         shows: The access check is a separate step, authority.authorize (M-INT-005).
   - id: M-INT-021
     principal: P-OWNER
@@ -574,7 +574,7 @@ entries:
     verified_by: agent:integrations-matrix-verifier
     disagreements: []
     evidence:
-      - ref: backend/app/services/mcp_connection.py:2597
+      - ref: backend/app/services/mcp_connection.py:2598
         shows: The current membership is re-read before the provider is contacted.
   - id: M-INT-031
     principal: P-MEMBER
@@ -592,7 +592,7 @@ entries:
     verified_by: agent:integrations-matrix-verifier
     disagreements: []
     evidence:
-      - ref: backend/app/services/mcp_connection.py:2597
+      - ref: backend/app/services/mcp_connection.py:2598
         shows: No active membership refuses even with a stale context.
   - id: M-INT-032
     principal: P-IMPERSONATED
@@ -610,7 +610,7 @@ entries:
     verified_by: agent:integrations-matrix-verifier
     disagreements: []
     evidence:
-      - ref: backend/app/services/mcp_connection.py:2592
+      - ref: backend/app/services/mcp_connection.py:2593
         shows: refuse_binding_while_impersonating runs first.
   - id: M-INT-033
     principal: P-MEMBER
@@ -628,7 +628,7 @@ entries:
     verified_by: agent:integrations-matrix-verifier
     disagreements: []
     evidence:
-      - ref: backend/app/services/mcp_connection.py:2716
+      - ref: backend/app/services/mcp_connection.py:2717
         shows: The current membership is re-read before the provider is contacted.
   - id: M-INT-034
     principal: P-MEMBER
@@ -646,7 +646,7 @@ entries:
     verified_by: agent:integrations-matrix-verifier
     disagreements: []
     evidence:
-      - ref: backend/app/services/mcp_connection.py:2716
+      - ref: backend/app/services/mcp_connection.py:2717
         shows: No active membership refuses even with a stale context.
   - id: M-INT-035
     principal: P-IMPERSONATED
@@ -664,7 +664,7 @@ entries:
     verified_by: agent:integrations-matrix-verifier
     disagreements: []
     evidence:
-      - ref: backend/app/services/mcp_connection.py:2711
+      - ref: backend/app/services/mcp_connection.py:2712
         shows: refuse_binding_while_impersonating runs first.
   - id: M-INT-036
     principal: P-MEMBER
@@ -682,7 +682,7 @@ entries:
     verified_by: agent:integrations-matrix-verifier
     disagreements: []
     evidence:
-      - ref: backend/app/services/mcp_connection.py:2837
+      - ref: backend/app/services/mcp_connection.py:2838
         shows: The current membership is re-read before the provider is contacted.
   - id: M-INT-037
     principal: P-MEMBER
@@ -700,7 +700,7 @@ entries:
     verified_by: agent:integrations-matrix-verifier
     disagreements: []
     evidence:
-      - ref: backend/app/services/mcp_connection.py:2837
+      - ref: backend/app/services/mcp_connection.py:2838
         shows: No active membership refuses even with a stale context.
   - id: M-INT-038
     principal: P-IMPERSONATED
@@ -718,7 +718,7 @@ entries:
     verified_by: agent:integrations-matrix-verifier
     disagreements: []
     evidence:
-      - ref: backend/app/services/mcp_connection.py:2831
+      - ref: backend/app/services/mcp_connection.py:2832
         shows: refuse_binding_while_impersonating runs first.
   - id: M-INT-039
     principal: P-IMPERSONATED
@@ -736,7 +736,7 @@ entries:
     verified_by: agent:integrations-matrix-verifier
     disagreements: []
     evidence:
-      - ref: backend/app/services/mcp_connection.py:2183
+      - ref: backend/app/services/mcp_connection.py:2184
         shows: account_start refuses an impersonated request before anything else.
   - id: M-INT-040
     principal: P-IMPERSONATED
@@ -754,7 +754,7 @@ entries:
     verified_by: agent:integrations-matrix-verifier
     disagreements: []
     evidence:
-      - ref: backend/app/services/mcp_connection.py:2412
+      - ref: backend/app/services/mcp_connection.py:2413
         shows: connect_application_account refuses an impersonated request first.
   - id: M-INT-041
     principal: P-ADMIN
@@ -771,7 +771,7 @@ entries:
     verified_by: agent:integrations-matrix-verifier
     disagreements: []
     evidence:
-      - ref: backend/app/services/mcp_connection.py:2145
+      - ref: backend/app/services/mcp_connection.py:2146
         shows: An organization reconnect needs mcp:manage on the existing row.
       - ref: backend/app/core/permissions.py:295
         shows: Admin reaches every row.
@@ -791,7 +791,7 @@ entries:
     verified_by: agent:integrations-matrix-verifier
     disagreements: []
     evidence:
-      - ref: backend/app/services/mcp_connection.py:2148
+      - ref: backend/app/services/mcp_connection.py:2149
         shows: A caller without access to the row reads it as not found.
       - ref: backend/app/core/permissions.py:369
         shows: Builder's mcp:manage reaches only own and org-visible rows.
@@ -991,7 +991,7 @@ entries:
     verified_by: agent:integrations-matrix-verifier-2
     disagreements: []
     evidence:
-      - ref: backend/app/services/mcp_connection.py:2316
+      - ref: backend/app/services/mcp_connection.py:2317
         shows: The current membership is re-read before the consent is staged.
   - id: M-INT-054
     principal: P-MEMBER
@@ -1009,7 +1009,7 @@ entries:
     verified_by: agent:integrations-matrix-verifier-2
     disagreements: []
     evidence:
-      - ref: backend/app/services/mcp_connection.py:2316
+      - ref: backend/app/services/mcp_connection.py:2317
         shows: No active membership refuses even with a stale context.
   - id: M-INT-055
     principal: P-OWNER
@@ -1142,7 +1142,7 @@ entries:
     verified_by: agent:integrations-matrix-verifier-2
     disagreements: []
     evidence:
-      - ref: backend/app/services/mcp_connection.py:2412
+      - ref: backend/app/services/mcp_connection.py:2413
         shows: connect_application_account refuses an impersonated request and then goes on to the credential lookup, with no membership read.
-      - ref: backend/app/services/mcp_connection.py:2597
+      - ref: backend/app/services/mcp_connection.py:2598
         shows: connect_imap_account, the sibling, re-reads the active membership before anything else.

@@ -44,6 +44,7 @@ from app.schemas.improvement import (
     SearchOptions,
 )
 from app.services import improvement_search as search_module
+from app.services.authz import PrincipalService
 from app.services.dataset import DatasetService
 from app.services.eval_run import EvalRunService
 from app.services.improvement_pipeline import ImprovementPipelineService
@@ -1064,8 +1065,9 @@ class TestRecovery:
         ctx, _, _, read = await _start(db)
         await _to_search(db, ctx, read.id)
 
-        with patch(
-            "app.services.improvement_search.job_context",
+        with patch.object(
+            PrincipalService,
+            "for_job",
             new=AsyncMock(side_effect=AuthenticationError(message="gone")),
         ):
             await SearchWorker(read.id, ctx.organization_id, sessions=_sessions(db)).run()

@@ -24,9 +24,9 @@ entries:
     verified_by: agent:app_tasks-matrix-verifier
     disagreements: []
     evidence:
-      - ref: backend/app/services/app_task.py:169
+      - ref: backend/app/services/app_task.py:170
         shows: A personal task passes only when the caller is its creator.
-      - ref: backend/app/services/app_task.py:173
+      - ref: backend/app/services/app_task.py:174
         shows: A Project task asks ProjectService.get for projects:view, and its NotFoundError becomes the task's own.
   - id: M-ATK-002
     principal: P-VIEWER
@@ -45,9 +45,9 @@ entries:
     verified_by: agent:app_tasks-matrix-verifier
     disagreements: []
     evidence:
-      - ref: backend/app/services/app_task.py:169
+      - ref: backend/app/services/app_task.py:170
         shows: A personal task passes only when the caller is its creator.
-      - ref: backend/app/services/app_task.py:173
+      - ref: backend/app/services/app_task.py:174
         shows: A Project task asks ProjectService.get for projects:view, and its NotFoundError becomes the task's own.
   - id: M-ATK-003
     principal: P-MEMBER
@@ -66,9 +66,9 @@ entries:
     verified_by: agent:app_tasks-matrix-verifier
     disagreements: []
     evidence:
-      - ref: backend/app/services/app_task.py:169
+      - ref: backend/app/services/app_task.py:170
         shows: A personal task passes only when the caller is its creator.
-      - ref: backend/app/services/app_task.py:173
+      - ref: backend/app/services/app_task.py:174
         shows: A Project task asks ProjectService.get for projects:view, and its NotFoundError becomes the task's own.
   - id: M-ATK-004
     principal: P-MEMBER
@@ -87,9 +87,9 @@ entries:
     verified_by: agent:app_tasks-matrix-verifier
     disagreements: []
     evidence:
-      - ref: backend/app/services/app_task.py:169
+      - ref: backend/app/services/app_task.py:170
         shows: A personal task passes only when the caller is its creator.
-      - ref: backend/app/services/app_task.py:173
+      - ref: backend/app/services/app_task.py:174
         shows: A Project task asks ProjectService.get for projects:view, and its NotFoundError becomes the task's own.
   - id: M-ATK-005
     principal: P-OTHER-ORG-OWNER
@@ -108,9 +108,9 @@ entries:
     verified_by: agent:app_tasks-matrix-verifier
     disagreements: []
     evidence:
-      - ref: backend/app/services/app_task.py:169
+      - ref: backend/app/services/app_task.py:170
         shows: A personal task passes only when the caller is its creator.
-      - ref: backend/app/services/app_task.py:173
+      - ref: backend/app/services/app_task.py:174
         shows: A Project task asks ProjectService.get for projects:view, and its NotFoundError becomes the task's own.
   - id: M-ATK-006
     principal: P-NON-MEMBER
@@ -148,9 +148,9 @@ entries:
     verified_by: agent:app_tasks-matrix-verifier
     disagreements: []
     evidence:
-      - ref: backend/app/services/app_task.py:169
+      - ref: backend/app/services/app_task.py:170
         shows: A personal task passes only when the caller is its creator.
-      - ref: backend/app/services/app_task.py:173
+      - ref: backend/app/services/app_task.py:174
         shows: A Project task asks ProjectService.get for projects:view, and its NotFoundError becomes the task's own.
   - id: M-ATK-008
     principal: P-OWNER
@@ -169,9 +169,9 @@ entries:
     verified_by: agent:app_tasks-matrix-verifier
     disagreements: []
     evidence:
-      - ref: backend/app/services/app_task.py:169
+      - ref: backend/app/services/app_task.py:170
         shows: A personal task passes only when the caller is its creator.
-      - ref: backend/app/services/app_task.py:173
+      - ref: backend/app/services/app_task.py:174
         shows: A Project task asks ProjectService.get for projects:view, and its NotFoundError becomes the task's own.
   - id: M-ATK-009
     principal: P-APP-ADMIN-MEMBER
@@ -190,9 +190,9 @@ entries:
     verified_by: agent:app_tasks-matrix-verifier
     disagreements: []
     evidence:
-      - ref: backend/app/services/app_task.py:169
+      - ref: backend/app/services/app_task.py:170
         shows: A personal task passes only when the caller is its creator.
-      - ref: backend/app/services/app_task.py:173
+      - ref: backend/app/services/app_task.py:174
         shows: A Project task asks ProjectService.get for projects:view, and its NotFoundError becomes the task's own.
   - id: M-ATK-010
     principal: P-MEMBER
@@ -212,11 +212,11 @@ entries:
     verified_by: agent:app_tasks-matrix-verifier
     disagreements: []
     evidence:
-      - ref: backend/app/services/app_task.py:174
+      - ref: backend/app/services/app_task.py:175
         shows: With act, ProjectService.get is asked for projects:use instead of projects:view.
       - ref: backend/app/services/project.py:156
         shows: get raises AuthorizationError for a caller who may view but not use the Project.
-      - ref: backend/app/services/app_task.py:186
+      - ref: backend/app/services/app_task.py:187
         shows: as_themselves must hold.
       - ref: backend/app/services/artifact_consent.py:161
         shows: as_themselves is false for a key or an impersonated session.
@@ -237,7 +237,7 @@ entries:
     verified_by: agent:app_tasks-matrix-verifier
     disagreements: []
     evidence:
-      - ref: backend/app/services/app_task.py:174
+      - ref: backend/app/services/app_task.py:175
         shows: With act, ProjectService.get is asked for projects:use instead of projects:view.
       - ref: backend/app/services/project.py:156
         shows: get raises AuthorizationError for a caller who may view but not use the Project.
@@ -259,11 +259,11 @@ entries:
     verified_by: agent:app_tasks-matrix-verifier
     disagreements: []
     evidence:
-      - ref: backend/app/services/app_task.py:169
+      - ref: backend/app/services/app_task.py:170
         shows: A personal task passes only when the caller is its creator.
-      - ref: backend/app/services/app_task.py:173
-        shows: A Project task asks ProjectService.get for projects:view, and its NotFoundError becomes the task's own.
       - ref: backend/app/services/app_task.py:174
+        shows: A Project task asks ProjectService.get for projects:view, and its NotFoundError becomes the task's own.
+      - ref: backend/app/services/app_task.py:175
         shows: With act, ProjectService.get is asked for projects:use instead of projects:view.
       - ref: backend/app/services/project.py:156
         shows: get raises AuthorizationError for a caller who may view but not use the Project.
@@ -284,7 +284,7 @@ entries:
     verified_by: agent:app_tasks-matrix-verifier
     disagreements: []
     evidence:
-      - ref: backend/app/services/app_task.py:186
+      - ref: backend/app/services/app_task.py:187
         shows: as_themselves must hold.
       - ref: backend/app/services/artifact_consent.py:161
         shows: as_themselves is false for a key or an impersonated session.
@@ -305,7 +305,7 @@ entries:
     verified_by: agent:app_tasks-matrix-verifier
     disagreements: []
     evidence:
-      - ref: backend/app/services/app_task.py:186
+      - ref: backend/app/services/app_task.py:187
         shows: as_themselves must hold.
       - ref: backend/app/services/artifact_consent.py:161
         shows: as_themselves is false for a key or an impersonated session.
@@ -326,9 +326,9 @@ entries:
     verified_by: agent:app_tasks-matrix-verifier
     disagreements: []
     evidence:
-      - ref: backend/app/services/app_task.py:169
+      - ref: backend/app/services/app_task.py:170
         shows: A personal task passes only when the caller is its creator.
-      - ref: backend/app/services/app_task.py:173
+      - ref: backend/app/services/app_task.py:174
         shows: A Project task asks ProjectService.get for projects:view, and its NotFoundError becomes the task's own.
   - id: M-ATK-016
     principal: P-KEY-READONLY
@@ -347,9 +347,9 @@ entries:
     verified_by: agent:app_tasks-matrix-verifier
     disagreements: []
     evidence:
-      - ref: backend/app/services/app_task.py:169
+      - ref: backend/app/services/app_task.py:170
         shows: A personal task passes only when the caller is its creator.
-      - ref: backend/app/services/app_task.py:173
+      - ref: backend/app/services/app_task.py:174
         shows: A Project task asks ProjectService.get for projects:view, and its NotFoundError becomes the task's own.
   - id: M-ATK-017
     principal: P-KEY-MEMBER-NARROW
@@ -373,9 +373,9 @@ entries:
         note: "Expected allowed is what the code answers (confirmed by running the case and by mutation of _task's personal arm: M-ATK-008, -009, -012, -022 fail). But the answer looks wrong: a key issued with agents:view only reads its issuer's personal App task (AppTaskService._task, app_task.py:169, checks the creator and no key scope), while the same key gets not_found for a Project task (M-ATK-018) and can_read_workflow_task refuses the task's runs to a key. It should be pinned_as suspicious once a finding exists in findings.yaml (a key narrowed below the App task permissions still reads a personal task's answers; severity low, an issuer's own data). Left draft until the coordinator files that finding and sets finding_ids."
         resolved: true
     evidence:
-      - ref: backend/app/services/app_task.py:169
+      - ref: backend/app/services/app_task.py:170
         shows: A personal task passes only when the caller is its creator.
-      - ref: backend/app/services/app_task.py:173
+      - ref: backend/app/services/app_task.py:174
         shows: A Project task asks ProjectService.get for projects:view, and its NotFoundError becomes the task's own.
   - id: M-ATK-018
     principal: P-KEY-MEMBER-NARROW
@@ -394,9 +394,9 @@ entries:
     verified_by: agent:app_tasks-matrix-verifier
     disagreements: []
     evidence:
-      - ref: backend/app/services/app_task.py:169
+      - ref: backend/app/services/app_task.py:170
         shows: A personal task passes only when the caller is its creator.
-      - ref: backend/app/services/app_task.py:173
+      - ref: backend/app/services/app_task.py:174
         shows: A Project task asks ProjectService.get for projects:view, and its NotFoundError becomes the task's own.
   - id: M-ATK-019
     principal: P-IMPERSONATED
@@ -415,9 +415,9 @@ entries:
     verified_by: agent:app_tasks-matrix-verifier
     disagreements: []
     evidence:
-      - ref: backend/app/services/app_task.py:169
+      - ref: backend/app/services/app_task.py:170
         shows: A personal task passes only when the caller is its creator.
-      - ref: backend/app/services/app_task.py:173
+      - ref: backend/app/services/app_task.py:174
         shows: A Project task asks ProjectService.get for projects:view, and its NotFoundError becomes the task's own.
   - id: M-ATK-020
     principal: P-IMPERSONATED
@@ -436,9 +436,9 @@ entries:
     verified_by: agent:app_tasks-matrix-verifier
     disagreements: []
     evidence:
-      - ref: backend/app/services/app_task.py:169
+      - ref: backend/app/services/app_task.py:170
         shows: A personal task passes only when the caller is its creator.
-      - ref: backend/app/services/app_task.py:173
+      - ref: backend/app/services/app_task.py:174
         shows: A Project task asks ProjectService.get for projects:view, and its NotFoundError becomes the task's own.
   - id: M-ATK-021
     principal: P-MEMBER
@@ -457,9 +457,9 @@ entries:
     verified_by: agent:app_tasks-matrix-verifier
     disagreements: []
     evidence:
-      - ref: backend/app/services/app_task.py:208
-        shows: The creator comparison.
       - ref: backend/app/services/app_task.py:209
+        shows: The creator comparison.
+      - ref: backend/app/services/app_task.py:210
         shows: Or projects:edit on the Project through _may.
   - id: M-ATK-022
     principal: P-OWNER
@@ -479,13 +479,13 @@ entries:
     verified_by: agent:app_tasks-matrix-verifier
     disagreements: []
     evidence:
-      - ref: backend/app/services/app_task.py:169
+      - ref: backend/app/services/app_task.py:170
         shows: A personal task passes only when the caller is its creator.
-      - ref: backend/app/services/app_task.py:173
+      - ref: backend/app/services/app_task.py:174
         shows: A Project task asks ProjectService.get for projects:view, and its NotFoundError becomes the task's own.
-      - ref: backend/app/services/app_task.py:208
-        shows: The creator comparison.
       - ref: backend/app/services/app_task.py:209
+        shows: The creator comparison.
+      - ref: backend/app/services/app_task.py:210
         shows: Or projects:edit on the Project through _may.
   - id: M-ATK-023
     principal: P-MEMBER
@@ -504,9 +504,9 @@ entries:
     verified_by: agent:app_tasks-matrix-verifier
     disagreements: []
     evidence:
-      - ref: backend/app/services/app_task.py:208
-        shows: The creator comparison.
       - ref: backend/app/services/app_task.py:209
+        shows: The creator comparison.
+      - ref: backend/app/services/app_task.py:210
         shows: Or projects:edit on the Project through _may.
   - id: M-ATK-024
     principal: P-OWNER
@@ -525,9 +525,9 @@ entries:
     verified_by: agent:app_tasks-matrix-verifier
     disagreements: []
     evidence:
-      - ref: backend/app/services/app_task.py:208
-        shows: The creator comparison.
       - ref: backend/app/services/app_task.py:209
+        shows: The creator comparison.
+      - ref: backend/app/services/app_task.py:210
         shows: Or projects:edit on the Project through _may.
   - id: M-ATK-025
     principal: P-MEMBER
@@ -546,9 +546,9 @@ entries:
     verified_by: agent:app_tasks-matrix-verifier
     disagreements: []
     evidence:
-      - ref: backend/app/services/app_task.py:208
-        shows: The creator comparison.
       - ref: backend/app/services/app_task.py:209
+        shows: The creator comparison.
+      - ref: backend/app/services/app_task.py:210
         shows: Or projects:edit on the Project through _may.
   - id: M-ATK-026
     principal: P-VIEWER
@@ -567,9 +567,9 @@ entries:
     verified_by: agent:app_tasks-matrix-verifier
     disagreements: []
     evidence:
-      - ref: backend/app/services/app_task.py:208
-        shows: The creator comparison.
       - ref: backend/app/services/app_task.py:209
+        shows: The creator comparison.
+      - ref: backend/app/services/app_task.py:210
         shows: Or projects:edit on the Project through _may.
   - id: M-ATK-027
     principal: P-MEMBER
@@ -588,9 +588,9 @@ entries:
     verified_by: agent:app_tasks-matrix-verifier
     disagreements: []
     evidence:
-      - ref: backend/app/services/app_task.py:208
-        shows: The creator comparison.
       - ref: backend/app/services/app_task.py:209
+        shows: The creator comparison.
+      - ref: backend/app/services/app_task.py:210
         shows: Or projects:edit on the Project through _may.
   - id: M-ATK-028
     principal: P-KEY-FULL
@@ -610,13 +610,13 @@ entries:
     verified_by: agent:app_tasks-matrix-verifier
     disagreements: []
     evidence:
-      - ref: backend/app/services/app_task.py:186
+      - ref: backend/app/services/app_task.py:187
         shows: as_themselves must hold.
       - ref: backend/app/services/artifact_consent.py:161
         shows: as_themselves is false for a key or an impersonated session.
-      - ref: backend/app/services/app_task.py:208
-        shows: The creator comparison.
       - ref: backend/app/services/app_task.py:209
+        shows: The creator comparison.
+      - ref: backend/app/services/app_task.py:210
         shows: Or projects:edit on the Project through _may.
   - id: M-ATK-029
     principal: P-IMPERSONATED
@@ -636,13 +636,13 @@ entries:
     verified_by: agent:app_tasks-matrix-verifier
     disagreements: []
     evidence:
-      - ref: backend/app/services/app_task.py:186
+      - ref: backend/app/services/app_task.py:187
         shows: as_themselves must hold.
       - ref: backend/app/services/artifact_consent.py:161
         shows: as_themselves is false for a key or an impersonated session.
-      - ref: backend/app/services/app_task.py:208
-        shows: The creator comparison.
       - ref: backend/app/services/app_task.py:209
+        shows: The creator comparison.
+      - ref: backend/app/services/app_task.py:210
         shows: Or projects:edit on the Project through _may.
   - id: M-ATK-030
     principal: P-MEMBER
@@ -661,9 +661,9 @@ entries:
     verified_by: agent:app_tasks-matrix-verifier
     disagreements: []
     evidence:
-      - ref: backend/app/services/app_task.py:255
+      - ref: backend/app/services/app_task.py:256
         shows: The Project is fetched with projects:use.
-      - ref: backend/app/services/app_task.py:265
+      - ref: backend/app/services/app_task.py:266
         shows: created_by_user_id is the caller.
   - id: M-ATK-031
     principal: P-VIEWER
@@ -682,9 +682,9 @@ entries:
     verified_by: agent:app_tasks-matrix-verifier
     disagreements: []
     evidence:
-      - ref: backend/app/services/app_task.py:255
+      - ref: backend/app/services/app_task.py:256
         shows: The Project is fetched with projects:use.
-      - ref: backend/app/services/app_task.py:265
+      - ref: backend/app/services/app_task.py:266
         shows: created_by_user_id is the caller.
   - id: M-ATK-032
     principal: P-MEMBER
@@ -703,9 +703,9 @@ entries:
     verified_by: agent:app_tasks-matrix-verifier
     disagreements: []
     evidence:
-      - ref: backend/app/services/app_task.py:255
+      - ref: backend/app/services/app_task.py:256
         shows: The Project is fetched with projects:use.
-      - ref: backend/app/services/app_task.py:265
+      - ref: backend/app/services/app_task.py:266
         shows: created_by_user_id is the caller.
   - id: M-ATK-033
     principal: P-MEMBER
@@ -725,13 +725,13 @@ entries:
     verified_by: agent:app_tasks-matrix-verifier
     disagreements: []
     evidence:
-      - ref: backend/app/services/app_task.py:186
+      - ref: backend/app/services/app_task.py:187
         shows: as_themselves must hold.
       - ref: backend/app/services/artifact_consent.py:161
         shows: as_themselves is false for a key or an impersonated session.
-      - ref: backend/app/services/app_task.py:255
+      - ref: backend/app/services/app_task.py:256
         shows: The Project is fetched with projects:use.
-      - ref: backend/app/services/app_task.py:265
+      - ref: backend/app/services/app_task.py:266
         shows: created_by_user_id is the caller.
   - id: M-ATK-034
     principal: P-KEY-FULL
@@ -750,7 +750,7 @@ entries:
     verified_by: agent:app_tasks-matrix-verifier
     disagreements: []
     evidence:
-      - ref: backend/app/services/app_task.py:186
+      - ref: backend/app/services/app_task.py:187
         shows: as_themselves must hold.
       - ref: backend/app/services/artifact_consent.py:161
         shows: as_themselves is false for a key or an impersonated session.
@@ -855,9 +855,9 @@ entries:
     verified_by: agent:app_tasks-matrix-verifier
     disagreements: []
     evidence:
-      - ref: backend/app/services/app_task.py:201
-        shows: A personal task is continued by its creator acting as themselves.
       - ref: backend/app/services/app_task.py:202
+        shows: A personal task is continued by its creator acting as themselves.
+      - ref: backend/app/services/app_task.py:203
         shows: A Project task asks resolve_access for the permission.
   - id: M-ATK-040
     principal: P-KEY-FULL
@@ -876,9 +876,9 @@ entries:
     verified_by: agent:app_tasks-matrix-verifier
     disagreements: []
     evidence:
-      - ref: backend/app/services/app_task.py:201
-        shows: A personal task is continued by its creator acting as themselves.
       - ref: backend/app/services/app_task.py:202
+        shows: A personal task is continued by its creator acting as themselves.
+      - ref: backend/app/services/app_task.py:203
         shows: A Project task asks resolve_access for the permission.
   - id: M-ATK-041
     principal: P-MEMBER
@@ -898,13 +898,13 @@ entries:
     verified_by: agent:app_tasks-matrix-verifier
     disagreements: []
     evidence:
-      - ref: backend/app/services/app_task.py:201
-        shows: A personal task is continued by its creator acting as themselves.
       - ref: backend/app/services/app_task.py:202
+        shows: A personal task is continued by its creator acting as themselves.
+      - ref: backend/app/services/app_task.py:203
         shows: A Project task asks resolve_access for the permission.
-      - ref: backend/app/services/app_task.py:208
-        shows: The creator comparison.
       - ref: backend/app/services/app_task.py:209
+        shows: The creator comparison.
+      - ref: backend/app/services/app_task.py:210
         shows: Or projects:edit on the Project through _may.
   - id: M-ATK-042
     principal: P-MEMBER
@@ -923,9 +923,9 @@ entries:
     verified_by: agent:app_tasks-matrix-verifier
     disagreements: []
     evidence:
-      - ref: backend/app/services/app_task.py:906
+      - ref: backend/app/services/app_task.py:907
         shows: member_context returns None for a person who is not an active member.
-      - ref: backend/app/services/app_task.py:912
+      - ref: backend/app/services/app_task.py:913
         shows: 'No context: DELIVERY_FAILED, no file.'
   - id: M-ATK-043
     principal: P-REMOVED-MIDRUN
@@ -944,9 +944,9 @@ entries:
     verified_by: agent:app_tasks-matrix-verifier
     disagreements: []
     evidence:
-      - ref: backend/app/services/app_task.py:906
+      - ref: backend/app/services/app_task.py:907
         shows: member_context returns None for a person who is not an active member.
-      - ref: backend/app/services/app_task.py:912
+      - ref: backend/app/services/app_task.py:913
         shows: 'No context: DELIVERY_FAILED, no file.'
   - id: M-ATK-044
     principal: P-DEACTIVATED
@@ -965,9 +965,9 @@ entries:
     verified_by: agent:app_tasks-matrix-verifier
     disagreements: []
     evidence:
-      - ref: backend/app/services/app_task.py:906
+      - ref: backend/app/services/app_task.py:907
         shows: member_context returns None for a person who is not an active member.
-      - ref: backend/app/services/app_task.py:912
+      - ref: backend/app/services/app_task.py:913
         shows: 'No context: DELIVERY_FAILED, no file.'
   - id: M-ATK-045
     principal: P-KEY-FULL
@@ -986,7 +986,7 @@ entries:
     verified_by: agent:app_tasks-matrix-verifier
     disagreements: []
     evidence:
-      - ref: backend/app/services/app_task.py:201
+      - ref: backend/app/services/app_task.py:202
         shows: A personal task is continued by its creator acting as themselves; a key is not.
   - id: M-ATK-046
     principal: P-KEY-MEMBER-ARTIFACTS
@@ -1006,7 +1006,7 @@ entries:
     verified_by: agent:app_tasks-matrix-verifier-2
     disagreements: []
     evidence:
-      - ref: backend/app/services/app_task.py:284
+      - ref: backend/app/services/app_task.py:285
         shows: list_for_app asks which Projects the caller may view (a key without projects:view gets none) and passes them on.
       - ref: backend/app/repositories/app_task.py:88
         shows: list_visible adds every personal task whose creator is the caller, with no scope or credential test.

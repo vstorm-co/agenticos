@@ -1766,9 +1766,9 @@ entries:
     verified_by: agent:runs-matrix-verifier
     disagreements: []
     evidence:
-      - ref: backend/app/services/web_chat_continuation.py:110
+      - ref: backend/app/services/web_chat_continuation.py:111
         shows: "The decider is rebuilt with decider_context at the time of the continuation."
-      - ref: backend/app/services/web_chat_continuation.py:112
+      - ref: backend/app/services/web_chat_continuation.py:114
         shows: "An Operator holds approvals:decide, so the continuation is not refused."
   - id: M-RUN-097
     principal: P-OPERATOR
@@ -1786,9 +1786,9 @@ entries:
     verified_by: agent:runs-matrix-verifier
     disagreements: []
     evidence:
-      - ref: backend/app/services/web_chat_continuation.py:110
+      - ref: backend/app/services/web_chat_continuation.py:111
         shows: "The decider is rebuilt from the membership as it is now, so the demotion applies."
-      - ref: backend/app/services/web_chat_continuation.py:112
+      - ref: backend/app/services/web_chat_continuation.py:114
         shows: "Without approvals:decide and not past their own platform call, the continuation logs a refusal and returns."
   - id: M-RUN-098
     principal: P-MEMBER
@@ -1806,7 +1806,7 @@ entries:
     verified_by: agent:runs-matrix-verifier
     disagreements: []
     evidence:
-      - ref: backend/app/services/web_chat_continuation.py:113
+      - ref: backend/app/services/web_chat_continuation.py:115
         shows: "past_own_platform_call lets the run's person continue without approvals:decide."
       - ref: backend/app/services/approvals.py:185
         shows: "past_own_platform_call requires answers_for: the run's person, not impersonated."
@@ -1967,11 +1967,11 @@ entries:
     status: verified
     verified_by: agent:m0-gaps-verifier
     evidence:
-      - ref: backend/app/services/conversation_tasks.py:261
+      - ref: backend/app/services/conversation_tasks.py:262
         shows: "authority rebuilds the starter through acting_member."
-      - ref: backend/app/services/access.py:447
+      - ref: backend/app/services/authz/principals.py:134
         shows: "acting_member parses the run's text identifier and delegates to member_context."
-      - ref: backend/app/services/conversation_tasks.py:269
+      - ref: backend/app/services/conversation_tasks.py:271
         shows: "The rebuilt context must still run the topic's agent, which a Member's agents:run at SHARED reaches on an org-visible agent."
   - id: M-RUN-107
     principal: P-REMOVED-MIDRUN
@@ -1988,9 +1988,9 @@ entries:
     status: verified
     verified_by: agent:m0-gaps-verifier
     evidence:
-      - ref: backend/app/services/access.py:391
+      - ref: backend/app/services/authz/principals.py:103
         shows: "member_context reads the membership with get_active and has none for a removed member."
-      - ref: backend/app/services/conversation_tasks.py:262
+      - ref: backend/app/services/conversation_tasks.py:264
         shows: "No context refuses with AuthorizationError: the starter can no longer run it."
   - id: M-RUN-108
     principal: P-DEMOTED-MIDRUN
@@ -2007,11 +2007,11 @@ entries:
     status: verified
     verified_by: agent:m0-gaps-verifier
     evidence:
-      - ref: backend/app/services/access.py:391
+      - ref: backend/app/services/authz/principals.py:103
         shows: "member_context takes the role from the membership as it is now."
       - ref: backend/app/core/permissions.py:458
         shows: "Viewer holds no agents:run."
-      - ref: backend/app/services/conversation_tasks.py:269
+      - ref: backend/app/services/conversation_tasks.py:271
         shows: "authority asks for the runnable spec of the topic's agent as the rebuilt context."
       - ref: backend/app/services/agent_registry.py:1481
         shows: "get refuses an agent the context may not run with NotFoundError."
@@ -2032,9 +2032,9 @@ entries:
     status: verified
     verified_by: agent:m0-gaps-verifier
     evidence:
-      - ref: backend/app/services/access.py:399
+      - ref: backend/app/services/authz/principals.py:113
         shows: "member_context carries the user's is_app_admin."
       - ref: backend/app/core/permissions.py:791
         shows: "An app admin context holds every permission at ALL, agents:run included."
-      - ref: backend/app/services/conversation_tasks.py:269
+      - ref: backend/app/services/conversation_tasks.py:271
         shows: "authority asks for the runnable spec of the topic's agent as the rebuilt context."

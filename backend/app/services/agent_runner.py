@@ -3662,13 +3662,13 @@ def _personal_mcp_check(
 
 def _catalog_delegate_access(ctx: AuthContext, agent_id: UUID) -> Callable[[], Awaitable[None]]:
     async def check() -> None:
-        from app.services.access import member_context
+        from app.services.authz import PrincipalService
 
         if ctx.user_id is None or not ctx.runs_for_member:
             raise AuthorizationError(message="Discovered delegates need an identified member")
         async with get_db_context() as db:
-            current = await member_context(
-                db, organization_id=ctx.organization_id, user_id=ctx.user_id
+            current = await PrincipalService(db).for_member(
+                organization_id=ctx.organization_id, user_id=ctx.user_id
             )
             if current is None:
                 raise AuthorizationError(message="The delegation's member is no longer active")
@@ -5266,14 +5266,14 @@ class AgentRunnerService:
         )
         # Not the same question as `subject_is_publisher_fallback` above, even
         # though a schedule or event trigger sets both from one call
-        # (`AgentTriggerService._creator_context`). That flag exists to keep an
+        # (`PrincipalService.for_trigger_fire`). That flag exists to keep an
         # unattended fire from reaching a personal MCP connection or store on
         # its creator's behalf (#1469) - it says nothing about whether
         # `ctx.user_id` is a real, notifiable person. For `RunSurface.SCHEDULE`
         # it is: the trigger's own creator, who wants to hear a run they set up
         # finished or failed. Everywhere else `subject_is_publisher_fallback`
         # is true, `ctx.user_id` is a publisher standing in for a visitor
-        # nobody can name (`app.services.access.publisher_context`) - not a
+        # nobody can name (`PrincipalService.for_public_surface`) - not a
         # person to notify. Conflating the two left every scheduled and
         # event-triggered run silently unnotified regardless of who made it.
         initiated_by_publisher_fallback = (

@@ -1,5 +1,5 @@
 ---
-source_sha: "74e013a04917"
+source_sha: "6396f7628bf8"
 ---
 
 # Permisos { #permissions }
@@ -381,7 +381,7 @@ lo que diga su rol.
 
 ### Una superficie sin nadie delante { #a-surface-with-nobody-in-front-of-it }
 
-`publisher_context` responde una pregunta distinta en el mismo módulo: **¿qué rol
+`PrincipalService.for_public_surface` (`app/services/authz/`) responde una pregunta distinta: **¿qué rol
 toma un turno cuando no se puede nombrar a la persona?** Un widget en el sitio de
 alguien, una página alojada detrás de un enlace, un agent atado a un canal de
 Slack — quien visita es anónimo, o una cuenta de chat sin usuario de la

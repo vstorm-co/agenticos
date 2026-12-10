@@ -32,8 +32,8 @@ from app.repositories import conversation_task as task_repo
 from app.schemas.conversation import ConversationCreate, MessageCreate
 from app.schemas.conversation_task import ConversationTaskRead, StartConversationTask
 from app.schemas.local_target import LocalTarget
-from app.services.access import acting_member
 from app.services.agent_registry import AgentRegistryService
+from app.services.authz import PrincipalService
 from app.services.background_jobs import enqueue
 from app.services.conversation import ConversationService
 from app.worker.jobs import RETURN_CONVERSATION_TASK, RUN_CONVERSATION_TASK, ConversationTaskJob
@@ -258,7 +258,9 @@ class ConversationTaskService:
         return ConversationTaskRead.model_validate(task)
 
     async def authority(self, task: ConversationTask) -> AuthContext:
-        ctx = await acting_member(self.db, task.organization_id, str(task.user_id))
+        ctx = await PrincipalService(self.db).for_agent_tool(
+            task.organization_id, str(task.user_id)
+        )
         if ctx is None:
             raise AuthorizationError(
                 message="The member who started this task can no longer run it"

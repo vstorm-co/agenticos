@@ -21,6 +21,7 @@ from app.repositories import agent_trigger_repo, personal_data_repo, retention_r
 from app.repositories import routine_device_wait as repo
 from app.schemas.local_target import LocalTarget
 from app.schemas.personal_data import RoutineDeviceWaitExport
+from app.services.authz import PrincipalService
 from app.services.routine_access import RoutineAccessService
 from app.services.routine_devices import (
     RoutineActivationObsolete,
@@ -327,7 +328,7 @@ async def test_queue_and_minute_worker_keep_one_activation_until_device_returns(
 
     w = await world(db, event=True)
     service = AgentTriggerService(db)
-    monkeypatch.setattr(service, "_creator_context", AsyncMock(return_value=w.ctx))
+    monkeypatch.setattr(PrincipalService, "for_trigger_fire", AsyncMock(return_value=w.ctx))
     monkeypatch.setattr(
         service.agents, "get", AsyncMock(return_value=await db.get(Agent, w.trigger.agent_id))
     )
@@ -380,7 +381,7 @@ async def test_queue_coalesces_scheduled_waits_but_does_not_resurrect_a_cancelle
 
     w = await world(db)
     service = AgentTriggerService(db)
-    monkeypatch.setattr(service, "_creator_context", AsyncMock(return_value=w.ctx))
+    monkeypatch.setattr(PrincipalService, "for_trigger_fire", AsyncMock(return_value=w.ctx))
     monkeypatch.setattr(
         service.agents, "get", AsyncMock(return_value=await db.get(Agent, w.trigger.agent_id))
     )
@@ -407,7 +408,7 @@ async def test_three_dead_dispatches_stop_the_routine_and_keep_only_one_incident
 
     w = await world(db, event=True)
     service = AgentTriggerService(db)
-    monkeypatch.setattr(service, "_creator_context", AsyncMock(return_value=w.ctx))
+    monkeypatch.setattr(PrincipalService, "for_trigger_fire", AsyncMock(return_value=w.ctx))
     monkeypatch.setattr(
         service.agents, "get", AsyncMock(return_value=await db.get(Agent, w.trigger.agent_id))
     )
@@ -459,7 +460,7 @@ async def test_readiness_race_rolls_back_the_empty_run_but_keeps_the_committed_a
     job = await db.get(BackgroundJob, job_id)
     activation = UUID(job.payload["activation_id"])
     await db.commit()
-    monkeypatch.setattr(service, "_creator_context", AsyncMock(return_value=w.ctx))
+    monkeypatch.setattr(PrincipalService, "for_trigger_fire", AsyncMock(return_value=w.ctx))
     monkeypatch.setattr(
         service.agents, "get", AsyncMock(return_value=await db.get(Agent, agent_id))
     )
@@ -581,7 +582,7 @@ async def test_fire_never_executes_a_wait_with_stale_or_unavailable_local_author
         w.trigger.local_target = None
     await db.flush()
     service = AgentTriggerService(db)
-    monkeypatch.setattr(service, "_creator_context", AsyncMock(return_value=w.ctx))
+    monkeypatch.setattr(PrincipalService, "for_trigger_fire", AsyncMock(return_value=w.ctx))
     monkeypatch.setattr(service.sources, "require_current", AsyncMock())
     monkeypatch.setattr(
         service.agents, "get", AsyncMock(return_value=await db.get(Agent, w.trigger.agent_id))
@@ -799,7 +800,7 @@ async def test_an_event_on_an_ended_session_can_reach_the_rebinding_worker(
     w.device.expires_at = datetime.now(UTC) - timedelta(seconds=1)
     await db.flush()
     service = AgentTriggerService(db)
-    monkeypatch.setattr(service, "_creator_context", AsyncMock(return_value=w.ctx))
+    monkeypatch.setattr(PrincipalService, "for_trigger_fire", AsyncMock(return_value=w.ctx))
     monkeypatch.setattr(
         service.agents, "get", AsyncMock(return_value=await db.get(Agent, w.trigger.agent_id))
     )

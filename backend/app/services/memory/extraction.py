@@ -52,7 +52,7 @@ from app.repositories import (
     memory_claim as claim_repo,
 )
 from app.schemas.decision_episode import DecisionEpisode
-from app.services.access import member_context
+from app.services.authz import PrincipalService
 from app.services.background_jobs import enqueue
 from app.services.memory import _claims
 from app.services.memory._native import person_still_exists
@@ -379,7 +379,9 @@ async def extract(
     personal = audience is None or audience.room_key is None
     if binding is None or (personal and not _allows_personal(binding)):
         return 0
-    ctx = await member_context(db, organization_id=organization_id, user_id=run.user_id)
+    ctx = await PrincipalService(db).for_member(
+        organization_id=organization_id, user_id=run.user_id
+    )
     if ctx is None or await _erased_since(db, run) or (personal and await _read_by_others(db, run)):
         return 0
     # The maintenance run is dated from before the transcript is read, so an erasure
@@ -469,7 +471,10 @@ async def extract(
     if (
         await _erased_since(db, run)
         or (personal and await _read_by_others(db, run))
-        or await member_context(db, organization_id=organization_id, user_id=run.user_id) is None
+        or await PrincipalService(db).for_member(
+            organization_id=organization_id, user_id=run.user_id
+        )
+        is None
     ):
         return 0
     recorded = 0

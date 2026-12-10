@@ -401,11 +401,11 @@ class RoutineAuthority:
         )
         trigger = self._require_trigger(trigger)
         if trigger.one_shot is True:
-            from app.services.access import member_context
+            from app.services.authz import PrincipalService
             from app.services.task_access import execution_allows
 
-            ctx = await member_context(
-                db, organization_id=self.organization_id, user_id=self.user_id
+            ctx = await PrincipalService(db).for_member(
+                organization_id=self.organization_id, user_id=self.user_id
             )
             if ctx is None or not await execution_allows(db, ctx, trigger.id):
                 raise _refused()

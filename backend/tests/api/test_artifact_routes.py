@@ -50,6 +50,7 @@ from app.services import rate_limit
 from app.services.artifact import ArtifactService
 from app.services.artifact_public_data import ArtifactPublicDataService
 from app.services.artifact_request_service import ArtifactRequestService
+from app.services.authz import PrincipalService
 from app.services.sharing import Deferred, SharingService
 from app.services.virtual_tables import BoundRows, TableSource, VirtualTableService
 
@@ -326,7 +327,7 @@ class TestMembers:
         with (
             patch(f"{PATH}.artifact_repo.get", new=AsyncMock(return_value=row)),
             patch(f"{PATH}.artifact_repo.latest_version", new=AsyncMock(return_value=version)),
-            patch(f"{PATH}.member_context", new=AsyncMock(return_value=object())),
+            patch.object(PrincipalService, "for_member", new=AsyncMock(return_value=object())),
         ):
             async with client() as http:
                 plain = await http.get(_url(f"/{row.id}/view"))
@@ -954,7 +955,7 @@ class TestWhoIsServedAPagesData:
                 new=AsyncMock(return_value=MagicMock(id=membership)),
             ),
             patch(f"{PATH}.resolve_access", new=access),
-            patch(f"{PATH}.member_context", new=AsyncMock(return_value=owner)),
+            patch.object(PrincipalService, "for_member", new=AsyncMock(return_value=owner)),
             patch(f"{PATH}.virtual_table_repo.statement_timeout", new=AsyncMock()),
             patch(f"{PATH}.virtual_table_repo.restore_statement_timeout", new=AsyncMock()),
             patch(f"{PATH}.page_source", new=AsyncMock(return_value=source)),

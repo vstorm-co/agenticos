@@ -17,12 +17,10 @@ from app.services.access import (
     COLLECTION,
     TABLE,
     accessible_ids,
-    agent_context,
-    member_context,
-    publisher_context,
     resolve_access,
     visible_resource_ids,
 )
+from app.services.authz import PrincipalService
 
 pytestmark = pytest.mark.security
 
@@ -599,9 +597,9 @@ class TestWhatAnAnonymousSurfaceRunsAs:
         different failure from a deactivated one and has to answer the same way.
         """
         return (
-            patch("app.services.access.member_repo.get", new=AsyncMock(return_value=membership)),
+            patch("app.repositories.member.get", new=AsyncMock(return_value=membership)),
             patch(
-                "app.services.access.user_repo.get_by_id",
+                "app.repositories.user.get_by_id",
                 new=AsyncMock(return_value=None if active is None else MagicMock(is_active=active)),
             ),
         )
@@ -611,11 +609,11 @@ class TestWhatAnAnonymousSurfaceRunsAs:
         organization, publisher = uuid.uuid4(), uuid.uuid4()
 
         with patch(
-            "app.services.access.member_repo.get_active",
+            "app.repositories.member.get_active",
             new=AsyncMock(return_value=MagicMock(role=OrgRoleName.BUILDER.value)),
         ):
-            ctx = await publisher_context(
-                MagicMock(), organization_id=organization, publisher_user_id=publisher
+            ctx = await PrincipalService(MagicMock()).for_public_surface(
+                organization_id=organization, publisher_user_id=publisher
             )
 
         assert (ctx.role, ctx.user_id, ctx.organization_id) == (
@@ -628,9 +626,9 @@ class TestWhatAnAnonymousSurfaceRunsAs:
     async def test_a_publisher_who_left_drops_the_turn_to_viewer(self):
         """Their departure must not silently *widen* what a public surface reaches.
         A widget on a customer's site outlives the person who pasted it."""
-        with patch("app.services.access.member_repo.get_active", new=AsyncMock(return_value=None)):
-            ctx = await publisher_context(
-                MagicMock(), organization_id=uuid.uuid4(), publisher_user_id=uuid.uuid4()
+        with patch("app.repositories.member.get_active", new=AsyncMock(return_value=None)):
+            ctx = await PrincipalService(MagicMock()).for_public_surface(
+                organization_id=uuid.uuid4(), publisher_user_id=uuid.uuid4()
             )
 
         assert ctx.role == OrgRoleName.VIEWER.value
@@ -645,11 +643,11 @@ class TestWhatAnAnonymousSurfaceRunsAs:
         read = AsyncMock(return_value=None)
 
         with (
-            patch("app.services.access.member_repo.get_active", new=read),
-            patch("app.services.access.member_repo.get", new=AsyncMock(side_effect=AssertionError)),
+            patch("app.repositories.member.get_active", new=read),
+            patch("app.repositories.member.get", new=AsyncMock(side_effect=AssertionError)),
         ):
-            ctx = await publisher_context(
-                MagicMock(), organization_id=uuid.uuid4(), publisher_user_id=uuid.uuid4()
+            ctx = await PrincipalService(MagicMock()).for_public_surface(
+                organization_id=uuid.uuid4(), publisher_user_id=uuid.uuid4()
             )
 
         assert ctx.role == OrgRoleName.VIEWER.value
@@ -661,9 +659,9 @@ class TestWhatAnAnonymousSurfaceRunsAs:
         the answer for the same reason, and no membership is read at all."""
         read = AsyncMock()
 
-        with patch("app.services.access.member_repo.get_active", new=read):
-            ctx = await publisher_context(
-                MagicMock(), organization_id=uuid.uuid4(), publisher_user_id=None
+        with patch("app.repositories.member.get_active", new=read):
+            ctx = await PrincipalService(MagicMock()).for_public_surface(
+                organization_id=uuid.uuid4(), publisher_user_id=None
             )
 
         assert (ctx.role, ctx.user_id) == (OrgRoleName.VIEWER.value, None)
@@ -676,9 +674,8 @@ class TestWhatAnAnonymousSurfaceRunsAs:
         sender's authority - which an unlinked sender does not have."""
         asker = uuid.uuid4()
 
-        with patch("app.services.access.member_repo.get_active", new=AsyncMock(return_value=None)):
-            ctx = await publisher_context(
-                MagicMock(),
+        with patch("app.repositories.member.get_active", new=AsyncMock(return_value=None)):
+            ctx = await PrincipalService(MagicMock()).for_public_surface(
                 organization_id=uuid.uuid4(),
                 publisher_user_id=None,
                 channel_identity_id=asker,
@@ -689,29 +686,33 @@ class TestWhatAnAnonymousSurfaceRunsAs:
 
 
 @pytest.mark.anyio
-async def test_member_context_reads_the_current_role_and_refuses_a_deactivated_member():
+async def test_for_member_reads_the_current_role_and_refuses_a_deactivated_member():
     """The role is the one held now, read off a membership that can still sign in."""
     organization, person = uuid.uuid4(), uuid.uuid4()
     active = AsyncMock(return_value=MagicMock(role=OrgRoleName.BUILDER.value))
     account = AsyncMock(return_value=MagicMock(is_app_admin=True))
 
     with (
-        patch("app.services.access.member_repo.get_active", new=active),
-        patch("app.services.access.user_repo.get_by_id", new=account),
+        patch("app.repositories.member.get_active", new=active),
+        patch("app.repositories.user.get_by_id", new=account),
     ):
-        ctx = await member_context(MagicMock(), organization_id=organization, user_id=person)
-    with (
-        patch("app.services.access.member_repo.get_active", new=AsyncMock(return_value=None)),
-        patch("app.services.access.user_repo.get_by_id", new=AsyncMock()) as unread,
-    ):
-        deactivated = await member_context(
-            MagicMock(), organization_id=organization, user_id=person
+        ctx = await PrincipalService(MagicMock()).for_member(
+            organization_id=organization, user_id=person
         )
     with (
-        patch("app.services.access.member_repo.get_active", new=active),
-        patch("app.services.access.user_repo.get_by_id", new=AsyncMock(return_value=None)),
+        patch("app.repositories.member.get_active", new=AsyncMock(return_value=None)),
+        patch("app.repositories.user.get_by_id", new=AsyncMock()) as unread,
     ):
-        gone = await member_context(MagicMock(), organization_id=organization, user_id=person)
+        deactivated = await PrincipalService(MagicMock()).for_member(
+            organization_id=organization, user_id=person
+        )
+    with (
+        patch("app.repositories.member.get_active", new=active),
+        patch("app.repositories.user.get_by_id", new=AsyncMock(return_value=None)),
+    ):
+        gone = await PrincipalService(MagicMock()).for_member(
+            organization_id=organization, user_id=person
+        )
 
     assert ctx is not None
     assert (ctx.user_id, ctx.organization_id, ctx.role, ctx.is_app_admin) == (
@@ -732,7 +733,9 @@ class TestAnAgentPrincipal:
     async def test_it_runs_its_own_agent(self):
         org = uuid.uuid4()
         agent = _resource(org)
-        ctx = agent_context(organization_id=org, agent_id=agent.id)
+        ctx = PrincipalService(MagicMock()).for_agent_identity(
+            organization_id=org, agent_id=agent.id
+        )
 
         assert await resolve_access(MagicMock(), ctx, agent, Perm.AGENTS_RUN, resource_type=AGENT)
         assert await resolve_access(MagicMock(), ctx, agent, Perm.AGENTS_VIEW, resource_type=AGENT)
@@ -743,7 +746,9 @@ class TestAnAgentPrincipal:
     @pytest.mark.anyio
     async def test_another_agent_is_not_reached(self):
         org = uuid.uuid4()
-        ctx = agent_context(organization_id=org, agent_id=uuid.uuid4())
+        ctx = PrincipalService(MagicMock()).for_agent_identity(
+            organization_id=org, agent_id=uuid.uuid4()
+        )
 
         assert not await resolve_access(
             MagicMock(), ctx, _resource(org), Perm.AGENTS_RUN, resource_type=AGENT
@@ -753,7 +758,7 @@ class TestAnAgentPrincipal:
     async def test_a_granted_table_is_read_and_never_edited(self):
         org = uuid.uuid4()
         table = _resource(org)
-        ctx = agent_context(
+        ctx = PrincipalService(MagicMock()).for_agent_identity(
             organization_id=org,
             agent_id=uuid.uuid4(),
             grants=[(TABLE, table.id, GrantLevel.READ)],
@@ -790,7 +795,9 @@ class TestAnAgentPrincipal:
     async def test_nothing_crosses_an_organization(self):
         org = uuid.uuid4()
         agent = _resource(uuid.uuid4())
-        ctx = agent_context(organization_id=org, agent_id=agent.id)
+        ctx = PrincipalService(MagicMock()).for_agent_identity(
+            organization_id=org, agent_id=agent.id
+        )
 
         assert not await resolve_access(
             MagicMock(), ctx, agent, Perm.AGENTS_RUN, resource_type=AGENT
@@ -801,7 +808,9 @@ class TestAnAgentPrincipal:
         )
 
     def test_it_holds_no_role(self):
-        ctx = agent_context(organization_id=uuid.uuid4(), agent_id=uuid.uuid4())
+        ctx = PrincipalService(MagicMock()).for_agent_identity(
+            organization_id=uuid.uuid4(), agent_id=uuid.uuid4()
+        )
 
         assert ctx.acts_as_agent is True
         assert ctx.is_anonymous is True
@@ -840,7 +849,7 @@ class TestAnAgentPrincipal:
         read_table = _resource(org)
         other_org_table = _resource(uuid.uuid4())
         ungranted = _resource(org)
-        ctx = agent_context(
+        ctx = PrincipalService(MagicMock()).for_agent_identity(
             organization_id=org,
             agent_id=own.id,
             grants=[
@@ -863,7 +872,9 @@ class TestAnAgentPrincipal:
 
     @pytest.mark.anyio
     async def test_it_lists_nothing(self):
-        ctx = agent_context(organization_id=uuid.uuid4(), agent_id=uuid.uuid4())
+        ctx = PrincipalService(MagicMock()).for_agent_identity(
+            organization_id=uuid.uuid4(), agent_id=uuid.uuid4()
+        )
 
         assert (
             await visible_resource_ids(MagicMock(), ctx, resource_type=AGENT, perm=Perm.AGENTS_VIEW)
@@ -874,7 +885,9 @@ class TestAnAgentPrincipal:
     async def test_it_never_asks_the_grant_table(self):
         org = uuid.uuid4()
         agent = _resource(org)
-        ctx = agent_context(organization_id=org, agent_id=agent.id)
+        ctx = PrincipalService(MagicMock()).for_agent_identity(
+            organization_id=org, agent_id=agent.id
+        )
         lookup = AsyncMock(return_value=GrantLevel.EDIT_DATA)
 
         with patch("app.services.access.resource_grant_repo.get_level", new=lookup):
@@ -889,7 +902,9 @@ class TestAnAgentPrincipal:
     async def test_a_permission_no_grant_satisfies_is_refused(self):
         org = uuid.uuid4()
         agent = _resource(org)
-        ctx = agent_context(organization_id=org, agent_id=agent.id)
+        ctx = PrincipalService(MagicMock()).for_agent_identity(
+            organization_id=org, agent_id=agent.id
+        )
 
         assert not await resolve_access(
             MagicMock(), ctx, agent, Perm.CHANNELS_MANAGE, resource_type=AGENT

@@ -18,6 +18,7 @@ from app.db.models.virtual_table import VirtualTableRecord
 from app.repositories import task as task_repo
 from app.schemas.task import TaskFields
 from app.services import task_execution as module
+from app.services.authz import PrincipalService
 from app.services.task_execution import TaskExecution
 from app.worker.jobs import WakeTask
 
@@ -83,7 +84,7 @@ def world(monkeypatch: pytest.MonkeyPatch) -> World:
     }.items():
         monkeypatch.setattr(task_repo, name, AsyncMock(return_value=value))
     monkeypatch.setattr(module, "from_cells", lambda *_: fields)
-    monkeypatch.setattr(module, "member_context", AsyncMock(return_value=ctx))
+    monkeypatch.setattr(PrincipalService, "for_member", AsyncMock(return_value=ctx))
     monkeypatch.setattr(module, "enqueue", AsyncMock())
     from app.services import task_access
 
@@ -153,7 +154,9 @@ async def test_departed_reminder_creator_notifies_only_an_authorized_reviewer(
     world: World, monkeypatch: pytest.MonkeyPatch, available: bool
 ) -> None:
     monkeypatch.setattr(
-        module, "member_context", AsyncMock(side_effect=[None, world.ctx if available else None])
+        PrincipalService,
+        "for_member",
+        AsyncMock(side_effect=[None, world.ctx if available else None]),
     )
     await world.service.wake(
         WakeTask(organization_id=world.ctx.organization_id, task_id=world.record.id, revision=1)
@@ -189,7 +192,7 @@ async def test_finished_task_does_not_reopen_an_already_terminal_record(world: W
 async def test_removed_reviewer_blocks_finished_agent_work_and_notifies_its_creator(
     world: World, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setattr(module, "member_context", AsyncMock(side_effect=[world.ctx, None]))
+    monkeypatch.setattr(PrincipalService, "for_member", AsyncMock(side_effect=[world.ctx, None]))
     await world.service.finished(world.trigger, AgentRun(status="completed"))
     world.service._stop.assert_awaited_once()
     world.service._project.assert_awaited_once()
@@ -418,7 +421,7 @@ async def test_stopping_an_orphaned_trigger_still_withdraws_its_parked_runs(
 async def test_settling_after_both_people_leave_keeps_the_task_blocked_without_a_recipient(
     world: World, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setattr(module, "member_context", AsyncMock(return_value=None))
+    monkeypatch.setattr(PrincipalService, "for_member", AsyncMock(return_value=None))
     await world.service.settled(world.outcome)
     world.service._project.assert_awaited_once_with(
         world.board, world.record, "blocked", actor=None
@@ -459,7 +462,7 @@ async def test_departed_creator_with_no_assignee_blocks_without_inventing_a_reci
     world: World, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     world.fields.assignee_user_id = None
-    monkeypatch.setattr(module, "member_context", AsyncMock(return_value=None))
+    monkeypatch.setattr(PrincipalService, "for_member", AsyncMock(return_value=None))
     await world.service.wake(
         WakeTask(organization_id=world.ctx.organization_id, task_id=world.record.id, revision=1)
     )

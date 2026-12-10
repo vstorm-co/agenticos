@@ -9,6 +9,7 @@ from app.core.exceptions import AuthorizationError
 from app.core.permissions import AuthContext
 from app.db.models.telephony import PhoneCall, PhoneContact
 from app.schemas.telephony import PhoneContactConfig
+from app.services.authz import PrincipalService
 from app.services.telephony import runtime
 from app.services.telephony.policy import contact_fingerprint
 
@@ -65,7 +66,7 @@ async def test_outbound_authority_is_rechecked_at_every_live_boundary(
     monkeypatch.setattr(
         runtime.PhonePolicyService, "available_contact", AsyncMock(return_value=row.destination)
     )
-    monkeypatch.setattr(runtime, "acting_member", AsyncMock(return_value=ctx))
+    monkeypatch.setattr(PrincipalService, "for_agent_tool", AsyncMock(return_value=ctx))
     monkeypatch.setattr(runtime.AgentRegistryService, "get", AsyncMock())
     monkeypatch.setattr(runtime.ConversationService, "get_conversation", AsyncMock())
     if change == "contact_removed":
@@ -75,7 +76,7 @@ async def test_outbound_authority_is_rechecked_at_every_live_boundary(
     elif change == "number_changed":
         row.destination = "+15550000000"
     elif change == "member_left":
-        monkeypatch.setattr(runtime, "acting_member", AsyncMock(return_value=None))
+        monkeypatch.setattr(PrincipalService, "for_agent_tool", AsyncMock(return_value=None))
     elif change == "agent_removed":
         row.mode = "conversation"
     elif change == "version_removed":

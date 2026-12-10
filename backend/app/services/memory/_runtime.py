@@ -33,7 +33,8 @@ from app.db.session import get_db_context
 from app.repositories import memory_claim as claim_repo
 from app.repositories.memory_claim import ClaimScope
 from app.schemas.decision_episode import DecisionEpisode
-from app.services.access import PROJECT, acting_member, resolve_access
+from app.services.access import PROJECT, resolve_access
+from app.services.authz import PrincipalService
 from app.services.memory import _claims
 from app.services.memory._native import person_still_exists, refuse_if_erased_during_run
 
@@ -164,7 +165,9 @@ async def _may_write_wide(
     """
     if not scope_key.startswith((PROJECT_PREFIX, ORGANIZATION_PREFIX)):
         return
-    member = await acting_member(db, organization_id, str(run_person) if run_person else None)
+    member = await PrincipalService(db).for_agent_tool(
+        organization_id, str(run_person) if run_person else None
+    )
     if member is None:
         raise ShareRefused("Nobody who may change this is behind the run.")
     if scope_key.startswith(ORGANIZATION_PREFIX):

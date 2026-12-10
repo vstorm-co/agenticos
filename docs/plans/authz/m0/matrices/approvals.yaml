@@ -340,7 +340,7 @@ entries:
     status: verified
     verified_by: agent:approvals-matrix-verifier
     evidence:
-      - ref: backend/app/services/api_key.py:317
+      - ref: backend/app/services/api_key.py:318
         shows: issue_for_run mints the run key with every grantable permission of the run person's context.
       - ref: backend/app/core/permissions.py:421
         shows: Member's permissions do not include approvals:decide.
@@ -841,13 +841,13 @@ entries:
     status: verified
     verified_by: agent:approvals-matrix-verifier
     evidence:
-      - ref: backend/app/services/runtime_tool_approvals.py:48
-        shows: The deciding member is re-read with member_context at the time of the live card.
       - ref: backend/app/services/runtime_tool_approvals.py:49
-        shows: approvals:decide on that fresh context admits the decision.
+        shows: The deciding member is re-read with member_context at the time of the live card.
       - ref: backend/app/services/runtime_tool_approvals.py:51
+        shows: approvals:decide on that fresh context admits the decision.
+      - ref: backend/app/services/runtime_tool_approvals.py:53
         shows: Otherwise only the run's person answering their own always-asking platform call passes.
-      - ref: backend/app/services/runtime_tool_approvals.py:59
+      - ref: backend/app/services/runtime_tool_approvals.py:61
         shows: Anybody else is refused with AuthorizationError before the card is sent.
   - id: M-APPR-038
     principal: P-MEMBER
@@ -864,13 +864,13 @@ entries:
     status: verified
     verified_by: agent:approvals-matrix-verifier
     evidence:
-      - ref: backend/app/services/runtime_tool_approvals.py:48
-        shows: The deciding member is re-read with member_context at the time of the live card.
       - ref: backend/app/services/runtime_tool_approvals.py:49
-        shows: approvals:decide on that fresh context admits the decision.
+        shows: The deciding member is re-read with member_context at the time of the live card.
       - ref: backend/app/services/runtime_tool_approvals.py:51
+        shows: approvals:decide on that fresh context admits the decision.
+      - ref: backend/app/services/runtime_tool_approvals.py:53
         shows: Otherwise only the run's person answering their own always-asking platform call passes.
-      - ref: backend/app/services/runtime_tool_approvals.py:59
+      - ref: backend/app/services/runtime_tool_approvals.py:61
         shows: Anybody else is refused with AuthorizationError before the card is sent.
   - id: M-APPR-039
     principal: P-OPERATOR
@@ -887,13 +887,13 @@ entries:
     status: verified
     verified_by: agent:approvals-matrix-verifier
     evidence:
-      - ref: backend/app/services/runtime_tool_approvals.py:48
-        shows: The deciding member is re-read with member_context at the time of the live card.
       - ref: backend/app/services/runtime_tool_approvals.py:49
-        shows: approvals:decide on that fresh context admits the decision.
+        shows: The deciding member is re-read with member_context at the time of the live card.
       - ref: backend/app/services/runtime_tool_approvals.py:51
+        shows: approvals:decide on that fresh context admits the decision.
+      - ref: backend/app/services/runtime_tool_approvals.py:53
         shows: Otherwise only the run's person answering their own always-asking platform call passes.
-      - ref: backend/app/services/runtime_tool_approvals.py:59
+      - ref: backend/app/services/runtime_tool_approvals.py:61
         shows: Anybody else is refused with AuthorizationError before the card is sent.
   - id: M-APPR-040
     principal: P-APP-ADMIN-NON-MEMBER
@@ -910,13 +910,13 @@ entries:
     status: verified
     verified_by: agent:approvals-matrix-verifier
     evidence:
-      - ref: backend/app/services/runtime_tool_approvals.py:48
-        shows: The deciding member is re-read with member_context at the time of the live card.
       - ref: backend/app/services/runtime_tool_approvals.py:49
-        shows: approvals:decide on that fresh context admits the decision.
+        shows: The deciding member is re-read with member_context at the time of the live card.
       - ref: backend/app/services/runtime_tool_approvals.py:51
+        shows: approvals:decide on that fresh context admits the decision.
+      - ref: backend/app/services/runtime_tool_approvals.py:53
         shows: Otherwise only the run's person answering their own always-asking platform call passes.
-      - ref: backend/app/services/runtime_tool_approvals.py:59
+      - ref: backend/app/services/runtime_tool_approvals.py:61
         shows: Anybody else is refused with AuthorizationError before the card is sent.
       - ref: backend/app/services/access.py:343
         shows: member_context returns None for anyone who is not an active member.

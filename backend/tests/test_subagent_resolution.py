@@ -80,6 +80,7 @@ from app.services.agent_runner import (
     VoiceRun,
     month_start,
 )
+from app.services.authz import PrincipalService
 from app.services.device_hub import DeviceWorkspace
 from app.services.mcp_connection import ResolvedMcpToolsets, UnavailablePersonalService
 from tests.test_agent_runner import _resolved_model
@@ -2640,7 +2641,8 @@ async def test_discovered_delegate_authorization_reloads_membership_and_retains_
 
     monkeypatch.setattr(f"{RUNNER}.get_db_context", session)
     monkeypatch.setattr(
-        "app.services.access.member_context",
+        PrincipalService,
+        "for_member",
         AsyncMock(return_value=None if state == "removed" else current),
     )
     agent_id = uuid.uuid4()
@@ -2684,11 +2686,11 @@ async def test_discovered_delegate_authorization_only_refuses_a_lost_app_admin_f
 
     monkeypatch.setattr(f"{RUNNER}.get_db_context", session)
     monkeypatch.setattr(
-        "app.services.access.member_repo.get_active",
+        "app.repositories.member.get_active",
         AsyncMock(return_value=MagicMock(role=ctx.role)),
     )
     user = MagicMock(is_app_admin=True)
-    monkeypatch.setattr("app.services.access.user_repo.get_by_id", AsyncMock(return_value=user))
+    monkeypatch.setattr("app.repositories.user.get_by_id", AsyncMock(return_value=user))
     get = AsyncMock(return_value=MagicMock(status="published"))
     monkeypatch.setattr(AgentRegistryService, "get", get)
     check = _catalog_delegate_access(ctx, uuid.uuid4())

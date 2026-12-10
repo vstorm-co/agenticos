@@ -56,7 +56,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
-from app.core.exceptions import AuthenticationError, BadRequestError
+from app.core.exceptions import BadRequestError
 from app.core.permissions import AuthContext, Perm
 from app.db.locks import LockScope, hold_subject
 from app.db.models.agent_run import RunStatus
@@ -75,14 +75,12 @@ from app.db.models.workflow_run import (
     WorkflowRunTrigger,
 )
 from app.repositories import agent_run as agent_run_repo
-from app.repositories import member as member_repo
-from app.repositories import user as user_repo
 from app.repositories import workflow as workflow_repo
 from app.repositories import workflow_approval as workflow_approval_repo
 from app.repositories import workflow_run as workflow_run_repo
 from app.schemas.workflow_run import StepChoice
-from app.services.access import WORKFLOW, member_context, resolve_access
-from app.services.api_key import ApiKeyService
+from app.services.access import WORKFLOW, resolve_access
+from app.services.authz import PrincipalService
 from app.services.workflow_execution import (
     admission,
     budget,
@@ -336,58 +334,18 @@ async def resolve_graph(db: AsyncSession, run: WorkflowRun) -> WorkflowGraph:
 async def _principal_context(db: AsyncSession, run: WorkflowRun) -> AuthContext:
     """The `AuthContext` a node handler acts with, checked again at this dispatch.
 
-    Built from the principal pinned at admission, never from a request that
-    no longer exists by the time a parked node wakes - and re-checked here on
-    every dispatch, because that wake can be days later: an account removed
-    from the organization, deactivated, or no longer allowed to run this
-    workflow since it started the run must not keep acting through it.
-
-    Mirrors what a request by the same person would get now: every request is
-    refused an organization the caller is not an active member of
-    (`app.api.deps.get_active_organization`), app admins included, so a
-    principal removed from the organization is refused here too, and an
-    active member acts with their current role (and `is_app_admin` if they
-    hold it), as `app.api.deps.get_auth_context` builds it. The permission check is the
-    admission check repeated - `workflows:run`, and `workflows:edit` as well
-    for a `test` run of an unpublished draft.
-
-    A run with no principal acts as nobody and is refused. Every route that
-    admits a run requires a signed-in subject (`AuthContext.subject_id`), so
-    the only way to get here without one is the account having been deleted
-    since (`execution_principal_user_id` is `SET NULL`).
+    Who acts is `PrincipalService.for_workflow_dispatch`: the principal pinned at
+    admission, re-checked against current state on every dispatch, because a parked
+    node can wake days later - an account removed from the organization or
+    deactivated, or a key revoked, since it started the run must not keep acting
+    through it. Whether they may still run this workflow is checked here, the
+    admission check repeated - `workflows:run`, and `workflows:edit` as well for a
+    `test` run of an unpublished draft.
 
     Raises:
         PrincipalRevokedError: Any of the above no longer holds.
     """
-    user_id = run.execution_principal_user_id
-    if user_id is None:
-        raise PrincipalRevokedError()
-    user = await user_repo.get_by_id(db, user_id)
-    if user is None or not user.is_active:
-        raise PrincipalRevokedError()
-    member = await member_repo.get_active(db, organization_id=run.organization_id, user_id=user_id)
-    if member is None:
-        raise PrincipalRevokedError()
-    auth = AuthContext(
-        user_id=user_id,
-        organization_id=run.organization_id,
-        role=member.role,
-        is_app_admin=user.is_app_admin,
-    )
-    if run.execution_api_key_id is not None:
-        try:
-            auth = await ApiKeyService(db).context_for_key(
-                run.execution_api_key_id, organization_id=run.organization_id
-            )
-        except AuthenticationError as exc:
-            raise PrincipalRevokedError() from exc
-        if auth.user_id != user_id:
-            raise PrincipalRevokedError()
-    if run.key_scopes is not None:
-        ceiling = frozenset(Perm(scope) for scope in run.key_scopes if scope in Perm)
-        auth = replace(
-            auth, key_scopes=ceiling if auth.key_scopes is None else ceiling & auth.key_scopes
-        )
+    auth = await PrincipalService(db).for_workflow_dispatch(run)
     workflow = await workflow_repo.get(db, run.workflow_id, organization_id=run.organization_id)
     if workflow is None:
         raise PrincipalRevokedError()
@@ -755,8 +713,8 @@ async def _script_action_call(
             publisher_id = version.published_by_user_id if version is not None else None
             if publisher_id != auth.user_id or binding.publisher_key_scopes is not None:
                 publisher = (
-                    await member_context(
-                        db, organization_id=run.organization_id, user_id=publisher_id
+                    await PrincipalService(db).for_member(
+                        organization_id=run.organization_id, user_id=publisher_id
                     )
                     if publisher_id is not None
                     else None

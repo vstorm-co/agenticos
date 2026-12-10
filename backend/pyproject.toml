@@ -744,6 +744,8 @@ include = [
     # it comes back.
     "app/db/updates.py",
     "app/services/access.py",
+    # Who acts: every named principal and its refusals (authz M1).
+    "app/services/authz/**",
     # How often a stranger may reach a public surface. It was configured and
     # never applied for the whole life of the product (#39), which is the
     # argument for holding the replacement to the bar every other refusal is
@@ -1838,6 +1840,8 @@ include = [
     # it comes back.
     "app/db/updates.py",
     "app/services/access.py",
+    # Who acts: every named principal and its refusals (authz M1).
+    "app/services/authz/**",
     # How often a stranger may reach a public surface. It was configured and
     # never applied for the whole life of the product (#39), which is the
     # argument for holding the replacement to the bar every other refusal is

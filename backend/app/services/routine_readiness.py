@@ -2,7 +2,7 @@
 
 Nothing here decides admission. Each blocker is the answer one of the fire path's
 own checks gives, asked without the side effects a fire has: the creator's
-membership (`_creator_context`), the agent's run grant, the runnable version, the
+membership (`PrincipalService.for_trigger_fire`), the agent's run grant, the runnable version, the
 access review (`RoutineSourceService.current`, the read half of
 `require_current`), the tools the review makes wait
 (`RoutineAccessService.waiting`) and the parked run the schedule waits behind

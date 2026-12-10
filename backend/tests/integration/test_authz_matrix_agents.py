@@ -38,7 +38,7 @@ from app.repositories import deployment_settings_repo
 from app.schemas.agent_trigger import TriggerCreate
 from app.schemas.api_key import ApiKeyCreate
 from app.schemas.authoring import HunkDecision
-from app.services.access import TABLE, agent_context, publisher_context
+from app.services.access import TABLE
 from app.services.agent_chat import ChatAgentRunner
 from app.services.agent_registry import AgentRegistryService
 from app.services.agent_runner import AgentRunnerService, build_agent
@@ -47,6 +47,7 @@ from app.services.agent_trigger import AgentTriggerService
 from app.services.api_key import ApiKeyService
 from app.services.assistant import AssistantService
 from app.services.authoring import AuthoringService
+from app.services.authz import PrincipalService
 from app.services.rag.vectorstore import BaseVectorStore
 from tests.integration import authz_matrix
 from tests.integration.authz_world import FILTERED_OUT, Outcome, World, listed, outcome
@@ -866,7 +867,9 @@ async def _own_agent(w: World) -> tuple[Agent, AuthContext]:
     """A published agent and the context of a run that is that agent itself."""
     agent = await w.agent("P-OWNER", ORG)
     w.acted_as.add("P-AGENT-PRINCIPAL")
-    return agent, agent_context(organization_id=w.org_a.id, agent_id=agent.id)
+    return agent, PrincipalService(MagicMock()).for_agent_identity(
+        organization_id=w.org_a.id, agent_id=agent.id
+    )
 
 
 @case("M-AGT-072")
@@ -896,7 +899,7 @@ async def _(w: World) -> Outcome:
 async def _(w: World) -> Outcome:
     other = await w.agent("P-OWNER", ORG)
     w.acted_as.add("P-AGENT-PRINCIPAL")
-    ctx = agent_context(
+    ctx = PrincipalService(MagicMock()).for_agent_identity(
         organization_id=w.org_a.id,
         agent_id=uuid4(),
         grants=[(TABLE, other.id, GrantLevel.EDIT)],
@@ -929,8 +932,8 @@ async def _(w: World) -> Outcome:
 @case("M-AGT-077")
 async def _(w: World) -> Outcome:
     delegate = await w.agent("P-OWNER", ORG)
-    stand_in = await publisher_context(
-        w.db, organization_id=w.org_a.id, publisher_user_id=w.users["P-BUILDER"].id
+    stand_in = await PrincipalService(w.db).for_public_surface(
+        organization_id=w.org_a.id, publisher_user_id=w.users["P-BUILDER"].id
     )
     return await _delegates(w, "P-PUBLISHER", stand_in, delegate)
 

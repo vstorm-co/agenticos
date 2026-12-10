@@ -118,7 +118,7 @@ from app.schemas.skill_version import (
 )
 from app.services import skill_check_rules as rules
 from app.services.access import AGENT, DATASET, SKILL, accessible_ids
-from app.services.api_key import job_context
+from app.services.authz import PrincipalService
 from app.services.background_jobs import enqueue
 from app.services.criterion_access import readable_criterion_skill_ids
 from app.services.dataset import DatasetService
@@ -1174,8 +1174,7 @@ class SkillCheckService:
         if check is None or check.status != CheckStatus.RUNNING.value:
             return
         try:
-            ctx = await job_context(
-                self.db,
+            ctx = await PrincipalService(self.db).for_job(
                 organization_id=organization_id,
                 user_id=check.created_by_user_id,
                 api_key_id=check.created_by_api_key_id,
@@ -1556,8 +1555,7 @@ class SkillCheckService:
                 result.skipped += len(affected)
                 continue
             try:
-                ctx = await job_context(
-                    self.db,
+                ctx = await PrincipalService(self.db).for_job(
                     organization_id=organization_id,
                     user_id=check.created_by_user_id,
                     api_key_id=check.created_by_api_key_id,

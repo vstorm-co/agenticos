@@ -15,8 +15,8 @@ from app.core.exceptions import AuthorizationError, BadRequestError
 from app.core.permissions import AuthContext
 from app.db.session import get_independent_db_context
 from app.repositories import ingestion_spend_repo, organization_repo
-from app.services.access import decider_context, member_context
 from app.services.api_key import ApiKeyService
+from app.services.authz import PrincipalService
 from app.services.embedding_resolution import TargetIdentity
 from app.services.rag.embeddings import EmbeddingProbeError, embedding_price_is_known
 from app.services.spend import assert_organization_within_budget
@@ -55,8 +55,9 @@ async def current_probe_context(db: AsyncSession, admitted: AuthContext) -> Auth
             key_scopes=scopes,
             key_internal=admitted.key_internal or current.key_internal,
         )
-    context = decider_context if admitted.is_app_admin else member_context
-    current = await context(db, organization_id=admitted.organization_id, user_id=admitted.user_id)
+    principals = PrincipalService(db)
+    context = principals.for_continuation if admitted.is_app_admin else principals.for_member
+    current = await context(organization_id=admitted.organization_id, user_id=admitted.user_id)
     if current is None:
         raise AuthorizationError(
             message="Your organization membership is no longer active", details={}

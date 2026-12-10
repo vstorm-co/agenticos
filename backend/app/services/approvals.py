@@ -645,12 +645,12 @@ class ApprovalService:
         )
 
     async def _may_remember(self, ctx: AuthContext) -> bool:
-        from app.services.access import member_context
+        from app.services.authz import PrincipalService
 
         if ctx.user_id is None:
             return False
-        current = await member_context(
-            self.db, organization_id=ctx.organization_id, user_id=ctx.user_id
+        current = await PrincipalService(self.db).for_member(
+            organization_id=ctx.organization_id, user_id=ctx.user_id
         )
         organization = await organization_repo.get_by_id(self.db, ctx.organization_id)
         return (

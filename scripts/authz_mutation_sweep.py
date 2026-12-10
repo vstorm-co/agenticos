@@ -68,6 +68,7 @@ ACCESS = "app/services/access.py"
 API_KEY = "app/services/api_key.py"
 TRIGGER = "app/services/agent_trigger.py"
 DISPATCHER = "app/services/workflow_execution/dispatcher.py"
+PRINCIPALS = "app/services/authz/principals.py"
 
 
 @dataclass(frozen=True)
@@ -81,7 +82,7 @@ class Site:
 
 @dataclass(frozen=True)
 class Mutation:
-    """A named break of one rule, located once per stage; `after` is filled in by M1."""
+    """A named break of one rule, located once per stage."""
 
     name: str
     before: Site
@@ -94,11 +95,30 @@ class Mutation:
 MEMBER_READ = "    member = await member_repo.get_active(db, organization_id=organization_id, user_id=user_id)\n"
 CALLER_ADMIN = "is_app_admin=bool(issuer.is_app_admin and deployment_admin_granted)"
 DISPATCH_READ = "    member = await member_repo.get_active(db, organization_id=run.organization_id, user_id=user_id)\n"
+MOVED_MEMBER_READ = (
+    "        member = await member_repo.get_active(\n"
+    "            self.db, organization_id=organization_id, user_id=user_id\n        )\n"
+)
+MOVED_DISPATCH_READ = (
+    "        member = await member_repo.get_active(\n"
+    "            self.db, organization_id=run.organization_id, user_id=user_id\n        )\n"
+)
+MOVED_KEY_ADMIN = "app_admin=bool(issuer.is_app_admin and deployment_admin_granted)"
+MOVED_KEY_SCOPES = "key_scopes=frozenset(Perm(scope) for scope in key.scopes if scope in Perm),"
+CONTEXT_FOR_KEY = (
+    "        return (await self._caller(key, datetime.now(UTC), started_earlier=True)).context\n"
+)
 
 MUTATIONS = [
-    Mutation("member_context.refuse", Site(ACCESS, MEMBER_READ, "    return None\n" + MEMBER_READ)),
     Mutation(
-        "member_context.stale", Site(ACCESS, MEMBER_READ, MEMBER_READ.replace("get_active", "get"))
+        "member_context.refuse",
+        Site(ACCESS, MEMBER_READ, "    return None\n" + MEMBER_READ),
+        Site(PRINCIPALS, MOVED_MEMBER_READ, "        return None\n" + MOVED_MEMBER_READ),
+    ),
+    Mutation(
+        "member_context.stale",
+        Site(ACCESS, MEMBER_READ, MEMBER_READ.replace("get_active", "get")),
+        Site(PRINCIPALS, MOVED_MEMBER_READ, MOVED_MEMBER_READ.replace("get_active", "get")),
     ),
     Mutation(
         "member_context.noadmin",
@@ -107,6 +127,13 @@ MUTATIONS = [
             "        role=member.role,\n        is_app_admin=user.is_app_admin,",
             "        role=member.role,\n        is_app_admin=False,",
         ),
+        Site(
+            PRINCIPALS,
+            "            organization_id=organization_id,\n            role=member.role,\n"
+            "            app_admin=user.is_app_admin,",
+            "            organization_id=organization_id,\n            role=member.role,\n"
+            "            app_admin=False,",
+        ),
     ),
     Mutation(
         "acting_member.refuse",
@@ -114,6 +141,11 @@ MUTATIONS = [
             ACCESS,
             "    return await member_context(db, organization_id=organization_id, user_id=member_id)\n",
             "    return None\n",
+        ),
+        Site(
+            PRINCIPALS,
+            "        return await self.for_member(organization_id=organization_id, user_id=member_id)\n",
+            "        return None\n",
         ),
     ),
     Mutation(
@@ -125,6 +157,13 @@ MUTATIONS = [
             "    return None\n    user = await user_repo.get_by_id(db, user_id)\n"
             "    if user is None or not user.is_active:\n        return None\n    membership = await member_repo.get(",
         ),
+        Site(
+            PRINCIPALS,
+            "        user = await user_repo.get_by_id(self.db, user_id)\n"
+            "        if user is None or not user.is_active:\n            return None\n",
+            "        return None\n        user = await user_repo.get_by_id(self.db, user_id)\n"
+            "        if user is None or not user.is_active:\n            return None\n",
+        ),
     ),
     Mutation(
         "publisher_context.viewer",
@@ -134,6 +173,11 @@ MUTATIONS = [
             "    return AuthContext(\n        user_id=publisher_user_id,",
             "        if False:\n            role = membership.role\n    return AuthContext(\n        user_id=publisher_user_id,",
         ),
+        Site(
+            PRINCIPALS,
+            "            if membership is not None:\n                role = membership.role\n",
+            "            if False:\n                role = membership.role\n",
+        ),
     ),
     Mutation(
         "publisher_context.widen",
@@ -142,21 +186,40 @@ MUTATIONS = [
             "    role = OrgRoleName.VIEWER.value\n    if publisher_user_id is not None:",
             "    role = OrgRoleName.OWNER.value\n    if publisher_user_id is not None:",
         ),
+        Site(
+            PRINCIPALS,
+            "        role = OrgRoleName.VIEWER.value\n        if publisher_user_id is not None:",
+            "        role = OrgRoleName.OWNER.value\n        if publisher_user_id is not None:",
+        ),
     ),
     Mutation(
         "agent_context.no_own_use",
         Site(
             ACCESS, "    held = {(AGENT.key, agent_id, GrantLevel.USE.value)}", "    held = set()"
         ),
+        Site(
+            PRINCIPALS,
+            "        held = {(AGENT.key, agent_id, GrantLevel.USE.value)}",
+            "        held = set()",
+        ),
     ),
     # Survives by design at M0: no caller passes `grants` (plan §6, M1).
-    Mutation("agent_context.no_grants", Site(ACCESS, "    held.update(\n", "    set().update(\n")),
+    Mutation(
+        "agent_context.no_grants",
+        Site(ACCESS, "    held.update(\n", "    set().update(\n"),
+        Site(PRINCIPALS, "        held.update(\n", "        set().update(\n"),
+    ),
     Mutation(
         "job_context.session_refuse",
         Site(
             API_KEY,
             "    if user_id is None or membership is None:\n        return None\n",
             "    return None\n",
+        ),
+        Site(
+            PRINCIPALS,
+            "        if user_id is None or membership is None:\n            return None\n",
+            "        return None\n",
         ),
     ),
     Mutation(
@@ -165,6 +228,11 @@ MUTATIONS = [
             API_KEY,
             "        return replace(ctx, subject_is_publisher_fallback=True)\n",
             "        return None\n",
+        ),
+        Site(
+            PRINCIPALS,
+            "            return replace(ctx, subject_is_publisher_fallback=True)\n",
+            "            return None\n",
         ),
     ),
     Mutation(
@@ -176,6 +244,11 @@ MUTATIONS = [
             "        return None\n        return AuthContext(\n            user_id=trigger.created_by_user_id,\n"
             "            routine_id=trigger.id,",
         ),
+        Site(
+            PRINCIPALS,
+            "        if membership is None:\n            return None\n",
+            "        return None\n",
+        ),
     ),
     Mutation(
         "_principal_context.refuse",
@@ -183,6 +256,11 @@ MUTATIONS = [
             DISPATCHER,
             "    user_id = run.execution_principal_user_id\n",
             "    raise PrincipalRevokedError()\n    user_id = run.execution_principal_user_id\n",
+        ),
+        Site(
+            PRINCIPALS,
+            "        user_id = run.execution_principal_user_id\n",
+            "        raise PrincipalRevokedError()\n        user_id = run.execution_principal_user_id\n",
         ),
     ),
     # Both deactivation checks at once: `get_active` alone repeats `user.is_active`
@@ -196,27 +274,34 @@ MUTATIONS = [
             "    if user is None:\n        raise PrincipalRevokedError()\n"
             + DISPATCH_READ.replace("get_active", "get"),
         ),
+        Site(
+            PRINCIPALS,
+            "        if user is None or not user.is_active:\n            raise PrincipalRevokedError()\n"
+            + MOVED_DISPATCH_READ,
+            "        if user is None:\n            raise PrincipalRevokedError()\n"
+            + MOVED_DISPATCH_READ.replace("get_active", "get"),
+        ),
     ),
     Mutation(
         "_caller.admin_without_scope",
         Site(API_KEY, CALLER_ADMIN, "is_app_admin=bool(issuer.is_app_admin)"),
+        Site(PRINCIPALS, MOVED_KEY_ADMIN, "app_admin=bool(issuer.is_app_admin)"),
     ),
-    Mutation("_caller.never_admin", Site(API_KEY, CALLER_ADMIN, "is_app_admin=False")),
+    Mutation(
+        "_caller.never_admin",
+        Site(API_KEY, CALLER_ADMIN, "is_app_admin=False"),
+        Site(PRINCIPALS, MOVED_KEY_ADMIN, "app_admin=False"),
+    ),
     Mutation(
         "_caller.no_narrowing",
-        Site(
-            API_KEY,
-            "key_scopes=frozenset(Perm(scope) for scope in key.scopes if scope in Perm),",
-            "key_scopes=None,",
-        ),
+        Site(API_KEY, MOVED_KEY_SCOPES, "key_scopes=None,"),
+        Site(PRINCIPALS, MOVED_KEY_SCOPES, "key_scopes=None,"),
     ),
+    # Authentication stays in `ApiKeyService` (plan §5 [A]): the same location twice.
     Mutation(
         "context_for_key.refuse",
-        Site(
-            API_KEY,
-            "        return (await self._caller(key, datetime.now(UTC), started_earlier=True)).context\n",
-            "        raise AuthenticationError(message=_REFUSED)\n",
-        ),
+        Site(API_KEY, CONTEXT_FOR_KEY, "        raise AuthenticationError(message=_REFUSED)\n"),
+        Site(API_KEY, CONTEXT_FOR_KEY, "        raise AuthenticationError(message=_REFUSED)\n"),
     ),
 ]
 

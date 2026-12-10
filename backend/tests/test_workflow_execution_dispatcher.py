@@ -434,8 +434,8 @@ class TestPrincipalContext:
     @pytest.fixture
     def lookups(self):
         with (
-            patch(f"{DISPATCHER_PATH}.user_repo.get_by_id", new=AsyncMock()) as user,
-            patch(f"{DISPATCHER_PATH}.member_repo.get_active", new=AsyncMock()) as member,
+            patch("app.repositories.user.get_by_id", new=AsyncMock()) as user,
+            patch("app.repositories.member.get_active", new=AsyncMock()) as member,
             patch(f"{DISPATCHER_PATH}.workflow_repo.get", new=AsyncMock()) as workflow,
             patch(f"{DISPATCHER_PATH}.resolve_access", new=AsyncMock(return_value=True)) as access,
         ):
@@ -453,7 +453,8 @@ class TestPrincipalContext:
             key_scopes=frozenset({Perm.WORKFLOWS_RUN, Perm.TABLES_EDIT}),
         )
         with patch(
-            f"{DISPATCHER_PATH}.ApiKeyService.context_for_key", new=AsyncMock(return_value=current)
+            "app.services.api_key.ApiKeyService.context_for_key",
+            new=AsyncMock(return_value=current),
         ) as load:
             auth = await _REAL_PRINCIPAL_CONTEXT(object(), run)
         load.assert_awaited_once_with(run.execution_api_key_id, organization_id=run.organization_id)
@@ -470,7 +471,7 @@ class TestPrincipalContext:
         run = _run(execution_api_key_id=uuid.uuid4())
         with (
             patch(
-                f"{DISPATCHER_PATH}.ApiKeyService.context_for_key",
+                "app.services.api_key.ApiKeyService.context_for_key",
                 new=AsyncMock(side_effect=AuthenticationError()),
             ),
             pytest.raises(PrincipalRevokedError),
@@ -484,7 +485,7 @@ class TestPrincipalContext:
         )
         with (
             patch(
-                f"{DISPATCHER_PATH}.ApiKeyService.context_for_key",
+                "app.services.api_key.ApiKeyService.context_for_key",
                 new=AsyncMock(return_value=current),
             ),
             pytest.raises(PrincipalRevokedError),

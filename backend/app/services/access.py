@@ -11,18 +11,18 @@ Builder's org-wide view is not taken away by the absence of a grant.
 """
 
 from collections.abc import Iterable
-from dataclasses import dataclass, replace
+from dataclasses import dataclass
 from typing import Protocol
 from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.permissions import AuthContext, OrgRoleName, Perm, Scope
+from app.core.permissions import AuthContext, Perm, Scope
 from app.db.models.resource_grant import GRANT_ORDER, GrantLevel, Visibility
 from app.db.models.skill import Skill
 from app.db.models.workflow_run import WorkflowRun
-from app.repositories import member_repo, resource_grant_repo, user_repo
 from app.repositories import project as project_repo
+from app.repositories import resource_grant_repo
 
 
 class OwnedResource(Protocol):
@@ -165,7 +165,7 @@ def _agent_allows(
     """Whether an agent principal's grants reach this row at the level `perm` needs.
 
     Everything else with no subject is refused: only a context built by
-    :func:`agent_context` carries `principal_agent_id`, and its grants are matched
+    :meth:`PrincipalService.for_agent_identity` carries `principal_agent_id`, and its grants are matched
     on the resource type as well as the id, so a grant on one kind of row never
     reaches another kind that happens to share the id. A role is never consulted.
     """
@@ -374,161 +374,4 @@ async def visible_resource_ids(
             if resource_type is AGENT and perm is Perm.AGENTS_RUN
             else {}
         ),
-    )
-
-
-async def member_context(
-    db: AsyncSession, *, organization_id: UUID, user_id: UUID
-) -> AuthContext | None:
-    """`user_id` as the member they are now, or `None` when they are not an active one.
-
-    For a run acting for a member: what it does in the organization is done with the
-    role they hold at the moment of the call, not the one they held when the run
-    began, so someone removed or deactivated mid-conversation stops acting through it
-    at once. Read through `member_repo.get_active` for the reason `publisher_context`
-    gives. Unlike that function this never stands anyone in: no member, no context.
-    """
-    member = await member_repo.get_active(db, organization_id=organization_id, user_id=user_id)
-    user = await user_repo.get_by_id(db, user_id) if member is not None else None
-    if member is None or user is None:
-        return None
-    return AuthContext(
-        user_id=user_id,
-        organization_id=organization_id,
-        role=member.role,
-        is_app_admin=user.is_app_admin,
-    )
-
-
-async def decider_context(
-    db: AsyncSession, *, organization_id: UUID, user_id: UUID
-) -> AuthContext | None:
-    """`user_id` as their own request was, for work done on their behalf afterwards.
-
-    Rebuilt the way `get_auth_context` builds a console request's context: the
-    user must exist and be active, the membership is read with `member_repo.get`
-    (not `get_active`, which the request does not use), and an app admin who is no
-    member is still accepted, with no role - they hold every permission anyway.
-    `None` when none of that holds. A continuation a person's decision started
-    runs as exactly who made it, no more and no less.
-    """
-    user = await user_repo.get_by_id(db, user_id)
-    if user is None or not user.is_active:
-        return None
-    membership = await member_repo.get(db, organization_id=organization_id, user_id=user_id)
-    if membership is None and not user.is_app_admin:
-        return None
-    return AuthContext(
-        user_id=user_id,
-        organization_id=organization_id,
-        role=membership.role if membership else "",
-        is_app_admin=user.is_app_admin,
-    )
-
-
-async def acting_member(
-    db: AsyncSession, organization_id: UUID | None, user_id: str | None
-) -> AuthContext | None:
-    """The member a run acts for, with the role they hold now - or `None` when the run
-    acts for no member, or they are no longer an active one.
-
-    :func:`member_context` for a run's own identifiers, which arrive as text, or not at
-    all: a capability that acts in the organization on a member's behalf - a table
-    write, a workflow started, a page bound to data - acts as who they are at the
-    moment of the call, so someone removed mid-conversation stops acting through it at
-    once.
-    """
-    if organization_id is None or user_id is None:
-        return None
-    try:
-        member_id = UUID(user_id)
-    except ValueError:
-        return None
-    return await member_context(db, organization_id=organization_id, user_id=member_id)
-
-
-async def publisher_context(
-    db: AsyncSession,
-    *,
-    organization_id: UUID,
-    publisher_user_id: UUID | None,
-    channel_identity_id: UUID | None = None,
-) -> AuthContext:
-    """The role a turn nobody can name runs under: whoever published the surface.
-
-    A widget on somebody's site, a hosted page behind a link, an agent bound to a
-    Slack channel - on all three the person in front of it is anonymous or is a chat
-    account with no platform user behind it, and a run still takes a subject: the
-    role is what resolves what the agent may reach. So it is the member who
-    published, which is both the honest record and the only answer available.
-
-    **`viewer` when they are no longer a member, when their account has been
-    deactivated, and when there is no publisher recorded at all.** Their departure
-    must not silently *widen* what a public surface reaches, and neither must a row
-    old enough to predate the column naming who made it. That is the whole reason
-    this function exists rather than the two call sites reading a membership each: it
-    was written twice - once for `agent_embeds.owner_user_id` and once for
-    `agent_exposures.created_by_user_id` - and two copies of an authorization
-    decision is one that gets fixed once (#640).
-
-    Deactivation counts as no longer a member, which is why this reads
-    `member_repo.get_active` rather than `get`: the membership row survives a
-    deactivation, so the plain read left a deactivated Owner's widget, hosted page
-    and channel binding running turns at their full authority - an account refused
-    on every path a person signs in through, still spending the organization's
-    budget.
-
-    `channel_identity_id` is a *different* fact and is only passed through: it
-    records who **asked**, while the role comes from who **published**. Merging them
-    would make a channel run claim the sender's authority, which is exactly what an
-    unlinked sender does not have.
-    """
-    role = OrgRoleName.VIEWER.value
-    if publisher_user_id is not None:
-        membership = await member_repo.get_active(
-            db, organization_id=organization_id, user_id=publisher_user_id
-        )
-        if membership is not None:
-            role = membership.role
-    return AuthContext(
-        user_id=publisher_user_id,
-        organization_id=organization_id,
-        role=role,
-        channel_identity_id=channel_identity_id,
-        # `user_id` is the publisher standing in for an asker nobody signed in as, so
-        # per-user memory must refuse rather than attribute their note to the owner (#788).
-        subject_is_publisher_fallback=True,
-    )
-
-
-def agent_context(
-    *,
-    organization_id: UUID,
-    agent_id: UUID,
-    channel_identity_id: UUID | None = None,
-    grants: Iterable[tuple[ResourceType, UUID, GrantLevel]] = (),
-) -> AuthContext:
-    """A context for a run that is the agent itself, acting as no member.
-
-    It has no subject and no role, so it holds no permission: it reaches exactly
-    the rows in `grants`, plus `use` on its own agent so the agent can be run. A
-    run that answers somebody with no account of their own takes this rather than
-    a member's standing, so the person's turn never borrows a role the publisher
-    holds.
-
-    Synchronous and reads nothing: the caller names the grants, typically the
-    tables the agent's spec lists. `channel_identity_id` is passed through to
-    record who asked and decides nothing, as in :func:`publisher_context`.
-    """
-    held = {(AGENT.key, agent_id, GrantLevel.USE.value)}
-    held.update(
-        (resource_type.key, resource_id, level.value)
-        for resource_type, resource_id, level in grants
-    )
-    return replace(
-        AuthContext.anonymous(organization_id),
-        channel_identity_id=channel_identity_id,
-        subject_is_publisher_fallback=True,
-        principal_agent_id=agent_id,
-        agent_grants=frozenset(held),
     )

@@ -120,7 +120,8 @@ from app.schemas.mcp_connection import (
 from app.schemas.resource_grant import AudienceChoice
 from app.schemas.resource_usage import AgentUsage
 from app.services import portal_catalog, portals
-from app.services.access import MCP_CONNECTION, accessible_ids, decider_context, resolve_access
+from app.services.access import MCP_CONNECTION, accessible_ids, resolve_access
+from app.services.authz import PrincipalService
 from app.services.impersonation import refuse_binding_while_impersonating
 from app.services.integrations import IntegrationSetup, slack_oauth
 from app.services.mcp_catalog import get_entry
@@ -3114,8 +3115,8 @@ class McpConnectionService:
             return False
         if account.scope == "user":
             membership = (
-                await decider_context(
-                    self.db, organization_id=organization_id, user_id=account.user_id
+                await PrincipalService(self.db).for_continuation(
+                    organization_id=organization_id, user_id=account.user_id
                 )
                 if account.user_id is not None
                 else None
@@ -3312,8 +3313,7 @@ class McpConnectionService:
                     "Complete account consent in the browser and account that started it."
                 )
             if connection.scope == "org":
-                authority = await decider_context(
-                    self.db,
+                authority = await PrincipalService(self.db).for_continuation(
                     organization_id=connection_scope(connection).subject_id,
                     user_id=acting_user_id,
                 )

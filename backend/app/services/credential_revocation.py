@@ -39,8 +39,8 @@ from app.schemas.credential_revocation import (
     CredentialsRevoked,
     RevocationReason,
 )
-from app.services.access import member_context
 from app.services.agent_trigger import AgentTriggerService
+from app.services.authz import PrincipalService
 from app.services.channel_link import ChannelLinkService
 from app.services.oauth_server import client_name
 from app.services.security_notice import queue_security_notice
@@ -306,8 +306,8 @@ class CredentialRevocationService:
 
     async def _replace_secret(self, trigger: AgentTrigger, creator: UUID) -> None:
         """Replace one routine's signing secret as its creator, or pause it if that fails."""
-        ctx = await member_context(
-            self.db, organization_id=trigger.organization_id, user_id=creator
+        ctx = await PrincipalService(self.db).for_member(
+            organization_id=trigger.organization_id, user_id=creator
         )
         if ctx is not None:
             try:
@@ -323,8 +323,8 @@ class CredentialRevocationService:
     async def _replace_workflow_secret(self, exposure: WorkflowExposure, principal: UUID) -> None:
         """Replace one workflow webhook's signing secret as the person it runs as, or
         pause it if that fails."""
-        ctx = await member_context(
-            self.db, organization_id=exposure.organization_id, user_id=principal
+        ctx = await PrincipalService(self.db).for_member(
+            organization_id=exposure.organization_id, user_id=principal
         )
         if ctx is not None:
             try:

@@ -9,7 +9,7 @@ from app.core.platform_tool_policy import CONDITIONAL_EXECUTION
 from app.db.session import get_db_context
 from app.schemas.task import TaskCreate, TaskUpdate
 from app.schemas.virtual_table import CellValue, RecordUpdate, RecordUpsert
-from app.services.access import member_context
+from app.services.authz import PrincipalService
 from app.services.tasks import TaskService, task_may_schedule_agent_work
 
 _UUID = TypeAdapter(UUID)
@@ -28,8 +28,8 @@ async def may_schedule_agent_work(tool_name: str, deps: AgentDeps, args: dict[st
         return True
     table_id = _UUID.validate_python(args.get("table_id"))
     async with get_db_context() as db:
-        ctx = await member_context(
-            db, organization_id=deps.organization_id, user_id=deps.run_person
+        ctx = await PrincipalService(db).for_member(
+            organization_id=deps.organization_id, user_id=deps.run_person
         )
         if ctx is None:
             return True

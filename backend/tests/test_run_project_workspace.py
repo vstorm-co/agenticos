@@ -18,6 +18,7 @@ from app.agents.audience import RunAudience
 from app.core.exceptions import AuthorizationError, BadRequestError, NotFoundError
 from app.core.permissions import AuthContext
 from app.services import run_project_workspace as module
+from app.services.authz import PrincipalService
 from app.services.run_project_workspace import RunProjectWorkspace
 from app.services.sandbox_workspace import WorkspaceFlushFailure
 from tests.workspaces import document_workspace
@@ -54,7 +55,7 @@ def setup(monkeypatch: pytest.MonkeyPatch) -> SimpleNamespace:
         ),
         close=AsyncMock(return_value=None),
     )
-    monkeypatch.setattr(module, "member_context", member)
+    monkeypatch.setattr(PrincipalService, "for_member", member)
     monkeypatch.setattr(module, "project_for_workspace", guard)
     monkeypatch.setattr(module, "SandboxWorkspaceService", lambda _: service)
     original = document_workspace()
