@@ -1,5 +1,5 @@
 ---
-source_sha: "56cc0d4ef6cb"
+source_sha: "13170eb4a456"
 ---
 
 # Procesamiento de archivos { #file-processing }
@@ -338,7 +338,7 @@ Los adjuntos del chat se leen con **PyMuPDF**, y eso no es configurable. Un
 adjunto no pertenece a ninguna colección, así que no hay configuración guardada
 de la que leer una elección de parser. Los caracteres NUL se eliminan del texto
 extraído antes de guardarlo para que PostgreSQL acepte la subida. Se conservan
-los bytes originales del PDF.
+los bytes originales del PDF. Las ligaduras tipográficas se leen como sus letras (`ﬂoor` como `floor`), aquí igual que en una base de conocimiento, en un archivo leído desde una cuenta conectada y en el paso de documento de un workflow.
 
 La variable `CHAT_PDF_PARSER` que antes elegía entre tres parsers ya no existe.
 Las dos alternativas estaban envueltas en `except Exception: return
@@ -700,6 +700,37 @@ página desaparece de todas las páginas. Una página girada se deja como está.
 línea de LiteParse solo se quita donde coincide palabra por palabra con el principio
 o el final de su página; si no, se queda.
 
+#### Qué lee PyMuPDF del texto de una página { #what-pymupdf-reads-from-a-pages-text }
+
+PyMuPDF escribe la estructura que un PDF declara sobre su texto, nunca una estructura
+adivinada por el aspecto del texto:
+
+- **Encabezados** (solo `markdown`): vienen del esquema del PDF, sus marcadores.
+  Una entrada del esquema se convierte en un encabezado `#` de su nivel en la línea
+  a la que apunta, cuando esa línea contiene su título. Un PDF sin esquema no tiene
+  encabezados; los tamaños de letra no se usan para adivinarlos.
+- **Énfasis** (solo `markdown`): el texto en negrita y cursiva se escribe
+  `**negrita**` y `*cursiva*`, y el texto bajo una anotación de resaltado
+  `==resaltado==`.
+- **Listas**: una línea que empieza con un símbolo de viñeta es un elemento de
+  lista, `- ` en `markdown` y `• ` en `text`. Las listas no se anidan.
+- **Notas al pie**: una nota a la que enlaza su referencia pasa justo después del
+  párrafo que la cita, como `[^1]` y `[^1]: nota` en `markdown` y `[1]` en `text`.
+  Las exportaciones de Word no llevan esos enlaces, así que sus notas se quedan
+  donde están.
+- **Fuentes Symbol**: el texto en Symbol u OpenSymbol, como letras griegas y µ
+  escritas por Word o LibreOffice, se lee como los caracteres que muestra la página
+  en lugar de letras latinas o códigos ilegibles.
+- **Las ligaduras** se leen como sus letras: `ﬂoor` es `floor` y `Konﬁguration` es
+  `Konfiguration`, así que una búsqueda de la palabra las encuentra. `ß`, las
+  diéresis y `œ` son letras, no ligaduras, y se quedan.
+- **Los enlaces web** (solo `markdown`) se escriben `[texto](url)` sobre los
+  caracteres cuyo centro cae en el área del enlace, y un enlace partido en dos
+  líneas es un solo enlace. Solo se escriben direcciones `http`, `https` y `mailto`;
+  cualquier otro enlace conserva su texto. Un enlace dentro de una tabla o un
+  encabezado conserva solo su texto. La salida `text` conserva las palabras sin la
+  dirección.
+
 ### Opciones de LiteParse { #liteparse-options }
 
 | Ajuste | Por defecto | Notas |
@@ -710,6 +741,18 @@ o el final de su página; si no, se queda.
 | `ocr_language` | `eng` | Códigos de Tesseract — tres letras, unidos con `+` para varios (`eng+pol`). Un idioma sin su paquete instalado no lee nada; añade `tesseract-ocr-<lang>` al Dockerfile. |
 | `liteparse_dpi` | `150` | Más alto lee escaneos tenues, más lento. |
 | `max_pages` | `1000` | El ajuste que acota el coste de un documento; `parse_timeout_seconds` solo acota la espera. |
+
+En la salida `markdown`, los enlaces web de un PDF se escriben `[texto](url)` sobre
+las palabras que cubren. No se usa la salida de enlaces propia de LiteParse: pierde
+algunos enlaces y pone otros en la línea de encima de la que cubren. Los enlaces
+salen en cambio de las anotaciones de enlace de la página, con la misma regla que
+PyMuPDF: una palabra pertenece a un enlace cuando su centro cae en el área del enlace.
+
+Un párrafo solo cambia donde sus palabras coinciden exactamente con su texto, así que
+uno que no se puede emparejar conserva su texto sin enlaces. Un punto o una coma
+después de un enlace quedan fuera de él, como GitHub termina un autoenlace. Solo se
+escriben direcciones `http`, `https` y `mailto`. Los enlaces en tablas no se
+escriben.
 
 ### Opciones de Docling { #docling-options }
 
@@ -899,6 +942,30 @@ Los tres se deciden **por colección**, no por deployment, en
 | **Modelo y anchura** | Se registran en la base de conocimiento al crearla (`embedding_model`, `embedding_dim`) y no cambian nunca después — `PgVectorStore` escribe `embedding vector(N)` una sola vez, así que un segundo modelo o no se puede escribir o se compara en silencio con vectores de otro espacio. Una colección nueva elige uno de los modelos que sirve su provider; no hay valor por defecto del deployment. |
 | **Provider** | Qué proveedor sirve ese modelo (`embedding_provider`). **Es modificable**, a diferencia del modelo: el mismo modelo con la misma anchura produce vectores del mismo espacio se sirva desde donde se sirva, así que `PATCH /kb/{id}` mueve una colección entre providers y deja válido todo lo ya indexado. |
 | **Credencial** | La clave del vault elegida en la colección (`embedding_secret_id`), que es lo que se le factura a la organización y que tiene que ser una clave **de ese provider**. No hay clave de embeddings a nivel de deployment: una colección nueva personal o de organización tiene que nombrar una, y una colección sin clave utilizable rechaza indexar y buscar hasta que tenga una. El provider `ollama` es **sin clave** — un Ollama en la red del propio deployment — así que una colección en él no nombra ninguna clave y se rechaza si lo intenta; nombra en su lugar una **conexión de servicio** (`embedding_endpoint_id`), una fila bajo Knowledge → Integrations que lleva la dirección, la propia de la organización o una de todo el deployment que haya registrado el administrador de la aplicación. El provider propio `openai_compatible` se alcanza igual, y su clave vive en la conexión ([más abajo](#a-custom-openai-compatible-endpoint-and-the-test)). Una colección **app-scoped** no pertenece a ninguna organización y por tanto no tiene vault del que nombrar una clave; solo puede generar embeddings a través de un provider sin clave en una conexión de todo el deployment, y elegir uno con clave se rechaza donde se eligió el provider. |
+
+#### Qué se incrusta y se puntúa por palabras clave { #what-is-embedded-and-keyword-scored }
+
+Un fragmento se guarda con sus enlaces, para que un agente pueda dar la dirección al
+usuario y una cita la muestre. Pero la dirección de un enlace no dice nada de lo que
+significa el pasaje, así que el texto que se incrusta es el fragmento sin
+direcciones:
+
+- `[la página de precios](https://example.com/p?utm_source=mail)` se incrusta como `la página de precios`;
+- un autoenlace como `<https://docs.example.com>` pierde los corchetes angulares y conserva la dirección, que es el único texto que muestra;
+- un escape de Markdown pierde su barra invertida, así que `1\. Paso` se incrusta como `1. Paso`.
+
+Las imágenes, el HTML en línea, el código y los enlaces de referencia y sus
+definiciones se incrustan como están escritos. Un fragmento de una página `text` se
+incrusta como está guardado. Un enlace que la estrategia `recursive` o `fixed` corta
+en dos no se reconoce y queda en el texto incrustado.
+
+Un fragmento nuevo anota estas reglas en sus metadatos (`embedding_text`, ahora `2`).
+Un fragmento guardado antes no tiene la anotación y se incrustó como su texto
+guardado, así que el **Test** de incrustaciones lo vuelve a incrustar tal como está
+guardado y sigue pasando; vuelva a ingerir la base de conocimiento para quitar las
+direcciones de enlace de sus incrustaciones. La búsqueda híbrida puntúa cada
+fragmento sobre el mismo texto sin direcciones desde ya, porque ningún valor guardado
+tiene que coincidir con él.
 
 #### Un endpoint propio compatible con OpenAI y el Test { #a-custom-openai-compatible-endpoint-and-the-test }
 

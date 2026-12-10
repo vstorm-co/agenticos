@@ -1,5 +1,5 @@
 ---
-source_sha: "56cc0d4ef6cb"
+source_sha: "13170eb4a456"
 ---
 
 # Dateiverarbeitung { #file-processing }
@@ -353,7 +353,7 @@ Chat-Anhänge werden mit **PyMuPDF** gelesen, und das ist nicht konfigurierbar.
 Ein Anhang gehört zu keiner Collection, es gibt also keine gespeicherte
 Konfiguration, aus der eine Parser-Wahl gelesen werden könnte. NUL-Zeichen
 werden vor dem Speichern aus dem extrahierten Text entfernt, damit PostgreSQL
-den Upload annehmen kann. Die Originalbytes der PDF-Datei bleiben erhalten.
+den Upload annehmen kann. Die Originalbytes der PDF-Datei bleiben erhalten. Gesetzte Ligaturen werden als ihre Buchstaben gelesen (`ﬂoor` als `floor`), hier wie in einer Wissensdatenbank, in einer Datei aus einem verbundenen Konto und im Dokumentschritt eines Workflows.
 
 Die Variable `CHAT_PDF_PARSER`, die früher zwischen drei Parsern wählte, gibt es
 nicht mehr. Beide Alternativen waren in `except Exception: return
@@ -726,6 +726,39 @@ Seitenzahl besteht, verschwindet von allen Seiten. Eine gedrehte Seite bleibt, w
 sie ist. Eine LiteParse-Zeile wird nur entfernt, wo sie Wort für Wort zum Anfang
 oder Ende ihrer Seite passt; sonst bleibt sie.
 
+#### Was PyMuPDF aus dem Text einer Seite liest { #what-pymupdf-reads-from-a-pages-text }
+
+PyMuPDF schreibt die Struktur, die ein PDF über seinen Text angibt, nie eine aus dem
+Aussehen des Texts geratene Struktur:
+
+- **Überschriften** (nur `markdown`) stammen aus der Gliederung des PDFs, seinen
+  Lesezeichen. Ein Gliederungseintrag wird auf seiner Ebene zu einer
+  `#`-Überschrift auf der Zeile, auf die er zeigt, wenn diese Zeile seinen Titel
+  enthält. Ein PDF ohne Gliederung bekommt keine Überschriften; Schriftgrößen
+  werden nicht zum Raten benutzt.
+- **Hervorhebungen** (nur `markdown`): fetter und kursiver Text wird als `**fett**`
+  und `*kursiv*` geschrieben, Text unter einer Hervorhebungsannotation als
+  `==hervorgehoben==`.
+- **Listen**: eine Zeile, die mit einem Aufzählungszeichen beginnt, ist ein
+  Listenelement, `- ` in `markdown` und `• ` in `text`. Listen werden nicht
+  verschachtelt.
+- **Fußnoten**: eine Fußnote, auf die ihr Verweis verlinkt, rückt direkt hinter
+  den Absatz, der sie zitiert, als `[^1]` und `[^1]: Notiz` in `markdown` und `[1]`
+  in `text`. Word-Exporte enthalten solche Links nicht, ihre Fußnoten bleiben also
+  an ihrem Platz.
+- **Symbol-Schriften**: Text in Symbol oder OpenSymbol, etwa griechische Buchstaben
+  und µ aus Word oder LibreOffice, liest sich als die Zeichen, die die Seite zeigt,
+  statt als lateinische Buchstaben oder unlesbare Codes.
+- **Ligaturen** werden als ihre Buchstaben gelesen: `ﬂoor` ist `floor` und
+  `Konﬁguration` ist `Konfiguration`, sodass eine Suche nach dem Wort sie findet.
+  `ß`, Umlaute und `œ` sind Buchstaben, keine Ligaturen, und bleiben.
+- **Weblinks** (nur `markdown`) werden als `[Text](URL)` auf die Zeichen
+  geschrieben, deren Mitte im Bereich des Links liegt, und ein über zwei Zeilen
+  umbrochener Link ist ein Link. Nur Adressen mit `http`, `https` und `mailto`
+  werden geschrieben; jeder andere Link behält seinen Text. Ein Link in einer
+  Tabelle oder einer Überschrift behält nur seinen Text. Die Ausgabe `text` behält
+  die Wörter ohne die Adresse.
+
 ### LiteParse-Optionen { #liteparse-options }
 
 | Einstellung | Vorgabe | Anmerkungen |
@@ -736,6 +769,19 @@ oder Ende ihrer Seite passt; sonst bleibt sie.
 | `ocr_language` | `eng` | Tesseract-Codes — drei Buchstaben, mit `+` verbunden für mehrere (`eng+pol`). Eine Sprache ohne installiertes Paket liest nichts; fügen Sie `tesseract-ocr-<lang>` in das Dockerfile ein. |
 | `liteparse_dpi` | `150` | Höher liest blasse Scans, ist aber langsamer. |
 | `max_pages` | `1000` | Die Einstellung, die die Kosten eines Dokuments begrenzt; `parse_timeout_seconds` begrenzt nur die Wartezeit. |
+
+In der Ausgabe `markdown` werden die Weblinks eines PDFs als `[Text](URL)` auf die
+Wörter geschrieben, die sie abdecken. Die eigene Link-Ausgabe von LiteParse wird
+nicht verwendet: Sie verliert manche Links und setzt andere auf die Zeile über der,
+die sie abdecken. Die Links kommen stattdessen aus den Link-Annotationen der Seite,
+nach derselben Regel wie bei PyMuPDF: Ein Wort gehört zu einem Link, wenn seine
+Mitte im Bereich des Links liegt.
+
+Ein Absatz wird nur dort geändert, wo seine Wörter genau zu seinem Text passen; einer,
+der sich nicht zuordnen lässt, behält seinen Text ohne Links. Ein Punkt oder Komma
+nach einem Link bleibt außerhalb, so wie GitHub einen Autolink beendet. Nur Adressen
+mit `http`, `https` und `mailto` werden geschrieben. Links in Tabellen werden nicht
+geschrieben.
 
 ### Docling-Optionen { #docling-options }
 
@@ -929,6 +975,29 @@ Alle drei werden **pro Collection** entschieden, nicht pro Deployment, von
 | **Modell und Breite** | Bei der Erstellung auf der Wissensdatenbank festgehalten (`embedding_model`, `embedding_dim`) und danach nie geändert — `PgVectorStore` schreibt `embedding vector(N)` ein einziges Mal, ein zweites Modell lässt sich also entweder nicht schreiben oder wird still gegen Vektoren aus einem anderen Raum verglichen. Eine neue Collection wählt eines der Models, die ihr Provider bereitstellt; einen Deployment-Standard gibt es nicht. |
 | **Provider** | Welcher Anbieter dieses Modell bereitstellt (`embedding_provider`). **Änderbar**, anders als das Modell: dasselbe Modell in derselben Breite erzeugt Vektoren im selben Raum, von wo aus es auch bedient wird, `PATCH /kb/{id}` verschiebt eine Collection also zwischen Providern und lässt alles bereits Indexierte gültig. |
 | **Zugangsdaten** | Der auf der Collection gewählte Vault-Schlüssel (`embedding_secret_id`), der der Organisation in Rechnung gestellt wird und der ein Schlüssel **für diesen Provider** sein muss. Einen deploymentweiten Embedding-Schlüssel gibt es nicht: Eine neue persönliche oder Organisations-Collection muss einen benennen, und eine Collection ohne brauchbaren Schlüssel verweigert Indexierung und Suche, bis sie einen hat. Der Provider `ollama` ist **schlüssellos** — ein Ollama im Netz des Deployments selbst — eine Collection auf ihm benennt also keinen Schlüssel und wird abgelehnt, wenn sie es versucht; sie benennt stattdessen eine **Dienstverbindung** (`embedding_endpoint_id`), eine Zeile unter Knowledge → Integrations, die die Adresse trägt, die eigene der Organisation oder eine deploymentweite, die der App-Administrator registriert hat. Der eigene Provider `openai_compatible` wird genauso erreicht, und sein Schlüssel liegt an der Verbindung ([unten](#a-custom-openai-compatible-endpoint-and-the-test)). Eine **app-scoped** Collection gehört zu keiner Organisation und hat damit keinen Vault, aus dem sie einen Schlüssel benennen könnte; sie darf nur über einen schlüssellosen Provider an einer deploymentweiten Verbindung einbetten, und die Wahl eines Providers mit Schlüssel wird für sie dort abgelehnt, wo der Provider gewählt wurde. |
+
+#### Was eingebettet und nach Schlüsselwörtern bewertet wird { #what-is-embedded-and-keyword-scored }
+
+Ein Chunk wird mit seinen Links gespeichert, damit ein Agent dem Nutzer die Adresse
+nennen kann und ein Zitat sie zeigt. Die Adresse eines Links sagt aber nichts
+darüber, was die Passage bedeutet, daher wird der Chunk ohne Adressen eingebettet:
+
+- `[die Preisseite](https://example.com/p?utm_source=mail)` wird als `die Preisseite` eingebettet;
+- ein Autolink wie `<https://docs.example.com>` verliert seine spitzen Klammern und behält die Adresse, den einzigen Text, den er zeigt;
+- ein Markdown-Escape verliert seinen Backslash, sodass `1\. Schritt` als `1. Schritt` eingebettet wird.
+
+Bilder, Inline-HTML, Code sowie Referenzlinks und ihre Definitionen werden so
+eingebettet, wie sie geschrieben sind. Ein Chunk aus einer `text`-Seite wird so
+eingebettet, wie er gespeichert ist. Ein Link, den die Strategie `recursive` oder
+`fixed` in zwei Teile schneidet, wird nicht erkannt und bleibt im eingebetteten Text.
+
+Ein neuer Chunk vermerkt diese Regeln in seinen Metadaten (`embedding_text`, derzeit
+`2`). Ein früher gespeicherter Chunk hat keinen Vermerk und wurde als sein
+gespeicherter Text eingebettet, daher bettet der **Test** der Einbettungen ihn so ein,
+wie er gespeichert ist, und er besteht weiter; lesen Sie die Wissensdatenbank neu
+ein, um die Link-Adressen aus ihren Einbettungen zu entfernen. Die hybride Suche
+bewertet jeden Chunk sofort auf demselben Text ohne Adressen, da kein gespeicherter
+Wert mit ihm übereinstimmen muss.
 
 #### Ein eigener OpenAI-kompatibler Endpunkt und der Test { #a-custom-openai-compatible-endpoint-and-the-test }
 

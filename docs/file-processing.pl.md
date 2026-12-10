@@ -1,5 +1,5 @@
 ---
-source_sha: "56cc0d4ef6cb"
+source_sha: "13170eb4a456"
 ---
 
 # Przetwarzanie plików { #file-processing }
@@ -328,7 +328,7 @@ Załączniki z czatu czyta **PyMuPDF** i nie da się tego skonfigurować. Załą
 nie należy do żadnej kolekcji, więc nie ma zapisanej konfiguracji, z której
 dałoby się odczytać wybór parsera. Znaki NUL są usuwane z wyodrębnionego
 tekstu przed zapisem, aby PostgreSQL mógł przyjąć przesłany plik. Oryginalne
-bajty pliku PDF pozostają bez zmian.
+bajty pliku PDF pozostają bez zmian. Ligatury złożone w druku czyta się jako ich litery (`ﬂoor` jako `floor`), tak samo jak w bazie wiedzy, w pliku odczytanym z połączonego konta i w kroku dokumentu w workflow.
 
 Zmiennej `CHAT_PDF_PARSER`, która kiedyś wybierała między trzema parserami, już
 nie ma. Obie alternatywy były opakowane w `except Exception: return
@@ -679,6 +679,36 @@ zostaje w dokumencie raz; linia będąca samym numerem strony znika ze wszystkic
 stron. Obrócona strona zostaje bez zmian. Linia LiteParse jest usuwana tylko tam,
 gdzie słowo w słowo pasuje do początku lub końca strony; w przeciwnym razie zostaje.
 
+#### Co PyMuPDF czyta z tekstu strony { #what-pymupdf-reads-from-a-pages-text }
+
+PyMuPDF zapisuje strukturę, którą PDF deklaruje o swoim tekście, nigdy strukturę
+zgadywaną z wyglądu tekstu:
+
+- **Nagłówki** (tylko `markdown`) pochodzą z konspektu PDF, czyli jego zakładek.
+  Wpis konspektu staje się nagłówkiem `#` na swoim poziomie, na linii, którą
+  wskazuje, gdy ta linia zawiera tytuł wpisu. PDF bez konspektu nie dostaje
+  nagłówków; rozmiar czcionki nie służy do ich zgadywania.
+- **Wyróżnienia** (tylko `markdown`): pogrubienie i kursywa są zapisywane jako
+  `**pogrubienie**` i `*kursywa*`, a tekst pod adnotacją wyróżnienia jako
+  `==wyróżnienie==`.
+- **Listy**: linia zaczynająca się od znaku punktora jest elementem listy, `- ` w
+  `markdown` i `• ` w `text`. Listy nie są zagnieżdżane.
+- **Przypisy**: przypis, do którego prowadzi link z odwołania, trafia zaraz za
+  akapit, który go cytuje, jako `[^1]` i `[^1]: treść` w `markdown` oraz `[1]` w
+  `text`. Eksporty z Worda nie mają takich linków, więc ich przypisy zostają na
+  miejscu.
+- **Czcionki Symbol**: tekst złożony w Symbol lub OpenSymbol, na przykład greckie
+  litery i µ zapisane przez Word lub LibreOffice, czyta się jako znaki widoczne na
+  stronie zamiast liter łacińskich lub nieczytelnych kodów.
+- **Ligatury** czyta się jako ich litery: `ﬂoor` to `floor`, a `Konﬁguration` to
+  `Konfiguration`, więc wyszukiwanie słowa je znajduje. `ß`, umlauty i `œ` są
+  literami, nie ligaturami, i zostają.
+- **Linki internetowe** (tylko `markdown`) są zapisywane jako `[etykieta](url)` na
+  znakach, których środek leży w obszarze linku, a link zawinięty na dwie linie
+  jest jednym linkiem. Zapisywane są tylko adresy `http`, `https` i `mailto`; każdy
+  inny link zachowuje swój tekst. Link w tabeli lub nagłówku zachowuje tylko tekst.
+  Wynik `text` zachowuje słowa bez adresu.
+
 ### Opcje LiteParse { #liteparse-options }
 
 | Ustawienie | Domyślnie | Uwagi |
@@ -689,6 +719,17 @@ gdzie słowo w słowo pasuje do początku lub końca strony; w przeciwnym razie 
 | `ocr_language` | `eng` | Kody Tesseracta — trzy litery, łączone przez `+` dla kilku (`eng+pol`). Język bez zainstalowanej paczki nie przeczyta nic; dodaj `tesseract-ocr-<lang>` do Dockerfile'a. |
 | `liteparse_dpi` | `150` | Wyżej czyta blade skany, ale wolniej. |
 | `max_pages` | `1000` | Ustawienie, które ogranicza koszt jednego dokumentu; `parse_timeout_seconds` ogranicza tylko czas oczekiwania. |
+
+W wyniku `markdown` linki internetowe z PDF są zapisywane jako `[etykieta](url)`
+na słowach, które obejmują. Własne linki LiteParse nie są używane: część gubi, a
+inne umieszcza w linii nad tą, którą obejmują. Linki pochodzą zamiast tego z
+adnotacji linków strony, według tej samej reguły co w PyMuPDF: słowo należy do
+linku, gdy jego środek leży w obszarze linku.
+
+Akapit zmienia się tylko tam, gdzie jego słowa dokładnie odpowiadają jego tekstowi,
+więc akapit, którego nie da się dopasować, zachowuje tekst bez linków. Kropka lub
+przecinek po linku zostaje poza nim, tak jak GitHub kończy autolink. Zapisywane są
+tylko adresy `http`, `https` i `mailto`. Linki w tabelach nie są zapisywane.
 
 ### Opcje Docling { #docling-options }
 
@@ -875,6 +916,28 @@ przez `app/services/embedding_resolution.py` w oparciu o katalog w
 | **Model i szerokość** | Zapisywane na bazie wiedzy przy tworzeniu (`embedding_model`, `embedding_dim`) i nigdy potem niezmieniane — `PgVectorStore` zapisuje `embedding vector(N)` raz, więc drugi model albo nie da się zapisać, albo jest po cichu porównywany z wektorami z innej przestrzeni. Nowa kolekcja wybiera jeden z modeli, które serwuje jej provider; nie ma wartości domyślnej wdrożenia. |
 | **Provider** | Który dostawca obsługuje ten model (`embedding_provider`). **Zmienialny**, inaczej niż model: ten sam model o tej samej szerokości produkuje wektory w tej samej przestrzeni niezależnie od tego, skąd jest serwowany, więc `PATCH /kb/{id}` przenosi kolekcję między providerami i zostawia wszystko, co już zaindeksowane, ważne. |
 | **Poświadczenie** | Klucz z vault wybrany na kolekcji (`embedding_secret_id`), czyli to, za co organizacja jest rozliczana i co musi być kluczem **dla tego providera**. Nie ma klucza embeddingowego na poziomie wdrożenia: nowa kolekcja osobista albo organizacyjna musi wskazać klucz, a kolekcja bez używalnego klucza odmawia indeksowania i wyszukiwania, dopóki go nie dostanie. Provider `ollama` jest **bezkluczowy** — to Ollama w sieci samego wdrożenia — więc kolekcja u niego nie wskazuje żadnego klucza i zostaje odrzucona, jeśli spróbuje; zamiast tego wskazuje **połączenie usługi** (`embedding_endpoint_id`), wiersz w Knowledge → Integrations, który niesie adres, własny organizacji albo ogólnowdrożeniowy, zarejestrowany przez administratora aplikacji. Własny provider `openai_compatible` osiąga się tak samo, a jego klucz mieszka na połączeniu ([niżej](#a-custom-openai-compatible-endpoint-and-the-test)). Kolekcja **app-scoped** nie należy do żadnej organizacji, więc nie ma vaultu, z którego mogłaby wskazać klucz; może embedować wyłącznie przez providera bezkluczowego na połączeniu ogólnowdrożeniowym, a wybór providera z kluczem jest dla niej odrzucany tam, gdzie provider był wybierany. |
+
+#### Co jest osadzane i oceniane słowami kluczowymi { #what-is-embedded-and-keyword-scored }
+
+Fragment jest zapisywany razem z linkami, aby agent mógł podać adres użytkownikowi,
+a cytowanie go pokazywało. Adres linku nie mówi jednak nic o znaczeniu fragmentu,
+więc osadzany tekst to fragment bez adresów:
+
+- `[strona z cennikiem](https://example.com/p?utm_source=mail)` jest osadzana jako `strona z cennikiem`;
+- autolink, taki jak `<https://docs.example.com>`, traci nawiasy i zachowuje adres, który jest jedynym tekstem, jaki pokazuje;
+- znak ucieczki Markdown traci ukośnik, więc `1\. Krok` jest osadzany jako `1. Krok`.
+
+Obrazy, inline HTML, kod oraz linki referencyjne i ich definicje są osadzane tak,
+jak zapisano. Fragment ze strony `text` jest osadzany tak, jak jest zapisany. Link
+przecięty na dwie części przez strategię `recursive` lub `fixed` nie zostaje
+rozpoznany i pozostaje w osadzanym tekście.
+
+Nowy fragment zapisuje te reguły w metadanych (`embedding_text`, obecnie `2`).
+Fragment zapisany wcześniej nie ma tego zapisu i był osadzony jako zapisany tekst,
+więc **Test** osadzeń osadza go ponownie tak, jak jest zapisany, i nadal przechodzi;
+przetwórz bazę wiedzy ponownie, aby usunąć adresy linków z jej osadzeń.
+Wyszukiwanie hybrydowe od razu ocenia każdy fragment na tym samym tekście bez
+adresów, bo żaden zapisany wynik nie musi się z nim zgadzać.
 
 #### Własny endpoint zgodny z OpenAI i Test { #a-custom-openai-compatible-endpoint-and-the-test }
 

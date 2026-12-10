@@ -311,6 +311,9 @@ Chat attachments are read with **PyMuPDF**, and that is not configurable. An
 attachment belongs to no collection, so there is no stored configuration to read
 a parser choice from. NUL characters are removed from the extracted text before
 it is stored so PostgreSQL can accept the upload. The original PDF bytes are kept.
+Typeset ligatures read as their letters (`ﬂoor` as `floor`), here as in a
+knowledge base, in a file read from a connected account and in a workflow's
+document step.
 
 The `CHAT_PDF_PARSER` variable that used to select between three parsers is
 gone. Both alternatives were wrapped in `except Exception: return
@@ -651,6 +654,34 @@ page number goes from every page. A rotated page is left as it is. A LiteParse l
 is taken out only where it matches the start or end of its page word for word;
 otherwise it stays.
 
+#### What PyMuPDF reads from a page's text { #what-pymupdf-reads-from-a-pages-text }
+
+PyMuPDF writes the structure a PDF declares about its text, never structure
+guessed from how the text looks:
+
+- **Headings** (`markdown` only) come from the PDF's outline, its bookmarks. An
+  outline entry becomes a `#` heading at its outline level on the line it points
+  at, when that line holds the entry's title. A PDF without an outline gets no
+  headings; font sizes are not used to guess them.
+- **Emphasis** (`markdown` only): bold and italic text is written `**bold**` and
+  `*italic*`, and text under a highlight annotation `==highlighted==`.
+- **Lists**: a line that starts with a bullet glyph is a list item, `- ` in
+  `markdown` and `• ` in `text`. Lists are not nested.
+- **Footnotes**: a footnote whose reference links to it moves right after the
+  paragraph that cites it, as `[^1]` and `[^1]: note` in `markdown` and `[1]` in
+  `text`. Word exports carry no such links, so their notes stay where they are.
+- **Symbol fonts**: text set in Symbol or OpenSymbol, such as Greek letters and µ
+  written by Word or LibreOffice, reads as the characters the page shows instead of
+  Latin letters or unreadable codes.
+- **Ligatures** read as their letters: `ﬂoor` is `floor` and `Konﬁguration` is
+  `Konfiguration`, so a search for the word finds them. `ß`, umlauts and `œ` are
+  letters, not ligatures, and stay.
+- **Web links** (`markdown` only) are written `[label](url)` on the characters
+  whose centre lies in the link's area, and a link wrapped over two lines is one
+  link. Only `http`, `https` and `mailto` addresses are written; any other link
+  keeps its text. A link inside a table or a heading keeps its text only.
+  `text` output keeps the words without the address.
+
 ### LiteParse options
 
 | Setting | Default | Notes |
@@ -661,6 +692,17 @@ otherwise it stays.
 | `ocr_language` | `eng` | Tesseract codes — three letters, `+`-joined for several (`eng+pol`). A language with no pack installed reads nothing; add `tesseract-ocr-<lang>` to the Dockerfile. |
 | `liteparse_dpi` | `150` | Higher reads faint scans, slower. |
 | `max_pages` | `1000` | The setting that bounds the cost of one document; `parse_timeout_seconds` only bounds the wait. |
+
+In `markdown` output, a PDF's web links are written `[label](url)` on the words
+they cover. LiteParse's own link output is not used: it drops some links and puts
+others on the line above the one they cover. The links come from the page's link
+annotations instead, by the same rule as PyMuPDF: a word belongs to a link when its
+centre lies in the link's area.
+
+A paragraph is changed only where its words match its text exactly, so one that
+cannot be matched keeps its text without links. A full stop or comma after a link
+stays outside it, as GitHub ends an autolink. Only `http`, `https` and `mailto`
+addresses are written. Links in tables are not written.
 
 ### Docling options
 
@@ -838,6 +880,28 @@ All three are decided **per collection**, not per deployment, by
 | **Model and width** | Recorded on the knowledge base at creation (`embedding_model`, `embedding_dim`) and never changed afterwards — `PgVectorStore` writes `embedding vector(N)` once, so a second model either cannot be written or is silently compared against vectors from another space. A new collection chooses one of the models its provider serves; there is no deployment default. |
 | **Provider** | Which provider serves that model (`embedding_provider`). **Changeable**, unlike the model: the same model at the same width produces vectors in the same space wherever it is served from, so `PATCH /kb/{id}` moves a collection between providers and leaves everything already indexed valid. |
 | **Credential** | The vault key chosen on the collection (`embedding_secret_id`), which is what the organization is billed for, and which must be a key **for that provider**. There is no deployment-wide embedding key: a new personal or organization collection has to name one, and a collection without a usable key refuses to index or search until it has one. The `ollama` provider is **keyless** - an Ollama on the deployment's own network - so a collection on it names no key and is refused if it tries to; it names a **service connection** instead (`embedding_endpoint_id`), a row under Knowledge → Integrations that carries the address, the organization's own or a deployment-wide one the app admin registered. The custom `openai_compatible` provider is reached the same way, and its key lives on the connection ([below](#a-custom-openai-compatible-endpoint-and-the-test)). An **app-scoped** collection belongs to no organization and so has no vault to name a key from; it may embed only through a keyless provider at a deployment-wide connection, and choosing a keyed one for it is refused where the provider was chosen. |
+
+#### What is embedded and keyword-scored { #what-is-embedded-and-keyword-scored }
+
+A chunk is stored with its links, so an agent can give the address to the user
+and a citation shows it. A link's address says nothing about what the passage
+means, though, so the text that is embedded is the chunk without addresses:
+
+- `[the pricing page](https://example.com/p?utm_source=mail)` is embedded as `the pricing page`;
+- an autolink such as `<https://docs.example.com>` loses its brackets and keeps the address, which is the only text it shows;
+- a Markdown backslash escape loses its backslash, so `1\. Step` is embedded as `1. Step`.
+
+Images, inline HTML, code, and reference-style links and their definitions are
+embedded as written. A chunk from a `text` page is embedded as stored. A link cut in
+two by the `recursive` or `fixed` strategy is not recognised and stays in the
+embedded text.
+
+A new chunk records these rules in its metadata (`embedding_text`, now `2`). A
+chunk stored before has no record and was embedded as its stored text, so the
+embedding **Test** re-embeds it as stored and it keeps passing; re-ingest the
+collection to leave its link addresses out of its embeddings. Hybrid search scores
+every chunk on the same text without addresses at once, since no stored score has to
+agree with it.
 
 #### A custom OpenAI-compatible endpoint, and the Test { #a-custom-openai-compatible-endpoint-and-the-test }
 
