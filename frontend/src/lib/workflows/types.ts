@@ -218,7 +218,7 @@ export interface NodeInstance {
 export const QUICK_LOG_MESSAGE_MAX = 500;
 
 /** What a quick log says unless the builder writes something else. */
-export const QUICK_LOG_DEFAULT_MESSAGE = "{{step}} → {{outcome}}";
+export const QUICK_LOG_DEFAULT_MESSAGE = "{{step}} → {{outcome}}: {{output}}{{error}}";
 
 /** Mirrors `QuickLog`: a message template and the outputs that log, null for every one. */
 export interface QuickLog {

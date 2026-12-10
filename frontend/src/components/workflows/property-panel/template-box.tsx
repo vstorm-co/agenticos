@@ -34,6 +34,10 @@ interface TemplateBoxProps {
   suggestions: readonly Suggestion[];
   disabled?: boolean;
   placeholder?: string;
+  /** The most characters the box takes. */
+  maxLength?: number;
+  /** What the suggestion list is called, when it is not the earlier steps' values. */
+  suggestionsLabel?: string;
   invalid: boolean;
   onChange: (value: string) => void;
   onBlur: FocusEventHandler;
@@ -68,6 +72,8 @@ export const TemplateBox = forwardRef<HTMLInputElement & HTMLTextAreaElement, Te
       suggestions,
       disabled,
       placeholder,
+      maxLength,
+      suggestionsLabel,
       invalid,
       onChange,
       onBlur,
@@ -152,7 +158,8 @@ export const TemplateBox = forwardRef<HTMLInputElement & HTMLTextAreaElement, Te
             "bg-card text-foreground pointer-events-none absolute inset-0 overflow-hidden rounded-lg border-[1.5px] border-transparent px-3",
             multiline
               ? // A box several lines tall reserves its scrollbar's room; the copy the same.
-                "[scrollbar-gutter:stable] py-2 text-sm break-words whitespace-pre-wrap"
+                // Size and line height match the textarea's, or the caret drifts off the text.
+                "[scrollbar-gutter:stable] py-2 text-base leading-relaxed break-words whitespace-pre-wrap md:text-sm"
               : "flex items-center py-1 text-base whitespace-pre md:text-sm",
             disabled && "opacity-50",
           )}
@@ -185,6 +192,7 @@ export const TemplateBox = forwardRef<HTMLInputElement & HTMLTextAreaElement, Te
           value={value}
           disabled={disabled}
           placeholder={placeholder}
+          maxLength={maxLength}
           aria-invalid={invalid}
           className={cn(
             "selection:bg-primary/20 caret-foreground relative bg-transparent text-transparent enabled:hover:bg-transparent",
@@ -205,7 +213,15 @@ export const TemplateBox = forwardRef<HTMLInputElement & HTMLTextAreaElement, Te
           }}
           onScroll={follow}
         />
-        {open && <SuggestionList id={listId} suggestions={matches} active={shown} onPick={pick} />}
+        {open && (
+          <SuggestionList
+            id={listId}
+            suggestions={matches}
+            active={shown}
+            label={suggestionsLabel}
+            onPick={pick}
+          />
+        )}
       </div>
     );
   },

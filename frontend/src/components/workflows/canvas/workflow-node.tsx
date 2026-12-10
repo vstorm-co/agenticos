@@ -573,7 +573,13 @@ function WorkflowCard({
       )}
       {/* A step the catalog does not know has no outputs to log. */}
       {(definition !== null || instance.quick_log != null) && (
-        <QuickLogControl instance={instance} outputs={outputs} name={name} readOnly={readOnly} />
+        <QuickLogControl
+          instance={instance}
+          outputs={outputs}
+          name={name}
+          definition={definition}
+          readOnly={readOnly}
+        />
       )}
       {resizable && (
         // First, so the handles painted after it stay on top of its edges.

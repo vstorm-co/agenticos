@@ -6579,7 +6579,7 @@
       },
       "workflow-logs": {
         "title": "Its log",
-        "body": "The lines this workflow's steps wrote with a quick log, newest first. Narrow them by step, outcome or time, search the message, and add test runs. A line opens the run that wrote it."
+        "body": "The lines this workflow's steps wrote with a quick log, newest first. Narrow them by step, outcome or time, search the message, and hide test runs. A line opens the run that wrote it."
       },
       "workflow-log-alerts": {
         "title": "Its alerts",
@@ -7546,7 +7546,9 @@
       "logFilterAnyOutcome": "Any outcome",
       "logFilterSince": "Written",
       "logFilterAnySince": "Any time",
-      "logIncludeTest": "Include test runs",
+      "logIncludeTest": "Test runs",
+      "logLastRun": "Last run only",
+      "logLastRunValue": "Last run",
       "logTest": "test",
       "logPinned": "pinned",
       "logsEmpty": "Nothing logged yet",
@@ -13258,6 +13260,17 @@
     "quickLogNoOutputs": "Pick at least one output.",
     "quickLogNoPorts": "This step has no outputs, so it writes a line when it fails.",
     "quickLogMark": "Writes a log line",
+    "quickLogInsert": "Insert a value",
+    "quickLogSuggestions": "Values you can use",
+    "quickLogStep": "Step name",
+    "quickLogOutcome": "Port it left by",
+    "quickLogOutput": "Whole output",
+    "quickLogInput": "Whole input",
+    "quickLogError": "Error",
+    "quickLogInputField": "Input · {type}",
+    "quickLogField": "Output · {type}",
+    "quickLogFieldUntyped": "Output",
+    "quickLogInputFieldUntyped": "Input",
     "menuSwitchOff": "Switch off",
     "menuResetSize": "Reset size",
     "menuSwitchOn": "Switch on",

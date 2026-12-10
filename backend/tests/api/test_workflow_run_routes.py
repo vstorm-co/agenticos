@@ -1382,6 +1382,7 @@ class TestWorkflowLogsRoute:
                 whole = await http.get(self._url(workflow.id, f"?run={run}"))
                 dashless = await http.get(self._url(workflow.id, f"?run={run.hex}"))
                 start = await http.get(self._url(workflow.id, "?run=3f2a1b9c-4"))
+                last = await http.get(self._url(workflow.id, "?run=last"))
                 refused = [
                     await http.get(self._url(workflow.id, f"?run={value}"))
                     for value in (
@@ -1393,13 +1394,17 @@ class TestWorkflowLogsRoute:
                         "3f2a" * 9 + "-",
                         "3f2a3f2a3f",
                         "3f2a-3f2a3f",
+                        "LAST",
+                        "last1",
                     )
                 ]
         assert whole.status_code == dashless.status_code == start.status_code == 200
+        assert last.status_code == 200
         assert [call.kwargs["filters"].run for call in listed.await_args_list] == [
             str(run),
             run.hex,
             "3f2a1b9c-4",
+            "last",
         ]
         for response in refused:
             assert response.status_code == 422
@@ -1408,7 +1413,7 @@ class TestWorkflowLogsRoute:
                 {"field": "run", "message": "A run id, or its first 4 or more characters"}
             ]
             assert "pattern" not in response.text
-        assert listed.await_count == 3
+        assert listed.await_count == 4
 
     async def test_test_runs_are_left_out_unless_asked_for(self, owner_client: OpenClient):
         workflow = _workflow()

@@ -35,6 +35,7 @@ import {
 } from "./schema";
 import { AUTHOR_NAMED_PORTS, ERROR_PORT, routesErrors } from "@/lib/workflows/ports";
 import { isLoopPart } from "@/lib/workflows/switch-off";
+import { quickLogReferences, refusedQuickLogReference } from "@/lib/workflows/quick-log";
 import { isTrigger, entryNodes, UNATTENDED_TRIGGERS } from "@/lib/workflows/triggers";
 import {
   anyPairRunsTogether,
@@ -312,9 +313,6 @@ export function portNameClashes(graph: WorkflowGraph, definitions: DefinitionMap
   return problems;
 }
 
-/** A reference in a quick log message, as the server reads it. */
-const QUICK_LOG_REFERENCE = /\{\{\s*([A-Za-z_][A-Za-z0-9_]*(?:\.[A-Za-z0-9_]+)*)\s*\}\}/g;
-
 /**
  * What a quick log may not say - the analog of `_quick_log_problems`: it goes on
  * a loop itself, not its item or yield step; `outputs` is never empty and names
@@ -335,17 +333,15 @@ export function quickLogProblems(graph: WorkflowGraph, definitions: DefinitionMa
       });
       continue;
     }
-    for (const [, reference] of quickLog.message.matchAll(QUICK_LOG_REFERENCE)) {
-      const path = (reference as string).split(".");
-      if (path[0] === "error" && !(path.length === 2 && ["code", "message"].includes(path[1]!))) {
-        problems.push({
-          nodeId: n.id,
-          edgeId: null,
-          field: "quick_log/message",
-          code: "quick-log-error-reference",
-          params: { reference: reference as string },
-        });
-      }
+    for (const path of quickLogReferences(quickLog.message)) {
+      if (!refusedQuickLogReference(path)) continue;
+      problems.push({
+        nodeId: n.id,
+        edgeId: null,
+        field: "quick_log/message",
+        code: "quick-log-error-reference",
+        params: { reference: path.join(".") },
+      });
     }
     const logged = quickLog.outputs;
     if (logged == null) continue;

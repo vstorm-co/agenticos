@@ -439,19 +439,20 @@ async def list_workflow_logs(
     include_test: bool = Query(default=False, description="Lines written by test runs as well"),
     run: str | None = Query(
         default=None,
-        description="Only this run's lines: a run id, or the 4 or more characters it starts with",
+        description="Only this run's lines: a run id, the 4 or more characters it starts with, or `last` for the newest run that wrote a line",
     ),
     skip: int = Query(0, ge=0),
     limit: int = Query(50, ge=1, le=100),
 ) -> Any:
     """A workflow's log, newest first (`created_at`, then `seq`): the lines its steps' Quick
     Logs wrote, narrowed by step, outcome, run, time window and text. Test runs are left out
-    unless `include_test` asks for them. Page with `skip` and `limit` (at most 100); `total`
+    unless `include_test` asks for them. `run=last` narrows to the newest run that wrote a
+    line (test runs counted only with `include_test`, public-origin runs only for a key). Page with `skip` and `limit` (at most 100); `total`
     counts every matching line. `from` and `to` are ISO 8601 timestamps, `from` inclusive and
     `to` exclusive. Gated like the workflow's runs: a key needs the `workflows:view` scope
     and reads only the lines of public-origin runs, including runs started by keys; a workflow the caller cannot view, or one of
     another organization, answers 404."""
-    if run is not None and not is_run_filter(run):
+    if run is not None and not is_run_filter(run, allow_last=True):
         message = "A run id, or its first 4 or more characters"
         raise ValidationError(message=message, details=field_details("run", message))
     filters = LogFilters(
@@ -483,7 +484,7 @@ async def get_workflow_log_summary(
     include_test: bool = Query(default=False, description="Lines written by test runs as well"),
     run: str | None = Query(
         default=None,
-        description="Only this run's lines: a run id, or the 4 or more characters it starts with",
+        description="Only this run's lines: a run id, the 4 or more characters it starts with, or `last` for the newest run that wrote a line",
     ),
 ) -> Any:
     """A workflow's log counted per day and outcome, for a dashboard: the last `days` days
@@ -498,7 +499,7 @@ async def get_workflow_log_summary(
     if not is_time_zone(tz):
         message = "An IANA time zone name, such as Europe/Warsaw"
         raise ValidationError(message=message, details=field_details("tz", message))
-    if run is not None and not is_run_filter(run):
+    if run is not None and not is_run_filter(run, allow_last=True):
         message = "A run id, or its first 4 or more characters"
         raise ValidationError(message=message, details=field_details("run", message))
     filters = LogFilters(

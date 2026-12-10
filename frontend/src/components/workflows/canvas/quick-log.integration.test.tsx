@@ -57,6 +57,27 @@ const CATALOG = [
     ports: [port("in", "input", null), port("out", "output", null)],
   }),
   makeDefinition({
+    id: "mail.send",
+    name: "Send mail",
+    input_schema: {
+      type: "object",
+      properties: {
+        subject: { type: "string", description: "The subject line" },
+        body: { type: "string" },
+      },
+    },
+    ports: [
+      port("in", "input", null),
+      port("out", "output", {
+        type: "object",
+        properties: {
+          to: { type: "string", description: "Who it went to" },
+          result: { type: "object", properties: { id: { type: "number" } } },
+        },
+      }),
+    ],
+  }),
+  makeDefinition({
     id: "loop.item",
     name: "Loop item",
     kind: "control",
@@ -137,14 +158,28 @@ describe("a step's quick log", () => {
     render(<WorkflowCanvas workflow={WORKFLOW} catalog={CATALOG} />);
 
     await user.click(screen.getByRole("button", { name: /Add a quick log to/ }));
-    expect(screen.getByRole("textbox")).toHaveValue("{{step}} → {{outcome}}");
+    expect(screen.getByRole("textbox")).toHaveValue("{{step}} → {{outcome}}: {{output}}{{error}}");
     expect(screen.getAllByRole("checkbox")).toHaveLength(2);
     for (const box of screen.getAllByRole("checkbox")) expect(box).toBeChecked();
     expect(screen.queryByRole("button", { name: "Remove" })).toBeNull();
     await user.click(screen.getByRole("button", { name: "Save" }));
 
-    expect(quickLogOf("i")).toEqual({ message: "{{step}} → {{outcome}}", outputs: null });
+    expect(quickLogOf("i")).toEqual({
+      message: "{{step}} → {{outcome}}: {{output}}{{error}}",
+      outputs: null,
+    });
     expect(screen.getByRole("button", { name: /Quick log of/ })).toBeInTheDocument();
+  });
+
+  it("keeps a double-click in the editor there: it never opens the step", async () => {
+    const user = userEvent.setup();
+    seed([instance("i", "logic.if")]);
+    render(<WorkflowCanvas workflow={WORKFLOW} catalog={CATALOG} />);
+
+    await user.click(screen.getByRole("button", { name: /Add a quick log to/ }));
+    await user.dblClick(screen.getByRole("textbox"));
+
+    expect(store.getState().editingNodeId).toBeNull();
   });
 
   it("stores the ticked outputs and marks each one's row", async () => {
@@ -233,7 +268,10 @@ describe("a step's quick log", () => {
     expect(screen.getByRole("checkbox", { name: "Error" })).toBeChecked();
     await user.click(screen.getByRole("checkbox", { name: "Error" }));
     await user.click(screen.getByRole("button", { name: "Save" }));
-    expect(quickLogOf("h")).toEqual({ message: "{{step}} → {{outcome}}", outputs: ["out"] });
+    expect(quickLogOf("h")).toEqual({
+      message: "{{step}} → {{outcome}}: {{output}}{{error}}",
+      outputs: ["out"],
+    });
   });
 
   it("lets a step with no outputs log, and says it logs when it fails", async () => {
@@ -245,7 +283,10 @@ describe("a step's quick log", () => {
     expect(screen.queryByRole("checkbox")).toBeNull();
     expect(screen.getByText(/writes a line when it fails/)).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Save" }));
-    expect(quickLogOf("o")).toEqual({ message: "{{step}} → {{outcome}}", outputs: null });
+    expect(quickLogOf("o")).toEqual({
+      message: "{{step}} → {{outcome}}: {{output}}{{error}}",
+      outputs: null,
+    });
   });
 
   it("drops an output the step no longer has when the quick log is saved again", async () => {
@@ -319,5 +360,162 @@ describe("a step's quick log", () => {
     render(<WorkflowCanvas workflow={WORKFLOW} catalog={CATALOG} />);
     const card = document.querySelector('[data-node-id="h"]') as HTMLElement;
     expect(within(card).getByRole("button", { name: /Finish setup · 1/ })).toBeInTheDocument();
+  });
+});
+
+describe("the quick log message editor", () => {
+  async function openMailLog(user: ReturnType<typeof userEvent.setup>) {
+    seed([instance("m", "mail.send")]);
+    render(<WorkflowCanvas workflow={WORKFLOW} catalog={CATALOG} />);
+    await user.click(screen.getByRole("button", { name: /Add a quick log to/ }));
+    return screen.getByRole("textbox") as HTMLTextAreaElement;
+  }
+
+  it("lists this step's own values when {{ is typed", async () => {
+    const user = userEvent.setup();
+    const message = await openMailLog(user);
+    await user.clear(message);
+    await user.type(message, "{{{{");
+
+    const options = screen.getAllByRole("option").map((option) => option.textContent);
+    expect(options).toEqual([
+      "stepStep name",
+      "outcomePort it left by",
+      "outputWhole output",
+      "inputWhole input",
+      "errorError",
+    ]);
+  });
+
+  it("lists the matching output fields, with what they hold, once something is typed", async () => {
+    const user = userEvent.setup();
+    const message = await openMailLog(user);
+    await user.clear(message);
+    await user.type(message, "{{{{output.r");
+
+    const options = screen.getAllByRole("option").map((option) => option.textContent);
+    expect(options).toEqual(["output.resultOutput · object", "output.result.idOutput · number"]);
+  });
+
+  it("describes a field by its own description when it has one", async () => {
+    const user = userEvent.setup();
+    const message = await openMailLog(user);
+    await user.clear(message);
+    await user.type(message, "{{{{output.to");
+    expect(screen.getAllByRole("option").map((option) => option.textContent)).toEqual([
+      "output.toWho it went to",
+    ]);
+  });
+
+  it("lists the matching input fields", async () => {
+    const user = userEvent.setup();
+    const message = await openMailLog(user);
+    await user.clear(message);
+    await user.type(message, "{{{{input.s");
+    expect(screen.getAllByRole("option").map((option) => option.textContent)).toEqual([
+      "input.subjectThe subject line",
+    ]);
+  });
+
+  it("falls back to the type for an input field with no description", async () => {
+    const user = userEvent.setup();
+    const message = await openMailLog(user);
+    await user.clear(message);
+    await user.type(message, "{{{{input.b");
+    expect(screen.getAllByRole("option").map((option) => option.textContent)).toEqual([
+      "input.bodyInput · text",
+    ]);
+  });
+
+  it("writes the picked value over the {{ being typed", async () => {
+    const user = userEvent.setup();
+    const message = await openMailLog(user);
+    await user.clear(message);
+    await user.type(message, "sent {{{{output.res");
+    await user.keyboard("{Enter}");
+    expect(message).toHaveValue("sent {{output.result}}");
+  });
+
+  it("caps the message at the server's length", async () => {
+    const message = await openMailLog(userEvent.setup());
+    expect(message).toHaveAttribute("maxlength", "500");
+  });
+
+  it("flags the first reference that names nothing and still saves", async () => {
+    const user = userEvent.setup();
+    const message = await openMailLog(user);
+    await user.clear(message);
+    await user.type(message, "{{{{nope}} {{{{to}}");
+    const flagged = document.querySelectorAll("[data-placeholder].underline");
+    expect(flagged).toHaveLength(1);
+    expect(flagged[0]).toHaveTextContent("{{nope}}");
+    await user.click(screen.getByRole("button", { name: "Save" }));
+    expect(quickLogOf("m")?.message).toBe("{{nope}} {{to}}");
+  });
+
+  it("does not flag a field of a step whose output has no declared shape", async () => {
+    const user = userEvent.setup();
+    seed([instance("h", "http.request")]);
+    render(<WorkflowCanvas workflow={WORKFLOW} catalog={CATALOG} />);
+    await user.click(screen.getByRole("button", { name: /Add a quick log to/ }));
+    const message = screen.getByRole("textbox");
+    await user.clear(message);
+    await user.type(message, "{{{{anything.at.all}}");
+    expect(document.querySelectorAll("[data-placeholder].underline")).toHaveLength(0);
+  });
+
+  describe("the { } button", () => {
+    it("lists the five values every step has, and no fields", async () => {
+      const user = userEvent.setup();
+      await openMailLog(user);
+      await user.click(screen.getByRole("button", { name: "Insert a value" }));
+      const group = screen.getByRole("group", { name: "Values you can use" });
+      expect(
+        within(group)
+          .getAllByRole("button")
+          .map((b) => b.textContent),
+      ).toEqual([
+        "stepStep name",
+        "outcomePort it left by",
+        "outputWhole output",
+        "inputWhole input",
+        "errorError",
+      ]);
+    });
+
+    it("inserts the pick at the cursor and puts the cursor and focus back", async () => {
+      const user = userEvent.setup();
+      const message = await openMailLog(user);
+      await user.clear(message);
+      await user.type(message, "ab cd");
+      message.setSelectionRange(2, 2);
+      await user.click(screen.getByRole("button", { name: "Insert a value" }));
+      await user.click(screen.getByRole("button", { name: /Whole output/ }));
+
+      expect(message).toHaveValue("ab{{output}} cd");
+      expect(message).toHaveFocus();
+      expect(message.selectionStart).toBe("ab{{output}}".length);
+    });
+
+    it("inserts at the end when the box was never used", async () => {
+      const user = userEvent.setup();
+      const message = await openMailLog(user);
+      await user.clear(message);
+      await user.click(screen.getByRole("button", { name: "Insert a value" }));
+      await user.click(screen.getByRole("button", { name: /Step name/ }));
+      expect(message).toHaveValue("{{step}}");
+    });
+
+    it("is reachable and pickable from the keyboard", async () => {
+      const user = userEvent.setup();
+      const message = await openMailLog(user);
+      await user.clear(message);
+      screen.getByRole("button", { name: "Insert a value" }).focus();
+      await user.keyboard("{Enter}");
+      screen.getByRole("button", { name: /Whole output/ }).focus();
+      await user.keyboard("{Enter}");
+      expect(message).toHaveValue("{{output}}");
+      expect(message).toHaveFocus();
+    });
   });
 });

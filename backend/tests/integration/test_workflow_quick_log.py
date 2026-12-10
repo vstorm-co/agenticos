@@ -193,7 +193,7 @@ class TestWhatIsWritten:
         seeded = await seed_run(engine, _chain(_step(kinds["ok"], quick_log=QuickLog())))
         await drive(seeded)
         (entry,) = await _entries(seeded)
-        assert entry.message == "Kind ok → out"
+        assert entry.message == 'Kind ok → out: {"to":"ada@example.com","choice":"true"}'
         assert entry.step_definition_id == kinds["ok"]
 
     async def test_a_test_run_flags_its_lines(self, engine: AsyncEngine, kinds: dict[str, str]):
@@ -265,7 +265,7 @@ class TestFailures:
         boom = _step(
             kinds["boom"],
             policy=NodePolicy(on_error="route"),
-            quick_log=QuickLog(message="{{outcome}} {{error.code}}: {{error.message}}"),
+            quick_log=QuickLog(message="{{outcome}} {{error.code}}: {{error}}"),
         )
         handler = _step(kinds["ok"])
         graph = WorkflowGraph(
@@ -512,6 +512,105 @@ class TestReading:
         assert await listed(run_id[:8], node_instance_id=mail.id) == ["Mail"]
         assert await listed(run_id[:8], outcome=["error"]) == []
         assert await listed(run_id[:8], query="chatted") == ["Chat"]
+
+    async def _later_run(
+        self,
+        seeded: SeededRun,
+        *,
+        mode: str,
+        public_origin: bool = False,
+        lines: int = 1,
+        organization_id: uuid.UUID | None = None,
+    ) -> uuid.UUID:
+        """A newer run of the seeded workflow, with `lines` log lines of its own."""
+        async with seeded.factory() as db:
+            run = await workflow_run_repo.create_run(
+                db,
+                organization_id=seeded.org.id,
+                workflow_id=seeded.run.workflow_id,
+                workflow_version_id=None,
+                draft_graph_snapshot=seeded.graph.model_dump(mode="json"),
+                mode=mode,
+                triggered_by="api",
+                public_origin=public_origin,
+                execution_principal_user_id=seeded.principal.id,
+                budget_limit=None,
+                node_count=1,
+                deadline_at=None,
+                root_run_id=None,
+                causation_run_id=None,
+                visited_trigger_ids=[],
+                depth=0,
+                started_at=datetime.now(UTC),
+                run_input=None,
+            )
+            for _ in range(lines):
+                await workflow_log_repo.create(
+                    db,
+                    organization_id=organization_id or seeded.org.id,
+                    workflow_id=seeded.run.workflow_id,
+                    run_id=run.id,
+                    node_instance_id=seeded.graph.entry_node_id,
+                    step_label="Later",
+                    outcome="out",
+                    status="succeeded",
+                    message="later",
+                    is_test=mode == WorkflowRunMode.TEST.value,
+                    is_pinned=False,
+                )
+            await db.commit()
+            return run.id
+
+    async def _last(
+        self, seeded: SeededRun, *, include_test: bool, public_only: bool = False
+    ) -> set[uuid.UUID]:
+        async with seeded.factory() as db:
+            rows, _total = await workflow_log_repo.list_for_workflow(
+                db,
+                organization_id=seeded.org.id,
+                workflow_id=seeded.run.workflow_id,
+                filters=LogFilters(include_test=include_test, run="last"),
+                task_reader=workflow_run_repo.TaskWorkReader(every=True),
+                public_only=public_only,
+            )
+        return {row.run_id for row in rows}
+
+    async def test_last_is_the_newest_run_that_wrote_a_line_with_all_its_lines(
+        self, engine: AsyncEngine, kinds: dict[str, str]
+    ):
+        seeded = await self._logged(engine, kinds)
+        assert await self._last(seeded, include_test=True) == {seeded.run.id}
+        newer = await self._later_run(seeded, mode=WorkflowRunMode.TEST.value, lines=2)
+        assert await self._last(seeded, include_test=True) == {newer}
+
+    async def test_last_leaves_out_test_runs_unless_they_are_included(
+        self, engine: AsyncEngine, kinds: dict[str, str]
+    ):
+        seeded = await self._logged(engine, kinds)
+        live = await self._later_run(seeded, mode=WorkflowRunMode.REAL.value)
+        await self._later_run(seeded, mode=WorkflowRunMode.TEST.value)
+        assert await self._last(seeded, include_test=False) == {live}
+
+    @pytest.mark.security
+    async def test_last_never_picks_a_run_the_caller_may_not_see(
+        self, engine: AsyncEngine, kinds: dict[str, str]
+    ):
+        seeded = await self._logged(engine, kinds)
+        public = await self._later_run(seeded, mode=WorkflowRunMode.REAL.value, public_origin=True)
+        await self._later_run(seeded, mode=WorkflowRunMode.REAL.value, public_origin=False)
+        assert await self._last(seeded, include_test=False, public_only=True) == {public}
+        async with seeded.factory() as db:
+            outsider, other_org = await seed_member(db)
+            await db.commit()
+            rows, total = await workflow_log_repo.list_for_workflow(
+                db,
+                organization_id=other_org.id,
+                workflow_id=seeded.run.workflow_id,
+                filters=LogFilters(include_test=True, run="last"),
+                task_reader=workflow_run_repo.TaskWorkReader(every=True),
+            )
+        assert (rows, total) == ([], 0)
+        assert outsider is not None
 
     @pytest.mark.security
     async def test_a_run_of_another_workflow_never_returns_that_workflows_lines(

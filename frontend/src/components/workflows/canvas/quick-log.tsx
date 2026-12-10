@@ -1,27 +1,38 @@
 "use client";
 
-import { Plus, ScrollText } from "lucide-react";
+import { Braces, Plus, ScrollText } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useId, useState } from "react";
+import { useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 
-import {
-  Button,
-  Checkbox,
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-  Textarea,
-} from "@/components/ui";
+import { Button, Checkbox, Popover, PopoverContent, PopoverTrigger } from "@/components/ui";
 import { cn } from "@/lib/utils";
+import { ERROR_PORT } from "@/lib/workflows/ports";
+import { firstUnknownReference } from "@/lib/workflows/quick-log";
 import {
   canQuickLog,
   QUICK_LOG_DEFAULT_MESSAGE,
   QUICK_LOG_MESSAGE_MAX,
+  type NodeDefinition,
   type NodeInstance,
   type Port,
 } from "@/lib/workflows/types";
 import { useWorkflowEditorStore } from "@/stores/workflow-editor-store";
 import { Label } from "@/components/ui/label";
+import { plainType } from "@/lib/workflows/plain-types";
+import {
+  inputFieldDescription,
+  inputFieldNames,
+  inputFieldType,
+  outputFieldDescription,
+  resolveFieldType,
+  schemaTypeToken,
+} from "@/components/workflows/validation/schema";
+import { outputFieldPaths } from "@/components/workflows/property-panel/bindings";
+import { TemplateBox } from "@/components/workflows/property-panel/template-box";
+import {
+  SuggestionLabel,
+  type Suggestion,
+} from "@/components/workflows/property-panel/template-suggest";
 
 interface QuickLogProps {
   instance: NodeInstance;
@@ -29,6 +40,8 @@ interface QuickLogProps {
   outputs: Port[];
   /** The step's name, for the labels. */
   name: string;
+  /** The step as the catalog and its config define it; null when the catalog lacks it. */
+  definition: NodeDefinition | null;
   readOnly: boolean;
 }
 
@@ -40,7 +53,7 @@ interface QuickLogProps {
  * output's row in it. Either opens the same popover. The card renders this before
  * its resize controls, so they stay on top.
  */
-export function QuickLogControl({ instance, outputs, name, readOnly }: QuickLogProps) {
+export function QuickLogControl({ instance, outputs, name, definition, readOnly }: QuickLogProps) {
   const t = useTranslations("workflows");
   const [open, setOpen] = useState(false);
   const quickLog = instance.quick_log ?? null;
@@ -83,10 +96,13 @@ export function QuickLogControl({ instance, outputs, name, readOnly }: QuickLogP
         )}
       </PopoverTrigger>
       <PopoverContent
-        className="w-80"
+        // Visible, so the suggestion list under the message is not cut off by the popover.
+        className="w-80 overflow-visible"
         align="start"
         side="right"
         onClick={(event) => event.stopPropagation()}
+        // A double-click selects a word here; on the card it would open the step.
+        onDoubleClick={(event) => event.stopPropagation()}
         // Typing and Tab belong to the form: the canvas shortcuts (the picker, undo, copy) stay out.
         onKeyDown={(event) => event.stopPropagation()}
         onCloseAutoFocus={(event) => event.preventDefault()}
@@ -94,6 +110,7 @@ export function QuickLogControl({ instance, outputs, name, readOnly }: QuickLogP
         <QuickLogForm
           instance={instance}
           outputs={outputs}
+          definition={definition}
           readOnly={readOnly}
           onDone={() => setOpen(false)}
         />
@@ -102,9 +119,128 @@ export function QuickLogControl({ instance, outputs, name, readOnly }: QuickLogP
   );
 }
 
+/** How deep into a nested input the list goes. */
+const INPUT_DEPTH = 3;
+
+function inputPaths(definition: NodeDefinition, prefix: string[] = []): string[][] {
+  if (prefix.length >= INPUT_DEPTH) return [];
+  return inputFieldNames(definition, prefix).flatMap((name) => {
+    const path = [...prefix, name];
+    return [path, ...inputPaths(definition, path)];
+  });
+}
+
+/**
+ * The values a message can read on this step: the five every step has, then - once
+ * something is typed after `{{` - the rooted output and input fields, each with what the
+ * step says it holds, or its type.
+ */
+function quickLogSuggestions(
+  definition: NodeDefinition | null,
+  output: Record<string, unknown> | null,
+  label: (key: "step" | "outcome" | "output" | "input" | "error") => string,
+  fieldHint: (typeToken: string | null, input: boolean) => string,
+): { suggestions: Suggestion[]; fields: string[] | null; inputFields: string[] | null } {
+  const row = (root: string, path: string[], type: string, typedOnly = false): Suggestion => ({
+    text: `{{${[root, ...path].join(".")}}}`,
+    step: root,
+    path: path.map((part) => `.${part}`).join(""),
+    type,
+    typedOnly,
+  });
+  const declared = new Set<string>();
+  // What each declared field says it holds: its description, or else its type.
+  const hints = new Map<string, string>();
+  for (const port of definition?.ports ?? []) {
+    if (port.kind !== "output" || port.id === ERROR_PORT) continue;
+    for (const path of outputFieldPaths(definition as NodeDefinition, port.id)) {
+      const key = path.join(".");
+      declared.add(key);
+      const typeToken = schemaTypeToken(
+        resolveFieldType(definition as NodeDefinition, port.id, path),
+      );
+      hints.set(
+        key,
+        outputFieldDescription(definition as NodeDefinition, port.id, path) ??
+          fieldHint(typeToken, false),
+      );
+    }
+  }
+  const seen = Object.keys(output ?? {});
+  const fields = [...new Set([...declared, ...seen])];
+  const inputs = definition === null ? [] : inputPaths(definition);
+  return {
+    suggestions: [
+      row("step", [], label("step")),
+      row("outcome", [], label("outcome")),
+      row("output", [], label("output")),
+      row("input", [], label("input")),
+      row("error", [], label("error")),
+      ...fields.map((field) =>
+        row("output", field.split("."), hints.get(field) ?? fieldHint(null, false), true),
+      ),
+      ...inputs.map((path) =>
+        row(
+          "input",
+          path,
+          inputFieldDescription(definition as NodeDefinition, path) ??
+            fieldHint(schemaTypeToken(inputFieldType(definition as NodeDefinition, path)), true),
+          true,
+        ),
+      ),
+    ],
+    // A step whose output has no declared fields takes any reference.
+    fields: declared.size === 0 ? null : fields,
+    // So does one whose input is not declared.
+    inputFields: inputs.length === 0 ? null : inputs.map((path) => path.join(".")),
+  };
+}
+
+/** The "{ }" beside the message: the same values as the list under it, picked from a button. */
+function InsertValue({
+  suggestions,
+  onPick,
+}: {
+  suggestions: readonly Suggestion[];
+  onPick: (suggestion: Suggestion) => void;
+}) {
+  const t = useTranslations("workflows");
+  const [open, setOpen] = useState(false);
+  return (
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverTrigger
+        aria-label={t("quickLogInsert")}
+        title={t("quickLogInsert")}
+        className="text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:ring-ring flex h-6 items-center gap-1 rounded-md px-1.5 text-[11px] font-medium outline-none focus-visible:ring-2"
+      >
+        <Braces aria-hidden="true" className="size-3.5" />
+        {t("dataSourceButton")}
+      </PopoverTrigger>
+      <PopoverContent align="end" className="max-h-56 w-64 p-1">
+        <div role="group" aria-label={t("quickLogSuggestions")}>
+          {suggestions.map((suggestion) => (
+            <button
+              key={suggestion.text}
+              type="button"
+              onClick={() => {
+                setOpen(false);
+                onPick(suggestion);
+              }}
+              className="hover:bg-accent focus-visible:bg-accent flex w-full cursor-pointer items-baseline justify-between gap-3 rounded-sm px-2 py-1 text-left text-sm outline-none"
+            >
+              <SuggestionLabel suggestion={suggestion} />
+            </button>
+          ))}
+        </div>
+      </PopoverContent>
+    </Popover>
+  );
+}
+
 function QuickLogForm({
   instance,
   outputs,
+  definition,
   readOnly,
   onDone,
 }: Omit<QuickLogProps, "name"> & { onDone: () => void }) {
@@ -113,6 +249,51 @@ function QuickLogForm({
   const quickLog = instance.quick_log ?? null;
   const id = useId();
   const [message, setMessage] = useState(quickLog?.message ?? QUICK_LOG_DEFAULT_MESSAGE);
+  const data = useWorkflowEditorStore((state) => state.stepData[instance.id]);
+  const box = useRef<HTMLInputElement & HTMLTextAreaElement>(null);
+  // Where the caret was when the box was left, and where it goes after an insert.
+  const lastCaret = useRef<number | null>(null);
+  const placeCaret = useRef<number | null>(null);
+  useLayoutEffect(() => {
+    if (placeCaret.current === null) return;
+    box.current?.focus();
+    box.current?.setSelectionRange(placeCaret.current, placeCaret.current);
+    placeCaret.current = null;
+  }, [message]);
+  const { suggestions, fields, inputFields } = useMemo(
+    () =>
+      quickLogSuggestions(
+        definition,
+        data?.output ?? null,
+        (key) =>
+          t(
+            (
+              {
+                step: "quickLogStep",
+                outcome: "quickLogOutcome",
+                output: "quickLogOutput",
+                input: "quickLogInput",
+                error: "quickLogError",
+              } as const
+            )[key],
+          ),
+        (token, input) => {
+          if (token === null)
+            return t(input ? "quickLogInputFieldUntyped" : "quickLogFieldUntyped");
+          const type = t(`dataType.${plainType(token)}`);
+          return input ? t("quickLogInputField", { type }) : t("quickLogField", { type });
+        },
+      ),
+    [definition, data, t],
+  );
+  const unknown = firstUnknownReference(message, fields, inputFields);
+  const insert = (suggestion: Suggestion) => {
+    const at = lastCaret.current ?? message.length;
+    const next = `${message.slice(0, at)}${suggestion.text}${message.slice(at)}`;
+    if (next.length > QUICK_LOG_MESSAGE_MAX) return;
+    placeCaret.current = at + suggestion.text.length;
+    setMessage(next);
+  };
   const [ticked, setTicked] = useState(
     () => new Set(quickLog?.outputs ?? outputs.map((port) => port.id)),
   );
@@ -133,17 +314,33 @@ function QuickLogForm({
     <div className="space-y-3">
       <p className="text-sm font-medium">{t("quickLogTitle")}</p>
       <div className="space-y-1">
-        <Label htmlFor={`${id}-message`} className="text-muted-foreground text-xs">
-          {t("quickLogMessage")}
-        </Label>
-        <Textarea
+        <div className="flex min-h-6 items-center justify-between gap-2">
+          <Label htmlFor={`${id}-message`} className="text-muted-foreground text-xs">
+            {t("quickLogMessage")}
+          </Label>
+          {!readOnly && (
+            <InsertValue
+              suggestions={suggestions.filter((suggestion) => !suggestion.typedOnly)}
+              onPick={insert}
+            />
+          )}
+        </div>
+        <TemplateBox
+          ref={box}
           id={`${id}-message`}
+          multiline
           value={message}
-          rows={2}
+          unknown={unknown}
+          stepNames={[]}
+          suggestions={suggestions}
+          suggestionsLabel={t("quickLogSuggestions")}
           maxLength={QUICK_LOG_MESSAGE_MAX}
           disabled={readOnly}
-          onChange={(event) => setMessage(event.target.value)}
-          className="font-mono text-base md:text-xs"
+          invalid={unknown !== null}
+          onChange={setMessage}
+          onBlur={(event) => {
+            lastCaret.current = (event.target as HTMLTextAreaElement).selectionStart;
+          }}
         />
       </div>
       {outputs.length === 0 ? (

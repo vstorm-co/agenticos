@@ -15,7 +15,7 @@ from app.db.models.workflow_run import WorkflowRun
 from app.repositories import workflow as workflow_repo
 from app.repositories._search import contains_ci
 from app.repositories.workflow_run import TaskWorkReader
-from app.schemas.workflow_log_entry import LogFilters
+from app.schemas.workflow_log_entry import LAST_RUN, LogFilters
 
 
 @dataclass(frozen=True, slots=True)
@@ -72,6 +72,18 @@ def _ports(outcomes: list[str]) -> list[str]:
     return [port for outcome in outcomes for port in outcome.split(", ")]
 
 
+def _newest_run(base: list[ColumnElement[bool]]) -> ColumnElement[bool]:
+    """The run of the newest line `base` admits."""
+    newest = (
+        select(WorkflowLogEntry.run_id)
+        .where(*base)
+        .order_by(WorkflowLogEntry.created_at.desc(), WorkflowLogEntry.seq.desc())
+        .limit(1)
+        .scalar_subquery()
+    )
+    return WorkflowLogEntry.run_id == newest
+
+
 def _run_matches(run: str) -> ColumnElement[bool]:
     """A whole id compares as a uuid, the start of one as text."""
     try:
@@ -110,6 +122,10 @@ def _scope(
         where.append(_public_runs_only())
     if not filters.include_test:
         where.append(WorkflowLogEntry.is_test.is_(False))
+    if filters.run == LAST_RUN:
+        # The newest run is found before the step, outcome, time and text filters narrow
+        # its lines: they filter lines of that run, they do not pick another run.
+        where.append(_newest_run(list(where)))
     if filters.node_instance_id is not None:
         where.append(WorkflowLogEntry.node_instance_id == filters.node_instance_id)
     if filters.outcome is not None:
@@ -118,7 +134,7 @@ def _scope(
         where.append(WorkflowLogEntry.created_at >= filters.created_from)
     if filters.created_to is not None:
         where.append(WorkflowLogEntry.created_at < filters.created_to)
-    if filters.run is not None:
+    if filters.run is not None and filters.run != LAST_RUN:
         where.append(_run_matches(filters.run))
     if filters.query:
         where.append(contains_ci(WorkflowLogEntry.message, filters.query))

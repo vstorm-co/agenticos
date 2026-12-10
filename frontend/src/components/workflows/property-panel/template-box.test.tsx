@@ -37,6 +37,15 @@ function mount(
 }
 
 describe("TemplateBox", () => {
+  it("sizes a multi-line backdrop's text as the textarea sizes its own, so the caret stays on it", () => {
+    const { backdrop } = mount("{{step}} → {{outcome}}", { multiline: true });
+    const field = screen.getByRole("textbox");
+    for (const size of ["text-base", "md:text-sm", "leading-relaxed"]) {
+      expect(field).toHaveClass(size);
+      expect(backdrop).toHaveClass(size);
+    }
+  });
+
   it("keeps the syntax backdrop visible through the editable control", () => {
     const { backdrop } = mount("A visible prompt");
     expect(screen.getByRole("textbox")).toHaveClass("bg-transparent");
