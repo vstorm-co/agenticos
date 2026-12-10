@@ -1674,6 +1674,32 @@ def platform_tools(api: PlatformApi) -> tuple[PlatformTool, ...]:
         """
         return await api.request("GET", f"/runs/{run_id}")
 
+    async def report_run_outcome(
+        run_id: UUID,
+        label: Annotated[str, Field(min_length=1, max_length=60)],
+        verdict: Literal["good", "bad", "neutral"],
+        note: Annotated[str, Field(max_length=1000)] | None = None,
+        value: Decimal | None = None,
+        observed_at: AwareDatetime | None = None,
+    ) -> dict[str, Any]:
+        """Record what came of an ended run, learned later. Needs `runs:view`.
+
+        Use it when evidence shows a run's result: the customer replied, the deal
+        closed, the reply bounced. `label` names the outcome (`reply_received`);
+        reporting the same label again replaces it. `bad` counts against the run
+        as a down-rating does and feeds Improve, `good` for it. Report only what
+        a source shows, never a guess.
+        """
+        body: dict[str, Any] = {"label": label, "verdict": verdict, "note": note}
+        if value is not None:
+            body["value"] = str(value)
+        if observed_at is not None:
+            body["observed_at"] = observed_at.isoformat()
+        reported = await api.request("POST", f"/runs/{run_id}/outcomes", json=body)
+        return {
+            key: reported.get(key) for key in ("id", "run_id", "label", "verdict", "observed_at")
+        }
+
     async def read_run_transcript(
         run_id: UUID,
         limit: DiscoveryLimit = 10,
@@ -4841,6 +4867,7 @@ def platform_tools(api: PlatformApi) -> tuple[PlatformTool, ...]:
         (delete_routine, True, PlatformToolGroup.AUTOMATIONS),
         (list_runs, False, PlatformToolGroup.RUNS),
         (get_run, False, PlatformToolGroup.RUNS),
+        (report_run_outcome, True, PlatformToolGroup.RUNS),
         (read_run_transcript, False, PlatformToolGroup.RUNS),
         (read_run_tool_call, False, PlatformToolGroup.RUNS),
         (read_conversation, False, PlatformToolGroup.RUNS),

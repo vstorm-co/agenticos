@@ -106,6 +106,7 @@ from app.db.models.routine_delivery import RoutineDelivery
 from app.db.models.routine_device_wait import RoutineDeviceWait
 from app.db.models.routine_health import RoutineHealthObservation
 from app.db.models.run_manifest import RunManifest
+from app.db.models.run_outcome import RunOutcomeReport
 from app.db.models.session import Session
 from app.db.models.skill_check import SkillCheck
 from app.db.models.skill_improvement import SkillImprovementIteration, SkillImprovementRun
@@ -124,6 +125,7 @@ from app.db.models.virtual_table import (
 )
 from app.db.models.watch import Watch
 from app.repositories import memory_claim as memory_claim_repo
+from app.repositories import run_outcome as run_outcome_repo
 
 
 async def conversations_of(db: AsyncSession, user_id: UUID) -> list[Conversation]:
@@ -1178,7 +1180,8 @@ async def comments_of(db: AsyncSession, user_id: UUID) -> dict[UUID, list[str]]:
 
     Their words reach other people's runs this way: a case keeps a rated-down
     answer's comment as its note, and the authoring assistant quotes the
-    comments of the runs it reads as evidence.
+    comments of the runs it reads as evidence. A `bad` outcome they reported with
+    a note travels the same way, in the words those readers quote.
     """
     result = await db.execute(
         select(Message.run_id, MessageRating.comment)
@@ -1205,6 +1208,16 @@ async def comments_of(db: AsyncSession, user_id: UUID) -> dict[UUID, list[str]]:
     for run_id, note in reviewed.tuples():
         assert run_id is not None and note is not None
         comments[run_id].append(note)
+    outcomes = await db.execute(
+        select(RunOutcomeReport.run_id, run_outcome_repo.bad_comment()).where(
+            RunOutcomeReport.reported_by_user_id == user_id,
+            RunOutcomeReport.verdict == "bad",
+            RunOutcomeReport.note.is_not(None),
+            RunOutcomeReport.note != "",
+        )
+    )
+    for run_id, comment in outcomes.tuples():
+        comments[run_id].append(comment)
     return dict(comments)
 
 

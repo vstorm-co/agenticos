@@ -52,6 +52,8 @@ async def _client(service: MagicMock) -> AsyncIterator[AsyncClient]:
         ]
     )
     app.dependency_overrides[deps.get_skill_service] = lambda: skills
+    outcomes = MagicMock(list_for_run=AsyncMock(return_value=[]))
+    app.dependency_overrides[deps.get_run_outcome_service] = lambda: outcomes
     try:
         async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
             yield client

@@ -1,5 +1,5 @@
 ---
-source_sha: "9ec0da357288"
+source_sha: "27da51fffcb5"
 title: "Authoring-Assistent"
 description: "Der Authoring-Assistent liest, was Leute negativ bewertet haben und wie Runs endeten, und schlägt Änderungen an Anweisungen, Tools, Konfiguration, Skills und Context-Dateien eines Agents vor. Über jede entscheidet ein Mensch."
 ---
@@ -40,7 +40,10 @@ den Runs des Agents der letzten 30 Tage:
   blockiert wurden;
 - positiv bewertete Antworten, als Kontrast.
 
-Ein unbewerteter, erfolgreicher Run sagt nichts aus und wird nicht gelesen.
+Ein [späteres Ergebnis](#outcomes) zählt wie eine Bewertung: ein `bad` mit den
+negativ bewerteten Antworten, Label und Notiz als deren Kommentar gelesen, ein
+`good` als Kontrast. Ein unbewerteter, erfolgreicher Run sagt nichts aus und wird
+nicht gelesen.
 Ebenso wenig ein Test aus dem Testpanel des Builders oder der Run eines
 Delegierten.
 
@@ -59,6 +62,24 @@ Gibt es mehr zu lesen, als in eine Anfrage passt, werden die Runs zuerst in
 Gruppen gelesen, und die Vorschläge entstehen aus dem, was jede Gruppe zeigte.
 
 Wird das Konto einer Person, deren Daten als Beleg dienen, während der Modellverarbeitung gelöscht, wird das gesamte erzeugte Ergebnis verworfen: Zusammenfassungen, vorgeschlagene Inhalte und die aufgezeichneten Modelleingaben und -ausgaben des Helfers. Der Auftrag endet mit einer Erklärung und kann mit aktuellen Belegen neu gestartet werden. Bereits entstandene Kosten bleiben erfasst.
+
+### Später gemeldete Ergebnisse { #outcomes }
+
+Ob eine Antwort funktioniert hat, zeigt sich oft erst nach dem Run: Der Kunde hat
+geantwortet, der Deal ist abgeschlossen, die E-Mail kam zurück. Melden Sie es mit
+`POST /runs/{run_id}/outcomes` - ein `label` wie `deal_won`, ein `verdict` aus
+`good`, `bad` oder `neutral` und optional `value`, `note` und wann es geschah -
+oder lassen Sie einen Agenten es mit dem Plattform-Tool `report_run_outcome`
+melden. Beides braucht `runs:view`, und ein noch laufender Run wird abgelehnt.
+Dasselbe Label erneut zu melden ersetzt es, ein wiederholendes System zählt also
+nicht doppelt.
+
+Ein `bad`-Ergebnis wird dann hier gelesen, und ein mit **Zum Dataset hinzufügen**
+aus dieser Antwort behaltener Fall übernimmt es als Notiz, wenn niemand die
+Antwort kommentiert hat; Evals dieses Datasets messen daran. Die Run-Details in
+Aktivität listen seine Ergebnisse. Eine Notiz sind die Worte der meldenden Person:
+ihr Datenexport enthält sie, und ihre Löschung entfernt sie überall, wohin sie
+kopiert wurde.
 
 ### Jedes Zitat wird geprüft { #every-quote-is-checked }
 

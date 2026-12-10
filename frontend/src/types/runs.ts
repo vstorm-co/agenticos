@@ -130,6 +130,8 @@ export interface AgentRun {
   eval_case?: EvalCaseLink | null;
   /** The skills the run opened or read, at their versions; only the single-run read sends it. */
   skills_used?: RunSkillUse[];
+  /** What came of the run, reported after it ended; on the single-run read only. */
+  outcomes?: RunOutcome[];
   /** For a platform agent's run - the judge, the assistant, the knowledge-gap and case helpers. */
   origin?: RunOrigin | null;
   /**
@@ -774,6 +776,21 @@ export interface ParkedQuestion {
 }
 
 /** A skill a run opened or read, at the version it was served. */
+export interface RunOutcome {
+  id: string;
+  run_id: string;
+  agent_id: string;
+  label: string;
+  verdict: "good" | "bad" | "neutral";
+  /** A decimal, as a string. */
+  value: string | null;
+  note: string | null;
+  source: "api" | "tool";
+  reported_by_user_id: string | null;
+  observed_at: string;
+  created_at: string;
+}
+
 export interface RunSkillUse {
   skill_id: string;
   name: string;

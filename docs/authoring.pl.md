@@ -1,5 +1,5 @@
 ---
-source_sha: "9ec0da357288"
+source_sha: "27da51fffcb5"
 title: "Asystent tworzenia"
 description: "Asystent tworzenia czyta, co ludzie ocenili negatywnie i jak kończyły się runy, i sugeruje zmiany w instrukcjach agenta, jego narzędziach, konfiguracji, skillach i plikach kontekstowych. O każdej decyduje człowiek."
 ---
@@ -40,7 +40,9 @@ ostatnich 30 dni:
   guardrail;
 - odpowiedzi ocenione pozytywnie, jako kontrast.
 
-Udany run bez oceny nie mówi niczego i nie jest czytany. Nie jest też czytany
+[Późniejszy wynik](#outcomes) liczy się jak ocena: `bad` razem z odpowiedziami
+ocenionymi negatywnie, z etykietą i notatką czytanymi jako ich komentarz, `good`
+jako kontrast. Udany run bez oceny nie mówi niczego i nie jest czytany. Nie jest też czytany
 test z panelu testowego Buildera ani run delegata.
 
 Wbudowany asystent nie ma narzędzi. Agent pomocniczy wybrany w jego miejsce może
@@ -56,6 +58,23 @@ Gdy do przeczytania jest więcej, niż mieści jedno zapytanie, runy są najpier
 czytane grupami, a sugestie powstają z tego, co pokazała każda grupa.
 
 Jeśli konto osoby będącej źródłem danych zostanie usunięte podczas pracy modelu, cały wygenerowany wynik jest odrzucany, łącznie z podsumowaniami, proponowaną treścią i zapisem wejścia oraz wyjścia modelu pomocnika. Żądanie kończy się błędem z wyjaśnieniem; można uruchomić je ponownie na aktualnych danych. Poniesione koszty pozostają zapisane.
+
+### Wyniki zgłaszane później { #outcomes }
+
+To, czy odpowiedź zadziałała, często wiadomo dopiero po runie: klient odpisał,
+umowa została podpisana, mail wrócił. Zgłoś to przez
+`POST /runs/{run_id}/outcomes` - `label` taki jak `deal_won`, `verdict` równy
+`good`, `bad` albo `neutral` i opcjonalnie `value`, `note` oraz chwilę, w której
+się wydarzyło - albo pozwól agentowi zgłosić to narzędziem platformy
+`report_run_outcome`. Oba wymagają `runs:view`, a run, który jeszcze trwa, jest
+odrzucany. Ponowne zgłoszenie tej samej etykiety ją zastępuje, więc system, który
+ponawia wywołanie, nie liczy się dwa razy.
+
+Wynik `bad` jest potem czytany tutaj, a przypadek zachowany z tej odpowiedzi
+przez **Dodaj do datasetu** bierze go jako notatkę, gdy nikt nie skomentował
+odpowiedzi; ewaluacje tego datasetu mierzą się z nim. Szczegóły runu w Aktywności
+pokazują jego wyniki. Notatka to słowa zgłaszającego: jego eksport danych ją
+zawiera, a usunięcie tej osoby czyści ją wszędzie, gdzie ją skopiowano.
 
 ### Każdy cytat jest sprawdzany { #every-quote-is-checked }
 

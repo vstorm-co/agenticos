@@ -8887,6 +8887,8 @@
       "runResumedInChat": "Run repris. Sa réponse est aussi envoyée dans le chat où la demande a été faite.",
       "alreadyContinuing": "Ce run se poursuit déjà dans son chat.",
       "skillsUsed": "Skills utilisées :",
+      "outcomes": "Résultats",
+      "outcomeVerdict": "{verdict, select, good {bon} bad {mauvais} other {neutre}}",
       "skillVersion": "{onFork, select, yes {{name} · {fork} v{version}} other {{name} · v{version}}}",
       "unverifiedSender": "Non vérifié",
       "anonymousRequester": "Participant anonyme",

@@ -221,7 +221,8 @@ Either way, the case is created from the turn:
   expected tool calls, by name - those that succeeded and change something, not
   a failed call nor one its agent declares read-only - and a reply with no text
   is kept as those alone;
-- the newest comment left with a thumbs-down becomes the note.
+- the newest comment left with a thumbs-down becomes the note; with none, the
+  run's latest [`bad` outcome](authoring.md#outcomes) does.
 
 Both are shown only to members who may edit a dataset. The message must belong
 to your organization, and you must be able to read it: either you hold

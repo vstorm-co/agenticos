@@ -8532,6 +8532,8 @@
       "runResumedInChat": "Run fortgesetzt – die Antwort geht auch in den Chat, in dem gefragt wurde.",
       "alreadyContinuing": "Dieser Run läuft in seinem Chat bereits weiter.",
       "skillsUsed": "Genutzte Skills:",
+      "outcomes": "Ergebnisse",
+      "outcomeVerdict": "{verdict, select, good {gut} bad {schlecht} other {neutral}}",
       "skillVersion": "{onFork, select, yes {{name} · {fork} v{version}} other {{name} · v{version}}}",
       "unverifiedSender": "Unbestätigt",
       "anonymousRequester": "Anonymer Teilnehmer",

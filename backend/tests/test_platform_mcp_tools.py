@@ -355,6 +355,37 @@ CALLS: list[tuple[str, dict[str, Any], tuple[Any, ...]]] = [
     ),
     ("list_runs", {}, ("GET", "/runs", {"params": {"limit": 10, "skip": 0}})),
     ("get_run", {"run_id": str(RUN)}, ("GET", f"/runs/{RUN}", {})),
+    (
+        "report_run_outcome",
+        {"run_id": str(RUN), "label": "deal_won", "verdict": "good", "value": "1200.50"},
+        (
+            "POST",
+            f"/runs/{RUN}/outcomes",
+            {"json": {"label": "deal_won", "verdict": "good", "note": None, "value": "1200.50"}},
+        ),
+    ),
+    (
+        "report_run_outcome",
+        {
+            "run_id": str(RUN),
+            "label": "reply_bounced",
+            "verdict": "bad",
+            "note": "The address no longer exists",
+            "observed_at": "2026-12-09T10:00:00+00:00",
+        },
+        (
+            "POST",
+            f"/runs/{RUN}/outcomes",
+            {
+                "json": {
+                    "label": "reply_bounced",
+                    "verdict": "bad",
+                    "note": "The address no longer exists",
+                    "observed_at": "2026-12-09T10:00:00+00:00",
+                }
+            },
+        ),
+    ),
     ("get_spend", {}, ("GET", "/spend", {"params": {"days": 30}})),
     ("list_knowledge_bases", {}, ("GET", "/kb", {})),
     ("list_embedding_models", {}, ("GET", "/rag/embedding-models", {})),
@@ -852,6 +883,8 @@ async def test_each_tool_is_one_public_api_call(
         api.request.return_value = {"id": str(KB), "content": "body"}
     if tool == "list_embedding_models":
         api.request.return_value = {"providers": []}
+    if tool == "report_run_outcome":
+        api.request.return_value = {"id": str(KB), "run_id": str(RUN), "label": "deal_won"}
     await server.call_tool(tool, arguments)
 
     method, path, kwargs = call

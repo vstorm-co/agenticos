@@ -1,5 +1,5 @@
 ---
-source_sha: "75bae4cfb6e0"
+source_sha: "fbb040c6f8a6"
 title: "Datasets"
 description: "Los datasets guardan las preguntas con las que se prueba un agent: casos versionados escritos a mano, importados de CSV o JSONL o tomados de una respuesta valorada."
 ---
@@ -231,7 +231,8 @@ En ambos casos, el caso se crea a partir de ese turno:
   fallida ni una que su agent declara de solo lectura), y una respuesta sin
   texto se guarda solo como esas llamadas;
 - el comentario más reciente dejado con un pulgar abajo se convierte en la
-  nota.
+  nota; si no hay ninguno, lo hace el [resultado `bad`](authoring.md#outcomes)
+  más reciente del run.
 
 Los dos caminos solo los ven los miembros que pueden editar un dataset. El
 mensaje debe pertenecer a tu organización y debes poder leerlo: o tienes

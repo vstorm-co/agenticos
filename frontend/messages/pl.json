@@ -4245,6 +4245,8 @@
       "runResumedInChat": "Run wznowiony. Odpowiedź trafi też do czatu, w którym o to poproszono.",
       "alreadyContinuing": "Ten run jest już kontynuowany w swoim czacie.",
       "skillsUsed": "Użyte skille:",
+      "outcomes": "Wyniki",
+      "outcomeVerdict": "{verdict, select, good {dobry} bad {zły} other {neutralny}}",
       "skillVersion": "{onFork, select, yes {{name} · {fork} v{version}} other {{name} · v{version}}}",
       "unverifiedSender": "Niezweryfikowany",
       "anonymousRequester": "Anonimowy uczestnik",

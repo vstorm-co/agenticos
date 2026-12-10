@@ -9087,6 +9087,8 @@
       "runResumedInChat": "Запуск відновлено. Його відповідь також надсилається до чату, де отримано запит.",
       "alreadyContinuing": "Цей запуск уже продовжується у своєму чаті.",
       "skillsUsed": "Використані навички:",
+      "outcomes": "Результати",
+      "outcomeVerdict": "{verdict, select, good {добрий} bad {поганий} other {нейтральний}}",
       "skillVersion": "{onFork, select, yes {{name} · {fork} v{version}} other {{name} · v{version}}}",
       "unverifiedSender": "Неперевірено",
       "anonymousRequester": "Анонімний учасник",

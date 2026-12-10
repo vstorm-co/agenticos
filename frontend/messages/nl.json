@@ -9229,6 +9229,8 @@
       "runResumedInChat": "Run hervat. Het antwoord wordt ook naar de chat gestuurd waarin het werd gevraagd.",
       "alreadyContinuing": "Deze run gaat al verder in zijn chat.",
       "skillsUsed": "Gebruikte skills:",
+      "outcomes": "Uitkomsten",
+      "outcomeVerdict": "{verdict, select, good {goed} bad {slecht} other {neutraal}}",
       "skillVersion": "{onFork, select, yes {{name} · {fork} v{version}} other {{name} · v{version}}}",
       "unverifiedSender": "Niet geverifieerd",
       "anonymousRequester": "Anonieme deelnemer",

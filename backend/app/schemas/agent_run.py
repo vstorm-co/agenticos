@@ -11,6 +11,7 @@ from app.db.models.agent_run import PartialReason
 from app.schemas.base import BaseSchema
 from app.schemas.conversation import MessageRead
 from app.schemas.eval_run import EvalCaseLinkRead
+from app.schemas.run_outcome import RunOutcomeRead
 
 
 class VoiceChainRead(BaseSchema):
@@ -208,6 +209,13 @@ class AgentRunRead(BaseSchema):
         description=(
             "The skills the run opened or read, among those the caller may see. Sent on "
             "the single-run read only"
+        ),
+    )
+    outcomes: list[RunOutcomeRead] = Field(
+        default_factory=list,
+        description=(
+            "What came of the run, as reported after it ended, the latest observed first. "
+            "Sent on the single-run read only"
         ),
     )
     origin: RunOriginRead | None = Field(

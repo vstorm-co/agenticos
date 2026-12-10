@@ -382,6 +382,16 @@ def get_streaming_rating_service(db: StreamingDBSession) -> MessageRatingService
 
 
 StreamingMessageRatingSvc = Annotated[MessageRatingService, Depends(get_streaming_rating_service)]
+
+
+from app.services.run_outcome import RunOutcomeService
+
+
+def get_run_outcome_service(db: DBSession) -> RunOutcomeService:
+    return RunOutcomeService(db)
+
+
+RunOutcomeSvc = Annotated[RunOutcomeService, Depends(get_run_outcome_service)]
 from app.services.rag_document import RAGDocumentService
 from app.services.rag_sync import RAGSyncService
 from app.services.sync_source import SyncSourceService

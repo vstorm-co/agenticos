@@ -162,6 +162,7 @@ DEFAULT_APPROVAL_FREE: frozenset[str] = frozenset(
         "prepare_solution",
         "publish_inbox_finding",
         "prepare_workflow_draft",
+        "report_run_outcome",
         "update_agent_draft",
         "update_task",
         "update_virtual_table_record",

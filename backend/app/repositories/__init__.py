@@ -15,6 +15,7 @@ from app.repositories import chat_file as chat_file_repo
 
 from app.repositories import conversation_share as conversation_share_repo
 from app.repositories import message_rating as message_rating_repo
+from app.repositories import run_outcome as run_outcome_repo
 
 from app.repositories import knowledge_base as knowledge_base_repo
 from app.repositories import service_connection as service_connection_repo
@@ -123,6 +124,7 @@ __all__ = [
     "chat_file_repo",
     "conversation_share_repo",
     "message_rating_repo",
+    "run_outcome_repo",
     "knowledge_base_repo",
     "service_connection_repo",
     "ml_service_call_repo",

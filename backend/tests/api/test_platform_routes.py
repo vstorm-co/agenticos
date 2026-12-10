@@ -388,6 +388,13 @@ CALLS: tuple[Call, ...] = (
         query="?started_from=2020-01-01T00:00:00&started_to=2020-01-02T00:00:00",
     ),
     Call("GET", "/runs/{run_id}", Perm.RUNS_VIEW),
+    Call("GET", "/runs/{run_id}/outcomes", Perm.RUNS_VIEW),
+    Call(
+        "POST",
+        "/runs/{run_id}/outcomes",
+        Perm.RUNS_VIEW,
+        body={"label": "deal_won", "verdict": "good"},
+    ),
     Call(
         "GET",
         "/approvals/export",

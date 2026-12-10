@@ -1,5 +1,5 @@
 ---
-source_sha: "9ec0da357288"
+source_sha: "27da51fffcb5"
 title: "Asistente de autoría"
 description: "El asistente de autoría lee lo que la gente valoró negativamente y cómo acabaron los runs, y sugiere cambios a las instrucciones, las herramientas, la configuración, los skills y los archivos de contexto de un agent. Una persona decide cada uno."
 ---
@@ -39,7 +39,10 @@ agent de los últimos 30 días:
 - runs que fallaron, alcanzaron un budget o fueron bloqueados por un guardrail;
 - respuestas valoradas positivamente, como contraste.
 
-Un run sin valorar que salió bien no dice nada y no se lee. Tampoco una prueba
+Un [resultado posterior](#outcomes) cuenta como una valoración: uno `bad` con las
+respuestas valoradas negativamente, con su etiqueta y nota leídas como su
+comentario, uno `good` como contraste. Un run sin valorar que salió bien no dice
+nada y no se lee. Tampoco una prueba
 del panel de pruebas del Builder ni el run de un delegado.
 
 El asistente integrado no tiene herramientas. Un agent auxiliar elegido en su
@@ -55,6 +58,23 @@ Cuando hay más que leer de lo que cabe en una petición, los runs se leen prime
 en grupos y las sugerencias se escriben a partir de lo que mostró cada grupo.
 
 Si se elimina la cuenta de una persona cuyos datos sirven como evidencia mientras trabaja el modelo, se descarta todo el resultado generado, incluidos los resúmenes, los contenidos propuestos y las entradas y salidas del modelo registradas por el ayudante. La solicitud termina con una explicación y puede iniciarse de nuevo con evidencias actuales. Los costes ya incurridos siguen registrados.
+
+### Resultados informados después { #outcomes }
+
+Si una respuesta funcionó a menudo solo se sabe después del run: el cliente
+respondió, el trato se cerró, el correo rebotó. Infórmalo con
+`POST /runs/{run_id}/outcomes` - una `label` como `deal_won`, un `verdict` entre
+`good`, `bad` o `neutral` y, opcionalmente, `value`, `note` y cuándo ocurrió - o
+deja que un agent lo informe con la herramienta de la plataforma
+`report_run_outcome`. Ambos necesitan `runs:view`, y un run que sigue en marcha
+se rechaza. Informar de nuevo la misma etiqueta la reemplaza, así que un sistema
+que reintenta no cuenta dos veces.
+
+Un resultado `bad` se lee entonces aquí, y un caso guardado de esa respuesta con
+**Añadir al dataset** lo toma como nota cuando nadie comentó la respuesta; las
+evals de ese dataset se miden contra él. El detalle del run en Activity lista sus
+resultados. Una nota son las palabras de quien informa: su exportación de datos
+la incluye, y borrar a esa persona la elimina allí donde se copió.
 
 ### Cada cita se comprueba { #every-quote-is-checked }
 

@@ -1,5 +1,5 @@
 ---
-source_sha: "75bae4cfb6e0"
+source_sha: "fbb040c6f8a6"
 title: "Datasety"
 description: "Datasety trzymają pytania, na których testujesz agenta: wersjonowane przypadki pisane ręcznie, importowane z CSV lub JSONL albo wzięte z ocenionej odpowiedzi."
 ---
@@ -229,7 +229,8 @@ W obu przypadkach przypadek powstaje z tej tury:
   które się udały i coś zmieniają, a nie nieudane ani te, które jej agent
   deklaruje jako tylko do odczytu - a odpowiedź bez tekstu zostaje zachowana
   jako same te wywołania;
-- najnowszy komentarz zostawiony z łapką w dół staje się notatką.
+- najnowszy komentarz zostawiony z łapką w dół staje się notatką; gdy go nie ma,
+  staje się nią najnowszy [wynik `bad`](authoring.md#outcomes) runu.
 
 Obie drogi widzą tylko członkowie, którzy mogą edytować jakiś dataset.
 Wiadomość musi należeć do twojej organizacji i musisz móc ją przeczytać: albo

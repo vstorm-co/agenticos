@@ -1,5 +1,5 @@
 ---
-source_sha: "75bae4cfb6e0"
+source_sha: "fbb040c6f8a6"
 title: "Datasets"
 description: "Datasets enthalten die Fragen, an denen ein Agent getestet wird: versionierte Fälle, von Hand geschrieben, aus CSV oder JSONL importiert oder aus einer bewerteten Antwort übernommen."
 ---
@@ -245,7 +245,8 @@ In beiden Fällen entsteht der Fall aus diesem Zug:
   (die erfolgreichen, die etwas ändern, kein gescheiterter Aufruf und keiner,
   den ihr Agent als nur lesend deklariert), und eine Antwort ohne Text wird als
   diese allein behalten;
-- der neueste Kommentar zu einem Daumen nach unten wird zur Notiz.
+- der neueste Kommentar zu einem Daumen nach unten wird zur Notiz; fehlt er, wird
+  es das neueste [`bad`-Ergebnis](authoring.md#outcomes) des Runs.
 
 Beide Wege sehen nur Mitglieder, die ein Dataset bearbeiten dürfen. Die
 Nachricht muss zu Ihrer Organisation gehören, und Sie müssen sie lesen dürfen:

@@ -9345,6 +9345,8 @@
       "runResumedInChat": "Run resumed. Its answer is also sent to the chat it was asked in.",
       "alreadyContinuing": "This run is already continuing in its chat.",
       "skillsUsed": "Skills used:",
+      "outcomes": "Outcomes",
+      "outcomeVerdict": "{verdict, select, good {good} bad {bad} other {neutral}}",
       "skillVersion": "{onFork, select, yes {{name} · {fork} v{version}} other {{name} · v{version}}}",
       "unverifiedSender": "Unverified",
       "anonymousRequester": "Anonymous participant",

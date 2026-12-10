@@ -272,6 +272,9 @@ class PersonalDataExport(BaseModel):
         description="Which organizations they belong to, as what, and since when."
     )
     ratings: list[dict[str, Any]] = Field(description="Answers they marked good or bad.")
+    run_outcomes: list[dict[str, Any]] = Field(
+        default_factory=list, description="Outcomes they reported for runs after the runs ended."
+    )
     case_verdicts: list[dict[str, Any]] = Field(
         description="Eval scores they passed or failed by hand, with the note they left."
     )

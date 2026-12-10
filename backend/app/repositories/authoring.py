@@ -24,9 +24,11 @@ from app.db.models.authoring import (
 )
 from app.db.models.conversation import Message
 from app.db.models.message_rating import MessageRating
+from app.db.models.run_outcome import RunOutcomeReport
 from app.db.models.skill import Skill
 from app.db.models.skill_proposal import ProposalStatus, SkillProposal
 from app.db.models.skill_usage import RunSkillUse
+from app.repositories import run_outcome as run_outcome_repo
 from app.repositories import skill_usage as skill_usage_repo
 from app.repositories.agent_run import served_runs
 
@@ -555,10 +557,11 @@ class EvidenceRun:
 
     Attributes:
         run: The run.
-        rating: -1 when any answer of the run was rated down, 1 when rated up
-            and never down, 0 when nobody rated it.
-        comments: The comments left with its down-ratings.
-        commenters: Who left them.
+        rating: -1 when any answer of the run was rated down or a `bad` outcome
+            was reported for it, 1 when rated up or reported `good` and never
+            either down, 0 otherwise.
+        comments: The comments left with its down-ratings, and its `bad` outcomes.
+        commenters: Who left them, and who reported an outcome note.
     """
 
     run: AgentRun
@@ -594,7 +597,45 @@ async def evidence_runs(
     agents, and `skill_agent_ids` to runs in which no other agent used it. A run that only named the skill's workspace
     folder counts here too, and its reader says it is probable.
     `excluded_message_ids` leaves out the runs that gave those answers.
+
+    An outcome reported after the run counts as a rating would: `bad` as a
+    down-rating whose comment names the outcome, `good` as an up-rating.
     """
+    verdict = case(
+        (RunOutcomeReport.verdict == "bad", -1), (RunOutcomeReport.verdict == "good", 1), else_=0
+    )
+    has_note = func.coalesce(RunOutcomeReport.note, "") != ""
+    outcome = (
+        select(
+            RunOutcomeReport.run_id.label("run_id"),
+            func.min(verdict).label("worst"),
+            func.max(verdict).label("best"),
+            func.array_remove(
+                func.array_agg(
+                    case(
+                        (RunOutcomeReport.verdict == "bad", run_outcome_repo.bad_comment()),
+                        else_=None,
+                    )
+                ),
+                None,
+            ).label("comments"),
+            func.array_remove(
+                func.array_agg(
+                    case(
+                        (
+                            and_(RunOutcomeReport.verdict == "bad", has_note),
+                            RunOutcomeReport.reported_by_user_id,
+                        ),
+                        else_=None,
+                    )
+                ),
+                None,
+            ).label("commenters"),
+        )
+        .where(RunOutcomeReport.organization_id == organization_id)
+        .group_by(RunOutcomeReport.run_id)
+        .subquery()
+    )
     rating = (
         select(
             Message.run_id.label("run_id"),
@@ -630,22 +671,27 @@ async def evidence_runs(
         .group_by(Message.run_id)
         .subquery()
     )
-    worst = func.coalesce(rating.c.worst, 0)
+    worst = func.least(func.coalesce(rating.c.worst, 0), func.coalesce(outcome.c.worst, 0))
+    best = func.greatest(func.coalesce(rating.c.best, 0), func.coalesce(outcome.c.best, 0))
+    # array_cat keeps the other side when one is NULL.
+    comments = func.array_cat(rating.c.comments, outcome.c.comments)
+    commenters = func.array_cat(rating.c.commenters, outcome.c.commenters)
     failed = AgentRun.status.in_(
         (RunStatus.FAILED.value, RunStatus.BUDGET_EXCEEDED.value, RunStatus.GUARDRAIL_BLOCKED.value)
     )
     rank = case(
-        (and_(worst < 0, func.cardinality(rating.c.comments) > 0), 0),
+        (and_(worst < 0, func.cardinality(comments) > 0), 0),
         (worst < 0, 1),
         (failed, 2),
-        (rating.c.best > 0, 3),
+        (best > 0, 3),
         else_=4,
     )
     statement = (
-        select(AgentRun, rating.c.worst, rating.c.best, rating.c.comments, rating.c.commenters)
+        select(AgentRun, worst, best, comments, commenters)
         .outerjoin(rating, rating.c.run_id == AgentRun.id)
+        .outerjoin(outcome, outcome.c.run_id == AgentRun.id)
         .where(*served_runs(organization_id=organization_id, since=since))
-        .where(or_(worst < 0, failed, rating.c.best > 0))
+        .where(or_(worst < 0, failed, best > 0))
     )
     if agent_id is not None:
         statement = statement.where(AgentRun.agent_id == agent_id)
@@ -681,7 +727,7 @@ async def evidence_runs(
     result = await db.execute(statement.order_by(rank, AgentRun.started_at.desc()).limit(limit))
     rows: list[EvidenceRun] = []
     for run, worst_value, best_value, comments, commenters in result.all():
-        value = -1 if (worst_value or 0) < 0 else (1 if (best_value or 0) > 0 else 0)
+        value = -1 if worst_value < 0 else (1 if best_value > 0 else 0)
         rows.append(
             EvidenceRun(
                 run=run,

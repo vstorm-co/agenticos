@@ -5847,7 +5847,9 @@
       "inputTokenHint": "Kaydedilen model isteklerinin toplamı. Önbellek tokenları girdiye dahildir, ayrıca eklenmez.",
       "systemRoleChannelDecision": "Kanala katılım kararı (sistem)",
       "approveNeedsItsAdminPerson": "Yalnızca bu çalıştırmanın adına işlem yaptığı kişi, dağıtım yöneticisi olarak oturum açtığında onaylayabilir. Reddedebilirsiniz.",
-      "spendOverTimeHint": "Aralıktaki her günün maliyeti; UTC günlerine göre."
+      "spendOverTimeHint": "Aralıktaki her günün maliyeti; UTC günlerine göre.",
+      "outcomes": "Sonuçlar",
+      "outcomeVerdict": "{verdict, select, good {iyi} bad {kötü} other {nötr}}"
     },
     "adminSettingsLayout": {
       "title": "Dağıtım ayarları",

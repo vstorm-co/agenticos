@@ -9229,6 +9229,8 @@
       "runResumedInChat": "Execução retomada. A resposta também é enviada ao chat em que foi acionada.",
       "alreadyContinuing": "Esta execução já está continuando no chat.",
       "skillsUsed": "Skills usadas:",
+      "outcomes": "Resultados",
+      "outcomeVerdict": "{verdict, select, good {bom} bad {ruim} other {neutro}}",
       "skillVersion": "{onFork, select, yes {{name} · {fork} v{version}} other {{name} · v{version}}}",
       "unverifiedSender": "Não verificado",
       "anonymousRequester": "Participante anônimo",

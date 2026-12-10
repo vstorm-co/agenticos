@@ -9298,6 +9298,8 @@
       "runResumedInChat": "Đã tiếp tục run. Câu trả lời của nó cũng được gửi đến cuộc trò chuyện mà nó được hỏi.",
       "alreadyContinuing": "Run này đã đang tiếp tục trong cuộc trò chuyện của nó.",
       "skillsUsed": "Skill đã dùng:",
+      "outcomes": "Kết quả",
+      "outcomeVerdict": "{verdict, select, good {tốt} bad {xấu} other {trung lập}}",
       "skillVersion": "{onFork, select, yes {{name} · {fork} v{version}} other {{name} · v{version}}}",
       "unverifiedSender": "Chưa xác minh",
       "anonymousRequester": "Người tham gia ẩn danh",
