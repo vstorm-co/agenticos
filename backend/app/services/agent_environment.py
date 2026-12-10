@@ -25,7 +25,7 @@ from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.audit import record_audit
+from app.core.audit import hold_housekeeping_then_audit, record_audit
 from app.core.exceptions import (
     AlreadyExistsError,
     AuthorizationError,
@@ -274,6 +274,11 @@ class AgentEnvironmentService:
             else await self._checked_connections(ctx, data.connections)
         )
         if connections is not None:
+            await hold_housekeeping_then_audit(
+                self.db,
+                organizations=[ctx.organization_id],
+                audit_organization_id=ctx.organization_id,
+            )
             await self._check_guarding_connections(ctx, agent, environment)
 
         if changes.get("logfire_token_secret_id") is not None:

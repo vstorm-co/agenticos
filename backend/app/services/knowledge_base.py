@@ -8,7 +8,7 @@ from uuid import UUID, uuid4
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.audit import record_audit
+from app.core.audit import hold_housekeeping_then_audit, record_audit
 from app.core.exceptions import AuthorizationError, BadRequestError, NotFoundError
 from app.core.field_errors import refused_field
 from app.core.permissions import AuthContext, Perm
@@ -1564,6 +1564,10 @@ class KnowledgeBaseService:
         if kb.archived_at is None:
             kb = await knowledge_base_repo.set_archived(
                 self.db, db_kb=kb, archived_at=datetime.now(UTC)
+            )
+            organizations = [] if kb.organization_id is None else [kb.organization_id]
+            await hold_housekeeping_then_audit(
+                self.db, organizations=organizations, audit_organization_id=kb.organization_id
             )
             await self._audit_archive(kb, ctx=ctx, action="knowledge_base.archived")
             if kb.organization_id is not None:

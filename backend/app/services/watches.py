@@ -11,7 +11,7 @@ from uuid import UUID
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.agents.spec import AgentSpec
-from app.core.audit import current_impersonator, record_audit
+from app.core.audit import current_impersonator, hold_housekeeping_then_audit, record_audit
 from app.core.exceptions import (
     AuthenticationError,
     AuthorizationError,
@@ -435,6 +435,7 @@ class WatchService:
                 routine_id=watch.id,
                 routine_kind="watch",
             )
+            await self._hold_before_audit(watch)
             await self._audit(ctx, watch, "watch.archived")
             await self._reconsider(watch)
         return watch_read(watch, organization=organization, connection=connection)
@@ -485,8 +486,16 @@ class WatchService:
             routine_id=watch.id,
             routine_kind="watch",
         )
+        await self._hold_before_audit(watch)
         await self._audit(ctx, watch, "watch.archived", reason="agent_archived")
         await self._reconsider(watch)
+
+    async def _hold_before_audit(self, watch: Watch) -> None:
+        await hold_housekeeping_then_audit(
+            self.db,
+            organizations=[watch.organization_id],
+            audit_organization_id=watch.organization_id,
+        )
 
     async def _reconsider(self, watch: Watch) -> None:
         from app.services.housekeeping import HousekeepingService

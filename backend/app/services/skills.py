@@ -21,7 +21,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.agents.capabilities.skills import SkillBody, SkillBodyFile
 from app.agents.spec import AgentSpec, SkillBindingSpec
 from app.core import catalog
-from app.core.audit import record_audit
+from app.core.audit import hold_housekeeping_then_audit, record_audit
 from app.core.exceptions import (
     AlreadyExistsError,
     AuthorizationError,
@@ -333,6 +333,9 @@ class SkillService:
         checks = await SkillCheckService(self.db).stop_for_archive(skill)
         skill = await skill_repo.update(
             self.db, skill=skill, update_data={"archived_at": datetime.now(UTC)}
+        )
+        await hold_housekeeping_then_audit(
+            self.db, organizations=[ctx.organization_id], audit_organization_id=ctx.organization_id
         )
         await self._audit_archive(
             ctx,

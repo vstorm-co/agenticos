@@ -48,7 +48,12 @@ from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.agents.system_agents import refuse_system_agent
-from app.core.audit import current_impersonator, record_audit, set_acting_trigger
+from app.core.audit import (
+    current_impersonator,
+    hold_housekeeping_then_audit,
+    record_audit,
+    set_acting_trigger,
+)
 from app.core.background import spawn_after_commit, spawn_after_rollback
 from app.core.cron import cron_has_next
 from app.core.cron import schedule_next as _next_fire
@@ -1774,6 +1779,9 @@ class AgentTriggerService:
             await self.sources.require_current(
                 creator, updated, expected_id=read_policy(updated.approved_sources).id
             )
+        await hold_housekeeping_then_audit(
+            self.db, organizations=[ctx.organization_id], audit_organization_id=ctx.organization_id
+        )
         await record_audit(
             self.db,
             actor_user_id=ctx.subject_id,

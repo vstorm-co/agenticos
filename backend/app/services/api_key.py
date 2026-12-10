@@ -19,7 +19,7 @@ from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.audit import current_impersonator, record_audit
+from app.core.audit import current_impersonator, hold_housekeeping_then_audit, record_audit
 from app.core.exceptions import (
     AuthenticationError,
     AuthorizationError,
@@ -365,6 +365,11 @@ class ApiKeyService:
         now = datetime.now(UTC)
         if key.revoked_at is None:
             key = await api_key_repo.update(self.db, key=key, update_data={"revoked_at": now})
+            await hold_housekeeping_then_audit(
+                self.db,
+                organizations=[ctx.organization_id],
+                audit_organization_id=key.organization_id,
+            )
             await self._audit_revoked(key, actor_user_id=ctx.subject_id)
             from app.services.housekeeping import HousekeepingService
 

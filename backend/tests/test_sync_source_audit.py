@@ -67,6 +67,7 @@ def _row(**overrides) -> SimpleNamespace:
         "last_sync_status": None,
         "last_error": None,
         "credential_refused_at": None,
+        "paused_at": None,
         "created_at": None,
     }
     return SimpleNamespace(**{**fields, **overrides})
@@ -115,6 +116,7 @@ def _service(monkeypatch: pytest.MonkeyPatch, *, stored=None, updated=None) -> A
     )
     audit = AsyncMock()
     monkeypatch.setattr(sync_source_module, "record_audit", audit)
+    monkeypatch.setattr(sync_source_module, "hold_housekeeping_then_audit", AsyncMock())
     return audit
 
 

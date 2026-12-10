@@ -82,7 +82,7 @@ from app.agents.system_agents import (
     unusable_parts,
 )
 from app.agents.tool_names import PLATFORM_TOOL_NAMES, taken_tool_names
-from app.core.audit import current_impersonator, record_audit
+from app.core.audit import current_impersonator, hold_housekeeping_then_audit, record_audit
 from app.core.config import settings
 from app.core.exceptions import (
     AlreadyExistsError,
@@ -4861,6 +4861,9 @@ class AgentRegistryService:
         )
         from app.services.agent_archive import AgentArchiveService
 
+        await hold_housekeeping_then_audit(
+            self.db, organizations=[ctx.organization_id], audit_organization_id=ctx.organization_id
+        )
         stopped = await AgentArchiveService(self.db).cascade(ctx, updated)
         await record_audit(
             self.db,

@@ -488,6 +488,7 @@ class TestArchivingOne:
             patch(f"{SERVICE}.record_audit", new=AsyncMock()),
             patch(f"{SERVICE}.agent_archive_stop_repo.forget_item", new=AsyncMock()),
             patch(f"{RECONSIDER}", new=AsyncMock()),
+            patch(f"{SERVICE}.hold_housekeeping_then_audit", new=AsyncMock()),
             patch(f"{SERVICE}.watch_repo.list_own", new=AsyncMock(return_value=[])),
         )
 
@@ -505,6 +506,7 @@ class TestArchivingOne:
         mocks[4].assert_awaited_once()
         assert mocks[5].await_args.kwargs["action"] == "watch.archived"
         assert mocks[7].await_args.kwargs == {"resource_type": "watch", "resource_id": watch.id}
+        mocks[8].assert_awaited_once()
 
     async def test_archiving_one_already_archived_changes_nothing(self):
         watch = _watch(is_active=False, archived_at=NOW)

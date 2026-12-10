@@ -76,7 +76,7 @@ from app.agents.spec import (
     PersonalMcpServerRef,
     PlatformMcpServerRef,
 )
-from app.core.audit import record_audit
+from app.core.audit import hold_housekeeping_then_audit, record_audit
 from app.core.background import spawn_after_commit
 from app.core.config import settings
 from app.core.exceptions import (
@@ -3964,6 +3964,19 @@ class McpConnectionService:
                 "oauth_pending_payload": None,
             },
         )
+        from app.repositories import member_repo
+        from app.services.housekeeping import HousekeepingService
+
+        # A member's own connection belongs to no organization, and only its owner
+        # archives it; each of the owner's organizations judges it.
+        organizations = (
+            [connection.organization_id]
+            if connection.organization_id is not None
+            else await member_repo.list_organization_ids(self.db, user_id=actor_user_id)
+        )
+        await hold_housekeeping_then_audit(
+            self.db, organizations=organizations, audit_organization_id=connection.organization_id
+        )
         await record_audit(
             self.db,
             actor_user_id=actor_user_id,
@@ -3973,25 +3986,12 @@ class McpConnectionService:
             target_id=str(connection.id),
             details={"name": connection.name},
         )
-        await self._reconsider(connection, actor_user_id=actor_user_id)
-        return connection
-
-    async def _reconsider(self, connection: McpConnection, *, actor_user_id: UUID) -> None:
-        from app.repositories import member_repo
-        from app.services.housekeeping import HousekeepingService
-
-        # A member's own connection belongs to no organization, and only its owner
-        # archives it; one of the owner's organizations judges it.
-        organizations = (
-            [connection.organization_id]
-            if connection.organization_id is not None
-            else await member_repo.list_organization_ids(self.db, user_id=actor_user_id)
-        )
         housekeeping = HousekeepingService(self.db)
         for organization_id in organizations:
             await housekeeping.reconsider(
                 organization_id, resource_type="mcp_connection", resource_id=connection.id
             )
+        return connection
 
     async def _unarchive(
         self, connection: McpConnection, *, actor_user_id: UUID
