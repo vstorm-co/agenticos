@@ -7,6 +7,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { TriggerRow } from "./trigger-row";
 import { useRoutinesReadiness } from "@/hooks/use-routine-readiness";
 import { apiClient } from "@/lib/api-client";
+import { ApiError } from "@/lib/api-error";
 import { qk } from "@/lib/query-keys";
 import type { RoutineBlocker } from "@/lib/routine-readiness-api";
 import { useAuthStore } from "@/stores";
@@ -247,6 +248,43 @@ it("replaces stale diagnostics after a failed refresh and lets the reader retry"
   vi.mocked(apiClient.post).mockResolvedValue({ items: [{ trigger_id: "t1", blockers: [] }] });
   await userEvent.click(screen.getByRole("button", { name: "Retry" }));
   await waitFor(() => expect(row()).toHaveAttribute("data-state", "ready"));
+});
+
+it("keeps a routine's answer from another screen while its own read is pending", async () => {
+  serve([blocker({ code: "sources_review" })]);
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  const both = [trigger(), trigger({ id: "t2", name: "Weekly" })];
+  const { rerender } = render(
+    <QueryClientProvider client={client}>
+      <Listed triggers={both} />
+    </QueryClientProvider>,
+  );
+  await waitFor(() =>
+    expect(screen.getAllByRole("article")[0]).toHaveAttribute("data-state", "blocked"),
+  );
+  vi.mocked(apiClient.post).mockReturnValue(new Promise<never>(() => {}));
+
+  rerender(
+    <QueryClientProvider client={client}>
+      <Listed triggers={[trigger()]} />
+    </QueryClientProvider>,
+  );
+
+  expect(apiClient.post).toHaveBeenLastCalledWith("/triggers/readiness", { trigger_ids: ["t1"] });
+  expect(row()).toHaveAttribute("data-state", "blocked");
+  expect(screen.queryByText("Checking whether this routine can run…")).toBeNull();
+});
+
+it("waits for another of the reader's reads to end rather than giving up", async () => {
+  serve([blocker({ code: "sources_review" })]);
+  vi.mocked(apiClient.post).mockRejectedValueOnce(
+    new ApiError(429, "Routine readiness is already being checked. Wait and try again."),
+  );
+  render(<Listed triggers={[trigger()]} />, { wrapper });
+
+  expect(screen.getByText("Checking whether this routine can run…")).toBeVisible();
+  await waitFor(() => expect(row()).toHaveAttribute("data-state", "blocked"));
+  expect(apiClient.post).toHaveBeenCalledTimes(2);
 });
 
 it("shows what the listing already proves before the readiness check answers", () => {
