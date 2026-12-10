@@ -104,6 +104,7 @@ async def _call(
     status="completed",
     *,
     name: str | None = None,
+    script: list[dict[str, object]] | None = None,
 ) -> None:
     db.add(
         ToolCall(
@@ -116,9 +117,20 @@ async def _call(
             result=result,
             status=status,
             started_at=message.created_at,
+            script_calls=None if script is None else {"calls": script, "omitted": 0},
         )
     )
     await db.flush()
+
+
+def _entry(tool_name: str, result: str, outcome: str = "success") -> dict[str, object]:
+    return {
+        "tool_call_id": f"script-{uuid.uuid4().hex[:6]}",
+        "tool_name": tool_name,
+        "args": {},
+        "result": result,
+        "outcome": outcome,
+    }
 
 
 async def test_the_latest_answer_is_the_run_s_last_assistant_message(db) -> None:
@@ -147,12 +159,28 @@ async def test_a_run_s_results_are_its_completed_present_file_answers(db) -> Non
     await _call(db, later, "present_file", '{"second": true}', name="show_result")
     last = await _message(db, conversation, run, "And the sheet", NOW + timedelta(seconds=2))
     await _call(db, last, "present_project_file", '{"third": true}')
+    # A `run_code` script's presentations are entries of its row (Codex on #3991).
+    scripted = await _message(db, conversation, run, "Both", NOW + timedelta(seconds=3))
+    await _call(
+        db,
+        scripted,
+        "run_code",
+        "done",
+        script=[
+            _entry("present_file", '{"fourth": true}'),
+            _entry("present_file", '{"refused": true}', outcome="failed"),
+            _entry("read_file", '{"not": "a card"}'),
+            _entry("present_project_file", '{"fifth": true}'),
+        ],
+    )
     elsewhere = await _message(db, other_conversation, other, "Theirs", NOW)
     await _call(db, elsewhere, "present_file", '{"theirs": true}')
     assert await task_repo.presented_by_run(db, run.id) == [
         '{"first": true}',
         '{"second": true}',
         '{"third": true}',
+        '{"fourth": true}',
+        '{"fifth": true}',
     ]
 
 

@@ -534,19 +534,36 @@ PRESENTING_TOOLS = ("present_file", "present_project_file")
 
 
 async def presented_by_run(db: AsyncSession, run_id: UUID) -> list[str]:
-    """What each file presentation of an agent run answered, oldest first (#3898)."""
+    """What each file presentation of an agent run answered, oldest first (#3898).
+
+    A presentation a `run_code` script made is no row of its own but an entry of its
+    parent's `script_calls` (Codex on #3991). An entry keeps only the name the script
+    called, so one under a name `tool_overrides` gave it is not found.
+    """
     result = await db.execute(
-        select(ToolCall.result)
+        select(ToolCall.tool_id, ToolCall.result, ToolCall.script_calls)
         .join(Message, Message.id == ToolCall.message_id)
         .where(
             Message.run_id == run_id,
-            ToolCall.tool_id.in_(PRESENTING_TOOLS),
-            ToolCall.status == "completed",
-            ToolCall.result.is_not(None),
+            or_(
+                and_(
+                    ToolCall.tool_id.in_(PRESENTING_TOOLS),
+                    ToolCall.status == "completed",
+                    ToolCall.result.is_not(None),
+                ),
+                ToolCall.script_calls.is_not(None),
+            ),
         )
         .order_by(ToolCall.started_at, ToolCall.id)
     )
-    return [row for row in result.scalars().all() if row is not None]
+    answers: list[str] = []
+    for tool_id, answer, script in result.tuples().all():
+        if tool_id in PRESENTING_TOOLS and answer is not None:
+            answers.append(answer)
+        for call in [] if script is None else script["calls"]:
+            if call["tool_name"] in PRESENTING_TOOLS and call["outcome"] == "success":
+                answers.append(call["result"])
+    return answers
 
 
 async def last_answer_of_run(db: AsyncSession, run_id: UUID) -> str | None:
