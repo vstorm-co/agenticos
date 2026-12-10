@@ -22,7 +22,7 @@ import type { HousekeepingFinding, PlannedPause, SnoozeDuration } from "@/lib/ho
 import { FindingDetail } from "./finding-badge";
 import { ReviewButton } from "./housekeeping-notice";
 import { KeepDialog } from "./keep-dialog";
-import { PlannedPauseLabel } from "./planned-pause";
+import { PlannedActionLabel } from "./planned-pause";
 
 /** One thing the resource's own controls can do about a suggestion, or a page to open. */
 export type FindingAction = {
@@ -35,7 +35,10 @@ interface FindingActionsProps {
   finding: HousekeepingFinding;
   /** What the row can do, offered only where the row's own control would be. */
   actions: FindingAction[];
-  /** A pause housekeeping has planned for the resource, said above the actions. */
+  /**
+   * A pause housekeeping has planned for the resource, said above the actions; without
+   * it the menu says what the suggestion itself says housekeeping will do.
+   */
   plannedPause?: PlannedPause;
 }
 
@@ -48,6 +51,7 @@ export function FindingActions({ finding, actions, plannedPause }: FindingAction
   const tErrors = useTranslations("errors");
   const { snooze, mute } = useHousekeepingDecisions();
   const [keeping, setKeeping] = useState(false);
+  const planned = plannedPause ?? finding.planned_action ?? undefined;
 
   async function remindLater(duration: SnoozeDuration) {
     try {
@@ -80,7 +84,7 @@ export function FindingActions({ finding, actions, plannedPause }: FindingAction
           <DropdownMenuLabel>
             <FindingDetail finding={finding} />
           </DropdownMenuLabel>
-          {plannedPause && <PlannedPauseLabel pause={plannedPause} />}
+          {planned && <PlannedActionLabel planned={planned} />}
           <DropdownMenuSeparator />
           {actions.map((action) =>
             action.href !== undefined ? (

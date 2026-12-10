@@ -30896,7 +30896,9 @@
       "planned": "A arrumação vai pausar isto em {date}. Manter impede isto; Lembrar mais tarde não.",
       "badge": "Pausa em {date}",
       "pauseNow": "Pausar agora",
-      "pausedBy": "Pausado pela arrumação em {date}"
+      "pausedBy": "Pausado pela arrumação em {date}",
+      "revokePlanned": "A arrumação vai revogar esta chave em {date}. Manter impede isto; Lembrar mais tarde não.",
+      "revokeBadge": "Revogada em {date}"
     },
     "modelSwitch": {
       "switchTo": "Trocar para {model}",

@@ -30896,7 +30896,9 @@
       "planned": "Opruimen pauzeert dit op {date}. Behouden voorkomt dit; Herinner me later niet.",
       "badge": "Pauzeert op {date}",
       "pauseNow": "Nu pauzeren",
-      "pausedBy": "Gepauzeerd door opruimen op {date}"
+      "pausedBy": "Gepauzeerd door opruimen op {date}",
+      "revokePlanned": "Opruimen trekt deze sleutel in op {date}. Behouden voorkomt dit; Herinner me later niet.",
+      "revokeBadge": "Ingetrokken op {date}"
     },
     "modelSwitch": {
       "switchTo": "Overschakelen naar {model}",

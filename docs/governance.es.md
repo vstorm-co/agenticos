@@ -1,5 +1,5 @@
 ---
-source_sha: "23911b78b809"
+source_sha: "bf4d0be14ef8"
 ---
 
 # Governance { #governance }
@@ -3045,7 +3045,8 @@ Desde el aviso, la clave
 está en **Claves de API → Por revisar** sean cuales sean los umbrales de las
 sugerencias, así que quien la emitió puede conservarla o revocarla en el acto.
 La notificación dice cuánto tiempo lleva la clave sin usarse y la fecha de la
-revocación. Una clave revocada no se puede restaurar, y **Recordar más tarde**
+revocación; el menú **Review** de la clave y su insignia muestran esa misma
+fecha. Una clave revocada no se puede restaurar, y **Recordar más tarde**
 no detiene la revocación.
 
 Un uso después del aviso,

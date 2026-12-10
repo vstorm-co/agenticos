@@ -30779,7 +30779,9 @@
       "planned": "Porządki wstrzymają to {date}. Zachowaj, aby temu zapobiec; Przypomnij później tego nie zatrzyma.",
       "badge": "Wstrzymanie {date}",
       "pauseNow": "Wstrzymaj teraz",
-      "pausedBy": "Wstrzymane przez porządki {date}"
+      "pausedBy": "Wstrzymane przez porządki {date}",
+      "revokePlanned": "Porządki unieważnią ten klucz {date}. Zachowaj, aby temu zapobiec; Przypomnij później tego nie zatrzyma.",
+      "revokeBadge": "Unieważnienie {date}"
     },
     "modelSwitch": {
       "switchTo": "Przełącz na {model}",

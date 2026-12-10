@@ -19,8 +19,8 @@ import {
   FindingActions,
   FindingBadge,
   PausedByHousekeeping,
-  PlannedPauseBadge,
-  PlannedPauseMenu,
+  PlannedActionBadge,
+  PlannedActionMenu,
   type FindingAction,
 } from "@/components/housekeeping";
 import { BrandIcon, isBrandName } from "@/components/icons/brand-icon";
@@ -330,13 +330,13 @@ export function TriggerRow({
           <PausedByHousekeeping at={plannedPause.done_at} />
         )}
         {finding && <FindingBadge finding={finding} />}
-        {finding && pending && <PlannedPauseBadge pause={pending} />}
+        {finding && pending && <PlannedActionBadge planned={pending} />}
         {finding && (
           <FindingActions finding={finding} actions={reviewActions} plannedPause={pending} />
         )}
         {!finding && pending && (
-          <PlannedPauseMenu
-            pause={pending}
+          <PlannedActionMenu
+            planned={pending}
             onPauseNow={trigger.can_manage ? pause.onSelect : undefined}
           />
         )}

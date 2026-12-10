@@ -2853,7 +2853,8 @@ even when it was already past the limit when the policy was switched on.
 
 From the warning on, the key is in **API keys → To review** whatever the suggestion
 thresholds, so its issuer can keep it or revoke it at once. The notification
-says how long the key has gone unused and the date it will be revoked. A
+says how long the key has gone unused and the date it will be revoked, and
+the key's **Review** menu and its badge show that date too. A
 revoked key cannot be restored, and **Remind me later** does not stop the
 revocation.
 

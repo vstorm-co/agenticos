@@ -10,7 +10,7 @@ import {
   FindingActions,
   FindingBadge,
   HousekeepingBanner,
-  PlannedPauseMenu,
+  PlannedActionMenu,
   UsageCard,
 } from "@/components/housekeeping";
 import {
@@ -165,6 +165,27 @@ describe("the review menu", () => {
     expect(screen.getByText(/Saves about/)).toBeVisible();
     await userEvent.click(screen.getByRole("menuitem", { name: "Change frequency" }));
     expect(onSelect).toHaveBeenCalledOnce();
+  });
+
+  it("says when housekeeping revokes a key, from the suggestion itself", async () => {
+    await open(
+      finding({
+        resource_type: "api_key",
+        reason_key: "unused",
+        params: { days: 85 },
+        planned_action: {
+          kind: "revoke",
+          warned_at: "2026-12-03T00:00:00Z",
+          due_at: "2026-12-10T12:00:00Z",
+        },
+      }),
+    );
+
+    expect(
+      screen.getByText(
+        "Housekeeping will revoke this key on Dec 10, 2026. Keep it to stop this; Remind me later doesn't.",
+      ),
+    ).toBeVisible();
   });
 
   it("says what an unread routine costs rather than what acting saves", async () => {
@@ -1140,7 +1161,7 @@ describe("the planned pause menu", () => {
 
   it("keeps the resource from the badge's menu, which calls the pause off", async () => {
     vi.mocked(apiClient.post).mockResolvedValueOnce({});
-    render(<PlannedPauseMenu pause={pause} />, { wrapper });
+    render(<PlannedActionMenu planned={pause} />, { wrapper });
 
     await userEvent.click(screen.getByRole("button", { name: "Pauses Dec 8" }));
     expect(

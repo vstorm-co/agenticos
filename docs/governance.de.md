@@ -1,5 +1,5 @@
 ---
-source_sha: "23911b78b809"
+source_sha: "bf4d0be14ef8"
 ---
 
 # Governance { #governance }
@@ -3223,7 +3223,8 @@ Ab der Warnung
 steht der Schlüssel unabhängig von den Schwellen der Vorschläge in
 **API-Schlüssel → Zu prüfen**, sodass die ausstellende Person ihn behalten oder
 sofort widerrufen kann. Die Benachrichtigung nennt, wie lange der Schlüssel
-ungenutzt ist, und das Datum des Widerrufs. Ein widerrufener Schlüssel kann
+ungenutzt ist, und das Datum des Widerrufs; dasselbe Datum zeigen das Menü
+**Prüfen** des Schlüssels und sein Badge. Ein widerrufener Schlüssel kann
 nicht wiederhergestellt werden, und **Später erinnern** hält den Widerruf nicht
 auf.
 

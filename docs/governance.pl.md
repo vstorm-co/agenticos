@@ -1,5 +1,5 @@
 ---
-source_sha: "23911b78b809"
+source_sha: "bf4d0be14ef8"
 ---
 
 # Governance { #governance }
@@ -3014,7 +3014,8 @@ włączenia zasady był już po terminie.
 Od ostrzeżenia klucz jest w **Klucze API →
 Do przejrzenia** niezależnie od progów podpowiedzi, więc osoba, która go
 wydała, może go zachować albo od razu unieważnić. Powiadomienie podaje, jak
-długo klucz nie był używany, i datę unieważnienia. Unieważnionego klucza nie
+długo klucz nie był używany, i datę unieważnienia; tę samą datę pokazują menu
+**Przejrzyj** klucza i jego plakietka. Unieważnionego klucza nie
 można przywrócić, a **Przypomnij później** nie zatrzymuje unieważnienia.
 
 Użycie po ostrzeżeniu, **Zachowaj** na

@@ -130,6 +130,29 @@ describe("the Usage card", () => {
     expect(screen.getByText("$2.94 on evals in 30 days")).toBeVisible();
   });
 
+  it("shows the day housekeeping revokes a key beside its suggestion", async () => {
+    render(
+      <UsageCard
+        resourceType="agent"
+        resourceId="a1"
+        review={{
+          finding: {
+            ...FINDING,
+            planned_action: {
+              kind: "revoke",
+              warned_at: "2026-12-03T00:00:00Z",
+              due_at: "2026-12-10T12:00:00Z",
+            },
+          },
+          actions: [],
+        }}
+      />,
+      { wrapper },
+    );
+
+    expect(await screen.findByTestId("planned-pause")).toHaveTextContent("Revokes Dec 10");
+  });
+
   it("turns to the warning tone with the Review menu beside a suggestion", async () => {
     render(
       <UsageCard resourceType="agent" resourceId="a1" review={{ finding: FINDING, actions: [] }} />,

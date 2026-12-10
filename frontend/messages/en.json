@@ -31012,7 +31012,9 @@
       "planned": "Housekeeping will pause this on {date}. Keep it to stop this; Remind me later doesn't.",
       "badge": "Pauses {date}",
       "pauseNow": "Pause now",
-      "pausedBy": "Paused by housekeeping on {date}"
+      "pausedBy": "Paused by housekeeping on {date}",
+      "revokePlanned": "Housekeeping will revoke this key on {date}. Keep it to stop this; Remind me later doesn't.",
+      "revokeBadge": "Revokes {date}"
     },
     "modelSwitch": {
       "switchTo": "Switch to {model}",

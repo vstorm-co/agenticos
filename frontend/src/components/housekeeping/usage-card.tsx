@@ -23,7 +23,7 @@ import { useAuthStore } from "@/stores";
 import { FindingActions, type FindingAction } from "./finding-actions";
 import { FindingBadge } from "./finding-badge";
 import { HousekeepingNotice } from "./housekeeping-notice";
-import { PlannedPauseBadge, PlannedPauseMenu } from "./planned-pause";
+import { PlannedActionBadge, PlannedActionMenu } from "./planned-pause";
 
 /** How the card words a use, by what using the resource means. */
 interface UseCopy {
@@ -125,15 +125,16 @@ export function UsageCard({ resourceType, resourceId, review: reviewing }: Usage
   const { revoke, unmute } = useHousekeepingDecisions();
   const finding = reviewing?.finding;
   const pausing = reviewing?.plannedPause;
+  const planned = pausing ?? finding?.planned_action ?? undefined;
   const review = finding ? (
     <FindingActions finding={finding} actions={reviewing?.actions ?? []} plannedPause={pausing} />
   ) : (
-    pausing && <PlannedPauseMenu pause={pausing} onPauseNow={reviewing?.onPauseNow} />
+    pausing && <PlannedActionMenu planned={pausing} onPauseNow={reviewing?.onPauseNow} />
   );
   const badges = finding && (
     <div className="flex flex-wrap items-center gap-2">
       <FindingBadge finding={finding} />
-      {pausing && <PlannedPauseBadge pause={pausing} />}
+      {planned && <PlannedActionBadge planned={planned} />}
     </div>
   );
   // The suggestion and its menu stand without the usage: a failed read leaves them.

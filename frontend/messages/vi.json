@@ -31012,7 +31012,9 @@
       "planned": "Dọn dẹp sẽ tạm dừng mục này vào {date}. Chọn Giữ lại để ngăn việc này; Nhắc tôi sau thì không.",
       "badge": "Tạm dừng vào {date}",
       "pauseNow": "Tạm dừng ngay",
-      "pausedBy": "Đã bị dọn dẹp tạm dừng vào {date}"
+      "pausedBy": "Đã bị dọn dẹp tạm dừng vào {date}",
+      "revokePlanned": "Dọn dẹp sẽ thu hồi khóa này vào {date}. Chọn Giữ lại để ngăn việc này; Nhắc tôi sau thì không.",
+      "revokeBadge": "Thu hồi vào {date}"
     },
     "modelSwitch": {
       "switchTo": "Chuyển sang {model}",

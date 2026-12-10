@@ -14,7 +14,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui";
-import type { PlannedPause } from "@/lib/housekeeping-api";
+import type { HousekeepingPlanned, PlannedPause } from "@/lib/housekeeping-api";
 import { cn } from "@/lib/utils";
 import { KeepDialog } from "./keep-dialog";
 
@@ -26,40 +26,48 @@ function useDay(options: Intl.DateTimeFormatOptions = { dateStyle: "medium" }) {
 
 const SHORT_DAY: Intl.DateTimeFormatOptions = { month: "short", day: "numeric" };
 
-/** The day housekeeping will pause the resource, beside the suggestion's own badge. */
-export function PlannedPauseBadge({ pause }: { pause: PlannedPause }) {
+/** What housekeeping will do by itself, and when: a planned pause, or a key's revocation. */
+type Planned = Pick<HousekeepingPlanned, "due_at"> & { kind?: HousekeepingPlanned["kind"] };
+
+const COPY = {
+  pause: { badge: "badge", sentence: "planned" },
+  revoke: { badge: "revokeBadge", sentence: "revokePlanned" },
+} as const;
+
+/** The day housekeeping will pause or revoke the resource, beside the suggestion's badge. */
+export function PlannedActionBadge({ planned }: { planned: Planned }) {
   const t = useTranslations("housekeeping.autoPause");
   const day = useDay(SHORT_DAY);
   return (
     <Badge variant="warning" className="gap-1" data-testid="planned-pause">
       <CalendarClock aria-hidden className="h-3 w-3" />
-      {t("badge", { date: day(pause.due_at) })}
+      {t(COPY[planned.kind ?? "pause"].badge, { date: day(planned.due_at) })}
     </Badge>
   );
 }
 
-/** The whole planned-pause sentence, as the first line of a review menu. */
-export function PlannedPauseLabel({ pause }: { pause: PlannedPause }) {
+/** The whole planned-action sentence, as the first line of a review menu. */
+export function PlannedActionLabel({ planned }: { planned: Planned }) {
   const t = useTranslations("housekeeping.autoPause");
   const day = useDay();
   return (
     <DropdownMenuLabel className="text-muted-foreground flex max-w-xs gap-2 text-xs font-normal">
       <CalendarClock aria-hidden className="text-warning mt-0.5 h-3.5 w-3.5 shrink-0" />
-      <span>{t("planned", { date: day(pause.due_at) })}</span>
+      <span>{t(COPY[planned.kind ?? "pause"].sentence, { date: day(planned.due_at) })}</span>
     </DropdownMenuLabel>
   );
 }
 
 /**
- * The planned pause on a row with no suggestion of the caller's to review, such as
+ * The planned action on a row with no suggestion of the caller's to review, such as
  * one they snoozed: the badge opens the sentence, Keep it and, where the row may
- * pause it, Pause now. Keeping it closes the suggestion and with it the pause.
+ * pause it, Pause now. Keeping it closes the suggestion and with it the action.
  */
-export function PlannedPauseMenu({
-  pause,
+export function PlannedActionMenu({
+  planned: pause,
   onPauseNow,
 }: {
-  pause: PlannedPause;
+  planned: PlannedPause;
   onPauseNow?: () => void;
 }) {
   const t = useTranslations("housekeeping.autoPause");
@@ -76,11 +84,11 @@ export function PlannedPauseMenu({
             data-testid="planned-pause"
           >
             <CalendarClock aria-hidden className="h-3 w-3" />
-            {t("badge", { date: day(pause.due_at) })}
+            {t(COPY[pause.kind ?? "pause"].badge, { date: day(pause.due_at) })}
           </button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end">
-          <PlannedPauseLabel pause={pause} />
+          <PlannedActionLabel planned={pause} />
           <DropdownMenuSeparator />
           <DropdownMenuItem onSelect={() => setKeeping(true)}>
             {th("actions.keep")}

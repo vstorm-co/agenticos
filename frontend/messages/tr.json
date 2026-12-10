@@ -27851,7 +27851,9 @@
       "planned": "Temizlik bunu {date} tarihinde duraklatacak. Bunu durdurmak için Sakla'yı kullanın; Daha sonra hatırlat durdurmaz.",
       "badge": "{date} tarihinde duraklar",
       "pauseNow": "Şimdi duraklat",
-      "pausedBy": "{date} tarihinde temizlik tarafından duraklatıldı"
+      "pausedBy": "{date} tarihinde temizlik tarafından duraklatıldı",
+      "revokePlanned": "Temizlik bu anahtarı {date} tarihinde iptal edecek. Bunu durdurmak için Sakla'yı kullanın; Daha sonra hatırlat durdurmaz.",
+      "revokeBadge": "{date} tarihinde iptal"
     },
     "modelSwitch": {
       "switchTo": "{model} modeline geç",

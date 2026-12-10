@@ -11,7 +11,7 @@ import {
   FindingActions,
   FindingBadge,
   HousekeepingBanner,
-  PlannedPauseBadge,
+  PlannedActionBadge,
 } from "@/components/housekeeping";
 import { SearchTab } from "@/components/rag/search-tab";
 import { PageHeader } from "@/components/dashboard/page-header";
@@ -366,7 +366,7 @@ function KBCard({ kb, finding }: { kb: KnowledgeBase; finding?: HousekeepingFind
           <div className="flex min-w-0 flex-wrap items-center gap-1.5">
             <AudienceChip visibility={kb.visibility ?? "private"} groups={kb.shared_groups} />
             {finding && <FindingBadge finding={finding} />}
-            {pausing && <PlannedPauseBadge pause={pausing} />}
+            {pausing && <PlannedActionBadge planned={pausing} />}
           </div>
         </div>
       </ResourceCardHeader>
