@@ -1410,7 +1410,7 @@ class TestWorkflowLogsRoute:
             assert response.status_code == 422
             problems = response.json()["error"]["details"]["fields"]
             assert problems == [
-                {"field": "run", "message": "A run id, or its first 4 or more characters"}
+                {"field": "run", "message": "A run id, its first 4 or more characters, or last"}
             ]
             assert "pattern" not in response.text
         assert listed.await_count == 4

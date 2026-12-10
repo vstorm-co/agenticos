@@ -75,6 +75,22 @@ function withDescendants(graph: WorkflowGraph, ids: Iterable<Uuid>): Set<Uuid> {
   return found;
 }
 
+/**
+ * The step of the draft that `id` runs as part of: the outermost loop around it, or
+ * itself. Nothing leads out of a loop's body, so an edit inside it reaches the steps
+ * after the loop only through the loop.
+ */
+function outermostLoop(graph: WorkflowGraph, id: Uuid): Uuid {
+  const scopeOf = new Map(graph.nodes.map((step) => [step.id, step.scope_id ?? null]));
+  let current = id;
+  const seen = new Set<Uuid>();
+  for (let scope = scopeOf.get(current); scope && !seen.has(scope); scope = scopeOf.get(current)) {
+    seen.add(scope);
+    current = scope;
+  }
+  return current;
+}
+
 /** The step of the draft a failed row belongs to: the outermost loop around it, or itself. */
 function topStep(row: WorkflowNodeRunRead): Uuid {
   const loop = row.scope_path.find((scope) => "loop_node_id" in scope);
@@ -114,8 +130,9 @@ export function continuePoint({
     return null;
   }
 
-  const { changed } = draftChanges(runGraph, graph);
-  const stale = withDescendants(graph, changed);
+  const { changed, added } = draftChanges(runGraph, graph);
+  const edited = [...changed, ...added].map((id) => outermostLoop(graph, id));
+  const stale = withDescendants(graph, edited);
   const running = withDescendants(graph, [chosen]);
   const switchedOff = new Set(runGraph.nodes.filter((step) => step.disabled).map((s) => s.id));
   const outputs: Record<Uuid, Record<string, unknown>> = {};

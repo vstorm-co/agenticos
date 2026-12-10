@@ -12,11 +12,11 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from datetime import UTC, datetime, time, timedelta
 from decimal import Decimal
-from typing import Any, Literal, cast
+from typing import Any, Literal
 from uuid import UUID
 from zoneinfo import ZoneInfo
 
-from pydantic import JsonValue
+from pydantic import JsonValue, TypeAdapter
 from pydantic import ValidationError as PydanticValidationError
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -144,6 +144,12 @@ logger = logging.getLogger(__name__)
 
 type QuestionResponses = Mapping[str, list[dict[str, JsonValue]]]
 type WorkflowQuestions = list[WorkflowQuestionRead]
+
+
+_STAND_IN: TypeAdapter[Literal["reused", "pinned"] | None] = TypeAdapter(
+    Literal["reused", "pinned"] | None
+)
+"""Checks a stored `node_attempts.stand_in` against the values the read model allows."""
 
 
 @dataclass(frozen=True)
@@ -1825,9 +1831,7 @@ def node_run_read(row: NodeRun, attempts: list[NodeAttempt]) -> WorkflowNodeRunR
         waiting_agent_run_id=row.waiting_agent_run_id
         if row.status == NodeRunStatus.WAITING.value
         else None,
-        stand_in=cast(Literal["reused", "pinned"] | None, last.stand_in)
-        if last is not None
-        else None,
+        stand_in=_STAND_IN.validate_python(last.stand_in) if last is not None else None,
         agent_run_id=next(
             (attempt.agent_run_id for attempt in reversed(attempts) if attempt.agent_run_id),
             None,

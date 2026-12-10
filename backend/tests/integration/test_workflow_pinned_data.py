@@ -279,6 +279,36 @@ class TestAnOnwardStepsGraph:
         assert narrowed.node_by_id[side.id].pinned_output == known[side.id]
         assert reused == frozenset({entry.id, side.id})
 
+    def test_a_step_two_paths_lead_to_runs_once_after_the_step(self):
+        entry = _node("core.input")
+        first, left, right = (_node("data.map", MAPPING) for _ in range(3))
+        out = _node("core.output")
+        graph = WorkflowGraph(
+            entry_node_id=entry.id,
+            nodes=(entry, first, left, right, out),
+            edges=(
+                _edge(entry, first),
+                _edge(first, left),
+                _edge(first, right),
+                _edge(left, out),
+                _edge(right, out),
+            ),
+        )
+
+        narrowed, reused = step_subgraph(graph, first.id, {entry.id: {"payload": {}}}, onward=True)
+
+        assert [node.id for node in narrowed.nodes] == [
+            entry.id,
+            first.id,
+            left.id,
+            right.id,
+            out.id,
+        ]
+        assert all(
+            narrowed.node_by_id[node.id].pinned_output is None for node in (left, right, out)
+        )
+        assert reused == frozenset({entry.id})
+
     def test_a_later_step_keeps_its_own_pin_and_an_earlier_pin_is_not_reused(self):
         graph, entry, first, second, _side, _out = self._chain()
         graph = graph.model_copy(

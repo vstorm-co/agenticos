@@ -858,7 +858,11 @@ the earlier ones again.
 
 Steps that decide the route - a branch, a loop, an approval,
 a decision - run again, so an approval asks again and a decision may take another
-way. A failure inside a loop continues from the loop. **Continue** is not offered when
+way. A failure inside a loop continues from the loop.
+
+A loop before the failed step
+runs its whole body again for every item, so an email, a request or a table write
+inside it happens again; an edit inside a loop's body counts as an edit to the loop. **Continue** is not offered when
 the trigger itself failed or the run's input holds a file. **Test draft** always runs
 from the start, and **Retry from failed step** reruns the failed run's own version. In
 the runs list a continued run reads **Draft (test) · continued from** its step.

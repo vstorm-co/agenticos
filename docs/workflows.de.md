@@ -1,5 +1,5 @@
 ---
-source_sha: "92ef7a7a8c2c"
+source_sha: "460d7b31ac94"
 ---
 
 # Workflows { #workflows }
@@ -955,6 +955,11 @@ Schritte, die den
 Weg entscheiden - eine Verzweigung, eine Schleife, eine Freigabe, eine Entscheidung -,
 laufen erneut, eine Freigabe fragt also noch einmal, und eine Entscheidung kann einen
 anderen Weg nehmen. Ein Fehler in einer Schleife setzt bei der Schleife fort.
+
+Eine Schleife vor dem
+fehlgeschlagenen Schritt führt ihren ganzen Rumpf für jedes Element erneut aus, eine
+E-Mail, eine Anfrage oder ein Tabelleneintrag darin geschieht also noch einmal; eine
+Änderung im Rumpf einer Schleife zählt als Änderung der Schleife.
 **Continue** wird nicht angeboten, wenn der Trigger selbst fehlschlug oder die Eingabe
 des Runs eine Datei enthält. **Test draft** läuft immer von vorn, und **Retry from failed
 step** wiederholt die eigene Version des fehlgeschlagenen Runs. In der Run-Liste steht

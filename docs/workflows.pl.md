@@ -1,5 +1,5 @@
 ---
-source_sha: "92ef7a7a8c2c"
+source_sha: "460d7b31ac94"
 ---
 
 # Workflows { #workflows }
@@ -878,7 +878,11 @@ od niego, bez ponownego uruchamiania wcześniejszych.
 
 Kroki decydujące o drodze - gałąź,
 pętla, zatwierdzenie, decyzja - działają ponownie, więc zatwierdzenie pyta jeszcze raz,
-a decyzja może pójść inną drogą. Błąd wewnątrz pętli wznawia od pętli. **Continue** nie
+a decyzja może pójść inną drogą. Błąd wewnątrz pętli wznawia od pętli.
+
+Pętla przed nieudanym krokiem
+wykonuje całe swoje ciało ponownie dla każdego elementu, więc e-mail, żądanie albo zapis
+do tabeli w niej dzieje się jeszcze raz; zmiana w ciele pętli liczy się jako zmiana pętli. **Continue** nie
 jest oferowane, gdy zawiódł sam wyzwalacz albo wejście runa zawiera plik. **Test draft**
 zawsze startuje od początku, a **Retry from failed step** ponawia własną wersję
 nieudanego runa. Na liście runów kontynuowany run widnieje jako **Draft (test) ·

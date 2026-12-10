@@ -1,5 +1,5 @@
 ---
-source_sha: "92ef7a7a8c2c"
+source_sha: "460d7b31ac94"
 ---
 
 # Workflows { #workflows }
@@ -910,7 +910,12 @@ ejecutar los anteriores.
 Los pasos que deciden el camino - una rama, un bucle, una
 aprobación, una decisión - se ejecutan de nuevo, así que una aprobación vuelve a
 preguntar y una decisión puede tomar otro camino. Un fallo dentro de un bucle continúa
-desde el bucle. **Continue** no se ofrece cuando falló el propio trigger o la entrada del
+desde el bucle.
+
+Un bucle anterior al paso fallido vuelve a ejecutar todo su cuerpo
+para cada elemento, así que un correo, una petición o una escritura en una tabla dentro
+de él ocurre otra vez; una edición dentro del cuerpo de un bucle cuenta como una edición
+del bucle. **Continue** no se ofrece cuando falló el propio trigger o la entrada del
 run contiene un archivo. **Test draft** siempre se ejecuta desde el principio, y **Retry
 from failed step** repite la versión del propio run fallido. En la lista de runs, un run
 continuado aparece como **Draft (test) · continued from** su paso.

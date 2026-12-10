@@ -117,7 +117,7 @@ describe("AnswerFormatForm", () => {
     fireEvent.change(editor, { target: { value: "{" } });
     expect(
       screen.getByText(
-        "Line 1, column 2: the text ends before every bracket, brace and quote is closed.",
+        "Line 1, column 2: the JSON ends early. A bracket, brace or quote isn't closed.",
       ),
     ).toBeTruthy();
     fireEvent.change(editor, { target: { value: '{"type": "string"}' } });

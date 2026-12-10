@@ -156,6 +156,46 @@ describe("continuePoint", () => {
     expect(Object.keys(point?.outputs ?? {})).toEqual(["a"]);
   });
 
+  it("leaves out what follows a loop whose body was edited since the run", () => {
+    const runGraph: WorkflowGraph = {
+      ...line("a", "loop", "c", "d"),
+      nodes: [
+        node("a", { definition_id: "core.input" }),
+        node("loop", { definition_id: "control.foreach" }),
+        node("item", { scope_id: "loop" }),
+        node("c"),
+        node("d"),
+      ],
+      scopes: [{ scope_node_id: "loop", body_node_ids: ["item"] }] as WorkflowGraph["scopes"],
+    };
+    const graph: WorkflowGraph = {
+      ...runGraph,
+      nodes: runGraph.nodes.map((n) => (n.id === "item" ? { ...n, config: { changed: true } } : n)),
+    };
+    const rows = [
+      ENTRY_ROW,
+      row("loop", "succeeded"),
+      row("item", "succeeded", { scope_path: [{ loop_node_id: "loop", index: 0 }] }),
+      row("c", "succeeded"),
+      row("d", "failed"),
+    ];
+
+    const point = continuePoint({ graph, runGraph, rows, kindOf });
+
+    expect(point?.nodeId).toBe("d");
+    expect(Object.keys(point?.outputs ?? {})).toEqual(["a"]);
+  });
+
+  it("leaves out what follows a step added since the run", () => {
+    const runGraph = line("a", "c", "d");
+    const graph = line("a", "b", "c", "d");
+    const rows = [ENTRY_ROW, row("c", "succeeded"), row("d", "failed")];
+
+    const point = continuePoint({ graph, runGraph, rows, kindOf });
+
+    expect(Object.keys(point?.outputs ?? {})).toEqual(["a"]);
+  });
+
   it("leaves out control steps", () => {
     const graph: WorkflowGraph = {
       ...line("a", "b", "c"),

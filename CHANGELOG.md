@@ -31,7 +31,8 @@ Two things are versioned separately from this file and worth knowing about:
 - **Continue a failed test run from the failed step.** The canvas run bar offers
   **Continue**: a test run of the current draft that starts at the failed step, where
   the unchanged steps before it hand on what they output in the failed run. Steps that
-  decide the route run again. The run bar keeps its step states after an edit, says
+  decide the route run again, and a loop before the failed step runs its whole body
+  again, side effects included. The run bar keeps its step states after an edit, says
   **Draft changed since last run**, and shows no state on a step edited since.
 - **Always the live version** in a **Run an agent** step follows the agent's live
   version at run time, and fails with the reason instead of falling back when it cannot
@@ -57,6 +58,9 @@ Two things are versioned separately from this file and worth knowing about:
 - New quick logs write each step's output into their lines by default. Log lines are
   read by the people who can read the run, so the audience does not change; existing
   quick logs keep their message.
+- The workflow **Logs** page includes test runs unless its **Test runs** switch is
+  off, so a saved Logs link without `test=0` now shows test lines too. Alert links
+  name `test=0`; the API still leaves test runs out unless `include_test` is set.
 
 ### Fixed
 

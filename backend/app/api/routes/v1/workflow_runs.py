@@ -453,7 +453,7 @@ async def list_workflow_logs(
     and reads only the lines of public-origin runs, including runs started by keys; a workflow the caller cannot view, or one of
     another organization, answers 404."""
     if run is not None and not is_run_filter(run, allow_last=True):
-        message = "A run id, or its first 4 or more characters"
+        message = "A run id, its first 4 or more characters, or last"
         raise ValidationError(message=message, details=field_details("run", message))
     filters = LogFilters(
         node_instance_id=node_instance_id,
@@ -500,7 +500,7 @@ async def get_workflow_log_summary(
         message = "An IANA time zone name, such as Europe/Warsaw"
         raise ValidationError(message=message, details=field_details("tz", message))
     if run is not None and not is_run_filter(run, allow_last=True):
-        message = "A run id, or its first 4 or more characters"
+        message = "A run id, its first 4 or more characters, or last"
         raise ValidationError(message=message, details=field_details("run", message))
     filters = LogFilters(
         node_instance_id=node_instance_id,
