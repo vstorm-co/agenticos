@@ -20,7 +20,7 @@ the bytes twice stops being worth it.
 import functools
 import logging
 import re
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass, replace
 from pathlib import PurePosixPath
 from typing import TYPE_CHECKING, Any
@@ -282,6 +282,28 @@ def read_since_sent(chat_file: ChatFile) -> str:
         f"\n---\nThe document parser has since read {_named(chat_file.filename)}.\n"
         f"{as_data('Its text', body or '')}"
     )
+
+
+def read_since_its_turn(context: str, files: Sequence[ChatFile]) -> str:
+    """What a stored prompt gains from the files of it a parser read after its turn.
+
+    Only a file its briefing (`context`) said was still being read, and within the
+    turn's text budget as `build_prompt` keeps it: the briefing already spent part of
+    it, and a prompt grown past the history's own bound would be dropped whole, the
+    person's message with it (Codex on #3991).
+    """
+    remaining = settings.CHAT_TURN_TEXT_MAX_CHARS - len(context)
+    parts: list[str] = []
+    for chat_file in files:
+        if not was_still_being_read(context, chat_file.filename):
+            continue
+        block = read_since_sent(chat_file)
+        if len(block) > remaining:
+            parts.append(_TURN_TRUNCATED)
+            break
+        parts.append(block)
+        remaining -= len(block)
+    return "".join(parts)
 
 
 def _reading_note(chat_file: ChatFile) -> str:

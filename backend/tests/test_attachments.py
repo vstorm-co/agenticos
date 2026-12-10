@@ -1779,6 +1779,31 @@ class TestTextReadAfterItsTurn:
         assert not was_still_being_read(context, "a.pdf")
         assert not was_still_being_read(context, "other.pdf")
 
+    def test_late_text_stays_within_the_turn_s_budget(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """A prompt grown past the history's bound would be dropped whole (Codex on #3991)."""
+        from app.services import attachments
+        from app.services.attachments import STILL_BEING_READ, read_since_its_turn
+
+        context = "".join(
+            f"\n---\nAttached file: {name}\n{STILL_BEING_READ}" for name in ("a.pdf", "b.pdf")
+        )
+        files = [
+            MagicMock(filename="memo.pdf", parsed_content="unasked"),
+            MagicMock(filename="a.pdf", parsed_content="x" * 50),
+            MagicMock(filename="b.pdf", parsed_content="y" * 50),
+        ]
+        first = attachments.read_since_sent(files[1])
+        monkeypatch.setattr(
+            attachments.settings, "CHAT_TURN_TEXT_MAX_CHARS", len(context) + len(first) + 10
+        )
+
+        added = read_since_its_turn(context, files)
+
+        assert "x" * 50 in added and "y" * 50 not in added and "unasked" not in added
+        assert added.endswith(attachments._TURN_TRUNCATED)
+
     def test_the_text_is_given_as_data_under_the_file_name(self) -> None:
         from app.services.attachments import read_since_sent
 

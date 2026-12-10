@@ -47,6 +47,7 @@ from app.core.field_errors import refused_field
 from app.core.permissions import AuthContext, Perm
 from app.db.locks import LOCK_NOT_AVAILABLE, lock_wait_within
 from app.db.models.agent_run import RunStatus
+from app.db.models.chat_file import ChatFile
 from app.db.models.conversation import Conversation, Message, ScriptCalls, ToolCall
 from app.db.models.user import User
 from app.db.session import get_db_context
@@ -666,11 +667,7 @@ class ConversationService:
         """For each prompt whose briefing said a file was still being read, the text a
         parser has read since. Only those prompts are looked up."""
         # Function-local: `attachments` reaches this module through `file_upload`.
-        from app.services.attachments import (
-            STILL_BEING_READ,
-            read_since_sent,
-            was_still_being_read,
-        )
+        from app.services.attachments import STILL_BEING_READ, read_since_its_turn
 
         waited = {
             row.id: row.attachment_context
@@ -680,14 +677,15 @@ class ConversationService:
             and row.attachment_context is not None
             and STILL_BEING_READ in row.attachment_context
         }
-        late: dict[UUID, str] = {}
+        read: dict[UUID, list[ChatFile]] = {}
         for chat_file in await chat_file_repo.read_since_sent(self.db, waited):
             message_id = chat_file.message_id
-            if message_id is None or message_id not in waited:
-                continue
-            if was_still_being_read(waited[message_id], chat_file.filename):
-                late[message_id] = late.get(message_id, "") + read_since_sent(chat_file)
-        return late
+            if message_id is not None and message_id in waited:
+                read.setdefault(message_id, []).append(chat_file)
+        return {
+            message_id: read_since_its_turn(waited[message_id], files)
+            for message_id, files in read.items()
+        }
 
     async def _from_transcript(
         self,
