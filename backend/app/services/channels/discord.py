@@ -1327,8 +1327,9 @@ class DiscordAdapter(ChannelAdapter):
         attachments: list[IncomingAttachment] = []
         checked_for: tuple[str, str, str] | None = None
         # The acknowledgement is the first thing the person reads: in the language
-        # the router will use for the statuses after it, looked up within the
-        # deadline Discord gives an initial response.
+        # the router will use for the statuses after it. "Ask the agent" answers
+        # before Discord's deadline for an initial response, so its lookup is
+        # bounded; `/ask` defers first and looks the member up without a bound.
         language = DEFAULT_LOCALE
         if command.get("type") == 3 and name == ASK_ABOUT:
             target = (

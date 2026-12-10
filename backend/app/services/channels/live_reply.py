@@ -67,7 +67,7 @@ begins. Every chat client already reads an ellipsis this way.
 
 
 _USING_A_TOOL = "status.working"
-"""What a tool nobody wrote a sentence for looks like while it runs.
+"""The phrase key for a tool nobody wrote a sentence for, while it runs.
 
 Not the bare ellipsis the message opens with: by this point something *is*
 happening and the silence has a cause, which is worth saying even when we cannot
