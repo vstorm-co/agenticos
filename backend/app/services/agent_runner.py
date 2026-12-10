@@ -493,6 +493,8 @@ from app.services.routine_health import RoutineHealthService
 from app.services.routine_sources import RoutineSourcesRequired
 from app.services.run_heartbeat import run_heartbeat
 from app.services.run_project_workspace import RunProjectWorkspace
+from app.services.run_state import WITHHELD as WITHHELD_STATE
+from app.services.run_state import RunStateService
 from app.services.sandbox_workspace import (
     SANDBOX_CAPABILITY_ID,
     OpenWorkspace,
@@ -1787,6 +1789,23 @@ def _delegation_frames(
         ]
 
     return frames(by_parent.get(None, []))
+
+
+@dataclass(frozen=True)
+class _StateRequest:
+    """The state variables a run's own agent names, and whether it may read them.
+
+    Settled before the renderer runs because the answer needs the audience: the
+    person's Inbox and connections are written only where they alone read the
+    answer (`app.services.run_state`).
+    """
+
+    names: frozenset[str]
+    agent_id: UUID
+    time_zone: str
+    owner: AuthContext | None
+    """The run's own person, as `_run_owner_context` rebuilds them on a resume."""
+    private: bool
 
 
 @dataclass(frozen=True)
@@ -4178,6 +4197,7 @@ class AgentRunnerService:
         surface: RunSurface,
         user_name: str | None,
         person_time_zone: str | None,
+        state: _StateRequest | None = None,
     ) -> _RunRendering:
         """What fills `{{variables}}` for this run, the same for every agent in it (#2065),
         and the person the run's own agent is told about (#2301).
@@ -4199,8 +4219,10 @@ class AgentRunnerService:
             if person is not None
             else []
         )
+        now = datetime.now(UTC)
+        zone = person_time_zone or (person.time_zone if person is not None else None)
         facts = prompt_variables.RunFacts(
-            now=datetime.now(UTC),
+            now=now,
             user_name=user_name or (person.full_name or person.email if person else None),
             user_email=person.email if person else None,
             user_locale=person.locale if person else None,
@@ -4208,11 +4230,11 @@ class AgentRunnerService:
             surface=surface.value,
             groups=tuple(groups),
             platform_name=await platform_name(self.db),
+            state=await self._state_values(state, now=now, person_zone=zone),
         )
 
         # The account's own zone when the surface did not send one - a schedule, a
         # channel - so "9:00" in a routine is still the person's 9:00 (#2301).
-        zone = person_time_zone or (person.time_zone if person is not None else None)
         about = (
             Person(
                 locale=person.locale,
@@ -4233,6 +4255,64 @@ class AgentRunnerService:
             return prompt_variables.render(spec, facts, person_zone=zone)
 
         return _RunRendering(variables=render, person=about)
+
+    async def _state_request(
+        self,
+        ctx: AuthContext,
+        spec: AgentSpec,
+        *,
+        agent_id: UUID,
+        existing_run: AgentRun | None,
+        conversation_id: UUID | None,
+        audience_user_id: UUID | None,
+        room_key: str | None,
+        restored_audience: RunAudience | None,
+    ) -> _StateRequest | None:
+        """The state variables the run's agent names, or None when it names none.
+
+        Readable only where the person alone reads the answer: their own audience,
+        not a room or a visitor or a key; no event trigger, whose prompt nobody
+        vetted and could ask for them to be sent on; and no chat that is a
+        project's or shared with somebody to edit.
+        """
+        names = prompt_variables.state_names(spec)
+        if not names:
+            return None
+        audience = restored_audience or derive_audience(
+            user_id=audience_user_id,
+            subject_is_publisher_fallback=ctx.subject_is_publisher_fallback,
+            fired_as_creator=ctx.fired_as_creator,
+            room_key=room_key,
+            via_api_key=ctx.api_key_id is not None,
+        )
+        private = audience.user_id is not None and audience.private and audience.writes_memory
+        if private and conversation_id is not None:
+            conversation = await conversation_repo.get_conversation_by_id(self.db, conversation_id)
+            private = (
+                conversation is None or conversation.project_id is None
+            ) and not await self._shared_for_editing(ctx, conversation_id)
+        return _StateRequest(
+            names=names,
+            agent_id=agent_id,
+            time_zone=spec.time_zone,
+            owner=await self._run_owner_context(ctx, existing_run) if private else None,
+            private=private,
+        )
+
+    async def _state_values(
+        self, state: _StateRequest | None, *, now: datetime, person_zone: str | None
+    ) -> dict[str, str]:
+        if state is None:
+            return {}
+        if not state.private or state.owner is None or state.owner.user_id is None:
+            return dict.fromkeys(state.names, WITHHELD_STATE)
+        return await RunStateService(self.db).values(
+            state.owner,
+            agent_id=state.agent_id,
+            names=state.names,
+            now=now,
+            zone=prompt_variables.time_zone(state.time_zone, person_zone),
+        )
 
     async def _run_owner_context(
         self, ctx: AuthContext, existing_run: AgentRun | None
@@ -5128,6 +5208,16 @@ class AgentRunnerService:
             surface=surface,
             user_name=user_name,
             person_time_zone=person_time_zone,
+            state=await self._state_request(
+                ctx,
+                spec,
+                agent_id=agent.id,
+                existing_run=existing_run,
+                conversation_id=conversation_id,
+                audience_user_id=None if runs_as_agent else owner_user_id or ctx.user_id,
+                room_key=memory_room_key,
+                restored_audience=restored_audience,
+            ),
         )
         spec = rendering.for_the_run(spec)
 

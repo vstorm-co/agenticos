@@ -385,6 +385,22 @@ async def get_run(
     return result.scalar_one_or_none()
 
 
+async def failures(
+    db: AsyncSession, run_ids: Collection[UUID], *, organization_id: UUID
+) -> dict[UUID, str]:
+    """The error each of these runs failed with, for the ones that failed."""
+    if not run_ids:
+        return {}
+    result = await db.execute(
+        select(AgentRun.id, AgentRun.error).where(
+            AgentRun.id.in_(list(run_ids)),
+            AgentRun.organization_id == organization_id,
+            AgentRun.status == RunStatus.FAILED.value,
+        )
+    )
+    return {run_id: error or "failed" for run_id, error in result.tuples()}
+
+
 async def mark_undelivered(
     db: AsyncSession, *, run_id: UUID, organization_id: UUID, reason: str | None
 ) -> None:

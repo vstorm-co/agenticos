@@ -58,6 +58,7 @@ Two things are versioned separately from this file and worth knowing about:
   version still in review or a rejection holds later releases in TestFlight, and a
   manual **App release** run with `app_store` submits anyway. The app now declares
   standard encryption only, so no export compliance question blocks a submission.
+- Four system variables give an agent the person's current state in its instructions: `{{automations}}` (this agent's routines and watches the person set up, with schedule, next run, state and a last error), `{{waiting_for_user}}` (approvals, unread Inbox cards, tasks due today or overdue), `{{user_connections}}` (personal and organization accounts and MCP servers, with their state) and `{{user_role}}` (role and permissions). A run reads only those its own agent's instructions name, as the person and under their permissions, and only where the person alone reads the answer; a group chat, a shared or project chat, a visitor, an API key and an event trigger get a line saying the state is not shown there. The operator prompt candidate ends with all four.
 
 ### Changed
 

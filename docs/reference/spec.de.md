@@ -1,5 +1,5 @@
 ---
-source_sha: "b95a126fde07"
+source_sha: "9ff473523d31"
 ---
 
 # Der Agent-Spec { #the-agent-spec }
@@ -31,6 +31,28 @@ erst zur Systemvariable, nachdem Agents ihn definieren konnten.
 `{{language}}` ist die gespeicherte Kontosprache der Person, für die der Run ausgeführt wird, als Sprachname (English, Polish, German, Turkish, French, Dutch, Brazilian Portuguese oder Ukrainian). Ohne Person oder unterstützte Präferenz gilt English; unbeaufsichtigte Runs übernehmen nicht die Sprache der veröffentlichenden Person.
 
 Das Personenbriefing behandelt den Wert als Rückfall: Ausdrückliche Sprachvorgaben des Agenten und Benutzerwünsche behalten ihre Anweisungspriorität. Ansonsten folgt die Antwort der aktuellen Nachricht, bei Mehrdeutigkeit der bisherigen Gesprächssprache und erst danach der Kontopräferenz. Zitierte Quellen und Werkzeugausgaben legen die Antwortsprache nicht fest. Veröffentlichte Anweisungen bleiben unverändert: Prüfen und veröffentlichen Sie eine ältere AgenticOS-Kopie neu, die die Kontosprache ausdrücklich vorschreibt, wenn Sie diese gesprächsbezogene Vorgabe wünschen. Bewusste feste Sprachvorgaben anderer Agenten bleiben erhalten.
+
+Vier Systemvariablen lesen den Zustand der Plattform statt der Anfrage, und ein Run liest
+jede nur, wenn die Instruktionen seines eigenen Agents sie nennen:
+
+| Variable | Inhalt |
+|---|---|
+| `{{automations}}` | Die Routinen und Watches dieses Agents, die die Person eingerichtet hat: Zeitplan, nächster Lauf, ob sie an, pausiert oder gestoppt sind, und der Fehler eines letzten Runs |
+| `{{waiting_for_user}}` | Freigaben, die auf die Person warten, ihre ungelesenen Inbox-Karten und ihre heute fälligen oder überfälligen Aufgaben, in ihrer eigenen Zeitzone |
+| `{{user_connections}}` | Die eigenen verbundenen Konten und MCP-Server der Person und die der Organisation, und ob jeder verbunden ist, eine Anmeldung braucht oder ausgeschaltet ist |
+| `{{user_role}}` | Die Rolle der Person in der Organisation und die Berechtigungen, die sie ihr gibt, eingeengt durch die Scopes eines API-Keys |
+
+Sie werden als die Person gelesen, mit ihren Berechtigungen, und nur dort eingesetzt, wo
+allein die Person die Antwort liest: in ihrem eigenen Chat, einer Direktnachricht oder
+ihrer eigenen geplanten Routine. Ein Gruppenchat, ein zur Bearbeitung geteilter Chat, ein
+Projektchat, ein Besucher, ein API-Key und ein Ereignis-Trigger bekommen eine Zeile, dass
+der Zustand dort nicht gezeigt wird.
+
+Eine Routine kann die Inbox nicht lesen, also sagt
+ihr `{{waiting_for_user}}` das und nennt nur Aufgaben. Delegierte lesen dieselben Werte;
+eine Zustandsvariable, die der eigene Agent des Runs nicht nennt, bleibt leer. Listen
+enden nach zehn Einträgen und sagen, wie viele noch folgen. Ein Agent mit einer eigenen
+Variable eines dieser Namen behält deren Wert.
 
 ::: app.agents.spec.PromptVariableSpec
 
