@@ -120,9 +120,13 @@ export function useHiddenByYou(resourceTypes: readonly HousekeepingResourceType[
 /** How far ahead a planned pause or revocation counts as waiting on the person who may stop it. */
 const DUE_SOON_MS = 7 * 24 * 60 * 60 * 1000;
 
+/** The types a planned pause or key revocation can fall on. */
+const DEADLINE_TYPES = ["routine", "knowledge_base", "api_key"] as const;
+
 /**
- * The pauses and key revocations not made yet, on what the caller may act on, that fall
- * due within a week: the decisions a Keep still stops. Read only while `enabled`.
+ * The pauses and key revocations not made yet that fall due within a week, on the
+ * caller's own suggestions as their To review lists show them: one they snoozed or
+ * chose Never for is theirs no longer, so it does not wait on them.
  */
 export function useDueSoon(enabled: boolean) {
   const orgId = useTenantId();
@@ -136,11 +140,17 @@ export function useDueSoon(enabled: boolean) {
     },
     enabled: enabled && orgId !== null,
   });
+  const suggestions = useHousekeepingFindings(DEADLINE_TYPES);
   return {
-    due: query.data ?? [],
-    isLoading: query.isLoading,
-    error: query.error,
-    refetch: () => void query.refetch(),
+    due: (query.data ?? []).filter(
+      (action) => suggestions.findingFor(action.resource_type, action.resource_id) !== undefined,
+    ),
+    isLoading: query.isLoading || suggestions.isLoading,
+    error: query.error ?? suggestions.error,
+    refetch: () => {
+      if (query.error !== null) void query.refetch();
+      if (suggestions.error !== null) suggestions.refetch();
+    },
   };
 }
 

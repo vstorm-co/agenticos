@@ -1,5 +1,5 @@
 ---
-source_sha: "06c90597a09c"
+source_sha: "49c3cd8d84aa"
 ---
 
 # Governance { #governance }
@@ -3354,9 +3354,10 @@ ohne Nutzung, der Schwelle und den pausierten Quellen auf.
 Wer gewarnt wurde,
 erfährt, dass pausiert wurde, oder dass die Pause abgesagt ist und warum, und die
 Warnung wird als erledigt markiert.
-In ihrer letzten Woche zählt eine Pause oder ein Widerruf, den die lesende Person
-noch aufhalten kann, auf dem Tab Ich als auf sie wartend, im Gruß und in **Ihr
-Zeitraum**, mit einem Link zu seiner Liste.
+In ihrer letzten Woche zählt eine Pause oder ein Widerruf zu einem Ihrer eigenen
+Vorschläge auf dem Tab Ich als auf Sie wartend, im Gruß und in **Ihr Zeitraum**,
+mit einem Link zu der Liste, die ihn zeigt. Ein zurückgestellter oder mit **Nie**
+ausgeblendeter Vorschlag zählt nicht.
 
 Von Hand fortsetzen
 beginnt die Zählung neu: Eine neue Warnung kommt erst nach einer vollen Schwelle.

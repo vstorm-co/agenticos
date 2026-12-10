@@ -1,5 +1,5 @@
 ---
-source_sha: "06c90597a09c"
+source_sha: "49c3cd8d84aa"
 ---
 
 # Governance { #governance }
@@ -3167,9 +3167,10 @@ fuentes pausadas.
 
 Quien recibió la advertencia sabe cuándo se pausa, o que la
 pausa se canceló y por qué, y la advertencia queda marcada como resuelta.
-En su última semana, una pausa o una revocación de clave que el lector aún puede
-detener cuenta en la pestaña Me como pendiente de él, en el saludo y en **Your
-period**, con un enlace a su lista.
+En su última semana, una pausa o una revocación de clave sobre una de tus propias
+sugerencias cuenta en la pestaña Me como pendiente de ti, en el saludo y en **Your
+period**, con un enlace a la lista que la muestra. Una que pospusiste o marcaste
+con **Never** no cuenta.
 
 Reanudarlo a mano reinicia la cuenta: no llega un aviso nuevo
 hasta que pasa un umbral completo. Un recurso que alguien pausó a mano antes de

@@ -2970,8 +2970,9 @@ the sources paused.
 
 Whoever was warned is told when the pause is made, or that it
 was called off and why, and the warning is marked resolved.
-In its last week, a pause or a key revocation the reader may still stop counts as
-waiting on them in the Me tab's greeting and **Your period**, linked to its list.
+In its last week, a pause or a key revocation on one of your own suggestions
+counts as waiting on you in the Me tab's greeting and **Your period**, linked to
+the list that shows it. One you snoozed or chose **Never** for does not count.
 
 Resuming it by hand starts the count again: no new warning comes until a full
 threshold has passed. A resource somebody paused by hand before the day is not

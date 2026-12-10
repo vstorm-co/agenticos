@@ -1242,33 +1242,73 @@ describe("what falls due this week", () => {
     };
   }
 
-  it("counts only what is not done yet and falls due within a week", async () => {
+  function listed(type: string, items: HousekeepingFinding[]) {
+    routes[`/housekeeping/findings?${type}`] = { items, total: items.length, as_of: null };
+  }
+
+  it("counts what is not done yet, falls due within a week and its To review list shows", async () => {
     routes["/housekeeping/planned-actions"] = {
       items: [
         planned("soon"),
         planned("made", { done_at: new Date().toISOString() }),
         planned("later", { due_at: new Date(Date.now() + 9 * 86_400_000).toISOString() }),
+        planned("snoozed"),
+        planned("muted"),
         planned("key", { kind: "revoke", resource_type: "api_key" }),
       ],
     };
+    listed("routine", [
+      finding({ id: "a", resource_id: "soon" }),
+      finding({ id: "b", resource_id: "made" }),
+      finding({ id: "c", resource_id: "later" }),
+      finding({ id: "d", resource_id: "snoozed", snoozed_until: "2026-12-20T00:00:00Z" }),
+    ]);
+    listed("knowledge_base", []);
+    listed("api_key", [finding({ id: "k", resource_type: "api_key", resource_id: "key" })]);
+    const { result } = renderHook(
+      () => ({ due: useDueSoon(true), list: useHousekeepingFindings(["routine", "api_key"]) }),
+      { wrapper },
+    );
+
+    await waitFor(() => expect(result.current.due.isLoading).toBe(false));
+    expect(result.current.due.due.map((action) => action.id)).toEqual(["soon", "key"]);
+    for (const action of result.current.due.due)
+      expect(
+        result.current.list.findingFor(action.resource_type, action.resource_id),
+      ).toBeDefined();
+  });
+
+  it.each([
+    ["the planned actions", "/housekeeping/planned-actions", "/housekeeping/findings"],
+    ["the suggestions", "/housekeeping/findings?api_key", "/housekeeping/planned-actions"],
+  ])("reports a failed read of %s and reads only that again", async (_, failing, kept) => {
+    const ready = () => {
+      routes["/housekeeping/planned-actions"] = { items: [planned("soon")] };
+      listed("routine", [finding({ resource_id: "soon" })]);
+      listed("knowledge_base", []);
+      listed("api_key", []);
+    };
+    ready();
+    delete routes[failing];
     const { result } = renderHook(() => useDueSoon(true), { wrapper });
 
-    await waitFor(() => expect(result.current.isLoading).toBe(false));
-    expect(result.current.due.map((action) => action.id)).toEqual(["soon", "key"]);
+    await waitFor(() => expect(result.current.error).not.toBeNull());
+    const before = vi.mocked(apiClient.get).mock.calls.filter(([path]) => path === kept).length;
+    ready();
     act(() => result.current.refetch());
-    await waitFor(() =>
-      expect(
-        vi
-          .mocked(apiClient.get)
-          .mock.calls.filter(([path]) => path === "/housekeeping/planned-actions"),
-      ).toHaveLength(2),
+    await waitFor(() => expect(result.current.due.map((action) => action.id)).toEqual(["soon"]));
+    expect(vi.mocked(apiClient.get).mock.calls.filter(([path]) => path === kept)).toHaveLength(
+      before,
     );
   });
 
-  it("reads nothing until asked", () => {
-    const { result } = renderHook(() => useDueSoon(false), { wrapper });
-    expect(result.current.due).toEqual([]);
-    expect(apiClient.get).not.toHaveBeenCalled();
+  it("asks for no planned actions until asked", () => {
+    renderHook(() => useDueSoon(false), { wrapper });
+    expect(
+      vi
+        .mocked(apiClient.get)
+        .mock.calls.some(([path]) => path === "/housekeeping/planned-actions"),
+    ).toBe(false);
   });
 });
 

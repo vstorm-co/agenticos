@@ -1,5 +1,5 @@
 ---
-source_sha: "06c90597a09c"
+source_sha: "49c3cd8d84aa"
 ---
 
 # Governance { #governance }
@@ -3136,9 +3136,10 @@ dni bez użycia, progiem i wstrzymanymi źródłami.
 Kto dostał ostrzeżenie, dowiaduje
 się, że wstrzymanie nastąpiło albo że je odwołano i dlaczego, a ostrzeżenie zostaje
 oznaczone jako rozwiązane.
-W ostatnim tygodniu wstrzymanie albo unieważnienie klucza, które czytelnik może
-jeszcze zatrzymać, liczy się na karcie Ja jako czekające na niego: w powitaniu i na
-karcie **Twój okres**, z linkiem do jego listy.
+W ostatnim tygodniu wstrzymanie albo unieważnienie klucza przy Twojej własnej
+podpowiedzi liczy się na karcie Ja jako czekające na Ciebie: w powitaniu i na
+karcie **Twój okres**, z linkiem do listy, która ją pokazuje. Podpowiedź
+odłożona albo oznaczona **Nigdy** się nie liczy.
 
 Ręczne wznowienie zaczyna
 liczenie od nowa: nowe ostrzeżenie przychodzi dopiero po pełnym progu. Zasób
