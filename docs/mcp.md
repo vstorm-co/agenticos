@@ -1484,7 +1484,7 @@ Connection checks update discovered tools and status. `test_my_connection` there
 | `change_member_role` | `roles:manage`; never to owner |
 | `start_mcp_connection` | `agents:view`; the sign-in happens in the person's own console session |
 | `list_chat_apps` | `channels:manage` |
-| `list_my_chat_accounts`, `get_my_agenda` | — (the caller's own) |
+| `list_my_chat_accounts`, `get_my_agenda` | — (the caller's own; not offered in a group chat, a project chat or a chat shared for editing) |
 | `list_my_connections`, `test_my_connection`, `set_my_language`, `set_my_profile` | — (the caller's own; a key needs `agents:run` for `test_my_connection`) |
 | `list_improvements`, `get_improvement` | `runs:view`, and read access to the agent |
 | `estimate_improvement`, `start_improvement`, `use_attempt`, `accept_improvement`, `estimate_next_improvement_step`, `run_next_improvement_step`, `estimate_improve_again`, `improve_again`, `end_improvement` | edit access to the agent and `runs:view`; starting also `datasets:run`, publishing `agents:publish` |

@@ -5548,6 +5548,20 @@ class AgentRunnerService:
             and not public_origin
             and (existing_run is None or existing_run.modality != "voice")
         )
+        # Read now: the run's own audience learns its readers only after the
+        # toolsets, and a shared chat must neither waive a confirmation nor be
+        # handed the person's own day.
+        toolset_audience = replace(
+            restored_audience
+            or derive_audience(
+                user_id=None if runs_as_agent else owner_user_id or ctx.user_id,
+                subject_is_publisher_fallback=subject_is_publisher_fallback,
+                fired_as_creator=ctx.fired_as_creator,
+                room_key=memory_room_key,
+                via_api_key=ctx.api_key_id is not None,
+            ),
+            shared_transcript=await self._read_by_others(ctx, conversation_id),
+        )
         resolved = await build_toolsets_for_agent(
             self.db,
             organization_id=ctx.organization_id,
@@ -5555,23 +5569,9 @@ class AgentRunnerService:
             agent_id=agent.id,
             allow_mcp_apps=allow_mcp_apps,
             with_the_person=_with_the_person(
-                ctx,
-                # Read now: the run's own audience learns its readers only after
-                # the toolsets, and a shared chat must not waive a confirmation.
-                replace(
-                    restored_audience
-                    or derive_audience(
-                        user_id=None if runs_as_agent else owner_user_id or ctx.user_id,
-                        subject_is_publisher_fallback=subject_is_publisher_fallback,
-                        fired_as_creator=ctx.fired_as_creator,
-                        room_key=memory_room_key,
-                        via_api_key=ctx.api_key_id is not None,
-                    ),
-                    shared_transcript=await self._read_by_others(ctx, conversation_id),
-                ),
-                surface=surface,
-                routine=routine is not None,
+                ctx, toolset_audience, surface=surface, routine=routine is not None
             ),
+            read_alone=toolset_audience.private and not toolset_audience.shared_transcript,
             sender_user_id=personal_mcp_user_id,
             recheck_sources=personal_mcp is not None,
             test_connections=test_connections.mcp,

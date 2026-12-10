@@ -876,6 +876,8 @@ class TestPrepare:
             # A waivable tool's `never` stands only with a person who wrote to it
             # and alone reads the answer: not an API key, not a publisher stand-in.
             "with_the_person": surface is not RunSurface.API and linked,
+            # No room and a chat nobody else reads: the person's own reads stay offered.
+            "read_alone": True,
         }
         # Alongside what the surface brought, not instead of it: the WebSocket
         # chat still attaches its own, and dropping either half would leave an

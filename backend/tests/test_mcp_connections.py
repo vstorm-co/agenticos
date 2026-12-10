@@ -7581,3 +7581,36 @@ async def test_deployment_mutation_is_external_only_even_when_allowlisted(
         )
     assert "agenticos_change_organization" in named
     assert ("agenticos_change_deployment" in named) is not internal
+
+
+@pytest.mark.anyio
+@pytest.mark.security
+@pytest.mark.parametrize("read_alone", [True, False])
+async def test_the_person_s_own_reads_are_not_offered_where_others_read_the_answer(
+    read_alone: bool,
+) -> None:
+    from pydantic_ai import RunContext
+    from pydantic_ai.models.test import TestModel
+    from pydantic_ai.toolsets import FunctionToolset
+    from pydantic_ai.usage import RunUsage
+
+    from app.agents.mcp import platform_spec
+
+    def get_my_agenda() -> str:
+        return "agenda"
+
+    def list_my_chat_accounts() -> str:
+        return "accounts"
+
+    def list_agents() -> str:
+        return "agents"
+
+    inner = FunctionToolset([get_my_agenda, list_my_chat_accounts, list_agents])
+    spec = platform_spec("aos_key", allowed_tools=None, approval="writes", read_alone=read_alone)
+    with patch("app.agents.mcp.MCPToolset", return_value=inner):
+        named = await _make_toolset(spec).get_tools(
+            RunContext(deps=object(), model=TestModel(), usage=RunUsage())
+        )
+    assert "agenticos_list_agents" in named
+    assert ("agenticos_get_my_agenda" in named) is read_alone
+    assert ("agenticos_list_my_chat_accounts" in named) is read_alone

@@ -13,6 +13,10 @@ UNGATED: frozenset[str] = frozenset(
 )
 """Self-only console preferences; no binding can make these wait."""
 
+PERSONAL_READERS: frozenset[str] = frozenset({"get_my_agenda", "list_my_chat_accounts"})
+"""Reads of the acting person's own day and accounts: offered only where they alone
+read the answer, never in a room or a chat others read."""
+
 ALWAYS_ASKS: frozenset[str] = frozenset(
     {
         "accept_improvement",
@@ -215,6 +219,10 @@ _PLAN_ASKS_AGAIN_PREFIXES = (*_IRREVERSIBLE, "remove_")
 
 PLAN_ASKS_AGAIN: frozenset[str] = frozenset(
     {
+        # Who may reach what: a plan card names a step, not its subject and grant.
+        "add_group_member",
+        "share_resource",
+        "unshare_resource",
         "change_deployment",
         "change_member_role",
         "change_organization",

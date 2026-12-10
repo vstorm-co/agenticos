@@ -4281,6 +4281,7 @@ async def build_toolsets_for_agent(
     agent_id: UUID | None = None,
     allow_mcp_apps: bool = False,
     with_the_person: bool = False,
+    read_alone: bool = True,
 ) -> ResolvedMcpToolsets:
     """Agent toolsets for a published agent: exactly the servers its spec names.
 
@@ -4329,6 +4330,8 @@ async def build_toolsets_for_agent(
 
     `with_the_person` is a run in a conversation with the person it is for, where
     the platform binding's `never` on a waivable tool stands (`platform_spec`).
+    `read_alone` is a run whose answer only its person reads; elsewhere the
+    platform server leaves out the tools reading their own day and accounts.
 
     `recheck_sources` guards delegated external runs against connected-account
     revocation or narrowing before each tool call, using a fresh session.
@@ -4373,6 +4376,7 @@ async def build_toolsets_for_agent(
                     approval="all" if ref.approval == "all" else "writes",
                     tool_approval=ref.tool_approval,
                     with_the_person=with_the_person,
+                    read_alone=read_alone,
                 )
                 specs.append(spec)
                 bindings[id(spec)] = "this platform's own server"

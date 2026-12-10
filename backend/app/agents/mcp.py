@@ -66,6 +66,9 @@ from app.core.platform_tool_policy import (
     DEFAULT_APPROVAL_FREE as PLATFORM_DEFAULT_APPROVAL_FREE_TOOLS,
 )
 from app.core.platform_tool_policy import (
+    PERSONAL_READERS as PLATFORM_PERSONAL_READERS,
+)
+from app.core.platform_tool_policy import (
     UNGATED as PLATFORM_UNGATED_TOOLS,
 )
 from app.core.platform_tool_policy import (
@@ -272,6 +275,9 @@ class McpServerSpec:
     # to each call, past an "approve all" or a remembered decision. Only this
     # deployment's own server names any.
     always_asks: frozenset[str] = frozenset()
+    # Tools of an in-process server the run is not offered at all, by the name the
+    # server gives them: the person's own reads where somebody else reads the answer.
+    withheld: frozenset[str] = frozenset()
     # Only trusted platform writes may run by default; explicit tool/binding gates still win.
     default_approval_free: frozenset[str] = frozenset()
     conditional_execution: Mapping[str, str] = field(default_factory=dict)
@@ -622,7 +628,8 @@ def _make_toolset(spec: McpServerSpec) -> Any:
         )
     if spec.in_process:
         # Deployment authority belongs only to explicitly authorized external OAuth clients.
-        server = server.filtered(lambda _ctx, tool: tool.name != "change_deployment")
+        withheld = spec.withheld | {"change_deployment"}
+        server = server.filtered(lambda _ctx, tool: tool.name not in withheld)
     if spec.allowed_tools is not None:
         allowed = set(spec.allowed_tools)
         server = server.filtered(lambda _ctx, tool: tool.name in allowed)
@@ -1048,6 +1055,7 @@ def platform_spec(
     approval: McpApproval,
     tool_approval: Mapping[str, ApprovalMode] | None = None,
     with_the_person: bool = False,
+    read_alone: bool = True,
 ) -> McpServerSpec:
     """This deployment's own MCP server, as the holder of `credential`.
 
@@ -1060,6 +1068,10 @@ def platform_spec(
     tool stands and the tool stops always asking - except a row only its own
     creator's call releases (`PLATFORM_WAIVED_FOR_OWN_TOOLS`), which asks per call
     when it is somebody else's.
+
+    `read_alone` is a run whose answer only its person reads. Elsewhere - a room,
+    a project chat, a chat shared to edit - the tools reading their own day and
+    accounts (`PLATFORM_PERSONAL_READERS`) are not offered.
     """
     waived = (
         frozenset(
@@ -1086,6 +1098,7 @@ def platform_spec(
         trust_read_only_hints=True,
         ungated=PLATFORM_UNGATED_TOOLS,
         always_asks=PLATFORM_ALWAYS_ASK_TOOLS - waived,
+        withheld=frozenset() if read_alone else PLATFORM_PERSONAL_READERS,
         default_approval_free=PLATFORM_DEFAULT_APPROVAL_FREE_TOOLS,
         conditional_execution={
             name: name
