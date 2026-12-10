@@ -131,13 +131,6 @@ def _digest(workflow_id: UUID, revision: int, run_input: dict[str, Any]) -> str:
     return hashlib.sha256(canonical.encode()).hexdigest()
 
 
-def _agent_was_last(events: Sequence[AppTaskEvent]) -> bool:
-    """Whether the task's latest run is an agent run, whose status it follows instead
-    of its workflow runs' (#3898)."""
-    submitted = [e for e in events if e.kind == AppTaskEventKind.SUBMITTED.value]
-    return bool(submitted) and "agent_id" in submitted[-1].details
-
-
 def _invalid(field: str, message: str) -> BadRequestError:
     return BadRequestError(message=message, details={"field": field})
 
@@ -349,10 +342,11 @@ class AppTaskService:
         counts = await task_repo.counts(self.db, [row.id for row in rows])
         names = await self._names([row.created_by_user_id for row in rows])
         titles = await self._app_titles(ctx, [row.artifact_id for row in rows])
+        agents_last = await task_repo.agent_ran_last(self.db, [row.id for row in rows])
         items = []
         for row in rows:
             runs = await task_repo.runs(self.db, row.id, organization_id=ctx.organization_id)
-            row = await self._synced(row, runs)
+            row = await self._synced(row, runs, agent_last=row.id in agents_last)
             items.append(await self._summary(row, titles, names, counts.get(row.id, (0, 0)), runs))
         return AppTaskList(items=items, total=total)
 
@@ -365,7 +359,9 @@ class AppTaskService:
         task, project = await self._task(ctx, task_id, act=False)
         runs = await task_repo.runs(self.db, task.id, organization_id=ctx.organization_id)
         events = await task_repo.events(self.db, task.id)
-        task = await self._synced(task, runs, events)
+        task = await self._synced(
+            task, runs, agent_last=bool(await task_repo.agent_ran_last(self.db, [task.id]))
+        )
         files = await task_repo.files(self.db, task.id)
         names = await self._names(
             [task.created_by_user_id]
@@ -448,13 +444,15 @@ class AppTaskService:
         self,
         task: AppTask,
         runs: Sequence[WorkflowRun],
-        events: Sequence[AppTaskEvent] = (),
+        *,
+        agent_last: bool,
     ) -> AppTask:
         """The task with the status its latest run now has; kept once that run expires.
 
-        A task whose latest run is an agent's (#3898) keeps the status that run gave it.
+        A task whose latest run is an agent's (#3898, `agent_last`) keeps the status that
+        run gave it.
         """
-        if not runs or _agent_was_last(events):
+        if not runs or agent_last:
             return task
         status = task_status_of(runs[-1].status).value
         if status != task.status:
@@ -912,7 +910,9 @@ class AppTaskService:
         ):
             return 0
         runs = await task_repo.runs(self.db, task.id, organization_id=organization_id)
-        await self._synced(task, runs)
+        await self._synced(
+            task, runs, agent_last=bool(await task_repo.agent_ran_last(self.db, [task.id]))
+        )
         if run.status != WorkflowRunStatus.SUCCEEDED.value or any(
             event.workflow_run_id == run.id
             and event.kind

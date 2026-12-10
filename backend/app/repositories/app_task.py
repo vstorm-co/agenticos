@@ -290,9 +290,35 @@ def _submitted_at() -> ColumnElement[datetime]:
     return func.coalesce(submitted, WorkflowRun.created_at)
 
 
+def _agent_ran_last() -> ColumnElement[bool]:
+    """Whether a task's latest submission started an agent run (#3898): the task then
+    keeps the status that run gave it rather than its workflow runs'."""
+    latest = (
+        select(AppTaskEvent.details.has_key("agent_id"))
+        .where(
+            AppTaskEvent.task_id == AppTask.id,
+            AppTaskEvent.kind == AppTaskEventKind.SUBMITTED.value,
+        )
+        .order_by(AppTaskEvent.created_at.desc(), AppTaskEvent.id.desc())
+        .limit(1)
+        .scalar_subquery()
+    )
+    return func.coalesce(latest, False)
+
+
+async def agent_ran_last(db: AsyncSession, task_ids: Sequence[UUID]) -> set[UUID]:
+    """Those of `task_ids` whose latest submission started an agent run."""
+    if not task_ids:
+        return set()
+    result = await db.execute(
+        select(AppTask.id).where(AppTask.id.in_(list(task_ids)), _agent_ran_last())
+    )
+    return set(result.scalars().all())
+
+
 def _current_status() -> ColumnElement[str]:
     """A task's status as its latest kept run says, as `AppTaskService` reads it; the
-    stored one while it has none."""
+    stored one while it has none, or while its latest run is an agent's."""
     latest = (
         select(WorkflowRun.status)
         .where(WorkflowRun.app_task_id == AppTask.id)
@@ -301,6 +327,7 @@ def _current_status() -> ColumnElement[str]:
         .scalar_subquery()
     )
     return case(
+        (_agent_ran_last(), AppTask.status),
         *((latest == run, task.value) for run, task in TASK_STATUS_OF_RUN.items()),
         (latest.is_(None), AppTask.status),
         else_=AppTaskStatus.RUNNING.value,

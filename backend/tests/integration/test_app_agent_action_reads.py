@@ -14,10 +14,14 @@ import pytest
 from app.agents.spec import AgentSpec
 from app.db.models.agent import Agent
 from app.db.models.agent_run import AgentRun
+from app.db.models.app_task import AppTask, AppTaskEvent
+from app.db.models.artifact import Artifact
 from app.db.models.conversation import Conversation, Message, ToolCall
 from app.db.models.organization import Organization
 from app.db.models.resource_grant import Visibility
 from app.db.models.user import User
+from app.db.models.workflow import Workflow
+from app.db.models.workflow_run import WorkflowRun
 from app.repositories import app_task as task_repo
 
 pytestmark = pytest.mark.anyio
@@ -148,3 +152,90 @@ async def test_a_run_s_results_are_its_completed_present_file_answers(db) -> Non
         '{"second": true}',
         '{"third": true}',
     ]
+
+
+async def _task(db, conversation: Conversation, *submitted: str) -> AppTask:
+    """A task waiting on its agent's question, behind a succeeded workflow run, that
+    submitted runs of the kinds named, in that order."""
+    organization_id, user_id = conversation.organization_id, conversation.user_id
+    app = Artifact(
+        id=uuid.uuid4(),
+        organization_id=organization_id,
+        owner_user_id=user_id,
+        name=f"app-{uuid.uuid4().hex[:6]}",
+        title="App",
+        visibility="private",
+    )
+    workflow = Workflow(
+        id=uuid.uuid4(),
+        organization_id=organization_id,
+        owner_user_id=user_id,
+        name="Work",
+        slug=f"work-{uuid.uuid4().hex[:6]}",
+        visibility="private",
+        draft_graph={},
+    )
+    db.add_all([app, workflow])
+    await db.flush()
+    task = AppTask(
+        id=uuid.uuid4(),
+        organization_id=organization_id,
+        artifact_id=app.id,
+        created_by_user_id=user_id,
+        title="Task",
+        status="waiting_for_answers",
+    )
+    db.add(task)
+    await db.flush()
+    run_id = uuid.uuid4()
+    db.add(
+        WorkflowRun(
+            id=run_id,
+            organization_id=organization_id,
+            workflow_id=workflow.id,
+            draft_graph_snapshot={},
+            mode="test",
+            status="succeeded",
+            triggered_by="app",
+            root_run_id=run_id,
+            app_task_id=task.id,
+            execution_principal_user_id=user_id,
+            started_at=NOW,
+        )
+    )
+    await db.flush()
+    for index, kind in enumerate(submitted):
+        db.add(
+            AppTaskEvent(
+                id=uuid.uuid4(),
+                organization_id=organization_id,
+                task_id=task.id,
+                kind="submitted",
+                revision=1,
+                workflow_run_id=run_id if kind == "workflow" else None,
+                details={f"{kind}_id": str(uuid.uuid4())},
+                created_at=NOW + timedelta(seconds=index),
+            )
+        )
+    await db.flush()
+    return task
+
+
+async def test_a_task_follows_its_agent_run_only_while_that_was_its_latest(db) -> None:
+    conversation, _run_row = await _run(db)
+    agent_last = await _task(db, conversation, "workflow", "agent")
+    workflow_last = await _task(db, conversation, "agent", "workflow")
+    never_agent = await _task(db, conversation, "workflow")
+
+    ids = [agent_last.id, workflow_last.id, never_agent.id]
+    assert await task_repo.agent_ran_last(db, ids) == {agent_last.id}
+    assert await task_repo.agent_ran_last(db, []) == set()
+    # The status filter reads the task as the service does: an agent's task keeps its own.
+    waiting, _total = await task_repo.list_visible(
+        db,
+        organization_id=conversation.organization_id,
+        user_id=conversation.user_id,
+        project_ids=[],
+        statuses=["waiting_for_answers"],
+    )
+    assert [task.id for task in waiting] == [agent_last.id]

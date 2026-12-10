@@ -27,7 +27,7 @@ from app.schemas.artifact import (
     ArtifactActionRunStarted,
 )
 from app.services import app_agent_actions, artifact_actions
-from app.services.app_task import AppTaskService, _agent_was_last
+from app.services.app_task import AppTaskService
 from app.services.artifact import ArtifactService
 
 pytestmark = pytest.mark.anyio
@@ -181,15 +181,6 @@ def _event(kind: str, details: dict[str, str]) -> AppTaskEvent:
     return AppTaskEvent(kind=kind, details=details, created_at=datetime.now(UTC))
 
 
-def test_a_task_follows_its_agent_run_when_that_was_its_latest():
-    assert not _agent_was_last([])
-    workflow = _event("submitted", {"workflow_id": "w"})
-    agent = _event("submitted", {"agent_id": "a"})
-    saved = _event("answers_saved", {})
-    assert _agent_was_last([workflow, agent, saved])
-    assert not _agent_was_last([agent, workflow])
-
-
 async def test_an_agent_action_runs_for_a_task_of_this_app_only():
     page = Artifact(id=uuid.uuid4(), organization_id=ORG)
     mine = AppTask(id=uuid.uuid4(), artifact_id=page.id)
@@ -291,5 +282,6 @@ async def test_a_task_whose_agent_ran_last_is_not_resynced_from_its_workflow_run
     task = AppTask(id=uuid.uuid4(), status="waiting_for_answers")
     finished = SimpleNamespace(status="succeeded")
     service = AppTaskService(MagicMock())
-    agent = _event("submitted", {"agent_id": "a"})
-    assert (await service._synced(task, [finished], [agent])).status == "waiting_for_answers"
+    assert (await service._synced(task, [finished], agent_last=True)).status == (
+        "waiting_for_answers"
+    )
