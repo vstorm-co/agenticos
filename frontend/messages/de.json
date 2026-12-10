@@ -7824,7 +7824,6 @@
       "mattermostPluginRefresh": "Kanäle aktualisieren",
       "showLabel": "Anzeigen",
       "showAll": "Alle Bots",
-      "showReview": "Zu prüfen",
       "reviewEmptyTitle": "Kein Bot zu prüfen",
       "showAllBots": "Alle Bots anzeigen"
     },
@@ -8880,7 +8879,6 @@
       "connectAccount": "Konto verbinden",
       "filterLabel": "Anzeigen",
       "filterAll": "Alle Schlüssel",
-      "filterToReview": "Zu prüfen",
       "nothingToReview": "Nichts zu prüfen",
       "nothingToReviewDetail": "Jeder Schlüssel, den Sie bearbeiten dürfen, wird verwendet oder ist jünger als 30 Tage.",
       "deleteUnreferenced": "Nichts verweist auf diesen Schlüssel. Beim Löschen wird er endgültig aus dem Vault entfernt."
@@ -11787,7 +11785,6 @@
     "listFilter": {
       "label": "Routinen anzeigen",
       "all": "Alle",
-      "review": "Zu prüfen",
       "archived": "Archiviert"
     },
     "archivedEmptyTitle": "Keine archivierten Routinen",
@@ -14609,7 +14606,6 @@
     "usageNeverUsed": "Nie verwendet · erstellt {created} von {issuer}",
     "filterLabel": "Anzeigen",
     "filterAll": "Alle Schlüssel",
-    "filterToReview": "Zu prüfen",
     "nothingToReview": "Nichts zu prüfen",
     "nothingToReviewDescription": "Keiner Ihrer Schlüssel ist lange genug ungenutzt, um einen Widerruf vorzuschlagen."
   },
@@ -18621,7 +18617,6 @@
       },
       "showLabel": "Anzeigen",
       "showRunsOption": "Runs",
-      "showReview": "Zu prüfen",
       "nothingToReview": "Nichts zu prüfen",
       "nothingToReviewDescription": "Die Aufräumhilfe schlägt geplante Suites vor, deren Runs meist nichts Neues prüfen. Gerade wartet keine.",
       "showRuns": "Runs anzeigen"

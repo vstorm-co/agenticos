@@ -999,6 +999,16 @@ describe("reviewing bots", () => {
     expect(await screen.findByText("Acme Support")).toBeVisible();
   });
 
+  it("names how many bots wait in To review", async () => {
+    findings = [finding()];
+    serve([idle]);
+    await mount();
+
+    await userEvent.click(await screen.findByRole("combobox", { name: "Show" }));
+
+    expect(await screen.findByRole("option", { name: "To review (1)" })).toBeVisible();
+  });
+
   it("says when the suggestions could not be read, and reads them again", async () => {
     serve([idle]);
     const served = vi.mocked(apiClient.get).getMockImplementation()!;

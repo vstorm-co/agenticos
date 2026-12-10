@@ -8628,7 +8628,6 @@
       "mattermostPluginRefresh": "Refresh channels",
       "showLabel": "Show",
       "showAll": "All bots",
-      "showReview": "To review",
       "reviewEmptyTitle": "No bot to review",
       "showAllBots": "Show all bots"
     },
@@ -9686,7 +9685,6 @@
       "connectAccount": "Connect account",
       "filterLabel": "Show",
       "filterAll": "All keys",
-      "filterToReview": "To review",
       "nothingToReview": "Nothing to review",
       "nothingToReviewDetail": "Every key you can edit is in use or was stored less than 30 days ago.",
       "deleteUnreferenced": "Nothing refers to this key. Deleting it removes it from the vault for good."
@@ -11989,7 +11987,6 @@
     "listFilter": {
       "label": "Show routines",
       "all": "All",
-      "review": "To review",
       "archived": "Archived"
     },
     "archivedEmptyTitle": "No archived routines",
@@ -14997,7 +14994,6 @@
     "usageNeverUsed": "Never used · created {created} by {issuer}",
     "filterLabel": "Show",
     "filterAll": "All keys",
-    "filterToReview": "To review",
     "nothingToReview": "Nothing to review",
     "nothingToReviewDescription": "None of your keys has gone unused long enough to suggest revoking it."
   },
@@ -19021,7 +19017,6 @@
       },
       "showLabel": "Show",
       "showRunsOption": "Runs",
-      "showReview": "To review",
       "nothingToReview": "Nothing to review",
       "nothingToReviewDescription": "Housekeeping suggests scheduled suites whose runs mostly check nothing new. None wait for review now.",
       "showRuns": "Show runs"

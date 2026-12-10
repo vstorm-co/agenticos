@@ -3385,7 +3385,6 @@
       "mattermostPluginRefresh": "Odśwież kanały",
       "showLabel": "Pokaż",
       "showAll": "Wszystkie boty",
-      "showReview": "Do przejrzenia",
       "reviewEmptyTitle": "Brak botów do przejrzenia",
       "showAllBots": "Pokaż wszystkie boty"
     },
@@ -5308,7 +5307,6 @@
       "connectAccount": "Połącz konto",
       "filterLabel": "Pokaż",
       "filterAll": "Wszystkie klucze",
-      "filterToReview": "Do przejrzenia",
       "nothingToReview": "Nic do przejrzenia",
       "nothingToReviewDetail": "Każdy klucz, który możesz edytować, jest w użyciu albo zapisano go mniej niż 30 dni temu.",
       "deleteUnreferenced": "Nic nie odwołuje się do tego klucza. Usunięcie trwale usuwa go z vaulta."
@@ -10546,7 +10544,6 @@
     "listFilter": {
       "label": "Pokaż rutyny",
       "all": "Wszystkie",
-      "review": "Do przejrzenia",
       "archived": "Zarchiwizowane"
     },
     "archivedEmptyTitle": "Brak zarchiwizowanych rutyn",
@@ -15778,7 +15775,6 @@
     "usageNeverUsed": "Nigdy nieużyty · utworzony {created} przez {issuer}",
     "filterLabel": "Pokaż",
     "filterAll": "Wszystkie klucze",
-    "filterToReview": "Do przejrzenia",
     "nothingToReview": "Nic do przejrzenia",
     "nothingToReviewDescription": "Żaden z Twoich kluczy nie leży nieużywany na tyle długo, by proponować jego unieważnienie."
   },
@@ -18788,7 +18784,6 @@
       },
       "showLabel": "Pokaż",
       "showRunsOption": "Runy",
-      "showReview": "Do przejrzenia",
       "nothingToReview": "Nic do przejrzenia",
       "nothingToReviewDescription": "Porządki podpowiadają zaplanowane suity, których runy zwykle nie sprawdzają niczego nowego. Teraz żadna nie czeka.",
       "showRuns": "Pokaż runy"

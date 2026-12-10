@@ -3680,7 +3680,6 @@
       "mattermostPluginRefresh": "Kanalları yenile",
       "showLabel": "Göster",
       "showAll": "Tüm botlar",
-      "showReview": "İncelenecek",
       "reviewEmptyTitle": "İncelenecek bot yok",
       "showAllBots": "Tüm botları göster"
     },
@@ -4388,7 +4387,6 @@
       "connectAccount": "Hesap bağla",
       "filterLabel": "Göster",
       "filterAll": "Tüm anahtarlar",
-      "filterToReview": "İncelenecek",
       "nothingToReview": "İncelenecek bir şey yok",
       "nothingToReviewDetail": "Düzenleyebildiğiniz her anahtar kullanımda ya da 30 günden kısa süre önce kaydedildi.",
       "deleteUnreferenced": "Bu anahtara hiçbir şey başvurmuyor. Silmek onu vault'tan kalıcı olarak kaldırır."
@@ -12634,7 +12632,6 @@
     "usageNeverUsed": "Hiç kullanılmadı · {created} tarihinde {issuer} oluşturdu",
     "filterLabel": "Göster",
     "filterAll": "Tüm anahtarlar",
-    "filterToReview": "İncelenecek",
     "nothingToReview": "İncelenecek bir şey yok",
     "nothingToReviewDescription": "İptal önerilecek kadar uzun süredir kullanılmayan bir anahtarınız yok."
   },
@@ -13310,7 +13307,6 @@
     "listFilter": {
       "label": "Routine’leri göster",
       "all": "Tümü",
-      "review": "İncelenecek",
       "archived": "Arşivlenenler"
     },
     "archivedEmptyTitle": "Arşivlenmiş routine yok",
@@ -27016,7 +27012,6 @@
       },
       "showLabel": "Göster",
       "showRunsOption": "Run'lar",
-      "showReview": "İncelenecek",
       "nothingToReview": "İncelenecek bir şey yok",
       "nothingToReviewDescription": "Temizlik, run'ları çoğunlukla yeni bir şey kontrol etmeyen zamanlanmış test paketlerini önerir. Şu an bekleyen yok.",
       "showRuns": "Run'ları göster"

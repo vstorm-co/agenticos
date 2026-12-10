@@ -4,7 +4,13 @@ import { useMemo, useState } from "react";
 import { KeyRound, Plus, Search } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 
-import { FindingActions, HousekeepingBanner, type FindingAction } from "@/components/housekeeping";
+import {
+  type FindingAction,
+  FindingActions,
+  HousekeepingBanner,
+  REVIEW,
+  ReviewFilter,
+} from "@/components/housekeeping";
 import { ApiKeyCard, KeyReviewNote, STATUS_VARIANT } from "@/components/settings/api-key-card";
 import { CreateApiKeyDialog } from "@/components/settings/create-api-key-dialog";
 import { EmptyState, ErrorState } from "@/components/states";
@@ -16,11 +22,6 @@ import {
   ListCardEmpty,
   Pager,
   SearchInput,
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
   Skeleton,
   useListControls,
   type Column,
@@ -208,18 +209,13 @@ export function ApiKeysManager() {
                   placeholder={t("search")}
                   className="w-full sm:max-w-sm"
                 />
-                <Select
-                  value={reviewing ? "review" : "all"}
-                  onValueChange={(value) => setShown(value === "review" ? "review" : null)}
-                >
-                  <SelectTrigger size="sm" className="w-36" aria-label={t("filterLabel")}>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="all">{t("filterAll")}</SelectItem>
-                    <SelectItem value="review">{t("filterToReview")}</SelectItem>
-                  </SelectContent>
-                </Select>
+                <ReviewFilter
+                  value={reviewing ? REVIEW : "all"}
+                  onValueChange={(value) => setShown(value === REVIEW ? REVIEW : null)}
+                  options={[{ value: "all", label: t("filterAll") }]}
+                  resourceTypes={API_KEY_TYPES}
+                  aria-label={t("filterLabel")}
+                />
               </div>
             )}
             {error || (reviewing && suggestions.error) ? (

@@ -8,18 +8,9 @@ import { useTranslations } from "next-intl";
 import { PageHeader } from "@/components/dashboard/page-header";
 import { EvalRunRow } from "@/components/evals/run-row";
 import { SUITE_TYPES, SuitesReview } from "@/components/evals/suites/suites-review";
-import { HousekeepingBanner } from "@/components/housekeeping";
+import { HousekeepingBanner, REVIEW, ReviewFilter } from "@/components/housekeeping";
 import { EmptyState, ErrorState, LoadingState } from "@/components/states";
-import {
-  ListCard,
-  ListCardEmpty,
-  Pager,
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui";
+import { ListCard, ListCardEmpty, Pager } from "@/components/ui";
 import { useAgents, usePermissions } from "@/hooks";
 import { useRecentEvalRuns } from "@/hooks/use-eval-runs";
 import { useUrlState } from "@/hooks/use-url-state";
@@ -116,18 +107,13 @@ export default function EvalRunsPage() {
         empty={!reviewing && !isLoading && !isLoadingPermissions && !error && total === 0}
         controls={
           mayRead && (
-            <Select
-              value={reviewing ? "review" : "runs"}
+            <ReviewFilter
+              value={reviewing ? REVIEW : "runs"}
               onValueChange={(v) => setShown(v as Shown)}
-            >
-              <SelectTrigger size="sm" className="w-36" aria-label={t("showLabel")}>
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="runs">{t("showRunsOption")}</SelectItem>
-                <SelectItem value="review">{t("showReview")}</SelectItem>
-              </SelectContent>
-            </Select>
+              options={[{ value: "runs", label: t("showRunsOption") }]}
+              resourceTypes={SUITE_TYPES}
+              aria-label={t("showLabel")}
+            />
           )
         }
       >

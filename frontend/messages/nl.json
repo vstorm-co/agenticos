@@ -8512,7 +8512,6 @@
       "whatsappVerifyTokenHint": "Kies een tekenreeks van minstens 8 tekens. Meta vraagt ernaar wanneer je je op de webhook abonneert. Het token wordt versleuteld opgeslagen en daarna niet meer getoond.",
       "showLabel": "Tonen",
       "showAll": "Alle bots",
-      "showReview": "Te bekijken",
       "reviewEmptyTitle": "Geen bot te bekijken",
       "showAllBots": "Alle bots tonen"
     },
@@ -9570,7 +9569,6 @@
       "connectAccount": "Account koppelen",
       "filterLabel": "Tonen",
       "filterAll": "Alle sleutels",
-      "filterToReview": "Te bekijken",
       "nothingToReview": "Niets te bekijken",
       "nothingToReviewDetail": "Elke sleutel die je mag bewerken wordt gebruikt of is minder dan 30 dagen geleden opgeslagen.",
       "deleteUnreferenced": "Niets verwijst naar deze sleutel. Verwijderen haalt hem definitief uit de vault."
@@ -11873,7 +11871,6 @@
     "listFilter": {
       "label": "Routines tonen",
       "all": "Alle",
-      "review": "Te bekijken",
       "archived": "Gearchiveerd"
     },
     "archivedEmptyTitle": "Geen gearchiveerde routines",
@@ -14881,7 +14878,6 @@
     "usageNeverUsed": "Nooit gebruikt · gemaakt {created} door {issuer}",
     "filterLabel": "Tonen",
     "filterAll": "Alle sleutels",
-    "filterToReview": "Te bekijken",
     "nothingToReview": "Niets te bekijken",
     "nothingToReviewDescription": "Geen van je sleutels is lang genoeg ongebruikt om intrekken voor te stellen."
   },
@@ -18905,7 +18901,6 @@
       },
       "showLabel": "Tonen",
       "showRunsOption": "Runs",
-      "showReview": "Te bekijken",
       "nothingToReview": "Niets te bekijken",
       "nothingToReviewDescription": "Opruimen stelt geplande suites voor waarvan de runs meestal niets nieuws controleren. Er wacht er nu geen.",
       "showRuns": "Runs tonen"

@@ -119,6 +119,7 @@ vi.mock("@/hooks/use-housekeeping-findings", () => ({
     error: state.findingsError,
     refetch: state.retryFindings,
   }),
+  useHousekeepingSummary: () => ({ data: undefined }),
 }));
 vi.mock("@/components/housekeeping", async () => {
   const actual = await vi.importActual<typeof import("@/components/housekeeping")>(

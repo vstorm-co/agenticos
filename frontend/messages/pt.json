@@ -8512,7 +8512,6 @@
       "whatsappVerifyTokenHint": "Escolha uma sequência com pelo menos 8 caracteres. A Meta a solicita ao assinar o webhook. O token é armazenado criptografado e nunca mais é exibido.",
       "showLabel": "Mostrar",
       "showAll": "Todos os bots",
-      "showReview": "Para revisar",
       "reviewEmptyTitle": "Nenhum bot para revisar",
       "showAllBots": "Mostrar todos os bots"
     },
@@ -9570,7 +9569,6 @@
       "connectAccount": "Conectar conta",
       "filterLabel": "Mostrar",
       "filterAll": "Todas as chaves",
-      "filterToReview": "Para revisar",
       "nothingToReview": "Nada para revisar",
       "nothingToReviewDetail": "Todas as chaves que pode editar estão em uso ou foram guardadas há menos de 30 dias.",
       "deleteUnreferenced": "Nada faz referência a esta chave. Eliminá-la remove-a do cofre para sempre."
@@ -11873,7 +11871,6 @@
     "listFilter": {
       "label": "Mostrar rotinas",
       "all": "Todas",
-      "review": "Para revisar",
       "archived": "Arquivadas"
     },
     "archivedEmptyTitle": "Nenhuma rotina arquivada",
@@ -14881,7 +14878,6 @@
     "usageNeverUsed": "Nunca usada · criada a {created} por {issuer}",
     "filterLabel": "Mostrar",
     "filterAll": "Todas as chaves",
-    "filterToReview": "Para revisar",
     "nothingToReview": "Nada para revisar",
     "nothingToReviewDescription": "Nenhuma das suas chaves está sem uso há tempo suficiente para sugerir revogá-la."
   },
@@ -18905,7 +18901,6 @@
       },
       "showLabel": "Mostrar",
       "showRunsOption": "Execuções",
-      "showReview": "Para revisar",
       "nothingToReview": "Nada para revisar",
       "nothingToReviewDescription": "A limpeza sugere suítes agendadas cujas execuções quase nunca verificam algo novo. Nenhuma espera agora.",
       "showRuns": "Mostrar execuções"

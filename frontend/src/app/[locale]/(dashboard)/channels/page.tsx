@@ -14,19 +14,9 @@ import type { PublishAnswer } from "@/components/channels/unbind-slot";
 import { BindAgentDialog } from "@/components/channels/bind-agent-dialog";
 import { BotReview, DeleteBotDialog } from "@/components/channels/bot-review";
 import { EditChannelDialog } from "@/components/channels/edit-channel-dialog";
-import { HousekeepingBanner } from "@/components/housekeeping";
+import { HousekeepingBanner, REVIEW, ReviewFilter } from "@/components/housekeeping";
 import { ErrorState } from "@/components/states";
-import {
-  Button,
-  ConfirmDialog,
-  ListCard,
-  ListCardEmpty,
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui";
+import { Button, ConfirmDialog, ListCard, ListCardEmpty } from "@/components/ui";
 import { useAgents, useBotBindings, useChannelBots, usePermissions } from "@/hooks";
 import { useHousekeepingFindings, useHousekeepingSummary } from "@/hooks/use-housekeeping-findings";
 import { useUrlState } from "@/hooks/use-url-state";
@@ -208,18 +198,13 @@ export default function ChannelsPage() {
         count={listError || permissionsError ? null : bots.length}
         controls={
           canManage && (
-            <Select
-              value={reviewing ? "review" : "all"}
+            <ReviewFilter
+              value={reviewing ? REVIEW : "all"}
               onValueChange={(v) => setShown(v as Shown)}
-            >
-              <SelectTrigger size="sm" className="w-36" aria-label={t("showLabel")}>
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">{t("showAll")}</SelectItem>
-                <SelectItem value="review">{t("showReview")}</SelectItem>
-              </SelectContent>
-            </Select>
+              options={[{ value: "all", label: t("showAll") }]}
+              resourceTypes={BOT_TYPES}
+              aria-label={t("showLabel")}
+            />
           )
         }
       >

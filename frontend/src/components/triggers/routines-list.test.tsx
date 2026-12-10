@@ -95,8 +95,14 @@ vi.mock("@/hooks/use-housekeeping-findings", () => ({
     error: state.findingsError,
     refetch: state.refetchFindings,
   }),
+  useHousekeepingSummary: () => ({ data: undefined }),
 }));
-vi.mock("@/components/housekeeping", () => ({
+vi.mock("@/components/housekeeping", async () => ({
+  ReviewFilter: (
+    await vi.importActual<typeof import("@/components/housekeeping/review-filter")>(
+      "@/components/housekeeping/review-filter",
+    )
+  ).ReviewFilter,
   HousekeepingBanner: ({ onReview }: { onReview: () => void }) =>
     Object.keys(state.findings).length > 0 ? (
       <button type="button" onClick={onReview}>

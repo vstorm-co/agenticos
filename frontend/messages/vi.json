@@ -8589,7 +8589,6 @@
       "mattermostPluginRefresh": "Cập nhật kênh",
       "showLabel": "Hiển thị",
       "showAll": "Tất cả bot",
-      "showReview": "Cần xem lại",
       "reviewEmptyTitle": "Không có bot cần xem lại",
       "showAllBots": "Hiển thị tất cả bot"
     },
@@ -9647,7 +9646,6 @@
       "connectAccount": "Kết nối tài khoản",
       "filterLabel": "Hiện",
       "filterAll": "Tất cả khóa",
-      "filterToReview": "Cần xem lại",
       "nothingToReview": "Không có gì cần xem lại",
       "nothingToReviewDetail": "Mọi khóa bạn sửa được đều đang dùng hoặc được lưu chưa đến 30 ngày.",
       "deleteUnreferenced": "Không có gì tham chiếu khóa này. Xóa sẽ gỡ nó khỏi vault vĩnh viễn."
@@ -11950,7 +11948,6 @@
     "listFilter": {
       "label": "Hiện tác vụ định kỳ",
       "all": "Tất cả",
-      "review": "Cần xem lại",
       "archived": "Đã lưu trữ"
     },
     "archivedEmptyTitle": "Không có tác vụ định kỳ nào đã lưu trữ",
@@ -14958,7 +14955,6 @@
     "usageNeverUsed": "Chưa từng dùng · {issuer} tạo ngày {created}",
     "filterLabel": "Hiện",
     "filterAll": "Tất cả khóa",
-    "filterToReview": "Cần xem lại",
     "nothingToReview": "Không có gì cần xem lại",
     "nothingToReviewDescription": "Không khóa nào của bạn bị bỏ không đủ lâu để đề xuất thu hồi."
   },
@@ -18972,7 +18968,6 @@
       },
       "showLabel": "Hiển thị",
       "showRunsOption": "Run",
-      "showReview": "Cần xem lại",
       "nothingToReview": "Không có gì cần xem lại",
       "nothingToReviewDescription": "Dọn dẹp gợi ý các bộ kiểm thử theo lịch có run hầu như không kiểm tra gì mới. Hiện không có bộ nào chờ.",
       "showRuns": "Hiển thị run"

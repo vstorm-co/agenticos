@@ -8182,7 +8182,6 @@
       "unbindAgentDescription": "{bot} cesse de répondre jusqu’à ce qu’un autre agent soit associé. Les instructions, les recherches et l’environnement propres à l’association sont supprimés avec elle.",
       "showLabel": "Afficher",
       "showAll": "Tous les bots",
-      "showReview": "À examiner",
       "reviewEmptyTitle": "Aucun bot à examiner",
       "showAllBots": "Afficher tous les bots"
     },
@@ -9127,7 +9126,6 @@
       "connectAccount": "Connecter un compte",
       "filterLabel": "Afficher",
       "filterAll": "Toutes les clés",
-      "filterToReview": "À examiner",
       "nothingToReview": "Rien à examiner",
       "nothingToReviewDetail": "Chaque clé que vous pouvez modifier est utilisée ou a été enregistrée il y a moins de 30 jours.",
       "deleteUnreferenced": "Rien ne fait référence à cette clé. La supprimer la retire définitivement du vault."
@@ -11382,7 +11380,6 @@
     "listFilter": {
       "label": "Afficher les routines",
       "all": "Toutes",
-      "review": "À examiner",
       "archived": "Archivées"
     },
     "archivedEmptyTitle": "Aucune routine archivée",
@@ -14291,7 +14288,6 @@
     "usageNeverUsed": "Jamais utilisée · créée le {created} par {issuer}",
     "filterLabel": "Afficher",
     "filterAll": "Toutes les clés",
-    "filterToReview": "À examiner",
     "nothingToReview": "Rien à examiner",
     "nothingToReviewDescription": "Aucune de vos clés n’est restée inutilisée assez longtemps pour proposer de la révoquer."
   },
@@ -17499,7 +17495,6 @@
       },
       "showLabel": "Afficher",
       "showRunsOption": "Runs",
-      "showReview": "À examiner",
       "nothingToReview": "Rien à examiner",
       "nothingToReviewDescription": "Le ménage suggère les suites planifiées dont les runs ne vérifient le plus souvent rien de nouveau. Aucune n'attend pour l'instant.",
       "showRuns": "Afficher les runs"
