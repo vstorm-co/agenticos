@@ -14,7 +14,7 @@ from app.db.models.chat_file import ChatFile
 from app.db.models.conversation import Conversation, Message
 from app.db.models.organization import Organization
 from app.db.models.user import User
-from app.repositories import chat_file_repo
+from app.repositories import chat_file_repo, conversation_repo
 
 pytestmark = pytest.mark.anyio
 
@@ -184,3 +184,46 @@ async def test_a_later_turn_finds_only_what_a_connection_read_since(db) -> None:
     # A failure is how the read ended too, and later turns are told so (Codex on #3991).
     assert {chat_file.id for chat_file in found} == {read.id, failed.id}
     assert await chat_file_repo.settled_since_sent(db, []) == []
+
+
+async def test_a_late_read_drops_the_checkpoint_over_its_message(db) -> None:
+    """The checkpoint saved while it was pending said so for good (Codex on #3991)."""
+    owner = User(
+        id=uuid.uuid4(),
+        email=f"{uuid.uuid4().hex}@example.com",
+        hashed_password="x",
+        is_active=True,
+    )
+    db.add(owner)
+    await db.flush()
+    organization = Organization(
+        name="Acme", slug=f"acme-{uuid.uuid4().hex[:8]}", created_by_user_id=owner.id
+    )
+    db.add(organization)
+    await db.flush()
+    conversation = Conversation(
+        id=uuid.uuid4(), user_id=owner.id, organization_id=organization.id, title="Lease"
+    )
+    db.add(conversation)
+    await db.flush()
+    sent = Message(id=uuid.uuid4(), conversation_id=conversation.id, role="user", content="Read")
+    db.add(sent)
+    await db.flush()
+    await db.refresh(sent)
+    conversation.summary_messages = {"messages": []}
+    conversation.summary_ordinal = sent.ordinal
+    await db.flush()
+    revision = conversation.guardrail_revision
+    linked = await _pending(db, "connection:one")
+    linked.message_id = sent.id
+    unlinked = await _pending(db, "connection:one")
+    await db.flush()
+
+    await conversation_repo.forget_history_from_file(db, unlinked.id)
+    await db.refresh(conversation)
+    assert conversation.summary_ordinal == sent.ordinal
+
+    await conversation_repo.forget_history_from_file(db, linked.id)
+    await db.refresh(conversation)
+    assert (conversation.summary_messages, conversation.summary_ordinal) == (None, None)
+    assert conversation.guardrail_revision == revision + 1

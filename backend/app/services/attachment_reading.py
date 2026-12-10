@@ -47,7 +47,12 @@ from app.core.permissions import AuthContext
 from app.db.models.chat_file import ChatFile
 from app.db.models.organization import Organization
 from app.db.models.service_connection import ServiceConnectionKind
-from app.repositories import chat_file_repo, organization_repo, service_connection_repo
+from app.repositories import (
+    chat_file_repo,
+    conversation_repo,
+    organization_repo,
+    service_connection_repo,
+)
 from app.services import rate_limit
 from app.services.background_jobs import enqueue
 from app.services.file_storage import get_file_storage
@@ -590,14 +595,15 @@ async def _settle(
     from app.db.session import get_worker_db_context
 
     async with get_worker_db_context() as db:
-        await chat_file_repo.settle_reading(
+        if await chat_file_repo.settle_reading(
             db,
             job.file_id,
             read_id=job.read_id,
             read_status=status,
             parsed_content=text,
             read_error=error,
-        )
+        ):
+            await conversation_repo.forget_history_from_file(db, job.file_id)
 
 
 async def settle_lost_read(payload: ReadChatFile, _reason: str) -> None:

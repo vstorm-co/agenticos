@@ -76,6 +76,14 @@ async def _session() -> AsyncIterator[MagicMock]:
     yield MagicMock(name="session")
 
 
+@pytest.fixture(autouse=True)
+def forgotten(monkeypatch: pytest.MonkeyPatch) -> AsyncMock:
+    """The checkpoint a settled read drops: recorded, not run against a database."""
+    forget = AsyncMock()
+    monkeypatch.setattr(reading.conversation_repo, "forget_history_from_file", forget)
+    return forget
+
+
 def _sessions():
     return (
         patch("app.db.session.get_db_context", _session),
@@ -817,6 +825,22 @@ class TestTheBackgroundRead:
         assert settle.await_args.kwargs["read_status"] == "failed"
         assert "next message" in settle.await_args.kwargs["read_error"]
         assert "worker died" not in settle.await_args.kwargs["read_error"]
+
+    async def test_a_settled_read_drops_the_checkpoint_over_its_message(
+        self, forgotten: AsyncMock
+    ) -> None:
+        """A checkpoint saved before it settled says "still being read" for good
+        (Codex on #3991); a read fenced off settles nothing and forgets nothing."""
+        job = _job()
+        _, worker = _sessions()
+        with worker, patch(f"{_REPO}.settle_reading", new=AsyncMock(return_value=True)):
+            await settle_lost_read(job, "worker died")
+        assert forgotten.await_args.args[1] == job.file_id
+
+        forgotten.reset_mock()
+        with worker, patch(f"{_REPO}.settle_reading", new=AsyncMock(return_value=False)):
+            await settle_lost_read(job, "worker died")
+        forgotten.assert_not_awaited()
 
 
 class TestTheWorkerTask:
