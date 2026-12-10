@@ -596,11 +596,6 @@
   line-height: 1.15;
   letter-spacing: -0.035em;
 }
-.chat-layout .chat-home-timeline [data-chat-welcome-notice] {
-  margin-block: clamp(1.25rem, 3.5cqi, 2rem) 0.75rem;
-  padding-block-start: 0.375rem;
-  border-block-start: 1px solid var(--color-border);
-}
 .chat-layout .chat-home-timeline .composer-box {
   border-radius: 1rem;
 }
@@ -674,27 +669,6 @@
   .chat-layout .chat-home-timeline .chat-input-editor {
     min-block-size: 2.75rem;
     padding-block-start: 0.125rem;
-  }
-  /* The start screen fits the phone rather than scrolling: Inbox topics keep
-     to one line each, and the shorter the screen, the fewer of them show.
-     Open inbox lists the rest. */
-  .chat-layout .chat-home-timeline [data-chat-home-inbox-title] {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-  .chat-layout .chat-home-timeline [data-chat-welcome-notice] li:nth-child(n + 3) {
-    display: none;
-  }
-  @media (max-height: 780px) {
-    .chat-layout .chat-home-timeline [data-chat-welcome-notice] li:nth-child(n + 2) {
-      display: none;
-    }
-  }
-  @media (max-height: 680px) {
-    .chat-layout .chat-home-timeline [data-chat-welcome-notice] ol {
-      display: none;
-    }
   }
   .chat-layout [data-chat-composer-region] .chat-composer-body {
     padding-block: 0;
@@ -872,4 +846,52 @@
   block-size: 0.375rem;
   border-radius: 50%;
   background: var(--color-warning);
+}
+
+/* What a new chat has waiting, inside the composer over the text (#3959): one
+   item at a time, swiped sideways and settling on the next. */
+.chat-layout [data-chat-home-inbox] {
+  margin-block-end: 0.75rem;
+  padding-block-end: 0.75rem;
+  border-block-end: 1px solid var(--color-border);
+}
+.chat-home-inbox-track {
+  display: grid;
+  grid-auto-columns: 100%;
+  grid-auto-flow: column;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  scroll-behavior: smooth;
+  scrollbar-width: none;
+}
+.chat-home-inbox-track::-webkit-scrollbar {
+  display: none;
+}
+.chat-home-inbox-track > li {
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
+}
+:root[data-motion="reduce"] .chat-home-inbox-track {
+  scroll-behavior: auto;
+}
+@media (prefers-reduced-motion: reduce) {
+  :root:not([data-motion="full"]) .chat-home-inbox-track {
+    scroll-behavior: auto;
+  }
+}
+/* A phone's keyboard leaves room for the message alone: the item and the
+   starters step aside while it is up, and the box keeps a gap above it. The
+   starters wait for an empty inbox there - one thing to decide at a time. */
+@media (max-width: 767px) {
+  :root[data-typing] .chat-layout :is([data-chat-home-inbox], [data-chat-home-secondary]) {
+    display: none;
+  }
+  .chat-layout:has([data-chat-home-inbox] li) [data-chat-home-secondary] {
+    display: none;
+  }
+  /* With the dock's own 0.5rem under the box, 1rem between it and the keys. */
+  :root[data-typing] .chat-layout [data-chat-composer-region] {
+    padding-block-end: 0.5rem;
+  }
 }

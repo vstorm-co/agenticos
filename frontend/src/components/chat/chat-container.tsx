@@ -1724,11 +1724,6 @@ function ChatUIContent({
                       showGreeting={homeOptions.greeting}
                       showDiscoveryHints={homeOptions.feature_hints}
                       suggestionsSlot={!compact ? homeHintsSlot : undefined}
-                      notice={
-                        showDailyBriefing && homeOptions.inbox ? (
-                          <ChatHomeInbox onDiscuss={composeSuggestion} />
-                        ) : undefined
-                      }
                       onPick={
                         showDailyBriefing ? composeSuggestion : (picked) => sendMessage(picked)
                       }
@@ -2140,6 +2135,14 @@ function ChatUIContent({
                                 incoming={incoming}
                                 onTyping={onTyping}
                                 onDraftChange={setDrafting}
+                                headerSlot={
+                                  showDailyBriefing && homeOptions.inbox ? (
+                                    <ChatHomeInbox
+                                      agentId={selectedAgentId}
+                                      onDiscuss={composeSuggestion}
+                                    />
+                                  ) : undefined
+                                }
                                 offline={!isConnected}
                                 projects={projectMentions.items}
                                 onPickProject={projectMentions.pick}

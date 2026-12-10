@@ -12579,12 +12579,10 @@
     "runFailedTitle": "Çalıştırma tamamlanmadı",
     "runFailedHint": "Nihai yanıt üretilmedi. Yukarıdaki çalışmayı inceleyebilirsiniz.",
     "homeInbox": {
-      "openInbox": "Inbox'ı aç",
-      "title": "Günlük brifing",
-      "urgent": "Öncelikli",
-      "approvals": "{count, plural, one {# onay kararını bekliyor} other {# onay kararını bekliyor}}",
       "failed": "Gelen kutun yüklenemedi.",
-      "refreshFailed": "Gelen kutunuz yenilenemedi. Son yüklenen öğeler gösteriliyor."
+      "refreshFailed": "Gelen kutunuz yenilenemedi. Son yüklenen öğeler gösteriliyor.",
+      "position": "{total} öğeden {index}.",
+      "counter": "{index} / {total}"
     },
     "questions": {},
     "queuedPaused": "Kuyruk duraklatıldı",

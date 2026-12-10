@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, expect, it, vi } from "vitest";
 import type { ToolApproval } from "@/types/runs";
@@ -11,12 +11,14 @@ const state = vi.hoisted(() => ({
   loading: false,
   error: null as Error | null,
   pending: 0,
-  tools: [] as Pick<ToolApproval, "agent_name" | "subagent_name" | "tool_id">[],
-  steps: [] as Pick<WorkflowApprovalRead, "title" | "workflow_name">[],
+  tools: [] as Pick<ToolApproval, "id" | "run_id" | "agent_name" | "subagent_name" | "tool_id">[],
+  steps: [] as Pick<WorkflowApprovalRead, "id" | "title" | "workflow_name">[],
   decidesAll: true,
   pendingError: null as Error | null,
   refetch: vi.fn(),
   refetchPending: vi.fn(),
+  take: vi.fn(),
+  notNow: vi.fn(),
 }));
 vi.mock("@/hooks/use-suggestions", () => ({
   useSuggestions: () => ({
@@ -40,6 +42,7 @@ vi.mock("@/hooks/use-pending-approvals", () => ({
 vi.mock("./suggestion-actions", async (importOriginal) => ({
   ...(await importOriginal<typeof import("./suggestion-actions")>()),
   useSuggestionSource: () => ({ sourceOf: () => ({ name: "Notion" }) }),
+  useSuggestionActions: () => ({ take: state.take, notNow: state.notNow, dialog: null }),
   SuggestionMark: ({ suggestion }: { suggestion: Suggestion }) => (
     <span>{String(suggestion.payload.server)}</span>
   ),
@@ -66,43 +69,59 @@ const suggestion = (id: string, urgent = false): Suggestion => ({
   created_at: "2026-11-19T09:00:00Z",
 });
 
-it("shows an approval and three Inbox entries in the same journal", () => {
+const tool = {
+  id: "t1",
+  run_id: "run 1",
+  agent_name: "Release assistant",
+  subagent_name: "QA agent",
+  tool_id: "send_channel_message",
+};
+const track = () => screen.getByRole("list");
+const entries = () => within(track()).getAllByRole("listitem");
+
+it("lines up approvals before suggestions in one sideways track with a counter", () => {
   state.items = [
     suggestion("a"),
-    suggestion("b"),
-    { ...suggestion("c"), created_at: "2026-11-18T09:00:00Z" },
-    { ...suggestion("urgent", true), created_at: "2026-11-20T09:00:00Z" },
+    { ...suggestion("urgent", true), created_at: "2026-11-18T09:00:00Z" },
   ];
   state.pending = 2;
-  state.tools = [
-    { agent_name: "Release assistant", subagent_name: "QA agent", tool_id: "send_channel_message" },
-  ];
-  render(<ChatHomeInbox onDiscuss={vi.fn()} />);
-  const list = screen.getByRole("list");
-  expect(within(list).getAllByRole("listitem")).toHaveLength(3);
-  expect(within(list).getAllByRole("button")[0]).toHaveTextContent("Topic urgent");
-  expect(screen.queryByText("Topic c")).toBeNull();
-  const approvalLink = screen.getByRole("link", {
-    name: /QA agent wants to send channel message.*2 approvals need your attention/,
-  });
-  expect(approvalLink).toHaveAttribute("href", "/runs?tab=approvals");
-  expect(screen.getByRole("region", { name: "Inbox" })).toContainElement(approvalLink);
-  expect(screen.getByRole("link", { name: "Open inbox" })).toHaveAttribute("href", "/inbox");
+  state.tools = [tool];
+  state.steps = [{ id: "s1", workflow_name: "Publishing", title: "Check the summary" }];
+  render(<ChatHomeInbox agentId={null} onDiscuss={vi.fn()} />);
+  expect(screen.getByRole("region", { name: "Inbox" })).toContainElement(track());
+  expect(entries().map((entry) => entry.getAttribute("aria-label"))).toEqual([
+    "Item 1 of 4",
+    "Item 2 of 4",
+    "Item 3 of 4",
+    "Item 4 of 4",
+  ]);
+  const [step, call, urgent, regular] = entries();
+  expect(step).toHaveTextContent("Publishing");
+  expect(step).toHaveTextContent("Check the summary");
+  expect(call).toHaveTextContent("QA agent");
+  expect(call).toHaveTextContent("Send channel message");
+  expect(urgent).toHaveTextContent("Topic urgent");
+  expect(within(urgent!).getByText("Urgent")).toBeVisible();
+  expect(regular).toHaveTextContent("Topic a");
+  expect(screen.getByText("1 / 4")).toBeVisible();
 });
 
-it("sends a person whose only approvals are their own platform calls to their inbox", () => {
+it("sends an approval to where its arguments are shown before deciding", () => {
   state.pending = 1;
+  state.tools = [tool];
+  const { unmount } = render(<ChatHomeInbox agentId={null} onDiscuss={vi.fn()} />);
+  expect(within(entries()[0]!).getByRole("link", { name: "Review" })).toHaveAttribute(
+    "href",
+    "/runs?tab=approvals&run=run%201",
+  );
+  unmount();
   state.decidesAll = false;
-  state.steps = [{ workflow_name: "Publishing", title: "Check the summary" }];
-  render(<ChatHomeInbox onDiscuss={vi.fn()} />);
-  expect(
-    screen.getByRole("link", {
-      name: /Publishing · Check the summary.*1 approval needs your attention/,
-    }),
-  ).toHaveAttribute("href", "/inbox");
+  render(<ChatHomeInbox agentId={null} onDiscuss={vi.fn()} />);
+  expect(screen.getByRole("link", { name: "Review" })).toHaveAttribute("href", "/inbox");
+  expect(screen.queryByText("1 / 1")).not.toBeInTheDocument();
 });
 
-it("shows at most three entries and includes older priority items before newer regular items", () => {
+it("offers at most three suggestions, the ones that cannot wait first", () => {
   state.items = [
     ...Array.from({ length: 5 }, (_, index) => ({
       ...suggestion(String(index)),
@@ -111,74 +130,33 @@ it("shows at most three entries and includes older priority items before newer r
     { ...suggestion("older-priority", true), created_at: "2026-11-18T09:00:00Z" },
     suggestion("newer-priority", true),
   ];
-  render(<ChatHomeInbox onDiscuss={vi.fn()} />);
-  const entries = within(screen.getByRole("list")).getAllByRole("button");
-  expect(entries.map((entry) => entry.textContent)).toEqual([
+  render(<ChatHomeInbox agentId={null} onDiscuss={vi.fn()} />);
+  expect(entries().map((entry) => within(entry).getAllByRole("button")[0]?.textContent)).toEqual([
     expect.stringContaining("Topic newer-priority"),
     expect.stringContaining("Topic older-priority"),
     expect.stringContaining("Topic 4"),
   ]);
-  expect(screen.getAllByText("Urgent")).toHaveLength(2);
-  expect(screen.getAllByText("Urgent")[0]).toHaveClass("text-warning-ink", "bg-warning/12");
 });
 
-it("makes the entire dated row compose an editable question about the picked item", async () => {
-  state.items = [
-    suggestion("older"),
-    { ...suggestion("latest"), created_at: "2026-11-20T10:15:00Z" },
-  ];
+it("decides a suggestion in place and asks about it in the chat from its title", async () => {
+  state.items = [{ ...suggestion("latest"), created_at: "2026-11-20T10:15:00Z" }];
   const discuss = vi.fn();
-  render(<ChatHomeInbox onDiscuss={discuss} />);
-  expect(screen.getByRole("list").tagName).toBe("OL");
-  const [latest, older] = screen.getAllByRole("listitem");
-  if (!latest || !older) throw new Error("Expected two timeline entries");
-  expect(latest.querySelector("time")).toHaveAttribute("datetime", "2026-11-20T10:15:00Z");
-  expect(within(latest).getByText("Notion ·", { exact: false })).toBeVisible();
-  expect(older).toHaveTextContent("Topic older");
-  const action = within(latest).getByRole("button", { name: /Topic latest/ });
-  expect(within(latest).getAllByRole("button")).toHaveLength(1);
-  await userEvent.click(action);
+  render(<ChatHomeInbox agentId={null} onDiscuss={discuss} />);
+  const [entry] = entries();
+  expect(entry!.querySelector("time")).toHaveAttribute("datetime", "2026-11-20T10:15:00Z");
+  expect(entry).toHaveTextContent("Notion ·");
+  await userEvent.click(within(entry!).getByRole("button", { name: "Done" }));
+  expect(state.take).toHaveBeenCalledExactlyOnceWith(state.items[0]);
+  await userEvent.click(within(entry!).getByRole("button", { name: "Not now" }));
+  expect(state.notNow).toHaveBeenCalledExactlyOnceWith(state.items[0]);
+  expect(discuss).not.toHaveBeenCalled();
+  await userEvent.click(within(entry!).getByRole("button", { name: /Topic latest/ }));
   expect(discuss).toHaveBeenCalledExactlyOnceWith(
     "Help me handle this finding and identify the next steps: Topic latest\n\nA summary",
   );
 });
 
-it("does not turn a failed read into an empty inbox and retries both reads", async () => {
-  state.pendingError = new Error("offline");
-  render(<ChatHomeInbox onDiscuss={vi.fn()} />);
-  expect(screen.getByRole("status")).toHaveTextContent("Your inbox could not be loaded.");
-  await userEvent.click(screen.getByRole("button", { name: "Retry" }));
-  expect(state.refetch).toHaveBeenCalledOnce();
-  expect(state.refetchPending).toHaveBeenCalledOnce();
-});
-
-it("hides the journal while loading without content and when the inbox is empty", () => {
-  const onDiscuss = vi.fn();
-  state.loading = true;
-  const { rerender } = render(<ChatHomeInbox onDiscuss={onDiscuss} />);
-  expect(screen.queryByRole("region", { name: "Inbox" })).not.toBeInTheDocument();
-  state.loading = false;
-  rerender(<ChatHomeInbox onDiscuss={onDiscuss} />);
-  expect(screen.queryByRole("region", { name: "Inbox" })).not.toBeInTheDocument();
-  expect(screen.queryByRole("link", { name: "Open inbox" })).not.toBeInTheDocument();
-
-  state.items = [suggestion("new")];
-  rerender(<ChatHomeInbox onDiscuss={onDiscuss} />);
-  expect(screen.getByRole("region", { name: "Inbox" })).toHaveAttribute("aria-busy", "false");
-  expect(screen.getByRole("button", { name: /Topic new/ })).toBeVisible();
-});
-
-it("keeps cached topics visible when a background refresh fails", () => {
-  state.items = [suggestion("cached")];
-  state.error = new Error("offline");
-  render(<ChatHomeInbox onDiscuss={vi.fn()} />);
-  expect(screen.getByRole("status")).toHaveTextContent(
-    "Could not refresh your inbox. Showing the last loaded items.",
-  );
-  expect(screen.getByRole("button", { name: /Topic cached/ })).toBeVisible();
-});
-
-it("prefills the generated actionable request only when its row is chosen", async () => {
+it("prefills the generated actionable request when the title is chosen", async () => {
   state.items = [
     {
       ...suggestion("prepared"),
@@ -186,10 +164,50 @@ it("prefills the generated actionable request only when its row is chosen", asyn
     },
   ];
   const discuss = vi.fn();
-  render(<ChatHomeInbox onDiscuss={discuss} />);
-  expect(discuss).not.toHaveBeenCalled();
+  render(<ChatHomeInbox agentId={null} onDiscuss={discuss} />);
   await userEvent.click(screen.getByRole("button", { name: /Topic prepared/ }));
   expect(discuss).toHaveBeenCalledExactlyOnceWith(
     "Set up a weekday morning report from the sales table.",
   );
+});
+
+it("does not turn a failed read into an empty inbox and retries both reads", async () => {
+  state.pendingError = new Error("offline");
+  render(<ChatHomeInbox agentId={null} onDiscuss={vi.fn()} />);
+  expect(screen.getByRole("status")).toHaveTextContent("Your inbox could not be loaded.");
+  await userEvent.click(screen.getByRole("button", { name: "Retry" }));
+  expect(state.refetch).toHaveBeenCalledOnce();
+  expect(state.refetchPending).toHaveBeenCalledOnce();
+});
+
+it("draws nothing while loading without content and when the inbox is empty", () => {
+  state.loading = true;
+  const { rerender } = render(<ChatHomeInbox agentId={null} onDiscuss={vi.fn()} />);
+  expect(screen.queryByRole("region", { name: "Inbox" })).not.toBeInTheDocument();
+  state.loading = false;
+  rerender(<ChatHomeInbox agentId={null} onDiscuss={vi.fn()} />);
+  expect(screen.queryByRole("region", { name: "Inbox" })).not.toBeInTheDocument();
+  state.items = [suggestion("new")];
+  rerender(<ChatHomeInbox agentId={null} onDiscuss={vi.fn()} />);
+  expect(screen.getByRole("region", { name: "Inbox" })).toHaveAttribute("aria-busy", "false");
+});
+
+it("keeps cached items visible when a background refresh fails", () => {
+  state.items = [suggestion("cached")];
+  state.error = new Error("offline");
+  render(<ChatHomeInbox agentId={null} onDiscuss={vi.fn()} />);
+  expect(screen.getByRole("status")).toHaveTextContent(
+    "Could not refresh your inbox. Showing the last loaded items.",
+  );
+  expect(screen.getByRole("button", { name: /Topic cached/ })).toBeVisible();
+});
+
+it("moves the counter as the track is scrolled to the next item", () => {
+  state.items = [suggestion("a"), suggestion("b")];
+  render(<ChatHomeInbox agentId={null} onDiscuss={vi.fn()} />);
+  const list = track();
+  Object.defineProperty(list, "clientWidth", { value: 300 });
+  list.scrollLeft = 300;
+  fireEvent.scroll(list);
+  expect(screen.getByText("2 / 2")).toBeVisible();
 });

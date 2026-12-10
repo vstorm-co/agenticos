@@ -2999,12 +2999,10 @@
     "runFailedTitle": "Run did not finish",
     "runFailedHint": "No final answer was produced. You can review the work above.",
     "homeInbox": {
-      "openInbox": "Open inbox",
-      "title": "Daily briefing",
-      "urgent": "Priority",
-      "approvals": "{count, plural, one {# approval needs your attention} other {# approvals need your attention}}",
       "failed": "Your inbox could not be loaded.",
-      "refreshFailed": "Could not refresh your inbox. Showing the last loaded items."
+      "refreshFailed": "Could not refresh your inbox. Showing the last loaded items.",
+      "position": "Item {index} of {total}",
+      "counter": "{index} / {total}"
     },
     "queuedPaused": "Queue paused",
     "resumeQueue": "Resume queue",

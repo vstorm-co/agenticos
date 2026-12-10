@@ -2988,12 +2988,10 @@
     "runFailedTitle": "A execução não foi concluída",
     "runFailedHint": "Nenhuma resposta final foi gerada. Você pode revisar o trabalho acima.",
     "homeInbox": {
-      "openInbox": "Abrir caixa de entrada",
-      "title": "Resumo diário",
-      "urgent": "Prioridade",
-      "approvals": "{count, plural, one {# aprovação precisa da sua atenção} other {# aprovações precisam da sua atenção}}",
       "failed": "Não foi possível carregar sua caixa de entrada.",
-      "refreshFailed": "Não foi possível atualizar sua caixa de entrada. Mostrando os últimos itens carregados."
+      "refreshFailed": "Não foi possível atualizar sua caixa de entrada. Mostrando os últimos itens carregados.",
+      "position": "Item {index} de {total}",
+      "counter": "{index} / {total}"
     },
     "queuedPaused": "Fila pausada",
     "resumeQueue": "Retomar fila",

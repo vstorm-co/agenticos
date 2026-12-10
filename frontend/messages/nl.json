@@ -2988,12 +2988,10 @@
     "runFailedTitle": "Run is niet voltooid",
     "runFailedHint": "Er is geen eindantwoord gemaakt. Je kunt het werk hierboven bekijken.",
     "homeInbox": {
-      "openInbox": "Inbox openen",
-      "title": "Dagelijkse briefing",
-      "urgent": "Prioriteit",
-      "approvals": "{count, plural, one {# goedkeuring vraagt je aandacht} other {# goedkeuringen vragen je aandacht}}",
       "failed": "Je inbox kon niet worden geladen.",
-      "refreshFailed": "Kon je inbox niet vernieuwen. De laatst geladen items worden getoond."
+      "refreshFailed": "Kon je inbox niet vernieuwen. De laatst geladen items worden getoond.",
+      "position": "Item {index} van {total}",
+      "counter": "{index} / {total}"
     },
     "queuedPaused": "Wachtrij gepauzeerd",
     "resumeQueue": "Wachtrij hervatten",

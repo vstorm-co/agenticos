@@ -1924,12 +1924,10 @@
     "runFailedTitle": "Uruchomienie nie zostało ukończone",
     "runFailedHint": "Nie powstała końcowa odpowiedź. Możesz przejrzeć wykonane działania powyżej.",
     "homeInbox": {
-      "openInbox": "Otwórz Inbox",
-      "title": "Podsumowanie dnia",
-      "urgent": "Ważne",
-      "approvals": "{count, plural, one {# zgoda czeka na Twoją decyzję} few {# zgody czekają na Twoją decyzję} other {# zgód czeka na Twoją decyzję}}",
       "failed": "Nie udało się wczytać Inboxa.",
-      "refreshFailed": "Nie udało się odświeżyć skrzynki. Wyświetlamy ostatnio pobrane elementy."
+      "refreshFailed": "Nie udało się odświeżyć skrzynki. Wyświetlamy ostatnio pobrane elementy.",
+      "position": "Sprawa {index} z {total}",
+      "counter": "{index} / {total}"
     },
     "queuedPaused": "Kolejka wstrzymana",
     "resumeQueue": "Wznów kolejkę",

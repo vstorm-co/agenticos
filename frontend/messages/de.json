@@ -2985,12 +2985,10 @@
     "runFailedTitle": "Ausführung nicht abgeschlossen",
     "runFailedHint": "Es wurde keine abschließende Antwort erstellt. Die bisherigen Schritte stehen oben.",
     "homeInbox": {
-      "openInbox": "Inbox öffnen",
-      "title": "Tagesbriefing",
-      "urgent": "Wichtig",
-      "approvals": "{count, plural, one {# Genehmigung wartet auf dich} other {# Genehmigungen warten auf dich}}",
       "failed": "Dein Posteingang konnte nicht geladen werden.",
-      "refreshFailed": "Dein Posteingang konnte nicht aktualisiert werden. Die zuletzt geladenen Einträge werden angezeigt."
+      "refreshFailed": "Dein Posteingang konnte nicht aktualisiert werden. Die zuletzt geladenen Einträge werden angezeigt.",
+      "position": "Eintrag {index} von {total}",
+      "counter": "{index} / {total}"
     },
     "queuedPaused": "Warteschlange pausiert",
     "resumeQueue": "Warteschlange fortsetzen",

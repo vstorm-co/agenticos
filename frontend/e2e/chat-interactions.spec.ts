@@ -464,7 +464,7 @@ for (const theme of ["light", "dark"] as const) {
     await expect(inbox).toHaveAttribute("aria-busy", "false");
     await expect(inbox.locator("li")).toHaveCount(2);
     await expect(firstFinding).toBeVisible();
-    await expect(secondFinding).toBeHidden();
+    await expect(secondFinding).not.toBeInViewport();
     const controls = page
       .locator("[data-phone-chat-bar]")
       .getByRole("button", { name: "Chat controls", exact: true });
@@ -489,7 +489,7 @@ for (const theme of ["light", "dark"] as const) {
     await input.focus();
     await expect(input).toBeFocused();
     await expect(firstFinding).toBeVisible();
-    await expect(secondFinding).toBeHidden();
+    await expect(secondFinding).not.toBeInViewport();
     expect((await composer.boundingBox())?.y).toBeCloseTo(populated?.y ?? -1, 0);
     showInbox = false;
     const suggestionsLoaded = page.waitForResponse(
@@ -498,7 +498,7 @@ for (const theme of ["light", "dark"] as const) {
     await page.reload();
     await suggestionsLoaded;
     await expect(inbox).toHaveCount(0);
-    await expect(page.locator("[data-chat-welcome-notice]")).toHaveCount(0);
+    await expect(page.locator("[data-chat-home-inbox]")).toHaveCount(0);
     await expect
       .poll(async () => (await composer.boundingBox())?.y)
       .toBeCloseTo(populated?.y ?? -1, 0);
