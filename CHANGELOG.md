@@ -67,6 +67,7 @@ Two things are versioned separately from this file and worth knowing about:
 - The model card on an agent's **Build** tab folds its pricing until custom prices are set, and its header no longer repeats the name of the model shown under it. **Limits** puts the budget and step figures in one row and its switches in a list beside their labels.
 - **Settings → Memory** has one row of tabs, **Memories**, **Objects** and **Notes**, with the personal or organization scope and the add button beside them. Scope, view and the memories' own sub-view were three stacked rows.
 - In the phone app, the sign-in page's server switch is a chip naming the server with a chevron, and a saved server on the start screen is a row with its initial, name, address and a chevron, so it reads as the way back in.
+- A sprint board's header reads at a glance: the sprint's days as ticks, the points done as a large figure with a bar, a burndown against the plan that says how far ahead or behind it is, and each person's share with a bar.
 
 ### Fixed
 

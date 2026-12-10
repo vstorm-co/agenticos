@@ -14671,7 +14671,13 @@
           "assignee": "Person",
           "off": "Not run in sprints",
           "noLink": "Add a column linking to a table of sprints first."
-        }
+        },
+        "unitPoints": "points",
+        "unitRecords": "records",
+        "left": "{count} left",
+        "behindPlan": "{count} behind plan",
+        "aheadOfPlan": "{count} ahead of plan",
+        "onPlan": "On plan"
       }
     },
     "calendar": {

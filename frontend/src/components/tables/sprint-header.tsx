@@ -19,47 +19,68 @@ import { useCompleteSprint } from "@/hooks/use-table-sprint";
 import { useTablePrincipals } from "@/hooks/use-table-principals";
 import { getErrorMessage } from "@/lib/api-error";
 import { fromDayKey } from "@/lib/calendar-dates";
-import { formatDate } from "@/lib/utils";
+import { cn, formatDate } from "@/lib/utils";
 import type { SprintRead } from "@/types/tables";
 
 const BACKLOG = "__backlog__";
-const WIDTH = 120;
-const HEIGHT = 32;
+const WIDTH = 140;
+const HEIGHT = 44;
 
-/** Remaining work per day against a steady pace, as two lines. */
+/**
+ * Remaining work per day: the plan as a dashed line across the whole sprint,
+ * the real line up to today, and a dot where it stands.
+ */
 function Burndown({ read }: { read: SprintRead }) {
   const t = useTranslations("tables.kanban.sprint");
-  const days = read.days ?? 1;
+  const days = Math.max(read.days ?? 1, 1);
   const top = Math.max(read.total, ...read.burndown.map((point) => point.remaining), 1);
   const x = (index: number) => (days > 1 ? (index / (days - 1)) * WIDTH : 0);
   const y = (value: number) => HEIGHT - (value / top) * HEIGHT;
   const last = read.burndown.at(-1);
+  const line = read.burndown.map((point, index) => `${x(index)},${y(point.remaining)}`);
   return (
     <svg
       role="img"
       aria-label={t("burndown", { remaining: last?.remaining ?? read.total })}
-      viewBox={`-2 -2 ${WIDTH + 4} ${HEIGHT + 4}`}
-      className="h-9 w-32 shrink-0"
+      viewBox={`-4 -4 ${WIDTH + 8} ${HEIGHT + 8}`}
+      className="h-12 w-36 shrink-0 overflow-visible"
       data-sprint-burndown
     >
+      <line x1={0} y1={HEIGHT} x2={WIDTH} y2={HEIGHT} className="stroke-border" strokeWidth={1} />
       <line
         x1={0}
         y1={y(read.total)}
         x2={WIDTH}
         y2={HEIGHT}
-        className="stroke-muted-foreground/50"
-        strokeDasharray="3 3"
-        strokeWidth={1}
+        className="stroke-muted-foreground/60"
+        strokeDasharray="4 4"
+        strokeWidth={1.25}
       />
       <polyline
-        points={read.burndown.map((point, index) => `${x(index)},${y(point.remaining)}`).join(" ")}
+        points={line.join(" ")}
         fill="none"
-        className="stroke-brand"
+        className="stroke-foreground"
         strokeWidth={2}
         strokeLinejoin="round"
+        strokeLinecap="round"
       />
+      {last && (
+        <circle
+          cx={x(read.burndown.length - 1)}
+          cy={y(last.remaining)}
+          r={3.5}
+          className="fill-foreground stroke-background"
+          strokeWidth={2}
+        />
+      )}
     </svg>
   );
+}
+
+/** How far the real line is from the plan today, in the sprint's unit. */
+function planGap(read: SprintRead): number {
+  const last = read.burndown.at(-1);
+  return last ? Math.round(last.remaining - last.ideal) : 0;
 }
 
 /**
@@ -138,43 +159,94 @@ export function SprintHeader({
       toast.error(getErrorMessage(error, tErrors));
     }
   };
+  const doneLabel = t(read.unit === "points" ? "pointsDone" : "recordsDone", {
+    done: read.done,
+    total: read.total,
+  });
+  const percent = read.total > 0 ? Math.round((read.done / read.total) * 100) : 0;
+  const days = read.days ?? 1;
+  const today = read.day ?? 1;
+  const gap = planGap(read);
+  const remaining = read.burndown.at(-1)?.remaining ?? read.total - read.done;
   return (
     <section
       aria-label={t("title")}
       data-sprint-header
-      className="flex flex-wrap items-center gap-x-6 gap-y-3 border-b px-4 py-3"
+      className="flex flex-wrap items-center gap-x-7 gap-y-3 border-b px-4 py-3"
     >
-      <div className="min-w-0">
+      <div className="min-w-40">
         <p className="truncate font-semibold">{sprint.name}</p>
-        <p className="text-muted-foreground text-xs">
-          {t("dayOf", { day: read.day ?? 1, days: read.days ?? 1 })} ·{" "}
+        <p className="text-muted-foreground mt-0.5 text-xs">
+          {t("dayOf", { day: today, days })} ·{" "}
           {t("dates", { start: day(sprint.start), end: day(sprint.end) })}
         </p>
+        {/* The sprint's days as ticks: the passed ones filled, so how much
+            time is left reads next to how much work is. */}
+        <div aria-hidden className="mt-2 flex gap-0.5">
+          {Array.from({ length: Math.min(days, 31) }, (_, index) => (
+            <span
+              key={index}
+              className={cn(
+                "h-1 flex-1 rounded-full",
+                index < today ? "bg-foreground/70" : "bg-muted",
+              )}
+            />
+          ))}
+        </div>
       </div>
-      <div className="w-48">
-        <p className="mb-1 text-xs">
-          {t(read.unit === "points" ? "pointsDone" : "recordsDone", {
-            done: read.done,
-            total: read.total,
-          })}
+      <div className="min-w-36">
+        <p className="sr-only">{doneLabel}</p>
+        <p aria-hidden className="flex items-baseline gap-1.5">
+          <span className="text-2xl font-semibold tabular-nums">{read.done}</span>
+          <span className="text-muted-foreground text-sm tabular-nums">
+            / {read.total} {t(read.unit === "points" ? "unitPoints" : "unitRecords")}
+          </span>
+          <span className="text-muted-foreground ml-auto pl-3 text-xs tabular-nums">
+            {percent}%
+          </span>
         </p>
         <Progress
           value={read.done}
           max={read.total || 1}
-          aria-label={t(read.unit === "points" ? "pointsDone" : "recordsDone", {
-            done: read.done,
-            total: read.total,
-          })}
+          aria-label={doneLabel}
+          className="bg-muted mt-1.5 h-1.5 [&>div]:bg-emerald-500"
         />
       </div>
-      <Burndown read={read} />
+      <div className="flex items-center gap-3">
+        <Burndown read={read} />
+        <div className="text-xs">
+          <p className="font-medium tabular-nums">{t("left", { count: remaining })}</p>
+          <p
+            className={cn(
+              "tabular-nums",
+              gap > 0
+                ? "text-amber-600 dark:text-amber-400"
+                : "text-emerald-600 dark:text-emerald-400",
+            )}
+          >
+            {gap > 0
+              ? t("behindPlan", { count: gap })
+              : gap < 0
+                ? t("aheadOfPlan", { count: -gap })
+                : t("onPlan")}
+          </p>
+        </div>
+      </div>
       {read.assignees.length > 0 && (
-        <ul className="flex flex-wrap gap-x-4 gap-y-1 text-xs" aria-label={t("people")}>
+        <ul className="flex flex-wrap gap-x-5 gap-y-2 text-xs" aria-label={t("people")}>
           {read.assignees.map((share) => (
-            <li key={share.user_id ?? "none"}>
-              <span className="font-medium">{nameOf(share.user_id)}</span>{" "}
-              <span className="text-muted-foreground tabular-nums">
-                {share.done}/{share.total}
+            <li key={share.user_id ?? "none"} className="min-w-20">
+              <p className="flex items-baseline justify-between gap-2">
+                <span className="max-w-32 truncate font-medium">{nameOf(share.user_id)}</span>
+                <span className="text-muted-foreground tabular-nums">
+                  {share.done}/{share.total}
+                </span>
+              </p>
+              <span aria-hidden className="bg-muted mt-1 block h-1 overflow-hidden rounded-full">
+                <span
+                  className="bg-foreground/70 block h-full rounded-full"
+                  style={{ width: `${share.total > 0 ? (share.done / share.total) * 100 : 0}%` }}
+                />
               </span>
             </li>
           ))}

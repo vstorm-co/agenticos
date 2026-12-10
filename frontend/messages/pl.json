@@ -15456,7 +15456,13 @@
           "assignee": "Osoba",
           "off": "Bez sprintów",
           "noLink": "Najpierw dodaj kolumnę powiązaną z tabelą sprintów."
-        }
+        },
+        "unitPoints": "pkt",
+        "unitRecords": "rekordów",
+        "left": "Zostało {count}",
+        "behindPlan": "{count} za planem",
+        "aheadOfPlan": "{count} przed planem",
+        "onPlan": "Zgodnie z planem"
       }
     },
     "calendar": {

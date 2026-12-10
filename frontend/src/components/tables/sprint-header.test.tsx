@@ -75,9 +75,23 @@ describe("SprintHeader", () => {
     expect(within(sprint).getByText(/Day 5 of 10/)).toBeInTheDocument();
     expect(within(sprint).getByText("5 of 8 points done")).toBeInTheDocument();
     expect(within(sprint).getByRole("img", { name: "Burndown, 3 left" })).toBeInTheDocument();
+    // 3 left against a plan of 7.1 on the last day reads as ahead of it.
+    expect(within(sprint).getByText("3 left")).toBeInTheDocument();
+    expect(within(sprint).getByText("4 ahead of plan")).toBeInTheDocument();
     const people = within(sprint).getByRole("list", { name: "Work by person" });
     expect(within(people).getByText("Ana")).toBeInTheDocument();
     expect(within(people).getByText("Unassigned")).toBeInTheDocument();
+  });
+
+  it("says how far behind the plan the sprint is, or that it is on it", () => {
+    const behind = header({
+      ...RUNNING,
+      burndown: [{ day: "2026-12-01", remaining: 8, ideal: 5.6 }],
+    });
+    expect(screen.getByText("2 behind plan")).toBeInTheDocument();
+    behind.unmount();
+    header({ ...RUNNING, burndown: [{ day: "2026-12-01", remaining: 8, ideal: 8 }] });
+    expect(screen.getByText("On plan")).toBeInTheDocument();
   });
 
   it("says when no sprint runs, and when the next one starts", () => {

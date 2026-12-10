@@ -2076,7 +2076,13 @@
           "assignee": "Kişi",
           "off": "Sprint yok",
           "noLink": "Önce bir sprint tablosuna bağlanan bir sütun ekleyin."
-        }
+        },
+        "unitPoints": "puan",
+        "unitRecords": "kayıt",
+        "left": "{count} kaldı",
+        "behindPlan": "Planın {count} gerisinde",
+        "aheadOfPlan": "Planın {count} önünde",
+        "onPlan": "Planda"
       }
     },
     "calendar": {

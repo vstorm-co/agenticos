@@ -14632,7 +14632,13 @@
           "assignee": "Người",
           "off": "Không chạy theo sprint",
           "noLink": "Trước tiên hãy thêm một cột liên kết đến bảng sprint."
-        }
+        },
+        "unitPoints": "điểm",
+        "unitRecords": "bản ghi",
+        "left": "Còn {count}",
+        "behindPlan": "Chậm {count} so với kế hoạch",
+        "aheadOfPlan": "Nhanh {count} so với kế hoạch",
+        "onPlan": "Đúng kế hoạch"
       }
     },
     "calendar": {

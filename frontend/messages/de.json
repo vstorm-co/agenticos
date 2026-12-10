@@ -14277,7 +14277,13 @@
           "assignee": "Person",
           "off": "Ohne Sprints",
           "noLink": "Fügen Sie zuerst eine Spalte hinzu, die auf eine Tabelle mit Sprints verweist."
-        }
+        },
+        "unitPoints": "Punkte",
+        "unitRecords": "Datensätze",
+        "left": "{count} offen",
+        "behindPlan": "{count} hinter Plan",
+        "aheadOfPlan": "{count} vor Plan",
+        "onPlan": "Im Plan"
       }
     },
     "calendar": {

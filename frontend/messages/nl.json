@@ -14555,7 +14555,13 @@
           "assignee": "Persoon",
           "off": "Zonder sprints",
           "noLink": "Voeg eerst een kolom toe die naar een tabel met sprints verwijst."
-        }
+        },
+        "unitPoints": "punten",
+        "unitRecords": "records",
+        "left": "{count} over",
+        "behindPlan": "{count} achter op plan",
+        "aheadOfPlan": "{count} voor op plan",
+        "onPlan": "Op schema"
       }
     },
     "calendar": {

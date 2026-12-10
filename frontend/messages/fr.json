@@ -13959,7 +13959,13 @@
           "assignee": "Personne",
           "off": "Sans sprints",
           "noLink": "Ajoutez d’abord une colonne liée à une table de sprints."
-        }
+        },
+        "unitPoints": "points",
+        "unitRecords": "enregistrements",
+        "left": "{count} restants",
+        "behindPlan": "{count} de retard",
+        "aheadOfPlan": "{count} d'avance",
+        "onPlan": "Dans les temps"
       }
     },
     "calendar": {

@@ -14555,7 +14555,13 @@
           "assignee": "Pessoa",
           "off": "Sem sprints",
           "noLink": "Adicione antes uma coluna ligada a uma tabela de sprints."
-        }
+        },
+        "unitPoints": "pontos",
+        "unitRecords": "registros",
+        "left": "{count} restantes",
+        "behindPlan": "{count} atrás do plano",
+        "aheadOfPlan": "{count} à frente do plano",
+        "onPlan": "No plano"
       }
     },
     "calendar": {
