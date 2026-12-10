@@ -50,6 +50,7 @@ from app.services.sandbox_workspace import (
     SandboxWorkspaceService,
     WorkspaceFlushFailure,
     browsable,
+    hidden_from_browser,
 )
 
 MAX_TRANSFER_BYTES = 8 * 1024 * 1024
@@ -688,6 +689,17 @@ class RunProjectWorkspace(Workspace):
             async with self._open_agent_files() as workspace:
                 relative = await workspace.resolve(path)
                 entry = await workspace.stat(relative)
+                inside = workspace.paths.relpath(relative, await workspace.working_dir())
+            # The console reads a workspace through its listing, which starts at the
+            # working directory and leaves the platform's and toolchains' folders
+            # out. A file anywhere else - `/tmp/report.pdf` - would be a card whose
+            # Download can never find it.
+            inside = inside.replace("\\", "/")
+            if inside == ".." or inside.startswith("../") or hidden_from_browser(inside):
+                raise BadRequestError(
+                    message="Only files in the workspace's own folders can be shown as cards. Copy it into the workspace, for example under outputs/, and present that path.",
+                    details={"path": path},
+                )
             opened = self._lifecycle_owner.agent_workspace
             workspace_id = (
                 opened.row_id
