@@ -12,8 +12,8 @@ import { UsageCard } from "./usage-card";
 
 /**
  * The Usage card speaks in the housekeeping notice's warning tone, with the Review
- * menu in its action column, only while something concerns the resource: a keep,
- * a suggestion or a planned pause. It never prints a zero amount.
+ * menu in its action column, only while something concerns the resource: a keep, or
+ * a suggestion or planned pause the page hands it. It never prints a zero amount.
  */
 
 vi.mock("@/lib/api-client", async () => {
@@ -110,20 +110,64 @@ describe("the Usage card", () => {
   });
 
   it("turns to the warning tone with the Review menu beside a suggestion", async () => {
-    findings = [FINDING];
-    render(<UsageCard resourceType="agent" resourceId="a1" />, { wrapper });
+    render(
+      <UsageCard resourceType="agent" resourceId="a1" review={{ finding: FINDING, actions: [] }} />,
+      { wrapper },
+    );
 
     const region = await card();
-    expect(await within(region).findByText("No real run in 100 days")).toBeVisible();
+    expect(await within(region).findByText("No spend in 30 days")).toBeVisible();
+    expect(within(region).getByText("No real run in 100 days")).toBeVisible();
     expect(region).toHaveAttribute("data-tone", "warning");
     await userEvent.click(within(region).getByRole("button", { name: "Review" }));
     expect(await screen.findByRole("menuitem", { name: "Keep it…" })).toBeVisible();
   });
 
-  it("keeps the suggestion and its menu when the usage cannot be read", async () => {
-    served = null;
+  it("reports usage alone, with no Review menu, where the page reviews elsewhere", async () => {
     findings = [FINDING];
     render(<UsageCard resourceType="agent" resourceId="a1" />, { wrapper });
+
+    const region = await card();
+    expect(region).toHaveAttribute("data-tone", "neutral");
+    expect(within(region).queryByRole("button", { name: "Review" })).toBeNull();
+  });
+
+  it("offers a planned pause's menu, and pausing now, when there is no suggestion", async () => {
+    const onPauseNow = vi.fn();
+    render(
+      <UsageCard
+        resourceType="agent"
+        resourceId="a1"
+        review={{
+          plannedPause: {
+            id: "p1",
+            resource_type: "routine",
+            resource_id: "a1",
+            warned_at: "2026-12-01T00:00:00Z",
+            due_at: "2026-12-15T00:00:00Z",
+            done_at: null,
+            source_ids: [],
+          },
+          actions: [],
+          onPauseNow,
+        }}
+      />,
+      { wrapper },
+    );
+
+    const region = await card();
+    expect(region).toHaveAttribute("data-tone", "warning");
+    await userEvent.click(within(region).getByTestId("planned-pause"));
+    await userEvent.click(await screen.findByRole("menuitem", { name: "Pause now" }));
+    expect(onPauseNow).toHaveBeenCalled();
+  });
+
+  it("keeps the suggestion and its menu when the usage cannot be read", async () => {
+    served = null;
+    render(
+      <UsageCard resourceType="agent" resourceId="a1" review={{ finding: FINDING, actions: [] }} />,
+      { wrapper },
+    );
 
     const region = await card();
     expect(await within(region).findByRole("button", { name: "Review" })).toBeVisible();

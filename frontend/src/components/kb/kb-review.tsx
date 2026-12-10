@@ -92,8 +92,12 @@ export function KBReview({ kb, sources, onArchive, onDelete, onUpdateSource }: K
       <UsageCard
         resourceType="knowledge_base"
         resourceId={kb.id}
-        actions={actions}
-        onPauseNow={() => setConfirming("pause")}
+        review={{
+          finding,
+          plannedPause: pending,
+          actions,
+          onPauseNow: () => setConfirming("pause"),
+        }}
       />
       {source && typeof proposed === "number" && (
         <ConfirmDialog

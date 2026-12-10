@@ -76,6 +76,23 @@ vi.mock("@/hooks/use-housekeeping-findings", async (importOriginal) => ({
     error: null,
     refetch: vi.fn(),
   }),
+  useResourceUsage: () => ({
+    data: {
+      resource_type: "agent",
+      resource_id: "a-1",
+      last_used_at: "2026-11-30T10:00:00Z",
+      last_used_by_user_id: null,
+      unused_since: null,
+      as_of: null,
+      keep: null,
+      cost_30d_usd: null,
+      fires_30d: null,
+      read_days_60d: null,
+      syncs_30d: null,
+      dependants: [],
+      hidden_dependants: 0,
+    },
+  }),
 }));
 
 vi.mock("@/components/agents/agent-access-page", () => ({
@@ -216,6 +233,11 @@ vi.mock("@/components/evals/start-eval-dialog", () => ({
     <p role="dialog">{`${target} on ${(models ?? []).map((model) => model.id).join(" then ")}`}</p>
   ),
 }));
+// What the Availability tab holds beside the Usage card.
+vi.mock("@/components/agents/exposures-panel", () => ({ ExposuresPanel: () => null }));
+vi.mock("@/components/agents/embeds-panel", () => ({ EmbedsPanel: () => null }));
+vi.mock("@/components/agents/a2a-panel", () => ({ A2aPanel: () => null }));
+vi.mock("@/components/triggers/triggers-panel", () => ({ TriggersPanel: () => null }));
 vi.mock("@/components/ui/markdown-editor", () => ({
   MarkdownEditor: () => null,
   MarkdownModeToggle: () => null,
@@ -715,6 +737,16 @@ describe("a rarely used agent on a costly model", () => {
     await mount();
 
     expect(await screen.findByRole("note")).toHaveTextContent("12 runs in 30 days on Opus.");
+  });
+
+  it("leaves the agent's suggestions to the Model card, not the Usage card", async () => {
+    nav.params = "tab=availability";
+    housekeeping.findings = [costly()];
+    await mount();
+
+    const usage = await screen.findByRole("region", { name: "Usage" });
+    expect(within(usage).queryByRole("button", { name: "Review" })).toBeNull();
+    expect(usage).toHaveAttribute("data-tone", "neutral");
   });
 
   it("scrolls to the Model card when its link asks for it", async () => {

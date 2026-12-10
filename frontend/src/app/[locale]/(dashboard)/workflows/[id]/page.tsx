@@ -485,13 +485,14 @@ export default function WorkflowEditorPage({ params }: PageProps) {
                   <UsageCard
                     resourceType="workflow"
                     resourceId={workflow.id}
-                    actions={
-                      review
-                        ? reviewActions(review, {
-                            onArchive: () => actions.archive.mutate(workflow.id),
-                            onDelete: () => setDeleting(true),
-                          })
-                        : undefined
+                    review={
+                      review && {
+                        finding: review,
+                        actions: reviewActions(review, {
+                          onArchive: () => actions.archive.mutate(workflow.id),
+                          onDelete: () => setDeleting(true),
+                        }),
+                      }
                     }
                   />
                 )}

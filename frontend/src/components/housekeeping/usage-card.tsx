@@ -9,20 +9,20 @@ import { AgentLinkList } from "@/components/agents/agent-link-list";
 import { Button } from "@/components/ui";
 import { useMembers } from "@/hooks/use-members";
 import { useTenantId } from "@/hooks/use-organizations";
-import {
-  useHousekeepingDecisions,
-  useHousekeepingFindings,
-  usePlannedPauses,
-  useResourceUsage,
-} from "@/hooks/use-housekeeping-findings";
+import { useHousekeepingDecisions, useResourceUsage } from "@/hooks/use-housekeeping-findings";
 import { getErrorMessage } from "@/lib/api-error";
-import type { HousekeepingKeep, HousekeepingResourceType } from "@/lib/housekeeping-api";
+import type {
+  HousekeepingFinding,
+  HousekeepingKeep,
+  HousekeepingResourceType,
+  PlannedPause,
+} from "@/lib/housekeeping-api";
 import { timeAgo } from "@/lib/utils";
+import { useAuthStore } from "@/stores";
 import { FindingActions, type FindingAction } from "./finding-actions";
 import { FindingBadge } from "./finding-badge";
 import { HousekeepingNotice } from "./housekeeping-notice";
 import { PlannedPauseBadge, PlannedPauseMenu } from "./planned-pause";
-import { useAuthStore } from "@/stores";
 
 /** How the card words a use, by what using the resource means. */
 const READ_COPY = { never: "neverRead", last: "lastRead", lastBy: "lastReadBy" } as const;
@@ -41,9 +41,21 @@ const USE_COPY: Partial<
 interface UsageCardProps {
   resourceType: HousekeepingResourceType;
   resourceId: string;
-  /** What the resource's own controls can do about a suggestion, offered in its Review menu. */
-  actions?: FindingAction[];
-  /** Pauses the resource now, offered beside a pause housekeeping has planned. */
+  /**
+   * The suggestion and planned pause the page shows for the resource, with what its
+   * own controls can do about them; without it the card reports usage alone.
+   */
+  review?: UsageReview;
+}
+
+/** What a page that reviews its resource in the Usage card hands it. */
+export interface UsageReview {
+  /** A suggestion that still fits the resource as it stands. */
+  finding?: HousekeepingFinding;
+  /** A pause housekeeping has planned and not yet made. */
+  plannedPause?: PlannedPause;
+  actions: FindingAction[];
+  /** Pauses the resource now, offered beside the planned pause. */
   onPauseNow?: () => void;
 }
 
@@ -56,9 +68,10 @@ interface UsageCardProps {
  * failed read: what it sits in stands without it.
  *
  * It takes the warning tone, with the Review menu in its action column, while a keep,
- * a suggestion or a planned pause concerns the resource, and the neutral one otherwise.
+ * or a suggestion or planned pause the page hands it, concerns the resource, and the
+ * neutral one otherwise.
  */
-export function UsageCard({ resourceType, resourceId, actions = [], onPauseNow }: UsageCardProps) {
+export function UsageCard({ resourceType, resourceId, review: reviewing }: UsageCardProps) {
   const t = useTranslations("housekeeping.usage");
   const tHousekeeping = useTranslations("housekeeping");
   const tTime = useTranslations("time");
@@ -72,14 +85,12 @@ export function UsageCard({ resourceType, resourceId, actions = [], onPauseNow }
   const readerId = usage?.last_used_by_user_id ?? null;
   const { members } = useMembers(readerId !== null && readerId !== me ? (orgId ?? "") : "");
   const { revoke, unmute } = useHousekeepingDecisions();
-  const finding = useHousekeepingFindings([resourceType]).findingFor(resourceType, resourceId);
-  const pausable = resourceType === "routine" || resourceType === "knowledge_base";
-  const planned = usePlannedPauses(pausable ? resourceType : "routine", pausable)(resourceId);
-  const pausing = planned?.done_at === null ? planned : undefined;
+  const finding = reviewing?.finding;
+  const pausing = reviewing?.plannedPause;
   const review = finding ? (
-    <FindingActions finding={finding} actions={actions} plannedPause={pausing} />
+    <FindingActions finding={finding} actions={reviewing?.actions ?? []} plannedPause={pausing} />
   ) : (
-    pausing && <PlannedPauseMenu pause={pausing} onPauseNow={onPauseNow} />
+    pausing && <PlannedPauseMenu pause={pausing} onPauseNow={reviewing?.onPauseNow} />
   );
   const badges = finding && (
     <div className="flex flex-wrap items-center gap-2">
