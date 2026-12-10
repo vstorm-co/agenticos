@@ -53,7 +53,7 @@ async def test_each_archived_binding_is_named_on_the_agent_that_holds_it(
         skill_ids=[str(skill.id), str(live_skill.id)],
         collection_ids=[str(base.id)],
     )
-    server = await _server(db, tenant, archived_days=3)
+    server = await _server(db, tenant, archived_days=3, label="Jira Cloud")
     served = await tenant.agent()
     await _served_mcp(db, tenant, served, server)
     untouched = await tenant.agent()
@@ -74,7 +74,7 @@ async def test_each_archived_binding_is_named_on_the_agent_that_holds_it(
     by_server = await _finding(db, served)
     assert by_server is not None
     assert by_server.params["bindings"] == [
-        {"type": "mcp_connection", "id": str(server.id), "name": server.name}
+        {"type": "mcp_connection", "id": str(server.id), "name": "Jira Cloud"}
     ]
     assert await _finding(db, untouched) is None
 
