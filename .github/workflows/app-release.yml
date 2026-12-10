@@ -247,6 +247,37 @@ jobs:
           args: --target ${{ matrix.target }} --config src-tauri/tauri.release.conf.json ${{ runner.os == 'Windows' && '--config src-tauri/tauri.windows.release.conf.json' || '' }} -- --locked
           uploadUpdaterJson: false
           uploadUpdaterSignatures: true
+      - name: Notarize and staple the macOS disk image
+        if: runner.os == 'macOS' && vars.AGENTICOS_MACOS_SIGNING_ENABLED == 'true'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ needs.resolve.outputs.tag }}
+          TARGET: ${{ matrix.target }}
+        run: |
+          set -euo pipefail
+          # Tauri notarizes the app but only signs the disk image around it, so
+          # Gatekeeper rejects the downloaded image until Apple has notarized it too.
+          shopt -s nullglob
+          dmgs=(desktop/src-tauri/target/"$TARGET"/release/bundle/dmg/*.dmg)
+          if [ "${#dmgs[@]}" -ne 1 ]; then
+            echo "::error::Expected one disk image for $TARGET, found ${#dmgs[@]}"
+            exit 1
+          fi
+          dmg="${dmgs[0]}"
+          credentials=(--apple-id "$APPLE_ID" --password "$APPLE_PASSWORD" --team-id "$APPLE_TEAM_ID")
+          result=$(xcrun notarytool submit "$dmg" "${credentials[@]}" --wait --timeout 20m --output-format json) || true
+          status=$(jq -r '.status // empty' <<< "$result" 2> /dev/null || true)
+          if [ "$status" != Accepted ]; then
+            echo "::error::Apple notarization of $(basename "$dmg") ended ${status:-without a result}"
+            submission=$(jq -r '.id // empty' <<< "$result" 2> /dev/null || true)
+            [ -z "$submission" ] || xcrun notarytool log "$submission" "${credentials[@]}" || true
+            exit 1
+          fi
+          xcrun stapler staple "$dmg"
+          spctl --assess --type open --context context:primary-signature -vv "$dmg"
+          gh release upload "$TAG" "$dmg" --clobber
 
   arch:
     needs: resolve
