@@ -377,6 +377,42 @@ describe("the keys housekeeping suggests revoking", () => {
     expect(name.parentElement).toHaveTextContent("Never used in 58 days");
   });
 
+  it("says beside the chip on which day a warned key is revoked", () => {
+    review.findings = [
+      finding({
+        planned_action: {
+          kind: "revoke",
+          warned_at: "2026-12-01T09:00:00Z",
+          due_at: "2026-12-08T09:00:00Z",
+        },
+      }),
+    ];
+    useApiKeysMock.mockReturnValue(state({ keys: [key()] }));
+    render(<ApiKeysManager />);
+
+    const name = within(screen.getByRole("table")).getByText("Nightly import");
+    expect(name.parentElement).toHaveTextContent(/Revokes Dec 8/);
+  });
+
+  it("says the revocation day on a phone card too", () => {
+    review.findings = [
+      finding({
+        planned_action: {
+          kind: "revoke",
+          warned_at: "2026-12-01T09:00:00Z",
+          due_at: "2026-12-08T09:00:00Z",
+        },
+      }),
+    ];
+    useApiKeysMock.mockReturnValue(state({ keys: [key()] }));
+    render(<ApiKeysManager />);
+
+    const card = screen
+      .getAllByRole("listitem")
+      .find((item) => within(item).queryByText("Nightly import")) as HTMLElement;
+    expect(card).toHaveTextContent(/Revokes Dec 8/);
+  });
+
   it("opens the review from the banner and lists only the suggested keys", async () => {
     useApiKeysMock.mockReturnValue(state({ keys: [key(), key({ id: "k2", name: "Used" })] }));
     const { rerender } = render(<ApiKeysManager />);

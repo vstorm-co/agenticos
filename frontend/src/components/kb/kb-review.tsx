@@ -94,7 +94,7 @@ export function KBReview({ kb, sources, onArchive, onDelete, onUpdateSource }: K
         resourceId={kb.id}
         review={{
           finding,
-          plannedPause: pending,
+          plannedPause: pending ?? null,
           actions,
           onPauseNow: () => setConfirming("pause"),
         }}

@@ -3,7 +3,12 @@
 import { KeyRound } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 
-import { FindingActions, FindingBadge, type FindingAction } from "@/components/housekeeping";
+import {
+  FindingActions,
+  FindingBadge,
+  PlannedActionBadge,
+  type FindingAction,
+} from "@/components/housekeeping";
 import { Badge, Button } from "@/components/ui";
 import type { HousekeepingFinding } from "@/lib/housekeeping-api";
 import { formatDate } from "@/lib/utils";
@@ -43,7 +48,10 @@ export function KeyReviewNote({
 }) {
   return (
     <div className="mt-1.5 space-y-1">
-      <FindingBadge finding={finding} />
+      <div className="flex flex-wrap items-center gap-2">
+        <FindingBadge finding={finding} />
+        {finding.planned_action && <PlannedActionBadge planned={finding.planned_action} />}
+      </div>
       <KeyUsage apiKey={key} />
     </div>
   );

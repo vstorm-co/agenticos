@@ -360,7 +360,11 @@ export function TriggerRow({
           className="ml-auto flex shrink-0 flex-wrap items-center justify-end gap-2 empty:hidden"
         >
           {finding && (
-            <FindingActions finding={finding} actions={reviewActions} plannedPause={pending} />
+            <FindingActions
+              finding={finding}
+              actions={reviewActions}
+              plannedPause={pending ?? null}
+            />
           )}
           {!finding && pending && (
             <PlannedActionMenu
@@ -564,7 +568,7 @@ export function TriggerRow({
           finding || pending
             ? {
                 finding,
-                plannedPause: pending,
+                plannedPause: pending ?? null,
                 actions: reviewActions,
                 onPauseNow: trigger.can_manage ? pause.onSelect : undefined,
               }

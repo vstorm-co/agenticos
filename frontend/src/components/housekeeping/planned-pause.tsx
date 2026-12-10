@@ -14,7 +14,11 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui";
-import type { HousekeepingPlanned, PlannedPause } from "@/lib/housekeeping-api";
+import type {
+  HousekeepingFinding,
+  HousekeepingPlanned,
+  PlannedPause,
+} from "@/lib/housekeeping-api";
 import { cn } from "@/lib/utils";
 import { stayInReview } from "./housekeeping-notice";
 import { KeepDialog } from "./keep-dialog";
@@ -34,6 +38,18 @@ const COPY = {
   pause: { badge: "badge", sentence: "planned" },
   revoke: { badge: "revokeBadge", sentence: "revokePlanned" },
 } as const;
+
+/**
+ * What housekeeping will do to a suggestion's resource. A page that reads the planned
+ * pauses itself passes the pending one, or null for none; without either, the
+ * suggestion's own planned action stands.
+ */
+export function announced(
+  finding: HousekeepingFinding | undefined,
+  pause: PlannedPause | null | undefined,
+): Planned | undefined {
+  return pause === undefined ? (finding?.planned_action ?? undefined) : (pause ?? undefined);
+}
 
 /** The day housekeeping will pause or revoke the resource, beside the suggestion's badge. */
 export function PlannedActionBadge({ planned }: { planned: Planned }) {

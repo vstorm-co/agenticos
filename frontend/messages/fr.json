@@ -29129,7 +29129,7 @@
       "pauseNow": "Mettre en pause maintenant",
       "pausedBy": "Mis en pause par le rangement le {date}",
       "revokePlanned": "Le rangement révoquera cette clé le {date}. Conserver l'empêche ; Me le rappeler plus tard, non.",
-      "revokeBadge": "Révoquée le {date}"
+      "revokeBadge": "Révocation le {date}"
     },
     "modelSwitch": {
       "switchTo": "Passer à {model}",

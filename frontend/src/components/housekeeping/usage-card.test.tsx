@@ -153,6 +153,31 @@ describe("the Usage card", () => {
     expect(await screen.findByTestId("planned-pause")).toHaveTextContent("Revokes Dec 10");
   });
 
+  it("announces no pause where the page says there is none, whatever the suggestion carries", async () => {
+    render(
+      <UsageCard
+        resourceType="knowledge_base"
+        resourceId="kb1"
+        review={{
+          finding: {
+            ...FINDING,
+            planned_action: {
+              kind: "pause",
+              warned_at: "2026-12-03T00:00:00Z",
+              due_at: "2026-12-10T12:00:00Z",
+            },
+          },
+          plannedPause: null,
+          actions: [],
+        }}
+      />,
+      { wrapper },
+    );
+
+    expect(await screen.findByRole("region", { name: "Usage" })).toBeInTheDocument();
+    expect(screen.queryByTestId("planned-pause")).not.toBeInTheDocument();
+  });
+
   it("turns to the warning tone with the Review menu beside a suggestion", async () => {
     render(
       <UsageCard resourceType="agent" resourceId="a1" review={{ finding: FINDING, actions: [] }} />,

@@ -23,7 +23,7 @@ import { useAuthStore } from "@/stores";
 import { FindingActions, type FindingAction } from "./finding-actions";
 import { FindingBadge } from "./finding-badge";
 import { HousekeepingNotice } from "./housekeeping-notice";
-import { PlannedActionBadge, PlannedActionMenu } from "./planned-pause";
+import { announced, PlannedActionBadge, PlannedActionMenu } from "./planned-pause";
 
 /** How the card words a use, by what using the resource means. */
 interface UseCopy {
@@ -90,8 +90,8 @@ interface UsageCardProps {
 export interface UsageReview {
   /** A suggestion that still fits the resource as it stands. */
   finding?: HousekeepingFinding;
-  /** A pause housekeeping has planned and not yet made. */
-  plannedPause?: PlannedPause;
+  /** A pause housekeeping has planned and not yet made; null when there is none. */
+  plannedPause?: PlannedPause | null;
   actions: FindingAction[];
   /** Pauses the resource now, offered beside the planned pause. */
   onPauseNow?: () => void;
@@ -125,7 +125,7 @@ export function UsageCard({ resourceType, resourceId, review: reviewing }: Usage
   const { revoke, unmute } = useHousekeepingDecisions();
   const finding = reviewing?.finding;
   const pausing = reviewing?.plannedPause;
-  const planned = pausing ?? finding?.planned_action ?? undefined;
+  const planned = announced(finding, pausing);
   const review = finding ? (
     <FindingActions finding={finding} actions={reviewing?.actions ?? []} plannedPause={pausing} />
   ) : (

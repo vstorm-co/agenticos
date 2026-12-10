@@ -22,7 +22,7 @@ import type { HousekeepingFinding, PlannedPause, SnoozeDuration } from "@/lib/ho
 import { FindingDetail } from "./finding-badge";
 import { ReviewButton, stayInReview } from "./housekeeping-notice";
 import { KeepDialog } from "./keep-dialog";
-import { PlannedActionLabel } from "./planned-pause";
+import { announced, PlannedActionLabel } from "./planned-pause";
 
 /** One thing the resource's own controls can do about a suggestion, or a page to open. */
 export type FindingAction = {
@@ -36,10 +36,11 @@ interface FindingActionsProps {
   /** What the row can do, offered only where the row's own control would be. */
   actions: FindingAction[];
   /**
-   * A pause housekeeping has planned for the resource, said above the actions; without
-   * it the menu says what the suggestion itself says housekeeping will do.
+   * A pause housekeeping has planned for the resource, said above the actions; null when
+   * the page knows there is none. Without it the menu says what the suggestion itself
+   * says housekeeping will do.
    */
-  plannedPause?: PlannedPause;
+  plannedPause?: PlannedPause | null;
 }
 
 /**
@@ -51,7 +52,7 @@ export function FindingActions({ finding, actions, plannedPause }: FindingAction
   const tErrors = useTranslations("errors");
   const { snooze, unsnooze, mute, unmute } = useHousekeepingDecisions();
   const [keeping, setKeeping] = useState(false);
-  const planned = plannedPause ?? finding.planned_action ?? undefined;
+  const planned = announced(finding, plannedPause);
 
   async function undo(undoing: Promise<void>) {
     try {

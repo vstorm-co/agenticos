@@ -9,6 +9,7 @@ import {
   FindingActions,
   FindingBadge,
   HousekeepingBanner,
+  PlannedActionBadge,
   REVIEW,
   ReviewFilter,
 } from "@/components/housekeeping";
@@ -97,6 +98,7 @@ export function ApiKeysManager() {
                 {key.name}
               </p>
               {finding && <FindingBadge finding={finding} />}
+              {finding?.planned_action && <PlannedActionBadge planned={finding.planned_action} />}
             </div>
             <p className="text-muted-foreground font-mono text-xs">{key.prefix}…</p>
             {finding && (
