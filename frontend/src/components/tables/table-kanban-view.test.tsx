@@ -163,11 +163,13 @@ describe("TableKanbanView", () => {
       { wrapper },
     );
     expect(await screen.findByText("Ada")).toBeInTheDocument();
-    // Not the title or the lane's own column, not an empty note, and at most four.
+    // Not the title or the lane's own column, not an empty note, and at most
+    // four: values without a column of labels, a ticked box by its name.
     expect(screen.getByText("Paid")).toBeInTheDocument();
-    expect(screen.getByText("Extra 3")).toBeInTheDocument();
-    expect(screen.queryByText("Note")).not.toBeInTheDocument();
-    expect(screen.queryByText("Status")).not.toBeInTheDocument();
+    expect(screen.getByText("three")).toBeInTheDocument();
+    expect(screen.getByTitle("Extra 3")).toHaveTextContent("Extra 3: three");
+    expect(screen.queryByText(/Note/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Status/)).not.toBeInTheDocument();
     unmount();
 
     // A column the screen hides is not on the card either.
@@ -186,7 +188,41 @@ describe("TableKanbanView", () => {
     );
     expect(await screen.findByText("Ada")).toBeInTheDocument();
     expect(screen.getByText("Paid")).toBeInTheDocument();
-    expect(screen.queryByText("Extra 1")).not.toBeInTheDocument();
+    expect(screen.queryByText("one")).not.toBeInTheDocument();
+  });
+
+  it("leads a numbered card with its first text, under its key", async () => {
+    const KEY: ColumnDef = {
+      ...TITLE,
+      id: "key",
+      label: "Key",
+      type: "autonumber",
+      prefix: "TASK",
+    };
+    const POINTS: ColumnDef = { ...TITLE, id: "points", label: "Points", type: "number" };
+    mockLanes({
+      o1: [
+        {
+          ...record("a", "o1"),
+          values: { key: 5, status: "o1", name: "Ship the board", points: 5 },
+        },
+      ],
+    });
+    render(
+      <TableKanbanView
+        tableId="t1"
+        columns={[KEY, GROUP_BY, TITLE, POINTS]}
+        groupByColumnId="status"
+        baseFilters={[]}
+        sort={{ by: "created_at", direction: "asc" }}
+        onOpenRecord={vi.fn()}
+        canEdit
+      />,
+      { wrapper },
+    );
+    expect(await screen.findByRole("button", { name: "Ship the board" })).toBeInTheDocument();
+    expect(screen.getByText("TASK-5")).toBeInTheDocument();
+    expect(screen.getByTitle("Points")).toHaveTextContent("Points: 5Points");
   });
 
   it("shows a fallback message when the grouping column is not a single_select", () => {

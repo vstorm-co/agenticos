@@ -3,7 +3,7 @@
 import type { HTMLAttributes } from "react";
 import { motion } from "motion/react";
 import { useLocale, useTranslations } from "next-intl";
-import { AlertTriangle, MoreHorizontal } from "lucide-react";
+import { AlertTriangle, CalendarDays, Check, MoreHorizontal } from "lucide-react";
 
 import { AgentAvatar } from "@/components/agents/agent-avatar";
 import { PresenceBadge } from "@/components/agents/presence-badge";
@@ -29,7 +29,7 @@ import { useTableDisplay } from "./table-display-context";
 const CARD_FIELDS = 4;
 
 export const KANBAN_CARD =
-  "group border-border/60 bg-card hover:border-foreground/20 has-[[data-kanban-actions][data-state=open]]:border-foreground/20 relative isolate cursor-pointer space-y-4 rounded-xl border p-4 text-sm shadow-sm transition-[border-color,box-shadow] hover:shadow-md";
+  "group border-border/60 bg-card hover:border-foreground/20 has-[[data-kanban-actions][data-state=open]]:border-foreground/20 relative isolate cursor-pointer space-y-3 rounded-xl border p-3.5 text-sm shadow-sm transition-[border-color,box-shadow] hover:shadow-md";
 
 /** Where a card can be moved to from its menu: a lane, and on a board with rows, a row too. */
 export interface MoveTarget {
@@ -37,6 +37,51 @@ export interface MoveTarget {
   label: string;
 }
 
+const NUMBER_TYPES = new Set(["number", "integer", "rating", "autonumber"]);
+const DATE_TYPES = new Set(["date", "datetime"]);
+const PROSE_TYPES = new Set(["text", "long_text", "rich_text"]);
+
+function filled(value: unknown): boolean {
+  return (
+    value !== null &&
+    value !== undefined &&
+    value !== "" &&
+    !(Array.isArray(value) && !value.length)
+  );
+}
+
+/**
+ * What a card leads with. A board keyed by a generated number (TASK-5) reads
+ * by its first filled text column instead, with the key as a small label
+ * above it, the way a tracker shows an issue.
+ */
+export function cardHeading(
+  record: RecordRead,
+  titleColumn: ColumnDef,
+  properties: ColumnDef[],
+): { keyColumn: ColumnDef | null; headline: ColumnDef; rest: ColumnDef[] } {
+  if (titleColumn.type === "autonumber") {
+    const text = properties.find(
+      (column) => column.type === "text" && filled(record.values[column.id]),
+    );
+    if (text) {
+      return {
+        keyColumn: titleColumn,
+        headline: text,
+        rest: properties.filter((column) => column.id !== text.id),
+      };
+    }
+  }
+  return { keyColumn: null, headline: titleColumn, rest: properties };
+}
+
+/**
+ * A card's fields without a column of labels: options as their coloured
+ * chips, people and agents as themselves, a number beside its column's name
+ * ("5 Points"), a date behind a calendar, a ticked box by its name, and text
+ * as a muted line. Each value keeps its column's name for a screen reader
+ * and on hover.
+ */
 export function KanbanFields({
   record,
   properties,
@@ -50,29 +95,61 @@ export function KanbanFields({
   const display = useTableDisplay();
   const shown = properties
     .map((column) => ({ column, value: record.values[column.id] ?? null }))
-    .filter(
-      ({ value }) => value !== null && value !== "" && !(Array.isArray(value) && !value.length),
-    )
+    .filter(({ column, value }) => filled(value) && !(column.type === "boolean" && value !== true))
     .slice(0, CARD_FIELDS);
-  return shown.length === 0 ? null : (
-    <dl className="space-y-1 text-xs">
-      {shown.map(({ column, value }) => (
-        <div key={column.id} className="flex min-w-0 items-start gap-2">
-          <dt className="text-muted-foreground w-24 shrink-0 leading-5 break-words">
-            {column.label}
-          </dt>
-          <dd
-            className={cn(
-              "min-w-0 flex-1",
-              display.wrap_text ? "break-words whitespace-pre-wrap" : "truncate",
-            )}
-          >
-            {selectChips(column, value) ??
-              recordCellText(column, record, boolLabel, locale, display)}
-          </dd>
-        </div>
+  if (shown.length === 0) return null;
+  const prose = shown.filter(({ column }) => PROSE_TYPES.has(column.type));
+  const chips = shown.filter(({ column }) => !PROSE_TYPES.has(column.type));
+  const text = (column: ColumnDef) => recordCellText(column, record, boolLabel, locale, display);
+  return (
+    <div className="space-y-2 text-xs" data-kanban-fields>
+      {prose.map(({ column }) => (
+        <p
+          key={column.id}
+          title={column.label}
+          className={cn(
+            "text-muted-foreground",
+            display.wrap_text ? "break-words whitespace-pre-wrap" : "line-clamp-2",
+          )}
+        >
+          <span className="sr-only">{column.label}: </span>
+          {text(column)}
+        </p>
       ))}
-    </dl>
+      {chips.length > 0 && (
+        <ul className="flex flex-wrap items-center gap-1.5">
+          {chips.map(({ column, value }) => {
+            const chip = selectChips(column, value);
+            return (
+              <li key={column.id} title={column.label} className="flex max-w-full min-w-0">
+                <span className="sr-only">{column.label}: </span>
+                {chip ??
+                  (NUMBER_TYPES.has(column.type) ? (
+                    <span className="bg-muted inline-flex items-baseline gap-1 rounded-md px-1.5 py-0.5 leading-4">
+                      <span className="font-medium tabular-nums">{text(column)}</span>
+                      <span aria-hidden className="text-muted-foreground">
+                        {column.label}
+                      </span>
+                    </span>
+                  ) : DATE_TYPES.has(column.type) ? (
+                    <span className="text-muted-foreground inline-flex items-center gap-1 leading-4">
+                      <CalendarDays aria-hidden className="size-3.5" />
+                      {text(column)}
+                    </span>
+                  ) : column.type === "boolean" ? (
+                    <span className="text-muted-foreground inline-flex items-center gap-1 leading-4">
+                      <Check aria-hidden className="size-3.5" />
+                      <span aria-hidden>{column.label}</span>
+                    </span>
+                  ) : (
+                    <span className="text-muted-foreground truncate leading-4">{text(column)}</span>
+                  ))}
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </div>
   );
 }
 
@@ -210,7 +287,11 @@ export function KanbanCard({
   const t = useTranslations("tables.kanban");
   const locale = useLocale();
   const display = useTableDisplay();
-  const title = recordCellText(titleColumn, record, boolLabel, locale, display);
+  const heading = cardHeading(record, titleColumn, properties);
+  const title = recordCellText(heading.headline, record, boolLabel, locale, display);
+  const key = heading.keyColumn
+    ? recordCellText(heading.keyColumn, record, boolLabel, locale, display)
+    : null;
 
   return (
     <motion.div
@@ -225,13 +306,20 @@ export function KanbanCard({
         style={{ ...dragProps.style, touchAction: canEdit ? "pan-y" : undefined }}
       >
         <div className="flex items-start justify-between gap-2">
-          <button
-            type="button"
-            onClick={onOpen}
-            className="focus-visible:after:outline-ring min-w-0 flex-1 text-left leading-5 font-medium break-words outline-none after:absolute after:inset-0 after:rounded-xl focus-visible:after:outline-2 focus-visible:after:-outline-offset-2"
-          >
-            {title || record.id}
-          </button>
+          <div className="min-w-0 flex-1">
+            {key && (
+              <p className="text-muted-foreground mb-1 font-mono text-[11px] leading-4 tracking-wide">
+                {key}
+              </p>
+            )}
+            <button
+              type="button"
+              onClick={onOpen}
+              className="focus-visible:after:outline-ring block w-full min-w-0 text-left leading-5 font-medium break-words outline-none after:absolute after:inset-0 after:rounded-xl focus-visible:after:outline-2 focus-visible:after:-outline-offset-2"
+            >
+              {title || record.id}
+            </button>
+          </div>
           {canEdit && (
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
@@ -255,7 +343,7 @@ export function KanbanCard({
             </DropdownMenu>
           )}
         </div>
-        <KanbanFields record={record} properties={properties} boolLabel={boolLabel} />
+        <KanbanFields record={record} properties={heading.rest} boolLabel={boolLabel} />
         <AgentsAtWork record={record} agentColumns={agentColumns} presence={presence} />
         {conflict && (
           <div className="bg-destructive/10 text-destructive relative z-10 space-y-1.5 rounded-md p-2 text-xs">

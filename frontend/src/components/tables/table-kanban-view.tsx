@@ -23,6 +23,7 @@ import {
   KANBAN_CARD,
   KanbanCard,
   KanbanFields,
+  cardHeading,
   LaneCount,
   LaneSum,
   useAgentsAtWork,
@@ -277,8 +278,6 @@ export function TableKanbanView({
   canEdit: boolean;
 }) {
   const t = useTranslations("tables.kanban");
-  const locale = useLocale();
-  const display = useTableDisplay();
   const tCells = useTranslations("tables.cells");
   const tErrors = useTranslations("errors");
   const boolLabel = (value: boolean) => (value ? tCells("true") : tCells("false"));
@@ -528,14 +527,48 @@ export function TableKanbanView({
                 transform: reducedMotion ? undefined : "rotate(2deg)",
               }}
             >
-              <p className="leading-5 font-medium break-words">
-                {recordCellText(titleColumn, draggingItem, boolLabel, locale, display)}
-              </p>
-              <KanbanFields record={draggingItem} properties={properties} boolLabel={boolLabel} />
+              <DragPreviewBody
+                record={draggingItem}
+                titleColumn={titleColumn}
+                properties={properties}
+                boolLabel={boolLabel}
+              />
             </div>,
             document.body,
           )}
       </LayoutGroup>
     </MotionConfig>
+  );
+}
+
+/** The dragged card's face: the same key, headline and fields as the card. */
+function DragPreviewBody({
+  record,
+  titleColumn,
+  properties,
+  boolLabel,
+}: {
+  record: RecordRead;
+  titleColumn: ColumnDef;
+  properties: ColumnDef[];
+  boolLabel: (value: boolean) => string;
+}) {
+  const locale = useLocale();
+  const display = useTableDisplay();
+  const heading = cardHeading(record, titleColumn, properties);
+  return (
+    <>
+      <div>
+        {heading.keyColumn && (
+          <p className="text-muted-foreground mb-1 font-mono text-[11px] leading-4 tracking-wide">
+            {recordCellText(heading.keyColumn, record, boolLabel, locale, display)}
+          </p>
+        )}
+        <p className="leading-5 font-medium break-words">
+          {recordCellText(heading.headline, record, boolLabel, locale, display)}
+        </p>
+      </div>
+      <KanbanFields record={record} properties={heading.rest} boolLabel={boolLabel} />
+    </>
   );
 }
