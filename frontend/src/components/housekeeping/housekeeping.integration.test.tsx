@@ -461,9 +461,8 @@ describe("the usage card", () => {
     });
     expect(await screen.findByText(/^Last called .* by Ana Nowak$/)).toBeVisible();
     expect(screen.getByText("Used by Support")).toBeVisible();
-    expect(
-      screen.getByText("Checked up to 96 times a day · 2 outage alerts in 30 days"),
-    ).toBeVisible();
+    expect(screen.getByText("Checked up to 96 times a day")).toBeVisible();
+    expect(screen.getByText("2 outage alerts in 30 days")).toBeVisible();
     expect(
       screen.getByText("Also used by 1 routine, no watch and 2 published workflows"),
     ).toBeVisible();
@@ -480,9 +479,8 @@ describe("the usage card", () => {
     expect(
       await screen.findByText("No agent has called its tools since Nov 30, 2026"),
     ).toBeVisible();
-    expect(
-      screen.getByText("Not checked while switched off · no outage alert in 30 days"),
-    ).toBeVisible();
+    expect(screen.getByText("Not checked while switched off")).toBeVisible();
+    expect(screen.getByText("no outage alert in 30 days")).toBeVisible();
     expect(screen.queryByText(/Also used by/)).toBeNull();
   });
 
@@ -501,9 +499,8 @@ describe("the usage card", () => {
     });
     expect(await screen.findByText(/^Last ran/)).not.toHaveTextContent(" by ");
     expect(screen.getByText("Checks Support")).toBeVisible();
-    expect(
-      screen.getByText("31 runs in 30 days · 2 of 30 scheduled runs after a change"),
-    ).toBeVisible();
+    expect(screen.getByText("31 runs in 30 days")).toBeVisible();
+    expect(screen.getByText("2 of 30 scheduled runs after a change")).toBeVisible();
     expect(screen.getByText(/spent in 30 days/)).toBeVisible();
     expect(screen.queryByText(/Used by/)).toBeNull();
     unmount();
@@ -520,9 +517,8 @@ describe("the usage card", () => {
     render(<UsageCard resourceType="eval_suite" resourceId="e1" />, { wrapper });
     expect(await screen.findByText("Not run since Nov 30, 2026")).toBeVisible();
     expect(screen.getByText("Checks an agent you cannot see")).toBeVisible();
-    expect(
-      screen.getByText("No run in 30 days · 0 of 0 scheduled runs after a change"),
-    ).toBeVisible();
+    expect(screen.getByText("No run in 30 days")).toBeVisible();
+    expect(screen.getByText("0 of 0 scheduled runs after a change")).toBeVisible();
   });
 
   it("counts a workflow's runs, what started the last, and the agents and tables it uses", async () => {
@@ -544,7 +540,8 @@ describe("the usage card", () => {
       wrapper,
     });
     expect(await screen.findByText(/^Last run/)).not.toHaveTextContent(" by ");
-    expect(screen.getByText("12 runs in 30 days · last started by: Webhook")).toBeVisible();
+    expect(screen.getByText("12 runs in 30 days")).toBeVisible();
+    expect(screen.getByText("last started by: Webhook")).toBeVisible();
     expect(screen.getByText("Uses Support, Invoices and 1 more you cannot see")).toBeVisible();
     unmount();
 
@@ -584,7 +581,8 @@ describe("the usage card", () => {
       render(<UsageCard resourceType="knowledge_base" resourceId="kb1" />, { wrapper });
 
       expect(await screen.findByText(/^Last searched .* by Ana Nowak$/)).toBeVisible();
-      expect(screen.getByText("120 syncs in 30 days · searched on 2 days in 60")).toBeVisible();
+      expect(screen.getByText("120 syncs in 30 days")).toBeVisible();
+      expect(screen.getByText("searched on 2 days in 60")).toBeVisible();
       expect(screen.getByText("Used by Support and 2 agents you cannot see")).toBeVisible();
       expect(screen.queryByText(/runs in 30 days/)).toBeNull();
     });
@@ -608,9 +606,8 @@ describe("the usage card", () => {
       routes[KB_PATH] = kbUsage({ read_days_60d: null });
       render(<UsageCard resourceType="knowledge_base" resourceId="kb1" />, { wrapper });
 
-      expect(
-        await screen.findByText("120 syncs in 30 days · searched on 0 days in 60"),
-      ).toBeVisible();
+      expect(await screen.findByText("120 syncs in 30 days")).toBeVisible();
+      expect(screen.getByText("searched on 0 days in 60")).toBeVisible();
     });
   });
 

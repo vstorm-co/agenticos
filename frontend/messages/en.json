@@ -30980,7 +30980,15 @@
       "lastStartedBy": "last started by: {trigger}",
       "uses": "{named, plural, =0 {{hidden, plural, one {Uses # agent or table you cannot see} other {Uses # agents or tables you cannot see}}} other {Uses {names}{hidden, plural, =0 {} one { and # more you cannot see} other { and # more you cannot see}}}}",
       "usesNothing": "Uses no agent or table",
-      "delegatedBy": "Agents that delegate to it: <names></names>"
+      "delegatedBy": "Agents that delegate to it: <names></names>",
+      "neverReadEver": "Never read · created {since}",
+      "neverSearchedEver": "Never searched · created {since}",
+      "neverRunEver": "Never run · created {since}",
+      "neverLoadedEver": "Never loaded by a run · created {since}",
+      "neverCalledEver": "No agent has ever called its tools · created {since}",
+      "neverMessagedEver": "Never messaged · created {since}",
+      "neverCheckedEver": "Never run · created {since}",
+      "evalCost": "{amount} on evals in 30 days"
     },
     "banner": {
       "toReview": "{count, plural, one {# routine} other {# routines}} to review since {since}",

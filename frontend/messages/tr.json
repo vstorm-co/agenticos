@@ -27819,7 +27819,15 @@
       "lastStartedBy": "son başlatan: {trigger}",
       "uses": "{named, plural, =0 {{hidden, plural, other {Göremediğiniz # agent veya tabloyu kullanıyor}}} other {{names}{hidden, plural, =0 {} other { ve göremediğiniz # tane daha}} kullanıyor}}",
       "usesNothing": "Hiçbir agent veya tablo kullanmıyor",
-      "delegatedBy": "Ona görev devreden agent'lar: <names></names>"
+      "delegatedBy": "Ona görev devreden agent'lar: <names></names>",
+      "neverReadEver": "Hiç okunmadı · {since} tarihinde oluşturuldu",
+      "neverSearchedEver": "Hiç arama yapılmadı · {since} tarihinde oluşturuldu",
+      "neverRunEver": "Hiç çalıştırılmadı · {since} tarihinde oluşturuldu",
+      "neverLoadedEver": "Hiçbir run yüklemedi · {since} tarihinde oluşturuldu",
+      "neverCalledEver": "Hiçbir agent araçlarını çağırmadı · {since} tarihinde oluşturuldu",
+      "neverMessagedEver": "Kimse yazmadı · {since} tarihinde oluşturuldu",
+      "neverCheckedEver": "Hiç çalışmadı · {since} tarihinde oluşturuldu",
+      "evalCost": "30 günde değerlendirmelere {amount}"
     },
     "banner": {
       "toReview": "{since} tarihinden beri incelenecek {count, plural, other {# rutin}}",

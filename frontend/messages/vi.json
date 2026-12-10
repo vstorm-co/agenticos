@@ -30980,7 +30980,15 @@
       "lastStartedBy": "khởi chạy gần nhất bởi: {trigger}",
       "uses": "{named, plural, =0 {{hidden, plural, other {Dùng # agent hoặc bảng mà bạn không thấy}}} other {Dùng {names}{hidden, plural, =0 {} other { và # mục khác mà bạn không thấy}}}}",
       "usesNothing": "Không dùng agent hay bảng nào",
-      "delegatedBy": "Các agent ủy quyền cho nó: <names></names>"
+      "delegatedBy": "Các agent ủy quyền cho nó: <names></names>",
+      "neverReadEver": "Chưa ai đọc · tạo ngày {since}",
+      "neverSearchedEver": "Chưa ai tìm kiếm · tạo ngày {since}",
+      "neverRunEver": "Chưa từng chạy · tạo ngày {since}",
+      "neverLoadedEver": "Chưa run nào tải · tạo ngày {since}",
+      "neverCalledEver": "Chưa agent nào gọi công cụ · tạo ngày {since}",
+      "neverMessagedEver": "Chưa ai nhắn · tạo ngày {since}",
+      "neverCheckedEver": "Chưa từng chạy · tạo ngày {since}",
+      "evalCost": "{amount} cho đánh giá trong 30 ngày"
     },
     "banner": {
       "toReview": "{count, plural, other {# tác vụ định kỳ}} cần xem lại từ {since}",

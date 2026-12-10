@@ -30864,7 +30864,15 @@
       "lastStartedBy": "último início por: {trigger}",
       "uses": "{named, plural, =0 {{hidden, plural, one {Usa # agente ou tabela que você não pode ver} other {Usa # agentes ou tabelas que você não pode ver}}} other {Usa {names}{hidden, plural, =0 {} one { e mais # que você não pode ver} other { e mais # que você não pode ver}}}}",
       "usesNothing": "Não usa nenhum agente nem tabela",
-      "delegatedBy": "Agents que delegam a ele: <names></names>"
+      "delegatedBy": "Agents que delegam a ele: <names></names>",
+      "neverReadEver": "Nunca lidos · criada em {since}",
+      "neverSearchedEver": "Nunca pesquisada · criada em {since}",
+      "neverRunEver": "Nunca executado · criado em {since}",
+      "neverLoadedEver": "Nunca carregado por uma execução · criado em {since}",
+      "neverCalledEver": "Nenhum agente chamou as ferramentas dele · criado em {since}",
+      "neverMessagedEver": "Ninguém lhe escreveu · criado em {since}",
+      "neverCheckedEver": "Nunca executada · criada em {since}",
+      "evalCost": "{amount} em avaliações em 30 dias"
     },
     "banner": {
       "toReview": "{count, plural, one {# rotina} other {# rotinas}} para revisar desde {since}",

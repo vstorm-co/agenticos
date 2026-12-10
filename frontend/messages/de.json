@@ -30366,7 +30366,15 @@
       "lastStartedBy": "zuletzt gestartet durch: {trigger}",
       "uses": "{named, plural, =0 {{hidden, plural, one {Nutzt # Agent oder Tabelle, die du nicht siehst} other {Nutzt # Agents oder Tabellen, die du nicht siehst}}} other {Nutzt {names}{hidden, plural, =0 {} one { und # weitere, die du nicht siehst} other { und # weitere, die du nicht siehst}}}}",
       "usesNothing": "Nutzt keinen Agent und keine Tabelle",
-      "delegatedBy": "Agents, die an ihn delegieren: <names></names>"
+      "delegatedBy": "Agents, die an ihn delegieren: <names></names>",
+      "neverReadEver": "Nie gelesen · erstellt am {since}",
+      "neverSearchedEver": "Nie durchsucht · erstellt am {since}",
+      "neverRunEver": "Nie ausgeführt · erstellt am {since}",
+      "neverLoadedEver": "Nie von einem Run geladen · erstellt am {since}",
+      "neverCalledEver": "Kein Agent hat je seine Tools aufgerufen · erstellt am {since}",
+      "neverMessagedEver": "Nie angeschrieben · erstellt am {since}",
+      "neverCheckedEver": "Nie ausgeführt · erstellt am {since}",
+      "evalCost": "{amount} für Evals in 30 Tagen"
     },
     "banner": {
       "toReview": "{count, plural, one {# Routine} other {# Routinen}} zu prüfen seit {since}",

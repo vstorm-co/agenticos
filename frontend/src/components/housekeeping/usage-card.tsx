@@ -1,5 +1,6 @@
 "use client";
 
+import { Fragment, type ReactNode } from "react";
 import { Activity } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { toast } from "sonner";
@@ -25,17 +26,54 @@ import { HousekeepingNotice } from "./housekeeping-notice";
 import { PlannedPauseBadge, PlannedPauseMenu } from "./planned-pause";
 
 /** How the card words a use, by what using the resource means. */
-const READ_COPY = { never: "neverRead", last: "lastRead", lastBy: "lastReadBy" } as const;
-const USE_COPY: Partial<
-  Record<HousekeepingResourceType, { never: string; last: string; lastBy: string }>
-> = {
-  knowledge_base: { never: "neverSearched", last: "lastSearched", lastBy: "lastSearchedBy" },
-  agent: { never: "neverRun", last: "lastRun", lastBy: "lastRunBy" },
-  skill: { never: "neverLoaded", last: "lastLoaded", lastBy: "lastLoadedBy" },
-  mcp_connection: { never: "neverCalled", last: "lastCalled", lastBy: "lastCalledBy" },
-  channel_bot: { never: "neverMessaged", last: "lastMessaged", lastBy: "lastMessaged" },
-  eval_suite: { never: "neverChecked", last: "lastChecked", lastBy: "lastChecked" },
-  workflow: { never: "neverRun", last: "lastRun", lastBy: "lastRun" },
+interface UseCopy {
+  /** No use since a date, which may be when uses began to be recorded. */
+  never: string;
+  /** No use at all since the resource was created. */
+  neverEver: string;
+  last: string;
+  lastBy: string;
+}
+
+const READ_COPY: UseCopy = {
+  never: "neverRead",
+  neverEver: "neverReadEver",
+  last: "lastRead",
+  lastBy: "lastReadBy",
+};
+const USE_COPY: Partial<Record<HousekeepingResourceType, UseCopy>> = {
+  knowledge_base: {
+    never: "neverSearched",
+    neverEver: "neverSearchedEver",
+    last: "lastSearched",
+    lastBy: "lastSearchedBy",
+  },
+  agent: { never: "neverRun", neverEver: "neverRunEver", last: "lastRun", lastBy: "lastRunBy" },
+  skill: {
+    never: "neverLoaded",
+    neverEver: "neverLoadedEver",
+    last: "lastLoaded",
+    lastBy: "lastLoadedBy",
+  },
+  mcp_connection: {
+    never: "neverCalled",
+    neverEver: "neverCalledEver",
+    last: "lastCalled",
+    lastBy: "lastCalledBy",
+  },
+  channel_bot: {
+    never: "neverMessaged",
+    neverEver: "neverMessagedEver",
+    last: "lastMessaged",
+    lastBy: "lastMessaged",
+  },
+  eval_suite: {
+    never: "neverChecked",
+    neverEver: "neverCheckedEver",
+    last: "lastChecked",
+    lastBy: "lastChecked",
+  },
+  workflow: { never: "neverRun", neverEver: "neverRunEver", last: "lastRun", lastBy: "lastRun" },
 };
 
 interface UsageCardProps {
@@ -151,6 +189,7 @@ export function UsageCard({ resourceType, resourceId, review: reviewing }: Usage
     <HousekeepingNotice
       role="region"
       aria-label={t("title")}
+      className="w-full"
       tone={keep || finding || pausing ? "warning" : "neutral"}
       icon={Activity}
       title={t("title")}
@@ -174,113 +213,79 @@ export function UsageCard({ resourceType, resourceId, review: reviewing }: Usage
       }
     >
       {badges}
-      <p>
-        {usage.last_used_at === null
-          ? t(copy.never, {
-              since: usage.unused_since ? dateFormat.format(new Date(usage.unused_since)) : "—",
-            })
-          : t(reader === null ? copy.last : copy.lastBy, {
-              when: timeAgo(usage.last_used_at, tTime, locale),
-              name: reader ?? "",
-            })}
-      </p>
-      {usage.chats_30d != null && (
-        <p className="text-muted-foreground">{t("chats", { count: usage.chats_30d })}</p>
-      )}
-      {resourceType === "agent" && delegators.length > 0 && (
-        <p className="text-muted-foreground">
-          {t.rich("delegatedBy", { names: () => <AgentLinkList agents={delegators} /> })}
-        </p>
-      )}
-      {usage.eval_suite && (
-        <p className="text-muted-foreground">
-          {t("checksAgent", {
-            named: usage.dependants.length,
-            name: usage.dependants[0]?.name ?? "",
-          })}
-        </p>
-      )}
-      {usage.eval_suite && (
-        <p className="text-muted-foreground">
-          {t("suiteRuns", { count: usage.eval_suite.runs_30d })} ·{" "}
-          {t("scheduledAfterChange", {
-            scheduled: usage.eval_suite.scheduled_30d,
-            changed: usage.eval_suite.after_change_30d,
-          })}
-        </p>
-      )}
-      {usage.workflow && (
-        <>
-          <p className="text-muted-foreground">
-            {t("workflowRuns", { count: usage.workflow.runs_30d })}
-            {usage.workflow.last_trigger !== null && (
-              <>
-                {" "}
-                ·{" "}
-                {t("lastStartedBy", {
-                  trigger: tWorkflows(`trigger.${usage.workflow.last_trigger}`),
+      <Stats>
+        {[
+          <span key="use" className="text-foreground">
+            {usage.last_used_at === null
+              ? t(usage.never_used ? copy.neverEver : copy.never, {
+                  since: usage.unused_since ? dateFormat.format(new Date(usage.unused_since)) : "—",
+                })
+              : t(reader === null ? copy.last : copy.lastBy, {
+                  when: timeAgo(usage.last_used_at, tTime, locale),
+                  name: reader ?? "",
                 })}
-              </>
-            )}
-          </p>
-          <p className="text-muted-foreground">
-            {usage.dependants.length + usage.hidden_dependants === 0
+          </span>,
+          usage.chats_30d != null && t("chats", { count: usage.chats_30d }),
+          resourceType === "agent" &&
+            delegators.length > 0 &&
+            t.rich("delegatedBy", { names: () => <AgentLinkList agents={delegators} /> }),
+          usage.eval_suite &&
+            t("checksAgent", {
+              named: usage.dependants.length,
+              name: usage.dependants[0]?.name ?? "",
+            }),
+          usage.eval_suite && t("suiteRuns", { count: usage.eval_suite.runs_30d }),
+          usage.eval_suite &&
+            t("scheduledAfterChange", {
+              scheduled: usage.eval_suite.scheduled_30d,
+              changed: usage.eval_suite.after_change_30d,
+            }),
+          usage.workflow && t("workflowRuns", { count: usage.workflow.runs_30d }),
+          usage.workflow &&
+            usage.workflow.last_trigger !== null &&
+            t("lastStartedBy", {
+              trigger: tWorkflows(`trigger.${usage.workflow.last_trigger}`),
+            }),
+          usage.workflow &&
+            (usage.dependants.length + usage.hidden_dependants === 0
               ? t("usesNothing")
               : t("uses", {
                   names: usage.dependants.map((dependant) => dependant.name).join(", "),
                   hidden: usage.hidden_dependants,
                   named: usage.dependants.length,
-                })}
-          </p>
-        </>
-      )}
-      {usage.syncs_30d !== null && (
-        <p className="text-muted-foreground">
-          {t("syncs", { count: usage.syncs_30d })} ·{" "}
-          {t("searchDays", { count: usage.read_days_60d ?? 0 })}
-        </p>
-      )}
-      {(searched || bound) && (
-        <p className="text-muted-foreground">
-          {usage.dependants.length + usage.hidden_dependants === 0
-            ? t("noAgents")
-            : t("agents", {
-                names: usage.dependants.map((dependant) => dependant.name).join(", "),
-                hidden: usage.hidden_dependants,
-                named: usage.dependants.length,
-              })}
-        </p>
-      )}
-      {usage.mcp && (
-        <>
-          <p className="text-muted-foreground">
-            {t("checks", { count: usage.mcp.checks_per_day })} ·{" "}
-            {t("outageAlerts", { count: usage.mcp.outage_alerts_30d })}
-          </p>
-          {usage.mcp.routines + usage.mcp.watches + usage.mcp.workflows > 0 && (
-            <p className="text-muted-foreground">
-              {t("heldBy", {
-                routines: usage.mcp.routines,
-                watches: usage.mcp.watches,
-                workflows: usage.mcp.workflows,
-              })}
-            </p>
-          )}
-        </>
-      )}
-      {usage.fires_30d !== null && (
-        <p className="text-muted-foreground">
-          {t("fires", { count: usage.fires_30d })}
-          {usage.read_days_60d !== null && <> · {t("readDays", { count: usage.read_days_60d })}</>}
-        </p>
-      )}
-      {usage.cost_30d_usd !== null && (
-        <p className="text-muted-foreground">
-          {Number(usage.cost_30d_usd) === 0
-            ? t("noCost")
-            : t("cost", { amount: money.format(usage.cost_30d_usd, locale) })}
-        </p>
-      )}
+                })),
+          usage.syncs_30d !== null && t("syncs", { count: usage.syncs_30d }),
+          usage.syncs_30d !== null && t("searchDays", { count: usage.read_days_60d ?? 0 }),
+          (searched || bound) &&
+            (usage.dependants.length + usage.hidden_dependants === 0
+              ? t("noAgents")
+              : t("agents", {
+                  names: usage.dependants.map((dependant) => dependant.name).join(", "),
+                  hidden: usage.hidden_dependants,
+                  named: usage.dependants.length,
+                })),
+          usage.mcp && t("checks", { count: usage.mcp.checks_per_day }),
+          usage.mcp && t("outageAlerts", { count: usage.mcp.outage_alerts_30d }),
+          usage.mcp &&
+            usage.mcp.routines + usage.mcp.watches + usage.mcp.workflows > 0 &&
+            t("heldBy", {
+              routines: usage.mcp.routines,
+              watches: usage.mcp.watches,
+              workflows: usage.mcp.workflows,
+            }),
+          usage.fires_30d !== null && t("fires", { count: usage.fires_30d }),
+          usage.fires_30d !== null &&
+            usage.read_days_60d !== null &&
+            t("readDays", { count: usage.read_days_60d }),
+          usage.cost_30d_usd !== null &&
+            (Number(usage.cost_30d_usd) === 0
+              ? t("noCost")
+              : t("cost", { amount: money.format(usage.cost_30d_usd, locale) })),
+          usage.eval_cost_30d_usd != null &&
+            Number(usage.eval_cost_30d_usd) > 0 &&
+            t("evalCost", { amount: money.format(usage.eval_cost_30d_usd, locale) }),
+        ]}
+      </Stats>
       {keep && (
         <p>
           {keep.expires_at === null
@@ -304,6 +309,21 @@ export function UsageCard({ resourceType, resourceId, review: reviewing }: Usage
         </div>
       )}
     </HousekeepingNotice>
+  );
+}
+
+/** What the card reports, on one line that wraps between items, never inside one. */
+function Stats({ children }: { children: ReactNode[] }) {
+  const items = children.filter((item) => item !== false && item != null && item !== "");
+  return (
+    <p className="text-muted-foreground flex flex-wrap gap-x-1.5">
+      {items.map((item, index) => (
+        <Fragment key={index}>
+          {index > 0 && <span aria-hidden>·</span>}
+          <span>{item}</span>
+        </Fragment>
+      ))}
+    </p>
   );
 }
 

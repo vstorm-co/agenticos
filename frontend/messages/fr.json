@@ -29087,7 +29087,15 @@
       "lastStartedBy": "dernier démarrage : {trigger}",
       "uses": "{named, plural, =0 {{hidden, plural, one {Utilise # agent ou table que vous ne voyez pas} other {Utilise # agents ou tables que vous ne voyez pas}}} other {Utilise {names}{hidden, plural, =0 {} one { et # autre que vous ne voyez pas} other { et # autres que vous ne voyez pas}}}}",
       "usesNothing": "N'utilise aucun agent ni aucune table",
-      "delegatedBy": "Agents qui lui délèguent des tâches : <names></names>"
+      "delegatedBy": "Agents qui lui délèguent des tâches : <names></names>",
+      "neverReadEver": "Jamais lus · créée le {since}",
+      "neverSearchedEver": "Jamais consultée · créée le {since}",
+      "neverRunEver": "Jamais exécuté · créé le {since}",
+      "neverLoadedEver": "Jamais chargé par un run · créé le {since}",
+      "neverCalledEver": "Aucun agent n’a jamais appelé ses outils · créé le {since}",
+      "neverMessagedEver": "Personne ne lui a jamais écrit · créé le {since}",
+      "neverCheckedEver": "Jamais lancée · créée le {since}",
+      "evalCost": "{amount} en évals en 30 jours"
     },
     "banner": {
       "toReview": "{count, plural, one {# routine} other {# routines}} à examiner depuis le {since}",

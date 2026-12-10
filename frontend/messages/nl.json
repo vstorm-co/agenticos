@@ -30864,7 +30864,15 @@
       "lastStartedBy": "laatst gestart door: {trigger}",
       "uses": "{named, plural, =0 {{hidden, plural, one {Gebruikt # agent of tabel die je niet ziet} other {Gebruikt # agents of tabellen die je niet ziet}}} other {Gebruikt {names}{hidden, plural, =0 {} one { en # meer die je niet ziet} other { en # meer die je niet ziet}}}}",
       "usesNothing": "Gebruikt geen agent of tabel",
-      "delegatedBy": "Agents die aan deze agent delegeren: <names></names>"
+      "delegatedBy": "Agents die aan deze agent delegeren: <names></names>",
+      "neverReadEver": "Nooit gelezen · gemaakt op {since}",
+      "neverSearchedEver": "Nooit doorzocht · gemaakt op {since}",
+      "neverRunEver": "Nooit gedraaid · gemaakt op {since}",
+      "neverLoadedEver": "Nooit door een run geladen · gemaakt op {since}",
+      "neverCalledEver": "Geen agent heeft ooit zijn tools aangeroepen · gemaakt op {since}",
+      "neverMessagedEver": "Nooit een bericht gestuurd · gemaakt op {since}",
+      "neverCheckedEver": "Nooit uitgevoerd · gemaakt op {since}",
+      "evalCost": "{amount} aan evals in 30 dagen"
     },
     "banner": {
       "toReview": "{count, plural, one {# routine} other {# routines}} te bekijken sinds {since}",

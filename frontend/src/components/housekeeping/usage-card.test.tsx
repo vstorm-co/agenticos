@@ -109,6 +109,27 @@ describe("the Usage card", () => {
     expect(within(await card()).getByText(/16\.78 spent in 30 days/)).toBeVisible();
   });
 
+  it("says an agent that never ran never ran, rather than when nobody last ran it", async () => {
+    served = usage({
+      last_used_at: null,
+      last_used_by_user_id: null,
+      unused_since: "2026-09-06T00:00:00Z",
+      never_used: true,
+    });
+    render(<UsageCard resourceType="agent" resourceId="a1" />, { wrapper });
+
+    expect(await screen.findByText(/^Never run · created Sep 6, 2026$/)).toBeVisible();
+    expect(screen.queryByText(/Nobody has run it since/)).toBeNull();
+  });
+
+  it("names what evals cost apart from what real runs cost", async () => {
+    served = usage({ cost_30d_usd: "0.00", eval_cost_30d_usd: "2.94" });
+    render(<UsageCard resourceType="agent" resourceId="a1" />, { wrapper });
+
+    expect(await screen.findByText("No spend in 30 days")).toBeVisible();
+    expect(screen.getByText("$2.94 on evals in 30 days")).toBeVisible();
+  });
+
   it("turns to the warning tone with the Review menu beside a suggestion", async () => {
     render(
       <UsageCard resourceType="agent" resourceId="a1" review={{ finding: FINDING, actions: [] }} />,

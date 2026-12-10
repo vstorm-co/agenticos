@@ -130,6 +130,15 @@ export interface HousekeepingFinding {
   evidence_as_of: string;
   first_seen_at: string;
   snoozed_until: string | null;
+  /** What housekeeping will do to the resource by itself, and when, unless somebody acts. */
+  planned_action?: HousekeepingPlanned | null;
+}
+
+/** A pause or revocation housekeeping announced on a resource and has not carried out yet. */
+export interface HousekeepingPlanned {
+  kind: "pause" | "revoke";
+  warned_at: string;
+  due_at: string;
 }
 
 interface HousekeepingFindingList {
@@ -199,9 +208,16 @@ export interface ResourceUsage {
   unused_since: string | null;
   as_of: string | null;
   keep: HousekeepingKeep | null;
+  /** What housekeeping will do to the resource by itself, and when, unless somebody acts. */
+  planned_action?: HousekeepingPlanned | null;
   /** The caller chose never to be reminded about it; nobody else's view changes. */
   muted?: boolean;
+  /** Spent in 30 days, an agent's evals left out. */
   cost_30d_usd: string | null;
+  /** What evaluating an agent cost in 30 days; null for other resources. */
+  eval_cost_30d_usd?: string | null;
+  /** No use was ever recorded, and recording began before the resource existed. */
+  never_used?: boolean;
   fires_30d: number | null;
   read_days_60d: number | null;
   /** Syncs a knowledge base started in 30 days; null for other resources. */
@@ -252,7 +268,9 @@ export async function listHousekeepingFindings(
 /** A pause the housekeeping policy announced, or made and still in effect. */
 export interface PlannedPause {
   id: string;
-  resource_type: "routine" | "knowledge_base";
+  /** A pause, or an API key's revocation; a revocation is listed only while pending. */
+  kind?: "pause" | "revoke";
+  resource_type: "routine" | "knowledge_base" | "api_key";
   resource_id: string;
   warned_at: string;
   due_at: string;
