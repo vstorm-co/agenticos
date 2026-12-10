@@ -1,5 +1,5 @@
 ---
-source_sha: "3a204f64cf2c"
+source_sha: "167cc2045c4f"
 ---
 
 # Virtual Tables { #virtual-tables }
@@ -809,9 +809,12 @@ einer Datums- oder Datum-und-Uhrzeit-Spalte an. Beim ersten Mal fragt er, welche
 Datumsspalte jeden Datensatz platziert, und speichert eine private Ansicht, die nach
 ihr benannt ist. Eine zweite Spalte desselben Typs kann das Ende eines Datensatzes
 markieren, der dann mehrere Tage überspannt; eine weitere Spalte kann ihn betiteln,
-und eine Einzelauswahl-Spalte kann ihn nach ihrer Option einfärben. **Today** und die
-Pfeile bewegen den Kalender, und das Umschalten zwischen Monat, Woche und Tag dort
-speichert nichts. Im Monat zeigt ein Tag drei Datensätze, **N more** öffnet den Rest.
+und eine Einzelauswahl-Spalte kann ihn nach ihrer Option einfärben: Ein neuer
+Kalender nimmt die erste solche Spalte der Tabelle, und eine Option ohne eigene Farbe
+bekommt eine nach ihrer Stelle in der Spalte. **Today** und die Pfeile bewegen den
+Kalender, und das Umschalten zwischen Monat, Woche und Tag dort speichert nichts. Im
+Monat ist ein Datensatz über mehrere Tage ein Balken über diese Tage, eine Woche
+stapelt drei Balken, und **N more** an einem Tag öffnet den Rest.
 
 Ein `date`-Wert benennt einen Tag und erscheint an diesem Tag, wo auch immer der
 Betrachter ist. Ein `datetime`-Wert ist ein Zeitpunkt und landet mit seiner Uhrzeit

@@ -1,13 +1,15 @@
 """A calendar view's config as stored and as read: archived columns, dependencies, layers."""
 
 import uuid
+from datetime import UTC, datetime
 
 import pytest
 from pydantic import ValidationError
 
 from app.db.models.table_view import TableView
 from app.schemas.table_view import CalendarConfig, CalendarTasksLayer, CalendarViewLayer
-from app.schemas.virtual_table import ColumnDef, OptionDef
+from app.schemas.virtual_table import ColumnDef, OptionDef, RecordRead
+from app.services.virtual_tables.calendar import _colour
 from app.services.virtual_tables.table_views import _live_config, _referenced_column_ids
 
 
@@ -88,3 +90,32 @@ def test_a_calendar_refuses_the_same_column_for_start_and_end_and_a_repeated_lay
         )
     with pytest.raises(ValidationError):
         CalendarConfig(date_field=column, layers=[CalendarTasksLayer(), CalendarTasksLayer()])
+
+
+def test_an_option_without_a_colour_takes_a_tone_by_its_place():
+    kind = ColumnDef(
+        id=uuid.uuid4(),
+        label="Kind",
+        type="single_select",
+        options=[
+            OptionDef(id=uuid.uuid4(), label="Call"),
+            OptionDef(id=uuid.uuid4(), label="Demo"),
+            OptionDef(id=uuid.uuid4(), label="Trip", color="red"),
+        ],
+    )
+
+    def colour_of(value: object) -> str | None:
+        record = RecordRead(
+            id=uuid.uuid4(),
+            table_id=uuid.uuid4(),
+            schema_version=1,
+            values={str(kind.id): value},
+            revision=1,
+            created_at=datetime.now(UTC),
+        )
+        return _colour(record, [kind], kind.id)
+
+    assert colour_of(str(kind.options[0].id)) == "blue"
+    assert colour_of(str(kind.options[1].id)) == "green"
+    assert colour_of(str(kind.options[2].id)) == "red"
+    assert colour_of(str(uuid.uuid4())) is None

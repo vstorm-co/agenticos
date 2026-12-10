@@ -101,6 +101,14 @@ function renderCalendar(props: Partial<Parameters<typeof TableCalendarView>[0]> 
 
 const day = (key: string) => document.querySelector<HTMLElement>(`[data-calendar-day="${key}"]`)!;
 
+/** The entries a day shows: in its own cell, or as a month's bars drawn across it. */
+const entriesOn = (key: string) => [
+  ...document.querySelectorAll<HTMLElement>(
+    `[data-calendar-day="${key}"] [data-calendar-entry], [data-calendar-span~="${key}"] [data-calendar-entry]`,
+  ),
+];
+const textsOn = (key: string) => entriesOn(key).map((entry) => entry.textContent ?? "");
+
 /** Native drag and drop: jsdom has no layout for the pointer path. */
 function dragTo(title: string, target: string) {
   const card = screen.getAllByRole("button", { name: title })[0]!.closest("[data-calendar-entry]")!;
@@ -124,7 +132,7 @@ describe("TableCalendarView", () => {
     renderCalendar();
     expect(await screen.findByRole("button", { name: "Record a" })).toBeInTheDocument();
     expect(document.querySelectorAll("[data-calendar-day]")).toHaveLength(42);
-    expect(within(day("2026-12-03")).getByText("Record a")).toBeInTheDocument();
+    expect(textsOn("2026-12-03")).toContain("Record a");
     expect(screen.getByRole("heading", { name: /December 2026/ })).toBeInTheDocument();
     const [url, options] = vi.mocked(apiClient.get).mock.calls[0]!;
     expect(url).toBe("/tables/t1/views/v1/calendar");
@@ -142,13 +150,14 @@ describe("TableCalendarView", () => {
     expect(params).toMatchObject({ filters: JSON.stringify(filters), search: "" });
   });
 
-  it("spreads a multi-day record over every day it covers", async () => {
+  it("draws a multi-day record as one bar across every day it covers", async () => {
     mockRead({ records: [entry("a", "2026-12-03", { end: "2026-12-05" })] });
     renderCalendar();
     await screen.findAllByRole("button", { name: "Record a" });
+    expect(screen.getAllByRole("button", { name: "Record a" })).toHaveLength(1);
     for (const key of ["2026-12-03", "2026-12-04", "2026-12-05"])
-      expect(within(day(key)).getByText("Record a")).toBeInTheDocument();
-    expect(within(day("2026-12-06")).queryByText("Record a")).toBeNull();
+      expect(textsOn(key)).toContain("Record a");
+    expect(textsOn("2026-12-06")).not.toContain("Record a");
   });
 
   it("keeps three entries on a month's day and the rest behind N more", async () => {
@@ -157,7 +166,7 @@ describe("TableCalendarView", () => {
     });
     renderCalendar();
     const more = await screen.findByRole("button", { name: "2 more" });
-    expect(within(day("2026-12-10")).getAllByRole("button", { name: /^Record / })).toHaveLength(3);
+    expect(entriesOn("2026-12-10")).toHaveLength(3);
     await userEvent.setup({ advanceTimers: vi.advanceTimersByTime }).click(more);
     const popover = await screen.findByRole("dialog");
     expect(within(popover).getAllByRole("button", { name: /^Record / })).toHaveLength(5);
@@ -192,7 +201,7 @@ describe("TableCalendarView", () => {
     });
     const button = await screen.findByRole("button", { name: /Record a/ });
     expect(button).toHaveTextContent(/09:30/);
-    expect(within(day("2026-12-03")).getByText("Record a")).toBeInTheDocument();
+    expect(textsOn("2026-12-03").join()).toContain("Record a");
     const chip = button.closest("[data-calendar-entry]") as HTMLElement;
     fireEvent.dragStart(chip, { dataTransfer: { setData: vi.fn(), effectAllowed: "none" } });
     fireEvent.drop(day("2026-12-05"));
@@ -287,15 +296,15 @@ describe("TableCalendarView", () => {
       "title",
       "You don't have access to this calendar, so it isn't shown.",
     );
-    expect(within(day("2026-12-11")).getByText("Call the bank")).toBeInTheDocument();
+    expect(textsOn("2026-12-11").join()).toContain("Call the bank");
     await userEvent
       .setup({ advanceTimers: vi.advanceTimersByTime })
       .click(screen.getByRole("button", { name: "My tasks" }));
-    expect(within(day("2026-12-11")).queryByText("Call the bank")).toBeNull();
+    expect(textsOn("2026-12-11").join()).not.toContain("Call the bank");
     await userEvent
       .setup({ advanceTimers: vi.advanceTimersByTime })
       .click(screen.getByRole("button", { name: "My tasks" }));
-    expect(within(day("2026-12-11")).getByText("Call the bank")).toBeInTheDocument();
+    expect(textsOn("2026-12-11").join()).toContain("Call the bank");
   });
 
   it("moves a dragged record and its end by the same days against its revision", async () => {
@@ -513,7 +522,11 @@ describe("TableCalendarView", () => {
     );
     await userEvent
       .setup({ advanceTimers: vi.advanceTimersByTime })
-      .click(within(day("2026-12-16")).getByRole("button", { name: "Untitled" }));
+      .click(
+        within(
+          entriesOn("2026-12-16").find((entry) => entry.textContent === "Untitled")!,
+        ).getByRole("button", { name: "Untitled" }),
+      );
     expect(push).toHaveBeenCalledWith("/tables/t2?record=x1");
   });
 

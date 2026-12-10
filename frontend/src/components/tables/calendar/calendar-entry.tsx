@@ -17,6 +17,8 @@ export interface CalendarEntryModel {
   source: "record" | "layer" | "run";
   /** The day shown is not the entry's first, so it reads as a continuation. */
   continued?: boolean;
+  /** It goes on past the last day drawn: its right end is square. */
+  continues?: boolean;
   /** An agent's face, for a run. */
   leading?: ReactNode;
   /** Opened in place instead of `onOpen`: an agent run's card. */
@@ -54,6 +56,7 @@ export function CalendarEntry({
         tone,
         entry.source !== "record" && "text-muted-foreground border-border border border-dashed",
         entry.continued && "rounded-l-none",
+        entry.continues && "rounded-r-none",
       )}
       style={{ ...dragProps?.style, touchAction: dragProps ? "pan-y" : undefined }}
     >

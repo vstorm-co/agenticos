@@ -1,5 +1,5 @@
 ---
-source_sha: "3a204f64cf2c"
+source_sha: "167cc2045c4f"
 ---
 
 # Virtual Tables { #virtual-tables }
@@ -752,9 +752,12 @@ Tablica kanban bez zapisanego grupowania automatycznie korzysta z jedynej aktywn
 daty i godziny. Za pierwszym razem pyta, która kolumna z datą umieszcza każdy rekord,
 i zapisuje prywatny widok nazwany od niej. Druga kolumna tego samego typu może
 wskazywać koniec rekordu, który wtedy obejmuje kilka dni; inna kolumna może dawać mu
-tytuł, a kolumna jednokrotnego wyboru - kolor jego opcji. **Today** i strzałki
-przesuwają kalendarz, a przełączanie tam między miesiącem, tygodniem i dniem niczego
-nie zapisuje. W widoku miesiąca dzień pokazuje trzy rekordy, a **N more** otwiera resztę.
+tytuł, a kolumna jednokrotnego wyboru - kolor jego opcji: nowy kalendarz bierze
+pierwszą taką kolumnę tabeli, a opcja bez własnego koloru dostaje kolor według swojego
+miejsca w kolumnie. **Today** i strzałki przesuwają kalendarz, a przełączanie tam
+między miesiącem, tygodniem i dniem niczego nie zapisuje. W widoku miesiąca rekord
+obejmujący kilka dni to jeden pasek przez te dni, w tygodniu mieszczą się trzy paski
+jeden nad drugim, a **N more** przy dniu otwiera resztę.
 
 Wartość `date` oznacza dzień i jest pokazywana w tym dniu niezależnie od strefy
 oglądającego. Wartość `datetime` jest chwilą i trafia na dzień oglądającego, razem z

@@ -301,7 +301,11 @@ class CalendarRecord(_Schema):
     title: str
     start: str = Field(description="The start cell as stored: `YYYY-MM-DD` or an ISO timestamp.")
     end: str | None = Field(default=None, description="The end cell, when the view has one.")
-    color: str | None = Field(default=None, description="The colour of its `color_by` option.")
+    color: str | None = Field(
+        default=None,
+        description="The colour of its `color_by` option, or for an option without one a tint "
+        "by its place in the column.",
+    )
 
 
 class CalendarAgentRun(_Schema):

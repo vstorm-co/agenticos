@@ -42,7 +42,14 @@ from app.schemas.table_view import (
     CalendarTasksLayer,
     TableViewConfig,
 )
-from app.schemas.virtual_table import MAX_COUNT, MAX_FILTERS, ColumnDef, RecordFilter, RecordRead
+from app.schemas.virtual_table import (
+    MAX_COUNT,
+    MAX_FILTERS,
+    ColumnDef,
+    OptionColor,
+    RecordFilter,
+    RecordRead,
+)
 from app.services.access import AGENT, resolve_access, visible_resource_ids
 from app.services.virtual_tables.computed import read_through
 from app.services.virtual_tables.exceptions import InvalidQueryError, TableArchivedError
@@ -152,6 +159,12 @@ def _title(record: RecordRead, columns: Sequence[ColumnDef], title_field: UUID |
     return ""
 
 
+# The tints an option without a colour of its own takes by its place in its
+# column, as the console's option chips do, so a calendar coloured by a
+# column whose options nobody coloured still tells them apart.
+_OPTION_TONES: tuple[OptionColor, ...] = ("blue", "green", "yellow", "purple", "red", "gray")
+
+
 def _colour(record: RecordRead, columns: Sequence[ColumnDef], color_by: UUID | None) -> str | None:
     if color_by is None:
         return None
@@ -159,8 +172,10 @@ def _colour(record: RecordRead, columns: Sequence[ColumnDef], color_by: UUID | N
     value = record.values.get(str(color_by))
     if column is None or value is None:
         return None
-    option = next((item for item in column.options if str(item.id) == str(value)), None)
-    return option.color if option is not None else None
+    for index, option in enumerate(column.options):
+        if str(option.id) == str(value):
+            return option.color or _OPTION_TONES[index % len(_OPTION_TONES)]
+    return None
 
 
 class CalendarOperations(TableViewOperations):

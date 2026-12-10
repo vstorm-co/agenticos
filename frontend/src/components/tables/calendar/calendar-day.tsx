@@ -9,6 +9,9 @@ import { cn } from "@/lib/utils";
 
 import { CalendarEntry, type CalendarEntryModel } from "./calendar-entry";
 
+/** The height of one bar's lane in a month's week, its gap included. */
+export const LANE_PX = 24;
+
 /** What a day needs to draw its entries and react to them. */
 export interface DayActions {
   untitled: string;
@@ -32,19 +35,26 @@ export function CalendarDay({
   today,
   actions,
   className,
+  overlay,
 }: {
   day: string;
   heading: ReactNode;
   entries: CalendarEntryModel[];
   limit: number;
+  /**
+   * In a month, the week draws the day's entries as bars across its days: the
+   * day keeps room for `lanes` of them and offers the `hidden` rest behind
+   * "N more", listing all of its entries.
+   */
+  overlay?: { lanes: number; hidden: number };
   muted?: boolean;
   today?: boolean;
   actions: DayActions;
   className?: string;
 }) {
   const t = useTranslations("tables.calendar");
-  const shown = entries.slice(0, limit);
-  const hidden = entries.length - shown.length;
+  const shown = overlay ? [] : entries.slice(0, limit);
+  const hidden = overlay ? overlay.hidden : entries.length - shown.length;
   const draw = (entry: CalendarEntryModel) => (
     <CalendarEntry
       key={entry.key}
@@ -84,6 +94,9 @@ export function CalendarDay({
           </button>
         )}
       </div>
+      {overlay && overlay.lanes > 0 && (
+        <div aria-hidden style={{ height: overlay.lanes * LANE_PX }} className="shrink-0" />
+      )}
       {shown.map(draw)}
       {hidden > 0 && (
         <Popover>

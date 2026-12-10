@@ -195,7 +195,7 @@ export function ViewSelect({
           >
             <SelectTrigger
               className={cn(
-                "h-full min-w-0 flex-1 bg-transparent text-[13px] shadow-none sm:w-48 sm:flex-none",
+                "h-full min-w-0 flex-1 bg-transparent text-[13px] shadow-none sm:w-40 sm:flex-none",
                 (canCreate || active?.can_manage || active?.can_delete) && "max-sm:rounded-r-none",
                 canCreate && "sm:rounded-r-none",
               )}
@@ -303,8 +303,9 @@ export function ViewSelect({
           <Button
             type="button"
             variant="ghost"
-            size="sm"
-            className="text-muted-foreground h-8 gap-1.5 px-2 text-xs max-sm:hidden"
+            size="icon"
+            className="text-muted-foreground size-8 max-sm:hidden"
+            aria-label={active.visibility === "private" ? t("private") : t("shared")}
             title={active.visibility === "private" ? t("makeShared") : t("makePrivate")}
             onClick={() =>
               void onSetVisibility(
@@ -318,7 +319,6 @@ export function ViewSelect({
             ) : (
               <Users className="h-3.5 w-3.5" aria-hidden />
             )}
-            {active.visibility === "private" ? t("private") : t("shared")}
           </Button>
         )}
         {active?.can_manage && (

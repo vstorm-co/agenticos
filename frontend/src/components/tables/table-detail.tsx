@@ -144,17 +144,20 @@ function parseTab(value: string | null): ViewKind {
     : "table";
 }
 
-/** What a new calendar view starts from: the first live date column, by month. */
+/** What a new calendar view starts from: the first live date column, by month, coloured by the first choice column. */
 function defaultCalendar(columns: ColumnDef[], dateField?: string): CalendarConfig | null {
   const dated = columns.find((column) =>
     dateField ? column.id === dateField : column.type === "date" || column.type === "datetime",
   );
   if (!dated) return null;
+  // Coloured from the start by the first choice column, as a calendar app
+  // colours by calendar: a month of grey entries reads as one.
+  const colour = columns.find((column) => column.type === "single_select");
   return {
     date_field: dated.id,
     end_field: null,
     title_field: null,
-    color_by: null,
+    color_by: colour?.id ?? null,
     mode: "month",
     layers: [],
   };
@@ -951,7 +954,7 @@ export function TableDetail({ id, embedded = false }: { id: string; embedded?: b
               value={searchDraft}
               onChange={setSearchDraft}
               placeholder={t("search")}
-              className="min-w-0 max-sm:basis-full sm:w-48 sm:flex-none max-sm:[&>input]:h-11"
+              className="min-w-0 max-sm:basis-full sm:w-40 sm:flex-none max-sm:[&>input]:h-11"
             />
             <RecordFiltersPopover
               columns={liveColumns.filter(filterable)}

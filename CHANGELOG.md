@@ -72,6 +72,7 @@ Two things are versioned separately from this file and worth knowing about:
 - Dragging a kanban card is smooth: the lifted card follows the pointer without re-rendering the board, a card held at the board's edge keeps scrolling it, faster nearer the edge, and in the phone app a tick marks each lane it enters and the drop.
 - **Tables** no longer opens on a row of templates: **New table** asks first whether to start blank, from your task board or from a template. The list of tables uses the console's list table, with each row opening its table.
 - A table's views have one bar: the format, search, filter, sort and view settings, with the saved view at its end. Only the open format is named, the others are icons. A column fill's progress is a quiet line over the records instead of a framed banner.
+- A calendar's month draws a record that spans several days as one bar across them, three bars stacked in a week with **N more** on a day for the rest. A new calendar is coloured by the table's first single-select column, and an option with no colour of its own takes one by its place in the column, so a calendar coloured by it no longer reads grey. The saved view's sharing toggle beside the view picker is an icon.
 
 ### Fixed
 

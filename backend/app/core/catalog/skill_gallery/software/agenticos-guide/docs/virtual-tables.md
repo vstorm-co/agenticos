@@ -722,9 +722,12 @@ A kanban board without saved grouping uses the only live single-select column au
 datetime column. The first time, it asks which date column places each record, and
 saves a private view named after it. A second column of the same type can mark where
 a record ends, so it spans several days; another column can title it, and a
-single-select column can colour it by its option. **Today** and the arrows move
-through the calendar, and switching between month, week and day there changes nothing
-stored. On a month, a day shows three records and **N more** opens the rest.
+single-select column can colour it by its option: a new calendar takes the table's
+first one, and an option with no colour of its own takes one by its place in the
+column. **Today** and the arrows move through the calendar, and switching between
+month, week and day there changes nothing stored. On a month, a record that spans
+several days is one bar across them, three bars stack in a week and **N more** on a
+day opens the rest.
 
 A `date` value names a day and is shown on that day wherever the viewer is. A
 `datetime` value is an instant and lands on the viewer's own day, with its time.

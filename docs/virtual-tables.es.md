@@ -1,5 +1,5 @@
 ---
-source_sha: "3a204f64cf2c"
+source_sha: "167cc2045c4f"
 ---
 
 # Virtual Tables { #virtual-tables }
@@ -762,9 +762,11 @@ de fecha o de fecha y hora. La primera vez pregunta qué columna de fecha sitúa
 registro y guarda una vista privada con su nombre. Una segunda columna del mismo tipo
 puede marcar dónde termina un registro, que entonces abarca varios días; otra columna
 puede darle título, y una columna de selección única puede colorearlo según su
-opción. **Today** y las flechas recorren el calendario, y cambiar ahí entre mes,
-semana y día no guarda nada. En el mes, un día muestra tres registros y **N more**
-abre el resto.
+opción: un calendario nuevo toma la primera de la tabla, y una opción sin color propio
+recibe uno según su lugar en la columna. **Today** y las flechas recorren el
+calendario, y cambiar ahí entre mes, semana y día no guarda nada. En el mes, un
+registro que abarca varios días es una barra a través de ellos, una semana apila tres
+barras y **N more** en un día abre el resto.
 
 Un valor `date` nombra un día y se muestra en ese día esté donde esté quien mira. Un
 valor `datetime` es un instante y cae en el día propio de quien mira, con su hora. Los

@@ -2346,7 +2346,8 @@ describe("the calendar tab", () => {
         name: "Calendar by Due",
         kind: "calendar",
         visibility: "private",
-        config: { ...emptyConfig, calendar: CALENDAR },
+        // Coloured from the start by the table's choice column.
+        config: { ...emptyConfig, calendar: { ...CALENDAR, color_by: "c2" } },
       }),
     );
     await waitFor(() => expect(window.location.search).toContain("viewId=v-new"));
