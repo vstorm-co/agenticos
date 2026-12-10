@@ -322,7 +322,7 @@ async def read_for_turn(
     from app.db.session import get_db_context
 
     views: dict[UUID, ReadView] = {}
-    waiting: list[UUID] = []
+    waiting: dict[UUID, str] = {}
     for chat_file in files:
         view = view_of(chat_file)
         if chat_file.file_type not in READER_DEPENDENT:
@@ -345,7 +345,7 @@ async def read_for_turn(
             view = view_of(row)
         views[chat_file.id] = view
         if view.status == "pending":
-            waiting.append(chat_file.id)
+            waiting[chat_file.id] = actual.key
     if waiting:
         views.update(await _wait(waiting))
     return views
@@ -410,17 +410,20 @@ async def turn_files(
     ]
 
 
-async def _wait(file_ids: list[UUID]) -> dict[UUID, ReadView]:
-    """Wait for background reads to settle, for as long as a turn may wait on them.
+async def _wait(readers: dict[UUID, str]) -> dict[UUID, ReadView]:
+    """Wait for each file's read by the reader named for it to settle, for as long as
+    a turn may wait on them.
 
     A read still pending at the deadline is reported as pending: the turn goes on,
-    and the model is told the file is still being read.
+    and the model is told the file is still being read. So is a file another turn has
+    meanwhile given to a different reader - the same upload attached to two agents
+    that read differently: its text would be that reader's, not this agent's.
     """
     from app.db.session import get_db_context
 
     deadline = datetime.now(UTC) + timedelta(seconds=settings.CHAT_ATTACHMENT_READ_WAIT_SECONDS)
     settled: dict[UUID, ReadView] = {}
-    pending = set(file_ids)
+    pending = set(readers)
     while pending:
         async with get_db_context() as db:
             for file_id in list(pending):
@@ -429,7 +432,12 @@ async def _wait(file_ids: list[UUID]) -> dict[UUID, ReadView]:
                     pending.discard(file_id)
                     continue
                 view = view_of(row)
-                if view.status != "pending" or datetime.now(UTC) >= deadline:
+                if (view.read_by or BUILTIN) != readers[file_id]:
+                    settled[file_id] = replace(
+                        view, status="pending", parsed_content=None, error=None
+                    )
+                    pending.discard(file_id)
+                elif view.status != "pending" or datetime.now(UTC) >= deadline:
                     settled[file_id] = view
                     pending.discard(file_id)
         if pending:

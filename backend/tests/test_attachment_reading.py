@@ -356,7 +356,7 @@ class TestATurnsFiles:
 
         assert views[stale.id] == done
         assert begin.await_args.args[1] == VIA
-        wait.assert_awaited_once_with([stale.id])
+        wait.assert_awaited_once_with({stale.id: VIA.key})
 
     async def test_a_file_read_again_at_once_is_not_waited_for(self) -> None:
         unread = _file(read_status="unread", read_by="none", parsed_content=None)
@@ -407,7 +407,7 @@ class TestWaiting:
         }
         get = AsyncMock(side_effect=lambda db, file_id: answers[file_id].pop(0))
         with patch("app.db.session.get_db_context", _session), patch(f"{_REPO}.get_by_id", new=get):
-            settled = await reading._wait([first, gone])
+            settled = await reading._wait({first: "builtin", gone: "builtin"})
 
         assert settled == {
             first: ReadView(parsed_content="done", status="ready", error=None, read_by="builtin")
@@ -422,9 +422,39 @@ class TestWaiting:
             patch("app.db.session.get_db_context", _session),
             patch(f"{_REPO}.get_by_id", new=AsyncMock(return_value=running)),
         ):
-            settled = await reading._wait([running.id])
+            settled = await reading._wait({running.id: "builtin"})
 
         assert settled[running.id].status == "pending"
+
+    async def test_a_file_another_turn_gave_to_another_reader_is_not_its_text(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """One upload attached to two agents that read it differently: the second turn's
+        reader took the file over, and its text is not this agent's (Codex on #3991)."""
+        monkeypatch.setattr(reading, "WAIT_POLL_SECONDS", 0)
+        theirs = _file(read_status="ready", read_by="builtin", parsed_content="their text")
+        with (
+            patch("app.db.session.get_db_context", _session),
+            patch(f"{_REPO}.get_by_id", new=AsyncMock(return_value=theirs)),
+        ):
+            settled = await reading._wait({theirs.id: VIA.key})
+
+        assert settled[theirs.id] == ReadView(
+            parsed_content=None, status="pending", error=None, read_by="builtin"
+        )
+
+    async def test_a_row_from_before_readers_were_recorded_was_read_built_in(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        monkeypatch.setattr(reading, "WAIT_POLL_SECONDS", 0)
+        old = _file(read_by=None, parsed_content="old text")
+        with (
+            patch("app.db.session.get_db_context", _session),
+            patch(f"{_REPO}.get_by_id", new=AsyncMock(return_value=old)),
+        ):
+            settled = await reading._wait({old.id: "builtin"})
+
+        assert settled[old.id].parsed_content == "old text"
 
 
 class TestTheTurnsCopies:
