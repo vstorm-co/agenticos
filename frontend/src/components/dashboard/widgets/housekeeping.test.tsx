@@ -33,7 +33,12 @@ const state = vi.hoisted(() => ({
   findingsError: null as Error | null,
   refetchFindings: vi.fn(),
   types: [] as unknown[],
+  maySetUp: true,
 }));
+vi.mock("@/hooks/use-permissions", () => ({
+  usePermissions: () => ({ can: (perm: string) => perm === "org:settings" && state.maySetUp }),
+}));
+vi.mock("@/hooks/use-organizations", () => ({ useTenantId: () => "org-1" }));
 vi.mock("@/hooks/use-housekeeping-findings", () => ({
   useHousekeepingSummary: () => state.summary,
   useHousekeepingWeekly: () => state.weekly,
@@ -143,9 +148,9 @@ function finding(overrides: Partial<HousekeepingFinding> = {}): HousekeepingFind
   };
 }
 
-function summarize(items: HousekeepingSummaryItem[], moneyVisible = true) {
+function summarize(items: HousekeepingSummaryItem[], moneyVisible = true, enabled = true) {
   state.summary = {
-    data: { items, as_of: "2026-12-01T00:00:00Z", money_visible: moneyVisible },
+    data: { items, as_of: "2026-12-01T00:00:00Z", money_visible: moneyVisible, enabled },
     isLoading: false,
     error: null,
     refetch: vi.fn(),
@@ -188,6 +193,7 @@ beforeEach(() => {
   state.weekly = { data: undefined, error: null, refetch: vi.fn() };
   state.findingsError = null;
   state.refetchFindings.mockReset();
+  state.maySetUp = true;
   summarize([]);
 });
 
@@ -204,6 +210,27 @@ describe("the housekeeping card", () => {
     expect(screen.getByText("Nothing to review.")).toBeInTheDocument();
   });
 
+  it("tells an administrator housekeeping is off and links to the setting", () => {
+    summarize([], true, false);
+    const { container } = show();
+
+    expect(screen.getByText("Housekeeping is off.")).toBeVisible();
+    expect(screen.getByRole("link", { name: "Switch it on" })).toHaveAttribute(
+      "href",
+      "/orgs/org-1/members?tab=governance",
+    );
+    expect(container.querySelector("[data-widget-empty]")).toBeNull();
+  });
+
+  it("tells a member housekeeping is off without a link they could not use", () => {
+    state.maySetUp = false;
+    summarize([], true, false);
+    show();
+
+    expect(screen.getByText("Housekeeping is off.")).toBeVisible();
+    expect(screen.queryByRole("link", { name: "Switch it on" })).toBeNull();
+  });
+
   it("shows a failed read rather than hiding, and retries it", async () => {
     const refetch = vi.fn();
     state.summary = { data: undefined, isLoading: false, error: new Error("502"), refetch };
@@ -216,7 +243,7 @@ describe("the housekeeping card", () => {
 
   it("keeps a failed refetch visible after a read that found nothing", () => {
     state.summary = {
-      data: { items: [], as_of: "2026-12-01T00:00:00Z", money_visible: true },
+      data: { items: [], as_of: "2026-12-01T00:00:00Z", money_visible: true, enabled: true },
       isLoading: false,
       error: new Error("502"),
       refetch: vi.fn(),

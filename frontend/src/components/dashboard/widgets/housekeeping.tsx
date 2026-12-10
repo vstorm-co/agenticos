@@ -7,11 +7,14 @@ import { useLocale, useTranslations } from "next-intl";
 
 import { FindingBadge, HousekeepingHint, ReviewButton } from "@/components/housekeeping";
 import { useMoney } from "@/components/providers/currency-provider";
+import { usePermissions } from "@/hooks";
 import {
   useHousekeepingFindings,
   useHousekeepingSummary,
   useHousekeepingWeekly,
 } from "@/hooks/use-housekeeping-findings";
+import { useTenantId } from "@/hooks/use-organizations";
+import { Perm } from "@/types/permissions";
 import { WidgetFrame } from "../widget-frame";
 import { WidgetErrorBody, WidgetSkeleton } from "../widget-states";
 import { MeasureSwitch, TypeBars, WeeklyTrend, type Measure } from "./housekeeping-charts";
@@ -28,7 +31,7 @@ const SHOWN = 3;
  * What the caller could clean up: how many resources wait for review and what
  * that would save, by type and over the last eight weeks, with every
  * suggestion one button away. It takes no space on the page when there is
- * nothing to review.
+ * nothing to review, and says so when the organization has housekeeping off.
  */
 export function HousekeepingWidget({ title, hint, options }: DashboardWidgetProps) {
   const t = useTranslations("dashboard.widgets.housekeeping");
@@ -42,7 +45,9 @@ export function HousekeepingWidget({ title, hint, options }: DashboardWidgetProp
 
   const items = summary.data?.items ?? [];
   const count = items.reduce((total, item) => total + item.count, 0);
-  const empty = summary.isLoading || (!summary.error && summary.data !== undefined && count === 0);
+  const off = summary.data?.enabled === false;
+  const empty =
+    summary.isLoading || (!summary.error && summary.data !== undefined && !off && count === 0);
   const moneyVisible = summary.data?.money_visible === true;
   const amounts = items.flatMap((item) =>
     item.estimated_monthly_usd === null ? [] : [Number(item.estimated_monthly_usd)],
@@ -60,6 +65,8 @@ export function HousekeepingWidget({ title, hint, options }: DashboardWidgetProp
           <WidgetSkeleton />
         ) : summary.error ? (
           <WidgetErrorBody onRetry={() => void summary.refetch()} />
+        ) : off ? (
+          <SwitchedOff />
         ) : count === 0 ? (
           <p className="text-muted-foreground flex items-center gap-2 py-4 text-sm">
             <Broom aria-hidden className="h-4 w-4" />
@@ -134,5 +141,23 @@ function TopThree({ findings }: { findings: HousekeepingFinding[] }) {
         ))}
       </ul>
     </section>
+  );
+}
+
+/** Everyone is told housekeeping is off; only who may switch it on is pointed to the setting. */
+function SwitchedOff() {
+  const t = useTranslations("dashboard.widgets.housekeeping");
+  const { can } = usePermissions();
+  const tenant = useTenantId();
+  return (
+    <p className="text-muted-foreground flex flex-wrap items-center gap-2 py-4 text-sm">
+      <Broom aria-hidden className="h-4 w-4" />
+      {t("off")}
+      {can(Perm.orgSettings) && tenant && (
+        <Link href={`/orgs/${tenant}/members?tab=governance`} className="text-primary underline">
+          {t("switchOn")}
+        </Link>
+      )}
+    </p>
   );
 }

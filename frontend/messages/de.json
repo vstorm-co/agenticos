@@ -4114,7 +4114,9 @@
           "saving": "Ersparnis pro Monat",
           "since": "Seit",
           "review": "Prüfen"
-        }
+        },
+        "off": "Aufräumen ist ausgeschaltet.",
+        "switchOn": "Einschalten"
       }
     },
     "edit": {
@@ -11093,10 +11095,14 @@
         "eval_schedule_unchanged": "Geplante Eval-Suite, deren Runs nichts Geändertes prüfen",
         "model_profile": "Modell seit dem Hinzufügen nie genutzt",
         "agent_expensive_model": "Selten genutzter Agent auf einem der teuersten Modelle",
-        "auto_pause": "Ungelesene Routinen und nicht durchsuchte Synchronisierungen automatisch pausieren"
+        "auto_pause": "Ungelesene Routinen und nicht durchsuchte Synchronisierungen automatisch pausieren",
+        "enabled": "Aufräumen"
       },
       "autoPauseHint": "Aus, bis es eingeschaltet wird. Hat niemand die Ergebnisse einer Routine gelesen oder eine Wissensdatenbank durchsucht, bis ihr Schwellenwert erreicht ist, wird die verantwortliche Person gewarnt und eine Woche später pausiert, sofern niemand sie vorher behält oder nutzt. Das Aufräumen archiviert oder löscht nie etwas, und der normale Schalter setzt sie fort.",
-      "keyAutoRevokeHint": "Aus, bis es eingeschaltet wird. Ein widerrufener Schlüssel kann nicht wiederhergestellt werden. Behalten verhindert das; Später erinnern nicht."
+      "keyAutoRevokeHint": "Aus, bis es eingeschaltet wird. Ein widerrufener Schlüssel kann nicht wiederhergestellt werden. Behalten verhindert das; Später erinnern nicht.",
+      "customise": "Regeln anpassen",
+      "offHint": "Ausgeschaltet wird nichts vorgeschlagen, nichts pausiert und kein API-Schlüssel widerrufen. Offene Vorschläge kommen zurück, wenn Sie es wieder einschalten.",
+      "keysSuspended": "Aufräumen ist für diese Organisation ausgeschaltet, daher wird bis zum erneuten Einschalten kein Schlüssel gewarnt oder widerrufen."
     },
     "routineTrust": "Routinen dürfen ihrem Agenten vertrauen",
     "routineTrustDescription": "Ob eine Routine künftige Tools und Quellen ihres Agenten nutzen darf, ohne dass ihr Ersteller sie erneut prüft.",

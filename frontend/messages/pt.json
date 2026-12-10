@@ -4128,7 +4128,9 @@
           "saving": "Economia por mês",
           "since": "Desde",
           "review": "Revisar"
-        }
+        },
+        "off": "A arrumação está desligada.",
+        "switchOn": "Ligar"
       }
     },
     "edit": {
@@ -11177,10 +11179,14 @@
         "eval_schedule_unchanged": "Suíte de avaliação agendada cujas execuções não verificam nada que mudou",
         "model_profile": "Modelo nunca usado desde que foi adicionado",
         "agent_expensive_model": "Agent pouco usado em um dos modelos mais caros",
-        "auto_pause": "Pausar automaticamente rotinas não lidas e sincronizações não pesquisadas"
+        "auto_pause": "Pausar automaticamente rotinas não lidas e sincronizações não pesquisadas",
+        "enabled": "Arrumação"
       },
       "autoPauseHint": "Desligado até alguém o ligar. Quando ninguém leu os resultados de uma rotina, ou pesquisou uma base de conhecimento, durante o seu limite, quem responde por ela é avisado e ela é pausada uma semana depois, a menos que alguém a mantenha ou a use antes. A arrumação nunca arquiva nem apaga nada, e o interruptor habitual retoma-a.",
-      "keyAutoRevokeHint": "Desligado até alguém o ligar. Uma chave revogada não pode ser restaurada. Manter impede isto; Lembrar mais tarde não."
+      "keyAutoRevokeHint": "Desligado até alguém o ligar. Uma chave revogada não pode ser restaurada. Manter impede isto; Lembrar mais tarde não.",
+      "customise": "Personalizar regras",
+      "offHint": "Desligado, nada é sugerido, nada é pausado e nenhuma chave de API é revogada. As sugestões já abertas voltam quando você o religar.",
+      "keysSuspended": "A arrumação está desligada nesta organização, então nenhuma chave é avisada ou revogada até que seja religada."
     },
     "routineTrust": "Rotinas podem confiar no agente delas",
     "routineTrustDescription": "Se uma rotina pode usar futuras ferramentas e fontes do agente dela sem que o criador as revise novamente.",

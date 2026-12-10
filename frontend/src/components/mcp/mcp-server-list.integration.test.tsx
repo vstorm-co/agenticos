@@ -139,7 +139,12 @@ let permissions: Permission[] = [Perm.mcpManage, Perm.connectionsManage];
 /** A member's archived accounts, which only the Archived view reads. */
 let archivedOwn: McpConnectionRecord[] = [];
 /** What housekeeping suggests reviewing, which the banner and the review view read. */
-let reviewSummary: HousekeepingSummary = { items: [], as_of: null, money_visible: true };
+let reviewSummary: HousekeepingSummary = {
+  items: [],
+  as_of: null,
+  money_visible: true,
+  enabled: true,
+};
 let reviewFindings: HousekeepingFinding[] = [];
 
 function serve(org: OrgMcpConnectionRecord[], own: McpConnectionRecord[]) {
@@ -284,7 +289,7 @@ beforeEach(() => {
   registryResults = [];
   archivedOwn = [];
   builtInNames.current = [];
-  reviewSummary = { items: [], as_of: null, money_visible: true };
+  reviewSummary = { items: [], as_of: null, money_visible: true, enabled: true };
   reviewFindings = [];
 });
 
@@ -2020,6 +2025,7 @@ describe("the servers to review", () => {
       ],
       as_of: "2026-12-01T00:00:00Z",
       money_visible: true,
+      enabled: true,
     };
     reviewFindings = [unused];
     vi.clearAllMocks();

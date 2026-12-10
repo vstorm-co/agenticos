@@ -4089,7 +4089,9 @@
           "saving": "Tiết kiệm mỗi tháng",
           "since": "Từ",
           "review": "Xem xét"
-        }
+        },
+        "off": "Dọn dẹp đang tắt.",
+        "switchOn": "Bật lên"
       }
     },
     "edit": {
@@ -11254,10 +11256,14 @@
         "eval_schedule_unchanged": "Bộ kiểm thử theo lịch có các run không kiểm tra gì đã thay đổi",
         "model_profile": "Mô hình chưa từng dùng kể từ khi được thêm",
         "agent_expensive_model": "Agent ít dùng trên một trong những mô hình đắt nhất",
-        "auto_pause": "Tự động tạm dừng các tác vụ định kỳ không ai đọc và các lần đồng bộ không ai tìm kiếm"
+        "auto_pause": "Tự động tạm dừng các tác vụ định kỳ không ai đọc và các lần đồng bộ không ai tìm kiếm",
+        "enabled": "Dọn dẹp"
       },
       "autoPauseHint": "Tắt cho đến khi được bật. Khi không ai đọc kết quả của một tác vụ định kỳ, hoặc tìm kiếm trong một cơ sở tri thức, trong suốt ngưỡng của nó, người chịu trách nhiệm sẽ được cảnh báo và nó bị tạm dừng một tuần sau đó, trừ khi có người giữ lại hoặc dùng nó trước. Dọn dẹp không bao giờ lưu trữ hay xóa bất cứ thứ gì, và công tắc thông thường sẽ tiếp tục nó.",
-      "keyAutoRevokeHint": "Tắt cho đến khi được bật. Khóa đã thu hồi không thể khôi phục. Chọn Giữ lại để ngăn việc này; Nhắc tôi sau thì không."
+      "keyAutoRevokeHint": "Tắt cho đến khi được bật. Khóa đã thu hồi không thể khôi phục. Chọn Giữ lại để ngăn việc này; Nhắc tôi sau thì không.",
+      "customise": "Tùy chỉnh quy tắc",
+      "offHint": "Khi tắt, không có gợi ý nào, không có gì bị tạm dừng và không khóa API nào bị thu hồi. Các gợi ý đang mở sẽ quay lại khi bạn bật lại.",
+      "keysSuspended": "Dọn dẹp đang tắt cho tổ chức này, nên không khóa nào bị cảnh báo hay thu hồi cho đến khi bật lại."
     },
     "routineTrust": "Routine có thể tin cậy agent của mình",
     "routineTrustDescription": "Một routine có được dùng các công cụ và nguồn mà agent của nó có thêm sau này mà không cần người tạo xem xét lại hay không.",
