@@ -65,49 +65,7 @@ Two things are versioned separately from this file and worth knowing about:
 - Re-ingest a PyMuPDF collection to get headings, emphasis, lists, footnotes, Symbol-font characters and ligatures as letters in its text.
 - Re-ingest PyMuPDF and LiteParse collections to apply the new header and footer rule. A running header or footer now stays on the first page it appears on; switch **Remove headers and footers** off to keep every line.
 - Re-ingest a collection with links in its text to leave link addresses out of its embeddings, and a PyMuPDF or LiteParse collection to get its web links.
-- **Continue a failed test run from the failed step.** The canvas run bar offers
-  **Continue**: a test run of the current draft that starts at the failed step, where
-  the unchanged steps before it hand on what they output in the failed run. Steps that
-  decide the route run again, and a loop before the failed step runs its whole body
-  again, side effects included. The run bar keeps its step states after an edit, says
-  **Draft changed since last run**, and shows no state on a step edited since.
-- **Always the live version** in a **Run an agent** step follows the agent's live
-  version at run time, and fails with the reason instead of falling back when it cannot
-  run. The run card names the version that answered.
-- **Reused** and **Pinned** step states in the run view, with the original run's time
-  and link for a reused step, and **Open agent run** with an error reference on a failed
-  agent step.
-- **Keep this input for test runs** in the test dialog pins the input on the trigger,
-  so **Test draft** starts with it. The dialog prefills from the last test, shows each
-  field's type, explains JSON mistakes with their line and column, and formats JSON.
-- **Edited since pinned** warns when a pinned step's settings change after it was
-  pinned. **Pin step** and **Unpin step** are in the step's right-click menu.
-- **Quick Log values.** Messages can use `{{output}}`, `{{input}}` and `{{error}}`, and
-  new quick logs write the step's output or error by default. The message editor lists
-  the values on `{{` and has an insert button. The Logs page shows test runs by default,
-  has a **Test runs** switch and a **Last run only** filter.
 
-### Changed
-
-- **Data** on a step's parameter is a searchable tree with steps folded until needed,
-  and a text value's preview keeps its line breaks and folds long text.
-- Pinned data is now named **Pin step**, **Unpin step** and **Edit pinned data**.
-- New quick logs write each step's output into their lines by default. Log lines are
-  read by the people who can read the run, so the audience does not change; existing
-  quick logs keep their message.
-- The workflow **Logs** page includes test runs unless its **Test runs** switch is
-  off, so a saved Logs link without `test=0` now shows test lines too. Alert links
-  name `test=0`; the API still leaves test runs out unless `include_test` is set.
-
-### Fixed
-
-- A right-button drag on the canvas no longer opens the step picker in Windows browsers.
-- A refused run names the step instead of its id.
-
-### Upgrading
-
-- Migration `0429_node_attempt_stand_in` adds `node_attempts.stand_in` and
-  `workflow_runs.reused_node_ids`, both nullable, with no backfill.
 ## [1.118.1] - 2026-12-09
 
 ### Changed

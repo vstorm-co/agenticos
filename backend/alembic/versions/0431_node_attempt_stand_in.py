@@ -11,8 +11,8 @@ run, so the run also records which steps those were (`workflow_runs.reused_node_
 and the dispatcher reads them as `reused` rather than `pinned`. Null for every run
 that did not continue.
 
-Revision ID: 0429_node_attempt_stand_in
-Revises: 0428_workflow_input_notices
+Revision ID: 0431_node_attempt_stand_in
+Revises: 0430_app_task_conversation
 Create Date: 2026-12-10
 """
 
@@ -21,8 +21,8 @@ from sqlalchemy.dialects import postgresql
 
 from alembic import op
 
-revision: str = "0429_node_attempt_stand_in"
-down_revision: str = "0428_workflow_input_notices"
+revision: str = "0431_node_attempt_stand_in"
+down_revision: str = "0430_app_task_conversation"
 branch_labels: None = None
 depends_on: None = None
 
