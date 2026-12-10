@@ -123,6 +123,40 @@ it("drops a download's refusal once the listing names the file another way", asy
   expect(screen.getByRole("button", { name: /Download/ })).toBeInTheDocument();
 });
 
+it("holds a placeholder, not a verdict, between the turn's end and its listing", async () => {
+  const workspaceFile: PresentedFile = {
+    ...projectFile,
+    origin: { kind: "agent", workspace_id: "w-1" },
+  };
+  let answer: (value: ReturnType<typeof listing>) => void = () => {};
+  vi.mocked(apiClient.get)
+    .mockResolvedValueOnce(listing([]))
+    .mockReturnValueOnce(new Promise((resolve) => (answer = resolve)));
+  const { settle } = show(workspaceFile, true);
+  expect(await screen.findByRole("button", { name: "Open" })).toBeInTheDocument();
+
+  settle();
+
+  expect(screen.queryByText(/deleted or moved/)).not.toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: "Open" })).not.toBeInTheDocument();
+  expect(screen.getByTestId("presented-file")).toHaveAttribute("aria-busy", "true");
+  answer(listing(["Quotes/proposal.xlsx"]));
+  expect(await screen.findByRole("button", { name: "Open" })).toBeInTheDocument();
+  expect(screen.getByTestId("presented-file")).toHaveAttribute("aria-busy", "false");
+  expect(screen.queryByText(/deleted or moved/)).not.toBeInTheDocument();
+});
+
+it("shows a placeholder while an earlier conversation's card reads its listing", async () => {
+  let answer: (value: ReturnType<typeof listing>) => void = () => {};
+  vi.mocked(apiClient.get).mockReturnValueOnce(new Promise((resolve) => (answer = resolve)));
+  show();
+  expect(screen.getByTestId("presented-file")).toHaveAttribute("aria-busy", "true");
+  expect(screen.queryByRole("button", { name: /Download/ })).not.toBeInTheDocument();
+  answer(listing(["proposal.xlsx"]));
+  expect(await screen.findByText(/deleted or moved/)).toBeInTheDocument();
+  expect(screen.getByTestId("presented-file")).toHaveAttribute("aria-busy", "false");
+});
+
 it("parses only the server's reference, never a refusal sentence", () => {
   expect(parsePresentedFile("No file exists at that path.")).toBeNull();
   expect(
