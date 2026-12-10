@@ -266,6 +266,33 @@ describe("knowledge bases housekeeping suggests reviewing", () => {
     expect(router.push).toHaveBeenCalledWith("/rag/kb-2");
   });
 
+  it("shows a pause housekeeping plans for a base on its card, and none once it is made", async () => {
+    withSuggestions([SUGGESTION]);
+    const listed = vi.mocked(apiClient.get).getMockImplementation();
+    const pause = (resourceId: string, doneAt: string | null) => ({
+      id: `p-${resourceId}`,
+      resource_type: "knowledge_base",
+      resource_id: resourceId,
+      warned_at: "2026-12-10T00:00:00Z",
+      due_at: "2026-12-17T00:00:00Z",
+      done_at: doneAt,
+      source_ids: [],
+    });
+    vi.mocked(apiClient.get).mockImplementation(((endpoint: string, options?: unknown) =>
+      endpoint === "/housekeeping/planned-actions"
+        ? Promise.resolve({ items: [pause("kb-2", null), pause("kb-1", "2026-12-09T00:00:00Z")] })
+        : listed?.(endpoint, options as never)) as typeof apiClient.get);
+    render(<RAGPage />, { wrapper });
+
+    const card = (await screen.findByText("Old policies")).closest("[data-slot=resource-card]");
+    await waitFor(() =>
+      expect(within(card as HTMLElement).getByTestId("planned-pause")).toBeInTheDocument(),
+    );
+    const other = screen.getByText("Handbook").closest("[data-slot=resource-card]");
+    expect(within(other as HTMLElement).queryByTestId("planned-pause")).toBeNull();
+    expect(screen.getAllByTestId("planned-pause")).toHaveLength(1);
+  });
+
   it("says there is nothing to review rather than that every base is archived", async () => {
     withSuggestions([]);
     const user = userEvent.setup();

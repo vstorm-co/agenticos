@@ -7,7 +7,12 @@ import Link from "next/link";
 import { ArchiveRestore, ArrowUpRight, Database, Plus, Sparkles, Search, Plug } from "lucide-react";
 
 import { CreateKBDialog, KnowledgeIntegrations } from "@/components/kb";
-import { FindingActions, FindingBadge, HousekeepingBanner } from "@/components/housekeeping";
+import {
+  FindingActions,
+  FindingBadge,
+  HousekeepingBanner,
+  PlannedPauseBadge,
+} from "@/components/housekeeping";
 import { SearchTab } from "@/components/rag/search-tab";
 import { PageHeader } from "@/components/dashboard/page-header";
 import { ErrorState } from "@/components/states";
@@ -42,7 +47,11 @@ import { useTranslations } from "next-intl";
 import { notArchived } from "@/lib/knowledge-bases";
 import { useKBArchive, useKBCanRestore } from "@/hooks/use-kb-archive";
 import { useConsoleRouter as useRouter } from "@/hooks/use-console-router";
-import { useHousekeepingFindings, useRowFindings } from "@/hooks/use-housekeeping-findings";
+import {
+  useHousekeepingFindings,
+  usePlannedPauses,
+  useRowFindings,
+} from "@/hooks/use-housekeeping-findings";
 import type { HousekeepingFinding } from "@/lib/housekeeping-api";
 
 type RagTab = "bases" | "search" | "integrations";
@@ -327,6 +336,8 @@ function KBCard({ kb, finding }: { kb: KnowledgeBase; finding?: HousekeepingFind
   const { can } = usePermissions();
   const archived = !notArchived(kb);
   const canAdd = can(Perm.agentsEdit) && !archived;
+  const plannedPause = usePlannedPauses("knowledge_base")(kb.id);
+  const pausing = plannedPause?.done_at === null ? plannedPause : undefined;
 
   // The class list below is a class list, not a message. It was in
   // `messages/en.json` as `groupBorderBorderBg2`, read through
@@ -352,7 +363,12 @@ function KBCard({ kb, finding }: { kb: KnowledgeBase; finding?: HousekeepingFind
         </span>
         <div className="min-w-0 flex-1 space-y-1.5">
           <h3 className="text-foreground line-clamp-2 font-semibold break-words">{kb.name}</h3>
-          <AudienceChip visibility={kb.visibility ?? "private"} groups={kb.shared_groups} />
+          {/* Beside who may see it, as on a workflow's card, so the footer is the same on every card. */}
+          <div className="flex min-w-0 flex-wrap items-center gap-1.5">
+            <AudienceChip visibility={kb.visibility ?? "private"} groups={kb.shared_groups} />
+            {finding && <FindingBadge finding={finding} />}
+            {pausing && <PlannedPauseBadge pause={pausing} />}
+          </div>
         </div>
       </ResourceCardHeader>
       {kb.description && (
@@ -363,7 +379,7 @@ function KBCard({ kb, finding }: { kb: KnowledgeBase; finding?: HousekeepingFind
       <div className="pointer-events-none relative mt-auto">
         {(kb.used_by?.length ?? 0) > 0 && <UsedBy agents={kb.used_by} className="mt-2" />}
 
-        <ResourceCardFooter className="text-muted-foreground border-0 pt-0 text-xs max-sm:mt-2">
+        <ResourceCardFooter className="text-muted-foreground mt-3 text-xs max-sm:pt-1.5">
           {kb.is_default && (
             <Badge variant="outline" className="font-normal">
               {t("default")}
@@ -374,21 +390,6 @@ function KBCard({ kb, finding }: { kb: KnowledgeBase; finding?: HousekeepingFind
               {t("archivedBadge")}
             </Badge>
           )}
-          {finding && (
-            <span className="pointer-events-auto relative z-10 flex flex-wrap items-center gap-1.5">
-              <FindingBadge finding={finding} />
-              <FindingActions
-                finding={finding}
-                actions={[
-                  {
-                    key: "open",
-                    label: th("actions.openToReview"),
-                    onSelect: () => router.push(ROUTES.RAG_DETAIL(kb.id)),
-                  },
-                ]}
-              />
-            </span>
-          )}
           {/* The audience chip above already says personal or organization; only
               a deployment-wide collection has something to add. */}
           {kb.scope === "app" && (
@@ -397,19 +398,36 @@ function KBCard({ kb, finding }: { kb: KnowledgeBase; finding?: HousekeepingFind
               <span className="truncate">{t("scopeApp")}</span>
             </span>
           )}
-          {/* Above the card's link, and in the arrow's place for whoever may give
-              it to an agent - the next step after filling a base (#2075). */}
-          {archived ? (
-            <RestoreFromCard kbId={kb.id} />
-          ) : canAdd ? (
-            <AddToAgent
-              resource={{ kind: "collection", id: kb.id }}
-              name={kb.name}
-              className="touch:min-h-11 pointer-events-auto relative z-10 ms-auto h-8 text-[13px]"
-            />
-          ) : (
-            <ArrowUpRight className="ml-auto h-4 w-4 shrink-0" />
-          )}
+          <div className="ml-auto flex items-center gap-1">
+            {finding && (
+              <span className="pointer-events-auto relative z-10">
+                <FindingActions
+                  finding={finding}
+                  plannedPause={pausing}
+                  actions={[
+                    {
+                      key: "open",
+                      label: th("actions.openToReview"),
+                      onSelect: () => router.push(ROUTES.RAG_DETAIL(kb.id)),
+                    },
+                  ]}
+                />
+              </span>
+            )}
+            {/* Above the card's link, and in the arrow's place for whoever may give
+                it to an agent - the next step after filling a base (#2075). */}
+            {archived ? (
+              <RestoreFromCard kbId={kb.id} />
+            ) : canAdd ? (
+              <AddToAgent
+                resource={{ kind: "collection", id: kb.id }}
+                name={kb.name}
+                className="touch:min-h-11 pointer-events-auto relative z-10 h-8 text-[13px]"
+              />
+            ) : (
+              <ArrowUpRight className="h-4 w-4 shrink-0" />
+            )}
+          </div>
         </ResourceCardFooter>
       </div>
     </ResourceCard>
@@ -424,7 +442,7 @@ function RestoreFromCard({ kbId }: { kbId: string }) {
   const t = useTranslations("pages.kb");
   const mayRestore = useKBCanRestore(kbId);
   const { restore } = useKBArchive();
-  if (!mayRestore) return <ArrowUpRight className="ml-auto h-4 w-4 shrink-0" />;
+  if (!mayRestore) return <ArrowUpRight className="h-4 w-4 shrink-0" />;
   return (
     <Button
       type="button"
@@ -432,7 +450,7 @@ function RestoreFromCard({ kbId }: { kbId: string }) {
       variant="outline"
       disabled={restore.isPending}
       onClick={() => restore.mutate(kbId)}
-      className="pointer-events-auto relative z-10 -my-1 ml-auto h-8 text-[13px]"
+      className="pointer-events-auto relative z-10 h-8 text-[13px]"
     >
       <ArchiveRestore className="h-3.5 w-3.5" />
       {t("restore")}
