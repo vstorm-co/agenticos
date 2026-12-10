@@ -133,7 +133,7 @@ describe("the notifications settings page", () => {
       await userEvent.click(next);
     }
 
-    // 91 in-app/email/push options and one selected chat channel for each of 34 events.
+    // 94 in-app/email/push options and one selected chat channel for each of 35 events.
     expect(available.has("Run completed - In-app")).toBe(true);
     expect(available.has("Run completed - Email")).toBe(true);
     expect(available.has("Per-agent usage report - In-app")).toBe(true);
@@ -182,7 +182,10 @@ describe("the notifications settings page", () => {
     for (const channel of ["In-app", "Email", "Push", "Slack"]) {
       expect(available.has(`Workflow approvals and questions - ${channel}`)).toBe(true);
     }
-    expect(available.size).toBe(125);
+    for (const channel of ["In-app", "Email", "Push"]) {
+      expect(available.has(`Cells to review - ${channel}`)).toBe(true);
+    }
+    expect(available.size).toBe(129);
   });
 
   it("renders the stored preference, not a hardcoded on", () => {

@@ -691,6 +691,7 @@ async def test_a_record_gone_after_the_write_gets_no_provenance(monkeypatch):
     assert fill.filled == 1 and record.cell_meta is None
 
 
+@pytest.mark.security
 async def test_a_stopped_fill_or_a_spent_budget_writes_nothing_and_keeps_the_cell_queued(
     monkeypatch,
 ):
