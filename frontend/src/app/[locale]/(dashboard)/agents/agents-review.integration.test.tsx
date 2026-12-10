@@ -425,6 +425,15 @@ describe("housekeeping on the agents gallery", () => {
       });
     }
 
+    it("gives the suggestion a line of its own, under who may use the agent", async () => {
+      render(<AgentsPage />, { wrapper });
+
+      const chip = await within(await card("Idle")).findByText("No real run in 61 days");
+      const slot = chip.parentElement!.parentElement!;
+      expect(slot.previousElementSibling).toHaveTextContent("Private");
+      expect(slot).not.toHaveTextContent("Private");
+    });
+
     it("leaves the models nothing uses to AI & services", async () => {
       search.params = new URLSearchParams("show=review");
       answer({ model_profile: [unusedModel] });

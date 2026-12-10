@@ -76,18 +76,36 @@ export function scheduleName(minutes: unknown): string {
 export function FindingBadge({ finding }: { finding: HousekeepingFinding }) {
   const t = useTranslations("housekeeping.reasons");
   const reason = knownReason(finding);
+  const label =
+    reason === null
+      ? t("other")
+      : t(reason, {
+          days: count(finding.params.days),
+          runs: count(finding.params.runs),
+          changed: count(finding.params.changed),
+          count: count(finding.params.count),
+        });
   return (
-    <Badge variant="outline" className="border-warning/40 bg-warning/5 gap-1">
-      <Broom aria-hidden className="h-3 w-3" />
-      {reason === null
-        ? t("other")
-        : t(reason, {
-            days: count(finding.params.days),
-            runs: count(finding.params.runs),
-            changed: count(finding.params.changed),
-            count: count(finding.params.count),
-          })}
+    <Badge
+      variant="outline"
+      className="border-warning/40 bg-warning/5 max-w-full min-w-0 gap-1"
+      title={label}
+    >
+      <Broom aria-hidden className="h-3 w-3 shrink-0" />
+      <span className="truncate">{label}</span>
     </Badge>
+  );
+}
+
+/**
+ * A card header's line for its suggestion, under the line saying who may use the
+ * resource: a long reason shortens itself here and never pushes that line aside.
+ */
+export function FindingSlot({ finding }: { finding: HousekeepingFinding }) {
+  return (
+    <div className="flex h-5 min-w-0 items-center">
+      <FindingBadge finding={finding} />
+    </div>
   );
 }
 

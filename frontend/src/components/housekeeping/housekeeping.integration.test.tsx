@@ -9,6 +9,7 @@ import { toast } from "sonner";
 import {
   FindingActions,
   FindingBadge,
+  FindingSlot,
   HousekeepingBanner,
   PlannedActionMenu,
   UsageCard,
@@ -145,6 +146,14 @@ describe("the finding badge", () => {
   ])("names %o in a few words", (overrides, text) => {
     render(<FindingBadge finding={finding(overrides as Partial<HousekeepingFinding>)} />);
     expect(screen.getByText(text)).toBeVisible();
+  });
+
+  it("keeps the whole reason on hand when its slot shortens it", () => {
+    render(<FindingSlot finding={finding({ reason_key: "no_real_run", params: { days: 61 } })} />);
+
+    const reason = screen.getByText("No real run in 61 days");
+    expect(reason).toHaveClass("truncate");
+    expect(reason.parentElement).toHaveAttribute("title", "No real run in 61 days");
   });
 });
 

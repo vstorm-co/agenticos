@@ -46,7 +46,7 @@ import { isSystemAgent } from "@/lib/system-agents";
 import type { Agent } from "@/types/agents";
 import { useLocale, useTranslations } from "next-intl";
 
-import { FindingActions, FindingBadge, type FindingAction } from "@/components/housekeeping";
+import { FindingActions, FindingSlot, type FindingAction } from "@/components/housekeeping";
 import { groupsLabel } from "@/components/sharing/audience-chip";
 import type { HousekeepingFinding } from "@/lib/housekeeping-api";
 import { attentionParts } from "@/lib/attention";
@@ -155,12 +155,8 @@ export function AgentCard({
             <div className="flex min-w-0 items-center gap-1.5">
               <AccessChip agent={agent} />
               {attention && <AttentionBadge attention={attention} />}
-              {review && (
-                <span className="shrink-0">
-                  <FindingBadge finding={review.finding} />
-                </span>
-              )}
             </div>
+            {review && <FindingSlot finding={review.finding} />}
           </div>
         </ResourceCardHeader>
         <ResourceCardDescription className="pointer-events-none max-sm:my-3">

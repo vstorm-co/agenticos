@@ -1,5 +1,5 @@
 export { FindingActions, type FindingAction } from "./finding-actions";
-export { FindingBadge, FindingDetail } from "./finding-badge";
+export { FindingBadge, FindingDetail, FindingSlot } from "./finding-badge";
 export { HousekeepingBanner } from "./housekeeping-banner";
 export { HousekeepingHint } from "./housekeeping-hint";
 export { KeptBadge } from "./kept-badge";
