@@ -4,7 +4,12 @@ import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { ParsePreviewDialog, useStagedUploads, type StagedFile } from "./parse-preview-dialog";
+import {
+  DocumentPreviewDialog,
+  ParsePreviewDialog,
+  useStagedUploads,
+  type StagedFile,
+} from "./parse-preview-dialog";
 import { apiClient } from "@/lib/api-client";
 import type { KBDocument } from "@/types";
 
@@ -345,5 +350,62 @@ describe("what a model read", () => {
     expect(await screen.findByText("Page 2")).toBeInTheDocument();
     expect(screen.queryByText("original of manual.pdf")).toBeNull();
     expect(screen.getByText("page 1 / 2")).toBeVisible();
+  });
+});
+
+describe("a document of the list, opened", () => {
+  function open(doc: KBDocument, kbName?: string) {
+    const handlers = { onClose: vi.fn(), onIndexed: vi.fn(), onOpenSettings: vi.fn() };
+    render(<DocumentPreviewDialog kbId="kb-1" kbName={kbName} document={doc} {...handlers} />, {
+      wrapper,
+    });
+    return handlers;
+  }
+
+  it("reads in the window files are added through: the original beside its chunks", async () => {
+    current = row(null, { status: "done", chunk_count: 2 });
+    pages = [{ page_num: 1, width: 600, height: 800 }];
+    open(current, "Manuals");
+
+    expect(screen.getByRole("heading", { name: "manual.pdf" })).toBeInTheDocument();
+    expect(screen.getByText(/In Manuals/)).toBeInTheDocument();
+    expect(await screen.findByRole("listitem", { name: "Chunk 1" })).toBeInTheDocument();
+    expect(await screen.findByText("page 1 / 1")).toBeVisible();
+    // One document: no list of files to pick from or take one out of, nothing to index.
+    expect(screen.queryByRole("list", { name: "Files in this upload" })).toBeNull();
+    expect(screen.queryByRole("button", { name: /Index/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Parse all" })).toBeNull();
+  });
+
+  it("shows the records it became as JSON on request", async () => {
+    current = row(null, { status: "done", chunk_count: 2 });
+    open(current);
+    const json = await screen.findByRole("button", { name: "JSON" });
+
+    await userEvent.click(json);
+
+    expect(json).toHaveAttribute("aria-pressed", "true");
+    expect(await screen.findByText("chunks:")).toBeInTheDocument();
+  });
+
+  it("parses and indexes a stored original from the same window", async () => {
+    current = row("parsed");
+    const handlers = open(current, "Manuals");
+    await screen.findByRole("listitem", { name: "Chunk 1" });
+
+    await userEvent.click(screen.getByRole("button", { name: "Index 1 file" }));
+
+    expect(apiClient.post).toHaveBeenCalledWith("/rag/documents/doc-1/retry");
+    await waitFor(() => expect(handlers.onIndexed).toHaveBeenCalled());
+  });
+
+  it("waits for indexing to finish before showing the chunks", async () => {
+    current = row(null, { status: "processing" });
+    open(current);
+
+    expect(await screen.findByText("The chunks show here once indexing finishes.")).toBeVisible();
+    expect(
+      vi.mocked(apiClient.get).mock.calls.filter(([path]) => String(path).endsWith("/parsed")),
+    ).toHaveLength(0);
   });
 });

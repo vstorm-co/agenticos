@@ -1,5 +1,5 @@
 ---
-source_sha: "cd13dca68a00"
+source_sha: "6b694327c214"
 ---
 
 # Przetwarzanie plików { #file-processing }
@@ -624,6 +624,12 @@ podglądzie przesyłania. **Parsuj** uruchamia parser i podział kolekcji bez
 tworzenia embeddingów, a podgląd pokazuje każdy plik obok tego, czym się stał,
 chunk po ponumerowanym chunku. **Indeksuj** wysyła paczkę dalej; zamknięcie
 podglądu zostawia pliki zapisane, do zaindeksowania później z listy dokumentów.
+
+Dokument otwarty z listy otwiera to samo okno dla tego jednego pliku, więc plik
+wygląda tak samo przed zaindeksowaniem i po nim: zaindeksowany dokument pokazuje
+chunki z indeksu obok oryginału, a przycisk **JSON** same rekordy; zapisany plik
+można tam nadal sparsować i zaindeksować. Sparsowany tekst zaimportowany bez
+pliku pokazuje tylko tekst i jego rekordy.
 
 Oryginał PDF-a jest pokazany jako jego strony, rysowane przez API, a nie w
 przeglądarkowym podglądzie PDF, więc obie strony przewijają się razem:

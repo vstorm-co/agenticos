@@ -1,5 +1,5 @@
 ---
-source_sha: "cd13dca68a00"
+source_sha: "6b694327c214"
 ---
 
 # Dateiverarbeitung { #file-processing }
@@ -670,6 +670,13 @@ Vorschau zeigt jede Datei neben dem, was aus ihr wurde, Chunk für nummerierten
 Chunk. **Indexieren** schickt den Stapel weiter; wer die Vorschau schließt,
 behält die Dateien gespeichert und kann sie später aus der Dokumentliste
 indexieren.
+
+Ein aus der Liste geöffnetes Dokument öffnet dasselbe Fenster für diese eine
+Datei, sodass eine Datei vor und nach der Indexierung gleich aussieht: ein
+indexiertes Dokument zeigt die Chunks seines Index neben dem Original, mit
+**JSON** für die Datensätze selbst, und ein gespeichertes lässt sich dort noch
+parsen und indexieren. Ohne Datei importierter geparster Text zeigt nur den Text
+und seine Datensätze.
 
 Das Original eines PDF wird als seine Seiten gezeigt, von der API gezeichnet,
 statt im PDF-Viewer des Browsers, damit beide Seiten gemeinsam scrollen: Wer

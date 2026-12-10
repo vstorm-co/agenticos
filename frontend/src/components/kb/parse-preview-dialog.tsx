@@ -8,6 +8,7 @@ import { toast } from "sonner";
 
 import { FileIcon } from "@/components/files/file-icon";
 import { BesideOriginal, ParsedCounts, ParsedPreview } from "@/components/kb/beside-original";
+import { StoredJson } from "@/components/kb/file-viewer";
 import {
   Button,
   Dialog,
@@ -21,6 +22,7 @@ import { getErrorMessage } from "@/lib/api-error";
 import { DIALOG_WINDOW } from "@/lib/dialog-sizes";
 import { resolveFileKind } from "@/lib/file-kinds";
 import { qk } from "@/lib/query-keys";
+import { ragStatus } from "@/lib/rag-status";
 import {
   getKBDocument,
   getParsedKBDocument,
@@ -93,11 +95,26 @@ function isStored(item: StagedFile): item is StoredFile {
   return item.documentId !== undefined;
 }
 
-type FileState = "uploading" | "uploadFailed" | "stored" | "parsing" | "parsed" | "parseFailed";
+type FileState =
+  | "uploading"
+  | "uploadFailed"
+  | "stored"
+  | "parsing"
+  | "parsed"
+  | "parseFailed"
+  | "indexing"
+  | "indexed"
+  | "indexFailed";
 
 function fileState(item: StagedFile, row: KBDocument | undefined): FileState {
   if (item.upload === "uploading") return "uploading";
   if (item.upload === "failed") return "uploadFailed";
+  // Past `stored`, the index is what the document is: a preview parse no longer applies.
+  if (row !== undefined && row.status !== "stored") {
+    const { tone } = ragStatus(row.status);
+    if (tone === "progress") return "indexing";
+    return tone === "success" ? "indexed" : "indexFailed";
+  }
   if (row?.parse_state === "parsing") return "parsing";
   if (row?.parse_state === "parsed") return "parsed";
   if (row?.parse_state === "failed") return "parseFailed";
@@ -108,11 +125,14 @@ const POLL_MS = 1500;
 
 interface ParsePreviewDialogProps {
   kbId: string;
-  kbName: string;
+  /** Named in the title of a batch; an opened document names it where it is known. */
+  kbName?: string;
   items: StagedFile[];
   /** Take one file out of the batch, deleting its stored original if there is one. */
   onRemove: (item: StagedFile) => void;
   onClose: () => void;
+  /** One document of the list opened, rather than a batch just added: see `DocumentPreviewDialog`. */
+  document?: KBDocument;
   /**
    * The files queued for indexing, for the page to take out of the preview and show
    * indexing. Named rather than "the batch": files added while these were sent stay.
@@ -139,6 +159,7 @@ export function ParsePreviewDialog({
   onClose,
   onIndexed,
   onOpenSettings,
+  document,
 }: ParsePreviewDialogProps) {
   const t = useTranslations("kb");
   const tErrors = useTranslations("errors");
@@ -150,8 +171,13 @@ export function ParsePreviewDialog({
     queries: items.filter(isStored).map(({ documentId }) => ({
       queryKey: qk.kb.documentRow(kbId, documentId),
       queryFn: () => getKBDocument(kbId, documentId),
+      // The list's row, so an opened document shows its state at once.
+      initialData: document?.id === documentId ? document : undefined,
       refetchInterval: (query: { state: { data?: KBDocument } }) =>
-        query.state.data?.parse_state === "parsing" ? POLL_MS : false,
+        query.state.data?.parse_state === "parsing" ||
+        ragStatus(query.state.data?.status ?? "").tone === "progress"
+          ? POLL_MS
+          : false,
     })),
   });
   const rowById = new Map<string, KBDocument>();
@@ -213,52 +239,78 @@ export function ParsePreviewDialog({
     <Dialog open onOpenChange={(next) => !next && onClose()}>
       <DialogContent className={DIALOG_WINDOW}>
         <DialogHeader className="shrink-0 pr-10">
-          <DialogTitle className="truncate">{t("previewTitle", { name: kbName })}</DialogTitle>
-          <DialogDescription>{t("previewDescription")}</DialogDescription>
+          <DialogTitle className="truncate">
+            {document ? document.filename : t("previewTitle", { name: kbName ?? "" })}
+          </DialogTitle>
+          <DialogDescription>
+            {!document
+              ? t("previewDescription")
+              : kbName
+                ? t("previewDocumentDescription", { name: kbName })
+                : t("previewDocumentPlain")}
+          </DialogDescription>
+          {document && selected !== undefined && (
+            <div className="flex items-center gap-1.5">
+              <StateIcon state={fileState(selected, rowOf(selected))} />
+              <StateLabel state={fileState(selected, rowOf(selected))} row={rowOf(selected)} />
+            </div>
+          )}
         </DialogHeader>
 
-        <div className="grid min-h-0 flex-1 grid-rows-[auto_minmax(0,1fr)] gap-3 md:grid-cols-[14rem_minmax(0,1fr)] md:grid-rows-1">
-          <ul
-            className="max-h-40 scrollbar-thin space-y-1 overflow-y-auto md:max-h-none"
-            aria-label={t("previewFiles")}
-          >
-            {states.map(({ item, state }) => (
-              <li key={item.key} className="group flex items-center gap-1">
-                <button
-                  type="button"
-                  aria-current={item.key === selected?.key ? "true" : undefined}
-                  onClick={() => setSelectedKey(item.key)}
-                  className={cn(
-                    "hover:bg-muted flex min-w-0 flex-1 items-center gap-2.5 rounded-lg px-2 py-2 text-left",
-                    item.key === selected?.key && "bg-muted",
-                  )}
-                >
-                  <span className="bg-muted relative flex h-8 w-8 shrink-0 items-center justify-center rounded-md">
-                    <FileIcon name={item.filename} className="text-muted-foreground h-4 w-4" />
-                    <span className="bg-card absolute -right-1 -bottom-1 rounded-full">
-                      <StateIcon state={state} />
-                    </span>
-                  </span>
-                  <span className="min-w-0 flex-1">
-                    <span className="text-foreground block truncate text-sm">{item.filename}</span>
-                    <StateLabel state={state} row={rowOf(item)} />
-                  </span>
-                </button>
-                {state !== "uploading" && state !== "parsing" && (
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    className="h-7 w-7 shrink-0"
-                    aria-label={t("previewRemove", { name: item.filename })}
-                    disabled={busy}
-                    onClick={() => onRemove(item)}
+        <div
+          className={cn(
+            "grid min-h-0 flex-1 gap-3",
+            document
+              ? "grid-rows-[minmax(0,1fr)]"
+              : "grid-rows-[auto_minmax(0,1fr)] md:grid-cols-[14rem_minmax(0,1fr)] md:grid-rows-1",
+          )}
+        >
+          {/* One opened document needs no list beside it: its name is the title. */}
+          {!document && (
+            <ul
+              className="max-h-40 scrollbar-thin space-y-1 overflow-y-auto md:max-h-none"
+              aria-label={t("previewFiles")}
+            >
+              {states.map(({ item, state }) => (
+                <li key={item.key} className="group flex items-center gap-1">
+                  <button
+                    type="button"
+                    aria-current={item.key === selected?.key ? "true" : undefined}
+                    onClick={() => setSelectedKey(item.key)}
+                    className={cn(
+                      "hover:bg-muted flex min-w-0 flex-1 items-center gap-2.5 rounded-lg px-2 py-2 text-left",
+                      item.key === selected?.key && "bg-muted",
+                    )}
                   >
-                    <X className="h-3.5 w-3.5" />
-                  </Button>
-                )}
-              </li>
-            ))}
-          </ul>
+                    <span className="bg-muted relative flex h-8 w-8 shrink-0 items-center justify-center rounded-md">
+                      <FileIcon name={item.filename} className="text-muted-foreground h-4 w-4" />
+                      <span className="bg-card absolute -right-1 -bottom-1 rounded-full">
+                        <StateIcon state={state} />
+                      </span>
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="text-foreground block truncate text-sm">
+                        {item.filename}
+                      </span>
+                      <StateLabel state={state} row={rowOf(item)} />
+                    </span>
+                  </button>
+                  {!document && state !== "uploading" && state !== "parsing" && (
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="h-7 w-7 shrink-0"
+                      aria-label={t("previewRemove", { name: item.filename })}
+                      disabled={busy}
+                      onClick={() => onRemove(item)}
+                    >
+                      <X className="h-3.5 w-3.5" />
+                    </Button>
+                  )}
+                </li>
+              ))}
+            </ul>
+          )}
 
           {selected !== undefined && (
             <SelectedFile
@@ -277,25 +329,32 @@ export function ParsePreviewDialog({
         </div>
 
         <DialogFooter className="shrink-0 items-center gap-2 sm:justify-between">
-          <p className="text-muted-foreground text-xs">{t("previewCloseHint")}</p>
+          <p className="text-muted-foreground text-xs">
+            {!document || indexable.length > 0 ? t("previewCloseHint") : null}
+          </p>
           <div className="flex flex-wrap justify-end gap-2">
             <Button variant="ghost" onClick={onClose}>
               {t("previewClose")}
             </Button>
-            <Button
-              variant="outline"
-              disabled={busy || parsable.length === 0}
-              onClick={() => void parse(parsable)}
-            >
-              {t("previewParseAll")}
-            </Button>
-            <Button
-              disabled={busy || settling || indexable.length === 0}
-              onClick={() => void index()}
-            >
-              {busy && <Loader2 className="h-4 w-4 animate-spin" />}
-              {t("previewIndex", { count: indexable.length })}
-            </Button>
+            {/* One document parses from its own pane; a batch has a button for all. */}
+            {!document && (
+              <Button
+                variant="outline"
+                disabled={busy || parsable.length === 0}
+                onClick={() => void parse(parsable)}
+              >
+                {t("previewParseAll")}
+              </Button>
+            )}
+            {(!document || indexable.length > 0) && (
+              <Button
+                disabled={busy || settling || indexable.length === 0}
+                onClick={() => void index()}
+              >
+                {busy && <Loader2 className="h-4 w-4 animate-spin" />}
+                {t("previewIndex", { count: indexable.length })}
+              </Button>
+            )}
           </div>
         </DialogFooter>
       </DialogContent>
@@ -305,23 +364,29 @@ export function ParsePreviewDialog({
 
 function StateLabel({ state, row }: { state: FileState; row: KBDocument | undefined }) {
   const t = useTranslations("kb");
+  const tStatus = useTranslations("ragStatus");
+  const withParser = (label: string) => (row?.parser ? `${label} · ${row.parser}` : label);
   const label = {
     uploading: t("previewUploading"),
     uploadFailed: t("previewUploadFailed"),
     stored: t("previewNotParsed"),
     parsing: t("previewParsing"),
     parseFailed: t("previewParseFailed"),
-    parsed: row?.parser ? `${t("parsed")} · ${row.parser}` : t("parsed"),
+    parsed: withParser(t("parsed")),
+    indexing: tStatus("processing"),
+    indexed: withParser(tStatus("done")),
+    indexFailed: tStatus("error"),
   }[state];
   return <span className="text-muted-foreground block text-xs">{label}</span>;
 }
 
 function StateIcon({ state }: { state: FileState }) {
-  if (state === "uploading" || state === "parsing")
+  if (state === "uploading" || state === "parsing" || state === "indexing")
     return <Loader2 className="text-muted-foreground h-3.5 w-3.5 shrink-0 animate-spin" />;
-  if (state === "uploadFailed" || state === "parseFailed")
+  if (state === "uploadFailed" || state === "parseFailed" || state === "indexFailed")
     return <TriangleAlert className="text-destructive h-3.5 w-3.5 shrink-0" />;
-  if (state === "parsed") return <CheckCircle2 className="text-success h-3.5 w-3.5 shrink-0" />;
+  if (state === "parsed" || state === "indexed")
+    return <CheckCircle2 className="text-success h-3.5 w-3.5 shrink-0" />;
   return <CircleDashed className="text-muted-foreground h-3.5 w-3.5 shrink-0" />;
 }
 
@@ -349,14 +414,17 @@ function SelectedFile({
   onOpenSettings?: () => void;
 }) {
   const t = useTranslations("kb");
+  const tStatus = useTranslations("ragStatus");
   const tErrors = useTranslations("errors");
+  const [asJson, setAsJson] = useState(false);
   const documentId = item.documentId;
   const kind = resolveFileKind(item.filename, row?.filetype);
   const stored = documentId !== undefined && state !== "uploading" && state !== "uploadFailed";
+  const readable = state === "parsed" || state === "indexed";
   const { data: parsed, error } = useQuery({
     queryKey: qk.kb.documentParsed(kbId, documentId ?? ""),
     queryFn: () => getParsedKBDocument(kbId, documentId!),
-    enabled: stored && state === "parsed",
+    enabled: stored && readable,
     staleTime: Infinity,
     retry: false,
   });
@@ -384,20 +452,31 @@ function SelectedFile({
       filename={item.filename}
       kind={kind}
       pictures={parsed?.pictures ?? []}
-      parsedMeta={
-        state === "parsed" && parsed !== undefined ? <ParsedCounts parsed={parsed} /> : undefined
-      }
+      parsedMeta={readable && parsed !== undefined ? <ParsedCounts parsed={parsed} /> : undefined}
       parsedAction={
-        state === "stored" || state === "parsed" || state === "parseFailed" ? (
-          <Button
-            size="sm"
-            variant={state === "stored" ? "default" : "outline"}
-            disabled={busy}
-            onClick={onParse}
-          >
-            {state === "stored" ? t("previewParse") : t("previewParseAgain")}
-          </Button>
-        ) : undefined
+        <>
+          {readable && parsed !== undefined && (
+            // The records the store holds, for somebody debugging a retrieval.
+            <Button
+              size="sm"
+              variant={asJson ? "secondary" : "ghost"}
+              aria-pressed={asJson}
+              onClick={() => setAsJson((was) => !was)}
+            >
+              {t("json")}
+            </Button>
+          )}
+          {(state === "stored" || state === "parsed" || state === "parseFailed") && (
+            <Button
+              size="sm"
+              variant={state === "stored" ? "default" : "outline"}
+              disabled={busy}
+              onClick={onParse}
+            >
+              {state === "stored" ? t("previewParse") : t("previewParseAgain")}
+            </Button>
+          )}
+        </>
       }
     >
       {state === "stored" && (
@@ -421,7 +500,21 @@ function SelectedFile({
           detail={row?.error_message ?? undefined}
         />
       )}
-      {state === "parsed" &&
+      {state === "indexing" && (
+        <Placeholder
+          icon={<Loader2 className="h-5 w-5 animate-spin" />}
+          title={tStatus("processing")}
+          detail={t("previewIndexingHint")}
+        />
+      )}
+      {state === "indexFailed" && (
+        <Placeholder
+          icon={<TriangleAlert className="text-destructive h-5 w-5" />}
+          title={tStatus("error")}
+          detail={row?.error_message ?? undefined}
+        />
+      )}
+      {readable &&
         (error !== null ? (
           <Placeholder
             icon={<TriangleAlert className="text-destructive h-5 w-5" />}
@@ -433,12 +526,15 @@ function SelectedFile({
             icon={<Loader2 className="h-5 w-5 animate-spin" />}
             title={t("previewParsing")}
           />
+        ) : asJson ? (
+          <StoredJson parsed={parsed} />
         ) : (
           <ParsedPreview
             kbId={kbId}
             documentId={documentId}
             parsed={parsed}
-            readsPictures={kind === "pdf"}
+            // An indexed document's pictures were read when it was indexed.
+            readsPictures={kind === "pdf" && state === "parsed"}
             onOpenSettings={onOpenSettings}
           />
         ))}
@@ -453,5 +549,44 @@ function Placeholder({ icon, title, detail }: { icon: ReactNode; title: string; 
       <p className="text-foreground text-sm font-medium">{title}</p>
       {detail && <p className="max-w-md text-xs">{detail}</p>}
     </div>
+  );
+}
+
+/**
+ * One document of the list opened: the same window a batch is added through, so a
+ * file reads the same way before it is indexed and after.
+ *
+ * A stored original can still be parsed and indexed from here; an indexed one shows
+ * the chunks its index holds beside the original.
+ */
+export function DocumentPreviewDialog({
+  kbId,
+  kbName,
+  document,
+  onClose,
+  onIndexed,
+  onOpenSettings,
+}: {
+  kbId: string;
+  kbName?: string;
+  document: KBDocument;
+  onClose: () => void;
+  onIndexed: () => void;
+  onOpenSettings?: () => void;
+}) {
+  const items: StagedFile[] = [
+    { key: document.id, filename: document.filename, upload: "stored", documentId: document.id },
+  ];
+  return (
+    <ParsePreviewDialog
+      kbId={kbId}
+      kbName={kbName}
+      items={items}
+      document={document}
+      onRemove={onClose}
+      onClose={onClose}
+      onIndexed={onIndexed}
+      onOpenSettings={onOpenSettings}
+    />
   );
 }

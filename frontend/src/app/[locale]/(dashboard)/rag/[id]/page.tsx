@@ -28,7 +28,7 @@ import { FileDropZone } from "@/components/rag/file-drop-zone";
 import { UploadProgressList } from "@/components/rag/upload-progress-list";
 import { DocumentsTable } from "@/components/rag/documents-table";
 import { SyncSourcesSection } from "@/components/rag/sync-sources-section";
-import { FileViewer } from "@/components/kb/file-viewer";
+import { KBDocumentViewer } from "@/components/kb/document-viewer";
 import { EditKBDialog } from "@/components/kb/edit-kb-dialog";
 import { UploadOverrideDialog } from "@/components/kb/upload-override-dialog";
 import { ParsePreviewDialog, useStagedUploads } from "@/components/kb/parse-preview-dialog";
@@ -488,12 +488,20 @@ export default function KBDetailPage({ params }: KBDetailPageProps) {
         />
       )}
 
-      <FileViewer
-        kbId={id}
-        doc={viewerDoc}
-        open={viewerDoc !== null}
-        onClose={() => setViewerDoc(null)}
-      />
+      {viewerDoc !== null && (
+        <KBDocumentViewer
+          kbId={kb.id}
+          kbName={kb.name}
+          doc={viewerDoc}
+          onClose={() => setViewerDoc(null)}
+          onOpenSettings={mayEdit ? () => setEditOpen(true) : undefined}
+          onIndexed={() => {
+            setViewerDoc(null);
+            void refresh();
+            void refreshIngestion();
+          }}
+        />
+      )}
 
       {editOpen && <EditKBDialog kb={kb} onOpenChange={setEditOpen} onSave={updateKnowledgeBase} />}
 

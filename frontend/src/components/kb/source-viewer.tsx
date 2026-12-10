@@ -17,7 +17,7 @@ import { DIALOG_CONFIRM } from "@/lib/dialog-sizes";
 import { qk } from "@/lib/query-keys";
 import { findKBDocument } from "@/lib/rag-api";
 
-import { FileViewer } from "./file-viewer";
+import { KBDocumentViewer } from "./document-viewer";
 
 /** A cited file: the base it is in, and the name the citation gave it. */
 export interface CitedFile {
@@ -43,7 +43,7 @@ export function SourceViewer({ cited, onClose }: { cited: CitedFile; onClose: ()
   });
 
   if (found.isPending) return null;
-  if (found.data) return <FileViewer kbId={cited.kbId} doc={found.data} open onClose={onClose} />;
+  if (found.data) return <KBDocumentViewer kbId={cited.kbId} doc={found.data} onClose={onClose} />;
 
   return (
     <Dialog open onOpenChange={onClose}>

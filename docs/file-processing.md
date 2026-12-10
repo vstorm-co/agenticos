@@ -599,6 +599,12 @@ anything, and the preview shows each file beside what it became, chunk by
 numbered chunk. **Index** sends the batch on; closing the preview keeps the
 files stored, to index later from the document list.
 
+Opening a document from the list opens the same window for that one file, so a
+file reads the same way before it is indexed and after: an indexed document shows
+the chunks its index holds beside the original, with **JSON** for the records
+themselves, and a stored one can still be parsed and indexed there. Parsed text
+imported without its file shows only the text and its records.
+
 A PDF's original is shown as its pages, drawn by the API, rather than in the
 browser's PDF viewer, so the two sides scroll together: scrolling either one
 brings the same place of the same page into view on the other. Each picture the

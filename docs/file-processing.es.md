@@ -1,5 +1,5 @@
 ---
-source_sha: "cd13dca68a00"
+source_sha: "6b694327c214"
 ---
 
 # Procesamiento de archivos { #file-processing }
@@ -642,6 +642,13 @@ analizador y la división de la colección sin generar embeddings, y la vista
 previa muestra cada archivo junto a lo que resultó de él, fragmento a fragmento
 numerado. **Indexar** envía el lote; cerrar la vista previa deja los archivos
 guardados, para indexarlos más tarde desde la lista de documentos.
+
+Abrir un documento desde la lista abre la misma ventana para ese único archivo,
+así que un archivo se lee igual antes de indexarse y después: un documento
+indexado muestra los fragmentos que guarda su índice junto al original, con
+**JSON** para los propios registros, y uno guardado todavía puede analizarse e
+indexarse allí. El texto analizado importado sin su archivo muestra solo el
+texto y sus registros.
 
 El original de un PDF se muestra como sus páginas, dibujadas por la API, en
 lugar de en el visor de PDF del navegador, para que ambos lados se desplacen
