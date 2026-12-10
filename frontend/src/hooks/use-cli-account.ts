@@ -1,5 +1,6 @@
 "use client";
 
+import { clientUuid } from "@/lib/ids";
 import { useEffect, useRef, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useShellEvent } from "@/hooks/use-desktop";
@@ -52,7 +53,7 @@ export function useCliAccount(id: string) {
   });
   const start = (operation: CliAccountAction) => {
     if (current.current) return;
-    const requestId = crypto.randomUUID();
+    const requestId = clientUuid();
     current.current = requestId;
     setProgress(null);
     action.mutate({ operation, requestId });

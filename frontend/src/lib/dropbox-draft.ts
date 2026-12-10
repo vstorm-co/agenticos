@@ -1,3 +1,4 @@
+import { clientUuid } from "@/lib/ids";
 import type { SecretVisibility } from "@/types/secrets";
 
 import { SealedStore } from "./offline/sealed-store";
@@ -71,7 +72,7 @@ export async function saveDropboxDraft(
 
   let reference: string;
   try {
-    reference = crypto.randomUUID();
+    reference = clientUuid();
     window.sessionStorage.setItem(KEY, reference);
   } catch {
     await discard(previous);

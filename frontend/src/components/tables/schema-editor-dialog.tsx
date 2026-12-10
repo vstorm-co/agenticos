@@ -1,5 +1,6 @@
 "use client";
 
+import { clientUuid } from "@/lib/ids";
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { Archive, ArchiveRestore, Plus, Trash2 } from "lucide-react";
@@ -106,7 +107,7 @@ function typesFor(row: Row): ColumnTypeName[] {
 
 function blankRow(): Row {
   return {
-    key: crypto.randomUUID(),
+    key: clientUuid(),
     label: "",
     type: "text",
     nullable: true,

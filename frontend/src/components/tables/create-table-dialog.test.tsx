@@ -43,6 +43,26 @@ describe("CreateTableDialog", () => {
     );
   });
 
+  it("renders on a plain-HTTP page, where the browser has no randomUUID", () => {
+    // Over http:// from a LAN host `crypto.randomUUID` is undefined; calling it
+    // while rendering took the whole Tables page down.
+    vi.stubGlobal("crypto", { getRandomValues: crypto.getRandomValues.bind(crypto) });
+    try {
+      render(
+        <CreateTableDialog
+          open
+          onOpenChange={vi.fn()}
+          onCreate={vi.fn()}
+          isCreating={false}
+          error={null}
+        />,
+      );
+      expect(screen.getByRole("button", { name: /create table/i })).toBeInTheDocument();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it("submit is disabled until a name is typed", () => {
     render(
       <CreateTableDialog

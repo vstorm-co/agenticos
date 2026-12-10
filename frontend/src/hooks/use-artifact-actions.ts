@@ -1,5 +1,6 @@
 "use client";
 
+import { clientUuid } from "@/lib/ids";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
@@ -167,7 +168,7 @@ function pendingTask(open: OpenTask, action: ArtifactActionView, input: Record<s
         ? { kind: "project" as const, project: projectName, folder: task.folder }
         : { kind: "personal" as const },
     files,
-    key: crypto.randomUUID(),
+    key: clientUuid(),
   } satisfies PendingTask;
 }
 

@@ -1,14 +1,10 @@
 "use client";
 
 import { useEffect } from "react";
-import { Blobatar } from "@blobatar/react";
-import { sad } from "blobatar/expression";
-
-import { ErrorState } from "@/components/states/error-state";
-import { faceOf } from "@/lib/desktop/blobby-cast";
 import { useTranslations } from "next-intl";
 
-const blobby = faceOf({ kind: "cast", id: "pebble" });
+import { ErrorState } from "@/components/states/error-state";
+import { AvatarFace } from "@/components/ui/avatar-face";
 
 export default function DashboardError({
   error,
@@ -27,16 +23,12 @@ export default function DashboardError({
       <ErrorState
         className="touch:[&_button]:min-h-11 w-full max-w-md border-0 bg-transparent"
         illustration={
-          <Blobatar
-            name={blobby.seed}
-            hue={blobby.hue}
-            traits={blobby.traits}
-            size={76}
-            expression={sad}
-            background={false}
-            alt=""
-            className="mb-3"
-          />
+          // The console's own blob, as the 404 page draws it: slumped and
+          // looking down, but alive - it blinks, watches the pointer and hops
+          // when poked, so a broken view still feels like the same product.
+          <span className="mb-4 block size-20">
+            <AvatarFace seed="agenticos" mood="stopped" background={false} alive />
+          </span>
         }
         title={t("sectionFailed")}
         description={

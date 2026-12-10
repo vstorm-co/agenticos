@@ -1,5 +1,6 @@
 "use client";
 
+import { clientUuid } from "@/lib/ids";
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { FileUp, Plus, Trash2 } from "lucide-react";
@@ -100,7 +101,7 @@ function columnsFrom(
     }
     taken.add(label);
     return {
-      key: crypto.randomUUID(),
+      key: clientUuid(),
       label,
       type: inferType(rows.map((row) => row[at] ?? "")),
       source: at,
@@ -137,7 +138,7 @@ export function CreateTableDialog({
   const [audience, setAudience] = useState<Audience>(ONLY_ME);
   // A table starts with the column every record is named by; a CSV replaces it.
   const firstColumn = (): DraftColumn[] => [
-    { key: crypto.randomUUID(), label: t("firstColumn"), type: "text" },
+    { key: clientUuid(), label: t("firstColumn"), type: "text" },
   ];
   const [columns, setColumns] = useState<DraftColumn[]>(firstColumn);
   const [csv, setCsv] = useState<{
@@ -409,7 +410,7 @@ export function CreateTableDialog({
               onClick={() =>
                 setColumns((current) => [
                   ...current,
-                  { key: crypto.randomUUID(), label: "", type: "text" },
+                  { key: clientUuid(), label: "", type: "text" },
                 ])
               }
             >
