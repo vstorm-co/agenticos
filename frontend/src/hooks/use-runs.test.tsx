@@ -926,3 +926,21 @@ describe("MCP Apps approval decisions", () => {
     },
   );
 });
+
+describe("deciding a call a workflow's agent step parked on", () => {
+  it("decides without resuming the run, which its workflow continues", async () => {
+    vi.clearAllMocks();
+    vi.mocked(apiClient.post).mockResolvedValue({
+      status: "approved",
+      continues_in_chat: false,
+      run_id: "workflow-agent-run",
+    });
+    const { result } = renderHook(() => useDecideApproval({ resumesRun: false }), { wrapper });
+    await result.current.mutateAsync({ id: "approval", approved: true });
+    expect(apiClient.post).toHaveBeenCalledTimes(1);
+    expect(apiClient.post).toHaveBeenCalledWith("/approvals/approval", {
+      approved: true,
+      note: undefined,
+    });
+  });
+});

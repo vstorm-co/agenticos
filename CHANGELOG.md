@@ -23,6 +23,107 @@ Two things are versioned separately from this file and worth knowing about:
 
 - With **Tool search** on and search running locally (`keywords`, `local_bm25`, or `auto` on a model without native tool search), the description of `search_tools` now tells the model to look for a tool by the action it performs, such as "search documents", and then to call that tool with the user's question. Before, a model told to search the knowledge base often sent its question to `search_tools` and got an unrelated tool or nothing back, so it searched again or answered without the knowledge base.
 
+## [1.119.0] - 2026-12-10
+
+### Added
+
+- **Releases can submit the iPhone app to App Store review.** With the repository
+  variable `AGENTICOS_APP_STORE_SUBMISSION_ENABLED=true`, a release whose app sources
+  changed since the version on the App Store is processed, attached to a new App Store
+  version with release notes and submitted; it goes live once Apple approves it. A
+  version still in review or a rejection holds later releases in TestFlight, and a
+  manual **App release** run with `app_store` submits anyway. The app now declares
+  standard encryption only, so no export compliance question blocks a submission.
+- **Remove headers and footers** for LiteParse, in a knowledge base's **Edit** dialog and as `liteparse_remove_headers_footers` in the collection's configuration and in an upload's override, on by default. It removes running headers and footers by the same rule as PyMuPDF; off, every line stays.
+- **Maximum picture size** is a new setting for a knowledge base, in a knowledge base's **Edit** dialog and as `image_description.max_image_area_percent` in the collection's configuration and in an upload's override. A picture drawn over more than this share of its page (90% by default; 100 keeps every picture), such as a full-page background or a scan behind its own text, is not described. A page with no text of its own keeps such a picture, so an export that is one image per page, or a scan read with OCR off, is still described. The upload preview lists such pictures as too large, and each picture PyMuPDF does not describe on its own with its reason.
+- PyMuPDF reads more of a PDF's structure. In Markdown output, headings come from the PDF's outline (bookmarks) as `#` headings, bold and italic text is `**bold**` and `*italic*`, and highlighted text is `==highlighted==`. In both outputs, a line that starts with a bullet glyph is a list item, and a footnote linked to its reference moves right after the paragraph that cites it, as `[^1]` and `[^1]: note` in Markdown and `[1]` in plain text. Text set in the Symbol font, such as Greek letters and µ written by Word or LibreOffice, reads as the characters the page shows instead of Latin letters or unreadable codes. A PDF without an outline gets no headings; font sizes are not used to guess them.
+- PyMuPDF keeps a PDF's web links in Markdown output as `[text](address)`, so an agent can give the address to the user. Only `http`, `https` and `mailto` addresses are written; a link inside a table or a heading keeps its text only.
+
+### Fixed
+
+- LiteParse no longer loses body text near the top of a page. Its own header and footer removal also dropped lines such as "Hall B, doors open 08:30" under each day's heading, and the first lines of a page; it is no longer used.
+- Running headers and footers are found line by line for PyMuPDF and LiteParse, so a header that sits in one text block with the page's first heading is found too. A line counts when its text repeats, or differs only in the page number, on at least 70% of the pages or of the odd or even pages. The first page each one is on keeps it, so a name that only a running header carries, such as a hotel's in its handbook, stays in the document once. Before, a number anywhere in the line was ignored, so a top line such as "Day 1 - 13 May" could count as a header.
+- PyMuPDF reads a table exported from Word with its real columns. A shaded cell that Word paints twice, once inset by the cell margin, made a six-column table come out with eighteen. A text block that runs across two tables, or from one table into the next, no longer indexes the second table's values twice, once in the table and once as loose lines.
+- LiteParse keeps the line breaks inside a table cell as `<br>`, so a cell holding a multi-line SQL statement or a wrapped address no longer reads as one run of words. A cell is changed only where its lines hold exactly the text LiteParse read for it; the text itself never changes.
+- PyMuPDF describes what a page shows rather than only a picture's stored bytes. A photo pasted over part of a diagram, an arrow or label drawn on a screenshot, a white box hiding part of a picture and a clip path cropping it are rendered as the page shows them; pictures overlapping one another, such as a screenshot with an inset zoom, are described once as one picture; a picture hidden under another, placed twice or cut away is not described. A line drawing stored as black ink with a transparency mask is no longer sent to the model as a black box, and a gradient bar with its title over it is described with the title.
+- PyMuPDF no longer takes a frame around a section of text for a drawn figure. A bordered box exported as a one-column table, a heading row over its paragraphs, was rendered as a picture and its heading and paragraphs left the text. Parts of one drawing whose areas overlap, such as boxes fanning out from an order code, are one figure instead of several overlapping ones.
+- LiteParse describes figures a page draws out of lines and shapes (wiring diagrams, flow charts, org charts, charts) as pictures, by the same rule as PyMuPDF: a box's name goes with its figure and leaves the text, while paragraphs and frames around text stay. Overlapping pictures, such as a screenshot with an inset zoom, are described once as one picture. LiteParse exposes no clip paths, so a picture covered or cropped by another is still described as stored.
+- LiteParse writes a PDF's web links in Markdown output on the words they cover. Its own link output dropped some links and put others on the line above, such as `[and lifts on every](…)` for a link on "step-free entrance plan"; links are now placed from the page's link annotations, and a paragraph whose words cannot be matched to its text keeps its text without links. A full stop or comma after a link stays outside it, as in GitHub's links. Only `http`, `https` and `mailto` addresses are written.
+- A PDF's typeset ligatures read as their letters, so `ﬂoor` and `Konﬁguration` read `floor` and `Konfiguration`: in a PyMuPDF knowledge base, where a search for them now finds the passage, and in the text of a PDF attached to a chat, read from a connected account's files or extracted by a workflow's document step. `ß`, umlauts and `œ` are letters, not ligatures, and stay as they are.
+- A link's address no longer goes into a chunk's embedding or its keyword score: `[the pricing page](https://…)` is embedded and scored as `the pricing page`, and Markdown backslash escapes such as `1\. Step` are dropped from the embedded text too. The stored chunk and its citation keep the address. Keyword scoring applies to every chunk at once; a chunk stored before keeps its embedding until the collection is re-ingested.
+- A member of several organizations can attach files in chat again. The console's
+  upload proxy dropped the selected organization, so with no personal or default
+  organization every attachment was refused with 400 (#3989).
+
+### Upgrading
+
+- Re-ingest a PyMuPDF collection with tables exported from Word, and a LiteParse collection with tables whose cells hold several lines, to get the fixed tables.
+- Re-ingest a PyMuPDF collection that describes pictures to get the pictures as the page shows them and the text of framed sections back. Full-page pictures are no longer described; set **Maximum picture size** to 100 to keep describing them.
+- Re-ingest a PyMuPDF collection to get headings, emphasis, lists, footnotes, Symbol-font characters and ligatures as letters in its text.
+- Re-ingest PyMuPDF and LiteParse collections to apply the new header and footer rule. A running header or footer now stays on the first page it appears on; switch **Remove headers and footers** off to keep every line.
+- Re-ingest a collection with links in its text to leave link addresses out of its embeddings, and a PyMuPDF or LiteParse collection to get its web links.
+
+## [1.118.1] - 2026-12-09
+
+### Changed
+
+- The iPhone app is on the App Store as [AgenticOS by Vstorm](https://apps.apple.com/app/agenticos-by-vstorm/id6841941462). The README's download buttons and the mobile guide link to it; Android remains a development build.
+
+### Fixed
+
+- Mac release builds sign the desktop widget with the Developer ID certificate again. In 1.118.0 the widget's temporary keychain was left out of the keychain search list, so `codesign` found no identity and the release shipped without Mac installers.
+
+## [1.118.0] - 2026-12-09
+
+### Added
+
+- Every desktop release also carries its installers under version-free names, such as `AgenticOS_aarch64.dmg` and `AgenticOS_x64-setup.exe`, so `https://github.com/vstorm-co/agenticos/releases/latest/download/<name>` always serves the newest version. The README opens with download buttons for macOS, Windows and Linux that use these links.
+
+### Changed
+
+- The Mac app is signed with the Developer ID of VSTORM SP Z O O and notarized by Apple, so a DMG downloaded in a browser opens without the **Apple could not verify** dialog or a trip to **Privacy & Security → Open Anyway**. The first update from 1.117.0 or earlier changes the app's signing identity, so macOS asks once more for Screen Recording and Microphone access. The install script and the Homebrew tap now check releases against the Developer ID certificate.
+
+### Upgrading
+
+- Mac desktop users who installed 1.117.0 or earlier grant Screen Recording and Microphone again after the first update, because the release certificate changed to Developer ID. `scripts/install_macos.sh` reads the pin from `main`, so it refuses to install a self-signed release (1.117.0 or earlier) by tag; download such a DMG from its release page instead.
+
+## [1.117.0] - 2026-12-09
+
+### Added
+
+- A routine can have its agent's Teams bot post each answer into a Teams group chat, not only a team channel. Under **Also post the answer to Teams** the creator sees the group chats the agent's bot is in that Teams lists their linked account in. A group chat is private to its people, so only the routine's creator can choose one. The post stops when somebody else changes anything but the routine's pause, and Teams is asked again before every post, so a creator who left the chat stops it too. `GET /channels/teams-conversations` takes `agent_id` and lists the caller's own group chats with the channels.
+- A workflow waiting on a person now tells them on the channels they chose. Approvals of **Ask for approval** and **Call an MCP tool** steps, and questions an agent step asks, are a new **Workflow approvals and questions** notification (`workflow_input_requested`), with its own switches for in-app, email, push and linked chats in **Settings > Notifications**; before, a step's approval reached the console only. A tool call an agent step's agent stops on notifies the agent's approval audience as before, and the notification now names the workflow it waits in.
+- A workflow run's page shows what it waits on: a waiting step reads **Waiting for a decision** or **Waiting for an answer**, and **Waiting on your decision** lists the step approvals and the agent steps' tool calls the reader may decide, with the same controls as the Approvals tab. `GET /workflow-approvals` takes `workflow_run_id`, `GET /approvals` takes `run_id` (repeatable), and a waiting step's read carries `waiting_agent_run_id`.
+
+### Changed
+
+- A routine posts into Teams only through its own agent's bot. The picker lists that bot's conversations, and choosing another agent's bot's channel is refused as not found. Routines that already post elsewhere keep posting until their Teams target is changed.
+- The **Run as me** hint says that turning it off runs the routine as the agent, with only the agent's own access. While a routine runs as you and posts into Teams, the Teams field warns that an answer can carry your memory and your own connections into the chat.
+
+### Fixed
+
+- A button pressed in a chat to approve, reject or answer continues the run in the thread's own queue. Before, the run continued beside the thread's queue, so a message sent meanwhile started a second turn that met the busy workspace and was refused with "This conversation's workspace has an active writer or an unresolved revert."; it now waits for the continued run. The press is still acknowledged at once.
+- A run refused while it is being prepared, such as one that finds the conversation's workspace busy, is recorded as failed with the reason straight away. Before, a chat turn committed it as running, and every later message in the thread was refused until the stale-run sweep ended it a few minutes later.
+- A run or workflow step that answers in a structured output schema resumes after it pauses for an approval or a question. Building the agent wrote a title and description into the step's schema, so the resumed run no longer matched the configuration recorded when it paused and was refused with `HISTORY_DESTINATION_CHANGED`. A run that paused on an earlier version still carries the changed schema and has to be started again.
+
+### Upgrading
+
+- Migration `backend/alembic/versions/0428_workflow_input_notices.py` allows the new notification type in `notifications` and `notification_preferences`. Downgrading deletes those notifications and preferences.
+
+## [1.116.0] - 2026-12-09
+
+### Added
+
+- A message can be reported from the flag under it: an agent's answer, or a message a teammate wrote. The report form asks for a reason and an optional note. For a teammate's message it can also block the author. Reporting goes through `POST /conversations/{id}/messages/{message_id}/report`. See [reported messages](docs/governance.md#reported-messages).
+- **Members → Reports** lists reported messages for people whose role holds `members:manage`, filtered by status. **Dismiss** closes a report. **Remove message** deletes the message for everyone and closes every open report about it. These go through `GET /content-reports` and `POST /content-reports/{id}/dismiss` or `/remove-content`. Each new report sends a `content_reported` notification that never quotes the message, and the notification can be turned off per channel in Settings → Notifications.
+- Blocking a member folds their messages to one line for the person who blocked them, in every chat of the organization, with **Show** to open one. **Settings → Account & security → Blocked members** lists blocks with **Unblock** (`GET /users/me/blocks`, `DELETE /users/me/blocks/{user_id}`). The blocked member is not told.
+- The phone app asks once per account, before the first message, for consent to send messages to the AI providers and models the organization configured, and names them. The consent is stored on the account (`GET /users/me/ai-processing`, `POST /users/me/ai-processing/consent`). The web console and the desktop app do not ask.
+
+### Upgrading
+
+- Migration `backend/alembic/versions/0427_content_reports.py` creates the `content_reports` and `member_blocks` tables, adds `users.ai_processing_consented_at`, and allows the `content_reported` notification type. Downgrading deletes `content_reported` notifications and preferences, and drops the reports and blocks.
+- Reports are rate limited by `RATE_LIMIT_ARTIFACT_SHARE_REQUESTS_PER_HOUR`, 10 an hour per person by default, the same allowance as requests to share a page.
+
 ## [1.115.0] - 2026-12-08
 
 ### Added
@@ -24343,7 +24444,12 @@ installed hook did nothing.
   codebase has diverged from the generator past the point where a 3-way merge
   helps.
 
-[Unreleased]: https://github.com/vstorm-co/agenticos/compare/v1.115.0...HEAD
+[Unreleased]: https://github.com/vstorm-co/agenticos/compare/v1.119.0...HEAD
+[1.119.0]: https://github.com/vstorm-co/agenticos/compare/v1.118.1...v1.119.0
+[1.118.1]: https://github.com/vstorm-co/agenticos/compare/v1.118.0...v1.118.1
+[1.118.0]: https://github.com/vstorm-co/agenticos/compare/v1.117.0...v1.118.0
+[1.117.0]: https://github.com/vstorm-co/agenticos/compare/v1.116.0...v1.117.0
+[1.116.0]: https://github.com/vstorm-co/agenticos/compare/v1.115.0...v1.116.0
 [1.115.0]: https://github.com/vstorm-co/agenticos/compare/v1.114.0...v1.115.0
 [1.114.0]: https://github.com/vstorm-co/agenticos/compare/v1.113.0...v1.114.0
 [1.113.0]: https://github.com/vstorm-co/agenticos/compare/v1.112.0...v1.113.0

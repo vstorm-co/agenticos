@@ -136,7 +136,7 @@ from app.services import (
 from app.services.access import AGENT, resolve_access, visible_resource_ids
 from app.services.agent_registry import AgentRegistryService
 from app.services.background_jobs import enqueue
-from app.services.channels.teams_post import post_to_teams
+from app.services.channels.teams_post import in_group_chat, post_to_teams
 from app.services.conversation import ConversationService
 from app.services.mcp_connection import McpConnectionService
 from app.services.monetary import MonetaryService
@@ -395,6 +395,10 @@ _WHAT_IT_DOES = (
     "delivery_conversation_id",
 )
 """The edits that change what a fire does or who reads its answer, and so end its acting as the creator."""
+
+
+_KEEPS_A_GROUP_CHAT = ("is_active",)
+"""The only edit by somebody else that leaves a routine posting into its creator's group chat."""
 
 
 def _later(new: Any, old: Any) -> bool:
@@ -1073,7 +1077,9 @@ class AgentTriggerService:
                 update={"chat_mode": "shared" if data.answer_to == "run_log" else "per_run"}
             )
         if data.teams_conversation_id is not None:
-            await self._teams_target(ctx, data.teams_conversation_id)
+            await self._teams_target(
+                ctx, data.teams_conversation_id, agent_id=agent.id, creator_id=ctx.user_id
+            )
         await self._delivery_target(ctx, data.answer_to, data.delivery_conversation_id)
         _refuse_past_end(data.ends_at)
         if data.runs_as_creator and not _acts_as_themselves(ctx, ctx.user_id):
@@ -1684,7 +1690,24 @@ class AgentTriggerService:
         if changes.get("environment_id") is not None:
             await self._environment_of(ctx, agent_id, changes["environment_id"])
         if changes.get("teams_conversation_id") is not None:
-            await self._teams_target(ctx, changes["teams_conversation_id"])
+            await self._teams_target(
+                ctx,
+                changes["teams_conversation_id"],
+                agent_id=agent_id,
+                creator_id=trigger.created_by_user_id,
+            )
+        elif (
+            "teams_conversation_id" not in changes
+            and trigger.teams_conversation_id is not None
+            and not _acts_as_themselves(ctx, trigger.created_by_user_id)
+            # What the caller sent, not the bookkeeping a resume adds to `changes`.
+            and any(field not in _KEEPS_A_GROUP_CHAT for field in data.model_fields_set)
+            and await self._posts_to_group_chat(trigger.teams_conversation_id)
+        ):
+            # The creator chose a group chat they are in; nobody else changes what is
+            # posted there or how often - the name heads every post - so another
+            # member's edit to anything but its pause stops the post.
+            changes["teams_conversation_id"] = None
         if "answer_to" in changes or "delivery_conversation_id" in changes:
             answer_to = changes.get("answer_to", trigger.answer_to)
             target = changes.get("delivery_conversation_id", trigger.delivery_conversation_id)
@@ -3827,6 +3850,7 @@ class AgentTriggerService:
                 self.db,
                 trigger.teams_conversation_id,
                 f"**{trigger.name or agent.name}**\n\n{answer}",
+                poster_user_id=trigger.created_by_user_id,
             )
 
         delivery = AnswerDelivery(TriggerDeliveryStatus.NOT_COMPLETED)
@@ -4473,21 +4497,57 @@ class AgentTriggerService:
         )
         return True
 
-    async def _teams_target(self, ctx: AuthContext, conversation_id: UUID) -> None:
-        """Refuse a Teams conversation that is not one of this organization's to post into.
+    async def _teams_target(
+        self,
+        ctx: AuthContext,
+        conversation_id: UUID,
+        *,
+        agent_id: UUID,
+        creator_id: UUID | None,
+    ) -> None:
+        """Refuse a Teams conversation this routine may not post into (#1985, #3854).
 
-        A team channel one of its bots is in. Another organization's, a group
-        chat - private to its participants, who need not include whoever sets up
-        the routine - or somebody's personal chat with a bot, is not found.
+        A team channel the agent's own bot is in, or a group chat the bot is in
+        and Teams says the creator is in. Another organization's conversation,
+        another agent's bot's, a group chat the creator is not in, or somebody's
+        personal chat with a bot, is not found. A group chat is private to its
+        participants, so only the routine's creator, signed in as themselves, may
+        point the routine at one.
+
+        Raises:
+            NotFoundError: The conversation is not one this caller may choose.
+            AuthorizationError: A group chat chosen by anyone but the creator.
         """
         target = await teams_conversation_repo.get_postable(
-            self.db, conversation_id, organization_id=ctx.organization_id
+            self.db,
+            conversation_id,
+            organization_id=ctx.organization_id,
+            agent_id=agent_id,
+            poster_user_id=ctx.user_id,
         )
         if target is None:
             raise NotFoundError(
                 message="Teams conversation not found",
                 details={"teams_conversation_id": str(conversation_id)},
             )
+        if target.conversation_type != teams_conversation_repo.GROUP_CHAT:
+            return
+        if creator_id is None or not _acts_as_themselves(ctx, creator_id):
+            raise AuthorizationError(
+                message="Only the person who made this routine can have it post into a group chat",
+                details={"teams_conversation_id": str(conversation_id)},
+            )
+        bots = await channel_bot_repo.get_by_ids(self.db, {target.bot_id})
+        bot = bots.get(target.bot_id)
+        if bot is None or not await in_group_chat(self.db, target, bot, creator_id):
+            raise NotFoundError(
+                message="Teams conversation not found",
+                details={"teams_conversation_id": str(conversation_id)},
+            )
+
+    async def _posts_to_group_chat(self, conversation_id: UUID) -> bool:
+        target = await teams_conversation_repo.get_by_id(self.db, conversation_id)
+        return target is not None and target.conversation_type == teams_conversation_repo.GROUP_CHAT
 
     async def _owned(
         self, ctx: AuthContext, agent_id: UUID, trigger_id: UUID, *, for_update: bool = False

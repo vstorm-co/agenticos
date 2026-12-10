@@ -1800,6 +1800,9 @@ def node_run_read(row: NodeRun, attempts: list[NodeAttempt]) -> WorkflowNodeRunR
         ],
         status=NodeRunStatus(row.status),
         waiting_reason=row.waiting_reason,
+        waiting_agent_run_id=row.waiting_agent_run_id
+        if row.status == NodeRunStatus.WAITING.value
+        else None,
         attempts=len(tries),
         cost=float(sum((attempt.cost for attempt in attempts), Decimal(0))),
         error=latest_error,

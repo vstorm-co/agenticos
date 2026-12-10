@@ -1,5 +1,5 @@
 ---
-source_sha: "cc4157af75ad"
+source_sha: "059122c3dc56"
 ---
 
 # Governance { #governance }
@@ -2118,6 +2118,18 @@ el run o al propietario activo del workflow si fue automático. Si ninguno
 está disponible, la reciben los miembros con `approvals:decide`. Quien puede
 decidir ve el aviso y la solicitud en su Inbox.
 
+En las preferencias de notificación de cada persona, estos avisos son **Workflow
+approvals and questions**, aparte de **Workflow notifications**. Se pueden recibir
+por correo, push o un chat vinculado, y dejar los mensajes de los pasos en la
+consola. Una aprobación en un run iniciado desde un enlace público se avisa solo en
+la consola, para que el enlace no pueda enviar correos ni mensajes de chat a los
+aprobadores.
+
+Una llamada a herramienta en la que se detiene el agente de un paso de
+agente se avisa como cualquier aprobación de agente, a la audiencia de aprobaciones
+del agente, y el aviso nombra el workflow que espera. Una pregunta de un paso de
+agente va a la persona en cuyo nombre actúa el run.
+
 Un paso `editable` también muestra a quien aprueba una propuesta, como una
 respuesta redactada, que puede cambiar antes de aprobarla. La entrada de auditoría
 registra si el paso era editable, si la persona lo editó (`edited`) y la longitud
@@ -2463,6 +2475,36 @@ estos cambios, y un umbral más estricto, se registra como
 registra como `dataset.scoring_changed`, con los nombres de las partes que
 cambiaron en lugar de su contenido, y la creación de su juez como
 `dataset.judge_created`.
+
+## Mensajes denunciados { #reported-messages }
+
+Quien puede leer un chat puede denunciar un mensaje en él: la respuesta de un
+agent o un mensaje que escribió un compañero. La bandera bajo el mensaje abre un
+formulario breve con un motivo (ofensivo, acoso, dañino o peligroso, spam, otro
+motivo) y una nota opcional. El mensaje de un compañero se puede denunciar con
+**Bloquear** marcado. No se pueden denunciar los mensajes propios ni los del
+sistema.
+
+- **Quién decide.** Todas las personas cuyo rol incluye `members:manage` reciben
+  una notificación `content_reported`. La notificación nombra a quien denuncia,
+  el motivo y si se bloqueó al autor. Nunca cita el mensaje, y el miembro
+  denunciado no recibe aviso. Las denuncias aparecen en **Miembros → Denuncias**,
+  filtradas por estado.
+- **Rechazar o eliminar.** **Rechazar** deja el mensaje y cierra la denuncia.
+  **Eliminar mensaje** lo borra del chat para todos y cierra todas las denuncias
+  abiertas sobre él. Un mensaje cuyo run sigue en marcha no se puede eliminar
+  hasta que el run termina. La denuncia conserva los primeros 500 caracteres del
+  mensaje, para que la decisión se pueda revisar después de eliminarlo.
+- **Bloqueo.** Un bloqueo pertenece a una persona en una organización. Los
+  mensajes del miembro bloqueado se pliegan en una línea para quien lo bloqueó,
+  que puede seguir abriendo cada uno, y el miembro bloqueado no recibe aviso. Los
+  bloqueos aparecen en **Ajustes → Cuenta y seguridad → Miembros bloqueados**,
+  cada uno con **Desbloquear**.
+- **Auditoría.** `content.reported`, `content.report_dismissed` y
+  `content.removed` quedan en el registro de auditoría. Cada denuncia interrumpe
+  a quienes moderan, así que una persona puede presentar 10 por hora por
+  defecto. El límite es `RATE_LIMIT_ARTIFACT_SHARE_REQUESTS_PER_HOUR`, el mismo
+  que para las solicitudes de compartir una página.
 
 ## Auditoría { #audit }
 

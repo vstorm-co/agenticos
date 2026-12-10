@@ -283,6 +283,11 @@ class WorkflowNodeRunRead(BaseSchema):
         description="The decision an approval step asked for - who settled it and when. Null "
         "for every other step",
     )
+    waiting_agent_run_id: UUID | None = Field(
+        default=None,
+        description="The agent run an agent step waits on while it is parked on an approval "
+        "or a question. Null for every other step and once the step moved on",
+    )
 
 
 class WorkflowRunGraph(BaseSchema):

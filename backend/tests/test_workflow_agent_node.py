@@ -68,6 +68,8 @@ def runner(monkeypatch: pytest.MonkeyPatch) -> MagicMock:
 
     monkeypatch.setattr(agent_node, "get_worker_db_context", session)
     monkeypatch.setattr(agent_node, "AgentRunnerService", lambda _db: stub)
+    stub.notify_question = AsyncMock()
+    monkeypatch.setattr(agent_node, "notify_question", stub.notify_question)
     monkeypatch.setattr(
         agent_node,
         "for_agent_step",
@@ -106,6 +108,28 @@ async def test_a_question_parks_the_node_and_enables_the_existing_question_tool(
     assert isinstance(result, Waiting) and result.reason == "question"
     assert scope.waiting_agent_run_id == parked.id
     assert runner.execute.await_args.kwargs["parks_questions"] is True
+    # The person the question is put to is told the workflow waits on them (#3938).
+    assert runner.notify_question.await_args.args[1] is parked
+
+
+async def test_an_approval_or_an_answer_tells_nobody_about_a_question(runner):
+    runner.execute.return_value = ("", _run(RunStatus.AWAITING_APPROVAL))
+    await _call()
+    runner.execute.return_value = ("Hot lead", _run(RunStatus.COMPLETED))
+    await _call()
+
+    runner.notify_question.assert_not_awaited()
+
+
+async def test_a_resumed_run_that_asks_again_tells_again(runner, monkeypatch):
+    monkeypatch.setattr(agent_node, "_cost_so_far", AsyncMock(return_value=Decimal(0)))
+    parked = _run(RunStatus.AWAITING_ANSWER)
+    runner.resume.return_value = SimpleNamespace(output="", run=parked, structured=None)
+
+    result, _scope = await _call(resumed=uuid.uuid4())
+
+    assert isinstance(result, Waiting) and result.reason == "question"
+    assert runner.notify_question.await_args.args[1] is parked
 
 
 @pytest.mark.parametrize(

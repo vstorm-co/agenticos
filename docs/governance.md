@@ -1977,6 +1977,17 @@ owner for an unattended run. If neither is available, members with
 `approvals:decide` receive it. The notification and Inbox belong to the people
 who can decide.
 
+These notifications are **Workflow approvals and questions** in each person's
+notification preferences, apart from **Workflow notifications**. A person can
+take them by email, push or a linked chat and keep step messages in the console.
+An approval in a run started from a public link is notified in the console only,
+so that the link cannot send approvers email or chat messages.
+
+A tool call that an agent step's agent stops on is notified like any agent
+approval, to the agent's approval audience, and the notification names the
+workflow that waits on it. A question from an agent step goes to the person the
+run acts for.
+
 A step that is `editable` also shows the approver a proposal, such as a drafted
 reply, which they may change before approving it. The audit entry records whether
 the step was editable, whether the approver edited it (`edited`) and the length of
@@ -2306,6 +2317,36 @@ permission; each, and a stricter threshold, is recorded as
 `agent.environment_guards_changed`. Changing a dataset's grading is recorded as
 `dataset.scoring_changed`, naming the parts that changed rather than their
 contents, and creating a dataset's judge as `dataset.judge_created`.
+
+## Reported messages { #reported-messages }
+
+Anybody who can read a chat can report a message in it: an agent's answer, or a
+message a teammate wrote. The flag under the message opens a short form with a
+reason (offensive, harassment, harmful or dangerous, spam, something else) and
+an optional note. A teammate's message can also be reported with **Block**
+ticked. Your own messages and system turns cannot be reported.
+
+- **Who decides.** Everyone whose role holds `members:manage` gets a
+  `content_reported` notification. The notification names the reporter, the
+  reason and whether the author was blocked. It never quotes the message, and
+  the member who was reported is not told. Reports are listed under
+  **Members → Reports**, filtered by status.
+- **Dismiss or remove.** **Dismiss** leaves the message in place and closes the
+  report. **Remove message** deletes the message from the chat for everyone and
+  closes every open report about it. A message whose run is still going cannot
+  be removed until that run has ended. The report keeps the first 500
+  characters of the message, so the decision can still be reviewed after
+  removal.
+- **Blocking.** A block belongs to one person in one organization. The blocked
+  member's messages fold to a single line for the person who blocked them, who
+  can still open each one, and the blocked member is not told. Blocks are
+  listed under **Settings → Account & security → Blocked members**, each with
+  **Unblock**.
+- **Audit.** `content.reported`, `content.report_dismissed` and
+  `content.removed` are recorded in the audit log. Because each report
+  interrupts moderators, one person can file 10 an hour by default. The limit
+  is `RATE_LIMIT_ARTIFACT_SHARE_REQUESTS_PER_HOUR`, the same allowance as
+  requests to share a page.
 
 ## Audit
 

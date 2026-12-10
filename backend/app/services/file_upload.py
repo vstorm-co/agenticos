@@ -549,8 +549,11 @@ class DocumentText:
                 total = doc.page_count
                 read = min(total, _PDF_MAX_PAGES)
                 # PostgreSQL text columns cannot store NULs from PDF extraction.
+                # Ligatures expanded, so a typeset `ﬂoor` reads as `floor`.
+                flags = pymupdf.TEXTFLAGS_TEXT & ~pymupdf.TEXT_PRESERVE_LIGATURES
                 pages = (
-                    doc[index].get_text("text").replace("\x00", "").strip() for index in range(read)
+                    doc[index].get_text("text", flags=flags).replace("\x00", "").strip()
+                    for index in range(read)
                 )
                 text = _join_within((page for page in pages if page), "\n\n", max_chars)
             finally:

@@ -211,7 +211,7 @@ def test_ios_only_dispatch_skips_other_release_jobs() -> None:
     jobs = workflow["jobs"]
     for name in ("desktop", "arch", "android"):
         assert jobs[name]["if"].startswith("!inputs.ios_only")
-    for name in ("updater", "homebrew"):
+    for name in ("updater", "homebrew", "downloads"):
         assert "desktop" in jobs[name]["needs"]
         assert "if" not in jobs[name]
     assert jobs["ios"]["needs"] == "resolve"
@@ -846,3 +846,54 @@ fi
     commands = attach["run"]
     assert commands.index("verify_macos_dmg.sh") < commands.index("homebrew_cask.py")
     assert 'for dmg in "$RUNNER_TEMP"/dmgs/*.dmg' in commands
+
+
+def test_downloads_publish_version_free_installer_names(tmp_path: Path) -> None:
+    workflow = yaml.safe_load((ROOT / ".github/workflows/app-release.yml").read_text())
+    job = workflow["jobs"]["downloads"]
+    assert set(job["needs"]) == {"resolve", "desktop"}
+    tools = tmp_path / "tools"
+    tools.mkdir()
+    uploaded = tmp_path / "uploaded"
+    (tools / "gh").write_text(f"""#!/bin/bash
+set -euo pipefail
+if [ "$1 $2" = "release download" ]; then
+  printf '%s' "$5" > "$7/$5"
+elif [ "$1 $2" = "release upload" ]; then
+  shift 3
+  for file in "$@"; do [ "$file" = --clobber ] || echo "$(basename "$file")=$(cat "$file")"; done > {uploaded}
+fi
+""")
+    (tools / "gh").chmod(0o755)
+    runner = tmp_path / "runner"
+    runner.mkdir()
+    result = subprocess.run(
+        ["/bin/bash", "-c", job["steps"][0]["run"]],
+        env={
+            **os.environ,
+            "PATH": f"{tools}:{os.environ['PATH']}",
+            "TAG": "v1.117.0",
+            "RUNNER_TEMP": str(runner),
+        },
+        capture_output=True,
+        text=True,
+    )
+    assert result.returncode == 0, result.stderr
+    # Each stable name carries the bytes of this release's versioned installer.
+    assert sorted(uploaded.read_text().split()) == sorted(
+        [
+            "AgenticOS_aarch64.dmg=AgenticOS_1.117.0_aarch64.dmg",
+            "AgenticOS_x64.dmg=AgenticOS_1.117.0_x64.dmg",
+            "AgenticOS_x64-setup.exe=AgenticOS_1.117.0_x64-setup.exe",
+            "AgenticOS_x64_en-US.msi=AgenticOS_1.117.0_x64_en-US.msi",
+            "AgenticOS_amd64.deb=AgenticOS_1.117.0_amd64.deb",
+            "AgenticOS.x86_64.rpm=AgenticOS-1.117.0-1.x86_64.rpm",
+            "AgenticOS_amd64.AppImage=AgenticOS_1.117.0_amd64.AppImage",
+        ]
+    )
+    homebrew = next(
+        s
+        for s in workflow["jobs"]["homebrew"]["steps"]
+        if s.get("name") == "Attach the cask for both Mac architectures"
+    )
+    assert '--pattern "AgenticOS_${TAG#v}_*.dmg"' in homebrew["run"]

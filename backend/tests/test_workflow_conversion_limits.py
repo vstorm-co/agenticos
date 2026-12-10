@@ -317,3 +317,15 @@ def test_a_textless_page_that_draws_a_picture_is_scanned() -> None:
     result = _documents.pdf_text(_pdf_with_shared_resources(draw_on_second=True))
 
     assert result.scanned_pages == (1, 2)
+
+
+def test_pdf_text_reads_a_ligature_as_its_letters():
+    import pymupdf
+
+    with pymupdf.open() as doc:
+        doc.new_page().insert_htmlbox(
+            pymupdf.Rect(72, 72, 400, 200), "<p>Lifts on every floor.</p>"
+        )
+        data = doc.tobytes()
+
+    assert _documents.pdf_text(data).pages == ("Lifts on every floor.",)

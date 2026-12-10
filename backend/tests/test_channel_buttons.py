@@ -579,7 +579,7 @@ class TestTheBackgroundHandlers:
         press = IncomingPress("whatsapp", "b", "u", "c", "aos:p:0")
         order: list[object] = []
 
-        async def routed(event: object, *_args: object) -> None:
+        async def routed(event: object, *_args: object, **_kwargs: object) -> None:
             order.append(event)
 
         with (

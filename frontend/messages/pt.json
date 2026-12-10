@@ -3148,6 +3148,43 @@
       "diagram": "Diagrama",
       "showSource": "Mostrar código",
       "openSource": "Abrir nas fontes"
+    },
+    "moderation": {
+      "report": "Denunciar",
+      "titleMember": "Denunciar esta mensagem",
+      "titleAgent": "Denunciar esta resposta",
+      "description": "As pessoas que gerem os membros desta organização vão analisá-la. A pessoa denunciada não sabe quem a denunciou.",
+      "reasonLabel": "Qual é o problema?",
+      "reasons": {
+        "offensive": "Ofensivo",
+        "harassment": "Assédio",
+        "harmful": "Nocivo ou perigoso",
+        "spam": "Spam",
+        "other": "Outro motivo"
+      },
+      "noteLabel": "Detalhes",
+      "blockAuthor": "Bloquear {name}",
+      "submit": "Enviar denúncia",
+      "reported": "Denunciado. Obrigado.",
+      "reportedAndBlocked": "Denunciado, e {name} foi bloqueado.",
+      "reportFailed": "Não foi possível enviar a denúncia.",
+      "hiddenBlocked": "Uma mensagem de um membro que bloqueou.",
+      "showAnyway": "Mostrar",
+      "reasonPlaceholder": "Escolha um motivo",
+      "noteHint": "Opcional. Só quem analisa as denúncias o vê.",
+      "blockHint": "As mensagens desta pessoa ficam ocultas para si nesta organização. Ela não é avisada."
+    },
+    "aiConsent": {
+      "title": "As suas mensagens são processadas por IA",
+      "body": "O que escreve nos chats e os ficheiros que anexa são enviados para estes fornecedores de IA para que os agents possam responder:",
+      "noProviders": "Esta organização ainda não configurou um fornecedor de IA.",
+      "notSold": "Processam-nos apenas para lhe responder. A sua organização controla estes dados; pode eliminar os chats e a conta nas Definições.",
+      "agree": "Concordar e continuar",
+      "failed": "Não foi possível guardar a sua resposta.",
+      "checking": "A verificar o seu consentimento para o processamento por IA…",
+      "loadFailed": "Não foi possível verificar se concordou com o processamento por IA.",
+      "retry": "Tentar novamente",
+      "required": "Aceite o processamento por IA abaixo antes de enviar."
     }
   },
   "approvalFeedback": {
@@ -4899,11 +4936,14 @@
     "pymupdfFormatMarkdownHint": "Tabelas, e texto que não pode ser confundido com formatação.",
     "pymupdfFormatText": "Texto simples",
     "pymupdfFormatTextHint": "Só o texto, como as versões anteriores o produziam. Para documentos simples.",
-    "pymupdfRemoveHeadersFooters": "Remover cabeçalhos e rodapés",
-    "pymupdfRemoveHeadersFootersHint": "Omite o texto repetido no topo ou no rodapé da maioria das páginas, incluindo o número da página.",
+    "removeHeadersFooters": "Remover cabeçalhos e rodapés",
+    "removeHeadersFootersHint": "Omite o texto repetido no topo ou no rodapé da maioria das páginas, incluindo o número da página. A primeira página em que aparece mantém-no.",
     "minimumPictureSize": "Tamanho mínimo da imagem",
-    "minimumPictureSizeHint": "Imagens menores que esta parte da página não são descritas. Imagens grandes são descritas mesmo quase vazias, como fundos, o que custa chamadas ao modelo.",
+    "minimumPictureSizeHint": "Imagens menores do que esta parte da página não são descritas.",
     "minimumPictureSizeUnit": "% da página",
+    "maximumPictureSize": "Tamanho máximo da imagem",
+    "maximumPictureSizeHint": "Imagens que cobrem mais do que esta parte de uma página com texto próprio não são descritas, como fundos de página inteira e digitalizações por trás do texto. Uma página que é só uma imagem a mantém. 100 descreve todas.",
+    "problemMaxAboveMin": "Tem de ser maior do que o tamanho mínimo da imagem.",
     "problemPercentBetween": "Um número entre {min} e {max}.",
     "imageSizePreviewTitle": "Uma página A4 com imagens comuns em escala",
     "imageSizeEveryKept": "todas as imagens são descritas",
@@ -4914,6 +4954,11 @@
     "imageSizeItem_icon": "Ícone ({width} × {height} pt)",
     "imageSizeItem_warning": "Sinal de aviso ({width} × {height} pt)",
     "imageSizeItem_photo": "Foto ({width} × {height} pt)",
+    "imageSizeEveryLargeKept": "todas as imagens grandes são descritas",
+    "imageSizeAboutShare": "cerca de {width} × {height} cm de uma página A4",
+    "imageSizeItem_halfPage": "Figura de meia página ({width} × {height} pt)",
+    "imageSizeItem_fullPage": "Diagrama de página inteira ({width} × {height} pt)",
+    "imageSizeItem_background": "Fundo de página inteira ou digitalização ({width} × {height} pt)",
     "previewTitle": "Adicionar documentos a {name}",
     "previewDescription": "Os arquivos estão armazenados, mas ainda não podem ser pesquisados. Analise-os para ver como cada um é lido e dividido em chunks e depois indexe-os.",
     "previewFiles": "Arquivos neste envio",
@@ -4936,6 +4981,7 @@
     "previewPicture_described": "Descrita pelo modelo",
     "previewPicture_failed": "O modelo não conseguiu descrevê-la",
     "previewPicture_too_small": "Pequena demais para descrever",
+    "previewPicture_too_large": "Demasiado grande para descrever",
     "previewDescribedByModel": "Descrito por um modelo",
     "previewDescribedBy": "Descrito por {model}",
     "previewUnreadPictures": "Imagens não lidas",
@@ -4950,7 +4996,16 @@
     "previewPicturesWaitingHint": "Um modelo as descreve ao indexar. A análise não envia nada a um modelo.",
     "previewPicturesWaitingHintBy": "{model} as descreve ao indexar. A análise não envia nada a um modelo.",
     "previewTooSmall": "{count} pequena(s) demais",
+    "previewTooLarge": "{count} demasiado grandes",
+    "previewSkipped": "{count, plural, =1 {1 não descrita à parte} other {# não descritas à parte}}",
+    "previewPictureSkipped_grouped": "{number, plural, =0 {Descrita com as imagens que sobrepõe} other {Descrita com a imagem #, como uma só imagem}}",
+    "previewPictureSkipped_duplicate": "{number, plural, =0 {A mesma imagem colocada de novo} other {A mesma imagem que a imagem #, descrita uma vez}}",
+    "previewPictureSkipped_hidden": "{number, plural, =0 {Coberta por uma imagem colocada por cima} other {Coberta pela imagem #, colocada por cima}}",
+    "previewPictureSkipped_folded": "{number, plural, =0 {Visível dentro de outra imagem e descrita lá} other {Visível dentro da imagem # e descrita lá}}",
+    "previewPictureSkipped_clipped": "Recortada: nada dela aparece na página",
+    "previewPictureSkipped_unreadable": "Não foi possível lê-la do arquivo",
     "previewPicturesSkipped_too_small": "{count, plural, =1 {1 imagem ignorada, pequena demais} other {# imagens ignoradas, pequenas demais}}",
+    "previewPicturesSkipped_too_large": "{count, plural, =1 {1 imagem ignorada, demasiado grande} other {# imagens ignoradas, demasiado grandes}}",
     "previewPicturesSkipped_failed": "{count, plural, =1 {1 imagem que o modelo não conseguiu descrever} other {# imagens que o modelo não conseguiu descrever}}",
     "previewPicture_pending": "Descrita ao indexar o documento",
     "previewScanPending": "Página digitalizada, lida ao indexar",
@@ -5486,7 +5541,8 @@
     "developerAccess": "API e MCP",
     "subscriptions": "Assinaturas",
     "eventSources": "Fontes de eventos",
-    "more": "Mais"
+    "more": "Mais",
+    "reports": "Denúncias"
   },
   "navigation": {
     "dashboard": "Painel",
@@ -6823,6 +6879,10 @@
         "title": "Identificar esta execução",
         "body": "Copie o ID completo da execução para encontrá-la nos registros ou compartilhá-la com sua equipe."
       },
+      "workflow-run-approvals": {
+        "title": "Decida o que a execução aguarda",
+        "body": "As aprovações que os passos desta execução e os seus agentes aguardam e que pode decidir. Decidir aqui deixa a execução continuar."
+      },
       "workflow-run-questions": {
         "title": "Responda ao agente",
         "body": "Um agente neste workflow pode pedir esclarecimentos. Responda aqui para continuar a conversa salva dele e deixar o workflow avançar."
@@ -6974,6 +7034,10 @@
       "personal-integration-accounts": {
         "body": "Adicione, reconecte ou desconecte suas contas aqui. Você pode conectar várias contas do mesmo serviço.",
         "title": "Suas contas conectadas"
+      },
+      "org-reports": {
+        "title": "Mensagens denunciadas",
+        "body": "Mensagens que os membros denunciaram nos chats. Rejeite uma denúncia ou remova a mensagem para todos."
       }
     },
     "chooseLanguage": "Idioma",
@@ -7445,6 +7509,8 @@
       "stepFailRun": "Falhar a execução",
       "stepResolved": "Etapa resolvida",
       "runStepFinishedLate": "Terminou depois que a execução parou.",
+      "runStepWaitingApproval": "Aguarda uma decisão",
+      "runStepWaitingQuestion": "Aguarda uma resposta",
       "runRetryOf": "Nova tentativa de <run>{id}</run>",
       "runCopyId": "Copiar o ID completo da execução {id}",
       "runStartedBy": "Iniciada por {trigger}",
@@ -7619,6 +7685,8 @@
       "replySharedMailbox": "Caixa compartilhada do Outlook (opcional)",
       "startRunListHint": "Um item por linha. Linhas em branco são ignoradas.",
       "runQuestionsTitle": "Seu agente precisa de uma resposta para continuar",
+      "runApprovalsTitle": "Aguarda a sua decisão",
+      "runApprovalsFailed": "Não foi possível carregar as aprovações.",
       "runQuestionsFailed": "Não foi possível carregar as perguntas.",
       "runQuestionsRetry": "Tentar novamente",
       "startRunSchema": "Esquema de entrada esperado",
@@ -9118,6 +9186,8 @@
       "prefAnnouncementTrigger": "Um administrador da implantação envia uma mensagem ao público escolhido em toda a implantação.",
       "prefWorkflowNotification": "Notificações de workflow",
       "prefWorkflowNotificationTrigger": "Um workflow que você pode ver envia uma mensagem a você a partir de uma de suas etapas.",
+      "prefWorkflowInputRequested": "Aprovações e perguntas de fluxos de trabalho",
+      "prefWorkflowInputRequestedTrigger": "Um fluxo de trabalho aguarda a sua decisão ou um passo de agente faz-lhe uma pergunta.",
       "prefWorkflowLogAlert": "Alertas de log de workflow",
       "prefWorkflowLogAlertTrigger": "Um workflow que você pode ver ultrapassa um limite de alerta em seu log.",
       "prefArtifactOwnerChanged": "Mudanças de propriedade de páginas",
@@ -9267,7 +9337,9 @@
       "prefChannelBindingRequested": "Solicitações de vínculo",
       "prefChannelBindingDecided": "Decisões sobre solicitações de vínculo",
       "prefChannelBindingDecidedTrigger": "Um administrador aprovou ou recusou sua solicitação sobre uma linha pública.",
-      "prefChannelBindingRequestedTrigger": "Alguém solicita vincular um agente a uma linha pública do WhatsApp, alterar seu ambiente ou retomar sua operação. A notificação é enviada a quem gerencia os canais."
+      "prefChannelBindingRequestedTrigger": "Alguém solicita vincular um agente a uma linha pública do WhatsApp, alterar seu ambiente ou retomar sua operação. A notificação é enviada a quem gerencia os canais.",
+      "prefContentReported": "Mensagens denunciadas",
+      "prefContentReportedTrigger": "Um membro denuncia uma mensagem como imprópria. Enviado a quem gere os membros."
     },
     "skills": {
       "allCategories": "Todas as categorias",
@@ -11318,8 +11390,8 @@
     },
     "runAsMe": "Executar como eu",
     "runAsCreator": "Executa como a pessoa que a criou",
-    "runAsMeScheduleHint": "Cada execução usa sua memória e suas próprias conexões - sua caixa de e-mail, seu calendário - como o seu próprio chat faz. Pode salvar notas para você; nunca pesquisa suas conversas anteriores.",
-    "runAsMeEventHint": "Cada execução usa sua memória e suas próprias conexões, como o seu próprio chat faz. Lê as suas notas, mas nunca salva nenhuma, porque o que um evento traz veio de fora; nunca pesquisa suas conversas anteriores.",
+    "runAsMeScheduleHint": "Cada execução usa sua memória e suas próprias conexões - sua caixa de e-mail, seu calendário - como o seu próprio chat faz. Pode salvar notas para você; nunca pesquisa suas conversas anteriores. Desativada, é executada como o agente: só com o acesso do próprio agente, nada seu.",
+    "runAsMeEventHint": "Cada execução usa sua memória e suas próprias conexões, como o seu próprio chat faz. Lê as suas notas, mas nunca salva nenhuma, porque o que um evento traz veio de fora; nunca pesquisa suas conversas anteriores. Desativada, é executada como o agente: só com o acesso do próprio agente, nada seu.",
     "runAsCreatorOthersHint": "Cada execução usa a memória e as próprias conexões dessa pessoa. Somente ela pode ativar isto, e alterar a mensagem, o ambiente, o filtro ou o canal do Teams desativa a opção.",
     "limitsCreatorOnly": "Enquanto esta rotina executa como a pessoa que a criou, somente ela pode retomá-la, alterar a data de término ou aumentar seus limites. Desmarque \"Executa como a pessoa que a criou\" primeiro para fazer isso.",
     "actsAsCreator": "Como seu criador",
@@ -11462,8 +11534,10 @@
     "environmentFollows": "acompanha as publicações",
     "environmentBehind": "{count, plural, =1 {1 versão atrás} other {# versões atrás}}",
     "teamsPost": "Também publicar a resposta no Teams",
-    "teamsPostHint": "A resposta de cada disparo é enviada a este canal ou chat em grupo como uma nova mensagem.",
+    "teamsPostHint": "A resposta de cada execução é publicada como nova mensagem pelo bot do agente, num canal onde está ou num chat de grupo onde ambos estão.",
+    "teamsPostRunsAsYou": "O bot publica cada resposta como nova mensagem. A rotina é executada como si, por isso uma resposta pode incluir a sua memória e o que as suas ligações devolvem; desative Executar como eu para publicar apenas o que o agente alcança.",
     "teamsPostNowhere": "Não publicar",
+    "teamsPostCurrent": "A conversa escolhida antes",
     "teamsPostUnnamedChannel": "Um canal do Teams",
     "teamsPostUnnamedGroup": "Um chat em grupo do Teams",
     "environmentCaptionDefault": "As execuções disparadas usam o que o ambiente padrão apontar no momento do disparo.",
@@ -12546,9 +12620,11 @@
     },
     "kind": {
       "approvalRequested": "{agent} está aguardando sua aprovação",
+      "approvalRequestedInWorkflow": "{agent} está aguardando sua aprovação em {workflow}",
       "budgetExceeded": "{agent} parou: {scope, select, agent {o orçamento mensal dele} group {o orçamento mensal de um departamento} department {o orçamento mensal do departamento {department}} organization {o orçamento mensal da organização} other {um limite de gastos}} foi esgotado ({spent} gastos de {limit})",
       "budgetWarning": "{group} já usou {share}% do seu orçamento mensal de {limit}.",
       "workflowApproval": "Aprovação necessária: {title}",
+      "workflowQuestion": "{agent} faz-lhe uma pergunta em {workflow}",
       "runCompleted": "{agent} concluiu uma execução.",
       "routineFinished": "{routine} foi concluída.",
       "routineFinishedExcerpt": "{routine}: {excerpt}",
@@ -30644,5 +30720,51 @@
       "watchFailing": "O monitoramento {name} falhou na última verificação",
       "runsFailed": "{count, plural, one {# execução de rotina terminou} other {# execuções de rotina terminaram}} com um problema nesta semana"
     }
+  },
+  "moderation": {
+    "reportsTitle": "Mensagens denunciadas",
+    "reportsDescription": "Mensagens que membros denunciaram como impróprias. Remova uma mensagem para a apagar para todos, ou rejeite a denúncia.",
+    "statusLabel": "Estado",
+    "status": {
+      "open": "Abertas",
+      "dismissed": "Rejeitadas",
+      "content_removed": "Removidas"
+    },
+    "failedLoad": "Não foi possível carregar esta lista.",
+    "empty": {
+      "open": "Sem denúncias abertas.",
+      "dismissed": "Sem denúncias rejeitadas.",
+      "content_removed": "Sem mensagens removidas."
+    },
+    "anAgent": "Um agent",
+    "formerMember": "Um antigo membro",
+    "authorBlocked": "Autor bloqueado",
+    "reportedBy": "Denunciado por {name} · {ago}",
+    "dismiss": "Rejeitar",
+    "removeMessage": "Remover mensagem",
+    "removeTitle": "Remover esta mensagem?",
+    "removeDescription": "É apagada do chat para todos e todas as denúncias abertas sobre ela são fechadas. Não é possível anular.",
+    "dismissed": "Denúncia rejeitada.",
+    "removed": "Mensagem removida.",
+    "decideFailed": "Não foi possível guardar a decisão.",
+    "blockedTitle": "Membros bloqueados",
+    "blockedDescription": "Não vê as mensagens das pessoas que bloqueou nesta organização. Elas não são avisadas.",
+    "noBlocked": "Não bloqueou ninguém.",
+    "blockedOn": "{email} · bloqueado {ago}",
+    "unblock": "Desbloquear",
+    "unblocked": "{name} foi desbloqueado.",
+    "unblockFailed": "Não foi possível desbloquear este membro.",
+    "reasons": {
+      "offensive": "Ofensivo",
+      "harassment": "Assédio",
+      "harmful": "Nocivo ou perigoso",
+      "spam": "Spam",
+      "other": "Outro motivo"
+    },
+    "reportCount": "{count, plural, one {# denúncia} other {# denúncias}}",
+    "emptyHint": "Quando um membro denuncia uma mensagem, ela aparece aqui.",
+    "retry": "Tentar novamente",
+    "noteQuoted": "“{note}”",
+    "loadMore": "Carregar mais"
   }
 }

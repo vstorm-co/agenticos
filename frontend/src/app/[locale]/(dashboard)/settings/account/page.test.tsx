@@ -21,6 +21,9 @@ vi.mock("@/components/settings/account-activity", () => ({
 vi.mock("@/components/settings/pre-confirmation-review", () => ({
   PreConfirmationReview: () => <div>Set up before confirmation</div>,
 }));
+vi.mock("@/components/settings/blocked-members", () => ({
+  BlockedMembersSection: () => <div>Blocked members</div>,
+}));
 vi.mock("@/components/settings/acting-credentials", () => ({
   ActingCredentialsSection: () => <div>What acts as you</div>,
 }));

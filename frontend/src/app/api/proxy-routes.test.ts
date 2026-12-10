@@ -29,6 +29,9 @@ import * as audit from "./audit/[[...path]]/route";
 import * as catalog from "./catalog/[[...path]]/route";
 import * as phone from "./phone/[[...path]]/route";
 import * as channels from "./channels/[[...path]]/route";
+import * as contentReports from "./content-reports/[[...path]]/route";
+import * as myBlocks from "./users/me/blocks/[[...path]]/route";
+import * as myAiProcessing from "./users/me/ai-processing/[[...path]]/route";
 import * as personalModelKeys from "./personal-model-keys/[[...path]]/route";
 import * as codingAccounts from "./coding-accounts/[[...path]]/route";
 import * as subscriptionAccounts from "./subscription-accounts/[[...path]]/route";
@@ -159,6 +162,9 @@ const MOUNTED: [string, Record<string, unknown>][] = [
   ["browser-sign-ins", browserSignIns],
   ["catalog", catalog],
   ["channels", channels],
+  ["content-reports", contentReports],
+  ["users/me/blocks", myBlocks],
+  ["users/me/ai-processing", myAiProcessing],
   ["context", context],
   ["conversations", conversations],
   ["datasets", datasets],

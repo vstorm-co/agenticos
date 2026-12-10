@@ -12,11 +12,15 @@ export async function POST(request: NextRequest) {
     }
 
     const formData = await request.formData();
+    // A member of several organizations names the one the upload belongs to;
+    // without it the backend refuses rather than guess (#3989).
+    const organization = request.headers.get("x-organization-id");
 
     const response = await fetch(`${BACKEND_URL}/api/v1/files/upload`, {
       method: "POST",
       headers: {
         Authorization: `Bearer ${accessToken}`,
+        ...(organization ? { "X-Organization-Id": organization } : {}),
       },
       body: formData,
     });

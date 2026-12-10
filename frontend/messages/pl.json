@@ -175,7 +175,8 @@
     "developerAccess": "API i MCP",
     "subscriptions": "Subskrypcje",
     "eventSources": "Źródła zdarzeń",
-    "more": "Więcej"
+    "more": "Więcej",
+    "reports": "Zgłoszenia"
   },
   "auth": {
     "mfa": {
@@ -2075,6 +2076,43 @@
       "diagram": "Diagram",
       "showSource": "Pokaż źródło",
       "openSource": "Otwórz w źródłach"
+    },
+    "moderation": {
+      "report": "Zgłoś",
+      "titleMember": "Zgłoś tę wiadomość",
+      "titleAgent": "Zgłoś tę odpowiedź",
+      "description": "Sprawdzą to osoby zarządzające członkami tej organizacji. Zgłaszana osoba nie dowie się, kto ją zgłosił.",
+      "reasonLabel": "Co jest nie tak?",
+      "reasons": {
+        "offensive": "Obraźliwe",
+        "harassment": "Nękanie",
+        "harmful": "Szkodliwe lub niebezpieczne",
+        "spam": "Spam",
+        "other": "Coś innego"
+      },
+      "noteLabel": "Szczegóły",
+      "blockAuthor": "Zablokuj: {name}",
+      "submit": "Wyślij zgłoszenie",
+      "reported": "Zgłoszono. Dziękujemy.",
+      "reportedAndBlocked": "Zgłoszono i zablokowano: {name}.",
+      "reportFailed": "Nie udało się wysłać zgłoszenia.",
+      "hiddenBlocked": "Wiadomość od zablokowanej przez ciebie osoby.",
+      "showAnyway": "Pokaż",
+      "reasonPlaceholder": "Wybierz powód",
+      "noteHint": "Opcjonalnie. Widzą to tylko osoby rozpatrujące zgłoszenia.",
+      "blockHint": "Wiadomości tej osoby zostaną przed tobą ukryte w tej organizacji. Nie zostanie o tym poinformowana."
+    },
+    "aiConsent": {
+      "title": "Twoje wiadomości przetwarza AI",
+      "body": "To, co piszesz w czatach, i załączane pliki trafiają do tych dostawców AI, żeby agenty mogły odpowiedzieć:",
+      "noProviders": "Ta organizacja nie skonfigurowała jeszcze dostawcy AI.",
+      "notSold": "Przetwarzają je tylko po to, żeby ci odpowiedzieć. Tymi danymi zarządza twoja organizacja; czaty i konto usuniesz w Ustawieniach.",
+      "agree": "Zgadzam się i przechodzę dalej",
+      "failed": "Nie udało się zapisać odpowiedzi.",
+      "checking": "Sprawdzanie zgody na przetwarzanie przez AI…",
+      "loadFailed": "Nie udało się sprawdzić, czy zgodzono się na przetwarzanie przez AI.",
+      "retry": "Spróbuj ponownie",
+      "required": "Przed wysłaniem zaakceptuj poniżej przetwarzanie przez AI."
     }
   },
   "errors": {
@@ -2600,11 +2638,14 @@
     "pymupdfFormatMarkdownHint": "Tabele i tekst, którego nie da się omyłkowo odczytać jako formatowania.",
     "pymupdfFormatText": "Zwykły tekst",
     "pymupdfFormatTextHint": "Sam tekst, taki jak w poprzednich wersjach. Do prostych dokumentów.",
-    "pymupdfRemoveHeadersFooters": "Usuwaj nagłówki i stopki",
-    "pymupdfRemoveHeadersFootersHint": "Pomija tekst powtarzany u góry lub u dołu większości stron, także z numerem strony.",
+    "removeHeadersFooters": "Usuwaj nagłówki i stopki",
+    "removeHeadersFootersHint": "Pomija tekst powtarzany u góry lub u dołu większości stron, także z numerem strony. Pierwsza strona, na której się pojawia, go zachowuje.",
     "minimumPictureSize": "Minimalny rozmiar obrazu",
-    "minimumPictureSizeHint": "Obrazy mniejsze niż ta część strony nie są opisywane. Duże obrazy są opisywane nawet wtedy, gdy są prawie puste, np. tła – to kosztuje wywołania modelu.",
+    "minimumPictureSizeHint": "Obrazy mniejsze niż ten udział strony nie są opisywane.",
     "minimumPictureSizeUnit": "% strony",
+    "maximumPictureSize": "Maksymalny rozmiar obrazu",
+    "maximumPictureSizeHint": "Obrazy zajmujące więcej niż ten udział strony z własnym tekstem nie są opisywane, np. tła na całą stronę i skany pod tekstem. Strona, która jest tylko obrazem, go zachowuje. 100 opisuje wszystkie.",
+    "problemMaxAboveMin": "Musi być większy niż minimalny rozmiar obrazu.",
     "problemPercentBetween": "Liczba od {min} do {max}.",
     "imageSizePreviewTitle": "Strona A4 ze znanymi obrazami w skali",
     "imageSizeEveryKept": "każdy obraz jest opisywany",
@@ -2615,6 +2656,11 @@
     "imageSizeItem_icon": "Ikona ({width} × {height} pt)",
     "imageSizeItem_warning": "Znak ostrzegawczy ({width} × {height} pt)",
     "imageSizeItem_photo": "Zdjęcie ({width} × {height} pt)",
+    "imageSizeEveryLargeKept": "każdy duży obraz jest opisywany",
+    "imageSizeAboutShare": "ok. {width} × {height} cm strony A4",
+    "imageSizeItem_halfPage": "Rysunek na pół strony ({width} × {height} pt)",
+    "imageSizeItem_fullPage": "Schemat na całą stronę ({width} × {height} pt)",
+    "imageSizeItem_background": "Tło na całą stronę lub skan ({width} × {height} pt)",
     "previewTitle": "Dodaj dokumenty do {name}",
     "previewDescription": "Pliki są zapisane, ale jeszcze niewyszukiwalne. Sparsuj je, żeby zobaczyć, jak każdy się czyta i dzieli na chunki, a potem je zaindeksuj.",
     "previewFiles": "Pliki w tym przesłaniu",
@@ -2637,6 +2683,7 @@
     "previewPicture_described": "Opisany przez model",
     "previewPicture_failed": "Model nie zdołał go opisać",
     "previewPicture_too_small": "Za mały, by go opisać",
+    "previewPicture_too_large": "Zbyt duży, by go opisać",
     "previewDescribedByModel": "Opisane przez model",
     "previewDescribedBy": "Opisane przez {model}",
     "previewUnreadPictures": "Nieprzeczytane obrazy",
@@ -2651,7 +2698,16 @@
     "previewPicturesWaitingHint": "Model opisze je przy indeksowaniu. Parsowanie nic nie wysyła do modelu.",
     "previewPicturesWaitingHintBy": "{model} opisze je przy indeksowaniu. Parsowanie nic nie wysyła do modelu.",
     "previewTooSmall": "Za małe: {count}",
+    "previewTooLarge": "{count} zbyt duże",
+    "previewSkipped": "{count, plural, =1 {1 nieopisany osobno} other {# nieopisanych osobno}}",
+    "previewPictureSkipped_grouped": "{number, plural, =0 {Opisany razem z obrazami, na które nachodzi} other {Opisany razem z obrazem nr # jako jeden obraz}}",
+    "previewPictureSkipped_duplicate": "{number, plural, =0 {Ten sam obraz umieszczony ponownie} other {Ten sam obraz co obraz nr #, opisany raz}}",
+    "previewPictureSkipped_hidden": "{number, plural, =0 {Zasłonięty przez obraz położony na nim} other {Zasłonięty przez obraz nr #, położony na nim}}",
+    "previewPictureSkipped_folded": "{number, plural, =0 {Widoczny wewnątrz innego obrazu i tam opisany} other {Widoczny wewnątrz obrazu nr # i tam opisany}}",
+    "previewPictureSkipped_clipped": "Przycięty: nic z niego nie widać na stronie",
+    "previewPictureSkipped_unreadable": "Nie udało się go odczytać z pliku",
     "previewPicturesSkipped_too_small": "{count, plural, =1 {1 obraz pominięty, za mały} few {# obrazy pominięte, za małe} other {# obrazów pominiętych, za małe}}",
+    "previewPicturesSkipped_too_large": "{count, plural, =1 {1 obraz pominięty, za duży} few {# obrazy pominięte, za duże} other {# obrazów pominiętych, za duże}}",
     "previewPicturesSkipped_failed": "{count, plural, =1 {1 obraz, którego model nie opisał} few {# obrazy, których model nie opisał} other {# obrazów, których model nie opisał}}",
     "previewPicture_pending": "Zostanie opisany przy indeksowaniu dokumentu",
     "previewScanPending": "Skan strony, odczytany przy indeksowaniu dokumentu",
@@ -4125,6 +4181,8 @@
     "settings": {
       "prefWorkflowNotification": "Powiadomienia z workflow",
       "prefWorkflowNotificationTrigger": "Workflow, który widzisz, wysyła Ci wiadomość z jednego ze swoich kroków.",
+      "prefWorkflowInputRequested": "Zatwierdzenia i pytania w przepływach",
+      "prefWorkflowInputRequestedTrigger": "Przepływ czeka na Twoją decyzję albo agent w kroku zadaje Ci pytanie.",
       "prefWorkflowLogAlert": "Alerty z dziennika workflow",
       "prefWorkflowLogAlertTrigger": "Dziennik workflow, który widzisz, przekracza próg alertu.",
       "prefArtifactOwnerChanged": "Zmiana właściciela strony",
@@ -4332,7 +4390,9 @@
       "prefChannelBindingRequested": "Prośby o powiązanie",
       "prefChannelBindingRequestedTrigger": "Ktoś prosi o powiązanie agenta z publiczną linią WhatsApp, zmianę jego środowiska albo zdjęcie wstrzymania. Trafia do osób zarządzających kanałami.",
       "prefChannelBindingDecided": "Decyzje o powiązaniach",
-      "prefChannelBindingDecidedTrigger": "Administrator zatwierdził lub odrzucił Twoją prośbę dotyczącą linii publicznej."
+      "prefChannelBindingDecidedTrigger": "Administrator zatwierdził lub odrzucił Twoją prośbę dotyczącą linii publicznej.",
+      "prefContentReported": "Zgłoszone wiadomości",
+      "prefContentReportedTrigger": "Członek zgłasza wiadomość jako niestosowną. Wysyłane do osób zarządzających członkami."
     },
     "tables": {
       "title": "Tabele",
@@ -4929,6 +4989,8 @@
       "stepFailRun": "Zakończ run błędem",
       "stepResolved": "Krok rozstrzygnięty",
       "runStepFinishedLate": "Zakończył się po zatrzymaniu runa.",
+      "runStepWaitingApproval": "Czeka na decyzję",
+      "runStepWaitingQuestion": "Czeka na odpowiedź",
       "runRetryOf": "Ponowienie <run>{id}</run>",
       "runCopyId": "Skopiuj pełne ID runu {id}",
       "runStartedBy": "Uruchomione przez {trigger}",
@@ -5103,6 +5165,8 @@
       "replySharedMailbox": "Współdzielona skrzynka Outlook (opcjonalnie)",
       "startRunListHint": "Jeden element w wierszu. Puste wiersze są pomijane.",
       "runQuestionsTitle": "Twój agent potrzebuje odpowiedzi, aby kontynuować",
+      "runApprovalsTitle": "Czeka na Twoją decyzję",
+      "runApprovalsFailed": "Nie udało się wczytać zatwierdzeń.",
       "runQuestionsFailed": "Nie udało się wczytać pytań.",
       "runQuestionsRetry": "Spróbuj ponownie",
       "startRunSchema": "Oczekiwany schemat wejścia",
@@ -8807,6 +8871,10 @@
         "title": "Identyfikacja runu",
         "body": "Skopiuj pełne ID runu, aby znaleźć go w logach lub udostępnić zespołowi."
       },
+      "workflow-run-approvals": {
+        "title": "Zdecyduj, na co czeka run",
+        "body": "Zatwierdzenia, na które czekają kroki tego runu i jego agenci, a o których możesz zdecydować. Decyzja tutaj pozwala runowi iść dalej."
+      },
       "workflow-run-questions": {
         "title": "Odpowiedz agentowi",
         "body": "Agent w tym workflow może poprosić o wyjaśnienie. Odpowiedz tutaj, aby wznowić zapisaną rozmowę i kontynuować workflow."
@@ -8938,6 +9006,10 @@
       "channels-mattermost-setup": {
         "title": "Wybierz sposób połączenia z Mattermostem",
         "body": "Podaj token istniejącego bota lub zainstaluj plugin Mattermost, aby utworzyć i podłączyć bota z własnego serwera."
+      },
+      "org-reports": {
+        "title": "Zgłoszone wiadomości",
+        "body": "Wiadomości zgłoszone przez członków w czatach. Odrzuć zgłoszenie albo usuń wiadomość u wszystkich."
       }
     },
     "chooseLanguage": "Język",
@@ -10035,8 +10107,8 @@
     },
     "runAsMe": "Uruchamiaj jako ja",
     "runAsCreator": "Działa jako osoba, która go utworzyła",
-    "runAsMeScheduleHint": "Każdy run korzysta z twojej pamięci i twoich własnych połączeń - skrzynki, kalendarza - jak twój czat. Może zapisywać dla ciebie notatki; nigdy nie przeszukuje twoich rozmów.",
-    "runAsMeEventHint": "Każdy run korzysta z twojej pamięci i twoich własnych połączeń, jak twój czat. Czyta notatki, ale niczego nie zapisuje, bo treść zdarzenia przychodzi z zewnątrz; nigdy nie przeszukuje twoich rozmów.",
+    "runAsMeScheduleHint": "Każdy run korzysta z twojej pamięci i twoich własnych połączeń - skrzynki, kalendarza - jak twój czat. Może zapisywać dla ciebie notatki; nigdy nie przeszukuje twoich rozmów. Po wyłączeniu działa jako agent: tylko z dostępem samego agenta, bez niczego Twojego.",
+    "runAsMeEventHint": "Każdy run korzysta z twojej pamięci i twoich własnych połączeń, jak twój czat. Czyta notatki, ale niczego nie zapisuje, bo treść zdarzenia przychodzi z zewnątrz; nigdy nie przeszukuje twoich rozmów. Po wyłączeniu działa jako agent: tylko z dostępem samego agenta, bez niczego Twojego.",
     "runAsCreatorOthersHint": "Każdy run korzysta z pamięci i własnych połączeń tej osoby. Włączyć może tylko ona, a zmiana wiadomości, środowiska, filtra albo kanału Teams to wyłącza.",
     "limitsCreatorOnly": "Dopóki ta rutyna działa jako osoba, która ją utworzyła, tylko ta osoba może ją wznowić, zmienić jej datę końca albo podnieść jej limity. Żeby to zrobić, najpierw odznacz „Działa jako osoba, która go utworzyła”.",
     "actsAsCreator": "Jako twórca",
@@ -10181,8 +10253,10 @@
     "environmentFollows": "podąża za publikacjami",
     "environmentBehind": "{count, plural, =1 {1 wersję za najnowszą} few {# wersje za najnowszą} other {# wersji za najnowszą}}",
     "teamsPost": "Publikuj odpowiedź także w Teams",
-    "teamsPostHint": "Odpowiedź z każdego uruchomienia trafia do tego kanału lub czatu grupowego jako nowa wiadomość.",
+    "teamsPostHint": "Odpowiedź z każdego uruchomienia publikuje bot agenta jako nową wiadomość: na kanale, w którym jest, albo w czacie grupowym, w którym jesteście oboje.",
+    "teamsPostRunsAsYou": "Bot publikuje każdą odpowiedź jako nową wiadomość. Rutyna działa jako Ty, więc odpowiedź może zawierać Twoją pamięć i to, co zwracają Twoje połączenia; wyłącz Uruchamiaj jako ja, aby publikować tylko to, do czego sięga agent.",
     "teamsPostNowhere": "Nie publikuj",
+    "teamsPostCurrent": "Rozmowa wybrana wcześniej",
     "teamsPostUnnamedChannel": "Kanał w Teams",
     "teamsPostUnnamedGroup": "Czat grupowy w Teams",
     "environmentCaptionDefault": "Odpalenia używają tego, na co w danej chwili wskazuje środowisko domyślne.",
@@ -13447,9 +13521,11 @@
     },
     "kind": {
       "approvalRequested": "Agent {agent} czeka na Twoje zatwierdzenie",
+      "approvalRequestedInWorkflow": "Agent {agent} czeka na Twoje zatwierdzenie w workflow {workflow}",
       "budgetExceeded": "Agent {agent} zatrzymał się: wyczerpał się {scope, select, agent {jego miesięczny budget} group {miesięczny budget działu} department {miesięczny budget działu {department}} organization {miesięczny budget organizacji} other {limit wydatków}} (wydano {spent} z {limit})",
       "budgetWarning": "Dział {group} wykorzystał {share}% miesięcznego budgetu {limit}.",
       "workflowApproval": "Potrzebne zatwierdzenie: {title}",
+      "workflowQuestion": "{agent} zadaje Ci pytanie w przepływie {workflow}",
       "runCompleted": "Agent {agent} zakończył run.",
       "routineFinished": "Rutyna {routine} zakończyła się.",
       "routineFinishedExcerpt": "{routine}: {excerpt}",
@@ -30527,5 +30603,51 @@
       "watchFailing": "Obserwacja {name} nie powiodła się przy ostatnim sprawdzeniu",
       "runsFailed": "{count, plural, one {# uruchomienie rutyny zakończyło się} few {# uruchomienia rutyn zakończyły się} many {# uruchomień rutyn zakończyło się} other {# uruchomienia rutyn zakończyło się}} problemem w tym tygodniu"
     }
+  },
+  "moderation": {
+    "reportsTitle": "Zgłoszone wiadomości",
+    "reportsDescription": "Wiadomości zgłoszone przez członków jako niestosowne. Usuń wiadomość, żeby zniknęła u wszystkich, albo odrzuć zgłoszenie.",
+    "statusLabel": "Status",
+    "status": {
+      "open": "Otwarte",
+      "dismissed": "Odrzucone",
+      "content_removed": "Usunięte"
+    },
+    "failedLoad": "Nie udało się wczytać listy.",
+    "empty": {
+      "open": "Brak otwartych zgłoszeń.",
+      "dismissed": "Brak odrzuconych zgłoszeń.",
+      "content_removed": "Brak usuniętych wiadomości."
+    },
+    "anAgent": "Agent",
+    "formerMember": "Były członek",
+    "authorBlocked": "Autor zablokowany",
+    "reportedBy": "Zgłoszenie od {name} · {ago}",
+    "dismiss": "Odrzuć",
+    "removeMessage": "Usuń wiadomość",
+    "removeTitle": "Usunąć tę wiadomość?",
+    "removeDescription": "Zniknie z czatu u wszystkich, a wszystkie otwarte zgłoszenia jej dotyczące zostaną zamknięte. Tego nie można cofnąć.",
+    "dismissed": "Zgłoszenie odrzucone.",
+    "removed": "Wiadomość usunięta.",
+    "decideFailed": "Nie udało się zapisać decyzji.",
+    "blockedTitle": "Zablokowane osoby",
+    "blockedDescription": "Nie widzisz wiadomości od osób zablokowanych przez ciebie w tej organizacji. Nie są o tym informowane.",
+    "noBlocked": "Nikogo nie blokujesz.",
+    "blockedOn": "{email} · zablokowano {ago}",
+    "unblock": "Odblokuj",
+    "unblocked": "Odblokowano: {name}.",
+    "unblockFailed": "Nie udało się odblokować tej osoby.",
+    "reasons": {
+      "offensive": "Obraźliwe",
+      "harassment": "Nękanie",
+      "harmful": "Szkodliwe lub niebezpieczne",
+      "spam": "Spam",
+      "other": "Coś innego"
+    },
+    "reportCount": "{count, plural, one {# zgłoszenie} few {# zgłoszenia} many {# zgłoszeń} other {# zgłoszenia}}",
+    "emptyHint": "Gdy ktoś zgłosi wiadomość, pojawi się tutaj.",
+    "retry": "Spróbuj ponownie",
+    "noteQuoted": "„{note}”",
+    "loadMore": "Wczytaj więcej"
   }
 }
