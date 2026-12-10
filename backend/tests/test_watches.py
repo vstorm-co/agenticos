@@ -404,12 +404,13 @@ class TestChangingOne:
             patch(
                 f"{SERVICE}.mcp_connection_repo.get_by_id", new=AsyncMock(return_value=connection)
             ),
+            patch(RECONSIDER, new=AsyncMock()),
         )
 
     async def test_switched_back_on_it_looks_soon_and_takes_what_is_left_out(self):
         watch = _watch(is_active=False, next_run_at=NOW - timedelta(days=30))
         update, patches = self._patches(watch, _organization(), _named(_connection()))
-        with patches[0], patches[1], patches[2], patches[3]:
+        with patches[0], patches[1], patches[2], patches[3], patches[4]:
             read = await WatchService(MagicMock()).update(
                 _ctx(),
                 watch.id,
@@ -427,9 +428,15 @@ class TestChangingOne:
     async def test_a_pause_keeps_its_time_and_a_new_cadence_must_be_allowed(self):
         watch = _watch()
         update, patches = self._patches(watch, _organization(floor=240), _named(_connection()))
-        with patches[0], patches[1], patches[2], patches[3]:
+        with patches[0], patches[1], patches[2], patches[3], patches[4] as reconsider:
             await WatchService(MagicMock()).update(_ctx(), watch.id, WatchUpdate(is_active=False))
             assert "next_run_at" not in update.await_args.kwargs["changes"]
+            assert reconsider.await_args.kwargs == {
+                "resource_type": "watch",
+                "resource_id": watch.id,
+            }
+            await WatchService(MagicMock()).update(_ctx(), watch.id, WatchUpdate(title="Renamed"))
+            reconsider.assert_awaited_once()
             with pytest.raises(BadRequestError):
                 await WatchService(MagicMock()).update(
                     _ctx(), watch.id, WatchUpdate(interval_minutes=60)

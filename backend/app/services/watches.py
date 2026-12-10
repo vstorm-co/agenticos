@@ -407,6 +407,8 @@ class WatchService:
             # Switched back on: look soon rather than at a time set weeks ago.
             changes["next_run_at"] = datetime.now(UTC)
         watch = await watch_repo.update_fields(self.db, watch=watch, changes=changes)
+        if "is_active" in changes:
+            await self._reconsider(watch)
         return watch_read(watch, organization=organization, connection=connection)
 
     async def archive(self, ctx: AuthContext, watch_id: UUID) -> WatchRead:
