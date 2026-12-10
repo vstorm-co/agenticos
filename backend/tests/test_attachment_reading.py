@@ -352,6 +352,29 @@ class TestStartingARead:
         assert refused.await_args.kwargs["caller"] == f"{ORG}:{chat_file.user_id}"
         queued.assert_not_awaited()
 
+    async def test_an_organization_past_its_read_limit_is_told_and_nothing_is_queued(
+        self,
+    ) -> None:
+        """A hosted page's visitors upload as its publisher from many addresses, so one
+        person's limit alone does not cap the organization (Codex on #3991)."""
+        chat_file = _file()
+        decisions = AsyncMock(
+            side_effect=[
+                reading.rate_limit.Decision(True, 0),
+                reading.rate_limit.Decision(False, 60),
+            ]
+        )
+        with (
+            patch.object(reading.rate_limit, "consume_floored", new=decisions),
+            patch.object(reading, "enqueue", new=AsyncMock()) as queued,
+        ):
+            written = await self._begin(chat_file, VIA, organization_id=ORG)
+
+        assert written["read_status"] == "failed"
+        assert "This organization sent too many documents" in written["read_error"]
+        assert decisions.await_args_list[1].kwargs["caller"] == str(ORG)
+        queued.assert_not_awaited()
+
 
 class TestWhetherATurnReadsAgain:
     def test_only_a_document_read_by_another_reader_or_failed_is_read_again(self) -> None:

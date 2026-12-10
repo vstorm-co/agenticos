@@ -1,5 +1,5 @@
 ---
-source_sha: "6a192f2265e7"
+source_sha: "474d1da6db37"
 ---
 
 # Konfiguracja { #configuration }
@@ -96,6 +96,7 @@ Konfiguracja odrzuca nieustawiony `VAULT_MASTER_KEY` poza `local`/`development`.
 | `CHAT_ATTACHMENT_READ_MAX_PAGES` | `300` | Ile stron jednego załącznika czatu czyta połączenie parsera dokumentów |
 | `CHAT_ATTACHMENT_READ_TIMEOUT_SECONDS` | `1800` | Jak długo zadanie w tle czeka na połączenie parsera dokumentów przy jednym załączniku czatu |
 | `CHAT_ATTACHMENT_READS_PER_MINUTE` | `20` | Ile załączników czatu jedna osoba może wysłać do połączenia parsera dokumentów na minutę. Kolejny nie jest czytany i kończy się błędem z powodem; następna wiadomość tej osoby o pliku go czyta |
+| `CHAT_ATTACHMENT_ORG_READS_PER_MINUTE` | `60` | Ile załączników czatu jedna organizacja może wysłać do swoich połączeń parsera dokumentów na minutę, niezależnie od tego, kto je przesyła, łącznie z gośćmi hostowanej strony. Kolejny nie jest czytany i kończy się błędem z powodem; następna wiadomość o pliku go czyta |
 | `CHAT_EXTRA_UPLOAD_EXTENSIONS` | puste | Rozszerzenia oddzielone przecinkami, które czat przyjmuje oprócz wbudowanych, np. `parquet,bin`. Taki plik jest zapisywany bez tekstu: agent z workspace'em dostaje plik, a agent bez niego dowiaduje się, że nie może go przeczytać. Wbudowane rozszerzenie wymienione tutaj zachowuje swój czytnik |
 | `CHAT_TURN_TEXT_MAX_CHARS` | `500000` | Zbiorczy limit tekstu załączników w jednej turze |
 | `DEFAULT_ORG_MONTHLY_BUDGET_USD` | `100` | Miesięczny sufit wydatków, z którym startuje **nowa** organizacja, w USD, żeby nie była o jednego rozbieganego agenta od zaskakującego rachunku. Obowiązuje tylko przy tworzeniu; istniejące organizacje pozostają nietknięte i każdej organizacji można później wyczyścić limit. Musi być dodatni; zostaw **pusty**, aby organizacje startowały bez limitu (starsza postawa opt-in) |

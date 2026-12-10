@@ -277,22 +277,15 @@ class AttachmentReadingService:
                     "deleted. Choose another under the organization's or the agent's settings."
                 ),
             )
-        admitted = await rate_limit.consume_floored(
-            surface="attachment_read",
-            caller=f"{organization_id}:{chat_file.user_id}",
-            limit=rate_limit.attachment_read_limit(),
-        )
-        if not admitted.allowed:
+        refusal = await _read_refusal(organization_id, chat_file.user_id)
+        if refusal is not None:
             return await chat_file_repo.start_reading(
                 self.db,
                 db_file=chat_file,
                 read_by=actual.key,
                 read_status="failed",
                 parsed_content=None,
-                read_error=(
-                    "Too many documents were sent for reading in the last minute. Send a "
-                    "message about this file in a minute and it is read then."
-                ),
+                read_error=refusal,
             )
         read_id = uuid4()
         row = await chat_file_repo.start_reading(
@@ -552,6 +545,32 @@ async def read_chat_file(job: ReadChatFile, *, final: bool) -> str:
     )
     await _settle(job, status="ready", text=_capped(text), error=None)
     return "read"
+
+
+async def _read_refusal(organization_id: UUID, user_id: UUID) -> str | None:
+    """Why this read is not queued now, if it is not: one person's reads, then the
+    whole organization's (Codex on #3991), each bounded per minute."""
+    person = await rate_limit.consume_floored(
+        surface="attachment_read",
+        caller=f"{organization_id}:{user_id}",
+        limit=rate_limit.attachment_read_limit(),
+    )
+    if not person.allowed:
+        return (
+            "Too many documents were sent for reading in the last minute. Send a message "
+            "about this file in a minute and it is read then."
+        )
+    organization = await rate_limit.consume_floored(
+        surface="attachment_read_org",
+        caller=str(organization_id),
+        limit=rate_limit.organization_attachment_read_limit(),
+    )
+    if not organization.allowed:
+        return (
+            "This organization sent too many documents for reading in the last minute. "
+            "Send a message about this file in a minute and it is read then."
+        )
+    return None
 
 
 def _capped(text: str) -> str | None:

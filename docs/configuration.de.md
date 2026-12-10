@@ -1,5 +1,5 @@
 ---
-source_sha: "6a192f2265e7"
+source_sha: "474d1da6db37"
 ---
 
 # Konfiguration { #configuration }
@@ -98,6 +98,7 @@ Die Konfiguration lehnt einen nicht gesetzten `VAULT_MASTER_KEY` außerhalb von 
 | `CHAT_ATTACHMENT_READ_MAX_PAGES` | `300` | Seiten, die eine Dokumentparser-Verbindung von einem Chat-Anhang liest |
 | `CHAT_ATTACHMENT_READ_TIMEOUT_SECONDS` | `1800` | Wie lange der Hintergrundjob bei einem Chat-Anhang auf eine Dokumentparser-Verbindung wartet |
 | `CHAT_ATTACHMENT_READS_PER_MINUTE` | `20` | Wie viele Chat-Anhänge eine Person pro Minute an eine Dokumentparser-Verbindung schicken darf. Einer darüber wird nicht gelesen und schlägt mit dem Grund fehl; die nächste Nachricht der Person dazu liest ihn |
+| `CHAT_ATTACHMENT_ORG_READS_PER_MINUTE` | `60` | Wie viele Chat-Anhänge eine Organisation pro Minute an ihre Dokumentparser-Verbindungen schicken darf, gleich wer sie hochlädt, auch Besucher einer gehosteten Seite. Einer darüber wird nicht gelesen und schlägt mit dem Grund fehl; die nächste Nachricht dazu liest ihn |
 | `CHAT_EXTRA_UPLOAD_EXTENSIONS` | leer | Kommagetrennte Endungen, die ein Chat über die eingebauten hinaus annimmt, etwa `parquet,bin`. Eine solche Datei wird ohne Text gespeichert: Ein Agent mit Workspace bekommt die Datei, einer ohne erfährt, dass er sie nicht lesen kann. Eine hier gelistete eingebaute Endung behält ihren eigenen Leser |
 | `CHAT_TURN_TEXT_MAX_CHARS` | `500000` | Gesamtobergrenze für Anhangstext über eine Runde |
 | `DEFAULT_ORG_MONTHLY_BUDGET_USD` | `100` | Die monatliche Ausgabenobergrenze, mit der eine **neue** Organisation startet, in USD, damit sie nicht einen entlaufenen Agent von einer überraschenden Rechnung entfernt ist. Gilt nur bei der Erstellung; bestehende Organisationen bleiben unberührt, und jede Organisation lässt sich danach wieder auf kein Cap zurücksetzen. Muss positiv sein; lassen Sie den Wert **leer**, damit Organisationen ohne Cap starten (die ältere Opt-in-Haltung) |

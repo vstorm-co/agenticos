@@ -1,5 +1,5 @@
 ---
-source_sha: "6a192f2265e7"
+source_sha: "474d1da6db37"
 ---
 
 # Configuración { #configuration }
@@ -99,6 +99,7 @@ La configuración rechaza un `VAULT_MASTER_KEY` sin fijar fuera de
 | `CHAT_ATTACHMENT_READ_MAX_PAGES` | `300` | Páginas que una conexión de parser de documentos lee de un adjunto del chat |
 | `CHAT_ATTACHMENT_READ_TIMEOUT_SECONDS` | `1800` | Cuánto espera la tarea en segundo plano a una conexión de parser de documentos con un adjunto del chat |
 | `CHAT_ATTACHMENT_READS_PER_MINUTE` | `20` | Cuántos adjuntos del chat puede enviar una persona por minuto a una conexión de parser de documentos. Uno de más no se lee y falla con el motivo; el siguiente mensaje de la persona sobre él lo lee |
+| `CHAT_ATTACHMENT_ORG_READS_PER_MINUTE` | `60` | Cuántos adjuntos del chat puede enviar una organización por minuto a sus conexiones de parser de documentos, sin importar quién los suba, visitantes de una página alojada incluidos. Uno de más no se lee y falla con el motivo; el siguiente mensaje sobre él lo lee |
 | `CHAT_EXTRA_UPLOAD_EXTENSIONS` | vacío | Extensiones separadas por comas que un chat acepta además de las integradas, como `parquet,bin`. Ese archivo se guarda sin texto: un agent con workspace recibe el archivo y a uno sin él se le dice que no puede leerlo. Una extensión integrada indicada aquí conserva su propio lector |
 | `CHAT_TURN_TEXT_MAX_CHARS` | `500000` | Tope agregado del texto de adjuntos en un turno |
 | `DEFAULT_ORG_MONTHLY_BUDGET_USD` | `100` | El techo de gasto mensual con el que arranca una organización **nueva**, en USD, para que no esté a un agent desbocado de una factura sorpresa. Se aplica solo en la creación; las organizaciones existentes no se tocan y a cualquier organización se le puede quitar el tope después. Tiene que ser positivo; déjalo **vacío** para que las organizaciones empiecen sin tope (la postura anterior, de adhesión voluntaria) |

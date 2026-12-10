@@ -272,6 +272,10 @@ class Settings(BaseSettings):
     # one member's uploads queue and spend. One past it is not queued; it fails
     # with the reason, and the person's next message about it is the retry.
     CHAT_ATTACHMENT_READS_PER_MINUTE: int = Field(default=20, gt=0)
+    # The same for a whole organization: a hosted page's visitors upload as its
+    # publisher from many addresses, so a per-person bound alone does not cap what
+    # an organization's connection is sent.
+    CHAT_ATTACHMENT_ORG_READS_PER_MINUTE: int = Field(default=60, gt=0)
     # Extensions a chat accepts beyond the built-in formats, comma-separated and
     # without dots (`bin,parquet`). They are stored as files and nothing reads
     # them: an agent with a workspace gets them under `uploads/`, and one without
