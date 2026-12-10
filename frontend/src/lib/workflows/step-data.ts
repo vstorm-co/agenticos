@@ -1,3 +1,4 @@
+import { type SettingsGraph, stepSettingsDigest } from "./step-settings";
 import { entryGraph, entryNodes } from "./triggers";
 import {
   outputRefs,
@@ -15,6 +16,8 @@ export interface StepData {
   runId: string;
   /** How an approval step was decided, when a run's own rows say so. */
   approval?: WorkflowStepDecision;
+  /** A digest of the step's settings in the run that produced this, to pin it with. */
+  settings?: string;
   /** The step's row in the run, to quote when asking about it. */
   nodeRunId?: Uuid;
   /** The agent run the step started, when it did. */
@@ -70,12 +73,21 @@ function outcomeOf(runId: string, row: WorkflowNodeRunRead): StepData | null {
  * failed. A step run once per loop item keeps its last item's - what a step
  * test pins for it.
  */
-export function stepDataOf(runId: string, rows: WorkflowNodeRunRead[]): Record<Uuid, StepData> {
+export function stepDataOf(
+  runId: string,
+  rows: WorkflowNodeRunRead[],
+  runGraph?: SettingsGraph | null,
+): Record<Uuid, StepData> {
   const data: Record<Uuid, StepData> = {};
   for (const row of rows) {
     if (pythonCallOf(row)) continue;
     const done = rowData(runId, row);
-    if (done !== null) data[row.node_instance_id] = done;
+    if (done === null) continue;
+    // What the step was when it produced this: pinning it later records these
+    // settings, so an edit made since the run reads as one.
+    data[row.node_instance_id] = runGraph
+      ? { ...done, settings: stepSettingsDigest(runGraph, row.node_instance_id) }
+      : done;
   }
   return data;
 }

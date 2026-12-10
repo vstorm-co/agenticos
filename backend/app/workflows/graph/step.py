@@ -60,7 +60,7 @@ def step_subgraph(
         if node.id not in kept:
             continue
         if node.id == node_id:
-            nodes.append(node.model_copy(update={"pinned_output": None}))
+            nodes.append(node.model_copy(update={"pinned_output": None, "pin_digest": None}))
             continue
         known = known_outputs.get(node.id)
         is_control = _registry.get(node.definition_id, node.definition_version).kind == "control"

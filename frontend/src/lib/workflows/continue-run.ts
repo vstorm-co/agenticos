@@ -9,6 +9,7 @@
 
 import { holdsFileRef } from "./test-input";
 import type { NodeDefinition, Uuid, WorkflowGraph, WorkflowNodeRunRead } from "./types";
+import { stepSettingsKey } from "./step-settings";
 import { MAX_PINNED_BYTES, jsonBytes, pythonCallOf } from "./step-data";
 
 /** What all handed-on outputs may add up to. Mirrors the backend `WORKFLOW_RUN_MAX_INPUT_BYTES` setting (default). */
@@ -32,77 +33,31 @@ export interface DraftChanges {
   removed: boolean;
 }
 
-/** A value with its empty keys left out and the rest in order, as text to compare. */
-function normal(value: unknown): string {
-  if (Array.isArray(value)) return `[${value.map(normal).join(",")}]`;
-  if (value !== null && typeof value === "object") {
-    const entries = Object.entries(value as Record<string, unknown>)
-      .filter(([, item]) => item !== null && item !== undefined)
-      .sort(([a], [b]) => (a < b ? -1 : 1));
-    return `{${entries.map(([key, item]) => `${JSON.stringify(key)}:${normal(item)}`).join(",")}}`;
-  }
-  return JSON.stringify(value) ?? "null";
-}
-
 /**
  * What decides how a step behaves: its version, settings, whether it is switched
- * off, the inputs bound into it and its pinned data. Where it sits and what it is
- * called decide nothing.
+ * off and the inputs bound into it. Where it sits, what it is called and whether
+ * test data is pinned on it decide nothing.
  */
-function fingerprint(graph: WorkflowGraph, nodeId: Uuid, withPin: boolean): string {
+function fingerprint(graph: WorkflowGraph, nodeId: Uuid): string {
   const step = graph.nodes.find((candidate) => candidate.id === nodeId);
   if (step === undefined) return "";
-  const config = Object.fromEntries(
-    Object.entries(step.config).filter(([key]) => key !== "resolved_tools"),
-  );
-  const bindings = graph.bindings
-    .filter((binding) => binding.target_node_id === nodeId)
-    .map((binding) => normal(binding))
-    .sort();
-  return normal({
-    definition: [step.definition_id, step.definition_version],
-    config,
-    disabled: step.disabled === true,
-    bindings,
-    pin: withPin ? (step.pinned_output ?? null) : null,
-  });
+  return JSON.stringify([stepSettingsKey(graph, nodeId), step.disabled === true]);
 }
 
-/**
- * How the draft `graph` differs from the graph a run ran. Pinned data is left out
- * for the steps in `ignorePin`: the one a step test ran and the ones a run handed
- * known data to carry a pin in the run's graph that the draft never had.
- */
-export function draftChanges(
-  runGraph: WorkflowGraph,
-  graph: WorkflowGraph,
-  ignorePin: ReadonlySet<Uuid>,
-): DraftChanges {
+/** How the draft `graph` differs from the graph a run ran. */
+export function draftChanges(runGraph: WorkflowGraph, graph: WorkflowGraph): DraftChanges {
   const ran = new Set(runGraph.nodes.map((step) => step.id));
   const now = new Set(graph.nodes.map((step) => step.id));
   const changed = new Set<Uuid>();
   for (const id of now) {
     if (!ran.has(id)) continue;
-    const withPin = !ignorePin.has(id);
-    if (fingerprint(runGraph, id, withPin) !== fingerprint(graph, id, withPin)) changed.add(id);
+    if (fingerprint(runGraph, id) !== fingerprint(graph, id)) changed.add(id);
   }
   return {
     changed,
     added: new Set([...now].filter((id) => !ran.has(id))),
     removed: [...ran].some((id) => !now.has(id)),
   };
-}
-
-/**
- * The steps whose pinned data a run's graph holds but the draft never did: the one a
- * step test ran, and the ones a run handed known data to.
- */
-export function pinnedByTheRun(testedStepId: Uuid | null, rows: WorkflowNodeRunRead[]): Set<Uuid> {
-  const ids = new Set(
-    rows.filter((row) => row.stand_in === "reused").map((row) => row.node_instance_id),
-  );
-  if (testedStepId !== null) ids.add(testedStepId);
-  return ids;
 }
 
 /** `ids` and every step an edge path leads to from them. */
@@ -140,13 +95,11 @@ export function continuePoint({
   graph,
   runGraph,
   rows,
-  ignorePin,
   kindOf,
 }: {
   graph: WorkflowGraph;
   runGraph: WorkflowGraph;
   rows: WorkflowNodeRunRead[];
-  ignorePin: ReadonlySet<Uuid>;
   kindOf: (definitionId: string) => NodeDefinition["kind"] | undefined;
 }): ContinuePoint | null {
   const own = rows.filter((row) => pythonCallOf(row) === null);
@@ -161,7 +114,7 @@ export function continuePoint({
     return null;
   }
 
-  const { changed } = draftChanges(runGraph, graph, ignorePin);
+  const { changed } = draftChanges(runGraph, graph);
   const stale = withDescendants(graph, changed);
   const running = withDescendants(graph, [chosen]);
   const switchedOff = new Set(runGraph.nodes.filter((step) => step.disabled).map((s) => s.id));

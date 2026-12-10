@@ -112,8 +112,30 @@ describe("RunButton", () => {
     expect(indicator).toHaveTextContent("1");
     expect(indicator).not.toHaveTextContent("step pinned");
     await userEvent.click(indicator);
-    expect((await screen.findAllByText(/They use their test data/))[0]).toBeInTheDocument();
+    expect((await screen.findAllByText(/They use their pinned data/))[0]).toBeInTheDocument();
     expect(screen.queryByText(/Fetch lead/)).toBeNull();
+  });
+
+  it("says so when a pinned step was edited after pinning", async () => {
+    seed();
+    const graph = store.getState().graph!;
+    const pinned = { ...graph.nodes[0]!, pinned_output: { id: 1 }, pin_digest: "00000000" };
+    store.getState().seedGraph({ ...graph, nodes: [pinned] });
+    render(<RunButton workflowId="wf" catalog={CATALOG} onStarted={vi.fn()} />);
+    await userEvent.click(screen.getByRole("button", { name: "1 step pinned" }));
+    expect(
+      await screen.findByText("Some pinned steps were edited after pinning"),
+    ).toBeInTheDocument();
+  });
+
+  it("stays quiet about a pin saved without a digest", async () => {
+    seed();
+    const graph = store.getState().graph!;
+    const pinned = { ...graph.nodes[0]!, pinned_output: { id: 1 } };
+    store.getState().seedGraph({ ...graph, nodes: [pinned] });
+    render(<RunButton workflowId="wf" catalog={CATALOG} onStarted={vi.fn()} />);
+    await userEvent.click(screen.getByRole("button", { name: "1 step pinned" }));
+    expect(screen.queryByText(/edited after pinning/)).toBeNull();
   });
 
   it("does not count or name pins on switched-off steps", async () => {
@@ -145,9 +167,9 @@ describe("RunButton", () => {
     const indicator = screen.getByRole("button", { name: "1 step pinned" });
     indicator.focus();
     await userEvent.keyboard("{Enter}");
-    expect(await screen.findByText(/They use their test data/)).toBeVisible();
+    expect(await screen.findByText(/They use their pinned data/)).toBeVisible();
     await userEvent.keyboard("{Escape}");
-    expect(screen.queryByText(/They use their test data/)).toBeNull();
+    expect(screen.queryByText(/They use their pinned data/)).toBeNull();
     expect(indicator).toHaveFocus();
   });
 
@@ -379,7 +401,7 @@ describe("keeping the input for test runs", () => {
     pinTrigger({ id: 1 });
     mount();
     await userEvent.click(screen.getByRole("button", { name: "1 step pinned" }));
-    expect(await screen.findAllByText(/They use their test data/)).not.toHaveLength(0);
+    expect(await screen.findAllByText(/They use their pinned data/)).not.toHaveLength(0);
     expect(screen.queryByRole("button", { name: "Change test input" })).toBeNull();
   });
 

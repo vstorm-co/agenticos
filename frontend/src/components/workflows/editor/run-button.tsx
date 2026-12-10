@@ -5,6 +5,7 @@ import { useConsoleRouter as useRouter } from "@/hooks/use-console-router";
 import { ChatPanel } from "./chat-panel";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetClose } from "@/components/ui";
 import { Pin, Play } from "lucide-react";
+import { pinEdited } from "@/lib/workflows/step-settings";
 import { useTranslations } from "next-intl";
 
 import { Button, Popover, PopoverContent, PopoverTrigger } from "@/components/ui";
@@ -95,8 +96,7 @@ export function RunButton({ workflowId, catalog, onStarted }: RunButtonProps) {
             // What a test last handed on from this trigger, or what is kept for it.
             ...(BY_HAND_TRIGGERS.has(node.definition_id)
               ? {
-                  lastInput:
-                    keptInput(node.pinned_output) ?? keptInput(stepData[node.id]?.output),
+                  lastInput: keptInput(node.pinned_output) ?? keptInput(stepData[node.id]?.output),
                   kept: keptInput(node.pinned_output) !== null,
                 }
               : {}),
@@ -113,6 +113,7 @@ export function RunButton({ workflowId, catalog, onStarted }: RunButtonProps) {
   // builder should know before starting a test run that some will.
   const pinnedCount =
     graph?.nodes.filter((node) => !node.disabled && node.pinned_output != null).length ?? 0;
+  const pinnedEdited = graph?.nodes.some((node) => pinEdited(graph, node)) ?? false;
   const empty = graph === null || graph.nodes.length === 0;
   const blocked = empty || problems.length > 0 || isDirty || start.isPending;
 
@@ -160,7 +161,11 @@ export function RunButton({ workflowId, catalog, onStarted }: RunButtonProps) {
     let changed = false;
     if (target !== undefined && keep === true) {
       const next = triggerPin(input);
-      if (JSON.stringify(current) !== JSON.stringify(next)) {
+      // Kept again, the input is current: a stale digest is re-stamped even if the data is the same.
+      if (
+        JSON.stringify(current) !== JSON.stringify(next) ||
+        (graph !== null && pinEdited(graph, target))
+      ) {
         updateNodeDetails(target.id, { pinned_output: next });
         changed = true;
       }
@@ -248,6 +253,9 @@ export function RunButton({ workflowId, catalog, onStarted }: RunButtonProps) {
           <PopoverContent align="end" className="w-72 space-y-1.5 text-sm">
             <p className="font-medium">{t("runPinnedCount", { count: pinnedCount })}</p>
             <p className="text-muted-foreground">{t("runPinnedHint")}</p>
+            {pinnedEdited && (
+              <p className="text-xs text-amber-600 dark:text-amber-400">{t("runPinnedEdited")}</p>
+            )}
             {entries
               .filter((entry) => entry.kept === true)
               .map((entry) => (

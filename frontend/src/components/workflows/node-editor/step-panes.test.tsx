@@ -431,8 +431,8 @@ describe("OutputPane", () => {
     fireEvent.click(screen.getByRole("button", { name: "Expected output fields" }));
     expect(screen.getByText(/No output yet/)).toBeTruthy();
 
-    await userEvent.click(screen.getByRole("button", { name: "Set test data" }));
-    const editor = screen.getByLabelText("Test data as JSON");
+    await userEvent.click(screen.getByRole("button", { name: "Pin data" }));
+    const editor = screen.getByLabelText("Pinned data as JSON");
     expect(editor).toHaveValue("{}");
     fireEvent.change(editor, { target: { value: '{"echoed": "typed"}' } });
     await userEvent.click(screen.getByRole("button", { name: "Save" }));
@@ -443,8 +443,8 @@ describe("OutputPane", () => {
   it("formats the test data JSON when it is valid, and only then", async () => {
     seed(line());
     renderOutput();
-    await userEvent.click(screen.getByRole("button", { name: "Set test data" }));
-    const editor = screen.getByLabelText("Test data as JSON");
+    await userEvent.click(screen.getByRole("button", { name: "Pin data" }));
+    const editor = screen.getByLabelText("Pinned data as JSON");
     fireEvent.change(editor, { target: { value: '{"a":1}' } });
     await userEvent.click(screen.getByRole("button", { name: "Format JSON" }));
     expect(editor).toHaveValue('{\n  "a": 1\n}');
@@ -455,8 +455,8 @@ describe("OutputPane", () => {
   it("refuses pinned data that is not a JSON object, or too large, and cancels", async () => {
     seed(line());
     renderOutput();
-    await userEvent.click(screen.getByRole("button", { name: "Set test data" }));
-    const editor = screen.getByLabelText("Test data as JSON");
+    await userEvent.click(screen.getByRole("button", { name: "Pin data" }));
+    const editor = screen.getByLabelText("Pinned data as JSON");
     const save = screen.getByRole("button", { name: "Save" });
 
     fireEvent.change(editor, { target: { value: "{" } });
@@ -468,13 +468,13 @@ describe("OutputPane", () => {
     ).toBeTruthy();
     fireEvent.change(editor, { target: { value: "[1]" } });
     await userEvent.click(save);
-    expect(screen.getByText(/Test data is a JSON object/)).toBeTruthy();
+    expect(screen.getByText(/Pinned data must be a JSON object/)).toBeTruthy();
     fireEvent.change(editor, { target: { value: JSON.stringify({ x: "y".repeat(64_000) }) } });
     await userEvent.click(save);
     expect(screen.getByText("Test data may take at most 64000 bytes.")).toBeTruthy();
 
     await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
-    expect(screen.queryByLabelText("Test data as JSON")).toBeNull();
+    expect(screen.queryByLabelText("Pinned data as JSON")).toBeNull();
     expect(store.getState().graph?.nodes[1]?.pinned_output).toBeUndefined();
   });
 
@@ -484,7 +484,7 @@ describe("OutputPane", () => {
     const { rerender } = renderOutput();
     expect(screen.getByRole("cell", { name: "hi" })).toBeTruthy();
 
-    await userEvent.click(screen.getByRole("button", { name: "Keep as test data" }));
+    await userEvent.click(screen.getByRole("button", { name: "Pin step" }));
     const pinned = store.getState().graph as WorkflowGraph;
     expect(pinned.nodes[1]?.pinned_output).toEqual({ echoed: "hi" });
     rerender(
@@ -496,15 +496,34 @@ describe("OutputPane", () => {
         definition={STEP}
       />,
     );
-    expect(screen.getByText(/Test data: test runs hand this on/)).toBeTruthy();
+    expect(screen.getByText(/Test runs use this data instead of running the step/)).toBeTruthy();
 
-    await userEvent.click(screen.getByRole("button", { name: "Edit test data" }));
-    expect((screen.getByLabelText("Test data as JSON") as HTMLTextAreaElement).value).toContain(
+    await userEvent.click(screen.getByRole("button", { name: "Edit pinned data" }));
+    expect((screen.getByLabelText("Pinned data as JSON") as HTMLTextAreaElement).value).toContain(
       '"echoed": "hi"',
     );
     await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
-    await userEvent.click(screen.getByRole("button", { name: "Remove test data" }));
+    await userEvent.click(screen.getByRole("button", { name: "Unpin step" }));
     expect(store.getState().graph?.nodes[1]?.pinned_output).toBeNull();
+  });
+
+  it("warns beside Unpin when the settings changed since the pin, not for an old pin", () => {
+    seed(line());
+    store.getState().updateNodeDetails("b", { pinned_output: { echoed: "x" } });
+    const stale = {
+      ...(store.getState().graph as WorkflowGraph).nodes[1]!,
+      pin_digest: "00000000",
+    };
+    const graph = store.getState().graph as WorkflowGraph;
+    const render_ = (node: NodeInstance) =>
+      render(
+        <OutputPane workflowId="wf" catalog={[STEP]} graph={graph} node={node} definition={STEP} />,
+      );
+    const first = render_(stale);
+    expect(screen.getByText("Edited since pinned")).toBeTruthy();
+    first.unmount();
+    render_({ ...stale, pin_digest: null });
+    expect(screen.queryByText("Edited since pinned")).toBeNull();
   });
 
   it("shows why the step failed last time", () => {
@@ -520,7 +539,7 @@ describe("OutputPane", () => {
   it("offers no pinning on a step that decides the route", () => {
     seed(line({ definition_id: "logic.if" }));
     renderOutput(DECIDE, [STEP, DECIDE]);
-    expect(screen.queryByRole("button", { name: "Set test data" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Pin data" })).toBeNull();
   });
 
   it("tests the step on what the steps before it handed on, and follows its run", async () => {

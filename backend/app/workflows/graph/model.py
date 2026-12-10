@@ -165,6 +165,13 @@ class NodeInstance(BaseModel):
         description="Data a test run hands on as this step's output instead of running "
         "it. A published version never carries it, so a real run always runs the step",
     )
+    pin_digest: str | None = Field(
+        default=None,
+        max_length=64,
+        description="A digest of the step's settings when its test data was pinned, so an "
+        "editor can tell the settings changed since. Null without a pin, or for a pin "
+        "saved before it was recorded",
+    )
 
     quick_log: QuickLog | None = Field(
         default=None,

@@ -208,6 +208,8 @@ export interface NodeInstance {
   disabled?: boolean;
   /** Data a test run hands on as this step's output instead of running it. */
   pinned_output?: Record<string, unknown> | null;
+  /** A digest of the step's settings when its data was pinned; absent for an older pin. */
+  pin_digest?: string | null;
   /** A line written to the workflow's log each time the step settles; null for none. */
   quick_log?: QuickLog | null;
 }

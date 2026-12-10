@@ -1,11 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import {
-  WORKFLOW_RUN_MAX_INPUT_BYTES,
-  continuePoint,
-  draftChanges,
-  pinnedByTheRun,
-} from "./continue-run";
+import { WORKFLOW_RUN_MAX_INPUT_BYTES, continuePoint, draftChanges } from "./continue-run";
 import { MAX_PINNED_BYTES } from "./step-data";
 import type { Binding, NodeInstance, WorkflowGraph, WorkflowNodeRunRead } from "./types";
 
@@ -77,7 +72,7 @@ describe("continuePoint", () => {
     const graph = line("a", "b", "c", "d");
     const rows = [ENTRY_ROW, row("b", "succeeded"), row("c", "failed")];
 
-    expect(continuePoint({ graph, runGraph: graph, rows, ignorePin: new Set(), kindOf })).toEqual({
+    expect(continuePoint({ graph, runGraph: graph, rows, kindOf })).toEqual({
       nodeId: "c",
       entryId: "a",
       outputs: {
@@ -105,7 +100,7 @@ describe("continuePoint", () => {
       row("item", "failed", { scope_path: [{ loop_node_id: "loop", index: 2 }] }),
     ];
 
-    const point = continuePoint({ graph, runGraph: graph, rows, ignorePin: new Set(), kindOf });
+    const point = continuePoint({ graph, runGraph: graph, rows, kindOf });
 
     expect(point?.nodeId).toBe("loop");
     expect(Object.keys(point?.outputs ?? {})).toEqual(["a"]);
@@ -120,9 +115,7 @@ describe("continuePoint", () => {
       row("b", "succeeded"),
     ];
 
-    expect(
-      continuePoint({ graph, runGraph: graph, rows, ignorePin: new Set(), kindOf })?.nodeId,
-    ).toBe("c");
+    expect(continuePoint({ graph, runGraph: graph, rows, kindOf })?.nodeId).toBe("c");
   });
 
   it("leaves out a step with no output, one that stood in as pinned and a disabled one", () => {
@@ -139,7 +132,7 @@ describe("continuePoint", () => {
       row("e", "failed"),
     ];
 
-    const point = continuePoint({ graph, runGraph, rows, ignorePin: new Set(), kindOf });
+    const point = continuePoint({ graph, runGraph, rows, kindOf });
 
     expect(Object.keys(point?.outputs ?? {})).toEqual(["a"]);
   });
@@ -156,7 +149,6 @@ describe("continuePoint", () => {
       graph: edited,
       runGraph: graph,
       rows,
-      ignorePin: new Set(),
       kindOf,
     });
 
@@ -175,7 +167,7 @@ describe("continuePoint", () => {
     };
     const rows = [ENTRY_ROW, row("b", "succeeded"), row("c", "failed")];
 
-    const point = continuePoint({ graph, runGraph: graph, rows, ignorePin: new Set(), kindOf });
+    const point = continuePoint({ graph, runGraph: graph, rows, kindOf });
 
     expect(Object.keys(point?.outputs ?? {})).toEqual(["a"]);
   });
@@ -185,7 +177,7 @@ describe("continuePoint", () => {
     const graph = line("a", "b");
     const rows = [ENTRY_ROW, row("b", "succeeded"), row("c", "failed")];
 
-    expect(continuePoint({ graph, runGraph: run, rows, ignorePin: new Set(), kindOf })).toBeNull();
+    expect(continuePoint({ graph, runGraph: run, rows, kindOf })).toBeNull();
   });
 
   it("is null when the run's trigger is gone from the draft", () => {
@@ -193,7 +185,7 @@ describe("continuePoint", () => {
     const graph = line("x", "b");
     const rows = [ENTRY_ROW, row("b", "failed")];
 
-    expect(continuePoint({ graph, runGraph: run, rows, ignorePin: new Set(), kindOf })).toBeNull();
+    expect(continuePoint({ graph, runGraph: run, rows, kindOf })).toBeNull();
   });
 
   it("is null unless every failed step is the chosen one or comes after it", () => {
@@ -218,9 +210,7 @@ describe("continuePoint", () => {
     };
     const rows = [ENTRY_ROW, row("b", "failed"), row("c", "failed")];
 
-    expect(
-      continuePoint({ graph, runGraph: graph, rows, ignorePin: new Set(), kindOf }),
-    ).toBeNull();
+    expect(continuePoint({ graph, runGraph: graph, rows, kindOf })).toBeNull();
   });
 
   it("leaves out an output too large to pin, so that step runs again", () => {
@@ -228,7 +218,7 @@ describe("continuePoint", () => {
     const big = { text: "x".repeat(MAX_PINNED_BYTES + 1) };
     const rows = [ENTRY_ROW, row("b", "succeeded", { output: big }), row("c", "failed")];
 
-    const point = continuePoint({ graph, runGraph: graph, rows, ignorePin: new Set(), kindOf });
+    const point = continuePoint({ graph, runGraph: graph, rows, kindOf });
 
     expect(Object.keys(point?.outputs ?? {})).toEqual(["a"]);
   });
@@ -243,7 +233,7 @@ describe("continuePoint", () => {
       row("h", "failed"),
     ];
 
-    const point = continuePoint({ graph, runGraph: graph, rows, ignorePin: new Set(), kindOf });
+    const point = continuePoint({ graph, runGraph: graph, rows, kindOf });
 
     const handed = Object.keys(point?.outputs ?? {});
     expect(handed.length).toBeGreaterThan(1);
@@ -261,7 +251,6 @@ describe("continuePoint", () => {
         graph,
         runGraph: graph,
         rows: [row("a", "failed")],
-        ignorePin: new Set(),
         kindOf,
       }),
     ).toBeNull();
@@ -270,9 +259,7 @@ describe("continuePoint", () => {
   it("is null when nothing failed", () => {
     const graph = line("a", "b");
 
-    expect(
-      continuePoint({ graph, runGraph: graph, rows: [ENTRY_ROW], ignorePin: new Set(), kindOf }),
-    ).toBeNull();
+    expect(continuePoint({ graph, runGraph: graph, rows: [ENTRY_ROW], kindOf })).toBeNull();
   });
 
   it("is null when the run's input holds a file", () => {
@@ -284,14 +271,12 @@ describe("continuePoint", () => {
       row("b", "failed"),
     ];
 
-    expect(
-      continuePoint({ graph, runGraph: graph, rows, ignorePin: new Set(), kindOf }),
-    ).toBeNull();
+    expect(continuePoint({ graph, runGraph: graph, rows, kindOf })).toBeNull();
   });
 });
 
 describe("draftChanges", () => {
-  it("names the steps whose settings, bindings, switch or pin differ", () => {
+  it("names the steps whose settings, bindings or switch differ, never a pin", () => {
     const run = line("a", "b", "c", "d");
     const draft: WorkflowGraph = {
       ...run,
@@ -305,10 +290,10 @@ describe("draftChanges", () => {
               : n,
       ),
     };
-    expect(draftChanges(run, draft, new Set()).changed).toEqual(new Set(["b", "c", "d"]));
+    expect(draftChanges(run, draft).changed).toEqual(new Set(["b", "c"]));
 
     const rebound: WorkflowGraph = { ...run, bindings: [bind("b", "a"), bind("c", "a")] };
-    expect(draftChanges(run, rebound, new Set()).changed).toEqual(new Set(["c", "d"]));
+    expect(draftChanges(run, rebound).changed).toEqual(new Set(["c", "d"]));
   });
 
   it("keeps the others, and an undone edit is no change", () => {
@@ -317,8 +302,8 @@ describe("draftChanges", () => {
       ...run,
       nodes: run.nodes.map((n) => (n.id === "b" ? { ...n, config: { x: 1 } } : n)),
     };
-    expect(draftChanges(run, edited, new Set()).changed).toEqual(new Set(["b"]));
-    expect(draftChanges(run, run, new Set()).changed.size).toBe(0);
+    expect(draftChanges(run, edited).changed).toEqual(new Set(["b"]));
+    expect(draftChanges(run, run).changed.size).toBe(0);
   });
 
   it("is not moved by a layout, a label, key order or empty values", () => {
@@ -339,7 +324,7 @@ describe("draftChanges", () => {
       nodes: run.nodes.map((n) => ({ ...n, config: { y: undefined, z: 1 } })),
     };
 
-    const drift = draftChanges(was, moved, new Set());
+    const drift = draftChanges(was, moved);
 
     expect(drift.changed.size).toBe(0);
     expect(drift.added.size).toBe(0);
@@ -359,19 +344,10 @@ describe("draftChanges", () => {
       nodes: [node("a", { definition_id: "core.input" }), node("n")],
     };
 
-    const drift = draftChanges(run, draft, new Set(["a"]));
+    const drift = draftChanges(run, draft);
 
     expect(drift.changed.size).toBe(0);
     expect(drift.added).toEqual(new Set(["n"]));
     expect(drift.removed).toBe(true);
-  });
-});
-
-describe("pinnedByTheRun", () => {
-  it("names the tested step and every step that stood in as reused", () => {
-    const rows = [row("a", "succeeded", { stand_in: "reused" }), row("b", "succeeded")];
-
-    expect(pinnedByTheRun("c", rows)).toEqual(new Set(["a", "c"]));
-    expect(pinnedByTheRun(null, rows)).toEqual(new Set(["a"]));
   });
 });

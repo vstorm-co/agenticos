@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { FlaskConical, Pencil, Pin, PinOff, Unplug } from "lucide-react";
+import { pinEdited } from "@/lib/workflows/step-settings";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 
@@ -477,6 +478,11 @@ export function OutputPane({
             <div className="flex flex-wrap gap-2">
               {pinned !== null ? (
                 <>
+                  {pinEdited(graph, node) && (
+                    <p className="text-xs text-amber-600 dark:text-amber-400">
+                      {t("stepPinEdited")}
+                    </p>
+                  )}
                   <Button size="sm" variant="ghost" onClick={() => edit(pinned)}>
                     <Pencil className="size-3.5" />
                     {t("stepPinEdit")}
@@ -496,7 +502,12 @@ export function OutputPane({
                     <Button
                       size="sm"
                       variant="ghost"
-                      onClick={() => updateNodeDetails(node.id, { pinned_output: data.output })}
+                      onClick={() =>
+                        updateNodeDetails(node.id, {
+                          pinned_output: data.output,
+                          ...(data.settings ? { pin_digest: data.settings } : {}),
+                        })
+                      }
                     >
                       <Pin className="size-3.5" />
                       {t("stepPin")}

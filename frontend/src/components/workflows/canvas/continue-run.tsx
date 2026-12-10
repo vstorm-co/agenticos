@@ -10,7 +10,6 @@ import { useWorkflowRuns } from "@/hooks";
 import { continuePoint } from "@/lib/workflows/continue-run";
 import type {
   NodeDefinition,
-  Uuid,
   WorkflowGraph,
   WorkflowNodeRunRead,
   WorkflowRunRead,
@@ -24,7 +23,6 @@ interface ContinueRunButtonProps {
   /** The graph the run ran. */
   runGraph: WorkflowGraph;
   catalog: NodeDefinition[];
-  ignorePin: ReadonlySet<Uuid>;
   /** The new run was admitted: the editor shows it on the canvas. */
   onContinued: (runId: string) => void;
 }
@@ -41,7 +39,6 @@ export function ContinueRunButton({
   rows,
   runGraph,
   catalog,
-  ignorePin,
   onContinued,
 }: ContinueRunButtonProps) {
   const t = useTranslations("pages.workflows");
@@ -60,10 +57,9 @@ export function ContinueRunButton({
             graph,
             runGraph,
             rows,
-            ignorePin,
             kindOf: (definitionId) => catalog.find((node) => node.id === definitionId)?.kind,
           }),
-    [graph, runGraph, rows, ignorePin, catalog],
+    [graph, runGraph, rows, catalog],
   );
   const problems = useMemo(
     () =>

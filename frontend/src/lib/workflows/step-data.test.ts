@@ -8,6 +8,9 @@ import {
   nodeOutputBinding,
 } from "@/components/workflows/validation/fixtures";
 
+import { stepSettingsDigest } from "./step-settings";
+import type { WorkflowGraph, WorkflowNodeRunRead } from "./types";
+
 import {
   ancestorsOf,
   cellText,
@@ -27,7 +30,6 @@ import {
   tableOf,
   testEntryGraph,
 } from "./step-data";
-import type { WorkflowNodeRunRead } from "./types";
 
 function row(overrides: Partial<WorkflowNodeRunRead>): WorkflowNodeRunRead {
   return {
@@ -476,5 +478,26 @@ describe("where a reused step really ran", () => {
       error: null,
       runId: "r",
     });
+  });
+});
+
+describe("stepDataOf with the run's graph", () => {
+  it("records each step's settings as the run ran them", () => {
+    const runGraph = {
+      nodes: [{ id: "a", definition_id: "data.map", definition_version: 1, config: { x: 1 } }],
+      bindings: [],
+    } as unknown as WorkflowGraph;
+    const row = {
+      node_instance_id: "a",
+      scope_path: [],
+      status: "succeeded",
+      output: { ok: true },
+      error: null,
+    } as unknown as WorkflowNodeRunRead;
+
+    expect(stepDataOf("r1", [row], runGraph)["a"]?.settings).toBe(
+      stepSettingsDigest(runGraph, "a"),
+    );
+    expect(stepDataOf("r1", [row])["a"]?.settings).toBeUndefined();
   });
 });

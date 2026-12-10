@@ -9,7 +9,7 @@ import { Button } from "@/components/ui";
 import { WorkflowRunStatusBadge } from "@/components/workflows/runs/run-status";
 import { useWorkflowRun } from "@/hooks";
 import { ROUTES } from "@/lib/constants";
-import { draftChanges, pinnedByTheRun } from "@/lib/workflows/continue-run";
+import { draftChanges } from "@/lib/workflows/continue-run";
 import { entryGraph } from "@/lib/workflows/triggers";
 import { isRunTerminal, type NodeDefinition } from "@/lib/workflows/types";
 import { useWorkflowEditorStore } from "@/stores/workflow-editor-store";
@@ -51,13 +51,9 @@ export function LiveRun({
   const summaries = useMemo(() => summarizeNodeRuns(nodes), [nodes]);
   const live = run !== null && !isRunTerminal(run.status);
   const graph = useWorkflowEditorStore((state) => state.graph);
-  const ignorePin = useMemo(
-    () => pinnedByTheRun(run?.tested_step?.node_id ?? null, nodes),
-    [run?.tested_step?.node_id, nodes],
-  );
   const drift = useMemo(
-    () => (runGraph === null || graph === null ? null : draftChanges(runGraph, graph, ignorePin)),
-    [runGraph, graph, ignorePin],
+    () => (runGraph === null || graph === null ? null : draftChanges(runGraph, graph)),
+    [runGraph, graph],
   );
   const hidden = useMemo(
     () => new Set([...(drift?.changed ?? []), ...(drift?.added ?? [])]),
@@ -101,7 +97,6 @@ export function LiveRun({
               rows={nodes}
               runGraph={runGraph}
               catalog={catalog}
-              ignorePin={ignorePin}
               onContinued={onContinued}
             />
           )}
