@@ -565,6 +565,7 @@ describe("the view switcher", () => {
 
     expect(screen.getByRole("heading", { name: /dashboard\.greeting/ })).toBeInTheDocument();
     expect(screen.queryByText("dashboard.edit.customize")).not.toBeInTheDocument();
+    expect(callsTo("/housekeeping/summary")).toHaveLength(0);
   });
 
   it("moves to the organization's view and writes it to the URL", async () => {
@@ -807,6 +808,15 @@ describe("the member's dashboard", () => {
     ];
     render(<DashboardPage />, { wrapper });
     expect(await screen.findByText("dashboard.widgets.recent-visuals.title")).toBeInTheDocument();
+  });
+
+  it("reads what is theirs to review on their own view, having no Organization tab", async () => {
+    auth.role = "member";
+    auth.can = holds("agents:view", "agents:edit", "agents:run", "collections:view");
+
+    render(<DashboardPage />, { wrapper });
+    await screen.findByText("dashboard.widgets.my-summary.title");
+    await waitFor(() => expect(callsTo("/housekeeping/summary").length).toBeGreaterThan(0));
   });
 
   it("never asks who else is using it", async () => {

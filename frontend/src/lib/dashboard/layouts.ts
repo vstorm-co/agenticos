@@ -413,14 +413,36 @@ export const LAYOUTS: Record<AudienceId, SectionDef[]> = {
   viewer: DEFAULT_SECTIONS,
 };
 
-/** The fixed layout of a view other than the organization's arrangeable one. */
+/**
+ * The Me tab with the Housekeeping card under the reader's figures, for a reader with
+ * no Organization tab to find it on. It takes no space while nothing is theirs to review.
+ */
+function withHousekeeping(sections: SectionDef[]): SectionDef[] {
+  return sections.map((section) => ({
+    ...section,
+    entries: section.entries.flatMap((entry) =>
+      entry.widget === "my-summary"
+        ? [entry, { widget: "housekeeping" as const, span: "s12" as const, rows: "r4" as const }]
+        : [entry],
+    ),
+  }));
+}
+
+/**
+ * The fixed layout of a view other than the organization's arrangeable one.
+ * `orgOpen` says whether the reader may open the Organization tab, which holds the
+ * Housekeeping card; without it, the Me tab holds that card instead.
+ */
 export function viewLayout(
   view: Exclude<DashboardView, "org">,
   audience: AudienceId,
+  orgOpen = true,
 ): SectionDef[] {
   switch (view) {
-    case "me":
-      return audience === "viewer" ? forViewer(ME_SECTIONS) : ME_SECTIONS;
+    case "me": {
+      const personal = orgOpen ? ME_SECTIONS : withHousekeeping(ME_SECTIONS);
+      return audience === "viewer" ? forViewer(personal) : personal;
+    }
     case "group":
       return GROUP_SECTIONS;
     case "deployment":

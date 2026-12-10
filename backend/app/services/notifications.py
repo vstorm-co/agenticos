@@ -2282,6 +2282,7 @@ class NotificationService:
                         "resource_id": str(item.resource_id),
                         "name": item.name,
                         "reason": item.reason,
+                        "url": url(item.path),
                         "item_saving": amount(item.estimated_monthly_usd),
                         "item_saving_line": item_saving_line(
                             locale, amount(item.estimated_monthly_usd)

@@ -1,5 +1,5 @@
 ---
-source_sha: "28fd03e7b655"
+source_sha: "814d3120aa24"
 ---
 
 # Governance { #governance }
@@ -3448,7 +3448,7 @@ Jeden Montag ab 08:00 in der eigenen Zeitzone eines Mitglieds, oder in UTC, wenn
 es keine eingestellt hat, schickt ihm das Aufräumen eine Übersicht in den
 Posteingang und per E-Mail. Sie sagt, wie viele Ressourcen auf seine Prüfung
 warten und, wenn ihm Beträge angezeigt werden, was das im Monat sparen würde.
-Sie nennt die fünf, die sich zuerst lohnen, mit dem Grund für jede, und zählt
+Sie nennt die fünf, die sich zuerst lohnen, mit dem Grund für jede und einem Link zu ihrer Liste, und zählt
 den Rest nach Art. Jede Art verlinkt den Filter **Zu prüfen** ihres Tabs. Was
 es mit **Später erinnern** zurückgestellt oder mit **Nie** ausgeblendet hat,
 fehlt.
@@ -3458,7 +3458,8 @@ Zeitpunkt des Versands, und sie nennt den Tag, an dem gezählt wurde: Die Karte
 zeigt schon, was seitdem behalten, zurückgestellt oder aufgeräumt wurde. Ihr
 Link öffnet den Tab **Organisation** des Dashboards, auf dem die Karte liegt,
 wenn das Mitglied Runs lesen darf; alle anderen landen auf der Liste mit dem
-Vorschlag, der sich zuerst lohnt.
+Vorschlag, der sich zuerst lohnt. Ein Mitglied ohne den Tab Organisation findet
+die Karte auf seinem Tab **Ich**, sobald etwas auf seine Prüfung wartet.
 
 Besitzer und Admins bekommen auch den Teil der Organisation: Vorschläge nach Art
 in der ganzen Organisation, die mögliche Gesamtersparnis und wie viele

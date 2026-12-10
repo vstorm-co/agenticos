@@ -242,11 +242,15 @@ class TestWhatAMemberIsTold:
         types = context["types"]
         assert isinstance(types, list)
         assert types[0]["url"].endswith(f"/agents?show=review&org={tenant.org.id}")
+        items = context["items"]
+        assert isinstance(items, list)
+        assert items[0]["url"].endswith(f"/agents?show=review&org={tenant.org.id}")
         assert str(context["dashboard_url"]).endswith(f"/dashboard?view=org&org={tenant.org.id}")
         assert row.context_url == f"/dashboard?view=org&org={tenant.org.id}"
         _, html, text = render_email("housekeeping_digest", context)
         assert f"/agents?show=review&amp;org={tenant.org.id}" in html
         assert f"/agents?show=review&org={tenant.org.id}" in text
+        assert f'show=review&amp;org={tenant.org.id}">{items[0]["name"]}</a>' in html
 
     async def test_a_reader_who_cannot_open_the_organization_tab_lands_on_their_list(
         self, db: AsyncSession, tenant: Tenant

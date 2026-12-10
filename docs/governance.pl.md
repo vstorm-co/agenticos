@@ -1,5 +1,5 @@
 ---
-source_sha: "28fd03e7b655"
+source_sha: "814d3120aa24"
 ---
 
 # Governance { #governance }
@@ -3227,7 +3227,7 @@ W każdy poniedziałek od 08:00 w strefie czasowej członka, albo w UTC, gdy jej
 nie ustawił, porządki wysyłają mu podsumowanie w skrzynce i e-mailem. Mówi, ile
 zasobów czeka na jego przegląd i, gdy kwoty są dla niego widoczne, ile by to
 oszczędziło miesięcznie. Wymienia pięć, którymi warto zająć się najpierw, z
-powodem przy każdym, a resztę liczy według rodzaju. Każdy rodzaj prowadzi do
+powodem i linkiem do jego listy przy każdym, a resztę liczy według rodzaju. Każdy rodzaj prowadzi do
 filtra **Do przejrzenia** na swojej karcie. Pomija to, dla czego wybrał
 **Przypomnij później** albo **Nigdy**.
 
@@ -3236,6 +3236,8 @@ podsumowanie podaje dzień, z którego pochodzą: karta pokazuje już to, co od 
 czasu zachowano, odłożono albo uporządkowano. Jego link otwiera kartę
 **Organizacja** pulpitu, na której jest ta karta, gdy członek może czytać runy;
 każdy inny trafia na listę z podpowiedzią, którą warto zająć się najpierw.
+Członek bez karty Organizacja znajduje tę kartę na swojej karcie **Ja**, gdy
+coś czeka na jego przegląd.
 
 Właściciele i administratorzy dostają też część organizacji: podpowiedzi według
 rodzaju w całej organizacji, łączną możliwą oszczędność i liczbę decyzji

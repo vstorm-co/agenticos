@@ -228,7 +228,7 @@ export default function DashboardPage() {
 
   const effective = arrangeable
     ? resolveEffectiveLayout(audience, sourceEntries)
-    : viewLayout(view, audience);
+    : viewLayout(view, audience, available.includes("org"));
   const visible = visibleSections(effective, can, isAppAdmin);
 
   const changePeriod = (next: Period) => {

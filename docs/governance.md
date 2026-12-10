@@ -3056,8 +3056,8 @@ Every Monday from 08:00 in each member's own time zone, or UTC when they have
 not set one, housekeeping sends them a digest in the inbox and by email. It
 says how many resources wait for their review and, when amounts are shown to
 them, what that would save each month. It names the five worth acting on
-first, with the reason for each, and counts the rest by type. Each type links
-to its tab's **To review** filter. What they chose **Remind me later** or
+first, with the reason for each and a link to its list, and counts the rest by
+type. Each type links to its tab's **To review** filter. What they chose **Remind me later** or
 **Never** for is left out.
 
 Its numbers are the member's own **Housekeeping** card on the dashboard at the
@@ -3065,6 +3065,8 @@ moment it was sent, and it says the day it counted on: the card already shows
 what was kept, snoozed or cleaned up since. Its link opens the dashboard's
 **Organization** tab, where the card is, for a member who may read runs;
 anyone else lands on the list holding the suggestion worth acting on first.
+A member with no Organization tab finds the card on their **Me** tab instead,
+once something is theirs to review.
 
 Owners and admins also get the organization's part: suggestions by type across
 the whole organization, the total possible saving, and how many Keeps end in

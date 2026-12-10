@@ -1,5 +1,5 @@
 ---
-source_sha: "28fd03e7b655"
+source_sha: "814d3120aa24"
 ---
 
 # Governance { #governance }
@@ -3258,7 +3258,7 @@ Cada lunes desde las 08:00 en la zona horaria de cada miembro, o en UTC si no ha
 fijado ninguna, housekeeping le envía un resumen en el buzón y por correo. Dice
 cuántos recursos esperan su revisión y, cuando se le muestran importes, cuánto
 ahorraría eso al mes. Nombra los cinco que conviene atender primero, con el
-motivo de cada uno, y cuenta el resto por tipo. Cada tipo enlaza con el filtro
+motivo de cada uno y un enlace a su lista, y cuenta el resto por tipo. Cada tipo enlaza con el filtro
 **To review** de su pestaña. Lo que pospuso con **Remind me later** u ocultó
 con **Never** queda fuera.
 
@@ -3267,7 +3267,8 @@ momento del envío, y dice el día en que se contó: la tarjeta ya muestra lo qu
 se ha conservado, pospuesto o limpiado desde entonces. Su enlace abre la pestaña
 **Organization** del panel, donde está la tarjeta, si el miembro puede leer
 runs; cualquier otro llega a la lista con la sugerencia que conviene atender
-primero.
+primero. Un miembro sin la pestaña Organization encuentra la tarjeta en su
+pestaña **Me**, en cuanto algo espera su revisión.
 
 Los propietarios y administradores reciben también la parte de la organización:
 sugerencias por tipo en toda la organización, el ahorro total posible y cuántos

@@ -269,6 +269,7 @@ class Digest:
                     estimated_monthly_usd=(finding.estimated_monthly_usd or None)
                     if money
                     else None,
+                    path=type_path(finding.resource_type, self.organization_id),
                 )
                 for finding in top
             ],
