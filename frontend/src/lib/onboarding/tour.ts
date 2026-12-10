@@ -1146,6 +1146,12 @@ export const TOUR_STEPS: readonly TourStep[] = [
   { id: "workflow-run-history", page: WORKFLOW_RUNS_DETAIL, target: "workflow-run-history" },
   { id: "workflow-run-id", page: WORKFLOW_RUN_DETAIL, target: "workflow-run-id" },
   {
+    id: "workflow-run-approvals",
+    page: WORKFLOW_RUN_DETAIL,
+    target: "workflow-run-approvals",
+    optional: true,
+  },
+  {
     id: "workflow-run-questions",
     page: WORKFLOW_RUN_DETAIL,
     target: "workflow-run-questions",

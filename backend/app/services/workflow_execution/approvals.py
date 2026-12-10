@@ -126,11 +126,13 @@ class WorkflowApprovalService:
         created_to: datetime | None = None,
         oldest_first: bool = True,
         decidable: bool = False,
+        workflow_run_id: UUID | None = None,
     ) -> WorkflowApprovalList:
         """The caller's visible requests in `statuses` - pending when none.
 
         Oldest first, as the queue drains; newest first reads the record of
-        decisions. `created_from` and `created_to` narrow it to a window.
+        decisions. `created_from` and `created_to` narrow it to a window, and
+        `workflow_run_id` to one run's steps.
         `decidable` keeps only the requests the caller may decide, and `total`
         then counts those across every page. The database applies it to the
         page and the count alike, with the caller's groups read once, because
@@ -156,6 +158,7 @@ class WorkflowApprovalService:
             decidable_by=ctx.subject_id if decidable or not organization_decider else None,
             through_groups=my_groups,
             include_unassigned=organization_decider,
+            workflow_run_id=workflow_run_id,
         )
         items = [
             _read(

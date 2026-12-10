@@ -1,5 +1,5 @@
 ---
-source_sha: "3c9a9842a90d"
+source_sha: "059122c3dc56"
 ---
 
 # Governance { #governance }
@@ -2117,6 +2117,18 @@ Si ambas listas están vacías, la solicitud llega al miembro activo que inició
 el run o al propietario activo del workflow si fue automático. Si ninguno
 está disponible, la reciben los miembros con `approvals:decide`. Quien puede
 decidir ve el aviso y la solicitud en su Inbox.
+
+En las preferencias de notificación de cada persona, estos avisos son **Workflow
+approvals and questions**, aparte de **Workflow notifications**. Se pueden recibir
+por correo, push o un chat vinculado, y dejar los mensajes de los pasos en la
+consola. Una aprobación en un run iniciado desde un enlace público se avisa solo en
+la consola, para que el enlace no pueda enviar correos ni mensajes de chat a los
+aprobadores.
+
+Una llamada a herramienta en la que se detiene el agente de un paso de
+agente se avisa como cualquier aprobación de agente, a la audiencia de aprobaciones
+del agente, y el aviso nombra el workflow que espera. Una pregunta de un paso de
+agente va a la persona en cuyo nombre actúa el run.
 
 Un paso `editable` también muestra a quien aprueba una propuesta, como una
 respuesta redactada, que puede cambiar antes de aprobarla. La entrada de auditoría

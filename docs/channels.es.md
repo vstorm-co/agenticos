@@ -1,5 +1,5 @@
 ---
-source_sha: "52c1394aaf4f"
+source_sha: "e5d9efddd8d8"
 ---
 
 # Poner un agent donde la gente ya está { #putting-an-agent-where-people-already-are }
@@ -1774,11 +1774,25 @@ envía el agent llega a un chat personal a través de la tarjeta de consentimien
 Teams; en un chat de grupo o un canal la respuesta lo nombra en su lugar, porque
 Teams no acepta ahí archivos de un bot. Un gráfico se dibuja en el mensaje.
 
-**Un trigger puede publicar su respuesta en Teams.** Se recuerda cada conversación en
-la que está el bot, y un trigger puede nombrar uno de los canales de equipo o chats de
-grupo de la organización: la respuesta de cada ejecución se publica entonces ahí como
-un mensaje nuevo, con el nombre del trigger. Nunca se ofrece un chat personal — es de
-alguien.
+**Una rutina puede publicar su respuesta en Teams.** Se recuerda cada conversación
+en la que está el bot. En **Also post the answer to Teams**, una rutina nombra un
+canal de equipo en el que está el bot de su propio agente, o un chat de grupo en el
+que está ese bot y en el que Teams te incluye. El bot publica ahí la respuesta de cada ejecución como
+un mensaje nuevo, con el nombre de la rutina, sin que nadie lo mencione. Nunca se
+ofrece un chat personal — es de alguien.
+
+Un chat de grupo es privado para quienes están en él, así que se aplican estas reglas:
+
+- Solo quien creó la rutina puede elegir un chat de grupo, y solo uno en el que Teams
+  incluye su cuenta vinculada.
+- Si otra persona cambia cualquier cosa salvo si la rutina está en pausa, como su
+  mensaje, su nombre o su programación, la publicación se detiene.
+- Se vuelve a preguntar a Teams antes de cada publicación. Si quien la creó dejó el
+  chat o desvinculó su cuenta, o Teams no responde, no se publica nada.
+
+El registro de ejecuciones conserva cada respuesta en cualquier caso. Para que tu
+memoria y tus conexiones no lleguen a un chat compartido, desactiva **Run as me**: la
+rutina se ejecuta entonces como el agente, solo con el acceso del propio agente.
 
 ## Google Chat { #google-chat }
 
@@ -2722,6 +2736,8 @@ inglés.
     Los comandos slash y contextuales de Discord también usan admisión duradera. Las credenciales de respuesta diferida se cifran con el almacén de la organización, se rotan con los identificadores de adjuntos y se restauran solo durante el enrutamiento. Los archivos de respuesta solicitados se guardan bajo la cuota y retención de archivos generados de la organización antes de confirmar la instantánea final; recuperarlos no repite herramientas. Las respuestas terminales vacías usan el aviso de estado en lugar del error interno. Una solicitud de parada se confirma en la base antes de anunciarla y prioriza la tarea principal activa del remitente frente a una pregunta lateral posterior ya completada. La importación del hilo excluye preguntas `/btw`.
 
 - **El remitente puede añadir contexto durante el run.** Antes de la siguiente petición al modelo, el worker consume hasta ocho añadidos de texto pendientes de la misma persona en el mismo hilo. Vuelve a comprobar acceso y guardrails de entrada. Los mensajes de otra persona, archivos, otros comandos y añadidos tardíos esperan su propio turno. Solo se incorporan mensajes dirigidos al bot; también funciona entre workers. `/status` y `/stop` (o `status` y `stop`) afectan únicamente al último run principal del remitente en ese hilo. Stop actúa antes de la siguiente petición al modelo; una acción en curso puede terminar. `/btw` utiliza un trabajo independiente y siempre se ejecuta sin herramientas, incluso cuando otro worker ejecuta el turno principal.
+
+- **Un botón que continúa un run espera su turno.** Una pulsación en Approve, Reject o una respuesta se confirma de inmediato, y el run continúa después en la misma cola que los mensajes del hilo: tras un turno que ya se esté ejecutando allí y antes de los mensajes enviados mientras continúa, que esperan en lugar de ser rechazados porque el espacio de trabajo de la conversación está ocupado. Una selección en una pregunta de opción múltiple no continúa nada y se acepta al momento. Un run rechazado mientras se prepara se registra como fallido enseguida, así que nunca bloquea el siguiente turno del hilo.
 
 - **Los servicios personales ausentes explican sus requisitos.** Si el agent necesita un servicio MCP personal no disponible, `check_service_access` devuelve motivo, pasos pendientes y, cuando corresponde, un enlace a ajustes. Vincular la identidad del canal y conectar el servicio son pasos distintos. No empieza ninguna operación externa y ninguna cuenta del publicador o de la organización sustituye la cuenta personal del remitente. Una respuesta basada en una fuente personal sigue visible para los participantes del hilo actual.
 

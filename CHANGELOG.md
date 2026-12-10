@@ -21,6 +21,13 @@ Two things are versioned separately from this file and worth knowing about:
 
 ### Added
 
+- **Releases can submit the iPhone app to App Store review.** With the repository
+  variable `AGENTICOS_APP_STORE_SUBMISSION_ENABLED=true`, a release whose app sources
+  changed since the version on the App Store is processed, attached to a new App Store
+  version with release notes and submitted; it goes live once Apple approves it. A
+  version still in review or a rejection holds later releases in TestFlight, and a
+  manual **App release** run with `app_store` submits anyway. The app now declares
+  standard encryption only, so no export compliance question blocks a submission.
 - **Remove headers and footers** for LiteParse, in a knowledge base's **Edit** dialog and as `liteparse_remove_headers_footers` in the collection's configuration and in an upload's override, on by default. It removes running headers and footers by the same rule as PyMuPDF; off, every line stays.
 - **Maximum picture size** is a new setting for a knowledge base, in a knowledge base's **Edit** dialog and as `image_description.max_image_area_percent` in the collection's configuration and in an upload's override. A picture drawn over more than this share of its page (90% by default; 100 keeps every picture), such as a full-page background or a scan behind its own text, is not described. The upload preview lists such pictures as too large, and each picture PyMuPDF does not describe on its own with its reason.
 - PyMuPDF reads more of a PDF's structure. In Markdown output, headings come from the PDF's outline (bookmarks) as `#` headings, bold and italic text is `**bold**` and `*italic*`, and highlighted text is `==highlighted==`. In both outputs, a line that starts with a bullet glyph is a list item, and a footnote linked to its reference moves right after the paragraph that cites it, as `[^1]` and `[^1]: note` in Markdown and `[1]` in plain text. Text set in the Symbol font, such as Greek letters and µ written by Word or LibreOffice, reads as the characters the page shows instead of Latin letters or unreadable codes. A PDF without an outline gets no headings; font sizes are not used to guess them.
@@ -28,7 +35,6 @@ Two things are versioned separately from this file and worth knowing about:
 
 ### Fixed
 
-- A run or workflow step that answers in a structured output schema resumes after it pauses for an approval or a question. Building the agent wrote a title and description into the step's schema, so the resumed run no longer matched the configuration recorded when it paused and was refused with `HISTORY_DESTINATION_CHANGED`. A run that paused on an earlier version still carries the changed schema and has to be started again.
 - LiteParse no longer loses body text near the top of a page. Its own header and footer removal also dropped lines such as "Hall B, doors open 08:30" under each day's heading, and the first lines of a page; it is no longer used.
 - Running headers and footers are found line by line for PyMuPDF and LiteParse, so a header that sits in one text block with the page's first heading is found too. A line counts when its text repeats, or differs only in the page number, on at least 70% of the pages or of the odd or even pages. The first page each one is on keeps it, so a name that only a running header carries, such as a hotel's in its handbook, stays in the document once. Before, a number anywhere in the line was ignored, so a top line such as "Day 1 - 13 May" could count as a header.
 - PyMuPDF reads a table exported from Word with its real columns. A shaded cell that Word paints twice, once inset by the cell margin, made a six-column table come out with eighteen. A text block that runs across two tables, or from one table into the next, no longer indexes the second table's values twice, once in the table and once as loose lines.
@@ -47,6 +53,53 @@ Two things are versioned separately from this file and worth knowing about:
 - Re-ingest a PyMuPDF collection to get headings, emphasis, lists, footnotes, Symbol-font characters and ligatures as letters in its text.
 - Re-ingest PyMuPDF and LiteParse collections to apply the new header and footer rule. A running header or footer now stays on the first page it appears on; switch **Remove headers and footers** off to keep every line.
 - Re-ingest a collection with links in its text to leave link addresses out of its embeddings, and a PyMuPDF or LiteParse collection to get its web links.
+
+## [1.118.1] - 2026-12-09
+
+### Changed
+
+- The iPhone app is on the App Store as [AgenticOS by Vstorm](https://apps.apple.com/app/agenticos-by-vstorm/id6841941462). The README's download buttons and the mobile guide link to it; Android remains a development build.
+
+### Fixed
+
+- Mac release builds sign the desktop widget with the Developer ID certificate again. In 1.118.0 the widget's temporary keychain was left out of the keychain search list, so `codesign` found no identity and the release shipped without Mac installers.
+
+## [1.118.0] - 2026-12-09
+
+### Added
+
+- Every desktop release also carries its installers under version-free names, such as `AgenticOS_aarch64.dmg` and `AgenticOS_x64-setup.exe`, so `https://github.com/vstorm-co/agenticos/releases/latest/download/<name>` always serves the newest version. The README opens with download buttons for macOS, Windows and Linux that use these links.
+
+### Changed
+
+- The Mac app is signed with the Developer ID of VSTORM SP Z O O and notarized by Apple, so a DMG downloaded in a browser opens without the **Apple could not verify** dialog or a trip to **Privacy & Security → Open Anyway**. The first update from 1.117.0 or earlier changes the app's signing identity, so macOS asks once more for Screen Recording and Microphone access. The install script and the Homebrew tap now check releases against the Developer ID certificate.
+
+### Upgrading
+
+- Mac desktop users who installed 1.117.0 or earlier grant Screen Recording and Microphone again after the first update, because the release certificate changed to Developer ID. `scripts/install_macos.sh` reads the pin from `main`, so it refuses to install a self-signed release (1.117.0 or earlier) by tag; download such a DMG from its release page instead.
+
+## [1.117.0] - 2026-12-09
+
+### Added
+
+- A routine can have its agent's Teams bot post each answer into a Teams group chat, not only a team channel. Under **Also post the answer to Teams** the creator sees the group chats the agent's bot is in that Teams lists their linked account in. A group chat is private to its people, so only the routine's creator can choose one. The post stops when somebody else changes anything but the routine's pause, and Teams is asked again before every post, so a creator who left the chat stops it too. `GET /channels/teams-conversations` takes `agent_id` and lists the caller's own group chats with the channels.
+- A workflow waiting on a person now tells them on the channels they chose. Approvals of **Ask for approval** and **Call an MCP tool** steps, and questions an agent step asks, are a new **Workflow approvals and questions** notification (`workflow_input_requested`), with its own switches for in-app, email, push and linked chats in **Settings > Notifications**; before, a step's approval reached the console only. A tool call an agent step's agent stops on notifies the agent's approval audience as before, and the notification now names the workflow it waits in.
+- A workflow run's page shows what it waits on: a waiting step reads **Waiting for a decision** or **Waiting for an answer**, and **Waiting on your decision** lists the step approvals and the agent steps' tool calls the reader may decide, with the same controls as the Approvals tab. `GET /workflow-approvals` takes `workflow_run_id`, `GET /approvals` takes `run_id` (repeatable), and a waiting step's read carries `waiting_agent_run_id`.
+
+### Changed
+
+- A routine posts into Teams only through its own agent's bot. The picker lists that bot's conversations, and choosing another agent's bot's channel is refused as not found. Routines that already post elsewhere keep posting until their Teams target is changed.
+- The **Run as me** hint says that turning it off runs the routine as the agent, with only the agent's own access. While a routine runs as you and posts into Teams, the Teams field warns that an answer can carry your memory and your own connections into the chat.
+
+### Fixed
+
+- A button pressed in a chat to approve, reject or answer continues the run in the thread's own queue. Before, the run continued beside the thread's queue, so a message sent meanwhile started a second turn that met the busy workspace and was refused with "This conversation's workspace has an active writer or an unresolved revert."; it now waits for the continued run. The press is still acknowledged at once.
+- A run refused while it is being prepared, such as one that finds the conversation's workspace busy, is recorded as failed with the reason straight away. Before, a chat turn committed it as running, and every later message in the thread was refused until the stale-run sweep ended it a few minutes later.
+- A run or workflow step that answers in a structured output schema resumes after it pauses for an approval or a question. Building the agent wrote a title and description into the step's schema, so the resumed run no longer matched the configuration recorded when it paused and was refused with `HISTORY_DESTINATION_CHANGED`. A run that paused on an earlier version still carries the changed schema and has to be started again.
+
+### Upgrading
+
+- Migration `backend/alembic/versions/0428_workflow_input_notices.py` allows the new notification type in `notifications` and `notification_preferences`. Downgrading deletes those notifications and preferences.
 
 ## [1.116.0] - 2026-12-09
 
@@ -24382,7 +24435,10 @@ installed hook did nothing.
   codebase has diverged from the generator past the point where a 3-way merge
   helps.
 
-[Unreleased]: https://github.com/vstorm-co/agenticos/compare/v1.116.0...HEAD
+[Unreleased]: https://github.com/vstorm-co/agenticos/compare/v1.118.1...HEAD
+[1.118.1]: https://github.com/vstorm-co/agenticos/compare/v1.118.0...v1.118.1
+[1.118.0]: https://github.com/vstorm-co/agenticos/compare/v1.117.0...v1.118.0
+[1.117.0]: https://github.com/vstorm-co/agenticos/compare/v1.116.0...v1.117.0
 [1.116.0]: https://github.com/vstorm-co/agenticos/compare/v1.115.0...v1.116.0
 [1.115.0]: https://github.com/vstorm-co/agenticos/compare/v1.114.0...v1.115.0
 [1.114.0]: https://github.com/vstorm-co/agenticos/compare/v1.113.0...v1.114.0

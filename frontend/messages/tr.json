@@ -516,9 +516,11 @@
     "triggerLabel": "Bildirimler{count, plural, =0 {} other {, # okunmamış}}",
     "kind": {
       "approvalRequested": "{agent} onayınızı bekliyor",
+      "approvalRequestedInWorkflow": "{agent}, {workflow} içinde onayınızı bekliyor",
       "budgetExceeded": "{agent} durduruldu: {scope, select, agent {aylık budget'ı} group {bir departmanın aylık budget'ı} department {{department} departmanının aylık budget'ı} organization {organizasyonun aylık budget'ı} other {bir harcama sınırı}} tükendi ({limit} sınırın {spent} kadarı harcandı)",
       "budgetWarning": "{group}, {limit} aylık budget'ının %{share} kadarını kullandı.",
       "workflowApproval": "Onay gerekiyor: {title}",
+      "workflowQuestion": "{agent}, {workflow} içinde size bir soru soruyor",
       "runCompleted": "{agent} bir run'ı tamamladı.",
       "routineFinished": "{routine} tamamlandı.",
       "routineFinishedExcerpt": "{routine}: {excerpt}",
@@ -3999,6 +4001,8 @@
       "prefAnnouncementTrigger": "Bir dağıtım yöneticisi, dağıtım genelinde seçilen kitleye mesaj gönderir.",
       "prefWorkflowNotification": "Workflow bildirimleri",
       "prefWorkflowNotificationTrigger": "Görebildiğiniz bir workflow, adımlarından biri aracılığıyla size mesaj gönderir.",
+      "prefWorkflowInputRequested": "Workflow onayları ve soruları",
+      "prefWorkflowInputRequestedTrigger": "Bir workflow kararınızı bekliyor ya da bir agent adımı size soru soruyor.",
       "prefWorkflowLogAlert": "Workflow log uyarıları",
       "prefWorkflowLogAlertTrigger": "Görebildiğiniz bir workflowun logu, uyarı eşiğini aşar.",
       "prefArtifactOwnerChanged": "Sayfa sahipliği değişiklikleri",
@@ -4826,6 +4830,8 @@
       "stepFailRun": "Runı başarısız olarak bitir",
       "stepResolved": "Adım çözümlendi",
       "runStepFinishedLate": "Run durduktan sonra tamamlandı.",
+      "runStepWaitingApproval": "Karar bekliyor",
+      "runStepWaitingQuestion": "Yanıt bekliyor",
       "runRetryOf": "<run>{id}</run> yeniden denendi",
       "runCopyId": "{id} runının tam kimliğini kopyala",
       "runStartedBy": "Başlatan {trigger}",
@@ -4983,7 +4989,9 @@
       "startRunSchema": "Beklenen giriş şeması",
       "nameRequired": "Bu iş akışı için bir ad girin.",
       "startRunFileField": "Dosyalar bir App görevinden gelir: bu workflow'u çalıştıran App'i açın ve dosyaları orada ekleyin.",
-      "startRunFileUpload": "Belgeler, tablolar, metin ve görseller. Çalıştırma kendi kopyasını saklar."
+      "startRunFileUpload": "Belgeler, tablolar, metin ve görseller. Çalıştırma kendi kopyasını saklar.",
+      "runApprovalsTitle": "Kararınızı bekliyor",
+      "runApprovalsFailed": "Onaylar yüklenemedi."
     },
     "runs": {
       "aParkedRunIsStill": "Beklemeye alınmış run hâlâ beklemede. Hiçbir karar verilmedi ve hiçbir şeyin süresi dolmadı.",
@@ -10459,6 +10467,10 @@
       "org-reports": {
         "title": "Bildirilen mesajlar",
         "body": "Üyelerin sohbetlerde bildirdiği mesajlar. Bir bildirimi reddedin veya mesajı herkes için kaldırın."
+      },
+      "workflow-run-approvals": {
+        "title": "Run'ın beklediğine karar verin",
+        "body": "Bu run'ın adımlarının ve agent'larının beklediği, karar verebileceğiniz onaylar. Burada karar vermek run'ın devam etmesini sağlar."
       }
     }
   },
@@ -12917,8 +12929,8 @@
     },
     "runAsMe": "Run’ı benim adıma çalıştır",
     "runAsCreator": "Run’ı oluşturan kişi adına çalıştır",
-    "runAsMeScheduleHint": "Her run sizin belleğinizi ve kendi bağlantılarınızı (posta kutunuz, takviminiz gibi) kendi sohbetinizdeki gibi kullanır. Sizin için not kaydedebilir; geçmiş konuşmalarınızı asla aramaz.",
-    "runAsMeEventHint": "Her run belleğinizi ve kendi bağlantılarınızı kendi sohbetinizdeki gibi kullanır. Notlarınızı okur ama hiçbirini kaydetmez; çünkü olay dışarıdan gelir. Geçmiş konuşmalarınızı da asla aramaz.",
+    "runAsMeScheduleHint": "Her run sizin belleğinizi ve kendi bağlantılarınızı (posta kutunuz, takviminiz gibi) kendi sohbetinizdeki gibi kullanır. Sizin için not kaydedebilir; geçmiş konuşmalarınızı asla aramaz. Kapalıyken agent olarak çalışır: yalnızca agent'ın kendi erişimiyle, sizden hiçbir şey olmadan.",
+    "runAsMeEventHint": "Her run belleğinizi ve kendi bağlantılarınızı kendi sohbetinizdeki gibi kullanır. Notlarınızı okur ama hiçbirini kaydetmez; çünkü olay dışarıdan gelir. Geçmiş konuşmalarınızı da asla aramaz. Kapalıyken agent olarak çalışır: yalnızca agent'ın kendi erişimiyle, sizden hiçbir şey olmadan.",
     "runAsCreatorOthersHint": "Her run, oluşturan kişinin belleğini ve kendi bağlantılarını kullanır. Bunu yalnızca o kişi açabilir; mesajı, ortamı, filtreyi veya Teams kanalını değiştirmek bu seçeneği kapatır.",
     "actsAsCreator": "Oluşturan kişi adına",
     "personalReachHint": "Bu agent bellek, konuşma araması veya kişisel bağlantı kullanıyor. Schedule veya event, belleğe ve kişisel bağlantılara yalnızca oluşturan kişi adına çalışırken erişir; konuşmalarına hiçbir zaman erişmez.",
@@ -13060,8 +13072,10 @@
     "environmentFollows": "yayımları izler",
     "environmentBehind": "{count, plural, =1 {1 sürüm geride} other {# sürüm geride}}",
     "teamsPost": "Yanıtı Teams’e de gönder",
-    "teamsPostHint": "Her çalışmanın yanıtı bu kanal veya grup sohbetine yeni mesaj olarak gönderilir.",
+    "teamsPostHint": "Her çalıştırmanın yanıtını agent'ın botu yeni bir mesaj olarak gönderir: bulunduğu bir kanalda ya da ikinizin de bulunduğu bir grup sohbetinde.",
+    "teamsPostRunsAsYou": "Bot her yanıtı yeni bir mesaj olarak gönderir. Rutin sizin adınıza çalışır, bu yüzden yanıt hafızanızı ve kendi bağlantılarınızın döndürdüklerini içerebilir; yalnızca agent'ın erişebildiğini göndermek için “Run’ı benim adıma çalıştır” seçeneğini kapatın.",
     "teamsPostNowhere": "Gönderme",
+    "teamsPostCurrent": "Daha önce seçilen konuşma",
     "teamsPostUnnamedChannel": "Bir Teams kanalı",
     "teamsPostUnnamedGroup": "Bir Teams grup sohbeti",
     "environmentCaptionDefault": "Çalıştığında varsayılan ortamın işaret ettiği sürümle çalışır.",

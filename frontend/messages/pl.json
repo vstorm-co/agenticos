@@ -4181,6 +4181,8 @@
     "settings": {
       "prefWorkflowNotification": "Powiadomienia z workflow",
       "prefWorkflowNotificationTrigger": "Workflow, który widzisz, wysyła Ci wiadomość z jednego ze swoich kroków.",
+      "prefWorkflowInputRequested": "Zatwierdzenia i pytania w przepływach",
+      "prefWorkflowInputRequestedTrigger": "Przepływ czeka na Twoją decyzję albo agent w kroku zadaje Ci pytanie.",
       "prefWorkflowLogAlert": "Alerty z dziennika workflow",
       "prefWorkflowLogAlertTrigger": "Dziennik workflow, który widzisz, przekracza próg alertu.",
       "prefArtifactOwnerChanged": "Zmiana właściciela strony",
@@ -4987,6 +4989,8 @@
       "stepFailRun": "Zakończ run błędem",
       "stepResolved": "Krok rozstrzygnięty",
       "runStepFinishedLate": "Zakończył się po zatrzymaniu runa.",
+      "runStepWaitingApproval": "Czeka na decyzję",
+      "runStepWaitingQuestion": "Czeka na odpowiedź",
       "runRetryOf": "Ponowienie <run>{id}</run>",
       "runCopyId": "Skopiuj pełne ID runu {id}",
       "runStartedBy": "Uruchomione przez {trigger}",
@@ -5161,6 +5165,8 @@
       "replySharedMailbox": "Współdzielona skrzynka Outlook (opcjonalnie)",
       "startRunListHint": "Jeden element w wierszu. Puste wiersze są pomijane.",
       "runQuestionsTitle": "Twój agent potrzebuje odpowiedzi, aby kontynuować",
+      "runApprovalsTitle": "Czeka na Twoją decyzję",
+      "runApprovalsFailed": "Nie udało się wczytać zatwierdzeń.",
       "runQuestionsFailed": "Nie udało się wczytać pytań.",
       "runQuestionsRetry": "Spróbuj ponownie",
       "startRunSchema": "Oczekiwany schemat wejścia",
@@ -8865,6 +8871,10 @@
         "title": "Identyfikacja runu",
         "body": "Skopiuj pełne ID runu, aby znaleźć go w logach lub udostępnić zespołowi."
       },
+      "workflow-run-approvals": {
+        "title": "Zdecyduj, na co czeka run",
+        "body": "Zatwierdzenia, na które czekają kroki tego runu i jego agenci, a o których możesz zdecydować. Decyzja tutaj pozwala runowi iść dalej."
+      },
       "workflow-run-questions": {
         "title": "Odpowiedz agentowi",
         "body": "Agent w tym workflow może poprosić o wyjaśnienie. Odpowiedz tutaj, aby wznowić zapisaną rozmowę i kontynuować workflow."
@@ -10097,8 +10107,8 @@
     },
     "runAsMe": "Uruchamiaj jako ja",
     "runAsCreator": "Działa jako osoba, która go utworzyła",
-    "runAsMeScheduleHint": "Każdy run korzysta z twojej pamięci i twoich własnych połączeń - skrzynki, kalendarza - jak twój czat. Może zapisywać dla ciebie notatki; nigdy nie przeszukuje twoich rozmów.",
-    "runAsMeEventHint": "Każdy run korzysta z twojej pamięci i twoich własnych połączeń, jak twój czat. Czyta notatki, ale niczego nie zapisuje, bo treść zdarzenia przychodzi z zewnątrz; nigdy nie przeszukuje twoich rozmów.",
+    "runAsMeScheduleHint": "Każdy run korzysta z twojej pamięci i twoich własnych połączeń - skrzynki, kalendarza - jak twój czat. Może zapisywać dla ciebie notatki; nigdy nie przeszukuje twoich rozmów. Po wyłączeniu działa jako agent: tylko z dostępem samego agenta, bez niczego Twojego.",
+    "runAsMeEventHint": "Każdy run korzysta z twojej pamięci i twoich własnych połączeń, jak twój czat. Czyta notatki, ale niczego nie zapisuje, bo treść zdarzenia przychodzi z zewnątrz; nigdy nie przeszukuje twoich rozmów. Po wyłączeniu działa jako agent: tylko z dostępem samego agenta, bez niczego Twojego.",
     "runAsCreatorOthersHint": "Każdy run korzysta z pamięci i własnych połączeń tej osoby. Włączyć może tylko ona, a zmiana wiadomości, środowiska, filtra albo kanału Teams to wyłącza.",
     "limitsCreatorOnly": "Dopóki ta rutyna działa jako osoba, która ją utworzyła, tylko ta osoba może ją wznowić, zmienić jej datę końca albo podnieść jej limity. Żeby to zrobić, najpierw odznacz „Działa jako osoba, która go utworzyła”.",
     "actsAsCreator": "Jako twórca",
@@ -10243,8 +10253,10 @@
     "environmentFollows": "podąża za publikacjami",
     "environmentBehind": "{count, plural, =1 {1 wersję za najnowszą} few {# wersje za najnowszą} other {# wersji za najnowszą}}",
     "teamsPost": "Publikuj odpowiedź także w Teams",
-    "teamsPostHint": "Odpowiedź z każdego uruchomienia trafia do tego kanału lub czatu grupowego jako nowa wiadomość.",
+    "teamsPostHint": "Odpowiedź z każdego uruchomienia publikuje bot agenta jako nową wiadomość: na kanale, w którym jest, albo w czacie grupowym, w którym jesteście oboje.",
+    "teamsPostRunsAsYou": "Bot publikuje każdą odpowiedź jako nową wiadomość. Rutyna działa jako Ty, więc odpowiedź może zawierać Twoją pamięć i to, co zwracają Twoje połączenia; wyłącz Uruchamiaj jako ja, aby publikować tylko to, do czego sięga agent.",
     "teamsPostNowhere": "Nie publikuj",
+    "teamsPostCurrent": "Rozmowa wybrana wcześniej",
     "teamsPostUnnamedChannel": "Kanał w Teams",
     "teamsPostUnnamedGroup": "Czat grupowy w Teams",
     "environmentCaptionDefault": "Odpalenia używają tego, na co w danej chwili wskazuje środowisko domyślne.",
@@ -13509,9 +13521,11 @@
     },
     "kind": {
       "approvalRequested": "Agent {agent} czeka na Twoje zatwierdzenie",
+      "approvalRequestedInWorkflow": "Agent {agent} czeka na Twoje zatwierdzenie w workflow {workflow}",
       "budgetExceeded": "Agent {agent} zatrzymał się: wyczerpał się {scope, select, agent {jego miesięczny budget} group {miesięczny budget działu} department {miesięczny budget działu {department}} organization {miesięczny budget organizacji} other {limit wydatków}} (wydano {spent} z {limit})",
       "budgetWarning": "Dział {group} wykorzystał {share}% miesięcznego budgetu {limit}.",
       "workflowApproval": "Potrzebne zatwierdzenie: {title}",
+      "workflowQuestion": "{agent} zadaje Ci pytanie w przepływie {workflow}",
       "runCompleted": "Agent {agent} zakończył run.",
       "routineFinished": "Rutyna {routine} zakończyła się.",
       "routineFinishedExcerpt": "{routine}: {excerpt}",

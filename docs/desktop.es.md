@@ -1,5 +1,5 @@
 ---
-source_sha: "dce8dce8df60"
+source_sha: "858eb18f25bc"
 ---
 
 # La app de escritorio { #the-desktop-app }
@@ -41,30 +41,30 @@ Al volver de Ajustes del Sistema se actualiza el estado aunque la vista web siga
 
 Las tareas ACP locales terminan tras 16.384 eventos entrantes u 8 MiB acumulados de actualizaciones serializadas, incluida la reproducción de la sesión. El error es explícito y se cierra el adaptador.
 
-Un pin del certificado del editor registrado exige el material de firma correspondiente: si falta MACOS_SELF_SIGNED_P12, la versión falla. La firma ad hoc solo se permite en distribuciones sin pin.
+Un pin del certificado del editor registrado exige el material de firma correspondiente: con la firma Developer ID activada, la versión falla si falta una credencial de Apple, y en el modo autofirmado de reserva, si falta MACOS_SELF_SIGNED_P12. La firma ad hoc solo se permite en distribuciones sin pin.
 
 ## Instalar la aplicación { #installing-the-app }
 
 Descarga el paquete para tu ordenador desde la [versión en GitHub](https://github.com/vstorm-co/agenticos/releases/latest). Instalar una versión no requiere Rust ni herramientas de desarrollo.
 
 - **macOS:** elige Apple silicon o Intel, abre el `.dmg` y arrastra AgenticOS a **Applications** siguiendo la flecha. Inícialo desde Applications y expulsa la imagen de disco.
-- **macOS sin la advertencia:** `curl -fsSL https://raw.githubusercontent.com/vstorm-co/agenticos/main/scripts/install_macos.sh | bash` descarga la versión, comprueba su SHA-256 con el publicado junto a ella, copia la aplicación a Applications y quita la marca de descarga de esa sola aplicación. `brew install --cask vstorm-co/agenticos/agenticos` hace lo mismo mediante [el tap del proyecto](https://github.com/vstorm-co/homebrew-agenticos). Las versiones no están notarizadas por Apple, así que un `.dmg` descargado en el navegador sigue pidiendo **Abrir igualmente**. Cuando el proyecto fije el certificado con el que firma sus versiones (`scripts/macos_signing_identity.txt`), el script también rechazará una aplicación firmada con cualquier otro.
+- **macOS desde la línea de comandos:** `curl -fsSL https://raw.githubusercontent.com/vstorm-co/agenticos/main/scripts/install_macos.sh | bash` descarga la versión, comprueba su SHA-256 con el publicado junto a ella, copia la aplicación a Applications y quita la marca de descarga de esa sola aplicación. `brew install --cask vstorm-co/agenticos/agenticos` hace lo mismo mediante [el tap del proyecto](https://github.com/vstorm-co/homebrew-agenticos). El script también rechaza una aplicación que no esté firmada con el certificado que el proyecto fija en `scripts/macos_signing_identity.txt`.
 - **Windows:** abre el instalador `setup.exe`. Utiliza el idioma del sistema e instala para tu usuario sin permisos de administrador. Abre AgenticOS desde el menú Inicio. También hay un paquete `.msi` para instalaciones administradas.
 - **Linux:** abre `.deb` o `.rpm` en el instalador de software de tu distribución. Para una instalación portátil, permite ejecutar el `.AppImage` en sus propiedades y ábrelo.
 
 El primer inicio te guía para conectarte a un servidor o crear una instancia local. Solo las instancias locales necesitan Docker; el asistente lo detecta y ofrece descargarlo si falta. La instalación no concede acceso a la pantalla ni al micrófono.
 
-[Por qué macOS muestra esta advertencia](howto/macos-warning.md).
+[Si macOS sigue mostrando una advertencia](howto/macos-warning.md).
 
 ### Widgets de escritorio en macOS { #desktop-widgets-on-macos }
 
 En macOS 14 o posterior, inicia una vez la aplicación instalada, haz clic derecho en el escritorio, elige **Editar widgets** y busca **AgenticOS**. El pequeño abre Quick Ask; el mediano también Chat, Inbox y Activity. Siguen la apariencia del sistema y solo contienen accesos directos, sin datos de la cuenta. Un clic nunca inicia una grabación ni una llamada.
 
-La CI de versiones crea paquetes nativos para Mac (Apple silicon e Intel), Windows y Linux. Los paquetes macOS usan el certificado autofirmado estable configurado, o firma ad-hoc solo en una distribución sin pin. Estas compilaciones no están notarizadas por Apple. Copia la aplicación a Applications e intenta abrirla. Si macOS la bloquea porque no puede verificar al desarrollador, selecciona **Ajustes del Sistema → Privacidad y seguridad → Abrir igualmente** y confirma. Los ordenadores administrados pueden impedir esta excepción. Consulta las [instrucciones de Apple](https://support.apple.com/es-es/102445). Las actualizaciones descargadas siguen requiriendo una firma válida con la clave de actualización de la versión.
+La CI de versiones crea paquetes nativos para Mac (Apple silicon e Intel), Windows y Linux. Los paquetes macOS están firmados con el certificado Developer ID Application de VSTORM SP Z O O y notarizados por Apple, así que un DMG descargado en el navegador se abre sin el diálogo **Apple no ha podido verificar**. Las actualizaciones descargadas siguen requiriendo una firma válida con la clave de actualización de la versión.
 
 Tras una actualización con firma ad-hoc, macOS puede volver a solicitar acceso al micrófono, grabación de pantalla, accesibilidad o llavero. Si se pierde el emparejamiento del dispositivo, vuelve a conectarlo. Las firmas de actualización verifican el paquete, pero no proporcionan una identidad de firma estable de Apple.
 
-Cuando el workflow de versiones tiene un certificado autofirmado estable (`scripts/create_macos_signing_cert.sh` crea uno), macOS conserva los permisos de grabación de pantalla y micrófono entre actualizaciones, porque están ligados a la identidad de firma. Créalo una vez y no lo sustituyas nunca: un certificado nuevo vuelve a preguntar a todos. Autofirmar no elimina la advertencia de Gatekeeper; solo lo hacen la firma Developer ID y la notarización.
+macOS conserva los permisos de grabación de pantalla y micrófono entre actualizaciones porque están ligados a la identidad de firma. La primera actualización de una versión autofirmada (1.117.0 y anteriores) a una notarizada cambia esa identidad, así que macOS vuelve a pedir estos permisos una vez. Las actualizaciones posteriores los conservan.
 
 ## Paquete nativo de Arch Linux { #native-arch-linux-package }
 
@@ -735,13 +735,26 @@ configuración de firma que se indica abajo. Para subir solo la compilación de 
 ejecuta **App release** de forma manual para una etiqueta estable publicada con
 `ios_only` activado. Las compilaciones habituales de CI se ejecutan con independencia de ambas opciones.
 
+Con `AGENTICOS_APP_STORE_SUBMISSION_ENABLED=true`, la versión también envía la
+compilación de iOS a la revisión de la App Store. El job `app-store` espera a que Apple
+procese la compilación, crea la versión de la App Store o reutiliza la que aún está en
+preparación, adjunta la compilación, escribe las notas de la versión en cada idioma de
+la ficha y la envía a revisión. Una versión aprobada se publica sin otro clic.
+
+Solo se envía una versión que haya cambiado `mobile/` o `desktop/core/` desde la versión
+disponible en la App Store. Mientras una versión está en revisión, o tras un rechazo,
+la versión se queda en TestFlight. Para enviarla de todos modos, por ejemplo después de
+responder a App Review, ejecuta **App release** de forma manual con `app_store`
+activado; `whats_new` sustituye las notas predeterminadas, "Bug fixes and
+improvements." La clave de App Store Connect necesita el rol App Manager o Admin.
+
 Configura el entorno GitHub `apps-release` antes de publicar:
 
-- Firma estable macOS: secretos `MACOS_SELF_SIGNED_P12`, `MACOS_SELF_SIGNED_P12_PASSWORD` y variable `MACOS_SELF_SIGNED_IDENTITY`. Publica la huella pública en `scripts/macos_signing_identity.txt`.
+- Firma autofirmada macOS de reserva: secretos `MACOS_SELF_SIGNED_P12`, `MACOS_SELF_SIGNED_P12_PASSWORD` y variable `MACOS_SELF_SIGNED_IDENTITY`, usados solo mientras la firma Developer ID está desactivada.
 - Homebrew: secreto `HOMEBREW_TAP_DEPLOY_KEY`, una clave de despliegue con escritura limitada al repositorio del tap. `HOMEBREW_TAP_TOKEN` sigue siendo una alternativa. Los archivos temporales se borran también si falla la publicación.
 - Variable `AGENTICOS_UPDATER_PUBLIC_KEY`; secretos `TAURI_SIGNING_PRIVATE_KEY`
   y `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` (pareja de claves persistente).
-- Firma opcional macOS Developer ID: establece la variable del repositorio `AGENTICOS_MACOS_SIGNING_ENABLED=true` y configura las siguientes credenciales de Apple. Si faltan datos, la compilación falla sin recurrir a firma ad-hoc. Sin la variable o con false, se usa el certificado autofirmado estable configurado, o firma ad-hoc solo en una distribución sin pin. Ninguno tiene notarización; se ignoran las credenciales de Apple.
+- Firma macOS Developer ID: la variable del repositorio `AGENTICOS_MACOS_SIGNING_ENABLED=true` y las siguientes credenciales de Apple en `apps-release` firman y notarizan los paquetes de Mac. La huella SHA-1 del certificado está fijada en `scripts/macos_signing_identity.txt`. Si faltan datos, la compilación falla sin recurrir a firma ad-hoc. Sin la variable o con false, se usa el certificado autofirmado estable, o firma ad-hoc solo en una distribución sin pin. Ninguno tiene notarización, y el pin debe nombrar entonces el certificado autofirmado.
 - macOS: `APPLE_CERTIFICATE` (P12 en base64), `APPLE_CERTIFICATE_PASSWORD`,
   `APPLE_SIGNING_IDENTITY`, `APPLE_ID`, `APPLE_PASSWORD` (contraseña de aplicación)
   y `APPLE_TEAM_ID` para firma Developer ID y notarización.
