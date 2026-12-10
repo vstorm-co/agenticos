@@ -41,6 +41,7 @@ from app.repositories import sync_log as sync_log_repo
 from app.repositories import sync_source as sync_source_repo
 from app.schemas.rag import RAGSyncLogList
 from app.services.rag_sync import as_log_item, sync_run_live
+from app.services.housekeeping import HousekeepingService
 from app.schemas.sync_source import (
     ConnectorInfo,
     ConnectorList,
@@ -784,6 +785,7 @@ class SyncSourceService:
             await self._repoint(existing, updates, knowledge_base, ctx)
 
         previous_collection = existing.collection_name
+        previous_base = existing.knowledge_base_id
         source = await sync_source_repo.update(self.db, UUID(source_id), **updates)
         if source is None:
             raise NotFoundError(message="Sync source not found", details={"source_id": source_id})
@@ -797,6 +799,10 @@ class SyncSourceService:
         await self._record(
             source, "updated", ctx=ctx, extra={"fields": sorted(updates), **repointed}
         )
+        for base_id in {b for b in (previous_base, source.knowledge_base_id) if b is not None}:
+            await HousekeepingService(self.db).reconsider(
+                ctx.organization_id, resource_type="knowledge_base", resource_id=base_id
+            )
         return self._to_read(source, secret_hint=hint)
 
     async def _repoint(

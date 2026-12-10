@@ -310,6 +310,71 @@ class HousekeepingService:
         ).apply()
         return ComputeResult(opened=opened, refreshed=refreshed, closed=closed)
 
+    async def reconsider(
+        self, organization_id: UUID, *, resource_type: str, resource_id: UUID
+    ) -> int:
+        """Judge one changed resource's open findings again, at once, and return how many closed.
+
+        For a change made outside the Review menu - a publish, a retimed routine, a
+        sync source run less often, a revoked key. Only the rules with an open
+        finding on the resource run: one whose rule no longer raises it is closed,
+        the rest are refreshed. A finding the change newly deserves waits for the
+        nightly pass, like one that needs a whole organization's evidence to judge.
+        """
+        if not await housekeeping_repo.open_findings(
+            self.db,
+            organization_id=organization_id,
+            resource_type=resource_type,
+            resource_id=resource_id,
+        ):
+            return 0
+        organization = await organization_repo.get_by_id(self.db, organization_id)
+        if organization is None:
+            return 0
+        await hold_subject(self.db, LockScope.HOUSEKEEPING_PER_ORGANIZATION, organization_id)
+        at = datetime.now(UTC)
+        rule_input = RuleInput(
+            db=self.db,
+            organization_id=organization_id,
+            settings=resolve_settings(organization.housekeeping_settings),
+            now=at,
+        )
+        closed = 0
+        for finding in await housekeeping_repo.open_findings(
+            self.db,
+            organization_id=organization_id,
+            resource_type=resource_type,
+            resource_id=resource_id,
+        ):
+            rule = RULES_BY_KEY.get(finding.rule)
+            raised = [] if rule is None else await rule.candidates(rule_input)
+            candidate = next(
+                (
+                    candidate
+                    for candidate in raised
+                    if (candidate.resource_type, candidate.resource_id)
+                    == (resource_type, resource_id)
+                ),
+                None,
+            )
+            if candidate is None:
+                await housekeeping_repo.update_finding(
+                    self.db, finding=finding, update_data={"closed_at": at}
+                )
+                closed += 1
+                continue
+            await housekeeping_repo.update_finding(
+                self.db,
+                finding=finding,
+                update_data={
+                    "reason_key": candidate.reason_key,
+                    "params": candidate.params,
+                    "estimated_monthly_usd": candidate.estimated_monthly_usd,
+                    "computed_at": at,
+                },
+            )
+        return closed
+
     async def findings(
         self,
         ctx: AuthContext,

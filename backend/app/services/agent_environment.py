@@ -61,6 +61,7 @@ from app.schemas.agent_environment import (
 from app.services.access import SECRET, resolve_access
 from app.services.agent_registry import AgentRegistryService
 from app.services.channels.public_line import refuse_unbounded_bindings, served_versions
+from app.services.housekeeping import HousekeepingService
 from app.services.promotion_gate import PromotionGateService
 
 logger = logging.getLogger(__name__)
@@ -368,6 +369,9 @@ class AgentEnvironmentService:
             # publish moves neither, this is where they stay in step.
             await agent_repo.update(
                 self.db, agent=agent, update_data={"current_version_id": environment.version_id}
+            )
+            await HousekeepingService(self.db).reconsider(
+                agent.organization_id, resource_type="agent", resource_id=agent.id
             )
         if version is not None:
             await refuse_unbounded_bindings(

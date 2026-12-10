@@ -71,6 +71,14 @@ def _row(**fields: object) -> SimpleNamespace:
     return SimpleNamespace(**values)
 
 
+@pytest.fixture(autouse=True)
+def _no_housekeeping(monkeypatch: pytest.MonkeyPatch) -> AsyncMock:
+    """No open housekeeping suggestion to judge again; `integration/test_housekeeping_reconsider` covers that."""
+    reconsider = AsyncMock(return_value=0)
+    monkeypatch.setattr("app.services.housekeeping.HousekeepingService.reconsider", reconsider)
+    return reconsider
+
+
 @pytest.fixture
 def repos(monkeypatch: pytest.MonkeyPatch) -> SimpleNamespace:
     """The repositories the service writes through, and the lock it takes."""
@@ -199,7 +207,7 @@ class TestPatchingASourcesCollection:
         repos.held.assert_not_awaited()
 
     async def test_a_move_records_the_new_base_and_forgets_the_last_run(
-        self, monkeypatch: pytest.MonkeyPatch, repos: SimpleNamespace
+        self, monkeypatch: pytest.MonkeyPatch, repos: SimpleNamespace, _no_housekeeping: AsyncMock
     ) -> None:
         """The last clean run filled the other base; stopping early on it would
         leave this one empty."""
@@ -212,6 +220,8 @@ class TestPatchingASourcesCollection:
         assert written["collection_name"] == "manuals"
         assert written["knowledge_base_id"] == manuals.id
         assert written["sync_state"] is None
+        judged = {call.kwargs["resource_id"] for call in _no_housekeeping.await_args_list}
+        assert judged == {existing.knowledge_base_id, manuals.id}
 
     async def test_a_detach_records_no_base(
         self, monkeypatch: pytest.MonkeyPatch, repos: SimpleNamespace
