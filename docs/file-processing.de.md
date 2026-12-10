@@ -1,5 +1,5 @@
 ---
-source_sha: "979dccea9b5f"
+source_sha: "1ec3b17a5332"
 ---
 
 # Dateiverarbeitung { #file-processing }
@@ -722,9 +722,11 @@ erste Zeile, die zur Seite selbst gehört, beendet das; eine Abschnittszeile, di
 unter einer von Seite zu Seite wechselnden Überschrift wiederkehrt, bleibt also. Die
 erste Seite, auf der eine wiederkehrende Zeile steht, behält sie, sodass ein Name,
 den nur eine Kopfzeile trägt, einmal im Dokument bleibt; eine Zeile, die nur aus der
-Seitenzahl besteht, verschwindet von allen Seiten. Eine gedrehte Seite bleibt, wie
-sie ist. Eine LiteParse-Zeile wird nur entfernt, wo sie Wort für Wort zum Anfang
-oder Ende ihrer Seite passt; sonst bleibt sie.
+Seitenzahl besteht, verschwindet von allen Seiten.
+
+PyMuPDF lässt eine gedrehte Seite, wie sie ist; LiteParse liest sie, wie sie
+angezeigt wird, und die Regel greift. Eine LiteParse-Zeile wird nur entfernt, wo sie
+Wort für Wort zum Anfang oder Ende ihrer Seite passt; sonst bleibt sie.
 
 #### Was PyMuPDF aus dem Text einer Seite liest { #what-pymupdf-reads-from-a-pages-text }
 
@@ -769,6 +771,25 @@ Aussehen des Texts geratene Struktur:
 - **Zweimal gezeichneter Text** an derselben Stelle, wie manche Werkzeuge Fettdruck
   oder einen Schatten vortäuschen, wird einmal gelesen. Dieselben Wörter an anderer
   Stelle der Seite bleiben.
+- **Unsichtbare Zeichen**: Leerzeichen ohne Breite, Wortverbinder,
+  Byte-Order-Marks und weiche Trennstriche innerhalb eines Wortes entfallen, sodass
+  das Wort so gefunden wird, wie man es tippt. Verbinder und Nichtverbinder ohne
+  Breite bleiben, denn Persisch und Emoji werden mit ihnen geschrieben.
+- **Silbentrennung**: Ein Wort, das der Satz am Zeilenende mit einem Trennstrich
+  (U+2010, wie Chrome und Word ihn drucken) oder einem weichen Trennstrich
+  geteilt hat, ist wieder ein Wort, wenn die nächste Zeile klein beginnt. Ein
+  einfaches `-` an dieser Stelle gehört oft zum Wort (`self-service`) und bleibt.
+- **Sperrsatz**: Eine Überschrift in gesperrten Großbuchstaben,
+  `Q U A R T E R L Y`, liest sich `QUARTERLY`. Es zählen mindestens vier einzelne
+  Buchstaben in Folge, höchstens 0,6 em auseinander; eine breitere Lücke zwischen
+  ihnen trennt zwei Wörter.
+- **Zeichenreihenfolge**: Eine Seite, die die Datei in anderer Reihenfolge
+  zeichnet, als sie gelesen wird, unterste Zeile zuerst oder jedes Wort für sich,
+  wird von oben nach unten gelesen. Wörter auf einer Grundlinie, die einander
+  fortsetzen, werden eine Zeile, und Zeilen und Blöcke, die in einer Spalte nach
+  oben laufen, werden von oben geordnet. Eine Seite, die bis auf einen Block in
+  Lesereihenfolge gezeichnet ist, behält ihre Reihenfolge, und Spalten behalten
+  ihre.
 - **Weblinks** (nur `markdown`) werden als `[Text](URL)` auf die Zeichen
   geschrieben, deren Mitte im Bereich des Links liegt, und ein über zwei Zeilen
   umbrochener Link ist ein Link. Nur Adressen, die die
@@ -806,6 +827,12 @@ Warnungen und Hervorhebungen folgen der Regel von PyMuPDF, aus dem, was LitePars
 gibt einer Zeile die Farbe ihres ersten Zeichens, ein farbiger Satz in einer
 schwarzen Zeile wird also nicht markiert.
 
+Eine Seite, die ihr `/Rotate` um eine Viertel- oder halbe Drehung wendet, wird
+gelesen, wie sie angezeigt wird; LiteParse allein liest sie, wie sie gespeichert
+ist, mit umgekehrten Zeilen oder Wörtern in Spalten. LiteParse schreibt Text über
+einer Linie, etwa dem Rand einer Tabellenzelle, als `<u>`; es wird keine
+Unterstreichung geschrieben, wie PyMuPDF keine schreibt.
+
 In einem getaggten PDF ersetzen die Überschriften des Strukturbaums die, die
 LiteParse nach Schriftgröße und -stärke beurteilt: Eine Zeile, die der Baum als
 Überschrift nennt, bekommt die Ebene aus dem Baum, und eine Überschriftenzeile, die
@@ -821,6 +848,11 @@ der Zeile hinter sein Elternelement geschrieben; eine Seite, die nur ein Bild is
 liefert bei ausgeschaltetem OCR kein Bild, ein so gelesener Scan wird also
 abgelehnt; und ein Chrome-Export kann überflüssige `<sup>`-Tags um Wörter
 bekommen.
+
+Der [Parsing-Benchmark](parsing-eval.md) hält mehr fest: Eine digital erzeugte
+Seite mit einer unsichtbaren OCR-Kopie ihres Textes wird zweimal gelesen, und zwei
+Spalten, die eine Tabelle unterbricht, werden über die Tabelle hinweg in falscher
+Reihenfolge gelesen.
 
 ### Docling-Optionen { #docling-options }
 

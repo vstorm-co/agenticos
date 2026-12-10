@@ -1,5 +1,5 @@
 ---
-source_sha: "979dccea9b5f"
+source_sha: "1ec3b17a5332"
 ---
 
 # Procesamiento de archivos { #file-processing }
@@ -696,9 +696,11 @@ primera línea propia de la página detiene el proceso, así que una línea de s
 repetida bajo un encabezado que cambia en cada página se conserva. La primera página
 en la que está una línea repetida la conserva, de modo que un nombre que solo lleva
 un encabezado queda una vez en el documento; una línea que solo es el número de
-página desaparece de todas las páginas. Una página girada se deja como está. Una
-línea de LiteParse solo se quita donde coincide palabra por palabra con el principio
-o el final de su página; si no, se queda.
+página desaparece de todas las páginas.
+
+PyMuPDF deja una página girada como está; LiteParse la lee como se muestra y la
+regla se aplica. Una línea de LiteParse solo se quita donde coincide palabra por
+palabra con el principio o el final de su página; si no, se queda.
 
 #### Qué lee PyMuPDF del texto de una página { #what-pymupdf-reads-from-a-pages-text }
 
@@ -742,6 +744,25 @@ adivinada por el aspecto del texto:
 - **El texto dibujado dos veces** en el mismo sitio, como algunas herramientas
   simulan la negrita o una sombra, se lee una vez. Las mismas palabras en otro
   lugar de la página se quedan.
+- **Caracteres invisibles**: los espacios de ancho cero, los unidores de palabras,
+  las marcas de orden de bytes y los guiones suaves dentro de una palabra se
+  omiten, así que la palabra se encuentra tal como se escribe. Los unidores y no
+  unidores de ancho cero se quedan, porque el persa y los emoji se escriben con
+  ellos.
+- **Separación silábica**: una palabra que la composición partió al final de una
+  línea con un guion (U+2010, como lo imprimen Chrome y Word) o un guion suave
+  vuelve a ser una palabra cuando la línea siguiente empieza en minúscula. Un `-`
+  simple en ese sitio suele ser parte de la palabra (`self-service`) y se queda.
+- **Espaciado entre letras**: un encabezado en mayúsculas espaciadas,
+  `Q U A R T E R L Y`, se lee `QUARTERLY`. Cuentan cuatro o más letras sueltas
+  seguidas, a no más de 0,6 em; un hueco más ancho entre ellas separa dos
+  palabras.
+- **Orden de dibujo**: una página que el archivo dibuja en otro orden que el de
+  lectura, la última línea primero o cada palabra por separado, se lee de arriba
+  abajo. Las palabras de una misma línea base que se continúan pasan a ser una
+  línea, y las líneas y los bloques que suben en una columna se ordenan desde
+  arriba. Una página dibujada en orden de lectura salvo un bloque conserva su
+  orden, y las columnas el suyo.
 - **Los enlaces web** (solo `markdown`) se escriben `[texto](url)` sobre los
   caracteres cuyo centro cae en el área del enlace, y un enlace partido en dos
   líneas es un solo enlace. Solo se escriben las direcciones que permite la
@@ -778,6 +799,12 @@ palabras sobre el relleno de un marcador son `==…==`. LiteParse da a una líne
 color de su primer carácter, así que una frase de color dentro de una línea negra
 no se marca.
 
+Una página girada por su `/Rotate`, un cuarto o media vuelta, se lee como se
+muestra; LiteParse por sí solo la lee como está guardada, con las líneas al revés
+o las palabras en columnas. LiteParse escribe el texto sobre una línea, como el
+borde de una celda de tabla, como `<u>`; no se escribe ningún subrayado, igual que
+PyMuPDF no escribe ninguno.
+
 En un PDF etiquetado, los encabezados del árbol de estructura sustituyen a los que
 LiteParse juzga por el tamaño y el grosor de la letra: una línea que el árbol nombra
 como encabezado toma el nivel del árbol, y una línea de encabezado que el árbol no
@@ -792,6 +819,10 @@ la sigue; un elemento de lista de segundo nivel se escribe en la línea, despué
 su padre; una página que solo es una imagen no da ninguna imagen con el OCR
 desactivado, así que un escaneo leído así se rechaza; y una exportación de Chrome
 puede recibir etiquetas `<sup>` sobrantes alrededor de palabras.
+
+El [benchmark de análisis](parsing-eval.md) registra más: una página nacida
+digital con una copia OCR invisible de su texto encima se lee dos veces, y dos
+columnas que interrumpe una tabla se leen a través de la tabla en desorden.
 
 ### Opciones de Docling { #docling-options }
 

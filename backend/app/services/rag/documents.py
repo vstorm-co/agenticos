@@ -9,6 +9,7 @@ import re
 import tempfile
 from abc import ABC, abstractmethod
 from collections.abc import Mapping, Sequence
+from collections.abc import Set as AbstractSet
 from dataclasses import replace
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, NamedTuple, cast
@@ -20,7 +21,13 @@ from app.core.office_convert import (
     soffice_command,
 )
 from app.services.office_archive import safe_unzip
-from app.services.rag import _figures, _picture_regions, _structure, _text_layer
+from app.services.rag import (
+    _figures,
+    _picture_regions,
+    _stream_order,
+    _structure,
+    _text_layer,
+)
 from app.services.rag._blocks import PageDialect, escape_block_markup, strip_control_characters
 from app.services.rag._links import markdown_with_safe_links, safe_url
 from app.services.rag._liteparse_figures import (
@@ -1424,7 +1431,8 @@ class PyMuPDFParser(BaseDocumentParser):
         if pictures:
             flags |= pymupdf.TEXT_PRESERVE_IMAGES
         raw = page.get_text("rawdict", flags=flags)["blocks"]
-        kept = _without_lines([_page_block(block) for block in _without_overprint(raw)], page_lines)
+        ordered = _stream_order.in_reading_order(_without_overprint(raw))
+        kept = _without_lines([_page_block(block) for block in ordered], page_lines)
         if not pictures:
             return kept
         drawn = [
@@ -2085,6 +2093,40 @@ def installed_tessdata(roots: Sequence[Path] = _TESSDATA_ROOTS) -> str | None:
     return None
 
 
+def turned_pages(path: Path) -> list[tuple[int, int]]:
+    """Each turned page of the PDF at `path`, by its number from 1, with its `/Rotate`.
+
+    LiteParse reads a page as it is stored, not as it is shown: a page turned a
+    quarter or half way comes out with its lines in reverse or its words in
+    columns. Told the turn, it reads the page as a reader sees it. Anything that
+    is not a readable PDF (an image, a damaged or locked file) has no turned page,
+    and LiteParse reports it as it would.
+    """
+    import pymupdf
+
+    try:
+        with pymupdf.open(path) as doc:
+            if not doc.is_pdf or doc.needs_pass:
+                return []
+            return [(page.number + 1, page.rotation) for page in doc if page.rotation]
+    except RuntimeError, ValueError:
+        return []
+
+
+_UNDERLINE = re.compile(r"<u>(.*?)</u>")
+
+
+def without_underline(markdown: str) -> str:
+    """LiteParse's markdown without its `<u>` tags, the text they held kept.
+
+    LiteParse marks text drawn over a ruling as underlined, and most rulings are not
+    underlines: a table's rule below its header row, or its top rule under the line
+    of text above it. An underline tells a reader and a search nothing, so none is
+    written, as PyMuPDF writes none. A tag pair is removed only within one line.
+    """
+    return _UNDERLINE.sub(r"\1", markdown)
+
+
 class LiteParseParser(BaseDocumentParser):
     """Document parser using LiteParse -- fast, local, layout-aware parsing.
 
@@ -2194,12 +2236,16 @@ class LiteParseParser(BaseDocumentParser):
             cls._libreoffice = soffice_command() is not None
         return cls._libreoffice
 
-    def _build(self, *, ocr: bool) -> Any:
+    def _build(self, *, ocr: bool, turned: Sequence[tuple[int, int]] = ()) -> Any:
+        """A LiteParse with OCR on or off, told how far each of `turned` pages is turned."""
         from liteparse import LiteParse
 
+        options = dict(self._options)
+        if turned:
+            options["page_orientation_corrections"] = list(turned)
         if ocr and self._tessdata:
-            return LiteParse(ocr_enabled=True, tessdata_path=self._tessdata, **self._options)
-        return LiteParse(ocr_enabled=ocr, **self._options)
+            return LiteParse(ocr_enabled=True, tessdata_path=self._tessdata, **options)
+        return LiteParse(ocr_enabled=ocr, **options)
 
     async def _needs_ocr(self, filepath: Path, *, deadline: float) -> bool:
         """Ask the cheap text-layer pass whether OCR is worth running.
@@ -2305,6 +2351,7 @@ class LiteParseParser(BaseDocumentParser):
         if ocr and self.auto_ocr:
             ocr = await self._needs_ocr(parse_target, deadline=deadline)
         budget = max(deadline - loop.time(), 0.0)
+        turned = turned_pages(parse_target)
 
         try:
             # The Python binding is synchronous, and a parse is CPU-bound work
@@ -2316,7 +2363,7 @@ class LiteParseParser(BaseDocumentParser):
             # completion. It is a ceiling on the request, not on the machine,
             # which is why `max_pages` is the setting that actually bounds cost.
             result = await asyncio.wait_for(
-                asyncio.to_thread(self._build(ocr=ocr).parse, str(parse_target)),
+                asyncio.to_thread(self._build(ocr=ocr, turned=turned).parse, str(parse_target)),
                 timeout=budget,
             )
         except FileNotFoundError as e:
@@ -2337,7 +2384,9 @@ class LiteParseParser(BaseDocumentParser):
                 if extracted.bytes:
                     found.setdefault(extracted.page, []).append(extracted)
         regions = (
-            await self._rendered_regions(parse_target, result.pages, found, deadline)
+            await self._rendered_regions(
+                parse_target, result.pages, found, deadline, {number for number, _ in turned}
+            )
             if self.pictures
             else {}
         )
@@ -2379,6 +2428,7 @@ class LiteParseParser(BaseDocumentParser):
                     on_page,
                     tokens,
                 )
+                content = without_underline(content)
                 dialect: PageDialect = "markdown"
             else:
                 unmatched = 0
@@ -2417,6 +2467,7 @@ class LiteParseParser(BaseDocumentParser):
         pages: Sequence[Any],
         found: Mapping[int, list[Any]],
         deadline: float,
+        turned: AbstractSet[int] = frozenset(),
     ) -> dict[int, list[tuple[Region, DocumentImage]]]:
         """Each page's drawn figures and picture groups, rendered: the region and its picture.
 
@@ -2425,9 +2476,14 @@ class LiteParseParser(BaseDocumentParser):
         (`_liteparse_figures`); pages wanting the same scale share one call. A
         screenshot or a cut that fails is logged by page number only and its regions
         are left out: their labels stay in the text, their pictures are their own.
+
+        A `turned` page (by number) has none: LiteParse reads its text as shown but
+        reports its drawings as stored, so a region would be cut from the wrong place.
         """
         wanted: dict[int, list[Region]] = {}
         for page in pages:
+            if page.page_num in turned:
+                continue
             regions = page_regions(
                 page,
                 found.get(page.page_num, []),

@@ -1,5 +1,5 @@
 ---
-source_sha: "979dccea9b5f"
+source_sha: "1ec3b17a5332"
 ---
 
 # Przetwarzanie plików { #file-processing }
@@ -677,8 +677,11 @@ pierwsza linia należąca do samej strony to zatrzymuje, więc linia sekcji powt
 pod nagłówkiem zmieniającym się co stronę zostaje. Pierwsza strona, na której jest
 powtarzająca się linia, ją zachowuje, więc nazwa, którą niesie tylko nagłówek,
 zostaje w dokumencie raz; linia będąca samym numerem strony znika ze wszystkich
-stron. Obrócona strona zostaje bez zmian. Linia LiteParse jest usuwana tylko tam,
-gdzie słowo w słowo pasuje do początku lub końca strony; w przeciwnym razie zostaje.
+stron.
+
+PyMuPDF zostawia obróconą stronę bez zmian; LiteParse czyta ją tak, jak się ją
+widzi, i reguła działa. Linia LiteParse jest usuwana tylko tam, gdzie słowo w słowo
+pasuje do początku lub końca strony; w przeciwnym razie zostaje.
 
 #### Co PyMuPDF czyta z tekstu strony { #what-pymupdf-reads-from-a-pages-text }
 
@@ -721,6 +724,24 @@ zgadywaną z wyglądu tekstu:
 - **Tekst narysowany dwa razy** w tym samym miejscu, jak niektóre narzędzia
   udają pogrubienie albo cień, czyta się raz. Te same słowa w innym miejscu strony
   zostają.
+- **Znaki niewidoczne**: spacje o zerowej szerokości, łączniki słów, znaczniki
+  kolejności bajtów i miękkie dywizy wewnątrz słowa są pomijane, więc słowo
+  znajduje się tak, jak się je wpisuje. Łączniki i rozłączniki zerowej szerokości
+  zostają, bo zapisuje się nimi perski i emoji.
+- **Przenoszenie wyrazów**: słowo, które skład podzielił na końcu linii dywizem
+  (U+2010, jak drukują Chrome i Word) albo miękkim dywizem, znów jest jednym
+  słowem, gdy następna linia zaczyna się małą literą. Zwykły `-` w tym miejscu
+  często należy do słowa (`self-service`) i zostaje.
+- **Rozstrzelenie**: nagłówek złożony rozstrzelonymi wersalikami,
+  `Q U A R T E R L Y`, czyta się `QUARTERLY`. Liczą się co najmniej cztery
+  pojedyncze litery z rzędu, oddalone najwyżej o 0,6 em; szersza przerwa między
+  nimi rozdziela dwa słowa.
+- **Kolejność rysowania**: strona, którą plik rysuje w innej kolejności, niż się
+  ją czyta, od dolnej linii albo słowo po słowie, czyta się od góry do dołu. Słowa
+  na jednej linii bazowej, które się nawzajem ciągną, stają się jedną linią, a
+  linie i bloki biegnące w kolumnie w górę są układane od góry. Strona narysowana
+  w kolejności czytania z wyjątkiem jednego bloku zachowuje swoją kolejność, a
+  kolumny swoją.
 - **Linki internetowe** (tylko `markdown`) są zapisywane jako `[etykieta](url)` na
   znakach, których środek leży w obszarze linku, a link zawinięty na dwie linie
   jest jednym linkiem. Zapisywane są tylko adresy, na które pozwala
@@ -757,6 +778,12 @@ słowa na wypełnieniu w kolorze zakreślacza to `==…==`. LiteParse nadaje lin
 jej pierwszego znaku, więc kolorowe zdanie wewnątrz czarnej linii nie jest
 oznaczane.
 
+Strona obrócona przez `/Rotate` o ćwierć albo pół obrotu jest czytana tak, jak
+się ją widzi; sam LiteParse czyta ją tak, jak jest zapisana, z odwróconymi liniami
+albo słowami w kolumnach. LiteParse zapisuje tekst nad linią, na przykład nad
+krawędzią komórki tabeli, jako `<u>`; podkreślenie nie jest zapisywane, tak jak
+nie zapisuje go PyMuPDF.
+
 W otagowanym PDF nagłówki z drzewa struktury zastępują te, które LiteParse ocenia po
 rozmiarze i grubości czcionki: linia, którą drzewo wskazuje jako nagłówek, dostaje
 poziom z drzewa, a linia nagłówka, której drzewo nie wskazuje, staje się akapitem.
@@ -770,6 +797,10 @@ element listy drugiego poziomu jest zapisywany w linii za swoim rodzicem; strona
 która jest tylko obrazem, nie daje obrazu przy wyłączonym OCR, więc tak czytany
 skan jest odrzucany; a eksport z Chrome może dostać zbędne znaczniki `<sup>` wokół
 słów.
+
+[Benchmark parsowania](parsing-eval.md) odnotowuje więcej: strona utworzona
+cyfrowo z niewidoczną kopią OCR jej tekstu jest czytana dwa razy, a dwie kolumny
+przerwane tabelą są czytane przez tabelę w złej kolejności.
 
 ### Opcje Docling { #docling-options }
 

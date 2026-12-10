@@ -50,10 +50,13 @@ The page marks are in the coordinates of the raw text (before the page's
 rotation); the caller derotates them.
 """
 
+import bisect
 import colorsys
+import itertools
 import re
+import statistics
 from collections.abc import Iterator, Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from functools import cache
 from pathlib import Path
 from typing import Literal, NotRequired, TypedDict
@@ -83,6 +86,8 @@ class RawSpan(TypedDict):
     flags: int
     color: NotRequired[int]
     """sRGB as `0xRRGGBB`; black when absent."""
+    size: NotRequired[float]
+    """Points; a span without one is never read as letter-spaced."""
     chars: list[RawChar]
 
 
@@ -204,6 +209,23 @@ _NESTING = 2.0
 _WARNING_HUES = (345 / 360, 40 / 360)
 """Hues from red to orange, the colours a warning is printed in; blue and green are not."""
 _PICTURE_PLACEHOLDER = "\ufffc"
+_INVISIBLE = frozenset("\u200b\u2060\ufeff")
+"""Zero-width space, word joiner and byte order mark: in a page's text, never on it.
+
+Zero-width (non-)joiners stay: Persian and Indic spelling, and emoji, are written with them.
+"""
+_SOFT_HYPHEN = "\u00ad"
+_HYPHENS = frozenset("\u2010\u00ad")
+"""What a typesetter breaks a word with at a line's end: the hyphen, or the soft hyphen shown.
+
+An ASCII `-` there is as often a compound's own (`self-` / `service`), so it stays.
+"""
+_TRACKED = 0.6
+"""Ems of space between letters at most, for single letters in a row to be one spaced-out word."""
+_TRACKED_RUN = 4
+"""Single letters in a row before their spaces are read as letter spacing."""
+_WORD_GAP = 1.5
+"""Times the run's usual gap a gap must be to stay a space between spaced-out words."""
 _REACH = 1.0
 """Points a link's box is widened by when matching the text it covers."""
 _INDENT = 1.0
@@ -285,6 +307,8 @@ def _line(raw: RawLine, highlights: Sequence[Box], web_links: Sequence[WebLink])
     styles: list[int] = []
     links: list[int | None] = []
     superscripts: list[tuple[int, int, Box]] = []
+    edges: list[tuple[float, float, float]] = []
+    """Per character, its left and right edge and its font's size."""
     baseline: float | None = None
     font = ""
     for span in raw["spans"]:
@@ -297,10 +321,11 @@ def _line(raw: RawLine, highlights: Sequence[Box], web_links: Sequence[WebLink])
         start = len(chars)
         boxes: list[Box] = []
         for char in span["chars"]:
-            if char["c"] == _PICTURE_PLACEHOLDER:
+            if char["c"] == _PICTURE_PLACEHOLDER or char["c"] in _INVISIBLE:
                 continue
             box = _box(char["bbox"])
             boxes.append(box)
+            edges.append((box[0], box[2], span.get("size", 0.0)))
             if baseline is None:
                 baseline = char["origin"][1]
                 font = span["font"]
@@ -318,7 +343,121 @@ def _line(raw: RawLine, highlights: Sequence[Box], web_links: Sequence[WebLink])
             superscripts.append((start, len(chars), union))
     if baseline is None:
         return None
-    return _Line(_box(raw["bbox"]), baseline, font, chars, styles, superscripts, links)
+    line = _Line(_box(raw["bbox"]), baseline, font, chars, styles, superscripts, links)
+    return _without(line, _soft_hyphens(chars) | _tracking(chars, edges))
+
+
+def _soft_hyphens(chars: list[str]) -> set[int]:
+    """Soft hyphens that are not shown: all but one ending the line, which is its break."""
+    end = len("".join(chars).rstrip())
+    return {i for i, char in enumerate(chars) if char == _SOFT_HYPHEN and i != end - 1}
+
+
+def _tracking(chars: list[str], edges: list[tuple[float, float, float]]) -> set[int]:
+    """The spaces inside words set with letter spacing (`Q U A R T E R L Y`).
+
+    A run of at least `_TRACKED_RUN` single letters, each space between them spanning
+    no more than `_TRACKED` of the font's size, is a spaced-out heading; its spaces
+    go, but for one `_WORD_GAP` times wider than the run's usual gap, which parts
+    two of its words. Letters a table's columns set apart sit further than that.
+    """
+
+    def single(i: int) -> bool:
+        return (
+            0 <= i < len(chars)
+            and chars[i].isalpha()
+            and (i == 0 or chars[i - 1] == " ")
+            and (i == len(chars) - 1 or chars[i + 1] == " ")
+        )
+
+    spaced: set[int] = set()
+    i = 0
+    while i < len(chars):
+        if not single(i):
+            i += 1
+            continue
+        run = [i]
+        while (
+            single(run[-1] + 2)
+            and edges[run[-1] + 2][0] - edges[run[-1]][1] <= _TRACKED * edges[run[-1]][2]
+        ):
+            run.append(run[-1] + 2)
+        if len(run) >= _TRACKED_RUN:
+            gaps = [edges[b][0] - edges[a][1] for a, b in itertools.pairwise(run)]
+            usual = statistics.median(gaps)
+            spaced |= {
+                a + 1
+                for (a, _), gap in zip(itertools.pairwise(run), gaps, strict=True)
+                if gap <= _WORD_GAP * usual
+            }
+        i = run[-1] + 1
+    return spaced
+
+
+def _without(line: _Line, gone: set[int]) -> _Line:
+    """`line` without the characters at `gone`, which never take all of them.
+
+    A soft hyphen ending the line stays, and a letter-spaced line keeps its letters.
+    """
+    if not gone:
+        return line
+    kept = [i for i in range(len(line.chars)) if i not in gone]
+
+    def moved(index: int) -> int:
+        # The characters kept before `index`: where it lands, as a range's start or end.
+        return bisect.bisect_left(kept, index)
+
+    return replace(
+        line,
+        chars=[line.chars[i] for i in kept],
+        styles=[line.styles[i] for i in kept],
+        links=[line.links[i] for i in kept],
+        superscripts=[
+            (moved(start), moved(end), box)
+            for start, end, box in line.superscripts
+            if moved(start) < moved(end)
+        ],
+    )
+
+
+def _dehyphenated(lines: list[_Line | None]) -> list[_Line | None]:
+    """A block's lines with each word a hyphen breaks at a line's end made whole again.
+
+    A line ending in a letter and `_HYPHENS` and followed by one starting with a
+    lowercase letter is that word broken by the typesetter (`neigh` and a hyphen, then `bouring`):
+    the two become one line without the hyphen, so the word is indexed as it is
+    searched for.
+    """
+    joined: list[_Line | None] = []
+    for line in lines:
+        before = joined[-1] if joined else None
+        text = before.text.rstrip() if before is not None else ""
+        if (
+            before is None
+            or line is None
+            or len(text) < 2
+            or text[-1] not in _HYPHENS
+            or not text[-2].isalpha()
+            or not line.text[:1].islower()
+        ):
+            joined.append(line)
+            continue
+        cut = len(text) - 1
+        joined[-1] = replace(
+            before,
+            box=(
+                min(before.box[0], line.box[0]),
+                min(before.box[1], line.box[1]),
+                max(before.box[2], line.box[2]),
+                max(before.box[3], line.box[3]),
+            ),
+            chars=before.chars[:cut] + line.chars,
+            styles=before.styles[:cut] + line.styles,
+            links=before.links[:cut] + line.links,
+            superscripts=[s for s in before.superscripts if s[1] <= cut]
+            + [(start + cut, end + cut, box) for start, end, box in line.superscripts],
+        )
+    return joined
 
 
 def _normal(text: str) -> str:
@@ -882,7 +1021,11 @@ def render_blocks(
     """
     page = _Page(
         [
-            _left_to_right([_line(ln, marks.highlights, marks.web_links) for ln in block["lines"]])
+            _dehyphenated(
+                _left_to_right(
+                    [_line(ln, marks.highlights, marks.web_links) for ln in block["lines"]]
+                )
+            )
             for block in blocks
         ],
         [safe_url(link.uri) for link in marks.web_links],

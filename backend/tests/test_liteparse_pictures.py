@@ -144,7 +144,7 @@ def _image(image_id: str, *, duplicate_of: str | None = None, page: int = 1) -> 
 async def _parse_with(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path, engine: SimpleNamespace, *, pictures: bool
 ) -> DocumentPage:
-    monkeypatch.setattr(LiteParseParser, "_build", lambda _self, *, ocr: engine)
+    monkeypatch.setattr(LiteParseParser, "_build", lambda _self, *, ocr, turned=(): engine)
     path = tmp_path / "a.pdf"
     path.write_bytes(b"%PDF")
     document = await _parser("markdown", pictures=pictures).parse(path)

@@ -37,6 +37,10 @@ Two things are versioned separately from this file and worth knowing about:
 - LiteParse keeps a table whose cells are shaded, or merged across rows, as a table. Chrome prints both, and such a table was described as a picture, its text gone from the index.
 - PyMuPDF refuses a file that is not a PDF it can read (empty, damaged, an HTML page or a picture saved as `.pdf`) or one locked by a password with a message naming the file. An HTML page saved as `.pdf` used to crash ingestion with a bare `AssertionError`, and the library's messages named the file by its path on the worker.
 - PyMuPDF reads text drawn twice over itself once. Tools that fake bold or a shadow that way had every word indexed twice.
+- PyMuPDF reads a page in reading order when its file draws it otherwise: bottom line first, or each word as an object of its own in the order a design tool placed them. Such a page came out with its lines reversed or one word per paragraph in random order.
+- PyMuPDF drops zero-width spaces, word joiners, byte order marks and soft hyphens inside words, joins a word hyphenated at a line's end (U+2010 or a soft hyphen), and reads a heading set in spaced-out letters as words. Each used to split the word in the index, so a search for it missed.
+- LiteParse reads a page turned by its `/Rotate` as it is shown. It read the page as stored, its lines reversed (half a turn) or its words in columns (a quarter).
+- LiteParse no longer writes `<u>` around text over a table cell's border or a ruling under a line.
 - LiteParse's OCR reads the Tesseract language packs the image installs. It used to ignore them and download `tessdata_best` from GitHub on first use, so a deployment without internet access failed to OCR every scan, and one with access fetched a model other than the one installed.
 - A code chip or a highlight drawn behind words of running text, as a web page's PDF has many, is no longer described as a picture. LiteParse sent each one to the image model and PyMuPDF dropped their words; a 112-page export of our capability reference went from 163 (LiteParse) and 231 (PyMuPDF) pictures to 11 and 7.
 

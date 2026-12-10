@@ -650,9 +650,11 @@ On each page, running lines are taken from the edge inward and the first line th
 is the page's own stops it, so a section line repeated under a heading that changes
 per page stays. The first page a running line is on keeps it, so a name that only a
 running header carries stays in the document once; a line that is nothing but the
-page number goes from every page. A rotated page is left as it is. A LiteParse line
-is taken out only where it matches the start or end of its page word for word;
-otherwise it stays.
+page number goes from every page.
+
+PyMuPDF leaves a rotated page as it is; LiteParse reads it as shown, and the rule
+applies. A LiteParse line is taken out only where it matches the start or end of its
+page word for word; otherwise it stays.
 
 #### What PyMuPDF reads from a page's text { #what-pymupdf-reads-from-a-pages-text }
 
@@ -690,6 +692,22 @@ guessed from how the text looks:
   letters, not ligatures, and stay.
 - **Text drawn twice** over itself, as some tools fake bold or a shadow, is read
   once. The same words elsewhere on the page stay.
+- **Invisible characters**: zero-width spaces, word joiners, byte order marks and
+  soft hyphens inside a word are dropped, so the word is found as it is typed.
+  Zero-width joiners and non-joiners stay, because Persian and emoji are spelled
+  with them.
+- **Hyphenation**: a word a typesetter broke at a line's end with a hyphen
+  (U+2010, as Chrome and Word print it) or a soft hyphen is one word again when
+  the next line starts in lower case. A plain `-` there is often part of the word
+  (`self-service`) and stays.
+- **Letter spacing**: a heading set in spaced-out capitals, `Q U A R T E R L Y`,
+  reads `QUARTERLY`. Four or more single letters in a row, no more than 0.6 em
+  apart, count; a wider gap among them parts two words.
+- **Drawing order**: a page whose file draws it in another order than it reads,
+  bottom line first or each word on its own, is read top to bottom. Words on one
+  baseline that continue each other become one line, and lines and blocks that run
+  upward in a column are put top first. A page drawn in reading order but for one
+  block keeps its order, and columns keep theirs.
 - **Web links** (`markdown` only) are written `[label](url)` on the characters
   whose centre lies in the link's area, and a link wrapped over two lines is one
   link. Only addresses the [link rule](#links-in-indexed-text) allows are
@@ -724,6 +742,11 @@ the page: a line it read in red or orange is `**⚠ …**`, and words on a
 highlighter's fill are `==…==`. LiteParse gives a line the colour of its first
 character, so a coloured sentence inside a black line is not marked.
 
+A page turned by its `/Rotate`, a quarter or a half, is read as it is shown;
+LiteParse alone reads it as stored, its lines reversed or its words in columns.
+LiteParse writes text over a ruling, such as a table cell's border, as `<u>`; no
+underline is written, as PyMuPDF writes none.
+
 In a tagged PDF, the structure tree's headings replace the ones LiteParse judges
 by size and weight: a line the tree names as a heading gets the tree's level, and
 a heading line the tree does not name becomes a paragraph. A PDF whose tree names
@@ -736,6 +759,10 @@ last column can move below the text after it; a second-level list item is writte
 inline after its parent; a page that is only a picture yields no picture with OCR
 off, so a scan read that way is refused; and a Chrome export can get stray
 `<sup>` tags around words.
+
+The [parsing benchmark](parsing-eval.md) records more: a born-digital page with an
+invisible OCR copy of its text over it is read twice, and two columns that a table
+interrupts are read across the table out of order.
 
 ### Docling options
 

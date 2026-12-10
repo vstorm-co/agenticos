@@ -1060,6 +1060,8 @@ include = [
     "app/services/rag/_liteparse_figures.py",
     # A PyMuPDF page's text blocks: Symbol fonts, headings, emphasis, bullets, footnotes.
     "app/services/rag/_text_layer.py",
+    # A PyMuPDF page's blocks in reading order when the file draws them in another.
+    "app/services/rag/_stream_order.py",
     # A tagged PDF's structure tree as PyMuPDF reads it: headings, figures' alt text.
     "app/services/rag/_structure.py",
     # Which link addresses reach a document's indexed text.
@@ -2209,6 +2211,8 @@ include = [
     "app/services/rag/_liteparse_figures.py",
     # A PyMuPDF page's text blocks: Symbol fonts, headings, emphasis, bullets, footnotes.
     "app/services/rag/_text_layer.py",
+    # A PyMuPDF page's blocks in reading order when the file draws them in another.
+    "app/services/rag/_stream_order.py",
     # A tagged PDF's structure tree as PyMuPDF reads it: headings, figures' alt text.
     "app/services/rag/_structure.py",
     # Which link addresses reach a document's indexed text.

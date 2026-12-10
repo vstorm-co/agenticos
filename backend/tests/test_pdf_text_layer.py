@@ -24,6 +24,7 @@ from app.services.rag._text_layer import (
     PageLink,
     PageMarks,
     RawBlock,
+    RawChar,
     RawLine,
     RawSpan,
     WebLink,
@@ -440,6 +441,127 @@ class TestReadingOrder:
 
     def test_an_object_placeholder_is_dropped(self) -> None:
         assert text(block(line("see\ufffc the map"))) == ["see the map"]
+
+
+def tracked(text: str, *, gap: float, word_gap: float, size: float = SIZE) -> RawLine:
+    """`text` set with letter spacing: each letter `WIDTH` wide, `gap` after it, `word_gap`
+    where the text has a space; MuPDF's spaces fill the gaps, as it writes them."""
+    chars: list[RawChar] = []
+    cursor = 72.0
+    for k, char in enumerate(text):
+        if char == " ":
+            continue
+        if chars:
+            space = word_gap if text[k - 1] == " " else gap
+            chars.append(
+                {"c": " ", "bbox": (cursor, 100, cursor + space, 110), "origin": (cursor, 108)}
+            )
+            cursor += space
+        chars.append(
+            {"c": char, "bbox": (cursor, 100, cursor + WIDTH, 110), "origin": (cursor, 108)}
+        )
+        cursor += WIDTH
+    raw: RawSpan = {"font": "Helvetica", "flags": 0, "size": size, "chars": chars}
+    return {"bbox": (72, 100, cursor, 110), "spans": [raw]}
+
+
+class TestInvisibleCharacters:
+    def test_zero_width_spaces_joiners_and_byte_order_marks_are_dropped(self) -> None:
+        assert text(block(line("pass\u200bword num\u2060ber \ufeffinvoice"))) == [
+            "password number invoice"
+        ]
+
+    def test_a_soft_hyphen_inside_a_line_is_dropped(self) -> None:
+        assert text(block(line("boat\u00adhouse"))) == ["boathouse"]
+
+    def test_zero_width_non_joiners_and_joiners_stay(self) -> None:
+        # Persian spells words with the non-joiner, and emoji sequences use the joiner.
+        assert text(
+            block(
+                line("\u0645\u06cc\u200c\u062e\u0648\u0627\u0647\u0645 \U0001f469\u200d\U0001f692")
+            )
+        ) == ["\u0645\u06cc\u200c\u062e\u0648\u0627\u0647\u0645 \U0001f469\u200d\U0001f692"]
+
+    def test_a_superscript_after_a_dropped_character_keeps_its_characters(self) -> None:
+        found = _text_layer._line(line("boat\u00adhouse mc", span("2", SUPER), "."), (), ())
+        assert found is not None
+        assert [found.text[a:b] for a, b, _ in found.superscripts] == ["2"]
+
+    def test_a_line_of_invisible_characters_alone_ends_the_paragraph_as_a_picture_does(
+        self,
+    ) -> None:
+        raw = block(line("Above"), line("\u200b\ufeff", top=112), line("below", top=124))
+        assert text(raw) == ["Above\n\nbelow"]
+
+
+class TestHyphenation:
+    def test_a_word_broken_by_a_hyphen_at_the_line_end_is_whole(self) -> None:
+        raw = block(line("every neigh\u2010"), line("bouring club", top=112))
+        assert text(raw) == ["every neighbouring club"]
+        assert markdown(raw) == ["every neighbouring club"]
+
+    def test_a_soft_hyphen_ending_a_line_breaks_the_word_there(self) -> None:
+        raw = block(line("the boat\u00ad"), line("house opens", top=112))
+        assert text(raw) == ["the boathouse opens"]
+
+    def test_three_lines_broken_in_a_row_are_one(self) -> None:
+        raw = block(line("un\u2010"), line("char\u2010", top=112), line("acteristic", top=124))
+        assert text(raw) == ["uncharacteristic"]
+
+    def test_an_ascii_hyphen_is_a_compound_and_stays(self) -> None:
+        raw = block(line("a self-"), line("service desk", top=112))
+        assert text(raw) == ["a self-\nservice desk"]
+
+    def test_a_capital_after_the_hyphen_is_a_new_word(self) -> None:
+        raw = block(line("north\u2010"), line("East wing", top=112))
+        assert text(raw) == ["north\u2010\nEast wing"]
+
+    def test_a_hyphen_alone_or_after_a_digit_is_not_a_break(self) -> None:
+        assert text(block(line("\u2010"), line("item", top=112))) == ["\u2010\nitem"]
+        assert text(block(line("pages 10\u2010"), line("twelve", top=112))) == [
+            "pages 10\u2010\ntwelve"
+        ]
+
+    def test_the_next_lines_superscript_moves_with_it(self) -> None:
+        raw = block(line("the foot\u2010"), line("note", span("1", SUPER), " here", top=112))
+        joined = _text_layer._dehyphenated([_text_layer._line(ln, (), ()) for ln in raw["lines"]])
+        assert len(joined) == 1 and joined[0] is not None
+        assert joined[0].text == "the footnote1 here"
+        start, end, _ = joined[0].superscripts[0]
+        assert joined[0].text[start:end] == "1"
+
+    def test_the_line_before_keeps_its_own_superscript(self) -> None:
+        raw = block(line("see", span("2", SUPER), " the foot\u2010"), line("note", top=112))
+        joined = _text_layer._dehyphenated([_text_layer._line(ln, (), ()) for ln in raw["lines"]])
+        assert joined[0] is not None
+        assert [joined[0].text[a:b] for a, b, _ in joined[0].superscripts] == ["2"]
+
+    def test_a_missing_line_is_never_joined(self) -> None:
+        assert _text_layer._dehyphenated([None, None]) == [None, None]
+
+
+class TestLetterSpacing:
+    def test_spaced_out_capitals_are_one_word(self) -> None:
+        assert text(block(tracked("QUARTERLY", gap=4.0, word_gap=4.0))) == ["QUARTERLY"]
+
+    def test_a_wider_gap_parts_two_spaced_out_words(self) -> None:
+        assert text(block(tracked("FLEET OVERVIEW", gap=4.0, word_gap=12.0))) == ["FLEET OVERVIEW"]
+
+    def test_three_single_letters_are_not_a_spaced_out_word(self) -> None:
+        assert text(block(tracked("ABC", gap=4.0, word_gap=4.0))) == ["A B C"]
+
+    def test_letters_a_table_sets_apart_stay_apart(self) -> None:
+        # Gaps past `_TRACKED` of the font's size: columns, not letter spacing.
+        assert text(block(tracked("ABCDE", gap=8.0, word_gap=8.0))) == ["A B C D E"]
+
+    def test_a_span_without_a_size_is_never_letter_spaced(self) -> None:
+        assert text(block(tracked("ABCDE", gap=0.5, word_gap=0.5, size=0.0))) == ["A B C D E"]
+
+    def test_single_letters_in_a_sentence_stay_words(self) -> None:
+        assert text(block(line("I am a b c"))) == ["I am a b c"]
+
+    def test_digits_are_not_spaced_out_letters(self) -> None:
+        assert text(block(line("1 2 3 4 5"))) == ["1 2 3 4 5"]
 
 
 def footnote_page(
