@@ -3182,6 +3182,20 @@ class TestSkillChangesARunProposed:
         assert finish_run.await_args.kwargs["tool_args_repaired"] == 5
 
     @pytest.mark.anyio
+    async def test_the_run_records_the_calls_it_left_for_a_person(self):
+        """The morning briefing's "left for you to finish" (#3959)."""
+        service = AgentRunnerService(_db())
+        prepared = _prepared()
+        prepared.approvals.held_back = 2
+
+        with patch(
+            "app.services.agent_runner.agent_run_repo.finish_run", new=AsyncMock()
+        ) as finish_run:
+            await service.finish(prepared, status=RunStatus.COMPLETED)
+
+        assert finish_run.await_args.kwargs["held_back_calls"] == 2
+
+    @pytest.mark.anyio
     async def test_the_run_row_keeps_the_cache_split_its_cost_came_from(self):
         """`input_tokens` includes the cache reads and writes, priced apart - the
         row keeps how many of each, so a run can be reconciled with the provider's

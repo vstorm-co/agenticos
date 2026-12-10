@@ -199,6 +199,16 @@ export function wordedSummary(
       return t("kind.suggestionsReady", { count: Number(v("count")) });
     case "briefing":
       return t("kind.briefing", { count: Number(v("count")) });
+    case "morning": {
+      // Only what the briefing holds, as `label: count` pairs the way its chat message reads.
+      const parts = [
+        [v("findings"), t("kind.morningFindings", { count: Number(v("findings")) })],
+        [v("waiting"), t("kind.morningWaiting", { count: Number(v("waiting")) })],
+        [v("problems"), t("kind.morningProblems", { count: Number(v("problems")) })],
+        [v("learned"), t("kind.morningLearned", { count: Number(v("learned")) })],
+      ].flatMap(([count, part]) => (Number(count) > 0 ? [part] : []));
+      return t("kind.morning", { parts: parts.join(", ") });
+    }
     case "ingestion_failed":
       return t("kind.ingestionFailed", { file: v("filename"), error: v("error_message") });
     case "sync_completed":

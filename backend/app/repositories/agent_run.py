@@ -226,6 +226,7 @@ async def finish_run(
     logfire_trace_id: str | None = None,
     paused_state: dict[str, Any] | None = None,
     tool_args_repaired: int | None = None,
+    held_back_calls: int = 0,
     cache_read_tokens: int | None = None,
     cache_write_tokens: int | None = None,
     cache_busts: int = 0,
@@ -262,6 +263,7 @@ async def finish_run(
     # Added, not set: a run parked on an approval is finished once per stretch
     # it runs, each with a recorder of its own.
     run.cache_busts += cache_busts
+    run.held_back_calls += held_back_calls
     run.cache_expiries += cache_expiries
     run.cache_missed_tokens += cache_missed_tokens
     if logfire_trace_id is not None:
@@ -2733,6 +2735,62 @@ async def count_pending_approval_runs(
         )
     )
     return int(result or 0)
+
+
+async def count_unanswered_runs(db: AsyncSession, *, organization_id: UUID, user_id: UUID) -> int:
+    """The person's runs parked on a question they have not answered (#3959)."""
+    result = await db.scalar(
+        select(func.count()).where(
+            AgentRun.organization_id == organization_id,
+            AgentRun.user_id == user_id,
+            AgentRun.status == RunStatus.AWAITING_ANSWER.value,
+        )
+    )
+    return int(result or 0)
+
+
+@dataclass(frozen=True)
+class Overnight:
+    """How a person's unattended work ended in a stretch of time (#3959)."""
+
+    finished: int
+    failed: int
+    budget_stopped: int
+    held_back: int
+    """Runs that refused a gated call nobody could approve and left it in their answer."""
+
+
+_FAILED = (RunStatus.FAILED.value, RunStatus.GUARDRAIL_BLOCKED.value, RunStatus.LOOP_STOPPED.value)
+
+
+async def overnight(
+    db: AsyncSession, *, organization_id: UUID, user_id: UUID, since: datetime
+) -> Overnight:
+    """The person's routines, watches, triggers and schedules that ended since `since`.
+
+    Top-level runs only, tests left out. `held_back` counts any of the person's
+    runs, since only an unattended one can refuse a call for want of a person.
+    """
+    unattended = or_(
+        AgentRun.routine_origin_id.is_not(None), AgentRun.surface == RunSurface.SCHEDULE.value
+    )
+    row = (
+        await db.execute(
+            select(
+                func.count().filter(unattended, AgentRun.status == RunStatus.COMPLETED.value),
+                func.count().filter(unattended, AgentRun.status.in_(_FAILED)),
+                func.count().filter(unattended, AgentRun.status == RunStatus.BUDGET_EXCEEDED.value),
+                func.count().filter(AgentRun.held_back_calls > 0),
+            ).where(
+                AgentRun.organization_id == organization_id,
+                AgentRun.user_id == user_id,
+                AgentRun.parent_run_id.is_(None),
+                AgentRun.is_test.is_(False),
+                AgentRun.ended_at >= since,
+            )
+        )
+    ).one()
+    return Overnight(*(int(value) for value in row))
 
 
 async def create_approval(

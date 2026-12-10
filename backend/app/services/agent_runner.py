@@ -1545,6 +1545,10 @@ class ApprovalChannel:
     later replay runs the call. A routine's standing consent still grants what it
     covers; the web chat's consents are never set on such a run."""
 
+    held_back: int = 0
+    """How many gated calls `nobody_waits` refused, for the run's row: the morning
+    briefing tells the person a run left them something to do by hand."""
+
     standing_consent_by: UUID | None = None
     """Who granted every gated call on this run in advance, or `None`.
 
@@ -1632,6 +1636,7 @@ class ApprovalChannel:
             # the request's: repair may legitimately change them on replay.
             return ApprovalGranted(request.tool_args)
         if self.nobody_waits and (request.always_asks or request.routine_consented_by is None):
+            self.held_back += 1
             return ApprovalRejected(NOBODY_WAITS)
         # Described only now that a row will be written - parked, or recorded under
         # standing consent - and never for a call the resume already decided.
@@ -8593,6 +8598,7 @@ class AgentRunnerService:
             # the same row, built again with a fresh tally.
             tool_args_repaired=(prepared.run.tool_args_repaired or 0)
             + prepared.built.repairs.count,
+            held_back_calls=prepared.approvals.held_back,
             cache_busts=cache.busts,
             cache_expiries=cache.expiries,
             cache_missed_tokens=cache.missed_tokens,

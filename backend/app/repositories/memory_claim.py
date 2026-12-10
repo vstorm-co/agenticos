@@ -149,6 +149,27 @@ def _visible() -> ColumnElement[bool]:
     return _visibility_for(MemoryClaim)
 
 
+async def count_learned(
+    db: AsyncSession, *, organization_id: UUID, scope_key: str, since: datetime
+) -> int:
+    """Current claims an agent recorded in `scope_key` since `since` (#3959).
+
+    The morning briefing's "what your agents learned": what the person did not
+    write themselves and may want to take back.
+    """
+    result = await db.scalar(
+        select(func.count()).where(
+            MemoryClaim.organization_id == organization_id,
+            MemoryClaim.scope_key == scope_key,
+            MemoryClaim.origin == "agent",
+            MemoryClaim.status == "current",
+            MemoryClaim.created_at >= since,
+            _visible(),
+        )
+    )
+    return int(result or 0)
+
+
 async def get(db: AsyncSession, *, organization_id: UUID, claim_id: UUID) -> MemoryClaim | None:
     result = await db.execute(
         select(MemoryClaim)

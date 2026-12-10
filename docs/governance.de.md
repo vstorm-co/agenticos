@@ -1,5 +1,5 @@
 ---
-source_sha: "4512e0f8f367"
+source_sha: "18bea67799ff"
 ---
 
 # Governance { #governance }
@@ -3111,6 +3111,13 @@ vertrauenswürdigen Zugangsdaten eines privaten Chats zur Verfügung; Letztere
 sind auf Vorgänge dieses Chats beschränkt. Gewöhnliche API-Schlüssel,
 Hintergrundläufe und Ersatzidentitäten des Herausgebers dürfen private
 Inbox-Vorgänge weder lesen noch erledigen.
+
+Der Tagesteil des Briefings, wenn Daily briefing & suggestions an ist, wird
+ebenfalls ohne Modellaufruf in der Datenbank gezählt: Runs nach ihrem Ende,
+offene Freigaben und Fragen, Runs, die Aufrufe für eine Person hinterlassen
+haben (`agent_runs.held_back_calls`), und aktuelle Einträge, die ein Agent im
+eigenen Gedächtnis der Person gespeichert hat. Er sieht höchstens einmal in 20
+Stunden nach, ab der Zeit in `organization_members.briefed_at`.
 
 
 Integrierte Google-, Microsoft-, Slack- und IMAP-Verbindungen funktionieren auch hier. [Integrierte Integrationen](integrations.md) beschreibt Einrichtung, Kontowahl, Capabilities, Workflow-Operationen, Wissenssynchronisierung und dauerhafte Änderungscursor.

@@ -2846,6 +2846,32 @@ class TestTheMorningBriefing:
         assert "/inbox" in call["context_url"]
 
     @pytest.mark.anyio
+    async def test_the_days_part_names_only_what_it_holds(self, written):
+        """#3959: with Daily briefing & suggestions on, the counts beyond findings."""
+        person = uuid.uuid4()
+        with patch(f"{MODULE}.member_repo.list_member_ids_for", new=_members(person)):
+            await NotificationService(MagicMock()).briefing(
+                organization_id=uuid.uuid4(),
+                user_id=person,
+                count=0,
+                now=datetime(2026, 12, 10, 6, tzinfo=UTC),
+                waiting=2,
+                problems=0,
+                learned=3,
+            )
+
+        (call,) = written.calls
+        assert call["occurrence_id"] == f"briefing:{person}:2026-12-10"
+        assert call["summary"] == "Morning briefing - waiting for you: 2, new in your memory: 3"
+        assert call["render_context"] == {
+            "wording": "morning",
+            "findings": 0,
+            "waiting": 2,
+            "problems": 0,
+            "learned": 3,
+        }
+
+    @pytest.mark.anyio
     async def test_somebody_who_left_hears_nothing(self, written):
         with patch(f"{MODULE}.member_repo.list_member_ids_for", new=_members()):
             await NotificationService(MagicMock()).briefing(

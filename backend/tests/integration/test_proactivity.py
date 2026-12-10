@@ -1429,7 +1429,7 @@ class TestTheMorningBriefing:
         assert [finding.title for finding in waiting] == ["waits"]
         (reached,) = [
             candidate
-            for candidate in await member_repo.briefing_candidates(db)
+            for candidate in await member_repo.briefing_candidates(db, now=_NOW)
             if candidate.user_id == person.id
         ]
         assert reached.organization_id == org.id
@@ -1437,7 +1437,7 @@ class TestTheMorningBriefing:
         await suggestion_repo.mark_briefed(db, suggestion_ids=[waits_id], at=_NOW)
         assert all(
             candidate.user_id != person.id
-            for candidate in await member_repo.briefing_candidates(db)
+            for candidate in await member_repo.briefing_candidates(db, now=_NOW)
         )
 
     async def test_an_organization_with_watches_off_briefs_nobody(self, db) -> None:
@@ -1455,7 +1455,127 @@ class TestTheMorningBriefing:
         )
         assert all(
             candidate.user_id != person.id
-            for candidate in await member_repo.briefing_candidates(db)
+            for candidate in await member_repo.briefing_candidates(db, now=_NOW)
+        )
+
+    async def test_a_day_with_briefing_on_reaches_whoever_was_not_briefed_lately(self, db) -> None:
+        """#3959: Daily briefing & suggestions briefs without findings, once a day."""
+        person = await _person(db)
+        org = await _organization(db, person)
+        await _turned_on(db, org)
+
+        def reached(now: datetime) -> bool:
+            return person.id in {c.user_id for c in candidates[now]}
+
+        candidates = {_NOW: await member_repo.briefing_candidates(db, now=_NOW)}
+        assert reached(_NOW)
+
+        member = await member_repo.get_active(db, organization_id=org.id, user_id=person.id)
+        assert member is not None
+        await member_repo.mark_briefed(db, member, at=_NOW)
+        later = _NOW + timedelta(hours=3)
+        candidates[later] = await member_repo.briefing_candidates(db, now=later)
+        tomorrow = _NOW + member_repo.BRIEFING_EVERY
+        candidates[tomorrow] = await member_repo.briefing_candidates(db, now=tomorrow)
+        assert not reached(later) and reached(tomorrow)
+
+        person.proactive_opt_out = True
+        await db.flush()
+        assert person.id not in {
+            c.user_id for c in await member_repo.briefing_candidates(db, now=tomorrow)
+        }
+
+    async def test_the_night_counts_the_persons_own_unattended_runs_since_then(self, db) -> None:
+        person = await _person(db)
+        other = await _person(db)
+        org = await _organization(db, person)
+        await _join(db, org, other)
+        agent = await _agent(db, org)
+        since = _NOW - timedelta(hours=10)
+
+        def ran(status: RunStatus, **fields: Any) -> None:
+            values: dict[str, Any] = {
+                "user_id": person.id,
+                "surface": RunSurface.SCHEDULE.value,
+                "ended_at": _NOW,
+            } | fields
+            db.add(
+                AgentRun(
+                    id=uuid.uuid4(),
+                    organization_id=org.id,
+                    agent_id=agent.id,
+                    status=status.value,
+                    started_at=values["ended_at"],
+                    cost_usd=Decimal(0),
+                    **values,
+                )
+            )
+
+        ran(RunStatus.COMPLETED)
+        ran(RunStatus.COMPLETED, surface=RunSurface.WEB.value, routine_origin_id=uuid.uuid4())
+        ran(RunStatus.COMPLETED, held_back_calls=2)
+        ran(RunStatus.FAILED)
+        ran(RunStatus.LOOP_STOPPED)
+        ran(RunStatus.BUDGET_EXCEEDED)
+        # Not the night's: a chat, before the last briefing, a test, someone else's.
+        ran(RunStatus.FAILED, surface=RunSurface.WEB.value)
+        ran(RunStatus.FAILED, ended_at=since - timedelta(minutes=1))
+        ran(RunStatus.FAILED, is_test=True)
+        ran(RunStatus.FAILED, user_id=other.id)
+        ran(RunStatus.AWAITING_ANSWER, surface=RunSurface.WEB.value)
+        ran(RunStatus.AWAITING_ANSWER, user_id=other.id)
+        await db.flush()
+
+        night = await agent_run_repo.overnight(
+            db, organization_id=org.id, user_id=person.id, since=since
+        )
+        assert night == agent_run_repo.Overnight(
+            finished=3, failed=2, budget_stopped=1, held_back=1
+        )
+        assert (
+            await agent_run_repo.count_unanswered_runs(
+                db, organization_id=org.id, user_id=person.id
+            )
+            == 1
+        )
+
+    async def test_what_was_learned_is_the_agents_current_claims_about_the_person(self, db) -> None:
+        from app.core.memory_keys import person_owner_key
+        from app.db.models.memory_claim import MemoryClaim
+        from app.repositories import memory_claim as memory_claim_repo
+
+        person = await _person(db)
+        org = await _organization(db, person)
+        agent = await _agent(db, org)
+        mine = person_owner_key(person.id)
+        since = _NOW - timedelta(hours=10)
+        for scope, origin, status, agent_id, created in (
+            (mine, "agent", "current", agent.id, _NOW),
+            (mine, "agent", "current", None, _NOW),
+            (mine, "person", "current", None, _NOW),
+            (mine, "agent", "superseded", agent.id, _NOW),
+            (mine, "agent", "current", agent.id, since - timedelta(minutes=1)),
+            (person_owner_key(uuid.uuid4()), "agent", "current", None, _NOW),
+        ):
+            db.add(
+                MemoryClaim(
+                    organization_id=org.id,
+                    scope_key=scope,
+                    agent_id=agent_id,
+                    statement="Prefers short replies",
+                    kind="preference",
+                    origin=origin,
+                    status=status,
+                    created_at=created,
+                )
+            )
+        await db.flush()
+
+        assert (
+            await memory_claim_repo.count_learned(
+                db, organization_id=org.id, scope_key=mine, since=since
+            )
+            == 2
         )
 
 

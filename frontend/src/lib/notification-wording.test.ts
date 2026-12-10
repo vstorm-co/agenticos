@@ -138,6 +138,9 @@ describe("wordedSummary", () => {
       "AgenticOS ma dla Ciebie 5 nowych sugestii.",
     );
     expect(say({ wording: "briefing", count: "2" })).toBe("Your watches found 2 new things.");
+    expect(
+      say({ wording: "morning", findings: "0", waiting: "2", problems: "0", learned: "3" }),
+    ).toBe("Morning briefing: waiting for you: 2, new in your memory: 3.");
     expect(say({ wording: "resource_shared", resource_name: "Q3", group_name: "Sales" })).toBe(
       "“Q3” was shared with Sales.",
     );
@@ -372,6 +375,7 @@ describe("every locale", () => {
     { wording: "routine_access_expanded", sources: "Drive" },
     { wording: "suggestions_ready", count: "3" },
     { wording: "briefing", count: "1" },
+    { wording: "morning", findings: "1", waiting: "2", problems: "1", learned: "4" },
     { wording: "sync_failed", collection_name: "", error: "x" },
     { wording: "conversation_shared", shared_by: "Ann", conversation_title: "Q3" },
     { wording: "mentioned", mentioned_by: "Ann", conversation_title: "Q3" },

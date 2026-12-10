@@ -1,5 +1,5 @@
 ---
-source_sha: "3ee1b37b4192"
+source_sha: "bc407a49e247"
 ---
 
 **Refresh models** en el catálogo del proveedor vuelve a obtener la lista y conserva la búsqueda y la selección. Junto a los modelos guardados de la organización, vuelve a cargar los perfiles guardados. Actualizar no guarda un modelo ni inicia un agente. Endpoint, clave de Vault, tipo de API y región aparecen según las capacidades del proveedor; las suscripciones personales utilizan los ajustes de su cuenta conectada.
@@ -483,6 +483,20 @@ mañana: a la hora que mantiene la proactividad de la organización, una
 notificación y un mensaje directo de cada uno de sus bots de Slack, Teams y
 Mattermost que te conoce enumeran lo nuevo. Cada hallazgo entra en un solo
 briefing.
+
+Con **Daily briefing & suggestions** activo, el mismo briefing llega una vez al
+día aunque no haya hallazgos, si desde el anterior hay algo que contar:
+
+- **Esta noche** - cuántas de tus rutinas, vigilancias, disparadores y
+  programaciones terminaron, fallaron o se detuvieron por un presupuesto.
+- **Esperando por ti** - aprobaciones, preguntas de agentes y ejecuciones que
+  dejaron en su respuesta un paso con aprobación para que lo termines tú, porque
+  nadie podía aprobarlo.
+- **Nuevo en tu memoria** - cuántas cosas recordaron tus agentes sobre ti, con
+  un enlace a **Ajustes → Memoria**, donde puedes revisar o deshacer cada una.
+
+El mensaje solo lleva cifras. Lo recordado se queda en la consola, porque una
+app de chat es un tercero. **Ajustes → Asistente** te excluye.
 
 El selector de organización está debajo del logotipo, en la parte superior de la
 barra lateral, y muestra el nombre y el avatar de la organización activa. Ábrelo

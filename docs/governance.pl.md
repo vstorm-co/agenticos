@@ -1,5 +1,5 @@
 ---
-source_sha: "4512e0f8f367"
+source_sha: "18bea67799ff"
 ---
 
 # Governance { #governance }
@@ -2929,6 +2929,13 @@ rutyna. Narzędzia MCP do Inbox działają w zalogowanej sesji i przez zaufane
 poświadczenia prywatnej rozmowy; te ostatnie obejmują wyłącznie sprawy tej rozmowy.
 Zwykłe klucze API, uruchomienia w tle i zastępcza tożsamość publikującego nie mogą
 czytać ani zamykać prywatnych spraw.
+
+Dzienna część briefingu, gdy Daily briefing & suggestions jest włączony, też
+jest liczona w bazie bez wywołania modelu: przebiegi według tego, jak się
+skończyły, oczekujące zgody i pytania, przebiegi, które zapisały wywołania
+zostawione osobie (`agent_runs.held_back_calls`), oraz aktualne wpisy, które
+agent zapisał w pamięci tej osoby. Sprawdza najwyżej raz na 20 godzin, od czasu
+w `organization_members.briefed_at`.
 
 
 Wbudowane połączenia Google, Microsoft, Slack i IMAP również działają w tym obszarze. [Wbudowane integracje](integrations.md) opisują konfigurację, wybór konta, capabilities, operacje workflow, synchronizację wiedzy i trwałe kursory zmian.

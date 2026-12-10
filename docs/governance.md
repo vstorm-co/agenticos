@@ -2783,6 +2783,13 @@ credentials; the latter are restricted to cases belonging to that chat. Ordinary
 API keys, unattended runs and publisher fallback identities cannot read or settle
 private Inbox cases.
 
+The day's part of the briefing, when Daily briefing & suggestions is on, is
+counted in the database without a model call either: runs by how they ended,
+pending approvals and questions, runs that recorded calls they left for a
+person (`agent_runs.held_back_calls`), and current claims an agent recorded in
+the person's own memory. It looks at most once in 20 hours, from the time in
+`organization_members.briefed_at`.
+
 
 Built-in Google, Microsoft, Slack and IMAP connections also work here. See [built-in integrations](integrations.md) for setup, account selection, capabilities, workflow operations, knowledge sync and durable change feeds.
 

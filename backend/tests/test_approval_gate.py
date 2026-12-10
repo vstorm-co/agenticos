@@ -1358,6 +1358,8 @@ class TestNobodyWaits:
         assert decision == ApprovalRejected(NOBODY_WAITS)
         assert channel.parked == {}
         assert channel.requested == []
+        # Counted for the run's row, which the morning briefing reads.
+        assert channel.held_back == 1
 
     @pytest.mark.anyio
     async def test_a_routine_s_standing_consent_still_grants_what_it_covers(self) -> None:
@@ -1368,6 +1370,7 @@ class TestNobodyWaits:
         assert isinstance(decision, ApprovalGranted)
         [recorded] = channel.requested
         assert recorded.standing is True
+        assert channel.held_back == 0
 
     @pytest.mark.anyio
     @pytest.mark.security

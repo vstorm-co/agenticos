@@ -1,5 +1,5 @@
 ---
-source_sha: "3ee1b37b4192"
+source_sha: "bc407a49e247"
 ---
 
 Selektor modeli utrzymuje nagłówek, karty dostawcy i wyszukiwarkę na miejscu, a listy modeli i dostawców przewijają się niezależnie. Zmiana karty dashboardu zachowuje krótkie przejście; wejście na dashboard ani przywrócenie historii przeglądarki nie animuje całego panelu. Karuzela avatarów pozostaje dostępna także obok wgranego zdjęcia, z wyjaśnieniem, że wybór koloru dotyczy avatara pokazywanego, gdy zdjęcie jest niedostępne.
@@ -457,6 +457,21 @@ twój poranek: o godzinie, którą trzyma proaktywność organizacji, jedno
 powiadomienie i jedna wiadomość prywatna od każdego jej bota w Slacku, Teams i
 Mattermost, który cię zna, wymieniają to, co nowe. Każde znalezisko trafia tylko
 do jednego briefingu.
+
+Gdy **Daily briefing & suggestions** jest włączony, ten sam briefing przychodzi
+raz dziennie także bez znalezisk, jeśli od poprzedniego jest coś do
+powiedzenia:
+
+- **W nocy** - ile twoich rutyn, obserwacji, wyzwalaczy i harmonogramów
+  zakończyło się, nie powiodło albo zostało zatrzymanych przez budżet.
+- **Czeka na ciebie** - zgody, pytania agentów i przebiegi, które zostawiły w
+  odpowiedzi krok wymagający zgody do dokończenia przez ciebie, bo nikt nie mógł
+  go zatwierdzić.
+- **Nowe w twojej pamięci** - ile rzeczy agenci nowo o tobie zapamiętali, z
+  linkiem do **Ustawienia → Pamięć**, gdzie każdą możesz przejrzeć lub cofnąć.
+
+Wiadomość zawiera tylko liczby. To, co zapamiętano, zostaje w konsoli, bo
+komunikator to strona trzecia. **Ustawienia → Asystent** pozwala się wypisać.
 
 Przełącznik organizacji znajduje się pod logo u góry paska bocznego i pokazuje
 nazwę oraz awatar aktywnej organizacji. Otwórz go, aby zmienić organizację,

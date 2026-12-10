@@ -1623,9 +1623,22 @@ class NotificationService:
         )
 
     async def briefing(
-        self, *, organization_id: UUID, user_id: UUID, count: int, now: datetime
+        self,
+        *,
+        organization_id: UUID,
+        user_id: UUID,
+        count: int,
+        now: datetime,
+        waiting: int = 0,
+        problems: int = 0,
+        learned: int = 0,
     ) -> None:
-        """A person's morning briefing of what their watches found (#2301).
+        """A person's morning briefing (#2301, #3959).
+
+        `count` is what their watches found; the rest is the day's part, when
+        Daily briefing & suggestions is on: what waits for them, how many of
+        their unattended runs failed or hit a budget, and how many things their
+        agents newly remembered. Without the day's part it reads as before.
 
         The same event as an urgent finding - one switch for everything watches
         say - and one row a day: the occurrence is the person and the date.
@@ -1635,17 +1648,37 @@ class NotificationService:
         )
         if not recipients:
             return
+        if waiting or problems or learned:
+            parts = (
+                ("found by watches", count),
+                ("waiting for you", waiting),
+                ("failed or stopped overnight", problems),
+                ("new in your memory", learned),
+            )
+            summary = "Morning briefing - " + ", ".join(
+                f"{label}: {value}" for label, value in parts if value
+            )
+            render_context: dict[str, object] = {
+                "wording": "morning",
+                "findings": count,
+                "waiting": waiting,
+                "problems": problems,
+                "learned": learned,
+            }
+        else:
+            summary = (
+                "Your watches found 1 new thing."
+                if count == 1
+                else f"Your watches found {count} new things."
+            )
+            render_context = {"wording": "briefing", "count": count}
         await self._center.write(
             recipients=list(recipients),
             event_type=NotificationEventType.FINDING,
             occurrence_id=f"briefing:{user_id}:{now.date().isoformat()}",
-            summary=(
-                "Your watches found 1 new thing."
-                if count == 1
-                else f"Your watches found {count} new things."
-            ),
+            summary=summary,
             context_url=self._link("/inbox", organization_id),
-            render_context={"wording": "briefing", "count": count},
+            render_context=render_context,
             organization_id=organization_id,
             use_savepoint=True,
         )

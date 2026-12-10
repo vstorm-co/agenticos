@@ -1,5 +1,5 @@
 ---
-source_sha: "4512e0f8f367"
+source_sha: "18bea67799ff"
 ---
 
 # Governance { #governance }
@@ -2951,6 +2951,14 @@ Las herramientas MCP de Inbox sirven a sesiones iniciadas y credenciales de
 confianza de un chat privado; estas últimas solo acceden a casos de ese chat.
 Las claves API ordinarias, ejecuciones desatendidas e identidades de respaldo del
 publicador no pueden leer ni resolver casos privados de Inbox.
+
+La parte diaria del briefing, con Daily briefing & suggestions activo, también
+se cuenta en la base de datos sin llamar al modelo: ejecuciones según cómo
+terminaron, aprobaciones y preguntas pendientes, ejecuciones que registraron
+llamadas dejadas a una persona (`agent_runs.held_back_calls`) y afirmaciones
+vigentes que un agente guardó en la memoria propia de la persona. Mira como
+máximo una vez cada 20 horas, desde la hora en
+`organization_members.briefed_at`.
 
 
 Las conexiones incorporadas de Google, Microsoft, Slack e IMAP también funcionan aquí. [Integraciones incorporadas](integrations.md) explica configuración, selección de cuenta, capabilities, operaciones workflow, sincronización de conocimiento y cursores persistentes.

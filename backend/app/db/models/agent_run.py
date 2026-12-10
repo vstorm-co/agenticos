@@ -476,6 +476,12 @@ class AgentRun(Base, TimestampMixin):
     tool_args_repaired: Mapped[int] = mapped_column(
         Integer, nullable=False, default=0, server_default="0"
     )
+    # Gated calls refused because nobody followed the run, whose content the
+    # answer carries for the person to act on by hand (#3959). Read by the
+    # morning briefing's "waiting for you".
+    held_back_calls: Mapped[int] = mapped_column(
+        Integer, nullable=False, default=0, server_default="0"
+    )
 
     # Prompt-cache collapses on this run's own requests (#2109): a *bust* is a
     # prefix that moved while the provider should still have held it, an
