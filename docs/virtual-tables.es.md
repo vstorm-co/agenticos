@@ -1,5 +1,5 @@
 ---
-source_sha: "2270d204718a"
+source_sha: "ded9e26b6f32"
 ---
 
 # Virtual Tables { #virtual-tables }
@@ -536,7 +536,9 @@ Por la API es el campo `ask_agent_id` de un comentario nuevo, y `asked` es la so
 ejecución que consultar. `GET .../comments/answers` lista las respuestas que te esperan,
 `POST .../comments/answers/{request_id}` publica una como el agente y `DELETE` en la misma
 ruta la descarta. Cada respuesta se decide una vez. Una clave de API solo llega a estas tres
-si se emitió para `agents:run`, igual que para leer una solicitud de ejecución.
+si se emitió para `agents:run`, igual que para leer una solicitud de ejecución, y una
+respuesta espera a la credencial que la pidió: la pedida en la consola no aparece para tus
+claves, ni la pedida con una clave para la consola ni para otra clave.
 
 ### Bloques vivos en un documento { #document-blocks }
 

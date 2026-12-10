@@ -1,5 +1,5 @@
 ---
-source_sha: "2270d204718a"
+source_sha: "ded9e26b6f32"
 ---
 
 # Virtual Tables { #virtual-tables }
@@ -532,7 +532,9 @@ Przez API to pole `ask_agent_id` w nowym komentarzu, a `asked` to żądanie uruc
 odpytywania. `GET .../comments/answers` wymienia odpowiedzi czekające na Ciebie,
 `POST .../comments/answers/{request_id}` publikuje jedną jako agenta, a `DELETE` na tej
 samej ścieżce ją odrzuca. O każdej odpowiedzi decyduje się raz. Klucz API sięga do tych
-trzech tylko wtedy, gdy wydano go dla `agents:run`, tak jak przy odczycie żądania uruchomienia.
+trzech tylko wtedy, gdy wydano go dla `agents:run`, tak jak przy odczycie żądania uruchomienia,
+a odpowiedź czeka na to poświadczenie, które o nią poprosiło: tej zleconej w konsoli nie
+widzą Twoje klucze, a tej zleconej kluczem nie widzi konsola ani inny klucz.
 
 ### Żywe bloki w dokumencie { #document-blocks }
 

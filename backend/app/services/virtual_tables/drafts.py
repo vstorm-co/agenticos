@@ -222,11 +222,16 @@ class DraftOperations(RecordOperations, CommentOperations):
             record_id=record.id,
             limit=WAITING_ANSWERS,
         )
+        # Only the credential that asked sees the answer: a narrower key of the
+        # same member could otherwise read, and post, what a run with broader
+        # scopes wrote.
         asks = [
             (job, payload, payload.reply)
             for job in jobs
             for payload in [RUN_AGENT.load(job.payload)]
-            if payload.reply is not None and payload.reply.table_id == table.id
+            if payload.reply is not None
+            and payload.reply.table_id == table.id
+            and payload.api_key_id == ctx.api_key_id
         ]
         agents = await agent_repo.get_many(
             self.db,
@@ -309,7 +314,10 @@ class DraftOperations(RecordOperations, CommentOperations):
     async def _undecided_ask(
         self, ctx: AuthContext, table_id: UUID, record_id: UUID, request_id: UUID
     ) -> tuple[RunAgent, CommentReply, BackgroundJob]:
-        """The caller's own request asked from this record, locked, with no decision yet."""
+        """The caller's own request asked from this record, locked, with no decision yet.
+
+        Own means the same member through the same credential that asked.
+        """
         table = await self._load_table(ctx, table_id, Perm.TABLES_VIEW)
         record = await self.get_record(ctx, table_id, record_id)
         job = await comment_repo.lock_ask(self.db, request_id)
@@ -326,6 +334,7 @@ class DraftOperations(RecordOperations, CommentOperations):
             or payload is None
             or reply is None
             or payload.user_id != ctx.subject_id
+            or payload.api_key_id != ctx.api_key_id
             or reply.table_id != table.id
             or reply.record_id != record.id
         ):

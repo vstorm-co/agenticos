@@ -1,5 +1,5 @@
 ---
-source_sha: "2270d204718a"
+source_sha: "ded9e26b6f32"
 ---
 
 # Virtual Tables { #virtual-tables }
@@ -569,7 +569,9 @@ abzufragende Laufanfrage. `GET .../comments/answers` listet die Antworten, die a
 warten, `POST .../comments/answers/{request_id}` veröffentlicht eine als den Agenten, und
 `DELETE` auf demselben Pfad verwirft sie. Über jede Antwort wird einmal entschieden. Ein
 API-Schlüssel erreicht diese drei nur, wenn er für `agents:run` ausgestellt wurde, wie beim
-Lesen einer Laufanfrage.
+Lesen einer Laufanfrage, und eine Antwort wartet auf die Zugangsdaten, mit denen gefragt
+wurde: Eine in der Konsole erbetene sehen Ihre Schlüssel nicht, eine mit einem Schlüssel
+erbetene weder die Konsole noch ein anderer Schlüssel.
 
 ### Lebende Blöcke in einem Dokument { #document-blocks }
 

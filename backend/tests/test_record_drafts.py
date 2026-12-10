@@ -329,12 +329,13 @@ class _Ask:
         kind: str = RUN_AGENT.kind,
         user_id: uuid.UUID | None = None,
         organization_id: uuid.UUID | None = None,
+        api_key_id: uuid.UUID | None = None,
     ) -> SimpleNamespace:
         payload = RunAgent(
             agent_id=uuid.uuid4(),
             organization_id=self.ctx.organization_id,
             user_id=user_id or self.ctx.subject_id,
-            api_key_id=None,
+            api_key_id=api_key_id or self.ctx.api_key_id,
             prompt="Go",
             conversation_id=uuid.uuid4(),
             environment_id=None,
@@ -399,7 +400,8 @@ class TestTheAnswerWaitsForItsAsker:
         ask = _Ask(_ctx(), result=_result())
         elsewhere = ask.run_job(ask.reply.model_copy(update={"table_id": uuid.uuid4()}))
         plain = ask.run_job(None)
-        with ask.patches(waiting=[ask.job, elsewhere, plain]):
+        through_a_key = ask.run_job(ask.reply, result=_result(), api_key_id=uuid.uuid4())
+        with ask.patches(waiting=[ask.job, elsewhere, plain, through_a_key]):
             listed = await ask.service.comment_answers(ask.ctx, ask.table.id, ask.record.id)
         assert [item.request.id for item in listed.items] == [ask.job.id]
         item = listed.items[0]
@@ -416,6 +418,17 @@ class TestTheAnswerWaitsForItsAsker:
             ask.record.id,
             RUN_AGENT.kind,
         )
+
+    async def test_a_key_sees_only_what_it_asked_itself(self) -> None:
+        key = uuid.uuid4()
+        ask = _Ask(_ctx(api_key_id=key), result=_result())
+        by_session = ask.run_job(ask.reply, result=_result())
+        by_session.payload["api_key_id"] = None
+        with ask.patches(waiting=[ask.job, by_session]):
+            listed = await ask.service.comment_answers(ask.ctx, ask.table.id, ask.record.id)
+        assert [item.request.id for item in listed.items] == [ask.job.id]
+        with ask.patches(job=by_session), pytest.raises(NotFoundError):
+            await ask.service.post_answer(ask.ctx, ask.table.id, ask.record.id, by_session.id)
 
     async def test_a_deleted_agent_is_listed_without_a_name(self) -> None:
         ask = _Ask(_ctx(), result=_result())
@@ -494,6 +507,7 @@ class TestTheAnswerWaitsForItsAsker:
             "another_kind",
             "another_org",
             "another_person",
+            "another_key",
             "no_thread",
             "another_table",
             "another_record",
@@ -509,6 +523,7 @@ class TestTheAnswerWaitsForItsAsker:
             "another_kind": ask.run_job(ask.reply, result=_result(), kind="ingest-document"),
             "another_org": ask.run_job(ask.reply, result=_result(), organization_id=uuid.uuid4()),
             "another_person": ask.run_job(ask.reply, result=_result(), user_id=uuid.uuid4()),
+            "another_key": ask.run_job(ask.reply, result=_result(), api_key_id=uuid.uuid4()),
             "no_thread": ask.run_job(None, result=_result()),
             "another_table": ask.run_job(
                 ask.reply.model_copy(update={"table_id": uuid.uuid4()}), result=_result()
