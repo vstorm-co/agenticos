@@ -31,7 +31,7 @@ from app.services.rag._pictures import picture_token
 from app.services.rag.config import DOCLING_PDF_FORMATS
 from app.services.rag.documents import BaseDocumentParser, has_indexable_text
 from app.services.rag.models import Document, DocumentImage, DocumentPage
-from app.services.rag.parser_errors import ParserRefused, ParserUnavailable
+from app.services.rag.parser_errors import ParserRefused, ParserUnavailable, probe_get
 
 logger = logging.getLogger(__name__)
 
@@ -121,12 +121,14 @@ async def probe(target: DoclingTarget, *, client: httpx.AsyncClient | None = Non
 
 async def _probe(target: DoclingTarget, client: httpx.AsyncClient) -> DoclingProbe:
     try:
-        response = await client.get(f"{target.base_url}/version", timeout=PROBE_TIMEOUT_SECONDS)
+        answer = await probe_get(
+            client, f"{target.base_url}/version", headers={}, timeout=PROBE_TIMEOUT_SECONDS
+        )
     except httpx.HTTPError:
         return DoclingProbe("unreachable", None)
-    if response.status_code != 200:
+    if answer.status != 200:
         return DoclingProbe("unreachable", None)
-    named = _version_of(response)
+    named = _version_of(answer.json())
     if named is None:
         return DoclingProbe("wrong_server", None)
     # Shown to the operator, so only a plain version string is passed on: the
@@ -135,26 +137,23 @@ async def _probe(target: DoclingTarget, client: httpx.AsyncClient) -> DoclingPro
 
     headers = {API_KEY_HEADER: target.api_key} if target.api_key else {}
     try:
-        poll = await client.get(
+        poll = await probe_get(
+            client,
             f"{target.base_url}/v1/status/poll/{uuid4()}",
             headers=headers,
             timeout=PROBE_TIMEOUT_SECONDS,
         )
     except httpx.HTTPError:
         return DoclingProbe("unreachable", version)
-    if poll.status_code == 404:
+    if poll.status == 404:
         return DoclingProbe("ok", version)
-    if poll.status_code == 401:
+    if poll.status == 401:
         return DoclingProbe("key_refused" if target.api_key else "key_required", version)
     return DoclingProbe("unreachable", version)
 
 
-def _version_of(response: httpx.Response) -> str | None:
+def _version_of(body: object | None) -> str | None:
     """The `docling-serve` version a `/version` body names, or None if it names none."""
-    try:
-        body = response.json()
-    except ValueError:
-        return None
     if not isinstance(body, dict):
         return None
     version = body.get("docling-serve")

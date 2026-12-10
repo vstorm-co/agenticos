@@ -17,7 +17,7 @@ import pymupdf
 import pytest
 from PIL import Image, ImageSequence
 
-from app.services.rag import vision
+from app.services.rag import parser_errors, vision
 from app.services.rag.parser_errors import ParserEndpoint, ParserRefused, ParserUnavailable
 from app.services.rag.vision import (
     DEFAULT_PROMPT,
@@ -393,6 +393,16 @@ class TestProbe:
 
         async with _client(handle) as client:
             assert (await probe(endpoint, client=client)).outcome == outcome
+
+    async def test_an_answer_past_the_test_s_limit_is_not_read(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """Codex on #3991: a Test runs in the API, at an address the tester chose."""
+        monkeypatch.setattr(parser_errors, "PROBE_MAX_BYTES", 64)
+        listed = {"data": [{"id": "dots.ocr", "note": "x" * 100}]}
+
+        async with _client(lambda request: httpx.Response(200, json=listed)) as client:
+            assert (await probe(_ENDPOINT, client=client)).outcome == "wrong_server"
 
     async def test_an_address_that_does_not_answer_is_unreachable(self) -> None:
         def handle(request: httpx.Request) -> httpx.Response:

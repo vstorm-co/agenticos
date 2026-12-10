@@ -11,10 +11,18 @@ response body, its address or its key - goes into one, because what a document
 parser says may quote the document.
 """
 
+import json
 from dataclasses import dataclass, field
 from uuid import UUID
 
+import httpx
+
 from app.core.exceptions import ExternalServiceError
+
+PROBE_MAX_BYTES = 8 * 1024 * 1024
+"""The most a connection's Test reads of the server's answer. It runs in the API
+process, at an address the tester chose; an OpenAI-compatible `/models` list is the
+largest honest answer, well under this."""
 
 
 class ParserRefused(ExternalServiceError):
@@ -44,3 +52,38 @@ class ParserEndpoint:
     base_url: str
     api_key: str | None = field(default=None, repr=False)
     model: str | None = None
+
+
+@dataclass(frozen=True)
+class ProbeAnswer:
+    """A server's answer to one Test request: its status, and its body unless that ran
+    past `PROBE_MAX_BYTES`."""
+
+    status: int
+    body: bytes | None
+
+    def json(self) -> object | None:
+        """The body as JSON; None when there is none or it is not JSON."""
+        if self.body is None:
+            return None
+        try:
+            return json.loads(self.body)
+        except ValueError:
+            return None
+
+
+async def probe_get(
+    client: httpx.AsyncClient, url: str, *, headers: dict[str, str], timeout: float
+) -> ProbeAnswer:
+    """GET `url` for a connection's Test, reading at most `PROBE_MAX_BYTES` of it.
+
+    Raises:
+        httpx.HTTPError: The server could not be reached or stopped answering.
+    """
+    async with client.stream("GET", url, headers=headers, timeout=timeout) as response:
+        body = bytearray()
+        async for chunk in response.aiter_bytes():
+            body.extend(chunk)
+            if len(body) > PROBE_MAX_BYTES:
+                return ProbeAnswer(response.status_code, None)
+        return ProbeAnswer(response.status_code, bytes(body))

@@ -37,7 +37,12 @@ from app.core.office_convert import OfficeConversionError, OfficeConversionTimeo
 from app.services.rag.config import VISION_IMAGE_FORMATS, VISION_PDF_FORMATS
 from app.services.rag.documents import BaseDocumentParser
 from app.services.rag.models import Document, DocumentPage
-from app.services.rag.parser_errors import ParserEndpoint, ParserRefused, ParserUnavailable
+from app.services.rag.parser_errors import (
+    ParserEndpoint,
+    ParserRefused,
+    ParserUnavailable,
+    probe_get,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -393,19 +398,19 @@ async def probe(
 
 async def _probe(endpoint: ParserEndpoint, client: httpx.AsyncClient) -> VisionProbe:
     try:
-        response = await client.get(
-            f"{endpoint.base_url}/models", headers=_headers(endpoint), timeout=PROBE_TIMEOUT_SECONDS
+        answer = await probe_get(
+            client,
+            f"{endpoint.base_url}/models",
+            headers=_headers(endpoint),
+            timeout=PROBE_TIMEOUT_SECONDS,
         )
     except httpx.HTTPError:
         return VisionProbe(outcome="unreachable")
-    if response.status_code in (401, 403):
+    if answer.status in (401, 403):
         return VisionProbe(outcome="key_refused" if endpoint.api_key else "key_required")
-    if response.status_code != 200:
+    if answer.status != 200:
         return VisionProbe(outcome="wrong_server")
-    try:
-        body = response.json()
-    except ValueError:
-        return VisionProbe(outcome="wrong_server")
+    body = answer.json()
     data = body.get("data") if isinstance(body, dict) else None
     if not isinstance(data, list):
         return VisionProbe(outcome="wrong_server")
