@@ -26,6 +26,8 @@ from app.schemas.housekeeping import (
     HousekeepingHistoryKind,
     HousekeepingHistoryList,
 )
+from app.services.housekeeping.registry import RULES_BY_KEY
+from app.services.housekeeping.visibility import may_see_money
 
 HOUSEKEEPING_ACTIONS: dict[str, HousekeepingHistoryKind] = {
     "housekeeping.settings_updated": "settings_updated",
@@ -136,7 +138,7 @@ class _Why:
     params: dict[str, JsonValue] = field(default_factory=dict)
 
 
-def _why(item: _Entry, finding: HousekeepingFinding | None) -> _Why:
+def _why(item: _Entry, finding: HousekeepingFinding | None, *, money: bool) -> _Why:
     details = _details(item.row)
     if item.kind in ("kept", "keep_withdrawn", "pause_called_off"):
         reason = details.get("reason")
@@ -147,8 +149,12 @@ def _why(item: _Entry, finding: HousekeepingFinding | None) -> _Why:
         return _Why(days=_days(details.get("unused_days")))
     if item.kind == "settings_updated" or finding is None:
         return _Why()
+    rule = RULES_BY_KEY.get(finding.rule)
+    hidden = () if money or rule is None else rule.money_params
     return _Why(
-        reason=finding.reason_key, days=_days(finding.params.get("days")), params=finding.params
+        reason=finding.reason_key,
+        days=_days(finding.params.get("days")),
+        params={key: value for key, value in finding.params.items() if key not in hidden},
     )
 
 
@@ -200,6 +206,7 @@ async def read_history(
     actors = await user_repo.get_many(
         db, sorted({row.actor_user_id for row in rows if row.actor_user_id}, key=str)
     )
+    money = may_see_money(ctx)
     items = []
     for item in entries:
         row, details = item.row, _details(item.row)
@@ -209,7 +216,11 @@ async def read_history(
             else None
         )
         recorded = details.get("name")
-        why = _why(item, _suggested_then(findings.get(key, []), row.created_at) if key else None)
+        why = _why(
+            item,
+            _suggested_then(findings.get(key, []), row.created_at) if key else None,
+            money=money,
+        )
         fields = details.get("fields")
         actor = actors.get(row.actor_user_id) if row.actor_user_id else None
         items.append(

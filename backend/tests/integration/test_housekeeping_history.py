@@ -10,6 +10,7 @@ never appear, and that each pause called off leaves an entry saying why.
 import uuid
 
 import pytest
+from pydantic import JsonValue
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -54,15 +55,17 @@ async def _suggest(
     resource_id: uuid.UUID,
     *,
     closed_days: int | None = None,
+    rule: str = "archived_long",
+    params: dict[str, JsonValue] | None = None,
 ) -> HousekeepingFinding:
     finding = await housekeeping_repo.add_finding(
         tenant.db,
         organization_id=tenant.org.id,
         resource_type=resource_type,
         resource_id=resource_id,
-        rule="archived_long",
-        reason_key="archived_long",
-        params={"days": 200},
+        rule=rule,
+        reason_key=rule,
+        params={"days": 200} if params is None else params,
         estimated_monthly_usd=None,
         owner_user_id=None,
         evidence_as_of=_days_ago(10),
@@ -132,6 +135,34 @@ class TestWhatCounts:
         )
         assert (item.actor_user_id, item.resource_name) == (tenant.owner.user_id, suggested.name)
         assert (item.reason, item.days, item.params) == ("archived_long", 200, {"days": 200})
+
+    async def test_a_cost_stays_out_of_the_reason_for_whoever_may_not_see_money(
+        self, db: AsyncSession, tenant: Tenant
+    ) -> None:
+        member = await tenant.person("member")
+        agent = await tenant.agent(owner=member)
+        routine = await tenant.routine(agent)
+        await _suggest(
+            tenant,
+            "routine",
+            routine.id,
+            rule="routine_cadence",
+            params={"days": 40, "cost_30d": "12.50"},
+        )
+        await _audit(
+            tenant,
+            "agent.trigger_paused",
+            actor=member,
+            target_type="agent",
+            target_id=agent.id,
+            details={"trigger_id": str(routine.id)},
+        )
+
+        [theirs] = await _history(tenant, member)
+        [everything] = await _history(tenant, tenant.owner)
+
+        assert (theirs.reason, theirs.days, theirs.params) == ("routine_cadence", 40, {"days": 40})
+        assert everything.params == {"days": 40, "cost_30d": "12.50"}
 
     async def test_a_routine_is_found_by_the_id_its_agents_entry_carries(
         self, db: AsyncSession, tenant: Tenant
