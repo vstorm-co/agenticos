@@ -321,6 +321,44 @@ def test_two_line_label_in_two_boxes_counts_each_line_as_a_label() -> None:
     assert found[0].labels == (4, 5)
 
 
+def test_labels_one_block_holds_side_by_side_are_each_a_label() -> None:
+    # A schematic's `RS` and `0.1 V` on one row, which the engine put in one block.
+    shape = curve(100, 300, 400, 500)
+    row = [text(130, 450, "0.1 V", 1), text(230, 452, "RS", 1)]
+    found = find(paths=[shape], lines=[*prose(50), *row])
+
+    assert found[0].labels == (4, 5)
+
+
+def test_lines_of_one_block_stacked_in_a_column_stay_a_paragraph() -> None:
+    shape = curve(100, 300, 400, 500)
+    para = [text(130, 400, "a note set", 1), text(140, 412, "on the art", 1)]
+    found = find(paths=[shape], lines=[*prose(50), *para])
+
+    assert found[0].labels == ()
+
+
+def test_a_block_mate_of_a_label_beside_the_drawing_is_a_label() -> None:
+    # `VOUT` inside, and `VLM61` past the arrow that points at it, in one block.
+    shape = curve(100, 300, 400, 500)
+    inside = text(300, 400, "VOUT", 1)
+    beside = text(430, 388, "VLM61", 1)
+    below = text(480, 530, "later", 1)
+    found = find(paths=[shape], lines=[*prose(50), inside, beside, below])
+
+    assert found[0].labels == (4, 5)
+    assert found[0].render[2] == beside.box[2]
+
+
+def test_a_line_beside_the_drawing_in_no_labels_block_stays_text() -> None:
+    shape = curve(100, 300, 400, 500)
+    inside = text(300, 400, "VOUT", 1)
+    beside = text(430, 388, "aside", 2)
+    found = find(paths=[shape], lines=[*prose(50), inside, beside])
+
+    assert found[0].labels == (4,)
+
+
 def test_text_set_next_to_a_figure_is_rendered_and_stays() -> None:
     shape = curve(100, 300, 400, 500)
     caption = text(100, 505, "Figure 1. The plant", 1)
@@ -806,7 +844,7 @@ def test_overlapping_parts_join_but_text_in_none_of_them_stays_page_text() -> No
     lines = [text(120, 120, "Inside A", 1), text(320, 110, "Between them", 2)]
 
     groups = _merged(parts)
-    joined = _joined([_labels(box, PAGE, lines, [1, 1]) for box in groups[0]])
+    joined = _joined([_labels(box, PAGE, lines, [True, True]) for box in groups[0]])
 
     assert groups == [parts[:2], [parts[2]]]
     assert joined.box == (100.0, 100.0, 450.0, 300.0)

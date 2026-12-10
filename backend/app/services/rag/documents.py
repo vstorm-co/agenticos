@@ -1041,9 +1041,15 @@ def _reading_slot(blocks: Sequence[Any], box: _Box, height: float) -> int | None
     caption and a running footer first, so the slot is found by geometry among the
     text blocks sharing the picture's column: before the nearest one starting below
     its top (a caption may start inside a figure's padding), a header or footer
-    aside; with none, after the nearest one ending above it.
+    aside; with none, after the nearest one ending above it. A block whose middle
+    lies in the picture is text drawn on it, which a file may draw last of all, so
+    it says nothing about where the picture reads.
     """
-    column = [i for i, b in enumerate(blocks) if b[6] == 0 and b[0] < box[2] and b[2] > box[0]]
+    column = [
+        i
+        for i, b in enumerate(blocks)
+        if b[6] == 0 and b[0] < box[2] and b[2] > box[0] and not _holds_centre(box, _box(b[:4]))
+    ]
     below = [i for i in column if blocks[i][1] > box[1] and not _in_margin(blocks[i][1], height)]
     if below:
         return min(below, key=lambda i: blocks[i][1])

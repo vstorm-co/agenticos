@@ -1,5 +1,5 @@
 ---
-source_sha: "2aef45d5687a"
+source_sha: "cd13dca68a00"
 ---
 
 # Dateiverarbeitung { #file-processing }
@@ -2685,8 +2685,13 @@ Dokument nur einmal beschrieben.
 Eine Abbildung, die eine Seite aus Linien und Formen zeichnet, etwa ein Schaltplan
 oder ein Flussdiagramm, rendert PyMuPDF ebenfalls als Bild. Eine Textzeile in der
 Abbildung, die allein in ihrer Form steht, etwa der Name eines Kastens, gehört zur
-Abbildung und verlässt den Text; ein Absatz darin und Text direkt daneben werden mit
-der Abbildung gerendert und bleiben Text.
+Abbildung und verlässt den Text, ebenso Beschriftungen nebeneinander in einer Reihe
+und eine Beschriftung, die das PDF direkt neben der Zeichnung mit ihnen gruppiert,
+etwa eine hinter ihrem Pfeil benannte Spannung.
+
+Ein Absatz darin, eine Reihe von
+Zellen, die ihre Linien teilen, etwa im Schriftfeld, und Text direkt daneben werden
+mit der Abbildung gerendert und bleiben Text.
 
 Eine Tabelle, die PyMuPDF dort findet, gilt nur dann als Linien der Abbildung, wenn
 gekrümmte oder schräge Linien ihre Zellen kreuzen, wie die Klemmen eines
@@ -2759,7 +2764,7 @@ Beschreibungen darin. Vor dieser Änderung indizierte Dokumente behalten ihre
 
 | Parser | Wie die Stelle gefunden wird |
 |--------|------------------------------|
-| PyMuPDF | Aus der Geometrie der Seite, in beiden Ausgabeformaten: vor den ersten Text unterhalb der Oberkante des Bildes in seiner eigenen Spalte, Kopf- und Fußzeilen ausgenommen, sonst hinter den letzten Text darüber. Ein Bild, in dessen Spalte kein Text steht, behält die eigene Reihenfolge von PyMuPDF, und eine gezeichnete Abbildung kommt dann ans Ende. Ein Bild in einer Tabelle kommt direkt hinter die Tabelle. |
+| PyMuPDF | Aus der Geometrie der Seite, in beiden Ausgabeformaten: vor den ersten Text unterhalb der Oberkante des Bildes in seiner eigenen Spalte, Kopf- und Fußzeilen und auf das Bild selbst gezeichneter Text ausgenommen, sonst hinter den letzten Text darüber. Ein Bild, in dessen Spalte kein Text steht, behält die eigene Reihenfolge von PyMuPDF, und eine gezeichnete Abbildung kommt dann ans Ende. Ein Bild in einer Tabelle kommt direkt hinter die Tabelle. |
 | LiteParse, `markdown` | Aus den Bildverweisen von LiteParse (`![](img_p1_1.png)`). Ein Verweis in einem Absatz, einer Tabellenzeile oder einem Codeblock setzt die Beschreibung hinter diesen Block. Kein Verweis gelangt in einen Chunk, ob die Beschreibung an oder aus ist. |
 | LiteParse, `text` | Aus den Abbildungsblöcken von LiteParse, abgebildet auf die Zeilen, die es geschrieben hat. Auf einer Seite mit mehreren Spalten kommt die Beschreibung hinter das Spaltenband, und eine Seite, die sich nicht abbilden lässt, bekommt ihre Beschreibungen am Ende. |
 | Docling | Aus den Bildern, die im Ergebnis von Docling mitkommen. |

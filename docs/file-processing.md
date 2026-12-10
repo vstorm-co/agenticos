@@ -2372,9 +2372,13 @@ Identical picture bytes are described once per document.
 
 PyMuPDF also renders a figure a page draws out of lines and shapes, such as a wiring
 diagram or a flow chart, as a picture. A line of text inside the figure that is
-alone in its shape, such as a box's name, goes with the figure and leaves the text;
-a paragraph inside it, and text just around it, is drawn with the figure and stays
-text.
+alone in its shape, such as a box's name, goes with the figure and leaves the text,
+as do labels set side by side on one row and a label the PDF groups with them just
+beside the drawing, such as a voltage named past its arrow.
+
+A paragraph inside it, a
+row of cells its lines divide, such as a title block's, and text just around it are
+drawn with the figure and stay text.
 
 A table PyMuPDF finds there is taken for the figure's lines only when curved or
 slanted lines cross its cells, as a wiring diagram's terminals do; a table with a
@@ -2441,7 +2445,7 @@ indexed again.
 
 | Parser | How the place is found |
 |--------|------------------------|
-| PyMuPDF | From the page's geometry, in both output formats: before the first text below the picture's top in its own column, headers and footers aside, else after the last text above it. A picture whose column holds no text keeps PyMuPDF's own order, and a drawn figure there goes last. A picture inside a table goes right after the table. |
+| PyMuPDF | From the page's geometry, in both output formats: before the first text below the picture's top in its own column, headers and footers and text drawn on the picture aside, else after the last text above it. A picture whose column holds no text keeps PyMuPDF's own order, and a drawn figure there goes last. A picture inside a table goes right after the table. |
 | LiteParse, `markdown` | From LiteParse's picture references (`![](img_p1_1.png)`). A reference inside a paragraph, a table row or a code block puts the description after that block. No reference reaches a chunk, with description on or off. |
 | LiteParse, `text` | From LiteParse's figure blocks mapped onto the lines it wrote. On a page with several columns the description goes after the column band, and a page that cannot be mapped gets its descriptions at the end. |
 | Docling | From the pictures that come inline with Docling's result. |

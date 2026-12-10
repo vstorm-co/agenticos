@@ -1,5 +1,5 @@
 ---
-source_sha: "2aef45d5687a"
+source_sha: "cd13dca68a00"
 ---
 
 # Przetwarzanie plików { #file-processing }
@@ -2516,8 +2516,11 @@ razem z własnym wynikiem. Identyczne bajty obrazu są opisywane raz na dokument
 PyMuPDF renderuje też jako obraz rysunek, który strona składa z linii i kształtów,
 na przykład schemat połączeń albo schemat blokowy. Wiersz tekstu wewnątrz rysunku,
 który jest sam w swoim kształcie, na przykład nazwa pola, idzie razem z rysunkiem i
-znika z tekstu; akapit wewnątrz rysunku i tekst tuż obok niego są renderowane razem
-z rysunkiem i zostają tekstem.
+znika z tekstu, podobnie jak etykiety stojące obok siebie w jednym rzędzie i etykieta,
+którą PDF łączy z nimi tuż obok rysunku, na przykład napięcie podpisane za strzałką.
+
+Akapit wewnątrz rysunku, rząd komórek wydzielony jego liniami, na przykład w tabelce
+rysunkowej, i tekst tuż obok niego są renderowane razem z rysunkiem i zostają tekstem.
 
 Tabela, którą PyMuPDF tam znajdzie, jest uznawana za linie rysunku tylko wtedy, gdy
 jej komórki przecinają linie krzywe lub ukośne, jak zaciski na schemacie połączeń;
@@ -2586,7 +2589,7 @@ nie zostaną zaindeksowane ponownie.
 
 | Parser | Jak znajdowane jest miejsce |
 |--------|-----------------------------|
-| PyMuPDF | Z geometrii strony, w obu formatach wyjścia: przed pierwszym tekstem poniżej górnej krawędzi obrazu w jego własnej kolumnie, z pominięciem nagłówków i stopek, a gdy takiego nie ma, za ostatnim tekstem nad nim. Obraz, w którego kolumnie nie ma tekstu, zachowuje kolejność samego PyMuPDF, a rysunek trafia wtedy na koniec strony. Obraz wewnątrz tabeli trafia zaraz za tabelę. |
+| PyMuPDF | Z geometrii strony, w obu formatach wyjścia: przed pierwszym tekstem poniżej górnej krawędzi obrazu w jego własnej kolumnie, z pominięciem nagłówków, stopek i tekstu narysowanego na samym obrazie, a gdy takiego nie ma, za ostatnim tekstem nad nim. Obraz, w którego kolumnie nie ma tekstu, zachowuje kolejność samego PyMuPDF, a rysunek trafia wtedy na koniec strony. Obraz wewnątrz tabeli trafia zaraz za tabelę. |
 | LiteParse, `markdown` | Z odwołań LiteParse do obrazów (`![](img_p1_1.png)`). Odwołanie wewnątrz akapitu, wiersza tabeli lub bloku kodu stawia opis za tym blokiem. Żadne odwołanie nie trafia do chunka, przy opisie włączonym i wyłączonym. |
 | LiteParse, `text` | Z bloków rycin LiteParse dopasowanych do linii, które zapisał. Na stronie z kilkoma kolumnami opis trafia za pas kolumn, a strona, której nie da się dopasować, dostaje opisy na końcu. |
 | Docling | Z obrazów, które przychodzą w wyniku Doclinga. |

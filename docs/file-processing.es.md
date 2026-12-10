@@ -1,5 +1,5 @@
 ---
-source_sha: "2aef45d5687a"
+source_sha: "cd13dca68a00"
 ---
 
 # Procesamiento de archivos { #file-processing }
@@ -2579,8 +2579,13 @@ idénticos se describen una sola vez por documento.
 PyMuPDF también representa como imagen una figura que la página dibuja con líneas y
 formas, como un esquema de cableado o un diagrama de flujo. Una línea de texto
 dentro de la figura que está sola en su forma, como el nombre de un recuadro, va con
-la figura y sale del texto; un párrafo dentro de ella y el texto justo a su
-alrededor se representan con la figura y siguen siendo texto.
+la figura y sale del texto, igual que las etiquetas puestas una junto a otra en una
+fila y una etiqueta que el PDF agrupa con ellas justo al lado del dibujo, como una
+tensión nombrada tras su flecha.
+
+Un párrafo dentro de ella, una fila de celdas que
+sus líneas dividen, como la de un cajetín, y el texto justo a su alrededor se
+representan con la figura y siguen siendo texto.
 
 Una tabla que PyMuPDF encuentre ahí solo se toma por las líneas de la figura cuando
 líneas curvas o inclinadas cruzan sus celdas, como los bornes de un esquema de
@@ -2654,7 +2659,7 @@ conservan sus líneas `[Image: …]` hasta que se vuelven a indexar.
 
 | Parser | Cómo se encuentra el lugar |
 |--------|----------------------------|
-| PyMuPDF | Desde la geometría de la página, en ambos formatos de salida: antes del primer texto por debajo del borde superior de la imagen en su propia columna, sin contar encabezados ni pies, y si no lo hay, después del último texto por encima. Una imagen en cuya columna no hay texto conserva el orden del propio PyMuPDF, y una figura dibujada va entonces al final. Una imagen dentro de una tabla va justo después de la tabla. |
+| PyMuPDF | Desde la geometría de la página, en ambos formatos de salida: antes del primer texto por debajo del borde superior de la imagen en su propia columna, sin contar encabezados, pies ni el texto dibujado sobre la propia imagen, y si no lo hay, después del último texto por encima. Una imagen en cuya columna no hay texto conserva el orden del propio PyMuPDF, y una figura dibujada va entonces al final. Una imagen dentro de una tabla va justo después de la tabla. |
 | LiteParse, `markdown` | Desde las referencias de LiteParse a imágenes (`![](img_p1_1.png)`). Una referencia dentro de un párrafo, una fila de tabla o un bloque de código pone la descripción después de ese bloque. Ninguna referencia llega a un chunk, con la descripción activada o no. |
 | LiteParse, `text` | Desde los bloques de figura de LiteParse, situados sobre las líneas que escribió. En una página con varias columnas la descripción va después de la franja de columnas, y una página que no se puede situar recibe sus descripciones al final. |
 | Docling | Desde las imágenes que llegan dentro del resultado de Docling. |

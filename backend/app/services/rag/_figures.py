@@ -48,8 +48,16 @@ The steps:
    Figures whose regions overlap are one figure: parts of one drawing that do not
    touch can cross each other's extent, and rendered apart each would show the others.
 6. Labels: a line whose centre is inside a figure is a label when it is alone in its
-   pair of (engine text block, smallest closed shape holding it). A paragraph of
-   several lines in the same shape, or running through the drawing, is page text.
+   pair of (engine text block, smallest closed shape holding it), not counting lines
+   of that pair beside it rather than above or below it: a paragraph's lines share a
+   column, while labels an engine put in one block sit side by side (`RS` and
+   `0.1 V` on one row) - unless a vertical rule between them stands on an edge of
+   that shape, dividing it into cells: then they are a table's row (a title
+   block's `Drawn` and `Scale`) and stay page text. A paragraph of several lines in the same shape, or running
+   through the drawing, is page text. A line of the same engine block as a label,
+   alone in its own pair and set beside the drawing within its height, is a label
+   too: the engine joined it to the figure's text, as a quantity named past the
+   arrow that points at it.
 """
 
 import math
@@ -519,16 +527,26 @@ def _proximity_groups(
     return sets.groups()
 
 
-def _labels(figure: Box, page: Box, lines: Sequence[Line], held: list[int]) -> Figure:
+def _labels(figure: Box, page: Box, lines: Sequence[Line], alone: list[bool]) -> Figure:
     """The figure with its labels and its render region (see the module's step 6)."""
     render = figure
     labels: list[int] = []
+    outside: list[int] = []
     for k, ln in enumerate(lines):
         if _centre_in(ln.box, figure):
-            if held[k] == 1:
+            if alone[k]:
                 labels.append(k)
                 render = _union(render, ln.box)
-        elif _gap(ln.box, figure) < ln.size and _w(ln.box) <= _w(figure):
+        else:
+            outside.append(k)
+            if _gap(ln.box, figure) < ln.size and _w(ln.box) <= _w(figure):
+                render = _union(render, ln.box)
+    blocks = {lines[k].block for k in labels}
+    for k in outside:
+        ln = lines[k]
+        middle = (ln.box[1] + ln.box[3]) / 2
+        if alone[k] and ln.block in blocks and figure[1] <= middle <= figure[3]:
+            labels.append(k)
             render = _union(render, ln.box)
     clipped = (
         max(render[0], page[0]),
@@ -536,21 +554,50 @@ def _labels(figure: Box, page: Box, lines: Sequence[Line], held: list[int]) -> F
         min(render[2], page[2]),
         min(render[3], page[3]),
     )
-    return Figure(figure, clipped, tuple(labels))
+    return Figure(figure, clipped, tuple(sorted(labels)))
 
 
-def _held_alone(paths: Sequence[Path], lines: Sequence[Line], ink: float) -> list[int]:
-    """For each line, how many lines share its (text block, smallest closed shape holding it)."""
+def _held_alone(paths: Sequence[Path], lines: Sequence[Line], ink: float) -> list[bool]:
+    """For each line, whether no line of its (text block, smallest closed shape) shares its column."""
     closed = [p.box for p in paths if _w(p.box) > 2 * ink and _h(p.box) > 2 * ink]
     grid = _Grid(closed, ink)
+    upright = [p.box for p in paths if p.boxlike and _w(p.box) <= 2 * ink < _h(p.box)]
+    rules = _Grid(upright, ink)
 
     def holder(ln: Line) -> Box | None:
         holders = [closed[c] for c in grid.near(ln.box) if _inside(ln.box, closed[c], ink)]
         return min(holders, key=lambda c: (_w(c) * _h(c), c)) if holders else None
 
-    keys = [(ln.block, holder(ln)) for ln in lines]
-    count = Counter(keys)
-    return [count[key] for key in keys]
+    def cells(left: Box, right: Box, shape: Box | None) -> bool:
+        """Whether a vertical rule standing on an edge of `shape` runs between two lines."""
+        if shape is None or right[0] <= left[2]:
+            return False
+        gap = (left[2], min(left[1], right[1]), right[0], max(left[3], right[3]))
+        return any(
+            left[2] <= (rule[0] + rule[2]) / 2 <= right[0]
+            and (abs(rule[1] - shape[1]) <= ink or abs(rule[3] - shape[3]) <= ink)
+            for rule in (upright[r] for r in rules.near(gap))
+        )
+
+    groups: defaultdict[tuple[int, Box | None], list[int]] = defaultdict(list)
+    for k, ln in enumerate(lines):
+        groups[(ln.block, holder(ln))].append(k)
+    alone = [True] * len(lines)
+    for (_, shape), members in groups.items():
+        # Sorted by left edge, a line shares its column with an earlier one when the
+        # widest reach so far passes its left edge, and with a later one when the next
+        # starts before its right edge: one pass, however many lines a block holds.
+        ordered = sorted(members, key=lambda k: lines[k].box[0])
+        reach = -math.inf
+        for at, k in enumerate(ordered):
+            box = lines[k].box
+            later = ordered[at + 1] if at + 1 < len(ordered) else None
+            if reach > box[0] or (later is not None and lines[later].box[0] < box[2]):
+                alone[k] = False
+            elif later is not None and cells(box, lines[later].box, shape):
+                alone[k] = alone[later] = False
+            reach = max(reach, box[2])
+    return alone
 
 
 def _text_backgrounds(paths: Sequence[Path], lines: Sequence[Line], ink: float) -> set[int]:
@@ -637,8 +684,8 @@ def figures(
             for ln in lines
         ):
             found = [f for f in found if f not in inner] + [box]
-    held = _held_alone(paths, lines, ink)
-    return [_joined([_labels(f, page, lines, held) for f in part]) for part in _merged(found)]
+    alone = _held_alone(paths, lines, ink)
+    return [_joined([_labels(f, page, lines, alone) for f in part]) for part in _merged(found)]
 
 
 def _merged(boxes: list[Box]) -> list[list[Box]]:
