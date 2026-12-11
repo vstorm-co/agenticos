@@ -24720,9 +24720,6 @@
           "columns": {
             "title": "Kolommen"
           },
-          "visibility": {
-            "title": "Zichtbaarheid"
-          },
           "columns__items__id": {
             "title": "ID"
           },
@@ -24791,6 +24788,34 @@
           "columns__items__formula": {
             "title": "Formule",
             "description": "Een formulekolom: een expressie op basis van de andere kolommen van het record, elk aangeduid met zijn label tussen accolades, zoals '{'Prijs'}' * '{'Aantal'}'."
+          },
+          "columns__items__prefix": {
+            "title": "Voorvoegsel",
+            "description": "Een kolom met automatisch nummer: de letters vóór elk nummer, zoals `AOS` voor `AOS-431`. Verandert alleen hoe het nummer wordt getoond."
+          },
+          "columns__items__fill": {
+            "description": "Een agent die de cellen van de kolom invult. Alleen voor kolommen met tekst, lange tekst, getal, geheel getal, beoordeling, enkele keuze, datum en URL."
+          },
+          "columns__items__fill__agent_id": {
+            "title": "Agent-ID"
+          },
+          "columns__items__fill__instruction": {
+            "title": "Instructie"
+          },
+          "columns__items__fill__reads": {
+            "title": "Leest"
+          },
+          "columns__items__fill__when_added": {
+            "title": "Bij toevoegen"
+          },
+          "columns__items__fill__when_inputs_change": {
+            "title": "Als invoer verandert"
+          },
+          "columns__items__fill__review_when_unsure": {
+            "title": "Controleren bij twijfel"
+          },
+          "visibility": {
+            "title": "Zichtbaarheid"
           }
         }
       },

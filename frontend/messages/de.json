@@ -24177,9 +24177,6 @@
           "columns": {
             "title": "Spalten"
           },
-          "visibility": {
-            "title": "Sichtbarkeit"
-          },
           "columns__items__id": {
             "title": "ID"
           },
@@ -24248,6 +24245,34 @@
           "columns__items__formula": {
             "title": "Formel",
             "description": "Eine Formelspalte: ein Ausdruck über die anderen Spalten des Datensatzes, jede mit ihrer Bezeichnung in geschweiften Klammern benannt, etwa '{'Price'}' * '{'Quantity'}'."
+          },
+          "columns__items__prefix": {
+            "title": "Präfix",
+            "description": "Eine Spalte mit automatischer Nummer: die Buchstaben vor jeder Nummer, etwa `AOS` für `AOS-431`. Ändert nur die Anzeige der Nummer."
+          },
+          "columns__items__fill": {
+            "description": "Ein Agent, der die Zellen der Spalte füllt. Nur für Spalten mit Text, langem Text, Zahl, Ganzzahl, Bewertung, Einfachauswahl, Datum und URL."
+          },
+          "columns__items__fill__agent_id": {
+            "title": "Agent-ID"
+          },
+          "columns__items__fill__instruction": {
+            "title": "Anweisung"
+          },
+          "columns__items__fill__reads": {
+            "title": "Liest"
+          },
+          "columns__items__fill__when_added": {
+            "title": "Beim Hinzufügen"
+          },
+          "columns__items__fill__when_inputs_change": {
+            "title": "Wenn sich Eingaben ändern"
+          },
+          "columns__items__fill__review_when_unsure": {
+            "title": "Prüfen, wenn unsicher"
+          },
+          "visibility": {
+            "title": "Sichtbarkeit"
           }
         }
       },

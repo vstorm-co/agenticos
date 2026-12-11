@@ -353,6 +353,7 @@ class TestTheFailures:
         assert _code(result) == code
         assert isinstance(result, Failed) and result.error.retryable is False
 
+    @pytest.mark.security
     async def test_nothing_secret_reaches_the_failure_or_the_log(
         self, graph: _Graph, caplog: pytest.LogCaptureFixture
     ):

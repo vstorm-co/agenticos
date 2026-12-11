@@ -81,7 +81,7 @@ def bootstrap(deltas: list[float], seed: int) -> dict[str, float | int | None]:
             "low": None,
             "high": None,
         }
-    rng = random.Random(seed)  # noqa: S311 - Reproducible confidence interval.
+    rng = random.Random(seed)
     samples = sorted(mean(rng.choices(deltas, k=len(deltas))) for _ in range(2_000))
     return {
         "n": len(deltas),

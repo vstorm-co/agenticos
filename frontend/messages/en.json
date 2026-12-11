@@ -24859,9 +24859,6 @@
           "columns": {
             "title": "Columns"
           },
-          "visibility": {
-            "title": "Visibility"
-          },
           "columns__items__id": {
             "title": "Id"
           },
@@ -24930,6 +24927,34 @@
           "columns__items__formula": {
             "title": "Formula",
             "description": "A formula column: an expression over the record's other columns, each named by its label in braces, such as '{'Price'}' * '{'Quantity'}'."
+          },
+          "columns__items__prefix": {
+            "title": "Prefix",
+            "description": "An automatic number column: the letters shown before each number, such as `AOS` for `AOS-431`. Only how the number is shown."
+          },
+          "columns__items__fill": {
+            "description": "An agent that fills the column's cells. Only for text, long text, number, integer, rating, single select, date and url columns."
+          },
+          "columns__items__fill__agent_id": {
+            "title": "Agent Id"
+          },
+          "columns__items__fill__instruction": {
+            "title": "Instruction"
+          },
+          "columns__items__fill__reads": {
+            "title": "Reads"
+          },
+          "columns__items__fill__when_added": {
+            "title": "When Added"
+          },
+          "columns__items__fill__when_inputs_change": {
+            "title": "When Inputs Change"
+          },
+          "columns__items__fill__review_when_unsure": {
+            "title": "Review When Unsure"
+          },
+          "visibility": {
+            "title": "Visibility"
           }
         }
       },

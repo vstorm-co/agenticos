@@ -24720,9 +24720,6 @@
           "columns": {
             "title": "Colunas"
           },
-          "visibility": {
-            "title": "Visibilidade"
-          },
           "columns__items__id": {
             "title": "Id"
           },
@@ -24791,6 +24788,34 @@
           "columns__items__formula": {
             "title": "Fórmula",
             "description": "Uma coluna de fórmula: uma expressão sobre as outras colunas do registro, cada uma referenciada pelo seu rótulo entre chaves, como '{'Preço'}' * '{'Quantidade'}'."
+          },
+          "columns__items__prefix": {
+            "title": "Prefixo",
+            "description": "Uma coluna de número automático: as letras mostradas antes de cada número, como `AOS` em `AOS-431`. Muda apenas a forma como o número aparece."
+          },
+          "columns__items__fill": {
+            "description": "Um agente que preenche as células da coluna. Apenas para colunas de texto, texto longo, número, inteiro, classificação, seleção única, data e URL."
+          },
+          "columns__items__fill__agent_id": {
+            "title": "ID do agente"
+          },
+          "columns__items__fill__instruction": {
+            "title": "Instrução"
+          },
+          "columns__items__fill__reads": {
+            "title": "Lê"
+          },
+          "columns__items__fill__when_added": {
+            "title": "Ao adicionar"
+          },
+          "columns__items__fill__when_inputs_change": {
+            "title": "Quando as entradas mudam"
+          },
+          "columns__items__fill__review_when_unsure": {
+            "title": "Rever em caso de dúvida"
+          },
+          "visibility": {
+            "title": "Visibilidade"
           }
         }
       },

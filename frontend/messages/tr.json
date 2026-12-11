@@ -19631,9 +19631,6 @@
           "columns": {
             "title": "Sütunlar"
           },
-          "visibility": {
-            "title": "Görünürlük"
-          },
           "columns__items__id": {
             "title": "Kimlik"
           },
@@ -19702,6 +19699,34 @@
           "columns__items__formula": {
             "title": "Formül",
             "description": "Formül sütunu için: kaydın diğer sütunları üzerinde bir ifade; her sütun süslü parantez içindeki etiketiyle adlandırılır; örneğin '{'Price'}' * '{'Quantity'}'."
+          },
+          "columns__items__prefix": {
+            "title": "Önek",
+            "description": "Otomatik numara sütunu: her numaranın önünde gösterilen harfler, örneğin `AOS-431` için `AOS`. Yalnızca numaranın nasıl gösterildiğini değiştirir."
+          },
+          "columns__items__fill": {
+            "description": "Sütunun hücrelerini dolduran bir ajan. Yalnızca metin, uzun metin, sayı, tam sayı, puan, tekli seçim, tarih ve URL sütunları için."
+          },
+          "columns__items__fill__agent_id": {
+            "title": "Ajan kimliği"
+          },
+          "columns__items__fill__instruction": {
+            "title": "Talimat"
+          },
+          "columns__items__fill__reads": {
+            "title": "Okuduğu"
+          },
+          "columns__items__fill__when_added": {
+            "title": "Eklendiğinde"
+          },
+          "columns__items__fill__when_inputs_change": {
+            "title": "Girdiler değiştiğinde"
+          },
+          "columns__items__fill__review_when_unsure": {
+            "title": "Emin değilse incelemeye gönder"
+          },
+          "visibility": {
+            "title": "Görünürlük"
           }
         }
       },

@@ -100,7 +100,7 @@ def sample_ids(records: dict[str, dict[str, object]], limit: int, seed: int) -> 
     for case_id, row in sorted(records.items()):
         category = "abstention" if case_id.endswith("_abs") else str(row["question_type"])
         groups[category].append(case_id)
-    rng = random.Random(seed)  # noqa: S311 - Reproducible sample order.
+    rng = random.Random(seed)
     categories = sorted(groups)
     rng.shuffle(categories)
     for instances in groups.values():

@@ -24601,9 +24601,6 @@
           "columns": {
             "title": "Стовпчики"
           },
-          "visibility": {
-            "title": "Видимість"
-          },
           "columns__items__id": {
             "title": "ІД"
           },
@@ -24672,6 +24669,34 @@
           "columns__items__formula": {
             "title": "Формула",
             "description": "Стовпчик формул: вираз над іншими стовпчиками запису, кожен з яких має назву у дужках, наприклад, '{'Price'}' * '{'Quantity'}'."
+          },
+          "columns__items__prefix": {
+            "title": "Префікс",
+            "description": "Стовпець автоматичного номера: літери перед кожним номером, наприклад `AOS` для `AOS-431`. Змінює лише те, як показано номер."
+          },
+          "columns__items__fill": {
+            "description": "Агент, який заповнює клітинки стовпця. Лише для стовпців тексту, довгого тексту, числа, цілого числа, оцінки, одиночного вибору, дати й URL."
+          },
+          "columns__items__fill__agent_id": {
+            "title": "Ідентифікатор агента"
+          },
+          "columns__items__fill__instruction": {
+            "title": "Інструкція"
+          },
+          "columns__items__fill__reads": {
+            "title": "Читає"
+          },
+          "columns__items__fill__when_added": {
+            "title": "Під час додавання"
+          },
+          "columns__items__fill__when_inputs_change": {
+            "title": "Коли змінюються вхідні дані"
+          },
+          "columns__items__fill__review_when_unsure": {
+            "title": "Перевірити, якщо не впевнений"
+          },
+          "visibility": {
+            "title": "Видимість"
           }
         }
       },

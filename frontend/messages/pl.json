@@ -24626,9 +24626,6 @@
           "columns": {
             "title": "Kolumny"
           },
-          "visibility": {
-            "title": "Widoczność"
-          },
           "columns__items__id": {
             "title": "Identyfikator"
           },
@@ -24697,6 +24694,34 @@
           "columns__items__formula": {
             "title": "Formuła",
             "description": "Kolumna formuły: wyrażenie na pozostałych kolumnach rekordu, z których każda jest nazwana swoją etykietą w nawiasach klamrowych, np. '{'Price'}' * '{'Quantity'}'."
+          },
+          "columns__items__prefix": {
+            "title": "Prefiks",
+            "description": "Kolumna automatycznego numeru: litery pokazywane przed każdym numerem, np. `AOS` dla `AOS-431`. Zmienia tylko sposób wyświetlania numeru."
+          },
+          "columns__items__fill": {
+            "description": "Agent, który wypełnia komórki kolumny. Tylko dla kolumn tekstu, długiego tekstu, liczby, liczby całkowitej, oceny, pojedynczego wyboru, daty i adresu URL."
+          },
+          "columns__items__fill__agent_id": {
+            "title": "Identyfikator agenta"
+          },
+          "columns__items__fill__instruction": {
+            "title": "Instrukcja"
+          },
+          "columns__items__fill__reads": {
+            "title": "Czyta"
+          },
+          "columns__items__fill__when_added": {
+            "title": "Po dodaniu"
+          },
+          "columns__items__fill__when_inputs_change": {
+            "title": "Po zmianie danych wejściowych"
+          },
+          "columns__items__fill__review_when_unsure": {
+            "title": "Do sprawdzenia, gdy niepewny"
+          },
+          "visibility": {
+            "title": "Widoczność"
           }
         }
       },

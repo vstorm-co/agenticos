@@ -24756,9 +24756,6 @@
           "columns": {
             "title": "Cột"
           },
-          "visibility": {
-            "title": "Hiển thị"
-          },
           "columns__items__id": {
             "title": "ID"
           },
@@ -24827,6 +24824,34 @@
           "columns__items__formula": {
             "title": "Công thức",
             "description": "Một cột công thức: một biểu thức trên các cột khác của bản ghi, mỗi cột được gọi theo nhãn của nó trong dấu ngoặc nhọn, chẳng hạn '{'Price'}' * '{'Quantity'}'."
+          },
+          "columns__items__prefix": {
+            "title": "Tiền tố",
+            "description": "Cột số tự động: các chữ hiển thị trước mỗi số, ví dụ `AOS` cho `AOS-431`. Chỉ thay đổi cách hiển thị số."
+          },
+          "columns__items__fill": {
+            "description": "Một agent điền các ô của cột. Chỉ dành cho cột văn bản, văn bản dài, số, số nguyên, đánh giá, chọn một, ngày và URL."
+          },
+          "columns__items__fill__agent_id": {
+            "title": "ID agent"
+          },
+          "columns__items__fill__instruction": {
+            "title": "Hướng dẫn"
+          },
+          "columns__items__fill__reads": {
+            "title": "Đọc"
+          },
+          "columns__items__fill__when_added": {
+            "title": "Khi thêm"
+          },
+          "columns__items__fill__when_inputs_change": {
+            "title": "Khi dữ liệu vào thay đổi"
+          },
+          "columns__items__fill__review_when_unsure": {
+            "title": "Xem lại khi không chắc"
+          },
+          "visibility": {
+            "title": "Hiển thị"
           }
         }
       },

@@ -22934,9 +22934,6 @@
           "columns": {
             "title": "Colonnes"
           },
-          "visibility": {
-            "title": "Visibilité"
-          },
           "columns__items__id": {
             "title": "ID"
           },
@@ -23005,6 +23002,34 @@
           "columns__items__formula": {
             "title": "Formule",
             "description": "Une colonne de formule : une expression sur les autres colonnes de l’enregistrement, chacune désignée par son libellé entre accolades, comme '{'Price'}' * '{'Quantity'}'."
+          },
+          "columns__items__prefix": {
+            "title": "Préfixe",
+            "description": "Une colonne de numéro automatique : les lettres affichées avant chaque numéro, comme `AOS` pour `AOS-431`. Ne change que l'affichage du numéro."
+          },
+          "columns__items__fill": {
+            "description": "Un agent qui remplit les cellules de la colonne. Uniquement pour les colonnes texte, texte long, nombre, entier, note, sélection unique, date et URL."
+          },
+          "columns__items__fill__agent_id": {
+            "title": "Identifiant de l'agent"
+          },
+          "columns__items__fill__instruction": {
+            "title": "Instruction"
+          },
+          "columns__items__fill__reads": {
+            "title": "Lit"
+          },
+          "columns__items__fill__when_added": {
+            "title": "À l'ajout"
+          },
+          "columns__items__fill__when_inputs_change": {
+            "title": "Quand les entrées changent"
+          },
+          "columns__items__fill__review_when_unsure": {
+            "title": "À vérifier en cas de doute"
+          },
+          "visibility": {
+            "title": "Visibilité"
           }
         }
       },

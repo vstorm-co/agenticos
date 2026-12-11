@@ -32,7 +32,7 @@ async def measure(args: argparse.Namespace) -> dict[str, object]:
                 await stack.enter_async_context(isolated_scope(engine, committed=mixed))
                 for _ in range(args.tenants)
             ]
-            rng = random.Random(args.seed)  # noqa: S311 - Reproducible synthetic workload.
+            rng = random.Random(args.seed)
             requested = min(args.rows, args.targets)
             load_order = rng.sample(range(args.rows), k=requested)
             target_by_index = {row: target for target, row in enumerate(load_order)}
